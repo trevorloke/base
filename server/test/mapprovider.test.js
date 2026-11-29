@@ -202,3 +202,15 @@ test('Settings → Services: the map row names the campaign’s default and carr
   assert.equal((await mgr.action('map.provider', { provider: null })).status, 200);
   setEnv({});
 });
+
+test('the map check is about this phone’s provider where it names one (?p=), else the campaign’s', async () => {
+  setEnv({ BASE_STADIA_KEY: 'sk', GOOGLE_MAPS_SERVER_KEY: 'gk' });
+  const source = async (q) => (await mgr.get(`/api/map/check${q}`)).json.tiles.source;
+  assert.equal(await source(''), 'OpenStreetMap');
+  assert.equal(await source('?p=stadia'), 'Stadia Maps');
+  assert.equal(await source('?p=google'), 'Google Maps');
+  assert.equal(await source('?p=mapbox'), 'OpenStreetMap', 'a word it doesn’t know: the campaign’s');
+  setEnv({ GOOGLE_MAPS_SERVER_KEY: 'gk' });
+  assert.equal(await source('?p=stadia'), 'OpenStreetMap', 'not offered: the campaign’s');
+  setEnv({});
+});

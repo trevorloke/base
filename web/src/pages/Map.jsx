@@ -1511,8 +1511,10 @@ export default function MapPage() {
     [views, chosen.standardLabel, shadeAllowed],
   );
   const tiles = providerView ? { url: providerView.url, attribution: providerView.attribution, maxZoom: providerView.maxZoom } : baseTiles;
-  // The provider drawn now: the chosen one, or the one the map turned to by itself.
-  const drawnProvider = providerView?.fallback ? (providerView.key === 'free' ? 'osm' : providerView.key) : chosen.key;
+  // The map check is about this phone's provider (the one it turns from
+  // while that one isn't loading): named to the check only where it isn't the
+  // campaign's, which the check reads by itself.
+  const checkProvider = chosen.key && chosen.key !== tilesQ.data?.provider ? chosen.key : null;
   // Is the street map loading? (The tile layer's own events, below — the
   // layer drawn now: what the one before it said is no answer.)
   const [streetSeen, setStreet] = useState(NOT_SEEN);
@@ -3418,7 +3420,7 @@ export default function MapPage() {
       {checkSheetOpen && (
         <>
           <button type="button" className="map-scrim" aria-label="Close the map check" tabIndex={-1} onClick={closeCheck} />
-          <MapCheck facts={checkFacts} onClose={closeCheck} onAgain={checkAgain} provider={drawnProvider} />
+          <MapCheck facts={checkFacts} onClose={closeCheck} onAgain={checkAgain} provider={checkProvider} />
         </>
       )}
 

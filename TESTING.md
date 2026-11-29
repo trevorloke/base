@@ -1322,6 +1322,20 @@ comes back, or asks if words were typed meanwhile).
   with or without Google; the *Maps by Google* line ends the Show sheet
   and Your profile. On a phone: a door's More → *Directions* opens Google
   Maps walking to the door; a sign's *Directions* opens it driving.
+- **Map, choosing the street map** (`ONLY=E node e2e-gmaps.mjs`; a stand-in
+  Stadia through the browser's routes) — with `BASE_STADIA_KEY` and
+  `GOOGLE_MAPS_SERVER_KEY` set, the free map stays the campaign's and
+  nothing is asked of Stadia or Google; **Show → Street map** offers
+  *OpenStreetMap · Stadia Maps · Google Maps*; a tap is kept on that phone
+  (a reload keeps it; the same person's other phone doesn't have it);
+  **Settings → Services → Map background** offers the same three, and a
+  manager's pick is every other phone's map; Stadia refusing, the map turns
+  to Google by itself (*Stadia Maps isn’t loading — showing Google Maps*),
+  both refusing, to the free map; without `BASE_STADIA_KEY` Stadia isn't
+  offered. The rules alone: `server/test/mapprovider.test.js` (what is
+  offered, the campaign's pick, `map.provider`) and
+  `server/test/mapprovider-view.test.js` (each phone's pick, the order the
+  map turns in).
 - **Map, Google Maps refusing** (a service with `GOOGLE_MAPS_SERVER_KEY`
   set; on staging that is base.win's own key, never a client's) — a
   key with billing off, or block `/tiles/` in the browser's network tools

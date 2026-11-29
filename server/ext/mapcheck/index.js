@@ -46,7 +46,7 @@ import { googleKey } from '../../lib/gtiles.js';
 import { addressSuggester, probePlaces, placesHealth } from '../../lib/places.js';
 
 export const api = new Hono();
-// The street map this phone draws (?p=osm|stadia|google, the page's own:
+// This phone's street map (?p=osm|stadia|google, where it isn't the campaign's:
 // each person may switch), else the campaign's — the one the check is about.
 const drawnTiles = (c) => {
   const p = c.req.query('p');
