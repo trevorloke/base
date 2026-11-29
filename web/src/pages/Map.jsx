@@ -3231,7 +3231,7 @@ export default function MapPage() {
           looks={looks}
           view={view}
           onView={setView}
-          google={chosen.google}
+          google={chosen.google && isGoogleLook(tiles?.url) ? { ...chosen.google, tiles: true } : chosen.google}
           providers={providers}
           provider={chosen.key}
           onProvider={setProvider}
