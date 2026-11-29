@@ -208,13 +208,30 @@ const ladderEmails = async (db, q) => (await rowsOf(db, `
 // set up) say where it came from: a spam complaint ends the yes too.
 const UNSUBSCRIBED = new Set(['unsubscribe-link', 'blast-unsubscribe', 'ladder-unsubscribe', 'preferences']);
 const EMAIL_NO = { complaint: 'Off the email list — marked as spam', 'mailchimp-unsubscribe': 'Unsubscribed in Mailchimp', 'desk-removed': 'Taken off the email list' };
+// A no the campaign's own website sent (ext/intake consent.js: the source
+// is website-<reason>), in the words of what they did there.
+const WEBSITE_NO = {
+  email: {
+    'website-unsubscribe': 'Unsubscribed on the website',
+    'website-preference': 'Turned email off on the website',
+    'website-deletion': 'Off the email list — asked the website to delete their account',
+  },
+  sms: {
+    'website-stop': 'Replied STOP to the website’s texts',
+    'website-preference': 'Turned texts off on the website',
+    'website-deletion': 'Texts off — asked the website to delete their account',
+  },
+};
+const fromWebsite = (r) => (/^website-/.test(r.source || '')
+  ? WEBSITE_NO[r.channel === 'sms' ? 'sms' : 'email'][r.source] || (r.channel === 'sms' ? 'Texts off — from the website' : 'Off the email list — from the website')
+  : null);
 const consentWords = (r) => {
   if (r.channel === 'sms') {
     if (r.granted) return r.source === 'text-start' ? 'Replied START' : 'Said yes to texts';
-    return r.source === 'text-stop' ? 'Replied STOP' : r.source === 'preferences' ? 'Turned texts off' : 'Marked do not text';
+    return r.source === 'text-stop' ? 'Replied STOP' : r.source === 'preferences' ? 'Turned texts off' : fromWebsite(r) || 'Marked do not text';
   }
   if (r.granted) return r.source === 'desk-added' ? 'Added to the email list' : 'Said yes to email';
-  return UNSUBSCRIBED.has(r.source) ? 'Unsubscribed from email' : EMAIL_NO[r.source] || 'Marked do not email';
+  return UNSUBSCRIBED.has(r.source) ? 'Unsubscribed from email' : EMAIL_NO[r.source] || fromWebsite(r) || 'Marked do not email';
 };
 const consent = async (db, q) => (await rowsOf(db, `
   select ${ms('c.created_at')} as at, 'consent:' || c.id::text as key, c.channel, c.granted, c.source, c.wording, c.lang, c.wording_en
