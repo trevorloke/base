@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { freshDb, Client } from './helpers.js';
 import { app } from '../index.js';
 import { whyNot } from '../lib/reach.js';
+import { holdOffList } from '../lib/listhold.js';
 
 const tag = Math.random().toString(36).slice(2, 8);
 const mail = (who) => `${who}.hold.${tag}@example.org`;
@@ -238,4 +239,39 @@ test('a press release’s own link leaves the newsletter alone: no list row for 
   assert.equal((await click(`/bu/${rid}`)).status, 200);
   assert.equal(await subOf(ws, mail('hal')), undefined, 'releases only');
   assert.ok(!(await tagsOf(hal.id)).includes('do-not-email'));
+});
+
+// The Subscribers report (Month / Joined / Left) counts people on the list:
+// a hold is not someone who joined, nor someone who left. Someone who really
+// subscribed and later unsubscribed still counts in both.
+test('the Subscribers report: a /bu or /lu hold is neither Joined nor Left; a real subscriber who leaves still is', async () => {
+  const { c, ws } = await campaign('Report');
+  await c.createPerson('Ida Example', { email: mail('ida'), tags: ['member'] }); // stays on the list
+  await c.createPerson('Jo Example', { email: mail('jo'), tags: ['member'] }); // joins, then leaves
+  await c.createPerson('Kit Example', { email: mail('kit'), tags: ['member'] }); // never on it: /bu
+  const lou = await c.createPerson('Lou Example', { email: mail('lou'), tags: [] }); // never on it: /lu
+  ok(await c.action('subscription.add', { email: mail('ida'), name: 'Ida Example' }));
+  ok(await c.action('subscription.add', { email: mail('jo'), name: 'Jo Example' }));
+  const link = await listEmail(c, ws, 'report');
+  assert.equal((await click(link('jo'))).status, 200);
+  assert.equal((await click(link('kit'))).status, 200);
+  assert.equal((await click(await ladderLink(c, ws, lou, 'report'))).status, 200);
+  assert.equal((await subOf(ws, mail('kit'))).status, 'unsubscribed', 'Kit is held');
+  assert.equal((await subOf(ws, mail('lou'))).status, 'unsubscribed', 'Lou is held');
+  const month = (await db.query("select to_char(now(), 'YYYY-MM') as m")).rows[0].m;
+  const r = ok(await c.get('/api/reports'));
+  assert.deepEqual(r.reports.subscribers.rows, [[month, 2, 1]], 'Ida and Jo joined; Jo left; Kit and Lou neither');
+});
+
+// A website may say the no came a moment after this server's clock reads
+// (its clock runs ahead; ext/intake/consent.js caps it at the request's
+// time, which is after the write began). The hold still says unsubscribed
+// from the write that makes it, so the report still leaves it out.
+test('a hold whose time is given as later than the write is recorded at the write, and still left out of the report', async () => {
+  const { c, ws } = await campaign('Ahead');
+  const at = new Date(Date.now() + 3_600_000).toISOString();
+  assert.ok(await holdOffList(db, ws, mail('max'), { source: 'website', at }, () => {}));
+  const row = (await db.query('select created_at, unsubscribed_at from subscriptions where workspace_id = $1 and email = $2', [ws, mail('max')])).rows[0];
+  assert.ok(new Date(row.unsubscribed_at) <= new Date(row.created_at), 'never later than the write');
+  assert.deepEqual(ok(await c.get('/api/reports')).reports.subscribers.rows, [], 'nobody joined or left');
 });

@@ -1170,7 +1170,8 @@ Website → Settings, as far as they are set.
 **Emails and texts to a list.** Outreach → Email → *Write an email*, *To* a list, sends to a
 list (Lists: a saved filter or a hand-picked list): everyone on it who may
 be emailed (below), each copy with its own unsubscribe link
-(`/bu/<recipient>`, which tags the address do-not-email). Outreach →
+(`/bu/<recipient>`, which tags the address do-not-email and holds it off
+the newsletter list). Outreach →
 Texting sends one text to everyone on a list who may be texted, through
 the campaign's Twilio number, by the one-to-one rules: the campaign named
 in the text; "Reply STOP to opt out" on each; inside quiet
