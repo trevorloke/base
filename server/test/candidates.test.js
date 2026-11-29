@@ -570,6 +570,36 @@ test('pledges for the treasurer: a gift in, dropped, 60 days, the brief, the exp
   assert.ok(Array.isArray(rows) && rows.length >= 2, `calltime_results in the export: ${Object.keys(exp).join(',')}`);
 });
 
+// A person's History (ext/timeline) says the pledge in the words of the
+// call: "Pledged $250", under Money, for those who may see money alone.
+test('History: a call-time pledge reads “Pledged $250”, money roles only; a dropped one says so', async () => {
+  const eli = ct.donors[1];
+  const db = await getDb();
+  const kim = (await db.query("select id from persons where workspace_id = $1 and name = 'Kim Example'", [ct.ws])).rows[0].id;
+  const pledgeOf = async (who, id) => {
+    const j = ok(await who.get(`/api/persons/${id}/timeline?limit=100`));
+    return j.entries.filter((e) => e.kind === 'calltime_pledge');
+  };
+  const [e] = await pledgeOf(ct.tess, eli);
+  assert.deepEqual([e.group, e.label, e.title, e.detail, e.by], ['money', 'Pledge', 'Pledged $250', 'Call time · Wants a lawn sign too', 'Pat Example']);
+  assert.deepEqual((await pledgeOf(mgr, eli)).map((x) => x.title), ['Pledged $250']);
+  const [k] = await pledgeOf(mgr, kim);
+  assert.deepEqual([k.title, k.detail], ['Pledged $100', 'Call time · Dropped']);
+  // Under the Money chip, not Doors & calls (the call itself is there, as ever).
+  const money = ok(await mgr.get(`/api/persons/${eli}/timeline?group=money`)).entries;
+  assert.ok(money.some((x) => x.kind === 'calltime_pledge'));
+  assert.ok(!ok(await mgr.get(`/api/persons/${eli}/timeline?group=field`)).entries.some((x) => x.kind === 'calltime_pledge'));
+  // A no, a message left, no answer: no pledge line.
+  assert.deepEqual(await pledgeOf(mgr, ct.donors[2]), [], 'Fay: a message left');
+  assert.deepEqual(await pledgeOf(mgr, ct.donors[0]), [], 'Dee: a no');
+  // Staff denied Donations, and a volunteer: never.
+  const sid = await ct.sid.get(`/api/persons/${eli}/timeline?limit=100`);
+  assert.equal(sid.status, 200);
+  assert.ok(!sid.json.entries.some((x) => x.kind === 'calltime_pledge'), 'staff denied Donations');
+  const v = await vol.get(`/api/persons/${eli}/timeline?limit=100`);
+  assert.ok(v.status !== 200 || !v.json.entries.some((x) => x.kind === 'calltime_pledge'), 'a volunteer');
+});
+
 test('isolation: two candidates on one slate never see each other’s call time', async () => {
   assert.equal((await ct.quinnCl.get(`/api/calltime/${ct.patBank}`)).status, 404);
   assert.equal((await ct.patCl.get(`/api/calltime/${ct.quinnBank}`)).status, 404);

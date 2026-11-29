@@ -323,6 +323,23 @@ const payments = async (db, q) => (await rowsOf(db, `
   r.status === 'partly_refunded' ? `${money(r.refunded_cents)} of ${money(r.amount_cents)}` : money(r.amount_cents),
 ), { detail: r.kind === 'membership' ? 'Membership dues, paid online' : 'Paid online', link: r.booked ? '#gifts' : null }));
 
+// ── A pledge a candidate heard on call time (ext/candidates calltime.js):
+// a promise, never a gift. Said as the call said it ("Pledged $250"), by
+// the candidate who heard it, with their note; one the treasurer dropped
+// (it won't come in) says so. ──
+const whole = (cents) => {
+  const n = Number(cents || 0) / 100;
+  return `$${n.toLocaleString('en-CA', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+};
+const pledges = async (db, q) => (await rowsOf(db, `
+  select ${ms('r.created_at')} as at, 'calltime:' || r.id::text as key, r.amount_cents, r.note, r.dropped_at is not null as dropped, cd.name as candidate
+    from calltime_results r
+    left join candidates cd on cd.id = r.candidate_id and cd.workspace_id = r.workspace_id
+   where r.workspace_id = $1 and r.person_id = $2 and r.result = 'pledged'`, q,
+)).map((r) => entry(r, 'money', 'calltime_pledge', 'Pledge', `Pledged ${whole(r.amount_cents)}`, {
+  detail: line('Call time', r.dropped && 'Dropped', clean(r.note, 200)), by: r.candidate || null,
+}));
+
 // ── Memberships: joined or renewed, and a term that ended with none after it ──
 const members = async (db, q) => (await rowsOf(db, `
   select ${ms('x.at')} as at, 'member:' || m.id::text || x.tail as key, x.what, x.day,
@@ -424,6 +441,7 @@ export const SOURCES = [
   { key: 'gifts', group: 'money', can: moneyRoles, read: gifts },
   { key: 'payments', group: 'money', can: moneyRoles, read: payments },
   { key: 'members', group: 'money', can: moneyRoles, read: members },
+  { key: 'pledges', group: 'money', can: moneyRoles, read: pledges },
   { key: 'shifts', group: 'shifts', can: anyone, read: shifts },
   { key: 'merges', group: 'other', can: desk, read: merges },
   // Media isn't Outreach: under All only, like a merge.

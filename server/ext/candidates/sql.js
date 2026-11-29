@@ -43,4 +43,6 @@ create unique index if not exists calltime_results_client_idx on calltime_result
 create index if not exists calltime_results_bank_idx on calltime_results (bank_id, created_by);
 create index if not exists calltime_results_open_idx on calltime_results (workspace_id, person_id)
   where result = 'pledged' and dropped_at is null;
+-- A person's History (ext/timeline): every pledge they made, dropped ones too.
+create index if not exists calltime_results_person_idx on calltime_results (workspace_id, person_id) where result = 'pledged';
 `;

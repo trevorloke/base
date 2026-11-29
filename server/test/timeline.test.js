@@ -299,7 +299,7 @@ test('one person’s rows come through an index, never a walk over everyone’s'
   const seen = asked.filter((s) => !/information_schema/.test(s.sql));
   assert.equal(seen.length, SOURCES.length, 'one read per source');
   const BIG = ['persons', 'contacts', 'blast_recipients', 'events', 'texting_messages', 'texting_conversations', 'site_actions', 'consent_events',
-    'gifts', 'stripe_payments', 'member_terms', 'shift_assignments', 'survey_responses', 'signs', 'voted_marks', 'ladder_runs', 'gmail_sends'];
+    'gifts', 'stripe_payments', 'member_terms', 'shift_assignments', 'survey_responses', 'signs', 'voted_marks', 'ladder_runs', 'gmail_sends', 'calltime_results'];
   for (const s of seen) {
     const plan = await db.transaction(async (tx) => {
       await tx.query('set local enable_seqscan = off');
@@ -317,7 +317,7 @@ const STRAIGHT_TO = {
   voted_marks: /person_id = /, texting_conversations: /person_id = /, texting_messages: /conversation_id = /,
   blast_recipients: /person_id = |lower\(/, media_contacts: /person_id = /, ladder_runs: /person_id = /, consent_events: /person_id = /, site_actions: /person_id = /,
   gifts: /person_id = |\bid = /, stripe_payments: /person_id = |gift_id = /, member_terms: /person_id = /, shift_assignments: /person_id = /,
-  gmail_sends: /person_id = /,
+  gmail_sends: /person_id = /, calltime_results: /person_id = /,
 };
 // The plan's scans: [{ table, index, cond }] (a seq scan has no index).
 const scansOf = (plan) => {
@@ -429,6 +429,11 @@ test('a person with thousands of contacts, among 20,000 people with histories of
     `insert into media_contacts (workspace_id, person_id, outlet, left_at, left_how)
        select $1, v.id, 'Example Daily', now() - interval '5 days', 'desk' from (${voters}) v where v.n % 50 = 11
        union all select $1, $2, 'Example Radio', now() - interval '2 days', 'link'`,
+    // Pledges heard on call time (a candidate's bank; ext/candidates).
+    `insert into calltime_results (id, workspace_id, bank_id, person_id, candidate_id, result, amount_cents, slate, said_on)
+       select gen_random_uuid(), $1, gen_random_uuid(), v.id, gen_random_uuid(), case when v.n % 2 = 0 then 'pledged' else 'no' end,
+              case when v.n % 2 = 0 then 25000 end, 'council', current_date from (${voters}) v where v.n % 25 = 7
+       union all select gen_random_uuid(), $1, gen_random_uuid(), $2, gen_random_uuid(), 'pledged', 10000, 'council', current_date`,
   ]) await db.query(sql, [ws, busy.id]);
   await db.query('analyze');
   const t0 = performance.now();
@@ -473,9 +478,9 @@ test('a person with thousands of contacts, among 20,000 people with histories of
 test('the indexes this feature adds are there', async () => {
   const names = (await db.query(
     `select indexname from pg_indexes where schemaname = current_schema() and indexname = any($1::text[])`,
-    [['gifts_ws_person_idx', 'signs_ws_person_idx', 'sassign_ws_person_idx', 'brecip_ws_person_idx', 'brecip_ws_email_idx', 'stripe_payments_person_idx', 'gmail_sends_person_idx']],
+    [['gifts_ws_person_idx', 'signs_ws_person_idx', 'sassign_ws_person_idx', 'brecip_ws_person_idx', 'brecip_ws_email_idx', 'stripe_payments_person_idx', 'gmail_sends_person_idx', 'calltime_results_person_idx']],
   )).rows.map((r) => r.indexname).sort();
-  assert.deepEqual(names, ['brecip_ws_email_idx', 'brecip_ws_person_idx', 'gifts_ws_person_idx', 'gmail_sends_person_idx', 'sassign_ws_person_idx', 'signs_ws_person_idx', 'stripe_payments_person_idx']);
+  assert.deepEqual(names, ['brecip_ws_email_idx', 'brecip_ws_person_idx', 'calltime_results_person_idx', 'gifts_ws_person_idx', 'gmail_sends_person_idx', 'sassign_ws_person_idx', 'signs_ws_person_idx', 'stripe_payments_person_idx']);
 });
 
 test('a Gmail send (ext/gmail): Email, in its own words, by who sent it; never a test send; Outreach’s, like every email', async () => {

@@ -14,7 +14,7 @@
 //           email_open · email_click · email_bounce · email_spam ·
 //           email_failed · email_unsure · consent · web · gift · gift_void ·
 //           refund · refund_failed · dispute · member · member_end ·
-//           shift_booked · shift_came · shift_missed · merge
+//           calltime_pledge · shift_booked · shift_came · shift_missed · merge
 //   label   what it is, for the chip ("Door", "Email", "Gift") · title: what
 //           happened, in the screens' words · detail: a second line (a note,
 //           a subject, what they wrote) · by: who on the team did it
@@ -30,8 +30,8 @@
 // them with the first open and click (and a bounce or a spam complaint,
 // once the email service reports one) · a ladder's emails (each run's
 // log) · website forms · gifts with their voids and card refunds ·
-// memberships · shifts · survey answers · signs · voted marks · yes and no
-// to email and texts · a merge. Each through an index on the one person
+// memberships · pledges heard on call time · shifts · survey answers ·
+// signs · voted marks · yes and no to email and texts · a merge. Each through an index on the one person
 // (sql.js adds the five that were missing): never a walk over the list.
 //
 // Who gets what — each source as its own read already has it:
@@ -44,7 +44,8 @@
 //       texts (not for anyone denied Outreach); website forms; survey
 //       answers; a merge
 //   money roles only, and never one denied Donations   gifts, voids,
-//       refunds, memberships, and the website's two money forms
+//       refunds, memberships, call-time pledges, and the website's two
+//       money forms
 // A volunteer given an area is still a volunteer here (lib/viewer.js).
 //
 //   sql.js      the indexes
