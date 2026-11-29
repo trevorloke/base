@@ -142,6 +142,21 @@ const id = Object.fromEntries(draft0.modules.map((m) => [m.kind, m.id]));
 check('made from the starter: hero, text, points, petition, band — a draft', JSON.stringify(draft0.modules.map((m) => m.kind)) === '["hero","text","columns","petition","band"]'
   && /Draft/.test(await page.locator('.wb-top__meta').innerText()), JSON.stringify(draft0.modules.map((m) => m.kind)));
 check('it opens on the page: the preview beside, the hero’s Headline box focused', await page.evaluate(() => document.activeElement?.value) === 'Your issue’s headline');
+// The builder's own frame (?edit=1): a modern hero with no picture shows
+// the “Your picture” box there, and nowhere else (e2e-site-render draws both).
+{
+  const frameSrc = await page.locator('.wb-side iframe').getAttribute('src');
+  const scale = (await api('/site')).json.settings.theme?.scale;
+  const heroHasPicture = Boolean(draft0.modules.find((m) => m.kind === 'hero')?.props?.image?.url);
+  const want = scale === 'modern' && !heroHasPicture;
+  const box = await fr.locator(`[data-wa-section="${id.hero}"] .hero-ph`).count();
+  const boxText = box ? await fr.locator(`[data-wa-section="${id.hero}"] .hero-ph`).innerText() : '';
+  const pv = await api('/site/preview-token', { pageId });
+  const plain = pv.json?.url ? await site(pv.json.url) : { html: '' };
+  check('the builder’s frame is the ?edit=1 preview; its hero shows the “Your picture” box exactly when modern and with no picture; an ordinary preview never',
+    /[?&]edit=1(&|$)/.test(frameSrc || '') && (want ? box === 1 && boxText.trim() === 'Your picture' : box === 0) && plain.html.length > 0 && !/class="[^"]*\bhero-ph\b/.test(plain.html),
+    JSON.stringify({ frameSrc, scale, heroHasPicture, box, boxText }));
+}
 await shot('3-builder-start');
 // The live preview: the words show before "Saved".
 boxes += 1;
@@ -151,7 +166,11 @@ await page.waitForFunction(() => /Buses every ten minutes/.test(document.querySe
 const shownEarly = await page.evaluate(() => [document.querySelector('.wb-saved')?.dataset.state, document.querySelector('.wb-side iframe')?.contentDocument?.querySelector('h1')?.textContent]);
 check('typing: the preview shows the words before “Saved”', before !== 'saved' && shownEarly[0] !== 'saved' && /Buses every ten minutes/.test(shownEarly[1] || ''), JSON.stringify([before, ...shownEarly]));
 // Tap in the preview: that box opens with the cursor in it.
-const tap = async (section, field) => { boxes += 1; await fr.locator(`[data-wa-section="${section}"] [data-wa-field="${field}"]`).click(); await typed(); };
+// A box in the preview, tapped once it sits in the middle of the preview: the
+// draft's banner is sticky at the top, and a box scrolled just under it
+// takes the banner's tap (one run in five).
+const clear = async (loc) => { await loc.evaluate((e) => e.scrollIntoView({ block: 'center', inline: 'nearest' })); return loc; };
+const tap = async (section, field) => { boxes += 1; await (await clear(fr.locator(`[data-wa-section="${section}"] [data-wa-field="${field}"]`))).click(); await typed(); };
 await tap(id.hero, 'text');
 await typeHere('Our plan for buses that come when you need them.');
 await tap(id.text, 'title');
@@ -167,7 +186,7 @@ for (let i = 0; i < 3; i += 1) {
 // The petition: picked from its section (tap it in the preview).
 const camps = (await api('/site/campaigns')).json.campaigns;
 clicks += 1;
-await fr.locator(`[data-wa-section="${id.petition}"]`).click({ position: { x: 5, y: 5 } });
+await (await clear(fr.locator(`[data-wa-section="${id.petition}"]`))).click({ position: { x: 5, y: 5 } });
 const which = page.getByLabel(/Which one/);
 await which.waitFor();
 clicks += 1;
@@ -225,7 +244,11 @@ const evIn = await page.evaluate(() => {
   return { kept: w.__kept === 1, html: w.document.querySelector('[data-module="events"]')?.outerHTML || '' };
 });
 await saved();
-const strip = (h) => String(h).replace(/ data-wa-[a-z]+="[^"]*"/g, '');
+// What the preview's own script adds to a section the server drew: the
+// builder's data-wa-* marks, and novalidate on a form once its island has
+// taken it over (the site's own checks replace the browser's). Whether a
+// section just drawn is taken over before it is read is a matter of timing.
+const strip = (h) => String(h).replace(/ data-wa-[a-z]+="[^"]*"/g, '').replace(/ novalidate=""/g, '');
 const serverHtml = async (kind) => {
   const tok = (await api('/site/preview-token', { pageId })).json.url;
   const html = await page.evaluate(async (u) => (await fetch(u)).text(), tok);
@@ -349,7 +372,7 @@ await ready();
 const homeId = page.url().match(/pages\/([0-9a-f-]{36})/)[1];
 const homeHero = (await api(`/site/pages/${homeId}`)).json.page.draft.modules.find((m) => m.kind === 'hero');
 homeClicks += 1;
-await fr.locator(`[data-wa-section="${homeHero.id}"] [data-wa-field="titlePrefix"]`).first().click();
+await (await clear(fr.locator(`[data-wa-section="${homeHero.id}"] [data-wa-field="titlePrefix"]`).first())).click();
 await typed();
 await page.keyboard.press('End');
 await page.keyboard.type('!');
@@ -746,6 +769,32 @@ await page.locator('.wb-toast', { hasText: 'Saved' }).waitFor({ timeout: 10000 }
 const afterMenu = (await api('/site')).json;
 const navPages = afterMenu.pages.filter((p) => p.show_in_nav && p.status === 'published').map((p) => p.title);
 check('saved: the links and the menu’s pages in their new order', afterMenu.settings.nav.menu[0].label === linksBefore[1] && navPages[0] === pagesBefore[1], JSON.stringify([afterMenu.settings.nav.menu.map((l) => l.label), navPages]));
+// Menu ⋯ → Take out of the menu: off the list at once, said in the toast,
+// Undo puts it back where it was; taken out again and saved, the page is
+// out of the site's menu and still published. Then back in, for what follows.
+{
+  const names = await pagesIn.locator('.wb-list__sum').allInnerTexts();
+  const outTitle = names.at(-1);
+  const outPage = afterMenu.pages.find((p) => p.title === outTitle && p.show_in_nav);
+  const takeOut = async () => {
+    await pagesIn.getByRole('button', { name: `More for ${outTitle}`, exact: true }).click();
+    await pagesIn.getByRole('button', { name: 'Take out of the menu' }).click();
+  };
+  await takeOut();
+  const gone = await pagesIn.locator('.wb-list__sum').allInnerTexts();
+  const said = await page.locator('.wb-toast').innerText().catch(() => '');
+  await page.locator('.wb-toast').getByRole('button', { name: 'Undo' }).click();
+  const back = await pagesIn.locator('.wb-list__sum').allInnerTexts();
+  check('Menu ⋯ → Take out of the menu: off the list at once, “… comes out of the menu when you save”, and Undo puts it back where it was',
+    Boolean(outPage) && JSON.stringify(gone) === JSON.stringify(names.slice(0, -1)) && said.includes(`${outTitle} comes out of the menu when you save`)
+      && JSON.stringify(back) === JSON.stringify(names), JSON.stringify({ outTitle, names, gone, said, back }));
+  await takeOut();
+  await menuPanel.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('.wb-toast', { hasText: 'Saved' }).waitFor({ timeout: 10000 });
+  const now = (await api('/site')).json.pages.find((p) => p.id === outPage?.id);
+  check('…taken out again and saved: out of the site’s menu, the page itself still published', now && now.show_in_nav === false && now.status === 'published', JSON.stringify(now && { show_in_nav: now.show_in_nav, status: now.status }));
+  if (outPage) await api('/actions/site.page.save', { id: outPage.id, show_in_nav: true });
+}
 // Who's behind the site, from the Overview's link.
 await page.goto(`${BASE}/admin/website/settings#wb-s-agent`, { waitUntil: 'domcontentloaded' });
 await page.locator('#wb-s-agent').waitFor({ state: 'visible', timeout: 10000 });
