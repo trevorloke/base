@@ -1834,7 +1834,7 @@ keep working, and Settings → Services lists any to rename.
 | `BASE_TZ` | the campaign's time zone (shifts, receipts, quiet hours, the campaign's day) | `America/Vancouver` |
 | `BASE_CITY` | the city new addresses default to | none (Imagine Surrey's set-up: `Surrey`) |
 | `BASE_PROVINCE` | two letters, for geocoding | `BC` |
-| `BASE_GEO_BOUNDS` | `lat,lng\|lat,lng`, the box address lookups and suggestions are kept to (BC, Google, Nominatim), and where maps open | none: lookups are not kept to a box, maps open wide and the map's check says *Map area: Not set* (Imagine Surrey's set-up: a box around Surrey) |
+| `BASE_GEO_BOUNDS` | `lat,lng\|lat,lng`, the box address lookups and suggestions are kept to (BC, Google, Nominatim), and where maps open (at its middle, as close as fits the whole box: a city opens at zoom 11) | none: lookups are not kept to a box, maps open wide and the map's check says *Map area: Not set* (Imagine Surrey's set-up: a box around Surrey) |
 | `BASE_SLATES` | `code:Label,code:Label` — the slates a gift can go to, each its own annual limit | `council:City council,school_board:School board` |
 | `BASE_CANDIDATES` | `4D:Name:Label;4B:Name` — the opposed candidates a new rating scale starts with (the desk edits them after), or `none` for no opponents | nobody (Imagine Surrey's set-up: its five) |
 | `BASE_ENV` | `production` or `staging` — said on screen and at `/api/health` | `production` when hosted (`NODE_ENV=production`, or on Render), else `local` |
