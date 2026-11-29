@@ -32,7 +32,7 @@ import { _resetPaceForTest, _setRunMsForTest, _setTimeoutForTest, WAITS_MS, PER_
 import { startFakeWebsite, stableJson, consentPayload, requestFor, classifyAnswer, CONSENT_ENDPOINT } from './fake-website.js';
 import { startFakeMail } from './fake-mail.js';
 import { startFakeMailchimp } from './fake-mailchimp.js';
-import { OLD_WORD, settingNames } from '../../shared/old-names.js';
+import { settingNames } from '../../shared/old-names.js';
 
 const tag = Math.random().toString(36).slice(2, 8);
 const mail = (who) => `${who}.wc.${tag}@example.org`;
@@ -1078,22 +1078,14 @@ test('nothing here names a client: the new files, the guide’s lines and render
 
 // ── 14. The website's side of the contract ──
 const web = (p) => `apps/web/src/${p}`;
-// The website's copy here names its files and words for the desk: desk.ts,
-// desk-inbound.ts, BASE_WIN_INBOUND_KEY, "base.win". A copy from before that
-// rename has the older file names and words: it is read the same way, the
-// older ones built from the table (shared/old-names.js), never typed. What
-// is held to the stand-in is unchanged: the wire, the checks and their order.
-const OLD_WORD_CAPITAL = OLD_WORD[0].toUpperCase() + OLD_WORD.slice(1);
-const webFile = (now, before) => (existsSync(root(web(now))) ? web(now) : web(before));
-const asNow = (text) => text
-  .replaceAll(`${OLD_WORD.toUpperCase()}_INBOUND_KEY`, 'BASE_WIN_INBOUND_KEY')
-  .replaceAll('base.win (the desk)', 'base.win')
-  .replaceAll(OLD_WORD_CAPITAL, 'base.win');
+// The website names its files and words for the desk: desk.ts,
+// desk-inbound.ts, BASE_WIN_INBOUND_KEY, "base.win". What is held to the
+// stand-in: the wire, the checks and their order.
 test('the contract: the website’s own source still says what this is built to', { skip: !existsSync(root('apps/web/src')) && 'apps/web is not in this checkout' }, () => {
-  const sender = asNow(read(webFile('lib/server/desk.ts', `lib/server/${OLD_WORD}.ts`)));
-  const inbound = asNow(read(webFile('lib/server/desk-inbound.ts', `lib/server/${OLD_WORD}-inbound.ts`)));
-  const route = asNow(read(web('app/api/in/consent/route.ts')));
-  const env = asNow(read(web('lib/env.ts')));
+  const sender = read(web('lib/server/desk.ts'));
+  const inbound = read(web('lib/server/desk-inbound.ts'));
+  const route = read(web('app/api/in/consent/route.ts'));
+  const env = read(web('lib/env.ts'));
   const has = (text, snippets) => { for (const s of snippets) assert.ok(text.includes(s), `the website no longer says: ${s}`); };
   // What it sends, and how it reads the answer.
   has(sender, [
