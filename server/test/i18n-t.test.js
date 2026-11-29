@@ -116,6 +116,89 @@ test('plurals in other languages: the runtime picks, `other` then English cover 
   assert.equal(pluralOf('tl', 1), 'one', 'tl is fil to Intl');
 });
 
+test('a campaign override that fails its checks shows English, never the shipped words (§4.3 rules 2 and 5)', () => {
+  // A phone's cached words payload made before English changed: the override
+  // has the old slots; a current shipped translation sits behind it.
+  const english = { 'a.b': 'Knock at {address} on {street}', 'door.knockAt': EN['door.knockAt'] };
+  const misses = [];
+  const t = makeT('pa', {
+    english,
+    shipped: { 'a.b': '{address} {street} ਤੇ', 'door.knockAt': PA['door.knockAt'] },
+    campaign: { words: { 'a.b': '{address} ਦਾ' }, english: [] },
+    onMiss: (k, why) => misses.push(`${k}:${why}`),
+  });
+  assert.equal(t('a.b', { address: '12 Oak St', street: 'Elm' }), 'Knock at 12 Oak St on Elm');
+  assert.equal(t.from('a.b'), 'english');
+  assert.ok(misses.includes('a.b:slots'));
+  assert.equal(t.has('a.b'), false);
+  // Keys the campaign did not override still get the shipped words it accepted.
+  assert.equal(t('door.knockAt', { address: '9 Elm' }), '9 Elm ਤੇ ਦਸਤਕ');
+  assert.equal(t.from('door.knockAt'), 'shipped');
+  // A plain string where English has a plural, as an override: English too.
+  const k = makeT('pa', { english: EN, shipped: { 'turf.doors': PA['turf.doors'] }, campaign: { words: { 'turf.doors': '{n} ਦਰਵਾਜ਼ੇ' }, english: [] } });
+  assert.equal(k('turf.doors', { n: 3 }), '3 doors');
+  assert.equal(k.from('turf.doors'), 'english');
+  // An override of null is no override.
+  const z = makeT('pa', { english: EN, shipped: PA, campaign: { words: { 'door.knockAt': null }, english: [] } });
+  assert.equal(z.from('door.knockAt'), 'shipped');
+});
+
+test('plurals missing more than one category: that language\'s other, never English (§4.3 rule 4)', () => {
+  const words = { 'turf.doors': { one: 'باب واحد', few: '{n} أبواب', many: '{n} بابًا', other: '{n} باب' } }; // no zero, no two
+  const ar = makeT('ar', { english: EN, shipped: {}, campaign: { words, english: [] } });
+  assert.equal(ar('turf.doors', { n: 3 }), '3 أبواب');
+  assert.equal(ar.from('turf.doors'), 'campaign');
+  assert.equal(ar('turf.doors', { n: 2 }), '2 باب', 'two missing: other');
+  assert.equal(ar('turf.doors', { n: 0 }), '0 باب', 'zero missing: other');
+  // The same as a shipped entry.
+  const sh = makeT('ar', { english: EN, shipped: words, campaign: { words: {}, english: [] } });
+  assert.equal(sh('turf.doors', { n: 2 }), '2 باب');
+  assert.equal(sh.from('turf.doors'), 'shipped');
+  // A plural with a bad slot as well as missing categories is still refused.
+  const bad = makeT('ar', { english: EN, shipped: { 'turf.doors': { one: 'باب', other: '{x} باب' } }, campaign: { words: {}, english: [] } });
+  assert.equal(bad('turf.doors', { n: 3 }), '3 doors');
+});
+
+test('{{fill-ins}} are not slots: interpolate leaves them as written', () => {
+  assert.equal(interpolate('Type {{campaign}} for {campaign}', { campaign: 'Imagine' }), 'Type {{campaign}} for Imagine');
+  assert.equal(interpolate('Hi {{first_name}}, {name}', { name: 'Ada', first_name: 'x' }), 'Hi {{first_name}}, Ada');
+  assert.equal(interpolate('{{n}} and {n}', { n: 2 }), '{{n}} and 2');
+  assert.equal(interpolate('{a}{b}', { a: 1, b: 2 }), '12', 'adjacent slots are still slots');
+  const t = makeT('en', { english: { 'h.fill': 'Type {{campaign}} for {campaign}' } });
+  assert.equal(t('h.fill', { campaign: 'Imagine' }), 'Type {{campaign}} for Imagine');
+});
+
+test('a count not given yet is `other`, never zero or one', () => {
+  for (const n of [undefined, null, '']) {
+    assert.equal(pluralOf('ar', n), 'other', `ar ${n}`);
+    assert.equal(pluralOf('fr', n), 'other', `fr ${n}`);
+    assert.equal(pluralOf('en', n), 'other', `en ${n}`);
+  }
+  const AR = { 'turf.doors': { zero: 'لا أبواب', one: 'باب واحد', two: 'بابان', few: '{n} أبواب', many: '{n} بابًا', other: '{n} باب' } };
+  const ar = makeT('ar', { english: EN, shipped: AR, campaign: { words: {}, english: [] } });
+  assert.equal(ar('turf.doors'), '{n} باب', 'loading: not "no doors"');
+  assert.notEqual(ar('turf.doors', { n: null }), 'لا أبواب');
+  assert.equal(makeT('en', { english: EN })('turf.doors'), '{n} doors', 'English as before');
+});
+
+test('a written count is read with its language\'s separators', () => {
+  assert.equal(pluralOf('de', '1.000'), 'other');
+  assert.equal(pluralOf('pt', '1.000'), 'other');
+  assert.equal(pluralOf('it', '1.000'), 'other');
+  assert.equal(pluralOf('de', '1'), 'one');
+  assert.equal(pluralOf('es', '1,000'), 'other', 'es-419 groups with a comma');
+  assert.equal(pluralOf('fr', '1,5'), 'one', 'fr-CA: 1.5 is singular');
+  assert.equal(pluralOf('fr', '1 000'), 'other');
+  assert.equal(pluralOf('fr', '1 000 000'), 'many');
+  // English reads them as it always has.
+  assert.equal(pluralOf('en', '1,234'), 'other');
+  assert.equal(pluralOf('en', '1'), 'one');
+  assert.equal(pluralOf('en', '1.0'), 'one');
+  // English shown on a German screen still reads the German-written count.
+  const de = makeT('de', { english: EN });
+  assert.equal(de('turf.doors', { n: '1.000' }), '1.000 doors');
+});
+
 test('right to left: kept-name slots are isolated by the hook the screen gives', () => {
   const wrap = (v, slot) => `<bdi:${slot}>${v}</bdi>`;
   const ar = makeT('ar', { english: EN, shipped: { 'common.hello': 'مرحبًا {name}' }, campaign: { words: {}, english: [] }, isolate: wrap });

@@ -37,6 +37,11 @@ const ENGLISH = [
   'Unstoppable', 'Who is this?', 'wrong number', 'Take me off your list', 'never call me again', 'Stopping by later',
   'END OF STORY', 'cancel my order', 'Opt out', 'optout', 'REVOKE', 'Revoke consent', 'help', 'HELP', 'info',
   'My name is Ada', 'What time is the meeting?', '👍', '12', 'Call me at 250-555-0101', 'stop!!!', 'S T O P',
+  // Romanised Hindi, Punjabi and Urdu ("Acha" is "OK"), and English with a
+  // word another language uses for stop inside it: the same answer as before.
+  'Acha', 'ACHA', 'acha.', 'Acha!', 'Acha ok', 'Acha ji', 'Acha I will come', 'acha see you', 'Accha', 'Achha ji',
+  'Theek hai', 'theek', 'Haan', 'Haan ji', 'Ji', 'Bas', 'Sahi hai', 'Chalo', 'Shukriya',
+  'I live in Baja', 'Baja California', 'nail polish remover', 'We are on Remover Road',
 ];
 
 test('English: every reply gets exactly the answer it got before', () => {
@@ -61,6 +66,10 @@ test('every language has a list that says where it comes from', () => {
   for (const w of START_WORDS) assert.ok(!stops.has(w), w);
   // English words that are ordinary replies are never stop words.
   for (const w of ['FINE', 'OK', 'YES', 'NO', 'TAMA', 'TD', 'SI', 'OUI', 'JA', 'NEIN']) assert.ok(!stops.has(w), w);
+  // Nor are ordinary romanised Hindi, Punjabi and Urdu replies.
+  for (const w of ['ACHA', 'ACCHA', 'ACHHA', 'ACHCHA', 'THEEK', 'THEEK HAI', 'THIK HAI', 'HAAN', 'HAN', 'HAAN JI', 'JI', 'BAS', 'NAHI', 'SAHI', 'CHALO', 'SHUKRIYA']) assert.ok(!stops.has(w), w);
+  // Nor Filipino ones: "Pare" is "buddy", "Sige" is "OK".
+  for (const w of ['PARE', 'SIGE', 'OO', 'OPO', 'SALAMAT']) assert.ok(!stops.has(w), w);
 });
 
 test('each language: its stop words opt out as a whole message', () => {
@@ -88,6 +97,14 @@ test('inside a longer reply: only the flag, never an opt-out', () => {
     assert.equal(keywordOf(b), null, b);
     assert.equal(asksToStop(b), oldAsks(b), b);
   }
+  // Words that are ordinary inside a sentence in their own language, or in
+  // English, opt out alone and never flag inside: Urdu ختم ("finished"),
+  // Spanish BAJA, Portuguese REMOVER. The longer phrases still flag.
+  for (const b of ['میٹنگ کب ختم ہوگی؟', 'کام ختم ہو گیا', 'Vivo en Baja California', 'Comprei removedor e remover de esmalte']) {
+    assert.equal(keywordOf(b), null, b);
+    assert.equal(asksToStop(b), false, b);
+  }
+  for (const v of ['ختم', 'Baja', 'remover']) assert.equal(keywordOf(v), 'stop', v);
   assert.equal(keywordOf('alto'), 'stop', 'alone, it is a request');
   assert.equal(keywordOf('Basta!'), 'stop');
 });

@@ -85,20 +85,22 @@ export function makeFormat(lang = 'en', { t = null, intl = Intl } = {}) {
   };
 
   const date = (when, o = {}) => (en ? fmtIn(when, o.tz, optsOf(o)) : intlDate(when, optsOf(o), o.tz));
-  const timeOf = (hour, minute, tz) => {
-    if (en) return `${enClock(hour, minute)} ${enHalf(hour)}`;
+  // keep: write ":00" too ("8:00 p.m.", as web/src/pages/WhoVoted.jsx does).
+  const timeOf = (hour, minute, tz, keep = false) => {
+    if (en) return `${keep ? `${hour % 12 || 12}:${pad(minute)}` : enClock(hour, minute)} ${enHalf(hour)}`;
     const d = new Date(Date.UTC(2026, 0, 1, hour, minute));
-    return new intl.DateTimeFormat(loc, { hour: 'numeric', ...(minute ? { minute: '2-digit' } : {}), timeZone: 'UTC' }).format(d);
+    return new intl.DateTimeFormat(loc, { hour: 'numeric', ...(minute || keep ? { minute: '2-digit' } : {}), timeZone: 'UTC' }).format(d);
   };
   const time = (when, { tz } = {}) => {
     const { hour, minute } = wallClock(when, tz);
     return timeOf(hour, minute, tz);
   };
   // A campaign wall time ('20:00') → "8 p.m."; '' when it is not one.
-  const clock = (hm) => {
+  // { minutes: 'always' } keeps ":00" ("8:00 p.m.").
+  const clock = (hm, { minutes } = {}) => {
     if (!/^\d{2}:\d{2}$/.test(hm || '')) return '';
     const [h, m] = hm.split(':').map(Number);
-    return timeOf(h, m);
+    return timeOf(h, m, undefined, minutes === 'always');
   };
   const timeRange = (start, end, { tz } = {}) => {
     if (!end) return time(start, { tz });

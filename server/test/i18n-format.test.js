@@ -48,6 +48,9 @@ test('English: today\'s code paths, unchanged', () => {
   assert.equal(f.clock('08:30'), '8:30 a.m.');
   assert.equal(f.clock('00:00'), '12 a.m.');
   assert.equal(f.clock('nope'), '');
+  assert.equal(f.clock('20:00', { minutes: 'always' }), '8:00 p.m.', 'WhoVoted keeps :00');
+  assert.equal(f.clock('08:30', { minutes: 'always' }), '8:30 a.m.');
+  assert.equal(f.clock('nope', { minutes: 'always' }), '');
   assert.equal(f.timeRange(WHEN, HALF, { tz: TZ }), '12 – 1:30 p.m.');
   assert.equal(f.timeRange('2026-11-20T17:30:00Z', HALF, { tz: TZ }), '10:30 a.m. – 1:30 p.m.');
   assert.equal(f.timeRange(WHEN, null, { tz: TZ }), '12 p.m.');
@@ -66,6 +69,7 @@ test('other languages: Intl, minutes only when not :00', () => {
   assert.equal(de.time(WHEN, { tz: TZ }), '12 Uhr');
   assert.equal(de.time(HALF, { tz: TZ }), '13:30');
   assert.equal(de.clock('20:00'), '20 Uhr');
+  assert.equal(de.clock('20:00', { minutes: 'always' }), '20:00');
   assert.equal(de.number(1234.5), '1.234,5');
   assert.equal(makeFormat('fr').number(1234.5), '1 234,5');
   assert.equal(makeFormat('fr').relativeDays(0), 'aujourd’hui');

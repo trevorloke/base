@@ -33,6 +33,12 @@ const votedClock = (hm) => {
   return `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'a.m.' : 'p.m.'}`;
 };
 
+// web/src/pages/WhoVoted.jsx:43 (not exported): "8:00 p.m.", ":00" kept
+const WHOVOTED_LINE = "const hmWord = (hm) => { const [h, m] = hm.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'a.m.' : 'p.m.'}`; };";
+const whoVotedClock = (hm) => { const [h, m] = hm.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'a.m.' : 'p.m.'}`; };
+// …and its count: Number(n || 0), so a count not loaded yet is "0".
+const WHOVOTED_NUM = "const num = (n) => Number(n || 0).toLocaleString('en-CA');";
+
 const CENTS = [0, 1, 5, 99, 100, 101, 2500, 2550, 123450, 100000, 123456789, -1, -100, -123450, -2550, 12.5, 0.4, -0.5, null, undefined, NaN, '2500', '', 'abc', Infinity];
 const show = (v) => (typeof v === 'string' ? JSON.stringify(v) : String(v));
 
@@ -80,7 +86,12 @@ test('dates and times: English is fmtIn, the notices\' a.m./p.m. and the filing 
   for (let h = 0; h < 24; h++) for (const m of [0, 5, 30]) {
     const hm = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     assert.equal(f.clock(hm), votedClock(hm), hm);
+    assert.equal(f.clock(hm, { minutes: 'always' }), whoVotedClock(hm), `WhoVoted ${hm}`);
   }
+  hasLine('web/src/pages/WhoVoted.jsx', WHOVOTED_LINE);
+  hasLine('web/src/pages/WhoVoted.jsx', WHOVOTED_NUM);
+  // WhoVoted's count keeps its own `|| 0` when it moves: f.number(n || 0).
+  for (const n of [0, 1, 1234, undefined, null, '']) assert.equal(f.number(n || 0), Number(n || 0).toLocaleString('en-CA'), String(n));
   for (let n = -40; n <= 40; n++) assert.equal(f.relativeDays(n), daysLeft(n), String(n));
   for (const n of [1234, -1234, 'x', null]) assert.equal(f.relativeDays(n), daysLeft(n), String(n));
   for (const n of [0, 1, 1234, 1234.5, -9876543.21]) assert.equal(f.number(n), n.toLocaleString('en-CA'));

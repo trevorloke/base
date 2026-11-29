@@ -57,6 +57,13 @@ test('codes in, codes out: lookups forgive case and other names', () => {
   assert.equal(matchBrowser(['zh-TW'], CODES), 'zh-Hant');
   assert.equal(matchBrowser(['zh-Hant-HK'], CODES), 'zh-Hant');
   assert.equal(matchBrowser(['zh'], CODES), 'zh-Hans');
+  // A written script wins over the region: Simplified as written in Hong Kong or Taiwan.
+  assert.equal(matchBrowser(['zh-Hans-HK'], CODES), 'zh-Hans');
+  assert.equal(matchBrowser(['zh-Hans-TW'], CODES), 'zh-Hans');
+  assert.equal(matchBrowser(['zh_hans_mo'], CODES), 'zh-Hans');
+  assert.equal(matchBrowser(['zh-Hant-CN'], CODES), 'zh-Hant');
+  assert.equal(matchBrowser(['zh-HK'], CODES), 'zh-Hant', 'no script: the region decides');
+  assert.equal(matchBrowser(['zh-SG'], CODES), 'zh-Hans');
   assert.equal(matchBrowser(['fa-IR', 'vi'], CODES), null, 'Farsi and Vietnamese are not written languages here');
   assert.equal(matchBrowser(['pa-IN'], ['en']), null, 'only among those offered');
   assert.equal(intlLocale('ar'), 'ar-u-ca-gregory-nu-latn');

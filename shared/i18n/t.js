@@ -28,18 +28,40 @@ import { checkWord, kindOf } from './catalogue.js';
 import { dirOf, isolates } from './dir.js';
 import { PSEUDO_LOCALES, pseudoCatalogue } from './pseudo.js';
 
-const SPLIT = /\{([a-z]+)\}/g;
+// A {slot}; never a {{fill-in}} (§2.2, §2.5), the same lookarounds as the
+// catalogue's ANY_BRACE.
+const SPLIT = /(?<!\{)\{([a-z]+)\}(?!\})/g;
 const rules = new Map();
 const rulesFor = (lang) => {
   const loc = isLang(lang) ? intlLocale(lang) : 'en';
   if (!rules.has(loc)) rules.set(loc, new Intl.PluralRules(loc));
   return rules.get(loc);
 };
-const countOf = (n) => (typeof n === 'number' ? n : Number(String(n ?? '').replace(/[,\s  ]/g, '')));
-export const pluralOf = (lang, n) => {
-  const c = countOf(n);
-  return Number.isFinite(c) ? rulesFor(lang).select(c) : 'other';
+// A count as a number. A count not given yet (undefined, null, '') is null:
+// `other`, so a loading screen never says "no doors" or "1 door". A written
+// count ('1,234', '1.000', '1 000') is read with `lang`'s own group and
+// decimal marks (de/pt/it group with '.', fr-CA decimals with ','); English
+// strips commas and spaces, as it always has.
+const marks = new Map();
+const marksOf = (lang) => {
+  const loc = isLang(lang) ? intlLocale(lang) : 'en';
+  if (!marks.has(loc)) {
+    const parts = new Intl.NumberFormat(loc).formatToParts(12345.6);
+    const of = (type, dflt) => parts.find((p) => p.type === type)?.value ?? dflt;
+    marks.set(loc, { group: of('group', ','), decimal: of('decimal', '.') });
+  }
+  return marks.get(loc);
 };
+const countOf = (n, lang = 'en') => {
+  if (typeof n === 'number') return n;
+  if (n == null || n === '') return null;
+  const s = String(n);
+  const { group, decimal } = marksOf(lang);
+  if (group === ',' && decimal === '.') return Number(s.replace(/[,\s  ]/g, ''));
+  return Number(s.replace(/[\s  ]/g, '').split(group).join('').split(decimal).join('.'));
+};
+const selectIn = (lang, c) => (c != null && Number.isFinite(c) ? rulesFor(lang).select(c) : 'other');
+export const pluralOf = (lang, n) => selectIn(lang, countOf(n, lang));
 
 const isNode = (v) => v != null && typeof v === 'object';
 export const interpolate = (str, slots, { number, isolate, lang = 'en' } = {}) => {
@@ -84,7 +106,9 @@ export function makeT(lang, { english = {}, shipped = null, campaign = null, num
   const usable = (key, value) => {
     if (value == null) return false;
     const bad = checkWord(pseudo ? 'en' : code, english[key], value);
-    if (bad.length && !(bad.length === 1 && bad[0].startsWith('plural:'))) { miss(key, bad[0]); return false; }
+    // Missing plural categories alone are fine (rule 4: the language's
+    // `other`, then English's plural); anything else is refused.
+    if (!bad.every((b) => b.startsWith('plural:'))) { miss(key, bad.find((b) => !b.startsWith('plural:'))); return false; }
     return true;
   };
   // → [value, from]
@@ -92,7 +116,14 @@ export function makeT(lang, { english = {}, shipped = null, campaign = null, num
     if (!Object.hasOwn(english, key)) { miss(key, 'no-english'); return [null, 'english']; }
     if (other && layer) {
       const own = layer.words?.[key];
-      if (own != null && usable(key, own)) return [own, 'campaign'];
+      // The campaign's own words come first. One that fails its checks (a
+      // phone's cached override from older English) shows English, never the
+      // shipped words the campaign replaced (§4.3 rules 2 and 5).
+      if (own != null) {
+        if (usable(key, own)) return [own, 'campaign'];
+        miss(key, 'english');
+        return [english[key], 'english'];
+      }
       if (!keepEnglish.has(key) && Object.hasOwn(layerShipped, key) && usable(key, layerShipped[key])) return [layerShipped[key], 'shipped'];
     }
     if (other) miss(key, 'english');
@@ -100,13 +131,14 @@ export function makeT(lang, { english = {}, shipped = null, campaign = null, num
   };
   const pick = (key, value, from, slots) => {
     if (kindOf(value) !== 'plural') return value;
-    const n = slots?.n;
-    if (from === 'english') return value[pluralOf('en', n)] ?? value.other;
-    const cat = pluralOf(pseudo ? 'en' : code, n);
+    // The count is read as the screen wrote it, in the screen's language.
+    const c = countOf(slots?.n, pseudo ? 'en' : code);
+    if (from === 'english') return value[selectIn('en', c)] ?? value.other;
+    const cat = selectIn(pseudo ? 'en' : code, c);
     if (typeof value[cat] === 'string') return value[cat];
     if (typeof value.other === 'string') return value.other;
     const en = english[key];
-    return en[pluralOf('en', n)] ?? en.other;
+    return en[selectIn('en', c)] ?? en.other;
   };
   const say = (key, slots, short = false) => {
     const [value, from] = resolve(key);

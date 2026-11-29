@@ -83,7 +83,11 @@ export const matchBrowser = (wanted = [], offered = CODES) => {
     const parts = String(raw || '').replace(/_/g, '-').split('-');
     const base = parts[0].toLowerCase();
     let code = toCode(base);
-    if (base === 'zh') code = parts.some((p) => /^(hant|tw|hk|mo)$/i.test(p)) ? 'zh-Hant' : 'zh-Hans';
+    // A written script (Hans, Hant) decides; the region only when there is none.
+    if (base === 'zh') {
+      const script = parts.slice(1).find((p) => /^han[st]$/i.test(p));
+      code = (script ? /^hant$/i.test(script) : parts.some((p) => /^(tw|hk|mo)$/i.test(p))) ? 'zh-Hant' : 'zh-Hans';
+    }
     if (code && ok.has(code)) return code;
   }
   return null;

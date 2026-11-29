@@ -20,9 +20,14 @@
 // to spaces. The lists below are folded the same way when this loads.
 //
 // Each list says where it comes from. `review: true` marks words drafted
-// from general usage that a fluent reviewer must confirm before release;
-// none of them can opt anyone back in, and a wrong one costs at most a
-// number the campaign stops texting.
+// from general usage that a fluent reviewer must confirm before release.
+// None of them can opt anyone back in, but a wrong one is not cheap: a
+// whole-message opt-out tags the number do-not-text in every campaign on
+// the server that has texted it (server/ext/texting/public.js), and the
+// carrier sends no confirmation, so the person is silently dropped. A word
+// that is an ordinary reply in any language spoken here (English, or
+// romanised Hindi, Punjabi and Urdu: "Acha" is "OK") is never listed, and a
+// word that is ordinary inside a sentence goes in stopWhole, not stop.
 //
 //   stop       whole message opts out; inside a longer reply, raises the flag
 //   stopWhole  whole message opts out; inside a reply means nothing (common words)
@@ -34,10 +39,10 @@ export const STOP_LISTS = Object.freeze({
     review: false,
   },
   es: {
-    stop: ['BAJA', 'DARME DE BAJA', 'DETENER', 'PARAR', 'CANCELAR', 'DESUSCRIBIR', 'DESUSCRIBIRME', 'NO MAS MENSAJES', 'NO ME ENVIES MAS'],
-    stopWhole: ['ALTO', 'BASTA', 'FIN', 'NO MAS'],
+    stop: ['DARME DE BAJA', 'DAME DE BAJA', 'DETENER', 'PARAR', 'CANCELAR', 'DESUSCRIBIR', 'DESUSCRIBIRME', 'NO MAS MENSAJES', 'NO ME ENVIES MAS'],
+    stopWhole: ['BAJA', 'ALTO', 'BASTA', 'FIN', 'NO MAS'],
     start: ['ALTA', 'INICIAR', 'REANUDAR'],
-    source: 'Drafted. Twilio Advanced Opt-Out takes Spanish keyword sets ("Language Specific Keywords"); BAJA is common Latin American and US Spanish SMS practice, unconfirmed by a carrier list.',
+    source: 'Drafted. Twilio Advanced Opt-Out takes Spanish keyword sets ("Language Specific Keywords"); BAJA is common Latin American and US Spanish SMS practice, unconfirmed by a carrier list. BAJA alone opts out; inside a reply it is a place ("Baja California"), so only DARME/DAME DE BAJA flag.',
     review: true,
   },
   de: {
@@ -55,10 +60,10 @@ export const STOP_LISTS = Object.freeze({
     review: true,
   },
   pt: {
-    stop: ['SAIR', 'PARAR', 'CANCELAR', 'DESCADASTRAR', 'DESINSCREVER', 'REMOVER'],
-    stopWhole: ['PARE', 'CHEGA', 'FIM'],
+    stop: ['SAIR', 'PARAR', 'CANCELAR', 'DESCADASTRAR', 'DESINSCREVER'],
+    stopWhole: ['REMOVER', 'CHEGA', 'FIM'],
     start: ['VOLTAR', 'INICIAR'],
-    source: 'Drafted (SAIR and CANCELAR are the usual words in Brazilian SMS).',
+    source: 'Drafted (SAIR and CANCELAR are the usual words in Brazilian SMS). REMOVER is whole-message only: inside a reply it is English ("nail polish remover"). PARE is left out on purpose: in Filipino "Pare" means "buddy"; PARAR covers it.',
     review: true,
   },
   it: {
@@ -69,10 +74,10 @@ export const STOP_LISTS = Object.freeze({
     review: true,
   },
   sw: {
-    stop: ['ACHA', 'SITISHA', 'SIMAMISHA', 'ONDOA', 'NIONDOE', 'JIONDOE'],
+    stop: ['SITISHA', 'SIMAMISHA', 'ONDOA', 'NIONDOE', 'JIONDOE'],
     stopWhole: ['TOKA'],
     start: ['ANZA', 'ENDELEA'],
-    source: 'Drafted from general Swahili usage.',
+    source: 'Drafted from general Swahili usage. ACHA ("leave off") is left out on purpose: in romanised Hindi, Punjabi and Urdu "Acha" means "OK".',
     review: true,
   },
   ar: {
@@ -97,10 +102,10 @@ export const STOP_LISTS = Object.freeze({
     review: true,
   },
   pa: {
-    stop: ['ਬੰਦ', 'ਬੰਦ ਕਰੋ', 'ਰੋਕੋ', 'ਰੋਕ ਦਿਓ'],
-    stopWhole: [],
+    stop: ['ਬੰਦ ਕਰੋ', 'ਰੋਕੋ', 'ਰੋਕ ਦਿਓ'],
+    stopWhole: ['ਬੰਦ'],
     start: ['ਸ਼ੁਰੂ'],
-    source: 'Drafted from general Punjabi (Gurmukhi) usage.',
+    source: 'Drafted from general Punjabi (Gurmukhi) usage. ਬੰਦ ("closed") alone opts out; inside a reply only ਬੰਦ ਕਰੋ flags.',
     review: true,
   },
   'zh-Hans': {
@@ -118,10 +123,10 @@ export const STOP_LISTS = Object.freeze({
     review: true,
   },
   hi: {
-    stop: ['रोकें', 'रोको', 'बंद', 'बंद करें', 'सदस्यता रद्द', 'सदस्यता समाप्त'],
-    stopWhole: [],
+    stop: ['रोकें', 'रोको', 'बंद करें', 'सदस्यता रद्द', 'सदस्यता समाप्त'],
+    stopWhole: ['बंद'],
     start: ['शुरू'],
-    source: 'Drafted from general Hindi usage.',
+    source: 'Drafted from general Hindi usage. बंद ("closed") alone opts out; inside a reply only बंद करें flags.',
     review: true,
   },
   tl: {
@@ -139,10 +144,10 @@ export const STOP_LISTS = Object.freeze({
     review: true,
   },
   ur: {
-    stop: ['بند', 'بند کریں', 'روکیں', 'روکو', 'ختم'],
-    stopWhole: [],
+    stop: ['بند کریں', 'روکیں', 'روکو'],
+    stopWhole: ['بند', 'ختم'],
     start: ['شروع'],
-    source: 'Drafted from general Urdu usage.',
+    source: 'Drafted from general Urdu usage. بند ("closed") and ختم ("finished") alone opt out, as END does in English; inside a reply they are ordinary words, so only بند کریں flags.',
     review: true,
   },
 });
