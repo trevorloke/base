@@ -175,6 +175,12 @@ Everyone and everything in staging's sample is made up
   changes; `server/test/samplecampaign.test.js` fails until you do
   (*the sample changed: raise SAMPLE_VERSION*), and the walk test fails when
   what a new campaign starts with changes.
+- **Its shifts stay ahead.** The sample's five shifts are 1 to 5 days
+  ahead when it is made. At every start and every hour after, staging moves
+  each of the five that is over to its own day and hour in the coming days
+  (one a visitor called off is made again), so the Shifts screen and the
+  daily check always have five. A visitor's own shifts are left alone. Only
+  on staging's sample server: never on a client's.
 - **How long it takes.** 320 people: about 7 seconds in memory on a
   laptop. On Render's database: not timed yet. Time the first one (the
   server's log says *sample: made* when it is done) and write it here.
