@@ -264,6 +264,68 @@ for (const [step, on] of Object.entries(STEPS)) {
   }
 }
 
+// Decision 13 / 8.5's fallback: Render refuses to make the two random keys
+// in the creating call. The service is made without them (Render's refusal
+// made nothing), and the set-up page tells the owner to press Generate
+// next to each in Render. The control centre never makes a value itself.
+test('Render won’t make the two random keys: the service is made without them, once, and the page says to press Generate next to each', async () => {
+  const r = await rig({ campaigns: ['sample'], fresh: ['x'] });
+  await openGate(r);
+  r.world.noGenerate();
+  r.mark();
+  assert.equal((await r.change('x', 'make')).status, 303);
+  const { svc, db } = made(r);
+  assert.ok(svc && db, 'made');
+  atMostOne(r);
+  const creates = r.writes().filter((c) => c.method === 'POST' && c.path === '/services');
+  assert.equal(creates.length, 2, 'asked once as planned, then once without the two keys');
+  const sentKeys = (c) => Object.fromEntries(c.body.envVars.map((e) => [e.key, e]));
+  assert.deepEqual(sentKeys(creates[0]).BASE_TWO_STEP_KEY, { key: 'BASE_TWO_STEP_KEY', generateValue: true });
+  const second = sentKeys(creates[1]);
+  assert.equal(second.BASE_TWO_STEP_KEY, undefined);
+  assert.equal(second.GOOGLE_TOKEN_KEY, undefined);
+  assert.ok(!creates[1].body.envVars.some((e) => 'generateValue' in e), 'no value made here, and none asked of Render');
+  assert.deepEqual({ ...creates[1].body, envVars: undefined }, { ...creates[0].body, envVars: undefined }, 'the rest the same');
+  assert.deepEqual(creates[1].body.envVars.map((e) => e.key), creates[0].body.envVars.map((e) => e.key).filter((k) => !['BASE_TWO_STEP_KEY', 'GOOGLE_TOKEN_KEY'].includes(k)));
+  const settings = r.world.settingsOf(svc.id);
+  assert.equal(settings.BASE_TWO_STEP_KEY, undefined);
+  assert.equal(settings.GOOGLE_TOKEN_KEY, undefined);
+  assert.equal(settings.DATABASE_URL, `postgres://u:${SENTINELS.newDb}-${db.id}@${db.id}-a/db`);
+  assert.equal(r.world.connectionReads.length, 1, 'its connection details read once');
+  const env = await r.env('x');
+  assert.deepEqual([env.render_service, env.server_url], [svc.id, 'https://base-win-x.onrender.com']);
+  // The log says which were left out (names only).
+  const res = (await r.log('render.result')).filter((l) => l.campaign === 'x' && l.payload.step === 'service');
+  assert.equal(res.length, 1);
+  assert.deepEqual([res[0].payload.ok, res[0].payload.leftOut], [true, ['BASE_TWO_STEP_KEY', 'GOOGLE_TOKEN_KEY']]);
+  assert.equal(wordsFor('render.result', res[0].payload), 'Render did it, without the two random keys: press Generate next to each in Render');
+  // The set-up page, now and once it answers: press Generate next to each.
+  const say = /Render wouldn’t make the two random keys, so the service was made without them\. In Render, open base-win-x → Environment, press Generate next to BASE_TWO_STEP_KEY and next to GOOGLE_TOKEN_KEY, then Save Changes\./;
+  assert.match(await setup(r), say);
+  r.world.finishDeploys(svc.id);
+  r.health.x = r.answer('x');
+  assert.equal((await r.b.post('/c/x/check-now', {})).status, 303);
+  const page = await setup(r);
+  assert.deepEqual(lines(page), ALL_DONE);
+  assert.match(page, say, 'still said once it answers: nothing here can see them made');
+  for (const l of await r.log()) assert.ok(!JSON.stringify(l).includes('SENTINEL-RENDER-BODY'), 'Render’s own words are on no line');
+  assert.doesNotMatch((await r.page('/c/x/setup')).body, /SENTINEL/);
+  assert.equal((await verifyLog(r.db)).ok, true);
+  clean(r.world);
+});
+
+test('a refusal that isn’t about the random keys is not tried again without them', async () => {
+  const r = await rig({ campaigns: ['sample'], fresh: ['x'] });
+  await openGate(r);
+  r.world.refuse(422, { on: STEPS.service });
+  r.mark();
+  assert.equal((await r.change('x', 'make')).status, 303);
+  assert.equal(r.writes().filter((c) => c.method === 'POST' && c.path === '/services').length, 1);
+  assert.equal(made(r).svc, undefined);
+  assert.match(await setup(r), /Render refused the service \(answer 422\)\. The database is kept; nothing was made twice\./);
+  clean(r.world);
+});
+
 test('Render lists a new thing late; the save fails after Render made it; the console starts again: still one of each', async () => {
   // Lists that miss the new database twice, after a make with no answer.
   let r = await rig({ campaigns: ['sample'], fresh: ['x'] });

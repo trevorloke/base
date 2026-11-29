@@ -10,7 +10,7 @@ import { NAME_RE, NAME_HELP, RESERVED, normalizeOrigin, getCampaign, campaignVie
 import { doneFor, setItem } from './checklist.mjs';
 import { PROVINCES, TIME_ZONES, JURISDICTIONS, RACES, tzFor, pickValues, hasValues, mapBounds, renderSnippet } from './snippets.mjs';
 import { newPage, setupPage, runningSetupPage, existingPage } from './pages/wizard.mjs';
-import { makeGate, makeState, makeLines, makeWords, byHand, finished } from './render-make.mjs';
+import { makeGate, makeState, makeLines, makeWords, keysWords, byHand, finished } from './render-make.mjs';
 import { makeRefusal, makeNames } from './render-guard.mjs';
 import { cfg } from './config.mjs';
 
@@ -96,8 +96,9 @@ export const wizardRoutes = (app, ctx) => {
     if (!st.began && (!gate.open || byHand(v.envRow, st) || makeRefusal(name))) return null;
     const answering = addressState(v) === 'answering';
     const made = finished(v.envRow, st);
+    const keys = keysWords(st, name);
     const paused = (why) => ({
-      paused: true, began: true, button: null, done: made, names: makeNames(name),
+      paused: true, began: true, button: null, done: made, names: makeNames(name), keys,
       lines: makeLines({ envRow: v.envRow, st, db: null, deploy: null, answering }).filter(([k]) => !UNREAD_LINES.includes(k)),
       words: made ? 'Made in Render.' : PAUSED_WORDS[why],
       refresh: why === 'down' && st.recent && !made,
@@ -118,7 +119,7 @@ export const wizardRoutes = (app, ctx) => {
     if (deploy?.ok && deploy.state === 'failed') words = 'The first build failed. Open its log in Render, then Deploy latest (Render, in the menu).';
     else if (made && !done) words = 'Made in Render. The first build takes a few minutes; this page looks again by itself.';
     else if (done) words = 'Made in Render, and answering.';
-    return { lines, words, done, began: st.began, names: makeNames(name), button: made ? null : st.began ? 'Carry on' : 'Make it in Render', refresh: st.recent && !done };
+    return { lines, words, keys, done, began: st.began, names: makeNames(name), button: made ? null : st.began ? 'Carry on' : 'Make it in Render', refresh: st.recent && !done };
   };
 
   const showSetup = async (c, name, { stale = false, typed = null, message = '', code = 200 } = {}) => {
