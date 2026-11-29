@@ -171,6 +171,14 @@ test('the present website’s old addresses go to the base.win page that does th
   assert.deepEqual(await go('/tracker/methodology'), [301, '/tracker']);
   assert.deepEqual(await go('/volunteer/openings/week.ics'), [301, '/volunteer']);
   assert.deepEqual(await go('/events/town-hall'), [301, '/events']);
+  // One event's calendar file: the events' calendar here (an old event's
+  // name is no event of base.win's, so the list's file, never a page).
+  assert.equal((await go('/events.ics'))[0], 200, 'this site lists its events');
+  assert.deepEqual(await go('/events/town-hall/calendar.ics'), [301, '/events.ics']);
+  assert.deepEqual(await go('/events/town-hall/calendar.ics?v=2'), [301, '/events.ics?v=2']);
+  assert.equal((await go('/events/town-hall/other.ics'))[0], 404, 'only the calendar file');
+  // The tracker's feed is the present website's own (no feed here): unset, the 404.
+  assert.equal((await go('/tracker/feed.xml'))[0], 404);
   assert.deepEqual(await go('/neighbourhoods/newton'), [301, '/']);
   assert.deepEqual(await go('/shop'), [301, '/']);
   // A page base.win has is never sent on.
@@ -203,6 +211,8 @@ test('the present website’s own links (in emails it sent) go to it at its own 
   assert.deepEqual([r.status, r.location], [307, 'https://former-site.example.net/api/newsletter/unsubscribe?token=abc'], 'a one-click unsubscribe keeps its POST');
   assert.equal((await at('/me/verify?token=x')).location, 'https://former-site.example.net/me/verify?token=x');
   assert.equal((await at('/admin')).location, 'https://former-site.example.net/admin');
+  // The tracker's feed (a feed reader keeps asking it): the present website's.
+  assert.deepEqual([(r = await at('/tracker/feed.xml')).status, r.location], [302, 'https://former-site.example.net/tracker/feed.xml']);
   // A link with words of another alphabet goes on as it came, still encoded.
   r = await at('/me/%E0%A8%B8?x=1');
   assert.deepEqual([r.status, r.location], [302, 'https://former-site.example.net/me/%E0%A8%B8?x=1']);
