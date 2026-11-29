@@ -609,3 +609,94 @@ test('add a missing setting (8.1): a campaign made here, a setting that is missi
   assert.deepEqual(r.writes(), []);
   clean(r.world);
 });
+
+// The control centre itself stops being safe partway through a press (a
+// Blueprint sync puts base-platform back on main, say): nothing more is
+// asked of Render, the stop says why in its own words (not "press Check
+// Render’s answers"), the job and the log say so, and Carry on finishes
+// once Render shows both again.
+test('a press stopped partway because base-platform is no longer on production with the --ignore-scripts build: nothing more is sent, and the words say why', async () => {
+  const OFF = 'Changes in Render are off until Render shows the control centre’s own service, base-platform, on the production branch with the build command npm ci --omit=dev --ignore-scripts.';
+  const STOPPED = 'Stopped partway: Render no longer showed the control centre’s own service, base-platform, on the production branch with the build command npm ci --omit=dev --ignore-scripts, so nothing more was asked of Render. What was made is kept. Once Render shows both again, press Carry on.';
+  const r = await rig({ campaigns: ['sample'], fresh: ['x', 'y'] });
+  await openGate(r);
+  const send = r.world.send;
+  // Flip base-platform to main as soon as Render has answered this request.
+  let flipAfter = null;
+  r.world.send = async (method, path, body) => {
+    const out = await send(method, path, body);
+    if (flipAfter && flipAfter.test(`${method} ${path}`)) { flipAfter = null; r.world.platformAs({ branch: 'main' }); }
+    return out;
+  };
+  const stoppedPartway = async (name, flip, sent) => {
+    r.again();
+    r.mark();
+    flipAfter = flip;
+    assert.equal((await r.change(name, 'make')).status, 303, name);
+    assert.deepEqual(r.writes().map((c) => `${c.method} ${c.path}`), sent, `${name}: nothing more is sent`);
+    const job = (await r.jobs(name)).filter((j) => j.what === 'make').at(-1);
+    assert.deepEqual([job.state, job.problem, job.detail.stopped.code], ['failed', 'unhardened', 'unhardened'], name);
+    const denied = (await r.log('render.denied')).filter((l) => l.campaign === name && l.payload.problem === 'unhardened');
+    assert.equal(denied.length, 1, `${name}: on the log`);
+    assert.equal(wordsFor('render.denied', denied[0].payload), 'Refused a Render change: the control centre isn’t on the production branch with the safe build command');
+    // Still off: paused, no Carry on.
+    let page = await setup(r, name);
+    assert.ok(page.includes(`Paused. What was made is kept. ${OFF}`), page);
+    assert.doesNotMatch((await r.page(`/c/${name}/setup`)).body, /render\/make"/);
+    // Both true again: the stop's own words, and Carry on.
+    r.world.platformAs({ branch: 'production' });
+    page = await setup(r, name);
+    assert.ok(page.includes(STOPPED), page);
+    assert.ok(!page.includes('couldn’t be read') && !page.includes('press Check Render’s answers'), page);
+    assert.match((await r.page(`/c/${name}/setup`)).body, /action="\/c\/[a-z]+\/render\/make"[\s\S]*Carry on/);
+    r.again();
+    assert.equal((await r.change(name, 'make')).status, 303, `${name}: Carry on`);
+    const { svc } = made(r, name);
+    assert.ok(svc && r.world.domains[svc.id]?.length, `${name}: carried on to the end`);
+    atMostOne(r, name);
+  };
+  // While Render gets the database ready: no service is asked for.
+  await stoppedPartway('x', /^POST \/postgres$/, ['POST /postgres']);
+  // After the service is made: its address isn't added.
+  await stoppedPartway('y', /^POST \/services$/, ['POST /postgres', 'POST /services']);
+  assert.equal((await verifyLog(r.db)).ok, true);
+  clean(r.world);
+});
+
+// Two presses for two campaigns at once, with one already made today:
+// only one of them goes ahead.
+test('two new campaigns a day, even pressed at the same moment in two tabs', async () => {
+  const r = await rig({ campaigns: ['sample'], fresh: ['x', 'y', 'z'] });
+  await openGate(r);
+  assert.equal((await r.change('x', 'make')).status, 303);
+  r.again();
+  const askY = await r.ask('y', 'make');
+  const askZ = await r.ask('z', 'make');
+  assert.deepEqual([askY.res.status, askZ.res.status], [200, 200]);
+  // y's press is held while Render is asked about the control centre itself;
+  // z's press runs all the way through meanwhile.
+  const send = r.world.send;
+  let reached;
+  const atRender = new Promise((ok) => { reached = ok; });
+  let release;
+  const held = new Promise((ok) => { release = ok; });
+  let hold = true;
+  r.world.send = async (method, path, body) => {
+    if (hold && method === 'GET' && path === `/services/${IDS.platform}`) { hold = false; reached(); await held; }
+    return send(method, path, body);
+  };
+  r.mark();
+  const y = r.b.post('/c/y/render/make', { job: askY.job, code: await r.code() });
+  await atRender;
+  const z = await r.b.post('/c/z/render/make', { job: askZ.job, code: await r.code() });
+  release();
+  const statuses = [(await y).status, z.status];
+  assert.deepEqual([...statuses].sort(), [303, 429], 'one goes ahead, the other is turned away');
+  const made2 = ['x', 'y', 'z'].filter((n) => r.world.named(`base-win-${n}-db`).length);
+  assert.equal(made2.length, 2, `two campaigns made today (${made2})`);
+  const turned = statuses[0] === 429 ? 'y' : 'z';
+  const job = (await r.jobs(turned)).filter((j) => j.what === 'make').at(-1);
+  assert.deepEqual([job.state, job.problem, job.began_at], ['failed', 'denied', null]);
+  assert.ok((await r.log('render.denied')).some((l) => l.campaign === turned && l.payload.problem === 'caps'));
+  clean(r.world);
+});

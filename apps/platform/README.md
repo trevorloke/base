@@ -178,7 +178,11 @@ campaigns a day in all. Changing any of these is a code change
 Like every change in Render, it is refused while Render doesn't show the
 control centre's own service on the production branch with the
 `--ignore-scripts` build (the steps before the key, below). A make not yet begun then
-shows the by-hand steps; one already begun stays paused until both are true.
+shows the by-hand steps, with the words why; one already begun stays paused until both are true.
+It is checked again right before the database, the service and the address are
+each asked for, so a press stops partway (and says so, on the set-up page and the
+Log) if Render stops showing both during it. The 2-a-day count is taken again,
+one press at a time, as a press begins, so two presses at once can't make a third.
 
 A campaign made here can also have a missing setting of its own added
 (**Add BASE_TZ** and so on, on its Render page), to the value from its

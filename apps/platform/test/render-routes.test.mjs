@@ -834,6 +834,7 @@ test('stage 2 too: Make it in Render and adding a missing setting are refused wh
   assert.doesNotMatch(y, /render\/make"/);
   assert.doesNotMatch(y, /<h2>Make it in Render<\/h2>/);
   assert.match(y, /<h2>Make its database and service in Render<\/h2>/, 'the by-hand steps, as before');
+  assert.ok(words(y).includes(`Make it in Render is off for now, so these are the steps by hand. ${OFF} Render says it is on the main branch. ${OFF_THEN}`), words(y));
   const made = await r.ask('y', 'make');
   assert.equal(made.res.status, 409);
   assert.ok(words(made.body).includes(`${OFF} Render says it is on the main branch. ${OFF_THEN}`), words(made.body));
@@ -871,6 +872,28 @@ test('stage 2 too: Make it in Render and adding a missing setting are refused wh
   assert.equal((await r.change('x', 'make')).status, 303);
   assert.equal(r.world.named('base-win-x').length, 1, 'carried on');
   cleanMade(r.world);
+});
+
+test('base.win’s key page: while changes in Render are off, no button to set the key there, and why', async () => {
+  const r = await rig({ campaigns: ['a', 'b'] });
+  await r.connect('a');
+  const signing = process.env.PLATFORM_SIGNING_KEY;
+  process.env.PLATFORM_SIGNING_KEY = `${signing},another-test-signing-key-0123456789abcdef`;
+  try {
+    assert.match((await r.page('/key')).body, /action="\/c\/a\/render\/key"/, 'safe: offered');
+    r.world.platformAs({ branch: 'main' });
+    r.mark();
+    const body = (await r.page('/key')).body;
+    assert.match(body, /Don’t remove the old key yet: Example A, Example B don’t have the new one\./, 'who lacks it still shows');
+    assert.doesNotMatch(body, /\/render\/key"/, 'no button');
+    assert.ok(words(body).includes(`Setting base.win’s key in Render from here is off for now. ${OFF} Render says it is on the main branch. ${OFF_THEN}`), words(body));
+    assert.ok(r.calls().every((c) => c.startsWith('GET ')));
+    r.world.platformAs({ branch: 'production' });
+    assert.match((await r.page('/key')).body, /action="\/c\/a\/render\/key"/, 'safe again: offered again');
+  } finally {
+    process.env.PLATFORM_SIGNING_KEY = signing;
+  }
+  clean(r.world);
 });
 
 // ── Stage 2's plans and caps, as the owner confirmed them ──

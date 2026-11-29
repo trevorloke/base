@@ -106,11 +106,12 @@ const makeCard = ({ name, make, answering }) => html`<li class="card"><h2>Make i
 // Saving an address by hand clears the ids Make it in Render saved.
 const MADE_HERE_WORDS = 'Make it in Render began here. An address saved by hand stops it: finish by hand from then on.';
 
-export const setupPage = ({ v, values, publicKey, serverUrl, addressState, publicState, invited, snippet, stale = false, typed = null, message = '', make = null }) => {
+// makeOff: why Make it in Render isn't offered (the hand steps show instead), or ''.
+export const setupPage = ({ v, values, publicKey, serverUrl, addressState, publicState, invited, snippet, stale = false, typed = null, message = '', make = null, makeOff = '' }) => {
   const name = v.campaign.name;
   const answering = addressState === 'answering';
   const invite = publicState === 'answering' ? { primary: true } : { primary: true, help: inviteNotReady(name) };
-  const handCard = html`<li class="card"><h2>Make its database and service in Render</h2>
+  const handCard = html`<li class="card"><h2>Make its database and service in Render</h2>${makeOff ? status(makeOff, 'warn') : ''}
         <ol class="oc-howto">
           <li>Render → <b>New → Postgres</b>. Name <code>base-win-${name}-db</code>, region Oregon, PostgreSQL 16, the plan named in <code>render.yaml</code> (<code>basic-1gb</code>).</li>
           <li>Render → <b>New → Web Service</b> → this repository. Name <code>base-win-${name}</code>, language Docker, branch <code>production</code>, region Oregon, instance Starter. Under Advanced, health check path <code>/api/health</code>.</li>

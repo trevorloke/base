@@ -25,7 +25,7 @@
 import { appendLog } from './log.mjs';
 import { pollOnce } from './poller.mjs';
 import { saveEnv, publicHost } from './campaigns.mjs';
-import { makeNames, REFUSALS } from './render-guard.mjs';
+import { makeNames, REFUSALS, PLATFORM_BRANCH, PLATFORM_BUILD } from './render-guard.mjs';
 import { cfg } from './config.mjs';
 
 // Waits, in a press (tests make them nothing).
@@ -94,6 +94,8 @@ export const MAKE_WORDS = {
   'two-service': (x) => `Two services called ${x.service} are in Render: look there. Nothing more was made.`,
   'other-workspace': () => 'This key is for another Render workspace than the one Check Render’s answers saw. Nothing was made.',
   refusal: (x) => REFUSALS[x.refusal] || REFUSALS.unread,
+  // Render stopped showing the control centre itself as safe partway through a press.
+  unhardened: () => `Stopped partway: Render no longer showed the control centre’s own service, base-platform, on the ${PLATFORM_BRANCH} branch with the build command ${PLATFORM_BUILD}, so nothing more was asked of Render. What was made is kept. Once Render shows both again, press Carry on.`,
   error: () => 'Render didn’t answer. Nothing more was made: press Carry on to try again.',
 };
 export const makeWords = (stopped, name) => {
@@ -133,6 +135,8 @@ export const runMake = async ({ db, client, fetcher, camp, env, jobId, operatorI
     if (r.problem === 'busy') return stop('busy');
     if (r.problem === 'payment') return stop('payment');
     if (r.problem === 'other-workspace') return stop('other-workspace');
+    // The control centre itself no longer safe (render-guard.mjs notHardened): its own stop.
+    if (r.code === 'unhardened') return stop('unhardened');
     if (r.refusal) return stop('refusal', { refusal: r.code });
     if (refusedCode && ['invalid', 'conflict'].includes(r.problem)) return stop(refusedCode, { status: r.status });
     return stop('error', r.status ? { status: r.status } : {});
@@ -176,6 +180,14 @@ export const runMake = async ({ db, client, fetcher, camp, env, jobId, operatorI
   const mt = await client.makeTarget(camp, await envNow(), gate);
   if (!mt.ok) return stopFor(mt);
   const t = mt.target;
+  // Right before each thing is made, everything makeTarget checks, read
+  // again now: a press can wait a minute for the database, and the control
+  // centre itself may stop being safe meanwhile. (Adding the address goes
+  // through target(), which checks the same.)
+  const still = async () => {
+    const again = await client.makeTarget(camp, row, gate);
+    return again.ok ? null : stopFor(again);
+  };
   let st = await makeState(db, name);
   let row = await envNow();
 
@@ -195,6 +207,8 @@ export const runMake = async ({ db, client, fetcher, camp, env, jobId, operatorI
       });
       return null;
     }
+    const off = await still();
+    if (off) return off;
     await begin('database', n.database);
     const r = await client.makeDatabase(t);
     if (r.ok) {
@@ -246,6 +260,8 @@ export const runMake = async ({ db, client, fetcher, camp, env, jobId, operatorI
     }
     // Only the database this campaign's own make made (or found).
     if (!ours(st.database, row.render_db)) return stop('wire');
+    const off = await still();
+    if (off) return off;
     await begin('service', n.service);
     const r = await client.makeService(t, { database: row.render_db, since: st.database.at });
     if (r.ok) {

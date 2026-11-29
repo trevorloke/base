@@ -81,7 +81,8 @@ export const wizardRoutes = (app, ctx) => {
     return c.redirect(`/c/${v.name}/setup`, 303);
   });
 
-  // Stage 2: card 1 as Make it in Render, or null for today's hand steps.
+  // Stage 2: card 1 as Make it in Render, or null for today's hand steps
+  // ({ off: words } for the hand steps with the words why Make it in Render isn't offered).
   // Off without a Render key, until Check Render’s answers has opened it,
   // for a campaign whose service was set up by hand, and for a short name
   // that can't be made there. Reads Render only once it is on.
@@ -109,8 +110,9 @@ export const wizardRoutes = (app, ctx) => {
     if (!me.ok) return st.began ? paused('down') : null;
     if (me.ownerId !== gate.owner) return st.began ? paused('other-workspace') : null;
     // No make while the control centre itself isn't on production with the
-    // safe build: not begun, the by-hand steps as before; begun, paused.
-    if (!made && notHardened(me)) return st.began ? paused('unhardened') : null;
+    // safe build: not begun, the by-hand steps and the words why; begun, paused.
+    const off = made ? null : notHardened(me);
+    if (off) return st.began ? paused('unhardened') : { off: `Make it in Render is off for now, so these are the steps by hand. ${off}` };
     // Read afresh: while it is being made this page looks again every 15 seconds.
     const [dbRead, deploy] = await Promise.all([
       v.envRow.render_db ? client.database(v.envRow.render_db, { fresh: true }) : null,
@@ -125,6 +127,7 @@ export const wizardRoutes = (app, ctx) => {
     return { lines, words, done, began: st.began, names: makeNames(name), button: made ? null : st.began ? 'Carry on' : 'Make it in Render', refresh: st.recent && !done };
   };
 
+  const makeOf = (m) => (m?.off ? { make: null, makeOff: m.off } : { make: m });
   const showSetup = async (c, name, { stale = false, typed = null, message = '', code = 200 } = {}) => {
     const v = await campaignView(db, name);
     if (!v || v.campaign.kind !== 'client') return c.text('Not found', 404);
@@ -135,7 +138,7 @@ export const wizardRoutes = (app, ctx) => {
     if (!hasValues(values)) return c.html(String(runningSetupPage({ ...shared, entry: entryState(v.server), message })), code);
     return c.html(String(setupPage({
       ...shared, values, addressState: addressState(v), invited: (await doneFor(db, name)).has('first-manager-invited'),
-      snippet: renderSnippet({ name, display: v.campaign.display, values }), stale, typed, message, make: await makeView(v),
+      snippet: renderSnippet({ name, display: v.campaign.display, values }), stale, typed, message, ...makeOf(await makeView(v)),
     })), code);
   };
   app.get('/c/:name/setup', (c) => showSetup(c, c.req.param('name')));

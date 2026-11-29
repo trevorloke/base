@@ -10,6 +10,7 @@ import { appendLog } from './log.mjs';
 import { sha256 } from './ops-auth.mjs';
 import { mintFor } from './mint.mjs';
 import { platformKeys, newKid, shortValues } from './keys.mjs';
+import { notHardened } from './render-guard.mjs';
 import { campaignView, getCampaign, envOf, latestChecks } from './campaigns.mjs';
 import { setItem, MANUAL } from './checklist.mjs';
 import { typeCodePage, keyPage } from './pages/desk.mjs';
@@ -99,6 +100,13 @@ export const deskRoutes = (app, ctx, { showCampaign }) => {
       // With a Render key: each one connected to Render can be given the new key from here.
       if (cfg().render) setFrom = lacking.filter((e) => e.render_service).map((e) => ({ name: e.campaign, display: e.display }));
     }
-    return c.html(String(keyPage({ keys, missing, short: shortValues(), setFrom })));
+    // No button to a change in Render while the control centre itself isn't safe: the words why instead.
+    let off = '';
+    if (setFrom.length) {
+      const me = await ctx.render?.()?.self();
+      const why = me?.ok ? notHardened(me) : null;
+      if (why) { setFrom = []; off = `Setting base.win’s key in Render from here is off for now. ${why}`; }
+    }
+    return c.html(String(keyPage({ keys, missing, short: shortValues(), setFrom, off })));
   });
 };

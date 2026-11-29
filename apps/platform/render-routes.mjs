@@ -356,6 +356,8 @@ export const renderRoutes = (app, ctx) => {
     };
     // Make it in Render: may this press go ahead? The words why not, or null.
     const n = makeNames(name);
+    // Other campaigns whose making began in the last day.
+    const makesToday = async (q) => (await q.query("select count(distinct campaign)::int as n from render_jobs where what = 'make' and began_at > now() - interval '1 day' and campaign <> $1", [name])).rows[0].n;
     // What is known here is looked at first; Render is asked last.
     const makeBlock = async () => {
       const st = await makeState(db, name);
@@ -364,8 +366,7 @@ export const renderRoutes = (app, ctx) => {
         || (finished(envRow, st) ? ALREADY_MADE : null) || (!platformKeys().length ? NO_KEY_WORDS : null)
         || (st.unsure ? MAKE_WORDS[`unsure-${st.unsure}`]() : null);
       if (why) return { words: why, st };
-      const today = (await db.query("select count(distinct campaign)::int as n from render_jobs where what = 'make' and began_at > now() - interval '1 day' and campaign <> $1", [name])).rows[0].n;
-      if (today >= MAKES_A_DAY) return { words: TWO_A_DAY, code: 429, st };
+      if ((await makesToday(db)) >= MAKES_A_DAY) return { words: TWO_A_DAY, code: 429, st };
       // The workspace Check Render’s answers saw.
       const me = await client.self({ fresh: true });
       if (!me.ok) return { words: problemWords(me.problem), st };
@@ -451,10 +452,22 @@ export const renderRoutes = (app, ctx) => {
         await used('failed', 'denied');
         return block.notFound ? notFound(c) : refuse(block.words, block.code || 409);
       }
+      // Counted again and begun in one go, one press at a time across every
+      // campaign: two presses at once can't both be the second of the day.
       let started = false;
+      let full = false;
       try {
-        started = (await db.query("update render_jobs set state = 'running', began_at = now() where id = $1 and state = 'asked' returning id", [jobId])).rows.length > 0;
+        started = await db.transaction(async (tx) => {
+          await tx.query("select pg_advisory_xact_lock(hashtext('render-make'))");
+          if ((await makesToday(tx)) >= MAKES_A_DAY) { full = true; return false; }
+          return (await tx.query("update render_jobs set state = 'running', began_at = now() where id = $1 and state = 'asked' returning id", [jobId])).rows.length > 0;
+        });
       } catch { started = false; }
+      if (full) {
+        await denied('caps', { label: n.service });
+        await used('failed', 'denied');
+        return refuse(TWO_A_DAY, 429);
+      }
       if (!started) {
         await denied('busy');
         await used('failed', 'denied');
@@ -464,6 +477,8 @@ export const renderRoutes = (app, ctx) => {
       try {
         out = await runMake({ db, client, fetcher: ctx.fetcher, camp, env, jobId, operatorId, gate, waits });
       } catch { out = { state: 'unknown', stopped: { code: 'error' } }; }
+      // Stopped partway because the control centre itself stopped being safe: on the log as a refusal.
+      if (out.stopped?.code === 'unhardened') await denied('unhardened', { label: n.service });
       await db.query('update render_jobs set state = $2, ended_at = now(), problem = $3, detail = detail || $4::jsonb where id = $1',
         [jobId, out.state, out.stopped?.code || null, JSON.stringify({ stopped: out.stopped })]);
       client.forget();
