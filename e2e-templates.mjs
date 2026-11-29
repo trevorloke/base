@@ -24,7 +24,12 @@
 //      save or remove, a release sent; 9. no signal (Use again loads
 //      once signal is back, or asks about words typed meanwhile);
 //   10. every screen: one yellow button at most; at 390 no sideways scroll
-//      and every button at least 48 px.
+//      and every button at least 48 px;
+//   11. "Authorized by …" at the foot of the pages the emails link to (the
+//      newsletter's /u, the release's /bu, the public lessons' /learn), and
+//      none once no one is named; with it needed from today, "Send me a
+//      test without it" sends, and Today counts it: "1 test email went out
+//      without the line since …".
 //
 //   npm run build  then  node e2e-templates.mjs   (PORT, SHOTS optional; the
 //   stand-in sender listens on PORT+1 and the test's controls on PORT+2)
@@ -580,6 +585,48 @@ await shot(page, '21-use-again-1440');
 await go(phone, '/outreach/email');
 await phoneOk(phone, 'Email with the Templates row');
 await shot(phone, '22-email-tab-390');
+
+// ── 11. "Authorized by" at the foot of the pages the emails link to, and a
+// test sent without it counted on Today ──
+await setOrg(ORG);
+const LINE = `Authorized by ${ORG.agentName}, ${ORG.agentContact}`;
+const reader = await (await browser.newContext(DESK)).newPage();
+reader.on('pageerror', (e) => errors.push(`reader: ${e.message}`));
+const footAt = async (path) => {
+  const r = await reader.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' });
+  return { status: r?.status(), h1: await words(reader.locator('h1')), auth: await words(reader.locator('footer .auth')) };
+};
+const linkIn = (m, kind) => new RegExp(`/${kind}/[0-9a-f-]{36}`).exec(`${m?.text || ''} ${m?.html || ''}`)?.[0];
+const allMail = await sentMail();
+const uPath = linkIn(allMail.find((m) => m.to === 'sam@example.org' && /\/u\//.test(m.text)), 'u');
+const buPath = linkIn(allMail.find((m) => m.to === 'dana@example.org'), 'bu');
+const slug = (await api(page, '/auth/me')).json?.workspace?.slug;
+check('11. the newsletter’s /u link, the release’s /bu link and the campaign’s slug', Boolean(uPath && buPath && slug), `${uPath} · ${buPath} · ${slug}`);
+for (const [path, h1] of [[uPath, /^Unsubscribe from Sample Campaign\?$/], [buPath, /^Unsubscribe from press releases from Sample Campaign\?$/], [`/learn/${slug}`, /\S/]]) {
+  const f = await footAt(path);
+  check(`11. ${path.replace(/[0-9a-f-]{36}/, '…')}: the page, with “${LINE}” at its foot`, f.status === 200 && h1.test(f.h1) && f.auth === LINE, JSON.stringify(f));
+}
+await shot(reader, '23-learn-footer-1440');
+// Needed from today, with no one named: a test sent without it.
+const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Vancouver' });
+await setOrg({ ...ORG, agentName: '', agentContact: '', authorizedFrom: today });
+for (const path of [uPath, buPath, `/learn/${slug}`]) check(`11. ${path.replace(/[0-9a-f-]{36}/, '…')} with no one named: no line`, (await footAt(path)).auth === '');
+await go(page, '/outreach/email?new=1', '#newsletter-subject');
+await page.locator('#newsletter-start:not([disabled])').waitFor({ timeout: 10000 });
+await page.fill('#newsletter-subject', 'A test without the line');
+await page.fill('#newsletter-body', 'Hi [first name],\n\nJust checking.');
+await page.getByRole('button', { name: 'Send me a test without it' }).click();
+await page.locator('.ot-test-note').waitFor({ timeout: 8000 }).catch(() => {});
+check('11. "Send me a test without it" sends the test', /^Test sent to /.test(await words(page.locator('.ot-test-note'))), await words(page.locator('.ot-test-note')));
+await go(page, '/', '.today-section');
+await page.locator('.today-need:has-text("test email")').waitFor({ timeout: 8000 }).catch(() => {});
+const testRow = [await words(page.locator('.today-need:has-text("test email") .today-row__main')), await words(page.locator('.today-need:has-text("test email") .chip'))].join(' · ');
+const fromWords = new Date(`${today}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+check('11. Today: "1 test email went out without the line since …", beside the automatic count', testRow === `1 test email went out without the line since ${fromWords} · Missing`, testRow);
+check('11. … and no automatic sends counted', (await page.locator('.today-need:has-text("automatic")').count()) === 0);
+check('11. the row opens the Authorized by field', /\/website\/settings#wb-s-agent$/.test(await page.locator('.today-need:has-text("test email") a').first().getAttribute('href', { timeout: 3000 }).catch(() => '')));
+await shot(page, '24-today-test-without-1440');
+await setOrg(ORG);
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();

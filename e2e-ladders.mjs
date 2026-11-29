@@ -12,7 +12,8 @@
 // email, so the ladder's email skips her ("didn't ask for email"). The
 // unsubscribe link asks before it acts; once Ana is off the list the desk
 // can't add her back; Dora (never on it) is flagged do-not-email with no list
-// row. The builder's email card says who it reaches ("· N people said yes"),
+// row; with "Authorized by …" filled in the unsubscribe page has it at its
+// foot, and none once it is put back empty. The builder's email card says who it reaches ("· N people said yes"),
 // "+ First name" fills in as "[first name]" (the server keeps {{first_name}}),
 // no code shows on the builder, and a {first_name} is flagged. Back links
 // say where they go ("← Today" from Today, "← Ladders", "← Ana Souza" from her
@@ -444,7 +445,16 @@ check('volunteer Today: no follow-ups row', !/follow-up/i.test(await V.text()));
 await vctx.close();
 
 // ── 12. The unsubscribe link in her email works, and is honoured ──
+// With "Authorized by …" filled in, the page carries it at its foot.
+const orgWas = (await D.api('/site')).json?.settings?.org || {};
+const AUTH_LINE = 'Authorized by Robin Example, 604-555-0100';
+check('the Authorized by line filled in', (await D.api('/actions/site.settings.save', { org: { ...orgWas, agentName: 'Robin Example', agentContact: '604-555-0100' } })).status === 200);
 await vp.goto(`${BASE}/lu/${run.id}`, { waitUntil: 'domcontentloaded' });
+const luFoot = ((await vp.locator('footer .auth').first().innerText().catch(() => '')) || '').trim();
+check(`the unsubscribe page (/lu) has “${AUTH_LINE}” at its foot`, luFoot === AUTH_LINE, luFoot);
+check('put back as it was', (await D.api('/actions/site.settings.save', { org: orgWas })).status === 200);
+await vp.goto(`${BASE}/lu/${run.id}`, { waitUntil: 'domcontentloaded' });
+check('… and with no one named, no line', (await vp.locator('footer .auth').count()) === 0);
 let ut = await vp.innerText('body');
 const stillOn = (await D.api('/subscriptions')).json.subscriptions.find((s) => s.email === `ana.${tag}@example.org`);
 check('opening the link only asks: one Unsubscribe button, still subscribed', /Unsubscribe from Imagine Surrey\?/.test(ut)

@@ -190,6 +190,18 @@ test('a Punjabi page: lang, links under /pa, the footer twice, fallbacks in Engl
   assert.match(p.hidden.legal_v, new RegExp(`^[0-9a-f-]{36}\\.${LEGAL_ENGLISH_HASH}$`));
 });
 
+test('the vote guide embed in Punjabi, over HTTP: the English line, then the approved Punjabi one', async () => {
+  const r = await hit('/site/pa/embed/voter-guide');
+  assert.equal(r.status, 200);
+  assert.match(r.text, /<html lang="pa"/);
+  assert.match(r.text, new RegExp(`<p class="footer-authorization" lang="en">Authorized by ${AGENT}, ${CONTACT}</p><p class="footer-authorization" lang="pa">ਮਨਜ਼ੂਰ authorizedBy ${AGENT} ${CONTACT}</p>`));
+  // In English: the one line, no Punjabi.
+  const en = await hit('/site/embed/voter-guide');
+  assert.equal(en.status, 200);
+  assert.ok(en.text.includes(`<p class="footer-authorization">Authorized by ${AGENT}, ${CONTACT}</p>`), 'the English line');
+  assert.ok(!en.text.includes('ਮਨਜ਼ੂਰ authorizedBy'), 'no Punjabi line on the English embed');
+});
+
 test('the site’s own addresses answer 404 under a prefix; routes answer on /zh and /zh-hant', async () => {
   for (const pth of ['/site/pa/robots.txt', '/site/pa/sitemap.xml', '/site/pa/preferences', '/site/pa/unsubscribe']) {
     assert.equal((await hit(pth)).status, 404, pth);
