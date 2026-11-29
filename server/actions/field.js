@@ -1197,14 +1197,21 @@ export const FIELD_ACTIONS = {
          createHash('sha256').update(token).digest('hex'), ctx.user.id],
       );
       const joinUrl = `${ctx.publicUrl || ''}/join/${token}`;
+      // The token never enters the event log — only who was invited, as what.
+      emit('invite', id, 'create', { email, role: input.role });
+      return { invite: { id, email, role: input.role }, joinUrl };
+    },
+    // The email, after the write has committed: never a send inside the
+    // campaign's write (IMPL-RULES 7), as the candidate invite does. The
+    // answer still says whether it went.
+    after: async (db, ctx, result) => {
+      const { email, role } = result.invite;
       const mail = await sendEmail({
         to: email,
         subject: `Join ${ctx.workspace.name} on base.win`,
-        text: `${ctx.user.name} invited you to join ${ctx.workspace.name} as ${input.role}.\n\nSet your password and get started: ${joinUrl}\n\nThis link expires in 14 days.`,
+        text: `${ctx.user.name} invited you to join ${ctx.workspace.name} as ${role}.\n\nSet your password and get started: ${result.joinUrl}\n\nThis link expires in 14 days.`,
       });
-      // The token never enters the event log — only who was invited, as what.
-      emit('invite', id, 'create', { email, role: input.role });
-      return { invite: { id, email, role: input.role }, joinUrl, email: mail.status };
+      return { result: { ...result, email: mail.status } };
     },
   },
 
