@@ -249,7 +249,7 @@ function Text({ m, p, rc, level }) {
 
 function Picture({ m, p, rc, first }) {
   const has = Boolean(rc.img(obj(p.image).url));
-  if (!has && !rc.preview) return html`<${Section} m=${m} tone="paper" className="picture is-empty" labelled=${false} />`;
+  if (!has && !rc.edit) return html`<${Section} m=${m} tone="paper" className="picture is-empty" labelled=${false} />`;
   return html`<${Section} m=${m} tone="paper" className="picture" labelled=${false}>
     <figure className="container picture-figure">
       ${has
@@ -557,7 +557,7 @@ function Petition({ m, p, rc, level }) {
   const tone = toneOf(p.tone);
   if (!c.id && !c.title) {
     return html`<${Section} m=${m} tone=${tone} className="petition" labelled=${false}>
-      <div className="container"><p className="empty-state">${rc.w(rc.preview ? 'act.choose' : 'act.gonePetition')}</p></div>
+      <div className="container"><p className="empty-state">${rc.w(rc.edit ? 'act.choose' : 'act.gonePetition')}</p></div>
     <//>`;
   }
   const pledge = c.kind === 'pledge';
