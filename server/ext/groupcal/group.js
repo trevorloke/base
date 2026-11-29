@@ -52,12 +52,14 @@ const teamsOf = async (db, v) => (await db.query(
   [v.workspaceId, v.userId],
 )).rows.map((r) => r.team_id);
 
-// The words for who an item is for, and the form's value for it. A team
-// since deleted, or a seat since removed, says so: "Sign crew (removed)".
-const gone = (name, fallback, isGone) => `${name || fallback}${isGone ? ' (removed)' : ''}`;
+// The words for who an item is for, and the form's value for it. An item
+// whose team was deleted or whose seat was removed is Managers' (the delete
+// moves it, index.js movedToManagers; one a release before left there reads
+// the same): only managers see it, as before.
+const MANAGERS = { label: 'Managers', value: 'managers' };
 const whoOf = (r) => {
-  if (r.who === 'team') return { label: gone(r.team_name, 'A team', r.team_gone), value: `team:${r.team_id}` };
-  if (r.who === 'candidate') return { label: gone(r.candidate_name, 'A candidate', r.candidate_gone), value: `candidate:${r.candidate_id}` };
+  if (r.who === 'team') return r.team_gone ? MANAGERS : { label: r.team_name || 'A team', value: `team:${r.team_id}` };
+  if (r.who === 'candidate') return r.candidate_gone ? MANAGERS : { label: r.candidate_name || 'A candidate', value: `candidate:${r.candidate_id}` };
   return { label: { everyone: 'Everyone', candidates: 'Candidates', managers: 'Managers' }[r.who] || 'Everyone', value: r.who };
 };
 

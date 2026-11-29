@@ -8,13 +8,14 @@
 // Your profile), which keeps all of it in their calendar app.
 // On the desk, managers add items and say who sees each (Edit / Remove on
 // each); whoever has the Shifts board can show every shift that month.
-// An end earlier than the start is the next day ("Ends the next day"), for
-// an evening past midnight. An item for a team since deleted (or a seat
-// since removed) keeps that choice on Edit, marked "(removed)".
+// A timed item has a Last day: the same day, or the next when the end is
+// earlier than the start ("Ends the next day", an evening past midnight),
+// until it is changed — a timed item over several days. An item for a team
+// since deleted (or a seat since removed) is Managers' (the server moves it).
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { addDays, clockOf } from '@base-win/shared/dayparts';
+import { addDays, clockOf, dayOf } from '@base-win/shared/dayparts';
 import { action, apiGet } from '../api.js';
 import { appMode } from '../mode.js';
 import { timeRange, zoneOf } from '../components/shiftTime.js';
@@ -43,22 +44,33 @@ function whenOf(e, tz) {
 }
 
 // ── The form: a new item, or one being changed ──
-const blank = { title: '', all_day: false, day: '', last_day: '', start: '', end: '', place: '', details: '', who: 'everyone' };
-const fromEntry = (e, tz) => ({
-  title: e.title,
-  all_day: e.allDay,
-  day: e.day,
-  last_day: e.allDay ? e.last_day || e.day : '',
-  start: e.allDay ? '' : clockOf(e.start, tz),
-  end: !e.allDay && e.end ? clockOf(e.end, tz) : '',
-  place: e.where || '',
-  details: e.details || '',
-  who: e.value || 'everyone',
-});
-// Who the item is for now, when that is no longer a choice (a deleted team).
+// end_day: a timed item's Last day as chosen ('' — not chosen: the same day,
+// or the next when the end is earlier than the start).
+const blank = { title: '', all_day: false, day: '', last_day: '', start: '', end: '', end_day: '', place: '', details: '', who: 'everyone' };
+// The Last day a timed item has when none is chosen.
+const autoEndDay = (f) => (f.day && f.start && f.end && f.end < f.start ? addDays(f.day, 1) : f.day);
+const fromEntry = (e, tz) => {
+  const f = {
+    title: e.title,
+    all_day: e.allDay,
+    day: e.day,
+    last_day: e.allDay ? e.last_day || e.day : '',
+    start: e.allDay ? '' : clockOf(e.start, tz),
+    end: !e.allDay && e.end ? clockOf(e.end, tz) : '',
+    end_day: '',
+    place: e.where || '',
+    details: e.details || '',
+    who: e.value || 'everyone',
+  };
+  // A Last day the form wouldn't come to by itself is kept as chosen.
+  const ends = !e.allDay && e.end ? dayOf(e.end, tz) : '';
+  if (ends && ends !== autoEndDay(f)) f.end_day = ends;
+  return f;
+};
+// Who the item is for now, when that is no longer a choice.
 const whoLabelOf = (e) => e.who || '';
-// An end earlier than the start: the next morning.
-const endsNextDay = (f) => !f.all_day && Boolean(f.start && f.end) && f.end < f.start;
+// The day a timed item ends: as chosen, or the form's own.
+const endDayOf = (f) => (f.all_day ? '' : f.end_day || autoEndDay(f));
 
 function ItemForm({ start, who: offered, tz, onDone, onCancel }) {
   const online = useOnline();
@@ -68,7 +80,9 @@ function ItemForm({ start, who: offered, tz, onDone, onCancel }) {
   const id = useId();
   const kept = start.values.who;
   const who = !kept || offered.some((w) => w.value === kept) ? offered : [...offered, { value: kept, label: start.whoLabel || kept }];
-  const nextDay = endsNextDay(f);
+  const endDay = endDayOf(f);
+  const nextDay = Boolean(f.day && endDay) && endDay === addDays(f.day, 1);
+  const laterDay = Boolean(f.day && endDay) && endDay > addDays(f.day, 1);
   const firstRef = useRef(null);
   useEffect(() => { firstRef.current?.focus(); }, []);
   const set = (k) => (ev) => { setError(null); setF((x) => ({ ...x, [k]: ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value })); };
@@ -78,7 +92,7 @@ function ItemForm({ start, who: offered, tz, onDone, onCancel }) {
     const input = {
       title: f.title, all_day: f.all_day, day: f.day, who: f.who,
       place: f.place || null, details: f.details || null,
-      ...(f.all_day ? { last_day: f.last_day || f.day } : { start: f.start || null, end: f.end || null, end_day: nextDay && f.day ? addDays(f.day, 1) : null }),
+      ...(f.all_day ? { last_day: f.last_day || f.day } : { start: f.start || null, end: f.end || null, end_day: f.end && endDay && endDay !== f.day ? endDay : null }),
     };
     try {
       await action(start.id ? 'calendar.item.edit' : 'calendar.item.add', start.id ? { id: start.id, ...input } : input);
@@ -117,12 +131,17 @@ function ItemForm({ start, who: offered, tz, onDone, onCancel }) {
             </div>
             <div className="field">
               <label htmlFor={`${id}-end`}>Ends</label>
-              <input id={`${id}-end`} className="input" type="time" value={f.end} onChange={set('end')} aria-describedby={nextDay ? `${id}-next` : undefined} />
+              <input id={`${id}-end`} className="input" type="time" value={f.end} onChange={set('end')} aria-describedby={nextDay || laterDay ? `${id}-next` : undefined} />
+            </div>
+            <div className="field">
+              <label htmlFor={`${id}-endday`}>Last day</label>
+              <input id={`${id}-endday`} className="input" type="date" value={endDay} min={f.day || undefined} onChange={set('end_day')} aria-describedby={nextDay || laterDay ? `${id}-next` : undefined} />
             </div>
           </>
         )}
       </div>
       {nextDay && <p id={`${id}-next`} className="cal-help gc-next-day">Ends the next day.</p>}
+      {laterDay && <p id={`${id}-next`} className="cal-help gc-next-day">Ends on {dayWords(endDay)}.</p>}
       {!f.all_day && <p className="cal-help gc-zone">Times are the campaign’s ({tz.replace(/_/g, ' ')}).</p>}
       <div className="field">
         <label htmlFor={`${id}-place`}>Where (optional)</label>
