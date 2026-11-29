@@ -3,7 +3,7 @@
 // person's all-time line in the brief. Reads only.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { getDb } from '../db/client.js';
 import { app } from '../index.js';
 import { turfNumbers, rangeOf, addDays, localDay } from '../ext/fieldreport/numbers.js';
@@ -18,7 +18,7 @@ const P = {};
 const C = {};
 
 const joinAs = async (role, name) => {
-  const inv = await mgr.action('member.invite', { email: `${name.toLowerCase()}.fr@example.org`, role });
+  const inv = await mgr.action('member.invite', { email: own(`${name.toLowerCase()}.fr@example.org`), role });
   const cl = new Client();
   const r = await cl.post('/api/auth/join', { token: tokenOf(inv.json.joinUrl), name, password: 'field-report-2026' });
   assert.equal(r.status, 200, JSON.stringify(r.json));
@@ -35,7 +35,7 @@ const csvOf = async (cl, qs = '') => app.request(`/api/field-report.csv${qs}`, {
 before(async () => {
   await freshDb();
   mgr = new Client();
-  const s = await mgr.signup({ workspaceName: 'Imagine Surrey', email: 'mgr.fr@example.org', jurisdiction: 'bc-municipal' });
+  const s = await mgr.signup({ workspaceName: 'Imagine Surrey', email: own('mgr.fr@example.org'), jurisdiction: 'bc-municipal' });
   ws = s.json.workspace.id;
   ids.mgr = s.json.user.id;
   vol = await joinAs('volunteer', 'Jas');

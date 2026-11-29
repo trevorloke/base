@@ -35,6 +35,17 @@ export const makeFirst = async (db, workspaceId) => {
   );
 };
 
+// A test of the server before anything is set up (sign-up still open, no
+// campaign made): on a database a run before it used it starts from nothing
+// (the schema made again, as env-closed.test.js does). Only for such a
+// test: every other test finds its own rows among the earlier run's.
+export const fromNothing = async (db) => {
+  await db.query('drop schema public cascade');
+  await db.query('create schema public');
+  const { bootstrap } = await import('../db/schema.js');
+  await bootstrap(db);
+};
+
 export const freshDb = async () => {
   _resetDbForTest();
   return getDb();

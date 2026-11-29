@@ -106,9 +106,11 @@ test('the source check takes quick, on a new database and on one made before it;
     `select pg_get_constraintdef(oid) as d from pg_constraint where conrelid = 'drive_exports'::regclass and conname = 'drive_exports_source_check'`,
   )).rows.map((r) => r.d);
   assert.match((await def())[0], /'quick'/);
-  // A database from before batch 8: the old check.
+  // A database from before batch 8: the old check. (Not checked against the
+  // rows already there: a database a run before this one used holds quick
+  // exports, which a database from before batch 8 never did.)
   await db.query('alter table drive_exports drop constraint drive_exports_source_check');
-  await db.query(`alter table drive_exports add constraint drive_exports_source_check check (source in ('list','report','dataset'))`);
+  await db.query(`alter table drive_exports add constraint drive_exports_source_check check (source in ('list','report','dataset')) not valid`);
   await db.exec(driveSql);
   await db.exec(driveSql);
   const after2 = await def();

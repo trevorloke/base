@@ -5,10 +5,12 @@
 // against the limit again; "Not the same" keeps a pair away.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { mergedSaid } from '../../web/src/components/DuplicatesWords.js';
 
-let mgr, vol, db;
+let mgr, vol, db, ws;
+// The volunteer's sign-in email: this run's own (test:pg --twice).
+const VOL = own('vol@example.org');
 const ok = (r, msg = '') => { assert.equal(r.status, 200, `${msg} ${r.status} ${JSON.stringify(r.json)}`); return r.json; };
 const pairsOf = async () => ok(await mgr.get('/api/duplicates')).pairs
   .map((p) => [[p.a.name, p.b.name].sort().join(' + '), p.why.sort().join(',')]);
@@ -17,8 +19,8 @@ const cheque = async (p, cents, date) => ok(await mgr.action('gift.log', { perso
 before(async () => {
   db = await freshDb();
   mgr = new Client();
-  await mgr.signup({ workspaceName: 'Dupes', jurisdiction: 'bc-municipal' });
-  const inv = await mgr.action('member.invite', { email: 'vol@example.org', role: 'volunteer' });
+  ws = (await mgr.signup({ workspaceName: 'Dupes', jurisdiction: 'bc-municipal' })).json.workspace.id;
+  const inv = await mgr.action('member.invite', { email: VOL, role: 'volunteer' });
   vol = new Client();
   ok(await vol.post('/api/auth/join', { token: inv.json.joinUrl.split('/join/')[1], name: 'Vol Example', password: 'vol-pass-123' }));
 });
@@ -82,7 +84,7 @@ test('merge: history moves, blanks fill, tags join, clashes keep the kept one’
   ok(await mgr.action('contact.log', { person_id: keep.id, channel: 'door', outcome: 'contacted' }));
   ok(await mgr.action('contact.log', { person_id: drop.id, channel: 'phone', outcome: 'contacted' }));
   const list = ok(await mgr.action('list.create', { name: 'Keen', kind: 'people', person_ids: [drop.id] }));
-  const ben = (await db.query("select id from persons where name = 'Ben Example' order by created_at limit 1")).rows[0].id;
+  const ben = (await db.query("select id from persons where name = 'Ben Example' and workspace_id = $1 order by created_at limit 1", [ws])).rows[0].id;
   ok(await mgr.action('relationship.add', { from_id: drop.id, person_id: ben, kind: 'friend' }), 'drop knows Ben');
   ok(await mgr.action('relationship.add', { from_id: drop.id, person_id: keep.id, kind: 'family' }), 'drop knows keep');
   // Gifts: each under the limit, together over it (BC 2026: $1,429.70).
@@ -514,9 +516,9 @@ test('Compare’s pairs on a flag come from a live flag: records no flag names t
 });
 
 test('refusals: the same record twice, one already gone, a volunteer; the books verify', async () => {
-  const ben = (await db.query("select id from persons where name = 'Ben Example' and deleted_at is null order by created_at")).rows.map((x) => x.id);
+  const ben = (await db.query("select id from persons where name = 'Ben Example' and workspace_id = $1 and deleted_at is null order by created_at", [ws])).rows.map((x) => x.id);
   assert.equal((await mgr.action('person.merge', { keep: ben[0], drop: ben[0] })).status, 400);
-  const ana = (await db.query("select id from persons where name = 'Ana Example' and deleted_at is not null")).rows[0].id;
+  const ana = (await db.query("select id from persons where name = 'Ana Example' and workspace_id = $1 and deleted_at is not null", [ws])).rows[0].id;
   assert.equal((await mgr.action('person.merge', { keep: ben[0], drop: ana })).status, 404);
   assert.equal((await vol.action('person.merge', { keep: ben[0], drop: ben[1] })).status, 403);
   ok(await mgr.action('person.merge', { keep: ben[0], drop: ben[1] }));
@@ -524,19 +526,19 @@ test('refusals: the same record twice, one already gone, a volunteer; the books 
 });
 
 test('a teammate’s own record merged in: their sign-in email stays on the kept record; links they made and brought in follow', async () => {
-  const own = (await db.query("select id from persons where lower(email) = 'vol@example.org' and deleted_at is null")).rows[0]?.id
-    ?? (await mgr.createPerson('Vol Example', { email: 'vol@example.org' })).id;
+  const theirs = (await db.query('select id from persons where lower(email) = $1 and workspace_id = $2 and deleted_at is null', [VOL, ws])).rows[0]?.id
+    ?? (await mgr.createPerson('Vol Example', { email: VOL })).id;
   const keep = await mgr.createPerson('Vol Example', { email: 'vol.personal@example.org', phone: '604-555-0199' });
   const friend = await mgr.createPerson('Fay Example');
-  const [a, b] = own < friend.id ? [own, friend.id] : [friend.id, own];
+  const [a, b] = theirs < friend.id ? [theirs, friend.id] : [friend.id, theirs];
   await db.query(
     `insert into relationships (id, workspace_id, person_a, person_b, kind, brought_in, from_person)
      select gen_random_uuid(), workspace_id, $1, $2, 'friend', $3, $4 from persons where id = $4`,
-    [a, b, friend.id, own],
+    [a, b, friend.id, theirs],
   );
-  ok(await mgr.action('person.merge', { keep: keep.id, drop: own }));
+  ok(await mgr.action('person.merge', { keep: keep.id, drop: theirs }));
   const k = (await db.query("select email, attrs->>'other_email' as other from persons where id = $1", [keep.id])).rows[0];
-  assert.deepEqual([k.email, k.other], ['vol@example.org', 'vol.personal@example.org']);
+  assert.deepEqual([k.email, k.other], [VOL, 'vol.personal@example.org']);
   const rel = (await db.query('select from_person, brought_in from relationships where brought_in = $1', [friend.id])).rows[0];
   assert.equal(rel.from_person, keep.id, 'whose circle: the kept record');
   const mine = ok(await vol.get('/api/relationships/mine'));

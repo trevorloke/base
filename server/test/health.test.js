@@ -5,7 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, fromNothing } from './helpers.js';
 import { app } from '../index.js';
 import { bootstrap } from '../db/schema.js';
 
@@ -16,6 +16,7 @@ let db;
 
 before(async () => {
   db = await freshDb();
+  await fromNothing(db); // before any campaign: sign-up open, none made
   for (const k of KEYS) delete process.env[k];
 });
 after(() => {

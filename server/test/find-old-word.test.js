@@ -16,9 +16,14 @@ const Word = OLD_WORD[0].toUpperCase() + OLD_WORD.slice(1);
 const A = randomUUID();
 let db;
 const q = (sql, params) => db.query(sql, params);
+// What a run before this one left on the same database (test:pg --twice),
+// per column of persons: this run's rows are counted on top of it.
+let was = {};
+const plus = (column, n) => n + (was[column] || 0);
 
 before(async () => {
   db = await freshDb();
+  was = Object.fromEntries((await findOldWord(q)).filter((f) => f.table === 'persons').map((f) => [f.column, f.rows]));
   await q('insert into workspaces (id, name) values ($1, $2)', [A, 'Riverbend Example']);
   const person = (name, address, tags = []) => q('insert into persons (id, workspace_id, name, address, tags) values ($1, $2, $3, $4, $5)',
     [randomUUID(), A, name, address, JSON.stringify(tags)]);
@@ -36,7 +41,7 @@ after(async () => {
 test('counts per table and column, only where the word is', async () => {
   const found = await findOldWord(q);
   const mine = found.filter((f) => f.table === 'persons');
-  assert.deepEqual(mine, [{ table: 'persons', column: 'address', rows: 2 }, { table: 'persons', column: 'tags', rows: 1 }]);
+  assert.deepEqual(mine, [{ table: 'persons', column: 'address', rows: plus('address', 2) }, { table: 'persons', column: 'tags', rows: plus('tags', 1) }]);
   assert.ok(found.every((f) => Number.isInteger(f.rows) && f.rows > 0));
 });
 
@@ -74,8 +79,8 @@ test('run as the owner runs it: counts and a total, no value; only reads', async
     await main({ url: 'memory', out: (line) => out.push(line), connect: async () => spy(client) });
     await q('set default_transaction_read_only = off');
   }
-  assert.ok(out.includes('persons.address: 2'), out.join('\n'));
-  assert.ok(out.includes('persons.tags: 1'), out.join('\n'));
+  assert.ok(out.includes(`persons.address: ${plus('address', 2)}`), out.join('\n'));
+  assert.ok(out.includes(`persons.tags: ${plus('tags', 1)}`), out.join('\n'));
   assert.match(out.at(-1), /^Rows that mention the older name: \d+ \(in \d+ columns\)$/);
   assert.equal(sent[0], 'set default_transaction_read_only = on', 'the session is read only before anything is asked');
   assert.match(sent[1], /^begin transaction isolation level repeatable read read only$/i);
