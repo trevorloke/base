@@ -26,7 +26,7 @@
 //   grant-ignored  a yes; nothing written
 //   no-address     email, with no email in the body
 //   no-match       texts, with neither a number that can be dialled nor a record with the address
-import { newId } from '../../lib/events.js';
+import { holdOffList } from '../../lib/listhold.js';
 import { stillOn } from '../mail/webhook.js';
 import { emailOff, ownYesAfter, recordConsent, smsOff } from '../site/consent.js';
 import { applyOptOut, isOptedOut } from '../texting/store.js';
@@ -51,18 +51,10 @@ const emailNo = async (tx, ws, { email, at, source }, emit) => {
     people = Math.max(1, who.filter((p) => !tagsOf(p).includes(NO_EMAIL)).length);
     await emailOff(tx, ws, { personId: who[0]?.id || null, email, source }, emit);
   }
-  // The tombstone: an address with no list row gets one that says no.
-  const held = (await tx.query('select 1 from subscriptions where workspace_id = $1 and email = $2', [ws, email])).rows.length > 0;
-  if (!held) {
-    const id = newId();
-    await tx.query(
-      `insert into subscriptions (id, workspace_id, email, status, source, unsubscribed_at) values ($1, $2, $3, 'unsubscribed', 'website', $4)
-       on conflict (workspace_id, email) do nothing`,
-      [id, ws, email, at],
-    );
-    emit('subscription', id, 'create', { email, status: 'unsubscribed', source });
-    if (!on) await recordConsent(tx, ws, { personId: null, channel: 'email', granted: false, source, address: email }, emit);
-  }
+  // The tombstone: an address with no list row gets one that says no
+  // (lib/listhold.js, as base.win's own /bu and /lu do).
+  const held = !(await holdOffList(tx, ws, email, { source: 'website', said: source, at }, emit));
+  if (!held && !on) await recordConsent(tx, ws, { personId: null, channel: 'email', granted: false, source, address: email }, emit);
   return { outcome: on ? 'applied' : held ? 'already' : 'tombstone', people };
 };
 

@@ -978,6 +978,13 @@ public pages are the ones every email needs, no login:
 - `/bu/:recipientId` — unsubscribe from an email blast to a list (the
   address is marked do-not-email everywhere)
 - `/lu/:runId` — unsubscribe from a ladder's emails
+
+Both take the address off the newsletter list. An address that was never
+on the list gets a list row that says *unsubscribed* (the hold,
+`server/lib/listhold.js`), as a website unsubscribe does: a record imported
+or added later with that address gets no list email, newsletter or ladder
+email, and the desk's *Add* says only they can rejoin. The page says the
+same whether or not they were on file.
 - `/r/:token` — a donation receipt
 - `POST /stripe/webhook` — Stripe's payment events, signed (INTEGRATIONS.md,
   *Online payments — Stripe*)

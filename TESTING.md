@@ -259,7 +259,10 @@ one tap away under **More**.
 - **Outreach → Email → Write an email** — *To*: the newsletter's
   subscribers, or pick a list; write, Send: everyone with an address who
   may be emailed; the footer's *Unsubscribe* tags that address
-  do-not-email. **Outreach → Texting** — the Inbox, phone banks, texting
+  do-not-email, and takes it off the newsletter — an address that was
+  never on it shows up under **More → Subscribers** as unsubscribed, so
+  a record imported or added later with it gets no list email either.
+  **Outreach → Texting** — the Inbox, phone banks, texting
   one by one and texting settings, one tap each; *Write a text*: choose a
   list, write a text that names the campaign (the counter shows
   the 1000-character limit with "Reply STOP to opt out" counted), Send: one
