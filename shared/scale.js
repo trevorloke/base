@@ -7,7 +7,7 @@
 // "Definitely"). Under 4 sits the "Voting for?" list: candidates, each with
 // a code made once ("4" + 1–2 capital letters) that keeps its meaning
 // forever. Renaming keeps the code; taking someone off the list keeps their
-// code readable (old ratings say "Hartwell (off the list)") but stops offering
+// code readable (old ratings say "Avendrel (off the list)") but stops offering
 // it; a new candidate never gets a code that was ever used. "Not sure" (plain
 // 4) always stays. With nothing saved, the scale is the campaign's default: the
 // four steps below and the list its server starts with (defaultScale()).
@@ -17,7 +17,7 @@
 // Everything here takes the normalized scale (normalizeScale(stored)):
 //   { version, steps: [{ code, band, word, label }] ×4,
 //     candidates: [{ code, name, label, off, off_at }] }   // every code ever, in list order
-// Codes never show on screen: buttons say the words, chips say "4 · Hartwell".
+// Codes never show on screen: buttons say the words, chips say "4 · Avendrel".
 
 export const BANDS = ['support', 'undecided', 'opposed'];
 const STEP_BAND = { 1: 'support', 2: 'support', 3: 'undecided', 4: 'opposed' };
@@ -45,7 +45,7 @@ export const DEFAULT_STEPS = Object.freeze([
 ]);
 // The opposed candidates a campaign's scale starts with: nobody, unless the
 // campaign's own server says who. The server reads BASE_CANDIDATES
-// ("4A:Hartwell:Opposed — Hartwell supporter;4B:Quist") — a code (4 + one or
+// ("4A:Avendrel:Opposed — Avendrel supporter;4B:Brindlemoor") — a code (4 + one or
 // two letters), a name, and a label (or "Opposed — name"); the desk edits
 // the list after (Rating scale). "none" (any case): nobody — the scale is
 // the four steps and "Not sure" until the desk adds someone. Unset or empty:
@@ -198,14 +198,14 @@ export const allCodes = (scale) => [...scale.steps.map((s) => s.code), ...scale.
 export const codesInBand = (scale, band) => allCodes(scale).filter((c) => bandOf(c) === band);
 
 // ── Words ──
-// Who an opposed rating backs: "Hartwell"; plain 4 → "Not sure"; else ''.
+// Who an opposed rating backs: "Avendrel"; plain 4 → "Not sure"; else ''.
 export function ratingWho(scale, code) {
   const r = ratingByCode(scale, code);
   if (!r || r.band !== 'opposed') return '';
   return r.name || UNSURE_WORD;
 }
 // The words on the button that was tapped: "Strong yes", "Undecided",
-// "Opposed", "Hartwell".
+// "Opposed", "Avendrel".
 export function ratingSay(scale, code) {
   const r = ratingByCode(scale, code);
   return r ? r.word : '';
@@ -214,7 +214,7 @@ export function ratingSay(scale, code) {
 // rating shows, so nobody mistakes it for a choice they still have.
 export const offTail = (r) => (r?.off ? ` (${OFF_WORDS})` : '');
 // One spelling for toasts and history lines, the same as the chip and the
-// button: "1 · Strong yes", "4 · Hartwell", "4 · Opposed", "4 · Hartwell (off the list)".
+// button: "1 · Strong yes", "4 · Avendrel", "4 · Opposed", "4 · Avendrel (off the list)".
 export function ratingText(scale, code) {
   const r = ratingByCode(scale, code);
   if (!r) return '';
@@ -222,8 +222,8 @@ export function ratingText(scale, code) {
 }
 
 // ── A value from a spreadsheet → a code ──
-// "4a", "4 A", "1.0", "Strong yes", "strong support", "Hartwell", "not sure",
-// "Opposed — Hartwell supporter" (case and spaces don't matter).
+// "4a", "4 A", "1.0", "Strong yes", "strong support", "Avendrel", "not sure",
+// "Opposed — Avendrel supporter" (case and spaces don't matter).
 // A step's default words always read too (its meaning never changes).
 // → { code, off } (off: the candidate was taken off the list) or null.
 export function matchRating(scale, value) {

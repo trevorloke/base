@@ -16,7 +16,7 @@
 //                          Unset: no area — maps open wide, lookups lean nowhere
 //   BASE_SLATES        "code:Label,code:Label" — the slates a gift can go
 //                          to, each its own annual limit (shared/canvass.js)
-//   BASE_CANDIDATES    "4A:Hartwell:Opposed — Hartwell supporter;…"
+//   BASE_CANDIDATES    "4A:Avendrel:Opposed — Avendrel supporter;…"
 //                          — the opposed candidates a new rating scale starts
 //                          with (shared/scale.js); the desk edits them after.
 //                          "none" or unset: nobody
