@@ -9,13 +9,22 @@
 //   Each change: the exact requests, "Asked Render to…" on the log before
 //     and the result after, the read-back, then back to the page.
 //   One change at a time per campaign; 6 an hour per campaign; 30 a day.
+//   The control centre itself: until Render shows base-platform on the
+//     production branch with the --ignore-scripts build, every change in
+//     Render is refused (at the page and at the last moment); reads and
+//     Connect still work.
+//   Stage 2's plans and caps: a Starter web service, a Basic 1 GB Postgres,
+//     Oregon, at most 2 new campaigns a day; the docs say the same.
 // Every test ends with nothing forbidden asked of Render.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { browser } from './helpers.mjs';
 import { fakeWorld, IDS, OTHER_OWNER, SENTINELS, KEY } from './fake-render.mjs';
 import { rig, ADDR } from './render-rig.mjs';
-import { CALLS } from '../render-api.mjs';
+import { readFileSync } from 'node:fs';
+import { CALLS, SHAPES } from '../render-api.mjs';
+import { MAKES_A_DAY } from '../render-make.mjs';
+import { CHANGES } from '../pages/render.mjs';
 import { pubkeyValue } from '../keys.mjs';
 import { verifyLog } from '../log.mjs';
 import { wordsFor } from '../words.mjs';
@@ -705,4 +714,197 @@ test('base.win’s key page: while the key is being changed, a connected campaig
   assert.match(pubkeyValue(), /^[A-Za-z0-9_-]{43},[A-Za-z0-9_-]{43}$/);
   process.env.PLATFORM_SIGNING_KEY = signing;
   clean(r.world);
+});
+
+// ── The control centre itself, before any change in Render (owner's decision) ──
+// While Render doesn't show base-platform on the production branch with the
+// build command that runs no package's install script, code that hasn't
+// been through Promote could run beside the key: every change in Render is
+// refused, with words that say why; reads (and Connect, which only saves
+// Render's two ids here) still work.
+const OFF = 'Changes in Render are off until Render shows the control centre’s own service, base-platform, on the production branch with the build command npm ci --omit=dev --ignore-scripts.';
+const OFF_THEN = 'Do “Before the key” on the Render page. Reading still works.';
+const SAFE_BUILD = 'npm ci --omit=dev --ignore-scripts';
+const words = (s) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+// Stage 2 makes things, so this is clean() without "nothing is made".
+const cleanMade = (world) => {
+  assert.deepEqual(world.forbidden, []);
+  for (const c of world.calls) assert.notEqual(c.method, 'DELETE');
+};
+const gateOpen = async (r) => {
+  if (!(await r.env('sample'))?.render_service) await r.connect('sample');
+  assert.equal((await r.b.post('/render/check', {})).status, 200);
+};
+
+test('until Render shows base-platform on the production branch with the --ignore-scripts build, every change in Render is refused; reads and Connect still work', async () => {
+  const world = fakeWorld({ platformBranch: 'main' });
+  const r = await rig({ world, campaigns: ['sample', 'a', 'imaginesurrey'] });
+  // Connect only saves Render's two ids here, so it still works.
+  await r.connect('sample', 'a', 'imaginesurrey');
+  assert.deepEqual([(await r.env('a')).render_service, (await r.env('a')).render_db], [IDS.a, IDS.aDb]);
+  assert.deepEqual(r.writes(), []);
+  // The board reads as before, and says changes are off.
+  const board = (await r.page('/render')).body;
+  assert.match(board, /The control centre itself isn’t running from the production branch yet\./);
+  assert.ok(board.includes('Until both are true, every change in Render is refused here. Reading and Connect still work.'), words(board));
+  assert.match(board, /Example A: its database is open to the internet/, 'the board still reads');
+  // A campaign's page: everything read, no change button, and why.
+  let page = (await r.page('/c/a/render')).body;
+  assert.match(page, /<dt>Service<\/dt><dd>base-win-a · production branch · Starter · Oregon/);
+  assert.match(page, /<dt>Settings<\/dt><dd>Missing: BASE_PLATFORM_PUBKEY/);
+  assert.match(page, /<dt>Database<\/dt><dd>base-win-a-db · Basic 1 GB · PostgreSQL 16 · Open to anyone on the internet/);
+  assert.doesNotMatch(page, /action="\/c\/a\/render\/(deploy|restart|key|domain|close-db|set)"/, 'no change button');
+  assert.ok(words(page).includes(`${OFF} Render says it is on the main branch. ${OFF_THEN}`), words(page));
+  assert.doesNotMatch(page, /Each button first shows/);
+  // Each change, asked for anyway (an old page, the key page's button): refused, no job, nothing sent.
+  r.mark();
+  for (const what of ['deploy', 'restart', 'key', 'domain', 'close-db']) {
+    const asked = await r.ask('a', what);
+    assert.equal(asked.res.status, 409, what);
+    assert.match(asked.body, /<h1>Nothing was changed<\/h1>/, what);
+    assert.ok(words(asked.body).includes(`${OFF} Render says it is on the main branch. ${OFF_THEN}`), `${what}: ${words(asked.body)}`);
+    assert.equal(asked.job, null, what);
+  }
+  assert.deepEqual((await r.jobs('a')).filter((j) => j.what !== 'link'), [], 'no job is made');
+  assert.ok(r.calls().every((c) => c.startsWith('GET ')), 'only reads');
+  assert.deepEqual(r.writes(), []);
+  // Each reason, in its own words.
+  const says = async (change, sentence) => {
+    world.platformAs(change);
+    const asked = await r.ask('a', 'restart');
+    assert.equal(asked.res.status, 409, sentence);
+    assert.ok(words(asked.body).includes(`${OFF} ${sentence} ${OFF_THEN}`), `${sentence}\n${words(asked.body)}`);
+    assert.ok(words((await r.page('/c/a/render')).body).includes(`${OFF} ${sentence}`), sentence);
+  };
+  await says({ branch: 'production', build: 'npm ci --omit=dev' }, 'Render says its build command is a different one.');
+  await says({ build: `${SAFE_BUILD} && echo hi` }, 'Render says its build command is a different one.');
+  await says({ build: null }, 'Render didn’t say its build command.');
+  await says({ branch: null, build: SAFE_BUILD }, 'Render didn’t say which branch it is on.');
+  await says({ branch: 'main', build: 'npm ci' }, 'Render says it is on the main branch. Render says its build command is a different one.');
+  assert.deepEqual(r.writes(), []);
+  // Both true: the buttons are back, the board's line goes, a change goes through.
+  world.platformAs({ branch: 'production', build: SAFE_BUILD });
+  page = (await r.page('/c/a/render')).body;
+  assert.match(page, /action="\/c\/a\/render\/restart"/);
+  assert.ok(!words(page).includes(OFF));
+  assert.ok(!(await r.page('/render')).body.includes('Until both are true, every change in Render is refused here.'));
+  // Not true any more by the time the code is typed: refused at the last moment, logged, nothing sent.
+  let asked = await r.ask('a', 'restart');
+  assert.equal(asked.res.status, 200);
+  world.platformAs({ branch: 'main' });
+  r.mark();
+  let res = await r.b.post('/c/a/render/restart', { job: asked.job, code: await r.code() });
+  assert.equal(res.status, 409);
+  assert.ok(words(await res.text()).includes(`${OFF} Render says it is on the main branch.`));
+  assert.ok(r.calls().every((c) => c.startsWith('GET ')));
+  assert.deepEqual(r.world.restarts, []);
+  const [denied] = (await r.log('render.denied')).filter((l) => l.payload.problem === 'unhardened');
+  assert.ok(denied, 'logged');
+  assert.equal(denied.campaign, 'a');
+  assert.equal(wordsFor('render.denied', denied.payload), 'Refused a Render change: the control centre isn’t on the production branch with the safe build command');
+  const job = (await r.jobs('a')).find((j) => j.id === asked.job);
+  assert.deepEqual([job.state, job.problem], ['failed', 'denied'], 'the page is used up');
+  // Back to both true: that page is old; a new one goes through.
+  world.platformAs({ branch: 'production' });
+  res = await r.b.post('/c/a/render/restart', { job: asked.job, code: await r.code() });
+  assert.equal(res.status, 409);
+  assert.match(await res.text(), /That page is old\. Start again\./);
+  assert.equal((await r.change('a', 'restart')).status, 303);
+  assert.deepEqual(r.world.restarts, [IDS.a]);
+  assert.equal((await verifyLog(r.db)).ok, true);
+  clean(world);
+});
+
+test('stage 2 too: Make it in Render and adding a missing setting are refused while base-platform isn’t on production with the --ignore-scripts build', async () => {
+  const r = await rig({ campaigns: ['sample', 'a'], fresh: ['x', 'y'] });
+  await gateOpen(r);
+  await r.connect('a');
+  delete r.world.settingsOf(IDS.a).BASE_TZ;
+  assert.match((await r.page('/c/a/render')).body, /action="\/c\/a\/render\/set"/, 'open, and safe: offered');
+  assert.match((await r.page('/c/y/setup')).body, /action="\/c\/y\/render\/make"/);
+  r.world.platformAs({ branch: 'main' });
+  r.mark();
+  // Add a missing setting: no button, and the route refuses.
+  assert.doesNotMatch((await r.page('/c/a/render')).body, /render\/set"/);
+  let res = await r.b.post('/c/a/render/set', { setting: 'BASE_TZ' });
+  assert.equal(res.status, 409);
+  assert.ok(words(await res.text()).includes(`${OFF} Render says it is on the main branch. ${OFF_THEN}`));
+  // Make it in Render, not begun: the set-up page is the by-hand one, and a press is refused.
+  const y = (await r.page('/c/y/setup')).body;
+  assert.doesNotMatch(y, /render\/make"/);
+  assert.doesNotMatch(y, /<h2>Make it in Render<\/h2>/);
+  assert.match(y, /<h2>Make its database and service in Render<\/h2>/, 'the by-hand steps, as before');
+  const made = await r.ask('y', 'make');
+  assert.equal(made.res.status, 409);
+  assert.ok(words(made.body).includes(`${OFF} Render says it is on the main branch. ${OFF_THEN}`), words(made.body));
+  assert.equal(made.job, null);
+  assert.ok(r.calls().every((c) => c.startsWith('GET ')));
+  assert.equal(r.world.named('base-win-y-db').length, 0);
+  // Safe when asked, not by the code: refused at the last moment, nothing made.
+  r.world.platformAs({ branch: 'production' });
+  const asked = await r.ask('x', 'make');
+  assert.equal(asked.res.status, 200);
+  r.world.platformAs({ build: 'npm ci --omit=dev' });
+  r.mark();
+  res = await r.b.post('/c/x/render/make', { job: asked.job, code: await r.code() });
+  assert.equal(res.status, 409);
+  assert.ok(words(await res.text()).includes(`${OFF} Render says its build command is a different one.`));
+  assert.deepEqual(r.writes(), []);
+  assert.equal(r.world.named('base-win-x-db').length, 0, 'nothing is made');
+  assert.ok((await r.log('render.denied')).some((l) => l.campaign === 'x' && l.payload.problem === 'unhardened'));
+  // A make already begun: its card stays, paused, with no button, until both are true again.
+  r.world.platformAs({ build: SAFE_BUILD });
+  r.world.never('available');
+  r.again();
+  assert.equal((await r.change('x', 'make')).status, 303);
+  assert.equal(r.world.named('base-win-x-db').length, 1);
+  r.world.platformAs({ branch: 'main' });
+  let x = (await r.page('/c/x/setup')).body;
+  assert.match(x, /<h2>Make it in Render<\/h2>/);
+  assert.ok(words(x).includes(`Paused. What was made is kept. ${OFF}`), words(x));
+  assert.doesNotMatch(x, /render\/make"/, 'no Carry on');
+  r.world.platformAs({ branch: 'production' });
+  r.world.lift('available');
+  x = (await r.page('/c/x/setup')).body;
+  assert.match(x, /action="\/c\/x\/render\/make"[\s\S]*Carry on/);
+  r.again();
+  assert.equal((await r.change('x', 'make')).status, 303);
+  assert.equal(r.world.named('base-win-x').length, 1, 'carried on');
+  cleanMade(r.world);
+});
+
+// ── Stage 2's plans and caps, as the owner confirmed them ──
+test('stage 2 makes a Starter web service and a Basic 1 GB Postgres, in Oregon, at most 2 new campaigns a day; the code and the docs say exactly this', async () => {
+  const m = SHAPES.make;
+  assert.deepEqual([m.servicePlan, m.databasePlan, m.databasePlanApi, m.region, m.postgres], ['starter', 'basic-1gb', 'basic_1gb', 'oregon', '16']);
+  assert.equal(SHAPES.webService, 'web_service');
+  assert.equal(MAKES_A_DAY, 2);
+  // What the confirm page says it makes.
+  const t = { label: 'base-win-x', database: 'base-win-x-db', host: 'x.base.win', carry: false };
+  const said = CHANGES.make.words(t).join(' ');
+  assert.ok(said.includes('the database base-win-x-db (Basic 1 GB, PostgreSQL 16, Oregon, closed to the internet)'), said);
+  assert.ok(said.includes('the service base-win-x (Starter, Docker, from the production branch)'), said);
+  // The docs, in the same words.
+  const CONFIRMED = 'a Starter web service and a Basic 1 GB PostgreSQL 16 database, both in Oregon, and at most 2 new campaigns a day in all';
+  for (const doc of ['../README.md', '../../../GOING-LIVE.md']) {
+    const text = readFileSync(new URL(doc, import.meta.url), 'utf8').replace(/\s+/g, ' ');
+    assert.ok(text.includes(CONFIRMED), `${doc} says exactly what stage 2 makes`);
+  }
+  // What is sent, and the cap, through the routes.
+  const r = await rig({ campaigns: ['sample'], fresh: ['x', 'y', 'z'] });
+  await gateOpen(r);
+  r.mark();
+  for (const name of ['x', 'y']) { r.again(); assert.equal((await r.change(name, 'make')).status, 303, name); }
+  const creates = r.writes().filter((c) => c.method === 'POST' && /^\/(postgres|services)$/.test(c.path));
+  assert.deepEqual(creates.map((c) => [c.path, c.body.plan ?? c.body.serviceDetails.plan, c.body.region ?? c.body.serviceDetails.region, c.body.type ?? null]), [
+    ['/postgres', 'basic_1gb', 'oregon', null], ['/services', 'starter', 'oregon', 'web_service'],
+    ['/postgres', 'basic_1gb', 'oregon', null], ['/services', 'starter', 'oregon', 'web_service'],
+  ]);
+  r.again();
+  r.mark();
+  const third = await r.ask('z', 'make');
+  assert.equal(third.res.status, 429);
+  assert.ok(words(third.body).includes('Two new campaigns were made in Render today. Make the next one tomorrow, or by hand (More).'));
+  assert.deepEqual(r.writes(), []);
+  cleanMade(r.world);
 });

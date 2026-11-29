@@ -13,6 +13,10 @@
 //        6 an hour per campaign, 30 a day in all. The service is checked
 //        again, "Asked Render to…" is written to the log and saved before
 //        Render is asked, the change is read back, and the result is logged.
+// Every change in Render (all but Connect, which only saves Render's two
+// ids here) is refused, at the ask and again at the do, until Render shows
+// the control centre's own service on the production branch with the
+// --ignore-scripts build (render-guard.mjs notHardened). Reads stay allowed.
 // Rows and log lines hold names and ids only: never a value or Render's answer.
 //
 // Stage 2 (render-make.mjs): Make it in Render and adding a missing setting
@@ -28,7 +32,7 @@ import { appendLog } from './log.mjs';
 import { pollOnce } from './poller.mjs';
 import { campaignView, listCampaigns, getCampaign, envOf, entryState, shortCommit } from './campaigns.mjs';
 import { platformKeys } from './keys.mjs';
-import { guard, neededFor, domainFor, CANARY, REFUSALS, madeHere, makeRefusal, makeNames, WRITABLE_MADE, valueFor } from './render-guard.mjs';
+import { guard, neededFor, domainFor, CANARY, REFUSALS, madeHere, makeRefusal, makeNames, WRITABLE_MADE, valueFor, notHardened } from './render-guard.mjs';
 import { makeGate, makeState, runMake, byHand, finished, MAKES_A_DAY, MAKE_WORDS, WAITS } from './render-make.mjs';
 import { NO_KEY_WORDS } from './pages/desk.mjs';
 import { newNameOf, OLD_SETTINGS } from '../../shared/old-names.js';
@@ -71,7 +75,8 @@ const readOne = async (client, v) => {
     () => (v.envRow.render_db ? client.database(v.envRow.render_db) : null),
   ], 4);
   const code = me.ok && svc.ok ? guard({ campaign: v.campaign, envRow: v.envRow, health: v.server, self: me, svc, ownId: cfg().ownService }) : null;
-  return { linked: true, me, svc, deploy, doms, db, refusal: code ? REFUSALS[code] : null, code };
+  // Read as usual; no change offered while the control centre itself isn't safe.
+  return { linked: true, me, svc, deploy, doms, db, refusal: code ? REFUSALS[code] : null, code, off: me.ok ? notHardened(me) : null };
 };
 // Which of the settings this campaign should have are set, each by its name
 // today or its older name (set when either is). Names only; a value is
@@ -115,7 +120,7 @@ const looksFor = (v, s, job) => {
 
 // The buttons a campaign's page shows: [what, words, setting?].
 const buttonsFor = (v, s, { stage2 = false } = {}) => {
-  if (s.refusal || !s.me.ok || !s.svc.ok) return [];
+  if (s.refusal || s.off || !s.me.ok || !s.svc.ok) return [];
   const out = [['deploy', 'Deploy latest'], ['restart', 'Restart']];
   const entry = entryState(v.server);
   if ((s.settings?.read && s.settings.missing.includes(KEY_SETTING)) || entry === 'not-set-up' || entry === 'wrong-key') out.push(['key', 'Set base.win’s key']);
@@ -239,6 +244,7 @@ export const renderRoutes = (app, ctx) => {
     b.connected = { ok: true, label: ws.ok ? ws.label : null };
     if (me.branch !== 'production') b.warnings.push('The control centre itself isn’t running from the production branch yet. Until it is, code that hasn’t been through Promote runs beside this key: do “Before the key” below.');
     if (me.build !== 'ignore-scripts') b.warnings.push('The control centre’s build command in Render isn’t npm ci --omit=dev --ignore-scripts yet: do “Before the key” below.');
+    if (notHardened(me)) b.warnings.push('Until both are true, every change in Render is refused here. Reading and Connect still work.');
     if (ws.ok && ws.count > 1) b.warnings.push(`This key sees ${ws.count} workspaces. It should see only base.win’s.`);
     const views = (await listCampaigns(db)).filter((v) => !v.campaign.archived_at);
     for (const v of views) await sweep(db, v.campaign.name);
@@ -364,6 +370,8 @@ export const renderRoutes = (app, ctx) => {
       const me = await client.self({ fresh: true });
       if (!me.ok) return { words: problemWords(me.problem), st };
       if (me.ownerId !== gate.owner) return { notFound: true, st };
+      const off = notHardened(me);
+      if (off) return { words: off, off: true, st };
       return { st };
     };
 
@@ -381,6 +389,8 @@ export const renderRoutes = (app, ctx) => {
     }
     if (!f.job) {
       // ── Ask ──
+      // target() refuses every change while the control centre itself isn't
+      // on production with the safe build, in words that say why.
       const got = await find();
       if (!got.ok) return refuse(wordsOf(got));
       const setting = what === 'set' ? asked : null;
@@ -437,7 +447,7 @@ export const renderRoutes = (app, ctx) => {
       // its own "Asked Render to…" line before Render is asked.
       const block = await makeBlock();
       if (block.notFound || block.words) {
-        await denied(block.code === 429 ? 'caps' : block.st?.unsure ? 'wait' : 'state', { label: n.service });
+        await denied(block.code === 429 ? 'caps' : block.off ? 'unhardened' : block.st?.unsure ? 'wait' : 'state', { label: n.service });
         await used('failed', 'denied');
         return block.notFound ? notFound(c) : refuse(block.words, block.code || 409);
       }
@@ -464,7 +474,8 @@ export const renderRoutes = (app, ctx) => {
     const got = await find();
     const gotId = got.ok ? (what === 'link' ? got.service.id : got.target.id) : null;
     if (!got.ok || gotId !== row.target) {
-      await denied('target', { service: row.target, label: row.detail.label });
+      // Not this campaign's service, or the control centre itself not safe (now).
+      await denied(got.code === 'unhardened' ? 'unhardened' : 'target', { service: row.target, label: row.detail.label });
       await used('failed', 'denied');
       return refuse(got.ok ? REFUSALS.changed : wordsOf(got));
     }

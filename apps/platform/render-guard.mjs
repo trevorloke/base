@@ -114,6 +114,28 @@ export const databaseNameFor = (serviceName) => `${serviceName}-db`;
 // production-<name> when it must stay on an older version.
 export const clientBranchOk = (branch, name) => branch === 'production' || branch === `production-${name}`;
 
+// ── The control centre itself, before any change in Render ──
+// A Render key can't be narrowed, so its limits are this code's, and hold
+// only while the code beside the key is ours. So every change in Render
+// (Deploy, Restart, setting base.win's key or a missing setting, adding an
+// address, closing a database, Make it in Render) is refused until Render
+// says the control centre's own service, base-platform, deploys from the
+// production branch (only what went through Promote) with the build command
+// that runs no package's install script. Reads are never refused for this,
+// and Connect, which only saves Render's two ids here, isn't either.
+// render-api.mjs keeps of the build command only whether it is that one.
+export const PLATFORM_BRANCH = 'production';
+export const PLATFORM_BUILD = 'npm ci --omit=dev --ignore-scripts';
+export const OFF_WORDS = `Changes in Render are off until Render shows the control centre’s own service, base-platform, on the ${PLATFORM_BRANCH} branch with the build command ${PLATFORM_BUILD}.`;
+const OFF_THEN = 'Do “Before the key” on the Render page. Reading still works.';
+// me: render-api's self(). → null when changes may go ahead, or the words why not.
+export const notHardened = (me) => {
+  const why = [];
+  if (me?.branch !== PLATFORM_BRANCH) why.push(me?.branch ? `Render says it is on the ${me.branch} branch.` : 'Render didn’t say which branch it is on.');
+  if (me?.build !== 'ignore-scripts') why.push(me?.build ? 'Render says its build command is a different one.' : 'Render didn’t say its build command.');
+  return why.length ? [OFF_WORDS, ...why, OFF_THEN].join(' ') : null;
+};
+
 export const REFUSALS = {
   own: 'This is the control centre’s own service. Nothing here changes it.',
   workspace: 'This service isn’t in base.win’s workspace.',

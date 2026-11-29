@@ -11,7 +11,7 @@ import { doneFor, setItem } from './checklist.mjs';
 import { PROVINCES, TIME_ZONES, JURISDICTIONS, RACES, tzFor, pickValues, hasValues, mapBounds, renderSnippet } from './snippets.mjs';
 import { newPage, setupPage, runningSetupPage, existingPage } from './pages/wizard.mjs';
 import { makeGate, makeState, makeLines, makeWords, byHand, finished } from './render-make.mjs';
-import { makeRefusal, makeNames } from './render-guard.mjs';
+import { makeRefusal, makeNames, notHardened, OFF_WORDS } from './render-guard.mjs';
 import { cfg } from './config.mjs';
 
 // A paused make card: why Render can't be asked now. Nothing is lost.
@@ -20,6 +20,7 @@ const PAUSED_WORDS = {
   closed: 'Paused. What was made is kept. Press Check Render’s answers (Render, in the menu), then Carry on here.',
   down: 'Render isn’t answering just now. What was made is kept: look again in a minute.',
   'other-workspace': 'This key is for another Render workspace than the one Check Render’s answers saw. What was made is kept.',
+  unhardened: `Paused. What was made is kept. ${OFF_WORDS} Then Carry on here.`,
 };
 // The card's two lines that need a fresh read of Render: left out while paused, not guessed.
 const UNREAD_LINES = ['Database ready', 'First build live'];
@@ -107,6 +108,9 @@ export const wizardRoutes = (app, ctx) => {
     const me = await client.self();
     if (!me.ok) return st.began ? paused('down') : null;
     if (me.ownerId !== gate.owner) return st.began ? paused('other-workspace') : null;
+    // No make while the control centre itself isn't on production with the
+    // safe build: not begun, the by-hand steps as before; begun, paused.
+    if (!made && notHardened(me)) return st.began ? paused('unhardened') : null;
     // Read afresh: while it is being made this page looks again every 15 seconds.
     const [dbRead, deploy] = await Promise.all([
       v.envRow.render_db ? client.database(v.envRow.render_db, { fresh: true }) : null,

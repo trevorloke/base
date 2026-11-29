@@ -4,7 +4,9 @@
 // It is a short, closed list of named calls (CALLS). There is no general
 // "send a request" to import: a call that is not in the table cannot be
 // made, and nothing that removes, stops or resizes anything is in the
-// table. Every change takes a checked target (target() below), never an id.
+// table. Every change takes a checked target (target() below), never an id,
+// and no target is made while Render doesn't show the control centre's own
+// service on the production branch with the --ignore-scripts build.
 //
 // What comes back is cut down here before anyone else sees it: ids, names
 // and states, each checked against the shape it should have. Render's own
@@ -28,7 +30,7 @@ import https from 'node:https';
 import { createHash } from 'node:crypto';
 import { cfg, renderKey, RENDER_ID_RE } from './config.mjs';
 import { normalizeOrigin } from './campaigns.mjs';
-import { READABLE, READ_NAMES, CANARY, guard, valueFor, domainFor, databaseNameFor, REFUSALS, settingsFor, makeNames, makeRefusal, madeHere } from './render-guard.mjs';
+import { READABLE, READ_NAMES, CANARY, guard, valueFor, domainFor, databaseNameFor, REFUSALS, settingsFor, makeNames, makeRefusal, madeHere, notHardened, PLATFORM_BRANCH, PLATFORM_BUILD } from './render-guard.mjs';
 import { newNameOf, settingNames } from '../../shared/old-names.js';
 
 const API_HOST = 'api.render.com';
@@ -76,9 +78,10 @@ export const SHAPES = Object.freeze({
     branch: 'production', runtime: 'docker', dockerfilePath: './Dockerfile', dockerContext: '.', healthCheckPath: '/api/health', autoDeploy: 'yes',
     ready: 'available', failed: Object.freeze(['unavailable', 'suspended', 'recovery_failed']),
   }),
-  // The build command the control centre's own service should have.
-  platformBuild: 'npm ci --omit=dev --ignore-scripts',
-  platformBranch: 'production',
+  // The build command and branch the control centre's own service should
+  // have: until Render says both, every change is refused (render-guard.mjs).
+  platformBuild: PLATFORM_BUILD,
+  platformBranch: PLATFORM_BRANCH,
   // Answers.
   serviceTypes: ['web_service', 'static_site', 'private_service', 'background_worker', 'cron_job'],
   webService: 'web_service',
@@ -505,6 +508,10 @@ export const makeRender = ({ key = renderKey(), base = cfg().renderApi, send, ti
     if (!envRow?.render_service || !T.id(envRow.render_service)) return refused('changed');
     const me = await self({ fresh: true });
     if (!me.ok) return me;
+    // No change while the control centre itself isn't on production with
+    // the safe build: the words say which of the two Render doesn't show.
+    const off = notHardened(me);
+    if (off) return { ok: false, refusal: off, code: 'unhardened' };
     const svc = await service(envRow.render_service, { fresh: true });
     if (!svc.ok) return svc.problem === 'not-found' ? refused('changed') : svc;
     let db;
@@ -608,6 +615,8 @@ export const makeRender = ({ key = renderKey(), base = cfg().renderApi, send, ti
     if (!madeHere(campaign) || campaign.archived_at || makeRefusal(campaign.name) || !settingsFor(campaign)) return refused('not-client');
     const me = await self({ fresh: true });
     if (!me.ok) return me;
+    const off = notHardened(me);
+    if (off) return { ok: false, refusal: off, code: 'unhardened' };
     if (me.ownerId !== gate.owner) return fail('other-workspace');
     const n = makeNames(campaign.name);
     const t = Object.freeze({ kind: 'make', campaign: campaign.name, serviceName: n.service, dbName: n.database, ownerId: me.ownerId, repo: me.repo });

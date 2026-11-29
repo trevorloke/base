@@ -83,7 +83,9 @@ export const fakeWorld = (over = {}) => {
   const world = {
     key: KEY,
     services: [
-      service({ id: IDS.platform, name: 'base-platform', branch: over.platformBranch || 'production', docker: false, build: over.platformBuild || 'npm ci --omit=dev --ignore-scripts' }),
+      // The control centre's own service. platformBranch / platformBuild: what
+      // Render says it deploys from and builds with (null: Render doesn't say).
+      service({ id: IDS.platform, name: 'base-platform', branch: 'platformBranch' in over ? over.platformBranch : 'production', docker: false, build: 'platformBuild' in over ? over.platformBuild : 'npm ci --omit=dev --ignore-scripts' }),
       service({ id: IDS.staging, name: 'base-win-staging', branch: 'main', url: 'https://base-win-staging.onrender.com' }),
       service({ id: IDS.first, name: 'base-win' }),
       service({ id: IDS.a, name: 'base-win-a' }),
@@ -388,6 +390,17 @@ export const fakeWorld = (over = {}) => {
   world.drop = drop;
   // Requests that changed something (or tried to).
   world.writes = () => world.calls.filter((c) => c.method !== 'GET');
+  // Change, in Render, the control centre's own branch or build command
+  // (null: Render no longer says it). Only what is named changes.
+  world.platformAs = (change = {}) => {
+    const p = world.service('base-platform');
+    if ('branch' in change) { if (change.branch == null) delete p.branch; else p.branch = change.branch; }
+    if ('build' in change) {
+      if (change.build == null) delete p.serviceDetails.envSpecificDetails.buildCommand;
+      else p.serviceDetails.envSpecificDetails.buildCommand = change.build;
+    }
+    return world;
+  };
   return world;
 };
 

@@ -204,6 +204,7 @@ export const campaignRenderPage = ({ v, s, message = '', kind = 'warn' }) => {
     ${s.job ? status(jobWords(s.job), s.job.state === 'done' ? 'ok' : 'warn') : ''}
     <section class="card"><dl class="oc-dl">${rows}</dl>
       ${refusal ? html`<p class="oc-block">${refusal}</p>${s.code === 'changed' ? ask(name, 'link', 'Connect again') : ''}`
+    : s.off ? html`<p class="oc-block">${s.off}</p>`
     : s.buttons.length ? html`<div class="oc-actions">${s.buttons.map(([what, words, setting]) => ask(name, what, words, { setting }))}</div>
       <p class="oc-help">Each button first shows what it will do, and asks for a code.</p>` : ''}
     </section>
@@ -217,7 +218,7 @@ const ownerSteps = () => html`<details class="oc-more"><summary class="btn btn-q
   <h2>Before the key</h2>
   <ol class="oc-howto">
     <li>Promote, so production holds this release.</li>
-    <li><code>render.yaml</code>’s <code>base-platform</code> block says <code>branch: production</code> (commit it right after the Promote, never before). Render → <code>base-platform</code> → <b>Settings</b> then shows Branch <code>production</code> and Build Command <code>npm ci --omit=dev --ignore-scripts</code>. A Blueprint sync writes <code>render.yaml</code>’s branch over a change made only in Render.</li>
+    <li><code>render.yaml</code>’s <code>base-platform</code> block says <code>branch: production</code> (commit it right after the Promote, never before). Render → <code>base-platform</code> → <b>Settings</b> then shows Branch <code>production</code> and Build Command <code>npm ci --omit=dev --ignore-scripts</code>. A Blueprint sync writes <code>render.yaml</code>’s branch over a change made only in Render. Until Render shows both, every change in Render is refused here; reading and Connect still work.</li>
     <li>GitHub: two-step sign-in on; protect <code>main</code> and <code>production</code> (no force push, CI required). Render: two-step sign-in on.</li>
     <li>Render → each database → <b>Recovery</b>: read what your plan keeps.</li>
     <li>Turn on Render’s notifications for each service and database.</li>

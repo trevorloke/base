@@ -115,7 +115,10 @@ service. Then it asks for a code from your app, typed for that one change:
 the 10-minute window does not count here, and a recovery code is refused.
 Each change is two lines on **Log** (“Asked Render to…”, then the result).
 At most one change runs on a campaign at a time, 6 an hour per campaign and
-30 a day in all.
+30 a day in all. Every change in Render is refused, with words that say
+why, until Render shows the control centre's own service on the production
+branch with the `--ignore-scripts` build (the steps before the key, below); reading
+and Connect still work.
 
 What it never does, by design: it never deletes, suspends or resizes
 anything; it never reads a secret (not a database address, not an email,
@@ -166,6 +169,17 @@ made and uses it; anything else under the name stops it, and nothing is
 ever deleted. Two new campaigns a day at most. Campaigns added as already
 running, campaigns set up by hand and the sample are never offered it.
 
+What it makes is fixed, and confirmed by the owner: a Starter web service
+and a Basic 1 GB PostgreSQL 16 database, both in Oregon, and at most 2 new
+campaigns a day in all. Changing any of these is a code change
+(`SHAPES.make` in `render-api.mjs`, `MAKES_A_DAY` in `render-make.mjs`);
+`test/render-routes.test.mjs` pins them and these words.
+
+Like every change in Render, it is refused while Render doesn't show the
+control centre's own service on the production branch with the
+`--ignore-scripts` build (the steps before the key, below). A make not yet begun then
+shows the by-hand steps; one already begun stays paused until both are true.
+
 A campaign made here can also have a missing setting of its own added
 (**Add BASE_TZ** and so on, on its Render page), to the value from its
 own row, then a deploy. A setting that has a value is never changed.
@@ -203,8 +217,10 @@ is ours. So, first:
    (committed right after the Promote, never before), and Render →
    `base-platform` → **Settings** shows Branch `production` and Build
    Command `npm ci --omit=dev --ignore-scripts`. A Blueprint sync writes
-   `render.yaml`'s branch over a change made only in Render. **Render**
-   warns until both are true.
+   `render.yaml`'s branch over a change made only in Render. Until Render
+   shows both, every change in Render is refused (every button on the
+   Render pages and Make it in Render), with words that say why; reading
+   and Connect still work.
 3. GitHub: two-step sign-in on; protect `main` and `production` (no force
    push, CI required). Render: two-step sign-in on.
 4. Render → each database → **Recovery**: read what your plan keeps.

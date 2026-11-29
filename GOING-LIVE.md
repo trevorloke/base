@@ -1149,7 +1149,9 @@ service that holds it. Do these in order.
    `render.yaml`'s branch over a change made only in Render, so both must
    say `production`. The control centre then goes through Promote like
    everything else, and no package's install script runs beside the key.
-   The **Render** page warns until both are true.
+   Until Render shows both, the control centre refuses every change in
+   Render (every button on its Render pages, and Make it in Render), with
+   words that say why; reading and Connect still work.
 3. GitHub: two-step sign-in on; protect `main` and `production` (no force
    push, CI required). Render: two-step sign-in on.
 4. Render → each database → **Recovery**: read what your plan keeps
@@ -1176,7 +1178,10 @@ to anyone on the internet”: **Close the database to the internet**.
 run with Sample (staging) connected and every line matches, a new
 campaign's set-up page offers **Make it in Render**: it makes the campaign's
 database and service in Render (Render bills for both from that day), with
-that campaign's own settings, then adds `<name>.base.win`. Each press asks
+that campaign's own settings, then adds `<name>.base.win`. What it makes is
+fixed, and you confirmed it: a Starter web service and a Basic 1 GB
+PostgreSQL 16 database, both in Oregon, and at most 2 new campaigns a day
+in all. Each press asks
 for a code; it may ask you to press **Carry on** once while Render gets the
 database ready. It never makes two of anything: if Render doesn't answer,
 wait two minutes and press Carry on, and it looks before it makes. Until

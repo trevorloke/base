@@ -15,7 +15,7 @@ const RENDER_ASKED = {
   set: (p) => `add ${p.setting ? newNameOf(String(p.setting)) : 'a missing setting'}`,
   make: (p) => ({ database: `make the database${p.label ? ` ${p.label}` : ''}`, service: `make the service${p.label ? ` ${p.label}` : ''}`, domain: `add ${p.host || 'its address'}` }[p.step] || 'make the campaign'),
 };
-const RENDER_DENIED = { code: 'wrong code', old: 'old page', target: 'not this campaign’s service', caps: 'too many changes', busy: 'another change was still running', state: 'nothing to change', gate: 'Check Render’s answers hasn’t opened it', wait: 'wait two minutes after a make with no answer' };
+const RENDER_DENIED = { code: 'wrong code', old: 'old page', target: 'not this campaign’s service', caps: 'too many changes', busy: 'another change was still running', state: 'nothing to change', gate: 'Check Render’s answers hasn’t opened it', wait: 'wait two minutes after a make with no answer', unhardened: 'the control centre isn’t on the production branch with the safe build command' };
 const renderResult = (p) => {
   if (p.found) return 'Found what Render had already made';
   if (p.ok) return 'Render did it';

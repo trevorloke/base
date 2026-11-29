@@ -442,3 +442,31 @@ test('the stand-in was never asked for anything forbidden, and always got the ke
   }
   assert.ok(world.received.every((r) => ['GET', 'POST', 'PUT', 'PATCH'].includes(r.method)));
 });
+
+test('no target while Render doesn’t show the control centre itself on production with the --ignore-scripts build: so no change can be made at all', async () => {
+  const c = client();
+  const gate = { shapes: c.makeShapes, owner: OWNER };
+  const madeX = { name: 'x', display: 'Example X', kind: 'client', archived_at: null, values: campaignA.values };
+  assert.equal((await c.target(campaignA, envA, healthA)).ok, true, 'safe: a target');
+  for (const [change, says] of [
+    [{ branch: 'main' }, 'Render says it is on the main branch.'],
+    [{ branch: null }, 'Render didn’t say which branch it is on.'],
+    [{ branch: 'production', build: 'npm ci --omit=dev' }, 'Render says its build command is a different one.'],
+    [{ build: null }, 'Render didn’t say its build command.'],
+  ]) {
+    world.platformAs(change);
+    const before = world.calls.length;
+    for (const got of [await c.target(campaignA, envA, healthA), await c.target(campaignA, envA, healthA, { database: true }), await c.makeTarget(madeX, null, gate)]) {
+      assert.equal(got.ok, false, says);
+      assert.equal(got.code, 'unhardened', says);
+      assert.ok(got.refusal.startsWith('Changes in Render are off until Render shows the control centre’s own service, base-platform, on the production branch with the build command npm ci --omit=dev --ignore-scripts.'), got.refusal);
+      assert.ok(got.refusal.includes(says), got.refusal);
+    }
+    assert.ok(world.calls.slice(before).every((x) => x.method === 'GET' && x.path === `/services/${IDS.platform}`), 'only the control centre’s own service is read');
+  }
+  world.platformAs({ branch: 'production', build: SHAPES.platformBuild });
+  assert.equal((await c.target(campaignA, envA, healthA)).ok, true, 'safe again');
+  assert.equal(SHAPES.platformBuild, 'npm ci --omit=dev --ignore-scripts');
+  assert.equal(SHAPES.platformBranch, 'production');
+  assert.deepEqual(world.forbidden, []);
+});
