@@ -294,35 +294,62 @@ test('an item past midnight: the day it ends is the next day; it is listed on th
   for (const id of [night.id, late.id]) ok(await mgr.action('calendar.item.remove', { id }));
 });
 
-test('an item for a team since deleted or a seat since removed: it says so, and Edit keeps who it was for', async () => {
+// Decided by the owner: an item is never lost with its team or seat. When
+// the team is deleted or the seat removed, its items move to Managers, in
+// the same write and on the log; one left on a gone team by a release
+// before reads as Managers' too.
+test('an item for a team that is deleted or a seat that is removed moves to Managers: kept, on the log, seen by managers only', async () => {
   const doomed = ok(await mgr.action('team.create', { name: 'Doomed' })).team.id;
   const other0 = ok(await mgr.action('team.create', { name: 'Also gone' })).team.id;
+  const stays = ok(await mgr.action('team.create', { name: 'Stays' })).team.id;
   const gone = ok(await mgr.action('candidate.save', { name: 'Gone Example', office: 'Council' })).candidate.id;
-  const t = await add({ title: 'Doomed huddle', day: '2030-07-02', start: '10:00', end: '11:00', who: `team:${doomed}` });
+  const t = await add({ title: 'Doomed huddle', day: '2030-07-02', start: '10:00', end: '11:00', who: `team:${doomed}`, details: 'Bring the map' });
   const c = await add({ title: 'Gone’s interview', day: '2030-07-03', start: '10:00', end: '11:00', who: `candidate:${gone}` });
+  const kept = await add({ title: 'Stays huddle', day: '2030-07-04', start: '10:00', end: '11:00', who: `team:${stays}` });
+  const old = await add({ title: 'Old doomed item', day: '2030-07-05', start: '10:00', end: '11:00', who: `team:${doomed}` });
+  ok(await mgr.action('calendar.item.remove', { id: old.id }));
+  const seqBefore = Number((await db.query('select max(seq) as n from events where workspace_id = $1', [ws])).rows[0].n);
   ok(await mgr.action('team.delete', { id: doomed }));
   ok(await mgr.action('team.delete', { id: other0 }));
   ok(await mgr.action('candidate.remove', { id: gone }));
+  // Stored as Managers' now, nothing else of it changed.
+  const row = async (id) => (await db.query('select who, title, details, removed_at from calendar_items where id = $1', [id])).rows[0];
+  assert.deepEqual([(await row(t.id)).who, (await row(t.id)).title, (await row(t.id)).details], ['managers', 'Doomed huddle', 'Bring the map']);
+  assert.equal((await row(c.id)).who, 'managers');
+  assert.equal((await row(kept.id)).who, 'team', 'another team’s item stays');
+  assert.equal((await row(old.id)).who, 'team', 'an item already removed is left as it was');
+  // On the log, in the same write as the delete or the removal.
+  const moved = (await db.query(
+    "select action, entity_id, payload from events where workspace_id = $1 and seq > $2 and entity_type = 'calendar_item' order by seq", [ws, seqBefore],
+  )).rows;
+  assert.deepEqual(moved.map((e) => [e.action, e.entity_id, e.payload]), [
+    ['team.delete', t.id, { title: 'Doomed huddle', who: 'managers', was: `team:${doomed}` }],
+    ['candidate.remove', c.id, { title: 'Gone’s interview', who: 'managers', was: `candidate:${gone}` }],
+  ]);
+  assert.equal((await verifyChain(db, ws)).ok, true);
   const m = await month(mgr, '2030-07');
   const et = m.entries.find((e) => e.title === 'Doomed huddle');
   const ec = m.entries.find((e) => e.title === 'Gone’s interview');
-  assert.deepEqual([et.who, et.value], ['Doomed (removed)', `team:${doomed}`]);
-  assert.deepEqual([ec.who, ec.value], ['Gone Example (removed)', `candidate:${gone}`]);
-  assert.ok(!m.who.some((w) => [et.value, ec.value].includes(w.value)), 'not offered for new items');
-  // Edit: a new time, the same who — saved.
-  const et2 = ok(await mgr.action('calendar.item.edit', { id: t.id, title: 'Doomed huddle', all_day: false, day: '2030-07-02', start: '12:00', end: '13:00', who: `team:${doomed}` })).item;
-  assert.deepEqual([et2.who, et2.team_id], ['team', doomed]);
-  const ec2 = ok(await mgr.action('calendar.item.edit', { id: c.id, title: 'Gone’s interview', all_day: false, day: '2030-07-03', start: '12:00', end: '13:00', who: `candidate:${gone}` })).item;
-  assert.deepEqual([ec2.who, ec2.candidate_id], ['candidate', gone]);
-  // Another gone team, or a gone team on a new item: still refused.
+  assert.deepEqual([et.who, et.value], ['Managers', 'managers']);
+  assert.deepEqual([ec.who, ec.value], ['Managers', 'managers']);
+  assert.ok(!m.who.some((w) => [`team:${doomed}`, `candidate:${gone}`].includes(w.value)), 'not offered for new items');
+  // Edit: a new time, still Managers' — saved; back to the gone team or seat: refused.
+  const et2 = ok(await mgr.action('calendar.item.edit', { id: t.id, title: 'Doomed huddle', all_day: false, day: '2030-07-02', start: '12:00', end: '13:00', who: 'managers' })).item;
+  assert.deepEqual([et2.who, et2.team_id], ['managers', null]);
   for (const r of [
+    await mgr.action('calendar.item.edit', { id: t.id, title: 'Doomed huddle', all_day: false, day: '2030-07-02', start: '12:00', end: '13:00', who: `team:${doomed}` }),
+    await mgr.action('calendar.item.edit', { id: c.id, title: 'Gone’s interview', all_day: false, day: '2030-07-03', start: '12:00', end: '13:00', who: `candidate:${gone}` }),
     await mgr.action('calendar.item.edit', { id: t.id, title: 'Doomed huddle', all_day: false, day: '2030-07-02', start: '12:00', end: '13:00', who: `team:${other0}` }),
     await mgr.action('calendar.item.add', { title: 'New', all_day: false, day: '2030-07-02', start: '12:00', end: '13:00', who: `team:${doomed}` }),
     await mgr.action('calendar.item.add', { title: 'New', all_day: false, day: '2030-07-02', start: '12:00', end: '13:00', who: `candidate:${gone}` }),
   ]) assert.deepEqual([r.status, r.json.error], [400, 'Pick who sees it from the list']);
-  // Nobody else sees them.
+  // An item a release before left on a team since deleted: Managers' too.
+  await db.query("update calendar_items set who = 'team', team_id = $2 where id = $1", [c.id, other0]);
+  const left = (await month(mgr, '2030-07')).entries.find((e) => e.title === 'Gone’s interview');
+  assert.deepEqual([left.who, left.value], ['Managers', 'managers']);
+  // Nobody else sees them: only Stays's own item is anyone's.
   for (const x of [vol, staff, cand]) assert.deepEqual(titles(await month(x, '2030-07')), []);
-  for (const id of [t.id, c.id]) ok(await mgr.action('calendar.item.remove', { id }));
+  for (const id of [t.id, c.id, kept.id]) ok(await mgr.action('calendar.item.remove', { id }));
 });
 
 test('an election day set only in Path to win is on the calendar and in the link; GOTV’s day wins', async () => {
@@ -336,7 +363,7 @@ test('an election day set only in Path to win is on the calendar and in the link
     [['Advance voting', '2030-10-09'], ['Election day', '2030-10-19']]);
 });
 
-test('the data export: notes and place of items someone would not see are left blank for them; a manager’s has all', async () => {
+test('the data export: title, notes and place of items someone would not see are left blank for them, in its log too; a manager’s has all', async () => {
   const items = {
     open: await add({ title: 'Open house', day: '2030-08-01', start: '10:00', end: '11:00', who: 'everyone', place: 'Open hall', details: 'Open note' }),
     mgrs: await add({ title: 'Strategy', day: '2030-08-02', start: '10:00', end: '11:00', who: 'managers', place: 'Back room', details: 'Secret note' }),
@@ -349,19 +376,29 @@ test('the data export: notes and place of items someone would not see are left b
     return Object.fromEntries(Object.entries(items).map(([k, it]) => [k, out.calendar_items.find((r) => r.id === it.id)]));
   };
   const seen = (rows) => Object.fromEntries(Object.entries(rows).map(([k, r]) => [k, [r.title, r.details, r.place]]));
-  // The treasurer: the item for everyone whole; the rest by title only (as the log has them).
+  // The treasurer: the item for everyone whole; the rest with its title,
+  // notes and place blank (decided by the owner: a hidden item's title is
+  // not theirs either), times and who kept.
   assert.deepEqual(seen(await rowsOf(treas)), {
     open: ['Open house', 'Open note', 'Open hall'],
-    mgrs: ['Strategy', null, null],
-    seat: ['Cleo prep', null, null],
-    cands: ['Cands prep', null, null],
-    team: ['Crew prep', null, null],
+    mgrs: [null, null, null],
+    seat: [null, null, null],
+    cands: [null, null, null],
+    team: [null, null, null],
   });
+  const hidden = (await rowsOf(treas)).mgrs;
+  assert.deepEqual([hidden.who, new Date(hidden.starts_at).toISOString()], ['managers', new Date(items.mgrs.starts_at).toISOString()]);
+  // The same export's log: a hidden item's title is blank there too.
+  const logOf = async (c, id) => ok(await c.get('/api/export')).events.filter((e) => e.entity_type === 'calendar_item' && e.entity_id === id)
+    .map((e) => (typeof e.payload === 'string' ? JSON.parse(e.payload) : e.payload));
+  assert.deepEqual(await logOf(treas, items.mgrs.id), [{ title: null, who: 'managers' }]);
+  assert.deepEqual(await logOf(treas, items.open.id), [{ title: 'Open house', who: 'everyone' }]);
+  assert.deepEqual(await logOf(mgr, items.mgrs.id), [{ title: 'Strategy', who: 'managers' }], 'a manager’s log is whole');
   // Staff on the team: their team's item too.
   const solId = (await db.query('select id from users where lower(email) = $1', [`grp-sol+${tag}@example.org`])).rows[0].id;
   ok(await mgr.action('team.member.add', { team_id: teamId, user_id: solId }));
   const s = seen(await rowsOf(staff));
-  assert.deepEqual([s.team, s.mgrs, s.seat], [['Crew prep', 'Crew note', 'Crew place'], ['Strategy', null, null], ['Cleo prep', null, null]]);
+  assert.deepEqual([s.team, s.mgrs, s.seat], [['Crew prep', 'Crew note', 'Crew place'], [null, null, null], [null, null, null]]);
   const whole = Object.fromEntries(Object.entries(items).map(([k, it]) => [k, [it.title, it.details, it.place]]));
   assert.deepEqual(seen(await rowsOf(mgr)), whole, 'a manager’s export has every item whole');
   // Given Admin: every item whole too.

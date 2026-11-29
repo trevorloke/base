@@ -5,13 +5,12 @@
 //   calendar.item.add     managers (or anyone given Admin): an item and who
 //       { title, all_day, day, last_day?, start?, end?, end_day?, place?, details?, who }
 //       day / last_day 'YYYY-MM-DD'; start / end 'HH:MM' on the campaign's
-//       clock; end_day: the day a timed item ends, when not its first (an
-//       evening past midnight: the form sends the next day when the end is
-//       earlier than the start); who: everyone · candidates ·
+//       clock; end_day: the day a timed item ends, when not its first (the
+//       form's Last day: the next day when the end is earlier than the
+//       start, or any later day chosen); who: everyone · candidates ·
 //       candidate:<seat> · managers · team:<team>. The log has the title and
 //       who, never the notes.
-//   calendar.item.edit    { id, …the same } — an item keeps who it is for
-//                         even once that team is deleted or that seat removed
+//   calendar.item.edit    { id, …the same }
 //   calendar.item.remove  { id }   gone for everyone, and from their calendars
 //                         the next time those check
 //
@@ -21,8 +20,13 @@
 //       every=1: every shift, for whoever has the Shifts board (else ignored).
 //       who: the form's choices, for those who may add.
 //
-//   GET /api/export carries calendar_items; notes and place only of the
-//   items the exporter sees (exportTables below).
+//   A team deleted or a seat removed (team.delete, candidate.remove): its
+//   items move to Managers in the same write, each on the log (hooks
+//   below), so none is lost and only managers see them.
+//
+//   GET /api/export carries calendar_items; title, notes and place only of
+//   the items the exporter sees, in its log too (exportTables, exportEvents
+//   below).
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { addDays, instantOf, isClock, isDay, zonedISO } from '@base-win/shared/dayparts';
@@ -30,7 +34,7 @@ import { httpError } from '../../actions/util.js';
 import { newId } from '../../lib/events.js';
 import { mayRun } from '../../lib/perms.js';
 import { todayOf } from '../audience/index.js';
-import { calendarFor, seesEvery, seesItem, viewerOf } from './group.js';
+import { calendarFor, seesAll, seesEvery, seesItem, viewerOf } from './group.js';
 
 export { sql } from './sql.js';
 
@@ -52,16 +56,14 @@ const fields = {
   who: z.string().max(60),
 };
 
-// "team:<id>" → { who: 'team', team_id }, checked against this campaign.
-// cur: the item being changed — its own team or seat stays allowed after
-// that team is deleted or that seat removed (nothing else gone is).
-const whoFrom = async (tx, ws, raw, cur = null) => {
+// "team:<id>" → { who: 'team', team_id }, checked against this campaign:
+// never a team since deleted or a seat since removed (their items are
+// Managers' now).
+const whoFrom = async (tx, ws, raw) => {
   const [kind, id] = String(raw || '').split(':');
   const no = () => httpError(400, 'Pick who sees it from the list');
   if (['everyone', 'candidates', 'managers'].includes(kind) && id === undefined) return { who: kind, team_id: null, candidate_id: null };
   if (!UUID.test(id || '')) throw no();
-  if (cur && kind === 'team' && cur.who === 'team' && cur.team_id === id) return { who: 'team', team_id: id, candidate_id: null };
-  if (cur && kind === 'candidate' && cur.who === 'candidate' && cur.candidate_id === id) return { who: 'candidate', team_id: null, candidate_id: id };
   if (kind === 'team') {
     const t = (await tx.query('select 1 from teams where id = $1 and workspace_id = $2 and deleted_at is null', [id, ws])).rows[0];
     if (!t) throw no();
@@ -111,9 +113,9 @@ const loadItem = async (tx, ws, id) => {
   if (!r) throw httpError(404, 'not found');
   return r;
 };
-const saveRow = async (tx, ctx, input, cur = null) => {
+const saveRow = async (tx, ctx, input) => {
   const times = timesFrom(input, tzOf(ctx));
-  const who = await whoFrom(tx, ctx.workspaceId, input.who, cur);
+  const who = await whoFrom(tx, ctx.workspaceId, input.who);
   return { ...times, ...who, title: input.title, place: input.place || null, details: input.details || null };
 };
 
@@ -138,7 +140,7 @@ export const actions = {
     input: z.object({ id: z.uuid(), ...fields }),
     handler: async (tx, ctx, input, emit) => {
       const cur = await loadItem(tx, ctx.workspaceId, input.id);
-      const row = await saveRow(tx, ctx, input, cur);
+      const row = await saveRow(tx, ctx, input);
       const saved = (await tx.query(
         `update calendar_items set title = $3, all_day = $4, starts_at = $5, ends_at = $6, first_day = $7, last_day = $8,
                 place = $9, details = $10, who = $11, team_id = $12, candidate_id = $13, updated_at = now()
@@ -160,6 +162,25 @@ export const actions = {
     },
   },
 };
+
+// A team deleted or a seat removed: its live items are Managers' from the
+// same write, each on the log with who it was for. Seen on the write's own
+// events (lib/hooks.js), so the team and seat code needn't know of it.
+const MOVES = { team: 'team_id', candidate: 'candidate_id' };
+const movedToManagers = async (tx, meta, events) => {
+  for (const ev of events) {
+    const col = MOVES[ev.entityType];
+    if (!col || ev.op !== 'void' || !UUID.test(String(ev.entityId || ''))) continue;
+    const moved = (await tx.query(
+      `update calendar_items set who = 'managers', team_id = null, candidate_id = null, updated_at = now()
+        where workspace_id = $1 and who = $2 and ${col} = $3 and removed_at is null
+        returning id, title`,
+      [meta.workspaceId, ev.entityType, ev.entityId],
+    )).rows;
+    for (const r of moved) meta.emit('calendar_item', r.id, 'update', { title: r.title, who: 'managers', was: `${ev.entityType}:${ev.entityId}` });
+  }
+};
+export const hooks = { events: movedToManagers };
 
 // The form's choices: everyone, all candidates, each seat, managers, each team.
 const whoChoices = async (db, ws) => {
@@ -197,12 +218,28 @@ api.get('/calendar', async (c) => {
 
 // The data export: every item's row. Someone who does not see every item
 // (not a manager, no Admin) gets the items they would not see on their own
-// calendar by title, times and who only — as the event log has them — with
-// the notes and place left blank.
+// calendar by times and who only, with the title, notes and place left
+// blank — and the same items' titles blank in the export's log
+// (exportEvents: those events' hashes then match the server's log, not
+// these payloads, as with private fields).
 export const exportTables = [{
   table: 'calendar_items',
   rows: async (rows, { db, ctx }) => {
     const sees = await seesItem(db, viewerOf(ctx));
-    return rows.map((r) => (sees(r) ? r : { ...r, details: null, place: null }));
+    return rows.map((r) => (sees(r) ? r : { ...r, title: null, details: null, place: null }));
   },
 }];
+export const exportEvents = async ({ db, ctx }) => {
+  const v = viewerOf(ctx);
+  if (seesAll(v)) return null;
+  const sees = await seesItem(db, v);
+  const hidden = new Set((await db.query(
+    'select id, who, team_id, candidate_id from calendar_items where workspace_id = $1', [ctx.workspaceId],
+  )).rows.filter((r) => !sees(r)).map((r) => r.id));
+  if (!hidden.size) return null;
+  return (e) => {
+    if (e.entity_type !== 'calendar_item' || !hidden.has(e.entity_id)) return e;
+    const p = typeof e.payload === 'string' ? JSON.parse(e.payload) : e.payload;
+    return p && 'title' in p ? { ...e, payload: { ...p, title: null } } : e;
+  };
+};

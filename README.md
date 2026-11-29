@@ -941,13 +941,16 @@ change or a removal reaches their calendar the next time it checks. The
 link never carries a shift's instructions, or other people's names or
 addresses. An item can run past midnight: an end earlier than the start is
 the next morning (*Ends the next day*), and it is listed on the day it
-starts. An item for a team since deleted, or a candidate since removed,
-says *(removed)* and keeps that choice when changed. Election day is
-GOTV's, or until GOTV has one, the day typed in Path to win. The data
-export lists every item, but someone who is not a manager (and not given
-Admin) gets the notes and place only of the items they see; the others come
-with their title, times and who, as the event log has them. Still nothing
-to set up: no Google key or sign-in.
+starts. A timed item can run over several days too: its *Last day* is the
+same day (or the next, past midnight) until it is changed. When a team is
+deleted or a candidate removed, the items for them move to Managers in the
+same step (on the log), so none is lost and only managers see them.
+Election day is GOTV's, or until GOTV has one, the day typed in Path to
+win. The data export lists every item, but someone who is not a manager
+(and not given Admin) gets the title, notes and place only of the items
+they see; the others come with their times and who alone, and their
+titles are blank in that export's log too. Still nothing to set up: no
+Google key or sign-in.
 
 ## Public pages
 

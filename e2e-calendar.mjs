@@ -20,8 +20,9 @@
 //   · the group calendar: a manager adds an item on the Calendar page (the
 //     campaign's clock; its Google link in UTC), sees every item and who it
 //     is for, edits it, adds one from 8 pm to 1 am ("Ends the next day",
-//     listed on its first day), changes an item for a team since deleted
-//     (it says "(removed)" and keeps it), shows every shift; the volunteer
+//     listed on its first day), adds a timed item over several days (its
+//     Last day, defaulting to the same day or the next), sees an item for a
+//     team since deleted moved to Managers, shows every shift; the volunteer
 //     on her phone sees the item for everyone, her team's and her shift —
 //     not the candidates' or the managers' — each with Add to Google
 //     Calendar, and her calendar
@@ -510,7 +511,35 @@ try {
   const nEdit = page.getByRole('form', { name: 'Change this item' });
   check('Edit: still “Ends the next day.”', await nEdit.getByLabel('Ends').inputValue() === '01:00' && (await words(nEdit.locator('.gc-next-day'))) === 'Ends the next day.');
   await nEdit.getByRole('button', { name: 'Cancel' }).click();
-  // An item for a team since deleted: it says so, and Edit keeps it.
+  // A timed item over several days: its Last day, the same day or the next
+  // until changed, then two days on.
+  await addBtn.click();
+  const wForm = page.getByRole('form', { name: 'Add to the calendar' });
+  await wForm.getByLabel('What').fill('Weekend canvass blitz');
+  await wForm.getByLabel('Day', { exact: true }).fill(gDay);
+  await wForm.getByLabel('Starts').fill('09:00');
+  const wLast = wForm.getByLabel('Last day');
+  check('a timed item has a Last day: the same day to begin with', await wLast.count() === 1 && await wLast.inputValue() === gDay, await wLast.count());
+  await wForm.getByLabel('Ends').fill('08:00');
+  check('an end earlier than the start: the Last day is the next day', await wLast.inputValue() === ymd(new Date(new Date(`${gDay}T12:00:00Z`).getTime() + 864e5))
+    && (await words(wForm.locator('.gc-next-day'))) === 'Ends the next day.', await wLast.inputValue());
+  await wForm.getByLabel('Ends').fill('17:00');
+  const gLast = ymd(new Date(new Date(`${gDay}T12:00:00Z`).getTime() + 2 * 864e5));
+  await wLast.fill(gLast);
+  check('two days on: the form says the day it ends', /^Ends on \w+day, \w+ \d{1,2}\.$/.test(await words(wForm.locator('.gc-next-day'))), await words(wForm.locator('.gc-next-day')));
+  await shot(page, '18c-group-calendar-several-days-1440');
+  await wForm.getByRole('button', { name: 'Add', exact: true }).click();
+  const blitz = page.locator('.gc-entry', { hasText: 'Weekend canvass blitz' });
+  await blitz.waitFor({ timeout: 10000 });
+  check('several days: added, under the day it starts, its end on its last day', (await words(page.locator('.cal-said'))) === 'Added'
+    && await dayOfEntry(blitz) === await dayOfEntry(kickoff) && /9 am – \w{3}, \w{3} \d{1,2}, 5 pm/.test(await words(blitz)), await words(blitz));
+  const [bFrom, bTo] = datesOf(await blitz.getByRole('link', { name: 'Add to Google Calendar' }).getAttribute('href'));
+  check('several days: its Google link runs two days and eight hours', bTo - bFrom === (48 + 8) * 3600e3, `${bFrom} ${bTo}`);
+  await blitz.getByRole('button', { name: 'Edit' }).click();
+  const bEdit = page.getByRole('form', { name: 'Change this item' });
+  check('Edit: the Last day as saved', await bEdit.getByLabel('Last day').inputValue() === gLast, await bEdit.getByLabel('Last day').inputValue());
+  await bEdit.getByRole('button', { name: 'Cancel' }).click();
+  // An item for a team since deleted: moved to Managers (decided by the owner), never lost.
   const oldTeam = (await api('/actions/team.create', { name: 'Old crew' })).json?.team;
   check('an item for a team, then the team deleted', oldTeam?.id
     && (await addItem({ title: 'Old crew drive', start: '09:00', end: '10:00', who: `team:${oldTeam.id}` })).status === 200
@@ -518,17 +547,18 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' });
   const oldItem = page.locator('.gc-entry', { hasText: 'Old crew drive' });
   await oldItem.waitFor({ timeout: 10000 });
-  check('the item says its team was removed', (await words(oldItem)).includes('For Old crew (removed)'), await words(oldItem));
+  check('the item moved to Managers with its team', (await words(oldItem)).includes('For Managers') && !(await words(oldItem)).includes('Old crew ('), await words(oldItem));
   await oldItem.getByRole('button', { name: 'Edit' }).click();
   const oEdit = page.getByRole('form', { name: 'Change this item' });
   const oWho = oEdit.getByLabel('Who sees it');
-  check('Edit shows who it is for: the removed team', await oWho.inputValue() === `team:${oldTeam.id}`
-    && (await oWho.locator('option:checked').innerText()) === 'Old crew (removed)', await oWho.inputValue());
+  check('Edit shows who it is for: Managers, and the deleted team is no choice', await oWho.inputValue() === 'managers'
+    && (await oWho.locator('option:checked').innerText()) === 'Managers'
+    && !(await oWho.locator('option').allInnerTexts()).some((t) => t.includes('Old crew')), await oWho.inputValue());
   await oEdit.getByLabel('Starts').fill('09:30');
   await oEdit.getByRole('button', { name: 'Save' }).click();
   await page.locator('.gc-entry', { hasText: 'Old crew drive' }).filter({ hasText: '9:30' }).waitFor({ timeout: 10000 });
-  check('saved with a new time, still for the removed team', (await words(page.locator('.cal-said'))) === 'Saved'
-    && (await words(page.locator('.gc-entry', { hasText: 'Old crew drive' }))).includes('For Old crew (removed)'));
+  check('saved with a new time, still Managers’', (await words(page.locator('.cal-said'))) === 'Saved'
+    && (await words(page.locator('.gc-entry', { hasText: 'Old crew drive' }))).includes('For Managers'));
   const every = page.getByLabel('Every shift');
   check('the desk can show every shift', await every.count() === 1);
   await every.check();

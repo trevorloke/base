@@ -1481,6 +1481,12 @@ app.get('/export', async (c) => {
       .map(({ door_civic: _c, door_unit: _u, door_kind: _k, door_src: _s, ...r }) => r),
     events: (await db.query('select * from events where workspace_id = $1 order by seq', [ws])).rows.map(blankPrivate(hidden)),
   };
+  // A feature may blank, in its own events, what this person may not read
+  // (the group calendar's hidden titles): exportEvents({ db, ctx }) → a map, or null.
+  for (const e of EXTENSIONS) {
+    const blank = e.exportEvents ? await e.exportEvents({ db, ctx }) : null;
+    if (blank) out.events = out.events.map(blank);
+  }
   for (const t of Object.values(RECORD_TYPES)) {
     out[t.table] = (await db.query(`select * from ${t.table} where workspace_id = $1`, [ws])).rows;
   }
