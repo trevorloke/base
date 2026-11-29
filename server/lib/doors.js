@@ -126,6 +126,18 @@ export const markHouses = async (db, workspaceId, rows, { reach }) => {
   return rows;
 };
 
+// The same for rows a read shows as they are (a request's person, a file's
+// donor, a report's row): each row's place, 'house' or null, in order. It
+// reads copies (id, address, unit, pin), so the rows keep their own shape;
+// a row with no id (a file's donor) counts as its own door.
+export const housePlaces = async (db, workspaceId, rows, { reach }) => {
+  const copies = (rows || []).map((r, i) => ({
+    id: r?.id ?? `row:${i}`, address: r?.address ?? null, unit: r?.unit ?? null, lat: r?.lat ?? null, lng: r?.lng ?? null,
+  }));
+  await markHouses(db, workspaceId, copies, { reach });
+  return copies.map((c) => c.place || null);
+};
+
 // One person's parts as stored.
 export const partsRow = (p) => {
   const d = doorParts({ address: p.address, unit: p.unit });

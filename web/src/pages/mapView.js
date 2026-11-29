@@ -3,7 +3,7 @@
 // big list asks for, how many people it takes whole, what it draws once an
 // answer is in, and how its marks are coloured; and how a walk list's
 // houses and buildings are put together (with shared/units.js).
-import { doorParts, unitWords } from '../../../shared/units.js';
+import { doorParts, unitWords } from '@base-win/shared/units';
 import { floorOf, floorsShown, groupPlaces } from '@base-win/shared/buildings';
 
 // A list too big to load at once (a city's voter file) is drawn three ways:

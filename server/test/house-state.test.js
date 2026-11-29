@@ -65,3 +65,50 @@ test('a tap on the house opens the first door not knocked, else the first to try
   assert.equal(firstToKnock(doors, states({ [MAIN.key]: 'open', [BSMT.key]: 'open', [coach.key]: 'open' })), MAIN);
   assert.equal(firstToKnock([], () => 'open'), null);
 });
+
+// b12: a No answer that uses the round's last try finishes the door at once
+// (shared/passes.js doorState: anyone's tries running out finishes it), not
+// "Try again" until the next open. The round (its tries and kind) and the
+// time of the answer are passed in, so a knock the answer already counts is
+// not counted twice.
+test('a No answer from this phone that uses the last try reads Done; one that leaves a try reads Try again', () => {
+  const round = { id: 'r2', kind: 'persuasion', tries: 2 };
+  const T0 = Date.parse('2026-10-01T18:00:00Z');
+  const later = new Date(T0 + 60_000).toISOString();
+  const earlier = new Date(T0 - 60_000).toISOString();
+  // Main was knocked once already (from another phone): one try left.
+  const server = serverStates({ pass: round, doors: [
+    { key: MAIN.key, unit: '', state: 'again', in_round: true, tries: 1 },
+    { key: BSMT.key, unit: 'BSMT', state: 'open', in_round: true, tries: 0 },
+  ] });
+  const no = (at, extra = {}) => ({ outcome: 'no_answer', at, ...extra });
+  assert.equal(houseDoorState(MAIN, { server, pass: round, asOf: T0, knocks: { ana: no(later) } }), 'done', 'the second No answer of two tries');
+  assert.equal(houseDoorState(BSMT, { server, pass: round, asOf: T0, knocks: { ben: no(later) } }), 'again', 'the first of two');
+  // Still on the phone (the outbox): never in the answer, whatever its time.
+  assert.equal(houseDoorState(MAIN, { server, pass: round, asOf: T0, knocks: { ana: no(earlier, { queued: true }) } }), 'done');
+  // Sent before the answer was read: the answer's 1 try is that knock; one is left.
+  assert.equal(houseDoorState(MAIN, { server, pass: round, asOf: T0, knocks: { ana: no(earlier) } }), 'again');
+  // One try a round: the first No answer finishes it.
+  const once = { ...round, tries: 1 };
+  assert.equal(houseDoorState(BSMT, { server, pass: once, asOf: T0, knocks: { ben: no(later) } }), 'done');
+  // A lit drop: any visit finishes the door.
+  assert.equal(houseDoorState(BSMT, { server, pass: { ...round, kind: 'lit', tries: 3 }, asOf: T0, knocks: { ben: no(later) } }), 'done');
+  // With no round named, as before: Try again.
+  assert.equal(houseDoorState(MAIN, { server, knocks: { ana: no(later) } }), 'again');
+});
+
+test('offline: the kept walk list\'s tries and round say when this phone\'s No answer uses the last try', () => {
+  const at = Date.parse('2026-10-01T18:00:00Z');
+  const lists = [{ at, data: { pass: { id: 'r2', kind: 'persuasion', tries: 2 }, doors: [
+    { civic: '10388 134 st', state: 'again', tries: 1, persons: [{ id: 'ana' }] },
+    { civic: '10388 134 st', state: 'open', tries: 0, persons: [{ id: 'ben' }] },
+  ] } }];
+  const k = keptFor(lists);
+  assert.equal(k.pass?.tries, 2, 'the round the list was kept for');
+  assert.equal(k.at, at);
+  const later = new Date(at + 60_000).toISOString();
+  const from = { kept: k, pass: k.pass, asOf: k.at };
+  assert.equal(houseDoorState(MAIN, { ...from, knocks: { ana: { outcome: 'no_answer', at: later } } }), 'done');
+  assert.equal(houseDoorState(BSMT, { ...from, knocks: { ben: { outcome: 'no_answer', at: later } } }), 'again');
+  assert.equal(houseDoorState(MAIN, from), 'again', 'nothing knocked here: the list\'s Try again');
+});

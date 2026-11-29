@@ -15,7 +15,7 @@
 //   GET /api/buildings/house/:personId  the doors at that person's civic
 //                                     address nearby (a house with suites),
 //                                     each with its state on the open round:
-//                                     { pass, doors: [{ key, unit, state, in_round }] }
+//                                     { pass, doors: [{ key, unit, state, in_round, tries }] }
 //                                     in house order. The map's door switch
 //                                     reads it, so a door knocked from
 //                                     another phone (or before a reload)
@@ -124,7 +124,12 @@ const readHouse = async (db, ctx, anchor) => {
   const doors = groupDoors(located).sort((a, b) => houseCompare(a.parts.unit, b.parts.unit));
   return {
     pass: passOut(pass),
-    doors: doors.map((d) => ({ key: doorKey(d), unit: d.parts.unit, state: doorState(d, pass), in_round: inPass(d, pass) })),
+    // tries: the most knocks anyone at the door has had on this round, so a
+    // phone can tell when its own No answer uses the last one (houseState.js).
+    doors: doors.map((d) => ({
+      key: doorKey(d), unit: d.parts.unit, state: doorState(d, pass), in_round: inPass(d, pass),
+      tries: Math.max(0, ...d.persons.map((p) => p.pass_tries || 0)),
+    })),
   };
 };
 

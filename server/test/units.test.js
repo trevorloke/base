@@ -334,3 +334,39 @@ test('walkOrder: a suite written in the address walks right after its house, Mai
     '10386 134 St',
   ]);
 });
+
+// b12: one module, one way in. The web reads the parser as
+// @base-win/shared/units (the package's own exports, as every other shared
+// module), and server/lib/address.js reads its street types and directions
+// from it rather than keeping a second copy.
+test('the package exports ./units, the web imports it by that name, and the street types live in one place', async () => {
+  const { readFileSync, readdirSync, statSync } = await import('node:fs');
+  const { join, relative } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('../..', import.meta.url));
+  const pkg = JSON.parse(readFileSync(join(root, 'shared/package.json'), 'utf8'));
+  assert.equal(pkg.exports['./units'], './units.js');
+  const byName = await import('@base-win/shared/units');
+  const byPath = await import('../../shared/units.js');
+  assert.equal(byName.doorLine, byPath.doorLine, 'the same module either way');
+  const relativeImports = [];
+  const walk = (dir) => {
+    for (const f of readdirSync(dir)) {
+      const p = join(dir, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.(m?js|jsx)$/.test(f) && /from\s+'(\.\.\/)+shared\/units\.js'/.test(readFileSync(p, 'utf8'))) relativeImports.push(relative(root, p));
+    }
+  };
+  walk(join(root, 'web/src'));
+  assert.deepEqual(relativeImports, [], 'web/src imports @base-win/shared/units');
+  const address = readFileSync(join(root, 'server/lib/address.js'), 'utf8');
+  assert.doesNotMatch(address, /new Set\(\['ave'/, 'no second copy of STREET_TYPES');
+  assert.doesNotMatch(address, /new Set\(\['n', 's'/, 'no second copy of DIRECTIONS');
+  assert.match(address, /import \{[^}]*STREET_TYPES[^}]*\} from '[^']*shared\/units(\.js)?'/);
+  // The house number is still read the same way with the shared sets.
+  const { civic } = await import('../lib/address.js');
+  assert.deepEqual(civic({ address: '13450 104 Ave' }), { house_number: '13450', address: '13450 104 Ave' });
+  assert.deepEqual(civic({ address: '104 Ave' }), { house_number: null, address: '104 Ave' });
+  assert.deepEqual(civic({ address: '104 Ave N' }), { house_number: null, address: '104 Ave N' });
+  assert.deepEqual(civic({ address: '7 Park Row' }), { house_number: '7', address: '7 Park Row' });
+});
