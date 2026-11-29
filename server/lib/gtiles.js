@@ -7,12 +7,15 @@
 // use of its tiles, so with no signal a Google map shows the doors on a
 // blank background.
 //   GOOGLE_MAPS_SERVER_KEY      a key with the Map Tiles API enabled
-//   GOOGLE_MAPS_TILES=on        Google is the map (with the key; 1, true and
-//                               yes also turn it on). Unset or off: the free
-//                               map, which phones keep for no-signal areas.
-//                               A key set for something else never turns
-//                               Google's map on by itself: that is the
-//                               owner's choice to make, on purpose.
+//   GOOGLE_MAPS_TILES=on        Google is the campaign's map until a manager
+//                               picks one (with the key; 1, true and yes also
+//                               turn it on). Unset: Google is offered with the
+//                               key (each person may switch to it; the map
+//                               turns to it while another isn't loading), the
+//                               campaign's map stays the manager's pick (the
+//                               free map, which phones keep for no-signal
+//                               areas, until one is picked). off: Google's
+//                               map is never offered, key or not.
 //   GOOGLE_MAPS_TILE_TYPE       roadmap (default) | satellite | terrain — the
 //                               map's standard look; each person can also pick
 //                               the others (/tiles/…png?t=satellite)
@@ -47,6 +50,12 @@ export const googleTilesSetting = (env = process.env) => {
   return 'unknown';
 };
 export const googleTilesOn = (env = process.env) => googleTilesSetting(env) === 'on' && Boolean(googleKey(env));
+// Google's map offered on the phones (each person may switch to it, or the
+// map turns to it while another isn't loading): the key set, and
+// GOOGLE_MAPS_TILES not a deliberate no. =on also makes it the campaign's
+// map until a manager picks one (ext/offline campaignProvider).
+const SAID_NO = ['0', 'false', 'no', 'off'];
+export const googleTilesOffered = (env = process.env) => Boolean(googleKey(env)) && !SAID_NO.includes(String(env.GOOGLE_MAPS_TILES ?? '').trim().toLowerCase());
 // "Google Maps" in words where the map has no room for Google's logo (its
 // tile policy allows the text where space is limited); the live credit for
 // the view on screen is creditFor(), below.

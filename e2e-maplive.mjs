@@ -36,7 +36,7 @@
 // is made up. The notice is a PNG made here; a good tile is a picture of its
 // own address.
 //
-//   (cd web && npm run build) && node e2e-maplive.mjs     servers on :5410–:5414 (a stand-in Google on a free port)
+//   (cd web && npm run build) && node e2e-maplive.mjs     servers on :5410–:5414 (a stand-in Google on a free port; PORT=n: n…n+4)
 //   ONLY=nokey,notice,good,nocors,google,basepath        just those steps
 //   ONLY=stage2 (desk, band, window), basepath2          stage 2's steps
 //   SHOTS=<dir>                                          where the screenshots go
@@ -60,6 +60,8 @@ const SHOTS = process.env.SHOTS || join(tmpdir(), 'basewin-maplive-shots');
 mkdirSync(SHOTS, { recursive: true });
 const ONLY = new Set((process.env.ONLY || '').split(',').filter(Boolean));
 const want = (part) => !ONLY.size || ONLY.has(part);
+// PORT=6440 node e2e-maplive.mjs: the five servers on PORT…PORT+4 instead of :5410–:5414.
+const P = Number(process.env.PORT) || 5410;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
 const check = (name, ok, extra = '') => {
@@ -268,11 +270,11 @@ try {
       await ctx.close();
     }
   };
-  if (want('nokey')) await noKeySteps(await campaign(await start(5410, {})), 'no key');
+  if (want('nokey')) await noKeySteps(await campaign(await start(P, {})), 'no key');
 
   // ── 2–4. With the campaign's key (:5411) ──
   if (want('notice') || want('good') || want('nocors')) {
-    const camp = await campaign(await start(5411, { BASE_TILE_CARTO_KEY: 'test-key' }));
+    const camp = await campaign(await start(P + 1, { BASE_TILE_CARTO_KEY: 'test-key' }));
     if (want('notice')) {
       // 2. CARTO sends its notice.
       for (const [role, opts, size] of [['manager', DESK, 1440], ['staff', DESK, 1440], ['volunteer', PHONE, 390], ['manager', PHONE, 390]]) {
@@ -379,7 +381,7 @@ try {
 
   // ── 5. Google as the map, refusing: the free map is OpenStreetMap ──
   if (want('google')) {
-    for (const [port, label, env] of [[5413, 'no key', {}], [5414, 'BASE_TILE_CLEAN=off', { BASE_TILE_CLEAN: 'off', BASE_TILE_CARTO_KEY: 'test-key' }]]) {
+    for (const [port, label, env] of [[P + 3, 'no key', {}], [P + 4, 'BASE_TILE_CLEAN=off', { BASE_TILE_CLEAN: 'off', BASE_TILE_CARTO_KEY: 'test-key' }]]) {
       const base = await start(port, { GOOGLE_MAPS_TILES: '1', GOOGLE_MAPS_SERVER_KEY: 'e2e-not-a-key', GOOGLE_MAPS_TILES_URL: GOOGLE_URL, ...env });
       const camp = await campaign(base);
       const { ctx, net } = await camp.as('manager', DESK, 'notice');
@@ -401,7 +403,7 @@ try {
   }
 
   // ── 10. Under BASE_PATH (:5412) ──
-  if (want('basepath')) await noKeySteps(await campaign(await start(5412, { BASE_PATH: '/imaginesurrey' }), '/imaginesurrey'), 'under BASE_PATH');
+  if (want('basepath')) await noKeySteps(await campaign(await start(P + 2, { BASE_PATH: '/imaginesurrey' }), '/imaginesurrey'), 'under BASE_PATH');
 
   // ── Stage 2 (MAP decisions 9–13): more room on the Map, a map on Today ──
   const rectOf = (pg, sel) => pg.$eval(sel, (el) => { const r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.x), y: Math.round(r.y) }; }).catch(() => null);
@@ -630,13 +632,13 @@ try {
   };
 
   if (want('stage2') || want('desk') || want('window') || want('band')) {
-    const camp = await campaign(await start(5410, {}).catch(() => 'http://127.0.0.1:5410'));
+    const camp = await campaign(await start(P, {}).catch(() => `http://127.0.0.1:${P}`));
     if (want('stage2') || want('desk')) await deskSteps(camp, 'root');
     if (want('stage2') || want('band')) await bandSteps(camp, 'root');
     if (want('stage2') || want('window')) await windowSteps(camp, 'root');
   }
   if (want('basepath2')) {
-    const camp = await campaign(await start(5412, { BASE_PATH: '/imaginesurrey' }).catch(() => 'http://127.0.0.1:5412'), '/imaginesurrey');
+    const camp = await campaign(await start(P + 2, { BASE_PATH: '/imaginesurrey' }).catch(() => `http://127.0.0.1:${P + 2}`), '/imaginesurrey');
     await deskSteps(camp, 'under BASE_PATH');
     await bandSteps(camp, 'under BASE_PATH');
     await windowSteps(camp, 'under BASE_PATH');

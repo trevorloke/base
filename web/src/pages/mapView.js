@@ -399,15 +399,54 @@ export const mapLooks = ({ shades = [], views = [], standardLabel = null, shadeA
   return [{ ...standard, label: standardLabel || standard.label }, ...others];
 };
 
-const pickProvider = ({ views = [], viewPick, drawnAuto = null, baseUrl = null, muted = null }) => {
+// otherLooks: every look the map may turn to, in order (a provider's
+// fallbacks: the other keyed provider, then the free map — the first that
+// answers is the one gone to, Map.jsx); otherLook is the first.
+const pickProvider = (args) => {
+  const r = pickOne(args);
+  return { ...r, otherLooks: r.otherLooks || (r.otherLook ? [r.otherLook] : []) };
+};
+const pickOne = ({ views = [], viewPick, drawnAuto = null, baseUrl = null, muted = null }) => {
   const look = drawnAuto || viewPick;
   const providerView = views.find((v) => v.key === look && (!v.fallback || v.key === drawnAuto)) || null;
-  const fallback = views.find((v) => v.fallback) || null;
-  if (fallback && providerView !== fallback) return { providerView, otherLook: fallback };
+  const fallbacks = views.filter((v) => v.fallback);
+  if (providerView?.fallback) return { providerView, otherLook: null, otherLooks: [] };
+  if (fallbacks.length) return { providerView, otherLook: fallbacks[0], otherLooks: fallbacks };
   const here = tileHost(providerView ? providerView.url : baseUrl);
   if (!here || !baseUrl) return { providerView, otherLook: null };
   if (providerView) return { providerView, otherLook: tileHost(baseUrl) && tileHost(baseUrl) !== here ? muted : null };
   return { providerView, otherLook: views.find((v) => !v.fallback && tileHost(v.url) && tileHost(v.url) !== here) || null };
+};
+
+// ── Each person's street map ──
+// /api/map/config names every provider offered on this server (a key set
+// for each: ext/offline) and the campaign's own (a manager's pick). Each
+// person may switch on their own phone (Show → Map, kept on the phone for the
+// campaign: mapQueries.js readProviderPref); a pick no longer offered is the
+// campaign's again. An older server (or the copy one left on the phone) has
+// no providers: its tiles as they came.
+//   cfg   /api/map/config's answer; pick  the person's saved pick, or null
+// → { key, tiles, views, standardLabel, google } — the shape the map reads
+//   (google.tiles: Google is the map drawn, for its notice)
+export const providerChoice = (cfg, pick) => {
+  const list = Array.isArray(cfg?.providers) ? cfg.providers : [];
+  const p = list.find((x) => x.key === pick) || list.find((x) => x.key === cfg?.provider) || list[0];
+  if (!p) return { key: null, tiles: cfg?.tiles, views: cfg?.views, standardLabel: cfg?.standardLabel, google: cfg?.google };
+  return { key: p.key, tiles: p.tiles, views: p.views, standardLabel: p.standardLabel, google: { ...(cfg.google || {}), tiles: p.key === 'google' } };
+};
+// Show → Map's providers: only where there are two or more to switch between.
+export const providerOptions = (cfg) => {
+  const list = Array.isArray(cfg?.providers) ? cfg.providers : [];
+  return list.length < 2 ? [] : list.map((p) => ({ key: p.key, label: p.label }));
+};
+// The first of the looks to turn to whose provider answers (ask(look) →
+// Promise<boolean>, one tile each, in turn; one that throws is a no) — or null.
+export const firstAnswering = async (looks, ask) => {
+  for (const look of looks || []) {
+    // eslint-disable-next-line no-await-in-loop
+    if (await Promise.resolve().then(() => ask(look)).catch(() => false)) return look;
+  }
+  return null;
 };
 
 // The front page's map (components/MapWindow.jsx): the look the Map would
@@ -423,7 +462,7 @@ export const frontTiles = ({ views = [], baseTiles = null, savedPick = null }) =
   const pick = savedPick ?? defaultLook(views);
   const { providerView } = pickProvider({ views, viewPick: pick, baseUrl: baseTiles?.url });
   let t = providerView || baseTiles;
-  if (t && isGoogleUrl(t.url)) t = views.find((v) => v.fallback) || null;
+  if (t && isGoogleUrl(t.url)) t = views.find((v) => v.fallback && v.key === 'free') || views.find((v) => v.fallback && !isGoogleUrl(v.url)) || null;
   if (!t?.url) return null;
   return { url: t.url, attribution: t.attribution, maxZoom: t.maxZoom, shade: pick === 'muted' || pick === 'dark' ? pick : null };
 };

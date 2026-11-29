@@ -138,11 +138,13 @@ empty service or database. The control centre can be made by hand instead
 **Before a release goes to staging or production,** check each service's
 Environment for anything the release notes ask. On Render a campaign's
 service must have `DATABASE_URL` set, or it does not start (section 1,
-step 2). For Google Maps: **tell us Google or the free map for
-canvassing.** Until then the free map stays: Google is the map only with
-`GOOGLE_MAPS_TILES=on` and `GOOGLE_MAPS_SERVER_KEY` both set, so a key set
-for address lookup does not change the map (§5, Recipe B). Google's map is
-not kept on phones for no-signal areas.
+step 2). For the street map: a key set in Render (Stadia's
+`BASE_STADIA_KEY`, Google's `GOOGLE_MAPS_SERVER_KEY`) offers that provider
+beside the free map; it changes the campaign's map only once a manager picks
+it in Settings → Services → Map background (or with `GOOGLE_MAPS_TILES=on`).
+`GOOGLE_MAPS_TILES=off` keeps Google's map from being offered while its key
+is set for address lookup (§5, *The street map*). Google's map is not kept
+on phones for no-signal areas.
 For staging, with no synced Blueprint: set base-win-staging → Environment →
 `BASE_CANDIDATES` to the exact line in `render.yaml`'s staging block (the
 made-up Avendrel, Brindlemoor and Castramont). The sample saves those three
@@ -384,8 +386,8 @@ Then, as each one is ready:
 | `BASE_WEBSITE_URL`, `BASE_WEBSITE_KEY` | only while the campaign's website is hosted apart (section 2): its `https://` address, no path; the same secret the website holds as its inbound key (`BASE_WIN_INBOUND_KEY`, or its older name on a website still on older code). Set by hand on that client's service. Never on staging, never in the Blueprint | sends this client's unsubscribes and STOPs to its own website (INTEGRATIONS.md, *Unsubscribes, both ways*) |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | from Twilio; for texts to a list in Canada the number should be a verified toll-free number or a short code (INTEGRATIONS.md). Staging: test credentials or unset, never a client's (section 0) | texting and calling through the campaign's number, SMS shift alerts; without them the phone's own apps are used |
 | `GEOCODER` | leave unset (`bc`, the free BC Address Geocoder). `google` is no longer used for pins (Google's terms): take `GEOCODER=google` and `GEOCODER_FALLBACK=google` away | placing people on the map |
-| `GOOGLE_MAPS_SERVER_KEY` | a Google Cloud key with application restriction **None** and API restriction to Map Tiles API and Places API (New) — not a *Websites* key, not an IP restriction on Render (§5, Recipe B). Staging: base.win's own key with a daily ceiling set, or unset, never a client's (section 0). **Tell us Google or the free map for canvassing.** The key alone does not make Google the map | Google Maps tiles with `GOOGLE_MAPS_TILES=on`; Google's address suggestions when turned on |
-| `GOOGLE_MAPS_TILES` | `on` makes Google the map, with the key set (`GOOGLE_MAPS_TILE_TYPE` roadmap, satellite or terrain). Unset or `off`: the free map, until the owner chooses Google. Google's tiles are not kept on phones for no-signal areas (Google's terms) | the map's background |
+| `GOOGLE_MAPS_SERVER_KEY` | a Google Cloud key with application restriction **None** and API restriction to Map Tiles API and Places API (New) — not a *Websites* key, not an IP restriction on Render (§5, Recipe B). Staging: base.win's own key with a daily ceiling set, or unset, never a client's (section 0). With the key, Google's map is offered (each person may switch to it); it is the campaign's map only once a manager picks it in Settings → Services → Map background | Google's map (offered; the campaign's when picked); Google's address suggestions when turned on |
+| `GOOGLE_MAPS_TILES` | leave unset: with the key, Google is offered and a manager picks the campaign's map. `off`: Google's map never offered (the key kept for address suggestions). `on`: Google is the campaign's map until a manager picks one (`GOOGLE_MAPS_TILE_TYPE` roadmap, satellite or terrain). Google's tiles are not kept on phones for no-signal areas (Google's terms) | the map's background |
 | `GOOGLE_TILES_DAILY_MAX` | leave unset (no ceiling), or tiles a day after which phones turn to the free map until the campaign's midnight | a cap on Google's map costs |
 | `GOOGLE_TRANSLATE_KEY` | a **separate** key in the same Google Cloud project, API restriction **Cloud Translation API** only, application restriction None; set a project quota on Cloud Translation "Characters per day" of 300,000 as a backstop. Then press Settings → Services → Translation → Check translation on the service that holds the key: production for a client's key. Staging: base.win's own key, or unset, never a client's (section 0) | the website in Punjabi and Chinese (SITE.md "Languages") |
 | `ADDRESS_SUGGEST` | leave unset (the B.C. service suggests addresses, never Google). `google` only after counsel's or Google's written yes and with Google's logo in the build (§5, Recipe B) | Google's address suggestions as you type |
@@ -394,7 +396,8 @@ Then, as each one is ready:
 | `GOOGLE_TOKEN_KEY` | 32 or more random characters (`openssl rand -base64 48`), a different one per environment; keep a copy in the campaign's password manager | Gmail, Drive and Calendar connections (lost: everyone connects again) |
 | `GMAIL_DAILY_MAX` | leave unset (100), or a whole number from 1 to 400 | emails a person may send from their own Gmail in 24 hours, every campaign on this server counted |
 | `GOOGLE_PICKER_KEY`, `GOOGLE_CLOUD_PROJECT_NUMBER` | a browser API key limited to the campaign's public address and `https://docs.google.com/*` and to the Google Picker API; the project number (digits) of the project that holds the OAuth client (§7, *Google Drive and Sheets*) | Google Drive and Sheets |
-| `BASE_TILE_PROVIDER`, `BASE_TILE_KEY` | `stadia` for Stadia Maps (address, credit and zoom filled in), and its key only if it can't be told the campaign's web address (§5, Recipe A) | the map's background, instead of the free tiles |
+| `BASE_STADIA_KEY` | the campaign's Stadia Maps key (§5, Recipe A); phones can see it. Never on staging with a client's account (section 0) | Stadia Maps offered beside the free map (and the campaign's map once a manager picks it) |
+| `BASE_TILE_PROVIDER`, `BASE_TILE_KEY` | the older way to Stadia: `stadia` (with domain authentication, no key needed) also makes it the campaign's map until a manager picks; `BASE_TILE_KEY` its key if `BASE_STADIA_KEY` isn't set (§5, Recipe A) | the map's background, instead of the free tiles |
 | `BASE_TILE_CARTO_KEY` | CARTO's free basemap key (§5, *The street map*) | the quiet *Clean* look; without it the map opens on OpenStreetMap's standard look |
 | `BASE_TILE_CLEAN` | `off` | never offer CARTO, key or not (the free map behind Google stays) |
 | `BASE_TILE_URL`, `BASE_TILE_ATTRIBUTION`, `BASE_TILE_MAX_ZOOM` | a tile provider the campaign has an agreement with: its `https://…/{z}/{x}/{y}.png` address, its credit line, its deepest zoom (§5, *The street map*) | the map's background, instead of the free tiles |
@@ -685,11 +688,47 @@ light nor non-commercial. Read OpenStreetMap's *Tile Usage Policy*
 relying on either.
 
 Before election week, choose a provider the campaign has an agreement with,
-by one of the two recipes below, and set it on the campaign's
+by one or both of the two recipes below, and set it on the campaign's
 **production** service. Staging is public (section 0): it gets base.win's
 own key with a daily ceiling set, or none, never a client's. Each Render
 service has its own settings, so a key set on one is not on the other. Try
 the campaign's key on production, with the team's own phones.
+
+**Both providers can be set at once; the campaign chooses in base.win.**
+The owner's decision: base.win offers Stadia Maps, Google (through the
+server) and the free map side by side. A provider is offered only while its
+key is set in Render; the keys stay in Render, never in base.win's database:
+
+| Provider | Offered while | Its key |
+|---|---|---|
+| The free map (OpenStreetMap; CARTO's *Clean* with `BASE_TILE_CARTO_KEY`) | always | none |
+| Stadia Maps (Recipe A) | `BASE_STADIA_KEY` is set (or the older `BASE_TILE_PROVIDER=stadia`) | `BASE_STADIA_KEY`: phones see it in the tile address |
+| Google Maps (Recipe B) | `GOOGLE_MAPS_SERVER_KEY` is set and `GOOGLE_MAPS_TILES` is not `off` | `GOOGLE_MAPS_SERVER_KEY`: never leaves the server |
+
+- **The campaign's map:** a manager picks it in **Settings → Services → Map
+  background** (*The campaign's street map:* OpenStreetMap · Stadia Maps ·
+  Google Maps — only the ones offered). base.win keeps the choice as one word
+  in the campaign's settings, never a key. Until a manager picks, the map is
+  the free map — or Google with `GOOGLE_MAPS_TILES=on`, or Stadia with the
+  older `BASE_TILE_PROVIDER=stadia`, as before. A key on its own never
+  changes the campaign's map. If a picked provider's key is taken out of
+  Render, every map goes back to that default until a manager picks again.
+- **Each person's own map:** where two or more are offered, **Map → Show →
+  Street map** lets each person switch on their own phone. The phone keeps
+  the pick for that campaign (another phone, or another campaign, keeps its
+  own); until a tap, it is the campaign's map.
+- **When one isn't loading:** the map tries the other keyed provider, then
+  the free map, and goes to the first that answers, saying for a few seconds
+  *Stadia Maps isn’t loading — showing Google Maps* (or *… — showing the free
+  map*). With no signal it stays on the person's pick, whose streets the phone
+  keeps, as before (*No signal — the street map is back when you are*), and
+  when nothing answers it says *The street map isn’t loading*.
+- **What phones keep for no-signal areas:** the free map and Stadia's tiles
+  the phone has drawn, as before (see Recipe A for Stadia's terms); never
+  Google's.
+- **To never offer Google's map** while its key stays for address
+  suggestions, set `GOOGLE_MAPS_TILES=off`. To never offer Stadia, take
+  `BASE_STADIA_KEY` (and `BASE_TILE_PROVIDER=stadia`) away.
 
 Some facts below (prices, free allowances, plan terms, what counts as
 enough credit) were read only from search snippets of the providers' own
@@ -712,16 +751,22 @@ this was written. Check them on the provider's site.
    their maps could then draw on this account. If Stadia will not take the
    full name alone, use a key instead (step 4, last line).
 4. On the campaign's production service in Render set
-   `BASE_TILE_PROVIDER=stadia` and save: the address, Stadia's credit
-   line and zoom 20 are filled in. Not on staging: its address is not on
-   this account's list (step 3), and a client's account is never used
-   there (section 0). Only if domain authentication cannot be used, also
-   set `BASE_TILE_KEY=<key>`; phones can see that key.
+   `BASE_STADIA_KEY=<the key>` (from Stadia's *Manage Properties → API
+   keys*) and save: Stadia Maps is then offered beside the free map, with
+   its address, credit line and zoom 20 filled in. Phones can see that key
+   (it is in each tile's address), so keep step 3's list too. To use domain
+   authentication alone, with no key, set `BASE_TILE_PROVIDER=stadia`
+   instead (the older way; it also makes Stadia the campaign's map until a
+   manager picks). Not on staging: its address is not on this account's
+   list (step 3), and a client's account is never used there (section 0).
+   Then, to make Stadia the campaign's map, a manager picks it in
+   **Settings → Services → Map background**.
    (Stadia's credit is the one its documentation is reported to show; its
    site could not be read from where this was written.)
-5. Open **Map → Show → Map check**: the street map line names Stadia Maps
-   and counts tiles loaded, and *Street map service* says *Stadia Maps ·
-   straight to the phones*.
+5. Open **Map → Show → Map check** (with Stadia picked under *Street map*
+   on that phone, or as the campaign's map): the street map line names
+   Stadia Maps and counts tiles loaded, and *Street map service* says
+   *Stadia Maps · straight to the phones*.
 
 Why choose it: no key on the server, no load on the server, and the same
 quiet look as *Clean*. **What it does not settle:** neither Google's nor
@@ -732,11 +777,14 @@ writing** before relying on offline maps.
 
 #### Recipe B — Google Maps (through the server)
 
-**Tell us Google or the free map for canvassing.** Google is the map only
-with `GOOGLE_MAPS_TILES=on` and `GOOGLE_MAPS_SERVER_KEY` set. Unset or
-`off`, the free map stays, and phones keep it for no-signal areas; with
-Google they do not. Until the owner chooses Google, leave
-`GOOGLE_MAPS_TILES` unset (or `off`) on staging and production.
+With `GOOGLE_MAPS_SERVER_KEY` set, Google's map is **offered**: each person
+can switch to it (Map → Show → Street map), and the map turns to it while
+another provider isn't loading. It becomes **the campaign's map** only when
+a manager picks it in Settings → Services → Map background (or, until a
+manager picks, with `GOOGLE_MAPS_TILES=on`, as before). `GOOGLE_MAPS_TILES=off`
+means Google's map is never offered, key or not — for a key kept only for
+address suggestions. Phones keep the free map for no-signal areas; Google's
+they do not.
 
 1. Go to console.cloud.google.com and create (or pick) the project. If the
    campaign's domain is on Google Workspace, create it inside that
@@ -766,8 +814,11 @@ Google they do not. Until the owner chooses Google, leave
    and 100% (a budget warns; only quotas and base.win's ceilings stop
    spending).
 6. On the campaign's production service in Render, set
-   `GOOGLE_MAPS_SERVER_KEY=<the key>` (no spaces) and save; set
-   `GOOGLE_MAPS_TILES=on` only if Google was chosen for the map. A client's key
+   `GOOGLE_MAPS_SERVER_KEY=<the key>` (no spaces) and save: Google's map is
+   now offered. To make it the campaign's map, a manager picks it in
+   **Settings → Services → Map background** (`GOOGLE_MAPS_TILES=on` does the
+   same until a manager picks); `GOOGLE_MAPS_TILES=off` keeps it from being
+   offered at all. A client's key
    never goes on staging: staging is public, so it gets base.win's own
    key with `GOOGLE_TILES_DAILY_MAX` and `GOOGLE_PLACES_DAILY_MAX` set,
    or none (section 0). Optional:
@@ -808,10 +859,11 @@ words for the part of the map on screen (Google's policy, as read from
 snippets, accepts the words "Google Maps" where a phone map has no room for
 its logo).
 
-While Google refuses, volunteers keep streets: the map turns to the free
-map by itself and says *Google Maps isn’t loading — showing the free map*
-(a manager gets *Why?* beside it, which opens the Map check), and goes back
-to Google once it answers. The free map is CARTO's with
+While Google refuses, volunteers keep streets: the map turns by itself to
+Stadia Maps where its key is set and it answers, else to the free map, and
+says *Google Maps isn’t loading — showing Stadia Maps* (or *— showing the
+free map*; a manager gets *Why?* beside it, which opens the Map check), and
+goes back to Google once it answers. The free map is CARTO's with
 `BASE_TILE_CARTO_KEY` set (and `BASE_TILE_CLEAN` not `off`),
 otherwise OpenStreetMap's; it is always there, and no setting removes it.
 If it refuses too, the map says *The street map isn’t loading*, as before.
@@ -827,16 +879,21 @@ usage limit used up), base.win stops asking it for a minute (30 seconds
 after the usage limit) instead of asking again for every tile on every
 phone, then tries once more. A key pasted with a space or a new line at
 the end, and `GOOGLE_MAPS_TILES` set to `1`, `true` or `yes`, work the
-same as the plain values; unset, `0` or `off` keeps Google off quietly. A Google
+same as the plain values; `0` or `off` keeps Google's map from being offered,
+quietly (unset with the key: offered, not the campaign's map). A Google
 answer slower than its limit is not a refusal: that tile fails and the next
 is asked. Places is paused 10 minutes after a key, API or billing refusal
 (60 seconds after the usage limit), and the B.C. service suggests meanwhile.
 
 #### How to tell it works
 
-- **Settings → Services → Map background** is named after the map in use
-  (*Google Map Tiles*, *Stadia Maps*, *OpenStreetMap*), and its **Check**
-  says ✓ *Working* for Google, or that the tiles come straight to each phone.
+- **Settings → Services → Map background** is named after the campaign's
+  map (*Google Map Tiles*, *Stadia Maps*, *OpenStreetMap*); with two or more
+  offered it shows *The campaign's street map* with the one picked; its
+  **Check** says ✓ *Working* for Google (whenever Google is offered), or that
+  the tiles come straight to each phone.
+- **Map → Show → Street map** lists the providers offered (only with two or
+  more), the one this phone draws marked.
 - On a phone, at a door: the street map draws, and **Map → Show → Map
   check** names the street map in use with its tiles loaded; its *Street
   map service* and *Address lookup* lines say *Working* (or, flagged at the
@@ -852,8 +909,10 @@ again (or to try the other, when it has just answered). The phone goes
 back to the look the person picked — the one whose streets it keeps — as
 soon as the other stops loading too, with no signal, or once the pick
 answers again.
-With a provider of the campaign's own there is no second one to fall back
-on — so test it on production, on a phone, before the week it matters.
+Stadia and Google fall back to each other (where both keys are set), then
+to the free map. A provider set only by `BASE_TILE_URL` has no second one to
+fall back on — so test it on production, on a phone, before the week it
+matters.
 
 No test of ours has drawn the real street map: the browser tests run where
 the tile hosts can't be reached, on stand-in tiles. Look at it on staging.
@@ -1068,8 +1127,9 @@ The control centre is not set up until these are done, in this order:
    the control centre. Imagine Surrey's was, on 2026-11-24. **Open desk**
    needs the campaign to run a release that knows the control centre.
    Before this Promote, do the release check in section 0 on `base-win`
-   (`DATABASE_URL` set; `GOOGLE_MAPS_TILES` unset or `off` unless the
-   owner chose Google; `BASE_PUBLIC_URL` is `https://imaginesurrey.base.win`) and
+   (`DATABASE_URL` set; `GOOGLE_MAPS_TILES` not `on` unless the
+   owner chose Google — the map is picked in Settings → Services now;
+   `BASE_PUBLIC_URL` is `https://imaginesurrey.base.win`) and
    run it outside canvassing hours (section 1, step 3).
 5. In the control centre: **base.win’s key** → **Copy**. Paste it as
    `BASE_PLATFORM_PUBKEY` on `base-win` and on `base-win-staging` (Render →

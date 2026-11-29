@@ -205,7 +205,8 @@ test('a mistyped BASE_TILE_* is shown to desk roles, not only logged', async () 
   // A volunteer's browser never gets it.
   const v = (await vol.get('/api/map/config')).json;
   assert.equal(v.setup, undefined);
-  assert.deepEqual(Object.keys(v), ['tiles', 'google'], 'a volunteer: the tiles and whether Google is used (its notice), never the setup (no other looks: no CARTO key)');
+  assert.deepEqual(Object.keys(v), ['tiles', 'google', 'provider', 'providers'], 'a volunteer: the tiles, whether Google is used (its notice) and the providers offered, never the setup (no other looks: no CARTO key)');
+  assert.deepEqual(v.providers.map((p) => [p.key, p.views]), [['osm', undefined]], 'nothing else offered');
   assert.deepEqual(v.google, { tiles: false, places: false });
 
   setEnv({ BASE_TILE_URL: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', BASE_TILE_MAX_ZOOM: null });
@@ -216,7 +217,8 @@ test('a mistyped BASE_TILE_* is shown to desk roles, not only logged', async () 
 });
 
 // Every tile address /api/map/config names, looks included.
-const addresses = (cfg) => [cfg.tiles.url, ...(cfg.views || []).map((v) => v.url)];
+const addresses = (cfg) => [cfg.tiles.url, ...(cfg.views || []).map((v) => v.url),
+  ...(cfg.providers || []).flatMap((p) => [p.tiles.url, ...(p.views || []).map((v) => v.url)])];
 const CARTO = /basemaps\.cartocdn\.com/;
 
 test('no CARTO key: no Clean, and no address on CARTO anywhere — Google on or off, BASE_TILE_CLEAN unset or off, any provider', async () => {
@@ -235,9 +237,11 @@ test('no CARTO key: no Clean, and no address on CARTO anywhere — Google on or 
       const at = JSON.stringify(k);
       assert.ok(!addresses(cfg).some((u) => CARTO.test(u)), `${at}: ${addresses(cfg)}`);
       assert.ok(!(cfg.views || []).some((v) => v.key === 'clean'), at);
-      // With Google the map, the free map behind it is always there: OpenStreetMap.
+      // With Google the map, the free map behind it is always there: OpenStreetMap
+      // (after Stadia, where Stadia is offered too).
       if (k.google) {
-        const free = cfg.views.filter((v) => v.fallback);
+        const free = cfg.views.filter((v) => v.fallback && v.key === 'free');
+        assert.equal(cfg.views.filter((v) => v.fallback).at(-1).key, 'free', at);
         assert.deepEqual(free.map((v) => [v.key, v.url, v.maxZoom]), [['free', TILE_DEFAULTS.url, 19]], at);
         assert.equal(free[0].attribution, TILE_DEFAULTS.attribution);
       }
@@ -303,11 +307,12 @@ test('BASE_TILE_PROVIDER=stadia: Stadia Maps’ address, credit and zoom in one 
   assert.equal(tileSource('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'), 'CARTO');
 });
 
-test('a provider of the campaign’s own (the preset or an address) offers no free map and no Clean', async () => {
+test('a provider of the campaign’s own address offers no free map and no Clean; the Stadia preset turns to the free map (the owner’s choice, GOING-LIVE §5)', async () => {
   setEnv({ BASE_TILE_PROVIDER: 'stadia', BASE_TILE_URL: null });
   const pre = (await vol.get('/api/map/config')).json;
   assert.match(pre.tiles.url, /stadiamaps/);
-  assert.equal(pre.views, undefined, 'no fallback for a direct provider');
+  assert.deepEqual(pre.views.map((v) => [v.key, v.url, Boolean(v.fallback)]), [['free', TILE_DEFAULTS.url, true]], 'Stadia not loading: the free map');
+  assert.ok(!pre.views.some((v) => v.key === 'clean'), 'no Clean');
   setEnv({ BASE_TILE_PROVIDER: null, BASE_TILE_URL: 'https://tiles.example/{z}/{x}/{y}.png' });
   assert.equal((await vol.get('/api/map/config')).json.views, undefined);
   // The credit line is every role's (with Google off: the provider's own).

@@ -9,6 +9,7 @@
 // map answer (Google's tiles, address lookup) is asked apart — it waits on
 // them, up to 8 s — so the other lines never wait for it.
 //   facts()  what the page knows now: { build, look, tilesFrom, tiles, size, zoom, picture }
+//   provider the street map's provider this phone draws (osm, stadia, google), or null
 //   onAgain()  Check again, on the page: the street map asked afresh
 // Under the Street map line, the tile under the map's middle as this phone
 // gets it (an image, never read as markup): "API KEY REQUIRED", a block
@@ -40,10 +41,12 @@ function TilePicture({ picture }) {
   );
 }
 
-export default function MapCheck({ facts, onClose, onAgain }) {
-  // Asked for each time the sheet opens: a check is about now.
-  const q = useQuery({ queryKey: ['mapCheck'], queryFn: () => apiGet('/map/check'), staleTime: 0, gcTime: 0, retry: 1 });
-  const sq = useQuery({ queryKey: ['mapCheckServices'], queryFn: () => apiGet('/map/check/services'), staleTime: 0, gcTime: 0, retry: 0 });
+export default function MapCheck({ facts, onClose, onAgain, provider = null }) {
+  // Asked for each time the sheet opens: a check is about now — and about
+  // the street map this phone draws (provider: each person may switch).
+  const p = provider ? `?p=${encodeURIComponent(provider)}` : '';
+  const q = useQuery({ queryKey: ['mapCheck', provider], queryFn: () => apiGet(`/map/check${p}`), staleTime: 0, gcTime: 0, retry: 1 });
+  const sq = useQuery({ queryKey: ['mapCheckServices', provider], queryFn: () => apiGet(`/map/check/services${p}`), staleTime: 0, gcTime: 0, retry: 0 });
   const services = sq.data && !sq.isFetching ? { state: 'ok', data: sq.data }
     : sq.fetchStatus === 'paused' ? { state: 'offline' }
       : sq.isError && !sq.isFetching ? { state: 'error' } : { state: 'pending' };

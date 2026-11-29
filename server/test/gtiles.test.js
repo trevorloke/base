@@ -64,15 +64,22 @@ test('no key: OpenStreetMap, quietly, and /tiles is not a thing; a key alone kee
   assert.deepEqual(cfg.setup.ignored, [], 'nothing set up, nothing wrong');
   assert.deepEqual(cfg.google, { tiles: false, places: false });
   assert.equal((await get('/tiles/14/2611/5636.png', mgr.cookie)).status, 404);
-  // Only the key: still the free map, quietly. A key set for address
-  // lookup never turns Google's map on (phones keep the free map offline;
-  // the owner chooses Google with GOOGLE_MAPS_TILES=on).
+  // Only the key: still the campaign's free map, quietly. A key set for
+  // address lookup never makes Google the campaign's map (phones keep the
+  // free map offline; a manager picks Google, or GOOGLE_MAPS_TILES=on) —
+  // but Google's map is offered (each person may switch to it: its tiles
+  // are there, signed in only), unless GOOGLE_MAPS_TILES=off.
   process.env.GOOGLE_MAPS_SERVER_KEY = 'tiles-key';
   const keyOnly = await (await get('/api/map/config', mgr.cookie)).json();
   assert.match(keyOnly.tiles.url, /openstreetmap/);
   assert.deepEqual(keyOnly.setup.ignored, [], 'nothing wrong');
   assert.deepEqual(keyOnly.google, { tiles: false, places: false });
-  assert.equal((await get('/tiles/14/2611/5636.png', mgr.cookie)).status, 404);
+  assert.deepEqual(keyOnly.providers.map((p) => p.key), ['osm', 'google']);
+  assert.equal((await get('/tiles/14/2611/5636.png')).status, 401, 'offered: signed in only');
+  process.env.GOOGLE_MAPS_TILES = 'off';
+  assert.equal((await get('/tiles/14/2611/5636.png', mgr.cookie)).status, 404, 'off: not offered, not served');
+  assert.deepEqual((await (await get('/api/map/config', mgr.cookie)).json()).providers.map((p) => p.key), ['osm']);
+  delete process.env.GOOGLE_MAPS_TILES;
   // The key and =on: Google.
   process.env.GOOGLE_MAPS_TILES = 'on';
   const on = await (await get('/api/map/config', mgr.cookie)).json();

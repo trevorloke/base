@@ -21,8 +21,8 @@ import { bandOf } from '@base-win/shared/scale';
 import { phoneCopy, useKeepCopy } from './OfflineCache.js';
 import { useOnline } from './NoSignal.jsx';
 import { DEFAULT_TILES, homeStart, homeView, openHome, safeAttribution } from './tiles.js';
-import { MARK, TILE_WAIT_MS, css, frontTiles, tileHealth, tileHost, turfColor } from '../pages/mapView.js';
-import { MY_DOORS, readViewPref, tellServiceWorker, useBandTurfs } from '../pages/mapQueries.js';
+import { MARK, TILE_WAIT_MS, css, frontTiles, providerChoice, tileHealth, tileHost, turfColor } from '../pages/mapView.js';
+import { MY_DOORS, readProviderPref, readViewPref, tellServiceWorker, useBandTurfs } from '../pages/mapQueries.js';
 import { askNotice } from '../pages/tileProbe.js';
 import { doorKey } from '../../../shared/units.js';
 
@@ -57,10 +57,13 @@ export default function MapWindowMap({ me, band, turfId }) {
     queryKey: ['mapConfig'], queryFn: () => apiGet('/map/config'), staleTime: 10 * 60_000, retry: 1, ...phoneCopy(me, 'mapConfig'),
   });
   useKeepCopy(me, 'mapConfig', tilesQ);
-  const baseTiles = tilesQ.data?.tiles || (tilesQ.isError || tilesQ.fetchStatus === 'paused' ? DEFAULT_TILES : null);
+  // The street map the Map would draw on this phone: the person's own
+  // provider while it is offered, else the campaign's (mapView.js providerChoice).
+  const chosen = useMemo(() => providerChoice(tilesQ.data, readProviderPref(me)), [tilesQ.data, me]);
+  const baseTiles = chosen.tiles || (tilesQ.isError || tilesQ.fetchStatus === 'paused' ? DEFAULT_TILES : null);
   const tiles = useMemo(
-    () => frontTiles({ views: tilesQ.data?.views ?? EMPTY, baseTiles, savedPick: readViewPref() }),
-    [tilesQ.data, baseTiles],
+    () => frontTiles({ views: chosen.views ?? EMPTY, baseTiles, savedPick: readViewPref() }),
+    [chosen, baseTiles],
   );
 
   const doorsQ = useQuery({

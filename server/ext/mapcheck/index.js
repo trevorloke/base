@@ -39,13 +39,21 @@ import { Hono } from 'hono';
 import { geoBox } from '../../lib/org.js';
 import { currentBuild } from '../../lib/build.js';
 import { status as placingStatus } from '../geocoding/index.js';
-import { tileConfig, tileSource, TILE_DEFAULTS, cartoView } from '../offline/index.js';
-import { googleTilesOn, probeTiles, tilesHealth } from '../../lib/gtiles.js';
+import { tileConfig, tileSource, TILE_DEFAULTS, cartoView, PROVIDERS, providerTiles, campaignProvider } from '../offline/index.js';
+import { googleTilesOffered, probeTiles, tilesHealth } from '../../lib/gtiles.js';
 import { probeLookup } from '../../lib/geocode.js';
 import { googleKey } from '../../lib/gtiles.js';
 import { addressSuggester, probePlaces, placesHealth } from '../../lib/places.js';
 
 export const api = new Hono();
+// The street map this phone draws (?p=osm|stadia|google, the page's own:
+// each person may switch), else the campaign's — the one the check is about.
+const drawnTiles = (c) => {
+  const p = c.req.query('p');
+  const offered = providerTiles();
+  const key = PROVIDERS.includes(p) && offered[p] ? p : campaignProvider(c.get('ctx')?.workspace?.settings);
+  return { key, tiles: offered[key] || tileConfig() };
+};
 
 api.get('/map/check', async (c) => {
   const ctx = c.get('ctx');
@@ -68,7 +76,7 @@ api.get('/map/check', async (c) => {
     [ws, ...box],
   )).rows[0].n : null;
   const turfs = (await db.query('select count(*)::int as n from turfs where workspace_id = $1 and deleted_at is null', [ws])).rows[0].n;
-  const t = tileConfig();
+  const t = { ...drawnTiles(c).tiles, ignored: tileConfig().ignored };
   return c.json({
     people: { total: p.total, onMap: p.on_map, waiting: p.waiting, noAddress: p.no_address },
     area: { box, inside, outside: box ? Math.max(0, p.on_map - inside) : null },
@@ -91,7 +99,8 @@ const LOOKUP_NAMES = { bc: 'BC Address Geocoder', nominatim: 'Nominatim', off: '
 const lookupName = (v) => LOOKUP_NAMES[String(v || '').trim().toLowerCase()] || null;
 api.get('/map/check/services', async (c) => {
   if (c.get('ctx').role !== 'manager') return c.json({ error: 'the map check is for managers' }, 403);
-  const google = googleTilesOn();
+  const drawn = drawnTiles(c);
+  const google = drawn.key === 'google' && googleTilesOffered();
   const places = addressSuggester() === 'google' && Boolean(googleKey());
   const [tilesProbe, lookupProbe, placesProbe] = await Promise.all([google ? probeTiles() : null, probeLookup(), places ? probePlaces() : null]);
   const paused = placesHealth().paused;
@@ -99,7 +108,7 @@ api.get('/map/check/services', async (c) => {
   const recent = (t) => (t ? { at: new Date(t.at).toISOString(), code: t.code, plain: t.plain, said: t.said, fix: t.step || null, status: t.status } : null);
   return c.json({
     tiles: {
-      provider: tileSource(tileConfig().url),
+      provider: tileSource(drawn.tiles.url),
       viaServer: google,
       probe: tilesProbe,
       last: google ? recent(last) : null,

@@ -27,6 +27,14 @@
 //      New door and a door card's Moved → New address ask with nogoogle=1
 //      and get no Google rows.
 //   D  GOOGLE_MAPS_TILES=off: every Directions link is still there.
+//   E  Stadia and Google both set (BASE_STADIA_KEY; GOOGLE_MAPS_TILES unset):
+//      the free map stays the campaign's; Show → Street map offers
+//      OpenStreetMap · Stadia Maps · Google Maps; a tap is kept on that phone
+//      (a reload keeps it, another phone doesn't have it); a manager's pick in
+//      Settings → Services → Map background is every other phone's map;
+//      Stadia refusing, the map turns to Google by itself and says so; both
+//      refusing, to the free map; with BASE_STADIA_KEY gone, no Stadia.
+//      (Stadia's tiles come from page.route, like the free map's.)
 //
 //   (cd web && npm run build) && node e2e-gmaps.mjs     (ports PORT, PORT+1, PORT+2; PORT default 5340)
 import { chromium } from 'playwright-core';
@@ -195,6 +203,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
 const DESK = { viewport: { width: 1440, height: 900 } };
 const tileSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#ece9e1"/><path d="M0 128H256M128 0V256" stroke="#d8d4c8" stroke-width="3"/></svg>';
 const free = { asked: 0 };
+const stadia = { asked: 0, status: 200, keys: new Set() }; // the stand-in Stadia Maps (page.route)
 const contexts = [];
 const newContext = async (opts = {}, { sw = false } = {}) => {
   const c = await browser.newContext({ deviceScaleFactor: 1, timezoneId: 'America/Vancouver', serviceWorkers: sw ? 'allow' : 'block', ...DESK, ...opts });
@@ -206,6 +215,14 @@ const newContext = async (opts = {}, { sw = false } = {}) => {
     const body = tileSvg.replace('</svg>', `<!-- ${new URL(route.request().url()).pathname} --></svg>`);
     return route.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body });
   });
+  await c.route(/tiles\.stadiamaps\.com/, (route) => {
+    stadia.asked += 1;
+    const u = new URL(route.request().url());
+    stadia.keys.add(u.searchParams.get('api_key'));
+    if (stadia.status !== 200) return route.fulfill({ status: stadia.status, headers: { 'access-control-allow-origin': '*' }, body: 'no' });
+    const body = tileSvg.replace('</svg>', `<!-- stadia ${u.pathname} --></svg>`);
+    return route.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body });
+  });
   await c.route('**://*.google.com/**', (r) => r.abort());
   await c.route('**://*.googleapis.com/**', (r) => r.abort());
   await c.route('**://*.gov.bc.ca/**', (r) => r.abort());
@@ -213,7 +230,7 @@ const newContext = async (opts = {}, { sw = false } = {}) => {
     const url = r.url();
     if (/^(data|blob|about):/.test(url)) return;
     const host = new URL(url).hostname;
-    if (host === '127.0.0.1' || /basemaps\.cartocdn\.com|tile\.openstreetmap\.org/.test(host)) return;
+    if (host === '127.0.0.1' || /basemaps\.cartocdn\.com|tile\.openstreetmap\.org|tiles\.stadiamaps\.com/.test(host)) return;
     if (/(^|\.)google\.com$|(^|\.)googleapis\.com$|(^|\.)gov\.bc\.ca$/.test(host)) return; // aborted above
     leaks.push(url);
   });
@@ -741,6 +758,88 @@ if (want('D')) {
   await p.goto(`${BASE}/admin/profile`, { waitUntil: 'domcontentloaded' });
   await sleep(1500);
   check('D9: Google off — no notice line on Your profile', !(await p.$('.google-notice')));
+  await p.close();
+}
+
+// ═══ E: Stadia and Google both set — the campaign's map, each person's own, and the fallback ═══
+await startServer({ GOOGLE_MAPS_TILES: '', BASE_STADIA_KEY: 'e2e-stadia-key' });
+s = await seed();
+if (want('E')) {
+  const providerChips = (p) => p.$$eval('.map-fsheet .map-pchip', (els) => els.map((e) => `${e.innerText.trim()}${e.getAttribute('aria-checked') === 'true' ? '*' : ''}`));
+  const drawnFrom = async (p) => {
+    const srcs = await tileSrcs(p);
+    return srcs.some((u) => /stadiamaps/.test(u)) ? 'stadia' : srcs.some((u) => /\/tiles\/\d+/.test(u)) ? 'google' : srcs.some((u) => /openstreetmap|cartocdn/.test(u)) ? 'free' : '';
+  };
+  // E1. The free map stays the campaign's; three providers to switch between.
+  const vp = await pageIn(s.vol, 'E1');
+  const s0 = stadia.asked; const g0 = g.tileHits;
+  await openMap(vp, '/map');
+  check('E1: keys alone keep the free map — nothing asked of Stadia or Google', (await drawnFrom(vp)) === 'free' && stadia.asked === s0 && g.tileHits === g0,
+    JSON.stringify({ drawn: await drawnFrom(vp), stadia: stadia.asked - s0, google: g.tileHits - g0 }));
+  await openShow(vp);
+  let chips = await providerChips(vp);
+  check('E1: Show → Street map is OpenStreetMap · Stadia Maps · Google Maps, the free map chosen', chips.join(' · ') === 'OpenStreetMap* · Stadia Maps · Google Maps', chips.join(' · '));
+  await vp.screenshot({ path: `${SHOTS}/E-show-providers.png` });
+  // E2. A tap: Stadia's tiles, with its key; kept on this phone.
+  await vp.click('.map-fsheet .map-pchip:has-text("Stadia Maps")');
+  await until(async () => (await drawnFrom(vp)) === 'stadia', 10000);
+  check('E2: Stadia tapped — its tiles drawn, asked with the key', (await drawnFrom(vp)) === 'stadia' && stadia.keys.has('e2e-stadia-key'), JSON.stringify({ drawn: await drawnFrom(vp), keys: [...stadia.keys] }));
+  await openMap(vp, '/map');
+  await until(async () => (await drawnFrom(vp)) === 'stadia', 10000);
+  check('E2: a reload keeps Stadia on this phone', (await drawnFrom(vp)) === 'stadia', await drawnFrom(vp));
+  const other = await sized(s.vol, PHONE);
+  await other.addInitScript(() => { for (const k of Object.keys(localStorage)) if (/map:provider/.test(k)) localStorage.removeItem(k); });
+  const op = await pageIn(other, 'E2-other');
+  await openMap(op, '/map');
+  check('E2: another phone, same person — the campaign’s free map (the pick is this phone’s)', (await drawnFrom(op)) === 'free', await drawnFrom(op));
+  // E3. A manager picks Google for the campaign (Settings → Services → Map background).
+  const mp = await pageIn(s.mgr, 'E3');
+  await mp.goto(`${BASE}/admin/settings/services`, { waitUntil: 'domcontentloaded' });
+  const row = '.sv2-row:has(.sv2-name:has-text("Map background"))';
+  await mp.waitForSelector(`${row} .sv2-choice`, { timeout: 15000 }).catch(() => {});
+  const before = await mp.$$eval(`${row} .sv2-choice`, (els) => els.map((e) => `${e.innerText.trim()}${e.getAttribute('aria-checked') === 'true' ? '*' : ''}`)).catch(() => []);
+  check('E3: Services → Map background offers the three, the free map chosen', before.join(' · ') === 'OpenStreetMap* · Stadia Maps · Google Maps', before.join(' · '));
+  await mp.click(`${row} .sv2-choice:has-text("Google Maps")`).catch(() => {});
+  await mp.waitForFunction(() => /Google Map Tiles/.test([...document.querySelectorAll('.sv2-name')].map((e) => e.innerText).join(' ')), null, { timeout: 8000 }).catch(() => {});
+  check('E3: picked — the row is named after Google’s map', /Map background \(Google Map Tiles\)/.test(await words(mp, '.sv2-list')), (await words(mp, row)).slice(0, 120));
+  await mp.screenshot({ path: `${SHOTS}/E-services.png`, fullPage: false });
+  await openMap(op, '/map');
+  await until(async () => (await drawnFrom(op)) === 'google', 10000);
+  check('E3: the other phone (no pick of its own) now draws Google', (await drawnFrom(op)) === 'google', await drawnFrom(op));
+  await openMap(vp, '/map');
+  await until(async () => (await drawnFrom(vp)) === 'stadia', 10000);
+  check('E3: the phone that picked Stadia keeps Stadia', (await drawnFrom(vp)) === 'stadia', await drawnFrom(vp));
+  // E4. Stadia refusing: the map turns to Google by itself, and says so.
+  stadia.status = 403;
+  await openMap(vp, '/map');
+  await until(async () => (await drawnFrom(vp)) === 'google', 20000);
+  const note4 = await until(async () => words(vp, '.map-tilenote'), 4000);
+  check('E4: Stadia refusing — Google drawn by itself, "Stadia Maps isn’t loading — showing Google Maps"', (await drawnFrom(vp)) === 'google' && /Stadia Maps isn’t loading — showing Google Maps/.test(note4), JSON.stringify({ drawn: await drawnFrom(vp), note4 }));
+  // E5. Both refusing: the free map.
+  g.tiles = 'billing';
+  const vp2 = await pageIn(await sized(s.vol, PHONE), 'E5');
+  await openMap(vp2, '/map');
+  await until(async () => (await drawnFrom(vp2)) === 'free', 25000);
+  const note5 = await until(async () => words(vp2, '.map-tilenote'), 4000);
+  check('E5: Stadia and Google both refusing — the free map, "Stadia Maps isn’t loading — showing the free map"', (await drawnFrom(vp2)) === 'free' && /Stadia Maps isn’t loading — showing the free map/.test(note5), JSON.stringify({ drawn: await drawnFrom(vp2), note5 }));
+  await vp2.screenshot({ path: `${SHOTS}/E-fallback-free.png` });
+  g.tiles = 'ok'; stadia.status = 200;
+  for (const x of [vp, vp2, op, mp]) await x.close();
+}
+// E6. Stadia's key gone: not offered (Show → Street map has no Stadia; a saved Stadia draws the campaign's).
+await startServer({ GOOGLE_MAPS_TILES: '' });
+s = await seed();
+if (want('E')) {
+  const p = await pageIn(s.vol, 'E6');
+  await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+  const ws = (await (await s.vol.request.get(`${BASE}/api/auth/me`)).json()).workspace.id;
+  await p.evaluate((id) => localStorage.setItem(`base-win:map:provider:${id}`, 'stadia'), ws);
+  const s0 = stadia.asked;
+  await openMap(p, '/map');
+  await openShow(p);
+  const chips = await p.$$eval('.map-fsheet .map-pchip', (els) => els.map((e) => e.innerText.trim()));
+  check('E6: no BASE_STADIA_KEY — Stadia not offered, a saved Stadia draws the campaign’s map, nothing asked of Stadia',
+    !chips.includes('Stadia Maps') && chips.join(' · ') === 'OpenStreetMap · Google Maps' && stadia.asked === s0, JSON.stringify({ chips, stadia: stadia.asked - s0 }));
   await p.close();
 }
 

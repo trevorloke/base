@@ -54,8 +54,9 @@ export const FAMILIES = Object.freeze({
 export const OWN_CARRY = Object.freeze(['outbox:v2', 'outbox:v1', 'outbox', 'calls.channel:']);
 // New under NS, with no older form under OLD_NS: this tab's Calls and profile
 // choices (gone when the tab closes, so nothing to carry), and an event name
-// (components/ShareLocation.js — nothing kept).
-export const NEW_ONLY = Object.freeze(['calls.done', 'person.channel', 'share']);
+// (components/ShareLocation.js — nothing kept); and each person's street-map
+// provider per campaign (pages/mapQueries.js), which came after the rename.
+export const NEW_ONLY = Object.freeze(['calls.done', 'person.channel', 'share', 'map:provider:']);
 
 const ALL = [...FAMILIES.exact, ...FAMILIES.prefix];
 const inFamily = (rest) => FAMILIES.exact.includes(rest) || FAMILIES.prefix.some((p) => rest.startsWith(p));

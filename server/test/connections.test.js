@@ -214,7 +214,10 @@ test('the tiles row reads the map’s own setting: the Stadia preset is named, r
     const c = await check('tiles');
     assert.equal(c.ok, true);
     assert.equal(c.said, 'Stadia Maps’ tiles come straight to each phone');
-    assert.doesNotMatch(JSON.stringify([t, c]), /OpenStreetMap|stadiakey/);
+    assert.doesNotMatch(JSON.stringify([t.name, t.detail, c]), /OpenStreetMap/);
+    assert.doesNotMatch(JSON.stringify([t, c]), /stadiakey/);
+    // The free map is still each person's to switch to (and the manager's to pick).
+    assert.deepEqual(t.choices.map((x) => x.key), ['osm', 'stadia']);
     // A name the map doesn't know: said, and the free map meanwhile.
     process.env.BASE_TILE_PROVIDER = 'mapbox';
     process.env.GOOGLE_MAPS_TILES = 'yes please';

@@ -1398,12 +1398,13 @@ election week should switch to a paid provider.
 | `BASE_TILE_URL` | tile template, `https://…/{z}/{x}/{y}.png` (`{s}` optional; an API key can ride in the query string) | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` |
 | `BASE_TILE_ATTRIBUTION` | the provider's credit line (text and links) | the OpenStreetMap credit (none for another provider unless set) |
 | `BASE_TILE_MAX_ZOOM` | deepest zoom the provider serves, 1–22 | `19` |
-| `BASE_TILE_PROVIDER` | a provider by name: `stadia` (Stadia Maps' Alidade Smooth — its address, credit and zoom 20 filled in; `BASE_TILE_URL` wins over it) | — |
+| `BASE_STADIA_KEY` | Stadia Maps' key: Stadia offered beside the free map (Alidade Smooth, its credit and zoom 20 filled in; phones can see the key); a manager picks the campaign's map in Settings → Services | — (no Stadia) |
+| `BASE_TILE_PROVIDER` | a provider by name: `stadia` (Stadia Maps' Alidade Smooth — its address, credit and zoom 20 filled in; `BASE_TILE_URL` wins over it); also the campaign's map until a manager picks one | — |
 | `BASE_TILE_KEY` | the named provider's key, added as `?api_key=` (phones can see it — use only where the provider can't be told the campaign's own web address) | — |
 | `BASE_TILE_CARTO_KEY` | the campaign's free CARTO basemap key: the *Clean* look is offered (and the map opens on it) only with it, and it is added to every CARTO address (phones can see it) | — (no Clean) |
 | `BASE_TILE_CLEAN` | `off`: never offer CARTO, key or not (the free map behind Google stays, OpenStreetMap's) | — |
-| `GOOGLE_MAPS_SERVER_KEY` | Google's key (Map Tiles API, Places API (New)). Alone it does not change the map. **Tell us Google or the free map for canvassing.** | — |
-| `GOOGLE_MAPS_TILES` | `on` (or `1`) makes Google the map, with the key set. Phones don't keep Google's map for no-signal areas | unset: the free map |
+| `GOOGLE_MAPS_SERVER_KEY` | Google's key (Map Tiles API, Places API (New)). Google's map is then offered (each person may switch to it); it is the campaign's map only once a manager picks it in Settings → Services | — |
+| `GOOGLE_MAPS_TILES` | `off`: Google's map never offered, key or not. `on` (or `1`): Google is the campaign's map until a manager picks one. Phones don't keep Google's map for no-signal areas | unset: offered with the key, the campaign's map as picked |
 | `GOOGLE_TRANSLATE_KEY` | Google Cloud Translation, a key restricted to it alone: the campaign's website in Punjabi and Chinese, translated ahead of time (SITE.md "Languages") | no language can be turned on; languages already on keep their words, new wording stays English |
 | `GOOGLE_TRANSLATE_API_BASE` | tests only: the fake Google Translation (`server/test/fake-translate.js`) | Google's own |
 | `GOOGLE_TILES_DAILY_MAX` | Google tiles a day (the campaign's day); then the free map until midnight | none |
@@ -1562,11 +1563,15 @@ Older browsers: every `dvh` height in the map's sheet has the same in `vh`
 before it, and the sidebar's room and the map's width come from classes the
 shell sets (`web/src/layout.js`) as well as `:has()`.
 
-**Google Maps** instead: with `GOOGLE_MAPS_TILES=on` and a
-`GOOGLE_MAPS_SERVER_KEY` with the **Map Tiles API** enabled
-(`GOOGLE_MAPS_TILE_TYPE` roadmap | satellite | terrain). Tell us Google or
-the free map for canvassing. A key alone keeps the free map, which phones
-keep for no-signal areas; with Google they don't. Google hands tiles out against a session, so the map
+**Google Maps** too: a `GOOGLE_MAPS_SERVER_KEY` with the **Map Tiles API**
+enabled offers it (unless `GOOGLE_MAPS_TILES=off`), as `BASE_STADIA_KEY`
+offers Stadia Maps; a manager picks the campaign's map in Settings →
+Services → Map background (`GOOGLE_MAPS_TILES=on` makes it Google until one
+is picked), and each person can switch on their own phone (Map → Show →
+Street map). While one isn't loading the map turns to the other keyed
+provider, then the free map (`GOOGLE_MAPS_TILE_TYPE` roadmap | satellite |
+terrain). A key alone keeps the campaign's free map, which phones keep for
+no-signal areas; Google's they don't. Google hands tiles out against a session, so the map
 draws `/tiles/{z}/{x}/{y}.png` from base.win (signed in), which fetches
 each tile from Google with a session it keeps for everyone and renews
 (`server/lib/gtiles.js`, served by `server/ext/offline`), credited to

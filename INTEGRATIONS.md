@@ -19,7 +19,7 @@ Settings → Services lists any to rename (GOING-LIVE.md, section 10).
 | [Mailchimp](#mailchimp) | a list sent to the campaign's Mailchimp audience as a tag; unsubscribes and dead addresses back, and base.win's own out | no (only if the campaign builds its emails in Mailchimp) | `MAILCHIMP_API_KEY` (+ `MAILCHIMP_AUDIENCE_ID`, `MAILCHIMP_WEBHOOK_SECRET`) |
 | [Texting and calls — Twilio](#texting-and-calls--twilio) | the campaign's number: texts, text blasts, ladder texts, calls, SMS shift alerts | no (phones' own apps until then) | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` |
 | [Address lookup](#address-lookup) | suggestions as you type, placing people on the map | yes (free default, no key) | `GEOCODER`, `GEOCODER_FALLBACK`, `BC_GEOCODER_KEY`, `GOOGLE_MAPS_SERVER_KEY` |
-| [Map background](#map-background) | the map volunteers walk | no (free default; change before election week) | `GOOGLE_MAPS_TILES`, `GOOGLE_MAPS_SERVER_KEY`, or `BASE_TILE_URL` |
+| [Map background](#map-background) | the map volunteers walk | no (free default; change before election week) | `BASE_STADIA_KEY`, `GOOGLE_MAPS_SERVER_KEY` (a manager picks among them), or `BASE_TILE_URL` |
 | [Google sign-in and connections](#google-sign-in-and-connections) | Sign in with Google; the one Google connection Gmail, Drive and Calendar use | no (passwords always work) | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` |
 | [Gmail](#gmail) | One email to one person, from a staff member's own Gmail | no (Email from a person's page opens the mail app) | none of its own (the Google row's); `GMAIL_DAILY_MAX` optional |
 | [Google Drive and Sheets](#google-drive-and-sheets) | lists, reports and tables sent to a new Google Sheet; files attached from Drive (or linked when too big); a Sheet or file read for the importer | no (Download CSV always works) | `GOOGLE_PICKER_KEY`, `GOOGLE_CLOUD_PROJECT_NUMBER` (+ Google sign-in's three) |
@@ -594,11 +594,18 @@ stops answering, the map switches to the other once by itself — if the
 other answers — and then says *The street map isn’t loading*; with a
 provider of the campaign's own there is no second one to switch to. The
 service worker keeps both free providers' tiles as they are looked at
-(never ahead). Before election week, either:
+(never ahead). Before election week, set Stadia's key, Google's, or both.
+Each provider whose key is set is offered beside the free map; a manager
+picks the campaign's map in **Settings → Services → Map background** (kept
+as one word in the campaign's settings, never a key), and each person can
+switch on their own phone under **Map → Show → Street map** (kept on that
+phone, per campaign). While the one drawn isn't loading, the map turns to
+the other keyed provider, then the free map — the first that answers
+(GOING-LIVE.md §5, *The street map*).
 
-- **Google Maps:** on with `GOOGLE_MAPS_TILES=on` and
-  `GOOGLE_MAPS_SERVER_KEY` set (Map Tiles API enabled, above); unset or
-  `off`, the free map. **Tell us Google or the free map for canvassing.**
+- **Google Maps:** offered with `GOOGLE_MAPS_SERVER_KEY` set (Map Tiles API
+  enabled, above), unless `GOOGLE_MAPS_TILES=off`; `GOOGLE_MAPS_TILES=on`
+  makes it the campaign's map until a manager picks one.
   Phones don't keep Google's map for no-signal areas. `GOOGLE_MAPS_TILE_TYPE` roadmap |
   satellite | terrain (the standard look; each person can switch to the
   others under Show → Map — no Muted or Dark over Google's tiles, whose
@@ -609,9 +616,12 @@ service worker keeps both free providers' tiles as they are looked at
   the doors on a blank background. `GOOGLE_TILES_DAILY_MAX` (default none)
   stops tiles for the rest of the campaign's day once reached (*503*, the
   phones turn to the free map); Services shows today's tiles.
-- **Another provider:** `BASE_TILE_PROVIDER=stadia` (Stadia Maps,
-  everything filled in; `BASE_TILE_KEY` only if it can't be told the
-  campaign's web address — the phones see it), or `BASE_TILE_URL`
+- **Stadia Maps:** offered with `BASE_STADIA_KEY` (everything filled in;
+  the phones see the key, in each tile's address). The older
+  `BASE_TILE_PROVIDER=stadia` (with `BASE_TILE_KEY`, or none where Stadia is
+  told the campaign's web address) still works, and makes Stadia the
+  campaign's map until a manager picks one.
+- **Another provider:** `BASE_TILE_URL`
   (`https://…/{z}/{x}/{y}.png`, a key may ride in the query string),
   `BASE_TILE_ATTRIBUTION`, `BASE_TILE_MAX_ZOOM`.
 

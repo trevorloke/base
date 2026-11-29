@@ -27,6 +27,19 @@ export const MY_DOORS = { key: ['doors', 'mine'], path: '/map/doors?mine=1', cop
 // tap away (Show → Map), and only a tap is ever saved.
 export const VIEW_PREF = `${NS}map:view`;
 export const readViewPref = () => { try { return localStorage.getItem(VIEW_PREF) || null; } catch { return null; } };
+// The street map's provider, each person's own on this phone, per campaign
+// (Show → Map, where the server offers two or more: mapView.js
+// providerChoice). null: nothing picked — the campaign's (a manager's pick
+// in Settings → Services). A word, never a key. Only a tap is saved.
+const providerPrefKey = (me) => (me?.workspace?.id ? `${NS}map:provider:${me.workspace.id}` : null);
+export const readProviderPref = (me) => {
+  const k = providerPrefKey(me);
+  try { return (k && localStorage.getItem(k)) || null; } catch { return null; }
+};
+export const writeProviderPref = (me, v) => {
+  const k = providerPrefKey(me);
+  try { if (k) localStorage.setItem(k, v); } catch { /* storage blocked */ }
+};
 
 // Tell the service worker which provider's tiles to keep (a provider the
 // worker doesn't know by itself: OpenStreetMap's and CARTO's it always keeps).

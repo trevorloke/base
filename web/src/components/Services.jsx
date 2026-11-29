@@ -2,6 +2,7 @@
 // it's for, whether it's set up, and "Check" — one real call to the service
 // (GET /api/connections, POST /api/connections/check — ext/connections).
 // The Email row carries the sender's "Sending domain" (SendingDomain.jsx);
+// the Map background row the campaign's street map (MapProviderPanel.jsx);
 // the Mailchimp row its own Connect and Pull now (MailchimpPanel.jsx); the
 // website's row its Send again and what was already off (WebsitePanel.jsx).
 // Keys live in the hosting's settings (Render → the service → Environment),
@@ -24,6 +25,7 @@ import WebsitePanel from './WebsitePanel.jsx';
 import GooglePanel from './GooglePanel.jsx';
 import GmailPanel from './GmailPanel.jsx';
 import DrivePanel from './DrivePanel.jsx';
+import MapProviderPanel from './MapProviderPanel.jsx';
 import { NoSignal, noSignal, useOnline } from './NoSignal.jsx';
 import ServiceConnect from './ServiceConnect.jsx';
 import './services.css';
@@ -67,6 +69,7 @@ function Row({ s, online }) {
         {s.panel === 'google' && s.lines && <GooglePanel s={s} online={online} />}
         {s.panel === 'gmail' && <GmailPanel online={online} />}
         {s.panel === 'drive' && <DrivePanel online={online} />}
+        {s.panel === 'mapprovider' && s.choices?.length > 1 && <MapProviderPanel s={s} online={online} />}
         {s.panel === 'translate' && s.state !== 'missing' && <TranslateProbe online={online} />}
         {/* The email sender's block comes as `hook`: a page cached from before it existed prints Stripe's sentence over any `webhook`. */}
         {s.hook && <Webhook w={s.hook} />}

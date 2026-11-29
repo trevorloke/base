@@ -52,9 +52,9 @@ import BuildingSheet, { GONE_LINE, buildingKey, mapDoorKey, nextUnit, rowMark, s
 import { nextAtHouse } from '../components/DoorSwitch.jsx';
 import { firstToKnock, houseDoorState, keptFor, serverStates } from '../components/houseState.js';
 import '../components/buildings.css';
-import { DOT_ZOOM, LONE_PIN_ZOOM, PIN_ZOOM, MARK, markTheme, TILE_WAIT_MS, boxesMeet, css, cellOf, cellsFrom, defaultLook, dotsFrom, drawnFor, inBox, mapLooks, pickLook, pinBox, placingPoll, rowsBudget, squareBox, streetMove, tagBox, tileAt, tileHealth, tileHost, TURF_COLORS, turfColor, viewBox } from './mapView.js';
+import { DOT_ZOOM, LONE_PIN_ZOOM, PIN_ZOOM, MARK, markTheme, TILE_WAIT_MS, boxesMeet, css, cellOf, cellsFrom, defaultLook, dotsFrom, drawnFor, firstAnswering, inBox, mapLooks, pickLook, providerChoice, providerOptions, pinBox, placingPoll, rowsBudget, squareBox, streetMove, tagBox, tileAt, tileHealth, tileHost, TURF_COLORS, turfColor, viewBox } from './mapView.js';
 import { askNotice, forgetNotice, knownNotice } from './tileProbe.js';
-import { TURFS_OUTLINE, TURFS_WHOLE, VIEW_PREF, readViewPref, tellServiceWorker } from './mapQueries.js';
+import { TURFS_OUTLINE, TURFS_WHOLE, VIEW_PREF, readProviderPref, readViewPref, tellServiceWorker, writeProviderPref } from './mapQueries.js';
 import { useSharePref } from '../components/ShareLocation.js';
 import { cachedWalkLists, keptWalkList, useOnline } from './Turfs.jsx';
 import './map.css';
@@ -1066,6 +1066,7 @@ function FilterSheet({
   filters, filter, onFilter, counts, showTurfs, onTurfs, turfCount, desk, onDraw, unlocated, onPlace, onClose, tilesNote = null, countsNote = null,
   sharing = false, onShare = null, signShow = null, onSigns = null, signCounts = {},
   looks = SHADES, view = 'standard', onView = null, onCheck = null, google = null,
+  providers = [], provider = null, onProvider = null,
 }) {
   const main = filters.filter((f) => !f.group);
   const opponents = filters.filter((f) => f.group === 'Voting for');
@@ -1090,6 +1091,21 @@ function FilterSheet({
           </>
         )}
         {signShow && <SignChips signShow={signShow} onSigns={onSigns} signCounts={signCounts} />}
+        {/* The street map's provider, where the server offers two or more:
+            this person's own, on this phone (the campaign's until a tap). */}
+        {onProvider && providers.length > 1 && (
+          <div className="map-fsheet__layers">
+            <h3 className="map-fsheet__sub" id="map-fsheet-provider">Street map</h3>
+            <div className="map-schips" role="radiogroup" aria-labelledby="map-fsheet-provider">
+              {providers.map((p) => (
+                <button key={p.key} type="button" role="radio" aria-checked={provider === p.key}
+                  className={`map-schip map-pchip${provider === p.key ? ' is-on' : ''}`} onClick={() => onProvider(p.key)}>
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {onView && (
           <div className="map-fsheet__layers">
             <h3 className="map-fsheet__sub" id="map-fsheet-view">Map</h3>
@@ -1437,8 +1453,15 @@ export default function MapPage() {
     queryKey: ['mapConfig'], queryFn: () => apiGet('/map/config'), staleTime: 10 * 60_000, retry: 1, ...phoneCopy(me, 'mapConfig'),
   });
   useKeepCopy(me, 'mapConfig', tilesQ);
-  const baseTiles = tilesQ.data?.tiles || (tilesQ.isError || tilesQ.fetchStatus === 'paused' ? DEFAULT_TILES : null);
-  const views = tilesQ.data?.views ?? EMPTY_LIST;
+  // The street map's provider: the person's own pick on this phone while the
+  // server offers it, else the campaign's (mapView.js providerChoice). Its
+  // tiles, looks and the ones it turns to are what everything below reads.
+  const [providerPick, setProviderPick] = useState(() => readProviderPref(me));
+  const chosen = useMemo(() => providerChoice(tilesQ.data, providerPick), [tilesQ.data, providerPick]);
+  const providers = useMemo(() => providerOptions(tilesQ.data), [tilesQ.data]);
+  const providerName = (tilesQ.data?.providers || []).find((p) => p.key === chosen.key)?.label || 'Google Maps';
+  const baseTiles = chosen.tiles || (tilesQ.isError || tilesQ.fetchStatus === 'paused' ? DEFAULT_TILES : null);
+  const views = chosen.views ?? EMPTY_LIST;
   const [savedPick, setSavedPick] = useState(readViewPref);
   // The one pick everything below reads: never null.
   const viewPick = savedPick ?? defaultLook(views);
@@ -1471,7 +1494,7 @@ export default function MapPage() {
   // provider's look such as Clean; with Google, the free map), or null: a
   // campaign's own provider has no second one (mapView.js pickLook).
   const baseUrl = baseTiles?.url;
-  const { providerView, otherLook, shadeAllowed, look } = useMemo(
+  const { providerView, otherLook, otherLooks, shadeAllowed, look } = useMemo(
     () => pickLook({ views, viewPick, drawnAuto, baseUrl, muted: SHADES.find((x) => x.key === 'muted') }),
     [views, viewPick, drawnAuto, baseUrl],
   );
@@ -1481,13 +1504,15 @@ export default function MapPage() {
   const lookWant = drawnAuto ? lookPick : look;
   const view = providerView || SHADES.some((s) => s.key === lookWant) ? lookWant : 'standard';
   // Imagery under the doors: the Satellite look, or Google's standard map set to satellite.
-  const imagery = view === 'satellite' || (view === 'standard' && tilesQ.data?.standardLabel === 'Satellite');
+  const imagery = view === 'satellite' || (view === 'standard' && chosen.standardLabel === 'Satellite');
   // Show → Map: with Google drawn, Streets · Satellite · Terrain (mapView.js mapLooks).
   const looks = useMemo(
-    () => mapLooks({ shades: SHADES, views, standardLabel: tilesQ.data?.standardLabel, shadeAllowed }),
-    [views, tilesQ.data?.standardLabel, shadeAllowed],
+    () => mapLooks({ shades: SHADES, views, standardLabel: chosen.standardLabel, shadeAllowed }),
+    [views, chosen.standardLabel, shadeAllowed],
   );
   const tiles = providerView ? { url: providerView.url, attribution: providerView.attribution, maxZoom: providerView.maxZoom } : baseTiles;
+  // The provider drawn now: the chosen one, or the one the map turned to by itself.
+  const drawnProvider = providerView?.fallback ? (providerView.key === 'free' ? 'osm' : providerView.key) : chosen.key;
   // Is the street map loading? (The tile layer's own events, below — the
   // layer drawn now: what the one before it said is no answer.)
   const [streetSeen, setStreet] = useState(NOT_SEEN);
@@ -1550,8 +1575,12 @@ export default function MapPage() {
   // undrawn the streets this phone kept, which are the pick's: the map
   // stays, and says "The street map isn’t loading · Try again". On a look it
   // went to by itself, not loading either is the signal: back to the pick.
-  const otherUrl = otherLook ? otherLook.url || baseUrl : null;
-  const [asked, setAsked] = useState(null); // the other provider asked for one tile: { url, answer: 'asking' | 'yes' | 'no' }
+  // The looks it may turn to, in order (with a provider of the campaign's
+  // own: the other keyed one, then the free map): asked one tile each, in
+  // turn, and the first that answers is the one gone to.
+  const otherUrl = otherLooks.length ? otherLooks.map((l) => l.url || baseUrl).join(' ') : null;
+  const [asked, setAsked] = useState(null); // the others asked for one tile: { url, answer: 'asking' | 'yes' | 'no', look }
+  const answered = asked?.url === otherUrl && asked.look ? asked.look : otherLook;
   const askNo = useRef(0); // (an answer to an ask made before the last change is no answer)
   const move = streetMove({
     down: street.down && online && !holdPick,
@@ -1565,18 +1594,26 @@ export default function MapPage() {
   // Back on the person's own pick (for the rest of the visit: the map has
   // gone somewhere by itself once already).
   const backToPick = () => { if (fellBack) fellBack.from = null; setAutoView(null); setTapped(false); setSwitchedTo(null); };
+  // Another provider tapped (Show → Map): kept on this phone for the
+  // campaign; the map starts afresh on it (nothing gone to by itself yet).
+  const setProvider = (k) => {
+    setProviderPick(k); writeProviderPref(me, k);
+    fellBack = null; setAutoView(null); setTapped(false); setSwitchedTo(null);
+    askNo.current += 1; setAsked(null);
+  };
   useEffect(() => {
     if (move === 'ask') {
       const n = ++askNo.current;
       const url = otherUrl;
       const map = mapRef.current;
       setAsked({ url, answer: 'asking' });
-      (map ? answers(tileAt(url, map.getCenter(), map.getZoom(), otherLook.maxZoom || baseTiles?.maxZoom)) : Promise.resolve(false))
-        .then((ok) => { if (askNo.current === n) setAsked({ url, answer: ok ? 'yes' : 'no' }); });
+      const center = map?.getCenter(); const zoom = map?.getZoom();
+      (map ? firstAnswering(otherLooks, (l) => answers(tileAt(l.url || baseUrl, center, zoom, l.maxZoom || baseTiles?.maxZoom))) : Promise.resolve(null))
+        .then((l) => { if (askNo.current === n) setAsked({ url, answer: l ? 'yes' : 'no', look: l }); });
     } else if (move === 'switch') {
-      fellBack = { from: viewPick, to: otherLook.key };
-      setAutoView(otherLook.key);
-      setSwitchedTo(otherLook.label);
+      fellBack = { from: viewPick, to: answered.key };
+      setAutoView(answered.key);
+      setSwitchedTo(answered.label);
       setSwitchedWhy(street.why);
     } else if (move === 'back') backToPick();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3148,7 +3185,7 @@ export default function MapPage() {
             {/* The taps stay together on one row: never "Why?" alone below. */}
             <span className="map-tilenote__acts">
               {move === 'try-other'
-                ? <button type="button" className="btn map-tilenote__btn" onClick={() => { setSwitchedTo(null); setAutoView(otherLook.key); setTapped(true); }}>Try {otherLook.label}</button>
+                ? <button type="button" className="btn map-tilenote__btn" onClick={() => { setSwitchedTo(null); setAutoView(answered.key); setTapped(true); }}>Try {answered.label}</button>
                 : <button type="button" className="btn map-tilenote__btn" onClick={() => setTilesTry((n) => n + 1)}>Try again</button>}
               {mayCheck && <button type="button" className="btn btn-quiet map-tilenote__btn map-tilenote__why" onClick={openCheck}>Why?</button>}
             </span>
@@ -3159,7 +3196,7 @@ export default function MapPage() {
           </div>
         ) : tileNote === 'switched' ? (
           <div className="map-tilenote map-tilenote--done" role="status">
-            <span>{providerView?.fallback ? 'Google Maps isn’t loading — showing the free map'
+            <span>{providerView?.fallback ? `${providerName} isn’t loading — showing ${providerView.key === 'free' ? 'the free map' : providerView.label}`
               : switchedWhy === 'notice' ? `The street map wasn’t showing streets — switched to ${switchedTo}`
                 : `The street map wasn’t loading — switched to ${switchedTo}`}</span>
             {mayCheck && <span className="map-tilenote__acts"><button type="button" className="btn btn-quiet map-tilenote__btn map-tilenote__why" onClick={openCheck}>Why?</button></span>}
@@ -3183,7 +3220,7 @@ export default function MapPage() {
           unlocated={unlocated}
           onPlace={() => { setFilterOpen(false); setPickerOpen(true); setAddAt(null); cancelMode(); }}
           onClose={closeFilter}
-          tilesNote={canCreate ? tilesLine(tilesQ.data?.setup) : null}
+          tilesNote={canCreate ? tilesLine(tilesQ.data?.setup && chosen.key && chosen.key !== tilesQ.data.provider ? { ...tilesQ.data.setup, source: providerName } : tilesQ.data?.setup) : null}
           sharing={sharing}
           onShare={setSharing}
           signShow={signShow}
@@ -3192,7 +3229,10 @@ export default function MapPage() {
           looks={looks}
           view={view}
           onView={setView}
-          google={tilesQ.data?.google}
+          google={chosen.google}
+          providers={providers}
+          provider={chosen.key}
+          onProvider={setProvider}
           onCheck={mayCheck ? openCheck : null}
         />
       )}
@@ -3378,7 +3418,7 @@ export default function MapPage() {
       {checkSheetOpen && (
         <>
           <button type="button" className="map-scrim" aria-label="Close the map check" tabIndex={-1} onClick={closeCheck} />
-          <MapCheck facts={checkFacts} onClose={closeCheck} onAgain={checkAgain} />
+          <MapCheck facts={checkFacts} onClose={closeCheck} onAgain={checkAgain} provider={drawnProvider} />
         </>
       )}
 

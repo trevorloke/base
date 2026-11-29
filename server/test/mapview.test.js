@@ -492,7 +492,7 @@ test('on the free tiles, as before: Clean ↔ Muted over OpenStreetMap; a campai
   const onMuted = pickLook({ views: [CLEAN], viewPick: 'muted', baseUrl: OSM, muted: MUTED });
   assert.deepEqual([onMuted.providerView, onMuted.otherLook.key], [null, 'clean']);
   assert.deepEqual(pickLook({ views: [], viewPick: 'clean', baseUrl: 'https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png', muted: MUTED }),
-    { providerView: null, otherLook: null, shadeAllowed: true, look: 'clean' });
+    { providerView: null, otherLook: null, otherLooks: [], shadeAllowed: true, look: 'clean' });
   assert.equal(tileHost('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'), 'basemaps.cartocdn.com');
   assert.equal(tileHost(G), '');
 });

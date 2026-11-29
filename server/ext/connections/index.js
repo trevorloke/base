@@ -18,10 +18,10 @@ import { setting, JOINED, OLD_SETTINGS, OLD_HEALTH_SERVICE } from '@base-win/sha
 import { olderNames } from '../../lib/adopt-old-names.js';
 import { Hono } from 'hono';
 import { probeLookup, retiredGoogle, RETIRED_WORDS } from '../../lib/geocode.js';
-import { googleKey, googleTilesOn, googleTilesSetting, mapType, probeTiles } from '../../lib/gtiles.js';
+import { googleKey, googleTilesOffered, googleTilesSetting, mapType, probeTiles } from '../../lib/gtiles.js';
 import { addressSuggester, placesLogo, placesHealth, probePlaces } from '../../lib/places.js';
 import { today as googleToday } from '../../lib/gusage.js';
-import { tileConfig, tileSource, cartoView } from '../offline/index.js';
+import { tileConfig, tileSource, cartoView, providerTiles, offeredProviders, providerLabel, campaignProvider, PROVIDER_LABEL } from '../offline/index.js';
 import { jobRunnerOn } from '../../lib/jobs.js';
 import { KEY_ENV, KEY_MIN, keyStatus } from '../../lib/twostep.js';
 import { basePath } from '../../lib/mount.js';
@@ -74,15 +74,31 @@ const numberKind = (number) => {
   if (/^1?[2-9]\d{9}$/.test(digits)) return ' · a local number — for a text to a list in Canada, Twilio asks for a verified toll-free number or a short code';
   return '';
 };
-// Google's row whenever the map is Google's (one reading of the settings,
-// the map's own: lib/gtiles.js), and also for GOOGLE_MAPS_TILES=1 with no key
-// — a turned-on setting that can't work is still a mistake to show.
-const googleTiles = () => googleTilesOn() || googleTilesSetting() === 'on';
+// Google's row whenever the campaign's map is Google's (the map's own
+// reading: ext/offline campaignProvider), and also for GOOGLE_MAPS_TILES=1
+// with no key — a turned-on setting that can't work is still a mistake to show.
+const googleTiles = (settings) => campaignProvider(settings) === 'google' || (googleTilesSetting() === 'on' && !googleKey());
+// The street maps offered on this server (a key set for each), and the
+// manager's choice among them (map.provider) — only where there are two or more.
+const choiceOf = (settings) => {
+  const offered = offeredProviders();
+  if (offered.length < 2) return {};
+  return {
+    panel: 'mapprovider',
+    choices: offered.map((key) => ({ key, label: providerLabel(key) })),
+    chosen: campaignProvider(settings),
+  };
+};
+// While Google isn't answering: Stadia where it is offered, then the free map.
+const behindGoogle = () => {
+  const free = cartoView() ? 'CARTO’s' : 'OpenStreetMap’s';
+  return providerTiles().stadia ? `${PROVIDER_LABEL.stadia}, then ${free} free map` : `${free} free map`;
+};
 const num = (v) => Number(v || 0).toLocaleString('en-CA');
 // "4:12 pm", in the campaign's own time zone.
 const clock = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: timeZone(), hour: 'numeric', minute: '2-digit', hour12: true })
   .format(new Date(iso)).replace(/\s*([ap])\.?m\.?$/i, (m, x) => ` ${x.toLowerCase()}m`);
-const googleTilesRow = () => {
+const googleTilesRow = (settings) => {
   const use = googleToday();
   const max = use.ceilings.tiles;
   const full = max != null && use.tiles >= max;
@@ -90,7 +106,7 @@ const googleTilesRow = () => {
     `Google ${mapType()} tiles, through this server`,
     'Phones don’t keep Google’s map for no-signal areas (Google’s terms)',
     `Today: ${num(use.tiles)} tiles${max != null ? ` of ${num(max)} (then the free map until midnight)` : ''}`,
-    `While Google isn’t answering: ${cartoView() ? 'CARTO’s' : 'OpenStreetMap’s'} free map`,
+    `While Google isn’t answering: ${behindGoogle()}`,
     full ? `Daily limit reached${use.tilesFullAt ? ` at ${clock(use.tilesFullAt)}` : ''} — the free map until midnight` : '',
     ...use.problems.filter((p) => p.startsWith('GOOGLE_TILES')),
   ].filter(Boolean);
@@ -98,6 +114,7 @@ const googleTilesRow = () => {
     detail: lines.join('\n'),
     state: googleKey() ? 'ready' : 'missing',
     ...(full && googleKey() ? { flagged: true, flagWord: 'limit reached' } : {}),
+    ...choiceOf(settings),
   });
 };
 // Google's address suggestions (lib/places.js): off until the owner turns
@@ -139,8 +156,9 @@ const refusedBy = (r) => {
 // and, with the campaign's CARTO key, CARTO's for Clean: both are named.
 // free: the default (no provider of the campaign's own).
 const FREE_BOTH = 'OpenStreetMap and CARTO';
-const freeTiles = () => {
-  const cfg = tileConfig();
+const freeTiles = (settings) => {
+  const chosen = campaignProvider(settings);
+  const cfg = { ...(providerTiles()[chosen] || providerTiles().osm), ignored: tileConfig().ignored };
   const source = tileSource(cfg.url);
   const free = source === 'OpenStreetMap';
   return { cfg, free, source: free && cartoView() ? FREE_BOTH : source };
@@ -153,8 +171,8 @@ const cleanOff = () => {
     ? ' · Clean is off (BASE_TILE_CLEAN=off)'
     : ' · Clean is off: CARTO’s free map needs a key (BASE_TILE_CARTO_KEY)';
 };
-const freeTilesRow = () => {
-  const { cfg, free, source } = freeTiles();
+const freeTilesRow = (settings) => {
+  const { cfg, free, source } = freeTiles(settings);
   const own = !free;
   // Every setting the map couldn't use, not only the first.
   const why = [
@@ -173,6 +191,7 @@ const freeTilesRow = () => {
     detail: words,
     // A setting it couldn't use leaves the free map drawing: that is what the badge says.
     state: own && !why && !cartoKeyless ? 'ready' : 'default',
+    ...choiceOf(settings),
   });
 };
 
@@ -208,7 +227,7 @@ const row = (key, name, purpose, launch, needs, extra = {}) => {
   return { key, name, for: purpose, launch, missing, set: needs.filter(has), state: missing.length ? 'missing' : 'ready', checkable: true, ...extra };
 };
 
-export const services = (base = publicUrl()) => {
+export const services = (base = publicUrl(), settings = null) => {
   const pub = publicUrl();
   const geo = provider();
   const list = [
@@ -237,7 +256,7 @@ export const services = (base = publicUrl()) => {
         ...(geo === 'off' ? { missing: ['GEOCODER'] } : {}),
         ...(retired.length ? { flagged: true, flagWord: 'needs a change', todo: `Take ${retired.map((k) => `${k}=google`).join(' and ')} away in Render` } : {}),
       }))(retiredGoogle()),
-    googleTiles() ? googleTilesRow() : freeTilesRow(),
+    googleTiles(settings) ? googleTilesRow(settings) : freeTilesRow(settings),
     row('jobs', 'Background work', 'Sends that go out later, ladder steps, receipts, the address run', true, [], {
       detail: jobRunnerOn() ? 'Running on this server' : 'Off on this server (BASE_JOBS=off — take that setting away): scheduled sends wait',
       state: jobRunnerOn() ? 'ready' : 'missing',
@@ -366,9 +385,11 @@ const CHECKS = {
   },
   // Google: one live session and tile (lib/gtiles.js), its own words when it
   // refuses. The free maps come straight to each phone: nothing to ask here.
-  tiles: async () => {
-    if (!googleTiles()) {
-      const { source, free } = freeTiles();
+  // Google is asked whenever its map is offered (a person may switch to it).
+  tiles: async (db, ws, base, ctx) => {
+    const settings = ctx?.workspace?.settings;
+    if (!googleTiles(settings) && !googleTilesOffered()) {
+      const { source, free } = freeTiles(settings);
       // Only the free default needs the pointer to choosing a provider.
       const whose = source === FREE_BOTH ? 'OpenStreetMap’s and CARTO’s' : `${source}${source.endsWith('s') ? '’' : '’s'}`;
       return { ok: true, said: `${whose} tiles come straight to each phone${free ? ' · to choose a provider, see Going live §5' : ''}` };
@@ -386,7 +407,7 @@ api.get('/connections', async (c) => {
   const denied = managerOnly(c);
   if (denied) return denied;
   const base = baseOf(c);
-  const list = services(base);
+  const list = services(base, c.get('ctx').workspace?.settings);
   const g = list.findIndex((s) => s.key === 'google');
   if (g >= 0) list[g] = await googleCounts(c.get('db'), c.get('ctx').workspaceId, list[g]);
   if (g >= 0) list.splice(g + 1, 0, await gmailService(c.get('db'), c.get('ctx').workspaceId));

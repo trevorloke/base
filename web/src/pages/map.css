@@ -982,6 +982,8 @@
 .map-vchip--satellite .map-vchip__swatch { background: linear-gradient(135deg, #3d5a3a, #8a7b55); }
 .map-vchip--terrain .map-vchip__swatch { background: linear-gradient(135deg, #cfe0c3, #e9dcc0); }
 .map-vchip:not(.is-on) { text-decoration: none; }
+/* The street map's provider (Show → Street map): a choice, never struck through. */
+.map-pchip:not(.is-on) { text-decoration: none; }
 
 /* A lone door before street zoom: a dot in its band's colour, ringed white
    so it reads on any map; a household (two or more people) a little bigger.
