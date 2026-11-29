@@ -7,10 +7,10 @@
 // export lists both.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { app } from '../index.js';
 
-let mgr, db, vol;
+let mgr, db, vol, ws;
 const ok = (r) => { assert.equal(r.status, 200, JSON.stringify(r.json)); return r.json; };
 const yr = new Date().getFullYear();
 const today = new Date().toISOString().slice(0, 10);
@@ -20,8 +20,8 @@ const enter = (input) => mgr.action('membership.enter', input);
 before(async () => {
   db = await freshDb();
   mgr = new Client();
-  await mgr.signup({ workspaceName: 'Members', jurisdiction: 'bc-municipal' });
-  const inv = await mgr.action('member.invite', { email: 'vol@example.org', role: 'volunteer' });
+  ws = (await mgr.signup({ workspaceName: 'Members', jurisdiction: 'bc-municipal' })).json.workspace.id;
+  const inv = await mgr.action('member.invite', { email: own('vol@example.org'), role: 'volunteer' });
   vol = new Client();
   ok(await vol.post('/api/auth/join', { token: inv.json.joinUrl.split('/join/')[1], name: 'Vol Example', password: 'vol-pass-123' }));
 });
@@ -67,13 +67,13 @@ test('a full form: the person, every field, a volunteer and a window sign, a you
   assert.ok(p.tags.includes('member') && p.tags.includes('volunteer'));
   assert.equal(p.postal, 'V3T 1V8');
   assert.equal((await db.query("select count(*)::int as n from door_requests where person_id = $1 and kind = 'volunteer'", [r.person.id])).rows[0].n, 1);
-  assert.equal((await db.query("select status, source from subscriptions where email = 'ana.member@example.org'")).rows[0].source, 'membership-form');
+  assert.equal((await db.query("select status, source from subscriptions where email = 'ana.member@example.org' and workspace_id = $1", [ws])).rows[0].source, 'membership-form');
   const m = ok(await mgr.get(`/api/persons/${r.person.id}/membership`));
   assert.equal(m.member, true);
 });
 
 test('already on file: the desk picks them; the form’s details update theirs; a renewal starts when the current term ends', async () => {
-  const ana = (await db.query("select id from persons where email = 'ana.member@example.org'")).rows[0].id;
+  const ana = (await db.query("select id from persons where email = 'ana.member@example.org' and workspace_id = $1", [ws])).rows[0].id;
   const match = ok(await mgr.get('/api/membership/match?email=ANA.MEMBER@example.org'));
   assert.deepEqual(match.people.map((p) => p.id), [ana]);
   const r = ok(await enter({ person_id: ana, phone: '604-555-0199', term: 4, once: { kind: 'amount', amount_cents: 2000 }, method: 'cash', signed: true }));
@@ -109,13 +109,13 @@ test('refused: no signature for a membership or a gift; a gift without how it wa
 
 test('below the minimum, someone who left the email list, nothing ticked for citizenship: saved, with a word for each', async () => {
   ok(await mgr.action('subscription.add', { email: 'dee.member@example.org', name: 'Dee' }));
-  const sid = (await db.query("select id from subscriptions where email = 'dee.member@example.org'")).rows[0].id;
+  const sid = (await db.query("select id from subscriptions where email = 'dee.member@example.org' and workspace_id = $1", [ws])).rows[0].id;
   ok(await mgr.action('subscription.remove', { id: sid }));
   const r = ok(await enter({ first_name: 'Dee', last_name: 'Example', email: 'dee.member@example.org', term: 4, once: { kind: 'amount', amount_cents: 1000 }, method: 'etransfer', signed: true }));
   assert.ok(r.warnings.some((w) => /minimum is \$40\.00/.test(w)), r.warnings.join(' | '));
   assert.ok(r.warnings.some((w) => /weren’t put back/.test(w)));
   assert.ok(r.warnings.some((w) => /citizen/.test(w)));
-  assert.equal((await db.query("select status from subscriptions where email = 'dee.member@example.org'")).rows[0].status, 'unsubscribed');
+  assert.equal((await db.query("select status from subscriptions where email = 'dee.member@example.org' and workspace_id = $1", [ws])).rows[0].status, 'unsubscribed');
 });
 
 test('a website membership (Base Web’s tag) is a membership; the members export lists paper and website', async () => {
@@ -153,7 +153,7 @@ test('a volunteer given Donations enters a form for someone on file: the email o
     const r = ok(await vol.action('membership.enter', { person_id: fay.id, ...form }));
     assert.ok(!/fay\.member@/.test(JSON.stringify(r)), 'the answer names no email');
     ok(await enter({ person_id: gil.id, ...form }));
-    const subs = (await db.query("select email, status from subscriptions where email in ('fay.member@example.org', 'gil.member@example.org') order by email")).rows;
+    const subs = (await db.query("select email, status from subscriptions where email in ('fay.member@example.org', 'gil.member@example.org') and workspace_id = $1 order by email", [ws])).rows;
     assert.deepEqual(subs.map((x) => [x.email, x.status]), [['fay.member@example.org', 'subscribed'], ['gil.member@example.org', 'subscribed']]);
     assert.deepEqual([(await fieldsOf(fay.id))['Email opt-in'], (await fieldsOf(gil.id))['Email opt-in']], [true, true]);
   } finally {

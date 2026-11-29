@@ -10,7 +10,7 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { personsWhere } from '../lib/audience.js';
 import { todayOf } from '../ext/audience/index.js';
 
@@ -28,8 +28,8 @@ const year = Number(todayOf({}).slice(0, 4));
 before(async () => {
   db = await freshDb();
   mgr = new Client();
-  ws = (await mgr.signup({ workspaceName: 'Audience at scale', email: 'audience-scale@example.org', jurisdiction: 'bc-municipal' })).json.workspace.id;
-  ctx = { workspaceId: ws, role: 'manager', workspace: { settings: {} }, user: { email: 'audience-scale@example.org' } };
+  ws = (await mgr.signup({ workspaceName: 'Audience at scale', email: own('audience-scale@example.org'), jurisdiction: 'bc-municipal' })).json.workspace.id;
+  ctx = { workspaceId: ws, role: 'manager', workspace: { settings: {} }, user: { email: own('audience-scale@example.org') } };
   await db.query(
     `insert into persons (id, workspace_id, name, phone, email, rating, created_at)
      select gen_random_uuid(), $1, 'Voter ' || g || ' Example',

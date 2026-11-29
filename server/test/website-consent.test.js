@@ -15,7 +15,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, makeFirst } from './helpers.js';
 import { hit } from './site-helpers.js';
 import { app } from '../index.js';
 import { runAction } from '../lib/events.js';
@@ -125,6 +125,7 @@ before(async () => {
   syncOff();
   const first = await campaign('Harbour');
   ({ c: mgr, ws } = first);
+  await makeFirst(db, ws); // base.win's own site (/site/…) is this campaign's
   makerId = first.userId;
   const made = await makeKey(mgr);
   key = made.key;

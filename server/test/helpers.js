@@ -16,6 +16,25 @@ if (process.env.BASE_BRAND === undefined) process.env.BASE_BRAND = 'imagine-surr
 // here reaches a real geocoder.
 if (process.env.GEOCODE_ON_SAVE === undefined) process.env.GEOCODE_ON_SAVE = 'off';
 
+// A second run over the same database (npm run test:pg -- --twice) finds
+// the first run's accounts there: an email a test signs up or invites with
+// is its own only with this run's mark in it. own('mgr@example.org') →
+// 'mgr+k3x9q2@example.org', the same all through one run of a file.
+export const runTag = Math.random().toString(36).slice(2, 8);
+export const own = (email) => String(email).replace('@', `+${runTag}@`);
+
+// The server's own campaign is the first one made: the website with no
+// SITE_WORKSPACE, the brand on signed-out pages, the operator's way in. On a
+// fresh database that is the one a test signs up; on one a run before it
+// used, the test makes its own the first, by its id. Nothing else moves.
+export const makeFirst = async (db, workspaceId) => {
+  await db.query(
+    `update workspaces set created_at = (select min(created_at) from workspaces) - interval '1 second'
+      where id = $1 and created_at > (select min(created_at) from workspaces where id <> $1)`,
+    [workspaceId],
+  );
+};
+
 export const freshDb = async () => {
   _resetDbForTest();
   return getDb();
