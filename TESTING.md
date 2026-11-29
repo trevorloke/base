@@ -162,7 +162,10 @@ Everyone and everything in staging's sample is made up
   Vancouver's open data (*Public streets*, under the Open Government
   Licence – Vancouver), kept as numbers in `samplecast.js`. The same lookup
   checked that no number from 9900 to 9999 is on any of the 20 streets in
-  the City's address list (Burnaby's was not checked). To look them up
+  the City's address list. Burnaby's list (where Charles, Kitchener and
+  Graveley run on) is still not checked: its open data and the B.C. Address
+  Geocoder could not be reached; a web search found Burnaby numbers on
+  those streets only from the 3700s to the 7000s. To look them up
   again: `NODE_USE_ENV_PROXY=1 node scripts/sample-streets.mjs` (drop
   `NODE_USE_ENV_PROXY=1` when you have no proxy). It prints the pieces and
   the check; copy the pieces in, then raise `SAMPLE_VERSION`. It reads the
@@ -214,6 +217,34 @@ and turns calling off.
 
 Any Docker host works too: `docker build -t base-win .` then run with
 either `DATABASE_URL=postgres://…` or a volume at `/data`.
+
+#### The made-up names, searched
+
+Each name in `samplecast.js` was web-searched once as an exact phrase in
+quotes (surnames also with *British Columbia OR Canada*). None matched a
+real person or organization in B.C. or Canada, so none was replaced. A
+search can't prove that no private person has one of these names; when a
+name is added, search it the same way and add it here.
+
+| Searched 2026-11-27 | What came up |
+|---|---|
+| Tamsin Avendrel, Odell Brindlemoor, Mireille Castramont | nothing (other people with the first names only) |
+| Lantern Quay Electors, Juniper Bridge Alliance, Foghorn Civic League | nothing (an unrelated Juniper Networks programme; a U.S. Toastmasters club) |
+| Alderquist, Ashquill, Birchlander, Brambleholt, Calderwyn, Copperwend, Dapplewyn, Dunmarrow, Elmsreach, Fennimoor, Garrowmere, Ivorstone, Jessamoor, Kestrelby, Larkhollow, Nettlewick, Orrinsdale, Pellamoor, Quillhaven, Rookmantle, Sablecourt, Thistlewade, Umberfell, Vantermoor, Wrenfallow, Yarrowgate, Zellamere | nothing (only look-alikes, such as other companies' names one letter off) |
+| Embermoss | an item in a video-game mod (*Ember Moss*): no person or organization |
+| Hollowmere | a made-up place on a story-writing wiki |
+| Marrowfield | a made-up town in a game; a U.S. band *Marrowfields* |
+
+| Searched 2026-11-29 (kept for later, not seeded) | What came up |
+|---|---|
+| Imogen Starrowby, Rafael Pendlemere | nothing (other people with the first names only) |
+| The Tarnwhistle Ledger, Tarnwhistle College | nothing |
+| Radio Kelpline 88.8 | nothing (stations with the call letters KELP, by other names) |
+| Amalgamated Kite Menders, Local 000 | nothing |
+| Thimble & Kettle Supply Co. | nothing (other sellers with *Thimble* in the name) |
+| Larkspur Hollow Elementary | nothing (several U.S. schools named *Larkspur Elementary*) |
+| Tidepool Fellowship Hall | nothing |
+| Marigold Room (Vancouver) | nothing by that name in Vancouver |
 
 ---
 
