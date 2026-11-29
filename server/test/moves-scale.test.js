@@ -7,7 +7,7 @@
 // MOVES_PEOPLE sets a smaller list for a quick run; MOVES_MS the budget.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { movedCounts, movedOpenIds, movedOpenWhere } from '../ext/moves/index.js';
 
 const PEOPLE = Number(process.env.MOVES_PEOPLE) || 300_000;
@@ -17,7 +17,7 @@ let db, mgr, ws;
 before(async () => {
   db = await freshDb();
   mgr = new Client();
-  ws = (await mgr.signup({ workspaceName: 'Moves at scale', email: 'moves-scale@example.org', jurisdiction: 'bc-municipal' })).json.workspace.id;
+  ws = (await mgr.signup({ workspaceName: 'Moves at scale', email: own('moves-scale@example.org'), jurisdiction: 'bc-municipal' })).json.workspace.id;
   await db.query(
     `insert into persons (id, workspace_id, name, address, city, created_at)
      select gen_random_uuid(), $1, 'Voter ' || g || ' Example', g || ' Example St', 'Surrey', now() - make_interval(secs => g)

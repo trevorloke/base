@@ -17,7 +17,7 @@ delete process.env.SITE_HOSTS;
 const helpers = await import('./site-helpers.js');
 const { ok, campaign } = helpers;
 const hit = async (...a) => { const r = await helpers.hit(...a); return { ...r, text: r.text.replace(/<!-- -->/g, '') }; };
-const { Client } = await import('./helpers.js');
+const { Client, freshDb, fromNothing } = await import('./helpers.js');
 const { app } = await import('../index.js');
 const { runAction } = await import('../lib/events.js');
 const { outsideFetch, OUTSIDE_IN_WRITE } = await import('../lib/outside.js');
@@ -53,6 +53,9 @@ const heavyRow = async (slug, bytes, { bodySafe = true } = {}) => {
 };
 
 before(async () => {
+  // The domains a website holds are the server's: from nothing on a database
+  // a run before this one used (test:pg --twice; helpers.js fromNothing).
+  await fromNothing(await freshDb());
   ({ db, mgr, ws } = await campaign('Harbour City Together'));
   ok(await mgr.get('/api/site'));
 });

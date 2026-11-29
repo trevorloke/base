@@ -89,7 +89,7 @@ test('a replayed lit drop (same client_id) is one drop', async () => {
   const again = ok(await lit(vol, P.ben, { client_id: cid }));
   assert.equal(again.duplicate, true);
   assert.equal(again.contact.id, first.contact.id);
-  const n = (await (await getDb()).query('select count(*)::int as n from contacts where client_id = $1', [cid])).rows[0].n;
+  const n = (await (await getDb()).query('select count(*)::int as n from contacts where client_id = $1 and workspace_id = $2', [cid, ws])).rows[0].n;
   assert.equal(n, 1);
 });
 
