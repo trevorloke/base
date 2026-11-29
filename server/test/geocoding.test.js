@@ -113,7 +113,7 @@ test('no match and vague matches are set aside; a lookup that fails while others
   assert.equal(s.remaining, 1, 'Broken still waits');
   assert.match(s.lastError, /500/);
   assert.equal(asked.filter((q) => q.startsWith('1 Nowhere')).length, 1, 'a no-match is not asked again');
-  const broken = (await db.query("select attrs->'geocode' as g from persons where name = 'Broken'")).rows[0].g;
+  const broken = (await db.query("select attrs->'geocode' as g from persons where name = 'Broken' and workspace_id = $1", [ws])).rows[0].g;
   assert.equal(broken.tries, 1, 'only the round where others worked spent a try');
 
   // Fixed: Carry on finishes it.
@@ -132,7 +132,7 @@ test('an outage pauses the run without setting anyone aside', async () => {
   assert.equal(s.state, 'paused');
   assert.match(s.lastError, /503/);
   assert.equal(s.remaining, 5, 'all still waiting');
-  const tries = (await db.query("select attrs->'geocode'->>'tries' as t from persons where name like 'Outage %'")).rows;
+  const tries = (await db.query("select attrs->'geocode'->>'tries' as t from persons where name like 'Outage %' and workspace_id = $1", [ws])).rows;
   assert.ok(tries.every((r) => r.t == null), 'no tries spent in an outage');
   answer = () => null;
   await mgr.post('/api/geocode/start', {});
