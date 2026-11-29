@@ -6,7 +6,7 @@
 // PATHTOWIN_PEOPLE sets a smaller list for a quick run.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 
 const PEOPLE = Number(process.env.PATHTOWIN_PEOPLE) || 300_000;
 // Generous for a slow test machine and the in-memory database (an embedded
@@ -21,7 +21,7 @@ before(async () => {
   process.env.BASE_PTW_CACHE_MS = '60000';
   db = await freshDb();
   mgr = new Client();
-  ws = (await mgr.signup({ workspaceName: 'Path to win at scale', email: 'ptw-scale@example.org', jurisdiction: 'bc-municipal' })).json.workspace.id;
+  ws = (await mgr.signup({ workspaceName: 'Path to win at scale', email: own('ptw-scale@example.org'), jurisdiction: 'bc-municipal' })).json.workspace.id;
   // A grid over the city: 600 rows by 500 columns, two people a door; one
   // in 7 a strong yes, then 1 in 11 a lean yes, 1 in 13 undecided, 1 in 17
   // opposed (a made-up spread).

@@ -23,7 +23,7 @@ before(async () => {
   c = new Client();
   const r = await c.signup({ workspaceName: 'Imagine Surrey', jurisdiction: 'bc-municipal' });
   assert.equal(r.status, 201);
-  assert.equal(r.json.workspace.slug, 'imagine-surrey');
+  assert.match(r.json.workspace.slug, /^imagine-surrey(-\d+)?$/, 'its slug is its name (with a number when a run before this one took it)');
   assert.equal(r.json.workspace.jurisdiction, 'bc-municipal');
 });
 
