@@ -153,8 +153,12 @@ makes (two paid things), asks for a code, then:
 3. makes the service `base-win-<name>` from the production branch, with
    every setting from the campaign's own row in the creating call, so it
    never starts on the code's defaults. Render makes `BASE_TWO_STEP_KEY`
-   and `GOOGLE_TOKEN_KEY` itself; the new database's address goes from
-   Render to Render inside that one call and is kept nowhere here;
+   and `GOOGLE_TOKEN_KEY` itself (if Render refuses to, naming
+   `generateValue`, the service is made without them and the set-up page
+   says to press **Generate** next to each in Render, then Save Changes;
+   the control centre never makes a value); the new database's address
+   goes from Render to Render inside that one call and is kept nowhere
+   here;
 4. saves the service's Render address, as if pasted, and checks it;
 5. adds `<name>.base.win` to the service.
 

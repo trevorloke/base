@@ -14,6 +14,8 @@
 //   1 the database     base-win-<name>-db, closed to the internet
 //   2 ready            Render says the database can be used
 //   3 the service      base-win-<name>, every setting in the creating call
+//                      (if Render won't make the two random keys, without
+//                      them: the page then says to press Generate on each)
 //   4 its address      Render's address saved as if pasted, then checked
 //   5 <name>.base.win  added to the service in Render
 // "Asked Render to…" is on the log, and the make call is marked "no answer
@@ -96,6 +98,12 @@ export const MAKE_WORDS = {
   refusal: (x) => REFUSALS[x.refusal] || REFUSALS.unread,
   error: () => 'Render didn’t answer. Nothing more was made: press Carry on to try again.',
 };
+// The service was made without the two random keys (Render wouldn't make
+// them): what the owner does in Render. Said for as long as the page is
+// there: nothing here can read whether they were made since.
+export const keysWords = (st, name) => (st?.service?.leftOut?.length
+  ? `Render wouldn’t make the two random keys, so the service was made without them. In Render, open ${makeNames(name).service} → Environment, press Generate next to ${st.service.leftOut.join(' and next to ')}, then Save Changes. Until then the campaign keeps a two-step key of its own (its Settings → Services says so), and Google connections wait.`
+  : '');
 export const makeWords = (stopped, name) => {
   if (!stopped?.code) return '';
   const n = makeNames(name);
@@ -249,10 +257,11 @@ export const runMake = async ({ db, client, fetcher, camp, env, jobId, operatorI
     await begin('service', n.service);
     const r = await client.makeService(t, { database: row.render_db, since: st.database.at });
     if (r.ok) {
+      const leftOut = r.leftOut?.length ? { leftOut: r.leftOut } : {};
       try {
-        await result('service', { ok: true, label: n.service }, async (tx) => {
+        await result('service', { ok: true, label: n.service, ...leftOut }, async (tx) => {
           await tx.query('update environments set render_service = $3 where campaign = $1 and env = $2', [name, env, r.id]);
-          made.service = { ...made.service, outcome: 'made', id: r.id };
+          made.service = { ...made.service, outcome: 'made', id: r.id, ...leftOut };
           await keep(tx);
         });
       } catch {

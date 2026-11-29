@@ -176,7 +176,10 @@ export const fakeWorld = (over = {}) => {
   world.redirect = (opts) => fault('redirect', opts);
   world.dropField = (name, opts) => fault('drop', { field: name, times: Infinity, ...opts });
   world.down = (opts) => fault('refuse', { status: 503, times: Infinity, ...opts });
-  world.up = () => { world.faults.length = 0; return world; };
+  world.up = () => { world.faults.length = 0; world.generateRefused = false; return world; };
+  // Render won't make a setting's value (generateValue) in a creating call:
+  // 400, naming it, and nothing is made. Until up().
+  world.noGenerate = () => { world.generateRefused = true; return world; };
   // A new database that never gets ready, until lifted.
   world.never = (what) => { world.hold.add(what); return world; };
   world.lift = (what) => { world.hold.delete(what); return world; };
@@ -234,6 +237,9 @@ export const fakeWorld = (over = {}) => {
       || sd.healthCheckPath !== '/api/health' || !keysAre(sd.envSpecificDetails, ['dockerfilePath', 'dockerContext'])
       || sd.envSpecificDetails.dockerfilePath !== './Dockerfile' || sd.envSpecificDetails.dockerContext !== '.') return no2();
     if (!Array.isArray(body.envVars)) return no2();
+    if (world.generateRefused && body.envVars.some((e) => e && 'generateValue' in e)) {
+      return { status: 400, json: { message: 'SENTINEL-RENDER-BODY: envVars: generateValue is not supported when creating a service' } };
+    }
     const keys = body.envVars.map((e) => e?.key);
     if (new Set(keys).size !== keys.length || keys.some((k) => !MAY_SET.includes(k))) return no2();
     const settings = {};
