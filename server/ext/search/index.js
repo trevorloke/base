@@ -49,12 +49,13 @@ import { normAddr } from '../../../shared/units.js';
 const PHONE10 = PHONE_DIGITS_SQL('phone');
 const LIVE = 'where deleted_at is null';
 
-// persons_ws_name_prefix_idx and persons_ws_last_prefix_idx are no longer
-// read here; they stay one release so a server still running the old
-// search during a deploy isn't left without them. Next release: drop both.
+// persons_ws_name_prefix_idx and persons_ws_last_prefix_idx were the
+// release before's name indexes; no search reads them now (the fold
+// indexes below do), so a database that still has them drops them. Only
+// the indexes go: no row or column is touched.
 export const sql = `
-create index if not exists persons_ws_name_prefix_idx on persons (workspace_id, lower(name) text_pattern_ops) ${LIVE};
-create index if not exists persons_ws_last_prefix_idx on persons (workspace_id, lower(last_name) text_pattern_ops) ${LIVE};
+drop index if exists persons_ws_name_prefix_idx;
+drop index if exists persons_ws_last_prefix_idx;
 create index if not exists persons_ws_phone10_idx on persons (workspace_id, (${PHONE10}) text_pattern_ops) ${LIVE};
 -- An earlier draft of this index (all digits); never kept.
 drop index if exists persons_ws_phone_digits_idx;

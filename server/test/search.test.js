@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { freshDb, Client } from './helpers.js';
 import { FOLD_FROM, FOLD_TO, foldName, foldTerm, azSort } from '@base-win/shared/names';
-import { setSearchCap, setSearchTrace } from '../ext/search/index.js';
+import { setSearchCap, setSearchTrace, sql as searchSql } from '../ext/search/index.js';
 
 let db, mgr, vol, ws;
 const P = {};
@@ -250,6 +250,29 @@ test('each way in reads its index: name, last name, its last word, middle name, 
       assert.doesNotMatch(plan, /Seq Scan on persons/, plan);
     }
   } finally { setSearchCap(5000); }
+});
+
+// The release after the fold indexes shipped: the two old name indexes no
+// search reads are gone, and a database the release before left them on
+// loses them at its next start-up (a drop of an index only; no data).
+test('the two old name indexes are dropped at start-up, and a database that still has them loses them', async () => {
+  const OLD = ['persons_ws_name_prefix_idx', 'persons_ws_last_prefix_idx'];
+  const have = async () => (await db.query('select indexname from pg_indexes where indexname = any($1) order by 1', [OLD])).rows.map((r) => r.indexname);
+  assert.deepEqual(await have(), [], 'a new database never has them');
+  for (const name of OLD) {
+    assert.match(searchSql, new RegExp(`drop index if exists ${name};`));
+    assert.doesNotMatch(searchSql, new RegExp(`create index if not exists ${name}\\b`));
+  }
+  // As the release before left a database: both there; the start-up's SQL runs again.
+  await db.query("create index persons_ws_name_prefix_idx on persons (workspace_id, lower(name) text_pattern_ops) where deleted_at is null");
+  await db.query("create index persons_ws_last_prefix_idx on persons (workspace_id, lower(last_name) text_pattern_ops) where deleted_at is null");
+  assert.deepEqual(await have(), [...OLD].sort());
+  await db.exec(searchSql);
+  assert.deepEqual(await have(), [], 'both dropped');
+  await db.exec(searchSql);
+  assert.deepEqual(await have(), [], 'and again: a second start-up is fine');
+  // Search still finds by name without them.
+  assert.ok((await ask('kevin')).persons.some((p) => p.id === P.kevin1));
 });
 
 after(() => { setSearchCap(5000); setSearchTrace(null); });
