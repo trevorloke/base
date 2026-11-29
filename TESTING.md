@@ -196,7 +196,8 @@ Everyone and everything in staging's sample is made up
 - **The daily check.** GitHub → Actions → *Staging check* walks the demo
   every day, and by hand with **Run workflow**. It fails, and opens one
   issue, when it finds a real name, phone, email or link, an old sample,
-  or a live email or texting key. By hand, against any address:
+  a sample person's dot more than 5 m off their street, or a live email or
+  texting key. By hand, against any address:
   `node scripts/staging-check.mjs https://staging.base.win`.
 - **On your computer.** The same server as staging, in memory:
   `BASE_ENV=staging BASE_BRAND=base BASE_SAMPLE=vancouver
