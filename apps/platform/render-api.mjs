@@ -676,7 +676,7 @@ export const makeRender = ({ key = renderKey(), base = cfg().renderApi, send, ti
     let res = await create(settings);
     // Render won't make the random keys (a refusal that names generateValue:
     // nothing was made): the same call once more without them, and the
-    // owner presses Generate next to each in Render (8.5). Never a value
+    // owner adds each in Render, with Generate for its value (8.5). Never a value
     // made here; any other refusal is not tried again.
     let leftOut = [];
     if (res.failed && res.generateRefused) {
