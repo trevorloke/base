@@ -112,7 +112,7 @@ test('Team’s invite: the email goes only after the write commits, and the answ
   assert.ok(mail.text.includes(inv.joinUrl));
   assert.match(mail.text, / invited you to join Imagine Surrey as staff\./);
   // A refused invite (already on the team) sends nothing.
-  const again = await mgr.action('member.invite', { email: 'vic.can@example.org', role: 'staff' });
+  const again = await mgr.action('member.invite', { email: own('vic.can@example.org'), role: 'staff' });
   assert.equal(again.status, 409);
   assert.equal(sends.length, sent + 1);
   // The mail service down: the invite stands, and the answer says so.
