@@ -122,7 +122,7 @@ let ownAddress = null;
 try { ownAddress = health.address ? new URL(health.address).host.toLowerCase() : null; } catch { /* not an address */ }
 if (ownAddress && ownAddress !== own[0].toLowerCase()) {
   own.push(ownAddress);
-  fail(`staging’s own address is set to ${ownAddress}, not ${own[0]}: Render → base-win-staging → Environment → BASE_PUBLIC_URL = ${base} (and remove any older STARBASE_PUBLIC_URL)`, 'owner');
+  fail(`staging’s own address is set to ${ownAddress}, not ${own[0]}: Render → base-win-staging → Environment → BASE_PUBLIC_URL = ${base} (and remove the same setting under its older name, if it is there)`, 'owner');
 }
 
 // ── The walk ──

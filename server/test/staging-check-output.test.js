@@ -71,6 +71,7 @@ import { readFileSync } from 'node:fs';
 import { API_PATHS, PAGES, ANON, GONE } from './staging-paths.js';
 import { STARTING_FIELDS } from './sample-prints.js';
 import { OPPONENTS } from '../lib/samplecast.js';
+import { OLD_WORD } from '../../shared/old-names.js';
 
 const SCRIPT = readFileSync(new URL('../../scripts/staging-check.mjs', import.meta.url), 'utf8');
 const SHA = '34a4194f2c2b6936bec15092e1070ae90b11a7fe';
@@ -138,7 +139,7 @@ test('a live texting key is a setting; too few shifts is content', async () => {
 });
 
 test('staging’s own address still on its old name is one owner step: printed, counted, and it fails nothing', async () => {
-  const old = 'starbase-staging.onrender.com';
+  const old = `${OLD_WORD}-staging.onrender.com`; // the service's machine name, which Render never changes
   const { code, out } = await runCheck(cleanStaging({
     '/api/health': [200, { env: 'staging', commit: SHA.slice(0, 7), sha: SHA, address: `https://${old}` }],
     '/api/site/guide': [200, { url: `https://${old}/site/` }],
@@ -146,7 +147,8 @@ test('staging’s own address still on its old name is one owner step: printed, 
   }));
   assert.equal(code, 0, out.slice(-1500));
   assert.deepEqual(resultOf(out), { sha: SHA, commit: '34a4194', code: 0, content: 0, setting: 0, owner: 1, notes: 0 });
-  assert.match(out, /OWNER staging’s own address is set to starbase-staging\.onrender\.com, not 127\.0\.0\.1:\d+: Render → base-win-staging → Environment → BASE_PUBLIC_URL/);
+  assert.ok(out.includes(`OWNER staging’s own address is set to ${old}, not 127.0.0.1:`), out.slice(-800));
+  assert.match(out, /Render → base-win-staging → Environment → BASE_PUBLIC_URL = http:\/\/127\.0\.0\.1:\d+ \(and remove the same setting under its older name/);
   assert.doesNotMatch(out, /FAIL/);
 });
 

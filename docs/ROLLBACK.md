@@ -51,5 +51,5 @@ one the gate reads.
 Two faster steps go before step 1 once switches exist:
 - one feature misbehaving for one campaign: ops.base.win → the campaign →
   Features → Turn off (or the campaign's Settings → New features);
-- one feature everywhere: Render → each production service → Environment
-  → `BASE_FEATURES_OFF=<key>` → Save.
+- one feature everywhere: an emergency-off setting on each production
+  service in Render (named in GATE G3 when it is built).

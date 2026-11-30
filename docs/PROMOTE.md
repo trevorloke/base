@@ -20,8 +20,8 @@ Undoing a release is in [ROLLBACK.md](ROLLBACK.md).
    do, in GitHub's own screen. A second reviewer (the contract developer)
    can be added later, with "Prevent self-review" on then.
 3. **Staging's own address.** Render → `base-win-staging` → **Environment**:
-   set `BASE_PUBLIC_URL` to `https://staging.base.win` and remove any
-   `STARBASE_PUBLIC_URL`. Until then the staging check prints it as one
+   set `BASE_PUBLIC_URL` to `https://staging.base.win`, and remove the same
+   setting under its older name if it is there. Until then the staging check prints it as one
    `OWNER` line. It holds nothing up.
 
 ## What Promote checks
