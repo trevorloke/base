@@ -107,7 +107,7 @@ test('nothing here needs the door: none of its settings, no base.win/<name> addr
   assert.match(readme, /<name>\.base\.win/);
 });
 
-// How it ships: ops.base.win deploys from main whatever changed, so its
+// How it ships: ops.base.win deploys with every Promote whatever changed, so its
 // tests run in CI on every change (and over Postgres, as on Render), its
 // Node is pinned, and the notes around it say what is true now.
 test('it ships tested and pinned: CI runs its tests on every change and over Postgres; Render pins Node 22', () => {
@@ -117,7 +117,12 @@ test('it ships tested and pinned: CI runs its tests on every change and over Pos
   assert.match(ci, /run: npm run test:platform\s*$/m, 'ci.yml runs the control centre’s tests on every change');
   const wf = read('.github/workflows/base-platform.yml');
   assert.match(wf, /run: npm run test:platform:pg\s*$/m, 'base-platform.yml runs them over Postgres');
-  for (const path of ['shared/**', 'web/src/app.css', 'package.json', 'package-lock.json', 'server/lib/**', 'server/presets/**', 'server/test/entry-vector.json']) {
+  // test:platform:pg runs through scripts/test-pg.mjs and the scripts it
+  // imports (the PGlite server and its message wrapper): a change to any of
+  // them runs it.
+  const pgScripts = ['scripts/test-pg.mjs', ...[...read('scripts/test-pg.mjs').matchAll(/from '\.\/([^']+)'/g)].map((m) => `scripts/${m[1]}`)];
+  assert.ok(pgScripts.includes('scripts/pg-server.mjs'), 'test-pg.mjs imports scripts/pg-server.mjs');
+  for (const path of ['shared/**', 'web/src/app.css', 'package.json', 'package-lock.json', 'server/lib/**', 'server/presets/**', 'server/test/entry-vector.json', ...pgScripts]) {
     for (const on of ['push', 'pull_request']) {
       const block = new RegExp(`${on}:[\\s\\S]*?paths: \\[([^\\]]*)\\]`).exec(wf)?.[1] || '';
       assert.ok(block.includes(`'${path}'`), `base-platform.yml ${on} paths include ${path}`);

@@ -105,6 +105,24 @@ test('the hero: its picture beside the words (as today) or behind them; no pictu
   assert.match(rule('.hero--behind .hero-copy'), /background: var\(--brand\)/);
 });
 
+// Theme's preview (a preview, not the builder's frame) draws what visitors
+// see: no empty Picture box, no builder's words for a petition that's gone.
+test('only the builder’s frame shows builder-only boxes: an empty Picture, a petition to choose', () => {
+  const pic = [mod('image', 'p1')];
+  const PIC_BOX = /class="picture-empty"|No picture chosen yet/;
+  assert.match(draw({ modules: pic, ctx: { preview: true, edit: true } }), PIC_BOX, 'the builder’s frame: a box saying so');
+  assert.doesNotMatch(draw({ modules: pic, ctx: { preview: true } }), PIC_BOX, 'Theme’s preview: as visitors see it');
+  assert.doesNotMatch(draw({ modules: pic }), PIC_BOX, 'the public site');
+  assert.match(draw({ modules: pic, ctx: { preview: true } }), /class="section tone-paper picture is-empty"/);
+  const gone = [mod('petition', 'pe1', { campaign: 'no-such-petition' })];
+  assert.match(draw({ modules: gone, ctx: { preview: true, edit: true } }), /Choose a petition or pledge for this module\./);
+  for (const ctx of [{ preview: true }, {}]) {
+    const out = draw({ modules: gone, ctx });
+    assert.match(out, /This petition isn’t available any more\./, JSON.stringify(ctx));
+    assert.doesNotMatch(out, /Choose a petition/, JSON.stringify(ctx));
+  }
+});
+
 // ── No empty gaps ──
 test('no empty gaps: a still headline keeps no room for a second line; points fill the row', () => {
   const still = draw({ modules: [mod('hero', 'h1', { words: [] })] });

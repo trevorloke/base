@@ -1,9 +1,10 @@
-// The one kind of request the control centre makes: an unauthenticated GET
-// of a public health check. It goes only to https, and only to a public
-// address: the address a name resolves to is checked when the connection
-// is made (so a name that points at the platform's own network, or at a
-// cloud's metadata address, is refused even if it changed since it was
-// typed). No redirects followed, no cookies, 10 seconds, 16 KB read.
+// The health checks' requests: an unauthenticated GET of a campaign's
+// public health check, with no credentials of any kind (the console's
+// other requests, with a key, are made elsewhere and never through here).
+// It goes only to https, and only to a public address: the address a name
+// resolves to is checked when the connection is made (so a name that
+// points at the platform's own network, or at a cloud's metadata address,
+// is refused even if it changed since it was typed). No redirects followed, no cookies, 10 seconds, 16 KB read.
 // OPS_ALLOW_LOCAL=1 (tests only) also allows http://127.0.0.1.
 import http from 'node:http';
 import https from 'node:https';

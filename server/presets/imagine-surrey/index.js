@@ -244,6 +244,9 @@ export default {
       ['/tracker/:page', '/tracker'],
       ['/volunteer/openings/*', '/volunteer'],
       ['/events/:slug', '/events'],
+      // One event's calendar file: the events' calendar (its old name is
+      // no event here), so a calendar app is given a calendar, not a page.
+      ['/events/:slug/calendar.ics', '/events.ics'],
       ['/neighbourhoods', '/'],
       ['/neighbourhoods/:slug', '/'],
       ['/shop', '/'],
@@ -251,6 +254,7 @@ export default {
       ['/newsletter/*', 'former'],
       ['/api/newsletter/*', 'former'],
       ['/api/tracker/*', 'former'],
+      ['/tracker/feed.xml', 'former'],
       ['/me', 'former'],
       ['/me/*', 'former'],
       ['/api/me/*', 'former'],

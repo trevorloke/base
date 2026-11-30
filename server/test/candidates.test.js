@@ -22,10 +22,10 @@ const tokenOf = (url) => url.split('/join/')[1];
 // PGlite's one connection waits for the write to end).
 const sends = [];
 let mailer;
-const committed = async (to) => {
+const committed = async (to, seat = true) => {
   const db = await getDb();
   const look = db.query(
-    'select 1 from invites where email = $1 and candidate_id is not null and accepted_at is null and expires_at > now()', [to],
+    `select 1 from invites where email = $1 and candidate_id is ${seat ? 'not ' : ''}null and accepted_at is null and expires_at > now()`, [to],
   ).then((r) => r.rows.length > 0);
   return Promise.race([look, new Promise((res) => { setTimeout(() => res(false), 1500); })]);
 };
@@ -56,7 +56,9 @@ before(async () => {
     req.on('end', async () => {
       const msg = JSON.parse(body || '{}');
       const to = Array.isArray(msg.to) ? msg.to[0] : msg.to;
-      sends.push({ to, subject: msg.subject, text: msg.text, committed: await committed(to) });
+      // committed: a seat's invite; plainCommitted: Team's (no seat).
+      const [seat, plain] = await Promise.all([committed(to), committed(to, false)]);
+      sends.push({ to, subject: msg.subject, text: msg.text, committed: seat, plainCommitted: plain });
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ id: `em_${sends.length}` }));
     });
@@ -93,6 +95,35 @@ test('a seat: made and edited by a manager; a race must be one of the slates', a
   assert.equal((await seats())[0].email, own('mo.can@example.org'));
   assert.equal((await vol.action('candidate.save', { name: 'Not Example' })).status, 403, 'managers only');
   assert.equal((await vol.get('/api/candidates')).status, 403);
+});
+
+// Team's own invite (member.invite) sends the same way: after its write.
+test('Team’s invite: the email goes only after the write commits, and the answer says whether it went', async () => {
+  const sent = sends.length;
+  const inv = ok(await mgr.action('member.invite', { email: 'Pat.Team@Example.org', role: 'staff' }));
+  assert.equal(inv.email, 'sent');
+  assert.deepEqual([inv.invite.email, inv.invite.role], ['pat.team@example.org', 'staff']);
+  assert.match(inv.joinUrl, /\/join\/[0-9a-f]{48}$/);
+  assert.equal(sends.length, sent + 1);
+  const mail = sends.at(-1);
+  assert.equal(mail.to, 'pat.team@example.org');
+  assert.equal(mail.subject, 'Join Imagine Surrey on base.win');
+  assert.equal(mail.plainCommitted, true, 'the send came after the invite was committed');
+  assert.ok(mail.text.includes(inv.joinUrl));
+  assert.match(mail.text, / invited you to join Imagine Surrey as staff\./);
+  // A refused invite (already on the team) sends nothing.
+  const again = await mgr.action('member.invite', { email: own('vic.can@example.org'), role: 'staff' });
+  assert.equal(again.status, 409);
+  assert.equal(sends.length, sent + 1);
+  // The mail service down: the invite stands, and the answer says so.
+  const was = process.env.RESEND_API_BASE;
+  process.env.RESEND_API_BASE = 'http://127.0.0.1:9';
+  try {
+    const down = ok(await mgr.action('member.invite', { email: 'pat.team@example.org', role: 'staff' }));
+    assert.notEqual(down.email, 'sent');
+    assert.ok((await (await getDb()).query('select 1 from invites where id = $1 and expires_at > now()', [down.invite.id])).rows[0], 'the new link stands');
+  } finally { process.env.RESEND_API_BASE = was; }
+  ok(await mgr.action('member.cancelInvite', { id: (await mgr.get('/api/team')).json.invites.find((i) => i.email === 'pat.team@example.org').id }));
 });
 
 test('invite: the row is written, the email goes only after the write commits; joining takes the seat', async () => {
