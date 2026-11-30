@@ -38,6 +38,10 @@ export default async function* failingTests(source) {
     // under its own name.
     if (d.details?.type === 'suite') continue;
     if (d.details?.error?.failureType === 'subtestsFailed') continue;
+    // A todo test that throws, or one that skipped itself and then threw,
+    // is not a failure to node --test (exit code 0, '# TODO' / '# SKIP'):
+    // not listed either.
+    if (d.todo !== undefined || d.skip !== undefined) continue;
     failed.push({ file: d.file, line: d.line, names: [...open.slice(0, d.nesting), d.name] });
   }
   if (!failed.length) return;

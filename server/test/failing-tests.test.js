@@ -58,6 +58,29 @@ test('a passing run says nothing more and exits 0', () => {
   assert.doesNotMatch(out, /Failing tests/);
 });
 
+test('a failing todo test, or one skipped as it ran, is not a failure: no list, exit 0', () => {
+  const TODO = [
+    "import { test } from 'node:test';",
+    "test('adds up', () => {});",
+    "test('the walk sheet', { todo: true }, () => { throw new Error('not yet'); });",
+    "test('a turf', async (t) => {",
+    "  await t.test('its doors', { todo: 'later' }, () => { throw new Error('not yet'); });",
+    "  t.todo('its outline');",
+    '});',
+    "test('the map', (t) => { t.skip('no tiles here'); throw new Error('no tiles'); });",
+    '',
+  ].join('\n');
+  const { code, out } = run({ 'd.test.mjs': TODO });
+  assert.equal(code, 0, out);
+  assert.match(out, /^not ok \d+ - the walk sheet # TODO$/m, 'node --test reports it as a todo, not a failure');
+  assert.match(out, /^not ok \d+ - the map # SKIP no tiles here$/m, 'and this one as skipped');
+  assert.doesNotMatch(out, /Failing tests/);
+  // And beside a real failure, only the real one is listed.
+  const both = run({ 'b.test.mjs': FAILING, 'd.test.mjs': TODO });
+  assert.equal(both.code, 1);
+  assert.match(both.out, /# Failing tests \(2\):\n#   b\.test\.mjs:4  the door count\n#   b\.test\.mjs:7  a turf › its doors\n?$/);
+});
+
 test('a file that throws before any test is listed by its own name', () => {
   const { code, out } = run({ 'a.test.mjs': PASSING, 'c.test.mjs': "throw new Error('broken import');\n" });
   assert.equal(code, 1);
