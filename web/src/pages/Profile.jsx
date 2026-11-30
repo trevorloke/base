@@ -15,7 +15,7 @@ import CalendarFeedCard from '../components/CalendarFeed.jsx';
 import GcalCard from '../components/GcalCard.jsx';
 import GoogleCard from '../components/GoogleCard.jsx';
 import '../components/two-step.css';
-import { providerChoice } from './mapView.js';
+import { googleNotice } from './mapView.js';
 import { readProviderPref } from './mapQueries.js';
 
 const ROLE_WORD = { manager: 'Manager', treasurer: 'Treasurer', staff: 'Staff', volunteer: 'Volunteer' };
@@ -38,8 +38,8 @@ export default function Profile() {
       <CalendarFeedCard me={me} />
       <GcalCard me={me} />
       <GoogleCard />
-      {/* Google's notice while Google is the map this phone draws (the person's own pick, else the campaign's). */}
-      <GoogleNotice google={providerChoice(mapQ.data, readProviderPref(me)).google} />
+      {/* Google's notice while Google can be drawn on this phone: the person's own pick (else the campaign's), or Google behind it while it isn't loading. */}
+      <GoogleNotice google={googleNotice(mapQ.data, readProviderPref(me))} />
     </div>
   );
 }

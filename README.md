@@ -1564,7 +1564,7 @@ before it, and the sidebar's room and the map's width come from classes the
 shell sets (`web/src/layout.js`) as well as `:has()`.
 
 **Google Maps** too: a `GOOGLE_MAPS_SERVER_KEY` with the **Map Tiles API**
-enabled offers it (unless `GOOGLE_MAPS_TILES=off`), as `BASE_STADIA_KEY`
+enabled offers it (while `GOOGLE_MAPS_TILES` is unset or `on`), as `BASE_STADIA_KEY`
 offers Stadia Maps; a manager picks the campaign's map in Settings →
 Services → Map background (`GOOGLE_MAPS_TILES=on` makes it Google until one
 is picked), and each person can switch on their own phone (Map → Show →

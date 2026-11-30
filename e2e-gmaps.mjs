@@ -32,8 +32,10 @@
 //      OpenStreetMap · Stadia Maps · Google Maps; a tap is kept on that phone
 //      (a reload keeps it, another phone doesn't have it); a manager's pick in
 //      Settings → Services → Map background is every other phone's map;
-//      Stadia refusing, the map turns to Google by itself and says so; both
-//      refusing, to the free map; with BASE_STADIA_KEY gone, no Stadia.
+//      Stadia refusing, the map turns to Google by itself and says so; Google
+//      then stopping too (503, its daily ceiling), the free map one tap away
+//      (never a tap back to Google); both refusing, to the free map; with
+//      BASE_STADIA_KEY gone, no Stadia.
 //      (Stadia's tiles come from page.route, like the free map's.)
 //
 //   (cd web && npm run build) && node e2e-gmaps.mjs     (ports PORT, PORT+1, PORT+2; PORT default 5340)
@@ -815,6 +817,26 @@ if (want('E')) {
   await until(async () => (await drawnFrom(vp)) === 'google', 20000);
   const note4 = await until(async () => words(vp, '.map-tilenote'), 4000);
   check('E4: Stadia refusing — Google drawn by itself, "Stadia Maps isn’t loading — showing Google Maps"', (await drawnFrom(vp)) === 'google' && /Stadia Maps isn’t loading — showing Google Maps/.test(note4), JSON.stringify({ drawn: await drawnFrom(vp), note4 }));
+  // E4b. Then Google stops too (its daily ceiling: /tiles answers 503): back
+  // on Stadia, still refusing, the chain is asked again — the free map
+  // answers, one tap away; never a tap back to Google, which just stopped.
+  const ceiling = (r) => r.fulfill({ status: 503, headers: { 'retry-after': '3600' }, body: 'limit' });
+  await vp.context().route(/\/tiles\/\d+\/\d+\/\d+\.png/, ceiling);
+  for (let i = 0; i < 2; i += 1) {
+    await vp.$eval('.leaflet-control-zoom-in', (el) => el.click());
+    await sleep(900);
+  }
+  const btn4b = await until(async () => { const t = await words(vp, '.map-tilenote .map-tilenote__btn:not(.map-tilenote__why)'); return /Try/.test(t) ? t : null; }, 25000);
+  check('E4b: Stadia, then Google stopping — the note offers the free map, not Google', /Try Free map/.test(btn4b || '') && !/Google/.test(btn4b || ''), JSON.stringify({ btn4b, note: await words(vp, '.map-tilenote'), drawn: await drawnFrom(vp) }));
+  await vp.click('.map-tilenote .map-tilenote__btn:not(.map-tilenote__why)').catch(() => {});
+  await until(async () => (await drawnFrom(vp)) === 'free', 10000);
+  // Its streets come, and it stays: a fallback is never made the pick (that
+  // would draw Stadia's tiles again, still refusing).
+  await sleep(5000);
+  const after4b = { drawn: await drawnFrom(vp), note: await words(vp, '.map-tilenote'), pick: await vp.evaluate(() => Object.entries(localStorage).filter(([k]) => /map:view$/.test(k)).map(([, v]) => v)) };
+  check('E4b: one tap — the free map drawn, and it stays (not made the pick)', after4b.drawn === 'free' && !after4b.pick.includes('free') && !/isn’t loading/.test(after4b.note), JSON.stringify(after4b));
+  await vp.screenshot({ path: `${SHOTS}/E-stadia-google-free.png` });
+  await vp.context().unroute(/\/tiles\/\d+\/\d+\/\d+\.png/, ceiling);
   // E5. Both refusing: the free map.
   g.tiles = 'billing';
   const vp2 = await pageIn(await sized(s.vol, PHONE), 'E5');

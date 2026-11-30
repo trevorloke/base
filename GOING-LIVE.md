@@ -145,6 +145,13 @@ it in Settings → Services → Map background (or with `GOOGLE_MAPS_TILES=on`).
 `GOOGLE_MAPS_TILES=off` keeps Google's map from being offered while its key
 is set for address lookup (§5, *The street map*). Google's map is not kept
 on phones for no-signal areas.
+**If `GOOGLE_MAPS_SERVER_KEY` is set on a service and the owner has not yet
+chosen to offer Google's map, set `GOOGLE_MAPS_TILES=off` on that service
+before this release goes there.** From this release, a Google key with
+`GOOGLE_MAPS_TILES` unset offers Google's map: every volunteer can switch to
+it, the map turns to it when another provider isn't loading, and each of
+those tiles is billed to the campaign's Google account. Before this release,
+the same settings kept Google's map off.
 For staging, with no synced Blueprint: set base-win-staging → Environment →
 `BASE_CANDIDATES` to the exact line in `render.yaml`'s staging block (the
 made-up Avendrel, Brindlemoor and Castramont). The sample saves those three
@@ -387,7 +394,7 @@ Then, as each one is ready:
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | from Twilio; for texts to a list in Canada the number should be a verified toll-free number or a short code (INTEGRATIONS.md). Staging: test credentials or unset, never a client's (section 0) | texting and calling through the campaign's number, SMS shift alerts; without them the phone's own apps are used |
 | `GEOCODER` | leave unset (`bc`, the free BC Address Geocoder). `google` is no longer used for pins (Google's terms): take `GEOCODER=google` and `GEOCODER_FALLBACK=google` away | placing people on the map |
 | `GOOGLE_MAPS_SERVER_KEY` | a Google Cloud key with application restriction **None** and API restriction to Map Tiles API and Places API (New) — not a *Websites* key, not an IP restriction on Render (§5, Recipe B). Staging: base.win's own key with a daily ceiling set, or unset, never a client's (section 0). With the key, Google's map is offered (each person may switch to it); it is the campaign's map only once a manager picks it in Settings → Services → Map background | Google's map (offered; the campaign's when picked); Google's address suggestions when turned on |
-| `GOOGLE_MAPS_TILES` | leave unset: with the key, Google is offered and a manager picks the campaign's map. `off`: Google's map never offered (the key kept for address suggestions). `on`: Google is the campaign's map until a manager picks one (`GOOGLE_MAPS_TILE_TYPE` roadmap, satellite or terrain). Google's tiles are not kept on phones for no-signal areas (Google's terms) | the map's background |
+| `GOOGLE_MAPS_TILES` | leave unset: with the key, Google is offered and a manager picks the campaign's map. `off`: Google's map never offered (the key kept for address suggestions); any other word also keeps it off, and is said on the map's sheet. `on`: Google is the campaign's map until a manager picks one (`GOOGLE_MAPS_TILE_TYPE` roadmap, satellite or terrain). Google's tiles are not kept on phones for no-signal areas (Google's terms) | the map's background |
 | `GOOGLE_TILES_DAILY_MAX` | leave unset (no ceiling), or tiles a day after which phones turn to the free map until the campaign's midnight | a cap on Google's map costs |
 | `GOOGLE_TRANSLATE_KEY` | a **separate** key in the same Google Cloud project, API restriction **Cloud Translation API** only, application restriction None; set a project quota on Cloud Translation "Characters per day" of 300,000 as a backstop. Then press Settings → Services → Translation → Check translation on the service that holds the key: production for a client's key. Staging: base.win's own key, or unset, never a client's (section 0) | the website in Punjabi and Chinese (SITE.md "Languages") |
 | `ADDRESS_SUGGEST` | leave unset (the B.C. service suggests addresses, never Google). `google` only after counsel's or Google's written yes and with Google's logo in the build (§5, Recipe B) | Google's address suggestions as you type |
@@ -703,7 +710,7 @@ key is set in Render; the keys stay in Render, never in base.win's database:
 |---|---|---|
 | The free map (OpenStreetMap; CARTO's *Clean* with `BASE_TILE_CARTO_KEY`) | always | none |
 | Stadia Maps (Recipe A) | `BASE_STADIA_KEY` is set (or the older `BASE_TILE_PROVIDER=stadia`) | `BASE_STADIA_KEY`: phones see it in the tile address |
-| Google Maps (Recipe B) | `GOOGLE_MAPS_SERVER_KEY` is set and `GOOGLE_MAPS_TILES` is not `off` | `GOOGLE_MAPS_SERVER_KEY`: never leaves the server |
+| Google Maps (Recipe B) | `GOOGLE_MAPS_SERVER_KEY` is set and `GOOGLE_MAPS_TILES` is unset or `on` (`off`, or any word it doesn't understand, keeps it off) | `GOOGLE_MAPS_SERVER_KEY`: never leaves the server |
 
 - **The campaign's map:** a manager picks it in **Settings → Services → Map
   background** (*The campaign's street map:* OpenStreetMap · Stadia Maps ·
@@ -1129,6 +1136,9 @@ The control centre is not set up until these are done, in this order:
    Before this Promote, do the release check in section 0 on `base-win`
    (`DATABASE_URL` set; `GOOGLE_MAPS_TILES` not `on` unless the
    owner chose Google — the map is picked in Settings → Services now;
+   if `GOOGLE_MAPS_SERVER_KEY` is set and the owner has not chosen to offer
+   Google's map, set `GOOGLE_MAPS_TILES=off` first, or every volunteer is
+   offered Google's billed map the moment this Promote lands;
    `BASE_PUBLIC_URL` is `https://imaginesurrey.base.win`) and
    run it outside canvassing hours (section 1, step 3).
 5. In the control centre: **base.win’s key** → **Copy**. Paste it as

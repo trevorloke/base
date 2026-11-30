@@ -33,7 +33,7 @@ import { apiGet, initials } from '../api.js';
 import { DEFAULT_TILES, openHome, safeAttribution, useHomeView } from '../components/tiles.js';
 import { NoSignal, noSignal } from '../components/NoSignal.jsx';
 import { frameOf } from './dashFrame.js';
-import { isGoogleUrl } from './mapView.js';
+import { freeOverGoogle } from './mapView.js';
 import { OUTCOME_LABEL } from '../components/RatingButtons.jsx';
 import './dashboard.css';
 import { adminHref } from '../mode.js';
@@ -95,9 +95,10 @@ export default function Dashboard() {
   });
   const tilesQ = useQuery({ queryKey: ['mapConfig'], queryFn: () => apiGet('/map/config'), staleTime: 10 * 60_000, retry: 1 });
   // Never Google's billed tiles here (as the front page's map): over Google,
-  // the free map the config always offers beside it.
-  let tiles = tilesQ.data?.tiles || (tilesQ.isError ? DEFAULT_TILES : null);
-  if (tiles && isGoogleUrl(tiles.url)) tiles = (tilesQ.data?.views ?? []).find((v) => v.fallback) || DEFAULT_TILES;
+  // the free map the config always offers beside it — never Stadia's, listed
+  // before it where Stadia is offered too (mapView.js freeOverGoogle).
+  const baseTiles = tilesQ.data?.tiles || (tilesQ.isError ? DEFAULT_TILES : null);
+  const tiles = baseTiles ? freeOverGoogle(baseTiles, tilesQ.data?.views) || DEFAULT_TILES : null;
   const d = q.data;
   const [sel, setSel] = useState(null); // user id picked in the field list
 

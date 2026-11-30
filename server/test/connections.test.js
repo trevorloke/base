@@ -307,6 +307,48 @@ test('Google’s map row: a key alone keeps the free row; on with the key and =o
   assert.doesNotMatch(JSON.stringify(await list()), /gkey/);
 });
 
+test('the map background’s Check is about the campaign’s own map: Stadia picked, Google’s key set — Stadia named, Google said apart', async () => {
+  for (const k of ['GOOGLE_MAPS_TILES', 'GOOGLE_MAPS_SERVER_KEY', 'BASE_TILE_PROVIDER', 'BASE_TILE_KEY']) delete process.env[k];
+  process.env.BASE_STADIA_KEY = 'sk';
+  process.env.GOOGLE_MAPS_SERVER_KEY = 'gkey';
+  resetTiles();
+  try {
+    ok(await mgr.action('map.provider', { provider: 'stadia' }));
+    assert.equal(byKey(await list()).tiles.name, 'Map background (Stadia Maps)');
+    let c = await check('tiles');
+    assert.equal(c.ok, true, JSON.stringify(c));
+    assert.match(c.said, /^Stadia Maps’ tiles come straight to each phone/);
+    assert.match(c.said, / · Google Maps, offered beside it: answering$/);
+    // Google refusing: the campaign's map still works — the row stays green; Google's words are said apart.
+    refuse = true;
+    resetTiles();
+    c = await check('tiles');
+    assert.equal(c.ok, true, JSON.stringify(c));
+    assert.match(c.said, /^Stadia Maps’ tiles come straight to each phone · Google Maps, offered beside it: Billing isn’t turned on/);
+    assert.match(c.todo, /^Google said: “This API method requires billing/);
+    assert.doesNotMatch(JSON.stringify(c), /gkey|api_key/);
+    refuse = false;
+    // No Google key: nothing asked of Google.
+    delete process.env.GOOGLE_MAPS_SERVER_KEY;
+    resetTiles();
+    const before = seen.filter((s) => s.host === 'tile.googleapis.com').length;
+    c = await check('tiles');
+    assert.deepEqual([c.ok, c.said], [true, 'Stadia Maps’ tiles come straight to each phone']);
+    assert.equal(seen.filter((s) => s.host === 'tile.googleapis.com').length, before);
+    // Google picked: its probe is the verdict, as before.
+    process.env.GOOGLE_MAPS_SERVER_KEY = 'gkey';
+    ok(await mgr.action('map.provider', { provider: 'google' }));
+    resetTiles();
+    assert.deepEqual([(await check('tiles')).said], ['Working · Google Map Tiles answering']);
+  } finally {
+    refuse = false;
+    await mgr.action('map.provider', { provider: null });
+    delete process.env.BASE_STADIA_KEY;
+    delete process.env.GOOGLE_MAPS_SERVER_KEY;
+    resetTiles();
+  }
+});
+
 test('the Places row: off by default (its Check still tests the key), on, logo missing, missing key, paused with Google’s words; GEOCODER=google retired', async () => {
   const { _setPlacesLogoForTest, _resetPlacesForTest } = await import('../lib/places.js');
   process.env.GOOGLE_MAPS_SERVER_KEY = 'gkey';

@@ -1330,8 +1330,10 @@ comes back, or asks if words were typed meanwhile).
   (a reload keeps it; the same person's other phone doesn't have it);
   **Settings → Services → Map background** offers the same three, and a
   manager's pick is every other phone's map; Stadia refusing, the map turns
-  to Google by itself (*Stadia Maps isn’t loading — showing Google Maps*),
-  both refusing, to the free map; without `BASE_STADIA_KEY` Stadia isn't
+  to Google by itself (*Stadia Maps isn’t loading — showing Google Maps*);
+  Google then stopping too (503, its daily ceiling), *Try Free map* is one
+  tap away and the free map stays once tapped (never made the pick); both
+  refusing, to the free map; without `BASE_STADIA_KEY` Stadia isn't
   offered. The rules alone: `server/test/mapprovider.test.js` (what is
   offered, the campaign's pick, `map.provider`) and
   `server/test/mapprovider-view.test.js` (each phone's pick, the order the

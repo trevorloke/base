@@ -11,10 +11,13 @@ import assert from 'node:assert/strict';
 import { freshDb, Client } from './helpers.js';
 import { app } from '../index.js';
 import { getDb } from '../db/client.js';
-import { TILE_DEFAULTS, providerTiles, offeredProviders, campaignProvider } from '../ext/offline/index.js';
+import { OLD_SETTINGS } from '@base-win/shared/old-names';
+import { TILE_DEFAULTS, providerTiles, offeredProviders, campaignProvider, providerLabel } from '../ext/offline/index.js';
 
+// The older names come from the table (shared/old-names.js): never written here.
+const OLD_PROVIDER = OLD_SETTINGS.BASE_TILE_PROVIDER;
 const NAMES = ['BASE_STADIA_KEY', 'BASE_TILE_PROVIDER', 'BASE_TILE_KEY', 'BASE_TILE_URL', 'BASE_TILE_CARTO_KEY', 'BASE_TILE_CLEAN',
-  'GOOGLE_MAPS_SERVER_KEY', 'GOOGLE_MAPS_TILES', 'STARBASE_TILE_PROVIDER', 'STARBASE_TILE_KEY'];
+  'GOOGLE_MAPS_SERVER_KEY', 'GOOGLE_MAPS_TILES', OLD_PROVIDER, OLD_SETTINGS.BASE_TILE_KEY];
 const saved = Object.fromEntries(NAMES.map((k) => [k, process.env[k]]));
 const setEnv = (vars) => {
   for (const k of NAMES) delete process.env[k];
@@ -44,17 +47,37 @@ before(async () => {
   }
 });
 
+// First in this file: the log keeps each line once per process.
+test('Google on and working: no log line says its key is missing, and no setting is called ignored', () => {
+  const warns = [];
+  const realWarn = console.warn;
+  console.warn = (...a) => { warns.push(a.join(' ')); };
+  try {
+    const t = providerTiles({ GOOGLE_MAPS_SERVER_KEY: 'gk', GOOGLE_MAPS_TILES: 'on', BASE_TILE_PROVIDER: 'stadia' });
+    assert.ok(t.google && t.stadia);
+    offeredProviders({ GOOGLE_MAPS_SERVER_KEY: 'gk', GOOGLE_MAPS_TILES: 'on' });
+  } finally { console.warn = realWarn; }
+  assert.deepEqual(warns.filter((w) => /GOOGLE_MAPS/.test(w)), [], 'Google is set up: nothing to say about it');
+});
+
 test('offered: the free map always; Stadia with BASE_STADIA_KEY (or the older BASE_TILE_PROVIDER=stadia); Google with its key unless GOOGLE_MAPS_TILES=off', () => {
   assert.deepEqual(offeredProviders({}), ['osm']);
   assert.deepEqual(offeredProviders({ BASE_STADIA_KEY: ' sk ' }), ['osm', 'stadia']);
   assert.deepEqual(offeredProviders({ BASE_STADIA_KEY: '   ' }), ['osm'], 'a blank key is no key');
   assert.deepEqual(offeredProviders({ BASE_TILE_PROVIDER: 'stadia' }), ['osm', 'stadia'], 'domain authentication: no key needed');
-  assert.deepEqual(offeredProviders({ STARBASE_TILE_PROVIDER: 'stadia' }), ['osm', 'stadia'], 'the older name keeps working');
+  assert.deepEqual(offeredProviders({ [OLD_PROVIDER]: 'stadia' }), ['osm', 'stadia'], 'the older name keeps working');
   assert.deepEqual(offeredProviders({ GOOGLE_MAPS_SERVER_KEY: 'gk' }), ['osm', 'google']);
   for (const off of ['off', '0', 'no', 'false', ' OFF ']) {
     assert.deepEqual(offeredProviders({ GOOGLE_MAPS_SERVER_KEY: 'gk', GOOGLE_MAPS_TILES: off }), ['osm'], off);
   }
   assert.deepEqual(offeredProviders({ GOOGLE_MAPS_TILES: 'on' }), ['osm'], 'on with no key: not offered');
+  // Only unset or a yes offers it: a word it doesn't understand (meant as a no, or not) keeps Google's billed map off, as before.
+  for (const odd of ['disabled', 'none', 'never', 'yes please']) {
+    assert.deepEqual(offeredProviders({ GOOGLE_MAPS_SERVER_KEY: 'gk', GOOGLE_MAPS_TILES: odd }), ['osm'], odd);
+  }
+  for (const yes of ['on', '1', 'true', 'yes', ' On ', '', '  ']) {
+    assert.deepEqual(offeredProviders({ GOOGLE_MAPS_SERVER_KEY: 'gk', GOOGLE_MAPS_TILES: yes }), ['osm', 'google'], JSON.stringify(yes));
+  }
   assert.deepEqual(offeredProviders({ GOOGLE_MAPS_SERVER_KEY: 'gk', BASE_STADIA_KEY: 'sk' }), ['osm', 'stadia', 'google']);
 
   // Each one's tiles: the key in Stadia's address (phones see it, as Stadia's browser keys are used); Google's through the server.
@@ -69,6 +92,31 @@ test('offered: the free map always; Stadia with BASE_STADIA_KEY (or the older BA
   assert.deepEqual([pre.stadia.url, pre.osm.url], [`${STADIA}?api_key=old`, TILE_DEFAULTS.url]);
   assert.equal(providerTiles({ BASE_TILE_PROVIDER: 'stadia', BASE_TILE_KEY: 'old', BASE_STADIA_KEY: 'new' }).stadia.url, `${STADIA}?api_key=new`);
   assert.equal(providerTiles({ BASE_TILE_PROVIDER: 'stadia' }).stadia.url, STADIA);
+});
+
+test('BASE_TILE_PROVIDER=stadia with BASE_TILE_URL: the address wins — the campaign’s own provider, named by its address, alone (no Stadia from the preset, no OpenStreetMap beside it)', async () => {
+  const OWN = 'https://tiles.example/{z}/{x}/{y}.png';
+  const env = { BASE_TILE_PROVIDER: 'stadia', BASE_TILE_URL: OWN };
+  assert.deepEqual(offeredProviders(env), ['osm']);
+  const t = providerTiles(env);
+  assert.equal(t.osm.url, OWN);
+  assert.equal(t.stadia, undefined);
+  assert.equal(providerLabel('osm', env), 'tiles.example');
+  assert.equal(campaignProvider(null, env), 'osm');
+  // An address on Stadia itself (another of its styles) is still Stadia's, beside the free map.
+  const style = 'https://tiles.stadiamaps.com/tiles/outdoors/{z}/{x}/{y}{r}.png';
+  const st = providerTiles({ BASE_TILE_PROVIDER: 'stadia', BASE_TILE_URL: style });
+  assert.deepEqual([st.stadia?.url, st.osm.url], [style, TILE_DEFAULTS.url]);
+  // With BASE_STADIA_KEY as well, Stadia is offered by its key, beside the campaign's own.
+  assert.deepEqual(offeredProviders({ ...env, BASE_STADIA_KEY: 'sk' }), ['osm', 'stadia']);
+  assert.equal(providerTiles({ ...env, BASE_STADIA_KEY: 'sk' }).osm.url, OWN);
+  // What every phone reads: the campaign's own tiles, nothing to turn to, no choice.
+  setEnv(env);
+  const cfg = (await vol.get('/api/map/config')).json;
+  assert.deepEqual([cfg.provider, cfg.tiles.url, cfg.views], ['osm', OWN, undefined]);
+  assert.deepEqual(cfg.providers.map((p) => [p.key, p.label, p.views]), [['osm', 'tiles.example', undefined]]);
+  assert.ok(!JSON.stringify(cfg).includes(TILE_DEFAULTS.url), 'no OpenStreetMap address anywhere');
+  setEnv({});
 });
 
 test('the campaign’s default: the manager’s pick while it is offered, else what the settings say (Google with =on, the older Stadia preset, else the free map)', () => {

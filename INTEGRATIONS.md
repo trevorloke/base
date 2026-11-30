@@ -604,7 +604,8 @@ the other keyed provider, then the free map — the first that answers
 (GOING-LIVE.md §5, *The street map*).
 
 - **Google Maps:** offered with `GOOGLE_MAPS_SERVER_KEY` set (Map Tiles API
-  enabled, above), unless `GOOGLE_MAPS_TILES=off`; `GOOGLE_MAPS_TILES=on`
+  enabled, above), while `GOOGLE_MAPS_TILES` is unset or `on` (`off`, or a
+  word it doesn't understand, keeps it off); `GOOGLE_MAPS_TILES=on`
   makes it the campaign's map until a manager picks one.
   Phones don't keep Google's map for no-signal areas. `GOOGLE_MAPS_TILE_TYPE` roadmap |
   satellite | terrain (the standard look; each person can switch to the

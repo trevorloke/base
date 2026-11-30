@@ -52,7 +52,7 @@ import BuildingSheet, { GONE_LINE, buildingKey, mapDoorKey, nextUnit, rowMark, s
 import { nextAtHouse } from '../components/DoorSwitch.jsx';
 import { firstToKnock, houseDoorState, keptFor, serverStates } from '../components/houseState.js';
 import '../components/buildings.css';
-import { DOT_ZOOM, LONE_PIN_ZOOM, PIN_ZOOM, MARK, markTheme, TILE_WAIT_MS, boxesMeet, css, cellOf, cellsFrom, defaultLook, dotsFrom, drawnFor, firstAnswering, inBox, mapLooks, pickLook, providerChoice, providerOptions, pinBox, placingPoll, rowsBudget, squareBox, streetMove, tagBox, tileAt, tileHealth, tileHost, TURF_COLORS, turfColor, viewBox } from './mapView.js';
+import { DOT_ZOOM, LONE_PIN_ZOOM, PIN_ZOOM, MARK, markTheme, TILE_WAIT_MS, boxesMeet, css, cellOf, cellsFrom, defaultLook, dotsFrom, drawnFor, firstAnswering, inBox, mapLooks, pickLook, providerChoice, providerOptions, pinBox, placingPoll, rowsBudget, squareBox, streetMove, tagBox, tappedKeeps, tileAt, tileHealth, tileHost, TURF_COLORS, turfColor, viewBox } from './mapView.js';
 import { askNotice, forgetNotice, knownNotice } from './tileProbe.js';
 import { TURFS_OUTLINE, TURFS_WHOLE, VIEW_PREF, readProviderPref, readViewPref, tellServiceWorker, writeProviderPref } from './mapQueries.js';
 import { useSharePref } from '../components/ShareLocation.js';
@@ -1625,8 +1625,13 @@ export default function MapPage() {
   // A look tapped from the note is theirs once its streets come: a whole
   // view of them, most loaded (one tile through a flicker is not that).
   const tappedCame = Boolean(tapped && drawnAuto && street.settled && street.any && !street.down);
+  // A look the map turns to (the other provider, the free map) is never a
+  // pick: it stays for the visit, as one gone to by itself (mapView.js
+  // tappedKeeps) — made the pick, the pick's own tiles, not loading, again.
   useEffect(() => {
-    if (tappedCame) setView(drawnAuto);
+    if (!tappedCame) return;
+    if (tappedKeeps(drawnAuto, views) === 'pick') setView(drawnAuto);
+    else { fellBack = { from: viewPick, to: drawnAuto }; setTapped(false); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tappedCame]);
   useEffect(() => {

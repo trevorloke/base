@@ -355,6 +355,14 @@ export const streetMove = ({ down, onAuto, other, asked, switched }) => {
   if (asked === 'yes') return switched ? 'try-other' : 'switch';
   return 'try-again';
 };
+// A look tapped from "The street map isn’t loading", once its streets come:
+// 'pick' — the person's pick from then on (a look of the provider's own, such
+// as Muted) — or 'visit' — a look the map turns to (a fallback: the other
+// provider, the free map), which can never be a pick: it stays for the
+// visit, as one the map went to by itself, and the pick is asked again
+// every minute (Map.jsx). Made a pick, it would draw the pick's own tiles —
+// the ones not loading.
+export const tappedKeeps = (key, views = []) => ((views || []).some((v) => v.key === key && v.fallback) ? 'visit' : 'pick');
 
 // Where a tile address points, in a word a person (or a screenshot) can
 // read: its host — never the whole address, which may carry a key. '' for
@@ -434,6 +442,14 @@ export const providerChoice = (cfg, pick) => {
   if (!p) return { key: null, tiles: cfg?.tiles, views: cfg?.views, standardLabel: cfg?.standardLabel, google: cfg?.google };
   return { key: p.key, tiles: p.tiles, views: p.views, standardLabel: p.standardLabel, google: { ...(cfg.google || {}), tiles: p.key === 'google' } };
 };
+// Google's notice (components/GoogleNotice.jsx, Your profile) for this
+// phone: { tiles, places } — tiles while Google can be drawn here, picked or
+// turned to by itself while the pick isn't loading (a fallback of the pick).
+export const googleNotice = (cfg, pick) => {
+  const p = providerChoice(cfg, pick);
+  if (!p.key) return p.google;
+  return { ...p.google, tiles: p.google.tiles || (p.views || []).some((v) => v.fallback && v.key === 'google') };
+};
 // Show → Map's providers: only where there are two or more to switch between.
 export const providerOptions = (cfg) => {
   const list = Array.isArray(cfg?.providers) ? cfg.providers : [];
@@ -449,6 +465,15 @@ export const firstAnswering = async (looks, ask) => {
   return null;
 };
 
+// The small maps' rule (the front page's, Activity's): over Google's tiles,
+// the free map beside them (the fallback keyed 'free' — never Stadia's,
+// which may be listed before it), else null; any other tiles as they are.
+export const freeOverGoogle = (tiles, views = []) => {
+  if (!tiles) return null;
+  if (!isGoogleUrl(tiles.url)) return tiles;
+  return (views || []).find((v) => v.fallback && v.key === 'free') || null;
+};
+
 // The front page's map (components/MapWindow.jsx): the look the Map would
 // open on (the saved pick, else defaultLook), shade and all — but never
 // Google's billed tiles: the front page is opened far more often than the
@@ -461,8 +486,7 @@ export const firstAnswering = async (looks, ask) => {
 export const frontTiles = ({ views = [], baseTiles = null, savedPick = null }) => {
   const pick = savedPick ?? defaultLook(views);
   const { providerView } = pickProvider({ views, viewPick: pick, baseUrl: baseTiles?.url });
-  let t = providerView || baseTiles;
-  if (t && isGoogleUrl(t.url)) t = views.find((v) => v.fallback && v.key === 'free') || views.find((v) => v.fallback && !isGoogleUrl(v.url)) || null;
+  const t = freeOverGoogle(providerView || baseTiles, views);
   if (!t?.url) return null;
   return { url: t.url, attribution: t.attribution, maxZoom: t.maxZoom, shade: pick === 'muted' || pick === 'dark' ? pick : null };
 };

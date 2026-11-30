@@ -52,10 +52,12 @@ export const googleTilesSetting = (env = process.env) => {
 export const googleTilesOn = (env = process.env) => googleTilesSetting(env) === 'on' && Boolean(googleKey(env));
 // Google's map offered on the phones (each person may switch to it, or the
 // map turns to it while another isn't loading): the key set, and
-// GOOGLE_MAPS_TILES not a deliberate no. =on also makes it the campaign's
-// map until a manager picks one (ext/offline campaignProvider).
-const SAID_NO = ['0', 'false', 'no', 'off'];
-export const googleTilesOffered = (env = process.env) => Boolean(googleKey(env)) && !SAID_NO.includes(String(env.GOOGLE_MAPS_TILES ?? '').trim().toLowerCase());
+// GOOGLE_MAPS_TILES unset or a yes. A value it doesn't understand keeps
+// Google's billed map off, as before this setting offered it (and is said on
+// the map's sheet: ext/offline). =on also makes it the campaign's map until a
+// manager picks one (ext/offline campaignProvider).
+export const googleTilesOffered = (env = process.env) => Boolean(googleKey(env))
+  && (String(env.GOOGLE_MAPS_TILES ?? '').trim() === '' || googleTilesSetting(env) === 'on');
 // "Google Maps" in words where the map has no room for Google's logo (its
 // tile policy allows the text where space is limited); the live credit for
 // the view on screen is creditFor(), below.

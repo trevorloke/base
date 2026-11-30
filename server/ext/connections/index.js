@@ -385,14 +385,22 @@ const CHECKS = {
   },
   // Google: one live session and tile (lib/gtiles.js), its own words when it
   // refuses. The free maps come straight to each phone: nothing to ask here.
-  // Google is asked whenever its map is offered (a person may switch to it).
+  // The verdict is about the map the row names (the campaign's). Where
+  // Google is offered beside another (a person may switch to it, the map may
+  // turn to it), Google is asked too and its answer said apart: a Google
+  // refusal never turns a working Stadia or free map red.
   tiles: async (db, ws, base, ctx) => {
     const settings = ctx?.workspace?.settings;
-    if (!googleTiles(settings) && !googleTilesOffered()) {
+    if (!googleTiles(settings)) {
       const { source, free } = freeTiles(settings);
       // Only the free default needs the pointer to choosing a provider.
       const whose = source === FREE_BOTH ? 'OpenStreetMap’s and CARTO’s' : `${source}${source.endsWith('s') ? '’' : '’s'}`;
-      return { ok: true, said: `${whose} tiles come straight to each phone${free ? ' · to choose a provider, see Going live §5' : ''}` };
+      const said = `${whose} tiles come straight to each phone${free ? ' · to choose a provider, see Going live §5' : ''}`;
+      if (!googleTilesOffered()) return { ok: true, said };
+      const r = await probeTiles();
+      if (r.ok) return { ok: true, said: `${said} · Google Maps, offered beside it: answering` };
+      const g = refusedBy(r);
+      return { ok: true, said: `${said} · Google Maps, offered beside it: ${g.said}`, ...(g.todo ? { todo: g.todo } : {}) };
     }
     if (!googleKey()) return { ok: false, said: 'GOOGLE_MAPS_SERVER_KEY isn’t set', todo: 'See Going live §5, Recipe B step 6.' };
     const r = await probeTiles();

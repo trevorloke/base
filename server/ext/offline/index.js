@@ -42,9 +42,12 @@
 // is set on this server — the free map always:
 //   Stadia   BASE_STADIA_KEY (phones see it in the tile address, as with
 //            BASE_TILE_KEY), or BASE_TILE_PROVIDER=stadia (Stadia told the
-//            campaign's addresses; it is then the default too)
-//   Google   GOOGLE_MAPS_SERVER_KEY (never leaves the server), unless
-//            GOOGLE_MAPS_TILES=off; =on makes it the default
+//            campaign's addresses; it is then the default too) — unless a
+//            BASE_TILE_URL elsewhere wins over that preset: then that address
+//            is the campaign's own provider, alone
+//   Google   GOOGLE_MAPS_SERVER_KEY (never leaves the server), with
+//            GOOGLE_MAPS_TILES unset or on (off, or a word it doesn't
+//            understand, keeps it off); =on makes it the default
 // A manager picks the campaign's default among them (Settings → Services →
 // Map background: map.provider, kept as one word in the campaign's settings
 // — map.provider — never a key); no pick, or one no longer offered, and it
@@ -129,7 +132,7 @@ const ownTiles = (env = process.env) => {
   // (nothing set up, nothing wrong); on without a key, or a value that isn't
   // a yes or a no, is said on the map's sheet.
   const google = googleTilesSetting(env);
-  if (google === 'on') {
+  if (google === 'on' && !googleKey(env)) {
     out.ignored.push('google');
     warnOnce('GOOGLE_MAPS_TILES=1 needs GOOGLE_MAPS_SERVER_KEY — using OpenStreetMap');
   } else if (google === 'unknown') {
@@ -226,9 +229,13 @@ export const PROVIDERS = Object.freeze(['osm', 'stadia', 'google']);
 export const PROVIDER_LABEL = Object.freeze({ osm: 'OpenStreetMap', stadia: 'Stadia Maps', google: 'Google Maps' });
 const plain = ({ url, attribution, maxZoom }) => ({ url, attribution, maxZoom });
 // → { osm, stadia?, google? }: each offered provider's tiles { url, attribution, maxZoom }.
+// The older Stadia preset counts as Stadia only while its tiles are Stadia's:
+// a BASE_TILE_URL elsewhere wins over it (as tileConfig), and is then the
+// campaign's own provider, alone, under 'osm' (named by its address).
+const stadiaPresetOn = (env, own = ownTiles(env)) => presetOf(env) === 'stadia' && tileSource(own.url) === 'Stadia Maps';
 export const providerTiles = (env = process.env) => {
   const own = ownTiles(env);
-  const stadiaPreset = presetOf(env) === 'stadia';
+  const stadiaPreset = stadiaPresetOn(env, own);
   const out = { osm: stadiaPreset ? { ...TILE_DEFAULTS } : plain(own) };
   if (stadiaPreset) out.stadia = plain(own);
   else if (stadiaKeyOf(env)) {
@@ -248,7 +255,7 @@ const parse = (v) => {
   try { return JSON.parse(v); } catch { return {}; }
 };
 // The settings' own default: Google with =on and its key, the older Stadia preset, else the free map.
-export const envProvider = (env = process.env) => (googleTilesOn(env) ? 'google' : presetOf(env) === 'stadia' ? 'stadia' : 'osm');
+export const envProvider = (env = process.env) => (googleTilesOn(env) ? 'google' : stadiaPresetOn(env) ? 'stadia' : 'osm');
 // The campaign's default: the manager's pick (workspaces.settings.map.provider)
 // while it is offered, else the settings' own.
 export const campaignProvider = (settings, env = process.env) => {
@@ -258,7 +265,7 @@ export const campaignProvider = (settings, env = process.env) => {
 // Why a provider can't be picked: its key, by name.
 const NOT_OFFERED = {
   stadia: 'Stadia Maps isn’t set up on this server: set BASE_STADIA_KEY in Render first (Going live §5, Recipe A)',
-  google: 'Google Maps isn’t set up on this server: set GOOGLE_MAPS_SERVER_KEY in Render first, and not GOOGLE_MAPS_TILES=off (Going live §5, Recipe B)',
+  google: 'Google Maps isn’t set up on this server: set GOOGLE_MAPS_SERVER_KEY in Render first, with GOOGLE_MAPS_TILES unset or on (Going live §5, Recipe B)',
 };
 
 // One provider as the map reads it: its tiles, the other looks a person can

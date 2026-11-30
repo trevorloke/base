@@ -5,7 +5,7 @@
 // other keyed provider, then the free map: the first of them that answers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { providerChoice, providerOptions, pickLook, firstAnswering, frontTiles } from '../../web/src/pages/mapView.js';
+import { providerChoice, providerOptions, pickLook, firstAnswering, frontTiles, tappedKeeps, freeOverGoogle, googleNotice } from '../../web/src/pages/mapView.js';
 
 const OSM = { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: 'OSM', maxZoom: 19 };
 const STADIA = { url: 'https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png?api_key=k', attribution: 'Stadia', maxZoom: 20 };
@@ -86,4 +86,48 @@ test('the front page’s map, over Google, is the free map — never Stadia’s 
   assert.deepEqual(frontTiles({ views: g.views, baseTiles: g.tiles }).url, OSM.url);
   const st = providerChoice(CFG, 'stadia');
   assert.equal(frontTiles({ views: st.views, baseTiles: st.tiles }).url, STADIA.url, 'Stadia picked: Stadia, as before');
+});
+
+// Stadia stops, Google answers and is drawn, then Google stops too (its
+// daily ceiling): back on Stadia the chain is asked afresh (Map.jsx clears
+// its last ask whenever the street map loads) and the note offers the free
+// map. That tap must stick: a fallback is never a pick, so it stays for the
+// visit — made the pick, the map would draw Stadia again, still down.
+test('a look tapped from the note: the provider’s own look becomes the pick; one the map turns to stays for the visit', () => {
+  const st = providerChoice(CFG, 'stadia');
+  assert.equal(tappedKeeps('free', st.views), 'visit');
+  assert.equal(tappedKeeps('google', st.views), 'visit');
+  const g = providerChoice(CFG, 'google');
+  assert.equal(tappedKeeps('stadia', g.views), 'visit');
+  assert.equal(tappedKeeps('free', g.views), 'visit');
+  assert.equal(tappedKeeps('satellite', g.views), 'pick', 'Google’s own other look: a pick');
+  assert.equal(tappedKeeps('muted', st.views), 'pick', 'a shade: a pick, as before');
+  assert.equal(tappedKeeps('clean', [{ key: 'clean', url: 'x' }]), 'pick');
+  assert.equal(tappedKeeps('free', undefined), 'pick');
+  // And what a visit means: drawn, as gone to by itself (pickLook), not the pick's tiles.
+  const r = pickLook({ views: st.views, viewPick: 'standard', drawnAuto: 'free', baseUrl: st.tiles.url, muted: { key: 'muted' } });
+  assert.equal(r.providerView.key, 'free');
+  const asPick = pickLook({ views: st.views, viewPick: 'free', drawnAuto: null, baseUrl: st.tiles.url, muted: { key: 'muted' } });
+  assert.equal(asPick.providerView, null, 'made the pick, a fallback draws nothing of its own: Stadia’s tiles again');
+});
+
+test('the Activity map, over Google: the free map — never Stadia’s or Google’s billed tiles', () => {
+  const g = providerChoice(CFG, 'google');
+  assert.ok(g.views.findIndex((v) => v.key === 'stadia') < g.views.findIndex((v) => v.key === 'free'), 'Stadia is listed before the free map');
+  assert.equal(freeOverGoogle(g.tiles, g.views).url, OSM.url);
+  assert.equal(freeOverGoogle(STADIA, CFG.providers[1].views), STADIA, 'not Google: as it is');
+  assert.equal(freeOverGoogle(G, []), null, 'Google with nothing beside it: none (the page draws its own default)');
+  assert.equal(freeOverGoogle(null, g.views), null);
+});
+
+test('Your profile’s Google notice: whenever Google can be drawn on this phone — picked, or turned to while the pick isn’t loading', () => {
+  assert.deepEqual(googleNotice(CFG, 'google'), { tiles: true, places: false });
+  assert.deepEqual(googleNotice(CFG, 'stadia'), { tiles: true, places: false }, 'Stadia picked, Google behind it');
+  assert.deepEqual(googleNotice(CFG, 'osm'), { tiles: false, places: false }, 'the free map: no Google behind it');
+  const onlyStadia = { ...CFG, providers: [CFG.providers[0], { ...CFG.providers[1], views: [FREE] }] };
+  assert.deepEqual(googleNotice(onlyStadia, 'stadia'), { tiles: false, places: false });
+  assert.deepEqual(googleNotice({ ...CFG, google: { tiles: false, places: true } }, 'osm'), { tiles: false, places: true });
+  const old = { tiles: G, views: [FREE], google: { tiles: true, places: false } };
+  assert.deepEqual(googleNotice(old, null), old.google, 'an older server: as it came');
+  assert.equal(googleNotice(undefined, null), undefined);
 });
