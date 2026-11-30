@@ -124,11 +124,14 @@ const readHouse = async (db, ctx, anchor) => {
   const doors = groupDoors(located).sort((a, b) => houseCompare(a.parts.unit, b.parts.unit));
   return {
     pass: passOut(pass),
-    // tries: the most knocks anyone at the door has had on this round, so a
-    // phone can tell when its own No answer uses the last one (houseState.js).
+    // tries: the most knocks anyone at the door has had on this round;
+    // tries_by: each person's own (by id), so a phone can tell when its own
+    // No answer uses that person's last one (houseState.js), as doorState
+    // counts them.
     doors: doors.map((d) => ({
       key: doorKey(d), unit: d.parts.unit, state: doorState(d, pass), in_round: inPass(d, pass),
       tries: Math.max(0, ...d.persons.map((p) => p.pass_tries || 0)),
+      tries_by: Object.fromEntries(d.persons.map((p) => [p.id, p.pass_tries || 0])),
     })),
   };
 };

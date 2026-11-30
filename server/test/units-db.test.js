@@ -372,6 +372,8 @@ test('house states: each door at a house with its state on the open round, whoev
   // Each door's knocks on this round (the most anyone there has had), so a
   // phone can tell when its own No answer uses the last try (b12).
   assert.deepEqual(j.doors.map((d) => d.tries), [1, 0, 1], 'tries on the open round');
+  // And each person's own (a knock adds a try for one person only; review fix).
+  assert.deepEqual(j.doors.map((d) => d.tries_by), [{ [main]: 1 }, { [bsmt]: 0 }, { [coach]: 1 }], 'each person\'s tries');
   assert.deepEqual((await read(main)).doors.map((d) => d.state), ['again', 'open', 'done'], 'the same from any door of the house');
   // A new round: every door is open again on it.
   ok(await mgr.action('pass.end', { id: first.id }));
@@ -532,6 +534,29 @@ test('the full export carries no door_ columns (they are worked out again from a
   const j = ok(await mgr.get('/api/export'));
   assert.ok(j.persons.length > 0);
   for (const k of DOOR_COLS) assert.ok(!j.persons.some((p) => k in p), k);
+});
+
+// ── 5c. The screens take the row's own place (review fix) ──
+// A screen that words a person's door as doorLine(p, 'door') reads a
+// lettered door at a house as "Unit B"; the rows carry place 'house' for it,
+// so the screens call doorLine(p) and get "Suite B". Only the import
+// preview (rows not saved yet) and the profile's "was" line (an old address,
+// not a door on the map) word it as a door on purpose.
+test('no screen in web/src words a person\'s door as doorLine(x, \'door\') (only ImportPeople and ProfileMove)', () => {
+  const root = fileURLToPath(new URL('../..', import.meta.url));
+  const hits = [];
+  const walk = (dir) => {
+    for (const f of readdirSync(dir)) {
+      const p = join(dir, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.(m?js|jsx)$/.test(f) && /doorLine\([^;\n]*?,\s*'door'\)/.test(readFileSync(p, 'utf8'))) hits.push(relative(root, p));
+    }
+  };
+  walk(join(root, 'web/src'));
+  assert.deepEqual(hits.filter((h) => !['web/src/pages/ImportPeople.jsx', 'web/src/components/ProfileMove.jsx'].includes(h)), []);
+  // The map's placing bar: the profile's at_house marks the person's row a house door.
+  const map = readFileSync(join(root, 'web/src/pages/Map.jsx'), 'utf8');
+  assert.match(map, /at_house\?\.length \? \{ place: 'house' \}/, 'Map.jsx: the placing bar\'s person takes place "house" from at_house');
 });
 
 // ── 5b. No raw door key left outside the one module ──

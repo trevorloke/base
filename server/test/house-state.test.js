@@ -112,3 +112,28 @@ test('offline: the kept walk list\'s tries and round say when this phone\'s No a
   assert.equal(houseDoorState(BSMT, { ...from, knocks: { ben: { outcome: 'no_answer', at: later } } }), 'again');
   assert.equal(houseDoorState(MAIN, from), 'again', 'nothing knocked here: the list\'s Try again');
 });
+
+// Review fix: tries are counted per person, as shared/passes.js doorState
+// counts them. Two people behind one door: a No answer on the one who has
+// not been knocked does not use up the other's last try.
+test('two people at one door: a No answer on the person not yet knocked reads Try again, not Done', () => {
+  const round = { id: 'r2', kind: 'persuasion', tries: 2 };
+  const T0 = Date.parse('2026-10-01T18:00:00Z');
+  const later = new Date(T0 + 60_000).toISOString();
+  const both = door('10388 134 st|', ['ana', 'ben']);
+  // Ana was knocked once from another phone; Ben not yet.
+  const server = serverStates({ pass: round, doors: [
+    { key: both.key, unit: '', state: 'again', in_round: true, tries: 1, tries_by: { ana: 1, ben: 0 } },
+  ] });
+  const no = { outcome: 'no_answer', at: later };
+  const from = { server, pass: round, asOf: T0 };
+  assert.equal(houseDoorState(both, { ...from, knocks: { ben: no } }), 'again', 'Ana 1, Ben 1: one try left for each');
+  assert.equal(houseDoorState(both, { ...from, knocks: { ana: no } }), 'done', 'Ana\'s second No answer uses her last try');
+  // Offline: the kept walk list's person rows carry each one's own tries.
+  const k = keptFor([{ at: T0, data: { pass: round, doors: [
+    { civic: '10388 134 st', state: 'again', tries: 1, persons: [{ id: 'ana', pass_tries: 1 }, { id: 'ben', pass_tries: 0 }] },
+  ] } }]);
+  const off = { kept: k, pass: k.pass, asOf: k.at };
+  assert.equal(houseDoorState(both, { ...off, knocks: { ben: no } }), 'again', 'offline: Ben\'s first No answer');
+  assert.equal(houseDoorState(both, { ...off, knocks: { ana: no } }), 'done', 'offline: Ana\'s second');
+});

@@ -2,7 +2,7 @@
 // No browser code here (server/test/house-state.test.js reads it).
 //
 //   serverStates(answer)        the server's answer (GET /buildings/house/:id:
-//                               { pass, doors: [{ key, state, in_round, tries }] }) as
+//                               { pass, doors: [{ key, state, in_round, tries, tries_by }] }) as
 //                               a Map by door key, or null when there is none
 //   keptFor(lists, passId)      the walk lists kept on this phone (newest
 //                               first, each { at, data }) → { byPerson, tries,
@@ -25,8 +25,10 @@
 // A knock from this phone that isn't final finishes the door when it uses
 // the round's last try, as the server's doorState would (shared/passes.js:
 // anyone's tries running out, or any visit on a lit drop); else Try again.
-// The tries so far are the answer's (or the kept list's); a knock still in
-// the outbox, or sent after the answer was read, adds one to them.
+// Tries are counted per person, as doorState counts them: each person's
+// own so far is the answer's tries_by (or the kept list's pass_tries), and
+// a knock on that person still in the outbox, or sent after the answer was
+// read, adds one to that person's only.
 import { TERMINAL } from '@base-win/shared/passes';
 
 export const serverStates = (answer) => (Array.isArray(answer?.doors)
@@ -34,6 +36,9 @@ export const serverStates = (answer) => (Array.isArray(answer?.doors)
   : null);
 
 const roundOf = (list) => list?.data?.pass?.id ?? null;
+// A person's own tries; without them (an answer or list that names only the
+// door's most), the door's count is that person's only when they are alone there.
+const ownTries = (own, d) => (own != null ? Number(own) || 0 : ((d?.persons?.length ?? 1) <= 1 ? Number(d?.tries) || 0 : 0));
 const msOf = (t) => (typeof t === 'number' ? t : Date.parse(t ?? ''));
 
 export const keptFor = (lists, passId) => {
@@ -52,7 +57,7 @@ export const keptFor = (lists, passId) => {
     for (const d of list.data?.doors || []) {
       for (const p of d.persons || []) {
         if (!byPerson.has(p.id)) byPerson.set(p.id, d.state || 'open');
-        if (!tries.has(p.id)) tries.set(p.id, Number(d.tries) || 0);
+        if (!tries.has(p.id)) tries.set(p.id, ownTries(p.pass_tries, d));
       }
       if (d.civic) for (const h of d.house_doors || []) if (h.in_round === false) off.add(`${d.civic}|${h.unit}`);
     }
@@ -67,10 +72,12 @@ const afterKnock = (d, mine, { srv, server, kept, pass, asOf }) => {
   if (pass.kind === 'lit') return 'done';
   const max = Number(pass.tries);
   if (!Number.isFinite(max) || max < 1) return 'again';
-  const used = server ? Number(srv?.tries) || 0 : Math.max(0, ...d.persons.map((p) => kept?.tries?.get(p.id) || 0));
   const since = Number.isFinite(msOf(asOf)) ? msOf(asOf) : null;
-  const isNew = (k) => k.queued || since == null || !(msOf(k.at) <= since);
-  return used + (mine.some(isNew) ? 1 : 0) >= max ? 'done' : 'again';
+  const isNew = (k) => Boolean(k) && (k.queued || since == null || !(msOf(k.at) <= since));
+  const triesOf = (p) => (server
+    ? ownTries(srv?.tries_by?.[p.id], { tries: srv?.tries, persons: d.persons })
+    : kept?.tries?.get(p.id) || 0);
+  return d.persons.some((p) => triesOf(p) + (isNew(mine[p.id]) ? 1 : 0) >= max) ? 'done' : 'again';
 };
 
 export const houseDoorState = (d, { server = null, kept = null, knocks = null, voted = false, pass = null, asOf = null } = {}) => {
@@ -80,7 +87,7 @@ export const houseDoorState = (d, { server = null, kept = null, knocks = null, v
   if (listed === 'done') return 'done';
   const mine = d.persons.map((p) => knocks?.[p.id]).filter(Boolean);
   if (mine.length) {
-    return mine.some((k) => TERMINAL.includes(k.outcome)) ? 'done' : afterKnock(d, mine, { srv, server, kept, pass, asOf });
+    return mine.some((k) => TERMINAL.includes(k.outcome)) ? 'done' : afterKnock(d, knocks, { srv, server, kept, pass, asOf });
   }
   if (listed && listed !== 'open') return listed;
   if (server ? srv?.in_round === false : kept?.off.has(d.key)) return 'off';
