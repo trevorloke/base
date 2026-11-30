@@ -1,0 +1,69 @@
+// The control centre's own version line (FINEPRINT 7). It deploys apart
+// from clients, so it says its own version, from its own checkout: the
+// release notes this checkout holds (shared/whatsnew.json), the changes in
+// no note yet (shared/whatsnew-next/), and the commit Render says it runs.
+// No git, no network, no database.
+//
+// Which place it is: on Render, the branch `main` is the staging copy (it
+// runs ahead of releases); any other branch there is released; off Render
+// it is a developer's machine. /healthz shows which it decided (env), so the
+// first deploy of the staging copy confirms Render names its branch.
+//
+// The line is on every page (pages/layout.mjs). "What changed" is a link
+// only when signed in: /whats-new sits behind the sign-in like every other
+// page, so the control centre gains no open route.
+import { dateWords, idLabel, lineOf, versionOf } from '../../shared/version.js';
+import { running } from '../../server/lib/running.js';
+import { SHARED, readHeld } from '../../server/lib/notes-held.js';
+import { cfg } from './config.mjs';
+import { html } from './pages/html.mjs';
+
+let where = { shared: SHARED };
+let held = null;
+// Tests hand it a shared/ folder of their own; null puts the checkout's back.
+export const _setSharedForTest = (to) => { where = { shared: to?.shared || SHARED }; held = null; };
+// The notes this checkout holds, read once.
+export const notesHeld = () => { held ||= readHeld(where); return held; };
+
+export const opsPlace = ({ onRender, gitBranch }) => (onRender ? (gitBranch === 'main' ? 'staging' : 'production') : 'local');
+
+// → { env, commit, sha, startedAt, state, release, upcoming? } (shared/version.js versionOf)
+export const opsVersion = (settings = cfg()) => {
+  const { commit, sha, startedAt } = running({ RENDER_GIT_COMMIT: settings.gitCommit || '' });
+  const { whatsnew, next } = notesHeld();
+  return { ...versionOf({ env: opsPlace(settings), commit, startedAt, whatsnew, next }), sha };
+};
+
+// Today on the owner's calendar (Vancouver): a release candidate says "not
+// yet" until its release day.
+const todayHere = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+const PLACE = { staging: 'Staging', demo: 'Demo', local: 'Local' };
+const WHEN = { updated: 'Updated', due: 'Not yet released: release day', day: 'Release day' };
+// The line in words: parts (each { text } or { text, date } or the link),
+// the whole as plain text, and where its link goes.
+export const lineWords = (v, today = todayHere()) => {
+  const line = lineOf(v, today);
+  const parts = [{ text: 'base.win control centre' }];
+  if (line.place) parts.push({ text: PLACE[line.place] });
+  if (line.version) parts.push({ text: `Version ${line.version.label}${line.version.commit ? ` (${line.version.commit})` : ''}` });
+  else if (line.build) parts.push({ text: `Build ${line.build}` });
+  if (line.link?.to === 'next') parts.push({ text: 'Not yet released' });
+  if (line.when) parts.push({ text: line.when.kind === 'since' ? (line.place === 'staging' ? 'On staging since' : 'Running here since') : WHEN[line.when.kind], date: line.when.date });
+  let link = null;
+  if (line.link?.to === 'next') link = { href: '/whats-new#upcoming', text: 'Upcoming changes', name: 'Upcoming changes, not yet released' };
+  else if (line.link) link = { href: '/whats-new', text: 'What changed', name: `What changed in version ${idLabel(line.link.id)}` };
+  const words = [...parts.map((p) => (p.date ? `${p.text} ${dateWords(p.date)}` : p.text)), ...(link ? [link.text] : [])];
+  return { state: line.state, parts, link, text: words.join(' · ') };
+};
+
+// The line as the page's foot. signedIn: the link is there only then.
+export const fineLine = (signedIn, v = opsVersion(), today = todayHere()) => {
+  const { state, parts, link } = lineWords(v, today);
+  const cells = parts.map((p) => (p.date
+    ? html`<span>${p.text} <time datetime="${p.date}">${dateWords(p.date)}</time></span>`
+    : html`<span>${p.text}</span>`));
+  if (link && signedIn) cells.push(html`<a href="${link.href}" aria-label="${link.name}">${link.text}</a>`);
+  const dot = html` <span class="oc-dot" aria-hidden="true">·</span> `;
+  return html`<footer class="oc-fine" data-fineprint="${state}">${cells.map((c, i) => (i ? [dot, c] : c))}</footer>`;
+};

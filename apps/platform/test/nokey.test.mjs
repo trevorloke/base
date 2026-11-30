@@ -11,7 +11,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { freshApp, setUp, baseEnv } from './helpers.mjs';
+import { freshApp, setUp, baseEnv, HEALTH_KEYS } from './helpers.mjs';
 
 const RENDER_SETTINGS = ['RENDER_API_KEY', 'RENDER_SERVICE_ID', 'OPS_RENDER_API', 'RENDER'];
 const noKey = () => { baseEnv(); for (const k of RENDER_SETTINGS) delete process.env[k]; };
@@ -19,8 +19,11 @@ noKey();
 
 const GOLDEN = new URL('./golden/', import.meta.url);
 const PAGES = { '/': 'campaigns', '/new': 'new', '/c/x': 'campaign', '/c/x/setup': 'setup', '/key': 'key' };
-// The only thing on these pages that moves by itself: the time on a log line.
-const steady = (body) => body.replace(/<span class="oc-when">[^<]*<\/span>/g, '<span class="oc-when">WHEN</span>');
+// The only things on these pages that move by themselves: the time on a log
+// line, and what the version line at the foot says (it changes with every
+// release note; apps/platform/test/version.test.mjs holds its words).
+const steady = (body) => body.replace(/<span class="oc-when">[^<]*<\/span>/g, '<span class="oc-when">WHEN</span>')
+  .replace(/(<footer class="oc-fine")[^>]*>[\s\S]*?(<\/footer>)/g, '$1>THE VERSION LINE$2');
 
 const { app, db } = await freshApp();
 const op = await setUp(app, db);
@@ -82,5 +85,7 @@ test('with no key, every /render route is Not found and the menu has no Render',
     assert.doesNotMatch(body, /href="\/render"/, `${path}: no Render in the menu`);
     assert.doesNotMatch(body, /\/render\b/, `${path}: no link to a Render page`);
   }
-  assert.deepEqual(await (await op.b.get('/healthz')).json(), { ok: true, db: 'ok' }, '/healthz says nothing about Render');
+  const healthz = await (await op.b.get('/healthz')).json();
+  assert.deepEqual([healthz.ok, healthz.db], [true, 'ok']);
+  assert.deepEqual(Object.keys(healthz).sort(), HEALTH_KEYS, '/healthz says nothing about Render');
 });

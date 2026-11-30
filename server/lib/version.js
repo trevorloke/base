@@ -12,35 +12,13 @@
 //
 // A missing or broken file is "no note held": the line then says only the
 // build. It never stops the server. Nothing here is about people.
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { NEXT_NAME, cleanItems, versionOf } from '@base-win/shared/version';
+import { versionOf } from '@base-win/shared/version';
 import { envName } from './org.js';
 import { running } from './running.js';
+import { SHARED, readHeld } from './notes-held.js';
 
-const SHARED = fileURLToPath(new URL('../../shared/', import.meta.url));
 let where = { shared: SHARED, next: null };
 let held = null;
-
-// → { whatsnew, next }: the notes as parsed (or null), and the unreleased
-// items of every well-named file, in file-name order.
-export const readHeld = ({ shared = SHARED, next = null } = {}) => {
-  let whatsnew = null;
-  try {
-    const parsed = JSON.parse(readFileSync(join(shared, 'whatsnew.json'), 'utf8'));
-    if (parsed && typeof parsed === 'object' && Array.isArray(parsed.releases)) whatsnew = parsed;
-  } catch { /* not there, or not JSON: no note held */ }
-  const items = [];
-  const dir = next || join(shared, 'whatsnew-next');
-  let names = [];
-  try { names = readdirSync(dir).sort(); } catch { /* no folder: nothing unreleased */ }
-  for (const name of names) {
-    if (!name.endsWith('.json') || !NEXT_NAME.test(name.slice(0, -5))) continue;
-    try { items.push(...cleanItems(JSON.parse(readFileSync(join(dir, name), 'utf8')))); } catch { /* a broken file says nothing */ }
-  }
-  return { whatsnew, next: items };
-};
 
 export const currentVersion = (env = process.env) => {
   held ||= readHeld(where);
