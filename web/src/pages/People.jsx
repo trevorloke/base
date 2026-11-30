@@ -110,7 +110,7 @@ export const tagWord = (t) => {
 };
 
 // A past rating in words, the same words as the buttons: "Lean yes",
-// "Undecided", "Opposed", "Opposed · Locke" (the campaign's scale).
+// "Undecided", "Opposed", "Opposed · Brindlemoor" (the campaign's scale).
 export const ratingLine = (scale, code) => {
   const r = ratingByCode(scale, code);
   if (!r) return '';
@@ -118,7 +118,7 @@ export const ratingLine = (scale, code) => {
 };
 
 // A rating where there's room for its meaning: the chip plus the button's
-// word in small text — "1 Strong yes", "3 Undecided". "4 · Locke" already
+// word in small text — "1 Strong yes", "3 Undecided". "4 · Brindlemoor" already
 // says who, so it stays a chip.
 export function RatingTag({ code }) {
   const scale = useScale();
@@ -395,7 +395,7 @@ const bandOfList = (v) => {
   return b && codes.every((c) => bandOf(c) === b) ? b : null;
 };
 // The band a rating filter stands for — or null for one code ("Voting for
-// Locke", "Rated 2 · Lean yes").
+// Brindlemoor", "Rated 2 · Lean yes").
 const filterBand = (scale, v) => ratingBands(scale).find((b) => b.value === v)?.band || (/,|^unrated$/.test(v) ? bandOfList(v) : null);
 // What the server (or the kept list) is asked: a band is every code in it
 // NOW — an older link of the band (a bookmark, the way back from a profile,
@@ -404,7 +404,7 @@ const ratingQuery = (scale, v) => {
   const band = v ? filterBand(scale, v) : null;
   return band && band !== 'none' ? codesInBand(scale, band).join(',') : v;
 };
-// "Support", "Voting for Locke", "Rated 2 · Lean yes" (an old one-code link).
+// "Support", "Voting for Brindlemoor", "Rated 2 · Lean yes" (an old one-code link).
 const ratingFilterLabel = (scale, v) => {
   const band = filterBand(scale, v);
   if (band) return BAND_LABEL[band] || 'Unrated';

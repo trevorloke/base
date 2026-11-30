@@ -87,7 +87,7 @@ const FILTER_LABEL = Object.fromEntries([MINE, ...FILTERS, ...VOTED_FILTERS].map
 // answer ("Zoom in to see signs").
 const CLOSER = { signs: 'signs', voted: 'who has voted', gotv: 'supporters who haven’t voted' };
 // The rating apart: 1s and 2s on their own ("Strong yes (1)"), and each
-// opponent on the "Voting for?" list ("Voting Locke") — in the campaign's
+// opponent on the "Voting for?" list ("Voting Brindlemoor") — in the campaign's
 // own words. A door shows when anyone there has that rating.
 const ratingFilters = (scale) => [
   ...scale.steps.filter((st) => st.band === 'support').map((st) => ({ key: `r:${st.code}`, label: `${st.word} (${st.code})`, band: 'support' })),
@@ -354,7 +354,7 @@ const HOUSE_SVG = '<svg viewBox="0 0 12 10" aria-hidden="true"><path d="M6 0 0 5
 const DOOR_SVG = '<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M1 12V1.2C1 .5 1.5 0 2.2 0h5.6C8.5 0 9 .5 9 1.2V12H7V2H3v10z"/><circle cx="6" cy="7" r=".9"/></svg>';
 const PEOPLE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="4.6" r="3.1"/><path d="M1.8 15.5c0-3.6 2.8-6.2 6.2-6.2s6.2 2.6 6.2 6.2z"/></svg>';
 
-// "Rosa Delgado (4 · Locke)" for a pin's title (the campaign's scale).
+// "Rosa Delgado (4 · Brindlemoor)" for a pin's title (the campaign's scale).
 function personTitle(scale, p) {
   const r = ratingByCode(scale, p.rating);
   if (!r) return p.name;
@@ -1308,7 +1308,7 @@ export default function MapPage() {
   const askBox = useMemo(() => (big && fitted && seen ? viewBox(seen, seen, seen.zoom) : null), [big, fitted, seen]);
   const wantsDoors = Boolean(askBox && seen.zoom >= DOT_ZOOM);
   const askRows = seen ? rowsBudget(seen.zoom) : 0;
-  // "Strong yes (1)", "Voting Locke": a dot knows its household's band, not
+  // "Strong yes (1)", "Voting Brindlemoor": a dot knows its household's band, not
   // each rating, so the server keeps the dots to those doors.
   const askRating = /^r:/.test(filterPick || '') ? filterPick.slice(2) : '';
   const viewQ = useQuery({

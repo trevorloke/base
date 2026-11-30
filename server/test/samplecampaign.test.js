@@ -21,7 +21,7 @@ const { freshDb, Client } = await import('./helpers.js');
 const { app } = await import('../index.js');
 const { bootstrap } = await import('../db/schema.js');
 const { createSession, SESSION_COOKIE } = await import('../lib/auth.js');
-const { seedSample, samplePeople, pinFor, demoOwnsIt, sampleMaking, SAMPLE_VERSION, AREAS } = await import('../lib/samplecampaign.js');
+const { seedSample, samplePeople, pinFor, demoOwnsIt, sampleMaking, rollSampleShifts, startSampleShifts, SAMPLE_VERSION, AREAS } = await import('../lib/samplecampaign.js');
 
 const DEMO = BLOCK.BASE_DEMO_EMAIL;
 const KEYS = ['BASE_ENV', 'BASE_SAMPLE', 'BASE_SAMPLE_RESET', 'BASE_DEMO_EMAIL', 'BASE_OPEN_SIGNUP', 'BASE_BRAND'];
@@ -370,6 +370,117 @@ test('production, or no sample asked for: nothing made, nothing dropped, whateve
     assert.equal(await count('persons'), N + 1);
     process.env[k] = was;
   }
+});
+
+// ── Its shifts stay ahead (staging only) ──
+// The sample's five shifts are 1 to 5 days ahead when it is made, and the
+// shifts list shows only those not yet over: without this, staging's demo
+// (and its daily check, which wants five) runs out of shifts in days.
+
+const HOURS = 3600_000;
+const upcoming = async (c) => {
+  const r = await c.get('/api/shifts');
+  assert.equal(r.status, 200);
+  return r.json.shifts;
+};
+const shiftEvents = async () => Number((await db.query("select count(*) as n from events where entity_type = 'shift'")).rows[0].n);
+const intoThePast = (days) => db.query(`update shifts set starts_at = starts_at - interval '${days} days', ends_at = ends_at - interval '${days} days'`);
+
+test('the sample’s shifts roll forward: one that is over moves to its place in the coming days, so its five are always ahead', async () => {
+  assert.ok(await seedSample(app, quiet, N));
+  const demo = await enter();
+  assert.equal((await upcoming(demo)).length, 5);
+  assert.deepEqual(await rollSampleShifts(quiet), { moved: 0, made: 0 }, 'none is over: nothing moves');
+
+  // Ten days on: every one is over, and the list is empty.
+  await intoThePast(10);
+  assert.equal((await upcoming(demo)).length, 0);
+  const ids = (await db.query('select id from shifts order by id')).rows.map((r) => r.id);
+  const events = await shiftEvents();
+  const before = Date.now();
+  assert.deepEqual(await rollSampleShifts(quiet), { moved: 5, made: 0 });
+
+  const ahead = await upcoming(demo);
+  assert.equal(ahead.length, 5);
+  assert.deepEqual(ahead.map((s) => s.id).sort(), ids, 'the same five shifts, moved, not new ones');
+  assert.deepEqual(ahead.map((s) => [s.title, s.location]).sort(), CAST.SHIFTS.map(([t, l]) => [t, l]).sort());
+  for (const s of ahead) {
+    const [, , days, hour] = CAST.SHIFTS.find(([t]) => t === s.title);
+    const starts = new Date(s.starts_at);
+    assert.equal(starts.getUTCHours(), hour, s.title);
+    assert.ok(starts.getTime() > before, `${s.title}: ahead`);
+    // On the day `days` from now, at its hour: never later than that day ends.
+    assert.ok(starts.getTime() < before + (days + 1) * 24 * HOURS, `${s.title}: on the day ${days} days from now`);
+    assert.equal(new Date(s.ends_at) - starts, 2 * HOURS, `${s.title}: two hours`);
+  }
+  assert.equal(await shiftEvents(), events + 5, 'each move is on the event log');
+  assert.deepEqual(await rollSampleShifts(quiet), { moved: 0, made: 0 }, 'and again: nothing more');
+});
+
+test('only a shift that is over moves; one the sample is missing is made again; a visitor’s own shift is left alone', async () => {
+  assert.ok(await seedSample(app, quiet, N));
+  const demo = await enter();
+  // A visitor's own shift, long over, and one of the sample's called off.
+  const past = new Date(Date.now() - 20 * 24 * HOURS).toISOString();
+  const theirs = await demo.action('shift.create', { title: 'A visitor’s shift', location: 'Somewhere', starts_at: past });
+  assert.equal(theirs.status, 200, JSON.stringify(theirs.json));
+  const [first, ...rest] = await upcoming(demo);
+  assert.equal((await demo.action('shift.delete', { id: first.id })).status, 200);
+  // Two of the rest are over; the other two are still ahead.
+  await db.query(`update shifts set starts_at = starts_at - interval '9 days', ends_at = ends_at - interval '9 days' where id = any($1::uuid[])`, [rest.slice(0, 2).map((s) => s.id)]);
+  const kept = Object.fromEntries((await db.query('select id, starts_at from shifts where id = any($1::uuid[])', [rest.slice(2).map((s) => s.id)])).rows.map((r) => [r.id, new Date(r.starts_at).toISOString()]));
+
+  assert.deepEqual(await rollSampleShifts(quiet), { moved: 2, made: 1 });
+  const ahead = await upcoming(demo);
+  assert.equal(ahead.length, 5);
+  assert.deepEqual(ahead.map((s) => s.title).sort(), CAST.SHIFTS.map(([t]) => t).sort());
+  assert.ok(!ahead.some((s) => s.id === first.id), 'the one called off stays called off');
+  for (const [id, at] of Object.entries(kept)) assert.equal(new Date(ahead.find((s) => s.id === id).starts_at).toISOString(), at, 'a shift still ahead keeps its time');
+  const visitor = (await db.query('select starts_at, deleted_at from shifts where id = $1', [theirs.json.shift.id])).rows[0];
+  assert.equal(new Date(visitor.starts_at).toISOString(), past, 'the visitor’s shift is not the sample’s');
+});
+
+test('the shifts never roll on a client’s server, without the sample, or over somebody else’s campaign', async () => {
+  assert.ok(await seedSample(app, quiet, N));
+  await intoThePast(10);
+  const times = async () => (await db.query('select starts_at from shifts order by id')).rows.map((r) => new Date(r.starts_at).toISOString());
+  const was = await times();
+  for (const [k, v] of [['BASE_ENV', 'production'], ['BASE_ENV', ''], ['BASE_SAMPLE', ''], ['BASE_DEMO_EMAIL', '']]) {
+    const keep = process.env[k];
+    process.env[k] = v;
+    assert.equal(await rollSampleShifts(quiet), null, `${k}=${JSON.stringify(v)}`);
+    process.env[k] = keep;
+  }
+  // A sample still being made, or one made for another demo email.
+  await db.query("update sample_meta.made set state = 'making', at = now()");
+  assert.equal(await rollSampleShifts(quiet), null, 'being made');
+  await db.query("update sample_meta.made set state = 'made', email = 'someone-else@base.win'");
+  assert.equal(await rollSampleShifts(quiet), null, 'another demo email');
+  await db.query('update sample_meta.made set email = $1', [DEMO]);
+  // A second campaign: the database is no longer the demo's alone (G5).
+  await strangersCampaign('second@example.org');
+  assert.equal(await rollSampleShifts(quiet), null, 'two campaigns');
+  assert.deepEqual(await times(), was, 'nothing moved');
+});
+
+test('the shifts roll at start and every hour after, on staging only', async () => {
+  const calls = [];
+  const every = (fn, ms) => { calls.push(ms); return { fn }; };
+  process.env.BASE_ENV = 'production';
+  assert.equal(startSampleShifts(quiet, { every }), null, 'a client’s server sets no timer');
+  assert.equal(calls.length, 0);
+  process.env.BASE_ENV = BLOCK.BASE_ENV;
+
+  assert.ok(await seedSample(app, quiet, N));
+  await intoThePast(10);
+  const timer = startSampleShifts(quiet, { every });
+  assert.deepEqual(calls, [HOURS]);
+  await timer.first;
+  assert.equal((await upcoming(await enter())).length, 5, 'rolled at start');
+  await intoThePast(10);
+  assert.deepEqual(await timer.fn(), { moved: 5, made: 0 }, 'and on the timer');
+  assert.equal(startSampleShifts(quiet, { every }), timer, 'one timer per process');
+  timer.stop();
 });
 
 // ── The demo account stays the demo's ──

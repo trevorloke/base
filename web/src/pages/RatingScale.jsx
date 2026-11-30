@@ -1,7 +1,7 @@
 // Rating scale (managers): the campaign's words on the doorstep buttons and
 // its "Voting for?" list. The four steps stay 1 · 2 · 3 · 4 — only their
 // words change. Candidates: rename in place, ↑ ↓ to reorder, + Add, and
-// "Take off" (asks in place: "Take Locke off the list? Yes · No"); someone
+// "Take off" (asks in place: "Take Brindlemoor off the list? Yes · No"); someone
 // off the list sits under "Off the list" with how many people they have and
 // "Put back". "Not sure" always stays last. Nothing changes until the one
 // yellow Save; the buttons under "What volunteers see" are the real ones,
