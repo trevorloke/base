@@ -6,6 +6,7 @@
 //
 //   node scripts/e2e-suites.mjs list [--tier smoke|full]
 //   node scripts/e2e-suites.mjs show e2e-units:big          the commands, to type by hand
+//   node scripts/e2e-suites.mjs needs [--tier smoke]        the system tools the suites need, and which this machine lacks
 //   node scripts/e2e-suites.mjs run e2e-core e2e-units      (a name runs all its variants)
 //   node scripts/e2e-suites.mjs run --tier smoke            what CI's browser-smoke runs
 //   node scripts/e2e-suites.mjs run --tier full --shard 2/4 one part of the nightly browser-full
@@ -37,21 +38,39 @@
 //             becomes that address;
 //   'none'    no server at all.
 // env: settings the suite itself reads. ports: more ports the suite reads,
-// as an offset from the first server's usual port. needs: 'git' (it builds
-// an older app from the history: a full clone), 'webkit'. minutes: when the
-// runner stops it (20 if not said). pending: a lane is bringing the file.
+// as an offset from the first server's usual port. needs: what the suite
+// needs from the machine besides Node, the web build and Chromium, each a
+// name in TOOLS below ('git': an older commit in this clone's history;
+// 'pdftotext'; 'cjk-font'; 'webkit'). minutes: when the runner stops it (20
+// if not said). pending: a lane is bringing the file.
+//
+// Before the first suite starts, the runner looks for every tool the chosen
+// suites need and says which is missing and how to install it; a suite
+// whose tool is missing fails there, with that reason, not ten minutes in
+// with "spawnSync pdftotext ENOENT". The workflows install what TOOLS names
+// (server/test/e2e-suites.test.js keeps the two in step).
 //
 // The servers, helpers and suites it starts get none of the shell's own
 // base.win settings (BASE_PATH, DATABASE_URL, a provider's key, …): only
 // the table's, so a person's exported setting never changes a run, and no
 // real provider is ever handed made-up people.
-import { spawn } from 'node:child_process';
+//
+// Nor do they reach anything outside this machine: every one is started
+// with scripts/e2e-no-outside.mjs loaded, so a name that is not this
+// machine's is "not found" and an outside address "unreachable", and the
+// browser a suite launches resolves this machine's names only
+// (scripts/e2e-browser.mjs, E2E_NO_OUTSIDE). A run on a computer with a
+// network is then the run on one with none, and a result never hangs on
+// whether the B.C. address service, a tile server or DNS answered. What was
+// asked for and refused is said after each suite.
+import { spawn, spawnSync } from 'node:child_process';
 import { createServer, connect } from 'node:net';
-import { createWriteStream, existsSync, mkdirSync, appendFileSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, appendFileSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { bothNames } from '../shared/old-names.js';
+import { olderCommit } from './e2e-older-build.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -83,7 +102,7 @@ export const SUITES = [
   self('e2e-offline', 4102, [0], { tier: 'smoke', minutes: 25, needs: ['git'], note: 'the update case builds the app as it was at UPGRADE_REV from git' }),
   self('e2e-maplive', 5410, range(5), { portEnv: 'PORT_FROM', tier: 'smoke', minutes: 25 }),
   self('e2e-home', 5420, range(3), { portEnv: 'PORT_FROM', tier: 'smoke', minutes: 20 }),
-  served('e2e-units', 5524, { tier: 'smoke', minutes: 15 }),
+  served('e2e-units', 5524, { tier: 'smoke', minutes: 15, needs: ['pdftotext'], note: 'step 6 reads the printed walking list with pdftotext' }),
   self('e2e-consent', 4990, range(3), { tier: 'smoke', minutes: 15 }),
   self('e2e-site-render', 5150, [0], { tier: 'smoke', minutes: 15 }),
   self('e2e-ops', 5600, [0, 1, 2, 3, 4, 5, 6, 8, 9], { portEnv: 'PORT_FROM', tier: 'smoke', minutes: 20 }),
@@ -157,7 +176,7 @@ export const SUITES = [
   self('e2e-site-fonts', 5490, range(3)),
   served('e2e-site-server:hosts', 5010, { serverEnv: { SITE_HOSTS: '127.0.0.1', SITE_SECRET: 'e2e-site-secret-0123456789' }, env: { SITE_SECRET: 'e2e-site-secret-0123456789' } }),
   served('e2e-site-server:domain', 5010, { serverEnv: { BASE_SITE_DOMAIN: 'campaign.example', SITE_SECRET: 'e2e-site-secret-0123456789' }, env: { DOMAIN: 'campaign.example', SITE_SECRET: 'e2e-site-secret-0123456789' } }),
-  self('e2e-site-translate', 5470, range(3)),
+  self('e2e-site-translate', 5470, range(3), { needs: ['cjk-font'], note: 'the translated pages are drawn in Chinese: without a system font for it the screenshots show boxes' }),
   served('e2e-surveys', 4101),
   self('e2e-templates', 5400, range(3)),
   self('e2e-texting', 4105),
@@ -174,6 +193,60 @@ export const SMOKE = SUITES.filter((s) => s.tier === 'smoke' && !s.pending).map(
 // 3.2 and 8.2, DEMO.md D0). The test fails when one is on disk but not here.
 export const SMOKE_LATER = ['e2e-staging-walk', 'e2e-features', 'e2e-demo-sandbox'];
 
+// What a suite needs from the machine besides Node, the web build and
+// Chromium (its `needs`). check(root) → null when it is there, else what is
+// wrong, in words (no check: the runner does not look for it); how: what a
+// person does about it; apt: the Ubuntu packages a workflow installs for it
+// (ci.yml's browser-smoke for the smoke suites' tools, browser-full.yml for
+// every suite's).
+const runs = (cmd, args, opts = {}) => spawnSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 20000, ...opts });
+const missingCommand = (cmd, args) => {
+  const r = runs(cmd, args);
+  if (r.error?.code === 'ENOENT') return `${cmd} is not installed`;
+  return r.error ? `${cmd} did not run (${r.error.message})` : null;
+};
+export const TOOLS = {
+  // e2e-offline, e2e-basepath: the app as it was at an older commit, built
+  // from this clone's history (scripts/e2e-older-build.mjs says what is missing).
+  git: {
+    apt: [],
+    how: '',
+    check: (root) => { try { olderCommit({ root }); return null; } catch (err) { return err.message; } },
+  },
+  // e2e-units: the words of the printed walking list.
+  pdftotext: {
+    apt: ['poppler-utils'],
+    how: 'apt-get install -y poppler-utils (macOS: brew install poppler)',
+    check: () => missingCommand('pdftotext', ['-v']),
+  },
+  // e2e-site-translate: a system font that draws Chinese, asked of fontconfig as the suite asks.
+  'cjk-font': {
+    apt: ['fontconfig', 'fonts-noto-cjk'],
+    how: 'apt-get install -y fontconfig fonts-noto-cjk',
+    check: () => {
+      const none = missingCommand('fc-list', ['--version']);
+      if (none) return none;
+      return runs('fc-list', [':lang=zh']).stdout.trim() ? null : 'no system font draws Chinese (fc-list :lang=zh is empty)';
+    },
+  },
+  // e2e-site-admin: Playwright's own WebKit. Not looked for here: the suite
+  // runs its Chromium checks without it and fails its one WebKit check with
+  // these words, which is more than not starting it would say.
+  webkit: { apt: [], how: 'npx playwright-core install --with-deps webkit', check: null },
+};
+// The Ubuntu packages the chosen suites' tools come in.
+export const aptFor = (entries) => [...new Set(entries.flatMap((s) => (s.needs || []).flatMap((n) => TOOLS[n]?.apt || [])))].sort();
+// tool → what is wrong, for each tool the chosen suites need that this machine lacks.
+export function missingTools(entries, root = ROOT, tools = TOOLS) {
+  const out = {};
+  for (const n of new Set(entries.flatMap((s) => s.needs || []))) {
+    const tool = tools[n];
+    const why = tool ? (tool.check ? tool.check(root) : null) : `the table has no tool called ${n}`;
+    if (why) out[n] = [why, tool ? tool.how : 'see TOOLS in scripts/e2e-suites.mjs'].filter(Boolean).join(': ');
+  }
+  return out;
+}
+
 // What every server the runner starts has, as each header's command line.
 const SERVER_ENV = { BASE_BRAND: 'imagine-surrey', BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory' };
 // What a suite reads to find its servers: set only from the table, never
@@ -187,12 +260,28 @@ const SUITE_INPUTS = ['BASE', 'BUSY', 'BP', 'PORT', 'PORT_FROM', 'BASE_PATH', 'B
 const SHELL_SETTINGS = ['DATABASE_URL', 'BASE_PATH', 'SITE_HOSTS', 'SITE_SECRET', 'BASE_SITE_DOMAIN', 'BASE_JOBS', 'BASE_JOBS_EVERY_MS',
   'BASE_MAP_ALL', 'BASE_MAP_VIEW', 'BASE_MAP_DOTS', 'BASE_PUBLIC_URL', 'BASE_OWN_URL', 'RENDER_EXTERNAL_URL', 'BASE_ENV', 'BASE_DEMO_EMAIL',
   'BASE_SAMPLE', 'BASE_CLOCK_SHIFT_MS', 'LADDER_WEBHOOK_API_BASE', 'MAIL_PROVIDER', 'MAIL_FROM', 'RESEND_API_KEY', 'SENDGRID_API_KEY',
-  'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM', 'TWILIO_API_BASE', 'TWILIO_VOICE', 'TWILIO_WORKSPACE', 'STRIPE_SECRET_KEY']
+  'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM', 'TWILIO_API_BASE', 'TWILIO_VOICE', 'TWILIO_WORKSPACE', 'STRIPE_SECRET_KEY',
+  'GEOCODER', 'GEOCODER_FALLBACK', 'GEOCODE_ON_SAVE', 'BC_GEOCODER_URL', 'BC_GEOCODER_KEY']
   .flatMap(bothNames);
-const cleanEnv = () => {
+// Loaded into everything the runner starts: nothing outside this machine
+// answers (the file says why). outsideLog: where each refusal is written.
+const NO_OUTSIDE = pathToFileURL(join(ROOT, 'scripts/e2e-no-outside.mjs')).href;
+const cleanEnv = (outsideLog = null) => {
   const env = { ...process.env };
   for (const k of SHELL_SETTINGS) delete env[k];
+  const load = `--import=${NO_OUTSIDE}`;
+  if (!String(env.NODE_OPTIONS || '').includes(load)) env.NODE_OPTIONS = [env.NODE_OPTIONS, load].filter(Boolean).join(' ');
+  env.E2E_NO_OUTSIDE = '1';
+  if (outsideLog) env.E2E_OUTSIDE_LOG = outsideLog; else delete env.E2E_OUTSIDE_LOG;
   return env;
+};
+// The hosts a suite's processes asked for and were refused, most asked first: 'host ×3, other'.
+const refusedIn = (file) => {
+  let lines;
+  try { lines = readFileSync(file, 'utf8').split('\n').filter(Boolean); } catch { return ''; }
+  const n = new Map();
+  for (const h of lines) n.set(h, (n.get(h) || 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([h, k]) => (k > 1 ? `${h} ×${k}` : h)).join(', ');
 };
 
 export function planPorts(s, within = null) {
@@ -317,8 +406,8 @@ const trap = () => {
 // A server the table names: pushed on `started` the moment it is spawned, so
 // it is stopped afterwards even if it never says it is up (and its port is
 // free for the next suite that shares it).
-const startServer = (root, sv, log, started, waitMs) => new Promise((resolveStart, reject) => {
-  const env = { ...cleanEnv(), ...SERVER_ENV, ...sv.env, PORT: String(sv.port) };
+const startServer = (root, sv, log, started, waitMs, outsideLog) => new Promise((resolveStart, reject) => {
+  const env = { ...cleanEnv(outsideLog), ...SERVER_ENV, ...sv.env, PORT: String(sv.port) };
   const child = spawn(process.execPath, ['server/index.js'], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   live.add(child);
   started.push(child);
@@ -333,8 +422,8 @@ const startServer = (root, sv, log, started, waitMs) => new Promise((resolveStar
 });
 
 // A helper (PORT=<port> node <file>): up once its port answers.
-const startHelper = async (root, h, log, started, waitMs) => {
-  const child = spawn(process.execPath, [h.file], { cwd: root, env: { ...cleanEnv(), PORT: String(h.port) }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+const startHelper = async (root, h, log, started, waitMs, outsideLog) => {
+  const child = spawn(process.execPath, [h.file], { cwd: root, env: { ...cleanEnv(outsideLog), PORT: String(h.port) }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   live.add(child);
   started.push(child);
   const say = (b) => log.write(`[${h.as} :${h.port}] ${b}`);
@@ -368,6 +457,13 @@ export async function runSuites(entries, opts = {}) {
   const t0 = Date.now();
   const left = () => (budget ? budget * 60000 - (Date.now() - t0) : Infinity);
   const spent = `the run's ${budget} min were used up`;
+  // What the chosen suites need from the machine, looked for once, before
+  // anything starts: said here, and each suite that needs it fails with it.
+  const here = entries.filter((s) => existsSync(join(root, s.file)));
+  const lacking = missingTools(here, root, opts.tools || TOOLS);
+  for (const [n, why] of Object.entries(lacking)) {
+    say(`MISSING ${n} — ${why}. Needed by ${here.filter((s) => s.needs?.includes(n)).map((s) => s.id).join(', ')}`);
+  }
   for (const s of entries) {
     const r = { id: s.id, ok: false, why: '', fails: [], log: join(shots, s.id.replace(':', '-'), 'log.txt'), ms: 0 };
     results.push(r);
@@ -378,6 +474,12 @@ export async function runSuites(entries, opts = {}) {
       r.skipped = !!s.pending;
       r.why = s.pending ? `not here yet (${s.pending} brings it)` : `${s.file} is missing`;
       say(`${r.ok ? 'SKIP' : 'FAIL'} ${s.id}: ${r.why}`);
+      continue;
+    }
+    const lacks = (s.needs || []).filter((n) => lacking[n]);
+    if (lacks.length) {
+      r.why = lacks.map((n) => `needs ${n} — ${lacking[n]}`).join('; ');
+      say(`FAIL ${s.id}: ${r.why}`);
       continue;
     }
     if (left() <= 0) { r.why = `not run: ${spent}`; say(`FAIL ${s.id}: ${r.why}`); continue; }
@@ -399,10 +501,12 @@ export async function runSuites(entries, opts = {}) {
     const started = Date.now();
     say(`── ${s.id} ${commands(s, opts.ports || null).join(' ; ')}`);
     const servers = [];
+    const outside = join(dir, 'outside.txt');
+    rmSync(outside, { force: true });
     try {
-      for (const h of plan.helpers) await startHelper(root, h, log, servers, waitMs);
-      for (const sv of plan.servers) await startServer(root, sv, log, servers, waitMs);
-      const env = cleanEnv();
+      for (const h of plan.helpers) await startHelper(root, h, log, servers, waitMs, outside);
+      for (const sv of plan.servers) await startServer(root, sv, log, servers, waitMs, outside);
+      const env = cleanEnv(outside);
       for (const k of SUITE_INPUTS) delete env[k];
       Object.assign(env, s.env || {}, plan.env, { SHOTS: dir });
       const child = spawn(process.execPath, [s.file], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -444,8 +548,11 @@ export async function runSuites(entries, opts = {}) {
     } finally {
       for (const c of servers) { await stopGroup(c); live.delete(c); }
       r.ms = Date.now() - started;
+      r.outside = refusedIn(outside);
+      if (r.outside) log.write(`[runner] asked for outside this machine, and refused: ${r.outside}\n`);
       await new Promise((r3) => file.end(r3));
     }
+    if (r.outside) say(`     ${s.id} asked for these outside this machine, and was refused: ${r.outside}`);
     say(`${r.ok ? 'ok  ' : 'FAIL'} ${s.id} (${ms(r.ms)})${r.why ? ` — ${r.why}` : ''}`);
   }
 
@@ -455,7 +562,7 @@ export async function runSuites(entries, opts = {}) {
   const head = `── Browser suites: ${passed.length} passed, ${failed.length} failed${skipped.length ? `, ${skipped.length} not here yet` : ''} (${ms(Date.now() - t0)})`;
   const out = [head];
   for (const r of failed) {
-    out.push(`FAIL ${r.id} (${r.why}${r.ms ? `, ${ms(r.ms)}` : ''}) — log: ${r.log}`);
+    out.push(`FAIL ${r.id} (${r.why}${r.ms ? `, ${ms(r.ms)}` : ''})${r.ms ? ` — log: ${r.log}` : ''}`);
     for (const l of r.fails.slice(-30)) out.push(`    ${l}`);
   }
   for (const l of out) say(l);
@@ -500,6 +607,18 @@ async function main() {
     }
     return 0;
   }
+  if (o.cmd === 'needs') {
+    // What the chosen suites need from this machine, and whether it is here.
+    const lacking = missingTools(list);
+    for (const n of [...new Set(list.flatMap((s) => s.needs || []))].sort()) {
+      const mark = lacking[n] ? 'MISSING' : TOOLS[n]?.check ? 'ok     ' : '?      ';
+      const more = lacking[n] || (TOOLS[n]?.check ? '' : `not looked for here (${TOOLS[n]?.how})`);
+      console.log(`${mark} ${n.padEnd(10)} ${list.filter((s) => s.needs?.includes(n)).map((s) => s.id).join(', ')}${more ? ` — ${more}` : ''}`);
+    }
+    const apt = aptFor(list);
+    if (apt.length) console.log(`apt: ${apt.join(' ')}`);
+    return Object.keys(lacking).length ? 1 : 0;
+  }
   if (o.cmd === 'show') {
     for (const s of list) { console.log(`# ${s.id}`); for (const l of commands(s, o.ports)) console.log(l); }
     return 0;
@@ -508,7 +627,7 @@ async function main() {
     const res = await runSuites(list, { ports: o.ports, shots: o.shots, budgetMinutes: o.budget });
     return res.every((r) => r.ok) ? 0 : 1;
   }
-  throw new Error(`Unknown command ${o.cmd}: list, show or run`);
+  throw new Error(`Unknown command ${o.cmd}: list, show, needs or run`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

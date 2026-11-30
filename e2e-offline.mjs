@@ -25,34 +25,28 @@
 //
 //   node e2e-offline.mjs                 (starts its own server on :4102)
 //   BASE=http://127.0.0.1:4102 node e2e-offline.mjs   (a fresh server you started
-//        from this checkout, with BASE_TILE_URL=https://tiles.example/{z}/{x}/{y}.png)
+//        from this checkout, with BASE_TILE_URL=https://tiles.example/{z}/{x}/{y}.png
+//        GEOCODER=off GEOCODE_ON_SAVE=off)
+//   No outside service: the tiles are answered here (tiles.example), and
+//   address lookup is off (GEOCODER=off, GEOCODE_ON_SAVE=off). Grace Kim is
+//   saved with an address and no pin on purpose, and stays without one: left
+//   on, the server asks the B.C. address service for her door, and wherever
+//   that answers the map has five doors, not the four counted below.
 //   The update case serves the older app from this checkout's web/dist for a
 //   while (and puts this build back, even when the run fails). The older app
-//   is built once from git (UPGRADE_REV, default 82c8990) into
-//   node_modules/.cache/base-win-upgrade/; UPGRADE_FROM=<dir> uses a build
-//   made elsewhere.
+//   is built from git (UPGRADE_REV, default 82c8990) into
+//   node_modules/.cache/base-win-upgrade/ (scripts/e2e-older-build.mjs);
+//   UPGRADE_FROM=<dir> uses a build made elsewhere.
 import { launchChromium } from './scripts/e2e-browser.mjs';
-import { spawn, execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { OLD_STORAGE } from './shared/old-names.js';
+import { olderBuild, olderCache } from './scripts/e2e-older-build.mjs';
 
 // ── The older app, for the update case ──
 const HERE = fileURLToPath(new URL('.', import.meta.url));
-const CACHE = `${HERE}node_modules/.cache/base-win-upgrade`;
-const olderBuild = () => {
-  if (process.env.UPGRADE_FROM) return process.env.UPGRADE_FROM;
-  const rev = process.env.UPGRADE_REV || '82c8990';
-  const dir = `${CACHE}/${rev}`;
-  if (!existsSync(`${dir}/web/dist/index.html`)) {
-    rmSync(dir, { recursive: true, force: true });
-    mkdirSync(dir, { recursive: true });
-    const tar = execFileSync('git', ['archive', rev, 'web/src', 'web/public', 'web/index.html', 'web/vite.config.js', 'shared'], { cwd: HERE, maxBuffer: 1 << 28 });
-    execFileSync('tar', ['-x', '-C', dir], { input: tar });
-    execFileSync(process.execPath, [`${HERE}node_modules/vite/bin/vite.js`, 'build', '--logLevel', 'warn'], { cwd: `${dir}/web`, stdio: ['ignore', 'ignore', 'inherit'] });
-  }
-  return `${dir}/web/dist`;
-};
+const CACHE = olderCache();
 // The server reads web/dist from disk on every request: another build is
 // served by putting it there, and this one goes back afterwards.
 const DIST = `${HERE}web/dist`;
@@ -89,6 +83,7 @@ if (!BASE) {
   server = spawn(process.execPath, ['server/index.js'], {
     env: {
       ...process.env, BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory', PORT: String(PORT), BASE_JOBS: 'off',
+      GEOCODER: 'off', GEOCODE_ON_SAVE: 'off',
       BASE_TILE_URL: TILE_URL,
       BASE_TILE_ATTRIBUTION: '&copy; <a href="https://tiles.example/about">Example Tiles</a><script>alert(1)</script>',
       BASE_TILE_MAX_ZOOM: '19',

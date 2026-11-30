@@ -45,6 +45,12 @@ jobs:
   #   npm run build && node scripts/e2e-suites.mjs run --tier smoke
   # No smoke suite launches WebKit (e2e-site-admin, nightly, is the one that
   # does), so only Chromium is installed here.
+  # What the smoke suites need from the system besides the browser is in the
+  # table too (TOOLS in scripts/e2e-suites.mjs; `node scripts/e2e-suites.mjs
+  # needs --tier smoke` lists it): pdftotext, which e2e-units reads the
+  # printed walking list with, and the whole git history, from which
+  # e2e-offline builds the app as it was at an older commit. Nothing the
+  # suites start reaches outside the runner (scripts/e2e-no-outside.mjs).
   # It runs on the push to production too, on purpose: Promote reads the
   # newest check run of this name on the commit, and a job skipped there
   # would leave a newer "skipped" one on a commit that may be promoted again.
@@ -72,6 +78,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Install what the smoke suites need from the system (pdftotext)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils
       - name: Bring back the browser from an earlier run
         id: browsers
         uses: actions/cache/restore@v4
@@ -87,6 +97,9 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ steps.browsers.outputs.cache-primary-key }}
+      # Said before ten minutes of suites, not during them.
+      - name: Everything the smoke suites need is here
+        run: node scripts/e2e-suites.mjs needs --tier smoke
       - name: Browser suites (smoke)
         env:
           E2E_SHOTS: ${{ runner.temp }}/e2e

@@ -17,8 +17,8 @@
 # `dry_run` to run the suites without writing a status or touching the
 # issue. An urgent fix promoted with a short soak needs this run on its
 # commit first: it takes up to an hour, so start it as soon as the fix is
-# on main. A pull request that changes this file, the table or the launcher
-# runs one part of six as a dry run.
+# on main. A pull request that changes this file, the table, the launcher or
+# what they load runs one part of six as a dry run.
 #
 # A cancelled run writes nothing (it would put a failure over an earlier
 # success); a part that runs out of time is a failure. Runs on different
@@ -48,6 +48,8 @@ on:
       - .github/workflows/browser-full.yml
       - scripts/e2e-suites.mjs
       - scripts/e2e-browser.mjs
+      - scripts/e2e-no-outside.mjs
+      - scripts/e2e-older-build.mjs
 
 permissions:
   contents: read
@@ -97,6 +99,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # TOOLS in scripts/e2e-suites.mjs: pdftotext (e2e-units) and a system
+      # font that draws Chinese (e2e-site-translate).
+      - name: Install what the suites need from the system (pdftotext, a font for Chinese)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fontconfig fonts-noto-cjk poppler-utils
       - name: Bring back the browsers from an earlier run
         id: browsers
         uses: actions/cache/restore@v4
@@ -112,6 +120,9 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ steps.browsers.outputs.cache-primary-key }}
+      # Said before the suites start, not during them.
+      - name: Everything the suites need is here
+        run: node scripts/e2e-suites.mjs needs
       - name: Browser suites (part ${{ matrix.shard }} of 6)
         env:
           E2E_SHOTS: ${{ runner.temp }}/e2e

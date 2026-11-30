@@ -7,6 +7,12 @@
 //   · no port is one Chromium refuses to load (6000, 4190, …);
 //   · the runner names a failing suite and its FAIL lines at the end, stops
 //     a suite that runs too long, and takes its servers down with it;
+//   · what a suite needs from the machine (pdftotext, a font, an older
+//     commit) is in the table, looked for before the first suite starts,
+//     and installed by the workflows;
+//   · nothing the runner starts reaches outside this machine: the servers
+//     and suites (scripts/e2e-no-outside.mjs) and the browser
+//     (scripts/e2e-browser.mjs under E2E_NO_OUTSIDE);
 //   · ci.yml keeps `base-win` (Promote reads its check run) and adds
 //     `browser-smoke`; browser-full.yml runs nightly on main, writes the
 //     commit status `browser-full` on the commit it checked out, and opens
@@ -14,12 +20,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { OLD_SETTINGS } from '../../shared/old-names.js';
-import { SUITES, SMOKE, SMOKE_LATER, unsafePort, planPorts, shard, pick, runSuites, parseArgs } from '../../scripts/e2e-suites.mjs';
+import { SUITES, SMOKE, SMOKE_LATER, TOOLS, aptFor, missingTools, unsafePort, planPorts, shard, pick, runSuites, parseArgs } from '../../scripts/e2e-suites.mjs';
+import { chromiumArgs } from '../../scripts/e2e-browser.mjs';
+import { isThisMachine } from '../../scripts/e2e-no-outside.mjs';
+import { olderCommit } from '../../scripts/e2e-older-build.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const read = (f) => readFileSync(join(ROOT, f), 'utf8');
@@ -115,6 +125,168 @@ test('WebKit: a suite that launches it says so in the table, and none is in brow
     assert.equal(usesWebkit, !!s.needs?.includes('webkit'), `${s.id}: needs webkit ${usesWebkit ? 'is missing' : 'is wrong'}`);
     if (usesWebkit) assert.notEqual(s.tier, 'smoke', `${s.id} launches WebKit, which browser-smoke does not install`);
   }
+});
+
+// A program a suite runs that is not Node: each is a tool in the table, so
+// the runner can look for it first and the workflows install it.
+const PROGRAMS = { pdftotext: 'pdftotext', 'fc-list': 'cjk-font' };
+// (spawnSync('pdftotext', …), execSync(`fc-list …`); never a regular expression's .exec('…').)
+const programsIn = (src) => [...new Set([...src.matchAll(/(?<![.\w])(?:spawnSync|execFileSync|execSync|spawn|execFile|exec)\(\s*['"`]([\w.-]+)/g)].map((m) => m[1]))];
+
+test('what a suite needs from the machine is in the table: every program it runs, and the older commit it builds', () => {
+  for (const f of onDisk) {
+    const src = read(f);
+    const entries = SUITES.filter((s) => s.file === f);
+    const needs = new Set(entries.flatMap((s) => s.needs || []));
+    for (const n of needs) assert.ok(TOOLS[n], `${f}: needs '${n}', which TOOLS does not name`);
+    for (const prog of programsIn(src)) {
+      assert.ok(PROGRAMS[prog], `${f} runs ${prog}: name the tool it comes from in TOOLS (scripts/e2e-suites.mjs) and in PROGRAMS here, so the workflows install it`);
+      assert.ok(needs.has(PROGRAMS[prog]), `${f} runs ${prog}: its entry needs '${PROGRAMS[prog]}'`);
+    }
+    for (const [prog, tool] of Object.entries(PROGRAMS)) {
+      if (needs.has(tool)) assert.ok(programsIn(src).includes(prog), `${f}: needs '${tool}' but never runs ${prog}`);
+    }
+    // The older app is built in one place (scripts/e2e-older-build.mjs), and a suite that asks for it says it needs git.
+    assert.ok(!/git['"`],\s*\[\s*['"`]archive/.test(src), `${f} builds the older app itself: use olderBuild() from scripts/e2e-older-build.mjs`);
+    assert.equal(/\bolderBuild\(/.test(src), needs.has('git'), `${f}: needs 'git' exactly when it builds the older app`);
+  }
+  for (const [n, t] of Object.entries(TOOLS)) {
+    assert.ok(t.check === null || typeof t.check === 'function', `${n}: a check, or null when the runner does not look for it`);
+    assert.equal(typeof t.how, 'string', `${n}: what to do about it`);
+    assert.ok(Array.isArray(t.apt), `${n}: its packages (none is [])`);
+    assert.ok(SUITES.some((s) => s.needs?.includes(n)), `${n}: no suite needs it any more, take it out`);
+  }
+  assert.deepEqual(aptFor(SUITES.filter((s) => s.tier === 'smoke')), ['poppler-utils']);
+  assert.deepEqual(aptFor(SUITES), ['fontconfig', 'fonts-noto-cjk', 'poppler-utils']);
+});
+
+test('a missing tool is said before the first suite starts, and the suite that needs it fails with how to install it', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'e2e-suites-'));
+  writeFileSync(join(dir, 'e2e-good.mjs'), "console.log('PASS  one');\n");
+  writeFileSync(join(dir, 'e2e-pdf.mjs'), "console.log('PASS  it ran');\n");
+  const table = [
+    { id: 'e2e-good', file: 'e2e-good.mjs', tier: 'full', starts: 'none' },
+    { id: 'e2e-pdf', file: 'e2e-pdf.mjs', tier: 'full', starts: 'none', needs: ['reader', 'here'] },
+  ];
+  const tools = {
+    reader: { apt: ['reader-utils'], how: 'apt-get install -y reader-utils', check: () => 'reader is not installed' },
+    here: { apt: [], how: '', check: () => null },
+  };
+  assert.deepEqual(missingTools(table, dir, tools), { reader: 'reader is not installed: apt-get install -y reader-utils' });
+  assert.deepEqual(missingTools([table[0]], dir, tools), {}, 'only what the chosen suites need is looked for');
+  const lines = [];
+  const res = await runSuites(table, { root: dir, shots: join(dir, 'shots'), log: (l) => lines.push(l), quiet: true, needBuild: false, tools });
+  assert.match(lines[0], /^MISSING reader — reader is not installed: apt-get install -y reader-utils\. Needed by e2e-pdf$/, 'the first thing said');
+  assert.deepEqual(res.map((r) => [r.id, r.ok]), [['e2e-good', true], ['e2e-pdf', false]]);
+  assert.match(res[1].why, /^needs reader — reader is not installed: apt-get install -y reader-utils$/);
+  assert.ok(!existsSync(join(dir, 'shots', 'e2e-pdf', 'log.txt')), 'it was not started');
+  const out = lines.join('\n');
+  assert.match(out.slice(out.lastIndexOf('Browser suites:')), /1 passed, 1 failed[^]*FAIL e2e-pdf \(needs reader/);
+  // The real ones answer here in words, never by throwing.
+  for (const [n, t] of Object.entries(TOOLS)) {
+    if (!t.check) continue;
+    const why = t.check(ROOT);
+    assert.ok(why === null || (typeof why === 'string' && why.length > 0), `${n}: null or a reason`);
+  }
+  // The tools the two failures on GitHub's runner were about are looked for.
+  for (const n of ['pdftotext', 'git', 'cjk-font']) assert.equal(typeof TOOLS[n].check, 'function', n);
+});
+
+test('the older app\'s commit: found in a clone that has it, asked for in words in one that does not', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'e2e-older-'));
+  const git = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  git('init', '-q');
+  writeFileSync(join(dir, 'a.txt'), 'a\n');
+  git('add', 'a.txt');
+  git('-c', 'user.name=t', '-c', 'user.email=t@example.org', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'one');
+  const head = git('rev-parse', 'HEAD');
+  assert.equal(olderCommit({ root: dir, env: { UPGRADE_REV: head.slice(0, 7) } }), head);
+  assert.throws(() => olderCommit({ root: dir, env: {} }), /commit 82c8990 .* is not in this clone: fetch the whole history \(git fetch --unshallow; in a workflow, actions\/checkout with fetch-depth: 0\)/);
+  assert.equal(olderCommit({ root: dir, env: { UPGRADE_FROM: '/a/build/made/elsewhere' } }), null, 'nothing is built from git then');
+  // The build links the older app's shared code under the name its own
+  // package.json gives (the name is never written in this repository), in
+  // the unpacked tree, where it is found before any folder above the checkout.
+  const src = read('scripts/e2e-older-build.mjs');
+  assert.match(src, /JSON\.parse\(readFileSync\(join\(dir, 'shared\/package\.json'\), 'utf8'\)\)\.name/);
+  assert.match(src, /const link = join\(dir, 'node_modules', name\);/);
+  assert.match(src, /symlinkSync\(join\(dir, 'shared'\), link, 'dir'\)/);
+  assert.match(src, /made\?\.recipe === RECIPE && made\.commit === commit/, 'a cached build is used only when this recipe made it from this commit');
+});
+
+test('nothing the runner starts reaches outside this machine: its servers, its suites, and what they start', async () => {
+  for (const h of ['localhost', 'LOCALHOST', 'demo.localhost', '127.0.0.1', '127.4.5.6', '[::1]', '::1', '0.0.0.0', '', undefined]) assert.equal(isThisMachine(h), true, String(h));
+  for (const h of ['geocoder.api.gov.bc.ca', 'tile.openstreetmap.org', 'localhost.example.org', 'example.org', '8.8.8.8', '192.168.1.20', '10.0.0.1', '2001:db8::1', '127.0.0.1.example.org']) assert.equal(isThisMachine(h), false, h);
+
+  const dir = mkdtempSync(join(tmpdir(), 'e2e-suites-'));
+  mkdirSync(join(dir, 'server'));
+  // What each process can reach: a name outside (fetch, and DNS asked
+  // directly), an address outside, and a stand-in on this machine.
+  const probe = [
+    "const tried = async (label, p) => console.log(label, await p.then((r) => 'answered ' + (r.status ?? ''), (e) => e.cause?.code || e.code || e.message));",
+    "const reach = async (who, local) => {",
+    "  await tried(who + ' outside-name', fetch('https://geocoder.api.gov.bc.ca/addresses.json?addressString=7201%20128%20St'));",
+    "  await tried(who + ' outside-address', fetch('http://93.184.216.34/'));",
+    "  await tried(who + ' outside-dns', import('node:dns/promises').then((d) => d.resolveTxt('_dmarc.example.org')));",
+    "  if (local) await tried(who + ' this-machine', fetch(local));",
+    "};",
+  ].join('\n');
+  writeFileSync(join(dir, 'server', 'index.js'), [
+    probe,
+    "const e = process.env;",
+    "require('node:http').createServer((q, s) => s.end('ok')).listen(Number(e.PORT), '127.0.0.1', async () => { await reach('server'); console.log('base.win on :' + e.PORT); });",
+  ].join('\n'));
+  writeFileSync(join(dir, 'e2e-out.mjs'), [
+    probe,
+    "import { spawnSync } from 'node:child_process';",
+    "await reach('suite', process.env.BASE);",
+    // A server the suite starts itself, handed the suite's env as the suites do.
+    "const kid = spawnSync(process.execPath, ['-e', \"fetch('https://tile.openstreetmap.org/0/0/0.png').then(() => console.log('kid answered'), (e) => console.log('kid', e.cause?.code))\"], { env: { ...process.env }, encoding: 'utf8' });",
+    "console.log(kid.stdout.trim());",
+    "console.log('flag', process.env.E2E_NO_OUTSIDE);",
+  ].join('\n'));
+  const port = await freePort();
+  const table = [{ id: 'e2e-out', file: 'e2e-out.mjs', tier: 'full', starts: 'server', servers: [{ as: 'BASE', port }] }];
+  // A person's own geocoder settings never reach a run either.
+  const shell = { BC_GEOCODER_URL: 'https://geocoder.example', GEOCODER: 'nominatim', GEOCODE_ON_SAVE: 'on' };
+  const before = Object.fromEntries(Object.keys(shell).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, shell);
+  const lines = [];
+  let res;
+  try {
+    res = await runSuites(table, { root: dir, shots: join(dir, 'shots'), log: (l) => lines.push(l), quiet: true, needBuild: false });
+  } finally {
+    for (const [k, v] of Object.entries(before)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+  const log = readFileSync(join(dir, 'shots', 'e2e-out', 'log.txt'), 'utf8');
+  assert.equal(res[0].ok, true, log);
+  for (const who of ['server', 'suite']) {
+    assert.match(log, new RegExp(`${who} outside-name ENOTFOUND\\n`), `${who}: a name outside is not found`);
+    assert.match(log, new RegExp(`${who} outside-address ENETUNREACH\\n`), `${who}: an address outside is unreachable`);
+    assert.match(log, new RegExp(`${who} outside-dns ENOTFOUND\\n`), `${who}: DNS is not asked`);
+  }
+  assert.match(log, /suite this-machine answered 200\n/, 'the servers on this machine still answer');
+  assert.match(log, /kid ENOTFOUND\n/, 'what a suite starts is held too');
+  assert.match(log, /flag 1\n/, 'the launcher is told (E2E_NO_OUTSIDE)');
+  // Said after the suite: what was asked for, most asked first.
+  assert.match(res[0].outside, /geocoder\.api\.gov\.bc\.ca ×2/);
+  assert.match(res[0].outside, /tile\.openstreetmap\.org/);
+  assert.match(lines.join('\n'), /e2e-out asked for these outside this machine, and was refused: .*geocoder\.api\.gov\.bc\.ca/);
+  const runner = read('scripts/e2e-suites.mjs');
+  for (const k of Object.keys(shell)) assert.ok(runner.includes(`'${k}'`), `${k} is one of the shell's settings the runner takes out`);
+});
+
+test('the browser under the runner resolves this machine only, after the suite\'s own names; by hand it is as it was', () => {
+  const by = (env, asked = []) => chromiumArgs(asked, env);
+  assert.deepEqual(by({}), ['--no-sandbox', '--disable-dev-shm-usage']);
+  assert.deepEqual(by({}, ['--host-resolver-rules=MAP a.test 127.0.0.1']), ['--no-sandbox', '--disable-dev-shm-usage', '--host-resolver-rules=MAP a.test 127.0.0.1'], 'by hand: untouched');
+  const only = 'MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE *.localhost, EXCLUDE 127.0.0.1, EXCLUDE [::1]';
+  assert.deepEqual(by({ E2E_NO_OUTSIDE: '1' }), ['--no-sandbox', '--disable-dev-shm-usage', '--no-proxy-server', `--host-resolver-rules=${only}`]);
+  assert.deepEqual(by({ E2E_NO_OUTSIDE: '1' }, ['--host-resolver-rules=MAP campaign.example 127.0.0.1, MAP www.campaign.example 127.0.0.1', '--no-proxy-server']),
+    ['--no-sandbox', '--disable-dev-shm-usage', '--no-proxy-server', `--host-resolver-rules=MAP campaign.example 127.0.0.1, MAP www.campaign.example 127.0.0.1, ${only}`],
+    'one rule list (Chromium reads one), the suite\'s names first: the first match wins');
+  // The real staging walk launches the same browser outside the runner, and must reach staging.
+  assert.ok(!/E2E_NO_OUTSIDE/.test(read('scripts/staging-walk.mjs')));
+  assert.ok(!/E2E_NO_OUTSIDE|e2e-no-outside/.test(read('.github/workflows/staging-suite.yml')));
 });
 
 test('the modes humans had to remember are in the table: BASE_PATH, jobs every second, BIG=1, the website hosts', () => {
@@ -331,6 +503,15 @@ const job = (yml, name) => {
   return next < 0 ? yml.slice(at) : yml.slice(at, at + 1 + next);
 };
 
+// The job installs every Ubuntu package the tools its suites need come in
+// (TOOLS in scripts/e2e-suites.mjs), in one apt-get install line.
+const installs = (jobText, packages, name) => {
+  const line = /sudo apt-get install -y --no-install-recommends ([^\n]+)\n/.exec(jobText)?.[1] || '';
+  assert.deepEqual(line.trim().split(/\s+/).sort(), packages, `${name} installs exactly what its suites' tools need (${packages.join(' ')})`);
+  assert.match(jobText, /sudo apt-get update\n/);
+  assert.ok(jobText.indexOf('apt-get install') < jobText.indexOf('e2e-suites.mjs run'), `${name}: installed before the suites run`);
+};
+
 test('ci.yml: base-win unchanged (Promote reads its check run), browser-smoke on every pull request and push', () => {
   const ci = read('.github/workflows/ci.yml');
   assert.match(ci, /^on:\n  push:\n    branches: \[main, production\]\n  pull_request:\n/m);
@@ -356,6 +537,11 @@ test('ci.yml: base-win unchanged (Promote reads its check run), browser-smoke on
   const c = caps(smoke);
   assert.ok(c.budget > 0 && c.budget < c.step && c.step < c.job, `the suites' budget (${c.budget}) < the step's cap (${c.step}) < the job's (${c.job}): a hang fails the step and the screenshots are kept`);
   assert.match(smoke, /fetch-depth: 0/, 'e2e-offline builds the older app from git');
+  const smokeSuites = SUITES.filter((x) => x.tier === 'smoke');
+  assert.ok(smokeSuites.some((x) => x.needs?.includes('git')), 'which is why the whole history is fetched');
+  installs(smoke, aptFor(smokeSuites), 'browser-smoke');
+  assert.match(smoke, /run: node scripts\/e2e-suites\.mjs needs --tier smoke\n/, 'what is missing is said in a step of its own');
+  assert.ok(smoke.indexOf('e2e-suites.mjs needs') < smoke.indexOf('e2e-suites.mjs run'), 'before the suites run');
   assert.match(smoke, /run: npm ci\n/);
   assert.match(smoke, /run: npm run build\n/);
   assert.match(smoke, /playwright-core install --with-deps chromium\n/, 'Chromium only: no smoke suite launches WebKit');
@@ -387,6 +573,13 @@ test('browser-full.yml: nightly on main and by hand with a commit; a status on t
     assert.ok(budget > 0 && budget < step && step < job, `the suites' budget (${budget}) < the step's cap (${step}) < the job's (${job})`);
   }
   assert.match(suites, /ref: \$\{\{ needs\.commit\.outputs\.sha \}\}/, 'every part tests the one commit');
+  assert.match(suites, /ref: [^\n]+\n\s+fetch-depth: 0/, 'e2e-offline and e2e-basepath build the older app from git');
+  installs(suites, aptFor(SUITES), 'browser-full');
+  assert.match(suites, /run: node scripts\/e2e-suites\.mjs needs\n/, 'what is missing is said in a step of its own');
+  assert.ok(suites.indexOf('e2e-suites.mjs needs') < suites.indexOf('e2e-suites.mjs run'), 'before the suites run');
+  for (const f of ['scripts/e2e-suites.mjs', 'scripts/e2e-browser.mjs', 'scripts/e2e-no-outside.mjs', 'scripts/e2e-older-build.mjs']) {
+    assert.ok(y.slice(y.indexOf('  pull_request:'), y.indexOf('\npermissions:')).includes(`      - ${f}\n`), `a pull request that changes ${f} runs a part of it`);
+  }
   assert.match(suites, /fail-fast: false/);
   assert.match(suites, /node scripts\/e2e-suites\.mjs run --tier full --shard \$\{\{ matrix\.shard \}\}\/6 --budget \d+/);
   assert.match(suites, /playwright-core install --with-deps chromium webkit/);

@@ -14,31 +14,19 @@
 //   BASE=http://127.0.0.1:4141 SHOTS=/tmp/bp node e2e-basepath.mjs
 //   (a server started from this checkout: the update case serves the older
 //   app from its web/dist for a while, and puts this build back even when the
-//   run fails. The older app is built once from git, UPGRADE_REV, default
-//   82c8990, into node_modules/.cache/base-win-upgrade/; UPGRADE_FROM=<dir>
-//   uses a build made elsewhere.)
+//   run fails. The older app is built from git, UPGRADE_REV, default
+//   82c8990, into node_modules/.cache/base-win-upgrade/
+//   (scripts/e2e-older-build.mjs); UPGRADE_FROM=<dir> uses a build made
+//   elsewhere.)
 import { launchChromium } from './scripts/e2e-browser.mjs';
-import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { OLD_STORAGE } from './shared/old-names.js';
+import { olderBuild, olderCache } from './scripts/e2e-older-build.mjs';
 
 // ── The older app, for the update case ──
 const HERE = fileURLToPath(new URL('.', import.meta.url));
-const CACHE = `${HERE}node_modules/.cache/base-win-upgrade`;
-const olderBuild = () => {
-  if (process.env.UPGRADE_FROM) return process.env.UPGRADE_FROM;
-  const rev = process.env.UPGRADE_REV || '82c8990';
-  const dir = `${CACHE}/${rev}`;
-  if (!existsSync(`${dir}/web/dist/index.html`)) {
-    rmSync(dir, { recursive: true, force: true });
-    mkdirSync(dir, { recursive: true });
-    const tar = execFileSync('git', ['archive', rev, 'web/src', 'web/public', 'web/index.html', 'web/vite.config.js', 'shared'], { cwd: HERE, maxBuffer: 1 << 28 });
-    execFileSync('tar', ['-x', '-C', dir], { input: tar });
-    execFileSync(process.execPath, [`${HERE}node_modules/vite/bin/vite.js`, 'build', '--logLevel', 'warn'], { cwd: `${dir}/web`, stdio: ['ignore', 'ignore', 'inherit'] });
-  }
-  return `${dir}/web/dist`;
-};
+const CACHE = olderCache();
 // The server reads web/dist from disk on every request: another build is
 // served by putting it there, and this one goes back afterwards.
 const DIST = `${HERE}web/dist`;

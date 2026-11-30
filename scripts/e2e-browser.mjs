@@ -16,6 +16,19 @@
 //   import { launchChromium, launchWebkit } from './scripts/e2e-browser.mjs';
 //   const browser = await launchChromium();                 // --no-sandbox, --disable-dev-shm-usage
 //   const browser = await launchChromium({ args: ['--host-resolver-rules=MAP a.test 127.0.0.1'] });
+//
+// Under the runner (scripts/e2e-suites.mjs sets E2E_NO_OUTSIDE=1) Chromium
+// resolves this machine's names only: localhost, *.localhost, 127.0.0.1,
+// and whatever the suite itself maps with --host-resolver-rules; and it
+// uses no proxy (--no-proxy-server), since a proxy would resolve the names
+// itself. Any other name, or an outside address, is "not found" before a
+// packet leaves, so a page gets the same answer on a computer with a
+// network as on one with none: a tile, a font or a script from outside is
+// there only when the suite answers for it (page.route / context.route are
+// asked first, and still are). The suites' servers are held the same way
+// by scripts/e2e-no-outside.mjs. Launched by hand, or by
+// scripts/staging-walk.mjs against the real staging, the browser is as it
+// always was.
 import { existsSync } from 'node:fs';
 
 const LOCAL_PLAYWRIGHT = '/opt/node-tools/node_modules/playwright-core/index.mjs';
@@ -41,10 +54,22 @@ export function chromiumFrom(env = process.env) {
   return { channel: 'chromium', from: 'Playwright\'s own' };
 }
 
+// Chromium takes one --host-resolver-rules; the first rule that matches a
+// name wins, so the suite's own come first and "everything else is not
+// found" last.
+const RULES = '--host-resolver-rules=';
+const THIS_MACHINE_ONLY = 'MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE *.localhost, EXCLUDE 127.0.0.1, EXCLUDE [::1]';
+export function chromiumArgs(asked = [], env = process.env) {
+  const args = [...new Set([...ARGS, ...asked])];
+  if (env.E2E_NO_OUTSIDE !== '1') return args;
+  const own = args.filter((a) => a.startsWith(RULES)).map((a) => a.slice(RULES.length).trim()).filter(Boolean);
+  const rest = args.filter((a) => !a.startsWith(RULES) && a !== '--no-proxy-server');
+  return [...rest, '--no-proxy-server', `${RULES}${[...own, THIS_MACHINE_ONLY].join(', ')}`];
+}
+
 export async function launchChromium(opts = {}) {
   const { from, ...where } = chromiumFrom();
-  const args = [...new Set([...ARGS, ...(opts.args || [])])];
-  return chromium.launch({ ...where, ...opts, args });
+  return chromium.launch({ ...where, ...opts, args: chromiumArgs(opts.args) });
 }
 
 export async function launchWebkit(opts = {}) {
