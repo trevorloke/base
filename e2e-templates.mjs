@@ -33,7 +33,7 @@
 //
 //   npm run build  then  node e2e-templates.mjs   (PORT, SHOTS optional; the
 //   stand-in sender listens on PORT+1 and the test's controls on PORT+2)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -89,7 +89,7 @@ for (let i = 0; i < 80; i += 1) {
 }
 const sentMail = async () => JSON.parse(await fetch(`http://127.0.0.1:${CONTROL}/sent`, { method: 'POST' }).then((r) => r.text()));
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const DESK = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, timezoneId: 'America/Vancouver' };
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, timezoneId: 'America/Vancouver' };

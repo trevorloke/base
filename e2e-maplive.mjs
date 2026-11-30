@@ -42,7 +42,7 @@
 //   SHOTS=<dir>                                          where the screenshots go
 //   REQUIRE_BAND=1                                       the desk band must be on Today (no SKIP)
 //   PORT_FROM=<n>                                        its servers on n…n+4 in place of :5410–:5414
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
 import { mkdirSync } from 'node:fs';
@@ -102,7 +102,7 @@ const start = (usual, env) => new Promise((resolve, reject) => {
 });
 
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 
 // The notice: one PNG, "API KEY REQUIRED" on a blank background (made-up words
 // in CARTO's manner), the same for every tile — made here, in the browser.

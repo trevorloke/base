@@ -6,7 +6,7 @@
 // what they can't reach) → audit chain.
 //
 //   BASE_BRAND=imagine-surrey node server/index.js   (in-memory DB, serves web/dist)  then  node e2e.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { OLD_WORD } from './shared/old-names.js';
 
 const BASE = process.env.BASE || 'http://localhost:3200';
@@ -39,10 +39,7 @@ const tileSvg = (z, x, y) => {
 // controls the page, every tile goes through it): a tile it can't fetch is a
 // failed tile now, and the map says when its street map isn't loading.
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });
 await ctx.route(/(?:tile\.openstreetmap\.org|basemaps\.cartocdn\.com\/light_all)\/(\d+)\/(\d+)\/(\d+)\.png/, (route) => {
   const [, z, x, y] = route.request().url().match(/\/(\d+)\/(\d+)\/(\d+)\.png/);

@@ -18,7 +18,7 @@
 //
 //   BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory PORT=5110 node server/index.js &
 //   BASE=http://127.0.0.1:5110 SHOTS=/tmp/sharing node e2e-sharing.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:5110';
@@ -34,10 +34,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tag = Date.now().toString(36);
 const LINE = 'Authorized by Pat Example, official agent, 604-555-0100';
 
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const helpers = (page, who, root) => {
   page.on('pageerror', (e) => errors.push(`[${who}] ${e.message}`));

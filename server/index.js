@@ -32,6 +32,7 @@ import { brandPages } from './lib/brand.js';
 import { siteGate } from './ext/site/public.js';
 import { siteDomainState, siteEnvHosts } from './ext/site/domain.js';
 import { currentBuild } from './lib/build.js';
+import { running } from './lib/running.js';
 import { entryReadiness, ownOrigin, parseKeys } from './lib/entry.js';
 import { setupOpen, noWorkspace } from './lib/setup.js';
 import { configuredUrl } from './lib/calendar.js';
@@ -90,8 +91,10 @@ app.use('*', async (c, next) => {
 // sign-in cookie (ext/site/public.js). Everywhere else, the site is /site/.
 app.use('*', siteGate);
 // commit: which build is live (Render sets RENDER_GIT_COMMIT), so anyone can
-// check a deploy landed — open /api/health and compare with GitHub.
-const COMMIT = String(process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || '').slice(0, 7) || null;
+// check a deploy landed — open /api/health and compare with GitHub. sha is
+// the full commit and startedAt when this process started: the release gate
+// reads both from staging (lib/running.js, GATE.md 3.1).
+const RUNNING = running();
 // It asks the database too: a server up with its database down can't sign
 // anyone in, so it says so (503, "database": "not reachable") and the host
 // keeps the old version or restarts it.
@@ -125,7 +128,7 @@ app.get('/api/health', async (c) => {
   const open = db ? await setupOpen(db).catch(() => null) : null;
   const made = db ? await noWorkspace(db).then((none) => !none, () => null) : null;
   return c.json({
-    ok: database, database: database ? 'ok' : 'not reachable', service: 'base.win', env: envName(), organization: orgName(), brand: brandKey(), commit: COMMIT, build: currentBuild(), tzdataCurrent: !staleTimeZoneData(),
+    ok: database, database: database ? 'ok' : 'not reachable', service: 'base.win', env: envName(), organization: orgName(), brand: brandKey(), commit: RUNNING.commit, sha: RUNNING.sha, startedAt: RUNNING.startedAt, build: currentBuild(), tzdataCurrent: !staleTimeZoneData(),
     ownOrigin: askedAtOwn(c), instance, address: publicAddress(), entry: entryReadiness(),
     platformKids: parseKeys().map((k) => k.kid), setupOpen: open, campaignMade: made, doorKey: doorKeySet(), store: storeOf(db),
   }, database ? 200 : 503);

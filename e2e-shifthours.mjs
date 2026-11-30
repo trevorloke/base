@@ -16,7 +16,7 @@
 //   (cd web && npm run build)
 //   PORT=5153 SHOTS=/tmp/shifthours node e2e-shifthours.mjs
 // It starts its own server on PORT.
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -63,10 +63,7 @@ await new Promise((resolve, reject) => {
 process.on('exit', () => { try { server.kill('SIGKILL'); } catch { /* gone */ } });
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(1));
 
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const wire = (page, who) => {
   page.on('pageerror', (e) => errors.push(`[${who}] ${e.message}`));

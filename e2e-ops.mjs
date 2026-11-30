@@ -54,7 +54,9 @@
 // Run (system node, under the browser lock):
 //   flock -o SP/batch6/locks/browser.lock node e2e-ops.mjs
 //   SHOTS=<dir> to keep the screenshots elsewhere.
-import { createRequire } from 'node:module';
+//   PORT_FROM=<n>   every port above moves to n…n+9 in place of :5600–:5609
+//                   (another run's ports, or a busy machine's)
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { OLD_SETTINGS, bothNames } from './shared/old-names.js';
@@ -66,13 +68,14 @@ if (bothNames('BASE_BRAND').every((k) => process.env[k] === undefined)) process.
 // Any base.win setting's name, new or older (from the table, never typed).
 const SETTING_NAMES = new RegExp(`\\b(${Object.entries(OLD_SETTINGS).flat().join('|')})\\b`);
 const ROOT = new URL('.', import.meta.url).pathname;
+// The ports :5600–:5609 named above, or from PORT_FROM.
+const PORT_FROM = Number(process.env.PORT_FROM) || 5600;
+const at = (port) => PORT_FROM + (port - 5600);
 Object.assign(process.env, {
-  OPS_HOST: '127.0.0.1:5600', OPS_INSECURE_COOKIES: '1', OPS_ALLOW_LOCAL: '1', OPS_PUBLIC_TEMPLATE: 'http://127.0.0.1:5603/{name}',
+  OPS_HOST: `127.0.0.1:${at(5600)}`, OPS_INSECURE_COOKIES: '1', OPS_ALLOW_LOCAL: '1', OPS_PUBLIC_TEMPLATE: `http://127.0.0.1:${at(5603)}/{name}`,
   OPS_SETUP_CODE: 'e2e-ops-setup-code-0123456789abcdef', OPS_SECRET: 'e2e-ops-secret-0123456789abcdefghijk',
   PLATFORM_SIGNING_KEY: 'test-only-platform-signing-key-0123456789abcdef',
 });
-const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
 const { serve } = await import('@hono/node-server');
 const { openDb } = await import(`${ROOT}apps/platform/db.mjs`);
 const { makeApp } = await import(`${ROOT}apps/platform/server.mjs`);
@@ -82,25 +85,25 @@ const { totp, base32Decode } = await import(`${ROOT}server/lib/twostep.js`);
 
 const OUT = process.env.SHOTS || '/tmp/base-win-ops';
 mkdirSync(OUT, { recursive: true });
-const B = 'http://127.0.0.1:5600';
+const B = `http://127.0.0.1:${at(5600)}`;
 const KEY = publicKeyOf(process.env.PLATFORM_SIGNING_KEY).publicKey;
 let failures = 0;
 const fail = (what) => { failures += 1; console.log(`FAIL ${what}`); };
 const ok = (cond, what) => { if (cond) console.log(`ok   ${what}`); else fail(what); };
 
 const db = await openDb('');
-const platform = serve({ fetch: makeApp({ db }).fetch, port: 5600, hostname: '127.0.0.1' });
-const a = startFakeClient({ port: 5601, env: 'production', publicKey: KEY, address: 'http://127.0.0.1:5603/a' });
-const sample = startFakeClient({ port: 5602, env: 'staging', publicKey: KEY });
-const running = startFakeClient({ port: 5604, env: 'production', publicKey: KEY, address: 'http://127.0.0.1:5603/c' });
-const liar = startFakeClient({ port: 5605, env: 'staging', publicKey: KEY, ownOrigin: 'http://127.0.0.1:5601' });
+const platform = serve({ fetch: makeApp({ db }).fetch, port: at(5600), hostname: '127.0.0.1' });
+const a = startFakeClient({ port: at(5601), env: 'production', publicKey: KEY, address: `http://127.0.0.1:${at(5603)}/a` });
+const sample = startFakeClient({ port: at(5602), env: 'staging', publicKey: KEY });
+const running = startFakeClient({ port: at(5604), env: 'production', publicKey: KEY, address: `http://127.0.0.1:${at(5603)}/c` });
+const liar = startFakeClient({ port: at(5605), env: 'staging', publicKey: KEY, ownOrigin: `http://127.0.0.1:${at(5601)}` });
 // Campaign "b": a real, fresh campaign server holding base.win's key, as New campaign sets one up.
-const REAL = 'http://127.0.0.1:5606';
+const REAL = `http://127.0.0.1:${at(5606)}`;
 // Each client's own address (<name>.base.win), all on one port. Campaign
 // a's isn't there yet: its custom domain is added during the run.
-const addresses = startPublicAddresses({ port: 5603, clients: { a: 'http://127.0.0.1:5601', b: REAL, c: 'http://127.0.0.1:5604' } });
+const addresses = startPublicAddresses({ port: at(5603), clients: { a: `http://127.0.0.1:${at(5601)}`, b: REAL, c: `http://127.0.0.1:${at(5604)}` } });
 addresses.down.add('a');
-const realEnv = { ...process.env, PORT: '5606', BASE_DATA: 'memory', BASE_JOBS: 'off', BASE_ENV: 'production', BASE_PLATFORM_PUBKEY: KEY, BASE_OWN_URL: REAL };
+const realEnv = { ...process.env, PORT: `${at(5606)}`, BASE_DATA: 'memory', BASE_JOBS: 'off', BASE_ENV: 'production', BASE_PLATFORM_PUBKEY: KEY, BASE_OWN_URL: REAL };
 for (const k of ['BASE_OPEN_SIGNUP', 'BASE_DEMO_EMAIL', 'RENDER_EXTERNAL_URL', 'BASE_PUBLIC_URL', 'BASE_PATH', 'DATABASE_URL', 'MAIL_PROVIDER', 'RESEND_API_KEY', 'SENDGRID_API_KEY'].flatMap(bothNames)) delete realEnv[k];
 let realLog = '';
 const real = spawn(process.execPath, ['server/index.js'], { cwd: ROOT, env: realEnv, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -112,11 +115,19 @@ for (let i = 0; i < 120; i += 1) {
   await new Promise((r) => setTimeout(r, 250));
 }
 
-const browser = await chromium.launch();
+const browser = await launchChromium();
 const ctx = await browser.newContext({ deviceScaleFactor: 1, viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
 const errors = [];
-const watch = (p) => p.on('console', (m) => { if (m.type() === 'error') errors.push(`${p.url()}: ${m.text()}`); });
+// The page's errors, each with the address that failed. A full Chromium (CI's,
+// and the local one) asks every page for /favicon.ico, which none of these
+// servers has; Playwright's headless shell never asked. That one is not the page's.
+const watch = (p) => p.on('console', (m) => {
+  if (m.type() !== 'error') return;
+  const from = m.location()?.url || '';
+  if (/\/favicon\.ico$/.test(from) && /status of 404/.test(m.text())) return;
+  errors.push(`${p.url()}: ${m.text()}${from && from !== p.url() ? ` (${from})` : ''}`);
+});
 watch(page);
 ctx.on('page', watch);
 let secret = '';
@@ -238,13 +249,13 @@ try {
   process.env.PLATFORM_SIGNING_KEY = signing;
   await page.reload();
   ok(await page.locator('#env-block').count() === 1, 'the block is back with the key');
-  await page.fill('#server_url', 'http://127.0.0.1:5601');
+  await page.fill('#server_url', `http://127.0.0.1:${at(5601)}`);
   await page.click('button:has-text("Save address")');
   await page.waitForURL(/\/c\/a\/setup$/);
   const setupText = (await text(page)).replace(/\s+/g, ' ');
   ok(/Answering/.test(setupText), 'the address answers');
   ok(/Give it its address/.test(setupText) && /Settings → Custom Domains → add a\.base\.win\./.test(setupText), 'the address card: add a.base.win under Custom Domains');
-  ok(/add a CNAME record named a pointing at 127\.0\.0\.1:5601\./.test(setupText), 'the address card: the CNAME record, pointing at the service’s own address');
+  ok(new RegExp(`add a CNAME record named a pointing at 127\\.0\\.0\\.1:${at(5601)}\\.`).test(setupText), 'the address card: the CNAME record, pointing at the service’s own address');
   ok(/Not answering at a\.base\.win yet\./.test(setupText), 'the address card: a.base.win not answering yet');
   ok(await page.locator('#door-value').count() === 0 && !/Tell the door|BASE_CLIENTS/.test(setupText), 'no door card');
   await look(page, '09-setup-all-cards');
@@ -264,7 +275,7 @@ try {
 
   // 3. The sample's address, from the list.
   await page.goto(`${B}/`);
-  await page.fill('#sample-url', 'http://127.0.0.1:5602');
+  await page.fill('#sample-url', `http://127.0.0.1:${at(5602)}`);
   await page.click('button:has-text("Set its address")');
   await page.waitForURL(/\/c\/sample$/);
   ok(/Answering/.test(await text(page)) || /<dd>Yes/.test(await page.content()), 'the sample answers');
@@ -275,14 +286,14 @@ try {
   await page.goto(`${B}/c/a`);
   await look(page, '11-one-campaign');
   const tabA = await newTab(() => page.click('form[action="/c/a/open"] button'));
-  await land(tabA, 'http://127.0.0.1:5601/admin/');
-  ok(/You’re in as base\.win support/.test(await text(tabA)), 'Open desk on a: the banner, on 5601');
+  await land(tabA, `http://127.0.0.1:${at(5601)}/admin/`);
+  ok(/You’re in as base\.win support/.test(await text(tabA)), `Open desk on a: the banner, on ${at(5601)}`);
   ok(!tabA.url().includes('#t='), 'no token left in the address');
   await tabA.close();
   await page.goto(`${B}/c/sample`);
   const tabS = await newTab(() => page.click('form[action="/c/sample/open"] button'));
-  await land(tabS, 'http://127.0.0.1:5602/admin/');
-  ok(/You’re in as base\.win support/.test(await text(tabS)), 'Open desk on the sample: the banner, on 5602');
+  await land(tabS, `http://127.0.0.1:${at(5602)}/admin/`);
+  ok(/You’re in as base\.win support/.test(await text(tabS)), `Open desk on the sample: the banner, on ${at(5602)}`);
   await tabS.close();
 
   // 5. A stale code: Type your code in the new tab, then the desk in that same tab.
@@ -294,7 +305,7 @@ try {
   await look(tabC, '12-type-your-code');
   await tabC.fill('#code', await code());
   await tabC.click('.btn-primary');
-  await land(tabC, 'http://127.0.0.1:5601/admin/');
+  await land(tabC, `http://127.0.0.1:${at(5601)}/admin/`);
   ok(/You’re in as base\.win support/.test(await text(tabC)), 'after the code, the desk opens in the same tab');
   ok(ctx.pages().length === before + 1, 'no third tab');
   await tabC.close();
@@ -323,7 +334,7 @@ try {
   await page.goto(`${B}/c/a`);
   await page.fill('#invite-a', 'sam@example.org');
   const tabI = await newTab(() => page.click('button:has-text("Invite and open the desk")'));
-  await land(tabI, 'http://127.0.0.1:5601/admin/settings/members');
+  await land(tabI, `http://127.0.0.1:${at(5601)}/admin/settings/members`);
   ok(/Invited sam@example\.org/.test(await text(tabI)), 'Members shows the invite');
   await tabI.close();
   await page.reload();
@@ -336,7 +347,7 @@ try {
   // 7. A server that says it is somewhere else.
   await page.goto(`${B}/c/sample/edit`);
   await look(page, '14-edit');
-  await page.fill('#server_url', 'http://127.0.0.1:5605');
+  await page.fill('#server_url', `http://127.0.0.1:${at(5605)}`);
   await page.click('.btn-primary');
   await page.waitForURL(/\/c\/sample$/);
   ok(/This server says it is somewhere else/.test(await text(page)), 'the chip and the line');
@@ -390,7 +401,7 @@ try {
   ok(/It’s the address: <name>\.base\.win\./.test(await text(page)), 'the short name is the address: <name>.base.win');
   await page.fill('#name', 'c');
   await page.fill('#display', 'Example Running');
-  await page.fill('#server_url', 'http://127.0.0.1:5604');
+  await page.fill('#server_url', `http://127.0.0.1:${at(5604)}`);
   await page.click('.btn-primary');
   await page.waitForURL(/\/c\/c$/);
   ok(/Answers at c\.base\.win Done by itself/.test((await text(page)).replace(/\s+/g, ' ')), 'the running campaign answers at c.base.win');
@@ -438,19 +449,19 @@ try {
   // a's service at a's.
   const { fakeWorld, startFakeRender, KEY: RENDER_KEY, IDS: RENDER_IDS } = await import(`${ROOT}apps/platform/test/fake-render.mjs`);
   const world = fakeWorld();
-  world.service('base-win-staging').serviceDetails.url = 'http://127.0.0.1:5602';
-  world.service('base-win-a').serviceDetails.url = 'http://127.0.0.1:5601';
+  world.service('base-win-staging').serviceDetails.url = `http://127.0.0.1:${at(5602)}`;
+  world.service('base-win-a').serviceDetails.url = `http://127.0.0.1:${at(5601)}`;
   const beforeKey = await page.goto(`${B}/render`);
   ok(beforeKey.status() === 404 && await page.locator('.oc-nav a[href="/render"]').count() === 0, 'no key: no Render page, and (above) no Render in the menu');
   for (let i = errors.length - 1; i >= 0; i--) if (/\/render: Failed to load resource: .* 404/.test(errors[i])) errors.splice(i, 1);
-  const fakeRender = await startFakeRender({ port: 5608, world });
+  const fakeRender = await startFakeRender({ port: at(5608), world });
   try {
     // The sample back at its own address (step 7 pointed it at a server that says it is somewhere else).
     await page.goto(`${B}/c/sample/edit`);
-    await page.fill('#server_url', 'http://127.0.0.1:5602');
+    await page.fill('#server_url', `http://127.0.0.1:${at(5602)}`);
     await page.click('.btn-primary');
     await page.waitForURL(/\/c\/sample$/);
-    Object.assign(process.env, { RENDER_API_KEY: RENDER_KEY, RENDER_SERVICE_ID: RENDER_IDS.platform, OPS_RENDER_API: 'http://127.0.0.1:5608/v1' });
+    Object.assign(process.env, { RENDER_API_KEY: RENDER_KEY, RENDER_SERVICE_ID: RENDER_IDS.platform, OPS_RENDER_API: `http://127.0.0.1:${at(5608)}/v1` });
     const flat = async (p = page) => (await text(p)).replace(/\s+/g, ' ');
     // One change, as the owner makes it: the button, the page that says what
     // will happen (one primary, a Code field), a code typed for it.
@@ -558,7 +569,7 @@ try {
     ok(errors.length === 0, `no console errors with Render${errors.length ? `: ${errors.join(' | ')}` : ''}`);
 
     // 11. Stage 2: Make it in Render, for New campaign "d".
-    world.madeUrl = 'http://127.0.0.1:5609';
+    world.madeUrl = `http://127.0.0.1:${at(5609)}`;
     const madeBefore = world.received.length;
     await page.goto(`${B}/new`);
     await page.fill('#name', 'd');
@@ -600,11 +611,11 @@ try {
     const dSvc = world.service('base-win-d');
     ok(world.named('base-win-d').length === 1 && world.named('base-win-d-db').length === 1, 'Carry on found what Render had made: still one of each');
     ok(/Service made\s*Done/.test(made) && /Address added\s*Done/.test(made) && /First build live\s*Not yet/.test(made), 'service found, address saved, d.base.win added; the first build still to come');
-    ok(world.domains[dSvc.id].some((x) => x.name === 'd.base.win') && (await db.query("select server_url from environments where campaign = 'd'")).rows[0].server_url === 'http://127.0.0.1:5609', 'Render lists d.base.win; its Render address is saved here');
+    ok(world.domains[dSvc.id].some((x) => x.name === 'd.base.win') && (await db.query("select server_url from environments where campaign = 'd'")).rows[0].server_url === `http://127.0.0.1:${at(5609)}`, 'Render lists d.base.win; its Render address is saved here');
     // Its first build goes live: the server answers.
     world.finishDeploys(dSvc.id);
-    const dServer = startFakeClient({ port: 5609, env: 'production', publicKey: KEY, address: 'http://127.0.0.1:5603/d' });
-    addresses.clients.d = 'http://127.0.0.1:5609';
+    const dServer = startFakeClient({ port: at(5609), env: 'production', publicKey: KEY, address: `http://127.0.0.1:${at(5603)}/d` });
+    addresses.clients.d = `http://127.0.0.1:${at(5609)}`;
     try {
       const dPage = await checkNow('d');
       ok(/Database and service made in Render Done by itself/.test(dPage) && /Answers at d\.base\.win Done by itself/.test(dPage), 'the checklist ticks by itself');
@@ -614,7 +625,7 @@ try {
       await look(page, '34-make-done');
       await page.fill('#invite-d', 'lee@example.org');
       const tabD = await newTab(() => page.click('button:has-text("Invite and open the desk")'));
-      await land(tabD, 'http://127.0.0.1:5609/admin/settings/members');
+      await land(tabD, `http://127.0.0.1:${at(5609)}/admin/settings/members`);
       ok(/Invited lee@example\.org/.test(await text(tabD)), 'Invite opens the new campaign’s desk');
       await tabD.close();
       const sentMake = world.received.slice(madeBefore).filter((r) => r.method !== 'GET');

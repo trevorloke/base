@@ -14,48 +14,19 @@
 //   BASE=http://127.0.0.1:4141 SHOTS=/tmp/bp node e2e-basepath.mjs
 //   (a server started from this checkout: the update case serves the older
 //   app from its web/dist for a while, and puts this build back even when the
-//   run fails. The older app is built once from git, UPGRADE_REV, default
-//   82c8990, into node_modules/.cache/base-win-upgrade/; UPGRADE_FROM=<dir>
-//   uses a build made elsewhere.)
-import { chromium } from 'playwright-core';
-import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+//   run fails. The older app is built from git, UPGRADE_REV, default
+//   82c8990, into node_modules/.cache/base-win-upgrade/
+//   (scripts/e2e-older-build.mjs); UPGRADE_FROM=<dir> uses a build made
+//   elsewhere.)
+import { launchChromium } from './scripts/e2e-browser.mjs';
+import { mkdirSync } from 'node:fs';
 import { OLD_STORAGE } from './shared/old-names.js';
+import { olderBuild, serveOlder, serveThisBuild } from './scripts/e2e-older-build.mjs';
 
 // ── The older app, for the update case ──
-const HERE = fileURLToPath(new URL('.', import.meta.url));
-const CACHE = `${HERE}node_modules/.cache/base-win-upgrade`;
-const olderBuild = () => {
-  if (process.env.UPGRADE_FROM) return process.env.UPGRADE_FROM;
-  const rev = process.env.UPGRADE_REV || '82c8990';
-  const dir = `${CACHE}/${rev}`;
-  if (!existsSync(`${dir}/web/dist/index.html`)) {
-    rmSync(dir, { recursive: true, force: true });
-    mkdirSync(dir, { recursive: true });
-    const tar = execFileSync('git', ['archive', rev, 'web/src', 'web/public', 'web/index.html', 'web/vite.config.js', 'shared'], { cwd: HERE, maxBuffer: 1 << 28 });
-    execFileSync('tar', ['-x', '-C', dir], { input: tar });
-    execFileSync(process.execPath, [`${HERE}node_modules/vite/bin/vite.js`, 'build', '--logLevel', 'warn'], { cwd: `${dir}/web`, stdio: ['ignore', 'ignore', 'inherit'] });
-  }
-  return `${dir}/web/dist`;
-};
 // The server reads web/dist from disk on every request: another build is
-// served by putting it there, and this one goes back afterwards.
-const DIST = `${HERE}web/dist`;
-const THIS_BUILD = `${CACHE}/this-build`;
-let swapped = false;
-const serveBuild = (dir) => {
-  if (!swapped) { rmSync(THIS_BUILD, { recursive: true, force: true }); cpSync(DIST, THIS_BUILD, { recursive: true }); swapped = true; }
-  rmSync(DIST, { recursive: true, force: true });
-  cpSync(dir, DIST, { recursive: true });
-};
-const serveThisBuild = () => {
-  if (!swapped) return;
-  rmSync(DIST, { recursive: true, force: true });
-  cpSync(THIS_BUILD, DIST, { recursive: true });
-  swapped = false;
-};
-process.on('exit', serveThisBuild);
+// served by putting it there (serveOlder), and this one goes back
+// afterwards (serveThisBuild), also when the run fails or is stopped.
 // The older app's names, from the table (never typed out here).
 const OLD = { ns: OLD_STORAGE.prefix, cache: `${OLD_STORAGE.rootLock.split('-')[0]}-` };
 
@@ -70,7 +41,7 @@ const check = (name, ok, extra = '') => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tag = Math.random().toString(36).slice(2, 8);
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const failed = [];
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } });
@@ -140,7 +111,7 @@ const doors = [];
 for (const [name, lat, lng] of [['Lena Ortiz', 49.1331, -122.8495], ['Omar Haddad', 49.1310, -122.8520], ['Wren Castillo', 49.1295, -122.8480], ['Ike Moreau', 49.1300, -122.8510]]) {
   doors.push((await api('/actions/person.create', { name, address: `${doors.length + 1} Example St`, lat, lng })).person);
 }
-serveBuild(olderBuild());
+serveOlder(olderBuild());
 const uctx = await browser.newContext({ viewport: { width: 1360, height: 900 } });
 await uctx.addCookies(await ctx.cookies());
 // OpenStreetMap's tiles (this server's map), with a switch: off while the

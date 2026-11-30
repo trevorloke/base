@@ -35,7 +35,7 @@
 //   (cd web && npm run build)
 //   PORT=4900 SHOTS=/tmp/schedule node e2e-schedule.mjs
 // It starts its own server on PORT, with its stand-ins on PORT+1 and PORT+2.
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdirSync } from 'node:fs';
@@ -126,10 +126,7 @@ const stop = async () => {
 const tileSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e7e3d6"/><path d="M0 128h256M128 0v256" stroke="#fff" stroke-width="6"/></svg>';
 const tiles = (ctx) => ctx.route(/tile\.openstreetmap\.org|basemaps\.cartocdn\.com/, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: tileSvg }));
 
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const wire = (page, who) => {
   page.on('pageerror', (e) => errors.push(`[${who}] ${e.message}`));

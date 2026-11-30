@@ -30,7 +30,7 @@
 //
 //   cd web && npm run build && cd ..
 //   PORT=5150 SHOTS=/tmp/site-render node e2e-site-render.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { renderSite, readSiteAsset, islandsBuilt } from './server/ext/site/render/index.js';
@@ -363,10 +363,7 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
 
 // ── The browser ──
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage', `--host-resolver-rules=MAP ${DOMAIN} 127.0.0.1`, '--no-proxy-server'],
-});
+const browser = await launchChromium({ args: [`--host-resolver-rules=MAP ${DOMAIN} 127.0.0.1`, '--no-proxy-server'] });
 const errors = [];
 async function newPage({ width = 1360, height = 900, js = true, reducedMotion = 'no-preference', mobile = false } = {}) {
   const ctx = await browser.newContext({

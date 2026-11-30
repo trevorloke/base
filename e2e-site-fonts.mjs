@@ -21,7 +21,7 @@
 //
 //   (cd web && npm run build)
 //   PORT=5490 SHOTS=/tmp/site-fonts node e2e-site-fonts.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { bothNames } from './shared/old-names.js';
 
@@ -64,7 +64,7 @@ const db = await getDb();
 startJobRunner(db, { everyMs: 1000 });
 await sleep(300);
 
-const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const finish = async (code) => {
   stopJobRunner();
   await browser.close().catch(() => {});

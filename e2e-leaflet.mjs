@@ -9,7 +9,7 @@
 // Needs no server and no build.
 //
 //   node e2e-leaflet.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -21,7 +21,7 @@ const check = (name, ok, extra = '') => {
 };
 const helper = readFileSync(`${HERE}web/src/components/mapGone.js`, 'utf8').replace(/^export function /m, 'window.removeMap = function ');
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 try {
   const pg = await browser.newPage({ viewport: { width: 800, height: 600 } });
   const errors = [];
