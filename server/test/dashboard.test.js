@@ -3,13 +3,13 @@
 // on the map while they share it, and off it when they stop.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 
 let mgr, staff, vol, vol2;
 let ids = {};
 const tokenOf = (url) => url.split('/join/')[1];
 const joinAs = async (role, name) => {
-  const inv = await mgr.action('member.invite', { email: `${name}.dash@example.org`, role });
+  const inv = await mgr.action('member.invite', { email: own(`${name}.dash@example.org`), role });
   const cl = new Client();
   const r = await cl.post('/api/auth/join', { token: tokenOf(inv.json.joinUrl), name, password: 'dash-pass-2026' });
   assert.equal(r.status, 200, JSON.stringify(r.json));
@@ -20,7 +20,7 @@ const joinAs = async (role, name) => {
 before(async () => {
   await freshDb();
   mgr = new Client();
-  await mgr.signup({ workspaceName: 'Imagine Surrey', email: 'mgr.dash@example.org', jurisdiction: 'bc-municipal' });
+  await mgr.signup({ workspaceName: 'Imagine Surrey', email: own('mgr.dash@example.org'), jurisdiction: 'bc-municipal' });
   staff = await joinAs('staff', 'Sam');
   vol = await joinAs('volunteer', 'Vic');
   vol2 = await joinAs('volunteer', 'Wen');

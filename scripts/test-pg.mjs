@@ -4,9 +4,12 @@
 //   npm run test:pg
 //   npm run test:pg -- --twice   (each file twice against one database)
 import { spawn } from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
+import { gather, HEADING } from './failing-tests.mjs';
 
 // Each test file gets its own fresh database, as it does under the in-memory
 // runner (helpers.freshDb) — files may assume they start from nothing (the
@@ -49,6 +52,10 @@ const oneMessageAtATime = (db) => {
 };
 let failed = 0;
 const failedFiles = [];
+// Each file's failing tests (scripts/failing-tests.mjs, beside its TAP),
+// printed all together at the very end of the run.
+const lists = mkdtempSync(join(tmpdir(), 'test-pg-failing-'));
+const failing = [];
 for (const file of files) {
   const db = oneMessageAtATime(await PGlite.create());
   // A random port can be taken (another runner, a test's own server): try
@@ -64,11 +71,14 @@ for (const file of files) {
   let code = 0;
   let run = 0;
   for (; run < (twice ? 2 : 1) && code === 0; run += 1) {
-    const child = spawn(process.execPath, ['--test', file], {
+    const list = join(lists, `${files.indexOf(file)}-${run}.txt`);
+    const child = spawn(process.execPath, ['--test', '--test-reporter=tap', '--test-reporter-destination=stdout',
+      `--test-reporter=${new URL('./failing-tests.mjs', import.meta.url).pathname}`, `--test-reporter-destination=${list}`, file], {
       stdio: 'inherit',
       env: { ...process.env, DATABASE_URL: `postgres://postgres:postgres@127.0.0.1:${port}/postgres`, PG_POOL_MAX: '1' },
     });
     code = await new Promise((r) => child.on('exit', r));
+    failing.push(...gather(list, twice ? (run === 1 ? ' (second run)' : ' (first run)') : ''));
   }
   await server.stop();
   await db.close();
@@ -77,5 +87,7 @@ for (const file of files) {
     failed += 1; failedFiles.push(file + which); console.error(`✗ ${file} failed over Postgres${which}`);
   }
 }
+rmSync(lists, { recursive: true, force: true });
 console.log(failed ? `\n${failed} of ${files.length} test files failed over Postgres: ${failedFiles.join(', ')}` : `\nAll ${files.length} test files passed over Postgres`);
+if (failing.length) console.log(`\n${HEADING} over Postgres (${failing.length}):\n${failing.join('\n')}`);
 process.exit(failed ? 1 : 0);

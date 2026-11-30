@@ -5,7 +5,7 @@
 // reset — each on the event log, nothing secret in it or in the export.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb } from './helpers.js';
+import { freshDb, own } from './helpers.js';
 import { app } from '../index.js';
 import { getDb } from '../db/client.js';
 import { runAction, verifyChain } from '../lib/events.js';
@@ -71,7 +71,7 @@ before(async () => {
   delete process.env.RESEND_API_KEY;
   mgr = new Browser();
   const r = await mgr.post('/api/auth/signup', {
-    name: 'Rae Example', email: 'rae.manager@example.org', password: 'two-step-2026', workspaceName: 'Imagine Surrey', jurisdiction: 'bc-municipal',
+    name: 'Rae Example', email: own('rae.manager@example.org'), password: 'two-step-2026', workspaceName: 'Imagine Surrey', jurisdiction: 'bc-municipal',
   });
   assert.equal(r.status, 201);
   mgrId = r.json.user.id;
@@ -79,12 +79,12 @@ before(async () => {
   assert.deepEqual(r.json.two_step, { on: false, required: false, must_set_up: false });
   // A staffer, a treasurer and two volunteers, each joined by invite.
   for (const [who, role] of [['sam', 'staff'], ['tess', 'treasurer'], ['val', 'volunteer'], ['vic', 'volunteer']]) {
-    const inv = await mgr.action('member.invite', { email: `${who}@example.org`, role });
+    const inv = await mgr.action('member.invite', { email: own(`${who}@example.org`), role });
     assert.equal(inv.status, 200, JSON.stringify(inv.json));
     const b = new Browser();
     const j = await b.post('/api/auth/join', { token: inv.json.joinUrl.split('/join/')[1], name: `${who[0].toUpperCase()}${who.slice(1)} Example`, password: 'two-step-2026' });
     assert.equal(j.status, 200, JSON.stringify(j.json));
-    people[who] = { b, id: j.json.user.id, email: `${who}@example.org` };
+    people[who] = { b, id: j.json.user.id, email: own(`${who}@example.org`) };
   }
 });
 after(() => {
@@ -239,7 +239,8 @@ test('turning it on: a key and its QR code (the same after a reload), the first 
   const { setup } = start.json;
   assert.match(setup.key, /^[A-Z2-7]{32}$/);
   assert.equal(setup.grouped.replace(/ /g, ''), setup.key);
-  assert.match(setup.uri, /^otpauth:\/\/totp\/Imagine%20Surrey%20\(base\.win\):rae\.manager%40example\.org\?secret=[A-Z2-7]{32}&issuer=/);
+  const account = encodeURIComponent(own('rae.manager@example.org')).replace(/[.%]/g, (c) => `\\${c}`);
+  assert.match(setup.uri, new RegExp(`^otpauth://totp/Imagine%20Surrey%20\\(base\\.win\\):${account}\\?secret=[A-Z2-7]{32}&issuer=`));
   assert.ok(setup.qr?.d && setup.qr.size >= 21 + 8, 'a QR code to scan');
   const again = await mgr.get('/api/two-step');
   assert.equal(again.json.setup.key, setup.key, 'a reload shows the key already scanned');
@@ -254,7 +255,7 @@ test('turning it on: a key and its QR code (the same after a reload), the first 
 
   // Signed in on another device with the password alone: that one signs in again.
   const other = new Browser();
-  assert.equal((await other.signIn('rae.manager@example.org')).status, 200);
+  assert.equal((await other.signIn(own('rae.manager@example.org'))).status, 200);
   assert.equal((await other.get('/api/auth/me')).status, 200);
 
   const on = await mgr.action('twostep.confirm', { code: totp(base32Decode(setup.key), Date.now()) });
@@ -278,7 +279,7 @@ test('turning it on: a key and its QR code (the same after a reload), the first 
 // ── Signing in ──
 test('sign-in asks for the code: no session from the password alone; the right code opens it', async () => {
   const b = new Browser();
-  const first = await b.signIn('rae.manager@example.org');
+  const first = await b.signIn(own('rae.manager@example.org'));
   assert.equal(first.status, 200);
   assert.deepEqual(first.json, { two_step: 'code' }, 'nothing about the campaign yet');
   assert.ok(b.jar.has('mv2_two_step') && !b.jar.has('mv2_session'), 'a ticket for the code, no session');
@@ -298,7 +299,7 @@ test('sign-in asks for the code: no session from the password alone; the right c
 
 test('a code works once: the same code at the next sign-in is refused', async () => {
   const b = new Browser();
-  await b.signIn('rae.manager@example.org');
+  await b.signIn(own('rae.manager@example.org'));
   const last = (await (await getDb()).query('select last_step from two_step where user_id = $1', [mgrId])).rows[0].last_step;
   const replay = await b.post('/api/auth/login/code', { code: hotp(base32Decode(mgrKey), Number(last)) });
   assert.equal(replay.status, 401);
@@ -308,15 +309,15 @@ test('a code works once: the same code at the next sign-in is refused', async ()
 test('signing in on a phone and a laptop at once: each finishes with its own code', async () => {
   const laptop = new Browser();
   const phone = new Browser();
-  assert.deepEqual((await laptop.signIn('rae.manager@example.org')).json, { two_step: 'code' });
-  assert.deepEqual((await phone.signIn('rae.manager@example.org')).json, { two_step: 'code' });
+  assert.deepEqual((await laptop.signIn(own('rae.manager@example.org'))).json, { two_step: 'code' });
+  assert.deepEqual((await phone.signIn(own('rae.manager@example.org'))).json, { two_step: 'code' });
   assert.equal((await phone.post('/api/auth/login/code', { code: await nextCode(mgrKey, mgrId) })).status, 200);
   assert.equal((await laptop.post('/api/auth/login/code', { code: await nextCode(mgrKey, mgrId) })).status, 200, 'the laptop’s wait wasn’t ended by the phone’s');
 });
 
 test('five wrong codes and the password is asked again; a stale ticket too', async () => {
   const b = new Browser();
-  await b.signIn('rae.manager@example.org');
+  await b.signIn(own('rae.manager@example.org'));
   let r;
   for (let i = 0; i < 5; i++) r = await b.post('/api/auth/login/code', { code: '11111' + i });
   assert.equal(r.status, 401);
@@ -326,7 +327,7 @@ test('five wrong codes and the password is asked again; a stale ticket too', asy
   assert.deepEqual([none.status, none.json.two_step], [401, 'again']);
   // Ten minutes go by between the password and the code.
   const late = new Browser();
-  await late.signIn('rae.manager@example.org');
+  await late.signIn(own('rae.manager@example.org'));
   await (await getDb()).query("update two_step_pending set expires_at = now() - interval '1 second' where user_id = $1", [mgrId]);
   const stale = await late.post('/api/auth/login/code', { code: await nextCode(mgrKey, mgrId) });
   assert.deepEqual([stale.status, stale.json.two_step], [401, 'again'], 'the password again');
@@ -335,7 +336,7 @@ test('five wrong codes and the password is asked again; a stale ticket too', asy
 
 test('codes sent all at once on one sign-in: still five tries, then the password again', async () => {
   const b = new Browser();
-  await b.signIn('rae.manager@example.org');
+  await b.signIn(own('rae.manager@example.org'));
   const answers = await Promise.all(Array.from({ length: 8 }, (_, i) => b.post('/api/auth/login/code', { code: `99999${i}` })));
   const said = answers.map((a) => a.json.two_step);
   assert.equal(said.filter((w) => w === 'code').length, 4, JSON.stringify(said));
@@ -347,12 +348,12 @@ test('codes sent all at once on one sign-in: still five tries, then the password
 test('a recovery code signs in once; then it’s spent (and the log says one was used)', async () => {
   const code = mgr.codes[0];
   const b = new Browser();
-  await b.signIn('rae.manager@example.org');
+  await b.signIn(own('rae.manager@example.org'));
   const ok = await b.post('/api/auth/login/code', { code: code.toUpperCase().replace('-', ' ') });
   assert.equal(ok.status, 200, JSON.stringify(ok.json));
   assert.equal(ok.json.recovery_left, 9);
   const c = new Browser();
-  await c.signIn('rae.manager@example.org');
+  await c.signIn(own('rae.manager@example.org'));
   const again = await c.post('/api/auth/login/code', { code });
   assert.equal(again.status, 401, 'used once already');
   assert.equal((await mgr.get('/api/two-step')).json.recovery_left, 9);
@@ -368,7 +369,7 @@ test('new recovery codes: an app code (not a recovery code); the old ones stop w
   assert.equal(r.status, 200, JSON.stringify(r.json));
   assert.equal(r.json.recovery_codes.length, 10);
   const b = new Browser();
-  await b.signIn('rae.manager@example.org');
+  await b.signIn(own('rae.manager@example.org'));
   assert.equal((await b.post('/api/auth/login/code', { code: mgr.codes[2] })).status, 401, 'an old code');
   assert.equal((await b.post('/api/auth/login/code', { code: r.json.recovery_codes[0] })).status, 200, 'a new one');
   mgr.codes = r.json.recovery_codes.slice(1);
@@ -377,7 +378,7 @@ test('new recovery codes: an app code (not a recovery code); the old ones stop w
 
 test('volunteers sign in as before — the password alone — unless they turn it on', async () => {
   const b = new Browser();
-  const r = await b.signIn('val@example.org');
+  const r = await b.signIn(own('val@example.org'));
   assert.equal(r.status, 200);
   assert.equal(r.json.role, 'volunteer');
   assert.deepEqual(r.json.two_step, { on: false, required: false, must_set_up: false });
@@ -389,7 +390,7 @@ test('volunteers sign in as before — the password alone — unless they turn i
   assert.equal((await vic.b.action('twostep.confirm', { code: totp(base32Decode(s.json.setup.key), Date.now()) })).status, 200);
   vic.key = s.json.setup.key;
   const v = new Browser();
-  assert.deepEqual((await v.signIn('vic@example.org')).json, { two_step: 'code' });
+  assert.deepEqual((await v.signIn(own('vic@example.org'))).json, { two_step: 'code' });
   assert.equal((await v.post('/api/auth/login/code', { code: await nextCode(vic.key, vic.id) })).status, 200);
 });
 
@@ -397,7 +398,7 @@ test('volunteers sign in as before — the password alone — unless they turn i
 test('requiring it for desk roles: managers only, and only once their own is on', async () => {
   assert.equal((await people.sam.b.action('twostep.require', { on: true })).status, 403, 'staff can’t');
   const fresh = new Browser();
-  const other = await fresh.post('/api/auth/signup', { name: 'Ola Example', email: 'ola.other@example.org', password: 'two-step-2026', workspaceName: 'Another Campaign' });
+  const other = await fresh.post('/api/auth/signup', { name: 'Ola Example', email: own('ola.other@example.org'), password: 'two-step-2026', workspaceName: 'Another Campaign' });
   assert.equal(other.status, 201);
   const refused = await fresh.action('twostep.require', { on: true });
   assert.equal(refused.status, 409);
@@ -443,7 +444,7 @@ test('required: a desk member already signed in does nothing else until it’s s
 test('required: at their next sign-in a desk member sets it up before anything else', async () => {
   const tess = people.tess;
   const b = new Browser();
-  const r = await b.signIn('tess@example.org');
+  const r = await b.signIn(own('tess@example.org'));
   assert.equal(r.status, 200);
   assert.deepEqual(r.json.two_step, { on: false, required: true, must_set_up: true });
   assert.equal((await b.get('/api/stewardship')).status, 401);
@@ -471,15 +472,15 @@ test('turning it off: an app code or a recovery code; when it’s required, set-
   const codes = (await vic.b.action('twostep.codes', { code: await nextCode(vic.key, vic.id) })).json.recovery_codes;
   // Meanwhile a sign-in on a laptop waits for a code.
   const laptop = new Browser();
-  assert.deepEqual((await laptop.signIn('vic@example.org')).json, { two_step: 'code' });
+  assert.deepEqual((await laptop.signIn(own('vic@example.org'))).json, { two_step: 'code' });
   const voff = await vic.b.action('twostep.off', { code: codes[3] });
   assert.equal(voff.status, 200);
   assert.deepEqual([voff.json.on, voff.json.must_set_up], [false, false]);
   const waiting = await laptop.post('/api/auth/login/code', { code: '123456' });
   assert.deepEqual([waiting.status, waiting.json.two_step], [401, 'again'], 'no code to wait for now: the password again');
-  assert.equal((await laptop.signIn('vic@example.org')).json.role, 'volunteer');
+  assert.equal((await laptop.signIn(own('vic@example.org'))).json.role, 'volunteer');
   const v = new Browser();
-  const r = await v.signIn('vic@example.org');
+  const r = await v.signIn(own('vic@example.org'));
   assert.equal(r.json.role, 'volunteer', 'the password alone again');
   const ev = (await eventsOf(wsId, 'two_step')).filter((e) => e.action === 'twostep.off');
   assert.deepEqual(ev.map((e) => [e.entity_id, e.op, e.payload.with]), [[sam.id, 'void', 'app'], [vic.id, 'void', 'recovery code']]);
@@ -489,10 +490,10 @@ test('ten wrong codes in 15 minutes and the person waits', async () => {
   const tess = people.tess;
   const b = new Browser();
   for (let i = 0; i < 2; i++) {
-    await b.signIn('tess@example.org');
+    await b.signIn(own('tess@example.org'));
     for (let j = 0; j < 5; j++) await b.post('/api/auth/login/code', { code: `00000${j}` });
   }
-  await b.signIn('tess@example.org');
+  await b.signIn(own('tess@example.org'));
   const r = await b.post('/api/auth/login/code', { code: await nextCode(tess.key, tess.id) });
   assert.equal(r.status, 429, 'even the right code waits');
   assert.equal((await tess.b.action('twostep.codes', { code: '123456' })).status, 429, 'and so does everything that takes a code');
@@ -509,7 +510,7 @@ test('a manager resets someone’s two-step sign-in: signed out everywhere, on t
   assert.equal(r.status, 200, JSON.stringify(r.json));
   assert.equal((await sam.b.get('/api/auth/me')).status, 401, 'signed out');
   const b = new Browser();
-  const again = await b.signIn('sam@example.org');
+  const again = await b.signIn(own('sam@example.org'));
   assert.equal(again.status, 200, 'the password alone signs in…');
   assert.equal(again.json.two_step.must_set_up, true, '…to the set-up, since it’s required');
   const ev = (await eventsOf(wsId, 'two_step')).filter((e) => e.action === 'twostep.reset');
@@ -519,9 +520,9 @@ test('a manager resets someone’s two-step sign-in: signed out everywhere, on t
 
 test('joining another campaign with an account that has it on: the code too', async () => {
   const fresh = new Browser();
-  const other = await fresh.post('/api/auth/signup', { name: 'Ida Example', email: 'ida.other@example.org', password: 'two-step-2026', workspaceName: 'Third Campaign' });
+  const other = await fresh.post('/api/auth/signup', { name: 'Ida Example', email: own('ida.other@example.org'), password: 'two-step-2026', workspaceName: 'Third Campaign' });
   assert.equal(other.status, 201);
-  const inv = await fresh.action('member.invite', { email: 'tess@example.org', role: 'volunteer' });
+  const inv = await fresh.action('member.invite', { email: own('tess@example.org'), role: 'volunteer' });
   const token = inv.json.joinUrl.split('/join/')[1];
   const b = new Browser();
   const noCode = await b.post('/api/auth/join', { token, password: 'two-step-2026' });
@@ -553,16 +554,16 @@ test('nothing secret leaves: not in the export, not in any answer about others',
 
 test('from the server’s shell: the only manager lost their phone and codes — cleared, signed out, on the log', async () => {
   const db = await getDb();
-  assert.equal(await resetFromServer(db, 'nobody@example.org', runAction), null);
+  assert.equal(await resetFromServer(db, own('nobody@example.org'), runAction), null);
   const tess = people.tess;
   assert.equal((await tess.b.get('/api/auth/me')).status, 200);
-  const spaces = await resetFromServer(db, ' TESS@example.org ', runAction);
+  const spaces = await resetFromServer(db, own(' TESS@example.org '), runAction);
   assert.equal(spaces.length, 2, 'Imagine Surrey and the campaign she joined later');
   assert.equal((await db.query('select 1 from two_step where user_id = $1', [tess.id])).rows.length, 0);
   assert.equal((await tess.b.get('/api/auth/me')).status, 401, 'signed out everywhere');
   const ev = (await eventsOf(wsId, 'two_step')).filter((e) => e.entity_id === tess.id && e.action === 'twostep.reset');
   assert.deepEqual(ev.map((e) => [e.op, e.payload, e.actor_id]), [['void', { reset: true, from: 'the server' }, null]]);
-  const r = await new Browser().signIn('tess@example.org');
+  const r = await new Browser().signIn(own('tess@example.org'));
   assert.equal(r.json.two_step.must_set_up, true, 'her password signs her in — to the set-up, since it’s required');
 });
 
@@ -581,7 +582,7 @@ test('Settings → Services says where the key comes from', async () => {
   const before = (await (await getDb()).query('select secret from two_step where user_id = $1', [mgrId])).rows[0].secret;
   assert.ok(before.startsWith('v1.db.'));
   const b = new Browser();
-  await b.signIn('rae.manager@example.org');
+  await b.signIn(own('rae.manager@example.org'));
   assert.equal((await b.post('/api/auth/login/code', { code: await nextCode(mgrKey, mgrId) })).status, 200);
   const after = (await (await getDb()).query('select secret from two_step where user_id = $1', [mgrId])).rows[0].secret;
   assert.match(after, /^v1\.e[0-9a-f]{10}\./);

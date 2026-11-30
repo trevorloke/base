@@ -10,6 +10,7 @@
 //            keys)
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
+import { removeMap } from '../components/mapGone.js';
 import 'leaflet/dist/leaflet.css';
 import { openHome, safeAttribution, useHomeView } from '../components/tiles.js';
 
@@ -35,7 +36,7 @@ export default function PlaceMap({ tiles, around = [], point, onPoint, label = '
     // The sheet slides in and the map's box settles after it is made.
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => map.invalidateSize()) : null;
     ro?.observe(el);
-    return () => { ro?.disconnect(); map.remove(); mapRef.current = null; pinRef.current = null; };
+    return () => { ro?.disconnect(); removeMap(map); mapRef.current = null; pinRef.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

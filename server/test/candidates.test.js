@@ -8,7 +8,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { getDb } from '../db/client.js';
 import { hashPassword } from '../lib/auth.js';
 import { newId } from '../lib/events.js';
@@ -40,7 +40,7 @@ const join = async (joinUrl, name, password = 'candidate-2026') => {
   return { cl, r };
 };
 const joinAs = async (role, name) => {
-  const inv = ok(await mgr.action('member.invite', { email: `${name.toLowerCase()}.can@example.org`, role }));
+  const inv = ok(await mgr.action('member.invite', { email: own(`${name.toLowerCase()}.can@example.org`), role }));
   const { cl, r } = await join(inv.joinUrl, `${name} Example`);
   ok(r);
   ids[name] = r.json.user.id;
@@ -68,7 +68,7 @@ before(async () => {
   });
   await freshDb();
   mgr = new Client();
-  ok(await mgr.signup({ workspaceName: 'Imagine Surrey', email: 'mgr.can@example.org', jurisdiction: 'bc-municipal' }));
+  ok(await mgr.signup({ workspaceName: 'Imagine Surrey', email: own('mgr.can@example.org'), jurisdiction: 'bc-municipal' }));
   vol = await joinAs('volunteer', 'Vic');
 });
 
@@ -82,15 +82,15 @@ test('a seat: made and edited by a manager; a race must be one of the slates', a
   assert.equal(bad.status, 400);
   assert.equal(bad.json.error, 'Pick a race from the list');
   ids.mayor = ok(await mgr.action('candidate.save', { name: 'Mo Example', office: 'Mayor' })).candidate.id;
-  ids.council = ok(await mgr.action('candidate.save', { name: 'Cleo Example', office: 'Council', race: 'council', email: 'Cleo.Can@Example.org' })).candidate.id;
+  ids.council = ok(await mgr.action('candidate.save', { name: 'Cleo Example', office: 'Council', race: 'council', email: own('Cleo.Can@Example.org') })).candidate.id;
   const list = ok(await mgr.get('/api/candidates'));
   assert.deepEqual(list.slates.map((s) => s.code), ['council', 'school_board']);
   assert.deepEqual(list.candidates.map((c) => [c.name, c.office, c.race_label, c.email, c.signed_in, c.invited_until]), [
     ['Mo Example', 'Mayor', null, null, false, null],
-    ['Cleo Example', 'Council', 'City council', 'cleo.can@example.org', false, null],
+    ['Cleo Example', 'Council', 'City council', own('cleo.can@example.org'), false, null],
   ]);
-  ok(await mgr.action('candidate.save', { id: ids.mayor, name: 'Mo Example', office: 'Mayor', email: 'mo.can@example.org' }));
-  assert.equal((await seats())[0].email, 'mo.can@example.org');
+  ok(await mgr.action('candidate.save', { id: ids.mayor, name: 'Mo Example', office: 'Mayor', email: own('mo.can@example.org') }));
+  assert.equal((await seats())[0].email, own('mo.can@example.org'));
   assert.equal((await vol.action('candidate.save', { name: 'Not Example' })).status, 403, 'managers only');
   assert.equal((await vol.get('/api/candidates')).status, 403);
 });
@@ -108,11 +108,11 @@ test('invite: the row is written, the email goes only after the write commits; j
   assert.match(inv.joinUrl, /\/join\/[0-9a-f]{48}$/);
   assert.equal(sends.length, sent + 1);
   const mail = sends.at(-1);
-  assert.equal(mail.to, 'cleo.can@example.org');
+  assert.equal(mail.to, own('cleo.can@example.org'));
   assert.equal(mail.committed, true, 'the send came after the invite was committed');
   assert.ok(mail.text.includes(inv.joinUrl));
   const db = await getDb();
-  const row = (await db.query('select role, candidate_id from invites where email = $1', ['cleo.can@example.org'])).rows[0];
+  const row = (await db.query('select role, candidate_id from invites where email = $1', [own('cleo.can@example.org')])).rows[0];
   assert.deepEqual(row, { role: 'volunteer', candidate_id: ids.council });
   const ev = (await db.query("select payload from events where entity_type = 'invite' and op = 'create' order by seq desc limit 1")).rows[0];
   assert.ok(!JSON.stringify(ev.payload).includes(tokenOf(inv.joinUrl)), 'the token never enters the event log');
@@ -120,13 +120,13 @@ test('invite: the row is written, the email goes only after the write commits; j
   assert.ok(listed.invited_until, 'Invited');
   // Members lists the invite as the seat's, and its New link can't turn it
   // into a plain volunteer invite (nor can any other role's invite).
-  const pending = ok(await mgr.get('/api/team')).invites.find((i) => i.email === 'cleo.can@example.org');
+  const pending = ok(await mgr.get('/api/team')).invites.find((i) => i.email === own('cleo.can@example.org'));
   assert.deepEqual([pending.candidate_id, pending.candidate_office], [ids.council, 'Council']);
   for (const role of ['volunteer', 'staff']) {
-    const plain = await mgr.action('member.invite', { email: 'cleo.can@example.org', role });
+    const plain = await mgr.action('member.invite', { email: own('cleo.can@example.org'), role });
     assert.deepEqual([plain.status, plain.json.error], [409, 'Cleo Example has a candidate invite — use Settings → Candidates, or cancel it first']);
   }
-  assert.equal((await db.query('select candidate_id from invites where email = $1 and accepted_at is null and expires_at > now()', ['cleo.can@example.org'])).rows[0].candidate_id, ids.council);
+  assert.equal((await db.query('select candidate_id from invites where email = $1 and accepted_at is null and expires_at > now()', [own('cleo.can@example.org')])).rows[0].candidate_id, ids.council);
 
   const { cl, r: j } = await join(inv.joinUrl, 'Cleo Example');
   ok(j);
@@ -148,7 +148,7 @@ test('invite: the row is written, the email goes only after the write commits; j
 test('someone already on the team: a volunteer takes the seat now (no email); anyone at the desk is refused', async () => {
   const staff = await joinAs('staff', 'Sam');
   const before = sends.length;
-  const s = ok(await mgr.action('candidate.save', { name: 'Sam Example', office: 'School trustee', email: 'sam.can@example.org' })).candidate.id;
+  const s = ok(await mgr.action('candidate.save', { name: 'Sam Example', office: 'School trustee', email: own('sam.can@example.org') })).candidate.id;
   const r = await mgr.action('candidate.invite', { id: s });
   assert.deepEqual([r.status, r.json.error], [409, 'Sam Example is staff — make them a volunteer first']);
   assert.equal((await seats()).find((c) => c.id === s).not_linked_reason, 'Sam Example is staff — not linked');
@@ -156,13 +156,13 @@ test('someone already on the team: a volunteer takes the seat now (no email); an
   assert.equal((await staff.get('/api/auth/me')).json.candidate, null);
 
   // Vic, a volunteer already: in the seat at once.
-  const v = ok(await mgr.action('candidate.save', { name: 'Vic Example', office: 'Council', race: 'council', email: 'vic.can@example.org' })).candidate.id;
+  const v = ok(await mgr.action('candidate.save', { name: 'Vic Example', office: 'Council', race: 'council', email: own('vic.can@example.org') })).candidate.id;
   const linked = ok(await mgr.action('candidate.invite', { id: v }));
   assert.deepEqual([linked.linked, linked.joinUrl, linked.email], [true, undefined, undefined]);
   assert.equal(sends.length, before, 'no email: nothing to join');
   assert.equal(ok(await vol.get('/api/auth/me')).candidate.id, v);
   // One person, one seat.
-  const other = ok(await mgr.action('candidate.save', { name: 'Vic Twice', email: 'vic.can@example.org' })).candidate.id;
+  const other = ok(await mgr.action('candidate.save', { name: 'Vic Twice', email: own('vic.can@example.org') })).candidate.id;
   const twice = await mgr.action('candidate.invite', { id: other });
   assert.equal(twice.status, 409);
   ok(await mgr.action('candidate.remove', { id: other }));
@@ -180,7 +180,7 @@ test('a seated candidate’s role can’t change; leaving the campaign leaves th
   ok(await mgr.action('member.setRole', { user_id: ids.Cleo, role: 'volunteer' }));
 
   // A second candidate account, removed from the campaign: their seat empties.
-  const seat = ok(await mgr.action('candidate.save', { name: 'Rex Example', office: 'Council', email: 'rex.can@example.org' })).candidate.id;
+  const seat = ok(await mgr.action('candidate.save', { name: 'Rex Example', office: 'Council', email: own('rex.can@example.org') })).candidate.id;
   const { r: j } = await join(ok(await mgr.action('candidate.invite', { id: seat })).joinUrl, 'Rex Example');
   ok(j);
   ok(await mgr.action('member.remove', { user_id: j.json.user.id }));
@@ -192,14 +192,14 @@ test('a seated candidate’s role can’t change; leaving the campaign leaves th
 });
 
 test('the /join race: the email became staff after the invite went out — the seat stays empty, on the record', async () => {
-  const seat = ok(await mgr.action('candidate.save', { name: 'Tia Example', office: 'Council', email: 'tia.can@example.org' })).candidate.id;
+  const seat = ok(await mgr.action('candidate.save', { name: 'Tia Example', office: 'Council', email: own('tia.can@example.org') })).candidate.id;
   const inv = ok(await mgr.action('candidate.invite', { id: seat }));
   // Meanwhile Tia is put on the team as staff (by another way in).
   const db = await getDb();
   const ws = (await db.query('select workspace_id from candidates where id = $1', [seat])).rows[0].workspace_id;
   const uid = newId();
   await db.query('insert into users (id, email, name, password_hash) values ($1, $2, $3, $4)',
-    [uid, 'tia.can@example.org', 'Tia Example', await hashPassword('candidate-2026')]);
+    [uid, own('tia.can@example.org'), 'Tia Example', await hashPassword('candidate-2026')]);
   await db.query("insert into memberships (user_id, workspace_id, role) values ($1, $2, 'staff')", [uid, ws]);
   const { r } = await join(inv.joinUrl, 'Tia Example');
   ok(r);
@@ -254,7 +254,7 @@ test('the candidate’s home: their race now, null with no numbers, Unavailable 
   assert.deepEqual(home.race, { unavailable: true });
   assert.equal((await vol.get('/api/candidate/home')).status, 404, 'a plain volunteer');
   const staff = new Client();
-  const inv = ok(await mgr.action('member.invite', { email: 'stu.can@example.org', role: 'staff' }));
+  const inv = ok(await mgr.action('member.invite', { email: own('stu.can@example.org'), role: 'staff' }));
   ok(await staff.post('/api/auth/join', { token: tokenOf(inv.joinUrl), name: 'Stu Example', password: 'candidate-2026' }));
   assert.equal((await staff.get('/api/candidate/home')).status, 404, 'staff');
 });
@@ -269,7 +269,7 @@ test('what a candidate may never do: money, records, sends, the team, permission
     'donor.step': { person_id: p.id },
     'person.update': { id: p.id, name: 'Changed' },
     'blast.send': { id: p.id },
-    'member.invite': { email: 'x.can@example.org', role: 'staff' },
+    'member.invite': { email: own('x.can@example.org'), role: 'staff' },
     'member.setRole': { user_id: ids.Cleo, role: 'manager' },
     'permission.role.set': { role: 'candidate', grant: ['money'], deny: [] },
     'candidate.save': { name: 'Myself' },

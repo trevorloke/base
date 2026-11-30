@@ -4,14 +4,14 @@
 // skipping, taking numbers back, closing.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { getDb } from '../db/client.js';
 
 let mgr, vic, wen, staff;
 let ids = {};
 const tokenOf = (url) => url.split('/join/')[1];
 const joinAs = async (role, name) => {
-  const inv = await mgr.action('member.invite', { email: `${name}.bank@example.org`, role });
+  const inv = await mgr.action('member.invite', { email: own(`${name}.bank@example.org`), role });
   const cl = new Client();
   const r = await cl.post('/api/auth/join', { token: tokenOf(inv.json.joinUrl), name, password: 'bank-pass-2026' });
   assert.equal(r.status, 200, JSON.stringify(r.json));
@@ -23,7 +23,7 @@ const ok = (r) => { assert.equal(r.status, 200, JSON.stringify(r.json)); return 
 before(async () => {
   await freshDb();
   mgr = new Client();
-  await mgr.signup({ workspaceName: 'Imagine Surrey', email: 'mgr.bank@example.org', jurisdiction: 'bc-municipal' });
+  await mgr.signup({ workspaceName: 'Imagine Surrey', email: own('mgr.bank@example.org'), jurisdiction: 'bc-municipal' });
   staff = await joinAs('staff', 'Sam');
   vic = await joinAs('volunteer', 'Vic');
   wen = await joinAs('volunteer', 'Wen');

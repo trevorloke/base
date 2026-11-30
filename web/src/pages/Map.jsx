@@ -32,6 +32,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useLocation, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import L from 'leaflet';
+import { removeMap } from '../components/mapGone.js';
 import 'leaflet/dist/leaflet.css';
 import { apiGet, action } from '../api.js';
 import { applyOutbox, pendingKnocks, queueAction, useOutbox } from '../offline.js';
@@ -2390,7 +2391,8 @@ export default function MapPage() {
     layersRef.current = layers;
     const markers = markersRef.current;
     return () => {
-      map.remove();
+      cancelAnimationFrame(hoverFrame);
+      removeMap(map);
       mapRef.current = null;
       layersRef.current = null;
       markers.clear();

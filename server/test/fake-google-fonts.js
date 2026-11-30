@@ -100,6 +100,8 @@ export async function startFakeGoogleFonts({ port = 0 } = {}) {
     res.writeHead(404);
     res.end('not found');
   });
+  // Idle connections are the client's to close (as with the real service): see fake-translate.js.
+  server.keepAliveTimeout = 0;
   await new Promise((r) => server.listen(port, '127.0.0.1', r));
   const { port: p } = server.address();
   fake.host = `127.0.0.1:${p}`;

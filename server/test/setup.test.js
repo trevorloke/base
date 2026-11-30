@@ -5,12 +5,14 @@
 // names none.)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, fromNothing } from './helpers.js';
 
 const tokenOf = (joinUrl) => joinUrl.split('/join/')[1];
 
 before(async () => {
-  await freshDb();
+  // Setup before anything exists: from nothing on a database a run before this one used
+  // (test:pg --twice; helpers.js fromNothing).
+  await fromNothing(await freshDb());
   delete process.env.RESEND_API_KEY;
   delete process.env.BASE_OPEN_SIGNUP; // the real, closed-after-setup behaviour
   process.env.BASE_ORG_NAME = 'Imagine Surrey';

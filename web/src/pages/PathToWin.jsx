@@ -17,6 +17,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import L from 'leaflet';
+import { removeMap } from '../components/mapGone.js';
 import 'leaflet/dist/leaflet.css';
 import { action, apiGet } from '../api.js';
 import { NeedsSignal, NoSignal, noSignal, useOnline } from '../components/NoSignal.jsx';
@@ -408,7 +409,7 @@ function TurfMap({ turfs, tiles, onOpen }) {
       });
       ro.observe(el);
     }
-    return () => { ro?.disconnect(); map.remove(); mapRef.current = null; layerRef.current = null; };
+    return () => { ro?.disconnect(); removeMap(map); mapRef.current = null; layerRef.current = null; };
   }, []);
   useEffect(() => {
     const map = mapRef.current;

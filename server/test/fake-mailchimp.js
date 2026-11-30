@@ -320,6 +320,8 @@ export const startFakeMailchimp = async ({ port = 0, apiKey = null, deliver = nu
       }
     });
   });
+  // Idle connections are the client's to close (as with the real service): see fake-translate.js.
+  server.keepAliveTimeout = 0;
   await new Promise((r) => server.listen(port, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}`;
   api.port = server.address().port;
