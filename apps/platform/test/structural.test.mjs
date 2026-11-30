@@ -107,7 +107,7 @@ test('nothing here needs the door: none of its settings, no base.win/<name> addr
   assert.match(readme, /<name>\.base\.win/);
 });
 
-// How it ships: ops.base.win deploys from main whatever changed, so its
+// How it ships: ops.base.win deploys with every Promote whatever changed, so its
 // tests run in CI on every change (and over Postgres, as on Render), its
 // Node is pinned, and the notes around it say what is true now.
 test('it ships tested and pinned: CI runs its tests on every change and over Postgres; Render pins Node 22', () => {

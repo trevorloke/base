@@ -387,7 +387,7 @@ than a week after they came off is refused. Contacts are door, phone, text or
   ($3K+/yr or $250+/mo) — derived from real gifts, never self-declared.
 - **Volunteer roles** (20): driver, scrutineer (+voting place), runner, poll
   greeter (+voting place), doorknocking, mainstreeting, phoning, data entry,
-  event hosting, zone house captain, hi-rise building captain (+building),
+  event hosting, zone house captain, building captain (+building),
   food, translation (+language), burmashave, community committee (+area),
   policy, administration, candidate aide, social media team,
   photography / videography.
@@ -1459,9 +1459,12 @@ far-out picture of a rated city list is a megabyte of numbers, about a
 fifth of that over the wire. Choose the provider before election week:
 [GOING-LIVE.md](GOING-LIVE.md), section 5.
 
-**Buildings.** *A building with 4 or more units is one square on the map;
-tap it, then its units* (the release note's line). An address with 4 or more units (a tower, a walk-up, a
-townhouse complex) is one building, worked out when it is read
+**Buildings.** *A building with 3 or more units is one square on the map;
+tap it, then its units.* An address with 3 or more numbered or lettered
+units (a tower, a walk-up, a townhouse complex, a triplex) is one
+building; suite words (Main, Basement suite) never count, and 2 lettered
+or numbered doors with no main door (A-/B-) are a house with Suite A and
+Suite B. A building is worked out when it is read
 (`shared/buildings.js`), never stored: a door is still address + unit. Walk
 lists take a building floor by floor (201, 202, … Penthouse, then the other
 units), whether the unit is in its own column or written in front of the
