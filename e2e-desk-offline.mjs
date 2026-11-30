@@ -40,7 +40,7 @@ import { mkdirSync } from 'node:fs';
 if (process.env.BASE_BRAND === undefined) process.env.BASE_BRAND = 'imagine-surrey';
 
 const PORT = Number(process.env.PORT) || 4214;
-const SHOTS = process.env.SHOTS || '/tmp/claude-0/-home-user-mandate/c88a39fd-f6db-552f-95dc-59176433706d/scratchpad/features/desk-offline';
+const SHOTS = process.env.SHOTS || '/tmp/base-win-desk-offline';
 mkdirSync(SHOTS, { recursive: true });
 
 let server = null;
