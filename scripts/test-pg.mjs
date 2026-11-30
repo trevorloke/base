@@ -1,15 +1,22 @@
 // Runs the whole server suite through node-postgres against a real Postgres
-// wire-protocol server (PGlite's socket server), proving the DATABASE_URL
-// adapter end to end without a system Postgres install.
+// wire-protocol server (PGlite's socket server, scripts/pg-server.mjs),
+// proving the DATABASE_URL adapter end to end without a system Postgres
+// install.
 //   npm run test:pg
 //   npm run test:pg -- --twice   (each file twice against one database)
+// PGlite has one backend, so a test of two transactions at once can't run
+// on it. The files in TWO_AT_ONCE run instead on a throwaway Postgres
+// started from the one on this machine (scripts/pg-server.mjs: a new
+// folder, 127.0.0.1 only, removed at the end), each in a fresh database of
+// its own, with PG_POOL_MAX=4. With no Postgres here they run on PGlite like
+// the rest, and their two-connection tests skip and say so.
+// PG_THROWAWAY_PORT picks that server's port (default: a random one).
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { PGlite } from '@electric-sql/pglite';
-import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
+import { join, relative, resolve } from 'node:path';
 import { gather, HEADING } from './failing-tests.mjs';
+import { startThrowawayPostgres, startPgliteServer } from './pg-server.mjs';
 
 // Each test file gets its own fresh database, as it does under the in-memory
 // runner (helpers.freshDb) — files may assume they start from nothing (the
@@ -24,50 +31,28 @@ const named = args.filter((a) => a !== '--twice');
 const files = named.length
   ? named
   : readdirSync('server/test').filter((f) => f.endsWith('.test.js')).sort().map((f) => `server/test/${f}`);
-// PGlite mishandles a chunk whose next message starts exactly at byte 16,384
-// (it answers the messages before it and drops the rest, so the client
-// waits for ever). The socket server hands it whatever TCP delivered; this
-// hands it one whole message at a time, as PGlite's own query() does.
-const oneMessageAtATime = (db) => {
-  const raw = db.execProtocolRaw.bind(db);
-  db.execProtocolRaw = async (data, opts) => {
-    const view = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
-    const lengths = [];
-    for (let i = 0; i < view.length;) {
-      if (i + 5 > view.length) return raw(data, opts);
-      const len = view.readInt32BE(i + 1);
-      // The startup message has no type byte; a part of a message is passed on as it came.
-      if (len < 4 || i + 1 + len > view.length) return raw(data, opts);
-      lengths.push(1 + len);
-      i += 1 + len;
-    }
-    if (lengths.length < 2) return raw(data, opts);
-    const out = [];
-    let at = 0;
-    // Copied at once: each answer is a view PGlite reuses on the next call.
-    for (const n of lengths) { out.push(Buffer.from(await raw(data.subarray(at, at + n), opts))); at += n; }
-    return new Uint8Array(Buffer.concat(out));
-  };
-  return db;
-};
-let failed = 0;
-const failedFiles = [];
+const TWO_AT_ONCE = new Set(['server/test/doors-held.test.js', 'server/test/fields-lists.test.js']);
+const twoAtOnce = (file) => TWO_AT_ONCE.has(relative(process.cwd(), resolve(file)));
+let real = null;
+if (files.some(twoAtOnce)) {
+  try {
+    real = await startThrowawayPostgres({ port: Number(process.env.PG_THROWAWAY_PORT) || undefined });
+  } catch (e) {
+    console.error(`test:pg: the throwaway Postgres didn't start (${e.message.split('\n')[0]})`);
+  }
+  console.log(real
+    ? `test:pg: ${[...TWO_AT_ONCE].join(', ')} on a throwaway Postgres (${real.bin}, port ${real.port})`
+    : `test:pg: no throwaway Postgres (none on this machine, or it didn't start; PG_BIN names its folder): the two-connection tests in ${[...TWO_AT_ONCE].join(', ')} skip`);
+}
+const stopReal = async () => { if (real) { const r = real; real = null; await r.stop(); } };
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { stopReal().finally(() => process.exit(130)); });
 // Each file's failing tests (scripts/failing-tests.mjs, beside its TAP),
 // printed all together at the very end of the run.
 const lists = mkdtempSync(join(tmpdir(), 'test-pg-failing-'));
 const failing = [];
-for (const file of files) {
-  const db = oneMessageAtATime(await PGlite.create());
-  // A random port can be taken (another runner, a test's own server): try
-  // another rather than crash the whole run on EADDRINUSE.
-  let port, server;
-  for (let tries = 0; ; tries += 1) {
-    port = 55432 + Math.floor(Math.random() * 1000);
-    server = new PGLiteSocketServer({ db, port, host: '127.0.0.1' });
-    try { await server.start(); break; } catch (e) {
-      if (e.code !== 'EADDRINUSE' || tries >= 20) throw e;
-    }
-  }
+// The file once (twice with --twice) against one database → its exit code
+// and which run it stopped on.
+const runFile = async (file, url, poolMax) => {
   let code = 0;
   let run = 0;
   for (; run < (twice ? 2 : 1) && code === 0; run += 1) {
@@ -75,17 +60,38 @@ for (const file of files) {
     const child = spawn(process.execPath, ['--test', '--test-reporter=tap', '--test-reporter-destination=stdout',
       `--test-reporter=${new URL('./failing-tests.mjs', import.meta.url).pathname}`, `--test-reporter-destination=${list}`, file], {
       stdio: 'inherit',
-      env: { ...process.env, DATABASE_URL: `postgres://postgres:postgres@127.0.0.1:${port}/postgres`, PG_POOL_MAX: '1' },
+      env: { ...process.env, DATABASE_URL: url, PG_POOL_MAX: poolMax },
     });
     code = await new Promise((r) => child.on('exit', r));
     failing.push(...gather(list, twice ? (run === 1 ? ' (second run)' : ' (first run)') : ''));
   }
-  await server.stop();
-  await db.close();
-  if (code !== 0) {
-    const which = twice ? (run === 2 ? ' (second run)' : ' (first run)') : '';
-    failed += 1; failedFiles.push(file + which); console.error(`✗ ${file} failed over Postgres${which}`);
+  return { code, run };
+};
+let failed = 0;
+const failedFiles = [];
+let nth = 0;
+// The throwaway server outlives this process (pg_ctl starts it detached):
+// stopped, and its folder removed, however the loop ends.
+try {
+  for (const file of files) {
+    nth += 1;
+    let result;
+    if (real && twoAtOnce(file)) {
+      result = await runFile(file, await real.createDb(`test_pg_${nth}`), '4');
+    } else {
+      // Any free port: never one another runner (or a test's own server) holds.
+      const pglite = await startPgliteServer({ port: 0 });
+      result = await runFile(file, pglite.url, '1');
+      await pglite.stop();
+    }
+    const { code, run } = result;
+    if (code !== 0) {
+      const which = twice ? (run === 2 ? ' (second run)' : ' (first run)') : '';
+      failed += 1; failedFiles.push(file + which); console.error(`✗ ${file} failed over Postgres${which}`);
+    }
   }
+} finally {
+  await stopReal();
 }
 rmSync(lists, { recursive: true, force: true });
 console.log(failed ? `\n${failed} of ${files.length} test files failed over Postgres: ${failedFiles.join(', ')}` : `\nAll ${files.length} test files passed over Postgres`);

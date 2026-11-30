@@ -514,7 +514,9 @@ test('Undo a move after Dwelling type became a list: a word it would refuse goes
 });
 
 // Needs a real Postgres with more than one connection (two transactions at
-// once): DATABASE_URL=… PG_POOL_MAX=4. PGlite and test:pg have one.
+// once): DATABASE_URL=… PG_POOL_MAX=4. PGlite has one; npm run test:pg runs
+// this file on a throwaway Postgres when this machine has one
+// (scripts/test-pg.mjs, TWO_AT_ONCE).
 const twoAtOnce = !!process.env.DATABASE_URL && Number(process.env.PG_POOL_MAX || 10) > 1;
 test('a value another write holds when the last chunk runs: the field isn’t finished until that value is a choice', { skip: !twoAtOnce && 'needs a Postgres with two connections' }, async () => {
   const f = ok(await mgr.action('field.create', { name: `Held words ${tag}`, kind: 'text' })).field;

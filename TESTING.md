@@ -627,7 +627,8 @@ one tap away under **More**.
   (volunteers, the CSV, the backup and event log, tags, sends, CallHub,
   phone banks, passes, copies); the upgrade job; Turn into a list (stop,
   start again, a value another write holds — that one needs a Postgres with
-  two connections: `DATABASE_URL=… PG_POOL_MAX=4`); the membership form's
+  two connections: `DATABASE_URL=… PG_POOL_MAX=4`, or `npm run test:pg`,
+  which runs this file on a throwaway one); the membership form's
   Campus; a move's Undo into "as written". `npm run test:pg -- --twice
   [files…]` runs each file a second time against the same database, so an
   upgrade job that touches an existing campaign shows up; many files set
@@ -1699,6 +1700,51 @@ comes back, or asks if words were typed meanwhile).
   proven). Before/after pictures for the owner:
   `ROOT=<checkout> WHEN=before|after PORT=5495 OUT=<dir> node
   scripts/units-before-after.mjs` (in each checkout, after `npm run build`).
+- **Door parts beside a held import, and at scale** —
+  `server/test/doors-held.test.js`: an import's open transaction holds 700
+  people's rows (a second connection) while the door sweeper runs; the
+  sweep — every campaign, one campaign, or the ids a write touched —
+  fills every other row, leaves the held ones for its next pass and never
+  waits on a lock (a third connection watches); and an import writing the
+  rows the sweep is locking, from the end back, finishes with it: no
+  deadlock, no lock timeout. PGlite has one connection, so `npm run
+  test:pg` runs this file (and `fields-lists.test.js`) on a throwaway
+  Postgres it starts from the one on this machine (`scripts/pg-server.mjs`:
+  a temp folder, 127.0.0.1 only, removed at the end; `PG_BIN` names its
+  folder, `PG_THROWAWAY_PORT` its port). With no Postgres on the machine
+  the tests skip and say so. With *skip locked* taken out of
+  `server/lib/doors.js` all three fail (lock timeout; deadlock detected).
+  `server/test/pg-server.test.js`: PGlite's server takes a message bigger
+  than one 64 KB read (it crashed with *RuntimeError: unreachable* on one,
+  and a sweep batch of more than about 750 rows is one).
+  **Speed**: `node scripts/bench-doors.mjs throwaway|pglite|embedded|postgres://127.0.0.1/doors_bench [people]`
+  fills 300,000 made-up people with no parts yet (as every list is at the
+  first start after the deploy that added them: houses, basement suites,
+  units in front of the address, in the Unit column and after a #, a
+  letter, 2% with no address), builds the three persons indexes
+  `doorSchemaSql` makes on the full table, sweeps, sweeps again, then
+  builds the indexes once more on the filled list. On 30 November 2026, a
+  4-core box with 15 GB shared with other work, one run each (the
+  throwaway Postgres twice):
+
+  | | Postgres 16 (throwaway) | PGlite's server (test:pg) | Built-in, in memory |
+  |---|---:|---:|---:|
+  | 300,000 people in (every other persons index in place) | 25–29 s | 40 s | 41 s |
+  | `persons_ws_door_idx`, no parts yet | 0.10–0.15 s, 2.1 MB | 0.26 s | 0.19 s |
+  | `persons_ws_door_civic_prefix_idx`, no parts yet | 0.04–0.07 s, 0 MB | 0.09 s | 0.08 s |
+  | `persons_door_stale_v1_idx`, every row stale | 0.10–0.14 s, 2.0 MB | 0.18 s | 0.17 s |
+  | The three at the first start after the deploy | **0.24–0.36 s** | 0.53 s | 0.44 s |
+  | First sweep, all 300,000 (150 transactions of 2,000) | **38–42 s** (7,100–7,800 a second) | 52 s | 52 s |
+  | A sweep with nothing stale | 0.12–0.14 s | 0.00 s | 0.00 s |
+  | The three again, parts filled | 0.62–0.94 s (2.8, 2.4, 0 MB) | 1.50 s | 1.15 s |
+
+  So at the first start after the deploy the indexes hold writes to persons
+  for under half a second (the start's DDL, before the database answers
+  anyone); the sweep then runs in the background for about 40 s on a
+  300,000 list, one short transaction at a time, during which a door can
+  count the old way (`server/lib/doors.js`: the numbers settle once the
+  sweep is done). The hosted database is not this box: expect the same
+  order, not the same seconds.
 - **Quick reports (screens)** — `PORT=5460 SHOTS=/tmp/qr node
   e2e-quickreports.mjs`, and again with `BASE_PATH=/imaginesurrey PORT=5461`.
   Reports opens on Quick reports (counts from *Loading…* to numbers;
