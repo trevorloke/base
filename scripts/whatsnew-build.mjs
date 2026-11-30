@@ -83,7 +83,9 @@ const frontLine = (compiled) => {
   const line = lineOf(versionOf({ env: 'production', whatsnew: compiled }));
   if (!line.version) return '';
   const { id, label } = line.version;
-  return `<span class="version" data-release="${escapeHtml(id)}">Version ${escapeHtml(label)} · <span data-when>Updated</span> <time datetime="${line.when.date}">${dateWords(line.when.date)}</time> · <a href="whats-new.html#${escapeHtml(id)}" aria-label="What changed in version ${escapeHtml(label)}">What changed</a></span>`;
+  // Each part keeps the dot after it, so a wrapped row never starts with one.
+  const dot = '<span aria-hidden="true">·</span>';
+  return `<span class="version" data-release="${escapeHtml(id)}"><span>Version ${escapeHtml(label)} ${dot}</span> <span><span data-when>Updated</span> <time datetime="${line.when.date}">${dateWords(line.when.date)}</time> ${dot}</span> <a href="whats-new.html#${escapeHtml(id)}" aria-label="What changed in version ${escapeHtml(label)}">What changed</a></span>`;
 };
 const withLine = (html, line) => {
   const a = html.indexOf(BEGIN);

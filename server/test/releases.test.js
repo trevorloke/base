@@ -106,7 +106,7 @@ test('the base.win front page carries its line between the two markers, and link
   assert.doesNotMatch(between, /\([0-9a-f]{7}\)/, 'no commit: a file cannot name the commit that holds it');
   // Off base.win (the preview) the page says the version is not released yet.
   assert.match(front, /location\.hostname/);
-  assert.match(front, /Preview · /);
+  assert.match(front, /<span>Preview <span aria-hidden="true">·<\/span><\/span>/);
   assert.match(front, /Release day/);
   const page = read('apps/front/whats-new.html');
   for (const name of NOTES) {

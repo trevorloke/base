@@ -387,6 +387,16 @@ try {
   await st.goto(`${CAND}/whats-new/next`);
   await st.getByRole('heading', { name: 'What changed', level: 1 }).waitFor();
   check('with nothing upcoming, /whats-new/next goes to the list', pathOf(st) === '/whats-new');
+  // Its longest part, in the narrow account menu on the map: nothing cut.
+  check('a manager signs up on the candidate', [200, 201].includes(await signUp(st, CAND)));
+  await st.goto(`${CAND}/admin/map`);
+  await st.locator('main.page--map').waitFor();
+  await st.getByRole('button', { name: /^Account/ }).click();
+  const candMenu = await waitLine(st, '.acct-panel', CAND_LINE);
+  const cm = await layout(st, '.acct-panel');
+  const menuFits = await st.locator('.acct-panel .fineprint').evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && [...el.querySelectorAll('.fp-part')].every((p) => p.scrollWidth <= p.clientWidth + 1));
+  check('in the account menu the longest line is whole: no part cut', candMenu === CAND_LINE && cm.inside && menuFits, JSON.stringify({ candMenu, inside: cm.inside, menuFits }));
+  await st.screenshot({ path: `${SHOTS}/3-candidate-map-menu.png` });
   await stCtx.close();
 
   // ── 4. No signal, after one visit ──
