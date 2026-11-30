@@ -31,7 +31,7 @@
 //
 //   PORT=5310 SHOTS=/tmp/payments node e2e-payments.mjs     (after npm run build)
 // Ports: PORT (base.win), PORT+1 (Stripe), PORT+2 (the website).
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 import http from 'node:http';
 import { bothNames } from './shared/old-names.js';
@@ -149,10 +149,7 @@ const site = http.createServer(async (req, res) => {
 await new Promise((r) => site.listen(PORT + 2, '127.0.0.1', r));
 
 // ── The browser ──
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const watch = (page, who) => {
   page.on('pageerror', (e) => errors.push(`[${who}] ${e.message}`));

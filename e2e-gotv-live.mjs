@@ -42,7 +42,7 @@
 //   Screens looked at 1440×900 and 390×844 (SHOTS).
 //
 //   flock -o SP/batch6/locks/browser.lock node e2e-gotv-live.mjs        (5500)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -109,7 +109,7 @@ const stopServer = async () => {
 };
 const moveTo = async (ms) => { await stopServer(); shift = ms - Date.now(); await startServer(shift); };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const allPages = [];
 const watch = (page, who) => {

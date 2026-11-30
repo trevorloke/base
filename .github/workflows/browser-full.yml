@@ -1,0 +1,166 @@
+# Every browser suite, nightly on main (VISION-PIPELINE W1 item 2; GATE.md
+# 3.4). The suites, their servers, ports and settings are the table in
+# scripts/e2e-suites.mjs, the same table a person runs by hand:
+#   npm run build && node scripts/e2e-suites.mjs run --tier full
+# It runs in six parts side by side, so it ends within the hour and an
+# urgent fix's 1-hour soak is not held up by it.
+#
+# At the end it writes the commit status `browser-full` on the commit it
+# checked out (a status, not a check run: a run started by hand with `sha`
+# would put a check run on main's tip instead). Promote reads that status
+# from GATE's stage 2. A failure opens one issue, labelled browser-full and
+# assigned to the repository's owner, or adds to it while it is open, as
+# the daily staging check does.
+#
+# By hand: Actions → Browser full → Run workflow, with a commit in `sha`
+# (7 characters or all 40; blank: the tip of the branch it is run from) and
+# `dry_run` to run the suites without writing a status or touching the
+# issue. An urgent fix promoted with a short soak needs this run on its
+# commit first: it takes up to an hour, so start it as soon as the fix is
+# on main. A pull request that changes this file, the table or the launcher
+# runs one part of six as a dry run.
+#
+# A cancelled run writes nothing (it would put a failure over an earlier
+# success); a part that runs out of time is a failure. Runs on different
+# commits never replace each other in the queue.
+#
+# Each part stops its suites at --budget, so it still ends with its list of
+# failures, and keeps their screenshots and logs as an artifact when it
+# fails or is stopped (made-up people only; the repository is public, and
+# so are they).
+name: Browser full
+
+on:
+  schedule:
+    - cron: '17 9 * * *' # every night, 01:17 in Vancouver in winter
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: The commit to test, 7 characters or all 40 (blank for the tip of the branch this is run from)
+        required: false
+        default: ''
+      dry_run:
+        description: Run the suites only, with no status and no issue
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - .github/workflows/browser-full.yml
+      - scripts/e2e-suites.mjs
+      - scripts/e2e-browser.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-full-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}-{2}', github.event_name, inputs.sha || github.sha, inputs.dry_run) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # The one commit every part tests and the status is written on.
+  commit:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.it.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the whole history, so a short sha (abc1234) is found too
+      # What was typed comes in through env, never pasted into the script.
+      - id: it
+        env:
+          WANT: ${{ inputs.sha }}
+        run: |
+          full=$(git rev-parse --verify --quiet "${WANT:-$GITHUB_SHA}^{commit}") \
+            || { echo "::error::There is no commit $WANT here. Paste a commit from main: 7 characters or all 40."; exit 1; }
+          echo "Testing $full"
+          echo "sha=$full" >> "$GITHUB_OUTPUT"
+
+  suites:
+    needs: commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Six parts; one on a pull request (a dry run of the workflow, not
+        # three runner-hours).
+        shard: ${{ github.event_name == 'pull_request' && fromJSON('[1]') || fromJSON('[1, 2, 3, 4, 5, 6]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.commit.outputs.sha }}
+          fetch-depth: 0 # e2e-offline and e2e-basepath build the app as it was at an older commit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Bring back the browsers from an earlier run
+        id: browsers
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-webkit-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium and WebKit (and what they need from the system)
+        run: npx playwright-core install --with-deps chromium webkit
+      # Saved as soon as they are installed, whatever the suites then do.
+      - name: Keep the browsers for the next run
+        if: steps.browsers.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.browsers.outputs.cache-primary-key }}
+      - name: Browser suites (part ${{ matrix.shard }} of 6)
+        env:
+          E2E_SHOTS: ${{ runner.temp }}/e2e
+        timeout-minutes: 50
+        run: node scripts/e2e-suites.mjs run --tier full --shard ${{ matrix.shard }}/6 --budget 46
+      - name: Keep the screenshots and logs
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-full-part-${{ matrix.shard }}
+          path: ${{ runner.temp }}/e2e
+          retention-days: 7
+
+  # The status on the commit, and the issue when it failed. Never on a pull
+  # request or a dry run, and never when the run was cancelled: GitHub keeps
+  # the newest status of each name, so a cancelled run's failure would hide
+  # an earlier success on the same commit and hold up its Promote. A part
+  # that ran out of time does not cancel the run, so it still writes failure.
+  status:
+    needs: [commit, suites]
+    if: ${{ !cancelled() && needs.commit.outputs.sha != '' && github.event_name != 'pull_request' && inputs.dry_run != true }}
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+      issues: write
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          SHA: ${{ needs.commit.outputs.sha }}
+          RESULT: ${{ needs.suites.result }}
+        with:
+          script: |
+            const ok = process.env.RESULT === 'success';
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            await github.rest.repos.createCommitStatus({
+              ...context.repo,
+              sha: process.env.SHA,
+              context: 'browser-full',
+              state: ok ? 'success' : 'failure',
+              target_url: run,
+              description: ok ? 'Every browser suite passed' : `The browser suites: ${process.env.RESULT}`,
+            });
+            if (ok) return;
+            const title = 'Browser full: a browser suite failed';
+            const body = `The browser suites failed on ${process.env.SHA.slice(0, 7)} on ${new Date().toISOString().slice(0, 10)} ([the run](${run})). `
+              + 'Each part\'s summary names the failing suites and their FAIL lines; their screenshots and logs are the run\'s artifacts.';
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', labels: 'browser-full', per_page: 1 });
+            if (open.length) {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: open[0].number, body });
+            } else {
+              await github.rest.issues.create({ ...context.repo, title, body, labels: ['browser-full'], assignees: [context.repo.owner] });
+            }

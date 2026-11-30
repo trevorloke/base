@@ -26,7 +26,7 @@
 // signed out, the sign-in page shows the uploaded logo and the colour.
 //
 //   PORT=4194 SHOTS=/tmp/look node e2e-look.mjs      (uses PORT and PORT+1; not 4190, which fetch refuses)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { bothNames } from './shared/old-names.js';
@@ -58,7 +58,7 @@ const start = async (port, env) => {
 const stopAll = () => { for (const s of servers) s.kill(); };
 process.on('exit', stopAll);
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const tag = Date.now().toString(36);
 

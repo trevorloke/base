@@ -31,7 +31,7 @@
 //   is built once from git (UPGRADE_REV, default 82c8990) into
 //   node_modules/.cache/base-win-upgrade/; UPGRADE_FROM=<dir> uses a build
 //   made elsewhere.
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -139,10 +139,7 @@ const routeTiles = async (ctx) => {
 // controls the desk from its first screen; the tiles it fetches are seen
 // (and answered) by the routes below only with this on.
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 
 // ── helpers bound to one page ──

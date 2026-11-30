@@ -20,7 +20,7 @@
 //
 //   PORT=5460 SHOTS=/tmp/qr node e2e-quickreports.mjs              (starts its own server)
 //   BASE_PATH=/imaginesurrey PORT=5461 SHOTS=/tmp/qr-bp node e2e-quickreports.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { bothNames } from './shared/old-names.js';
@@ -56,10 +56,7 @@ process.on('unhandledRejection', (e) => { console.log(`FAIL  stopped: ${e?.stack
 const BASE = BASE_PATH ? `http://127.0.0.1:${PORT}${BASE_PATH}/field` : `http://127.0.0.1:${PORT}`;
 const ADMIN = BASE_PATH ? `http://127.0.0.1:${PORT}${BASE_PATH}/desk` : `${BASE}/admin`;
 
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const helpers = (page, who) => {
   page.on('pageerror', (e) => errors.push(`[${who}] ${e.message}`));

@@ -17,7 +17,7 @@
 // of it. Ends with /api/audit/verify.
 //
 //   npm run build  then  node e2e-abtests.mjs   (PORT, SHOTS optional)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -101,10 +101,7 @@ const linkOf = (m, n) => (m.html.match(new RegExp(`href="([^"]*/c/[A-Za-z0-9_-]{
 
 // OSM tiles are unreachable from the test sandbox; serve a flat tile.
 const tileSvg = () => '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e7e3d6"/></svg>';
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const tiles = (ctx) => ctx.route(/tile\.openstreetmap\.org/, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: tileSvg() }));
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });
 await tiles(ctx);

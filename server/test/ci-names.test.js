@@ -29,12 +29,16 @@ const jobsOf = (text) => {
   return jobs;
 };
 
-test('ci.yml has a single job, and its check is called base-win', () => {
+// ci.yml's first job is base-win, the check Promote waits on. The jobs after
+// it (browser-smoke, VISION-PIPELINE W1) make checks of their own names,
+// never base-win's, so Promote still finds exactly one base-win check.
+test('ci.yml: its first job makes the check called base-win, and no other job takes the name', () => {
   const jobs = jobsOf(read('.github/workflows/ci.yml'));
-  assert.equal(jobs.length, 1, `ci.yml has one job (found: ${jobs.map((j) => j.id).join(', ')})`);
-  const [job] = jobs;
-  assert.equal(job.id, 'base-win', 'the job id is base-win');
+  const [job, ...rest] = jobs;
+  assert.equal(job.id, 'base-win', 'the first job id is base-win');
   assert.equal(job.name ?? job.id, 'base-win', 'the check GitHub shows is named base-win');
+  for (const other of rest) assert.notEqual(other.name ?? other.id, 'base-win', `${other.id} makes a check of its own name`);
+  assert.deepEqual(jobs.map((j) => j.name ?? j.id), ['base-win', 'browser-smoke'], `ci.yml's checks (found: ${jobs.map((j) => j.id).join(', ')})`);
 });
 
 test('promote.yml waits on the same check ci.yml makes, by name, in both places', () => {

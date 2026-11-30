@@ -40,7 +40,7 @@
 //   PORT=4104 node server/test/fake-receiver.js &
 //   … LADDER_WEBHOOK_API_BASE=http://127.0.0.1:4104 node server/index.js &
 //   HOOKS=http://127.0.0.1:4104 BASE=http://127.0.0.1:4103 node e2e-ladders.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { verifySignature } from './server/lib/signature.js';
 
@@ -75,10 +75,7 @@ const tiles = (ctx) => ctx.route(/tile\.openstreetmap\.org\/(\d+)\/(\d+)\/(\d+)\
   route.fulfill({ status: 200, contentType: 'image/svg+xml', body: tileSvg(+z, +x, +y) });
 });
 
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const helpers = (page, who) => {
   page.on('pageerror', (e) => errors.push(`[${who}] ${e.message}`));
