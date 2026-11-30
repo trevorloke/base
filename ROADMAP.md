@@ -68,9 +68,7 @@ BC campaign will need in 2030.
   thank-yous handed from the treasurer to a candidate, and "Needs your OK"
   (the desk asks a candidate to OK a quote or a post). A "Knows: …" line on
   the call-time card is Relationships' to add; "Pledged $250" in a person's
-  History is a small follow-up (the call already shows). Team's `member.invite` still
-  sends its email inside its write; the candidate invite already sends
-  after it — Team's should move the same way.
+  History is a small follow-up (the call already shows).
 
 - **Person search, next.** The release after it ships: drop the two old
   name indexes it no longer reads (`persons_ws_name_prefix_idx`,
