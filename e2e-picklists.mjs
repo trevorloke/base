@@ -21,7 +21,7 @@
 // app first (cd web && npm run build).
 //
 //   SHOTS=/tmp/picklists [PORT=5450] node e2e-picklists.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -78,10 +78,7 @@ for (let i = 0; i < 150 && !up; i += 1) {
 if (!up) { console.log(serverLog.slice(-1500)); server.kill('SIGKILL'); process.exit(1); }
 const pace = (o) => fetch(`http://127.0.0.1:${CONTROL}/pace`, { method: 'POST', body: JSON.stringify(o) });
 
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const helpers = (page, who, desk = true) => {
   page.on('pageerror', (e) => errors.push(`[${who}] ${e.message}`));

@@ -26,7 +26,7 @@
 //
 //   node e2e-callhub.mjs     (starts its own server on :4980 and the stand-in on :4981;
 //                             PORT=… to move them; SHOTS=… for the screenshots)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { startFakeCallHub } from './server/test/fake-callhub.js';
@@ -64,7 +64,7 @@ const check = (name, ok, extra = '') => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tag = Math.random().toString(36).slice(2, 8);
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const text = async (p, sel = 'main') => ((await p.innerText(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
 // What the page measures: sideways scroll, yellow buttons, the smallest thing to tap inside `sel`.

@@ -30,7 +30,7 @@
 //
 //   (cd web && npm run build)
 //   PORT=5470 SHOTS=/tmp/site-translate node e2e-site-translate.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { bothNames } from './shared/old-names.js';
@@ -84,7 +84,7 @@ const db = await getDb();
 startJobRunner(db, { everyMs: 1000 });
 await sleep(300);
 
-const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage', `--host-resolver-rules=MAP ${DOUG} 127.0.0.1`] });
+const browser = await launchChromium({ args: [`--host-resolver-rules=MAP ${DOUG} 127.0.0.1`] });
 const finish = async (code) => {
   stopJobRunner();
   await browser.close().catch(() => {});

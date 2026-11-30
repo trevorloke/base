@@ -19,7 +19,7 @@
 // Do-Not-Contact chips; Google off: the mail app, Email's outcomes, the
 // outbox with no signal); staff denied Outreach and the volunteer see no
 // Gmail; one primary per screen, no sideways scroll at 390, 48 px targets.
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { startFakeGoogle } from './server/test/fake-google.js';
@@ -96,7 +96,7 @@ try {
   await startServer(NOG_PORT, { BASE_PUBLIC_URL: NOG }, 'base.win without Google');
   await startServer(BP_PORT, { ...GOOGLE_ENV, BASE_PUBLIC_URL: `${BP}${P}`, BASE_PATH: P }, 'base.win under BASE_PATH');
 
-  browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  browser = await launchChromium();
   const newPage = async (viewport, label) => {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, timezoneId: 'America/Vancouver', ...(viewport === PHONE ? { isMobile: true, hasTouch: true } : {}) });
     await ctx.route('**/*', (route) => {

@@ -63,7 +63,7 @@
 //   BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory BASE_MAP_ALL=20 BASE_MAP_VIEW=20 BASE_MAP_DOTS=200 PORT=5525 node server/index.js &
 //   BASE=http://127.0.0.1:5525 BIG=1 SHOTS=/tmp/units-big node e2e-units.mjs
 //   (RED: the same server on a checkout of main, under its older setting names: RED=1 BASE=… node e2e-units.mjs)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
@@ -103,10 +103,7 @@ const tiles = (ctx) => ctx.route(/tile\.openstreetmap\.org\/(\d+)\/(\d+)\/(\d+)\
   route.fulfill({ status: 200, contentType: 'image/svg+xml', body: tileSvg(+z, +x, +y) });
 });
 
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const helpers = (page, who) => {
   page.on('pageerror', (e) => errors.push(`[${who}] ${e.message}`));

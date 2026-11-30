@@ -27,7 +27,7 @@
 //
 //   npm run build  then  PORT=5630 SHOTS=/tmp/entry node e2e-entry.mjs
 //   (A on PORT, its test controls on PORT+1, B on PORT+2)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
@@ -97,7 +97,7 @@ const mint = async (origin, { op = OP, go = '/desk', invite = null } = {}) => {
   });
 };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };

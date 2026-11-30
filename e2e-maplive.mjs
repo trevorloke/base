@@ -41,7 +41,8 @@
 //   ONLY=stage2 (desk, band, window), basepath2          stage 2's steps
 //   SHOTS=<dir>                                          where the screenshots go
 //   REQUIRE_BAND=1                                       the desk band must be on Today (no SKIP)
-import { chromium } from 'playwright-core';
+//   PORT_FROM=<n>                                        its servers on n…n+4 in place of :5410–:5414
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
 import { mkdirSync } from 'node:fs';
@@ -83,7 +84,12 @@ const standInGoogle = http.createServer((req, res) => {
 await new Promise((resolve) => standInGoogle.listen(0, '127.0.0.1', resolve));
 const GOOGLE_URL = `http://127.0.0.1:${standInGoogle.address().port}/v1`;
 
-const start = (port, env) => new Promise((resolve, reject) => {
+// Its five servers' ports: :5410–:5414, or from PORT_FROM (another run's
+// servers on the usual ports are left alone).
+const PORT_FROM = Number(process.env.PORT_FROM) || 5410;
+const at = (port) => PORT_FROM + (port - 5410);
+const start = (usual, env) => new Promise((resolve, reject) => {
+  const port = at(usual);
   const p = spawn(process.execPath, ['server/index.js'], {
     cwd: fileURLToPath(new URL('.', import.meta.url)),
     env: { ...process.env, BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory', PORT: String(port), GEOCODE_ON_SAVE: 'off', GEOCODER: 'off', ...blank('BASE_TILE_CARTO_KEY', 'BASE_TILE_CLEAN'), GOOGLE_MAPS_SERVER_KEY: '', GOOGLE_MAPS_TILES: '', ...env },
@@ -96,7 +102,7 @@ const start = (port, env) => new Promise((resolve, reject) => {
 });
 
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 
 // The notice: one PNG, "API KEY REQUIRED" on a blank background (made-up words
 // in CARTO's manner), the same for every tile — made here, in the browser.
@@ -630,13 +636,13 @@ try {
   };
 
   if (want('stage2') || want('desk') || want('window') || want('band')) {
-    const camp = await campaign(await start(5410, {}).catch(() => 'http://127.0.0.1:5410'));
+    const camp = await campaign(await start(5410, {}).catch(() => `http://127.0.0.1:${at(5410)}`));
     if (want('stage2') || want('desk')) await deskSteps(camp, 'root');
     if (want('stage2') || want('band')) await bandSteps(camp, 'root');
     if (want('stage2') || want('window')) await windowSteps(camp, 'root');
   }
   if (want('basepath2')) {
-    const camp = await campaign(await start(5412, { BASE_PATH: '/imaginesurrey' }).catch(() => 'http://127.0.0.1:5412'), '/imaginesurrey');
+    const camp = await campaign(await start(5412, { BASE_PATH: '/imaginesurrey' }).catch(() => `http://127.0.0.1:${at(5412)}`), '/imaginesurrey');
     await deskSteps(camp, 'under BASE_PATH');
     await bandSteps(camp, 'under BASE_PATH');
     await windowSteps(camp, 'under BASE_PATH');

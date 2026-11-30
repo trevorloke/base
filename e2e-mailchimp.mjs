@@ -38,7 +38,7 @@
 //
 //   npm run build  then  node e2e-mailchimp.mjs   (PORT, SHOTS optional; the
 //   stand-in listens on PORT+1 and the test's controls on PORT+2)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -133,7 +133,7 @@ const set = (o) => post('/set', o);
 const mc = async (tag = TAG, audienceId = null) => JSON.parse(await post('/state', { tag, audienceId }));
 const mailchimpOn = { MAILCHIMP_API_KEY: KEY, MAILCHIMP_API_BASE: `http://127.0.0.1:${FAKE}`, MAILCHIMP_AUDIENCE_ID: 'aud0001', BASE_PUBLIC_URL: BASE };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const desk = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, timezoneId: 'America/Vancouver', permissions: ['clipboard-read', 'clipboard-write'] });
 const page = await desk.newPage();

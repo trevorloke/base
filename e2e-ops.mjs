@@ -54,7 +54,7 @@
 // Run (system node, under the browser lock):
 //   flock -o SP/batch6/locks/browser.lock node e2e-ops.mjs
 //   SHOTS=<dir> to keep the screenshots elsewhere.
-import { createRequire } from 'node:module';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { OLD_SETTINGS, bothNames } from './shared/old-names.js';
@@ -71,8 +71,6 @@ Object.assign(process.env, {
   OPS_SETUP_CODE: 'e2e-ops-setup-code-0123456789abcdef', OPS_SECRET: 'e2e-ops-secret-0123456789abcdefghijk',
   PLATFORM_SIGNING_KEY: 'test-only-platform-signing-key-0123456789abcdef',
 });
-const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
 const { serve } = await import('@hono/node-server');
 const { openDb } = await import(`${ROOT}apps/platform/db.mjs`);
 const { makeApp } = await import(`${ROOT}apps/platform/server.mjs`);
@@ -112,7 +110,7 @@ for (let i = 0; i < 120; i += 1) {
   await new Promise((r) => setTimeout(r, 250));
 }
 
-const browser = await chromium.launch();
+const browser = await launchChromium();
 const ctx = await browser.newContext({ deviceScaleFactor: 1, viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
 const errors = [];

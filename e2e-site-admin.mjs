@@ -39,7 +39,7 @@
 //
 //   BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory PORT=5210 node server/index.js &
 //   BASE=http://127.0.0.1:5210 SHOTS=/tmp/site-admin node e2e-site-admin.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium, launchWebkit } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { MODULES } from './shared/site/catalogue.js';
 
@@ -56,10 +56,7 @@ const diffAt = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i +=
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tag = Date.now().toString(36);
 
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const desk = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });
 const page = await desk.newPage();
@@ -994,10 +991,9 @@ await page.locator('.wb-theme__sample').waitFor();
 
 // ── WebKit (2b): the same upload in Safari's engine stores three sizes under the cap ──
 {
-  const { webkit } = await import('playwright-core');
   let wk = null;
-  try { wk = await webkit.launch(); } catch { wk = null; }
-  if (!wk) check('WebKit: a picture uploaded in Safari’s engine stores three sizes, each at most 600 KB', false, 'Install Playwright webkit (npx playwright install webkit)');
+  try { wk = await launchWebkit(); } catch { wk = null; }
+  if (!wk) check('WebKit: a picture uploaded in Safari’s engine stores three sizes, each at most 600 KB', false, 'Install Playwright webkit (npx playwright-core install webkit)');
   else {
     const wctx = await wk.newContext({ storageState: await desk.storageState(), viewport: { width: 1360, height: 900 } });
     const wp = await wctx.newPage();

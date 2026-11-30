@@ -26,7 +26,7 @@
 //   BASE=http://127.0.0.1:5440 SHOTS=/tmp/search node e2e-search.mjs
 // Under a client's path (BASE_PATH=/imaginesurrey on the server):
 //   BASE=http://127.0.0.1:5441 BASE_PATH=/imaginesurrey SHOTS=/tmp/search-bp node e2e-search.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 
 const ORIGIN = process.env.BASE || 'http://localhost:3200';
@@ -53,10 +53,7 @@ const until = async (fn, ms = 15000) => {
   }
 };
 
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, timezoneId: 'America/Vancouver' });
 const page = await ctx.newPage();

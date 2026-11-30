@@ -24,7 +24,7 @@
 // before their first Sheet; Sent to Google Drive with Make private again;
 // staff with Sheets for managers only; the volunteer; no signal; one
 // primary per screen, no sideways scroll at 390, 48 px targets on the phone.
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
@@ -174,7 +174,7 @@ let browser;
 const errors = [];
 const offHost = [];
 try {
-  browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  browser = await launchChromium();
   const newPage = async (viewport = DESKTOP, label = 'page', storageState) => {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, timezoneId: 'America/Vancouver', ...(storageState ? { storageState } : {}), ...(viewport === PHONE ? { isMobile: true, hasTouch: true } : {}) });
     await ctx.route('**/*', (route) => {

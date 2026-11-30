@@ -30,3 +30,45 @@ jobs:
       # served as written hold none of the words in server/test/neutral-words.
       - name: No client's own material in the build
         run: npm run test:bundle
+
+  # The browser suites that run on every pull request (VISION-PIPELINE W1
+  # item 2; GATE.md 3.4): the web build, Chromium and WebKit from the pinned
+  # playwright-core (package.json), and the smoke set from
+  # scripts/e2e-suites.mjs, each with the servers its header documents. Not
+  # yet a required check (W2), and Promote does not read it until GATE's
+  # stage 2. The same run on your computer:
+  #   npm run build && node scripts/e2e-suites.mjs run --tier smoke
+  # A failure keeps each suite's screenshots and log as the run's artifact
+  # (made-up people only; the repository is public, and so are they).
+  browser-smoke:
+    name: browser-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # e2e-offline builds the app as it was at an older commit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Keep the browsers between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium and WebKit (and what they need from the system)
+        run: npx playwright-core install --with-deps chromium webkit
+      - name: Browser suites (smoke)
+        env:
+          E2E_SHOTS: ${{ runner.temp }}/e2e
+        run: node scripts/e2e-suites.mjs run --tier smoke
+      - name: Keep the screenshots and logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-smoke-screenshots
+          path: ${{ runner.temp }}/e2e
+          retention-days: 7

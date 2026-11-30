@@ -77,6 +77,34 @@ The rest of `npm test`, and every `e2e-*.mjs` script, runs as Imagine
 Surrey's own server (the helper and each script set the brand), so they
 test Imagine Surrey as it is deployed.
 
+### The browser suites, the way CI runs them
+
+`scripts/e2e-suites.mjs` is one table of every `e2e-*.mjs`: the servers
+each one's header says to start, their ports, and the settings a mode needs
+(`BASE_PATH`, `BASE_JOBS_EVERY_MS`, `BIG=1`, `SITE_HOSTS`,
+`BASE_SITE_DOMAIN`, …). It starts those servers, runs the suite, stops
+them, and ends with the failing suites and their FAIL lines:
+
+```sh
+npm run build
+node scripts/e2e-suites.mjs list                         # every suite, its servers' ports
+node scripts/e2e-suites.mjs show e2e-units:big           # the commands, to type by hand
+node scripts/e2e-suites.mjs run e2e-core e2e-units       # a name runs all its variants
+node scripts/e2e-suites.mjs run --tier smoke             # what CI's browser-smoke runs
+node scripts/e2e-suites.mjs run e2e-home --ports 6620-6639   # on ports another run is not using
+```
+
+Screenshots and a log for each suite go to `$E2E_SHOTS` (or `<tmp>/base-e2e`).
+CI runs the smoke set on every pull request (`browser-smoke` in
+`.github/workflows/ci.yml`) and every suite nightly on `main`
+(`.github/workflows/browser-full.yml`, which writes the commit status
+`browser-full` and opens one issue when it fails). Every suite gets its
+browser from `scripts/e2e-browser.mjs`: Playwright is the pinned
+`playwright-core` devDependency (or the local one in `/opt/node-tools`), and
+the browser is `E2E_CHROMIUM` if set, the local Chromium in
+`/opt/pw-browsers`, or the one `npx playwright-core install chromium webkit`
+put in place. A new suite goes in the table; `npm test` fails until it does.
+
 **Proving a change leaves Imagine Surrey as it was.** Take a dump before
 and after, on the same side of midnight in Vancouver (07:00 UTC), and
 compare:
