@@ -90,8 +90,9 @@ node scripts/preset-screens.mjs /tmp/screens-before 4191   # the same for ten sc
 
 The dump is what a server started with Imagine Surrey's production
 settings answers: its reads and pages, signed in and signed out, plus its
-sample, one membership, its icons and its website's pictures. `e2e-map.mjs` can fail on a busy machine; run it
-again on a quiet one before reading anything into it.
+sample, one membership, its icons and its website's pictures.
+`e2e-map.mjs` passes on a busy machine too; if it ever fails there, run it
+once more on a quiet one before reading anything into it.
 
 > Testing on your phone on the same Wi-Fi: open `http://<your-computer's-IP>:3200`.
 > Location ("Locate me") and "Add to Home Screen" need **https** — use the
@@ -530,8 +531,14 @@ one tap away under **More**.
   for Render, `apps/platform/test/fake-render.mjs`: `render-api`,
   `render-routes`, `isolation` and `render-structural`. `nokey.test.mjs`
   checks that without the key five pages are the same bytes as before and
-  every `/render` address is Not found; `e2e-ops.mjs` runs first without
-  the key, then with it.
+  every `/render` address is Not found. `render-make.test.mjs` is stage 2,
+  **Make it in Render**: nothing of it exists until *Check Render’s
+  answers* (with the sample connected) has seen every word the creating
+  calls send, and whatever Render does there is never a second database
+  or service under a campaign's name. `e2e-ops.mjs` runs first without
+  the key, then with it, then stage 2: new campaign "d" made in Render,
+  Carry on after Render never answers, and its server (port 5609)
+  answering once its first build is live.
 - **Sign in with Google** (once the Google client is set; INTEGRATIONS.md) —
   *Sign in with Google* sits under *Sign in*. Pressed before linking, it
   says the Google account isn’t linked. Sign in with your password, then
@@ -1995,13 +2002,13 @@ Built conservatively; the campaign should confirm these rules with counsel
 - Someone tagged *do-not-call* is never put in a phone bank, never rung
   through the campaign's number and never sent to CallHub's dialer — and
   their profile, Follow-ups (Today's card and the desk's list), Requests
-  from the doors, My people, a door's card and a walk list offer no Call
-  to tap — nor for anyone tagged *do-not-contact*, where the card says
-  *Do not contact* instead; the People list shows the number without a
-  link. (Not yet on a
-  shift's sign-ups or crew board, the Volunteers roster or Stewardship: a
-  volunteer's or a donor's number can still be tapped there.) A CallHub result that
-  reads "do not call" tags them. The CRTC expects a
+  from the doors, My people, a door's card, a walk list, a shift's crew
+  board and the Volunteers roster offer no Call to tap — nor for anyone
+  tagged *do-not-contact*, where the card says *Do not contact* instead;
+  the People list, a shift's sign-ups and Stewardship show the number
+  without a link, with *Do not call* (or *Do not contact*) beside it on
+  the sign-ups and in Stewardship. A CallHub result that reads "do not
+  call" tags them. The CRTC expects a
   campaign to keep and honour its own do-not-call list — **confirm what a
   dialer needs with counsel** before a calling night.
 
