@@ -23,13 +23,14 @@ at once.
 
 ## 2. Fix forward
 
-- `git revert` the bad merge on a branch, open a pull request, wait for CI,
-  merge it.
+- `git revert` the bad merge on a branch. In the same pull request, add
+  `docs/releases/<yyyy-mm-dd>-fix.md` with the revert as a fix (`-fix-2.md`
+  if that day already has one). Open the pull request, wait for CI, merge
+  it.
 - Staging deploys it; the walk-through and the check pass on it. Wait at
   least 1 hour.
 - Promote with `soak_hours` `1` and a reason ([PROMOTE.md](PROMOTE.md),
   *An urgent fix*).
-- Write the rollback into the next release note as a fix.
 
 ## 3. Staging
 

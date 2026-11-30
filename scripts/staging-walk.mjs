@@ -97,7 +97,12 @@ try {
     await quietly(2, 'Path to win shows numbers, not “Counting…”', async () => {
       await visit('/admin/path-to-win');
       await page.waitForFunction(() => ![...document.querySelectorAll('[role=status]')].some((e) => /Counting…/.test(e.textContent || '')), null, { timeout: WAIT });
-      return /\d/.test(await page.locator('.ptw-page').first().innerText().catch(() => ''));
+      // Its numbers, not an error or "no signal" (either may hold digits of
+      // its own): no alert on the page, and the "Where we stand" tiles
+      // (web/src/pages/PathToWin.jsx, Standing) each show a number.
+      if (await page.locator('.ptw-page [role=alert], .ptw-page .no-signal').count()) return false;
+      const tiles = await page.locator('.ptw-page .ptw-stand__n').allInnerTexts();
+      return tiles.length > 0 && tiles.every((t) => /\d/.test(t));
     });
     await quietly(3, 'Activity is not stuck on “Loading…”', async () => {
       await visit('/admin/activity');
@@ -126,6 +131,7 @@ try {
       return true;
     });
     await quietly(6, 'Shifts and the Calendar list a shift to come', async () => {
+      // /api/shifts lists only shifts not over yet (its own filter, server/routes/api.js).
       const shifts = (await api('/api/shifts'))?.shifts || [];
       await visit('/admin/shifts');
       const okShifts = errors.length === 0;

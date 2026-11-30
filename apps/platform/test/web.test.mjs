@@ -4,7 +4,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshApp, browser, HOST, baseEnv } from './helpers.mjs';
-import { running } from '../../../server/lib/running.js';
 
 const { app } = await freshApp();
 
@@ -13,7 +12,7 @@ test('/healthz answers on any host; everything else only on OPS_HOST', async () 
   for (const host of [HOST, 'base-platform.onrender.com', 'base.win']) {
     const res = await b.get('/healthz', { host });
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { ok: true, db: 'ok', ...running() });
+    assert.deepEqual(await res.json(), { ok: true, db: 'ok' });
   }
   assert.equal((await b.get('/app.css', { host: 'base-platform.onrender.com' })).status, 404);
   assert.equal((await b.get('/ops.js', { host: 'base.win' })).status, 404);

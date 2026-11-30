@@ -187,8 +187,9 @@ const KINDS = ['fix', 'new', 'change'];
 export const parseNote = (path, text) => {
   const errors = [];
   const name = String(path).split('/').pop();
-  const m = /^(\d{4}-\d\d-\d\d)(-fix)?\.md$/.exec(name);
-  if (!m) errors.push(`${path}: name it docs/releases/<yyyy-mm-dd>.md (or <yyyy-mm-dd>-fix.md for an urgent fix)`);
+  // An urgent fix: <date>-fix.md, and a second one that day <date>-fix-2.md.
+  const m = /^(\d{4}-\d\d-\d\d)(-fix(?:-[2-9]|-[1-9]\d+)?)?\.md$/.exec(name);
+  if (!m) errors.push(`${path}: name it docs/releases/<yyyy-mm-dd>.md (or <yyyy-mm-dd>-fix.md for an urgent fix, -fix-2.md for a second one that day)`);
   const block = /^```json[ \t]*\r?\n([\s\S]*?)\r?\n```/.exec(String(text).trimStart());
   if (!block) return { ok: false, errors: [...errors, `${path}: it must start with a \`\`\`json block (docs/PROMOTE.md shows one)`] };
   let note;
@@ -268,7 +269,7 @@ const run = {
   suite: (f) => {
     const st = f.statuses?.['staging-suite'];
     if (!st) return { ok: false, message: `The staging walk-through has not run on ${short(f.target.sha)}; run Actions → Staging suite → Run workflow` };
-    return st.state === 'success' ? { ok: true, message: `Staging walk-through passed${st.description ? ` (${st.description})` : ''}` } : { ok: false, message: `The staging walk-through failed: ${st.description || st.state}. Its issue and run say which step.` };
+    return st.state === 'success' ? { ok: true, message: `Staging walk-through passed${st.description ? ` (${st.description})` : ''}` } : { ok: false, message: `The staging walk-through failed: ${st.description || st.state}. Its issue and run say which step. Run it again: Actions → Staging suite → Run workflow.` };
   },
   check: (f) => {
     const st = f.statuses?.['staging-check'];
@@ -295,12 +296,19 @@ const run = {
   },
   class: (f) => {
     const merges = f.merges || [];
-    const isRisk = (m) => m.riskData || (m.labels || []).includes('risk:data');
+    // A risk:data change the release undoes again (a revert later in the
+    // range) leaves no risky SQL in the release's net change, so it does
+    // not count. A hand label is the owner's to remove from the PR.
+    const labelled = (m) => (m.labels || []).includes('risk:data');
+    const undone = (m) => m.riskData && !labelled(m) && f.net && f.net.riskData === false;
+    const isRisk = (m) => (m.riskData && !undone(m)) || labelled(m);
     const isInfra = (m) => m.infra || (m.labels || []).includes('infra');
     const notes = merges.filter((m) => isInfra(m) && [0, 4, 5, 6].includes(pacific(Date.parse(m.date), f.rules.tz).weekday))
       .map((m) => `An infra change merged on ${pacific(Date.parse(m.date), f.rules.tz).label} (${prOf(m)}): it took effect when it merged, not now. Infra merges Monday to Wednesday (VISION-PIPELINE 3.7).`);
+    for (const m of merges.filter(undone)) notes.push(`The risk:data change ${prOf(m)} is undone later in this release (none of its start-up SQL is in the release), so it does not count.`);
+    if (f.unlabelled) notes.push(`${plural(f.unlabelled, 'older commit')} in this release ${f.unlabelled === 1 ? 'was' : 'were'} classified by ${f.unlabelled === 1 ? 'its' : 'their'} changes only, not ${f.unlabelled === 1 ? 'its' : 'their'} PR labels.`);
     const risky = merges.filter(isRisk);
-    if (!risky.length) return { ok: true, message: `No risk:data change in this release${notes.length ? `; ${plural(notes.length, 'infra note')} below` : ''}`, notes };
+    if (!risky.length) return { ok: true, message: `No risk:data change in this release${notes.length ? `; ${plural(notes.length, 'note')} below` : ''}`, notes };
     const day = pacific(f.now, f.rules.tz).weekday;
     if (![1, 2, 3].includes(day)) return { ok: false, overridable: false, notes, message: `A risk:data change is in this release (${risky.map(prOf).join(', ')}): it ships Monday to Wednesday only (the Tuesday lane), never on ${DAY_NAMES[day]}. Promote it on Monday, or promote the commit before it.` };
     const problems = [];
@@ -311,7 +319,10 @@ const run = {
   },
   note: (f) => {
     const fresh = f.notes?.fresh || [];
-    if (!fresh.length) return { ok: false, message: `No new release note since ${f.branch?.name || 'production'}: add docs/releases/<yyyy-mm-dd>.md (docs/PROMOTE.md shows the shape) and merge it before the cut-off.` };
+    // The note is in the release itself: a note merged afterwards is a new
+    // commit staging must run (docs/releases/ is not docs-only), so an
+    // urgent fix carries its note in its own pull request.
+    if (!fresh.length) return { ok: false, message: `No new release note since ${f.branch?.name || 'production'}: the weekly release merges docs/releases/<yyyy-mm-dd>.md before the cut-off; an urgent fix carries docs/releases/<yyyy-mm-dd>-fix.md in the fix’s own pull request (docs/PROMOTE.md shows the shape).` };
     const parsed = fresh.map((n) => parseNote(n.path, n.text));
     const bad = parsed.flatMap((p) => p.errors);
     if (bad.length) return { ok: false, message: bad.slice(0, 3).join('; ') };
@@ -331,6 +342,15 @@ const run = {
   when: (f) => whenCheck(f.now, f.rules),
   ok: (f) => {
     const e = f.environment || {};
+    // After approval (the promote job): GitHub makes an environment a job
+    // names if it does not exist, with no reviewer, and then nothing waits.
+    // So this run's own approval record decides, and unknown refuses.
+    if (f.afterApproval) {
+      const a = f.approval || {};
+      if (a.approved) return { ok: true, message: 'You approved this run in GitHub (environment production)' };
+      if (a.error) return { ok: false, message: `Could not read this run’s approval (${a.error}), so nothing moves. Run Promote again.` };
+      return { ok: false, message: 'GitHub has no approval of this run for the production environment, so nothing moves. Settings → Environments → production → Required reviewers → add yourself → Save protection rules, then run Promote again.' };
+    }
     if (e.error) return { ok: true, message: `Could not read the production environment (${e.error}). GitHub still asks you to approve when it is set up as docs/PROMOTE.md says.`, warn: true };
     if (!e.exists) return { ok: false, message: 'GitHub has no production environment yet. Settings → Environments → New environment → production → Required reviewers → add yourself → Save protection rules.' };
     if (!(e.reviewers > 0)) return { ok: false, message: 'The production environment has no required reviewer, so nothing would wait for you. Settings → Environments → production → Required reviewers → add yourself → Save protection rules.' };
@@ -402,7 +422,8 @@ export const report = (ev) => {
 //   info(sha) → { subject, date, parent }, classify(parent, sha), lsTree(rev, dir),
 //   show(rev, path) → text or null, tags() → names.
 // api(path) → JSON (throws with .status). health(url) → { reachable, ok, env, sha, startedAt, error }.
-export const gather = async ({ rules, inputs, forWhat = 'production', now = Date.now(), repo, git, api, health, loadFeatures }) => {
+// approvalRun: the promote job's own run id, after approval (G-OK).
+export const gather = async ({ rules, inputs, forWhat = 'production', now = Date.now(), repo, git, api, health, loadFeatures, approvalRun }) => {
   const prof = profile(rules, forWhat);
   const facts = { for: forWhat, rules, inputs, now, tags: safe(() => git.tags(), []) };
   const staging = await health(rules.stagingUrl);
@@ -462,16 +483,28 @@ export const gather = async ({ rules, inputs, forWhat = 'production', now = Date
 
   if (prof.require.includes('demo') || prof.require.includes('democheck')) facts.demo = await health(rules.demoUrl);
 
-  // What is in the release, and its risk classes.
+  // What is in the release, and its risk classes. Every commit is classified
+  // by its own changes (git, no limit); its pull request (labels, the
+  // Timing: line) is read for the newest PR_LOOKUPS and for any commit its
+  // changes flag, so GitHub's rate limit is never the reason one escapes.
+  // The release's net change is classified too: a risk:data change undone
+  // later in the range is not in it (G-CLASS).
   facts.merges = [];
   if (branchSha && branchSha !== T && git.isAncestor(branchSha, T)) {
-    for (const c of git.firstParent(branchSha, T).slice(0, 60)) {
+    const none = { infra: false, riskData: false, why: [] };
+    let unlabelled = 0;
+    for (const [i, c] of git.firstParent(branchSha, T).entries()) {
       const info = safe(() => git.info(c), { subject: '', date: null, parent: null });
-      const cls = info.parent ? safe(() => git.classify(info.parent, c), { infra: false, riskData: false, why: [] }) : { infra: false, riskData: false, why: [] };
-      const pulls = await safeAsync(() => api(`/repos/${repo}/commits/${c}/pulls`), []);
-      const pr = Array.isArray(pulls) ? pulls[0] : null;
+      const cls = info.parent ? safe(() => git.classify(info.parent, c), none) : none;
+      let pr = null;
+      if (i < PR_LOOKUPS || cls.infra || cls.riskData) {
+        const pulls = await safeAsync(() => api(`/repos/${repo}/commits/${c}/pulls`), []);
+        pr = Array.isArray(pulls) ? pulls[0] : null;
+      } else unlabelled += 1;
       facts.merges.push({ sha: c, subject: info.subject, date: info.date, ...cls, labels: (pr?.labels || []).map((l) => l.name), body: pr?.body || '' });
     }
+    facts.net = safe(() => git.classify(branchSha, T), null);
+    if (unlabelled) facts.unlabelled = unlabelled;
   }
 
   // The release note: one at the target that the branch does not have yet.
@@ -485,9 +518,18 @@ export const gather = async ({ rules, inputs, forWhat = 'production', now = Date
       (e) => (e.status === 404 ? { exists: false } : { error: e.status ? `GitHub answered ${e.status}` : e.message }),
     );
     facts.environment = env;
+    // After approval (the promote job): did GitHub record this run's approval?
+    if (approvalRun) {
+      facts.afterApproval = true;
+      facts.approval = await api(`/repos/${repo}/actions/runs/${approvalRun}/approvals`).then(
+        (list) => ({ approved: Array.isArray(list) && list.some((a) => a.state === 'approved' && (a.environments || []).some((e) => e.name === 'production')) }),
+        (e) => ({ error: e.status ? `GitHub answered ${e.status}` : e.message }),
+      );
+    }
   }
   return facts;
 };
+const PR_LOOKUPS = 60;
 const safe = (fn, dflt) => { try { return fn(); } catch { return dflt; } };
 const safeAsync = async (fn, dflt) => { try { return await fn(); } catch { return dflt; } };
 
@@ -500,7 +542,7 @@ export const realGit = (exec) => ({
   info: (s) => { const [subject, date, parents] = exec(['log', '-1', '--format=%s%x09%cI%x09%P', s]).trim().split('\t'); return { subject, date, parent: (parents || '').split(' ')[0] || null }; },
   classify: (parent, s) => classify({
     files: exec(['diff', '--name-only', parent, s]).split('\n').filter(Boolean),
-    added: addedLines(exec(['diff', '-U0', '--no-color', parent, s, '--', 'server', 'apps/platform'])),
+    added: addedLines(exec(['diff', '-U0', '--no-color', parent, s, '--', 'server'])),
   }),
   lsTree: (rev, dir) => exec(['ls-tree', '--name-only', `${rev}:${dir}`]).split('\n').filter(Boolean).map((n) => `${dir}/${n}`),
   show: (rev, path) => { try { return exec(['show', `${rev}:${path}`]); } catch { return null; } },

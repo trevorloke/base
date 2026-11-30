@@ -13,7 +13,9 @@ Undoing a release is in [ROLLBACK.md](ROLLBACK.md).
    **New environment** → name it `production` → **Configure environment**.
    Tick **Required reviewers**, add yourself, and leave **Prevent
    self-review** unticked (you start Promote and approve it yourself).
-   Leave the rest as it is. **Save protection rules**.
+   Under **Deployment branches and tags**, choose **Selected branches and
+   tags** → **Add deployment branch or tag rule** → `main` (so only
+   Promote run from `main` can reach this step). **Save protection rules**.
    Until this exists, Promote refuses with these same words.
 2. **Only you approve.** Builder sessions act on GitHub with your identity,
    so GitHub cannot tell them from you. A builder never presses Approve; you
@@ -38,7 +40,7 @@ Promote works out one commit, by default **the one staging runs now**
 | 24 hours on staging | It has been live on staging at least 24 hours, with no other commit in between | Shorter with `soak_hours` (never below 1) and a reason |
 | Walk-through | The browser walk of the live staging site passed on it (status `staging-suite`) | No |
 | Staging check | The staging check passed on it (status `staging-check`) | Only findings a visitor or a setting can cause (`accept: check-findings`), with a reason. Code findings: never |
-| Risk classes | A `risk:data` change goes out Monday to Wednesday only | The weekday: never. Two such changes, or no timing in the PR: `accept: class` with a reason |
+| Risk classes | A `risk:data` change goes out Monday to Wednesday only | The weekday: never. Two such changes, or no timing in the PR: `accept: class` with a reason. A change reverted later in the same release does not count; a `risk:data` label set by hand is removed from its PR |
 | Release note | A new `docs/releases/<date>.md` is in the release | No |
 | Window | Not after 12:00 on Friday, a weekend, or Dec 19 to Jan 4 | `accept: when` with a reason |
 | Your approval | GitHub waits for you on the `production` environment | No |
@@ -54,7 +56,8 @@ but not `docs/releases/`) keeps the time on staging running.
 ## The release note
 
 `docs/releases/<yyyy-mm-dd>.md`, the Friday's date (an urgent fix:
-`<yyyy-mm-dd>-fix.md`, fixes only). It starts with a `json` block; the rest
+`<yyyy-mm-dd>-fix.md`, fixes only, in the fix's own pull request; a second
+urgent fix that day: `<yyyy-mm-dd>-fix-2.md`). It starts with a `json` block; the rest
 is the longer public words.
 
 ````md
@@ -99,7 +102,12 @@ or `null`. The note merges as the last merge before Wednesday 15:00.
       why not and have written a reason.
 - [ ] Approve: the yellow **Review deployments** button → tick
       `production` → **Approve and deploy**. Promote checks everything again
-      on the same commit, tags it `release-<date>`, and moves production.
+      on the same commit, moves production, and tags it `release-<date>`.
+      Approve before 12:00: the check after your approval refuses after
+      Friday noon. If you will be later, start Promote with `accept: when`
+      and a reason.
+- [ ] Not approving after all? **Review deployments** → **Reject**. A run
+      left waiting holds the next Promote's approval step behind it.
 - [ ] 30 minutes later: Imagine Surrey's desk and
       `https://imaginesurrey.base.win/api/health` (its `commit` is the new
       one). Nothing red.
@@ -113,13 +121,21 @@ or `null`. The note merges as the last merge before Wednesday 15:00.
 
 ## An urgent fix (any day)
 
-1. The fix merges with a test that failed first, and CI passes.
+1. The fix merges with a test that failed first, and CI passes. The same
+   pull request adds `docs/releases/<yyyy-mm-dd>-fix.md` (fixes only;
+   `-fix-2.md` for a second one that day). Promote needs a release note it
+   has not shipped, and a note merged later is new code to staging: it
+   would start the hour again.
 2. Staging picks it up; the walk-through and the check pass. Wait at least
    1 hour.
 3. Promote with `soak_hours` `1`, `accept` `when` if it is outside hours,
    and a reason, for example "Path to win blank for managers since this
    morning's release". The reason is public: no client names.
-4. Add `docs/releases/<date>-fix.md` with the fix.
+
+A `risk:data` change still waiting for its Tuesday holds every Promote
+from Thursday to Sunday, an urgent fix too. Revert it in the fix's pull
+request (it goes again through the next Tuesday lane), or use
+[ROLLBACK.md](ROLLBACK.md) step 1.
 
 There is no separate hotfix switch: an urgent fix is `soak_hours: 1` plus
 a reason. The reason is kept in the release tag and the run's summary.
@@ -136,6 +152,11 @@ The report says why, in one line per check, and what to do. The usual ones:
 - **"Staging runs <x>, not <y>"**: something merged after the commit you
   named. Leave `ref` blank to promote what staging runs.
 - **"GitHub has no production environment yet"**: step 1 above.
+- **"The staging walk-through failed: Staging did not deploy …"**: Render
+  was slow. The catch-up walks it again within 15 minutes; or Actions →
+  Staging suite → Run workflow.
+- **"No new release note since production"**: the release note is missing
+  from the release itself (for an urgent fix, its `-fix.md`).
 
 ## The first runs (W1), recorded here
 

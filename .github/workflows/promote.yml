@@ -11,9 +11,11 @@
 #            summary and pushes nothing. dry_run stops here.
 #   promote  waits for your approval in GitHub (the production environment),
 #            runs the gate again on the same commit (the world may have moved
-#            while it waited), tags it release-<date> with the report and any
-#            override's reason, and fast-forwards production to it. Nothing
-#            on production is ever rewritten.
+#            while it waited; it also checks GitHub recorded your approval of
+#            this run), fast-forwards production to it, then pushes the tag
+#            release-<date> with the report and any override's reason.
+#            Nothing on production is ever rewritten. One promote job at a
+#            time; a gate or a dry run never waits for it.
 #   after    says what production is now and how to undo the release.
 # Every client's production service deploys from the production branch.
 # docs/PROMOTE.md is the checklist; docs/ROLLBACK.md says how to undo.
@@ -44,11 +46,6 @@ on:
         default: false
 
 permissions: {}
-
-# One Promote at a time; a second one waits.
-concurrency:
-  group: promote
-  cancel-in-progress: false
 
 jobs:
   gate:
@@ -88,6 +85,13 @@ jobs:
     # Your approval (G-OK): GitHub holds this job until a required reviewer
     # of the production environment approves it (docs/PROMOTE.md, step 1).
     environment: production
+    # One promote job at a time: a second waits behind it (a third replaces
+    # the waiting second). Only this job queues, so a gate or a dry run never
+    # waits behind an approval left open; docs/PROMOTE.md says to Reject a
+    # waiting run before starting another.
+    concurrency:
+      group: promote
+      cancel-in-progress: false
     permissions:
       contents: write
       checks: read
@@ -114,7 +118,10 @@ jobs:
           GATE_ACCEPT: ${{ inputs.accept }}
           GATE_REASON: ${{ inputs.reason }}
         run: node scripts/release-gate.mjs --for production --tag-message "$RUNNER_TEMP/tag-message.txt"
-      - name: Tag the release
+      # Production first, then the tag: a fast-forward that fails leaves no
+      # release tag on a commit that never shipped (the Monday routine reads
+      # the tags).
+      - name: Fast-forward production, then tag the release
         env:
           SHA: ${{ needs.gate.outputs.sha }}
           TAG: ${{ steps.again.outputs.tag }}
@@ -123,12 +130,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$TAG" -F "$RUNNER_TEMP/tag-message.txt" "$SHA"
-          git push origin "refs/tags/$TAG"
-      - name: Fast-forward production
-        env:
-          SHA: ${{ needs.gate.outputs.sha }}
-        run: |
-          set -euo pipefail
           git fetch -q origin production || true
           if git rev-parse --verify -q origin/production >/dev/null; then
             git merge-base --is-ancestor origin/production "$SHA" \
@@ -136,6 +137,8 @@ jobs:
           fi
           git push origin "$SHA:refs/heads/production"
           echo "production is now $SHA"
+          git push origin "refs/tags/$TAG" \
+            || echo "::warning::production is now $SHA, but the release tag $TAG did not reach GitHub. Make it by hand on that commit (GitHub → Releases → Draft a new release → tag $TAG)."
 
   after:
     needs: [gate, promote]
@@ -160,7 +163,8 @@ jobs:
             echo "If this release misbehaves:"
             echo "  1. The whole release?  Render → base-win → Events → the deploy of ${prev:-the previous commit} → Rollback."
             echo "     (ops.base.win misbehaving: the same on base-platform.)"
-            echo "  2. Then: revert on main, let staging check it (1 hour at least), Promote with soak_hours 1 and a reason."
+            echo "  2. Then: revert on main in one pull request that also adds docs/releases/<date>-fix.md,"
+            echo "     let staging check it (1 hour at least), Promote with soak_hours 1 and a reason."
             echo "Previous production: ${prev:-none}"
             echo '```'
             echo

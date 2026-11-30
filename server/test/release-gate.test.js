@@ -448,3 +448,119 @@ test('gather: the docs-only commit staging runs keeps the soak of the code under
   assert.equal(ev.soak.start, Date.parse('2026-11-30T17:20:00Z'), 'from T, whose code D is');
   assert.deepEqual(failed(ev), []);
 });
+
+// ── Review fixes (b13/gate review, Nov 30) ──
+
+test('an urgent fix with no fresh note is refused, and the refusal says the note goes in the fix’s own pull request', () => {
+  const reason = 'Path to win blank for managers since this morning';
+  const oneHour = { deployments: [{ sha: T, created_at: new Date(WED - H).toISOString(), same: true }], staging: { ...good().staging, startedAt: new Date(WED - H).toISOString() } };
+  const ev = evaluate(good({ ...oneHour, inputs: parseInputs({ soak_hours: '1', reason }, RULES), notes: { fresh: [], builder: false } }));
+  assert.deepEqual(failed(ev), ['note']);
+  assert.match(result(ev, 'note').message, /<yyyy-mm-dd>-fix\.md in the fix’s own pull request/);
+});
+
+test('a second urgent fix on the same day: <date>-fix-2.md is a valid name and passes G-NOTE', () => {
+  const FIX = NOTE.replace('"kind":"change"', '"kind":"fix"');
+  assert.equal(parseNote('docs/releases/2026-12-04-fix-2.md', FIX).ok, true);
+  assert.equal(parseNote('docs/releases/2026-12-04-fix-3.md', FIX).ok, true);
+  assert.match(parseNote('docs/releases/2026-12-04-fix-2.md', NOTE).errors.join(' | '), /fixes only/);
+  assert.match(parseNote('docs/releases/2026-12-04-fixes.md', FIX).errors.join(' | '), /name it/);
+  const ev = evaluate(good({ notes: { fresh: [{ path: 'docs/releases/2026-12-04-fix-2.md', text: FIX }], builder: false } }));
+  assert.equal(result(ev, 'note').state, 'pass');
+});
+
+test('G-SUITE: an error (a late deploy, a walk that broke off) or a failure says how to run the walk again', () => {
+  for (const st of [{ state: 'error', description: 'Staging did not deploy aaaaaaa within 30 minutes' }, { state: 'failure', description: '9 of 11 steps passed' }]) {
+    const ev = evaluate(good({ statuses: { ...good().statuses, 'staging-suite': { ...st, sha: T } } }));
+    assert.deepEqual(failed(ev), ['suite']);
+    assert.match(result(ev, 'suite').message, /Run it again: Actions → Staging suite → Run workflow/);
+  }
+});
+
+test('G-OK after approval: passes only when GitHub records this run as approved; an unreadable environment never lets it through', () => {
+  // Before approval (the gate job, a dry run): an unreadable environment is a warning; GitHub still holds the job.
+  let ev = evaluate(good({ environment: { error: 'GitHub answered 403' } }));
+  assert.equal(result(ev, 'ok').state, 'pass');
+  // After approval: the run's own approval record decides.
+  ev = evaluate(good({ afterApproval: true, environment: { error: 'GitHub answered 403' }, approval: { approved: true } }));
+  assert.equal(result(ev, 'ok').state, 'pass');
+  assert.match(result(ev, 'ok').message, /approved this run in GitHub/);
+  ev = evaluate(good({ afterApproval: true, environment: { error: 'GitHub answered 403' }, approval: { approved: false } }));
+  assert.deepEqual(failed(ev), ['ok'], 'an environment GitHub made with no reviewer: nobody approved');
+  assert.match(result(ev, 'ok').message, /no approval of this run/);
+  ev = evaluate(good({ afterApproval: true, approval: { error: 'GitHub answered 502' } }));
+  assert.deepEqual(failed(ev), ['ok'], 'unknown is a refusal, after approval');
+  assert.match(result(ev, 'ok').message, /Run Promote again/);
+  ev = evaluate(good({ afterApproval: true, inputs: parseInputs({ accept: 'ok', reason: 'nobody is around to approve today' }, RULES), approval: { approved: false } }));
+  assert.equal(ev.pass, false, 'never accepted');
+});
+
+test('G-CLASS: a risk:data change undone later in the release (its SQL is not in the net change) does not count; a label still does', () => {
+  const thu = Date.parse('2026-12-03T18:00:00Z');
+  const rd = { sha: sha('5'), subject: 'Merge pull request #50', date: '2026-11-30T17:00:00Z', infra: false, riskData: true, labels: [], body: '' };
+  const revert = { sha: sha('6'), subject: 'Merge pull request #51 revert', date: '2026-12-03T17:00:00Z', infra: false, riskData: false, labels: [], body: '' };
+  let ev = evaluate(good({ now: thu, merges: [revert, rd], net: { riskData: false } }));
+  assert.equal(result(ev, 'class').state, 'pass');
+  assert.match(report(ev), /#50 is undone later in this release/);
+  ev = evaluate(good({ now: thu, merges: [revert, rd], net: { riskData: true } }));
+  assert.deepEqual(failed(ev), ['class'], 'still in the net change: it counts');
+  ev = evaluate(good({ now: thu, merges: [revert, { ...rd, riskData: false, labels: ['risk:data'] }], net: { riskData: false } }));
+  assert.deepEqual(failed(ev), ['class'], 'a hand label is the owner’s to remove');
+});
+
+test('risk classes: staging-only sample SQL, the ops database and SQL words in comments are not risk:data', () => {
+  const sql = (line, file = 'server/db/schema.js') => classify({ files: [file], added: [{ file, line }] }).riskData;
+  assert.equal(sql("    await db.query('drop schema public cascade');", 'server/lib/samplecampaign.js'), false, 'staging only: never runs on a client’s server');
+  assert.equal(sql('create index if not exists log_at on log (at);', 'apps/platform/db.sql'), false, 'the ops database: Promote ops (W2) gates it');
+  assert.equal(sql('  // we never drop table persons here'), false);
+  assert.equal(sql('  -- drop index if exists persons_old'), false);
+  assert.equal(sql(' * create index on persons (x) is done elsewhere'), false);
+  assert.equal(sql("  'drop index if exists persons_old_name'"), true, 'real start-up SQL still is');
+  assert.equal(sql("  'create index if not exists calltime_results_person_idx on calltime_results (person_id)',", 'server/ext/candidates/sql.js'), true);
+});
+
+test('gather: every commit in the release is classified by its changes, however many; PR lookups stay bounded', async () => {
+  const N = 75;
+  const list = Array.from({ length: N }, (_, i) => (i + 1).toString(16).padStart(40, 'b'));
+  const top = list[0];
+  let pulls = 0;
+  const git = {
+    ...fakeGit({ 'origin/main': top, 'origin/production': P }),
+    revParse: (r) => ({ 'origin/main': top, 'origin/production': P })[r] || (list.includes(r) || r === P ? r : null),
+    isAncestor: (a, b) => a === P || a === b || (list.includes(a) && list.includes(b) && list.indexOf(a) >= list.indexOf(b)),
+    diffNames: () => ['server/index.js'],
+    firstParent: (a, b) => (a === P ? list.slice(list.indexOf(b)) : []),
+    info: (s) => ({ subject: `Merge pull request #${list.indexOf(s) + 100}`, date: '2026-11-30T17:00:00Z', parent: list[list.indexOf(s) + 1] || P }),
+    classify: (parent, s) => ({ infra: false, riskData: s === list[N - 1] || (parent === P && s === top), why: [] }),
+    lsTree: () => [], show: () => null,
+  };
+  const api = async (path) => {
+    if (/\/pulls$/.test(path)) { pulls += 1; return []; }
+    if (path.includes('/deployments')) return [];
+    if (path.includes('/check-runs')) return { check_runs: [] };
+    if (path.includes('/statuses')) return [];
+    return { protection_rules: [] };
+  };
+  const facts = await gather({ rules: RULES, inputs: parseInputs({ ref: top }, RULES), now: WED, repo: 'o/r', git, api, health: async () => ({ reachable: true, ok: true, env: 'staging', sha: top }) });
+  assert.equal(facts.merges.length, N);
+  assert.equal(facts.merges[N - 1].riskData, true, 'the oldest commit is still classified');
+  assert.ok(pulls <= 61, `pull request lookups: ${pulls}`);
+  assert.equal(facts.net.riskData, true, 'the net change of the whole release is classified too');
+});
+
+test('gather: after approval it reads this run’s approvals; approved means a production approval in state approved', async () => {
+  const approvals = (list) => async (path) => {
+    if (/\/actions\/runs\/77\/approvals$/.test(path)) { if (list instanceof Error) throw list; return list; }
+    return fakeApi({ deployments: [{ sha: T, created_at: '2026-11-30T17:20:00Z' }], statuses: { [T]: okStatuses(T) }, runs: { [T]: { 'base-win': 'success' } } })(path);
+  };
+  const base = { rules: RULES, inputs: parseInputs({}, RULES), now: WED, repo: 'o/r', git: fakeGit(), health: async () => ({ reachable: true, ok: true, env: 'staging', sha: T, startedAt: '2026-11-30T17:15:00Z' }), approvalRun: '77' };
+  let facts = await gather({ ...base, api: approvals([{ state: 'approved', environments: [{ name: 'production' }] }]) });
+  assert.equal(facts.afterApproval, true);
+  assert.deepEqual(facts.approval, { approved: true });
+  facts = await gather({ ...base, api: approvals([{ state: 'rejected', environments: [{ name: 'production' }] }, { state: 'approved', environments: [{ name: 'other' }] }]) });
+  assert.deepEqual(facts.approval, { approved: false });
+  facts = await gather({ ...base, api: approvals(Object.assign(new Error('x'), { status: 502 })) });
+  assert.match(facts.approval.error, /502/);
+  facts = await gather({ ...base, approvalRun: undefined, api: approvals([]) });
+  assert.equal(facts.afterApproval, undefined, 'the gate job (before approval) does not ask');
+});

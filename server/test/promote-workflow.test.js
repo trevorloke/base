@@ -6,13 +6,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadRules } from '../../scripts/release-gate-lib.mjs';
-import { statusFor, resultFrom } from '../../scripts/commit-status.mjs';
-import { decide, needsRecord } from '../../scripts/staging-watch.mjs';
+import { statusFor, resultFrom, plan, blocks } from '../../scripts/commit-status.mjs';
+import { decide, needsRecord, shouldWalk, othersActive, patience, onLate } from '../../scripts/staging-watch.mjs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const PROMOTE = read('.github/workflows/promote.yml');
 const SUITE = read('.github/workflows/staging-suite.yml');
 const CHECK = read('.github/workflows/staging-check.yml');
+const PROMOTE_MD = read('docs/PROMOTE.md');
+const ROLLBACK_MD = read('docs/ROLLBACK.md');
 
 // The jobs of a workflow, each as its own text.
 const jobs = (yml) => {
@@ -112,7 +114,7 @@ test('Staging suite: after each push to main and every 15 minutes; it may write 
   assert.match(SUITE, /on:\n {2}push:\n {4}branches: \[main\]\n {2}schedule:\n {4}- cron: '7,22,37,52 \* \* \* \*'/);
   assert.match(SUITE, /workflow_dispatch:/);
   for (const p of ['contents: read', 'statuses: write', 'deployments: write', 'issues: write']) assert.match(SUITE, new RegExp(`\\n {2}${p}\\n`), p);
-  assert.match(SUITE, /concurrency:\n {2}group: staging-suite/);
+  assert.match(SUITE, /concurrency:\n {2}group: \$\{\{ [^\n]*'staging-suite' \}\}/);
   const w = jobs(SUITE).watch;
   const order = ['node scripts/staging-watch.mjs', 'node scripts/staging-walk.mjs', 'commit-status.mjs staging-suite', 'node scripts/staging-check.mjs', 'commit-status.mjs staging-check'];
   const at = order.map((s) => w.indexOf(s));
@@ -151,4 +153,107 @@ test('the watcher: ready when staging runs the commit, superseded by a later one
   assert.equal(needsRecord([], A), true);
   assert.equal(needsRecord([{ sha: B }, { sha: A }], A), true, 'A again after B: a new record, so the clock restarts');
   assert.equal(needsRecord([{ sha: A }, { sha: B }], A), false, 'a restart on the same commit: the record stands');
+});
+
+// ── Review fixes (b13/gate review, Nov 30) ──
+
+test('Promote: one promote job at a time, but a waiting approval never holds up a gate or a dry run', () => {
+  const top = PROMOTE.slice(0, PROMOTE.indexOf('\njobs:\n'));
+  assert.doesNotMatch(top, /^concurrency:/m, 'no workflow-wide queue');
+  const j = jobs(PROMOTE);
+  assert.match(j.promote, /\n {4}concurrency:\n {6}group: promote\n {6}cancel-in-progress: false\n/);
+  assert.doesNotMatch(j.gate, /concurrency:/);
+  assert.match(PROMOTE_MD, /\*\*Review deployments\*\* → \*\*Reject\*\*/, 'the checklist says how to clear a waiting run');
+});
+
+test('Promote: production moves first, then the release tag, so a failed fast-forward leaves no tag on a commit that never shipped', () => {
+  const p = jobs(PROMOTE).promote;
+  const ff = p.indexOf('git push origin "$SHA:refs/heads/production"');
+  const tag = p.indexOf('git push origin "refs/tags/$TAG"');
+  const guard = p.indexOf('git merge-base --is-ancestor origin/production "$SHA"');
+  assert.ok(guard > 0 && ff > guard && tag > ff, `guard ${guard}, production ${ff}, tag ${tag}`);
+});
+
+test('Promote: the gate after approval knows it is after approval (it reads this run’s approval)', () => {
+  const p = jobs(PROMOTE).promote;
+  assert.match(p, /GATE_EXPECT_SHA: \$\{\{ needs\.gate\.outputs\.sha \}\}/);
+  assert.match(p, /\n {6}actions: read\n/, 'reading a run’s approvals needs actions: read');
+});
+
+test('the urgent-fix and fix-forward steps put the -fix note in the fix’s own pull request, before Promote', () => {
+  const urgent = PROMOTE_MD.slice(PROMOTE_MD.indexOf('## An urgent fix'));
+  const step1 = urgent.slice(urgent.indexOf('1. '), urgent.indexOf('2. '));
+  assert.match(step1, /docs\/releases\/<yyyy-mm-dd>-fix\.md/);
+  assert.match(step1, /same\s+pull request/);
+  assert.doesNotMatch(urgent.slice(urgent.indexOf('3. ')), /Add `docs\/releases/, 'never a note after Promote');
+  const forward = ROLLBACK_MD.slice(ROLLBACK_MD.indexOf('## 2. Fix forward'), ROLLBACK_MD.indexOf('## 3.'));
+  assert.match(forward, /-fix\.md/);
+  assert.ok(forward.indexOf('-fix.md') < forward.indexOf('Promote with'), 'the note before Promote');
+  assert.match(jobs(PROMOTE).after, /-fix\.md/, 'the rollback card says so too');
+  assert.match(PROMOTE_MD, /before 12:00[^\n]*\n?[^\n]*accept: when/i, 'approving after Friday noon is refused: the checklist says so');
+});
+
+test('Staging suite: scheduled catch-ups queue apart from pushes and runs by hand; reading other runs needs actions: read', () => {
+  assert.match(SUITE, /concurrency:\n {2}group: \$\{\{ github\.event_name == 'schedule' && 'staging-suite-catchup' \|\| 'staging-suite' \}\}\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'push' \}\}/);
+  assert.match(SUITE, /\n {2}actions: read\n/);
+  assert.doesNotMatch(SUITE, /cache: npm/, 'no cache restored on the 96 scheduled runs a day');
+});
+
+test('Staging suite: nothing is recorded by a cancelled run; the check fails the job only on what Promote can never accept', () => {
+  const w = jobs(SUITE).watch;
+  for (const name of ['Record the walk on the commit', 'Check staging', 'Record the check on the commit']) {
+    const at = w.indexOf(`- name: ${name}`);
+    assert.ok(at > 0, name);
+    assert.match(w.slice(at, at + 200), /if: \$\{\{ !cancelled\(\) && steps\.watch\.outputs\.walk == 'true' \}\}/, name);
+  }
+  const check = w.slice(w.indexOf('- name: Check staging'), w.indexOf('- name: Record the check'));
+  assert.match(check, /\| tee staging-check\.txt \|\| true/, 'its exit code (1 on any finding) is not the verdict here');
+  assert.match(w, /commit-status\.mjs staging-check staging-check\.txt --sha "\$SHA" --fail-if-blocking/);
+  assert.match(w, /commit-status\.mjs staging-suite staging-walk\.txt --sha "\$SHA" --fail-if-blocking/);
+  assert.doesNotMatch(w, /The staging suite failed on \$\{sha7\}/, 'no blanket words: the issue says what was found, by class');
+  assert.match(w, /Promote never accepts those/);
+  assert.match(w, /A release may accept these with a reason \(accept: check-findings\)/);
+});
+
+test('the watcher: a scheduled run looks once, walks a commit with no walk yet or one whose walk errored (up to 3 times), and stays quiet when staging is down', () => {
+  const st = (state, at) => ({ context: 'staging-suite', state, created_at: at });
+  assert.equal(shouldWalk({ event: 'push', statuses: [st('success', '2026-11-30T10:00:00Z')] }), true);
+  assert.equal(shouldWalk({ event: 'workflow_dispatch', statuses: [] }), true);
+  assert.equal(shouldWalk({ event: 'schedule', statuses: [] }), true, 'no walk yet');
+  assert.equal(shouldWalk({ event: 'schedule', statuses: [{ context: 'staging-check', state: 'failure' }] }), true);
+  assert.equal(shouldWalk({ event: 'schedule', statuses: [st('error', '2026-11-30T10:00:00Z')] }), true, 'a late deploy or an install that broke off');
+  assert.equal(shouldWalk({ event: 'schedule', statuses: [st('success', '2026-11-30T11:00:00Z'), st('error', '2026-11-30T10:00:00Z')] }), false, 'the newest decides');
+  assert.equal(shouldWalk({ event: 'schedule', statuses: [st('error', '2026-11-30T10:00:00Z'), st('success', '2026-11-30T09:00:00Z')].reverse() }), true, 'whatever order GitHub lists them in');
+  assert.equal(shouldWalk({ event: 'schedule', statuses: [st('failure', '2026-11-30T10:00:00Z')] }), false, 'a real failure waits for a fix or a run by hand');
+  assert.equal(shouldWalk({ event: 'schedule', statuses: [st('error', '1'), st('error', '2'), st('error', '3')] }), false, 'three errors: by hand from here');
+  assert.equal(patience('schedule', 30 * 60_000), 0, 'a scheduled run looks once');
+  assert.equal(patience('push', 30 * 60_000), 30 * 60_000);
+  assert.deepEqual(onLate({ event: 'schedule', wanted: null }), { status: false, exit: 0 }, 'staging down: no status, no issue (the daily check covers health)');
+  assert.deepEqual(onLate({ event: 'push', wanted: 'a'.repeat(40) }), { status: true, exit: 1 });
+  assert.deepEqual(onLate({ event: 'workflow_dispatch', wanted: null }), { status: false, exit: 1 });
+  const runs = [{ id: 5, status: 'in_progress' }, { id: 6, status: 'queued' }];
+  assert.equal(othersActive(runs, 5), true);
+  assert.equal(othersActive([{ id: 5, status: 'in_progress' }], 5), false, 'only itself');
+  assert.equal(othersActive([{ id: 7, status: 'completed' }], 5), false);
+});
+
+test('commit statuses land on the commit the walk or the check actually saw; a mismatch marks the watched one error', () => {
+  const X = 'a'.repeat(40); const Y = 'b'.repeat(40);
+  const r = { sha: Y, code: 0, content: 1, setting: 0, owner: 0 };
+  assert.deepEqual(plan({ context: 'staging-check', result: { ...r, sha: X }, given: X }), [{ sha: X, state: 'failure', description: 'code 0 · content 1 · setting 0 · owner 0' }]);
+  const two = plan({ context: 'staging-check', result: r, given: X });
+  assert.deepEqual(two[0], { sha: Y, state: 'failure', description: 'code 0 · content 1 · setting 0 · owner 0' }, 'Y’s findings on Y');
+  assert.equal(two[1].sha, X);
+  assert.equal(two[1].state, 'error');
+  assert.match(two[1].description, /staging moved to bbbbbbb during the run; run it again: Actions → Staging suite → Run workflow/);
+  assert.deepEqual(plan({ context: 'staging-suite', result: { sha: null, passed: 3, total: 3 }, given: X }), [{ sha: X, state: 'success', description: '3 of 3 steps passed' }]);
+  assert.deepEqual(plan({ context: 'staging-suite', result: null, given: X }), [{ sha: X, state: 'error', description: 'the walk did not finish' }]);
+  assert.deepEqual(plan({ context: 'staging-suite', result: null, given: '' }), []);
+  // What fails the job (and opens the issue): only what Promote never accepts.
+  assert.equal(blocks('staging-check', { code: 0, content: 3, setting: 1 }), false);
+  assert.equal(blocks('staging-check', { code: 1, content: 0, setting: 0 }), true);
+  assert.equal(blocks('staging-check', null), true, 'the check broke off');
+  assert.equal(blocks('staging-suite', { passed: 18, total: 19 }), true);
+  assert.equal(blocks('staging-suite', { passed: 19, total: 19 }), false);
+  assert.equal(blocks('staging-suite', null), true);
 });

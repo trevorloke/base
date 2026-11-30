@@ -22,8 +22,7 @@ const files = sources().map((path) => ({ path: path.slice(ROOT.length), text: re
 
 test('only the server’s small shared helpers: never its database, extensions, routes or index', () => {
   // shared/old-names.js: the table of older setting names, data and pure functions only.
-  // server/lib/running.js: the running commit and start time, a pure function (GATE.md 3.1).
-  const allowed = new Set(['server/lib/auth.js', 'server/lib/twostep.js', 'server/lib/guard.js', 'server/lib/events.js', 'server/lib/running.js', 'shared/old-names.js']);
+  const allowed = new Set(['server/lib/auth.js', 'server/lib/twostep.js', 'server/lib/guard.js', 'server/lib/events.js', 'shared/old-names.js']);
   for (const f of files) {
     for (const m of f.text.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*)'([^']+)'/g)) {
       const spec = m[1];
@@ -42,8 +41,6 @@ test('settings are read in config.mjs only, and only its own', () => {
   const ALLOWED = ['DATABASE_URL', 'PORT', 'NODE_ENV', 'RENDER', 'OPS_HOST', 'OPS_SETUP_CODE', 'OPS_SECRET', 'PLATFORM_SIGNING_KEY', 'OPS_PUBLIC_TEMPLATE', 'OPS_INSECURE_COOKIES', 'OPS_ALLOW_LOCAL'];
   // The Render key, this service's own id at Render, and the tests' stand-in for Render (render-api.mjs).
   ALLOWED.push('RENDER_API_KEY', 'RENDER_SERVICE_ID', 'OPS_RENDER_API');
-  // The commit Render deployed, for /healthz (GATE.md 3.1).
-  ALLOWED.push('RENDER_GIT_COMMIT', 'GIT_COMMIT');
   for (const f of files.filter((x) => x.path !== 'config.mjs')) assert.doesNotMatch(f.text, /process\.env/, f.path);
   const config = files.find((x) => x.path === 'config.mjs').text;
   const read = [...new Set([...config.matchAll(/\benv\.([A-Z_]+)/g)].map((m) => m[1]))];

@@ -10,10 +10,16 @@
 #   4. runs the staging check (scripts/staging-check.mjs) and sets the
 #      commit status staging-check, so each new commit is checked within
 #      minutes, not only at the daily run;
-#   5. on a failure, opens or updates one issue, assigned to the owner.
-# A scheduled run only records a new commit and walks one that has no
-# staging-suite status yet. Run it by hand: Actions → Staging suite → Run
-# workflow (blank = what staging runs now).
+#   5. when the walk did not pass, or the check found something Promote
+#      never accepts (a code finding, or it broke off), fails the job and
+#      opens or updates one issue, assigned to the owner. content and
+#      setting findings are recorded on the commit, not failed here (the
+#      daily staging check has its own issue for them).
+# A scheduled run is the quiet catch-up: it steps aside while another run is
+# going, looks at staging once, records a new commit, and walks one with no
+# walk yet or whose walk errored (fewer than 3 times). It waits for nothing
+# and opens no issue when staging does not answer. Run it by hand: Actions →
+# Staging suite → Run workflow (blank = what staging runs now).
 #
 # The repository is public, so the log and the issue are too: the walk and
 # the check print the kind of thing found and where, never a value.
@@ -36,10 +42,13 @@ permissions:
   statuses: write
   deployments: write
   issues: write
+  # A scheduled run looks for other runs of this workflow.
+  actions: read
 
-# A newer push supersedes an older run; a scheduled run waits its turn.
+# A newer push supersedes an older run. Scheduled catch-ups queue in their
+# own group, so they never replace a run by hand waiting its turn.
 concurrency:
-  group: staging-suite
+  group: ${{ github.event_name == 'schedule' && 'staging-suite-catchup' || 'staging-suite' }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
@@ -53,7 +62,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
       - name: Wait for staging to run the commit, and record it
         id: watch
         env:
@@ -75,25 +83,30 @@ jobs:
         env:
           SHOTS: ${{ runner.temp }}/staging-walk
         run: node scripts/staging-walk.mjs https://staging.base.win | tee staging-walk.txt
+      # The status goes on the commit the walk saw (its RESULT line); if
+      # staging moved mid-run, the watched commit gets error and is walked again.
       - name: Record the walk on the commit
-        if: always() && steps.watch.outputs.walk == 'true'
+        if: ${{ !cancelled() && steps.watch.outputs.walk == 'true' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
           SHA: ${{ steps.watch.outputs.sha }}
-        run: node scripts/commit-status.mjs staging-suite staging-walk.txt --sha "$SHA"
+        run: node scripts/commit-status.mjs staging-suite staging-walk.txt --sha "$SHA" --fail-if-blocking
+      # Its exit code (1 on any finding) is not the verdict here: the next
+      # step records the counts by class and fails the job only on what
+      # Promote never accepts.
       - name: Check staging
         id: check
-        if: always() && steps.watch.outputs.walk == 'true'
+        if: ${{ !cancelled() && steps.watch.outputs.walk == 'true' }}
         shell: bash
         env:
           STAGING_TEST_KEYS: ${{ vars.STAGING_TEST_KEYS }}
-        run: node scripts/staging-check.mjs https://staging.base.win | tee staging-check.txt
+        run: node scripts/staging-check.mjs https://staging.base.win | tee staging-check.txt || true
       - name: Record the check on the commit
-        if: always() && steps.watch.outputs.walk == 'true'
+        if: ${{ !cancelled() && steps.watch.outputs.walk == 'true' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
           SHA: ${{ steps.watch.outputs.sha }}
-        run: node scripts/commit-status.mjs staging-check staging-check.txt --sha "$SHA"
+        run: node scripts/commit-status.mjs staging-check staging-check.txt --sha "$SHA" --fail-if-blocking
       - name: Keep screenshots of failed steps
         if: failure() && steps.walk.outcome == 'failure'
         uses: actions/upload-artifact@v4
@@ -114,7 +127,17 @@ jobs:
             const sha7 = (process.env.SHA || 'unknown').slice(0, 7);
             const title = `Staging suite: ${sha7} needs a look`;
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            const body = `The staging suite failed on ${sha7} ([the run](${run})). Promote refuses this commit until it passes.\n\n\`\`\`\n${out.slice(-60000)}\n\`\`\``;
+            // What was found, by class: only these fail the job.
+            const result = (f) => { const m = /^RESULT (\{.*\})\s*$/m.exec(read(f)); try { return m ? JSON.parse(m[1]) : null; } catch { return null; } };
+            const walk = result('staging-walk.txt');
+            const check = result('staging-check.txt');
+            const found = [];
+            if (!walk) found.push('The walk-through did not run to the end (or staging did not deploy the commit in time). Promote refuses this commit until a walk passes: Actions → Staging suite → Run workflow.');
+            else if (walk.passed !== walk.total) found.push(`The walk-through passed ${walk.passed} of ${walk.total} steps. Promote refuses this commit until it passes.`);
+            if (fs.existsSync('staging-check.txt') && !check) found.push('The staging check broke off before its result. Promote refuses this commit until the check finishes.');
+            else if (check && check.code > 0) found.push(`The staging check found ${check.code} code finding(s). Promote never accepts those: fix it on main.`);
+            if (check && (check.content || check.setting)) found.push(`Also: content ${check.content || 0} · setting ${check.setting || 0}. A release may accept these with a reason (accept: check-findings).`);
+            const body = `The staging suite needs a look on ${sha7} ([the run](${run})).\n\n${found.map((x) => `- ${x}`).join('\n')}\n\n\`\`\`\n${out.slice(-60000)}\n\`\`\``;
             const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', labels: 'staging-suite', per_page: 1 });
             if (open.length) {
               await github.rest.issues.createComment({ ...context.repo, issue_number: open[0].number, body: `**${title}**\n\n${body}` });

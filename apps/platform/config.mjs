@@ -15,12 +15,8 @@
 //                         campaign's service and database and makes a short list of named
 //                         changes there. cfg() never returns it: only render-api.mjs reads it.
 //   RENDER_SERVICE_ID     Render sets it on every service: this service's own id there
-//   RENDER_GIT_COMMIT     Render sets it on every deploy: the commit this service runs
-//   GIT_COMMIT            the same, where Render does not set it (/healthz says it; GATE.md 3.1)
 //   OPS_RENDER_API        tests only: a stand-in for Render's API on 127.0.0.1 (needs
 //                         OPS_ALLOW_LOCAL=1; ignored on Render, where RENDER is set)
-import { running } from '../../server/lib/running.js';
-
 const env = process.env;
 
 // A client's public address, with {name} where its short name goes. A
@@ -70,7 +66,4 @@ export const cfg = () => ({
   render: Boolean(keyValue()),   // a Render key is set (never the key itself)
   ownService: ownService(),
   renderApi: renderApi(),        // '' means Render's own API
-  // The commit this service runs (commit, sha) and since when: public, as the
-  // repository is (server/lib/running.js; /healthz says it).
-  running: running({ RENDER_GIT_COMMIT: env.RENDER_GIT_COMMIT, GIT_COMMIT: env.GIT_COMMIT }),
 });

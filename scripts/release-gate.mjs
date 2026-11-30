@@ -13,7 +13,8 @@
 //   GATE_ACCEPT       checks accepted despite a failure (soak, check-findings, demo, demo-check, when, class)
 //   GATE_REASON       why, for any override (at least 20 characters; public: no client names)
 //   GATE_DRY_RUN      true: say so in the report (the workflow skips the promote job)
-//   GATE_EXPECT_SHA   after approval: the commit the first report named; any other refuses
+//   GATE_EXPECT_SHA   after approval: the commit the first report named; any other refuses.
+//                     It also makes G-OK read this run's approval (GITHUB_RUN_ID).
 // Flags --ref, --soak-hours, --accept, --reason, --dry-run and --expect-sha
 // do the same by hand. --tag-message <file> writes the release tag's message.
 //
@@ -99,7 +100,10 @@ const loadFeatures = async (now, before) => {
   }
 };
 
-const facts = await gather({ rules, inputs, forWhat, now: Date.now(), repo, git, api, health, loadFeatures });
+// After approval (GATE_EXPECT_SHA, the promote job), G-OK reads this run's
+// own approval record; by hand there is no run, so it refuses.
+const approvalRun = expect ? env.GITHUB_RUN_ID || 'none' : undefined;
+const facts = await gather({ rules, inputs, forWhat, now: Date.now(), repo, git, api, health, loadFeatures, approvalRun });
 const ev = evaluate(facts);
 if (expect && ev.target !== expect) {
   ev.pass = false;

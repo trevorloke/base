@@ -9,7 +9,8 @@
 //              on the same commit gives a new startedAt; the gate reads it
 //              only as a correction to its own record (GATE.md 2.3).
 // The repository is public, so both are already public; nothing here is about
-// people. Used by server/index.js (/api/health) and apps/platform (/healthz).
+// people. Used by server/index.js (/api/health). (ops.base.win's /healthz
+// gets it with GATE G5, once ops has its staging copy: VISION-PIPELINE W2.)
 export const STARTED_AT = new Date().toISOString();
 
 export const running = (env = process.env) => {
