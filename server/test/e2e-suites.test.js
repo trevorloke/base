@@ -507,6 +507,7 @@ test('the modes humans had to remember are in the table: BASE_PATH, jobs every s
   assert.ok(serverEnv('BASE_PATH', '/imaginesurrey'), 'a server under BASE_PATH');
   assert.ok(serverEnv('BASE_JOBS_EVERY_MS', '1000'), 'jobs every second (engagement, ladders)');
   assert.ok(SUITES.some((s) => s.id === 'e2e-units:big' && s.env.BIG === '1'), 'e2e-units with BIG=1');
+  assert.ok(SUITES.some((s) => s.id === 'e2e-units:basepath' && s.env.BP === '/imaginesurrey' && s.env.ONLY === '2,3,4'), 'e2e-units under BASE_PATH');
   assert.ok(SUITES.some((s) => s.id === 'e2e-site-server:hosts' && s.servers[0].env.SITE_HOSTS === '127.0.0.1'), 'SITE_HOSTS');
   assert.ok(SUITES.some((s) => s.id === 'e2e-site-server:domain' && s.servers[0].env.BASE_SITE_DOMAIN === 'campaign.example' && s.env.DOMAIN === 'campaign.example'), 'BASE_SITE_DOMAIN');
   assert.ok(SUITES.some((s) => s.id === 'e2e-highrise' && s.servers.map((x) => x.as).join() === 'BASE,BUSY'), 'two servers');
@@ -565,7 +566,7 @@ test('shard splits a list into n parts that cover it once', () => {
 
 test('pick: by tier, by id, by file name, and refuses a name it does not know', () => {
   assert.deepEqual(pick({ tier: 'smoke' }).map((s) => s.id), SMOKE);
-  assert.deepEqual(pick({ names: ['e2e-units'] }).map((s) => s.id), ['e2e-units', 'e2e-units:big']);
+  assert.deepEqual(pick({ names: ['e2e-units'] }).map((s) => s.id), ['e2e-units', 'e2e-units:big', 'e2e-units:basepath']);
   assert.deepEqual(pick({ names: ['e2e-units:big'] }).map((s) => s.id), ['e2e-units:big']);
   assert.deepEqual(pick({ names: ['e2e-core.mjs'] }).map((s) => s.id), ['e2e-core']);
   assert.throws(() => pick({ names: ['e2e-nope'] }), /e2e-nope/);

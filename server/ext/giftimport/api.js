@@ -15,6 +15,8 @@ import { Hono } from 'hono';
 import { decide, mayRun } from '../../lib/perms.js';
 import { actions, MONEY_ROLES } from './actions.js';
 import { findDonors } from './match.js';
+import { housePlaces } from '../../lib/doors.js';
+import { REACH } from '@base-win/shared/buildings';
 
 export const api = new Hono();
 
@@ -101,12 +103,16 @@ api.get('/gifts/imports/waiting', async (c) => {
       where r.workspace_id = $1 and r.status = 'left_out' order by r.settled_at desc nulls last, r.id limit ${OUT_MAX}`,
     [ctx.workspaceId],
   )).rows : [];
+  // What the file says of a donor at a house reads as the list does ("Suite
+  // B · 10500 134 St", lib/doors.js): the file's door among the doors on file.
+  const places = await housePlaces(db, ctx.workspaceId, list.map((g) => ({ address: g.donor.address, unit: g.donor.unit })), { reach: REACH });
   return c.json({
     groups: list.map((g, i) => {
       const m = found.get(i);
       // One sure record now (someone was added, two were made one): still a person's tap.
       const candidates = m.person ? [{ id: m.person.id, name: m.person.name, why: m.by === 'email' ? 'same email' : `same name and ${m.by}` }] : m.candidates;
-      return { ...g, gifts: g.gifts.sort((a, b) => a.date.localeCompare(b.date)), candidates };
+      const donor = places[i] ? { ...g.donor, place: places[i] } : g.donor;
+      return { ...g, donor, gifts: g.gifts.sort((a, b) => a.date.localeCompare(b.date)), candidates };
     }),
     more: rows.length > PILE_MAX,
     left_out: {

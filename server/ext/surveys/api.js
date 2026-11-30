@@ -19,6 +19,9 @@
 // (index.js) and each handler checks the role again.
 import { Hono } from 'hono';
 import { KINDS, CHOICE_KINDS, SCALE, parseJ, showValue } from './answers.js';
+import { doorLine } from '../../../shared/units.js';
+import { housePlaces } from '../../lib/doors.js';
+import { REACH } from '@base-win/shared/buildings';
 
 export const api = new Hono();
 
@@ -121,7 +124,7 @@ const surveyOut = (s) => ({
 // Each person's latest answer to each question of a survey (people still on the list).
 const latestAnswers = async (db, ws, surveyId) => (await db.query(
   `select distinct on (r.person_id, r.question_id)
-          r.person_id, r.question_id, r.value, r.created_at, p.name, p.phone, p.email, p.address, p.unit
+          r.person_id, r.question_id, r.value, r.created_at, p.name, p.phone, p.email, p.address, p.unit, p.lat, p.lng
    from survey_responses r join persons p on p.id = r.person_id and p.deleted_at is null
    where r.workspace_id = $1 and r.survey_id = $2
    order by r.person_id, r.question_id, r.created_at desc, r.id desc`,
@@ -245,8 +248,11 @@ api.get('/surveys/:id/results.csv', async (c) => {
   const head = ['Name', 'Phone', 'Email', 'Address', 'Last answer', ...questions.map((q) => q.text)];
   const lines = [head.map(csvCell).join(',')];
   const rows = [...byPerson.values()].sort((a, b) => String(a.person.name).localeCompare(String(b.person.name)));
-  for (const { person: p, answers, last } of rows) {
-    const address = [p.unit, p.address].filter(Boolean).join(' – ');
+  // The door as every screen writes it (shared/units.js doorLine): "Unit 4 ·
+  // 7231 132 St", and "Suite B · 10500 134 St" at a house (lib/doors.js).
+  const places = await housePlaces(db, ws, rows.map((r) => ({ id: r.person.person_id, address: r.person.address, unit: r.person.unit, lat: r.person.lat, lng: r.person.lng })), { reach: REACH });
+  for (const [i, { person: p, answers, last }] of rows.entries()) {
+    const address = p.address ? doorLine(p, places[i] || 'door') : (p.unit || '');
     lines.push([
       p.name, p.phone, p.email, address, new Date(last).toISOString().slice(0, 10),
       ...questions.map((q) => (q.id in answers ? showValue(q.kind, answers[q.id]) : '')),

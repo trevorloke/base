@@ -190,6 +190,7 @@ export const SUITES = [
   self('e2e-templates', 5400, range(3)),
   self('e2e-texting', 4105),
   served('e2e-units:big', 5525, { serverEnv: { BASE_MAP_ALL: '20', BASE_MAP_VIEW: '20', BASE_MAP_DOTS: '200' }, env: { BIG: '1' } }),
+  served('e2e-units:basepath', 5526, { serverEnv: { BASE_PATH: BP }, env: { BP, ONLY: '2,3,4' } }),
   served('e2e-volunteers', 4511),
   served('e2e-voted', 4420),
   self('e2e-voteguide', 5510, [0, 2, 3, 4]),
@@ -331,7 +332,7 @@ export function planPorts(s, within = null) {
 // into parts (a run of them on a 4-core machine, Nov 30 2026; 2 for the rest).
 const TYPICAL = { 'e2e-core': 0.5, 'e2e-consent': 0.7, 'e2e-site-render': 1.2, 'e2e-site-server:hosts': 0.7,
   'e2e-site-server:domain': 0.7, 'e2e-search': 0.8, 'e2e-search:basepath': 0.8, 'e2e-engagement': 0.4,
-  'e2e-highrise': 1.7, 'e2e-highrise:basepath': 1, 'e2e-home': 2.1, 'e2e-units': 2.2, 'e2e-units:big': 0.2 };
+  'e2e-highrise': 1.7, 'e2e-highrise:basepath': 1, 'e2e-home': 2.1, 'e2e-units': 2.2, 'e2e-units:big': 0.2, 'e2e-units:basepath': 0.6 };
 const minutesOf = (id) => TYPICAL[id] ?? 2;
 
 // Part i of n (1-based), balanced by each suite's typical minutes: the

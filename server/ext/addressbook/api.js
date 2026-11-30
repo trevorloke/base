@@ -13,6 +13,8 @@ import { makeLimiter } from '../../lib/guard.js';
 import { DESK_ROLES } from '../../lib/twostep.js';
 import { PHONE_DIGITS_SQL } from '../texting/rules.js';
 import { nameKey, phoneKey, selfPerson } from '../relationships/match.js';
+import { housePlaces } from '../../lib/doors.js';
+import { REACH } from '@base-win/shared/buildings';
 
 export const forDesk = (ctx) => DESK_ROLES.includes(ctx.role) && !ctx.candidate && areasFor(ctx).includes('people');
 const FOR_DESK = 'For the desk';
@@ -41,7 +43,8 @@ api.post('/addressbook/check', async (c) => {
   const ws = ctx.workspaceId;
   const rows = parsed.data.rows;
   // last_name: the screen lists them A–Z by last name (shared/names.js azSort).
-  const cols = 'id, name, last_name, address, unit, rating';
+  // lat, lng: only to tell a house's doors (lib/doors.js), never sent.
+  const cols = 'id, name, last_name, address, unit, rating, lat, lng';
 
   // 1. By email (persons_ws_email_idx), oldest first.
   const emails = [...new Set(rows.map((r) => String(r.email || '').toLowerCase()).filter(Boolean))];
@@ -83,10 +86,15 @@ api.post('/addressbook/check', async (c) => {
       [ws, me.id, [...new Set(out.map((o) => o.person.id))]],
     )).rows) linked.add(l.person_a === me.id ? l.person_b : l.person_a);
   }
+  // A door at a house carries place 'house' (lib/doors.js): "Suite B · 10500 134 St".
+  const places = await housePlaces(db, ws, out.map((o) => o.person), { reach: REACH });
   return c.json({
-    rows: out.map(({ ref, person: p, how }) => ({
+    rows: out.map(({ ref, person: p, how }, i) => ({
       ref, how, mine: linked.has(p.id),
-      person: { id: p.id, name: p.name, last_name: p.last_name ?? null, address: p.address ?? null, unit: p.unit ?? null, rating: p.rating ?? null },
+      person: {
+        id: p.id, name: p.name, last_name: p.last_name ?? null, address: p.address ?? null, unit: p.unit ?? null, rating: p.rating ?? null,
+        ...(places[i] ? { place: places[i] } : {}),
+      },
     })),
     checked: rows.length,
   });

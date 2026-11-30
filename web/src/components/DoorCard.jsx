@@ -63,7 +63,7 @@ import '../pages/map.css';
 import ScriptLine from './ScriptLine.jsx';
 import { BuildingBar } from './BuildingSheet.jsx';
 import DoorSwitch from './DoorSwitch.jsx';
-import { doorLine, doorParts, unitWords } from '../../../shared/units.js';
+import { doorLine, doorParts, unitWords } from '@base-win/shared/units';
 import { UnitSuggestions } from './people.js';
 
 // "Wants a sign?" — one tap files a request (Undo is on the toast). A kind
@@ -129,13 +129,13 @@ export function doorTitle(door, place) {
   if (!door?.address) return 'Unaddressed pin';
   return doorLine(door, place);
 }
-// The header's two parts: the door's words (none for a door on its own, or
-// the main door of a house: the switch says Main) and its address.
+// The header's two parts: the door's words and its address, as People,
+// search and the profile write them ("Main · 10388 134 St" for a house's
+// main door; none for a door on its own).
 const headParts = (door) => {
   const parts = doorParts(door);
   const place = door.place || 'door';
-  const words = parts.unit === '' && place !== 'building' ? '' : unitWords(parts.unit, place);
-  return { words, address: parts.shown || door.address || '' };
+  return { words: unitWords(parts.unit, place), address: parts.shown || door.address || '' };
 };
 
 // Optimistic edits to the map's ['doors'] cache so pins and the card react

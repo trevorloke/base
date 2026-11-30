@@ -37,7 +37,7 @@ import {
 } from './People.jsx';
 import QuickDetails from '../components/QuickDetails.jsx';
 import { UnitSuggestions } from '../components/people.js';
-import { doorLine } from '../../../shared/units.js';
+import { doorLine } from '@base-win/shared/units';
 import './people.css';
 import {
   TextingPersonLink, callsCard, noTexts, textingOn, useTextingPerson, useTextingStatus,

@@ -17,7 +17,7 @@ import { useScripts } from '../components/ScriptLine.jsx';
 import { useVotedMode } from '../components/Voted.jsx';
 import { azSort } from '@base-win/shared/names';
 import { floorLabel, floorOf, floorsShown } from '@base-win/shared/buildings';
-import { doorParts, unitWords } from '../../../shared/units.js';
+import { doorParts, unitWords } from '@base-win/shared/units';
 import { hasArea, isDesk } from '../Shell.jsx';
 import { todayWords } from './QuickReport.jsx';
 import './shifts.css';
