@@ -602,7 +602,8 @@ const uPath = linkIn(allMail.find((m) => m.to === 'sam@example.org' && /\/u\//.t
 const buPath = linkIn(allMail.find((m) => m.to === 'dana@example.org'), 'bu');
 const slug = (await api(page, '/auth/me')).json?.workspace?.slug;
 check('11. the newsletter’s /u link, the release’s /bu link and the campaign’s slug', Boolean(uPath && buPath && slug), `${uPath} · ${buPath} · ${slug}`);
-for (const [path, h1] of [[uPath, /^Unsubscribe from Sample Campaign\?$/], [buPath, /^Unsubscribe from press releases from Sample Campaign\?$/], [`/learn/${slug}`, /\S/]]) {
+const linkedPages = [[uPath, /^Unsubscribe from Sample Campaign\?$/], [buPath, /^Unsubscribe from press releases from Sample Campaign\?$/], [`/learn/${slug}`, /\S/]];
+for (const [path, h1] of linkedPages) {
   const f = await footAt(path);
   check(`11. ${path.replace(/[0-9a-f-]{36}/, '…')}: the page, with “${LINE}” at its foot`, f.status === 200 && h1.test(f.h1) && f.auth === LINE, JSON.stringify(f));
 }
@@ -610,7 +611,12 @@ await shot(reader, '23-learn-footer-1440');
 // Needed from today, with no one named: a test sent without it.
 const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Vancouver' });
 await setOrg({ ...ORG, agentName: '', agentContact: '', authorizedFrom: today });
-for (const path of [uPath, buPath, `/learn/${slug}`]) check(`11. ${path.replace(/[0-9a-f-]{36}/, '…')} with no one named: no line`, (await footAt(path)).auth === '');
+// The page itself still loads (its heading, a 200): a missing line on an
+// error page would prove nothing.
+for (const [path, h1] of linkedPages) {
+  const f = await footAt(path);
+  check(`11. ${path.replace(/[0-9a-f-]{36}/, '…')} with no one named: the page, and no line`, f.status === 200 && h1.test(f.h1) && f.auth === '', JSON.stringify(f));
+}
 await go(page, '/outreach/email?new=1', '#newsletter-subject');
 await page.locator('#newsletter-start:not([disabled])').waitFor({ timeout: 10000 });
 await page.fill('#newsletter-subject', 'A test without the line');

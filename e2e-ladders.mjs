@@ -453,8 +453,12 @@ await vp.goto(`${BASE}/lu/${run.id}`, { waitUntil: 'domcontentloaded' });
 const luFoot = ((await vp.locator('footer .auth').first().innerText().catch(() => '')) || '').trim();
 check(`the unsubscribe page (/lu) has “${AUTH_LINE}” at its foot`, luFoot === AUTH_LINE, luFoot);
 check('put back as it was', (await D.api('/actions/site.settings.save', { org: orgWas })).status === 200);
-await vp.goto(`${BASE}/lu/${run.id}`, { waitUntil: 'domcontentloaded' });
-check('… and with no one named, no line', (await vp.locator('footer .auth').count()) === 0);
+const luBare = await vp.goto(`${BASE}/lu/${run.id}`, { waitUntil: 'domcontentloaded' });
+// The page itself still loads (a 200, its question, its footer): a missing
+// line on an error page would prove nothing.
+const luBareH1 = ((await vp.locator('h1').first().innerText().catch(() => '')) || '').trim();
+check('… and with no one named, the page, and no line', luBare?.status() === 200 && /^Unsubscribe from Imagine Surrey\?$/.test(luBareH1)
+  && await vp.locator('footer').isVisible() && (await vp.locator('footer .auth').count()) === 0, `${luBare?.status()} · ${luBareH1}`);
 let ut = await vp.innerText('body');
 const stillOn = (await D.api('/subscriptions')).json.subscriptions.find((s) => s.email === `ana.${tag}@example.org`);
 check('opening the link only asks: one Unsubscribe button, still subscribed', /Unsubscribe from Imagine Surrey\?/.test(ut)
