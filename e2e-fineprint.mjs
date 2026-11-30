@@ -22,12 +22,20 @@
 //   5. The link's name, 12 px or more, a 24 px tap height, 4.5:1 contrast
 //      in light and dark, hidden in print.
 //   6. The campaign's website (/site/) and a newsletter hold none of it.
+//   7. The base.win front page (apps/front, a static file): at base.win its
+//      footer says "Version <name> · Updated <date> · What changed", with no
+//      commit; anywhere else (the preview) "Preview · … · Release day …";
+//      the link opens that release on the page's own whats-new.html; no
+//      sideways scroll on a phone.
 //
 //   npm run build  then  PORT=5700 SHOTS=/tmp/fineprint node e2e-fineprint.mjs
 // Ports: PORT production, PORT + 1 staging (ahead), PORT + 2 staging (a
-// candidate), PORT + 3 the stand-in for the email sender. Made-up people only.
+// candidate), PORT + 3 the stand-in for the email sender, PORT + 4 the front
+// page's files (asked for as base.win too: the browser is told that name is
+// this machine). Made-up people only.
 import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { bothNames } from './shared/old-names.js';
@@ -86,7 +94,18 @@ await start(PORT, {
 await start(PORT + 1, { BASE_ENV: 'staging', FINEPRINT_NEXT_DIR: `${SHOTS}/next` });
 await start(PORT + 2, { BASE_ENV: 'staging', FINEPRINT_NEXT_DIR: `${SHOTS}/none` });
 
-const browser = await launchChromium();
+// The front page's two files, as a static host serves them.
+const FRONT_TYPES = { '/': 'index.html', '/index.html': 'index.html', '/whats-new.html': 'whats-new.html' };
+const front = createServer((req, res) => {
+  const file = FRONT_TYPES[new URL(req.url, 'http://x').pathname];
+  if (!file) { res.writeHead(404).end('Not found'); return; }
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(readFileSync(`${ROOT}apps/front/${file}`));
+});
+await new Promise((resolve) => front.listen(PORT + 4, '127.0.0.1', resolve));
+const FRONT_PREVIEW = `http://127.0.0.1:${PORT + 4}`;
+const FRONT_LIVE = `http://base.win:${PORT + 4}`;
+
+const browser = await launchChromium({ args: ['--host-resolver-rules=MAP base.win 127.0.0.1'] });
 const errors = [];
 const TZ = 'America/Vancouver';
 const open = async ({ width = 1280, height = 800, phone = false, dark = false, label = 'page' } = {}) => {
@@ -419,12 +438,53 @@ try {
   check('back with signal, the line is this build’s again', await waitLine(off, '.auth-foot', RELEASED) === RELEASED);
   await offCtx.close();
 
+  // ── 7. The base.win front page ──
+  const { ctx: frontCtx, page: fp } = await open({ label: 'front page' });
+  // The demo's frame is staging's: not asked for here.
+  await frontCtx.route(/staging\.base\.win/, (route) => route.abort());
+  const frontLine = () => fp.locator('footer .version').evaluate((el) => el.textContent.replace(/\s+/g, ' ').trim());
+  await fp.goto(`${FRONT_LIVE}/`, { waitUntil: 'domcontentloaded' });
+  const LIVE = `Version ${LABEL} · Updated ${DAY} · What changed`;
+  check('the front page at base.win: the version, its date and the link, with no commit', await frontLine() === LIVE, await frontLine());
+  const fl = await fp.locator('footer .version').evaluate((el) => {
+    const a = el.querySelector('a');
+    return { size: parseFloat(getComputedStyle(el).fontSize), link: a.getBoundingClientRect().height, name: a.getAttribute('aria-label'), underline: getComputedStyle(a).textDecorationLine, time: el.querySelector('time').getAttribute('datetime') };
+  });
+  check('12 px or more, the link 24 px tall, underlined, named in full', fl.size >= 12 && fl.link >= 24 && /underline/.test(fl.underline) && fl.name === `What changed in version ${LABEL}` && fl.time === NEWEST.release, JSON.stringify(fl));
+  const frontContrast = await fp.evaluate(() => {
+    const el = document.querySelector('footer .version');
+    const rgb = (s) => s.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const lum = ([r, g, b]) => { const f = (c) => { const x = c / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const [a, b] = [lum(rgb(getComputedStyle(el).color)), lum(rgb(getComputedStyle(document.body).backgroundColor))].sort((x, y) => y - x);
+    return Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100;
+  });
+  check('4.5:1 or better on the front page', frontContrast >= 4.5, frontContrast);
+  await fp.locator('footer').screenshot({ path: `${SHOTS}/7-front-footer.png` });
+  await fp.getByRole('link', { name: `What changed in version ${LABEL}`, exact: true }).click();
+  await fp.getByRole('heading', { name: 'What changed', level: 1 }).waitFor();
+  const publicText = (await fp.locator(`article[id="${NEWEST.id}"]`).innerText()).replace(/\s+/g, ' ');
+  check('the link opens that release on the public What changed page', new URL(fp.url()).pathname === '/whats-new.html' && new URL(fp.url()).hash === `#${NEWEST.id}` && NEWEST.items.every((it) => publicText.includes(it.text)), publicText.slice(0, 160));
+  await shot(fp, '7-front-whats-new');
+  await fp.goto(`${FRONT_PREVIEW}/`, { waitUntil: 'domcontentloaded' });
+  const PREVIEW = `Preview · Version ${LABEL} · Release day ${DAY} · What changed`;
+  check('anywhere else (the preview): “Preview”, and its release day', await frontLine() === PREVIEW, await frontLine());
+  await fp.setViewportSize({ width: 390, height: 844 });
+  await sleep(200);
+  check('the front page on a phone: no sideways scroll', await fp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await fp.goto(`${FRONT_PREVIEW}/whats-new.html`, { waitUntil: 'domcontentloaded' });
+  check('nor on its What changed page', await fp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await fp.emulateMedia({ media: 'print' });
+  await fp.goto(`${FRONT_PREVIEW}/`, { waitUntil: 'domcontentloaded' });
+  check('the front page’s line is not printed', await fp.locator('footer .version').evaluate((el) => getComputedStyle(el).display) === 'none');
+  await frontCtx.close();
+
   check('no page error on any screen', errors.length === 0, errors.join(' | '));
 } catch (err) {
   check(`the suite ran to its end (${err.message.split('\n')[0]})`, false);
 } finally {
   await browser.close().catch(() => {});
   await fake.close().catch(() => {});
+  front.close();
   for (const p of servers) p.kill('SIGTERM');
 }
 

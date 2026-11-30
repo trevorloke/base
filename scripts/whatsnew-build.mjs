@@ -89,7 +89,7 @@ const withLine = (html, line) => {
   const a = html.indexOf(BEGIN);
   const b = html.indexOf(END);
   if (a < 0 || b < a) return null;
-  return `${html.slice(0, a + BEGIN.length)}\n${line ? `${line}\n` : ''}${html.slice(b)}`;
+  return `${html.slice(0, a + BEGIN.length)}\n${line ? `  ${line}\n` : ''}  ${html.slice(b)}`;
 };
 
 const HEADINGS = { fix: 'Fixed', change: 'Changed', new: 'New' };

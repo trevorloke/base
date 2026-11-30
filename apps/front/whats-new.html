@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<!-- Built by scripts/whatsnew-build.mjs from docs/releases/. Do not edit; run the script. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What changed · base.win</title>
+<meta name="description" content="What changed in each base.win release: fixes, changes and new things, in plain words.">
+<style>
+  :root {
+    --paper: #f3f5f7;
+    --card: #ffffff;
+    --ink: #10233b;
+    --muted: #55667a;
+    --line: #c9d2dc;
+    --signal: #c7411f;
+    --on-signal: #ffffff;
+    --display: "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0d1a2b;
+      --card: #14253a;
+      --ink: #eef2f6;
+      --muted: #a3b2c3;
+      --line: #2a3c52;
+      --signal: #ff7a50;
+      --on-signal: #0d1a2b;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 17px;
+    line-height: 1.6;
+  }
+  .wrap { width: 100%; max-width: 1320px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 56px); }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+
+  header.wrap { max-width: 1320px; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-top: 24px; padding-bottom: 24px; }
+  .mark { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -0.01em; text-decoration: none; }
+  .mark span { color: var(--signal); }
+
+  .btn {
+    display: inline-block; min-height: 48px; padding: 12px 22px; border-radius: 8px;
+    background: var(--signal); color: var(--on-signal); font-weight: 600; text-decoration: none;
+    border: 2px solid var(--signal);
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn.quiet { background: transparent; color: var(--ink); border-color: var(--line); }
+
+  .hero.wrap {
+    max-width: 1320px; padding-top: clamp(32px, 6vw, 72px); padding-bottom: clamp(40px, 7vw, 88px); border-bottom: 1px solid var(--line);
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; align-items: center;
+  }
+  @media (min-width: 980px) { .hero.wrap { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 48px; } }
+  h1 {
+    font-family: var(--display); font-weight: 700; letter-spacing: -0.03em; line-height: 1.04;
+    font-size: clamp(40px, 5.4vw, 72px); margin: 0 0 12px; max-width: 13ch; text-wrap: balance;
+  }
+  .sub { font-family: var(--display); font-weight: 600; font-size: clamp(22px, 3.2vw, 34px); letter-spacing: -0.01em; color: var(--signal); margin: 0 0 24px; }
+  .lede.built { color: var(--ink); font-weight: 600; margin-top: -16px; }
+  .lede { font-size: clamp(18px, 2.2vw, 22px); color: var(--muted); max-width: 56ch; margin: 0 0 32px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+  section.wrap { padding-top: clamp(48px, 7vw, 88px); padding-bottom: clamp(48px, 7vw, 88px); }
+  section.wrap + section.wrap { border-top: 1px solid var(--line); }
+  .eyebrow { font-family: var(--mono); font-size: 13px; color: var(--signal); margin: 0 0 12px; }
+  h2 { font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; line-height: 1.12; font-size: clamp(28px, 4vw, 42px); margin: 0 0 16px; max-width: 22ch; text-wrap: balance; }
+
+
+  .own { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px 56px; align-items: start; }
+  .address { font-family: var(--mono); font-size: clamp(16px, 2.4vw, 22px); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; overflow-wrap: anywhere; }
+  .address b { color: var(--signal); font-weight: 500; }
+  .own p { color: var(--muted); margin: 0 0 14px; max-width: 52ch; }
+
+  .demo { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: 0 18px 40px -24px rgba(16, 35, 59, 0.45); }
+  [hidden] { display: none !important; }
+  dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); padding: 28px; width: min(460px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(8, 16, 28, 0.6); }
+  dialog h2 { font-size: 26px; margin-bottom: 8px; }
+  dialog p { color: var(--muted); margin: 0 0 20px; }
+  button.btn { font: inherit; font-weight: 600; cursor: pointer; }
+  .try .lede { font-size: 15px; margin: 12px 0 0; }
+  .demo iframe { display: block; width: 100%; height: min(600px, 72vh); border: 0; }
+
+  footer.wrap { border-top: 1px solid var(--line); padding-top: 28px; padding-bottom: 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+  footer .version { flex-basis: 100%; font-size: 13px; line-height: 24px; }
+  footer .version a { display: inline-block; min-height: 24px; }
+  @media print { footer .version { display: none; } }
+
+  .notes.wrap { max-width: 860px; padding-top: clamp(24px, 5vw, 56px); padding-bottom: clamp(40px, 7vw, 88px); }
+  .notes h1 { font-size: clamp(32px, 4.4vw, 52px); max-width: none; }
+  .notes article { border-top: 1px solid var(--line); padding: 28px 0 8px; }
+  .notes article h2 { font-size: clamp(22px, 3vw, 30px); margin: 0 0 4px; max-width: none; }
+  .notes .when { color: var(--muted); margin: 0 0 16px; font-size: 15px; }
+  .notes h3 { font-family: var(--display); font-size: 17px; margin: 20px 0 6px; }
+  .notes h4, .notes h5, .notes h6 { font-family: var(--display); font-size: 16px; margin: 16px 0 6px; }
+  .notes ul { margin: 0 0 12px; padding-left: 22px; }
+  .notes li { margin: 0 0 6px; }
+  .notes .off { color: var(--muted); }
+  .notes .words { color: var(--muted); max-width: 68ch; }
+  .notes .back { display: inline-block; min-height: 24px; margin: 0 0 20px; }
+  @media print { header.wrap, footer.wrap, .notes .back { display: none; } }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <a class="mark" href="./" aria-label="base.win home">base<span>.</span>win</a>
+</header>
+
+<main class="notes wrap">
+  <a class="back" href="./">Back to base.win</a>
+  <h1>What changed</h1>
+  <article id="2026-12-04">
+    <h2>Version 2026-12-04</h2>
+    <p class="when"><time datetime="2026-12-04">Dec 4, 2026</time></p>
+    <h3>Fixed</h3>
+    <ul>
+      <li>An address that unsubscribes by link stays off that list.</li>
+      <li>A typed map area opens at a zoom that fits it.</li>
+      <li>A Path to win election day reaches the calendars you linked.</li>
+      <li>Team sends an invite&#39;s email only after the invite is saved.</li>
+      <li>Theme&#39;s preview no longer shows an empty picture box.</li>
+    </ul>
+    <h3>Changed</h3>
+    <ul>
+      <li>Subscribers shows people who left a list.</li>
+    </ul>
+    <h3>Next week</h3>
+    <ul>
+      <li>STOP and other opt-out words in 17 languages are honoured.</li>
+    </ul>
+    <div class="words">
+<p>This week is mostly fixes. One thing reads differently: Subscribers now<br>shows the people who left a list as well as those on it, so you can see who<br>unsubscribed and when. Nothing new needs turning on.</p>
+    </div>
+  </article>
+</main>
+
+<footer class="wrap">
+  <span>&copy; 2026 base.win</span>
+</footer>
+
+</body>
+</html>

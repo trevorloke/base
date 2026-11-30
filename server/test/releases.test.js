@@ -93,6 +93,33 @@ test('the compiled copy, the front page’s line and its What’s new page are w
   assert.equal(read('shared/whatsnew.json'), `${JSON.stringify(compiled, null, 2)}\n`, 'two spaces and a last newline: the same on every machine');
 });
 
+test('the base.win front page carries its line between the two markers, and links to its What’s new page', () => {
+  const made = build(ROOT);
+  assert.deepEqual(Object.keys(made.files).sort(), [...OUTPUTS].sort(), 'the front page has its markers, so both of its outputs are made');
+  const front = read('apps/front/index.html');
+  const compiled = JSON.parse(read('shared/whatsnew.json'));
+  const between = front.slice(front.indexOf('<!-- version:begin'), front.indexOf('<!-- version:end -->'));
+  assert.ok(front.indexOf('<footer') < front.indexOf('<!-- version:begin') && front.indexOf('<!-- version:end -->') < front.indexOf('</footer>'), 'in the footer');
+  assert.match(between, new RegExp(`data-release="${compiled.latest}"`));
+  assert.match(between, new RegExp(`<a href="whats-new\\.html#${compiled.latest}" aria-label="What changed in version [^"]+">What changed</a>`));
+  assert.match(between, /<span data-when>Updated<\/span> <time datetime="\d{4}-\d\d-\d\d">[A-Z][a-z]{2} \d{1,2}, \d{4}<\/time>/);
+  assert.doesNotMatch(between, /\([0-9a-f]{7}\)/, 'no commit: a file cannot name the commit that holds it');
+  // Off base.win (the preview) the page says the version is not released yet.
+  assert.match(front, /location\.hostname/);
+  assert.match(front, /Preview · /);
+  assert.match(front, /Release day/);
+  const page = read('apps/front/whats-new.html');
+  for (const name of NOTES) {
+    const id = name.replace(/\.md$/, '');
+    assert.match(page, new RegExp(`<article id="${id}">`), `${id} is on the public page`);
+    const { note } = parseNote(`docs/releases/${name}`, read(`docs/releases/${name}`));
+    for (const it of note.items) assert.ok(page.includes(it.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')), `${id}: “${it.text}”`);
+    if (typeof note.ok === 'string') assert.ok(!page.includes(note.ok), 'the owner’s written OK is not public words');
+  }
+  assert.doesNotMatch(page, /<script/i, 'the page runs nothing');
+  assert.match(page, /<a class="back" href="\.\/">/);
+});
+
 // ── On a copy ──
 const NOTE = (release, items, more = {}) => `\`\`\`json\n${JSON.stringify({ release, items, ...more }, null, 2)}\n\`\`\`\n\nLonger words for ${release}.\n`;
 // A front page as small as one can be: its look, and the two markers in its footer.
