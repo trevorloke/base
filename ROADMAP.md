@@ -64,14 +64,16 @@ BC campaign will need in 2030.
 
 ## Next (in order)
 
-- **Candidates, next.** Call time is built, and a pledge reads "Pledged
-  $250" in the person's History. Held for the owner to choose:
+- **Candidates, next.** Call time is built. Held for the owner to choose:
   thank-yous handed from the treasurer to a candidate, and "Needs your OK"
   (the desk asks a candidate to OK a quote or a post). A "Knows: …" line on
-  the call-time card is Relationships' to add.
+  the call-time card is Relationships' to add; "Pledged $250" in a person's
+  History is a small follow-up (the call already shows).
 
-- **Person search, next.** The two old name indexes are dropped. If the
-  owner finds names still missed: names stored in composed form on import
+- **Person search, next.** The release after it ships: drop the two old
+  name indexes it no longer reads (`persons_ws_name_prefix_idx`,
+  `persons_ws_last_prefix_idx`). Then, if the owner finds names still
+  missed: names stored in composed form on import
   and save (a decomposed accent doesn't fold today), Jr/Sr/II in the names
   trigger (Kevin Smith Jr sorts under J), two-letter folds (ß → ss, æ → ae) as a new
   `person_fold2`, and the middle of a word or sound-alikes (pg_trgm or a
