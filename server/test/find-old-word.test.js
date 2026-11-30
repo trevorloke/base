@@ -34,8 +34,13 @@ before(async () => {
   await person('Ana Example', '7 Oak St');
 });
 after(async () => {
-  // In memory the database is one connection: the script's session setting is taken off again.
-  if (!process.env.DATABASE_URL) await q('set default_transaction_read_only = off').catch(() => {});
+  // The script's session setting is taken off again. In memory the database
+  // is one connection; over the wire (test:pg) PGlite's socket server is one
+  // session whatever connects to it, so the setting would outlive this file
+  // and a second run over the same database (--twice) couldn't even make
+  // its tables. (Test 3 closed this file's own pool over the wire.)
+  const d = process.env.DATABASE_URL ? await freshDb() : db;
+  await d.query('set default_transaction_read_only = off').catch(() => {});
 });
 
 test('counts per table and column, only where the word is', async () => {
