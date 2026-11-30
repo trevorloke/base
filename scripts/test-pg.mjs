@@ -61,23 +61,28 @@ const runFile = async (file, url, poolMax) => {
 let failed = 0;
 const failedFiles = [];
 let nth = 0;
-for (const file of files) {
-  nth += 1;
-  let result;
-  if (real && twoAtOnce(file)) {
-    result = await runFile(file, await real.createDb(`test_pg_${nth}`), '4');
-  } else {
-    // Any free port: never one another runner (or a test's own server) holds.
-    const pglite = await startPgliteServer({ port: 0 });
-    result = await runFile(file, pglite.url, '1');
-    await pglite.stop();
+// The throwaway server outlives this process (pg_ctl starts it detached):
+// stopped, and its folder removed, however the loop ends.
+try {
+  for (const file of files) {
+    nth += 1;
+    let result;
+    if (real && twoAtOnce(file)) {
+      result = await runFile(file, await real.createDb(`test_pg_${nth}`), '4');
+    } else {
+      // Any free port: never one another runner (or a test's own server) holds.
+      const pglite = await startPgliteServer({ port: 0 });
+      result = await runFile(file, pglite.url, '1');
+      await pglite.stop();
+    }
+    const { code, run } = result;
+    if (code !== 0) {
+      const which = twice ? (run === 2 ? ' (second run)' : ' (first run)') : '';
+      failed += 1; failedFiles.push(file + which); console.error(`✗ ${file} failed over Postgres${which}`);
+    }
   }
-  const { code, run } = result;
-  if (code !== 0) {
-    const which = twice ? (run === 2 ? ' (second run)' : ' (first run)') : '';
-    failed += 1; failedFiles.push(file + which); console.error(`✗ ${file} failed over Postgres${which}`);
-  }
+} finally {
+  await stopReal();
 }
-await stopReal();
 console.log(failed ? `\n${failed} of ${files.length} test files failed over Postgres: ${failedFiles.join(', ')}` : `\nAll ${files.length} test files passed over Postgres`);
 process.exit(failed ? 1 : 0);

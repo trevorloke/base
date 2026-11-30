@@ -5,7 +5,13 @@
 // unreachable") — a door sweep's batch of 2,000 is such a message.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { oneMessageAtATime, startPgliteServer } from '../../scripts/pg-server.mjs';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { connect } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { findPgBin, oneMessageAtATime, startPgliteServer } from '../../scripts/pg-server.mjs';
 
 // A typed message: one type byte, then its length (itself included) and body.
 const msg = (type, body) => {
@@ -77,5 +83,58 @@ test('over PGlite’s server: a parameter of 200 KB and a sweep-sized update go 
   } finally {
     await c.end().catch(() => {});
     await s.stop();
+  }
+});
+
+// npm run test:pg starts a throwaway Postgres (pg_ctl start: it outlives the
+// node process) for the files that need two connections. A run that fails
+// partway — here, PGlite won't start for the file before the one that needs
+// it — must still stop that server and remove its folder, or the next run
+// on the same PG_THROWAWAY_PORT can't start its own and those tests skip.
+// Runs under test:pg (DATABASE_URL set, as in CI), on a machine with a
+// Postgres to start.
+const throwawayCan = !!process.env.DATABASE_URL && !!findPgBin();
+test('test:pg stops its throwaway Postgres and removes its folder when a run fails partway', {
+  skip: throwawayCan ? false : 'runs under npm run test:pg on a machine with a Postgres (PG_BIN, the PATH or /usr/lib/postgresql)',
+  timeout: 120_000,
+}, async () => {
+  const repo = fileURLToPath(new URL('../..', import.meta.url));
+  const tmp = mkdtempSync(join(tmpdir(), 'base-test-pg-leak-'));
+  chmodSync(tmp, 0o755); // run as root, the server runs as postgres and needs to reach its folder
+  const port = 57400 + Math.floor(Math.random() * 500);
+  // PGlite made to fail to start, so the run throws in its file loop.
+  const hooks = join(tmp, 'hooks.mjs');
+  writeFileSync(hooks, `export async function resolve(spec, ctx, next) {
+  if (spec === '@electric-sql/pglite') return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent('export const PGlite = { create: async () => { throw new Error("PGlite made to fail") } };') };
+  return next(spec, ctx);
+}\n`);
+  const register = join(tmp, 'register.mjs');
+  writeFileSync(register, `import { register } from 'node:module';\nregister(${JSON.stringify(pathToFileURL(hooks).href)});\n`);
+  const left = () => readdirSync(tmp).filter((n) => n.startsWith('base-throwaway-pg-'));
+  try {
+    const r = spawnSync(process.execPath, ['--import', pathToFileURL(register).href, 'scripts/test-pg.mjs',
+      'server/test/no-such-file.test.js', 'server/test/doors-held.test.js'], {
+      cwd: repo, encoding: 'utf8', timeout: 100_000,
+      env: { ...process.env, TMPDIR: tmp, PG_THROWAWAY_PORT: String(port) },
+    });
+    assert.match(r.stdout, new RegExp(`on a throwaway Postgres \\(.*port ${port}\\)`), `the throwaway Postgres started:\n${r.stdout}${r.stderr}`);
+    assert.notEqual(r.status, 0, 'the run fails');
+    assert.match(r.stderr, /PGlite made to fail/);
+    assert.deepEqual(left(), [], 'its folder is gone');
+    const refused = await new Promise((done) => {
+      const s = connect({ host: '127.0.0.1', port });
+      s.on('connect', () => { s.destroy(); done(false); });
+      s.on('error', () => done(true));
+    });
+    assert.ok(refused, `nothing listens on port ${port} any more`);
+  } finally {
+    // A server the run left behind is stopped here, so a failing run of this test leaves nothing either.
+    const bin = findPgBin();
+    for (const d of left()) {
+      const args = ['-D', join(tmp, d, 'data'), '-m', 'immediate', '-w', 'stop'];
+      if (process.getuid?.() === 0) spawnSync('runuser', ['-u', 'postgres', '--', join(bin, 'pg_ctl'), ...args]);
+      else spawnSync(join(bin, 'pg_ctl'), args);
+    }
+    rmSync(tmp, { recursive: true, force: true });
   }
 });
