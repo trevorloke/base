@@ -80,6 +80,31 @@ Each `text` is one line of 90 characters or fewer. `kind` is `fix`, `new`
 (names its `feature`) or `change`. `ok` is your written OK for an exception,
 or `null`. The note merges as the last merge before Wednesday 15:00.
 
+**Where the items come from.** A pull request that a client or a tester
+would notice adds one small file, `shared/whatsnew-next/<branch>.json`: a
+list of items in the shape above (the folder's README has the rule). Staging
+lists these under "Upcoming changes"; a client's server never shows them.
+On Wednesday:
+
+```
+node scripts/whatsnew-build.mjs --cut 2026-12-11
+```
+
+writes `docs/releases/2026-12-11.md` from those files (fixes, then new, then
+changes), deletes them, rebuilds `shared/whatsnew.json`, and lists the
+merges since the last note that brought no file, so nothing ships unsaid.
+Then trim the words, add `showFrom`, `next` and `ok`, write the longer words
+under the block, and run `node scripts/whatsnew-build.mjs` once more.
+`npm test` fails while `shared/whatsnew.json` is stale. Nothing but notes
+sits in `docs/releases/`: Promote reads every file there as one.
+
+**The line at the foot of every page** names the version, which is the
+newest note's file name with the short commit: `Version 2026-12-04
+(754770c)`. An urgent fix reads `2026-12-08 fix`. The tag Promote makes
+(`release-<day of Promote>`) is a separate name. A client's server always
+says the newest note it holds; staging says "Not yet released" while it
+holds a file in `shared/whatsnew-next/`.
+
 ## Every week
 
 **Wednesday, before 15:00 (Vancouver):**
@@ -123,7 +148,10 @@ or `null`. The note merges as the last merge before Wednesday 15:00.
 
 1. The fix merges with a test that failed first, and CI passes. The same
    pull request adds `docs/releases/<yyyy-mm-dd>-fix.md` (fixes only;
-   `-fix-2.md` for a second one that day). Promote needs a release note it
+   `-fix-2.md` for a second one that day). With the fix's own file in
+   `shared/whatsnew-next/`, `node scripts/whatsnew-build.mjs --cut
+   <yyyy-mm-dd>-fix --only <its name>` writes it and leaves the week's
+   other files on the list. Promote needs a release note it
    has not shipped, and a note merged later is new code to staging: it
    would start the hour again.
 2. Staging picks it up; the walk-through and the check pass. Wait at least

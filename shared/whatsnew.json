@@ -1,0 +1,42 @@
+{
+  "_": "Built by scripts/whatsnew-build.mjs from docs/releases/. Do not edit; run the script.",
+  "latest": "2026-12-04",
+  "releases": [
+    {
+      "id": "2026-12-04",
+      "release": "2026-12-04",
+      "fix": 0,
+      "items": [
+        {
+          "kind": "change",
+          "text": "Subscribers shows people who left a list."
+        },
+        {
+          "kind": "fix",
+          "text": "An address that unsubscribes by link stays off that list."
+        },
+        {
+          "kind": "fix",
+          "text": "A typed map area opens at a zoom that fits it."
+        },
+        {
+          "kind": "fix",
+          "text": "A Path to win election day reaches the calendars you linked."
+        },
+        {
+          "kind": "fix",
+          "text": "Team sends an invite's email only after the invite is saved."
+        },
+        {
+          "kind": "fix",
+          "text": "Theme's preview no longer shows an empty picture box."
+        }
+      ],
+      "next": [
+        {
+          "text": "STOP and other opt-out words in 17 languages are honoured."
+        }
+      ]
+    }
+  ]
+}
