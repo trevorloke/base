@@ -142,20 +142,17 @@ const id = Object.fromEntries(draft0.modules.map((m) => [m.kind, m.id]));
 check('made from the starter: hero, text, points, petition, band — a draft', JSON.stringify(draft0.modules.map((m) => m.kind)) === '["hero","text","columns","petition","band"]'
   && /Draft/.test(await page.locator('.wb-top__meta').innerText()), JSON.stringify(draft0.modules.map((m) => m.kind)));
 check('it opens on the page: the preview beside, the hero’s Headline box focused', await page.evaluate(() => document.activeElement?.value) === 'Your issue’s headline');
-// The builder's own frame (?edit=1): a modern hero with no picture shows
-// the “Your picture” box there, and nowhere else (e2e-site-render draws both).
+// The builder's own frame (?edit=1) in the classic heading sizes (a new
+// site's): its hero has no picture and shows no “Your picture” box — that
+// box is for a modern hero only (the Theme step below opens a page in the
+// builder while Evergreen, a modern look, is live, and checks it's there).
 {
   const frameSrc = await page.locator('.wb-side iframe').getAttribute('src');
   const scale = (await api('/site')).json.settings.theme?.scale;
   const heroHasPicture = Boolean(draft0.modules.find((m) => m.kind === 'hero')?.props?.image?.url);
-  const want = scale === 'modern' && !heroHasPicture;
   const box = await fr.locator(`[data-wa-section="${id.hero}"] .hero-ph`).count();
-  const boxText = box ? await fr.locator(`[data-wa-section="${id.hero}"] .hero-ph`).innerText() : '';
-  const pv = await api('/site/preview-token', { pageId });
-  const plain = pv.json?.url ? await site(pv.json.url) : { html: '' };
-  check('the builder’s frame is the ?edit=1 preview; its hero shows the “Your picture” box exactly when modern and with no picture; an ordinary preview never',
-    /[?&]edit=1(&|$)/.test(frameSrc || '') && (want ? box === 1 && boxText.trim() === 'Your picture' : box === 0) && plain.html.length > 0 && !/class="[^"]*\bhero-ph\b/.test(plain.html),
-    JSON.stringify({ frameSrc, scale, heroHasPicture, box, boxText }));
+  check('the builder’s frame is the ?edit=1 preview; a classic hero with no picture shows no “Your picture” box there',
+    /[?&]edit=1(&|$)/.test(frameSrc || '') && scale !== 'modern' && !heroHasPicture && box === 0, JSON.stringify({ edit: /[?&]edit=1(&|$)/.test(frameSrc || ''), scale, heroHasPicture, box }));
 }
 await shot('3-builder-start');
 // The live preview: the words show before "Saved".
@@ -708,6 +705,32 @@ check('Settings: the announcement bar is saved', ann.enabled === true && ann.tex
   await page.locator('.wb-toast', { hasText: 'new look' }).waitFor({ timeout: 10000 });
   const used = await site('/site/');
   check('“Use this look”: Evergreen is live, with the modern heading sizes', used.html.includes('--brand:#1e5a3c') && /<html [^>]*data-scale="modern"/.test(used.html));
+  // While Evergreen (modern) is live: a page whose hero has no picture,
+  // opened in the builder (a second tab, so this one keeps its way back).
+  // The builder's own frame (?edit=1) shows exactly one “Your picture” box
+  // in the hero; the ordinary preview of the same page, also modern, none.
+  {
+    const heroId = `hero${tag}`.slice(0, 20);
+    const bare = (await api('/actions/site.page.create', { title: `Sample bare hero ${tag}`, modules: [{ id: heroId, kind: 'hero', props: { titlePrefix: 'A made-up headline' } }] })).json?.page;
+    const tab = await desk.newPage();
+    tab.on('pageerror', (e) => errors.push(e.message));
+    await tab.goto(`${BASE}/admin/website/pages/${bare?.id}`, { waitUntil: 'domcontentloaded' });
+    await tab.waitForFunction((hid) => document.querySelector('.wb-side iframe')?.contentDocument?.querySelector(`[data-wa-section="${hid}"]`), heroId, { timeout: 15000 }).catch(() => {});
+    const frameSrc = await tab.locator('.wb-side iframe').getAttribute('src').catch(() => '');
+    const inFrame = tab.frameLocator('.wb-side iframe');
+    const scaled = await inFrame.locator('html').getAttribute('data-scale').catch(() => '');
+    const box = inFrame.locator(`[data-wa-section="${heroId}"] .hero-ph`);
+    const boxes = await box.count();
+    const boxText = boxes === 1 ? (await box.innerText()).trim() : '';
+    const pv = await api('/site/preview-token', { pageId: bare?.id });
+    const plain = pv.json?.url ? await site(pv.json.url) : { html: '' };
+    check('Evergreen live: the builder’s ?edit=1 frame of a hero with no picture shows one “Your picture” box; the ordinary preview, modern too, none',
+      Boolean(bare?.id) && /[?&]edit=1(&|$)/.test(frameSrc || '') && scaled === 'modern' && boxes === 1 && boxText === 'Your picture'
+        && /<html [^>]*data-scale="modern"/.test(plain.html) && plain.html.includes('A made-up headline') && !/class="[^"]*\bhero-ph\b/.test(plain.html),
+      JSON.stringify({ edit: /[?&]edit=1(&|$)/.test(frameSrc || ''), scaled, boxes, boxText, plain: [/<html [^>]*data-scale="modern"/.test(plain.html), plain.html.includes('A made-up headline'), /class="[^"]*\bhero-ph\b/.test(plain.html)] }));
+    await tab.close();
+    if (bare?.id) await api('/actions/site.page.delete', { id: bare.id });
+  }
   const back = page.getByRole('button', { name: /^Back to the look from / });
   await back.waitFor({ timeout: 8000 }).catch(() => {});
   check('a way back: “Back to the look from …”', await back.isVisible().catch(() => false));
