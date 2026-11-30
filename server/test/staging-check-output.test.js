@@ -65,3 +65,93 @@ for (const doorWorks of [true, false]) {
     else assert.match(out, /the demo’s door answered 500/);
   });
 }
+
+// ── Classes (GATE.md 3.3): which findings may hold up a release ──
+import { readFileSync } from 'node:fs';
+import { API_PATHS, PAGES, ANON, GONE } from './staging-paths.js';
+import { STARTING_FIELDS } from './sample-prints.js';
+import { OPPONENTS } from '../lib/samplecast.js';
+
+const SCRIPT = readFileSync(new URL('../../scripts/staging-check.mjs', import.meta.url), 'utf8');
+const SHA = '34a4194f2c2b6936bec15092e1070ae90b11a7fe';
+
+test('every fail() call in scripts/staging-check.mjs names its class: code, content, setting or owner', () => {
+  const calls = [...SCRIPT.matchAll(/\bfail\(/g)].length;
+  const classed = [...SCRIPT.matchAll(/\bfail\((?:[^;]|\n)*?,\s*'(code|content|setting|owner)'\)/g)].length;
+  assert.ok(calls >= 12, `${calls} calls`);
+  // One is the definition itself (const fail = (line, cls) => …).
+  assert.equal(classed, calls - 1, 'each call site passes a class');
+});
+
+// A staging that is right in every way the check reads, with `change` making one thing wrong.
+const cleanStaging = (change = {}) => {
+  const expected = new Map([...API_PATHS, ...PAGES, ...ANON].map(([p, s]) => [p, s]));
+  const persons = Array.from({ length: 320 }, (_, i) => ({ id: i, first_name: 'Sam', address: `99${String(i % 100).padStart(2, '0')} Example St`, city: 'Vancouver', phone: '604-555-0123', email: 'sam@example.org' }));
+  return createServer((req, res) => {
+    const send = (status, body, headers = {}) => { res.writeHead(status, { 'content-type': 'application/json', ...headers }); res.end(JSON.stringify(body)); };
+    const path = req.url.split('?')[0];
+    if (change[req.url] || change[path]) { const [st, body] = change[req.url] || change[path]; return send(st, body); }
+    if (path === '/api/auth/demo') return send(302, {}, { location: '/', 'set-cookie': 'sid=fake; Path=/' });
+    if (path === '/api/health') return send(200, { env: 'staging', commit: SHA.slice(0, 7), sha: SHA, address: null });
+    if (path === '/api/persons') return send(200, { persons });
+    if (path === '/api/turfs') return send(200, { turfs: [1, 2, 3, 4] });
+    if (path === '/api/shifts') return send(200, { shifts: [1, 2, 3, 4, 5] });
+    if (path === '/api/scale') return send(200, { scale: { candidates: OPPONENTS.map((o) => ({ name: o.name })) } });
+    if (path === '/api/fields') return send(200, { fields: STARTING_FIELDS.map((name) => ({ name })) });
+    if (path === '/api/site') return send(200, { skins: [{ key: 'base' }] });
+    if (GONE.includes(path)) return send(404, {});
+    const want = expected.get(req.url) ?? expected.get(path) ?? 200;
+    return send(want, {});
+  });
+};
+const resultOf = (out) => JSON.parse(/^RESULT (.*)$/m.exec(out)?.[1] || 'null');
+
+test('a clean staging passes, and its RESULT line names the commit and nothing else', async () => {
+  const { code, out } = await runCheck(cleanStaging());
+  assert.equal(code, 0, out.slice(-1500));
+  assert.deepEqual(resultOf(out), { sha: SHA, commit: '34a4194', code: 0, content: 0, setting: 0, owner: 0, notes: 0 });
+});
+
+test('a visitor’s real-looking name gives code 0, content 1, and RESULT holds no value they typed', async () => {
+  const { code, out } = await runCheck(cleanStaging({ '/api/lists': [200, { lists: [{ name: `Simon Fraser ${NEARBY}`, note: `${EMAIL} ${PHONE}` }] }] }));
+  assert.equal(code, 1);
+  const r = resultOf(out);
+  assert.equal(r.code, 0);
+  assert.ok(r.content >= 1, JSON.stringify(r));
+  const line = /^RESULT .*$/m.exec(out)[0];
+  for (const secret of [PHONE, EMAIL, 'Simon', NEARBY, 'Quiet Lane']) assert.ok(!line.includes(secret), secret);
+  assert.match(out, /FAIL {2}GET \/api\/lists: a listed real name, “Simon Fraser” \[content\]/);
+});
+
+test('NEUTRAL’s removals answering (GONE paths) gives code findings', async () => {
+  const { code, out } = await runCheck(cleanStaging({ [GONE[0]]: [200, {}], '/api/membership/form': [200, {}] }));
+  assert.equal(code, 1);
+  assert.ok(resultOf(out).code >= 2, out.slice(-800));
+});
+
+test('a live texting key is a setting; too few shifts is content', async () => {
+  const { out } = await runCheck(cleanStaging({ '/api/texting/settings': [200, { sms: true }], '/api/shifts': [200, { shifts: [1, 2, 3] }] }));
+  const r = resultOf(out);
+  assert.equal(r.setting, 1);
+  assert.equal(r.content, 1);
+  assert.equal(r.code, 0);
+});
+
+test('staging’s own address still on its old name is one owner step: printed, counted, and it fails nothing', async () => {
+  const old = 'starbase-staging.onrender.com';
+  const { code, out } = await runCheck(cleanStaging({
+    '/api/health': [200, { env: 'staging', commit: SHA.slice(0, 7), sha: SHA, address: `https://${old}` }],
+    '/api/site/guide': [200, { url: `https://${old}/site/` }],
+    '/api/connections': [200, { back: `https://${old}/api/auth/google/back` }],
+  }));
+  assert.equal(code, 0, out.slice(-1500));
+  assert.deepEqual(resultOf(out), { sha: SHA, commit: '34a4194', code: 0, content: 0, setting: 0, owner: 1, notes: 0 });
+  assert.match(out, /OWNER staging’s own address is set to starbase-staging\.onrender\.com, not 127\.0\.0\.1:\d+: Render → base-win-staging → Environment → BASE_PUBLIC_URL/);
+  assert.doesNotMatch(out, /FAIL/);
+});
+
+test('the door failing prints RESULT with no commit, so the workflow reads staging’s commit itself', async () => {
+  const { code, out } = await runCheck(fakeStaging(false));
+  assert.equal(code, 1);
+  assert.deepEqual(resultOf(out), { sha: null, commit: null, code: 1, content: 0, setting: 0, owner: 0, notes: 0 });
+});

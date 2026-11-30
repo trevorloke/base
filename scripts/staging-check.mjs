@@ -20,11 +20,28 @@
 // It changes nothing on staging: every request is a read, apart from the
 // demo's own sign-in.
 //
-// .github/workflows/staging-check.yml runs it daily and by hand, and opens
-// or updates one issue when it fails. It does not hold up a release. The
-// repository is public, so the log and the issue are too: what it prints
-// says the kind of thing found and where, never a value a visitor typed
-// (no phone, email, name they gave or words around a listed name).
+// Each finding has a class (GATE.md 3.3), which the release gate reads:
+//   code     the door, health, a read's status, an older sample, NEUTRAL's
+//            removals back: a visitor's typing cannot cause these. They
+//            always hold up a release.
+//   content  a real-looking name, phone, email or link; too few people,
+//            turfs or shifts: a visitor can cause these. A release may
+//            accept them with a reason.
+//   setting  a live email, texting or calling key: unset it in Render. A
+//            release may accept it with a reason.
+//   owner    a known step only the owner can take in Render, such as
+//            staging's own address still set to its old .onrender.com name.
+//            Printed as OWNER, counted, and never a failure: it holds
+//            nothing up.
+// At the end it prints one machine line for the workflow:
+//   RESULT {"sha":"<40 hex or null>","commit":"<7>","code":n,"content":n,"setting":n,"owner":n,"notes":n}
+//
+// .github/workflows/staging-check.yml runs it daily and by hand, and
+// staging-suite.yml after each deploy; each sets the commit status
+// staging-check from the RESULT line, and opens or updates one issue when it
+// fails. The repository is public, so the log and the issue are too: what it
+// prints says the kind of thing found and where, never a value a visitor
+// typed (no phone, email, name they gave or words around a listed name).
 import { API_PATHS, PAGES, ANON, GONE } from '../server/test/staging-paths.js';
 import { wrongIn } from '../server/test/real-names.js';
 import { STARTING_FIELDS } from '../server/test/sample-prints.js';
@@ -38,8 +55,23 @@ if (!/^https?:\/\/[^/]+$/.test(base)) {
 const testKeys = process.env.STAGING_TEST_KEYS === '1';
 const failures = [];
 const notes = [];
-const fail = (line) => { failures.push(line); console.log(`FAIL  ${line}`); };
+const counts = { code: 0, content: 0, setting: 0, owner: 0 };
+const CLASSES = Object.keys(counts);
+const fail = (line, cls) => {
+  if (!CLASSES.includes(cls)) throw new Error(`staging-check: fail() needs a class, not ${cls}`);
+  counts[cls] += 1;
+  if (cls === 'owner') { console.log(`OWNER ${line}`); return; }
+  failures.push(line);
+  console.log(`FAIL  ${line} [${cls}]`);
+};
 const note = (line) => { notes.push(line); console.log(`note  ${line}`); };
+let health = {};
+// The one machine line: counts and commits only, never a value from an answer.
+const result = () => {
+  const sha = /^[0-9a-f]{40}$/.test(health.sha || '') ? health.sha : null;
+  const commit = /^[0-9a-f]{7}$/.test(health.commit || '') ? health.commit : null;
+  console.log(`RESULT ${JSON.stringify({ sha, commit, ...counts, notes: notes.length })}`);
+};
 
 // What to do when the sample was not made again (STAGING.md 4d).
 const RESET_WORD = 'If the staging server’s log says “this database’s first campaign is not the demo account’s” or “could not be made in 3 tries”: '
@@ -67,20 +99,31 @@ const door = await request('/api/auth/demo');
 const cookie = (door.headers.get('set-cookie') || '').split(';')[0];
 if (door.status !== 302 || !cookie) {
   // Only the status: its words could hold what a visitor typed.
-  fail(`the demo’s door answered ${door.status}${door.error ? ` (${door.error})` : ''}`);
+  fail(`the demo’s door answered ${door.status}${door.error ? ` (${door.error})` : ''}`, 'code');
   if (door.status === 503) console.log(`\n${RESET_WORD}`);
   console.log(`\n${failures.length} failed.`);
+  result();
   process.exit(1);
 }
 
-const health = json(await request('/api/health', cookie)) || {};
+health = json(await request('/api/health', cookie)) || {};
 console.log(`staging: commit ${health.commit || 'unknown'}, build ${health.build || 'unknown'}, env ${health.env}`);
-if (health.env !== 'staging') fail(`/api/health says env ${health.env}, not staging`);
+if (health.env !== 'staging') fail(`/api/health says env ${health.env}, not staging`, 'code');
 
 // The map's own tile host may be named in answers.
 const tiles = json(await request('/api/map/config', cookie))?.tiles?.url || '';
 const own = [new URL(base).host];
 try { own.push(new URL(tiles.replace(/\{[a-z]\}/g, 'a')).host); } catch { /* no tiles */ }
+// Staging's own address (BASE_PUBLIC_URL, in every link it makes) should be
+// the address walked here. When it still names another host — the old
+// .onrender.com name — that is one owner step in Render, said once; the
+// links to it in each answer are that same step, not one finding each.
+let ownAddress = null;
+try { ownAddress = health.address ? new URL(health.address).host.toLowerCase() : null; } catch { /* not an address */ }
+if (ownAddress && ownAddress !== own[0].toLowerCase()) {
+  own.push(ownAddress);
+  fail(`staging’s own address is set to ${ownAddress}, not ${own[0]}: Render → base-win-staging → Environment → BASE_PUBLIC_URL = ${base} (and remove any older STARBASE_PUBLIC_URL)`, 'owner');
+}
 
 // ── The walk ──
 const reads = [
@@ -92,9 +135,9 @@ for (const r of reads) {
   const got = await request(r.path, r.signedIn ? cookie : '');
   if (got.status !== r.status) {
     if (/^\/site\//.test(r.path) && got.status < 500) note(`${r.name}: ${got.status}, not ${r.status} (a visitor may have changed the website)`);
-    else fail(`${r.name}: ${got.status}${got.error ? ` (${got.error})` : ''}, not ${r.status}`);
+    else fail(`${r.name}: ${got.status}${got.error ? ` (${got.error})` : ''}, not ${r.status}`, 'code');
   }
-  for (const line of wrongIn(r.name, got.text, { json: /json/.test(got.type), own })) fail(line);
+  for (const line of wrongIn(r.name, got.text, { json: /json/.test(got.type), own })) fail(line, 'content');
 }
 
 // ── The sample is the current one, and NEUTRAL's removals hold ──
@@ -103,11 +146,11 @@ const sample = persons.filter((p) => /^99\d\d /.test(p.address || '') && p.city 
 const turfs = (json(await request('/api/turfs', cookie))?.turfs || []).length;
 const shifts = (json(await request('/api/shifts', cookie))?.shifts || []).length;
 for (const [what, n, least] of [['people', persons.length, 320], ['turfs', turfs, 4], ['shifts', shifts, 5]]) {
-  if (n < least) fail(`${n} ${what}, fewer than the sample’s ${least}`);
+  if (n < least) fail(`${n} ${what}, fewer than the sample’s ${least}`, 'content');
   else if (n > least) note(`${n} ${what}: ${n - least} more than the sample’s ${least} (added by visitors)`);
 }
 let old = false;
-if (sample.length < 320) { old = true; fail(`only ${sample.length} people at the sample’s 99xx addresses: staging still holds an older sample`); }
+if (sample.length < 320) { old = true; fail(`only ${sample.length} people at the sample’s 99xx addresses: staging still holds an older sample`, 'code'); }
 const scale = json(await request('/api/scale', cookie))?.scale;
 const names = (scale?.candidates || []).filter((c) => !c.off).map((c) => c.name);
 // The cast's names are in this repository; a visitor's are not printed.
@@ -120,13 +163,13 @@ if (missing.length) note(`fields missing from the ten a campaign starts with: ${
 if (extra.length) note(`${extra.length} field${extra.length === 1 ? '' : 's'} beyond the ten (a visitor’s, or an older sample’s)`);
 for (const path of GONE) {
   const s = (await request(path)).status;
-  if (s !== 404) { old = true; fail(`${path} answers ${s}: Imagine Surrey’s pictures are served`); }
+  if (s !== 404) { old = true; fail(`${path} answers ${s}: Imagine Surrey’s pictures are served`, 'code'); }
 }
-if ((await request('/api/membership/form', cookie)).status !== 404) { old = true; fail('/api/membership/form answers: the membership form is on staging'); }
+if ((await request('/api/membership/form', cookie)).status !== 404) { old = true; fail('/api/membership/form answers: the membership form is on staging', 'code'); }
 const reports = json(await request('/api/quick-reports-menu', cookie))?.reports || [];
-if (reports.some((r) => /member/i.test(`${r.name} ${r.title}`))) { old = true; fail('the quick reports offer Members'); }
+if (reports.some((r) => /member/i.test(`${r.name} ${r.title}`))) { old = true; fail('the quick reports offer Members', 'code'); }
 const skins = (json(await request('/api/site', cookie))?.skins || []).map((s) => s.key);
-if (JSON.stringify(skins) !== '["base"]') { old = true; fail(`the website offers the looks ${JSON.stringify(skins)}, not base.win’s alone`); }
+if (JSON.stringify(skins) !== '["base"]') { old = true; fail(`the website offers the looks ${JSON.stringify(skins)}, not base.win’s alone`, 'code'); }
 
 // ── Keys that would reach real people ──
 const senders = json(await request('/api/senders', cookie)) || {};
@@ -135,9 +178,10 @@ const live = [];
 if (senders.system) live.push('an email key (a system sender is set up)');
 if (texting.sms) live.push('a texting key (texting is on)');
 if (texting.voice) live.push('a calling key (calls are on)');
-if (live.length && !testKeys) fail(`staging has ${live.join(', ')}: any demo visitor could email or text real people. Unset it in Render → base-win-staging → Environment, or set STAGING_TEST_KEYS=1 in the workflow if they are test keys.`);
+if (live.length && !testKeys) fail(`staging has ${live.join(', ')}: any demo visitor could email or text real people. Unset it in Render → base-win-staging → Environment, or set STAGING_TEST_KEYS=1 in the workflow if they are test keys.`, 'setting');
 else if (live.length) note(`${live.join(', ')}: allowed as test keys (STAGING_TEST_KEYS=1)`);
 
 if (old) console.log(`\n${RESET_WORD}`);
-console.log(`\n${reads.length} reads; ${failures.length} failed, ${notes.length} noted.`);
+console.log(`\n${reads.length} reads; ${failures.length} failed, ${notes.length} noted${counts.owner ? `, ${counts.owner} owner step${counts.owner === 1 ? '' : 's'} waiting` : ''}.`);
+result();
 process.exit(failures.length ? 1 : 0);
