@@ -101,9 +101,15 @@ export const MAKE_WORDS = {
 // The service was made without the two random keys (Render wouldn't make
 // them): what the owner does in Render. Said for as long as the page is
 // there: nothing here can read whether they were made since.
-export const keysWords = (st, name) => (st?.service?.leftOut?.length
-  ? `Render wouldn’t make the two random keys, so the service was made without them. In Render, open ${makeNames(name).service} → Environment, press Generate next to ${st.service.leftOut.join(' and next to ')}, then Save Changes. Until then the campaign keeps a two-step key of its own (its Settings → Services says so), and Google connections wait.`
-  : '');
+// The creating call left both out altogether, so there is no row to press
+// Generate next to: each is added, with Generate for its value. Only once
+// the service is known to be there (made, or found after no answer).
+export const keysWords = (st, name) => {
+  const m = st?.service;
+  if (!m?.leftOut?.length || !['made', 'found'].includes(m.outcome)) return '';
+  const [first, ...rest] = m.leftOut;
+  return `Render wouldn’t make the two random keys, so the service was made without them. In Render, open ${makeNames(name).service} → Environment, press Add Environment Variable, enter ${first} and press Generate for its value; ${rest.length ? `do the same for ${rest.join(' and for ')}; ` : ''}then Save Changes. Until then the campaign keeps a two-step key of its own (its Settings → Services says so), and Google connections wait.`;
+};
 export const makeWords = (stopped, name) => {
   if (!stopped?.code) return '';
   const n = makeNames(name);
@@ -245,8 +251,10 @@ export const runMake = async ({ db, client, fetcher, camp, env, jobId, operatorI
     if (found.list.length === 1) {
       const x = found.list[0];
       if (!adoptable(st.service, x, 'service')) return stop('taken-service');
-      made.service = { at: st.service.at, outcome: 'found', id: x.id };
-      await result('service', { ok: true, found: true, label: n.service }, async (tx) => {
+      // Found after a keyless creating call with no answer: still without them.
+      const leftOut = st.service.leftOut?.length ? { leftOut: st.service.leftOut } : {};
+      made.service = { at: st.service.at, outcome: 'found', id: x.id, ...leftOut };
+      await result('service', { ok: true, found: true, label: n.service, ...leftOut }, async (tx) => {
         await tx.query('update environments set render_service = $3 where campaign = $1 and env = $2', [name, env, x.id]);
         await keep(tx);
       });
@@ -255,7 +263,15 @@ export const runMake = async ({ db, client, fetcher, camp, env, jobId, operatorI
     // Only the database this campaign's own make made (or found).
     if (!ours(st.database, row.render_db)) return stop('wire');
     await begin('service', n.service);
-    const r = await client.makeService(t, { database: row.render_db, since: st.database.at });
+    // Render won't make the two random keys: kept before the keyless call
+    // goes out, so a service found after it with no answer is known to lack them.
+    // If it can't be kept, that call isn't sent, and nothing is left out.
+    const keyless = async (names) => {
+      const was = made.service;
+      made.service = { ...was, leftOut: names };
+      try { await db.transaction(keep); } catch (e) { made.service = was; throw e; }
+    };
+    const r = await client.makeService(t, { database: row.render_db, since: st.database.at }, { keyless });
     if (r.ok) {
       const leftOut = r.leftOut?.length ? { leftOut: r.leftOut } : {};
       try {

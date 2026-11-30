@@ -154,9 +154,12 @@ makes (two paid things), asks for a code, then:
    every setting from the campaign's own row in the creating call, so it
    never starts on the code's defaults. Render makes `BASE_TWO_STEP_KEY`
    and `GOOGLE_TOKEN_KEY` itself (if Render refuses to, naming
-   `generateValue`, the service is made without them and the set-up page
-   says to press **Generate** next to each in Render, then Save Changes;
-   the control centre never makes a value); the new database's address
+   `generateValue`, the service is made without them, and the set-up page
+   says to add each in Render (**Add Environment Variable**, its name,
+   **Generate** for its value), then Save Changes. What is left out is
+   kept before that second call goes out, so a service found after it got
+   no answer is still known to lack them. The control centre never makes
+   a value); the new database's address
    goes from Render to Render inside that one call and is kept nowhere
    here;
 4. saves the service's Render address, as if pasted, and checks it;

@@ -647,7 +647,11 @@ export const makeRender = ({ key = renderKey(), base = cfg().renderApi, send, ti
   // Refused, before the database's details are read, unless that database
   // is the one named for this campaign, in our workspace, made since then,
   // and no service has the name yet.
-  const makeService = async (t, proof) => {
+  // keyless(names): called, and awaited, before the call goes out again
+  // without the two random keys, so the caller can keep what is being left
+  // out whatever the answer (none, or one it can't save). If it throws,
+  // nothing more is asked of Render.
+  const makeService = async (t, proof, { keyless = async () => {} } = {}) => {
     if (!fits(t, 'make') || !proof || !T.id(proof.database)) return NOT_ALLOWED;
     const since = Date.parse(proof.since);
     const d = await database(proof.database, { fresh: true });
@@ -677,7 +681,10 @@ export const makeRender = ({ key = renderKey(), base = cfg().renderApi, send, ti
     let leftOut = [];
     if (res.failed && res.generateRefused) {
       leftOut = settings.filter((e) => e.generateValue).map((e) => e.key);
-      if (leftOut.length) res = await create(settings.filter((e) => !e.generateValue));
+      if (leftOut.length) {
+        try { await keyless(leftOut); } catch { return res.failed; }
+        res = await create(settings.filter((e) => !e.generateValue));
+      }
     }
     if (res.failed) return res.failed;
     const made = serviceOf(obj(res.json).service).value;

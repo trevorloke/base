@@ -17,8 +17,9 @@ const RENDER_ASKED = {
 };
 const RENDER_DENIED = { code: 'wrong code', old: 'old page', target: 'not this campaign’s service', caps: 'too many changes', busy: 'another change was still running', state: 'nothing to change', gate: 'Check Render’s answers hasn’t opened it', wait: 'wait two minutes after a make with no answer' };
 const renderResult = (p) => {
-  if (p.found) return 'Found what Render had already made';
-  if (p.ok && Array.isArray(p.leftOut) && p.leftOut.length) return 'Render did it, without the two random keys: press Generate next to each in Render';
+  const keyless = Array.isArray(p.leftOut) && p.leftOut.length ? ', without the two random keys: add each in Render and press Generate for its value' : '';
+  if (p.found) return `Found what Render had already made${keyless}`;
+  if (p.ok && keyless) return `Render did it${keyless}`;
   if (p.ok) return 'Render did it';
   if (p.unsure) return 'No answer from Render';
   return p.status ? `Render didn’t do it (answer ${p.status})` : 'Render didn’t do it';
