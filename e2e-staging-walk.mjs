@@ -6,12 +6,14 @@
 // in): the walk must fail. Its output names steps, never a value from a page.
 //
 //   npm run build  then  PORT=6601 node e2e-staging-walk.mjs
-// BASE_CHROMIUM: a browser by path (else Playwright's own).
+// E2E_CHROMIUM: a browser by path (scripts/e2e-browser.mjs, which the walk
+// launches through; else the local one, else Playwright's own).
 import { spawn, execFile } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { stagingBlock } from './server/test/sample-prints.js';
 import { bothNames } from './shared/old-names.js';
+import { chromiumFrom } from './scripts/e2e-browser.mjs';
 
 const PORT = Number(process.env.PORT) || 6601;
 const A = `http://127.0.0.1:${PORT}`;
@@ -20,7 +22,7 @@ const DATA = `${SHOTS}/data`;
 rmSync(SHOTS, { recursive: true, force: true });
 mkdirSync(DATA, { recursive: true });
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
-const BROWSER = process.env.BASE_CHROMIUM || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+console.log(`browser: ${chromiumFrom().from}`);
 const results = [];
 const check = (name, ok, extra = '') => {
   results.push(!!ok);
@@ -58,7 +60,7 @@ const until = async (what, test, ms = 120_000) => {
 };
 const walk = () => new Promise((resolve) => {
   execFile(process.execPath, ['scripts/staging-walk.mjs', A], {
-    cwd: ROOT, timeout: 600_000, env: { ...process.env, BASE_CHROMIUM: BROWSER, SHOTS: `${SHOTS}/shots`, WALK_WAIT_MS: '20000' },
+    cwd: ROOT, timeout: 600_000, env: { ...process.env, SHOTS: `${SHOTS}/shots`, WALK_WAIT_MS: '20000' },
   }, (err, stdout, stderr) => resolve({ code: err?.code ?? 0, out: `${stdout}${stderr}` }));
 });
 const resultOf = (out) => JSON.parse(/^RESULT (.*)$/m.exec(out)?.[1] || 'null');

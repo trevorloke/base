@@ -87,7 +87,7 @@ export const SUITES = [
   self('e2e-consent', 4990, range(3), { tier: 'smoke', minutes: 15 }),
   self('e2e-site-render', 5150, [0], { tier: 'smoke', minutes: 15 }),
   self('e2e-ops', 5600, [0, 1, 2, 3, 4, 5, 6, 8, 9], { portEnv: 'PORT_FROM', tier: 'smoke', minutes: 20 }),
-  self('e2e-staging-walk', 6601, [0], { tier: 'smoke', pending: 'b13/gate (GATE G1)' }),
+  self('e2e-staging-walk', 6601, [0], { tier: 'smoke' }),
 
   // ── browser-full: nightly on main ──
   self('e2e-abtests', 4104, [0, 10000]),
@@ -120,7 +120,7 @@ export const SUITES = [
   served('e2e-imagineu', 4134),
   served('e2e-ladders', 4103, { serverEnv: { BASE_JOBS_EVERY_MS: '1000' } }),
   served('e2e-ladders:hooks', 4103, { serverEnv: { BASE_JOBS_EVERY_MS: '1000', LADDER_WEBHOOK_API_BASE: '{HOOKS}' }, helpers: [{ as: 'HOOKS', file: 'server/test/fake-receiver.js', port: 4104 }] }),
-  { id: 'e2e-leaflet', file: 'e2e-leaflet.mjs', tier: 'full', starts: 'none', build: false, pending: 'b12/tests' },
+  { id: 'e2e-leaflet', file: 'e2e-leaflet.mjs', tier: 'full', starts: 'none', build: false },
   self('e2e-letters', 5480, range(3)),
   served('e2e-litdrop', 4430),
   self('e2e-look', 4194, [0, 1]),
