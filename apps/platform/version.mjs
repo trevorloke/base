@@ -60,10 +60,10 @@ export const lineWords = (v, today = todayHere()) => {
 // The line as the page's foot. signedIn: the link is there only then.
 export const fineLine = (signedIn, v = opsVersion(), today = todayHere()) => {
   const { state, parts, link } = lineWords(v, today);
-  const cells = parts.map((p) => (p.date
-    ? html`<span>${p.text} <time datetime="${p.date}">${dateWords(p.date)}</time></span>`
-    : html`<span>${p.text}</span>`));
-  if (link && signedIn) cells.push(html`<a href="${link.href}" aria-label="${link.name}">${link.text}</a>`);
-  const dot = html` <span class="oc-dot" aria-hidden="true">·</span> `;
-  return html`<footer class="oc-fine" data-fineprint="${state}">${cells.map((c, i) => (i ? [dot, c] : c))}</footer>`;
+  const texts = parts.map((p) => (p.date ? html`${p.text} <time datetime="${p.date}">${dateWords(p.date)}</time>` : p.text));
+  const last = link && signedIn ? html`<a href="${link.href}" aria-label="${link.name}">${link.text}</a>` : null;
+  // Each part keeps the dot after it, so a wrapped row never starts with one.
+  const dot = html` <span class="oc-dot" aria-hidden="true">·</span>`;
+  const cells = texts.map((t, i) => html`<span>${t}${i < texts.length - 1 || last ? dot : ''}</span>`);
+  return html`<footer class="oc-fine" data-fineprint="${state}">${[...cells, ...(last ? [last] : [])].map((c, i) => (i ? [' ', c] : c))}</footer>`;
 };

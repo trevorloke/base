@@ -95,8 +95,7 @@
 /* The version line at the foot of every page (version.mjs): small and
    quiet, wrapping between its parts, never printed. */
 .oc-fine { max-width: 1040px; margin: 0 auto; padding: 0 16px 32px; font-size: 12px; line-height: 24px; color: var(--text-3, var(--quiet)); }
-.oc-fine span, .oc-fine a { white-space: nowrap; }
-.oc-fine span.oc-dot { white-space: normal; }
+.oc-fine > span, .oc-fine > a { white-space: nowrap; }
 .oc-fine a { display: inline-block; min-height: 24px; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .oc-note { padding: 16px 0 8px; border-top: 1px solid var(--line); }
 .oc-note h2 { margin: 0; }
