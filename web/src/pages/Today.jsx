@@ -543,11 +543,13 @@ function NeedsYou({ b, me }) {
   const replies = Number(b.letters?.unseen) || 0;
   // "Authorized by …" (components/Authorized.jsx): amber within 14 days of
   // the date it is needed from, red on and after it, while it is missing or
-  // has no way to reach the agent; and the automatic sends that went
-  // without it. Nothing at all while no date is typed.
+  // has no way to reach the agent; the automatic sends that went without
+  // it, and the test copies someone chose to send without it. Nothing at
+  // all while no date is typed.
   const auth = useAuthorized().data;
   const authWarn = auth?.warn || null;
   const autoMissing = authWarn?.level === 'due' ? Number(auth.automaticMissing) || 0 : 0;
+  const testsMissing = authWarn?.level === 'due' ? Number(auth.testsMissing) || 0 : 0;
   const empty = !flagged.length && !newVols && !shortShifts.length && !signs && !followups.n && !newTexts && !requests.n && !letters.n
     && !connectEmail && !moved && !replies && !authWarn;
 
@@ -610,6 +612,11 @@ function NeedsYou({ b, me }) {
           {autoMissing > 0 && (
             <LinkRow to="/website/settings#wb-s-agent"
               main={<><strong className="mono">{num(autoMissing)}</strong> automatic {plural(autoMissing, 'email or text', 'emails and texts')} went out without the line since {dayWords(authWarn.from)}</>}
+              chip="Missing" chipCls="chip chip-danger" />
+          )}
+          {testsMissing > 0 && (
+            <LinkRow to="/website/settings#wb-s-agent"
+              main={<><strong className="mono">{num(testsMissing)}</strong> test {plural(testsMissing, 'email')} went out without the line since {dayWords(authWarn.from)}</>}
               chip="Missing" chipCls="chip chip-danger" />
           )}
         </ul>

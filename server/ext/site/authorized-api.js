@@ -5,7 +5,8 @@
 //       carries the line, so their composer counts it). No secrets.
 //       { en, byLang: { pa: … }, status: 'set'|'partial'|'empty', from,
 //         required, warn: null|{ level, gap, from }, daysLeft,
-//         automaticMissing, channels: [{ id, kind, include, owner, what }] }
+//         automaticMissing, testsMissing,
+//         channels: [{ id, kind, include, owner, what }] }
 //       and, for a manager or treasurer only (receipts' AGENT_ROLES):
 //       receiptsDiffer, receipts: { name, contact, tooLong } | null.
 //   site.authorized.fromReceipts   "Use that here": copies the receipts'
@@ -52,6 +53,19 @@ const automaticMissing = async (q, ws, from) => {
   } catch { return 0; }
 };
 
+// Test copies someone chose to send without the line since its date
+// (blast.test and media.test: a blast_test event with auth_missing and the
+// person who chose it). Counted apart from the automatic sends.
+const testsMissing = async (q, ws, from) => {
+  if (!from) return 0;
+  try {
+    return (await q.query(
+      `select count(*)::int as n from events where workspace_id = $1 and entity_type = 'blast_test'
+         and payload @> '{"auth_missing": true}'::jsonb and server_ts >= $2::date`, [ws, from],
+    )).rows[0].n;
+  } catch { return 0; }
+};
+
 // Mounted before the Website area's guard: every role reads it.
 export const mountAuthorized = (api) => {
   api.get('/site/authorized', async (c) => {
@@ -64,6 +78,7 @@ export const mountAuthorized = (api) => {
     const out = {
       en: a.en, byLang, tz: tz || 'America/Vancouver', status: a.status, from: need.from, required: a.required, warn: a.warn, daysLeft: need.daysLeft,
       automaticMissing: await automaticMissing(db, ctx.workspaceId, need.level === 'due' ? need.from : null),
+      testsMissing: await testsMissing(db, ctx.workspaceId, need.level === 'due' ? need.from : null),
       channels: CHANNEL_IDS.map((id) => ({ id, kind: CHANNELS[id].kind, include: CHANNELS[id].include, owner: CHANNELS[id].owner, what: CHANNELS[id].what })),
     };
     if (AGENT_ROLES.includes(ctx.role)) {
