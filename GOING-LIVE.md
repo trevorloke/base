@@ -5,25 +5,26 @@ step says where it happens and how to tell it worked. The longer
 explanations are in [TESTING.md](TESTING.md) (deploying, what to test by
 role) and [README.md](README.md) (how each part works).
 
-## 0 · Three environments
+## 0 · Four environments
 
 This is the one map of what runs where. The rest of this guide refers back
 to it.
 
 | Environment | Render service | Deploys from | Database | Address | What it is |
 |---|---|---|---|---|---|
-| **Staging** | `base-win-staging` | `main` | `base-win-staging-db` | `https://staging.base.win` | the sample campaign and the public demo; it says *Staging* on every screen |
+| **Staging** | `base-win-staging` | `main` | `base-win-staging-db` | `https://staging.base.win` | internal: the sample campaign, where every push to `main` is tried first; it says *Staging* on every screen |
+| **Demo** | `base-win-demo` | `production` | `base-win-demo-db` | `https://demo.base.win` | the public demo: the sample campaign on the release clients run, which the front page shows; no badge on its screens |
 | **Production**, one service per client | Imagine Surrey: `base-win` | `production` | `base-win-db` | `https://imaginesurrey.base.win` | the campaign's own desk, field app and website |
 | | a new client: `base-win-<name>` | `production` | `base-win-<name>-db` | `https://<name>.base.win` | the same, for that client alone (section 6) |
 | **Admin**, the control centre | `base-platform` | `production` | `base-platform-db` | `https://ops.base.win` | every campaign on one page, for base.win support (section 8) |
-| The front page | a static site, set up by hand in Render (it is not in `render.yaml`) | `main` | none | `https://base.win` | the page `apps/front/index.html`; it frames staging's demo |
+| The front page | a static site, set up by hand in Render (it is not in `render.yaml`) | `main` | none | `https://base.win` | the page `apps/front/index.html`; it frames the demo (`https://demo.base.win`) |
 
 Each address is a custom domain on its service (section 2). A service also
 keeps the address Render gave it, ending in `.onrender.com`.
 
 **How code moves.** Every merge to `main` deploys staging by itself. The
-front page deploys from `main` too. The control centre deploys from
-`production`, with the clients. To move it on:
+front page deploys from `main` too. The demo and the control centre deploy
+from `production`, with the clients. To move them on:
 GitHub → **Actions** → *Promote to production* → **Run workflow**. It
 promotes the exact commit staging runs now (or one you name), only after it
 has run on staging for 24 hours (shorter only with `soak_hours`, never below
@@ -33,9 +34,22 @@ for your approval in GitHub (the `production` environment), checks again,
 then fast-forwards the `production` branch. It never rewrites production.
 `docs/PROMOTE.md` is the checklist and the one-time set-up;
 `docs/ROLLBACK.md` says how to undo a release.
-Every client's production and the control centre deploy from that branch,
-so one promote updates every client and ops.base.win together. Only code
-moves this way, never data: each database stays where it is.
+Every client's production, the demo and the control centre deploy from that
+branch, so one promote updates every client, demo.base.win and ops.base.win
+together. Only code moves this way, never data: each database stays where it
+is. So the demo always shows the release clients run: a change being tried
+on staging is not on the demo until it is promoted.
+
+**Which is which.** Each server says its environment at `/api/health`
+(`"env"`): `staging`, `demo` or `production`. It is the one word in
+`BASE_ENV`, read exactly; a hosted server with the word missing or
+misspelled is treated as production, so the sample and the sign-in with no
+password stay off. Staging says *Staging* beside the campaign's name on
+every screen. The demo and production say nothing there. The demo's service
+was made by hand in Render on 2026-11-30 and is in `render.yaml` as it is
+there. Its `BASE_ENV` stays `staging` until the release that knows the
+word `demo` has been promoted; `docs/PROMOTE.md`, *The demo's name*, is the
+one-time step after that.
 
 **Before a promote, check Imagine Surrey's brand line.** Render →
 `base-win` → **Environment** must show `BASE_BRAND=imagine-surrey` (or
@@ -58,12 +72,21 @@ reads no secret and never connects to a campaign's database. Without the
 key it walks you through Render by hand, as before (section 8, *The Render
 key*).
 
-**Staging is public.** Anyone can open the demo on base.win, and is signed
-in as the sample campaign's manager. So staging never gets a real email,
-texting or payment key that can reach real people, and never a real list,
-whole or in part. Its keys are test keys, or left unset. Try a change on
+**Staging and the demo are open to anyone.** Anyone can open the demo on
+base.win, and is signed in as the sample campaign's manager. Staging is for
+us, but it has the same door: anyone with its address is signed in the same
+way. So neither ever gets a real email, texting or payment key that can
+reach real people, and never a real list, whole or in part. Their keys are
+test keys, or left unset; the demo has none set at all. Try a change on
 staging with the sample campaign's made-up people. Import only made-up
-files there.
+files there, and nothing on the demo.
+
+The server keeps these rules by the environment's name, the same for
+`staging` and `demo` and for no other (`server/lib/envname.js`): only there
+is the sample made, only there may base.win frame the app and
+`/api/auth/demo` sign a visitor in, and there nothing is ever sent to a
+campaign's own website and the public website is kept out of search
+engines. On production none of it is read, whatever the settings say.
 
 Everyone and everything in the sample is made up: the people's surnames,
 their house numbers (9900 to 9999, which no street in the sample has), the
@@ -71,33 +94,38 @@ opponents on the rating scale and their elector organizations
 (`server/lib/samplecast.js`). The street map is real: each person's dot sits
 in the middle of their street, on a piece of the City of Vancouver's street
 centreline (open data, under the Open Government Licence – Vancouver), never
-on a house. A check runs every
-day (GitHub → Actions → *Staging check*): it walks the demo as a visitor
-does, and opens an issue when it finds a real name, phone number, email
-address or link, or a live email or texting key.
+on a house. Two checks run every
+day (GitHub → Actions → *Staging check* and *Demo check*): each walks its
+server as a visitor does, and opens an issue when it finds a real name,
+phone number, email address or link, or a live email or texting key. The
+staging check is one of the checks Promote waits on. The demo check is not
+yet: it only opens its issue.
 
 **The sample makes itself again.** When a release carries a newer sample
 (`SAMPLE_VERSION` in `server/lib/samplecampaign.js`), staging drops the old
-one at its next start and makes the new one, by itself. It takes about a
+one at its next start and makes the new one, by itself; the demo does the
+same when that release is promoted. It takes about a
 minute (TESTING.md, *Staging*); a visitor in the demo meanwhile sees *The
-demo is being refreshed* and is signed back in when it is done. Staging
+demo is being refreshed* and is signed back in when it is done. Each
 does this only while its database holds one campaign and that campaign's
 first manager is the demo account. If not, it drops nothing, and its log
 says so. Then, and only then, set `BASE_SAMPLE_RESET` in Render
-(base-win-staging → Environment) to a new word: any word this database
+(base-win-staging → Environment, or base-win-demo → Environment) to a new
+word: any word that database
 hasn't seen, of your own invention (for example `fresh-2026-11`). Nobody
-issues it and it is not a secret. A new word drops everything in staging's
-database and makes the sample again.
+issues it and it is not a secret. A new word drops everything in that
+server's database and makes the sample again. It is read on staging and the
+demo only: on a client's server it does nothing.
 
 The same goes for map and translation keys (Google, Stadia, CARTO): every
-demo visitor would draw on them. Staging gets base.win's own key, with a
-daily ceiling set (`GOOGLE_TILES_DAILY_MAX`, `GOOGLE_PLACES_DAILY_MAX`), or
-none. Never a client's: a client's key goes on its production only, and is
-tried there with the team's own phones.
+demo visitor would draw on them. Staging and the demo get base.win's own
+key, with a daily ceiling set (`GOOGLE_TILES_DAILY_MAX`,
+`GOOGLE_PLACES_DAILY_MAX`), or none. Never a client's: a client's key goes
+on its production only, and is tried there with the team's own phones.
 
 **One client, one production.** Each client has one production service and
-one database, and they are that client's alone. There is one staging, and
-it is shared: it is base.win's, not any client's.
+one database, and they are that client's alone. There is one staging and
+one demo, and they are shared: they are base.win's, not any client's.
 
 **Before a Blueprint sync.** `render.yaml` is a Blueprint, and Render
 matches it to what you have by name. We have not seen Render's dashboard,
@@ -113,17 +141,20 @@ Blueprints. Each time, in this order:
 3. A sync applies the whole file, not only what changed. It makes
    `base-platform` and `base-platform-db` if they are missing (both paid),
    sets the plan of both campaign databases, sets each service's branch,
-   and sets every setting that has a value in `render.yaml`: staging's sample, `NODE_ENV`,
+   and sets every setting that has a value in `render.yaml`: staging's and
+   the demo's sample, `NODE_ENV`,
    `BASE_ENV` and the control centre's address. A client's own
    settings are `sync: false`, so a sync leaves them as they are in Render.
    Every setting is listed under its `BASE_` name. Each older name a
    service may still have is listed too, as `sync: false` with no value,
    so a sync neither removes it nor writes over its value (section 10).
 4. The name check. In Render, check the services are named exactly as
-   `render.yaml` names them: `base-win-staging`, `base-win` and, once it is
-   made (section 8), `base-platform`. Check the databases the same way:
-   `base-win-staging-db`, `base-win-db` and, once it is made,
-   `base-platform-db`.
+   `render.yaml` names them: `base-win-staging`, `base-win-demo`, `base-win`
+   and, once it is made (section 8), `base-platform`. Check the databases
+   the same way: `base-win-staging-db`, `base-win-demo-db`, `base-win-db`
+   and, once it is made, `base-platform-db`. For the demo's database, check
+   its plan too: `render.yaml` says `basic-1gb`, and a sync sets the plan
+   it says.
 5. Staging's Render address (top of its page in Render) still carries the
    name the service had when it was made; Render can never change that
    address, and nothing needs it changed (section 10, item 6). If a
@@ -174,14 +205,16 @@ write over (`server/test/release-settings.test.js`).
    the Blueprint → **Manual Sync**. Either way the name check in section 0
    comes first. If none is listed, the services were made by hand, and the
    change is made by hand in Render too. `render.yaml` holds
-   `base-win-staging` (from `main`), `base-win` (from `production`) and
-   `base-platform` (from `production`), each with its own database.
+   `base-win-staging` (from `main`), and `base-win-demo`, `base-win` and
+   `base-platform` (each from `production`), each with its own database.
 2. Wait for the deploy, then open the service's health page:
    `https://staging.base.win/api/health` or
    `https://imaginesurrey.base.win/api/health`. Staging's answer includes
    `"ok":true`, `"env":"staging"`, `"organization":"Sample Campaign"`,
    `"store":"postgres"` and `"tzdataCurrent":true`; production's says
-   `"env":"production"` and `"organization":"Imagine Surrey"`.
+   `"env":"production"` and `"organization":"Imagine Surrey"`. The demo's
+   (`https://demo.base.win/api/health`) reads like staging's, with
+   `"env":"demo"` once its name is set (section 0, *Which is which*).
    `"store":"postgres"` means the service is using its Render database. On
    Render a campaign's service with no database address does not start, and
    its log says why.
@@ -217,10 +250,11 @@ write over (`server/test/release-settings.test.js`).
 
 | Address | Render service | What it serves |
 |---|---|---|
-| `staging.base.win` | `base-win-staging` | the sample campaign and the public demo |
+| `staging.base.win` | `base-win-staging` | internal: the sample campaign, on every push to `main` |
+| `demo.base.win` | `base-win-demo` | the public demo: the sample campaign, on the release clients run |
 | `imaginesurrey.base.win` | `base-win` | Imagine Surrey: the staff and volunteer app, the public forms, and the website under `/site/` |
 | `ops.base.win` | `base-platform` | the control centre |
-| `base.win` (and `www.base.win`, which sends people on to it) | the front page (a static site) | the page people see first, with staging's demo in it |
+| `base.win` (and `www.base.win`, which sends people on to it) | the front page (a static site) | the page people see first, with the demo (`demo.base.win`) in it |
 | `imaginesurrey.ca`, `www.imaginesurrey.ca`, once the campaign moves its website onto base.win | `base-win`, with `BASE_SITE_DOMAIN` (below) | the website made under **Website** in the admin, at `/`; nothing of the app answers there |
 
 Each one is added under that service's **Settings → Custom Domains**, with
@@ -228,7 +262,9 @@ a CNAME at the registrar pointing at the address Render shows (for bare
 `base.win`, the record Render shows for a root domain). Render issues the
 certificates. On 2026-11-24 `staging.base.win`, `imaginesurrey.base.win`
 and `base.win` were answering; `ops.base.win` was not set up yet (section
-8, *First time*).
+8, *First time*). `demo.base.win` was added on 2026-11-30: a CNAME for
+`demo` at the registrar, pointing at `base-win-demo.onrender.com`, and it
+was answering that day.
 
 Imagine Surrey's app also has an older address under `imaginesurrey.ca`,
 from before the rename; it is the one listed in `base-win`'s `APP_HOSTS`
@@ -369,8 +405,8 @@ the map's check says *Map area: Not set*.
 
 | Variable | Set it to | Needed for |
 |---|---|---|
-| `BASE_ENV` | `staging` on the staging service, `production` on production (set by `render.yaml`) | the *Staging* badge; `/api/health` |
-| `BASE_FRAME_HOSTS`, `BASE_DEMO_EMAIL`, `BASE_SAMPLE`, `BASE_SAMPLE_RESET` | staging only, and ignored on production: the sites that may frame the app; the account every demo visitor is signed in as at `/api/auth/demo`; `vancouver` to make the sample campaign on an empty database, and again by itself when a release carries a newer sample; and a new word of your own invention to drop everything in staging's database and make the sample again (only when the log asks for it: section 0) | the demo on the base.win website (`server/lib/demo.js`, `server/lib/samplecampaign.js`). Anyone who opens the demo can do whatever the demo account can, so that server holds the sample campaign and nobody real |
+| `BASE_ENV` | `staging` on the staging service, `demo` on the demo's (`staging` there until the release that reads `demo` is promoted: `docs/PROMOTE.md`), `production` on production (set by `render.yaml`) | `/api/health`; the *Staging* badge, on staging only |
+| `BASE_FRAME_HOSTS`, `BASE_DEMO_EMAIL`, `BASE_SAMPLE`, `BASE_SAMPLE_RESET` | staging and the demo only, and ignored on production: the sites that may frame the app; the account every demo visitor is signed in as at `/api/auth/demo`; `vancouver` to make the sample campaign on an empty database, and again by itself when a release carries a newer sample; and a new word of your own invention to drop everything in that server's database and make the sample again (only when the log asks for it: section 0) | the demo on the base.win website (`server/lib/demo.js`, `server/lib/samplecampaign.js`). Anyone who opens the demo can do whatever the demo account can, so that server holds the sample campaign and nobody real |
 | `BASE_ORG_NAME`, `BASE_JURISDICTION`, `BASE_TZ`, `BASE_CITY`, `BASE_SLATES`, `BASE_CANDIDATES` | the campaign (README → *One deployment per client*) | the name the first sign-up sets up, the contribution rules, the campaign's day, addresses, the slates a gift can go to, the rating scale's first candidates |
 | `BASE_PUBLIC_URL` | the service's own address from section 0: `https://imaginesurrey.base.win` (staging: `https://staging.base.win`) | every link in an email: invites, unsubscribe, receipts, password links (Forgot password is off without it); calendar links and files |
 | `RESEND_API_KEY`, `MAIL_FROM` | from Resend; `Imagine Surrey <team@imaginesurrey.ca>` on the campaign's domain (Settings → Services → Email → *Sending domain* walks through its DNS records). Staging: a test key or unset, never a client's (section 0) | email; without it invites are shown to copy and sends wait as *queued* |
@@ -904,7 +940,7 @@ code names no client.
    No git and nothing to hash (`apps/platform/README.md`).
 2. **Invite the first manager** there opens the new desk and invites them.
 3. One `main` serves everyone: a change lands on staging, and *Promote to
-   production* moves it to every client's production at once. A client
+   production* moves it to every client's production, and the demo, at once. A client
    that must stay on an older version is a second `production-<name>`
    branch for its production service — avoid it unless they ask.
 
@@ -1232,6 +1268,7 @@ outside Render, so you hear about it even when Render does not, on:
 
 - `https://imaginesurrey.base.win/api/health`
 - `https://staging.base.win/api/health`
+- `https://demo.base.win/api/health`
 - `https://ops.base.win/healthz`
 
 Add `https://<name>.base.win/api/health` for each new client. A campaign's
@@ -1345,7 +1382,8 @@ The owner's to-do:
    the website is ever deployed there first; that copy reads both names.
 5. **Names that are not in the code.** Render already calls the services
    `base-win`, `base-win-staging` and `base-platform`, and the databases
-   `base-win-db`, `base-win-staging-db` and `base-platform-db`. Check three
+   `base-win-db`, `base-win-staging-db` and `base-platform-db` (the demo's,
+   `base-win-demo` and `base-win-demo-db`, were made under those names). Check three
    places we could not see, and rename any that still use the product's
    first name: the Render Blueprint or project that groups them; any Render
    environment group; the Google Cloud project and its OAuth app.

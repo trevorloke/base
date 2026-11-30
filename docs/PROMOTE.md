@@ -6,6 +6,23 @@ staging for a full day and you have approved it in GitHub. The rules are in
 `scripts/release-gate.mjs`; Promote is `.github/workflows/promote.yml`.
 Undoing a release is in [ROLLBACK.md](ROLLBACK.md).
 
+## What Promote moves: four environments
+
+| Environment | Deploys from | Address | Who it is for |
+|---|---|---|---|
+| **Staging** (`base-win-staging`) | `main`, every push | `https://staging.base.win` | us: where a release soaks before Promote. `BASE_ENV=staging`, with the *Staging* badge |
+| **Demo** (`base-win-demo`) | `production` | `https://demo.base.win` | the public: the sample campaign the front page shows. `BASE_ENV=demo`, no badge |
+| **Production** (`base-win`, and one `base-win-<name>` per client) | `production` | `https://<client>.base.win` | each client's own campaign. `BASE_ENV=production` |
+| **Admin** (`base-platform`) | `production` | `https://ops.base.win` | base.win support: the control centre |
+
+Promote moves the `production` branch, and three of the four deploy from
+it: every client, the demo and the control centre change together, a few
+minutes after you approve. Staging does not move: it already runs the
+commit. The demo holds only the made-up sample, so a promote can never
+show a visitor a client's data; what it does show them is the new release,
+at the same moment clients get it. The map of all four is GOING-LIVE.md,
+section 0.
+
 ## Once, before the first Promote (about 5 minutes)
 
 1. **Make the `production` environment, with you as the approver.**
@@ -25,6 +42,36 @@ Undoing a release is in [ROLLBACK.md](ROLLBACK.md).
    set `BASE_PUBLIC_URL` to `https://staging.base.win`, and remove the same
    setting under its older name if it is there. Until then the staging check prints it as one
    `OWNER` line. It holds nothing up.
+
+## The demo's name (once, after the first Promote that carries it)
+
+`base-win-demo` deploys from `production`, so it runs the release clients
+run. Its own name, `BASE_ENV=demo`, is read only by the release that added
+it. On the release before, `demo` is not a name: the server is treated as
+production, and the sample campaign and the demo's sign-in turn off. So
+the demo keeps `BASE_ENV=staging` until that release is promoted, and the
+order is:
+
+1. Promote, as every week. Open `https://demo.base.win/api/health`: its
+   `commit` is the new one, and `env` still reads `staging`.
+2. Render → `base-win-demo` → **Environment**: change `BASE_ENV` from
+   `staging` to `demo`, and save. Render deploys it again by itself.
+3. Change the same line in `render.yaml` (the `base-win-demo` block:
+   `BASE_ENV`, `value: demo`), in a pull request. Until this merges, a
+   Blueprint sync would write `staging` back; that is safe (both names hold
+   the sample), and the badge would show again.
+4. Confirm: `https://demo.base.win/api/health` says `"env":"demo"`, and
+   `https://demo.base.win/api/auth/demo` still signs you in as the sample
+   campaign's manager, with no *Staging* badge beside the campaign's name.
+
+Never change it before the promote: on the older release it turns the
+sample and the demo's sign-in off. If it was changed too early, change it
+back to `staging`; nothing is lost, the sample is still in the demo's
+database.
+
+The same in reverse: if `base-win-demo` is ever rolled back in Render to a
+release from before this one ([ROLLBACK.md](ROLLBACK.md)), set its
+`BASE_ENV` back to `staging` first.
 
 ## What Promote checks
 
@@ -111,6 +158,9 @@ or `null`. The note merges as the last merge before Wednesday 15:00.
 - [ ] 30 minutes later: Imagine Surrey's desk and
       `https://imaginesurrey.base.win/api/health` (its `commit` is the new
       one). Nothing red.
+- [ ] The demo moved with it: `https://demo.base.win/api/health` shows the
+      same `commit`, and base.win's front page still opens the demo signed
+      in.
 
 **Never:**
 - Promote after Friday noon, on a weekend, or from Dec 19 to Jan 4, except

@@ -176,12 +176,15 @@ once more on a quiet one before reading anything into it.
 
 ## 2 · Deploy for the team (Render)
 
-The repo's `render.yaml` is a Blueprint for the three environments
+The repo's `render.yaml` is a Blueprint for the four environments
 (GOING-LIVE.md, section 0): **base-win-staging** from `main`, the one
-shared staging at `https://staging.base.win`; **base-win** from
+shared staging at `https://staging.base.win`, internal, where every push to
+`main` is tried; **base-win-demo** from `production`, the public demo at
+`https://demo.base.win`; **base-win** from
 `production`, Imagine Surrey's production at
-`https://imaginesurrey.base.win`; and **base-platform**, the control
-centre at `https://ops.base.win`. Each has its own managed Postgres
+`https://imaginesurrey.base.win` (one such service per client); and
+**base-platform**, the control centre (admin) at `https://ops.base.win`,
+from `production` too. Each has its own managed Postgres
 database (what Render keeps as backups depends on the plan: GOING-LIVE.md,
 *Getting data back*). Every setting below, and where its key comes from:
 INTEGRATIONS.md.
@@ -194,7 +197,8 @@ INTEGRATIONS.md.
    name check there. A sync applies the whole file. If none is listed, the
    services were made by hand: do not make a new Blueprint over them
    without that name check. `render.yaml` holds `base-win-staging` +
-   `base-win-staging-db`, `base-win` + `base-win-db` and `base-platform` +
+   `base-win-staging-db`, `base-win-demo` + `base-win-demo-db`, `base-win` +
+   `base-win-db` and `base-platform` +
    `base-platform-db` (paid plans — check Render’s current pricing).
 2. In the `base-win` service → **Environment**, set:
 
@@ -202,7 +206,7 @@ INTEGRATIONS.md.
 |---|---|---|
 | `BASE_PUBLIC_URL` | your address, e.g. `https://imaginesurrey.base.win` — used in invite and unsubscribe links | **yes** |
 | `BASE_ORG_NAME`, `BASE_JURISDICTION`, `BASE_TZ`, `BASE_CITY`, `BASE_SLATES` | the campaign this deployment runs for (README → *One deployment per client*) | set them before the first sign-in |
-| `BASE_ENV` | `staging` on the test environment: a *Staging* badge on every screen | **yes**, on staging |
+| `BASE_ENV` | `staging` on the test environment: a *Staging* badge on every screen. `demo` on the public demo: the same sample and the same rules, and no badge. `production` on a client's | **yes**, on staging and the demo |
 | `RESEND_API_KEY`, `MAIL_FROM` | real email (invites, newsletters, press, shift alerts) | optional — without it, sends are saved as *queued* and invite links are shown to copy |
 | `RESEND_WEBHOOK_SECRET` | bounces, spam complaints and "delivered" back from Resend (INTEGRATIONS.md; SendGrid: `MAIL_PROVIDER`, `SENDGRID_API_KEY`, `SENDGRID_WEBHOOK_PUBLIC_KEY`) | optional — without it a send says *sent* and a dead address is tried again next time |
 | `MAILCHIMP_API_KEY` | *Send to Mailchimp* on a list, unsubscribes kept in step both ways (INTEGRATIONS.md; `MAILCHIMP_AUDIENCE_ID` for an account with several audiences, `MAILCHIMP_WEBHOOK_SECRET` to check its webhook's signature) | optional — without it the button is not there |
@@ -220,9 +224,13 @@ section 10).
 The whole order of things, from deploy to the public link, is in
 [GOING-LIVE.md](GOING-LIVE.md).
 
-Staging is the public demo: its email, texting and payment keys are test
-keys or unset, never a client's, and it never holds a real list
-(GOING-LIVE.md, section 0). Import only made-up files there. Where a check below is run with `BASE_PATH`
+Staging is where a change is tried; the demo (`https://demo.base.win`) is
+what the public sees, on the release clients run. Both are open to anyone
+through the same door (`/api/auth/demo`), so on both the email, texting and
+payment keys are test keys or unset, never a client's, and neither ever
+holds a real list
+(GOING-LIVE.md, section 0). Import only made-up files on staging, and
+nothing on the demo. Where a check below is run with `BASE_PATH`
 (under a client's path, `/imaginesurrey` or `/x`), it covers the door
 (`apps/door`), an option nobody uses today: every service runs at its
 address's root.
@@ -230,7 +238,10 @@ address's root.
 ### Staging's sample
 
 Everyone and everything in staging's sample is made up
-(`server/lib/samplecast.js`); only the street map is real.
+(`server/lib/samplecast.js`); only the street map is real. The demo
+(`BASE_ENV=demo`) holds the same sample, made the same way in its own
+database, when the release that carries it is promoted: what is said of
+staging below is true of the demo too, on its own service (`base-win-demo`).
 
 - **Where the dots go.** Each person's dot is on their street's centreline,
   in the roadway, not on a lot. The 20 street pieces come from the City of
@@ -271,12 +282,20 @@ Everyone and everything in staging's sample is made up
   → Environment) to a new word of your own (GOING-LIVE.md, section 0).
 - **Your own account on staging.** The sign-in page sends everyone into the
   demo. Open `/login?stay=1` to sign in with your own email and password.
-- **The daily check.** GitHub → Actions → *Staging check* walks the demo
+- **The daily check.** GitHub → Actions → *Staging check* walks staging
   every day, and by hand with **Run workflow**. It fails, and opens one
   issue, when it finds a real name, phone, email or link, an old sample,
   a sample person's dot more than 5 m off their street, or a live email or
   texting key. By hand, against any address:
   `node scripts/staging-check.mjs https://staging.base.win`.
+  *Demo check* is the same walk of `https://demo.base.win`, every day, run
+  from the `production` branch the demo deploys from; it opens its own
+  issue. Promote waits on the staging check, and not yet on the demo's.
+- **The demo on your computer.** As above with `BASE_ENV=demo`: the same
+  sample and the same sign-in, with no *Staging* badge. `node --test
+  server/test/demo-env.test.js` checks the sample and the sign-in on demo and
+  that both stay off on production; `node scripts/e2e-suites.mjs run
+  e2e-demo-env` looks at the screens in a browser.
 - **On your computer.** The same server as staging, in memory:
   `BASE_ENV=staging BASE_BRAND=base BASE_SAMPLE=vancouver
   BASE_DEMO_EMAIL=demo@base.win BASE_ORG_NAME="Sample Campaign"

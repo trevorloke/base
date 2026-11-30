@@ -20,6 +20,7 @@ import { setting } from '@base-win/shared/old-names';
 import { Hono } from 'hono';
 import { readFile } from 'node:fs/promises';
 import { presetCandidates } from '@base-win/shared/scale';
+import { onSampleEnv } from './envname.js';
 import IMAGINE_SURREY from '../presets/imagine-surrey/index.js';
 
 const deepFreeze = (v) => {
@@ -57,12 +58,13 @@ const NEUTRAL = deepFreeze({
 //   BASE_BRAND   base, or a preset's name (imagine-surrey). Any case.
 // Unset, or a word that names nothing, is base — with one exception, kept so
 // that a server set up before this setting existed does not change under its
-// campaign: a server that is not staging and is named exactly as a preset's
-// campaign ("Imagine Surrey") still gets that preset, and its log says to
-// set the brand (brandNote). Staging is never worked out to a preset.
+// campaign: a server that is not staging or the demo and is named exactly as
+// a preset's campaign ("Imagine Surrey") still gets that preset, and its log
+// says to set the brand (brandNote). Staging and the demo are never worked
+// out to a preset (lib/envname.js).
 const typed = (env) => String(setting('BASE_BRAND', env) || '').trim().toLowerCase();
 const byName = (env) => {
-  if (String(setting('BASE_ENV', env) || '').trim() === 'staging') return null;
+  if (onSampleEnv(env)) return null;
   const name = String(setting('BASE_ORG_NAME', env) || '').trim();
   if (!name) return null;
   return PRESET_KEYS.find((k) => PRESETS[k].orgNames.includes(name)) || null;

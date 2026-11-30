@@ -11,8 +11,8 @@
 //              events, contacts or gifts; any CREATE INDEX on a table the
 //              same change does not create; any DROP. Shipped only through
 //              the Tuesday lane, one a week. Not counted: tests; comment
-//              lines; staging-only code that never runs on a client's server
-//              (server/lib/samplecampaign.js, guarded by BASE_ENV=staging);
+//              lines; sample-only code that never runs on a client's server
+//              (server/lib/samplecampaign.js, guarded by BASE_ENV=staging or demo);
 //              and the control centre's own database (apps/platform), which
 //              holds no client's people and is gated by Promote ops from W2.
 //

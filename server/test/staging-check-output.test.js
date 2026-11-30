@@ -201,6 +201,73 @@ test('staging’s own address still on its old name is one owner step: printed, 
   assert.doesNotMatch(out, /FAIL/);
 });
 
+// ── The demo (demo.base.win): the same walk and the same rules ──
+// .github/workflows/demo-check.yml runs it daily. BASE_ENV there is "demo"
+// ("staging" until the release that reads the name is promoted): both are
+// names that hold the sample, so both pass; production never does.
+const saying = (env) => ({ '/api/health': [200, { env, commit: SHA.slice(0, 7), sha: SHA, address: null }] });
+
+test('the check walks the demo too: env "demo" passes, and its lines say the demo', async () => {
+  const { code, out } = await runCheck(cleanStaging(saying('demo')));
+  assert.equal(code, 0, out.slice(-1500));
+  assert.match(out, /^the demo: commit 34a4194, build unknown, env demo$/m);
+  assert.deepEqual(resultOf(out), { sha: SHA, commit: '34a4194', code: 0, content: 0, setting: 0, owner: 0, notes: 0 });
+  const staging = await runCheck(cleanStaging());
+  assert.match(staging.out, /^staging: commit 34a4194, build unknown, env staging$/m);
+});
+
+test('a server that says production, or nothing, is a code finding: the check is only for staging and the demo', async () => {
+  for (const env of ['production', 'local', 'Demo', undefined]) {
+    const { code, out } = await runCheck(cleanStaging(saying(env)));
+    assert.equal(code, 1, String(env));
+    assert.ok(out.includes(`FAIL  /api/health says env ${env}, not staging or demo [code]`), out.slice(0, 600));
+    assert.equal(resultOf(out).code, 1);
+  }
+});
+
+test('a live email or texting key on the demo is a setting finding that names the demo’s service', async () => {
+  const { code, out } = await runCheck(cleanStaging({ ...saying('demo'), '/api/senders': [200, { system: true }], '/api/texting/settings': [200, { sms: true, voice: true }] }));
+  assert.equal(code, 1);
+  assert.deepEqual([resultOf(out).setting, resultOf(out).code, resultOf(out).content], [1, 0, 0]);
+  assert.match(out, /FAIL {2}the demo has an email key \(a system sender is set up\), a texting key \(texting is on\), a calling key \(calls are on\): any demo visitor could email or text real people\. Unset it in Render → base-win-demo → Environment/);
+  // Staging's own line still names staging's service.
+  const staging = await runCheck(cleanStaging({ '/api/senders': [200, { system: true }] }));
+  assert.match(staging.out, /FAIL {2}staging has an email key \(a system sender is set up\): any demo visitor could email or text real people\. Unset it in Render → base-win-staging → Environment/);
+});
+
+test('the demo’s own address set to another name is its owner step, on the demo’s service', async () => {
+  const { code, out } = await runCheck(cleanStaging({
+    '/api/health': [200, { env: 'demo', commit: SHA.slice(0, 7), sha: SHA, address: 'https://base-win-demo.onrender.com' }],
+  }));
+  assert.equal(code, 0, out.slice(-1500));
+  assert.equal(resultOf(out).owner, 1);
+  assert.match(out, /OWNER the demo’s own address is set to base-win-demo\.onrender\.com, not 127\.0\.0\.1:\d+: Render → base-win-demo → Environment → BASE_PUBLIC_URL = http:\/\/127\.0\.0\.1:\d+/);
+});
+
+test('demo-check.yml: daily and by hand, the demo’s address, the release the demo runs, one issue when it fails, and no status the gate reads', () => {
+  const flow = readFileSync(new URL('../../.github/workflows/demo-check.yml', import.meta.url), 'utf8');
+  assert.match(flow, /^name: Demo check$/m);
+  assert.match(flow, /schedule:\n\s+- cron: '\d+ \d+ \* \* \*'/);
+  assert.match(flow, /workflow_dispatch:/);
+  assert.match(flow, /ref: production\b/, 'the demo runs the production branch: it is walked with that release’s own check');
+  assert.match(flow, /shell: bash\n(?:.*\n)*?\s+run: node scripts\/staging-check\.mjs https:\/\/demo\.base\.win \| tee demo-check\.txt/, 'bash, so a failing check fails the step through tee');
+  assert.match(flow, /if: failure\(\)/);
+  assert.match(flow, /labels: 'demo-check'/);
+  assert.match(flow, /labels: \['demo-check'\]/);
+  // It never writes the commit status Promote's gate reads for staging, and never asks for more than it needs.
+  assert.doesNotMatch(flow, /commit-status|statuses:/);
+  assert.match(flow, /permissions:\n {2}contents: read\n {2}issues: write\n/);
+  assert.doesNotMatch(flow, /STAGING_TEST_KEYS/, 'no key is wanted on the demo, test or live');
+  // Plain YAML like the other workflows: no tab, no expression inside a command, and it pushes nothing.
+  assert.ok(!flow.includes('\t'));
+  assert.doesNotMatch(flow, /\$\{\{/);
+  assert.doesNotMatch(flow, /git push/);
+  // The staging check is as it was: its own address, its own status.
+  const staging = readFileSync(new URL('../../.github/workflows/staging-check.yml', import.meta.url), 'utf8');
+  assert.match(staging, /run: node scripts\/staging-check\.mjs https:\/\/staging\.base\.win \| tee staging-check\.txt/);
+  assert.match(staging, /node scripts\/commit-status\.mjs staging-check staging-check\.txt/);
+});
+
 test('the door failing prints RESULT with no commit, so the workflow reads staging’s commit itself', async () => {
   const { code, out } = await runCheck(fakeStaging(false));
   assert.equal(code, 1);

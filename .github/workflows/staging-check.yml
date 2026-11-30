@@ -1,5 +1,6 @@
-# The daily staging check (scripts/staging-check.mjs): staging is the public
-# demo, so everything on it must be made up. Each day, and whenever it is
+# The daily staging check (scripts/staging-check.mjs): staging is open to
+# anyone, like the public demo (demo-check.yml walks that one the same
+# way), so everything on it must be made up. Each day, and whenever it is
 # run by hand (Actions → Staging check → Run workflow), it walks
 # https://staging.base.win as a demo visitor and fails when something real
 # is there, the sample is not the current one, or a live email or texting
