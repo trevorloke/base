@@ -44,6 +44,10 @@ before(async () => {
       where h % 3 = 0`,
     [ws],
   );
+  // The planner's figures for the list as it now is (autovacuum's, after
+  // inserts this size): on a database a run before this one used (test:pg
+  // --twice) they would still describe that run's campaign.
+  for (const t of ['persons', 'contacts']) await db.query(`analyze ${t}`);
   // Forty turfs, eight rows of five, each a six-cornered block.
   for (let i = 0; i < 8; i += 1) {
     for (let j = 0; j < 5; j += 1) {

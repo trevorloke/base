@@ -21,6 +21,11 @@ const COUNT_MS = Number(process.env.AUDIENCE_COUNT_MS) || 15_000;
 
 let db, mgr, ws, ctx;
 const ids = {};
+// Other campaigns' people in the same table (a run before this one on the
+// same database, test:pg --twice): then "added since" may be found through
+// the campaign's own index, which leaves out half the table at once, rather
+// than through the BRIN index on when people were added.
+let others = false;
 const ok = (r) => { assert.equal(r.status, 200, JSON.stringify(r.json)?.slice(0, 300)); return r.json; };
 // This year in the campaign's own calendar, as the rules count it.
 const year = Number(todayOf({}).slice(0, 4));
@@ -40,6 +45,11 @@ before(async () => {
        from generate_series(1, $2::int) g`,
     [ws, PEOPLE],
   );
+  // The planner's figures for the list as it now is (autovacuum's, after an
+  // insert this size): on a database a run before this one used (test:pg
+  // --twice) they still describe that run's campaign, this one reads as
+  // nearly empty, and the ties below are joined row by row — for ever.
+  await db.query('analyze persons');
   // Every fortieth person gave last year; every eightieth this year too.
   await db.query(
     `insert into gifts (id, workspace_id, person_id, amount_cents, date, method)
@@ -113,6 +123,7 @@ before(async () => {
   );
   ids.knower = (await db.query('select person_a as id from relationships where workspace_id = $1 order by id limit 1', [ws])).rows[0].id;
   for (const t of ['persons', 'gifts', 'member_terms', 'contacts', 'survey_responses', 'shifts', 'shift_assignments', 'list_members', 'relationships', 'volunteer_roles']) await db.query(`analyze ${t}`);
+  others = Boolean((await db.query('select 1 from persons where workspace_id <> $1 limit 1', [ws])).rows[0]);
 });
 
 // Each rule, the table it reads beside persons, and the index that finds it there.
@@ -126,7 +137,7 @@ const RULES = () => [
   ['answer', { answer: `${ids.question}:Transit` }, /survey_responses_question_idx/],
   ['shift=came:30', { shift: 'came:30' }, /sassign_ws_person_idx|sassign_ws_shift_idx|shift_assignments_shift_id_person_id_key/],
   ['shift=missed:30', { shift: 'missed:30' }, /sassign_ws_person_idx|sassign_ws_shift_idx|shift_assignments_shift_id_person_id_key/],
-  ['since', { since: new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10) }, /persons_created_brin_idx/],
+  ['since', { since: new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10) }, others ? /persons_created_brin_idx|persons_ws_\w+_idx/ : /persons_created_brin_idx/],
   ['list (a saved filter)', { list: ids.ones }, /persons_/],
   ['notlist (a saved filter)', { notlist: ids.ones }, /persons_/],
   ['list (hand-picked)', { list: ids.picked }, /list_members_pkey/],
