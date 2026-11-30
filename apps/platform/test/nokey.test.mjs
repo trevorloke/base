@@ -12,6 +12,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { freshApp, setUp, baseEnv } from './helpers.mjs';
+import { running } from '../../../server/lib/running.js';
 
 const RENDER_SETTINGS = ['RENDER_API_KEY', 'RENDER_SERVICE_ID', 'OPS_RENDER_API', 'RENDER'];
 const noKey = () => { baseEnv(); for (const k of RENDER_SETTINGS) delete process.env[k]; };
@@ -82,5 +83,5 @@ test('with no key, every /render route is Not found and the menu has no Render',
     assert.doesNotMatch(body, /href="\/render"/, `${path}: no Render in the menu`);
     assert.doesNotMatch(body, /\/render\b/, `${path}: no link to a Render page`);
   }
-  assert.deepEqual(await (await op.b.get('/healthz')).json(), { ok: true, db: 'ok' }, '/healthz says nothing about Render');
+  assert.deepEqual(await (await op.b.get('/healthz')).json(), { ok: true, db: 'ok', ...running() }, '/healthz says nothing about Render');
 });

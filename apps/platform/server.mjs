@@ -35,10 +35,12 @@ const STATIC = {
 export const makeApp = ({ db, fetcher, render, waits } = {}) => {
   const app = new Hono();
   app.use('*', headers);
-  // Any host: the platform's own health check (Render's), nothing else.
+  // Any host: the platform's own health check (Render's), nothing else, and
+  // which commit it runs since when (server/lib/running.js; GATE.md 3.1), so
+  // a release can be seen landing here as on every campaign's server.
   app.get('/healthz', async (c) => {
     const ok = await dbAnswers(db);
-    return c.json({ ok, db: ok ? 'ok' : 'not reachable' }, ok ? 200 : 503);
+    return c.json({ ok, db: ok ? 'ok' : 'not reachable', ...cfg().running }, ok ? 200 : 503);
   });
   app.use('*', hostSplit);
   for (const [path, [type, body]] of Object.entries(STATIC)) {

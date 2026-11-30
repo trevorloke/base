@@ -25,6 +25,7 @@ import { makeApp } from '../server.mjs';
 import { WRITABLE, writableFor, neededFor } from '../render-guard.mjs';
 import { pubkeyValue } from '../keys.mjs';
 import { settingNames } from '../../../shared/old-names.js';
+import { running } from '../../../server/lib/running.js';
 
 const copy = (x) => JSON.parse(JSON.stringify(x));
 const ofOthers = (world, mine) => copy({
@@ -124,7 +125,7 @@ test('N3: Campaigns, a campaign, the log, base.win’s key, the health checks an
   makeApp({ db: r.db, render: r.render });
   await new Promise((res) => setTimeout(res, 50));
   assert.deepEqual(r.calls(), [], 'no request to Render');
-  assert.deepEqual(await (await r.b.get('/healthz')).json(), { ok: true, db: 'ok' }, '/healthz says nothing about Render');
+  assert.deepEqual(await (await r.b.get('/healthz')).json(), { ok: true, db: 'ok', ...running() }, '/healthz says nothing about Render');
   // The health checks themselves carry nothing of Render's.
   assert.ok(r.asked.length >= 8 && r.asked.every((url) => /\/api\/health$/.test(url)));
   assert.deepEqual(r.world.forbidden, []);
