@@ -38,9 +38,12 @@ after(async () => {
   // is one connection; over the wire (test:pg) PGlite's socket server is one
   // session whatever connects to it, so the setting would outlive this file
   // and a second run over the same database (--twice) couldn't even make
-  // its tables. (Test 3 closed this file's own pool over the wire.)
-  const d = process.env.DATABASE_URL ? await freshDb() : db;
-  await d.query('set default_transaction_read_only = off').catch(() => {});
+  // its tables.
+  // A plain connection of the script's own: the server's would make its
+  // tables first, and can't while the setting is on.
+  if (!process.env.DATABASE_URL) { await q('set default_transaction_read_only = off').catch(() => {}); return; }
+  const c = await connectPg(process.env.DATABASE_URL);
+  try { await c.query('set default_transaction_read_only = off'); } finally { await c.end(); }
 });
 
 test('counts per table and column, only where the word is', async () => {
