@@ -8,7 +8,7 @@
 //                          Basement suite, Coach house…); people can still
 //                          type anything
 import { createElement } from 'react';
-import { SUITE_TYPED, doorLine } from '../../../shared/units.js';
+import { SUITE_TYPED, doorLine } from '@base-win/shared/units';
 
 // (A row the server sends with place 'house' — a door at a house with
 // suites — reads as the map, the walk list and the profile read it:

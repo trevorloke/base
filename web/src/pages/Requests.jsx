@@ -16,7 +16,7 @@ import { NeedsSignalLine, NoSignal, noSignal, useOnline } from '../components/No
 import { KIND_WORDS } from '../components/RequestAsk.jsx';
 import './shifts.css';
 import './requests.css';
-import { doorLine } from '../../../shared/units.js';
+import { doorLine } from '@base-win/shared/units';
 
 const dialable = (phone) => String(phone || '').replace(/\s*(?:ext\.?|x|#).*$/i, '').replace(/[^\d+]/g, '');
 const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || '';
@@ -32,7 +32,7 @@ const when = (iso) => {
   return `${day.replace(/\.$/, '')} ${time}`;
 };
 // "Unit 4 · 7231 132 St", as every screen says a door (shared/units.js doorLine).
-const placeOf = (p) => (p.address ? doorLine(p, 'door') : '');
+const placeOf = (p) => (p.address ? doorLine(p) : '');
 
 function Back() {
   const from = useLocation().state?.from;

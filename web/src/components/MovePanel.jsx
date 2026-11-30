@@ -36,12 +36,13 @@ import { usePersonSearch } from './usePersonSearch.js';
 import { queuedSaid } from './queued.js';
 import './move.css';
 import { UnitSuggestions } from './people.js';
-import { doorLine } from '../../../shared/units.js';
+import { doorLine } from '@base-win/shared/units';
 
 const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || '';
 // "Unit 4 · 13450 104 Ave", "Basement suite · 10388 134 St" — the door line
-// as every screen writes it (shared/units.js doorLine).
-const lineOf = (a) => (a?.address ? doorLine(a, 'door') : '');
+// as every screen writes it (shared/units.js doorLine; "Suite B" when the
+// person's row says their door is at a house).
+const lineOf = (a) => (a?.address ? doorLine(a) : '');
 const OFFICE = 'The office will finish this one — thanks';
 const OFFICE_MS = 4000;
 

@@ -10,14 +10,12 @@
 // persons.address stays the whole civic line — everything that reads,
 // geocodes, matches or shows an address is unchanged — and house_number is
 // the number on its own, for the door card and the lists.
+// Street types that may follow a street's own number ("104 Ave", "132 St"),
+// and directions: the one list, kept with the door parser (shared/units.js).
+import { STREET_TYPES, DIRECTIONS } from '../../shared/units.js';
+
 const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const HOUSE_RE = /^(\d+[A-Za-z]?(?:-\d+[A-Za-z]?)?)\s+(.+)$/;
-// Street types that may follow a street's own number ("104 Ave", "132 St").
-const STREET_TYPES = new Set(['ave', 'avenue', 'st', 'street', 'blvd', 'boulevard', 'rd', 'road', 'dr', 'drive', 'cres', 'crescent',
-  'pl', 'place', 'way', 'lane', 'ln', 'crt', 'court', 'ct', 'hwy', 'highway', 'pkwy', 'parkway', 'cir', 'circle', 'terr', 'terrace',
-  'close', 'gate', 'mews', 'row', 'trail', 'diversion', 'div', 'connector', 'loop', 'link', 'grove', 'green', 'bay', 'cove', 'rise',
-  'ridge', 'hill', 'park', 'square', 'sq', 'walk', 'wynd', 'pt', 'point', 'pathway', 'path', 'alley', 'byway']);
-const DIRECTIONS = new Set(['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw', 'north', 'south', 'east', 'west']);
 const startsWithHouse = (addr, house) => addr.toLowerCase().startsWith(`${house.toLowerCase()} `);
 
 // Does this line begin with a house number (not a numbered street's own number)?

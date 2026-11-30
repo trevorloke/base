@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { action } from '../api.js';
 import MovePanel from './MovePanel.jsx';
 import './move.css';
-import { doorLine } from '../../../shared/units.js';
+import { doorLine } from '@base-win/shared/units';
 
 const DAY = 24 * 3600 * 1000;
 const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || '';

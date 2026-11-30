@@ -25,7 +25,7 @@ import { bandOf } from '@base-win/shared/scale';
 import {
   buildingOf, floorLabel, floorsShown, nextDoor, unitOf, unitRows, unitStops,
 } from '@base-win/shared/buildings';
-import { doorKey, doorParts, unitKind, unitWords } from '../../../shared/units.js';
+import { doorKey, doorParts, unitKind, unitWords } from '@base-win/shared/units';
 import { overlayPass, waitingTries } from './PassBits.jsx';
 import { pendingVoted } from './Voted.jsx';
 import { usePracticeOverlay } from './GotvLive.js';
