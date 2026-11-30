@@ -30,7 +30,7 @@
 //
 //   npm run build  then  node e2e-consent.mjs   (PORT, SHOTS optional; the
 //   stand-in listens on PORT+1 and the test's controls on PORT+2)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -164,7 +164,7 @@ const state = async () => JSON.parse(await post('/state'));
 const hurry = () => post('/hurry');
 const websiteOn = { BASE_WEBSITE_URL: SITE, BASE_WEBSITE_KEY: SECRET, BASE_PUBLIC_URL: BASE };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const desk = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, timezoneId: 'America/Vancouver', permissions: ['clipboard-read', 'clipboard-write'] });
 const page = await desk.newPage();

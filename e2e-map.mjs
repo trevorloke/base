@@ -59,7 +59,7 @@
 //   (cd web && npm run build) && node e2e-map.mjs        (its own server on :4948, the stand-in lookup on :4949)
 //   ONLY=tiles,check node e2e-map.mjs                    just those parts: list · layout · tiles · turfs · placing · check · google · kept
 //   GOOGLE_PORT / GPORT                                  the stand-in Google and the Google server (default PORT+2, PORT+3)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
 import { mkdirSync } from 'node:fs';
@@ -128,10 +128,7 @@ let gServer = null; // the second server, with Google Maps on (the google part)
 // (With this on, the tile routes below also answer what a service worker
 // fetches — the part that checks a failed tile under one needs it.)
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const tileSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#fafaf8"/><path d="M0 128H256M128 0V256" stroke="#e2e3e0" stroke-width="2"/></svg>';
 const EMAIL = `map+${Date.now().toString(36)}@example.org`;

@@ -17,7 +17,7 @@
 //   run fails. The older app is built once from git, UPGRADE_REV, default
 //   82c8990, into node_modules/.cache/base-win-upgrade/; UPGRADE_FROM=<dir>
 //   uses a build made elsewhere.)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -70,7 +70,7 @@ const check = (name, ok, extra = '') => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tag = Math.random().toString(36).slice(2, 8);
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const failed = [];
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } });

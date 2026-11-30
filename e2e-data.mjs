@@ -33,7 +33,7 @@
 //
 //   BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory PORT=4135 node server/index.js &
 //   BASE=http://127.0.0.1:4135 SHOTS=/tmp/data node e2e-data.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -89,7 +89,7 @@ const xlsx = zip([
 const xlsxPath = join(tmpdir(), `supporters-${tag}.xlsx`);
 writeFileSync(xlsxPath, xlsx);
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const dctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver', acceptDownloads: true });
 const page = await dctx.newPage();

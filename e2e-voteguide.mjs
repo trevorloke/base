@@ -47,7 +47,7 @@
 //   flock -o SP/batch6/locks/browser.lock node e2e-voteguide.mjs                       (5510)
 //   BASE_PATH=/imaginesurrey PORT=5511 flock -o SP/batch6/locks/browser.lock node e2e-voteguide.mjs
 // SHOTS=<dir> for the screenshots (default /tmp/base-win-voteguide).
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
@@ -141,7 +141,7 @@ const stopServer = async () => {
 };
 const moveTo = async (ms) => { await stopServer(); await startServer(ms - Date.now()); };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const watch = (page, who) => {
   page.on('pageerror', (e) => errors.push(`[${who}] ${e.message}`));

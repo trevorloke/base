@@ -16,7 +16,7 @@
 //      what the visitor typed is gone. The server keeps its instance.
 //
 //   npm run build  then  PORT=5690 SHOTS=/tmp/demo node e2e-demo.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -76,7 +76,7 @@ const sql = (statement) => {
 };
 const health = () => fetch(`${A}/api/health`).then((r) => r.json()).catch(() => null);
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const WIDE = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };

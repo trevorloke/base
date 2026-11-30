@@ -29,7 +29,7 @@
 //   D  GOOGLE_MAPS_TILES=off: every Directions link is still there.
 //
 //   (cd web && npm run build) && node e2e-gmaps.mjs     (ports PORT, PORT+1, PORT+2; PORT default 5340)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -185,10 +185,7 @@ process.on('exit', () => { server?.kill(); if (madeLogo) rmSync(join(ROOT, 'web/
 process.on('unhandledRejection', (e) => { console.log(`FAIL  stopped: ${e?.stack || e}`); process.exit(1); });
 
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1'; // routes see the service worker's fetches too
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const leaks = [];
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };

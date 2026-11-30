@@ -13,7 +13,7 @@
 //
 //   node e2e-core.mjs                           (starts its own server on :4103)
 //   BASE=http://127.0.0.1:4198 node e2e-core.mjs   (a fresh server you started)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { bothNames } from './shared/old-names.js';
@@ -57,10 +57,7 @@ const routeTiles = (c) => c.route(/tile\.openstreetmap\.org|basemaps\.cartocdn\.
 // controls the page, every tile goes through it): a tile it can't fetch is a
 // failed tile now, and the map says when its street map isn't loading.
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 
 const helpers = (page, ctx, desk = false) => ({

@@ -25,7 +25,7 @@
 // website's old addresses, and nothing of the app there by a Host header.
 //   BASE_SITE_DOMAIN=campaign.example SITE_SECRET=… BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory PORT=5010 node server/index.js &
 //   BASE=http://127.0.0.1:5010 DOMAIN=campaign.example SITE_SECRET=… node e2e-site-server.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 
@@ -47,10 +47,7 @@ const check = (name, ok, extra = '') => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tag = Date.now().toString(36);
 
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage', ...(DOMAIN ? [`--host-resolver-rules=MAP ${DOMAIN} 127.0.0.1, MAP www.${DOMAIN} 127.0.0.1`, '--no-proxy-server'] : [])],
-});
+const browser = await launchChromium({ args: DOMAIN ? [`--host-resolver-rules=MAP ${DOMAIN} 127.0.0.1, MAP www.${DOMAIN} 127.0.0.1`, '--no-proxy-server'] : [] });
 const errors = [];
 const desk = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });
 const page = await desk.newPage();
