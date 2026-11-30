@@ -90,8 +90,9 @@ node scripts/preset-screens.mjs /tmp/screens-before 4191   # the same for ten sc
 
 The dump is what a server started with Imagine Surrey's production
 settings answers: its reads and pages, signed in and signed out, plus its
-sample, one membership, its icons and its website's pictures. `e2e-map.mjs` can fail on a busy machine; run it
-again on a quiet one before reading anything into it.
+sample, one membership, its icons and its website's pictures.
+`e2e-map.mjs` passes on a busy machine too; if it ever fails there, run it
+once more on a quiet one before reading anything into it.
 
 > Testing on your phone on the same Wi-Fi: open `http://<your-computer's-IP>:3200`.
 > Location ("Locate me") and "Add to Home Screen" need **https** — use the
