@@ -3,7 +3,7 @@
 // the right screen or job first; a phone typed any way finds the person.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { commandsFor, rank, scoreItem, fold, SCREENS, QUICK, QUICK_MAX, quickFor } from '../../web/src/components/commands.js';
 
 const NAV = [
@@ -84,7 +84,7 @@ let mgr;
 before(async () => {
   await freshDb();
   mgr = new Client();
-  await mgr.signup({ workspaceName: 'Imagine Surrey', email: 'cmd.manager@example.org' });
+  await mgr.signup({ workspaceName: 'Imagine Surrey', email: own('cmd.manager@example.org') });
   await mgr.createPerson('Lena Example', { phone: '604-555-0142', email: 'lena@example.org' });
   await mgr.createPerson('Omar Example', { phone: '(778) 555-0199' });
   await mgr.createPerson('Pat Example', { phone: '+1 604 555 0177 ext. 22' });
@@ -109,13 +109,13 @@ test('the quick search: the start of a name or a last name, a phone typed any wa
 });
 
 test('the quick search keeps People’s rules: a volunteer never matches on an email nor sees one; denied People, refused', async () => {
-  const inv = await mgr.action('member.invite', { email: 'vic.cmd@example.org', role: 'volunteer' });
+  const inv = await mgr.action('member.invite', { email: own('vic.cmd@example.org'), role: 'volunteer' });
   const vol = new Client();
   await vol.post('/api/auth/join', { token: inv.json.joinUrl.split('/join/')[1], name: 'Vic Example', password: 'command-bar-2026' });
   assert.deepEqual((await vol.get('/api/search/people?q=lena%40example.org')).json.persons, []);
   const seen = (await vol.get('/api/search/people?q=lena')).json.persons;
   assert.deepEqual([seen.length, seen[0].name, seen[0].email], [1, 'Lena Example', null]);
-  const inv2 = await mgr.action('member.invite', { email: 'sam.cmd@example.org', role: 'staff' });
+  const inv2 = await mgr.action('member.invite', { email: own('sam.cmd@example.org'), role: 'staff' });
   const staff = new Client();
   const j = await staff.post('/api/auth/join', { token: inv2.json.joinUrl.split('/join/')[1], name: 'Sam Example', password: 'command-bar-2026' });
   assert.equal((await staff.get('/api/search/people?q=lena')).json.persons.length, 1);

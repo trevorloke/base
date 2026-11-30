@@ -18,7 +18,7 @@
 //     → Index Scan using places_pkey on places pl (id = s.place_id)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, makeFirst } from './helpers.js';
 import { app } from '../index.js';
 import { verifyChain } from '../lib/events.js';
 import { runDueJobs } from '../lib/jobs.js';
@@ -61,6 +61,7 @@ before(async () => {
   mail = await startFakeMail({ provider: 'resend' });
   mgr = new Client();
   ws = (await mgr.signup({ workspaceName: `Calendar ${tag}`, email: `cal-mgr+${tag}@example.org`, jurisdiction: 'bc-municipal' })).json.workspace.id;
+  await makeFirst(db, ws); // the website's events (/site/…) are the server's own campaign's
   ({ client: vol, id: volId } = await join('volunteer', 'Vik'));
   ({ client: vol2 } = await join('volunteer', 'Wren'));
   ({ client: treas, id: treasId } = await join('treasurer', 'Tess'));

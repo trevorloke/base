@@ -16,6 +16,7 @@ import { runAction } from '../lib/events.js';
 import { page, esc, settingsOf } from '../lib/publicpage.js';
 import { campaignBrand } from '../lib/brand.js';
 import { leaveByLink } from '../ext/media/leave.js';
+import { holdOffList } from '../lib/listhold.js';
 import { authorizedOf } from '../lib/authorized.js';
 
 const app = new Hono();
@@ -77,8 +78,11 @@ app.post('/u/:id', async (c) => {
 // ── Unsubscribe from email blasts (/bu/:recipientId) ──
 // The link at the foot of an email blast to a list. Like a ladder email's
 // (/lu): an address on the newsletter list is marked unsubscribed there;
-// one that never was gets the do-not-email tag on everyone with it, so
-// no blast or ladder emails them again. Opening only asks; the button, or
+// one that never was gets a list row that says unsubscribed (the hold,
+// lib/listhold.js), so whoever is imported or added with it later gets no
+// list email either. Everyone on file with the address is also tagged
+// do-not-email, so no blast or ladder emails them again. The page says the
+// same whether or not they were on file. Opening only asks; the button, or
 // a mail app's one-click unsubscribe, does it.
 // A press release's link is about releases only: it takes the address off
 // the media list (ext/media/leave.js) and leaves the newsletter, the
@@ -126,6 +130,8 @@ app.post('/bu/:id', async (c) => {
       await tx.query('update persons set tags = $3, updated_at = now() where id = $1 and workspace_id = $2', [p.id, ws.id, JSON.stringify(next)]);
       emit('person', p.id, 'update', { tags: next, source: 'blast-unsubscribe' });
     }
+    // Never on the list: the row that holds the no for the address.
+    if (!sub) await holdOffList(tx, ws.id, row.email, { source: 'blast-unsubscribe' }, emit);
   });
   return c.html(await ownPage(db, ws, 'Unsubscribed', `<h1>Unsubscribed.</h1><div class="done">You won't receive further emails from ${esc(ws.name)}.</div>`));
 });

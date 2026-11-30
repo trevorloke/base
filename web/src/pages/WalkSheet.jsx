@@ -34,7 +34,7 @@ const fillForPaper = (body, campaign) => String(body || '')
   .replace(/\{\{\s*first_name\s*\}\}/gi, '[their first name]')
   .replace(/\{\{\s*my_name\s*\}\}/gi, '[your name]')
   .replace(/\{\{\s*campaign\s*\}\}/gi, campaign || '');
-// "Voting for Locke" reads "Last: voting for Locke".
+// "Voting for Brindlemoor" reads "Last: voting for Brindlemoor".
 const lastWord = (w) => (/^Voting for /.test(w) ? `voting for ${w.slice(11)}` : w);
 
 function Chooser() {

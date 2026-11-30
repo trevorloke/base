@@ -41,6 +41,7 @@
 //   ONLY=stage2 (desk, band, window), basepath2          stage 2's steps
 //   SHOTS=<dir>                                          where the screenshots go
 //   REQUIRE_BAND=1                                       the desk band must be on Today (no SKIP)
+//   PORT_FROM=<n>                                        its servers on n…n+4 in place of :5410–:5414
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
@@ -83,7 +84,12 @@ const standInGoogle = http.createServer((req, res) => {
 await new Promise((resolve) => standInGoogle.listen(0, '127.0.0.1', resolve));
 const GOOGLE_URL = `http://127.0.0.1:${standInGoogle.address().port}/v1`;
 
-const start = (port, env) => new Promise((resolve, reject) => {
+// Its five servers' ports: :5410–:5414, or from PORT_FROM (another run's
+// servers on the usual ports are left alone).
+const PORT_FROM = Number(process.env.PORT_FROM) || 5410;
+const at = (port) => PORT_FROM + (port - 5410);
+const start = (usual, env) => new Promise((resolve, reject) => {
+  const port = at(usual);
   const p = spawn(process.execPath, ['server/index.js'], {
     cwd: fileURLToPath(new URL('.', import.meta.url)),
     env: { ...process.env, BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory', PORT: String(port), GEOCODE_ON_SAVE: 'off', GEOCODER: 'off', ...blank('BASE_TILE_CARTO_KEY', 'BASE_TILE_CLEAN'), GOOGLE_MAPS_SERVER_KEY: '', GOOGLE_MAPS_TILES: '', ...env },
@@ -503,6 +509,11 @@ try {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: sx, y: sy }] });
     for (let i = 1; i <= 10; i += 1) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: sx, y: sy - i * 15 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    // Let go of the swipe's own DevTools session: left open, Chromium gives the
+    // next page this tab loads navigator.onLine true even with the context
+    // offline (that session never asked for the offline network), and the
+    // offline step below would read as a phone with signal.
+    await cdp.detach();
     await sleep(500);
     const y1 = await pg.evaluate(() => scrollY);
     check(`${label}: a swipe that starts on the map scrolls the page`, y1 > y0 + 50, JSON.stringify({ y0, y1, box }));
@@ -532,6 +543,8 @@ try {
     await pg.evaluate(async () => { for (const k of await caches.keys()) if (/tiles/.test(k)) await caches.delete(k); });
     await v.ctx.setOffline(true);
     await pg.reload({ waitUntil: 'domcontentloaded' });
+    // (The harness's own offline: a phone with no signal says so to the page.)
+    check(`${label}: offline and reloaded, the page reads navigator.onLine false`, await pg.evaluate(() => navigator.onLine === false));
     const off = await pg.waitForFunction(() => /No signal — the street map is back when you are\. Your doors are all here\./.test(document.querySelector('.mapwindow__note')?.innerText || ''), null, { timeout: 15000 }).then(() => true, () => false);
     const offPaths = await pg.$$eval('.mapwindow__canvas .leaflet-overlay-pane path', (p) => p.length).catch(() => 0);
     await pg.screenshot({ path: `${SHOTS}/9-window-offline-${label.replace(/\W+/g, '-')}-390.png`, fullPage: true });
@@ -630,13 +643,13 @@ try {
   };
 
   if (want('stage2') || want('desk') || want('window') || want('band')) {
-    const camp = await campaign(await start(5410, {}).catch(() => 'http://127.0.0.1:5410'));
+    const camp = await campaign(await start(5410, {}).catch(() => `http://127.0.0.1:${at(5410)}`));
     if (want('stage2') || want('desk')) await deskSteps(camp, 'root');
     if (want('stage2') || want('band')) await bandSteps(camp, 'root');
     if (want('stage2') || want('window')) await windowSteps(camp, 'root');
   }
   if (want('basepath2')) {
-    const camp = await campaign(await start(5412, { BASE_PATH: '/imaginesurrey' }).catch(() => 'http://127.0.0.1:5412'), '/imaginesurrey');
+    const camp = await campaign(await start(5412, { BASE_PATH: '/imaginesurrey' }).catch(() => `http://127.0.0.1:${at(5412)}`), '/imaginesurrey');
     await deskSteps(camp, 'under BASE_PATH');
     await bandSteps(camp, 'under BASE_PATH');
     await windowSteps(camp, 'under BASE_PATH');

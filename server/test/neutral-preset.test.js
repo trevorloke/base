@@ -229,7 +229,8 @@ test('brand base with a map area typed: maps open on it, lookups lean to it — 
   // The control centre's New campaign block, for Kamloops.
   setEnv({ BASE_BRAND: 'base', BASE_CITY: 'Kamloops', BASE_GEO_BOUNDS: '50.6,-120.5|50.8,-120.2', BASE_CANDIDATES: 'none', GEOCODER: 'bc' });
   assert.deepEqual(geoBox(), [50.6, -120.5, 50.8, -120.2]);
-  assert.deepEqual(mapHome(), { centre: [50.7, -120.35], zoom: 12, bounds: [[50.6, -120.5], [50.8, -120.2]] });
+  // Zoom 11: the largest whole zoom at which the whole box fits 600 by 600 pixels.
+  assert.deepEqual(mapHome(), { centre: [50.7, -120.35], zoom: 11, bounds: [[50.6, -120.5], [50.8, -120.2]] });
   assert.deepEqual(orgOut().map, mapHome());
   assert.equal(city(), 'Kamloops');
   assert.equal(inFence(50.7, -120.3), true);
@@ -245,6 +246,18 @@ test('brand base with a map area typed: maps open on it, lookups lean to it — 
   // A map area that can't be read is no area, not somebody else's.
   setEnv({ BASE_BRAND: 'base', BASE_GEO_BOUNDS: 'kamloops' });
   assert.deepEqual([geoBounds(), geoBox(), mapHome()], [null, null, null]);
+});
+
+test('a typed map area opens at a zoom worked out from its size; the preset keeps its own', () => {
+  const zoomFor = (bounds) => { setEnv({ BASE_BRAND: 'base', BASE_GEO_BOUNDS: bounds }); return mapHome().zoom; };
+  assert.equal(zoomFor('50.6,-120.5|50.8,-120.2'), 11, 'a city, about 21 by 22 km');
+  assert.equal(zoomFor('49.26,-123.12|49.28,-123.09'), 14, 'a neighbourhood, about 2 by 2 km');
+  assert.equal(zoomFor('49.2700,-123.1000|49.2705,-123.0995'), 16, 'a block or two: no closer than 16');
+  assert.equal(zoomFor('48.3,-139.1|60,-114'), 5, 'the whole province');
+  assert.equal(zoomFor('-60,-179|80,179'), 3, 'the whole world: no wider than 3');
+  // Imagine Surrey's preset keeps the zoom it was given.
+  setEnv({ BASE_BRAND: 'imagine-surrey' });
+  assert.equal(mapHome().zoom, 12);
 });
 
 test('brand imagine-surrey, nothing else set: its city, its map area, its five opponents — and a phone reads today’s five labels', async () => {

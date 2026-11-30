@@ -24,6 +24,7 @@ import { DEFAULT_TILES, homeStart, homeView, openHome, safeAttribution } from '.
 import { MARK, TILE_WAIT_MS, css, frontTiles, tileHealth, tileHost, turfColor } from '../pages/mapView.js';
 import { MY_DOORS, readViewPref, tellServiceWorker, useBandTurfs } from '../pages/mapQueries.js';
 import { askNotice } from '../pages/tileProbe.js';
+import { removeMap } from './mapGone.js';
 import { doorKey } from '@base-win/shared/units';
 
 const FIVE_MIN = 5 * 60_000;
@@ -92,11 +93,12 @@ export default function MapWindowMap({ me, band, turfId }) {
     // Leaflet measures 0 × 0 while the box is opening: measured again on
     // every change of size, and framed again.
     let ro = null;
+    let gone = false;
     if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => { map.invalidateSize(); fitRef.current(); });
+      ro = new ResizeObserver(() => { if (gone) return; map.invalidateSize(); fitRef.current(); });
       ro.observe(el);
     }
-    return () => { ro?.disconnect(); map.remove(); mapRef.current = null; layersRef.current = null; };
+    return () => { gone = true; ro?.disconnect(); fitRef.current = () => {}; removeMap(map); mapRef.current = null; layersRef.current = null; };
   }, []);
 
   // What it draws, and where it looks (before the street map below, so

@@ -16,7 +16,7 @@
 //                          Unset: no area — maps open wide, lookups lean nowhere
 //   BASE_SLATES        "code:Label,code:Label" — the slates a gift can go
 //                          to, each its own annual limit (shared/canvass.js)
-//   BASE_CANDIDATES    "4A:Hartwell:Opposed — Hartwell supporter;…"
+//   BASE_CANDIDATES    "4A:Avendrel:Opposed — Avendrel supporter;…"
 //                          — the opposed candidates a new rating scale starts
 //                          with (shared/scale.js); the desk edits them after.
 //                          "none" or unset: nobody
@@ -66,14 +66,27 @@ export const geoBox = () => {
   const [a, b] = typed.split('|').map((pt) => pt.split(',').map(Number));
   return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
 };
+// The zoom a typed area opens at: the largest whole zoom, from 3 to 16, at
+// which the whole box fits a view of 600 by 600 pixels (256-pixel web map
+// tiles). A city of about 20 km opens at 11, a neighbourhood at 14.
+const VIEW_PX = 600;
+const mercY = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+export const zoomForBox = ([s, w, n, e]) => {
+  // Pixels the box takes at zoom 0, across and down.
+  const across = ((e - w) / 360) * 256;
+  const down = ((mercY(n) - mercY(s)) / (2 * Math.PI)) * 256;
+  const most = Math.max(across, down, 1e-9);
+  return Math.max(3, Math.min(16, Math.floor(Math.log2(VIEW_PX / most))));
+};
 // Where the app's maps open: { centre: [lat, lng], zoom, bounds: [[south,
 // west], [north, east]] } — worked out from a typed area, else the preset's
-// own, else null (the app opens wide and asks for the area to be set).
+// own (its zoom as given), else null (the app opens wide and asks for the
+// area to be set).
 export const mapHome = () => {
   if (geoBounds()) {
     const [s, w, n, e] = geoBox();
     const mid = (a, b) => Number(((a + b) / 2).toFixed(5));
-    return { centre: [mid(s, n), mid(w, e)], zoom: 12, bounds: [[s, w], [n, e]] };
+    return { centre: [mid(s, n), mid(w, e)], zoom: zoomForBox([s, w, n, e]), bounds: [[s, w], [n, e]] };
   }
   return preset().map || null;
 };

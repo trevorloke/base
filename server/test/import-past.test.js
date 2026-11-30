@@ -6,15 +6,15 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshDb, Client } from './helpers.js';
 
-let mgr, db;
+let mgr, db, ws;
 const ok = (r) => { assert.equal(r.status, 200, JSON.stringify(r.json)); return r.json; };
 const imp = (rows, extra = {}) => mgr.post('/api/data/import', { rows, ...extra });
-const person = async (first) => (await db.query('select * from persons where first_name = $1', [first])).rows[0];
+const person = async (first) => (await db.query('select * from persons where first_name = $1 and workspace_id = $2', [first, ws])).rows[0];
 
 before(async () => {
   db = await freshDb();
   mgr = new Client();
-  await mgr.signup({ workspaceName: 'Past', jurisdiction: 'bc-municipal' });
+  ws = (await mgr.signup({ workspaceName: 'Past', jurisdiction: 'bc-municipal' })).json.workspace.id;
 });
 
 test('ratings, signs, voted, volunteer and donor flags, roles and talks become year tags', async () => {
@@ -33,7 +33,7 @@ test('ratings, signs, voted, volunteer and donor flags, roles and talks become y
   const ben = await person('Ben');
   assert.deepEqual([...ben.tags].sort(), ['Lawn sign request 2022', 'Voting Locke 2022'], 'a not-home is no tag');
   for (const t of ['contacts', 'signs', 'volunteer_roles', 'voted_marks']) {
-    assert.equal((await db.query(`select count(*)::int as n from ${t}`)).rows[0].n, 0, `no ${t}`);
+    assert.equal((await db.query(`select count(*)::int as n from ${t} where workspace_id = $1`, [ws])).rows[0].n, 0, `no ${t}`);
   }
 });
 

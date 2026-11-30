@@ -5,9 +5,12 @@
 //         (the List-Unsubscribe-Post header on every ladder email)
 // It uses the newsletter's own list: an address on it is marked
 // unsubscribed there, so newsletters and every ladder email stop alike. An
-// address that was never on the list gets no list row; the person is
-// flagged do-not-email instead (email steps skip them). Either way a later
-// signup is the only way back on. A system action, on the hash chain like /u.
+// address that was never on the list gets a list row that says unsubscribed
+// (the hold, lib/listhold.js), so whoever is imported or added with it later
+// gets no list email either, and everyone on file with it is flagged
+// do-not-email (email steps skip them). Either way a later signup is the
+// only way back on, and the page says the same whether or not they were on
+// file. A system action, on the hash chain like /u.
 import { Hono } from 'hono';
 import { getDb } from '../../db/client.js';
 import { runAction } from '../../lib/events.js';
@@ -15,6 +18,7 @@ import { NO_EMAIL_TAG, noEmail, tagsOf } from './shape.js';
 import { page as publicPage } from '../../lib/publicpage.js';
 import { campaignBrand } from '../../lib/brand.js';
 import { authorizedOf } from '../../lib/authorized.js';
+import { holdOffList } from '../../lib/listhold.js';
 
 export const publicRoutes = new Hono();
 
@@ -84,7 +88,7 @@ publicRoutes.post('/lu/:id', async (c) => {
       emit('subscription', sub.id, 'update', { status: 'unsubscribed', source: 'ladder-unsubscribe' });
       return;
     }
-    // Never on the list: flag everyone with this address do-not-email.
+    // Never on the list: flag everyone with this address do-not-email…
     const people = (await tx.query(
       'select id, tags from persons where workspace_id = $1 and lower(email) = $2 and deleted_at is null', [ws, row.email],
     )).rows;
@@ -95,6 +99,8 @@ publicRoutes.post('/lu/:id', async (c) => {
         [p.id, ws, JSON.stringify(tags)]);
       emit('person', p.id, 'update', { tags, source: 'ladder-unsubscribe' });
     }
+    // …and hold the address with a list row that says no.
+    await holdOffList(tx, ws, row.email, { source: 'ladder-unsubscribe' }, emit);
   });
   return done(c, db, row);
 });

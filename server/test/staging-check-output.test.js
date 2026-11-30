@@ -65,3 +65,52 @@ for (const doorWorks of [true, false]) {
     else assert.match(out, /the demo’s door answered 500/);
   });
 }
+
+// The pins: each sample person's dot is in the roadway, on their street's
+// piece of centreline (server/lib/samplecast.js SEGMENTS). The deployed
+// check reads them back and fails on one more than a few metres off it,
+// naming only the street (the cast's), never the person.
+const { samplePeople, pinFor, AREAS } = await import('../lib/samplecampaign.js');
+const { metresOffStreet, PIN_METRES } = await import('./sample-pins.js');
+
+test('metresOffStreet: on the piece is 0, beside it is its distance, past its ends counts too, and other addresses are not the sample’s', () => {
+  // E 10th Ave runs east and west: a step north is straight off it.
+  const at = (n) => ({ address: `${n} E 10th Ave`, ...pinFor(AREAS[0], n, 'E 10th Ave') });
+  const p = at(9950);
+  assert.ok(metresOffStreet(p) < 0.5, 'on its piece');
+  const beside = metresOffStreet({ ...p, lat: p.lat + 0.0009 });
+  assert.ok(beside > 95 && beside < 105, `about 100 m beside it: ${beside}`);
+  assert.ok(metresOffStreet({ ...p, lat: p.lat + 0.00003 }) < PIN_METRES, 'a few metres is fine');
+  // Along the street past its piece's first end, still on the street's line.
+  const first = at(9900);
+  const past = metresOffStreet({ ...first, lng: first.lng - 0.002 });
+  assert.ok(past > 100, `past the end of the piece: ${past}`);
+  assert.equal(metresOffStreet({ ...p, lat: null, lng: null }), Infinity, 'no pin at all');
+  assert.equal(metresOffStreet({ address: '9950 Nowhere Rd', lat: 49.2, lng: -123.1 }), null);
+  assert.equal(metresOffStreet({ address: '123 Main St', lat: 49.2, lng: -123.1 }), null);
+  for (const q of samplePeople(320)) assert.ok(metresOffStreet(q) < 0.5, q.address);
+});
+
+const stagingWithPins = (moved) => createServer((req, res) => {
+  const send = (status, body, headers = {}) => { res.writeHead(status, { 'content-type': 'application/json', ...headers }); res.end(JSON.stringify(body)); };
+  const path = req.url.split('?')[0];
+  if (path === '/api/auth/demo') return send(302, {}, { location: '/', 'set-cookie': 'sid=fake; Path=/' });
+  if (path === '/api/health') return send(200, { env: 'staging', commit: 'abc' });
+  if (path === '/api/persons') {
+    const persons = samplePeople(320).map(({ area: _a, knock: _k, gift: _g, ...p }, i) => (moved.includes(i) ? { ...p, lat: p.lat + 0.002, lng: p.lng + 0.002 } : p));
+    return send(200, { persons });
+  }
+  return send(200, {});
+});
+
+test('scripts/staging-check.mjs fails when a sample person’s pin is off their street, and names only the street', async () => {
+  const people = samplePeople(320);
+  const { out } = await runCheck(stagingWithPins([3]));
+  const street = people[3].address.slice(5);
+  assert.match(out, new RegExp(`FAIL {2}1 of the sample’s 320 people has a pin more than ${PIN_METRES} m from their street’s piece of centreline \\(${street}\\)`), out.slice(0, 3000));
+  assert.ok(!out.includes(people[3].address), 'no address');
+  assert.ok(!out.includes(people[3].last_name), 'no name');
+
+  const good = await runCheck(stagingWithPins([]));
+  assert.ok(!/pin more than/.test(good.out), good.out.slice(0, 3000));
+});

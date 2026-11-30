@@ -4,7 +4,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable, PassThrough } from 'node:stream';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { app } from '../index.js';
 import { clientIp, makeLimiter } from '../lib/guard.js';
 import { handler as doorHandler } from '../../apps/door/door.mjs';
@@ -16,7 +16,7 @@ before(async () => {
   await freshDb();
   delete process.env.BASE_TRUSTED_PROXIES;
   mgr = new Client();
-  const r = await mgr.signup({ workspaceName: 'Imagine Surrey', email: 'hard.manager@example.org', password: 'hardening-2026', jurisdiction: 'bc-municipal' });
+  const r = await mgr.signup({ workspaceName: 'Imagine Surrey', email: own('hard.manager@example.org'), password: 'hardening-2026', jurisdiction: 'bc-municipal' });
   slug = r.json.workspace.slug;
   wsId = r.json.workspace.id;
 });
@@ -150,11 +150,11 @@ test('request bodies are capped: 256 KB in general, more for an import or a pict
 
 test('sign-in guessing: 10 failures against one email, or 30 tries from one address, then 429', async () => {
   for (let i = 0; i < 10; i++) {
-    const r = await req('/api/auth/login', { method: 'POST', body: { email: 'hard.manager@example.org', password: `wrong-${i}` },
+    const r = await req('/api/auth/login', { method: 'POST', body: { email: own('hard.manager@example.org'), password: `wrong-${i}` },
       headers: { 'x-forwarded-for': `203.0.113.${100 + i}` } });
     assert.equal(r.status, 401);
   }
-  const blocked = await req('/api/auth/login', { method: 'POST', body: { email: 'Hard.Manager@example.org', password: 'hardening-2026' },
+  const blocked = await req('/api/auth/login', { method: 'POST', body: { email: own('Hard.Manager@example.org'), password: 'hardening-2026' },
     headers: { 'x-forwarded-for': '203.0.113.120' } });
   assert.equal(blocked.status, 429, 'even the right password waits now');
   // Someone else's account is not affected by that.
@@ -183,15 +183,15 @@ test('a write with the cookie must be the app’s own: JSON, from the same origi
   assert.equal(cross.status, 403);
   const sibling = await req('/api/actions/person.create', { method: 'POST', body: { name: 'CSRF Victim' }, cookie: mgr.cookie, headers: { 'sec-fetch-site': 'same-site' } });
   assert.equal(sibling.status, 403, 'another host under the domain is not the app');
-  const own = await req('/api/actions/person.create', { method: 'POST', body: { name: 'Real Person' }, cookie: mgr.cookie, headers: { 'sec-fetch-site': 'same-origin' } });
-  assert.equal(own.status, 200);
+  const ours = await req('/api/actions/person.create', { method: 'POST', body: { name: 'Real Person' }, cookie: mgr.cookie, headers: { 'sec-fetch-site': 'same-origin' } });
+  assert.equal(ours.status, 200);
   assert.equal((await req('/api/auth/logout', { method: 'POST', cookie: mgr.cookie, headers: { 'sec-fetch-site': 'cross-site' } })).status, 403);
   const list = await (await req('/api/persons?q=CSRF%20Victim', { cookie: mgr.cookie })).json();
   assert.equal(list.persons.length, 0, 'nothing was created');
   // Reads are untouched; the session cookie is Strict.
   const me = await req('/api/auth/me', { cookie: mgr.cookie });
   assert.equal(me.status, 200);
-  const inv = await mgr.action('member.invite', { email: 'hard.staff@example.org', role: 'staff' });
+  const inv = await mgr.action('member.invite', { email: own('hard.staff@example.org'), role: 'staff' });
   const join = await req('/api/auth/join', { method: 'POST', headers: { 'x-forwarded-for': '203.0.113.200' },
     body: { token: inv.json.joinUrl.split('/join/')[1], name: 'Hard Staff', password: 'hardening-2026' } });
   assert.equal(join.status, 200);

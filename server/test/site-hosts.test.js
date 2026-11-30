@@ -23,6 +23,7 @@ import { connect } from 'node:net';
 process.env.SITE_HOSTS = 'campaign.example.org,site.test';
 
 const { hit, ok, campaign, member } = await import('./site-helpers.js');
+const { freshDb, fromNothing } = await import('./helpers.js');
 const { app } = await import('../index.js');
 const { mountAt } = await import('../lib/mount.js');
 const { forgetDomains } = await import('../ext/site/store.js');
@@ -34,6 +35,9 @@ const { serve } = await import('@hono/node-server');
 const SITE = 'campaign.example.org';
 let db, mgr, ws, user;
 before(async () => {
+  // Where the app answers, and the domains, are the server's: from nothing on
+  // a database a run before this one used (test:pg --twice; helpers.js fromNothing).
+  await fromNothing(await freshDb());
   ({ db, mgr, ws, user } = await campaign());
   ok(await mgr.get('/api/site'));
 });

@@ -13,6 +13,8 @@
 //     itself, base.win, example.org, example.com, schema.org, the free
 //     map's tiles or the map's own tile host (/api/map/config);
 //   - the sample is not the current one, or what NEUTRAL took away is back;
+//   - a sample person's pin is more than 5 m from their street's piece of
+//     centreline (server/test/sample-pins.js), so it could sit on a lot;
 //   - there are fewer than 320 people, 4 turfs or 5 shifts (more is
 //     reported, not failed: visitors add things);
 //   - a live email or texting key is set (a system sender, or texting or
@@ -29,6 +31,7 @@ import { API_PATHS, PAGES, ANON, GONE } from '../server/test/staging-paths.js';
 import { wrongIn } from '../server/test/real-names.js';
 import { STARTING_FIELDS } from '../server/test/sample-prints.js';
 import { OPPONENTS } from '../server/lib/samplecast.js';
+import { metresOffStreet, PIN_METRES } from '../server/test/sample-pins.js';
 
 const base = String(process.argv[2] || '').replace(/\/+$/, '');
 if (!/^https?:\/\/[^/]+$/.test(base)) {
@@ -108,6 +111,13 @@ for (const [what, n, least] of [['people', persons.length, 320], ['turfs', turfs
 }
 let old = false;
 if (sample.length < 320) { old = true; fail(`only ${sample.length} people at the sample’s 99xx addresses: staging still holds an older sample`); }
+// Each pin on its street's piece of centreline, in the roadway (server/test/
+// sample-pins.js). Only the streets are named: they are the cast's.
+const offStreet = sample.filter((p) => (metresOffStreet(p) ?? 0) > PIN_METRES);
+if (offStreet.length) {
+  const streets = [...new Set(offStreet.map((p) => p.address.slice(5)))].sort();
+  fail(`${offStreet.length} of the sample’s ${sample.length} people ${offStreet.length === 1 ? 'has a pin' : 'have pins'} more than ${PIN_METRES} m from their street’s piece of centreline (${streets.join(', ')}): a dot may sit on somebody’s house. A visitor may have moved it; a new BASE_SAMPLE_RESET word makes the sample again.`);
+}
 const scale = json(await request('/api/scale', cookie))?.scale;
 const names = (scale?.candidates || []).filter((c) => !c.off).map((c) => c.name);
 // The cast's names are in this repository; a visitor's are not printed.

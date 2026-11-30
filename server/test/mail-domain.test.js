@@ -285,6 +285,10 @@ test('Check on Email: the key, the domain, DMARC and where delivery events go â€
 });
 
 test('Check on Email with SendGrid: the key, the domain, DMARC â€” and delivery events only once one has come in', async () => {
+  // A server none has come in on yet: whether one has is the server's, not a
+  // campaign's, and a run before this one on the same database (test:pg
+  // --twice) left its own.
+  await db.query("delete from mail_events where provider = 'sendgrid'");
   useSendgrid();
   grid.domains([]);
   txt = { [`_dmarc.${DOMAIN}`]: [['v=DMARC1; p=none']] };

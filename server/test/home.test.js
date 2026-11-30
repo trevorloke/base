@@ -7,7 +7,7 @@
 // person (ext/todaycounts). Made-up people throughout.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { winNumber } from '../ext/pathtowin/rules.js';
 import { raceNow } from '../ext/pathtowin/api.js';
 import { deps, briefGoal } from '../ext/pathtowin/brief.js';
@@ -18,7 +18,7 @@ const ok = (r, msg = '') => { assert.equal(r.status, 200, `${msg} ${JSON.stringi
 let db, mgr, staff, noData, vol, ws;
 
 const joinAs = async (role, name) => {
-  const inv = await mgr.action('member.invite', { email: `${name.toLowerCase()}.home@example.org`, role });
+  const inv = await mgr.action('member.invite', { email: own(`${name.toLowerCase()}.home@example.org`), role });
   const cl = new Client();
   const r = await cl.post('/api/auth/join', { token: inv.json.joinUrl.split('/join/')[1], name, password: 'home-page-2026' });
   assert.equal(r.status, 200, JSON.stringify(r.json));
@@ -31,7 +31,7 @@ const ctxOf = () => ({ workspaceId: ws, workspace: { settings: {} } });
 before(async () => {
   db = await freshDb();
   mgr = new Client();
-  ws = (await mgr.signup({ workspaceName: 'Home page', email: 'mgr.home@example.org', jurisdiction: 'bc-municipal' })).json.workspace.id;
+  ws = (await mgr.signup({ workspaceName: 'Home page', email: own('mgr.home@example.org'), jurisdiction: 'bc-municipal' })).json.workspace.id;
   staff = await joinAs('staff', 'Sam');
   noData = await joinAs('staff', 'Dana');
   ok(await mgr.action('permission.member.set', { user_id: noData.id, grant: [], deny: ['data'] }));
@@ -145,7 +145,7 @@ test('a desk reloading Today counts nothing over the list; a write shows at once
   // A fresh campaign whose people came in straight to the table (no write
   // through an action, so nothing has dropped its counts lately).
   const m2 = new Client();
-  const w2 = (await m2.signup({ workspaceName: 'Home kept', email: 'mgr.kept@example.org', jurisdiction: 'bc-municipal' })).json.workspace.id;
+  const w2 = (await m2.signup({ workspaceName: 'Home kept', email: own('mgr.kept@example.org'), jurisdiction: 'bc-municipal' })).json.workspace.id;
   await db.query(
     `insert into persons (id, workspace_id, name, rating) select gen_random_uuid(), $1, 'Kept ' || g || ' Example', case when g % 2 = 0 then '1' end from generate_series(1, 20) g`,
     [w2],

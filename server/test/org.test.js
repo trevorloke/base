@@ -4,13 +4,15 @@
 // says so at /api/health. The parsers for slates and candidates.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, fromNothing } from './helpers.js';
 import { app } from '../index.js';
 import { parseSlates } from '@base-win/shared/canvass';
 import { parseCandidates } from '@base-win/shared/scale';
 
 before(async () => {
-  await freshDb();
+  // The first sign-up on a deployment: from nothing on a database a run
+  // before this one used (helpers.js fromNothing).
+  await fromNothing(await freshDb());
   delete process.env.BASE_OPEN_SIGNUP;
   delete process.env.BASE_ORG_NAME;
   process.env.BASE_ENV = 'staging';

@@ -122,7 +122,8 @@ export const sameTag = (a, b) => String(a).trim().toLowerCase() === String(b).tr
 export const DNC_TAG = 'do-not-contact';
 export const isDnc = (p) => tagsOf(p).some((t) => sameTag(t, DNC_TAG));
 // A ladder email's unsubscribe from someone who was never on the newsletter
-// list: no list row is made for them, the person is flagged instead.
+// list: everyone with the address is flagged do-not-email, and the address
+// gets a list row that says unsubscribed (lib/listhold.js).
 export const NO_EMAIL_TAG = 'do-not-email';
 export const noEmail = (p) => tagsOf(p).some((t) => sameTag(t, NO_EMAIL_TAG));
 // A number that replied STOP is tagged so (ext/texting); the desk can too.

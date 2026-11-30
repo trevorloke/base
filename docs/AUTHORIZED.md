@@ -28,7 +28,8 @@ at all, Today and the Website home show a red row, and every send screen
 says so. Sending then takes one more click, "Send without it", and that
 choice is written down. Nothing is ever stopped quietly. Automatic sends
 (ladders, the rest of an A/B test) keep sending, and Today counts how many
-went without the line. With only a name (no way to reach them), the warning
+went without the line. Beside that, Today counts the test copies someone
+chose to send without it ("Send me a test without it"). With only a name (no way to reach them), the warning
 is red but nothing asks.
 
 ## Where base.win adds it

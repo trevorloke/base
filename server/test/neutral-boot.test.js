@@ -101,5 +101,5 @@ test('a neutral campaign’s server: no read answers 500, and none holds a word 
   // What this campaign is told about itself is its own.
   const me = (await c.get('/api/auth/me')).json;
   assert.deepEqual([me.org.city, me.org.candidates, me.org.features], ['Kamloops', [], []]);
-  assert.deepEqual(me.org.map, { centre: [50.7, -120.35], zoom: 12, bounds: [[50.6, -120.5], [50.8, -120.2]] });
+  assert.deepEqual(me.org.map, { centre: [50.7, -120.35], zoom: 11, bounds: [[50.6, -120.5], [50.8, -120.2]] });
 });

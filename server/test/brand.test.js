@@ -18,7 +18,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { Hono } from 'hono';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own, makeFirst } from './helpers.js';
 import { brandKey, brandFor, brandHtml, brandManifest, brandPages, campaignBrand, forgetBrand, learnName } from '../lib/brand.js';
 import { emailBody, blastHtml } from '../ext/abtests/send.js';
 import { presetFor } from '../lib/preset.js';
@@ -222,8 +222,9 @@ let db, mgr, vol;
 before(async () => {
   db = await freshDb();
   mgr = new Client();
-  await mgr.signup({ workspaceName: 'Riverside Forward', jurisdiction: 'bc-municipal' });
-  const inv = await mgr.action('member.invite', { email: 'brand.vol@example.org', role: 'volunteer' });
+  const ws = (await mgr.signup({ workspaceName: 'Riverside Forward', jurisdiction: 'bc-municipal' })).json.workspace.id;
+  await makeFirst(db, ws); // the server's own campaign: its brand is the signed-out pages'
+  const inv = await mgr.action('member.invite', { email: own('brand.vol@example.org'), role: 'volunteer' });
   vol = new Client();
   await vol.post('/api/auth/join', { token: inv.json.joinUrl.split('/join/')[1], name: 'Vol Example', password: 'vol-pass-123' });
 });

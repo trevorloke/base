@@ -748,18 +748,21 @@ test('shift notices texted from the campaign number follow the texting rules', a
 });
 
 test('a text from a number nobody texted counts as new for the desk, not for a volunteer', async () => {
+  // A number nobody on this server texted: this run's own (a run before this
+  // one on the same database, test:pg --twice, has a conversation with its own).
+  const last4 = String(2000 + (parseInt(tag, 36) % 8000)); // (the file's other numbers are 01xx)
   const slug = (await db.query('select slug from workspaces where id = $1', [ws])).rows[0].slug;
   process.env.TWILIO_WORKSPACE = slug;
   const before = (await desk.get('/api/texting/status')).json.unread;
   const vBefore = (await vol.get('/api/texting/status')).json.unread;
   try {
-    assert.equal((await inbound('+16045550188', 'Who is this?')).status, 200);
+    assert.equal((await inbound(`+1604555${last4}`, 'Who is this?')).status, 200);
   } finally {
     delete process.env.TWILIO_WORKSPACE;
   }
   assert.equal((await desk.get('/api/texting/status')).json.unread, before + 1);
   assert.equal((await vol.get('/api/texting/status')).json.unread, vBefore);
-  const conv = (await desk.get('/api/texting/all')).json.conversations.find((c) => c.phone === '604-555-0188');
+  const conv = (await desk.get('/api/texting/all')).json.conversations.find((c) => c.phone === `604-555-${last4}`);
   assert.ok(conv && conv.unread && !conv.person_id);
 });
 

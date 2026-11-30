@@ -241,6 +241,29 @@ test('T11. the first Inbox text carries the line; the second does not', async ()
   assert.deepEqual(texts.map((t) => t.Body), [first.message.body, 'Thanks again!']);
 });
 
+// (After the Inbox texts: a blast's texts count toward the sender's texts a minute.)
+test('T7. a text blast’s 1000 characters count the line and the STOP line, as the composer counts them', async () => {
+  // "Example Campaign …" of exactly n characters (it names the campaign).
+  const words = (n) => `Example Campaign ${'x'.repeat(n - 17)}`;
+  const max = rules.MAX_BODY;
+  await setOrg(SET);
+  const room = max - `\n${LINE}\n${STOP}`.length;
+  clearOut();
+  okA(await mgr.action('blast.send', { kind: 'text', body: words(room), audience }), 'just fits with both lines');
+  assert.ok(texts.length >= 3);
+  for (const t of texts) assert.equal(t.Body.length, max, 'what went is 1000 characters, both lines in');
+  const over = await mgr.action('blast.send', { kind: 'text', body: words(room + 1), audience });
+  assert.equal(over.status, 400, 'one character more is refused before anything goes');
+  assert.match(over.json.error, /1000 characters at most/);
+  // The line already typed in is not counted twice.
+  okA(await mgr.action('blast.send', { kind: 'text', body: `${words(room - LINE.length - 1)}\n${LINE}`, audience }), 'typed in: counted once');
+  // With the line empty only the STOP line is added.
+  await setOrg(EMPTY);
+  okA(await mgr.action('blast.send', { kind: 'text', body: words(max - STOP.length - 1), audience }), 'just fits with the STOP line');
+  assert.equal((await mgr.action('blast.send', { kind: 'text', body: words(max - STOP.length), audience })).status, 400);
+  await setOrg(SET);
+});
+
 test('T12. newsletter, email blast, press release and the test copy all carry the line in both parts', async () => {
   await setOrg(SET);
   clearOut();
@@ -457,6 +480,21 @@ test('T14. transactional stays clean: a shift notice and a password reset never 
   for (const id of ['shift', 'receipts', 'account', 'office']) assert.equal(CHANNELS[id].include, 'never');
 });
 
+test('T14. a receipt goes without the line, even when it is set', async () => {
+  await setOrg(SET);
+  const kim = await mgr.createPerson('Kim Example', { email: mail('kim'), address: '9 Example Rd', city: 'Surrey' });
+  const g = okA(await mgr.action('gift.log', { person_id: kim.id, amount_cents: 5000, date: '2026-10-01' })).gift;
+  clearOut();
+  await db.query("update jobs set run_at = now() - interval '1 second' where workspace_id = $1 and kind = 'receipt.email' and status = 'pending'", [ws]);
+  await runDueJobs(db, { workspaceId: ws });
+  const m = lastMailTo(mail('kim'));
+  assert.ok(m, 'the receipt email went');
+  const number = okA(await mgr.get(`/api/receipts/gift/${g.id}`)).receipt.number;
+  assert.ok(m.subject.includes(number), m.subject);
+  assert.match(m.text, /Amount: \$50\.00/);
+  assert.doesNotMatch(`${m.text}\n${m.html || ''}`, /Authorized by/, 'never the line on a receipt');
+});
+
 // ── The date, the desk's answer, and saved settings ──
 
 const isoDay = (offset = 0) => new Date(Date.now() + offset * 86400e3).toLocaleDateString('en-CA', { timeZone: 'America/Vancouver' });
@@ -561,6 +599,26 @@ test('T15. Today counts each automatic email or text that went without the line 
   assert.equal(await count(), n1 + went, 'each email that went, and no refused one');
   refuse.clear();
   await setOrg({ ...SET, authorizedFrom: '' });
+});
+
+test('T15. Today counts each test copy sent without the line, apart from the automatic sends', async () => {
+  await setOrg({ ...EMPTY, authorizedFrom: isoDay(0) });
+  const desk = async () => okA(await mgr.get('/api/site/authorized'));
+  const was = await desk();
+  assert.equal(typeof was.testsMissing, 'number');
+  okA(await mgr.action('blast.test', { kind: 'newsletter', subject: 'Test', body: 'Hi there', withoutAuthorized: true }));
+  okA(await mgr.action('media.test', { subject: 'Release', body: 'For release', withoutAuthorized: true }));
+  const now = await desk();
+  assert.equal(now.testsMissing, was.testsMissing + 2, 'blast.test and media.test, each once');
+  assert.equal(now.automaticMissing, was.automaticMissing, 'a test copy is not an automatic send');
+  // A test refused (asked first) is not counted.
+  assert.equal((await mgr.action('blast.test', { kind: 'eblast', subject: 'Test', body: 'Hi there' })).status, 409);
+  assert.equal((await desk()).testsMissing, now.testsMissing);
+  // Before the date (or with no date), nothing is counted on Today.
+  await setOrg({ ...EMPTY, authorizedFrom: isoDay(10) });
+  assert.equal((await desk()).testsMissing, 0);
+  await setOrg({ ...SET, authorizedFrom: '' });
+  assert.equal((await desk()).testsMissing, 0);
 });
 
 test('T16. release safety: an older desk build’s save keeps the date; a bad date is a 400 naming the field', async () => {
