@@ -39,31 +39,14 @@
 //   UPGRADE_FROM=<dir> uses a build made elsewhere.
 import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
-import { cpSync, mkdirSync, rmSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { mkdirSync } from 'node:fs';
 import { OLD_STORAGE } from './shared/old-names.js';
-import { olderBuild, olderCache } from './scripts/e2e-older-build.mjs';
+import { olderBuild, serveOlder, serveThisBuild } from './scripts/e2e-older-build.mjs';
 
 // ── The older app, for the update case ──
-const HERE = fileURLToPath(new URL('.', import.meta.url));
-const CACHE = olderCache();
 // The server reads web/dist from disk on every request: another build is
-// served by putting it there, and this one goes back afterwards.
-const DIST = `${HERE}web/dist`;
-const THIS_BUILD = `${CACHE}/this-build`;
-let swapped = false;
-const serveBuild = (dir) => {
-  if (!swapped) { rmSync(THIS_BUILD, { recursive: true, force: true }); cpSync(DIST, THIS_BUILD, { recursive: true }); swapped = true; }
-  rmSync(DIST, { recursive: true, force: true });
-  cpSync(dir, DIST, { recursive: true });
-};
-const serveThisBuild = () => {
-  if (!swapped) return;
-  rmSync(DIST, { recursive: true, force: true });
-  cpSync(THIS_BUILD, DIST, { recursive: true });
-  swapped = false;
-};
-process.on('exit', serveThisBuild);
+// served by putting it there (serveOlder), and this one goes back
+// afterwards (serveThisBuild), also when the run fails or is stopped.
 // The older app's names, from the table (never typed out here).
 const OLD = { ns: OLD_STORAGE.prefix, cache: `${OLD_STORAGE.rootLock.split('-')[0]}-` };
 
@@ -706,8 +689,7 @@ await vctx.close();
 // ════════════════════════════════════════════════════════════════════════════
 // 3. An update with work on the phone
 // ════════════════════════════════════════════════════════════════════════════
-const older = olderBuild();
-serveBuild(older);
+serveOlder(olderBuild());
 const uEmail = `update+${tag}@example.org`;
 const uInv = (await D.api('/actions/member.invite', { email: uEmail, role: 'volunteer' })).json;
 const uctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'America/Vancouver' });

@@ -17,19 +17,45 @@
 //   const browser = await launchChromium();                 // --no-sandbox, --disable-dev-shm-usage
 //   const browser = await launchChromium({ args: ['--host-resolver-rules=MAP a.test 127.0.0.1'] });
 //
-// Under the runner (scripts/e2e-suites.mjs sets E2E_NO_OUTSIDE=1) Chromium
-// resolves this machine's names only: localhost, *.localhost, 127.0.0.1,
-// and whatever the suite itself maps with --host-resolver-rules; and it
-// uses no proxy (--no-proxy-server), since a proxy would resolve the names
-// itself. Any other name, or an outside address, is "not found" before a
-// packet leaves, so a page gets the same answer on a computer with a
-// network as on one with none: a tile, a font or a script from outside is
-// there only when the suite answers for it (page.route / context.route are
-// asked first, and still are). The suites' servers are held the same way
-// by scripts/e2e-no-outside.mjs. Launched by hand, or by
-// scripts/staging-walk.mjs against the real staging, the browser is as it
-// always was.
+// In a held run (E2E_NO_OUTSIDE=1) Chromium resolves this machine's names
+// only: localhost, *.localhost, 127.0.0.1, ::1, and whatever the suite
+// itself maps with --host-resolver-rules; and it uses no proxy
+// (--no-proxy-server), since a proxy would resolve the names itself. Any
+// other name, or an outside address, is "not found" before a packet
+// leaves, so a page gets the same answer on a computer with a network as
+// on one with none: a tile, a font or a script from outside is there only
+// when the suite answers for it (page.route / context.route are asked
+// first, and still are). The suites' servers are held the same way by
+// scripts/e2e-no-outside.mjs.
+//
+// Every suite's run is held. The runner (scripts/e2e-suites.mjs) starts it
+// that way; a suite run by hand (node e2e-x.mjs) is held here, as this
+// file loads and before the suite's first line: the suite itself, every
+// server and helper it then starts (they are handed its env) and its
+// browser, so a run by hand on a computer with a network is the run CI
+// makes, and no real service is handed the suites' made-up people. A
+// server you start yourself for a suite is not the suite's to hold:
+// `node scripts/e2e-suites.mjs show <suite>` prints the lines to type, the
+// hold first. Anything else that launches through this file is as it
+// always was: scripts/staging-walk.mjs walks the real staging.
 import { existsSync } from 'node:fs';
+import { basename } from 'node:path';
+
+// A browser suite is an e2e-*.mjs run as the program (the same test as
+// server/test/e2e-suites.test.js uses for "every suite on disk").
+export const isSuite = (program = process.argv[1]) => /^e2e.*\.mjs$/.test(basename(String(program || '')));
+if (isSuite()) {
+  // Node set up with the shell's proxy (NODE_USE_ENV_PROXY, --use-env-proxy)
+  // hands this process's own requests to it, and that cannot be undone from
+  // here; what the suite starts is started without it either way.
+  const proxied = process.env.NODE_USE_ENV_PROXY || [...process.execArgv, ...String(process.env.NODE_OPTIONS || '').split(/\s+/)].includes('--use-env-proxy');
+  if (proxied && Object.keys(process.env).some((k) => /^(https?|all)_proxy$/i.test(k) && process.env[k])) {
+    throw new Error(`${basename(process.argv[1])}: a browser suite reaches nothing outside this machine, and this shell hands Node's requests to a proxy. `
+      + `Run it without NODE_USE_ENV_PROXY and --use-env-proxy, or through the runner: node scripts/e2e-suites.mjs run ${basename(process.argv[1], '.mjs')}`);
+  }
+  const { heldEnv } = await import('./e2e-no-outside.mjs'); // loaded (already, under the runner): this process is held
+  heldEnv(process.env); // and so are its browser and whatever it starts
+}
 
 const LOCAL_PLAYWRIGHT = '/opt/node-tools/node_modules/playwright-core/index.mjs';
 const LOCAL_CHROMIUM = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
@@ -58,7 +84,9 @@ export function chromiumFrom(env = process.env) {
 // name wins, so the suite's own come first and "everything else is not
 // found" last.
 const RULES = '--host-resolver-rules=';
-const THIS_MACHINE_ONLY = 'MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE *.localhost, EXCLUDE 127.0.0.1, EXCLUDE [::1]';
+// ::1 with no brackets: a rule is matched against the host as Chromium
+// resolves it, and "EXCLUDE [::1]" matched nothing.
+const THIS_MACHINE_ONLY = 'MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE *.localhost, EXCLUDE 127.0.0.1, EXCLUDE ::1';
 export function chromiumArgs(asked = [], env = process.env) {
   const args = [...new Set([...ARGS, ...asked])];
   if (env.E2E_NO_OUTSIDE !== '1') return args;

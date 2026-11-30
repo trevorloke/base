@@ -12,24 +12,28 @@
 //     and installed by the workflows;
 //   · nothing the runner starts reaches outside this machine: the servers
 //     and suites (scripts/e2e-no-outside.mjs) and the browser
-//     (scripts/e2e-browser.mjs under E2E_NO_OUTSIDE);
+//     (scripts/e2e-browser.mjs under E2E_NO_OUTSIDE), whatever proxy the
+//     shell names; a suite run by hand is held the same way by the launcher;
+//   · the older app the update cases serve is rebuilt when the packages it
+//     is built with change, and never left in web/dist by a stopped suite;
 //   · ci.yml keeps `base-win` (Promote reads its check run) and adds
 //     `browser-smoke`; browser-full.yml runs nightly on main, writes the
 //     commit status `browser-full` on the commit it checked out, and opens
 //     one issue when it fails.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync, mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { readFileSync, readdirSync, existsSync, mkdtempSync, writeFileSync, mkdirSync, lstatSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createServer } from 'node:net';
+import { createServer as createHttpServer } from 'node:http';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { OLD_SETTINGS } from '../../shared/old-names.js';
-import { SUITES, SMOKE, SMOKE_LATER, TOOLS, aptFor, missingTools, unsafePort, planPorts, shard, pick, runSuites, parseArgs } from '../../scripts/e2e-suites.mjs';
+import { SUITES, SMOKE, SMOKE_LATER, TOOLS, aptFor, missingTools, unsafePort, planPorts, shard, pick, runSuites, parseArgs, byHand } from '../../scripts/e2e-suites.mjs';
 import { chromiumArgs } from '../../scripts/e2e-browser.mjs';
-import { isThisMachine } from '../../scripts/e2e-no-outside.mjs';
-import { olderCommit } from '../../scripts/e2e-older-build.mjs';
+import { isThisMachine, heldEnv } from '../../scripts/e2e-no-outside.mjs';
+import { olderCommit, olderBuild, olderCache, serveThisBuild } from '../../scripts/e2e-older-build.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const read = (f) => readFileSync(join(ROOT, f), 'utf8');
@@ -210,7 +214,128 @@ test('the older app\'s commit: found in a clone that has it, asked for in words 
   assert.match(src, /JSON\.parse\(readFileSync\(join\(dir, 'shared\/package\.json'\), 'utf8'\)\)\.name/);
   assert.match(src, /const link = join\(dir, 'node_modules', name\);/);
   assert.match(src, /symlinkSync\(join\(dir, 'shared'\), link, 'dir'\)/);
-  assert.match(src, /made\?\.recipe === RECIPE && made\.commit === commit/, 'a cached build is used only when this recipe made it from this commit');
+});
+
+// A clone with an "older app" in it, and a stand-in for vite that writes
+// dist/index.html and counts its builds: enough to run the real recipe.
+const olderClone = () => {
+  const dir = mkdtempSync(join(tmpdir(), 'e2e-older-'));
+  const git = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  git('init', '-q');
+  for (const [f, text] of Object.entries({ 'web/index.html': '<p>older app</p>\n', 'web/src/main.js': 'export {};\n', 'web/public/icon.txt': 'i\n',
+    'web/vite.config.js': 'export default {};\n', 'shared/package.json': '{ "name": "@as-it-was/shared" }\n', 'shared/names.js': 'export const n = 1;\n' })) {
+    mkdirSync(join(dir, f, '..'), { recursive: true });
+    writeFileSync(join(dir, f), text);
+  }
+  git('add', '.');
+  git('-c', 'user.name=t', '-c', 'user.email=t@example.org', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'the older app');
+  mkdirSync(join(dir, 'node_modules/vite/bin'), { recursive: true });
+  writeFileSync(join(dir, 'node_modules/vite/bin/vite.js'), [
+    "const fs = require('node:fs'); const path = require('node:path');",
+    "fs.mkdirSync('dist', { recursive: true });",
+    "fs.writeFileSync('dist/index.html', fs.readFileSync('index.html'));",
+    "fs.appendFileSync(path.join(__dirname, '../../../builds.txt'), 'built\\n');",
+  ].join('\n'));
+  writeFileSync(join(dir, 'package-lock.json'), '{ "packages": { "node_modules/vite": { "version": "7.0.0" } } }\n');
+  const builds = () => readFileSync(join(dir, 'builds.txt'), 'utf8').split('\n').filter(Boolean).length;
+  return { dir, env: { UPGRADE_REV: git('rev-parse', 'HEAD') }, builds };
+};
+
+test('the older app is built once, and again when the commit, the recipe or the packages it is built with change', () => {
+  const { dir, env, builds } = olderClone();
+  const dist = olderBuild({ root: dir, env });
+  assert.equal(dist, join(olderCache(dir), env.UPGRADE_REV, 'web/dist'));
+  assert.equal(readFileSync(join(dist, 'index.html'), 'utf8'), '<p>older app</p>\n');
+  assert.equal(builds(), 1);
+  // Its shared code under its own older name, linked inside the unpacked tree.
+  const link = join(olderCache(dir), env.UPGRADE_REV, 'node_modules/@as-it-was/shared');
+  assert.ok(lstatSync(link).isSymbolicLink());
+  assert.equal(readFileSync(join(link, 'names.js'), 'utf8'), 'export const n = 1;\n');
+  assert.equal(olderBuild({ root: dir, env }), dist);
+  assert.equal(builds(), 1, 'the same commit, recipe and packages: the build is used again');
+  // The older app is built with today's vite, react and the rest: after a
+  // dependency bump a kept build would differ from the fresh one CI makes.
+  writeFileSync(join(dir, 'package-lock.json'), '{ "packages": { "node_modules/vite": { "version": "7.0.1" } } }\n');
+  olderBuild({ root: dir, env });
+  assert.equal(builds(), 2, 'package-lock.json changed: built again');
+  olderBuild({ root: dir, env });
+  assert.equal(builds(), 2);
+  // A build made before the lock file was recorded (or by another recipe) is made again.
+  const stamp = join(olderCache(dir), env.UPGRADE_REV, 'built.json');
+  const made = JSON.parse(readFileSync(stamp, 'utf8'));
+  assert.equal(typeof made.lock, 'string');
+  writeFileSync(stamp, JSON.stringify({ ...made, lock: undefined }));
+  olderBuild({ root: dir, env });
+  assert.equal(builds(), 3);
+  writeFileSync(stamp, JSON.stringify({ ...JSON.parse(readFileSync(stamp, 'utf8')), recipe: 1 }));
+  olderBuild({ root: dir, env });
+  assert.equal(builds(), 4);
+});
+
+test('the older app never stays in web/dist: the suite puts this build back when it is stopped, and the runner when it could not', async () => {
+  const older = pathToFileURL(join(ROOT, 'scripts/e2e-older-build.mjs')).href;
+  const dir = mkdtempSync(join(tmpdir(), 'e2e-suites-'));
+  mkdirSync(join(dir, 'web/dist/assets'), { recursive: true });
+  mkdirSync(join(dir, 'older/assets'), { recursive: true });
+  writeFileSync(join(dir, 'web/dist/index.html'), 'this build\n');
+  writeFileSync(join(dir, 'web/dist/assets/new.js'), 'new\n');
+  writeFileSync(join(dir, 'older/index.html'), 'the older app\n');
+  writeFileSync(join(dir, 'older/assets/old.js'), 'old\n');
+  const served = () => readFileSync(join(dir, 'web/dist/index.html'), 'utf8').trim();
+  // As e2e-offline and e2e-basepath do: the older app served for a while.
+  const swap = [
+    `import { serveOlder } from '${older}';`,
+    "import { readFileSync } from 'node:fs';",
+    "serveOlder('older', { root: process.cwd() });",
+    "console.log('serving:', readFileSync('web/dist/index.html', 'utf8').trim());",
+  ];
+  // Stopped at its time limit (SIGTERM, as the runner does) while the older app is in web/dist.
+  writeFileSync(join(dir, 'e2e-stopped.mjs'), [...swap, 'setInterval(() => {}, 1000);'].join('\n'));
+  // Gone with no chance to tidy up (SIGKILL: a suite that did not stop when asked, a machine out of memory).
+  writeFileSync(join(dir, 'e2e-killed.mjs'), [...swap, "process.kill(process.pid, 'SIGKILL');", 'setInterval(() => {}, 1000);'].join('\n'));
+  writeFileSync(join(dir, 'e2e-next.mjs'), "import { readFileSync } from 'node:fs'; console.log('next is served:', readFileSync('web/dist/index.html', 'utf8').trim());\n");
+  const entry = (id, more = {}) => ({ id, file: `${id.split(':')[0]}.mjs`, tier: 'full', starts: 'none', ...more });
+  const table = [entry('e2e-stopped', { minutes: 0.1 }), entry('e2e-next'), entry('e2e-killed'), entry('e2e-next:again')];
+  const lines = [];
+  const res = await runSuites(table, { root: dir, shots: join(dir, 'shots'), log: (l) => lines.push(l), quiet: true });
+  const logOf = (id) => readFileSync(join(dir, 'shots', id, 'log.txt'), 'utf8');
+  assert.deepEqual(res.map((r) => [r.id, r.ok]), [['e2e-stopped', false], ['e2e-next', true], ['e2e-killed', false], ['e2e-next:again', true]], lines.join('\n'));
+  assert.match(logOf('e2e-stopped'), /serving: the older app\n/);
+  assert.match(logOf('e2e-next'), /next is served: this build\n/, 'a suite stopped for time put this build back itself');
+  assert.match(logOf('e2e-killed'), /serving: the older app\n/);
+  assert.match(logOf('e2e-next-again'), /next is served: this build\n/, 'and the runner did for the one that could not');
+  const said = lines.filter((l) => /older app/.test(l));
+  assert.equal(said.length, 1, lines.join('\n'));
+  assert.match(said[0], /e2e-killed left the older app in web\/dist: this build was put back/);
+  assert.equal(served(), 'this build');
+  assert.ok(existsSync(join(dir, 'web/dist/assets/new.js')) && !existsSync(join(dir, 'web/dist/assets/old.js')), 'the whole build, not its first page only');
+
+  // A kept checkout: the run before was stopped dead with the older app in
+  // web/dist. The next run starts by putting this build back, so it is
+  // neither served to every suite nor copied as "this build".
+  const dead = () => spawnSync(process.execPath, ['e2e-killed.mjs'], { cwd: dir, env: heldEnv({ ...process.env }) });
+  assert.equal(dead().signal, 'SIGKILL');
+  assert.equal(served(), 'the older app');
+  const again = [];
+  const res2 = await runSuites([entry('e2e-next'), entry('e2e-stopped', { minutes: 0.1 })], { root: dir, shots: join(dir, 'shots2'), log: (l) => again.push(l), quiet: true });
+  assert.match(again[0], /An earlier run left the older app in web\/dist: this build was put back/);
+  assert.match(readFileSync(join(dir, 'shots2', 'e2e-next', 'log.txt'), 'utf8'), /next is served: this build\n/);
+  assert.equal(res2[0].ok, true);
+  assert.equal(served(), 'this build');
+  // …unless the app was built again since: that build stays.
+  assert.equal(dead().signal, 'SIGKILL');
+  writeFileSync(join(dir, 'web/dist/index.html'), 'built since\n');
+  assert.equal(serveThisBuild({ root: dir }), false);
+  assert.equal(served(), 'built since');
+  assert.equal(serveThisBuild({ root: dir }), false, 'and it is asked once');
+
+  // The two suites that serve the older app do it through the one helper.
+  for (const f of ['e2e-offline.mjs', 'e2e-basepath.mjs']) {
+    const src = read(f);
+    assert.match(src, /import \{[^}]*\bserveOlder\b[^}]*\} from '\.\/scripts\/e2e-older-build\.mjs';/, f);
+    assert.match(src, /serveOlder\(olderBuild\(\)\)/, f);
+    assert.ok(!/cpSync|this-build/.test(src), `${f}: web/dist is swapped by scripts/e2e-older-build.mjs only`);
+  }
 });
 
 test('nothing the runner starts reaches outside this machine: its servers, its suites, and what they start', async () => {
@@ -227,6 +352,13 @@ test('nothing the runner starts reaches outside this machine: its servers, its s
     "  await tried(who + ' outside-name', fetch('https://geocoder.api.gov.bc.ca/addresses.json?addressString=7201%20128%20St'));",
     "  await tried(who + ' outside-address', fetch('http://93.184.216.34/'));",
     "  await tried(who + ' outside-dns', import('node:dns/promises').then((d) => d.resolveTxt('_dmarc.example.org')));",
+    // A resolver of the caller's own, aimed at a name server that is not there: asked, it answers ECONNREFUSED.
+    "  const dns = await import('node:dns');",
+    "  const own = new dns.Resolver({ timeout: 500, tries: 1 }); own.setServers(['127.0.0.1:9']);",
+    "  await tried(who + ' outside-resolver', new Promise((ok, no) => own.resolveTxt('_dmarc.example.org', (e, r) => (e ? no(e) : ok(r)))));",
+    "  const ownP = new dns.promises.Resolver({ timeout: 500, tries: 1 }); ownP.setServers(['127.0.0.1:9']);",
+    "  await tried(who + ' outside-resolver-promises', ownP.resolveMx('example.org'));",
+    "  await tried(who + ' this-machine-resolver', ownP.resolve4('localhost').then(() => ({ status: 'asked' }), (e) => (e.code === 'ENOTFOUND' ? Promise.reject(e) : { status: 'asked' })));",
     "  if (local) await tried(who + ' this-machine', fetch(local));",
     "};",
   ].join('\n');
@@ -246,8 +378,17 @@ test('nothing the runner starts reaches outside this machine: its servers, its s
   ].join('\n'));
   const port = await freePort();
   const table = [{ id: 'e2e-out', file: 'e2e-out.mjs', tier: 'full', starts: 'server', servers: [{ as: 'BASE', port }] }];
-  // A person's own geocoder settings never reach a run either.
-  const shell = { BC_GEOCODER_URL: 'https://geocoder.example', GEOCODER: 'nominatim', GEOCODE_ON_SAVE: 'on' };
+  // A proxy on this machine, as a person's shell (and this build machine's)
+  // names one: handed a request, it would fetch the outside page itself.
+  const proxied = [];
+  const proxy = createHttpServer((q, s) => { proxied.push(`${q.method} ${q.url}`); s.end('from the proxy'); });
+  proxy.on('connect', (q, socket) => { proxied.push(`CONNECT ${q.url}`); socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n'); });
+  await new Promise((ok) => proxy.listen(0, '127.0.0.1', ok));
+  const via = `http://127.0.0.1:${proxy.address().port}`;
+  // A person's own geocoder settings never reach a run either, nor their proxy.
+  const geo = { BC_GEOCODER_URL: 'https://geocoder.example', GEOCODER: 'nominatim', GEOCODE_ON_SAVE: 'on' };
+  const shell = { ...geo, NODE_USE_ENV_PROXY: '1', HTTP_PROXY: via, HTTPS_PROXY: via, ALL_PROXY: via, http_proxy: via, https_proxy: via, all_proxy: via,
+    NO_PROXY: '', no_proxy: '', NODE_OPTIONS: [process.env.NODE_OPTIONS, '--use-env-proxy'].filter(Boolean).join(' ') };
   const before = Object.fromEntries(Object.keys(shell).map((k) => [k, process.env[k]]));
   Object.assign(process.env, shell);
   const lines = [];
@@ -256,6 +397,7 @@ test('nothing the runner starts reaches outside this machine: its servers, its s
     res = await runSuites(table, { root: dir, shots: join(dir, 'shots'), log: (l) => lines.push(l), quiet: true, needBuild: false });
   } finally {
     for (const [k, v] of Object.entries(before)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    proxy.close();
   }
   const log = readFileSync(join(dir, 'shots', 'e2e-out', 'log.txt'), 'utf8');
   assert.equal(res[0].ok, true, log);
@@ -263,7 +405,11 @@ test('nothing the runner starts reaches outside this machine: its servers, its s
     assert.match(log, new RegExp(`${who} outside-name ENOTFOUND\\n`), `${who}: a name outside is not found`);
     assert.match(log, new RegExp(`${who} outside-address ENETUNREACH\\n`), `${who}: an address outside is unreachable`);
     assert.match(log, new RegExp(`${who} outside-dns ENOTFOUND\\n`), `${who}: DNS is not asked`);
+    assert.match(log, new RegExp(`${who} outside-resolver ENOTFOUND\\n`), `${who}: nor by a resolver of the caller's own`);
+    assert.match(log, new RegExp(`${who} outside-resolver-promises ENOTFOUND\\n`), `${who}: nor by its promises twin`);
+    assert.match(log, new RegExp(`${who} this-machine-resolver answered asked\\n`), `${who}: a name of this machine is still asked`);
   }
+  assert.deepEqual(proxied, [], 'the shell\'s proxy is handed nothing: it would reach outside for the suites');
   assert.match(log, /suite this-machine answered 200\n/, 'the servers on this machine still answer');
   assert.match(log, /kid ENOTFOUND\n/, 'what a suite starts is held too');
   assert.match(log, /flag 1\n/, 'the launcher is told (E2E_NO_OUTSIDE)');
@@ -272,14 +418,81 @@ test('nothing the runner starts reaches outside this machine: its servers, its s
   assert.match(res[0].outside, /tile\.openstreetmap\.org/);
   assert.match(lines.join('\n'), /e2e-out asked for these outside this machine, and was refused: .*geocoder\.api\.gov\.bc\.ca/);
   const runner = read('scripts/e2e-suites.mjs');
-  for (const k of Object.keys(shell)) assert.ok(runner.includes(`'${k}'`), `${k} is one of the shell's settings the runner takes out`);
+  for (const k of Object.keys(geo)) assert.ok(runner.includes(`'${k}'`), `${k} is one of the shell's settings the runner takes out`);
+  // The same, as data: what everything the runner starts is handed.
+  const held = heldEnv({ PATH: '/bin', NODE_OPTIONS: '--use-env-proxy --max-old-space-size=8192 --use-env-proxy', NODE_USE_ENV_PROXY: '1', HTTPS_PROXY: via, https_proxy: via, HTTP_PROXY: via,
+    http_proxy: via, ALL_PROXY: via, all_proxy: via, NO_PROXY: 'localhost' });
+  const guard = `--import=${pathToFileURL(join(ROOT, 'scripts/e2e-no-outside.mjs')).href}`;
+  assert.deepEqual(held, { PATH: '/bin', NODE_OPTIONS: `--max-old-space-size=8192 ${guard}`, NO_PROXY: 'localhost', E2E_NO_OUTSIDE: '1' });
+  assert.deepEqual(heldEnv({ ...held }), held, 'held once');
 });
 
-test('the browser under the runner resolves this machine only, after the suite\'s own names; by hand it is as it was', () => {
+test('a suite run by hand is held as under the runner, with what it starts and its browser; the staging walk is not', () => {
+  const launcher = pathToFileURL(join(ROOT, 'scripts/e2e-browser.mjs')).href;
+  const dir = mkdtempSync(join(tmpdir(), 'e2e-suites-'));
+  const body = [
+    `import { chromiumArgs } from '${launcher}';`,
+    "import { spawnSync } from 'node:child_process';",
+    "import dns from 'node:dns';",
+    "const tried = async (label, p) => console.log(label, await p.then((r) => 'answered ' + (r.status ?? ''), (e) => e.cause?.code || e.code || e.message));",
+    "console.log('flag', process.env.E2E_NO_OUTSIDE ?? 'unset');",
+    "console.log('held', dns.lookup.name === 'guardedLookup');",
+    "console.log('browser', chromiumArgs().join(' '));",
+    "if (process.env.E2E_NO_OUTSIDE === '1') {",
+    "  await tried('suite outside-name', fetch('https://geocoder.api.gov.bc.ca/addresses.json?addressString=7201%20128%20St'));",
+    // A server the suite starts itself, handed the suite's env as the suites do.
+    "  const kid = spawnSync(process.execPath, ['-e', \"fetch('https://tile.openstreetmap.org/0/0/0.png').then(() => console.log('kid answered'), (e) => console.log('kid', e.cause?.code, 'proxy:', process.env.HTTPS_PROXY ?? process.env.https_proxy ?? 'none'))\"], { env: { ...process.env }, encoding: 'utf8' });",
+    "  console.log(kid.stdout.trim());",
+    "}",
+  ].join('\n');
+  writeFileSync(join(dir, 'e2e-byhand.mjs'), body);
+  writeFileSync(join(dir, 'staging-walk.mjs'), body);
+  // A person's shell: no runner, so none of its settings; a proxy named, as on a build machine.
+  const shell = (more = {}) => {
+    const env = { ...process.env, HTTPS_PROXY: 'http://127.0.0.1:9', https_proxy: 'http://127.0.0.1:9', ...more };
+    for (const k of ['E2E_NO_OUTSIDE', 'E2E_OUTSIDE_LOG', 'NODE_USE_ENV_PROXY']) if (!(k in more)) delete env[k];
+    env.NODE_OPTIONS = String(env.NODE_OPTIONS || '').split(/\s+/).filter((o) => o && !/e2e-no-outside|--use-env-proxy/.test(o)).join(' ');
+    return env;
+  };
+  const run = (file, env = shell()) => spawnSync(process.execPath, [file], { cwd: dir, env, encoding: 'utf8' });
+  const suite = run('e2e-byhand.mjs').stdout;
+  assert.match(suite, /^flag 1\n/, suite);
+  assert.match(suite, /^held true\n/m);
+  assert.match(suite, /^browser .*--no-proxy-server --host-resolver-rules=MAP \* ~NOTFOUND, /m, 'its browser too');
+  assert.match(suite, /^suite outside-name ENOTFOUND\n/m);
+  assert.match(suite, /^kid ENOTFOUND proxy: none\n/m, 'and the server it starts, which is handed no proxy');
+  // A server a person starts from a header's line is not the suite's to
+  // hold: `show` prints the lines to type with the hold in front.
+  const lines = byHand(SUITES.find((x) => x.id === 'e2e-search'));
+  assert.equal(lines[0], 'export NODE_OPTIONS="$NODE_OPTIONS --import=$PWD/scripts/e2e-no-outside.mjs"');
+  assert.match(lines[1], / node server\/index\.js &$/);
+  assert.match(lines[2], / node e2e-search\.mjs$/);
+  assert.deepEqual(byHand(SUITES.find((x) => x.id === 'e2e-core')), ['PORT=4103 node e2e-core.mjs'], 'a suite that starts its own server holds it itself');
+  // That line typed in the checkout, then a program run from another folder
+  // (as the suites start some): held, and the launcher still tells the browser.
+  const typed = spawnSync('sh', ['-c', `${lines[0]}\ncd "$1" && exec "$0" e2e-byhand.mjs`, process.execPath, dir], { cwd: ROOT, env: shell(), encoding: 'utf8' });
+  assert.match(typed.stdout, /^flag 1\nheld true\nbrowser .*--host-resolver-rules=MAP \* ~NOTFOUND, [^\n]*\nsuite outside-name ENOTFOUND\nkid ENOTFOUND proxy: none\n$/, typed.stdout + typed.stderr);
+  // Node already handing this process's requests to the shell's proxy cannot
+  // be held from inside: said in words, before the suite's first line.
+  for (const more of [{ NODE_USE_ENV_PROXY: '1' }, { NODE_OPTIONS: '--use-env-proxy' }]) {
+    const refused = run('e2e-byhand.mjs', { ...shell(), ...more });
+    assert.equal(refused.status, 1, JSON.stringify(more));
+    assert.equal(refused.stdout, '', 'nothing ran');
+    assert.match(refused.stderr, /e2e-byhand\.mjs: a browser suite reaches nothing outside this machine, and this shell hands Node's requests to a proxy\. Run it without NODE_USE_ENV_PROXY and --use-env-proxy, or through the runner: node scripts\/e2e-suites\.mjs run e2e-byhand/);
+  }
+  // scripts/staging-walk.mjs launches through the same file and must reach the real staging.
+  const walk = run('staging-walk.mjs', shell({ NODE_USE_ENV_PROXY: '1' })).stdout;
+  assert.match(walk, /^flag unset\nheld false\nbrowser --no-sandbox --disable-dev-shm-usage\n$/, walk);
+  assert.ok(!/E2E_NO_OUTSIDE|e2e-no-outside/.test(read('scripts/staging-walk.mjs')));
+});
+
+test('the browser of a held run resolves this machine only, after the suite\'s own names; the staging walk\'s is as it was', () => {
   const by = (env, asked = []) => chromiumArgs(asked, env);
   assert.deepEqual(by({}), ['--no-sandbox', '--disable-dev-shm-usage']);
-  assert.deepEqual(by({}, ['--host-resolver-rules=MAP a.test 127.0.0.1']), ['--no-sandbox', '--disable-dev-shm-usage', '--host-resolver-rules=MAP a.test 127.0.0.1'], 'by hand: untouched');
-  const only = 'MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE *.localhost, EXCLUDE 127.0.0.1, EXCLUDE [::1]';
+  assert.deepEqual(by({}, ['--host-resolver-rules=MAP a.test 127.0.0.1']), ['--no-sandbox', '--disable-dev-shm-usage', '--host-resolver-rules=MAP a.test 127.0.0.1'], 'not held: untouched');
+  // ::1 without brackets: Chromium matches a rule against the host as it
+  // resolves it, and "EXCLUDE [::1]" matched nothing (http://[::1]:port was "not found").
+  const only = 'MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE *.localhost, EXCLUDE 127.0.0.1, EXCLUDE ::1';
   assert.deepEqual(by({ E2E_NO_OUTSIDE: '1' }), ['--no-sandbox', '--disable-dev-shm-usage', '--no-proxy-server', `--host-resolver-rules=${only}`]);
   assert.deepEqual(by({ E2E_NO_OUTSIDE: '1' }, ['--host-resolver-rules=MAP campaign.example 127.0.0.1, MAP www.campaign.example 127.0.0.1', '--no-proxy-server']),
     ['--no-sandbox', '--disable-dev-shm-usage', '--no-proxy-server', `--host-resolver-rules=MAP campaign.example 127.0.0.1, MAP www.campaign.example 127.0.0.1, ${only}`],
@@ -512,6 +725,15 @@ const installs = (jobText, packages, name) => {
   assert.ok(jobText.indexOf('apt-get install') < jobText.indexOf('e2e-suites.mjs run'), `${name}: installed before the suites run`);
 };
 
+// A browser Playwright downloads is built for one Ubuntu (WebKit above
+// all), and `ubuntu-latest` moves: the kept browsers are keyed on the
+// image's own version, read from the machine, so a new image downloads its own.
+const cachedForThisUbuntu = (jobText, prefix, name) => {
+  assert.match(jobText, /id: image\n\s+run: echo "os=\$\(\. \/etc\/os-release && echo "\$ID-\$VERSION_ID"\)" >> "\$GITHUB_OUTPUT"\n/, `${name} reads which Ubuntu it is on`);
+  assert.ok(jobText.includes(`key: ${prefix}-\${{ runner.os }}-\${{ steps.image.outputs.os }}-\${{ hashFiles('package-lock.json') }}\n`), `${name}: the kept browsers are this Ubuntu's`);
+  assert.ok(jobText.indexOf('id: image') < jobText.indexOf('actions/cache/restore@v4'), `${name}: read before the browsers are brought back`);
+};
+
 test('ci.yml: base-win unchanged (Promote reads its check run), browser-smoke on every pull request and push', () => {
   const ci = read('.github/workflows/ci.yml');
   assert.match(ci, /^on:\n  push:\n    branches: \[main, production\]\n  pull_request:\n/m);
@@ -551,6 +773,7 @@ test('ci.yml: base-win unchanged (Promote reads its check run), browser-smoke on
   assert.match(smoke, /id: browsers\n\s+uses: actions\/cache\/restore@v4/);
   assert.match(smoke, /if: steps\.browsers\.outputs\.cache-hit != 'true'\n\s+uses: actions\/cache\/save@v4/);
   assert.ok(smoke.indexOf('actions/cache/save@v4') < smoke.indexOf('e2e-suites.mjs run'), 'saved before the suites run');
+  cachedForThisUbuntu(smoke, 'playwright-chromium', 'browser-smoke');
   assert.ok(!/secrets\./.test(smoke), 'no secrets in a job that runs on pull requests');
 });
 
@@ -585,6 +808,7 @@ test('browser-full.yml: nightly on main and by hand with a commit; a status on t
   assert.match(suites, /playwright-core install --with-deps chromium webkit/);
   assert.match(suites, /if: failure\(\) \|\| cancelled\(\)\n\s+uses: actions\/upload-artifact@v4/);
   assert.match(suites, /if: steps\.browsers\.outputs\.cache-hit != 'true'\n\s+uses: actions\/cache\/save@v4/);
+  cachedForThisUbuntu(suites, 'playwright-chromium-webkit', 'browser-full');
   // One run per commit outside pull requests: a run started by hand for a
   // hotfix is never dropped because another commit's run was queued.
   assert.match(y, /^concurrency:\n  group: browser-full-\$\{\{ github\.event_name == 'pull_request' && github\.ref \|\| format\('\{0\}-\{1\}-\{2\}', github\.event_name, inputs\.sha \|\| github\.sha, inputs\.dry_run\) \}\}\n  cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}\n/m);

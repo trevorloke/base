@@ -105,12 +105,17 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends fontconfig fonts-noto-cjk poppler-utils
+      # A downloaded browser is built for one Ubuntu, and ubuntu-latest
+      # moves: the kept browsers are this image's own.
+      - name: Which Ubuntu this is
+        id: image
+        run: echo "os=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
       - name: Bring back the browsers from an earlier run
         id: browsers
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-webkit-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-chromium-webkit-${{ runner.os }}-${{ steps.image.outputs.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium and WebKit (and what they need from the system)
         run: npx playwright-core install --with-deps chromium webkit
       # Saved as soon as they are installed, whatever the suites then do.

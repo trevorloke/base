@@ -5,7 +5,8 @@
 // server/test/e2e-suites.test.js checks the two agree.
 //
 //   node scripts/e2e-suites.mjs list [--tier smoke|full]
-//   node scripts/e2e-suites.mjs show e2e-units:big          the commands, to type by hand
+//   node scripts/e2e-suites.mjs show e2e-units:big          the commands, to type by hand (a server you start
+//                                                           yourself is held by the first line it prints)
 //   node scripts/e2e-suites.mjs needs [--tier smoke]        the system tools the suites need, and which this machine lacks
 //   node scripts/e2e-suites.mjs run e2e-core e2e-units      (a name runs all its variants)
 //   node scripts/e2e-suites.mjs run --tier smoke            what CI's browser-smoke runs
@@ -62,7 +63,14 @@
 // (scripts/e2e-browser.mjs, E2E_NO_OUTSIDE). A run on a computer with a
 // network is then the run on one with none, and a result never hangs on
 // whether the B.C. address service, a tile server or DNS answered. What was
-// asked for and refused is said after each suite.
+// asked for and refused is said after each suite. A proxy the shell names
+// is taken out too (heldEnv in scripts/e2e-no-outside.mjs): it is on this
+// machine, and would fetch from outside for them.
+//
+// web/dist is this build for every suite: one stopped dead while it served
+// the older app there (e2e-offline, e2e-basepath) has it put back before
+// the next starts, and so does a run that follows one stopped that way
+// (serveThisBuild in scripts/e2e-older-build.mjs).
 import { spawn, spawnSync } from 'node:child_process';
 import { createServer, connect } from 'node:net';
 import { createWriteStream, existsSync, mkdirSync, appendFileSync, readFileSync, rmSync } from 'node:fs';
@@ -70,7 +78,8 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { bothNames } from '../shared/old-names.js';
-import { olderCommit } from './e2e-older-build.mjs';
+import { olderCommit, serveThisBuild } from './e2e-older-build.mjs';
+import { heldEnv } from './e2e-no-outside.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -263,15 +272,13 @@ const SHELL_SETTINGS = ['DATABASE_URL', 'BASE_PATH', 'SITE_HOSTS', 'SITE_SECRET'
   'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM', 'TWILIO_API_BASE', 'TWILIO_VOICE', 'TWILIO_WORKSPACE', 'STRIPE_SECRET_KEY',
   'GEOCODER', 'GEOCODER_FALLBACK', 'GEOCODE_ON_SAVE', 'BC_GEOCODER_URL', 'BC_GEOCODER_KEY']
   .flatMap(bothNames);
-// Loaded into everything the runner starts: nothing outside this machine
-// answers (the file says why). outsideLog: where each refusal is written.
-const NO_OUTSIDE = pathToFileURL(join(ROOT, 'scripts/e2e-no-outside.mjs')).href;
+// What everything the runner starts is handed: none of the shell's own
+// settings, and scripts/e2e-no-outside.mjs loaded with no proxy to go
+// round it, so nothing outside this machine answers (the file says why).
+// outsideLog: where each refusal is written.
 const cleanEnv = (outsideLog = null) => {
-  const env = { ...process.env };
+  const env = heldEnv({ ...process.env });
   for (const k of SHELL_SETTINGS) delete env[k];
-  const load = `--import=${NO_OUTSIDE}`;
-  if (!String(env.NODE_OPTIONS || '').includes(load)) env.NODE_OPTIONS = [env.NODE_OPTIONS, load].filter(Boolean).join(' ');
-  env.E2E_NO_OUTSIDE = '1';
   if (outsideLog) env.E2E_OUTSIDE_LOG = outsideLog; else delete env.E2E_OUTSIDE_LOG;
   return env;
 };
@@ -370,6 +377,18 @@ export function commands(s, within = null) {
   return lines;
 }
 
+// The same lines for a person to type (`show`). A suite run by hand holds
+// itself and the servers it starts (scripts/e2e-browser.mjs); a server or
+// helper typed here is not the suite's to hold, so those entries start
+// with the hold, for the shell they are typed in (from the checkout's own
+// folder, as every header's lines are; $PWD because what is held starts
+// programs in other folders).
+export const HOLD = 'export NODE_OPTIONS="$NODE_OPTIONS --import=$PWD/scripts/e2e-no-outside.mjs"';
+export function byHand(s, within = null) {
+  const lines = commands(s, within);
+  return lines.length > 1 ? [HOLD, ...lines] : lines;
+}
+
 const portFree = (port) => new Promise((ok) => {
   const srv = createServer();
   srv.once('error', () => ok(false));
@@ -464,6 +483,8 @@ export async function runSuites(entries, opts = {}) {
   for (const [n, why] of Object.entries(lacking)) {
     say(`MISSING ${n} — ${why}. Needed by ${here.filter((s) => s.needs?.includes(n)).map((s) => s.id).join(', ')}`);
   }
+  // A run before this one, stopped dead while the older app was in web/dist.
+  if (serveThisBuild({ root })) say('An earlier run left the older app in web/dist: this build was put back');
   for (const s of entries) {
     const r = { id: s.id, ok: false, why: '', fails: [], log: join(shots, s.id.replace(':', '-'), 'log.txt'), ms: 0 };
     results.push(r);
@@ -550,9 +571,14 @@ export async function runSuites(entries, opts = {}) {
       r.ms = Date.now() - started;
       r.outside = refusedIn(outside);
       if (r.outside) log.write(`[runner] asked for outside this machine, and refused: ${r.outside}\n`);
+      // The suite and its servers are gone: if it could not put this build
+      // back itself (stopped dead), the next suite must not be served the older app.
+      r.putBack = serveThisBuild({ root });
+      if (r.putBack) log.write('[runner] left the older app in web/dist: this build was put back\n');
       await new Promise((r3) => file.end(r3));
     }
     if (r.outside) say(`     ${s.id} asked for these outside this machine, and was refused: ${r.outside}`);
+    if (r.putBack) say(`     ${s.id} left the older app in web/dist: this build was put back`);
     say(`${r.ok ? 'ok  ' : 'FAIL'} ${s.id} (${ms(r.ms)})${r.why ? ` — ${r.why}` : ''}`);
   }
 
@@ -620,7 +646,7 @@ async function main() {
     return Object.keys(lacking).length ? 1 : 0;
   }
   if (o.cmd === 'show') {
-    for (const s of list) { console.log(`# ${s.id}`); for (const l of commands(s, o.ports)) console.log(l); }
+    for (const s of list) { console.log(`# ${s.id}`); for (const l of byHand(s, o.ports)) console.log(l); }
     return 0;
   }
   if (o.cmd === 'run') {

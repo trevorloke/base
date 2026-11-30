@@ -88,7 +88,7 @@ them, and ends with the failing suites and their FAIL lines:
 ```sh
 npm run build
 node scripts/e2e-suites.mjs list                         # every suite, its servers' ports
-node scripts/e2e-suites.mjs show e2e-units:big           # the commands, to type by hand
+node scripts/e2e-suites.mjs show e2e-units:big           # the commands, to type by hand (the hold first)
 node scripts/e2e-suites.mjs needs                        # the system tools the suites need, and which are missing here
 node scripts/e2e-suites.mjs run e2e-core e2e-units       # a name runs all its variants
 node scripts/e2e-suites.mjs run --tier smoke             # what CI's browser-smoke runs
@@ -119,20 +119,37 @@ the older commit `e2e-offline` and `e2e-basepath` build the app from
 --unshallow`). The runner looks for them before the first suite starts and
 says what is missing and how to install it; the two workflows install the
 packages, and `npm test` fails when a suite runs a program the table does
-not name.
+not name. The older app is kept in `node_modules/.cache/base-win-upgrade`
+and built again when its commit or `package-lock.json` changes (it is built
+with today's packages). Those two suites serve it from `web/dist` for a
+while: this build is put back when the suite ends or is stopped, and, for a
+suite stopped dead, by the runner before the next suite starts.
 
-Nothing the runner starts reaches outside the machine. Every server, helper
-and suite is started with `scripts/e2e-no-outside.mjs` loaded, so a name
-that is not this machine's is "not found", and the browser resolves this
-machine's names only (`E2E_NO_OUTSIDE` in `scripts/e2e-browser.mjs`). A
-server with no key still asks services that need none (the B.C. address
-service places a person saved with an address and no pin); where those
-answered, a suite counted five doors on a map that has four everywhere
-else. After each suite the runner says which outside hosts were asked for
-and refused. A suite that needs an answer points the server at a stand-in
-on this machine (`BC_GEOCODER_URL`, `STRIPE_API_BASE`, …) or turns the
-lookup off (`GEOCODER=off GEOCODE_ON_SAVE=off`); one run by hand, without
-the runner, is held only by those settings.
+Nothing a suite starts reaches outside the machine. Every server, helper
+and suite the runner starts has `scripts/e2e-no-outside.mjs` loaded, so a
+name that is not this machine's is "not found" (to a DNS resolver of the
+caller's own too), and the browser resolves this machine's names only
+(`E2E_NO_OUTSIDE` in `scripts/e2e-browser.mjs`). A proxy your shell names
+(`HTTPS_PROXY` with `NODE_USE_ENV_PROXY=1`) is taken out as well: it is on
+this machine, and would fetch from outside for them. A server with no key
+still asks services that need none (the B.C. address service places a
+person saved with an address and no pin); where those answered, a suite
+counted five doors on a map that has four everywhere else. After each
+suite the runner says which outside hosts were asked for and refused. A
+suite that needs an answer points the server at a stand-in on this machine
+(`BC_GEOCODER_URL`, `STRIPE_API_BASE`, …) or turns the lookup off
+(`GEOCODER=off GEOCODE_ON_SAVE=off`).
+
+A suite run by hand (`node e2e-x.mjs`) is held the same way: the launcher
+every suite gets its browser from loads the same file into the suite as it
+starts, and the servers the suite starts and its browser follow. A server
+you start yourself from a header's line is not the suite's to hold: type
+the first line `node scripts/e2e-suites.mjs show <suite>` prints (`export
+NODE_OPTIONS="$NODE_OPTIONS --import=$PWD/scripts/e2e-no-outside.mjs"`)
+in that shell first, or run the suite through the runner. A suite refuses
+to start in a shell that hands Node's own requests to a proxy
+(`NODE_USE_ENV_PROXY`, `--use-env-proxy`), and says so. The walk of the
+real staging (`scripts/staging-walk.mjs`) is not a suite and is not held.
 
 **Proving a change leaves Imagine Surrey as it was.** Take a dump before
 and after, on the same side of midnight in Vancouver (07:00 UTC), and

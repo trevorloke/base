@@ -82,12 +82,17 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends poppler-utils
+      # A downloaded browser is built for one Ubuntu, and ubuntu-latest
+      # moves: the kept browser is this image's own.
+      - name: Which Ubuntu this is
+        id: image
+        run: echo "os=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
       - name: Bring back the browser from an earlier run
         id: browsers
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-chromium-${{ runner.os }}-${{ steps.image.outputs.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium (and what it needs from the system)
         run: npx playwright-core install --with-deps chromium
       # Saved as soon as it is installed, whatever the suites then do.
