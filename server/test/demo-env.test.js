@@ -18,6 +18,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { serviceBlock } from './sample-prints.js';
+import { OLD_SETTINGS } from '../../shared/old-names.js';
 
 const BLOCK = { ...serviceBlock('base-win-demo'), BASE_ENV: 'demo' };
 delete BLOCK.NODE_ENV;
@@ -85,7 +86,7 @@ test('the names: production, staging and demo, read exactly; staging and demo ar
     assert.equal(onSampleEnv({ BASE_ENV: typed, NODE_ENV: 'production' }), sample, JSON.stringify(typed));
   }
   // Under its older name too (shared/old-names.js).
-  assert.equal(envName({ STARBASE_ENV: 'demo', RENDER: 'true' }), 'demo');
+  assert.equal(envName({ [OLD_SETTINGS.BASE_ENV]: 'demo', RENDER: 'true' }), 'demo');
   // Nothing else is forgiven: a hosted server is production, a developer's machine local, and neither holds the sample.
   for (const typed of ['Demo', 'DEMO', 'demo-2', 'demos', 'the demo', 'public']) {
     assert.equal(envName({ BASE_ENV: typed, RENDER: 'true' }), 'production', typed);
