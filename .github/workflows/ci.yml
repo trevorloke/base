@@ -5,6 +5,11 @@ on:
     branches: [main, production]
   pull_request:
 
+# Every job reads the code and nothing else: npm ci, the tests and the
+# browser suites need no more than that.
+permissions:
+  contents: read
+
 jobs:
   base-win:
     runs-on: ubuntu-latest
@@ -32,18 +37,31 @@ jobs:
         run: npm run test:bundle
 
   # The browser suites that run on every pull request (VISION-PIPELINE W1
-  # item 2; GATE.md 3.4): the web build, Chromium and WebKit from the pinned
+  # item 2; GATE.md 3.4): the web build, Chromium from the pinned
   # playwright-core (package.json), and the smoke set from
   # scripts/e2e-suites.mjs, each with the servers its header documents. Not
   # yet a required check (W2), and Promote does not read it until GATE's
   # stage 2. The same run on your computer:
   #   npm run build && node scripts/e2e-suites.mjs run --tier smoke
-  # A failure keeps each suite's screenshots and log as the run's artifact
+  # No smoke suite launches WebKit (e2e-site-admin, nightly, is the one that
+  # does), so only Chromium is installed here.
+  # It runs on the push to production too, on purpose: Promote reads the
+  # newest check run of this name on the commit, and a job skipped there
+  # would leave a newer "skipped" one on a commit that may be promoted again.
+  # A newer push to the same pull request replaces the older run; a push to
+  # main or production is never cancelled.
+  # Time: the suites stop themselves at --budget (a suite still running is
+  # stopped, the rest are not started, and the list of failures is still
+  # printed), the step at its own cap, both inside the job's; a failure or a
+  # stop keeps each suite's screenshots and log as the run's artifact
   # (made-up people only; the repository is public, and so are they).
   browser-smoke:
     name: browser-smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
+    concurrency:
+      group: browser-smoke-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('{0}-{1}', github.ref, github.sha) }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,19 +72,28 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Keep the browsers between runs
-        uses: actions/cache@v4
+      - name: Bring back the browser from an earlier run
+        id: browsers
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - name: Install Chromium and WebKit (and what they need from the system)
-        run: npx playwright-core install --with-deps chromium webkit
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium (and what it needs from the system)
+        run: npx playwright-core install --with-deps chromium
+      # Saved as soon as it is installed, whatever the suites then do.
+      - name: Keep the browser for the next run
+        if: steps.browsers.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.browsers.outputs.cache-primary-key }}
       - name: Browser suites (smoke)
         env:
           E2E_SHOTS: ${{ runner.temp }}/e2e
-        run: node scripts/e2e-suites.mjs run --tier smoke
+        timeout-minutes: 40
+        run: node scripts/e2e-suites.mjs run --tier smoke --budget 36
       - name: Keep the screenshots and logs
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: browser-smoke-screenshots

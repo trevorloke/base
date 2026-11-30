@@ -13,12 +13,21 @@
 # the daily staging check does.
 #
 # By hand: Actions → Browser full → Run workflow, with a commit in `sha`
-# (blank: the tip of the branch it is run from) and `dry_run` to run the
-# suites without writing a status or touching the issue. A pull request
-# that changes this file or the table runs it as a dry run.
+# (7 characters or all 40; blank: the tip of the branch it is run from) and
+# `dry_run` to run the suites without writing a status or touching the
+# issue. An urgent fix promoted with a short soak needs this run on its
+# commit first: it takes up to an hour, so start it as soon as the fix is
+# on main. A pull request that changes this file, the table or the launcher
+# runs one part of six as a dry run.
 #
-# Each part keeps its suites' screenshots and logs as an artifact when it
-# fails (made-up people only; the repository is public, and so are they).
+# A cancelled run writes nothing (it would put a failure over an earlier
+# success); a part that runs out of time is a failure. Runs on different
+# commits never replace each other in the queue.
+#
+# Each part stops its suites at --budget, so it still ends with its list of
+# failures, and keeps their screenshots and logs as an artifact when it
+# fails or is stopped (made-up people only; the repository is public, and
+# so are they).
 name: Browser full
 
 on:
@@ -27,7 +36,7 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: The commit to test (blank for the tip of the branch this is run from)
+        description: The commit to test, 7 characters or all 40 (blank for the tip of the branch this is run from)
         required: false
         default: ''
       dry_run:
@@ -44,7 +53,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: browser-full-${{ github.event_name }}-${{ github.ref }}
+  group: browser-full-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}-{2}', github.event_name, inputs.sha || github.sha, inputs.dry_run) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -56,9 +65,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.sha || github.sha }}
+          fetch-depth: 0 # the whole history, so a short sha (abc1234) is found too
+      # What was typed comes in through env, never pasted into the script.
       - id: it
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        env:
+          WANT: ${{ inputs.sha }}
+        run: |
+          full=$(git rev-parse --verify --quiet "${WANT:-$GITHUB_SHA}^{commit}") \
+            || { echo "::error::There is no commit $WANT here. Paste a commit from main: 7 characters or all 40."; exit 1; }
+          echo "Testing $full"
+          echo "sha=$full" >> "$GITHUB_OUTPUT"
 
   suites:
     needs: commit
@@ -67,7 +83,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        # Six parts; one on a pull request (a dry run of the workflow, not
+        # three runner-hours).
+        shard: ${{ github.event_name == 'pull_request' && fromJSON('[1]') || fromJSON('[1, 2, 3, 4, 5, 6]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,19 +97,28 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Keep the browsers between runs
-        uses: actions/cache@v4
+      - name: Bring back the browsers from an earlier run
+        id: browsers
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-chromium-webkit-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium and WebKit (and what they need from the system)
         run: npx playwright-core install --with-deps chromium webkit
+      # Saved as soon as they are installed, whatever the suites then do.
+      - name: Keep the browsers for the next run
+        if: steps.browsers.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.browsers.outputs.cache-primary-key }}
       - name: Browser suites (part ${{ matrix.shard }} of 6)
         env:
           E2E_SHOTS: ${{ runner.temp }}/e2e
-        run: node scripts/e2e-suites.mjs run --tier full --shard ${{ matrix.shard }}/6
+        timeout-minutes: 50
+        run: node scripts/e2e-suites.mjs run --tier full --shard ${{ matrix.shard }}/6 --budget 46
       - name: Keep the screenshots and logs
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: browser-full-part-${{ matrix.shard }}
@@ -99,10 +126,13 @@ jobs:
           retention-days: 7
 
   # The status on the commit, and the issue when it failed. Never on a pull
-  # request or a dry run.
+  # request or a dry run, and never when the run was cancelled: GitHub keeps
+  # the newest status of each name, so a cancelled run's failure would hide
+  # an earlier success on the same commit and hold up its Promote. A part
+  # that ran out of time does not cancel the run, so it still writes failure.
   status:
     needs: [commit, suites]
-    if: always() && needs.commit.outputs.sha != '' && github.event_name != 'pull_request' && inputs.dry_run != true
+    if: ${{ !cancelled() && needs.commit.outputs.sha != '' && github.event_name != 'pull_request' && inputs.dry_run != true }}
     runs-on: ubuntu-latest
     permissions:
       statuses: write

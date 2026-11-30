@@ -92,9 +92,13 @@ node scripts/e2e-suites.mjs show e2e-units:big           # the commands, to type
 node scripts/e2e-suites.mjs run e2e-core e2e-units       # a name runs all its variants
 node scripts/e2e-suites.mjs run --tier smoke             # what CI's browser-smoke runs
 node scripts/e2e-suites.mjs run e2e-home --ports 6620-6639   # on ports another run is not using
+node scripts/e2e-suites.mjs run --tier smoke --budget 36 # stop at 36 minutes, still listing the failures
 ```
 
 Screenshots and a log for each suite go to `$E2E_SHOTS` (or `<tmp>/base-e2e`).
+The servers, helpers (the stand-in webhook receiver for `e2e-ladders:hooks`)
+and suites it starts get only the table's settings: a `BASE_PATH`,
+`DATABASE_URL` or provider key exported in your shell does not reach them.
 CI runs the smoke set on every pull request (`browser-smoke` in
 `.github/workflows/ci.yml`) and every suite nightly on `main`
 (`.github/workflows/browser-full.yml`, which writes the commit status

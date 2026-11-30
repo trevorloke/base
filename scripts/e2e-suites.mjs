@@ -13,6 +13,10 @@
 //                         suite with fixed ports that cannot move is refused)
 //     --shots <dir>       screenshots and logs, one folder per suite
 //                         (default $E2E_SHOTS, else <tmp>/base-e2e)
+//     --budget <minutes>  the whole run's time: a suite still running when
+//                         it is spent is stopped, the rest are not started,
+//                         and the run still ends with its list of failures
+//                         (CI sets it under the job's own time limit)
 //
 // Build the web app first (npm run build): almost every suite serves it.
 // Each suite runs alone, one after another; the runner starts the servers a
@@ -27,17 +31,27 @@
 //   'server'  the runner starts node server/index.js for each of `servers`
 //             (Imagine Surrey's brand, open sign-up, in memory, plus its env)
 //             and hands the suite its address in `as` (BASE, BUSY);
+//             `helpers` are more processes the header starts first (the
+//             stand-in receiver: PORT=<port> node <file>), handed to the
+//             suite in `as` (HOOKS); a server setting written '{HOOKS}'
+//             becomes that address;
 //   'none'    no server at all.
 // env: settings the suite itself reads. ports: more ports the suite reads,
 // as an offset from the first server's usual port. needs: 'git' (it builds
 // an older app from the history: a full clone), 'webkit'. minutes: when the
 // runner stops it (20 if not said). pending: a lane is bringing the file.
+//
+// The servers, helpers and suites it starts get none of the shell's own
+// base.win settings (BASE_PATH, DATABASE_URL, a provider's key, …): only
+// the table's, so a person's exported setting never changes a run, and no
+// real provider is ever handed made-up people.
 import { spawn } from 'node:child_process';
-import { createServer } from 'node:net';
+import { createServer, connect } from 'node:net';
 import { createWriteStream, existsSync, mkdirSync, appendFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { bothNames } from '../shared/old-names.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -72,7 +86,7 @@ export const SUITES = [
   served('e2e-units', 5524, { tier: 'smoke', minutes: 15 }),
   self('e2e-consent', 4990, range(3), { tier: 'smoke', minutes: 15 }),
   self('e2e-site-render', 5150, [0], { tier: 'smoke', minutes: 15 }),
-  { id: 'e2e-ops', file: 'e2e-ops.mjs', tier: 'smoke', starts: 'self', fixed: [5600, 5601, 5602, 5603, 5604, 5605, 5606, 5608, 5609], minutes: 20 },
+  self('e2e-ops', 5600, [0, 1, 2, 3, 4, 5, 6, 8, 9], { portEnv: 'PORT_FROM', tier: 'smoke', minutes: 20 }),
   self('e2e-staging-walk', 6601, [0], { tier: 'smoke', pending: 'b13/gate (GATE G1)' }),
 
   // ── browser-full: nightly on main ──
@@ -105,6 +119,7 @@ export const SUITES = [
   served('e2e-highrise:basepath', 5521, { serverEnv: { BASE_PATH: BP }, env: { BP, ONLY: '1,3,4' } }),
   served('e2e-imagineu', 4134),
   served('e2e-ladders', 4103, { serverEnv: { BASE_JOBS_EVERY_MS: '1000' } }),
+  served('e2e-ladders:hooks', 4103, { serverEnv: { BASE_JOBS_EVERY_MS: '1000', LADDER_WEBHOOK_API_BASE: '{HOOKS}' }, helpers: [{ as: 'HOOKS', file: 'server/test/fake-receiver.js', port: 4104 }] }),
   { id: 'e2e-leaflet', file: 'e2e-leaflet.mjs', tier: 'full', starts: 'none', build: false, pending: 'b12/tests' },
   self('e2e-letters', 5480, range(3)),
   served('e2e-litdrop', 4430),
@@ -164,11 +179,27 @@ const SERVER_ENV = { BASE_BRAND: 'imagine-surrey', BASE_OPEN_SIGNUP: '1', BASE_D
 // What a suite reads to find its servers: set only from the table, never
 // from the shell the runner was started in.
 const SUITE_INPUTS = ['BASE', 'BUSY', 'BP', 'PORT', 'PORT_FROM', 'BASE_PATH', 'BIG', 'ONLY', 'RED', 'DOMAIN', 'SITE_SECRET', 'MAIL_PORT', 'HOOKS', 'SHOTS', 'DOOR_PORT', 'GOOGLE_PORT', 'GPORT'];
+// The shell's own settings that change what a server does, under both
+// names (shared/old-names.js): taken out of every server, helper and suite
+// the runner starts (a suite that starts its own servers hands them its
+// env), then the table's put in. The provider keys as e2e-ops and
+// e2e-texting clear them.
+const SHELL_SETTINGS = ['DATABASE_URL', 'BASE_PATH', 'SITE_HOSTS', 'SITE_SECRET', 'BASE_SITE_DOMAIN', 'BASE_JOBS', 'BASE_JOBS_EVERY_MS',
+  'BASE_MAP_ALL', 'BASE_MAP_VIEW', 'BASE_MAP_DOTS', 'BASE_PUBLIC_URL', 'BASE_OWN_URL', 'RENDER_EXTERNAL_URL', 'BASE_ENV', 'BASE_DEMO_EMAIL',
+  'BASE_SAMPLE', 'BASE_CLOCK_SHIFT_MS', 'LADDER_WEBHOOK_API_BASE', 'MAIL_PROVIDER', 'MAIL_FROM', 'RESEND_API_KEY', 'SENDGRID_API_KEY',
+  'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM', 'TWILIO_API_BASE', 'TWILIO_VOICE', 'TWILIO_WORKSPACE', 'STRIPE_SECRET_KEY']
+  .flatMap(bothNames);
+const cleanEnv = () => {
+  const env = { ...process.env };
+  for (const k of SHELL_SETTINGS) delete env[k];
+  return env;
+};
 
 export function planPorts(s, within = null) {
   let all = [];
   const env = {};
   let servers = [];
+  let helpers = [];
   if (s.starts === 'self' && s.fixed) {
     all = [...s.fixed];
     if (within && all.some((p) => p < within.from || p > within.to)) {
@@ -181,8 +212,11 @@ export function planPorts(s, within = null) {
   } else if (s.starts === 'server') {
     let next = within ? within.from : 0;
     servers = s.servers.map((sv) => ({ ...sv, port: within ? next++ : sv.port }));
-    for (const sv of servers) env[sv.as] = `http://127.0.0.1:${sv.port}`;
-    all = servers.map((sv) => sv.port);
+    helpers = (s.helpers || []).map((h) => ({ ...h, port: within ? next++ : h.port }));
+    for (const x of [...servers, ...helpers]) env[x.as] = `http://127.0.0.1:${x.port}`;
+    // '{HOOKS}' in a server's setting: that helper's address.
+    servers = servers.map((sv) => ({ ...sv, env: Object.fromEntries(Object.entries(sv.env || {}).map(([k, v]) => [k, String(v).replace(/\{(\w+)\}/g, (m, as) => env[as] ?? m)])) }));
+    all = [...servers, ...helpers].map((x) => x.port);
     for (const [k, off] of Object.entries(s.ports || {})) {
       const p = within ? next++ : servers[0].port + off;
       env[k] = String(p);
@@ -194,7 +228,7 @@ export function planPorts(s, within = null) {
   }
   const bad = all.filter(unsafePort);
   if (bad.length) throw new Error(`${s.id} would use :${bad.join(', :')}, which Chromium refuses to load`);
-  return { env, servers, all };
+  return { env, servers, helpers, all };
 }
 
 // How long a suite usually takes, in minutes, for splitting the nightly run
@@ -239,9 +273,10 @@ export function pick({ tier = null, names = [] } = {}, table = SUITES) {
 
 // The shell lines a person would type for one entry.
 export function commands(s, within = null) {
-  const { env, servers } = planPorts(s, within);
+  const { env, servers, helpers } = planPorts(s, within);
   const kv = (o) => Object.entries(o).map(([k, v]) => `${k}=${v}`).join(' ');
-  const lines = servers.map((sv) => `${kv({ ...SERVER_ENV, ...sv.env, PORT: sv.port })} node server/index.js &`);
+  const lines = helpers.map((h) => `PORT=${h.port} node ${h.file} &`);
+  lines.push(...servers.map((sv) => `${kv({ ...SERVER_ENV, ...sv.env, PORT: sv.port })} node server/index.js &`));
   lines.push(`${kv({ ...(s.env || {}), ...env })}${Object.keys({ ...(s.env || {}), ...env }).length ? ' ' : ''}node ${s.file}`);
   return lines;
 }
@@ -279,31 +314,60 @@ const trap = () => {
   }
 };
 
-const startServer = (root, sv, log) => new Promise((resolveStart, reject) => {
-  const env = { ...process.env, ...SERVER_ENV, ...sv.env, PORT: String(sv.port) };
-  for (const k of ['DATABASE_URL']) delete env[k];
+// A server the table names: pushed on `started` the moment it is spawned, so
+// it is stopped afterwards even if it never says it is up (and its port is
+// free for the next suite that shares it).
+const startServer = (root, sv, log, started, waitMs) => new Promise((resolveStart, reject) => {
+  const env = { ...cleanEnv(), ...SERVER_ENV, ...sv.env, PORT: String(sv.port) };
   const child = spawn(process.execPath, ['server/index.js'], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   live.add(child);
-  const t = setTimeout(() => reject(Object.assign(new Error(`server :${sv.port} did not start in 60 s`), { child })), 60000);
+  started.push(child);
+  const t = setTimeout(() => reject(new Error(`server :${sv.port} did not start in ${Math.round(waitMs / 1000)} s`)), waitMs);
   const onData = (b) => {
     log.write(`[server :${sv.port}] ${b}`);
     if (/base\.win on :/.test(String(b))) { clearTimeout(t); resolveStart(child); }
   };
   child.stdout.on('data', onData);
   child.stderr.on('data', (b) => log.write(`[server :${sv.port}] ${b}`));
-  child.on('exit', (code) => { clearTimeout(t); live.delete(child); reject(Object.assign(new Error(`server :${sv.port} exited ${code}`), { child })); });
+  child.on('exit', (code) => { clearTimeout(t); reject(new Error(`server :${sv.port} exited ${code}`)); });
 });
 
+// A helper (PORT=<port> node <file>): up once its port answers.
+const startHelper = async (root, h, log, started, waitMs) => {
+  const child = spawn(process.execPath, [h.file], { cwd: root, env: { ...cleanEnv(), PORT: String(h.port) }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  live.add(child);
+  started.push(child);
+  const say = (b) => log.write(`[${h.as} :${h.port}] ${b}`);
+  child.stdout.on('data', say);
+  child.stderr.on('data', say);
+  const until = Date.now() + waitMs;
+  while (Date.now() < until) {
+    if (child.exitCode !== null) throw new Error(`${h.file} on :${h.port} exited ${child.exitCode}`);
+    const up = await new Promise((ok) => {
+      const sock = connect(h.port, '127.0.0.1', () => { sock.end(); ok(true); });
+      sock.once('error', () => ok(false));
+    });
+    if (up) return child;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`${h.file} on :${h.port} did not start in ${Math.round(waitMs / 1000)} s`);
+};
+
 const ms = (t) => (t < 60000 ? `${Math.round(t / 1000)}s` : `${Math.floor(t / 60000)}m ${Math.round((t % 60000) / 1000)}s`);
+const FAIL_LINE = /^\s*(FAIL\b|✗(?=\s|$))/;
 
 export async function runSuites(entries, opts = {}) {
   const root = opts.root || ROOT;
   const shots = resolve(opts.shots || process.env.E2E_SHOTS || join(tmpdir(), 'base-e2e'));
   const say = opts.log || ((l) => console.log(l));
   const needBuild = opts.needBuild !== false;
+  const waitMs = opts.serverStartMs || 60000;
+  const budget = opts.budgetMinutes || null;
   trap();
   const results = [];
   const t0 = Date.now();
+  const left = () => (budget ? budget * 60000 - (Date.now() - t0) : Infinity);
+  const spent = `the run's ${budget} min were used up`;
   for (const s of entries) {
     const r = { id: s.id, ok: false, why: '', fails: [], log: join(shots, s.id.replace(':', '-'), 'log.txt'), ms: 0 };
     results.push(r);
@@ -316,6 +380,7 @@ export async function runSuites(entries, opts = {}) {
       say(`${r.ok ? 'SKIP' : 'FAIL'} ${s.id}: ${r.why}`);
       continue;
     }
+    if (left() <= 0) { r.why = `not run: ${spent}`; say(`FAIL ${s.id}: ${r.why}`); continue; }
     if (needBuild && s.build !== false && !existsSync(join(root, 'web/dist/index.html'))) {
       r.why = 'no web build: run npm run build first';
       say(`FAIL ${s.id}: ${r.why}`);
@@ -327,13 +392,17 @@ export async function runSuites(entries, opts = {}) {
     for (const p of plan.all) if (!(await portFree(p))) busy.push(p);
     if (busy.length) { r.why = `port :${busy.join(', :')} is in use (another run?)`; say(`FAIL ${s.id}: ${r.why}`); continue; }
 
-    const log = createWriteStream(r.log);
+    // Output that comes after the suite is done (a process it left behind,
+    // a server's last words) is dropped, never written to a closed file.
+    const file = createWriteStream(r.log);
+    const log = { write: (b) => { if (!file.writableEnded) file.write(b); } };
     const started = Date.now();
     say(`── ${s.id} ${commands(s, opts.ports || null).join(' ; ')}`);
     const servers = [];
     try {
-      for (const sv of plan.servers) servers.push(await startServer(root, sv, log));
-      const env = { ...process.env };
+      for (const h of plan.helpers) await startHelper(root, h, log, servers, waitMs);
+      for (const sv of plan.servers) await startServer(root, sv, log, servers, waitMs);
+      const env = cleanEnv();
       for (const k of SUITE_INPUTS) delete env[k];
       Object.assign(env, s.env || {}, plan.env, { SHOTS: dir });
       const child = spawn(process.execPath, [s.file], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -345,26 +414,37 @@ export async function runSuites(entries, opts = {}) {
         tail += String(b);
         const lines = tail.split('\n');
         tail = lines.pop();
-        for (const l of lines) if (/^\s*(FAIL|✗)\b/.test(l)) r.fails.push(l.trim());
+        for (const l of lines) if (FAIL_LINE.test(l)) r.fails.push(l.trim());
       };
       child.stdout.on('data', onOut);
       child.stderr.on('data', onOut);
-      const limit = (s.minutes || 20) * 60000;
+      const own = (s.minutes || 20) * 60000;
+      const limit = Math.min(own, left());
       let stopped = false;
+      const closed = new Promise((r2) => child.once('close', r2));
       const timer = setTimeout(() => { stopped = true; stopGroup(child); }, limit);
-      const code = await new Promise((r2) => child.on('close', (c, sig) => r2(c ?? sig)));
+      // The suite's own exit, not its output closing: a server it started
+      // (and left running when it crashed) can hold the pipes open.
+      const code = await new Promise((r2) => {
+        if (child.exitCode !== null || child.signalCode !== null) r2(child.exitCode ?? child.signalCode);
+        else child.once('exit', (c, sig) => r2(c ?? sig));
+      });
       clearTimeout(timer);
-      if (tail && /^\s*(FAIL|✗)\b/.test(tail)) r.fails.push(tail.trim());
-      await stopGroup(child);
+      await stopGroup(child); // whatever it left running; then its pipes close
+      await Promise.race([closed, new Promise((r2) => setTimeout(r2, 5000))]);
+      child.stdout.destroy(); // still held by something outside its group: stop reading
+      child.stderr.destroy();
+      if (tail && FAIL_LINE.test(tail)) r.fails.push(tail.trim());
       live.delete(child);
       r.ok = code === 0 && !stopped;
-      r.why = stopped ? `stopped after ${s.minutes || 20} min` : (code === 0 ? '' : `exit ${code}`);
+      const byBudget = limit < own;
+      r.why = stopped ? (byBudget ? `stopped: ${spent}` : `stopped after ${s.minutes || 20} min`) : (code === 0 ? '' : `exit ${code}`);
     } catch (err) {
       r.why = err.message;
     } finally {
       for (const c of servers) { await stopGroup(c); live.delete(c); }
       r.ms = Date.now() - started;
-      await new Promise((r3) => log.end(r3));
+      await new Promise((r3) => file.end(r3));
     }
     say(`${r.ok ? 'ok  ' : 'FAIL'} ${s.id} (${ms(r.ms)})${r.why ? ` — ${r.why}` : ''}`);
   }
@@ -389,24 +469,26 @@ export async function runSuites(entries, opts = {}) {
 }
 
 // ── The command line ──
-function parse(argv) {
-  const o = { cmd: argv[0] || 'list', names: [], tier: null, shard: null, ports: null, shots: null };
+export function parseArgs(argv) {
+  const o = { cmd: argv[0] || 'list', names: [], tier: null, shard: null, ports: null, shots: null, budget: null };
   for (let i = 1; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--tier') o.tier = argv[++i];
     else if (a === '--shard') { const [x, n] = String(argv[++i]).split('/').map(Number); o.shard = { i: x, n }; }
     else if (a === '--ports') { const [from, to] = String(argv[++i]).split('-').map(Number); o.ports = { from, to }; }
     else if (a === '--shots') o.shots = argv[++i];
+    else if (a === '--budget') o.budget = Number(argv[++i]);
     else if (a.startsWith('--')) throw new Error(`Unknown option ${a}`);
     else o.names.push(a);
   }
   if (o.tier && !['smoke', 'full'].includes(o.tier)) throw new Error('--tier smoke or full');
   if (o.ports && !(o.ports.from > 0 && o.ports.to >= o.ports.from)) throw new Error('--ports <from>-<to>');
+  if (o.budget !== null && !(o.budget > 0)) throw new Error('--budget <minutes>, more than 0');
   return o;
 }
 
 async function main() {
-  const o = parse(process.argv.slice(2));
+  const o = parseArgs(process.argv.slice(2));
   let list = pick({ tier: o.tier, names: o.names });
   if (o.shard) list = shard(list, o.shard.i, o.shard.n);
   if (o.cmd === 'list') {
@@ -423,7 +505,7 @@ async function main() {
     return 0;
   }
   if (o.cmd === 'run') {
-    const res = await runSuites(list, { ports: o.ports, shots: o.shots });
+    const res = await runSuites(list, { ports: o.ports, shots: o.shots, budgetMinutes: o.budget });
     return res.every((r) => r.ok) ? 0 : 1;
   }
   throw new Error(`Unknown command ${o.cmd}: list, show or run`);
