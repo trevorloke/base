@@ -81,13 +81,19 @@ function ItemForm({ start, who: offered, tz, onDone, onCancel }) {
   const kept = start.values.who;
   const who = !kept || offered.some((w) => w.value === kept) ? offered : [...offered, { value: kept, label: start.whoLabel || kept }];
   const endDay = endDayOf(f);
-  const nextDay = Boolean(f.day && endDay) && endDay === addDays(f.day, 1);
-  const laterDay = Boolean(f.day && endDay) && endDay > addDays(f.day, 1);
+  // Only with an end time: without one the item is kept to its one day
+  // (what save sends, and what the server keeps), so no later end is said.
+  const ending = Boolean(f.day && endDay && f.end);
+  const nextDay = ending && endDay === addDays(f.day, 1);
+  const laterDay = ending && endDay > addDays(f.day, 1);
+  // A later Last day with no end time would be dropped on save: asked for instead.
+  const needsEnd = !f.all_day && Boolean(f.day && endDay) && !f.end && endDay > f.day;
   const firstRef = useRef(null);
   useEffect(() => { firstRef.current?.focus(); }, []);
   const set = (k) => (ev) => { setError(null); setF((x) => ({ ...x, [k]: ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value })); };
   const save = async (ev) => {
     ev.preventDefault();
+    if (needsEnd) { setError('Add an end time for an item over several days.'); return; }
     setBusy(true); setError(null);
     const input = {
       title: f.title, all_day: f.all_day, day: f.day, who: f.who,

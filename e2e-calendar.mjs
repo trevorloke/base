@@ -21,7 +21,8 @@
 //     campaign's clock; its Google link in UTC), sees every item and who it
 //     is for, edits it, adds one from 8 pm to 1 am ("Ends the next day",
 //     listed on its first day), adds a timed item over several days (its
-//     Last day, defaulting to the same day or the next), sees an item for a
+//     Last day, defaulting to the same day or the next; a later one needs
+//     an end time), sees an item for a
 //     team since deleted moved to Managers, shows every shift; the volunteer
 //     on her phone sees the item for everyone, her team's and her shift —
 //     not the candidates' or the managers' — each with Add to Google
@@ -539,6 +540,22 @@ try {
   const bEdit = page.getByRole('form', { name: 'Change this item' });
   check('Edit: the Last day as saved', await bEdit.getByLabel('Last day').inputValue() === gLast, await bEdit.getByLabel('Last day').inputValue());
   await bEdit.getByRole('button', { name: 'Cancel' }).click();
+  // A later Last day with no end time: the server keeps an item with no end
+  // to its one day, so the form says nothing of a later end and won't save it.
+  await addBtn.click();
+  const xForm = page.getByRole('form', { name: 'Add to the calendar' });
+  await xForm.getByLabel('What').fill('Long weekend phone bank');
+  await xForm.getByLabel('Day', { exact: true }).fill(gDay);
+  await xForm.getByLabel('Starts').fill('09:00');
+  await xForm.getByLabel('Last day').fill(gLast);
+  check('a later Last day with no end: no “Ends on …”', await xForm.locator('.gc-next-day').count() === 0, await words(xForm.locator('.gc-next-day')));
+  await xForm.getByRole('button', { name: 'Add', exact: true }).click();
+  await xForm.getByRole('alert').waitFor({ timeout: 10000 });
+  check('… and Add says to give it an end time, adding nothing', (await words(xForm.getByRole('alert'))) === 'Add an end time for an item over several days.'
+    && await page.locator('.gc-entry', { hasText: 'Long weekend phone bank' }).count() === 0, await words(xForm.getByRole('alert')));
+  await xForm.getByLabel('Ends').fill('17:00');
+  check('with an end time: the words come back and the message goes', /^Ends on \w+day, \w+ \d{1,2}\.$/.test(await words(xForm.locator('.gc-next-day'))) && await xForm.getByRole('alert').count() === 0);
+  await xForm.getByRole('button', { name: 'Cancel' }).click();
   // An item for a team since deleted: moved to Managers (decided by the owner), never lost.
   const oldTeam = (await api('/actions/team.create', { name: 'Old crew' })).json?.team;
   check('an item for a team, then the team deleted', oldTeam?.id
