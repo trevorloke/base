@@ -1,0 +1,154 @@
+# Promote: the checklist
+
+How a release reaches clients. Nothing reaches a client until it has run on
+staging for a full day and you have approved it in GitHub. The rules are in
+`release-gate.json`; the gate that applies them is
+`scripts/release-gate.mjs`; Promote is `.github/workflows/promote.yml`.
+Undoing a release is in [ROLLBACK.md](ROLLBACK.md).
+
+## Once, before the first Promote (about 5 minutes)
+
+1. **Make the `production` environment, with you as the approver.**
+   GitHub → `trevorloke/base` → **Settings** → **Environments** →
+   **New environment** → name it `production` → **Configure environment**.
+   Tick **Required reviewers**, add yourself, and leave **Prevent
+   self-review** unticked (you start Promote and approve it yourself).
+   Leave the rest as it is. **Save protection rules**.
+   Until this exists, Promote refuses with these same words.
+2. **Only you approve.** Builder sessions act on GitHub with your identity,
+   so GitHub cannot tell them from you. A builder never presses Approve; you
+   do, in GitHub's own screen. A second reviewer (the contract developer)
+   can be added later, with "Prevent self-review" on then.
+3. **Staging's own address.** Render → `base-win-staging` → **Environment**:
+   set `BASE_PUBLIC_URL` to `https://staging.base.win` and remove any
+   `STARBASE_PUBLIC_URL`. Until then the staging check prints it as one
+   `OWNER` line. It holds nothing up.
+
+## What Promote checks
+
+Promote works out one commit, by default **the one staging runs now**
+(not main's newest), and refuses unless all of these hold:
+
+| Check | What it means | Can you override it? |
+|---|---|---|
+| On main | The commit is on `main` | No |
+| Fast-forward | `production` can move straight to it; nothing on production is ever rewritten | No |
+| Tests | Check `base-win` passed on it | No |
+| Staging runs it | staging.base.win reports that exact commit, healthy | No |
+| 24 hours on staging | It has been live on staging at least 24 hours, with no other commit in between | Shorter with `soak_hours` (never below 1) and a reason |
+| Walk-through | The browser walk of the live staging site passed on it (status `staging-suite`) | No |
+| Staging check | The staging check passed on it (status `staging-check`) | Only findings a visitor or a setting can cause (`accept: check-findings`), with a reason. Code findings: never |
+| Risk classes | A `risk:data` change goes out Monday to Wednesday only | The weekday: never. Two such changes, or no timing in the PR: `accept: class` with a reason |
+| Release note | A new `docs/releases/<date>.md` is in the release | No |
+| Window | Not after 12:00 on Friday, a weekend, or Dec 19 to Jan 4 | `accept: when` with a reason |
+| Your approval | GitHub waits for you on the `production` environment | No |
+
+Shown in the report but not required yet: the browser test jobs (required
+from W3, once they have been green three nights running), new features
+shipping off (W2) and the demo (W7). Each joins by a one-line change to
+`require` in `release-gate.json`, in a pull request.
+
+A commit that differs from staging's only in documents (`*.md`, `docs/`,
+but not `docs/releases/`) keeps the time on staging running.
+
+## The release note
+
+`docs/releases/<yyyy-mm-dd>.md`, the Friday's date (an urgent fix:
+`<yyyy-mm-dd>-fix.md`, fixes only). It starts with a `json` block; the rest
+is the longer public words.
+
+````md
+```json
+{
+  "release": "2026-12-04",
+  "items": [
+    { "kind": "fix", "text": "Path to win shows its numbers again." },
+    { "kind": "change", "text": "Subscribers shows people who left a list." }
+  ],
+  "next": [ { "text": "STOP and other opt-out words in 17 languages are honoured." } ],
+  "ok": "The Subscribers change was announced by note on Nov 30"
+}
+```
+
+Longer words …
+````
+
+Each `text` is one line of 90 characters or fewer. `kind` is `fix`, `new`
+(names its `feature`) or `change`. `ok` is your written OK for an exception,
+or `null`. The note merges as the last merge before Wednesday 15:00.
+
+## Every week
+
+**Wednesday, before 15:00 (Vancouver):**
+- [ ] The release note is the last merge before the cut-off.
+- [ ] After 15:00 nothing but documents merges to `main` until Friday's
+      Promote is approved, so staging keeps running this week's commit.
+
+**Friday morning, before you press anything (about 30 minutes):**
+- [ ] Open staging.base.win and look at each item in the release note.
+- [ ] The issue list: no open `staging-check` or `staging-suite` issue you
+      have not read.
+- [ ] Imagine Surrey: at most 2 visible items this week through February,
+      besides fixes.
+
+**Friday, before 12:00:**
+- [ ] Actions → **Promote to production** → **Run workflow**. Leave `ref`
+      blank. Tick `dry_run` if you want to see the report first; a dry run
+      promotes nothing.
+- [ ] Read the report in the run's summary. Every line is ✓, or you know
+      why not and have written a reason.
+- [ ] Approve: the yellow **Review deployments** button → tick
+      `production` → **Approve and deploy**. Promote checks everything again
+      on the same commit, tags it `release-<date>`, and moves production.
+- [ ] 30 minutes later: Imagine Surrey's desk and
+      `https://imaginesurrey.base.win/api/health` (its `commit` is the new
+      one). Nothing red.
+
+**Never:**
+- Promote after Friday noon, on a weekend, or from Dec 19 to Jan 4, except
+  an urgent fix with a written reason.
+- Promote a `risk:data` change on a Thursday or Friday.
+- Let a builder session approve a deployment.
+- Promote with a soak below 1 hour. Promote refuses it.
+
+## An urgent fix (any day)
+
+1. The fix merges with a test that failed first, and CI passes.
+2. Staging picks it up; the walk-through and the check pass. Wait at least
+   1 hour.
+3. Promote with `soak_hours` `1`, `accept` `when` if it is outside hours,
+   and a reason, for example "Path to win blank for managers since this
+   morning's release". The reason is public: no client names.
+4. Add `docs/releases/<date>-fix.md` with the fix.
+
+There is no separate hotfix switch: an urgent fix is `soak_hours: 1` plus
+a reason. The reason is kept in the release tag and the run's summary.
+
+## When Promote refuses
+
+The report says why, in one line per check, and what to do. The usual ones:
+
+- **"On staging for 3 h 05 m; needs 24 h"**: wait until the time it names,
+  or set `soak_hours` (at least 1) with a reason.
+- **"The staging check found code 0 · content 1 …"**: a visitor's typing or
+  a sample count. Read the issue; if it is that, `accept: check-findings`
+  with a reason.
+- **"Staging runs <x>, not <y>"**: something merged after the commit you
+  named. Leave `ref` blank to promote what staging runs.
+- **"GitHub has no production environment yet"**: step 1 above.
+
+## The first runs (W1), recorded here
+
+Done once before the gate is trusted (GATE.md 8.3):
+
+1. A dry run against today's staging; the report is right line by line.
+2. The refusals on purpose: within 1 hour of a merge without an override;
+   `ref` set to main's tip while staging still builds; `accept: ci`.
+3. The first real Promote through the gate.
+4. A rehearsed rollback on staging: Render → base-win-staging → Rollback to
+   the previous deploy; the watcher records the older commit and the gate
+   refuses the newer one; then redeploy the latest. Staging only, never a
+   client.
+
+History:
+- (none yet)

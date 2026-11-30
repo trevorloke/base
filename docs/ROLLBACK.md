@@ -1,0 +1,55 @@
+# Rollback: undoing a release
+
+Start at the top and stop at the first step that fixes it. Promote prints a
+short card with the previous production commit filled in after every
+release (the run's summary, job **after**).
+
+## 1. Roll the code back in Render (a few minutes)
+
+- Render → the service → **Events** → find the deploy of the previous
+  production commit → **Rollback**. Render redeploys the earlier image. It
+  is not new code, so it needs no staging soak.
+- Do it for each service that misbehaves: `base-win` for Imagine Surrey,
+  `base-platform` if ops.base.win misbehaves, and later each client service.
+- Afterwards, look at the service's **Settings → Auto-Deploy**. If Render
+  turned it off, leave it off until the fixed release is promoted, then
+  turn it back on.
+- The `production` branch still points at the bad commit. That is fine:
+  the next Promote moves forward past it. Nothing is ever rewritten.
+
+If a client is in its last 72 hours before a vote and you cannot be
+reached within 2 hours, the on-call person may do this step. You are told
+at once.
+
+## 2. Fix forward
+
+- `git revert` the bad merge on a branch, open a pull request, wait for CI,
+  merge it.
+- Staging deploys it; the walk-through and the check pass on it. Wait at
+  least 1 hour.
+- Promote with `soak_hours` `1` and a reason ([PROMOTE.md](PROMOTE.md),
+  *An urgent fix*).
+- Write the rollback into the next release note as a fix.
+
+## 3. Staging
+
+Revert on `main`. Staging is never rolled back in Render (except in the
+one rehearsal in PROMOTE.md), so that its record of what ran when stays the
+one the gate reads.
+
+## Why rolling the code back is safe for the data
+
+- A release only adds to the database. Start-up SQL may add tables and
+  columns; it never drops or rewrites, except the statements agreed in
+  `server/test/release-safety.js` (`ALLOWED_AT_START`), which
+  `release-safety.test.js` checks.
+- So the previous version runs against the newer database and ignores what
+  it does not know.
+
+## Coming with the feature switches (GATE G3, from W2)
+
+Two faster steps go before step 1 once switches exist:
+- one feature misbehaving for one campaign: ops.base.win → the campaign →
+  Features → Turn off (or the campaign's Settings → New features);
+- one feature everywhere: Render → each production service → Environment
+  → `BASE_FEATURES_OFF=<key>` → Save.

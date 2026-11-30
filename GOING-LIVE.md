@@ -25,9 +25,14 @@ keeps the address Render gave it, ending in `.onrender.com`.
 front page deploys from `main` too. The control centre deploys from
 `production`, with the clients. To move it on:
 GitHub → **Actions** → *Promote to production* → **Run workflow**. It
-fast-forwards the `production` branch to what `main` is now (or to a commit
-you name), refuses while CI is red on that commit, and never rewrites
-production.
+promotes the exact commit staging runs now (or one you name), only after it
+has run on staging for 24 hours (shorter only with `soak_hours`, never below
+1, and a reason), the staging walk-through and the staging check passed on
+it, CI is green on it and a release note is in it; it shows a report, waits
+for your approval in GitHub (the `production` environment), checks again,
+then fast-forwards the `production` branch. It never rewrites production.
+`docs/PROMOTE.md` is the checklist and the one-time set-up;
+`docs/ROLLBACK.md` says how to undo a release.
 Every client's production and the control centre deploy from that branch,
 so one promote updates every client and ops.base.win together. Only code
 moves this way, never data: each database stays where it is.
