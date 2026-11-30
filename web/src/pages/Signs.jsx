@@ -27,7 +27,7 @@ import './shifts.css';
 import './signs.css';
 import AddressField, { lookupAddress, pinOf } from '../components/AddressField.jsx';
 import { ex } from '../brand.js';
-import { unitKey, unitKind, unitWords } from '../../../shared/units.js';
+import { unitKey, unitKind, unitWords } from '@base-win/shared/units';
 
 // A picked door as the sign's address, in a form every screen reads back as
 // that door (shared/units.js): "10388 134 St, Basement suite",

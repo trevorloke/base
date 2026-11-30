@@ -26,6 +26,7 @@
     "./fillwords": "./fillwords.js",
     "./letters": "./letters.js",
     "./buildings": "./buildings.js",
+    "./units": "./units.js",
     "./voteguide": "./voteguide.js",
     "./qr": "./qr.js",
     "./email/*": "./email/*.js",

@@ -45,7 +45,7 @@ import { doorState, inPass } from '@base-win/shared/passes';
 import { noCalls } from '@base-win/shared/canvass';
 import { PassChip, TryAgainChip, WalkShow, overlayPass, waitingTries } from '../components/PassBits.jsx';
 import { floorLabel, nextDoor } from '@base-win/shared/buildings';
-import { doorKey as sharedDoorKey, doorLine } from '../../../shared/units.js';
+import { doorKey as sharedDoorKey, doorLine } from '@base-win/shared/units';
 import { placesOf, walkBlocks } from './mapView.js';
 import { VotedChip, VotedRow, pendingVoted } from '../components/Voted.jsx';
 import { usePracticeOverlay, useLiveChip } from '../components/GotvLive.js';

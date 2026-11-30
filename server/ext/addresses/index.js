@@ -42,7 +42,7 @@ import { runAction } from '../../lib/events.js';
 import { geocodeAddress, suggestAddresses } from '../../lib/geocode.js';
 import { civic } from '../../lib/address.js';
 import { FRESH, doorSql } from '../../lib/doors.js';
-import { doorParts } from '../../../shared/units.js';
+import { doorParts, doorKey } from '../../../shared/units.js';
 import { makeLimiter } from '../../lib/guard.js';
 import { addressSuggester, placesFor, placesSuggest, placeDetails, isSession, isPlaceId, SESSION_WORDS } from '../../lib/places.js';
 
@@ -60,7 +60,8 @@ const typing = makeLimiter({ windowMs: 60_000, max: 60 });
 const ADDRESS_KEYS = ['address', 'house_number', 'unit', 'city', 'postal'];
 
 const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-const keyOf = (s) => `${norm(s.address)}|${norm(s.unit)}`;
+// One suggestion per door: the one door key (shared/units.js doorKey).
+const keyOf = (s) => doorKey(s, { none: () => '' });
 const within = (p, ms) => {
   let timer;
   return Promise.race([p, new Promise((r) => { timer = setTimeout(() => r({ error: 'timeout' }), Math.max(0, ms)); })]).finally(() => clearTimeout(timer));

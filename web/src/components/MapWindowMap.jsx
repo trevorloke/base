@@ -25,7 +25,7 @@ import { MARK, TILE_WAIT_MS, css, frontTiles, tileHealth, tileHost, turfColor } 
 import { MY_DOORS, readViewPref, tellServiceWorker, useBandTurfs } from '../pages/mapQueries.js';
 import { askNotice } from '../pages/tileProbe.js';
 import { removeMap } from './mapGone.js';
-import { doorKey } from '../../../shared/units.js';
+import { doorKey } from '@base-win/shared/units';
 
 const FIVE_MIN = 5 * 60_000;
 const EMPTY = [];
