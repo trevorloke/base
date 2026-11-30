@@ -24,8 +24,8 @@
 //   RESULT {"sha":"<40 hex or null>","commit":"<7>","passed":n,"total":m}
 // which .github/workflows/staging-suite.yml turns into the commit status
 // staging-suite. e2e-staging-walk.mjs runs it against a local staging.
-import { chromium } from 'playwright-core';
-import { mkdirSync, existsSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
+import { launchChromium } from './e2e-browser.mjs';
 
 const base = String(process.argv[2] || '').replace(/\/+$/, '');
 if (!/^https?:\/\/[^/]+$/.test(base)) {
@@ -35,8 +35,8 @@ if (!/^https?:\/\/[^/]+$/.test(base)) {
 const SHOTS = process.env.SHOTS || '/tmp/staging-walk';
 mkdirSync(SHOTS, { recursive: true });
 const WAIT = Number(process.env.WALK_WAIT_MS) || 20_000;
-// A browser given by path (BASE_CHROMIUM), else the one Playwright installed.
-const executablePath = process.env.BASE_CHROMIUM && existsSync(process.env.BASE_CHROMIUM) ? process.env.BASE_CHROMIUM : undefined;
+// The browser comes from scripts/e2e-browser.mjs, as for every browser suite:
+// E2E_CHROMIUM by path, else the local one, else the one Playwright installed.
 
 let passed = 0;
 let total = 0;
@@ -54,7 +54,7 @@ const result = () => {
   console.log(`RESULT ${JSON.stringify({ sha, commit, passed, total })}`);
 };
 
-const browser = await chromium.launch({ executablePath, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const sizes = [
   { label: '1280', viewport: { width: 1280, height: 900 } },
   { label: '390', viewport: { width: 390, height: 844 }, phone: true },
