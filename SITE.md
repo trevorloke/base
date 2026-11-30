@@ -107,17 +107,19 @@ the present website), one setting on that client's Render service says so:
   `/neighbourhoods`, `/neighbourhoods/<x>` → home; `/donate/thanks` →
   `/donate`; `/act/<slug>/print` → `/act/<slug>`; `/tracker/<x>` →
   `/tracker`; `/volunteer/openings/…` → `/volunteer`; `/events/<x>` →
-  `/events`. Addresses both sites have (`/`, `/donate`, `/act`,
+  `/events`; `/events/<x>/calendar.ics` → `/events.ics` (the events'
+  calendar, where a published page lists the events). Addresses both sites have (`/`, `/donate`, `/act`,
   `/act/<slug>` for a petition made here with the same slug, `/news`,
   `/news/<slug>`, `/tracker`, `/volunteer`, `/events`, `/privacy`,
   `/accessibility`, `/preferences`, `/r/<code>`) are base.win's own pages.
   The present website's own machinery — its links in emails it already sent
-  (`/newsletter/…`, `/api/newsletter/…`, `/api/tracker/…`), members' pages
+  (`/newsletter/…`, `/api/newsletter/…`, `/api/tracker/…`), its tracker's
+  feed (`/tracker/feed.xml`), members' pages
   (`/me…`) and its admin (`/admin…`) — goes to the present website at its own
   address when `BASE_SITE_FORMER_URL` names it (https; 302, or 307 for a
   POST, so a mail app's one-click unsubscribe still works); unset, they are
   the 404. Not covered: `/#join` (the part after `#` never reaches a
-  server), `/events/<x>/calendar.ics`, `/tracker/feed.xml`, `/shop`'s
+  server), `/shop`'s
   orders and the present website's webhooks (Stripe and Twilio don't follow
   a redirect: point them at its own address first).
 
