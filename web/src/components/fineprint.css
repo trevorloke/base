@@ -1,0 +1,28 @@
+/* The version line at the foot of every screen (components/Fineprint.jsx).
+   Quiet: the app's small muted text. One line on a desk; on a phone it
+   wraps between parts, never inside one, and a row never starts with a
+   dot (each part's dot sits in its left padding, and the row is pulled
+   left by that much inside a box that clips it). Never fixed to the
+   screen, no motion, not printed. */
+.fineprint {
+  display: block; overflow: hidden;
+  margin: 0; padding: 0;
+  font-family: var(--font-sans); font-size: 12px; line-height: 24px; font-weight: 400;
+  letter-spacing: 0; text-transform: none;
+  color: var(--quiet);
+}
+.fp-row { display: flex; flex-wrap: wrap; align-items: baseline; margin-left: -14px; }
+.fp-part { position: relative; padding-left: 14px; white-space: nowrap; }
+.fp-dot { position: absolute; left: 0; width: 14px; text-align: center; }
+.fp-brand { font-weight: 600; }
+.fp-link { display: inline-block; min-height: 24px; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+@media (hover: hover) { .fp-link:hover { color: var(--text); } }
+
+/* At the end of a signed-in screen (Shell): after the screen's own content. */
+.page > .fineprint { margin-top: var(--s-7); }
+/* On the card of a signed-out screen (AuthPage): the foot is the line. */
+.auth-foot .fineprint { flex: 1 1 auto; min-width: 0; }
+/* The account menu's last row. */
+.acct-fine { padding: var(--s-2) var(--s-4); border-top: 1px solid var(--line); }
+
+@media print { .fineprint, .acct-fine { display: none !important; } }

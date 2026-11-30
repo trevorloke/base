@@ -138,6 +138,7 @@ export const SUITES = [
   self('e2e-entry', 5630, range(3)),
   served('e2e-fieldreport', 4460),
   served('e2e-fields', 4213),
+  self('e2e-fineprint', 5700, range(4)),
   self('e2e-gca', 5330, [0, 1]),
   self('e2e-gmail', 5240, range(4)),
   self('e2e-gmaps', 5340, range(3), { minutes: 25 }),
