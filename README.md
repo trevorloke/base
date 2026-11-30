@@ -1865,7 +1865,8 @@ Three environments (GOING-LIVE.md, section 0): one shared **staging**
 (`https://staging.base.win`) deploys every push to `main`; each client's
 **production** (`https://<client>.base.win`) deploys the `production`
 branch, which the *Promote to production* workflow (GitHub → Actions)
-fast-forwards to `main` once CI is green there; and the control centre
+fast-forwards to the commit staging has run for 24 hours, once its checks
+pass there and you approve it (docs/PROMOTE.md); and the control centre
 (`https://ops.base.win`), which deploys `production` too, so one promote
 updates every client and the control centre together. `render.yaml` holds staging, Imagine Surrey's
 production and the control centre; another client is one more production

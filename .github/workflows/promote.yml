@@ -1,56 +1,172 @@
-# Promote staging to production: fast-forward the `production` branch to
-# what `main` is now (staging deploys from main; production from
-# production). Run it from the Actions tab — "Promote to production" → Run
-# workflow. It refuses when CI has not passed on main's latest commit, and
-# when production has commits main does not (nothing is ever rewritten).
+# Promote to production (GATE.md 2.6). Run it from the Actions tab:
+# "Promote to production" → Run workflow. Leave `ref` blank: it promotes the
+# exact commit staging runs now. Three jobs:
+#   gate     works out the commit and checks it (scripts/release-gate.mjs):
+#            on main, a fast-forward of production, CI (base-win) green,
+#            staging running it and healthy, on staging for 24 hours (or the
+#            soak_hours you set, never below 1, with a reason), the staging
+#            walk-through and the staging check passed on it, a release note,
+#            not in a no-release window, and a production environment that
+#            waits for your approval. It writes the report to the run's
+#            summary and pushes nothing. dry_run stops here.
+#   promote  waits for your approval in GitHub (the production environment),
+#            runs the gate again on the same commit (the world may have moved
+#            while it waited; it also checks GitHub recorded your approval of
+#            this run), fast-forwards production to it, then pushes the tag
+#            release-<date> with the report and any override's reason.
+#            Nothing on production is ever rewritten. One promote job at a
+#            time; a gate or a dry run never waits for it.
+#   after    says what production is now and how to undo the release.
 # Every client's production service deploys from the production branch.
+# docs/PROMOTE.md is the checklist; docs/ROLLBACK.md says how to undo.
 name: Promote to production
 
 on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "What to promote (a commit on main; blank = main's latest)"
+        description: "Commit to promote (blank = what staging runs now)"
         required: false
         default: ""
+      soak_hours:
+        description: "Hours on staging needed (blank = 24; never below 1)"
+        required: false
+        default: ""
+      accept:
+        description: "Checks you accept despite a failure: any of soak, check-findings, demo, demo-check, when, class (comma-separated)"
+        required: false
+        default: ""
+      reason:
+        description: "Why (needed for any override, at least 20 characters). Visible to anyone: no client names"
+        required: false
+        default: ""
+      dry_run:
+        description: "Only show the report; promote nothing"
+        type: boolean
+        default: false
 
-permissions:
-  contents: write
-  actions: read
+permissions: {}
 
 jobs:
-  promote:
+  gate:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: read
+      statuses: read
+      deployments: read
+      actions: read
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.gate.outputs.sha }}
+      previous: ${{ steps.gate.outputs.previous }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Pick the commit
-        id: pick
-        run: |
-          set -euo pipefail
-          ref="${{ github.event.inputs.ref }}"
-          sha=$(git rev-parse "${ref:-origin/main}")
-          git merge-base --is-ancestor "$sha" origin/main || { echo "::error::$sha is not on main"; exit 1; }
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          echo "Promoting $sha"
-      - name: Require green CI on that commit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: The gate (the report is in this run's summary)
+        id: gate
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GATE_REF: ${{ inputs.ref }}
+          GATE_SOAK_HOURS: ${{ inputs.soak_hours }}
+          GATE_ACCEPT: ${{ inputs.accept }}
+          GATE_REASON: ${{ inputs.reason }}
+          GATE_DRY_RUN: ${{ inputs.dry_run }}
+        run: node scripts/release-gate.mjs --for production
+
+  promote:
+    needs: gate
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    # Your approval (G-OK): GitHub holds this job until a required reviewer
+    # of the production environment approves it (docs/PROMOTE.md, step 1).
+    environment: production
+    # One promote job at a time: a second waits behind it (a third replaces
+    # the waiting second). Only this job queues, so a gate or a dry run never
+    # waits behind an approval left open; docs/PROMOTE.md says to Reject a
+    # waiting run before starting another.
+    concurrency:
+      group: promote
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      checks: read
+      statuses: read
+      deployments: read
+      actions: read
+      pull-requests: read
+    outputs:
+      tag: ${{ steps.again.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: The gate again, after your approval, on the same commit
+        id: again
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GATE_REF: ${{ needs.gate.outputs.sha }}
+          GATE_EXPECT_SHA: ${{ needs.gate.outputs.sha }}
+          GATE_SOAK_HOURS: ${{ inputs.soak_hours }}
+          GATE_ACCEPT: ${{ inputs.accept }}
+          GATE_REASON: ${{ inputs.reason }}
+        run: node scripts/release-gate.mjs --for production --tag-message "$RUNNER_TEMP/tag-message.txt"
+      # Production first, then the tag: a fast-forward that fails leaves no
+      # release tag on a commit that never shipped (the Monday routine reads
+      # the tags).
+      - name: Fast-forward production, then tag the release
+        env:
+          SHA: ${{ needs.gate.outputs.sha }}
+          TAG: ${{ steps.again.outputs.tag }}
         run: |
           set -euo pipefail
-          sha="${{ steps.pick.outputs.sha }}"
-          conclusion=$(gh api "repos/${{ github.repository }}/commits/$sha/check-runs?check_name=base-win" \
-            --jq '[.check_runs[] | select(.name == "base-win")] | sort_by(.completed_at) | last | .conclusion // "none"')
-          echo "CI on $sha: $conclusion"
-          [ "$conclusion" = "success" ] || { echo "::error::CI has not passed on $sha (it is: $conclusion). Wait for green, or fix main."; exit 1; }
-      - name: Fast-forward production
-        run: |
-          set -euo pipefail
-          sha="${{ steps.pick.outputs.sha }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -F "$RUNNER_TEMP/tag-message.txt" "$SHA"
+          git fetch -q origin production || true
           if git rev-parse --verify -q origin/production >/dev/null; then
-            git merge-base --is-ancestor origin/production "$sha" \
-              || { echo "::error::production has commits that main does not. Merge them into main first; production is never rewritten."; exit 1; }
+            git merge-base --is-ancestor origin/production "$SHA" \
+              || { echo "::error::production has commits that $SHA does not. Merge them into main first; production is never rewritten."; exit 1; }
           fi
-          git push origin "$sha:refs/heads/production"
-          echo "production is now $sha"
+          git push origin "$SHA:refs/heads/production"
+          echo "production is now $SHA"
+          git push origin "refs/tags/$TAG" \
+            || echo "::warning::production is now $SHA, but the release tag $TAG did not reach GitHub. Make it by hand on that commit (GitHub → Releases → Draft a new release → tag $TAG)."
+
+  after:
+    needs: [gate, promote]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Production now, and how to undo it
+        env:
+          SHA: ${{ needs.gate.outputs.sha }}
+          PREVIOUS: ${{ needs.gate.outputs.previous }}
+          TAG: ${{ needs.promote.outputs.tag }}
+        run: |
+          set -euo pipefail
+          prev="${PREVIOUS:0:7}"
+          {
+            echo "## Production is now ${SHA:0:7} ($TAG)"
+            echo
+            echo "Watch ops.base.win → each service picking it up (about 10 minutes)."
+            echo
+            echo '```'
+            echo "If this release misbehaves:"
+            echo "  1. The whole release?  Render → base-win → Events → the deploy of ${prev:-the previous commit} → Rollback."
+            echo "     (ops.base.win misbehaving: the same on base-platform.)"
+            echo "  2. Then: revert on main in one pull request that also adds docs/releases/<date>-fix.md,"
+            echo "     let staging check it (1 hour at least), Promote with soak_hours 1 and a reason."
+            echo "Previous production: ${prev:-none}"
+            echo '```'
+            echo
+            echo "docs/ROLLBACK.md has the steps in full."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
