@@ -33,6 +33,8 @@ import { siteGate } from './ext/site/public.js';
 import { siteDomainState, siteEnvHosts } from './ext/site/domain.js';
 import { currentBuild } from './lib/build.js';
 import { running } from './lib/running.js';
+import { currentVersion } from './lib/version.js';
+import versionRoutes from './routes/version.js';
 import { entryReadiness, ownOrigin, parseKeys } from './lib/entry.js';
 import { setupOpen, noWorkspace } from './lib/setup.js';
 import { configuredUrl } from './lib/calendar.js';
@@ -93,7 +95,8 @@ app.use('*', siteGate);
 // commit: which build is live (Render sets RENDER_GIT_COMMIT), so anyone can
 // check a deploy landed — open /api/health and compare with GitHub. sha is
 // the full commit and startedAt when this process started: the release gate
-// reads both from staging (lib/running.js, GATE.md 3.1).
+// reads both from staging (lib/running.js, GATE.md 3.1). release: the
+// newest release note this build holds, by its name, or null (lib/version.js).
 const RUNNING = running();
 // It asks the database too: a server up with its database down can't sign
 // anyone in, so it says so (503, "database": "not reachable") and the host
@@ -128,11 +131,13 @@ app.get('/api/health', async (c) => {
   const open = db ? await setupOpen(db).catch(() => null) : null;
   const made = db ? await noWorkspace(db).then((none) => !none, () => null) : null;
   return c.json({
-    ok: database, database: database ? 'ok' : 'not reachable', service: 'base.win', env: envName(), organization: orgName(), brand: brandKey(), commit: RUNNING.commit, sha: RUNNING.sha, startedAt: RUNNING.startedAt, build: currentBuild(), tzdataCurrent: !staleTimeZoneData(),
+    ok: database, database: database ? 'ok' : 'not reachable', service: 'base.win', env: envName(), organization: orgName(), brand: brandKey(), commit: RUNNING.commit, sha: RUNNING.sha, startedAt: RUNNING.startedAt, release: currentVersion().release?.id ?? null, build: currentBuild(), tzdataCurrent: !staleTimeZoneData(),
     ownOrigin: askedAtOwn(c), instance, address: publicAddress(), entry: entryReadiness(),
     platformKids: parseKeys().map((k) => k.kid), setupOpen: open, campaignMade: made, doorKey: doorKeySet(), store: storeOf(db),
   }, database ? 200 : 503);
 });
+// The version line at the foot of every screen: public, no database (routes/version.js).
+app.route('/api/version', versionRoutes);
 app.route('/api/auth', authRoutes);
 app.route('/', publicRoutes); // /u, /bu — no auth
 for (const e of EXTENSIONS) if (e.publicRoutes) app.route('/', e.publicRoutes);

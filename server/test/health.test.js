@@ -29,7 +29,7 @@ test('the exact fields', async () => {
   const h = await health();
   assert.deepEqual(Object.keys(h).sort(), [
     'address', 'brand', 'build', 'campaignMade', 'commit', 'database', 'doorKey', 'entry', 'env', 'instance', 'ok', 'organization',
-    'ownOrigin', 'platformKids', 'service', 'setupOpen', 'sha', 'startedAt', 'store', 'tzdataCurrent',
+    'ownOrigin', 'platformKids', 'release', 'service', 'setupOpen', 'sha', 'startedAt', 'store', 'tzdataCurrent',
   ]);
   // Which database holds the campaign: "postgres" (DATABASE_URL) or
   // "embedded" (the built-in one, as here unless the suite runs over Postgres).
