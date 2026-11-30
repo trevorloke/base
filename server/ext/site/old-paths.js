@@ -16,6 +16,7 @@
 // address (its 404), so a page base.win has always wins.
 import { preset } from '../../lib/preset.js';
 import { formerUrl } from './domain.js';
+import { siteListsEvents } from './calendar.js';
 
 const PART = /^[A-Za-z0-9_-]+$/;
 
@@ -42,8 +43,10 @@ export const matchOld = (list, path) => {
 };
 
 // Is that address a live page of this website? (home, a published page,
-// a petition or pledge, a published post, /news, /act)
+// a petition or pledge, a published post, /news, /act, and the events'
+// calendar file where a published page lists the events)
 const liveAt = async (site, path, livePage) => {
+  if (path === '/events.ics') return siteListsEvents(site.db, site.ws, null);
   if (path === '/' || path === '/news' || path === '/act') return path !== '/' || Boolean(await livePage(site, 'home'));
   const m = /^\/(?:(act|news)\/)?([a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?)$/.exec(path);
   if (!m) return false;

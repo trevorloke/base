@@ -264,6 +264,150 @@ for (const [step, on] of Object.entries(STEPS)) {
   }
 }
 
+// What the set-up page and the log say once the service was made without
+// the two random keys. makeService leaves both out of the creating call
+// altogether, so each is added in Render, with Generate for its value.
+const KEYS_SAY = /Render wouldn’t make the two random keys, so the service was made without them\. In Render, open base-win-x → Environment, press Add Environment Variable, enter BASE_TWO_STEP_KEY and press Generate for its value; do the same for GOOGLE_TOKEN_KEY; then Save Changes\./;
+const KEYS_MADE = 'Render did it, without the two random keys: add each in Render and press Generate for its value';
+const KEYS_FOUND = 'Found what Render had already made, without the two random keys: add each in Render and press Generate for its value';
+
+// Decision 13 / 8.5's fallback: Render refuses to make the two random keys
+// in the creating call. The service is made without them (Render's refusal
+// made nothing), and the set-up page tells the owner to press Generate
+// next to each in Render. The control centre never makes a value itself.
+test('Render won’t make the two random keys: the service is made without them, once, and the page says to add each and press Generate for its value', async () => {
+  const r = await rig({ campaigns: ['sample'], fresh: ['x'] });
+  await openGate(r);
+  r.world.noGenerate();
+  r.mark();
+  assert.equal((await r.change('x', 'make')).status, 303);
+  const { svc, db } = made(r);
+  assert.ok(svc && db, 'made');
+  atMostOne(r);
+  const creates = r.writes().filter((c) => c.method === 'POST' && c.path === '/services');
+  assert.equal(creates.length, 2, 'asked once as planned, then once without the two keys');
+  const sentKeys = (c) => Object.fromEntries(c.body.envVars.map((e) => [e.key, e]));
+  assert.deepEqual(sentKeys(creates[0]).BASE_TWO_STEP_KEY, { key: 'BASE_TWO_STEP_KEY', generateValue: true });
+  const second = sentKeys(creates[1]);
+  assert.equal(second.BASE_TWO_STEP_KEY, undefined);
+  assert.equal(second.GOOGLE_TOKEN_KEY, undefined);
+  assert.ok(!creates[1].body.envVars.some((e) => 'generateValue' in e), 'no value made here, and none asked of Render');
+  assert.deepEqual({ ...creates[1].body, envVars: undefined }, { ...creates[0].body, envVars: undefined }, 'the rest the same');
+  assert.deepEqual(creates[1].body.envVars.map((e) => e.key), creates[0].body.envVars.map((e) => e.key).filter((k) => !['BASE_TWO_STEP_KEY', 'GOOGLE_TOKEN_KEY'].includes(k)));
+  const settings = r.world.settingsOf(svc.id);
+  assert.equal(settings.BASE_TWO_STEP_KEY, undefined);
+  assert.equal(settings.GOOGLE_TOKEN_KEY, undefined);
+  assert.equal(settings.DATABASE_URL, `postgres://u:${SENTINELS.newDb}-${db.id}@${db.id}-a/db`);
+  assert.equal(r.world.connectionReads.length, 1, 'its connection details read once');
+  const env = await r.env('x');
+  assert.deepEqual([env.render_service, env.server_url], [svc.id, 'https://base-win-x.onrender.com']);
+  // The log says which were left out (names only).
+  const res = (await r.log('render.result')).filter((l) => l.campaign === 'x' && l.payload.step === 'service');
+  assert.equal(res.length, 1);
+  assert.deepEqual([res[0].payload.ok, res[0].payload.leftOut], [true, ['BASE_TWO_STEP_KEY', 'GOOGLE_TOKEN_KEY']]);
+  assert.equal(wordsFor('render.result', res[0].payload), KEYS_MADE);
+  // The set-up page, now and once it answers: add each and press Generate
+  // for its value (the service has no row for either to press Generate next to).
+  const say = KEYS_SAY;
+  assert.match(await setup(r), say);
+  assert.doesNotMatch(await setup(r), /press Generate next to BASE_TWO_STEP_KEY/);
+  r.world.finishDeploys(svc.id);
+  r.health.x = r.answer('x');
+  assert.equal((await r.b.post('/c/x/check-now', {})).status, 303);
+  const page = await setup(r);
+  assert.deepEqual(lines(page), ALL_DONE);
+  assert.match(page, say, 'still said once it answers: nothing here can see them made');
+  for (const l of await r.log()) assert.ok(!JSON.stringify(l).includes('SENTINEL-RENDER-BODY'), 'Render’s own words are on no line');
+  assert.doesNotMatch((await r.page('/c/x/setup')).body, /SENTINEL/);
+  assert.equal((await verifyLog(r.db)).ok, true);
+  clean(r.world);
+});
+
+// The same fallback, when the keyless creating call gets no answer, or
+// Render answers it and the id can't be saved here: Carry on finds the
+// service, and the page still says to add the two keys. What is being left
+// out is kept before the keyless call goes out.
+const KEYLESS_UNSURE = {
+  'no answer': (r) => { r.world.madeButTimedOut({ on: STEPS.service, skip: 1 }); },
+  'the save fails': (r) => {
+    const real = r.db.transaction.bind(r.db);
+    let armed = true;
+    r.db.transaction = (fn) => real((tx) => fn(new Proxy(tx, {
+      get: (t, k) => (k === 'query'
+        ? (sql, params) => { if (armed && /set render_service = /.test(sql)) { armed = false; throw new Error('the save failed'); } return t.query(sql, params); }
+        : (typeof t[k] === 'function' ? t[k].bind(t) : t[k])),
+    })));
+  },
+};
+for (const [kind, arm] of Object.entries(KEYLESS_UNSURE)) {
+  test(`Render won’t make the two random keys, then ${kind} after the keyless call: Carry on finds the service and the page still says to add them`, async () => {
+    const r = await rig({ campaigns: ['sample'], fresh: ['x'] });
+    await openGate(r);
+    r.world.noGenerate();
+    arm(r);
+    r.mark();
+    assert.equal((await r.change('x', 'make')).status, 303);
+    assert.equal(r.writes().filter((c) => c.method === 'POST' && c.path === '/services').length, 2, 'asked as planned, then without the two keys');
+    assert.equal(r.world.named('base-win-x').length, 1, 'Render made it');
+    assert.equal((await r.env('x')).render_service, null);
+    let page = await setup(r);
+    assert.match(page, /Render didn’t say whether it made the service\. Wait two minutes, then Carry on/);
+    assert.doesNotMatch(page, KEYS_SAY, 'not said while nobody knows whether it was made');
+    await age(r);
+    r.again();
+    assert.equal((await r.change('x', 'make')).status, 303);
+    atMostOne(r);
+    const { svc } = made(r);
+    assert.equal((await r.env('x')).render_service, svc.id, 'found and saved');
+    assert.equal(r.world.settingsOf(svc.id).BASE_TWO_STEP_KEY, undefined);
+    const found = (await r.log('render.result')).filter((l) => l.campaign === 'x' && l.payload.step === 'service' && l.payload.found);
+    assert.equal(found.length, 1, 'adopted once, logged as found');
+    assert.deepEqual(found[0].payload.leftOut, ['BASE_TWO_STEP_KEY', 'GOOGLE_TOKEN_KEY']);
+    assert.equal(wordsFor('render.result', found[0].payload), KEYS_FOUND);
+    page = await setup(r);
+    assert.match(page, KEYS_SAY);
+    r.world.finishDeploys(svc.id);
+    r.health.x = r.answer('x');
+    assert.equal((await r.b.post('/c/x/check-now', {})).status, 303);
+    page = await setup(r);
+    assert.deepEqual(lines(page), ALL_DONE);
+    assert.match(page, KEYS_SAY, 'still said once it answers');
+    assert.equal((await verifyLog(r.db)).ok, true);
+    clean(r.world);
+  });
+}
+
+test('Render won’t make the two random keys and what is left out can’t be kept here: the keyless call is not sent', async () => {
+  const r = await rig({ campaigns: ['sample'], fresh: ['x'] });
+  await openGate(r);
+  r.world.noGenerate();
+  const real = r.db.transaction.bind(r.db);
+  r.db.transaction = (fn) => real((tx) => fn(new Proxy(tx, {
+    get: (t, k) => (k === 'query'
+      ? (sql, params) => { if (/update render_jobs set detail/.test(sql) && /leftOut/.test(params?.[1] || '')) throw new Error('the save failed'); return t.query(sql, params); }
+      : (typeof t[k] === 'function' ? t[k].bind(t) : t[k])),
+  })));
+  r.mark();
+  assert.equal((await r.change('x', 'make')).status, 303);
+  assert.equal(r.writes().filter((c) => c.method === 'POST' && c.path === '/services').length, 1, 'asked once, as planned');
+  assert.equal(made(r).svc, undefined);
+  assert.match(await setup(r), /Render refused the service \(answer 400\)\. The database is kept; nothing was made twice\./);
+  assert.equal((await verifyLog(r.db)).ok, true);
+  clean(r.world);
+});
+
+test('a refusal that isn’t about the random keys is not tried again without them', async () => {
+  const r = await rig({ campaigns: ['sample'], fresh: ['x'] });
+  await openGate(r);
+  r.world.refuse(422, { on: STEPS.service });
+  r.mark();
+  assert.equal((await r.change('x', 'make')).status, 303);
+  assert.equal(r.writes().filter((c) => c.method === 'POST' && c.path === '/services').length, 1);
+  assert.equal(made(r).svc, undefined);
+  assert.match(await setup(r), /Render refused the service \(answer 422\)\. The database is kept; nothing was made twice\./);
+  clean(r.world);
+});
+
 test('Render lists a new thing late; the save fails after Render made it; the console starts again: still one of each', async () => {
   // Lists that miss the new database twice, after a make with no answer.
   let r = await rig({ campaigns: ['sample'], fresh: ['x'] });

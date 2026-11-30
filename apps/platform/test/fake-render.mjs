@@ -164,7 +164,8 @@ export const fakeWorld = (over = {}) => {
   world.finishDeploys = (id, status = 'live') => { for (const d of world.deploys[id] || []) if (d.status === 'build_in_progress') { d.status = status; d.finishedAt = '2026-11-25T23:00:00Z'; } };
 
   // ── Told to fail ── each applies to the next request that matches `on`
-  // (a RegExp over "METHOD /path"), `times` times.
+  // (a RegExp over "METHOD /path"), `times` times, after letting the first
+  // `skip` of them through.
   const fault = (kind, opts = {}) => { world.faults.push({ kind, on: opts.on || /./, times: opts.times ?? 1, ...opts }); return world; };
   world.refuse = (status, opts) => fault('refuse', { status, ...opts });          // Render says no; nothing changes
   world.madeButSaid = (status, opts) => fault('made-but-said', { status, ...opts }); // the change happens; the answer says otherwise
@@ -176,7 +177,10 @@ export const fakeWorld = (over = {}) => {
   world.redirect = (opts) => fault('redirect', opts);
   world.dropField = (name, opts) => fault('drop', { field: name, times: Infinity, ...opts });
   world.down = (opts) => fault('refuse', { status: 503, times: Infinity, ...opts });
-  world.up = () => { world.faults.length = 0; return world; };
+  world.up = () => { world.faults.length = 0; world.generateRefused = false; return world; };
+  // Render won't make a setting's value (generateValue) in a creating call:
+  // 400, naming it, and nothing is made. Until up().
+  world.noGenerate = () => { world.generateRefused = true; return world; };
   // A new database that never gets ready, until lifted.
   world.never = (what) => { world.hold.add(what); return world; };
   world.lift = (what) => { world.hold.delete(what); return world; };
@@ -185,6 +189,7 @@ export const fakeWorld = (over = {}) => {
   world.made = () => [...world.services, ...world.databases].filter((x) => x.madeByApi);
   const faultFor = (line) => {
     const f = world.faults.find((x) => x.times > 0 && x.kind !== 'drop' && x.on.test(line));
+    if (f?.skip > 0) { f.skip -= 1; return null; }
     if (f) f.times -= 1;
     return f || null;
   };
@@ -234,6 +239,9 @@ export const fakeWorld = (over = {}) => {
       || sd.healthCheckPath !== '/api/health' || !keysAre(sd.envSpecificDetails, ['dockerfilePath', 'dockerContext'])
       || sd.envSpecificDetails.dockerfilePath !== './Dockerfile' || sd.envSpecificDetails.dockerContext !== '.') return no2();
     if (!Array.isArray(body.envVars)) return no2();
+    if (world.generateRefused && body.envVars.some((e) => e && 'generateValue' in e)) {
+      return { status: 400, json: { message: 'SENTINEL-RENDER-BODY: envVars: generateValue is not supported when creating a service' } };
+    }
     const keys = body.envVars.map((e) => e?.key);
     if (new Set(keys).size !== keys.length || keys.some((k) => !MAY_SET.includes(k))) return no2();
     const settings = {};

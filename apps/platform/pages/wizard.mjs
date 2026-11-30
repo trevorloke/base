@@ -89,7 +89,8 @@ const inviteNotReady = (name) => `Their invite link goes to ${publicHost(name)},
 
 // Stage 2, with a Render key and Check Render’s answers done: card 1 is
 // Make it in Render. make: { lines: [[words, 'Done' | 'Not yet' | 'Failed']],
-// words, button ('Make it in Render' | 'Carry on' | null), began, names,
+// words, keys (what to press in Render for the two random keys, or ''),
+// button ('Make it in Render' | 'Carry on' | null), began, names,
 // refresh, paused }. Once a make has begun it stays card 1, paused (no
 // button, only what is saved here) while Render can't be asked.
 const makeCard = ({ name, make, answering }) => html`<li class="card"><h2>Make it in Render</h2>
@@ -97,6 +98,7 @@ const makeCard = ({ name, make, answering }) => html`<li class="card"><h2>Make i
     : html`<p>Makes its database and service in Render from here, with this campaign’s own settings, then adds ${publicHost(name)}. It asks for a code first.</p>`}
         <dl class="oc-dl oc-make">${make.lines.map(([k, w]) => html`<div><dt>${k}</dt><dd>${w}</dd></div>`)}</dl>
         ${status(make.words, make.words ? (make.done ? 'ok' : 'warn') : '')}
+        ${make.keys ? status(make.keys, 'warn') : ''}
         ${make.button ? html`<form method="post" action="/c/${name}/render/make" class="oc-form" data-busy="Asking Render…">
           <button class="btn ${answering ? 'btn-quiet' : 'btn-primary'} oc-wide" type="submit">${make.button}</button>
         </form>` : ''}

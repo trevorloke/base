@@ -17,6 +17,9 @@
 //                  workspace; omit drops secrets such as a link's token;
 //                  rows(rows, { db, ctx }) may blank what the person
 //                  exporting may not read)
+//   exportEvents   async ({ db, ctx }) → (event) => event, or null: blanks in
+//                  the export's log what the person exporting may not read
+//                  of this feature's events
 //   bodyMax        { '/hooks/mail/sendgrid': bytes } — a bigger request body
 //                  than the 256 KB every address takes, for one of its own
 //

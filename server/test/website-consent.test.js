@@ -378,6 +378,37 @@ test('a deletion is a no and deletes nobody; a yes changes nothing; already off 
   assert.equal((await lastSaid(ws)).outcome, 'superseded');
 });
 
+// ── 6b. In a person's History ──
+// The website's no is on their consent record with its reason
+// (website-<reason>): History says it in plain words, never "Marked do not
+// email" as if the desk had done it.
+test('a no from the website reads in the person’s History in plain words, by its reason', async () => {
+  const titles = async (id) => ok(await mgr.get(`/api/persons/${id}/timeline?group=messages&limit=100`)).entries
+    .filter((e) => e.kind === 'consent').map((e) => [e.label, e.title]);
+  const una = await mgr.createPerson('Una Example', { email: mail('una') });
+  ok(await consent(no({ email: mail('una') })));
+  assert.deepEqual(await titles(una.id), [['Email', 'Unsubscribed on the website']]);
+  const pre = await mgr.createPerson('Pre Example', { email: mail('pre'), phone: dashed(phone()) });
+  ok(await consent(no({ email: mail('pre'), reason: 'preference' })));
+  ok(await consent({ email: mail('pre'), channel: 'sms', action: 'withdraw', reason: 'preference', at: AT }));
+  assert.deepEqual((await titles(pre.id)).sort(), [['Email', 'Turned email off on the website'], ['Text', 'Turned texts off on the website']]);
+  const gone = await mgr.createPerson('Dee Gone Example', { email: mail('deegone'), phone: dashed(phone()) });
+  ok(await consent(no({ email: mail('deegone'), reason: 'deletion' })));
+  ok(await consent({ email: mail('deegone'), channel: 'sms', action: 'withdraw', reason: 'deletion', at: AT }));
+  assert.deepEqual((await titles(gone.id)).sort(), [
+    ['Email', 'Off the email list — asked the website to delete their account'],
+    ['Text', 'Texts off — asked the website to delete their account'],
+  ]);
+  // A STOP to the website's own texts, found by their email.
+  const sto = await mgr.createPerson('Sto Example', { email: mail('sto'), phone: dashed(phone()) });
+  ok(await consent({ email: mail('sto'), channel: 'sms', action: 'withdraw', reason: 'stop', at: AT }));
+  assert.deepEqual(await titles(sto.id), [['Text', 'Replied STOP to the website’s texts']]);
+  // Each title is its own words: none reads as the desk's "Marked do not …".
+  for (const id of [una.id, pre.id, gone.id, sto.id]) {
+    for (const [, t] of await titles(id)) assert.doesNotMatch(t, /^Marked do not/, t);
+  }
+});
+
 // ── 7. Retries, and the record ──
 test('the same Idempotency-Key and body is a replay and writes nothing; another body is 409; two at once apply once — all on the log as the key’s maker', async () => {
   await mgr.createPerson('Ida Example', { email: mail('ida') });

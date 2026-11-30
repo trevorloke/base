@@ -97,6 +97,12 @@ export const SHAPES = Object.freeze({
   regions: ['oregon', 'ohio', 'virginia', 'frankfurt', 'singapore'],
   // "Anyone on the internet" in a database's allow-list.
   anywhere: ['0.0.0.0/0', '::/0'],
+  // A creating call refused (400 or 422) because Render won't make a
+  // setting's value (generateValue): the word its refusal names. Only then
+  // is the service asked for again, without the two random keys (8.5's
+  // fallback). Not one of the creating calls' own words (SHAPES.make), so
+  // it never closes the gate.
+  generateRefused: /generate/i,
   clearCache: 'do_not_clear',
   // Lists come wrapped: [{ cursor, <thing> }].
   wrap: { services: 'service', databases: 'postgres', deploys: 'deploy', domains: 'customDomain', workspaces: 'owner', blueprints: 'blueprint' },
@@ -367,7 +373,11 @@ export const makeRender = ({ key = renderKey(), base = cfg().renderApi, send, ti
     // have been made, so the next look finds it.
     if (res.thrown) return { failed: fail(res.thrown, { unsure: write && (res.thrown !== 'unexpected-answer' || creating) }) };
     const status = Number(res.status);
-    if (!(status >= 200 && status < 300)) return { failed: fail(problemOf(status), { status, unsure: write && status >= 500 }) };
+    if (!(status >= 200 && status < 300)) {
+      // Whether a refusal names generateValue; Render's words go no further.
+      const generate = (status === 400 || status === 422) && SHAPES.generateRefused.test(str(obj(res.json).message, 2000) || '');
+      return { failed: fail(problemOf(status), { status, unsure: write && status >= 500 }), ...(generate ? { generateRefused: true } : {}) };
+    }
     if (res.unreadable) return { failed: fail('unexpected-answer', { status, unsure: creating }) };
     return { status, json: res.json };
   };
@@ -637,7 +647,11 @@ export const makeRender = ({ key = renderKey(), base = cfg().renderApi, send, ti
   // Refused, before the database's details are read, unless that database
   // is the one named for this campaign, in our workspace, made since then,
   // and no service has the name yet.
-  const makeService = async (t, proof) => {
+  // keyless(names): called, and awaited, before the call goes out again
+  // without the two random keys, so the caller can keep what is being left
+  // out whatever the answer (none, or one it can't save). If it throws,
+  // nothing more is asked of Render.
+  const makeService = async (t, proof, { keyless = async () => {} } = {}) => {
     if (!fits(t, 'make') || !proof || !T.id(proof.database)) return NOT_ALLOWED;
     const since = Date.parse(proof.since);
     const d = await database(proof.database, { fresh: true });
@@ -654,14 +668,29 @@ export const makeRender = ({ key = renderKey(), base = cfg().renderApi, send, ti
     const address = str(obj(info.json).internalConnectionString, 1000);
     if (!address || !/^postgres(ql)?:\/\//.test(address)) return fail('wire', { status: info.status });
     const m = SHAPES.make;
-    const res = await call('makeService', {}, {
+    const create = (envVars) => call('makeService', {}, {
       type: SHAPES.webService, name: t.serviceName, ownerId: t.ownerId, repo: t.repo, branch: m.branch, autoDeploy: m.autoDeploy,
-      envVars: [...settings, { key: 'DATABASE_URL', value: address }],
+      envVars: [...envVars, { key: 'DATABASE_URL', value: address }],
       serviceDetails: { runtime: m.runtime, plan: m.servicePlan, region: m.region, healthCheckPath: m.healthCheckPath, envSpecificDetails: { dockerfilePath: m.dockerfilePath, dockerContext: m.dockerContext } },
     });
+    let res = await create(settings);
+    // Render won't make the random keys (a refusal that names generateValue:
+    // nothing was made): the same call once more without them, and the
+    // owner adds each in Render, with Generate for its value (8.5). Never a value
+    // made here; any other refusal is not tried again.
+    let leftOut = [];
+    if (res.failed && res.generateRefused) {
+      leftOut = settings.filter((e) => e.generateValue).map((e) => e.key);
+      if (leftOut.length) {
+        try { await keyless(leftOut); } catch { return res.failed; }
+        res = await create(settings.filter((e) => !e.generateValue));
+      }
+    }
     if (res.failed) return res.failed;
     const made = serviceOf(obj(res.json).service).value;
-    return made && made.id && made.name === t.serviceName ? { ok: true, id: made.id, url: made.url } : fail('unexpected-answer', { status: res.status, unsure: true, field: 'service' });
+    return made && made.id && made.name === t.serviceName
+      ? { ok: true, id: made.id, url: made.url, ...(leftOut.length ? { leftOut } : {}) }
+      : fail('unexpected-answer', { status: res.status, unsure: true, field: 'service' });
   };
 
   // What Check Render’s answers compares for making, against staging's own
