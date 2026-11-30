@@ -302,7 +302,7 @@ test('the unsubscribe link asks, then takes them off everywhere; email steps go 
   await verified();
 });
 
-test('a ladder unsubscribe from someone never on the list: flagged do-not-email, no list row; only their own signup undoes it', async () => {
+test('a ladder unsubscribe from someone never on the list: flagged do-not-email, and a list row that holds the no; only their own signup undoes it', async () => {
   const dana = await personByEmail(mail('dana'));
   const runId = (await db.query('select id from ladder_runs where workspace_id = $1 and person_id = $2 limit 1', [ws, dana.id])).rows[0].id;
   const before = (await mgr.get('/api/subscriptions')).json;
@@ -310,8 +310,11 @@ test('a ladder unsubscribe from someone never on the list: flagged do-not-email,
   assert.equal(r.status, 200);
   assert.match(r.text, /Unsubscribed\./);
   const after = (await mgr.get('/api/subscriptions')).json;
-  assert.ok(!after.subscriptions.some((x) => x.email === mail('dana')), 'no newsletter row for her');
-  assert.deepEqual([after.subscribed, after.unsubscribed], [before.subscribed, before.unsubscribed], 'the list counts are unchanged');
+  // Never on the list: a row that says unsubscribed holds the address
+  // (lib/listhold.js), so whoever is imported with it later gets no list email.
+  const held = after.subscriptions.filter((x) => x.email === mail('dana'));
+  assert.deepEqual(held.map((x) => [x.status, x.source]), [['unsubscribed', 'ladder-unsubscribe']], 'one row for her, holding the no');
+  assert.deepEqual([after.subscribed, after.unsubscribed], [before.subscribed, before.unsubscribed + 1], 'nobody joined; one more held off');
   assert.ok((await personByEmail(mail('dana'))).tags.includes('do-not-email'));
   assert.match((await pub('GET', `/lu/${runId}`)).text, /Unsubscribed\./, 'the link says so without asking');
   const flagged = (await mgr.get('/api/events?since=0&limit=1000')).json.events
@@ -322,13 +325,14 @@ test('a ladder unsubscribe from someone never on the list: flagged do-not-email,
   // The desk can't put either of them on the list.
   const addDana = await mgr.action('subscription.add', { email: mail('dana') });
   assert.equal(addDana.status, 409);
-  assert.equal(addDana.json.error, 'Unsubscribed — only they can rejoin');
+  assert.match(addDana.json.error, /^Unsubscribed on [A-Z][a-z]{2} \d{1,2} — only they can rejoin$/);
   const addAna = await mgr.action('subscription.add', { email: mail('ana') });
   assert.equal(addAna.status, 409);
   assert.match(addAna.json.error, /^Unsubscribed on [A-Z][a-z]{2} \d{1,2} — only they can rejoin$/);
   assert.equal((await mgr.get('/api/subscriptions')).json.subscriptions.find((x) => x.email === mail('ana')).status, 'unsubscribed');
 
-  // An email step skips her as do-not-email.
+  // An email step skips her: the list row that holds her no is read first
+  // (she is do-not-email as well).
   const nudge = await create({ name: 'Nudge', trigger: { kind: 'tag', ref: 'nudge' }, steps: [{ kind: 'email', subject: 'S', body: 'B' }] });
   await turnOn(nudge.id);
   await mgr.action('person.update', { id: dana.id, tags: [...(await personByEmail(mail('dana'))).tags, 'nudge'] });
@@ -336,7 +340,7 @@ test('a ladder unsubscribe from someone never on the list: flagged do-not-email,
     await runJobs();
     assert.equal(sent.length, 0);
   });
-  assert.deepEqual((await runOf(nudge.id, dana.id)).skipped.map((x) => x.reason), ['do_not_email']);
+  assert.deepEqual((await runOf(nudge.id, dana.id)).skipped.map((x) => x.reason), ['unsubscribed']);
   await mgr.action('ladder.setActive', { id: nudge.id, active: false });
   await verified();
 });

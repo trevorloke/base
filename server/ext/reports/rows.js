@@ -76,12 +76,18 @@ export const REPORTS = {
        from gifts where workspace_id = $1 and deleted_at is null and date >= date_trunc('year', current_date) - interval '1 year' group by 1 order by 1`, [ws],
     )).rows.map((r) => [r.month, r.gifts, r.donors, Number(r.total)]),
   }),
+  // People on the list, by the month they joined. A hold (lib/listhold.js:
+  // an address never on the list that said no) is written unsubscribed in
+  // the one write that makes it, so its unsubscribed_at is its created_at, or
+  // earlier when a website says when — nobody joined or left; it is left out.
   subscribers: async (db, ws) => ({
     head: ['Month', 'Joined', 'Left'],
     rows: (await db.query(
       `select to_char(created_at, 'YYYY-MM') as month, count(*)::int as joined,
          (count(*) filter (where status = 'unsubscribed'))::int as left_
-       from subscriptions where workspace_id = $1 and created_at > now() - interval '12 months' group by 1 order by 1`, [ws],
+       from subscriptions where workspace_id = $1 and created_at > now() - interval '12 months'
+         and not (status = 'unsubscribed' and coalesce(unsubscribed_at <= created_at, false))
+       group by 1 order by 1`, [ws],
     )).rows.map((r) => [r.month, r.joined, r.left_]),
   }),
   sends: async (db, ws) => ({
