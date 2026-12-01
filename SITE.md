@@ -473,7 +473,7 @@ data.payments.membership_min_cents   optional: the join form's amounts start the
   cached for everyone (the server reads the cookie when `ref` is missing).
 - `source` *(added)* — the `?source=` tag, carried in the forms.
 - `origin` *(added)* — the public address in front of `root`, e.g.
-  `https://imaginesurrey.ca`, or `https://base.win/imaginesurrey` under
+  `https://imaginesurrey.ca`, or `https://campaigns.example/imaginesurrey` under
   `BASE_PATH`: absolute canonical, `og:url`, `og:image` and share links
   (without it the browser completes share links from the page's address,
   keeping the client's path).
