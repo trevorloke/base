@@ -1435,6 +1435,25 @@ comes back, or asks if words were typed meanwhile).
   **Put on a shift** — the next weeks' shifts with their spots (*Busy then*
   when it clashes); a tap books them and their *Wants to volunteer* request
   is marked done.
+- **Deleting a person** (off until you turn it on) — Settings → Members:
+  tick *Managers may delete people*. Open someone's profile, scroll to the
+  end: *Delete this person…*. The sheet says what goes, what is kept, what
+  is not reached and "This cannot be undone", and asks for their name; the
+  button stays off until it is typed. Afterwards the old link says "This
+  person was deleted." and Data → *Verify the records* says how many
+  entries had details removed. Try a donor: the sheet refuses and names
+  their money records. People → *Tick people…* → tick a few → *Delete the
+  people ticked…*: people with money records are left out, people the
+  campaign has its own records about need their own tick, and it asks for
+  the count and your password. A list has *Delete the people on this
+  list…*; Data lists each import with what it created. Sign in as staff:
+  no button anywhere. Tests: `server/test/delete-person.test.js`,
+  `server/test/delete-person-edges.test.js` (a shared address, an earlier
+  address, a block against a form and at CallHub, History of a row removed
+  earlier), `server/test/delete-person-isolation.test.js` (nothing about a deleted
+  person in any table, any GET route for any role, the export, the feed or
+  search; and the guard for new columns); in a browser:
+  `e2e-delete-person.mjs`.
 - **People → More → Duplicates** — add two people with the same email (or
   the same name and phone): they show side by side with why. *Keep this
   one* asks once; *Merge* leaves one record with both histories (open the
@@ -1454,7 +1473,7 @@ comes back, or asks if words were typed meanwhile).
   no shop icons or house numbers); *Muted* greys the standard streets (the
   doors keep their colours), *Dark* is for night; it stays on that browser.
   With Google as the map (a `GOOGLE_MAPS_SERVER_KEY` set, `GOOGLE_MAPS_TILES`
-  `on`), the list is *Streets · Satellite · Terrain*: no *Muted* or
+  `on`), the list is *Streets · Satellite · Hybrid · Terrain*: no *Muted* or
   *Dark* over Google's map, and a saved one draws *Streets*.
 - **Map, zooming in** — from the whole city to a street: every door is a
   dot in its rating's colour (grey: not asked yet), no number bubbles; a
@@ -1492,7 +1511,7 @@ comes back, or asks if words were typed meanwhile).
 - **Google Maps, the screens** (`node e2e-gmaps.mjs`: base.win on :5340, a
   stand-in B.C. service on :5341 and a stand-in Google on :5342; every real
   Google and B.C. address is blocked) — with the key and `GOOGLE_MAPS_TILES=on`, Show → Map is
-  *Streets · Satellite · Terrain*, the phone keeps no Google tiles, and with
+  *Streets · Satellite · Hybrid · Terrain*, the phone keeps no Google tiles, and with
   no signal the map says *No signal — the street map is back when you are.
   Your doors are all here.*; New door offers the campaign's doors and then
   B.C.'s, never Google's. With `ADDRESS_SUGGEST=google`, Google's rows come

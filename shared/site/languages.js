@@ -15,12 +15,12 @@
 //            has no Punjabi, so a Punjabi donor's payment page follows
 //            their browser and the form says so)
 //   locale   how dates read (Intl)
-export const LANGUAGES = [
-  { code: 'en', name: 'English', label: 'English', og: 'en_CA', path: '', google: null, stripe: 'auto', locale: 'en-CA' },
-  { code: 'pa', name: 'Punjabi', label: 'ਪੰਜਾਬੀ', og: 'pa_IN', path: '/pa', google: 'pa', stripe: 'auto', locale: 'pa' },
-  { code: 'zh-Hans', name: 'Chinese (Simplified)', label: '简体', og: 'zh_CN', path: '/zh', google: 'zh-CN', stripe: 'zh', locale: 'zh-Hans' },
-  { code: 'zh-Hant', name: 'Chinese (Traditional)', label: '繁體', og: 'zh_TW', path: '/zh-hant', google: null, from: 'zh-Hans', stripe: 'zh-TW', locale: 'zh-Hant' },
-];
+//
+// The rows are the registry's (shared/i18n/languages.js), the ones marked
+// `site`, with these fields in this order.
+import { SITE_LANGUAGES, siteRow } from '../i18n/languages.js';
+
+export const LANGUAGES = SITE_LANGUAGES.map(siteRow);
 export const LANG_BY_CODE = Object.fromEntries(LANGUAGES.map((l) => [l.code, l]));
 // The languages besides English, in the switch's order.
 export const OTHER_CODES = LANGUAGES.filter((l) => l.code !== 'en').map((l) => l.code);

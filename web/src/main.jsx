@@ -16,6 +16,7 @@ import { closeOutbox } from './offline.js';
 import { at } from './base.js';
 import { reloadOnce } from './build.js';
 import { reportDemoClicks } from './demoframe.js';
+import { PEOPLE_DELETED_EVENT } from './peopleDeleted.js';
 
 // Framed by the base.win website (the demo): its clicks are counted there.
 reportDemoClicks();
@@ -40,6 +41,8 @@ const queryClient = new QueryClient({
   },
 });
 watchKeptCopies(queryClient);
+// The campaign deleted people since this browser last heard (peopleDeleted.js): every list loads fresh.
+window.addEventListener(PEOPLE_DELETED_EVENT, () => { queryClient.invalidateQueries(); });
 
 // ── Opening the app with no signal ──
 // The auth gate needs ['me']; with no network that fetch fails and would bounce

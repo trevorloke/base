@@ -9,7 +9,7 @@
 // GOOGLE_MAPS_SERVER_KEY=e2e-not-a-key and GOOGLE_MAPS_TILES=on throughout
 // (a key alone keeps the free map: server/test/gtiles.test.js).
 // The server is started afresh (in memory) for each setting it needs:
-//   A  the key and =on: Google is the map; Show → Map is Streets · Satellite ·
+//   A  the key and =on: Google is the map; Show → Map is Streets · Satellite · Hybrid ·
 //      Terrain (no Muted, no Dark, no filter); the phone keeps no /tiles/;
 //      offline with Google's tiles failing, "No signal — the street map is
 //      back when you are…"; New door offers own doors then B.C.'s rows and
@@ -368,7 +368,7 @@ let s = await seed();
         JSON.stringify({ srcs: srcs.slice(0, 2), free: free.asked - freeBefore, filter }));
       await openShow(p);
       const chips = await lookChips(p);
-      check(`A1 ${who} ${size}: Show → Map is Streets · Satellite · Terrain, no Muted or Dark`, chips.join(' · ') === 'Streets · Satellite · Terrain', chips.join(' · '));
+      check(`A1 ${who} ${size}: Show → Map is Streets · Satellite · Hybrid · Terrain, no Muted or Dark`, chips.join(' · ') === 'Streets · Satellite · Hybrid · Terrain', chips.join(' · '));
       const notice = await p.$eval('.map-fsheet .google-notice', (el) => ({ text: el.innerText.replace(/\s+/g, ' ').trim(), links: [...el.querySelectorAll('a')].map((a) => [a.getAttribute('href'), a.getAttribute('target'), a.getAttribute('rel')]) })).catch(() => null);
       check(`A9 ${who} ${size}: the Show sheet ends with "Maps by Google. Google Maps terms · Google privacy", both links new-tab, noopener noreferrer`,
         notice && /^Maps by Google\. Google Maps terms · Google privacy$/.test(notice.text)

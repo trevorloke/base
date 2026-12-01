@@ -1,7 +1,18 @@
 {
   "_": "Built by scripts/whatsnew-build.mjs from docs/releases/. Do not edit; run the script.",
-  "latest": "2026-12-04",
+  "latest": "2026-12-11",
   "releases": [
+    {
+      "id": "2026-12-11",
+      "release": "2026-12-11",
+      "fix": 0,
+      "items": [
+        {
+          "kind": "change",
+          "text": "Texts: STOP and other opt-out words in 17 languages are honoured."
+        }
+      ]
+    },
     {
       "id": "2026-12-04",
       "release": "2026-12-04",

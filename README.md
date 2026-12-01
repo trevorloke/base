@@ -1393,12 +1393,95 @@ may be called or texted (`GET /persons?reach=call|text`).
 | **Text** | do-not-contact; do-not-text; no number, or one that can't be dialled; a number that replied STOP | As it goes out (a list's text, a ladder's, a shift's notice or reminder): a number that asked to stop in words ("please stop texting me"), until it texts START. **A ladder**: also someone whose last word on a website form was no to texts, and a number a teammate is texting now |
 | **Call** (a phone bank, Calls, and every Call link on a screen) | no number; do-not-contact; do-not-call | — |
 
+An address or a number kept as "never contact" when its record was deleted
+(*Deleting a person*, below) is one more reason on each channel: no email,
+text or call goes to it, whoever carries it now, until the person says yes
+again themselves. A link someone asks for themselves still goes.
+
 A do-not tag counts whatever its capitals. An email or a text to a list
 goes once to an address or a number, however many people on it share it
 (and a list's numbers count it so). A new reason is one line in its
 channel, and every send, count and phone bank follows it. Shift notices and
 reminders (`server/ext/schedule`) and the one-shift *Notify* leave out an
 address that bounced or reported spam too.
+
+### Deleting a person
+
+A manager can delete a person. It is off for every campaign until a manager
+turns it on (Settings → Members → *Managers may delete people*).
+
+**Deleted** means gone for good from this campaign in base.win: the record,
+every record merged into it earlier, what was logged about them (door and
+call results, shifts, survey answers, texts, emails sent, list places,
+letters, website sign-ups and the rest), and the details in History. It is
+not hidden and it cannot be undone. **Kept** means it stays, and the screen
+says what and why.
+
+- **Who.** A manager only. Not staff, a treasurer or a volunteer, not
+  someone a manager gave the Admin area, and never base.win support in a
+  visit.
+- **How.** A preview first: counts of what would go, what is kept and who
+  is left out. Then the confirmation: type the person's name, or for many
+  at once the number of people and your password.
+- **Many at once.** From a list (its members now), from rows ticked in
+  People (500 at most), or what one import created (Data → Imports; never
+  the people it only added details to). The sheet ticks only people the
+  campaign has nothing of its own about. Anyone it has done something
+  with since (a knock, a shift, a sign, a volunteer role, a letter, an
+  email or text sent, a website sign-up, a change made by hand, and the
+  rest) needs their own tick, with counts by kind. Big sets run 500 at a
+  time with a running count. An import's id belongs to whoever started
+  it, for an hour: nobody else adds people to it.
+- **Someone who shares an address or a number.** A row or a History entry
+  that names nobody is the person's only when the address or number on it
+  is theirs alone. If someone else still on file carries it (a home's one
+  email, one phone line), that row and that entry stay, and so does
+  everything that names the other person.
+- **Earlier addresses.** An email or number the record held before it was
+  changed counts as theirs too: a newsletter row under the old address
+  goes with them.
+- **Left out, always.** Anyone with a money record (a gift, voided ones
+  too, a receipt, an online payment or checkout, a membership term, a
+  pledge): a campaign has to keep its contribution records, and nothing
+  here removes one. And a team member's or a candidate's own record, until
+  they are off the team.
+- **Never contacted again.** If the record carried a "no" (a do-not tag, a
+  STOP, a bounce, an unsubscribe, "stop" in words), the address or number
+  stays on a do-not-contact list with nothing else about the person, so a
+  later import cannot be emailed, texted or called on that channel. New
+  ones are kept as fingerprints, not as the address itself. *Also never
+  contact these addresses and numbers again* does the same, on all three
+  channels, for someone who had not said no. Two narrower ones are kept as
+  what they were: a leave from the media list by its link holds press
+  releases only, and a no to texts on a website form holds a ladder's
+  texts only. The sheet says which. A later, wider "no" for the same
+  address widens the block; nothing narrows one.
+  Only the person lifts a block: their own yes from their signed
+  preferences link (email), or START by text (text). A ticked box on a
+  public form does not: it is held, as it is for a do-not tag. Nothing
+  lifts a call block. CallHub's do-not-call list keeps the number too:
+  deleting someone never takes their number off it, and a later import of
+  the number is left out of a push.
+- **History.** Their entries stay as entries with the details removed, so
+  the books still verify. *Data → Verify the records* says how many
+  entries had details removed on purpose.
+- **The record.** Who deleted, when, how many, and counts by kind. No name,
+  email, phone or address.
+- **Phones.** A phone drops its kept copies when it next hears from the
+  server, and a saved change for someone since deleted is dropped and said
+  ("1 saved change was for someone since deleted"). A change that names
+  several people (a list of 200) goes on without the deleted ones and says
+  how many it left out. An old link says
+  "This person was deleted."
+- **Not reached**, and the sheet says so: other services the campaign sent
+  people to (Mailchimp, CallHub, Google Sheets), files already downloaded
+  or printed, the host's backups until they age out, and a phone that stays
+  offline. An installed sign stays as a bare address so a crew can collect
+  it.
+
+The rules for every table are one registry (`server/ext/deletepeople/registry.js`),
+and a test fails when the database has a column that names a person, or
+looks like an email, phone, name or address, with no rule there.
 
 ## Map tiles and offline field mode
 
@@ -1501,7 +1584,7 @@ parking lots or house numbers — `BASE_TILE_CLEAN=off` leaves it out;
 check CARTO's terms for your volume; a phone that saved Clean draws
 Standard while it isn't offered); *Muted* (grey streets, so the doors stand out) and
 *Dark* (for night), drawn over any tiles; and with Google Maps on, its
-other looks too — *Satellite*, *Terrain* (or *Streets*), each through the
+other looks too — *Satellite*, *Hybrid* (satellite with street names), *Terrain* (or *Streets*), each through the
 same key.
 
 **On a desk the Map fills the window** beside the menu: no margins and no

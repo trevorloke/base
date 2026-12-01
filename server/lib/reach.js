@@ -34,6 +34,7 @@
 //                                    list row, a send's recipient): no
 //                                    person, so no tags and no phone
 import { notSuppressed } from './mail/index.js';
+import { blockedSql } from './blocks.js';
 
 export const NO_CONTACT = 'do-not-contact';
 export const NO_EMAIL = 'do-not-email';
@@ -84,6 +85,10 @@ export const RULES = {
     // desk puts back, a merge or a fresh record never sends them another.
     { code: 'left_media', only: ['press'], sql: (c) => `exists (select 1 from media_contacts m join persons x on x.workspace_id = m.workspace_id and x.id = m.person_id
         where m.workspace_id = ${c.ws} and m.left_how = 'link' and (m.person_id = ${c.id} or ${emailKey('x.email')} = ${emailKey(c.email)}))` },
+    // The address was kept as "never again" when its record was deleted
+    // (lib/blocks.js): whoever carries it now, a later import included.
+    // Not a link someone asks for themselves.
+    { code: 'blocked', skip: ['self'], sql: (c, sender) => blockedSql('email', c.ws, emailKey(c.email), sender) },
     // Only to people who said yes: an address on the newsletter list.
     { code: 'no_consent', only: ['newsletter', 'ladder'], sql: (c) => `not (${onNewsletter(c, 'subscribed')})` },
   ],
@@ -94,6 +99,9 @@ export const RULES = {
     { code: 'bad_number', sql: (c) => `not ${dialable(c.phone)}` },
     // The number replied STOP (ext/texting), whoever carries it now.
     { code: 'opted_out', sql: (c) => `${last10(c.phone)} in (select right(regexp_replace(o.phone, '\\D', '', 'g'), 10) from texting_optouts o where o.workspace_id = ${c.ws} and o.opted_out)` },
+    // The number was kept as "never again" when its record was deleted
+    // (lib/blocks.js), until its owner texts START.
+    { code: 'blocked', sql: (c, sender) => blockedSql('text', c.ws, last10(c.phone), sender) },
     // Asked to stop in words ("please stop texting me") and no START since:
     // the Inbox only flags it for a person, and nobody reads the thread
     // before one of these sends.
@@ -110,6 +118,8 @@ export const RULES = {
     { code: 'do_not_contact', sql: (c) => tagged(c, NO_CONTACT) },
     // Said no to calls (the desk, or a CallHub result: ext/callhub).
     { code: 'do_not_call', sql: (c) => tagged(c, NO_CALL) },
+    // The number was kept as "never again" when its record was deleted (lib/blocks.js).
+    { code: 'blocked', sql: (c, sender) => blockedSql('call', c.ws, last10(c.phone), sender) },
   ],
 };
 
@@ -129,12 +139,12 @@ export const person = (alias = 'p', ws = '$1') => ({
 });
 export const address = (email, ws = '$1') => ({ ws, id: 'null::uuid', email, phone: 'null::text', tags: "'[]'::jsonb" });
 
-export const mayReach = (channel, sender, cols = person()) => `(${rulesFor(channel, sender).map((r) => `not (${r.sql(cols)})`).join(' and ')})`;
+export const mayReach = (channel, sender, cols = person()) => `(${rulesFor(channel, sender).map((r) => `not (${r.sql(cols, sender)})`).join(' and ')})`;
 // The first reason as a column (null: may reach), for a screen that says
 // why someone won't get a send (Media → Contacts).
 // atSend: the reasons only checked as a send goes too (a screen about to
 // offer one by hand).
-export const whyNotSql = (channel, sender, cols = person(), { atSend = false } = {}) => `(case ${rulesFor(channel, sender, { atSend }).map((r) => `when (${r.sql(cols)}) then '${r.code}'`).join(' ')} end)`;
+export const whyNotSql = (channel, sender, cols = person(), { atSend = false } = {}) => `(case ${rulesFor(channel, sender, { atSend }).map((r) => `when (${r.sql(cols, sender)}) then '${r.code}'`).join(' ')} end)`;
 
 // One person, as the send is about to go. who: { workspaceId, email, phone,
 // tags, personId } — the address or number on the send itself (it may have
@@ -155,6 +165,6 @@ export const whyNot = async (q, channel, sender, who) => {
     } });
   }
   const rules = rulesFor(channel, sender, { atSend: true });
-  const sql = `select case ${rules.map((r) => `when (${r.sql(cols)}) then '${r.code}'`).join(' ')} end as why`;
+  const sql = `select case ${rules.map((r) => `when (${r.sql(cols, sender)}) then '${r.code}'`).join(' ')} end as why`;
   return (await q.query(sql, params)).rows[0]?.why || null;
 };
