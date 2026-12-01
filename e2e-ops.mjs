@@ -21,7 +21,8 @@
 // unticked until Invite and open the desk makes the campaign, and the desk
 // opens with the invite on Members; a campaign that was already running is
 // added and its set-up page is the short one; the log is intact with every
-// kind of line; and a recovery code signs in. Screens at 1440x900 and
+// kind of line; the version line at the foot links to What changed (signed
+// in only); and a recovery code signs in. Screens at 1440x900 and
 // 390x844: one primary button at most (exactly one where the screen has a
 // main action), controls at least 48 px on the phone, no sideways scroll.
 // Then, with a Render key set mid-run and a stand-in for Render's API
@@ -428,9 +429,23 @@ try {
   }
   await look(page, '19-log', { primaries: 0 });
 
+  // 8b. The version line at the foot of every page (apps/platform/version.mjs):
+  // which version this control centre runs, and a link to what changed.
+  const fine = page.locator('footer.oc-fine');
+  const fineText = (await fine.textContent().catch(() => '')).replace(/\s+/g, ' ').trim();
+  ok(await fine.count() === 1 && /^base\.win control centre · /.test(fineText) && /What changed|Upcoming changes/.test(fineText), `the version line is at the foot of the page: ${fineText}`);
+  ok(await fine.evaluate((el) => parseFloat(getComputedStyle(el).fontSize) >= 12 && el.querySelector('a').getBoundingClientRect().height >= 24), 'small, and its link 24 px tall');
+  await fine.locator('a').click();
+  await page.waitForURL(/\/whats-new(#upcoming)?$/);
+  ok((await page.textContent('h1')).trim() === 'What changed' && await page.locator('.oc-note').count() >= 1, 'its link opens What changed, release by release');
+  await look(page, '19b-whats-new', { primaries: 0 });
+
   // 9. Sign out, then in with a recovery code.
   await page.click('button:has-text("Sign out")');
   await page.waitForURL(/\/signin$/);
+  ok(await page.locator('footer.oc-fine').count() === 1 && await page.locator('footer.oc-fine a').count() === 0, 'signed out, the version line has no link');
+  await page.goto(`${B}/whats-new`);
+  ok(/\/signin$/.test(page.url()), 'What changed needs sign-in');
   await page.fill('#email', 'owner@example.org');
   await page.fill('#password', 'a long test password 1');
   await page.fill('#code', recovery[0]);

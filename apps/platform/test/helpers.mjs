@@ -4,6 +4,9 @@ import { openDb } from '../db.mjs';
 import { makeApp } from '../server.mjs';
 
 export const HOST = 'ops.example.org';
+// Every field /healthz has: the database's answer, and which build runs
+// (version.mjs). Nothing of Render's key, nothing of any campaign.
+export const HEALTH_KEYS = ['commit', 'db', 'env', 'ok', 'release', 'sha', 'startedAt'];
 export const SETUP_CODE = 'test-setup-code-0123456789abcdef';
 export const SECRET = 'test-ops-secret-0123456789abcdefghij';
 export const SIGNING = 'test-only-platform-signing-key-0123456789abcdef';

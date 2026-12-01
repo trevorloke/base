@@ -1,0 +1,58 @@
+{
+  "_": "Built by scripts/whatsnew-build.mjs from docs/releases/. Do not edit; run the script.",
+  "latest": "2026-12-04",
+  "releases": [
+    {
+      "id": "2026-12-04",
+      "release": "2026-12-04",
+      "fix": 0,
+      "items": [
+        {
+          "kind": "change",
+          "text": "A house's suites read \"Suite B\", not \"Unit B\", on more lists, reports and downloads."
+        },
+        {
+          "kind": "change",
+          "text": "Subscribers shows people who unsubscribe by link without ever being on your list."
+        },
+        {
+          "kind": "change",
+          "text": "The foot of every screen names the version and links to what changed."
+        },
+        {
+          "kind": "fix",
+          "text": "Path to win's election day reaches connected Google Calendars when GOTV has no day."
+        },
+        {
+          "kind": "fix",
+          "text": "At a house on the map, a door reads Done once a No answer uses its last try."
+        },
+        {
+          "kind": "fix",
+          "text": "A text's length limit counts the Authorized by line and the STOP line sent with it."
+        },
+        {
+          "kind": "fix",
+          "text": "Today counts a test email sent without the Authorized by line."
+        },
+        {
+          "kind": "fix",
+          "text": "Theme's preview no longer shows the builder's empty picture box."
+        },
+        {
+          "kind": "fix",
+          "text": "Team saves an invite before its email goes, so slow mail never holds the save."
+        },
+        {
+          "kind": "fix",
+          "text": "A campaign set up with a typed map area opens its maps at a zoom that fits it."
+        }
+      ],
+      "next": [
+        {
+          "text": "Texts: STOP and other opt-out words in 17 languages are honoured."
+        }
+      ]
+    }
+  ]
+}

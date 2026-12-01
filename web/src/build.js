@@ -70,5 +70,9 @@ export const sawServerBuild = (name) => {
   for (const fn of listeners) fn();
 };
 
+// The same, asked outside a component (components/Fineprint.jsx: an answer
+// that came with a newer build's name is that build's, not this page's).
+export const serverIsNewer = () => newer;
+
 // true once the server has named a build that is not this page's.
 export const useNewVersion = () => useSyncExternalStore(subscribe, () => newer, () => false);

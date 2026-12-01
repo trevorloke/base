@@ -2,8 +2,11 @@
 // its variables), the console's few classes (ops.css, prefixed oc-), the
 // one script (ops.js), and when signed in a short bar: Campaigns, Log,
 // base.win’s key, Sign out (and Render, only while a Render key is set).
+// At the foot of every page, the sign-in page too: the version this control
+// centre runs (version.mjs); its link is there only when signed in.
 import { html, raw } from './html.mjs';
 import { cfg } from '../config.mjs';
+import { fineLine } from '../version.mjs';
 
 // refresh: seconds after which the page loads itself again (a page that is
 // waiting on something), or nothing.
@@ -37,6 +40,7 @@ export const page = ({ title, body, nav = false, here = '', refresh = 0 }) => ht
 <main class="oc-main">
 ${body}
 </main>
+${fineLine(nav)}
 </body>
 </html>`;
 
