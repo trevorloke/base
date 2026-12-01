@@ -32,10 +32,10 @@
 //      in light and dark, hidden in print; its focus ring whole (on the
 //      card, at the end of a screen, in the account menu).
 //   6. The campaign's website (/site/) and a newsletter hold none of it.
-//   7. The base.win front page (apps/front, a static file): at base.win its
-//      footer says "Version <name> · Updated <date> · What changed", with no
-//      commit; anywhere else (the preview) "Preview · … · Release day …";
-//      the link opens that release on the page's own whats-new.html; no
+//   7. The base.win front page (apps/front, a static file) holds none of
+//      it: at base.win and anywhere else (the preview) the footer is its two
+//      plain lines, with no version, no date and no link, and the whole
+//      page names neither; /whats-new.html is the host's "not found"; no
 //      sideways scroll on a phone.
 //
 //   npm run build  then  PORT=5700 SHOTS=/tmp/fineprint node e2e-fineprint.mjs
@@ -47,7 +47,7 @@
 import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { bothNames } from './shared/old-names.js';
 import { dateWords, dayIn, idLabel } from './shared/version.js';
@@ -114,12 +114,13 @@ await start(PORT + 5, { BASE_ENV: 'staging', RENDER_GIT_BRANCH: 'production', FI
 // client's.
 await start(PORT + 6, { BASE_ENV: 'demo', NODE_ENV: 'production', FINEPRINT_NEXT_DIR: `${SHOTS}/next` });
 
-// The front page's two files, as a static host serves them.
-const FRONT_TYPES = { '/': 'index.html', '/index.html': 'index.html', '/whats-new.html': 'whats-new.html' };
+// The front page's files, as a static host serves them: a file that is
+// there, or "not found".
 const front = createServer((req, res) => {
-  const file = FRONT_TYPES[new URL(req.url, 'http://x').pathname];
-  if (!file) { res.writeHead(404).end('Not found'); return; }
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(readFileSync(`${ROOT}apps/front/${file}`));
+  const path = new URL(req.url, 'http://x').pathname;
+  const file = `${ROOT}apps/front/${path === '/' ? 'index.html' : path.slice(1)}`;
+  if (!/^\/[\w.-]*$/.test(path) || path.includes('..') || !existsSync(file)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found'); return; }
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(readFileSync(file));
 });
 await new Promise((resolve) => front.listen(PORT + 4, '127.0.0.1', resolve));
 const FRONT_PREVIEW = `http://127.0.0.1:${PORT + 4}`;
@@ -635,51 +636,29 @@ try {
   const { ctx: frontCtx, page: fp } = await open({ label: 'front page' });
   // The demo's frame is staging's: not asked for here.
   await frontCtx.route(/staging\.base\.win/, (route) => route.abort());
-  const frontLine = () => fp.locator('footer .version').evaluate((el) => el.textContent.replace(/\s+/g, ' ').trim());
-  await fp.goto(`${FRONT_LIVE}/`, { waitUntil: 'domcontentloaded' });
-  const LIVE = `Version ${LABEL} · ${WHEN} ${DAY} · What changed`;
-  check('the front page at base.win: the version, its date and the link, with no commit', await frontLine() === LIVE, await frontLine());
-  // The reader's clock on the release day, and the day before it.
-  for (const [what, at, word] of [['on its release day', NEWEST.release, 'Updated'], ['the day before (it went out early)', dayAfter(NEWEST.release, -1), 'Release day']]) {
-    const { ctx: fcCtx, page: fc } = await open({ label: `front ${what}` });
-    await fcCtx.route(/staging\.base\.win/, (route) => route.abort());
-    await fc.clock.setFixedTime(noonOn(at));
-    await fc.goto(`${FRONT_LIVE}/`, { waitUntil: 'domcontentloaded' });
-    const got = await fc.locator('footer .version').evaluate((el) => el.textContent.replace(/\s+/g, ' ').trim());
-    check(`the front page at base.win, ${what}: “${word} ${DAY}”`, got === `Version ${LABEL} · ${word} ${DAY} · What changed`, got);
-    await fcCtx.close();
+  const FOOT = '© 2026 base.win Already a client? Sign in at your own base.win address.';
+  // What the page shows and what its links say and point at.
+  const frontSays = () => fp.evaluate(() => ({
+    foot: document.querySelector('footer').innerText.replace(/\s+/g, ' ').trim(),
+    footLinks: document.querySelectorAll('footer a').length,
+    text: document.body.innerText,
+    links: [...document.querySelectorAll('a')].map((a) => `${a.getAttribute('href')} ${a.getAttribute('aria-label') || ''} ${a.textContent}`).join(' | '),
+    times: document.querySelectorAll('time, .version, [data-release]').length,
+  }));
+  const FRONT_NOTHING = new RegExp(`version|what changed|whats-new|updated|release|${NEWEST.id}|${LABEL}|${DAY}|${COMMIT}`, 'i');
+  for (const [where, at] of [['at base.win', FRONT_LIVE], ['anywhere else (the preview)', FRONT_PREVIEW]]) {
+    await fp.goto(`${at}/`, { waitUntil: 'domcontentloaded' });
+    const says = await frontSays();
+    check(`the front page ${where}: the footer is its two plain lines, with no link`, says.foot === FOOT && says.footLinks === 0, `${says.foot} (${says.footLinks} links)`);
+    check(`the front page ${where}: no version, no date, no commit and no What changed, in its words or its links`, !FRONT_NOTHING.test(says.text) && !FRONT_NOTHING.test(says.links) && says.times === 0, `${(says.text.match(FRONT_NOTHING) || says.links.match(FRONT_NOTHING) || [''])[0]} (${says.times} marked)`);
+    const gone = await fp.request.get(`${at}/whats-new.html`);
+    check(`the front page ${where}: /whats-new.html is not found`, gone.status() === 404, gone.status());
   }
-  const fl = await fp.locator('footer .version').evaluate((el) => {
-    const a = el.querySelector('a');
-    return { size: parseFloat(getComputedStyle(el).fontSize), link: a.getBoundingClientRect().height, name: a.getAttribute('aria-label'), underline: getComputedStyle(a).textDecorationLine, time: el.querySelector('time').getAttribute('datetime') };
-  });
-  check('12 px or more, the link 24 px tall, underlined, named in full', fl.size >= 12 && fl.link >= 24 && /underline/.test(fl.underline) && fl.name === `What changed in version ${LABEL}` && fl.time === NEWEST.release, JSON.stringify(fl));
-  const frontContrast = await fp.evaluate(() => {
-    const el = document.querySelector('footer .version');
-    const rgb = (s) => s.match(/[\d.]+/g).slice(0, 3).map(Number);
-    const lum = ([r, g, b]) => { const f = (c) => { const x = c / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
-    const [a, b] = [lum(rgb(getComputedStyle(el).color)), lum(rgb(getComputedStyle(document.body).backgroundColor))].sort((x, y) => y - x);
-    return Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100;
-  });
-  check('4.5:1 or better on the front page', frontContrast >= 4.5, frontContrast);
   await fp.locator('footer').screenshot({ path: `${SHOTS}/7-front-footer.png` });
-  await fp.getByRole('link', { name: `What changed in version ${LABEL}`, exact: true }).click();
-  await fp.getByRole('heading', { name: 'What changed', level: 1 }).waitFor();
-  const publicText = (await fp.locator(`article[id="${NEWEST.id}"]`).innerText()).replace(/\s+/g, ' ');
-  check('the link opens that release on the public What changed page', new URL(fp.url()).pathname === '/whats-new.html' && new URL(fp.url()).hash === `#${NEWEST.id}` && NEWEST.items.every((it) => publicText.includes(it.text)), publicText.slice(0, 160));
-  check('its longer words flow: no line break in the middle of a sentence', await fp.locator('.notes .words br').count() === 0, `${await fp.locator('.notes .words br').count()} breaks`);
-  await shot(fp, '7-front-whats-new');
-  await fp.goto(`${FRONT_PREVIEW}/`, { waitUntil: 'domcontentloaded' });
-  const PREVIEW = `Preview · Version ${LABEL} · Release day ${DAY} · What changed`;
-  check('anywhere else (the preview): “Preview”, and its release day', await frontLine() === PREVIEW, await frontLine());
   await fp.setViewportSize({ width: 390, height: 844 });
   await sleep(200);
   check('the front page on a phone: no sideways scroll', await fp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-  await fp.goto(`${FRONT_PREVIEW}/whats-new.html`, { waitUntil: 'domcontentloaded' });
-  check('nor on its What changed page', await fp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-  await fp.emulateMedia({ media: 'print' });
-  await fp.goto(`${FRONT_PREVIEW}/`, { waitUntil: 'domcontentloaded' });
-  check('the front page’s line is not printed', await fp.locator('footer .version').evaluate((el) => getComputedStyle(el).display) === 'none');
+  check('and the same two plain lines', (await frontSays()).foot === FOOT, (await frontSays()).foot);
   await frontCtx.close();
 
   check('no page error on any screen', errors.length === 0, errors.join(' | '));
