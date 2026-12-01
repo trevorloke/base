@@ -1,6 +1,7 @@
 // The texting rules, in one place so the server and the tests agree:
 // phone numbers, opt-out keywords, the first text's footer, quiet hours.
 // No database, no network.
+import { otherStop, otherAsksStop, foldReply } from '../../../shared/i18n/stopwords.js';
 
 export const NO_TEXT_TAG = 'do-not-text';
 export const NO_CONTACT_TAG = 'do-not-contact';
@@ -65,6 +66,11 @@ export const keywordOf = (body) => {
   const w = plainWords(body);
   if (STOP_WORDS.has(w)) return 'stop';
   if (START_WORDS.has(w)) return 'start';
+  // Every other language's stop words, and English typed on another
+  // keyboard ("ＳＴＯＰ", "Stöp") — asked only when the English words find
+  // nothing, so they only ever add opt-outs; none opts a number back in
+  // (shared/i18n/stopwords.js).
+  if (otherStop(body) || STOP_WORDS.has(foldReply(body))) return 'stop';
   return null;
 };
 // A reply that isn't only a keyword but has a stop or unsubscribe word in it
@@ -72,7 +78,7 @@ export const keywordOf = (body) => {
 // with a one-tap "Opt out this number" — a person decides, since "Stop by the
 // office?" has the word too.
 const ASKS_STOP = /\b(STOP|STOPALL|UNSUBSCRIBE|UNSUB|OPT ?OUT|REMOVE ME|TAKE ME OFF|(DON'?T|DO NOT|NEVER) (TEXT|MESSAGE|CONTACT|CALL)|NO MORE (TEXTS?|MESSAGES?))\b/;
-export const asksToStop = (body) => keywordOf(body) == null && ASKS_STOP.test(plainWords(body));
+export const asksToStop = (body) => keywordOf(body) == null && (ASKS_STOP.test(plainWords(body)) || otherAsksStop(body));
 export const ASKS_STOP_KEYWORD = 'asks_stop';
 
 // The first text in a conversation names the campaign and ends with the
