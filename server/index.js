@@ -14,6 +14,8 @@ import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { frameHosts } from './lib/demo.js';
+import { lockDemo, demoState, sandboxesAsked } from './lib/demoguard.js';
+import { demoGate } from './lib/demogate.js';
 import { seedSample, startSampleShifts } from './lib/samplecampaign.js';
 import authRoutes from './routes/auth.js';
 import apiRoutes from './routes/api.js';
@@ -92,6 +94,10 @@ app.use('*', async (c, next) => {
 // only the public website answers there — never an app route, never the
 // sign-in cookie (ext/site/public.js). Everywhere else, the site is /site/.
 app.use('*', siteGate);
+// The demo's gate (lib/demogate.js): on the demo where every visitor has a
+// private sample of their own, a request runs as its own sample. On every
+// other server it hands the request straight on and does nothing else.
+app.use('*', demoGate);
 // commit: which build is live (Render sets RENDER_GIT_COMMIT), so anyone can
 // check a deploy landed — open /api/health and compare with GitHub. sha is
 // the full commit and startedAt when this process started: the release gate
@@ -110,6 +116,9 @@ const RUNNING = running();
 // store: where the campaign is kept — "postgres" (DATABASE_URL) or
 // "embedded" (the built-in database, which on a host needs a disk).
 // brand: what the campaign starts from — base, or its preset's name.
+// demo: only on a server named demo (lib/demoguard.js demoState): whether
+// every visitor gets a sample of their own, and whether the lock that keeps
+// anything from leaving is on.
 const publicAddress = () => {
   const raw = configuredUrl();
   try { return raw && /^https?:$/.test(new URL(raw).protocol) ? raw : null; } catch { return null; }
@@ -130,10 +139,12 @@ app.get('/api/health', async (c) => {
   const instance = db ? await instanceOf(db).catch(() => null) : null;
   const open = db ? await setupOpen(db).catch(() => null) : null;
   const made = db ? await noWorkspace(db).then((none) => !none, () => null) : null;
+  const env = envName();
   return c.json({
-    ok: database, database: database ? 'ok' : 'not reachable', service: 'base.win', env: envName(), organization: orgName(), brand: brandKey(), commit: RUNNING.commit, sha: RUNNING.sha, startedAt: RUNNING.startedAt, release: currentVersion().release?.id ?? null, build: currentBuild(), tzdataCurrent: !staleTimeZoneData(),
+    ok: database, database: database ? 'ok' : 'not reachable', service: 'base.win', env, organization: orgName(), brand: brandKey(), commit: RUNNING.commit, sha: RUNNING.sha, startedAt: RUNNING.startedAt, release: currentVersion().release?.id ?? null, build: currentBuild(), tzdataCurrent: !staleTimeZoneData(),
     ownOrigin: askedAtOwn(c), instance, address: publicAddress(), entry: entryReadiness(),
     platformKids: parseKeys().map((k) => k.kid), setupOpen: open, campaignMade: made, doorKey: doorKeySet(), store: storeOf(db),
+    ...(env === 'demo' ? { demo: demoState() } : {}),
   }, database ? 200 : 503);
 });
 // The version line at the foot of every screen: public, no database (routes/version.js).
@@ -166,7 +177,8 @@ app.get('*', serveStatic({ root: WEB_ROOT, path: 'index.html' }));
 //   - no BASE_BRAND on a server named as a preset's campaign: it is
 //     given that preset because of its name (lib/preset.js brandNote);
 //   - a BASE_SITE_DOMAIN that isn't taken, and the unsubscribe sync
-//     still pointed at the website once base.win serves it.
+//     still pointed at the website once base.win serves it;
+//   - DEMO_SANDBOXES on a server that is not the demo: it is not read.
 export const bootNotes = (env = process.env) => {
   const out = [];
   const brand = brandNote(env);
@@ -176,6 +188,10 @@ export const bootNotes = (env = process.env) => {
   if (env.RENDER && typed !== name) {
     out.push(`base.win: WARNING — BASE_ENV is ${typed ? `“${typed}”, which is not “production”, “staging” or “demo”` : 'not set'}: this server is treated as ${name}`
       + ' (the demo sign-in, the sample campaign and its reset stay off). Set BASE_ENV to production, staging or demo: Render → this service → Environment.');
+  }
+  // DEMO_SANDBOXES is the demo's alone (lib/demoguard.js): anywhere else it does nothing.
+  if (String(env.DEMO_SANDBOXES || '').trim() && name !== 'demo') {
+    out.push(`base.win: WARNING — DEMO_SANDBOXES is set on a server that is not the demo (this one is ${name}): it is not read, and nothing changes. Take it away: Render → this service → Environment.`);
   }
   // The website's own domain (BASE_SITE_DOMAIN): one that isn't a
   // domain, or is where the app answers, is not taken (SITE.md).
@@ -205,6 +221,20 @@ if (isMain) {
     process.exit(1);
   }
   for (const note of bootNotes()) console.warn(note);
+  // The demo, where every visitor has a private sample of their own
+  // (BASE_ENV=demo with DEMO_SANDBOXES=on; lib/demoguard.js): the database
+  // must be the demo's own and no setting may send or connect to the
+  // outside, or the server says why in one line and stops, before anything
+  // answers a request. From here on its calls to the outside are refused.
+  // On every other server this looks at nothing and changes nothing.
+  if (sandboxesAsked()) {
+    const notDemo = await getDb().then((db) => lockDemo(db), (e) => `base.win: not starting — this server is set as the demo with a private sample for every visitor (BASE_ENV=demo, DEMO_SANDBOXES=on), but its database is not reachable (${String(e?.message || e).split('\n')[0].slice(0, 200)}). To fix: check DATABASE_URL, then deploy again.`);
+    if (notDemo) {
+      console.error(notDemo);
+      process.exit(1);
+    }
+    console.log('base.win: the demo, a private sample for every visitor — locked: nothing is sent, and no outside service is called');
+  }
   const port = Number(process.env.PORT) || 3200;
   // BASE_PATH=/imaginesurrey: this Ground answers under base.win/imaginesurrey
   // (lib/mount.js); unset, at the site's root.
@@ -215,7 +245,9 @@ if (isMain) {
   // Staging's sample campaign, made once on an empty database, then its
   // shifts kept ahead, now and every hour (lib/samplecampaign.js). Neither
   // does anything on a client's server.
-  seedSample(app).catch((e) => console.error('sample:', e)).finally(() => startSampleShifts());
+  // Where every visitor has a sample of their own there is no shared sample
+  // to make or keep ahead.
+  if (!sandboxesAsked()) seedSample(app).catch((e) => console.error('sample:', e)).finally(() => startSampleShifts());
   const tz = staleTimeZoneData();
   if (tz) console.warn(`base.win: ${tz}`);
   const moved = clockNote();

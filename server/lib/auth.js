@@ -5,7 +5,7 @@
 import { permsOf } from './perms.js';
 import { requiredFor } from './twostep.js';
 import { parseKeys } from './entry.js';
-import { demoEmail } from './demo.js';
+import { onDemo } from './demo.js';
 import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 
@@ -69,6 +69,19 @@ export const destroySession = async (db, token) => {
   if (token) await db.query('delete from sessions where token_hash = $1', [hashToken(token)]);
 };
 
+// A sign-in's campaign, whether or not the sign-in has ended: the demo's
+// gate asks (lib/demogate.js), to tell a visitor whose sample ended "your
+// sample ended" and not "not signed in". Nowhere else is it asked.
+export const sessionCampaign = async (db, token) => {
+  if (!token) return null;
+  const r = (await db.query(
+    `select s.user_id, s.expires_at as ends_at, w.id, w.name, w.jurisdiction, w.settings, w.event_seq
+       from sessions s join workspaces w on w.id = s.workspace_id
+      where s.token_hash = $1`, [hashToken(token)],
+  )).rows[0];
+  return r ? { ...r, session: hashToken(token) } : null;
+};
+
 // Resolve a session token to the full request context, or null.
 export const loadContext = async (db, token) => {
   if (!token) return null;
@@ -94,7 +107,7 @@ export const loadContext = async (db, token) => {
   // base.win support's visit (ext/operator): over the moment the campaign
   // turns base.win sign-in off (never on the demo), or the control centre's
   // key that opened it is no longer held here.
-  if (r.entry && ((settings.operatorEntry === false && !demoEmail())
+  if (r.entry && ((settings.operatorEntry === false && !onDemo())
     || !parseKeys().some((k) => k.kid === r.entry_kid))) return null;
   const own = typeof r.permissions === 'string' ? JSON.parse(r.permissions) : (r.permissions || {});
   // A candidate's seat (ext/candidates): only ever on a volunteer — any

@@ -59,6 +59,12 @@ test('the server runs start-up SQL from one place, so this check reads all of it
     // demo-env.test.js and env-closed.test.js prove it never runs on a
     // client's server.
     'server/lib/samplecampaign.js': 'staging and the demo only: the sample’s own bookkeeping table',
+    // Not a client's start-up either: the demo's mark (demo_meta.marker),
+    // made only on a server named demo with DEMO_SANDBOXES=on, and only in
+    // a database that holds no campaign at all (lib/demoguard.js lockDemo).
+    // It creates; it drops and changes nothing. demo-lock.test.js proves no
+    // other server makes it.
+    'server/lib/demoguard.js': 'the demo only, with DEMO_SANDBOXES=on, on a database with no campaign: the demo’s mark',
   };
   const files = [];
   const walk = (dir) => {

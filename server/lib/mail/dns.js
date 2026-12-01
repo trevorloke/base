@@ -9,9 +9,12 @@
 //                   | { found: false }             no record
 //                   | { found: null }              the lookup itself failed —
 //                                                  unknown, never "not found"
+//                   | { found: null, why: 'demo' } on the demo, where nothing
+//                                                  is looked up: not checked
 // "No record" is only said when DNS answers for the domain at all: a server
 // whose DNS is down or filtered hears "no such name" for everything.
 import { resolveSoa, resolveTxt } from 'node:dns/promises';
+import { demoOn, refuseOutside } from '../demoguard.js';
 
 const LOOKUP_MS = 5000;
 const within = (p) => Promise.race([
@@ -42,6 +45,9 @@ const lookup = async (name) => {
 };
 
 export const dmarcOf = async (domain) => {
+  // The demo looks nothing up outside itself (lib/demoguard.js): not
+  // checked, which is "unknown", never "not found".
+  if (demoOn()) { refuseOutside('dns'); return { found: null, why: 'demo' }; }
   const labels = String(domain || '').toLowerCase().split('.').filter(Boolean);
   if (labels.length < 2) return { found: false };
   // The sender's own domain, then each one above it (never a bare suffix).

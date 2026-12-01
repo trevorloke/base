@@ -26,6 +26,7 @@ import { e164 } from '../texting/rules.js';
 import { siteSecret } from '../site/tokens.js';
 import { TRIGGERS, tagsOf } from './shape.js';
 import { preset } from '../../lib/preset.js';
+import { demoOn, refuseOutside } from '../../lib/demoguard.js';
 
 export const HOOK_TIMEOUT_MS = 5000;
 // Tests wait out an address that never answers in a fraction of that.
@@ -227,10 +228,13 @@ const post = (to, { body, headers, lookup, signal }) => new Promise((resolve, re
 // final: true, … } when trying again would meet the same wall — it answered
 // with a redirect (status: never followed, and the same one would come
 // back), it is not an address the step may have (why: 'bad_address'), or
-// its name now points inside a private network (why: 'private').
+// its name now points inside a private network (why: 'private'). On the
+// demo nothing is sent and no name is looked up (why: 'demo'; lib/demoguard.js):
+// the step is noted "Demo: not sent".
 const sendOnce = async ({ url, body, secret, key, timeoutMs = hookTimeoutMs }) => {
   const { url: target, host, why } = parse(url);
   if (why) return { ok: false, final: true, why: 'bad_address' };
+  if (demoOn()) { refuseOutside(host); return { ok: false, final: true, why: 'demo' }; }
   const signal = AbortSignal.timeout(timeoutMs);
   try {
     const base = standIn();

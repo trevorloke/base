@@ -21,6 +21,7 @@ import { Hono } from 'hono';
 import { readFile } from 'node:fs/promises';
 import { presetCandidates } from '@base-win/shared/scale';
 import { onSampleEnv } from './envname.js';
+import { sandboxOver } from './demoscope.js';
 import IMAGINE_SURREY from '../presets/imagine-surrey/index.js';
 
 const deepFreeze = (v) => {
@@ -87,7 +88,31 @@ export const brandNote = (env = process.env) => {
     + ` it is given ${name}’s own set-up (${key}) because of its name. Set BASE_BRAND=${key} so that no longer rests on the name: Render → this service → Environment.`;
 };
 
-export const preset = () => PRESETS[brandKey()] || NEUTRAL;
+// On the demo, a visitor's sample in scope (lib/demoscope.js) answers with
+// its own: NEUTRAL's shape, holding the sample's made-up opponents, its
+// city and map area, and what its pack says of the website's first words,
+// the training's name and the languages. Made once for each pack. Nowhere
+// else is there a sample in scope.
+const fromPack = new WeakMap();
+const packPreset = (pack) => {
+  if (fromPack.has(pack)) return fromPack.get(pack);
+  const own = pack.preset || {};
+  const box = Array.isArray(pack.box) && pack.box.length === 4 ? [...pack.box] : null;
+  const made = deepFreeze({
+    ...NEUTRAL,
+    org: { city: pack.city || '', box },
+    candidates: Array.isArray(pack.candidates) ? pack.candidates.map((c) => ({ ...c })) : [],
+    training: { ...NEUTRAL.training, ...(own.training?.label ? { label: String(own.training.label) } : {}) },
+    fields: { ...NEUTRAL.fields, ...(Array.isArray(own.fields?.languages) ? { languages: [...own.fields.languages] } : {}) },
+    site: { ...NEUTRAL.site, ...(own.site?.seed ? { seed: own.site.seed } : {}), ...(own.site?.words ? { words: { ...own.site.words } } : {}) },
+  });
+  fromPack.set(pack, made);
+  return made;
+};
+export const preset = () => {
+  const pack = sandboxOver();
+  return pack ? packPreset(pack) : (PRESETS[brandKey()] || NEUTRAL);
+};
 export const presetFor = (key) => PRESETS[key] || NEUTRAL;
 export const brandHas = (feature) => {
   const v = preset()[feature];
