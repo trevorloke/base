@@ -206,7 +206,7 @@ INTEGRATIONS.md.
 |---|---|---|
 | `BASE_PUBLIC_URL` | your address, e.g. `https://imaginesurrey.base.win` — used in invite and unsubscribe links | **yes** |
 | `BASE_ORG_NAME`, `BASE_JURISDICTION`, `BASE_TZ`, `BASE_CITY`, `BASE_SLATES` | the campaign this deployment runs for (README → *One deployment per client*) | set them before the first sign-in |
-| `BASE_ENV` | `staging` on the test environment: a *Staging* badge on every screen. `demo` on the public demo: the same sample and the same rules, and no badge. `production` on a client's | **yes**, on staging and the demo |
+| `BASE_ENV` | `staging` on the test environment: a *Staging* badge on every screen. `demo` on the public demo: the same sample and the same rules, and no badge (`staging` there until the release that reads `demo` is promoted: `docs/PROMOTE.md`). `production` on a client's | **yes**, on staging and the demo |
 | `RESEND_API_KEY`, `MAIL_FROM` | real email (invites, newsletters, press, shift alerts) | optional — without it, sends are saved as *queued* and invite links are shown to copy |
 | `RESEND_WEBHOOK_SECRET` | bounces, spam complaints and "delivered" back from Resend (INTEGRATIONS.md; SendGrid: `MAIL_PROVIDER`, `SENDGRID_API_KEY`, `SENDGRID_WEBHOOK_PUBLIC_KEY`) | optional — without it a send says *sent* and a dead address is tried again next time |
 | `MAILCHIMP_API_KEY` | *Send to Mailchimp* on a list, unsubscribes kept in step both ways (INTEGRATIONS.md; `MAILCHIMP_AUDIENCE_ID` for an account with several audiences, `MAILCHIMP_WEBHOOK_SECRET` to check its webhook's signature) | optional — without it the button is not there |

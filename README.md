@@ -90,6 +90,8 @@ apart. `BASE_ENV=staging` puts a *Staging* badge on every screen and
 in `/api/health`, so a test environment is never mistaken for the real one.
 `BASE_ENV=demo` is the public demo: the same made-up sample campaign and
 the same rules as staging, said at `/api/health`, with no badge on screen.
+The demo's service keeps `staging` until the release that reads `demo` is
+promoted (docs/PROMOTE.md, *The demo's name*).
 
 Managers reach **Admin** from the account menu (their initials):
 - **Members**: invite volunteers and staff by email (or copy the join link
@@ -1868,7 +1870,8 @@ client's **production** (`https://<client>.base.win`) deploys the
 `production` branch, which the *Promote to production* workflow (GitHub →
 Actions) fast-forwards to the commit staging has run for 24 hours, once its
 checks pass there and you approve it (docs/PROMOTE.md); the public **demo**
-(`https://demo.base.win`, `BASE_ENV=demo`) deploys `production` too, so a
+(`https://demo.base.win`, `BASE_ENV=demo` once the release that reads it is
+promoted, `staging` until then) deploys `production` too, so a
 visitor to base.win sees the sample campaign on the release clients run;
 and **admin**, the control centre (`https://ops.base.win`), also on
 `production`. One promote updates every client, the demo and the control
