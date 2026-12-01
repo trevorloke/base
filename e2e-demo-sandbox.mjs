@@ -54,6 +54,7 @@ const DEMO = {
   BASE_ENV: 'demo', DEMO_SANDBOXES: 'on', BASE_BRAND: 'base', BASE_ORG_NAME: 'Sample Organization',
   BASE_SLATES: 'council:City council,school_board:School board,main:Main campaign', BASE_FRAME_HOSTS: 'https://base.win,https://www.base.win',
   GEOCODER: 'off', DEMO_HOURS: '24', DEMO_MAX_LIVE: '300', DEMO_MAKES_PER_HOUR: '60', DEMO_POOL: '1',
+  DEMO_STATS_KEY: 'made-up-for-this-walk-0123456789abcdef', // not a real key: this walk's own
 };
 const base = { ...process.env, BASE_DATA: 'memory', BASE_JOBS: 'off', GEOCODE_ON_SAVE: 'off' };
 for (const k of ['BASE_ENV', 'DEMO_SANDBOXES', 'DEMO_POOL', 'DEMO_SAMPLE_PEOPLE', 'DEMO_STATS_KEY', 'DEMO_EGRESS', 'BASE_OPEN_SIGNUP', 'BASE_SAMPLE', 'BASE_SAMPLE_RESET', 'BASE_DEMO_EMAIL', 'BASE_PUBLIC_URL', 'BASE_PATH', 'DATABASE_URL', 'RENDER',
@@ -240,6 +241,13 @@ try {
   await wide.waitForLoadState('networkidle');
   await sleep(1500);
   await shot(wide, '2-demo-map');
+  // The day's counts, as base.win's control centre reads them: numbers only, and only with the key.
+  const noKey = await get(demo, '/api/demo/stats');
+  const stats = await fetch(`${demo.at}/api/demo/stats`, { headers: { authorization: `Bearer ${DEMO.DEMO_STATS_KEY}` } }).then((r) => r.json());
+  const sum = (what) => (stats.counts || []).filter((r) => r.what === what).reduce((a, r) => a + r.n, 0);
+  check('the counts are read only with the key', noKey.status === 404 && Array.isArray(stats.counts), noKey.status);
+  check('the counts say what happened and nothing about anyone: 2 made, 1 volunteer view, 1 ended, the refused call', sum('made') === 2 && sum('as_volunteer') === 1 && sum('ended') === 1 && sum('egress') >= 1 && sum('shown') >= 1
+    && (stats.counts || []).every((r) => Object.keys(r).sort().join() === 'country,day,kind,n,place,what'), JSON.stringify((stats.counts || []).map((r) => [r.what, r.n])));
   await sleep(500);
   check('no page asked anything of an outside service', outside.length === 0, outside.join(' | '));
   console.log(`      (the browser itself refused ${refusedByBrowser.length} call(s) to other sites, by the page’s policy: ${[...new Set(refusedByBrowser.map((u) => new URL(u).hostname))].join(', ') || 'none'})`);

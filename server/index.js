@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { frameHosts } from './lib/demo.js';
-import { lockDemo, demoState, sandboxesAsked } from './lib/demoguard.js';
+import { lockDemo, demoState, sandboxesAsked, onEgressRefused } from './lib/demoguard.js';
 import { demoGate } from './lib/demogate.js';
 import { seedSample, startSampleShifts } from './lib/samplecampaign.js';
 import authRoutes from './routes/auth.js';
@@ -22,6 +22,7 @@ import demoRoutes from './routes/demo.js';
 import { demoPrivate } from './demo/private.js';
 import { demoSchema } from './demo/schema.js';
 import { startSweep } from './demo/sweep.js';
+import { count as countDemo } from './demo/sandbox.js';
 import apiRoutes from './routes/api.js';
 import publicRoutes from './routes/public.js';
 import { getDb, dbReachable, storeOf, storeRefusal } from './db/client.js';
@@ -247,6 +248,9 @@ if (isMain) {
     const demoDb = await getDb();
     await demoSchema(demoDb);
     startSweep(demoDb);
+    // Each call to the outside that the lock refused is one more in the day's
+    // counts: how many, never where to.
+    onEgressRefused(() => { countDemo(demoDb, {}, 'egress'); });
   }
   const port = Number(process.env.PORT) || 3200;
   // BASE_PATH=/imaginesurrey: this Ground answers under base.win/imaginesurrey
