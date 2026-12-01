@@ -515,7 +515,7 @@ test('a manager resets someone’s two-step sign-in: signed out everywhere, on t
   assert.equal(again.json.two_step.must_set_up, true, '…to the set-up, since it’s required');
   const ev = (await eventsOf(wsId, 'two_step')).filter((e) => e.action === 'twostep.reset');
   assert.deepEqual(ev.map((e) => [e.entity_id, e.op, e.payload, e.actor_id]), [[sam.id, 'void', { reset: true }, mgrId]]);
-  assert.deepEqual(await verifyChain(await getDb(), wsId), { ok: true, checked: (await (await getDb()).query('select event_seq from workspaces where id = $1', [wsId])).rows[0].event_seq });
+  assert.deepEqual(await verifyChain(await getDb(), wsId), { ok: true, checked: (await (await getDb()).query('select event_seq from workspaces where id = $1', [wsId])).rows[0].event_seq, erased: 0 });
 });
 
 test('joining another campaign with an account that has it on: the code too', async () => {
