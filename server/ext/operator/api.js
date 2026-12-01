@@ -2,7 +2,7 @@
 // visitors never see or change the switch), and the base.win support
 // accounts here with their last visit.
 import { Hono } from 'hono';
-import { demoEmail } from '../../lib/demo.js';
+import { onDemo } from '../../lib/demo.js';
 
 export const api = new Hono();
 const parseJ = (v, d) => (typeof v === 'string' ? JSON.parse(v) : (v ?? d));
@@ -20,5 +20,5 @@ api.get('/operator', async (c) => {
       order by u.name`,
     [ctx.workspaceId],
   )).rows;
-  return c.json({ on: parseJ(ws?.settings, {}).operatorEntry !== false, demo: Boolean(demoEmail()), support });
+  return c.json({ on: parseJ(ws?.settings, {}).operatorEntry !== false, demo: onDemo(), support });
 });

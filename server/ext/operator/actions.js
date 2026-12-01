@@ -8,7 +8,7 @@
 //                                    demo, whose visitors are strangers.
 import { z } from 'zod';
 import { httpError } from '../../actions/util.js';
-import { demoEmail } from '../../lib/demo.js';
+import { onDemo } from '../../lib/demo.js';
 
 const parseJ = (v, d) => (typeof v === 'string' ? JSON.parse(v) : (v ?? d));
 
@@ -17,7 +17,7 @@ export const actions = {
     roles: ['manager'],
     input: z.object({ on: z.boolean() }),
     handler: async (tx, ctx, input, emit) => {
-      if (demoEmail()) throw httpError(409, 'The demo can’t change this.');
+      if (onDemo()) throw httpError(409, 'The demo can’t change this.');
       const cur = (await tx.query('select settings from workspaces where id = $1', [ctx.workspaceId])).rows[0];
       const settings = parseJ(cur.settings, {});
       settings.operatorEntry = input.on;

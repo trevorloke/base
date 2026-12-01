@@ -393,3 +393,24 @@ test('the pack a sample answers with holds its kind and place, and a campaign th
   assert.equal(pack.candidates.length, 3);
   assert.equal(pack.box.length, 4);
 });
+
+test('a sample’s two accounts are the demo’s: no two-step, no password links, neither can be removed, and base.win support has no way in', async () => {
+  await asDemo(db);
+  const { c, id } = await visitor(db);
+  const row = await sandboxOf(db, id);
+  const start = await c.action('twostep.start', {});
+  assert.equal(start.status, 409, JSON.stringify(start.json));
+  const need = await c.action('twostep.require', { on: true });
+  assert.equal(need.status, 409);
+  assert.equal(need.json.error, 'The demo can’t change this.');
+  for (const user of [row.volunteer_id, row.manager_id]) {
+    const gone = await c.action('member.remove', { user_id: user });
+    assert.equal(gone.status, 409, JSON.stringify(gone.json));
+  }
+  assert.equal(await n('select count(*) as n from memberships where workspace_id = $1', [id]), 2);
+  assert.equal((await c.get('/api/password-links')).json.on, false);
+  assert.equal((await c.get('/api/operator')).json.demo, true);
+  const forgot = await c.post('/api/auth/forgot', { email: (await db.query('select email from users limit 1')).rows[0].email });
+  assert.ok(forgot.status < 500);
+  assert.equal(await n("select count(*) as n from jobs where kind ~ 'mail|email|reset'").catch(() => 0), 0, 'no reset email is even queued');
+});

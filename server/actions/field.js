@@ -34,7 +34,7 @@ import { mayReach, person, address, whyNotSql } from '../lib/reach.js';
 import { e164, namesCampaign, withAuthorized, withFooter, MAX_BODY as TEXT_MAX } from '../ext/texting/rules.js';
 import { textConfigured } from '../lib/notify.js';
 import { DEFAULT_TZ } from '../lib/org.js';
-import { demoEmail } from '../lib/demo.js';
+import { demoEmail, demoOn } from '../lib/demo.js';
 // Kinds, saved places and the campaign's clock for shifts (ext/schedule).
 import { SHIFT_KIND_CODES, shiftKind } from '@base-win/shared/shiftkinds';
 import {
@@ -126,6 +126,9 @@ const activeOnShift = async (tx, workspaceId, shiftId) => (await tx.query(
 // longer be made again by itself (lib/samplecampaign.js demoOwnsIt).
 const DEMO_KEEPS = 'The demo can’t change this.';
 const isDemoAccount = async (tx, userId) => {
+  // Where every visitor has a sample of their own, its two accounts are the
+  // sample's: neither can be removed or demoted, or the two views would break.
+  if (demoOn()) return true;
   const demo = demoEmail();
   if (!demo) return false;
   return Boolean((await tx.query('select 1 from users where id = $1 and lower(email) = $2', [userId, demo])).rows[0]);

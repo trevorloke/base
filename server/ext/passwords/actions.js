@@ -10,7 +10,7 @@
 // or a campaign with no address (BASE_PUBLIC_URL) to build it from.
 import { z } from 'zod';
 import { httpError } from '../../actions/util.js';
-import { demoEmail } from '../../lib/demo.js';
+import { onDemo } from '../../lib/demo.js';
 import { emailConfigured } from '../../lib/notify.js';
 import { runAction } from '../../lib/events.js';
 import { LIVE_MAX, MANAGER_HOURS, endLink, makeLink, managerEmail, publicBase, resetLink, sendLink } from './reset.js';
@@ -20,7 +20,7 @@ export const actions = {
     roles: ['manager'],
     input: z.object({ user_id: z.uuid() }),
     handler: async (tx, ctx, input, emit) => {
-      if (demoEmail()) throw httpError(409, 'The demo can’t make password links.');
+      if (onDemo()) throw httpError(409, 'The demo can’t make password links.');
       if (!publicBase()) throw httpError(409, 'Set the campaign’s address first (BASE_PUBLIC_URL).');
       if (input.user_id === ctx.user.id) throw httpError(409, 'For your own, use Forgot your password? on the sign-in screen.');
       const m = (await tx.query(
