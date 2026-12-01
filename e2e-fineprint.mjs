@@ -651,10 +651,12 @@ try {
     const says = await frontSays();
     check(`the front page ${where}: the footer is its two plain lines, with no link`, says.foot === FOOT && says.footLinks === 0, `${says.foot} (${says.footLinks} links)`);
     check(`the front page ${where}: no version, no date, no commit and no What changed, in its words or its links`, !FRONT_NOTHING.test(says.text) && !FRONT_NOTHING.test(says.links) && says.times === 0, `${(says.text.match(FRONT_NOTHING) || says.links.match(FRONT_NOTHING) || [''])[0]} (${says.times} marked)`);
-    const gone = await fp.request.get(`${at}/whats-new.html`);
+    await fp.locator('footer').screenshot({ path: `${SHOTS}/7-front-footer.png` });
+    // Asked for in the browser, as a visitor with an old link would.
+    const gone = await fp.goto(`${at}/whats-new.html`, { waitUntil: 'domcontentloaded' });
     check(`the front page ${where}: /whats-new.html is not found`, gone.status() === 404, gone.status());
   }
-  await fp.locator('footer').screenshot({ path: `${SHOTS}/7-front-footer.png` });
+  await fp.goto(`${FRONT_PREVIEW}/`, { waitUntil: 'domcontentloaded' });
   await fp.setViewportSize({ width: 390, height: 844 });
   await sleep(200);
   check('the front page on a phone: no sideways scroll', await fp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
