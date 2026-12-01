@@ -120,11 +120,11 @@ test('Open my sample: a campaign of the visitor’s own, two made-up accounts no
   assert.ok(me.org.map?.bounds, 'its maps open on its own place');
 
   // Filled: people on the sample's streets, four turfs, five shifts.
-  assert.equal(await n('select count(*) as n from persons where workspace_id = $1', [id]), 12);
+  assert.equal(await n('select count(*) as n from persons where workspace_id = $1', [id]), 13, 'twelve made-up people and the sample’s own volunteer');
   assert.equal(await n('select count(*) as n from turfs where workspace_id = $1', [id]), 4);
   assert.equal(await n('select count(*) as n from shifts where workspace_id = $1', [id]), 5);
-  assert.equal(await n("select count(*) as n from persons where workspace_id = $1 and (address !~ '^99[0-9][0-9] ' or (email is not null and email !~ '@example\\.org$') or (phone is not null and phone !~ '555-?01[0-9][0-9]$'))", [id]), 0,
-    'every address is 9900-9999, every email example.org, every phone 555-01xx');
+  assert.equal(await n("select count(*) as n from persons where workspace_id = $1 and (address !~ '^99[0-9][0-9] ' or (email is not null and email !~ '@(example\\.org|demo\\.invalid)$') or (phone is not null and phone !~ '555-?01[0-9][0-9]$'))", [id]), 0,
+    'every address is 9900-9999, every email example.org (the volunteer’s own: demo.invalid), every phone 555-01xx');
   assert.equal((await c.get('/api/persons')).status, 200);
   assert.deepEqual(await counts(), { made: 1 });
 });
@@ -133,7 +133,7 @@ test('the full sample fits a sample’s own limits: 200 people, and far fewer ch
   await asDemo(db, { DEMO_SAMPLE_PEOPLE: '' });
   const { res, id } = await visitor(db);
   assert.equal(res.status, 201, JSON.stringify(res.json));
-  assert.equal(await n('select count(*) as n from persons where workspace_id = $1', [id]), 200);
+  assert.equal(await n('select count(*) as n from persons where workspace_id = $1', [id]), 201);
   const seq = await n('select event_seq as n from workspaces where id = $1', [id]);
   assert.ok(seq < 2500, `the load used ${seq} of 5,000 changes: a visitor has room to work`);
 });
@@ -314,17 +314,21 @@ test('See what volunteers see: the other account of the caller’s own sample, n
 
 test('the limits on starting one: full, the hour’s worth made, and several from one address; each in plain words and counted', async () => {
   await asDemo(db, { DEMO_MAX_LIVE: '2', DEMO_MAKES_PER_ADDRESS_HOUR: '3' });
-  assert.equal((await visitor(db, { ip: '203.0.113.1' })).res.status, 201);
+  const first = await visitor(db, { ip: '203.0.113.1' });
+  assert.equal(first.res.status, 201);
   assert.equal((await visitor(db, { ip: '203.0.113.2' })).res.status, 201);
   const full = await visitor(db, { ip: '203.0.113.3' });
   assert.equal(full.res.status, 503);
   assert.equal(full.res.json.error, 'The demo is busy right now. Try again in a few minutes.');
   assert.equal(await n('select count(*) as n from workspaces'), 2);
   assert.equal((await counts()).busy, 1);
+  // A new browser from an address that already has one has no sample to give up.
+  assert.equal((await visitor(db, { ip: '203.0.113.1' })).res.status, 503);
   // A visitor who already holds one may change it when the demo is full: theirs makes the room.
-  const held = await visitor(db, { ip: '203.0.113.1' });
-  // (a new browser from the same address has no sample to give up)
-  assert.equal(held.res.status, 503);
+  const changed = await visitor(db, { ip: '203.0.113.1', c: first.c });
+  assert.equal(changed.res.status, 201, JSON.stringify(changed.res.json));
+  assert.notEqual(changed.id, first.id);
+  assert.equal(await n('select count(*) as n from workspaces'), 2, 'still two: the old one made the room');
   // The hour's worth.
   process.env.DEMO_MAX_LIVE = '300';
   process.env.DEMO_MAKES_PER_HOUR = '2';
@@ -428,4 +432,120 @@ test('the app’s page on the demo tells the browser to ask nothing of any other
   const json = new Headers({ 'Content-Type': 'application/json' });
   pagePolicy(json);
   assert.equal(json.has('Content-Security-Policy'), false);
+});
+
+test('the limits count starts, not what is left: ending or changing a sample gives no room back this hour', async () => {
+  await asDemo(db, { DEMO_MAKES_PER_HOUR: '2', DEMO_SAMPLE_PEOPLE: '3' });
+  const got = [];
+  for (let i = 0; i < 5; i += 1) {
+    const v = await visitor(db, { ip: `203.0.113.${100 + i}` });
+    got.push(v.res.status);
+    if (v.res.status === 201) assert.deepEqual((await v.c.reqWith('POST', '/api/demo/end', {})).json, { ended: true });
+  }
+  assert.deepEqual(got, [201, 201, 503, 503, 503]);
+  assert.equal(await n('select count(*) as n from workspaces'), 0);
+  assert.equal((await counts()).busy, 3);
+});
+
+test('a burst from many addresses at the same moment cannot pass the limits together', async () => {
+  await asDemo(db, { DEMO_MAX_LIVE: '2', DEMO_SAMPLE_PEOPLE: '3' });
+  const all = await Promise.all(Array.from({ length: 8 }, (_, i) => visitor(db, { ip: `203.0.113.${120 + i}` })));
+  const by = (s) => all.filter((v) => v.res.status === s).length;
+  assert.equal(by(201), 2, all.map((v) => v.res.status).join());
+  assert.equal(by(503), 6);
+  assert.equal(await n('select count(*) as n from demo_sandboxes'), 2, 'never more alive than the limit');
+  assert.equal(await n('select count(*) as n from workspaces'), 2);
+  // The hour's limit, the same way.
+  for (const v of all.filter((x) => x.res.status === 201)) await v.c.reqWith('POST', '/api/demo/end', {});
+  db = await emptyServer();
+  await asDemo(db, { DEMO_MAKES_PER_HOUR: '3', DEMO_SAMPLE_PEOPLE: '3' });
+  const hour = await Promise.all(Array.from({ length: 8 }, (_, i) => visitor(db, { ip: `203.0.113.${140 + i}` })));
+  assert.equal(hour.filter((v) => v.res.status === 201).length, 3, hour.map((v) => v.res.status).join());
+  assert.equal(await n('select count(*) as n from workspaces'), 3);
+});
+
+test('only so many samples are being made at once; a visitor beyond that is told the demo is busy, and a made-ahead one is still handed over', async () => {
+  await asDemo(db, { DEMO_BUILDS_AT_ONCE: '1', DEMO_SAMPLE_PEOPLE: '3', DEMO_POOL: '1' });
+  assert.equal(await refillPool(db, quiet), 1);
+  process.env.DEMO_POOL = '0';
+  const all = await Promise.all(Array.from({ length: 4 }, (_, i) => visitor(db, { ip: `203.0.113.${160 + i}` })));
+  const st = all.map((v) => v.res.status).sort();
+  assert.deepEqual(st, [201, 201, 503, 503], 'one from the pool, one made, two told to try again');
+  assert.equal(all.find((v) => v.res.status === 503).res.json.error, 'The demo is busy right now. Try again in a few minutes.');
+  assert.equal(await n('select count(*) as n from workspaces'), 2);
+  delete process.env.DEMO_BUILDS_AT_ONCE;
+  // Afterwards there is room again.
+  assert.equal((await visitor(db, { ip: '203.0.113.170' })).res.status, 201);
+});
+
+test('Change keeps the old sample until the new one is there: a new one that cannot be made leaves the visitor with theirs', async () => {
+  await asDemo(db);
+  const { c, id } = await visitor(db);
+  process.env.DEMO_MAX_WRITES = '3'; // no new sample can be loaded
+  const again = await visitor(db, { c });
+  assert.equal(again.res.status, 500);
+  assert.equal(again.res.json.error, 'That didn’t work. Try again?');
+  assert.ok(await sandboxOf(db, id), 'the old one is still there');
+  assert.equal((await c.get('/api/auth/me')).json.workspace.id, id);
+  assert.equal(await n('select count(*) as n from workspaces'), 1);
+  assert.equal((await counts()).changed, undefined);
+});
+
+test('one press is one sample: a second press while the first is being made does not make another', async () => {
+  await asDemo(db, { DEMO_SAMPLE_PEOPLE: '3' });
+  // A browser with no sample yet, pressed twice: one is made; the other press is asked to wait.
+  const [a, b] = await Promise.all([visitor(db, { ip: '203.0.113.180' }), visitor(db, { ip: '203.0.113.180' })]);
+  assert.deepEqual([a.res.status, b.res.status].sort(), [201, 409]);
+  assert.equal([a, b].find((v) => v.res.status === 409).res.json.error, 'Your sample is being set up. Give it a moment.');
+  assert.equal(await n('select count(*) as n from workspaces'), 1);
+  // A browser that holds one, pressing Change twice: both presses get the same new sample.
+  const mine = [a, b].find((v) => v.res.status === 201);
+  const two = await Promise.all([mine.c.reqWith('POST', '/api/demo/sandbox', { kind: 'political', place: 'vancouver' }, { 'x-forwarded-for': '203.0.113.180' }),
+    mine.c.reqWith('POST', '/api/demo/sandbox', { kind: 'political', place: 'vancouver' }, { 'x-forwarded-for': '203.0.113.180' })]);
+  assert.deepEqual(two.map((r) => r.status), [201, 201]);
+  assert.equal(two[0].json.endsAt, two[1].json.endsAt);
+  assert.equal(await n('select count(*) as n from workspaces'), 1, 'one sample, and the old one gone');
+  assert.equal(await n('select count(*) as n from sessions'), 1);
+  assert.equal((await mine.c.get('/api/auth/me')).status, 200);
+  assert.equal((await counts()).made, 2);
+});
+
+test('each thing the sample tells its visitor to try is there: someone on a shift this week, and a turf for the volunteer to walk', async () => {
+  await asDemo(db);
+  const { c, id } = await visitor(db);
+  const row = await sandboxOf(db, id);
+  const tryThis = (await c.get('/api/auth/me')).json.org.demo.tryThis;
+  assert.ok(tryThis.some((t) => /Shifts/.test(t)) && tryThis.some((t) => /volunteers see/.test(t)), tryThis.join(' | '));
+  // "Open Shifts and see who is signed up this week."
+  assert.ok(await n(`select count(*) as n from shift_assignments a join shifts s on s.id = a.shift_id
+    where a.workspace_id = $1 and s.starts_at < $2`, [id, new Date(Date.now() + 7 * 24 * HOUR)]) >= 3, 'people are signed up for a shift this week');
+  // "Open Map, pick a turf, and see who has been visited."
+  assert.ok(await n("select count(*) as n from contacts where workspace_id = $1 and channel = 'door'", [id]) >= 1);
+  // "Press See what volunteers see to walk a turf as a volunteer."
+  assert.equal((await c.reqWith('POST', '/api/demo/as', { who: 'volunteer' })).status, 200);
+  const turfs = (await c.get('/api/turfs')).json.turfs;
+  assert.ok(turfs.length >= 1, 'the volunteer has a turf');
+  assert.ok(await n(`select count(*) as n from shift_assignments a join persons p on p.id = a.person_id join users u on u.email = lower(p.email)
+    where a.workspace_id = $1 and u.id = $2`, [id, row.volunteer_id]) >= 1, 'and a shift of their own');
+  assert.equal(await n('select count(*) as n from sessions where workspace_id = $1', [id]), 1, 'the sign-ins used to set it up are gone');
+});
+
+test('a sample made behind a visitor’s request is never made as that visitor’s sample: nothing of one sample is in scope while another is made', async () => {
+  await asDemo(db, { DEMO_SAMPLE_PEOPLE: '3', DEMO_POOL: '1' });
+  const { withPack, sandboxId } = await import('../lib/demoscope.js');
+  const OLD = '00000000-0000-4000-8000-00000000a11d';
+  const seen = [];
+  const tr = db.transaction.bind(db);
+  db.transaction = (fn) => { seen.push(sandboxId()); return tr(fn); };
+  try {
+    // As when a visitor who holds a sample presses Change: their sample is in scope.
+    const row = await withPack(OLD, { name: 'Another Visitor’s' }, () => build(db, { kind: 'political', place: 'vancouver' }, quiet));
+    assert.ok(row);
+    assert.ok(seen.length >= 2);
+    assert.equal(seen.includes(OLD), false, 'the new sample’s rows were written with the old sample in scope');
+    assert.deepEqual([...new Set(seen.filter(Boolean))], [row.workspace_id], 'only ever the new sample itself');
+    seen.length = 0;
+    assert.equal(await withPack(OLD, { name: 'Another Visitor’s' }, () => refillPool(db, quiet)), 1);
+    assert.equal(seen.includes(OLD), false, 'the refill ran as the visitor whose click started it');
+  } finally { db.transaction = tr; }
 });

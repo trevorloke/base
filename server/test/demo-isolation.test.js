@@ -199,6 +199,11 @@ test('“this server’s campaign” is never somebody’s sample: the six reade
   const g = await app.request('/api/auth/google/start');
   assert.ok([302, 400, 404, 503].includes(g.status), String(g.status));
   assert.ok(!(g.headers.get('location') || '').includes('accounts.google.com'));
+  // The reader itself, asked with no sign-in: B's rule (sign-in on, its own domain) is never read.
+  await db.query(`update workspaces set settings = settings || '{"google": {"signin": true, "domain": "zyxquill.example"}}'::jsonb`);
+  const { firstCampaignSettings } = await import('../ext/google/routes.js');
+  assert.equal(await firstCampaignSettings(db), null);
+  assert.equal(await withPack(B.id, {}, () => firstCampaignSettings(db)), null, 'not even as B: a visitor with no sign-in is asking');
   // 4. base.win support's way in (ext/operator/enter.js): there is none on the demo.
   const { enter } = await import('../ext/operator/enter.js');
   assert.deepEqual(await enter(db, { operatorId: 'op_1', email: 'support@base.win', nonce: 'n', kid: 'k', iat: 0, exp: 0 }), { refused: 'off' });
@@ -206,6 +211,13 @@ test('“this server’s campaign” is never somebody’s sample: the six reade
   assert.notEqual(op.status, 200);
   // 5. A text that arrives (ext/texting/public.js): closed.
   assert.equal((await app.request('/api/public/twilio/sms', { method: 'POST' })).status, 404);
+  // The reader itself: a number nobody texted belongs to no sample, with one sample or many,
+  // and whatever TWILIO_WORKSPACE names.
+  const { routeInbound } = await import('../ext/texting/public.js');
+  assert.equal(await routeInbound(db, '+16045550100'), null);
+  process.env.TWILIO_WORKSPACE = secretsB.slug;
+  assert.equal(await routeInbound(db, '+16045550100'), null);
+  delete process.env.TWILIO_WORKSPACE;
   // 6. The sign-in page's name (routes/auth.js): the server's own, not the first sample's.
   const setup = await (await app.request('/api/auth/setup')).json();
   assert.equal(setup.organization, 'Sample Organization');

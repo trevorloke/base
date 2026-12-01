@@ -319,14 +319,18 @@ staging below is true of the demo too, on its own service (`base-win-demo`).
   `POST /api/demo/as` changes to the sample's volunteer and back,
   `POST /api/demo/end` deletes it at once, and `GET /api/demo/choices` lists
   the kinds and the eleven cities (only Vancouver is built; the rest say
-  "coming soon"). Sign-up is closed there. Settings, each with a default:
+  "coming soon"). Sign-up is closed there, and so is everything
+  `server/demo/off.js` lists: uploads and imports, invites and joining,
+  signing in with a password, and a website address of the sample's own.
+  Settings, each with a default:
   `DEMO_POOL` (samples made ahead, 2; 0 for none), `DEMO_SAMPLE_PEOPLE`
   (people in a new sample, 200), `DEMO_STATS_KEY` (32 or more characters;
   with it, `GET /api/demo/stats` gives base.win's control centre the day's
   counts, and without it nobody can read them), and the limits in
   `server/lib/democaps.js`. The tests: `node --test
   server/test/demo-sandbox.test.js server/test/demo-isolation.test.js
-  server/test/demo-expiry.test.js server/test/demo-two-at-once.test.js`.
+  server/test/demo-expiry.test.js server/test/demo-two-at-once.test.js
+  server/test/demo-closed.test.js`.
   The isolation test asks every address the server answers, as one visitor
   and as nobody, for another visitor's sample, and the expiry test reads the
   database's own list of tables, so a new address or a new table is checked

@@ -13,12 +13,13 @@ import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
-import { frameHosts } from './lib/demo.js';
+import { demoOn, frameHosts } from './lib/demo.js';
 import { lockDemo, demoState, sandboxesAsked, onEgressRefused } from './lib/demoguard.js';
 import { demoGate } from './lib/demogate.js';
 import { seedSample, startSampleShifts } from './lib/samplecampaign.js';
 import authRoutes from './routes/auth.js';
 import demoRoutes from './routes/demo.js';
+import { bigDoors } from './demo/off.js';
 import { demoPrivate } from './demo/private.js';
 import { demoSchema } from './demo/schema.js';
 import { startSweep } from './demo/sweep.js';
@@ -63,6 +64,10 @@ app.use('*', (c, next) => bodyLimit({
 // A feature's own limit for an address of its own (bodyMax: { path: bytes }):
 // the email sender's delivery events come in batches (ext/mail).
 for (const e of EXTENSIONS) Object.assign(BODY_MAX, e.bodyMax || {});
+// Every address that takes a body bigger than a form's: the upload and
+// import doors. The demo refuses each one (demo/off.js).
+export const BIG_BODIES = BODY_MAX;
+bigDoors(BODY_MAX);
 // Headers every answer carries: not framed by another site (voter data on
 // screen; the demo's frame, on demo and staging, is the one exception, below), no sniffing a type, no full URLs leaking off-site. A route that
 // set its own keeps it. The API's answers also name the web build this
@@ -98,7 +103,10 @@ app.use('*', async (c, next) => {
 // The campaign's own domain (SITE_HOSTS, or a domain set under Website):
 // only the public website answers there — never an app route, never the
 // sign-in cookie (ext/site/public.js). Everywhere else, the site is /site/.
-app.use('*', siteGate);
+// On the demo no visitor's setting decides what an address answers: a
+// sample's website is seen at /site/ only, by its own visitor (demo/off.js
+// refuses a website address; this holds even if one were saved).
+app.use('*', (c, next) => (demoOn() ? next() : siteGate(c, next)));
 // The demo's gate (lib/demogate.js): on the demo where every visitor has a
 // private sample of their own, a request runs as its own sample. On every
 // other server it hands the request straight on and does nothing else.

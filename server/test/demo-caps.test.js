@@ -2,8 +2,10 @@
 // may be alive and started, and how much one visitor's sample may hold.
 // How many people and how many changes a sample holds is checked where
 // every change is written (lib/events.js runAction), inside the change's own
-// transaction, so no door can go round it: not an import, not a key with no
-// sign-in, not a form on the sample's website. How fast is asked by the
+// transaction, so no door can go round it: not one write of many rows, not a
+// key with no sign-in, not a form on the sample's website. (The import door
+// itself is closed on the demo, demo/off.js: the many-row write is made
+// here the way an import makes one.) How fast is asked by the
 // demo's gate, for each sample. The limits on starting a sample are for the
 // sandbox lane to ask. Off the demo none of it is asked (demo-guard.test.js:
 // the gate is a pass-through and no write is asked anything).
@@ -40,6 +42,23 @@ const sample = async () => {
   assert.equal((await bareSample(c, db)).status, 201);
   return c;
 };
+// One change that adds n people at once, written the way an import writes
+// its rows (lib/events.js runAction): the door for files is closed on the
+// demo (demo/off.js), and the limit must hold inside the write whatever
+// door a many-row change ever comes through.
+const manyAtOnce = async (n, label = 'Sample Import') => {
+  const { runAction, newId } = await import('../lib/events.js');
+  const ws = (await db.query('select id from workspaces limit 1')).rows[0].id;
+  const actor = (await db.query('select user_id from memberships where workspace_id = $1 limit 1', [ws])).rows[0].user_id;
+  return runAction(db, { workspaceId: ws, actorId: actor, action: 'import.persons' }, async (tx, emit) => {
+    for (let i = 0; i < n; i += 1) {
+      const id = newId();
+      const name = `${label} ${i + 1}`;
+      await tx.query("insert into persons (id, workspace_id, kind, name) values ($1, $2, 'person', $3)", [id, ws, name]);
+      emit('person', id, 'create', { id, kind: 'person', name });
+    }
+  });
+};
 const people = async () => Number((await db.query('select count(*) as n from persons')).rows[0].n);
 const seq = async () => Number((await db.query('select event_seq from workspaces')).rows[0].event_seq);
 // The door a campaign's website uses: a key, and no sign-in at all.
@@ -47,7 +66,7 @@ const withKey = (key, body) => app.request('/in/v1/people', { method: 'POST', he
   .then(async (res) => ({ status: res.status, json: await res.json().catch(() => null) }));
 
 test('the numbers: the defaults, each a setting, and a setting that is not a whole number above zero is the default', () => {
-  assert.deepEqual(demoCaps({}), { hours: 24, pooledHours: 6, maxLive: 300, makesPerHour: 60, perAddressHour: 3, perAddressDay: 10, people: 1000, writes: 5000, writesPer10s: 30 });
+  assert.deepEqual(demoCaps({}), { hours: 24, pooledHours: 6, maxLive: 300, makesPerHour: 60, perAddressHour: 3, perAddressDay: 10, buildsAtOnce: 3, bytes: 8 * 1024 * 1024, people: 1000, writes: 5000, writesPer10s: 30 });
   assert.deepEqual(demoCaps({ DEMO_HOURS: '12', DEMO_MAX_LIVE: '50', DEMO_MAKES_PER_HOUR: ' 20 ' }), { ...demoCaps({}), hours: 12, maxLive: 50, makesPerHour: 20 });
   for (const bad of ['0', '-1', '1.5', 'many', '', '99999999999']) assert.equal(demoCaps({ DEMO_HOURS: bad }).hours, 24, bad);
   // A sample's end: its hours from when it was started, never from now.
@@ -86,26 +105,26 @@ test('a sample holds up to its limit of people: the next one is refused in plain
   assert.equal(CAP_WORDS.people(1000), 'The demo holds up to 1,000 people in one sample.');
 });
 
-test('the limit of people holds at every door: an import cannot pass it, whole or in part, and nothing of a refused file is kept', async () => {
+test('the limit of people holds inside the write: one change of many rows cannot pass it, whole or in part, and nothing of a refused one is kept', async () => {
   process.env.DEMO_MAX_PEOPLE = '5';
   const c = await sample();
   for (const name of ['Sample One', 'Sample Two']) assert.equal((await c.action('person.create', { name })).status, 200, name);
-  const rows = (n) => Array.from({ length: n }, (_, i) => ({ name: `Sample Import ${i + 1}` }));
   const at = await seq();
   const asked = holdsAsked();
   // Fifty rows into a sample that has room for three: refused, in the same plain words.
-  const over = await c.post('/api/data/import', { rows: rows(50) });
-  assert.equal(over.status, 403, JSON.stringify(over.json));
-  assert.equal(over.json.error, 'The demo holds up to 5 people in one sample.');
-  assert.equal(await people(), 2, 'not one row of the refused file was kept');
+  await assert.rejects(manyAtOnce(50), { message: 'The demo holds up to 5 people in one sample.', status: 403, demoLimit: true });
+  assert.equal(await people(), 2, 'not one row of the refused change was kept');
   assert.equal(await seq(), at, 'and nothing was written to the sample’s history');
   assert.ok(holdsAsked() > asked, 'the write itself was asked');
-  // A file that fits is taken.
-  const fits = await c.post('/api/data/import', { rows: rows(3) });
-  assert.equal(fits.status, 200, JSON.stringify(fits.json));
+  // One that fits is taken.
+  await manyAtOnce(3);
   assert.equal(await people(), 5);
   // Full: one more row is refused, and a change that adds nobody still works.
-  assert.equal((await c.post('/api/data/import', { rows: [{ name: 'Sample Sixth' }] })).status, 403);
+  await assert.rejects(manyAtOnce(1, 'Sample Sixth'), { status: 403 });
+  // The door for files itself is closed on the demo, in its own words.
+  const door = await c.post('/api/data/import', { rows: [{ name: 'Sample Sixth' }] });
+  assert.equal(door.status, 403);
+  assert.equal(door.json.error, 'The demo doesn’t take files. Your own lists go in your own account.');
   const one = (await db.query('select id from persons limit 1')).rows[0].id;
   const renamed = await c.action('person.update', { id: one, name: 'Sample Renamed' });
   assert.equal(renamed.status, 200, `a full sample can still be changed: ${JSON.stringify(renamed.json)}`);
@@ -132,13 +151,11 @@ test('a door with no sign-in is held to the same limits: a key made in the sampl
   assert.equal(await people(), 3);
 });
 
-test('one change that would pass the limit of changes is refused whole: a file never overshoots it', async () => {
-  const c = await sample();
+test('one change that would pass the limit of changes is refused whole: a many-row change never overshoots it', async () => {
+  await sample();
   const at = await seq();
   process.env.DEMO_MAX_WRITES = String(at + 3);
-  const big = await c.post('/api/data/import', { rows: Array.from({ length: 40 }, (_, i) => ({ name: `Sample Row ${i}` })) });
-  assert.equal(big.status, 403, JSON.stringify(big.json));
-  assert.equal(big.json.error, `The demo holds up to ${at + 3} changes in one sample. Start a new sample to keep going.`);
+  await assert.rejects(manyAtOnce(40, 'Sample Row'), { message: `The demo holds up to ${at + 3} changes in one sample. Start a new sample to keep going.`, status: 403 });
   assert.equal(await seq(), at);
   assert.equal(await people(), 0);
 });

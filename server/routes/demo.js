@@ -24,9 +24,10 @@ import { SESSION_COOKIE, sessionCampaign, destroySession } from '../lib/auth.js'
 import { now } from '../lib/clock.js';
 import { demoOn } from '../lib/demoguard.js';
 import { demoCaps, liveShare } from '../lib/democaps.js';
-import { clientIp, crossSiteWrite } from '../lib/guard.js';
+import { clientIp, crossSiteWrite, makeLimiter } from '../lib/guard.js';
 import { KINDS } from '../demo/kinds/index.js';
 import { PLACES } from '../demo/places/index.js';
+import { SCREENS } from '../demo/off.js';
 import { count, liveNow, refillPool, remove, sandboxOf, start, switchView } from '../demo/sandbox.js';
 import { demoSchema } from '../demo/schema.js';
 import { sweep } from '../demo/sweep.js';
@@ -49,7 +50,9 @@ const mine = async (c, db) => {
   const token = getCookie(c, SESSION_COOKIE);
   const sample = token ? await sessionCampaign(db, token) : null;
   const row = sample ? await sandboxOf(db, sample.id) : null;
-  return row ? { row, token, session: sample.session, ended: new Date(sample.ends_at).getTime() <= now() } : null;
+  // Ended: when the sample's own time is up, whatever the sign-in's end says.
+  const ends = Math.min(new Date(sample?.ends_at || 0).getTime(), row?.expires_at ? new Date(row.expires_at).getTime() : Infinity);
+  return row ? { row, token, session: sample.session, ended: ends <= now() } : null;
 };
 const body = (c) => c.req.json().catch(() => ({}));
 
@@ -66,10 +69,10 @@ app.post('/sandbox', async (c) => {
   await sweep(db).catch(() => {});
   const held = await mine(c, db);
   const got = await start(db, { kind, place, ip: clientIp(c), held: held?.row || null });
-  if (got.refused) {
-    // The old sample is gone only when the new one was let through.
-    return c.json({ error: got.refused.error }, got.refused.status);
-  }
+  // A start that was refused, or that failed, leaves the visitor with the
+  // sample they have: the old one goes only once the new one is there
+  // (demo/sandbox.js start).
+  if (got.refused) return c.json({ error: got.refused.error }, got.refused.status);
   setCookie(c, SESSION_COOKIE, got.token, { ...cookieOpts, maxAge: got.maxAge });
   // One taken from the pool is made again behind the visitor, not in front.
   refillPool(db).catch(() => {});
@@ -98,13 +101,18 @@ app.post('/end', async (c) => {
   return c.json({ ended: Boolean(held) });
 });
 
-// A few fixed words only: nothing a visitor typed is ever counted.
-const COUNTED = /^(get_own|book_call|error|screen:[a-z][a-z0-9_-]{0,30})$/;
+// A few fixed words only: nothing a visitor typed is ever counted. A
+// screen is one of the app's own (demo/off.js SCREENS), so the counts can
+// never hold more rows than that list is long. And only so many a minute
+// from one sample: this door is outside the limit on changes.
+const COUNTED = new Set(['get_own', 'book_call', 'error', ...SCREENS.map((s) => `screen:${s}`)]);
+const countedFast = makeLimiter({ windowMs: 60_000, max: 60 });
 app.post('/count', async (c) => {
   const db = await getDb();
   const held = await mine(c, db);
   const { what } = await body(c);
-  if (!held || !COUNTED.test(String(what || ''))) return c.json({ counted: false });
+  if (!held || held.ended || typeof what !== 'string' || !COUNTED.has(what)) return c.json({ counted: false });
+  if (countedFast(String(held.row.workspace_id))) return c.json({ counted: false });
   await count(db, held.row, what);
   return c.json({ counted: true });
 });

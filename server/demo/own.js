@@ -14,11 +14,16 @@
 //   notMine(workspaceId)    true on the demo when a row found by a link or a
 //                           name belongs to a sample that is not the
 //                           caller's own
+//   sampleEnd(db, id)       when that sample ends (a time in ms), or null:
+//                           the demo's gate asks, so every sign-in to a
+//                           sample ends when the sample does, whatever the
+//                           sign-in's own end says
 //
 // Off the demo neither is asked: each caller tests demoOn() first and runs
 // its one query as it always did.
 import { demoOn } from '../lib/demoguard.js';
 import { sandboxId } from '../lib/demoscope.js';
+import { demoSchema } from './schema.js';
 
 export { demoOn };
 export const ownCampaign = async (db, cols = '*') => {
@@ -27,3 +32,9 @@ export const ownCampaign = async (db, cols = '*') => {
   return (await db.query(`select ${cols} from workspaces where id = $1`, [id])).rows[0] || null;
 };
 export const notMine = (workspaceId) => demoOn() && String(sandboxId() || '') !== String(workspaceId || '-');
+export const sampleEnd = async (db, workspaceId) => {
+  if (!demoOn() || !workspaceId) return null;
+  await demoSchema(db);
+  const end = (await db.query('select expires_at from demo_sandboxes where workspace_id = $1', [workspaceId])).rows[0]?.expires_at;
+  return end ? new Date(end).getTime() : null;
+};

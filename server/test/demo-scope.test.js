@@ -247,6 +247,7 @@ test('a sample past its end answers 410 to the app’s calls and the sign-in’s
   const s = await twoSamples();
   // The sign-in ends when its sample does: 24 hours after it started (the sandbox lane sets this).
   await db.query(`update sessions set expires_at = now() + interval '24 hours' where workspace_id = $1`, [s.calgary.ws]);
+  await db.query(`update demo_sandboxes set expires_at = now() + interval '30 hours' where workspace_id = $1`, [s.seattle.ws]);
   process.env.BASE_CLOCK_SHIFT_MS = String(24 * 3_600_000 - 60_000);
   assert.equal((await s.calgary.c.get('/api/auth/me')).status, 200, 'at 23:59 it is alive');
   process.env.BASE_CLOCK_SHIFT_MS = String(24 * 3_600_000 + 1000);
@@ -261,7 +262,7 @@ test('a sample past its end answers 410 to the app’s calls and the sign-in’s
   // What still answers: whether the server is up, and its version.
   assert.equal((await app.request('/api/health', { headers: { cookie: s.calgary.c.cookie } })).status, 200);
   assert.equal((await app.request('/api/version', { headers: { cookie: s.calgary.c.cookie } })).status, 200);
-  // The other visitor's sample has a month's sign-in (as made here): alive.
+  // The other visitor's sample, started later, has time left: alive.
   assert.equal((await s.seattle.c.get('/api/auth/me')).json.org.name, PACKS.seattle.name);
   // A cookie that is nobody's sign-in is simply not signed in.
   assert.equal((await app.request('/api/auth/me', { headers: { cookie: `${SESSION_COOKIE}=${'0'.repeat(64)}` } })).status, 401);

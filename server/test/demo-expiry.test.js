@@ -121,3 +121,25 @@ test('every table that keeps a campaign’s rows either deletes them with the ca
     assert.equal(await one(`select count(*) as n from "${t}" where workspace_id = $1`, [a.id]), 0, `${t} still holds the deleted sample's rows`);
   }
 });
+
+test('every account that was only in the sample goes with it, not just its two made-up ones; an account also in another sample stays', async () => {
+  await asDemo(db);
+  const { newId } = await import('../lib/events.js');
+  const a = await visitor(db, { ip: '203.0.113.1' });
+  const b = await visitor(db, { ip: '203.0.113.2' });
+  // Nobody can join a sample (demo-closed.test.js). If an account ever were in one:
+  const only = newId();
+  const both = newId();
+  await db.query("insert into users (id, email, name, password_hash) values ($1, 'sample.only@example.org', 'Sample Only', 'none'), ($2, 'sample.both@example.org', 'Sample Both', 'none')", [only, both]);
+  await db.query("insert into memberships (user_id, workspace_id, role) values ($1, $3, 'staff'), ($2, $3, 'staff'), ($2, $4, 'staff')", [only, both, a.id, b.id]);
+  await db.query("insert into sessions (token_hash, user_id, workspace_id, expires_at) values ('sample-token-hash', $1, $2, now() + interval '30 days')", [only, a.id]);
+  moveClock(1000);
+  assert.deepEqual((await a.c.reqWith('POST', '/api/demo/end', {})).json, { ended: true });
+  assert.deepEqual(await holding([a.id, only]), [], 'nothing of the sample or of the account that was only in it');
+  const left = (await db.query('select email from users order by email')).rows.map((r) => r.email.replace(/-[0-9a-f]{16}@/, '@'));
+  assert.deepEqual(left, ['manager@demo.invalid', 'sample.both@example.org', 'volunteer@demo.invalid'], 'the other sample’s accounts are untouched');
+  moveClock(24 * HOUR + 2000);
+  await sweep(db, quiet);
+  assert.equal(await one('select count(*) as n from users'), 0, 'after the last sample ends, no account is left');
+  assert.equal(await one('select count(*) as n from sessions'), 0);
+});

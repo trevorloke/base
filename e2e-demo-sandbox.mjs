@@ -231,6 +231,19 @@ try {
   check('with no sign-in the same address is still not found', (await get(demo, '/site/')).status === 404);
   const robots = await fetch(`${demo.at}/robots.txt`).then((r) => r.text());
   check('search engines are told to keep out', /Disallow: \//.test(robots), robots);
+  // What is switched off on the demo (server/demo/off.js), asked as the app asks.
+  const invite = await call(wide, 'POST', '/api/actions/member.invite', { email: 'sample.invitee@example.org', role: 'staff' });
+  check('nobody is invited into a sample: in plain words', invite.status === 403 && invite.json?.error === 'In your own account, you’d invite your team by email.', `${invite.status} ${JSON.stringify(invite.json)}`);
+  const upload = await call(wide, 'POST', '/api/actions/learn.asset.upload', { name: 'sample.png', data: 'data:image/png;base64,iVBORw0KGgo=' });
+  const list = await call(wide, 'POST', '/api/data/import', { rows: [{ name: 'Sample Import' }] });
+  check('no file is taken: an upload and a list are refused', upload.status === 403 && /doesn’t take uploads/.test(upload.json?.error || '') && list.status === 403 && /doesn’t take files/.test(list.json?.error || ''), `${upload.status} ${list.status}`);
+  const signIn = await call(other, 'POST', '/api/auth/login', { email: 'manager@demo.invalid', password: 'none' });
+  check('there is no signing in with a password on the demo', signIn.status === 404, signIn.status);
+  const typed = await call(wide, 'POST', '/api/demo/count', { what: 'screen:something-a-visitor-typed' });
+  const screen = await call(wide, 'POST', '/api/demo/count', { what: 'screen:people' });
+  check('the counts take the app’s own screen names and nothing a visitor chose', typed.json?.counted === false && screen.json?.counted === true, JSON.stringify([typed.json, screen.json]));
+  const turfs = (await call(wide, 'GET', '/api/turfs')).json?.turfs || [];
+  check('the sample’s volunteer has a turf to walk, as "Try this" says', turfs.some((t) => (t.members || []).length >= 1), JSON.stringify(turfs.map((t) => (t.members || []).length)));
   // Start over.
   const ended = await call(other, 'POST', '/api/demo/end', {});
   check('Start over deletes the second visitor’s sample at once', ended.json?.ended === true && (await call(other, 'GET', '/api/auth/me')).status === 401 && (await call(wide, 'GET', '/api/auth/me')).status === 200);

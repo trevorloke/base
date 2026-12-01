@@ -8,7 +8,10 @@
 //   build(db, { kind, place, pooled })   make one and fill it
 //   start(db, { kind, place, ip, held }) what "Open my sample" does: one
 //                                        from the pool at once, or one made
-//                                        now; → { token, endsAt, start }
+//                                        now; → { token, endsAt, start }.
+//                                        One press is one sample, and a
+//                                        sample the browser already holds
+//                                        goes only once the new one is there
 //   switchView(db, session, who)         the other account of the same sample
 //   remove(db, workspaceId, what)        delete one, and count why
 //   sandboxOf(db, workspaceId)           its row, or null
@@ -24,12 +27,17 @@
 // The two accounts' emails end @demo.invalid (a name kept so no mail can
 // reach it), and their passwords are no password at all: the only way in is
 // the sign-in this file makes.
+//
+// A sample is never made as somebody else's: making one, and filling the
+// pool, run with no sample in scope (lib/demoscope.js outOfScope) even when
+// a visitor's own request started them, and the new sample's first lines
+// of history are written as the new sample itself.
 import { randomBytes } from 'node:crypto';
 import { createSession, destroySession, SESSION_COOKIE } from '../lib/auth.js';
 import { now } from '../lib/clock.js';
 import { demoOn } from '../lib/demoguard.js';
-import { demoCaps, fillHeaders, makeRefusal, sampleEnds } from '../lib/democaps.js';
-import { registerPackLoader } from '../lib/demoscope.js';
+import { busyRefusal, demoCaps, fillHeaders, forgetSample, makeRefusal, sampleEnds } from '../lib/democaps.js';
+import { inSandbox, outOfScope, registerPackLoader } from '../lib/demoscope.js';
 import { newId, runAction } from '../lib/events.js';
 import { fillCampaign } from '../lib/samplecampaign.js';
 import { createWorkspace, recordCreated, SIGNUP_LOCK } from '../lib/setup.js';
@@ -39,6 +47,7 @@ import { demoSchema } from './schema.js';
 
 export const NOT_WORKED = 'That didn’t work. Try again?';
 export const NOT_READY = 'That sample isn’t ready yet. Pick one that is.';
+export const WAIT = 'Your sample is being set up. Give it a moment.';
 
 // ── What a sample answers with (lib/demoscope.js) ──
 // Its own name, rules, place and map, from its kind and its place. Only
@@ -116,7 +125,8 @@ const looseUsers = async (tx) => (await tx.query(
 )).rows.map((r) => r.t);
 const ident = (t) => `"${String(t).replace(/"/g, '""')}"`;
 
-// what: why it went, for the counts ('ended', 'changed', 'error', 'recycled').
+// what: why it went, for the counts ('ended', 'changed', 'error', 'recycled');
+// null: not counted (the bench's own samples, which no visitor ended).
 // → true when a sample was deleted. Only ever a campaign that has a row in
 // demo_sandboxes: nothing else can be deleted through here.
 export const remove = async (db, workspaceId, what = 'ended') => {
@@ -125,31 +135,45 @@ export const remove = async (db, workspaceId, what = 'ended') => {
   const row = await db.transaction(async (tx) => {
     const r = (await tx.query('select * from demo_sandboxes where workspace_id = $1 for update', [workspaceId])).rows[0];
     if (!r) return null;
-    const users = [r.manager_id, r.volunteer_id];
-    for (const t of await looseUsers(tx)) await tx.query(`delete from ${ident(t)} where user_id = any ($1::uuid[])`, [users]);
+    // Every account in the campaign, not only the two this file made: if
+    // one were ever added, it goes too. Read before the campaign is deleted.
+    const members = (await tx.query('select user_id from memberships where workspace_id = $1', [workspaceId])).rows.map((m) => m.user_id);
+    const users = [...new Set([r.manager_id, r.volunteer_id, ...members].map(String))];
     for (const t of await loose(tx)) await tx.query(`delete from ${ident(t)} where workspace_id = $1`, [workspaceId]);
     await tx.query('delete from workspaces where id = $1', [workspaceId]);
-    await tx.query(
-      'delete from users where id = any ($1::uuid[]) and not exists (select 1 from memberships m where m.user_id = users.id)',
-      [users],
-    );
+    // Then each of those accounts that is in no campaign any more. One that
+    // is also in another sample stays, with everything it has there.
+    const gone = (await tx.query(
+      'select id from users where id = any ($1::uuid[]) and not exists (select 1 from memberships m where m.user_id = users.id)', [users],
+    )).rows.map((u) => u.id);
+    if (gone.length) {
+      for (const t of await looseUsers(tx)) await tx.query(`delete from ${ident(t)} where user_id = any ($1::uuid[])`, [gone]);
+      await tx.query('delete from users where id = any ($1::uuid[])', [gone]);
+    }
     return r;
   });
-  if (row) await count(db, row, what);
+  if (row) forgetSample(workspaceId);
+  if (row && what) await count(db, row, what);
   return Boolean(row);
 };
 
 // ── Making one ──
 const settingsOf = (s) => (typeof s === 'string' ? JSON.parse(s) : s || {});
 // The rows: two accounts, the campaign, the volunteer's place in it, and
-// the sample's own row. One write, under sign-up's lock.
-const rows = async (db, kind, place, { startedAt }) => {
+// the sample's own row. One write, under sign-up's lock; and under that
+// lock, once more, whether there is room (spare: a sample its visitor is
+// giving up for this one). Two starts at the same moment are let through
+// one after the other, so they cannot both take the last place.
+// → null when the demo is full.
+const rows = async (db, kind, place, { startedAt, spare = 0 }) => {
   const n = randomBytes(8).toString('hex');
   const manager = { id: newId(), email: `manager-${n}@demo.invalid`, name: kind.manager };
   const volunteer = { id: newId(), email: `volunteer-${n}@demo.invalid`, name: 'Sample Volunteer' };
   const jurisdiction = `sample-${place.key}`;
   const workspaceId = await db.transaction(async (tx) => {
     await tx.query(`select pg_advisory_xact_lock(${SIGNUP_LOCK})`);
+    const live = Number((await tx.query("select count(*) as n from demo_sandboxes where state <> 'failed'")).rows[0].n);
+    if (live - spare >= demoCaps().maxLive) return null;
     for (const u of [manager, volunteer]) {
       await tx.query('insert into users (id, email, name, password_hash) values ($1, $2, $3, $4)', [u.id, u.email, u.name, 'none']);
     }
@@ -166,7 +190,7 @@ const rows = async (db, kind, place, { startedAt }) => {
     );
     return id;
   });
-  return { workspaceId, manager, volunteer, jurisdiction };
+  return workspaceId ? { workspaceId, manager, volunteer, jurisdiction } : null;
 };
 // Its first lines of history, as any campaign's: who made it and who is in it.
 const record = async (db, { workspaceId, manager, volunteer, jurisdiction }, kind) => {
@@ -186,20 +210,49 @@ const samplePeople = (place, env = process.env) => {
 // The sample's people, turfs, visits, gifts and shifts, through the app's
 // own doors as its manager (lib/samplecampaign.js fillCampaign), so the
 // lists and the history are in step as they are in any campaign.
-const fill = async (db, { workspaceId, manager }, kind, place, log) => {
+//
+// Then what the sample's own "Try this" lines promise (kinds/*.js), so each
+// is true the moment the visitor reads it: its volunteer has a turf to walk
+// and a shift of their own, and a few of its people are signed up for the
+// first shifts.
+const fill = async (db, { workspaceId, manager, volunteer }, kind, place, log) => {
   const { app } = await import('../index.js');
-  const token = await createSession(db, manager.id, workspaceId, { expiresAt: new Date(now() + 15 * 60_000) });
+  const ends = { expiresAt: new Date(now() + 15 * 60_000) };
+  const token = await createSession(db, manager.id, workspaceId, ends);
+  const asVolunteer = await createSession(db, volunteer.id, workspaceId, ends);
   try {
-    return await fillCampaign(app, `${SESSION_COOKIE}=${token}`, place.dataset(kind, samplePeople(place)), log, { headers: fillHeaders(), now: now() });
+    const got = await fillCampaign(app, `${SESSION_COOKIE}=${token}`, place.dataset(kind, samplePeople(place)), log, { headers: fillHeaders(), now: now() });
+    const act = async (who, name, input) => {
+      const res = await app.request(`/api/actions/${name}`, {
+        method: 'POST', headers: { 'content-type': 'application/json', ...fillHeaders(), cookie: `${SESSION_COOKIE}=${who}` }, body: JSON.stringify(input),
+      });
+      if (res.status >= 300 && (got.failed += 1) <= 5) log(`demo: ${name} → ${res.status} ${(await res.text()).slice(0, 200)}`);
+    };
+    const ids = async (sql) => (await db.query(sql, [workspaceId])).rows.map((r) => r.id);
+    const [turf] = await ids('select id from turfs where workspace_id = $1 and deleted_at is null order by created_at, id limit 1');
+    const shifts = await ids('select id from shifts where workspace_id = $1 and deleted_at is null order by starts_at, id limit 2');
+    const people = await ids('select id from persons where workspace_id = $1 and deleted_at is null order by created_at, id limit 5');
+    if (turf) await act(token, 'turf.assign', { turf_id: turf, user_id: volunteer.id });
+    for (const [i, person] of people.entries()) {
+      const shift = shifts[i < 3 ? 0 : 1];
+      if (shift) await act(token, 'shift.assign', { shift_id: shift, person_id: person });
+    }
+    if (shifts[0]) await act(asVolunteer, 'shift.join', { shift_id: shifts[0] });
+    return got;
   } finally {
     await destroySession(db, token);
+    await destroySession(db, asVolunteer);
   }
 };
 
-// → the sample's row, or null when it could not be made (it is then gone).
-// pooled: made ahead, for the next visitor who picks this kind and place.
-export const build = async (db, { kind: kindKey, place: placeKey, pooled = false }, log = console.log) => {
-  if (!demoOn()) return null;
+// What build answers when the demo is full at the moment the row would be
+// written: nothing was made.
+export const FULL = Object.freeze({ full: true });
+// → the sample's row; null when it could not be made (it is then gone);
+// FULL when there is no room. pooled: made ahead, for the next visitor who
+// picks this kind and place. spare: 1 when the visitor is giving one up.
+export const build = (db, opts, log = console.log) => (demoOn() ? outOfScope(() => buildOne(db, opts, log)) : Promise.resolve(null));
+const buildOne = async (db, { kind: kindKey, place: placeKey, pooled = false, spare = 0 }, log) => {
   const kind = kindOf(kindKey);
   const place = placeOf(placeKey);
   if (!kind || !place) return null;
@@ -207,8 +260,9 @@ export const build = async (db, { kind: kindKey, place: placeKey, pooled = false
   const startedAt = pooled ? null : new Date(now());
   let made = null;
   try {
-    made = await rows(db, kind, place, { startedAt });
-    await record(db, made, kind);
+    made = await rows(db, kind, place, { startedAt, spare });
+    if (!made) return FULL;
+    await inSandbox(db, made.workspaceId, () => record(db, made, kind));
     const got = await fill(db, made, kind, place, log);
     if (!got.people || !got.turfs) throw new Error(`the sample came out empty ${JSON.stringify(got)}`);
     if (got.failed) log(`demo: ${got.failed} of a sample’s steps failed; it stays as made`);
@@ -256,24 +310,58 @@ const signIn = async (db, row, userId) => {
   return { token: await createSession(db, userId, row.workspace_id, { expiresAt: endsAt }), endsAt, maxAge: Math.max(1, Math.floor((endsAt.getTime() - now()) / 1000)) };
 };
 
+// How many samples are being made for visitors at this moment (each is a
+// few hundred calls through the app), the addresses with a first start
+// under way, and the samples being changed for another.
+let building = 0;
+const starting = new Set();
+const changing = new Map();
+
 // "Open my sample". held: the sample this browser already has (its row), if
-// any; it is deleted first, so one browser holds one sample.
+// any; it is deleted once the new one is there, so one browser holds one
+// sample and a start that fails leaves the visitor with theirs.
 // → { token, endsAt, maxAge, start, row } or { refused: { status, error } }.
+//
+// One press is one sample. A browser that holds a sample and presses twice
+// gets the same new one for both presses (the two are told apart from any
+// other browser by its own sign-in). A browser with none is known only by
+// its address: while a start from that address is under way, another from
+// it is asked to wait.
 export const start = async (db, { kind: kindKey, place: placeKey, ip, held = null }, log = console.log) => {
   if (!demoOn()) return null;
   const kind = kindOf(kindKey);
   const place = placeOf(placeKey);
   if (!kind || !place) return { refused: { status: 400, error: NOT_READY } };
+  if (held) {
+    const key = String(held.workspace_id);
+    if (!changing.has(key)) changing.set(key, startOne(db, { kind, place, ip, held }, log).finally(() => changing.delete(key)));
+    return changing.get(key);
+  }
+  const who = String(ip || 'local');
+  if (starting.has(who)) return { refused: { status: 409, error: WAIT } };
+  starting.add(who);
+  try { return await startOne(db, { kind, place, ip, held: null }, log); } finally { starting.delete(who); }
+};
+const startOne = async (db, { kind, place, ip, held }, log) => {
   await demoSchema(db);
-  const { live, madeThisHour } = await liveNow(db);
-  const refused = makeRefusal({ ip, live: live - (held ? 1 : 0), madeThisHour });
-  if (refused) {
+  const say = async (refused) => {
     await count(db, { kind: kind.key, place: place.key, country: place.country }, refused.what);
     return { refused: { status: refused.status, error: refused.error } };
+  };
+  const spare = held ? 1 : 0;
+  const { live, madeThisHour } = await liveNow(db);
+  const refused = makeRefusal({ ip, live: live - spare, madeThisHour });
+  if (refused) return say(refused);
+  let row = await claim(db, kind.key, place.key);
+  if (!row) {
+    // No waiting between this check and the count: a burst cannot pass it together.
+    if (building >= demoCaps().buildsAtOnce) return say(busyRefusal());
+    building += 1;
+    try { row = await build(db, { kind: kind.key, place: place.key, spare }, log); } finally { building -= 1; }
   }
-  if (held) await remove(db, held.workspace_id, 'changed');
-  const row = (await claim(db, kind.key, place.key)) || (await build(db, { kind: kind.key, place: place.key }, log));
+  if (row === FULL) return say(busyRefusal());
   if (!row) return { refused: { status: 500, error: NOT_WORKED } };
+  if (held) await remove(db, held.workspace_id, 'changed');
   await count(db, row, 'made');
   return { ...(await signIn(db, row, row.manager_id)), start: kind.start, row };
 };
@@ -305,7 +393,8 @@ let filling = null;
 export const refillPool = (db, log = console.log) => {
   if (!demoOn()) return Promise.resolve(0);
   if (filling) return filling;
-  filling = (async () => {
+  // As nobody's sample, whichever visitor's request started it.
+  filling = outOfScope(async () => {
     let made = 0;
     await demoSchema(db);
     const want = poolSize();
@@ -317,11 +406,12 @@ export const refillPool = (db, log = console.log) => {
           [kind, place, fresh],
         )).rows[0].n);
         if (have >= want || (await liveNow(db)).live >= demoCaps().maxLive) break;
-        if (!(await build(db, { kind, place, pooled: true }, log))) break;
+        const row = await build(db, { kind, place, pooled: true }, log);
+        if (!row || row === FULL) break;
         made += 1;
       }
     }
     return made;
-  })().finally(() => { filling = null; });
+  }).finally(() => { filling = null; });
   return filling;
 };

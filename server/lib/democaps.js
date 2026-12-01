@@ -7,9 +7,12 @@
 //   DEMO_MAX_LIVE         samples alive at once (300)
 //   DEMO_MAKES_PER_HOUR   new samples an hour, everyone together (60)
 //   DEMO_MAKES_PER_ADDRESS_HOUR / _DAY   from one address (3 an hour, 10 a day)
+//   DEMO_BUILDS_AT_ONCE   samples being made at the same moment (3)
 //   DEMO_MAX_PEOPLE       people in one sample (1,000)
 //   DEMO_MAX_WRITES       changes in one sample: its event log's length (5,000)
 //   DEMO_WRITES_PER_10S   changes to one sample in ten seconds (30)
+//   DEMO_MAX_BYTES        how much one sample may be sent in all, in bytes
+//                         (8 MB): the bodies of its visitor's changes, added up
 //
 // What is kept about a visitor: nothing. The per-address and per-sample
 // counts live in this server's memory, as sign-in tries do (lib/guard.js),
@@ -22,8 +25,12 @@
 //     sign-in: an import, a key, a form on the sample's website, a job. A
 //     change that would pass a limit is refused whole and nothing of it is
 //     kept. The demo's own load of a new sample is counted like any other.
-//   · how fast: at the demo's gate (lib/demogate.js), for each sample,
-//     whichever sign-in the change comes from.
+//   · how fast, and how much in all: at the demo's gate (lib/demogate.js),
+//     for each sample, whichever sign-in the change comes from.
+//   · how many are started in an hour: counted here as each start is let
+//     through, so a sample that was ended or changed still counts; and how
+//     many are alive: checked again where the new sample's row is written
+//     (server/demo/sandbox.js), so a burst cannot pass together.
 //
 //   demoCaps()                      the numbers
 //   sampleEnds(startedAt)           when a sample started then is deleted
@@ -42,6 +49,7 @@
 // itself asks the other two; the sandbox lane asks makeRefusal when a
 // visitor presses "Open my sample".
 import { randomBytes } from 'node:crypto';
+import { now } from './clock.js';
 import { makeLimiter } from './guard.js';
 
 // The demo's own load of a new sample (server/demo/sandbox.js) is hundreds
@@ -65,6 +73,8 @@ export const demoCaps = (env = process.env) => ({
   makesPerHour: whole(env.DEMO_MAKES_PER_HOUR, 60),
   perAddressHour: whole(env.DEMO_MAKES_PER_ADDRESS_HOUR, 3),
   perAddressDay: whole(env.DEMO_MAKES_PER_ADDRESS_DAY, 10),
+  buildsAtOnce: whole(env.DEMO_BUILDS_AT_ONCE, 3, { max: 20 }),
+  bytes: whole(env.DEMO_MAX_BYTES, 8 * 1024 * 1024, { max: 1024 * 1024 * 1024 }),
   people: whole(env.DEMO_MAX_PEOPLE, 1000),
   writes: whole(env.DEMO_MAX_WRITES, 5000),
   writesPer10s: whole(env.DEMO_WRITES_PER_10S, 30),
@@ -79,6 +89,7 @@ export const CAP_WORDS = {
   people: (n) => `The demo holds up to ${count(n)} people in one sample.`,
   writes: (n) => `The demo holds up to ${count(n)} changes in one sample. Start a new sample to keep going.`,
   fast: 'That’s a lot of changes at once. Wait a few seconds and try again.',
+  full: 'This sample is full. Start a new sample to keep going.',
 };
 
 // ── Starting a sample ──
@@ -86,18 +97,34 @@ const HOUR = 3_600_000;
 const counter = (windowMs) => makeLimiter({ windowMs, max: Number.MAX_SAFE_INTEGER });
 let perHour = counter(HOUR);
 let perDay = counter(24 * HOUR);
-// live: samples alive now; madeThisHour: samples started in the last hour,
-// by everyone (both counted by the caller, from the demo's own table).
-// what: 'busy' or 'address', for the demo's counts.
+// When each start of the last hour was let through, by everyone together
+// (the demo's own clock, lib/clock.js). Kept here and not read from the
+// samples that are left: one that was ended or changed was still started.
+let started = [];
+const startedThisHour = () => {
+  const at = now();
+  started = started.filter((t) => t > at - HOUR && t <= at);
+  return started.length;
+};
+// live: samples alive now; madeThisHour: samples still there that were
+// started in the last hour (both counted by the caller, from the demo's own
+// table; the larger of that and this server's own count of starts holds).
+// what: 'busy' or 'address', for the demo's counts. No waiting between the
+// check and the count: two starts at the same moment cannot both take the
+// last place.
 export const makeRefusal = ({ ip, live = 0, madeThisHour = 0 }, env = process.env) => {
   const caps = demoCaps(env);
-  if (live >= caps.maxLive || madeThisHour >= caps.makesPerHour) return { status: 503, error: CAP_WORDS.busy, what: 'busy' };
+  if (live >= caps.maxLive || Math.max(madeThisHour, startedThisHour()) >= caps.makesPerHour) return { status: 503, error: CAP_WORDS.busy, what: 'busy' };
   const who = String(ip || 'local');
   if (perHour.count(who) >= caps.perAddressHour || perDay.count(who) >= caps.perAddressDay) return { status: 429, error: CAP_WORDS.several, what: 'address' };
   perHour(who);
   perDay(who);
+  started.push(now());
   return null;
 };
+// The words for "busy", for the sandbox lane's own checks (how many are
+// being made at once; full at the moment the row is written).
+export const busyRefusal = () => ({ status: 503, error: CAP_WORDS.busy, what: 'busy' });
 // How full the demo is, for the control centre's warning at 80%.
 export const liveShare = (live, env = process.env) => live / demoCaps(env).maxLive;
 
@@ -116,13 +143,26 @@ const ALWAYS = /^\/api\/(auth\/logout$|demo\/)/;
 // whichever sign-in a change comes from, so a fresh sign-in is no way round
 // it, and signing in is never held back by it.
 const NOT_A_CHANGE = /^\/api\/auth\/login$/;
+// How much each sample has been sent so far (the bodies of its visitor's
+// changes, in bytes), in this server's memory; forgotten when the sample is
+// deleted (forgetSample). The limit on how many changes does not say how
+// big each is: this one does.
+const sent = new Map();
+export const forgetSample = (id) => { sent.delete(String(id)); };
 // sample: { id, event_seq } (lib/auth.js sessionCampaign). Before a change
-// starts: too fast, or the sample already full of changes. How many people,
+// starts: too fast, more than a sample may be sent in all (bytes: this
+// request's body), or the sample already full of changes. How many people,
 // and a change that would itself pass the limit, are held in the write.
-export const writeRefusal = async (db, sample, { method, path, own = false }, env = process.env) => {
+export const writeRefusal = async (db, sample, { method, path, own = false, bytes = 0 }, env = process.env) => {
   if (SAFE.has(method) || ALWAYS.test(path) || NOT_A_CHANGE.test(path)) return null;
   const caps = demoCaps(env);
-  if (!own && tooFast(String(sample.id), caps.writesPer10s)) return { status: 429, error: CAP_WORDS.fast };
+  const id = String(sample.id);
+  if (!own && tooFast(id, caps.writesPer10s)) return { status: 429, error: CAP_WORDS.fast };
+  if (!own) {
+    const total = (sent.get(id) || 0) + Math.max(0, Number(bytes) || 0);
+    if (total > caps.bytes) return { status: 403, error: CAP_WORDS.full };
+    sent.set(id, total);
+  }
   if (Number(sample.event_seq) >= caps.writes) return { status: 403, error: CAP_WORDS.writes(caps.writes) };
   return null;
 };
@@ -150,4 +190,4 @@ export const holdSample = async (tx, workspaceId, before, { seq, adding }, env =
 };
 
 // Tests only: the counts kept in memory, emptied.
-export const _resetCapsForTest = () => { perSample = null; perHour = counter(HOUR); perDay = counter(24 * HOUR); };
+export const _resetCapsForTest = () => { perSample = null; perHour = counter(HOUR); perDay = counter(24 * HOUR); started = []; sent.clear(); };

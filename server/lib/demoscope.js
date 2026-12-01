@@ -15,6 +15,7 @@
 //   sandboxOver()                    the pack in scope, or null
 //   sandboxId()                      the sample's workspace id in scope, or null
 //   keepScope(fn)                    fn, run later as the sample in scope now
+//   outOfScope(fn)                   run fn as nobody's sample, whoever asks
 //   registerPackLoader(fn)           how a pack is made from a sample's row
 //
 // sandboxOver() answers null at once when this is not the demo in that
@@ -84,6 +85,12 @@ export const inSandbox = async (db, workspaceId, fn) => {
   if (!row) return scope.exit(fn);
   return withPack(row.id, packFor(row), fn);
 };
+
+// Work that belongs to no visitor, started from inside a visitor's request
+// (making a new sample, filling the pool): fn runs with no sample in scope,
+// so nothing of the caller's sample is read while it runs. Off the demo fn
+// is simply called.
+export const outOfScope = (fn) => (demoOn() ? scope.exit(fn) : fn());
 
 const store = () => (demoOn() ? scope.getStore() || null : null);
 export const sandboxOver = () => store()?.pack || null;

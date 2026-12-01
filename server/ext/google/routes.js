@@ -81,6 +81,15 @@ export const atPublicAddress = (c) => browserAddress(c) === configuredUrl();
 
 const b64url = (buf) => buf.toString('base64url');
 
+// Sign-in with Google's rule is read from "this server's campaign" when
+// nobody is signed in yet: the first one made. On the demo, where every
+// visitor has a sample of their own, there is no such campaign: no sample's
+// settings are read for a visitor with no sign-in (Google sign-in is off
+// there). → that campaign's settings, or null.
+export const firstCampaignSettings = async (db) => (demoOn()
+  ? null
+  : (await db.query('select settings from workspaces order by created_at limit 1')).rows[0]?.settings);
+
 export const publicRoutes = new Hono();
 
 publicRoutes.get('/api/auth/google/start', async (c) => {
@@ -123,10 +132,7 @@ publicRoutes.get('/api/auth/google/start', async (c) => {
   }
   let hd = null;
   if (kind !== 'connect') {
-    const settings = kind === 'link'
-      ? ctx.workspace.settings
-      : demoOn() ? null // the demo: no campaign's rule is read for a visitor with no sign-in (Google sign-in is off there)
-        : (await db.query('select settings from workspaces order by created_at limit 1')).rows[0]?.settings;
+    const settings = kind === 'link' ? ctx.workspace.settings : await firstCampaignSettings(db);
     const rules = signinRules(typeof settings === 'string' ? JSON.parse(settings) : settings);
     if (!rules.signin) return fail('off');
     hd = rules.domain;

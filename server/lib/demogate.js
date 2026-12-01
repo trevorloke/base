@@ -10,9 +10,12 @@
 // On the demo, for a request that carries a sign-in:
 //   · a sample past its end answers 410 { demoEnded: true } to the app's
 //     own calls, before anything else runs, and the sign-in's cookie is
-//     taken away, so the page that follows starts clean;
-//   · a change is held to how fast a sample may be changed, and refused
-//     early when the sample is full of changes (lib/democaps.js; how many
+//     taken away, so the page that follows starts clean. The end is the
+//     sample's own (demo/own.js sampleEnd) or the sign-in's, whichever
+//     comes first: no sign-in outlives its sample;
+//   · a change is held to how fast a sample may be changed and how much it
+//     may be sent in all, and refused early when the sample is full of
+//     changes (lib/democaps.js; how many
 //     people and how many changes are held where the change is written,
 //     lib/events.js, so they hold at the doors that carry no sign-in too);
 //   · everything after runs as that sample: its own name, rules, place and
@@ -30,6 +33,7 @@ import { now } from './clock.js';
 import { demoOn } from './demoguard.js';
 import { packFor, withPack } from './demoscope.js';
 import { writeRefusal, ownFill } from './democaps.js';
+import { sampleEnd } from '../demo/own.js';
 
 export const DEMO_ENDED = 'Your sample ended. Start a new one?';
 // The app's calls that still answer after a sample has ended: whether the
@@ -49,6 +53,17 @@ const sayLimit = async (c, next) => {
   if (c.error?.demoLimit) c.res = c.json({ error: c.error.message }, c.error.status);
 };
 
+// How big this request's body is. What the request says, or, when it does
+// not say, the body itself (never more than the server takes: the size
+// limit comes first, server/index.js).
+const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
+const bodyBytes = async (c) => {
+  if (SAFE.has(c.req.method)) return 0;
+  const said = c.req.header('content-length');
+  if (said != null && /^\d+$/.test(said)) return Number(said);
+  try { return (await c.req.raw.clone().arrayBuffer()).byteLength; } catch { return 0; }
+};
+
 const gated = async (c, next) => {
   const path = c.req.path;
   if (FILES.test(path)) return next();
@@ -58,13 +73,15 @@ const gated = async (c, next) => {
   const db = await getDb();
   const sample = await sessionCampaign(db, token);
   if (!sample) return sayLimit(c, next);
-  const ended = new Date(sample.ends_at).getTime() <= now();
+  const end = await sampleEnd(db, sample.id);
+  const ended = Math.min(new Date(sample.ends_at).getTime(), end ?? Infinity) <= now();
   if (ended) {
     if (!path.startsWith('/api/') || OPEN_AFTER_END.test(path)) return next();
     deleteCookie(c, SESSION_COOKIE, { path: '/' });
     return c.json({ error: DEMO_ENDED, demoEnded: true }, 410);
   }
-  const refused = await writeRefusal(db, sample, { method: c.req.method, path, own: ownFill(c) });
+  const own = ownFill(c);
+  const refused = await writeRefusal(db, sample, { method: c.req.method, path, own, bytes: own ? 0 : await bodyBytes(c) });
   if (refused) return c.json({ error: refused.error }, refused.status);
   return withPack(sample.id, packFor(sample), () => sayLimit(c, next));
 };

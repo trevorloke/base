@@ -44,7 +44,7 @@ const bad = (c) => c.json({ error: 'bad signature' }, 403);
 // else the last conversation with it, else the only campaign on this server
 // (or TWILIO_WORKSPACE, a slug, when several share one number). Then which
 // conversation in it: replyTarget (store.js), as the top of this file says.
-const routeInbound = async (db, phone) => {
+export const routeInbound = async (db, phone) => {
   const sent = (await db.query(
     `select workspace_id from texting_messages
      where phone = $1 and direction = 'out' order by created_at desc limit 1`, [phone],

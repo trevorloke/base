@@ -4,8 +4,10 @@
 // each then shows that sample's own (server/demo/own.js). Anyone else gets
 // "Not found": a visitor cannot use a sample to publish anything to anyone.
 // The doors other services knock on (delivery reports, payments, map
-// pictures) are closed: nothing is connected on the demo. Every answer asks
-// search engines to keep out.
+// pictures) are closed: nothing is connected on the demo. So is everything
+// demo/off.js lists (files, invites, signing in with a password, a website
+// address of the sample's own), each with its own plain words. Every answer
+// asks search engines to keep out.
 //
 // One step on the request path, after the demo's gate (lib/demogate.js),
 // which has already put the caller's sample in scope. On a client's server
@@ -13,6 +15,7 @@
 // request on and nothing else here runs (server/test/demo-sandbox.test.js).
 import { demoOn } from '../lib/demoguard.js';
 import { sandboxId } from '../lib/demoscope.js';
+import { offOnDemo } from './off.js';
 
 export const RIBBON = 'Sample website, made up for the base.win demo';
 // Pages a client's campaign shows the public.
@@ -24,11 +27,25 @@ const WEBSITE = /^\/site(\/|$)/;
 // The app's own page, on the demo: the browser itself is told to ask
 // nothing of any other site (no map pictures, no fonts, no calls), so
 // nothing leaves the demo from the visitor's side either. A page that set a
-// policy of its own (a sample's website) keeps it.
+// policy of its own (a sample's website) keeps it, less the other sites it
+// names: a client's website may show a video from a video site and send a
+// gift form to the payments service; a sample's may not (sitePolicy).
 export const DEMO_PAGE_POLICY = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' blob:; "
   + "font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' data: blob:; frame-src 'self'; form-action 'self'; object-src 'none'; base-uri 'self'";
 export const pagePolicy = (headers) => {
   if (/^text\/html/i.test(headers.get('Content-Type') || '') && !headers.has('Content-Security-Policy')) headers.set('Content-Security-Policy', DEMO_PAGE_POLICY);
+};
+
+// A website page's own policy, with every other site taken out of it: each
+// part that named one says 'self' alone.
+export const sitePolicy = (headers) => {
+  const csp = headers.get('Content-Security-Policy');
+  if (!csp || !/https?:/i.test(csp)) return;
+  headers.set('Content-Security-Policy', csp.split(';').map((part) => {
+    const words = part.trim().split(/\s+/);
+    const kept = words.filter((w) => !/^https?:/i.test(w));
+    return kept.length > 1 ? kept.join(' ') : `${words[0]} 'self'`;
+  }).join('; '));
 };
 
 let looked = 0;
@@ -52,11 +69,14 @@ const guarded = async (c, next) => {
   const path = c.req.path;
   if (path === '/robots.txt') return c.text('User-agent: *\nDisallow: /\n', 200, { 'X-Robots-Tag': 'noindex' });
   if (CLOSED.test(path)) return c.text('Not found', 404, { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' });
+  const off = await offOnDemo(c);
+  if (off) return c.json({ error: off.error }, off.status, { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' });
   const page = PAGES.test(path);
   if (page && !sandboxId()) return c.text('Not found', 404, { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' });
   await next();
   if (page && WEBSITE.test(path)) await ribbon(c);
   c.res.headers.set('X-Robots-Tag', 'noindex');
+  if (page) sitePolicy(c.res.headers);
   pagePolicy(c.res.headers);
   // A sample's page is its visitor's alone: never kept by anything between.
   if (page) c.res.headers.set('Cache-Control', 'private, no-store');
