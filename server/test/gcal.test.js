@@ -192,6 +192,25 @@ test('a volunteer kept out of Shifts gets the voting days only', async () => {
   assert.equal(titles(0).length, 3);
 });
 
+// The voting days fall back to Path to win's election day (calendar/content.js
+// votingDays): GOTV off and no day of its own, the push still sends it.
+test('GOTV off, its election day blank, Path to win’s set: the push sends Election day on Path to win’s day', async () => {
+  ok(await M.b.action('vote.settings', { on: false, election_day: null, advance_days: [] }));
+  await jobs();
+  assert.ok(!titles(0).includes('Election day'), 'no day anywhere yet: none sent');
+  ok(await M.b.action('pathtowin.save', { election_day: '2030-10-26' }));
+  await jobs();
+  const day = eventsOf(0).filter((e) => e.summary === 'Election day');
+  assert.equal(day.length, 1, JSON.stringify(titles(0)));
+  assert.equal(day[0].start.date, '2030-10-26', 'Path to win’s day');
+  assert.ok(!titles(0).includes('Advance voting'));
+  // Back as the tests after this one expect: GOTV's own days, Path to win's blank.
+  ok(await M.b.action('pathtowin.save', { election_day: null }));
+  ok(await M.b.action('vote.settings', { election_day: '2030-10-19', advance_days: ['2030-10-14'] }));
+  await jobs();
+  assert.equal(titles(0).length, 3);
+});
+
 test('changes reach Google within one pass: assign, unassign at the desk, leave, join, declined, update, hours, delete, role, rename, time zone', async () => {
   const vp = await personOf(V.email);
   const a = await shiftOn('2030-05-13');

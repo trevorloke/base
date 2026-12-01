@@ -3,7 +3,7 @@
 // console's own origin is refused, in both cookie modes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshApp, browser, HOST, baseEnv } from './helpers.mjs';
+import { freshApp, browser, HOST, baseEnv, HEALTH_KEYS } from './helpers.mjs';
 
 const { app } = await freshApp();
 
@@ -12,7 +12,9 @@ test('/healthz answers on any host; everything else only on OPS_HOST', async () 
   for (const host of [HOST, 'base-platform.onrender.com', 'base.win']) {
     const res = await b.get('/healthz', { host });
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { ok: true, db: 'ok' });
+    const h = await res.json();
+    assert.deepEqual([h.ok, h.db], [true, 'ok']);
+    assert.deepEqual(Object.keys(h).sort(), HEALTH_KEYS, 'the database’s answer and which build runs, nothing else');
   }
   assert.equal((await b.get('/app.css', { host: 'base-platform.onrender.com' })).status, 404);
   assert.equal((await b.get('/ops.js', { host: 'base.win' })).status, 404);

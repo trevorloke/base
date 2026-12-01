@@ -130,6 +130,11 @@ export const startFakeTranslate = async ({ port = 0 } = {}) => {
       }
     });
   });
+  // An idle connection is the client's to close (Google's own keep it far
+  // longer than a client does). Node's server closes one after 5 s: on a
+  // busy machine the test's next call could go out on it as it closed, and
+  // read ECONNRESET ("Google Translation couldn’t be reached").
+  server.keepAliveTimeout = 0;
   await new Promise((r) => server.listen(port, '127.0.0.1', r));
   const api = {
     calls,

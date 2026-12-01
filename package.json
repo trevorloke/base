@@ -12,9 +12,9 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node server/index.js",
-    "test": "node --test server/test/*.test.js",
+    "test": "node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter=./scripts/failing-tests.mjs --test-reporter-destination=stdout server/test/*.test.js",
     "test:pg": "node scripts/test-pg.mjs",
-    "test:platform": "node --test apps/platform/test/*.test.mjs",
+    "test:platform": "node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter=./scripts/failing-tests.mjs --test-reporter-destination=stdout apps/platform/test/*.test.mjs",
     "test:platform:pg": "node scripts/test-pg.mjs apps/platform/test/*.test.mjs",
     "test:bundle": "node scripts/neutral-bundle.mjs",
     "build": "npm run build -w web"
@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@babel/parser": "^7.29.9",
-    "@electric-sql/pglite-socket": "^0.0.20"
+    "@electric-sql/pglite-socket": "^0.0.20",
+    "playwright-core": "1.63.0"
   }
 }

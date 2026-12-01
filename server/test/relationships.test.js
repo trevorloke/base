@@ -408,7 +408,10 @@ test('the sample again after a clear: Priya Nair stays one person and knows her 
   ok(await m.post('/api/data/sample', {}));
   // The sample's volunteer signs in with the sample's email.
   const priya = new Client();
-  const u = await priya.signup({ name: 'Priya Nair', workspaceName: `Temp Priya ${tag}`, email: 'priya.nair@example.org' });
+  let u = await priya.signup({ name: 'Priya Nair', workspaceName: `Temp Priya ${tag}`, email: 'priya.nair@example.org' });
+  // On a database a run before this one used, she has signed up already: she signs in.
+  if (u.status === 409) u = await priya.post('/api/auth/login', { email: 'priya.nair@example.org', password: 'northshore2026' });
+  assert.ok(u.json?.user?.id, JSON.stringify(u.json));
   const db = await getDb();
   await db.query('update memberships set workspace_id = $2, role = $3 where user_id = $1', [u.json.user.id, W, 'volunteer']);
   await db.query('update sessions set workspace_id = $2 where user_id = $1', [u.json.user.id, W]);

@@ -37,7 +37,7 @@ import {
 } from './People.jsx';
 import QuickDetails from '../components/QuickDetails.jsx';
 import { UnitSuggestions } from '../components/people.js';
-import { doorLine } from '../../../shared/units.js';
+import { doorLine } from '@base-win/shared/units';
 import './people.css';
 import {
   TextingPersonLink, callsCard, noTexts, textingOn, useTextingPerson, useTextingStatus,
@@ -78,7 +78,7 @@ const CHANNEL_LABEL = { door: 'Door', phone: 'Phone', text: 'Text', in_person: '
 // Email is logged at the desk only, and only as Talked, No answer or Refused
 // (an email reaches no door: Moved and No access aren't its to say).
 const EMAIL_OUTCOMES = OUTCOMES.filter((o) => o.code === 'no_answer' || o.code === 'refused');
-// "Rated 2 · Lean yes", "Rated 4 · Locke" or "No answer" — the field's own words.
+// "Rated 2 · Lean yes", "Rated 4 · Brindlemoor" or "No answer" — the field's own words.
 const contactWord = (scale, c) => (c.rating ? `Rated ${ratingText(scale, c.rating)}` : OUTCOME_LABEL[c.outcome] || c.outcome);
 
 // How this person is being reached (Door · Phone · Text), per person, kept for
@@ -166,7 +166,7 @@ function Header({ person, donor, me, desk, onLog, onEmail, emailing = false, con
   const canText = Boolean(person.phone) && !noTexts(person) && !txPerson.data?.opted_out;
   const scale = useScale();
   const r = ratingByCode(scale, person.rating);
-  const named = r?.band === 'opposed' && r.code !== '4'; // "4 · Locke" says it all
+  const named = r?.band === 'opposed' && r.code !== '4'; // "4 · Brindlemoor" says it all
   // The date of the rating only when no contact says it below.
   const when = contacted ? '' : fmtShort(person.rated_at);
   const email = desk && person.email; // volunteers phone and knock; email is desk work

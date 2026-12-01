@@ -4,17 +4,17 @@
 // pages for lessons marked public — nothing else.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { app } from '../index.js';
 
-let mgr, staff, vol;
+let mgr, staff, vol, slug;
 let ids = {};
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n').toString('base64');
 const MP3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(40, 1)]).toString('base64');
 const tokenOf = (url) => url.split('/join/')[1];
 const joinAs = async (role, name) => {
-  const inv = await mgr.action('member.invite', { email: `${name}.learn@example.org`, role });
+  const inv = await mgr.action('member.invite', { email: own(`${name}.learn@example.org`), role });
   const cl = new Client();
   const r = await cl.post('/api/auth/join', { token: tokenOf(inv.json.joinUrl), name, password: 'learn-pass-2026' });
   assert.equal(r.status, 200, JSON.stringify(r.json));
@@ -28,9 +28,12 @@ const get = async (path, headers = {}) => {
 const ok = (r) => { assert.equal(r.status, 200, JSON.stringify(r.json)); return r.json; };
 
 before(async () => {
-  await freshDb();
+  const db = await freshDb();
   mgr = new Client();
-  await mgr.signup({ workspaceName: 'Imagine Surrey', email: 'mgr.learn@example.org', jurisdiction: 'bc-municipal' });
+  const s = await mgr.signup({ workspaceName: 'Imagine Surrey', email: own('mgr.learn@example.org'), jurisdiction: 'bc-municipal' });
+  // Its public lessons are at /learn/<its slug>: imagine-surrey on a fresh
+  // database, another on one a run before it used.
+  slug = (await db.query('select slug from workspaces where id = $1', [s.json.workspace.id])).rows[0].slug;
   staff = await joinAs('staff', 'Sam');
   vol = await joinAs('volunteer', 'Vic');
 });
@@ -121,23 +124,24 @@ test('done: each person marks their own; the desk sees who has done what', async
 
 test('public: a lesson marked public has a page on the site; nothing else does', async () => {
   const { L } = ids;
-  const list = await get('/learn/imagine-surrey');
+  assert.match(slug, /^imagine-surrey(-\d+)?$/, 'its slug is its name');
+  const list = await get(`/learn/${slug}`);
   assert.equal(list.status, 200);
   assert.match(list.text, /The turf map/);
   assert.doesNotMatch(list.text, /Welcome to Imagine Surrey|Donor procedure|Not ready/);
-  const page = await get(`/learn/imagine-surrey/${L.picture.id}`);
+  const page = await get(`/learn/${slug}/${L.picture.id}`);
   assert.equal(page.status, 200);
   assert.match(page.text, /<title>The turf map · Imagine Surrey<\/title>/);
   assert.match(page.text, new RegExp(`<img src="/learn-files/${L.picture.asset_id}"`));
-  assert.equal((await get(`/learn/imagine-surrey/${L.welcome.id}`)).status, 404, 'everyone-signed-in is not public');
-  assert.equal((await get(`/learn/imagine-surrey/${L.procedure.id}`)).status, 404);
+  assert.equal((await get(`/learn/${slug}/${L.welcome.id}`)).status, 404, 'everyone-signed-in is not public');
+  assert.equal((await get(`/learn/${slug}/${L.procedure.id}`)).status, 404);
   assert.equal((await get(`/learn-files/${L.picture.asset_id}`)).status, 200, 'the public lesson’s picture');
   const pdfId = (await mgr.get(`/api/learn/lessons/${L.script.id}`)).json.lesson.asset.id;
   assert.equal((await get(`/learn-files/${pdfId}`)).status, 404, 'a signed-in lesson’s file is not');
   assert.equal((await get('/learn/no-such-campaign')).status, 404);
   // The video lesson, made public, embeds YouTube without cookies.
   ok(await mgr.action('learn.lesson.save', { id: L.video.id, title: L.video.title, kind: 'video', link: L.video.link, audience: 'public' }));
-  const vid = await get(`/learn/imagine-surrey/${L.video.id}`);
+  const vid = await get(`/learn/${slug}/${L.video.id}`);
   assert.match(vid.text, /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
 });
 
@@ -149,7 +153,7 @@ test('removing: a section leaves its lessons unfiled; a removed lesson is gone f
   const after = ok(await mgr.get('/api/learn'));
   assert.equal(after.sections.length, 0);
   assert.ok(after.unfiled.some((l) => l.id === L.welcome.id), 'its lessons stay, unfiled');
-  assert.equal((await get(`/learn/imagine-surrey/${L.picture.id}`)).status, 200, 'the public page stays');
+  assert.equal((await get(`/learn/${slug}/${L.picture.id}`)).status, 200, 'the public page stays');
 });
 
 test('a module mixes materials — words, a video link, a PDF, audio — in order; done is per module; files of a part follow its module', async () => {

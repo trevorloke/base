@@ -1,7 +1,8 @@
 // BASE_ENV unset or misspelled: staging's powers stay off.
 //
-// The name is read exactly (lib/org.js envName): "production" or "staging",
-// spaces around it dropped, capitals not forgiven. Anything else is
+// The name is read exactly (lib/org.js envName): "production", "staging" or
+// "demo" (the public demo's own name: demo-env.test.js), spaces around it
+// dropped, capitals not forgiven. Anything else is
 // production wherever the server is hosted — NODE_ENV=production (the
 // Dockerfile sets it) or on Render (RENDER is set on every service there) —
 // and "local" only on a developer's machine. So a client's server whose
@@ -50,7 +51,7 @@ const count = async (table) => Number((await db.query(`select count(*) as n from
 const setEnv = (typed) => { if (typed === undefined) delete process.env.BASE_ENV; else process.env.BASE_ENV = typed; };
 
 // What could be typed on a host by mistake (undefined: not set at all).
-const WRONG = [undefined, '', 'Staging', 'STAGING', 'stagin', 'staging-2', 'Production', 'prod', 'live', 'demo', 'local'];
+const WRONG = [undefined, '', 'Staging', 'STAGING', 'stagin', 'staging-2', 'Production', 'prod', 'live', 'Demo', 'DEMO', 'demo-2', 'demos', 'local'];
 // Where a server is hosted: the Dockerfile's NODE_ENV, or Render's own mark.
 const HOSTED = [
   ['NODE_ENV=production (the Dockerfile)', () => { process.env.NODE_ENV = 'production'; }],
@@ -84,19 +85,23 @@ for (const [where, host] of HOSTED) {
 
 test('the name is read exactly: spaces around it are dropped, nothing else is forgiven', () => {
   process.env.NODE_ENV = 'production';
-  for (const [typed, name] of [['staging', 'staging'], [' staging ', 'staging'], ['production', 'production'], ['production\n', 'production']]) {
+  for (const [typed, name] of [['staging', 'staging'], [' staging ', 'staging'], ['production', 'production'], ['production\n', 'production'],
+    ['demo', 'demo'], ['\tdemo ', 'demo']]) {
     process.env.BASE_ENV = typed;
     assert.equal(envName(), name, JSON.stringify(typed));
   }
 });
 
-test('a developer’s machine (not hosted) is "local"; the sample and its reset still need staging by name', async () => {
+test('a developer’s machine (not hosted) is "local"; the sample, its reset, the frame and the demo’s sign-in still need staging or demo by name', async () => {
   process.env.BASE_DEMO_EMAIL = 'demo@example.org';
+  process.env.BASE_FRAME_HOSTS = 'https://base.win';
   process.env.BASE_SAMPLE = 'vancouver';
   process.env.BASE_SAMPLE_RESET = 'a-word-this-database-has-not-seen';
-  for (const typed of [undefined, 'Staging', 'dev']) {
+  for (const typed of [undefined, 'Staging', 'dev', 'Demo']) {
     setEnv(typed);
     assert.equal(envName(), 'local', JSON.stringify(typed));
+    assert.equal((await app.request('/api/auth/demo')).status, 404, `${JSON.stringify(typed)}: no sign-in without a password`);
+    assert.equal((await app.request('/api/health')).headers.get('x-frame-options'), 'DENY', `${JSON.stringify(typed)}: nobody may frame it`);
     assert.equal(await seedSample(app, () => {}, 8), null);
     assert.equal(await count('workspaces'), 1);
     assert.equal(await count('persons'), 1);

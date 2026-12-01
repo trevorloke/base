@@ -2,7 +2,7 @@
 // site on any host, form posts from a fresh address each time (the per-IP
 // limit is tested on its own), and a campaign with its manager.
 import { app } from '../index.js';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, makeFirst } from './helpers.js';
 
 let ipN = 0;
 export const nextIp = () => { ipN += 1; return `198.51.${Math.floor(ipN / 250) % 250}.${(ipN % 250) + 1}`; };
@@ -35,12 +35,16 @@ export const ok = (r, msg = '') => {
   return r.json;
 };
 
-// A campaign with its manager (the first one set up on this database: the
-// one the site at /site/ belongs to).
+// A campaign with its manager. The first one a test file sets up is the one
+// the site at /site/ belongs to, on a database a run before it used too
+// (helpers.js makeFirst); the ones after it are other campaigns.
+let made = 0;
 export const campaign = async (name = 'Imagine Surrey') => {
   const db = await freshDb();
   const mgr = new Client();
   const r = await mgr.signup({ workspaceName: name, email: `mgr+${Math.random().toString(36).slice(2, 8)}@example.org`, jurisdiction: 'bc-municipal' });
+  if (made === 0) await makeFirst(db, r.json.workspace.id);
+  made += 1;
   return { db, mgr, ws: r.json.workspace.id, user: r.json.user };
 };
 

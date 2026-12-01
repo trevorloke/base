@@ -77,6 +77,80 @@ The rest of `npm test`, and every `e2e-*.mjs` script, runs as Imagine
 Surrey's own server (the helper and each script set the brand), so they
 test Imagine Surrey as it is deployed.
 
+### The browser suites, the way CI runs them
+
+`scripts/e2e-suites.mjs` is one table of every `e2e-*.mjs`: the servers
+each one's header says to start, their ports, and the settings a mode needs
+(`BASE_PATH`, `BASE_JOBS_EVERY_MS`, `BIG=1`, `SITE_HOSTS`,
+`BASE_SITE_DOMAIN`, …). It starts those servers, runs the suite, stops
+them, and ends with the failing suites and their FAIL lines:
+
+```sh
+npm run build
+node scripts/e2e-suites.mjs list                         # every suite, its servers' ports
+node scripts/e2e-suites.mjs show e2e-units:big           # the commands, to type by hand (the hold first)
+node scripts/e2e-suites.mjs needs                        # the system tools the suites need, and which are missing here
+node scripts/e2e-suites.mjs run e2e-core e2e-units       # a name runs all its variants
+node scripts/e2e-suites.mjs run --tier smoke             # what CI's browser-smoke runs
+node scripts/e2e-suites.mjs run e2e-home --ports 6620-6639   # on ports another run is not using
+node scripts/e2e-suites.mjs run --tier smoke --budget 36 # stop at 36 minutes, still listing the failures
+```
+
+Screenshots and a log for each suite go to `$E2E_SHOTS` (or `<tmp>/base-e2e`).
+The servers, helpers (the stand-in webhook receiver for `e2e-ladders:hooks`)
+and suites it starts get only the table's settings: a `BASE_PATH`,
+`DATABASE_URL` or provider key exported in your shell does not reach them.
+CI runs the smoke set on every pull request (`browser-smoke` in
+`.github/workflows/ci.yml`) and every suite nightly on `main`
+(`.github/workflows/browser-full.yml`, which writes the commit status
+`browser-full` and opens one issue when it fails). Every suite gets its
+browser from `scripts/e2e-browser.mjs`: Playwright is the pinned
+`playwright-core` devDependency (or the local one in `/opt/node-tools`), and
+the browser is `E2E_CHROMIUM` if set, the local Chromium in
+`/opt/pw-browsers`, or the one `npx playwright-core install chromium webkit`
+put in place. A new suite goes in the table; `npm test` fails until it does.
+
+What a suite needs from the machine besides Node, the build and the browser
+is in the table too (`needs`, and `TOOLS` beside it): `pdftotext`
+(`poppler-utils`; `e2e-units` reads the printed walking list with it), a
+system font that draws Chinese (`fonts-noto-cjk`; `e2e-site-translate`), and
+the older commit `e2e-offline` and `e2e-basepath` build the app from
+(`scripts/e2e-older-build.mjs`; a clone without it needs `git fetch
+--unshallow`). The runner looks for them before the first suite starts and
+says what is missing and how to install it; the two workflows install the
+packages, and `npm test` fails when a suite runs a program the table does
+not name. The older app is kept in `node_modules/.cache/base-win-upgrade`
+and built again when its commit or `package-lock.json` changes (it is built
+with today's packages). Those two suites serve it from `web/dist` for a
+while: this build is put back when the suite ends or is stopped, and, for a
+suite stopped dead, by the runner before the next suite starts.
+
+Nothing a suite starts reaches outside the machine. Every server, helper
+and suite the runner starts has `scripts/e2e-no-outside.mjs` loaded, so a
+name that is not this machine's is "not found" (to a DNS resolver of the
+caller's own too), and the browser resolves this machine's names only
+(`E2E_NO_OUTSIDE` in `scripts/e2e-browser.mjs`). A proxy your shell names
+(`HTTPS_PROXY` with `NODE_USE_ENV_PROXY=1`) is taken out as well: it is on
+this machine, and would fetch from outside for them. A server with no key
+still asks services that need none (the B.C. address service places a
+person saved with an address and no pin); where those answered, a suite
+counted five doors on a map that has four everywhere else. After each
+suite the runner says which outside hosts were asked for and refused. A
+suite that needs an answer points the server at a stand-in on this machine
+(`BC_GEOCODER_URL`, `STRIPE_API_BASE`, …) or turns the lookup off
+(`GEOCODER=off GEOCODE_ON_SAVE=off`).
+
+A suite run by hand (`node e2e-x.mjs`) is held the same way: the launcher
+every suite gets its browser from loads the same file into the suite as it
+starts, and the servers the suite starts and its browser follow. A server
+you start yourself from a header's line is not the suite's to hold: type
+the first line `node scripts/e2e-suites.mjs show <suite>` prints (`export
+NODE_OPTIONS="$NODE_OPTIONS --import=$PWD/scripts/e2e-no-outside.mjs"`)
+in that shell first, or run the suite through the runner. A suite refuses
+to start in a shell that hands Node's own requests to a proxy
+(`NODE_USE_ENV_PROXY`, `--use-env-proxy`), and says so. The walk of the
+real staging (`scripts/staging-walk.mjs`) is not a suite and is not held.
+
 **Proving a change leaves Imagine Surrey as it was.** Take a dump before
 and after, on the same side of midnight in Vancouver (07:00 UTC), and
 compare:
@@ -90,8 +164,9 @@ node scripts/preset-screens.mjs /tmp/screens-before 4191   # the same for ten sc
 
 The dump is what a server started with Imagine Surrey's production
 settings answers: its reads and pages, signed in and signed out, plus its
-sample, one membership, its icons and its website's pictures. `e2e-map.mjs` can fail on a busy machine; run it
-again on a quiet one before reading anything into it.
+sample, one membership, its icons and its website's pictures.
+`e2e-map.mjs` passes on a busy machine too; if it ever fails there, run it
+once more on a quiet one before reading anything into it.
 
 > Testing on your phone on the same Wi-Fi: open `http://<your-computer's-IP>:3200`.
 > Location ("Locate me") and "Add to Home Screen" need **https** — use the
@@ -101,12 +176,15 @@ again on a quiet one before reading anything into it.
 
 ## 2 · Deploy for the team (Render)
 
-The repo's `render.yaml` is a Blueprint for the three environments
+The repo's `render.yaml` is a Blueprint for the four environments
 (GOING-LIVE.md, section 0): **base-win-staging** from `main`, the one
-shared staging at `https://staging.base.win`; **base-win** from
+shared staging at `https://staging.base.win`, internal, where every push to
+`main` is tried; **base-win-demo** from `production`, the public demo at
+`https://demo.base.win`; **base-win** from
 `production`, Imagine Surrey's production at
-`https://imaginesurrey.base.win`; and **base-platform**, the control
-centre at `https://ops.base.win`. Each has its own managed Postgres
+`https://imaginesurrey.base.win` (one such service per client); and
+**base-platform**, the control centre (admin) at `https://ops.base.win`,
+from `production` too. Each has its own managed Postgres
 database (what Render keeps as backups depends on the plan: GOING-LIVE.md,
 *Getting data back*). Every setting below, and where its key comes from:
 INTEGRATIONS.md.
@@ -119,7 +197,8 @@ INTEGRATIONS.md.
    name check there. A sync applies the whole file. If none is listed, the
    services were made by hand: do not make a new Blueprint over them
    without that name check. `render.yaml` holds `base-win-staging` +
-   `base-win-staging-db`, `base-win` + `base-win-db` and `base-platform` +
+   `base-win-staging-db`, `base-win-demo` + `base-win-demo-db`, `base-win` +
+   `base-win-db` and `base-platform` +
    `base-platform-db` (paid plans — check Render’s current pricing).
 2. In the `base-win` service → **Environment**, set:
 
@@ -127,7 +206,7 @@ INTEGRATIONS.md.
 |---|---|---|
 | `BASE_PUBLIC_URL` | your address, e.g. `https://imaginesurrey.base.win` — used in invite and unsubscribe links | **yes** |
 | `BASE_ORG_NAME`, `BASE_JURISDICTION`, `BASE_TZ`, `BASE_CITY`, `BASE_SLATES` | the campaign this deployment runs for (README → *One deployment per client*) | set them before the first sign-in |
-| `BASE_ENV` | `staging` on the test environment: a *Staging* badge on every screen | **yes**, on staging |
+| `BASE_ENV` | `staging` on the test environment: a *Staging* badge on every screen. `demo` on the public demo: the same sample and the same rules, and no badge (`staging` there until the release that reads `demo` is promoted: `docs/PROMOTE.md`). `production` on a client's | **yes**, on staging and the demo |
 | `RESEND_API_KEY`, `MAIL_FROM` | real email (invites, newsletters, press, shift alerts) | optional — without it, sends are saved as *queued* and invite links are shown to copy |
 | `RESEND_WEBHOOK_SECRET` | bounces, spam complaints and "delivered" back from Resend (INTEGRATIONS.md; SendGrid: `MAIL_PROVIDER`, `SENDGRID_API_KEY`, `SENDGRID_WEBHOOK_PUBLIC_KEY`) | optional — without it a send says *sent* and a dead address is tried again next time |
 | `MAILCHIMP_API_KEY` | *Send to Mailchimp* on a list, unsubscribes kept in step both ways (INTEGRATIONS.md; `MAILCHIMP_AUDIENCE_ID` for an account with several audiences, `MAILCHIMP_WEBHOOK_SECRET` to check its webhook's signature) | optional — without it the button is not there |
@@ -145,9 +224,13 @@ section 10).
 The whole order of things, from deploy to the public link, is in
 [GOING-LIVE.md](GOING-LIVE.md).
 
-Staging is the public demo: its email, texting and payment keys are test
-keys or unset, never a client's, and it never holds a real list
-(GOING-LIVE.md, section 0). Import only made-up files there. Where a check below is run with `BASE_PATH`
+Staging is where a change is tried; the demo (`https://demo.base.win`) is
+what the public sees, on the release clients run. Both are open to anyone
+through the same door (`/api/auth/demo`), so on both the email, texting and
+payment keys are test keys or unset, never a client's, and neither ever
+holds a real list
+(GOING-LIVE.md, section 0). Import only made-up files on staging, and
+nothing on the demo. Where a check below is run with `BASE_PATH`
 (under a client's path, `/imaginesurrey` or `/x`), it covers the door
 (`apps/door`), an option nobody uses today: every service runs at its
 address's root.
@@ -155,14 +238,20 @@ address's root.
 ### Staging's sample
 
 Everyone and everything in staging's sample is made up
-(`server/lib/samplecast.js`); only the street map is real.
+(`server/lib/samplecast.js`); only the street map is real. The demo
+(`BASE_ENV=demo`) holds the same sample, made the same way in its own
+database, when the release that carries it is promoted: what is said of
+staging below is true of the demo too, on its own service (`base-win-demo`).
 
 - **Where the dots go.** Each person's dot is on their street's centreline,
   in the roadway, not on a lot. The 20 street pieces come from the City of
   Vancouver's open data (*Public streets*, under the Open Government
   Licence – Vancouver), kept as numbers in `samplecast.js`. The same lookup
   checked that no number from 9900 to 9999 is on any of the 20 streets in
-  the City's address list (Burnaby's was not checked). To look them up
+  the City's address list. Burnaby's list (where Charles, Kitchener and
+  Graveley run on) is still not checked: its open data and the B.C. Address
+  Geocoder could not be reached; a web search found Burnaby numbers on
+  those streets only from the 3700s to the 7000s. To look them up
   again: `NODE_USE_ENV_PROXY=1 node scripts/sample-streets.mjs` (drop
   `NODE_USE_ENV_PROXY=1` when you have no proxy). It prints the pieces and
   the check; copy the pieces in, then raise `SAMPLE_VERSION`. It reads the
@@ -175,6 +264,12 @@ Everyone and everything in staging's sample is made up
   changes; `server/test/samplecampaign.test.js` fails until you do
   (*the sample changed: raise SAMPLE_VERSION*), and the walk test fails when
   what a new campaign starts with changes.
+- **Its shifts stay ahead.** The sample's five shifts are 1 to 5 days
+  ahead when it is made. At every start and every hour after, staging moves
+  each of the five that is over to its own day and hour in the coming days
+  (one a visitor called off is made again), so the Shifts screen and the
+  daily check always have five. A visitor's own shifts are left alone. Only
+  on staging's sample server: never on a client's.
 - **How long it takes.** 320 people: about 7 seconds in memory on a
   laptop. On Render's database: not timed yet. Time the first one (the
   server's log says *sample: made* when it is done) and write it here.
@@ -187,11 +282,20 @@ Everyone and everything in staging's sample is made up
   → Environment) to a new word of your own (GOING-LIVE.md, section 0).
 - **Your own account on staging.** The sign-in page sends everyone into the
   demo. Open `/login?stay=1` to sign in with your own email and password.
-- **The daily check.** GitHub → Actions → *Staging check* walks the demo
+- **The daily check.** GitHub → Actions → *Staging check* walks staging
   every day, and by hand with **Run workflow**. It fails, and opens one
   issue, when it finds a real name, phone, email or link, an old sample,
-  or a live email or texting key. By hand, against any address:
+  a sample person's dot more than 5 m off their street, or a live email or
+  texting key. By hand, against any address:
   `node scripts/staging-check.mjs https://staging.base.win`.
+  *Demo check* is the same walk of `https://demo.base.win`, every day, run
+  from the `production` branch the demo deploys from; it opens its own
+  issue. Promote waits on the staging check, and not yet on the demo's.
+- **The demo on your computer.** As below with `BASE_ENV=demo`: the same
+  sample and the same sign-in, with no *Staging* badge. `node --test
+  server/test/demo-env.test.js` checks the sample and the sign-in on demo and
+  that both stay off on production; `node scripts/e2e-suites.mjs run
+  e2e-demo-env` looks at the screens in a browser.
 - **On your computer.** The same server as staging, in memory:
   `BASE_ENV=staging BASE_BRAND=base BASE_SAMPLE=vancouver
   BASE_DEMO_EMAIL=demo@base.win BASE_ORG_NAME="Sample Campaign"
@@ -207,6 +311,34 @@ and turns calling off.
 
 Any Docker host works too: `docker build -t base-win .` then run with
 either `DATABASE_URL=postgres://…` or a volume at `/data`.
+
+#### The made-up names, searched
+
+Each name in `samplecast.js` was web-searched once as an exact phrase in
+quotes (surnames also with *British Columbia OR Canada*). None matched a
+real person or organization in B.C. or Canada, so none was replaced. A
+search can't prove that no private person has one of these names; when a
+name is added, search it the same way and add it here.
+
+| Searched 2026-11-27 | What came up |
+|---|---|
+| Tamsin Avendrel, Odell Brindlemoor, Mireille Castramont | nothing (other people with the first names only) |
+| Lantern Quay Electors, Juniper Bridge Alliance, Foghorn Civic League | nothing (an unrelated Juniper Networks programme; a U.S. Toastmasters club) |
+| Alderquist, Ashquill, Birchlander, Brambleholt, Calderwyn, Copperwend, Dapplewyn, Dunmarrow, Elmsreach, Fennimoor, Garrowmere, Ivorstone, Jessamoor, Kestrelby, Larkhollow, Nettlewick, Orrinsdale, Pellamoor, Quillhaven, Rookmantle, Sablecourt, Thistlewade, Umberfell, Vantermoor, Wrenfallow, Yarrowgate, Zellamere | nothing (only look-alikes, such as other companies' names one letter off) |
+| Embermoss | an item in a video-game mod (*Ember Moss*): no person or organization |
+| Hollowmere | a made-up place on a story-writing wiki |
+| Marrowfield | a made-up town in a game; a U.S. band *Marrowfields* |
+
+| Searched 2026-11-29 (kept for later, not seeded) | What came up |
+|---|---|
+| Imogen Starrowby, Rafael Pendlemere | nothing (other people with the first names only) |
+| The Tarnwhistle Ledger, Tarnwhistle College | nothing |
+| Radio Kelpline 88.8 | nothing (stations with the call letters KELP, by other names) |
+| Amalgamated Kite Menders, Local 000 | nothing |
+| Thimble & Kettle Supply Co. | nothing (other sellers with *Thimble* in the name) |
+| Larkspur Hollow Elementary | nothing (several U.S. schools named *Larkspur Elementary*) |
+| Tidepool Fellowship Hall | nothing |
+| Marigold Room (Vancouver) | nothing by that name in Vancouver |
 
 ---
 
@@ -259,7 +391,10 @@ one tap away under **More**.
 - **Outreach → Email → Write an email** — *To*: the newsletter's
   subscribers, or pick a list; write, Send: everyone with an address who
   may be emailed; the footer's *Unsubscribe* tags that address
-  do-not-email. **Outreach → Texting** — the Inbox, phone banks, texting
+  do-not-email, and takes it off the newsletter — an address that was
+  never on it shows up under **More → Subscribers** as unsubscribed, so
+  a record imported or added later with it gets no list email either.
+  **Outreach → Texting** — the Inbox, phone banks, texting
   one by one and texting settings, one tap each; *Write a text*: choose a
   list, write a text that names the campaign (the counter shows
   the 1000-character limit with "Reply STOP to opt out" counted), Send: one
@@ -489,8 +624,14 @@ one tap away under **More**.
   for Render, `apps/platform/test/fake-render.mjs`: `render-api`,
   `render-routes`, `isolation` and `render-structural`. `nokey.test.mjs`
   checks that without the key five pages are the same bytes as before and
-  every `/render` address is Not found; `e2e-ops.mjs` runs first without
-  the key, then with it.
+  every `/render` address is Not found. `render-make.test.mjs` is stage 2,
+  **Make it in Render**: nothing of it exists until *Check Render’s
+  answers* (with the sample connected) has seen every word the creating
+  calls send, and whatever Render does there is never a second database
+  or service under a campaign's name. `e2e-ops.mjs` runs first without
+  the key, then with it, then stage 2: new campaign "d" made in Render,
+  Carry on after Render never answers, and its server (port 5609)
+  answering once its first build is live.
 - **Sign in with Google** (once the Google client is set; INTEGRATIONS.md) —
   *Sign in with Google* sits under *Sign in*. Pressed before linking, it
   says the Google account isn’t linked. Sign in with your password, then
@@ -579,7 +720,8 @@ one tap away under **More**.
   (volunteers, the CSV, the backup and event log, tags, sends, CallHub,
   phone banks, passes, copies); the upgrade job; Turn into a list (stop,
   start again, a value another write holds — that one needs a Postgres with
-  two connections: `DATABASE_URL=… PG_POOL_MAX=4`); the membership form's
+  two connections: `DATABASE_URL=… PG_POOL_MAX=4`, or `npm run test:pg`,
+  which runs this file on a throwaway one); the membership form's
   Campus; a move's Undo into "as written". `npm run test:pg -- --twice
   [files…]` runs each file a second time against the same database, so an
   upgrade job that touches an existing campaign shows up; many files set
@@ -1651,6 +1793,51 @@ comes back, or asks if words were typed meanwhile).
   proven). Before/after pictures for the owner:
   `ROOT=<checkout> WHEN=before|after PORT=5495 OUT=<dir> node
   scripts/units-before-after.mjs` (in each checkout, after `npm run build`).
+- **Door parts beside a held import, and at scale** —
+  `server/test/doors-held.test.js`: an import's open transaction holds 700
+  people's rows (a second connection) while the door sweeper runs; the
+  sweep — every campaign, one campaign, or the ids a write touched —
+  fills every other row, leaves the held ones for its next pass and never
+  waits on a lock (a third connection watches); and an import writing the
+  rows the sweep is locking, from the end back, finishes with it: no
+  deadlock, no lock timeout. PGlite has one connection, so `npm run
+  test:pg` runs this file (and `fields-lists.test.js`) on a throwaway
+  Postgres it starts from the one on this machine (`scripts/pg-server.mjs`:
+  a temp folder, 127.0.0.1 only, removed at the end; `PG_BIN` names its
+  folder, `PG_THROWAWAY_PORT` its port). With no Postgres on the machine
+  the tests skip and say so. With *skip locked* taken out of
+  `server/lib/doors.js` all three fail (lock timeout; deadlock detected).
+  `server/test/pg-server.test.js`: PGlite's server takes a message bigger
+  than one 64 KB read (it crashed with *RuntimeError: unreachable* on one,
+  and a sweep batch of more than about 750 rows is one).
+  **Speed**: `node scripts/bench-doors.mjs throwaway|pglite|embedded|postgres://127.0.0.1/doors_bench [people]`
+  fills 300,000 made-up people with no parts yet (as every list is at the
+  first start after the deploy that added them: houses, basement suites,
+  units in front of the address, in the Unit column and after a #, a
+  letter, 2% with no address), builds the three persons indexes
+  `doorSchemaSql` makes on the full table, sweeps, sweeps again, then
+  builds the indexes once more on the filled list. On 30 November 2026, a
+  4-core box with 15 GB shared with other work, one run each (the
+  throwaway Postgres twice):
+
+  | | Postgres 16 (throwaway) | PGlite's server (test:pg) | Built-in, in memory |
+  |---|---:|---:|---:|
+  | 300,000 people in (every other persons index in place) | 25–29 s | 40 s | 41 s |
+  | `persons_ws_door_idx`, no parts yet | 0.10–0.15 s, 2.1 MB | 0.26 s | 0.19 s |
+  | `persons_ws_door_civic_prefix_idx`, no parts yet | 0.04–0.07 s, 0 MB | 0.09 s | 0.08 s |
+  | `persons_door_stale_v1_idx`, every row stale | 0.10–0.14 s, 2.0 MB | 0.18 s | 0.17 s |
+  | The three at the first start after the deploy | **0.24–0.36 s** | 0.53 s | 0.44 s |
+  | First sweep, all 300,000 (150 transactions of 2,000) | **38–42 s** (7,100–7,800 a second) | 52 s | 52 s |
+  | A sweep with nothing stale | 0.12–0.14 s | 0.00 s | 0.00 s |
+  | The three again, parts filled | 0.62–0.94 s (2.8, 2.4, 0 MB) | 1.50 s | 1.15 s |
+
+  So at the first start after the deploy the indexes hold writes to persons
+  for under half a second (the start's DDL, before the database answers
+  anyone); the sweep then runs in the background for about 40 s on a
+  300,000 list, one short transaction at a time, during which a door can
+  count the old way (`server/lib/doors.js`: the numbers settle once the
+  sweep is done). The hosted database is not this box: expect the same
+  order, not the same seconds.
 - **Quick reports (screens)** — `PORT=5460 SHOTS=/tmp/qr node
   e2e-quickreports.mjs`, and again with `BASE_PATH=/imaginesurrey PORT=5461`.
   Reports opens on Quick reports (counts from *Loading…* to numbers;
@@ -1954,13 +2141,13 @@ Built conservatively; the campaign should confirm these rules with counsel
 - Someone tagged *do-not-call* is never put in a phone bank, never rung
   through the campaign's number and never sent to CallHub's dialer — and
   their profile, Follow-ups (Today's card and the desk's list), Requests
-  from the doors, My people, a door's card and a walk list offer no Call
-  to tap — nor for anyone tagged *do-not-contact*, where the card says
-  *Do not contact* instead; the People list shows the number without a
-  link. (Not yet on a
-  shift's sign-ups or crew board, the Volunteers roster or Stewardship: a
-  volunteer's or a donor's number can still be tapped there.) A CallHub result that
-  reads "do not call" tags them. The CRTC expects a
+  from the doors, My people, a door's card, a walk list, a shift's crew
+  board and the Volunteers roster offer no Call to tap — nor for anyone
+  tagged *do-not-contact*, where the card says *Do not contact* instead;
+  the People list, a shift's sign-ups and Stewardship show the number
+  without a link, with *Do not call* (or *Do not contact*) beside it on
+  the sign-ups and in Stewardship. A CallHub result that reads "do not
+  call" tags them. The CRTC expects a
   campaign to keep and honour its own do-not-call list — **confirm what a
   dialer needs with counsel** before a calling night.
 

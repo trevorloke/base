@@ -227,6 +227,8 @@ export const startFakeMail = async ({ provider = 'resend', port = 0, secret = 'w
       }
     });
   });
+  // Idle connections are the client's to close (as with the real service): see fake-translate.js.
+  server.keepAliveTimeout = 0;
   await new Promise((r) => server.listen(port, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}`;
   api.close = () => new Promise((r) => { server.closeAllConnections?.(); server.close(r); });

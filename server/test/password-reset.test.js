@@ -9,7 +9,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { freshDb } from './helpers.js';
+import { freshDb, own } from './helpers.js';
 import { app } from '../index.js';
 import { getDb } from '../db/client.js';
 import { verifyChain } from '../lib/events.js';
@@ -75,17 +75,17 @@ before(async () => {
   process.env.BASE_PUBLIC_URL = PUBLIC;
   mgr = new Browser();
   const r = await mgr.post('/api/auth/signup', {
-    name: 'Rae Example', email: 'rae@example.org', password: PASSWORD, workspaceName: 'Sample Campaign', jurisdiction: 'bc-municipal',
+    name: 'Rae Example', email: own('rae@example.org'), password: PASSWORD, workspaceName: 'Sample Campaign', jurisdiction: 'bc-municipal',
   });
   assert.equal(r.status, 201);
   wsId = r.json.workspace.id;
   mgrId = r.json.user.id;
   for (const [who, role] of [['sam', 'volunteer'], ['val', 'volunteer'], ['tess', 'staff'], ['moe', 'manager'], ['pat', 'volunteer'], ['ned', 'volunteer']]) {
-    const inv = await mgr.action('member.invite', { email: `${who}@example.org`, role });
+    const inv = await mgr.action('member.invite', { email: own(`${who}@example.org`), role });
     const b = new Browser();
     const j = await b.post('/api/auth/join', { token: inv.json.joinUrl.split('/join/')[1], name: `${who[0].toUpperCase()}${who.slice(1)} Example`, password: PASSWORD });
     assert.equal(j.status, 200, JSON.stringify(j.json));
-    people[who] = { b, id: j.json.user.id, email: `${who}@example.org` };
+    people[who] = { b, id: j.json.user.id, email: own(`${who}@example.org`) };
   }
   sender(true);
 });
@@ -97,11 +97,11 @@ after(async () => {
 test('Forgot password: one email, its link built from BASE_PUBLIC_URL with the token in the fragment', async () => {
   const before0 = mail.sent.length;
   assert.equal((await new Browser().get('/api/auth/setup')).json.resetByEmail, true);
-  const r = await forgot('sam@example.org');
+  const r = await forgot(own('sam@example.org'));
   assert.deepEqual([r.status, r.json], [200, { ok: true }]);
   assert.equal(mail.sent.length, before0 + 1);
   const m = mail.sent.at(-1);
-  assert.equal(m.to, 'sam@example.org');
+  assert.equal(m.to, own('sam@example.org'));
   assert.equal(m.subject, 'Reset your password for Sample Campaign on base.win');
   assert.match(m.body.text, /^Someone asked to reset the password for this address on Sample Campaign’s base\.win\./);
   assert.match(m.body.text, new RegExp(`works once, for 30 minutes\\): ${PUBLIC.replace(/[./]/g, '\\$&')}/reset#t=[0-9a-f]{64}\\n`));
@@ -116,32 +116,33 @@ test('Forgot password: one email, its link built from BASE_PUBLIC_URL with the t
   // Under a client's path: the volunteers' app's Reset screen.
   process.env.BASE_PATH = '/sample';
   try {
-    await forgot('val@example.org');
+    await forgot(own('val@example.org'));
     assert.match(mail.sent.at(-1).body.text, new RegExp(`${PUBLIC.replace(/[./]/g, '\\$&')}/field/reset#t=[0-9a-f]{64}\\n`));
   } finally { delete process.env.BASE_PATH; }
 });
 
 test('Forgot password: the same answer and no email for an unknown address, base.win support, the demo’s account, no campaign, or no sender', async () => {
   const db = await getDb();
-  await db.query("insert into users (id, email, name, password_hash, support) values (gen_random_uuid(), 'help@example.org', 'base.win support', 'none', true)");
-  await db.query("insert into users (id, email, name, password_hash) values (gen_random_uuid(), 'nobody-here@example.org', 'Nora Example', 'x')");
+  await db.query("insert into users (id, email, name, password_hash, support) values (gen_random_uuid(), $1, 'base.win support', 'none', true)", [own('help@example.org')]);
+  await db.query("insert into users (id, email, name, password_hash) values (gen_random_uuid(), $1, 'Nora Example', 'x')", [own('nobody-here@example.org')]);
   const n = mail.sent.length;
-  for (const e of ['stranger@example.org', 'help@example.org', 'nobody-here@example.org']) {
+  for (const e of [own('stranger@example.org'), own('help@example.org'), own('nobody-here@example.org')]) {
     const r = await forgot(e);
     assert.deepEqual([r.status, r.json], [200, { ok: true }], e);
   }
-  // The demo's account (a staging server: BASE_DEMO_EMAIL), and the
-  // demo turns it off altogether.
-  process.env.BASE_DEMO_EMAIL = 'pat@example.org';
+  // The demo's account (a staging or demo server: BASE_DEMO_EMAIL, read
+  // there by name and nowhere else), and the demo turns it off altogether.
+  process.env.BASE_ENV = 'staging';
+  process.env.BASE_DEMO_EMAIL = own('pat@example.org');
   try {
     assert.equal((await new Browser().get('/api/auth/setup')).json.resetByEmail, false);
-    assert.deepEqual((await forgot('pat@example.org')).json, { ok: true });
-    assert.deepEqual((await forgot('ned@example.org')).json, { ok: true });
-  } finally { delete process.env.BASE_DEMO_EMAIL; }
+    assert.deepEqual((await forgot(own('pat@example.org'))).json, { ok: true });
+    assert.deepEqual((await forgot(own('ned@example.org'))).json, { ok: true });
+  } finally { delete process.env.BASE_DEMO_EMAIL; delete process.env.BASE_ENV; }
   sender(false);
   try {
     assert.equal((await new Browser().get('/api/auth/setup')).json.resetByEmail, false);
-    assert.deepEqual((await forgot('ned@example.org')).json, { ok: true });
+    assert.deepEqual((await forgot(own('ned@example.org'))).json, { ok: true });
   } finally { sender(true); }
   assert.equal(mail.sent.length, n, 'nothing sent');
 });
@@ -152,7 +153,7 @@ test('Forgot password: BASE_PUBLIC_URL unset → no email, never a link from the
   try {
     const b = new Browser();
     assert.equal((await b.get('/api/auth/setup')).json.resetByEmail, false);
-    const r = await b.req('POST', '/api/auth/forgot', { email: 'ned@example.org' });
+    const r = await b.req('POST', '/api/auth/forgot', { email: own('ned@example.org') });
     await _lastResetWork();
     assert.equal(r.status, 200);
     assert.equal(mail.sent.length, n);
@@ -161,7 +162,7 @@ test('Forgot password: BASE_PUBLIC_URL unset → no email, never a link from the
 
 test('Forgot password: Moe@Example.org and moe@example.org share one limit of 3 an hour', async () => {
   const n = mail.sent.length;
-  for (const e of ['Moe@Example.org', ' moe@example.org ', 'MOE@example.org', 'moe@example.org']) {
+  for (const e of [own('Moe@Example.org'), own(' moe@example.org '), own('MOE@example.org'), own('moe@example.org')]) {
     assert.deepEqual((await forgot(e)).json, { ok: true });
   }
   assert.equal(mail.sent.length - n, 3, 'the 4th ask in an hour sends nothing');
@@ -170,20 +171,20 @@ test('Forgot password: Moe@Example.org and moe@example.org share one limit of 3 
 test('Forgot password: ten asks an hour from one address', async () => {
   const b = new Browser();
   const n = mail.sent.length;
-  for (let i = 0; i < 10; i++) await forgot(`unknown${i}@example.org`, b);
-  await forgot('pat@example.org', b);
+  for (let i = 0; i < 10; i++) await forgot(own(`unknown${i}@example.org`), b);
+  await forgot(own('pat@example.org'), b);
   assert.equal(mail.sent.length, n, 'the 11th ask from one address sends nothing');
-  await forgot('pat@example.org');
+  await forgot(own('pat@example.org'));
   assert.equal(mail.sent.length, n + 1, 'from another address it goes');
 });
 
 test('Checking a link: the email for a live one; 404 past 30 minutes and once used; no route takes the token in its path', async () => {
   const b = new Browser();
   const n = mail.sent.length;
-  await forgot('val@example.org');
+  await forgot(own('val@example.org'));
   assert.equal(mail.sent.length, n + 1);
   const token = tokenOf(mail.sent.at(-1));
-  assert.deepEqual(await b.post('/api/auth/reset/check', { token }), { status: 200, json: { email: 'val@example.org' } });
+  assert.deepEqual(await b.post('/api/auth/reset/check', { token }), { status: 200, json: { email: own('val@example.org') } });
   for (const bad of ['', 'x', token.toUpperCase(), `${token}0`, { t: token }]) {
     const r = await b.post('/api/auth/reset/check', { token: bad });
     assert.deepEqual([r.status, r.json.error], [404, 'That link has run out or was already used.']);
@@ -205,15 +206,15 @@ test('Using a link: the new password works and the old fails; every sign-in of t
   const sam = people.sam;
   // Signed in on two devices; Val too.
   const phone = new Browser();
-  assert.equal((await phone.signIn('sam@example.org')).status, 200);
+  assert.equal((await phone.signIn(own('sam@example.org'))).status, 200);
   assert.equal((await sam.b.get('/api/auth/me')).status, 200);
   const val = new Browser();
-  assert.equal((await val.signIn('val@example.org')).status, 200);
+  assert.equal((await val.signIn(own('val@example.org'))).status, 200);
   // Two live links (asked twice): both work until one is used (S14).
   await db.query('delete from password_resets where user_id = $1', [sam.id]);
   const n = mail.sent.length;
-  await forgot('sam@example.org');
-  await forgot('sam@example.org');
+  await forgot(own('sam@example.org'));
+  await forgot(own('sam@example.org'));
   assert.equal(mail.sent.length, n + 2);
   const [first, second] = mail.sent.slice(-2).map(tokenOf);
   const b = new Browser();
@@ -224,7 +225,7 @@ test('Using a link: the new password works and the old fails; every sign-in of t
   assert.deepEqual([short.status, short.json.error], [400, 'Choose a password of 8 or more characters.']);
   const r = await b.post('/api/auth/reset', { token: second, password: 'a-brand-new-one-2026' });
   assert.equal(r.status, 200, JSON.stringify(r.json));
-  assert.equal(r.json.user.email, 'sam@example.org');
+  assert.equal(r.json.user.email, own('sam@example.org'));
   assert.equal((await b.get('/api/auth/me')).status, 200, 'signed in here');
   // Both links are done.
   assert.equal((await b.post('/api/auth/reset/check', { token: first })).status, 404);
@@ -235,8 +236,8 @@ test('Using a link: the new password works and the old fails; every sign-in of t
   assert.equal((await sam.b.get('/api/auth/me')).status, 401);
   assert.equal((await val.get('/api/auth/me')).status, 200);
   // The old password fails, the new one works.
-  assert.equal((await new Browser().signIn('sam@example.org')).status, 401);
-  assert.equal((await new Browser().signIn('sam@example.org', 'a-brand-new-one-2026')).status, 200);
+  assert.equal((await new Browser().signIn(own('sam@example.org'))).status, 401);
+  assert.equal((await new Browser().signIn(own('sam@example.org'), 'a-brand-new-one-2026')).status, 200);
   // On the log: that it happened and how — no token, no hash.
   const ev = (await userEvents(sam.id)).filter((e) => e.action === 'auth.password.reset');
   assert.equal(ev.length, 1);
@@ -250,13 +251,13 @@ test('Using a link: the new password works and the old fails; every sign-in of t
 
 test('Using a link with two-step sign-in on: the code step, then signed in', async () => {
   const b = new Browser();
-  assert.equal((await b.signIn('tess@example.org')).status, 200);
+  assert.equal((await b.signIn(own('tess@example.org'))).status, 200);
   const start = await b.action('twostep.start');
   const key = start.json.setup.key;
   assert.equal((await b.action('twostep.confirm', { code: totp(base32Decode(key), Date.now()) })).status, 200);
   await (await getDb()).query('delete from password_resets where user_id = $1', [people.tess.id]);
   const n = mail.sent.length;
-  await forgot('tess@example.org');
+  await forgot(own('tess@example.org'));
   assert.equal(mail.sent.length, n + 1);
   const c = new Browser();
   const r = await c.post('/api/auth/reset', { token: tokenOf(mail.sent.at(-1)), password: 'tess-new-pass-2026' });
@@ -267,18 +268,18 @@ test('Using a link with two-step sign-in on: the code step, then signed in', asy
   const code = totp(base32Decode(key), Date.now() + 30_000);
   const signed = await c.post('/api/auth/login/code', { code });
   assert.equal(signed.status, 200, JSON.stringify(signed.json));
-  assert.equal(signed.json.user.email, 'tess@example.org');
+  assert.equal(signed.json.user.email, own('tess@example.org'));
 });
 
 test('A reset is on the log of every campaign the account is in', async () => {
   const db = await getDb();
   const other = new Browser();
-  const s = await other.post('/api/auth/signup', { name: 'Oli Example', email: 'oli@example.org', password: PASSWORD, workspaceName: 'Other Campaign', jurisdiction: 'bc-municipal' });
-  const inv = await other.action('member.invite', { email: 'val@example.org', role: 'volunteer' });
+  const s = await other.post('/api/auth/signup', { name: 'Oli Example', email: own('oli@example.org'), password: PASSWORD, workspaceName: 'Other Campaign', jurisdiction: 'bc-municipal' });
+  const inv = await other.action('member.invite', { email: own('val@example.org'), role: 'volunteer' });
   const j = await new Browser().post('/api/auth/join', { token: inv.json.joinUrl.split('/join/')[1], password: PASSWORD });
   assert.equal(j.status, 200, JSON.stringify(j.json));
   await db.query('delete from password_resets where user_id = $1', [people.val.id]);
-  await forgot('val@example.org');
+  await forgot(own('val@example.org'));
   // The email names the campaign they joined first.
   assert.equal(mail.sent.at(-1).subject, 'Reset your password for Sample Campaign on base.win');
   const r = await new Browser().post('/api/auth/reset', { token: tokenOf(mail.sent.at(-1)), password: 'val-new-pass-2026' });
@@ -296,10 +297,10 @@ test('member.passwordLink: managers only; refused for yourself, a manager, suppo
   try {
     // Not a manager.
     const staff = new Browser();
-    await staff.signIn('tess@example.org', 'tess-new-pass-2026');
+    await staff.signIn(own('tess@example.org'), 'tess-new-pass-2026');
     // (tess has two-step on: a staffer's refusal is checked with a volunteer instead)
     const vol = new Browser();
-    assert.equal((await vol.signIn('pat@example.org')).status, 200);
+    assert.equal((await vol.signIn(own('pat@example.org'))).status, 200);
     assert.equal((await vol.action('member.passwordLink', { user_id: people.sam.id })).status, 403);
     assert.equal((await vol.get('/api/password-links')).status, 403);
     const refuse = async (userId, words) => {
@@ -310,11 +311,12 @@ test('member.passwordLink: managers only; refused for yourself, a manager, suppo
     await refuse(mgrId, /For your own, use Forgot your password\?/);
     await refuse(people.moe.id, /^A manager resets their own: Forgot your password\?$/);
     await refuse(people.val.id, /in another campaign on this server too/);
-    const help = (await db.query("select id from users where email = 'help@example.org'")).rows[0].id;
+    const help = (await db.query('select id from users where email = $1', [own('help@example.org')])).rows[0].id;
     await db.query("insert into memberships (user_id, workspace_id, role) values ($1, $2, 'volunteer')", [help, wsId]);
     await refuse(help, /base\.win support has no password here/);
-    process.env.BASE_DEMO_EMAIL = 'rae@example.org';
-    try { await refuse(people.pat.id, /The demo can’t make password links/); } finally { delete process.env.BASE_DEMO_EMAIL; }
+    process.env.BASE_ENV = 'demo';
+    process.env.BASE_DEMO_EMAIL = own('rae@example.org');
+    try { await refuse(people.pat.id, /The demo can’t make password links/); } finally { delete process.env.BASE_DEMO_EMAIL; delete process.env.BASE_ENV; }
     delete process.env.BASE_PUBLIC_URL;
     try { await refuse(people.pat.id, /^Set the campaign’s address first \(BASE_PUBLIC_URL\)\.$/); } finally { process.env.BASE_PUBLIC_URL = PUBLIC; }
     const shown = await mgr.get('/api/password-links');
@@ -348,7 +350,7 @@ test('member.passwordLink without a sender: the link to pass on, for 24 hours; w
   assert.ok(!JSON.stringify(r.json).includes('#t='));
   assert.equal(mail.sent.length, n + 1);
   const m = mail.sent.at(-1);
-  assert.equal(m.to, 'pat@example.org');
+  assert.equal(m.to, own('pat@example.org'));
   assert.equal(m.subject, 'Choose a password for Sample Campaign on base.win');
   assert.match(m.body.text, /^Rae Example made you a link to choose a new password on Sample Campaign’s base\.win\.\n\nChoose one here \(works once, for 24 hours\): /);
   // The log: that a link was made, by whom — never the link.

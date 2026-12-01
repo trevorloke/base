@@ -593,7 +593,10 @@ test('payloads pinned; access tokens in no table, job or event', async () => {
 test('the demo account: connecting or linking Google is refused before Google, and on the way back', async () => {
   const D = await join(M.b, `demo.${tag}@example.org`, 'staff', 'Demo Visitor');
   const was = process.env.BASE_DEMO_EMAIL;
+  const wasEnv = process.env.BASE_ENV;
   try {
+    // A demo account is one only on staging and demo, by name (lib/demo.js).
+    process.env.BASE_ENV = 'staging';
     process.env.BASE_DEMO_EMAIL = `demo.${tag}@example.org`;
     fake.resetCounts();
     assert.equal((await connect(D.b, 'test.other', A[20].sub)).google, 'not-allowed', 'connect');
@@ -615,5 +618,6 @@ test('the demo account: connecting or linking Google is refused before Google, a
     assert.equal(await grantRow(D.id), null);
   } finally {
     if (was === undefined) delete process.env.BASE_DEMO_EMAIL; else process.env.BASE_DEMO_EMAIL = was;
+    if (wasEnv === undefined) delete process.env.BASE_ENV; else process.env.BASE_ENV = wasEnv;
   }
 });

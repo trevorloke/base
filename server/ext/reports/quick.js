@@ -29,6 +29,8 @@ const walkRoute = () => import('../../routes/api.js');
 import { walkOrder } from '../../lib/geo.js';
 import { civic } from '../../lib/address.js';
 import { doorParts, doorLine } from '../../../shared/units.js';
+import { housePlaces } from '../../lib/doors.js';
+import { REACH } from '@base-win/shared/buildings';
 import { VOLUNTEER_ROLES, SIGN_KINDS, donorTier } from '@base-win/shared/canvass';
 import { preset, brandHas } from '../../lib/preset.js';
 import { azSort } from '@base-win/shared/names';
@@ -105,7 +107,14 @@ export const noContact = (r) => {
 // carries id, name, email, phone, tags…) wrapped, then extra columns over
 // the page only.
 const withWhy = (inner, order, extra = '') => `select p.*${extra ? `, ${extra}` : ''}, ${WHY} from (${inner}) p order by ${order}`;
-const BASE = 'p.id, p.name, p.first_name, p.last_name, p.email, p.phone, p.tags, p.address, p.unit, p.city, p.postal';
+// (lat, lng: only to tell a house's doors, never a column.)
+const BASE = 'p.id, p.name, p.first_name, p.last_name, p.email, p.phone, p.tags, p.address, p.unit, p.city, p.postal, p.lat, p.lng';
+// Each row's Address: the door as every screen writes it, "Suite B · 10500
+// 134 St" at a house (lib/doors.js housePlaces), one read for the page.
+const doorLines = async (db, ctx, rows) => {
+  const places = await housePlaces(db, ctx.workspaceId, rows, { reach: REACH });
+  return rows.map((r, i) => doorLine(r, places[i] || 'door'));
+};
 const AZ = azKey('p');
 
 // A finished row: the head's keys, the Do not contact column, and what the
@@ -271,8 +280,9 @@ const running = {
     const members = brandHas('membership');
     const rows = (await db.query(withWhy(inner, AZ, members ? `${MEMBER}, ${ROLES}` : ROLES), params)).rows;
     const tz = tzOf(ctx);
-    return pageOf(rows.map((r) => finish(r, {
-      phone: r.phone || '', email: r.email || '', address: doorLine(r, 'door'), city: r.city || '', postal: r.postal || '',
+    const lines = await doorLines(db, ctx, rows);
+    return pageOf(rows.map((r, i) => finish(r, {
+      phone: r.phone || '', email: r.email || '', address: lines[i], city: r.city || '', postal: r.postal || '',
       ...(members ? { member: r.member || '' } : {}), volunteers_as: roleWords(r.roles), said_on: dayIn(r.said_on, tz),
     })), limit);
   },
@@ -391,8 +401,9 @@ const members = {
     const inner = `select ${BASE}, t.ends_on, t.youth, t.source, (t.ends_on >= $${today}::date) as current
       from ${LATEST_TERM} join persons p on p.id = t.person_id and ${live} where ${w} ${cond} order by ${AZ} limit $${params.length}`;
     const rows = (await db.query(withWhy(inner, AZ), params)).rows;
-    return pageOf(rows.map((r) => finish(r, {
-      phone: r.phone || '', email: r.email || '', address: doorLine(r, 'door'), city: r.city || '', postal: r.postal || '',
+    const lines = await doorLines(db, ctx, rows);
+    return pageOf(rows.map((r, i) => finish(r, {
+      phone: r.phone || '', email: r.email || '', address: lines[i], city: r.city || '', postal: r.postal || '',
       ends_on: day(r.ends_on), status: r.current ? 'Current' : 'Lapsed', youth: r.youth ? 'Yes' : '',
       joined_by: r.source === 'website' ? 'Website' : r.source === 'paper' ? 'Paper' : '',
     })), limit);
@@ -476,8 +487,9 @@ const moved = {
     const { rows, next } = await idPage(db, ctx, set, { after, limit }, `(select max(c.created_at) from contacts c
         where c.workspace_id = $1 and c.person_id = p.id and c.outcome = 'moved' and c.source is null) as marked_at`);
     const tz = tzOf(ctx);
-    return { next, rows: rows.map((r) => finish(r, {
-      address: doorLine(r, 'door'), phone: r.phone || '', marked_on: dayIn(r.marked_at, tz),
+    const lines = await doorLines(db, ctx, rows);
+    return { next, rows: rows.map((r, i) => finish(r, {
+      address: lines[i], phone: r.phone || '', marked_on: dayIn(r.marked_at, tz),
     })) };
   },
   head: () => [

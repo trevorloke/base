@@ -327,6 +327,8 @@ a{display:inline-block;margin-top:16px;min-height:48px;line-height:48px;color:#6
       }
     });
   });
+  // Idle connections are the client's to close (as with the real service): see fake-translate.js.
+  server.keepAliveTimeout = 0;
   await new Promise((r) => server.listen(port, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}`;
   api.close = () => new Promise((r) => server.close(r));

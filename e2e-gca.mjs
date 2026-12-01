@@ -24,7 +24,7 @@
 // none of the others; tick two → "Add 2 to My people" → both in My people;
 // Data → Import shows the hint; a volunteer never gets the screen. One
 // primary per screen, no sideways scroll at 390, 48 px targets on the phone.
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -101,7 +101,7 @@ const offHost = [];
 const contexts = [];
 try {
   await startServer();
-  browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  browser = await launchChromium();
   const newPage = async (viewport, label) => {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, timezoneId: 'America/Vancouver', ...(viewport === PHONE ? { isMobile: true, hasTouch: true } : {}) });
     contexts.push(ctx);

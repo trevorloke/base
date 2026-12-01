@@ -32,6 +32,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useLocation, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import L from 'leaflet';
+import { removeMap } from '../components/mapGone.js';
 import 'leaflet/dist/leaflet.css';
 import { apiGet, action } from '../api.js';
 import { applyOutbox, pendingKnocks, queueAction, useOutbox } from '../offline.js';
@@ -47,7 +48,7 @@ import { DEFAULT_TILES, homeStart, homeView, safeAttribution } from '../componen
 import { ex } from '../brand.js';
 import { DotLayer, DensityLayer, cellAt, countLabel, isBuildingDot, isHouseDot, nearest } from './mapDots.js';
 import { groupPlaces, unitRows } from '@base-win/shared/buildings';
-import { doorLine, doorParts, houseCompare, houseTag, unitWords } from '../../../shared/units.js';
+import { doorLine, doorParts, houseCompare, houseTag, unitWords } from '@base-win/shared/units';
 import BuildingSheet, { GONE_LINE, buildingKey, mapDoorKey, nextUnit, rowMark, seedDoor, unitLine, useBuilding } from '../components/BuildingSheet.jsx';
 import { nextAtHouse } from '../components/DoorSwitch.jsx';
 import { firstToKnock, houseDoorState, keptFor, serverStates } from '../components/houseState.js';
@@ -86,7 +87,7 @@ const FILTER_LABEL = Object.fromEntries([MINE, ...FILTERS, ...VOTED_FILTERS].map
 // answer ("Zoom in to see signs").
 const CLOSER = { signs: 'signs', voted: 'who has voted', gotv: 'supporters who haven’t voted' };
 // The rating apart: 1s and 2s on their own ("Strong yes (1)"), and each
-// opponent on the "Voting for?" list ("Voting Locke") — in the campaign's
+// opponent on the "Voting for?" list ("Voting Brindlemoor") — in the campaign's
 // own words. A door shows when anyone there has that rating.
 const ratingFilters = (scale) => [
   ...scale.steps.filter((st) => st.band === 'support').map((st) => ({ key: `r:${st.code}`, label: `${st.word} (${st.code})`, band: 'support' })),
@@ -353,7 +354,7 @@ const HOUSE_SVG = '<svg viewBox="0 0 12 10" aria-hidden="true"><path d="M6 0 0 5
 const DOOR_SVG = '<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M1 12V1.2C1 .5 1.5 0 2.2 0h5.6C8.5 0 9 .5 9 1.2V12H7V2H3v10z"/><circle cx="6" cy="7" r=".9"/></svg>';
 const PEOPLE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="4.6" r="3.1"/><path d="M1.8 15.5c0-3.6 2.8-6.2 6.2-6.2s6.2 2.6 6.2 6.2z"/></svg>';
 
-// "Rosa Delgado (4 · Locke)" for a pin's title (the campaign's scale).
+// "Rosa Delgado (4 · Brindlemoor)" for a pin's title (the campaign's scale).
 function personTitle(scale, p) {
   const r = ratingByCode(scale, p.rating);
   if (!r) return p.name;
@@ -670,7 +671,7 @@ function PlacePicker({ unlocated, onPick, onClose }) {
           <li key={p.id}>
             <button type="button" className="map-place-row" onClick={() => onPick(p)}>
               <span className="map-place-row__name">{p.name}</span>
-              <span className="map-place-row__addr muted">{doorLine(p, 'door')}</span>
+              <span className="map-place-row__addr muted">{doorLine(p)}</span>
             </button>
           </li>
         ))}
@@ -1307,7 +1308,7 @@ export default function MapPage() {
   const askBox = useMemo(() => (big && fitted && seen ? viewBox(seen, seen, seen.zoom) : null), [big, fitted, seen]);
   const wantsDoors = Boolean(askBox && seen.zoom >= DOT_ZOOM);
   const askRows = seen ? rowsBudget(seen.zoom) : 0;
-  // "Strong yes (1)", "Voting Locke": a dot knows its household's band, not
+  // "Strong yes (1)", "Voting Brindlemoor": a dot knows its household's band, not
   // each rating, so the server keeps the dots to those doors.
   const askRating = /^r:/.test(filterPick || '') ? filterPick.slice(2) : '';
   const viewQ = useQuery({
@@ -1750,9 +1751,15 @@ export default function MapPage() {
   const houseOpenKey = selectedHouse?.key || null;
   const kept = useMemo(() => (houseOpenKey && !server ? readKept(me, housePassRef.current) : null), [houseOpenKey, me, server]);
   const knocks = useMemo(() => ({ ...houseSent, ...pendingKnocks(outbox.items) }), [houseSent, outbox.items]);
-  const houseState = useCallback((d, from = { server, kept }) => houseDoorState(d, {
-    server: from.server, kept: from.kept, knocks, voted: voting && d.persons.length > 0 && d.persons.every(hasVoted),
-  }), [voting, hasVoted, server, kept, knocks]);
+  // The round (its tries) and when the answer was read: a No answer from
+  // this phone that uses the last try reads Done at once (houseState.js).
+  const houseNow = useMemo(() => (server
+    ? { server, kept: null, pass: houseQ.data?.pass ?? null, asOf: houseQ.dataUpdatedAt || null }
+    : { server: null, kept, pass: kept?.pass ?? null, asOf: kept?.at ?? null }), [server, kept, houseQ.data, houseQ.dataUpdatedAt]);
+  const houseState = useCallback((d, from = houseNow) => houseDoorState(d, {
+    server: from.server, kept: from.kept, pass: from.pass, asOf: from.asOf, knocks,
+    voted: voting && d.persons.length > 0 && d.persons.every(hasVoted),
+  }), [voting, hasVoted, houseNow, knocks]);
   // The states for a house about to open: the server's (asked now, a short
   // wait at most), else the kept lists for its round.
   const houseFrom = async (anchorId) => {
@@ -1764,10 +1771,12 @@ export default function MapPage() {
         ]);
         housePassRef.current = answer?.pass?.id ?? null;
         const srv = serverStates(answer);
-        if (srv) return { server: srv, kept: null };
+        const asOf = queryClient.getQueryState(houseQuery(anchorId).queryKey)?.dataUpdatedAt || null;
+        if (srv) return { server: srv, kept: null, pass: answer?.pass ?? null, asOf };
       } catch { /* no answer: the phone's own copy */ }
     }
-    return { server: null, kept: readKept(me, housePassRef.current) };
+    const k = readKept(me, housePassRef.current);
+    return { server: null, kept: k, pass: k?.pass ?? null, asOf: k?.at ?? null };
   };
   // The person to open at a house a busy view's dot stands for: the doors at
   // the nearest person's civic address, in house order, the first one still
@@ -1925,7 +1934,9 @@ export default function MapPage() {
     queryFn: () => apiGet(`/persons/${personParam}`),
     enabled: wantsMissing,
   });
-  const missingFetched = wantsMissing ? missingQ.data?.person || null : null;
+  // (At a house, the placing line reads "Suite B · 10500 134 St": the profile's at_house.)
+  const missingFetched = wantsMissing && missingQ.data?.person
+    ? { ...missingQ.data.person, ...(missingQ.data.at_house?.length ? { place: 'house' } : {}) } : null;
   // (Placed a moment ago, on a big list: their door is on its way.)
   const missingPerson = missingFetched && !(big && missingFetched.lat != null) ? missingFetched : null;
   const missingGone = wantsMissing && missingQ.isError;
@@ -2390,7 +2401,8 @@ export default function MapPage() {
     layersRef.current = layers;
     const markers = markersRef.current;
     return () => {
-      map.remove();
+      cancelAnimationFrame(hoverFrame);
+      removeMap(map);
       mapRef.current = null;
       layersRef.current = null;
       markers.clear();
@@ -3032,7 +3044,7 @@ export default function MapPage() {
           <div className="map-mode" role="status">
             <span>
               Tap where <strong>{placing.name}</strong> lives
-              {placing.address ? <span className="map-mode__sub">{doorLine(placing, 'door')}</span> : null}
+              {placing.address ? <span className="map-mode__sub">{doorLine(placing)}</span> : null}
             </span>
             <button type="button" className="btn" onClick={cancelMode}>Cancel</button>
           </div>

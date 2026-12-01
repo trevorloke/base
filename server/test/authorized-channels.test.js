@@ -42,8 +42,9 @@ const SENDERS = [
   'plainPage', 'renderSite', 'EmbedView', 'eventsCalendar', 'ShareSheet',
 ];
 const SENDER_RE = new RegExp(`\\b(${SENDERS.join('|')})\\b`);
-// TwiML written by hand: a reply that says or texts something.
-const TWIML_RE = /<(?:Say|Message|Play)\b/g;
+// TwiML written by hand: a reply that says or texts something, asks for a
+// key (Gather) or connects the call (Dial).
+const TWIML_RE = /<(?:Say|Message|Play|Gather|Dial)\b/g;
 // Modules whose imports are themselves a send or a page draw: the public
 // page look's drawers, and each email provider (only lib/mail/index.js may
 // call one).
@@ -186,7 +187,7 @@ const SEND_SITES = {
   'server/ext/site/render/index.js': 1,
   'server/ext/texting/actions.js': 2, // sms-one, calls (ringCaller)
   'server/ext/texting/blast.js': 2,
-  'server/ext/texting/public.js': 11, // calls: the bridge's spoken answers, the empty answer to a text
+  'server/ext/texting/public.js': 13, // calls: the bridge's spoken answers, its key press and dial, the empty answer to a text
   'server/ext/twostep/locked.js': 2,
   'server/ext/voted/signin.js': 2,
   'server/routes/public.js': 2, // site-plain-own (/u, /bu), link-unknown
@@ -307,6 +308,9 @@ test('the detectors catch what they look for', () => {
   // A robocall, and a reply that speaks or texts.
   assert.equal(sendsIn("import { ringCaller, twiml } from './twilio.js';\nawait ringCaller({ to, url });\nreturn twiml(c, '<Say>Vote today</Say>');"), 3);
   assert.equal(sendsIn("return c.body('<Response><Message>Hi</Message></Response>');"), 1);
+  // A reply that asks for a key or connects the call (Gather, Dial).
+  assert.equal(sendsIn("return c.body('<Response><Gather numDigits=\"1\" action=\"/next\"></Gather></Response>');"), 1);
+  assert.equal(sendsIn("return c.body(`<Response><Dial callerId=\"${from}\"><Number>${to}</Number></Dial></Response>`);"), 1);
   // A public page drawn with the app's look, under any name.
   assert.equal(sendsIn("import { page, esc } from '../../lib/publicpage.js';\nreturn c.html(page(ws, 'Thanks', '<h1>Thanks</h1>'));"), 1);
   assert.equal(sendsIn("import { page as publicPage } from '../../lib/publicpage.js';\nconst page = (t) => publicPage(null, t, '');"), 1);

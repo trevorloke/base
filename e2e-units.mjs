@@ -15,7 +15,8 @@
 //      and mid-rise are squares "6" and "24" with "Building" under them;
 //      13450A and 13450 are two pins. No tag covers a neighbour's mark.
 //   2  Tap 10388: "Doors at this house", Main pressed, "Basement suite · Not
-//      knocked"; the header reads "Ana Example / 10388 134 St".
+//      knocked"; the header reads "Ana Example / Main · 10388 134 St" (as
+//      People, search and the profile write the main door).
 //   3  No answer at Main → the one primary is "Next: Basement suite" → the
 //      header reads "Basement suite · 10388 134 St", Ben Example. 3b: a
 //      fresh phone (no walk list kept, nothing knocked on it) reads "Main ·
@@ -63,14 +64,22 @@
 //   BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory BASE_MAP_ALL=20 BASE_MAP_VIEW=20 BASE_MAP_DOTS=200 PORT=5525 node server/index.js &
 //   BASE=http://127.0.0.1:5525 BIG=1 SHOTS=/tmp/units-big node e2e-units.mjs
 //   (RED: the same server on a checkout of main, under its older setting names: RED=1 BASE=… node e2e-units.mjs)
-import { chromium } from 'playwright-core';
+// The BASE_PATH run (the house card and the walk list under a path, as
+// e2e-highrise's): ONLY=2,3,4 with BP set to the server's BASE_PATH.
+//   BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory BASE_PATH=/imaginesurrey PORT=5526 node server/index.js &
+//   BASE=http://127.0.0.1:5526 BP=/imaginesurrey ONLY=2,3,4 SHOTS=/tmp/units-bp node e2e-units.mjs
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 const ORIGIN = process.env.BASE || 'http://127.0.0.1:5524';
 const BIG = process.env.BIG === '1';
 const RED = process.env.RED === '1';
-const DESK = '/admin';
+// BP: the server's BASE_PATH (the BASE_PATH run): the desk under BP/desk,
+// the field under BP/field, the API under BP/api.
+const BP = process.env.BP || '';
+const FIELD = BP ? `${BP}/field` : '';
+const DESK = BP ? `${BP}/desk` : '/admin';
 const SHOTS = process.env.SHOTS || '/tmp/base-win-units';
 mkdirSync(SHOTS, { recursive: true });
 const ONLY = new Set(String(process.env.ONLY || (RED ? '1,2,4,6' : '')).split(',').map((x) => x.trim()).filter(Boolean));
@@ -103,10 +112,7 @@ const tiles = (ctx) => ctx.route(/tile\.openstreetmap\.org\/(\d+)\/(\d+)\/(\d+)\
   route.fulfill({ status: 200, contentType: 'image/svg+xml', body: tileSvg(+z, +x, +y) });
 });
 
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const helpers = (page, who) => {
   page.on('pageerror', (e) => errors.push(`[${who}] ${e.message}`));
@@ -120,8 +126,8 @@ const helpers = (page, who) => {
       let json = null;
       try { json = JSON.parse(raw); } catch { /* not json */ }
       return { status: r.status, json, raw };
-    }, [`/api${path}`, body]),
-    go: async (path, desk = !/vol/.test(who)) => { await page.goto(`${ORIGIN}${desk ? DESK : ''}${path}`, { waitUntil: 'domcontentloaded' }); await sleep(900); },
+    }, [`${BP}/api${path}`, body]),
+    go: async (path, desk = !/vol/.test(who)) => { await page.goto(`${ORIGIN}${desk ? DESK : FIELD}${path}`, { waitUntil: 'domcontentloaded' }); await sleep(900); },
   };
 };
 
@@ -410,7 +416,8 @@ const step2 = async (size, scheme) => {
   const label = await H.text('.door-switch__label');
   check(`2 ${size}${dark(scheme)}: tap 10388 → "Doors at this house", Main pressed, "Basement suite · Not knocked"`,
     label === 'Doors at this house' && sw.length === 2 && sw[0].on && sw[0].t === 'Main Not knocked' && !sw[1].on && sw[1].t === 'Basement suite Not knocked', `${label} · ${JSON.stringify(sw)}`);
-  check(`2 ${size}${dark(scheme)}: the header reads "Ana Example / 10388 134 St"`, /^Ana Example 10388 134 St\b/.test(head) && !/Basement suite/.test(head), head);
+  // (b12: the main door reads "Main · 10388 134 St", as People, search and the profile do.)
+  check(`2 ${size}${dark(scheme)}: the header reads "Ana Example / Main · 10388 134 St"`, /^Ana Example Main · 10388 134 St\b/.test(head) && !/Basement suite/.test(head), head);
   const card = await H.text('.door-card');
   // (Old: a pin is one door: no switch, and Ana and Ben are never on one card.)
   oldWay(`2 ${size}${dark(scheme)}: a pin at 10388 opens one door only: no door switch, Ana and Ben never on one card`, sw.length === 0 && card.includes('Ana Example') !== card.includes('Ben Example'), card.slice(0, 120));

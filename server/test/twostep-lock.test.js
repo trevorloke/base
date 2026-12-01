@@ -8,7 +8,7 @@
 // Joining another campaign and turning it off count the same.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb } from './helpers.js';
+import { freshDb, own } from './helpers.js';
 import { app } from '../index.js';
 import { getDb } from '../db/client.js';
 import { base32Decode, codeFails, hotp, totp, totpStep, LOCK_AFTER } from '../lib/twostep.js';
@@ -80,14 +80,14 @@ before(async () => {
   };
   rae = new Browser();
   const r = ok(await rae.post('/api/auth/signup', {
-    name: 'Rae Example', email: 'rae.lock@example.org', password: 'two-step-2026', workspaceName: 'Imagine Surrey', jurisdiction: 'bc-municipal',
+    name: 'Rae Example', email: own('rae.lock@example.org'), password: 'two-step-2026', workspaceName: 'Imagine Surrey', jurisdiction: 'bc-municipal',
   }));
-  team.rae = { b: rae, id: r.user.id, email: 'rae.lock@example.org' };
+  team.rae = { b: rae, id: r.user.id, email: own('rae.lock@example.org') };
   for (const [who, role] of [['max', 'manager'], ['sam', 'staff'], ['val', 'volunteer']]) {
-    const inv = ok(await rae.action('member.invite', { email: `${who}.lock@example.org`, role }));
+    const inv = ok(await rae.action('member.invite', { email: own(`${who}.lock@example.org`), role }));
     const b = new Browser();
     const j = ok(await b.post('/api/auth/join', { token: inv.joinUrl.split('/join/')[1], name: `${who[0].toUpperCase()}${who.slice(1)} Example`, password: 'two-step-2026' }));
-    team[who] = { b, id: j.user.id, email: `${who}.lock@example.org` };
+    team[who] = { b, id: j.user.id, email: own(`${who}.lock@example.org`) };
   }
   // Sam turns it on: the key and ten recovery codes.
   const s = ok(await team.sam.b.action('twostep.start'));
@@ -138,11 +138,11 @@ test('twenty wrong in a row lock the app’s codes: said, on the log, the person
   assert.deepEqual(ev.map((e) => [e.op, e.payload.locked, e.payload.wrong_codes, e.actor_id]), [['update', true, LOCK_AFTER, null]]);
   // Told: Sam, and each manager — once.
   const to = mails.filter((m) => /two-step/i.test(m.subject)).map((m) => m.to[0]).sort();
-  assert.deepEqual(to, ['max.lock@example.org', 'rae.lock@example.org', 'sam.lock@example.org']);
-  const toSam = mails.find((m) => m.to[0] === 'sam.lock@example.org');
+  assert.deepEqual(to, [own('max.lock@example.org'), own('rae.lock@example.org'), own('sam.lock@example.org')]);
+  const toSam = mails.find((m) => m.to[0] === own('sam.lock@example.org'));
   assert.match(toSam.text, /recovery code/);
   assert.match(toSam.text, /password/);
-  const toRae = mails.find((m) => m.to[0] === 'rae.lock@example.org');
+  const toRae = mails.find((m) => m.to[0] === own('rae.lock@example.org'));
   assert.match(toRae.text, /Sam Example/);
   assert.match(toRae.text, /Settings → Members/);
   assert.ok(!mails.some((m) => m.text.includes(sam.key) || /\b1000\d\d\b/.test(m.text)), 'nothing secret, no codes');
@@ -173,7 +173,7 @@ test('joining another campaign and turning it off count the same; locked, only a
   const db = await getDb();
   // Another campaign on this server invites Sam.
   const ida = new Browser();
-  ok(await ida.post('/api/auth/signup', { name: 'Ida Example', email: 'ida.lock@example.org', password: 'two-step-2026', workspaceName: 'Another Campaign' }));
+  ok(await ida.post('/api/auth/signup', { name: 'Ida Example', email: own('ida.lock@example.org'), password: 'two-step-2026', workspaceName: 'Another Campaign' }));
   const inv = ok(await ida.action('member.invite', { email: sam.email, role: 'volunteer' }));
   const token = inv.joinUrl.split('/join/')[1];
   codeFails.clear(`user:${sam.id}`);

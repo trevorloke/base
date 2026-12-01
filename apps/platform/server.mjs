@@ -20,6 +20,8 @@ import { wizardRoutes } from './wizard-routes.mjs';
 import { renderRoutes } from './render-routes.mjs';
 import { sharedRender } from './render-api.mjs';
 import { startPoller } from './poller.mjs';
+import { notesHeld, opsVersion } from './version.mjs';
+import { whatsNewPage } from './pages/whatsnew.mjs';
 
 const file = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 // The app's own look: its variables and shared classes, read once at start.
@@ -36,9 +38,14 @@ export const makeApp = ({ db, fetcher, render, waits } = {}) => {
   const app = new Hono();
   app.use('*', headers);
   // Any host: the platform's own health check (Render's), nothing else.
+  // commit, sha, startedAt: which build runs, since when (the same three
+  // /api/health gives on a campaign's server). release: the newest release
+  // note this checkout holds, by its name. env: which place this is
+  // (production, staging or local; version.mjs). All public already.
   app.get('/healthz', async (c) => {
     const ok = await dbAnswers(db);
-    return c.json({ ok, db: ok ? 'ok' : 'not reachable' }, ok ? 200 : 503);
+    const v = opsVersion();
+    return c.json({ ok, db: ok ? 'ok' : 'not reachable', env: v.env, commit: v.commit, sha: v.sha, startedAt: v.startedAt, release: v.release?.id ?? null }, ok ? 200 : 503);
   });
   app.use('*', hostSplit);
   for (const [path, [type, body]] of Object.entries(STATIC)) {
@@ -54,6 +61,8 @@ export const makeApp = ({ db, fetcher, render, waits } = {}) => {
   campaignRoutes(app, ctx);
   wizardRoutes(app, ctx);
   renderRoutes(app, ctx);
+  // What changed, release by release: where the version line's link goes.
+  app.get('/whats-new', (c) => c.html(String(whatsNewPage({ version: opsVersion(), releases: notesHeld().whatsnew?.releases || [] }))));
   app.get('/log', async (c) => {
     const before = /^\d{1,15}$/.test(c.req.query('before') || '') ? Number(c.req.query('before')) : null;
     const rows = await listLog(db, { before });

@@ -31,6 +31,8 @@ export const OPPONENTS_LINE = OPPONENTS.map((o) => `${o.code}:${o.name}:${o.labe
 
 // Kept for anything added later. None of these is seeded today: the
 // screens they would fill stay empty until someone wants them filled.
+// Each was web-searched as an exact phrase on 2026-11-29 and matched no
+// real person or organization (TESTING.md, "Staging's sample").
 export const RESERVED = Object.freeze({
   campaign: 'Sample Campaign',
   candidates: [{ name: 'Imogen Starrowby', office: 'City council' }, { name: 'Rafael Pendlemere', office: 'School board' }],
@@ -61,7 +63,11 @@ export const AREAS = [
 // data: its property addresses and business licences hold no number from
 // 9900 to 9999 on any of the 20 streets, and no street in the city has a
 // block numbered higher than 9300. Charles, Kitchener and Graveley also run
-// on in Burnaby, whose list was not checked; the address says Vancouver.
+// on in Burnaby, whose own list is still not checked: on 2026-11-29 neither
+// Burnaby's open data nor the B.C. Address Geocoder could be reached from
+// where this was worked on, and a web search found Burnaby house numbers on
+// those three streets only from the 3700s to the 7000s, none near 9900.
+// The address says Vancouver.
 export const HOUSE_FIRST = 9900;
 export const HOUSE_LAST = 9999;
 

@@ -1,0 +1,261 @@
+# Promote: the checklist
+
+How a release reaches clients. Nothing reaches a client until it has run on
+staging for a full day and you have approved it in GitHub. The rules are in
+`release-gate.json`; the gate that applies them is
+`scripts/release-gate.mjs`; Promote is `.github/workflows/promote.yml`.
+Undoing a release is in [ROLLBACK.md](ROLLBACK.md).
+
+## What Promote moves: four environments
+
+| Environment | Deploys from | Address | Who it is for |
+|---|---|---|---|
+| **Staging** (`base-win-staging`) | `main`, every push | `https://staging.base.win` | us: where a release soaks before Promote. `BASE_ENV=staging`, with the *Staging* badge |
+| **Demo** (`base-win-demo`) | `production` | `https://demo.base.win` | the public: the sample campaign the front page shows. `BASE_ENV=demo`, no badge |
+| **Production** (`base-win`, and one `base-win-<name>` per client) | `production` | `https://<client>.base.win` | each client's own campaign. `BASE_ENV=production` |
+| **Admin** (`base-platform`) | `production` | `https://ops.base.win` | base.win support: the control centre |
+
+Promote moves the `production` branch, and three of the four deploy from
+it: every client, the demo and the control centre change together, a few
+minutes after you approve. Staging does not move: it already runs the
+commit. The demo holds only the made-up sample, so a promote can never
+show a visitor a client's data; what it does show them is the new release,
+at the same moment clients get it. The map of all four is GOING-LIVE.md,
+section 0.
+
+## Once, before the first Promote (about 5 minutes)
+
+1. **Make the `production` environment, with you as the approver.**
+   GitHub → `trevorloke/base` → **Settings** → **Environments** →
+   **New environment** → name it `production` → **Configure environment**.
+   Tick **Required reviewers**, add yourself, and leave **Prevent
+   self-review** unticked (you start Promote and approve it yourself).
+   Under **Deployment branches and tags**, choose **Selected branches and
+   tags** → **Add deployment branch or tag rule** → `main` (so only
+   Promote run from `main` can reach this step). **Save protection rules**.
+   Until this exists, Promote refuses with these same words.
+2. **Only you approve.** Builder sessions act on GitHub with your identity,
+   so GitHub cannot tell them from you. A builder never presses Approve; you
+   do, in GitHub's own screen. A second reviewer (the contract developer)
+   can be added later, with "Prevent self-review" on then.
+3. **Staging's own address.** Render → `base-win-staging` → **Environment**:
+   set `BASE_PUBLIC_URL` to `https://staging.base.win`, and remove the same
+   setting under its older name if it is there. Until then the staging check prints it as one
+   `OWNER` line. It holds nothing up.
+
+## The demo's name (once, after the first Promote that carries it)
+
+`base-win-demo` deploys from `production`, so it runs the release clients
+run. Its own name, `BASE_ENV=demo`, is read only by the release that added
+it. On the release before, `demo` is not a name: the server is treated as
+production, and the sample campaign and the demo's sign-in turn off. So
+the demo keeps `BASE_ENV=staging` until that release is promoted, and the
+order is:
+
+1. Promote, as every week. Open `https://demo.base.win/api/health`: its
+   `commit` is the new one, and `env` still reads `staging`.
+2. Render → `base-win-demo` → **Environment**: change `BASE_ENV` from
+   `staging` to `demo`, and save. Render deploys it again by itself.
+3. Change the same line in `render.yaml` (the `base-win-demo` block:
+   `BASE_ENV`, `value: demo`), in a pull request. Until this merges, a
+   Blueprint sync would write `staging` back; that is safe (both names hold
+   the sample), and the badge would show again.
+4. Confirm: `https://demo.base.win/api/health` says `"env":"demo"`, and
+   `https://demo.base.win/api/auth/demo` still signs you in as the sample
+   campaign's manager, with no *Staging* badge beside the campaign's name.
+
+Never change it before the promote: on the older release it turns the
+sample and the demo's sign-in off. If it was changed too early, change it
+back to `staging`; nothing is lost, the sample is still in the demo's
+database.
+
+The same in reverse: if `base-win-demo` is ever rolled back in Render to a
+release from before this one ([ROLLBACK.md](ROLLBACK.md)), set its
+`BASE_ENV` back to `staging` first.
+
+## What Promote checks
+
+Promote works out one commit, by default **the one staging runs now**
+(not main's newest), and refuses unless all of these hold:
+
+| Check | What it means | Can you override it? |
+|---|---|---|
+| On main | The commit is on `main` | No |
+| Fast-forward | `production` can move straight to it; nothing on production is ever rewritten | No |
+| Tests | Check `base-win` passed on it | No |
+| Staging runs it | staging.base.win reports that exact commit, healthy | No |
+| 24 hours on staging | It has been live on staging at least 24 hours, with no other commit in between | Shorter with `soak_hours` (never below 1) and a reason |
+| Walk-through | The browser walk of the live staging site passed on it (status `staging-suite`) | No |
+| Staging check | The staging check passed on it (status `staging-check`) | Only findings a visitor or a setting can cause (`accept: check-findings`), with a reason. Code findings: never |
+| Risk classes | A `risk:data` change goes out Monday to Wednesday only | The weekday: never. Two such changes, or no timing in the PR: `accept: class` with a reason. A change reverted later in the same release does not count; a `risk:data` label set by hand is removed from its PR |
+| Release note | A new `docs/releases/<date>.md` is in the release | No |
+| Window | Not after 12:00 on Friday, a weekend, or Dec 19 to Jan 4 | `accept: when` with a reason |
+| Your approval | GitHub waits for you on the `production` environment | No |
+
+Shown in the report but not required yet: the browser test jobs (required
+from W3, once they have been green three nights running), new features
+shipping off (W2) and the demo (W7). Each joins by a one-line change to
+`require` in `release-gate.json`, in a pull request.
+
+A commit that differs from staging's only in documents (`*.md`, `docs/`,
+but not `docs/releases/`) keeps the time on staging running.
+
+## The release note
+
+`docs/releases/<yyyy-mm-dd>.md`, the Friday's date (an urgent fix:
+`<yyyy-mm-dd>-fix.md`, fixes only, in the fix's own pull request; a second
+urgent fix that day: `<yyyy-mm-dd>-fix-2.md`). It starts with a `json` block; the rest
+is the longer public words.
+
+````md
+```json
+{
+  "release": "2026-12-04",
+  "items": [
+    { "kind": "fix", "text": "Path to win shows its numbers again." },
+    { "kind": "change", "text": "Subscribers shows people who left a list." }
+  ],
+  "next": [ { "text": "STOP and other opt-out words in 17 languages are honoured." } ],
+  "ok": "The Subscribers change was announced by note on Nov 30"
+}
+```
+
+Longer words …
+````
+
+Each `text` is one line of 90 characters or fewer. `kind` is `fix`, `new`
+(names its `feature`) or `change`. `ok` is your written OK for an exception,
+or `null`. The note merges as the last merge before Wednesday 15:00.
+
+**Where the items come from.** A pull request that a client or a tester
+would notice adds one small file, `shared/whatsnew-next/<branch>.json`: a
+list of items in the shape above (the folder's README has the rule). Staging
+lists these under "Upcoming changes"; a client's server never shows them.
+On Wednesday:
+
+```
+node scripts/whatsnew-build.mjs --cut 2026-12-11
+```
+
+writes `docs/releases/2026-12-11.md` from those files (fixes, then new, then
+changes), deletes them, rebuilds `shared/whatsnew.json`, and lists the
+merges since the last note that brought no file, so nothing ships unsaid.
+Then trim the words, add `showFrom`, `next` and `ok`, write the longer words
+under the block, and run `node scripts/whatsnew-build.mjs` once more.
+`npm test` fails while `shared/whatsnew.json` is stale. Nothing but notes
+sits in `docs/releases/`: Promote reads every file there as one.
+
+**The line at the foot of every page** names the version, which is the
+newest note's file name with the short commit: `Version 2026-12-04
+(754770c)`. An urgent fix reads `2026-12-08 fix`. The tag Promote makes
+(`release-<day of Promote>`) is a separate name. A client's server always
+says the newest note it holds. So does the demo, whose line reads as a
+client's does (set up as `demo`, or following the `production` branch under
+staging's name as it does today): after Promote it runs what every client
+runs, and shows nothing unreleased. Staging says "Not
+yet released" while it holds a file in `shared/whatsnew-next/`, and a build
+that is not released says since when that place has run it ("On staging
+since Dec 1, 2026", the day where the reader is). A release that reaches
+clients before its own day (an urgent fix promotes main with Friday's note
+already in it) reads "Release day Dec 4, 2026" until that day, never
+"Updated" with a day still to come.
+
+## Every week
+
+**Wednesday, before 15:00 (Vancouver):**
+- [ ] The release note is the last merge before the cut-off.
+- [ ] After 15:00 nothing but documents merges to `main` until Friday's
+      Promote is approved, so staging keeps running this week's commit.
+
+**Friday morning, before you press anything (about 30 minutes):**
+- [ ] Open staging.base.win and look at each item in the release note.
+- [ ] The issue list: no open `staging-check` or `staging-suite` issue you
+      have not read.
+- [ ] Imagine Surrey: at most 2 visible items this week through February,
+      besides fixes.
+
+**Friday, before 12:00:**
+- [ ] Actions → **Promote to production** → **Run workflow**. Leave `ref`
+      blank. Tick `dry_run` if you want to see the report first; a dry run
+      promotes nothing.
+- [ ] Read the report in the run's summary. Every line is ✓, or you know
+      why not and have written a reason.
+- [ ] Approve: the yellow **Review deployments** button → tick
+      `production` → **Approve and deploy**. Promote checks everything again
+      on the same commit, moves production, and tags it `release-<date>`.
+      Approve before 12:00: the check after your approval refuses after
+      Friday noon. If you will be later, start Promote with `accept: when`
+      and a reason.
+- [ ] Not approving after all? **Review deployments** → **Reject**. A run
+      left waiting holds the next Promote's approval step behind it.
+- [ ] 30 minutes later: Imagine Surrey's desk and
+      `https://imaginesurrey.base.win/api/health` (its `commit` is the new
+      one). Nothing red.
+- [ ] The demo moved with it: `https://demo.base.win/api/health` shows the
+      same `commit`, and base.win's front page still opens the demo signed
+      in.
+
+**Never:**
+- Promote after Friday noon, on a weekend, or from Dec 19 to Jan 4, except
+  an urgent fix with a written reason.
+- Promote a `risk:data` change on a Thursday or Friday.
+- Let a builder session approve a deployment.
+- Promote with a soak below 1 hour. Promote refuses it.
+
+## An urgent fix (any day)
+
+1. The fix merges with a test that failed first, and CI passes. The same
+   pull request adds `docs/releases/<yyyy-mm-dd>-fix.md` (fixes only;
+   `-fix-2.md` for a second one that day). With the fix's own file in
+   `shared/whatsnew-next/`, `node scripts/whatsnew-build.mjs --cut
+   <yyyy-mm-dd>-fix --only <its name>` writes it and leaves the week's
+   other files on the list. Promote needs a release note it
+   has not shipped, and a note merged later is new code to staging: it
+   would start the hour again.
+2. Staging picks it up; the walk-through and the check pass. Wait at least
+   1 hour.
+3. Promote with `soak_hours` `1`, `accept` `when` if it is outside hours,
+   and a reason, for example "Path to win blank for managers since this
+   morning's release". The reason is public: no client names.
+
+A `risk:data` change still waiting for its Tuesday holds every Promote
+from Thursday to Sunday, an urgent fix too. Revert it in the fix's pull
+request (it goes again through the next Tuesday lane), or use
+[ROLLBACK.md](ROLLBACK.md) step 1.
+
+There is no separate hotfix switch: an urgent fix is `soak_hours: 1` plus
+a reason. The reason is kept in the release tag and the run's summary.
+
+## When Promote refuses
+
+The report says why, in one line per check, and what to do. The usual ones:
+
+- **"On staging for 3 h 05 m; needs 24 h"**: wait until the time it names,
+  or set `soak_hours` (at least 1) with a reason.
+- **"The staging check found code 0 · content 1 …"**: a visitor's typing or
+  a sample count. Read the issue; if it is that, `accept: check-findings`
+  with a reason.
+- **"Staging runs <x>, not <y>"**: something merged after the commit you
+  named. Leave `ref` blank to promote what staging runs.
+- **"GitHub has no production environment yet"**: step 1 above.
+- **"The staging walk-through failed: Staging did not deploy …"**: Render
+  was slow. The catch-up walks it again within 15 minutes; or Actions →
+  Staging suite → Run workflow.
+- **"No new release note since production"**: the release note is missing
+  from the release itself (for an urgent fix, its `-fix.md`).
+
+## The first runs (W1), recorded here
+
+Done once before the gate is trusted (GATE.md 8.3):
+
+1. A dry run against today's staging; the report is right line by line.
+2. The refusals on purpose: within 1 hour of a merge without an override;
+   `ref` set to main's tip while staging still builds; `accept: ci`.
+3. The first real Promote through the gate.
+4. A rehearsed rollback on staging: Render → base-win-staging → Rollback to
+   the previous deploy; the watcher records the older commit and the gate
+   refuses the newer one; then redeploy the latest. Staging only, never a
+   client.
+
+History:
+- (none yet)

@@ -6,7 +6,7 @@
 // answered; and at a site's root (no BASE_PATH) nothing changes.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb } from './helpers.js';
+import { freshDb, own } from './helpers.js';
 import { app } from '../index.js';
 import { basePath, mountAt, rewriters, here, shortAddress } from '../lib/mount.js';
 
@@ -61,7 +61,7 @@ test('the client’s path alone opens the field app; /admin goes to /desk; an ol
 test('signing in: the cookie is kept to the client’s path, and works there', async () => {
   const res = await call(`${B}/api/auth/signup`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name: 'Marco Manager', email: 'marco@example.org', password: 'surrey-forward-2026', workspaceName: 'Imagine Surrey', jurisdiction: 'bc-municipal' }),
+    body: JSON.stringify({ name: 'Marco Manager', email: own('marco@example.org'), password: 'surrey-forward-2026', workspaceName: 'Imagine Surrey', jurisdiction: 'bc-municipal' }),
   });
   assert.equal(res.status, 201, await res.clone().text());
   const set = res.headers.getSetCookie();
@@ -70,7 +70,7 @@ test('signing in: the cookie is kept to the client’s path, and works there', a
   cookie = set.map((c) => c.split(';')[0]).join('; ');
   const old = await call('/api/auth/signup', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name: 'Old Address', email: 'old@example.org', password: 'surrey-forward-2026', workspaceName: 'Old', jurisdiction: 'bc-municipal' }),
+    body: JSON.stringify({ name: 'Old Address', email: own('old@example.org'), password: 'surrey-forward-2026', workspaceName: 'Old', jurisdiction: 'bc-municipal' }),
   });
   if (old.status === 201) assert.ok(old.headers.getSetCookie().every((c) => /Path=\/(;|$)/i.test(c)), 'at the old address the cookie is the site’s, as before');
   const me = await call(`${B}/api/auth/me`, { headers: { cookie } });

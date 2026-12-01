@@ -53,9 +53,11 @@ export const FAMILIES = Object.freeze({
 // Calls' Phone/Text choice (pages/People.jsx).
 export const OWN_CARRY = Object.freeze(['outbox:v2', 'outbox:v1', 'outbox', 'calls.channel:']);
 // New under NS, with no older form under OLD_NS: this tab's Calls and profile
-// choices (gone when the tab closes, so nothing to carry), and an event name
-// (components/ShareLocation.js — nothing kept).
-export const NEW_ONLY = Object.freeze(['calls.done', 'person.channel', 'share']);
+// choices (gone when the tab closes, so nothing to carry), an event name
+// (components/ShareLocation.js — nothing kept), and the version line's last
+// answer (components/Fineprint.jsx — made after the rename, and only ever
+// read back by the build that kept it).
+export const NEW_ONLY = Object.freeze(['calls.done', 'person.channel', 'share', 'version:v1']);
 
 const ALL = [...FAMILIES.exact, ...FAMILIES.prefix];
 const inFamily = (rest) => FAMILIES.exact.includes(rest) || FAMILIES.prefix.some((p) => rest.startsWith(p));

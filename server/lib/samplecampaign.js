@@ -1,5 +1,6 @@
-// The sample campaign (staging only): a made-up campaign in Vancouver for
-// the demo on the base.win website (lib/demo.js). Nobody in it is real:
+// The sample campaign (staging and demo only): a made-up campaign in
+// Vancouver for the demo on the base.win website (lib/demo.js) and for
+// trying changes on staging. Nobody in it is real:
 // every name comes from lib/samplecast.js, where each was made up for it;
 // the emails are example.org, the phones are in the 555-01xx range kept for
 // fiction, and the house numbers (9900-9999) exist on none of these
@@ -16,11 +17,15 @@
 //                               hasn't seen, EVERYTHING in the database is
 //                               dropped first, and the sample is made in its
 //                               place. The same word again does nothing.
-// Both are read only where BASE_ENV is exactly "staging": a client's
-// production server never makes a sample and never drops anything.
+// Both are read only where BASE_ENV is exactly "staging" or "demo"
+// (lib/envname.js SAMPLE_ENVS): a client's production server never makes a
+// sample and never drops anything. Below, "staging" means either of the
+// two: each has its own database and its own sample.
+// Its five shifts are kept ahead at start and every hour after
+// (rollSampleShifts, at the end of this file), on a sample server only.
 //
 // Made again by itself only when every one of these holds (the guards):
-//   G1, G2  BASE_ENV is exactly staging and BASE_SAMPLE is vancouver
+//   G1, G2  BASE_ENV is exactly staging or demo, and BASE_SAMPLE is vancouver
 //           (sampleWanted; checked before the database is even asked for)
 //   G3      BASE_DEMO_EMAIL is set (lib/demo.js: '' on production)
 //   G4      the sample recorded is older than this code's, or failed, or
@@ -33,14 +38,15 @@ import { setting } from '@base-win/shared/old-names';
 import { randomBytes } from 'node:crypto';
 import { bootstrap } from '../db/schema.js';
 import { getDb } from '../db/client.js';
+import { runAction } from './events.js';
 import { SESSION_COOKIE } from './auth.js';
 import { demoEmail } from './demo.js';
 import { orgName } from './org.js';
+import { onSampleEnv, envName } from './envname.js';
 import { SIGNUP_LOCK } from './setup.js';
 import { AREAS, FIRST_NAMES, SURNAMES, TAGS, SHIFTS, SEGMENTS, HOUSE_FIRST, HOUSE_LAST, OPPONENTS } from './samplecast.js';
 
-const onStaging = () => String(setting('BASE_ENV') || '').trim() === 'staging';
-export const sampleWanted = () => onStaging() && String(setting('BASE_SAMPLE') || '').trim().toLowerCase() === 'vancouver';
+export const sampleWanted = () => onSampleEnv() && String(setting('BASE_SAMPLE') || '').trim().toLowerCase() === 'vancouver';
 const resetWord = () => (sampleWanted() ? String(setting('BASE_SAMPLE_RESET') || '').trim().slice(0, 100) : '');
 
 // What the sample holds, as a number. Raise it by one whenever that
@@ -121,6 +127,13 @@ export const samplePeople = (n = 320) => {
   return out;
 };
 
+// A sample shift's two hours, `days` from now at `hour` (UTC): always ahead.
+const DAY = 86400_000;
+const shiftTimes = (days, hour, now = Date.now()) => {
+  const at = (h) => { const d = new Date(now + days * DAY); d.setUTCHours(h, 0, 0, 0); return d.toISOString(); };
+  return { starts_at: at(hour), ends_at: at(hour + 2) };
+};
+
 // ── Starting over ──
 // The words this database has seen are kept outside the schema that is
 // dropped, so a deploy with the same word never drops it twice.
@@ -130,7 +143,7 @@ export const resetIfAsked = async (db, log = console.log) => {
   await db.query('create schema if not exists sample_meta');
   await db.query('create table if not exists sample_meta.resets (word text primary key, at timestamptz not null default now())');
   if ((await db.query('select 1 from sample_meta.resets where word = $1', [word])).rows[0]) return false;
-  log('sample: a new reset word on staging — dropping everything in the database');
+  log(`sample: a new reset word on ${envName()} — dropping everything in the database`);
   await db.query('drop schema public cascade');
   await db.query('create schema public');
   await bootstrap(db);
@@ -241,11 +254,9 @@ const makeSample = async (app, log, n, email) => {
     if (knock) await act('contact.log', { person_id: id, channel: 'door', ...knock }, 'knocks');
     if (gift) await act('gift.log', { person_id: id, amount_cents: gift, date: new Date().toISOString().slice(0, 10), method: 'card' }, 'gifts');
   }
-  const day = 86400_000;
-  const at = (days, hour) => { const d = new Date(Date.now() + days * day); d.setUTCHours(hour, 0, 0, 0); return d.toISOString(); };
   // Evening and weekend shifts on Vancouver's clock, as UTC hours.
   for (const [title, location, days, hour] of SHIFTS) {
-    await act('shift.create', { title, location, starts_at: at(days, hour), ends_at: at(days, hour + 2), capacity: 8 }, 'shifts');
+    await act('shift.create', { title, location, ...shiftTimes(days, hour), capacity: 8 }, 'shifts');
   }
   log(`sample: made ${JSON.stringify(made)}`);
   return made;
@@ -358,4 +369,72 @@ export const seedSample = async (app, log = console.log, n = 320, { later = late
   if (made.failed) log(`sample: ${made.failed} of its steps failed; it stays as made`);
   await db.query("update sample_meta.made set state = 'made', version = $1, attempts = 0, at = now() where id = 1", [SAMPLE_VERSION]);
   return made;
+};
+
+// ── Keeping its shifts ahead ──
+// The sample's five shifts (samplecast.js SHIFTS) are 1 to 5 days ahead
+// when it is made, and the shifts list shows only those not yet over, so
+// without this the demo, and the daily staging check that wants five,
+// would run out of shifts within days. At start and every hour after
+// (server/index.js), each of the five that is over moves to its own place
+// in the coming days (the same days and hour as when it was made), through
+// shift.update, on the log like any write; one the sample no longer has (a
+// visitor called it off) is made again. A sample shift is one with the
+// cast's title and place; anything else is a visitor's and is left alone.
+// Only where the sample is made (G1, G2, G3), it was made for this demo
+// email and is not being made again, and the database is the demo
+// account's alone (G5): never on a client's server.
+// → { moved, made }, or null when nothing was looked at.
+export const rollSampleShifts = async (log = console.log) => {
+  if (!sampleWanted()) return null;
+  const email = demoEmail();
+  if (!email) return null;
+  const db = await getDb();
+  let row;
+  try { row = await readMade(db); } catch { return null; } // no sample_meta: no sample
+  if (!row || row.state !== 'made' || row.email !== email) return null;
+  if (!(await demoOwnsIt(db, email))) return null;
+  const ws = (await db.query('select * from workspaces order by created_at, id limit 1')).rows[0];
+  const user = (await db.query('select id from users where lower(email) = $1', [email.toLowerCase()])).rows[0];
+  if (!ws || !user) return null;
+  const { ACTIONS } = await import('../actions/index.js');
+  const settings = typeof ws.settings === 'string' ? JSON.parse(ws.settings) : ws.settings;
+  const ctx = { workspaceId: ws.id, workspace: { ...ws, settings }, user: { id: user.id }, role: 'manager', perms: null };
+  const write = (name, input) => runAction(db, { workspaceId: ws.id, actorId: user.id, action: name },
+    (tx, emit) => ACTIONS[name].handler(tx, ctx, input, emit));
+  const out = { moved: 0, made: 0 };
+  for (const [title, location, days, hour] of SHIFTS) {
+    const rows = (await db.query(
+      `select id, coalesce(ends_at, starts_at) > now() as ahead from shifts
+        where workspace_id = $1 and deleted_at is null and title = $2 and location = $3
+        order by starts_at desc, id`,
+      [ws.id, title, location],
+    )).rows;
+    if (rows.some((r) => r.ahead)) continue;
+    try {
+      if (rows[0]) {
+        await write('shift.update', { id: rows[0].id, ...shiftTimes(days, hour) });
+        out.moved += 1;
+      } else {
+        await write('shift.create', { title, location, ...shiftTimes(days, hour), capacity: 8 });
+        out.made += 1;
+      }
+    } catch (e) { log(`sample: moving the shift “${title}” forward failed: ${e.message}`); }
+  }
+  if (out.moved || out.made) log(`sample: shifts kept ahead ${JSON.stringify(out)}`);
+  return out;
+};
+
+// At start and every hour after, on staging's sample server only. One per
+// process. `every` is for the tests: (fn, ms) → a stop function.
+const HOUR = 3600_000;
+const everyDefault = (fn, ms) => { const t = setInterval(fn, ms); t.unref?.(); return () => clearInterval(t); };
+let rolling = null;
+export const startSampleShifts = (log = console.log, { every = everyDefault } = {}) => {
+  if (!sampleWanted()) return null;
+  if (rolling) return rolling;
+  const fn = () => rollSampleShifts(log).catch((e) => { log(`sample: keeping the shifts ahead failed: ${e.message}`); return null; });
+  const stop = every(fn, HOUR);
+  rolling = { fn, first: fn(), stop: () => { if (typeof stop === 'function') stop(); rolling = null; } };
+  return rolling;
 };

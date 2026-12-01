@@ -17,6 +17,10 @@
 //   RENDER_SERVICE_ID     Render sets it on every service: this service's own id there
 //   OPS_RENDER_API        tests only: a stand-in for Render's API on 127.0.0.1 (needs
 //                         OPS_ALLOW_LOCAL=1; ignored on Render, where RENDER is set)
+//   RENDER_GIT_COMMIT     Render sets it on every service: the commit this deploy runs (GIT_COMMIT
+//                         elsewhere); the version line and /healthz say its first 7 characters
+//   RENDER_GIT_BRANCH     Render sets it on every service: the branch this deploy follows. `main`
+//                         is the staging copy; any other branch is released (version.mjs)
 const env = process.env;
 
 // A client's public address, with {name} where its short name goes. A
@@ -66,4 +70,6 @@ export const cfg = () => ({
   render: Boolean(keyValue()),   // a Render key is set (never the key itself)
   ownService: ownService(),
   renderApi: renderApi(),        // '' means Render's own API
+  gitCommit: String(env.RENDER_GIT_COMMIT || env.GIT_COMMIT || '').trim(),
+  gitBranch: String(env.RENDER_GIT_BRANCH || '').trim(),
 });

@@ -24,7 +24,7 @@
 // each.
 //
 //   PORT=4180 SHOTS=/tmp/brand node e2e-brand.mjs     (uses PORT and PORT+1)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { bothNames } from './shared/old-names.js';
@@ -56,7 +56,7 @@ const start = async (port, env) => {
 const stopAll = () => { for (const s of servers) s.kill(); };
 process.on('exit', stopAll);
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const tag = Date.now().toString(36);
 const visibleText = (page) => page.evaluate(() => document.body.innerText);

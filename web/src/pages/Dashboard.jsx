@@ -28,6 +28,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import L from 'leaflet';
+import { removeMap } from '../components/mapGone.js';
 import 'leaflet/dist/leaflet.css';
 import { apiGet, initials } from '../api.js';
 import { DEFAULT_TILES, openHome, safeAttribution, useHomeView } from '../components/tiles.js';
@@ -371,7 +372,7 @@ function Field({ d, tiles, sel, onSel, period }) {
       ro = new ResizeObserver(() => { map.invalidateSize(); if (!selRef.current && !movedRef.current) fitCity(map); });
       ro.observe(el);
     }
-    return () => { ro?.disconnect(); map.remove(); mapRef.current = null; layersRef.current = null; };
+    return () => { ro?.disconnect(); removeMap(map); mapRef.current = null; layersRef.current = null; };
   }, []);
   useEffect(() => {
     const map = mapRef.current;

@@ -387,6 +387,8 @@ ${[...people.values()].map((p) => `<p><a class="acct" data-sub="${esc(p.sub)}" h
       return json(res, 500, { error: String(e.message) });
     }
   });
+  // Idle connections are the client's to close (as with the real service): see fake-translate.js.
+  server.keepAliveTimeout = 0;
   await new Promise((r) => server.listen(port, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}`;
 

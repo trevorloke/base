@@ -32,6 +32,7 @@ centre is `https://ops.base.win`, and `https://base.win` is the front page.
 | `PLATFORM_SIGNING_KEY` | made by Render; opens desks. Its public half is each campaign’s `BASE_PLATFORM_PUBKEY` (see **base.win’s key**). `old,new` while changing; the first signs. | `generateValue` |
 | `RENDER_API_KEY` | optional: a Render key, pasted in Render and nowhere else. It turns on the **Render** page. A value with a space in it, or under 20 or over 200 characters, counts as none. | `sync: false` |
 | `RENDER_SERVICE_ID` | set by Render on every service: this service’s own id there. Nothing can target it. | not listed |
+| `RENDER_GIT_COMMIT`, `RENDER_GIT_BRANCH` | set by Render on every service: the commit this deploy runs and the branch it follows. The line at the foot of every page says the version from them (branch `main` is the staging copy and says “Not yet released”; any other branch is released), and `/healthz` shows `commit`, `sha`, `startedAt`, `release` and `env`. | not listed |
 | `OPS_PUBLIC_TEMPLATE`, `OPS_INSECURE_COOKIES`, `OPS_ALLOW_LOCAL`, `OPS_RENDER_API` | tests only | not listed |
 
 ## First time

@@ -64,11 +64,15 @@ const ROWS = [
 ];
 // 1203 written two ways is one door; the tower, the walk-up and B's four are buildings.
 const WANT = { doors: 19, buildings: 3, houses: 2, stale: 0 };
-const LINES = [
-  'Located doors: 19',
-  'Buildings: 3',
-  'Houses with a suite: 2',
-  'Rows still being worked out: 0',
+// What a run before this one left on the same database (test:pg --twice):
+// the script counts the whole database, so this run's rows count on top.
+let was = { doors: 0, buildings: 0, houses: 0, stale: 0 };
+const total = () => Object.fromEntries(Object.entries(WANT).map(([k, n]) => [k, n + was[k]]));
+const lines = (c) => [
+  `Located doors: ${c.doors}`,
+  `Buildings: ${c.buildings}`,
+  `Houses with a suite: ${c.houses}`,
+  `Rows still being worked out: ${c.stale}`,
 ];
 
 const seed = async (q) => {
@@ -92,20 +96,21 @@ const picture = async (q) => ({
 
 before(async () => {
   db = await freshDb();
+  was = await hrCounts((sql, params) => db.query(sql, params));
   await seed((sql, params) => db.query(sql, params));
 });
 
 test('before the server has worked the rows out, line 4 says how many are left', async () => {
   const got = await hrCounts((sql, params) => db.query(sql, params));
   const live = ROWS.filter((r) => !r[4]).length;
-  assert.equal(got.stale, live);
+  assert.equal(got.stale, live + was.stale);
   assert.ok(doorsMod, 'server/lib/doors.js');
   await doorsMod.fillDoorParts(db);
 });
 
 test('the four counts over made-up rows', async () => {
   const got = await hrCounts((sql, params) => db.query(sql, params));
-  assert.deepEqual(got, WANT);
+  assert.deepEqual(got, total());
 });
 
 test('the counts agree with the map’s own code over the same rows', async () => {
@@ -171,7 +176,7 @@ test('run as the owner runs it: four lines, only reads, nothing changed', async 
     await main({ url: 'memory', out: (line) => out.push(line), connect: async () => spy(client) });
     assert.deepEqual(await picture((sql, params) => db.query(sql, params)), before);
   }
-  assert.deepEqual(out, LINES);
+  assert.deepEqual(out, lines(total()));
   assert.match(sent[0], /^begin transaction isolation level repeatable read read only$/i);
   assert.equal(sent.at(-1), 'rollback');
   for (const sql of sent.slice(1, -1)) assert.match(sql, /^(set local |select )/i, sql);

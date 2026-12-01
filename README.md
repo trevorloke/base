@@ -9,10 +9,12 @@ README); the website is one of the desk's areas, like People or Donations
 Each client runs on its own server and database, at its own address,
 `https://<client>.base.win` (Imagine Surrey: `https://imaginesurrey.base.win`):
 the volunteers' app at `/`, the office at `/admin/` and the campaign's
-public website under `/site/`. There are three environments — one shared
-staging (`https://staging.base.win`), each client's production, and the
+public website under `/site/`. There are four environments — one shared
+staging (`https://staging.base.win`, internal: every push to `main`), the
+public demo (`https://demo.base.win`), each client's production, and the
 control centre (`https://ops.base.win`) — and `https://base.win` is the
-front page; the one map of them is [GOING-LIVE.md](GOING-LIVE.md), section 0.
+front page, which shows the demo; the one map of them is
+[GOING-LIVE.md](GOING-LIVE.md), section 0.
 Settings are named `BASE_*` (*Run*, below). Servers set up before 2026-12
 may still have older names for these; they keep working, and Settings →
 Services lists any to rename. Nothing deployed moves: the database, the
@@ -86,6 +88,10 @@ set up). `BASE_OPEN_SIGNUP=1` keeps it open — the test
 suite sets it, since tests make several workspaces to check they stay
 apart. `BASE_ENV=staging` puts a *Staging* badge on every screen and
 in `/api/health`, so a test environment is never mistaken for the real one.
+`BASE_ENV=demo` is the public demo: the same made-up sample campaign and
+the same rules as staging, said at `/api/health`, with no badge on screen.
+The demo's service keeps `staging` until the release that reads `demo` is
+promoted (docs/PROMOTE.md, *The demo's name*).
 
 Managers reach **Admin** from the account menu (their initials):
 - **Members**: invite volunteers and staff by email (or copy the join link
@@ -387,7 +393,7 @@ than a week after they came off is refused. Contacts are door, phone, text or
   ($3K+/yr or $250+/mo) — derived from real gifts, never self-declared.
 - **Volunteer roles** (20): driver, scrutineer (+voting place), runner, poll
   greeter (+voting place), doorknocking, mainstreeting, phoning, data entry,
-  event hosting, zone house captain, hi-rise building captain (+building),
+  event hosting, zone house captain, building captain (+building),
   food, translation (+language), burmashave, community committee (+area),
   policy, administration, candidate aide, social media team,
   photography / videography.
@@ -978,6 +984,13 @@ public pages are the ones every email needs, no login:
 - `/bu/:recipientId` — unsubscribe from an email blast to a list (the
   address is marked do-not-email everywhere)
 - `/lu/:runId` — unsubscribe from a ladder's emails
+
+Both take the address off the newsletter list. An address that was never
+on the list gets a list row that says *unsubscribed* (the hold,
+`server/lib/listhold.js`), as a website unsubscribe does: a record imported
+or added later with that address gets no list email, newsletter or ladder
+email, and the desk's *Add* says only they can rejoin. The page says the
+same whether or not they were on file.
 - `/r/:token` — a donation receipt
 - `POST /stripe/webhook` — Stripe's payment events, signed (INTEGRATIONS.md,
   *Online payments — Stripe*)
@@ -1163,7 +1176,8 @@ Website → Settings, as far as they are set.
 **Emails and texts to a list.** Outreach → Email → *Write an email*, *To* a list, sends to a
 list (Lists: a saved filter or a hand-picked list): everyone on it who may
 be emailed (below), each copy with its own unsubscribe link
-(`/bu/<recipient>`, which tags the address do-not-email). Outreach →
+(`/bu/<recipient>`, which tags the address do-not-email and holds it off
+the newsletter list). Outreach →
 Texting sends one text to everyone on a list who may be texted, through
 the campaign's Twilio number, by the one-to-one rules: the campaign named
 in the text; "Reply STOP to opt out" on each; inside quiet
@@ -1459,9 +1473,12 @@ far-out picture of a rated city list is a megabyte of numbers, about a
 fifth of that over the wire. Choose the provider before election week:
 [GOING-LIVE.md](GOING-LIVE.md), section 5.
 
-**Buildings.** *A building with 4 or more units is one square on the map;
-tap it, then its units* (the release note's line). An address with 4 or more units (a tower, a walk-up, a
-townhouse complex) is one building, worked out when it is read
+**Buildings.** *A building with 3 or more units is one square on the map;
+tap it, then its units.* An address with 3 or more numbered or lettered
+units (a tower, a walk-up, a townhouse complex, a triplex) is one
+building; suite words (Main, Basement suite) never count, and 2 lettered
+or numbered doors with no main door (A-/B-) are a house with Suite A and
+Suite B. A building is worked out when it is read
 (`shared/buildings.js`), never stored: a door is still address + unit. Walk
 lists take a building floor by floor (201, 202, … Penthouse, then the other
 units), whether the unit is in its own column or written in front of the
@@ -1650,7 +1667,7 @@ One campaign has a set-up of its own, turned on by
 `#ffc72c` as the second colour, Imagine Surrey's wordmark as the logo,
 training called *ImagineU*, and the rest of *One campaign's own set-up*
 (below). One exception keeps a server from changing under its campaign: a
-server that is not staging and is named exactly `Imagine Surrey`
+server that is not staging or the demo and is named exactly `Imagine Surrey`
 (`BASE_ORG_NAME`) still gets that set-up with no brand line, and its log
 says to add the line.
 
@@ -1834,11 +1851,11 @@ keep working, and Settings → Services lists any to rename.
 | `BASE_TZ` | the campaign's time zone (shifts, receipts, quiet hours, the campaign's day) | `America/Vancouver` |
 | `BASE_CITY` | the city new addresses default to | none (Imagine Surrey's set-up: `Surrey`) |
 | `BASE_PROVINCE` | two letters, for geocoding | `BC` |
-| `BASE_GEO_BOUNDS` | `lat,lng\|lat,lng`, the box address lookups and suggestions are kept to (BC, Google, Nominatim), and where maps open | none: lookups are not kept to a box, maps open wide and the map's check says *Map area: Not set* (Imagine Surrey's set-up: a box around Surrey) |
+| `BASE_GEO_BOUNDS` | `lat,lng\|lat,lng`, the box address lookups and suggestions are kept to (BC, Google, Nominatim), and where maps open (at its middle, as close as fits the whole box: a city opens at zoom 11) | none: lookups are not kept to a box, maps open wide and the map's check says *Map area: Not set* (Imagine Surrey's set-up: a box around Surrey) |
 | `BASE_SLATES` | `code:Label,code:Label` — the slates a gift can go to, each its own annual limit | `council:City council,school_board:School board` |
 | `BASE_CANDIDATES` | `4D:Name:Label;4B:Name` — the opposed candidates a new rating scale starts with (the desk edits them after), or `none` for no opponents | nobody (Imagine Surrey's set-up: its five) |
-| `BASE_ENV` | `production` or `staging` — said on screen and at `/api/health` | `production` when hosted (`NODE_ENV=production`, or on Render), else `local` |
-| `BASE_BRAND` | `base`, or `imagine-surrey` to turn on Imagine Surrey's own set-up (*One campaign's own set-up*, above). The look is the one a campaign starts from, until a manager saves its own in Settings → Brand | `base` (a server named exactly `Imagine Surrey` that is not staging: `imagine-surrey`, with a line in its log) |
+| `BASE_ENV` | `production`, `staging` or `demo`, read exactly — said at `/api/health`; staging also says *Staging* on every screen. `staging` and `demo` are the two that hold the made-up sample campaign (`BASE_SAMPLE`), may be framed by base.win (`BASE_FRAME_HOSTS`) and sign a visitor in with no password (`BASE_DEMO_EMAIL`); those three settings are read nowhere else (`server/lib/envname.js`) | `production` when hosted (`NODE_ENV=production`, or on Render), else `local` |
+| `BASE_BRAND` | `base`, or `imagine-surrey` to turn on Imagine Surrey's own set-up (*One campaign's own set-up*, above). The look is the one a campaign starts from, until a manager saves its own in Settings → Brand | `base` (a server named exactly `Imagine Surrey` that is not staging or the demo: `imagine-surrey`, with a line in its log) |
 | `BASE_SITE_DOMAIN` | the website's own domain once it moves onto base.win (`imaginesurrey.ca`): the website at `/` there and on its `www.`, nothing of the app; `<name>.base.win/site/` sends people there; set in Render, never in `render.yaml` (SITE.md, GOING-LIVE.md §2) | blank: the website is at `/site/` |
 | `BASE_SITE_FORMER_URL` | the present website at its own address (`https://…`), while it keeps running after the move: its own links in emails it sent go there (SITE.md) | blank: those links are the website's "Page not found" |
 | `SITE_HOSTS` | the campaign's own domains (`imaginesurrey.ca,www.imaginesurrey.ca`): the website at `/` there, nothing of the app — written with a final dot too (`imaginesurrey.ca.`), it's the same domain (SITE.md) | blank: the website is at `/site/` only |
@@ -1847,13 +1864,18 @@ keep working, and Settings → Services lists any to rename.
 | `BASE_OWN_URL` | this server's own origin (`https://<service>.onrender.com`), the address an entry token must name — only when Render's `RENDER_EXTERNAL_URL` is missing or wrong | `RENDER_EXTERNAL_URL` |
 | `SITE_SECRET` | signs the website's preview and email-preference links (16+ characters); each campaign's signing secret for a ladder's *Send to a web address* step is made from it, so changing it changes that secret and breaks those links in every email already sent — to change only the signing secret, the step's *Make a new secret* (INTEGRATIONS.md) | blank: one is made and kept in the database |
 
-Three environments (GOING-LIVE.md, section 0): one shared **staging**
-(`https://staging.base.win`) deploys every push to `main`; each client's
-**production** (`https://<client>.base.win`) deploys the `production`
-branch, which the *Promote to production* workflow (GitHub → Actions)
-fast-forwards to `main` once CI is green there; and the control centre
-(`https://ops.base.win`), which deploys `production` too, so one promote
-updates every client and the control centre together. `render.yaml` holds staging, Imagine Surrey's
+Four environments (GOING-LIVE.md, section 0): one shared **staging**
+(`https://staging.base.win`), internal, deploys every push to `main`; each
+client's **production** (`https://<client>.base.win`) deploys the
+`production` branch, which the *Promote to production* workflow (GitHub →
+Actions) fast-forwards to the commit staging has run for 24 hours, once its
+checks pass there and you approve it (docs/PROMOTE.md); the public **demo**
+(`https://demo.base.win`, `BASE_ENV=demo` once the release that reads it is
+promoted, `staging` until then) deploys `production` too, so a
+visitor to base.win sees the sample campaign on the release clients run;
+and **admin**, the control centre (`https://ops.base.win`), also on
+`production`. One promote updates every client, the demo and the control
+centre together. `render.yaml` holds staging, the demo, Imagine Surrey's
 production and the control centre; another client is one more production
 service and database with its own names and values (GOING-LIVE.md, *A new
 client*).

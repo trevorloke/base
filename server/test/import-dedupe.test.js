@@ -173,6 +173,12 @@ test('import: a 1,000-row call with 20,000 people on file stays quick', async ()
             case when g % 2 = 0 then g || ' 72 Ave' end, now() - make_interval(secs => 50000 - g)
      from generate_series(1, 20000) g`, [ws],
   );
+  // The planner's figures for the list as it now is, as Postgres's own
+  // autovacuum keeps them after an insert this size. Without them, on a
+  // database a run before this one used (test:pg --twice), the figures
+  // still describe that run's campaign: this one reads as nearly empty,
+  // and a lookup walks all 20,000 for each value.
+  await db.query('analyze persons');
   // Half the rows are people on file — in turn by email, name + phone,
   // name + address and name alone — and half are new.
   const rows = Array.from({ length: 1000 }, (_, i) => {

@@ -3,14 +3,14 @@
 // number (the campaign's words: by default "Strong yes", "Lean yes",
 // "Undecided", "Opposed"), so the buttons are their own legend on every
 // surface (door card, walk list, calls, profile). Tapping 4 asks one more
-// thing — "Voting for?" — with the campaign's list (by default McCallum ·
-// Locke · Annis · van Vliet · Randhawa) and "Not sure" (= plain 4). Nothing
+// thing — "Voting for?" — with the campaign's list (staging's sample:
+// Avendrel · Brindlemoor · Castramont) and "Not sure" (= plain 4). Nothing
 // is logged until that second tap, so an opposed rating is still one
-// contact. Codes ("4B") never show: the picked 4 reads "4 / Locke", like its
-// chip "4 · Locke" and the toast "Rated 4 · Locke" (ratingText).
+// contact. Codes ("4B") never show: the picked 4 reads "4 / Brindlemoor", like its
+// chip "4 · Brindlemoor" and the toast "Rated 4 · Brindlemoor" (ratingText).
 // The words and the list are the campaign's scale (components/scale.js,
 // shared/scale.js); a candidate taken off the list is no longer offered, and
-// an old rating of theirs reads "4 · Locke (off the list)".
+// an old rating of theirs reads "4 · Brindlemoor (off the list)".
 // Band-tinted (support = green, undecided = ochre, opposed = red); the
 // current rating gets a dark ring and a check mark, never a solid fill, so
 // nothing here looks like the screen's one yellow button.
@@ -26,14 +26,14 @@ import '../pages/map.css';
 import './rating-words.css';
 
 // The words every screen uses, all taking the campaign's scale first:
-// ratingWho(scale, '4B') → "Locke" ('4' → "Not sure"); ratingSay → the
-// button's words ("Strong yes", "Locke"); ratingText → "1 · Strong yes",
-// "4 · Locke", "4 · Opposed" — toasts: `Rated ${ratingText(scale, code)}`.
+// ratingWho(scale, '4B') → "Brindlemoor" ('4' → "Not sure"); ratingSay → the
+// button's words ("Strong yes", "Brindlemoor"); ratingText → "1 · Strong yes",
+// "4 · Brindlemoor", "4 · Opposed" — toasts: `Rated ${ratingText(scale, code)}`.
 export { ratingWho, ratingSay, ratingText } from '@base-win/shared/scale';
 export { useScale };
 
 // Small filled chip for a person's current rating — same band colors as the buttons.
-// who: an opposed variant reads "4 · Locke" (the words on the button that
+// who: an opposed variant reads "4 · Brindlemoor" (the words on the button that
 // was tapped), not the code "4B"; one off the list says so.
 // brief: where a name and an address share the line (the walk list's
 // doors, the door card's tabs), "(off the list)" is left to the chip's
@@ -184,7 +184,7 @@ export default function RatingButtons({ value = null, onPick, compact = false, d
           disabled={disabled}
           onClick={() => setAskWho((o) => !o)}
         >
-          {/* Picked: "4" over the name — the same words as the chip ("4 · Locke"). */}
+          {/* Picked: "4" over the name — the same words as the chip ("4 · Brindlemoor"). */}
           <span className="rb-btn__code">4</span>
           <span className="rb-btn__sub">{opposed && cur.code !== '4' ? cur.name : four.word}</span>
         </button>

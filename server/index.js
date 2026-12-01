@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { frameHosts } from './lib/demo.js';
-import { seedSample } from './lib/samplecampaign.js';
+import { seedSample, startSampleShifts } from './lib/samplecampaign.js';
 import authRoutes from './routes/auth.js';
 import apiRoutes from './routes/api.js';
 import publicRoutes from './routes/public.js';
@@ -32,6 +32,9 @@ import { brandPages } from './lib/brand.js';
 import { siteGate } from './ext/site/public.js';
 import { siteDomainState, siteEnvHosts } from './ext/site/domain.js';
 import { currentBuild } from './lib/build.js';
+import { running } from './lib/running.js';
+import { currentVersion } from './lib/version.js';
+import versionRoutes from './routes/version.js';
 import { entryReadiness, ownOrigin, parseKeys } from './lib/entry.js';
 import { setupOpen, noWorkspace } from './lib/setup.js';
 import { configuredUrl } from './lib/calendar.js';
@@ -54,7 +57,7 @@ app.use('*', (c, next) => bodyLimit({
 // the email sender's delivery events come in batches (ext/mail).
 for (const e of EXTENSIONS) Object.assign(BODY_MAX, e.bodyMax || {});
 // Headers every answer carries: not framed by another site (voter data on
-// screen; the demo's frame on staging is the one exception, below), no sniffing a type, no full URLs leaking off-site. A route that
+// screen; the demo's frame, on demo and staging, is the one exception, below), no sniffing a type, no full URLs leaking off-site. A route that
 // set its own keeps it. The API's answers also name the web build this
 // server hands out (lib/build.js): a page from before a deploy sees that it
 // is older than the server, and says so.
@@ -69,7 +72,7 @@ app.use('*', async (c, next) => {
   // (frame-ancestors) and so carries no X-Frame-Options (ext/site public.js).
   const framedBy = /frame-ancestors (?!'none')/.test(h.get('Content-Security-Policy') || '');
   if (!h.has('X-Frame-Options') && !framedBy) {
-    // The demo's frame (lib/demo.js; never on production): the sites named
+    // The demo's frame (lib/demo.js; on demo and staging only): the sites named
     // may frame the app, and no other. Everywhere else, nobody may.
     const frames = frameHosts();
     const csp = h.get('Content-Security-Policy') || '';
@@ -90,8 +93,11 @@ app.use('*', async (c, next) => {
 // sign-in cookie (ext/site/public.js). Everywhere else, the site is /site/.
 app.use('*', siteGate);
 // commit: which build is live (Render sets RENDER_GIT_COMMIT), so anyone can
-// check a deploy landed — open /api/health and compare with GitHub.
-const COMMIT = String(process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || '').slice(0, 7) || null;
+// check a deploy landed — open /api/health and compare with GitHub. sha is
+// the full commit and startedAt when this process started: the release gate
+// reads both from staging (lib/running.js, GATE.md 3.1). release: the
+// newest release note this build holds, by its name, or null (lib/version.js).
+const RUNNING = running();
 // It asks the database too: a server up with its database down can't sign
 // anyone in, so it says so (503, "database": "not reachable") and the host
 // keeps the old version or restarts it.
@@ -125,11 +131,13 @@ app.get('/api/health', async (c) => {
   const open = db ? await setupOpen(db).catch(() => null) : null;
   const made = db ? await noWorkspace(db).then((none) => !none, () => null) : null;
   return c.json({
-    ok: database, database: database ? 'ok' : 'not reachable', service: 'base.win', env: envName(), organization: orgName(), brand: brandKey(), commit: COMMIT, build: currentBuild(), tzdataCurrent: !staleTimeZoneData(),
+    ok: database, database: database ? 'ok' : 'not reachable', service: 'base.win', env: envName(), organization: orgName(), brand: brandKey(), commit: RUNNING.commit, sha: RUNNING.sha, startedAt: RUNNING.startedAt, release: currentVersion().release?.id ?? null, build: currentBuild(), tzdataCurrent: !staleTimeZoneData(),
     ownOrigin: askedAtOwn(c), instance, address: publicAddress(), entry: entryReadiness(),
     platformKids: parseKeys().map((k) => k.kid), setupOpen: open, campaignMade: made, doorKey: doorKeySet(), store: storeOf(db),
   }, database ? 200 : 503);
 });
+// The version line at the foot of every screen: public, no database (routes/version.js).
+app.route('/api/version', versionRoutes);
 app.route('/api/auth', authRoutes);
 app.route('/', publicRoutes); // /u, /bu — no auth
 for (const e of EXTENSIONS) if (e.publicRoutes) app.route('/', e.publicRoutes);
@@ -153,8 +161,8 @@ app.get('*', serveStatic({ root: WEB_ROOT, path: 'index.html' }));
 // Said loudly in the log when the server starts (it still starts): settings
 // that leave a hosted server half set up. One line each.
 //   - production with no BASE_PUBLIC_URL: nothing it sends can link back;
-//   - on Render, a BASE_ENV that is neither "production" nor "staging"
-//     (unset, or misspelled): what it is treated as (lib/org.js envName);
+//   - on Render, a BASE_ENV that is not "production", "staging" or "demo"
+//     (unset, or misspelled): what it is treated as (lib/envname.js);
 //   - no BASE_BRAND on a server named as a preset's campaign: it is
 //     given that preset because of its name (lib/preset.js brandNote);
 //   - a BASE_SITE_DOMAIN that isn't taken, and the unsubscribe sync
@@ -166,8 +174,8 @@ export const bootNotes = (env = process.env) => {
   const typed = String(setting('BASE_ENV', env) || '').trim();
   const name = envName(env);
   if (env.RENDER && typed !== name) {
-    out.push(`base.win: WARNING — BASE_ENV is ${typed ? `“${typed}”, which is neither “production” nor “staging”` : 'not set'}: this server is treated as ${name}`
-      + ' (the demo sign-in, the sample campaign and its reset stay off). Set BASE_ENV to production or staging: Render → this service → Environment.');
+    out.push(`base.win: WARNING — BASE_ENV is ${typed ? `“${typed}”, which is not “production”, “staging” or “demo”` : 'not set'}: this server is treated as ${name}`
+      + ' (the demo sign-in, the sample campaign and its reset stay off). Set BASE_ENV to production, staging or demo: Render → this service → Environment.');
   }
   // The website's own domain (BASE_SITE_DOMAIN): one that isn't a
   // domain, or is where the app answers, is not taken (SITE.md).
@@ -204,8 +212,10 @@ if (isMain) {
   const server = serve({ fetch: mountAt(app, base), port }, () => {
     console.log(`base.win on :${port}${base ? ` at ${base}` : ''}`);
   });
-  // Staging's sample campaign, made once on an empty database (lib/samplecampaign.js).
-  seedSample(app).catch((e) => console.error('sample:', e));
+  // Staging's sample campaign, made once on an empty database, then its
+  // shifts kept ahead, now and every hour (lib/samplecampaign.js). Neither
+  // does anything on a client's server.
+  seedSample(app).catch((e) => console.error('sample:', e)).finally(() => startSampleShifts());
   const tz = staleTimeZoneData();
   if (tz) console.warn(`base.win: ${tz}`);
   const moved = clockNote();

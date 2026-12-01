@@ -1,0 +1,146 @@
+# The staging watcher and walk (GATE.md 3.1-3.3). After each push to main
+# (staging deploys the same push), and every 15 minutes to catch up:
+#   1. waits until https://staging.base.win/api/health says it runs the
+#      commit (up to 30 minutes; a later commit there means a newer run has it);
+#   2. writes a GitHub Deployment to the environment staging-live when that
+#      commit is new there: GitHub keeps these in order, and Promote's gate
+#      reads them as the timeline of what staging ran and since when;
+#   3. walks the live staging site in a browser (scripts/staging-walk.mjs)
+#      and sets the commit status staging-suite;
+#   4. runs the staging check (scripts/staging-check.mjs) and sets the
+#      commit status staging-check, so each new commit is checked within
+#      minutes, not only at the daily run;
+#   5. when the walk did not pass, or the check found something Promote
+#      never accepts (a code finding, or it broke off), fails the job and
+#      opens or updates one issue, assigned to the owner. content and
+#      setting findings are recorded on the commit, not failed here (the
+#      daily staging check has its own issue for them).
+# A scheduled run is the quiet catch-up: it steps aside while another run is
+# going, looks at staging once, records a new commit, and walks one with no
+# walk yet or whose walk errored (fewer than 3 times). It waits for nothing
+# and opens no issue when staging does not answer. Run it by hand: Actions →
+# Staging suite → Run workflow (blank = what staging runs now).
+#
+# The repository is public, so the log and the issue are too: the walk and
+# the check print the kind of thing found and where, never a value.
+name: Staging suite
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7,22,37,52 * * * *'   # every 15 minutes, to catch up
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit to wait for (blank = what staging runs now)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  statuses: write
+  deployments: write
+  issues: write
+  # A scheduled run looks for other runs of this workflow.
+  actions: read
+
+# A newer push supersedes an older run. Scheduled catch-ups queue in their
+# own group, so they never replace a run by hand waiting its turn.
+concurrency:
+  group: ${{ github.event_name == 'schedule' && 'staging-suite-catchup' || 'staging-suite' }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Wait for staging to run the commit, and record it
+        id: watch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          WATCH_EVENT: ${{ github.event_name }}
+          WATCH_SHA: ${{ github.event_name == 'push' && github.sha || inputs.sha }}
+        run: node scripts/staging-watch.mjs
+      - name: Install (and a browser for the walk)
+        if: steps.watch.outputs.walk == 'true'
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          node -e "import('playwright-core')" 2>/dev/null || npm install --no-save --no-audit --no-fund playwright-core@1.63.0
+          npx playwright-core install --with-deps chromium
+      - name: Walk the live staging site
+        id: walk
+        if: steps.watch.outputs.walk == 'true'
+        shell: bash
+        env:
+          SHOTS: ${{ runner.temp }}/staging-walk
+        run: node scripts/staging-walk.mjs https://staging.base.win | tee staging-walk.txt
+      # The status goes on the commit the walk saw (its RESULT line); if
+      # staging moved mid-run, the watched commit gets error and is walked again.
+      - name: Record the walk on the commit
+        if: ${{ !cancelled() && steps.watch.outputs.walk == 'true' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.watch.outputs.sha }}
+        run: node scripts/commit-status.mjs staging-suite staging-walk.txt --sha "$SHA" --fail-if-blocking
+      # Its exit code (1 on any finding) is not the verdict here: the next
+      # step records the counts by class and fails the job only on what
+      # Promote never accepts.
+      - name: Check staging
+        id: check
+        if: ${{ !cancelled() && steps.watch.outputs.walk == 'true' }}
+        shell: bash
+        env:
+          STAGING_TEST_KEYS: ${{ vars.STAGING_TEST_KEYS }}
+        run: node scripts/staging-check.mjs https://staging.base.win | tee staging-check.txt || true
+      - name: Record the check on the commit
+        if: ${{ !cancelled() && steps.watch.outputs.walk == 'true' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.watch.outputs.sha }}
+        run: node scripts/commit-status.mjs staging-check staging-check.txt --sha "$SHA" --fail-if-blocking
+      - name: Keep screenshots of failed steps
+        if: failure() && steps.walk.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-walk-${{ steps.watch.outputs.sha }}
+          path: ${{ runner.temp }}/staging-walk
+          retention-days: 7
+      - name: Open or update the issue
+        if: failure()
+        uses: actions/github-script@v7
+        env:
+          SHA: ${{ steps.watch.outputs.sha }}
+        with:
+          script: |
+            const fs = require('fs');
+            const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
+            const out = [read('staging-walk.txt'), read('staging-check.txt')].filter(Boolean).join('\n\n') || '(no output: staging did not deploy the commit in time, or the run broke off)';
+            const sha7 = (process.env.SHA || 'unknown').slice(0, 7);
+            const title = `Staging suite: ${sha7} needs a look`;
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            // What was found, by class: only these fail the job.
+            const result = (f) => { const m = /^RESULT (\{.*\})\s*$/m.exec(read(f)); try { return m ? JSON.parse(m[1]) : null; } catch { return null; } };
+            const walk = result('staging-walk.txt');
+            const check = result('staging-check.txt');
+            const found = [];
+            if (!walk) found.push('The walk-through did not run to the end (or staging did not deploy the commit in time). Promote refuses this commit until a walk passes: Actions → Staging suite → Run workflow.');
+            else if (walk.passed !== walk.total) found.push(`The walk-through passed ${walk.passed} of ${walk.total} steps. Promote refuses this commit until it passes.`);
+            if (fs.existsSync('staging-check.txt') && !check) found.push('The staging check broke off before its result. Promote refuses this commit until the check finishes.');
+            else if (check && check.code > 0) found.push(`The staging check found ${check.code} code finding(s). Promote never accepts those: fix it on main.`);
+            if (check && (check.content || check.setting)) found.push(`Also: content ${check.content || 0} · setting ${check.setting || 0}. A release may accept these with a reason (accept: check-findings).`);
+            const body = `The staging suite needs a look on ${sha7} ([the run](${run})).\n\n${found.map((x) => `- ${x}`).join('\n')}\n\n\`\`\`\n${out.slice(-60000)}\n\`\`\``;
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', labels: 'staging-suite', per_page: 1 });
+            if (open.length) {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: open[0].number, body: `**${title}**\n\n${body}` });
+            } else {
+              await github.rest.issues.create({ ...context.repo, title, body, labels: ['staging-suite'], assignees: [context.repo.owner] });
+            }

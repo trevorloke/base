@@ -5,7 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, fromNothing } from './helpers.js';
 import { app } from '../index.js';
 import { bootstrap } from '../db/schema.js';
 
@@ -16,6 +16,7 @@ let db;
 
 before(async () => {
   db = await freshDb();
+  await fromNothing(db); // before any campaign: sign-up open, none made
   for (const k of KEYS) delete process.env[k];
 });
 after(() => {
@@ -28,7 +29,7 @@ test('the exact fields', async () => {
   const h = await health();
   assert.deepEqual(Object.keys(h).sort(), [
     'address', 'brand', 'build', 'campaignMade', 'commit', 'database', 'doorKey', 'entry', 'env', 'instance', 'ok', 'organization',
-    'ownOrigin', 'platformKids', 'service', 'setupOpen', 'store', 'tzdataCurrent',
+    'ownOrigin', 'platformKids', 'release', 'service', 'setupOpen', 'sha', 'startedAt', 'store', 'tzdataCurrent',
   ]);
   // Which database holds the campaign: "postgres" (DATABASE_URL) or
   // "embedded" (the built-in one, as here unless the suite runs over Postgres).
@@ -40,6 +41,19 @@ test('the exact fields', async () => {
   assert.equal(h.setupOpen, true);
   assert.equal(h.campaignMade, false);
   assert.equal(h.doorKey, false);
+});
+
+// The release gate reads these two (GATE.md 3.1): the full commit this
+// server runs (null when no commit is set, as here) and when it started.
+test('sha and startedAt: the running commit and the start, which a second call does not move', async () => {
+  const a = await health();
+  assert.ok(a.sha === null || /^[0-9a-f]{40}$/.test(a.sha), a.sha);
+  assert.match(a.startedAt, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+  await new Promise((r) => setTimeout(r, 5));
+  const b = await health();
+  assert.equal(b.startedAt, a.startedAt);
+  if (a.sha) assert.equal(a.commit, a.sha.slice(0, 7), 'commit is still the first 7 characters');
+  else assert.equal(a.commit, String(process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || '').slice(0, 7) || null);
 });
 
 test('entry: no-key, bad-key, no-origin, ready; the kids held', async () => {

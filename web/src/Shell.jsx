@@ -6,7 +6,8 @@
 // role with more places gets its first four and "More". The campaign leads
 // (its logo, or its initials and its name); base.win is the small line under.
 // One account menu (the avatar) holds the name, the campaign, Your profile
-// (two-step sign-in), Settings (managers) and Sign out. Keyboard: 'n'
+// (two-step sign-in), Settings (managers), Sign out and the version line
+// (components/Fineprint.jsx, also the last thing on every screen). Keyboard: 'n'
 // anywhere → log a gift (desk roles); Ctrl+K / ⌘K → the command bar (the
 // desk: any screen, anyone, a common job — components/CommandBar.jsx).
 // Calls carries a small count of new replies to your texts (volunteers; the
@@ -45,6 +46,7 @@ import { at } from './base.js';
 import OperatorBanner from './components/OperatorBanner.jsx';
 import BrandMark, { HAS_LOGO } from './components/BrandMark.jsx';
 import { BRAND } from './brand.js';
+import Fineprint from './components/Fineprint.jsx';
 
 // Staff, treasurers and managers. App.jsx guards the desk-only routes with it.
 export const isDesk = (me) => Boolean(me?.role) && me.role !== 'volunteer';
@@ -321,6 +323,8 @@ function AccountMenu({ me, mode, signingOut, confirmLeft, onSignOut, onCancelSig
             {signingOut ? 'Signing out…' : 'Sign out'}
           </button>
         )}
+        {/* The version line, here too: the map's screen has no foot. */}
+        <div className="acct-fine"><Fineprint as="div" /></div>
       </div>
     </div>
   );
@@ -572,6 +576,9 @@ function SignedInShell({ who, mode }) {
             <Outlet context={{ me, nav }} />
           </Suspense>
         </ScreenBoundary>
+        {/* Which version this place runs, and what changed: the last thing on
+            every screen but the map, which fills its own (the account menu has it too). */}
+        {!pageClass.includes('page--map') && <Fineprint />}
       </main>
       <nav className="tabbar" aria-label="Main (mobile)" data-count={tabCount}
         style={{ gridTemplateColumns: `repeat(${tabCount}, minmax(min-content, 1fr))` }}>

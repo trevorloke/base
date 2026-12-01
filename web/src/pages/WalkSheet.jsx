@@ -17,7 +17,7 @@ import { useScripts } from '../components/ScriptLine.jsx';
 import { useVotedMode } from '../components/Voted.jsx';
 import { azSort } from '@base-win/shared/names';
 import { floorLabel, floorOf, floorsShown } from '@base-win/shared/buildings';
-import { doorParts, unitWords } from '../../../shared/units.js';
+import { doorParts, unitWords } from '@base-win/shared/units';
 import { hasArea, isDesk } from '../Shell.jsx';
 import { todayWords } from './QuickReport.jsx';
 import './shifts.css';
@@ -34,7 +34,7 @@ const fillForPaper = (body, campaign) => String(body || '')
   .replace(/\{\{\s*first_name\s*\}\}/gi, '[their first name]')
   .replace(/\{\{\s*my_name\s*\}\}/gi, '[your name]')
   .replace(/\{\{\s*campaign\s*\}\}/gi, campaign || '');
-// "Voting for Locke" reads "Last: voting for Locke".
+// "Voting for Brindlemoor" reads "Last: voting for Brindlemoor".
 const lastWord = (w) => (/^Voting for /.test(w) ? `voting for ${w.slice(11)}` : w);
 
 function Chooser() {

@@ -369,6 +369,11 @@ test('house states: each door at a house with its state on the open round, whoev
   assert.deepEqual(j.doors.map((d) => [d.key, d.unit, d.state, d.in_round]), [
     ['11200 134 st|', '', 'again', true], ['11200 134 st|BSMT', 'BSMT', 'open', true], ['11200 134 st|COACH', 'COACH', 'done', true],
   ], 'Main to try again, the basement suite not knocked, the coach house done (the same civic 1 km away is not this house)');
+  // Each door's knocks on this round (the most anyone there has had), so a
+  // phone can tell when its own No answer uses the last try (b12).
+  assert.deepEqual(j.doors.map((d) => d.tries), [1, 0, 1], 'tries on the open round');
+  // And each person's own (a knock adds a try for one person only; review fix).
+  assert.deepEqual(j.doors.map((d) => d.tries_by), [{ [main]: 1 }, { [bsmt]: 0 }, { [coach]: 1 }], 'each person\'s tries');
   assert.deepEqual((await read(main)).doors.map((d) => d.state), ['again', 'open', 'done'], 'the same from any door of the house');
   // A new round: every door is open again on it.
   ok(await mgr.action('pass.end', { id: first.id }));
@@ -405,6 +410,115 @@ test('People rows and search carry place "house" for a door at a house, so a dup
   assert.equal(doorLine(prof.person, prof.at_house.length ? 'house' : 'door'), 'Suite B · 11400 134 St', 'the profile');
 });
 
+// ── 10b. The other lists carry the house too (b12: Duplicates, Requests,
+// Address book, Gifts waiting, the map's place picker, the quick reports, the
+// survey answers file): a lettered door at a house reads "Suite B" there as well ──
+const H3 = { lat: 49.66, lng: -122.6 };
+const house3 = async () => {
+  if (house3.made) return house3.made;
+  const a = await insert({ name: 'Ola Example', address: 'A-12400 134 St', ...H3 });
+  const b = await insert({ name: 'Pat Example', address: 'B-12400 134 St', ...H3 });
+  // Pat again, typed a second time (the same email): a duplicate pair.
+  const b2 = await insert({ name: 'Pat Example', address: 'B-12400 134 St', ...H3 });
+  await db.query('update persons set email = $2 where id = any($1::uuid[])', [[b, b2], 'pat.example@units.example']);
+  // A lone unit somewhere else: it still reads "Unit 4".
+  const lone = await insert({ name: 'Rue Example', address: '7231 132 St', unit: '4', lat: H3.lat + 0.01, lng: H3.lng });
+  await fill();
+  house3.made = { a, b, b2, lone };
+  return house3.made;
+};
+const unitsLib = () => import('../../shared/units.js');
+
+test('Duplicates: each side of a pair carries place "house" (Suite B, not Unit B)', async () => {
+  const { b, b2 } = await house3();
+  const { doorLine } = await unitsLib();
+  const pair = ok(await mgr.get(`/api/duplicates?with=${b}`)).pairs.find((x) => [x.a.id, x.b.id].sort().join() === [b, b2].sort().join());
+  assert.ok(pair, 'the pair is listed');
+  assert.deepEqual([pair.a.place, pair.b.place], ['house', 'house']);
+  assert.equal(doorLine(pair.a), 'Suite B · 12400 134 St');
+});
+
+test('Requests: the person on a request carries place "house"', async () => {
+  const { b, lone } = await house3();
+  const { doorLine } = await unitsLib();
+  ok(await mgr.action('request.ask', { person_id: b, kind: 'call_back', note: 'After six' }));
+  ok(await mgr.action('request.ask', { person_id: lone, kind: 'call_back', note: 'Mornings' }));
+  const rows = ok(await mgr.get('/api/requests')).requests;
+  const at = (id) => rows.find((r) => r.person.id === id)?.person;
+  assert.equal(at(b)?.place, 'house');
+  assert.equal(doorLine(at(b)), 'Suite B · 12400 134 St');
+  assert.equal(at(lone)?.place, undefined, 'a lone unit carries no place');
+  assert.equal(doorLine(at(lone)), 'Unit 4 · 7231 132 St');
+});
+
+test('Address book: a person found on the list carries place "house"', async () => {
+  const { b } = await house3();
+  const { doorLine } = await unitsLib();
+  const r = ok(await mgr.post('/api/addressbook/check', { rows: [{ ref: 0, name: 'Pat Example', email: 'pat.example@units.example' }] }));
+  const found = r.rows.find((x) => x.ref === 0)?.person;
+  assert.ok(found && [b].concat(house3.made.b2).includes(found.id), JSON.stringify(r.rows));
+  assert.equal(found.place, 'house');
+  assert.equal(doorLine(found), 'Suite B · 12400 134 St');
+  assert.ok(!('lat' in found) && !('lng' in found), 'the answer keeps its shape (no pin)');
+});
+
+test('Gifts waiting: the file\'s donor at a house carries place "house"', async () => {
+  await house3();
+  const { doorLine } = await unitsLib();
+  ok(await mgr.action('gift.import', { import_id: randomUUID(), file_name: 'units-gifts.csv', rows: [
+    { row: 2, name: 'Quin Nobody', email: 'quin.nobody@units.example', address: 'B-12400 134 St', amount_cents: 2500, date: '2026-03-01', method: 'cheque' },
+    { row: 3, name: 'Ros Nobody', email: 'ros.nobody@units.example', address: '7231 132 St', unit: '4', amount_cents: 2500, date: '2026-03-01', method: 'cheque' },
+  ] }));
+  const groups = ok(await mgr.get('/api/gifts/imports/waiting')).groups;
+  const quin = groups.find((g) => g.donor.name === 'Quin Nobody')?.donor;
+  const ros = groups.find((g) => g.donor.name === 'Ros Nobody')?.donor;
+  assert.equal(quin?.place, 'house', JSON.stringify(groups.map((g) => g.donor)));
+  assert.equal(doorLine(quin), 'Suite B · 12400 134 St');
+  assert.equal(ros?.place, undefined);
+  assert.equal(doorLine(ros), 'Unit 4 · 7231 132 St');
+});
+
+test('the map\'s place picker: a person with no pin yet, at a house, carries place "house"', async () => {
+  await house3();
+  const c = await insert({ name: 'Sol Example', address: 'A-12500 134 St' });
+  const d = await insert({ name: 'Tam Example', address: 'B-12500 134 St' });
+  await fill();
+  const { doorLine } = await unitsLib();
+  const rows = ok(await mgr.get(`/api/persons?q=${encodeURIComponent('12500 134')}&limit=500`)).persons;
+  assert.deepEqual([c, d].map((id) => rows.find((r) => r.id === id)?.place), ['house', 'house']);
+  assert.equal(doorLine(rows.find((r) => r.id === d)), 'Suite B · 12500 134 St');
+  // The placing bar (a link to someone with no pin): the profile's at_house says it is a house.
+  const prof = ok(await mgr.get(`/api/persons/${d}`));
+  assert.ok(prof.at_house.length > 0);
+});
+
+test('quick reports: Moved and Interested in being a candidate read a door at a house as "Suite B"', async () => {
+  const { a, b, lone } = await house3();
+  ok(await mgr.action('contact.log', { person_id: b, channel: 'door', outcome: 'moved' }));
+  ok(await mgr.action('contact.log', { person_id: lone, channel: 'door', outcome: 'moved' }));
+  const moved = ok(await mgr.get('/api/quick-reports/moved')).rows;
+  assert.equal(moved.find((r) => r.id === b)?.address, 'Suite B · 12400 134 St', JSON.stringify(moved));
+  assert.equal(moved.find((r) => r.id === lone)?.address, 'Unit 4 · 7231 132 St');
+  ok(await mgr.action('membership.enter', { person_id: a, first_name: 'Ola', last_name: 'Example', candidate: true }));
+  const running = ok(await mgr.get('/api/quick-reports/running')).rows;
+  assert.equal(running.find((r) => r.id === a)?.address, 'Suite A · 12400 134 St', JSON.stringify(running));
+  for (const r of [...moved, ...running]) assert.ok(!('place' in r) && !('lat' in r), 'a report row keeps its columns');
+});
+
+test('survey answers CSV: the Address column is the door line (Suite B at a house, Unit 4 on its own), never "4 – address"', async () => {
+  const { b, lone } = await house3();
+  const s = ok(await mgr.action('survey.create', { name: 'Units doorstep' })).survey;
+  const q = ok(await mgr.action('survey.question.add', { survey_id: s.id, kind: 'yesno', text: 'Lawn sign?' })).question;
+  for (const id of [b, lone]) ok(await mgr.action('contact.log', { person_id: id, channel: 'door', outcome: 'contacted', answers: [{ question_id: q.id, value: true }] }));
+  const { app } = await import('../index.js');
+  const res = await app.request(`/api/surveys/${s.id}/results.csv`, { headers: { cookie: mgr.cookie } });
+  assert.equal(res.status, 200);
+  const body = await res.text();
+  assert.ok(body.includes(',Suite B · 12400 134 St,'), body);
+  assert.ok(body.includes(',Unit 4 · 7231 132 St,'), body);
+  assert.ok(!body.includes('4 – 7231'), body);
+});
+
 // ── 16. Search finds suites and units written in the address ──
 test('search: “10388 134” finds the suite written “Bsmt 10388 134 St”; “13450 104” the unit “#1203 13450 104 Ave”', async () => {
   await insert({ name: 'Lou Example', address: 'Bsmt 11100 134 St', lat: 49.6, lng: -122.6 });
@@ -422,8 +536,31 @@ test('the full export carries no door_ columns (they are worked out again from a
   for (const k of DOOR_COLS) assert.ok(!j.persons.some((p) => k in p), k);
 });
 
+// ── 5c. The screens take the row's own place (review fix) ──
+// A screen that words a person's door as doorLine(p, 'door') reads a
+// lettered door at a house as "Unit B"; the rows carry place 'house' for it,
+// so the screens call doorLine(p) and get "Suite B". Only the import
+// preview (rows not saved yet) and the profile's "was" line (an old address,
+// not a door on the map) word it as a door on purpose.
+test('no screen in web/src words a person\'s door as doorLine(x, \'door\') (only ImportPeople and ProfileMove)', () => {
+  const root = fileURLToPath(new URL('../..', import.meta.url));
+  const hits = [];
+  const walk = (dir) => {
+    for (const f of readdirSync(dir)) {
+      const p = join(dir, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.(m?js|jsx)$/.test(f) && /doorLine\([^;\n]*?,\s*'door'\)/.test(readFileSync(p, 'utf8'))) hits.push(relative(root, p));
+    }
+  };
+  walk(join(root, 'web/src'));
+  assert.deepEqual(hits.filter((h) => !['web/src/pages/ImportPeople.jsx', 'web/src/components/ProfileMove.jsx'].includes(h)), []);
+  // The map's placing bar: the profile's at_house marks the person's row a house door.
+  const map = readFileSync(join(root, 'web/src/pages/Map.jsx'), 'utf8');
+  assert.match(map, /at_house\?\.length \? \{ place: 'house' \}/, 'Map.jsx: the placing bar\'s person takes place "house" from at_house');
+});
+
 // ── 5b. No raw door key left outside the one module ──
-test('no copy of the old door key in server/ or scripts/ (only server/lib/doors.js and shared/units.js)', () => {
+test('no copy of the old door key in server/, scripts/ or web/src (only server/lib/doors.js and shared/units.js)', () => {
   const root = fileURLToPath(new URL('../..', import.meta.url));
   const hits = [];
   const walk = (dir) => {
@@ -434,10 +571,14 @@ test('no copy of the old door key in server/ or scripts/ (only server/lib/doors.
       else if (/\.(m?js|jsx)$/.test(f)) {
         const text = readFileSync(p, 'utf8');
         if (/lower\(b?trim\(p\.address\)\) \|\| '\|'/.test(text) || /norm\(d\.address\)\}\|/.test(text)
-          || /address \|\| ''\)\.trim\(\)\.toLowerCase\(\)\}\|/.test(text)) hits.push(relative(root, p));
+          || /address \|\| ''\)\.trim\(\)\.toLowerCase\(\)\}\|/.test(text)
+          // The screens' own copies (b12): `${norm(p.address)}|${norm(p.unit)}`,
+          // and two doors matched as norm(a.address) === norm(b.address) && norm(a.unit) === norm(b.unit).
+          || /norm\(\w+\.address\)\}\|\$\{norm\(\w+\.unit\)\}/.test(text) || /\$\{norm\(\w+\.address\)\}\|`/.test(text)
+          || /norm\(\w+\.address\) === norm\(\w+\.address\) && norm\(\w+\.unit\) === norm\(\w+\.unit\)/.test(text)) hits.push(relative(root, p));
       }
     }
   };
-  for (const d of ['server', 'scripts']) walk(join(root, d));
+  for (const d of ['server', 'scripts', 'web/src']) walk(join(root, d));
   assert.deepEqual(hits.filter((h) => !['server/lib/doors.js', 'shared/units.js'].includes(h)), []);
 });

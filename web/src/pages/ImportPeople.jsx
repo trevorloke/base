@@ -28,7 +28,7 @@ import { choiceKey, guessChoice } from '@base-win/shared/fieldlists';
 import { ex } from '../brand.js';
 import './import.css';
 import '../components/voter-number.css';
-import { doorLine, splitUnit } from '../../../shared/units.js';
+import { doorLine, splitUnit } from '@base-win/shared/units';
 
 const DESK = ['manager', 'treasurer', 'staff'];
 const CHECK_CHUNK = 2000; // server max per call

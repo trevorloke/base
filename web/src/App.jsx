@@ -5,13 +5,14 @@
 //                     the admin.
 //   admin  (/admin/…) the desk: everything, for desk roles and volunteers
 //                     given an area; a plain volunteer is told it's not theirs.
+// Both answer /whats-new (what changed in each release) to anyone, signed in or not.
 // Real URLs are the point: every screen, form-open state, selected door, and
 // preselected donor lives in the address bar. Screens past Today load on
 // demand — the map (Leaflet) is the heaviest and phones in the field
 // shouldn't pay for it until they open it.
 // Desk-only screens sit under one area guard: someone without the area lands
 // back on Today (the server refuses their data anyway).
-import { lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, Outlet, useOutletContext, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet, noAnswer } from './api.js';
@@ -102,6 +103,23 @@ import AuthPage from './components/AuthPage.jsx';
 const Profile = lazy(() => import('./pages/Profile.jsx'));
 // The group calendar (ext/groupcal): every role, in both apps.
 const Calendar = lazy(() => import('./pages/Calendar.jsx'));
+// What changed, release by release: the page the version line links to
+// (components/Fineprint.jsx). Outside the sign-in gate in both apps, so it
+// reads the same signed in, signed out and with no signal.
+const WhatsNewPage = lazy(() => import('./pages/WhatsNewPage.jsx'));
+import ScreenBoundary from './components/ScreenBoundary.jsx';
+const whatsNew = (
+  <ScreenBoundary>
+    <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
+      <WhatsNewPage />
+    </Suspense>
+  </ScreenBoundary>
+);
+// /whats-new, /whats-new/<release> and /whats-new/next (the unreleased list, off production).
+const whatsNewRoutes = () => [
+  <Route key="whats-new" path="/whats-new" element={whatsNew} />,
+  <Route key="whats-new/:id" path="/whats-new/:id" element={whatsNew} />,
+];
 
 // No answer from the server (wifi with no internet, a restart) is not a
 // sign-out: the app opens as who signed in here (main.jsx), on the copies
@@ -224,6 +242,7 @@ export default function App({ mode = 'field' }) {
         <Route path="/join/:token" element={<Join mode={mode} />} />
         <Route path="/forgot" element={<Forgot />} />
         <Route path="/reset" element={<Reset mode={mode} />} />
+        {whatsNewRoutes()}
         <Route element={<RequireAuth mode={mode} />}>
           <Route path="/" element={<Today />} />
           <Route path="/map" element={<MapPage />} />
@@ -280,6 +299,7 @@ export default function App({ mode = 'field' }) {
       <Route path="/reset" element={<Reset mode={mode} />} />
       {/* base.win support, from the control centre (desk only). */}
       <Route path="/enter" element={<Enter />} />
+      {whatsNewRoutes()}
       <Route element={<RequireAuth mode={mode} />}>
         <Route path="/" element={<Today />} />
         <Route path="/map" element={<MapPage />} />

@@ -3,14 +3,14 @@
 // a house. On a person: create, update, the map's doors, the import.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { civic, streetOf } from '../lib/address.js';
 
 let mgr;
 before(async () => {
   await freshDb();
   mgr = new Client();
-  await mgr.signup({ workspaceName: 'Imagine Surrey', email: 'addr.mgr@example.org', jurisdiction: 'bc-municipal' });
+  await mgr.signup({ workspaceName: 'Imagine Surrey', email: own('addr.mgr@example.org'), jurisdiction: 'bc-municipal' });
 });
 
 test('civic(): the two parts settle from either side', () => {

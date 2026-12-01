@@ -7,7 +7,7 @@
 // in as before; taking the area away lifts it.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb } from './helpers.js';
+import { freshDb, own } from './helpers.js';
 import { app } from '../index.js';
 import { base32Decode, hotp, totp, totpStep } from '../lib/twostep.js';
 import { getDb } from '../db/client.js';
@@ -58,11 +58,11 @@ before(async () => {
   delete process.env.BASE_TWO_STEP_KEY;
   mgr = new Browser();
   const r = ok(await mgr.post('/api/auth/signup', {
-    name: 'Rae Example', email: 'rae.grants@example.org', password: 'two-step-2026', workspaceName: 'Imagine Surrey', jurisdiction: 'bc-municipal',
+    name: 'Rae Example', email: own('rae.grants@example.org'), password: 'two-step-2026', workspaceName: 'Imagine Surrey', jurisdiction: 'bc-municipal',
   }));
   mgrId = r.user.id;
   for (const who of ['dee', 'ada', 'val']) {
-    const inv = ok(await mgr.action('member.invite', { email: `${who}.grants@example.org`, role: 'volunteer' }));
+    const inv = ok(await mgr.action('member.invite', { email: own(`${who}.grants@example.org`), role: 'volunteer' }));
     const b = new Browser();
     const j = ok(await b.post('/api/auth/join', { token: inv.joinUrl.split('/join/')[1], name: `${who[0].toUpperCase()}${who.slice(1)} Example`, password: 'two-step-2026' }));
     people[who] = { b, id: j.user.id };
@@ -131,7 +131,7 @@ test('a role’s grant counts too; with the area denied or taken away, a volunte
 });
 
 test('a candidate (a volunteer with a seat) is asked for it like the desk: /me, GET /two-step and twostep.off all say so', async () => {
-  const seat = ok(await mgr.action('candidate.save', { name: 'Cara Example', office: 'Mayor', email: 'cara.grants@example.org' })).candidate;
+  const seat = ok(await mgr.action('candidate.save', { name: 'Cara Example', office: 'Mayor', email: own('cara.grants@example.org') })).candidate;
   const inv = ok(await mgr.action('candidate.invite', { id: seat.id }));
   const b = new Browser();
   const j = ok(await b.post('/api/auth/join', { token: inv.joinUrl.split('/join/')[1], name: 'Cara Example', password: 'two-step-2026' }));

@@ -67,7 +67,7 @@ const rowSchema = z.object({
   // The list of electors' own number for this voter (ext/voternumber).
   voter_number: z.union([z.string().max(60), z.number()]).nullish(),
   tags: z.union([z.string().max(2000), z.array(z.string().max(40)).max(50)]).nullish(),
-  rating: z.string().max(80).nullish(), // a code or the scale's words: "4B", "Locke", "Strong yes"
+  rating: z.string().max(80).nullish(), // a code or the scale's words: "4B", "Brindlemoor", "Strong yes"
   // A list with the number and the street in two columns: "13450" + "104 Ave".
   house_number: z.union([z.string().max(20), z.number()]).nullish(),
   // A pin already known (a list that was geocoded before).
@@ -169,7 +169,7 @@ const pastTags = (row, raw, year, scale, fieldTags = []) => {
   const tags = [...fieldTags];
   if (row.rating) {
     const r = ratingByCode(scale, row.rating);
-    // "Strong support 2022", "Undecided 2022", "Voting Locke 2022", "Opposed 2022".
+    // "Strong support 2022", "Undecided 2022", "Voting Brindlemoor 2022", "Opposed 2022".
     const words = r?.band === 'opposed' ? (r.name && r.name !== 'Other' ? `Voting ${r.name}` : 'Opposed') : (r?.label || r?.word || `Rated ${row.rating}`);
     tags.push(pastTag(words, year));
   }

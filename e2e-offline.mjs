@@ -25,51 +25,28 @@
 //
 //   node e2e-offline.mjs                 (starts its own server on :4102)
 //   BASE=http://127.0.0.1:4102 node e2e-offline.mjs   (a fresh server you started
-//        from this checkout, with BASE_TILE_URL=https://tiles.example/{z}/{x}/{y}.png)
+//        from this checkout, with BASE_TILE_URL=https://tiles.example/{z}/{x}/{y}.png
+//        GEOCODER=off GEOCODE_ON_SAVE=off)
+//   No outside service: the tiles are answered here (tiles.example), and
+//   address lookup is off (GEOCODER=off, GEOCODE_ON_SAVE=off). Grace Kim is
+//   saved with an address and no pin on purpose, and stays without one: left
+//   on, the server asks the B.C. address service for her door, and wherever
+//   that answers the map has five doors, not the four counted below.
 //   The update case serves the older app from this checkout's web/dist for a
 //   while (and puts this build back, even when the run fails). The older app
-//   is built once from git (UPGRADE_REV, default 82c8990) into
-//   node_modules/.cache/base-win-upgrade/; UPGRADE_FROM=<dir> uses a build
-//   made elsewhere.
-import { chromium } from 'playwright-core';
-import { spawn, execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+//   is built from git (UPGRADE_REV, default 82c8990) into
+//   node_modules/.cache/base-win-upgrade/ (scripts/e2e-older-build.mjs);
+//   UPGRADE_FROM=<dir> uses a build made elsewhere.
+import { launchChromium } from './scripts/e2e-browser.mjs';
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
 import { OLD_STORAGE } from './shared/old-names.js';
+import { olderBuild, serveOlder, serveThisBuild } from './scripts/e2e-older-build.mjs';
 
 // ── The older app, for the update case ──
-const HERE = fileURLToPath(new URL('.', import.meta.url));
-const CACHE = `${HERE}node_modules/.cache/base-win-upgrade`;
-const olderBuild = () => {
-  if (process.env.UPGRADE_FROM) return process.env.UPGRADE_FROM;
-  const rev = process.env.UPGRADE_REV || '82c8990';
-  const dir = `${CACHE}/${rev}`;
-  if (!existsSync(`${dir}/web/dist/index.html`)) {
-    rmSync(dir, { recursive: true, force: true });
-    mkdirSync(dir, { recursive: true });
-    const tar = execFileSync('git', ['archive', rev, 'web/src', 'web/public', 'web/index.html', 'web/vite.config.js', 'shared'], { cwd: HERE, maxBuffer: 1 << 28 });
-    execFileSync('tar', ['-x', '-C', dir], { input: tar });
-    execFileSync(process.execPath, [`${HERE}node_modules/vite/bin/vite.js`, 'build', '--logLevel', 'warn'], { cwd: `${dir}/web`, stdio: ['ignore', 'ignore', 'inherit'] });
-  }
-  return `${dir}/web/dist`;
-};
 // The server reads web/dist from disk on every request: another build is
-// served by putting it there, and this one goes back afterwards.
-const DIST = `${HERE}web/dist`;
-const THIS_BUILD = `${CACHE}/this-build`;
-let swapped = false;
-const serveBuild = (dir) => {
-  if (!swapped) { rmSync(THIS_BUILD, { recursive: true, force: true }); cpSync(DIST, THIS_BUILD, { recursive: true }); swapped = true; }
-  rmSync(DIST, { recursive: true, force: true });
-  cpSync(dir, DIST, { recursive: true });
-};
-const serveThisBuild = () => {
-  if (!swapped) return;
-  rmSync(DIST, { recursive: true, force: true });
-  cpSync(THIS_BUILD, DIST, { recursive: true });
-  swapped = false;
-};
-process.on('exit', serveThisBuild);
+// served by putting it there (serveOlder), and this one goes back
+// afterwards (serveThisBuild), also when the run fails or is stopped.
 // The older app's names, from the table (never typed out here).
 const OLD = { ns: OLD_STORAGE.prefix, cache: `${OLD_STORAGE.rootLock.split('-')[0]}-` };
 
@@ -78,7 +55,7 @@ const OLD = { ns: OLD_STORAGE.prefix, cache: `${OLD_STORAGE.rootLock.split('-')[
 if (process.env.BASE_BRAND === undefined) process.env.BASE_BRAND = 'imagine-surrey';
 
 const PORT = Number(process.env.PORT) || 4102;
-const SHOTS = process.env.SHOTS || '/tmp/claude-0/-home-user-mandate/c88a39fd-f6db-552f-95dc-59176433706d/scratchpad/features/offline';
+const SHOTS = process.env.SHOTS || '/tmp/base-win-offline';
 mkdirSync(SHOTS, { recursive: true });
 const TILE_URL = 'https://tiles.example/{z}/{x}/{y}.png';
 
@@ -89,6 +66,7 @@ if (!BASE) {
   server = spawn(process.execPath, ['server/index.js'], {
     env: {
       ...process.env, BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory', PORT: String(PORT), BASE_JOBS: 'off',
+      GEOCODER: 'off', GEOCODE_ON_SAVE: 'off',
       BASE_TILE_URL: TILE_URL,
       BASE_TILE_ATTRIBUTION: '&copy; <a href="https://tiles.example/about">Example Tiles</a><script>alert(1)</script>',
       BASE_TILE_MAX_ZOOM: '19',
@@ -139,10 +117,7 @@ const routeTiles = async (ctx) => {
 // controls the desk from its first screen; the tiles it fetches are seen
 // (and answered) by the routes below only with this on.
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 
 // ── helpers bound to one page ──
@@ -714,8 +689,7 @@ await vctx.close();
 // ════════════════════════════════════════════════════════════════════════════
 // 3. An update with work on the phone
 // ════════════════════════════════════════════════════════════════════════════
-const older = olderBuild();
-serveBuild(older);
+serveOlder(olderBuild());
 const uEmail = `update+${tag}@example.org`;
 const uInv = (await D.api('/actions/member.invite', { email: uEmail, role: 'volunteer' })).json;
 const uctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'America/Vancouver' });

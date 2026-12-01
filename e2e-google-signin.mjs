@@ -25,7 +25,7 @@
 // (Connect, Connected as, Reconnect after Google revokes, Disconnect);
 // offline; under BASE_PATH; one primary per screen, no sideways scroll at
 // 390, 48 px targets on the phone.
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -136,7 +136,7 @@ try {
   await startServer(BP_PORT, { ...GOOGLE_ENV, BASE_PUBLIC_URL: `${BP}${P}`, BASE_PATH: P }, 'base.win under BASE_PATH');
   await startServer(NOG_PORT, { BASE_PUBLIC_URL: NOG }, 'base.win without Google');
 
-  browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  browser = await launchChromium();
   const contexts = [];
   const newPage = async (viewport = DESKTOP, label = 'page', { standalone = false } = {}) => {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, timezoneId: 'America/Vancouver', ...(viewport === PHONE ? { isMobile: true, hasTouch: true } : {}) });

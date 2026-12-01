@@ -15,7 +15,7 @@
 //
 //   BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory PORT=4450 node server/index.js &
 //   BASE=http://127.0.0.1:4450 SHOTS=/tmp/shiftturfs node e2e-shiftturfs.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { addDays, clockOf, dayOf, instantOf } from './shared/dayparts.js';
 
@@ -52,10 +52,7 @@ const tiles = (ctx) => ctx.route(/(?:tile\.openstreetmap\.org|basemaps\.cartocdn
 // controls the page, every tile goes through it): a tile it can't fetch is a
 // failed tile now, and the map says when its street map isn't loading.
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const helpers = (page, who) => {
   page.on('pageerror', (e) => errors.push(`[${who}] ${e.message}`));

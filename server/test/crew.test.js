@@ -11,7 +11,7 @@
 // never given away twice.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { getDb } from '../db/client.js';
 import { app } from '../index.js';
 
@@ -43,7 +43,7 @@ before(async () => {
   await freshDb();
   mgr = new Client();
   ws = (await mgr.signup({ workspaceName: 'Crew board', jurisdiction: 'bc-municipal' })).json.workspace.id;
-  ({ c: walker, userId: walkerUser } = await join('walker.crew@example.org', 'Walker Example'));
+  ({ c: walker, userId: walkerUser } = await join(own('walker.crew@example.org'), 'Walker Example'));
   t1 = await mkTurf('Newton block');
   t2 = await mkTurf('72 Ave east');
   t3 = await mkTurf('Fleetwood loop');
@@ -242,12 +242,12 @@ test('volunteers can’t read the roster or the board, or move anyone; walk list
   assert.equal((await mgr.get('/api/crew/not-a-uuid')).status, 404);
 
   // Staff kept out of Map & turfs: a job, yes; a turf, no.
-  const { userId: staffUser } = await join('staff.crew@example.org', 'Staff Example');
+  const { userId: staffUser } = await join(own('staff.crew@example.org'), 'Staff Example');
   const db = await getDb();
   await db.query("update memberships set role = 'staff' where user_id = $1 and workspace_id = $2", [staffUser, ws]);
   ok(await mgr.action('permission.member.set', { user_id: staffUser, grant: [], deny: ['map'] }));
   const staff = new Client();
-  ok(await staff.post('/api/auth/login', { email: 'staff.crew@example.org', password: 'walker-pass-1' }));
+  ok(await staff.post('/api/auth/login', { email: own('staff.crew@example.org'), password: 'walker-pass-1' }));
   ok(await staff.action('shift.place', { id: P.walker.assignment, job: 'lead' }));
   assert.equal((await staff.action('shift.place', { id: P.walker.assignment, to: 'none' })).status, 403);
   // And the log still verifies.

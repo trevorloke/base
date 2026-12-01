@@ -31,7 +31,7 @@ import { LISTS, onLists, onMedia } from '../ext/media/rules.js';
 import { fillText, firstOf, toCodes } from '@base-win/shared/email/words';
 import { emailProblem, stillToFill, testProblem } from '@base-win/shared/email/check';
 import { mayReach, person, address, whyNotSql } from '../lib/reach.js';
-import { e164, namesCampaign, MAX_BODY as TEXT_MAX } from '../ext/texting/rules.js';
+import { e164, namesCampaign, withAuthorized, withFooter, MAX_BODY as TEXT_MAX } from '../ext/texting/rules.js';
 import { textConfigured } from '../lib/notify.js';
 import { DEFAULT_TZ } from '../lib/org.js';
 import { demoEmail } from '../lib/demo.js';
@@ -917,7 +917,6 @@ export const FIELD_ACTIONS = {
       if (isText) {
         if (input.ab) throw httpError(400, 'a text has no subject line to test');
         if (input.attachment_ids?.length) throw httpError(400, 'a text carries no files');
-        if (input.body.length > TEXT_MAX) throw httpError(400, `a text is ${TEXT_MAX} characters at most`);
         if (!namesCampaign(input.body, ctx.workspace.name)) throw httpError(400, `Say it's ${ctx.workspace.name} in the text`);
         if (/\{\{[^}]*\}\}/.test(input.body)) throw httpError(400, 'Fill in the {{…}} parts first');
       }
@@ -929,6 +928,12 @@ export const FIELD_ACTIONS = {
       // After the line's date with none set: asked first (409), never held.
       const auth = await authorizedOf(tx, ctx.workspaceId, { channel: isText ? 'sms-list' : input.kind === 'press' ? 'email-press' : 'email-list' });
       const { authMissing } = askBeforeSending(auth, input);
+      // A text is counted as it goes: the words, then "Authorized by …"
+      // when it is filled in and the STOP line (texting/blast.js), as the
+      // composer counts it.
+      if (isText && withFooter(withAuthorized(input.body, auth)).length > TEXT_MAX) {
+        throw httpError(400, `a text is ${TEXT_MAX} characters at most, with the lines that go on the end`);
+      }
       let picked = null;
       let audience;
       if (toList) {
@@ -1197,14 +1202,21 @@ export const FIELD_ACTIONS = {
          createHash('sha256').update(token).digest('hex'), ctx.user.id],
       );
       const joinUrl = `${ctx.publicUrl || ''}/join/${token}`;
+      // The token never enters the event log — only who was invited, as what.
+      emit('invite', id, 'create', { email, role: input.role });
+      return { invite: { id, email, role: input.role }, joinUrl };
+    },
+    // The email, after the write has committed: never a send inside the
+    // campaign's write (IMPL-RULES 7), as the candidate invite does. The
+    // answer still says whether it went.
+    after: async (db, ctx, result) => {
+      const { email, role } = result.invite;
       const mail = await sendEmail({
         to: email,
         subject: `Join ${ctx.workspace.name} on base.win`,
-        text: `${ctx.user.name} invited you to join ${ctx.workspace.name} as ${input.role}.\n\nSet your password and get started: ${joinUrl}\n\nThis link expires in 14 days.`,
+        text: `${ctx.user.name} invited you to join ${ctx.workspace.name} as ${role}.\n\nSet your password and get started: ${result.joinUrl}\n\nThis link expires in 14 days.`,
       });
-      // The token never enters the event log — only who was invited, as what.
-      emit('invite', id, 'create', { email, role: input.role });
-      return { invite: { id, email, role: input.role }, joinUrl, email: mail.status };
+      return { result: { ...result, email: mail.status } };
     },
   },
 

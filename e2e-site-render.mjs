@@ -30,7 +30,7 @@
 //
 //   cd web && npm run build && cd ..
 //   PORT=5150 SHOTS=/tmp/site-render node e2e-site-render.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { renderSite, readSiteAsset, islandsBuilt } from './server/ext/site/render/index.js';
@@ -300,6 +300,26 @@ const server = createServer(async (req, res) => {
     const r = renderSite({ kind: 'page', site, page, data: baseSample.data, ctx: { root: `/looks/${look.key}/`, path: '/about', origin: ORIGIN, islands: true } });
     return send(r.status, 'text/html; charset=utf-8', r.html);
   }
+  // The hero's picture places (WEB decision 31), on the generic campaign:
+  // /hero/behind/ — a picture, layout behind (the words on a brand panel over
+  // it); /hero/frame/ — a modern hero with no picture as the builder's frame
+  // draws it (?edit=1: a box saying where a picture goes); /hero/plain/ — the
+  // same in an ordinary preview (no box).
+  const hv = /^\/hero\/(behind|frame|plain)(\/.*)?$/.exec(url.pathname);
+  if (hv) {
+    const rest = hv[2] || '/';
+    if (rest.startsWith('/site-assets/')) {
+      const a = siteFile(rest.slice('/site-assets/'.length) + url.search);
+      return a ? send(200, a.type, a.body, { 'cache-control': a.cache }) : send(404, 'text/plain', 'no such file');
+    }
+    const heroOf = baseSample.page.modules.find((x) => x.kind === 'hero');
+    const behind = hv[1] === 'behind';
+    const hero = { ...heroOf, props: { ...heroOf.props, ...(behind ? { layout: 'behind', image: { url: '/media/hero-park', alt: 'A park on a clear day: a fountain and planters in a pool, towers behind' } } : {}) } };
+    const site = behind ? baseSample.site : { ...baseSample.site, theme: { ...baseSample.site.theme, scale: 'modern' } };
+    const page = { ...baseSample.page, modules: [hero, ...baseSample.page.modules.filter((x) => x.kind === 'text')] };
+    const r = renderSite({ kind: 'page', site, page, data: baseSample.data, ctx: { root: `/hero/${hv[1]}/`, path: '/', origin: ORIGIN, islands: true, preview: !behind, edit: hv[1] === 'frame' } });
+    return send(r.status, 'text/html; charset=utf-8', r.html);
+  }
   const m = /^\/(is|base)(\/.*)?$/.exec(url.pathname);
   if (!m) return send(404, 'text/plain', 'not found');
   const key = m[1];
@@ -343,10 +363,7 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
 
 // ── The browser ──
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage', `--host-resolver-rules=MAP ${DOMAIN} 127.0.0.1`, '--no-proxy-server'],
-});
+const browser = await launchChromium({ args: [`--host-resolver-rules=MAP ${DOMAIN} 127.0.0.1`, '--no-proxy-server'] });
 const errors = [];
 async function newPage({ width = 1360, height = 900, js = true, reducedMotion = 'no-preference', mobile = false } = {}) {
   const ctx = await browser.newContext({
@@ -723,10 +740,14 @@ for (const key of ['is', 'base']) {
   check('no JS: the island script isn’t needed — form is a real POST', (await nl.getAttribute('method')) === 'post' && (await nl.getAttribute('action')) === '/base/api/forms/newsletter');
   check('no JS: “Other amount” and “Copy link” stay hidden', !(await page.locator('[data-module="donate"] .other-amount').isVisible()));
   await nl.getByLabel('Email', { exact: true }).fill('bounce@example.org');
-  await Promise.all([page.waitForURL(/error=email/), nl.getByRole('button', { name: 'Sign up' }).click({ force: true })]);
+  // The post's answer is a 303 back to the page: waited for until its HTML is
+  // in (not every picture and font, which a busy machine can be slow to
+  // finish), and longer than Playwright's usual 30 s.
+  const posted = { waitUntil: 'domcontentloaded', timeout: 60000 };
+  await Promise.all([page.waitForURL(/error=email/, posted), nl.getByRole('button', { name: 'Sign up' }).click({ force: true })]);
   check('no JS: a refused email comes back with the error on its field', /Enter your email address/.test(await page.locator('[data-module="newsletter"] .field-error').innerText().catch(() => '')) && /#m-newsletter$/.test(page.url()), page.url());
   await page.locator('[data-module="newsletter"] form').getByLabel('Email', { exact: true }).fill('lena@example.org');
-  await Promise.all([page.waitForURL(/sent=newsletter/), page.locator('[data-module="newsletter"] form').getByRole('button', { name: 'Sign up' }).click({ force: true })]);
+  await Promise.all([page.waitForURL(/sent=newsletter/, posted), page.locator('[data-module="newsletter"] form').getByRole('button', { name: 'Sign up' }).click({ force: true })]);
   check('no JS: sent → the thank-you in place of the form', /You’re on the list/.test(await page.locator('[data-module="newsletter"]').innerText()));
   const plain = (await (await fetch(`${ORIGIN}/__posted`)).json()).filter((p) => p.kind === 'newsletter' && !p.json).pop()?.body || {};
   check('no JS: form-encoded with the same names (consent_email=true)', plain.consent_email === 'true' && plain.email === 'lena@example.org' && plain.module_id === 'newsletter' && plain.page_id === 'page-base-home' && plain.website === '', JSON.stringify(plain));
@@ -736,6 +757,35 @@ for (const key of ['is', 'base']) {
   // before. The panel is waited for, not read in the same instant.
   await page.locator('.menu > summary').press('Enter');
   check('no JS: the Menu still opens', await page.locator('.menu-panel').waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false));
+  await page.context().close();
+}
+
+// ── The hero's picture behind its words, and the builder's picture box ──
+for (const [label, vp] of [['desktop', { width: 1360, height: 900 }], ['phone', { width: 390, height: 844, mobile: true }]]) {
+  const page = await newPage(vp);
+  await page.goto(`${ORIGIN}/hero/behind/`, { waitUntil: 'networkidle' });
+  await hydrated(page);
+  const g = await page.evaluate(() => {
+    const sec = document.querySelector('[data-module="hero"]');
+    const img = sec?.querySelector('img.hero-image');
+    const copy = sec?.querySelector('.hero-copy');
+    const box = (e) => { const r = e?.getBoundingClientRect(); return r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null; };
+    return { cls: sec?.className || '', sec: box(sec), img: box(img), copy: box(copy), loaded: Boolean(img?.complete && img.naturalWidth), copyBg: copy ? getComputedStyle(copy).backgroundColor : null };
+  });
+  const near = (a, b) => Math.abs(a - b) <= 2;
+  const fills = g.sec && g.img && near(g.img.x, g.sec.x) && near(g.img.w, g.sec.w) && g.img.y <= g.sec.y + 2 && g.img.y + g.img.h >= g.sec.y + g.sec.h - 2;
+  const over = g.img && g.copy && g.copy.x >= g.img.x - 1 && g.copy.x + g.copy.w <= g.img.x + g.img.w + 1 && g.copy.y >= g.img.y - 1 && g.copy.y + g.copy.h <= g.img.y + g.img.h + 1;
+  const a = await audit(page);
+  check(`hero behind, ${label}: the picture fills the hero, the words on their panel over it, readable, nothing sideways`,
+    /\bhero--behind\b/.test(g.cls) && /\bhas-picture\b/.test(g.cls) && g.loaded && fills && over && g.copyBg && !/rgba\(0, 0, 0, 0\)|transparent/.test(g.copyBg)
+      && a.overflow <= 0 && a.small.length === 0 && a.contrast.length === 0, JSON.stringify({ ...g, a: [a.overflow, a.small.slice(0, 2), a.contrast.slice(0, 2)] }));
+  await shot(page, `hero-behind-${label}`);
+  await page.goto(`${ORIGIN}/hero/frame/`, { waitUntil: 'networkidle' });
+  const ph = await page.evaluate(() => { const b = document.querySelector('[data-module="hero"] .hero-ph'); const r = b?.getBoundingClientRect(); return b ? { text: b.textContent.trim(), label: b.getAttribute('aria-label'), w: r.width, h: r.height, cls: b.closest('[data-module]').className } : null; });
+  check(`the builder's frame (?edit=1), ${label}: a modern hero with no picture shows the “Your picture” box`, ph && ph.text === 'Your picture' && ph.label === 'Your picture' && ph.w > 100 && ph.h > 100 && /\bhas-ph\b/.test(ph.cls), JSON.stringify(ph));
+  await shot(page, `hero-frame-${label}`);
+  await page.goto(`${ORIGIN}/hero/plain/`, { waitUntil: 'networkidle' });
+  check(`…an ordinary preview, ${label}: no box`, (await page.locator('.hero-ph').count()) === 0 && (await page.locator('[data-module="hero"]').count()) === 1);
   await page.context().close();
 }
 
