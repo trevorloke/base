@@ -240,12 +240,13 @@ export function DeletePeopleSwitch({ me }) {
   const queryClient = useQueryClient();
   const q = useQuery({ queryKey: ['delete-people'], queryFn: () => apiGet('/people/delete'), enabled: me?.role === 'manager' && !me?.operator, retry: false });
   const [busy, setBusy] = useState(false);
+  const [want, setWant] = useState(null);
   const [error, setError] = useState(null);
   const hintId = useId();
   if (me?.role !== 'manager') return null;
   const toggle = async (next) => {
-    setBusy(true); setError(null);
-    try { await action('workspace.deletePeople', { on: next }); await queryClient.invalidateQueries({ queryKey: ['delete-people'] }); } catch (e) { setError(e.message); } finally { setBusy(false); }
+    setBusy(true); setError(null); setWant(next);
+    try { await action('workspace.deletePeople', { on: next }); await queryClient.invalidateQueries({ queryKey: ['delete-people'] }); } catch (e) { setError(e.message); } finally { setWant(null); setBusy(false); }
   };
   return (
     <section className="op-sec" aria-labelledby="dp-sec-h" data-testid="delete-switch">
@@ -253,7 +254,7 @@ export function DeletePeopleSwitch({ me }) {
       {me.operator ? <p className="muted op-hint">Only the campaign’s own managers change this, and only they delete people.</p> : (
         <>
           <label className="ot-check">
-            <input type="checkbox" checked={q.data?.on === true} disabled={busy || !q.data} aria-describedby={hintId} onChange={(e) => toggle(e.target.checked)} />
+            <input type="checkbox" checked={want ?? (q.data?.on === true)} disabled={busy || !q.data} aria-describedby={hintId} onChange={(e) => toggle(e.target.checked)} />
             <span>Managers may delete people</span>
           </label>
           <p id={hintId} className="muted op-hint">

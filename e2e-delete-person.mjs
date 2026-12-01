@@ -75,6 +75,7 @@ await sw.waitFor({ timeout: 15000 });
 const swText = await sw.innerText();
 check('the switch says what it means: for good, cannot be undone, money never, support cannot', /for good/.test(swText) && /cannot be undone/i.test(swText)
   && /money records are never deleted/i.test(swText) && /base\.win support cannot/i.test(swText), swText);
+await page.waitForFunction(() => document.querySelector('[data-testid="delete-switch"] input')?.disabled === false, null, { timeout: 8000 }).catch(() => {});
 check('…and starts off', !(await sw.locator('input[type="checkbox"]').isChecked()));
 await sw.locator('input[type="checkbox"]').check();
 await page.waitForFunction(() => document.querySelector('[data-testid="delete-switch"] input')?.checked === true, null, { timeout: 8000 }).catch(() => {});
@@ -155,7 +156,7 @@ check('many: "Delete 1 person?" — only someone with nothing of the campaign’
 check('…"1 person has money records and is left out."', /1 person has money records and is left out\./.test(many), many);
 check('…the campaign’s own records need their own tick, by kind and count', /Also delete 1 person the campaign has its own records about \(knocks and calls: 1\)/.test(many), many);
 check('…and it names nobody', !/Dora|Paula|Kent/.test(many), many);
-await sheet.locator('label:has-text("Also delete 1 person") input').check();
+await sheet.locator('label:has-text("Also delete 1 person") input').click();
 await sheet.locator('h2:has-text("Delete 2 people?")').waitFor({ timeout: 10000 }).catch(() => {});
 many = await sheet.innerText();
 check('ticked: "Delete 2 people?", "Type 2, the number of people, to delete."', /Delete 2 people\?/.test(many) && /Type 2, the number of people, to delete\./.test(many.replace(/\s+/g, ' ')), many);
