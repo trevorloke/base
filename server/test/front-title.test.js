@@ -40,13 +40,14 @@ test('the card is for a website at https://base.win/', () => {
   assert.deepEqual(meta(page, 'property', 'og:url'), ['https://base.win/']);
 });
 
-// The folder holds one page today. A page added later needs a title too.
-test('every page under apps/front has one title, and it starts with base.win', () => {
+// The folder holds one page today. A page added later needs a title too,
+// and the title names base.win, first or last ("What changed · base.win").
+test('every page under apps/front has one title, and it names base.win', () => {
   const pages = readdirSync(FRONT, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name.endsWith('.html'));
   assert.ok(pages.length >= 1);
   for (const f of pages) {
     const found = titles(readFileSync(`${f.parentPath ?? f.path}/${f.name}`, 'utf8'));
     assert.equal(found.length, 1, `${f.name} has one title`);
-    assert.match(found[0], /^base\.win\b/, f.name);
+    assert.match(found[0], /\bbase\.win\b/, f.name);
   }
 });
