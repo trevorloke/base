@@ -20,8 +20,9 @@
 //                          — the opposed candidates a new rating scale starts
 //                          with (shared/scale.js); the desk edits them after.
 //                          "none" or unset: nobody
-//   BASE_ENV           production | staging — said on screen and at
-//                          /api/health, so nobody mistakes one for the other
+//   BASE_ENV           production | staging | demo — said at /api/health,
+//                          and staging says Staging on every screen, so
+//                          nobody mistakes one for another (lib/envname.js)
 //   BASE_BRAND         base, or a preset's name — what the campaign
 //                          starts from (lib/preset.js). Unset: base
 // Where a setting above says "unset: none", a server with a preset
@@ -33,6 +34,7 @@
 import { setting } from '@base-win/shared/old-names';
 import { SLATES } from '@base-win/shared/canvass';
 import { preset, brandHas } from './preset.js';
+import { ENV_NAMES, SAMPLE_ENVS, envName, onSampleEnv } from './envname.js';
 
 // A setting by its name, or its older name while that is the one set (shared/old-names.js); any other name as it is.
 const str = (k) => String(setting(k) || '').trim();
@@ -90,16 +92,11 @@ export const mapHome = () => {
   }
   return preset().map || null;
 };
-// The name is read exactly ("production" or "staging"; spaces around it are
-// dropped). Unset or misspelled, a hosted server is production — NODE_ENV is
-// production (the Dockerfile sets it), or it runs on Render (RENDER is set on
-// every service there) — so staging's powers (the demo sign-in, the sample
-// campaign and its reset) stay off. Only a developer's machine is "local".
-export const envName = (env = process.env) => {
-  const named = String(setting('BASE_ENV', env) || '').trim();
-  if (named === 'production' || named === 'staging') return named;
-  return env.NODE_ENV === 'production' || env.RENDER ? 'production' : 'local';
-};
+// The environment's name, read exactly: "production", "staging" or "demo"
+// (lib/envname.js). Unset or misspelled, a hosted server is production, so
+// what staging and demo may do (the demo sign-in, the sample campaign and its
+// reset) stays off. Only a developer's machine is "local".
+export { ENV_NAMES, SAMPLE_ENVS, envName, onSampleEnv };
 
 // Sign-up past first run: only when this is set (tests, local dev).
 export const openSignupForced = () => setting('BASE_OPEN_SIGNUP') === '1';

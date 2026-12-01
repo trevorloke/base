@@ -1,5 +1,6 @@
-// The sample campaign (staging only): a made-up campaign in Vancouver for
-// the demo on the base.win website (lib/demo.js). Nobody in it is real:
+// The sample campaign (staging and demo only): a made-up campaign in
+// Vancouver for the demo on the base.win website (lib/demo.js) and for
+// trying changes on staging. Nobody in it is real:
 // every name comes from lib/samplecast.js, where each was made up for it;
 // the emails are example.org, the phones are in the 555-01xx range kept for
 // fiction, and the house numbers (9900-9999) exist on none of these
@@ -16,13 +17,15 @@
 //                               hasn't seen, EVERYTHING in the database is
 //                               dropped first, and the sample is made in its
 //                               place. The same word again does nothing.
-// Both are read only where BASE_ENV is exactly "staging": a client's
-// production server never makes a sample and never drops anything.
+// Both are read only where BASE_ENV is exactly "staging" or "demo"
+// (lib/envname.js SAMPLE_ENVS): a client's production server never makes a
+// sample and never drops anything. Below, "staging" means either of the
+// two: each has its own database and its own sample.
 // Its five shifts are kept ahead at start and every hour after
-// (rollSampleShifts, at the end of this file), on staging's sample only.
+// (rollSampleShifts, at the end of this file), on a sample server only.
 //
 // Made again by itself only when every one of these holds (the guards):
-//   G1, G2  BASE_ENV is exactly staging and BASE_SAMPLE is vancouver
+//   G1, G2  BASE_ENV is exactly staging or demo, and BASE_SAMPLE is vancouver
 //           (sampleWanted; checked before the database is even asked for)
 //   G3      BASE_DEMO_EMAIL is set (lib/demo.js: '' on production)
 //   G4      the sample recorded is older than this code's, or failed, or
@@ -39,11 +42,11 @@ import { runAction } from './events.js';
 import { SESSION_COOKIE } from './auth.js';
 import { demoEmail } from './demo.js';
 import { orgName } from './org.js';
+import { onSampleEnv, envName } from './envname.js';
 import { SIGNUP_LOCK } from './setup.js';
 import { AREAS, FIRST_NAMES, SURNAMES, TAGS, SHIFTS, SEGMENTS, HOUSE_FIRST, HOUSE_LAST, OPPONENTS } from './samplecast.js';
 
-const onStaging = () => String(setting('BASE_ENV') || '').trim() === 'staging';
-export const sampleWanted = () => onStaging() && String(setting('BASE_SAMPLE') || '').trim().toLowerCase() === 'vancouver';
+export const sampleWanted = () => onSampleEnv() && String(setting('BASE_SAMPLE') || '').trim().toLowerCase() === 'vancouver';
 const resetWord = () => (sampleWanted() ? String(setting('BASE_SAMPLE_RESET') || '').trim().slice(0, 100) : '');
 
 // What the sample holds, as a number. Raise it by one whenever that
@@ -140,7 +143,7 @@ export const resetIfAsked = async (db, log = console.log) => {
   await db.query('create schema if not exists sample_meta');
   await db.query('create table if not exists sample_meta.resets (word text primary key, at timestamptz not null default now())');
   if ((await db.query('select 1 from sample_meta.resets where word = $1', [word])).rows[0]) return false;
-  log('sample: a new reset word on staging — dropping everything in the database');
+  log(`sample: a new reset word on ${envName()} — dropping everything in the database`);
   await db.query('drop schema public cascade');
   await db.query('create schema public');
   await bootstrap(db);

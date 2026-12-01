@@ -6,6 +6,7 @@
 // The key is never in an answer: only which settings are present, and the
 // website's host.
 import { timeZone } from '../../lib/org.js';
+import { SAMPLE_ENVS } from '../../lib/envname.js';
 import { callWebsite, websiteUp } from './outbound.js';
 import { KEY_ENV, URL_ENV, websiteState, withoutKey } from './website.js';
 
@@ -19,6 +20,7 @@ const when = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: timeZone(), m
 // Why it is off, in one line.
 const WHY = {
   staging: () => 'Off on staging: nothing is ever sent from here.',
+  demo: () => 'Off on the demo: nothing is ever sent from here.',
   'not-set': () => 'Not set: an unsubscribe here stays here. The website’s own still come in with a website key.',
   'half-set': (s) => `Only one of the two is set: ${s.missing.join(', ')} is missing. Nothing is sent until both are.`,
   'not-address': () => `${URL_ENV} isn’t a web address: it starts with https:// and has no path.`,
@@ -34,8 +36,9 @@ export const websiteService = (counts = null) => {
   const s = websiteState();
   const base = { key: 'website', name: NAME, for: FOR, launch: false, checkable: true };
   if (!s.on) {
-    // On staging there is nothing to set: it never sends.
-    return { ...base, missing: s.problem === 'staging' ? [] : s.missing, set: [URL_ENV, KEY_ENV].filter((k) => !s.missing.includes(k)), state: 'missing', detail: whyOff(s), checkable: s.problem !== 'staging' };
+    // On staging and the demo there is nothing to set: neither ever sends.
+    const never = SAMPLE_ENVS.includes(s.problem);
+    return { ...base, missing: never ? [] : s.missing, set: [URL_ENV, KEY_ENV].filter((k) => !s.missing.includes(k)), state: 'missing', detail: whyOff(s), checkable: !never };
   }
   const lines = [`Sends each unsubscribe and text STOP to ${s.host}`];
   const noKey = counts && !counts.key;

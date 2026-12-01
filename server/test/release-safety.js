@@ -214,7 +214,7 @@ export const FIXED_OK = {
     NODE_ENV: 'Always production on Render: the server\'s own mode, not the campaign\'s.',
     BASE_ENV: 'Always production on a client\'s service: it is what makes it production (the badge, /api/health).',
   },
-  // Staging is base.win's own sample campaign and public demo, not a
+  // Staging is base.win's own sample campaign, not a
   // client's: render.yaml is where its values live, so a sync resetting them
   // is what we want.
   staging: {
@@ -232,6 +232,24 @@ export const FIXED_OK = {
     BASE_SAMPLE: 'Makes the sample campaign on an empty staging database.',
     BASE_CANDIDATES: 'The sample\'s made-up opponents.',
   },
+  // The public demo (demo.base.win) is base.win's own too: the same sample
+  // campaign as staging's, on the production branch. Its values live in
+  // render.yaml for the same reason, and are staging's (release-settings.test.js).
+  demo: {
+    NODE_ENV: 'Always production on Render: the server\'s own mode.',
+    BASE_ENV: 'The demo\'s own name: "staging" until the release that reads "demo" is on production, then "demo". Never production.',
+    BASE_BRAND: 'base.win\'s own look on the demo, never a client\'s.',
+    BASE_ORG_NAME: 'The made-up sample campaign\'s name.',
+    BASE_JURISDICTION: 'The sample runs under the rules a B.C. municipal client does.',
+    BASE_TZ: 'The sample campaign\'s time zone.',
+    BASE_CITY: 'The sample campaign\'s city.',
+    BASE_GEO_BOUNDS: 'The sample campaign\'s map area.',
+    BASE_SLATES: 'The sample campaign\'s slates.',
+    BASE_FRAME_HOSTS: 'base.win\'s own website, which frames the demo.',
+    BASE_DEMO_EMAIL: 'The demo account, the sample campaign\'s manager, on base.win\'s domain.',
+    BASE_SAMPLE: 'Makes the sample campaign on an empty demo database.',
+    BASE_CANDIDATES: 'The sample\'s made-up opponents.',
+  },
   // The control centre: there is one, at ops.base.win.
   platform: {
     NODE_VERSION: 'The Node version Render runs it on: the same 22 as CI and the Dockerfile.',
@@ -245,6 +263,7 @@ export const FIXED_OK = {
 export const kindOf = (service) => {
   if (service.name === 'base-platform') return 'platform';
   if (service.name === 'base-win-staging') return 'staging';
+  if (service.name === 'base-win-demo') return 'demo';
   if (service.name === 'base-win' || /^base-win-[a-z0-9-]+$/.test(service.name)) return 'production';
   return null;
 };

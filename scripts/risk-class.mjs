@@ -11,8 +11,8 @@
 //              events, contacts or gifts; any CREATE INDEX on a table the
 //              same change does not create; any DROP. Shipped only through
 //              the Tuesday lane, one a week. Not counted: tests; comment
-//              lines; staging-only code that never runs on a client's server
-//              (server/lib/samplecampaign.js, guarded by BASE_ENV=staging);
+//              lines; sample-only code that never runs on a client's server
+//              (server/lib/samplecampaign.js, guarded by BASE_ENV=staging or demo);
 //              and the control centre's own database (apps/platform), which
 //              holds no client's people and is gated by Promote ops from W2.
 //
@@ -29,7 +29,8 @@ const INFRA = [
   /^scripts\/commit-status\.mjs$/,
 ];
 // Where a client's start-up SQL lives: the server, never its tests, and not
-// the code that runs only on staging.
+// the code that runs only where the sample is held, on staging and the demo
+// (base.win's own servers, never a client's).
 const SQL_HOME = /^server\/.*\.(js|mjs|sql)$/;
 const TEST = /(^|\/)test\//;
 const STAGING_ONLY = new Set(['server/lib/samplecampaign.js']);

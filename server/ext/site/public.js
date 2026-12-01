@@ -36,7 +36,7 @@ import { checkProps } from '@base-win/shared/site/catalogue';
 import { themeCss } from '@base-win/shared/site/theme';
 import { getDb } from '../../db/client.js';
 import { runAction } from '../../lib/events.js';
-import { envName } from '../../lib/org.js';
+import { onSampleEnv } from '../../lib/envname.js';
 import { renderSite } from './render/index.js';
 import { siteHost, siteWorkspace, ensureSite, readSettings, menuPages, siteOf, parseJ, mainAddress, envHosts, hostOfRequest } from './store.js';
 import { siteDomain, siteDomainHosts } from './domain.js';
@@ -182,7 +182,8 @@ export const cspFor = (html, { preview = false, frameAncestors = [] } = {}) => [
   "object-src 'none'",
 ].join('; ');
 
-const staging = () => envName() === 'staging';
+// Staging or the demo: base.win's own sample, never for a search engine.
+const staging = () => onSampleEnv();
 // geo: the page holds the voter guide, whose "Use my location" asks the
 // browser (never the server) where the visitor is. frame: the voter guide's
 // embed with its saved addresses — framed by them, so no X-Frame-Options
@@ -195,7 +196,7 @@ const pageHeaders = (c, site, { csp, preview = false, store = false, geo = false
   c.header('Permissions-Policy', `camera=(), microphone=(), geolocation=${geo ? '(self)' : '()'}, payment=()`);
   c.header('Cross-Origin-Opener-Policy', 'same-origin');
   c.header('Cache-Control', store ? 'no-store' : 'no-cache');
-  // Not indexed: a draft, staging, or the app's own copy of a site that has
+  // Not indexed: a draft, staging or the demo, or the app's own copy of a site that has
   // its own domain (search engines should find that one).
   if (preview || frame || staging() || site.mirror) c.header('X-Robots-Tag', 'noindex, nofollow');
   if (site.https) c.header('Strict-Transport-Security', 'max-age=31536000');

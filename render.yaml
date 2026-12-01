@@ -1,12 +1,14 @@
-# Render Blueprint — base.win's three environments, from one repo (GOING-LIVE.md §0):
+# Render Blueprint — base.win's four environments, from one repo (GOING-LIVE.md §0):
 #   Staging     base-win-staging, every push to `main` → https://staging.base.win
-#               the sample campaign and the public demo; nobody real is on it
+#               internal: the sample campaign, to try each change; nobody real is on it
+#   Demo        base-win-demo, from the `production` branch → https://demo.base.win
+#               the public demo: the sample campaign on the release clients run
 #   Production  one service per client, from the `production` branch, which
 #               "Promote to production" (GitHub → Actions) moves up from main.
 #               Imagine Surrey: base-win → https://imaginesurrey.base.win
 #   Admin       base-platform, the control centre → https://ops.base.win
 # The front page, https://base.win, is apps/front/index.html: a static site set
-# up by hand in Render (not in this file), from `main`; it frames staging's demo.
+# up by hand in Render (not in this file), from `main`; it frames the demo, not staging.
 # Each service has its own Postgres database; nothing is shared between them.
 #
 # Another client is made with the control centre: ops.base.win → New campaign
@@ -95,8 +97,9 @@ services:
       # in Settings → Brand wins over it). The rules below — limits,
       # time zone, slates — are the ones a B.C. municipal client runs under,
       # so staging tests what production does.
-      # Staging is the public demo: anyone can open it and is signed in as
-      # the sample campaign's manager. So its email and texting keys are test
+      # Staging is open to anyone who has its address, as the public demo
+      # (base-win-demo, below) is: /api/auth/demo signs a visitor in as the
+      # sample campaign's manager. So its email and texting keys are test
       # keys or unset, never a client's, and it never holds a real list.
       # Its map and translation keys are base.win's own, with a daily ceiling
       # set (GOOGLE_TILES_DAILY_MAX, GOOGLE_PLACES_DAILY_MAX), or unset:
@@ -117,14 +120,15 @@ services:
         value: "council:City council,school_board:School board"
       - key: BASE_PUBLIC_URL         # this environment's address: https://staging.base.win
         sync: false
-      # The public demo (server/lib/demo.js; staging only): the base.win
-      # website may frame this server, and /api/auth/demo signs a visitor in
+      # The demo's door (server/lib/demo.js; staging and demo only): the
+      # base.win website may frame this server, and /api/auth/demo signs a visitor in
       # as the account named, with no password. Off until the email is set.
+      # The staging check and the staging walk-through come in by it.
       - key: BASE_FRAME_HOSTS
         value: "https://base.win,https://www.base.win"
       - key: BASE_DEMO_EMAIL         # the demo account, the sample campaign's manager (an address on a domain you hold)
         value: demo@base.win
-      # The sample campaign (server/lib/samplecampaign.js; staging only):
+      # The sample campaign (server/lib/samplecampaign.js; staging and demo only):
       # everyone and everything in it is made up. It is made when the
       # database holds no campaign, and made again by itself when a release
       # carries a newer SAMPLE_VERSION (only while the database's one
@@ -193,6 +197,79 @@ services:
         sync: false
       - key: STARBASE_CANDIDATES
         sync: false
+
+  # The public demo, https://demo.base.win (GOING-LIVE.md §0): what a visitor
+  # to base.win is shown, signed in as the sample campaign's manager with no
+  # password. Made by hand in Render on 2026-11-30 (project base.win, in its
+  # Staging environment); this block is that service as it is there.
+  # Branch: production, like every client, so the demo shows the release
+  # clients run and moves only when Promote runs, never with a push to main.
+  # It is base.win's own, not a client's: never copy this block for a client.
+  # Every rule staging has holds here (GOING-LIVE.md §0, "Staging and the
+  # demo are open to anyone"): no email, texting or payment key that reaches
+  # real people, no client's key of any kind, and never a real list. None of
+  # those keys is set on it, so none is listed; one added in Render must be a
+  # test key. The daily demo check fails on a live one (and on a test key,
+  # until the repository variable DEMO_TEST_KEYS says it is there on purpose).
+  - type: web
+    name: base-win-demo
+    runtime: docker
+    plan: starter
+    region: oregon
+    branch: production
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # "staging" for now. Its own name is "demo", which a server reads only
+      # from the release that added it: on the release before, "demo" is not
+      # a name, the server is treated as production, and the sample and the
+      # demo's sign-in turn off. So: once that release is on `production`
+      # (Promote), change this line to demo, here and in Render (docs/PROMOTE.md,
+      # "The demo's name"). Both names hold the sample; only staging wears the badge.
+      - key: BASE_ENV
+        value: staging
+      - key: DATABASE_URL
+        fromDatabase:
+          name: base-win-demo-db
+          property: connectionString
+      # The sample campaign's own settings, each the same value as staging's
+      # block above (server/test/release-settings.test.js checks they match).
+      - key: BASE_BRAND
+        value: base
+      - key: BASE_ORG_NAME
+        value: Sample Campaign
+      - key: BASE_JURISDICTION
+        value: bc-municipal
+      - key: BASE_TZ
+        value: America/Vancouver
+      - key: BASE_CITY
+        value: Vancouver
+      - key: BASE_GEO_BOUNDS         # the City of Vancouver: where the map opens and addresses are looked for
+        value: "49.198,-123.225|49.317,-123.023"
+      - key: BASE_SLATES
+        value: "council:City council,school_board:School board"
+      - key: BASE_CANDIDATES         # the sample's made-up opponents (server/lib/samplecast.js)
+        value: "4A:Avendrel:Opposed — Lantern Quay Electors / Tamsin Avendrel;4B:Brindlemoor:Opposed — Juniper Bridge Alliance / Odell Brindlemoor;4C:Castramont:Opposed — Foghorn Civic League / Mireille Castramont"
+      - key: BASE_PUBLIC_URL         # this environment's address: https://demo.base.win
+        sync: false
+      # The demo's door (server/lib/demo.js; demo and staging only): the
+      # base.win website may frame this server, and /api/auth/demo signs a
+      # visitor in as the account named, with no password.
+      - key: BASE_FRAME_HOSTS
+        value: "https://base.win,https://www.base.win"
+      - key: BASE_DEMO_EMAIL         # the demo account, the sample campaign's manager
+        value: demo@base.win
+      # The sample campaign (server/lib/samplecampaign.js; demo and staging
+      # only): made when the database holds no campaign, and made again by
+      # itself when a release carries a newer SAMPLE_VERSION. Its by-hand
+      # override, BASE_SAMPLE_RESET, is not set on this service; add it in
+      # Render only on the day it is needed (GOING-LIVE.md §0).
+      - key: BASE_SAMPLE
+        value: vancouver
 
   - type: web
     name: base-win
@@ -326,6 +403,10 @@ services:
 databases:
   - name: base-win-staging-db
     plan: basic-1gb            # 0.5 CPU, 1 GB RAM ($19/month); upgraded Nov 2026 for speed
+    region: oregon
+    postgresMajorVersion: "16"
+  - name: base-win-demo-db
+    plan: basic-1gb            # 0.5 CPU, 1 GB RAM ($19/month); made 30 Nov 2026 with the demo's service
     region: oregon
     postgresMajorVersion: "16"
   - name: base-win-db
