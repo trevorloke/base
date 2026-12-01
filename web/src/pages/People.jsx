@@ -813,8 +813,8 @@ function PeopleList() {
   // Ticked rows, for a manager to delete (components/DeletePeople.jsx): desk table only, 500 at most.
   const canDelete = useDeleteOn(me);
   const [picking, setPicking] = useState(false);
-  const [picked, setPicked] = useState(() => new Set());
-  const pick = (id, on) => setPicked((cur) => { const next = new Set(cur); if (on && next.size < 500) next.add(id); else if (!on) next.delete(id); return next; });
+  const [ticked, setTicked] = useState(() => new Set());
+  const tick = (id, on) => setTicked((cur) => { const next = new Set(cur); if (on && next.size < 500) next.add(id); else if (!on) next.delete(id); return next; });
   const showMore = async () => {
     if (rows.length > n) { setPage({ key: qsKey, n: n + PAGE }); return; }
     if (!serverMore || !canAskMore || ours?.busy) return;
@@ -1002,15 +1002,15 @@ function PeopleList() {
         <>
         {canDelete && (
           <div className="dp-selbar" data-testid="delete-select">
-            <button type="button" className="btn btn-quiet" aria-pressed={picking} onClick={() => { setPicking((v) => !v); setPicked(new Set()); }}>{picking ? 'Stop ticking' : 'Tick people…'}</button>
-            {picking && <span role="status">{picked.size.toLocaleString('en-CA')} ticked{picked.size >= 500 ? ' (500 at most)' : ''}</span>}
-            {picking && <DeleteManyButton me={me} source={{ ids: [...picked] }} label="Delete the people ticked…" disabled={!picked.size} onDone={() => { setPicked(new Set()); setPicking(false); }} />}
+            <button type="button" className="btn btn-quiet" aria-pressed={picking} onClick={() => { setPicking((v) => !v); setTicked(new Set()); }}>{picking ? 'Stop ticking' : 'Tick people…'}</button>
+            {picking && <span role="status">{ticked.size.toLocaleString('en-CA')} ticked{ticked.size >= 500 ? ' (500 at most)' : ''}</span>}
+            {picking && <DeleteManyButton me={me} source={{ ids: [...ticked] }} label="Delete the people ticked…" disabled={!ticked.size} onDone={() => { setTicked(new Set()); setPicking(false); }} />}
           </div>
         )}
         <table className={`table pp-table${stale ? ' au-stale' : ''}`} aria-busy={stale || undefined}>
           <thead>
             <tr>
-              {picking && <th className="dp-tick"><span className="sr-only">Tick</span></th>}
+              {picking && <th className="dp-tick" aria-label="Tick" />}
               <th>Name (A–Z by last name)</th>
               <th>Rating</th>
               <th>Phone</th>
@@ -1022,10 +1022,10 @@ function PeopleList() {
             {shown.map((p) => {
               const second = rowTags(p.tags);
               return (
-                <tr key={p.id} className="rowlink" onClick={() => (picking ? pick(p.id, !picked.has(p.id)) : navigate(`/people/${p.id}`, { state: back }))}>
+                <tr key={p.id} className="rowlink" onClick={() => (picking ? tick(p.id, !ticked.has(p.id)) : navigate(`/people/${p.id}`, { state: back }))}>
                   {picking && (
                     <td className="dp-tick">
-                      <input type="checkbox" aria-label={`Tick ${p.name}`} checked={picked.has(p.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => pick(p.id, e.target.checked)} />
+                      <input type="checkbox" aria-label={`Tick ${p.name}`} checked={ticked.has(p.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => tick(p.id, e.target.checked)} />
                     </td>
                   )}
                   <td className="pp-table__name">

@@ -129,6 +129,7 @@ export const stateOf = async (q, ctx, roots, { many = false, withRecords = false
   const rootOf = new Map(all.map((r) => [r.id, r.root]));
   const allIds = [...rootOf.keys()];
   const found = [...new Set(all.map((r) => r.root))];
+  const foundSet = new Set(found);
 
   // Left out: money, then the team's own.
   const money = new Map();
@@ -151,7 +152,8 @@ export const stateOf = async (q, ctx, roots, { many = false, withRecords = false
   const own = new Map();
   const ownKinds = {};
   if (many && rest.length) {
-    const restAll = allIds.filter((id) => rest.includes(rootOf.get(id)));
+    const restSet = new Set(rest);
+    const restAll = allIds.filter((id) => restSet.has(rootOf.get(id)));
     for (const [say, sql] of OWN_RECORDS) {
       const { rows } = await q.query(sql, [ws, restAll]);
       const seen = new Set(rows.map((r) => rootOf.get(r.id)));
@@ -162,7 +164,8 @@ export const stateOf = async (q, ctx, roots, { many = false, withRecords = false
   const active = rest.filter((id) => own.has(id));
   if (many && !withRecords) rest = rest.filter((id) => !own.has(id));
   const included = rest.sort();
-  const ids = allIds.filter((id) => included.includes(rootOf.get(id)));
+  const includedSet = new Set(included);
+  const ids = allIds.filter((id) => includedSet.has(rootOf.get(id)));
 
   const people = ids.length ? (await q.query(
     `select id, name, email, phone, tags, ${e164Sql('phone')} as e164 from persons where workspace_id = $1 and id = any($2::uuid[])`, [ws, ids],
@@ -246,7 +249,7 @@ export const stateOf = async (q, ctx, roots, { many = false, withRecords = false
     left_out: {
       money: [...money.keys()].sort(), team: [...team.keys()].sort(),
       records: many && !withRecords ? active.sort() : [],
-      not_found: [...new Set(roots)].filter((id) => !found.includes(id)).length,
+      not_found: [...new Set(roots)].filter((id) => !foundSet.has(id)).length,
     },
     money, team, active: active.length, ownKinds,
   };
