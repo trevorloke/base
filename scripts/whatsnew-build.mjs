@@ -16,8 +16,9 @@
 // Out: shared/whatsnew.json        the newest 8 notes, newest first (the app's What changed
 //                                  page, the server's and the control centre's version line;
 //                                  the gate looks in it for "<the newest release's date>")
-//      apps/front/index.html       the version line, between its two markers in the footer
-//      apps/front/whats-new.html   every note, items and longer words, each under id="<id>"
+// Nothing else. The public website names no version and has no What changed
+// page (server/test/front-no-version.test.js): this script neither reads nor
+// writes its folder. A note's longer words stay in the note's own file.
 //
 // --cut writes docs/releases/<id>.md from the files (fixes, then new, then
 // changes), deletes them and rebuilds. It refuses when the note is there
@@ -29,25 +30,20 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseNote } from './release-gate-lib.mjs';
-import { NEXT_NAME, cleanItems, compareIds, dateWords, goodItem, idLabel, inNoteOrder, lineOf, parseId, versionOf } from '../shared/version.js';
-import { blocksOf, drawBlocks, escapeHtml } from '../shared/markdown.js';
+import { NEXT_NAME, cleanItems, compareIds, goodItem, inNoteOrder, parseId } from '../shared/version.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const KEEP = 8;
 const NOTES_DIR = 'docs/releases';
 const NEXT_DIR = 'shared/whatsnew-next';
 const COMPILED = 'shared/whatsnew.json';
-const FRONT = 'apps/front/index.html';
-const FRONT_NOTES = 'apps/front/whats-new.html';
-export const OUTPUTS = [COMPILED, FRONT, FRONT_NOTES];
-const BEGIN = '<!-- version:begin (written by scripts/whatsnew-build.mjs) -->';
-const END = '<!-- version:end -->';
+export const OUTPUTS = [COMPILED];
 const HEAD = 'Built by scripts/whatsnew-build.mjs from docs/releases/. Do not edit; run the script.';
 
 const ls = (dir) => (existsSync(dir) ? readdirSync(dir).sort() : []);
 const readOr = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : null);
 
-// Every note, newest first: [{ id, date, fix, note, words }], and what is wrong.
+// Every note, newest first: [{ id, date, fix, note }], and what is wrong.
 const readNotes = (root) => {
   const errors = [];
   const notes = [];
@@ -59,8 +55,7 @@ const readNotes = (root) => {
     const p = parseNote(path, text);
     if (!p.ok) { errors.push(...p.errors); continue; }
     const id = parseId(name.slice(0, -3));
-    const words = text.trimStart().replace(/^```json[ \t]*\r?\n[\s\S]*?\r?\n```[ \t]*\r?\n?/, '').trim();
-    notes.push({ ...id, note: p.note, words });
+    notes.push({ ...id, note: p.note });
   }
   notes.sort((a, b) => compareIds(b.id, a.id));
   return { notes, errors };
@@ -76,108 +71,6 @@ const entryOf = ({ id, date, fix, note }) => {
   return out;
 };
 
-// ── The front page (a static file: no server, no build step) ──
-// The version's name and date, without a commit: a file cannot name the
-// commit that holds it.
-const frontLine = (compiled) => {
-  const line = lineOf(versionOf({ env: 'production', whatsnew: compiled }));
-  if (!line.version) return '';
-  const { id, label } = line.version;
-  // Each part keeps the dot after it, so a wrapped row never starts with one.
-  const dot = '<span aria-hidden="true">·</span>';
-  return `<span class="version" data-release="${escapeHtml(id)}"><span>Version ${escapeHtml(label)} ${dot}</span> <span><span data-when>Updated</span> <time datetime="${line.when.date}">${dateWords(line.when.date)}</time> ${dot}</span> <a href="whats-new.html#${escapeHtml(id)}" aria-label="What changed in version ${escapeHtml(label)}">What changed</a></span>`;
-};
-const withLine = (html, line) => {
-  const a = html.indexOf(BEGIN);
-  const b = html.indexOf(END);
-  if (a < 0 || b < a) return null;
-  return `${html.slice(0, a + BEGIN.length)}\n${line ? `  ${line}\n` : ''}  ${html.slice(b)}`;
-};
-
-const HEADINGS = { fix: 'Fixed', change: 'Changed', new: 'New' };
-const ORDER = ['fix', 'change', 'new'];
-const noteHtml = ({ id, date, note, words }) => {
-  const items = cleanItems(note.items);
-  const groups = ORDER.filter((k) => items.some((it) => it.kind === k)).map((k) => `    <h3>${HEADINGS[k]}</h3>
-    <ul>
-${items.filter((it) => it.kind === k).map((it) => `      <li>${escapeHtml(it.text)}${k === 'new' ? ' <span class="off">Off until a manager turns it on.</span>' : ''}</li>`).join('\n')}
-    </ul>`);
-  const next = (Array.isArray(note.next) ? note.next : []).filter((n) => typeof n?.text === 'string' && n.text.trim());
-  // The longer words. A note has its own title (#), sections (##) and
-  // sub-sections (###): the title is a heading beside the release's lists
-  // (h3, as "Fixed" is), never one inside "Next week", and the rest follow
-  // one level apart. A note's file is wrapped at about 76 columns; on the
-  // page a paragraph (and a quote) flows as one, so a line's end in the file
-  // is a space, never a break in the middle of a sentence. A blank line
-  // still parts paragraphs.
-  const flow = (b) => (b.t === 'h' ? { ...b, level: Math.min(b.level + 1, 6) }
-    : b.t === 'p' || b.t === 'quote' ? { ...b, lines: [b.lines.map((l) => l.trim()).filter(Boolean).join(' ')] } : b);
-  const long = words ? drawBlocks(blocksOf(words).map(flow)) : '';
-  return `  <article id="${escapeHtml(id)}">
-    <h2>Version ${escapeHtml(idLabel(id))}</h2>
-    <p class="when"><time datetime="${date}">${dateWords(date)}</time></p>
-${groups.join('\n')}${next.length ? `
-    <h3>Next week</h3>
-    <ul>
-${next.map((n) => `      <li>${escapeHtml(n.text)}</li>`).join('\n')}
-    </ul>` : ''}${long ? `
-    <div class="words">
-${long}
-    </div>` : ''}
-  </article>`;
-};
-// The page wears the front page's own look: its <style> is read from
-// apps/front/index.html, so the two never drift.
-const notesPage = (notes, front) => {
-  const style = /<style>([\s\S]*?)<\/style>/.exec(front || '')?.[1] ?? '';
-  return `<!DOCTYPE html>
-<!-- ${HEAD} -->
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What changed · base.win</title>
-<meta name="description" content="What changed in each base.win release: fixes, changes and new things, in plain words.">
-<style>${style}
-  .notes.wrap { max-width: 860px; padding-top: clamp(24px, 5vw, 56px); padding-bottom: clamp(40px, 7vw, 88px); }
-  .notes h1 { font-size: clamp(32px, 4.4vw, 52px); max-width: none; }
-  .notes article { border-top: 1px solid var(--line); padding: 28px 0 8px; }
-  .notes article h2 { font-size: clamp(22px, 3vw, 30px); margin: 0 0 4px; max-width: none; }
-  .notes .when { color: var(--muted); margin: 0 0 16px; font-size: 15px; }
-  .notes h3 { font-family: var(--display); font-size: 17px; margin: 20px 0 6px; }
-  .notes h4, .notes h5, .notes h6 { font-family: var(--display); font-size: 16px; margin: 16px 0 6px; }
-  .notes .words h3 { font-size: 20px; margin-top: 28px; }
-  .notes .words h4 { font-size: 17px; margin-top: 22px; }
-  .notes .words h5 { font-size: 15px; }
-  .notes ul { margin: 0 0 12px; padding-left: 22px; }
-  .notes li { margin: 0 0 6px; }
-  .notes .off { color: var(--muted); }
-  .notes .words { color: var(--muted); max-width: 68ch; }
-  .notes .back { display: inline-block; min-height: 24px; margin: 0 0 20px; }
-  @media print { header.wrap, footer.wrap, .notes .back { display: none; } }
-</style>
-</head>
-<body>
-
-<header class="wrap">
-  <a class="mark" href="./" aria-label="base.win home">base<span>.</span>win</a>
-</header>
-
-<main class="notes wrap">
-  <a class="back" href="./">Back to base.win</a>
-  <h1>What changed</h1>
-${notes.length ? notes.map(noteHtml).join('\n') : '  <p>No release yet.</p>'}
-</main>
-
-<footer class="wrap">
-  <span>&copy; 2026 base.win</span>
-</footer>
-
-</body>
-</html>
-`;
-};
-
 // Files in, outputs out: nothing is read but the checkout at `root`, nothing written.
 // → { files: { path: text }, errors: [...] }
 export const build = (root = ROOT) => {
@@ -185,14 +78,6 @@ export const build = (root = ROOT) => {
   const releases = notes.slice(0, KEEP).map(entryOf);
   const compiled = { _: HEAD, latest: releases[0]?.id ?? null, releases };
   const files = { [COMPILED]: `${JSON.stringify(compiled, null, 2)}\n` };
-  // The front page takes its line once its footer has the two markers
-  // (server/test/releases.test.js says they are there).
-  const front = readOr(join(root, FRONT));
-  const lined = front === null ? null : withLine(front, frontLine(compiled));
-  if (lined !== null) {
-    files[FRONT] = lined;
-    files[FRONT_NOTES] = notesPage(notes, front);
-  }
   return { files, errors };
 };
 

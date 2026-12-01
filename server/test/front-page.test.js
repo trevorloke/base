@@ -31,24 +31,13 @@ test('the account offer hears clicks from the framed demo and nowhere else', () 
 });
 
 // Not its address, not its service's name, not the word: the public page
-// has no reason to say it. The What changed page (whats-new.html, built
-// from docs/releases/ by scripts/whatsnew-build.mjs) is the release notes'
-// own public words, and a note may say that a release ran on a staging
-// copy first: there the word is allowed, the address and the service's
-// name never.
-const NOTES_PAGE = 'whats-new.html';
-const STAGING_PLACE = /staging\.base\.win|base-win-staging|staging[\w.-]*\.onrender\.com/i;
+// has no reason to say it.
 test('nothing on the front page points at staging', () => {
   const seen = [];
   for (const name of readdirSync(FRONT, { recursive: true, withFileTypes: true }).filter((f) => f.isFile())) {
     const text = readFileSync(`${name.parentPath ?? name.path}/${name.name}`, 'utf8');
     seen.push(name.name);
-    assert.doesNotMatch(text, name.name === NOTES_PAGE ? STAGING_PLACE : /staging/i, name.name);
+    assert.doesNotMatch(text, /staging/i, name.name);
   }
-  assert.ok(seen.includes('index.html') && seen.includes(NOTES_PAGE), seen.join(', '));
-});
-
-test('the rule for the notes’ page still catches staging’s address and its service’s name', () => {
-  for (const text of ['https://staging.base.win/login', 'base-win-staging', 'https://base-win-staging-x1.onrender.com']) assert.match(text, STAGING_PLACE);
-  assert.doesNotMatch('every release runs on a staging copy for a full day', STAGING_PLACE);
+  assert.ok(seen.includes('index.html'), seen.join(', '));
 });

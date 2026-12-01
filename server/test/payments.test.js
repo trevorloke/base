@@ -364,7 +364,9 @@ test('over the limit before checkout, for someone signed in: refused in plain wo
   // Monthly: each payment left this year counts, and a whole year must fit.
   const q = await donor('Vik');
   assert.match((await refused(q.id, { cadence: 'monthly', amountCents: 20000 }, desk)).message, /The most a monthly gift can be this year is \$119\.00/);
-  await deskGift(q, 135000);
+  // $1,380 given: even one more $60 payment (December's) goes over, so this
+  // holds in every month of the year.
+  await deskGift(q, 138000);
   const monthly = await refused(q.id, { cadence: 'monthly', amountCents: 6000 }, desk);
   assert.match(monthly.message, /^A monthly gift of \$60\.00 would take you over this year’s \$1,429\.70 limit/);
   // A monthly gift already running counts against a new one.
