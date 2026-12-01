@@ -312,6 +312,25 @@ staging below is true of the demo too, on its own service (`base-win-demo`).
   of the smoke set because this mode never runs on staging. To try it:
   `BASE_ENV=demo DEMO_SANDBOXES=on BASE_BRAND=base BASE_DATA=memory npm
   start`; `/api/health` then says `"demo":{"sandboxes":true,"locked":true,…}`.
+- **A visitor's own sample.** With that mode on, `POST /api/demo/sandbox`
+  with `{"kind":"political","place":"vancouver"}` (what "Open my sample"
+  sends) makes a made-up campaign for that browser and signs it in as its
+  manager. It is deleted 24 hours after that click, never later.
+  `POST /api/demo/as` changes to the sample's volunteer and back,
+  `POST /api/demo/end` deletes it at once, and `GET /api/demo/choices` lists
+  the kinds and the eleven cities (only Vancouver is built; the rest say
+  "coming soon"). Sign-up is closed there. Settings, each with a default:
+  `DEMO_POOL` (samples made ahead, 2; 0 for none), `DEMO_SAMPLE_PEOPLE`
+  (people in a new sample, 200), `DEMO_STATS_KEY` (32 or more characters;
+  with it, `GET /api/demo/stats` gives base.win's control centre the day's
+  counts, and without it nobody can read them), and the limits in
+  `server/lib/democaps.js`. The tests: `node --test
+  server/test/demo-sandbox.test.js server/test/demo-isolation.test.js
+  server/test/demo-expiry.test.js server/test/demo-two-at-once.test.js`.
+  The isolation test asks every address the server answers, as one visitor
+  and as nobody, for another visitor's sample, and the expiry test reads the
+  database's own list of tables, so a new address or a new table is checked
+  the day it is added. `node scripts/bench-demo-make.mjs` times the making.
 - **On your computer.** The same server as staging, in memory:
   `BASE_ENV=staging BASE_BRAND=base BASE_SAMPLE=vancouver
   BASE_DEMO_EMAIL=demo@base.win BASE_ORG_NAME="Sample Campaign"
