@@ -49,8 +49,7 @@
      so in dark mode an empty map isn't a bright slab. */
   background: var(--paper-2);
 }
-.map-page.map-view--dark .map-canvas,
-.map-page.map-view--night .map-canvas { background: rgb(26, 28, 34); }
+.map-page.map-view--dark .map-canvas { background: rgb(26, 28, 34); }
 /* The zoom buttons and the credit follow the app's light or dark paper. */
 .map-page .map-canvas .leaflet-control-attribution { font: 10px/1.4 var(--font-mono); background: color-mix(in srgb, var(--paper-0) 85%, transparent); color: var(--text-2); }
 .map-page .map-canvas .leaflet-control-attribution a { color: var(--text-1); }
@@ -984,10 +983,6 @@
 .map-vchip--terrain .map-vchip__swatch { background: linear-gradient(135deg, #cfe0c3, #e9dcc0); }
 /* Hybrid: Satellite's swatch with a street across it. */
 .map-vchip--hybrid .map-vchip__swatch { background: linear-gradient(to bottom, transparent 42%, #fff 42%, #fff 58%, transparent 58%), linear-gradient(135deg, #3d5a3a, #8a7b55); }
-.map-vchip--light .map-vchip__swatch { background: #f1f2f4; }
-.map-vchip--night .map-vchip__swatch { background: #1d232e; }
-/* Traffic: a switch under the looks (drawn over whichever is on). */
-.map-oswitch { margin-top: 4px; }
 .map-vchip:not(.is-on) { text-decoration: none; }
 
 /* A lone door before street zoom: a dot in its band's colour, ringed white

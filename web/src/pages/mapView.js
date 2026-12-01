@@ -169,12 +169,9 @@ export const MARK = {
   edge: [22, 26, 46], // the ink edge of a white mark over imagery
 };
 // The theme dots, pins and the key draw in, by the look under them.
-// Google's Hybrid is Satellite with street names: imagery under the doors
-// too. Dark is the phone's own filter ('dark') or Google's dark road map
-// ('night'): either way the marks draw for a dark map.
+// Google's Hybrid is Satellite with street names: imagery under the doors too.
 export const isImageryLook = (view) => view === 'satellite' || view === 'hybrid';
-export const isDarkLook = (view) => view === 'dark' || view === 'night';
-export const markTheme = (view) => (isImageryLook(view) ? 'imagery' : isDarkLook(view) ? 'dark' : 'light');
+export const markTheme = (view) => (isImageryLook(view) ? 'imagery' : view === 'dark' ? 'dark' : 'light');
 export const css = ([r, g, b, a = 1]) => (a >= 1 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${a})`);
 
 // A dot's radius (CSS px) as drawn on a tile of whole zoom z, big enough

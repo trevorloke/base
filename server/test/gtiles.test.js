@@ -141,7 +141,7 @@ test('bad coordinates are refused; a rejected session is renewed once; Google do
   assert.equal((await get('/tiles/10/160/350.png', mgr.cookie)).status, 200, 'the new session works');
 });
 
-test('other looks: Satellite, Hybrid, Terrain, Light and Dark offered with Google on, Traffic as a switch over them; each its own session; an unknown look is the standard one', async () => {
+test('other looks: Satellite, Hybrid and Terrain offered with Google on; each its own session; an unknown look is the standard one', async () => {
   process.env.GOOGLE_MAPS_TILES = '1';
   process.env.GOOGLE_MAPS_SERVER_KEY = 'tiles-key';
   tileStatus = 200;
@@ -152,17 +152,12 @@ test('other looks: Satellite, Hybrid, Terrain, Light and Dark offered with Googl
     ['satellite', 'Satellite', '/tiles/{z}/{x}/{y}.png?t=satellite', false],
     ['hybrid', 'Hybrid', '/tiles/{z}/{x}/{y}.png?t=hybrid', false],
     ['terrain', 'Terrain', '/tiles/{z}/{x}/{y}.png?t=terrain', false],
-    ['light', 'Light', '/tiles/{z}/{x}/{y}.png?t=light', false],
-    // Google's own dark road map: never the key 'dark' (the phone's filter,
-    // which is not drawn over Google's tiles).
-    ['night', 'Dark', '/tiles/{z}/{x}/{y}.png?t=night', false],
     // The free map the map goes to by itself while Google isn't answering:
     // never 'clean' (many phones have that saved as their pick). With no
     // CARTO key, OpenStreetMap's.
     ['free', 'Free map', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', true],
   ]);
   assert.ok(!cfg.views.some((v) => v.key === 'clean'));
-  assert.deepEqual(cfg.overlays.map((v) => [v.key, v.label, v.url]), [['traffic', 'Traffic', '/tiles/{z}/{x}/{y}.png?t=traffic']]);
   // With the campaign's CARTO key: CARTO's, keyed.
   process.env.BASE_TILE_CARTO_KEY = 'carto-test';
   assert.equal((await (await get('/api/map/config', mgr.cookie)).json()).views.find((v) => v.fallback).url,
@@ -176,20 +171,14 @@ test('other looks: Satellite, Hybrid, Terrain, Light and Dark offered with Googl
   assert.equal((await get('/tiles/14/2611/5636.png?t=bogus', mgr.cookie)).status, 200);
   const made = log.filter((l) => l.path === '/v1/createSession').map((l) => JSON.parse(l.body).mapType);
   assert.deepEqual(made, ['satellite', 'roadmap'], 'one satellite session reused; bogus → the standard look');
-  // Google's further looks: what each session asks Google for.
+  // Hybrid: satellite with the streets on it, one tile, a session of its own.
   log.length = 0;
-  for (const t of ['hybrid', 'terrain', 'light', 'night', 'traffic', 'hybrid']) assert.equal((await get(`/tiles/14/2611/5636.png?t=${t}`, mgr.cookie)).status, 200, t);
+  for (const t of ['hybrid', 'terrain', 'hybrid']) assert.equal((await get(`/tiles/14/2611/5636.png?t=${t}`, mgr.cookie)).status, 200, t);
   const asked = log.filter((l) => l.path === '/v1/createSession').map((l) => JSON.parse(l.body));
-  assert.deepEqual(asked.map((b) => [b.mapType, b.layerTypes || null, b.overlay ?? null, Array.isArray(b.styles)]), [
-    ['satellite', ['layerRoadmap'], false, false],   // Hybrid: streets on the imagery, one tile
-    ['terrain', ['layerRoadmap'], null, false],
-    ['roadmap', null, null, true],                    // Light: Google's own styling
-    ['roadmap', null, null, true],                    // Dark
-    ['roadmap', ['layerTraffic'], true, false],       // Traffic: see-through, no base map
+  assert.deepEqual(asked.map((b) => [b.mapType, b.layerTypes, b.overlay ?? null, b.language, b.region]), [
+    ['satellite', ['layerRoadmap'], false, 'en-CA', 'CA'],
+    ['terrain', ['layerRoadmap'], null, 'en-CA', 'CA'],
   ], 'one session per look, reused');
-  assert.ok(asked.every((b) => b.language === 'en-CA' && b.region === 'CA'), 'every look is the Canadian map');
-  assert.notDeepEqual(asked[2].styles, asked[3].styles);
-  assert.equal((await (await get('/api/map/credit?z=14&n=49.2&s=49.1&e=-122.7&w=-122.9&t=hybrid', mgr.cookie)).json()).text.startsWith('Google Maps · '), true);
   process.env.GOOGLE_MAPS_TILES = 'off';
   const off = await (await get('/api/map/config', mgr.cookie)).json();
   assert.deepEqual(off.views.map((v) => [v.key, v.label]), [['clean', 'Clean']], 'OpenStreetMap, with a CARTO key: Clean, a quiet map of the same streets (Muted and Dark are the phone’s own)');
