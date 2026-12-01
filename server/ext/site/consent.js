@@ -21,6 +21,7 @@
 // do-not-email or do-not-text tag — are recorded here too (the events hook,
 // consentFromEvents), so the record is whole whichever door it came through.
 import { newId } from '../../lib/events.js';
+import { liftBlocks } from '../../lib/blocks.js';
 import { actions as fieldActions } from '../fields/actions.js';
 import { applyOptOut, isOptedOut } from '../texting/store.js';
 import { e164, PHONE_DIGITS_SQL, last10 } from '../texting/rules.js';
@@ -112,6 +113,9 @@ const smsHeld = async (tx, ws, phone, personId) => {
 };
 
 const subscribe = async (tx, ws, email, name, source, emit, { again = false } = {}) => {
+  // Their own yes: an address kept as "never again" when a record was
+  // deleted may be written to again (lib/blocks.js).
+  await liftBlocks(tx, ws, 'email', email);
   const sub = (await tx.query('select id, status from subscriptions where workspace_id = $1 and email = $2', [ws, email])).rows[0];
   if (!sub) {
     const id = newId();

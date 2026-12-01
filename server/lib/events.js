@@ -124,31 +124,57 @@ export const runAction = async (db, { workspaceId, actorId, action, clientTs, lo
 };
 
 // Replay the chain and verify every link. Streams by cursor batches so a
-// long log never loads at once. Returns { ok, checked, brokenAt? }.
+// long log never loads at once. Returns { ok, checked, erased, brokenAt? }.
+//
+// An entry whose details a manager's delete removed (erased_at, erase_id:
+// ext/deletepeople) is checked by its link only: the link covers the hash
+// of what was there, which stays. So that nobody can hide a changed entry
+// by marking it erased, each one must belong to a delete the log itself
+// recorded later (an 'erasure' entry, checked like any other, that names
+// the delete and says how many entries it blanked): reason 'erased' if not.
 export const verifyChain = async (db, workspaceId) => {
   let prev = '';
   let cursor = 0;
   let checked = 0;
+  let erased = 0;
+  const blanked = new Map(); // erase id → { n, last }
+  const recorded = new Map(); // erase id → { entries, seq }
   for (;;) {
     const { rows } = await db.query(
-      `select seq, action, entity_type, entity_id, op, actor_id, payload, payload_hash, hash
+      `select seq, action, entity_type, entity_id, op, actor_id, payload, payload_hash, hash, erased_at, erase_id
        from events where workspace_id = $1 and seq > $2 order by seq limit 500`,
       [workspaceId, cursor],
     );
     if (rows.length === 0) break;
     for (const r of rows) {
       const seq = Number(r.seq);
-      if (seq !== checked + 1) return { ok: false, checked, brokenAt: seq, reason: 'gap' };
-      const payloadHash = sha256(canonical(r.payload));
-      if (payloadHash !== r.payload_hash) return { ok: false, checked, brokenAt: seq, reason: 'payload' };
+      if (seq !== checked + 1) return { ok: false, checked, erased, brokenAt: seq, reason: 'gap' };
+      let payloadHash = r.payload_hash;
+      if (r.erased_at || r.erase_id) {
+        if (!r.erase_id || canonical(r.payload) !== '{"erased":true}') return { ok: false, checked, erased, brokenAt: seq, reason: 'erased' };
+        const b = blanked.get(r.erase_id) || { n: 0, first: seq, last: seq };
+        b.n += 1; b.last = seq;
+        blanked.set(r.erase_id, b);
+        erased += 1;
+      } else {
+        payloadHash = sha256(canonical(r.payload));
+        if (payloadHash !== r.payload_hash) return { ok: false, checked, erased, brokenAt: seq, reason: 'payload' };
+        if (r.entity_type === 'erasure' && r.op === 'create' && r.action === 'person.delete') {
+          recorded.set(r.entity_id, { entries: Number(r.payload?.entries), seq });
+        }
+      }
       const expect = chainHash(prev, seq, r.action, r.entity_type, r.entity_id, r.op, r.actor_id, payloadHash);
-      if (expect !== r.hash) return { ok: false, checked, brokenAt: seq, reason: 'chain' };
+      if (expect !== r.hash) return { ok: false, checked, erased, brokenAt: seq, reason: 'chain' };
       prev = r.hash;
       checked = seq;
       cursor = seq;
     }
   }
-  return { ok: true, checked };
+  for (const [id, b] of blanked) {
+    const rec = recorded.get(id);
+    if (!rec || rec.entries !== b.n || rec.seq < b.last) return { ok: false, checked, erased, brokenAt: b.first, reason: 'erased' };
+  }
+  return { ok: true, checked, erased };
 };
 
 export const newId = () => randomUUID();

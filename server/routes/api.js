@@ -59,6 +59,7 @@ import { GOTV_LOCKED, gotvLockMs, gotvRead, rowLimit } from '../ext/voted/scope.
 import { votedCol, scopeOf } from '../ext/voted/state.js';
 // What a visit as base.win support may not do (ext/operator).
 import { deniedForEntry, NOT_AS_SUPPORT, SUPPORT_SQL, emailShown } from '../ext/operator/index.js';
+import { GONE, namesDeleted, wasDeleted } from '../ext/deletepeople/gone.js';
 
 // Gift rows flagged as maybe one donor (idsOf: the ids a row names, as
 // stored) get maybe_same_as: those records by name, as things stand.
@@ -106,6 +107,9 @@ app.use('*', async (c, next) => {
   await noteAppHost(db, ctx.host);
   c.set('db', db);
   c.set('ctx', ctx);
+  // When this campaign last deleted people (ext/deletepeople): a phone whose
+  // kept copies are older drops them and loads fresh.
+  if (ctx.workspace.settings?.peopleDeletedAt) c.header('X-People-Deleted-At', String(ctx.workspace.settings.peopleDeletedAt));
   await next();
 });
 
@@ -172,6 +176,9 @@ app.post('/actions/:name', async (c) => {
     const i = parsed.error.issues[0];
     return c.json({ error: `${i.path.join('.') || 'input'}: ${i.message}` }, 400);
   }
+  // A write that names someone since deleted (a phone's queued knock, or a
+  // queued "new person" with that id) never brings them back.
+  if (name !== 'person.delete' && await namesDeleted(c.get('db'), ctx, parsed.data)) return c.json({ error: GONE, deleted: true }, 410);
   try {
     // Slow work that must never hold the campaign's write lock (a slow
     // hash): done first, and handed to the handler.
@@ -653,6 +660,9 @@ app.get('/persons/:id', async (c) => {
     [c.req.param('id'), ctx.workspaceId],
   )).rows[0];
   if (!person) {
+    // Deleted by a manager (ext/deletepeople): said, to everyone alike,
+    // and never with the old name.
+    if (await wasDeleted(db, ctx.workspaceId, c.req.param('id'))) return c.json({ error: 'This person was deleted', deleted: true }, 410);
     // Made one with another record (ext/duplicates): say which.
     const into = (await db.query(
       `select attrs->>'merged_into' as id from persons where id = $1 and workspace_id = $2 and deleted_at is not null`,

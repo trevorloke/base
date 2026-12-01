@@ -2,6 +2,7 @@
 // the Twilio webhooks. Writes here take the caller's transaction and emit,
 // so they always land on the event log with the action that caused them.
 import { newId } from '../../lib/events.js';
+import { liftBlocks } from '../../lib/blocks.js';
 import { textConfigured } from '../../lib/notify.js';
 import { DEFAULT_TZ } from '../../lib/org.js';
 import { whyNot } from '../../lib/reach.js';
@@ -61,6 +62,9 @@ export const askedToStop = async (q, workspaceId, phone) => !!(await q.query(
 // The row remembers whom its STOP tagged (tagged), so START takes the tag off
 // them only — a do-not-text the desk set by hand stays.
 export const applyOptOut = async (tx, emit, workspaceId, phone, { out, keyword }) => {
+  // START: a number kept as "never again" when a record was deleted may be
+  // texted again (lib/blocks.js). Their own word, never the desk's.
+  if (!out) await liftBlocks(tx, workspaceId, 'text', phone);
   const prev = (await tx.query(
     'select id, opted_out, tagged from texting_optouts where workspace_id = $1 and phone = $2 for update', [workspaceId, phone],
   )).rows[0];

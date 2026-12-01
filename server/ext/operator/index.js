@@ -28,6 +28,9 @@ export const OPERATOR_DENIED = [
   /^POST \/api\/actions\/twostep\.(start|confirm|off|codes|require)$/,
   /^POST \/api\/actions\/workspace\.operatorEntry$/,
   /^POST \/api\/actions\/member\.passwordLink$/,
+  // Deleting people (ext/deletepeople): a manager's own act, never support's.
+  /^POST \/api\/actions\/(person\.delete|workspace\.deletePeople)$/,
+  /^(GET|POST) \/api\/people\/delete(\/.*)?$/,
 ];
 export const NOT_AS_SUPPORT = 'Not while signed in as base.win support.';
 export const deniedForEntry = (ctx, method, path) =>

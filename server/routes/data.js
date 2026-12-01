@@ -125,6 +125,8 @@ const importInput = z.object({
   rows: z.array(z.record(z.string(), z.unknown())).min(1).max(2000),
   tag: z.string().trim().max(40).nullish(),   // applied to every imported row
   dryRun: z.boolean().default(false),
+  // One id for every part of one file (ext/deletepeople imports).
+  batch: z.uuid().nullish(),
   // A list from a past election: what it says about support, signs, voting
   // and volunteering comes in as tags with the year ("Strong support 2022",
   // "Lawn sign 2022", "Voted 2022"), never as today's rating, sign, voted
@@ -629,7 +631,34 @@ app.post('/import', async (c) => {
     const result = await run({ query: (...a) => db.query(...a) }, () => {}, false);
     return c.json({ dryRun: true, ...result, ...handles, invalid: errors, decisions: result.decisions.slice(0, 50) });
   }
-  const { result } = await runAction(c.get('db'), { workspaceId: ctx.workspaceId, actorId: ctx.user.id, action: 'import.persons' }, run);
+  // The import on record (ext/deletepeople imports, import_people): who it
+  // created and who it only added details to, so a manager can later delete
+  // what one import brought in. batch: the same id for every part of one file.
+  const batch = parsed.data.batch ? parsed.data.batch.toLowerCase() : newId();
+  const { result } = await runAction(c.get('db'), { workspaceId: ctx.workspaceId, actorId: ctx.user.id, action: 'import.persons' }, async (tx, emit) => {
+    const touched = new Map();
+    const out = await run(tx, (type, id, op, payload) => {
+      if (type === 'person' && payload?.source === 'import' && touched.get(id) !== 'created') touched.set(id, op === 'create' ? 'created' : 'filled');
+      emit(type, id, op, payload);
+    });
+    const made = [...touched.values()].filter((w) => w === 'created').length;
+    await tx.query(
+      `insert into imports (id, workspace_id, by_user, rows, created, filled) values ($1, $2, $3, $4, $5, $6)
+       on conflict (id) do update set rows = imports.rows + excluded.rows, created = imports.created + excluded.created, filled = imports.filled + excluded.filled
+         where imports.workspace_id = excluded.workspace_id`,
+      [batch, ctx.workspaceId, ctx.user.id, clean.length, made, touched.size - made],
+    );
+    if (touched.size) {
+      await tx.query(
+        `insert into import_people (workspace_id, import_id, person_id, what)
+         select $1, i.id, x.person_id, x.what from unnest($3::uuid[], $4::text[]) as x(person_id, what)
+           join imports i on i.id = $2 and i.workspace_id = $1
+         on conflict (import_id, person_id) do nothing`,
+        [ctx.workspaceId, batch, [...touched.keys()], [...touched.values()]],
+      );
+    }
+    return { ...out, import_id: batch };
+  });
   return c.json({ ...result, ...handles, invalid: errors, decisions: result.decisions.slice(0, 50) });
 });
 
