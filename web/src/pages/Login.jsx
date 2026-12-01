@@ -85,7 +85,10 @@ export default function Login({ mode = 'field' }) {
   const [demoFailed, setDemoFailed] = useState(false);
   const [jumping, setJumping] = useState(false);
   useEffect(() => {
-    if (!setup.data?.demo || noJump) return;
+    // Only the one shared demo account has this door (demo: true). Where every
+    // visitor has a sample of their own the server says 'sandbox', and there
+    // is no door to jump through: the chooser opens the sample.
+    if (setup.data?.demo !== true || noJump) return;
     const seen = jumpedLately();
     if (!seen.readable) return;
     if (seen.lately) { setDemoFailed(true); return; }

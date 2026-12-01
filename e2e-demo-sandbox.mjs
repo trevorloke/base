@@ -3,31 +3,36 @@
 // runs on staging, so this suite is the one place it is looked at before it
 // is live; each demo lane adds its steps here (DEMO.md 4.2).
 //
-// What is here now is the lane that came first, the lock and the scope
-// (server/lib/demoguard.js, demoscope.js, demogate.js). There is no chooser
-// yet and no sample is made for a visitor: the walk makes its campaign with
-// the first sign-up, as a new server's first person does.
+// What is here now: the lock and the scope (server/lib/demoguard.js,
+// demoscope.js, demogate.js), and a visitor's own sample (server/demo/,
+// routes/demo.js). There is no chooser page yet: the walk presses "Open my
+// sample" as the chooser will, with the app's own call.
 //   1. demo (PORT), started as a host starts it: /api/health says the lock
 //      is on; the page a visitor gets has no Staging badge, is not wider
 //      than the screen at 1440 px and at 390 px, and asks nothing of any
-//      outside service.
-//   2. Signed in: the app is told the sample's own name (not the server's),
-//      its currency, and "demo"; the desk opens with no badge; "Send a test"
-//      to a web address says "Demo: not sent" and the server counts one
-//      refused call; nothing left this machine.
-//   3. a demo whose clock is past the sample's end (PORT + 1): the app's
-//      next call is 410 "Your sample ended", the sign-in is gone, and the
-//      page that follows asks for a sign-in with no error.
+//      outside service. Sign-up is closed, and one sample is made ahead.
+//   2. Open my sample: handed over at once from the pool; the app is told
+//      the sample's own name, place and currency, and "demo"; the desk
+//      opens with no badge; the volunteer's view and back; "Send a test"
+//      to a web address says "Demo: not sent"; a second visitor gets a
+//      sample of their own, made on the click, and neither sees the
+//      other's; a sample's website answers only to its own visitor.
+//   3. 24 hours on (PORT + 1, the same database, the clock moved): the
+//      server's start sweeps the sample away, and its sign-in is no longer
+//      one.
 //   4. the same settings with a sender's key (PORT + 2): the server never
 //      starts, and says why in one line that names the key and not its value.
 //   5. a client's server with the demo's switch typed on it by mistake
 //      (PORT + 3): nothing of the demo. No "demo" at /api/health, nobody
-//      may frame it, a send says what it always said.
+//      may frame it, the demo's doors are not found, a send says what it
+//      always said.
 //
 //   npm run build  then  PORT=5710 SHOTS=/tmp/demo-sandbox node e2e-demo-sandbox.mjs
 import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bothNames } from './shared/old-names.js';
 import { DEMO_KEYS } from './server/lib/demoguard.js';
@@ -48,10 +53,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const DEMO = {
   BASE_ENV: 'demo', DEMO_SANDBOXES: 'on', BASE_BRAND: 'base', BASE_ORG_NAME: 'Sample Organization',
   BASE_SLATES: 'council:City council,school_board:School board,main:Main campaign', BASE_FRAME_HOSTS: 'https://base.win,https://www.base.win',
-  GEOCODER: 'off', DEMO_HOURS: '24', DEMO_MAX_LIVE: '300', DEMO_MAKES_PER_HOUR: '60',
+  GEOCODER: 'off', DEMO_HOURS: '24', DEMO_MAX_LIVE: '300', DEMO_MAKES_PER_HOUR: '60', DEMO_POOL: '1',
 };
 const base = { ...process.env, BASE_DATA: 'memory', BASE_JOBS: 'off', GEOCODE_ON_SAVE: 'off' };
-for (const k of ['BASE_ENV', 'DEMO_SANDBOXES', 'DEMO_EGRESS', 'BASE_OPEN_SIGNUP', 'BASE_SAMPLE', 'BASE_SAMPLE_RESET', 'BASE_DEMO_EMAIL', 'BASE_PUBLIC_URL', 'BASE_PATH', 'DATABASE_URL', 'RENDER',
+for (const k of ['BASE_ENV', 'DEMO_SANDBOXES', 'DEMO_POOL', 'DEMO_SAMPLE_PEOPLE', 'DEMO_STATS_KEY', 'DEMO_EGRESS', 'BASE_OPEN_SIGNUP', 'BASE_SAMPLE', 'BASE_SAMPLE_RESET', 'BASE_DEMO_EMAIL', 'BASE_PUBLIC_URL', 'BASE_PATH', 'DATABASE_URL', 'RENDER',
   'NODE_ENV', 'BASE_CLOCK_SHIFT_MS', 'BASE_E2E', 'LADDER_WEBHOOK_API_BASE', ...DEMO_KEYS].flatMap(bothNames)) delete base[k];
 
 const servers = [];
@@ -80,6 +85,7 @@ const get = async (s, path) => {
 const browser = await launchChromium();
 const errors = [];
 const outside = []; // every address a page asked for that is not this machine's
+const refusedByBrowser = []; // the ones the browser refused itself, by the page's policy
 const WIDE = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 const open = async (viewport, label) => {
@@ -92,6 +98,13 @@ const open = async (viewport, label) => {
     if (/^(data|blob|about):/.test(r.url())) return;
     if (host !== '127.0.0.1' && host !== 'localhost') outside.push(`[${label}] ${r.url().slice(0, 120)}`);
   });
+  // A call the browser itself refused, because the page's own policy forbids
+  // it, never left the machine: it is taken off the list, and counted.
+  page.on('requestfailed', (r) => {
+    if (!/BLOCKED_BY_CSP|csp/i.test(r.failure()?.errorText || '')) return;
+    const at = outside.indexOf(`[${label}] ${r.url().slice(0, 120)}`);
+    if (at >= 0) { outside.splice(at, 1); refusedByBrowser.push(r.url()); }
+  });
   return { ctx, page };
 };
 // A call the app makes, from the page: same origin, with its sign-in.
@@ -102,11 +115,18 @@ const call = (page, method, path, body) => page.evaluate(async ([m, p, b]) => {
 const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 const noSideways = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 const saysStaging = (page) => page.evaluate(() => /\bStaging\b/.test(document.body.innerText) || document.querySelectorAll('.env-badge').length > 0);
-// The first person on a new server: their campaign is the walk's "sample".
-const SAMPLE = 'Kite Menders Sample';
+// What a visitor's sample is called, and "Open my sample" as the chooser will press it.
+const SAMPLE = 'Sample Campaign';
+const openSample = async (page) => {
+  const t = Date.now();
+  const r = await call(page, 'POST', '/api/demo/sandbox', { kind: 'political', place: 'vancouver' });
+  return { ...r, ms: Date.now() - t };
+};
+// The first person on a client's new server (step 5 only: sign-up is closed on the demo).
 const signUp = (page) => call(page, 'POST', '/api/auth/signup', {
-  name: 'Sample Manager', email: 'manager-1@demo.invalid', password: 'a-made-up-pass-phrase-2026', workspaceName: SAMPLE, jurisdiction: 'bc-municipal',
+  name: 'Sample Manager', email: 'manager-1@demo.invalid', password: 'a-made-up-pass-phrase-2026', workspaceName: 'Harbour Example Campaign', jurisdiction: 'bc-municipal',
 });
+const until = async (fn, ms = 60_000) => { const end = Date.now() + ms; for (;;) { if (await fn()) return true; if (Date.now() > end) return false; await sleep(250); } };
 
 try {
   // ── 1. The demo, locked ──
@@ -116,7 +136,7 @@ try {
   const dh = await get(demo, '/api/health');
   check('demo: /api/health says env "demo" and the lock is on, with no refused setting', dh.json?.env === 'demo'
     && JSON.stringify(dh.json?.demo) === JSON.stringify({ sandboxes: true, locked: true, keys: 0, refused: 0 }), JSON.stringify(dh.json?.demo));
-  check('demo: no shared sample is made', dh.json?.campaignMade === false && !/sample: made/.test(demo.log));
+  check('demo: no shared sample is made', !/sample: made/.test(demo.log));
   check('demo: base.win may frame it, and nobody else', dh.headers.get('content-security-policy') === "frame-ancestors 'self' https://base.win https://www.base.win" && !dh.headers.get('x-frame-options'), dh.headers.get('content-security-policy'));
 
   const { page: wide } = await open(WIDE, 'demo, 1440');
@@ -132,19 +152,37 @@ try {
   const before = await call(wide, 'GET', '/api/auth/setup');
   check('demo: a visitor with no sign-in is told the server’s own neutral name, and no sample’s details', before.json?.org?.name === DEMO.BASE_ORG_NAME && before.json?.org?.env === 'demo' && !('demo' in (before.json?.org || {})), JSON.stringify(before.json?.org).slice(0, 200));
 
-  // ── 2. Signed in: the requests run as the visitor's own sample ──
-  const made = await signUp(wide);
-  check('the walk’s campaign is made (the first sign-up)', made.status === 201, `${made.status} ${JSON.stringify(made.json).slice(0, 200)}`);
+  check('demo: the sign-in page is told to open the chooser, and sign-up is closed', before.json?.demo === 'sandbox' && before.json?.open === false, JSON.stringify({ demo: before.json?.demo, open: before.json?.open }));
+  const closed = await signUp(wide);
+  check('demo: nobody can sign up', closed.status === 403 && /not open for sign-up/.test(closed.json?.error || ''), `${closed.status} ${closed.json?.error}`);
+  const choices = await call(wide, 'GET', '/api/demo/choices');
+  check('demo: the chooser’s lists name six kinds and eleven cities, with Vancouver ready and the rest coming soon', choices.json?.kinds?.length === 6 && choices.json?.places?.length === 11
+    && choices.json.places.filter((x) => x.ready).map((x) => x.key).join() === 'vancouver', JSON.stringify(choices.json?.places?.map((x) => [x.key, x.ready])).slice(0, 200));
+  check('demo: with no sign-in, a sample’s website is not found', (await get(demo, '/site/')).status === 404);
+
+  // ── 2. Open my sample ──
+  check('one sample is made ahead of visitors', await until(async () => (await get(demo, '/api/health')).json?.campaignMade === true), demo.log.slice(-300));
+  const made = await openSample(wide);
+  check('Open my sample: handed over at once (it was made ahead)', made.status === 201 && made.json?.ready === true && made.json?.start === '/admin/' && made.ms < 3000, `${made.status} in ${made.ms} ms ${JSON.stringify(made.json).slice(0, 160)}`);
+  const left = (new Date(made.json?.endsAt).getTime() - Date.now()) / 3_600_000;
+  check('it ends 24 hours from the click', left > 23.9 && left <= 24, `${left.toFixed(3)} h`);
   const me = await call(wide, 'GET', '/api/auth/me');
-  check('the app is told the sample’s own name, not the server’s', me.json?.org?.name === SAMPLE && me.json?.workspace?.name === SAMPLE, me.json?.org?.name);
-  check('the app is told env "demo", the sample’s currency and locale, and when it ends', me.json?.org?.env === 'demo' && me.json?.org?.currency === 'CAD' && me.json?.org?.locale === 'en-CA'
-    && /^\d{4}-\d\d-\d\dT/.test(me.json?.org?.demo?.endsAt || ''), JSON.stringify({ c: me.json?.org?.currency, demo: me.json?.org?.demo }));
+  check('the app is told the sample’s own name, not the server’s', me.json?.org?.name === SAMPLE && me.json?.workspace?.name === SAMPLE && me.json?.role === 'manager', me.json?.org?.name);
+  check('the app is told env "demo", the sample’s place, currency and locale, and when it ends', me.json?.org?.env === 'demo' && me.json?.org?.currency === 'CAD' && me.json?.org?.locale === 'en-CA' && me.json?.org?.city === 'Vancouver'
+    && me.json?.org?.demo?.label === 'Political campaign · Vancouver' && me.json?.org?.demo?.endsAt === made.json?.endsAt, JSON.stringify({ c: me.json?.org?.currency, demo: me.json?.org?.demo }).slice(0, 260));
+  const people = await call(wide, 'GET', '/api/persons');
+  check('the sample holds people, all made up (example.org)', people.status === 200 && /example\.org/.test(JSON.stringify(people.json)) && !/@(?!example\.org)[a-z0-9.-]+\.[a-z]{2,}/i.test(JSON.stringify(people.json)), people.status);
   await wide.goto(`${demo.at}/`);
   await wide.locator('header.nav .brand-org').first().waitFor({ timeout: 30_000 });
   await wide.waitForLoadState('networkidle');
   check('the app opens on the sample, named in the header, with no Staging badge', (await wide.locator('header.nav .brand-org').first().textContent()) === SAMPLE && !(await saysStaging(wide)));
   check('nothing wider than the screen at 1440 px, signed in', await noSideways(wide));
   await shot(wide, '2-demo-signed-in-1440');
+  await wide.goto(`${demo.at}${made.json?.start || '/admin/'}`);
+  await wide.waitForLoadState('networkidle');
+  check('the manager’s desk opens where the sample starts, with no Staging badge and nothing broken', !(await saysStaging(wide)) && await noSideways(wide)
+    && await wide.evaluate(() => document.body.innerText.trim().length > 40 && !/Something went wrong/i.test(document.body.innerText)));
+  await shot(wide, '2-demo-desk-1440');
   // The same sign-in on a phone.
   await phone.context().addCookies(await wide.context().cookies());
   await phone.goto(`${demo.at}/`);
@@ -153,35 +191,85 @@ try {
   check('at 390 px, signed in: no Staging badge, and nothing wider than the screen', !(await saysStaging(phone)) && await noSideways(phone));
   await shot(phone, '2-demo-signed-in-390');
 
+  // See what volunteers see, and back.
+  const asVol = await call(wide, 'POST', '/api/demo/as', { who: 'volunteer' });
+  const vol = await call(wide, 'GET', '/api/auth/me');
+  check('See what volunteers see: the sample’s own volunteer, in the same sample', asVol.status === 200 && asVol.json?.start === '/' && vol.json?.role === 'volunteer' && vol.json?.workspace?.id === me.json?.workspace?.id
+    && /@demo\.invalid$/.test(vol.json?.user?.email || ''), `${asVol.status} ${vol.json?.role}`);
+  await wide.goto(`${demo.at}/`);
+  await wide.locator('header.nav .brand-org').first().waitFor({ timeout: 30_000 });
+  await wide.waitForLoadState('networkidle');
+  check('the volunteers’ app opens for them, with no Staging badge', !(await saysStaging(wide)) && await noSideways(wide));
+  await shot(wide, '2-demo-volunteer-1440');
+  const asMgr = await call(wide, 'POST', '/api/demo/as', { who: 'manager' });
+  check('back to the manager’s view', asMgr.status === 200 && (await call(wide, 'GET', '/api/auth/me')).json?.role === 'manager');
+
   // Nothing is sent: a ladder's "Send a test" to a web address.
   const ladder = await call(wide, 'POST', '/api/actions/ladder.create', { name: 'Sample ladder', trigger: { kind: 'rating' }, steps: [{ kind: 'tag', tag: 'sample' }] });
   const sent = await call(wide, 'POST', '/api/actions/ladder.testHook', { id: ladder.json?.ladder?.id, url: 'https://hooks.example.org/catch/sample', label: 'Sample address' });
   check('"Send a test" to a web address answers "not sent" because this is the demo', sent.status === 200 && sent.json?.result === 'failed' && sent.json?.reason === 'refused' && sent.json?.why === 'demo', JSON.stringify(sent.json).slice(0, 200));
   const after = await get(demo, '/api/health');
   check('the server counted the calls it refused, and made none', after.json?.demo?.refused >= 1 && after.json?.demo?.locked === true, JSON.stringify(after.json?.demo));
-  // A change is counted against the sample's limits by the gate: the first few go through.
-  const person = await call(wide, 'POST', '/api/actions/person.create', { name: 'Sample Person' });
+  const person = await call(wide, 'POST', '/api/actions/person.create', { first_name: 'Zyxquill', last_name: 'Private' });
   check('a change in the sample goes through', person.status === 200, person.status);
-  check('no page asked anything of an outside service', outside.length === 0, outside.join(' | '));
 
-  // ── 3. A sample past its end ──
-  // The walk's sign-in lasts 30 days (no sample maker yet): this server's clock is 31 days on.
-  const late = await start('demo, past the end', PORT + 1, { ...DEMO, BASE_E2E: '1', BASE_CLOCK_SHIFT_MS: String(31 * 86_400_000) });
-  check('the second demo server started', late.exit === null, late.log.slice(-300));
-  const { page: lp } = await open(WIDE, 'demo, ended');
-  await lp.goto(`${late.at}/`);
-  await lp.locator('input[type=password]').first().waitFor({ timeout: 30_000 });
-  const lateMade = await signUp(lp);
-  check('past the end: the sign-up itself answers (it carries no sign-in yet)', lateMade.status === 201, lateMade.status);
-  const ended = await call(lp, 'GET', '/api/persons');
-  check('past the end: the app’s next call is 410 "Your sample ended"', ended.status === 410 && ended.json?.demoEnded === true && ended.json?.error === 'Your sample ended. Start a new one?', `${ended.status} ${JSON.stringify(ended.json)}`);
-  const gone = await call(lp, 'GET', '/api/auth/me');
-  check('past the end: the sign-in is gone', gone.status === 401, gone.status);
-  await lp.goto(`${late.at}/`);
-  await lp.locator('input[type=password]').first().waitFor({ timeout: 30_000 });
-  check('past the end: the page that follows asks for a sign-in, with no Staging badge', !(await saysStaging(lp)));
-  check('past the end: /api/health still answers', (await get(late, '/api/health')).status === 200);
-  await shot(lp, '3-demo-ended');
+  // A second visitor, in a browser of their own.
+  const { page: other } = await open(WIDE, 'demo, second visitor');
+  await other.goto(`${demo.at}/`);
+  await other.locator('input[type=password]').first().waitFor({ timeout: 30_000 });
+  const theirs = await openSample(other);
+  check('a second visitor gets a sample of their own', theirs.status === 201 && theirs.ms < 30_000, `${theirs.status} in ${theirs.ms} ms`);
+  const them = await call(other, 'GET', '/api/auth/me');
+  const theirPeople = JSON.stringify((await call(other, 'GET', '/api/persons?q=Zyxquill')).json);
+  const myPeople = JSON.stringify((await call(wide, 'GET', '/api/persons?q=Zyxquill')).json);
+  check('the two samples are apart: each sees their own campaign, and only the first sees the person it added', them.json?.workspace?.id && them.json.workspace.id !== me.json?.workspace?.id
+    && myPeople.includes('Zyxquill') && !theirPeople.includes('Zyxquill'));
+  const site = await wide.goto(`${demo.at}/site/`);
+  check('a sample’s website opens for its own visitor, and says it is a sample', site.status() === 200 && /Sample website, made up for the base\.win demo/.test(await wide.content()), site.status());
+  await shot(wide, '2-demo-website');
+  check('with no sign-in the same address is still not found', (await get(demo, '/site/')).status === 404);
+  const robots = await fetch(`${demo.at}/robots.txt`).then((r) => r.text());
+  check('search engines are told to keep out', /Disallow: \//.test(robots), robots);
+  // Start over.
+  const ended = await call(other, 'POST', '/api/demo/end', {});
+  check('Start over deletes the second visitor’s sample at once', ended.json?.ended === true && (await call(other, 'GET', '/api/auth/me')).status === 401 && (await call(wide, 'GET', '/api/auth/me')).status === 200);
+  // The map, as the manager: the browser is told to ask no other site for anything, map pictures included.
+  const policy = (await fetch(`${demo.at}/`)).headers.get('content-security-policy') || '';
+  check('the app’s page tells the browser to ask nothing of any other site', /connect-src 'self'/.test(policy) && /img-src 'self' data: blob:/.test(policy) && /frame-ancestors 'self' https:\/\/base\.win/.test(policy), policy);
+  await wide.goto(`${demo.at}/admin/map`);
+  await wide.waitForLoadState('networkidle');
+  await sleep(1500);
+  await shot(wide, '2-demo-map');
+  await sleep(500);
+  check('no page asked anything of an outside service', outside.length === 0, outside.join(' | '));
+  console.log(`      (the browser itself refused ${refusedByBrowser.length} call(s) to other sites, by the page’s policy: ${[...new Set(refusedByBrowser.map((u) => new URL(u).hostname))].join(', ') || 'none'})`);
+
+  // ── 3. 24 hours on: the sample is swept away ──
+  // One database on disk, two starts: a visitor's sample is made, the server
+  // stops, and it starts again with its clock 24 hours and a minute on.
+  const dir = mkdtempSync(join(tmpdir(), 'demo-sandbox-'));
+  try {
+    const first = await start('demo, day one', PORT + 1, { ...DEMO, DEMO_POOL: '0', BASE_DATA: dir });
+    check('day one: the server started', first.exit === null, first.log.slice(-300));
+    const t0 = Date.now();
+    const res = await fetch(`${first.at}/api/demo/sandbox`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'political', place: 'vancouver' }) });
+    const madeMs = Date.now() - t0;
+    check('day one: with nothing made ahead, a sample of 200 people is made on the click in under 20 seconds', res.status === 201 && madeMs < 20_000, `${madeMs} ms`);
+    console.log(`      (made on the click in ${madeMs} ms; from the pool in ${made.ms} ms)`);
+    const cookie = (res.headers.get('set-cookie') || '').split(';')[0];
+    const alive = await fetch(`${first.at}/api/auth/me`, { headers: { cookie } });
+    check('day one: a visitor’s sample is made and they are signed in', res.status === 201 && alive.status === 200, `${res.status} ${alive.status}`);
+    await new Promise((resolve) => { first.proc.once('exit', resolve); first.proc.kill('SIGTERM'); });
+    const late = await start('demo, a day later', PORT + 1, { ...DEMO, DEMO_POOL: '0', BASE_DATA: dir, BASE_E2E: '1', BASE_CLOCK_SHIFT_MS: String(24 * 3_600_000 + 60_000) });
+    check('a day later: the server starts on the same database (it is still the demo’s own)', late.exit === null, late.log.slice(-300));
+    check('a day later: the start sweeps the sample away', await until(() => /demo: swept \{"ended":1/.test(late.log), 30_000), late.log.slice(-300));
+    const gone = await fetch(`${late.at}/api/auth/me`, { headers: { cookie } });
+    const lh = await get(late, '/api/health');
+    check('a day later: its sign-in is no longer one, and the database holds no campaign', gone.status === 401 && lh.json?.campaignMade === false, `${gone.status} ${lh.json?.campaignMade}`);
+  } finally {
+    await stopAll();
+    try { rmSync(dir, { recursive: true, force: true }); } catch { /* left for the system to clear */ }
+  }
 
   // ── 4. A sender's key: the demo does not start ──
   const keyed = await start('demo with a key', PORT + 2, { ...DEMO, RESEND_API_KEY: 're_not_a_real_key_0000' });
@@ -195,6 +283,8 @@ try {
   check('production: it starts, says "production", and nothing of the demo', prod.exit === null && ph.json?.env === 'production' && !('demo' in (ph.json || {})), JSON.stringify(ph.json).slice(0, 160));
   check('production: nobody may frame it', ph.headers.get('x-frame-options') === 'DENY' && !ph.headers.get('content-security-policy'), ph.headers.get('x-frame-options'));
   check('production: its log says the switch is not read here', /DEMO_SANDBOXES is set on a server that is not the demo/.test(prod.log), prod.log.slice(-200));
+  const pd = await fetch(`${prod.at}/api/demo/sandbox`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'political', place: 'vancouver' }) });
+  check('production: the demo’s doors are not found, and nothing is made', pd.status === 404 && (await get(prod, '/api/demo/choices')).status === 404 && (await get(prod, '/api/health')).json?.campaignMade === false, pd.status);
   const { page: pp } = await open(WIDE, 'production');
   await pp.goto(`${prod.at}/`);
   await pp.locator('input[type=password]').first().waitFor({ timeout: 30_000 });

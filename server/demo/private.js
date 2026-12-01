@@ -21,6 +21,16 @@ const PAGES = /^\/(u|bu|lu|media|o|c|brand|cal|learn|learn-files|r|site|site-ass
 const CLOSED = /^\/(hooks|stripe|tiles)(\/|$)|^\/api\/public\//;
 const WEBSITE = /^\/site(\/|$)/;
 
+// The app's own page, on the demo: the browser itself is told to ask
+// nothing of any other site (no map pictures, no fonts, no calls), so
+// nothing leaves the demo from the visitor's side either. A page that set a
+// policy of its own (a sample's website) keeps it.
+export const DEMO_PAGE_POLICY = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' blob:; "
+  + "font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' data: blob:; frame-src 'self'; form-action 'self'; object-src 'none'; base-uri 'self'";
+export const pagePolicy = (headers) => {
+  if (/^text\/html/i.test(headers.get('Content-Type') || '') && !headers.has('Content-Security-Policy')) headers.set('Content-Security-Policy', DEMO_PAGE_POLICY);
+};
+
 let looked = 0;
 export const privateLooked = () => looked;
 
@@ -47,6 +57,7 @@ const guarded = async (c, next) => {
   await next();
   if (page && WEBSITE.test(path)) await ribbon(c);
   c.res.headers.set('X-Robots-Tag', 'noindex');
+  pagePolicy(c.res.headers);
   // A sample's page is its visitor's alone: never kept by anything between.
   if (page) c.res.headers.set('Cache-Control', 'private, no-store');
 };

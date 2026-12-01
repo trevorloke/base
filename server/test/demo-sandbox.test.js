@@ -414,3 +414,18 @@ test('a sample’s two accounts are the demo’s: no two-step, no password links
   assert.ok(forgot.status < 500);
   assert.equal(await n("select count(*) as n from jobs where kind ~ 'mail|email|reset'").catch(() => 0), 0, 'no reset email is even queued');
 });
+
+test('the app’s page on the demo tells the browser to ask nothing of any other site; a page with a policy of its own keeps it', async () => {
+  const { pagePolicy, DEMO_PAGE_POLICY } = await import('../demo/private.js');
+  const page = new Headers({ 'Content-Type': 'text/html; charset=utf-8' });
+  pagePolicy(page);
+  assert.equal(page.get('Content-Security-Policy'), DEMO_PAGE_POLICY);
+  for (const part of ["default-src 'self'", "connect-src 'self'", "img-src 'self' data: blob:", "frame-src 'self'", "object-src 'none'"]) assert.ok(DEMO_PAGE_POLICY.includes(part), part);
+  assert.doesNotMatch(DEMO_PAGE_POLICY, /https?:|\*/, 'no other site is named, and nothing is open to all');
+  const own = new Headers({ 'Content-Type': 'text/html', 'Content-Security-Policy': "default-src 'none'" });
+  pagePolicy(own);
+  assert.equal(own.get('Content-Security-Policy'), "default-src 'none'");
+  const json = new Headers({ 'Content-Type': 'application/json' });
+  pagePolicy(json);
+  assert.equal(json.has('Content-Security-Policy'), false);
+});
