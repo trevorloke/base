@@ -12,6 +12,8 @@ import assert from 'node:assert/strict';
 
 const { freshDb, fromNothing, Client } = await import('./helpers.js');
 const { app } = await import('../index.js');
+// Sign-up is closed on the demo (routes/auth.js): a test's campaign there is made as a visitor's sample is.
+const { bareSample } = await import('./demo-helpers.js');
 const { lockDemo, _unlockDemoForTest } = await import('../lib/demoguard.js');
 const { demoCaps, sampleEnds, makeRefusal, liveShare, writeRefusal, holdsAsked, CAP_WORDS, _resetCapsForTest } = await import('../lib/democaps.js');
 
@@ -35,7 +37,7 @@ const sample = async () => {
   Object.assign(process.env, { BASE_ENV: 'demo', DEMO_SANDBOXES: 'on', BASE_OPEN_SIGNUP: '1' });
   assert.equal(await lockDemo(db), null);
   const c = new Client();
-  assert.equal((await c.signup()).status, 201);
+  assert.equal((await bareSample(c, db)).status, 201);
   return c;
 };
 const people = async () => Number((await db.query('select count(*) as n from persons')).rows[0].n);
@@ -160,9 +162,9 @@ test('changes to one sample faster than the limit get 429, whichever sign-in mak
   Object.assign(process.env, { BASE_ENV: 'demo', DEMO_SANDBOXES: 'on', BASE_OPEN_SIGNUP: '1' });
   assert.equal(await lockDemo(db), null);
   const c = new Client();
-  assert.equal((await c.signup({ email: 'manager-1@demo.invalid' })).status, 201);
+  assert.equal((await bareSample(c, db, { email: 'manager-1@demo.invalid' })).status, 201);
   const other = new Client();
-  assert.equal((await other.signup()).status, 201);
+  assert.equal((await bareSample(other, db)).status, 201);
   for (let i = 0; i < 20; i += 1) assert.equal((await c.get('/api/auth/me')).status, 200);
   const got = [];
   for (let i = 0; i < 6; i += 1) got.push((await c.action('person.create', { name: `Sample ${i}` })).status);
@@ -170,10 +172,15 @@ test('changes to one sample faster than the limit get 429, whichever sign-in mak
   const said = await c.action('person.create', { name: 'Again' });
   assert.equal(said.json.error, 'That’s a lot of changes at once. Wait a few seconds and try again.');
   assert.equal((await other.action('person.create', { name: 'Sample Other' })).status, 200);
-  // A fresh sign-in to the same sample is no way round it: the limit is the sample's.
+  // A fresh sign-in to the same sample is no way round it: the limit is the
+  // sample's. (A sample's accounts have no password; the demo's own doors
+  // make each new sign-in, as "See what volunteers see" does.)
+  const { createSession, SESSION_COOKIE } = await import('../lib/auth.js');
+  const sample = (await db.query("select u.id, m.workspace_id from users u join memberships m on m.user_id = u.id where u.email = 'manager-1@demo.invalid'")).rows[0];
   for (let i = 0; i < 3; i += 1) {
     const again = new Client();
-    assert.equal((await again.post('/api/auth/login', { email: 'manager-1@demo.invalid', password: 'northshore2026' })).status, 200, 'signing in is never held back');
+    again.cookie = `${SESSION_COOKIE}=${await createSession(db, sample.id, sample.workspace_id)}`;
+    assert.equal((await again.get('/api/auth/me')).status, 200, 'signed in');
     assert.equal((await again.action('person.create', { name: `Sample Again ${i}` })).status, 429, `fresh sign-in ${i + 1}`);
   }
 });

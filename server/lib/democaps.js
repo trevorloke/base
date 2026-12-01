@@ -41,7 +41,18 @@
 // The gate asks writeRefusal for every change (lib/demogate.js); the write
 // itself asks the other two; the sandbox lane asks makeRefusal when a
 // visitor presses "Open my sample".
+import { randomBytes } from 'node:crypto';
 import { makeLimiter } from './guard.js';
+
+// The demo's own load of a new sample (server/demo/sandbox.js) is hundreds
+// of changes in a few seconds, made by this process as the sample's
+// manager. It says so with a key that never leaves this process, and is
+// then not held to how fast a visitor may change a sample. It is still
+// held to how many people and changes a sample may hold.
+const FILL_HEADER = 'x-demo-fill';
+const FILL_KEY = randomBytes(32).toString('base64url');
+export const fillHeaders = () => ({ [FILL_HEADER]: FILL_KEY });
+export const ownFill = (c) => c.req.header(FILL_HEADER) === FILL_KEY;
 
 const whole = (v, fallback, { min = 1, max = 1_000_000 } = {}) => {
   const n = Number(String(v ?? '').trim());
@@ -108,10 +119,10 @@ const NOT_A_CHANGE = /^\/api\/auth\/login$/;
 // sample: { id, event_seq } (lib/auth.js sessionCampaign). Before a change
 // starts: too fast, or the sample already full of changes. How many people,
 // and a change that would itself pass the limit, are held in the write.
-export const writeRefusal = async (db, sample, { method, path }, env = process.env) => {
+export const writeRefusal = async (db, sample, { method, path, own = false }, env = process.env) => {
   if (SAFE.has(method) || ALWAYS.test(path) || NOT_A_CHANGE.test(path)) return null;
   const caps = demoCaps(env);
-  if (tooFast(String(sample.id), caps.writesPer10s)) return { status: 429, error: CAP_WORDS.fast };
+  if (!own && tooFast(String(sample.id), caps.writesPer10s)) return { status: 429, error: CAP_WORDS.fast };
   if (Number(sample.event_seq) >= caps.writes) return { status: 403, error: CAP_WORDS.writes(caps.writes) };
   return null;
 };

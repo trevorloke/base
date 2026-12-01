@@ -18,6 +18,10 @@ import { lockDemo, demoState, sandboxesAsked } from './lib/demoguard.js';
 import { demoGate } from './lib/demogate.js';
 import { seedSample, startSampleShifts } from './lib/samplecampaign.js';
 import authRoutes from './routes/auth.js';
+import demoRoutes from './routes/demo.js';
+import { demoPrivate } from './demo/private.js';
+import { demoSchema } from './demo/schema.js';
+import { startSweep } from './demo/sweep.js';
 import apiRoutes from './routes/api.js';
 import publicRoutes from './routes/public.js';
 import { getDb, dbReachable, storeOf, storeRefusal } from './db/client.js';
@@ -98,6 +102,9 @@ app.use('*', siteGate);
 // private sample of their own, a request runs as its own sample. On every
 // other server it hands the request straight on and does nothing else.
 app.use('*', demoGate);
+// A sample's public pages are its visitor's alone (demo/private.js): the same
+// rule, and the same pass-through on every other server.
+app.use('*', demoPrivate);
 // commit: which build is live (Render sets RENDER_GIT_COMMIT), so anyone can
 // check a deploy landed — open /api/health and compare with GitHub. sha is
 // the full commit and startedAt when this process started: the release gate
@@ -149,6 +156,7 @@ app.get('/api/health', async (c) => {
 // The version line at the foot of every screen: public, no database (routes/version.js).
 app.route('/api/version', versionRoutes);
 app.route('/api/auth', authRoutes);
+app.route('/api/demo', demoRoutes); // the demo's own doors; "not found" on every other server (routes/demo.js)
 app.route('/', publicRoutes); // /u, /bu — no auth
 for (const e of EXTENSIONS) if (e.publicRoutes) app.route('/', e.publicRoutes);
 app.route('/api', apiRoutes);
@@ -233,6 +241,12 @@ if (isMain) {
       process.exit(1);
     }
     console.log('base.win: the demo, a private sample for every visitor — locked: nothing is sent, and no outside service is called');
+    // The demo's own tables (demo/schema.js), then its sweep: samples whose
+    // 24 hours are up are deleted now and every ten minutes, and a few are
+    // kept ready ahead of visitors (demo/sweep.js). Neither runs anywhere else.
+    const demoDb = await getDb();
+    await demoSchema(demoDb);
+    startSweep(demoDb);
   }
   const port = Number(process.env.PORT) || 3200;
   // BASE_PATH=/imaginesurrey: this Ground answers under base.win/imaginesurrey

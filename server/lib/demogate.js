@@ -29,7 +29,7 @@ import { SESSION_COOKIE, sessionCampaign } from './auth.js';
 import { now } from './clock.js';
 import { demoOn } from './demoguard.js';
 import { packFor, withPack } from './demoscope.js';
-import { writeRefusal } from './democaps.js';
+import { writeRefusal, ownFill } from './democaps.js';
 
 export const DEMO_ENDED = 'Your sample ended. Start a new one?';
 // The app's calls that still answer after a sample has ended: whether the
@@ -64,7 +64,7 @@ const gated = async (c, next) => {
     deleteCookie(c, SESSION_COOKIE, { path: '/' });
     return c.json({ error: DEMO_ENDED, demoEnded: true }, 410);
   }
-  const refused = await writeRefusal(db, sample, { method: c.req.method, path });
+  const refused = await writeRefusal(db, sample, { method: c.req.method, path, own: ownFill(c) });
   if (refused) return c.json({ error: refused.error }, refused.status);
   return withPack(sample.id, packFor(sample), () => sayLimit(c, next));
 };

@@ -6,7 +6,7 @@ import { setting } from '@base-win/shared/old-names';
 import { areasFor } from '../lib/perms.js';
 import { Hono } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
-import { demoEmail } from '../lib/demo.js';
+import { demoEmail, demoOn } from '../lib/demo.js';
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import { getDb } from '../db/client.js';
@@ -162,7 +162,20 @@ const signInCode = async (db, { userId, workspaceId }, code) => {
 // What the sign-in screens need before anyone is signed in. The name they
 // show: while setup is open, the deployment's (what the first sign-up will
 // set up); once it's done, the campaign's own, renames included.
+// On the demo where every visitor has a private sample of their own
+// (lib/demoguard.js): sign-up is closed, the name is the server's own
+// neutral one, and the sign-in page is told to open the chooser
+// (demo: 'sandbox'). Nothing here is read from any campaign: with no
+// sign-in there is no sample to speak for, and "the first one" would be
+// somebody's.
+const DEMO_CLOSED = 'The demo is not open for sign-up. Start a sample instead.';
+const demoSetup = (c) => c.json({
+  open: false, organization: orgName(), org: orgOut(), google: false, googleDomain: null,
+  resetByEmail: false, fromControlCentre: false, demo: 'sandbox',
+});
+
 app.get('/setup', async (c) => {
+  if (demoOn()) return demoSetup(c);
   const db = await getDb();
   // Staging's sample server: closed to everyone but the sample's own
   // sign-up (below).
@@ -186,6 +199,8 @@ app.get('/setup', async (c) => {
 });
 
 app.post('/signup', async (c) => {
+  // The demo's samples are made by its own door (routes/demo.js), never here.
+  if (demoOn()) return c.json({ error: DEMO_CLOSED }, 403);
   const db = await getDb();
   // Staging's sample campaign is made through this door at boot (lib/samplecampaign.js).
   const sample = sampleSignup(c);
@@ -251,7 +266,9 @@ ${refresh ? '<meta http-equiv="refresh" content="10">\n' : ''}<title>base.win de
 };
 
 app.get('/demo', async (c) => {
-  const email = demoEmail();
+  // Where every visitor has their own sample there is no shared account to
+  // sign in as, whatever BASE_DEMO_EMAIL says.
+  const email = demoOn() ? '' : demoEmail();
   if (!email) return c.json({ error: 'not found' }, 404);
   const db = await getDb();
   if (await sampleMaking(db)) return demoPage(c, REFRESHING, true);

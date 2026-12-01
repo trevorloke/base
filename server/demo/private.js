@@ -1,0 +1,54 @@
+// On the demo, a sample's public pages are private (DEMO.md 3.6.6): the
+// website, the unsubscribe pages, a shared file, a calendar feed, a receipt.
+// They answer only to a request that carries the sign-in of a sample, and
+// each then shows that sample's own (server/demo/own.js). Anyone else gets
+// "Not found": a visitor cannot use a sample to publish anything to anyone.
+// The doors other services knock on (delivery reports, payments, map
+// pictures) are closed: nothing is connected on the demo. Every answer asks
+// search engines to keep out.
+//
+// One step on the request path, after the demo's gate (lib/demogate.js),
+// which has already put the caller's sample in scope. On a client's server
+// and on staging it is a pure pass-through: the first line hands the
+// request on and nothing else here runs (server/test/demo-sandbox.test.js).
+import { demoOn } from '../lib/demoguard.js';
+import { sandboxId } from '../lib/demoscope.js';
+
+export const RIBBON = 'Sample website, made up for the base.win demo';
+// Pages a client's campaign shows the public.
+const PAGES = /^\/(u|bu|lu|media|o|c|brand|cal|learn|learn-files|r|site|site-assets|go)(\/|$)/;
+// Doors for other services, and the app's public doors by a campaign's name.
+const CLOSED = /^\/(hooks|stripe|tiles)(\/|$)|^\/api\/public\//;
+const WEBSITE = /^\/site(\/|$)/;
+
+let looked = 0;
+export const privateLooked = () => looked;
+
+const ribbon = async (c) => {
+  const res = c.res;
+  if (!/^text\/html/i.test(res.headers.get('Content-Type') || '') || res.status !== 200) return;
+  const html = await res.text();
+  const bar = `<div role="note" style="background:#1f2430;color:#fff;font:14px/1.4 system-ui,sans-serif;padding:6px 12px;text-align:center">${RIBBON}</div>`;
+  const at = html.search(/<body[^>]*>/i);
+  const out = at < 0 ? bar + html : html.replace(/<body[^>]*>/i, (m) => m + bar);
+  const headers = new Headers(res.headers);
+  headers.delete('Content-Length');
+  c.res = undefined;
+  c.res = new Response(out, { status: res.status, headers });
+};
+
+const guarded = async (c, next) => {
+  looked += 1;
+  const path = c.req.path;
+  if (path === '/robots.txt') return c.text('User-agent: *\nDisallow: /\n', 200, { 'X-Robots-Tag': 'noindex' });
+  if (CLOSED.test(path)) return c.text('Not found', 404, { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' });
+  const page = PAGES.test(path);
+  if (page && !sandboxId()) return c.text('Not found', 404, { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' });
+  await next();
+  if (page && WEBSITE.test(path)) await ribbon(c);
+  c.res.headers.set('X-Robots-Tag', 'noindex');
+  // A sample's page is its visitor's alone: never kept by anything between.
+  if (page) c.res.headers.set('Cache-Control', 'private, no-store');
+};
+
+export const demoPrivate = (c, next) => (demoOn() ? guarded(c, next) : next());

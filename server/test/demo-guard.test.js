@@ -20,6 +20,8 @@ import { bothNames } from '../../shared/old-names.js';
 
 const { freshDb, fromNothing, Client } = await import('./helpers.js');
 const { app } = await import('../index.js');
+// Sign-up is closed on the demo (routes/auth.js): a test's campaign there is made as a visitor's sample is.
+const { bareSample } = await import('./demo-helpers.js');
 const { DEMO_KEYS, demoOn, lockDemo, demoState, egressRefused, onEgressRefused, DEMO_NOT_SENT, _unlockDemoForTest } = await import('../lib/demoguard.js');
 const { scopeEntered, sandboxOver, sandboxId, keepScope } = await import('../lib/demoscope.js');
 const { holdsAsked } = await import('../lib/democaps.js');
@@ -113,9 +115,8 @@ test('no setting opens a host: the demo calls no outside service, maps included,
 
 test('once locked, a setting that appears later never opens the gate, the senders, or the two paths that skip fetch', async () => {
   await lock();
-  process.env.BASE_OPEN_SIGNUP = '1';
   const c = new Client();
-  assert.equal((await c.signup()).status, 201);
+  assert.equal((await bareSample(c, db)).status, 201);
   process.env.RESEND_API_KEY = 're_made_up_for_the_test';
   process.env.TWILIO_FROM = '+16045550199';
   assert.equal(demoOn(), true);
@@ -269,10 +270,9 @@ test('off the demo the request path is a pure pass-through: the gate asks nothin
 
 test('on the demo the same requests run as the visitor’s own sample', async () => {
   await lock();
-  process.env.BASE_OPEN_SIGNUP = '1';
   const before = { entered: scopeEntered(), looked: gateLooked() };
   const c = new Client();
-  assert.equal((await c.signup()).status, 201);
+  assert.equal((await bareSample(c, db)).status, 201);
   const me = await c.get('/api/auth/me');
   assert.equal(me.status, 200);
   assert.equal(me.json.org.env, 'demo');

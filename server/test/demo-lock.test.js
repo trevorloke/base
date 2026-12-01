@@ -265,7 +265,8 @@ test('started as a host starts it: locked on an empty database; refused with a s
   const dir = mkdtempSync(join(tmpdir(), 'demo-lock-'));
   try {
     // 1. The demo on an empty database: up, locked, and no shared sample is made.
-    const up = await boot({ BASE_ENV: 'demo', DEMO_SANDBOXES: 'on', BASE_SAMPLE: 'vancouver', BASE_DEMO_EMAIL: 'demo@base.win' });
+    // (DEMO_POOL=0: no sample is made ahead either, so the database stays empty.)
+    const up = await boot({ BASE_ENV: 'demo', DEMO_SANDBOXES: 'on', DEMO_POOL: '0', BASE_SAMPLE: 'vancouver', BASE_DEMO_EMAIL: 'demo@base.win' });
     assert.equal(up.listening, true, up.err);
     assert.deepEqual(up.health.demo, { sandboxes: true, locked: true, keys: 0, refused: 0 });
     assert.equal(up.health.campaignMade, false, 'no shared sample where every visitor has their own');

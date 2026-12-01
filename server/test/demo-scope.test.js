@@ -13,6 +13,8 @@ const { freshDb, fromNothing, Client } = await import('./helpers.js');
 const { app } = await import('../index.js');
 const { demoOn, lockDemo, _unlockDemoForTest } = await import('../lib/demoguard.js');
 const { inSandbox, withPack, sandboxOver, sandboxId, registerPackLoader, packFor } = await import('../lib/demoscope.js');
+// Sign-up is closed on the demo (routes/auth.js): a test's campaign there is made as a visitor's sample is.
+const { bareSample } = await import('./demo-helpers.js');
 const { DEMO_ENDED, demoGate } = await import('../lib/demogate.js');
 const { csvStream } = await import('../lib/csv.js');
 const { Hono } = await import('hono');
@@ -65,7 +67,7 @@ const twoSamples = async () => {
   const out = {};
   for (const place of ['calgary', 'seattle']) {
     const c = new Client();
-    assert.equal((await c.signup({ workspaceName: `${place} sample` })).status, 201);
+    assert.equal((await bareSample(c, db, { workspaceName: `${place} sample` })).status, 201);
     const ws = (await c.get('/api/auth/me')).json.workspace.id;
     await db.query('update workspaces set settings = settings || $2::jsonb where id = $1', [ws, JSON.stringify({ demo: { kind: PACKS[place].demo.kind, place } })]);
     out[place] = { c, ws };
@@ -149,7 +151,7 @@ test('outside any sample the demo’s server answers with its own neutral settin
   assert.equal(sandboxOver(), null);
   // A sample with no pack of its own (a place the loader does not know) is its own row: its name, its rules’ name, its time zone.
   const c = new Client();
-  await c.signup({ workspaceName: 'A sample with no pack', jurisdiction: 'federal' });
+  await bareSample(c, db, { workspaceName: 'A sample with no pack', jurisdiction: 'federal' });
   const ws = (await c.get('/api/auth/me')).json.workspace.id;
   const own = await inSandbox(db, ws, () => org.orgOut());
   assert.equal(own.name, 'A sample with no pack');
