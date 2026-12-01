@@ -209,7 +209,8 @@ services:
   # demo are open to anyone"): no email, texting or payment key that reaches
   # real people, no client's key of any kind, and never a real list. None of
   # those keys is set on it, so none is listed; one added in Render must be a
-  # test key. The daily demo check fails on a live one.
+  # test key. The daily demo check fails on a live one (and on a test key,
+  # until the repository variable DEMO_TEST_KEYS says it is there on purpose).
   - type: web
     name: base-win-demo
     runtime: docker

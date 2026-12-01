@@ -96,7 +96,7 @@ test('every page carries the headers: a CSP of self, the video players and Strip
   assert.match(secure.headers.get('strict-transport-security'), /max-age=/);
 });
 
-test('robots.txt and the sitemap; staging keeps every crawler out', async () => {
+test('robots.txt and the sitemap; staging and the demo keep every crawler out', async () => {
   const robots = await hit('/robots.txt', { host: SITE });
   assert.match(robots.text, /Disallow: \/__preview\//);
   assert.match(robots.text, /Sitemap: http:\/\/imaginesurrey\.example\.org\/sitemap\.xml/);
@@ -108,12 +108,16 @@ test('robots.txt and the sitemap; staging keeps every crawler out', async () => 
   const draft = ok(await mgr.action('site.page.create', { title: 'Secret plans' })).page;
   assert.ok(!(await hit('/sitemap.xml', { host: SITE })).text.includes('secret-plans'), 'never a draft');
   ok(await mgr.action('site.page.delete', { id: draft.id }));
-  process.env.BASE_ENV = 'staging';
-  try {
-    assert.equal((await hit('/robots.txt', { host: SITE })).text, 'User-agent: *\nDisallow: /\n');
-    assert.match((await hit('/', { host: SITE })).headers.get('x-robots-tag'), /noindex/);
-  } finally {
-    delete process.env.BASE_ENV;
+  assert.equal((await hit('/', { host: SITE })).headers.get('x-robots-tag'), null, 'a client’s own website is for search engines');
+  // Staging and the public demo hold base.win's sample: neither is ever for a search engine.
+  for (const env of ['staging', 'demo']) {
+    process.env.BASE_ENV = env;
+    try {
+      assert.equal((await hit('/robots.txt', { host: SITE })).text, 'User-agent: *\nDisallow: /\n', env);
+      assert.match((await hit('/', { host: SITE })).headers.get('x-robots-tag') || '', /noindex/, env);
+    } finally {
+      delete process.env.BASE_ENV;
+    }
   }
 });
 

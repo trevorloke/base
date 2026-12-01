@@ -23,7 +23,11 @@
 //   - there are fewer than 320 people, 4 turfs or 5 shifts (more is
 //     reported, not failed: visitors add things);
 //   - a live email or texting key is set (a system sender, or texting or
-//     calls on), unless STAGING_TEST_KEYS=1 says test keys are wanted.
+//     calls on), unless STAGING_TEST_KEYS=1 says test keys are wanted. The
+//     check cannot tell a test key from a live one, so each workflow hands
+//     it that switch from its own repository variable: STAGING_TEST_KEYS
+//     for staging, DEMO_TEST_KEYS for the demo. What it prints names the
+//     variable of the server it walked.
 // It changes nothing on staging: every request is a read, apart from the
 // demo's own sign-in.
 //
@@ -89,6 +93,9 @@ const result = () => {
 let demo = /^demo\./i.test(new URL(base).hostname);
 const where = () => (demo ? 'the demo' : 'staging');
 const service = () => (demo ? 'base-win-demo' : 'base-win-staging');
+// The repository variable that says test keys are there on purpose: each
+// workflow reads its own (staging-check.yml, demo-check.yml).
+const keysSwitch = () => (demo ? 'DEMO_TEST_KEYS' : 'STAGING_TEST_KEYS');
 // The environments that hold the sample (server/lib/envname.js SAMPLE_ENVS).
 const SAMPLE_ENVS = ['staging', 'demo'];
 
@@ -206,8 +213,8 @@ const live = [];
 if (senders.system) live.push('an email key (a system sender is set up)');
 if (texting.sms) live.push('a texting key (texting is on)');
 if (texting.voice) live.push('a calling key (calls are on)');
-if (live.length && !testKeys) fail(`${where()} has ${live.join(', ')}: any demo visitor could email or text real people. Unset it in Render → ${service()} → Environment, or set STAGING_TEST_KEYS=1 in the workflow if they are test keys.`, 'setting');
-else if (live.length) note(`${live.join(', ')}: allowed as test keys (STAGING_TEST_KEYS=1)`);
+if (live.length && !testKeys) fail(`${where()} has ${live.join(', ')}: any demo visitor could email or text real people. Unset it in Render → ${service()} → Environment, or ${demo ? 'set the repository variable DEMO_TEST_KEYS to 1' : 'set STAGING_TEST_KEYS=1 in the workflow'} if they are test keys.`, 'setting');
+else if (live.length) note(`${live.join(', ')}: allowed as test keys (${keysSwitch()}=1)`);
 
 if (old) console.log(`\n${resetWord()}`);
 console.log(`\n${reads.length} reads; ${failures.length} failed, ${notes.length} noted${counts.owner ? `, ${counts.owner} owner step${counts.owner === 1 ? '' : 's'} waiting` : ''}.`);

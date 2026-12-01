@@ -31,7 +31,7 @@ const { frameHosts, demoEmail } = await import('../lib/demo.js');
 const { seedSample, sampleWanted } = await import('../lib/samplecampaign.js');
 const { brandKey, brandNote } = await import('../lib/preset.js');
 const { websiteState } = await import('../ext/intake/website.js');
-const { whyOff } = await import('../ext/intake/service.js');
+const { whyOff, websiteService } = await import('../ext/intake/service.js');
 
 const DEMO = BLOCK.BASE_DEMO_EMAIL;
 const KEYS = ['BASE_ENV', 'NODE_ENV', 'RENDER', 'BASE_SAMPLE', 'BASE_SAMPLE_RESET', 'BASE_DEMO_EMAIL', 'BASE_FRAME_HOSTS', 'BASE_OPEN_SIGNUP', 'BASE_BRAND',
@@ -220,9 +220,15 @@ test('demo never sends to a campaign’s own website, and says so in its own wor
   assert.equal(s.on, false);
   assert.equal(s.problem, 'demo');
   assert.equal(whyOff(s), 'Off on the demo: nothing is ever sent from here.');
+  // Settings → Services: nothing to set and nothing to check, on either.
+  const card = websiteService();
+  assert.deepEqual(card.missing, [], 'the demo’s card asks for no setting');
+  assert.equal(card.checkable, false);
+  assert.equal(card.detail, 'Off on the demo: nothing is ever sent from here.');
   process.env.BASE_ENV = 'staging';
   assert.equal(websiteState().problem, 'staging');
   assert.equal(whyOff(), 'Off on staging: nothing is ever sent from here.');
+  assert.deepEqual([websiteService().missing, websiteService().checkable], [[], false]);
 });
 
 // The badge (web/src): "Staging" is said for staging by name only, in the

@@ -138,13 +138,17 @@ Blueprints. Each time, in this order:
    showed) that changes `render.yaml` syncs by itself, with nobody
    pressing anything. So do the name check (steps 4 and 5) before such a
    change is merged, or turn Auto Sync off first.
-3. A sync applies the whole file, not only what changed. It makes
-   `base-platform` and `base-platform-db` if they are missing (both paid),
-   sets the plan of both campaign databases, sets each service's branch,
-   and sets every setting that has a value in `render.yaml`: staging's and
-   the demo's sample, `NODE_ENV`,
-   `BASE_ENV` and the control centre's address. A client's own
-   settings are `sync: false`, so a sync leaves them as they are in Render.
+3. A sync applies the whole file, not only what changed. It makes any
+   service or database in the file that Render does not have under that
+   exact name: `base-platform` and `base-platform-db`, and the demo's pair,
+   `base-win-demo` and `base-win-demo-db`, which were made by hand (all four
+   paid). So a name in Render that differs by one letter gets a second,
+   paid copy beside it. It sets the plan of each database in the file (the
+   three campaign databases and the control centre's), sets each service's
+   branch, and sets every setting that has a value in `render.yaml`:
+   staging's and the demo's sample, `NODE_ENV`, `BASE_ENV` and the control
+   centre's address. A client's own settings are `sync: false`, so a sync
+   leaves them as they are in Render.
    Every setting is listed under its `BASE_` name. Each older name a
    service may still have is listed too, as `sync: false` with no value,
    so a sync neither removes it nor writes over its value (section 10).

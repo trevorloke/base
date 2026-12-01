@@ -43,7 +43,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Walk the demo
+      - name: Walk staging
         shell: bash
         env:
           STAGING_TEST_KEYS: ${{ vars.STAGING_TEST_KEYS }}
@@ -63,7 +63,7 @@ jobs:
           script: |
             const fs = require('fs');
             const out = fs.existsSync('staging-check.txt') ? fs.readFileSync('staging-check.txt', 'utf8') : '(no output: the check did not run)';
-            const title = 'Staging check: something on the demo needs a look';
+            const title = 'Staging check: something on staging needs a look';
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const body = `The daily staging check failed on ${new Date().toISOString().slice(0, 10)} ([the run](${run})).\n\n\`\`\`\n${out.slice(-60000)}\n\`\`\``;
             const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', labels: 'staging-check', per_page: 1 });

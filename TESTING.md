@@ -291,7 +291,7 @@ staging below is true of the demo too, on its own service (`base-win-demo`).
   *Demo check* is the same walk of `https://demo.base.win`, every day, run
   from the `production` branch the demo deploys from; it opens its own
   issue. Promote waits on the staging check, and not yet on the demo's.
-- **The demo on your computer.** As above with `BASE_ENV=demo`: the same
+- **The demo on your computer.** As below with `BASE_ENV=demo`: the same
   sample and the same sign-in, with no *Staging* badge. `node --test
   server/test/demo-env.test.js` checks the sample and the sign-in on demo and
   that both stay off on production; `node scripts/e2e-suites.mjs run

@@ -44,11 +44,12 @@ const fakeStaging = (doorWorks = true) => createServer((req, res) => {
   return send(200, { item: person });
 });
 
-const runCheck = (server) => new Promise((resolve) => {
+// env: what the workflow hands the script (the test-keys switch); none by default.
+const runCheck = (server, env = {}) => new Promise((resolve) => {
   server.listen(0, '127.0.0.1', () => {
     const { port } = server.address();
     const script = fileURLToPath(new URL('../../scripts/staging-check.mjs', import.meta.url));
-    execFile(process.execPath, [script, `http://127.0.0.1:${port}`], { timeout: 60_000, env: { ...process.env, STAGING_TEST_KEYS: '' } }, (err, stdout, stderr) => {
+    execFile(process.execPath, [script, `http://127.0.0.1:${port}`], { timeout: 60_000, env: { ...process.env, STAGING_TEST_KEYS: '', ...env } }, (err, stdout, stderr) => {
       server.close();
       resolve({ code: err?.code ?? 0, out: `${stdout}${stderr}` });
     });
@@ -235,6 +236,28 @@ test('a live email or texting key on the demo is a setting finding that names th
   assert.match(staging.out, /FAIL {2}staging has an email key \(a system sender is set up\): any demo visitor could email or text real people\. Unset it in Render → base-win-staging → Environment/);
 });
 
+// Test keys only, on the demo as on staging (GOING-LIVE.md section 0). The
+// check cannot tell a test key from a live one, so each has its own switch
+// to say a key is there on purpose: the remedy a failure names must be the
+// one its own workflow reads.
+test('test keys on the demo: its failure names the demo’s own switch, and with the switch on they are a note', async () => {
+  const keys = { '/api/senders': [200, { system: true }], '/api/texting/settings': [200, { sms: true }] };
+  const off = await runCheck(cleanStaging({ ...saying('demo'), ...keys }));
+  assert.equal(off.code, 1);
+  assert.match(off.out, /Unset it in Render → base-win-demo → Environment, or set the repository variable DEMO_TEST_KEYS to 1 if they are test keys\./);
+  assert.doesNotMatch(off.out, /STAGING_TEST_KEYS/, 'staging’s switch is not the demo’s: demo-check.yml never reads it');
+  const on = await runCheck(cleanStaging({ ...saying('demo'), ...keys }), { STAGING_TEST_KEYS: '1' });
+  assert.equal(on.code, 0, on.out.slice(-1500));
+  assert.equal(resultOf(on.out).setting, 0);
+  assert.match(on.out, /note {2}an email key \(a system sender is set up\), a texting key \(texting is on\): allowed as test keys \(DEMO_TEST_KEYS=1\)/);
+  // Staging's own words are as they were.
+  const staging = await runCheck(cleanStaging(keys));
+  assert.match(staging.out, /Unset it in Render → base-win-staging → Environment, or set STAGING_TEST_KEYS=1 in the workflow if they are test keys\./);
+  const stagingOn = await runCheck(cleanStaging(keys), { STAGING_TEST_KEYS: '1' });
+  assert.equal(stagingOn.code, 0);
+  assert.match(stagingOn.out, /allowed as test keys \(STAGING_TEST_KEYS=1\)/);
+});
+
 test('the demo’s own address set to another name is its owner step, on the demo’s service', async () => {
   const { code, out } = await runCheck(cleanStaging({
     '/api/health': [200, { env: 'demo', commit: SHA.slice(0, 7), sha: SHA, address: 'https://base-win-demo.onrender.com' }],
@@ -257,15 +280,24 @@ test('demo-check.yml: daily and by hand, the demo’s address, the release the d
   // It never writes the commit status Promote's gate reads for staging, and never asks for more than it needs.
   assert.doesNotMatch(flow, /commit-status|statuses:/);
   assert.match(flow, /permissions:\n {2}contents: read\n {2}issues: write\n/);
-  assert.doesNotMatch(flow, /STAGING_TEST_KEYS/, 'no key is wanted on the demo, test or live');
-  // Plain YAML like the other workflows: no tab, no expression inside a command, and it pushes nothing.
+  // Test keys on the demo, on purpose, are said with the demo's own
+  // repository variable: staging's switch never lets a key pass on the demo.
+  assert.match(flow, /- name: Walk the demo\n\s+shell: bash\n\s+env:\n\s+STAGING_TEST_KEYS: \$\{\{ vars\.DEMO_TEST_KEYS \}\}\n\s+run: node scripts\/staging-check\.mjs/);
+  assert.doesNotMatch(flow, /vars\.STAGING_TEST_KEYS/);
+  // Plain YAML like the other workflows: no tab, that one expression and never one inside a command, and it pushes nothing.
   assert.ok(!flow.includes('\t'));
-  assert.doesNotMatch(flow, /\$\{\{/);
+  assert.deepEqual(flow.match(/\$\{\{.*?\}\}/g), ['${{ vars.DEMO_TEST_KEYS }}']);
+  assert.doesNotMatch(flow, /^\s*run:.*\$\{\{/m);
   assert.doesNotMatch(flow, /git push/);
   // The staging check is as it was: its own address, its own status.
   const staging = readFileSync(new URL('../../.github/workflows/staging-check.yml', import.meta.url), 'utf8');
   assert.match(staging, /run: node scripts\/staging-check\.mjs https:\/\/staging\.base\.win \| tee staging-check\.txt/);
   assert.match(staging, /node scripts\/commit-status\.mjs staging-check staging-check\.txt/);
+  // Each names its own server: with two checks, "the demo" is demo.base.win alone.
+  assert.match(staging, /- name: Walk staging\n/);
+  assert.match(staging, /const title = 'Staging check: something on staging needs a look';/);
+  assert.match(flow, /const title = 'Demo check: something on demo\.base\.win needs a look';/);
+  assert.match(staging, /labels: 'staging-check'/, 'the open issue is found by its label, so the title may change');
 });
 
 test('the door failing prints RESULT with no commit, so the workflow reads staging’s commit itself', async () => {

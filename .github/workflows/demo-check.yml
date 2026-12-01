@@ -13,9 +13,19 @@
 # promoted.
 #
 # It sets no commit status and Promote's gate does not read it
-# (release-gate.json: the demo joins the gate at a later stage). No key is
-# wanted on the demo, test or live, so the staging check's test-keys switch
-# is not passed here: any key that could send is a finding.
+# (release-gate.json: the demo joins the gate at a later stage).
+#
+# Keys: the demo has none set, and the rule is staging's (test keys only,
+# never a client's). The check cannot tell a test key from a live one, so
+# any key that could send is a finding. Test email or texting keys on the
+# demo, on purpose: set the repository variable DEMO_TEST_KEYS to 1
+# (Settings → Secrets and variables → Actions → Variables). It is the
+# demo's own switch: staging's STAGING_TEST_KEYS lets nothing pass here.
+#
+# Until the first promote after this file was added, `production` holds
+# the script from before the demo had a name: its lines say "staging",
+# "base-win-staging" and STAGING_TEST_KEYS. Read them as the demo,
+# base-win-demo and DEMO_TEST_KEYS. That ends with the promote.
 #
 # This repository is public, so the log and the issue are too. The script
 # prints the kind of thing it found and where, never the value
@@ -43,6 +53,8 @@ jobs:
           node-version: '22'
       - name: Walk the demo
         shell: bash
+        env:
+          STAGING_TEST_KEYS: ${{ vars.DEMO_TEST_KEYS }}
         run: node scripts/staging-check.mjs https://demo.base.win | tee demo-check.txt
       - name: Open or update the issue
         if: failure()
