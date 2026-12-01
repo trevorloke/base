@@ -53,9 +53,9 @@ import BuildingSheet, { GONE_LINE, buildingKey, mapDoorKey, nextUnit, rowMark, s
 import { nextAtHouse } from '../components/DoorSwitch.jsx';
 import { firstToKnock, houseDoorState, keptFor, serverStates } from '../components/houseState.js';
 import '../components/buildings.css';
-import { DOT_ZOOM, LONE_PIN_ZOOM, PIN_ZOOM, MARK, markTheme, TILE_WAIT_MS, boxesMeet, css, cellOf, cellsFrom, defaultLook, dotsFrom, drawnFor, inBox, mapLooks, pickLook, pinBox, placingPoll, rowsBudget, squareBox, streetMove, tagBox, tileAt, tileHealth, tileHost, TURF_COLORS, turfColor, viewBox } from './mapView.js';
+import { DOT_ZOOM, LONE_PIN_ZOOM, PIN_ZOOM, MARK, markTheme, isDarkLook, isImageryLook, TILE_WAIT_MS, boxesMeet, css, cellOf, cellsFrom, defaultLook, dotsFrom, drawnFor, inBox, mapLooks, pickLook, pinBox, placingPoll, rowsBudget, squareBox, streetMove, tagBox, tileAt, tileHealth, tileHost, TURF_COLORS, turfColor, viewBox } from './mapView.js';
 import { askNotice, forgetNotice, knownNotice } from './tileProbe.js';
-import { TURFS_OUTLINE, TURFS_WHOLE, VIEW_PREF, readViewPref, tellServiceWorker } from './mapQueries.js';
+import { TURFS_OUTLINE, TURFS_WHOLE, VIEW_PREF, OVERLAY_PREF, readViewPref, readOverlayPref, tellServiceWorker } from './mapQueries.js';
 import { useSharePref } from '../components/ShareLocation.js';
 import { cachedWalkLists, keptWalkList, useOnline } from './Turfs.jsx';
 import './map.css';
@@ -110,10 +110,13 @@ const writeSignsPref = (v) => { try { localStorage.setItem(SIGNS_PREF, JSON.stri
 // The map's look, each person's own (kept per browser): the campaign's
 // standard tiles; Muted (grey, so the pins stand out) and Dark (for night),
 // drawn over any tiles; and, with Google Maps on, its other looks
-// (Satellite, Terrain) from /api/map/config views.
+// (Satellite, Hybrid, Terrain, and Google's own Light and Dark) from
+// /api/map/config views, with Traffic as a switch over any of them
+// (/api/map/config overlays).
 const SHADES = [{ key: 'standard', label: 'Standard' }, { key: 'muted', label: 'Muted' }, { key: 'dark', label: 'Dark' }];
 // The saved pick, or null (mapQueries.js readViewPref); only a tap is saved.
 const writeViewPref = (v) => { try { localStorage.setItem(VIEW_PREF, v); } catch { /* storage blocked */ } };
+const writeOverlayPref = (v) => { try { localStorage.setItem(OVERLAY_PREF, JSON.stringify(v)); } catch { /* storage blocked */ } };
 // When the street map isn't loading, the map may go to its other provider by
 // itself — once in a page's life ({ from: the look that was picked, to: the
 // one it went to }; from is null once it is back on the pick); after that
@@ -1067,6 +1070,7 @@ function FilterSheet({
   filters, filter, onFilter, counts, showTurfs, onTurfs, turfCount, desk, onDraw, unlocated, onPlace, onClose, tilesNote = null, countsNote = null,
   sharing = false, onShare = null, signShow = null, onSigns = null, signCounts = {},
   looks = SHADES, view = 'standard', onView = null, onCheck = null, google = null,
+  overlays = [], overlaysOn = [], onOverlay = null,
 }) {
   const main = filters.filter((f) => !f.group);
   const opponents = filters.filter((f) => f.group === 'Voting for');
@@ -1102,6 +1106,16 @@ function FilterSheet({
                 </button>
               ))}
             </div>
+            {onOverlay && overlays.map((o) => {
+              const on = overlaysOn.includes(o.key);
+              return (
+                <button key={o.key} type="button" role="switch" aria-checked={on}
+                  className={`map-fswitch map-oswitch map-oswitch--${o.key}${on ? ' is-on' : ''}`} onClick={() => onOverlay(o.key, !on)}>
+                  <span className="map-fswitch__label">{o.label}</span>
+                  <span className="map-fswitch__track" aria-hidden="true"><span className="map-fswitch__knob" /></span>
+                </button>
+              );
+            })}
           </div>
         )}
         {desk && (
@@ -1481,14 +1495,25 @@ export default function MapPage() {
   // Over Google's tiles no shade at all: its Streets.
   const lookWant = drawnAuto ? lookPick : look;
   const view = providerView || SHADES.some((s) => s.key === lookWant) ? lookWant : 'standard';
-  // Imagery under the doors: the Satellite look, or Google's standard map set to satellite.
-  const imagery = view === 'satellite' || (view === 'standard' && tilesQ.data?.standardLabel === 'Satellite');
-  // Show → Map: with Google drawn, Streets · Satellite · Terrain (mapView.js mapLooks).
+  // Imagery under the doors: the Satellite or Hybrid look, or Google's standard map set to satellite.
+  const imagery = isImageryLook(view) || (view === 'standard' && tilesQ.data?.standardLabel === 'Satellite');
+  // Show → Map: with Google drawn, Streets · Satellite · Hybrid · Terrain ·
+  // Light · Dark (mapView.js mapLooks).
   const looks = useMemo(
     () => mapLooks({ shades: SHADES, views, standardLabel: tilesQ.data?.standardLabel, shadeAllowed }),
     [views, tilesQ.data?.standardLabel, shadeAllowed],
   );
   const tiles = providerView ? { url: providerView.url, attribution: providerView.attribution, maxZoom: providerView.maxZoom } : baseTiles;
+  // Google's switches (Traffic), offered and drawn only while one of
+  // Google's looks is under them: never Google's traffic over the free map.
+  const overlays = !shadeAllowed && isGoogleLook(tiles?.url) ? tilesQ.data?.overlays ?? EMPTY_LIST : EMPTY_LIST;
+  const [overlaysOn, setOverlaysOn] = useState(readOverlayPref);
+  const setOverlay = (key, on) => setOverlaysOn((was) => {
+    const next = on ? [...new Set([...was, key])] : was.filter((k) => k !== key);
+    writeOverlayPref(next);
+    return next;
+  });
+  const overlayUrls = useMemo(() => overlays.filter((o) => overlaysOn.includes(o.key)).map((o) => `${o.url}\n${o.maxZoom || ''}`).join('\n\n'), [overlays, overlaysOn]);
   // Is the street map loading? (The tile layer's own events, below — the
   // layer drawn now: what the one before it said is no answer.)
   const [streetSeen, setStreet] = useState(NOT_SEEN);
@@ -2637,6 +2662,19 @@ export default function MapPage() {
     // (The open door's pin is drawn by itself while the rest are dots.)
     return lone.filter((g) => g[0].key !== selectedMark && (!viewBounds || viewBounds.contains([g[0].lat, g[0].lng])));
   }, [pinsOn, lone, drawable, zoom, offZoom, viewBounds, selectedMark]);
+  // Google's switches that are on (Traffic): see-through tiles over the
+  // street map, under every door. Not counted in "is the street map
+  // loading?": the streets are the layer below.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !overlayUrls) return undefined;
+    const drawn = overlayUrls.split('\n\n').map((line) => {
+      const [url, max] = line.split('\n');
+      return L.tileLayer(url, { maxZoom: Number(max) || 19, zIndex: 2, className: 'map-overlay-tiles' }).addTo(map);
+    });
+    return () => { for (const l of drawn) map.removeLayer(l); };
+  }, [overlayUrls]);
+
   // Below street zoom: every door a dot (the open one keeps its pin) — the
   // doors the map has whole and, on a big list, the ones answered as dots —
   // or a big list's patches further out.
@@ -2650,8 +2688,8 @@ export default function MapPage() {
     const layers = layersRef.current;
     if (!layers) return;
     dotItemsRef.current = { doors: dotDoors, lean: leanShown, cells: densityCells };
-    layers.dots.setItems(dotItems, { dark: view === 'dark', imagery, flagged: (d) => Boolean(d.signs?.some(signOk)) });
-    layers.density.setItems(densityCells, { dark: view === 'dark' });
+    layers.dots.setItems(dotItems, { dark: isDarkLook(view), imagery, flagged: (d) => Boolean(d.signs?.some(signOk)) });
+    layers.density.setItems(densityCells, { dark: isDarkLook(view) });
   }, [dotItems, dotDoors, leanShown, densityCells, view, imagery, signOk]);
   useEffect(() => {
     const layers = layersRef.current;
@@ -3204,6 +3242,9 @@ export default function MapPage() {
           looks={looks}
           view={view}
           onView={setView}
+          overlays={overlays}
+          overlaysOn={overlaysOn}
+          onOverlay={setOverlay}
           google={tilesQ.data?.google}
           onCheck={mayCheck ? openCheck : null}
         />

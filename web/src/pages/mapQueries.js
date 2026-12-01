@@ -27,6 +27,15 @@ export const MY_DOORS = { key: ['doors', 'mine'], path: '/map/doors?mine=1', cop
 // tap away (Show → Map), and only a tap is ever saved.
 export const VIEW_PREF = `${NS}map:view`;
 export const readViewPref = () => { try { return localStorage.getItem(VIEW_PREF) || null; } catch { return null; } };
+// The switches drawn over Google's map (Show → Map: Traffic), each person's
+// own too: the keys turned on, kept per browser.
+export const OVERLAY_PREF = `${NS}map:overlays`;
+export const readOverlayPref = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(OVERLAY_PREF) || '[]');
+    return Array.isArray(v) ? v.filter((k) => typeof k === 'string') : [];
+  } catch { return []; }
+};
 
 // Tell the service worker which provider's tiles to keep (a provider the
 // worker doesn't know by itself: OpenStreetMap's and CARTO's it always keeps).

@@ -1501,8 +1501,9 @@ parking lots or house numbers — `BASE_TILE_CLEAN=off` leaves it out;
 check CARTO's terms for your volume; a phone that saved Clean draws
 Standard while it isn't offered); *Muted* (grey streets, so the doors stand out) and
 *Dark* (for night), drawn over any tiles; and with Google Maps on, its
-other looks too — *Satellite*, *Terrain* (or *Streets*), each through the
-same key.
+other looks too — *Satellite*, *Hybrid* (satellite with street names),
+*Terrain* (or *Streets*), and Google's own *Light* and *Dark* road maps —
+each through the same key, with a *Traffic* switch drawn over any of them.
 
 **On a desk the Map fills the window** beside the menu: no margins and no
 frame (1208 × 900 at 1440 × 900); the menu keeps its words. A phone's Map

@@ -15,7 +15,9 @@
 //                               owner's choice to make, on purpose.
 //   GOOGLE_MAPS_TILE_TYPE       roadmap (default) | satellite | terrain — the
 //                               map's standard look; each person can also pick
-//                               the others (/tiles/…png?t=satellite)
+//                               the others (/tiles/…png?t=satellite), and
+//                               Google's further looks (LOOKS, below): Hybrid,
+//                               Light, Dark, and Traffic drawn over any of them
 // Google's terms ask for its attribution on the map and have their own
 // rules on caching and use; the campaign should check them before relying
 // on this in the field.
@@ -53,6 +55,70 @@ export const googleTilesOn = (env = process.env) => googleTilesSetting(env) === 
 export const attribution = () => `Google Maps · Map data &copy;${new Date().getFullYear()} Google`;
 
 export const MAP_TYPES = ['roadmap', 'satellite', 'terrain'];
+
+// Every look a person can pick (Show → Map), each a session of its own:
+// Google ties the look to the session. The three map types above (any of
+// them can be the campaign's standard look), and:
+//   hybrid   satellite with the road map's streets and names on it
+//   light    the road map greyed down, shops and landmarks off, so the doors
+//            are what you see
+//   night    the road map dark (its word on the map is "Dark"; the key is
+//            not 'dark', which is the phone's own filter over the free map —
+//            never drawn over Google's tiles)
+// light and night are Google's own styling (createSession's styles, road map
+// only): the tiles come from Google that way; nothing is altered here.
+const quiet = (featureType, elementType = 'all') => ({ featureType, elementType, stylers: [{ visibility: 'off' }] });
+const paint = (featureType, elementType, color) => ({ featureType, elementType, stylers: [{ color }] });
+const LIGHT_STYLES = [
+  { elementType: 'geometry', stylers: [{ saturation: -100 }, { lightness: 20 }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#6b7280' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#ffffff' }] },
+  quiet('poi', 'labels.icon'),
+  quiet('poi.business'),
+  quiet('transit', 'labels.icon'),
+  paint('road', 'geometry', '#ffffff'),
+  paint('road.arterial', 'geometry.stroke', '#dfe2e7'),
+  paint('road.highway', 'geometry', '#e3e6eb'),
+  paint('water', 'geometry', '#cfd8e3'),
+  paint('poi.park', 'geometry', '#e3ebe1'),
+];
+const NIGHT_STYLES = [
+  paint('all', 'geometry', '#1d232e'),
+  paint('all', 'labels.text.stroke', '#1d232e'),
+  paint('all', 'labels.text.fill', '#9aa4b5'),
+  quiet('poi', 'labels.icon'),
+  quiet('poi.business'),
+  quiet('transit', 'labels.icon'),
+  paint('administrative', 'geometry.stroke', '#3a4354'),
+  paint('poi.park', 'geometry', '#1c2f2a'),
+  paint('road', 'geometry', '#333c4c'),
+  paint('road', 'geometry.stroke', '#232a36'),
+  paint('road', 'labels.text.fill', '#b6bfcd'),
+  paint('road.highway', 'geometry', '#4a5568'),
+  paint('road.highway', 'labels.text.fill', '#d5dbe6'),
+  paint('transit', 'geometry', '#2a3140'),
+  paint('water', 'geometry', '#0f1723'),
+  paint('water', 'labels.text.fill', '#5d6b82'),
+];
+export const LOOKS = {
+  roadmap: { label: 'Streets', session: { mapType: 'roadmap' } },
+  satellite: { label: 'Satellite', session: { mapType: 'satellite' } },
+  // (overlay false: one tile, the streets already on the imagery.)
+  hybrid: { label: 'Hybrid', session: { mapType: 'satellite', layerTypes: ['layerRoadmap'], overlay: false } },
+  // terrain needs the roadmap layer on top (Google's rule).
+  terrain: { label: 'Terrain', session: { mapType: 'terrain', layerTypes: ['layerRoadmap'] } },
+  light: { label: 'Light', session: { mapType: 'roadmap', styles: LIGHT_STYLES } },
+  night: { label: 'Dark', session: { mapType: 'roadmap', styles: NIGHT_STYLES } },
+};
+// Drawn over whichever look is on (a switch, not a pick): see-through tiles
+// with only the layer on them (overlay true: no base map). Google's Map
+// Tiles API has traffic; it has no transit or cycling layer.
+export const OVERLAYS = {
+  traffic: { label: 'Traffic', session: { mapType: 'roadmap', layerTypes: ['layerTraffic'], overlay: true } },
+};
+const SESSIONS = { ...LOOKS, ...OVERLAYS };
+// The look asked for (?t=), or the campaign's standard one.
+const kindOf = (look) => (Object.hasOwn(SESSIONS, look) ? look : mapType());
 const sessions = new Map(); // mapType → { token, expiresAt (ms) }
 const creating = new Map(); // mapType → the promise making its session
 
@@ -82,11 +148,10 @@ const pausedFor = () => (trouble && Date.now() < trouble.until ? trouble.until -
 export const tilesHealth = () => ({ last: lastTrouble ? { ...lastTrouble } : null, lastOkAt });
 
 const keyParam = () => encodeURIComponent(googleKey());
-const sessionBody = (type) => JSON.stringify({ mapType: type, language: 'en-CA', region: 'CA', ...(type === 'terrain' ? { layerTypes: ['layerRoadmap'] } : {}) });
+const sessionBody = (type) => JSON.stringify({ ...SESSIONS[type].session, language: 'en-CA', region: 'CA' });
 const createSession = (type, signal) => fetch(`${API}/createSession?key=${keyParam()}`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  // terrain needs the roadmap layer on top (Google's rule).
   body: sessionBody(type),
   signal,
 });
@@ -101,7 +166,7 @@ class Refused extends Error {
 }
 
 // A session lasts about two weeks; one request creates it for everyone. One
-// per map type (Google ties the look to the session).
+// per look (Google ties the look to the session).
 const getSession = async (type, fresh = false) => {
   const s = sessions.get(type);
   if (!fresh && s && Date.now() < s.expiresAt - 60_000) return s.token;
@@ -121,7 +186,7 @@ const getSession = async (type, fresh = false) => {
 // for one tile, of one look (cacheControl: Google's own header, as sent).
 // While Google is refusing: 503 at once, with the seconds to wait.
 export const fetchTile = async (z, x, y, look = mapType()) => {
-  const kind = MAP_TYPES.includes(look) ? look : mapType();
+  const kind = kindOf(look);
   const wait = () => ({ status: 503, body: null, type: null, retryAfter: Math.max(1, Math.ceil(pausedFor() / 1000)) });
   if (pausedFor()) return wait();
   let res;
@@ -221,7 +286,7 @@ const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const out05 = (v, up) => Number(((up ? Math.ceil : Math.floor)(v * 20) / 20).toFixed(2));
 // box: { zoom, north, south, east, west }, look: a map type → { text }
 export const creditFor = async (box, look = mapType()) => {
-  const kind = MAP_TYPES.includes(look) ? look : mapType();
+  const kind = kindOf(look);
   const fallback = { text: attribution() };
   const z = Math.max(0, Math.min(MAX_ZOOM, Math.round(Number(box.zoom))));
   const b = { north: out05(Number(box.north), true), south: out05(Number(box.south), false), east: out05(Number(box.east), true), west: out05(Number(box.west), false) };

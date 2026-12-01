@@ -9,7 +9,7 @@ import {
   viewBox, rowsBudget, DOT_ZOOM, LONE_PIN_ZOOM, PIN_ZOOM,
   dotsFrom, dotRadius, dotOnScreen, ringedAt, MARK, cellOf, cellsFrom, cellFill, drawnFor, inBox,
   tileHealth, TILE_WAIT_MS, checkLines, timeOfDay, placingPoll, retryLate, tileAt, streetMove, pickLook, tileHost, mapLooks,
-  defaultLook, noticeTiles, sameBytes, frontTiles, NOTICE_CARTO, NOTICE_OTHER, PICTURE,
+  defaultLook, noticeTiles, sameBytes, frontTiles, NOTICE_CARTO, NOTICE_OTHER, PICTURE, markTheme, isImageryLook, isDarkLook,
 } from '../../web/src/pages/mapView.js';
 import { bandOf } from '@base-win/shared/scale';
 
@@ -584,6 +584,25 @@ test('a Google look drawn: no Muted or Dark, and a saved Clean, Muted or Dark dr
   // Gone to the free map by itself: shades allowed, the saved pick kept.
   const free = pickLook({ views: GVIEWS, viewPick: 'muted', drawnAuto: 'free', baseUrl: G, muted: MUTED });
   assert.deepEqual([free.shadeAllowed, free.look], [true, 'muted']);
+});
+
+test('Google’s further looks: Hybrid is imagery, its Dark (night) draws the marks for a dark map and is no shade pick', () => {
+  assert.deepEqual(['satellite', 'hybrid', 'terrain', 'light', 'night', 'dark', 'standard'].map(markTheme),
+    ['imagery', 'imagery', 'light', 'light', 'dark', 'dark', 'light']);
+  assert.deepEqual([isImageryLook('hybrid'), isImageryLook('terrain'), isDarkLook('night'), isDarkLook('light')], [true, false, true, false]);
+  const more = [
+    ...GVIEWS.filter((v) => !v.fallback),
+    { key: 'hybrid', label: 'Hybrid', url: `${G}?t=hybrid` },
+    { key: 'light', label: 'Light', url: `${G}?t=light` },
+    { key: 'night', label: 'Dark', url: `${G}?t=night` },
+    ...GVIEWS.filter((v) => v.fallback),
+  ];
+  // A saved Google Dark is drawn as picked (a saved 'dark', the phone's filter, is Streets).
+  const night = pickLook({ views: more, viewPick: 'night', baseUrl: G, muted: MUTED });
+  assert.deepEqual([night.providerView.key, night.shadeAllowed, night.look], ['night', false, 'night']);
+  assert.equal(pickLook({ views: more, viewPick: 'dark', baseUrl: G, muted: MUTED }).look, 'standard');
+  assert.equal(mapLooks({ shades: SHADES, views: more, standardLabel: 'Streets', shadeAllowed: false }).map((v) => v.label).join(' · '),
+    'Streets · Satellite · Terrain · Hybrid · Light · Dark');
 });
 
 test('Show → Map over Google: Streets · Satellite · Terrain (roadmap), Satellite · Streets · Terrain (satellite); the shades otherwise', () => {
