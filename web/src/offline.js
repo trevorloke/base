@@ -55,6 +55,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { SIGN_KINDS } from '@base-win/shared/canvass';
 import { OLD_STORAGE } from '@base-win/shared/old-names';
 import { action, ApiError } from './api.js';
+import { DELETED_WRITES_EVENT } from './peopleDeleted.js';
 import { BASE, NS, OLD_NS } from './base.js';
 
 // The writes a phone may do with no signal (the door card, walk list, Calls,
@@ -359,6 +360,10 @@ const hoursMoot = (name, err) => name === 'shift.hours' && err instanceof ApiErr
 // "Practice is over — nothing was saved." once). Dropped, not kept as refused.
 const PRACTICE_OVER = new Set();
 export const practiceWasOver = () => { const n = PRACTICE_OVER.size; PRACTICE_OVER.clear(); return n; };
+// Saved changes dropped because they were for someone a manager has since
+// deleted (the server answers 410): how many since last asked.
+let goneDropped = 0;
+export const droppedForDeleted = () => { const n = goneDropped; goneDropped = 0; return n; };
 const practiceMoot = (item, err) => (item.name === 'vote.mark' || item.name === 'gotv.check') && item.input?.practice === true
   && err instanceof ApiError && err.status === 409 && /practice is over/i.test(err.message || '');
 
@@ -476,6 +481,14 @@ async function runFlush() {
       if (isNetworkFailure(err)) { lastError = 'Still offline — will retry'; break; }
       if (isSignedOut(err)) { lastError = 'Sign in again to send what’s saved'; signedOutNow = true; break; }
       if (next.name === 'shift.join') dropHoursFor(next.input.shift_id);
+      // For someone a manager has since deleted (410): dropped, never sent
+      // again, and said once with no name.
+      if (err instanceof ApiError && err.status === 410 && err.body?.deleted) {
+        remove(next.cid);
+        goneDropped += 1;
+        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(DELETED_WRITES_EVENT, { detail: { n: 1 } }));
+        continue;
+      }
       if (hoursMoot(next.name, err)) { remove(next.cid); continue; }
       if (practiceMoot(next, err)) { PRACTICE_OVER.add(next.cid); remove(next.cid); continue; }
       // Taken back, and the server said no to it anyway: nothing to keep.

@@ -45,6 +45,7 @@ import ScriptLine, { useScripts } from '../components/ScriptLine.jsx';
 import NameFields from '../components/NameFields.jsx';
 import NameAz from '../components/NameAz.jsx';
 import { UnitSuggestions, streetLine } from '../components/people.js';
+import { DeleteManyButton, useDeleteOn } from '../components/DeletePeople.jsx';
 import {
   LOADING, RULE_KEYS, RuleGroups, SnapshotForm, Unavailable, fmt, ruleChips, rulesPicked, useAudienceChoices, useKnowsName, useListNames,
 } from '../components/AudienceBits.jsx';
@@ -809,6 +810,11 @@ function PeopleList() {
   const canAskMore = online && !keptCopy(persons.data);
   const n = page.key === qsKey ? page.n : PAGE;
   const shown = rows.slice(0, n);
+  // Ticked rows, for a manager to delete (components/DeletePeople.jsx): desk table only, 500 at most.
+  const canDelete = useDeleteOn(me);
+  const [picking, setPicking] = useState(false);
+  const [ticked, setTicked] = useState(() => new Set());
+  const tick = (id, on) => setTicked((cur) => { const next = new Set(cur); if (on && next.size < 500) next.add(id); else if (!on) next.delete(id); return next; });
   const showMore = async () => {
     if (rows.length > n) { setPage({ key: qsKey, n: n + PAGE }); return; }
     if (!serverMore || !canAskMore || ours?.busy) return;
@@ -993,9 +999,18 @@ function PeopleList() {
           ))}
         </ul>
       ) : (
+        <>
+        {canDelete && (
+          <div className="dp-selbar" data-testid="delete-select">
+            <button type="button" className="btn btn-quiet" aria-pressed={picking} onClick={() => { setPicking((v) => !v); setTicked(new Set()); }}>{picking ? 'Stop ticking' : 'Tick people…'}</button>
+            {picking && <span role="status">{ticked.size.toLocaleString('en-CA')} ticked{ticked.size >= 500 ? ' (500 at most)' : ''}</span>}
+            {picking && <DeleteManyButton me={me} source={{ ids: [...ticked] }} label="Delete the people ticked…" disabled={!ticked.size} onDone={() => { setTicked(new Set()); setPicking(false); }} />}
+          </div>
+        )}
         <table className={`table pp-table${stale ? ' au-stale' : ''}`} aria-busy={stale || undefined}>
           <thead>
             <tr>
+              {picking && <th className="dp-tick" aria-label="Tick" />}
               <th>Name (A–Z by last name)</th>
               <th>Rating</th>
               <th>Phone</th>
@@ -1007,7 +1022,12 @@ function PeopleList() {
             {shown.map((p) => {
               const second = rowTags(p.tags);
               return (
-                <tr key={p.id} className="rowlink" onClick={() => navigate(`/people/${p.id}`, { state: back })}>
+                <tr key={p.id} className="rowlink" onClick={() => (picking ? tick(p.id, !ticked.has(p.id)) : navigate(`/people/${p.id}`, { state: back }))}>
+                  {picking && (
+                    <td className="dp-tick">
+                      <input type="checkbox" aria-label={`Tick ${p.name}`} checked={ticked.has(p.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => tick(p.id, e.target.checked)} />
+                    </td>
+                  )}
                   <td className="pp-table__name">
                     <Link to={`/people/${p.id}`} state={back} onClick={(e) => e.stopPropagation()}><NameAz person={p} /></Link>
                     {p.kind === 'org' && <> <span className="chip chip-ghost">org</span></>}
@@ -1026,6 +1046,7 @@ function PeopleList() {
             })}
           </tbody>
         </table>
+        </>
       )}
 
       {(rows.length > n || serverMore) && !offline && !failed && (

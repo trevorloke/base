@@ -211,6 +211,27 @@ const forget = (keep) => {
   }
 };
 
+// The campaign deleted people (peopleDeleted.js): every copy that may hold a
+// person goes, walk lists too. A letter being written on this phone and the
+// rating scale hold no one else's details and stay.
+export const forgetPeopleCopies = () => {
+  for (const store of [ls(), ss()]) {
+    if (!store) continue;
+    try {
+      const all = [];
+      for (let i = 0; i < store.length; i += 1) all.push(store.key(i));
+      for (const k of all) {
+        const pre = k ? FORGOTTEN.find((p) => k.startsWith(p)) : null;
+        if (!pre) continue;
+        const name = k.slice(pre.length).split(':').slice(2).join(':');
+        if (name === 'scale' || name.startsWith('letters:')) continue;
+        store.removeItem(k);
+      }
+    } catch { /* storage blocked */ }
+  }
+  generation += 1;
+};
+
 // Whose copies these are, and the role they were made under ("ws:user:role"),
 // and the same mark under the app's older name.
 const ROLE_MARK = `${NS}copy-role:v1`;

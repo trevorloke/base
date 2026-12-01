@@ -19,6 +19,7 @@ import { VOLUNTEER_ROLES } from '@base-win/shared/canvass';
 import { splitFirst } from '@base-win/shared/names';
 import { looksLikeContacts } from '@base-win/shared/contactsfile';
 import { apiPost, apiGet, action } from '../api.js';
+import { newClientId } from '../offline.js';
 import GeocodeButton from '../components/GeocodeButton.jsx';
 import DriveImport from '../components/DriveImport.jsx';
 import { RatingChip, useScale } from '../components/RatingButtons.jsx';
@@ -1081,7 +1082,10 @@ function ImportFlow() {
 
   // ── Import, 1,000 rows a call; each call is its own transaction ──
   const accRef = useRef(null);
+  const batchRef = useRef(null);
   const runImport = async (from = 0) => {
+    // One id for every part of this file, so the import is on record as one (Data → Imports).
+    if (from === 0 || !batchRef.current) batchRef.current = newClientId();
     if (from === 0) accRef.current = { ...ZERO, invalid: [] };
     const acc = accRef.current;
     setImp({ phase: 'running', sent: from, total, ...acc });
@@ -1089,7 +1093,7 @@ function ImportFlow() {
     try {
       for (; start < total; start += IMPORT_CHUNK) {
         const part = partAt(start, IMPORT_CHUNK);
-        const r = await apiPost('/data/import', { rows: part.map((x) => x.data), tag: tagClean || undefined, otherNumber, ...pastBody, ...asWrittenBody });
+        const r = await apiPost('/data/import', { rows: part.map((x) => x.data), tag: tagClean || undefined, otherNumber, batch: batchRef.current, ...pastBody, ...asWrittenBody });
         acc.created += r.created || 0;
         acc.merged += r.merged || 0;
         acc.unchanged += r.unchanged || 0;

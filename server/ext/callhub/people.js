@@ -10,6 +10,7 @@ import { httpError } from '../../actions/util.js';
 import { azKey } from '../../lib/az.js';
 import { handOn, loadList, whereFor } from '../lists/audience.js';
 import { e164, last10, NO_CONTACT_TAG, NO_CALL_TAG, PHONE_DIGITS_SQL } from '../texting/rules.js';
+import { blockedNumbers } from '../../lib/blocks.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // CallHub takes 3,600 contacts a day: a list bigger than this would be on
@@ -55,6 +56,10 @@ export const sourceOf = async (q, ctx, { list_id: listId = null, bank_id: bankId
 // The campaign's own do-not-call list, as numbers → what each must not get,
 // in CallHub's own categories (1 calls, 2 texts, 3 both): do-not-contact is
 // both, do-not-call is calls, a number that replied STOP to a text is texts.
+// A number kept as "never again" when its record was deleted (lib/blocks.js)
+// counts the same way, for whoever carries it now and for what CallHub was
+// told: deleting someone never frees their number there.
+const BLOCK_CATEGORY = { call: 1, text: 2 };
 export const notToCall = async (q, ws) => {
   const out = new Map();
   const add = (raw, category) => { const n = e164(raw); if (n) out.set(n, (out.get(n) || 0) | category); };
@@ -66,6 +71,7 @@ export const notToCall = async (q, ws) => {
   for (const r of tagged) add(r.phone, lowTags(r).includes(NO_CONTACT_TAG) ? 3 : 1);
   const stopped = (await q.query('select phone from texting_optouts where workspace_id = $1 and opted_out', [ws])).rows;
   for (const r of stopped) add(r.phone, 2);
+  for (const r of await blockedNumbers(q, ws)) add(r.phone, BLOCK_CATEGORY[r.channel]);
   return out;
 };
 export const noCalls = (blocked, phone) => Boolean((blocked.get(phone) || 0) & 1);
@@ -99,6 +105,7 @@ export const notToCallAmong = async (q, ws, phones, people = null) => {
   // (texting keeps a number that replied STOP as +1… — its own lookups match it whole, as here.)
   const stopped = (await q.query('select phone from texting_optouts where workspace_id = $1 and opted_out and phone = any($2::text[])', [ws, phones])).rows;
   for (const r of stopped) add(e164(r.phone), 2);
+  for (const r of await blockedNumbers(q, ws, phones)) add(e164(r.phone), BLOCK_CATEGORY[r.channel]);
   return out;
 };
 

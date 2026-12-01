@@ -54,6 +54,7 @@ import { useGoogleReturn } from '../components/GoogleConnect.jsx';
 import { connectWords } from '../components/gmailWords.js';
 import MovePanel from '../components/MovePanel.jsx';
 import ProfileMove, { addressWords } from '../components/ProfileMove.jsx';
+import { DeletePersonLine } from '../components/DeletePeople.jsx';
 
 // The donor chip. Every campaign has these two; a tier with a name of its
 // own is a campaign's, and comes from its server with its label and its rank
@@ -994,7 +995,7 @@ export default function Person() {
     const gone = profile.error?.status === 404 || (!profile.isError && !profile.data?.person);
     return (
       <div className="pp-empty">
-        <p>{gone ? 'No one here — they may have been removed.' : noAnswer(profile.error) ? 'No answer — check your signal' : profile.error.message}</p>
+        <p>{profile.error?.status === 410 ? 'This person was deleted.' : gone ? 'No one here — they may have been removed.' : noAnswer(profile.error) ? 'No answer — check your signal' : profile.error.message}</p>
         {profile.error?.body?.merged_into && (
           <Link className="btn btn-primary pp-btn" to={`/people/${profile.error.body.merged_into}`} replace>Merged — open their record</Link>
         )}
@@ -1119,6 +1120,8 @@ export default function Person() {
         {/* Texts through the campaign's number with this person (desk). */}
         {desk && <TextingPersonLink personId={person.id} />}
       </div>
+      {/* A manager, with the campaign's switch on (components/DeletePeople.jsx). */}
+      <DeletePersonLine me={me} person={person} />
       {toast.msg && <div className="toast gm-toast" role="status">{toast.msg}</div>}
     </div>
   );

@@ -44,6 +44,7 @@ import ScreenBoundary from './components/ScreenBoundary.jsx';
 import { usePageClass } from './layout.js';
 import { at } from './base.js';
 import OperatorBanner from './components/OperatorBanner.jsx';
+import DeletedWrites from './components/DeletedWrites.jsx';
 import BrandMark, { HAS_LOGO } from './components/BrandMark.jsx';
 import { BRAND } from './brand.js';
 import Fineprint from './components/Fineprint.jsx';
@@ -535,6 +536,7 @@ function SignedInShell({ who, mode }) {
   return (
     <>
       <OperatorBanner me={who} signingOut={signingOut} onSignOut={() => signOut()} />
+      <DeletedWrites />
       <header className="nav" ref={headerRef}>
         <div className="nav-inner">
           <NavLink to="/" className={`brand${HAS_LOGO ? ' has-logo' : ''}`} aria-label={`${me.workspace.name} — base.win`}>

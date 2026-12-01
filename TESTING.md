@@ -1396,6 +1396,25 @@ comes back, or asks if words were typed meanwhile).
   **Put on a shift** — the next weeks' shifts with their spots (*Busy then*
   when it clashes); a tap books them and their *Wants to volunteer* request
   is marked done.
+- **Deleting a person** (off until you turn it on) — Settings → Members:
+  tick *Managers may delete people*. Open someone's profile, scroll to the
+  end: *Delete this person…*. The sheet says what goes, what is kept, what
+  is not reached and "This cannot be undone", and asks for their name; the
+  button stays off until it is typed. Afterwards the old link says "This
+  person was deleted." and Data → *Verify the records* says how many
+  entries had details removed. Try a donor: the sheet refuses and names
+  their money records. People → *Tick people…* → tick a few → *Delete the
+  people ticked…*: people with money records are left out, people the
+  campaign has its own records about need their own tick, and it asks for
+  the count and your password. A list has *Delete the people on this
+  list…*; Data lists each import with what it created. Sign in as staff:
+  no button anywhere. Tests: `server/test/delete-person.test.js`,
+  `server/test/delete-person-edges.test.js` (a shared address, an earlier
+  address, a block against a form and at CallHub, History of a row removed
+  earlier), `server/test/delete-person-isolation.test.js` (nothing about a deleted
+  person in any table, any GET route for any role, the export, the feed or
+  search; and the guard for new columns); in a browser:
+  `e2e-delete-person.mjs`.
 - **People → More → Duplicates** — add two people with the same email (or
   the same name and phone): they show side by side with why. *Keep this
   one* asks once; *Merge* leaves one record with both histories (open the

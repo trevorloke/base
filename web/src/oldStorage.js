@@ -56,8 +56,9 @@ export const OWN_CARRY = Object.freeze(['outbox:v2', 'outbox:v1', 'outbox', 'cal
 // choices (gone when the tab closes, so nothing to carry), an event name
 // (components/ShareLocation.js — nothing kept), and the version line's last
 // answer (components/Fineprint.jsx — made after the rename, and only ever
-// read back by the build that kept it).
-export const NEW_ONLY = Object.freeze(['calls.done', 'person.channel', 'share', 'version:v1']);
+// read back by the build that kept it), and when the campaign last deleted
+// people as this browser heard it (peopleDeleted.js — new with that feature).
+export const NEW_ONLY = Object.freeze(['calls.done', 'person.channel', 'share', 'version:v1', 'people-deleted:v1']);
 
 const ALL = [...FAMILIES.exact, ...FAMILIES.prefix];
 const inFamily = (rest) => FAMILIES.exact.includes(rest) || FAMILIES.prefix.some((p) => rest.startsWith(p));

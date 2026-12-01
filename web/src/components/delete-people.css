@@ -1,0 +1,18 @@
+/* A manager can delete a person: the confirmation sheet and its lines. */
+.dp-back { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.45); display: flex; align-items: flex-start; justify-content: center; padding: 6vh 12px 12px; overflow: auto; }
+.dp-sheet { background: var(--surface, #fff); color: var(--ink, #111); border-radius: 10px; max-width: 560px; width: 100%; padding: 20px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3); outline: none; }
+.dp-sheet h2 { margin: 0 0 10px; overflow-wrap: anywhere; }
+.dp-sheet p { margin: 0 0 10px; }
+.dp-left { margin: 0 0 10px; padding-left: 18px; }
+.dp-check { display: flex; gap: 8px; margin: 0 0 10px; }
+.dp-field { display: grid; gap: 4px; margin: 0 0 10px; }
+.dp-field input { min-height: 44px; font: inherit; padding: 6px 10px; }
+.dp-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; }
+.dp-actions .btn { min-height: 44px; }
+.dp-line { margin: 24px 0 8px; }
+.dp-last { margin: 8px 0 0; padding-left: 18px; }
+.dp-imports ul { list-style: none; padding: 0; display: grid; gap: 8px; }
+.dp-imports li { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.dp-selbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.pp-table .dp-tick { width: 36px; }
+.pp-table .dp-tick input { width: 20px; height: 20px; }
