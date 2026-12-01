@@ -17,7 +17,7 @@ to it.
 | **Production**, one service per client | Imagine Surrey: `base-win` | `production` | `base-win-db` | `https://imaginesurrey.base.win` | the campaign's own desk, field app and website |
 | | a new client: `base-win-<name>` | `production` | `base-win-<name>-db` | `https://<name>.base.win` | the same, for that client alone (section 6) |
 | **Admin**, the control centre | `base-platform` | `production` | `base-platform-db` | `https://ops.base.win` | every campaign on one page, for base.win support (section 8) |
-| The front page | a static site, set up by hand in Render (it is not in `render.yaml`) | `main` | none | `https://base.win` | the page `apps/front/index.html`; it frames the demo (`https://demo.base.win`) |
+| The front page | a static site, set up by hand in Render (it is not in `render.yaml`) | `main` | none | `https://base.win` | the page `apps/front/index.html`; it frames the demo (`https://demo.base.win`) and names no version |
 
 Each address is a custom domain on its service (section 2). A service also
 keeps the address Render gave it, ending in `.onrender.com`.
