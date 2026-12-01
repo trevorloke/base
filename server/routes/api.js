@@ -59,7 +59,7 @@ import { GOTV_LOCKED, gotvLockMs, gotvRead, rowLimit } from '../ext/voted/scope.
 import { votedCol, scopeOf } from '../ext/voted/state.js';
 // What a visit as base.win support may not do (ext/operator).
 import { deniedForEntry, NOT_AS_SUPPORT, SUPPORT_SQL, emailShown } from '../ext/operator/index.js';
-import { GONE, namesDeleted, wasDeleted } from '../ext/deletepeople/gone.js';
+import { GONE, withoutDeleted, wasDeleted } from '../ext/deletepeople/gone.js';
 
 // Gift rows flagged as maybe one donor (idsOf: the ids a row names, as
 // stored) get maybe_same_as: those records by name, as things stand.
@@ -176,9 +176,14 @@ app.post('/actions/:name', async (c) => {
     const i = parsed.error.issues[0];
     return c.json({ error: `${i.path.join('.') || 'input'}: ${i.message}` }, 400);
   }
-  // A write that names someone since deleted (a phone's queued knock, or a
-  // queued "new person" with that id) never brings them back.
-  if (name !== 'person.delete' && await namesDeleted(c.get('db'), ctx, parsed.data)) return c.json({ error: GONE, deleted: true }, 410);
+  // A write about someone since deleted (a phone's queued knock, or a
+  // queued "new person" with that id) never brings them back: 410. One that
+  // names several people goes on for the rest, and says how many it left out.
+  if (name !== 'person.delete') {
+    const live = await withoutDeleted(c.get('db'), ctx, parsed.data);
+    if (live.subject) return c.json({ error: GONE, deleted: true }, 410);
+    if (live.leftOut) { parsed.data = live.input; c.header('X-Deleted-Left-Out', String(live.leftOut)); }
+  }
   try {
     // Slow work that must never hold the campaign's write lock (a slow
     // hash): done first, and handed to the handler.

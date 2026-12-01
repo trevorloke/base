@@ -2,9 +2,10 @@
 // phone, a name or an address, when a manager deletes a person.
 //
 //   delete   the rows that name the person go (by: the columns that hold a
-//            person's id; email / phone: a column matched by the person's
-//            own address or number too; nulls: columns naming them on other
-//            people's rows, emptied). say: the words for the count.
+//            person's id; email / phone: a row that names nobody goes too
+//            when this column holds an address or number that is theirs
+//            alone; nulls: columns naming them on other people's rows,
+//            emptied). say: the words for the count.
 //   child    rows that go with their parent's row (of)
 //   special  a step of its own in erase.js (why says what it does)
 //   blocks   money: one row here and the person cannot be deleted
@@ -42,13 +43,13 @@ export const TABLES = {
   callhub_results: { ...del(['CallHub result', 'CallHub results'], 'person_id'), phone: 'phone' },
   texting_conversations: { rule: 'special', say: ['text thread', 'text threads'], why: 'theirs, or their number’s when nobody else on file has it; a stop in words becomes a block first' },
   texting_messages: { rule: 'child', of: 'texting_conversations' },
-  texting_calls: del(['call from the app', 'calls from the app'], 'person_id'),
+  texting_calls: { ...del(['call from the app', 'calls from the app'], 'person_id'), phone: 'to_phone' },
   blast_recipients: { ...del(['email or text sent', 'emails and texts sent'], 'person_id'), email: 'email', phone: 'phone' },
   gmail_sends: { ...del(['email from a team member', 'emails from team members'], 'person_id'), email: 'to_email' },
   ladder_runs: del(['ladder', 'ladders'], 'person_id'),
   ladder_followups: del(['follow-up', 'follow-ups'], 'person_id'),
   ladder_tag_changes: del(null, 'person_id'),
-  consent_events: del(['consent record', 'consent records'], 'person_id'),
+  consent_events: { ...del(['consent record', 'consent records'], 'person_id'), email: 'address', phone: 'address' },
   site_actions: { ...del(['website sign-up or signature', 'website sign-ups and signatures'], 'person_id'), nulls: ['referrer_id'] },
   media_contacts: del(['media list entry', 'media list entries'], 'person_id'),
   letters: del(['letter or op-ed', 'letters and op-eds'], 'person_id'),

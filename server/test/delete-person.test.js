@@ -95,8 +95,10 @@ test('the confirmation: the wrong name, a made-up token, a stale token and a cha
   assert.equal(wrong.status, 400);
   assert.equal(wrong.json.field, 'typed');
   assert.equal((await mgr.action('person.delete', { person: p.id, token: 'preview.99999999999999.abcdef', typed: p.name })).status, 409);
+  // A token whose time was changed by hand no longer matches its signature.
+  // (One that is simply too old: delete-person-edges.test.js moves the clock.)
   const [stage, , mac] = pre.token.split('.');
-  assert.equal((await mgr.action('person.delete', { person: p.id, token: `${stage}.${Date.now() - 1000}.${mac}`, typed: p.name })).status, 409, 'an old token');
+  assert.equal((await mgr.action('person.delete', { person: p.id, token: `${stage}.${Date.now() + 3600000}.${mac}`, typed: p.name })).status, 409, 'a token with its time changed');
   assert.equal((await mgr.action('person.delete', { person: p.id, token: pre.token, typed: p.name, also_block: true })).status, 409, 'a choice the preview did not show');
   // A token for one person does not delete another.
   const q = await mgr.createPerson('Other Example');
@@ -347,7 +349,7 @@ test('a block is lifted by the person only: START by text', async () => {
   const { applyOptOut } = await import('../ext/texting/store.js');
   await db.transaction((tx) => applyOptOut(tx, () => {}, ws, '+16045550310', { out: false, keyword: 'START' }));
   assert.equal(await whyNot(db, 'text', 'list', who), null);
-  assert.equal(await whyNot(db, 'call', 'bank', who), null);
+  // (That START leaves a call block standing: delete-person-edges.test.js.)
 });
 
 test('signs: a requested sign goes; an installed one stays as a bare address with no person and no note', async () => {

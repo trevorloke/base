@@ -21,7 +21,7 @@
 // do-not-email or do-not-text tag — are recorded here too (the events hook,
 // consentFromEvents), so the record is whole whichever door it came through.
 import { newId } from '../../lib/events.js';
-import { liftBlocks } from '../../lib/blocks.js';
+import { isBlocked, liftBlocks } from '../../lib/blocks.js';
 import { actions as fieldActions } from '../fields/actions.js';
 import { applyOptOut, isOptedOut } from '../texting/store.js';
 import { e164, PHONE_DIGITS_SQL, last10 } from '../texting/rules.js';
@@ -88,8 +88,11 @@ const personTags = async (tx, ws, personId) => (personId
   : []);
 
 // Is this address off-limits to a website form? (They left the list, or
-// someone with it is do-not-email or do-not-contact.)
+// someone with it is do-not-email or do-not-contact, or it was kept as
+// "never again" when a record was deleted: lib/blocks.js. Anyone can type
+// an address into a form; only the person's own signed link lifts these.)
 const emailHeld = async (tx, ws, email, personId) => {
+  if (await isBlocked(tx, ws, 'email', email)) return true;
   const sub = (await tx.query('select status from subscriptions where workspace_id = $1 and email = $2', [ws, email])).rows[0];
   if (sub?.status === 'unsubscribed') return true;
   const flagged = (await tx.query(
@@ -101,6 +104,7 @@ const emailHeld = async (tx, ws, email, personId) => {
   return own.includes(NO_EMAIL) || own.includes(NO_CONTACT);
 };
 const smsHeld = async (tx, ws, phone, personId) => {
+  if (await isBlocked(tx, ws, 'text', phone)) return true;
   const num = e164(phone);
   if (num && await isOptedOut(tx, ws, num)) return true;
   const flagged = (await tx.query(
@@ -113,9 +117,6 @@ const smsHeld = async (tx, ws, phone, personId) => {
 };
 
 const subscribe = async (tx, ws, email, name, source, emit, { again = false } = {}) => {
-  // Their own yes: an address kept as "never again" when a record was
-  // deleted may be written to again (lib/blocks.js).
-  await liftBlocks(tx, ws, 'email', email);
   const sub = (await tx.query('select id, status from subscriptions where workspace_id = $1 and email = $2', [ws, email])).rows[0];
   if (!sub) {
     const id = newId();
@@ -151,6 +152,9 @@ export const consentFromForm = async (tx, ws, { personId, name, email, phone, wa
   if (wantsSms && phone) {
     if (await smsHeld(tx, ws, phone, personId)) out.sms = 'held';
     else {
+      // A yes on a form answers an earlier no on a form (the last word counts,
+      // as for a record on file): only that reason, nothing wider.
+      await liftBlocks(tx, ws, 'text', phone, { reason: 'no_text_consent' });
       await recordConsent(tx, ws, { personId, channel: 'sms', granted: true, source, ...shownOf(wording.sms), address: e164(phone) || phone }, emit);
       await setOptIn(tx, ws, personId, 'sms', true, emit);
       out.sms = 'yes';
@@ -189,6 +193,9 @@ export const emailOff = async (tx, ws, { personId, email, source }, emit) => {
 export const emailOn = async (tx, ws, { personId, name, email, source, wording, lang = 'en', wordingEn = null }, emit) => {
   const em = lower(email);
   if (!em) return;
+  // Their own yes, from their own signed link: an address kept as "never
+  // again" when a record was deleted may be written to again (lib/blocks.js).
+  await liftBlocks(tx, ws, 'email', em);
   await subscribe(tx, ws, em, name, source, emit, { again: true });
   const people = (await tx.query(
     'select id, tags from persons where workspace_id = $1 and (lower(email) = $2 or id = $3) and deleted_at is null', [ws, em, personId],

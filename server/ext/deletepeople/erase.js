@@ -10,10 +10,15 @@
 //
 // "Theirs" means rows that name the person's id, or the id of any record
 // merged into them earlier (ext/duplicates hides those; here they go too).
+// A row that names nobody is theirs by its address or number: any the record
+// ever held (History says which), and only when nobody else still on file
+// carries it. Someone who shares a home's address or line keeps every row
+// and every entry of their own.
 import { TABLES, DELETE_TABLES, MONEY_TABLES } from './registry.js';
-import { blockSalt, writeBlock, phoneBlockKey, emailBlockKey } from '../../lib/blocks.js';
+import { blockSalt, writeBlock, phoneBlockKey, emailBlockKey, blockKey, isNarrow } from '../../lib/blocks.js';
 import { e164Sql, NO_CONTACT, NO_EMAIL, NO_TEXT, NO_CALL } from '../../lib/reach.js';
 import { newId } from '../../lib/events.js';
+import { e164, PHONE_DIGITS_SQL } from '../texting/rules.js';
 
 export const PART = 500;
 export const ERASED = { erased: true };
@@ -51,12 +56,14 @@ export const shapeOf = async (q) => {
 };
 export const _forgetShape = () => { shape = null; };
 
-// The rows of one table that are a person's: by id, and (blast_recipients,
-// gmail_sends, callhub_results) by their own address or number too.
+// The rows of one table that are a person's: by id, and (a send, a result, a
+// consent record, a call) a row that names nobody and carries an address or
+// a number that is theirs alone.
 const whereTheirs = (rule, sh, t) => {
   const parts = rule.by.map((c) => `${qi(c)} = any($2::uuid[])`);
-  if (rule.email) parts.push(`(lower(btrim(${qi(rule.email)})) = any($3::text[]))`);
-  if (rule.phone) parts.push(`(length(regexp_replace(coalesce(${qi(rule.phone)}, ''), '\\D', '', 'g')) >= 7 and right(regexp_replace(${qi(rule.phone)}, '\\D', '', 'g'), 10) = any($4::text[]))`);
+  const nobody = rule.by.map((c) => `${qi(c)} is null`).join(' and ');
+  if (rule.email) parts.push(`(${nobody} and lower(btrim(${qi(rule.email)})) = any($3::text[]))`);
+  if (rule.phone) parts.push(`(${nobody} and ${qi(rule.phone)} not like '%@%' and length(regexp_replace(coalesce(${qi(rule.phone)}, ''), '\\D', '', 'g')) >= 7 and right(regexp_replace(${qi(rule.phone)}, '\\D', '', 'g'), 10) = any($4::text[]))`);
   return `${sh.ws.has(t) ? 'workspace_id = $1 and ' : '$1::uuid is not null and '}(${parts.join(' or ')})`;
 };
 const paramsFor = (rule, ws, who) => {
@@ -87,9 +94,21 @@ const TEXTS_THEIRS = `(c.person_id = any($2::uuid[]) or (c.person_id is null and
   and not exists (select 1 from persons o where o.workspace_id = $1 and o.deleted_at is null and o.id <> all($2::uuid[]) and ${e164Sql('o.phone')} = c.phone)))`;
 
 // The campaign's own records about someone, as against what a file put
-// there: a knock or a call the team logged, a shift, their own sign-up, a
-// yes to email, a survey answer, a text thread.
-const OWN_RECORDS = [
+// there. Turned round on purpose: every kind of row the rules delete counts,
+// unless a file can have made it. So a table added later counts without
+// anyone remembering it.
+//   contacts          the ones a file brought carry a source
+//   volunteer roles,  one a file made says so in History (source: import)
+//   signs
+//   profile fields    a file fills them
+//   list and phone    being on the list is what is being deleted from; it
+//   bank places       says nothing of what the campaign did
+// And a change someone made to the record by hand (not a file's, not the
+// map's look-up of the address).
+const FROM_A_FILE = (kind, alias) => `exists (select 1 from events e where e.workspace_id = $1 and e.entity_type = '${kind}' and e.entity_id = ${alias}.id
+  and e.op = 'create' and e.payload->>'source' = 'import')`;
+const NOT_OWN = new Set(['contacts', 'shift_assignments', 'site_actions', 'survey_responses', 'volunteer_roles', 'person_field_values', 'list_members', 'call_bank_numbers']);
+const OWN_FIRST = [
   ['knocks and calls', 'select person_id as id from contacts where workspace_id = $1 and person_id = any($2::uuid[]) and source is null'],
   ['shifts', 'select person_id as id from shift_assignments where workspace_id = $1 and person_id = any($2::uuid[])'],
   ['website sign-ups', 'select person_id as id from site_actions where workspace_id = $1 and person_id = any($2::uuid[])'],
@@ -97,7 +116,38 @@ const OWN_RECORDS = [
   ['text threads', 'select person_id as id from texting_conversations where workspace_id = $1 and person_id = any($2::uuid[])'],
   ['a yes to email', `select p.id from persons p join subscriptions s on s.workspace_id = p.workspace_id and lower(s.email) = lower(btrim(p.email)) and s.status = 'subscribed'
                        where p.workspace_id = $1 and p.id = any($2::uuid[])`],
+  ['volunteer roles', `select r.person_id as id from volunteer_roles r where r.workspace_id = $1 and r.person_id = any($2::uuid[]) and not ${FROM_A_FILE('volunteer_role', 'r')}`],
+  ['signs', `select g.person_id as id from signs g where g.workspace_id = $1 and g.person_id = any($2::uuid[]) and not ${FROM_A_FILE('sign', 'g')}`],
 ];
+const OWN_LAST = [
+  ['changes made by hand', `select e.entity_id as id from events e
+     where e.workspace_id = $1 and e.entity_type = 'person' and e.entity_id = any($2::uuid[]) and e.op = 'update' and e.erased_at is null
+       and coalesce(e.payload->>'source', '') not in ('import', 'move')
+       and (e.payload - 'lat' - 'lng' - 'geocoded' - 'followers' - 'social_reach' - 'source') <> '{}'::jsonb`],
+];
+export const ownRecords = (sh) => [
+  ...OWN_FIRST,
+  ...DELETE_TABLES.filter((r) => r.say && !NOT_OWN.has(r.t)).map((r) => [
+    r.say[1],
+    r.by.map((c) => `select ${qi(c)} as id from ${qi(r.t)} where ${sh.ws.has(r.t) ? 'workspace_id = $1 and ' : '$1::uuid is not null and '}${qi(c)} = any($2::uuid[])`).join(' union all '),
+  ]),
+  ...OWN_LAST,
+];
+
+// Every address and number these records ever held: History's own entries
+// for them say (a create, an update), and a consent record keeps the one it
+// was given for. → { emails, phones } as typed.
+const everHeld = async (q, ws, ids) => {
+  const emails = []; const phones = [];
+  const { rows } = await q.query(
+    `select payload->>'email' as email, payload->>'phone' as phone from events
+      where workspace_id = $1 and entity_type = 'person' and entity_id = any($2::uuid[]) and erased_at is null and (payload ? 'email' or payload ? 'phone')`, [ws, ids],
+  );
+  for (const r of rows) { if (r.email) emails.push(r.email); if (r.phone) phones.push(r.phone); }
+  const given = (await q.query('select address from consent_events where workspace_id = $1 and person_id = any($2::uuid[]) and address is not null', [ws, ids])).rows;
+  for (const r of given) (String(r.address).includes('@') ? emails : phones).push(r.address);
+  return { emails, phones };
+};
 
 const hasTag = (tags, tag) => tags.some((t) => String(t).toLowerCase() === tag);
 
@@ -154,7 +204,7 @@ export const stateOf = async (q, ctx, roots, { many = false, withRecords = false
   if (many && rest.length) {
     const restSet = new Set(rest);
     const restAll = allIds.filter((id) => restSet.has(rootOf.get(id)));
-    for (const [say, sql] of OWN_RECORDS) {
+    for (const [say, sql] of ownRecords(sh)) {
       const { rows } = await q.query(sql, [ws, restAll]);
       const seen = new Set(rows.map((r) => rootOf.get(r.id)));
       if (seen.size) ownKinds[say] = seen.size;
@@ -170,11 +220,34 @@ export const stateOf = async (q, ctx, roots, { many = false, withRecords = false
   const people = ids.length ? (await q.query(
     `select id, name, email, phone, tags, ${e164Sql('phone')} as e164 from persons where workspace_id = $1 and id = any($2::uuid[])`, [ws, ids],
   )).rows.map((p) => ({ ...p, tags: parseJ(p.tags, []) })) : [];
-  const who = {
-    ids,
+  // Their addresses and numbers: the ones on the record now (for what is
+  // kept so they are never contacted again), and every one it ever held
+  // that nobody else still on file carries (for rows that name nobody).
+  const now = {
     emails: [...new Set(people.map((p) => emailBlockKey(p.email)).filter(Boolean))],
     phones: [...new Set(people.map((p) => phoneBlockKey(p.phone)).filter((k) => k.length >= 7))],
     e164: [...new Set(people.map((p) => p.e164).filter(Boolean))],
+  };
+  const ever = ids.length ? await everHeld(q, ws, ids) : { emails: [], phones: [] };
+  const everEmails = [...new Set([...now.emails, ...ever.emails.map(emailBlockKey).filter(Boolean)])];
+  const everPhones = [...new Set([...now.phones, ...ever.phones.map(phoneBlockKey).filter((k) => k.length >= 7)])];
+  const everE164 = [...new Set([...now.e164, ...ever.phones.map(e164).filter(Boolean)])];
+  const sharedEmails = new Set(); const sharedPhones = new Set();
+  if (everEmails.length || everPhones.length) {
+    const others = (await q.query(
+      `select lower(btrim(email)) as email, ${PHONE_DIGITS_SQL('phone')} as phone from persons
+        where workspace_id = $1 and deleted_at is null and id <> all($2::uuid[])
+          and (lower(email) = any($3::text[]) or lower(btrim(email)) = any($3::text[]) or ${PHONE_DIGITS_SQL('phone')} = any($4::text[]))`,
+      [ws, ids, everEmails, everPhones],
+    )).rows;
+    for (const o of others) { if (o.email) sharedEmails.add(o.email); if (o.phone) sharedPhones.add(o.phone); }
+  }
+  const who = {
+    ids,
+    emails: everEmails.filter((x) => !sharedEmails.has(x)),
+    phones: everPhones.filter((x) => !sharedPhones.has(x)),
+    e164: everE164.filter((x) => !sharedPhones.has(phoneBlockKey(x))),
+    now,
   };
 
   // What goes, by kind.
@@ -198,10 +271,10 @@ export const stateOf = async (q, ctx, roots, { many = false, withRecords = false
   if (ids.length) {
     const count = async (key, sql, params) => { const c = n(await q.query(sql, params)); if (c) kept[key] = c; };
     await count('signs', "select count(*)::int as n from signs where workspace_id = $1 and person_id = any($2::uuid[]) and status = 'installed'", [ws, ids]);
-    await count('unsubscribed', "select count(*)::int as n from subscriptions where workspace_id = $1 and lower(email) = any($2::text[]) and status = 'unsubscribed'", [ws, who.emails]);
-    await count('bounced', 'select count(*)::int as n from email_suppressions where workspace_id = $1 and lower(email) = any($2::text[]) and lifted_at is null', [ws, who.emails]);
-    await count('stop', "select count(*)::int as n from texting_optouts where workspace_id = $1 and opted_out and right(regexp_replace(phone, '\\D', '', 'g'), 10) = any($2::text[])", [ws, who.phones]);
-    await count('no_call', "select count(*)::int as n from callhub_dnc where workspace_id = $1 and right(regexp_replace(phone, '\\D', '', 'g'), 10) = any($2::text[])", [ws, who.phones]);
+    await count('unsubscribed', "select count(*)::int as n from subscriptions where workspace_id = $1 and lower(email) = any($2::text[]) and status = 'unsubscribed'", [ws, now.emails]);
+    await count('bounced', 'select count(*)::int as n from email_suppressions where workspace_id = $1 and lower(email) = any($2::text[]) and lifted_at is null', [ws, now.emails]);
+    await count('stop', "select count(*)::int as n from texting_optouts where workspace_id = $1 and opted_out and right(regexp_replace(phone, '\\D', '', 'g'), 10) = any($2::text[])", [ws, now.phones]);
+    await count('no_call', "select count(*)::int as n from callhub_dnc where workspace_id = $1 and category > 0 and right(regexp_replace(phone, '\\D', '', 'g'), 10) = any($2::text[])", [ws, now.phones]);
 
     // The four signals that live only on the person: each becomes a block.
     const left = new Set((await q.query("select person_id from media_contacts where workspace_id = $1 and person_id = any($2::uuid[]) and left_how = 'link'", [ws, ids])).rows.map((r) => r.person_id));
@@ -209,11 +282,11 @@ export const stateOf = async (q, ctx, roots, { many = false, withRecords = false
       `select distinct on (person_id) person_id, granted from consent_events
         where workspace_id = $1 and person_id = any($2::uuid[]) and channel = 'sms' order by person_id, created_at desc`, [ws, ids],
     )).rows.filter((r) => r.granted === false).map((r) => r.person_id));
-    const stopWords = new Set(who.e164.length ? (await q.query(
+    const stopWords = new Set(now.e164.length ? (await q.query(
       `select distinct m.phone from texting_messages m
         where m.workspace_id = $1 and m.phone = any($2::text[]) and m.direction = 'in' and m.keyword = 'asks_stop'
           and not exists (select 1 from texting_messages s where s.workspace_id = m.workspace_id and s.phone = m.phone
-                           and s.direction = 'in' and s.keyword = 'start' and s.created_at > m.created_at)`, [ws, who.e164],
+                           and s.direction = 'in' and s.keyword = 'start' and s.created_at > m.created_at)`, [ws, now.e164],
     )).rows.map((r) => r.phone) : []);
     for (const p of people) {
       const all3 = hasTag(p.tags, NO_CONTACT);
@@ -227,10 +300,23 @@ export const stateOf = async (q, ctx, roots, { many = false, withRecords = false
       if (left.has(p.id)) add('email', p.email, 'left_media');
       if (noSms.has(p.id)) add('text', p.phone, 'no_text_consent');
     }
+    // A no to texts that named only the number (no record), theirs alone.
+    const noSmsNumbers = who.e164.length ? (await q.query(
+      `select distinct on (address) address, granted from consent_events
+        where workspace_id = $1 and person_id is null and channel = 'sms' and address = any($2::text[]) order by address, created_at desc`, [ws, who.e164],
+    )).rows.filter((r) => r.granted === false) : [];
+    for (const r of noSmsNumbers) blocks.push({ channel: 'text', value: r.address, reason: 'no_text_consent' });
+    // One per channel and address, and a reason that holds for every sender
+    // wins over one that holds for one, whoever it came from.
     const seen = new Set();
-    const uniq = blocks.filter((b) => { const k = `${b.channel}|${b.channel === 'email' ? emailBlockKey(b.value) : phoneBlockKey(b.value)}`; if (seen.has(k)) return false; seen.add(k); return true; });
+    const uniq = [...blocks.filter((b) => !isNarrow(b.reason)), ...blocks.filter((b) => isNarrow(b.reason))]
+      .filter((b) => { const k = `${b.channel}|${blockKey(b.channel, b.value)}`; if (!blockKey(b.channel, b.value) || seen.has(k)) return false; seen.add(k); return true; });
     blocks.length = 0; blocks.push(...uniq);
-    for (const ch of ['email', 'text', 'call']) { const c = blocks.filter((b) => b.channel === ch).length; if (c) kept[`block_${ch}`] = c; }
+    // Said as what it holds: never contact, or (the two narrow ones) no
+    // press release to the address, no ladder text to the number.
+    for (const ch of ['email', 'text', 'call']) { const c = blocks.filter((b) => b.channel === ch && !isNarrow(b.reason)).length; if (c) kept[`block_${ch}`] = c; }
+    const press = blocks.filter((b) => b.reason === 'left_media').length; if (press) kept.block_press = press;
+    const ladder = blocks.filter((b) => b.reason === 'no_text_consent').length; if (ladder) kept.block_ladder = ladder;
   }
 
   // Other services these people were sent to: a checklist, never a claim.
@@ -266,14 +352,31 @@ const UUIDS = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const EMAILS = /[a-z0-9._%+'-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
 const PHONES = /\+?\d[\d ().-]{5,18}\d/g;
 
-// The entries about these people: their own, those of a row that went, and
-// any other that carries one of their ids, addresses or numbers.
-const entriesAbout = async (tx, ws, idSet, emailSet, phoneSet) => {
-  const seqs = [];
+// The kinds of History entry that are one person's row: the tables whose
+// rows the rules delete, and the tables that hang off those ("signs" → sign).
+const kindOf = (t) => (t.endsWith('s') ? t.slice(0, -1) : t);
+const ownedKinds = (sh) => {
+  const out = new Set();
+  for (const [t, r] of Object.entries(TABLES)) {
+    if (t === 'persons' || !['delete', 'special', 'child'].includes(r.rule)) continue;
+    out.add(kindOf(t));
+    for (const ch of sh.children[t] || []) if (TABLES[ch.t]?.rule !== 'blocks' && ch.t !== 'persons') out.add(kindOf(ch.t));
+  }
+  return out;
+};
+const NAMES_PERSON = ['person_id', 'person_a', 'person_b'];
+
+// The entries about these people: their own, those of a row that went, any
+// other that carries one of their ids, addresses or numbers, and every
+// entry of a row of theirs that was removed before now (a sign asked for,
+// noted, then cancelled: its later entries name no one, and hold the note).
+const entriesAbout = async (tx, ws, idSet, emailSet, phoneSet, { people, kinds }) => {
+  const seqs = new Set();
+  const rowsOfTheirs = new Set();
   let cursor = 0;
   for (;;) {
     const { rows } = await tx.query(
-      `select seq, entity_id, payload::text as p from events
+      `select seq, entity_type, entity_id, payload::text as p from events
         where workspace_id = $1 and seq > $2 and erased_at is null order by seq limit 2000`, [ws, cursor],
     );
     if (!rows.length) break;
@@ -281,7 +384,8 @@ const entriesAbout = async (tx, ws, idSet, emailSet, phoneSet) => {
       cursor = Number(r.seq);
       let hit = idSet.has(r.entity_id);
       const text = r.p || '';
-      if (!hit) for (const m of text.matchAll(UUIDS)) if (idSet.has(m[0].toLowerCase())) { hit = true; break; }
+      let named = false;
+      for (const m of text.matchAll(UUIDS)) if (idSet.has(m[0].toLowerCase())) { hit = true; if (people.has(m[0].toLowerCase())) { named = true; break; } }
       if (!hit && emailSet.size && text.includes('@')) for (const m of text.matchAll(EMAILS)) if (emailSet.has(m[0].toLowerCase())) { hit = true; break; }
       if (!hit && phoneSet.size) {
         for (const m of text.matchAll(PHONES)) {
@@ -289,10 +393,26 @@ const entriesAbout = async (tx, ws, idSet, emailSet, phoneSet) => {
           if (d.length >= 7 && phoneSet.has(d.slice(-10))) { hit = true; break; }
         }
       }
-      if (hit) seqs.push(cursor);
+      if (!hit) continue;
+      seqs.add(cursor);
+      if (named && r.entity_id && kinds.has(r.entity_type) && !idSet.has(r.entity_id)) {
+        const p = parseJ(text, {});
+        if (NAMES_PERSON.some((k) => people.has(String(p?.[k] ?? '').toLowerCase()))) rowsOfTheirs.add(r.entity_id);
+      }
     }
   }
-  return seqs;
+  // A row of theirs that is gone already: all its entries, unless one of
+  // them names somebody else as its person (then it was never theirs alone).
+  if (rowsOfTheirs.size) {
+    const { rows } = await tx.query(
+      `select seq, entity_id, payload->>'person_id' as pid from events
+        where workspace_id = $1 and entity_type = any($2::text[]) and entity_id = any($3::uuid[]) and erased_at is null`,
+      [ws, [...kinds], [...rowsOfTheirs]],
+    );
+    const notTheirs = new Set(rows.filter((r) => r.pid && !people.has(String(r.pid).toLowerCase())).map((r) => r.entity_id));
+    for (const r of rows) if (!notTheirs.has(r.entity_id)) seqs.add(Number(r.seq));
+  }
+  return [...seqs].sort((a, b) => a - b);
 };
 
 export const erase = async (tx, ctx, state, { how, sourceRef = null }, emit) => {
@@ -313,10 +433,12 @@ export const erase = async (tx, ctx, state, { how, sourceRef = null }, emit) => 
   };
 
   // 1. So they are never contacted again: the blocks, before anything goes.
-  let blocks = 0;
+  // blocks: how many were written or widened; never: those of them that
+  // hold for every sender ("kept as never contact" on the screen).
+  let blocks = 0; let never = 0;
   if (state.blocks.length) {
     const salt = await blockSalt(tx, ws, { make: true });
-    for (const b of state.blocks) if (await writeBlock(tx, ws, salt, { ...b, eraseId })) blocks += 1;
+    for (const b of state.blocks) if (await writeBlock(tx, ws, salt, { ...b, eraseId })) { blocks += 1; if (!isNarrow(b.reason)) never += 1; }
   }
 
   // 2. Their rows.
@@ -348,6 +470,12 @@ export const erase = async (tx, ctx, state, { how, sourceRef = null }, emit) => 
   note('subscriptions', (await tx.query("delete from subscriptions where workspace_id = $1 and lower(email) = any($2::text[]) and status = 'subscribed' returning id", [ws, who.emails])).rows);
   for (const r of (await tx.query("update subscriptions set name = null where workspace_id = $1 and lower(email) = any($2::text[]) returning id", [ws, who.emails])).rows) rowIds.add(r.id);
 
+  // A STOP that tagged them: the number stays opted out, the row names them no more.
+  await tx.query(
+    `update texting_optouts set tagged = (select coalesce(jsonb_agg(x), '[]'::jsonb) from jsonb_array_elements_text(tagged) x where x <> all($2::text[]))
+      where workspace_id = $1 and tagged ?| $2::text[]`, [ws, ids],
+  );
+
   // Queued work, a phone's write keys, an intake answer that names them.
   const like = ids.map((id) => `%${id}%`);
   await tx.query("update jobs set status = case when status = 'pending' then 'cancelled' else status end, payload = '{}' where workspace_id = $1 and payload::text like any($2::text[])", [ws, like]);
@@ -356,7 +484,8 @@ export const erase = async (tx, ctx, state, { how, sourceRef = null }, emit) => 
 
   // 3. History: the entries stay, their details go. The link of each
   // (payload_hash, hash) is untouched, so the chain still verifies.
-  const seqs = await entriesAbout(tx, ws, new Set([...rowIds].map((x) => String(x).toLowerCase())), new Set(who.emails), new Set(who.phones));
+  const seqs = await entriesAbout(tx, ws, new Set([...rowIds].map((x) => String(x).toLowerCase())), new Set(who.emails), new Set(who.phones),
+    { people: new Set(ids.map((x) => String(x).toLowerCase())), kinds: ownedKinds(sh) });
   for (let i = 0; i < seqs.length; i += 5000) {
     await tx.query(
       'update events set payload = $3::jsonb, erased_at = now(), erase_id = $2 where workspace_id = $1 and seq = any($4::bigint[]) and erased_at is null',
@@ -384,5 +513,5 @@ export const erase = async (tx, ctx, state, { how, sourceRef = null }, emit) => 
 
   for (const id of ids) emit('person', id, 'void', { erased: true, erase_id: eraseId });
   emit('erasure', eraseId, 'create', { erase_id: eraseId, people: state.included.length, how, entries: seqs.length, removed, kept, blocks });
-  return { erase_id: eraseId, people: state.included.length, removed, kept, blocks, entries: seqs.length, deleted_at: cur.peopleDeletedAt };
+  return { erase_id: eraseId, people: state.included.length, removed, kept, blocks, never, entries: seqs.length, deleted_at: cur.peopleDeletedAt };
 };

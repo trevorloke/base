@@ -634,7 +634,13 @@ app.post('/import', async (c) => {
   // The import on record (ext/deletepeople imports, import_people): who it
   // created and who it only added details to, so a manager can later delete
   // what one import brought in. batch: the same id for every part of one file.
-  const batch = parsed.data.batch ? parsed.data.batch.toLowerCase() : newId();
+  // An id is its maker's own, for an hour: a part sent under someone else's
+  // import, another campaign's, or one long finished starts an import of its own.
+  let batch = parsed.data.batch ? parsed.data.batch.toLowerCase() : newId();
+  if (parsed.data.batch) {
+    const had = (await c.get('db').query("select workspace_id, by_user, started_at > now() - interval '1 hour' as fresh from imports where id = $1", [batch])).rows[0];
+    if (had && !(had.workspace_id === ctx.workspaceId && had.by_user === ctx.user.id && had.fresh)) batch = newId();
+  }
   const { result } = await runAction(c.get('db'), { workspaceId: ctx.workspaceId, actorId: ctx.user.id, action: 'import.persons' }, async (tx, emit) => {
     const touched = new Map();
     const out = await run(tx, (type, id, op, payload) => {

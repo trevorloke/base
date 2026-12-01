@@ -1426,22 +1426,42 @@ says what and why.
 - **Many at once.** From a list (its members now), from rows ticked in
   People (500 at most), or what one import created (Data → Imports; never
   the people it only added details to). The sheet ticks only people the
-  campaign has nothing of its own about; those it has knocked, booked or
-  heard from need their own tick. Big sets run 500 at a time with a
-  running count.
+  campaign has nothing of its own about. Anyone it has done something
+  with since (a knock, a shift, a sign, a volunteer role, a letter, an
+  email or text sent, a website sign-up, a change made by hand, and the
+  rest) needs their own tick, with counts by kind. Big sets run 500 at a
+  time with a running count. An import's id belongs to whoever started
+  it, for an hour: nobody else adds people to it.
+- **Someone who shares an address or a number.** A row or a History entry
+  that names nobody is the person's only when the address or number on it
+  is theirs alone. If someone else still on file carries it (a home's one
+  email, one phone line), that row and that entry stay, and so does
+  everything that names the other person.
+- **Earlier addresses.** An email or number the record held before it was
+  changed counts as theirs too: a newsletter row under the old address
+  goes with them.
 - **Left out, always.** Anyone with a money record (a gift, voided ones
   too, a receipt, an online payment or checkout, a membership term, a
   pledge): a campaign has to keep its contribution records, and nothing
   here removes one. And a team member's or a candidate's own record, until
   they are off the team.
 - **Never contacted again.** If the record carried a "no" (a do-not tag, a
-  STOP, a bounce, an unsubscribe, a leave from the media list, "stop" in
-  words), the address or number stays on a do-not-contact list with
-  nothing else about the person, so a later import cannot be emailed,
-  texted or called. New ones are kept as fingerprints, not as the address
-  itself. Only the person lifts it: their own yes on the website, or START
-  by text. *Also never contact these addresses and numbers again* does the
-  same for someone who had not said no.
+  STOP, a bounce, an unsubscribe, "stop" in words), the address or number
+  stays on a do-not-contact list with nothing else about the person, so a
+  later import cannot be emailed, texted or called on that channel. New
+  ones are kept as fingerprints, not as the address itself. *Also never
+  contact these addresses and numbers again* does the same, on all three
+  channels, for someone who had not said no. Two narrower ones are kept as
+  what they were: a leave from the media list by its link holds press
+  releases only, and a no to texts on a website form holds a ladder's
+  texts only. The sheet says which. A later, wider "no" for the same
+  address widens the block; nothing narrows one.
+  Only the person lifts a block: their own yes from their signed
+  preferences link (email), or START by text (text). A ticked box on a
+  public form does not: it is held, as it is for a do-not tag. Nothing
+  lifts a call block. CallHub's do-not-call list keeps the number too:
+  deleting someone never takes their number off it, and a later import of
+  the number is left out of a push.
 - **History.** Their entries stay as entries with the details removed, so
   the books still verify. *Data → Verify the records* says how many
   entries had details removed on purpose.
@@ -1449,7 +1469,9 @@ says what and why.
   email, phone or address.
 - **Phones.** A phone drops its kept copies when it next hears from the
   server, and a saved change for someone since deleted is dropped and said
-  ("1 saved change was for someone since deleted"). An old link says
+  ("1 saved change was for someone since deleted"). A change that names
+  several people (a list of 200) goes on without the deleted ones and says
+  how many it left out. An old link says
   "This person was deleted."
 - **Not reached**, and the sheet says so: other services the campaign sent
   people to (Mailchimp, CallHub, Google Sheets), files already downloaded

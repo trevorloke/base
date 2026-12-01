@@ -39,6 +39,9 @@ export const keptWords = (kept = {}, n = 1) => {
   if (email) out.push(`${their} email ${n === 1 ? 'stays' : 'addresses stay'} on the do-not-email list, with nothing else about them.`);
   if (text) out.push(`${their} number${n === 1 ? ' stays' : 's stay'} on the do-not-text list, with nothing else about them.`);
   if (call) out.push(`${their} number${n === 1 ? ' stays' : 's stay'} on the do-not-call list, with nothing else about them.`);
+  // The two that hold for one sender only: said as what they hold, never as "never contact".
+  if (kept.block_press) out.push(n === 1 ? 'A press release will not go to their email again.' : `A press release will not go to ${num(kept.block_press)} of these addresses again.`);
+  if (kept.block_ladder) out.push(n === 1 ? 'A ladder will not text their number again.' : `A ladder will not text ${num(kept.block_ladder)} of these numbers again.`);
   if (kept.signs) out.push(`${num(kept.signs)} installed ${kept.signs === 1 ? 'sign stays' : 'signs stay'} as a bare address, with no name and no note, so a crew can still collect ${kept.signs === 1 ? 'it' : 'them'}.`);
   return out;
 };
@@ -102,7 +105,7 @@ function Sheet({ source, onClose, onDone }) {
         const r = await action('person.delete', { ...base, token, ...(first ? { typed, ...(many ? { password } : {}) } : {}) });
         first = false;
         done += r.deleted;
-        totals.blocks += r.blocks || 0;
+        totals.blocks += r.never ?? r.blocks ?? 0;
         token = r.next;
         sawPeopleDeleted(r.deleted_at);
         setRun({ done, total: pre.people });

@@ -1409,7 +1409,9 @@ comes back, or asks if words were typed meanwhile).
   the count and your password. A list has *Delete the people on this
   list…*; Data lists each import with what it created. Sign in as staff:
   no button anywhere. Tests: `server/test/delete-person.test.js`,
-  `server/test/delete-person-isolation.test.js` (nothing about a deleted
+  `server/test/delete-person-edges.test.js` (a shared address, an earlier
+  address, a block against a form and at CallHub, History of a row removed
+  earlier), `server/test/delete-person-isolation.test.js` (nothing about a deleted
   person in any table, any GET route for any role, the export, the feed or
   search; and the guard for new columns); in a browser:
   `e2e-delete-person.mjs`.

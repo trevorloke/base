@@ -11,6 +11,13 @@ const KEY = `${NS}people-deleted:v1`;
 export const PEOPLE_DELETED_EVENT = 'basewin:people-deleted';
 // Queued changes that were for someone since deleted (offline.js drops them).
 export const DELETED_WRITES_EVENT = 'basewin:deleted-writes';
+// A change that named several people went on without the ones since deleted
+// (the server says how many: X-Deleted-Left-Out).
+export const sawLeftOut = (count) => {
+  const n = Number(count);
+  if (!Number.isInteger(n) || n < 1 || typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(DELETED_WRITES_EVENT, { detail: { n, leftOut: true } }));
+};
 
 const read = () => { try { return globalThis.localStorage?.getItem(KEY) || null; } catch { return null; } };
 

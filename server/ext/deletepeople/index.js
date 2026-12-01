@@ -259,7 +259,7 @@ export const actions = {
       if (partState.included.length !== part.length) throw httpError(409, CHANGED);
       const done = await erase(tx, ctx, partState, { how: src.how, sourceRef: src.how === 'one' ? null : src.ref }, emit);
       return {
-        deleted: done.people, remaining: rest.length, removed: sayRemoved(done.removed), kept: done.kept, blocks: done.blocks,
+        deleted: done.people, remaining: rest.length, removed: sayRemoved(done.removed), kept: done.kept, blocks: done.blocks, never: done.never,
         erase_id: done.erase_id, deleted_at: done.deleted_at,
         next: rest.length ? tokenFor(salt, ctx, 'run', src, opts, state, rest) : null,
       };
