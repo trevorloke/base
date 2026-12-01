@@ -6,7 +6,7 @@
 //       the app with ?google=<code>
 //   GET /api/auth/google/back?state=…&code=…  → 302 into the app
 //
-// The redirect address Google knows is <STARBASE_PUBLIC_URL>/api/auth/google/back,
+// The redirect address Google knows is <BASE_PUBLIC_URL>/api/auth/google/back,
 // nothing else. Every answer is a 302 to a path (lib/mount.js puts the
 // client's path in front under BASE_PATH), except signing in from another
 // address, which goes to the same start at the public one.
@@ -23,6 +23,7 @@ import { accountsBase, AUTH_PATH, clientId, googleSetup, redirectUri, signinRule
 import { readIdToken, tokenCall, tokenPaused } from '../../lib/google/flow.js';
 import { mayUse, purposeOf } from '../../lib/google/purposes.js';
 import { cookieOpts } from '../../routes/auth.js';
+import { isDemoAccount } from '../../lib/demo.js';
 import { signinBack, linkBack } from './signin.js';
 import { connectBack } from './connect.js';
 
@@ -114,6 +115,9 @@ publicRoutes.get('/api/auth/google/start', async (c) => {
     if (!ctx) return fail('expired');
     // Never the operator's own Google, linked or connected as base.win support.
     if (ctx.entry) return fail('not-allowed');
+    // Never on the public demo's one account: every later visitor would
+    // use what was connected or linked (send from its Gmail, read its Drive).
+    if (isDemoAccount(ctx.user?.email)) return fail('not-allowed');
     if (ctx.twoStep?.mustSetUp) return fail('two-step-first');
   }
   let hd = null;

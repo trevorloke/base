@@ -1,11 +1,12 @@
-// Data routes (desk roles): bulk import with dedupe, batch geocoding, and the
-// Imagine Surrey sample dataset. Mounted under /api/data, after auth.
+// Data routes (desk roles): bulk import with dedupe, batch geocoding, and
+// "Load sample data" for a campaign whose set-up brings a sample (and
+// "Clear sample data" for every campaign). Mounted under /api/data, after auth.
 import { civic } from '../lib/address.js';
 import { KEY, NAME_ADDR } from '../lib/matchkeys.js';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { matchRating, offeredCodes, ratingByCode } from '@starbase/shared/scale';
-import { OUTCOMES, VOLUNTEER_ROLES, VOLUNTEER_ROLE_CODES } from '@starbase/shared/canvass';
+import { matchRating, offeredCodes, ratingByCode } from '@base-win/shared/scale';
+import { OUTCOMES, VOLUNTEER_ROLES, VOLUNTEER_ROLE_CODES } from '@base-win/shared/canvass';
 import { dateFrom, parseValue, valueError } from '../ext/fields/kinds.js';
 import { makeAsWritten } from '../ext/fields/convert.js';
 import { timeZone } from '../lib/org.js';
@@ -13,12 +14,14 @@ import { fromLocal } from '../lib/tzsql.js';
 import { loadScale } from '../ext/scale/rules.js';
 import { runAction, newId } from '../lib/events.js';
 import { geocodeAddress } from '../lib/geocode.js';
-import { buildSample } from '../lib/sample.js';
+import { preset, brandHas } from '../lib/preset.js';
 import { logGift } from '../lib/gifts.js';
 import { runHooks } from '../lib/hooks.js';
 import { readVoted } from '../ext/voted/import.js';
 import { voterNumber } from '../ext/voternumber/index.js';
-import { parseSocial } from '@starbase/shared/socials';
+import { parseSocial } from '@base-win/shared/socials';
+import { doorKey, doorParts } from '../../shared/units.js';
+import { FRESH } from '../lib/doors.js';
 
 const app = new Hono();
 const DESK = ['manager', 'treasurer', 'staff'];
@@ -64,7 +67,7 @@ const rowSchema = z.object({
   // The list of electors' own number for this voter (ext/voternumber).
   voter_number: z.union([z.string().max(60), z.number()]).nullish(),
   tags: z.union([z.string().max(2000), z.array(z.string().max(40)).max(50)]).nullish(),
-  rating: z.string().max(80).nullish(), // a code or the scale's words: "4B", "Locke", "Strong yes"
+  rating: z.string().max(80).nullish(), // a code or the scale's words: "4B", "Brindlemoor", "Strong yes"
   // A list with the number and the street in two columns: "13450" + "104 Ave".
   house_number: z.union([z.string().max(20), z.number()]).nullish(),
   // A pin already known (a list that was geocoded before).
@@ -122,6 +125,8 @@ const importInput = z.object({
   rows: z.array(z.record(z.string(), z.unknown())).min(1).max(2000),
   tag: z.string().trim().max(40).nullish(),   // applied to every imported row
   dryRun: z.boolean().default(false),
+  // One id for every part of one file (ext/deletepeople imports).
+  batch: z.uuid().nullish(),
   // A list from a past election: what it says about support, signs, voting
   // and volunteering comes in as tags with the year ("Strong support 2022",
   // "Lawn sign 2022", "Voted 2022"), never as today's rating, sign, voted
@@ -166,7 +171,7 @@ const pastTags = (row, raw, year, scale, fieldTags = []) => {
   const tags = [...fieldTags];
   if (row.rating) {
     const r = ratingByCode(scale, row.rating);
-    // "Strong support 2022", "Undecided 2022", "Voting Locke 2022", "Opposed 2022".
+    // "Strong support 2022", "Undecided 2022", "Voting Brindlemoor 2022", "Opposed 2022".
     const words = r?.band === 'opposed' ? (r.name && r.name !== 'Other' ? `Voting ${r.name}` : 'Opposed') : (r?.label || r?.word || `Rated ${row.rating}`);
     tags.push(pastTag(words, year));
   }
@@ -260,6 +265,10 @@ const candidates = async (tx, workspaceId, clean) => {
   const emails = [...new Set(clean.map((r) => r.email).filter(Boolean))];
   const voters = [...new Set(clean.map((r) => r.voter_number).filter(Boolean))];
   const live = 'select id from persons where workspace_id = $1 and deleted_at is null';
+  const doorKeys = [...new Set(clean.filter((r) => r.address && r.name).map((r) => {
+    const d = doorParts(r);
+    return d.civic ? `${d.civic}\x01${d.unit}\x01${r.name}` : null;
+  }).filter(Boolean))];
   const lookups = [
     [voters, eachValue(`${live} and voter_number = k.v`)],
     [emails, eachValue(`${live} and lower(email) = k.v`)],
@@ -271,6 +280,12 @@ const candidates = async (tx, workspaceId, clean) => {
       where m.workspace_id = $1 and m.undone_at is null and m.from_key = k.v`)],
     [keys.n, eachValue(`select distinct on (name) id from persons where workspace_id = $1 and deleted_at is null
       and ${NAME_ONLY} and ${KEY('name')} = k.v order by name, created_at, id`)],
+    // The same name at the same door written another way ("Basement" for
+    // "Bsmt", the unit in its column or inside the address): by the door
+    // the server worked out (lib/doors.js, persons_ws_door_idx).
+    [doorKeys, eachValue(`select id from persons p where p.workspace_id = $1 and p.deleted_at is null
+      and p.door_civic = split_part(k.v, E'\\x01', 1) and p.door_unit = split_part(k.v, E'\\x01', 2) and ${FRESH('p')}
+      and ${KEY('p.name')} = ${KEY("split_part(k.v, E'\\x01', 3)")}`)],
   ];
   const ids = new Set();
   for (const [values, sql] of lookups) {
@@ -485,11 +500,13 @@ app.post('/import', async (c) => {
       if (p.voter_number && !byVoter.has(p.voter_number)) byVoter.set(p.voter_number, p);
       if (p.email) byEmail.set(lower(p.email), p);
       if (p.phone) byNamePhone.set(`${nameKey(p.name)}|${digits(p.phone)}`, p);
-      if (p.address) byNameAddr.set(`${nameKey(p.name)}|${lower(p.address)}|${lower(p.unit)}`, p);
+      // The door one way (shared/units.js doorKey): "Basement" finds
+      // "Bsmt", and a unit inside the address finds it in its column.
+      if (p.address) byNameAddr.set(`${nameKey(p.name)}|${doorKey(p)}`, p);
       // Where they lived before a move (ext/moves): found there too, unless
       // someone really lives there by that name (they win).
       for (const m of p.prev || []) {
-        const k = m.address && `${nameKey(p.name)}|${lower(m.address)}|${lower(m.unit)}`;
+        const k = m.address && `${nameKey(p.name)}|${doorKey(m)}`;
         if (k && !byNameAddr.has(k)) byNameAddr.set(k, p);
       }
       const k = nameKey(p.name);
@@ -509,7 +526,7 @@ app.post('/import', async (c) => {
       const email = !byNumber && r.email && byEmail.get(r.email);
       const named = byNumber || email ? [] : [
         r.phone && byNamePhone.get(`${nameKey(r.name)}|${digits(r.phone)}`),
-        r.address && byNameAddr.get(`${nameKey(r.name)}|${lower(r.address)}|${lower(r.unit)}`),
+        r.address && byNameAddr.get(`${nameKey(r.name)}|${doorKey(r)}`),
         nameOnly(r) && byName.get(nameKey(r.name)),
       ].filter(Boolean);
       const differs = (p) => !!(p && r.voter_number && p.voter_number && p.voter_number !== r.voter_number);
@@ -529,7 +546,7 @@ app.post('/import', async (c) => {
         // found, not the list — the address and pin are left as they are,
         // and a list that still has another address is counted and shown.
         const moved = !!match.address_status || (match.prev || []).length > 0;
-        if (moved && r.address && (lower(r.address) !== lower(match.address) || lower(r.unit) !== lower(match.unit))) {
+        if (moved && r.address && (!match.address || doorKey(r) !== doorKey(match))) {
           movedKept += 1;
           if (movedRows.length < 50) {
             movedRows.push({ row: r.index + 1, name: r.name, id: match.id, in_file: [r.unit, r.address].filter(Boolean).join(' – '),
@@ -614,7 +631,40 @@ app.post('/import', async (c) => {
     const result = await run({ query: (...a) => db.query(...a) }, () => {}, false);
     return c.json({ dryRun: true, ...result, ...handles, invalid: errors, decisions: result.decisions.slice(0, 50) });
   }
-  const { result } = await runAction(c.get('db'), { workspaceId: ctx.workspaceId, actorId: ctx.user.id, action: 'import.persons' }, run);
+  // The import on record (ext/deletepeople imports, import_people): who it
+  // created and who it only added details to, so a manager can later delete
+  // what one import brought in. batch: the same id for every part of one file.
+  // An id is its maker's own, for an hour: a part sent under someone else's
+  // import, another campaign's, or one long finished starts an import of its own.
+  let batch = parsed.data.batch ? parsed.data.batch.toLowerCase() : newId();
+  if (parsed.data.batch) {
+    const had = (await c.get('db').query("select workspace_id, by_user, started_at > now() - interval '1 hour' as fresh from imports where id = $1", [batch])).rows[0];
+    if (had && !(had.workspace_id === ctx.workspaceId && had.by_user === ctx.user.id && had.fresh)) batch = newId();
+  }
+  const { result } = await runAction(c.get('db'), { workspaceId: ctx.workspaceId, actorId: ctx.user.id, action: 'import.persons' }, async (tx, emit) => {
+    const touched = new Map();
+    const out = await run(tx, (type, id, op, payload) => {
+      if (type === 'person' && payload?.source === 'import' && touched.get(id) !== 'created') touched.set(id, op === 'create' ? 'created' : 'filled');
+      emit(type, id, op, payload);
+    });
+    const made = [...touched.values()].filter((w) => w === 'created').length;
+    await tx.query(
+      `insert into imports (id, workspace_id, by_user, rows, created, filled) values ($1, $2, $3, $4, $5, $6)
+       on conflict (id) do update set rows = imports.rows + excluded.rows, created = imports.created + excluded.created, filled = imports.filled + excluded.filled
+         where imports.workspace_id = excluded.workspace_id`,
+      [batch, ctx.workspaceId, ctx.user.id, clean.length, made, touched.size - made],
+    );
+    if (touched.size) {
+      await tx.query(
+        `insert into import_people (workspace_id, import_id, person_id, what)
+         select $1, i.id, x.person_id, x.what from unnest($3::uuid[], $4::text[]) as x(person_id, what)
+           join imports i on i.id = $2 and i.workspace_id = $1
+         on conflict (import_id, person_id) do nothing`,
+        [ctx.workspaceId, batch, [...touched.keys()], [...touched.values()]],
+      );
+    }
+    return { ...out, import_id: batch };
+  });
   return c.json({ ...result, ...handles, invalid: errors, decisions: result.decisions.slice(0, 50) });
 });
 
@@ -683,12 +733,17 @@ const idLists = (src = {}) => Object.fromEntries(SAMPLE_KEYS.map((k) => [
   k, Array.isArray(src[k]) ? [...new Set(src[k].filter((v) => UUID_RE.test(String(v))))] : [],
 ]));
 
-// "sample-town-hall-newton" is taken when a kept sample event still holds it.
+// A sample event’s address is taken when a kept sample event still holds it.
 app.post('/sample', async (c) => {
   const ctx = c.get('ctx');
   if (ctx.role !== 'manager') return c.json({ error: 'managers only' }, 403);
+  // The sample people are one campaign's own (server/lib/preset.js): a
+  // campaign whose set-up brings none has nothing to load. Clearing a sample
+  // loaded earlier (DELETE below) stays for everyone.
+  if (!brandHas('sample')) return c.json({ error: 'not found' }, 404);
   const db = c.get('db');
-  const S = buildSample();
+  const sample = preset().sample;
+  const S = (await sample.load()).buildSample();
   const year = new Date().getUTCFullYear();
   const W = ctx.workspaceId;
   const { result } = await runAction(db, { workspaceId: W, actorId: ctx.user.id, action: 'sample.load' }, async (tx, emit) => {
@@ -846,14 +901,14 @@ app.post('/sample', async (c) => {
       ids.signs.push(sid);
       emit('sign', sid, 'create', { kind, status, sample: true });
     }
-    // An upcoming Saturday shift, the Newton turf.
+    // An upcoming Saturday shift, on the sample's turf.
     const sat = new Date(); sat.setUTCDate(sat.getUTCDate() + ((6 - sat.getUTCDay() + 7) % 7 || 7)); sat.setUTCHours(17, 0, 0, 0);
     const shiftId = newId();
     await tx.query(
       `insert into shifts (id, workspace_id, title, role, location, starts_at, ends_at, instructions, link, capacity, created_by)
-       values ($1, $2, 'Saturday canvass — Newton (sample)', 'doorknocking', 'Newton Rec Centre, 13730 72 Ave', $3, $4,
+       values ($1, $2, $6, 'doorknocking', $7, $3, $4,
                'Meet at the north entrance. Bring water and comfortable shoes.', null, 8, $5)`,
-      [shiftId, W, sat.toISOString(), new Date(sat.getTime() + 3 * 3600e3).toISOString(), ctx.user.id],
+      [shiftId, W, sat.toISOString(), new Date(sat.getTime() + 3 * 3600e3).toISOString(), ctx.user.id, sample.shift.title, sample.shift.place],
     );
     ids.shifts.push(shiftId);
     emit('shift', shiftId, 'create', { sample: true });

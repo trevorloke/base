@@ -7,7 +7,8 @@ The contract the website work is built against. Read with ROADMAP.md.
 | Where | What | Owner |
 |---|---|---|
 | `shared/site/catalogue.js` | the module catalogue: kinds, fields, defaults, `checkProps`, `checkModules` | shared |
-| `shared/site/theme.js` | skins (`base`, `imagine-surrey`), fonts, contrast checks, `themeCss` | shared |
+| `shared/site/theme.js` | the Base look, fonts, contrast checks, `themeCss`; a campaign's own look is added at run time (`presetLooks`) | shared |
+| `server/ext/site/from-preset.js` | what one campaign's set-up brings to its own website and no other: its look, `look.css`, pictures, first site, words and starting sections (`server/presets/`) | site server |
 | `shared/site/components/` | the page components (React + `htm`, no JSX, no build needed on the server) — used by the server renderer and by the browser islands | renderer |
 | `shared/site/site.css` | the public site's stylesheet (CSS variables from `themeCss`) | renderer |
 | `shared/site/fonts/` | the site's faces, self-hosted: Montserrat, Inter (variable), Barlow Condensed | renderer |
@@ -24,12 +25,12 @@ The contract the website work is built against. Read with ROADMAP.md.
   A host with a final dot is the same host (`imaginesurrey.ca.` is
   `imaginesurrey.ca`): in a request, in these lists, and where the app's
   own addresses are noted (`store.js hostOfRequest`).
-- Everywhere else (the app's own address, `<client>.base.win`), the site is at
-  `/site/…` (so `imaginesurrey.base.win/site/` works before DNS moves).
-  Behind a shared front door (`apps/door`; base.win doesn't run one), the
-  door sends `/<client>` itself to
-  `/<client>/site/`, and an old `/<client>/web…` link to
-  `/<client>/desk/website` — the admin's Website area is at `/website`.
+- Everywhere else (the app's own address, `<client>.base.win`), the site is
+  at `/site/…` (so `https://imaginesurrey.base.win/site/` works before DNS
+  moves). Not in use today: the front door (`apps/door`), which would send
+  `base.win/<client>` itself to `/<client>/site/`, and an old
+  `base.win/<client>/web…` link to `/<client>/desk/website` — the admin's
+  Website area is at `/website`.
 - App routes (`/api`, `/field`, `/desk`, `/admin`, `/media`, `/u`, `/r/…` receipts …) are
   never shadowed on the app host. On a site host, only the site's routes and
   `/media/:id`, `/site-assets/*` are answered, and what services and emails
@@ -61,6 +62,104 @@ that site has an Events or Volunteer openings section that isn't hidden
 or people — and ends with the campaign's name, the site's address and the
 authorization line when one is set (`server/ext/site/calendar.js`). The
 app's own calendar links (`/cal/…`) never answer on a site's domain.
+
+### On its own domain (`BASE_SITE_DOMAIN`)
+
+When the campaign's own domain moves onto base.win (imaginesurrey.ca, from
+the present website), one setting on that client's Render service says so:
+`BASE_SITE_DOMAIN=imaginesurrey.ca`. Set in Render only, never in
+`render.yaml`. It works the same for any client.
+
+- **There** the site is at `/`: pages, news, forms, files, `sitemap.xml`,
+  `robots.txt`. Canonical, `og:url`, `og:image`, share links, the sitemap and
+  robots name `https://imaginesurrey.ca`. Its pair, `www.imaginesurrey.ca`
+  (or the bare name, if the setting starts with `www.`), answers too: a page
+  asked for there is sent on to the domain (301, same path and query); a form
+  sent there is answered there. The desk and the API never answer on either
+  (only what services and emails call back, as above).
+- **`/site` on `<name>.base.win`** sends people on to the domain (301, the
+  same path and query, kept for an hour so the way back is quick). These stay
+  on the app's address: anything but a GET (a form or an unsubscribe sent
+  from a page opened before), a draft's preview (`/site/__preview/…`, framed
+  by the builder) and what a preview loads (`/site/api/…`,
+  `/site/site-assets/…`); other websites (`/site/sites/<key>/…`) and
+  `/site-assets/*` too.
+- **Links base.win hands out** name the domain: the share kits, call time's
+  donate link, the voter guide's, another website's link back
+  (`mainAddress`). Website → Overview's **View site** opens it (`GET
+  /api/site` → `urls.domain`). Unsubscribe links in emails (`/u`, `/bu`,
+  `/lu`) stay on `<name>.base.win`; the domain answers them too.
+- **The unsubscribe sync** (INTEGRATIONS.md, *Unsubscribes, both ways*)
+  stops itself when `BASE_WEBSITE_URL` names the domain, its pair or a
+  `SITE_HOSTS` host, and Settings → Services, Check and the start-up log say
+  "Take both settings away". Take `BASE_WEBSITE_URL` and
+  `BASE_WEBSITE_KEY` off at the move.
+- **Never the app's address.** A domain where the app answers (base.win or
+  one of its addresses, `BASE_PUBLIC_URL`'s, `RENDER_EXTERNAL_HOSTNAME`,
+  `APP_HOSTS`), or one that isn't a domain, is not taken, and the start-up
+  log says so: the website stays at `/site/`.
+- **Old links** (`server/ext/site/old-paths.js`). Where the site has no page
+  for an address on the domain, the campaign's set-up may name the page here
+  that does the same thing (`preset().site.oldPaths`; Imagine Surrey's
+  preset holds the present website's addresses; no other campaign has any).
+  It is sent on for good (301, query kept) only when that page is live. For
+  Imagine Surrey: `/stats`, `/join/welcome`, `/shop`, `/shop/thanks`,
+  `/neighbourhoods`, `/neighbourhoods/<x>` → home; `/donate/thanks` →
+  `/donate`; `/act/<slug>/print` → `/act/<slug>`; `/tracker/<x>` →
+  `/tracker`; `/volunteer/openings/…` → `/volunteer`; `/events/<x>` →
+  `/events`; `/events/<x>/calendar.ics` → `/events.ics` (the events'
+  calendar, where a published page lists the events). Addresses both sites have (`/`, `/donate`, `/act`,
+  `/act/<slug>` for a petition made here with the same slug, `/news`,
+  `/news/<slug>`, `/tracker`, `/volunteer`, `/events`, `/privacy`,
+  `/accessibility`, `/preferences`, `/r/<code>`) are base.win's own pages.
+  The present website's own machinery — its links in emails it already sent
+  (`/newsletter/…`, `/api/newsletter/…`, `/api/tracker/…`), its tracker's
+  feed (`/tracker/feed.xml`), members' pages
+  (`/me…`) and its admin (`/admin…`) — goes to the present website at its own
+  address when `BASE_SITE_FORMER_URL` names it (https; 302, or 307 for a
+  POST, so a mail app's one-click unsubscribe still works); unset, they are
+  the 404. Not covered: `/#join` (the part after `#` never reaches a
+  server), `/shop`'s
+  orders and the present website's webhooks (Stripe and Twilio don't follow
+  a redirect: point them at its own address first).
+
+**The move, in this order** (GOING-LIVE.md §2 has the same, for the owner):
+
+1. The website under Website is ready at `https://<name>.base.win/site/`:
+   pages, petitions (the present website's petitions made again with the
+   same slugs keep their links), Authorized by, the privacy link.
+2. If the present website keeps running for a while (its members' pages,
+   monthly gifts, its emails already sent): its `NEXT_PUBLIC_SITE_URL` set to
+   its own Render address and redeployed; its Stripe webhook and its Twilio
+   number's webhook pointed at that address; its two Render Cron Jobs
+   (`apps/web/SETUP.md` §2b, which call `<domain>/api/cron/…`) changed to that
+   address. If it stops instead, its cron jobs are deleted: after the move
+   they would reach base.win, fail every day and hand it their key.
+3. Render → the present website's service → Custom Domains: remove the
+   domain and its `www.`.
+4. Render → the client's base.win service → Environment, in one save:
+   `BASE_SITE_DOMAIN=<domain>`, `BASE_SITE_FORMER_URL=<the present
+   website's own address>` (if step 2), and remove `BASE_WEBSITE_URL` and
+   `BASE_WEBSITE_KEY`.
+5. Same service → Settings → Custom Domains: add the domain (and its `www.`).
+6. At the registrar: the records Render shows for that service.
+7. Check: the domain shows the website, its `www.` and `<name>.base.win/site/`
+   go to it, `<domain>/api/health` is the website's "Page not found", the
+   desk works at `<name>.base.win`, Settings → Services → *The website —
+   unsubscribes* says Not set, a test sign-up lands in People, and (if the
+   present website keeps running) its cron jobs pass on their next run.
+
+**The way back, in this order:** first move the custom domain (and its
+`www.`) off the base.win service and back to the present website's service,
+its registrar records with it — `BASE_SITE_DOMAIN` stays set until then,
+or the app's sign-in page would answer on the domain; once the domain shows
+the present website again, remove `BASE_SITE_DOMAIN` (and
+`BASE_SITE_FORMER_URL`) — `/site/` answers again at once (a browser that
+saw the move may for up to an hour still send it on to the domain, by then
+the present website); set its `NEXT_PUBLIC_SITE_URL` back, its webhooks and
+its cron jobs; set `BASE_WEBSITE_URL` and `BASE_WEBSITE_KEY` again,
+then **Check** and **Send the ones already off here**, so the nos made in
+between reach it.
 
 ## Other websites (`server/ext/site/microsites.js`)
 
@@ -678,8 +777,11 @@ seo           { title, description, shareImage: { url, alt } }
 org           { name, shortName, email, phone, address, platformUrl, platformLabel, privacyUrl,
                 agentName, agentContact, authorizationLine (drawn only while no agent is named) }
 social        { accounts: [{ name, short, handle, url }] }
-theme         shared/site/theme.js (checkTheme: a pair under 4.5:1 is refused)
+theme         shared/site/theme.js (checkTheme: a pair under 4.5:1 is refused; scale: 'modern' or left out)
 domains       ['imaginesurrey.ca', …]       // the site answers at / on these too
+look_before   the look the main site had before its last change, and when
+              (columns look_before, look_before_at; GET /api/site: settings.look_before
+              = { theme, at } or null) — Theme's "Back to the look from …"
 ```
 
 Additions to the renderer's input (additive to "Rendering" above):
@@ -700,7 +802,7 @@ the web build hasn't made it; `ctx.referral` is the code a referral link
 remembered (the server reads it again on a form post — forms needn't send it).
 `ctx.origin` is then the public address *without* the client's path (root
 has it): the request's own (`https://imaginesurrey.ca`), or under a client's
-path the origin of `STARBASE_PUBLIC_URL` (`https://base.win`) — the sitemap,
+path the origin of `BASE_PUBLIC_URL` (`https://base.win`) — the sitemap,
 robots.txt and a supporter's own share link use the same. A page is cached
 per address, so www and the bare domain never get each other's canonical.
 Module anchors are `#m-<module id>`: the seeds link `/#m-join`.
@@ -709,8 +811,10 @@ Routes added to "Where the site is served": `/act` (every open petition and
 pledge, each a `petition` module, as a page); `/news` is the page with slug
 `news` when there is one (else the posts). `news` and `home` are the
 site's own pages: their addresses never change. `/site-assets/*` serves
-`shared/site/assets/*` (pictures — Imagine Surrey's under
-`imagine-surrey/`), `shared/site/*.css` and fonts, and the islands' build —
+`shared/site/*.css` and fonts, and — only on the server of a campaign whose
+set-up brings its own (Imagine Surrey's pictures and `look.css` under
+`imagine-surrey/`, from `server/presets/imagine-surrey/assets/site/`; 404
+on every other server) — that campaign's pictures; and the islands' build —
 `web/dist/site-assets/*`, then `web/dist/*` (`site-islands.js`) — by file
 type; on the app's own address it is at `/site-assets/*` too. On the
 campaign's own domain nothing else of `web/dist` answers (not `/assets/*`):
@@ -838,8 +942,14 @@ what it shared (its phone, address or postal code) with a link to it.
 
 Signed in, the `site` area ("Website": managers by default; a manager may
 grant it under Admin → Permissions); everyone else gets 403 on every read
-and write. Reads (the first one makes the campaign's site from its brand's
-seed):
+and write. Reads (the first one makes the campaign's first site: the
+generic one in `seeds/base.js`, or its own where its set-up brings one).
+`GET /api/site` also sends `skins` (the looks Theme offers: Base, and the
+campaign's own if it has one), `moduleDefaults` (its own starting words for
+a new section) and `fieldLabels`; for most campaigns these are Base alone
+and two empty objects. The *Become a member* section and its `join` form
+are only for a campaign with a membership: for any other the section is
+not offered and draws nothing, and the form answers 404:
 
 | | |
 |---|---|
@@ -874,7 +984,9 @@ website settings, a live page by its address), so a kept page costs the
 database nothing; a page drawn across a Website write is never kept, and
 visitors after the write wait for a fresh draw, not the older one.
 
-Environment: `SITE_HOSTS` (the campaign's own domains), `APP_HOSTS` (the
+Environment: `BASE_SITE_DOMAIN` (the website's own domain, "On its own
+domain" above), `BASE_SITE_FORMER_URL` (the present website at its own
+address), `SITE_HOSTS` (the campaign's own domains), `APP_HOSTS` (the
 app's other addresses on this server, never a website domain: one people
 used before base.win, say), `SITE_WORKSPACE`
 (which campaign the site is, by slug; default the first set up),
@@ -921,11 +1033,11 @@ theirs, and the server refuses its data anyway).
 
 | Address | Screen |
 |---|---|
-| `/website` | Overview: live or not, where it lives, "View site", this week's sign-ups by kind, pages ("Edit the home page"), news, petitions, online giving |
+| `/website` | Overview: live or not, where it lives, "View site"; "Before you share the site" (no one named on the Authorized by line, no privacy link — each to its field, gone once set); Look · its name; this week's sign-ups by kind, pages ("Edit the home page"), news, petitions, online giving |
 | `/website/pages` | Pages in the menu's order: New page ("What's this page for?": a starter, a name and its address), In the menu, ⋯ Move up/down · Duplicate · Delete (Undo); drag by the handle or tap it and "Move here" |
 | `/website/pages/:id` | The builder (below) |
-| `/website/theme` | A skin, the colours (every `PAIRS` pair's contrast as it changes; under 4.5:1 blocks saving; "Fix it" picks the nearest readable text colour), fonts, corners, logo, a live sample |
-| `/website/settings` | Menu and title bar, announcement bar, footer, organization, social accounts, search and sharing, your own domain |
+| `/website/theme` | Opens on the looks (Base, the campaign's own, Civic blue, Evergreen; "In use") beside a live preview of the published home page in the look being tried; "Use this look"; "Back to the look from …". Then the details: heading sizes (As today · Modern) and shadow, the colours (every `PAIRS` pair's contrast as it changes; under 4.5:1 blocks saving; "Fix it" picks the nearest readable text colour), fonts, corners, logo |
+| `/website/settings` | Small panels, each with its own Save and Undo: Menu (Your links; Pages in the menu, dragged or ⋯), Title bar, Announcement bar, Footer, Who's behind the site, Social accounts, Search and sharing, Your own domain. `#org` or a field's id (`#wb-s-agent`) opens its panel |
 | `/website/news` · `/:id` | Posts: list, editor (picture, the words beside the post as it will look, short summary), publish/unpublish, delete (Undo) |
 | `/website/petitions` · `/:id` | Petitions and pledges: signatures and a bar to the goal, "See who signed" (People by `signers_tag`), editor, close/open again, delete (Undo) |
 | `/website/sites` | Other websites: each one's name, Live / Draft, domain and sign-ups this week; New website (a manager: a name and, optionally, the address — checked as it's typed in the save's words); deleted ones whose address still says it has closed |
@@ -1014,7 +1126,7 @@ theirs, and the server refuses its data anyway).
 Careful with "your own domain": on a host in `domains` only the site answers
 (no sign-in, no app). So `site.settings.save` refuses (400, in plain words)
 every host the app itself answers at: the host the save came in on,
-`STARBASE_PUBLIC_URL`'s, `RENDER_EXTERNAL_HOSTNAME`, the app's other
+`BASE_PUBLIC_URL`'s, `RENDER_EXTERNAL_HOSTNAME`, the app's other
 addresses in `APP_HOSTS`, and base.win and its subdomains (`store.js
 appHosts`; `GET /api/site` lists them as `urls.app_hosts`, and the screen
 refuses them as they're typed). One saved before this check is ignored where
@@ -1032,6 +1144,55 @@ name, if that will point here too), then point its DNS here: the site
 answers there from the first request, and nobody signs in there before it
 does.
 
+
+### Looks and the public site's shape (WA stage 3, rebuilt as WEB)
+
+- **Looks.** `shared/site/looks.js`: Civic blue and Evergreen, for every
+  campaign, beside Base and the campaign's own (`allLooks()`). Both use the
+  modern heading sizes. A theme's `scale` is `'modern'` or left out (as
+  every site was drawn before); `checkTheme` keeps it only when the theme
+  says so, so a saved theme never changes by itself. The renderer marks a
+  modern page `<html data-scale="modern">`; site.css's modern rules hang on
+  that: the hero is the biggest heading, section headings are smaller and
+  the heavy shadow (a look's own stylesheet, `--pop-c`) stays on the hero
+  and the bands.
+- **The hero's picture** (`layout`: `beside`, the default, or `behind`).
+  Beside, in the modern sizes: a 7:5 grid, the picture 4:5 at 900px and
+  wider, above the words at 16:9 under that; as before otherwise. Behind:
+  the picture fills the hero and the words sit on a panel of the brand
+  colour. No picture: the words alone; the builder's own preview frame
+  (`?edit=1`) of a modern hero shows a dashed "Your picture" box, and no
+  other preview does (Theme's preview of the published page is as visitors
+  see it). `sizes` follow the place.
+- **For every theme:** one gap for every section (`clamp(48px, 7vw,
+  96px)`, two plain sections in a row share a smaller one); a still hero
+  headline keeps no room for a second line (rotating words do:
+  `.hero-title--words`); "What we stand for" points are cards in a grid,
+  3 across at most (`--cols-n`), 2 on a tablet, 1 on a phone, and a single
+  point takes the whole row; a page whose first section draws a heading
+  that is its title has no title band — that heading is the `h1`, the
+  page's description still goes to search and shares (so `/news` has one
+  heading); a first section that draws no heading (a list of questions
+  with none written yet, a membership section with no membership) keeps
+  the title band; news
+  cards: the picture on top, the title is the card's one link, the summary
+  cut at two lines; the legal lines at the foot (©, Authorized by, privacy,
+  "A website by …") each on its own line at 15px in the body face, drawn
+  with `!important` rules; e2e-site-render reads them in a browser under
+  every look, a campaign's own stylesheet included (a stylesheet's own
+  `!important` rule could still beat site.css's, so a new look stylesheet
+  must pass that check); the small print under forms is 15px.
+- **Theme's preview.** `POST /api/site/preview-token { pageId, live: true }`
+  signs a link to the page as published (409 if it never was). The Theme
+  screen frames it and posts `{ type: 'wa:look', theme }`;
+  `web/src/site-preview.js` draws the page again in that look (its
+  variables, faces, `data-scale` and logo) and nothing in it goes anywhere.
+- **The way back.** A theme save that changes the main site's look (not the
+  same look again, not starting or stopping following the brand) keeps the
+  look it had in `look_before` with the time; going back is a save of that
+  look, so the one left becomes the way back.
+- `scripts/wa-mock.mjs` drew this before it was built; `scripts/wa-before-after.mjs`
+  takes the same pages from two running servers (main and this branch).
 
 ## The voter guide (`server/ext/voteguide`, VG)
 

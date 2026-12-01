@@ -1,5 +1,5 @@
 // Import people — three steps, one button each: choose a CSV (or paste it),
-// match its columns to Starbase fields and check it (a dry run: nothing is
+// match its columns to base.win fields and check it (a dry run: nothing is
 // saved), then import it in chunks of 1,000 and place everyone on the map.
 // The CSV is parsed here in the browser; the server validates, dedupes against
 // people already on file (email → name+phone → name+address; a row with none
@@ -14,19 +14,22 @@ import {
 import { Link, Navigate, useOutletContext } from 'react-router-dom';
 import '../pages/gotv.css';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { matchRating, offeredCandidates, offeredCodes } from '@starbase/shared/scale';
-import { VOLUNTEER_ROLES } from '@starbase/shared/canvass';
-import { splitFirst } from '@starbase/shared/names';
-import { looksLikeContacts } from '@starbase/shared/contactsfile';
+import { matchRating, offeredCandidates, offeredCodes } from '@base-win/shared/scale';
+import { VOLUNTEER_ROLES } from '@base-win/shared/canvass';
+import { splitFirst } from '@base-win/shared/names';
+import { looksLikeContacts } from '@base-win/shared/contactsfile';
 import { apiPost, apiGet, action } from '../api.js';
+import { newClientId } from '../offline.js';
 import GeocodeButton from '../components/GeocodeButton.jsx';
 import DriveImport from '../components/DriveImport.jsx';
 import { RatingChip, useScale } from '../components/RatingButtons.jsx';
 import { invalidatePersonData, tagWord } from './People.jsx';
 import { FIELD_KEY, FIELDS_QUERY, fieldCell, useImportFields } from '../components/FieldsBits.jsx';
-import { choiceKey, guessChoice } from '@starbase/shared/fieldlists';
+import { choiceKey, guessChoice } from '@base-win/shared/fieldlists';
+import { ex } from '../brand.js';
 import './import.css';
 import '../components/voter-number.css';
+import { doorLine, splitUnit } from '@base-win/shared/units';
 
 const DESK = ['manager', 'treasurer', 'staff'];
 const CHECK_CHUNK = 2000; // server max per call
@@ -409,7 +412,9 @@ function errText(e) {
 
 const displayName = (r) => r.name || [r.first, r.middle, r.last].filter(Boolean).join(' ');
 const displayAddress = (r) =>
-  [[r.unit ? `${r.unit} –` : null, r.address].filter(Boolean).join(' '), r.city, r.postal].filter(Boolean).join(', ');
+  [r.address ? doorLine(r, 'door') : r.unit, r.city, r.postal].filter(Boolean).join(', ');
+// How many rows to read for "rows have a suite or unit written in the address".
+const SUITE_SAMPLE = 20000;
 const splitTags = (s) => String(s || '').split(/[;,|]/).map((t) => t.trim()).filter(Boolean);
 
 // Tag suggestion from the file name: "Voters List 2026.csv" → "voters-list-2026".
@@ -855,7 +860,7 @@ function ImportFlow() {
     if (own !== undefined && shown) return own;
     const exact = f.choices.find((c) => choiceKey(c) === k);
     if (exact) return exact;
-    return (shown && guessChoice(f.name, word, f.choices)) || LIST_KEEP;
+    return (shown && guessChoice(f.name, word, f.choices, fieldsQ.data?.guesses)) || LIST_KEEP;
   };
   const lists = useMemo(() => new Map(listCols.map(({ f, words }) => {
     const shown = new Set(words.slice(0, LIST_ROWS).map((w) => w.key));
@@ -881,6 +886,23 @@ function ImportFlow() {
     () => (source ? source.records.slice(0, 5).map((r) => ({ data: toRow(scale, r.cells, mapping, ratingMap, homeCol, roleMap, volCols, more), row: r.row, cells: r.cells })) : []),
     [source, mapping, scale, ratingMap, homeCol, roleMap, volCols, more],
   );
+  // Rows with a suite or a unit written inside the address ("Bsmt 10388
+  // 134 St", "1203-13450 104 Ave"): each is its own door. Only a message;
+  // what the list says stays as typed.
+  const suitesInAddress = useMemo(() => {
+    const col = mapping.indexOf('address');
+    if (!source || col < 0) return null;
+    let n = 0;
+    let example = null;
+    const rows = source.records.slice(0, SUITE_SAMPLE);
+    for (const r of rows) {
+      const a = String(r.cells[col] ?? '').trim();
+      if (!a || !splitUnit(a)) continue;
+      n += 1;
+      if (!example) example = doorLine({ address: a }, 'door');
+    }
+    return n ? { n, example, of: source.records.length > SUITE_SAMPLE ? rows.length : null } : null;
+  }, [source, mapping]);
   // Phone columns Excel cut short ("1.6047E+10"), by column: how many.
   const sciByCol = useMemo(() => {
     const out = {};
@@ -1060,7 +1082,10 @@ function ImportFlow() {
 
   // ── Import, 1,000 rows a call; each call is its own transaction ──
   const accRef = useRef(null);
+  const batchRef = useRef(null);
   const runImport = async (from = 0) => {
+    // One id for every part of this file, so the import is on record as one (Data → Imports).
+    if (from === 0 || !batchRef.current) batchRef.current = newClientId();
     if (from === 0) accRef.current = { ...ZERO, invalid: [] };
     const acc = accRef.current;
     setImp({ phase: 'running', sent: from, total, ...acc });
@@ -1068,7 +1093,7 @@ function ImportFlow() {
     try {
       for (; start < total; start += IMPORT_CHUNK) {
         const part = partAt(start, IMPORT_CHUNK);
-        const r = await apiPost('/data/import', { rows: part.map((x) => x.data), tag: tagClean || undefined, otherNumber, ...pastBody, ...asWrittenBody });
+        const r = await apiPost('/data/import', { rows: part.map((x) => x.data), tag: tagClean || undefined, otherNumber, batch: batchRef.current, ...pastBody, ...asWrittenBody });
         acc.created += r.created || 0;
         acc.merged += r.merged || 0;
         acc.unchanged += r.unchanged || 0;
@@ -1161,7 +1186,7 @@ function ImportFlow() {
                     className="input mono imp-paste__text"
                     rows={7}
                     spellCheck={false}
-                    placeholder={'Jane Doe, jane@example.com, 604-555-0101\nSam Lee, sam@example.com, 604-555-0102'}
+                    placeholder={`Jane Doe, jane@example.com, ${ex('phone.2', '555-555-0101')}\nSam Lee, sam@example.com, ${ex('phone.3', '555-555-0102')}`}
                     value={pasteText}
                     onChange={(e) => setPasteText(e.target.value)}
                   />
@@ -1462,7 +1487,7 @@ function ImportFlow() {
               </label>
               <p className="imp-hint imp-hint--sm">
                 {past
-                  ? <>Nothing here becomes today’s. Ratings, signs, voted, volunteer and donor, roles and conversations come in as tags with the year — <em>Strong support {pastOk ? pastY : '…'}</em>, <em>Voting Locke {pastOk ? pastY : '…'}</em>, <em>Lawn sign {pastOk ? pastY : '…'}</em>, <em>Voted {pastOk ? pastY : '…'}</em> — and someone already on file keeps their rating. Names, phones, emails and addresses come in as usual.</>
+                  ? <>Nothing here becomes today’s. Ratings, signs, voted, volunteer and donor, roles and conversations come in as tags with the year — <em>Strong support {pastOk ? pastY : '…'}</em>, <em>{ex('import.pastTag', 'Voting Avendrel')} {pastOk ? pastY : '…'}</em>, <em>Lawn sign {pastOk ? pastY : '…'}</em>, <em>Voted {pastOk ? pastY : '…'}</em> — and someone already on file keeps their rating. Names, phones, emails and addresses come in as usual.</>
                   : <>An old list (a past campaign’s)? Tick this and its ratings, signs and voted marks come in as tags with that year, not as today’s.</>}
               </p>
               {past && pastFieldCols.length > 0 && (
@@ -1507,6 +1532,12 @@ function ImportFlow() {
               </div>
             </Reveal>
 
+            {suitesInAddress && (
+              <p className="imp-line" role="status">
+                {suitesInAddress.of ? `Of the first ${fmtN(suitesInAddress.of)} rows, ` : ''}
+                {plural(suitesInAddress.n, 'row has', 'rows have')} a suite or unit written in the address, like <em>{suitesInAddress.example}</em>. Each will be its own door.
+              </p>
+            )}
             {hasName && preview.length > 0 && (
               <Reveal label="Preview">
                 <div className="imp-preview__scroll">

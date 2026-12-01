@@ -1,18 +1,27 @@
-// Starbase server. Hono app: /api/auth (public), /api/* (workspace-scoped),
+import './lib/adopt-old-names.js';
+// base.win server. Hono app: /api/auth (public), /api/* (workspace-scoped),
 // static web build. Exported for in-process tests via app.request().
+// The line above comes first: a setting still under its older name in
+// Render is copied into its new name before any file reads one
+// (lib/adopt-old-names.js). Then the preset: which client's own material
+// this server has, if any, is settled before anything else reads it
+// (lib/preset.js).
+import { brandKey, brandNote, presetRoutes } from './lib/preset.js';
+import { setting } from '@base-win/shared/old-names';
 import { Hono } from 'hono';
 import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { frameHosts } from './lib/demo.js';
-import { seedSample } from './lib/samplecampaign.js';
+import { seedSample, startSampleShifts } from './lib/samplecampaign.js';
 import authRoutes from './routes/auth.js';
 import apiRoutes from './routes/api.js';
 import publicRoutes from './routes/public.js';
-import { getDb, dbReachable } from './db/client.js';
+import { getDb, dbReachable, storeOf, storeRefusal } from './db/client.js';
 import { EXTENSIONS } from './ext.js';
 import { startJobRunner, stopJobRunner } from './lib/jobs.js';
+import { startDoorSweeper, stopDoorSweeper } from './lib/doors.js';
 import { staleTimeZoneData } from './lib/tzcheck.js';
 import { clockNote } from './lib/clock.js';
 import { envName, orgName } from './lib/org.js';
@@ -21,7 +30,11 @@ import { appRedirect, basePath, mountAt } from './lib/mount.js';
 import { doorKeySet } from './lib/guard.js';
 import { brandPages } from './lib/brand.js';
 import { siteGate } from './ext/site/public.js';
+import { siteDomainState, siteEnvHosts } from './ext/site/domain.js';
 import { currentBuild } from './lib/build.js';
+import { running } from './lib/running.js';
+import { currentVersion } from './lib/version.js';
+import versionRoutes from './routes/version.js';
 import { entryReadiness, ownOrigin, parseKeys } from './lib/entry.js';
 import { setupOpen, noWorkspace } from './lib/setup.js';
 import { configuredUrl } from './lib/calendar.js';
@@ -44,7 +57,7 @@ app.use('*', (c, next) => bodyLimit({
 // the email sender's delivery events come in batches (ext/mail).
 for (const e of EXTENSIONS) Object.assign(BODY_MAX, e.bodyMax || {});
 // Headers every answer carries: not framed by another site (voter data on
-// screen; the demo's frame on staging is the one exception, below), no sniffing a type, no full URLs leaking off-site. A route that
+// screen; the demo's frame, on demo and staging, is the one exception, below), no sniffing a type, no full URLs leaking off-site. A route that
 // set its own keeps it. The API's answers also name the web build this
 // server hands out (lib/build.js): a page from before a deploy sees that it
 // is older than the server, and says so.
@@ -59,7 +72,7 @@ app.use('*', async (c, next) => {
   // (frame-ancestors) and so carries no X-Frame-Options (ext/site public.js).
   const framedBy = /frame-ancestors (?!'none')/.test(h.get('Content-Security-Policy') || '');
   if (!h.has('X-Frame-Options') && !framedBy) {
-    // The demo's frame (lib/demo.js; never on production): the sites named
+    // The demo's frame (lib/demo.js; on demo and staging only): the sites named
     // may frame the app, and no other. Everywhere else, nobody may.
     const frames = frameHosts();
     const csp = h.get('Content-Security-Policy') || '';
@@ -80,8 +93,11 @@ app.use('*', async (c, next) => {
 // sign-in cookie (ext/site/public.js). Everywhere else, the site is /site/.
 app.use('*', siteGate);
 // commit: which build is live (Render sets RENDER_GIT_COMMIT), so anyone can
-// check a deploy landed — open /api/health and compare with GitHub.
-const COMMIT = String(process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || '').slice(0, 7) || null;
+// check a deploy landed — open /api/health and compare with GitHub. sha is
+// the full commit and startedAt when this process started: the release gate
+// reads both from staging (lib/running.js, GATE.md 3.1). release: the
+// newest release note this build holds, by its name, or null (lib/version.js).
+const RUNNING = running();
 // It asks the database too: a server up with its database down can't sign
 // anyone in, so it says so (503, "database": "not reachable") and the host
 // keeps the old version or restarts it.
@@ -91,9 +107,22 @@ const COMMIT = String(process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT ||
 // keys it holds (by kid), whether first-run sign-up is open, whether the
 // campaign has been made (a workspace exists: campaignMade), and whether the
 // door's key is set (never the key). Never the campaign's switch.
+// store: where the campaign is kept — "postgres" (DATABASE_URL) or
+// "embedded" (the built-in database, which on a host needs a disk).
+// brand: what the campaign starts from — base, or its preset's name.
 const publicAddress = () => {
   const raw = configuredUrl();
   try { return raw && /^https?:$/.test(new URL(raw).protocol) ? raw : null; } catch { return null; }
+};
+// This server's own address (the audience a sign-in token names) is said
+// only to a caller who asked at it: the control centre asks at the Render
+// address it saved, and checks the answer is that address. Anyone else (the
+// public address, any other name) is not told the machine's .onrender.com
+// address, which Render can never change.
+const askedAtOwn = (c) => {
+  const own = ownOrigin();
+  if (!own) return null;
+  try { return new URL(c.req.url).host.toLowerCase() === new URL(own).host ? own : null; } catch { return null; }
 };
 app.get('/api/health', async (c) => {
   const database = await dbReachable();
@@ -102,11 +131,13 @@ app.get('/api/health', async (c) => {
   const open = db ? await setupOpen(db).catch(() => null) : null;
   const made = db ? await noWorkspace(db).then((none) => !none, () => null) : null;
   return c.json({
-    ok: database, database: database ? 'ok' : 'not reachable', service: 'starbase', env: envName(), organization: orgName(), commit: COMMIT, build: currentBuild(), tzdataCurrent: !staleTimeZoneData(),
-    ownOrigin: ownOrigin(), instance, address: publicAddress(), entry: entryReadiness(),
-    platformKids: parseKeys().map((k) => k.kid), setupOpen: open, campaignMade: made, doorKey: doorKeySet(),
+    ok: database, database: database ? 'ok' : 'not reachable', service: 'base.win', env: envName(), organization: orgName(), brand: brandKey(), commit: RUNNING.commit, sha: RUNNING.sha, startedAt: RUNNING.startedAt, release: currentVersion().release?.id ?? null, build: currentBuild(), tzdataCurrent: !staleTimeZoneData(),
+    ownOrigin: askedAtOwn(c), instance, address: publicAddress(), entry: entryReadiness(),
+    platformKids: parseKeys().map((k) => k.kid), setupOpen: open, campaignMade: made, doorKey: doorKeySet(), store: storeOf(db),
   }, database ? 200 : 503);
 });
+// The version line at the foot of every screen: public, no database (routes/version.js).
+app.route('/api/version', versionRoutes);
 app.route('/api/auth', authRoutes);
 app.route('/', publicRoutes); // /u, /bu — no auth
 for (const e of EXTENSIONS) if (e.publicRoutes) app.route('/', e.publicRoutes);
@@ -115,6 +146,7 @@ app.route('/api', apiRoutes);
 // Static web build (SPA fallback to index.html for URL routing). Resolved
 // from this file, not the working directory, so any launch location works.
 const WEB_ROOT = relative(process.cwd(), fileURLToPath(new URL('../web/dist', import.meta.url))) || '.';
+app.route('/', presetRoutes); // a preset's own files at the app's addresses (its icons), only under its brand
 app.use('*', brandPages); // the app's page and manifest wear this deployment's look (lib/brand.js)
 app.use('*', serveStatic({ root: WEB_ROOT }));
 // A build file that isn't there (an older build's, asked for by a page left
@@ -126,35 +158,89 @@ app.get('/assets/*', (c) => c.text('Not found', 404, { 'Cache-Control': 'no-stor
 app.get('*', async (c, next) => appRedirect(c) || next());
 app.get('*', serveStatic({ root: WEB_ROOT, path: 'index.html' }));
 
+// Said loudly in the log when the server starts (it still starts): settings
+// that leave a hosted server half set up. One line each.
+//   - production with no BASE_PUBLIC_URL: nothing it sends can link back;
+//   - on Render, a BASE_ENV that is not "production", "staging" or "demo"
+//     (unset, or misspelled): what it is treated as (lib/envname.js);
+//   - no BASE_BRAND on a server named as a preset's campaign: it is
+//     given that preset because of its name (lib/preset.js brandNote);
+//   - a BASE_SITE_DOMAIN that isn't taken, and the unsubscribe sync
+//     still pointed at the website once base.win serves it.
+export const bootNotes = (env = process.env) => {
+  const out = [];
+  const brand = brandNote(env);
+  if (brand) out.push(brand);
+  const typed = String(setting('BASE_ENV', env) || '').trim();
+  const name = envName(env);
+  if (env.RENDER && typed !== name) {
+    out.push(`base.win: WARNING — BASE_ENV is ${typed ? `“${typed}”, which is not “production”, “staging” or “demo”` : 'not set'}: this server is treated as ${name}`
+      + ' (the demo sign-in, the sample campaign and its reset stay off). Set BASE_ENV to production, staging or demo: Render → this service → Environment.');
+  }
+  // The website's own domain (BASE_SITE_DOMAIN): one that isn't a
+  // domain, or is where the app answers, is not taken (SITE.md).
+  const domain = siteDomainState(env);
+  if (domain.problem === 'not-domain') out.push(`base.win: WARNING — BASE_SITE_DOMAIN is “${domain.raw}”, which isn’t a domain (like yourcampaign.ca): the website stays at /site/.`);
+  if (domain.problem === 'app') out.push(`base.win: WARNING — BASE_SITE_DOMAIN is ${domain.raw}, where the app itself answers, so it is not taken: the website stays at /site/. Set it to the website’s own domain (like yourcampaign.ca).`);
+  // The unsubscribe sync still pointed at the website once base.win serves it.
+  let synced = '';
+  try { synced = new URL(String(setting('BASE_WEBSITE_URL', env) || '').trim()).hostname.toLowerCase().replace(/\.+$/, ''); } catch { /* not set */ }
+  if (synced && siteEnvHosts(env).includes(synced)) {
+    out.push(`base.win: WARNING — BASE_WEBSITE_URL is ${synced}, this campaign’s own website, now on base.win: nothing is sent there. Take both settings away (BASE_WEBSITE_URL, BASE_WEBSITE_KEY): Render → this service → Environment.`);
+  }
+  if (name === 'production' && !String(setting('BASE_PUBLIC_URL', env) || '').trim()) {
+    out.push('base.win: WARNING — BASE_PUBLIC_URL is not set on a production server: emails can’t link back here (password resets, shift reminders) and Sign in with Google stays off.'
+      + ' Set it to the campaign’s public address, https://<name>.base.win.');
+  }
+  return out;
+};
+
 const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop());
 if (isMain) {
+  // On Render with no database address: say why and stop, before anything
+  // answers a request (db/client.js).
+  const refused = storeRefusal();
+  if (refused) {
+    console.error(refused);
+    process.exit(1);
+  }
+  for (const note of bootNotes()) console.warn(note);
   const port = Number(process.env.PORT) || 3200;
   // BASE_PATH=/imaginesurrey: this Ground answers under base.win/imaginesurrey
   // (lib/mount.js); unset, at the site's root.
   const base = basePath();
   const server = serve({ fetch: mountAt(app, base), port }, () => {
-    console.log(`starbase on :${port}${base ? ` at ${base}` : ''}`);
+    console.log(`base.win on :${port}${base ? ` at ${base}` : ''}`);
   });
-  // Staging's sample campaign, made once on an empty database (lib/samplecampaign.js).
-  seedSample(app).catch((e) => console.error('sample:', e));
+  // Staging's sample campaign, made once on an empty database, then its
+  // shifts kept ahead, now and every hour (lib/samplecampaign.js). Neither
+  // does anything on a client's server.
+  seedSample(app).catch((e) => console.error('sample:', e)).finally(() => startSampleShifts());
   const tz = staleTimeZoneData();
-  if (tz) console.warn(`starbase: ${tz}`);
+  if (tz) console.warn(`base.win: ${tz}`);
   const moved = clockNote();
-  if (moved) console.warn(`starbase: ${moved}`);
+  if (moved) console.warn(`base.win: ${moved}`);
   // Behind the base.win door without its key, everyone who comes through
   // the door is the door's one address to the limits per address.
   if (base && !doorKeySet()) {
-    console.warn('starbase: under base.win (BASE_PATH) but BASE_DOOR_KEY is not set (32+ characters, the same as the door’s) — everyone who comes through the door counts as one address for sign-in tries and the website’s forms');
+    console.warn('base.win: under base.win (BASE_PATH) but BASE_DOOR_KEY is not set (32+ characters, the same as the door’s) — everyone who comes through the door counts as one address for sign-in tries and the website’s forms');
   }
-  // Background jobs (ladder steps, A/B winners). STARBASE_JOBS=off disables.
-  if (process.env.STARBASE_JOBS !== 'off') {
+  // Background jobs (ladder steps, A/B winners). BASE_JOBS=off disables.
+  if (setting('BASE_JOBS') !== 'off') {
     // A database still starting (or restarting) is tried again, not a crash.
     const startJobs = () => getDb().then(
-      (db) => startJobRunner(db, { everyMs: Number(process.env.STARBASE_JOBS_EVERY_MS) || 30_000 }),
+      (db) => startJobRunner(db, { everyMs: Number(setting('BASE_JOBS_EVERY_MS')) || 30_000 }),
       (e) => { console.error(`database not reachable yet (${e.message}); trying again in 10 s`); setTimeout(startJobs, 10_000).unref?.(); },
     );
     startJobs();
   }
+  // Each door's parts (lib/doors.js): worked out after every write that
+  // touches an address, and swept in the background until none is left.
+  const startDoors = () => getDb().then(
+    (db) => startDoorSweeper(db),
+    () => { setTimeout(startDoors, 10_000).unref?.(); },
+  );
+  startDoors();
   // Today's Google counts (lib/gusage.js), read back from the database.
   getDb().then(() => startUsage(), () => {});
   // Deploys send SIGTERM: stop accepting requests, then close the database so
@@ -163,6 +249,7 @@ if (isMain) {
     console.log(`${sig}: shutting down`);
     server.close();
     stopJobRunner();
+    stopDoorSweeper();
     await flushUsage().catch(() => {});
     try { await (await getDb()).close(); } catch { /* already closed */ }
     process.exit(0);

@@ -9,7 +9,7 @@ import { freshDb, Client } from './helpers.js';
 import { getDb } from '../db/client.js';
 import { app } from '../index.js';
 import { sql as litSql } from '../ext/litdrop/sql.js';
-import { OUTCOMES } from '@starbase/shared/canvass';
+import { OUTCOMES } from '@base-win/shared/canvass';
 import { itemText } from '../../web/src/offline.js';
 
 const tag = Math.random().toString(36).slice(2, 8);
@@ -89,7 +89,7 @@ test('a replayed lit drop (same client_id) is one drop', async () => {
   const again = ok(await lit(vol, P.ben, { client_id: cid }));
   assert.equal(again.duplicate, true);
   assert.equal(again.contact.id, first.contact.id);
-  const n = (await (await getDb()).query('select count(*)::int as n from contacts where client_id = $1', [cid])).rows[0].n;
+  const n = (await (await getDb()).query('select count(*)::int as n from contacts where client_id = $1 and workspace_id = $2', [cid, ws])).rows[0].n;
   assert.equal(n, 1);
 });
 

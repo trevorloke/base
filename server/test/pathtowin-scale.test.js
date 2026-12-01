@@ -6,7 +6,7 @@
 // PATHTOWIN_PEOPLE sets a smaller list for a quick run.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 
 const PEOPLE = Number(process.env.PATHTOWIN_PEOPLE) || 300_000;
 // Generous for a slow test machine and the in-memory database (an embedded
@@ -18,10 +18,10 @@ let mgr, ws, db;
 const ok = (r) => { assert.equal(r.status, 200, JSON.stringify(r.json)?.slice(0, 300)); return r.json; };
 
 before(async () => {
-  process.env.STARBASE_PTW_CACHE_MS = '60000';
+  process.env.BASE_PTW_CACHE_MS = '60000';
   db = await freshDb();
   mgr = new Client();
-  ws = (await mgr.signup({ workspaceName: 'Path to win at scale', email: 'ptw-scale@example.org', jurisdiction: 'bc-municipal' })).json.workspace.id;
+  ws = (await mgr.signup({ workspaceName: 'Path to win at scale', email: own('ptw-scale@example.org'), jurisdiction: 'bc-municipal' })).json.workspace.id;
   // A grid over the city: 600 rows by 500 columns, two people a door; one
   // in 7 a strong yes, then 1 in 11 a lean yes, 1 in 13 undecided, 1 in 17
   // opposed (a made-up spread).
@@ -44,6 +44,10 @@ before(async () => {
       where h % 3 = 0`,
     [ws],
   );
+  // The planner's figures for the list as it now is (autovacuum's, after
+  // inserts this size): on a database a run before this one used (test:pg
+  // --twice) they would still describe that run's campaign.
+  for (const t of ['persons', 'contacts']) await db.query(`analyze ${t}`);
   // Forty turfs, eight rows of five, each a six-cornered block.
   for (let i = 0; i < 8; i += 1) {
     for (let j = 0; j < 5; j += 1) {

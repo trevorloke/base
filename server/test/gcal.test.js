@@ -67,7 +67,7 @@ beforeEach(() => {
   fake.clearKnobs(); fake.cal.reset(); fake.resetCounts();
   _resetPausesForTest(); _resetTokensForTest(); _resetGcalForTest();
   process.env.GOOGLE_TOKEN_KEY = TOKEN_KEY;
-  delete process.env.STARBASE_JOBS;
+  delete process.env.BASE_JOBS;
 });
 after(async () => {
   for (const k of Object.keys(keep)) console[k] = keep[k];
@@ -104,10 +104,10 @@ test('the switch: off by default (no link, no push); manager-only; on needs Goog
   process.env.GOOGLE_TOKEN_KEY = TOKEN_KEY;
   ok(await M.b.action('gcal.settings', { on: true }));
   assert.equal((await gcal(M)).available, true);
-  process.env.STARBASE_JOBS = 'off';
+  process.env.BASE_JOBS = 'off';
   assert.equal((await gcal(M)).why, 'jobs-off');
   assert.equal((await gcal(M)).available, false);
-  delete process.env.STARBASE_JOBS;
+  delete process.env.BASE_JOBS;
   // Connected before it was on: Keep my shifts (gcal.on) makes the link.
   assert.equal((await gcal(V)).google.connected, true);
   ok(await V.b.action('gcal.on', {}));
@@ -188,6 +188,25 @@ test('a volunteer kept out of Shifts gets the voting days only', async () => {
   await jobs();
   assert.deepEqual(titles(0), ['Advance voting', 'Election day']);
   ok(await M.b.action('permission.member.set', { user_id: V.id, grant: [], deny: [] }));
+  await jobs();
+  assert.equal(titles(0).length, 3);
+});
+
+// The voting days fall back to Path to win's election day (calendar/content.js
+// votingDays): GOTV off and no day of its own, the push still sends it.
+test('GOTV off, its election day blank, Path to win’s set: the push sends Election day on Path to win’s day', async () => {
+  ok(await M.b.action('vote.settings', { on: false, election_day: null, advance_days: [] }));
+  await jobs();
+  assert.ok(!titles(0).includes('Election day'), 'no day anywhere yet: none sent');
+  ok(await M.b.action('pathtowin.save', { election_day: '2030-10-26' }));
+  await jobs();
+  const day = eventsOf(0).filter((e) => e.summary === 'Election day');
+  assert.equal(day.length, 1, JSON.stringify(titles(0)));
+  assert.equal(day[0].start.date, '2030-10-26', 'Path to win’s day');
+  assert.ok(!titles(0).includes('Advance voting'));
+  // Back as the tests after this one expect: GOTV's own days, Path to win's blank.
+  ok(await M.b.action('pathtowin.save', { election_day: null }));
+  ok(await M.b.action('vote.settings', { election_day: '2030-10-19', advance_days: ['2030-10-14'] }));
   await jobs();
   assert.equal(titles(0).length, 3);
 });
@@ -736,7 +755,7 @@ test('with no background work: a disconnect or the switch going off leaves the l
   assert.equal((await connect(V, 0)).google, 'connected');
   await jobs();
   assert.equal((await linkRow(V.id)).state, 'ok');
-  process.env.STARBASE_JOBS = 'off';
+  process.env.BASE_JOBS = 'off';
   ok(await V.b.action('google.disconnect', { purpose: 'calendar.mine' }));
   const l = await linkRow(V.id);
   assert.equal(l.state, 'left');
@@ -746,13 +765,13 @@ test('with no background work: a disconnect or the switch going off leaves the l
   assert.equal((await db.query(`select count(*)::int as n from jobs where workspace_id = $1 and kind = 'gcal.stop' and status = 'pending'`, [M.ws])).rows[0].n, 0);
   ok(await V.b.action('gcal.stop', {}));
   assert.equal(await linkRow(V.id), null);
-  delete process.env.STARBASE_JOBS;
+  delete process.env.BASE_JOBS;
   assert.equal((await connect(V, 0)).google, 'connected');
   await jobs();
-  process.env.STARBASE_JOBS = 'off';
+  process.env.BASE_JOBS = 'off';
   ok(await M.b.action('gcal.settings', { on: false }));
   assert.equal((await linkRow(V.id)).state, 'left');
-  delete process.env.STARBASE_JOBS;
+  delete process.env.BASE_JOBS;
   ok(await V.b.action('gcal.stop', {}));
   ok(await M.b.action('gcal.settings', { on: true }));
 });

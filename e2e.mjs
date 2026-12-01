@@ -1,16 +1,17 @@
-// Starbase release E2E — one fresh Imagine Surrey workspace, end to end across
+// base.win release E2E — one fresh Imagine Surrey workspace, end to end across
 // every screen: signup → seed Surrey doors → map (rate, outcome, sign, deep
 // link, filters) → people (tags) → Calls → profile → shifts (assign +
 // notify) → outreach (newsletter, press) → public
 // pages → Today → team invite → volunteer on a phone (map, shifts, signs,
 // what they can't reach) → audit chain.
 //
-//   node server/index.js   (in-memory DB, serves web/dist)  then  node e2e.mjs
-import { chromium } from 'playwright-core';
+//   BASE_BRAND=imagine-surrey node server/index.js   (in-memory DB, serves web/dist)  then  node e2e.mjs
+import { launchChromium } from './scripts/e2e-browser.mjs';
+import { OLD_WORD } from './shared/old-names.js';
 
 const BASE = process.env.BASE || 'http://localhost:3200';
 const ADMIN = { toString() { return `${BASE}/admin`; } }; // the desk's pages live in the admin (web/src/mode.js)
-const SHOTS = process.env.SHOTS || '/tmp/starbase-shots';
+const SHOTS = process.env.SHOTS || '/tmp/base-win-shots';
 const results = [];
 const check = (name, ok, extra = '') => {
   results.push(!!ok);
@@ -38,10 +39,7 @@ const tileSvg = (z, x, y) => {
 // controls the page, every tile goes through it): a tile it can't fetch is a
 // failed tile now, and the map says when its street map isn't loading.
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });
 await ctx.route(/(?:tile\.openstreetmap\.org|basemaps\.cartocdn\.com\/light_all)\/(\d+)\/(\d+)\/(\d+)\.png/, (route) => {
   const [, z, x, y] = route.request().url().match(/\/(\d+)\/(\d+)\/(\d+)\.png/);
@@ -72,7 +70,7 @@ await page.waitForURL(/\/admin\/?$/, { timeout: 15000 });
 const me = (await api('/auth/me')).json;
 check('workspace created with slug', me.workspace.slug === 'imagine-surrey', me.workspace.slug);
 check('setup is BC municipal', me.workspace.jurisdiction === 'bc-municipal', me.workspace.jurisdiction);
-check('brand reads base.win, never Starbase', /base\.win/i.test(await text()) && !/starbase/i.test(await text()));
+check('brand reads base.win, never the older name', /base\.win/i.test(await text()) && !new RegExp(OLD_WORD, 'i').test(await text()));
 
 // ── 2. Seed Surrey doors (Newton) ──
 const P = {};

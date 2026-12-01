@@ -6,13 +6,13 @@
 // are four tabs and "More". (e2e-platform.mjs walks every desk screen for
 // the old names.)
 //
-//   STARBASE_OPEN_SIGNUP=1 STARBASE_DATA=memory PORT=4140 node server/index.js &
+//   BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory PORT=4140 node server/index.js &
 //   BASE=http://127.0.0.1:4140 SHOTS=/tmp/base node e2e-base.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 
 const BASE = process.env.BASE || 'http://localhost:3200';
-const SHOTS = process.env.SHOTS || '/tmp/starbase-base';
+const SHOTS = process.env.SHOTS || '/tmp/base-win-base';
 mkdirSync(SHOTS, { recursive: true });
 const results = [];
 const check = (name, ok, extra = '') => {
@@ -21,7 +21,7 @@ const check = (name, ok, extra = '') => {
 };
 const OLD = /\bGround\b|\bAir\b|Base Web|Starsign/;
 const tag = Math.random().toString(36).slice(2, 8);
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } });
 const page = await ctx.newPage();

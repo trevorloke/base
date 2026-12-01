@@ -1,9 +1,10 @@
 // The brand a campaign wears (lib/brand.js). Before a manager saves one
-// (Settings → Brand, ext/brand), it is the preset STARBASE_BRAND names —
-// Imagine Surrey's own in production, base.win's on staging and for any
-// other campaign, worked out as it always was when unset — and its page is
-// exactly what it was. Once saved, the saved brand is the look whatever
-// STARBASE_BRAND says: its shades go into the app's page before the
+// (Settings → Brand, ext/brand), it is the look BASE_BRAND names —
+// Imagine Surrey's own in its production, base.win's for staging and any
+// other campaign, and base.win's when unset (but for a server named exactly
+// Imagine Surrey, which keeps its own and is told to set the brand). Once
+// saved, the saved brand is the look whatever
+// BASE_BRAND says: its shades go into the app's page before the
 // stylesheets (signed out too: sign-in wears it), with its data for script,
 // its pictures asked for early, its icons, the browser's bar colours, the
 // tab's title and the name under the home-screen icon — and the manifest
@@ -17,16 +18,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { Hono } from 'hono';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own, makeFirst } from './helpers.js';
 import { brandKey, brandFor, brandHtml, brandManifest, brandPages, campaignBrand, forgetBrand, learnName } from '../lib/brand.js';
 import { emailBody, blastHtml } from '../ext/abtests/send.js';
-import { BRANDS } from '@starbase/shared/brand';
-import { lookCss } from '@starbase/shared/brand-look';
-import { contrast } from '@starbase/shared/site/theme';
+import { presetFor } from '../lib/preset.js';
+// base.win's own look, and Imagine Surrey's from its preset.
+import { BRANDS as OWN } from '@base-win/shared/brand';
+const BRANDS = { ...OWN, 'imagine-surrey': presetFor('imagine-surrey').brand };
+import { lookCss } from '@base-win/shared/brand-look';
+import { contrast } from '@base-win/shared/site/theme';
 import { rewriters } from '../lib/mount.js';
 import { png, webp, dataUrl } from './brand-images.js';
 
-const ENV = ['STARBASE_BRAND', 'STARBASE_ENV', 'STARBASE_ORG_NAME'];
+const ENV = ['BASE_BRAND', 'BASE_ENV', 'BASE_ORG_NAME'];
 const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
 const setEnv = (v) => { for (const k of ENV) { if (v[k] === undefined) delete process.env[k]; else process.env[k] = v[k]; } };
 after(() => setEnv(saved));
@@ -46,28 +50,28 @@ const SAVED = {
   icons: { i192: ID(4), i512: ID(5), maskable: ID(6), touch: ID(7) },
 };
 
-test('unset, the look is worked out: production keeps Imagine Surrey’s; staging and other campaigns get Base’s', () => {
-  setEnv({ STARBASE_ENV: 'production', STARBASE_ORG_NAME: 'Imagine Surrey' });
-  assert.equal(brandKey(), 'imagine-surrey', 'production as it is on Render today');
-  setEnv({ STARBASE_ENV: 'production', STARBASE_ORG_NAME: '  imagine   SURREY ' });
-  assert.equal(brandKey(), 'imagine-surrey', 'any spacing or case');
-  setEnv({ STARBASE_ENV: 'production' });
-  assert.equal(brandKey(), 'imagine-surrey', 'no name at all: as before');
+test('unset, the look is base.win’s: only a server named exactly Imagine Surrey keeps its own; staging and other campaigns get Base’s', () => {
+  setEnv({ BASE_ENV: 'production', BASE_ORG_NAME: 'Imagine Surrey' });
+  assert.equal(brandKey(), 'imagine-surrey', 'production as it is on Render today, should its brand line go missing');
+  setEnv({ BASE_ENV: 'production', BASE_ORG_NAME: '  imagine   SURREY ' });
+  assert.equal(brandKey(), 'base', 'another spelling of the name is not the name');
+  setEnv({ BASE_ENV: 'production' });
+  assert.equal(brandKey(), 'base', 'no name at all: nobody’s');
   setEnv({});
-  assert.equal(brandKey(), 'imagine-surrey', 'local and tests: as before');
-  setEnv({ STARBASE_ENV: 'staging', STARBASE_ORG_NAME: 'Imagine Surrey' });
+  assert.equal(brandKey(), 'base', 'local, nothing set: nobody’s');
+  setEnv({ BASE_ENV: 'staging', BASE_ORG_NAME: 'Imagine Surrey' });
   assert.equal(brandKey(), 'base', 'staging is generic even before its new settings arrive');
-  setEnv({ STARBASE_ENV: 'production', STARBASE_ORG_NAME: 'Another Campaign' });
+  setEnv({ BASE_ENV: 'production', BASE_ORG_NAME: 'Another Campaign' });
   assert.equal(brandKey(), 'base', 'another client');
-  setEnv({ STARBASE_BRAND: 'base', STARBASE_ENV: 'production', STARBASE_ORG_NAME: 'Imagine Surrey' });
+  setEnv({ BASE_BRAND: 'base', BASE_ENV: 'production', BASE_ORG_NAME: 'Imagine Surrey' });
   assert.equal(brandKey(), 'base', 'set, it is what it says');
-  setEnv({ STARBASE_BRAND: 'Imagine-Surrey', STARBASE_ENV: 'staging' });
+  setEnv({ BASE_BRAND: 'Imagine-Surrey', BASE_ENV: 'staging' });
   assert.equal(brandKey(), 'imagine-surrey');
-  setEnv({ STARBASE_BRAND: 'purple', STARBASE_ENV: 'staging' });
-  assert.equal(brandKey(), 'base', 'a bad value is worked out as unset');
+  setEnv({ BASE_BRAND: 'purple', BASE_ENV: 'staging' });
+  assert.equal(brandKey(), 'base', 'a bad value is read as unset');
 });
 
-test('unset: the preset’s page, as before — base.win’s is the page as built; Imagine Surrey’s carries its shades and wordmark', () => {
+test('nothing saved: base.win’s page is the page as built; Imagine Surrey’s carries its shades, its wordmark and its own words', () => {
   // Settings with no brand: the preset, whatever else they hold.
   assert.equal(brandFor({ permissions: {} }, 'base'), brandFor(undefined, 'base'));
   const base = brandHtml(INDEX, brandFor({}, 'base'));
@@ -77,7 +81,16 @@ test('unset: the preset’s page, as before — base.win’s is the page as buil
   assert.match(is, /<html lang="en" data-brand="imagine-surrey">/);
   assert.match(blockOf(is), /--accent:#003979;[^]*--second:#ffc72c;[^]*@media \(prefers-color-scheme:dark\)/);
   assert.ok(is.indexOf('<style id="brand">') < is.indexOf('<link rel="stylesheet"'), 'before the first stylesheet');
-  assert.equal(dataOf(is), null, 'a preset is known to the app by its mark alone');
+  // What is Imagine Surrey's own reaches the app in its page, never in the
+  // built files every campaign shares.
+  const sent = dataOf(is);
+  assert.deepEqual([sent.key, sent.saved, sent.color, sent.second, sent.learn, sent.shortName, sent.logo, sent.logoDark],
+    ['imagine-surrey', false, '#003979', '#ffc72c', 'ImagineU', 'base.win', '/site-assets/imagine-surrey/logo.webp', '/site-assets/imagine-surrey/logo-light.png']);
+  assert.deepEqual([sent.sitePlaceholder, sent.sampleLede, sent.startWord, sent.flag, sent.learnAliases, sent.features],
+    ['https://imaginesurrey.ca', 'Try it with 52 made-up Surrey voters.', 'Imagine Surrey’s look', '#ffc72c', ['/imagineu'], ['membership', 'sample']]);
+  assert.deepEqual(sent.map, { centre: [49.1913, -122.849], zoom: 12, bounds: [[49.0, -122.93], [49.22, -122.68]] });
+  assert.equal(sent.examples['turf.name'], 'e.g. Fleetwood East');
+  assert.ok(is.indexOf('<script id="brand-data">') < is.indexOf('<script type="module"'), 'before the app’s script');
   assert.match(is, /<link rel="icon" href="\/star.png" type="image\/png" \/>/);
   assert.match(is, /<link rel="preload" as="image" href="\/site-assets\/imagine-surrey\/logo\.webp" data-brand media="\(prefers-color-scheme: light\)" \/>/);
   assert.match(is, /<link rel="preload" as="image" href="\/site-assets\/imagine-surrey\/logo-light\.png" data-brand media="\(prefers-color-scheme: dark\)" \/>/);
@@ -209,8 +222,9 @@ let db, mgr, vol;
 before(async () => {
   db = await freshDb();
   mgr = new Client();
-  await mgr.signup({ workspaceName: 'Riverside Forward', jurisdiction: 'bc-municipal' });
-  const inv = await mgr.action('member.invite', { email: 'brand.vol@example.org', role: 'volunteer' });
+  const ws = (await mgr.signup({ workspaceName: 'Riverside Forward', jurisdiction: 'bc-municipal' })).json.workspace.id;
+  await makeFirst(db, ws); // the server's own campaign: its brand is the signed-out pages'
+  const inv = await mgr.action('member.invite', { email: own('brand.vol@example.org'), role: 'volunteer' });
   vol = new Client();
   await vol.post('/api/auth/join', { token: inv.json.joinUrl.split('/join/')[1], name: 'Vol Example', password: 'vol-pass-123' });
 });
@@ -229,8 +243,8 @@ const pages = () => {
 };
 const uploaded = async (kind, buf, type) => { const r = await mgr.action('brand.picture', { kind, data: dataUrl(buf, type) }); assert.equal(r.status, 200, JSON.stringify(r.json)); return r.json.picture.id; };
 
-test('on the way out, signed out: the preset until a manager saves; the saved brand at once after, whatever STARBASE_BRAND says', async () => {
-  setEnv({ STARBASE_BRAND: 'base' });
+test('on the way out, signed out: the preset until a manager saves; the saved brand at once after, whatever BASE_BRAND says', async () => {
+  setEnv({ BASE_BRAND: 'base' });
   forgetBrand();
   const app = pages();
   const first = await app.request('/');
@@ -250,8 +264,8 @@ test('on the way out, signed out: the preset until a manager saves; the saved br
   assert.deepEqual([man.short_name, man.theme_color], ['Riverside', '#0b0b0d'], 'a dark sidebar: the bar is its ground');
   assert.equal((await campaignBrand()).saved, true);
 
-  // STARBASE_BRAND only chooses where a campaign starts.
-  setEnv({ STARBASE_BRAND: 'imagine-surrey' });
+  // BASE_BRAND only chooses where a campaign starts.
+  setEnv({ BASE_BRAND: 'imagine-surrey' });
   forgetBrand();
   assert.match(blockOf(await (await app.request('/')).text()), /--accent:#d81b1e;/);
 
@@ -267,7 +281,7 @@ test('on the way out, signed out: the preset until a manager saves; the saved br
   const back = await (await app.request('/')).text();
   assert.match(back, /data-brand="imagine-surrey"/);
   assert.match(blockOf(back), /--accent:#003979;/);
-  assert.equal(dataOf(back), null);
+  assert.deepEqual([dataOf(back).saved, dataOf(back).logo], [false, '/site-assets/imagine-surrey/logo.webp'], 'nothing saved: the look it started in, with its own logo');
 
   // Only the app's own page and the manifest are touched.
   assert.deepEqual(await (await app.request('/api/x')).json(), { html: '<html lang="en">' });
@@ -275,7 +289,7 @@ test('on the way out, signed out: the preset until a manager saves; the saved br
 });
 
 test('a save while the brand is being read: the next page reads afresh; a database slow to answer gets the brand last seen', async () => {
-  setEnv({ STARBASE_BRAND: 'base' });
+  setEnv({ BASE_BRAND: 'base' });
   const READ = /^select settings from workspaces order by/;
   const query = db.query;
   assert.equal((await mgr.action('brand.save', { color: '#0f766e' })).status, 200);
@@ -307,14 +321,14 @@ test('a save while the brand is being read: the next page reads afresh; a databa
 });
 
 test('training is called what the campaign calls it: Permissions, the public lessons', async () => {
-  setEnv({ STARBASE_BRAND: 'base' });
+  setEnv({ BASE_BRAND: 'base' });
   assert.equal(learnName({}), 'Training');
   const label = async () => (await mgr.get('/api/admin/permissions')).json.areas.find((a) => a.key === 'learn').label;
   assert.equal(await label(), 'Training');
-  setEnv({ STARBASE_BRAND: 'imagine-surrey' });
+  setEnv({ BASE_BRAND: 'imagine-surrey' });
   assert.equal(await label(), 'ImagineU', 'unsaved: the preset’s');
   assert.equal((await mgr.action('brand.save', { color: '#003979', learn: 'Volunteer school' })).status, 200);
-  setEnv({ STARBASE_BRAND: 'base' });
+  setEnv({ BASE_BRAND: 'base' });
   assert.equal(await label(), 'Volunteer school', 'saved: the campaign’s, whatever the preset');
   const slug = (await mgr.get('/api/auth/me')).json.workspace.slug;
   const html = await (await (await import('../index.js')).app.request(`/learn/${slug}`)).text();
@@ -323,9 +337,9 @@ test('training is called what the campaign calls it: Permissions, the public les
 });
 
 test('an email’s links take the brand’s colour, as words that read; the logo heads it only when asked, as a picture mail apps draw', async () => {
-  setEnv({ STARBASE_BRAND: 'base' });
+  setEnv({ BASE_BRAND: 'base' });
   assert.match(emailBody('See [the plan](https://example.org/plan)'), /style="color:#4f46e5"/, 'unsaved: the preset’s');
-  setEnv({ STARBASE_BRAND: 'imagine-surrey' });
+  setEnv({ BASE_BRAND: 'imagine-surrey' });
   assert.match(emailBody('See https://example.org/plan'), /style="color:#003979"/);
   const ctx = (brand) => ({ publicUrl: 'https://riverside.example', workspace: { name: 'Riverside & Co', settings: { brand } } });
   const linkIn = (html) => /<a href="[^"]*" style="color:(#[0-9a-f]{6})"/.exec(html)[1];
@@ -357,7 +371,7 @@ test('a saved logo is served to anyone at its /brand and /media addresses (sign-
 });
 
 test('the app’s public pages wear the campaign’s brand: unsubscribe, a receipt, a ladder’s unsubscribe, public lessons', async () => {
-  setEnv({ STARBASE_BRAND: 'base' });
+  setEnv({ BASE_BRAND: 'base' });
   const logo = await uploaded('logo', png(640, 128));
   const dark = await uploaded('logoDark', webp(640, 128), 'image/webp');
   const saved = await mgr.action('brand.save', { color: '#d81b1e', heading: 'barlow-condensed', corners: 'square', logo: { id: logo }, logo_dark: { id: dark } });

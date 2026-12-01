@@ -17,7 +17,7 @@ const helpers = await import('./site-helpers.js');
 const { send, ok, campaign, member, personBy } = helpers;
 // React's text joins (<!-- -->) out, so a line reads as people see it.
 const hit = async (...a) => { const r = await helpers.hit(...a); return { ...r, text: r.text.replace(/<!-- -->/g, '') }; };
-const { Client } = await import('./helpers.js');
+const { Client, freshDb, fromNothing } = await import('./helpers.js');
 const { forgetDomains } = await import('../ext/site/store.js');
 
 const MAIN = 'main.example.org';
@@ -35,6 +35,9 @@ const saveOrg = async (patch) => {
 const count = (s, re) => (s.match(re) || []).length;
 
 before(async () => {
+  // The server's websites and the domains they hold are the server's: from nothing on a database a run before this one used
+  // (test:pg --twice; helpers.js fromNothing).
+  await fromNothing(await freshDb());
   ({ db, mgr, ws } = await campaign(ORG));
   settings = ok(await mgr.get('/api/site')).settings;
   ok(await act(mgr, 'site.settings.save', { domains: [MAIN], org: { ...settings.org, name: ORG, shortName: '' } }));

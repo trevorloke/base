@@ -26,13 +26,18 @@
 //
 //   node e2e-callhub.mjs     (starts its own server on :4980 and the stand-in on :4981;
 //                             PORT=… to move them; SHOTS=… for the screenshots)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { startFakeCallHub } from './server/test/fake-callhub.js';
+import { bothNames } from './shared/old-names.js';
+
+// The fixtures here are Imagine Surrey's, so the server runs as its production
+// does (render.yaml sets this brand); a brand set by hand is left as set.
+if (bothNames('BASE_BRAND').every((k) => process.env[k] === undefined)) process.env.BASE_BRAND = 'imagine-surrey';
 
 const PORT = Number(process.env.PORT) || 4980;
-const SHOTS = process.env.SHOTS || '/tmp/starbase-callhub';
+const SHOTS = process.env.SHOTS || '/tmp/base-win-callhub';
 mkdirSync(SHOTS, { recursive: true });
 const KEY = 'e2e-callhub-key-not-a-real-one';
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -40,15 +45,15 @@ const ADMIN = `${BASE}/admin`;
 
 const fake = await startFakeCallHub({ port: PORT + 1, apiKey: KEY });
 const env = {
-  ...process.env, STARBASE_OPEN_SIGNUP: '1', STARBASE_DATA: 'memory', PORT: String(PORT),
-  CALLHUB_API_KEY: KEY, CALLHUB_API_BASE: fake.url, STARBASE_PUBLIC_URL: BASE, STARBASE_JOBS_EVERY_MS: '1000',
+  ...process.env, BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory', PORT: String(PORT),
+  CALLHUB_API_KEY: KEY, CALLHUB_API_BASE: fake.url, BASE_PUBLIC_URL: BASE, BASE_JOBS_EVERY_MS: '1000',
 };
-for (const k of ['STARBASE_JOBS', 'BASE_PATH', 'SITE_HOSTS']) delete env[k];
+for (const k of ['BASE_JOBS', 'BASE_PATH', 'SITE_HOSTS'].flatMap(bothNames)) delete env[k];
 const server = spawn(process.execPath, ['server/index.js'], { env, stdio: ['ignore', 'pipe', 'inherit'] });
 process.on('exit', () => { server.kill(); });
 await new Promise((resolve, reject) => {
   const t = setTimeout(() => reject(new Error('server did not start')), 30000);
-  server.stdout.on('data', (b) => { if (/starbase on :/.test(String(b))) { clearTimeout(t); resolve(); } });
+  server.stdout.on('data', (b) => { if (/base\.win on :/.test(String(b))) { clearTimeout(t); resolve(); } });
   server.on('exit', (code) => reject(new Error(`server exited ${code}`)));
 });
 
@@ -59,7 +64,7 @@ const check = (name, ok, extra = '') => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tag = Math.random().toString(36).slice(2, 8);
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const text = async (p, sel = 'main') => ((await p.innerText(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
 // What the page measures: sideways scroll, yellow buttons, the smallest thing to tap inside `sel`.

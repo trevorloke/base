@@ -1,6 +1,7 @@
 // The texting rules, in one place so the server and the tests agree:
 // phone numbers, opt-out keywords, the first text's footer, quiet hours.
 // No database, no network.
+import { otherStop, otherAsksStop, foldReply } from '../../../shared/i18n/stopwords.js';
 
 export const NO_TEXT_TAG = 'do-not-text';
 export const NO_CONTACT_TAG = 'do-not-contact';
@@ -65,6 +66,11 @@ export const keywordOf = (body) => {
   const w = plainWords(body);
   if (STOP_WORDS.has(w)) return 'stop';
   if (START_WORDS.has(w)) return 'start';
+  // Every other language's stop words, and English typed on another
+  // keyboard ("ＳＴＯＰ", "Stöp") — asked only when the English words find
+  // nothing, so they only ever add opt-outs; none opts a number back in
+  // (shared/i18n/stopwords.js).
+  if (otherStop(body) || STOP_WORDS.has(foldReply(body))) return 'stop';
   return null;
 };
 // A reply that isn't only a keyword but has a stop or unsubscribe word in it
@@ -72,7 +78,7 @@ export const keywordOf = (body) => {
 // with a one-tap "Opt out this number" — a person decides, since "Stop by the
 // office?" has the word too.
 const ASKS_STOP = /\b(STOP|STOPALL|UNSUBSCRIBE|UNSUB|OPT ?OUT|REMOVE ME|TAKE ME OFF|(DON'?T|DO NOT|NEVER) (TEXT|MESSAGE|CONTACT|CALL)|NO MORE (TEXTS?|MESSAGES?))\b/;
-export const asksToStop = (body) => keywordOf(body) == null && ASKS_STOP.test(plainWords(body));
+export const asksToStop = (body) => keywordOf(body) == null && (ASKS_STOP.test(plainWords(body)) || otherAsksStop(body));
 export const ASKS_STOP_KEYWORD = 'asks_stop';
 
 // The first text in a conversation names the campaign and ends with the
@@ -82,6 +88,17 @@ export const namesCampaign = (body, campaign) =>
   String(body || '').toLowerCase().includes(String(campaign || '').trim().toLowerCase());
 export const endsWithFooter = (body) => /reply stop to opt out\.?\s*$/i.test(String(body || ''));
 export const withFooter = (body) => (endsWithFooter(body) ? String(body).trim() : `${String(body).trim()}\n${FOOTER}`);
+// "Authorized by …" (shared/site/authorized.js authorizedLine, a text
+// channel): on its own line(s) before the opt-out line. A STOP line already
+// typed at the end comes off first (withFooter puts it back, once), and a
+// line already in the words is never added again. Not included: as typed.
+export const withAuthorized = (body, a) => {
+  const words = String(body ?? '').trim();
+  if (!a?.include || !a.en) return words;
+  const bare = endsWithFooter(words) ? words.replace(/\s*reply stop to opt out\.?\s*$/i, '').trim() : words;
+  const lines = [a.en, a.local?.text].filter((l) => l && !bare.includes(l));
+  return lines.length ? `${bare}\n${lines.join('\n')}` : bare;
+};
 export const hasBlanks = (body) => /\{\{[^}]*\}\}/.test(String(body || ''));
 
 // Quiet hours: texts and campaign calls go only inside [from, until), in

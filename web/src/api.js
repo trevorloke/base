@@ -1,7 +1,8 @@
 // Thin fetch layer over the v2 API. Cookie session auth; money is always
 // integer cents on the wire and dollars on screen.
-import { NS, at } from './base.js';
+import { NS, OLD_NS, at } from './base.js';
 import { sawServerBuild } from './build.js';
+import { sawPeopleDeleted, sawLeftOut } from './peopleDeleted.js';
 
 export class ApiError extends Error {
   constructor(status, message, body = {}) {
@@ -20,6 +21,10 @@ async function handle(res) {
   // Which web build the server hands out now: a page from before a deploy
   // learns here that it is the older one (build.js).
   sawServerBuild(res.headers.get('X-Build'));
+  // The campaign deleted people since this phone last heard: its kept copies go (peopleDeleted.js).
+  sawPeopleDeleted(res.headers.get('X-People-Deleted-At'));
+  // A change that named several people went on without the ones since deleted.
+  sawLeftOut(res.headers.get('X-Deleted-Left-Out'));
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && body.two_step === 'set_up' && typeof window !== 'undefined') window.dispatchEvent(new Event(TWO_STEP_EVENT));
@@ -69,6 +74,11 @@ export const apiPost = (path, body) =>
 // campaign, role — no voter data), or null. The app opens on it when the
 // server can't be reached, so what's kept and saved here stays reachable.
 export const ME_KEY = `${NS}me:v1`;
+// Sign-out and a lapsed sign-in forget it, and one the older app saved under
+// its name (a phone rolled back and forward), so it never opens as them.
+export const forgetSavedSignIn = () => {
+  for (const k of [ME_KEY, `${OLD_NS}me:v1`]) { try { localStorage.removeItem(k); } catch { /* storage blocked */ } }
+};
 export const savedSignIn = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(ME_KEY) || 'null');

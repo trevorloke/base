@@ -15,11 +15,13 @@ import { Link, useParams, useOutletContext, useNavigate, useLocation } from 'rea
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   VOLUNTEER_ROLES, SUGGESTED_TAGS,
-  SIGN_KINDS, SIGN_STATUSES, DONOR_TIERS,
-} from '@starbase/shared/canvass';
-import { ratingByCode } from '@starbase/shared/scale';
-import { SLATES as FALLBACK_SLATES, slateLabel } from '@starbase/shared/canvass';
-import { placeLabel } from '@starbase/shared/shiftkinds';
+  SIGN_KINDS, SIGN_STATUSES,
+} from '@base-win/shared/canvass';
+import { ex } from '../brand.js';
+import { NS } from '../base.js';
+import { ratingByCode } from '@base-win/shared/scale';
+import { SLATES as FALLBACK_SLATES, slateLabel } from '@base-win/shared/canvass';
+import { placeLabel } from '@base-win/shared/shiftkinds';
 import { whenText, zoneOf } from '../components/shiftTime.js';
 import RatingButtons, { OUTCOMES, OutcomeButtons, RatingChip, focusRating, ratingSay, ratingText, useScale } from '../components/RatingButtons.jsx';
 import SurveyQuestions, { PersonAnswers, answersTail, usePersonAnswers, useSurvey } from '../components/SurveyQuestions.jsx';
@@ -34,6 +36,8 @@ import {
   canDesk, invalidatePersonData, isDnc, noCalls, tagWord, noSignal,
 } from './People.jsx';
 import QuickDetails from '../components/QuickDetails.jsx';
+import { UnitSuggestions } from '../components/people.js';
+import { doorLine } from '@base-win/shared/units';
 import './people.css';
 import {
   TextingPersonLink, callsCard, noTexts, textingOn, useTextingPerson, useTextingStatus,
@@ -50,15 +54,21 @@ import { useGoogleReturn } from '../components/GoogleConnect.jsx';
 import { connectWords } from '../components/gmailWords.js';
 import MovePanel from '../components/MovePanel.jsx';
 import ProfileMove, { addressWords } from '../components/ProfileMove.jsx';
+import { DeletePersonLine } from '../components/DeletePeople.jsx';
 
+// The donor chip. Every campaign has these two; a tier with a name of its
+// own is a campaign's, and comes from its server with its label and its rank
+// (donor.label, donor.rank: 0 the highest). A page kept from before the
+// server sent them has a tier with no label: no chip until it is read again.
 const TIER_LABEL = {
-  superstar: DONOR_TIERS.superstar.label,
-  star: DONOR_TIERS.star.label,
   monthly: 'Monthly donor',
   'one-time': 'Donor',
 };
-// Ink, not yellow: the brand yellow is only ever the screen's one primary button.
-const TIER_CLASS = { superstar: 'chip pf-tier pf-tier--super', star: 'chip pf-tier', monthly: 'chip chip-ok', 'one-time': 'chip' };
+const tierWord = (donor) => (donor?.tier ? TIER_LABEL[donor.tier] || donor.label || null : null);
+// Ink, not yellow: the brand yellow is only ever the screen's one primary
+// button. A named tier: the highest filled, any other outlined.
+const TIER_CLASS = { monthly: 'chip chip-ok', 'one-time': 'chip' };
+const tierClass = (donor) => TIER_CLASS[donor.tier] || (donor.rank === 0 ? 'chip pf-tier pf-tier--super' : 'chip pf-tier');
 
 const OUTCOME_LABEL = {
   contacted: 'Talked', no_answer: 'No answer', refused: 'Refused', moved: 'Moved', inaccessible: 'No access',
@@ -69,14 +79,14 @@ const CHANNEL_LABEL = { door: 'Door', phone: 'Phone', text: 'Text', in_person: '
 // Email is logged at the desk only, and only as Talked, No answer or Refused
 // (an email reaches no door: Moved and No access aren't its to say).
 const EMAIL_OUTCOMES = OUTCOMES.filter((o) => o.code === 'no_answer' || o.code === 'refused');
-// "Rated 2 · Lean yes", "Rated 4 · Locke" or "No answer" — the field's own words.
+// "Rated 2 · Lean yes", "Rated 4 · Brindlemoor" or "No answer" — the field's own words.
 const contactWord = (scale, c) => (c.rating ? `Rated ${ratingText(scale, c.rating)}` : OUTCOME_LABEL[c.outcome] || c.outcome);
 
 // How this person is being reached (Door · Phone · Text), per person, kept for
 // this tab: a phone may reload the page after the dialer or messages app.
 // Until one is picked: Door — except at a desk computer (no dialer), for
 // someone with a phone and no door on the map, where it is a phone call.
-const CHANNEL_KEY = 'starbase.person.channel';
+const CHANNEL_KEY = `${NS}person.channel`;
 const readChannels = () => {
   try { return JSON.parse(sessionStorage.getItem(CHANNEL_KEY) || '{}') || {}; } catch { return {}; }
 };
@@ -133,7 +143,7 @@ function BackLink({ desk, className = 'eyebrow pf-back' }) {
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from;
-  const inApp = location.key !== 'default'; // opened from another Starbase screen
+  const inApp = location.key !== 'default'; // opened from another base.win screen
   if (from?.to) {
     return inApp
       ? <button type="button" className={className} onClick={() => navigate(-1)}>← {from.label || 'Back'}</button>
@@ -157,7 +167,7 @@ function Header({ person, donor, me, desk, onLog, onEmail, emailing = false, con
   const canText = Boolean(person.phone) && !noTexts(person) && !txPerson.data?.opted_out;
   const scale = useScale();
   const r = ratingByCode(scale, person.rating);
-  const named = r?.band === 'opposed' && r.code !== '4'; // "4 · Locke" says it all
+  const named = r?.band === 'opposed' && r.code !== '4'; // "4 · Brindlemoor" says it all
   // The date of the rating only when no contact says it below.
   const when = contacted ? '' : fmtShort(person.rated_at);
   const email = desk && person.email; // volunteers phone and knock; email is desk work
@@ -175,7 +185,7 @@ function Header({ person, donor, me, desk, onLog, onEmail, emailing = false, con
   const located = person.lat != null && person.lng != null;
   // The donor tier chip already says Donor: the level chip never repeats it
   // ("Donor · Volunteer" → "Volunteer"; just "Donor" → no level chip).
-  const tierShown = Boolean(donor?.tier && TIER_LABEL[donor.tier]);
+  const tierShown = Boolean(tierWord(donor));
   const shownLevel = level && tierShown && level.code === 'doer'
     ? { ...level, label: level.label.split(' · ').filter((w) => w !== 'Donor').join(' · ') }
     : level;
@@ -207,8 +217,8 @@ function Header({ person, donor, me, desk, onLog, onEmail, emailing = false, con
         <KnowMeChip person={person} me={me} />
         {/* donor is null for volunteers (the server hides money from them) */}
         {tierShown && (
-          <span className={TIER_CLASS[donor.tier]} title={`${fmtMoney(donor.yearCents)} this year${Number(donor.monthlyCents) ? ` · ${fmtMoney(donor.monthlyCents)}/mo` : ''}`}>
-            {TIER_LABEL[donor.tier]}
+          <span className={tierClass(donor)} title={`${fmtMoney(donor.yearCents)} this year${Number(donor.monthlyCents) ? ` · ${fmtMoney(donor.monthlyCents)}/mo` : ''}`}>
+            {tierWord(donor)}
           </span>
         )}
       </div>
@@ -519,7 +529,8 @@ function EditDetailsForm({ person, refresh, onClose, focus = 'name' }) {
         </div>
         <div className="field" style={{ flex: '0 1 90px' }}>
           <label htmlFor="ed-unit">Unit</label>
-          <input id="ed-unit" className="input" maxLength={40} value={form.unit} onChange={set('unit')} />
+          <input id="ed-unit" className="input" maxLength={40} list="ed-unit-words" value={form.unit} onChange={set('unit')} />
+          <UnitSuggestions id="ed-unit-words" />
         </div>
       </div>
       <div className="form-row">
@@ -543,15 +554,17 @@ function EditDetailsForm({ person, refresh, onClose, focus = 'name' }) {
 
 // editing: null, or the field the form opens on (the header's Edit, a tap on
 // a line, or "Edit details" — the page holds it so the header can open it).
-function Details({ person, household, refresh, desk, me, editing, setEditing, move = null }) {
+function Details({ person, household, atHouse = [], refresh, desk, me, editing, setEditing, move = null }) {
   const [saved, setSaved] = useState(null);
   // The number dials from your own phone only when calls through the campaign are off.
   const ownDialler = textingOn(useTextingStatus(me)).voice === false;
   if (desk && editing) {
     return <EditDetailsForm key={editing} person={person} refresh={refresh} focus={editing} onClose={(said) => { setEditing(null); setSaved(said || null); }} />;
   }
+  // "Basement suite · 10388 134 St": at a house with suites its words are
+  // the house's ("Suite B"), as the map and the walk list say them.
   const addr = [
-    [person.address, person.unit ? `#${person.unit}` : null].filter(Boolean).join(' '),
+    person.address ? doorLine(person, atHouse.length ? 'house' : 'door') : '',
     [person.city, person.postal].filter(Boolean).join('  '),
   ].filter(Boolean);
   const none = <span className="muted">—</span>;
@@ -617,6 +630,21 @@ function Details({ person, household, refresh, desk, me, editing, setEditing, mo
               </ul>
             )}
         </>
+      )}
+      {/* The other doors at this house (a main door and its suites): each
+          its own door, its first person one tap away. */}
+      {person.address && atHouse.length > 0 && (
+        <p className="pf-athouse">
+          Also at this house:{' '}
+          {atHouse.map((h, i) => (
+            <span key={`${h.unit}:${h.first_id || i}`}>
+              {i > 0 && ' · '}
+              {h.first_id
+                ? <Link to={`/people/${h.first_id}`}>{h.unit_words} ({h.people} {h.people === 1 ? 'person' : 'people'})</Link>
+                : <span>{h.unit_words} (nobody on file)</span>}
+            </span>
+          ))}
+        </p>
       )}
 
       {/* About the person, not the phone: its own row at the end of Details. */}
@@ -688,6 +716,9 @@ function Roles({ person, roles, refresh, desk }) {
   const [detail, setDetail] = useState('');
   const act = useAction(refresh, { needsSignal: true });
   const def = VOLUNTEER_ROLES.find((r) => r.code === role);
+  // What the second box asks for. One role's is an example of places, which
+  // a campaign with its own set-up words its own way (brand.js ex).
+  const hint = def?.code === 'community_committee' ? ex('role.community', def.detail) : def?.detail;
   const label = (code) => VOLUNTEER_ROLES.find((r) => r.code === code)?.label || code;
 
   const add = async (e) => {
@@ -723,10 +754,10 @@ function Roles({ person, roles, refresh, desk }) {
               {VOLUNTEER_ROLES.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
             </select>
           </div>
-          {def?.detail && (
+          {hint && (
             <div className="field">
-              <label htmlFor="role-detail">{def.detail}</label>
-              <input id="role-detail" className="input" maxLength={200} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder={def.detail} />
+              <label htmlFor="role-detail">{hint}</label>
+              <input id="role-detail" className="input" maxLength={200} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder={hint} />
             </div>
           )}
           <button type="submit" className="btn pp-btn" disabled={!role || act.busy}>Add</button>
@@ -964,7 +995,7 @@ export default function Person() {
     const gone = profile.error?.status === 404 || (!profile.isError && !profile.data?.person);
     return (
       <div className="pp-empty">
-        <p>{gone ? 'No one here — they may have been removed.' : noAnswer(profile.error) ? 'No answer — check your signal' : profile.error.message}</p>
+        <p>{profile.error?.status === 410 ? 'This person was deleted.' : gone ? 'No one here — they may have been removed.' : noAnswer(profile.error) ? 'No answer — check your signal' : profile.error.message}</p>
         {profile.error?.body?.merged_into && (
           <Link className="btn btn-primary pp-btn" to={`/people/${profile.error.body.merged_into}`} replace>Merged — open their record</Link>
         )}
@@ -1027,7 +1058,7 @@ export default function Person() {
 
       <div className="pf-sections">
         <Section title="Details" open={!!open.details} onToggle={toggle('details')}>
-          <Details person={person} household={household} refresh={refresh} desk={desk} me={me} editing={editing} setEditing={setEditing}
+          <Details person={person} household={household} atHouse={profile.data.at_house || []} refresh={refresh} desk={desk} me={me} editing={editing} setEditing={setEditing}
             move={profile.data.latest_move || null} />
         </Section>
         {/* The campaign's own fields (People → More → Profile fields); with no signal and no copy, it says so.
@@ -1089,6 +1120,8 @@ export default function Person() {
         {/* Texts through the campaign's number with this person (desk). */}
         {desk && <TextingPersonLink personId={person.id} />}
       </div>
+      {/* A manager, with the campaign's switch on (components/DeletePeople.jsx). */}
+      <DeletePersonLine me={me} person={person} />
       {toast.msg && <div className="toast gm-toast" role="status">{toast.msg}</div>}
     </div>
   );

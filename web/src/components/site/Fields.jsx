@@ -14,8 +14,8 @@
 // theme, posts).
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MODULE_BY_KIND } from '@starbase/shared/site/catalogue';
-import { Icon } from '@starbase/shared/site/components/icons';
+import { MODULE_BY_KIND } from '@base-win/shared/site/catalogue';
+import { Icon } from '@base-win/shared/site/components/icons';
 import { useDragDrop } from '../useDragDrop.js';
 import { MarkdownField, shrinkImage, toDataUrl, uploadImage } from '../MarkdownField.jsx';
 import { pictureCopies } from '../brand-pictures.js';
@@ -24,7 +24,7 @@ import { action } from '../../api.js';
 import { at } from '../../base.js';
 import { Dialog, MoreMenu } from './Bits.jsx';
 import { useSitePictures } from './useSite.js';
-import { isSiteLink, tidyLink } from './builder.js';
+import { isSiteLink, ownLabel, tidyLink } from './builder.js';
 
 export const uploadSitePicture = (file) => uploadImage(file, 'site.picture');
 // A section's or a post's picture: with its smaller copies (480, 960 and
@@ -364,7 +364,7 @@ function WordsField({ id, label, value, onChange, max, itemMax, error }) {
 // ── A list of groups (points, questions, people…) ──
 const ONE = {
   Points: 'point', Questions: 'question', People: 'person', Groups: 'group', Accounts: 'account', Promises: 'promise',
-  'Other buttons': 'button', 'Why join': 'reason', 'Menu': 'link', 'Links': 'link', 'Title bar links': 'link',
+  'Other buttons': 'button', 'Why join': 'reason', 'Menu': 'link', 'Your links': 'link', 'Links': 'link', 'Title bar links': 'link',
 };
 const itemSummary = (f, item, i) => {
   for (const sub of f.of) {
@@ -592,7 +592,7 @@ export function ModuleForm({ module, onChange, errors, ctx }) {
   return (
     <div className="wb-form">
       {def.fields.map((f) => (
-        <Field key={f.key} f={f} id={`${domId(uid)}-${domId(module.id)}-${f.key}`} path={f.key} value={props[f.key]}
+        <Field key={f.key} f={ownLabel(module.kind, f)} id={`${domId(uid)}-${domId(module.id)}-${f.key}`} path={f.key} value={props[f.key]}
           errors={errors} ctx={ctx} onChange={(v) => onChange(f.key, v)} />
       ))}
     </div>

@@ -1,5 +1,5 @@
 {
-  "name": "@starbase/shared",
+  "name": "@base-win/shared",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -26,10 +26,15 @@
     "./fillwords": "./fillwords.js",
     "./letters": "./letters.js",
     "./buildings": "./buildings.js",
+    "./units": "./units.js",
     "./voteguide": "./voteguide.js",
     "./qr": "./qr.js",
     "./email/*": "./email/*.js",
-    "./fieldlists": "./fieldlists.js"
+    "./fieldlists": "./fieldlists.js",
+    "./old-names": "./old-names.js",
+    "./i18n/*": "./i18n/*",
+    "./version": "./version.js",
+    "./whatsnew.json": "./whatsnew.json"
   },
   "dependencies": {
     "htm": "^3.1.1",

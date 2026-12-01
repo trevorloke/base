@@ -21,8 +21,13 @@
 //
 //   (cd web && npm run build)
 //   PORT=5490 SHOTS=/tmp/site-fonts node e2e-site-fonts.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
+import { bothNames } from './shared/old-names.js';
+
+// The fixtures here are Imagine Surrey's, so the server runs as its production
+// does (render.yaml sets this brand); a brand set by hand is left as set.
+if (bothNames('BASE_BRAND').every((k) => process.env[k] === undefined)) process.env.BASE_BRAND = 'imagine-surrey';
 
 const PORT = Number(process.env.PORT) || 5490;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -36,9 +41,9 @@ const check = (name, ok, extra = '') => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tag = Date.now().toString(36);
 
-for (const k of ['DATABASE_URL', 'RESEND_API_KEY', 'MAIL_FROM', 'STARBASE_PUBLIC_URL', 'BASE_PATH', 'SITE_HOSTS', 'GOOGLE_TRANSLATE_KEY']) delete process.env[k];
+for (const k of ['DATABASE_URL', 'RESEND_API_KEY', 'MAIL_FROM', 'BASE_PUBLIC_URL', 'BASE_PATH', 'SITE_HOSTS', 'GOOGLE_TRANSLATE_KEY'].flatMap(bothNames)) delete process.env[k];
 Object.assign(process.env, {
-  STARBASE_OPEN_SIGNUP: '1', STARBASE_DATA: 'memory', GEOCODE_ON_SAVE: 'off',
+  BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory', GEOCODE_ON_SAVE: 'off',
   GOOGLE_FONTS_CSS_BASE: `http://127.0.0.1:${PORT + 1}`, GOOGLE_FONTS_FILE_HOSTS: `127.0.0.1:${PORT + 1}`,
   GOOGLE_TRANSLATE_API_BASE: `http://127.0.0.1:${PORT + 2}`,
 });
@@ -59,7 +64,7 @@ const db = await getDb();
 startJobRunner(db, { everyMs: 1000 });
 await sleep(300);
 
-const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const finish = async (code) => {
   stopJobRunner();
   await browser.close().catch(() => {});
@@ -156,7 +161,7 @@ try {
   check('2. the pinned sample switches to Fraunces', /^'?"?Fraunces/.test(sampleFace), sampleFace);
   await sheet().getByRole('button', { name: 'Use these fonts' }).click();
   await sheet().waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
-  await page.getByRole('button', { name: 'Save the look' }).click();
+  await page.getByRole('button', { name: 'Use this look' }).click();
   await page.locator('text=Saved — the site has its new look').first().waitFor({ timeout: 10000 });
   const pubFace = await headingFont();
   check('2. the public heading is in Fraunces, and loaded', /^"?Fraunces/.test(pubFace) && await pub.evaluate(() => document.fonts.check('40px Fraunces')), pubFace);
@@ -177,7 +182,7 @@ try {
   const getting = await sheet().locator('.fs-said').innerText().catch(() => '');
   await sheet().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
   check('3. “Getting Fake Display from Google…” then the sheet closes', /Getting Fake Display from Google…|^$/.test(getting) && await sheet().count() === 0, getting);
-  await page.getByRole('button', { name: 'Save the look' }).click();
+  await page.getByRole('button', { name: 'Use this look' }).click();
   await page.locator('text=Saved — the site has its new look').first().waitFor({ timeout: 10000 });
   const fileResp = pub.waitForResponse((r) => /\/site-assets\/fonts\/g\/[a-f0-9]{64}\.woff2$/.test(r.url()), { timeout: 15000 });
   const homeResp = await pub.goto(`${BASE}/site/`, { waitUntil: 'load' });

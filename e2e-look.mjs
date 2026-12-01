@@ -25,13 +25,16 @@
 // themselves, not only in the sums (server/test/brand-look.test.js). Last,
 // signed out, the sign-in page shows the uploaded logo and the colour.
 //
-//   PORT=4190 SHOTS=/tmp/look node e2e-look.mjs      (uses PORT and PORT+1)
-import { chromium } from 'playwright-core';
+//   PORT=4194 SHOTS=/tmp/look node e2e-look.mjs      (uses PORT and PORT+1; not 4190, which fetch refuses)
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import { bothNames } from './shared/old-names.js';
 
-const PORT = Number(process.env.PORT) || 4190;
-const SHOTS = process.env.SHOTS || '/tmp/starbase-look';
+// A setting left blank under both its names (an older name in the shell would be read otherwise).
+const blank = (...names) => Object.fromEntries(names.flatMap(bothNames).map((k) => [k, '']));
+const PORT = Number(process.env.PORT) || 4194;
+const SHOTS = process.env.SHOTS || '/tmp/base-win-look';
 mkdirSync(SHOTS, { recursive: true });
 const results = [];
 const check = (name, ok, extra = '') => {
@@ -42,7 +45,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const servers = [];
 const start = async (port, env) => {
   const s = spawn(process.execPath, ['server/index.js'], {
-    env: { ...process.env, STARBASE_OPEN_SIGNUP: '1', STARBASE_DATA: 'memory', PORT: String(port), STARBASE_JOBS: 'off', STARBASE_BRAND: '', STARBASE_ORG_NAME: '', STARBASE_ENV: '', ...env },
+    env: { ...process.env, BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory', PORT: String(port), BASE_JOBS: 'off', ...blank('BASE_BRAND', 'BASE_ORG_NAME', 'BASE_ENV'), ...env },
     stdio: ['ignore', 'ignore', 'inherit'],
   });
   servers.push(s);
@@ -55,7 +58,7 @@ const start = async (port, env) => {
 const stopAll = () => { for (const s of servers) s.kill(); };
 process.on('exit', stopAll);
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const tag = Date.now().toString(36);
 
@@ -180,7 +183,17 @@ const setUp = async (base, campaign) => {
     const r = body === undefined ? await ctx.request.get(`${base}/api${path}`) : await ctx.request.post(`${base}/api${path}`, { data: body });
     return { status: r.status(), json: await r.json().catch(() => null) };
   };
-  await api('/data/sample', {});
+  const loaded = await api('/data/sample', {});
+  // A campaign with no sample of its own (every one but Imagine Surrey's):
+  // a few made-up people, a turf and a shift to look at.
+  if (loaded.status === 404) {
+    for (const [name, phone, address] of [['Ana Example', '555-555-0101', '101 Main St'], ['Ben Example', '555-555-0102', '103 Main St'], ['Cam Example', '555-555-0103', '12 1st Ave']]) {
+      await api('/actions/person.create', { name, phone, address, email: `${name.split(' ')[0].toLowerCase()}.${tag}@example.org` });
+    }
+    await api('/actions/turf.create', { name: 'North end (made up)', polygon: [[50.69, -120.36], [50.69, -120.34], [50.7, -120.34], [50.7, -120.36]] });
+    const day = new Date(Date.now() + 3 * 86400e3); day.setUTCHours(17, 0, 0, 0);
+    await api('/actions/shift.create', { title: 'Saturday doorknock (made up)', role: 'doorknocking', location: 'Community hall', starts_at: day.toISOString(), ends_at: new Date(day.getTime() + 3 * 3600e3).toISOString(), capacity: 8 });
+  }
   const people = (await api('/persons?limit=50')).json?.persons || [];
   const turfs = (await api('/turfs')).json?.turfs || [];
   const shifts = (await api('/shifts')).json?.shifts || [];
@@ -201,11 +214,11 @@ const setUp = async (base, campaign) => {
 
 const DESK = (s) => ['/', '/people', `/people/${s.person}`, '/map', '/shifts', `/shifts/${s.shift}`, '/shifts/volunteers', '/money', '/money?new=1', '/money/stewardship', '/outreach', '/outreach/texting',
   '/lists', '/signs', '/turfs', '/website', '/website/pages', '/website/theme', '/settings', '/settings/teams', '/settings/permissions', '/settings/services', '/settings/campaign', '/settings/brand',
-  '/rating-scale', '/path-to-win', '/profile', '/data', '/people/import', '/people/fields', '/imagineu', '/requests', '/reports'].map((p) => `/admin${p === '/' ? '' : p}`);
+  '/rating-scale', '/path-to-win', '/profile', '/data', '/people/import', '/people/fields', '/training', '/requests', '/reports'].map((p) => `/admin${p === '/' ? '' : p}`);
 // On a phone, the desk's screens a manager opens most.
 const DESK_PHONE = (s) => ['/', '/people', `/people/${s.person}`, '/shifts', `/shifts/${s.shift}`, '/money', '/money?new=1', '/outreach', '/lists', '/signs', '/website', '/website/theme',
   '/settings', '/settings/permissions', '/settings/services', '/settings/brand', '/path-to-win', '/profile'].map((p) => `/admin${p === '/' ? '' : p}`);
-const FIELD = (s) => ['/', '/map', '/shifts', `/shifts/${s.shift}`, '/calls', '/turfs', `/turfs/${s.turf}`, '/imagineu', '/profile', '/mainstreet', '/my-people'];
+const FIELD = (s) => ['/', '/map', '/shifts', `/shifts/${s.shift}`, '/calls', '/turfs', `/turfs/${s.turf}`, '/training', '/profile', '/mainstreet', '/my-people'];
 // The screens that carry the most of the brand: enough to judge a colour by.
 const CORE = (s) => ['/admin', '/admin/activity', '/admin/people', `/admin/people/${s.person}`, '/admin/shifts', '/admin/money', '/admin/signs', '/admin/website', '/admin/settings', '/admin/settings/brand'];
 // Every pick-one control on these screens (app.css §13): how tall it is, how
@@ -231,7 +244,7 @@ const wholeControl = (groups, px) => groups.length >= 3 && groups.every((g) => g
 const none = (b) => b.low.length === 0 && b.edges.length === 0;
 const say = (list) => list.slice(0, 4).join(' | ');
 
-for (const [key, env, campaign] of [['base', { STARBASE_BRAND: 'base' }, 'Riverside Forward'], ['imagine-surrey', { STARBASE_BRAND: 'imagine-surrey' }, 'Imagine Surrey']]) {
+for (const [key, env, campaign] of [['base', { BASE_BRAND: 'base' }, 'Riverside Forward'], ['imagine-surrey', { BASE_BRAND: 'imagine-surrey' }, 'Imagine Surrey']]) {
   const base = await start(key === 'base' ? PORT : PORT + 1, env);
   const s = await setUp(base, campaign);
   check(`${key}: a campaign with sample people, a turf and a shift to look at`, Boolean(s.person && s.turf && s.shift), JSON.stringify({ person: !!s.person, turf: !!s.turf, shift: !!s.shift }));

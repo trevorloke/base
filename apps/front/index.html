@@ -3,8 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>base.win</title>
+<title>base.win: campaign software for people-powered campaigns</title>
 <meta name="description" content="Campaigns win here. base.win is your campaign hub: people, map, field work, money, outreach, digital, and website in one synchronized product. Try it right on the page.">
+<meta property="og:title" content="base.win: campaign software for people-powered campaigns">
+<meta property="og:description" content="Campaigns win here. base.win is your campaign hub: people, map, field work, money, outreach, digital, and website in one synchronized product. Try it right on the page.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://base.win/">
 <style>
   :root {
     --paper: #f3f5f7;
@@ -90,6 +94,7 @@
   dialog h2 { font-size: 26px; margin-bottom: 8px; }
   dialog p { color: var(--muted); margin: 0 0 20px; }
   button.btn { font: inherit; font-weight: 600; cursor: pointer; }
+  .try .lede { font-size: 15px; margin: 12px 0 0; }
   .demo iframe { display: block; width: 100%; height: min(600px, 72vh); border: 0; }
 
   footer.wrap { border-top: 1px solid var(--line); padding-top: 28px; padding-bottom: 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
@@ -111,8 +116,9 @@
     </div>
     <div class="try" id="try">
       <div class="demo" id="demo">
-        <iframe id="demo-frame" title="base.win, running with a sample campaign" src="https://staging.base.win/api/auth/demo"></iframe>
+        <iframe id="demo-frame" title="base.win, running with a sample campaign" src="https://demo.base.win/api/auth/demo"></iframe>
       </div>
+      <p class="lede">Everyone and everything in the sample is made up. The street map is real.</p>
     </div>
   </div>
 
@@ -152,7 +158,7 @@
   // The offer is made this long after the visitor first uses the demo, once
   // a visit; only time with the page in front counts.
   const SECONDS_BEFORE_OFFER = 20;
-  const DEMO_ORIGIN = 'https://staging.base.win';
+  const DEMO_ORIGIN = 'https://demo.base.win';
   if (!ACCOUNT_URL) return;
 
   const offer = document.getElementById('offer');

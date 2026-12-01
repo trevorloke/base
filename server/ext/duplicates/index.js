@@ -49,8 +49,10 @@ import { z } from 'zod';
 import { httpError } from '../../actions/util.js';
 import { flagIfOver, maybesAbout, recheckMaybes } from '../../lib/gifts.js';
 import { runHooks } from '../../lib/hooks.js';
-import { DEFAULT_SLATE } from '@starbase/shared/canvass';
+import { DEFAULT_SLATE } from '@base-win/shared/canvass';
 import { sameText, samePhone, samePostal, sharesOf, sharedWords } from './same.js';
+import { FRESH, housePlaces } from '../../lib/doors.js';
+import { REACH } from '@base-win/shared/buildings';
 
 import { touchVotedFeed } from '../voted/live.js';
 
@@ -410,9 +412,10 @@ api.get('/duplicates', async (c) => {
               nullif(lower(trim(coalesce(email, ''))), '') as em,
               nullif(${samePhone('phone')}, '') as ph,
               ${sameText('name')} as nm,
-              nullif(${sameText('address')}, '') as ad,
-              lower(coalesce(unit, '')) as un
-         from persons where workspace_id = $1 and deleted_at is null and kind = 'person'
+              -- The same door (lib/doors.js): worked out, or as written while a row isn't yet.
+              nullif(case when ${FRESH('q')} then q.door_civic else ${sameText('address')} end, '') as ad,
+              case when ${FRESH('q')} then q.door_unit else lower(coalesce(unit, '')) end as un
+         from persons q where workspace_id = $1 and deleted_at is null and kind = 'person'
      ), hits as (
        select a.id as a, b.id as b, 'email' as why from p a join p b on a.em = b.em and a.id < b.id
        union all
@@ -453,17 +456,20 @@ api.get('/duplicates', async (c) => {
   const more = pairs.length > LIMIT;
   const shown = pairs.slice(0, LIMIT);
   const ids = [...new Set(shown.flatMap((p) => [p.a, p.b]))];
-  const people = new Map((await db.query(
-    `select p.id, p.name, p.email, p.phone, p.address, p.unit, p.city, p.tags, p.rating, p.created_at,
+  const people = (await db.query(
+    `select p.id, p.name, p.email, p.phone, p.address, p.unit, p.city, p.lat, p.lng, p.tags, p.rating, p.created_at,
             (select count(*)::int from contacts x where x.person_id = p.id and x.workspace_id = p.workspace_id) as contacts,
             (select count(*)::int from gifts g where g.person_id = p.id and g.workspace_id = p.workspace_id and g.deleted_at is null) as gifts,
             (select count(*)::int from shift_assignments s where s.person_id = p.id and s.workspace_id = p.workspace_id) as shifts
        from persons p where p.workspace_id = $1 and p.id = any($2::uuid[])`,
     [ws, ids],
-  )).rows.map((r) => [r.id, { ...r, tags: parseJ(r.tags, []) }]));
+  )).rows;
+  // A door at a house carries place 'house' (lib/doors.js): "Suite B · 10500 134 St".
+  const places = await housePlaces(db, ws, people, { reach: REACH });
+  const byId = new Map(people.map(({ lat, lng, ...r }, i) => [r.id, { ...r, tags: parseJ(r.tags, []), ...(places[i] ? { place: places[i] } : {}) }]));
   const order = (x) => (Array.isArray(x) ? x : String(x || '').replace(/[{}]/g, '').split(',').filter(Boolean));
   return c.json({
-    pairs: shown.map((p) => ({ a: people.get(p.a), b: people.get(p.b), why: order(p.why) })).filter((p) => p.a && p.b),
+    pairs: shown.map((p) => ({ a: byId.get(p.a), b: byId.get(p.b), why: order(p.why) })).filter((p) => p.a && p.b),
     more,
   });
 });

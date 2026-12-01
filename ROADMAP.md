@@ -54,6 +54,13 @@ BC campaign will need in 2030.
     donor tiers and next year's lapsed list are whole. The financial
     agent's filing dates are typed in and counted down. A person carries
     the list of electors' voter number.
+11. **A group calendar.** Built: one Calendar page in both apps, where each
+    person sees what is on it for them — their shifts, the website's
+    events, the voting days, the filing dates for the money desk, and what
+    managers add for everyone, for candidates, for one candidate, for
+    managers or for a team. Each entry links straight to Google Calendar,
+    and each person's own calendar link keeps all of it in their calendar
+    (README, *Calendars*).
 
 ## Next (in order)
 
@@ -61,9 +68,7 @@ BC campaign will need in 2030.
   thank-yous handed from the treasurer to a candidate, and "Needs your OK"
   (the desk asks a candidate to OK a quote or a post). A "Knows: …" line on
   the call-time card is Relationships' to add; "Pledged $250" in a person's
-  History is a small follow-up (the call already shows). Team's `member.invite` still
-  sends its email inside its write; the candidate invite already sends
-  after it — Team's should move the same way.
+  History is a small follow-up (the call already shows).
 
 - **Person search, next.** The release after it ships: drop the two old
   name indexes it no longer reads (`persons_ws_name_prefix_idx`,

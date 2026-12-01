@@ -5,15 +5,20 @@
 //         (the List-Unsubscribe-Post header on every ladder email)
 // It uses the newsletter's own list: an address on it is marked
 // unsubscribed there, so newsletters and every ladder email stop alike. An
-// address that was never on the list gets no list row; the person is
-// flagged do-not-email instead (email steps skip them). Either way a later
-// signup is the only way back on. A system action, on the hash chain like /u.
+// address that was never on the list gets a list row that says unsubscribed
+// (the hold, lib/listhold.js), so whoever is imported or added with it later
+// gets no list email either, and everyone on file with it is flagged
+// do-not-email (email steps skip them). Either way a later signup is the
+// only way back on, and the page says the same whether or not they were on
+// file. A system action, on the hash chain like /u.
 import { Hono } from 'hono';
 import { getDb } from '../../db/client.js';
 import { runAction } from '../../lib/events.js';
 import { NO_EMAIL_TAG, noEmail, tagsOf } from './shape.js';
 import { page as publicPage } from '../../lib/publicpage.js';
 import { campaignBrand } from '../../lib/brand.js';
+import { authorizedOf } from '../../lib/authorized.js';
+import { holdOffList } from '../../lib/listhold.js';
 
 export const publicRoutes = new Hono();
 
@@ -21,8 +26,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 // The public pages' look (lib/publicpage.js): the campaign's brand, its logo
-// over its name, one button.
+// over its name, one button. A run's page (its campaign known) carries the
+// campaign's "Authorized by" line when it is filled in
+// (shared/site/authorized.js, channel site-plain-own).
 const page = (row, title, inner, brand) => publicPage(row ? { name: row.name, settings: row.settings } : null, title, inner, { brand });
+const ownPage = async (db, row, title, inner) => publicPage({ name: row.name, settings: row.settings }, title, inner, {
+  authorized: await authorizedOf(db, row.workspace_id, { channel: 'site-plain-own' }),
+});
 
 const bad = async (c) => c.html(page(null, 'Unsubscribe',
   "<h1>This unsubscribe link isn't valid — reply to the email to be removed.</h1>", await campaignBrand()), 404);
@@ -47,15 +57,15 @@ const isOff = async (db, ws, email) => {
   )).rows;
   return people.length > 0 && people.every(noEmail);
 };
-const done = (c, row) => c.html(page(row, 'Unsubscribed',
+const done = async (c, db, row) => c.html(await ownPage(db, row, 'Unsubscribed',
   `<h1>Unsubscribed.</h1><div class="done">You won't receive further newsletters or automatic emails from ${esc(row.name)}.</div>`));
 
 publicRoutes.get('/lu/:id', async (c) => {
   const db = await getDb();
   const row = await load(db, c.req.param('id'));
   if (!row) return bad(c);
-  if (await isOff(db, row.workspace_id, row.email)) return done(c, row);
-  return c.html(page(row, 'Unsubscribe', `<h1>Unsubscribe from ${esc(row.name)}?</h1>
+  if (await isOff(db, row.workspace_id, row.email)) return done(c, db, row);
+  return c.html(await ownPage(db, row, 'Unsubscribe', `<h1>Unsubscribe from ${esc(row.name)}?</h1>
 <form method="post" action="/lu/${esc(row.id)}"><button type="submit">Unsubscribe</button></form>`));
 });
 
@@ -78,7 +88,7 @@ publicRoutes.post('/lu/:id', async (c) => {
       emit('subscription', sub.id, 'update', { status: 'unsubscribed', source: 'ladder-unsubscribe' });
       return;
     }
-    // Never on the list: flag everyone with this address do-not-email.
+    // Never on the list: flag everyone with this address do-not-email…
     const people = (await tx.query(
       'select id, tags from persons where workspace_id = $1 and lower(email) = $2 and deleted_at is null', [ws, row.email],
     )).rows;
@@ -89,6 +99,8 @@ publicRoutes.post('/lu/:id', async (c) => {
         [p.id, ws, JSON.stringify(tags)]);
       emit('person', p.id, 'update', { tags, source: 'ladder-unsubscribe' });
     }
+    // …and hold the address with a list row that says no.
+    await holdOffList(tx, ws, row.email, { source: 'ladder-unsubscribe' }, emit);
   });
-  return done(c, row);
+  return done(c, db, row);
 });

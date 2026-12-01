@@ -21,7 +21,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSettled } from '../components/useSettled.js';
 import { usePersonSearch } from '../components/usePersonSearch.js';
 import PersonResults from '../components/PersonResults.jsx';
-import { VOLUNTEER_ROLES } from '@starbase/shared/canvass';
+import { VOLUNTEER_ROLES } from '@base-win/shared/canvass';
 import { ApiError, apiGet } from '../api.js';
 import { NoSignal, noSignal } from '../components/NoSignal.jsx';
 import SendToMailchimp from '../components/SendToMailchimp.jsx';
@@ -37,6 +37,8 @@ import {
 import './shifts.css';
 import './lists.css';
 import { at } from '../base.js';
+import { DeleteManyButton } from '../components/DeletePeople.jsx';
+import { ex } from '../brand.js';
 
 // The list CSV's columns (server ext/lists/rows.js), for the Sheets confirm's do-not-contact line.
 const LIST_HEAD = ['Name', 'Email', 'Phone', 'Address', 'Unit', 'City', 'Postal code', 'Rating', 'Tags', 'Added'];
@@ -193,7 +195,7 @@ function NewList() {
       <div className="ops-head"><h1>New list</h1></div>
       <div className="field">
         <label htmlFor="ls-name">Name</label>
-        <input id="ls-name" className="input" required maxLength={120} value={name} autoFocus onChange={(e) => setName(e.target.value)} placeholder="Members in Newton" />
+        <input id="ls-name" className="input" required maxLength={120} value={name} autoFocus onChange={(e) => setName(e.target.value)} placeholder={ex('list.name', 'Members in the north end')} />
       </div>
       <div className="ls-kinds" role="radiogroup" aria-label="Kind of list">
         <label className={`ls-kind${kind === 'filter' ? ' is-on' : ''}`}><input type="radio" name="kind" checked={kind === 'filter'} onChange={() => setKind('filter')} /> <span><strong>A saved filter</strong><br /><span className="muted">Whoever matches it, today and as people change.</span></span></label>
@@ -232,7 +234,8 @@ function Figures({ counts }) {
 
 function OneList({ id }) {
   const navigate = useNavigate();
-  const manager = (useOutletContext() ?? {}).me?.role === 'manager';
+  const { me } = useOutletContext() ?? {};
+  const manager = me?.role === 'manager';
   const queryClient = useQueryClient();
   const [typed, setQ] = useState('');
   const q = useSettled(typed.trim());
@@ -296,6 +299,8 @@ function OneList({ id }) {
             <button type="button" className="btn ops-danger ops-tap" disabled={act.busy} onClick={del}>Yes</button>
             <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsking(false)}>No</button></span>
         ) : <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsking(true)}>Delete</button>}
+        {/* The people on it, not the list: a manager, with the campaign's switch on (components/DeletePeople.jsx). */}
+        <DeleteManyButton me={me} source={{ list: id }} label="Delete the people on this list…" disabled={!list.data.counts.total} onDone={() => list.refetch()} />
         <fieldset className="ls-offwrap" disabled={Boolean(office)}><SnapshotForm input={{ list_id: id }} count={list.data.counts.total} defaultName={l.name} /></fieldset>
       </div>
       {act.error && <p className="error" role="alert">{act.error}</p>}

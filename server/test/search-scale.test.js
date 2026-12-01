@@ -8,7 +8,7 @@
 // SEARCH_PEOPLE sets a smaller file for a quick run.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { setSearchTrace } from '../ext/search/index.js';
 import { fillPeople, BIG, BIG2 } from '../../scripts/search-fixture.mjs';
 
@@ -21,7 +21,7 @@ let db, mgr;
 before(async () => {
   db = await freshDb();
   mgr = new Client();
-  const ws = (await mgr.signup({ workspaceName: 'Search at scale', email: 'search-scale@example.org', jurisdiction: 'bc-municipal' })).json.workspace.id;
+  const ws = (await mgr.signup({ workspaceName: 'Search at scale', email: own('search-scale@example.org'), jurisdiction: 'bc-municipal' })).json.workspace.id;
   await fillPeople(db, ws, PEOPLE);
   await db.query('analyze persons');
 });

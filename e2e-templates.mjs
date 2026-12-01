@@ -24,21 +24,27 @@
 //      save or remove, a release sent; 9. no signal (Use again loads
 //      once signal is back, or asks about words typed meanwhile);
 //   10. every screen: one yellow button at most; at 390 no sideways scroll
-//      and every button at least 48 px.
+//      and every button at least 48 px;
+//   11. "Authorized by …" at the foot of the pages the emails link to (the
+//      newsletter's /u, the release's /bu, the public lessons' /learn), and
+//      none once no one is named; with it needed from today, "Send me a
+//      test without it" sends, and Today counts it: "1 test email went out
+//      without the line since …".
 //
 //   npm run build  then  node e2e-templates.mjs   (PORT, SHOTS optional; the
 //   stand-in sender listens on PORT+1 and the test's controls on PORT+2)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { bothNames } from './shared/old-names.js';
 
 const PORT = Number(process.env.PORT) || 5400;
 const FAKE = PORT + 1;
 const CONTROL = PORT + 2;
 const BASE = `http://127.0.0.1:${PORT}`;
 const ADMIN = `${BASE}/admin`;
-const SHOTS = process.env.SHOTS || '/tmp/starbase-templates';
+const SHOTS = process.env.SHOTS || '/tmp/base-win-templates';
 mkdirSync(SHOTS, { recursive: true });
 const DOMAIN = 'campaign.example.org';
 
@@ -54,6 +60,10 @@ const href = (p) => JSON.stringify(pathToFileURL(`${serverDir}${p}`).href);
 const STUB = `${SHOTS}/templates-stub.mjs`;
 writeFileSync(STUB, `
 import { createServer } from 'node:http';
+// The fixtures here are Imagine Surrey's, so the server runs as its production
+// does (render.yaml sets this brand); a brand set by hand is left as set.
+if (${JSON.stringify(bothNames('BASE_BRAND'))}.every((k) => process.env[k] === undefined)) process.env.BASE_BRAND = 'imagine-surrey';
+
 const { startFakeMail } = await import(${href('test/fake-mail.js')});
 const fake = await startFakeMail({ provider: 'resend', port: ${FAKE} });
 createServer(async (req, res) => {
@@ -63,9 +73,9 @@ createServer(async (req, res) => {
 }).listen(${CONTROL}, '127.0.0.1');
 `);
 
-const env = { ...process.env, STARBASE_OPEN_SIGNUP: '1', STARBASE_DATA: 'memory', PORT: String(PORT), STARBASE_JOBS: 'off' };
-for (const k of ['MAIL_PROVIDER', 'RESEND_API_KEY', 'RESEND_API_BASE', 'RESEND_WEBHOOK_SECRET', 'SENDGRID_API_KEY', 'SENDGRID_API_BASE', 'MAIL_FROM', 'STARBASE_PUBLIC_URL']) delete env[k];
-Object.assign(env, { RESEND_API_KEY: 're_e2e_templates', RESEND_API_BASE: `http://127.0.0.1:${FAKE}`, MAIL_FROM: `Sample Campaign <team@${DOMAIN}>`, STARBASE_PUBLIC_URL: BASE });
+const env = { ...process.env, BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory', PORT: String(PORT), BASE_JOBS: 'off' };
+for (const k of ['MAIL_PROVIDER', 'RESEND_API_KEY', 'RESEND_API_BASE', 'RESEND_WEBHOOK_SECRET', 'SENDGRID_API_KEY', 'SENDGRID_API_BASE', 'MAIL_FROM', 'BASE_PUBLIC_URL'].flatMap(bothNames)) delete env[k];
+Object.assign(env, { RESEND_API_KEY: 're_e2e_templates', RESEND_API_BASE: `http://127.0.0.1:${FAKE}`, MAIL_FROM: `Sample Campaign <team@${DOMAIN}>`, BASE_PUBLIC_URL: BASE });
 const server = spawn(process.execPath, ['--import', pathToFileURL(STUB).href, 'server/index.js'], {
   cwd: fileURLToPath(new URL('.', import.meta.url)), env, stdio: ['ignore', 'pipe', 'pipe'],
 });
@@ -79,7 +89,7 @@ for (let i = 0; i < 80; i += 1) {
 }
 const sentMail = async () => JSON.parse(await fetch(`http://127.0.0.1:${CONTROL}/sent`, { method: 'POST' }).then((r) => r.text()));
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const DESK = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, timezoneId: 'America/Vancouver' };
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, timezoneId: 'America/Vancouver' };
@@ -575,6 +585,54 @@ await shot(page, '21-use-again-1440');
 await go(phone, '/outreach/email');
 await phoneOk(phone, 'Email with the Templates row');
 await shot(phone, '22-email-tab-390');
+
+// ── 11. "Authorized by" at the foot of the pages the emails link to, and a
+// test sent without it counted on Today ──
+await setOrg(ORG);
+const LINE = `Authorized by ${ORG.agentName}, ${ORG.agentContact}`;
+const reader = await (await browser.newContext(DESK)).newPage();
+reader.on('pageerror', (e) => errors.push(`reader: ${e.message}`));
+const footAt = async (path) => {
+  const r = await reader.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' });
+  return { status: r?.status(), h1: await words(reader.locator('h1')), auth: await words(reader.locator('footer .auth')) };
+};
+const linkIn = (m, kind) => new RegExp(`/${kind}/[0-9a-f-]{36}`).exec(`${m?.text || ''} ${m?.html || ''}`)?.[0];
+const allMail = await sentMail();
+const uPath = linkIn(allMail.find((m) => m.to === 'sam@example.org' && /\/u\//.test(m.text)), 'u');
+const buPath = linkIn(allMail.find((m) => m.to === 'dana@example.org'), 'bu');
+const slug = (await api(page, '/auth/me')).json?.workspace?.slug;
+check('11. the newsletter’s /u link, the release’s /bu link and the campaign’s slug', Boolean(uPath && buPath && slug), `${uPath} · ${buPath} · ${slug}`);
+const linkedPages = [[uPath, /^Unsubscribe from Sample Campaign\?$/], [buPath, /^Unsubscribe from press releases from Sample Campaign\?$/], [`/learn/${slug}`, /\S/]];
+for (const [path, h1] of linkedPages) {
+  const f = await footAt(path);
+  check(`11. ${path.replace(/[0-9a-f-]{36}/, '…')}: the page, with “${LINE}” at its foot`, f.status === 200 && h1.test(f.h1) && f.auth === LINE, JSON.stringify(f));
+}
+await shot(reader, '23-learn-footer-1440');
+// Needed from today, with no one named: a test sent without it.
+const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Vancouver' });
+await setOrg({ ...ORG, agentName: '', agentContact: '', authorizedFrom: today });
+// The page itself still loads (its heading, a 200): a missing line on an
+// error page would prove nothing.
+for (const [path, h1] of linkedPages) {
+  const f = await footAt(path);
+  check(`11. ${path.replace(/[0-9a-f-]{36}/, '…')} with no one named: the page, and no line`, f.status === 200 && h1.test(f.h1) && f.auth === '', JSON.stringify(f));
+}
+await go(page, '/outreach/email?new=1', '#newsletter-subject');
+await page.locator('#newsletter-start:not([disabled])').waitFor({ timeout: 10000 });
+await page.fill('#newsletter-subject', 'A test without the line');
+await page.fill('#newsletter-body', 'Hi [first name],\n\nJust checking.');
+await page.getByRole('button', { name: 'Send me a test without it' }).click();
+await page.locator('.ot-test-note').waitFor({ timeout: 8000 }).catch(() => {});
+check('11. "Send me a test without it" sends the test', /^Test sent to /.test(await words(page.locator('.ot-test-note'))), await words(page.locator('.ot-test-note')));
+await go(page, '/', '.today-section');
+await page.locator('.today-need:has-text("test email")').waitFor({ timeout: 8000 }).catch(() => {});
+const testRow = [await words(page.locator('.today-need:has-text("test email") .today-row__main')), await words(page.locator('.today-need:has-text("test email") .chip'))].join(' · ');
+const fromWords = new Date(`${today}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+check('11. Today: "1 test email went out without the line since …", beside the automatic count', testRow === `1 test email went out without the line since ${fromWords} · Missing`, testRow);
+check('11. … and no automatic sends counted', (await page.locator('.today-need:has-text("automatic")').count()) === 0);
+check('11. the row opens the Authorized by field', /\/website\/settings#wb-s-agent$/.test(await page.locator('.today-need:has-text("test email") a').first().getAttribute('href', { timeout: 3000 }).catch(() => '')));
+await shot(page, '24-today-test-without-1440');
+await setOrg(ORG);
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();

@@ -1,0 +1,15 @@
+/* What changed (pages/WhatsNewPage.jsx): the signed-out card, a little
+   wider, with plain lists. */
+.auth-page.whats-new { max-width: 560px; }
+.wn-back { margin: 0 0 var(--s-4); }
+.wn-back a, .wn-more a { display: inline-block; min-height: 24px; color: var(--quiet); text-decoration: underline; text-underline-offset: 2px; }
+.wn-lead { color: var(--quiet); margin: 0 0 var(--s-4); }
+.wn-note { padding: var(--s-4) 0 var(--s-2); border-top: 1px solid var(--line); }
+.wn-note__title { font-size: 17px; margin: 0; }
+.wn-when { margin: 2px 0 var(--s-3); font-size: 13px; color: var(--quiet); }
+.wn-kind__title { font-size: 13px; font-weight: 600; margin: var(--s-3) 0 var(--s-1); color: var(--text-2); letter-spacing: 0; text-transform: none; }
+.wn-list { margin: 0 0 var(--s-2); padding-left: 20px; }
+.wn-list li { margin: 0 0 var(--s-1); overflow-wrap: anywhere; }
+.wn-off { color: var(--quiet); }
+.wn-more { margin: var(--s-3) 0 0; }
+@media print { .wn-back, .wn-more { display: none; } }

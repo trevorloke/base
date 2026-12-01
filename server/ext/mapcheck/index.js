@@ -12,7 +12,7 @@
 //            (ext/moves): that case is settled, not work still to do.
 //   area     { box: [south, west, north, east], inside, outside } — of those
 //            on the map, how many are inside the campaign's own box
-//            (STARBASE_GEO_BOUNDS)
+//            (BASE_GEO_BOUNDS)
 //   turfs    how many
 //   placing  the background run (ext/geocoding status), and off: address
 //            lookup is turned off (GEOCODER=off)
@@ -34,6 +34,7 @@
 //
 // What only the browser knows (whether tiles loaded, the page's own build,
 // the map's size on screen) the page adds itself.
+import { setting } from '@base-win/shared/old-names';
 import { Hono } from 'hono';
 import { geoBox } from '../../lib/org.js';
 import { currentBuild } from '../../lib/build.js';
@@ -59,17 +60,18 @@ api.get('/map/check', async (c) => {
      from persons where workspace_id = $1 and deleted_at is null`,
     [ws],
   )).rows[0];
+  // A campaign with no map area set: nothing is inside or outside it.
   const box = geoBox();
-  const inside = (await db.query(
+  const inside = box ? (await db.query(
     `select count(*)::int as n from persons
      where workspace_id = $1 and deleted_at is null and lat between $2 and $4 and lng between $3 and $5`,
     [ws, ...box],
-  )).rows[0].n;
+  )).rows[0].n : null;
   const turfs = (await db.query('select count(*)::int as n from turfs where workspace_id = $1 and deleted_at is null', [ws])).rows[0].n;
   const t = tileConfig();
   return c.json({
     people: { total: p.total, onMap: p.on_map, waiting: p.waiting, noAddress: p.no_address },
-    area: { box, inside, outside: Math.max(0, p.on_map - inside) },
+    area: { box, inside, outside: box ? Math.max(0, p.on_map - inside) : null },
     turfs,
     placing: { ...(await placingStatus(db, ws)), off: (process.env.GEOCODER || '').toLowerCase() === 'off' },
     tiles: {
@@ -77,7 +79,7 @@ api.get('/map/check', async (c) => {
       // The Clean look (CARTO's tiles) is offered beside the standard ones —
       // only with the campaign's CARTO key (said apart: never the key itself).
       clean: t.url === TILE_DEFAULTS.url && Boolean(cartoView()),
-      cartoKey: Boolean(String(process.env.STARBASE_TILE_CARTO_KEY ?? '').trim()),
+      cartoKey: Boolean(String(setting('BASE_TILE_CARTO_KEY') ?? '').trim()),
     },
     build: currentBuild(),
     commit: String(process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || '').slice(0, 7) || null,

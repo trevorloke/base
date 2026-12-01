@@ -1,12 +1,15 @@
 // The app for an election-day sign-in code (a session limited to Who voted,
 // server/lib/auth.js scopeAllows): Who voted and Sign out, nothing else —
-// every other read would be refused, so no other screen is drawn.
+// every other read would be refused, so no other screen is drawn. Its foot
+// is the version line every signed-in screen ends with (Fineprint.jsx:
+// public facts, asked without the session).
 import { Suspense, useCallback, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { apiPost } from '../api.js';
 import { setOutboxOwner, useOutboxAutoFlush, unsentCount, clearOutbox, closeOutbox } from '../offline.js';
 import { gotvNoteCount, clearGotvNotes } from './gotvNotes.js';
 import { useGotvLive } from './GotvLive.js';
+import Fineprint from './Fineprint.jsx';
 
 export default function GotvOnly({ me, screen: Screen }) {
   setOutboxOwner(me);
@@ -44,6 +47,8 @@ export default function GotvOnly({ me, screen: Screen }) {
       )}
       <main className="page">
         <Suspense fallback={<p className="muted">Loading…</p>}><Screen me={me} /></Suspense>
+        {/* Which version this place runs, and what changed: the last thing on the screen. */}
+        <Fineprint />
       </main>
     </>
   );

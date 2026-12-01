@@ -21,6 +21,7 @@ import DriveSent from '../components/DriveSent.jsx';
 import './shifts.css';
 import './data.css';
 import { at } from '../base.js';
+import { DeleteImports } from '../components/DeletePeople.jsx';
 
 export default function DataPage() {
   const { me } = useOutletContext() ?? {};
@@ -89,6 +90,8 @@ export default function DataPage() {
       <DriveSent tz={me?.workspace?.settings?.tz || me?.org?.tz || null} />
 
       <CheckRecords />
+      {/* A manager, with the campaign's switch on: the imports on record (components/DeletePeople.jsx). */}
+      <DeleteImports me={me} />
     </div>
   );
 }
@@ -113,7 +116,7 @@ function CheckRecords() {
         {!online && <NeedsSignal />}
       </div>
       <div aria-live="polite">
-        {verify?.ok && <p className="mono ok-text" role="status">✓ {Number(verify.checked).toLocaleString('en-CA')} entries check out</p>}
+        {verify?.ok && <p className="mono ok-text" role="status">✓ {Number(verify.checked).toLocaleString('en-CA')} entries check out{verify.erased > 0 ? `. ${Number(verify.erased).toLocaleString('en-CA')} had personal details removed on purpose.` : ''}</p>}
         {verify?.ok === false && <p className="error" role="alert">The books don’t check out</p>}
         {verify?.error && <p className="error" role="alert">{verify.error}</p>}
       </div>

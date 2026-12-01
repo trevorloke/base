@@ -9,14 +9,17 @@
 //
 // The membership entity is shared with paid memberships (ext/membership,
 // ext/payments): only member.* and permission.* actions count.
+import { setting } from '@base-win/shared/old-names';
 import { newId } from '../../lib/events.js';
 import { enqueueJob } from '../../lib/jobs.js';
 import { campaignOf, ensurePush, ensureSweep, PURPOSE, SAID } from './push.js';
 
 const QUIET = new Set(['sample.load', 'sample.clear']);
-const WATCH = new Set(['shift', 'shift_assignment', 'workspace', 'filing_dates', 'membership', 'candidate', 'person', 'google_grant']);
-const EVERYONE = new Set(['workspace', 'filing_dates', 'candidate']);
-const jobsOff = () => process.env.STARBASE_JOBS === 'off';
+// path_to_win: its election day is the voting days' when GOTV has none of
+// its own (calendar/content.js votingDays).
+const WATCH = new Set(['shift', 'shift_assignment', 'workspace', 'filing_dates', 'path_to_win', 'membership', 'candidate', 'person', 'google_grant']);
+const EVERYONE = new Set(['workspace', 'filing_dates', 'path_to_win', 'candidate']);
+const jobsOff = () => setting('BASE_JOBS') === 'off';
 
 const counts = (ev, action) => {
   if (!WATCH.has(ev.entityType)) return false;

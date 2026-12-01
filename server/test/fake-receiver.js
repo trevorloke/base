@@ -61,6 +61,8 @@ export const startFakeReceiver = async ({ port = 0 } = {}) => {
       return json({ ok: true });
     });
   });
+  // Idle connections are the client's to close (as with the real service): see fake-translate.js.
+  server.keepAliveTimeout = 0;
   await new Promise((r) => server.listen(port, '127.0.0.1', r));
   api.port = server.address().port;
   api.url = `http://127.0.0.1:${api.port}`;

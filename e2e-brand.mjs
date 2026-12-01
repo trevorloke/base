@@ -3,7 +3,7 @@
 // are presets through one rule (shared/brand-look.js), on the same look: a
 // light, neutral shell where the campaign's logo — or its initials — and one
 // colour do the branding. This script starts two fresh in-memory servers:
-// one STARBASE_BRAND=base named "Demo Campaign" (as staging is), one Imagine
+// one BASE_BRAND=base named "Demo Campaign" (as staging is), one Imagine
 // Surrey (as production is, nothing set but the name). On each: the page
 // arrives marked before it paints, with that brand's icon and shades; the
 // campaign leads (logo, or initials and name) and base.win is the small line
@@ -24,12 +24,15 @@
 // each.
 //
 //   PORT=4180 SHOTS=/tmp/brand node e2e-brand.mjs     (uses PORT and PORT+1)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { bothNames } from './shared/old-names.js';
 
+// A setting left blank under both its names (an older name in the shell would be read otherwise).
+const blank = (...names) => Object.fromEntries(names.flatMap(bothNames).map((k) => [k, '']));
 const PORT = Number(process.env.PORT) || 4180;
-const SHOTS = process.env.SHOTS || '/tmp/starbase-brand';
+const SHOTS = process.env.SHOTS || '/tmp/base-win-brand';
 mkdirSync(SHOTS, { recursive: true });
 const results = [];
 const check = (name, ok, extra = '') => {
@@ -40,7 +43,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const servers = [];
 const start = async (port, env) => {
   const s = spawn(process.execPath, ['server/index.js'], {
-    env: { ...process.env, STARBASE_OPEN_SIGNUP: '1', STARBASE_DATA: 'memory', PORT: String(port), STARBASE_JOBS: 'off', STARBASE_BRAND: '', STARBASE_ORG_NAME: '', STARBASE_ENV: '', ...env },
+    env: { ...process.env, BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory', PORT: String(port), BASE_JOBS: 'off', ...blank('BASE_BRAND', 'BASE_ORG_NAME', 'BASE_ENV'), ...env },
     stdio: ['ignore', 'ignore', 'inherit'],
   });
   servers.push(s);
@@ -53,7 +56,7 @@ const start = async (port, env) => {
 const stopAll = () => { for (const s of servers) s.kill(); };
 process.on('exit', stopAll);
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const tag = Date.now().toString(36);
 const visibleText = (page) => page.evaluate(() => document.body.innerText);
@@ -124,7 +127,7 @@ const shoot = async (base, who, scheme) => {
 
 // ── base.win's own look (staging) ──
 // Sign-up closes once the campaign is set up, as on staging itself.
-const BASE = await start(PORT, { STARBASE_BRAND: 'base', STARBASE_ENV: 'staging', STARBASE_ORG_NAME: 'Demo Campaign', STARBASE_OPEN_SIGNUP: '' });
+const BASE = await start(PORT, { BASE_BRAND: 'base', BASE_ENV: 'staging', BASE_ORG_NAME: 'Demo Campaign', ...blank('BASE_OPEN_SIGNUP') });
 {
   const html = await (await fetch(`${BASE}/`)).text();
   check('base: the page leaves marked data-brand="base", with the Base icon and a light bar colour (app.css holds its shades: no block)',
@@ -165,9 +168,13 @@ const BASE = await start(PORT, { STARBASE_BRAND: 'base', STARBASE_ENV: 'staging'
   check('base: the sidebar is light and leads with the campaign — its initials and name, base.win under it', side.initials === 'DC' && side.imgs === 0 && side.org === 'Demo Campaign' && side.sub === 'base.win' && side.ground === 'rgb(243, 244, 246)', JSON.stringify(side));
   await page.screenshot({ path: `${SHOTS}/base-today-desktop.png` });
 
+  await page.goto(`${BASE}/admin/training`, { waitUntil: 'networkidle' });
+  await sleep(500);
+  check('base: the training page is "Training", at /training', (await page.innerText('h1')).trim() === 'Training');
+  // Imagine Surrey's old address for it is nothing here: no training screen opens.
   await page.goto(`${BASE}/admin/imagineu`, { waitUntil: 'networkidle' });
   await sleep(500);
-  check('base: the training page is "Training"', (await page.innerText('h1')).trim() === 'Training');
+  check('base: /imagineu is not an address of this app', !/\/(imagineu|training)/.test(new URL(page.url()).pathname) && (await page.innerText('h1')).trim() !== 'Training', page.url());
   await page.goto(`${BASE}/admin/settings/permissions`, { waitUntil: 'networkidle' });
   await sleep(500);
   const perms = await visibleText(page);
@@ -387,7 +394,7 @@ const BASE = await start(PORT, { STARBASE_BRAND: 'base', STARBASE_ENV: 'staging'
 }
 
 // ── Imagine Surrey's own (production: only the name set) ──
-const IS = await start(PORT + 1, { STARBASE_ENV: 'production', STARBASE_ORG_NAME: 'Imagine Surrey' });
+const IS = await start(PORT + 1, { BASE_ENV: 'production', BASE_ORG_NAME: 'Imagine Surrey' });
 {
   const html = await (await fetch(`${IS}/`)).text();
   check('imagine-surrey: marked, with the star as its icon, its shades in the page before the stylesheets (Surrey Navy the accent) and a light bar',

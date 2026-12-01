@@ -15,7 +15,7 @@ import { action } from '../api.js';
 import { NoSignal, noSignal, useOnline } from '../components/NoSignal.jsx';
 import { useDragDrop } from '../components/useDragDrop.js';
 import { Dialog, MoreMenu, Toast, WebsiteTabs, useToast } from '../components/site/Bits.jsx';
-import { STARTERS, starterModules } from '@starbase/shared/site/starters';
+import { STARTERS, starterModules } from '@base-win/shared/site/starters';
 import { StarterThumb } from '../components/site/thumbs.jsx';
 import { useMicrosite, useSite, useSiteRefresh } from '../components/site/useSite.js';
 import { SiteBack, SiteGone } from './WebsiteSite.jsx';
@@ -117,7 +117,8 @@ export default function WebsitePages() {
   const [params, setParams] = useSearchParams();
   const showNew = params.get('new') === '1';
   const { siteId } = useParams();
-  const mainQ = useSite(!siteId);
+  // Always read: it also says what a new section starts with here (useSite).
+  const mainQ = useSite();
   const siteQ = useMicrosite(siteId);
   const q = siteId ? siteQ : mainQ;
   const key = siteId ? ['microsite', siteId] : ['site'];

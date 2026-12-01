@@ -67,10 +67,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PersonPicker } from '../components/PersonPicker.jsx';
-import { VOLUNTEER_ROLES, SHIFT_STATUSES, noCalls, noCallsWord } from '@starbase/shared/canvass';
-import { dayOf, fromInput, toInput } from '@starbase/shared/dayparts';
-import { isPinName, kindOf, pinPoint, placeLabel, shortBy } from '@starbase/shared/shiftkinds';
-import { directionsUrl } from '@starbase/shared/maps';
+import { VOLUNTEER_ROLES, SHIFT_STATUSES, noCalls, noCallsWord } from '@base-win/shared/canvass';
+import { dayOf, fromInput, toInput } from '@base-win/shared/dayparts';
+import { isPinName, kindOf, pinPoint, placeLabel, shortBy } from '@base-win/shared/shiftkinds';
+import { directionsUrl } from '@base-win/shared/maps';
 import { apiGet, action } from '../api.js';
 import { queueAction, undoQueued, useOutbox } from '../offline.js';
 import { phoneCopy, showingCopy, useKeepCopy } from '../components/OfflineCache.js';
@@ -84,13 +84,14 @@ import { TurfPicker, turfIsPlace, turfNames, useShiftTurfs } from '../components
 import { normalizeLink, safeHref } from '../components/shiftLink.js';
 import { clockText, dayName, longDay, overlaps, stampText, timeRange, zoneOf } from '../components/shiftTime.js';
 import { HoursPicker, canPickHours, hoursWords, ownHours } from '../components/ShiftHours.jsx';
-import { hoursOf } from '@starbase/shared/shifthours';
+import { hoursOf } from '@base-win/shared/shifthours';
 import { NOTIFIED_WORD, NotifyChip, notifySummary, outcomeOf, people } from '../components/NotifyWords.jsx';
 import './shifts.css';
 import './schedule.css';
 import { NS } from '../base.js';
-import { shiftEvent } from '@starbase/shared/ics';
+import { shiftEvent } from '@base-win/shared/ics';
 import AddToCalendar from '../components/AddToCalendar.jsx';
+import { ex } from '../brand.js';
 
 // The desk's last choice of List or Week, on this device only.
 const VIEW_KEY = `${NS}shifts-view`;
@@ -242,7 +243,7 @@ function ShiftForm({ tz, onClose }) {
       <h2 className="sch-formtitle">More options</h2>
       <div className="field">
         <label htmlFor="shift-title">What</label>
-        <input id="shift-title" className="input" required autoFocus placeholder="Saturday doorknock — Fleetwood"
+        <input id="shift-title" className="input" required autoFocus placeholder={ex('shift.title', 'Saturday doorknock — east side')}
           value={f.title} onChange={set('title')} />
       </div>
       <div className="field">

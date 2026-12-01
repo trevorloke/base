@@ -1,15 +1,37 @@
-# Render Blueprint — one client's two environments, from one repo:
-#   base-win-staging    deploys every push to `main`     → test here first
-#   base-win            deploys the `production` branch  → promoted from main
-#                       by the "Promote to production" workflow (GitHub → Actions)
-# Each has its own Postgres database; nothing is shared between them.
+# Render Blueprint — base.win's four environments, from one repo (GOING-LIVE.md §0):
+#   Staging     base-win-staging, every push to `main` → https://staging.base.win
+#               internal: the sample campaign, to try each change; nobody real is on it
+#   Demo        base-win-demo, from the `production` branch → https://demo.base.win
+#               the public demo: the sample campaign on the release clients run
+#   Production  one service per client, from the `production` branch, which
+#               "Promote to production" (GitHub → Actions) moves up from main.
+#               Imagine Surrey: base-win → https://imaginesurrey.base.win
+#   Admin       base-platform, the control centre → https://ops.base.win
+# The front page, https://base.win, is apps/front/index.html: a static site set
+# up by hand in Render (not in this file), from `main`; it frames the demo, not staging.
+# Each service has its own Postgres database; nothing is shared between them.
 #
 # Another client is made with the control centre: ops.base.win → New campaign
 # walks Render through one production service and its database
-# (base-win-<client>, base-win-<client>-db) — see GOING-LIVE.md §6 "A new
-# client". The fallback: copy the production block (base-win and its
-# database) under those names with its own STARBASE_* values. Service names
-# are unique per Render account, so the copy must rename both.
+# (base-win-<name>, base-win-<name>-db), served at its own address,
+# https://<name>.base.win, a custom domain on that service — see GOING-LIVE.md
+# §6 "A new client". The fallback: the same page of the control centre writes
+# that client's own block for this file (its names, its BASE_* values and
+# BASE_BRAND=base). Its BASE_* lines come as sync: false, each value
+# after its #, as in base-win's block: set those values on the new service in
+# Render. A fixed value would be written over at every sync, and the
+# release-settings check refuses it. Never copy base-win's block below: it
+# is Imagine Surrey's, and its BASE_BRAND setting (imagine-surrey in
+# Render) turns on Imagine Surrey's own set-up.
+#
+# Older setting names. Services set up before 2026-12 hold their settings
+# under older names, and the server still reads them (shared/old-names.js:
+# the new name first, the older one while the new one is blank). Each older
+# name stays listed below as sync: false with no value, so a Blueprint sync
+# can neither remove nor write over what a service already holds under it.
+# A value this file fixes is fixed under the new name only. Settings →
+# Services on each campaign lists the older names still set there, with
+# the new name to copy each value to.
 #
 # Docs: https://render.com/docs/blueprint-spec
 #
@@ -20,30 +42,33 @@
 #   RESEND_WEBHOOK_SECRET, RESEND_REGION                email: bounces and complaints back; where Add domain makes the domain
 #   MAIL_PROVIDER, SENDGRID_API_KEY, SENDGRID_WEBHOOK_PUBLIC_KEY   email through SendGrid instead of Resend
 #   MAILCHIMP_API_KEY, MAILCHIMP_AUDIENCE_ID, MAILCHIMP_WEBHOOK_SECRET   Mailchimp: a list out as a tag, unsubscribes back
+#   BASE_WEBSITE_URL, BASE_WEBSITE_KEY                  unsubscribes sent to the campaign's own website, when it is hosted
+#                                                       apart; set by hand on that one service, never listed below
 #   GEOCODER (bc), GEOCODER_FALLBACK, BC_GEOCODER_KEY   map pins (google is no longer used for pins)
 #   GOOGLE_TRANSLATE_KEY                                the website in Punjabi and Chinese: Google Cloud
 #                                                       Translation, a separate key restricted to it (asked
 #                                                       for below); GOOGLE_TRANSLATE_API_BASE is for tests only
-#   GOOGLE_MAPS_TILES=off, GOOGLE_MAPS_TILE_TYPE        Google is the map whenever its key is set; =off keeps
-#                                                       the free map. Before this goes to staging, tell us Google
-#                                                       or the free map for canvassing. With a key already set,
-#                                                       Google becomes the map and phones stop keeping street
-#                                                       maps offline. Set GOOGLE_MAPS_TILES=off to keep the free map.
+#   GOOGLE_MAPS_TILES=on, GOOGLE_MAPS_TILE_TYPE         Google is the map only with =on and its key set; unset
+#                                                       or off keeps the free map, which phones keep for
+#                                                       no-signal areas. Google's map is not kept offline.
+#                                                       Tell us Google or the free map for canvassing.
 #   GOOGLE_TILES_DAILY_MAX                              Google tiles a day, then the free map until midnight
 #   ADDRESS_SUGGEST                                     google: Google's address suggestions (only after counsel's yes)
 #   GOOGLE_PLACES_DAILY_MAX, GOOGLE_PLACES_PER_PERSON   Google asks a day (300) and per person (50)
-#   STARBASE_TILE_URL, _ATTRIBUTION, _MAX_ZOOM          another tile provider
-#   STARBASE_TILE_PROVIDER (stadia), STARBASE_TILE_KEY  a tile provider by name (and its key)
-#   STARBASE_TILE_CARTO_KEY  CARTO's free basemap key: the Clean look only with it
-#   STARBASE_TILE_CLEAN      off: never offer CARTO (the free map behind Google stays)
+#   BASE_TILE_URL, _ATTRIBUTION, _MAX_ZOOM              another tile provider
+#   BASE_TILE_PROVIDER (stadia), BASE_TILE_KEY          a tile provider by name (and its key)
+#   BASE_TILE_CARTO_KEY      CARTO's free basemap key: the Clean look only with it
+#   BASE_TILE_CLEAN          off: never offer CARTO (the free map behind Google stays)
 #   TWILIO_VOICE=off                                    texting without calls
 #   GMAIL_DAILY_MAX                                     emails a person may send from their Gmail in 24 h (100)
 #   CALLHUB_API_KEY, CALLHUB_API_BASE                   the phone dialer (CallHub): call lists out, results back
-#   STARBASE_CANDIDATES, STARBASE_PROVINCE, STARBASE_GEO_BOUNDS   the campaign
+#   BASE_CANDIDATES, BASE_PROVINCE, BASE_GEO_BOUNDS     the campaign
 #   APP_HOSTS                                           the app's other addresses, never the website's
+#   BASE_SITE_DOMAIN, BASE_SITE_FORMER_URL              the website on its own domain, the day it moves onto base.win
+#                                                       (GOING-LIVE.md §2); set by hand on that one service, never listed below
 #   BASE_PLATFORM_PUBKEY (listed below, sync: false)    the control centre's public key (ops.base.win → base.win’s key):
 #                                                       lets it open this desk; pasted, never committed
-#   STARBASE_OWN_URL                                    this server's own address, only when RENDER_EXTERNAL_URL is
+#   BASE_OWN_URL                                        this server's own address, only when RENDER_EXTERNAL_URL is
 #                                                       missing or wrong (https://<service>.onrender.com)
 # Once set: Settings → Services in the admin checks each one.
 
@@ -61,7 +86,7 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: STARBASE_ENV
+      - key: BASE_ENV
         value: staging
       - key: DATABASE_URL
         fromDatabase:
@@ -70,53 +95,66 @@ services:
       # Staging is a sample campaign in Vancouver: base.win's own look, a
       # made-up name and no client's brand, so it can be shown to anyone (server/lib/brand.js; a brand a manager saves
       # in Settings → Brand wins over it). The rules below — limits,
-      # time zone, city, slates — are the client's, so staging tests what
-      # production does.
-      - key: STARBASE_BRAND
+      # time zone, slates — are the ones a B.C. municipal client runs under,
+      # so staging tests what production does.
+      # Staging is open to anyone who has its address, as the public demo
+      # (base-win-demo, below) is: /api/auth/demo signs a visitor in as the
+      # sample campaign's manager. So its email and texting keys are test
+      # keys or unset, never a client's, and it never holds a real list.
+      # Its map and translation keys are base.win's own, with a daily ceiling
+      # set (GOOGLE_TILES_DAILY_MAX, GOOGLE_PLACES_DAILY_MAX), or unset:
+      # never a client's (GOING-LIVE.md §0).
+      - key: BASE_BRAND
         value: base
-      - key: STARBASE_ORG_NAME
+      - key: BASE_ORG_NAME
         value: Sample Campaign
-      - key: STARBASE_JURISDICTION
+      - key: BASE_JURISDICTION
         value: bc-municipal
-      - key: STARBASE_TZ
+      - key: BASE_TZ
         value: America/Vancouver
-      - key: STARBASE_CITY
+      - key: BASE_CITY
         value: Vancouver
-      - key: STARBASE_GEO_BOUNDS     # the City of Vancouver: where the map opens and addresses are looked for
+      - key: BASE_GEO_BOUNDS         # the City of Vancouver: where the map opens and addresses are looked for
         value: "49.198,-123.225|49.317,-123.023"
-      - key: STARBASE_SLATES
+      - key: BASE_SLATES
         value: "council:City council,school_board:School board"
-      - key: STARBASE_PUBLIC_URL     # this environment's address, e.g. https://starbase-staging.onrender.com
+      - key: BASE_PUBLIC_URL         # this environment's address: https://staging.base.win
         sync: false
-      # The public demo (server/lib/demo.js; staging only): the base.win
-      # website may frame this server, and /api/auth/demo signs a visitor in
+      # The demo's door (server/lib/demo.js; staging and demo only): the
+      # base.win website may frame this server, and /api/auth/demo signs a visitor in
       # as the account named, with no password. Off until the email is set.
-      - key: STARBASE_FRAME_HOSTS
+      # The staging check and the staging walk-through come in by it.
+      - key: BASE_FRAME_HOSTS
         value: "https://base.win,https://www.base.win"
-      - key: STARBASE_DEMO_EMAIL     # the demo account, the sample campaign's manager (an address on a domain you hold)
+      - key: BASE_DEMO_EMAIL         # the demo account, the sample campaign's manager (an address on a domain you hold)
         value: demo@base.win
-      # The sample campaign (server/lib/samplecampaign.js; staging only): made once
-      # when the database holds no campaign. STARBASE_SAMPLE_RESET, set by
-      # hand to a new word, drops everything in staging's database first.
-      - key: STARBASE_SAMPLE
+      # The sample campaign (server/lib/samplecampaign.js; staging and demo only):
+      # everyone and everything in it is made up. It is made when the
+      # database holds no campaign, and made again by itself when a release
+      # carries a newer SAMPLE_VERSION (only while the database's one
+      # campaign is the demo account's). BASE_SAMPLE_RESET is the
+      # by-hand override: a word of your own choosing, which nobody issues
+      # and which is not a secret; a word this database hasn't seen drops
+      # everything in staging's database first.
+      - key: BASE_SAMPLE
         value: vancouver
-      - key: STARBASE_SAMPLE_RESET
+      - key: BASE_SAMPLE_RESET
         sync: false
-      - key: STARBASE_CANDIDATES     # made-up opponents for the sample's rating scale
-        value: "4A:Hartwell:Opposed — Hartwell supporter;4B:Quist:Opposed — Quist supporter;4C:Delmar:Opposed — Delmar supporter"
-      - key: RESEND_API_KEY          # email: newsletters, invites, shift alerts (staging: a test key, or unset)
+      - key: BASE_CANDIDATES         # made-up opponents and made-up elector organizations for the sample's rating scale (server/lib/samplecast.js)
+        value: "4A:Avendrel:Opposed — Lantern Quay Electors / Tamsin Avendrel;4B:Brindlemoor:Opposed — Juniper Bridge Alliance / Odell Brindlemoor;4C:Castramont:Opposed — Foghorn Civic League / Mireille Castramont"
+      - key: RESEND_API_KEY          # email: newsletters, invites, shift alerts (staging is public: a test key or unset, never a client's; the daily staging check fails on a live one)
         sync: false
       - key: MAIL_FROM
         sync: false
-      - key: TWILIO_ACCOUNT_SID      # texting and calls (staging: a test number, or unset)
+      - key: TWILIO_ACCOUNT_SID      # texting and calls (staging is public: test credentials or unset, never a client's; the daily staging check fails on live ones)
         sync: false
       - key: TWILIO_AUTH_TOKEN
         sync: false
       - key: TWILIO_FROM
         sync: false
-      - key: GOOGLE_MAPS_SERVER_KEY  # optional: Google map tiles and (when ADDRESS_SUGGEST=google) address suggestions (INTEGRATIONS.md)
+      - key: GOOGLE_MAPS_SERVER_KEY  # optional: Google map tiles and (when ADDRESS_SUGGEST=google) address suggestions (INTEGRATIONS.md). Staging is public: base.win's own key with GOOGLE_TILES_DAILY_MAX and GOOGLE_PLACES_DAILY_MAX set, or unset, never a client's
         sync: false
-      - key: GOOGLE_TRANSLATE_KEY  # optional: the website in Punjabi and Chinese (Cloud Translation only; INTEGRATIONS.md)
+      - key: GOOGLE_TRANSLATE_KEY  # optional: the website in Punjabi and Chinese (Cloud Translation only; INTEGRATIONS.md). Staging is public: base.win's own key or unset, never a client's
         sync: false
       - key: GOOGLE_OAUTH_CLIENT_ID  # optional: Sign in with Google and Google connections (INTEGRATIONS.md); staging's own client
         sync: false
@@ -130,6 +168,108 @@ services:
         sync: false
       - key: BASE_PLATFORM_PUBKEY    # the control centre's public key (ops.base.win → base.win’s key); paste it, never commit it
         sync: false
+      # Older names (see the top of this file): listed with no value, never removed in this release.
+      - key: STARBASE_ENV
+        sync: false
+      - key: STARBASE_BRAND
+        sync: false
+      - key: STARBASE_ORG_NAME
+        sync: false
+      - key: STARBASE_JURISDICTION
+        sync: false
+      - key: STARBASE_TZ
+        sync: false
+      - key: STARBASE_CITY
+        sync: false
+      - key: STARBASE_GEO_BOUNDS
+        sync: false
+      - key: STARBASE_SLATES
+        sync: false
+      - key: STARBASE_PUBLIC_URL
+        sync: false
+      - key: STARBASE_FRAME_HOSTS
+        sync: false
+      - key: STARBASE_DEMO_EMAIL
+        sync: false
+      - key: STARBASE_SAMPLE
+        sync: false
+      - key: STARBASE_SAMPLE_RESET
+        sync: false
+      - key: STARBASE_CANDIDATES
+        sync: false
+
+  # The public demo, https://demo.base.win (GOING-LIVE.md §0): what a visitor
+  # to base.win is shown, signed in as the sample campaign's manager with no
+  # password. Made by hand in Render on 2026-11-30 (project base.win, in its
+  # Staging environment); this block is that service as it is there.
+  # Branch: production, like every client, so the demo shows the release
+  # clients run and moves only when Promote runs, never with a push to main.
+  # It is base.win's own, not a client's: never copy this block for a client.
+  # Every rule staging has holds here (GOING-LIVE.md §0, "Staging and the
+  # demo are open to anyone"): no email, texting or payment key that reaches
+  # real people, no client's key of any kind, and never a real list. None of
+  # those keys is set on it, so none is listed; one added in Render must be a
+  # test key. The daily demo check fails on a live one (and on a test key,
+  # until the repository variable DEMO_TEST_KEYS says it is there on purpose).
+  - type: web
+    name: base-win-demo
+    runtime: docker
+    plan: starter
+    region: oregon
+    branch: production
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # "staging" for now. Its own name is "demo", which a server reads only
+      # from the release that added it: on the release before, "demo" is not
+      # a name, the server is treated as production, and the sample and the
+      # demo's sign-in turn off. So: once that release is on `production`
+      # (Promote), change this line to demo, here and in Render (docs/PROMOTE.md,
+      # "The demo's name"). Both names hold the sample; only staging wears the badge.
+      - key: BASE_ENV
+        value: staging
+      - key: DATABASE_URL
+        fromDatabase:
+          name: base-win-demo-db
+          property: connectionString
+      # The sample campaign's own settings, each the same value as staging's
+      # block above (server/test/release-settings.test.js checks they match).
+      - key: BASE_BRAND
+        value: base
+      - key: BASE_ORG_NAME
+        value: Sample Campaign
+      - key: BASE_JURISDICTION
+        value: bc-municipal
+      - key: BASE_TZ
+        value: America/Vancouver
+      - key: BASE_CITY
+        value: Vancouver
+      - key: BASE_GEO_BOUNDS         # the City of Vancouver: where the map opens and addresses are looked for
+        value: "49.198,-123.225|49.317,-123.023"
+      - key: BASE_SLATES
+        value: "council:City council,school_board:School board"
+      - key: BASE_CANDIDATES         # the sample's made-up opponents (server/lib/samplecast.js)
+        value: "4A:Avendrel:Opposed — Lantern Quay Electors / Tamsin Avendrel;4B:Brindlemoor:Opposed — Juniper Bridge Alliance / Odell Brindlemoor;4C:Castramont:Opposed — Foghorn Civic League / Mireille Castramont"
+      - key: BASE_PUBLIC_URL         # this environment's address: https://demo.base.win
+        sync: false
+      # The demo's door (server/lib/demo.js; demo and staging only): the
+      # base.win website may frame this server, and /api/auth/demo signs a
+      # visitor in as the account named, with no password.
+      - key: BASE_FRAME_HOSTS
+        value: "https://base.win,https://www.base.win"
+      - key: BASE_DEMO_EMAIL         # the demo account, the sample campaign's manager
+        value: demo@base.win
+      # The sample campaign (server/lib/samplecampaign.js; demo and staging
+      # only): made when the database holds no campaign, and made again by
+      # itself when a release carries a newer SAMPLE_VERSION. Its by-hand
+      # override, BASE_SAMPLE_RESET, is not set on this service; add it in
+      # Render only on the day it is needed (GOING-LIVE.md §0).
+      - key: BASE_SAMPLE
+        value: vancouver
 
   - type: web
     name: base-win
@@ -144,27 +284,35 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: STARBASE_ENV
+      - key: BASE_ENV
         value: production
       - key: DATABASE_URL
         fromDatabase:
           name: base-win-db
           property: connectionString
-      # The client: it starts in Imagine Surrey's own look (Surrey Navy,
-      # marigold, its wordmark); a brand a manager saves in Settings → Brand wins.
-      - key: STARBASE_BRAND
-        value: imagine-surrey
-      - key: STARBASE_ORG_NAME
-        value: Imagine Surrey
-      - key: STARBASE_JURISDICTION
-        value: bc-municipal
-      - key: STARBASE_TZ
-        value: America/Vancouver
-      - key: STARBASE_CITY
-        value: Surrey
-      - key: STARBASE_SLATES
-        value: "council:City council,school_board:School board"
-      - key: STARBASE_PUBLIC_URL     # the public address, e.g. https://starbase.imaginesurrey.ca
+      # The client. This setting, imagine-surrey in Render, turns on Imagine
+      # Surrey's own set-up (server/presets/imagine-surrey): its look, its
+      # opponents and city, its profile fields, its membership, its website and
+      # its sample people. It must stay on this service and be on no other:
+      # every other campaign is BASE_BRAND=base. A brand a manager saves in
+      # Settings → Brand still wins for the look.
+      # These are the client's own settings, so each is sync: false: set once
+      # in Render on this service and kept there, never written over by a
+      # Blueprint sync (GOING-LIVE.md section 0). Until 26 Nov 2026 this file
+      # gave them as fixed values; each line names the value it gave.
+      - key: BASE_BRAND              # imagine-surrey
+        sync: false
+      - key: BASE_ORG_NAME           # Imagine Surrey
+        sync: false
+      - key: BASE_JURISDICTION       # bc-municipal
+        sync: false
+      - key: BASE_TZ                 # America/Vancouver
+        sync: false
+      - key: BASE_CITY               # Surrey
+        sync: false
+      - key: BASE_SLATES             # council:City council,school_board:School board
+        sync: false
+      - key: BASE_PUBLIC_URL         # the public address: https://imaginesurrey.base.win
         sync: false
       - key: RESEND_API_KEY
         sync: false
@@ -192,17 +340,43 @@ services:
         sync: false
       - key: BASE_PLATFORM_PUBKEY    # the control centre's public key (ops.base.win → base.win’s key); paste it, never commit it
         sync: false
+      # Older names (see the top of this file): listed with no value, never removed in this release.
+      - key: STARBASE_ENV
+        sync: false
+      - key: STARBASE_BRAND
+        sync: false
+      - key: STARBASE_ORG_NAME
+        sync: false
+      - key: STARBASE_JURISDICTION
+        sync: false
+      - key: STARBASE_TZ
+        sync: false
+      - key: STARBASE_CITY
+        sync: false
+      - key: STARBASE_SLATES
+        sync: false
+      - key: STARBASE_PUBLIC_URL
+        sync: false
 
-  # base.win's control centre (apps/platform): one sign-in for every campaign.
-  # Its own address (ops.base.win), never behind the door; its own database.
-  # It never holds a campaign's database address, the door key or a Render key.
+  # base.win's control centre (apps/platform), the admin environment: one
+  # sign-in for every campaign. Its own address (https://ops.base.win) and its
+  # own database. With RENDER_API_KEY set it also reads what Render says about
+  # each campaign's service and database, and makes a short list of named
+  # changes there, each behind a code typed for it and on the log. It keeps no
+  # setting's value, reads no secret and never connects to a campaign's
+  # database. Without the key it walks you through Render by hand, as before.
+  # Branch: production, like every client, so the control centre changes only
+  # when Promote runs. (It was main until production held the control centre's
+  # release.) A Blueprint sync writes this branch over one changed only in
+  # Render, so it is changed here. Set the key only once Render says
+  # production too (GOING-LIVE.md section 8, "Before the key").
   - type: web
     name: base-platform
     runtime: node
     plan: starter
     region: oregon
-    branch: main                  # moves to production once it is used daily
-    buildCommand: npm ci --omit=dev
+    branch: production            # see the note above: it goes out with Promote, like every client
+    buildCommand: npm ci --omit=dev --ignore-scripts   # no package's install script runs beside the Render key
     startCommand: node apps/platform/server.mjs
     healthCheckPath: /healthz
     autoDeploy: true
@@ -223,14 +397,20 @@ services:
         generateValue: true
       - key: PLATFORM_SIGNING_KEY    # opens campaign desks; its public half is each campaign's BASE_PLATFORM_PUBKEY
         generateValue: true
+      - key: RENDER_API_KEY          # optional: paste a Render key here in Render, and nowhere else; never a value in git
+        sync: false
 
 databases:
   - name: base-win-staging-db
-    plan: 0.5c-1g              # 0.5 CPU, 1 GB RAM ($19/month); upgraded Nov 2026 for speed
+    plan: basic-1gb            # 0.5 CPU, 1 GB RAM ($19/month); upgraded Nov 2026 for speed
+    region: oregon
+    postgresMajorVersion: "16"
+  - name: base-win-demo-db
+    plan: basic-1gb            # 0.5 CPU, 1 GB RAM ($19/month); made 30 Nov 2026 with the demo's service
     region: oregon
     postgresMajorVersion: "16"
   - name: base-win-db
-    plan: 0.5c-1g              # 0.5 CPU, 1 GB RAM ($19/month); upgraded Nov 2026 for speed
+    plan: basic-1gb            # 0.5 CPU, 1 GB RAM ($19/month); upgraded Nov 2026 for speed
     region: oregon
     postgresMajorVersion: "16"
   - name: base-platform-db

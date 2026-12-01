@@ -1,12 +1,11 @@
 // One component for every module kind in the catalogue. Each draws its
 // section — outer element <section data-module="<kind>" id="m-<id>"> — from
-// the module's checked props and the loaders' data, in the look of
-// imaginesurrey.ca (apps/web/src/app/page.tsx), coloured only by the theme's
-// CSS variables. Text is React text (escaped); Markdown goes through
+// the module's checked props and the loaders' data, coloured only by the
+// theme's CSS variables. Text is React text (escaped); Markdown goes through
 // shared/markdown.js; every link and picture through the catalogue's
 // safe-url rule (util.js linkFor / imageFor).
 import { createElement, Fragment } from 'react';
-import { MODULE_BY_KIND, checkProps } from '../catalogue.js';
+import { MODULE_BY_KIND, checkProps, defaultsFor } from '../catalogue.js';
 import { html, cx } from './h.js';
 import { Icon, ICON_NAMES } from './icons.js';
 import { Island } from './islands.js';
@@ -18,6 +17,14 @@ import { heroSegments, bandSegment, splitMark } from '../segments.js';
 import { enLang } from './lang.js';
 import { googleLink, outlookLink, shiftEvent } from '../../ics.js';
 import { VoterGuide } from './voteguide.js';
+
+// A supporter's share words, with "Authorized by …" on its own line under
+// them when it is filled in (shared/site/authorized.js): in English, then
+// the approved words in the page's language.
+export const signedShare = (rc, words) => {
+  const a = rc.authorizedLine({ channel: 'share-sheet' });
+  return a.include ? [words, a.en, a.local?.text].filter(Boolean).join('\n') : words;
+};
 
 const TONES = new Set(['paper', 'surface', 'brand', 'accent', 'ink']);
 const DARK = new Set(['brand', 'ink', 'action']);
@@ -47,7 +54,7 @@ export function propsFor(m) {
   try {
     return checkProps(m.kind, m.props);
   } catch {
-    const src = { ...JSON.parse(JSON.stringify(def?.defaults || {})), ...obj(m.props) };
+    const src = { ...(def ? defaultsFor(m.kind) : {}), ...obj(m.props) };
     return Object.fromEntries((def?.fields || []).map((f) => [f.key, loose(f, src[f.key])]));
   }
 }
@@ -195,10 +202,21 @@ function heroWords(rc, p) {
   return { title: '', words: rows.map((r) => r.text.replace(/<\/?b>/g, '').replace(/\s+/g, ' ').trim()) };
 }
 
+// Where the hero's picture goes (WEB decision 31): beside the words (every
+// hero before; in the modern sizes a 7:5 grid, the picture 4:5) or behind
+// them (the words on a panel of the brand colour). No picture: the words
+// alone — but the builder's own frame (?edit=1, rc.edit) of a modern hero
+// shows a plain box saying where a picture would go; no other preview does. Its `sizes` follow the place it takes.
+const HERO_SIZES = { classic: '(min-width: 900px) 50vw, 100vw', modern: '(min-width: 1200px) 480px, (min-width: 900px) 40vw, 100vw', behind: '100vw' };
 function Hero({ m, p, rc, level, first }) {
   const { title, words, lang } = heroWords(rc, p);
   const wl = rc.lang !== 'en' ? { ...(lang ? { lang } : {}), ...rc.islandWords('words') } : {};
-  return html`<${Section} m=${m} tone="brand" className="hero" labelled=${false}>
+  const has = Boolean(rc.img(obj(p.image).url));
+  const behind = has && p.layout === 'behind';
+  const modern = rc.site.theme.scale === 'modern';
+  const sizes = behind ? HERO_SIZES.behind : modern ? HERO_SIZES.modern : HERO_SIZES.classic;
+  const ph = !has && modern && Boolean(rc.edit);
+  return html`<${Section} m=${m} tone="brand" className=${cx('hero', has && 'has-picture', ph && 'has-ph', behind && 'hero--behind')} labelled=${false}>
     <div className="container hero-inner">
       <div className="hero-copy">
         ${words.length
@@ -210,7 +228,8 @@ function Hero({ m, p, rc, level, first }) {
           ${arr(p.secondaryCtas).map((c, i) => html`<${Button} key=${i} rc=${rc} link=${c} className="btn btn--ghost btn--lg" />`)}
         </div>
       </div>
-      <${Img} rc=${rc} image=${p.image} className="hero-image" width=${1600} height=${1200} sizes="(min-width: 900px) 50vw, 100vw" eager=${first} />
+      <${Img} rc=${rc} image=${p.image} className="hero-image" width=${1600} height=${1200} sizes=${sizes} eager=${first} />
+      ${ph ? html`<div className="hero-ph" role="img" aria-label=${rc.w('mod.yourPicture')}>${rc.w('mod.yourPicture')}</div>` : null}
     </div>
   <//>`;
 }
@@ -230,7 +249,7 @@ function Text({ m, p, rc, level }) {
 
 function Picture({ m, p, rc, first }) {
   const has = Boolean(rc.img(obj(p.image).url));
-  if (!has && !rc.preview) return html`<${Section} m=${m} tone="paper" className="picture is-empty" labelled=${false} />`;
+  if (!has && !rc.edit) return html`<${Section} m=${m} tone="paper" className="picture is-empty" labelled=${false} />`;
   return html`<${Section} m=${m} tone="paper" className="picture" labelled=${false}>
     <figure className="container picture-figure">
       ${has
@@ -280,13 +299,13 @@ function Columns({ m, p, rc, level }) {
         <${Heading} level=${level} id=${titleId(m)}>${p.title}<//>
         <${Paras} text=${p.intro} className="lede" />
       </div>
-      ${items.length ? html`<div className="pillars">
+      ${items.length ? html`<div className="pillars" style=${{ '--cols-n': String(Math.min(items.length, 3)) }}>
         ${items.map((it, i) => html`<div key=${i} className="pillar">
           <div className="pillar-head">
             <div className="pillar-icon"><${Icon} name=${ICON_NAMES.includes(it.icon) ? it.icon : 'civic'} size=${26} stroke=${2} /></div>
             <h3>${str(it.title)}</h3>
           </div>
-          <p>${str(it.body)}</p>
+          ${str(it.body).trim() ? html`<p>${str(it.body)}</p>` : null}
         </div>`)}
       </div>` : null}
       ${str(p.ctaText).trim() || rc.link(obj(p.cta).href) ? html`<div className="pillars-foot">
@@ -395,12 +414,16 @@ function Newsletter({ m, p, rc, level }) {
 function membershipAmounts(rc) {
   const min = rc.data.payments.membership_min_cents || 0;
   const limit = rc.data.payments.limit_cents;
-  // The minimum, then the usual amounts above it (apps/web contributions.ts), four in all.
-  const usual = [1000, 2500, 5000, 10000];
+  // The minimum, then the campaign's usual amounts above it (the loaders'
+  // payments.membership_suggested), four in all.
+  const usual = rc.data.payments.membership_suggested;
   return (min ? [min, ...usual.filter((c) => c > min)] : usual).filter((c) => !limit || c <= limit).slice(0, 4);
 }
 
+// Only on the website of a campaign that has a membership (the loaders'
+// data.membership): on any other, the section draws nothing.
 function Join({ m, p, rc, level }) {
+  if (!rc.data.membership) return null;
   const pay = rc.data.payments;
   const presets = membershipAmounts(rc);
   const F = makeF(rc);
@@ -522,7 +545,9 @@ export function campaignForm(rc, m, c, { idPrefix } = {}) {
     thanks: {
       title: rc.w(pledge ? 'form.signedPledge' : 'form.signedPetition'),
       body: rc.w('form.signedBody'),
-      share: { url: shareUrl, here: pagePath(rc.loc), text: rc.w('act.signedShare', { title: str(c.title) }), subject: str(c.title), label: rc.w('share.it') },
+      // The supporter's "I signed …" words, with "Authorized by …" under
+      // them when it is filled in (shared/site/authorized.js).
+      share: { url: shareUrl, here: pagePath(rc.loc), text: signedShare(rc, rc.w('act.signedShare', { title: str(c.title) })), subject: str(c.title), label: rc.w('share.it') },
     },
   });
 }
@@ -532,7 +557,7 @@ function Petition({ m, p, rc, level }) {
   const tone = toneOf(p.tone);
   if (!c.id && !c.title) {
     return html`<${Section} m=${m} tone=${tone} className="petition" labelled=${false}>
-      <div className="container"><p className="empty-state">${rc.w(rc.preview ? 'act.choose' : 'act.gonePetition')}</p></div>
+      <div className="container"><p className="empty-state">${rc.w(rc.edit ? 'act.choose' : 'act.gonePetition')}</p></div>
     <//>`;
   }
   const pledge = c.kind === 'pledge';
@@ -765,12 +790,11 @@ function News({ m, p, rc, level }) {
         <a className="text-link" href=${rc.link('/news')}>${rc.w('news.all')}</a>
       </div>
       ${posts.length ? html`<div className="card-grid">
-        ${posts.map((post) => html`<article key=${post.slug} className="card">
-          <${Img} rc=${rc} image=${post.image} className="news-card-image" width=${1200} height=${675} sizes="(min-width: 720px) 33vw, 100vw" alt="" />
+        ${posts.map((post) => html`<article key=${post.slug} className=${cx('card', rc.img(obj(post.image).url) && 'has-picture')}>
+          <${Img} rc=${rc} image=${post.image} className="news-card-image" width=${1200} height=${675} sizes="(min-width: 1200px) 384px, (min-width: 600px) 50vw, 100vw" alt="" />
           <p className="eyebrow">${dateOnly(post.published_at, rc.timeZone, rc.locale)}</p>
-          <h3 className="h3">${post.title}</h3>
+          <h3 className="h3"><a href=${rc.link(`/news/${post.slug}`)}>${post.title}</a></h3>
           ${str(post.excerpt).trim() ? html`<p>${post.excerpt}</p>` : null}
-          <a className="text-link card-link" href=${rc.link(`/news/${post.slug}`)}>${rc.w('news.readMore')}<span className="visually-hidden">: ${post.title}</span></a>
         </article>`)}
       </div>` : html`<p className="empty-state">${rc.w('news.empty')}</p>`}
     </div>
@@ -836,7 +860,8 @@ function Tracker({ m, p, rc, level }) {
 
 function People({ m, p, rc, level }) {
   const seats = arr(p.seats);
-  const join = rc.anchorFor('join') || rc.link('/join');
+  // An open seat links to the membership form, where the campaign has one.
+  const join = rc.data.membership ? rc.anchorFor('join') || rc.link('/join') : null;
   return html`<${Section} m=${m} tone="surface" className="people">
     <div className="container stack">
       <div className="intro">
@@ -928,6 +953,17 @@ export const MODULE_COMPONENTS = {
   social: Social,
   voterguide: VoterGuide,
 };
+
+// Whether a section draws its own heading (its title) — for the page's one
+// heading (templates.js): a section that draws nothing, or nothing but its
+// box, can't be the page's title. Each rule is the one its component above
+// draws by: a list of questions with none written, a membership section on
+// a website with no membership, a section with no title at all.
+const HEADLESS = {
+  faq: (p) => !arr(p.items).some((it) => str(it?.q).trim()),
+  join: (p, rc) => !rc.data.membership,
+};
+export const drawsHeading = (kind, p, rc) => Boolean(str(obj(p).title).trim()) && !(HEADLESS[kind]?.(obj(p), rc));
 
 // One module instance on a page. Unknown kinds draw nothing.
 export function Module({ m, rc, level = 2, first = false }) {

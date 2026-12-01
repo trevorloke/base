@@ -28,8 +28,12 @@ import { movedCounts, movedOpenWhere } from '../moves/index.js';
 const walkRoute = () => import('../../routes/api.js');
 import { walkOrder } from '../../lib/geo.js';
 import { civic } from '../../lib/address.js';
-import { VOLUNTEER_ROLES, SIGN_KINDS, donorTier, DONOR_TIERS } from '@starbase/shared/canvass';
-import { azSort } from '@starbase/shared/names';
+import { doorParts, doorLine } from '../../../shared/units.js';
+import { housePlaces } from '../../lib/doors.js';
+import { REACH } from '@base-win/shared/buildings';
+import { VOLUNTEER_ROLES, SIGN_KINDS, donorTier } from '@base-win/shared/canvass';
+import { preset, brandHas } from '../../lib/preset.js';
+import { azSort } from '@base-win/shared/names';
 
 const DESK = ['manager', 'treasurer', 'staff'];
 export const PAGE_MAX = 2000;
@@ -37,6 +41,18 @@ export const PAGE_MAX = 2000;
 export const WALK_BOX_MAX = 6000;
 // The most doors one sheet (and its CSV) carries.
 export const WALK_DOORS_MAX = 1500;
+// The first `max` doors, never cutting a house or a building in two: one
+// that would be cut is left for the next sheet, unless it is the first
+// (a building bigger than a whole sheet is cut inside it). Doors carry
+// their place's group key (routes/api.js withPlaces; null: a lone door).
+export const cutWalk = (doors, max = WALK_DOORS_MAX) => {
+  if (doors.length <= max) return doors;
+  const g = doors[max - 1]?.group;
+  if (g == null || doors[max]?.group !== g) return doors.slice(0, max);
+  let start = max - 1;
+  while (start > 0 && doors[start - 1].group === g) start -= 1;
+  return doors.slice(0, start > 0 ? start : max);
+};
 const SIGNS_MAX = 5000;
 const CANDIDATE_FIELD = 'interested in being a candidate';
 
@@ -91,7 +107,14 @@ export const noContact = (r) => {
 // carries id, name, email, phone, tags…) wrapped, then extra columns over
 // the page only.
 const withWhy = (inner, order, extra = '') => `select p.*${extra ? `, ${extra}` : ''}, ${WHY} from (${inner}) p order by ${order}`;
-const BASE = 'p.id, p.name, p.first_name, p.last_name, p.email, p.phone, p.tags, p.address, p.unit, p.city, p.postal';
+// (lat, lng: only to tell a house's doors, never a column.)
+const BASE = 'p.id, p.name, p.first_name, p.last_name, p.email, p.phone, p.tags, p.address, p.unit, p.city, p.postal, p.lat, p.lng';
+// Each row's Address: the door as every screen writes it, "Suite B · 10500
+// 134 St" at a house (lib/doors.js housePlaces), one read for the page.
+const doorLines = async (db, ctx, rows) => {
+  const places = await housePlaces(db, ctx.workspaceId, rows, { reach: REACH });
+  return rows.map((r, i) => doorLine(r, places[i] || 'door'));
+};
 const AZ = azKey('p');
 
 // A finished row: the head's keys, the Do not contact column, and what the
@@ -193,16 +216,18 @@ const donors = {
     const inner = `select ${BASE}, g.total, g.gifts, g.first_gift, g.last_gift, g.last_amount
       from (${agg}) g join persons p on p.id = g.person_id and ${live}
       where true ${cond} order by ${largest ? `g.total desc, ${AZ}` : AZ} limit $${lim}`;
-    // This year's total and the latest monthly gift: the tier (shared/canvass.js donorTier).
+    // This year's total and the latest monthly gift: the tier (shared/canvass.js
+    // donorTier), for a campaign that names tiers (lib/preset.js); else no column.
     const extra = `(select coalesce(sum(y.amount_cents), 0) from gifts y where y.workspace_id = $1 and y.person_id = p.id and y.deleted_at is null and y.date >= $${y0}::date)::bigint as year_cents,
       (select y.amount_cents from gifts y where y.workspace_id = $1 and y.person_id = p.id and y.deleted_at is null and y.cadence = 'monthly' and y.date >= $${m45}::date
         order by y.date desc, y.created_at desc limit 1)::bigint as monthly_cents`;
     const rows = (await db.query(withWhy(inner, order, extra), params)).rows;
+    const tiers = preset().donorTiers;
     const out = rows.map((r) => {
-      const tier = donorTier({ yearCents: Number(r.year_cents || 0), monthlyCents: Number(r.monthly_cents || 0) });
+      const tier = donorTier({ yearCents: Number(r.year_cents || 0), monthlyCents: Number(r.monthly_cents || 0) }, tiers);
       return finish(r, {
         total: dollars(r.total), gifts: r.gifts, first_gift: day(r.first_gift), last_gift: day(r.last_gift), last_amount: dollars(r.last_amount),
-        monthly: r.monthly_cents ? 'Yes' : '', tier: DONOR_TIERS[tier]?.label || '',
+        monthly: r.monthly_cents ? 'Yes' : '', ...(tiers.length ? { tier: tiers.find((t) => t.key === tier)?.label || '' } : {}),
         phone: r.phone || '', email: r.email || '', address: r.address || '', unit: r.unit || '', city: r.city || '', postal: r.postal || '',
         _total: Number(r.total),
       });
@@ -212,7 +237,7 @@ const donors = {
   head: () => [
     col('last_name', 'Last name', true), col('first_name', 'First name', true), col('total', 'Total', true, 'money'),
     col('gifts', 'Gifts', true, 'count'), col('first_gift', 'First gift', false, 'date'), col('last_gift', 'Last gift', true, 'date'),
-    col('last_amount', 'Last amount', true, 'money'), col('monthly', 'Monthly'), col('tier', 'Tier'), col('phone', 'Phone', true),
+    col('last_amount', 'Last amount', true, 'money'), col('monthly', 'Monthly'), ...(brandHas('donorTiers') ? [col('tier', 'Tier')] : []), col('phone', 'Phone', true),
     col('email', 'Email'), col('address', 'Address'), col('unit', 'Unit'), col('city', 'City'), col('postal', 'Postal code'), col('no_contact', 'Do not contact'),
   ],
   filter: (opts) => (opts.period === 'year' ? 'gave=year' : opts.period === 'lapsed' ? 'gave=lapsed' : null),
@@ -221,6 +246,7 @@ const col = (key, label, print = false, type = 'text') => ({ key, label, print, 
 
 // "Interested in being a candidate": the profile field, found by its name
 // as the paper membership form finds it. Renamed or retired: unavailable.
+// Its Member column is there only for a campaign that has a membership.
 const candidateField = async (db, ws) => {
   const f = (await db.query(
     `select id from person_fields where workspace_id = $1 and lower(name) = '${CANDIDATE_FIELD}' and retired_at is null order by created_at limit 1`, [ws],
@@ -251,16 +277,18 @@ const running = {
     params.push(limit);
     const inner = `select ${BASE}, v.updated_at as said_on from person_field_values v join persons p on p.id = v.person_id and ${live}
       where v.workspace_id = $1 and v.field_id = $2 and v.value = 'true'::jsonb ${cond} order by ${AZ} limit $${params.length}`;
-    const rows = (await db.query(withWhy(inner, AZ, `${MEMBER}, ${ROLES}`), params)).rows;
+    const members = brandHas('membership');
+    const rows = (await db.query(withWhy(inner, AZ, members ? `${MEMBER}, ${ROLES}` : ROLES), params)).rows;
     const tz = tzOf(ctx);
-    return pageOf(rows.map((r) => finish(r, {
-      phone: r.phone || '', email: r.email || '', address: r.address || '', city: r.city || '', postal: r.postal || '',
-      member: r.member || '', volunteers_as: roleWords(r.roles), said_on: dayIn(r.said_on, tz),
+    const lines = await doorLines(db, ctx, rows);
+    return pageOf(rows.map((r, i) => finish(r, {
+      phone: r.phone || '', email: r.email || '', address: lines[i], city: r.city || '', postal: r.postal || '',
+      ...(members ? { member: r.member || '' } : {}), volunteers_as: roleWords(r.roles), said_on: dayIn(r.said_on, tz),
     })), limit);
   },
   head: () => [
     col('last_name', 'Last name', true), col('first_name', 'First name', true), col('phone', 'Phone', true), col('email', 'Email', true),
-    col('address', 'Address'), col('city', 'City'), col('postal', 'Postal code'), col('member', 'Member', true),
+    col('address', 'Address'), col('city', 'City'), col('postal', 'Postal code'), ...(brandHas('membership') ? [col('member', 'Member', true)] : []),
     col('volunteers_as', 'Volunteers as'), col('said_on', 'Said so on', true, 'date'), col('no_contact', 'Do not contact'),
   ],
   filter: async (opts, db, ctx) => `field=${await candidateField(db, ctx.workspaceId)}:yes`,
@@ -373,8 +401,9 @@ const members = {
     const inner = `select ${BASE}, t.ends_on, t.youth, t.source, (t.ends_on >= $${today}::date) as current
       from ${LATEST_TERM} join persons p on p.id = t.person_id and ${live} where ${w} ${cond} order by ${AZ} limit $${params.length}`;
     const rows = (await db.query(withWhy(inner, AZ), params)).rows;
-    return pageOf(rows.map((r) => finish(r, {
-      phone: r.phone || '', email: r.email || '', address: r.address || '', city: r.city || '', postal: r.postal || '',
+    const lines = await doorLines(db, ctx, rows);
+    return pageOf(rows.map((r, i) => finish(r, {
+      phone: r.phone || '', email: r.email || '', address: lines[i], city: r.city || '', postal: r.postal || '',
       ends_on: day(r.ends_on), status: r.current ? 'Current' : 'Lapsed', youth: r.youth ? 'Yes' : '',
       joined_by: r.source === 'website' ? 'Website' : r.source === 'paper' ? 'Paper' : '',
     })), limit);
@@ -458,8 +487,9 @@ const moved = {
     const { rows, next } = await idPage(db, ctx, set, { after, limit }, `(select max(c.created_at) from contacts c
         where c.workspace_id = $1 and c.person_id = p.id and c.outcome = 'moved' and c.source is null) as marked_at`);
     const tz = tzOf(ctx);
-    return { next, rows: rows.map((r) => finish(r, {
-      address: [r.unit, r.address].filter(Boolean).join('-'), phone: r.phone || '', marked_on: dayIn(r.marked_at, tz),
+    const lines = await doorLines(db, ctx, rows);
+    return { next, rows: rows.map((r, i) => finish(r, {
+      address: lines[i], phone: r.phone || '', marked_on: dayIn(r.marked_at, tz),
     })) };
   },
   head: () => [
@@ -473,6 +503,10 @@ const moved = {
 const walk = { title: 'Walking list', what: 'A turf’s doors in walking order, to print', areas: ['map'] };
 
 export const RECIPES = { walk, donors, running, volunteers, members, signs, moved };
+// The reports this campaign has: Members only where there is a membership
+// (lib/preset.js), asked each time. Every read below goes through these two.
+const hasRecipe = (name) => Object.hasOwn(RECIPES, name) && (name !== 'members' || brandHas('membership'));
+const recipesNow = () => Object.entries(RECIPES).filter(([name]) => hasRecipe(name));
 
 // ── Who may pull what ──
 const mayPull = (ctx, recipe) => {
@@ -528,14 +562,22 @@ const walkSheet = async (db, ctx, query) => {
   const scale = await loadScale(db, ctx.workspaceId).catch(() => null);
   // Still to knock is the default while a pass is open; with none, every door.
   const doors = w.pass ? (doorsOpt || 'left') : 'all';
+  // Each door's place (house, building or a door alone) was worked out by
+  // walkFor before the round and this filter left any door out: a house
+  // whose main door is done still prints its basement suite as a suite.
   const kept = w.doors.filter((d) => doors === 'all' || d.state === 'open' || d.state === 'again');
-  const shown = kept.slice(0, WALK_DOORS_MAX);
+  const shown = cutWalk(kept, WALK_DOORS_MAX);
   const out = shown.map((d) => {
-    // The stored number, else the one on the front of the address: people
+    // The house number read off the civic address (never "1203-13450"),
+    // else the stored one, else the one on the front of the address: people
     // saved before the column existed (and the sample data) have only that.
-    const number = d.persons.find((p) => p.house_number)?.house_number || civic({ address: d.address }).house_number || '';
+    const parts = d.parts || doorParts(d);
+    const number = parts.house || d.persons.find((p) => p.house_number)?.house_number || civic({ address: parts.shown }).house_number || '';
     return {
-      address: d.address || '', unit: d.unit || '', house_number: number, street: streetOf(d.address, number), state: d.state,
+      address: d.address || '', unit: d.unit || '', house_number: number, street: streetOf(parts.shown, number), state: d.state,
+      // One house or building: one address line, then a line per door.
+      house: number, place: d.place || 'door', civic: d.civic ?? parts.civic, units: d.units ?? 1, group: d.group ?? null,
+      unit_words: d.unit_words ?? '',
       // Never an email, a phone, a tag or a contact column on paper.
       persons: d.persons.map((p) => ({
         id: p.id, name: p.name, first_name: p.first_name || '', last_name: p.last_name || '',
@@ -566,7 +608,7 @@ export const mountQuick = (api) => {
   api.get('/quick-reports-menu', (c) => {
     const no = guard(c); if (no) return no;
     const ctx = c.get('ctx');
-    return c.json({ reports: Object.entries(RECIPES).map(([name, r]) => ({ name, title: r.title, what: r.what, can: mayPull(ctx, r) })) });
+    return c.json({ reports: recipesNow().map(([name, r]) => ({ name, title: r.title, what: r.what, can: mayPull(ctx, r) })) });
   });
 
   // The walking list (Map alone: no phone, no email, one turf).
@@ -581,7 +623,10 @@ export const mountQuick = (api) => {
     try { s = await walkSheet(c.get('db'), ctx, c.req.query()); } catch (e) { return answer(c, e); }
     const rows = s.doors.flatMap((d) => [...d.persons].sort(azSort).map((p) => {
       const [last, first] = lastFirst(p);
-      return [d.street, d.house_number, d.unit, last, first, p.rating_word || '', p.rating || '', p.voted_at ? 'Yes' : '', p.no_contact || '', DOOR_WORDS[d.state] || ''];
+      // Unit: the door's words ("Unit 1203", "Basement suite"; empty for a
+      // door on its own with no unit), whether it was typed in the Unit column
+      // or inside the address.
+      return [d.street, d.house_number, d.unit_words, last, first, p.rating_word || '', p.rating || '', p.voted_at ? 'Yes' : '', p.no_contact || '', DOOR_WORDS[d.state] || ''];
     }));
     // A cut file never looks whole.
     // The turf's name cut short, so the ending always fits csvFileName's 60.
@@ -599,7 +644,7 @@ export const mountQuick = (api) => {
 
   const recipeOf = (c) => {
     const name = c.req.param('name').replace(/\.csv$/, '');
-    return name !== 'walk' && Object.hasOwn(RECIPES, name) ? [name, RECIPES[name]] : [name, null];
+    return name !== 'walk' && hasRecipe(name) ? [name, RECIPES[name]] : [name, null];
   };
 
   api.get('/quick-reports/:name/count', async (c) => {
@@ -684,7 +729,7 @@ export const quickSource = (db, ctx, ref) => {
   const s = String(ref || '');
   const at = s.indexOf('?');
   const name = at < 0 ? s : s.slice(0, at);
-  const r = name !== 'walk' && Object.hasOwn(RECIPES, name) ? RECIPES[name] : null;
+  const r = name !== 'walk' && hasRecipe(name) ? RECIPES[name] : null;
   if (!r) throw new Refusal(404, 'No such report');
   const opts = parseOptions(r, Object.fromEntries(new URLSearchParams(at < 0 ? '' : s.slice(at + 1))));
   if (opts.order === 'largest') throw new Refusal(400, SHEETS_AZ_ONLY);

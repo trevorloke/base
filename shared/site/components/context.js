@@ -4,10 +4,12 @@
 // SITE.md "Rendering" for the shapes accepted.
 import { checkTheme } from '../theme.js';
 import { MODULE_BY_KIND } from '../catalogue.js';
-import { authorizedBy, consentName, consentWords, LEGAL_ENGLISH, fillSlots } from '../wording.js';
+import { consentName, consentWords } from '../wording.js';
+import { authorizedLine } from '../authorized.js';
+import { digestWords } from '../legal-words.js';
 import { renderMarkdown, blocksOf, drawBlocks } from '../../markdown.js';
 import { LANG_BY_CODE, isOther } from '../languages.js';
-import { UI_WORDS, fillWords, wordsFor } from '../ui-words.js';
+import { fillWords, layWords, wordsFor, ownWordsFor } from '../ui-words.js';
 import { blockText, normSeg } from '../segments.js';
 import { arr, obj, str, cleanRef, cleanSource, DEFAULT_TIME_ZONE } from './util.js';
 import { absolute, imageFor, linkFor, locFrom, safeUrl } from './links.js';
@@ -50,6 +52,12 @@ export function normalizeSite(site) {
   const own = obj(s.site);
   const par = obj(s.parent);
   const parentUrl = str(par.url).trim();
+  const authOrg = {
+    agentName: str(org0.agentName || org0.agent_name),
+    agentContact: str(org0.agentContact || org0.agent_contact),
+    authorizationLine: str(org0.authorizationLine || org0.authorization || org0.authorized_by),
+    authorizedFrom: str(org0.authorizedFrom || org0.authorized_from),
+  };
   return {
     theme,
     // The campaign's added Google fonts the theme may use (WA).
@@ -66,12 +74,11 @@ export function normalizeSite(site) {
       email: str(org0.email).trim(),
       phone: str(org0.phone).trim(),
       address: str(org0.address).trim(),
-      // "Authorized by …" (wording.js): the financial agent, else the line as typed.
-      authorization: authorizedBy({
-        agentName: str(org0.agentName || org0.agent_name),
-        agentContact: str(org0.agentContact || org0.agent_contact),
-        authorizationLine: str(org0.authorizationLine || org0.authorization || org0.authorized_by),
-      }),
+      // "Authorized by …" (shared/site/authorized.js): what it is made of,
+      // and its English as every page draws it (the financial agent, else
+      // the line as typed). rc.authorizedLine asks the rule per channel.
+      authOrg,
+      authorization: authorizedLine(authOrg, { channel: 'site' }).en,
       privacy: str(org0.privacy_url || org0.privacyUrl || org0.privacy).trim(),
       platformUrl: str(org0.platform_url || org0.platformUrl).trim(),
       platformLabel: str(org0.platform_label || org0.platformLabel).trim(),
@@ -117,7 +124,13 @@ export function normalizeData(data) {
     shifts: arr(d.shifts || d.events).filter((e) => e && e.id != null && str(e.title)),
     counts: { members: counts.members == null ? null : num(counts.members, null), signatures: obj(counts.signatures) },
     campaigns: obj(d.campaigns),
-    payments: { ready: pay.ready === true, limit_cents: Math.max(0, Math.round(num(pay.limit_cents))), monthly_max_cents: Math.max(0, Math.round(num(pay.monthly_max_cents))), membership_min_cents: Math.max(0, Math.round(num(pay.membership_min_cents))) },
+    // membership: this campaign's website has one (the Join section draws
+    // only then); membership_suggested: its usual amounts, in cents.
+    membership: d.membership === true,
+    payments: {
+      ready: pay.ready === true, limit_cents: Math.max(0, Math.round(num(pay.limit_cents))), monthly_max_cents: Math.max(0, Math.round(num(pay.monthly_max_cents))), membership_min_cents: Math.max(0, Math.round(num(pay.membership_min_cents))),
+      membership_suggested: arr(pay.membership_suggested).map((n) => Math.round(num(n))).filter((n) => n > 0),
+    },
     roles: arr(d.roles).map(str).map((r) => r.trim()).filter(Boolean),
     // The voter guide as the server shaped it (ext/voteguide publicGuide).
     guide: d.guide && typeof d.guide === 'object' ? d.guide : null,
@@ -135,7 +148,7 @@ export const ERROR_WORDS = {
   last_name: 'Enter your last name',
   email: 'Enter your email address (or a phone number)',
   phone: 'Enter a phone number with its area code',
-  postal_code: 'Enter a postal code like V3T 1A1',
+  postal_code: 'Enter a postal code like A1A 1A1',
   address: 'Enter your street address',
   city: 'Enter your city',
   birth_date: 'Enter your date of birth',
@@ -172,6 +185,11 @@ export function renderContext({ kind = 'page', site, page, post, campaign, data,
   // The page's language (TR): ctx.lang, with ctx.tr.look(english, { check })
   // the server's words for it, ctx.legal the approved legal words and
   // ctx.names the approved renderings of kept names. English: none of it.
+  // The website's fixed words: the product's, with the campaign's own laid
+  // over them when the server sent any (ctx.words — its membership's rules,
+  // say; server/ext/site/from-preset.js). Most campaigns have none.
+  const own = Object.fromEntries(Object.entries(obj(c.words)).filter(([, v]) => typeof v === 'string'));
+  const words = layWords(own, obj(c.wordsBefore));
   const lang = isOther(c.lang) && c.tr && typeof c.tr.look === 'function' ? c.lang : 'en';
   const tr = lang === 'en' ? null : c.tr;
   const enShown = new Set();
@@ -207,28 +225,35 @@ export function renderContext({ kind = 'page', site, page, post, campaign, data,
     tt: (text, o) => look(text, o).text,
     // A fixed word (shared/site/ui-words.js), its slots filled.
     w: (key, slots) => {
-      const en = UI_WORDS[key] ?? key;
+      const en = words[key] ?? key;
       if (!tr) return fillWords(en, slots);
       const r = tr.look(en);
       if (r.lang === 'en') { const out = fillWords(en, slots); enShown.add(out.trim()); return out; }
       return fillWords(r.text, slots);
     },
     // A legal line (decision 28): only approved words, else the English.
-    legal: (key, slots = {}) => {
-      const all = { ...obj(legal.slots), ...slots };
-      const tidy = (x) => x.replace(/[\s,，、]+$/u, '').replace(/\s+/g, ' ').trim();
-      if (lang !== 'en' && arr(legal.current).includes(key) && str(obj(legal.words)[key]).trim()) return { text: tidy(fillSlots(legal.words[key], all)), lang };
-      return { text: tidy(fillSlots(LEGAL_ENGLISH[key], all)), lang: 'en' };
-    },
+    legal: (key, slots = {}) => digestWords({ current: arr(legal.current), words: obj(legal.words) }, lang, key, { ...obj(legal.slots), ...slots }),
+    // "Authorized by …" for a channel of the page (shared/site/authorized.js):
+    // the English, and the approved words in the page's language.
+    authorizedLine: (o) => authorizedLine(s.org.authOrg, { lang, legal: { [lang]: { current: arr(legal.current), words: obj(legal.words) } }, slots: obj(legal.slots), ...o }),
     names: withNames,
-    // An island's own words, translated, in its props (none on English pages).
-    islandWords: (name) => (lang === 'en' ? {} : { w: wordsFor(name, (k) => rc.w(k)) }),
+    // An island's own words in its props: translated on a language page.
+    // On an English page only the campaign's own English words the island
+    // may ask for — none for most campaigns, whose pages are as they were.
+    islandWords: (name) => {
+      if (lang !== 'en') return { w: wordsFor(name, (k) => rc.w(k), words) };
+      const mine = ownWordsFor(name, own);
+      return Object.keys(mine).length ? { own: mine } : {};
+    },
     langs: { offered: arr(c.offered).filter(isOther), roots: obj(c.langRoots) },
     loc,
     site: s,
     data: d,
     timeZone: tz,
     preview: Boolean(c.preview),
+    // The builder's own frame of a draft (?edit=1): the only place that shows
+    // what a section still lacks as a stand-in (a modern hero's "Your picture").
+    edit: Boolean(c.preview && c.edit),
     // The voter guide alone for another website's frame, and its filters
     // from the address (?area=, ?day=, ?q=) as the server checked them.
     embed: Boolean(c.embed),

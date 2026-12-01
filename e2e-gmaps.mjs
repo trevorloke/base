@@ -6,9 +6,10 @@
 // request to *.google.com, *.googleapis.com or *.gov.bc.ca is aborted, and at
 // the end no request has left 127.0.0.1 but those.
 //
-// GOOGLE_MAPS_SERVER_KEY=e2e-not-a-key and no GOOGLE_MAPS_TILES throughout.
+// GOOGLE_MAPS_SERVER_KEY=e2e-not-a-key and GOOGLE_MAPS_TILES=on throughout
+// (a key alone keeps the free map: server/test/gtiles.test.js).
 // The server is started afresh (in memory) for each setting it needs:
-//   A  only the key: Google is the map; Show → Map is Streets · Satellite ·
+//   A  the key and =on: Google is the map; Show → Map is Streets · Satellite · Hybrid ·
 //      Terrain (no Muted, no Dark, no filter); the phone keeps no /tiles/;
 //      offline with Google's tiles failing, "No signal — the street map is
 //      back when you are…"; New door offers own doors then B.C.'s rows and
@@ -28,12 +29,17 @@
 //   D  GOOGLE_MAPS_TILES=off: every Directions link is still there.
 //
 //   (cd web && npm run build) && node e2e-gmaps.mjs     (ports PORT, PORT+1, PORT+2; PORT default 5340)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bothNames } from './shared/old-names.js';
+
+// The fixtures here are Imagine Surrey's, so the server runs as its production
+// does (render.yaml sets this brand); a brand set by hand is left as set.
+if (bothNames('BASE_BRAND').every((k) => process.env[k] === undefined)) process.env.BASE_BRAND = 'imagine-surrey';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const PORT = Number(process.env.PORT) || 5340;
@@ -162,16 +168,16 @@ const startServer = async (extra = {}) => {
   server = spawn(process.execPath, ['server/index.js'], {
     cwd: ROOT,
     env: {
-      ...process.env, STARBASE_OPEN_SIGNUP: '1', STARBASE_DATA: 'memory', PORT: String(PORT), STARBASE_JOBS: 'off',
+      ...process.env, BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory', PORT: String(PORT), BASE_JOBS: 'off',
       GEOCODER: 'bc', BC_GEOCODER_URL: `http://127.0.0.1:${BC_PORT}`, GEOCODE_ON_SAVE: 'on',
       GOOGLE_MAPS_SERVER_KEY: 'e2e-not-a-key', GOOGLE_MAPS_TILES_URL: `http://127.0.0.1:${G_PORT}/v1`, GOOGLE_PLACES_URL: `http://127.0.0.1:${G_PORT}/v1`,
-      GOOGLE_MAPS_TILES: '', ADDRESS_SUGGEST: '', ...extra,
+      GOOGLE_MAPS_TILES: 'on', ADDRESS_SUGGEST: '', ...extra,
     },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   await new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error('server did not start')), 30000);
-    server.stdout.on('data', (b) => { if (/starbase on :/.test(String(b))) { clearTimeout(t); resolve(); } });
+    server.stdout.on('data', (b) => { if (/base\.win on :/.test(String(b))) { clearTimeout(t); resolve(); } });
     server.on('exit', (code) => reject(new Error(`server exited ${code}`)));
   });
 };
@@ -179,10 +185,7 @@ process.on('exit', () => { server?.kill(); if (madeLogo) rmSync(join(ROOT, 'web/
 process.on('unhandledRejection', (e) => { console.log(`FAIL  stopped: ${e?.stack || e}`); process.exit(1); });
 
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1'; // routes see the service worker's fetches too
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const leaks = [];
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
@@ -345,7 +348,7 @@ const directionsTour = async (c, label, s, { app, phone }) => {
   return out;
 };
 
-// ═══ A: only the key ═══
+// ═══ A: the key and GOOGLE_MAPS_TILES=on ═══
 await startServer();
 let s = await seed();
 {
@@ -355,17 +358,17 @@ let s = await seed();
       const c = size === '390' ? await sized(c0, opts) : c0;
       const p = await pageIn(c, `${who}-${size}`);
       await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
-      await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (/map:view/.test(k)) localStorage.removeItem(k); localStorage.setItem('starbase:map:view', 'muted'); });
+      await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (/map:view/.test(k)) localStorage.removeItem(k); localStorage.setItem('base-win:map:view', 'muted'); });
       const freeBefore = free.asked;
       await openMap(p, app === 'admin' ? '/admin/map' : '/map');
       const srcs = await tileSrcs(p);
       const filter = await p.evaluate(() => getComputedStyle(document.querySelector('.leaflet-tile-pane')).filter);
-      check(`A1 ${who} ${size}: with only the key the map draws /tiles/ (a saved Muted drawn as Streets, no filter), nothing from the free map`,
+      check(`A1 ${who} ${size}: with the key and =on the map draws /tiles/ (a saved Muted drawn as Streets, no filter), nothing from the free map`,
         srcs.length > 0 && srcs.every((u) => /\/tiles\/\d+\/\d+\/\d+/.test(u)) && free.asked === freeBefore && filter === 'none',
         JSON.stringify({ srcs: srcs.slice(0, 2), free: free.asked - freeBefore, filter }));
       await openShow(p);
       const chips = await lookChips(p);
-      check(`A1 ${who} ${size}: Show → Map is Streets · Satellite · Terrain, no Muted or Dark`, chips.join(' · ') === 'Streets · Satellite · Terrain', chips.join(' · '));
+      check(`A1 ${who} ${size}: Show → Map is Streets · Satellite · Hybrid · Terrain, no Muted or Dark`, chips.join(' · ') === 'Streets · Satellite · Hybrid · Terrain', chips.join(' · '));
       const notice = await p.$eval('.map-fsheet .google-notice', (el) => ({ text: el.innerText.replace(/\s+/g, ' ').trim(), links: [...el.querySelectorAll('a')].map((a) => [a.getAttribute('href'), a.getAttribute('target'), a.getAttribute('rel')]) })).catch(() => null);
       check(`A9 ${who} ${size}: the Show sheet ends with "Maps by Google. Google Maps terms · Google privacy", both links new-tab, noopener noreferrer`,
         notice && /^Maps by Google\. Google Maps terms · Google privacy$/.test(notice.text)

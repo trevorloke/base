@@ -19,4 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm test
+      # Its npm test (node --test door.test.mjs), with the failing tests listed
+      # by name at the end of the log (the repository's
+      # scripts/failing-tests.mjs; the door's own package.json stays free of it).
+      - run: node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter=../../scripts/failing-tests.mjs --test-reporter-destination=stdout door.test.mjs

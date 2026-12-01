@@ -25,7 +25,7 @@ import { startFakeStripe } from './fake-stripe.js';
 
 const SECRET = 'whsec_payments_test_secret';
 const KEY = 'sk_test_payments_0123456789';
-const ENV = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_API_BASE', 'RESEND_API_KEY', 'MAIL_FROM', 'STARBASE_PUBLIC_URL'];
+const ENV = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_API_BASE', 'RESEND_API_KEY', 'MAIL_FROM', 'BASE_PUBLIC_URL'];
 const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
 const tag = Math.random().toString(36).slice(2, 8);
 const mail = (who) => `${who}.pay.${tag}@example.org`;
@@ -364,7 +364,9 @@ test('over the limit before checkout, for someone signed in: refused in plain wo
   // Monthly: each payment left this year counts, and a whole year must fit.
   const q = await donor('Vik');
   assert.match((await refused(q.id, { cadence: 'monthly', amountCents: 20000 }, desk)).message, /The most a monthly gift can be this year is \$119\.00/);
-  await deskGift(q, 135000);
+  // $1,380 given: even one more $60 payment (December's) goes over, so this
+  // holds in every month of the year.
+  await deskGift(q, 138000);
   const monthly = await refused(q.id, { cadence: 'monthly', amountCents: 6000 }, desk);
   assert.match(monthly.message, /^A monthly gift of \$60\.00 would take you over this year’s \$1,429\.70 limit/);
   // A monthly gift already running counts against a new one.
@@ -543,7 +545,7 @@ test('the desk: Donations’ online side is the money roles’; volunteers get n
 });
 
 test('Settings → Services: Stripe set up, not set up or in test mode, the webhook address, the events, and Check', async () => {
-  process.env.STARBASE_PUBLIC_URL = 'https://base.example.org/northshore';
+  process.env.BASE_PUBLIC_URL = 'https://base.example.org/northshore';
   try {
     const stripeRow = async () => ok(await mgr.get('/api/connections')).services.find((s) => s.key === 'stripe');
     let s = await stripeRow();
@@ -571,6 +573,6 @@ test('Settings → Services: Stripe set up, not set up or in test mode, the webh
     assert.equal(ok(await mgr.post('/api/connections/check', { key: 'stripe' })).said, 'STRIPE_SECRET_KEY isn’t set');
   } finally {
     process.env.STRIPE_SECRET_KEY = KEY;
-    delete process.env.STARBASE_PUBLIC_URL;
+    delete process.env.BASE_PUBLIC_URL;
   }
 });

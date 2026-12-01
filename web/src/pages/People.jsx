@@ -13,11 +13,14 @@ import { useLiveChip, usePracticeOverlay } from '../components/GotvLive.js';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate, useSearchParams, useLocation, Link, Navigate, useOutletContext } from 'react-router-dom';
 import { useQueries, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { VOLUNTEER_ROLES, SUGGESTED_TAGS, noCalls } from '@starbase/shared/canvass';
-import { PLATFORMS as SOCIAL_NETWORKS, countWord, platformWord } from '@starbase/shared/socials';
-import { bandOf, codesInBand, offTail, ratingByCode } from '@starbase/shared/scale';
+import { VOLUNTEER_ROLES, SUGGESTED_TAGS, noCalls } from '@base-win/shared/canvass';
+import { PLATFORMS as SOCIAL_NETWORKS, countWord, platformWord } from '@base-win/shared/socials';
+import { bandOf, codesInBand, offTail, ratingByCode } from '@base-win/shared/scale';
 import RatingButtons, { RatingChip, ratingSay, ratingText, useScale } from '../components/RatingButtons.jsx';
+import { OLD_STORAGE } from '@base-win/shared/old-names';
 import { queueAction, useOutbox } from '../offline.js';
+import { NS } from '../base.js';
+import { carryKey } from '../oldStorage.js';
 import SurveyQuestions, { answersSaid, answersTail, useSurvey } from '../components/SurveyQuestions.jsx';
 import { queuedText, useThisDevice } from '../components/queued.js';
 import { phoneCopy, showingCopy, useKeepCopy } from '../components/OfflineCache.js';
@@ -25,6 +28,7 @@ import { ApiError, apiGet, action, noAnswer } from '../api.js';
 import { noSignal, useOnline, NeedsSignalLine } from '../components/NoSignal.jsx';
 import { keptCopy, keptPartial } from '../components/KeptCopies.js';
 import { FieldFilterChip, FieldFilterGroups } from '../components/FieldsBits.jsx';
+import { ex, hasFeature } from '../brand.js';
 import QuickDetails from '../components/QuickDetails.jsx';
 import './shifts.css'; // the ops-* pieces (a full-height button)
 import './people.css';
@@ -40,7 +44,8 @@ import { CUT_KEYS, CutGroups, addCuts, cutChips, useTurfs, useWebDid } from '../
 import ScriptLine, { useScripts } from '../components/ScriptLine.jsx';
 import NameFields from '../components/NameFields.jsx';
 import NameAz from '../components/NameAz.jsx';
-import { streetLine } from '../components/people.js';
+import { UnitSuggestions, streetLine } from '../components/people.js';
+import { DeleteManyButton, useDeleteOn } from '../components/DeletePeople.jsx';
 import {
   LOADING, RULE_KEYS, RuleGroups, SnapshotForm, Unavailable, fmt, ruleChips, rulesPicked, useAudienceChoices, useKnowsName, useListNames,
 } from '../components/AudienceBits.jsx';
@@ -106,7 +111,7 @@ export const tagWord = (t) => {
 };
 
 // A past rating in words, the same words as the buttons: "Lean yes",
-// "Undecided", "Opposed", "Opposed · Locke" (the campaign's scale).
+// "Undecided", "Opposed", "Opposed · Brindlemoor" (the campaign's scale).
 export const ratingLine = (scale, code) => {
   const r = ratingByCode(scale, code);
   if (!r) return '';
@@ -114,7 +119,7 @@ export const ratingLine = (scale, code) => {
 };
 
 // A rating where there's room for its meaning: the chip plus the button's
-// word in small text — "1 Strong yes", "3 Undecided". "4 · Locke" already
+// word in small text — "1 Strong yes", "3 Undecided". "4 · Brindlemoor" already
 // says who, so it stays a chip.
 export function RatingTag({ code }) {
   const scale = useScale();
@@ -391,7 +396,7 @@ const bandOfList = (v) => {
   return b && codes.every((c) => bandOf(c) === b) ? b : null;
 };
 // The band a rating filter stands for — or null for one code ("Voting for
-// Locke", "Rated 2 · Lean yes").
+// Brindlemoor", "Rated 2 · Lean yes").
 const filterBand = (scale, v) => ratingBands(scale).find((b) => b.value === v)?.band || (/,|^unrated$/.test(v) ? bandOfList(v) : null);
 // What the server (or the kept list) is asked: a band is every code in it
 // NOW — an older link of the band (a bookmark, the way back from a profile,
@@ -400,7 +405,7 @@ const ratingQuery = (scale, v) => {
   const band = v ? filterBand(scale, v) : null;
   return band && band !== 'none' ? codesInBand(scale, band).join(',') : v;
 };
-// "Support", "Voting for Locke", "Rated 2 · Lean yes" (an old one-code link).
+// "Support", "Voting for Brindlemoor", "Rated 2 · Lean yes" (an old one-code link).
 const ratingFilterLabel = (scale, v) => {
   const band = filterBand(scale, v);
   if (band) return BAND_LABEL[band] || 'Unrated';
@@ -615,7 +620,7 @@ function MovedGroup({ chip }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // Add person (inline, ?new=1)
 // ─────────────────────────────────────────────────────────────────────────────
-const emptyPerson = (me) => ({ name: '', first: '', middle: '', last: '', kind: 'person', email: '', phone: '', address: '', unit: '', city: me?.org?.city || 'Surrey', postal: '' });
+const emptyPerson = (me) => ({ name: '', first: '', middle: '', last: '', kind: 'person', email: '', phone: '', address: '', unit: '', city: me?.org?.city || '', postal: '' });
 
 function AddPersonForm({ onClose, me }) {
   const queryClient = useQueryClient();
@@ -694,7 +699,8 @@ function AddPersonForm({ onClose, me }) {
           <div className="form-row">
             <div className="field" style={{ flex: '0 1 90px' }}>
               <label htmlFor="np-unit">Unit</label>
-              <input id="np-unit" className="input" maxLength={40} value={form.unit} onChange={set('unit')} />
+              <input id="np-unit" className="input" maxLength={40} list="np-unit-words" value={form.unit} onChange={set('unit')} />
+              <UnitSuggestions id="np-unit-words" />
             </div>
             <div className="field">
               <label htmlFor="np-city">City</label>
@@ -702,7 +708,7 @@ function AddPersonForm({ onClose, me }) {
             </div>
             <div className="field" style={{ flex: '0 1 120px' }}>
               <label htmlFor="np-postal">Postal</label>
-              <input id="np-postal" className="input mono" maxLength={20} value={form.postal} onChange={set('postal')} placeholder="V3T 1V8" />
+              <input id="np-postal" className="input mono" maxLength={20} value={form.postal} onChange={set('postal')} placeholder={ex('postal', 'A1A 1A1')} />
             </div>
           </div>
           <div className="field" style={{ maxWidth: 220 }}>
@@ -804,6 +810,11 @@ function PeopleList() {
   const canAskMore = online && !keptCopy(persons.data);
   const n = page.key === qsKey ? page.n : PAGE;
   const shown = rows.slice(0, n);
+  // Ticked rows, for a manager to delete (components/DeletePeople.jsx): desk table only, 500 at most.
+  const canDelete = useDeleteOn(me);
+  const [picking, setPicking] = useState(false);
+  const [ticked, setTicked] = useState(() => new Set());
+  const tick = (id, on) => setTicked((cur) => { const next = new Set(cur); if (on && next.size < 500) next.add(id); else if (!on) next.delete(id); return next; });
   const showMore = async () => {
     if (rows.length > n) { setPage({ key: qsKey, n: n + PAGE }); return; }
     if (!serverMore || !canAskMore || ours?.busy) return;
@@ -901,7 +912,7 @@ function PeopleList() {
               desk && { to: '/surveys', label: 'Surveys' },
               desk && { to: '/people/connected', label: 'Most connected' },
               desk && { to: '/people/duplicates', label: 'Duplicates' },
-              desk && { to: '/people/membership-form', label: 'Enter a membership form' },
+              desk && hasFeature(me, 'membership') && { to: '/people/membership-form', label: 'Enter a membership form' },
               me?.role === 'manager' && { to: '/people/fields', label: 'Profile fields' },
             ]}
           />
@@ -988,9 +999,18 @@ function PeopleList() {
           ))}
         </ul>
       ) : (
+        <>
+        {canDelete && (
+          <div className="dp-selbar" data-testid="delete-select">
+            <button type="button" className="btn btn-quiet" aria-pressed={picking} onClick={() => { setPicking((v) => !v); setTicked(new Set()); }}>{picking ? 'Stop ticking' : 'Tick people…'}</button>
+            {picking && <span role="status">{ticked.size.toLocaleString('en-CA')} ticked{ticked.size >= 500 ? ' (500 at most)' : ''}</span>}
+            {picking && <DeleteManyButton me={me} source={{ ids: [...ticked] }} label="Delete the people ticked…" disabled={!ticked.size} onDone={() => { setTicked(new Set()); setPicking(false); }} />}
+          </div>
+        )}
         <table className={`table pp-table${stale ? ' au-stale' : ''}`} aria-busy={stale || undefined}>
           <thead>
             <tr>
+              {picking && <th className="dp-tick" aria-label="Tick" />}
               <th>Name (A–Z by last name)</th>
               <th>Rating</th>
               <th>Phone</th>
@@ -1002,7 +1022,12 @@ function PeopleList() {
             {shown.map((p) => {
               const second = rowTags(p.tags);
               return (
-                <tr key={p.id} className="rowlink" onClick={() => navigate(`/people/${p.id}`, { state: back })}>
+                <tr key={p.id} className="rowlink" onClick={() => (picking ? tick(p.id, !ticked.has(p.id)) : navigate(`/people/${p.id}`, { state: back }))}>
+                  {picking && (
+                    <td className="dp-tick">
+                      <input type="checkbox" aria-label={`Tick ${p.name}`} checked={ticked.has(p.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => tick(p.id, e.target.checked)} />
+                    </td>
+                  )}
                   <td className="pp-table__name">
                     <Link to={`/people/${p.id}`} state={back} onClick={(e) => e.stopPropagation()}><NameAz person={p} /></Link>
                     {p.kind === 'org' && <> <span className="chip chip-ghost">org</span></>}
@@ -1021,6 +1046,7 @@ function PeopleList() {
             })}
           </tbody>
         </table>
+        </>
       )}
 
       {(rows.length > n || serverMore) && !offline && !failed && (
@@ -1044,7 +1070,7 @@ function PeopleList() {
 // ─────────────────────────────────────────────────────────────────────────────
 // Who has been called or texted in this sitting (this tab only), so the queue
 // moves on and a reload doesn't start over. A convenience: never required.
-const DONE_KEY = 'starbase.calls.done';
+const DONE_KEY = `${NS}calls.done`;
 const readDone = () => {
   try { return JSON.parse(sessionStorage.getItem(DONE_KEY) || '{}') || {}; } catch { return {}; }
 };
@@ -1052,10 +1078,16 @@ const writeDone = (map) => {
   try { sessionStorage.setItem(DONE_KEY, JSON.stringify(map)); } catch { /* private mode: memory only */ }
 };
 // Phone or Text: the last one you used, per sign-in on this phone (Calls
-// opens on it). A convenience: a link that names one (?channel=) wins.
-const channelKey = (me) => `starbase.calls.channel:${me?.workspace?.id || ''}:${me?.user?.id || ''}`;
+// opens on it). A convenience: a link that names one (?channel=) wins. Kept
+// before under a name of its own (shared/old-names.js): carried over the
+// first time it is read.
+const whose = (me) => `${me?.workspace?.id || ''}:${me?.user?.id || ''}`;
+const channelKey = (me) => `${NS}calls.channel:${whose(me)}`;
 const readChannel = (me) => {
-  try { return localStorage.getItem(channelKey(me)) === 'text' ? 'text' : 'phone'; } catch { return 'phone'; }
+  try {
+    carryKey(localStorage, `${OLD_STORAGE.callsChannel}${whose(me)}`, channelKey(me));
+    return localStorage.getItem(channelKey(me)) === 'text' ? 'text' : 'phone';
+  } catch { return 'phone'; }
 };
 const saveChannel = (me, c) => {
   try { localStorage.setItem(channelKey(me), c); } catch { /* private mode: not remembered */ }

@@ -14,6 +14,8 @@
 //                                    must do at the service, said apart.
 //
 // Keys and tokens are never in an answer: only which settings are present.
+import { setting, JOINED, OLD_SETTINGS, OLD_HEALTH_SERVICE } from '@base-win/shared/old-names';
+import { olderNames } from '../../lib/adopt-old-names.js';
 import { Hono } from 'hono';
 import { probeLookup, retiredGoogle, RETIRED_WORDS } from '../../lib/geocode.js';
 import { googleKey, googleTilesOn, googleTilesSetting, mapType, probeTiles } from '../../lib/gtiles.js';
@@ -44,12 +46,19 @@ import { driveService, checkDrive } from '../drive/service.js';
 // The website in other languages (ext/site translate.js): its row carries
 // "Check translation", which learns how Google treats names and the key.
 import { translateKey, translateWorks, checkTranslation } from '../../lib/translate.js';
+// The campaign's website, hosted apart (ext/intake): base.win's own
+// unsubscribes sent to it, how many are waiting, and a Check that writes nothing.
+import { websiteService, websiteInbound, checkWebsite } from '../intake/service.js';
+import { websiteCounts } from '../intake/outbound.js';
 
 const MANAGER = 'manager';
+// What this server's /api/health says it is (server/index.js).
+const HEALTH_SERVICE = 'base.win';
 const TIMEOUT_MS = 8000;
-const env = (k) => String(process.env[k] || '').trim();
+// A setting by its name, or its older name while that is the one set (shared/old-names.js); any other name as it is.
+const env = (k) => String(setting(k) || '').trim();
 const has = (k) => Boolean(env(k));
-const publicUrl = () => env('STARBASE_PUBLIC_URL').replace(/\/$/, '');
+const publicUrl = () => env('BASE_PUBLIC_URL').replace(/\/$/, '');
 const twilioBase = () => (env('TWILIO_API_BASE') || 'https://api.twilio.com').replace(/\/$/, '');
 const provider = () => (env('GEOCODER') || 'bc').toLowerCase();
 // Which kind of number the campaign texts from. Twilio's guidance for Canada:
@@ -78,7 +87,7 @@ const googleTilesRow = () => {
   const max = use.ceilings.tiles;
   const full = max != null && use.tiles >= max;
   const lines = [
-    `Google ${mapType()} tiles, through this server${googleTilesSetting() === 'auto' ? ' · On because a Google key is set · GOOGLE_MAPS_TILES=off turns it off' : ''}`,
+    `Google ${mapType()} tiles, through this server`,
     'Phones don’t keep Google’s map for no-signal areas (Google’s terms)',
     `Today: ${num(use.tiles)} tiles${max != null ? ` of ${num(max)} (then the free map until midnight)` : ''}`,
     `While Google isn’t answering: ${cartoView() ? 'CARTO’s' : 'OpenStreetMap’s'} free map`,
@@ -136,13 +145,13 @@ const freeTiles = () => {
   const free = source === 'OpenStreetMap';
   return { cfg, free, source: free && cartoView() ? FREE_BOTH : source };
 };
-const CARTO_NEEDS_KEY = 'CARTO needs a key now (STARBASE_TILE_CARTO_KEY)';
+const CARTO_NEEDS_KEY = 'CARTO needs a key now (BASE_TILE_CARTO_KEY)';
 // Why Clean isn't offered on the free map (a choice, not a fault: unflagged).
 const cleanOff = () => {
   if (cartoView()) return '';
-  return env('STARBASE_TILE_CARTO_KEY') && process.env.STARBASE_TILE_CLEAN === 'off'
-    ? ' · Clean is off (STARBASE_TILE_CLEAN=off)'
-    : ' · Clean is off: CARTO’s free map needs a key (STARBASE_TILE_CARTO_KEY)';
+  return env('BASE_TILE_CARTO_KEY') && setting('BASE_TILE_CLEAN') === 'off'
+    ? ' · Clean is off (BASE_TILE_CLEAN=off)'
+    : ' · Clean is off: CARTO’s free map needs a key (BASE_TILE_CARTO_KEY)';
 };
 const freeTilesRow = () => {
   const { cfg, free, source } = freeTiles();
@@ -150,8 +159,8 @@ const freeTilesRow = () => {
   // Every setting the map couldn't use, not only the first.
   const why = [
     googleTilesSetting() === 'unknown' && `GOOGLE_MAPS_TILES=${env('GOOGLE_MAPS_TILES').slice(0, 40)} isn’t understood — use 1`,
-    cfg.ignored.includes('provider') && `STARBASE_TILE_PROVIDER=${env('STARBASE_TILE_PROVIDER').toLowerCase().slice(0, 40)} isn’t known — use stadia`,
-    cfg.ignored.includes('url') && 'STARBASE_TILE_URL needs http(s) and {z}/{x}/{y}',
+    cfg.ignored.includes('provider') && `BASE_TILE_PROVIDER=${env('BASE_TILE_PROVIDER').toLowerCase().slice(0, 40)} isn’t known — use stadia`,
+    cfg.ignored.includes('url') && 'BASE_TILE_URL needs http(s) and {z}/{x}/{y}',
   ].filter(Boolean).join(' · ');
   // An address of the campaign's own on CARTO, with no key: CARTO sends a
   // notice instead of streets, so the row isn't shown as ready.
@@ -165,6 +174,33 @@ const freeTilesRow = () => {
     // A setting it couldn't use leaves the free map drawing: that is what the badge says.
     state: own && !why && !cartoKeyless ? 'ready' : 'default',
   });
+};
+
+// Settings on this server still under their older names in Render
+// (lib/adopt-old-names.js): they keep working; each line says what to rename
+// it to. Not shown at all once there are none. Names only, never a value.
+// One line per setting. Set under both names and different: the new one is
+// used, so it is checked before the older one goes. The two-step key is read
+// under both names together (every key still opens), so the older name may go
+// only once the new one holds every key it holds.
+const olderLine = ({ old, now, differs, copied }) => {
+  if (JOINED.includes(now)) {
+    if (differs) return `${old} → ${now}: ${now} does not hold the same key as ${old}; both are used for now. Do not delete ${old}: make ${now} hold ${old}'s value too (after a comma, keeping what ${now} has), until this line says it holds every key`;
+    if (copied) return `${old} → ${now}: ${now} holds every key ${old} holds: you can delete ${old} now`;
+    return `${old} → ${now}: add ${now} with exactly the same value, copied (never press Generate); keep ${old} until this line says ${now} holds every key`;
+  }
+  if (differs) return `${old} → ${now}: ${now} is set and differs from ${old}; ${now} is used. Check ${now} before deleting ${old}`;
+  return `${old} → ${now}: add ${now}, copy the value exactly, then delete ${old}`;
+};
+const olderNamesRow = () => {
+  const older = olderNames();
+  if (!older.length) return null;
+  return {
+    key: 'older-names', name: 'Older setting names still on this server', for: 'Render → this service → Environment: rename each one, then this goes away',
+    launch: false, missing: [], set: [], state: 'ready', checkable: false, flagged: true, flagWord: 'rename in Render',
+    detail: older.map(olderLine).join('\n'),
+    older,
+  };
 };
 
 const row = (key, name, purpose, launch, needs, extra = {}) => {
@@ -181,7 +217,7 @@ export const services = (base = publicUrl()) => {
       state: has('DATABASE_URL') || process.env.NODE_ENV !== 'production' ? 'ready' : 'missing',
       missing: has('DATABASE_URL') || process.env.NODE_ENV !== 'production' ? [] : ['DATABASE_URL'],
     }),
-    row('public', 'Public address', 'Links in every email (invites, unsubscribe, receipts), texting’s delivery reports and calls', true, ['STARBASE_PUBLIC_URL'], {
+    row('public', 'Public address', 'Links in every email (invites, unsubscribe, receipts), texting’s delivery reports and calls', true, ['BASE_PUBLIC_URL'], {
       detail: pub ? `${pub}${/^https:\/\//.test(pub) ? '' : ' — must start with https://'}` : 'Not set: links use whatever address the page was opened at',
       state: pub && /^https:\/\//.test(pub) ? 'ready' : 'missing',
     }),
@@ -203,11 +239,12 @@ export const services = (base = publicUrl()) => {
       }))(retiredGoogle()),
     googleTiles() ? googleTilesRow() : freeTilesRow(),
     row('jobs', 'Background work', 'Sends that go out later, ladder steps, receipts, the address run', true, [], {
-      detail: jobRunnerOn() ? 'Running on this server' : 'Off on this server (STARBASE_JOBS=off — take that setting away): scheduled sends wait',
+      detail: jobRunnerOn() ? 'Running on this server' : 'Off on this server (BASE_JOBS=off — take that setting away): scheduled sends wait',
       state: jobRunnerOn() ? 'ready' : 'missing',
       checkable: false,
     }),
     mailchimpService(),
+    websiteService(),
     stripeService(base),
     callhubService(),
     googleService(),
@@ -219,16 +256,25 @@ export const services = (base = publicUrl()) => {
     // Two-step sign-in's key (lib/twostep.js): without it base.win keeps
     // one in the database — it works, but a copy of the database would
     // give the authenticator keys away.
+    // A value too short to use under either name is said even while the
+    // other holds a good one (a copy missing a character works only until
+    // the older name is deleted).
     ((k) => row('twostep', 'Two-step sign-in key', 'Seals everyone’s authenticator key (two-step sign-in)', false, [KEY_ENV], {
-      detail: k.source === 'env' ? 'Set: authenticator keys are sealed with it'
+      detail: [k.source === 'env' ? 'Set: authenticator keys are sealed with it'
         : k.problem === 'short' ? `Too short (${KEY_MIN} characters or more): base.win keeps a key in its database meanwhile`
           : `Not set: base.win keeps a key in its database, so a copy of the database could open them — ${KEY_MIN}+ random characters`,
+      ...(k.source === 'env' ? (k.short || []).map((name) => `${name} is too short (${KEY_MIN} characters or more) and is not used${name === KEY_ENV
+        ? ` — copy ${OLD_SETTINGS[KEY_ENV]}’s value into it exactly before deleting ${OLD_SETTINGS[KEY_ENV]}`
+        : ` — ${KEY_ENV} holds the key in use; ${name} can be deleted`}`) : [])].join('\n'),
       state: k.source === 'env' ? 'ready' : 'missing',
       missing: k.source === 'env' ? [] : [KEY_ENV],
       checkable: false,
+      ...(k.source === 'env' && k.short ? { flagged: true, flagWord: 'needs a change' } : {}),
     }))(keyStatus()),
     placesRow(),
   ];
+  const older = olderNamesRow();
+  if (older) list.unshift(older);
   return list;
 };
 
@@ -240,6 +286,7 @@ const inbound = (base, desk) => [
   emailInbound(base),
   mailchimpInbound(base),
   { name: 'The website — people in', url: `${base}/in/v1/people`, how: 'From the website’s server with a website key (below): sign-ups, petitions, volunteers, the newsletter' },
+  websiteInbound(base),
   { name: 'Lists and voted files', url: `${desk}/people/import`, how: 'People → Import: a CSV or spreadsheet (a “voted” column marks who voted)' },
   { name: 'Stripe — payments, refunds, disputes', url: webhookUrl(base), how: 'Set by hand: Stripe → Developers → Webhooks → Add endpoint, with the events under Online payments (above)' },
   callhubInbound(base),
@@ -277,14 +324,16 @@ const CHECKS = {
   },
   public: async () => {
     const pub = publicUrl();
-    if (!pub) return { ok: false, said: 'STARBASE_PUBLIC_URL isn’t set' };
+    if (!pub) return { ok: false, said: 'BASE_PUBLIC_URL isn’t set' };
     const res = await fetch(`${pub}/api/health`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     const body = await res.json().catch(() => null);
-    if (!res.ok || body?.service !== 'starbase') return { ok: false, said: `${pub} answered ${res.status}, not this base.win` };
+    // A server still on the older code (mid-rollout) answers with the older word.
+    if (!res.ok || ![HEALTH_SERVICE, OLD_HEALTH_SERVICE].includes(body?.service)) return { ok: false, said: `${pub} answered ${res.status}, not this base.win` };
     return { ok: true, said: `${pub} reaches this base.win (${body.env})` };
   },
   email: (db, ws, base) => checkEmail(db, base),
   mailchimp: checkMailchimp,
+  website: checkWebsite,
   texting: async () => {
     const need = ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM'].filter((k) => !has(k));
     if (need.length) return { ok: false, said: `${need.join(', ')} not set` };
@@ -297,7 +346,7 @@ const CHECKS = {
     const n = (await res.json()).incoming_phone_numbers?.[0];
     if (!n) return { ok: false, said: `${env('TWILIO_FROM')} isn’t a number on this Twilio account` };
     const want = publicUrl() ? `${publicUrl()}/api/public/twilio/sms` : null;
-    if (!want) return { ok: false, said: 'The number is on the account; set STARBASE_PUBLIC_URL so replies and delivery reports reach base.win' };
+    if (!want) return { ok: false, said: 'The number is on the account; set BASE_PUBLIC_URL so replies and delivery reports reach base.win' };
     if (String(n.sms_url || '').replace(/\/$/, '') !== want) {
       return { ok: false, said: `The number is on the account, but its incoming messages go to ${n.sms_url || 'nowhere'} — set it to ${want}` };
     }
@@ -341,6 +390,9 @@ api.get('/connections', async (c) => {
   const g = list.findIndex((s) => s.key === 'google');
   if (g >= 0) list[g] = await googleCounts(c.get('db'), c.get('ctx').workspaceId, list[g]);
   if (g >= 0) list.splice(g + 1, 0, await gmailService(c.get('db'), c.get('ctx').workspaceId));
+  // The website's row with this campaign's counts: how many unsubscribes are waiting, and why.
+  const w = list.findIndex((s) => s.key === 'website');
+  if (w >= 0 && list[w].state === 'ready') list[w] = websiteService(await websiteCounts(c.get('db'), c.get('ctx').workspaceId));
   return c.json({ services: list, inbound: inbound(base, deskOf(c, base)), publicUrl: publicUrl() || null });
 });
 

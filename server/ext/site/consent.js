@@ -21,6 +21,7 @@
 // do-not-email or do-not-text tag — are recorded here too (the events hook,
 // consentFromEvents), so the record is whole whichever door it came through.
 import { newId } from '../../lib/events.js';
+import { isBlocked, liftBlocks } from '../../lib/blocks.js';
 import { actions as fieldActions } from '../fields/actions.js';
 import { applyOptOut, isOptedOut } from '../texting/store.js';
 import { e164, PHONE_DIGITS_SQL, last10 } from '../texting/rules.js';
@@ -49,6 +50,17 @@ export const recordConsent = async (tx, ws, { personId = null, channel, granted,
   return id;
 };
 
+// Whether they said yes THEMSELVES after a moment: a yes on the record with
+// the words they saw (a box they ticked, their own link) for this address or
+// number, later than `at`. A no that happened before it (one that was slow
+// to arrive from the campaign's website, ext/intake/consent.js) never undoes
+// it. An address the team typed in is the team's word, not theirs.
+export const ownYesAfter = async (tx, ws, channel, address, at) => (address ? (await tx.query(
+  `select 1 from consent_events
+    where workspace_id = $1 and channel = $2 and granted and wording is not null and address = $3 and created_at > $4::timestamptz limit 1`,
+  [ws, channel, address, at],
+)).rows.length > 0 : false);
+
 // The last yes or no on record for a person (or, with no person, an address).
 export const latestConsent = async (q, ws, { personId = null, address = null, channel }) => (await q.query(
   personId
@@ -76,8 +88,11 @@ const personTags = async (tx, ws, personId) => (personId
   : []);
 
 // Is this address off-limits to a website form? (They left the list, or
-// someone with it is do-not-email or do-not-contact.)
+// someone with it is do-not-email or do-not-contact, or it was kept as
+// "never again" when a record was deleted: lib/blocks.js. Anyone can type
+// an address into a form; only the person's own signed link lifts these.)
 const emailHeld = async (tx, ws, email, personId) => {
+  if (await isBlocked(tx, ws, 'email', email)) return true;
   const sub = (await tx.query('select status from subscriptions where workspace_id = $1 and email = $2', [ws, email])).rows[0];
   if (sub?.status === 'unsubscribed') return true;
   const flagged = (await tx.query(
@@ -89,6 +104,7 @@ const emailHeld = async (tx, ws, email, personId) => {
   return own.includes(NO_EMAIL) || own.includes(NO_CONTACT);
 };
 const smsHeld = async (tx, ws, phone, personId) => {
+  if (await isBlocked(tx, ws, 'text', phone)) return true;
   const num = e164(phone);
   if (num && await isOptedOut(tx, ws, num)) return true;
   const flagged = (await tx.query(
@@ -136,6 +152,9 @@ export const consentFromForm = async (tx, ws, { personId, name, email, phone, wa
   if (wantsSms && phone) {
     if (await smsHeld(tx, ws, phone, personId)) out.sms = 'held';
     else {
+      // A yes on a form answers an earlier no on a form (the last word counts,
+      // as for a record on file): only that reason, nothing wider.
+      await liftBlocks(tx, ws, 'text', phone, { reason: 'no_text_consent' });
       await recordConsent(tx, ws, { personId, channel: 'sms', granted: true, source, ...shownOf(wording.sms), address: e164(phone) || phone }, emit);
       await setOptIn(tx, ws, personId, 'sms', true, emit);
       out.sms = 'yes';
@@ -174,6 +193,9 @@ export const emailOff = async (tx, ws, { personId, email, source }, emit) => {
 export const emailOn = async (tx, ws, { personId, name, email, source, wording, lang = 'en', wordingEn = null }, emit) => {
   const em = lower(email);
   if (!em) return;
+  // Their own yes, from their own signed link: an address kept as "never
+  // again" when a record was deleted may be written to again (lib/blocks.js).
+  await liftBlocks(tx, ws, 'email', em);
   await subscribe(tx, ws, em, name, source, emit, { again: true });
   const people = (await tx.query(
     'select id, tags from persons where workspace_id = $1 and (lower(email) = $2 or id = $3) and deleted_at is null', [ws, em, personId],
@@ -191,9 +213,11 @@ export const emailOn = async (tx, ws, { personId, name, email, source, wording, 
 
 // Texts off is a STOP for their number (the texting rules hold every text
 // to it, whoever sends); on is a START, and their own do-not-text goes.
-export const smsOff = async (tx, ws, { personId, phone, source }, emit) => {
+// keyword: what the number's STOP row says it came by (the website hosted
+// apart says its own, ext/intake/consent.js).
+export const smsOff = async (tx, ws, { personId, phone, source, keyword = 'WEBSITE' }, emit) => {
   const num = e164(phone);
-  if (num) await applyOptOut(tx, emit, ws, num, { out: true, keyword: 'WEBSITE' });
+  if (num) await applyOptOut(tx, emit, ws, num, { out: true, keyword });
   const p = (await tx.query('select id, tags from persons where id = $1 and workspace_id = $2 and deleted_at is null', [personId, ws])).rows[0];
   if (p && !tagsOf(p).includes(NO_TEXT)) {
     const next = [...tagsOf(p), NO_TEXT];
@@ -284,7 +308,9 @@ export const consentFromEvents = async (tx, meta, events) => {
     const p = e.payload || {};
     if (e.entityType === 'subscription') {
       let granted = null;
-      if (e.op === 'create') granted = true;
+      // A new row is a yes — unless it was made to hold a no (an address the
+      // campaign's website said had unsubscribed, ext/intake/consent.js).
+      if (e.op === 'create') granted = p.status !== 'unsubscribed';
       else if (e.op === 'void' || p.status === 'unsubscribed') granted = false;
       else if (p.status === 'subscribed') granted = true;
       if (granted === null) continue;

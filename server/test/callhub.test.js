@@ -30,7 +30,7 @@ import { startFakeCallHub } from './fake-callhub.js';
 const tag = Math.random().toString(36).slice(2, 8);
 const KEY = `chkey-${tag}-not-a-real-key`;
 const PUBLIC = 'https://base.example.org';
-const ENV = ['CALLHUB_API_KEY', 'CALLHUB_API_BASE', 'STARBASE_PUBLIC_URL'];
+const ENV = ['CALLHUB_API_KEY', 'CALLHUB_API_BASE', 'BASE_PUBLIC_URL'];
 const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
 
 let db, fake, mgr, staff, vol, ws;
@@ -107,7 +107,7 @@ after(async () => {
 const connectCallHub = () => {
   process.env.CALLHUB_API_KEY = KEY;
   process.env.CALLHUB_API_BASE = `${fake.url}/v1/`;
-  process.env.STARBASE_PUBLIC_URL = PUBLIC;
+  process.env.BASE_PUBLIC_URL = PUBLIC;
 };
 
 test('not set up: the desk is told CallHub is off, a push says so, the address answers 503, nothing leaves', async () => {
@@ -133,7 +133,7 @@ test('Settings → Services: Check reads and says what is missing; Connect is it
   process.env.CALLHUB_API_KEY = KEY;
   process.env.CALLHUB_API_BASE = `${fake.url}/v1/`;
   const early = ok(await mgr.action('callhub.connect', {}));
-  assert.deepEqual([early.ok, early.said], [false, 'Set the public address first (STARBASE_PUBLIC_URL): CallHub needs somewhere to send results']);
+  assert.deepEqual([early.ok, early.said], [false, 'Set the public address first (BASE_PUBLIC_URL): CallHub needs somewhere to send results']);
   assert.equal(fake.calls.length, 0, 'CallHub was not asked');
   connectCallHub();
   assert.equal(ok(await staff.get('/api/integrations')).callhub, true);
@@ -872,12 +872,15 @@ test('a saved filter is sent as whoever matches it today', async () => {
 });
 
 test('a number still waiting to go has not been sent: a result for it files nothing until it has', async () => {
-  const a = await mgr.createPerson('Waiting Example', { phone: '604-555-0125' });
+  // A number no campaign on this server has sent: this run's own (a run before
+  // this one on the same database, test:pg --twice, sent its own).
+  const last4 = String(2000 + (parseInt(tag, 36) % 8000)); // (the file's other numbers are 01xx)
+  const a = await mgr.createPerson('Waiting Example', { phone: `604-555-${last4}` });
   const list = ok(await mgr.action('list.create', { name: 'Waiting list', kind: 'people', person_ids: [a.id] })).list.id;
   ok(await mgr.action('callhub.push', { list_id: list }));
-  assert.deepEqual((await fake.note({ contact: '+16045550125', disposition: 'Answered', notes: 'too early' })).body, { received: true, filed: false });
+  assert.deepEqual((await fake.note({ contact: `+1604555${last4}`, disposition: 'Answered', notes: 'too early' })).body, { received: true, filed: false });
   await drain();
-  assert.deepEqual((await fake.note({ contact: '+16045550125', disposition: 'Answered', notes: 'in time' })).body, { received: true, filed: true });
+  assert.deepEqual((await fake.note({ contact: `+1604555${last4}`, disposition: 'Answered', notes: 'in time' })).body, { received: true, filed: true });
   assert.deepEqual((await contactsOf(a.id)).map((c) => /in time/.test(c.note)), [true]);
 });
 

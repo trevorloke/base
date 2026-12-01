@@ -23,9 +23,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { SOCIAL_PLATFORMS } from '@starbase/shared/canvass';
-import { platformWord, profileUrl, shownHandle } from '@starbase/shared/socials';
-import { renderMarkdown } from '@starbase/shared/markdown';
+import { SOCIAL_PLATFORMS } from '@base-win/shared/canvass';
+import { platformWord, profileUrl, shownHandle } from '@base-win/shared/socials';
+import { renderMarkdown } from '@base-win/shared/markdown';
 import { action, apiGet } from '../api.js';
 import { OpensNote, TestingList, fmtTime } from '../components/AbTests.jsx';
 import { NeedsSignal, useOnline } from '../components/NoSignal.jsx';
@@ -57,7 +57,7 @@ const LISTS = [['op_ed', 'Op-ed editors'], ['letters', 'Letters editors'], ['sho
 const listWord = Object.fromEntries(LISTS);
 // Why a release won't reach someone (server lib/reach.js whyNot), in words.
 const WHY = {
-  no_email: 'no email', do_not_email: 'asked not to be emailed', do_not_contact: 'asked not to be contacted', suppressed: 'address bounced',
+  no_email: 'no email', do_not_email: 'asked not to be emailed', do_not_contact: 'asked not to be contacted', suppressed: 'address bounced', blocked: 'kept as never contact',
   left_media: 'unsubscribed from releases',
 };
 // A handle → its profile page and its shown name: social links' own helper,

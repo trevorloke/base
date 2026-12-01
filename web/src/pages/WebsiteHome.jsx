@@ -6,17 +6,25 @@
 //   changes not on the site yet), news, petitions and pledges, and whether
 //   online giving is set up (donate and join need it). One row for the
 //   campaign's other websites ("Other websites · 2 live").
+//   Before the tiles (WEB 3b): a line for each legal piece the site still
+//   lacks — no one named on the Authorized by line, no privacy policy link —
+//   each to its field in Settings → Who's behind the site, gone once set;
+//   and a row for the look it wears ("Look · Evergreen"), to Theme.
 // The 'site' area (managers by default; App.jsx guards the route, the
 // server refuses everyone else).
 import { Link, useOutletContext } from 'react-router-dom';
+import { hasFeature } from '../brand.js';
 import { NoSignal, noSignal } from '../components/NoSignal.jsx';
 import { WebsiteTabs } from '../components/site/Bits.jsx';
 import { useSite, plural } from '../components/site/useSite.js';
+import { lookOf } from '@base-win/shared/site/theme';
 import { GUIDE_STATE, useSiteGuide } from '../components/site/useSiteGuide.js';
 import './shifts.css';
 import '../editor.css';
 import './website.css';
 import './website-sites.css';
+import { authorizedSet } from '@base-win/shared/site/authorized';
+import { dayWords, useAuthorized } from '../components/Authorized.jsx';
 
 const KIND_WORDS = {
   petition: ['petition signature', 'petition signatures'],
@@ -28,7 +36,9 @@ const KIND_WORDS = {
   join: ['membership form', 'membership forms'],
   donate: ['donation form', 'donation forms'],
 };
-const kindLine = (byKind = {}) => Object.entries(byKind)
+// membership: the campaign has one (only then can there be membership forms).
+const kindLine = (byKind = {}, membership = false) => Object.entries(byKind)
+  .filter(([k]) => k !== 'join' || membership)
   .sort((a, b) => b[1] - a[1])
   .map(([k, n]) => `${n} ${(KIND_WORDS[k] || [k, k])[n === 1 ? 0 : 1]}`)
   .join(' · ');
@@ -47,14 +57,32 @@ export default function WebsiteHome() {
   const waiting = (d?.pages || []).filter((p) => p.changed && p.status === 'published');
   const drafts = (d?.pages || []).filter((p) => p.status !== 'published');
   const own = [...(d?.urls?.domains || []), ...(d?.urls?.hosts || [])];
-  const here = typeof window !== 'undefined' ? `${window.location.host}${d?.urls?.site || '/site/'}` : d?.urls?.site;
+  // Its own domain, once the server names it (BASE_SITE_DOMAIN): /site/ sends people there.
+  const domain = d?.urls?.domain || null;
+  const view = domain || d?.urls?.site;
+  const here = domain ? hostOf(domain) : typeof window !== 'undefined' ? `${window.location.host}${d?.urls?.site || '/site/'}` : d?.urls?.site;
   const c = d?.counts || {};
+  const org = d?.settings?.org || {};
+  // "Authorized by …" (components/Authorized.jsx): the soft row while it
+  // isn't set; red, with its date, once the date it is needed from has come.
+  const auth = useAuthorized().data;
+  const authDue = auth?.warn?.level === 'due';
+  const missing = [
+    authorizedSet(org) !== 'set' && {
+      key: 'auth', red: authDue,
+      words: authDue ? `The Authorized by line is needed from ${dayWords(auth.warn.from)} and ${auth.warn.gap === 'missing' ? 'isn’t filled in' : 'has no way to reach your financial agent'}` : 'No one is named on the Authorized by line yet',
+      to: '/website/settings#wb-s-agent', fix: 'Add who authorized the site',
+    },
+    !org.privacyUrl && { key: 'privacy', words: 'No privacy policy link yet', to: '/website/settings#wb-s-priv', fix: 'Add the link' },
+  ].filter(Boolean);
+  const theme = d?.settings?.theme || {};
+  const lookName = theme.follow ? 'The campaign’s brand' : lookOf(theme.skin)?.label || 'Its own';
   return (
     <div className="wb-page">
       <div className="ops-head">
         <h1>Website</h1>
         {d && (
-          <a className="btn btn-primary ops-tap" href={d.urls.site} target="_blank" rel="noopener">
+          <a className="btn btn-primary ops-tap" href={view} target="_blank" rel="noopener">
             View site<span aria-hidden="true"> ↗</span><span className="ws-sr"> (opens a new tab)</span>
           </a>
         )}
@@ -74,10 +102,10 @@ export default function WebsiteHome() {
             </h2>
             <p className="wb-live__line">
               {live ? 'Anyone can see it at ' : 'When its home page is published, it shows at '}
-              <a href={d.urls.site} target="_blank" rel="noopener" className="wb-addr">{here}<span className="ws-sr"> (opens a new tab)</span></a>
-              {own.length > 0 ? ' — base.win’s own address for it.' : '.'}
+              <a href={view} target="_blank" rel="noopener" className="wb-addr">{here}<span className="ws-sr"> (opens a new tab)</span></a>
+              {domain ? ', its own domain.' : own.length > 0 ? ' — base.win’s own address for it.' : '.'}
             </p>
-            {own.length > 0 ? (
+            {domain ? null : own.length > 0 ? (
               <p className="wb-live__line">
                 Your own domain: {own.map((u, i) => (
                   <span key={u}>{i > 0 && ', '}<a className="wb-addr" href={u} target="_blank" rel="noopener">{hostOf(u)}<span className="ws-sr"> (opens a new tab)</span></a></span>
@@ -95,6 +123,26 @@ export default function WebsiteHome() {
               </p>
             )}
           </section>
+
+          {missing.length > 0 && (
+            <section className="card wb-todo" aria-labelledby="wb-todo-h">
+              <h2 id="wb-todo-h" className="wb-todo__h">Before you share the site</h2>
+              <ul className="wb-todo__list">
+                {missing.map((m) => (
+                  <li key={m.key} className={`wb-todo__item${m.red ? ' wb-todo__item--red' : ''}`} data-todo={m.key}>
+                    <span>{m.words}.</span> <Link to={m.to}>{m.fix}</Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="wb-tile__sub muted">Once they are filled in, base.win puts them on every page of the site.</p>
+            </section>
+          )}
+
+          <Link className="card ms-home-row" to="/website/theme">
+            <span className="ms-home-row__name">Look</span>
+            <span className="ms-home-row__n">{lookName}</span>
+            <span aria-hidden="true">›</span>
+          </Link>
 
           <Link className="card ms-home-row" to="/website/sites">
             <span className="ms-home-row__name">Other websites</span>
@@ -120,7 +168,7 @@ export default function WebsiteHome() {
             <section className="wb-tile" aria-labelledby="wb-t-week">
               <h2 id="wb-t-week" className="wb-tile__h">Sign-ups this week</h2>
               <p className="wb-tile__n">{c.actions_week ?? 0}</p>
-              <p className="wb-tile__sub">{c.actions_week ? kindLine(c.actions_week_by_kind) : 'Nothing from the site in the last 7 days.'}</p>
+              <p className="wb-tile__sub">{c.actions_week ? kindLine(c.actions_week_by_kind, hasFeature(me, 'membership')) : 'Nothing from the site in the last 7 days.'}</p>
               <p className="wb-tile__sub muted">{plural(c.actions ?? 0, 'sign-up', 'sign-ups')} from the site in all.</p>
             </section>
             <section className="wb-tile" aria-labelledby="wb-t-pages">
@@ -149,9 +197,13 @@ export default function WebsiteHome() {
               <h2 id="wb-t-pay" className="wb-tile__h">Online giving</h2>
               <p className="wb-tile__state">{d.payments?.ready ? 'Set up' : 'Not set up yet'}</p>
               <p className="wb-tile__sub">
-                {d.payments?.ready
-                  ? 'Donations and memberships on the site are paid by card, then land in Donations.'
-                  : 'The site’s Donate and Become a member forms say online giving isn’t ready until it is.'}
+                {hasFeature(me, 'membership')
+                  ? (d.payments?.ready
+                    ? 'Donations and memberships on the site are paid by card, then land in Donations.'
+                    : 'The site’s Donate and Become a member forms say online giving isn’t ready until it is.')
+                  : (d.payments?.ready
+                    ? 'Donations on the site are paid by card, then land in Donations.'
+                    : 'The site’s Donate form says online giving isn’t ready until it is.')}
               </p>
               {!d.payments?.ready && me?.role === 'manager' && <Link className="wb-tile__go" to="/settings/services">Settings → Services</Link>}
             </section>

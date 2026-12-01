@@ -7,13 +7,13 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import {
   winNumber, tenths, paceOf, trendFrom, gainedOver, rankTurfs, addDays, daysBetween, RULES,
 } from '../ext/pathtowin/rules.js';
 
 // Counted fresh on every read, unless a test says otherwise.
-process.env.STARBASE_PTW_CACHE_MS = '0';
+process.env.BASE_PTW_CACHE_MS = '0';
 
 const tokenOf = (url) => url.split('/join/')[1];
 const ok = (r, msg = '') => { assert.equal(r.status, 200, `${msg} ${JSON.stringify(r.json)?.slice(0, 400)}`); return r.json; };
@@ -22,7 +22,7 @@ const ids = {};
 const T = {};
 
 const joinAs = async (role, name) => {
-  const inv = await mgr.action('member.invite', { email: `${name.toLowerCase()}.ptw@example.org`, role });
+  const inv = await mgr.action('member.invite', { email: own(`${name.toLowerCase()}.ptw@example.org`), role });
   const cl = new Client();
   const r = await cl.post('/api/auth/join', { token: tokenOf(inv.json.joinUrl), name, password: 'path-to-win-2026' });
   assert.equal(r.status, 200, JSON.stringify(r.json));
@@ -53,7 +53,7 @@ const rect = (s, w, n, e) => [[s, w], [s, e], [n, e], [n, w]];
 before(async () => {
   db = await freshDb();
   mgr = new Client();
-  const s = await mgr.signup({ workspaceName: 'Path to win', email: 'mgr.ptw@example.org', jurisdiction: 'bc-municipal' });
+  const s = await mgr.signup({ workspaceName: 'Path to win', email: own('mgr.ptw@example.org'), jurisdiction: 'bc-municipal' });
   ws = s.json.workspace.id;
   ids.mgr = s.json.user.id;
   staff = await joinAs('staff', 'Sam');
@@ -102,7 +102,7 @@ before(async () => {
 
   // ── A second campaign for the trend: ratings over time, no turfs ──
   trendMgr = new Client();
-  trendWs = (await trendMgr.signup({ workspaceName: 'Path to win trend', email: 'trend.ptw@example.org', jurisdiction: 'bc-municipal' })).json.workspace.id;
+  trendWs = (await trendMgr.signup({ workspaceName: 'Path to win trend', email: own('trend.ptw@example.org'), jurisdiction: 'bc-municipal' })).json.workspace.id;
   const tw = trendWs;
   // Ana: strong yes 73 days ago (10 weeks back).
   const ana = await addPerson(tw, { name: 'Ana Example', rating: '1', ratedDaysAgo: 73, createdDaysAgo: 300 });
@@ -378,7 +378,7 @@ test('desk only: volunteers never read it (unless given Data); only managers cha
 });
 
 test('kept a minute: a second look is the same count; ?fresh=1 and a new turf count again', async () => {
-  process.env.STARBASE_PTW_CACHE_MS = '60000';
+  process.env.BASE_PTW_CACHE_MS = '60000';
   try {
     const first = ok(await mgr.get('/api/pathtowin'));
     const p = await addPerson(ws, { name: 'Newcomer Example', address: '77 Guildford Example Rd', lat: 49.0555, lng: -122.7555, rating: '1' });
@@ -405,7 +405,7 @@ test('kept a minute: a second look is the same count; ?fresh=1 and a new turf co
     ok(await mgr.action('turf.delete', { id: e }));
     assert.ok(!ok(await mgr.get('/api/pathtowin')).turfs.some((t) => t.id === e), 'a removed turf is gone at once');
   } finally {
-    process.env.STARBASE_PTW_CACHE_MS = '0';
+    process.env.BASE_PTW_CACHE_MS = '0';
   }
 });
 

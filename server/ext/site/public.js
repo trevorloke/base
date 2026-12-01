@@ -24,6 +24,7 @@
 // Policy: this site, the YouTube and Vimeo players, and Stripe's checkout
 // as a form's destination; never framed by another site (a draft's preview
 // may be framed by the app's own Website screen).
+import { setting } from '@base-win/shared/old-names';
 import { Hono } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { readFile, stat } from 'node:fs/promises';
@@ -31,14 +32,17 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, normalize, sep, extname } from 'node:path';
 import { createHash } from 'node:crypto';
-import { checkProps } from '@starbase/shared/site/catalogue';
-import { themeCss } from '@starbase/shared/site/theme';
+import { checkProps } from '@base-win/shared/site/catalogue';
+import { themeCss } from '@base-win/shared/site/theme';
 import { getDb } from '../../db/client.js';
 import { runAction } from '../../lib/events.js';
-import { envName } from '../../lib/org.js';
+import { onSampleEnv } from '../../lib/envname.js';
 import { renderSite } from './render/index.js';
-import { siteHost, siteWorkspace, ensureSite, readSettings, menuPages, siteOf, parseJ, mainAddress } from './store.js';
-import { authorizedBy } from '../../../shared/site/wording.js';
+import { siteHost, siteWorkspace, ensureSite, readSettings, menuPages, siteOf, parseJ, mainAddress, envHosts, hostOfRequest } from './store.js';
+import { siteDomain, siteDomainHosts } from './domain.js';
+import { oldPathAnswer } from './old-paths.js';
+import { authorizedLine, authorizedHtml } from '../../../shared/site/authorized.js';
+import { digestOf } from '../../../shared/site/legal-words.js';
 import { loadData } from './loaders.js';
 import { calendarHeaders, eventsCalendar } from './calendar.js';
 import { cacheKey, cacheGet, cachePut, cacheGen, remember } from './cache.js';
@@ -55,7 +59,8 @@ import { KIT_CODE_RE, goodPath } from '../socials/share.js';
 import { withSource } from '../../../shared/site/components/util.js';
 import { KINDS, consentWording } from './shape.js';
 import { LANG_BY_CODE, LANG_BY_PREFIX, isOther, labelFor } from '../../../shared/site/languages.js';
-import { UI_WORDS, fillWords } from '../../../shared/site/ui-words.js';
+import { fillWords } from '../../../shared/site/ui-words.js';
+import { siteWords, ownAsset } from './from-preset.js';
 import { languagesFor, translatorFor } from './translate.js';
 import { LEGAL_ENGLISH_HASH, keyCurrent, legalSlots, legalWords, legalRow } from './legal.js';
 // The campaign's website settings, read once until the next Website action
@@ -82,11 +87,14 @@ const LANG_RULES = JSON.stringify({
 });
 
 // ── Files: /site-assets/* ──
-// The site's own pictures (shared/site/assets), its stylesheet and fonts
-// (shared/site), and the islands' script and its pieces (web/dist).
+// The website's stylesheet and fonts (shared/site) and the islands' script
+// and its pieces (web/dist). A campaign whose set-up brings its own
+// pictures and stylesheet has them under its own folder name, from its own
+// folder, on its own server only (from-preset.js ownAsset): on every other
+// server those addresses hold nothing.
 const fromHere = (p) => fileURLToPath(new URL(p, import.meta.url));
+const OWN_EXTS = ['.jpg', '.jpeg', '.png', '.webp', '.svg', '.gif', '.ico', '.woff2', '.woff', '.css'];
 const ROOTS = [
-  { dir: fromHere('../../../shared/site/assets/'), exts: ['.jpg', '.jpeg', '.png', '.webp', '.svg', '.gif', '.ico', '.woff2', '.woff', '.css'] },
   { dir: fromHere('../../../shared/site/'), exts: ['.css', '.woff2', '.woff', '.ttf', '.otf'] },
   // The islands' build: web/dist/site-assets/* (where a build may put the
   // islands' pieces, so they load at /site-assets/… on the site's own
@@ -106,10 +114,16 @@ const serveAsset = async (c) => {
   if (rel === 'lang-rules.json') return c.body(LANG_RULES, 200, { 'Content-Type': 'application/speculationrules+json', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
   if (!rel || rel.includes('\0') || rel.split('/').some((p) => p === '..' || p.startsWith('.'))) return c.text('not found', 404);
   const ext = extname(rel).toLowerCase();
+  const files = [];
+  const own = OWN_EXTS.includes(ext) ? ownAsset(rel) : null;
+  if (own) files.push(own);
   for (const root of ROOTS) {
     if (!root.exts.includes(ext)) continue;
     const file = normalize(join(root.dir, rel));
     if (!file.startsWith(root.dir.endsWith(sep) ? root.dir : `${root.dir}${sep}`)) continue;
+    files.push(file);
+  }
+  for (const file of files) {
     try {
       const s = await stat(file);
       if (!s.isFile()) continue;
@@ -168,7 +182,8 @@ export const cspFor = (html, { preview = false, frameAncestors = [] } = {}) => [
   "object-src 'none'",
 ].join('; ');
 
-const staging = () => envName() === 'staging';
+// Staging or the demo: base.win's own sample, never for a search engine.
+const staging = () => onSampleEnv();
 // geo: the page holds the voter guide, whose "Use my location" asks the
 // browser (never the server) where the visitor is. frame: the voter guide's
 // embed with its saved addresses — framed by them, so no X-Frame-Options
@@ -181,7 +196,7 @@ const pageHeaders = (c, site, { csp, preview = false, store = false, geo = false
   c.header('Permissions-Policy', `camera=(), microphone=(), geolocation=${geo ? '(self)' : '()'}, payment=()`);
   c.header('Cross-Origin-Opener-Policy', 'same-origin');
   c.header('Cache-Control', store ? 'no-store' : 'no-cache');
-  // Not indexed: a draft, staging, or the app's own copy of a site that has
+  // Not indexed: a draft, staging or the demo, or the app's own copy of a site that has
   // its own domain (search engines should find that one).
   if (preview || frame || staging() || site.mirror) c.header('X-Robots-Tag', 'noindex, nofollow');
   if (site.https) c.header('Strict-Transport-Security', 'max-age=31536000');
@@ -192,11 +207,11 @@ const isHttps = (c) => (c.req.header('x-forwarded-proto') || '').split(',')[0].t
 // The address people see in front of the site's root (canonical, og:url,
 // og:image, share links, the sitemap): the request's own — except under a
 // client's path, where the front door forwards base.win/<client> from
-// base.win and STARBASE_PUBLIC_URL (https://base.win/<client>) names it.
+// base.win and BASE_PUBLIC_URL (https://base.win/<client>) names it.
 const publicOrigin = (base, origin) => {
   if (!base) return origin;
   try {
-    const u = new URL(String(process.env.STARBASE_PUBLIC_URL || '').trim());
+    const u = new URL(String(setting('BASE_PUBLIC_URL') || '').trim());
     if (/^https?:$/.test(u.protocol) && u.pathname.replace(/\/+$/, '') === base) return u.origin;
   } catch { /* not set: the request's own */ }
   return origin;
@@ -222,9 +237,13 @@ const siteFor = async (c, at) => {
   // without the language (where the cookies live, where English is).
   const lang = isOther(at.lang) ? at.lang : 'en';
   const home = `${base}${at.home ?? at.root}`;
+  // On the website's own domain (BASE_SITE_DOMAIN) or its pair, the
+  // address is the domain's itself: one canonical for both.
+  const own = !at.siteId && !at.siteKey && (at.home ?? at.root) === '' && siteDomainHosts().includes(hostOfRequest(c));
+  const address = own ? `${proto}://${siteDomain()}${url.port ? `:${url.port}` : ''}` : publicOrigin(base, origin);
   return {
     db, ws, inner: at.root, root: `${base}${at.root}`, base, lang, home,
-    origin, address: publicOrigin(base, origin), https: proto === 'https', assets: `${base}/site-assets`,
+    origin, address, https: proto === 'https', assets: `${base}/site-assets`,
   };
 };
 
@@ -351,7 +370,9 @@ const draw = async (c, site, { kind, page = null, post = null, campaign = null, 
   return c.body(hit.html, hit.status, { 'Content-Type': 'text/html; charset=UTF-8' });
 };
 
-const notFound = (c, site) => draw(c, site, { kind: 'notFound', key: ['404'], status: 404 });
+// An address the site has no page for: the website the domain had before
+// may have had one (old-paths.js), else the site's own 404 page.
+const notFound = async (c, site) => (await oldPathAnswer(c, site, livePage)) || draw(c, site, { kind: 'notFound', key: ['404'], status: 404 });
 
 // After a page is drawn (TR decision 33): the switch's prefetch rules; a
 // language page remembers its language (never on a prefetch); English's
@@ -395,14 +416,19 @@ const NEWS_PAGE = { id: null, slug: 'news', title: 'News', description: '', modu
 // own name and look and the link back; closed: the main site's, home is
 // the main site.
 // pl: the page's language, for a supporter's own pages (TR decision 40):
-// { lang, w, auth } — its words, and "Authorized by" in it as approved.
-const plainPage = (site, settings, { title, body, status = 200, closed = false, back = true, pl = null, langs = '' }) => {
+// { lang, w, row } — its words, and the approved legal words in it.
+// channel: 'site-plain-own' (a supporter's own pages) or
+// 'site-plain-public' (coming soon, closed): shared/site/authorized.js.
+const plainPage = (site, settings, { title, body, status = 200, closed = false, back = true, pl = null, langs = '', channel = 'site-plain-own' }) => {
   const parentUrl = site.micro || closed ? parentUrlOf(site, settings) : null;
   const s = siteOf(settings, [], site.ws, site.micro && !closed ? { microsite: site.micro, home: null, parentUrl } : null);
   const mainName = settings.org.name || site.ws.name;
   const org = closed ? mainName : s.site?.name || s.org.name || site.ws.name;
   const home = closed ? parentUrl : `${site.root}/`;
-  const auth = authorizedBy(settings.org);
+  const auth = authorizedLine(settings.org, {
+    channel: channel === 'site-plain-public' ? 'site-plain-public' : 'site-plain-own',
+    lang: pl?.lang || 'en', legal: pl ? { [pl.lang]: digestOf(pl.row) } : {}, tz: site.ws.settings?.tz,
+  });
   const html = `<!doctype html><html lang="${pl ? esc(pl.lang) : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>${esc(title)} · ${esc(org)}</title>
 <style>${themeCss(s.theme)}
@@ -438,7 +464,7 @@ footer p{margin:8px 0 0}
 </style></head><body>
 ${langs}<header class="top"><a href="${esc(home)}">${esc(org)}</a></header>
 <main id="main">${body}
-<footer>${closed || !back ? '' : `<a href="${esc(home)}">${pl ? esc(pl.w('plain.back', { org })) : `Back to ${esc(org)}`}</a>`}${parentUrl ? `<p class="by">${pl ? esc(pl.w('plain.websiteBy')) : 'A website by'} <a href="${esc(parentUrl)}">${esc(mainName)}</a></p>` : ''}${auth ? `<p class="auth"${pl ? ' lang="en"' : ''}>${esc(auth)}</p>` : ''}${pl?.auth ? `<p class="auth" lang="${esc(pl.lang)}">${esc(pl.auth)}</p>` : ''}</footer></main></body></html>`;
+<footer>${closed || !back ? '' : `<a href="${esc(home)}">${pl ? esc(pl.w('plain.back', { org })) : `Back to ${esc(org)}`}</a>`}${parentUrl ? `<p class="by">${pl ? esc(pl.w('plain.websiteBy')) : 'A website by'} <a href="${esc(parentUrl)}">${esc(mainName)}</a></p>` : ''}${authorizedHtml(auth, { cls: 'auth', pageLang: pl?.lang || 'en' })}</footer></main></body></html>`;
   return { html, status };
 };
 const sendPlain = (c, site, settings, page, { preview = false } = {}) => {
@@ -493,10 +519,9 @@ const plainLanguage = async (c, site, settings) => {
   const tr = await translatorFor(site.db, site.ws.id, want);
   const row = langs.legal[want];
   const slots = legalSlots(settings);
-  const w = (key, sl) => fillWords(tr.look(UI_WORDS[key] ?? key).text, sl);
+  const w = (key, sl) => fillWords(tr.look(siteWords()[key] ?? key).text, sl);
   const legal = (key) => legalWords(row, want, key, slots);
-  const auth = legal('authorizedBy');
-  return { lang: want, w, legal, row, legalV: `${row.id}.${LEGAL_ENGLISH_HASH}`, auth: auth.lang === want ? auth.text : '' };
+  return { lang: want, w, legal, row, legalV: `${row.id}.${LEGAL_ENGLISH_HASH}` };
 };
 
 // A token for a supporter's own choices, for the links in emails:
@@ -577,6 +602,7 @@ const closedPage = async (c, site) => {
     body: '<h1>This website has closed</h1><p>It isn’t taking sign-ups any more.</p>',
     status: 410,
     closed: true,
+    channel: 'site-plain-public',
   });
 };
 
@@ -631,6 +657,7 @@ export const makeSiteApp = (at) => {
           title: 'Coming soon',
           body: `<h1>Coming soon</h1><p>${esc(m.name)} isn’t open yet. Please come back soon.</p>`,
           back: false,
+          channel: 'site-plain-public',
         });
       }
       // The main site's own: news, the list of petitions, a supporter's
@@ -674,7 +701,7 @@ export const makeSiteApp = (at) => {
     if (appCopy && site.micro) site.mirror = site.micro.domains.length > 0;
     else if (appCopy) {
       const domains = (await settingsOf(site))?.domains;
-      site.mirror = Boolean(String(process.env.SITE_HOSTS || '').trim()) || (Array.isArray(domains) && domains.length > 0);
+      site.mirror = envHosts().length > 0 || (Array.isArray(domains) && domains.length > 0);
     }
     c.set('site', site);
     await next();
@@ -1003,8 +1030,12 @@ export const makeSiteApp = (at) => {
     const site = c.get('site');
     const id = idOf(c);
     if (id === false) return notFound(c, site);
-    const org = siteOf(await settingsOf(site), [], site.ws).org;
-    const out = await eventsCalendar(site, { name: org.name || site.ws.name, authorization: org.authorization }, { id });
+    const settings = await settingsOf(site);
+    const org = siteOf(settings, [], site.ws).org;
+    // In a site language: its approved "Authorized by" too.
+    const lang = isOther(site.lang) ? site.lang : 'en';
+    const legal = lang !== 'en' ? { [lang]: digestOf((await languagesFor(site.db, site.ws, settings)).legal?.[lang] || null) } : {};
+    const out = await eventsCalendar(site, { name: org.name || site.ws.name, settings: settings.org, lang, legal }, { id });
     if (!out) return notFound(c, site);
     return c.body(out.body, 200, calendarHeaders(out.filename, staging() || site.mirror));
   };
@@ -1020,7 +1051,7 @@ export const makeSiteApp = (at) => {
   app.post(route('/api/guide/find'), async (c) => {
     const site = c.get('site');
     const tr = site.lang !== 'en' ? await translatorFor(site.db, site.ws.id, site.lang) : null;
-    const w = (k) => { const en = UI_WORDS[k]; const r = tr ? tr.look(en) : null; return r && r.lang !== 'en' ? r.text : en; };
+    const w = (k) => { const en = siteWords()[k]; const r = tr ? tr.look(en) : null; return r && r.lang !== 'en' ? r.text : en; };
     return findRoute(c, site, w);
   });
   app.get(route('/embed/voter-guide'), async (c) => {
@@ -1088,7 +1119,28 @@ const microAtApp = (c, next) => {
   // /site/sites/<key>/pa/…: that website in Punjabi.
   return atKey(key, langOfPath(c.req.path, `/site/sites/${key}`)).fetch(c.req.raw, c.env);
 };
-const siteAtApp = (c) => atSite(langOfPath(c.req.path, '/site')).fetch(c.req.raw, c.env);
+// Once the website has its own domain (BASE_SITE_DOMAIN), /site on the
+// app's address sends a page on to it, for good (301; kept an hour, so the
+// way back is quick): the same path under the root and the same query. Not
+// what can't move: anything but a GET (a form or an unsubscribe sent from a
+// page opened before), a draft's preview (the builder frames it on the
+// app's own origin) and what a preview loads (/api/…, /site-assets/…).
+const STAYS = new RegExp(`^(?:/(?:${Object.keys(LANG_BY_PREFIX).join('|')}))?/(?:__preview|api|site-assets)(?:/|$)`);
+// The path goes on as it came, still encoded (a decoded word in another
+// alphabet can't be put in a header); a path whose /site came encoded is
+// sent decoded, with what isn't plain ASCII encoded again.
+const toDomain = (c) => {
+  const domain = siteDomain();
+  if (!domain || !(c.req.method === 'GET' || c.req.method === 'HEAD')) return null;
+  const rest = c.req.path.slice('/site'.length).replace(/^\/+/, '/') || '/';
+  if (STAYS.test(rest)) return null;
+  const url = new URL(c.req.url);
+  const raw = /^\/site(?:\/|$)/.test(url.pathname) ? url.pathname.slice('/site'.length).replace(/^\/+/, '/') || '/'
+    : rest.replace(/[^\x21-\x7e]+/g, encodeURI);
+  const proto = isHttps(c) ? 'https' : url.protocol.replace(':', '');
+  return new Response(null, { status: 301, headers: { location: `${proto}://${domain}${url.port ? `:${url.port}` : ''}${raw}${url.search}`, 'cache-control': 'public, max-age=3600' } });
+};
+const siteAtApp = (c) => toDomain(c) || atSite(langOfPath(c.req.path, '/site')).fetch(c.req.raw, c.env);
 export const publicRoutes = new Hono();
 publicRoutes.get('/site-assets/*', serveAsset);
 publicRoutes.all('/site/sites/:key', microAtApp);
@@ -1128,6 +1180,14 @@ export const siteGate = async (c, next) => {
   const at = await siteHost(c);
   if (!at) return next();
   if (shared(c)) return next();
+  // The website's own domain's pair (www.): a page goes on to the domain,
+  // the same path and query; a form sent there is answered there.
+  const [domain, pair] = siteDomainHosts();
+  if (pair && at.host === pair && !at.siteId && (c.req.method === 'GET' || c.req.method === 'HEAD')) {
+    const url = new URL(c.req.url);
+    const proto = isHttps(c) ? 'https' : url.protocol.replace(':', '');
+    return new Response(null, { status: 301, headers: { location: `${proto}://${domain}${url.port ? `:${url.port}` : ''}${url.pathname}${url.search}`, 'cache-control': 'public, max-age=3600' } });
+  }
   // A closed website's address: every route, any method, says so.
   if (at.gone) {
     const site = await siteFor(c, { root: '', workspaceId: at.workspaceId });

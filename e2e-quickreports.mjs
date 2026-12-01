@@ -20,13 +20,18 @@
 //
 //   PORT=5460 SHOTS=/tmp/qr node e2e-quickreports.mjs              (starts its own server)
 //   BASE_PATH=/imaginesurrey PORT=5461 SHOTS=/tmp/qr-bp node e2e-quickreports.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
+import { bothNames } from './shared/old-names.js';
+
+// The fixtures here are Imagine Surrey's, so the server runs as its production
+// does (render.yaml sets this brand); a brand set by hand is left as set.
+if (bothNames('BASE_BRAND').every((k) => process.env[k] === undefined)) process.env.BASE_BRAND = 'imagine-surrey';
 
 const PORT = Number(process.env.PORT) || 5460;
 const BASE_PATH = (process.env.BASE_PATH || '').replace(/\/$/, '');
-const SHOTS = process.env.SHOTS || '/tmp/starbase-quickreports';
+const SHOTS = process.env.SHOTS || '/tmp/base-win-quickreports';
 mkdirSync(SHOTS, { recursive: true });
 const results = [];
 const check = (name, ok, extra = '') => {
@@ -37,13 +42,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tag = Date.now().toString(36);
 
 const server = spawn(process.execPath, ['server/index.js'], {
-  env: { ...process.env, STARBASE_OPEN_SIGNUP: '1', STARBASE_DATA: 'memory', PORT: String(PORT), STARBASE_JOBS: 'off',
+  env: { ...process.env, BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory', PORT: String(PORT), BASE_JOBS: 'off',
     GEOCODER: 'off', GEOCODE_ON_SAVE: 'off', BASE_PATH },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 await new Promise((resolve, reject) => {
   const t = setTimeout(() => reject(new Error('server did not start')), 30000);
-  server.stdout.on('data', (b) => { if (/starbase on :/.test(String(b))) { clearTimeout(t); resolve(); } });
+  server.stdout.on('data', (b) => { if (/base\.win on :/.test(String(b))) { clearTimeout(t); resolve(); } });
   server.on('exit', (code) => reject(new Error(`server exited ${code}`)));
 });
 process.on('exit', () => { server.kill(); });
@@ -51,10 +56,7 @@ process.on('unhandledRejection', (e) => { console.log(`FAIL  stopped: ${e?.stack
 const BASE = BASE_PATH ? `http://127.0.0.1:${PORT}${BASE_PATH}/field` : `http://127.0.0.1:${PORT}`;
 const ADMIN = BASE_PATH ? `http://127.0.0.1:${PORT}${BASE_PATH}/desk` : `${BASE}/admin`;
 
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const helpers = (page, who) => {
   page.on('pageerror', (e) => errors.push(`[${who}] ${e.message}`));

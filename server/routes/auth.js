@@ -2,6 +2,7 @@
 // manager membership in one transaction; after that, sign-up is closed and
 // everyone else joins by invite (/join). Login binds the session to the
 // user's workspace membership.
+import { setting } from '@base-win/shared/old-names';
 import { areasFor } from '../lib/perms.js';
 import { Hono } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
@@ -37,7 +38,8 @@ import { RUN_OUT, TOKEN_RE, checkLink, queueReset, resetByEmail, resetEvent, use
 import { ownOrigin, parseKeys, verifyEntry } from '../lib/entry.js';
 import { instanceOf } from '../ext/operator/identity.js';
 import { enter, ENTRY_HOURS } from '../ext/operator/enter.js';
-import { sampleSignup } from '../lib/samplecampaign.js';
+import { sampleSignup, sampleWanted, sampleMaking } from '../lib/samplecampaign.js';
+import { defaultCandidates } from '@base-win/shared/scale';
 
 const app = new Hono();
 
@@ -48,9 +50,9 @@ app.use('*', async (c, next) => {
   await next();
 });
 
-// Secure cookies behind TLS: on in production unless STARBASE_SECURE_COOKIES=0
+// Secure cookies behind TLS: on in production unless BASE_SECURE_COOKIES=0
 // (e.g. a local container on plain http); force on anywhere with =1.
-const secureFlag = process.env.STARBASE_SECURE_COOKIES;
+const secureFlag = setting('BASE_SECURE_COOKIES');
 const secure = secureFlag ? secureFlag === '1' : process.env.NODE_ENV === 'production';
 // Strict: the cookie goes only with requests the app itself makes (the app
 // is one origin; a link opened from an email loads the app, which then asks
@@ -67,7 +69,7 @@ const signupInput = z.object({
   name: z.string().trim().min(1).max(200),
   email: z.string().email().max(320),
   password: z.string().min(8).max(200),
-  // The deployment names the campaign (STARBASE_ORG_NAME); when it doesn't,
+  // The deployment names the campaign (BASE_ORG_NAME); when it doesn't,
   // the first sign-up does. Tests make several workspaces to check they
   // stay apart, so a name and jurisdiction are always taken when given.
   workspaceName: z.string().trim().min(1).max(200).optional(),
@@ -75,7 +77,7 @@ const signupInput = z.object({
   jurisdiction: z.enum(JURISDICTIONS).optional(),
 });
 
-// Setup is open until the first workspace exists (or STARBASE_OPEN_SIGNUP=1)
+// Setup is open until the first workspace exists (or BASE_OPEN_SIGNUP=1)
 // — except on a server that holds the control centre's key: that one is set
 // up from the control centre (its first entry makes the campaign), so a
 // stranger who finds it fresh can't claim it.
@@ -85,7 +87,7 @@ const closedWords = async (db) => (parseKeys().length && (await noWorkspace(db))
   ? FROM_CONTROL_CENTRE : setupClosedMessage(await campaignName(db)));
 
 // The campaign's own name once it is set up: its workspace's, as a manager
-// last named it (Settings → Campaign) — not STARBASE_ORG_NAME, which only
+// last named it (Settings → Campaign) — not BASE_ORG_NAME, which only
 // names it until then (the first sign-up takes it). One campaign per
 // deployment: the first one made.
 const campaignName = async (db) =>
@@ -106,8 +108,14 @@ const clientWorkspace = (ws) => {
 // Who is signed in, as every sign-in answer and /me says it: the person,
 // the campaign, the role and areas, the deployment, and two-step sign-in
 // (on; required for their role; still to set up — lib/twostep.js).
+// org.candidates: who this server's rating scale starts with (shared/scale.js:
+// nobody for most campaigns), each with its label, for a phone that has no
+// copy of the campaign's scale yet — the phone's own code holds no list, so
+// this one is its starting list (web components/scale.js). Worked out when
+// asked: the list is the server's settings', read each time.
+const startCandidates = () => defaultCandidates().map((c) => ({ code: c.code, name: c.name, label: c.label }));
 const meOut = (ctx) => ({
-  user: ctx.user, workspace: clientWorkspace(ctx.workspace), role: ctx.role, areas: areasFor(ctx), org: orgOut(),
+  user: ctx.user, workspace: clientWorkspace(ctx.workspace), role: ctx.role, areas: areasFor(ctx), org: { ...orgOut(), candidates: startCandidates() },
   two_step: twoStepOut(ctx),
   // A volunteer with a candidate's seat (ext/candidates), else null.
   candidate: candidateOut(ctx.candidate),
@@ -156,7 +164,9 @@ const signInCode = async (db, { userId, workspaceId }, code) => {
 // set up); once it's done, the campaign's own, renames included.
 app.get('/setup', async (c) => {
   const db = await getDb();
-  const open = await setupOpen(db);
+  // Staging's sample server: closed to everyone but the sample's own
+  // sign-up (below).
+  const open = !sampleWanted() && (await setupOpen(db));
   // Sign in with Google: set up on this server and on for the campaign
   // (the first one, as campaignName); its domain rule, if any. Never the
   // client's id.
@@ -169,6 +179,9 @@ app.get('/setup', async (c) => {
     resetByEmail: resetByEmail(),
     // Closed because the control centre sets this campaign up (its key, no campaign yet).
     fromControlCentre: !open && (await closedWords(db)) === FROM_CONTROL_CENTRE,
+    // The public demo (lib/demo.js): the sign-in page sends a visitor
+    // straight in. Only where there is one: never a key on production.
+    ...(demoEmail() ? { demo: true } : {}),
   });
 });
 
@@ -176,6 +189,10 @@ app.post('/signup', async (c) => {
   const db = await getDb();
   // Staging's sample campaign is made through this door at boot (lib/samplecampaign.js).
   const sample = sampleSignup(c);
+  // On staging's sample server nobody else signs up: the sample is made
+  // again by itself (lib/samplecampaign.js), and a stranger who signed up
+  // on an empty database in between would hold the server.
+  if (!sample && sampleWanted()) return c.json({ error: 'The demo is not open for sign-up.' }, 403);
   if (!sample && !(await setupOpen(db))) return c.json({ error: await closedWords(db) }, 403);
   const parsed = signupInput.safeParse(await c.req.json().catch(() => ({})));
   if (!parsed.success) return c.json({ error: parsed.error.issues[0].message }, 400);
@@ -214,22 +231,38 @@ app.post('/signup', async (c) => {
 
 // The public demo (lib/demo.js; never on production): no password — every
 // visitor is signed in as the one demo account and sent to the app. Off
-// unless STARBASE_DEMO_EMAIL names an account in the campaign. The visitor
+// unless BASE_DEMO_EMAIL names an account in the campaign. The visitor
 // can do whatever that account can — a manager's is everything — so the
 // campaign on this server is the sample one (lib/samplecampaign.js), with nobody
 // real in it. The same limit from one address as sign-in.
+// While the sample is being made again (a release that carries a newer
+// one), a page that tries again every 10 seconds; with no demo account and
+// nothing being made, a page that says so and stops.
+const REFRESHING = 'The demo is being refreshed. It will be back in about a minute.';
+const UNAVAILABLE = 'The demo is not available right now.';
+const demoPage = (c, words, refresh) => {
+  if (!/text\/html/i.test(c.req.header('accept') || '')) return c.json({ error: words }, 503);
+  return c.html(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+${refresh ? '<meta http-equiv="refresh" content="10">\n' : ''}<title>base.win demo</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;box-sizing:border-box;font:16px/1.5 system-ui,sans-serif;color:#1f2430;background:#fff}
+@media (prefers-color-scheme:dark){body{color:#e8eaf0;background:#14161c}}</style></head>
+<body><p>${words}</p></body></html>`, 503, { 'cache-control': 'no-store' });
+};
+
 app.get('/demo', async (c) => {
   const email = demoEmail();
   if (!email) return c.json({ error: 'not found' }, 404);
-  if (triesFrom(clientIp(c))) return c.json({ error: TOO_MANY }, 429);
   const db = await getDb();
+  if (await sampleMaking(db)) return demoPage(c, REFRESHING, true);
+  if (triesFrom(clientIp(c))) return c.json({ error: TOO_MANY }, 429);
   const row = (await db.query(
     `select u.id, m.workspace_id from users u
        join memberships m on m.user_id = u.id
       where u.email = $1 order by m.created_at limit 1`,
     [email],
   )).rows[0];
-  if (!row) return c.json({ error: 'the demo is not set up' }, 503);
+  if (!row) return demoPage(c, UNAVAILABLE, false);
   setCookie(c, SESSION_COOKIE, await createSession(db, row.id, row.workspace_id), cookieOpts);
   return c.redirect(`${c.env?.base || ''}/`, 302);
 });

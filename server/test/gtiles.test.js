@@ -1,5 +1,5 @@
 // Google Maps as the field map's tiles (lib/gtiles.js + ext/offline):
-// /api/map/config points the map at /tiles/…, which Starbase serves from
+// /api/map/config points the map at /tiles/…, which base.win serves from
 // Google with a session it keeps. Google is mocked.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,14 +49,14 @@ before(async () => {
 });
 after(() => {
   globalThis.fetch = realFetch;
-  for (const k of ['GOOGLE_MAPS_TILES', 'GOOGLE_MAPS_SERVER_KEY', 'GOOGLE_MAPS_TILE_TYPE', 'STARBASE_TILE_CLEAN', 'STARBASE_TILE_CARTO_KEY', 'GOOGLE_TILES_DAILY_MAX']) {
+  for (const k of ['GOOGLE_MAPS_TILES', 'GOOGLE_MAPS_SERVER_KEY', 'GOOGLE_MAPS_TILE_TYPE', 'BASE_TILE_CLEAN', 'BASE_TILE_CARTO_KEY', 'GOOGLE_TILES_DAILY_MAX']) {
     if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k];
   }
 });
 
 const get = (path, cookie) => app.request(path, { headers: cookie ? { cookie } : {} });
 
-test('no key: OpenStreetMap, quietly, and /tiles is not a thing; a key alone makes Google the map', async () => {
+test('no key: OpenStreetMap, quietly, and /tiles is not a thing; a key alone keeps the free map, GOOGLE_MAPS_TILES=on makes Google the map', async () => {
   delete process.env.GOOGLE_MAPS_TILES;
   delete process.env.GOOGLE_MAPS_SERVER_KEY;
   const cfg = await (await get('/api/map/config', mgr.cookie)).json();
@@ -64,13 +64,22 @@ test('no key: OpenStreetMap, quietly, and /tiles is not a thing; a key alone mak
   assert.deepEqual(cfg.setup.ignored, [], 'nothing set up, nothing wrong');
   assert.deepEqual(cfg.google, { tiles: false, places: false });
   assert.equal((await get('/tiles/14/2611/5636.png', mgr.cookie)).status, 404);
-  // Only the key: Google (GOOGLE_MAPS_TILES unset reads 'auto').
+  // Only the key: still the free map, quietly. A key set for address
+  // lookup never turns Google's map on (phones keep the free map offline;
+  // the owner chooses Google with GOOGLE_MAPS_TILES=on).
   process.env.GOOGLE_MAPS_SERVER_KEY = 'tiles-key';
-  const auto = await (await get('/api/map/config', mgr.cookie)).json();
-  assert.equal(auto.tiles.url, '/tiles/{z}/{x}/{y}.png');
-  assert.deepEqual(auto.setup.ignored, []);
-  assert.equal(auto.standardLabel, 'Streets');
-  assert.deepEqual(auto.google, { tiles: true, places: false }, 'Google’s address rows stay off with only a key');
+  const keyOnly = await (await get('/api/map/config', mgr.cookie)).json();
+  assert.match(keyOnly.tiles.url, /openstreetmap/);
+  assert.deepEqual(keyOnly.setup.ignored, [], 'nothing wrong');
+  assert.deepEqual(keyOnly.google, { tiles: false, places: false });
+  assert.equal((await get('/tiles/14/2611/5636.png', mgr.cookie)).status, 404);
+  // The key and =on: Google.
+  process.env.GOOGLE_MAPS_TILES = 'on';
+  const on = await (await get('/api/map/config', mgr.cookie)).json();
+  assert.equal(on.tiles.url, '/tiles/{z}/{x}/{y}.png');
+  assert.deepEqual(on.setup.ignored, []);
+  assert.equal(on.standardLabel, 'Streets');
+  assert.deepEqual(on.google, { tiles: true, places: false }, 'Google’s address rows stay off with only the map on');
   // =off and =0 with a key: the free map, and not said as a mistake.
   for (const off of ['off', '0']) {
     process.env.GOOGLE_MAPS_TILES = off;
@@ -86,7 +95,7 @@ test('no key: OpenStreetMap, quietly, and /tiles is not a thing; a key alone mak
   assert.deepEqual(noKey.setup.ignored, ['google']);
 });
 
-test('on: the map draws /tiles from Starbase, credited to Google, up to zoom 22', async () => {
+test('on: the map draws /tiles from base.win, credited to Google, up to zoom 22', async () => {
   process.env.GOOGLE_MAPS_TILES = '1';
   process.env.GOOGLE_MAPS_SERVER_KEY = 'tiles-key';
   _resetForTest();
@@ -132,7 +141,7 @@ test('bad coordinates are refused; a rejected session is renewed once; Google do
   assert.equal((await get('/tiles/10/160/350.png', mgr.cookie)).status, 200, 'the new session works');
 });
 
-test('other looks: Satellite and Terrain offered with Google on; each its own session; an unknown look is the standard one', async () => {
+test('other looks: Satellite, Hybrid and Terrain offered with Google on; each its own session; an unknown look is the standard one', async () => {
   process.env.GOOGLE_MAPS_TILES = '1';
   process.env.GOOGLE_MAPS_SERVER_KEY = 'tiles-key';
   tileStatus = 200;
@@ -141,6 +150,7 @@ test('other looks: Satellite and Terrain offered with Google on; each its own se
   const cfg = await (await get('/api/map/config', mgr.cookie)).json();
   assert.deepEqual(cfg.views.map((v) => [v.key, v.label, v.url, Boolean(v.fallback)]), [
     ['satellite', 'Satellite', '/tiles/{z}/{x}/{y}.png?t=satellite', false],
+    ['hybrid', 'Hybrid', '/tiles/{z}/{x}/{y}.png?t=hybrid', false],
     ['terrain', 'Terrain', '/tiles/{z}/{x}/{y}.png?t=terrain', false],
     // The free map the map goes to by itself while Google isn't answering:
     // never 'clean' (many phones have that saved as their pick). With no
@@ -149,27 +159,35 @@ test('other looks: Satellite and Terrain offered with Google on; each its own se
   ]);
   assert.ok(!cfg.views.some((v) => v.key === 'clean'));
   // With the campaign's CARTO key: CARTO's, keyed.
-  process.env.STARBASE_TILE_CARTO_KEY = 'carto-test';
+  process.env.BASE_TILE_CARTO_KEY = 'carto-test';
   assert.equal((await (await get('/api/map/config', mgr.cookie)).json()).views.find((v) => v.fallback).url,
     'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=carto-test');
-  // STARBASE_TILE_CLEAN=off: no CARTO, but the free map is still there.
-  process.env.STARBASE_TILE_CLEAN = 'off';
-  assert.equal((await (await get('/api/map/config', mgr.cookie)).json()).views.find((v) => v.fallback).url, 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'STARBASE_TILE_CLEAN=off: OpenStreetMap behind Google');
-  delete process.env.STARBASE_TILE_CLEAN;
+  // BASE_TILE_CLEAN=off: no CARTO, but the free map is still there.
+  process.env.BASE_TILE_CLEAN = 'off';
+  assert.equal((await (await get('/api/map/config', mgr.cookie)).json()).views.find((v) => v.fallback).url, 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'BASE_TILE_CLEAN=off: OpenStreetMap behind Google');
+  delete process.env.BASE_TILE_CLEAN;
   assert.equal((await get('/tiles/14/2611/5636.png?t=satellite', mgr.cookie)).status, 200);
   assert.equal((await get('/tiles/14/2611/5636.png?t=satellite', mgr.cookie)).status, 200);
   assert.equal((await get('/tiles/14/2611/5636.png?t=bogus', mgr.cookie)).status, 200);
   const made = log.filter((l) => l.path === '/v1/createSession').map((l) => JSON.parse(l.body).mapType);
   assert.deepEqual(made, ['satellite', 'roadmap'], 'one satellite session reused; bogus → the standard look');
+  // Hybrid: satellite with the streets on it, one tile, a session of its own.
+  log.length = 0;
+  for (const t of ['hybrid', 'terrain', 'hybrid']) assert.equal((await get(`/tiles/14/2611/5636.png?t=${t}`, mgr.cookie)).status, 200, t);
+  const asked = log.filter((l) => l.path === '/v1/createSession').map((l) => JSON.parse(l.body));
+  assert.deepEqual(asked.map((b) => [b.mapType, b.layerTypes, b.overlay ?? null, b.language, b.region]), [
+    ['satellite', ['layerRoadmap'], false, 'en-CA', 'CA'],
+    ['terrain', ['layerRoadmap'], null, 'en-CA', 'CA'],
+  ], 'one session per look, reused');
   process.env.GOOGLE_MAPS_TILES = 'off';
   const off = await (await get('/api/map/config', mgr.cookie)).json();
   assert.deepEqual(off.views.map((v) => [v.key, v.label]), [['clean', 'Clean']], 'OpenStreetMap, with a CARTO key: Clean, a quiet map of the same streets (Muted and Dark are the phone’s own)');
   assert.match(off.views[0].url, /^https:\/\/\{s\}\.basemaps\.cartocdn\.com\/light_all\/.*\?key=carto-test$/);
   assert.match(off.views[0].attribution, /OpenStreetMap/);
-  process.env.STARBASE_TILE_CLEAN = 'off';
-  assert.equal((await (await get('/api/map/config', mgr.cookie)).json()).views, undefined, 'STARBASE_TILE_CLEAN=off leaves it out');
-  delete process.env.STARBASE_TILE_CLEAN;
-  delete process.env.STARBASE_TILE_CARTO_KEY;
+  process.env.BASE_TILE_CLEAN = 'off';
+  assert.equal((await (await get('/api/map/config', mgr.cookie)).json()).views, undefined, 'BASE_TILE_CLEAN=off leaves it out');
+  delete process.env.BASE_TILE_CLEAN;
+  delete process.env.BASE_TILE_CARTO_KEY;
   assert.equal((await (await get('/api/map/config', mgr.cookie)).json()).views, undefined, 'no CARTO key: no Clean');
 });
 
@@ -206,9 +224,9 @@ test('one reading of the settings: a key or a 1 pasted with a newline works, on 
     process.env.GOOGLE_MAPS_TILES = on;
     assert.equal((await (await get('/api/map/config', mgr.cookie)).json()).tiles.url, '/tiles/{z}/{x}/{y}.png', on);
   }
-  // Unset with a key: on, the same everywhere.
+  // Unset with a key: the free map, the same everywhere.
   process.env.GOOGLE_MAPS_TILES = '';
-  assert.equal((await (await get('/api/map/config', mgr.cookie)).json()).tiles.url, '/tiles/{z}/{x}/{y}.png', 'unset');
+  assert.match((await (await get('/api/map/config', mgr.cookie)).json()).tiles.url, /openstreetmap/, 'unset');
   // A deliberate off is quietly off; a value that isn't a yes or a no is said.
   for (const off of ['0', 'off', 'false']) {
     process.env.GOOGLE_MAPS_TILES = off;

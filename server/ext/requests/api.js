@@ -15,6 +15,8 @@
 // /requests and /requests/count are desk-only reads (index.js) and each
 // handler checks the role again.
 import { Hono } from 'hono';
+import { housePlaces } from '../../lib/doors.js';
+import { REACH } from '@base-win/shared/buildings';
 
 export const api = new Hono();
 
@@ -24,10 +26,12 @@ const refuse = (c) => c.json({ error: 'volunteers cannot view this' }, 403);
 const LIMIT = 500;
 const tagsOf = (v) => { try { const t = typeof v === 'string' ? JSON.parse(v) : v; return Array.isArray(t) ? t : []; } catch { return []; } };
 
-const rowOut = (r) => ({
+const rowOut = (r, place = null) => ({
   id: r.id, kind: r.kind, note: r.note, created_at: r.created_at, done_at: r.done_at, done_note: r.done_note,
   person: {
     id: r.person_id, name: r.person_name, phone: r.person_phone, address: r.person_address, unit: r.person_unit, rating: r.person_rating,
+    // A door at a house (lib/doors.js): "Suite B · 10500 134 St".
+    ...(place ? { place } : {}),
     // So the desk's Call is not offered for someone tagged do-not-call.
     tags: tagsOf(r.person_tags),
   },
@@ -51,7 +55,7 @@ api.get('/requests', async (c) => {
   const rows = (await c.get('db').query(
     `select r.id, r.kind, r.note, r.created_at, r.done_at, r.done_note, r.person_id,
        p.name as person_name, p.phone as person_phone, p.address as person_address,
-       p.unit as person_unit, p.rating as person_rating, p.tags as person_tags,
+       p.unit as person_unit, p.rating as person_rating, p.tags as person_tags, p.lat as person_lat, p.lng as person_lng,
        a.name as asked_by_name, d.name as done_by_name
      from door_requests r
      join persons p on p.id = r.person_id and p.deleted_at is null
@@ -62,7 +66,10 @@ api.get('/requests', async (c) => {
      limit ${LIMIT}`,
     [c.get('ctx').workspaceId],
   )).rows;
-  return c.json({ requests: rows.map(rowOut) });
+  const places = await housePlaces(c.get('db'), c.get('ctx').workspaceId, rows.map((r) => ({
+    id: r.person_id, address: r.person_address, unit: r.person_unit, lat: r.person_lat, lng: r.person_lng,
+  })), { reach: REACH });
+  return c.json({ requests: rows.map((r, i) => rowOut(r, places[i])) });
 });
 
 api.get('/persons/:id/requests', async (c) => {

@@ -6,6 +6,22 @@
 > that puts several clients under paths on one domain (`BASE_PATH`), with
 > base.win/imaginesurrey as the example it was written for.
 
+## Not in use today
+
+Each client is served at its own address, `https://<name>.base.win`, by its
+own service ([GOING-LIVE.md](../../GOING-LIVE.md), section 0). The door is
+not deployed, and nothing needs it.
+
+It is kept for a setup that wants every client under one address,
+`base.win/<name>`. base.win itself is the front page today, so the door
+cannot hold base.win unless the front page moves. And with the door,
+`<name>.base.win` would only send people on to `base.win/<name>`; today it
+is the client's own service.
+
+Everything below describes that unused option.
+
+## What it does
+
 One address for every client; each client's base.win on its own server and
 database.
 
@@ -35,16 +51,16 @@ use up everyone's.
 1. **The server, for each client.** On the client's base.win service
    (Render: Environment), set
    - `BASE_PATH=/imaginesurrey`
-   - `STARBASE_PUBLIC_URL=https://base.win/imaginesurrey` (links in emails —
+   - `BASE_PUBLIC_URL=https://base.win/imaginesurrey` (links in emails —
      invites, unsubscribe, receipts — then use base.win)
    - `BASE_DOOR_KEY` — the door's key (step 2), the same on every client's
      server: 32 or more random characters (`openssl rand -base64 32`).
      While moving to a new key the server takes both, comma-separated
      (`new,old`): set that, then the door's to the new one, then the
      server's to the new one alone.
-   - `APP_HOSTS=starbase.imaginesurrey.ca` — the app's other addresses on
-     this server, comma-separated: here the one people used before
-     base.win. None of them can be made the website's domain (Website →
+   - `APP_HOSTS` — the app's other addresses on this server,
+     comma-separated: here the one people used before base.win, as it is
+     already set on the service. None of them can be made the website's domain (Website →
      Settings → Your own domain), so the app keeps answering there. Never
      list the website's own domain here.
 
@@ -67,9 +83,9 @@ use up everyone's.
 
    Some names are kept for base.win itself and the door won’t start with
    them in the list: `ops, hub, api, admin, platform, _ops, _hooks, www,
-   door, status, help, mail, app, desk, field, site, login, assets, sample`
-   (`RESERVED` in door.mjs; the control centre at ops.base.win refuses the
-   same names, and builds this whole value for you on New campaign).
+   door, status, help, mail, app, desk, field, site, login, assets, sample,
+   staging, demo` (`RESERVED` in door.mjs; the control centre at ops.base.win refuses the
+   same names). This value is written by hand, one entry per client.
 
    `server` is an origin (no path). A config from before may say `ground`
    for it, and may still have `web` or `air` entries: `ground` is read as

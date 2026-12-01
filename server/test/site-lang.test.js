@@ -17,6 +17,9 @@ delete process.env.SITE_HOSTS;
 
 const helpers = await import('./site-helpers.js');
 const { send, ok, campaign, member } = helpers;
+const { runTag } = await import('./helpers.js');
+// The other website's domain: this run's own (a domain is one website's on a server).
+const MICRO = `dougdidnt-${runTag}.example`;
 const hit = async (...a) => { const r = await helpers.hit(...a); return { ...r, text: r.text.replace(/<!-- -->/g, '') }; };
 const { sweep, segHash, liveStrings, translatorFor } = await import('../ext/site/translate.js');
 const { LEGAL_ENGLISH, LEGAL_KEYS, slotsOf } = await import('../../shared/site/wording.js');
@@ -188,6 +191,18 @@ test('a Punjabi page: lang, links under /pa, the footer twice, fallbacks in Engl
   const p = JSON.parse(props[1]);
   assert.ok(p.w && p.w['form.sending'] && p.w['form.sending'] !== 'Sending…');
   assert.match(p.hidden.legal_v, new RegExp(`^[0-9a-f-]{36}\\.${LEGAL_ENGLISH_HASH}$`));
+});
+
+test('the vote guide embed in Punjabi, over HTTP: the English line, then the approved Punjabi one', async () => {
+  const r = await hit('/site/pa/embed/voter-guide');
+  assert.equal(r.status, 200);
+  assert.match(r.text, /<html lang="pa"/);
+  assert.match(r.text, new RegExp(`<p class="footer-authorization" lang="en">Authorized by ${AGENT}, ${CONTACT}</p><p class="footer-authorization" lang="pa">ਮਨਜ਼ੂਰ authorizedBy ${AGENT} ${CONTACT}</p>`));
+  // In English: the one line, no Punjabi.
+  const en = await hit('/site/embed/voter-guide');
+  assert.equal(en.status, 200);
+  assert.ok(en.text.includes(`<p class="footer-authorization">Authorized by ${AGENT}, ${CONTACT}</p>`), 'the English line');
+  assert.ok(!en.text.includes('ਮਨਜ਼ੂਰ authorizedBy'), 'no Punjabi line on the English embed');
 });
 
 test('the site’s own addresses answer 404 under a prefix; routes answer on /zh and /zh-hant', async () => {
@@ -641,7 +656,7 @@ test('a page miss with an unchanged rev reads no translations; a cold /pa page d
 test('another website: the switch, and /pa/ on its own domain and under /site/sites/<key>/pa', async () => {
   const s = await settingsNow();
   ok(await mgr.action('site.settings.save', { org: { ...s.org, privacyUrl: '/privacy' } }));
-  const m = ok(await mgr.action('site.microsite.create', { name: 'Doug Didn’t Example', domain: 'https://dougdidnt.example/' })).microsite;
+  const m = ok(await mgr.action('site.microsite.create', { name: 'Doug Didn’t Example', domain: `https://${MICRO}/` })).microsite;
   const homeRow = (await db.query('select id from site_pages where site_id = $1', [m.id])).rows[0];
   ok(await mgr.action('site.page.publish', { id: homeRow.id }));
   const live = await mgr.action('site.microsite.live', { id: m.id, live: true });
@@ -650,10 +665,10 @@ test('another website: the switch, and /pa/ on its own domain and under /site/si
   cacheClear(ws);
   const { forgetDomains } = await import('../ext/site/store.js');
   forgetDomains();
-  const en = await hit('/', { host: 'dougdidnt.example' });
+  const en = await hit('/', { host: MICRO });
   assert.equal(en.status, 200);
   assert.match(en.text, /href="\/pa\/"[^>]*>ਪੰਜਾਬੀ</);
-  const pa = await hit('/pa/', { host: 'dougdidnt.example' });
+  const pa = await hit('/pa/', { host: MICRO });
   assert.equal(pa.status, 200);
   assert.match(pa.text, /<html lang="pa"/);
   assert.match(pa.text, /Doug Didn’t Example|Doug Didn&#x27;t Example|Doug Didn't Example/, 'its name kept as written');
@@ -818,11 +833,11 @@ test('another website: its sentences waiting per language; set to show only chec
   cacheClear(ws);
   const { forgetDomains } = await import('../ext/site/store.js');
   forgetDomains();
-  const checkFirst = await hit('/pa/', { host: 'dougdidnt.example' });
+  const checkFirst = await hit('/pa/', { host: MICRO });
   assert.match(checkFirst.text, /lang="en">Ferries every hour, all year\.</);
   ok(await mgr.action('site.microsite.save', { id: m.id, check_first: false }));
   cacheClear(ws);
-  const plain = await hit('/pa/', { host: 'dougdidnt.example' });
+  const plain = await hit('/pa/', { host: MICRO });
   assert.ok(!plain.text.includes('Ferries every hour'), 'translated once the setting is off');
 });
 

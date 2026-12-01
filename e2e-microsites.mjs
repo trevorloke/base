@@ -17,14 +17,14 @@
 // /login — never the sign-in page. Every screen is looked at 1440×900 and
 // 390×844 (no sideways scroll; 48px targets on the phone).
 //
-//   STARBASE_OPEN_SIGNUP=1 STARBASE_DATA=memory PORT=5130 node server/index.js &
+//   BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory PORT=5130 node server/index.js &
 //   BASE=http://127.0.0.1:5130 SHOTS=/tmp/microsites node e2e-microsites.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 
 const BASE = (process.env.BASE || 'http://127.0.0.1:5130').replace(/\/$/, '');
 const PORT = new URL(BASE).port;
-const SHOTS = process.env.SHOTS || '/tmp/starbase-microsites';
+const SHOTS = process.env.SHOTS || '/tmp/base-win-microsites';
 const DOUG = 'dougdidnt.test';
 const SITE = `http://${DOUG}:${PORT}`;
 const ORG = 'Harbour City Example';
@@ -37,9 +37,7 @@ const check = (name, ok, extra = '') => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tag = Date.now().toString(36);
 
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage', `--host-resolver-rules=MAP ${DOUG} 127.0.0.1`] });
+const browser = await launchChromium({ args: [`--host-resolver-rules=MAP ${DOUG} 127.0.0.1`] });
 const errors = [];
 const desk = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, timezoneId: 'America/Vancouver' });
 const page = await desk.newPage();
@@ -155,7 +153,7 @@ await page.locator('#wb-s-agent').waitFor();
 await page.fill('#wb-s-name', ORG);
 await page.fill('#wb-s-agent', 'Ada Example');
 await page.fill('#wb-s-agentc', '604-555-0100');
-await page.getByRole('button', { name: 'Save settings' }).click();
+await page.locator('#org').getByRole('button', { name: 'Save', exact: true }).click();
 await page.waitForFunction(() => document.querySelector('.wb-saved')?.dataset.state === 'saved', null, { timeout: 10000 }).catch(() => {});
 
 // ── 4. go live; Domain ──
@@ -294,7 +292,7 @@ await go('/website/sites', sp);
 check('staff: no New website', (await primaries(sp)).length === 0);
 await both('9-staff-sites', sp);
 await go(`/website/sites/${siteId}/look`, sp);
-check('staff: the Look opens, with “Start from the campaign’s brand” and Save the look', await sp.getByRole('button', { name: 'Start from the campaign’s brand' }).count() === 1 && JSON.stringify(await primaries(sp)) === '["Save the look"]');
+check('staff: the Look opens, with “Start from the campaign’s brand” and Use this look', await sp.getByRole('button', { name: 'Start from the campaign’s brand' }).count() === 1 && JSON.stringify(await primaries(sp)) === '["Use this look"]');
 await both('9-staff-look', sp);
 await sctx.close();
 

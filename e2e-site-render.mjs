@@ -23,21 +23,33 @@
 // the Imagine Surrey home page against imaginesurrey.ca's design (navy hero,
 // red Donate, Montserrat, the red heading shadow, yellow band, deep-navy
 // footer). Screenshots of both skins, desktop and phone, go to SHOTS.
+// Last, the site as its own domain gets it (BASE_SITE_DOMAIN): the
+// browser reaches campaign.example at this machine, so the request carries
+// that Host, and the page is drawn at the domain's root with the domain as
+// its address — canonical, og:url, og:image, links and forms on it.
 //
 //   cd web && npm run build && cd ..
 //   PORT=5150 SHOTS=/tmp/site-render node e2e-site-render.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { createServer } from 'node:http';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { renderSite, readSiteAsset, islandsBuilt } from './server/ext/site/render/index.js';
 import { rewriters } from './server/lib/mount.js';
+import { ownAsset } from './server/ext/site/from-preset.js';
 import { imagineSurrey, baseSample, samplePost, sampleData } from './server/test/site-samples.js';
-import { checkTheme, contrast, mix, PAIRS, SKINS } from './shared/site/theme.js';
+import { checkTheme, contrast, mix, PAIRS, SKINS, lookOf, everyLook } from './shared/site/theme.js';
 import { buildGuide, publicGuide } from './server/ext/voteguide/read.js';
+import { bothNames } from './shared/old-names.js';
 
+// The renderer runs here as Imagine Surrey's own server does: its look is
+// there by name only under its brand (server/ext/site/from-preset.js).
+if (bothNames('BASE_BRAND').every((k) => process.env[k] === undefined)) process.env.BASE_BRAND = 'imagine-surrey';
 const PORT = Number(process.env.PORT) || 5150;
 const SHOTS = process.env.SHOTS || '/tmp/site-render';
 const ORIGIN = `http://127.0.0.1:${PORT}`;
+// The website's own domain, reached by its Host header (the browser maps it here).
+const DOMAIN = 'campaign.example';
+const DOMAIN_ORIGIN = `http://${DOMAIN}:${PORT}`;
 mkdirSync(SHOTS, { recursive: true });
 const results = [];
 const check = (name, ok, extra = '') => {
@@ -55,6 +67,16 @@ if (!islandsBuilt()) {
 const SITES = { is: imagineSurrey, base: baseSample };
 const IMAGES = { 'hero-park': 'hero-park.jpg', 'members-rally': 'members-rally.jpg', 'is-logo': 'logo.webp' };
 const posted = [];
+
+// A file of the site: the product's (site.css, fonts, the scripts), or the
+// campaign's own stylesheet from its set-up's folder, as its server serves it.
+const siteFile = (rel) => {
+  const a = readSiteAsset(rel);
+  if (a) return a;
+  const own = ownAsset(rel.split('?')[0]);
+  if (!own || !own.endsWith('.css') || !existsSync(own)) return null;
+  return { type: 'text/css; charset=utf-8', body: readFileSync(own), cache: 'public, max-age=3600' };
+};
 
 const readBody = (req) => new Promise((resolve) => {
   let b = '';
@@ -117,7 +139,7 @@ const barely = (colors, fg) => {
 const THEMES = [
   { name: 'review: yellow brand, black text on it', theme: { skin: 'base', colors: { brand: '#ffcc00', brandInk: '#000000' } } },
   { name: 'review: pale soft panels', theme: { skin: 'base', colors: { accent: '#3b3fd8', accentInk: '#ffffff', surface: '#a9b0bb' } } },
-  { name: 'Imagine Surrey', theme: { ...SKINS['imagine-surrey'], logo: { url: '', alt: '' } } },
+  { name: 'Imagine Surrey', theme: { ...lookOf('imagine-surrey'), logo: { url: '', alt: '' } } },
   { name: 'Base', theme: { ...SKINS.base } },
 ];
 for (let n = 0; THEMES.length < 16 && n < 400; n += 1) {
@@ -220,7 +242,7 @@ const server = createServer(async (req, res) => {
     const rest = vg[2] || '/';
     const now = Date.now() + VG_SHIFT[vg[1]];
     if (rest.startsWith('/site-assets/')) {
-      const a = readSiteAsset(rest.slice('/site-assets/'.length) + url.search);
+      const a = siteFile(rest.slice('/site-assets/'.length) + url.search);
       return a ? send(200, a.type, a.body, { 'cache-control': a.cache }) : send(404, 'text/plain', 'no such file');
     }
     if (rest === '/api/guide/clock') return send(200, 'application/json', JSON.stringify({ now }));
@@ -234,7 +256,7 @@ const server = createServer(async (req, res) => {
     const root = `/sweep/${sw[1]}/`;
     const rest = sw[2] || '/';
     if (rest.startsWith('/site-assets/')) {
-      const a = readSiteAsset(rest.slice('/site-assets/'.length) + url.search);
+      const a = siteFile(rest.slice('/site-assets/'.length) + url.search);
       return a ? send(200, a.type, a.body, { 'cache-control': a.cache }) : send(404, 'text/plain', 'no such file');
     }
     const site = { ...baseSample.site, theme: THEMES[Number(sw[1])].theme };
@@ -246,6 +268,58 @@ const server = createServer(async (req, res) => {
       : renderSite({ kind: 'page', site, page: SWEEP_PAGE, data: SWEEP_DATA, ctx: { ...ctx, path: '/' } });
     return send(r.status, 'text/html; charset=utf-8', r.html);
   }
+  // The website's own domain, by the request's Host: the site at its root,
+  // its address the domain's own (as server/ext/site/public.js draws it there).
+  const asked = String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
+  if (asked === DOMAIN) {
+    if (url.pathname.startsWith('/site-assets/')) {
+      const a = siteFile(url.pathname.slice('/site-assets/'.length) + url.search);
+      return a ? send(200, a.type, a.body, { 'cache-control': a.cache }) : send(404, 'text/plain', 'no such file');
+    }
+    const ctx = { root: '/', path: url.pathname, origin: `http://${req.headers.host}`, islands: true };
+    const r = url.pathname === '/'
+      ? renderSite({ kind: 'page', site: imagineSurrey.site, page: imagineSurrey.page, data: imagineSurrey.data, ctx })
+      : renderSite({ kind: 'notFound', site: imagineSurrey.site, data: imagineSurrey.data, ctx });
+    return send(r.status, 'text/html; charset=utf-8', r.html);
+  }
+  // Every look a website can pick: /looks/<key>/, a page with one point
+  // ("What we stand for") in that look, on this server (Imagine Surrey's:
+  // its own stylesheet is linked on every page, whatever the look).
+  const lk = /^\/looks\/([a-z0-9-]+)(\/.*)?$/.exec(url.pathname);
+  const look = lk && everyLook().find((l) => l.key === lk[1]);
+  if (look) {
+    const rest = lk[2] || '/';
+    if (rest.startsWith('/site-assets/')) {
+      const a = siteFile(rest.slice('/site-assets/'.length) + url.search);
+      return a ? send(200, a.type, a.body, { 'cache-control': a.cache }) : send(404, 'text/plain', 'no such file');
+    }
+    const site = { ...baseSample.site, theme: { ...look, skin: look.key } };
+    const page = { id: 'page-look', slug: 'about', title: 'About', description: '', modules: [
+      { id: 'one-point', kind: 'columns', props: { title: 'What we stand for', intro: '', items: [{ icon: 'civic', title: 'One point', body: 'Only one so far.' }], ctaText: '', cta: { label: '', href: '' } } },
+    ] };
+    const r = renderSite({ kind: 'page', site, page, data: baseSample.data, ctx: { root: `/looks/${look.key}/`, path: '/about', origin: ORIGIN, islands: true } });
+    return send(r.status, 'text/html; charset=utf-8', r.html);
+  }
+  // The hero's picture places (WEB decision 31), on the generic campaign:
+  // /hero/behind/ — a picture, layout behind (the words on a brand panel over
+  // it); /hero/frame/ — a modern hero with no picture as the builder's frame
+  // draws it (?edit=1: a box saying where a picture goes); /hero/plain/ — the
+  // same in an ordinary preview (no box).
+  const hv = /^\/hero\/(behind|frame|plain)(\/.*)?$/.exec(url.pathname);
+  if (hv) {
+    const rest = hv[2] || '/';
+    if (rest.startsWith('/site-assets/')) {
+      const a = siteFile(rest.slice('/site-assets/'.length) + url.search);
+      return a ? send(200, a.type, a.body, { 'cache-control': a.cache }) : send(404, 'text/plain', 'no such file');
+    }
+    const heroOf = baseSample.page.modules.find((x) => x.kind === 'hero');
+    const behind = hv[1] === 'behind';
+    const hero = { ...heroOf, props: { ...heroOf.props, ...(behind ? { layout: 'behind', image: { url: '/media/hero-park', alt: 'A park on a clear day: a fountain and planters in a pool, towers behind' } } : {}) } };
+    const site = behind ? baseSample.site : { ...baseSample.site, theme: { ...baseSample.site.theme, scale: 'modern' } };
+    const page = { ...baseSample.page, modules: [hero, ...baseSample.page.modules.filter((x) => x.kind === 'text')] };
+    const r = renderSite({ kind: 'page', site, page, data: baseSample.data, ctx: { root: `/hero/${hv[1]}/`, path: '/', origin: ORIGIN, islands: true, preview: !behind, edit: hv[1] === 'frame' } });
+    return send(r.status, 'text/html; charset=utf-8', r.html);
+  }
   const m = /^\/(is|base)(\/.*)?$/.exec(url.pathname);
   if (!m) return send(404, 'text/plain', 'not found');
   const key = m[1];
@@ -253,7 +327,7 @@ const server = createServer(async (req, res) => {
   const root = `/${key}/`;
   const rest = (m[2] || '/');
   if (rest.startsWith('/site-assets/')) {
-    const a = readSiteAsset(rest.slice('/site-assets/'.length) + url.search);
+    const a = siteFile(rest.slice('/site-assets/'.length) + url.search);
     return a ? send(200, a.type, a.body, { 'cache-control': a.cache }) : send(404, 'text/plain', 'no such file');
   }
   const form = /^\/api\/forms\/([a-z]+)$/.exec(rest);
@@ -289,10 +363,7 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
 
 // ── The browser ──
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium({ args: [`--host-resolver-rules=MAP ${DOMAIN} 127.0.0.1`, '--no-proxy-server'] });
 const errors = [];
 async function newPage({ width = 1360, height = 900, js = true, reducedMotion = 'no-preference', mobile = false } = {}) {
   const ctx = await browser.newContext({
@@ -669,10 +740,14 @@ for (const key of ['is', 'base']) {
   check('no JS: the island script isn’t needed — form is a real POST', (await nl.getAttribute('method')) === 'post' && (await nl.getAttribute('action')) === '/base/api/forms/newsletter');
   check('no JS: “Other amount” and “Copy link” stay hidden', !(await page.locator('[data-module="donate"] .other-amount').isVisible()));
   await nl.getByLabel('Email', { exact: true }).fill('bounce@example.org');
-  await Promise.all([page.waitForURL(/error=email/), nl.getByRole('button', { name: 'Sign up' }).click({ force: true })]);
+  // The post's answer is a 303 back to the page: waited for until its HTML is
+  // in (not every picture and font, which a busy machine can be slow to
+  // finish), and longer than Playwright's usual 30 s.
+  const posted = { waitUntil: 'domcontentloaded', timeout: 60000 };
+  await Promise.all([page.waitForURL(/error=email/, posted), nl.getByRole('button', { name: 'Sign up' }).click({ force: true })]);
   check('no JS: a refused email comes back with the error on its field', /Enter your email address/.test(await page.locator('[data-module="newsletter"] .field-error').innerText().catch(() => '')) && /#m-newsletter$/.test(page.url()), page.url());
   await page.locator('[data-module="newsletter"] form').getByLabel('Email', { exact: true }).fill('lena@example.org');
-  await Promise.all([page.waitForURL(/sent=newsletter/), page.locator('[data-module="newsletter"] form').getByRole('button', { name: 'Sign up' }).click({ force: true })]);
+  await Promise.all([page.waitForURL(/sent=newsletter/, posted), page.locator('[data-module="newsletter"] form').getByRole('button', { name: 'Sign up' }).click({ force: true })]);
   check('no JS: sent → the thank-you in place of the form', /You’re on the list/.test(await page.locator('[data-module="newsletter"]').innerText()));
   const plain = (await (await fetch(`${ORIGIN}/__posted`)).json()).filter((p) => p.kind === 'newsletter' && !p.json).pop()?.body || {};
   check('no JS: form-encoded with the same names (consent_email=true)', plain.consent_email === 'true' && plain.email === 'lena@example.org' && plain.module_id === 'newsletter' && plain.page_id === 'page-base-home' && plain.website === '', JSON.stringify(plain));
@@ -682,6 +757,35 @@ for (const key of ['is', 'base']) {
   // before. The panel is waited for, not read in the same instant.
   await page.locator('.menu > summary').press('Enter');
   check('no JS: the Menu still opens', await page.locator('.menu-panel').waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false));
+  await page.context().close();
+}
+
+// ── The hero's picture behind its words, and the builder's picture box ──
+for (const [label, vp] of [['desktop', { width: 1360, height: 900 }], ['phone', { width: 390, height: 844, mobile: true }]]) {
+  const page = await newPage(vp);
+  await page.goto(`${ORIGIN}/hero/behind/`, { waitUntil: 'networkidle' });
+  await hydrated(page);
+  const g = await page.evaluate(() => {
+    const sec = document.querySelector('[data-module="hero"]');
+    const img = sec?.querySelector('img.hero-image');
+    const copy = sec?.querySelector('.hero-copy');
+    const box = (e) => { const r = e?.getBoundingClientRect(); return r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null; };
+    return { cls: sec?.className || '', sec: box(sec), img: box(img), copy: box(copy), loaded: Boolean(img?.complete && img.naturalWidth), copyBg: copy ? getComputedStyle(copy).backgroundColor : null };
+  });
+  const near = (a, b) => Math.abs(a - b) <= 2;
+  const fills = g.sec && g.img && near(g.img.x, g.sec.x) && near(g.img.w, g.sec.w) && g.img.y <= g.sec.y + 2 && g.img.y + g.img.h >= g.sec.y + g.sec.h - 2;
+  const over = g.img && g.copy && g.copy.x >= g.img.x - 1 && g.copy.x + g.copy.w <= g.img.x + g.img.w + 1 && g.copy.y >= g.img.y - 1 && g.copy.y + g.copy.h <= g.img.y + g.img.h + 1;
+  const a = await audit(page);
+  check(`hero behind, ${label}: the picture fills the hero, the words on their panel over it, readable, nothing sideways`,
+    /\bhero--behind\b/.test(g.cls) && /\bhas-picture\b/.test(g.cls) && g.loaded && fills && over && g.copyBg && !/rgba\(0, 0, 0, 0\)|transparent/.test(g.copyBg)
+      && a.overflow <= 0 && a.small.length === 0 && a.contrast.length === 0, JSON.stringify({ ...g, a: [a.overflow, a.small.slice(0, 2), a.contrast.slice(0, 2)] }));
+  await shot(page, `hero-behind-${label}`);
+  await page.goto(`${ORIGIN}/hero/frame/`, { waitUntil: 'networkidle' });
+  const ph = await page.evaluate(() => { const b = document.querySelector('[data-module="hero"] .hero-ph'); const r = b?.getBoundingClientRect(); return b ? { text: b.textContent.trim(), label: b.getAttribute('aria-label'), w: r.width, h: r.height, cls: b.closest('[data-module]').className } : null; });
+  check(`the builder's frame (?edit=1), ${label}: a modern hero with no picture shows the “Your picture” box`, ph && ph.text === 'Your picture' && ph.label === 'Your picture' && ph.w > 100 && ph.h > 100 && /\bhas-ph\b/.test(ph.cls), JSON.stringify(ph));
+  await shot(page, `hero-frame-${label}`);
+  await page.goto(`${ORIGIN}/hero/plain/`, { waitUntil: 'networkidle' });
+  check(`…an ordinary preview, ${label}: no box`, (await page.locator('.hero-ph').count()) === 0 && (await page.locator('[data-module="hero"]').count()) === 1);
   await page.context().close();
 }
 
@@ -784,6 +888,53 @@ for (const state of Object.keys(VG_SHIFT)) {
   }
 }
 
+// ── Every look: one point fills its row; the legal lines can't be hidden ──
+// On a tablet the points are two across: a single one takes the whole row,
+// not half of it. The Authorized-by line under each look's stylesheets (the
+// campaign's own too) is shown, on its own line, 15px, opaque, on the page.
+{
+  const keys = everyLook().map((l) => l.key);
+  check('every look is drawn, the campaign’s own among them', keys.includes('imagine-surrey') && keys.includes('civic-blue') && keys.includes('evergreen') && keys[0] === 'base', keys.join(', '));
+  for (const key of keys) {
+    for (const width of [700, 1360]) {
+      const page = await newPage({ width, height: 900 });
+      await page.goto(`${ORIGIN}/looks/${key}/`, { waitUntil: 'load' });
+      const got = await page.evaluate(() => {
+        const grid = document.querySelector('.pillars')?.getBoundingClientRect();
+        const one = document.querySelector('.pillar')?.getBoundingClientRect();
+        const line = document.querySelector('.footer-authorization');
+        const cs = line && getComputedStyle(line);
+        const r = line?.getBoundingClientRect();
+        const bottom = document.querySelector('.footer-bottom');
+        const bs = bottom && getComputedStyle(bottom);
+        const sheets = [...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.getAttribute('href'));
+        // Shown: drawn, not hidden by any ancestor, with text on the page.
+        let shown = Boolean(line);
+        for (let n = line; n && n !== document.documentElement; n = n.parentElement) {
+          const s = getComputedStyle(n);
+          if (s.display === 'none' || s.visibility !== 'visible' || Number(s.opacity) < 1) shown = false;
+        }
+        return {
+          gridW: grid?.width || 0, oneW: one?.width || 0,
+          text: line?.textContent || '', shown, w: r?.width || 0, h: r?.height || 0,
+          left: r?.left ?? -1, right: r?.right ?? 1e9, vw: document.documentElement.clientWidth,
+          display: cs?.display, size: parseFloat(cs?.fontSize || '0'), clip: cs?.clipPath, indent: cs?.textIndent,
+          col: bs?.flexDirection, sheets,
+        };
+      });
+      check(`${key} at ${width}: one point fills its row`, got.gridW > 0 && Math.abs(got.oneW - got.gridW) < 2, JSON.stringify({ gridW: got.gridW, oneW: got.oneW }));
+      if (width === 1360) {
+        check(`${key}: the Authorized-by line is shown, on its own line, 15px, on the page${key === 'imagine-surrey' || got.sheets.some((h) => /look\.css/.test(h)) ? ' (with the campaign’s own stylesheet)' : ''}`,
+          /Authorized by Ada Example/.test(got.text) && got.shown && got.display === 'block' && got.size >= 15 && got.w > 50 && got.h >= 15
+            && got.left >= 0 && got.right <= got.vw && got.col === 'column' && (got.clip === 'none' || !got.clip) && (got.indent === '0px' || !got.indent)
+            && got.sheets.some((h) => /imagine-surrey\/look\.css/.test(h)),
+          JSON.stringify({ ...got, text: got.text.slice(0, 60) }));
+      }
+      await page.context().close();
+    }
+  }
+}
+
 // ── The theme sweep (THEMES, above): whatever an admin can save reads ──
 {
   const page = await newPage();
@@ -804,6 +955,29 @@ for (const state of Object.keys(VG_SHIFT)) {
   for (const f of failures) console.log(`      ${f}`);
   check(`theme sweep: in ${swept.length} themes the check lets through, every piece of text on every module, tone, form state and the campaign page reads at AA`, swept.length >= 12 && failures.length === 0, failures.slice(0, 3).join(' || '));
   await page.context().close();
+}
+
+// ── On the website's own domain (its Host header) ──
+{
+  const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });
+  await ctx.route('**/*', (route) => (route.request().url().startsWith(DOMAIN_ORIGIN) ? route.continue() : route.abort()));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`));
+  const res = await page.goto(`${DOMAIN_ORIGIN}/`, { waitUntil: 'networkidle' });
+  await hydrated(page);
+  const at = await page.evaluate(() => ({
+    canon: document.querySelector('link[rel=canonical]')?.href,
+    url: document.querySelector('meta[property="og:url"]')?.content,
+    og: document.querySelector('meta[property="og:image"]')?.content,
+    donate: [...document.querySelectorAll('a')].map((a) => a.getAttribute('href')).find((h) => /donate$/.test(h || '')),
+    action: document.querySelector('form.site-form')?.getAttribute('action'),
+    css: [...document.styleSheets].some((x) => /\/site-assets\/site\.css/.test(x.href || '') && x.cssRules.length > 0),
+  }));
+  check('own domain (by Host): the page at its root', res.status() === 200);
+  check('own domain: canonical, og:url and og:image name the domain', at.canon === `${DOMAIN_ORIGIN}/` && at.url === `${DOMAIN_ORIGIN}/` && at.og === `${DOMAIN_ORIGIN}/media/members-rally`, JSON.stringify(at));
+  check('own domain: links and forms at its root, its stylesheet from it', at.donate === '/donate' && /^\/api\/forms\//.test(at.action || '') && at.css, JSON.stringify(at));
+  await shot(page, 'own-domain-home');
+  await ctx.close();
 }
 
 check('no page errors, no hydration mismatches', errors.length === 0, errors.slice(0, 5).join(' | '));

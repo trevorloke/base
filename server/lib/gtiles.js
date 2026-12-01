@@ -1,15 +1,18 @@
-// Google Maps as the field map's tiles, through Starbase. Google's Map Tiles
+// Google Maps as the field map's tiles, through base.win. Google's Map Tiles
 // API hands out tiles against a session, not a plain {z}/{x}/{y} address, so
-// the map asks Starbase for /tiles/{z}/{x}/{y}.png (signed in) and Starbase
+// the map asks base.win for /tiles/{z}/{x}/{y}.png (signed in) and base.win
 // fetches each tile from Google with a session it keeps and renews. Tiles
 // keep Google's own cache rules (its Cache-Control, made private), and the
 // phone's service worker does not keep them: Google's terms allow no offline
 // use of its tiles, so with no signal a Google map shows the doors on a
 // blank background.
-//   GOOGLE_MAPS_SERVER_KEY      a key with the Map Tiles API enabled: Google
-//                               is the map whenever it is set
-//   GOOGLE_MAPS_TILES=off       keep the free map with a key set (unset: on
-//                               with a key; 1 also turns it on)
+//   GOOGLE_MAPS_SERVER_KEY      a key with the Map Tiles API enabled
+//   GOOGLE_MAPS_TILES=on        Google is the map (with the key; 1, true and
+//                               yes also turn it on). Unset or off: the free
+//                               map, which phones keep for no-signal areas.
+//                               A key set for something else never turns
+//                               Google's map on by itself: that is the
+//                               owner's choice to make, on purpose.
 //   GOOGLE_MAPS_TILE_TYPE       roadmap (default) | satellite | terrain — the
 //                               map's standard look; each person can also pick
 //                               the others (/tiles/…png?t=satellite)
@@ -34,22 +37,37 @@ export const MAX_ZOOM = 22;
 // address lookup and Settings → Services all ask here), so a key pasted with
 // a trailing space, or `1` with a newline, reads the same everywhere.
 export const googleKey = (env = process.env) => String(env.GOOGLE_MAPS_SERVER_KEY ?? '').trim();
-// → 'on' | 'off' | 'auto' (not set: on whenever a key is) | 'unknown'
-// (something set that isn't a yes or a no).
+// → 'on' | 'off' (also not set) | 'unknown' (something set that isn't a
+// yes or a no).
 export const googleTilesSetting = (env = process.env) => {
   const v = String(env.GOOGLE_MAPS_TILES ?? '').trim().toLowerCase();
-  if (v === '') return 'auto';
+  if (v === '') return 'off';
   if (['1', 'true', 'yes', 'on'].includes(v)) return 'on';
   if (['0', 'false', 'no', 'off'].includes(v)) return 'off';
   return 'unknown';
 };
-export const googleTilesOn = (env = process.env) => ['on', 'auto'].includes(googleTilesSetting(env)) && Boolean(googleKey(env));
+export const googleTilesOn = (env = process.env) => googleTilesSetting(env) === 'on' && Boolean(googleKey(env));
 // "Google Maps" in words where the map has no room for Google's logo (its
 // tile policy allows the text where space is limited); the live credit for
 // the view on screen is creditFor(), below.
 export const attribution = () => `Google Maps · Map data &copy;${new Date().getFullYear()} Google`;
 
 export const MAP_TYPES = ['roadmap', 'satellite', 'terrain'];
+
+// Every look a person can pick (Show → Map), each a session of its own:
+// Google ties the look to the session. The three map types above (any of
+// them can be the campaign's standard look), and Hybrid: satellite with the
+// road map's streets and names on it.
+export const LOOKS = {
+  roadmap: { label: 'Streets', session: { mapType: 'roadmap' } },
+  satellite: { label: 'Satellite', session: { mapType: 'satellite' } },
+  // (overlay false: one tile, the streets already on the imagery.)
+  hybrid: { label: 'Hybrid', session: { mapType: 'satellite', layerTypes: ['layerRoadmap'], overlay: false } },
+  // terrain needs the roadmap layer on top (Google's rule).
+  terrain: { label: 'Terrain', session: { mapType: 'terrain', layerTypes: ['layerRoadmap'] } },
+};
+// The look asked for (?t=), or the campaign's standard one.
+const kindOf = (look) => (Object.hasOwn(LOOKS, look) ? look : mapType());
 const sessions = new Map(); // mapType → { token, expiresAt (ms) }
 const creating = new Map(); // mapType → the promise making its session
 
@@ -79,11 +97,10 @@ const pausedFor = () => (trouble && Date.now() < trouble.until ? trouble.until -
 export const tilesHealth = () => ({ last: lastTrouble ? { ...lastTrouble } : null, lastOkAt });
 
 const keyParam = () => encodeURIComponent(googleKey());
-const sessionBody = (type) => JSON.stringify({ mapType: type, language: 'en-CA', region: 'CA', ...(type === 'terrain' ? { layerTypes: ['layerRoadmap'] } : {}) });
+const sessionBody = (type) => JSON.stringify({ ...LOOKS[type].session, language: 'en-CA', region: 'CA' });
 const createSession = (type, signal) => fetch(`${API}/createSession?key=${keyParam()}`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  // terrain needs the roadmap layer on top (Google's rule).
   body: sessionBody(type),
   signal,
 });
@@ -118,7 +135,7 @@ const getSession = async (type, fresh = false) => {
 // for one tile, of one look (cacheControl: Google's own header, as sent).
 // While Google is refusing: 503 at once, with the seconds to wait.
 export const fetchTile = async (z, x, y, look = mapType()) => {
-  const kind = MAP_TYPES.includes(look) ? look : mapType();
+  const kind = kindOf(look);
   const wait = () => ({ status: 503, body: null, type: null, retryAfter: Math.max(1, Math.ceil(pausedFor() / 1000)) });
   if (pausedFor()) return wait();
   let res;
@@ -179,9 +196,12 @@ const probeOnce = async () => {
     const s = await createSession(type, signal);
     if (!s.ok) return failed('session', s.status, await s.text().catch(() => ''));
     const { session } = await s.json();
-    const [south, west, north, east] = geoBox();
-    const { x, y } = tileAt((south + north) / 2, (west + east) / 2, 12);
-    const t = await getTile(12, x, y, session, signal);
+    // A tile in the middle of the campaign's map area; with no area, the
+    // one tile that is the whole world.
+    const box = geoBox();
+    const zoom = box ? 12 : 0;
+    const { x, y } = box ? tileAt((box[0] + box[2]) / 2, (box[1] + box[3]) / 2, zoom) : { x: 0, y: 0 };
+    const t = await getTile(zoom, x, y, session, signal);
     if (!t.ok) return failed('tile', t.status, await t.text().catch(() => ''));
     await t.arrayBuffer();
     trouble = null;
@@ -215,7 +235,7 @@ const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const out05 = (v, up) => Number(((up ? Math.ceil : Math.floor)(v * 20) / 20).toFixed(2));
 // box: { zoom, north, south, east, west }, look: a map type → { text }
 export const creditFor = async (box, look = mapType()) => {
-  const kind = MAP_TYPES.includes(look) ? look : mapType();
+  const kind = kindOf(look);
   const fallback = { text: attribution() };
   const z = Math.max(0, Math.min(MAX_ZOOM, Math.round(Number(box.zoom))));
   const b = { north: out05(Number(box.north), true), south: out05(Number(box.south), false), east: out05(Number(box.east), true), west: out05(Number(box.west), false) };

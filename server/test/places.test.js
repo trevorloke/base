@@ -7,13 +7,13 @@
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { placesSuggest, placeDetails, probePlaces, placesHealth, addressSuggester, _setPlacesLogoForTest, _resetPlacesForTest } from '../lib/places.js';
 import { today, _resetForTest as resetUsage } from '../lib/gusage.js';
 
 const env = { ...process.env };
 const realFetch = globalThis.fetch;
-const KEYS = ['GOOGLE_MAPS_SERVER_KEY', 'ADDRESS_SUGGEST', 'GEOCODER', 'STARBASE_GEO_BOUNDS', 'GOOGLE_PLACES_DAILY_MAX', 'GOOGLE_PLACES_PER_PERSON'];
+const KEYS = ['GOOGLE_MAPS_SERVER_KEY', 'ADDRESS_SUGGEST', 'GEOCODER', 'BASE_GEO_BOUNDS', 'GOOGLE_PLACES_DAILY_MAX', 'GOOGLE_PLACES_PER_PERSON'];
 const asked = []; // { host, path, method, headers, body, search }
 let mgr, vol, db;
 
@@ -73,8 +73,8 @@ before(async () => {
   db = await freshDb();
   globalThis.fetch = standIn;
   mgr = new Client();
-  await mgr.signup({ workspaceName: 'Places Example', email: 'pl-mgr@example.org', jurisdiction: 'bc-municipal' });
-  const inv = await mgr.action('member.invite', { email: 'pl-vol@example.org', role: 'volunteer' });
+  await mgr.signup({ workspaceName: 'Places Example', email: own('pl-mgr@example.org'), jurisdiction: 'bc-municipal' });
+  const inv = await mgr.action('member.invite', { email: own('pl-vol@example.org'), role: 'volunteer' });
   vol = new Client();
   await vol.post('/api/auth/join', { token: inv.json.joinUrl.split('/join/')[1], name: 'Vic Example', password: 'places-pass-1' });
 });
@@ -87,7 +87,7 @@ beforeEach(async () => {
   await db.query('delete from google_usage');
   process.env.GOOGLE_MAPS_SERVER_KEY = 'places-key';
   process.env.ADDRESS_SUGGEST = 'google';
-  for (const k of ['GEOCODER', 'STARBASE_GEO_BOUNDS', 'GOOGLE_PLACES_DAILY_MAX', 'GOOGLE_PLACES_PER_PERSON']) delete process.env[k];
+  for (const k of ['GEOCODER', 'BASE_GEO_BOUNDS', 'GOOGLE_PLACES_DAILY_MAX', 'GOOGLE_PLACES_PER_PERSON']) delete process.env[k];
   _setPlacesLogoForTest(true);
   _resetPlacesForTest();
   resetUsage();
@@ -102,7 +102,7 @@ const awake = () => setInterval(() => {}, 1000); // (abort timers don't hold a t
 
 // ── The library ──
 test('autocomplete: the key in a header, Canada and the campaign’s box, the session; only doors kept, with no pin', async () => {
-  process.env.STARBASE_GEO_BOUNDS = '49.002,-122.92|49.222,-122.67';
+  process.env.BASE_GEO_BOUNDS = '49.002,-122.92|49.222,-122.67';
   const session = randomUUID();
   const rows = await placesSuggest('13450 104', { session });
   assert.equal(toGoogle(), 1);
@@ -350,7 +350,7 @@ test('a pick refused: 400 for bad input, 502 with the words when Google refuses,
 
 test('the per-person limit (60 a minute) counts Google asks too; then the doors on file only', async () => {
   const c = new Client();
-  const inv = await mgr.action('member.invite', { email: 'pl-fast@example.org', role: 'volunteer' });
+  const inv = await mgr.action('member.invite', { email: own('pl-fast@example.org'), role: 'volunteer' });
   await c.post('/api/auth/join', { token: inv.json.joinUrl.split('/join/')[1], name: 'Fay Example', password: 'places-pass-2' });
   process.env.GOOGLE_PLACES_PER_PERSON = '1000';
   for (let i = 0; i < 60; i += 1) assert.equal((await suggest(c, '13450 104', `&session=${randomUUID()}`)).json.by, 'google');

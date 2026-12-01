@@ -1,5 +1,5 @@
 // The hero headline: a fixed start and a word that changes every few
-// seconds (as on imaginesurrey.ca). It can be paused (WCAG 2.2.2: it moves
+// seconds. It can be paused (WCAG 2.2.2: it moves
 // for longer than five seconds), never moves under prefers-reduced-motion,
 // and is not read out again on every change.
 import { createElement, useEffect, useState } from 'react';
@@ -32,7 +32,7 @@ export function RotatingWords({ prefix = '', words = [], level = 1, interval = 2
   }, [moving, interval]);
 
   const word = words.length ? words[index % words.length] : '';
-  const heading = createElement(`h${level === 1 ? 1 : 2}`, { className: 'hero-title display', lang },
+  const heading = createElement(`h${level === 1 ? 1 : 2}`, { className: 'hero-title display hero-title--words', lang },
     prefix,
     prefix && word ? html`<br />` : null,
     word ? html`<span className="hero-word-wrap" aria-live="off"><span key=${index} className="hero-word">${word}</span></span>` : null);

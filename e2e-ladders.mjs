@@ -11,8 +11,9 @@
 // screens, API, or the JSON their browser receives; Dora never said yes to
 // email, so the ladder's email skips her ("didn't ask for email"). The
 // unsubscribe link asks before it acts; once Ana is off the list the desk
-// can't add her back; Dora (never on it) is flagged do-not-email with no list
-// row. The builder's email card says who it reaches ("· N people said yes"),
+// can't add her back; Dora (never on it) is flagged do-not-email and gets a
+// list row that holds her no; with "Authorized by …" filled in the unsubscribe
+// page has it at its foot, and none once it is put back empty. The builder's email card says who it reaches ("· N people said yes"),
 // "+ First name" fills in as "[first name]" (the server keeps {{first_name}}),
 // no code shows on the builder, and a {first_name} is flagged. Back links
 // say where they go ("← Today" from Today, "← Ladders", "← Ana Souza" from her
@@ -26,7 +27,7 @@
 // measured at both sizes. A step kind the page doesn't know says so and is
 // saved as it is.
 //
-//   STARBASE_OPEN_SIGNUP=1 STARBASE_DATA=memory PORT=4103 STARBASE_JOBS_EVERY_MS=1000 node server/index.js &
+//   BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory PORT=4103 BASE_JOBS_EVERY_MS=1000 node server/index.js &
 //   BASE=http://127.0.0.1:4103 SHOTS=/tmp/ladders node e2e-ladders.mjs
 //
 // To also watch the step deliver — a test about a made-up person, one
@@ -39,7 +40,7 @@
 //   PORT=4104 node server/test/fake-receiver.js &
 //   … LADDER_WEBHOOK_API_BASE=http://127.0.0.1:4104 node server/index.js &
 //   HOOKS=http://127.0.0.1:4104 BASE=http://127.0.0.1:4103 node e2e-ladders.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { verifySignature } from './server/lib/signature.js';
 
@@ -47,7 +48,7 @@ const BASE = process.env.BASE || 'http://localhost:3200';
 // The stand-in receiver the server sends to (fake-receiver.js), if one is running.
 const HOOKS = (process.env.HOOKS || '').replace(/\/$/, '');
 const ADMIN = { toString() { return `${BASE}/admin`; } }; // the desk's pages live in the admin (web/src/mode.js)
-const SHOTS = process.env.SHOTS || '/tmp/starbase-ladders';
+const SHOTS = process.env.SHOTS || '/tmp/base-win-ladders';
 mkdirSync(SHOTS, { recursive: true });
 const results = [];
 const check = (name, ok, extra = '') => {
@@ -74,10 +75,7 @@ const tiles = (ctx) => ctx.route(/tile\.openstreetmap\.org\/(\d+)\/(\d+)\/(\d+)\
   route.fulfill({ status: 200, contentType: 'image/svg+xml', body: tileSvg(+z, +x, +y) });
 });
 
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const helpers = (page, who) => {
   page.on('pageerror', (e) => errors.push(`[${who}] ${e.message}`));
@@ -444,7 +442,20 @@ check('volunteer Today: no follow-ups row', !/follow-up/i.test(await V.text()));
 await vctx.close();
 
 // ── 12. The unsubscribe link in her email works, and is honoured ──
+// With "Authorized by …" filled in, the page carries it at its foot.
+const orgWas = (await D.api('/site')).json?.settings?.org || {};
+const AUTH_LINE = 'Authorized by Robin Example, 604-555-0100';
+check('the Authorized by line filled in', (await D.api('/actions/site.settings.save', { org: { ...orgWas, agentName: 'Robin Example', agentContact: '604-555-0100' } })).status === 200);
 await vp.goto(`${BASE}/lu/${run.id}`, { waitUntil: 'domcontentloaded' });
+const luFoot = ((await vp.locator('footer .auth').first().innerText().catch(() => '')) || '').trim();
+check(`the unsubscribe page (/lu) has “${AUTH_LINE}” at its foot`, luFoot === AUTH_LINE, luFoot);
+check('put back as it was', (await D.api('/actions/site.settings.save', { org: orgWas })).status === 200);
+const luBare = await vp.goto(`${BASE}/lu/${run.id}`, { waitUntil: 'domcontentloaded' });
+// The page itself still loads (a 200, its question, its footer): a missing
+// line on an error page would prove nothing.
+const luBareH1 = ((await vp.locator('h1').first().innerText().catch(() => '')) || '').trim();
+check('… and with no one named, the page, and no line', luBare?.status() === 200 && /^Unsubscribe from Imagine Surrey\?$/.test(luBareH1)
+  && await vp.locator('footer').isVisible() && (await vp.locator('footer .auth').count()) === 0, `${luBare?.status()} · ${luBareH1}`);
 let ut = await vp.innerText('body');
 const stillOn = (await D.api('/subscriptions')).json.subscriptions.find((s) => s.email === `ana.${tag}@example.org`);
 check('opening the link only asks: one Unsubscribe button, still subscribed', /Unsubscribe from Imagine Surrey\?/.test(ut)
@@ -457,7 +468,8 @@ check('one tap: Unsubscribed, names the campaign', /Unsubscribed\./.test(ut) && 
 await vp.screenshot({ path: `${SHOTS}/12-unsubscribed.png` });
 const subs = (await D.api('/subscriptions')).json.subscriptions.filter((s) => s.email === `ana.${tag}@example.org`);
 check('on the newsletter list as unsubscribed', subs.length === 1 && subs[0].status === 'unsubscribed', JSON.stringify(subs));
-// Dora was never on the list: no list row, flagged do-not-email.
+// Dora was never on the list: a list row that holds her no (so a record
+// imported later with her address gets no list email), flagged do-not-email.
 const doraRunId = (await D.api(`/ladders/${yes.id}`)).json.people.find((p) => p.person.id === dora.id).id;
 const pre = (await D.api('/subscriptions')).json;
 await vp.goto(`${BASE}/lu/${doraRunId}`, { waitUntil: 'domcontentloaded' });
@@ -465,8 +477,10 @@ await vp.locator('button', { hasText: /^Unsubscribe$/i }).click();
 await vp.waitForSelector('text=/Unsubscribed\./', { timeout: 8000 }).catch(() => {});
 const post = (await D.api('/subscriptions')).json;
 const doraNow = (await D.api(`/persons/${dora.id}`)).json.person;
-check('never on the list: no list row, flagged do-not-email', post.subscriptions.length === pre.subscriptions.length
-  && !post.subscriptions.some((s) => s.email === `dora.${tag}@example.org`) && doraNow.tags.includes('do-not-email'), doraNow.tags.join(','));
+const doraRows = post.subscriptions.filter((s) => s.email === `dora.${tag}@example.org`);
+check('never on the list: one list row that holds her no, flagged do-not-email', post.subscriptions.length === pre.subscriptions.length + 1
+  && doraRows.length === 1 && doraRows[0].status === 'unsubscribed' && doraRows[0].source === 'ladder-unsubscribe'
+  && post.subscribed === pre.subscribed && doraNow.tags.includes('do-not-email'), `${JSON.stringify(doraRows)} ${doraNow.tags.join(',')}`);
 await visitor.close();
 
 // The desk sees the list as it is and can't put Ana back.
@@ -475,7 +489,7 @@ await page.click('button.ot-more:has-text("More")');
 await sleep(300);
 const SL = (await D.api('/subscriptions')).json;
 const subsHead = (await page.locator('section[aria-label="Subscribers"] h2').innerText()).replace(/\s+/g, ' ').trim();
-check('More: "Subscribers N · 1 unsubscribed" (= server)', subsHead.toLowerCase() === `subscribers ${SL.subscribed} · ${SL.unsubscribed} unsubscribed` && SL.unsubscribed === 1, subsHead);
+check('More: "Subscribers N · 2 unsubscribed" (Ana, and Dora\'s hold; = server)', subsHead.toLowerCase() === `subscribers ${SL.subscribed} · ${SL.unsubscribed} unsubscribed` && SL.unsubscribed === 2, subsHead);
 check('no Re-subscribe anywhere', (await page.getByRole('button', { name: 'Re-subscribe' }).count()) === 0);
 await page.fill('#sub-email', `ana.${tag}@example.org`);
 await page.locator('form.ot-inline-add').getByRole('button', { name: 'Add' }).click();

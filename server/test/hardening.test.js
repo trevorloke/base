@@ -4,7 +4,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable, PassThrough } from 'node:stream';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { app } from '../index.js';
 import { clientIp, makeLimiter } from '../lib/guard.js';
 import { handler as doorHandler } from '../../apps/door/door.mjs';
@@ -14,14 +14,14 @@ const env = { ...process.env };
 
 before(async () => {
   await freshDb();
-  delete process.env.STARBASE_TRUSTED_PROXIES;
+  delete process.env.BASE_TRUSTED_PROXIES;
   mgr = new Client();
-  const r = await mgr.signup({ workspaceName: 'Imagine Surrey', email: 'hard.manager@example.org', password: 'hardening-2026', jurisdiction: 'bc-municipal' });
+  const r = await mgr.signup({ workspaceName: 'Imagine Surrey', email: own('hard.manager@example.org'), password: 'hardening-2026', jurisdiction: 'bc-municipal' });
   slug = r.json.workspace.slug;
   wsId = r.json.workspace.id;
 });
 after(() => {
-  for (const k of ['STARBASE_TRUSTED_PROXIES', 'STRIPE_SECRET_KEY', 'BASE_DOOR_KEY']) {
+  for (const k of ['BASE_TRUSTED_PROXIES', 'STRIPE_SECRET_KEY', 'BASE_DOOR_KEY']) {
     if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k];
   }
 });
@@ -38,9 +38,9 @@ test('clientIp: the proxy’s own entry wins; what the sender wrote further left
   assert.equal(clientIp(c('203.0.113.9')), '203.0.113.9');
   assert.equal(clientIp(c(undefined, '198.51.100.1')), '198.51.100.1');
   assert.equal(clientIp(c(undefined, undefined)), 'local');
-  process.env.STARBASE_TRUSTED_PROXIES = '2';
+  process.env.BASE_TRUSTED_PROXIES = '2';
   assert.equal(clientIp(c('1.2.3.4, 203.0.113.9, 10.0.0.1')), '203.0.113.9', 'two proxies: the entry two from the right');
-  delete process.env.STARBASE_TRUSTED_PROXIES;
+  delete process.env.BASE_TRUSTED_PROXIES;
 });
 
 // The base.win door (apps/door) in front: every request reaches this server
@@ -72,7 +72,7 @@ test('clientIp: the door’s word for whose request it is — believed only with
 // One sign-in try through the real door: the visitor's address as the
 // proxy in front of the door wrote it; the door's own request, as this
 // server's proxy passes it on. → the server's answer.
-const doorClients = new Map([['imaginesurrey', { name: 'Imagine Surrey', origin: 'https://starbase-is.onrender.com' }]]);
+const doorClients = new Map([['imaginesurrey', { name: 'Imagine Surrey', origin: 'https://base-win-is.onrender.com' }]]);
 const throughDoor = async (visitor, body, { doorKey = DOOR_KEY } = {}) => {
   let status = 0;
   const fetchImpl = async (url, init) => {
@@ -150,11 +150,11 @@ test('request bodies are capped: 256 KB in general, more for an import or a pict
 
 test('sign-in guessing: 10 failures against one email, or 30 tries from one address, then 429', async () => {
   for (let i = 0; i < 10; i++) {
-    const r = await req('/api/auth/login', { method: 'POST', body: { email: 'hard.manager@example.org', password: `wrong-${i}` },
+    const r = await req('/api/auth/login', { method: 'POST', body: { email: own('hard.manager@example.org'), password: `wrong-${i}` },
       headers: { 'x-forwarded-for': `203.0.113.${100 + i}` } });
     assert.equal(r.status, 401);
   }
-  const blocked = await req('/api/auth/login', { method: 'POST', body: { email: 'Hard.Manager@example.org', password: 'hardening-2026' },
+  const blocked = await req('/api/auth/login', { method: 'POST', body: { email: own('Hard.Manager@example.org'), password: 'hardening-2026' },
     headers: { 'x-forwarded-for': '203.0.113.120' } });
   assert.equal(blocked.status, 429, 'even the right password waits now');
   // Someone else's account is not affected by that.
@@ -183,15 +183,15 @@ test('a write with the cookie must be the app’s own: JSON, from the same origi
   assert.equal(cross.status, 403);
   const sibling = await req('/api/actions/person.create', { method: 'POST', body: { name: 'CSRF Victim' }, cookie: mgr.cookie, headers: { 'sec-fetch-site': 'same-site' } });
   assert.equal(sibling.status, 403, 'another host under the domain is not the app');
-  const own = await req('/api/actions/person.create', { method: 'POST', body: { name: 'Real Person' }, cookie: mgr.cookie, headers: { 'sec-fetch-site': 'same-origin' } });
-  assert.equal(own.status, 200);
+  const ours = await req('/api/actions/person.create', { method: 'POST', body: { name: 'Real Person' }, cookie: mgr.cookie, headers: { 'sec-fetch-site': 'same-origin' } });
+  assert.equal(ours.status, 200);
   assert.equal((await req('/api/auth/logout', { method: 'POST', cookie: mgr.cookie, headers: { 'sec-fetch-site': 'cross-site' } })).status, 403);
   const list = await (await req('/api/persons?q=CSRF%20Victim', { cookie: mgr.cookie })).json();
   assert.equal(list.persons.length, 0, 'nothing was created');
   // Reads are untouched; the session cookie is Strict.
   const me = await req('/api/auth/me', { cookie: mgr.cookie });
   assert.equal(me.status, 200);
-  const inv = await mgr.action('member.invite', { email: 'hard.staff@example.org', role: 'staff' });
+  const inv = await mgr.action('member.invite', { email: own('hard.staff@example.org'), role: 'staff' });
   const join = await req('/api/auth/join', { method: 'POST', headers: { 'x-forwarded-for': '203.0.113.200' },
     body: { token: inv.json.joinUrl.split('/join/')[1], name: 'Hard Staff', password: 'hardening-2026' } });
   assert.equal(join.status, 200);

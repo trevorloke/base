@@ -21,17 +21,18 @@
 //
 //   npm run build  then  node e2e-mail.mjs   (PORT, SHOTS optional; the
 //   stand-in sender listens on PORT+1 and the test's controls on PORT+2)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { bothNames } from './shared/old-names.js';
 
 const PORT = Number(process.env.PORT) || 4970;
 const FAKE = PORT + 1;
 const CONTROL = PORT + 2;
 const BASE = `http://127.0.0.1:${PORT}`;
 const ADMIN = `${BASE}/admin`; // the desk's pages live in the admin (web/src/mode.js)
-const SHOTS = process.env.SHOTS || '/tmp/starbase-mail';
+const SHOTS = process.env.SHOTS || '/tmp/base-win-mail';
 mkdirSync(SHOTS, { recursive: true });
 const DOMAIN = 'campaign.example.org';
 const HOOK = `${BASE}/hooks/mail/resend`;
@@ -52,6 +53,10 @@ const href = (p) => JSON.stringify(pathToFileURL(`${serverDir}${p}`).href);
 const STUB = `${SHOTS}/mail-stub.mjs`;
 writeFileSync(STUB, `
 import { createServer } from 'node:http';
+// The fixtures here are Imagine Surrey's, so the server runs as its production
+// does (render.yaml sets this brand); a brand set by hand is left as set.
+if (${JSON.stringify(bothNames('BASE_BRAND'))}.every((k) => process.env[k] === undefined)) process.env.BASE_BRAND = 'imagine-surrey';
+
 const { startFakeMail } = await import(${href('test/fake-mail.js')});
 const dns = await import(${href('lib/mail/dns.js')});
 const fake = await startFakeMail({ provider: 'resend', port: ${FAKE}, secret: ${JSON.stringify(SECRET)}, webhookUrl: ${JSON.stringify(HOOK)} });
@@ -87,9 +92,9 @@ createServer(async (req, res) => {
 }).listen(${CONTROL}, '127.0.0.1');
 `);
 
-const env = { ...process.env, STARBASE_OPEN_SIGNUP: '1', STARBASE_DATA: 'memory', PORT: String(PORT), STARBASE_JOBS: 'off' };
+const env = { ...process.env, BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory', PORT: String(PORT), BASE_JOBS: 'off' };
 for (const k of ['MAIL_PROVIDER', 'RESEND_API_KEY', 'RESEND_API_BASE', 'RESEND_WEBHOOK_SECRET', 'RESEND_REGION', 'SENDGRID_API_KEY', 'SENDGRID_API_BASE',
-  'SENDGRID_WEBHOOK_PUBLIC_KEY', 'MAIL_FROM', 'STARBASE_PUBLIC_URL']) delete env[k];
+  'SENDGRID_WEBHOOK_PUBLIC_KEY', 'MAIL_FROM', 'BASE_PUBLIC_URL'].flatMap(bothNames)) delete env[k];
 const server = spawn(process.execPath, ['--import', pathToFileURL(STUB).href, 'server/index.js'], {
   cwd: fileURLToPath(new URL('.', import.meta.url)), env, stdio: ['ignore', 'pipe', 'pipe'],
 });
@@ -106,7 +111,7 @@ const set = (o) => post('/set', o);
 const event = async (kind, to, more = {}) => JSON.parse(await post('/event', { kind, to, ...more })).status;
 const resendOn = { RESEND_API_KEY: 're_e2e_mail', RESEND_API_BASE: `http://127.0.0.1:${FAKE}`, MAIL_FROM: `Sample Campaign <team@${DOMAIN}>` };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await launchChromium();
 const errors = [];
 const desk = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, timezoneId: 'America/Vancouver', permissions: ['clipboard-read', 'clipboard-write'] });
 const page = await desk.newPage();

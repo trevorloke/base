@@ -4,17 +4,24 @@ import { Hono } from 'hono';
 import { areasFor } from '../../lib/perms.js';
 import { here } from '../../lib/mount.js';
 import { ensureSite, readSettings, pageOut, postOut, campaignOut, SIGNATURES_SQL, envHosts, siteWorkspace, appHosts, usedHosts, themeFromBrand } from './store.js';
+import { siteDomain } from './domain.js';
 import { brandFor } from '../../lib/brand.js';
+import { siteExtras } from './from-preset.js';
 import { sign, PREVIEW_TTL } from './tokens.js';
 import { paymentsReady } from './payments.js';
 import { mountMicrositeReads } from './microsite-reads.js';
 import { mountLanguageReads } from './language-reads.js';
 import { mountFontReads } from './fonts.js';
+import { mountAuthorized } from './authorized-api.js';
 
 export const api = new Hono();
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const iso = (d) => (d instanceof Date ? d.toISOString() : d ? new Date(d).toISOString() : null);
+
+// "Authorized by …" for every screen (authorized-api.js): read by every
+// role, so it is answered before the Website area's guard below.
+mountAuthorized(api);
 
 // Everything under /site: the Website area's, or refused — whatever the role.
 // The Languages screen's reads are Website translations' (language-reads.js).
@@ -83,6 +90,9 @@ api.get('/site', async (c) => {
     // Website: domains; or the server's SITE_HOSTS: hosts).
     urls: {
       site: here(c, '/site/'),
+      // The website's own domain (BASE_SITE_DOMAIN), when this campaign
+      // is the site's: where it answers now, and where /site/ sends people.
+      domain: siteDomain() && hosts.length ? `https://${siteDomain()}/` : null,
       domains: (settings.domains || []).map((d) => `https://${d}/`),
       hosts: hosts.filter((h) => !(settings.domains || []).includes(h)).map((h) => `https://${h}/`),
       // Where the app itself answers (this request's host, the server's
@@ -97,6 +107,10 @@ api.get('/site', async (c) => {
     },
     // Online giving (donate and join): set up or not (ext/payments).
     payments: { ready: await paymentsReady() },
+    // The looks Website → Theme offers (Base, and the campaign's own where
+    // its set-up brings one), and its own starting words for a new section
+    // and for a field's label (none for most campaigns).
+    ...siteExtras(),
   });
 });
 
@@ -161,7 +175,8 @@ api.get('/site/pictures', async (c) => {
 });
 
 // A link that shows a page's draft for half an hour (the admin's preview
-// frame; anyone holding it can look, so it is short-lived and noindex).
+// frame; anyone holding it can look, so it is short-lived and noindex) —
+// or, with live: true, the page as it is published.
 api.post('/site/preview-token', async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const pageId = String(body?.pageId || body?.page_id || '');
@@ -172,7 +187,11 @@ api.post('/site/preview-token', async (c) => {
       where p.id = $1 and p.workspace_id = $2 and p.deleted_at is null and (p.site_id is null or m.id is not null)`, [pageId, ws],
   )).rows[0];
   if (!r) return c.json({ error: 'not found' }, 404);
-  const t = await sign('preview', { w: ws, p: pageId }, PREVIEW_TTL);
+  // live: the published page, not the draft (Theme's preview of a look on
+  // the site as visitors see it); a page never published has none to show.
+  const live = body?.live === true;
+  if (live && !(await c.get('db').query("select 1 from site_pages where id = $1 and status = 'published'", [pageId])).rows[0]) return c.json({ error: 'That page isn’t published yet' }, 409);
+  const t = await sign('preview', { w: ws, p: pageId, ...(live ? { live: true } : {}) }, PREVIEW_TTL);
   // A page of another website is previewed at that website's address.
   const root = r.key ? `/site/sites/${r.key}` : '/site';
   return c.json({ url: here(c, `${root}/__preview/${pageId}?t=${encodeURIComponent(t)}`), expires_at: new Date(Date.now() + PREVIEW_TTL * 1000).toISOString() });

@@ -11,12 +11,18 @@ team on it.
 Needs [Node.js 22](https://nodejs.org).
 
 ```sh
-git clone https://github.com/trevorloke/starbase.git
-cd starbase
+git clone https://github.com/trevorloke/base.git
+cd base
 npm install
 npm run build
-npm start                 # → http://localhost:3200
+BASE_BRAND=imagine-surrey npm start     # → http://localhost:3200
 ```
+
+This guide walks through Imagine Surrey's own set-up, so the server is
+started with its brand line. Started with plain `npm start`, the server is
+any other campaign's: no sample data, ten profile fields, no membership
+form, nobody on the rating scale, training called *Training* (*Another
+campaign*, at the end of this section).
 
 1. Open **http://localhost:3200/signup** and set up base.win for Imagine
    Surrey: your name, email and password. You become its manager (the
@@ -31,6 +37,137 @@ npm start                 # → http://localhost:3200
 Your data lives in `data/`. Stop with Ctrl-C; it's still there next
 time. Delete the folder to start over.
 
+### Another campaign
+
+Stop the server, delete `data/` and start it with plain `npm start`. Sign
+up as *Kamloops Forward*. Then check that nothing of Imagine Surrey's is
+there:
+
+- **Today** has no *Load sample data* card.
+- **People → More → Profile fields** lists ten fields, and *Add the
+  standard fields* adds none. There is no Campus and no Interests.
+- **People → More** has no *Enter a membership form*, and a donor's
+  profile says *Donor*, never *Star*.
+- **Rating scale** (your initials → *Rating scale*) lists only *Not sure*
+  under *Voting for?*.
+- The fifth tab is **Training**, at `/training`. `/imagineu` is not an
+  address here: the app goes back to Today.
+- **Website** opens on a finished generic site in the Base look. Theme
+  offers one look. *Add a section* has no *Become a member*.
+- `/star.png` and `/site-assets/imagine-surrey/logo.webp` answer 404.
+- The map opens wide with *Ask base.win to set your map area* until
+  `BASE_GEO_BOUNDS` is set.
+
+The same is checked by machine, on every change:
+
+- `npm run build && npm run test:bundle` searches the built app, the files
+  served as written and every file name for the words in
+  `server/test/neutral-words/` (one word or phrase a line). It ends 1 on
+  the first find and says where. No list is excused: a word found is a
+  failure.
+- `server/test/neutral-boot.test.js` (in `npm test`) starts another
+  campaign's server with the control centre's own settings and searches
+  what it answers (the same reads the dump below makes) for the same words.
+- `server/test/neutral-*.test.js` test each part as another campaign and
+  then as Imagine Surrey. A new one follows `neutral-membership.test.js`:
+  import the helper, set `BASE_BRAND` to `base`, call `forgetBrand()`,
+  and put the brand back at the end.
+
+The rest of `npm test`, and every `e2e-*.mjs` script, runs as Imagine
+Surrey's own server (the helper and each script set the brand), so they
+test Imagine Surrey as it is deployed.
+
+### The browser suites, the way CI runs them
+
+`scripts/e2e-suites.mjs` is one table of every `e2e-*.mjs`: the servers
+each one's header says to start, their ports, and the settings a mode needs
+(`BASE_PATH`, `BASE_JOBS_EVERY_MS`, `BIG=1`, `SITE_HOSTS`,
+`BASE_SITE_DOMAIN`, …). It starts those servers, runs the suite, stops
+them, and ends with the failing suites and their FAIL lines:
+
+```sh
+npm run build
+node scripts/e2e-suites.mjs list                         # every suite, its servers' ports
+node scripts/e2e-suites.mjs show e2e-units:big           # the commands, to type by hand (the hold first)
+node scripts/e2e-suites.mjs needs                        # the system tools the suites need, and which are missing here
+node scripts/e2e-suites.mjs run e2e-core e2e-units       # a name runs all its variants
+node scripts/e2e-suites.mjs run --tier smoke             # what CI's browser-smoke runs
+node scripts/e2e-suites.mjs run e2e-home --ports 6620-6639   # on ports another run is not using
+node scripts/e2e-suites.mjs run --tier smoke --budget 36 # stop at 36 minutes, still listing the failures
+```
+
+Screenshots and a log for each suite go to `$E2E_SHOTS` (or `<tmp>/base-e2e`).
+The servers, helpers (the stand-in webhook receiver for `e2e-ladders:hooks`)
+and suites it starts get only the table's settings: a `BASE_PATH`,
+`DATABASE_URL` or provider key exported in your shell does not reach them.
+CI runs the smoke set on every pull request (`browser-smoke` in
+`.github/workflows/ci.yml`) and every suite nightly on `main`
+(`.github/workflows/browser-full.yml`, which writes the commit status
+`browser-full` and opens one issue when it fails). Every suite gets its
+browser from `scripts/e2e-browser.mjs`: Playwright is the pinned
+`playwright-core` devDependency (or the local one in `/opt/node-tools`), and
+the browser is `E2E_CHROMIUM` if set, the local Chromium in
+`/opt/pw-browsers`, or the one `npx playwright-core install chromium webkit`
+put in place. A new suite goes in the table; `npm test` fails until it does.
+
+What a suite needs from the machine besides Node, the build and the browser
+is in the table too (`needs`, and `TOOLS` beside it): `pdftotext`
+(`poppler-utils`; `e2e-units` reads the printed walking list with it), a
+system font that draws Chinese (`fonts-noto-cjk`; `e2e-site-translate`), and
+the older commit `e2e-offline` and `e2e-basepath` build the app from
+(`scripts/e2e-older-build.mjs`; a clone without it needs `git fetch
+--unshallow`). The runner looks for them before the first suite starts and
+says what is missing and how to install it; the two workflows install the
+packages, and `npm test` fails when a suite runs a program the table does
+not name. The older app is kept in `node_modules/.cache/base-win-upgrade`
+and built again when its commit or `package-lock.json` changes (it is built
+with today's packages). Those two suites serve it from `web/dist` for a
+while: this build is put back when the suite ends or is stopped, and, for a
+suite stopped dead, by the runner before the next suite starts.
+
+Nothing a suite starts reaches outside the machine. Every server, helper
+and suite the runner starts has `scripts/e2e-no-outside.mjs` loaded, so a
+name that is not this machine's is "not found" (to a DNS resolver of the
+caller's own too), and the browser resolves this machine's names only
+(`E2E_NO_OUTSIDE` in `scripts/e2e-browser.mjs`). A proxy your shell names
+(`HTTPS_PROXY` with `NODE_USE_ENV_PROXY=1`) is taken out as well: it is on
+this machine, and would fetch from outside for them. A server with no key
+still asks services that need none (the B.C. address service places a
+person saved with an address and no pin); where those answered, a suite
+counted five doors on a map that has four everywhere else. After each
+suite the runner says which outside hosts were asked for and refused. A
+suite that needs an answer points the server at a stand-in on this machine
+(`BC_GEOCODER_URL`, `STRIPE_API_BASE`, …) or turns the lookup off
+(`GEOCODER=off GEOCODE_ON_SAVE=off`).
+
+A suite run by hand (`node e2e-x.mjs`) is held the same way: the launcher
+every suite gets its browser from loads the same file into the suite as it
+starts, and the servers the suite starts and its browser follow. A server
+you start yourself from a header's line is not the suite's to hold: type
+the first line `node scripts/e2e-suites.mjs show <suite>` prints (`export
+NODE_OPTIONS="$NODE_OPTIONS --import=$PWD/scripts/e2e-no-outside.mjs"`)
+in that shell first, or run the suite through the runner. A suite refuses
+to start in a shell that hands Node's own requests to a proxy
+(`NODE_USE_ENV_PROXY`, `--use-env-proxy`), and says so. The walk of the
+real staging (`scripts/staging-walk.mjs`) is not a suite and is not held.
+
+**Proving a change leaves Imagine Surrey as it was.** Take a dump before
+and after, on the same side of midnight in Vancouver (07:00 UTC), and
+compare:
+
+```sh
+scripts/preset-dump.sh /tmp/before 4190        # on the old code
+scripts/preset-dump.sh /tmp/after 4190         # on the new code
+diff -r /tmp/before/norm /tmp/after/norm
+node scripts/preset-screens.mjs /tmp/screens-before 4191   # the same for ten screens
+```
+
+The dump is what a server started with Imagine Surrey's production
+settings answers: its reads and pages, signed in and signed out, plus its
+sample, one membership, its icons and its website's pictures.
+`e2e-map.mjs` passes on a busy machine too; if it ever fails there, run it
+once more on a quiet one before reading anything into it.
+
 > Testing on your phone on the same Wi-Fi: open `http://<your-computer's-IP>:3200`.
 > Location ("Locate me") and "Add to Home Screen" need **https** — use the
 > deployed version for those.
@@ -39,42 +176,169 @@ time. Delete the folder to start over.
 
 ## 2 · Deploy for the team (Render)
 
-The repo's `render.yaml` is a Blueprint for one client's two environments
-(GOING-LIVE.md): **base-win-staging** from `main` and **base-win** from
-`production`, each with its own managed Postgres database (backups
-included). Every setting below, and where its key comes from:
+The repo's `render.yaml` is a Blueprint for the four environments
+(GOING-LIVE.md, section 0): **base-win-staging** from `main`, the one
+shared staging at `https://staging.base.win`, internal, where every push to
+`main` is tried; **base-win-demo** from `production`, the public demo at
+`https://demo.base.win`; **base-win** from
+`production`, Imagine Surrey's production at
+`https://imaginesurrey.base.win` (one such service per client); and
+**base-platform**, the control centre (admin) at `https://ops.base.win`,
+from `production` too. Each has its own managed Postgres
+database (what Render keeps as backups depends on the plan: GOING-LIVE.md,
+*Getting data back*). Every setting below, and where its key comes from:
 INTEGRATIONS.md.
 
-1. Render → **New → Blueprint** → pick this repo (`main` branch)
-   → it creates `base-win-staging` + `base-win-staging-db` and `base-win` +
-   `base-win-db` (paid plans — check Render’s current pricing).
+1. Render → **Blueprints**: see whether this repository is listed, which
+   branch it follows and whether Auto Sync is on (GOING-LIVE.md section 0,
+   *Before a Blueprint sync*). If it is listed, a change to `render.yaml`
+   is applied by a sync: by itself at the merge when Auto Sync is on,
+   otherwise with the Blueprint → **Manual Sync**; either way after the
+   name check there. A sync applies the whole file. If none is listed, the
+   services were made by hand: do not make a new Blueprint over them
+   without that name check. `render.yaml` holds `base-win-staging` +
+   `base-win-staging-db`, `base-win-demo` + `base-win-demo-db`, `base-win` +
+   `base-win-db` and `base-platform` +
+   `base-platform-db` (paid plans — check Render’s current pricing).
 2. In the `base-win` service → **Environment**, set:
 
 | Variable | What for | Needed to test? |
 |---|---|---|
-| `STARBASE_PUBLIC_URL` | your address, e.g. `https://starbase.imaginesurrey.ca` — used in invite and unsubscribe links | **yes** |
-| `STARBASE_ORG_NAME`, `STARBASE_JURISDICTION`, `STARBASE_TZ`, `STARBASE_CITY`, `STARBASE_SLATES` | the campaign this deployment runs for (README → *One deployment per client*) | set them before the first sign-in |
-| `STARBASE_ENV` | `staging` on the test environment: a *Staging* badge on every screen | **yes**, on staging |
+| `BASE_PUBLIC_URL` | your address, e.g. `https://imaginesurrey.base.win` — used in invite and unsubscribe links | **yes** |
+| `BASE_ORG_NAME`, `BASE_JURISDICTION`, `BASE_TZ`, `BASE_CITY`, `BASE_SLATES` | the campaign this deployment runs for (README → *One deployment per client*) | set them before the first sign-in |
+| `BASE_ENV` | `staging` on the test environment: a *Staging* badge on every screen. `demo` on the public demo: the same sample and the same rules, and no badge (`staging` there until the release that reads `demo` is promoted: `docs/PROMOTE.md`). `production` on a client's | **yes**, on staging and the demo |
 | `RESEND_API_KEY`, `MAIL_FROM` | real email (invites, newsletters, press, shift alerts) | optional — without it, sends are saved as *queued* and invite links are shown to copy |
 | `RESEND_WEBHOOK_SECRET` | bounces, spam complaints and "delivered" back from Resend (INTEGRATIONS.md; SendGrid: `MAIL_PROVIDER`, `SENDGRID_API_KEY`, `SENDGRID_WEBHOOK_PUBLIC_KEY`) | optional — without it a send says *sent* and a dead address is tried again next time |
 | `MAILCHIMP_API_KEY` | *Send to Mailchimp* on a list, unsubscribes kept in step both ways (INTEGRATIONS.md; `MAILCHIMP_AUDIENCE_ID` for an account with several audiences, `MAILCHIMP_WEBHOOK_SECRET` to check its webhook's signature) | optional — without it the button is not there |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | SMS shift alerts; texting and calling from the app through the campaign's number | optional — without it, Calls opens the phone's own Messages and dialer |
-| `GOOGLE_MAPS_SERVER_KEY` | Google Maps tiles (on whenever it is set, unless `GOOGLE_MAPS_TILES=off`) and, with `ADDRESS_SUGGEST=google`, Google's address suggestions; pins always come from the B.C. service | optional — the free BC geocoder and OpenStreetMap tiles work without it |
+| `GOOGLE_MAPS_SERVER_KEY` | Google Maps tiles (with `GOOGLE_MAPS_TILES=on`) and, with `ADDRESS_SUGGEST=google`, Google's address suggestions; pins always come from the B.C. service | optional — the free BC geocoder and OpenStreetMap tiles work without it |
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` | Sign in with Google, and the one Google connection Gmail, Drive and Calendar use (INTEGRATIONS.md); in tests a stand-in Google (`server/test/fake-google.js`, pointed at with `GOOGLE_ACCOUNTS_BASE` and `GOOGLE_OAUTH_BASE`) — never real Google | optional — without them no Google button shows, and passwords work as always |
 | `GMAIL_DAILY_MAX` | emails a person may send from their own Gmail in 24 hours (INTEGRATIONS.md, *Gmail*); in tests Gmail is the stand-in Google too (`GMAIL_API_BASE`) | optional — 100 |
 | `GOOGLE_PICKER_KEY`, `GOOGLE_CLOUD_PROJECT_NUMBER` | Google Drive and Sheets, on top of the Google client (INTEGRATIONS.md); in tests the same stand-in Google answers Drive and Sheets (`server/test/fake-google-drive.js`, pointed at with `GOOGLE_DRIVE_API_BASE` and `GOOGLE_SHEETS_API_BASE`) | optional — without them no Drive button shows; Download CSV works as always |
-| `STARBASE_TWO_STEP_KEY` | seals everyone's two-step sign-in key (INTEGRATIONS.md) | optional to test — without it a key kept in the database is used, and Settings → Services says so |
+| `BASE_TWO_STEP_KEY` | seals everyone's two-step sign-in key (INTEGRATIONS.md) | optional to test — without it a key kept in the database is used, and Settings → Services says so |
+
+Servers set up before 2026-12 may still have older names for these; they
+keep working, and Settings → Services lists any to rename (GOING-LIVE.md,
+section 10).
 
 The whole order of things, from deploy to the public link, is in
 [GOING-LIVE.md](GOING-LIVE.md).
 
+Staging is where a change is tried; the demo (`https://demo.base.win`) is
+what the public sees, on the release clients run. Both are open to anyone
+through the same door (`/api/auth/demo`), so on both the email, texting and
+payment keys are test keys or unset, never a client's, and neither ever
+holds a real list
+(GOING-LIVE.md, section 0). Import only made-up files on staging, and
+nothing on the demo. Where a check below is run with `BASE_PATH`
+(under a client's path, `/imaginesurrey` or `/x`), it covers the door
+(`apps/door`), an option nobody uses today: every service runs at its
+address's root.
+
+### Staging's sample
+
+Everyone and everything in staging's sample is made up
+(`server/lib/samplecast.js`); only the street map is real. The demo
+(`BASE_ENV=demo`) holds the same sample, made the same way in its own
+database, when the release that carries it is promoted: what is said of
+staging below is true of the demo too, on its own service (`base-win-demo`).
+
+- **Where the dots go.** Each person's dot is on their street's centreline,
+  in the roadway, not on a lot. The 20 street pieces come from the City of
+  Vancouver's open data (*Public streets*, under the Open Government
+  Licence – Vancouver), kept as numbers in `samplecast.js`. The same lookup
+  checked that no number from 9900 to 9999 is on any of the 20 streets in
+  the City's address list. Burnaby's list (where Charles, Kitchener and
+  Graveley run on) is still not checked: its open data and the B.C. Address
+  Geocoder could not be reached; a web search found Burnaby numbers on
+  those streets only from the 3700s to the 7000s. To look them up
+  again: `NODE_USE_ENV_PROXY=1 node scripts/sample-streets.mjs` (drop
+  `NODE_USE_ENV_PROXY=1` when you have no proxy). It prints the pieces and
+  the check; copy the pieces in, then raise `SAMPLE_VERSION`. It reads the
+  City's blocks written as a range too (*1500-1600 E 10TH AV*);
+  `server/test/sample-streets.test.js` checks that, with no network.
+
+- **It makes itself again.** A release that raises `SAMPLE_VERSION`
+  (`server/lib/samplecampaign.js`) drops the old sample at staging's next
+  start and makes the new one. Raise it whenever what the sample holds
+  changes; `server/test/samplecampaign.test.js` fails until you do
+  (*the sample changed: raise SAMPLE_VERSION*), and the walk test fails when
+  what a new campaign starts with changes.
+- **Its shifts stay ahead.** The sample's five shifts are 1 to 5 days
+  ahead when it is made. At every start and every hour after, staging moves
+  each of the five that is over to its own day and hour in the coming days
+  (one a visitor called off is made again), so the Shifts screen and the
+  daily check always have five. A visitor's own shifts are left alone. Only
+  on staging's sample server: never on a client's.
+- **How long it takes.** 320 people: about 7 seconds in memory on a
+  laptop. On Render's database: not timed yet. Time the first one (the
+  server's log says *sample: made* when it is done) and write it here.
+  Meanwhile the demo shows *The demo is being refreshed* and tries again
+  every 10 seconds; a visitor is signed back in when it is done.
+- **When it won't.** Staging drops nothing unless its database holds one
+  campaign whose first manager is the demo account. If its log says *this
+  database's first campaign is not the demo account's*, or *could not be
+  made in 3 tries*, set `BASE_SAMPLE_RESET` in Render (base-win-staging
+  → Environment) to a new word of your own (GOING-LIVE.md, section 0).
+- **Your own account on staging.** The sign-in page sends everyone into the
+  demo. Open `/login?stay=1` to sign in with your own email and password.
+- **The daily check.** GitHub → Actions → *Staging check* walks staging
+  every day, and by hand with **Run workflow**. It fails, and opens one
+  issue, when it finds a real name, phone, email or link, an old sample,
+  a sample person's dot more than 5 m off their street, or a live email or
+  texting key. By hand, against any address:
+  `node scripts/staging-check.mjs https://staging.base.win`.
+  *Demo check* is the same walk of `https://demo.base.win`, every day, run
+  from the `production` branch the demo deploys from; it opens its own
+  issue. Promote waits on the staging check, and not yet on the demo's.
+- **The demo on your computer.** As below with `BASE_ENV=demo`: the same
+  sample and the same sign-in, with no *Staging* badge. `node --test
+  server/test/demo-env.test.js` checks the sample and the sign-in on demo and
+  that both stay off on production; `node scripts/e2e-suites.mjs run
+  e2e-demo-env` looks at the screens in a browser.
+- **On your computer.** The same server as staging, in memory:
+  `BASE_ENV=staging BASE_BRAND=base BASE_SAMPLE=vancouver
+  BASE_DEMO_EMAIL=demo@base.win BASE_ORG_NAME="Sample Campaign"
+  BASE_DATA=memory npm start`, then open `http://localhost:3200/` (the
+  sample takes a few seconds). `node --test
+  server/test/staging-walk.test.js` reads every screen's data the way the
+  daily check does, with render.yaml's own staging settings.
+
 For Twilio, set the number's incoming messages webhook to
 `https://<your address>/api/public/twilio/sms` (HTTP POST). Calls through the
-campaign also need `STARBASE_PUBLIC_URL`; `TWILIO_VOICE=off` keeps texting
+campaign also need `BASE_PUBLIC_URL`; `TWILIO_VOICE=off` keeps texting
 and turns calling off.
 
-Any Docker host works too: `docker build -t starbase .` then run with
+Any Docker host works too: `docker build -t base-win .` then run with
 either `DATABASE_URL=postgres://…` or a volume at `/data`.
+
+#### The made-up names, searched
+
+Each name in `samplecast.js` was web-searched once as an exact phrase in
+quotes (surnames also with *British Columbia OR Canada*). None matched a
+real person or organization in B.C. or Canada, so none was replaced. A
+search can't prove that no private person has one of these names; when a
+name is added, search it the same way and add it here.
+
+| Searched 2026-11-27 | What came up |
+|---|---|
+| Tamsin Avendrel, Odell Brindlemoor, Mireille Castramont | nothing (other people with the first names only) |
+| Lantern Quay Electors, Juniper Bridge Alliance, Foghorn Civic League | nothing (an unrelated Juniper Networks programme; a U.S. Toastmasters club) |
+| Alderquist, Ashquill, Birchlander, Brambleholt, Calderwyn, Copperwend, Dapplewyn, Dunmarrow, Elmsreach, Fennimoor, Garrowmere, Ivorstone, Jessamoor, Kestrelby, Larkhollow, Nettlewick, Orrinsdale, Pellamoor, Quillhaven, Rookmantle, Sablecourt, Thistlewade, Umberfell, Vantermoor, Wrenfallow, Yarrowgate, Zellamere | nothing (only look-alikes, such as other companies' names one letter off) |
+| Embermoss | an item in a video-game mod (*Ember Moss*): no person or organization |
+| Hollowmere | a made-up place on a story-writing wiki |
+| Marrowfield | a made-up town in a game; a U.S. band *Marrowfields* |
+
+| Searched 2026-11-29 (kept for later, not seeded) | What came up |
+|---|---|
+| Imogen Starrowby, Rafael Pendlemere | nothing (other people with the first names only) |
+| The Tarnwhistle Ledger, Tarnwhistle College | nothing |
+| Radio Kelpline 88.8 | nothing (stations with the call letters KELP, by other names) |
+| Amalgamated Kite Menders, Local 000 | nothing |
+| Thimble & Kettle Supply Co. | nothing (other sellers with *Thimble* in the name) |
+| Larkspur Hollow Elementary | nothing (several U.S. schools named *Larkspur Elementary*) |
+| Tidepool Fellowship Hall | nothing |
+| Marigold Room (Vancouver) | nothing by that name in Vancouver |
 
 ---
 
@@ -91,7 +355,8 @@ one tap away under **More**.
 - **Two apps.** Sign in at `/login` and you land in the **admin** at
   `/admin/` (the header reads *base.win*, your campaign under it): every screen below. Your
   account menu has *Field app ↗* — open it and you see exactly what a
-  volunteer sees (Today · Map · Calls · Shifts · ImagineU), with *Admin ↗*
+  volunteer sees (Today · Map · Calls · Shifts · ImagineU, which another
+  campaign reads as Training), with *Admin ↗*
   to come back. A volunteer who opens `/admin/` is told it isn't theirs.
 - **Today → Dashboard → In the field** — tap a dot: who, the outcome, who
   logged it and when, with *Profile* and *On the map* links; tap a person's
@@ -126,7 +391,10 @@ one tap away under **More**.
 - **Outreach → Email → Write an email** — *To*: the newsletter's
   subscribers, or pick a list; write, Send: everyone with an address who
   may be emailed; the footer's *Unsubscribe* tags that address
-  do-not-email. **Outreach → Texting** — the Inbox, phone banks, texting
+  do-not-email, and takes it off the newsletter — an address that was
+  never on it shows up under **More → Subscribers** as unsubscribed, so
+  a record imported or added later with it gets no list email either.
+  **Outreach → Texting** — the Inbox, phone banks, texting
   one by one and texting settings, one tap each; *Write a text*: choose a
   list, write a text that names the campaign (the counter shows
   the 1000-character limit with "Reply STOP to opt out" counted), Send: one
@@ -243,6 +511,22 @@ one tap away under **More**.
   `server/test/calendar.test.js` (a person's calendar link, Make a new link,
   Email me the link, the one-item files, the website's events) and
   `server/test/schedule-tell.test.js` (the emails' files).
+  **The group calendar**: *Calendar* (Today's row, or the search) — on the
+  desk a manager taps *Add to the calendar*, fills in what, the day, the
+  times (the campaign's) or *All day*, and *Who sees it*; *Edit* and
+  *Remove* on each item; *Every shift* adds the shift board's. A volunteer
+  sees the items for everyone and their teams, a candidate also the
+  candidates' and their own; each entry's *Add to Google Calendar* opens
+  Google with it filled in. Type 8 pm to 1 am: the form says *Ends the next
+  day*, and the item is listed on its first day as *8 pm–1 am next day*.
+  Delete a team that has an item: the item says *For <team> (removed)*,
+  and *Edit* shows that choice and saves. Server tests:
+  `server/test/calendar-group.test.js` (who sees what by role, seat and
+  team; the form's refusals; the campaign's clock and another time zone;
+  all-day items; past midnight; a deleted team and a removed seat; Path to
+  win's election day; the data export's notes by who sees the item; the
+  calendar link's items, Make a new link, a member taken off). Browser:
+  section 8 of `e2e-calendar.mjs`.
   `server/test/gcal.test.js`: *Shifts in Google Calendar* against the
   stand-in Google's Calendar (`fake-google.js`, `GOOGLE_CALENDAR_API_BASE`)
   — the switch, the first link made by connecting, the content (the
@@ -312,10 +596,10 @@ one tap away under **More**.
   *a link is on its way*. The email's link opens *Choose a new password*
   (the address loses its `#t=` at once); save, and you're in, signed out on
   every other device; the old password fails; with two-step on it asks the
-  code next. With no sender (or no `STARBASE_PUBLIC_URL`) Forgot says to ask
+  code next. With no sender (or no `BASE_PUBLIC_URL`) Forgot says to ask
   a manager, who taps *Password link* on the person's row in Settings →
   Members: the link with Copy, or *Emailed* when email is set up (no
-  *Password link* at all without `STARBASE_PUBLIC_URL`).
+  *Password link* at all without `BASE_PUBLIC_URL`).
   `server/test/password-reset.test.js` covers the server (limits, links that
   end, the log); `node e2e-reset.mjs` (PORT, SHOTS; the stand-in sender
   on PORT+1, its controls on PORT+4) walks it in a browser under a client's
@@ -336,6 +620,18 @@ one tap away under **More**.
   `BASE_PATH=/x`, A's controls on PORT+1) walks it in a browser with tokens
   signed by `server/test/entry-sign.js`. The control centre's own tests:
   `npm run test:platform` and `e2e-ops.mjs` (`apps/platform/README.md`).
+  Its Render pages (only with `RENDER_API_KEY` set) run against a stand-in
+  for Render, `apps/platform/test/fake-render.mjs`: `render-api`,
+  `render-routes`, `isolation` and `render-structural`. `nokey.test.mjs`
+  checks that without the key five pages are the same bytes as before and
+  every `/render` address is Not found. `render-make.test.mjs` is stage 2,
+  **Make it in Render**: nothing of it exists until *Check Render’s
+  answers* (with the sample connected) has seen every word the creating
+  calls send, and whatever Render does there is never a second database
+  or service under a campaign's name. `e2e-ops.mjs` runs first without
+  the key, then with it, then stage 2: new campaign "d" made in Render,
+  Carry on after Render never answers, and its server (port 5609)
+  answering once its first build is live.
 - **Sign in with Google** (once the Google client is set; INTEGRATIONS.md) —
   *Sign in with Google* sits under *Sign in*. Pressed before linking, it
   says the Google account isn’t linked. Sign in with your password, then
@@ -424,7 +720,8 @@ one tap away under **More**.
   (volunteers, the CSV, the backup and event log, tags, sends, CallHub,
   phone banks, passes, copies); the upgrade job; Turn into a list (stop,
   start again, a value another write holds — that one needs a Postgres with
-  two connections: `DATABASE_URL=… PG_POOL_MAX=4`); the membership form's
+  two connections: `DATABASE_URL=… PG_POOL_MAX=4`, or `npm run test:pg`,
+  which runs this file on a throwaway one); the membership form's
   Campus; a move's Undo into "as written". `npm run test:pg -- --twice
   [files…]` runs each file a second time against the same database, so an
   upgrade job that touches an existing campaign shows up; many files set
@@ -465,10 +762,10 @@ one tap away under **More**.
   answers, undo, practice, turf scope, the sign-in code) and
   `gotv-live.test.js` (the SSE feed read raw: scope, practice, merges,
   `mode` and `guide` events, three streams a person, no pool connection
-  held; `STARBASE_GOTV_PING_MS` shortens the heartbeat). Its last test needs
+  held; `BASE_GOTV_PING_MS` shortens the heartbeat). Its last test needs
   a real Postgres: `GOTV_REAL_PG=1 DATABASE_URL=postgres://… node --test
   server/test/gotv-live.test.js` (a held campaign lock makes a mark answer
-  503 *Busy — will try again* after `STARBASE_GOTV_LOCK_MS`, 5 s by
+  503 *Busy — will try again* after `BASE_GOTV_LOCK_MS`, 5 s by
   default). The load test, `DATABASE_URL=postgres://… PORT=5507 node
   scripts/load-gotv.mjs` (`LOAD_PEOPLE`, `LOAD_MINUTES`), seeds 300,000
   people and prints its numbers against the pass lines. Measured on a
@@ -568,6 +865,17 @@ one tap away under **More**.
   another here: Mailchimp has it unsubscribed. It has not been run against
   a real Mailchimp account yet — this is that test. `node e2e-mailchimp.mjs`
   (PORT, SHOTS) runs all of it in a browser against a stand-in Mailchimp.
+- **Unsubscribes with the campaign's website** — on a client's base.win with
+  the two settings set: Settings → Services → *The website — unsubscribes*
+  → **Check** says *The website answers and takes this key*. Unsubscribe a
+  test address here: in a minute it is off on the website. Unsubscribe
+  another on the website: it is off the newsletter here, and the desk's Add
+  answers *only they can rejoin*. Turn the website off for a moment and
+  unsubscribe here: the row says *1 waiting* and why; **Send again**
+  delivers it. It has not been run against the real website yet — this is
+  that test. `node --test server/test/website-consent.test.js` covers both
+  ways against a stand-in website; `node e2e-consent.mjs` (PORT, SHOTS)
+  walks the row in a browser on a laptop and a phone.
 - **Settings → Services** (managers) — every outside service: what it's
   for, *Set up* / *Not set up* (naming the settings missing) / *Using the
   free default*. **Check** on each makes one real call: Email says whether
@@ -646,6 +954,20 @@ one tap away under **More**.
   `/preferences` link turns email and texts off or on in base.win itself.
   Server tests: `server/test/site-*.test.js`; in a browser:
   `e2e-site-server.mjs`.
+  **On its own domain** (`BASE_SITE_DOMAIN`, SITE.md):
+  `server/test/site-domain.test.js` (also through Postgres:
+  `npm run test:pg -- server/test/site-domain.test.js`) — the site at `/`
+  naming the domain (canonical, `og:url`, `og:image`, sitemap, robots),
+  `www.` sent on to it, nothing of the desk there, `/site` sent on with the
+  preview and forms left where they are (a link in another alphabet goes
+  on still encoded), a domain where the app answers never taken, the
+  present website's old addresses and its own links, the links base.win
+  hands out and the unsubscribe sync saying its settings come off. In a
+  browser, the server started with `BASE_SITE_DOMAIN=campaign.example`
+  (no `SITE_HOSTS`) and the suite run with `DOMAIN=campaign.example`: the
+  browser reaches the domain at this machine, so every request carries it as
+  the Host (`e2e-site-server.mjs`, its head says how). `e2e-site-render.mjs`
+  ends with the page drawn for that Host.
 
 - **Letters and Media's lists** — `server/test/letters.test.js`: a letter
   from New to Published, the desk's suggestion beside the writer's text,
@@ -966,7 +1288,7 @@ comes back, or asks if words were typed meanwhile).
 
 ### Staff
 - **People** — search; **Filter** by rating, tag (media, VIP…), or volunteer
-  role (incl. *Hi-rise building captain*); open a profile; add tags, roles,
+  role (incl. *Building captain*); open a profile; add tags, roles,
   social handles. **More → Call list / Text list** opens Calls with the same
   filter; **More → Inbox** has every text conversation.
 - **A profile → Details → Socials** — **+ Add**, paste
@@ -1074,6 +1396,25 @@ comes back, or asks if words were typed meanwhile).
   **Put on a shift** — the next weeks' shifts with their spots (*Busy then*
   when it clashes); a tap books them and their *Wants to volunteer* request
   is marked done.
+- **Deleting a person** (off until you turn it on) — Settings → Members:
+  tick *Managers may delete people*. Open someone's profile, scroll to the
+  end: *Delete this person…*. The sheet says what goes, what is kept, what
+  is not reached and "This cannot be undone", and asks for their name; the
+  button stays off until it is typed. Afterwards the old link says "This
+  person was deleted." and Data → *Verify the records* says how many
+  entries had details removed. Try a donor: the sheet refuses and names
+  their money records. People → *Tick people…* → tick a few → *Delete the
+  people ticked…*: people with money records are left out, people the
+  campaign has its own records about need their own tick, and it asks for
+  the count and your password. A list has *Delete the people on this
+  list…*; Data lists each import with what it created. Sign in as staff:
+  no button anywhere. Tests: `server/test/delete-person.test.js`,
+  `server/test/delete-person-edges.test.js` (a shared address, an earlier
+  address, a block against a form and at CallHub, History of a row removed
+  earlier), `server/test/delete-person-isolation.test.js` (nothing about a deleted
+  person in any table, any GET route for any role, the export, the feed or
+  search; and the guard for new columns); in a browser:
+  `e2e-delete-person.mjs`.
 - **People → More → Duplicates** — add two people with the same email (or
   the same name and phone): they show side by side with why. *Keep this
   one* asks once; *Merge* leaves one record with both histories (open the
@@ -1093,7 +1434,7 @@ comes back, or asks if words were typed meanwhile).
   no shop icons or house numbers); *Muted* greys the standard streets (the
   doors keep their colours), *Dark* is for night; it stays on that browser.
   With Google as the map (a `GOOGLE_MAPS_SERVER_KEY` set, `GOOGLE_MAPS_TILES`
-  not `off`), the list is *Streets · Satellite · Terrain*: no *Muted* or
+  `on`), the list is *Streets · Satellite · Hybrid · Terrain*: no *Muted* or
   *Dark* over Google's map, and a saved one draws *Streets*.
 - **Map, zooming in** — from the whole city to a street: every door is a
   dot in its rating's colour (grey: not asked yet), no number bubbles; a
@@ -1116,20 +1457,22 @@ comes back, or asks if words were typed meanwhile).
 - **Google Maps, the server's part** (`node --test server/test/gtiles.test.js
   server/test/places.test.js server/test/gusage.test.js
   server/test/maps-links.test.js`, against stand-in Google and B.C.
-  services, never the real ones): a key alone makes Google the map and
-  `GOOGLE_MAPS_TILES=off` keeps the free one; tiles carry Google's own cache
+  services, never the real ones): a key alone keeps the free map and
+  `GOOGLE_MAPS_TILES=on` makes Google the map; tiles carry Google's own cache
   header and the service worker never keeps them; a slow Google tile is a
   504 with no pause; `GOOGLE_TILES_DAILY_MAX` stops tiles until midnight;
   Google's address rows only with `ADDRESS_SUGGEST=google` and the logo, a
   pick placed by B.C. within 4 s, one Google call for 50 asks after a
   refusal; today's counts survive a restart; Directions links never carry
-  an origin. On staging with a real key, also record one tile's
-  `Cache-Control` and how many tiles a phone walking a turf for an hour
-  used (Settings → Services → Map background shows today's count).
+  an origin. With a real key, also record one tile's `Cache-Control` and
+  how many tiles a phone walking a turf for an hour used (Settings →
+  Services → Map background shows today's count). A client's key is on its
+  production only; staging is public, so there only base.win's own key,
+  with `GOOGLE_TILES_DAILY_MAX` set (GOING-LIVE.md, section 0).
 - **Google Maps, the screens** (`node e2e-gmaps.mjs`: base.win on :5340, a
   stand-in B.C. service on :5341 and a stand-in Google on :5342; every real
-  Google and B.C. address is blocked) — with only the key, Show → Map is
-  *Streets · Satellite · Terrain*, the phone keeps no Google tiles, and with
+  Google and B.C. address is blocked) — with the key and `GOOGLE_MAPS_TILES=on`, Show → Map is
+  *Streets · Satellite · Hybrid · Terrain*, the phone keeps no Google tiles, and with
   no signal the map says *No signal — the street map is back when you are.
   Your doors are all here.*; New door offers the campaign's doors and then
   B.C.'s, never Google's. With `ADDRESS_SUGGEST=google`, Google's rows come
@@ -1140,7 +1483,8 @@ comes back, or asks if words were typed meanwhile).
   with or without Google; the *Maps by Google* line ends the Show sheet
   and Your profile. On a phone: a door's More → *Directions* opens Google
   Maps walking to the door; a sign's *Directions* opens it driving.
-- **Map, Google Maps refusing** (staging with `GOOGLE_MAPS_SERVER_KEY` set) — a
+- **Map, Google Maps refusing** (a service with `GOOGLE_MAPS_SERVER_KEY`
+  set; on staging that is base.win's own key, never a client's) — a
   key with billing off, or block `/tiles/` in the browser's network tools
   and reload: the map turns to the free map and says *Google Maps isn’t
   loading — showing the free map*; a manager's *Why?* beside it opens the
@@ -1150,7 +1494,7 @@ comes back, or asks if words were typed meanwhile).
   against a stand-in Google; `GOOGLE_PORT`, `GPORT` pick its ports.)
 - **Map, a street map that shows no streets** — with no CARTO key the map
   opens on *Standard* from OpenStreetMap and nothing is asked of CARTO
-  (Show → Map has no *Clean*). With `STARBASE_TILE_CARTO_KEY` set and CARTO
+  (Show → Map has no *Clean*). With `BASE_TILE_CARTO_KEY` set and CARTO
   sending "API KEY REQUIRED" instead of streets, a line says *The street map
   wasn’t showing streets — switched to Muted*; a manager's *Why?* opens the
   Map check, whose top line is *Clean · CARTO — sends a notice, not streets*
@@ -1379,7 +1723,8 @@ comes back, or asks if words were typed meanwhile).
 - **Buildings (server)** — `server/test/buildings-shared.test.js`
   (`shared/buildings.js`: every way a unit is written inside an address and
   the ambiguous ones never split; one spelling of a street; floors and unit
-  order; 3 units stay plain doors, 4 make a building; the same address 1 km
+  order; 3 numbered or lettered units make a building, 2 with no main door
+  are a house with Suite A and Suite B, and suite words never count; the same address 1 km
   away is another, a 0.0003° re-geocode is not; one unit written two ways is
   one row, done only when both doors are; *Next unit* is the walk list's
   *Next door* rule, order for order). `server/test/geo.test.js`: a tower's
@@ -1396,7 +1741,7 @@ comes back, or asks if words were typed meanwhile).
   tree> [people]`: it runs PGlite's Postgres server on port 5522, fills
   300,000 made-up people (110 towers of 200–700, 900 walk-ups and townhouse
   complexes, houses), and times the tree before buildings (a `git archive`
-  of it, with `node_modules/@starbase` pointing at its own folders) and this
+  of it, with its own workspace packages linked to its own folders) and this
   one by turns, 30 reads each, warm:
 
   | Read | Before (median / p95 ms) | Now (median / p95 ms) | Budget |
@@ -1405,25 +1750,113 @@ comes back, or asks if words were typed meanwhile).
   | Busy-map dots over City Centre (895 spots, 118 buildings) | 224 / 309 | 211 / 292 | ≤ 10% slower |
   | Walk list, a turf with three towers (484 doors) | 36 / 59 | 37 / 85 | ≤ 10% slower |
 - **Buildings (screens)** — `e2e-highrise.mjs`: three servers, `PORT=5520`,
-  `PORT=5523 STARBASE_MAP_ALL=100 STARBASE_MAP_VIEW=100` (the busy view) and
+  `PORT=5523 BASE_MAP_ALL=100 BASE_MAP_VIEW=100` (the busy view) and
   `BASE_PATH=/imaginesurrey PORT=5521` (`BP=/imaginesurrey ONLY=1,3,4`).
   A 210-unit tower (half its rows written "1203-13450 104 Ave", unit 1203
   both ways), another 60 m away, 60 townhouses, a house with a suite and a
   4-unit conversion: at z17–z19, light and dark, desk and phone, each tower
-  is one square and the house keeps its two pins; the busy view's square dot
-  opens the sheet and a plain spot still opens its door; the sheet ("210
-  units · 210 left", only Floor 2 open, 1203 one row, ?building= and no
+  is one square and the house with a suite (a blank row and "B") is one pin
+  with *+ Suite B* under it, its card's door switch reading Main and Suite B
+  (shots `09-house-*`); the busy view's square dot
+  opens the sheet and a plain spot still opens its door; the sheet ("Building
+  · 210 units" under the address, "210 left", only Floor 2 open, 1203 one row, ?building= and no
   address, a reload); Next unit · 201 → No answer → Next unit · 202 → ‹ "209
-  left"; unit 1203's two doors one after the other (Next unit · 1203, then
-  1204), Done only after both; the phone's Back from a unit to the sheet to
+  left"; unit 1203 written two ways is one stop with all three of its
+  people (Next unit · 1204 after one knock, "208 left"); the phone's Back from a unit to the sheet to
   the map, Escape from a unit's card to its sheet, a square opened with
   Enter; townhouses in one list; the GOTV filter's "Showing: … · 10 of 210";
-  the walk list floor by floor and a GOTV pass's "Not on this round" (a
+  the walk list's one "Building · 210 units" block with rows "Unit 201",
+  "Unit 202"… floor by floor (the address not repeated) and a GOTV pass's "Not on this round" (a
   floor with nobody on the round says so, not "done");
   offline from the kept walk list and the knock synced after; a volunteer
   without the turf gets no square and a 404; the anchor merged away says
   "This building isn't here any more". `RED=1` runs steps 1, 3 and 7 against
   a tree without buildings, where they fail.
+- **Buildings and suites (screens)** — `e2e-units.mjs`, twice:
+  `BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory PORT=5524`
+  (`BASE=http://127.0.0.1:5524 node e2e-units.mjs`), then a server that
+  treats the list as a big one, `BASE_MAP_ALL=20 BASE_MAP_VIEW=20
+  BASE_MAP_DOTS=200 PORT=5525` (`BIG=1`). A manager imports a made-up list
+  through the import page: 10388 134 St (Ana Example) and "10388 134 St
+  Bsmt" (Ben Example), 10400 134 St one lot north with a "Bsmt" unit, 10420
+  134 St with a Coach house and an Upper suite, a duplex A-/B-10500 134 St,
+  13450 and 13450A 104 Ave, a 6-unit low-rise written "Ste 101 13520 104
+  Ave" and a 24-unit mid-rise written "#201-13600 104 Ave". At 1440 and
+  390, light and dark: 10388 is one pin (*+ Basement suite* under it from
+  zoom 19), 10420 one pin (*+ 2 suites*), the duplex one house (Suite A,
+  Suite B), the low-rise and mid-rise squares "6" and "24" with *Building*
+  under them, 13450A and 13450 two pins, and no tag covers its neighbour;
+  the house's card (*Doors at this house*, Main pressed, *Basement suite ·
+  Not knocked*, the header *Ana Example / 10388 134 St*); No answer at Main
+  → the one yellow button *Next: Basement suite* → *Basement suite · 10388
+  134 St*, Ben; the volunteer's walk list (10388 one block, Main *Try
+  again* and Basement suite *Not knocked*; *Building · 24 units* with rows
+  *Unit 201*…, the address not repeated; Next door *Unit 201 · 13600 104
+  Ave*, and *Skip → Basement suite · 10388 134 St* at the main door);
+  Refused at the basement suite with no signal (Done there, Main still Try
+  again), then back online the turf reads 1 done and 1 to try again of 41
+  doors and Today's doors read 2; the printed walking list, its CSV (Number
+  13600, Unit *Unit 201*; Number 10388, Unit *Basement suite*) and its PDF
+  (read with `pdftotext`); Ben's profile (*Also at this house: Main (1
+  person)*) and People search ("13600 104", "10388 134"); the volunteer, on
+  *My turf*, opens the mid-rise (24 units, Next unit moves on); one yellow
+  button, 56 px door switch buttons and walk rows, no sideways scroll, words
+  in the aria-labels, Enter on the house's pin. `BIG=1`: from a People search
+  to Ben's card, the door switch is there with Basement suite pressed; the
+  busy view's dots carry `h` (2, 3, 2) and `u` (6, 24); a tap on 10388's dot
+  opens the house on Main; then *Next: Basement suite*. `RED=1` runs steps
+  1, 2, 4 and 6 on a tree without this work: the new checks fail and each of
+  those steps also checks the old screens (two pins at 10388, a card with
+  one door, "10388 134 St Bsmt" on a line of its own, the suite printed as
+  an address), exit 1; exit 2 if an old-screen check fails too (the red not
+  proven). Before/after pictures for the owner:
+  `ROOT=<checkout> WHEN=before|after PORT=5495 OUT=<dir> node
+  scripts/units-before-after.mjs` (in each checkout, after `npm run build`).
+- **Door parts beside a held import, and at scale** —
+  `server/test/doors-held.test.js`: an import's open transaction holds 700
+  people's rows (a second connection) while the door sweeper runs; the
+  sweep — every campaign, one campaign, or the ids a write touched —
+  fills every other row, leaves the held ones for its next pass and never
+  waits on a lock (a third connection watches); and an import writing the
+  rows the sweep is locking, from the end back, finishes with it: no
+  deadlock, no lock timeout. PGlite has one connection, so `npm run
+  test:pg` runs this file (and `fields-lists.test.js`) on a throwaway
+  Postgres it starts from the one on this machine (`scripts/pg-server.mjs`:
+  a temp folder, 127.0.0.1 only, removed at the end; `PG_BIN` names its
+  folder, `PG_THROWAWAY_PORT` its port). With no Postgres on the machine
+  the tests skip and say so. With *skip locked* taken out of
+  `server/lib/doors.js` all three fail (lock timeout; deadlock detected).
+  `server/test/pg-server.test.js`: PGlite's server takes a message bigger
+  than one 64 KB read (it crashed with *RuntimeError: unreachable* on one,
+  and a sweep batch of more than about 750 rows is one).
+  **Speed**: `node scripts/bench-doors.mjs throwaway|pglite|embedded|postgres://127.0.0.1/doors_bench [people]`
+  fills 300,000 made-up people with no parts yet (as every list is at the
+  first start after the deploy that added them: houses, basement suites,
+  units in front of the address, in the Unit column and after a #, a
+  letter, 2% with no address), builds the three persons indexes
+  `doorSchemaSql` makes on the full table, sweeps, sweeps again, then
+  builds the indexes once more on the filled list. On 30 November 2026, a
+  4-core box with 15 GB shared with other work, one run each (the
+  throwaway Postgres twice):
+
+  | | Postgres 16 (throwaway) | PGlite's server (test:pg) | Built-in, in memory |
+  |---|---:|---:|---:|
+  | 300,000 people in (every other persons index in place) | 25–29 s | 40 s | 41 s |
+  | `persons_ws_door_idx`, no parts yet | 0.10–0.15 s, 2.1 MB | 0.26 s | 0.19 s |
+  | `persons_ws_door_civic_prefix_idx`, no parts yet | 0.04–0.07 s, 0 MB | 0.09 s | 0.08 s |
+  | `persons_door_stale_v1_idx`, every row stale | 0.10–0.14 s, 2.0 MB | 0.18 s | 0.17 s |
+  | The three at the first start after the deploy | **0.24–0.36 s** | 0.53 s | 0.44 s |
+  | First sweep, all 300,000 (150 transactions of 2,000) | **38–42 s** (7,100–7,800 a second) | 52 s | 52 s |
+  | A sweep with nothing stale | 0.12–0.14 s | 0.00 s | 0.00 s |
+  | The three again, parts filled | 0.62–0.94 s (2.8, 2.4, 0 MB) | 1.50 s | 1.15 s |
+
+  So at the first start after the deploy the indexes hold writes to persons
+  for under half a second (the start's DDL, before the database answers
+  anyone); the sweep then runs in the background for about 40 s on a
+  300,000 list, one short transaction at a time, during which a door can
+  count the old way (`server/lib/doors.js`: the numbers settle once the
+  sweep is done). The hosted database is not this box: expect the same
+  order, not the same seconds.
 - **Quick reports (screens)** — `PORT=5460 SHOTS=/tmp/qr node
   e2e-quickreports.mjs`, and again with `BASE_PATH=/imaginesurrey PORT=5461`.
   Reports opens on Quick reports (counts from *Loading…* to numbers;
@@ -1537,7 +1970,8 @@ comes back, or asks if words were typed meanwhile).
   a date three weeks out, **Save dates**: Donations counts the days down
   under the big number, and Today lists it under *Coming up*. Nothing is
   there until you type it.
-- **People → More → Enter a membership form** — type a paper form for a
+- **People → More → Enter a membership form** (Imagine Surrey's set-up
+  only; another campaign has no such link) — type a paper form for a
   made-up person: a birth date 25 years ago (*the $5 youth rate applies*),
   *Canadian citizen*, a union local, a campus, *I'd like to volunteer*, *A
   sign → Window*, two languages and *Other: Tamil*, two interests, *1 year*,
@@ -1671,8 +2105,8 @@ latest).
   with the campaign's free CARTO key), both free and neither for heavy use; choose a provider the
   campaign has an agreement with before election week: Google Maps
   (`GOOGLE_MAPS_TILES=1` and a `GOOGLE_MAPS_SERVER_KEY` with the Map Tiles
-  API enabled), Stadia Maps (`STARBASE_TILE_PROVIDER=stadia`) or any
-  `{z}/{x}/{y}` provider (`STARBASE_TILE_URL`) —
+  API enabled), Stadia Maps (`BASE_TILE_PROVIDER=stadia`) or any
+  `{z}/{x}/{y}` provider (`BASE_TILE_URL`) —
   GOING-LIVE.md, section 5. The browser tests run where neither host can be
   reached, on stand-in tiles: nothing here has checked the real street map.
   If it stops loading, the map says so.
@@ -1726,13 +2160,13 @@ Built conservatively; the campaign should confirm these rules with counsel
 - Someone tagged *do-not-call* is never put in a phone bank, never rung
   through the campaign's number and never sent to CallHub's dialer — and
   their profile, Follow-ups (Today's card and the desk's list), Requests
-  from the doors, My people, a door's card and a walk list offer no Call
-  to tap — nor for anyone tagged *do-not-contact*, where the card says
-  *Do not contact* instead; the People list shows the number without a
-  link. (Not yet on a
-  shift's sign-ups or crew board, the Volunteers roster or Stewardship: a
-  volunteer's or a donor's number can still be tapped there.) A CallHub result that
-  reads "do not call" tags them. The CRTC expects a
+  from the doors, My people, a door's card, a walk list, a shift's crew
+  board and the Volunteers roster offer no Call to tap — nor for anyone
+  tagged *do-not-contact*, where the card says *Do not contact* instead;
+  the People list, a shift's sign-ups and Stewardship show the number
+  without a link, with *Do not call* (or *Do not contact*) beside it on
+  the sign-ups and in Stewardship. A CallHub result that reads "do not
+  call" tags them. The CRTC expects a
   campaign to keep and honour its own do-not-call list — **confirm what a
   dialer needs with counsel** before a calling night.
 
@@ -1767,8 +2201,8 @@ a fake address service, the public pages in every state, the cache's
 expiry, the embed, the field read) and `server/test/voteguide-shared.test.js`
 (states, closed for one day, nearest, words in any zone, the import's
 reader, the QR's longest link) and `server/test/tzrule.test.js`.
-The clock moves only in tests: `STARBASE_CLOCK_SHIFT_MS` (milliseconds) is
-read when `NODE_ENV=test`, under `node --test`, or with `STARBASE_E2E=1`
+The clock moves only in tests: `BASE_CLOCK_SHIFT_MS` (milliseconds) is
+read when `NODE_ENV=test`, under `node --test`, or with `BASE_E2E=1`
 (a browser suite's server), and ignored anywhere else — the server says
 so when it starts.
 

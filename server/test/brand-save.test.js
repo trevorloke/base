@@ -8,32 +8,32 @@
 // The pictures are served at /brand/<id> as /media/<id> serves them.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, Client } from './helpers.js';
+import { freshDb, Client, own } from './helpers.js';
 import { app } from '../index.js';
 import { png, jpeg, webp, dataUrl } from './brand-images.js';
 import { imageSize, pictureProblem } from '../ext/brand/pictures.js';
-import { deriveLook, SIDEBARS } from '@starbase/shared/brand-look';
+import { deriveLook, SIDEBARS } from '@base-win/shared/brand-look';
 
-let db, mgr, staff, vol, other;
+let db, mgr, staff, vol, other, wsId;
 before(async () => {
   db = await freshDb();
   mgr = new Client();
-  await mgr.signup({ workspaceName: 'Riverside Forward', jurisdiction: 'bc-municipal' });
+  wsId = (await mgr.signup({ workspaceName: 'Riverside Forward', jurisdiction: 'bc-municipal' })).json.workspace.id;
   const join = async (role, email) => {
     const inv = await mgr.action('member.invite', { email, role });
     const c = new Client();
     await c.post('/api/auth/join', { token: inv.json.joinUrl.split('/join/')[1], name: `${role} Example`, password: 'brand-pass-123' });
     return c;
   };
-  staff = await join('staff', 'brand.staff@example.org');
-  vol = await join('volunteer', 'brand.vol@example.org');
+  staff = await join('staff', own('brand.staff@example.org'));
+  vol = await join('volunteer', own('brand.vol@example.org'));
   other = new Client();
   await other.signup({ workspaceName: 'Another Campaign', jurisdiction: 'bc-municipal' });
 });
 
 const upload = (c, kind, buf, type) => c.action('brand.picture', { kind, data: dataUrl(buf, type), name: `${kind}.png` });
 const lastEvent = async (entity) => {
-  const ev = (await db.query('select payload, action from events where entity_type = $1 order by seq desc limit 1', [entity])).rows[0];
+  const ev = (await db.query('select payload, action from events where entity_type = $1 and workspace_id = $2 order by seq desc limit 1', [entity, wsId])).rows[0];
   return { ...ev, payload: typeof ev.payload === 'string' ? JSON.parse(ev.payload) : ev.payload };
 };
 
@@ -112,7 +112,7 @@ test('brand.picture refuses an SVG, a GIF, a picture past its limits, and anyone
   await refused(mgr, 'banner', png(100, 100), /kind/);
   await refused(staff, 'logo', png(600, 120), /may not/, 403);
   await refused(vol, 'logo', png(600, 120), /may not/, 403);
-  const n = (await db.query("select count(*)::int as n from media where name = 'logo.png'")).rows[0].n;
+  const n = (await db.query("select count(*)::int as n from media where name = 'logo.png' and workspace_id = $1", [wsId])).rows[0].n;
   assert.equal(n, 1, 'only the manager’s one good upload was kept');
 });
 
@@ -196,7 +196,7 @@ test('brand.save: unsaid, training keeps its name and the home-screen name is ba
   assert.deepEqual(r.json.brand, {
     v: 1, color: '#0f766e', second: null, sidebar: 'light', corners: 'soft', heading: 'inter',
     learn: 'ImagineU', shortName: 'base.win', emailHeader: false, logo: null, logoDark: null, mark: null, icons: null,
-  }, 'tests run as Imagine Surrey’s deployment would (STARBASE_BRAND unset): its training name');
+  }, 'tests run as Imagine Surrey’s deployment does (helpers.js sets its brand): its training name');
 });
 
 test('any colour a manager could pick is saved, each sidebar: its shades are worked out readable', async () => {

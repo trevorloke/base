@@ -32,13 +32,13 @@
 // stacks, nothing scrolls sideways, and the tap path works. Screens are
 // measured (≤1 yellow, 48px targets on the phone).
 //
-//   STARBASE_OPEN_SIGNUP=1 STARBASE_DATA=memory PORT=4511 node server/index.js &
+//   BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory PORT=4511 node server/index.js &
 //   BASE=http://127.0.0.1:4511 SHOTS=/tmp/volunteers node e2e-volunteers.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 
 const BASE = process.env.BASE || 'http://localhost:3200';
-const SHOTS = process.env.SHOTS || '/tmp/starbase-volunteers';
+const SHOTS = process.env.SHOTS || '/tmp/base-win-volunteers';
 mkdirSync(SHOTS, { recursive: true });
 const results = [];
 const check = (name, ok, extra = '') => {
@@ -51,10 +51,7 @@ const inDays = (n) => new Date(Date.now() + n * 864e5).toISOString();
 const lat = 49.1327; const lng = -122.855;
 const square = (d) => [[lat + d + 0.001, lng - 0.001], [lat + d + 0.001, lng + 0.002], [lat + d - 0.001, lng + 0.002], [lat + d - 0.001, lng - 0.001]];
 
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const wire = (page, who) => {
   page.on('pageerror', (e) => errors.push(`[${who}] ${e.message}`));

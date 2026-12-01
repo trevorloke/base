@@ -1,9 +1,9 @@
 {
-  "name": "starbase",
+  "name": "base-win",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Starbase \u2014 the campaign OS for Imagine Surrey. See README.md.",
+  "description": "base.win, the campaign OS.",
   "workspaces": [
     "shared",
     "server",
@@ -12,10 +12,11 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node server/index.js",
-    "test": "node --test server/test/*.test.js",
+    "test": "node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter=./scripts/failing-tests.mjs --test-reporter-destination=stdout server/test/*.test.js",
     "test:pg": "node scripts/test-pg.mjs",
-    "test:platform": "node --test apps/platform/test/*.test.mjs",
+    "test:platform": "node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter=./scripts/failing-tests.mjs --test-reporter-destination=stdout apps/platform/test/*.test.mjs",
     "test:platform:pg": "node scripts/test-pg.mjs apps/platform/test/*.test.mjs",
+    "test:bundle": "node scripts/neutral-bundle.mjs",
     "build": "npm run build -w web"
   },
   "dependencies": {
@@ -25,6 +26,8 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@electric-sql/pglite-socket": "^0.0.20"
+    "@babel/parser": "^7.29.9",
+    "@electric-sql/pglite-socket": "^0.0.20",
+    "playwright-core": "1.63.0"
   }
 }

@@ -25,7 +25,7 @@
 //     follow-ups, letters, requests from the doors, new texts, people who
 //     moved, and "Connect email" for managers while email isn't set up) —
 //     name first, the amount on the right, every row a tap to where it's
-//     fixed — then Coming up (the next shift, filing dates), then Go to: six
+//     fixed — then Coming up (the next shift, filing dates, Calendar), then Go to: six
 //     everyday places one tap each (components/commands.js quickFor) and
 //     "All places and people", which opens the search. Under a closed
 //     "More": the week's and all-time lines, their walk lists, and "Clear
@@ -49,8 +49,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { allCodes, bandOf, ratingByCode } from '@starbase/shared/scale';
-import { hoursOf } from '@starbase/shared/shifthours';
+import { allCodes, bandOf, ratingByCode } from '@base-win/shared/scale';
+import { hoursOf } from '@base-win/shared/shifthours';
 import { ApiError, apiGet, apiPost, fmtMoney } from '../api.js';
 import { ratingWho, useScale } from '../components/RatingButtons.jsx';
 import { useFollowupCount } from '../components/LaddersCount.js';
@@ -64,22 +64,23 @@ import { hasArea } from '../Shell.jsx';
 import { MineAllTime } from '../components/FieldReportBits.jsx';
 import { turfNames } from '../components/ShiftTurfs.jsx';
 import { clockText, whenText, zoneOf } from '../components/shiftTime.js';
-import { fmtIn } from '@starbase/shared/dayparts';
+import { fmtIn } from '@base-win/shared/dayparts';
 import '../components/operator.css';
 import { daysLeft, filingDay, filingSoon } from '../components/FilingWords.js';
 import './today.css';
 import './candidate.css';
 import { at } from '../base.js';
 import { NS } from '../base.js';
-import { BRAND } from '../brand.js';
+import { BRAND, hasFeature } from '../brand.js';
 import MapWindow from '../components/MapWindow.jsx';
 import { useVotedMode } from '../components/Voted.jsx';
 import { gotvNoteCount } from '../components/gotvNotes.js';
 import './gotv.css';
 import { quickFor } from '../components/commands.js';
 import { guideNow, guideSoon, useGuide } from '../components/guide.js';
-import { guideState } from '@starbase/shared/voteguide';
+import { guideState } from '@base-win/shared/voteguide';
 import './home.css';
+import { dayWords, useAuthorized } from '../components/Authorized.jsx';
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -148,7 +149,7 @@ function SampleCard({ onToast }) {
     try {
       const r = await apiPost('/data/sample');
       await queryClient.invalidateQueries();
-      onToast(`Sample data loaded — ${r.people ?? 52} people, ${r.signs ?? 0} signs, ${r.gifts ?? 0} gifts`);
+      onToast(`Sample data loaded — ${r.people ?? 0} people, ${r.signs ?? 0} signs, ${r.gifts ?? 0} gifts`);
     } catch (e) {
       if (e.status === 409) {
         // The server found sample-tagged people. Refresh; if the brief still
@@ -540,8 +541,17 @@ function NeedsYou({ b, me }) {
   const moved = Number(b.moved?.open) || 0;
   // The campaign's replies to letters this person wrote (brief.letters).
   const replies = Number(b.letters?.unseen) || 0;
+  // "Authorized by …" (components/Authorized.jsx): amber within 14 days of
+  // the date it is needed from, red on and after it, while it is missing or
+  // has no way to reach the agent; the automatic sends that went without
+  // it, and the test copies someone chose to send without it. Nothing at
+  // all while no date is typed.
+  const auth = useAuthorized().data;
+  const authWarn = auth?.warn || null;
+  const autoMissing = authWarn?.level === 'due' ? Number(auth.automaticMissing) || 0 : 0;
+  const testsMissing = authWarn?.level === 'due' ? Number(auth.testsMissing) || 0 : 0;
   const empty = !flagged.length && !newVols && !shortShifts.length && !signs && !followups.n && !newTexts && !requests.n && !letters.n
-    && !connectEmail && !moved && !replies;
+    && !connectEmail && !moved && !replies && !authWarn;
 
   return (
     <section className="today-section" aria-labelledby="today-needs-h">
@@ -591,6 +601,24 @@ function NeedsYou({ b, me }) {
             <LinkRow to="/people?moved=open" main={<><strong className="mono">{num(moved)}</strong> moved — {moved === 1 ? 'needs' : 'need'} an address</>} />
           )}
           {connectEmail && <LinkRow to="/settings/services" main="Connect email" />}
+          {authWarn && (
+            <LinkRow to="/website/settings#wb-s-agent"
+              main={authWarn.gap === 'missing'
+                ? `The Authorized by line is needed from ${dayWords(authWarn.from)}`
+                : `The Authorized by line needs a way to reach your financial agent by ${dayWords(authWarn.from)}`}
+              chip={authWarn.level === 'due' ? (authWarn.gap === 'missing' ? 'Missing' : 'Not complete') : 'Add it'}
+              chipCls={`chip ${authWarn.level === 'due' ? 'chip-danger' : 'chip-warn'}`} />
+          )}
+          {autoMissing > 0 && (
+            <LinkRow to="/website/settings#wb-s-agent"
+              main={<><strong className="mono">{num(autoMissing)}</strong> automatic {plural(autoMissing, 'email or text', 'emails and texts')} went out without the line since {dayWords(authWarn.from)}</>}
+              chip="Missing" chipCls="chip chip-danger" />
+          )}
+          {testsMissing > 0 && (
+            <LinkRow to="/website/settings#wb-s-agent"
+              main={<><strong className="mono">{num(testsMissing)}</strong> test {plural(testsMissing, 'email')} went out without the line since {dayWords(authWarn.from)}</>}
+              chip="Missing" chipCls="chip chip-danger" />
+          )}
         </ul>
       )}
       {/* base.win support's visits this week (ext/operator brief.js), managers only. */}
@@ -937,6 +965,8 @@ function VolunteerToday({ b, me }) {
       <ul className="today-rows today-next">
         <VoteInfoRow b={b} />
         <VolunteerShiftRow shifts={b.shifts ?? []} me={me} turfs={b.shiftTurfs} />
+        {/* The group calendar: their shifts, events, voting days and what the campaign adds for them. */}
+        <LinkRow to="/calendar" main="Calendar" />
         {signs > 0 && (
           <LinkRow to="/signs" main={<><strong className="mono">{signs}</strong> {plural(signs, 'sign')} to put up</>} />
         )}
@@ -1101,6 +1131,8 @@ function CandidateToday({ b, me }) {
         {week > 0 && (
           <LinkRow to="/shifts" main={<>Your week · <strong className="mono">{num(week)}</strong></>} />
         )}
+        {/* The group calendar: their own schedule and what the campaign adds for candidates. */}
+        <LinkRow to="/calendar" main="Your calendar" />
         {Number(b.myPeople) > 0 && (
           <LinkRow to="/my-people" state={FROM_TODAY}
             main={<>My people · <strong className="mono">{num(b.myPeople)}</strong></>} />
@@ -1136,7 +1168,8 @@ function DeskToday({ b, me, nav, toast }) {
   const isManager = me?.role === 'manager';
   const myTurfs = b.myTurfs ?? [];
   const peopleTotal = Number(b.people?.total) || 0;
-  const offerSample = isManager && !b.sampleLoaded && peopleTotal < 5;
+  // Only a campaign whose set-up brings sample people is offered them.
+  const offerSample = isManager && !b.sampleLoaded && peopleTotal < 5 && hasFeature(me, 'sample');
   const scale = useScale();
   const pic = supportPicture(scale, b.ratings);
   const statsById = useTurfStats(myTurfs.length > 0);
@@ -1173,8 +1206,7 @@ function DeskToday({ b, me, nav, toast }) {
 
       <NeedsYou b={b} me={me} />
 
-      {/* Nothing of theirs to come (no Shifts, no filing dates): no heading over an empty list. */}
-      {(hasArea(me, 'shifts') || (b.filing ?? []).length > 0) && (
+      {/* Always something under it: the Calendar row, then the next shift and the filing dates. */}
       <section className="today-section" aria-labelledby="today-next-h">
         <h2 className="today-h" id="today-next-h">Coming up</h2>
         <ul className="today-rows">
@@ -1186,9 +1218,10 @@ function DeskToday({ b, me, nav, toast }) {
               main={<><span className="today-row__title">{d.name}</span><span className="today-row__when">{filingDay(d.due_on)}</span></>}
               chip={daysLeft(d.days)} chipCls={filingSoon(d.days) ? 'chip chip-warn' : 'chip'} />
           ))}
+          {/* The group calendar (pages/Calendar.jsx): everything dated, and the items managers add. */}
+          <LinkRow to="/calendar" main="Calendar" />
         </ul>
       </section>
-      )}
 
       <GoTo me={me} nav={nav} b={b} />
 

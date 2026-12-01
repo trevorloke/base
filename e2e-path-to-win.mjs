@@ -18,13 +18,13 @@
 // tap target is ≥ 48px. A staffer reads it but can't change the numbers; a
 // volunteer can't read it. Every claim on screen is checked against the API.
 //
-//   STARBASE_OPEN_SIGNUP=1 STARBASE_DATA=memory PORT=5610 node server/index.js &
+//   BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory PORT=5610 node server/index.js &
 //   BASE=http://127.0.0.1:5610 SHOTS=/tmp/path-to-win node e2e-path-to-win.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 
 const BASE = process.env.BASE || 'http://localhost:3200';
-const SHOTS = process.env.SHOTS || '/tmp/starbase-path-to-win';
+const SHOTS = process.env.SHOTS || '/tmp/base-win-path-to-win';
 mkdirSync(SHOTS, { recursive: true });
 const results = [];
 const check = (name, ok, extra = '') => {
@@ -53,10 +53,7 @@ const tiles = (ctx) => ctx.route(/(tile\.openstreetmap\.org|basemaps\.cartocdn\.
 // controls the page, every tile goes through it): a tile it can't fetch is a
 // failed tile now, and the map says when its street map isn't loading.
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const watch = (page, who) => {
   page.on('pageerror', (e) => errors.push(`[${who}] ${e.message}`));

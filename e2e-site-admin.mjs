@@ -16,7 +16,13 @@
 // on the site; ⋯ → Page settings. A typo on the home page fixed and
 // published in at most 4 clicks from Website. Theme: a light brand colour
 // under white text is too hard to read — saving is blocked — "Fix it"
-// picks a readable text colour and it saves. A page duplicated and deleted
+// picks a readable text colour and it saves. Theme opens on the looks
+// beside the published home page: Evergreen picked shows there before
+// saving while the public site is unchanged, the preview never shows the
+// home page's newer draft, "Use this look", "Back to the look from …".
+// Settings as small panels: Menu has Your links and Pages in the menu, one
+// of each dragged and saved; Who's behind the site from the Overview's
+// line, saved with Undo, still there after a reload, the line gone. A page duplicated and deleted
 // comes back with Undo. Every kind of section opens with a box for every
 // field; the voter guide is offered once a page. A post is written and
 // published. Pictures (2b): an upload stores three sizes (WebP; JPEG where
@@ -31,14 +37,14 @@
 // targets are 48px, and the full-screen preview opens a tapped section's
 // form in a sheet.
 //
-//   STARBASE_OPEN_SIGNUP=1 STARBASE_DATA=memory PORT=5210 node server/index.js &
+//   BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory PORT=5210 node server/index.js &
 //   BASE=http://127.0.0.1:5210 SHOTS=/tmp/site-admin node e2e-site-admin.mjs
-import { chromium } from 'playwright-core';
+import { launchChromium, launchWebkit } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { MODULES } from './shared/site/catalogue.js';
 
 const BASE = (process.env.BASE || 'http://127.0.0.1:3200').replace(/\/$/, '');
-const SHOTS = process.env.SHOTS || '/tmp/starbase-site-admin';
+const SHOTS = process.env.SHOTS || '/tmp/base-win-site-admin';
 mkdirSync(SHOTS, { recursive: true });
 const results = [];
 const check = (name, ok, extra = '') => {
@@ -50,10 +56,7 @@ const diffAt = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i +=
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tag = Date.now().toString(36);
 
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const desk = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });
 const page = await desk.newPage();
@@ -136,6 +139,18 @@ const id = Object.fromEntries(draft0.modules.map((m) => [m.kind, m.id]));
 check('made from the starter: hero, text, points, petition, band — a draft', JSON.stringify(draft0.modules.map((m) => m.kind)) === '["hero","text","columns","petition","band"]'
   && /Draft/.test(await page.locator('.wb-top__meta').innerText()), JSON.stringify(draft0.modules.map((m) => m.kind)));
 check('it opens on the page: the preview beside, the hero’s Headline box focused', await page.evaluate(() => document.activeElement?.value) === 'Your issue’s headline');
+// The builder's own frame (?edit=1) in the classic heading sizes (a new
+// site's): its hero has no picture and shows no “Your picture” box — that
+// box is for a modern hero only (the Theme step below opens a page in the
+// builder while Evergreen, a modern look, is live, and checks it's there).
+{
+  const frameSrc = await page.locator('.wb-side iframe').getAttribute('src');
+  const scale = (await api('/site')).json.settings.theme?.scale;
+  const heroHasPicture = Boolean(draft0.modules.find((m) => m.kind === 'hero')?.props?.image?.url);
+  const box = await fr.locator(`[data-wa-section="${id.hero}"] .hero-ph`).count();
+  check('the builder’s frame is the ?edit=1 preview; a classic hero with no picture shows no “Your picture” box there',
+    /[?&]edit=1(&|$)/.test(frameSrc || '') && scale !== 'modern' && !heroHasPicture && box === 0, JSON.stringify({ edit: /[?&]edit=1(&|$)/.test(frameSrc || ''), scale, heroHasPicture, box }));
+}
 await shot('3-builder-start');
 // The live preview: the words show before "Saved".
 boxes += 1;
@@ -145,7 +160,11 @@ await page.waitForFunction(() => /Buses every ten minutes/.test(document.querySe
 const shownEarly = await page.evaluate(() => [document.querySelector('.wb-saved')?.dataset.state, document.querySelector('.wb-side iframe')?.contentDocument?.querySelector('h1')?.textContent]);
 check('typing: the preview shows the words before “Saved”', before !== 'saved' && shownEarly[0] !== 'saved' && /Buses every ten minutes/.test(shownEarly[1] || ''), JSON.stringify([before, ...shownEarly]));
 // Tap in the preview: that box opens with the cursor in it.
-const tap = async (section, field) => { boxes += 1; await fr.locator(`[data-wa-section="${section}"] [data-wa-field="${field}"]`).click(); await typed(); };
+// A box in the preview, tapped once it sits in the middle of the preview: the
+// draft's banner is sticky at the top, and a box scrolled just under it
+// takes the banner's tap (one run in five).
+const clear = async (loc) => { await loc.evaluate((e) => e.scrollIntoView({ block: 'center', inline: 'nearest' })); return loc; };
+const tap = async (section, field) => { boxes += 1; await (await clear(fr.locator(`[data-wa-section="${section}"] [data-wa-field="${field}"]`))).click(); await typed(); };
 await tap(id.hero, 'text');
 await typeHere('Our plan for buses that come when you need them.');
 await tap(id.text, 'title');
@@ -161,7 +180,7 @@ for (let i = 0; i < 3; i += 1) {
 // The petition: picked from its section (tap it in the preview).
 const camps = (await api('/site/campaigns')).json.campaigns;
 clicks += 1;
-await fr.locator(`[data-wa-section="${id.petition}"]`).click({ position: { x: 5, y: 5 } });
+await (await clear(fr.locator(`[data-wa-section="${id.petition}"]`))).click({ position: { x: 5, y: 5 } });
 const which = page.getByLabel(/Which one/);
 await which.waitFor();
 clicks += 1;
@@ -219,7 +238,11 @@ const evIn = await page.evaluate(() => {
   return { kept: w.__kept === 1, html: w.document.querySelector('[data-module="events"]')?.outerHTML || '' };
 });
 await saved();
-const strip = (h) => String(h).replace(/ data-wa-[a-z]+="[^"]*"/g, '');
+// What the preview's own script adds to a section the server drew: the
+// builder's data-wa-* marks, and novalidate on a form once its island has
+// taken it over (the site's own checks replace the browser's). Whether a
+// section just drawn is taken over before it is read is a matter of timing.
+const strip = (h) => String(h).replace(/ data-wa-[a-z]+="[^"]*"/g, '').replace(/ novalidate=""/g, '');
 const serverHtml = async (kind) => {
   const tok = (await api('/site/preview-token', { pageId })).json.url;
   const html = await page.evaluate(async (u) => (await fetch(u)).text(), tok);
@@ -343,7 +366,7 @@ await ready();
 const homeId = page.url().match(/pages\/([0-9a-f-]{36})/)[1];
 const homeHero = (await api(`/site/pages/${homeId}`)).json.page.draft.modules.find((m) => m.kind === 'hero');
 homeClicks += 1;
-await fr.locator(`[data-wa-section="${homeHero.id}"] [data-wa-field="titlePrefix"]`).first().click();
+await (await clear(fr.locator(`[data-wa-section="${homeHero.id}"] [data-wa-field="titlePrefix"]`).first())).click();
 await typed();
 await page.keyboard.press('End');
 await page.keyboard.type('!');
@@ -467,7 +490,7 @@ await page.locator('#wb-c-brand').waitFor();
 await page.fill('#wb-c-brand', '#7fb2ff');
 const bad = page.locator('.wb-pair:not([data-ok])');
 check('a light brand colour under white text: "too hard to read"', (await bad.count()) === 1 && /Text on brand colour/.test(await bad.innerText()), await bad.count());
-check('…and saving is blocked', await page.getByRole('button', { name: 'Save the look' }).isDisabled() && /too hard to read/.test(await page.locator('.wb-alert').innerText()));
+check('…and saving is blocked', await page.getByRole('button', { name: 'Use this look' }).isDisabled() && /too hard to read/.test(await page.locator('.wb-alert').innerText()));
 const refused = await api('/actions/site.settings.save', { theme: { skin: 'imagine-surrey', colors: { brand: '#7fb2ff', brandInk: '#ffffff' } } });
 check('the server refuses it too', refused.status === 400 && /4\.5:1/.test(refused.json?.error || ''), JSON.stringify(refused.json));
 await shot('6-theme-blocked', false);
@@ -475,7 +498,7 @@ await bad.getByRole('button', { name: /Fix it/ }).click();
 await page.waitForFunction(() => document.querySelector('#wb-c-brandInk')?.value !== '#ffffff', null, { timeout: 5000 }).catch(() => {});
 check('"Fix it": every pair readable', (await page.locator('.wb-pair:not([data-ok])').count()) === 0);
 const ink = await page.inputValue('#wb-c-brandInk');
-await page.getByRole('button', { name: 'Save the look' }).click();
+await page.getByRole('button', { name: 'Use this look' }).click();
 await page.locator('.wb-toast', { hasText: 'new look' }).waitFor({ timeout: 10000 });
 const theme = (await api('/site')).json.settings.theme;
 check('saved: the brand colour and its readable text', theme.colors.brand === '#7fb2ff' && theme.colors.brandInk === ink && ink !== '#ffffff', `${theme.colors.brand} ${theme.colors.brandInk}`);
@@ -584,7 +607,7 @@ await page.locator('.wb-toast', { hasText: 'Published' }).waitFor({ timeout: 100
 const report = (await api('/site/posts')).json.posts.find((p) => p.title === `Sample rally report ${tag}`);
 const newsList = await site('/site/news');
 const reportPage = await site(`/site/news/${report?.slug}`);
-const card = /<article[^>]*class="card"[^>]*>((?:(?!<\/article>)[\s\S])*)<\/article>/g;
+const card = /<article[^>]*class="card(?: has-picture)?"[^>]*>((?:(?!<\/article>)[\s\S])*)<\/article>/g;
 const reportCard = [...newsList.html.matchAll(card)].map((x) => x[1]).find((x) => x.includes(`Sample rally report ${tag}`)) || '';
 check('published: on /news as a card with its picture, and its own page draws the sizes', report?.status === 'published' && /<img[^>]*news-card-image/.test(reportCard)
   && /<img(?=[^>]*class="news-image")(?=[^>]*srcset=)/i.test(reportPage.html), report?.slug);
@@ -633,12 +656,206 @@ check('"See who signed": People, filtered to them', await page.getByText('Lena E
 
 // ── Settings: the announcement bar ──
 await page.goto(`${BASE}/admin/website/settings`);
+await page.locator('#announcement .wb-panel__toggle').click();
 await page.getByLabel('Show a line across the top of every page').check();
 await page.fill('#wb-s-ann-text', 'Town hall Thursday');
-await page.getByRole('button', { name: 'Save settings' }).click();
+await page.locator('#announcement').getByRole('button', { name: 'Save', exact: true }).click();
 await page.locator('.wb-toast', { hasText: 'Saved' }).waitFor({ timeout: 10000 });
 const ann = (await api('/site')).json.settings.announcement;
 check('Settings: the announcement bar is saved', ann.enabled === true && ann.text === 'Town hall Thursday', JSON.stringify(ann));
+
+// ── 3b: Theme opens on the looks, beside the published home page in the look being tried ──
+{
+  const home = (await api('/site')).json.pages.find((p) => p.slug === 'home');
+  const homeDraft = (await api(`/site/pages/${home.id}`)).json.page.draft;
+  // A change on the home page that isn't published: the preview never shows it.
+  await api('/actions/site.page.save', { id: home.id, modules: [...homeDraft.modules, { id: `draft-${tag}`, kind: 'text', props: { title: `Draft words ${tag}` } }] });
+  const was = (await api('/site')).json.settings.theme;
+  const liveBefore = await site('/site/');
+  await page.goto(`${BASE}/admin/website/theme`, { waitUntil: 'domcontentloaded' });
+  await page.locator('.wb-look-pv iframe').waitFor({ timeout: 15000 });
+  const frame = async () => {
+    for (let i = 0; i < 50; i += 1) {
+      const f = page.frames().find((x) => /__preview\//.test(x.url()));
+      if (f) return f;
+      await sleep(200);
+    }
+    return null;
+  };
+  const f = await frame();
+  await f.locator('main').waitFor({ timeout: 15000 });
+  const looks = await page.locator('.wb-skin').allInnerTexts();
+  check('Theme opens on the looks — Base, its own, Civic blue, Evergreen — the one in use marked, beside the published home page',
+    (await page.locator('#wb-th-skin').innerText()) === 'Looks' && looks.some((x) => /^Base/.test(x)) && looks.some((x) => /^Civic blue/.test(x)) && looks.some((x) => /^Evergreen/.test(x))
+      && (await page.locator('.wb-skin[data-on] .wb-skin__use').innerText().catch(() => '')) === 'In use', JSON.stringify(looks));
+  await page.locator('.wb-skin', { hasText: 'Evergreen' }).locator('input').check();
+  const tried = await f.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--brand').trim() === '#1e5a3c'
+    && document.documentElement.dataset.scale === 'modern', null, { timeout: 8000 }).then(() => true).catch(() => false);
+  const pubWhile = await site('/site/');
+  check('picking Evergreen: the preview wears it before anything is saved; the public home page is unchanged',
+    tried && !pubWhile.html.includes('--brand:#1e5a3c') && pubWhile.html.includes(`--brand:${was.colors.brand}`) && !/data-scale="modern"/.test(pubWhile.html));
+  const pvText = await f.locator('main').innerText();
+  check('the preview shows the published words, not the home page’s newer draft — and no “This is a draft” banner', !pvText.includes(`Draft words ${tag}`) && pvText.length > 40 && liveBefore.html.length > 0
+    && (await f.locator('.preview-banner').count()) === 0);
+  await shot('16-theme-looks', false);
+  await page.getByRole('button', { name: 'Use this look' }).click();
+  await page.locator('.wb-toast', { hasText: 'new look' }).waitFor({ timeout: 10000 });
+  const used = await site('/site/');
+  check('“Use this look”: Evergreen is live, with the modern heading sizes', used.html.includes('--brand:#1e5a3c') && /<html [^>]*data-scale="modern"/.test(used.html));
+  // While Evergreen (modern) is live: a page whose hero has no picture,
+  // opened in the builder (a second tab, so this one keeps its way back).
+  // The builder's own frame (?edit=1) shows exactly one “Your picture” box
+  // in the hero; the ordinary preview of the same page, also modern, none.
+  {
+    const heroId = `hero${tag}`.slice(0, 20);
+    const bare = (await api('/actions/site.page.create', { title: `Sample bare hero ${tag}`, modules: [{ id: heroId, kind: 'hero', props: { titlePrefix: 'A made-up headline' } }] })).json?.page;
+    const tab = await desk.newPage();
+    tab.on('pageerror', (e) => errors.push(e.message));
+    await tab.goto(`${BASE}/admin/website/pages/${bare?.id}`, { waitUntil: 'domcontentloaded' });
+    await tab.waitForFunction((hid) => document.querySelector('.wb-side iframe')?.contentDocument?.querySelector(`[data-wa-section="${hid}"]`), heroId, { timeout: 15000 }).catch(() => {});
+    const frameSrc = await tab.locator('.wb-side iframe').getAttribute('src').catch(() => '');
+    const inFrame = tab.frameLocator('.wb-side iframe');
+    const scaled = await inFrame.locator('html').getAttribute('data-scale').catch(() => '');
+    const box = inFrame.locator(`[data-wa-section="${heroId}"] .hero-ph`);
+    const boxes = await box.count();
+    const boxText = boxes === 1 ? (await box.innerText()).trim() : '';
+    const pv = await api('/site/preview-token', { pageId: bare?.id });
+    const plain = pv.json?.url ? await site(pv.json.url) : { html: '' };
+    check('Evergreen live: the builder’s ?edit=1 frame of a hero with no picture shows one “Your picture” box; the ordinary preview, modern too, none',
+      Boolean(bare?.id) && /[?&]edit=1(&|$)/.test(frameSrc || '') && scaled === 'modern' && boxes === 1 && boxText === 'Your picture'
+        && /<html [^>]*data-scale="modern"/.test(plain.html) && plain.html.includes('A made-up headline') && !/class="[^"]*\bhero-ph\b/.test(plain.html),
+      JSON.stringify({ edit: /[?&]edit=1(&|$)/.test(frameSrc || ''), scaled, boxes, boxText, plain: [/<html [^>]*data-scale="modern"/.test(plain.html), plain.html.includes('A made-up headline'), /class="[^"]*\bhero-ph\b/.test(plain.html)] }));
+    await tab.close();
+    if (bare?.id) await api('/actions/site.page.delete', { id: bare.id });
+  }
+  const back = page.getByRole('button', { name: /^Back to the look from / });
+  await back.waitFor({ timeout: 8000 }).catch(() => {});
+  check('a way back: “Back to the look from …”', await back.isVisible().catch(() => false));
+  await back.click();
+  await page.locator('.wb-toast', { hasText: 'again' }).waitFor({ timeout: 10000 });
+  const again = await site('/site/');
+  const now = (await api('/site')).json.settings.theme;
+  check('…and it puts the look it had back on the site', again.html.includes(`--brand:${was.colors.brand}`) && !/data-scale="modern"/.test(again.html) && now.skin === was.skin
+    && JSON.stringify(now.colors) === JSON.stringify(was.colors), JSON.stringify(now).slice(0, 160));
+  await api('/actions/site.page.save', { id: home.id, modules: homeDraft.modules });
+}
+
+// ── 3b: Settings as small panels ──
+await page.goto(`${BASE}/admin/website`, { waitUntil: 'domcontentloaded' });
+await page.locator('.wb-live').waitFor();
+const authLine = page.locator('.wb-todo [data-todo="auth"]');
+check('Overview: “No one is named on the Authorized by line yet”, to the field', await authLine.isVisible().catch(() => false)
+  && /\/website\/settings#wb-s-agent$/.test(await authLine.getByRole('link').getAttribute('href').catch(() => '')));
+await page.goto(`${BASE}/admin/website/settings`, { waitUntil: 'domcontentloaded' });
+await page.locator('.wb-panel').first().waitFor();
+const panels = await page.locator('.wb-panel__title').allInnerTexts();
+check('Settings: small panels, each a line saying what is set', JSON.stringify(panels) === JSON.stringify(['Menu', 'Title bar', 'Announcement bar', 'Footer', 'Who’s behind the site', 'Social accounts', 'Search and sharing', 'Your own domain'])
+  && (await page.locator('.wb-panel__body:visible').count()) === 0, JSON.stringify(panels));
+await page.locator('#menu .wb-panel__toggle').click();
+const menuPanel = page.locator('#menu');
+const legends = await menuPanel.locator('legend').allInnerTexts();
+check('Menu shows “Your links” and “Pages in the menu”', legends.some((x) => /^Your links/.test(x)) && legends.some((x) => /^Pages in the menu/.test(x)), JSON.stringify(legends));
+const dragTop = async (list, from) => {
+  await list.locator('.wb-list__item').nth(from).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await sleep(150);
+  const h = await list.locator('.wb-list__item').nth(from).locator('.wb-handle').boundingBox();
+  const t = await list.locator('.wb-list__item').nth(0).boundingBox();
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2 - 20, { steps: 4 });
+  await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2, { steps: 12 });
+  await page.mouse.up();
+  await sleep(300);
+};
+const links = menuPanel.locator('fieldset').filter({ has: page.locator('legend', { hasText: 'Your links' }) });
+const pagesIn = menuPanel.locator('fieldset').filter({ has: page.locator('legend', { hasText: 'Pages in the menu' }) });
+// Enough of each to move one.
+while ((await links.locator('.wb-list__item').count()) < 2) {
+  await links.getByRole('button', { name: /^Add a link/ }).click();
+  const n = (await links.locator('.wb-list__item').count()) - 1;
+  await page.fill(`#wb-s-menu-list-${n}-label`, `Sample link ${n + 1}`);
+  await page.fill(`#wb-s-menu-list-${n}-href`, '/news');
+}
+const linksBefore = await links.locator('.wb-list__sum').allInnerTexts();
+await dragTop(links, 1);
+const linksAfter = await links.locator('.wb-list__sum').allInnerTexts();
+const pagesBefore = await pagesIn.locator('.wb-list__sum').allInnerTexts();
+if (pagesBefore.length >= 2) await dragTop(pagesIn, 1);
+const pagesAfter = await pagesIn.locator('.wb-list__sum').allInnerTexts();
+check('drag within each: a link and a page moved to the top', linksAfter[0] === linksBefore[1] && linksAfter[1] === linksBefore[0]
+  && pagesBefore.length >= 2 && pagesAfter[0] === pagesBefore[1] && pagesAfter[1] === pagesBefore[0], JSON.stringify([linksBefore, linksAfter, pagesBefore, pagesAfter]));
+await menuPanel.getByRole('button', { name: 'Save', exact: true }).click();
+await page.locator('.wb-toast', { hasText: 'Saved' }).waitFor({ timeout: 10000 });
+const afterMenu = (await api('/site')).json;
+const navPages = afterMenu.pages.filter((p) => p.show_in_nav && p.status === 'published').map((p) => p.title);
+check('saved: the links and the menu’s pages in their new order', afterMenu.settings.nav.menu[0].label === linksBefore[1] && navPages[0] === pagesBefore[1], JSON.stringify([afterMenu.settings.nav.menu.map((l) => l.label), navPages]));
+// Menu ⋯ → Take out of the menu: off the list at once, said in the toast,
+// Undo puts it back where it was; taken out again and saved, the page is
+// out of the site's menu and still published. Then back in, for what follows.
+{
+  const names = await pagesIn.locator('.wb-list__sum').allInnerTexts();
+  const outTitle = names.at(-1);
+  const outPage = afterMenu.pages.find((p) => p.title === outTitle && p.show_in_nav);
+  const takeOut = async () => {
+    await pagesIn.getByRole('button', { name: `More for ${outTitle}`, exact: true }).click();
+    await pagesIn.getByRole('button', { name: 'Take out of the menu' }).click();
+  };
+  await takeOut();
+  const gone = await pagesIn.locator('.wb-list__sum').allInnerTexts();
+  const said = await page.locator('.wb-toast').innerText().catch(() => '');
+  await page.locator('.wb-toast').getByRole('button', { name: 'Undo' }).click();
+  const back = await pagesIn.locator('.wb-list__sum').allInnerTexts();
+  check('Menu ⋯ → Take out of the menu: off the list at once, “… comes out of the menu when you save”, and Undo puts it back where it was',
+    Boolean(outPage) && JSON.stringify(gone) === JSON.stringify(names.slice(0, -1)) && said.includes(`${outTitle} comes out of the menu when you save`)
+      && JSON.stringify(back) === JSON.stringify(names), JSON.stringify({ outTitle, names, gone, said, back }));
+  await takeOut();
+  await menuPanel.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('.wb-toast', { hasText: 'Saved' }).waitFor({ timeout: 10000 });
+  const now = (await api('/site')).json.pages.find((p) => p.id === outPage?.id);
+  check('…taken out again and saved: out of the site’s menu, the page itself still published', now && now.show_in_nav === false && now.status === 'published', JSON.stringify(now && { show_in_nav: now.show_in_nav, status: now.status }));
+  if (outPage) await api('/actions/site.page.save', { id: outPage.id, show_in_nav: true });
+}
+// Who's behind the site, from the Overview's link.
+await page.goto(`${BASE}/admin/website/settings#wb-s-agent`, { waitUntil: 'domcontentloaded' });
+await page.locator('#wb-s-agent').waitFor({ state: 'visible', timeout: 10000 });
+check('the Overview’s link opens “Who’s behind the site” with the cursor in the field', await page.evaluate(() => document.activeElement?.id) === 'wb-s-agent');
+await page.fill('#wb-s-agent', 'Sam Example');
+await page.fill('#wb-s-agentc', '604-555-0101');
+await page.locator('#org').getByRole('button', { name: 'Save', exact: true }).click();
+await page.locator('.wb-toast', { hasText: 'Saved' }).waitFor({ timeout: 10000 });
+check('saved, with Undo in the toast', await page.locator('.wb-toast').getByRole('button', { name: 'Undo' }).isVisible().catch(() => false));
+await page.reload({ waitUntil: 'domcontentloaded' });
+await page.locator('.wb-panel').first().waitFor();
+check('reloaded: still there', await page.inputValue('#wb-s-agent') === 'Sam Example' && /Authorized by Sam Example/.test(await page.locator('#org .wb-panel__line').innerText()));
+// Undo on one panel keeps what is being typed in another: the Title bar and
+// the Menu keep their settings together, and an Undo puts back only its own.
+{
+  const nav0 = (await api('/site')).json.settings.nav;
+  await page.locator('#bar .wb-panel__toggle').click();
+  await page.fill('#wb-s-cta-label', `Give ${tag}`);
+  await page.locator('#bar').getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('.wb-toast', { hasText: 'Saved' }).waitFor({ timeout: 10000 });
+  const savedCta = (await api('/site')).json.settings.nav.cta?.label;
+  await page.locator('#menu .wb-panel__toggle').click();
+  if (!(await page.locator('#wb-s-menu-list-0-label').isVisible().catch(() => false))) await links.locator('.wb-list__toggle').first().click();
+  const typed = `Typed, not saved ${tag}`;
+  await page.fill('#wb-s-menu-list-0-label', typed);
+  await page.locator('.wb-toast').getByRole('button', { name: 'Undo' }).click();
+  await page.locator('.wb-toast', { hasText: 'Undone' }).waitFor({ timeout: 10000 });
+  const nav1 = (await api('/site')).json.settings.nav;
+  const menuNow = await page.inputValue('#wb-s-menu-list-0-label').catch(() => '');
+  check('Undo of a Title bar save: the button is back, and what was being typed in Menu is still there, not saved',
+    savedCta === `Give ${tag}` && (nav1.cta?.label || '') === (nav0.cta?.label || '') && await page.inputValue('#wb-s-cta-label') === (nav0.cta?.label || '')
+      && menuNow === typed && nav1.menu[0].label === nav0.menu[0].label
+      && await page.locator('#menu').getByRole('button', { name: 'Save', exact: true }).isEnabled(),
+    JSON.stringify({ savedCta, was: nav0.cta?.label, now: nav1.cta?.label, menuNow, menu0: nav1.menu[0].label }));
+  // Put the Menu back as it is saved (nothing left unsaved on the way out).
+  await page.fill('#wb-s-menu-list-0-label', nav0.menu[0].label);
+}
+await page.goto(`${BASE}/admin/website`, { waitUntil: 'domcontentloaded' });
+await page.locator('.wb-live').waitFor();
+check('Overview’s line is gone', (await page.locator('.wb-todo [data-todo="auth"]').count()) === 0);
+await shot('17-overview-after');
 
 // ── Nothing typed is lost to a slow answer (a phone on a slow connection) ──
 // Each answer below comes back 2.5 s after the server has done the work.
@@ -793,7 +1010,7 @@ await page.goto(`${BASE}/admin/website`, { waitUntil: 'domcontentloaded' });
 await page.locator('.wb-live').waitFor();
 await shot('11-overview-phone');
 await page.goto(`${BASE}/admin/website/theme`, { waitUntil: 'domcontentloaded' });
-await page.locator('.wb-sample').waitFor();
+await page.locator('.wb-theme__sample').waitFor();
 await shot('12-theme-phone');
 // The post on a phone: Write · See it.
 await page.goto(`${BASE}/admin/website/news/${report?.id}`, { waitUntil: 'domcontentloaded' });
@@ -803,7 +1020,7 @@ await page.getByRole('button', { name: 'See it', exact: true }).click();
 check('on a phone: a post’s Write · See it — See it shows the post as it will look', await page.locator('.wb-postpv__title').innerText() === `Sample rally report ${tag}` && !(await page.locator('#wb-p-title').isVisible()) && (await overflow()) <= 0);
 await shot('15b-post-see-phone', false);
 await page.goto(`${BASE}/admin/website/theme`, { waitUntil: 'domcontentloaded' });
-await page.locator('.wb-sample').waitFor();
+await page.locator('.wb-theme__sample').waitFor();
 
 // ── Theme: the website can follow the campaign's brand, and take its own look back ──
 // (This campaign's website has its own look, as Imagine Surrey's live one does.)
@@ -846,10 +1063,9 @@ await page.locator('.wb-sample').waitFor();
 
 // ── WebKit (2b): the same upload in Safari's engine stores three sizes under the cap ──
 {
-  const { webkit } = await import('playwright-core');
   let wk = null;
-  try { wk = await webkit.launch(); } catch { wk = null; }
-  if (!wk) check('WebKit: a picture uploaded in Safari’s engine stores three sizes, each at most 600 KB', false, 'Install Playwright webkit (npx playwright install webkit)');
+  try { wk = await launchWebkit(); } catch { wk = null; }
+  if (!wk) check('WebKit: a picture uploaded in Safari’s engine stores three sizes, each at most 600 KB', false, 'Install Playwright webkit (npx playwright-core install webkit)');
   else {
     const wctx = await wk.newContext({ storageState: await desk.storageState(), viewport: { width: 1360, height: 900 } });
     const wp = await wctx.newPage();

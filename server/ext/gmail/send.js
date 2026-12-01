@@ -70,6 +70,7 @@ export const REACH_WORDS = {
   suppressed: 'That address bounced or reported spam — check it under Edit',
   do_not_email: 'They asked not to be emailed',
   do_not_contact: 'They asked not to be contacted',
+  blocked: 'This address was kept as never contact when a record was deleted',
 };
 
 // ── One bare address, exactly ──

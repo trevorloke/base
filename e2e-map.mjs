@@ -1,6 +1,6 @@
 // A map people can see — browser suite for a list too big to load at once.
 // Its own server treats a few hundred made-up people as a city's worth
-// (STARBASE_MAP_ALL=40: asked for by the part of the map on screen; at most
+// (BASE_MAP_ALL=40: asked for by the part of the map on screen; at most
 // 60 people whole and 200 doors as dots in one view), so every way the map
 // draws a big list is reached with a small one:
 //   · the first view is the campaign's own list — two people filed in another
@@ -59,13 +59,18 @@
 //   (cd web && npm run build) && node e2e-map.mjs        (its own server on :4948, the stand-in lookup on :4949)
 //   ONLY=tiles,check node e2e-map.mjs                    just those parts: list · layout · tiles · turfs · placing · check · google · kept
 //   GOOGLE_PORT / GPORT                                  the stand-in Google and the Google server (default PORT+2, PORT+3)
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
 import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bothNames } from './shared/old-names.js';
+
+// The fixtures here are Imagine Surrey's, so the server runs as its production
+// does (render.yaml sets this brand); a brand set by hand is left as set.
+if (bothNames('BASE_BRAND').every((k) => process.env[k] === undefined)) process.env.BASE_BRAND = 'imagine-surrey';
 
 const PORT = Number(process.env.PORT) || 4948;
 const SHOTS = process.env.SHOTS || join(tmpdir(), 'basewin-map-shots');
@@ -102,19 +107,19 @@ await new Promise((resolve) => geocoder.listen(PORT + 1, '127.0.0.1', resolve));
 const server = spawn(process.execPath, ['server/index.js'], {
   cwd: fileURLToPath(new URL('.', import.meta.url)),
   env: {
-    ...process.env, STARBASE_OPEN_SIGNUP: '1', STARBASE_DATA: 'memory', PORT: String(PORT), GEOCODE_ON_SAVE: 'off',
-    STARBASE_JOBS: 'on', STARBASE_JOBS_EVERY_MS: '400', GEOCODER: 'bc', BC_GEOCODER_URL: `http://127.0.0.1:${PORT + 1}`,
+    ...process.env, BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory', PORT: String(PORT), GEOCODE_ON_SAVE: 'off',
+    BASE_JOBS: 'on', BASE_JOBS_EVERY_MS: '400', GEOCODER: 'bc', BC_GEOCODER_URL: `http://127.0.0.1:${PORT + 1}`,
     GEOCODE_BACKOFF_MS: '0', GEOCODE_RETRY_MS: '8000',
-    STARBASE_MAP_ALL: '40', STARBASE_MAP_VIEW: '60', STARBASE_MAP_DOTS: '200',
+    BASE_MAP_ALL: '40', BASE_MAP_VIEW: '60', BASE_MAP_DOTS: '200',
     // The Clean look (CARTO) is offered only with the campaign's key: this
     // suite's Clean, kept-streets and switch steps need it.
-    STARBASE_TILE_CARTO_KEY: 'test-key',
+    BASE_TILE_CARTO_KEY: 'test-key',
   },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 await new Promise((resolve, reject) => {
   const t = setTimeout(() => reject(new Error('server did not start')), 30000);
-  server.stdout.on('data', (b) => { if (/starbase on :/.test(String(b))) { clearTimeout(t); resolve(); } });
+  server.stdout.on('data', (b) => { if (/base\.win on :/.test(String(b))) { clearTimeout(t); resolve(); } });
   server.on('exit', (code) => reject(new Error(`server exited ${code}`)));
 });
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -123,10 +128,7 @@ let gServer = null; // the second server, with Google Maps on (the google part)
 // (With this on, the tile routes below also answer what a service worker
 // fetches — the part that checks a failed tile under one needs it.)
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 const tileSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#fafaf8"/><path d="M0 128H256M128 0V256" stroke="#e2e3e0" stroke-width="2"/></svg>';
 const EMAIL = `map+${Date.now().toString(36)}@example.org`;
@@ -609,7 +611,7 @@ try {
         tiles: el?.dataset.tiles || '', look: (document.querySelector('.map-page')?.className.match(/map-view--(\w+)/) || [])[1] || null,
         note: words('.map-tilenote'),
         loaded: el ? [...el.querySelectorAll('.leaflet-tile-pane img.leaflet-tile-loaded')].filter((i) => i.complete && i.naturalWidth > 0).length : 0,
-        ground: el ? getComputedStyle(el).backgroundColor : null, pick: localStorage.getItem('starbase:map:view'),
+        ground: el ? getComputedStyle(el).backgroundColor : null, pick: localStorage.getItem('base-win:map:view'),
       };
     }).catch(() => ({}));
     // Until fn(state) — and what the line under the count said on the way (the "switched" one goes after a few seconds).
@@ -664,16 +666,21 @@ try {
     check('…tapped: its streets come, and that look is their choice from now on', ts.look === 'muted' && ts.tiles === 'ok' && ts.loaded > 0 && !ts.note && ts.pick === 'muted', JSON.stringify(ts));
     // A look tapped whose streets then don't come (a flicker let the map's
     // one tile through, and one of the view's) is not their choice: back to the pick.
+    // In again, to streets Clean never drew here: back out at the zoom where
+    // its streets came before, the browser can hand the page those same
+    // pictures again without asking (more often on a busy machine, whose
+    // clean-up runs later), and Clean's streets did come — 30 of them with
+    // one let through.
     t.net.up.base = false;
     t.net.up.clean = 'asked';
-    await t.pg.click('.leaflet-control-zoom-out');
+    await t.pg.click('.leaflet-control-zoom-in');
     ts = await tilesUntil(t.pg, (s) => /Try Clean/.test(s.note || ''));
     t.net.through.clean = 1;
     await t.pg.click('.map-tilenote button:not(.map-tilenote__why)');
     await sleep(1500);
     ts = await tilesUntil(t.pg, (s) => s.look === 'muted' && /isn’t loading/.test(s.note || ''), 15000);
     check('a look tapped whose streets don’t come after all: back to their pick, which stays their choice',
-      ts.look === 'muted' && ts.pick === 'muted' && /isn’t loading/.test(ts.note || ''), JSON.stringify(ts));
+      ts.look === 'muted' && ts.pick === 'muted' && /isn’t loading/.test(ts.note || ''), JSON.stringify({ ...ts, asked: t.net.asked.clean }));
     await t.tctx.close();
 
     // Nothing at all after six seconds (a host that never answers): the same switch.
@@ -728,12 +735,26 @@ try {
     await t.tctx.close();
 
     // The map's own keys (Shift+arrow, 240 px a press): exact both ways.
+    // Each press moves the map exactly once. Leaflet ignores an arrow key
+    // while its last pan is still moving, so a press waits for the map to be
+    // still, then for the press to move it; a press that moved nothing is
+    // pressed again. (A dropped press left the map 240 px from where it
+    // should be: "back" was then not the streets kept.)
+    const bounds = (pg) => pg.evaluate(() => document.querySelector('.map-canvas').dataset.bounds);
+    const still = (pg) => pg.waitForFunction(() => !document.querySelector('.map-canvas .leaflet-pan-anim, .map-canvas .leaflet-zoom-anim'), null, { timeout: 10000 }).catch(() => {});
     const pan = async (pg, key, times) => {
       await pg.focus('.map-canvas');
       for (let i = 0; i < times; i += 1) {
-        const was = await pg.evaluate(() => document.querySelector('.map-canvas').dataset.bounds);
-        await pg.keyboard.press(`Shift+${key}`);
-        await pg.waitForFunction((b) => document.querySelector('.map-canvas').dataset.bounds !== b, was, { timeout: 3000 }).catch(() => {});
+        await still(pg);
+        const was = await bounds(pg);
+        for (let tries = 0; tries < 3; tries += 1) {
+          await pg.keyboard.press(`Shift+${key}`);
+          const moved = await pg.waitForFunction((b) => document.querySelector('.map-canvas').dataset.bounds !== b, was, { timeout: 10000 }).then(() => true, () => false);
+          if (moved) break;
+          await still(pg);
+          if ((await bounds(pg)) !== was) break;
+        }
+        await still(pg);
         await sleep(350);
       }
     };
@@ -748,7 +769,11 @@ try {
         else { navigator.serviceWorker.addEventListener('controllerchange', () => resolve(true)); setTimeout(() => resolve(Boolean(navigator.serviceWorker.controller)), 8000); }
       }))).catch(() => false);
       await k.pg.goto(`${BASE}/admin/map`, { waitUntil: 'domcontentloaded' });
-      // The street map's tiles on screen: how many, how many drawn, from where.
+      // The street map's tiles on screen: how many, how many drawn, from where;
+      // and where the map is (at), whether it has opened on the list (view),
+      // how many zoom levels' tiles are on screen (Leaflet keeps the last
+      // level's until the new one is in), how many have finished (drawn, or
+      // failed) and whether the map is moving.
       k.onScreen = () => k.pg.evaluate(() => {
         const el = document.querySelector('.map-canvas');
         const box = el.getBoundingClientRect();
@@ -757,17 +782,35 @@ try {
           return r.right > box.left + 1 && r.left < box.right - 1 && r.bottom > box.top + 1 && r.top < box.bottom - 1;
         });
         const drawn = vis.filter((i) => i.classList.contains('leaflet-tile-loaded') && i.complete && i.naturalWidth > 0);
-        return { n: vis.length, drawn: drawn.length, hosts: [...new Set(vis.map((i) => new URL(i.src).hostname.replace(/^[a-d]\./, '')))] };
+        return {
+          n: vis.length, drawn: drawn.length, hosts: [...new Set(vis.map((i) => new URL(i.src).hostname.replace(/^[a-d]\./, '')))],
+          at: el.dataset.bounds || '', view: el.dataset.view || '', levels: new Set(vis.map((i) => i.parentElement)).size,
+          done: vis.filter((i) => i.complete).length, moving: Boolean(el.querySelector('.leaflet-pan-anim, .leaflet-zoom-anim')),
+        };
       }).catch(() => ({}));
+      // The tiles on screen once they have settled: one level, the map still,
+      // every tile finished (and fn) — or, after ms, as they are.
+      k.settled = async (fn = () => true, ms = 10000) => {
+        const end = Date.now() + ms;
+        for (;;) {
+          const s = await k.onScreen();
+          if ((s.n > 0 && s.levels === 1 && !s.moving && s.done === s.n && fn(s)) || Date.now() > end) return s;
+          await sleep(150);
+        }
+      };
       // Screens away, into streets this browser never looked at, and back.
       k.pan = (key, times) => pan(k.pg, key, times);
-      k.kept = {};
-      for (let i = 0; i < 40 && !(k.kept.n >= 4 && k.kept.drawn === k.kept.n); i += 1) { await sleep(250); k.kept = await k.onScreen(); }
+      // The streets kept are the list's view: the map has opened on the list
+      // (its first fit), and every tile of that view is drawn. (Taken at the
+      // first 4 drawn tiles, this was at times the map's starting view, zoom
+      // 12, before the fit to the list at 13: "kept 30 against 25 back".)
+      k.kept = await k.settled((s) => Boolean(s.view) && s.n >= 4 && s.drawn === s.n, 15000);
       await sleep(2500); // (the worker keeps what came)
       return k;
     };
-    // Every street kept on screen drawn, from the kept look's provider.
-    const allKept = (kept, now) => kept.n >= 4 && now.n === kept.n && now.drawn === now.n && now.hosts.join() === 'basemaps.cartocdn.com';
+    // Every street kept on screen drawn, from the kept look's provider, with
+    // the map back where they were kept.
+    const allKept = (kept, now) => kept.n >= 4 && now.at === kept.at && now.n === kept.n && now.drawn === now.n && now.hosts.join() === 'basemaps.cartocdn.com';
 
     // Weak signal: the phone says it is online, but the tile hosts don't
     // answer. The street map the worker kept is the one to keep drawing — no
@@ -790,7 +833,7 @@ try {
     check('…the tap asks this street map again: still Clean, and nothing saved as their look', ts.look === 'clean' && ts.pick === null && /Try again/.test(ts.note || ''), JSON.stringify(ts));
     await t.pan('ArrowLeft', 15);
     await sleep(3000);
-    const back = await t.onScreen();
+    const back = await t.settled();
     ts = await tileState(t.pg);
     await t.pg.screenshot({ path: `${SHOTS}/8-weak-signal-back.png` });
     check('…back over the streets this browser kept, every tile on screen draws (the switch had thrown them away)',
@@ -799,7 +842,7 @@ try {
     await t.pan('ArrowRight', 1);
     await t.pan('ArrowLeft', 1);
     await sleep(2000);
-    const off = await t.onScreen();
+    const off = await t.settled();
     await t.pg.screenshot({ path: `${SHOTS}/8-weak-signal-offline.png` });
     check('…and with no signal at all, still every one', allKept(kept, off), JSON.stringify(off));
     await t.tctx.close();
@@ -821,7 +864,7 @@ try {
     await t.tctx.setOffline(true);
     await t.pan('ArrowLeft', 15);
     await sleep(2500);
-    const offF = await t.onScreen();
+    const offF = await t.settled();
     ts = await tileState(t.pg);
     await t.pg.screenshot({ path: `${SHOTS}/8-flicker-offline.png` });
     check('…no signal: their own pick is drawn, and every street this browser kept with it', ts.look === 'clean' && allKept(keptF, offF), JSON.stringify({ look: ts.look, kept: keptF, off: offF }));
@@ -835,7 +878,7 @@ try {
       ts.look === 'clean' && /Try again/.test(ts.note || '') && ts.pick === null, JSON.stringify(ts));
     await t.pan('ArrowDown', 15);
     await sleep(3000);
-    const backF = await t.onScreen();
+    const backF = await t.settled();
     await t.pg.screenshot({ path: `${SHOTS}/8-flicker-back.png` });
     check('…back over the streets this browser kept, every tile draws', allKept(keptF, backF), JSON.stringify({ kept: keptF, back: backF }));
     await t.tctx.close();
@@ -863,7 +906,7 @@ try {
       JSON.stringify({ part: { tiles: part.tiles, note: part.note }, ...ts, asked: t.net.asked }));
     await t.pan('ArrowLeft', 16);
     ts = await tilesUntil(t.pg, (s) => !s.note && s.tiles === 'ok', 15000);
-    const backG = await t.onScreen();
+    const backG = await t.settled();
     await t.pg.screenshot({ path: `${SHOTS}/8-never-answers-kept.png` });
     check('…back over the streets this browser kept (nothing answering still): every one drawn, and the note goes by itself',
       allKept(keptG, backG) && ts.look === 'clean' && ts.tiles === 'ok' && !ts.note && ts.pick === null, JSON.stringify({ kept: keptG, back: backG, look: ts.look, tiles: ts.tiles, note: ts.note }));
@@ -889,7 +932,7 @@ try {
     await t.pan('ArrowUp', 6);
     ts = await tilesUntil(t.pg, (s) => s.look === 'clean', 20000);
     await sleep(3000);
-    const backH = await t.onScreen();
+    const backH = await t.settled();
     ts = { ...ts, ...(await tileState(t.pg)) };
     await t.pg.screenshot({ path: `${SHOTS}/8-never-answers-back.png` });
     check('…after a switch by itself, the same there (a few tiles come, then nothing answers): back over the streets this browser kept, their pick again by itself, every tile drawn and no note',
@@ -1367,18 +1410,18 @@ try {
     gServer = spawn(process.execPath, ['server/index.js'], {
       cwd: fileURLToPath(new URL('.', import.meta.url)),
       env: {
-        ...process.env, STARBASE_OPEN_SIGNUP: '1', STARBASE_DATA: 'memory', PORT: String(GPORT), GEOCODE_ON_SAVE: 'off',
+        ...process.env, BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory', PORT: String(GPORT), GEOCODE_ON_SAVE: 'off',
         GOOGLE_MAPS_TILES: '1', GOOGLE_MAPS_SERVER_KEY: 'e2e-not-a-key', GOOGLE_MAPS_TILES_URL: `http://127.0.0.1:${GOOGLE_PORT}/v1`,
         GEOCODER: 'bc', BC_GEOCODER_URL: `http://127.0.0.1:${PORT + 1}`,
         // The free map behind Google: CARTO's, with the campaign's key.
-        STARBASE_TILE_CARTO_KEY: 'test-key',
+        BASE_TILE_CARTO_KEY: 'test-key',
       },
       stdio: ['ignore', 'pipe', 'inherit'],
     });
     gServer.on('exit', () => standInGoogle.close());
     await new Promise((resolve, reject) => {
       const t = setTimeout(() => reject(new Error('the Google server did not start')), 30000);
-      gServer.stdout.on('data', (b) => { if (/starbase on :/.test(String(b))) { clearTimeout(t); resolve(); } });
+      gServer.stdout.on('data', (b) => { if (/base\.win on :/.test(String(b))) { clearTimeout(t); resolve(); } });
     });
     const GB = `http://127.0.0.1:${GPORT}`;
     // Every context: the free map's tiles from a stand-in (the sandbox can't reach CARTO), counted.
@@ -1414,7 +1457,7 @@ try {
       const pg = await mc.newPage();
       pg.on('pageerror', (e) => errors.push(`[google ${name}] ${e.message}`));
       await pg.goto(`${GB}/admin`, { waitUntil: 'domcontentloaded' });
-      await pg.evaluate((v) => { if (v) localStorage.setItem('starbase:map:view', v); else localStorage.removeItem('starbase:map:view'); }, pick);
+      await pg.evaluate((v) => { if (v) localStorage.setItem('base-win:map:view', v); else localStorage.removeItem('base-win:map:view'); }, pick);
       await pg.goto(`${GB}/admin/map`, { waitUntil: 'domcontentloaded' });
       await pg.waitForFunction(() => document.querySelector('.map-canvas')?.dataset.tiles === 'ok', null, { timeout: 15000 }).catch(() => {});
       await sleep(800);

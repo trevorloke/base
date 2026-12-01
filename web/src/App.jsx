@@ -1,24 +1,26 @@
 // Routes + auth gate, for two apps (mode.js):
-//   field  (/)        Today · Map · Calls · Shifts · ImagineU — a volunteer's
+//   field  (/)        Today · Map · Calls · Shifts · Training — a volunteer's
 //                     screens, for every role (a manager sees them as a
 //                     volunteer would). A desk address typed here goes to
 //                     the admin.
 //   admin  (/admin/…) the desk: everything, for desk roles and volunteers
 //                     given an area; a plain volunteer is told it's not theirs.
+// Both answer /whats-new (what changed in each release) to anyone, signed in or not.
 // Real URLs are the point: every screen, form-open state, selected door, and
 // preselected donor lives in the address bar. Screens past Today load on
 // demand — the map (Leaflet) is the heaviest and phones in the field
 // shouldn't pay for it until they open it.
 // Desk-only screens sit under one area guard: someone without the area lands
 // back on Today (the server refuses their data anyway).
-import { lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, Outlet, useOutletContext, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet, noAnswer } from './api.js';
 import Shell, { isDesk, hasArea } from './Shell.jsx';
 import { ADMIN_BASE, fieldView, landing, mayAdmin } from './mode.js';
 import { takeSignin } from './components/google.js';
-import Login from './pages/Login.jsx';
+import { BRAND, hasFeature } from './brand.js';
+import Login, { forgetDemoJump } from './pages/Login.jsx';
 import Forgot from './pages/Forgot.jsx';
 import Enter from './pages/Enter.jsx';
 import Reset from './pages/Reset.jsx';
@@ -26,7 +28,7 @@ import Signup from './pages/Signup.jsx';
 import Today from './pages/Today.jsx';
 const MapPage = lazy(() => import('./pages/Map.jsx'));
 const TextingInbox = lazy(() => import('./pages/TextingInbox.jsx'));
-const ImagineU = lazy(() => import('./pages/ImagineU.jsx'));
+const Training = lazy(() => import('./pages/Training.jsx'));
 const Banks = lazy(() => import('./pages/Banks.jsx'));
 const Lists = lazy(() => import('./pages/Lists.jsx'));
 const Reports = lazy(() => import('./pages/Reports.jsx'));
@@ -99,6 +101,25 @@ import Join from './pages/Join.jsx';
 import { TwoStepRequired } from './components/TwoStep.jsx';
 import AuthPage from './components/AuthPage.jsx';
 const Profile = lazy(() => import('./pages/Profile.jsx'));
+// The group calendar (ext/groupcal): every role, in both apps.
+const Calendar = lazy(() => import('./pages/Calendar.jsx'));
+// What changed, release by release: the page the version line links to
+// (components/Fineprint.jsx). Outside the sign-in gate in both apps, so it
+// reads the same signed in, signed out and with no signal.
+const WhatsNewPage = lazy(() => import('./pages/WhatsNewPage.jsx'));
+import ScreenBoundary from './components/ScreenBoundary.jsx';
+const whatsNew = (
+  <ScreenBoundary>
+    <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
+      <WhatsNewPage />
+    </Suspense>
+  </ScreenBoundary>
+);
+// /whats-new, /whats-new/<release> and /whats-new/next (the unreleased list, off production).
+const whatsNewRoutes = () => [
+  <Route key="whats-new" path="/whats-new" element={whatsNew} />,
+  <Route key="whats-new/:id" path="/whats-new/:id" element={whatsNew} />,
+];
 
 // No answer from the server (wifi with no internet, a restart) is not a
 // sign-out: the app opens as who signed in here (main.jsx), on the copies
@@ -115,6 +136,10 @@ function RequireAuth({ mode }) {
     staleTime: 60_000,
     refetchInterval: askAgain,
   });
+  // Signed in: the demo's jump worked, so a later sign-out (the demo made
+  // again) jumps straight back in (pages/Login.jsx).
+  const signedInAs = me.data?.user?.id;
+  useEffect(() => { if (signedInAs) forgetDemoJump(); }, [signedInAs]);
   if (me.isLoading) return null;
   if (me.isError && !(noAnswer(me.error) && me.data)) return <Navigate to="/login" replace />;
   // Back from signing in with Google (which returns to the app it started
@@ -178,6 +203,27 @@ const ROUTE_AREA = [
   // Managers only, as GET /api/dashboard.
   [/^\/activity(\/|$)/, 'admin'],
 ];
+// Training is at /training. A campaign whose server names an older address
+// for it (BRAND.learnAliases, written into the page) keeps that one opening:
+// here for a phone whose kept page answers without asking the server, which
+// sends the same addresses on itself. Most campaigns have none.
+function OldTraining({ from }) {
+  const { pathname, search } = useLocation();
+  return <Navigate to={`/training${pathname.startsWith(from) ? pathname.slice(from.length) : ''}${search}`} replace />;
+}
+const oldTrainingRoutes = () => BRAND.learnAliases.filter((p) => p !== '/training').flatMap((old) => [
+  <Route key={old} path={old} element={<OldTraining from={old} />} />,
+  <Route key={`${old}/*`} path={`${old}/*`} element={<OldTraining from={old} />} />,
+]);
+
+// The paper membership form: only for a campaign that has a membership
+// (what its sign-in says); anyone else goes to People.
+function MembershipOnly() {
+  const ctx = useOutletContext();
+  if (!hasFeature(ctx?.me, 'membership')) return <Navigate to="/people" replace />;
+  return <MembershipForm />;
+}
+
 function DeskOnly() {
   const ctx = useOutletContext();
   const { pathname } = useLocation();
@@ -196,6 +242,7 @@ export default function App({ mode = 'field' }) {
         <Route path="/join/:token" element={<Join mode={mode} />} />
         <Route path="/forgot" element={<Forgot />} />
         <Route path="/reset" element={<Reset mode={mode} />} />
+        {whatsNewRoutes()}
         <Route element={<RequireAuth mode={mode} />}>
           <Route path="/" element={<Today />} />
           <Route path="/map" element={<MapPage />} />
@@ -223,14 +270,16 @@ export default function App({ mode = 'field' }) {
           <Route path="/share" element={<Share />} />
           <Route path="/call-time" element={<CallTime />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/calendar" element={<Calendar />} />
           {/* Letters to the editor and op-eds: the writer's own. */}
           <Route path="/letters" element={<Letters />} />
           <Route path="/letters/new" element={<Letters view="new" />} />
           <Route path="/letters/:id" element={<Letters view="one" />} />
         <Route path="/mainstreet" element={<Mainstreet />} />
           <Route path="/mainstreet" element={<Mainstreet />} />
-          <Route path="/imagineu" element={<ImagineU />} />
-          <Route path="/imagineu/:id" element={<ImagineU />} />
+          <Route path="/training" element={<Training />} />
+          <Route path="/training/:id" element={<Training />} />
+          {oldTrainingRoutes()}
           <Route path="/banks" element={<Banks />} />
           <Route path="/banks/:id" element={<Banks />} />
           <Route path="/vote-info" element={<VoteInfo />} />
@@ -250,6 +299,7 @@ export default function App({ mode = 'field' }) {
       <Route path="/reset" element={<Reset mode={mode} />} />
       {/* base.win support, from the control centre (desk only). */}
       <Route path="/enter" element={<Enter />} />
+      {whatsNewRoutes()}
       <Route element={<RequireAuth mode={mode} />}>
         <Route path="/" element={<Today />} />
         <Route path="/map" element={<MapPage />} />
@@ -269,11 +319,13 @@ export default function App({ mode = 'field' }) {
         <Route path="/share" element={<Share />} />
         <Route path="/call-time" element={<CallTime />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/calendar" element={<Calendar />} />
         <Route path="/letters" element={<Letters />} />
         <Route path="/letters/new" element={<Letters view="new" />} />
         <Route path="/letters/:id" element={<Letters view="one" />} />
-        <Route path="/imagineu" element={<ImagineU />} />
-        <Route path="/imagineu/:id" element={<ImagineU />} />
+        <Route path="/training" element={<Training />} />
+        <Route path="/training/:id" element={<Training />} />
+        {oldTrainingRoutes()}
         <Route path="/banks" element={<Banks />} />
         <Route path="/banks/:id" element={<Banks />} />
         <Route path="/vote-info" element={<VoteInfo />} />
@@ -313,7 +365,7 @@ export default function App({ mode = 'field' }) {
           <Route path="/surveys" element={<Surveys />} />
           <Route path="/scripts" element={<Scripts />} />
           <Route path="/people/duplicates" element={<Duplicates />} />
-          <Route path="/people/membership-form" element={<MembershipForm />} />
+          <Route path="/people/membership-form" element={<MembershipOnly />} />
           <Route path="/data" element={<DataPage />} />
           <Route path="/money/stewardship" element={<Stewardship />} />
           {/* Gifts made in another tool, from its file — and those that need a donor. */}

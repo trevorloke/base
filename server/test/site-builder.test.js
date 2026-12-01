@@ -5,8 +5,8 @@
 // the theme's readable-colour "Fix it".
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkModules, MODULES } from '@starbase/shared/site/catalogue';
-import { PAIRS, SKINS, contrast, checkTheme } from '@starbase/shared/site/theme';
+import { checkModules, MODULES } from '@base-win/shared/site/catalogue';
+import { PAIRS, SKINS, contrast, checkTheme } from '@base-win/shared/site/theme';
 
 const B = await import('../../web/src/components/site/builder.js');
 const C = await import('../../web/src/components/site/colors.js');
@@ -98,9 +98,12 @@ test('a section’s row words, the catalogue by category, links and addresses', 
   assert.equal(B.summaryOf({ kind: 'petition', props: { campaign: 'c1' } }, { campaigns: [{ id: 'c1', title: 'Get SkyTrain to South Surrey' }] }), 'Get SkyTrain to South Surrey');
   assert.equal(B.summaryOf({ kind: 'petition', props: { campaign: '' } }), 'No petition picked yet');
   assert.equal(B.summaryOf({ kind: 'hero', props: { titlePrefix: 'Fighting for', words: ['Surrey', 'transit'] } }), 'Fighting for Surrey');
-  const g = B.groups();
+  // Imagine Surrey's builder (a campaign with a membership): every section.
+  const g = B.groups({ membership: true });
   assert.deepEqual(g.map((x) => x.key), ['basics', 'actions', 'live', 'org']);
   assert.equal(g.reduce((n, x) => n + x.modules.length, 0), MODULES.length, 'every module in one group');
+  // Any other campaign's: the same, without "Become a member".
+  assert.deepEqual(B.groups({ membership: false }).flatMap((x) => x.modules).map((m) => m.kind), MODULES.map((m) => m.kind).filter((k) => k !== 'join'));
   assert.equal(B.tidyLink('imaginesurrey.ca/donate'), 'https://imaginesurrey.ca/donate');
   assert.equal(B.tidyLink('www.example.org'), 'https://www.example.org');
   assert.equal(B.tidyLink('donate'), '/donate');

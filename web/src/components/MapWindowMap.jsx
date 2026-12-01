@@ -17,17 +17,18 @@ import { useQuery } from '@tanstack/react-query';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { apiGet } from '../api.js';
-import { bandOf } from '@starbase/shared/scale';
+import { bandOf } from '@base-win/shared/scale';
 import { phoneCopy, useKeepCopy } from './OfflineCache.js';
 import { useOnline } from './NoSignal.jsx';
-import { DEFAULT_TILES, SURREY, safeAttribution } from './tiles.js';
+import { DEFAULT_TILES, homeStart, homeView, openHome, safeAttribution } from './tiles.js';
 import { MARK, TILE_WAIT_MS, css, frontTiles, tileHealth, tileHost, turfColor } from '../pages/mapView.js';
 import { MY_DOORS, readViewPref, tellServiceWorker, useBandTurfs } from '../pages/mapQueries.js';
 import { askNotice } from '../pages/tileProbe.js';
+import { removeMap } from './mapGone.js';
+import { doorKey } from '@base-win/shared/units';
 
 const FIVE_MIN = 5 * 60_000;
 const EMPTY = [];
-const norm = (s) => String(s || '').trim().toLowerCase();
 // A tile address as the map fills it ({r}: @2x on a sharp screen).
 const drawnAs = (url) => String(url).replace(/\{r\}/g, L.Browser.retina ? '@2x' : '');
 const ring = (poly) => (Array.isArray(poly) ? poly.map(([a, b]) => [Number(a), Number(b)]).filter((p) => p.every(Number.isFinite)) : []);
@@ -38,7 +39,8 @@ function doorsOf(persons) {
   const byKey = new Map();
   for (const p of persons) {
     if (p.lat == null || p.lng == null) continue;
-    const key = p.address ? `${norm(p.address)}|${norm(p.unit)}` : `@${Number(p.lat).toFixed(5)},${Number(p.lng).toFixed(5)}`;
+    // (The one door key, as the Map's: shared/units.js doorKey.)
+    const key = doorKey(p, { none: (x) => `@${Number(x.lat).toFixed(5)},${Number(x.lng).toFixed(5)}` });
     const d = byKey.get(key) || { lat: Number(p.lat), lng: Number(p.lng), bands: new Set() };
     d.bands.add(bandOf(p.rating) || 'unrated');
     byKey.set(key, d);
@@ -82,7 +84,7 @@ export default function MapWindowMap({ me, band, turfId }) {
     const el = boxRef.current;
     if (!el) return undefined;
     const map = L.map(el, {
-      center: SURREY, zoom: 12, zoomSnap: 1, // whole zooms: no hairline seams between tiles
+      ...homeStart(homeView(me)), zoomSnap: 1, // whole zooms: no hairline seams between tiles
       zoomControl: false, attributionControl: false,
       dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, tap: false,
     });
@@ -91,11 +93,12 @@ export default function MapWindowMap({ me, band, turfId }) {
     // Leaflet measures 0 × 0 while the box is opening: measured again on
     // every change of size, and framed again.
     let ro = null;
+    let gone = false;
     if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => { map.invalidateSize(); fitRef.current(); });
+      ro = new ResizeObserver(() => { if (gone) return; map.invalidateSize(); fitRef.current(); });
       ro.observe(el);
     }
-    return () => { ro?.disconnect(); map.remove(); mapRef.current = null; layersRef.current = null; };
+    return () => { gone = true; ro?.disconnect(); fitRef.current = () => {}; removeMap(map); mapRef.current = null; layersRef.current = null; };
   }, []);
 
   // What it draws, and where it looks (before the street map below, so
@@ -125,7 +128,7 @@ export default function MapWindowMap({ me, band, turfId }) {
     const frame = tr.length >= 3 ? [...tr, ...pts]
       : [...doors.map((d) => [d.lat, d.lng]), ...outlines.flatMap((t) => ring(t.polygon))];
     fitRef.current = () => {
-      if (!frame.length) { map.setView(SURREY, 12, { animate: false }); return; }
+      if (!frame.length) { openHome(map, homeView(me)); return; }
       // "Open the map" sits over the bottom-right corner (48 px and its
       // gap): frame the doors above it, so none hides under the button.
       map.fitBounds(L.latLngBounds(frame), { paddingTopLeft: [24, 24], paddingBottomRight: [24, 64], maxZoom: 17, animate: false });

@@ -40,12 +40,18 @@
 // Stand-in tiles answer every tile host (the sandbox reaches none).
 //
 //   (cd web && npm run build) && SHOTS=/tmp/home node e2e-home.mjs   servers on :5420, :5421, :5422
+//   PORT_FROM=<n>   its servers on n…n+2 in place of :5420–:5422
 //   ONLY=root,email,basepath                                           just those parts
-import { chromium } from 'playwright-core';
+import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import { bothNames } from './shared/old-names.js';
 
-const SHOTS = process.env.SHOTS || '/tmp/starbase-home';
+// The fixtures here are Imagine Surrey's, so the server runs as its production
+// does (render.yaml sets this brand); a brand set by hand is left as set.
+if (bothNames('BASE_BRAND').every((k) => process.env[k] === undefined)) process.env.BASE_BRAND = 'imagine-surrey';
+
+const SHOTS = process.env.SHOTS || '/tmp/base-win-home';
 mkdirSync(SHOTS, { recursive: true });
 const ONLY = new Set((process.env.ONLY || '').split(',').filter(Boolean));
 const want = (part) => !ONLY.size || ONLY.has(part);
@@ -60,15 +66,20 @@ const num = (n) => Math.round(Number(n) || 0).toLocaleString('en-CA');
 const WIDE = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 
+// Its three servers' ports: :5420–:5422, or from PORT_FROM (another run's
+// servers on the usual ports are left alone).
+const PORT_FROM = Number(process.env.PORT_FROM) || 5420;
+const at = (port) => PORT_FROM + (port - 5420);
 const procs = [];
-const start = (port, env = {}) => new Promise((resolve, reject) => {
+const start = (usual, env = {}) => new Promise((resolve, reject) => {
+  const port = at(usual);
   const p = spawn(process.execPath, ['server/index.js'], {
-    env: { ...process.env, STARBASE_OPEN_SIGNUP: '1', STARBASE_DATA: 'memory', PORT: String(port), STARBASE_JOBS: 'off', GEOCODER: 'off', GEOCODE_ON_SAVE: 'off', ...env },
+    env: { ...process.env, BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory', PORT: String(port), BASE_JOBS: 'off', GEOCODER: 'off', GEOCODE_ON_SAVE: 'off', ...env },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   procs.push(p);
   const t = setTimeout(() => reject(new Error(`server :${port} did not start`)), 30000);
-  p.stdout.on('data', (b) => { if (/starbase on :/.test(String(b))) { clearTimeout(t); resolve(); } });
+  p.stdout.on('data', (b) => { if (/base\.win on :/.test(String(b))) { clearTimeout(t); resolve(); } });
   p.on('exit', (code) => reject(new Error(`server :${port} exited ${code}`)));
 });
 process.on('exit', () => { for (const p of procs) p.kill(); });
@@ -82,14 +93,12 @@ const tiles = (ctx) => ctx.route(/\/(\d+)\/(\d+)\/(\d+)(@2x)?\.png(\?.*)?$/, (ro
 
 // Tiles the service worker fetches go through the stand-in too.
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
-const browser = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const browser = await launchChromium();
 const errors = [];
 
 // One campaign on one server: its manager's page and helpers.
-const campaign = async (port, basePath = '') => {
+const campaign = async (usual, basePath = '') => {
+  const port = at(usual);
   const FIELD = basePath ? `http://127.0.0.1:${port}${basePath}/field` : `http://127.0.0.1:${port}`;
   const ADMIN = basePath ? `http://127.0.0.1:${port}${basePath}/desk` : `${FIELD}/admin`;
   const open = async (who, viewport = WIDE) => {
