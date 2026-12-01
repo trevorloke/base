@@ -162,7 +162,9 @@ try {
   check('demo: with no sign-in, a sample’s website is not found', (await get(demo, '/site/')).status === 404);
 
   // ── 2. Open my sample ──
-  check('one sample is made ahead of visitors', await until(async () => (await get(demo, '/api/health')).json?.campaignMade === true), demo.log.slice(-300));
+  // Made ahead means filled and ready to hand out (the pool's count), not only begun.
+  const pooledNow = async () => (await fetch(`${demo.at}/api/demo/stats`, { headers: { authorization: `Bearer ${DEMO.DEMO_STATS_KEY}` } }).then((r) => r.json()).catch(() => ({}))).pooled;
+  check('one sample is made ahead of visitors', await until(async () => (await pooledNow()) >= 1), demo.log.slice(-300));
   const made = await openSample(wide);
   check('Open my sample: handed over at once (it was made ahead)', made.status === 201 && made.json?.ready === true && made.json?.start === '/admin/' && made.ms < 3000, `${made.status} in ${made.ms} ms ${JSON.stringify(made.json).slice(0, 160)}`);
   const left = (new Date(made.json?.endsAt).getTime() - Date.now()) / 3_600_000;

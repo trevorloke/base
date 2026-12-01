@@ -294,15 +294,17 @@ const claim = async (db, kind, place) => {
   )).rows[0] || null;
 };
 
-// How many samples are alive, and how many visitors started one this hour.
+// How many samples are alive, how many visitors started one this hour, and
+// how many are made ahead and ready to hand out (pooled).
 export const liveNow = async (db) => {
   const r = (await db.query(
     `select count(*) filter (where state <> 'failed') as live,
             count(*) filter (where started_at > $1) as hour,
-            min(started_at) filter (where state = 'ready') as oldest
-       from demo_sandboxes`, [new Date(now() - 3_600_000)],
+            min(started_at) filter (where state = 'ready') as oldest,
+            count(*) filter (where state = 'pooled' and made_at > $2) as pooled
+       from demo_sandboxes`, [new Date(now() - 3_600_000), new Date(now() - demoCaps().pooledHours * 3_600_000)],
   )).rows[0];
-  return { live: Number(r.live), madeThisHour: Number(r.hour), oldest: r.oldest ? new Date(r.oldest).toISOString() : null };
+  return { live: Number(r.live), madeThisHour: Number(r.hour), oldest: r.oldest ? new Date(r.oldest).toISOString() : null, pooled: Number(r.pooled) };
 };
 
 const signIn = async (db, row, userId) => {

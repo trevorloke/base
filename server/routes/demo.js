@@ -134,7 +134,7 @@ app.get('/stats', async (c) => {
   )).rows.map((r) => ({ ...r, day: new Date(r.day).toISOString().slice(0, 10) }));
   const live = await liveNow(db);
   const caps = demoCaps();
-  return c.json({ days, counts: rows, live: live.live, madeThisHour: live.madeThisHour, oldest: live.oldest, maxLive: caps.maxLive, share: liveShare(live.live), hours: caps.hours });
+  return c.json({ days, counts: rows, live: live.live, pooled: live.pooled, madeThisHour: live.madeThisHour, oldest: live.oldest, maxLive: caps.maxLive, share: liveShare(live.live), hours: caps.hours });
 });
 
 // Anything else under /api/demo is nothing.

@@ -382,11 +382,21 @@ test('the counts for base.win’s control centre: read only with the key, number
   assert.equal((await ask()).status, 404);
   assert.equal((await ask('x'.repeat(40))).status, 404);
   const got = await (await ask('k'.repeat(40))).json();
-  assert.deepEqual(Object.keys(got).sort(), ['counts', 'days', 'hours', 'live', 'madeThisHour', 'maxLive', 'oldest', 'share']);
+  assert.deepEqual(Object.keys(got).sort(), ['counts', 'days', 'hours', 'live', 'madeThisHour', 'maxLive', 'oldest', 'pooled', 'share']);
   assert.equal(got.live, 1);
+  assert.equal(got.pooled, 0, 'none made ahead yet');
   assert.equal(got.maxLive, 300);
   assert.deepEqual(got.counts.map((r) => [r.kind, r.place, r.country, r.what, r.n]), [['political', 'vancouver', 'CA', 'made', 1]]);
   assert.match(got.counts[0].day, /^\d{4}-\d\d-\d\d$/);
+  // How many are made ahead and ready to hand out: one still being made is not.
+  process.env.DEMO_POOL = '1';
+  assert.equal(await refillPool(db, quiet), 1);
+  process.env.DEMO_POOL = '0';
+  const pooled = await (await ask('k'.repeat(40))).json();
+  assert.equal(pooled.pooled, 1);
+  assert.equal(pooled.live, 2);
+  await db.query("update demo_sandboxes set state = 'making' where state = 'pooled'");
+  assert.equal((await (await ask('k'.repeat(40))).json()).pooled, 0);
 });
 
 test('the pack a sample answers with holds its kind and place, and a campaign that is no sample has none', () => {
