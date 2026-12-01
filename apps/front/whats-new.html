@@ -107,6 +107,9 @@
   .notes .when { color: var(--muted); margin: 0 0 16px; font-size: 15px; }
   .notes h3 { font-family: var(--display); font-size: 17px; margin: 20px 0 6px; }
   .notes h4, .notes h5, .notes h6 { font-family: var(--display); font-size: 16px; margin: 16px 0 6px; }
+  .notes .words h3 { font-size: 20px; margin-top: 28px; }
+  .notes .words h4 { font-size: 17px; margin-top: 22px; }
+  .notes .words h5 { font-size: 15px; }
   .notes ul { margin: 0 0 12px; padding-left: 22px; }
   .notes li { margin: 0 0 6px; }
   .notes .off { color: var(--muted); }
@@ -129,22 +132,43 @@
     <p class="when"><time datetime="2026-12-04">Dec 4, 2026</time></p>
     <h3>Fixed</h3>
     <ul>
-      <li>An address that unsubscribes by link stays off that list.</li>
-      <li>A typed map area opens at a zoom that fits it.</li>
-      <li>A Path to win election day reaches the calendars you linked.</li>
-      <li>Team sends an invite&#39;s email only after the invite is saved.</li>
-      <li>Theme&#39;s preview no longer shows an empty picture box.</li>
+      <li>Path to win&#39;s election day reaches connected Google Calendars when GOTV has no day.</li>
+      <li>At a house on the map, a door reads Done once a No answer uses its last try.</li>
+      <li>A text&#39;s length limit counts the Authorized by line and the STOP line sent with it.</li>
+      <li>Today counts a test email sent without the Authorized by line.</li>
+      <li>Theme&#39;s preview no longer shows the builder&#39;s empty picture box.</li>
+      <li>Team saves an invite before its email goes, so slow mail never holds the save.</li>
+      <li>A campaign set up with a typed map area opens its maps at a zoom that fits it.</li>
     </ul>
     <h3>Changed</h3>
     <ul>
-      <li>Subscribers shows people who left a list.</li>
+      <li>A house&#39;s suites read &quot;Suite B&quot;, not &quot;Unit B&quot;, on more lists, reports and downloads.</li>
+      <li>Subscribers shows people who unsubscribe by link without ever being on your list.</li>
     </ul>
     <h3>Next week</h3>
     <ul>
-      <li>STOP and other opt-out words in 17 languages are honoured.</li>
+      <li>Texts: STOP and other opt-out words in 17 languages are honoured.</li>
     </ul>
     <div class="words">
-<p>This week is mostly fixes. One thing reads differently: Subscribers now<br>shows the people who left a list as well as those on it, so you can see who<br>unsubscribed and when. Nothing new needs turning on.</p>
+<h3>Release of Friday, December 4, 2026</h3>
+<p>Two changes and seven fixes. Both changes take effect when the release goes out on Friday. There is nothing to turn on, and nothing you have saved is altered.</p>
+<h4>Changes</h4>
+<h5>A house&#39;s suites read &quot;Suite B&quot;</h5>
+<p>A house with more than one door (a main door and a basement suite, or doors lettered A and B) has suites, not units. People, search and a person&#39;s profile already write it that way: &quot;Suite B · 120 Main St&quot;. From this release the same words appear in these places, which said &quot;Unit B&quot; until now:</p>
+<ul><li>Duplicates</li><li>Requests from the doors</li><li>People you know (your address book)</li><li>Gifts that need a donor</li><li>the map: the list of people not on the map yet, and the line that says whose home you are placing</li><li>the reports &quot;Moved — needs an address&quot; and &quot;Interested in being a candidate&quot;, and the report Members where a campaign has memberships: each one&#39;s address column</li><li>a survey&#39;s &quot;Download for a spreadsheet&quot;: the Address column now holds the door as the screens write it (&quot;Unit 4 · 120 Main St&quot;, or &quot;Suite B · 120 Main St&quot; at a house), where it held &quot;4 – 120 Main St&quot;</li></ul>
+<p>In the same places, the main door of such a house now reads &quot;Main · 120 Main St&quot;, where it showed the address alone. If you use the address column of one of these reports or of the survey download in a mail merge, check it once after Friday.</p>
+<p>On the map, the card for a house&#39;s main door is now headed &quot;Main · 120 Main St&quot;. It showed the address alone.</p>
+<p>An apartment building is unchanged: its doors still read &quot;Unit 1203&quot;. Only the words on screen and in downloads change. No address on file is rewritten.</p>
+<h5>Subscribers: who is held off the list, and the monthly counts</h5>
+<p>Two things change, on two screens.</p>
+<ul><li><strong>Someone who was never on your newsletter list and clicks unsubscribe in one of your emails is now held off the list.</strong> They appear under Outreach → Email → More → Subscribers as unsubscribed. If the same address is imported or added later, it gets no list email. Only that person&#39;s own sign-up puts them back. Until now they were marked do-not-email on their record and did not appear under Subscribers. The unsubscribed count there rises as this happens, not all at once: unsubscribes made before this release stay as they were.</li><li><strong>On Reports, under &quot;More: numbers and exports&quot;, the table &quot;Newsletter list, by month&quot; counts only people who really joined or left.</strong> An opt-out sent from your website by someone who was never on the list used to add one to Joined and one to Left for that month. It no longer does, so past months&#39; Joined and Left numbers can go down. Nobody was added to or removed from your list by this. The totals above the tables, on the line that ends in &quot;left&quot;, are a different count and are not changed: &quot;left&quot; there is everyone who is unsubscribed now, people held off the list included. It rises with each of them and need not match the table.</li></ul>
+<h4>Fixes</h4>
+<ul><li><strong>Google Calendar.</strong> When Path to win has the election day and GOTV has none of its own, the day now reaches everyone&#39;s connected Google Calendar. It did not reach Google before.</li><li><strong>The house card on the map.</strong> A No answer logged from your phone that uses the round&#39;s last try for someone at that door now reads Done at once. It read Try again until the next refresh.</li><li><strong>Text length.</strong> A text is 1,000 characters at most. The limit now counts the &quot;Authorized by&quot; line, when you have filled it in, and the STOP line that goes on the end, as the composer&#39;s own count already did. A text that is too long with those lines is refused with a message that says so.</li><li><strong>Today.</strong> A test email that someone chose to send without the &quot;Authorized by&quot; line, after the date the line is needed from, is now counted on Today in its own row.</li><li><strong>Website → Theme.</strong> The preview shows what visitors see. It no longer shows the builder&#39;s empty picture box, or the builder&#39;s &quot;choose&quot; words where a petition is missing.</li><li><strong>Team.</strong> An invite is saved first and its email goes out after, so a slow mail service can no longer hold up the save. The screen still says whether the email went.</li><li><strong>Maps.</strong> For a campaign whose map area was typed in at setup, maps open at a zoom that fits the whole area, where they always opened at the same zoom. A campaign that came with its own map opens as before.</li></ul>
+<h4>Next week</h4>
+<p><strong>Texts: STOP and other opt-out words in 17 languages are honoured.</strong> A reply that means &quot;stop&quot; in any of those languages opts the number out, as STOP does today. This is next week&#39;s change. It takes effect at the release on Friday, December 11.</p>
+<p>From now on a change to something you already use is announced here, under &quot;Next week&quot;, the week before it happens.</p>
+<h4>Behind the scenes</h4>
+<p>From this release, every release runs on a staging copy for a full day, with automatic checks in a real browser, before it reaches a campaign.</p>
     </div>
   </article>
 </main>

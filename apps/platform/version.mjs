@@ -12,7 +12,7 @@
 // The line is on every page (pages/layout.mjs). "What changed" is a link
 // only when signed in: /whats-new sits behind the sign-in like every other
 // page, so the control centre gains no open route.
-import { dateWords, idLabel, lineOf, versionOf } from '../../shared/version.js';
+import { dateWords, dayIn, idLabel, lineOf, versionOf } from '../../shared/version.js';
 import { running } from '../../server/lib/running.js';
 import { SHARED, readHeld } from '../../server/lib/notes-held.js';
 import { cfg } from './config.mjs';
@@ -34,22 +34,26 @@ export const opsVersion = (settings = cfg()) => {
   return { ...versionOf({ env: opsPlace(settings), commit, startedAt, whatsnew, next }), sha };
 };
 
-// Today on the owner's calendar (Vancouver): a release candidate says "not
-// yet" until its release day.
-const todayHere = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+// The owner's calendar (Vancouver). Today on it: a release candidate says
+// "not yet" until its release day. "Since" is a day on it too: a copy
+// started at 5 pm there started that day, not the next (the UTC day).
+const HERE = 'America/Vancouver';
+const todayHere = () => dayIn(new Date().toISOString(), HERE);
 
-const PLACE = { staging: 'Staging', demo: 'Demo', local: 'Local' };
+const PLACE = { staging: 'Staging', local: 'Local' };
 const WHEN = { updated: 'Updated', due: 'Not yet released: release day', day: 'Release day' };
 // The line in words: parts (each { text } or { text, date } or the link),
 // the whole as plain text, and where its link goes.
 export const lineWords = (v, today = todayHere()) => {
-  const line = lineOf(v, today);
+  const line = lineOf(v, today, HERE);
   const parts = [{ text: 'base.win control centre' }];
   if (line.place) parts.push({ text: PLACE[line.place] });
   if (line.version) parts.push({ text: `Version ${line.version.label}${line.version.commit ? ` (${line.version.commit})` : ''}` });
   else if (line.build) parts.push({ text: `Build ${line.build}` });
   if (line.link?.to === 'next') parts.push({ text: 'Not yet released' });
-  if (line.when) parts.push({ text: line.when.kind === 'since' ? (line.place === 'staging' ? 'On staging since' : 'Running here since') : WHEN[line.when.kind], date: line.when.date });
+  if (line.when) parts.push({ text: WHEN[line.when.kind], date: line.when.date });
+  // Not released: since when this copy has run this build.
+  if (line.since) parts.push({ text: line.place === 'staging' ? 'On staging since' : 'Running here since', date: line.since });
   let link = null;
   if (line.link?.to === 'next') link = { href: '/whats-new#upcoming', text: 'Upcoming changes', name: 'Upcoming changes, not yet released' };
   else if (line.link) link = { href: '/whats-new', text: 'What changed', name: `What changed in version ${idLabel(line.link.id)}` };

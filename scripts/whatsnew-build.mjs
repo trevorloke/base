@@ -103,8 +103,16 @@ const noteHtml = ({ id, date, note, words }) => {
 ${items.filter((it) => it.kind === k).map((it) => `      <li>${escapeHtml(it.text)}${k === 'new' ? ' <span class="off">Off until a manager turns it on.</span>' : ''}</li>`).join('\n')}
     </ul>`);
   const next = (Array.isArray(note.next) ? note.next : []).filter((n) => typeof n?.text === 'string' && n.text.trim());
-  // The longer words: the note's own headings sit under the release's.
-  const long = words ? drawBlocks(blocksOf(words).map((b) => (b.t === 'h' ? { ...b, level: Math.min(b.level + 2, 6) } : b))) : '';
+  // The longer words. A note has its own title (#), sections (##) and
+  // sub-sections (###): the title is a heading beside the release's lists
+  // (h3, as "Fixed" is), never one inside "Next week", and the rest follow
+  // one level apart. A note's file is wrapped at about 76 columns; on the
+  // page a paragraph (and a quote) flows as one, so a line's end in the file
+  // is a space, never a break in the middle of a sentence. A blank line
+  // still parts paragraphs.
+  const flow = (b) => (b.t === 'h' ? { ...b, level: Math.min(b.level + 1, 6) }
+    : b.t === 'p' || b.t === 'quote' ? { ...b, lines: [b.lines.map((l) => l.trim()).filter(Boolean).join(' ')] } : b);
+  const long = words ? drawBlocks(blocksOf(words).map(flow)) : '';
   return `  <article id="${escapeHtml(id)}">
     <h2>Version ${escapeHtml(idLabel(id))}</h2>
     <p class="when"><time datetime="${date}">${dateWords(date)}</time></p>
@@ -138,6 +146,9 @@ const notesPage = (notes, front) => {
   .notes .when { color: var(--muted); margin: 0 0 16px; font-size: 15px; }
   .notes h3 { font-family: var(--display); font-size: 17px; margin: 20px 0 6px; }
   .notes h4, .notes h5, .notes h6 { font-family: var(--display); font-size: 16px; margin: 16px 0 6px; }
+  .notes .words h3 { font-size: 20px; margin-top: 28px; }
+  .notes .words h4 { font-size: 17px; margin-top: 22px; }
+  .notes .words h5 { font-size: 15px; }
   .notes ul { margin: 0 0 12px; padding-left: 22px; }
   .notes li { margin: 0 0 6px; }
   .notes .off { color: var(--muted); }

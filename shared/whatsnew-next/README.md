@@ -15,7 +15,8 @@ notice, in the release note's own item shape:
 - A pull request with nothing a client or tester would notice adds no file.
 
 Staging reads this folder as it is and lists it under "Upcoming changes". A
-client's server never shows it.
+client's server never shows it, nor does the demo, nor any service that
+follows the `production` branch.
 
 On Wednesday `node scripts/whatsnew-build.mjs --cut <yyyy-mm-dd>` turns
 these files into that release's note and deletes them

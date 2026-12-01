@@ -12,6 +12,15 @@
 //
 // A missing or broken file is "no note held": the line then says only the
 // build. It never stops the server. Nothing here is about people.
+//
+// Released or not: a client (production) is, and so is the demo by its
+// name (shared/version.js versionOf): its line is a client's. So is any
+// service Render deploys from the `production` branch, which only Promote
+// moves, whatever BASE_ENV calls it: the demo follows that branch, today
+// under staging's name, and after Promote it runs what every client runs
+// and says so. Staging follows `main` and runs ahead of releases: it is not
+// released, nor is any other branch. No branch said (a developer's machine,
+// a test) claims nothing.
 import { versionOf } from '@base-win/shared/version';
 import { envName } from './org.js';
 import { running } from './running.js';
@@ -20,9 +29,13 @@ import { SHARED, readHeld } from './notes-held.js';
 let where = { shared: SHARED, next: null };
 let held = null;
 
+// The branch only Promote moves (docs/PROMOTE.md; render.yaml).
+const RELEASED_BRANCH = 'production';
+export const followsRelease = (env = process.env) => String(env.RENDER_GIT_BRANCH || '').trim() === RELEASED_BRANCH;
+
 export const currentVersion = (env = process.env) => {
   held ||= readHeld(where);
-  return versionOf({ env: envName(env), ...running(env), whatsnew: held.whatsnew, next: held.next });
+  return versionOf({ env: envName(env), ...running(env), whatsnew: held.whatsnew, next: held.next, released: followsRelease(env) });
 };
 
 // Tests hand it a shared/ folder of their own, or only another folder of

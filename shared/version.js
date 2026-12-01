@@ -58,18 +58,28 @@ export const inNoteOrder = (items) => KINDS.flatMap((k) => items.filter((it) => 
 //   startedAt  when this process started (ISO)
 //   whatsnew   shared/whatsnew.json as parsed (or nothing: no note held)
 //   next       the items held that are in no note yet (shared/whatsnew-next)
+//   released   true where the service follows the branch only Promote moves,
+//              whatever the place calls itself (today the demo follows it
+//              under staging's name: server/lib/version.js)
 // → { env, commit, startedAt, state, release, upcoming? }
-//   state      'released'   production: it moves only by Promote, which
-//                           refuses without a new note, so the newest note
-//                           held is the release it runs
-//              'candidate'  not production, nothing unreleased: the build is
+//   state      'released'   production; the demo, by its name (the public
+//                           copy of what every client runs: it moves with
+//                           them at Promote and reads as a client's does);
+//                           or a place Promote alone moves. Promote refuses
+//                           without a new note, so the newest note held is
+//                           the release it runs
+//              'candidate'  not released, nothing unreleased: the build is
 //                           exactly that release's content; whether Promote
 //                           has run cannot be known here, and is not claimed
-//              'ahead'      not production, and it holds work in no note
+//              'ahead'      not released, and it holds work in no note
 //              'unknown'    no note held at all
 //   release    { id, date, fix } of the newest note held, or null
-//   upcoming   the unreleased items; never present on production, so a
-//              client's server has nothing unreleased to show
+//   upcoming   the unreleased items; never present on a released place, so
+//              a client's server (and the demo beside it) has nothing
+//              unreleased to show
+// 'demo' is a place's name here whether or not the server knows it as one
+// yet (server/lib/org.js envName): until it does, a hosted server named
+// demo is production, and its line is the same.
 export const newestRelease = (whatsnew) => {
   const ids = (Array.isArray(whatsnew?.releases) ? whatsnew.releases : []).map((r) => r?.id).filter((id) => parseId(id));
   if (!ids.length) return null;
@@ -77,14 +87,38 @@ export const newestRelease = (whatsnew) => {
   return { id, date, fix };
 };
 const PLACES = ['production', 'staging', 'demo', 'local'];
-export const versionOf = ({ env, commit = null, startedAt = null, whatsnew = null, next = [] } = {}) => {
+// Released by name: a client's server, and the demo beside it.
+const RELEASED_PLACES = ['production', 'demo'];
+export const versionOf = ({ env, commit = null, startedAt = null, whatsnew = null, next = [], released = false } = {}) => {
   const place = PLACES.includes(env) ? env : 'local';
+  const live = RELEASED_PLACES.includes(place) || released === true;
   const release = newestRelease(whatsnew);
   const upcoming = cleanItems(next);
-  const state = !release ? 'unknown' : place === 'production' ? 'released' : upcoming.length ? 'ahead' : 'candidate';
+  const state = !release ? 'unknown' : live ? 'released' : upcoming.length ? 'ahead' : 'candidate';
   const out = { env: place, commit: commit || null, startedAt: startedAt || null, state, release };
-  if (place !== 'production') out.upcoming = upcoming;
+  if (!live) out.upcoming = upcoming;
   return out;
+};
+
+// ── Days ──
+// '2026-12-04…' → '2026-12-04': the day as it is written (UTC for an
+// instant). Right for a date alone; for an instant use dayIn.
+export const dayOf = (iso) => (/^\d{4}-\d\d-\d\d/.test(String(iso ?? '')) ? String(iso).slice(0, 10) : null);
+// The calendar day of an instant in a time zone (an IANA name): a server
+// started at 01:05 UTC started the evening before in Vancouver. With no
+// zone named it is this machine's own calendar: in a browser, the reader's.
+// A date alone is a calendar day already and is never moved. null when it
+// is no date; a zone it does not know gives the UTC day, never an error.
+export const dayIn = (iso, timeZone) => {
+  const text = String(iso ?? '');
+  if (/^\d{4}-\d\d-\d\d$/.test(text)) return text;
+  if (!dayOf(text)) return null;
+  const at = new Date(text);
+  if (Number.isNaN(at.getTime())) return null;
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(at).map((x) => [x.type, x.value]));
+    return `${p.year}-${p.month}-${p.day}`;
+  } catch { return at.toISOString().slice(0, 10); }
 };
 
 // ── The line's parts, without words ──
@@ -93,35 +127,43 @@ export const versionOf = ({ env, commit = null, startedAt = null, whatsnew = nul
 // page: their own files), but which parts there are is decided once, here.
 //   today   'yyyy-mm-dd' where the reader is (a candidate says "Not yet
 //           released" until its release day)
-// → { state, place, version, build, when, link, newerThan }
-//   place      'staging' | 'demo' | 'local', or null on production
+//   zone    the reader's time zone (an IANA name), for "since"; none: this
+//           machine's own (a browser: the reader's)
+// → { state, place, version, build, when, since, link }
+//   place      'staging' | 'local'; null on production and on the demo,
+//              whose line is a client's, part for part
 //   version    { id, label, commit } when the line names a version
 //   build      the commit when it names only the build
-//   when       { kind: 'updated' | 'day' | 'due' | 'since', date }
-//              updated: the release's date (released); day / due: the
-//              release day, reached or still to come (candidate); since:
-//              the day this server started this build (ahead)
+//   when       { kind: 'updated' | 'day' | 'due', date }: the release's
+//              date, a date alone. updated: released, on or after that day;
+//              day: the release day, reached (a candidate) or still to come
+//              on a released place (an urgent fix promoted main with
+//              Friday's note in it: never "Updated <a day to come>");
+//              due: a candidate before its release day
+//   since      the day this server started this build, on the reader's
+//              calendar: every line that is not released says it (that is
+//              when this place was updated)
 //   link       { to: 'note', id } | { to: 'next' } | null
-//   newerThan  the newest note's id, where a build ahead of it links to
-//              that note and not to the unreleased list (the demo)
-export const dayOf = (iso) => (/^\d{4}-\d\d-\d\d/.test(String(iso ?? '')) ? String(iso).slice(0, 10) : null);
-export const lineOf = (v, today = null) => {
-  const out = { state: v?.state || 'none', place: null, version: null, build: null, when: null, link: null, newerThan: null };
+// An answer that names the demo is read as released whatever state it
+// gives: the demo never says "not yet", and never links to the unreleased
+// list (FINEPRINT FD4).
+export const lineOf = (v, today = null, zone = undefined) => {
+  const out = { state: v?.state || 'none', place: null, version: null, build: null, when: null, since: null, link: null };
   if (!v) return out;
   const r = v.release;
   if (v.state === 'unknown' || !r) { out.state = 'unknown'; out.build = v.commit || null; return out; }
-  if (v.env !== 'production') out.place = v.env;
+  const byName = RELEASED_PLACES.includes(v.env);
+  if (!byName) out.place = v.env;
   const version = { id: r.id, label: idLabel(r.id), commit: v.commit || null };
-  if (v.state === 'released') {
-    return { ...out, version, when: { kind: 'updated', date: r.date }, link: { to: 'note', id: r.id } };
+  if (v.state === 'released' || byName) {
+    return { ...out, state: 'released', version, when: { kind: today && today < r.date ? 'day' : 'updated', date: r.date }, link: { to: 'note', id: r.id } };
   }
+  const since = dayIn(v.startedAt, zone);
   if (v.state === 'candidate') {
-    return { ...out, version, when: { kind: today && today < r.date ? 'due' : 'day', date: r.date }, link: { to: 'note', id: r.id } };
+    return { ...out, version, when: { kind: today && today < r.date ? 'due' : 'day', date: r.date }, since, link: { to: 'note', id: r.id } };
   }
-  // Ahead. The demo never links to the unreleased list (FINEPRINT FD4).
-  if (v.env === 'demo') return { ...out, build: v.commit || null, newerThan: r.id, link: { to: 'note', id: r.id } };
-  const since = dayOf(v.startedAt);
-  return { ...out, build: v.commit || null, when: since ? { kind: 'since', date: since } : null, link: { to: 'next' } };
+  // Ahead: the build, and the list of what is in no note yet.
+  return { ...out, build: v.commit || null, since, link: { to: 'next' } };
 };
 
 // 'Dec 4, 2026', from the date alone (never moved by a time zone).

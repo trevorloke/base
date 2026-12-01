@@ -148,12 +148,18 @@
 
 <script>
 // Anywhere but base.win itself (the preview): this version is not released
-// yet, so the line says so and names its release day.
+// yet, so the line says so and names its release day. At base.win, a page
+// that went out before its release day names that day too: never "Updated"
+// with a day still to come. Today is the reader's own.
 (() => {
   const v = document.querySelector('footer .version');
-  if (!v || /^(www\.)?base\.win$/.test(location.hostname)) return;
-  v.querySelector('[data-when]').textContent = 'Release day';
-  v.insertAdjacentHTML('afterbegin', '<span>Preview <span aria-hidden="true">·</span></span> ');
+  if (!v) return;
+  const live = /^(www\.)?base\.win$/.test(location.hostname);
+  const now = new Date();
+  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  const day = v.querySelector('time')?.getAttribute('datetime') || '';
+  if (!live || today < day) v.querySelector('[data-when]').textContent = 'Release day';
+  if (!live) v.insertAdjacentHTML('afterbegin', '<span>Preview <span aria-hidden="true">·</span></span> ');
 })();
 </script>
 

@@ -7,7 +7,9 @@
 //     file per pull request) has a good name and good items;
 //   · shared/whatsnew.json is what scripts/whatsnew-build.mjs makes from
 //     the notes now, and so are the base.win front page's line and its
-//     What's new page: a stale file fails here;
+//     What's new page: a stale file fails here; a note's longer words,
+//     wrapped in its file, read as flowing paragraphs on that page; at
+//     base.win a version held before its release day says "Release day";
 //   · --cut, on a copy: the note holds the files' items (fixes, then new,
 //     then changes), the files are gone, a second run refuses; --only
 //     leaves the others on the list.
@@ -118,6 +120,51 @@ test('the base.win front page carries its line between the two markers, and link
   }
   assert.doesNotMatch(page, /<script/i, 'the page runs nothing');
   assert.match(page, /<a class="back" href="\.\/">/);
+  // A note's file is wrapped at about 76 columns; the page's paragraphs are not.
+  const longer = [...page.matchAll(/<div class="words">([\s\S]*?)<\/div>/g)].map((m) => m[1]);
+  assert.ok(longer.length, 'this week’s note has longer words');
+  for (const words of longer) assert.doesNotMatch(words, /<br\b/i, 'no line break in the middle of a sentence');
+});
+
+// The front page's own few lines of script, run here with a stand-in page.
+const frontScript = () => {
+  const found = [...read('apps/front/index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).filter((src) => src.includes('footer .version'));
+  assert.equal(found.length, 1, 'one script draws the version line');
+  return found[0];
+};
+// → { when, added }: the word before the date, and what was put in front of the line.
+const frontAt = (hostname, [y, m, d], release = '2026-12-04') => {
+  const when = { textContent: 'Updated' };
+  const added = [];
+  const line = {
+    querySelector: (sel) => (sel === '[data-when]' ? when : sel === 'time' ? { getAttribute: (name) => (name === 'datetime' ? release : null), dateTime: release } : null),
+    insertAdjacentHTML: (where, html) => added.push([where, html]),
+  };
+  // Noon on that day where this runs: the page reads the reader's own calendar.
+  class At extends Date { constructor(...args) { if (args.length) super(...args); else super(y, m - 1, d, 12); } }
+  new Function('document', 'location', 'Date', frontScript())({ querySelector: (sel) => (sel === 'footer .version' ? line : null) }, { hostname }, At);
+  return { when: when.textContent, added };
+};
+
+test('the front page: “Updated” at base.win from the release day on; before it, and on the preview, “Release day”', () => {
+  for (const host of ['base.win', 'www.base.win']) {
+    assert.deepEqual(frontAt(host, [2026, 12, 4]), { when: 'Updated', added: [] }, `${host}, on the day`);
+    assert.deepEqual(frontAt(host, [2026, 12, 9]), { when: 'Updated', added: [] }, `${host}, after it`);
+    assert.deepEqual(frontAt(host, [2027, 1, 2]), { when: 'Updated', added: [] }, `${host}, the next year`);
+    // The page went out before its release day: never "Updated" with a day still to come.
+    assert.deepEqual(frontAt(host, [2026, 12, 2]), { when: 'Release day', added: [] }, `${host}, two days before`);
+    assert.deepEqual(frontAt(host, [2026, 12, 3]), { when: 'Release day', added: [] }, `${host}, the day before`);
+    assert.deepEqual(frontAt(host, [2026, 2, 10]), { when: 'Release day', added: [] }, `${host}, months before (compared as dates, not as text of another length)`);
+  }
+  for (const host of ['base-win-preview.onrender.com', '127.0.0.1', 'staging.base.win', 'base.win.example']) {
+    for (const day of [[2026, 12, 2], [2026, 12, 9]]) {
+      const got = frontAt(host, day);
+      assert.equal(got.when, 'Release day', host);
+      assert.deepEqual(got.added, [['afterbegin', '<span>Preview <span aria-hidden="true">·</span></span> ']], host);
+    }
+  }
+  // A front page with no line (no note yet): the script leaves it alone.
+  new Function('document', 'location', 'Date', frontScript())({ querySelector: () => null }, { hostname: 'base.win' }, Date);
 });
 
 // ── On a copy ──
@@ -154,6 +201,83 @@ test('build: newest first by date, then the weekly note, then -fix, -fix-2 … -
   for (const n of names) assert.match(made.files['apps/front/whats-new.html'], new RegExp(`id="${n}"`));
   assert.match(made.files['apps/front/whats-new.html'], /Longer words for 2026-12-04\./);
   assert.ok(!made.files['apps/front/whats-new.html'].includes('"ok"') && !/>yes</.test(made.files['apps/front/whats-new.html']), 'the owner’s OK is not public words');
+});
+
+// A made-up release, written the way a real note is (docs/releases/): its
+// own title, sections and sub-sections, paragraphs and list items wrapped at
+// about 76 columns, a list item's later lines indented under its first.
+const LONGER = [
+  '# Release of Friday, March 5, 2027',
+  '',
+  'One change and two fixes. The change takes effect when the release goes',
+  'out on Friday. There is nothing to turn on, and nothing you have saved is',
+  'altered.',
+  '',
+  '## Changes',
+  '',
+  '### A list reads "Shift lead"',
+  '',
+  'A second paragraph, with **bold** words and a [link](https://example.org/a)',
+  'that runs on.',
+  '',
+  '- Shifts',
+  '- the report "Hours by week": the column that names who led each shift,',
+  '  where it showed a number',
+  '',
+  '## Fixes',
+  '',
+  '- **Shifts.** A shift that ends after midnight is counted on the day it',
+  '  began. It was counted on the next day.',
+  '- **Print.** A walking list prints its last page.',
+  '',
+  '> A quoted line',
+  '> and its second half.',
+  '',
+  'Last words.',
+].join('\n');
+
+test('build: the longer words, wrapped in the note’s file, are flowing paragraphs on the public page', () => {
+  const dir = copy();
+  put(dir, 'docs/releases/2027-03-05.md', `\`\`\`json\n${JSON.stringify({ release: '2027-03-05', items: [{ kind: 'fix', text: 'A fix.' }], next: [{ text: 'A next thing.' }], ok: null }, null, 2)}\n\`\`\`\n\n${LONGER}\n`);
+  const made = build(dir);
+  assert.deepEqual(made.errors, []);
+  const page = made.files['apps/front/whats-new.html'];
+  const longer = /<div class="words">([\s\S]*?)<\/div>/.exec(page)?.[1] ?? '';
+  assert.doesNotMatch(longer, /<br\b/i, 'no line break in the middle of a sentence');
+  assert.ok(longer.includes('<p>One change and two fixes. The change takes effect when the release goes out on Friday. There is nothing to turn on, and nothing you have saved is altered.</p>'), longer);
+  assert.ok(longer.includes('<p>A second paragraph, with <strong>bold</strong> words and a <a href="https://example.org/a" rel="noopener">link</a> that runs on.</p>'), 'a blank line still parts two paragraphs, and their words keep their marks');
+  assert.ok(longer.includes('<ul><li>Shifts</li><li>the report &quot;Hours by week&quot;: the column that names who led each shift, where it showed a number</li></ul>'), 'a list keeps one item to a line, and an item wrapped in the file is whole');
+  assert.ok(longer.includes('<li><strong>Shifts.</strong> A shift that ends after midnight is counted on the day it began. It was counted on the next day.</li><li><strong>Print.</strong> A walking list prints its last page.</li>'), longer);
+  assert.match(longer, /<blockquote>[\s\S]*A quoted line and its second half\.[\s\S]*<\/blockquote>/, 'a quote flows too');
+  assert.ok(longer.includes('<p>Last words.</p>'));
+});
+
+test('build: a note’s own title, sections and sub-sections sit beside the release’s lists, one level apart, none skipped', () => {
+  const dir = copy();
+  put(dir, 'docs/releases/2027-03-05.md', `\`\`\`json\n${JSON.stringify({ release: '2027-03-05', items: [{ kind: 'fix', text: 'A fix.' }], next: [{ text: 'A next thing.' }], ok: null }, null, 2)}\n\`\`\`\n\n${LONGER}\n`);
+  const page = build(dir).files['apps/front/whats-new.html'];
+  const article = /<article id="2027-03-05">([\s\S]*?)<\/article>/.exec(page)[1];
+  const outline = [...article.matchAll(/<h([1-6])>([\s\S]*?)<\/h\1>/g)].map((m) => `${m[1]} ${m[2]}`);
+  // The release's own heading and lists, then the note's words: its title is
+  // a heading beside "Next week", not one inside it.
+  assert.deepEqual(outline, [
+    '2 Version 2027-03-05',
+    '3 Fixed',
+    '3 Next week',
+    '3 Release of Friday, March 5, 2027',
+    '4 Changes',
+    '5 A list reads &quot;Shift lead&quot;',
+    '4 Fixes',
+  ]);
+  // No level is skipped on the way down, in this note or in this week's.
+  for (const text of [page, read('apps/front/whats-new.html')]) {
+    const levels = [...text.matchAll(/<h([1-6])[ >]/g)].map((m) => Number(m[1]));
+    assert.ok(levels.length > 2);
+    levels.forEach((level, k) => assert.ok(k === 0 || level <= levels[k - 1] + 1, `h${levels[k - 1]} is followed by h${level}`));
+  }
+  // The three levels of a note's words are told apart on the page, largest first.
+  const size = (h) => Number(new RegExp(`\\.notes \\.words ${h} \\{[^}]*font-size: (\\d+)px`).exec(page)?.[1]);
+  assert.ok(size('h3') > size('h4') && size('h4') > size('h5') && size('h5') >= 15, `${size('h3')} / ${size('h4')} / ${size('h5')}`);
 });
 
 test('build: a broken note is named, and nothing is written over', () => {

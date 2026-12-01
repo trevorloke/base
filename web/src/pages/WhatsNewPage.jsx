@@ -80,7 +80,7 @@ export default function WhatsNewPage() {
         <h1>{PAGE.upcomingTitle}</h1>
         <p className="wn-lead">{PAGE.upcomingLead}</p>
         <div className="wn-note" data-release="next"><Items items={upcoming} level={2} /></div>
-        <p className="wn-more"><Link to="/whats-new">{PAGE.released}</Link></p>
+        <p className="wn-more"><Link to="/whats-new">{PAGE.all}</Link></p>
       </AuthPage>
     );
   }

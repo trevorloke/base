@@ -5,8 +5,13 @@
 //   base.win · Staging · Build 754770c · Not yet released · On staging since Nov 30, 2026 · Upcoming changes
 //
 // Where: every signed-out screen's foot (AuthPage), the end of every
-// signed-in screen (Shell; not the map, which fills the screen) and the
-// account menu's last row (so it is reachable from the map too).
+// signed-in screen (Shell; not the map, which fills the screen; and the
+// election-day code's one screen, GotvOnly) and the account menu's last
+// row (so it is reachable from the map too).
+//
+// Its words are FineprintWords.js lineWords; its dates are days where the
+// reader is ("since" is the day this place started the build on the
+// reader's own calendar, not the UTC day).
 //
 // Its facts are the server's (GET /api/version: public, no database), asked
 // once per page load and never again. The answer is kept on this device
@@ -17,11 +22,11 @@
 // Nothing in it is about people.
 import { useEffect, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
-import { dateWords, dayOf, idLabel, lineOf, parseId } from '@base-win/shared/version';
+import { dateWords, dayIn, dayOf, lineOf, parseId } from '@base-win/shared/version';
 import { apiGet } from '../api.js';
 import { NS } from '../base.js';
 import { OWN_BUILD, serverIsNewer } from '../build.js';
-import { LINE } from './FineprintWords.js';
+import { LINE, lineWords } from './FineprintWords.js';
 import './fineprint.css';
 
 const KEY = `${NS}version:v1`;
@@ -37,8 +42,9 @@ const shaped = (v) => {
     startedAt: dayOf(v.startedAt) ? String(v.startedAt).slice(0, 30) : null,
     release: r ? { id: r.id, date: r.date, fix: r.fix } : null,
   };
-  // The unreleased items, for the page that lists them (it draws only their kind and words).
-  if (v.env !== 'production' && Array.isArray(v.upcoming)) out.upcoming = v.upcoming.filter((it) => typeof it?.kind === 'string' && typeof it?.text === 'string').map((it) => ({ kind: it.kind, text: it.text.slice(0, 90) }));
+  // The unreleased items, for the page that lists them (it draws only their
+  // kind and words). Never a released place's: not a client's, not the demo's.
+  if (v.env !== 'production' && v.env !== 'demo' && out.state !== 'released' && Array.isArray(v.upcoming)) out.upcoming = v.upcoming.filter((it) => typeof it?.kind === 'string' && typeof it?.text === 'string').map((it) => ({ kind: it.kind, text: it.text.slice(0, 90) }));
   return out;
 };
 const kept = () => {
@@ -77,10 +83,7 @@ export const useVersion = () => {
 };
 
 // Today where the reader is: a release candidate says "not yet" until its day.
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+const today = () => dayIn(new Date().toISOString());
 const Day = ({ date }) => <time dateTime={date}>{dateWords(date)}</time>;
 
 // as: the element it is ('p' at the end of a screen, 'span' inside the
@@ -88,27 +91,19 @@ const Day = ({ date }) => <time dateTime={date}>{dateWords(date)}</time>;
 // class of the "base.win" part (the signed-out card styles .brand).
 export default function Fineprint({ as: Tag = 'p', brandClass = 'fp-brand' }) {
   const { v } = useVersion();
+  // No zone named: the reader's own (this browser's).
   const line = lineOf(v, today());
-  const parts = [<span className={brandClass}>{LINE.brand}</span>];
-  if (line.place) parts.push(LINE.place[line.place]);
-  if (line.version) parts.push(LINE.version(line.version.label, line.version.commit));
-  else if (line.newerThan) parts.push(LINE.buildNewer(line.build, idLabel(line.newerThan)));
-  else if (line.build) parts.push(LINE.build(line.build));
-  if (line.link?.to === 'next') parts.push(LINE.notYet);
-  if (line.when) parts.push(<>{LINE.when[line.when.kind](line.place)} <Day date={line.when.date} /></>);
-  if (line.link?.to === 'next') {
-    parts.push(<Link className="fp-link" to="/whats-new/next" aria-label={LINE.upcomingName}>{LINE.upcoming}</Link>);
-  } else if (line.link) {
-    parts.push(<Link className="fp-link" to={`/whats-new/${line.link.id}`} aria-label={LINE.whatChangedIn(idLabel(line.link.id))}>{LINE.whatChanged}</Link>);
-  } else if (line.state === 'none') {
-    // Nothing known yet (a first open with no signal): the notes are in the build.
-    parts.push(<Link className="fp-link" to="/whats-new" aria-label={LINE.whatChangedAll}>{LINE.whatChanged}</Link>);
-  }
+  const { parts, link } = lineWords(line);
+  const cells = [
+    <span className={brandClass}>{LINE.brand}</span>,
+    ...parts.map((p) => (p.date ? <>{p.text} <Day date={p.date} /></> : p.text)),
+    ...(link ? [<Link className="fp-link" to={link.to} aria-label={link.name}>{link.text}</Link>] : []),
+  ];
   return (
     <Tag className="fineprint" data-fineprint={line.state}>
       <span className="fp-row">
         {/* The parts keep their order: the index is each one's key. */}
-        {parts.map((part, i) => <span className="fp-part" key={i}>{i > 0 && <span className="fp-dot" aria-hidden="true">·</span>}{part}</span>)}
+        {cells.map((part, i) => <span className="fp-part" key={i}>{i > 0 && <span className="fp-dot" aria-hidden="true">·</span>}{part}</span>)}
       </span>
     </Tag>
   );

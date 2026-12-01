@@ -1,26 +1,36 @@
 // The version line at the foot of every screen, in a browser (FINEPRINT 10).
-// Three servers, each holding this checkout's own release notes and a
+// Five servers, each holding this checkout's own release notes and a
 // commit: one as a client's production, one as staging with a change in no
-// note yet, one as staging with none. The unreleased files come from a
-// folder of the suite's own (server/test/fineprint-fixture.mjs), which the
-// production server is handed too, to show a client never lists them.
+// note yet, one as staging with none, one set up as the demo is today
+// (staging's name, following the production branch) and one named demo.
+// The unreleased files come from a folder of the suite's own
+// (server/test/fineprint-fixture.mjs), which the production server and the
+// demo's two are handed too, to show a released place never lists them.
 //   1. As production, signed out: the sign-in page's foot says
 //      "base.win · Version <name> (<commit>) · Updated <date> · What
-//      changed"; the link, by its full name, opens that release's note with
-//      no sign-in; /whats-new/next goes to the list and nothing unreleased
-//      is anywhere.
+//      changed" ("Release day <date>" while that day is still to come: the
+//      clock is set to both); the link, by its full name, opens that
+//      release's note with no sign-in; /whats-new/next goes to the list and
+//      nothing unreleased is anywhere.
 //   2. Signed in: one line at 1280 px, the last thing on the screen and not
 //      fixed to it; at 390 px it wraps between parts with no sideways
 //      scroll (nor at 320 px), no row starts with a dot, and it ends above
 //      the tab bar; none on the map; the account menu has it.
-//   3. As staging with one unreleased file: "Not yet released", and
-//      Upcoming changes lists it. With none: the version and its release
-//      day, and /whats-new/next goes to the list.
+//   3. As staging with one unreleased file: "Not yet released", since when
+//      (the day where the reader is, not the UTC day), and Upcoming changes
+//      lists it. With none: the version, its release day and since when,
+//      and /whats-new/next goes to the list. Following the production
+//      branch (the demo today): released, "Staging · Version … · Updated",
+//      and nothing unreleased anywhere. A hosted server named demo: a
+//      client's line, word for word, and nothing unreleased.
 //   4. With no signal after one visit: the line and the note still show;
 //      with nothing kept, "base.win · What changed" and the list; what
-//      another build kept is not shown.
+//      another build kept is not shown; an answer that names a newer build
+//      is not kept as this page's; and when the signal comes back the line
+//      fills in with no reload.
 //   5. The link's name, 12 px or more, a 24 px tap height, 4.5:1 contrast
-//      in light and dark, hidden in print.
+//      in light and dark, hidden in print; its focus ring whole (on the
+//      card, at the end of a screen, in the account menu).
 //   6. The campaign's website (/site/) and a newsletter hold none of it.
 //   7. The base.win front page (apps/front, a static file): at base.win its
 //      footer says "Version <name> · Updated <date> · What changed", with no
@@ -32,20 +42,23 @@
 // Ports: PORT production, PORT + 1 staging (ahead), PORT + 2 staging (a
 // candidate), PORT + 3 the stand-in for the email sender, PORT + 4 the front
 // page's files (asked for as base.win too: the browser is told that name is
-// this machine). Made-up people only.
+// this machine), PORT + 5 the demo as it is deployed today, PORT + 6 a
+// hosted server named demo. Made-up people only.
 import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { bothNames } from './shared/old-names.js';
-import { dateWords, idLabel } from './shared/version.js';
+import { dateWords, dayIn, idLabel } from './shared/version.js';
 import { startFakeMail } from './server/test/fake-mail.js';
 
 const PORT = Number(process.env.PORT) || 5700;
 const PROD = `http://127.0.0.1:${PORT}`;
 const AHEAD = `http://127.0.0.1:${PORT + 1}`;
 const CAND = `http://127.0.0.1:${PORT + 2}`;
+const DEMO = `http://127.0.0.1:${PORT + 5}`;
+const NAMED_DEMO = `http://127.0.0.1:${PORT + 6}`;
 const SHOTS = process.env.SHOTS || '/tmp/base-win-fineprint';
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 rmSync(SHOTS, { recursive: true, force: true });
@@ -76,7 +89,7 @@ const start = (port, settings) => new Promise((resolve, reject) => {
     ...process.env, PORT: String(port), BASE_DATA: 'memory', BASE_JOBS: 'off', BASE_OPEN_SIGNUP: '1', BASE_BRAND: 'base',
     GEOCODER: 'off', GEOCODE_ON_SAVE: 'off', RENDER_GIT_COMMIT: SHA, ...settings,
   };
-  for (const k of ['BASE_DEMO_EMAIL', 'BASE_SAMPLE', 'BASE_PUBLIC_URL', 'BASE_PATH', 'DATABASE_URL', 'NODE_ENV', 'RENDER'].flatMap(bothNames)) if (!(k in settings)) delete env[k];
+  for (const k of ['BASE_DEMO_EMAIL', 'BASE_SAMPLE', 'BASE_PUBLIC_URL', 'BASE_PATH', 'DATABASE_URL', 'NODE_ENV', 'RENDER', 'RENDER_GIT_BRANCH'].flatMap(bothNames)) if (!(k in settings)) delete env[k];
   const p = spawn(process.execPath, ['--import', './server/test/fineprint-fixture.mjs', 'server/index.js'], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
   servers.push(p);
   let log = '';
@@ -93,6 +106,14 @@ await start(PORT, {
 });
 await start(PORT + 1, { BASE_ENV: 'staging', FINEPRINT_NEXT_DIR: `${SHOTS}/next` });
 await start(PORT + 2, { BASE_ENV: 'staging', FINEPRINT_NEXT_DIR: `${SHOTS}/none` });
+// The demo as it is deployed today: staging's name, but following the branch
+// only Promote moves. It holds an unreleased file, as production may.
+await start(PORT + 5, { BASE_ENV: 'staging', RENDER_GIT_BRANCH: 'production', FINEPRINT_NEXT_DIR: `${SHOTS}/next` });
+// A hosted server named demo, with no branch said and an unreleased file
+// held. Where "demo" is an environment's name it is the demo; where it is
+// not one yet, a hosted server with a name it does not know is production.
+// Its line is the same either way: a client's.
+await start(PORT + 6, { BASE_ENV: 'demo', NODE_ENV: 'production', FINEPRINT_NEXT_DIR: `${SHOTS}/next` });
 
 // The front page's two files, as a static host serves them.
 const FRONT_TYPES = { '/': 'index.html', '/index.html': 'index.html', '/whats-new.html': 'whats-new.html' };
@@ -108,8 +129,10 @@ const FRONT_LIVE = `http://base.win:${PORT + 4}`;
 const browser = await launchChromium({ args: ['--host-resolver-rules=MAP base.win 127.0.0.1'] });
 const errors = [];
 const TZ = 'America/Vancouver';
-const open = async ({ width = 1280, height = 800, phone = false, dark = false, label = 'page' } = {}) => {
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, timezoneId: TZ, colorScheme: dark ? 'dark' : 'light', ...(phone ? { isMobile: true, hasTouch: true } : {}) });
+// sw: false: no service worker in this context (where the suite answers a
+// request itself, every request is the page's own).
+const open = async ({ width = 1280, height = 800, phone = false, dark = false, label = 'page', tz = TZ, sw = true } = {}) => {
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, timezoneId: tz, colorScheme: dark ? 'dark' : 'light', ...(phone ? { isMobile: true, hasTouch: true } : {}), ...(sw ? {} : { serviceWorkers: 'block' }) });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`[${label}] ${e.message}`));
   return { ctx, page };
@@ -187,8 +210,42 @@ const signUp = async (page, base) => {
 };
 const todayIn = (tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const pathOf = (page) => new URL(page.url()).pathname;
+// The link's focus ring, reached by the keyboard: where it is drawn, and
+// whether all of it is inside the line's box (which clips what leaves it)
+// and on the screen.
+const ring = async (page, within) => {
+  const link = page.locator(`${within} .fineprint a.fp-link`);
+  await link.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  return page.evaluate((sel) => {
+    const a = document.querySelector(`${sel} .fineprint a.fp-link`);
+    const st = getComputedStyle(a);
+    const out = parseFloat(st.outlineWidth) + parseFloat(st.outlineOffset);
+    const grow = Math.max(out, 0);
+    const r = a.getBoundingClientRect();
+    const box = a.closest('.fineprint').getBoundingClientRect();
+    const edge = { top: r.top - grow, bottom: r.bottom + grow, left: r.left - grow, right: r.right + grow };
+    return {
+      focused: document.activeElement === a && a.matches(':focus-visible'),
+      style: st.outlineStyle, width: parseFloat(st.outlineWidth), offset: parseFloat(st.outlineOffset),
+      whole: edge.top >= box.top - 0.5 && edge.bottom <= box.bottom + 0.5 && edge.left >= box.left - 0.5 && edge.right <= box.right + 0.5,
+      onScreen: edge.left >= 0 && edge.right <= window.innerWidth,
+    };
+  }, within);
+};
+const ringWhole = (r) => r.focused && r.style === 'solid' && r.width >= 2 && r.whole && r.onScreen;
 
-const RELEASED = `base.win · Version ${LABEL} (${COMMIT}) · Updated ${DAY} · What changed`;
+// A released place says "Updated" from the release's day on. Held before it
+// (this week's note is in the build before its Friday), it names the day.
+const HELD_EARLY = todayIn(TZ) < NEWEST.release;
+const WHEN = HELD_EARLY ? 'Release day' : 'Updated';
+const RELEASED = `base.win · Version ${LABEL} (${COMMIT}) · ${WHEN} ${DAY} · What changed`;
+const UPDATED = `base.win · Version ${LABEL} (${COMMIT}) · Updated ${DAY} · What changed`;
+const NOT_YET_DAY = `base.win · Version ${LABEL} (${COMMIT}) · Release day ${DAY} · What changed`;
+// Noon in Vancouver on a day, as an instant (20:00 UTC is midday there all year).
+const noonOn = (day) => new Date(`${day}T20:00:00.000Z`);
+const dayAfter = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 try {
   // ── 1. As production, signed out ──
@@ -196,7 +253,16 @@ try {
   await out.goto(`${PROD}/login`);
   await out.getByRole('heading', { name: 'Sign in' }).waitFor();
   const first = await waitLine(out, '.auth-foot', RELEASED);
-  check('production, the sign-in page: the released line', first === RELEASED, first);
+  check(`production, the sign-in page: the released line (${WHEN.toLowerCase()} ${DAY})`, first === RELEASED, first);
+  // The same page with the reader's clock on the release day, a week after it, and the day before.
+  for (const [what, at, want] of [['on its release day', NEWEST.release, UPDATED], ['a week after', dayAfter(NEWEST.release, 7), UPDATED], ['the day before (held early)', dayAfter(NEWEST.release, -1), NOT_YET_DAY]]) {
+    const { ctx: clockCtx, page: clocked } = await open({ label: `clock ${what}` });
+    await clocked.clock.setFixedTime(noonOn(at));
+    await clocked.goto(`${PROD}/login`);
+    const got = await waitLine(clocked, '.auth-foot', want);
+    check(`production, ${what}: “${want.includes('Updated') ? 'Updated' : 'Release day'} ${DAY}”`, got === want, got);
+    await clockCtx.close();
+  }
   check('the “base.win” in the card’s foot is still its .brand', await out.locator('.auth-foot .brand').innerText() === 'base.win');
   check('the date is a <time> with the date alone', await out.locator('.auth-foot time').getAttribute('datetime') === NEWEST.release);
   const api = await out.evaluate(async () => { const r = await fetch('/api/version'); return { cache: r.headers.get('cache-control'), body: await r.json() }; });
@@ -235,6 +301,9 @@ try {
   check('on the card: 12 px or more, the link 24 px tall or more', cardLook.fontSize >= 12 && cardLook.linkHeight >= 24, JSON.stringify(cardLook));
   check('on the card: 4.5:1 or better, words and link', cardContrast.words >= 4.5 && cardContrast.link >= 4.5, JSON.stringify(cardContrast));
   check('the link is underlined', /underline/.test(await out.locator('.auth-foot a.fp-link').evaluate((a) => getComputedStyle(a).textDecorationLine)));
+  const cardRing = await ring(out, '.auth-foot');
+  check('on the card: the link’s focus ring is whole, none of it clipped', ringWhole(cardRing), JSON.stringify(cardRing));
+  await out.locator('.auth-foot a.fp-link').screenshot({ path: `${SHOTS}/5-focus-ring-card.png` });
   await out.emulateMedia({ media: 'print' });
   check('in print the line is not there', await out.locator('.auth-foot .fineprint').evaluate((el) => getComputedStyle(el).display) === 'none');
   await out.emulateMedia({ media: 'screen' });
@@ -257,6 +326,9 @@ try {
   check('it is not a live region', await desk.locator('main .fineprint').evaluate((el) => !el.closest('[aria-live], [role=status], [role=alert]')));
   await toBottom(desk);
   await desk.screenshot({ path: `${SHOTS}/2-desk-1280.png` });
+  const deskRing = await ring(desk, 'main');
+  check('at the end of a screen: the link’s focus ring is whole', ringWhole(deskRing), JSON.stringify(deskRing));
+  await desk.locator('main .fineprint').screenshot({ path: `${SHOTS}/5-focus-ring-desk.png` });
   await desk.emulateMedia({ media: 'print' });
   check('a printed screen has no line', await desk.locator('main .fineprint').evaluate((el) => getComputedStyle(el).display) === 'none');
   await desk.emulateMedia({ media: 'screen' });
@@ -276,6 +348,8 @@ try {
   const menuLine = await waitLine(desk, '.acct-panel', RELEASED);
   check('the account menu’s last row is the line', menuLine === RELEASED && await desk.locator('.acct-panel > :last-child .fineprint').count() === 1, menuLine);
   check('with its link', await desk.locator('.acct-panel').getByRole('link', { name: `What changed in version ${LABEL}`, exact: true }).isVisible());
+  const menuRing = await ring(desk, '.acct-panel');
+  check('in the account menu: the link’s focus ring is whole', ringWhole(menuRing), JSON.stringify(menuRing));
   await desk.screenshot({ path: `${SHOTS}/2-map-menu.png` });
   // Dark.
   const { ctx: darkCtx, page: dark } = await open({ dark: true, label: 'dark' });
@@ -345,8 +419,9 @@ try {
   const { ctx: stCtx, page: st } = await open({ label: 'staging' });
   await st.goto(`${AHEAD}/login`);
   await st.getByRole('heading', { name: 'Sign in' }).waitFor();
-  const started = (await (await fetch(`${AHEAD}/api/health`)).json()).startedAt;
-  const AHEAD_LINE = `base.win · Staging · Build ${COMMIT} · Not yet released · On staging since ${dateWords(started)} · Upcoming changes`;
+  // Since when: the day that server started, on the reader's calendar (the page is in TZ).
+  const sinceIn = async (base, tz) => dateWords(dayIn((await (await fetch(`${base}/api/health`)).json()).startedAt, tz));
+  const AHEAD_LINE = `base.win · Staging · Build ${COMMIT} · Not yet released · On staging since ${await sinceIn(AHEAD, TZ)} · Upcoming changes`;
   const aheadLine = await waitLine(st, '.auth-foot', AHEAD_LINE);
   check('staging with a change in no note yet: “Not yet released”', aheadLine === AHEAD_LINE, aheadLine);
   check('it names no version', !/Version/.test(aheadLine || ''));
@@ -356,9 +431,24 @@ try {
   const upText = (await st.locator('.auth-page').innerText()).replace(/\s+/g, ' ');
   check('Upcoming changes lists the unreleased file, under Fixed', pathOf(st) === '/whats-new/next' && upText.includes(UNRELEASED) && upText.includes('Fixed') && /Not yet released/.test(upText), upText.slice(0, 200));
   await shot(st, '3-upcoming-staging');
-  await st.getByRole('link', { name: 'Released versions', exact: true }).click();
+  check('it calls no version “released” there: the newest note may not be yet', !/Released versions/i.test(upText) && await st.getByRole('link', { name: 'Released versions' }).count() === 0, upText.slice(-120));
+  await st.getByRole('link', { name: 'All versions', exact: true }).click();
   await st.getByRole('heading', { name: 'What changed', level: 1 }).waitFor();
-  check('and links on to the released versions', pathOf(st) === '/whats-new' && await st.locator(`article[data-release="${NEWEST.id}"]`).count() === 1);
+  check('and links on to all versions', pathOf(st) === '/whats-new' && await st.locator(`article[data-release="${NEWEST.id}"]`).count() === 1);
+  // "Since" is the reader's day. A server started at 01:05 UTC on Dec 2
+  // started on the evening of Dec 1 in Vancouver, and on Dec 2 in Tokyo.
+  for (const [tz, day] of [[TZ, 'Dec 1, 2026'], ['Asia/Tokyo', 'Dec 2, 2026']]) {
+    const { ctx: zoneCtx, page: zoned } = await open({ label: `since in ${tz}`, tz, sw: false });
+    await zoned.route('**/api/version', async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, json: { ...(await res.json()), startedAt: '2026-12-02T01:05:00.000Z' } });
+    });
+    await zoned.goto(`${AHEAD}/login`);
+    const want = `base.win · Staging · Build ${COMMIT} · Not yet released · On staging since ${day} · Upcoming changes`;
+    const got = await waitLine(zoned, '.auth-foot', want);
+    check(`started at 01:05 UTC on Dec 2, read in ${tz}: “since ${day}”`, got === want, got);
+    await zoneCtx.close();
+  }
   // Signed in on staging, a phone.
   const { ctx: stPhoneCtx, page: stPhone } = await open({ width: 390, height: 844, phone: true, label: 'staging phone' });
   check('a manager signs up on staging', [200, 201].includes(await signUp(stPhone, AHEAD)));
@@ -379,9 +469,9 @@ try {
   await st.goto(`${CAND}/login`);
   await st.getByRole('heading', { name: 'Sign in' }).waitFor();
   const due = todayIn(TZ) < NEWEST.release;
-  const CAND_LINE = `base.win · Staging · Version ${LABEL} (${COMMIT}) · ${due ? 'Not yet released: release day' : 'Release day'} ${DAY} · What changed`;
+  const CAND_LINE = `base.win · Staging · Version ${LABEL} (${COMMIT}) · ${due ? 'Not yet released: release day' : 'Release day'} ${DAY} · On staging since ${await sinceIn(CAND, TZ)} · What changed`;
   const candLine = await waitLine(st, '.auth-foot', CAND_LINE);
-  check(`staging with nothing unreleased: the version and its release day${due ? ', not yet reached' : ''}`, candLine === CAND_LINE, candLine);
+  check(`staging with nothing unreleased: the version, its release day${due ? ' (not yet reached)' : ''} and since when it has run here`, candLine === CAND_LINE, candLine);
   check('it never says “Updated”: whether Promote has run is not known here', !/Updated/.test(candLine || ''));
   await shot(st, '3-signin-staging-candidate');
   await st.goto(`${CAND}/whats-new/next`);
@@ -397,7 +487,57 @@ try {
   const menuFits = await st.locator('.acct-panel .fineprint').evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && [...el.querySelectorAll('.fp-part')].every((p) => p.scrollWidth <= p.clientWidth + 1));
   check('in the account menu the longest line is whole: no part cut', candMenu === CAND_LINE && cm.inside && menuFits, JSON.stringify({ candMenu, inside: cm.inside, menuFits }));
   await st.screenshot({ path: `${SHOTS}/3-candidate-map-menu.png` });
+  // The candidate's line is the longest: at 1280 px it is still one line, and on a phone it wraps whole.
+  await st.goto(`${CAND}/admin/people`);
+  await st.getByRole('navigation', { name: 'Main', exact: true }).waitFor();
+  await waitLine(st, 'main', CAND_LINE);
+  const cd = await layout(st, 'main');
+  check('the longest line (a candidate’s) is one line at 1280 px, no sideways scroll', cd.rows === 1 && cd.oneRowEach && cd.inside && cd.overflow <= 0, JSON.stringify(cd));
+  await st.setViewportSize({ width: 390, height: 844 });
+  await sleep(300);
+  await toBottom(st);
+  const cp = await layout(st, 'main');
+  check('and at 390 px it wraps between parts: nothing cut, no sideways scroll', cp.rows >= 2 && cp.oneRowEach && cp.inside && cp.rowsStartClean && cp.overflow <= 0, JSON.stringify(cp));
+  await st.screenshot({ path: `${SHOTS}/3-candidate-390.png` });
+  await st.setViewportSize({ width: 320, height: 640 });
+  await sleep(300);
+  const cn = await layout(st, 'main');
+  check('and at 320 px', cn.overflow <= 0 && cn.inside && cn.oneRowEach, JSON.stringify(cn));
   await stCtx.close();
+
+  // The demo as it is deployed today: set up as staging, following the
+  // production branch. After Promote it runs what every client runs.
+  const { ctx: demoCtx, page: demo } = await open({ label: 'released, staging’s name' });
+  await demo.goto(`${DEMO}/login`);
+  await demo.getByRole('heading', { name: 'Sign in' }).waitFor();
+  const DEMO_LINE = `base.win · Staging · Version ${LABEL} (${COMMIT}) · ${WHEN} ${DAY} · What changed`;
+  const demoLine = await waitLine(demo, '.auth-foot', DEMO_LINE);
+  check('following the production branch: the version and its date, as a client reads them', demoLine === DEMO_LINE, demoLine);
+  check('never “Not yet released”, never “Upcoming changes”', !/Not yet released|Upcoming/.test(demoLine || '') && await demo.getByRole('link', { name: /Upcoming changes/ }).count() === 0);
+  const demoApi = await demo.evaluate(async () => (await fetch('/api/version')).json());
+  check('/api/version there: released, staging by name, and no “upcoming”', demoApi.state === 'released' && demoApi.env === 'staging' && !('upcoming' in demoApi), JSON.stringify(demoApi));
+  await shot(demo, '3-signin-production-branch');
+  await demo.goto(`${DEMO}/whats-new/next`);
+  await demo.getByRole('heading', { name: 'What changed', level: 1 }).waitFor();
+  await sleep(400);
+  check('/whats-new/next goes to the list there, and nothing unreleased is on it', pathOf(demo) === '/whats-new' && !(await demo.locator('body').innerText()).includes(UNRELEASED));
+  await demoCtx.close();
+
+  // A hosted server named demo: a client's line, word for word.
+  const { ctx: namedCtx, page: named } = await open({ label: 'named demo' });
+  await named.goto(`${NAMED_DEMO}/login`);
+  await named.getByRole('heading', { name: 'Sign in' }).waitFor();
+  const namedLine = await waitLine(named, '.auth-foot', RELEASED);
+  check('a server named demo: its own version, exactly as a client reads it (no place word)', namedLine === RELEASED, namedLine);
+  check('never “Not yet released”, “Upcoming changes”, “Demo” or “Staging” there', !/Not yet released|Upcoming|Demo|Staging|since/.test(namedLine || '') && await named.getByRole('link', { name: /Upcoming changes/ }).count() === 0);
+  const namedApi = await named.evaluate(async () => (await fetch('/api/version')).json());
+  check('/api/version there: released, and no “upcoming”', namedApi.state === 'released' && ['demo', 'production'].includes(namedApi.env) && !('upcoming' in namedApi), JSON.stringify(namedApi));
+  await shot(named, '3-signin-named-demo');
+  await named.goto(`${NAMED_DEMO}/whats-new/next`);
+  await named.getByRole('heading', { name: 'What changed', level: 1 }).waitFor();
+  await sleep(400);
+  check('/whats-new/next goes to the list there too, and nothing unreleased is on it', pathOf(named) === '/whats-new' && !(await named.locator('body').innerText()).includes(UNRELEASED));
+  await namedCtx.close();
 
   // ── 4. No signal, after one visit ──
   const { ctx: offCtx, page: off } = await open({ label: 'no signal' });
@@ -448,14 +588,68 @@ try {
   check('back with signal, the line is this build’s again', await waitLine(off, '.auth-foot', RELEASED) === RELEASED);
   await offCtx.close();
 
+  // The server has moved on to a newer build: its answer is that build's.
+  // This page keeps its own line (and what it kept) until the reload.
+  const { ctx: nbCtx, page: nb } = await open({ label: 'newer build', sw: false });
+  await nb.goto(`${PROD}/login`);
+  await waitLine(nb, '.auth-foot', RELEASED);
+  const keptRelease = () => nb.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.endsWith('version:v1'));
+    return JSON.parse(localStorage.getItem(key) || 'null')?.v?.release?.id ?? null;
+  });
+  check('this build’s answer is kept', await keptRelease() === NEWEST.id, await keptRelease());
+  let newerAnswers = 0;
+  await nb.route('**/api/version', async (route) => {
+    const res = await route.fetch();
+    newerAnswers += 1;
+    await route.fulfill({ response: res, headers: { ...res.headers(), 'x-build': 'index-NEWERBUILD.js' }, json: { ...(await res.json()), commit: 'fff9999', release: { id: '2031-01-03', date: '2031-01-03', fix: 0 } } });
+  });
+  await nb.goto(`${PROD}/login`);
+  // (An untouched page takes the new build at once: one reload, then it stays.)
+  for (let i = 0; i < 60 && newerAnswers < 2; i += 1) await sleep(250);
+  await nb.getByRole('heading', { name: 'Sign in' }).waitFor();
+  await sleep(800);
+  const afterNewer = await lineOf(nb, '.auth-foot');
+  check('an answer that names a newer build is not shown as this page’s', newerAnswers >= 1 && afterNewer === RELEASED && !/2031|fff9999/.test(afterNewer || ''), `${afterNewer} (${newerAnswers} answers)`);
+  check('nor kept as this build’s', await keptRelease() === NEWEST.id, await keptRelease());
+  await nbCtx.close();
+
+  // No answer at first (the signal dropped as the page asked), then the
+  // signal comes back: the line fills in, and the page is not loaded again.
+  const { ctx: backCtx, page: back } = await open({ label: 'signal back', sw: false });
+  await back.route('**/api/version', (route) => route.abort('internetdisconnected'));
+  await back.goto(`${PROD}/login`);
+  await back.getByRole('heading', { name: 'Sign in' }).waitFor();
+  const before = await waitLine(back, '.auth-foot', NOTHING);
+  check('no answer and nothing kept: “base.win · What changed”', before === NOTHING, before);
+  await back.evaluate(() => { window.samePage = true; });
+  await back.unroute('**/api/version');
+  await backCtx.setOffline(true);
+  await sleep(300);
+  await backCtx.setOffline(false);
+  const filled = await waitLine(back, '.auth-foot', RELEASED);
+  check('when the signal is back the line fills in', filled === RELEASED, filled);
+  check('with no reload', await back.evaluate(() => window.samePage === true));
+  await backCtx.close();
+
   // ── 7. The base.win front page ──
   const { ctx: frontCtx, page: fp } = await open({ label: 'front page' });
   // The demo's frame is staging's: not asked for here.
   await frontCtx.route(/staging\.base\.win/, (route) => route.abort());
   const frontLine = () => fp.locator('footer .version').evaluate((el) => el.textContent.replace(/\s+/g, ' ').trim());
   await fp.goto(`${FRONT_LIVE}/`, { waitUntil: 'domcontentloaded' });
-  const LIVE = `Version ${LABEL} · Updated ${DAY} · What changed`;
+  const LIVE = `Version ${LABEL} · ${WHEN} ${DAY} · What changed`;
   check('the front page at base.win: the version, its date and the link, with no commit', await frontLine() === LIVE, await frontLine());
+  // The reader's clock on the release day, and the day before it.
+  for (const [what, at, word] of [['on its release day', NEWEST.release, 'Updated'], ['the day before (it went out early)', dayAfter(NEWEST.release, -1), 'Release day']]) {
+    const { ctx: fcCtx, page: fc } = await open({ label: `front ${what}` });
+    await fcCtx.route(/staging\.base\.win/, (route) => route.abort());
+    await fc.clock.setFixedTime(noonOn(at));
+    await fc.goto(`${FRONT_LIVE}/`, { waitUntil: 'domcontentloaded' });
+    const got = await fc.locator('footer .version').evaluate((el) => el.textContent.replace(/\s+/g, ' ').trim());
+    check(`the front page at base.win, ${what}: “${word} ${DAY}”`, got === `Version ${LABEL} · ${word} ${DAY} · What changed`, got);
+    await fcCtx.close();
+  }
   const fl = await fp.locator('footer .version').evaluate((el) => {
     const a = el.querySelector('a');
     return { size: parseFloat(getComputedStyle(el).fontSize), link: a.getBoundingClientRect().height, name: a.getAttribute('aria-label'), underline: getComputedStyle(a).textDecorationLine, time: el.querySelector('time').getAttribute('datetime') };
@@ -474,6 +668,7 @@ try {
   await fp.getByRole('heading', { name: 'What changed', level: 1 }).waitFor();
   const publicText = (await fp.locator(`article[id="${NEWEST.id}"]`).innerText()).replace(/\s+/g, ' ');
   check('the link opens that release on the public What changed page', new URL(fp.url()).pathname === '/whats-new.html' && new URL(fp.url()).hash === `#${NEWEST.id}` && NEWEST.items.every((it) => publicText.includes(it.text)), publicText.slice(0, 160));
+  check('its longer words flow: no line break in the middle of a sentence', await fp.locator('.notes .words br').count() === 0, `${await fp.locator('.notes .words br').count()} breaks`);
   await shot(fp, '7-front-whats-new');
   await fp.goto(`${FRONT_PREVIEW}/`, { waitUntil: 'domcontentloaded' });
   const PREVIEW = `Preview · Version ${LABEL} · Release day ${DAY} · What changed`;

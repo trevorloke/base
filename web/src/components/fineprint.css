@@ -17,6 +17,11 @@
 .fp-brand { font-weight: 600; }
 .fp-link { display: inline-block; min-height: 24px; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 @media (hover: hover) { .fp-link:hover { color: var(--text); } }
+/* The link fills its row's height and the line's box clips whatever leaves
+   it (that is how a row's first dot is hidden), so the app's focus ring,
+   which sits 2px outside, would lose its top and bottom. Here it sits
+   inside the link's own edge, as a menu row's does. */
+.fp-link:focus-visible { outline-offset: -2px; }
 
 /* At the end of a signed-in screen (Shell): after the screen's own content. */
 .page > .fineprint { margin-top: var(--s-7); }

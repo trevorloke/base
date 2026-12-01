@@ -2,7 +2,9 @@
 // from clients, so it says its own version, from its own checkout.
 //   · which place it is: on Render, the branch `main` is the staging copy
 //     and any other branch is released; off Render it is a developer's machine;
-//   · the line's words for each state;
+//   · the line's words for each state; a build that is not released says
+//     since when it has run here, on the owner's calendar (Vancouver), not
+//     the UTC day; a release held before its day never says "Updated";
 //   · the line is on every page, the sign-in page too; "What changed" is a
 //     link only when signed in, so the control centre gains no open route;
 //   · /whats-new needs sign-in, and lists the releases this checkout holds
@@ -16,6 +18,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { freshApp, setUp, browser, baseEnv, HEALTH_KEYS } from './helpers.mjs';
 import { opsPlace, opsVersion, lineWords, _setSharedForTest } from '../version.mjs';
+import { dateWords, dayIn } from '../../../shared/version.js';
 
 const KEYS = ['RENDER', 'RENDER_GIT_COMMIT', 'RENDER_GIT_BRANCH', 'GIT_COMMIT', 'RENDER_API_KEY', 'RENDER_SERVICE_ID'];
 const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
@@ -49,21 +52,32 @@ test('which place it is: on Render the branch main is the staging copy, any othe
 
 test('the line’s words for each state', () => {
   shared({ next: NEXT });
-  const at = (settings, today) => lineWords(opsVersion({ gitCommit: SHA, ...settings }), today).text;
+  // 5:05 pm on Dec 1 in Vancouver: already Dec 2 in UTC.
+  const EVENING = '2026-12-02T01:05:00.000Z';
+  const at = (settings, today, startedAt = EVENING) => lineWords({ ...opsVersion({ gitCommit: SHA, ...settings }), startedAt }, today).text;
   // released: whatever unreleased files the checkout holds
-  assert.equal(at({ onRender: true, gitBranch: 'ops' }), 'base.win control centre · Version 2026-12-04 (754770c) · Updated Dec 4, 2026 · What changed');
+  assert.equal(at({ onRender: true, gitBranch: 'ops' }, '2026-12-04'), 'base.win control centre · Version 2026-12-04 (754770c) · Updated Dec 4, 2026 · What changed');
+  assert.equal(at({ onRender: true, gitBranch: 'ops' }, '2026-12-09'), 'base.win control centre · Version 2026-12-04 (754770c) · Updated Dec 4, 2026 · What changed');
   assert.ok(!('upcoming' in opsVersion({ onRender: true, gitBranch: 'ops', gitCommit: SHA })));
-  // the staging copy, ahead
-  assert.match(at({ onRender: true, gitBranch: 'main' }), /^base\.win control centre · Staging · Build 754770c · Not yet released · On staging since [A-Z][a-z]{2} \d{1,2}, \d{4} · Upcoming changes$/);
-  // the staging copy with nothing unreleased: a candidate, before and on its day
+  // released, but held before its day (an urgent fix promoted it early): never "Updated" a day to come
+  assert.equal(at({ onRender: true, gitBranch: 'ops' }, '2026-12-03'), 'base.win control centre · Version 2026-12-04 (754770c) · Release day Dec 4, 2026 · What changed');
+  // the staging copy, ahead: since the day it started, on the owner's calendar
+  assert.equal(at({ onRender: true, gitBranch: 'main' }, '2026-12-01'), 'base.win control centre · Staging · Build 754770c · Not yet released · On staging since Dec 1, 2026 · Upcoming changes');
+  assert.equal(at({ onRender: true, gitBranch: 'main' }, '2026-12-01', '2026-12-01T21:40:00.000Z'), 'base.win control centre · Staging · Build 754770c · Not yet released · On staging since Dec 1, 2026 · Upcoming changes');
+  // its own start, when none is handed in
+  assert.match(lineWords(opsVersion({ onRender: true, gitBranch: 'main', gitCommit: SHA })).text, /^base\.win control centre · Staging · Build 754770c · Not yet released · On staging since [A-Z][a-z]{2} \d{1,2}, \d{4} · Upcoming changes$/);
+  // the staging copy with nothing unreleased: a candidate, before and on its
+  // day, and since when it has run here
   shared();
-  assert.equal(at({ onRender: true, gitBranch: 'main' }, '2026-12-03'), 'base.win control centre · Staging · Version 2026-12-04 (754770c) · Not yet released: release day Dec 4, 2026 · What changed');
-  assert.equal(at({ onRender: true, gitBranch: 'main' }, '2026-12-04'), 'base.win control centre · Staging · Version 2026-12-04 (754770c) · Release day Dec 4, 2026 · What changed');
+  assert.equal(at({ onRender: true, gitBranch: 'main' }, '2026-12-03'), 'base.win control centre · Staging · Version 2026-12-04 (754770c) · Not yet released: release day Dec 4, 2026 · On staging since Dec 1, 2026 · What changed');
+  assert.equal(at({ onRender: true, gitBranch: 'main' }, '2026-12-04'), 'base.win control centre · Staging · Version 2026-12-04 (754770c) · Release day Dec 4, 2026 · On staging since Dec 1, 2026 · What changed');
+  const cand = lineWords({ ...opsVersion({ onRender: true, gitBranch: 'main', gitCommit: SHA }), startedAt: EVENING }, '2026-12-04');
+  assert.deepEqual(cand.parts, [{ text: 'base.win control centre' }, { text: 'Staging' }, { text: 'Version 2026-12-04 (754770c)' }, { text: 'Release day', date: '2026-12-04' }, { text: 'On staging since', date: '2026-12-01' }]);
   // a developer's machine, no commit
-  assert.equal(at({ onRender: false, gitCommit: '' }, '2026-12-09'), 'base.win control centre · Local · Version 2026-12-04 · Release day Dec 4, 2026 · What changed');
+  assert.equal(at({ onRender: false, gitCommit: '' }, '2026-12-09'), 'base.win control centre · Local · Version 2026-12-04 · Release day Dec 4, 2026 · Running here since Dec 1, 2026 · What changed');
   // an urgent fix
   shared({ releases: [NOTE('2026-12-08-fix'), NOTE('2026-12-04')] });
-  assert.equal(at({ onRender: true, gitBranch: 'ops' }), 'base.win control centre · Version 2026-12-08 fix (754770c) · Updated Dec 8, 2026 · What changed');
+  assert.equal(at({ onRender: true, gitBranch: 'ops' }, '2026-12-08'), 'base.win control centre · Version 2026-12-08 fix (754770c) · Updated Dec 8, 2026 · What changed');
   // no note held: the build alone, and no link
   shared({ releases: null });
   const none = lineWords(opsVersion({ onRender: true, gitBranch: 'ops', gitCommit: SHA }));
@@ -82,7 +96,9 @@ const plain = (foot) => foot.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
 test('the line is on every page; “What changed” is a link only when signed in', async () => {
   shared();
   process.env.RENDER_GIT_COMMIT = SHA;
-  const want = 'base.win control centre · Local · Version 2026-12-04 (754770c) · Release day Dec 4, 2026 · What changed';
+  // Since when this machine has run it: the day it started, on the owner's calendar.
+  const started = dayIn((await (await op.b.get('/healthz')).json()).startedAt, 'America/Vancouver');
+  const want = `base.win control centre · Local · Version 2026-12-04 (754770c) · Release day Dec 4, 2026 · Running here since ${dateWords(started)} · What changed`;
   const dueWant = want.replace('Release day', 'Not yet released: release day');
   for (const path of ['/', '/new', '/existing', '/c/x', '/c/x/setup', '/c/x/edit', '/key', '/log', '/whats-new']) {
     const res = await op.b.get(path);
@@ -93,6 +109,7 @@ test('the line is on every page; “What changed” is a link only when signed i
     assert.ok([want, dueWant].includes(plain(foot)), `${path}: ${plain(foot)}`);
     assert.match(foot, /<a href="\/whats-new" aria-label="What changed in version 2026-12-04">What changed<\/a>/, `${path}: the link, by its full name`);
     assert.match(foot, /<time datetime="2026-12-04">Dec 4, 2026<\/time>/);
+    assert.ok(foot.includes(`<time datetime="${started}">${dateWords(started)}</time>`), `${path}: since when, as a date`);
     assert.equal(body.match(/<footer class="oc-fine"/g).length, 1, 'once');
     assert.ok(body.indexOf('</main>') < body.indexOf('<footer class="oc-fine"'), 'after the page’s own content');
     assert.doesNotMatch(foot, /style=|<script/, 'no inline style or script (the CSP allows neither)');
@@ -138,7 +155,9 @@ test('/whats-new needs sign-in; signed in it lists the releases, and off product
   const released = await (await op.b.get('/whats-new')).text();
   assert.doesNotMatch(released, /Upcoming changes|not yet released/i);
   assert.ok(!released.includes(NEXT[0].text), 'a released control centre shows nothing unreleased');
-  assert.match(plain(footOf(released)), /^base\.win control centre · Version 2026-12-11 · Updated Dec 11, 2026 · What changed$/);
+  // "Updated" from its release day on; before it (held early), its release day.
+  const word = dayIn(new Date().toISOString(), 'America/Vancouver') < '2026-12-11' ? 'Release day' : 'Updated';
+  assert.equal(plain(footOf(released)), `base.win control centre · Version 2026-12-11 · ${word} Dec 11, 2026 · What changed`);
   delete process.env.RENDER;
   delete process.env.RENDER_GIT_BRANCH;
 });

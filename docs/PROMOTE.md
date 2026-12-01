@@ -102,8 +102,16 @@ sits in `docs/releases/`: Promote reads every file there as one.
 newest note's file name with the short commit: `Version 2026-12-04
 (754770c)`. An urgent fix reads `2026-12-08 fix`. The tag Promote makes
 (`release-<day of Promote>`) is a separate name. A client's server always
-says the newest note it holds; staging says "Not yet released" while it
-holds a file in `shared/whatsnew-next/`.
+says the newest note it holds. So does the demo, whose line reads as a
+client's does (set up as `demo`, or following the `production` branch under
+staging's name as it does today): after Promote it runs what every client
+runs, and shows nothing unreleased. Staging says "Not
+yet released" while it holds a file in `shared/whatsnew-next/`, and a build
+that is not released says since when that place has run it ("On staging
+since Dec 1, 2026", the day where the reader is). A release that reaches
+clients before its own day (an urgent fix promotes main with Friday's note
+already in it) reads "Release day Dec 4, 2026" until that day, never
+"Updated" with a day still to come.
 
 ## Every week
 
