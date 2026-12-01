@@ -24,7 +24,7 @@ Settings → Services lists any to rename (GOING-LIVE.md, section 10).
 | [Gmail](#gmail) | One email to one person, from a staff member's own Gmail | no (Email from a person's page opens the mail app) | none of its own (the Google row's); `GMAIL_DAILY_MAX` optional |
 | [Google Drive and Sheets](#google-drive-and-sheets) | lists, reports and tables sent to a new Google Sheet; files attached from Drive (or linked when too big); a Sheet or file read for the importer | no (Download CSV always works) | `GOOGLE_PICKER_KEY`, `GOOGLE_CLOUD_PROJECT_NUMBER` (+ Google sign-in's three) |
 | [Two-step sign-in key](#two-step-sign-in-key) | seals everyone's authenticator key | before the public link goes out (works without, with a warning) | `BASE_TWO_STEP_KEY` |
-| [Hosting — Render](#hosting--render) | the three environments (GOING-LIVE.md, section 0) | yes | `render.yaml` |
+| [Hosting — Render](#hosting--render) | the four environments (GOING-LIVE.md, section 0) | yes | `render.yaml` |
 | The control centre (ops.base.win; no vendor: base.win's own, `apps/platform/README.md`) | every campaign on one page; **Open desk** signs base.win support in to a campaign; with a Render key, what Render says about each campaign and a short list of named changes there, and, with the check passed, makes a new campaign's database and service | no (each campaign works without it) | `BASE_PLATFORM_PUBKEY` on each campaign (its public key, pasted; never a secret); optional `RENDER_API_KEY` on `base-platform` only (GOING-LIVE.md, section 8, *The Render key*) |
 | [GitHub Actions](#github-actions) | tests, and promoting staging to production | yes | none |
 | [The campaign's website](#the-campaigns-website) | sign-ups, petitions, volunteers, newsletter opt-ins in; unsubscribes both ways | when the website is ready | a website key (Settings → Services); `BASE_WEBSITE_URL`, `BASE_WEBSITE_KEY` to send unsubscribes out |
@@ -121,8 +121,8 @@ manager's link is shown to copy.
    the domain's DNS records and check the webhook; a *Sending access* key
    sends just as well, and Settings → Services says what it can't see.
 2. Set `RESEND_API_KEY` to it and `MAIL_FROM` to a sender on the campaign's
-   domain: `Imagine Surrey <team@imaginesurrey.ca>`. Staging is the public
-   demo: a test key or none there, never the campaign's.
+   domain: `Imagine Surrey <team@imaginesurrey.ca>`. Staging and the demo
+   are open to anyone: a test key or none there, never the campaign's.
 3. **Settings → Services → Email → Sending domain** → **Add domain**. The
    panel lists the DNS records Resend asks for (SPF, DKIM) and one more,
    DMARC — no sender sets that one up, and Gmail, Yahoo and Outlook ask
@@ -881,7 +881,8 @@ translated: a manager approves them per language.
   sentence to Punjabi and says "Names kept · Header accepted · Placeholders
   kept". What it learns chooses how names and the key are sent from then
   on. Press it once after the key is in Render, on the service that holds
-  it: production for a client's key. Staging is public, so it takes
+  it: production for a client's key. Staging and the demo are open to
+  anyone, so each takes
   base.win's own key or none, never a client's (GOING-LIVE.md, section 0).
 - **Tests** use `server/test/fake-translate.js` through
   `GOOGLE_TRANSLATE_API_BASE`; no test calls Google.
@@ -1150,7 +1151,7 @@ What happens:
   they were before the call, unless something else has rated them since.
 
 **Set it up — on production, with your own team's numbers first** (never
-on staging: it is the public demo, and this key can call real people):
+on staging or the demo: both are open to anyone, and this key can call real people):
 
 1. The API key from the account's settings in CallHub. It goes in the
    host's environment only (Render → the service → **Environment**):
@@ -1250,12 +1251,14 @@ importing.
 
 ## Hosting — Render
 
-`render.yaml` is a Render Blueprint for the three environments
+`render.yaml` is a Render Blueprint for the four environments
 (GOING-LIVE.md, section 0): `base-win-staging` (the one shared staging,
-`https://staging.base.win`, deploys every push to `main`), `base-win`
+`https://staging.base.win`, deploys every push to `main`), `base-win-demo`
+(the public demo, `https://demo.base.win`, deploys the `production`
+branch), `base-win`
 (Imagine Surrey's production, `https://imaginesurrey.base.win`, deploys the
 `production` branch) and `base-platform` (the control centre,
-`https://ops.base.win`), each with its own Postgres. Settings marked
+`https://ops.base.win`, on `production` too), each with its own Postgres. Settings marked
 `sync: false` are asked for when the Blueprint is created and are set per
 service afterwards. GOING-LIVE.md is the order to do
 it in.

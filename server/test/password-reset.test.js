@@ -130,14 +130,15 @@ test('Forgot password: the same answer and no email for an unknown address, base
     const r = await forgot(e);
     assert.deepEqual([r.status, r.json], [200, { ok: true }], e);
   }
-  // The demo's account (a staging server: BASE_DEMO_EMAIL), and the
-  // demo turns it off altogether.
+  // The demo's account (a staging or demo server: BASE_DEMO_EMAIL, read
+  // there by name and nowhere else), and the demo turns it off altogether.
+  process.env.BASE_ENV = 'staging';
   process.env.BASE_DEMO_EMAIL = own('pat@example.org');
   try {
     assert.equal((await new Browser().get('/api/auth/setup')).json.resetByEmail, false);
     assert.deepEqual((await forgot(own('pat@example.org'))).json, { ok: true });
     assert.deepEqual((await forgot(own('ned@example.org'))).json, { ok: true });
-  } finally { delete process.env.BASE_DEMO_EMAIL; }
+  } finally { delete process.env.BASE_DEMO_EMAIL; delete process.env.BASE_ENV; }
   sender(false);
   try {
     assert.equal((await new Browser().get('/api/auth/setup')).json.resetByEmail, false);
@@ -313,8 +314,9 @@ test('member.passwordLink: managers only; refused for yourself, a manager, suppo
     const help = (await db.query('select id from users where email = $1', [own('help@example.org')])).rows[0].id;
     await db.query("insert into memberships (user_id, workspace_id, role) values ($1, $2, 'volunteer')", [help, wsId]);
     await refuse(help, /base\.win support has no password here/);
+    process.env.BASE_ENV = 'demo';
     process.env.BASE_DEMO_EMAIL = own('rae@example.org');
-    try { await refuse(people.pat.id, /The demo can’t make password links/); } finally { delete process.env.BASE_DEMO_EMAIL; }
+    try { await refuse(people.pat.id, /The demo can’t make password links/); } finally { delete process.env.BASE_DEMO_EMAIL; delete process.env.BASE_ENV; }
     delete process.env.BASE_PUBLIC_URL;
     try { await refuse(people.pat.id, /^Set the campaign’s address first \(BASE_PUBLIC_URL\)\.$/); } finally { process.env.BASE_PUBLIC_URL = PUBLIC; }
     const shown = await mgr.get('/api/password-links');

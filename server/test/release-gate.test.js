@@ -508,9 +508,9 @@ test('G-CLASS: a risk:data change undone later in the release (its SQL is not in
   assert.deepEqual(failed(ev), ['class'], 'a hand label is the owner’s to remove');
 });
 
-test('risk classes: staging-only sample SQL, the ops database and SQL words in comments are not risk:data', () => {
+test('risk classes: the sample’s SQL (staging and the demo only), the ops database and SQL words in comments are not risk:data', () => {
   const sql = (line, file = 'server/db/schema.js') => classify({ files: [file], added: [{ file, line }] }).riskData;
-  assert.equal(sql("    await db.query('drop schema public cascade');", 'server/lib/samplecampaign.js'), false, 'staging only: never runs on a client’s server');
+  assert.equal(sql("    await db.query('drop schema public cascade');", 'server/lib/samplecampaign.js'), false, 'staging and the demo only: never runs on a client’s server');
   assert.equal(sql('create index if not exists log_at on log (at);', 'apps/platform/db.sql'), false, 'the ops database: Promote ops (W2) gates it');
   assert.equal(sql('  // we never drop table persons here'), false);
   assert.equal(sql('  -- drop index if exists persons_old'), false);

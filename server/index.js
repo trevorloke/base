@@ -57,7 +57,7 @@ app.use('*', (c, next) => bodyLimit({
 // the email sender's delivery events come in batches (ext/mail).
 for (const e of EXTENSIONS) Object.assign(BODY_MAX, e.bodyMax || {});
 // Headers every answer carries: not framed by another site (voter data on
-// screen; the demo's frame on staging is the one exception, below), no sniffing a type, no full URLs leaking off-site. A route that
+// screen; the demo's frame, on demo and staging, is the one exception, below), no sniffing a type, no full URLs leaking off-site. A route that
 // set its own keeps it. The API's answers also name the web build this
 // server hands out (lib/build.js): a page from before a deploy sees that it
 // is older than the server, and says so.
@@ -72,7 +72,7 @@ app.use('*', async (c, next) => {
   // (frame-ancestors) and so carries no X-Frame-Options (ext/site public.js).
   const framedBy = /frame-ancestors (?!'none')/.test(h.get('Content-Security-Policy') || '');
   if (!h.has('X-Frame-Options') && !framedBy) {
-    // The demo's frame (lib/demo.js; never on production): the sites named
+    // The demo's frame (lib/demo.js; on demo and staging only): the sites named
     // may frame the app, and no other. Everywhere else, nobody may.
     const frames = frameHosts();
     const csp = h.get('Content-Security-Policy') || '';
@@ -161,8 +161,8 @@ app.get('*', serveStatic({ root: WEB_ROOT, path: 'index.html' }));
 // Said loudly in the log when the server starts (it still starts): settings
 // that leave a hosted server half set up. One line each.
 //   - production with no BASE_PUBLIC_URL: nothing it sends can link back;
-//   - on Render, a BASE_ENV that is neither "production" nor "staging"
-//     (unset, or misspelled): what it is treated as (lib/org.js envName);
+//   - on Render, a BASE_ENV that is not "production", "staging" or "demo"
+//     (unset, or misspelled): what it is treated as (lib/envname.js);
 //   - no BASE_BRAND on a server named as a preset's campaign: it is
 //     given that preset because of its name (lib/preset.js brandNote);
 //   - a BASE_SITE_DOMAIN that isn't taken, and the unsubscribe sync
@@ -174,8 +174,8 @@ export const bootNotes = (env = process.env) => {
   const typed = String(setting('BASE_ENV', env) || '').trim();
   const name = envName(env);
   if (env.RENDER && typed !== name) {
-    out.push(`base.win: WARNING — BASE_ENV is ${typed ? `“${typed}”, which is neither “production” nor “staging”` : 'not set'}: this server is treated as ${name}`
-      + ' (the demo sign-in, the sample campaign and its reset stay off). Set BASE_ENV to production or staging: Render → this service → Environment.');
+    out.push(`base.win: WARNING — BASE_ENV is ${typed ? `“${typed}”, which is not “production”, “staging” or “demo”` : 'not set'}: this server is treated as ${name}`
+      + ' (the demo sign-in, the sample campaign and its reset stay off). Set BASE_ENV to production, staging or demo: Render → this service → Environment.');
   }
   // The website's own domain (BASE_SITE_DOMAIN): one that isn't a
   // domain, or is where the app answers, is not taken (SITE.md).

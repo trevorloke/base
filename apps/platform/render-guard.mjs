@@ -95,7 +95,7 @@ export const valueFor = (campaign, key, { stage2 = false } = {}) => {
 
 // ── Making (stage 2): the names a new campaign's service and database get ──
 export const makeNames = (name) => ({ service: `base-win-${name}`, database: `base-win-${name}-db` });
-const PROTECTED = ['base-win', 'base-win-db', 'base-win-staging', 'base-win-staging-db', 'base-platform', 'base-platform-db'];
+const PROTECTED = ['base-win', 'base-win-db', 'base-win-staging', 'base-win-staging-db', 'base-win-demo', 'base-win-demo-db', 'base-platform', 'base-platform-db'];
 // Why a short name can't be made in Render, or null.
 export const makeRefusal = (name) => {
   const n = makeNames(name);
@@ -108,6 +108,10 @@ export const makeRefusal = (name) => {
 // Names nothing here may ever target: the control centre itself.
 export const OWN_NAMES = ['base-platform', 'base-platform-db'];
 export const STAGING_NAME = 'base-win-staging';
+// The public demo's service (demo.base.win): base.win's own, like staging's,
+// and not a campaign here. Never a client's, and the sample is not connected
+// to it (the sample is staging).
+export const DEMO_NAME = 'base-win-demo';
 const CLIENT_NAME_RE = /^base-win(-[a-z0-9-]+)?$/;
 export const databaseNameFor = (serviceName) => `${serviceName}-db`;
 // The branch a client's service deploys from: production, or its own
@@ -126,6 +130,7 @@ export const REFUSALS = {
   unpinned: 'This campaign’s server hasn’t been recognised yet: press Check now on its page first.',
   elsewhere: 'This server says it is somewhere else: check the Render address saved here.',
   staging: 'This is staging’s service. It can’t be a client’s.',
+  demo: 'This is the demo’s service. It can’t be a client’s.',
   'not-client': 'This isn’t a campaign’s service in Render.',
   'not-staging': 'The sample connects to staging’s service only.',
   branch: 'This service isn’t on the production branch: look in Render.',
@@ -162,7 +167,9 @@ export const guard = ({ campaign, envRow, health = null, self, svc, db, ownId, p
   if (!envRow?.server_url || !svc.url || svc.url !== envRow.server_url) return later('address');
   if (!envRow.instance && !made) return 'unpinned';
   if (health?.answering && (health.own_origin !== envRow.server_url || health.env_reported !== envRow.env)) return 'elsewhere';
-  // 5. The right kind.
+  // 5. The right kind. The demo's service is refused for a client by its
+  // name, as staging's is.
+  if (campaign.kind !== 'sample' && svc.name === DEMO_NAME) return 'demo';
   if (campaign.kind === 'sample') {
     if (svc.name !== STAGING_NAME) return 'not-staging';
     if (svc.branch !== 'main') return later('staging-branch');

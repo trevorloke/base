@@ -11,6 +11,11 @@ release (the run's summary, job **after**).
   is not new code, so it needs no staging soak.
 - Do it for each service that misbehaves: `base-win` for Imagine Surrey,
   `base-platform` if ops.base.win misbehaves, and later each client service.
+- The demo is the one exception. Before rolling `base-win-demo` back to a
+  release from before the one that reads `BASE_ENV=demo`, or promoting a
+  revert of that release (step 2), set its `BASE_ENV` back to `staging`.
+  The older code reads `demo` as production, so the demo's sign-in and its
+  sample would turn off ([PROMOTE.md](PROMOTE.md), *The demo's name*).
 - Afterwards, look at the service's **Settings → Auto-Deploy**. If Render
   turned it off, leave it off until the fixed release is promoted, then
   turn it back on.

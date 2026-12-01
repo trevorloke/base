@@ -130,6 +130,7 @@ export const SUITES = [
   served('e2e-cuts', 4130),
   served('e2e-data', 4135),
   self('e2e-demo', 5690),
+  self('e2e-demo-env', 5695, range(3)),
   self('e2e-deploy', 4946, [0, 1]),
   self('e2e-desk-offline', 4214),
   self('e2e-drive', 5320, range(4)),

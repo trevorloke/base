@@ -14,9 +14,9 @@
 // base.win address (one client's unsubscribes are never pointed at another
 // client's base.win), not the campaign's own website now that base.win
 // serves it (BASE_SITE_DOMAIN, SITE_HOSTS: the two settings come off
-// after the move), and this is not staging: staging never sends.
+// after the move), and this is not staging or the demo: neither ever sends.
 import { setting } from '@base-win/shared/old-names';
-import { envName } from '../../lib/org.js';
+import { envName, onSampleEnv } from '../../lib/envname.js';
 import { siteEnvHosts } from '../site/domain.js';
 
 export const URL_ENV = 'BASE_WEBSITE_URL';
@@ -36,12 +36,12 @@ const hostOf = (v) => { try { return new URL(v).host.toLowerCase(); } catch { re
 const ownHosts = () => ['BASE_PUBLIC_URL', 'BASE_OWN_URL', 'RENDER_EXTERNAL_URL'].map((k) => hostOf(env(k))).filter(Boolean);
 
 // → { on, host, target, missing: [setting…], problem }
-//   problem: null | 'staging' | 'not-set' | 'half-set' | 'not-address' | 'not-https' | 'own' | 'base-win' | 'moved'
+//   problem: null | 'staging' | 'demo' | 'not-set' | 'half-set' | 'not-address' | 'not-https' | 'own' | 'base-win' | 'moved'
 export const websiteState = () => {
   const url = env(URL_ENV);
   const missing = [URL_ENV, KEY_ENV].filter((k) => !env(k));
   const off = (problem, host = '') => ({ on: false, host, target: null, missing, problem });
-  if (envName() === 'staging') return off('staging');
+  if (onSampleEnv()) return off(envName());
   if (missing.length === 2) return off('not-set');
   let u = null;
   try { u = new URL(url); } catch { /* said below */ }

@@ -2,7 +2,12 @@
 // and says whether anything on it is real.
 //
 //   node scripts/staging-check.mjs https://staging.base.win
+//   node scripts/staging-check.mjs https://demo.base.win     the public demo: the same walk, the same rules
 //
+// It is for the two servers that hold the sample campaign, staging and the
+// demo (BASE_ENV "staging" or "demo"): a server that says anything else at
+// /api/health is a `code` finding. What it prints names the one it walked,
+// and that one's service in Render (base-win-staging, base-win-demo).
 // It enters by the demo's own door (/api/auth/demo), reads what the demo
 // walk test reads (server/test/staging-paths.js), and fails when:
 //   - a read answers a status other than the one recorded (a page of the
@@ -18,7 +23,11 @@
 //   - there are fewer than 320 people, 4 turfs or 5 shifts (more is
 //     reported, not failed: visitors add things);
 //   - a live email or texting key is set (a system sender, or texting or
-//     calls on), unless STAGING_TEST_KEYS=1 says test keys are wanted.
+//     calls on), unless STAGING_TEST_KEYS=1 says test keys are wanted. The
+//     check cannot tell a test key from a live one, so each workflow hands
+//     it that switch from its own repository variable: STAGING_TEST_KEYS
+//     for staging, DEMO_TEST_KEYS for the demo. What it prints names the
+//     variable of the server it walked.
 // It changes nothing on staging: every request is a read, apart from the
 // demo's own sign-in.
 //
@@ -42,7 +51,9 @@
 // .github/workflows/staging-check.yml runs it daily and by hand, and
 // staging-suite.yml after each deploy; each sets the commit status
 // staging-check from the RESULT line, and opens or updates one issue when it
-// fails. The repository is public, so the log and the issue are too: what it
+// fails. .github/workflows/demo-check.yml runs it daily against
+// https://demo.base.win, from the production branch the demo runs, and opens
+// or updates its own issue; it sets no status. The repository is public, so the log and the issue are too: what it
 // prints says the kind of thing found and where, never a value a visitor
 // typed (no phone, email, name they gave or words around a listed name).
 import { API_PATHS, PAGES, ANON, GONE } from '../server/test/staging-paths.js';
@@ -77,9 +88,20 @@ const result = () => {
   console.log(`RESULT ${JSON.stringify({ sha, commit, ...counts, notes: notes.length })}`);
 };
 
+// Which of the two it walks: the demo when the address is the demo's, or
+// the server says so; staging otherwise. Only for the words it prints.
+let demo = /^demo\./i.test(new URL(base).hostname);
+const where = () => (demo ? 'the demo' : 'staging');
+const service = () => (demo ? 'base-win-demo' : 'base-win-staging');
+// The repository variable that says test keys are there on purpose: each
+// workflow reads its own (staging-check.yml, demo-check.yml).
+const keysSwitch = () => (demo ? 'DEMO_TEST_KEYS' : 'STAGING_TEST_KEYS');
+// The environments that hold the sample (server/lib/envname.js SAMPLE_ENVS).
+const SAMPLE_ENVS = ['staging', 'demo'];
+
 // What to do when the sample was not made again (STAGING.md 4d).
-const RESET_WORD = 'If the staging server’s log says “this database’s first campaign is not the demo account’s” or “could not be made in 3 tries”: '
-  + 'make up one new word (for example fresh-2026-11) and set it as BASE_SAMPLE_RESET in Render → base-win-staging → Environment. '
+const resetWord = () => `If the ${demo ? 'demo' : 'staging'} server’s log says “this database’s first campaign is not the demo account’s” or “could not be made in 3 tries”: `
+  + `make up one new word (for example fresh-2026-11) and set it as BASE_SAMPLE_RESET in Render → ${service()} → Environment. `
   + 'Nobody issues the word and it is not a secret.';
 
 // One read; a read that breaks off is a status of 0, with the reason.
@@ -104,15 +126,16 @@ const cookie = (door.headers.get('set-cookie') || '').split(';')[0];
 if (door.status !== 302 || !cookie) {
   // Only the status: its words could hold what a visitor typed.
   fail(`the demo’s door answered ${door.status}${door.error ? ` (${door.error})` : ''}`, 'code');
-  if (door.status === 503) console.log(`\n${RESET_WORD}`);
+  if (door.status === 503) console.log(`\n${resetWord()}`);
   console.log(`\n${failures.length} failed.`);
   result();
   process.exit(1);
 }
 
 health = json(await request('/api/health', cookie)) || {};
-console.log(`staging: commit ${health.commit || 'unknown'}, build ${health.build || 'unknown'}, env ${health.env}`);
-if (health.env !== 'staging') fail(`/api/health says env ${health.env}, not staging`, 'code');
+if (health.env === 'demo') demo = true;
+console.log(`${where()}: commit ${health.commit || 'unknown'}, build ${health.build || 'unknown'}, env ${health.env}`);
+if (!SAMPLE_ENVS.includes(health.env)) fail(`/api/health says env ${health.env}, not staging or demo`, 'code');
 
 // The map's own tile host may be named in answers.
 const tiles = json(await request('/api/map/config', cookie))?.tiles?.url || '';
@@ -126,7 +149,7 @@ let ownAddress = null;
 try { ownAddress = health.address ? new URL(health.address).host.toLowerCase() : null; } catch { /* not an address */ }
 if (ownAddress && ownAddress !== own[0].toLowerCase()) {
   own.push(ownAddress);
-  fail(`staging’s own address is set to ${ownAddress}, not ${own[0]}: Render → base-win-staging → Environment → BASE_PUBLIC_URL = ${base} (and remove the same setting under its older name, if it is there)`, 'owner');
+  fail(`${where()}’s own address is set to ${ownAddress}, not ${own[0]}: Render → ${service()} → Environment → BASE_PUBLIC_URL = ${base} (and remove the same setting under its older name, if it is there)`, 'owner');
 }
 
 // ── The walk ──
@@ -154,7 +177,7 @@ for (const [what, n, least] of [['people', persons.length, 320], ['turfs', turfs
   else if (n > least) note(`${n} ${what}: ${n - least} more than the sample’s ${least} (added by visitors)`);
 }
 let old = false;
-if (sample.length < 320) { old = true; fail(`only ${sample.length} people at the sample’s 99xx addresses: staging still holds an older sample`, 'code'); }
+if (sample.length < 320) { old = true; fail(`only ${sample.length} people at the sample’s 99xx addresses: ${where()} still holds an older sample`, 'code'); }
 // Each pin on its street's piece of centreline, in the roadway (server/test/
 // sample-pins.js). Only the streets are named: they are the cast's. A
 // visitor can move a pin, so this is content, not code.
@@ -177,7 +200,7 @@ for (const path of GONE) {
   const s = (await request(path)).status;
   if (s !== 404) { old = true; fail(`${path} answers ${s}: Imagine Surrey’s pictures are served`, 'code'); }
 }
-if ((await request('/api/membership/form', cookie)).status !== 404) { old = true; fail('/api/membership/form answers: the membership form is on staging', 'code'); }
+if ((await request('/api/membership/form', cookie)).status !== 404) { old = true; fail(`/api/membership/form answers: the membership form is on ${where()}`, 'code'); }
 const reports = json(await request('/api/quick-reports-menu', cookie))?.reports || [];
 if (reports.some((r) => /member/i.test(`${r.name} ${r.title}`))) { old = true; fail('the quick reports offer Members', 'code'); }
 const skins = (json(await request('/api/site', cookie))?.skins || []).map((s) => s.key);
@@ -190,10 +213,10 @@ const live = [];
 if (senders.system) live.push('an email key (a system sender is set up)');
 if (texting.sms) live.push('a texting key (texting is on)');
 if (texting.voice) live.push('a calling key (calls are on)');
-if (live.length && !testKeys) fail(`staging has ${live.join(', ')}: any demo visitor could email or text real people. Unset it in Render → base-win-staging → Environment, or set STAGING_TEST_KEYS=1 in the workflow if they are test keys.`, 'setting');
-else if (live.length) note(`${live.join(', ')}: allowed as test keys (STAGING_TEST_KEYS=1)`);
+if (live.length && !testKeys) fail(`${where()} has ${live.join(', ')}: any demo visitor could email or text real people. Unset it in Render → ${service()} → Environment, or ${demo ? 'set the repository variable DEMO_TEST_KEYS to 1' : 'set STAGING_TEST_KEYS=1 in the workflow'} if they are test keys.`, 'setting');
+else if (live.length) note(`${live.join(', ')}: allowed as test keys (${keysSwitch()}=1)`);
 
-if (old) console.log(`\n${RESET_WORD}`);
+if (old) console.log(`\n${resetWord()}`);
 console.log(`\n${reads.length} reads; ${failures.length} failed, ${notes.length} noted${counts.owner ? `, ${counts.owner} owner step${counts.owner === 1 ? '' : 's'} waiting` : ''}.`);
 result();
 process.exit(failures.length ? 1 : 0);

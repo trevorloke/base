@@ -15,7 +15,7 @@ const doc = parseYaml(YAML);
 const service = (name) => doc.services.find((s) => s.name === name);
 
 test('render.yaml: no client setting is a fixed value a Blueprint sync would write over', () => {
-  for (const name of ['base-win-staging', 'base-win', 'base-platform']) assert.ok(service(name), name);
+  for (const name of ['base-win-staging', 'base-win-demo', 'base-win', 'base-platform']) assert.ok(service(name), name);
   const problems = settingProblems(doc);
   if (problems.length) assert.fail(explainSettings(problems));
 });
@@ -29,6 +29,12 @@ test('render.yaml: every client’s service deploys from production by itself, s
   }
   assert.equal(service('base-win-staging').branch, 'main');
   assert.equal(service('base-win-staging').autoDeploy, true);
+  // The public demo is base.win's own, not a client's, and it goes out with
+  // Promote too: demo.base.win shows what clients run, never what is still
+  // being tried on staging.
+  assert.equal(kindOf(service('base-win-demo')), 'demo');
+  assert.equal(service('base-win-demo').branch, 'production', 'the demo deploys from production');
+  assert.equal(service('base-win-demo').autoDeploy, true);
   // The control centre is production too: it goes out with Promote, beside
   // every client, and deploys by itself when production moves.
   assert.equal(service('base-platform').branch, 'production', 'the control centre deploys from production');
@@ -44,6 +50,52 @@ test('the fixed-value list: each entry has a reason and is used', () => {
       assert.ok(fixed.has(key), `${kind} ${key} is on the list but render.yaml does not fix it: take it off`);
     }
   }
+});
+
+// The public demo (demo.base.win): its own service and database, set up by
+// hand in Render on 2026-11-30 and written here as it is there.
+test('render.yaml: the demo’s block is the sample’s own settings, its own database, and no key that reaches real people', () => {
+  const demo = service('base-win-demo');
+  const staging = service('base-win-staging');
+  const vars = (s) => Object.fromEntries(s.envVars.map((v) => [v.key, v]));
+  const d = vars(demo);
+  const st = vars(staging);
+  for (const k of ['runtime', 'plan', 'region', 'dockerfilePath', 'dockerContext', 'healthCheckPath']) assert.equal(demo[k], staging[k], k);
+  assert.equal(demo.runtime, 'docker');
+  assert.equal(demo.plan, 'starter');
+  assert.equal(demo.region, 'oregon');
+  assert.equal(demo.healthCheckPath, '/api/health');
+  // Its own database, never staging's and never a client's.
+  assert.deepEqual(d.DATABASE_URL.fromDatabase, { name: 'base-win-demo-db', property: 'connectionString' });
+  const database = doc.databases.find((x) => x.name === 'base-win-demo-db');
+  assert.deepEqual([database.plan, database.region, database.postgresMajorVersion], ['basic-1gb', 'oregon', '16']);
+  assert.equal(doc.services.filter((s) => (s.envVars || []).some((v) => v.fromDatabase?.name === 'base-win-demo-db')).length, 1);
+  // The sample's settings, each the same value staging's block gives.
+  for (const k of ['NODE_ENV', 'BASE_BRAND', 'BASE_ORG_NAME', 'BASE_JURISDICTION', 'BASE_TZ', 'BASE_CITY', 'BASE_GEO_BOUNDS', 'BASE_SLATES',
+    'BASE_CANDIDATES', 'BASE_FRAME_HOSTS', 'BASE_DEMO_EMAIL', 'BASE_SAMPLE']) {
+    assert.equal(howSet(d[k]), 'fixed', k);
+    assert.equal(d[k].value, st[k].value, `${k} is staging's value`);
+  }
+  // Its address is set in Render, where the service's own domain is.
+  assert.equal(howSet(d.BASE_PUBLIC_URL), 'sync');
+  // BASE_ENV: "staging" until this code is on production (a server on the
+  // older code reads "demo" as production and turns the demo off), then
+  // "demo". Either is a name that holds the sample; never production.
+  assert.equal(howSet(d.BASE_ENV), 'fixed');
+  assert.ok(['staging', 'demo'].includes(d.BASE_ENV.value), d.BASE_ENV.value);
+  // Exactly what is set in Render: nothing else is listed, so no email,
+  // texting, payment, map or sign-in key, and no older name.
+  assert.deepEqual(Object.keys(d).sort(), ['BASE_BRAND', 'BASE_CANDIDATES', 'BASE_CITY', 'BASE_DEMO_EMAIL', 'BASE_ENV', 'BASE_FRAME_HOSTS', 'BASE_GEO_BOUNDS',
+    'BASE_JURISDICTION', 'BASE_ORG_NAME', 'BASE_PUBLIC_URL', 'BASE_SAMPLE', 'BASE_SLATES', 'BASE_TZ', 'DATABASE_URL', 'NODE_ENV']);
+  // The demo is not a client: a client's own setting fixed on it would
+  // still be caught as on staging's, by its own list.
+  assert.deepEqual(Object.keys(FIXED_OK.demo).sort(), Object.keys(FIXED_OK.staging).sort());
+  assert.equal(kindOf({ name: 'base-win-demo' }), 'demo');
+  assert.equal(kindOf({ name: 'base-win-demo-2' }), 'production', 'any other base-win-<name> is a client’s');
+  // A key that reaches real people, written with a value on the demo, is refused.
+  const at = YAML.indexOf('\n    envVars:\n', YAML.indexOf('\n    name: base-win-demo\n')) + '\n    envVars:\n'.length;
+  const copy = `${YAML.slice(0, at)}      - key: RESEND_API_KEY\n        value: re_live_x\n${YAML.slice(at)}`;
+  assert.deepEqual(settingProblems(parseYaml(copy)).map((p) => `${p.service} ${p.key}`), ['base-win-demo RESEND_API_KEY']);
 });
 
 test('a client’s name, brand or map area written as a fixed value is caught, with what to do', () => {
@@ -114,8 +166,8 @@ services:
   assert.throws(() => parseYaml('services:\n  - name: a\n    envVars: [ { key: K, value: v } ]\n'), /more YAML than this reader knows/);
   assert.throws(() => parseYaml('services:\n  - name: a\n    name: b\n'), /name twice/);
   // render.yaml as it is: every service and database read.
-  assert.deepEqual(doc.services.map((s) => s.name), ['base-win-staging', 'base-win', 'base-platform']);
-  assert.deepEqual(doc.databases.map((s) => s.name), ['base-win-staging-db', 'base-win-db', 'base-platform-db']);
+  assert.deepEqual(doc.services.map((s) => s.name), ['base-win-staging', 'base-win-demo', 'base-win', 'base-platform']);
+  assert.deepEqual(doc.databases.map((s) => s.name), ['base-win-staging-db', 'base-win-demo-db', 'base-win-db', 'base-platform-db']);
   assert.equal(YAML.split('\n').filter((l) => /^\s+- key: /.test(l)).length, doc.services.reduce((n, s) => n + (s.envVars || []).length, 0));
 });
 
@@ -131,4 +183,37 @@ test('GOING-LIVE section 0 says what production is and what a release never does
   assert.match(flat, /never erases its data/);
   assert.match(flat, /release-safety\.test\.js/);
   assert.match(flat, /release-settings\.test\.js/);
+});
+
+// The one map of what runs where (GOING-LIVE section 0) and the guides that
+// point at it name four environments, each with its service and branch as
+// render.yaml has them.
+test('the guides name four environments: staging, demo, production and admin', () => {
+  const read = (p) => readFileSync(new URL(p, root), 'utf8');
+  const guide = read('GOING-LIVE.md');
+  assert.match(guide, /^## 0 · Four environments$/m);
+  const zero = guide.slice(guide.indexOf('## 0 '), guide.indexOf('\n## 1 '));
+  const row = (start) => zero.split('\n').find((l) => l.startsWith(start))?.split('|').map((x) => x.trim()) || [];
+  const branchOf = (name) => `\`${service(name).branch}\``;
+  assert.deepEqual(row('| **Staging**').slice(2, 6), ['`base-win-staging`', branchOf('base-win-staging'), '`base-win-staging-db`', '`https://staging.base.win`']);
+  assert.deepEqual(row('| **Demo**').slice(2, 6), ['`base-win-demo`', branchOf('base-win-demo'), '`base-win-demo-db`', '`https://demo.base.win`']);
+  assert.deepEqual(row('| **Production**').slice(3, 6), [branchOf('base-win'), '`base-win-db`', '`https://imaginesurrey.base.win`']);
+  assert.deepEqual(row('| **Admin**').slice(2, 6), ['`base-platform`', branchOf('base-platform'), '`base-platform-db`', '`https://ops.base.win`']);
+  assert.match(row('| **Staging**')[6], /internal/);
+  assert.match(row('| **Demo**')[6], /public demo/);
+  assert.match(row('| **Demo**')[6], /no badge/);
+  // The domains table (section 2) has the demo's address on the demo's service.
+  const two = guide.slice(guide.indexOf('\n## 2 '), guide.indexOf('\n## 3 '));
+  assert.match(two, /\| `demo\.base\.win` \| `base-win-demo` \|/);
+  assert.match(two, /\| `staging\.base\.win` \| `base-win-staging` \|/);
+  // No guide still counts three.
+  for (const f of ['README.md', 'GOING-LIVE.md', 'TESTING.md', 'INTEGRATIONS.md', 'docs/PROMOTE.md', 'render.yaml']) {
+    assert.ok(!/three environments/i.test(read(f)), `${f} still says three environments`);
+  }
+  for (const f of ['README.md', 'TESTING.md', 'docs/PROMOTE.md']) {
+    const text = read(f).replace(/\s+/g, ' ');
+    assert.match(text, /[Ff]our environments/, f);
+    assert.match(text, /demo\.base\.win/, f);
+    assert.match(text, /BASE_ENV=demo|`demo`/, f);
+  }
 });
