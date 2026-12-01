@@ -105,7 +105,7 @@ but not `docs/releases/`) keeps the time on staging running.
 `docs/releases/<yyyy-mm-dd>.md`, the Friday's date (an urgent fix:
 `<yyyy-mm-dd>-fix.md`, fixes only, in the fix's own pull request; a second
 urgent fix that day: `<yyyy-mm-dd>-fix-2.md`). It starts with a `json` block; the rest
-is the longer public words.
+is the longer words, kept in the note.
 
 ````md
 ```json
@@ -159,6 +159,11 @@ since Dec 1, 2026", the day where the reader is). A release that reaches
 clients before its own day (an urgent fix promotes main with Friday's note
 already in it) reads "Release day Dec 4, 2026" until that day, never
 "Updated" with a day still to come.
+
+The public website (`https://base.win`, `apps/front`) carries none of this:
+no version, no commit, no date and no What changed page. The line is for
+the app, the control centre and staging only, and `npm test` fails if the
+website's files name any of it (`server/test/front-no-version.test.js`).
 
 ## Every week
 

@@ -41,7 +41,7 @@ test('the card is for a website at https://base.win/', () => {
 });
 
 // The folder holds one page today. A page added later needs a title too,
-// and the title names base.win, first or last ("What changed · base.win").
+// and the title names base.win, first or last ("Pricing · base.win").
 test('every page under apps/front has one title, and it names base.win', () => {
   const pages = readdirSync(FRONT, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name.endsWith('.html'));
   assert.ok(pages.length >= 1);

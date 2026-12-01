@@ -98,10 +98,6 @@
   .demo iframe { display: block; width: 100%; height: min(600px, 72vh); border: 0; }
 
   footer.wrap { border-top: 1px solid var(--line); padding-top: 28px; padding-bottom: 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
-  footer .version { flex-basis: 100%; font-size: 13px; line-height: 24px; }
-  footer .version > span, footer .version > a { white-space: nowrap; }
-  footer .version a { display: inline-block; min-height: 24px; }
-  @media print { footer .version { display: none; } }
 </style>
 </head>
 <body>
@@ -143,29 +139,7 @@
 <footer class="wrap">
   <span>&copy; 2026 base.win</span>
   <span>Already a client? Sign in at your own base.win address.</span>
-  <!-- The version this page was released with, and what changed. Written from
-       the newest release note: edit docs/releases/, then run the script. -->
-  <!-- version:begin (written by scripts/whatsnew-build.mjs) -->
-  <span class="version" data-release="2026-12-04"><span>Version 2026-12-04 <span aria-hidden="true">·</span></span> <span><span data-when>Updated</span> <time datetime="2026-12-04">Dec 4, 2026</time> <span aria-hidden="true">·</span></span> <a href="whats-new.html#2026-12-04" aria-label="What changed in version 2026-12-04">What changed</a></span>
-  <!-- version:end -->
 </footer>
-
-<script>
-// Anywhere but base.win itself (the preview): this version is not released
-// yet, so the line says so and names its release day. At base.win, a page
-// that went out before its release day names that day too: never "Updated"
-// with a day still to come. Today is the reader's own.
-(() => {
-  const v = document.querySelector('footer .version');
-  if (!v) return;
-  const live = /^(www\.)?base\.win$/.test(location.hostname);
-  const now = new Date();
-  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-  const day = v.querySelector('time')?.getAttribute('datetime') || '';
-  if (!live || today < day) v.querySelector('[data-when]').textContent = 'Release day';
-  if (!live) v.insertAdjacentHTML('afterbegin', '<span>Preview <span aria-hidden="true">·</span></span> ');
-})();
-</script>
 
 <dialog id="offer" aria-labelledby="offer-title">
   <h2 id="offer-title">Want your own?</h2>
