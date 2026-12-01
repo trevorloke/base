@@ -27,7 +27,7 @@ const { isDemoAccount, isDemoUser, onDemo } = await import('../lib/demo.js');
 const { sendEmail, NO_PROVIDER } = await import('../lib/mail/index.js');
 const { sendText } = await import('../lib/notify.js');
 const { dmarcOf, _setResolverForTest } = await import('../lib/mail/dns.js');
-const { postHook, answerEntry } = await import('../ext/ladders/webhook.js');
+const { postHook, answerEntry, lookupProblem, _setResolverForTest: setHookResolver } = await import('../ext/ladders/webhook.js');
 const { registerJob, enqueueJob, runDueJobs } = await import('../lib/jobs.js');
 const { hookSaid } = await import('../../web/src/components/LaddersWords.js');
 
@@ -150,7 +150,18 @@ test('on the demo a ladder’s "send to a web address" opens nothing: no request
     assert.deepEqual(entry, { result: 'failed', reason: 'refused', why: 'demo', tries: 1 });
     assert.equal(hookSaid(entry), DEMO_NOT_SENT);
     assert.equal(egressRefused()['hooks.example.org'], 2, 'counted, by host');
-  } finally { w.stop(); }
+    // Saving a step, or "Send a test", checks the name behind the address everywhere else. Not here.
+    delete process.env.LADDER_WEBHOOK_API_BASE;
+    let asked = 0;
+    setHookResolver(async () => { asked += 1; return [{ address: '93.184.215.14', family: 4 }]; });
+    assert.equal(await lookupProblem(HOOK.url), null);
+    assert.equal(asked, 0, 'no name is looked up');
+    assert.equal(await lookupProblem('http://hooks.example.org/base'), 'The address must start with https://', 'its words are still checked');
+    assert.equal(egressRefused()['hooks.example.org'], 3);
+    await elsewhere('production');
+    assert.equal(await lookupProblem(HOOK.url), null);
+    assert.equal(asked, 1, 'a client’s server looks the name up, as before');
+  } finally { w.stop(); setHookResolver(null); }
 });
 
 test('off the demo the same step is sent as before', async () => {

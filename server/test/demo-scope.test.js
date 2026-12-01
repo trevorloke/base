@@ -205,6 +205,18 @@ test('a background job runs as its own sample, and work it hands back does too',
     assert.equal(row.id, row.ws);
   }
   assert.equal(sandboxOver(), null, 'the runner itself is in no sample');
+  // The runner woken from inside one visitor's request (runJobsSoon): each job is still its own sample's,
+  // and what belongs to no sample runs in nobody's.
+  seen.length = 0;
+  await enqueueJob(db, { workspaceId: s.seattle.ws, kind: 'demo.scope.probe' });
+  await inSandbox(db, s.calgary.ws, async () => {
+    assert.equal(org.orgName(), PACKS.calgary.name);
+    assert.deepEqual(await runDueJobs(db), { ran: 1, failed: 0 });
+    assert.equal(await inSandbox(db, null, () => org.orgName()), 'Sample Organization');
+    assert.equal(await inSandbox(db, '00000000-0000-4000-8000-00000000dead', () => org.orgName()), 'Sample Organization');
+    assert.equal(org.orgName(), PACKS.calgary.name, 'and the request goes on as its own');
+  });
+  assert.deepEqual(seen.map((r) => r.name || r.later), [PACKS.seattle.name, PACKS.seattle.name]);
 });
 
 test('a sample past its end answers 410 to the app’s calls and the sign-in’s cookie is taken away; the other sample is untouched', async () => {

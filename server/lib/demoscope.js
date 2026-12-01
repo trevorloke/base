@@ -72,12 +72,15 @@ export const withPack = (workspaceId, pack, fn) => {
   entered += 1;
   return scope.run({ workspaceId, pack }, fn);
 };
-// Run fn as the sample with this id. Off the demo, and for an id that is
-// no sample's, fn runs as it would have: no scope.
+// Run fn as the sample with this id. Off the demo fn is simply called. On
+// it, an id that is no sample's runs with no sample in scope.
 export const inSandbox = async (db, workspaceId, fn) => {
-  if (!demoOn() || !workspaceId) return fn();
+  if (!demoOn()) return fn();
+  // No sample of its own: in nobody's, even when the caller is inside one
+  // (the job runner, woken by a visitor's request).
+  if (!workspaceId) return scope.exit(fn);
   const row = (await db.query('select id, name, jurisdiction, settings from workspaces where id = $1', [workspaceId])).rows[0];
-  if (!row) return fn();
+  if (!row) return scope.exit(fn);
   return withPack(row.id, packFor(row), fn);
 };
 

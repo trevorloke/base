@@ -97,6 +97,9 @@ class Inside extends Error {}
 // among public ones is still a way in); a written-out address is itself.
 const publicAddresses = async (host) => {
   const family = isIP(host);
+  // The demo looks no name up (lib/demoguard.js): saving a step there
+  // checks the address's words only, and nothing is ever sent to it.
+  if (!family && demoOn()) throw refuseOutside(host);
   const found = family ? [{ address: host, family }] : await resolver(host);
   if (!found?.length) throw Object.assign(new Error(`no address for ${host}`), { code: 'ENOTFOUND' });
   if (!found.every((a) => isPublicAddress(a.address))) throw new Inside(host);

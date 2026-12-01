@@ -31,7 +31,8 @@ import { inSandbox } from './demoscope.js';
 // On the demo, where every visitor has a sample of their own, a job runs as
 // its own sample: the name, time zone and place its handler reads are that
 // sample's (lib/demoscope.js). Everywhere else the handler is simply called.
-const asItsSample = (db, job, run) => (demoOn() && job.workspace_id ? inSandbox(db, job.workspace_id, run) : run());
+// A job of no sample runs in nobody's, whoever's request woke the runner.
+const asItsSample = (db, job, run) => (demoOn() ? inSandbox(db, job.workspace_id, run) : run());
 
 const handlers = new Map();
 export const MAX_ATTEMPTS = 5;
