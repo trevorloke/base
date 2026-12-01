@@ -16,10 +16,15 @@
 // of the conversations that texted them lately — never a newer duplicate —
 // else the one that texted them last. A reply that is only STOP (STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT …) opts the number
 // out at once in every campaign that texted it — tagged do-not-text, never
-// texted again from the app — and START / UNSTOP opts it back in. Nothing is
-// ever sent back automatically; Twilio itself confirms opt-outs. A reply with a
-// stop or unsubscribe word in it that isn't only a keyword ("No thanks, stop")
-// is flagged (keyword asks_stop) for a person to opt out with one tap.
+// texted again from the app — and START / UNSTOP opts it back in. So does a
+// reply that is only a stop word in another of the 17 languages ("ARRÊT",
+// "退订"; shared/i18n/stopwords.js). Nothing is ever sent back automatically.
+// Twilio itself confirms the English keywords; for another language's word
+// nobody confirms, which is why a word that could be an ordinary reply
+// ("Basta", "Fin") is never an opt-out. A reply with a stop or unsubscribe
+// word in it that isn't only a keyword ("No thanks, stop"), or that is one of
+// those doubtful words, is flagged (keyword asks_stop) for a person to opt
+// out with one tap.
 import { Hono } from 'hono';
 import { getDb } from '../../db/client.js';
 import { runAction, newId } from '../../lib/events.js';
