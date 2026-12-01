@@ -53,7 +53,7 @@ import BuildingSheet, { GONE_LINE, buildingKey, mapDoorKey, nextUnit, rowMark, s
 import { nextAtHouse } from '../components/DoorSwitch.jsx';
 import { firstToKnock, houseDoorState, keptFor, serverStates } from '../components/houseState.js';
 import '../components/buildings.css';
-import { DOT_ZOOM, LONE_PIN_ZOOM, PIN_ZOOM, MARK, markTheme, TILE_WAIT_MS, boxesMeet, css, cellOf, cellsFrom, defaultLook, dotsFrom, drawnFor, inBox, mapLooks, pickLook, pinBox, placingPoll, rowsBudget, squareBox, streetMove, tagBox, tileAt, tileHealth, tileHost, TURF_COLORS, turfColor, viewBox } from './mapView.js';
+import { DOT_ZOOM, LONE_PIN_ZOOM, PIN_ZOOM, MARK, markTheme, isImageryLook, TILE_WAIT_MS, boxesMeet, css, cellOf, cellsFrom, defaultLook, dotsFrom, drawnFor, inBox, mapLooks, pickLook, pinBox, placingPoll, rowsBudget, squareBox, streetMove, tagBox, tileAt, tileHealth, tileHost, TURF_COLORS, turfColor, viewBox } from './mapView.js';
 import { askNotice, forgetNotice, knownNotice } from './tileProbe.js';
 import { TURFS_OUTLINE, TURFS_WHOLE, VIEW_PREF, readViewPref, tellServiceWorker } from './mapQueries.js';
 import { useSharePref } from '../components/ShareLocation.js';
@@ -1481,9 +1481,9 @@ export default function MapPage() {
   // Over Google's tiles no shade at all: its Streets.
   const lookWant = drawnAuto ? lookPick : look;
   const view = providerView || SHADES.some((s) => s.key === lookWant) ? lookWant : 'standard';
-  // Imagery under the doors: the Satellite look, or Google's standard map set to satellite.
-  const imagery = view === 'satellite' || (view === 'standard' && tilesQ.data?.standardLabel === 'Satellite');
-  // Show → Map: with Google drawn, Streets · Satellite · Terrain (mapView.js mapLooks).
+  // Imagery under the doors: the Satellite or Hybrid look, or Google's standard map set to satellite.
+  const imagery = isImageryLook(view) || (view === 'standard' && tilesQ.data?.standardLabel === 'Satellite');
+  // Show → Map: with Google drawn, Streets · Satellite · Hybrid · Terrain (mapView.js mapLooks).
   const looks = useMemo(
     () => mapLooks({ shades: SHADES, views, standardLabel: tilesQ.data?.standardLabel, shadeAllowed }),
     [views, tilesQ.data?.standardLabel, shadeAllowed],

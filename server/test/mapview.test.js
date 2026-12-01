@@ -9,7 +9,7 @@ import {
   viewBox, rowsBudget, DOT_ZOOM, LONE_PIN_ZOOM, PIN_ZOOM,
   dotsFrom, dotRadius, dotOnScreen, ringedAt, MARK, cellOf, cellsFrom, cellFill, drawnFor, inBox,
   tileHealth, TILE_WAIT_MS, checkLines, timeOfDay, placingPoll, retryLate, tileAt, streetMove, pickLook, tileHost, mapLooks,
-  defaultLook, noticeTiles, sameBytes, frontTiles, NOTICE_CARTO, NOTICE_OTHER, PICTURE,
+  defaultLook, noticeTiles, sameBytes, frontTiles, NOTICE_CARTO, NOTICE_OTHER, PICTURE, markTheme, isImageryLook,
 } from '../../web/src/pages/mapView.js';
 import { bandOf } from '@base-win/shared/scale';
 
@@ -584,6 +584,11 @@ test('a Google look drawn: no Muted or Dark, and a saved Clean, Muted or Dark dr
   // Gone to the free map by itself: shades allowed, the saved pick kept.
   const free = pickLook({ views: GVIEWS, viewPick: 'muted', drawnAuto: 'free', baseUrl: G, muted: MUTED });
   assert.deepEqual([free.shadeAllowed, free.look], [true, 'muted']);
+});
+
+test('Google’s Hybrid: imagery under the doors, like Satellite', () => {
+  assert.deepEqual(['satellite', 'hybrid', 'terrain', 'dark', 'standard'].map(markTheme), ['imagery', 'imagery', 'light', 'dark', 'light']);
+  assert.deepEqual([isImageryLook('hybrid'), isImageryLook('terrain')], [true, false]);
 });
 
 test('Show → Map over Google: Streets · Satellite · Terrain (roadmap), Satellite · Streets · Terrain (satellite); the shades otherwise', () => {

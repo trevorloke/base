@@ -40,7 +40,7 @@ import { Hono } from 'hono';
 import { getCookie } from 'hono/cookie';
 import { getDb } from '../../db/client.js';
 import { loadContext, SESSION_COOKIE } from '../../lib/auth.js';
-import { googleTilesOn, googleTilesSetting, googleKey, fetchTile, creditFor, attribution as googleCredit, TILE_PATH as GOOGLE_PATH, MAX_ZOOM as GOOGLE_MAX, MAP_TYPES, mapType } from '../../lib/gtiles.js';
+import { googleTilesOn, googleTilesSetting, googleKey, fetchTile, creditFor, attribution as googleCredit, TILE_PATH as GOOGLE_PATH, MAX_ZOOM as GOOGLE_MAX, LOOKS, mapType } from '../../lib/gtiles.js';
 import { here } from '../../lib/mount.js';
 import { scrub } from '../../lib/googleerr.js';
 import { tilesLeft, secondsToMidnight } from '../../lib/gusage.js';
@@ -207,12 +207,11 @@ api.get('/map/config', (c) => {
   const places = Boolean(googleKey()) && ['off', 'no-key', 'no-logo'].every((r) => placesFor(null) !== r);
   out.google = { tiles: t.url === GOOGLE_PATH, places };
   if (t.url === GOOGLE_PATH) {
-    const words = { roadmap: 'Streets', satellite: 'Satellite', terrain: 'Terrain' };
     // The standard look's word (Show → Map: no Muted or Dark over Google's
     // tiles — its imagery may not be altered).
-    out.standardLabel = words[mapType()];
-    out.views = MAP_TYPES.filter((k) => k !== mapType()).map((k) => ({
-      key: k, label: words[k], url: own(`${GOOGLE_PATH}?t=${k}`), attribution: t.attribution, maxZoom: t.maxZoom,
+    out.standardLabel = LOOKS[mapType()].label;
+    out.views = Object.keys(LOOKS).filter((k) => k !== mapType()).map((k) => ({
+      key: k, label: LOOKS[k].label, url: own(`${GOOGLE_PATH}?t=${k}`), attribution: t.attribution, maxZoom: t.maxZoom,
     }));
     // While Google isn't answering, volunteers keep streets: the map goes to
     // this free map by itself (never offered as a pick — key 'free', not

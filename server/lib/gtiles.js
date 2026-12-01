@@ -53,6 +53,21 @@ export const googleTilesOn = (env = process.env) => googleTilesSetting(env) === 
 export const attribution = () => `Google Maps · Map data &copy;${new Date().getFullYear()} Google`;
 
 export const MAP_TYPES = ['roadmap', 'satellite', 'terrain'];
+
+// Every look a person can pick (Show → Map), each a session of its own:
+// Google ties the look to the session. The three map types above (any of
+// them can be the campaign's standard look), and Hybrid: satellite with the
+// road map's streets and names on it.
+export const LOOKS = {
+  roadmap: { label: 'Streets', session: { mapType: 'roadmap' } },
+  satellite: { label: 'Satellite', session: { mapType: 'satellite' } },
+  // (overlay false: one tile, the streets already on the imagery.)
+  hybrid: { label: 'Hybrid', session: { mapType: 'satellite', layerTypes: ['layerRoadmap'], overlay: false } },
+  // terrain needs the roadmap layer on top (Google's rule).
+  terrain: { label: 'Terrain', session: { mapType: 'terrain', layerTypes: ['layerRoadmap'] } },
+};
+// The look asked for (?t=), or the campaign's standard one.
+const kindOf = (look) => (Object.hasOwn(LOOKS, look) ? look : mapType());
 const sessions = new Map(); // mapType → { token, expiresAt (ms) }
 const creating = new Map(); // mapType → the promise making its session
 
@@ -82,11 +97,10 @@ const pausedFor = () => (trouble && Date.now() < trouble.until ? trouble.until -
 export const tilesHealth = () => ({ last: lastTrouble ? { ...lastTrouble } : null, lastOkAt });
 
 const keyParam = () => encodeURIComponent(googleKey());
-const sessionBody = (type) => JSON.stringify({ mapType: type, language: 'en-CA', region: 'CA', ...(type === 'terrain' ? { layerTypes: ['layerRoadmap'] } : {}) });
+const sessionBody = (type) => JSON.stringify({ ...LOOKS[type].session, language: 'en-CA', region: 'CA' });
 const createSession = (type, signal) => fetch(`${API}/createSession?key=${keyParam()}`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  // terrain needs the roadmap layer on top (Google's rule).
   body: sessionBody(type),
   signal,
 });
@@ -121,7 +135,7 @@ const getSession = async (type, fresh = false) => {
 // for one tile, of one look (cacheControl: Google's own header, as sent).
 // While Google is refusing: 503 at once, with the seconds to wait.
 export const fetchTile = async (z, x, y, look = mapType()) => {
-  const kind = MAP_TYPES.includes(look) ? look : mapType();
+  const kind = kindOf(look);
   const wait = () => ({ status: 503, body: null, type: null, retryAfter: Math.max(1, Math.ceil(pausedFor() / 1000)) });
   if (pausedFor()) return wait();
   let res;
@@ -221,7 +235,7 @@ const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const out05 = (v, up) => Number(((up ? Math.ceil : Math.floor)(v * 20) / 20).toFixed(2));
 // box: { zoom, north, south, east, west }, look: a map type → { text }
 export const creditFor = async (box, look = mapType()) => {
-  const kind = MAP_TYPES.includes(look) ? look : mapType();
+  const kind = kindOf(look);
   const fallback = { text: attribution() };
   const z = Math.max(0, Math.min(MAX_ZOOM, Math.round(Number(box.zoom))));
   const b = { north: out05(Number(box.north), true), south: out05(Number(box.south), false), east: out05(Number(box.east), true), west: out05(Number(box.west), false) };

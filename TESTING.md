@@ -1415,7 +1415,7 @@ comes back, or asks if words were typed meanwhile).
   no shop icons or house numbers); *Muted* greys the standard streets (the
   doors keep their colours), *Dark* is for night; it stays on that browser.
   With Google as the map (a `GOOGLE_MAPS_SERVER_KEY` set, `GOOGLE_MAPS_TILES`
-  `on`), the list is *Streets · Satellite · Terrain*: no *Muted* or
+  `on`), the list is *Streets · Satellite · Hybrid · Terrain*: no *Muted* or
   *Dark* over Google's map, and a saved one draws *Streets*.
 - **Map, zooming in** — from the whole city to a street: every door is a
   dot in its rating's colour (grey: not asked yet), no number bubbles; a
@@ -1453,7 +1453,7 @@ comes back, or asks if words were typed meanwhile).
 - **Google Maps, the screens** (`node e2e-gmaps.mjs`: base.win on :5340, a
   stand-in B.C. service on :5341 and a stand-in Google on :5342; every real
   Google and B.C. address is blocked) — with the key and `GOOGLE_MAPS_TILES=on`, Show → Map is
-  *Streets · Satellite · Terrain*, the phone keeps no Google tiles, and with
+  *Streets · Satellite · Hybrid · Terrain*, the phone keeps no Google tiles, and with
   no signal the map says *No signal — the street map is back when you are.
   Your doors are all here.*; New door offers the campaign's doors and then
   B.C.'s, never Google's. With `ADDRESS_SUGGEST=google`, Google's rows come
