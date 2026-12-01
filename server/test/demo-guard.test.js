@@ -36,8 +36,8 @@ const SETTINGS = ['BASE_ENV', 'NODE_ENV', 'RENDER', 'DEMO_SANDBOXES', 'DEMO_EGRE
 let kept; let db;
 const realFetch = globalThis.fetch;
 // fetch as the server finds it: a stand-in that writes down what reached it.
-let reached;
-const standIn = async (input) => { reached.push(String(input?.url || input)); return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }); };
+let reached; let reachedWith;
+const standIn = async (input, init) => { reached.push(String(input?.url || input)); reachedWith = init; return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }); };
 beforeEach(async () => {
   kept = Object.fromEntries(SETTINGS.map((k) => [k, process.env[k]]));
   for (const k of SETTINGS) delete process.env[k];
@@ -107,6 +107,13 @@ test('DEMO_EGRESS names the only hosts the demo may call; it starts empty', asyn
   assert.equal((await fetch('https://tiles.example.org/12/1/2.png')).status, 200);
   assert.equal((await fetch('https://MAPS.example.org/x')).status, 200);
   assert.deepEqual(reached, ['https://tiles.example.org/12/1/2.png', 'https://MAPS.example.org/x']);
+  // A listed host's answer is never followed to another host.
+  assert.equal(reachedWith.redirect, 'error');
+  await fetch('https://tiles.example.org/1', { redirect: 'follow', headers: { accept: 'image/png' } });
+  assert.deepEqual([reachedWith.redirect, reachedWith.headers.accept], ['error', 'image/png']);
+  await fetch('https://tiles.example.org/2', { redirect: 'manual' });
+  assert.equal(reachedWith.redirect, 'manual');
+  reached.length = 2;
   await assert.rejects(fetch('https://tiles.example.org.evil.example/12/1/2.png'), /refused tiles\.example\.org\.evil\.example/);
   await assert.rejects(fetch('https://api.resend.com/emails'), /refused api\.resend\.com/);
   assert.equal(reached.length, 2);

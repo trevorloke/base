@@ -133,7 +133,9 @@ const hostOf = (input) => {
 let outerFetch = null; // fetch as it was before the lock
 const guardedFetch = (input, init) => {
   const host = hostOf(input);
-  if (egressHosts().includes(host)) return outerFetch(input, init);
+  // A host on the list is called, and its answer is never followed to
+  // another host: a redirect is an error, unless the caller reads it itself.
+  if (egressHosts().includes(host)) return outerFetch(input, { ...init, redirect: init?.redirect === 'manual' ? 'manual' : 'error' });
   return Promise.reject(refuseOutside(host));
 };
 const lockFetch = () => {
