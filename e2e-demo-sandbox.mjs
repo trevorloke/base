@@ -115,7 +115,7 @@ try {
   check('demo: its log says the lock is on', /a private sample for every visitor — locked/.test(demo.log));
   const dh = await get(demo, '/api/health');
   check('demo: /api/health says env "demo" and the lock is on, with no refused setting', dh.json?.env === 'demo'
-    && JSON.stringify(dh.json?.demo) === JSON.stringify({ sandboxes: true, locked: true, keys: [], egress: [], refused: 0 }), JSON.stringify(dh.json?.demo));
+    && JSON.stringify(dh.json?.demo) === JSON.stringify({ sandboxes: true, locked: true, keys: 0, refused: 0 }), JSON.stringify(dh.json?.demo));
   check('demo: no shared sample is made', dh.json?.campaignMade === false && !/sample: made/.test(demo.log));
   check('demo: base.win may frame it, and nobody else', dh.headers.get('content-security-policy') === "frame-ancestors 'self' https://base.win https://www.base.win" && !dh.headers.get('x-frame-options'), dh.headers.get('content-security-policy'));
 

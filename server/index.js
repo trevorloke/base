@@ -116,9 +116,9 @@ const RUNNING = running();
 // store: where the campaign is kept — "postgres" (DATABASE_URL) or
 // "embedded" (the built-in database, which on a host needs a disk).
 // brand: what the campaign starts from — base, or its preset's name.
-// demo: only on a server named demo (lib/demoguard.js demoState): whether
-// every visitor gets a sample of their own, and whether the lock that keeps
-// anything from leaving is on.
+// demo: only on the demo asked to give every visitor a sample of their own
+// (DEMO_SANDBOXES=on; lib/demoguard.js demoState): whether the lock that
+// keeps anything from leaving is on. The demo as it is today says nothing new.
 const publicAddress = () => {
   const raw = configuredUrl();
   try { return raw && /^https?:$/.test(new URL(raw).protocol) ? raw : null; } catch { return null; }
@@ -139,12 +139,11 @@ app.get('/api/health', async (c) => {
   const instance = db ? await instanceOf(db).catch(() => null) : null;
   const open = db ? await setupOpen(db).catch(() => null) : null;
   const made = db ? await noWorkspace(db).then((none) => !none, () => null) : null;
-  const env = envName();
   return c.json({
-    ok: database, database: database ? 'ok' : 'not reachable', service: 'base.win', env, organization: orgName(), brand: brandKey(), commit: RUNNING.commit, sha: RUNNING.sha, startedAt: RUNNING.startedAt, release: currentVersion().release?.id ?? null, build: currentBuild(), tzdataCurrent: !staleTimeZoneData(),
+    ok: database, database: database ? 'ok' : 'not reachable', service: 'base.win', env: envName(), organization: orgName(), brand: brandKey(), commit: RUNNING.commit, sha: RUNNING.sha, startedAt: RUNNING.startedAt, release: currentVersion().release?.id ?? null, build: currentBuild(), tzdataCurrent: !staleTimeZoneData(),
     ownOrigin: askedAtOwn(c), instance, address: publicAddress(), entry: entryReadiness(),
     platformKids: parseKeys().map((k) => k.kid), setupOpen: open, campaignMade: made, doorKey: doorKeySet(), store: storeOf(db),
-    ...(env === 'demo' ? { demo: demoState() } : {}),
+    ...(sandboxesAsked() ? { demo: demoState() } : {}),
   }, database ? 200 : 503);
 });
 // The version line at the foot of every screen: public, no database (routes/version.js).

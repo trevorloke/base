@@ -2,8 +2,8 @@
 //
 // On the demo where every visitor has a private sample of their own
 // (server/lib/demoguard.js): every call the server makes with fetch is
-// refused and counted, unless its host is on DEMO_EGRESS (which starts
-// empty); the two paths that do not use fetch, a ladder's "send to a web
+// refused and counted, whatever its host: there is no list of hosts the
+// demo may call; the two paths that do not use fetch, a ladder's "send to a web
 // address" (node:https) and the mail DNS check (node:dns), are refused too,
 // and open nothing; email and texts answer "Demo: not sent".
 //
@@ -21,7 +21,8 @@ import { bothNames } from '../../shared/old-names.js';
 const { freshDb, fromNothing, Client } = await import('./helpers.js');
 const { app } = await import('../index.js');
 const { DEMO_KEYS, demoOn, lockDemo, demoState, egressRefused, onEgressRefused, DEMO_NOT_SENT, _unlockDemoForTest } = await import('../lib/demoguard.js');
-const { scopeEntered, sandboxOver, sandboxId } = await import('../lib/demoscope.js');
+const { scopeEntered, sandboxOver, sandboxId, keepScope } = await import('../lib/demoscope.js');
+const { holdsAsked } = await import('../lib/democaps.js');
 const { gateLooked } = await import('../lib/demogate.js');
 const { isDemoAccount, isDemoUser, onDemo } = await import('../lib/demo.js');
 const { sendEmail, NO_PROVIDER } = await import('../lib/mail/index.js');
@@ -36,8 +37,8 @@ const SETTINGS = ['BASE_ENV', 'NODE_ENV', 'RENDER', 'DEMO_SANDBOXES', 'DEMO_EGRE
 let kept; let db;
 const realFetch = globalThis.fetch;
 // fetch as the server finds it: a stand-in that writes down what reached it.
-let reached; let reachedWith;
-const standIn = async (input, init) => { reached.push(String(input?.url || input)); reachedWith = init; return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }); };
+let reached;
+const standIn = async (input) => { reached.push(String(input?.url || input)); return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }); };
 beforeEach(async () => {
   kept = Object.fromEntries(SETTINGS.map((k) => [k, process.env[k]]));
   for (const k of SETTINGS) delete process.env[k];
@@ -101,22 +102,32 @@ test('on the demo every call to the outside is refused before it is made, and co
   assert.equal((await (await app.request('/api/health')).json()).demo.refused, OUTSIDE.length * 3 + 1);
 });
 
-test('DEMO_EGRESS names the only hosts the demo may call; it starts empty', async () => {
-  await lock({ DEMO_EGRESS: 'tiles.example.org, Maps.Example.org' });
-  assert.deepEqual(demoState().egress, ['tiles.example.org', 'maps.example.org']);
-  assert.equal((await fetch('https://tiles.example.org/12/1/2.png')).status, 200);
-  assert.equal((await fetch('https://MAPS.example.org/x')).status, 200);
-  assert.deepEqual(reached, ['https://tiles.example.org/12/1/2.png', 'https://MAPS.example.org/x']);
-  // A listed host's answer is never followed to another host.
-  assert.equal(reachedWith.redirect, 'error');
-  await fetch('https://tiles.example.org/1', { redirect: 'follow', headers: { accept: 'image/png' } });
-  assert.deepEqual([reachedWith.redirect, reachedWith.headers.accept], ['error', 'image/png']);
-  await fetch('https://tiles.example.org/2', { redirect: 'manual' });
-  assert.equal(reachedWith.redirect, 'manual');
-  reached.length = 2;
-  await assert.rejects(fetch('https://tiles.example.org.evil.example/12/1/2.png'), /refused tiles\.example\.org\.evil\.example/);
-  await assert.rejects(fetch('https://api.resend.com/emails'), /refused api\.resend\.com/);
-  assert.equal(reached.length, 2);
+test('no setting opens a host: the demo calls no outside service, maps included, whatever DEMO_EGRESS says', async () => {
+  await lock({ DEMO_EGRESS: 'tiles.example.org, maps.googleapis.com' });
+  for (const url of ['https://tiles.example.org/12/1/2.png', 'https://maps.googleapis.com/maps/api/staticmap', 'https://tile.googleapis.com/v1/2dtiles/1/1/1']) {
+    await assert.rejects(fetch(url), /demo: outside call refused/, url);
+  }
+  assert.deepEqual(reached, [], 'nothing reached fetch itself');
+  assert.ok(!('egress' in demoState()), 'and health lists no hosts, because there are none');
+});
+
+test('once locked, a setting that appears later never opens the gate, the senders, or the two paths that skip fetch', async () => {
+  await lock();
+  process.env.BASE_OPEN_SIGNUP = '1';
+  const c = new Client();
+  assert.equal((await c.signup()).status, 201);
+  process.env.RESEND_API_KEY = 're_made_up_for_the_test';
+  process.env.TWILIO_FROM = '+16045550199';
+  assert.equal(demoOn(), true);
+  const looked = gateLooked();
+  assert.equal((await c.get('/api/auth/me')).json.org.env, 'demo');
+  assert.ok(gateLooked() > looked, 'the gate still looks at every signed-in request');
+  assert.deepEqual(await sendEmail({ to: 'someone@example.org', subject: 'Hello', text: 'Hi' }), { sent: false, status: 'queued', detail: 'Demo: not sent' });
+  assert.deepEqual(await sendText({ to: '+16045550100', body: 'Hi' }), { sent: false, status: 'queued', detail: 'Demo: not sent' });
+  assert.deepEqual(await dmarcOf('mail.example.org'), { found: null, why: 'demo' });
+  assert.deepEqual(await postHook({ url: 'https://hooks.example.org/base', body: '{}', secret: 'whsec_made_up_for_the_test', key: 'k1' }), { ok: false, final: true, why: 'demo' });
+  assert.deepEqual(reached, []);
+  assert.equal((await (await app.request('/api/health')).json()).demo.keys, 2, 'health counts the settings; it never names them');
 });
 
 test('off the demo, fetch is the very function it was', async () => {
@@ -143,6 +154,8 @@ const HOOK = { url: 'https://hooks.example.org/base', body: '{"event":"ladder.st
 
 test('on the demo a ladder’s "send to a web address" opens nothing: no request, no name looked up; the step says Demo: not sent', async () => {
   await lock();
+  const toldHook = [];
+  onEgressRefused((what) => toldHook.push(what));
   const w = watchSockets();
   try {
     const res = await postHook(HOOK);
@@ -156,7 +169,8 @@ test('on the demo a ladder’s "send to a web address" opens nothing: no request
     const entry = answerEntry(res);
     assert.deepEqual(entry, { result: 'failed', reason: 'refused', why: 'demo', tries: 1 });
     assert.equal(hookSaid(entry), DEMO_NOT_SENT);
-    assert.equal(egressRefused()['hooks.example.org'], 2, 'counted, by host');
+    // What a visitor typed as the address is never kept or told: the count is by kind.
+    assert.deepEqual(egressRefused(), { 'web-address': 2 });
     // Saving a step, or "Send a test", checks the name behind the address everywhere else. Not here.
     delete process.env.LADDER_WEBHOOK_API_BASE;
     let asked = 0;
@@ -164,7 +178,8 @@ test('on the demo a ladder’s "send to a web address" opens nothing: no request
     assert.equal(await lookupProblem(HOOK.url), null);
     assert.equal(asked, 0, 'no name is looked up');
     assert.equal(await lookupProblem('http://hooks.example.org/base'), 'The address must start with https://', 'its words are still checked');
-    assert.equal(egressRefused()['hooks.example.org'], 3);
+    assert.deepEqual(egressRefused(), { 'web-address': 3 });
+    assert.deepEqual(toldHook, ['web-address', 'web-address', 'web-address'], 'the demo’s counts are told the kind, never the typed host');
     await elsewhere('production');
     assert.equal(await lookupProblem(HOOK.url), null);
     assert.equal(asked, 1, 'a client’s server looks the name up, as before');
@@ -227,7 +242,7 @@ test('off the demo the request path is a pure pass-through: the gate asks nothin
   for (const name of Object.keys(ELSEWHERE)) {
     await elsewhere(name);
     await fromNothing(db);
-    const before = { entered: scopeEntered(), looked: gateLooked() };
+    const before = { entered: scopeEntered(), looked: gateLooked(), held: holdsAsked() };
     // A signed-in member reads, writes, and reads a public page; a visitor with no sign-in asks too.
     const c = new Client();
     assert.equal((await c.signup()).status, 201, name);
@@ -243,7 +258,10 @@ test('off the demo the request path is a pure pass-through: the gate asks nothin
     await enqueueJob(db, { workspaceId: ws, kind: 'demo.guard.probe' });
     assert.deepEqual(await runDueJobs(db, { workspaceId: ws }), { ran: 1, failed: 0 });
     assert.equal(probes, ran + 1);
-    assert.deepEqual({ entered: scopeEntered(), looked: gateLooked() }, before, `${name}: the gate asked nothing and no scope was entered`);
+    assert.deepEqual({ entered: scopeEntered(), looked: gateLooked(), held: holdsAsked() }, before, `${name}: the gate asked nothing, no scope was entered, and no write was asked the demo’s limits`);
+    // A streamed answer's reader is handed back as it was given.
+    const pull = () => {};
+    assert.equal(keepScope(pull), pull, name);
     assert.equal(sandboxOver(), null);
     assert.equal(sandboxId(), null);
   }

@@ -99,7 +99,8 @@ test('an empty database on the demo: the mark is made, the lock is on, and /api/
   assert.equal(demoOn(), true);
   const h = await health();
   assert.equal(h.env, 'demo');
-  assert.deepEqual(h.demo, { sandboxes: true, locked: true, keys: [], egress: [], refused: 0 });
+  // How many refused settings are set, never their names: anyone can read this.
+  assert.deepEqual(h.demo, { sandboxes: true, locked: true, keys: 0, refused: 0 });
   // A second start on the same database finds the mark.
   _unlockDemoForTest();
   assert.equal(demoOn(), false);
@@ -142,7 +143,7 @@ test('a database that holds a campaign is never the demo’s: the start is refus
   assert.equal(await marked(), false, 'no mark is made on a database with a campaign');
   assert.equal(Number((await db.query('select count(*) as n from workspaces')).rows[0].n), 1, 'the campaign is as it was');
   assert.equal(globalThis.fetch, fetchBefore);
-  assert.deepEqual((await health()).demo, { sandboxes: true, locked: false, keys: [], egress: [], refused: 0 });
+  assert.deepEqual((await health()).demo, { sandboxes: true, locked: false, keys: 0, refused: 0 });
 });
 
 test('the demo’s own database with a campaign that is not a visitor’s sample: refused; with every campaign a sample: locked', async () => {
@@ -166,15 +167,24 @@ test('the demo’s own database with a campaign that is not a visitor’s sample
   await db.query('drop table demo_sandboxes');
 });
 
-test('a refused setting that appears after the start turns the demo’s paths off at once', async () => {
+test('the lock is one-way: once on, a setting that appears or a name that changes never turns the demo’s guards off', async () => {
   asDemo();
   assert.equal(await lockDemo(db), null);
   assert.equal(demoOn(), true);
+  const guarded = globalThis.fetch;
+  // A refused setting appears after the start: still the demo, still locked.
   process.env.STRIPE_SECRET_KEY = 'x';
-  assert.equal(demoOn(), false);
-  assert.deepEqual(demoState().keys, ['STRIPE_SECRET_KEY']);
+  assert.equal(demoOn(), true, 'a key that appears never opens the demo');
+  assert.deepEqual(demoState(), { sandboxes: true, locked: true, keys: 1, refused: 0 }, 'health counts it, and never names it');
+  await assert.rejects(fetch('https://api.stripe.com/v1/charges'), /demo: outside call refused api\.stripe\.com/);
   delete process.env.STRIPE_SECRET_KEY;
+  // The switch or the server's name changed under a running server: the same.
+  delete process.env.DEMO_SANDBOXES;
   assert.equal(demoOn(), true);
+  process.env.BASE_ENV = 'production';
+  assert.equal(demoOn(), true);
+  assert.equal(globalThis.fetch, guarded, 'fetch stays guarded');
+  await assert.rejects(fetch('https://api.resend.com/emails'), /demo: outside call refused/);
 });
 
 test('the demo without DEMO_SANDBOXES is the one shared sample, as before: nothing is looked at, no mark, the sample is made', async () => {
@@ -183,7 +193,11 @@ test('the demo without DEMO_SANDBOXES is the one shared sample, as before: nothi
   assert.equal(demoOn(), false);
   assert.equal(await marked(), false);
   assert.equal(globalThis.fetch, fetchBefore);
-  assert.deepEqual((await health()).demo, { sandboxes: false, locked: false, keys: [], egress: [], refused: 0 });
+  assert.ok(!('demo' in await health()), 'today’s demo says nothing new at /api/health');
+  // Not even with a sender's key set there: no name of a setting is ever public.
+  process.env.RESEND_API_KEY = 're_test';
+  assert.ok(!JSON.stringify(await health()).includes('RESEND'));
+  delete process.env.RESEND_API_KEY;
   const made = await seedSample(app, () => {}, 8);
   assert.equal(made.people, 8, JSON.stringify(made));
   await db.query('drop schema if exists sample_meta cascade');
@@ -253,7 +267,7 @@ test('started as a host starts it: locked on an empty database; refused with a s
     // 1. The demo on an empty database: up, locked, and no shared sample is made.
     const up = await boot({ BASE_ENV: 'demo', DEMO_SANDBOXES: 'on', BASE_SAMPLE: 'vancouver', BASE_DEMO_EMAIL: 'demo@base.win' });
     assert.equal(up.listening, true, up.err);
-    assert.deepEqual(up.health.demo, { sandboxes: true, locked: true, keys: [], egress: [], refused: 0 });
+    assert.deepEqual(up.health.demo, { sandboxes: true, locked: true, keys: 0, refused: 0 });
     assert.equal(up.health.campaignMade, false, 'no shared sample where every visitor has their own');
     assert.match(up.out, /the demo, a private sample for every visitor — locked/);
     assert.ok(!/sample: made/.test(up.out + up.err));

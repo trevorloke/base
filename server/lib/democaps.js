@@ -9,11 +9,21 @@
 //   DEMO_MAKES_PER_ADDRESS_HOUR / _DAY   from one address (3 an hour, 10 a day)
 //   DEMO_MAX_PEOPLE       people in one sample (1,000)
 //   DEMO_MAX_WRITES       changes in one sample: its event log's length (5,000)
-//   DEMO_WRITES_PER_10S   changes from one sign-in in ten seconds (30)
+//   DEMO_WRITES_PER_10S   changes to one sample in ten seconds (30)
 //
-// What is kept about a visitor: nothing. The per-address and per-sign-in
+// What is kept about a visitor: nothing. The per-address and per-sample
 // counts live in this server's memory, as sign-in tries do (lib/guard.js),
 // and are gone at the next start.
+//
+// Where each limit is held:
+//   · how many people and how many changes: where every change is written
+//     (lib/events.js runAction asks sampleBefore and holdSample), inside the
+//     change's own transaction. So it holds at every door, with or without a
+//     sign-in: an import, a key, a form on the sample's website, a job. A
+//     change that would pass a limit is refused whole and nothing of it is
+//     kept. The demo's own load of a new sample is counted like any other.
+//   · how fast: at the demo's gate (lib/demogate.js), for each sample,
+//     whichever sign-in the change comes from.
 //
 //   demoCaps()                      the numbers
 //   sampleEnds(startedAt)           when a sample started then is deleted
@@ -21,10 +31,16 @@
 //                                   started now ({ status, error, what }), or
 //                                   null; a null counts one start for ip
 //   writeRefusal(db, sample, { method, path })   why this change is refused
-//                                   ({ status, error }), or null; a null
-//                                   counts one change for the sign-in
-// The gate asks writeRefusal for every change (lib/demogate.js); the
-// sandbox lane asks makeRefusal when a visitor presses "Open my sample".
+//                                   before it starts ({ status, error }), or
+//                                   null; a null counts one change for the
+//                                   sample
+//   sampleBefore(tx, workspaceId)   what a sample holds as a change starts
+//   holdSample(tx, workspaceId, before, { seq, adding })   throws the refusal
+//                                   (status 403) when the change would pass
+//                                   a limit; the change is then undone
+// The gate asks writeRefusal for every change (lib/demogate.js); the write
+// itself asks the other two; the sandbox lane asks makeRefusal when a
+// visitor presses "Open my sample".
 import { makeLimiter } from './guard.js';
 
 const whole = (v, fallback, { min = 1, max = 1_000_000 } = {}) => {
@@ -75,28 +91,52 @@ export const makeRefusal = ({ ip, live = 0, madeThisHour = 0 }, env = process.en
 export const liveShare = (live, env = process.env) => live / demoCaps(env).maxLive;
 
 // ── Changing a sample ──
-let perSignIn = null; // made on first use, with the window's size as set then
-let perSignInMax = 0;
+let perSample = null; // made on first use, with the window's size as set then
+let perSampleMax = 0;
 const tooFast = (key, max) => {
-  if (!perSignIn || perSignInMax !== max) { perSignIn = makeLimiter({ windowMs: 10_000, max }); perSignInMax = max; }
-  return perSignIn(key);
+  if (!perSample || perSampleMax !== max) { perSample = makeLimiter({ windowMs: 10_000, max }); perSampleMax = max; }
+  return perSample(key);
 };
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 // A visitor may always sign out, and the demo's own doors (start over,
 // change the view) are never held back by a full sample.
 const ALWAYS = /^\/api\/(auth\/logout$|demo\/)/;
-// sample: { id, event_seq, session } (lib/auth.js sessionCampaign).
+// A visitor may also always sign in: the limit on how fast is the sample's,
+// whichever sign-in a change comes from, so a fresh sign-in is no way round
+// it, and signing in is never held back by it.
+const NOT_A_CHANGE = /^\/api\/auth\/login$/;
+// sample: { id, event_seq } (lib/auth.js sessionCampaign). Before a change
+// starts: too fast, or the sample already full of changes. How many people,
+// and a change that would itself pass the limit, are held in the write.
 export const writeRefusal = async (db, sample, { method, path }, env = process.env) => {
-  if (SAFE.has(method) || ALWAYS.test(path)) return null;
+  if (SAFE.has(method) || ALWAYS.test(path) || NOT_A_CHANGE.test(path)) return null;
   const caps = demoCaps(env);
-  if (tooFast(sample.session, caps.writesPer10s)) return { status: 429, error: CAP_WORDS.fast };
+  if (tooFast(String(sample.id), caps.writesPer10s)) return { status: 429, error: CAP_WORDS.fast };
   if (Number(sample.event_seq) >= caps.writes) return { status: 403, error: CAP_WORDS.writes(caps.writes) };
-  if (path === '/api/actions/person.create') {
-    const n = Number((await db.query('select count(*) as n from persons where workspace_id = $1 and deleted_at is null', [sample.id])).rows[0].n);
-    if (n >= caps.people) return { status: 403, error: CAP_WORDS.people(caps.people) };
-  }
   return null;
 };
 
+// ── Inside a change (lib/events.js runAction, on the demo only) ──
+// How many times a write asked (tests: never, off the demo).
+let holds = 0;
+export const holdsAsked = () => holds;
+const peopleIn = async (tx, workspaceId) => Number((await tx.query('select count(*) as n from persons where workspace_id = $1 and deleted_at is null', [workspaceId])).rows[0].n);
+// demoLimit: how the gate knows the refusal, to say its words at a door
+// that would otherwise answer only "something went wrong".
+const refused = (error) => Object.assign(new Error(error), { status: 403, demoLimit: true });
+// What the sample holds as the change starts, under the sample's own lock.
+export const sampleBefore = async (tx, workspaceId) => { holds += 1; return { people: await peopleIn(tx, workspaceId) }; };
+// seq: the length of the sample's history before the change; adding: how
+// many lines this change adds to it. Throws, and the write is undone, when
+// the change would pass the limit of changes, or leaves more people than
+// the limit and more than there were. A full sample can still be changed
+// in ways that add nobody.
+export const holdSample = async (tx, workspaceId, before, { seq, adding }, env = process.env) => {
+  const caps = demoCaps(env);
+  if (adding > 0 && seq + adding > caps.writes) throw refused(CAP_WORDS.writes(caps.writes));
+  const people = await peopleIn(tx, workspaceId);
+  if (people > caps.people && people > before.people) throw refused(CAP_WORDS.people(caps.people));
+};
+
 // Tests only: the counts kept in memory, emptied.
-export const _resetCapsForTest = () => { perSignIn = null; perHour = counter(HOUR); perDay = counter(24 * HOUR); };
+export const _resetCapsForTest = () => { perSample = null; perHour = counter(HOUR); perDay = counter(24 * HOUR); };

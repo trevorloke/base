@@ -14,6 +14,7 @@
 //   withPack(workspaceId, pack, fn)  the same, with the pack already in hand
 //   sandboxOver()                    the pack in scope, or null
 //   sandboxId()                      the sample's workspace id in scope, or null
+//   keepScope(fn)                    fn, run later as the sample in scope now
 //   registerPackLoader(fn)           how a pack is made from a sample's row
 //
 // sandboxOver() answers null at once when this is not the demo in that
@@ -87,3 +88,12 @@ export const inSandbox = async (db, workspaceId, fn) => {
 const store = () => (demoOn() ? scope.getStore() || null : null);
 export const sandboxOver = () => store()?.pack || null;
 export const sandboxId = () => store()?.workspaceId || null;
+
+// For work that runs after the request's handler has returned (the rows of
+// a streamed answer are read then, outside the request): fn, run as the
+// sample in scope now. Off the demo, and with no sample in scope, it is fn
+// itself, handed straight back.
+export const keepScope = (fn) => {
+  const kept = store();
+  return kept ? (...args) => scope.run(kept, fn, ...args) : fn;
+};

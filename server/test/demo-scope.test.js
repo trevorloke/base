@@ -13,7 +13,9 @@ const { freshDb, fromNothing, Client } = await import('./helpers.js');
 const { app } = await import('../index.js');
 const { demoOn, lockDemo, _unlockDemoForTest } = await import('../lib/demoguard.js');
 const { inSandbox, withPack, sandboxOver, sandboxId, registerPackLoader, packFor } = await import('../lib/demoscope.js');
-const { DEMO_ENDED } = await import('../lib/demogate.js');
+const { DEMO_ENDED, demoGate } = await import('../lib/demogate.js');
+const { csvStream } = await import('../lib/csv.js');
+const { Hono } = await import('hono');
 const org = await import('../lib/org.js');
 const { preset, brandHas } = await import('../lib/preset.js');
 const { defaultCandidates } = await import('../../shared/scale.js');
@@ -179,6 +181,26 @@ test('through the app: each visitor’s requests, at once, are told their own sa
     assert.match(r.json.org.demo.endsAt, /^\d{4}-\d\d-\d\dT/, 'when the sample ends: when its sign-in does');
     assert.equal(r.json.workspace.id, s[place].ws);
   }
+});
+
+test('an answer that is streamed is read as its own sample to the last row, long after the request’s handler has returned', async () => {
+  const s = await twoSamples();
+  // The real gate in front of a route that streams, as the quick reports' CSV does.
+  const streamed = new Hono();
+  streamed.use('*', demoGate);
+  streamed.get('/rows.csv', (c) => csvStream(c, 'rows', ['name', 'tz', 'sample'], (async function* pages() {
+    for (let i = 0; i < 3; i += 1) { await tick(2); yield [[org.orgName(), org.timeZone(), sandboxId()]]; }
+  })()));
+  const read = async (place) => (await (await streamed.request('/rows.csv', { headers: { cookie: s[place].c.cookie } })).text()).trim().split('\r\n').slice(1);
+  const [calgary, seattle] = await Promise.all([read('calgary'), read('seattle')]);
+  for (const [place, rows] of [['calgary', calgary], ['seattle', seattle]]) {
+    assert.equal(rows.length, 3);
+    const cell = (v) => (/[",]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+    for (const row of rows) assert.equal(row, `${cell(PACKS[place].name)},${PACKS[place].tz},${s[place].ws}`, `${place}: every row, not only the first`);
+  }
+  // With no sign-in: nobody's sample, on every row.
+  const none = (await (await streamed.request('/rows.csv')).text()).trim().split('\r\n').slice(1);
+  assert.deepEqual(none, Array(3).fill('Sample Organization,America/Vancouver,'));
 });
 
 const seen = [];

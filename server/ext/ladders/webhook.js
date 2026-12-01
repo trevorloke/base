@@ -99,7 +99,7 @@ const publicAddresses = async (host) => {
   const family = isIP(host);
   // The demo looks no name up (lib/demoguard.js): saving a step there
   // checks the address's words only, and nothing is ever sent to it.
-  if (!family && demoOn()) throw refuseOutside(host);
+  if (!family && demoOn()) throw refuseOutside(host, { as: 'web-address' });
   const found = family ? [{ address: host, family }] : await resolver(host);
   if (!found?.length) throw Object.assign(new Error(`no address for ${host}`), { code: 'ENOTFOUND' });
   if (!found.every((a) => isPublicAddress(a.address))) throw new Inside(host);
@@ -237,7 +237,7 @@ const post = (to, { body, headers, lookup, signal }) => new Promise((resolve, re
 const sendOnce = async ({ url, body, secret, key, timeoutMs = hookTimeoutMs }) => {
   const { url: target, host, why } = parse(url);
   if (why) return { ok: false, final: true, why: 'bad_address' };
-  if (demoOn()) { refuseOutside(host); return { ok: false, final: true, why: 'demo' }; }
+  if (demoOn()) { refuseOutside(host, { as: 'web-address' }); return { ok: false, final: true, why: 'demo' }; }
   const signal = AbortSignal.timeout(timeoutMs);
   try {
     const base = standIn();

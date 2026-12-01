@@ -4,8 +4,8 @@
 // campaign today (lib/samplecampaign.js). Its next form gives every visitor
 // a private sample of their own, a "sandbox": many made-up campaigns in one
 // database, each deleted a day after it was started. That form is on only
-// when all three of these hold, and demoOn() is the one test every such
-// path asks:
+// when the start found all three of these to hold, and demoOn() is the one
+// test every such path asks:
 //
 //   1. BASE_ENV is exactly "demo", and DEMO_SANDBOXES is "on". Without
 //      DEMO_SANDBOXES the demo stays the one shared sample, as before.
@@ -21,24 +21,27 @@
 // BASE_ENV mistyped to demo as well, stops that deploy: it can never make a
 // visitor's sample in a client's database.
 //
-// Once locked, every call the server makes with fetch to a host that is not
-// on DEMO_EGRESS is refused and counted (the list starts empty). The two
-// paths that do not use fetch ask demoOn() themselves: the ladder's "send
-// to a web address" (ext/ladders/webhook.js) and the mail DNS check
-// (lib/mail/dns.js).
+// Once locked, every call the server makes with fetch is refused and
+// counted, whatever its host: the demo calls no outside service at all, maps
+// included, and no setting opens one. The two paths that do not use fetch
+// ask demoOn() themselves: the ladder's "send to a web address"
+// (ext/ladders/webhook.js) and the mail DNS check (lib/mail/dns.js).
 //
-// On a client's server and on staging none of this runs: demoOn() is false
-// at its first test, fetch is the function it always was, and no table or
-// mark is made (server/test/demo-lock.test.js, demo-guard.test.js).
+// The lock is one-way. demoOn() answers from what the start found and
+// nothing else: a setting that appears in a running server, or a name that
+// changes under it, never turns the guards off. /api/health then counts the
+// refused settings that are set, so the daily check sees it.
+//
+// On a client's server and on staging none of this runs: demoOn() is
+// false, fetch is the function it always was, and no table or mark is made (server/test/demo-lock.test.js, demo-guard.test.js).
 //
 // A leaf file: it reads settings and the database it is handed, and imports
 // only the environment's name.
 import { bothNames } from '@base-win/shared/old-names';
 import { envName } from './envname.js';
 
-// What a sender answers on the demo, and what a check answers.
+// What a sender answers on the demo.
 export const DEMO_NOT_SENT = 'Demo: not sent';
-export const DEMO_NOT_CHECKED = 'Not checked in the demo';
 
 // Every setting that sends, takes money, or connects this server to another
 // service (INTEGRATIONS.md; render.yaml). Any one set, under its name or its
@@ -69,12 +72,15 @@ export const keysSet = (env = process.env) => DEMO_KEYS.filter((k) => bothNames(
 export const sandboxesAsked = (env = process.env) => envName(env) === 'demo'
   && String(env.DEMO_SANDBOXES || '').trim().toLowerCase() === 'on';
 
-// Test 2, kept from the start (lockDemo): this process found the demo's own
-// database. Never true anywhere but a server started in this mode.
+// Kept from the start (lockDemo): this process was asked for the mode, found
+// the demo's own database, and found no refused setting. Never true anywhere
+// but a server started in this mode, and never taken back while it runs.
 let locked = false;
 
-// The one test. False at its first step on every server but the demo.
-export const demoOn = (env = process.env) => sandboxesAsked(env) && locked && keysSet(env).length === 0;
+// The one test: one flag, read and nothing else. False on every server but
+// the demo started in this mode. It does not read the settings again, so
+// nothing typed or changed later can turn the demo's guards off.
+export const demoOn = () => locked;
 
 // ── The database ──
 // The demo's mark. The same statements as DEMO.md 3.4, so the file that
@@ -107,21 +113,24 @@ export const demoDatabase = async (db) => {
 };
 
 // ── Calls to the outside ──
-// DEMO_EGRESS: the hosts the demo's server may call, separated by commas.
-// It starts empty: nothing is called.
-export const egressHosts = (env = process.env) => String(env.DEMO_EGRESS || '').split(',')
-  .map((h) => h.trim().toLowerCase()).filter((h) => /^[a-z0-9.-]+$/.test(h));
-const refusedBy = new Map(); // host → how many calls were refused
+// There is no list of hosts the demo may call: it calls none.
+const refusedBy = new Map(); // what was refused → how many times
 const tellRefused = [];
-// Told each refused call's host (the demo's counts, kept by the sandbox lane).
+// Told what each refused call was (the demo's counts, kept by the sandbox
+// lane): the host's name for a call the server's own code made with fetch,
+// and a fixed word, never the address, where a visitor typed the address
+// ('web-address', 'dns'). So nothing a visitor typed is kept in a count.
 export const onEgressRefused = (fn) => { tellRefused.push(fn); };
 export const egressRefused = () => Object.fromEntries(refusedBy);
 const REFUSED_KEEP = 200;
 // Count one refusal and say so; the answer is the error a caller is given.
-export const refuseOutside = (host) => {
+// as: the fixed word to count under when the host is what a visitor typed.
+// The error names the host either way: it goes back to whoever asked.
+export const refuseOutside = (host, { as } = {}) => {
   const h = String(host || 'unknown').toLowerCase().slice(0, 120);
-  if (refusedBy.has(h) || refusedBy.size < REFUSED_KEEP) refusedBy.set(h, (refusedBy.get(h) || 0) + 1);
-  for (const fn of tellRefused) { try { fn(h); } catch { /* a count never breaks the refusal */ } }
+  const counted = as ? String(as) : h;
+  if (refusedBy.has(counted) || refusedBy.size < REFUSED_KEEP) refusedBy.set(counted, (refusedBy.get(counted) || 0) + 1);
+  for (const fn of tellRefused) { try { fn(counted); } catch { /* a count never breaks the refusal */ } }
   return new Error(`demo: outside call refused ${h}`);
 };
 const hostOf = (input) => {
@@ -131,13 +140,7 @@ const hostOf = (input) => {
   } catch { return 'unknown'; }
 };
 let outerFetch = null; // fetch as it was before the lock
-const guardedFetch = (input, init) => {
-  const host = hostOf(input);
-  // A host on the list is called, and its answer is never followed to
-  // another host: a redirect is an error, unless the caller reads it itself.
-  if (egressHosts().includes(host)) return outerFetch(input, { ...init, redirect: init?.redirect === 'manual' ? 'manual' : 'error' });
-  return Promise.reject(refuseOutside(host));
-};
+const guardedFetch = (input) => Promise.reject(refuseOutside(hostOf(input)));
 const lockFetch = () => {
   if (outerFetch) return;
   outerFetch = globalThis.fetch;
@@ -170,15 +173,16 @@ export const lockDemo = async (db, env = process.env) => {
   return null;
 };
 
-// What /api/health says under "demo" (only on a server named demo): whether
-// each visitor gets their own sample, whether the lock is on, which of the
-// refused settings are set (names only), the hosts the server may call, and
-// how many calls it refused since it started.
+// What /api/health says under "demo", only on a server asked for this mode
+// (server/index.js): whether each visitor gets their own sample, whether the
+// lock is on, how many of the refused settings are set, and how many calls
+// it refused since it started. Anyone can read /api/health, so it says how
+// many settings, never which: their names are in the one line the start
+// refuses with, in the host's log.
 export const demoState = (env = process.env) => ({
   sandboxes: sandboxesAsked(env),
-  locked: demoOn(env),
-  keys: keysSet(env),
-  egress: egressHosts(env),
+  locked: demoOn(),
+  keys: keysSet(env).length,
   refused: [...refusedBy.values()].reduce((a, b) => a + b, 0),
 });
 
