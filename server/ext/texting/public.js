@@ -20,6 +20,7 @@
 // ever sent back automatically; Twilio itself confirms opt-outs. A reply with a
 // stop or unsubscribe word in it that isn't only a keyword ("No thanks, stop")
 // is flagged (keyword asks_stop) for a person to opt out with one tap.
+import { demoOn } from '../../demo/own.js';
 import { Hono } from 'hono';
 import { getDb } from '../../db/client.js';
 import { runAction, newId } from '../../lib/events.js';
@@ -53,6 +54,8 @@ const routeInbound = async (db, phone) => {
   )).rows[0];
   const known = sent?.workspace_id || conv?.workspace_id;
   if (known) return { workspaceId: known, conversationId: await replyTarget(db, known, phone) };
+  // The demo: a text that arrives belongs to no one's sample.
+  if (demoOn()) return null;
   const slug = String(process.env.TWILIO_WORKSPACE || '').trim();
   const ws = slug
     ? (await db.query('select id from workspaces where slug = $1', [slug])).rows

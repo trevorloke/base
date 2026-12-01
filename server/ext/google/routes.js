@@ -12,6 +12,7 @@
 // address, which goes to the same start at the public one.
 // Nothing from a flow is logged or put on the event log: not the code, the
 // state, the verifier, the nonce, a token, the sub or the Google email.
+import { demoOn } from '../../demo/own.js';
 import { Hono } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { createHash, randomBytes } from 'node:crypto';
@@ -124,7 +125,8 @@ publicRoutes.get('/api/auth/google/start', async (c) => {
   if (kind !== 'connect') {
     const settings = kind === 'link'
       ? ctx.workspace.settings
-      : (await db.query('select settings from workspaces order by created_at limit 1')).rows[0]?.settings;
+      : demoOn() ? null // the demo: no campaign's rule is read for a visitor with no sign-in (Google sign-in is off there)
+        : (await db.query('select settings from workspaces order by created_at limit 1')).rows[0]?.settings;
     const rules = signinRules(typeof settings === 'string' ? JSON.parse(settings) : settings);
     if (!rules.signin) return fail('off');
     hd = rules.domain;

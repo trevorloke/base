@@ -6,6 +6,7 @@
 // Training is at /training in the app. A campaign whose set-up gave it
 // another address before (preset().training.oldPaths) keeps that one
 // working: it is sent on to /training, the rest of the address kept.
+import { demoOn, notMine } from '../../demo/own.js';
 import { Hono } from 'hono';
 import { getDb } from '../../db/client.js';
 import { renderMarkdown, markdownText, escapeHtml as esc } from '@base-win/shared/markdown';
@@ -44,6 +45,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const settingsOf = (ws) => (typeof ws.settings === 'string' ? JSON.parse(ws.settings) : (ws.settings || {}));
 const wsBySlug = async (db, slug) => {
   const ws = (await db.query('select id, name, slug, jurisdiction, settings from workspaces where slug = $1', [slug])).rows[0];
+  // The demo: a sample's training pages are its own visitor's alone.
+  if (ws && demoOn() && notMine(ws.id)) return undefined;
   if (ws) ws.settings = settingsOf(ws);
   return ws;
 };

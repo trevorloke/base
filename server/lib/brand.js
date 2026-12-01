@@ -32,6 +32,7 @@ import { deriveLook, lookCss, lookChrome, SIDEBARS, CORNERS, headingOf } from '@
 import { FONT_BY_VALUE, BUILT_FILES, LATIN, LATIN_EXT } from '@base-win/shared/site/fonts';
 import { brandKey, presetFor } from './preset.js';
 import { getDb } from '../db/client.js';
+import { demoOn, ownCampaign } from '../demo/own.js';
 
 // Which brand this server wears: lib/preset.js (kept here for its importers).
 export { brandKey };
@@ -188,7 +189,15 @@ const readBrand = async () => {
   const settings = typeof row?.settings === 'string' ? JSON.parse(row.settings) : (row?.settings || {});
   return brandFor(settings);
 };
+// On the demo, where every visitor has a sample of their own, there is no
+// "this server's campaign": the look is the caller's own sample's, read
+// each time and never kept, and with no sign-in it is base.win's own.
+const sampleBrand = async () => {
+  const row = await ownCampaign(await getDb(), 'settings');
+  return brandFor(typeof row?.settings === 'string' ? JSON.parse(row.settings) : (row?.settings || {}));
+};
 export const campaignBrand = async () => {
+  if (demoOn()) return sampleBrand();
   if (known && Date.now() - known.at < BRAND_TTL_MS) return known.brand;
   const fallback = () => lastSeen || presetBrand();
   if (!reading) {
