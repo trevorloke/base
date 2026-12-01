@@ -71,7 +71,8 @@ export const rowMaker = async (db, { ws, user }) => {
     }
   };
 
-  const make = async (t, set = {}, { mark = false } = {}) => {
+  // person: whose a parent row is, when the row needs a parent that names one (an answer needs a visit).
+  const make = async (t, set = {}, { mark = false, person = null } = {}) => {
     const row = {};
     for (const c of byTable[t] || []) {
       if (c.col in set) { row[c.col] = set[c.col]; continue; }
@@ -81,7 +82,9 @@ export const rowMaker = async (db, { ws, user }) => {
         if (fk.ref === 'users') { row[c.col] = user; continue; }
         if (fk.ref === 'workspaces') { row[c.col] = ws; continue; }
         if (c.nullable) continue;
-        if (fk.ref === 'persons') throw new Error(`${t}.${c.col}: say which person`);
+        if (fk.ref === 'persons') { if (!person) throw new Error(`${t}.${c.col}: say which person`); row[c.col] = person; continue; }
+        const needsPerson = (byTable[fk.ref] || []).some((pc) => !pc.nullable && fkOf(fk.ref, pc.col)?.ref === 'persons');
+        if (needsPerson) { row[c.col] = (await make(fk.ref, {}, { person }))[fk.refcol]; continue; }
         if (!plain.has(fk.ref)) plain.set(fk.ref, await make(fk.ref));
         row[c.col] = plain.get(fk.ref)[fk.refcol];
         continue;

@@ -1393,12 +1393,73 @@ may be called or texted (`GET /persons?reach=call|text`).
 | **Text** | do-not-contact; do-not-text; no number, or one that can't be dialled; a number that replied STOP | As it goes out (a list's text, a ladder's, a shift's notice or reminder): a number that asked to stop in words ("please stop texting me"), until it texts START. **A ladder**: also someone whose last word on a website form was no to texts, and a number a teammate is texting now |
 | **Call** (a phone bank, Calls, and every Call link on a screen) | no number; do-not-contact; do-not-call | — |
 
+An address or a number kept as "never contact" when its record was deleted
+(*Deleting a person*, below) is one more reason on each channel: no email,
+text or call goes to it, whoever carries it now, until the person says yes
+again themselves. A link someone asks for themselves still goes.
+
 A do-not tag counts whatever its capitals. An email or a text to a list
 goes once to an address or a number, however many people on it share it
 (and a list's numbers count it so). A new reason is one line in its
 channel, and every send, count and phone bank follows it. Shift notices and
 reminders (`server/ext/schedule`) and the one-shift *Notify* leave out an
 address that bounced or reported spam too.
+
+### Deleting a person
+
+A manager can delete a person. It is off for every campaign until a manager
+turns it on (Settings → Members → *Managers may delete people*).
+
+**Deleted** means gone for good from this campaign in base.win: the record,
+every record merged into it earlier, what was logged about them (door and
+call results, shifts, survey answers, texts, emails sent, list places,
+letters, website sign-ups and the rest), and the details in History. It is
+not hidden and it cannot be undone. **Kept** means it stays, and the screen
+says what and why.
+
+- **Who.** A manager only. Not staff, a treasurer or a volunteer, not
+  someone a manager gave the Admin area, and never base.win support in a
+  visit.
+- **How.** A preview first: counts of what would go, what is kept and who
+  is left out. Then the confirmation: type the person's name, or for many
+  at once the number of people and your password.
+- **Many at once.** From a list (its members now), from rows ticked in
+  People (500 at most), or what one import created (Data → Imports; never
+  the people it only added details to). The sheet ticks only people the
+  campaign has nothing of its own about; those it has knocked, booked or
+  heard from need their own tick. Big sets run 500 at a time with a
+  running count.
+- **Left out, always.** Anyone with a money record (a gift, voided ones
+  too, a receipt, an online payment or checkout, a membership term, a
+  pledge): a campaign has to keep its contribution records, and nothing
+  here removes one. And a team member's or a candidate's own record, until
+  they are off the team.
+- **Never contacted again.** If the record carried a "no" (a do-not tag, a
+  STOP, a bounce, an unsubscribe, a leave from the media list, "stop" in
+  words), the address or number stays on a do-not-contact list with
+  nothing else about the person, so a later import cannot be emailed,
+  texted or called. New ones are kept as fingerprints, not as the address
+  itself. Only the person lifts it: their own yes on the website, or START
+  by text. *Also never contact these addresses and numbers again* does the
+  same for someone who had not said no.
+- **History.** Their entries stay as entries with the details removed, so
+  the books still verify. *Data → Verify the records* says how many
+  entries had details removed on purpose.
+- **The record.** Who deleted, when, how many, and counts by kind. No name,
+  email, phone or address.
+- **Phones.** A phone drops its kept copies when it next hears from the
+  server, and a saved change for someone since deleted is dropped and said
+  ("1 saved change was for someone since deleted"). An old link says
+  "This person was deleted."
+- **Not reached**, and the sheet says so: other services the campaign sent
+  people to (Mailchimp, CallHub, Google Sheets), files already downloaded
+  or printed, the host's backups until they age out, and a phone that stays
+  offline. An installed sign stays as a bare address so a crew can collect
+  it.
+
+The rules for every table are one registry (`server/ext/deletepeople/registry.js`),
+and a test fails when the database has a column that names a person, or
+looks like an email, phone, name or address, with no rule there.
 
 ## Map tiles and offline field mode
 

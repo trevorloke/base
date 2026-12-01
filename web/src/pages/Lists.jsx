@@ -37,6 +37,7 @@ import {
 import './shifts.css';
 import './lists.css';
 import { at } from '../base.js';
+import { DeleteManyButton } from '../components/DeletePeople.jsx';
 import { ex } from '../brand.js';
 
 // The list CSV's columns (server ext/lists/rows.js), for the Sheets confirm's do-not-contact line.
@@ -233,7 +234,8 @@ function Figures({ counts }) {
 
 function OneList({ id }) {
   const navigate = useNavigate();
-  const manager = (useOutletContext() ?? {}).me?.role === 'manager';
+  const { me } = useOutletContext() ?? {};
+  const manager = me?.role === 'manager';
   const queryClient = useQueryClient();
   const [typed, setQ] = useState('');
   const q = useSettled(typed.trim());
@@ -297,6 +299,8 @@ function OneList({ id }) {
             <button type="button" className="btn ops-danger ops-tap" disabled={act.busy} onClick={del}>Yes</button>
             <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsking(false)}>No</button></span>
         ) : <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsking(true)}>Delete</button>}
+        {/* The people on it, not the list: a manager, with the campaign's switch on (components/DeletePeople.jsx). */}
+        <DeleteManyButton me={me} source={{ list: id }} label="Delete the people on this list…" disabled={!list.data.counts.total} onDone={() => list.refetch()} />
         <fieldset className="ls-offwrap" disabled={Boolean(office)}><SnapshotForm input={{ list_id: id }} count={list.data.counts.total} defaultName={l.name} /></fieldset>
       </div>
       {act.error && <p className="error" role="alert">{act.error}</p>}
