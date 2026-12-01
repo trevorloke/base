@@ -110,9 +110,8 @@ await start(PORT + 2, { BASE_ENV: 'staging', FINEPRINT_NEXT_DIR: `${SHOTS}/none`
 // only Promote moves. It holds an unreleased file, as production may.
 await start(PORT + 5, { BASE_ENV: 'staging', RENDER_GIT_BRANCH: 'production', FINEPRINT_NEXT_DIR: `${SHOTS}/next` });
 // A hosted server named demo, with no branch said and an unreleased file
-// held. Where "demo" is an environment's name it is the demo; where it is
-// not one yet, a hosted server with a name it does not know is production.
-// Its line is the same either way: a client's.
+// held: the demo by its own name (server/lib/envname.js). Its line is a
+// client's.
 await start(PORT + 6, { BASE_ENV: 'demo', NODE_ENV: 'production', FINEPRINT_NEXT_DIR: `${SHOTS}/next` });
 
 // The front page's two files, as a static host serves them.
@@ -531,7 +530,7 @@ try {
   check('a server named demo: its own version, exactly as a client reads it (no place word)', namedLine === RELEASED, namedLine);
   check('never “Not yet released”, “Upcoming changes”, “Demo” or “Staging” there', !/Not yet released|Upcoming|Demo|Staging|since/.test(namedLine || '') && await named.getByRole('link', { name: /Upcoming changes/ }).count() === 0);
   const namedApi = await named.evaluate(async () => (await fetch('/api/version')).json());
-  check('/api/version there: released, and no “upcoming”', namedApi.state === 'released' && ['demo', 'production'].includes(namedApi.env) && !('upcoming' in namedApi), JSON.stringify(namedApi));
+  check('/api/version there: released, demo by name, and no “upcoming”', namedApi.state === 'released' && namedApi.env === 'demo' && !('upcoming' in namedApi), JSON.stringify(namedApi));
   await shot(named, '3-signin-named-demo');
   await named.goto(`${NAMED_DEMO}/whats-new/next`);
   await named.getByRole('heading', { name: 'What changed', level: 1 }).waitFor();

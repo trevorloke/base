@@ -77,9 +77,10 @@ export const inNoteOrder = (items) => KINDS.flatMap((k) => items.filter((it) => 
 //   upcoming   the unreleased items; never present on a released place, so
 //              a client's server (and the demo beside it) has nothing
 //              unreleased to show
-// 'demo' is a place's name here whether or not the server knows it as one
-// yet (server/lib/org.js envName): until it does, a hosted server named
-// demo is production, and its line is the same.
+// 'demo' is the server's own name for the public demo
+// (server/lib/envname.js): BASE_ENV=demo answers env 'demo'. A release from
+// before that name treats a hosted server so named as production, and its
+// line is the same.
 export const newestRelease = (whatsnew) => {
   const ids = (Array.isArray(whatsnew?.releases) ? whatsnew.releases : []).map((r) => r?.id).filter((id) => parseId(id));
   if (!ids.length) return null;

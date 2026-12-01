@@ -14,15 +14,16 @@
 // build. It never stops the server. Nothing here is about people.
 //
 // Released or not: a client (production) is, and so is the demo by its
-// name (shared/version.js versionOf): its line is a client's. So is any
-// service Render deploys from the `production` branch, which only Promote
-// moves, whatever BASE_ENV calls it: the demo follows that branch, today
-// under staging's name, and after Promote it runs what every client runs
-// and says so. Staging follows `main` and runs ahead of releases: it is not
+// name (lib/envname.js; shared/version.js versionOf): its line is a
+// client's. So is any service Render deploys from the `production` branch,
+// which only Promote moves, whatever BASE_ENV calls it: the demo follows
+// that branch, under staging's name until the Promote that carries its own
+// (docs/PROMOTE.md), and after Promote it runs what every client runs and
+// says so. Staging follows `main` and runs ahead of releases: it is not
 // released, nor is any other branch. No branch said (a developer's machine,
 // a test) claims nothing.
 import { versionOf } from '@base-win/shared/version';
-import { envName } from './org.js';
+import { envName } from './envname.js';
 import { running } from './running.js';
 import { SHARED, readHeld } from './notes-held.js';
 

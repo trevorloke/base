@@ -280,16 +280,15 @@ test('a service that follows the production branch is released, whatever BASE_EN
 });
 
 test('a hosted server named demo is released by its name: its own version, nothing unreleased, a client’s line', async () => {
-  // BASE_ENV=demo on Render. Where "demo" is an environment's name
-  // (lib/org.js envName) the answer says demo; where it is not one yet, a
-  // hosted server with a name it does not know is production. Either way
-  // the answer is released and the line is a client's, with no branch named.
+  // BASE_ENV=demo on Render: "demo" is an environment's name
+  // (lib/envname.js), so the answer says demo. It is released and its line
+  // is a client's, whatever branch it follows and with none named.
   for (const branch of [{}, { RENDER_GIT_BRANCH: 'production' }, { RENDER_GIT_BRANCH: 'main' }]) {
     setEnv({ BASE_ENV: 'demo', RENDER: 'true', RENDER_GIT_COMMIT: '754770c0123456789abcdef0123456789abcdef0', ...branch });
     shared({ next: { 'calendar.json': NEXT } });
     const { body } = await version();
-    assert.equal(body.env, envName());
-    assert.ok(['demo', 'production'].includes(body.env), body.env);
+    assert.equal(envName(), 'demo', 'the server knows demo as a name');
+    assert.equal(body.env, 'demo');
     assert.deepEqual(Object.keys(body).sort(), ['commit', 'env', 'release', 'startedAt', 'state']);
     assert.equal(body.state, 'released');
     assert.ok(!JSON.stringify(body).includes('calendar'), 'nothing unreleased is in its answer');
@@ -297,8 +296,8 @@ test('a hosted server named demo is released by its name: its own version, nothi
     assert.deepEqual(line, { state: 'released', place: null, version: { id: '2026-12-04', label: '2026-12-04', commit: '754770c' }, build: null,
       when: { kind: 'updated', date: '2026-12-04' }, since: null, link: { to: 'note', id: '2026-12-04' } });
   }
-  // The name alone decides it, wherever that name is known: no setting of
-  // this server's is read for it but the two envName reads.
+  // The name alone decides it: no setting of this server's is read for it
+  // but BASE_ENV.
   assert.equal(versionOf({ env: 'demo', commit: '754770c', whatsnew: NOTES('2026-12-04'), next: NEXT }).state, 'released');
 });
 

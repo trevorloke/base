@@ -16,6 +16,10 @@
           "text": "Subscribers shows people who unsubscribe by link without ever being on your list."
         },
         {
+          "kind": "change",
+          "text": "The foot of every screen names the version and links to what changed."
+        },
+        {
           "kind": "fix",
           "text": "Path to win's election day reaches connected Google Calendars when GOTV has no day."
         },
