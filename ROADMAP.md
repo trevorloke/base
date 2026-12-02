@@ -64,6 +64,34 @@ BC campaign will need in 2030.
 
 ## Next (in order)
 
+- **Integrations (the integrations strategy, Dec 2, 2026).** Build the
+  plumbing once, then connect many tools; base.win stays the record for
+  people, contact history and consent. A "no" from any tool travels
+  everywhere; a "yes" is never pushed out on someone's behalf.
+  - *Phase 1 (one quarter):* a log of which tools clients ask for;
+    connection settings stored in each campaign's own database (Stripe,
+    Mailchimp and CallHub first, environment settings kept as a fallback),
+    so a campaign connects a tool with no deploy; a versioned API at
+    `/api/v1/` with read-only tokens, and outbound webhooks signed in the
+    Standard Webhooks format, queued inside the write's own transaction and
+    built on the ladder payload rules (deny-by-default fields, consent and
+    suppression applied, a delivery log, never on demo or sample data); an
+    unlisted Zapier app on top; the processed-donation total per campaign,
+    so the 0.99% fee is measured and invoiced, and restricted payment keys;
+    CSV presets and a guide for moving from NationBuilder, CanadaHelps and
+    Zeffy; an export shaped for the official agent; provenance tags on
+    imports and purpose locks for voters-list data.
+  - *Phase 2:* Mailchimp one-click sign-in; one verified base.win Google
+    app; API write endpoints and the matching Zapier actions; the Zapier
+    directory listing.
+  - *Phase 3, only with a paying client waiting:* the first CRM (HubSpot or
+    Salesforce, chosen from the request log), then Constant Contact behind
+    a shared email-tool interface.
+  - Rules: at most five native connectors at once, each with a named owner;
+    everything else goes through Zapier or a signed deal that pays for it;
+    a central "connect" service on ops.base.win only when a vendor forces
+    it, designed to store nothing.
+
 - **Candidates, next.** Call time is built. Held for the owner to choose:
   thank-yous handed from the treasurer to a candidate, and "Needs your OK"
   (the desk asks a candidate to OK a quote or a post). A "Knows: …" line on
@@ -99,6 +127,9 @@ BC campaign will need in 2030.
 
 - Pooled data across clients or machine-learning scores trained on other
   campaigns' supporters.
+- Native syncs to sales CRMs (Pipedrive, Zoho) or US political tools (NGP
+  VAN, ActBlue, Mobilize) before there is real demand: Zapier covers them.
+- Direct posting to Facebook or Instagram.
 - AI that texts, calls or chats with voters on its own; call recording.
 - Points, badges and public leaderboards (simple team progress only).
 - A social-media listening and posting suite (Starsign is a separate product).
