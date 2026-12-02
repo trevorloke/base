@@ -20,9 +20,9 @@
 //      (the day where the reader is, not the UTC day), and Upcoming changes
 //      lists it. With none: the version, its release day and since when,
 //      and /whats-new/next goes to the list. Following the production
-//      branch (the demo today): released, "Staging · Version … · Updated",
-//      and nothing unreleased anywhere. A hosted server named demo: a
-//      client's line, word for word, and nothing unreleased.
+//      branch (the demo today) and a hosted server named demo: no line at
+//      all (the owner's rule: the demo shows no version), /api/version says
+//      only "hidden", and What changed is no page there.
 //   4. With no signal after one visit: the line and the note still show;
 //      with nothing kept, "base.win · What changed" and the list; what
 //      another build kept is not shown; an answer that names a newer build
@@ -505,39 +505,33 @@ try {
   check('and at 320 px', cn.overflow <= 0 && cn.inside && cn.oneRowEach, JSON.stringify(cn));
   await stCtx.close();
 
-  // The demo as it is deployed today: set up as staging, following the
-  // production branch. After Promote it runs what every client runs.
-  const { ctx: demoCtx, page: demo } = await open({ label: 'released, staging’s name' });
-  await demo.goto(`${DEMO}/login`);
-  await demo.getByRole('heading', { name: 'Sign in' }).waitFor();
-  const DEMO_LINE = `base.win · Staging · Version ${LABEL} (${COMMIT}) · ${WHEN} ${DAY} · What changed`;
-  const demoLine = await waitLine(demo, '.auth-foot', DEMO_LINE);
-  check('following the production branch: the version and its date, as a client reads them', demoLine === DEMO_LINE, demoLine);
-  check('never “Not yet released”, never “Upcoming changes”', !/Not yet released|Upcoming/.test(demoLine || '') && await demo.getByRole('link', { name: /Upcoming changes/ }).count() === 0);
-  const demoApi = await demo.evaluate(async () => (await fetch('/api/version')).json());
-  check('/api/version there: released, staging by name, and no “upcoming”', demoApi.state === 'released' && demoApi.env === 'staging' && !('upcoming' in demoApi), JSON.stringify(demoApi));
-  await shot(demo, '3-signin-production-branch');
-  await demo.goto(`${DEMO}/whats-new/next`);
-  await demo.getByRole('heading', { name: 'What changed', level: 1 }).waitFor();
-  await sleep(400);
-  check('/whats-new/next goes to the list there, and nothing unreleased is on it', pathOf(demo) === '/whats-new' && !(await demo.locator('body').innerText()).includes(UNRELEASED));
-  await demoCtx.close();
-
-  // A hosted server named demo: a client's line, word for word.
-  const { ctx: namedCtx, page: named } = await open({ label: 'named demo' });
-  await named.goto(`${NAMED_DEMO}/login`);
-  await named.getByRole('heading', { name: 'Sign in' }).waitFor();
-  const namedLine = await waitLine(named, '.auth-foot', RELEASED);
-  check('a server named demo: its own version, exactly as a client reads it (no place word)', namedLine === RELEASED, namedLine);
-  check('never “Not yet released”, “Upcoming changes”, “Demo” or “Staging” there', !/Not yet released|Upcoming|Demo|Staging|since/.test(namedLine || '') && await named.getByRole('link', { name: /Upcoming changes/ }).count() === 0);
-  const namedApi = await named.evaluate(async () => (await fetch('/api/version')).json());
-  check('/api/version there: released, demo by name, and no “upcoming”', namedApi.state === 'released' && namedApi.env === 'demo' && !('upcoming' in namedApi), JSON.stringify(namedApi));
-  await shot(named, '3-signin-named-demo');
-  await named.goto(`${NAMED_DEMO}/whats-new/next`);
-  await named.getByRole('heading', { name: 'What changed', level: 1 }).waitFor();
-  await sleep(400);
-  check('/whats-new/next goes to the list there too, and nothing unreleased is on it', pathOf(named) === '/whats-new' && !(await named.locator('body').innerText()).includes(UNRELEASED));
-  await namedCtx.close();
+  // The demo shows nothing of the line (owner, Dec 1 2026: version
+  // information is the owner's own). Both ways the demo is set up: as it is
+  // deployed today (staging's name, following the production branch) and
+  // by its own name. No line on the sign-in card, /api/version says only
+  // "hidden", and What changed is no page there.
+  for (const [label, at] of [['released, staging’s name', DEMO], ['named demo', NAMED_DEMO]]) {
+    const { ctx: dCtx, page: d } = await open({ label });
+    const answered = d.waitForResponse((r) => r.url().endsWith('/api/version'));
+    await d.goto(`${at}/login`);
+    await d.getByRole('heading', { name: 'Sign in' }).waitFor();
+    await answered.catch(() => null);
+    await sleep(600);
+    const foot = (await d.locator('.auth-foot').innerText().catch(() => '')).trim();
+    check(`the demo (${label}): no version line on the sign-in card`, foot === '' && await d.locator('.fineprint').count() === 0, JSON.stringify(foot));
+    const api = await d.evaluate(async () => (await fetch('/api/version')).json());
+    check(`the demo (${label}): /api/version says only that it is hidden`, JSON.stringify(api) === JSON.stringify({ env: 'demo', state: 'hidden' }), JSON.stringify(api));
+    const body = await d.locator('body').innerText();
+    check(`the demo (${label}): no version, commit or release date anywhere on the page`, !body.includes(COMMIT) && !body.includes(LABEL) && !/What changed|Updated|Release day/.test(body), body.slice(0, 200));
+    await shot(d, `3-signin-demo-${label === 'named demo' ? 'named' : 'production-branch'}`);
+    for (const path of ['/whats-new', '/whats-new/next']) {
+      await d.goto(`${at}${path}`);
+      await sleep(1200);
+      check(`the demo (${label}): ${path} is no page there`, !pathOf(d).startsWith('/whats-new') && await d.getByRole('heading', { name: 'What changed', level: 1 }).count() === 0
+        && !(await d.locator('body').innerText()).includes(UNRELEASED), pathOf(d));
+    }
+    await dCtx.close();
+  }
 
   // ── 4. No signal, after one visit ──
   const { ctx: offCtx, page: off } = await open({ label: 'no signal' });

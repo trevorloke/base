@@ -17,6 +17,22 @@ export class ApiError extends Error {
 // /auth/me again, and the app shows the set-up before anything else.
 export const TWO_STEP_EVENT = 'basewin:two-step-set-up';
 
+// A sample on the demo that has ended answers 410 { demoEnded: true }; only
+// the demo says it, so nothing changes anywhere else. Its page goes to the
+// chooser once (web/src/demo.js ENDED_PATH), never in a loop.
+export const DEMO_ENDED_PATH = '/try?ended=1';
+export const demoEnded = (status, body) => status === 410 && body?.demoEnded === true;
+let leaving = false;
+export const goDemoEnded = (win) => {
+  if (leaving || !win?.location) return false;
+  const here = `${win.location.pathname || ''}`;
+  if (here === at('/try') || here.endsWith('/try')) return false;
+  leaving = true;
+  win.location.assign(at(DEMO_ENDED_PATH));
+  return true;
+};
+export const _resetDemoEndedForTest = () => { leaving = false; };
+
 async function handle(res) {
   // Which web build the server hands out now: a page from before a deploy
   // learns here that it is the older one (build.js).
@@ -27,6 +43,9 @@ async function handle(res) {
   sawLeftOut(res.headers.get('X-Deleted-Left-Out'));
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
+    // On the demo, a sample past its 24 hours (server/lib/demogate.js): the
+    // chooser, which says so and offers a new one.
+    if (demoEnded(res.status, body) && typeof window !== 'undefined') goDemoEnded(window);
     if (res.status === 401 && body.two_step === 'set_up' && typeof window !== 'undefined') window.dispatchEvent(new Event(TWO_STEP_EVENT));
     throw new ApiError(res.status, body.error || `request failed (${res.status})`, body);
   }

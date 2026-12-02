@@ -1,0 +1,173 @@
+// The demo's chooser, at /try (DEMO.md 2.1 step 3, 3.11): two questions on
+// one screen, then one button.
+//   1. What kind of organization? Six, in order: political campaign (picked
+//      first), union, non-profit or advocacy, community organization,
+//      charity doorstep and business; the last two are an early look.
+//   2. Where? The owner's eleven cities, in the owner's order.
+//   Open my sample: a private sample, made on the click (never by opening
+//   the page), then the manager's desk.
+// A kind or a city whose sample is not built yet is shown as "coming soon"
+// and cannot be picked; a plain line under each question says which are
+// ready. The lists are the server's (GET /api/demo/choices), so no sample's
+// data is in the app. Native radio buttons: arrow keys move through each
+// group and skip what is coming soon; a screen reader hears the question,
+// each choice and whether it is ready. Search engines are told to leave it.
+//
+// /try?ended=1 (the sample's 24 hours are over: web/src/api.js) says so,
+// with "Start a new one", which opens a new sample with the same picks.
+// Its words are the demo's (shared/i18n/en/demo.js), through t().
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ApiError, apiGet, apiPost } from '../api.js';
+import { at } from '../base.js';
+import {
+  t, BOOK_URL, CONTACT, demoOf, markDemoPage, shapeChoices, readyLines, firstReady, keptPicks, keepPicks, kindWord, placeWord, countSeen,
+} from '../demo.js';
+import './demo.css';
+
+const session = () => { try { return window.sessionStorage; } catch { return null; } };
+
+// The page is never indexed: the server says so too (X-Robots-Tag).
+const useNoIndex = () => useEffect(() => {
+  const m = document.createElement('meta');
+  m.name = 'robots';
+  m.content = 'noindex';
+  document.head.appendChild(m);
+  const was = document.title;
+  document.title = t('demo.try.title');
+  return () => { m.remove(); document.title = was; };
+}, []);
+
+function Choice({ name, item, checked, onPick, noteId }) {
+  const soon = !item.ready;
+  return (
+    <label className={`demo-choice${checked ? ' is-on' : ''}${soon ? ' is-soon' : ''}`} data-key={item.key}>
+      <input type="radio" name={name} value={item.key} checked={checked} disabled={soon}
+        onChange={() => onPick(item.key)} aria-describedby={item.preview && noteId ? noteId : undefined} />
+      <span className="demo-choice__name">{item.label}</span>
+      {item.preview && <span className="demo-tag demo-tag--early">{t('demo.try.earlyLook')}</span>}
+      {soon && <span className="demo-tag demo-tag--soon">{t('demo.try.comingSoon')}</span>}
+    </label>
+  );
+}
+
+export default function DemoStart() {
+  useNoIndex();
+  const [params] = useSearchParams();
+  const ended = params.get('ended') === '1';
+  const [lists, setLists] = useState({ status: 'loading', kinds: [], places: [] });
+  const [kind, setKind] = useState(null);
+  const [place, setPlace] = useState(null);
+  const [held, setHeld] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const openRef = useRef(null);
+  const ids = { kinds: useId(), places: useId(), early: useId(), status: useId() };
+
+  const load = useCallback(async () => {
+    setLists((l) => ({ ...l, status: 'loading' }));
+    try {
+      const c = await apiGet('/demo/choices');
+      markDemoPage();
+      const shaped = shapeChoices(c);
+      const kept = keptPicks(session());
+      setLists({ status: 'ready', ...shaped });
+      setKind((k) => k || firstReady(shaped.kinds, kept?.kind || 'political'));
+      setPlace((p) => p || firstReady(shaped.places, kept?.place || 'vancouver'));
+    } catch (e) {
+      setLists({ status: e instanceof ApiError && e.status === 404 ? 'none' : 'failed', kinds: [], places: [] });
+    }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  // A sample this browser holds: "Back to my sample", and opening another deletes it.
+  useEffect(() => {
+    if (ended) return;
+    apiGet('/auth/me').then((me) => setHeld(demoOf(me)), () => setHeld(null));
+  }, [ended]);
+
+  const open = async (k = kind, p = place) => {
+    if (busy || !k || !p) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await apiPost('/demo/sandbox', { kind: k, place: p });
+      keepPicks(session(), { kind: k, place: p });
+      window.location.assign(at(typeof r?.start === 'string' && r.start.startsWith('/') ? r.start : '/admin/'));
+    } catch (e) {
+      setError(e instanceof ApiError && e.message ? e.message : t('demo.try.failed'));
+      setBusy(false);
+      countSeen('error');
+    }
+  };
+
+  const ready = lists.status === 'ready' ? readyLines(lists) : null;
+  const picked = { kind: lists.kinds.find((x) => x.key === kind), place: lists.places.find((x) => x.key === place) };
+  const canOpen = Boolean(picked.kind?.ready && picked.place?.ready) && !busy;
+
+  return (
+    <main className="demo-start">
+      <div className="demo-start__card">
+        <h1>{t('demo.try.title')}</h1>
+        {ended ? (
+          <div className="demo-ended" role="status">
+            <p>{t('demo.try.ended')}</p>
+            <button type="button" className="btn btn-primary" disabled={!canOpen} onClick={() => open()}>{t('demo.try.startNew')}</button>
+          </div>
+        ) : <p className="demo-start__lead">{t('demo.try.lead')}</p>}
+
+        {lists.status === 'loading' && <p className="muted" role="status">{t('demo.try.loading')}</p>}
+        {lists.status === 'none' && (
+          <p role="status">{t('demo.try.noDemo')} <a href={at('/login')}>{t('demo.try.signIn')}</a></p>
+        )}
+        {lists.status === 'failed' && (
+          <p role="alert">{t('demo.try.loadFailed')} <button type="button" className="btn btn-quiet" onClick={load}>{t('demo.try.again')}</button></p>
+        )}
+
+        {lists.status === 'ready' && (
+          <form className="demo-start__form" onSubmit={(e) => { e.preventDefault(); open(); }} aria-describedby={ids.status}>
+            <fieldset className="demo-q" aria-describedby={`${ids.kinds}-ready`}>
+              <legend>{t('demo.try.kindQuestion')}</legend>
+              <div className="demo-choices demo-choices--kinds">
+                {lists.kinds.map((k) => (
+                  <Choice key={k.key} name="kind" item={k} checked={kind === k.key} onPick={setKind} noteId={ids.early} />
+                ))}
+              </div>
+              <p className="demo-q__ready" id={`${ids.kinds}-ready`}>{ready.kinds}</p>
+              {lists.kinds.some((k) => k.preview) && <p className="demo-q__note" id={ids.early}>{t('demo.try.earlyLookNote')}</p>}
+            </fieldset>
+            <fieldset className="demo-q" aria-describedby={`${ids.places}-ready`}>
+              <legend>{t('demo.try.placeQuestion')}</legend>
+              <div className="demo-choices demo-choices--places">
+                {lists.places.map((p) => (
+                  <Choice key={p.key} name="place" item={p} checked={place === p.key} onPick={setPlace} />
+                ))}
+              </div>
+              <p className="demo-q__ready" id={`${ids.places}-ready`}>{ready.places}</p>
+            </fieldset>
+            {held && !ended && (
+              <p className="demo-held">
+                {t('demo.try.held')} <a href={at(held.start || '/admin/')}>{t('demo.try.backToMine')}</a>
+              </p>
+            )}
+            <div className="demo-start__go">
+              <button type="submit" ref={openRef} className="btn btn-primary demo-start__open" disabled={!canOpen} aria-busy={busy}>
+                {t('demo.try.open')}
+              </button>
+              <p className="demo-start__status" id={ids.status} role="status" aria-live="polite">
+                {busy && picked.kind && picked.place ? t('demo.try.opening', { kind: kindWord(picked.kind.key, picked.kind.label), place: placeWord(picked.place.key, picked.place.label) }) : ''}
+              </p>
+              {error && <p className="demo-start__error" role="alert">{error}</p>}
+            </div>
+          </form>
+        )}
+
+        <p className="demo-notice">{t('demo.try.notice')}</p>
+        <p className="demo-talk">
+          <a className="btn btn-quiet demo-talk__book" href={BOOK_URL} target="_blank" rel="noopener noreferrer"
+            aria-label={t('demo.bar.bookName')} onClick={() => countSeen('book_call')}>{t('demo.bar.book')}</a>
+          <span>{t('demo.try.talk', { email: <a key="email" href={`mailto:${CONTACT}`}>{CONTACT}</a> })}</span>
+        </p>
+      </div>
+    </main>
+  );
+}

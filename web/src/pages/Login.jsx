@@ -96,6 +96,11 @@ export default function Login({ mode = 'field' }) {
     setJumping(true);
     window.location.assign(at('/api/auth/demo'));
   }, [setup.data?.demo, noJump]);
+  // Where every visitor has a sample of their own (the demo), nobody signs
+  // in here: the chooser opens a sample (pages/DemoStart.jsx).
+  useEffect(() => {
+    if (setup.data?.demo === 'sandbox') window.location.replace(at('/try'));
+  }, [setup.data?.demo]);
   useEffect(() => {
     takeSignin(); // a Google sign-in that came back here didn't happen
     if (search.has('google')) setSearch((q) => { q.delete('google'); return q; }, { replace: true });

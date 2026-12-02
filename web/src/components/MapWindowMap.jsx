@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import L from 'leaflet';
+import { onSampleMap, sampleGridLayer } from './SampleGrid.js';
 import 'leaflet/dist/leaflet.css';
 import { apiGet } from '../api.js';
 import { bandOf } from '@base-win/shared/scale';
@@ -143,9 +144,18 @@ export default function MapWindowMap({ me, band, turfId }) {
   const tileUrl = tiles?.url;
   const tileMax = tiles?.maxZoom;
   const placed = Boolean(q.data) || q.isError || q.fetchStatus === 'paused';
+  // On the demo: the sample's own streets on paper (SampleGrid.js), never a street map.
+  const sampleMap = onSampleMap(me);
+  const persons = doorsQ.data?.persons;
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !tileUrl || !placed) return undefined;
+    if (!map || !sampleMap) return undefined;
+    const grid = sampleGridLayer(L, () => persons).addTo(map);
+    return () => grid.remove();
+  }, [sampleMap, persons]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !tileUrl || !placed || sampleMap) return undefined;
     if (tileHost(tileUrl) && !/openstreetmap\.org|cartocdn\.com/.test(tileHost(tileUrl))) tellServiceWorker(tileUrl);
     const layer = L.tileLayer(tileUrl, { maxZoom: tileMax || 19 });
     const health = tileHealth();
@@ -171,7 +181,7 @@ export default function MapWindowMap({ me, band, turfId }) {
     setStreet({ down: false, why: null });
     layer.addTo(map);
     return () => { gone = true; clearTimeout(timer); layer.remove(); };
-  }, [tileUrl, tileMax, placed]);
+  }, [tileUrl, tileMax, placed, sampleMap]);
 
   const to = band ? '/map' : turfId ? `/map?turf=${encodeURIComponent(turfId)}` : '/map';
   const failed = q.isError && !q.data;

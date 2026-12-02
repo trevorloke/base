@@ -25,6 +25,8 @@ import Forgot from './pages/Forgot.jsx';
 import Enter from './pages/Enter.jsx';
 import Reset from './pages/Reset.jsx';
 import Signup from './pages/Signup.jsx';
+// The demo's chooser (demo.base.win/try): public, in both apps.
+const DemoStart = lazy(() => import('./pages/DemoStart.jsx'));
 import Today from './pages/Today.jsx';
 const MapPage = lazy(() => import('./pages/Map.jsx'));
 const TextingInbox = lazy(() => import('./pages/TextingInbox.jsx'));
@@ -112,6 +114,13 @@ const whatsNew = (
   <ScreenBoundary>
     <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
       <WhatsNewPage />
+    </Suspense>
+  </ScreenBoundary>
+);
+const demoStart = (
+  <ScreenBoundary>
+    <Suspense fallback={null}>
+      <DemoStart />
     </Suspense>
   </ScreenBoundary>
 );
@@ -242,6 +251,7 @@ export default function App({ mode = 'field' }) {
         <Route path="/join/:token" element={<Join mode={mode} />} />
         <Route path="/forgot" element={<Forgot />} />
         <Route path="/reset" element={<Reset mode={mode} />} />
+        <Route path="/try" element={demoStart} />
         {whatsNewRoutes()}
         <Route element={<RequireAuth mode={mode} />}>
           <Route path="/" element={<Today />} />
@@ -299,6 +309,7 @@ export default function App({ mode = 'field' }) {
       <Route path="/reset" element={<Reset mode={mode} />} />
       {/* base.win support, from the control centre (desk only). */}
       <Route path="/enter" element={<Enter />} />
+      <Route path="/try" element={demoStart} />
       {whatsNewRoutes()}
       <Route element={<RequireAuth mode={mode} />}>
         <Route path="/" element={<Today />} />

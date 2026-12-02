@@ -5,8 +5,9 @@
 //
 // What is here now: the lock and the scope (server/lib/demoguard.js,
 // demoscope.js, demogate.js), and a visitor's own sample (server/demo/,
-// routes/demo.js). There is no chooser page yet: the walk presses "Open my
-// sample" as the chooser will, with the app's own call.
+// routes/demo.js). The walk presses "Open my sample" with the app's own
+// call; the chooser's page itself, the bar and the whole journey in the
+// app are e2e-demo-web.mjs.
 //   1. demo (PORT), started as a host starts it: /api/health says the lock
 //      is on; the page a visitor gets has no Staging badge, is not wider
 //      than the screen at 1440 px and at 390 px, and asks nothing of any
@@ -142,12 +143,12 @@ try {
 
   const { page: wide } = await open(WIDE, 'demo, 1440');
   await wide.goto(`${demo.at}/`);
-  await wide.locator('input[type=password]').first().waitFor({ timeout: 30_000 });
-  check('demo at 1440 px: the page opens with no Staging badge, and nothing wider than the screen', !(await saysStaging(wide)) && await noSideways(wide));
+  await wide.locator('.demo-start h1').waitFor({ timeout: 30_000 });
+  check('demo at 1440 px: the page opens on the chooser, with no Staging badge, and nothing wider than the screen', new URL(wide.url()).pathname === '/try' && !(await saysStaging(wide)) && await noSideways(wide), wide.url());
   await shot(wide, '1-demo-start-1440');
   const { page: phone } = await open(PHONE, 'demo, 390');
   await phone.goto(`${demo.at}/`);
-  await phone.locator('input[type=password]').first().waitFor({ timeout: 30_000 });
+  await phone.locator('.demo-start h1').waitFor({ timeout: 30_000 });
   check('demo at 390 px: no Staging badge, and nothing wider than the screen', !(await saysStaging(phone)) && await noSideways(phone));
   await shot(phone, '1-demo-start-390');
   const before = await call(wide, 'GET', '/api/auth/setup');
@@ -219,7 +220,7 @@ try {
   // A second visitor, in a browser of their own.
   const { page: other } = await open(WIDE, 'demo, second visitor');
   await other.goto(`${demo.at}/`);
-  await other.locator('input[type=password]').first().waitFor({ timeout: 30_000 });
+  await other.locator('.demo-start h1').waitFor({ timeout: 30_000 });
   const theirs = await openSample(other);
   check('a second visitor gets a sample of their own', theirs.status === 201 && theirs.ms < 30_000, `${theirs.status} in ${theirs.ms} ms`);
   const them = await call(other, 'GET', '/api/auth/me');

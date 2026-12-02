@@ -32,6 +32,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useLocation, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import L from 'leaflet';
+import { onSampleMap, sampleGridLayer } from '../components/SampleGrid.js';
 import { removeMap } from '../components/mapGone.js';
 import 'leaflet/dist/leaflet.css';
 import { apiGet, action } from '../api.js';
@@ -2420,9 +2421,19 @@ export default function MapPage() {
   const tileUrl = tiles?.url;
   const tileMax = tiles?.maxZoom;
   const tileCredit = tiles?.attribution;
+  // On the demo: the sample's own streets on paper, drawn here, in place of
+  // any street map (components/SampleGrid.js). Nothing is fetched.
+  const sampleMap = onSampleMap(me);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !tileUrl) return undefined;
+    if (!map || !sampleMap) return undefined;
+    const grid = sampleGridLayer(L, () => queryClient.getQueryData(['doors'])?.persons).addTo(map);
+    const off = queryClient.getQueryCache().subscribe((e) => { if (e?.query?.queryKey?.[0] === 'doors' && e.type === 'updated') grid.refresh(); });
+    return () => { off(); grid.remove(); };
+  }, [sampleMap, queryClient]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !tileUrl || sampleMap) return undefined;
     tellServiceWorker(tileUrl); // first, so the first tiles are kept too
     const google = isGoogleLook(tileUrl);
     const layer = L.tileLayer(tileUrl, { maxZoom: tileMax || 19, attribution: safeAttribution((google && creditByLook.get(tileUrl)) || tileCredit) });
@@ -2533,7 +2544,7 @@ export default function MapPage() {
     layer.addTo(map);
     map.setMaxZoom(tileMax || 19);
     return () => { gone = true; clearTimeout(timer); clearTimeout(moved); clearTimeout(soon); clearTimeout(credit); map.off('moveend', askCredit); map.off('moveend zoomend', onMoved); layer.remove(); };
-  }, [tileUrl, tileMax, tileCredit, tilesTry]);
+  }, [tileUrl, tileMax, tileCredit, tilesTry, sampleMap]);
 
   // Turf polygons. Hidden by the Turfs chip, except a selected turf always shows.
   useEffect(() => {

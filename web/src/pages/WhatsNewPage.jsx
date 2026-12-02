@@ -10,13 +10,15 @@
 //                       server lists none, so there it shows the list.
 // No buttons: turning a feature on is Settings' job. On a campaign's own
 // website address the app does not answer at all, so this page is never on
-// a public website.
+// a public website. On the demo there is no such page (owner, Dec 1 2026:
+// version information is the owner's own): it goes to the app's start.
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import notes from '@base-win/shared/whatsnew.json';
 import { dateWords, idLabel } from '@base-win/shared/version';
 import AuthPage from '../components/AuthPage.jsx';
 import { useVersion } from '../components/Fineprint.jsx';
 import { PAGE } from '../components/FineprintWords.js';
+import { versionHidden } from '../demo.js';
 import './whatsnew.css';
 
 const RELEASES = Array.isArray(notes?.releases) ? notes.releases : [];
@@ -69,6 +71,7 @@ function Back() {
 export default function WhatsNewPage() {
   const { id } = useParams();
   const { v, settled } = useVersion();
+  if (versionHidden(v)) return <Navigate to="/" replace />;
 
   if (id === 'next') {
     if (!v && !settled) return <AuthPage className="whats-new"><p className="muted" role="status">{PAGE.loading}</p></AuthPage>;
