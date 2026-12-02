@@ -316,15 +316,38 @@ const streets = await page.$$eval('.ws-street th', (th) => th.map((x) => x.inner
 check('a door with no house number sits under "Other addresses", not under itself', streets.includes('Other addresses') && !streets.includes('RR 2 Site 5') && /RR 2 Site 5/.test(sheet), streets.join('|'));
 // The printed date is the campaign's (Vancouver), not the device's: a
 // laptop on Kiritimati time (UTC+14) prints the same day the CSV is named for.
+// And not the device's copy of the zone rules either: B.C. stays on UTC-7
+// since Nov 2026 (shared/dayparts.js), but a browser whose rules are older
+// (the nightly's Chrome 153) still falls back to UTC-8, and from 07:00 to
+// 08:00 UTC printed yesterday. Here the clock is held at 07:30 UTC of the
+// CSV's day and America/Vancouver answers as such a browser would (UTC-8),
+// so that hour is met at any time of day.
 {
-  const want = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Vancouver' });
+  const href = await page.getAttribute('a[download][href*="walk.csv"]', 'href');
+  const res = await dctx.request.get(new URL(href, page.url()).href);
+  const day = /-(\d{4}-\d{2}-\d{2})\.csv/.exec(res.headers()['content-disposition'] || '')?.[1];
+  const [yy, mm, dd] = String(day).split('-').map(Number);
+  const want = new Date(Date.UTC(yy, mm - 1, dd, 12)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   const far = await browser.newContext({ viewport: WIDE, timezoneId: 'Pacific/Kiritimati', storageState: await dctx.storageState() });
+  await far.addInitScript(() => {
+    // Older zone rules: Vancouver on standard time (UTC-8) in December.
+    const old = (o) => (o && o.timeZone === 'America/Vancouver' ? { ...o, timeZone: 'Etc/GMT+8' } : o);
+    const DTF = Intl.DateTimeFormat;
+    Intl.DateTimeFormat = function DateTimeFormat(l, o) { return new DTF(l, old(o)); };
+    Intl.DateTimeFormat.prototype = DTF.prototype;
+    Intl.DateTimeFormat.supportedLocalesOf = DTF.supportedLocalesOf;
+    for (const k of ['toLocaleDateString', 'toLocaleString', 'toLocaleTimeString']) {
+      const f = Date.prototype[k];
+      Date.prototype[k] = function (l, o) { return f.call(this, l, old(o)); };
+    }
+  });
   const fp = await far.newPage();
+  await fp.clock.setFixedTime(new Date(`${day}T07:30:00Z`));
   await fp.goto(page.url(), { waitUntil: 'domcontentloaded' });
   await fp.waitForSelector('.ws-sheet', { timeout: 8000 });
   const sub = await fp.innerText('.ws-sub');
   const head = await fp.$eval('.qr-print > .qr-printonly', (el) => el.textContent);
-  check('the printed date is the campaign’s day, not the device’s', sub.includes(`printed ${want}`) && head.includes(`Printed ${want}`), `${want} | ${sub} | ${head}`);
+  check('the printed date is the campaign’s day (the CSV’s), not the device’s — at 07:30 UTC, on older zone rules too', Boolean(day) && sub.includes(`printed ${want}`) && head.includes(`Printed ${want}`), `${day} ${want} | ${sub} | ${head}`);
   await far.close();
 }
 check('no phone, no email, no "not on the map", no two-letter code', !/555-01|@example\.org|not on the map/i.test(sheet) && !/\b(NH|NA)\b/.test(sheet) && !/\b[1-4][A-Z]\b/.test(sheet));

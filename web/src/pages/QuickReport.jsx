@@ -14,6 +14,7 @@ import { fmt } from '../components/AudienceBits.jsx';
 import NameAz from '../components/NameAz.jsx';
 import { NeedsSignal, noSignal, useOnline } from '../components/NoSignal.jsx';
 import { TakeItOut } from '../components/SendToSheet.jsx';
+import { dayOf } from '@base-win/shared/dayparts';
 import { zoneOf } from '../components/shiftTime.js';
 import { isDesk } from '../Shell.jsx';
 import './shifts.css';
@@ -37,7 +38,10 @@ export const dayWords = (ymd) => {
 };
 // Today on the campaign's calendar (settings.tz), as the CSV's file name
 // has it — never the device's, which can be a day off abroad or near midnight.
-export const todayWords = (me) => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: zoneOf(me) });
+// By shared/dayparts.js's dayOf, not the browser's own zone rules: B.C. is on
+// UTC-7 all year since Nov 2026, and a browser with older rules would print
+// yesterday from 07:00 to 08:00 UTC.
+export const todayWords = (me) => dayWords(dayOf(new Date(), zoneOf(me)));
 const show = (v, type) => {
   if (v == null || v === '') return '';
   if (type === 'money') return fmtMoney(Math.round(Number(v) * 100));
