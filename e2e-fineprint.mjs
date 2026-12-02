@@ -449,6 +449,42 @@ try {
     check(`started at 01:05 UTC on Dec 2, read in ${tz}: “since ${day}”`, got === want, got);
     await zoneCtx.close();
   }
+  // And by B.C.'s rule, not the browser's copy of the zone rules: B.C. stays
+  // on UTC-7 all year (shared/dayparts.js), but a browser whose rules are
+  // older (the nightly's Chrome) falls back to UTC-8 and, for a start from
+  // 07:00 to 08:00 UTC, said the day before. Here America/Vancouver answers
+  // as such a browser would, so that hour is met at any time of day.
+  {
+    const { ctx: oldCtx, page: old } = await open({ label: 'since on older zone rules', tz: TZ, sw: false });
+    await old.addInitScript(() => {
+      // The page's own zone is Vancouver, so a format with no zone named is
+      // Vancouver's too; it still calls itself America/Vancouver, as such a
+      // browser does.
+      const isBC = (o) => !o || o.timeZone === undefined || o.timeZone === 'America/Vancouver';
+      const older = (o) => (isBC(o) ? { ...(o || {}), timeZone: 'Etc/GMT+8' } : o);
+      const DTF = Intl.DateTimeFormat;
+      Intl.DateTimeFormat = function DateTimeFormat(l, o) {
+        const f = new DTF(l, older(o));
+        if (isBC(o)) { const ro = f.resolvedOptions.bind(f); f.resolvedOptions = () => ({ ...ro(), timeZone: 'America/Vancouver' }); }
+        return f;
+      };
+      Intl.DateTimeFormat.prototype = DTF.prototype;
+      Intl.DateTimeFormat.supportedLocalesOf = DTF.supportedLocalesOf;
+      for (const k of ['toLocaleDateString', 'toLocaleString', 'toLocaleTimeString']) {
+        const f = Date.prototype[k];
+        Date.prototype[k] = function (l, o) { return f.call(this, l, older(o)); };
+      }
+    });
+    await old.route('**/api/version', async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, json: { ...(await res.json()), startedAt: '2026-12-02T07:30:00.000Z' } });
+    });
+    await old.goto(`${AHEAD}/login`);
+    const want = `base.win · Staging · Build ${COMMIT} · Not yet released · On staging since Dec 2, 2026 · Upcoming changes`;
+    const got = await waitLine(old, '.auth-foot', want);
+    check('started at 07:30 UTC on Dec 2, read in Vancouver on older zone rules: “since Dec 2” (B.C. is UTC-7)', got === want, got);
+    await oldCtx.close();
+  }
   // Signed in on staging, a phone.
   const { ctx: stPhoneCtx, page: stPhone } = await open({ width: 390, height: 844, phone: true, label: 'staging phone' });
   check('a manager signs up on staging', [200, 201].includes(await signUp(stPhone, AHEAD)));
@@ -630,7 +666,8 @@ try {
   const { ctx: frontCtx, page: fp } = await open({ label: 'front page' });
   // The demo's frame is staging's: not asked for here.
   await frontCtx.route(/staging\.base\.win/, (route) => route.abort());
-  const FOOT = '© 2026 base.win Already a client? Sign in at your own base.win address.';
+  // Three plain lines since the front page said where it is made (Dec 2).
+  const FOOT = '© 2026 base.win Already a client? Sign in at your own base.win address. Made and run from Vancouver, Canada';
   // What the page shows and what its links say and point at.
   const frontSays = () => fp.evaluate(() => ({
     foot: document.querySelector('footer').innerText.replace(/\s+/g, ' ').trim(),
@@ -643,7 +680,7 @@ try {
   for (const [where, at] of [['at base.win', FRONT_LIVE], ['anywhere else (the preview)', FRONT_PREVIEW]]) {
     await fp.goto(`${at}/`, { waitUntil: 'domcontentloaded' });
     const says = await frontSays();
-    check(`the front page ${where}: the footer is its two plain lines, with no link`, says.foot === FOOT && says.footLinks === 0, `${says.foot} (${says.footLinks} links)`);
+    check(`the front page ${where}: the footer is its three plain lines, with no link`, says.foot === FOOT && says.footLinks === 0, `${says.foot} (${says.footLinks} links)`);
     check(`the front page ${where}: no version, no date, no commit and no What changed, in its words or its links`, !FRONT_NOTHING.test(says.text) && !FRONT_NOTHING.test(says.links) && says.times === 0, `${(says.text.match(FRONT_NOTHING) || says.links.match(FRONT_NOTHING) || [''])[0]} (${says.times} marked)`);
     await fp.locator('footer').screenshot({ path: `${SHOTS}/7-front-footer.png` });
     // Asked for in the browser, as a visitor with an old link would.
@@ -654,7 +691,7 @@ try {
   await fp.setViewportSize({ width: 390, height: 844 });
   await sleep(200);
   check('the front page on a phone: no sideways scroll', await fp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-  check('and the same two plain lines', (await frontSays()).foot === FOOT, (await frontSays()).foot);
+  check('and the same three plain lines', (await frontSays()).foot === FOOT, (await frontSays()).foot);
   await frontCtx.close();
 
   check('no page error on any screen', errors.length === 0, errors.join(' | '));

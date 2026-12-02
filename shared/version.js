@@ -12,6 +12,8 @@
 // Nothing here is about people: notes are public words in a public
 // repository.
 
+import { CAMPAIGN_TZ, wallClock } from './dayparts.js';
+
 // '2026-12-08-fix-2' → { id, date: '2026-12-08', fix: 2 }; a weekly note's
 // fix is 0, -fix is 1. null when it is not a version's name (the same
 // names scripts/release-gate-lib.mjs parseNote accepts).
@@ -110,12 +112,18 @@ export const dayOf = (iso) => (/^\d{4}-\d\d-\d\d/.test(String(iso ?? '')) ? Stri
 // zone named it is this machine's own calendar: in a browser, the reader's.
 // A date alone is a calendar day already and is never moved. null when it
 // is no date; a zone it does not know gives the UTC day, never an error.
+// Vancouver's day is B.C.'s current rule (UTC-7 all year since March 2026,
+// shared/dayparts.js), not this runtime's copy of the zone rules: a browser
+// whose copy is older still falls back to UTC-8, and from 07:00 to 08:00
+// UTC would say yesterday.
+const ownZone = () => { try { return new Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return undefined; } };
 export const dayIn = (iso, timeZone) => {
   const text = String(iso ?? '');
   if (/^\d{4}-\d\d-\d\d$/.test(text)) return text;
   if (!dayOf(text)) return null;
   const at = new Date(text);
   if (Number.isNaN(at.getTime())) return null;
+  if ((timeZone || ownZone()) === CAMPAIGN_TZ) return wallClock(at, CAMPAIGN_TZ).day;
   try {
     const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(at).map((x) => [x.type, x.value]));
     return `${p.year}-${p.month}-${p.day}`;

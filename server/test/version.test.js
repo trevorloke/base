@@ -172,6 +172,10 @@ test('“since” is the day where the reader is, not the UTC day', () => {
   }
   assert.equal(dayIn(evening, 'America/Vancouver'), '2026-12-01');
   assert.equal(dayIn(evening, 'UTC'), '2026-12-02');
+  // Vancouver by B.C.'s rule (UTC-7 all year), whatever this runtime's zone
+  // rules say: 07:30 UTC on Dec 2 is 00:30 on Dec 2 there, not 23:30 on Dec 1.
+  assert.equal(dayIn('2026-12-02T06:59:59.000Z', 'America/Vancouver'), '2026-12-01');
+  assert.equal(dayIn('2026-12-02T07:30:00.000Z', 'America/Vancouver'), '2026-12-02');
   // The day turns at that zone's own midnight (a zone eight hours behind UTC).
   assert.equal(dayIn('2026-12-01T07:59:59.000Z', 'Etc/GMT+8'), '2026-11-30');
   assert.equal(dayIn('2026-12-01T08:00:00.000Z', 'Etc/GMT+8'), '2026-12-01');
