@@ -350,8 +350,14 @@ try {
     const more = await phone.evaluate(() => [...document.querySelectorAll('.tab-more a')].map((a) => a.textContent.trim()));
     await moreBtn.click();
     for (const label of more) {
-      await moreBtn.click();
-      await phone.locator('.tab-more a', { hasText: label }).first().click();
+      // Open the sheet (a screen just changed closes it), then its place.
+      const item = phone.locator('.tab-more a', { hasText: label }).first();
+      let went = false;
+      for (let i = 0; i < 5 && !went; i += 1) {
+        if ((await moreBtn.getAttribute('aria-expanded')) !== 'true') await moreBtn.click();
+        went = await item.click({ timeout: 3000 }).then(() => true, () => false);
+      }
+      check(`390, More “${label}”: the More sheet opens and offers it`, went, label);
       const ok = await settled(phone);
       check(`390, More “${label}”: opens, nothing failed, nothing still loading after 10 s`, ok && !(await failedScreen(phone)) && await noSideways(phone), pathOf(phone));
     }
