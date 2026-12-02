@@ -57,6 +57,8 @@ svg{display:block}
   padding:clamp(56px,8vw,104px) 0 clamp(88px,10vw,140px)}
 .mint{background:var(--mint)}.sky{background:var(--sky)}.lilac{background:var(--lilac)}.peach{background:var(--peach)}.pink{background:var(--pink)}
 h2{font:900 clamp(38px,6.4vw,92px)/.98 var(--sans);letter-spacing:-.035em;text-wrap:balance;max-width:14ch}
+.spk{display:inline-block;position:relative;width:.62em;height:.7em;margin-left:.08em;vertical-align:top}
+.spk svg{position:absolute;filter:drop-shadow(3px 3px 0 #1b1838);width:.4em;height:.4em;left:.02em;top:.06em}.spk svg+svg{width:.22em;height:.22em;left:.38em;top:.44em}
 .hl{background:var(--card);border:var(--line) solid var(--ink);border-radius:.18em;padding:0 .14em;display:inline-block;transform:rotate(-2deg);box-shadow:5px 5px 0 var(--ink)}
 
 /* the drawings behind a block: soft shapes at its edges, under its words,
@@ -68,7 +70,7 @@ h2{font:900 clamp(38px,6.4vw,92px)/.98 var(--sans);letter-spacing:-.035em;text-w
 .deco i{position:absolute;border-radius:50%}
 .deco svg{position:absolute;filter:drop-shadow(3px 3px 0 #1b1838)}
 .deco .sun{border-radius:50%;background:repeating-conic-gradient(#ffb699 0 9deg,transparent 0 18deg)}
-@media (max-width:719px){.deco .wide{display:none}}
+@media (max-width:719px){.deco .wide{display:none}.deco .hi{top:12px!important;width:34px!important;height:34px!important}}
 .plain{background-image:radial-gradient(color-mix(in srgb,var(--fg) 11%,transparent) 1.6px,transparent 2px);background-size:24px 24px}
 
 /* top bar: one row at every width */
@@ -203,7 +205,7 @@ h1>span{display:block}
 .quote figcaption{display:inline-flex;align-items:center;gap:10px;margin-top:24px;background:var(--butter);border:var(--line) solid var(--ink);border-radius:999px;padding:6px 20px 6px 7px;font-weight:800;line-height:1.2}
 .quote figcaption svg{flex:none;width:34px;height:34px}
 .crowd{width:100%;max-width:300px;height:auto;justify-self:center;filter:drop-shadow(5px 5px 0 #1b1838)}
-@media (min-width:980px){.say .wrap{grid-template-columns:minmax(0,1fr) 300px}}
+@media (min-width:980px){.say .wrap{grid-template-columns:minmax(0,1fr) 300px}.quote{justify-self:center}.quote p{max-width:11em;text-wrap:wrap}}
 @media (max-width:719px){.crowd{max-width:240px}}
 
 /* how you start */
@@ -271,13 +273,13 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 }
 @media (forced-colors:active){
   .btn,.demo,.tile,.who,.steps li,.url,.offer,.hl,.phonecard,.mail,.quote{box-shadow:none}
-  .deco{display:none}
+  .deco,.spk{display:none}
   .btn{border-color:ButtonText}
 }
 @media print{
   body{background:#fff;color:#000}
   .block,.plain,.hero,footer{background:#fff!important;color:#000!important;border-radius:0;margin-top:0}
-  .bar,.tape,.offer,.demo iframe,.chrome a,.skip,.deco{display:none!important}
+  .bar,.tape,.offer,.demo iframe,.chrome a,.skip,.deco,.spk{display:none!important}
   .demo::after{content:"The demo is at demo.base.win";display:block;padding:16px}
   *{box-shadow:none!important}
 }
@@ -309,10 +311,10 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 <main id="top">
 
 <section class="hero" aria-labelledby="h">
-  <div class="deco" aria-hidden="true"><i style="width:340px;height:340px;right:-130px;top:-150px;background:#ffc2e0"></i><i style="width:230px;height:230px;left:-110px;bottom:110px;background:#b8f0d4"></i><svg style="width:52px;height:52px;right:6%;top:26px"><use href="#spark"/></svg><svg class="wide" style="--c:#b8f0d4;width:30px;height:30px;right:calc(6% + 62px);top:84px"><use href="#spark"/></svg><svg class="wide" style="--c:#1b1838;width:110px;height:26px;left:52%;top:46px"><use href="#squig"/></svg></div>
+  <div class="deco" aria-hidden="true"><i style="width:340px;height:340px;right:-130px;top:-150px;background:#ffc2e0"></i><i style="width:230px;height:230px;left:-110px;bottom:110px;background:#b8f0d4"></i></div>
   <div class="wrap">
     <div class="top">
-      <h1 id="h"><span>Campaigns </span><span><span class="hl">win</span> here</span></h1>
+      <h1 id="h"><span>Campaigns </span><span><span class="hl">win</span> here<span class="spk" aria-hidden="true"><svg><use href="#spark"/></svg><svg style="--c:#b8f0d4"><use href="#spark"/></svg></span></span></h1>
       <div class="pitch">
         <p>People, doors, calls, shifts, donations and your website, in one place.</p>
         <div class="acts wide-only">
@@ -370,7 +372,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 </section>
 
 <section class="block mint reveal" id="can" aria-labelledby="can-h">
-  <div class="deco" aria-hidden="true"><i style="width:440px;height:440px;right:-170px;top:-130px;background:#a4e7c4"></i><i style="width:260px;height:260px;left:-110px;bottom:-50px;background:#a4e7c4"></i><svg style="--c:#ffe680;width:46px;height:46px;right:5%;top:58px"><use href="#spark"/></svg></div>
+  <div class="deco" aria-hidden="true"><i style="width:440px;height:440px;right:-170px;top:-130px;background:#a4e7c4"></i><i style="width:260px;height:260px;left:-110px;bottom:-50px;background:#a4e7c4"></i><svg class="hi" style="--c:#ffe680;width:46px;height:46px;right:5%;top:58px"><use href="#spark"/></svg></div>
   <div class="wrap">
     <h2 id="can-h">What you can do</h2>
     <ul class="bento">
@@ -453,7 +455,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 </section>
 
 <section class="block sky reveal" id="data" aria-labelledby="data-h">
-  <div class="deco" aria-hidden="true"><i style="width:300px;height:300px;right:-70px;top:-110px;background:#d8eeff"></i><i style="width:190px;height:190px;right:190px;top:-120px;background:#d8eeff" class="wide"></i><i style="width:250px;height:250px;left:-90px;bottom:-70px;background:#a8d8fb"></i><svg style="--c:#ffc2e0;width:42px;height:38px;right:7%;top:70px"><use href="#heart"/></svg></div>
+  <div class="deco" aria-hidden="true"><i style="width:300px;height:300px;right:-70px;top:-110px;background:#d8eeff"></i><i style="width:190px;height:190px;right:190px;top:-120px;background:#d8eeff" class="wide"></i><i style="width:250px;height:250px;left:-90px;bottom:-70px;background:#a8d8fb"></i><svg class="hi" style="--c:#ffc2e0;width:42px;height:38px;right:7%;top:70px"><use href="#heart"/></svg></div>
   <div class="wrap">
     <h2 id="data-h">Your list stays yours</h2>
     <div class="two">
@@ -489,12 +491,12 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
     <figure class="quote">
       <svg class="qm" viewBox="0 0 64 52" aria-hidden="true"><rect x="2" y="2" width="58" height="46" rx="14" fill="#ffe680" stroke="#1b1838" stroke-width="3"/><path d="M14 38V26c0-8 4-13 11-15l2 4c-4 2-6 5-6 8h6v15zM34 38V26c0-8 4-13 11-15l2 4c-4 2-6 5-6 8h6v15z" fill="#1b1838"/></svg>
       <blockquote><p>base.win helped us to triple our support in weeks</p></blockquote>
-      <figcaption><svg viewBox="0 0 34 34" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"><circle cx="17" cy="17" r="15" fill="#bfe3ff"/><circle cx="17" cy="14" r="5.5"/><path d="M7.5 28c2-5 5.5-7.5 9.5-7.5s7.5 2.5 9.5 7.5"/></svg>Municipal campaign manager</figcaption>
+      <figcaption><svg viewBox="0 0 34 34" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="17" cy="17" r="15" fill="#bfe3ff"/><circle cx="17" cy="14" r="5.5"/><path d="M7.5 28c2-5 5.5-7.5 9.5-7.5s7.5 2.5 9.5 7.5"/></svg>Municipal campaign manager</figcaption>
     </figure>
     <svg class="crowd" viewBox="0 0 300 226" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
       <path d="M30 214v-28a40 40 0 0 1 80 0v28z" fill="#b8f0d4"/><circle cx="70" cy="124" r="22"/>
       <path d="M190 214v-28a40 40 0 0 1 80 0v28z" fill="#ffc2e0"/><circle cx="230" cy="124" r="22"/>
-      <path d="M187 160l20-42" stroke-width="15"/><path d="M187 160l20-42" stroke="#ffe680" stroke-width="9"/><circle cx="208" cy="114" r="8"/>
+      <path d="M187 160l12-62" stroke-width="15"/><path d="M187 160l12-62" stroke="#ffe680" stroke-width="9"/><rect x="180" y="76" width="38" height="24" rx="5" fill="#b8f0d4"/><path d="M189 88h20"/>
       <path d="M102 214v-36a48 48 0 0 1 96 0v36z" fill="#ffe680"/><circle cx="150" cy="104" r="26"/>
       <path d="M118 8h64a14 14 0 0 1 14 14v22a14 14 0 0 1-14 14h-22l-10 12-10-12h-22a14 14 0 0 1-14-14V22a14 14 0 0 1 14-14z"/>
       <path d="M150 50s-12-7-12-15a7 7 0 0 1 12-4 7 7 0 0 1 12 4c0 8-12 15-12 15z" fill="#ffc2e0" stroke-width="2.5"/>
@@ -528,7 +530,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 </section>
 
 <section class="block peach final reveal" aria-labelledby="final-h">
-  <div class="deco" aria-hidden="true"><i class="sun" style="width:620px;height:620px;right:-220px;bottom:-280px"></i><i style="width:220px;height:220px;left:-90px;top:-70px;background:#ffd9c9"></i><svg class="wide" style="--c:#ffe680;width:46px;height:46px;left:44%;top:52px"><use href="#spark"/></svg></div>
+  <div class="deco" aria-hidden="true"><i class="sun" style="width:620px;height:620px;right:-220px;bottom:-280px"></i><i style="width:220px;height:220px;left:-90px;top:-70px;background:#ffd9c9"></i><svg class="wide" style="--c:#ffe680;width:46px;height:46px;left:56%;top:52px"><use href="#spark"/></svg></div>
   <div class="wrap">
     <div>
       <h2 id="final-h">See it with your campaign</h2>

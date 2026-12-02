@@ -70,11 +70,15 @@ test('who it is for: five kinds of campaign, each with one plain line and a draw
     'Nonprofits and advocacy campaigns',
     'Universities and fundraising campaigns',
   ]);
-  for (const c of cards) {
-    const line = text(/<p>([\s\S]*?)<\/p>/.exec(c)?.[1] ?? '');
-    assert.ok(line.length > 20 && line.length < 100 && line.endsWith('.'), line);
-    assert.match(c, /^<svg class="ico"[^>]*aria-hidden="true"/, 'a drawing first, kept from screen readers');
-  }
+  // Each line says only what base.win does today; a new claim is a change made on purpose here.
+  assert.deepEqual(cards.map((c) => text(/<p>([\s\S]*?)<\/p>/.exec(c)?.[1] ?? '')), [
+    'One place to work from, from the first week to election day.',
+    'Sign up members and knock on doors against a deadline.',
+    'Keep your people organized all year, not only at election time.',
+    'Sign up supporters, fill your volunteer shifts and phone or text your list.',
+    'Take donations through your own Stripe account and fill your events with volunteers.',
+  ]);
+  for (const c of cards) assert.match(c, /^<svg class="ico"[^>]*aria-hidden="true"/, 'a drawing first, kept from screen readers');
   // Only what base.win does: the money goes through the campaign's own Stripe.
   assert.match(cards[4], /your own Stripe account/);
   assert.doesNotMatch(section, /advocacy groups/, 'advocacy is its own card now');
@@ -95,13 +99,44 @@ test('the drawings behind the blocks are drawn on the page, kept from screen rea
   // Every <use> points at a drawing on this page.
   const ids = new Set([...page.matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]));
   for (const [, ref] of page.matchAll(/<use href="([^"]*)"/g)) assert.ok(ref.startsWith('#') && ids.has(ref.slice(1)), ref);
-  // Nothing in them animates: no animation or transition is named for them.
-  const css = /<style>([\s\S]*?)<\/style>/.exec(page)[1];
-  for (const rule of css.match(/[^{}]*\{[^{}]*\}/g).filter((r) => /\.deco|\.ico|\.crowd|\.qm|\.leaf|\.quote/.test(r.split('{')[0]))) {
-    assert.doesNotMatch(rule, /animation|transition/, rule.trim());
+  // Nothing in them animates. Every rule that sets an animation or a
+  // transition (other than none) must aim at none of the drawings, nor at
+  // a block they sit in: its last part names no tag or class that a drawing,
+  // or an element holding one, carries. (e2e-front.mjs also watches them
+  // with reduced motion as the page scrolls.)
+  const css = /<style>([\s\S]*?)<\/style>/.exec(page)[1].replace(/\/\*[\s\S]*?\*\//g, '');
+  const drawn = new Set(['*', 'i', 'svg', 'use', 'path', 'circle', 'rect', 'g', 'span', 'div', 'section', 'footer', 'figure', 'main', 'body', 'html', '.deco']);
+  const classes = (tag) => (/class="([^"]+)"/.exec(tag)?.[1] ?? '').split(/\s+/).filter(Boolean).map((c) => `.${c}`);
+  for (const [tag] of body.matchAll(/<(?:svg|i)\b[^>]*>/g)) for (const c of classes(tag)) drawn.add(c);
+  for (const m of body.matchAll(/<div class="deco"/g)) {
+    const holder = body.slice(0, m.index).match(/<(?:section|footer)\b[^>]*>/g).pop();
+    for (const c of classes(holder)) drawn.add(c);
+  }
+  for (const [, sel, decl] of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+    if (!/(animation|transition)(-name)?\s*:\s*(?!none)/.test(decl)) continue;
+    for (const one of sel.split(',')) {
+      const last = one.trim().split(/\s*[ >+~]\s*/).pop().replace(/:not\([^)]*\)|::?[\w-]+/g, '').replace(/\[[^\]]*\]/g, '');
+      for (const part of last.match(/^[\w*-]+|\.[\w-]+/g) ?? ['*']) assert.ok(!drawn.has(part), `${one.trim()} {${decl.trim()}} could move a drawing (${part})`);
+    }
   }
   // Clipped to their block, so never wider than the screen.
   assert.match(css, /\.deco\{position:absolute;inset:0;overflow:hidden;/);
+});
+
+test('no tag says the same attribute twice', () => {
+  for (const [tag] of page.matchAll(/<[a-zA-Z][^>]*>/g)) {
+    const names = [...tag.slice(1).replace(/"[^"]*"|'[^']*'/g, '""').matchAll(/\s([\w:-]+)(?==|\s|\/?>)/g)].map((m) => m[1].toLowerCase());
+    assert.equal(new Set(names).size, names.length, tag);
+  }
+});
+
+test('the raised sign in the crowd has a board on its stick', () => {
+  const crowd = /<svg class="crowd"[\s\S]*?<\/svg>/.exec(page)[0];
+  const stick = /<path d="M(\d+) (\d+)l(-?\d+)-(\d+)" stroke="#ffe680"/.exec(crowd);
+  assert.ok(stick, 'the stick');
+  const [x, y] = [Number(stick[1]) + Number(stick[3]), Number(stick[2]) - Number(stick[4])];
+  const boards = [...crowd.matchAll(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/g)].map((m) => m.slice(1).map(Number));
+  assert.ok(boards.some(([bx, by, w, h]) => w >= 30 && h >= 18 && x >= bx && x <= bx + w && y >= by && y <= by + h + 2), 'a board at the top of the stick');
 });
 
 test('the page stays light: the whole of it under 52 KB', () => {

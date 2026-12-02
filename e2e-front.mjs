@@ -619,6 +619,58 @@ try {
     check('reduced motion: scrolling the page, no drawing, card or quote moves, and nothing animates', running === 0 && before === after, `animations ${running}`);
     await ctx.close();
   }
+  {
+    // Every 20 px from 320 to 1440: no drawing behind a block sits on a
+    // line of its words. Each line's own box (not the element's) is set
+    // against each drawing's box; the soft circles are left out, as their
+    // colour is checked for contrast above.
+    const clash = (page) => page.evaluate(() => {
+      const out = [];
+      const cross = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      for (const deco of document.querySelectorAll('.deco')) {
+        const art = [...deco.querySelectorAll(':scope > svg')].filter((s) => getComputedStyle(s).display !== 'none').map((s) => ({ s, r: s.getBoundingClientRect() }));
+        const walk = document.createTreeWalker(deco.parentElement, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          if (!n.textContent.trim() || n.parentElement.closest('svg, .deco, .tape, .offer, .sr, [hidden]') || n.parentElement.offsetParent === null) continue;
+          // Words on their own card (the quote, a kind of campaign) are over it, not over the drawings.
+          let card = false;
+          for (let e = n.parentElement; e && e !== deco.parentElement; e = e.parentElement) if ((getComputedStyle(e).backgroundColor.match(/[\d.]+/g)?.[3] ?? 1) > 0.5 && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)') card = true;
+          if (card) continue;
+          const range = document.createRange(); range.selectNodeContents(n);
+          for (const line of range.getClientRects()) {
+            for (const { s, r } of art) if (cross(line, r)) out.push(`${deco.parentElement.className.split(' ')[1] ?? deco.parentElement.className}: a drawing (${s.getAttribute('style').slice(0, 40)}) on "${n.textContent.trim().slice(0, 24)}"`);
+          }
+        }
+      }
+      return [...new Set(out)];
+    });
+    const found = [];
+    for (const touch of [true, false]) {
+      const { ctx, page } = await visit({ width: touch ? 320 : 720, still: true, clock: false, touch });
+      for (let width = touch ? 320 : 720; width <= (touch ? 700 : 1440); width += 20) {
+        await page.setViewportSize({ width, height: 900 });
+        await sleep(20);
+        for (const f of await clash(page)) found.push(`${width}: ${f}`);
+      }
+      await ctx.close();
+    }
+    check('every 20 px from 320 to 1440: no drawing behind a block sits on its words', found.length === 0, found.join(' | '));
+    // The quote card is fitted to its words: no wide empty end.
+    const empty = [];
+    for (const width of [980, 1100, 1280, 1440]) {
+      const { ctx, page } = await visit({ width, still: true, clock: false });
+      const gap = await page.evaluate(() => {
+        const card = document.querySelector('.quote'); const cs = getComputedStyle(card);
+        const inner = card.getBoundingClientRect().right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth);
+        const range = document.createRange(); range.selectNodeContents(card.querySelector('blockquote p'));
+        const right = Math.max(...[...range.getClientRects()].map((r) => r.right));
+        return { gap: Math.round(inner - right), width: Math.round(card.getBoundingClientRect().width) };
+      });
+      if (gap.gap > gap.width * 0.15) empty.push(`${width}: ${JSON.stringify(gap)}`);
+      await ctx.close();
+    }
+    check('the quote card is fitted to its words (its empty end under 15% of it), 980 to 1440', empty.length === 0, empty.join(' | '));
+  }
 
   // ── 5. The tape ──
   {
