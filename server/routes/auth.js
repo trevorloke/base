@@ -267,8 +267,11 @@ ${refresh ? '<meta http-equiv="refresh" content="10">\n' : ''}<title>base.win de
 
 app.get('/demo', async (c) => {
   // Where every visitor has their own sample there is no shared account to
-  // sign in as, whatever BASE_DEMO_EMAIL says.
-  const email = demoOn() ? '' : demoEmail();
+  // sign in as, whatever BASE_DEMO_EMAIL says: the door sends the visitor to
+  // the chooser instead, so base.win's links and its framed demo (which open
+  // this door) keep working when the demo turns private samples on.
+  if (demoOn()) return c.redirect(`${c.env?.base || ''}/try`, 302);
+  const email = demoEmail();
   if (!email) return c.json({ error: 'not found' }, 404);
   const db = await getDb();
   if (await sampleMaking(db)) return demoPage(c, REFRESHING, true);

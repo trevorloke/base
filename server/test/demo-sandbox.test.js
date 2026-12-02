@@ -348,13 +348,18 @@ test('the limits on starting one: full, the hour’s worth made, and several fro
   assert.equal(await n("select count(*) as n from information_schema.columns where table_name in ('demo_sandboxes', 'demo_counts') and column_name ~ 'ip|address'"), 0, 'no address is kept');
 });
 
-test('sign-up is closed on the demo, the old shared door is gone, and the sign-in page is told to open the chooser', async () => {
+test('sign-up is closed on the demo, the old shared door sends a visitor to the chooser, and the sign-in page is told to open the chooser', async () => {
   await asDemo(db, { BASE_OPEN_SIGNUP: '1', BASE_DEMO_EMAIL: 'demo@base.win' });
   const up = await new Client().signup();
   assert.equal(up.status, 403);
   assert.equal(up.json.error, 'The demo is not open for sign-up. Start a sample instead.');
   assert.equal(await n('select count(*) as n from workspaces'), 0);
-  assert.equal((await app.request('/api/auth/demo')).status, 404);
+  // base.win frames and links this door: with private samples on it goes to
+  // the chooser, and signs nobody in.
+  const door = await app.request('/api/auth/demo');
+  assert.equal(door.status, 302);
+  assert.equal(new URL(door.headers.get('location'), 'http://x').pathname, '/try');
+  assert.equal(door.headers.get('set-cookie'), null, 'the door signs nobody in');
   const setup = await (await app.request('/api/auth/setup')).json();
   assert.equal(setup.demo, 'sandbox');
   assert.equal(setup.open, false);
