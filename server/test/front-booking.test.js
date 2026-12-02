@@ -64,7 +64,11 @@ test('the price is said once, in the owner’s words, in the answer to What does
   const cost = /<details><summary>What does it cost\?<\/summary><p>([^<]*)<\/p><\/details>/.exec(page)?.[1];
   assert.equal(cost, PRICE);
   // Everywhere else on the page: no other price, and nothing that says otherwise.
-  const text = words(page.replace(PRICE, ' '));
+  // (The demo's caption is the owner's own words: features can be customized
+  // "as part of your plan", which names no price.)
+  const CAPTION = 'Features can be customized as part of your plan.';
+  assert.equal(page.split(CAPTION).length, 2, 'the caption, once');
+  const text = words(page.replace(PRICE, ' ').replace(CAPTION, ' '));
   for (const [what, re] of [
     ['a currency and an amount', /[$€£¥]\s?\d|\d\s?(?:\$|€|£|CAD|USD|EUR|GBP)\b|\b(?:CAD|USD|EUR|GBP)\s?\d|\d\s?%/i],
     ['a price word', /\bpric(?:e|es|ing)\b|\bper (?:month|year|user|seat)\b|\/\s?(?:mo|month|yr|year)\b|\bfree\b|\bdiscount|\btrial\b|\bfees?\b|\bplans?\b/i],

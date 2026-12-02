@@ -141,7 +141,7 @@ const layoutFaults = (page) => page.evaluate(() => {
   const name = (el) => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ').join('.') : ''}`;
   const cross = (a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return x.left < y.right - 0.5 && y.left < x.right - 0.5 && x.top < y.bottom - 0.5 && y.top < x.bottom - 0.5; };
   // Things that sit side by side or one under another, never on each other.
-  for (const sel of ['.bar .wrap > *', '.bar nav li', '.top > *', '.pitch > *', '.pitch .acts > *', '.phonecard > *', '.phonecard .acts > *', '.chrome > *', '.chips > li', '.bento > li', '.two > *', '.cards > li', '.say .wrap > *', '.steps > li', '.qs > details', '.qgrid > *', '.final .wrap > *', '.final .acts > *', 'footer .wrap > *', '.offer .acts > *']) {
+  for (const sel of ['.bar .wrap > *', '.bar nav li', '.top > *', '.pitch > *', '.pitch .acts > *', '.phonecard > *', '.phonecard .acts > *', '.chrome > *', '.chips > li', '.bento > li', '.two > *', '.cards > li', '.why > li', '.say .wrap > *', '.steps > li', '.qs > details', '.qgrid > *', '.final .wrap > *', '.final .acts > *', 'footer .wrap > *', '.offer .acts > *']) {
     const els = [...document.querySelectorAll(sel)].filter(seen);
     for (let i = 0; i < els.length; i += 1) for (let j = i + 1; j < els.length; j += 1) {
       if (cross(els[i], els[j])) faults.push(`${name(els[i])} overlaps ${name(els[j])}`);
@@ -184,7 +184,7 @@ const newWordsContrast = (page) => page.evaluate(() => {
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const behind = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.a > 0.5) return c; } return { r: 255, g: 255, b: 255 }; };
   const cross = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-  const words = [...document.querySelectorAll('.quote p, .quote figcaption, .who h3, .who p, footer .made, .deco ~ .wrap h1, .deco ~ .wrap h2, .deco ~ .wrap > p, .two p, .under, .mail')].filter((el) => el.offsetParent !== null);
+  const words = [...document.querySelectorAll('.quote p, .quote figcaption, .who h3, .who p, footer .made, .deco ~ .wrap h1, .deco ~ .wrap h2, .deco ~ .wrap > p, .two p, .under, .mail, .why h3, .why p, .lede, footer .vow')].filter((el) => el.offsetParent !== null);
   let low = { ratio: 99, what: '' };
   for (const el of words) {
     const fg = rgb(getComputedStyle(el).color);
@@ -281,7 +281,7 @@ try {
     const cost = await page.evaluate(() => [...document.querySelectorAll('details')].find((d) => /cost/i.test(d.querySelector('summary').textContent)).querySelector('p').textContent);
     const rest = says.text.replace(PRICE, ' ');
     check('the price is the owner\'s words in its answer, and no other price on the page', cost === PRICE && !/[$€£¥]\s?\d|\bpric|\bfree\b|per month|\bfees?\b|\d\s?%|tell you on the call/i.test(rest), cost);
-    check('no line about which build this is, and no date', !/(?<!white-label )version|what changed|updated|release|\bbuild \d|\b20\d\d-\d\d/i.test(says.text));
+    check('no line about which build this is, and no date', !/(?<!white-label )version|what changed|updated|(?<!press )release|\bbuild \d|\b20\d\d-\d\d/i.test(says.text));
     check('no script or style sheet from anywhere else', says.scripts === 0 && says.sheets === 0);
     // The frame at work.
     await page.frameLocator('#demo-frame').locator('#b').waitFor();
@@ -611,7 +611,7 @@ try {
       region: document.querySelector('.proof').getAttribute('aria-label'),
       your: /your website/i.test(document.body.innerText),
     }));
-    check(`${mode}: the hero says a website, the sign-in address says it is for signing in, the checkmarks are At a glance`, plain.hero === 'People, doors, calls, shifts, donations and a website, in one place.' && /^Team sign-in yourcampaign\.base\.win$/.test(plain.url) && plain.region === 'At a glance' && !plain.your, JSON.stringify(plain));
+    check(`${mode}: the hero says a website, the sign-in address says it is for signing in, the checkmarks are At a glance`, plain.hero === 'Your hub for managing people, donations, signs, media, training and everything else your organization needs.' && /^Team sign-in yourcampaign\.base\.win$/.test(plain.url) && plain.region === 'At a glance' && !plain.your, JSON.stringify(plain));
     check(`${mode}: six or more checkmarks under the tape`, says.chips >= 6, String(says.chips));
     check(`${mode}: the three new questions`, ['How long does it take to get started?', 'Do you offer customized solutions?', 'Do you work worldwide?'].every((q) => says.qs.includes(q)), says.qs.join(' | '));
     // The leaf: red, on its white disc, seen on the footer, the last thing on the page.

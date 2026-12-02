@@ -93,12 +93,12 @@ test('who it is for: six kinds of campaign, in order, each with one plain line a
     'Sign up members and knock on doors against a deadline.',
     'Keep your people organized all year, not only at election time.',
     'Sign up supporters, fill your volunteer shifts and phone or text your list.',
-    'Take donations through your own Stripe account and fill your events with volunteers.',
+    'Take donations through your own payment processor account and fill your events with volunteers.',
     'One list of the people you work with, and the calls, texts, emails and follow-ups to reach them.',
   ]);
   for (const c of cards) assert.match(c, /^<svg class="ico"[^>]*aria-hidden="true"/, 'a drawing first, kept from screen readers');
-  // Only what base.win does: the money goes through the campaign's own Stripe.
-  assert.match(cards[4], /your own Stripe account/);
+  // Only what base.win does: the money goes through the campaign's own payment processor account.
+  assert.match(cards[4], /your own payment processor account/);
   assert.doesNotMatch(section, /advocacy groups/, 'advocacy is its own card now');
   // For a business, only what base.win does for any team: no CRM, pipeline or deals.
   assert.doesNotMatch(cards[5], /\bCRM\b|pipeline|\bdeals?\b|integrat/i);
@@ -153,20 +153,23 @@ test('under the tape: at least six checkmarks, each a short line the page backs 
   assert.deepEqual(chips.map(text), [
     'Runs in a browser, on a computer or a phone',
     'Works offline at the door',
-    'Your list is never pooled with another campaign\'s',
-    'Donations go to your own Stripe account',
+    'Secure, private data, with modern security protections',
+    'Donations go to your own payment processor account',
     'A website on your own domain',
-    'Up and running within 48 hours',
+    'Up and running within hours, not weeks',
     'A dedicated account manager',
     'Built by campaigners for campaigners',
   ]);
 });
 
-test('three more questions, in the owner’s words, after the price', () => {
+test('the owner’s questions, in his words: getting started after the price, customizing and worldwide last', () => {
   const qs = [...page.matchAll(/<details><summary>([^<]*)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map((m) => [m[1], text(m[2])]);
   const at = qs.findIndex(([q]) => q === 'What does it cost?');
-  assert.deepEqual(qs.slice(at + 1, at + 4), [
-    ['How long does it take to get started?', 'Up and running within 48 hours, with the support of a dedicated account manager.'],
+  assert.deepEqual(qs.slice(at + 1, at + 2), [
+    ['How long does it take to get started?', 'Up and running within hours, not weeks, with the support of a dedicated account manager.'],
+  ]);
+  const tail = qs.slice(-2);
+  assert.deepEqual(tail, [
     ['Do you offer customized solutions?', 'Yes! We can work with you to customize, including white-label versions of our software.'],
     ['Do you work worldwide?', 'Yes! We\'re based in Vancouver, Canada, and we work with clients all over the world.'],
   ]);
@@ -224,7 +227,7 @@ test('the raised sign in the crowd has a board on its stick', () => {
 
 test('no "your website" anywhere on the page, the hero line included', () => {
   assert.doesNotMatch(text(body.replace(/<script>[\s\S]*?<\/script>/g, '')), /your website/i);
-  assert.match(page, /<p>People, doors, calls, shifts, donations and a website, in one place\.<\/p>/);
+  assert.match(page, /<p>Your hub for managing people, donations, signs, media, training and everything else your organization needs\.<\/p>/);
 });
 
 test('the big <campaign>.base.win address says it is where the team signs in, not the website', () => {
@@ -244,6 +247,8 @@ test('the checkmarks are named for what they are: some are promises, not facts a
   assert.doesNotMatch(page, /Facts you can check/);
 });
 
-test('the page stays light: the whole of it under 52 KB', () => {
-  assert.ok(Buffer.byteLength(page) < 52 * 1024, `${Buffer.byteLength(page)} bytes`);
+// Raised from 52 KB to 64 KB for the Why base.win block, the four new tiles
+// and the longer questions (front-3).
+test('the page stays light: the whole of it under 64 KB', () => {
+  assert.ok(Buffer.byteLength(page) < 64 * 1024, `${Buffer.byteLength(page)} bytes`);
 });

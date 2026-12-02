@@ -93,7 +93,7 @@ h2{font:900 clamp(38px,6.4vw,92px)/.98 var(--sans);letter-spacing:-.035em;text-w
 .top{display:grid;gap:24px 48px;align-items:end}
 h1{font:900 clamp(48px,12vw,168px)/1.03 var(--sans);letter-spacing:-.05em}
 h1>span{display:block}
-.pitch p{font-size:clamp(20px,1.3vw + 15px,27px);line-height:1.3;font-weight:700;max-width:24ch}
+.pitch p{font-size:clamp(20px,1.3vw + 15px,27px);line-height:1.3;font-weight:700;max-width:30ch}
 .pitch .acts{margin-top:22px}
 @media (min-width:980px){.top{grid-template-columns:1fr auto}.pitch{padding-bottom:14px}}
 
@@ -145,7 +145,7 @@ h1>span{display:block}
 .chips svg{flex:none;width:30px;height:30px}
 .chips li:nth-child(4n+1){background:var(--mint)}.chips li:nth-child(4n+2){background:var(--sky)}.chips li:nth-child(4n+3){background:var(--pink)}.chips li:nth-child(4n){background:var(--butter)}
 
-/* what you can do: six tiles, each a link back to the demo */
+/* what you can do: ten tiles, each a link back to the demo */
 .bento{display:grid;gap:20px;margin-top:clamp(32px,5vw,56px)}
 .tile{container-type:inline-size;position:relative;background:var(--card);border:var(--line) solid var(--ink);border-radius:var(--r);box-shadow:var(--drop);
   transition:transform .12s,box-shadow .12s}
@@ -160,11 +160,11 @@ h1>span{display:block}
 .go{display:inline-grid;place-items:center;width:1.5em;height:1.5em;margin-left:.4em;vertical-align:.2em;border:var(--line) solid var(--ink);border-radius:50%;background:var(--card);font:800 .5em/1 var(--sans);letter-spacing:0}
 .art{width:100%;max-width:340px;height:auto;margin-top:auto;font-family:var(--sans)}
 .art text{font-weight:800;font-size:12px;fill:#1b1838;stroke:none;text-anchor:middle}
-.t1{background:var(--butter)}.t3{background:var(--peach)}.t4{background:var(--lilac)}.t5{background:var(--sky)}.t6{background:var(--pink)}
+.t1,.t8{background:var(--butter)}.t3,.t10{background:var(--peach)}.t4,.t7{background:var(--lilac)}.t5{background:var(--sky)}.t6{background:var(--pink)}
 @media (min-width:680px){.bento{grid-template-columns:repeat(2,1fr)}}
 @media (min-width:1040px){
   .bento{grid-template-columns:repeat(6,1fr)}
-  .t1,.t4{grid-column:span 4}.t2,.t3{grid-column:span 2}.t5,.t6{grid-column:span 3}
+  .t1,.t4,.t8,.t9{grid-column:span 4}.t2,.t3,.t7,.t10{grid-column:span 2}.t5,.t6{grid-column:span 3}
 }
 @container (min-width:540px){
   .in{flex-direction:row;align-items:center;gap:28px}
@@ -176,7 +176,17 @@ h1>span{display:block}
   .tile h3 a:focus-visible{outline:0}
 }
 
-/* your data */
+/* why base.win: six cards, three by three on a wide screen */
+.lede{margin-top:20px;font-size:clamp(20px,1.3vw + 15px,26px);line-height:1.35;font-weight:600;max-width:42ch}
+.why{display:grid;gap:20px;margin-top:clamp(32px,5vw,56px)}
+.why li{--fg:var(--ink);border:var(--line) solid var(--edge);border-radius:var(--r);padding:24px 24px 26px;color:var(--ink);box-shadow:var(--drop)}
+.why p{margin-top:10px}
+.why li:nth-child(6n+1){background:var(--butter)}.why li:nth-child(6n+2){background:var(--mint)}.why li:nth-child(6n+3){background:var(--sky)}
+.why li:nth-child(6n+4){background:var(--pink)}.why li:nth-child(6n+5){background:var(--lilac)}.why li:nth-child(6n){background:var(--peach)}
+@media (min-width:640px){.why{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1040px){.why{grid-template-columns:repeat(3,1fr)}}
+
+/* private and secure */
 .url{display:inline-block;margin-top:clamp(28px,4vw,48px);font:800 clamp(20px,5.6vw,76px)/1.1 var(--mono);letter-spacing:-.04em;
   background:var(--card);border:var(--line) solid var(--ink);border-radius:var(--r);box-shadow:8px 8px 0 var(--ink);padding:.35em .5em;max-width:100%}
 .url small{display:block;margin-bottom:.3em;font:800 clamp(13px,.4vw + 12px,16px)/1.2 var(--sans);letter-spacing:0}
@@ -191,7 +201,7 @@ h1>span{display:block}
 /* who it is for: six cards, three by three on a wide screen, two by two in the middle, one by one on a phone */
 .cards{display:grid;gap:20px;margin-top:clamp(32px,5vw,56px)}
 .who{background:var(--card);border:var(--line) solid var(--ink);border-radius:var(--r);box-shadow:var(--drop);padding:26px}
-.who h3,.steps h3{font:900 clamp(24px,1.6vw + 16px,34px)/1.05 var(--sans);letter-spacing:-.025em}
+.who h3,.why h3,.steps h3{font:900 clamp(24px,1.6vw + 16px,34px)/1.05 var(--sans);letter-spacing:-.025em}
 .who p{margin-top:12px}
 .ico{width:64px;height:64px;margin-bottom:16px;filter:drop-shadow(3px 3px 0 #1b1838)}
 @media (min-width:640px){.cards{grid-template-columns:repeat(2,1fr)}}
@@ -240,9 +250,10 @@ details p{padding:0 22px 22px;max-width:60ch}
 .mail a{display:block;font:900 clamp(26px,3.4vw,52px)/1.1 var(--sans);letter-spacing:-.03em;padding:6px 0}
 @media (min-width:980px){.final .wrap{grid-template-columns:1fr auto}.mail{margin-bottom:6px}}
 
-/* footer: two plain lines, and where it is made at the very bottom */
+/* footer: plain lines, the pledge, and where it is made at the very bottom */
 footer{background:var(--ink);color:var(--paper);border-top:var(--line) solid var(--ink);border-radius:36px 36px 0 0;margin-top:-34px;position:relative;padding:44px 0 48px}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 32px;font-weight:600}
+footer .vow{flex-basis:100%;max-width:64ch;font-weight:500}
 footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:22px;border-top:2px dashed color-mix(in srgb,var(--paper) 35%,transparent);font-weight:800}
 .leaf{flex:none;width:40px;height:40px;padding:6px;background:#fff;border:2px solid var(--paper);border-radius:50%}
 @media (prefers-color-scheme:dark){footer{background:#0c0a1c;border-top-color:var(--edge)}}
@@ -273,7 +284,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   .btn:hover,.btn:active,.tile:hover{transform:none}
 }
 @media (forced-colors:active){
-  .btn,.demo,.tile,.who,.steps li,.url,.offer,.hl,.phonecard,.mail,.quote{box-shadow:none}
+  .btn,.demo,.tile,.who,.why li,.steps li,.url,.offer,.hl,.phonecard,.mail,.quote{box-shadow:none}
   .deco,.spk{display:none}
   .btn{border-color:ButtonText}
 }
@@ -301,7 +312,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
       <ul>
         <li><a href="#demo">Demo</a></li>
         <li class="opt"><a href="#can">What you can do</a></li>
-        <li class="opt"><a href="#data">Your data</a></li>
+        <li class="opt"><a href="#data">Security</a></li>
         <li><a href="#questions">Questions</a></li>
       </ul>
     </nav>
@@ -317,7 +328,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
     <div class="top">
       <h1 id="h"><span>Campaigns </span><span><span class="hl">win</span> here<span class="spk" aria-hidden="true"><svg><use href="#spark"/></svg><svg style="--c:#b8f0d4"><use href="#spark"/></svg></span></span></h1>
       <div class="pitch">
-        <p>People, doors, calls, shifts, donations and a website, in one place.</p>
+        <p>Your hub for managing people, donations, signs, media, training and everything else your organization needs.</p>
         <div class="acts wide-only">
           <a class="btn main" href="#demo">Try the demo</a>
           <a class="btn" data-book href="https://calendar.app.google/UmrChmWmgmzM3AAf9" target="_blank" rel="noopener noreferrer">Book a call<span class="sr"> (opens in a new tab)</span><span aria-hidden="true">&#8599;</span></a>
@@ -355,22 +366,22 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
       </div>
     </div>
 
-    <p class="under" id="after-demo" tabindex="-1">Everyone and everything in the sample is made up. The street map is real.</p>
+    <p class="under" id="after-demo" tabindex="-1">Sample data is not real. The demo shows how the app works. Features can be customized as part of your plan.</p>
     <p class="sr" role="status" id="status"></p>
   </div>
 </section>
 
-<div class="tape" aria-hidden="true"><div><p>People<i></i>Doors<i></i>Calls<i></i>Texts<i></i>Email<i></i>Shifts<i></i>Donations<i></i>Website<i></i>Social<i></i>Training<i></i>People<i></i>Doors<i></i>Calls<i></i>Texts<i></i>Email<i></i>Shifts<i></i>Donations<i></i>Website<i></i>Social<i></i>Training<i></i>People<i></i>Doors<i></i>Calls<i></i>Texts<i></i>Email<i></i>Shifts<i></i>Donations<i></i>Website<i></i>Social<i></i>Training<i></i></p></div></div>
+<div class="tape" aria-hidden="true"><div><p>People<i></i>Doors<i></i>Calls<i></i>Texts<i></i>Email<i></i>Shifts<i></i>Donations<i></i>Website<i></i>Signs<i></i>Media<i></i>Social<i></i>Training<i></i>People<i></i>Doors<i></i>Calls<i></i>Texts<i></i>Email<i></i>Shifts<i></i>Donations<i></i>Website<i></i>Signs<i></i>Media<i></i>Social<i></i>Training<i></i>People<i></i>Doors<i></i>Calls<i></i>Texts<i></i>Email<i></i>Shifts<i></i>Donations<i></i>Website<i></i>Signs<i></i>Media<i></i>Social<i></i>Training<i></i></p></div></div>
 
 <section class="plain proof" aria-label="At a glance">
   <div class="wrap">
     <ul class="chips">
       <li><svg viewBox="0 0 30 30" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="15" r="13"/><path d="M9 15.5l4 4 8-9" fill="none"/></svg>Runs in a browser, on a computer or a phone</li>
       <li><svg viewBox="0 0 30 30" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="15" r="13"/><path d="M9 15.5l4 4 8-9" fill="none"/></svg>Works offline at the door</li>
-      <li><svg viewBox="0 0 30 30" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="15" r="13"/><path d="M9 15.5l4 4 8-9" fill="none"/></svg>Your list is never pooled with another campaign's</li>
-      <li><svg viewBox="0 0 30 30" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="15" r="13"/><path d="M9 15.5l4 4 8-9" fill="none"/></svg>Donations go to your own Stripe account</li>
+      <li><svg viewBox="0 0 30 30" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="15" r="13"/><path d="M9 15.5l4 4 8-9" fill="none"/></svg>Secure, private data, with modern security protections</li>
+      <li><svg viewBox="0 0 30 30" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="15" r="13"/><path d="M9 15.5l4 4 8-9" fill="none"/></svg>Donations go to your own payment processor account</li>
       <li><svg viewBox="0 0 30 30" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="15" r="13"/><path d="M9 15.5l4 4 8-9" fill="none"/></svg>A website on your own domain</li>
-      <li><svg viewBox="0 0 30 30" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="15" r="13"/><path d="M9 15.5l4 4 8-9" fill="none"/></svg>Up and running within 48 hours</li>
+      <li><svg viewBox="0 0 30 30" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="15" r="13"/><path d="M9 15.5l4 4 8-9" fill="none"/></svg>Up and running within hours, not weeks</li>
       <li><svg viewBox="0 0 30 30" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="15" r="13"/><path d="M9 15.5l4 4 8-9" fill="none"/></svg>A dedicated account manager</li>
       <li><svg viewBox="0 0 30 30" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="15" r="13"/><path d="M9 15.5l4 4 8-9" fill="none"/></svg>Built by campaigners for campaigners</li>
     </ul>
@@ -458,6 +469,74 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
           <g transform="rotate(-4 194 120)"><rect x="104" y="106" width="184" height="32" rx="16" fill="#1b1838"/><rect x="100" y="102" width="184" height="32" rx="16" fill="#b8f0d4"/><text x="192" y="124" style="font-size:16px">Built on base.win</text></g>
         </svg>
       </div></li>
+      <li class="tile t7"><div class="in">
+        <div>
+          <h3><a href="#demo"><span class="nb">Training<span class="sr">: see it in the demo</span><span class="go" aria-hidden="true">&#8593;</span></span></a></h3>
+          <p>Build courses for every role from videos, documents and links, and see who has done each module.</p>
+        </div>
+        <svg class="art" viewBox="0 0 308 156" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="8" y="8" width="298" height="146" rx="14" fill="#1b1838"/><rect x="2" y="2" width="298" height="146" rx="14"/>
+          <path d="M2 116h298" stroke-width="2"/>
+          <circle cx="30" cy="31" r="12" fill="#b8f0d4"/><path d="M24 31l4 4 8-8" fill="none"/><path d="M56 26h92" stroke-width="7"/><path d="M56 39h56" stroke="#b9b6cc" stroke-width="5"/><rect x="198" y="18" width="90" height="26" rx="13" fill="#b8f0d4"/><text x="243" y="35">Done</text>
+          <circle cx="30" cy="80" r="12" stroke-dasharray="5 5"/><path d="M56 75h70" stroke-width="7"/><path d="M56 88h84" stroke="#b9b6cc" stroke-width="5"/><rect x="198" y="67" width="90" height="26" rx="13" stroke-dasharray="6 6"/><text x="243" y="84">To do</text>
+          <rect x="16" y="127" width="272" height="12" rx="6"/><rect x="16" y="127" width="136" height="12" rx="6" fill="#ffe680"/>
+        </svg>
+      </div></li>
+      <li class="tile t8"><div class="in">
+        <div>
+          <h3><a href="#demo">Media <span class="nb">relations<span class="sr">: see it in the demo</span><span class="go" aria-hidden="true">&#8593;</span></span></a></h3>
+          <p>Keep your press list, send press releases to reporters and help volunteers write letters to the editor.</p>
+        </div>
+        <svg class="art" viewBox="0 0 308 156" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="8" y="8" width="298" height="146" rx="14" fill="#1b1838"/><rect x="2" y="2" width="298" height="146" rx="14"/>
+          <rect x="16" y="16" width="118" height="122" rx="9"/><path d="M16 50V25a9 9 0 0 1 9-9h100a9 9 0 0 1 9 9v25z" fill="#ffc2e0"/><text x="75" y="38">Press release</text><path d="M30 68h88M30 84h70M30 100h80M30 116h50" stroke="#b9b6cc" stroke-width="5"/>
+          <path d="M144 77h22" stroke-dasharray="1 8"/><path d="M160 70l8 7-8 7" fill="none"/>
+          <circle cx="194" cy="34" r="11" fill="#bfe3ff"/><path d="M212 34h22" stroke-width="7"/><rect x="242" y="22" width="50" height="24" rx="12" fill="#b8f0d4"/><text x="267" y="38">Sent</text>
+          <circle cx="194" cy="77" r="11" fill="#ffc9b3"/><path d="M212 77h22" stroke-width="7"/><rect x="242" y="65" width="50" height="24" rx="12" fill="#b8f0d4"/><text x="267" y="81">Sent</text>
+          <circle cx="194" cy="120" r="11" fill="#dccbff"/><path d="M212 120h12" stroke-width="7"/><rect x="232" y="108" width="60" height="24" rx="12" fill="#ffe680"/><text x="262" y="124">Letter</text>
+        </svg>
+      </div></li>
+      <li class="tile t9"><div class="in">
+        <div>
+          <h3><a href="#demo">Email and <span class="nb">newsletters<span class="sr">: see it in the demo</span><span class="go" aria-hidden="true">&#8593;</span></span></a></h3>
+          <p>Write a newsletter, test two subject lines and see who opened and clicked.</p>
+        </div>
+        <svg class="art" viewBox="0 0 308 156" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="8" y="8" width="298" height="146" rx="14" fill="#1b1838"/><rect x="2" y="2" width="298" height="146" rx="14"/>
+          <rect x="18" y="30" width="116" height="90" rx="10" fill="#bfe3ff"/><path d="M20 34l56 44 56-44" fill="none"/>
+          <rect x="156" y="16" width="36" height="26" rx="13" fill="#ffe680"/><text x="174" y="33">A</text><path d="M204 29h80" stroke-width="7"/>
+          <rect x="156" y="54" width="36" height="26" rx="13" fill="#ffc2e0"/><text x="174" y="71">B</text><path d="M204 67h48" stroke-width="7"/>
+          <rect x="156" y="100" width="132" height="30" rx="15" fill="#b8f0d4"/><text x="222" y="119">Opens and clicks</text>
+        </svg>
+      </div></li>
+      <li class="tile t10"><div class="in">
+        <div>
+          <h3><a href="#demo"><span class="nb">Signs<span class="sr">: see it in the demo</span><span class="go" aria-hidden="true">&#8593;</span></span></a></h3>
+          <p>Take sign requests at the door and track each sign from requested to installed.</p>
+        </div>
+        <svg class="art" viewBox="0 0 308 156" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="8" y="8" width="298" height="146" rx="14" fill="#1b1838"/><rect x="2" y="2" width="298" height="146" rx="14"/>
+          <path d="M14 134h160" stroke-width="2"/><path d="M58 96v38M118 96v38" stroke-width="5"/>
+          <rect x="22" y="22" width="132" height="74" rx="10" fill="#ffe680"/><path d="M88 80s-15-9-15-19a8 8 0 0 1 15-4 8 8 0 0 1 15 4c0 10-15 19-15 19z" fill="#ffc2e0" stroke-width="2.5"/><path d="M40 42h20" stroke-width="5"/>
+          <rect x="190" y="34" width="100" height="26" rx="13" stroke-dasharray="6 6"/><text x="240" y="51">Requested</text>
+          <rect x="190" y="84" width="100" height="26" rx="13" fill="#b8f0d4"/><text x="240" y="101">Installed</text>
+        </svg>
+      </div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="plain" id="why" aria-labelledby="why-h">
+  <div class="wrap">
+    <h2 id="why-h">Why base.win</h2>
+    <p class="lede">Most campaigns juggle several tools that don't talk to each other. base.win is one modern product, built for how campaigns work today.</p>
+    <ul class="why">
+      <li><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="36" cy="36" r="13" fill="#ffe680"/><circle cx="12" cy="14" r="8"/><circle cx="60" cy="14" r="8"/><circle cx="12" cy="58" r="8"/><circle cx="60" cy="58" r="8"/><path d="M18 20l8 7M54 20l-8 7M18 52l8-7M54 52l-8-7"/></svg><h3>Everything in one place</h3><p>People, doors, calls, texts, email, donations, signs, media, training and a website share one list. Nothing to copy from app to app.</p></li>
+      <li><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16v38c0 5 12 9 26 9s26-4 26-9V16" fill="#bfe3ff"/><ellipse cx="36" cy="16" rx="26" ry="9"/><path d="M10 35c0 5 12 9 26 9s26-4 26-9"/></svg><h3>Your own private database</h3><p>Every campaign runs on its own service with its own database, never shared with another campaign.</p></li>
+      <li><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="18" y="5" width="36" height="62" rx="8" fill="#ffc2e0"/><path d="M30 58h12"/><path d="M27 31l6 6 12-13"/></svg><h3>Works with no signal</h3><p>Canvassers keep knocking with no signal. Their knocks, ratings and sign requests send themselves once they are back online.</p></li>
+      <li><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="28" height="22" rx="6" fill="#dccbff"/><rect x="40" y="8" width="28" height="22" rx="6" fill="#ffe680"/><rect x="22" y="42" width="28" height="22" rx="6" fill="#b8f0d4"/><path d="M32 19h8M54 30l-8 12M18 30l8 12"/></svg><h3>A history you can trust</h3><p>Every change is written to a tamper-evident history, so you always know who did what, and when.</p></li>
+      <li><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12h52a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H30L16 64V52h-6a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6z" fill="#ffc9b3"/><path d="M27 25l18 16M45 25L27 41"/></svg><h3>Consent built in</h3><p>Unsubscribes and STOP replies, in many languages, are honoured across every email and text.</p></li>
+      <li><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M40 4L14 40h18l-6 28 32-38H38z" fill="#ffe680"/></svg><h3>Live in hours, not weeks</h3><p>No long setup project. A dedicated account manager gets you up and running within hours.</p></li>
     </ul>
   </div>
 </section>
@@ -465,10 +544,10 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 <section class="block sky reveal" id="data" aria-labelledby="data-h">
   <div class="deco" aria-hidden="true"><i style="width:300px;height:300px;right:-70px;top:-110px;background:#d8eeff"></i><i style="width:190px;height:190px;right:190px;top:-120px;background:#d8eeff" class="wide"></i><i style="width:250px;height:250px;left:-90px;bottom:-70px;background:#a8d8fb"></i><svg class="hi" style="--c:#ffc2e0;width:42px;height:38px;right:7%;top:70px"><use href="#heart"/></svg></div>
   <div class="wrap">
-    <h2 id="data-h">Your list stays yours</h2>
+    <h2 id="data-h">Private and secure by design</h2>
     <div class="two">
-      <p>Every campaign gets its own walled database. Your list is never pooled with another campaign's.</p>
-      <p>You get your own address, where your team signs in.</p>
+      <p>Every campaign gets its own private database, never shared with another. Your list and your proprietary information stay protected.</p>
+      <p>Two-step sign-in, permissions by role, encrypted connections and a tamper-evident history of every change keep it safe. Your team signs in at your own address.</p>
       <svg class="walls" viewBox="0 0 330 118" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
         <rect x="2" y="16" width="92" height="84" rx="12"/><path d="M18 40h60M18 58h44M18 76h52" stroke="#b9b6cc" stroke-width="6"/>
         <rect x="124" y="8" width="92" height="84" rx="12" fill="#1b1838"/><rect x="118" y="2" width="92" height="84" rx="12" fill="#ffe680"/><path d="M134 26h60M134 44h44M134 62h52" stroke-width="6"/><text x="164" y="112">Yours</text>
@@ -488,7 +567,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
       <li class="who"><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="25" y="6" width="22" height="30" rx="3"/><path d="M30 18l4 4 8-8"/><rect x="10" y="30" width="52" height="34" rx="6" fill="#bfe3ff"/><path d="M22 30h28" stroke-width="5"/></svg><h3>Nomination and leadership races</h3><p>Sign up members and knock on doors against a deadline.</p></li>
       <li class="who"><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 38l17-15 17 15v26H6z" fill="#b8f0d4"/><path d="M32 30l17-15 17 15v34H32z" fill="#ffc9b3"/><path d="M18 64V50h10v14M44 64V48h10v16M3 64h66"/></svg><h3>Unions and residents' associations</h3><p>Keep your people organized all year, not only at election time.</p></li>
       <li class="who"><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 42l5 20h9l-5-20"/><path d="M8 28h14l26-14v42L22 42H8z" fill="#ffc2e0"/><path d="M56 24l8-5M58 35h10M56 46l8 5"/></svg><h3>Nonprofits and advocacy campaigns</h3><p>Sign up supporters, fill your volunteer shifts and phone or text your list.</p></li>
-      <li class="who"><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 30v14c0 5 8 9 18 9s18-4 18-9V30" fill="#dccbff"/><path d="M4 23l32-14 32 14-32 14z" fill="#dccbff"/><path d="M64 25v15"/><path d="M57 68s-9-5-9-11a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 11-9 11z" fill="#ffc9b3" stroke-width="2.5"/></svg><h3>Universities and fundraising campaigns</h3><p>Take donations through your own Stripe account and fill your events with volunteers.</p></li>
+      <li class="who"><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 30v14c0 5 8 9 18 9s18-4 18-9V30" fill="#dccbff"/><path d="M4 23l32-14 32 14-32 14z" fill="#dccbff"/><path d="M64 25v15"/><path d="M57 68s-9-5-9-11a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 11-9 11z" fill="#ffc9b3" stroke-width="2.5"/></svg><h3>Universities and fundraising campaigns</h3><p>Take donations through your own payment processor account and fill your events with volunteers.</p></li>
       <li class="who"><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M27 22v-7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7"/><rect x="6" y="22" width="60" height="40" rx="7" fill="#bfe3ff"/><path d="M6 38h60"/><rect x="30" y="33" width="12" height="10" rx="3" fill="#ffe680"/></svg><h3>Businesses and sales teams</h3><p>One list of the people you work with, and the calls, texts, emails and follow-ups to reach them.</p></li>
     </ul>
   </div>
@@ -519,8 +598,8 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
     <h2 id="start-h">How you start</h2>
     <ol class="steps">
       <li><h3>Try the demo</h3><p>Click through a sample campaign.</p><a class="wide-only" href="#demo">Go to the demo</a><a class="phone-only" href="https://demo.base.win/api/auth/demo">Open the demo</a></li>
-      <li><h3>Book a call</h3><p>Tell us about your campaign and ask anything.</p></li>
-      <li><h3>Get your own address</h3><p>Your team signs in at an address that is yours.</p></li>
+      <li><h3>Book a call</h3><p>Tell us about your campaign and ask anything.</p><a data-book href="https://calendar.app.google/UmrChmWmgmzM3AAf9" target="_blank" rel="noopener noreferrer">Book a call<span class="sr"> (opens in a new tab)</span><span aria-hidden="true">&#8599;</span></a></li>
+      <li><h3>Launch</h3><p>Email us and we'll get you launched within hours.</p><a href="mailto:go@base.win">go@base.win</a></li>
     </ol>
   </div>
 </section>
@@ -529,14 +608,17 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   <div class="wrap qgrid">
     <h2 id="q-h">Questions</h2>
     <div class="qs">
-      <details><summary>Is the demo real?</summary><p>Yes. It is base.win itself, running a sample campaign. Everyone and everything in the sample is made up.</p></details>
-      <details><summary>Who can see my data?</summary><p>Your team. Every campaign gets its own walled database, and your list is never pooled with another campaign's.</p></details>
+      <details><summary>Is the demo real?</summary><p>Yes. It is base.win itself, running a sample campaign. Sample data is not real.</p></details>
+      <details><summary>Is my data safe and private?</summary><p>Yes. Every campaign gets its own private database, never shared with another. Only the people you invite can sign in, each sees what their role allows, and two-step sign-in and a tamper-evident history of every change protect your list.</p></details>
       <details><summary>What does it cost?</summary><p>Pricing starts at $19/mo, plus a small transaction fee of 0.99% on all donations processed through the platform. All pricing is in USD.</p></details>
-      <details><summary>How long does it take to get started?</summary><p>Up and running within 48 hours, with the support of a dedicated account manager.</p></details>
+      <details><summary>How long does it take to get started?</summary><p>Up and running within hours, not weeks, with the support of a dedicated account manager.</p></details>
+      <details><summary>Can I bring my existing list, and take it with me?</summary><p>Yes. Bring people in from a spreadsheet, a voter file or another tool's export; the columns match themselves and nothing is saved until you check it. Past donations come in the same way. Your data is yours: export it as spreadsheets, or all of it in one file, whenever you like.</p></details>
+      <details><summary>Does it work on phones, and without signal?</summary><p>Yes. All you need is a browser, on a computer or a phone. At the door, canvassers keep working with no signal, and their work sends itself once they are back online.</p></details>
+      <details><summary>Can volunteers use it without training?</summary><p>Yes. Volunteers get a simple app with a few tabs, and the script for each door or call is right on screen. When you do want to train them, courses are built in.</p></details>
+      <details><summary>Can I connect the tools I already use?</summary><p>Yes. base.win works with Mailchimp, Gmail, Google Calendar, Google Drive and Sheets, and the CallHub dialer, and it can send people to and take them from tools like Zapier and Make.</p></details>
+      <details><summary>How does it handle consent and unsubscribes?</summary><p>It records consent and opt-outs for every person. An unsubscribe or a STOP reply, in many languages, is honoured across email and texts, and an address that bounces is not emailed again.</p></details>
       <details><summary>Do you offer customized solutions?</summary><p>Yes! We can work with you to customize, including white-label versions of our software.</p></details>
       <details><summary>Do you work worldwide?</summary><p>Yes! We're based in Vancouver, Canada, and we work with clients all over the world.</p></details>
-      <details><summary>What do I need to use it?</summary><p>A browser. It runs on a computer and on a phone.</p></details>
-      <details><summary>Who is behind base.win?</summary><p>Campaigners. base.win is built by campaigners for campaigners. Write to <a href="mailto:go@base.win">go@base.win</a>.</p></details>
     </div>
   </div>
 </section>
@@ -562,6 +644,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   <div class="wrap">
     <span>&copy; 2026 base.win</span>
     <span>Already a client? Sign in at your own base.win address.</span>
+    <span class="vow">A portion of our profits is dedicated to advancing democracy and is donated to charitable organizations that pursue that mission.</span>
     <span class="made"><svg class="leaf" viewBox="-1900 -2040 3800 4100" aria-hidden="true"><path fill="#d80621" d="m-90 2030 45-863a95 95 0 0 0-111-98l-859 151 116-320a65 65 0 0 0-20-73l-941-762 212-99a65 65 0 0 0 34-79l-186-572 542 115a65 65 0 0 0 73-38l105-247 423 454a65 65 0 0 0 111-57l-204-1052 327 189a65 65 0 0 0 91-27l332-652 332 652a65 65 0 0 0 91 27l327-189-204 1052 a65 65 0 0 0 111 57l423-454 105 247a65 65 0 0 0 73 38l542-115-186 572a65 65 0 0 0 34 79l212 99-941 762a65 65 0 0 0-20 73l116 320-859-151a95 95 0 0 0-111 98l45 863z"/></svg>Made and run from Vancouver, Canada</span>
   </div>
 </footer>
