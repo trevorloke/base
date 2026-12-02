@@ -9,7 +9,8 @@
 //      overlapping or cut off, the top bar on one row.
 //   2. One h1, "Campaigns win here". Every "Book a call" opens the booking
 //      page in a new tab that cannot reach back; the address is a mail link;
-//      no price, and no line about which build this is.
+//      the price only in the owner's words in its answer, and no line about
+//      which build this is.
 //   3. Wide screens load the demo in the frame. Phones and touch screens
 //      do not load it at all: one "Try the demo" button opens it instead.
 //   4. The invitation to book a call, over the demo. The page cannot see
@@ -25,11 +26,13 @@
 //      with reduced motion.
 //   6. A ring round the demo when the keyboard is in it, and in dark mode
 //      the cards on the colour blocks keep their ink shadow.
-//   7. What the owner added: the campaign manager's words, the five kinds
-//      of campaign, made and run in Vancouver with its maple leaf, and the
+//   7. What the owner added: the campaign manager's words, the six kinds
+//      of campaign, made and run from Vancouver with its maple leaf, the
+//      Website tile on its own domain, six or more checkmarks, the three
+//      new questions, and the
 //      drawings behind the blocks. At every width, light and dark: the new
 //      words pass AA contrast (on their card and on any drawing behind
-//      them), the five cards sit 3+2, 2+2+1 or one by one, the drawings
+//      them), the six cards sit 3+3, 2+2+2 or one by one, the drawings
 //      stay behind the words and inside the screen, and with reduced
 //      motion nothing on the page moves as it scrolls.
 //
@@ -201,7 +204,7 @@ const newWordsContrast = (page) => page.evaluate(() => {
   }
   return { ...low, count: words.length };
 });
-// How the five cards sit: the number of cards on each row, top to bottom.
+// How the six cards sit: the number of cards on each row, top to bottom.
 const cardRows = (page) => page.evaluate(() => {
   const rows = new Map();
   for (const el of document.querySelectorAll('.cards > li')) { const t = Math.round(el.getBoundingClientRect().top); rows.set(t, (rows.get(t) ?? 0) + 1); }
@@ -240,8 +243,8 @@ try {
         const contrast = await newWordsContrast(page);
         check(`${where}: the new words, and the headings over the drawings, pass AA contrast`, contrast.count >= 15 && contrast.ratio >= 4.5, JSON.stringify(contrast));
         const cards = await cardRows(page);
-        const want = width >= 1040 ? '3,2' : width >= 640 ? '2,2,1' : '1,1,1,1,1';
-        check(`${where}: the five kinds of campaign sit ${want}, the last row reaching the edge`, cards.rows.join() === want && cards.flush, JSON.stringify(cards));
+        const want = width >= 1040 ? '3,3' : width >= 640 ? '2,2,2' : '1,1,1,1,1,1';
+        check(`${where}: the six kinds of campaign sit ${want}, the last row reaching the edge`, cards.rows.join() === want && cards.flush, JSON.stringify(cards));
         if (dark) {
           // The bar's button is seen on the dark bar: its fill is far from the bar's.
           const lum = await page.evaluate(() => {
@@ -274,8 +277,11 @@ try {
     check('one h1: Campaigns win here', says.h1.length === 1 && says.h1[0] === 'Campaigns win here', says.h1.join(' | '));
     check('every Book a call is the booking page, in a new tab that cannot reach back', says.book.length >= 4 && says.book.every((b) => b === `${BOOKING} _blank noopener noreferrer`), says.book.join(' | '));
     check('the address is a mail link, shown as itself', says.mail.length >= 2 && says.mail.every((m) => m === 'mailto:go@base.win go@base.win'), says.mail.join(' | '));
-    check('no price on the page: the answer is "We\'ll tell you on the call."', !/[$€£¥]\s?\d|\bpric|\bfree\b|per month|\bfees?\b/i.test(says.text) && (await page.evaluate(() => [...document.querySelectorAll('details')].find((d) => /cost/i.test(d.querySelector('summary').textContent)).querySelector('p').textContent)) === 'We\'ll tell you on the call.');
-    check('no line about which build this is, and no date', !/version|what changed|updated|release|\bbuild \d|\b20\d\d-\d\d/i.test(says.text));
+    const PRICE = 'Pricing starts at $19/mo, plus a small transaction fee of 0.99% on all donations processed through the platform. All pricing is in USD.';
+    const cost = await page.evaluate(() => [...document.querySelectorAll('details')].find((d) => /cost/i.test(d.querySelector('summary').textContent)).querySelector('p').textContent);
+    const rest = says.text.replace(PRICE, ' ');
+    check('the price is the owner\'s words in its answer, and no other price on the page', cost === PRICE && !/[$€£¥]\s?\d|\bpric|\bfree\b|per month|\bfees?\b|\d\s?%|tell you on the call/i.test(rest), cost);
+    check('no line about which build this is, and no date', !/(?<!white-label )version|what changed|updated|release|\bbuild \d|\b20\d\d-\d\d/i.test(says.text));
     check('no script or style sheet from anywhere else', says.scripts === 0 && says.sheets === 0);
     // The frame at work.
     await page.frameLocator('#demo-frame').locator('#b').waitFor();
@@ -576,10 +582,19 @@ try {
       by: document.querySelector('.quote figcaption')?.innerText.trim(),
       quotes: document.querySelectorAll('blockquote').length,
       who: [...document.querySelectorAll('.who h3')].map((h) => h.innerText.trim()),
+      site: document.querySelector('.tile.t6 h3 a').childNodes[0].firstChild.textContent.trim(),
+      siteArt: [...document.querySelectorAll('.tile.t6 .art text')].map((t) => t.textContent),
+      tape: document.querySelector('.tape p').textContent,
+      chips: [...document.querySelectorAll('.chips li')].filter((li) => li.querySelector('svg') && li.offsetParent !== null).length,
+      qs: [...document.querySelectorAll('.qs summary')].map((q) => q.textContent.trim()),
       made: document.querySelector('footer .made')?.innerText.trim(),
     }));
     check(`${mode}: the campaign manager's words, said by a municipal campaign manager, and no other quote`, says.quote === 'base.win helped us to triple our support in weeks' && says.by === 'Municipal campaign manager' && says.quotes === 1, JSON.stringify(says));
-    check(`${mode}: five kinds of campaign`, says.who.length === 5 && says.who[3] === 'Nonprofits and advocacy campaigns' && says.who[4] === 'Universities and fundraising campaigns', says.who.join(' | '));
+    check(`${mode}: six kinds of campaign, election candidates and political parties first, businesses and sales teams last`, says.who.length === 6 && says.who[0] === 'Election candidates and political parties' && says.who[3] === 'Nonprofits and advocacy campaigns' && says.who[4] === 'Universities and fundraising campaigns' && says.who[5] === 'Businesses and sales teams', says.who.join(' | '));
+    check(`${mode}: the Website tile shows a site on its own domain, built on base.win`, says.site === 'Website' && says.siteArt.join() === 'yourcampaign.org,Built on base.win', JSON.stringify([says.site, says.siteArt]));
+    check(`${mode}: the tape says Website, Email, Texts, Social and Training, and never Your website`, ['Website', 'Email', 'Texts', 'Social', 'Training'].every((w) => says.tape.includes(w)) && !/your website/i.test(says.tape), says.tape.slice(0, 120));
+    check(`${mode}: six or more checkmarks under the tape`, says.chips >= 6, String(says.chips));
+    check(`${mode}: the three new questions`, ['How long does it take to get started?', 'Do you offer customized solutions?', 'Do you work worldwide?'].every((q) => says.qs.includes(q)), says.qs.join(' | '));
     // The leaf: red, on its white disc, seen on the footer, the last thing on the page.
     const leaf = await page.evaluate(() => {
       const svg = document.querySelector('footer .made .leaf');
@@ -593,7 +608,7 @@ try {
           && [...document.querySelectorAll('footer .wrap > *')].every((el) => el.classList.contains('made') || el.getBoundingClientRect().bottom <= r.top),
       };
     });
-    check(`${mode}: made and run in Vancouver, Canada, the last line, with a red maple leaf on a white disc, kept from screen readers`, says.made === 'Made and run in Vancouver, Canada' && leaf.hidden === 'true' && leaf.w >= 32 && leaf.fill === 'rgb(216, 6, 33)' && leaf.disc === 'rgb(255, 255, 255)' && leaf.last, JSON.stringify(leaf));
+    check(`${mode}: made and run from Vancouver, Canada, the last line, with a red maple leaf on a white disc, kept from screen readers`, says.made === 'Made and run from Vancouver, Canada' && leaf.hidden === 'true' && leaf.w >= 32 && leaf.fill === 'rgb(216, 6, 33)' && leaf.disc === 'rgb(255, 255, 255)' && leaf.last, JSON.stringify(leaf));
     // The drawings never take a click or the keyboard.
     const deco = await page.evaluate(() => ({
       blocks: document.querySelectorAll('.deco').length,

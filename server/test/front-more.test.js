@@ -10,6 +10,18 @@
 //   · more drawings, the background included, in the page's own style: all
 //     of them drawn on the page (nothing fetched), kept from screen
 //     readers, and still.
+// And then, in a second round:
+//   · the first kind of campaign is election candidates and political
+//     parties, and a sixth is businesses and sales teams; six cards sit
+//     3+3, 2+2+2 or one by one;
+//   · "Website", not "Your website", on the tape and on its tile; the tile
+//     shows the campaign's site on its own domain, built on base.win, and
+//     no <campaign>.base.win address;
+//   · email, texts, social and training on the tape too;
+//   · at least six checkmarks under the tape, each a short true line;
+//   · three more questions, in the owner's words (the price is in
+//     front-booking.test.js);
+//   · the very bottom reads "Made and run from Vancouver, Canada".
 // In a browser (e2e-front.mjs): no sideways scroll at any width, the new
 // words readable in light and dark, and nothing moving with reduced motion.
 import { test } from 'node:test';
@@ -44,11 +56,11 @@ test('the testimonial has no name, photo or number beside it', () => {
   for (const svg of section.replace(/<div class="deco" aria-hidden="true">[\s\S]*?<\/div>/, '').match(/<svg\b[^>]*>/g)) assert.match(svg, /aria-hidden="true"/, svg);
 });
 
-test('the very bottom of the page: made and run in Vancouver, Canada, with a red maple leaf kept from screen readers', () => {
+test('the very bottom of the page: made and run from Vancouver, Canada, with a red maple leaf kept from screen readers', () => {
   const footer = /<footer\b[^>]*>([\s\S]*?)<\/footer>/.exec(page)?.[1] ?? '';
   const made = /<span class="made">([\s\S]*?)<\/span>\s*<\/div>\s*$/.exec(footer)?.[1];
   assert.ok(made, 'the last line of the footer');
-  assert.equal(text(made), 'Made and run in Vancouver, Canada');
+  assert.equal(text(made), 'Made and run from Vancouver, Canada');
   const leaf = /<svg\b([^>]*)>([\s\S]*?)<\/svg>/.exec(made);
   assert.ok(leaf, 'a drawn leaf');
   assert.match(leaf[1], /class="leaf"/);
@@ -59,34 +71,101 @@ test('the very bottom of the page: made and run in Vancouver, Canada, with a red
   assert.ok(page.lastIndexOf('Vancouver') > page.lastIndexOf('Already a client'), 'after the other lines');
 });
 
-test('who it is for: five kinds of campaign, each with one plain line and a drawing', () => {
+test('who it is for: six kinds of campaign, in order, each with one plain line and a drawing', () => {
   const section = /<section\b[^>]*id="who"[^>]*>([\s\S]*?)<\/section>/.exec(page)?.[1] ?? '';
   const cards = [...section.matchAll(/<li class="who">([\s\S]*?)<\/li>/g)].map((m) => m[1]);
   const heads = cards.map((c) => text(/<h3>([\s\S]*?)<\/h3>/.exec(c)?.[1] ?? ''));
   assert.deepEqual(heads, [
-    'First-time candidates and small teams',
+    'Election candidates and political parties',
     'Nomination and leadership races',
     'Unions and residents\' associations',
     'Nonprofits and advocacy campaigns',
     'Universities and fundraising campaigns',
+    'Businesses and sales teams',
   ]);
   // Each line says only what base.win does today; a new claim is a change made on purpose here.
   assert.deepEqual(cards.map((c) => text(/<p>([\s\S]*?)<\/p>/.exec(c)?.[1] ?? '')), [
-    'One place to work from, from the first week to election day.',
+    'Your list, doors, calls, volunteers and donations in one place, from the first week to election day.',
     'Sign up members and knock on doors against a deadline.',
     'Keep your people organized all year, not only at election time.',
     'Sign up supporters, fill your volunteer shifts and phone or text your list.',
     'Take donations through your own Stripe account and fill your events with volunteers.',
+    'One list of the people you work with, and the calls, texts, emails and follow-ups to reach them.',
   ]);
   for (const c of cards) assert.match(c, /^<svg class="ico"[^>]*aria-hidden="true"/, 'a drawing first, kept from screen readers');
   // Only what base.win does: the money goes through the campaign's own Stripe.
   assert.match(cards[4], /your own Stripe account/);
   assert.doesNotMatch(section, /advocacy groups/, 'advocacy is its own card now');
+  // For a business, only what base.win does for any team: no CRM, pipeline or deals.
+  assert.doesNotMatch(cards[5], /\bCRM\b|pipeline|\bdeals?\b|integrat/i);
+  assert.doesNotMatch(section, /First-time candidates/);
 });
 
-test('five cards sit three then two on a wide screen, two by two on a middle one', () => {
-  assert.match(page, /@media \(min-width:1040px\)\{\.cards\{grid-template-columns:repeat\(6,1fr\)\}\.who,\.who:last-child\{grid-column:span 2\}\.who:nth-child\(n\+4\)\{grid-column:span 3\}\}/);
-  assert.match(page, /@media \(min-width:640px\)\{\.cards\{grid-template-columns:repeat\(2,1fr\)\}\.who:last-child\{grid-column:1\/-1\}\}/);
+test('six cards sit three by three on a wide screen, two by two in the middle, one by one on a phone', () => {
+  assert.match(page, /@media \(min-width:1040px\)\{\.cards\{grid-template-columns:repeat\(3,1fr\)\}\}/);
+  assert.match(page, /@media \(min-width:640px\)\{\.cards\{grid-template-columns:repeat\(2,1fr\)\}\}/);
+  assert.doesNotMatch(page, /\.who[^{]*\{[^}]*grid-column/, 'no card spans more than its own column');
+});
+
+test('Website, not Your website: on the tape and on its tile', () => {
+  const tape = /<div class="tape"[^>]*>([\s\S]*?)<\/div><\/div>/.exec(page)?.[1] ?? '';
+  const tile = /<li class="tile t6">([\s\S]*?)<\/li>/.exec(page)?.[1] ?? '';
+  assert.equal(text(/<h3>([\s\S]*?)<\/h3>/.exec(tile)?.[1].replace(/<span class="sr">[\s\S]*?<\/span>|<span class="go"[^>]*>[\s\S]*?<\/span>/g, '') ?? ''), 'Website');
+  assert.match(tape, /<i><\/i>Website<i><\/i>/);
+  assert.doesNotMatch(tape + tile, /your website/i);
+  assert.doesNotMatch(text(body.replace(/<script>[\s\S]*?<\/script>/g, '')), /Your website/, 'no label says Your website');
+});
+
+test('the website tile: the campaign’s own domain, with a lock, a page inside and a Built on base.win badge', () => {
+  const tile = /<li class="tile t6">([\s\S]*?)<\/li>/.exec(page)?.[1] ?? '';
+  const art = /<svg class="art"[\s\S]*?<\/svg>/.exec(tile)?.[0] ?? '';
+  const labels = [...art.matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+  assert.deepEqual(labels, ['yourcampaign.org', 'Built on base.win']);
+  assert.doesNotMatch(tile, /[\w-]+\.base\.win/, 'no <campaign>.base.win address on the tile');
+  assert.match(art, /<rect x="64" y="15" width="14" height="9"[^>]*\/><text\b[^>]*>yourcampaign\.org/, 'a lock beside the address');
+  assert.match(tile, /<p>[^<]*your own domain[^<]*<\/p>/);
+});
+
+test('the tape: the old words and email, texts, social and training, and it is still with reduced motion', () => {
+  const tape = /<div class="tape"[^>]*>([\s\S]*?)<\/div><\/div>/.exec(page)?.[1] ?? '';
+  const words = new Set(tape.replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean));
+  for (const w of ['People', 'Doors', 'Calls', 'Shifts', 'Donations', 'Website', 'Email', 'Texts', 'Social', 'Training']) assert.ok(words.has(w), w);
+  assert.match(page, /<div class="tape" aria-hidden="true">/);
+  // It moves only inside the no-preference block, and reduce stops every animation.
+  const css = /<style>([\s\S]*?)<\/style>/.exec(page)[1];
+  const free = /@media \(prefers-reduced-motion:no-preference\)\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
+  assert.match(free, /\.tape p\{animation:slide/);
+  assert.equal(css.match(/\.tape p\{animation/g).length, 1, 'nowhere else');
+  assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{[^@]*\*,\*::before,\*::after\{animation:none!important/);
+});
+
+test('under the tape: at least six checkmarks, each a short line the page backs up', () => {
+  const chips = [...(/<ul class="chips">([\s\S]*?)<\/ul>/.exec(page)?.[1] ?? '').matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
+  assert.ok(chips.length >= 6, `${chips.length} checkmarks`);
+  for (const c of chips) {
+    assert.match(c, /^<svg viewBox="0 0 30 30" aria-hidden="true"[^>]*><circle[^>]*\/><path d="M9 15\.5l4 4 8-9" fill="none"\/><\/svg>/, 'a checkmark first');
+    assert.ok(text(c).split(' ').length <= 10, text(c));
+  }
+  assert.deepEqual(chips.map(text), [
+    'Runs in a browser, on a computer or a phone',
+    'Works offline at the door',
+    'Your list is never pooled with another campaign\'s',
+    'Donations go to your own Stripe account',
+    'A website on your own domain',
+    'Up and running within 48 hours',
+    'A dedicated account manager',
+    'Built by campaigners for campaigners',
+  ]);
+});
+
+test('three more questions, in the owner’s words, after the price', () => {
+  const qs = [...page.matchAll(/<details><summary>([^<]*)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map((m) => [m[1], text(m[2])]);
+  const at = qs.findIndex(([q]) => q === 'What does it cost?');
+  assert.deepEqual(qs.slice(at + 1, at + 4), [
+    ['How long does it take to get started?', 'Up and running within 48 hours, with the support of a dedicated account manager.'],
+    ['Do you offer customized solutions?', 'Yes! We can work with you to customize, including white-label versions of our software.'],
+    ['Do you work worldwide?', 'Yes! We\'re based in Vancouver, Canada, and we work with clients all over the world.'],
+  ]);
 });
 
 test('the drawings behind the blocks are drawn on the page, kept from screen readers, and never move', () => {

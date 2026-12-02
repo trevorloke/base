@@ -4,7 +4,8 @@
 //   · Every "Book a call" is the owner's booking page, on Google's
 //     calendar, in a new tab that cannot reach back to the page.
 //   · The address is a mail link and is shown as itself.
-//   · No price of any kind: the answer is "We'll tell you on the call."
+//   · The price is the owner's words, once, in the answer to "What does it
+//     cost?", and no other price or price word anywhere else.
 //   · One h1, "Campaigns win here".
 //   · Nothing is loaded from anywhere else; the only outside addresses are
 //     the demo, the booking page and base.win itself.
@@ -58,15 +59,19 @@ test('go@base.win is a mail link wherever it is shown, and it is shown as itself
   assert.deepEqual([...new Set(shown)], ['go@base.win'], 'no other address');
 });
 
-test('no price of any kind; what it costs is for the call', () => {
-  const text = words(page);
-  for (const [what, re] of [
-    ['a currency and an amount', /[$€£¥]\s?\d|\d\s?(?:\$|€|£|CAD|USD|EUR|GBP)\b|\b(?:CAD|USD|EUR|GBP)\s?\d/i],
-    ['a price word', /\bpric(?:e|es|ing)\b|\bper (?:month|year|user|seat)\b|\/\s?(?:mo|month|yr|year)\b|\bfree\b|\bdiscount|\btrial\b|\bfees?\b|\bplans?\b/i],
-    ['a starting price', /\bfrom \d|\bstarting at\b/i],
-  ]) assert.doesNotMatch(text, re, `the page names ${what}`);
+test('the price is said once, in the owner’s words, in the answer to What does it cost?', () => {
+  const PRICE = 'Pricing starts at $19/mo, plus a small transaction fee of 0.99% on all donations processed through the platform. All pricing is in USD.';
   const cost = /<details><summary>What does it cost\?<\/summary><p>([^<]*)<\/p><\/details>/.exec(page)?.[1];
-  assert.equal(cost, 'We\'ll tell you on the call.');
+  assert.equal(cost, PRICE);
+  // Everywhere else on the page: no other price, and nothing that says otherwise.
+  const text = words(page.replace(PRICE, ' '));
+  for (const [what, re] of [
+    ['a currency and an amount', /[$€£¥]\s?\d|\d\s?(?:\$|€|£|CAD|USD|EUR|GBP)\b|\b(?:CAD|USD|EUR|GBP)\s?\d|\d\s?%/i],
+    ['a price word', /\bpric(?:e|es|ing)\b|\bper (?:month|year|user|seat)\b|\/\s?(?:mo|month|yr|year)\b|\bfree\b|\bdiscount|\btrial\b|\bfees?\b|\bplans?\b/i],
+    ['a starting price', /\bfrom \d|\bstarting at\b|\bstarts at\b/i],
+    ['the old answer', /tell you on the call/i],
+  ]) assert.doesNotMatch(text, re, `the page names ${what} outside the price`);
+  assert.equal(page.split(PRICE).length, 2, 'said once');
 });
 
 test('one h1, and it reads Campaigns win here', () => {
