@@ -347,7 +347,9 @@ try {
     if (/\/api\/(demo|version|health)/.test(r.request().url())) return r.continue();
     return r.fulfill({ status: 410, contentType: 'application/json', body: JSON.stringify({ error: 'Your sample ended. Start a new one?', demoEnded: true }) });
   });
-  await wide.locator('nav.links a', { hasText: 'People' }).first().click();
+  // The app's own background asks (the texting count, say) can meet the 410
+  // first and leave for /try before this click lands; either way is the case.
+  await wide.locator('nav.links a', { hasText: 'People' }).first().click({ timeout: 5000 }).catch(() => {});
   await wide.waitForURL((u) => new URL(u).pathname === '/try', { timeout: 20_000 }).catch(() => {});
   await wide.locator('.demo-ended').waitFor({ timeout: 10_000 }).catch(() => {});
   check('1440: a 410 from the server: the chooser, saying the sample ended', pathOf(wide) === '/try' && new URL(wide.url()).searchParams.get('ended') === '1'
