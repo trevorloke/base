@@ -21,7 +21,7 @@ import { useLocation } from 'react-router-dom';
 import { at } from '../base.js';
 import {
   t, BOOK_URL, CONTACT, TRY_PATH, demoOf, asManager, asVolunteer, countSeen, screenOf, timeLeft, kindWord, placeWord, inviteDue, inviteShown,
-  markInviteShown,
+  markInviteShown, inviteEscape,
 } from '../demo.js';
 import '../pages/demo.css';
 
@@ -44,18 +44,39 @@ const useHeightVar = (ref) => useEffect(() => {
   return () => { ro?.disconnect(); root.style.removeProperty('--demo-h'); };
 }, [ref]);
 
+// What Escape pressed anywhere on the page means for the invitation (demo.js inviteEscape).
+const escapeFor = (e, box) => {
+  const el = e.target instanceof Element ? e.target : null;
+  const other = el?.closest('[role=dialog], dialog');
+  return inviteEscape({
+    key: e.key, tag: el?.tagName, type: el?.getAttribute?.('type') || '', editable: Boolean(el?.isContentEditable),
+    inOtherDialog: Boolean(other && other !== box), handled: e.defaultPrevented,
+  });
+};
+
 function DemoInvite({ onClose }) {
   const titleId = useId();
   const bodyId = useId();
+  const boxRef = useRef(null);
+  // Closed from inside: the focus goes back to the bar's Book a call, so a
+  // keyboard or screen-reader visitor keeps their place.
+  const close = () => onClose(Boolean(boxRef.current?.contains(document.activeElement)));
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  // Escape puts it away wherever the focus is (it never takes the focus).
+  useEffect(() => {
+    const onKey = (e) => { if (escapeFor(e, boxRef.current)) closeRef.current(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
   return (
-    <aside className="demo-invite" role="dialog" aria-modal="false" aria-labelledby={titleId} aria-describedby={bodyId}
-      onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}>
+    <aside ref={boxRef} className="demo-invite" role="dialog" aria-modal="false" aria-labelledby={titleId} aria-describedby={bodyId}>
       <h2 id={titleId} className="demo-invite__title">{t('demo.invite.title')}</h2>
       <p id={bodyId}>{t('demo.invite.body')}</p>
       <div className="demo-invite__row">
         <a className="btn btn-primary" href={BOOK_URL} target="_blank" rel="noopener noreferrer" aria-label={t('demo.bar.bookName')}
-          onClick={() => { countSeen('book_call'); onClose(); }}>{t('demo.invite.book')}</a>
-        <button type="button" className="btn btn-quiet" onClick={onClose}>{t('demo.invite.later')}</button>
+          onClick={() => { countSeen('book_call'); close(); }}>{t('demo.invite.book')}</a>
+        <button type="button" className="btn btn-quiet" onClick={close}>{t('demo.invite.later')}</button>
       </div>
     </aside>
   );
@@ -64,6 +85,7 @@ function DemoInvite({ onClose }) {
 export default function DemoBar({ me }) {
   const d = demoOf(me);
   const barRef = useRef(null);
+  const bookRef = useRef(null);
   useHeightVar(barRef);
   const { pathname } = useLocation();
   const [nowMs, setNow] = useState(() => Date.now());
@@ -112,7 +134,7 @@ export default function DemoBar({ me }) {
           {busy ? t('demo.bar.switching') : volunteer ? t('demo.bar.asManager') : t('demo.bar.asVolunteer')}
         </button>
         <a className="demo-bar__link" href={at(TRY_PATH)}>{t('demo.bar.change')}</a>
-        <a className="demo-bar__link demo-bar__book" href={BOOK_URL} target="_blank" rel="noopener noreferrer"
+        <a ref={bookRef} className="demo-bar__link demo-bar__book" href={BOOK_URL} target="_blank" rel="noopener noreferrer"
           aria-label={t('demo.bar.bookName')} onClick={() => countSeen('book_call')}>{t('demo.bar.book')}</a>
         <a className="demo-bar__link demo-bar__mail" href={`mailto:${CONTACT}`}>{CONTACT}</a>
         {left && <span className={`demo-bar__left${left.ended ? ' is-ended' : ''}`}>{left.text}</span>}
@@ -125,7 +147,7 @@ export default function DemoBar({ me }) {
         {failed && <span className="demo-bar__failed" role="alert">{t('demo.bar.failed')}</span>}
       </div>
       <p className="demo-sr" aria-live="polite">{said}</p>
-      {invite && <DemoInvite onClose={() => { setInvite(false); setSaid(''); }} />}
+      {invite && <DemoInvite onClose={(inside) => { if (inside) bookRef.current?.focus(); setInvite(false); setSaid(''); }} />}
     </>
   );
 }

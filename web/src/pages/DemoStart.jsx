@@ -22,21 +22,28 @@ import { ApiError, apiGet, apiPost } from '../api.js';
 import { at } from '../base.js';
 import {
   t, BOOK_URL, CONTACT, demoOf, markDemoPage, shapeChoices, readyLines, firstReady, keptPicks, keepPicks, kindWord, placeWord, countSeen,
+  chooserParts, openNeedsConfirm,
 } from '../demo.js';
 import './demo.css';
 
 const session = () => { try { return window.sessionStorage; } catch { return null; } };
 
-// The page is never indexed: the server says so too (X-Robots-Tag).
+// The page is never indexed: the server says so too (X-Robots-Tag). Its
+// title is the demo's only once the demo's doors answered; off the demo
+// the page keeps the app's own title.
 const useNoIndex = () => useEffect(() => {
   const m = document.createElement('meta');
   m.name = 'robots';
   m.content = 'noindex';
   document.head.appendChild(m);
-  const was = document.title;
-  document.title = t('demo.try.title');
-  return () => { m.remove(); document.title = was; };
+  return () => { m.remove(); };
 }, []);
+const useDemoTitle = (parts) => useEffect(() => {
+  if (!parts.demo) return undefined;
+  const was = document.title;
+  document.title = parts.ended ? t('demo.try.endedTitle') : t('demo.try.title');
+  return () => { document.title = was; };
+}, [parts.demo, parts.ended]);
 
 function Choice({ name, item, checked, onPick, noteId }) {
   const soon = !item.ready;
@@ -61,8 +68,17 @@ export default function DemoStart() {
   const [held, setHeld] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [confirming, setConfirming] = useState(false);
   const openRef = useRef(null);
+  const confirmRef = useRef(null);
+  const endedRef = useRef(null);
   const ids = { kinds: useId(), places: useId(), early: useId(), status: useId() };
+  const parts = chooserParts({ status: lists.status, ended });
+  useDemoTitle(parts);
+  // The sample ended: the message takes the focus, so a screen reader says it.
+  useEffect(() => { if (parts.ended) endedRef.current?.focus(); }, [parts.ended]);
+  // Asked to confirm: the focus on "Open a new one", the line read out.
+  useEffect(() => { if (confirming) confirmRef.current?.focus(); }, [confirming]);
 
   const load = useCallback(async () => {
     setLists((l) => ({ ...l, status: 'loading' }));
@@ -85,8 +101,10 @@ export default function DemoStart() {
     apiGet('/auth/me').then((me) => setHeld(demoOf(me)), () => setHeld(null));
   }, [ended]);
 
-  const open = async (k = kind, p = place) => {
+  const open = async (k = kind, p = place, sure = false) => {
     if (busy || !k || !p) return;
+    if (!sure && openNeedsConfirm({ held, ended, confirming })) { setConfirming(true); return; }
+    setConfirming(false);
     setBusy(true);
     setError(null);
     try {
@@ -99,6 +117,10 @@ export default function DemoStart() {
       countSeen('error');
     }
   };
+  // "Keep mine": the line goes, the focus back on "Open my sample".
+  const backToOpen = useRef(false);
+  const keepMine = () => { backToOpen.current = true; setConfirming(false); };
+  useEffect(() => { if (!confirming && backToOpen.current) { backToOpen.current = false; openRef.current?.focus(); } }, [confirming]);
 
   const ready = lists.status === 'ready' ? readyLines(lists) : null;
   const picked = { kind: lists.kinds.find((x) => x.key === kind), place: lists.places.find((x) => x.key === place) };
@@ -107,66 +129,77 @@ export default function DemoStart() {
   return (
     <main className="demo-start">
       <div className="demo-start__card">
-        <h1>{t('demo.try.title')}</h1>
-        {ended ? (
-          <div className="demo-ended" role="status">
-            <p>{t('demo.try.ended')}</p>
-            <button type="button" className="btn btn-primary" disabled={!canOpen} onClick={() => open()}>{t('demo.try.startNew')}</button>
-          </div>
-        ) : <p className="demo-start__lead">{t('demo.try.lead')}</p>}
-
-        {lists.status === 'loading' && <p className="muted" role="status">{t('demo.try.loading')}</p>}
-        {lists.status === 'none' && (
+        {parts.loading && <p className="muted" role="status">{t('demo.try.loading')}</p>}
+        {parts.none && (
           <p role="status">{t('demo.try.noDemo')} <a href={at('/login')}>{t('demo.try.signIn')}</a></p>
         )}
-        {lists.status === 'failed' && (
+        {parts.failed && (
           <p role="alert">{t('demo.try.loadFailed')} <button type="button" className="btn btn-quiet" onClick={load}>{t('demo.try.again')}</button></p>
         )}
 
-        {lists.status === 'ready' && (
-          <form className="demo-start__form" onSubmit={(e) => { e.preventDefault(); open(); }} aria-describedby={ids.status}>
-            <fieldset className="demo-q" aria-describedby={`${ids.kinds}-ready`}>
-              <legend>{t('demo.try.kindQuestion')}</legend>
-              <div className="demo-choices demo-choices--kinds">
-                {lists.kinds.map((k) => (
-                  <Choice key={k.key} name="kind" item={k} checked={kind === k.key} onPick={setKind} noteId={ids.early} />
-                ))}
+        {parts.demo && (
+          <>
+            <h1>{t('demo.try.title')}</h1>
+            {parts.ended ? (
+              <div className="demo-ended">
+                <p className="demo-ended__text" ref={endedRef} tabIndex={-1}>{t('demo.try.ended')}</p>
+                <button type="button" className="btn btn-primary" disabled={!canOpen} onClick={() => open()}>{t('demo.try.startNew')}</button>
               </div>
-              <p className="demo-q__ready" id={`${ids.kinds}-ready`}>{ready.kinds}</p>
-              {lists.kinds.some((k) => k.preview) && <p className="demo-q__note" id={ids.early}>{t('demo.try.earlyLookNote')}</p>}
-            </fieldset>
-            <fieldset className="demo-q" aria-describedby={`${ids.places}-ready`}>
-              <legend>{t('demo.try.placeQuestion')}</legend>
-              <div className="demo-choices demo-choices--places">
-                {lists.places.map((p) => (
-                  <Choice key={p.key} name="place" item={p} checked={place === p.key} onPick={setPlace} />
-                ))}
-              </div>
-              <p className="demo-q__ready" id={`${ids.places}-ready`}>{ready.places}</p>
-            </fieldset>
-            {held && !ended && (
-              <p className="demo-held">
-                {t('demo.try.held')} <a href={at(held.start || '/admin/')}>{t('demo.try.backToMine')}</a>
-              </p>
-            )}
-            <div className="demo-start__go">
-              <button type="submit" ref={openRef} className="btn btn-primary demo-start__open" disabled={!canOpen} aria-busy={busy}>
-                {t('demo.try.open')}
-              </button>
-              <p className="demo-start__status" id={ids.status} role="status" aria-live="polite">
-                {busy && picked.kind && picked.place ? t('demo.try.opening', { kind: kindWord(picked.kind.key, picked.kind.label), place: placeWord(picked.place.key, picked.place.label) }) : ''}
-              </p>
-              {error && <p className="demo-start__error" role="alert">{error}</p>}
-            </div>
-          </form>
-        )}
+            ) : <p className="demo-start__lead">{t('demo.try.lead')}</p>}
 
-        <p className="demo-notice">{t('demo.try.notice')}</p>
-        <p className="demo-talk">
-          <a className="btn btn-quiet demo-talk__book" href={BOOK_URL} target="_blank" rel="noopener noreferrer"
-            aria-label={t('demo.bar.bookName')} onClick={() => countSeen('book_call')}>{t('demo.bar.book')}</a>
-          <span>{t('demo.try.talk', { email: <a key="email" href={`mailto:${CONTACT}`}>{CONTACT}</a> })}</span>
-        </p>
+            <form className="demo-start__form" onSubmit={(e) => { e.preventDefault(); open(); }} aria-describedby={ids.status}>
+              <fieldset className="demo-q" aria-describedby={`${ids.kinds}-ready`}>
+                <legend>{t('demo.try.kindQuestion')}</legend>
+                <div className="demo-choices demo-choices--kinds">
+                  {lists.kinds.map((k) => (
+                    <Choice key={k.key} name="kind" item={k} checked={kind === k.key} onPick={setKind} noteId={ids.early} />
+                  ))}
+                </div>
+                <p className="demo-q__ready" id={`${ids.kinds}-ready`}>{ready.kinds}</p>
+                {lists.kinds.some((k) => k.preview) && <p className="demo-q__note" id={ids.early}>{t('demo.try.earlyLookNote')}</p>}
+              </fieldset>
+              <fieldset className="demo-q" aria-describedby={`${ids.places}-ready`}>
+                <legend>{t('demo.try.placeQuestion')}</legend>
+                <div className="demo-choices demo-choices--places">
+                  {lists.places.map((p) => (
+                    <Choice key={p.key} name="place" item={p} checked={place === p.key} onPick={setPlace} />
+                  ))}
+                </div>
+                <p className="demo-q__ready" id={`${ids.places}-ready`}>{ready.places}</p>
+              </fieldset>
+              {held && !ended && (
+                <p className="demo-held">
+                  {t('demo.try.held')} <a href={at(held.start || '/admin/')}>{t('demo.try.backToMine')}</a>
+                </p>
+              )}
+              <div className="demo-start__go">
+                {!confirming && (
+                  <button type="submit" ref={openRef} className="btn btn-primary demo-start__open" disabled={!canOpen} aria-busy={busy}>
+                    {t('demo.try.open')}
+                  </button>
+                )}
+                {confirming && (
+                  <div className="demo-confirm" role="group" aria-labelledby={`${ids.status}-confirm`}>
+                    <p id={`${ids.status}-confirm`}>{t('demo.try.confirm')}</p>
+                    <button type="button" ref={confirmRef} className="btn btn-primary" onClick={() => open(kind, place, true)}>{t('demo.try.confirmOpen')}</button>
+                    <button type="button" className="btn btn-quiet" onClick={keepMine}>{t('demo.try.confirmKeep')}</button>
+                  </div>
+                )}
+                <p className="demo-start__status" id={ids.status} role="status" aria-live="polite">
+                  {busy && picked.kind && picked.place ? t('demo.try.opening', { kind: kindWord(picked.kind.key, picked.kind.label), place: placeWord(picked.place.key, picked.place.label) }) : ''}
+                </p>
+                {error && <p className="demo-start__error" role="alert">{error}</p>}
+              </div>
+            </form>
+
+            <p className="demo-notice">{t('demo.try.notice')}</p>
+            <p className="demo-talk">
+              <a className="btn btn-quiet demo-talk__book" href={BOOK_URL} target="_blank" rel="noopener noreferrer"
+                aria-label={t('demo.bar.bookName')} onClick={() => countSeen('book_call')}>{t('demo.bar.book')}</a>
+              <span>{t('demo.try.talk', { email: <a key="email" href={`mailto:${CONTACT}`}>{CONTACT}</a> })}</span>
+            </p>
+          </>
+        )}
       </div>
     </main>
   );

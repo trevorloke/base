@@ -38,12 +38,16 @@
 .demo-start__error { margin: 0; color: var(--danger, #b42318); flex-basis: 100%; }
 .demo-ended { margin: 0 0 20px; padding: 12px 14px; border: 1px solid var(--accent-edge); border-radius: var(--r-card); background: var(--tint); }
 .demo-ended p { margin: 0 0 10px; font-weight: 600; }
+.demo-ended__text:focus { outline: none; }
+.demo-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; flex-basis: 100%; }
+.demo-confirm p { margin: 0; font-weight: 600; }
 .demo-notice { font-size: 14px; color: var(--quiet); max-width: 72ch; margin: 0 0 12px; }
 .demo-talk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; font-size: 14px; color: var(--text-2); }
 .demo-talk a { color: var(--accent-words); }
 
 /* ── The bar ── */
 .demo-bar {
+  position: relative; /* on a phone, Try this opens under the bar, inside the screen */
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px;
   padding: 6px 16px; box-sizing: border-box; width: 100%;
   background: var(--inverse); color: var(--inverse-ink); font-size: 14px; line-height: 1.4;

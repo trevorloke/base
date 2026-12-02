@@ -16,12 +16,28 @@
 //   sampleGridLayer(L, getPersons, { note })  a Leaflet layer: the paper,
 //                                 the streets, and their names from zoom 15
 //   onSampleMap(me)               whether this map is the demo's
+//   mapCredit(me, attribution)    the small map's corner: the note on the demo
+//   cardPersons(...)              whose streets the small map draws
 // The Map (pages/Map.jsx) and the small map on Today (MapWindowMap.jsx)
 // each call it in place of their street map's layer on the demo; nowhere
 // else changes.
 import { demoOf, t } from '../demo.js';
 
 export const onSampleMap = (me) => Boolean(demoOf(me));
+
+// The small map's corner (MapWindowMap.jsx): on the demo the sample note,
+// never a street map's credit (none is drawn); elsewhere the credit as before.
+export const mapCredit = (me, attribution) => {
+  if (onSampleMap(me)) return { note: t('demo.map.note') };
+  return attribution ? { html: attribution } : null;
+};
+// The people whose streets the small map draws on the demo: a manager's
+// card (a band) has no doors of its own, so it draws the whole sample's.
+// Off the demo: none (no grid at all).
+export const cardPersons = ({ sampleMap, band, mine, all }) => {
+  if (!sampleMap) return undefined;
+  return band ? all : mine;
+};
 
 // '9912 Main St, Vancouver' → 'Main St'. A number first, then the street,
 // up to a comma. Anything else is no street.

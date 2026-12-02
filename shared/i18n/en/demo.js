@@ -43,9 +43,13 @@ export default {
   'demo.try.open': 'Open my sample',
   'demo.try.opening': 'Setting up your sample: {kind} in {place}…',
   'demo.try.held': 'You have a sample open. Opening a new one deletes it.',
+  'demo.try.confirm': 'This deletes your open sample.',
+  'demo.try.confirmOpen': 'Open a new one',
+  'demo.try.confirmKeep': 'Keep mine',
   'demo.try.backToMine': 'Back to my sample',
   'demo.try.ended': 'Your sample ended. Start a new one?',
   'demo.try.startNew': 'Start a new one',
+  'demo.try.endedTitle': 'Your sample ended · base.win',
   'demo.try.notice': 'Everything here is made up, and only you can see your changes. It’s all deleted 24 hours after you start. Please don’t enter real people’s information. Nothing is ever sent from the demo.',
   'demo.try.noDemo': 'There is no demo on this server.',
   'demo.try.signIn': 'Go to sign in',
@@ -53,7 +57,7 @@ export default {
   'demo.try.again': 'Try again',
   'demo.try.failed': 'That didn’t work. Try again?',
   'demo.try.loading': 'Loading…',
-  'demo.try.talk': 'Questions? Book a call, or write to {email}.',
+  'demo.try.talk': 'Questions? Write to {email}.',
 
   // ── The bar at the top of a sample ──
   'demo.bar.name': 'Demo',

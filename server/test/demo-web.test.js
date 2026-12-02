@@ -25,10 +25,10 @@ import { partOf } from '../../shared/i18n/areas.js';
 import {
   t, BOOK_URL, CONTACT, ENDED_PATH, demoOf, demoServer, versionHidden, markDemoPage, _resetDemoPageForTest, timeLeft, inviteDue,
   inviteShown, markInviteShown, INVITE_SCREENS, INVITE_AFTER_MS, withoutAreasOff, shapeChoices, readyLines, firstReady, screenOf,
-  keptPicks, keepPicks,
+  keptPicks, keepPicks, chooserParts, openNeedsConfirm, inviteEscape,
 } from '../../web/src/demo.js';
 import { demoEnded, goDemoEnded, _resetDemoEndedForTest } from '../../web/src/api.js';
-import { streetOf, streetsFrom, drawTile, onSampleMap } from '../../web/src/components/SampleGrid.js';
+import { streetOf, streetsFrom, drawTile, onSampleMap, mapCredit, cardPersons } from '../../web/src/components/SampleGrid.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const read = (f) => readFileSync(`${ROOT}${f}`, 'utf8');
@@ -302,4 +302,86 @@ test('the app’s frame: the bar above the nav, the nav less the hidden areas, /
   assert.match(login, /setup\.data\?\.demo === 'sandbox'/);
   const fp = read('web/src/components/Fineprint.jsx');
   assert.match(fp, /if \(versionHidden\(v\)\) return null;/);
+});
+
+// ── After review ──
+test('/try off the demo says only that there is no demo: none of the demo’s sentences', () => {
+  assert.deepEqual(chooserParts({ status: 'none', ended: false }), { demo: false, ended: false, loading: false, none: true, failed: false });
+  assert.deepEqual(chooserParts({ status: 'none', ended: true }), { demo: false, ended: false, loading: false, none: true, failed: false }, 'not “your sample ended” either');
+  assert.deepEqual(chooserParts({ status: 'loading', ended: true }), { demo: false, ended: false, loading: true, none: false, failed: false });
+  assert.deepEqual(chooserParts({ status: 'failed', ended: false }), { demo: false, ended: false, loading: false, none: false, failed: true });
+  assert.deepEqual(chooserParts({ status: 'ready', ended: true }), { demo: true, ended: true, loading: false, none: false, failed: false });
+  const src = read('web/src/pages/DemoStart.jsx');
+  // The title, the lead, the notice and Book a call are drawn only inside the demo's part.
+  const demoPart = src.slice(src.indexOf('{parts.demo && ('));
+  assert.ok(src.indexOf('{parts.demo && (') > 0, 'one block for the demo’s own words');
+  for (const key of ['demo.try.title', 'demo.try.lead', 'demo.try.notice', 'demo.bar.book', 'demo.try.talk', 'demo.try.ended']) {
+    const at = src.lastIndexOf(`t('${key}'`);
+    assert.ok(at > src.indexOf('{parts.demo && ('), `${key} only inside the demo’s block`);
+    assert.ok(demoPart.includes(`t('${key}'`));
+  }
+  // The page's title is the demo's only once the demo answered.
+  assert.match(src, /if \(!parts\.demo\) return undefined;/);
+});
+
+test('opening a new sample while one is open asks first, in one line', () => {
+  assert.equal(openNeedsConfirm({ held: { kind: 'political' }, ended: false, confirming: false }), true);
+  assert.equal(openNeedsConfirm({ held: { kind: 'political' }, ended: false, confirming: true }), false, 'the second press opens it');
+  assert.equal(openNeedsConfirm({ held: null, ended: false, confirming: false }), false);
+  assert.equal(openNeedsConfirm({ held: { kind: 'political' }, ended: true, confirming: false }), false, 'an ended sample is already gone');
+  assert.equal(t('demo.try.confirm'), 'This deletes your open sample.');
+  assert.equal(t('demo.try.confirmOpen'), 'Open a new one');
+  assert.equal(t('demo.try.confirmKeep'), 'Keep mine');
+});
+
+test('Escape puts the invitation away wherever the focus is, except while typing or in another dialog', () => {
+  assert.equal(inviteEscape({ key: 'Escape', tag: 'BODY' }), true);
+  assert.equal(inviteEscape({ key: 'Escape', tag: 'A' }), true);
+  assert.equal(inviteEscape({ key: 'Escape', tag: 'INPUT', type: 'radio' }), true, 'a radio button is not typing');
+  assert.equal(inviteEscape({ key: 'Escape', tag: 'INPUT', type: 'text' }), false);
+  assert.equal(inviteEscape({ key: 'Escape', tag: 'TEXTAREA' }), false);
+  assert.equal(inviteEscape({ key: 'Escape', tag: 'SELECT' }), false);
+  assert.equal(inviteEscape({ key: 'Escape', tag: 'DIV', editable: true }), false);
+  assert.equal(inviteEscape({ key: 'Escape', tag: 'BUTTON', inOtherDialog: true }), false);
+  assert.equal(inviteEscape({ key: 'Escape', tag: 'BUTTON', handled: true }), false, 'something else already took it');
+  assert.equal(inviteEscape({ key: 'Enter', tag: 'BODY' }), false);
+  const bar = read('web/src/components/DemoBar.jsx');
+  assert.match(bar, /document\.addEventListener\('keydown', onKey\)/, 'listened for on the whole page while it shows');
+  assert.match(bar, /bookRef\.current\?\.focus\(\)/, 'focus goes back to the bar’s Book a call when it was inside');
+});
+
+test('the ended chooser: focus on the message, said in the page title; the button outside any live line', () => {
+  const src = read('web/src/pages/DemoStart.jsx');
+  assert.match(src, /endedRef\.current\?\.focus\(\)/);
+  assert.match(src, /<p className="demo-ended__text" ref=\{endedRef\} tabIndex=\{-1\}>/);
+  assert.ok(!/demo-ended" role="status"/.test(src));
+  assert.equal(t('demo.try.endedTitle'), 'Your sample ended · base.win');
+});
+
+test('the chooser’s foot says Book a call once', () => {
+  assert.equal(t('demo.try.talk', { email: 'go@base.win' }), 'Questions? Write to go@base.win.');
+  assert.ok(!/Book a call/.test(english['demo.try.talk']));
+});
+
+test('Try this on a phone opens under the bar, inside the screen', () => {
+  const css = read('web/src/pages/demo.css');
+  const bar = /\n\.demo-bar \{([^}]*)\}/.exec(css)?.[1] || '';
+  assert.match(bar, /position: relative;/, 'the bar holds the list on a phone');
+});
+
+test('the Today map card on the demo: the sample note, never a street map’s credit, and the sample’s streets', () => {
+  const sample = { org: { env: 'demo', demo: { kind: 'political' } } };
+  const client = { org: { env: 'production', demo: { kind: null } } };
+  const osm = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  assert.deepEqual(mapCredit(sample, osm), { note: 'Sample streets, made up' });
+  assert.deepEqual(mapCredit(sample, null), { note: 'Sample streets, made up' });
+  assert.deepEqual(mapCredit(client, osm), { html: osm }, 'a client’s credit as before');
+  assert.equal(mapCredit(client, null), null);
+  const mine = [{ id: 1 }]; const all = [{ id: 1 }, { id: 2 }];
+  assert.equal(cardPersons({ sampleMap: true, band: 'council', mine: undefined, all }), all, 'the manager’s card: the whole sample’s streets');
+  assert.equal(cardPersons({ sampleMap: true, band: null, mine, all: undefined }), mine);
+  assert.equal(cardPersons({ sampleMap: false, band: 'council', mine, all }), undefined, 'off the demo: no grid at all');
+  const card = read('web/src/components/MapWindowMap.jsx');
+  assert.match(card, /enabled: sampleMap && Boolean\(band\)/, 'the whole sample is asked for only on the demo’s manager card');
+  assert.match(card, /mapCredit\(me, tiles\?\.attribution\)/);
 });

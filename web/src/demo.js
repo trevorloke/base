@@ -148,3 +148,31 @@ export const keptPicks = (store) => {
   } catch { return null; }
 };
 export const keepPicks = (store, picks) => { try { store?.setItem(PICKS_KEY, JSON.stringify({ kind: picks.kind, place: picks.place })); } catch { /* blocked */ } };
+
+// ── The chooser's parts ──
+// The demo's own words (the title, the lead, the made-up-data notice, Book
+// a call, "your sample ended") only once the demo's doors answered. On a
+// client's server or staging /try says only that there is no demo here.
+export const chooserParts = ({ status, ended }) => ({
+  demo: status === 'ready',
+  ended: status === 'ready' && Boolean(ended),
+  loading: status === 'loading',
+  none: status === 'none',
+  failed: status === 'failed',
+});
+// A sample open in this browser: the first press of "Open my sample" asks
+// in one line, since opening a new one deletes it (DEMO.md 2.1 step 5).
+export const openNeedsConfirm = ({ held, ended, confirming }) => Boolean(held) && !ended && !confirming;
+
+// ── Escape and the invitation ──
+// Escape puts the invitation away wherever the focus is, but not while
+// the visitor is typing, nor when another dialog or screen already took it.
+const TYPING = new Set(['TEXTAREA', 'SELECT']);
+const NOT_TYPING = new Set(['radio', 'checkbox', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image']);
+export const inviteEscape = ({ key, tag = '', type = '', editable = false, inOtherDialog = false, handled = false } = {}) => {
+  if (key !== 'Escape' || handled || editable || inOtherDialog) return false;
+  const tg = String(tag).toUpperCase();
+  if (TYPING.has(tg)) return false;
+  if (tg === 'INPUT' && !NOT_TYPING.has(String(type).toLowerCase())) return false;
+  return true;
+};
