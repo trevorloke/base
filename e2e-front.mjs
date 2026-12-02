@@ -1,0 +1,547 @@
+// The public website (apps/front/index.html, https://base.win) in a real
+// browser. The page is one static file; this suite serves it as a static
+// host does and answers for the two outside addresses it names: the demo
+// in the frame (a stand-in page that says "a click" the way the app does,
+// web/src/demoframe.js) and the booking page. Nothing else is asked for.
+//
+//   1. At 1440, 1024, 900, 820, 720, 390 and 320 wide, light and dark, with
+//      reduced motion on and off: no sideways scroll, no page error, nothing
+//      overlapping or cut off, the top bar on one row.
+//   2. One h1, "Campaigns win here". Every "Book a call" opens the booking
+//      page in a new tab that cannot reach back; the address is a mail link;
+//      no price, and no line about which build this is.
+//   3. Wide screens load the demo in the frame. Phones and touch screens
+//      do not load it at all: one "Try the demo" button opens it instead.
+//   4. The invitation to book a call, over the demo. The page cannot see
+//      inside the frame, so it goes by the demo's own click count (from the
+//      demo's address only) and by how long the pointer rests over the
+//      frame: after 3 clicks and 45 seconds, or 60 seconds over the frame;
+//      only time in front counts; once a visit; never on a phone; it does
+//      not take focus; Esc, "Not now" and the × close it; pressing any
+//      "Book a call" first means it is never shown; with reduced motion
+//      nothing moves. With the demo out of sight it waits until it is back;
+//      clicks from any window but its own frame are not counted.
+//   5. The tape of words moves only as the page scrolls, and not at all
+//      with reduced motion.
+//   6. A ring round the demo when the keyboard is in it, and in dark mode
+//      the cards on the colour blocks keep their ink shadow.
+//
+// Needs no build and no server of the app's.
+//   PORT=5720 SHOTS=/tmp/front node e2e-front.mjs
+// Time is the browser's own clock, wound forward by the suite, so the 45
+// and 60 seconds take no real time.
+import { launchChromium } from './scripts/e2e-browser.mjs';
+import { createServer } from 'node:http';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('.', import.meta.url));
+const PORT = Number(process.env.PORT) || 5720;
+const SHOTS = process.env.SHOTS || '';
+const AT = `http://127.0.0.1:${PORT}/`;
+const DEMO = 'https://demo.base.win/api/auth/demo';
+const BOOKING = 'https://calendar.app.google/UmrChmWmgmzM3AAf9';
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const results = [];
+const check = (name, ok, extra = '') => {
+  results.push(!!ok);
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra !== '' && !ok ? '  — ' + String(extra).slice(0, 500) : ''}`);
+};
+
+// The page's files, as a static host serves them.
+const server = createServer((req, res) => {
+  const path = new URL(req.url, 'http://x').pathname;
+  const file = `${ROOT}apps/front/${path === '/' ? 'index.html' : path.slice(1)}`;
+  if (!/^\/[\w.-]*$/.test(path) || path.includes('..') || !existsSync(file)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found'); return; }
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(readFileSync(file));
+});
+await new Promise((resolve) => server.listen(PORT, '127.0.0.1', resolve));
+
+// The demo's stand-in: one button, and the app's own way of saying it was
+// clicked (the real one says it to https://base.win only).
+const STAND_IN = `<!doctype html><meta charset="utf-8"><title>stand-in</title>
+<body style="margin:0;font:16px system-ui;background:#fffaf0"><button id="b" style="margin:24px;padding:16px 24px">A button in the demo</button>
+<script>let clicks = 0; document.addEventListener('click', () => { clicks += 1; parent.postMessage({ source: 'base.win-demo', clicks }, '*'); }, true);</script>`;
+
+const browser = await launchChromium();
+
+// One visit: a fresh browser profile at a size, a colour scheme and a
+// motion setting. `asked` is everything the page asked for outside itself.
+const visit = async ({ width = 1440, height = 900, dark = false, still = false, touch = false, clock = true } = {}) => {
+  const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', reducedMotion: still ? 'reduce' : 'no-preference', hasTouch: touch, isMobile: touch });
+  const asked = [];
+  const errors = [];
+  await ctx.route((url) => !url.href.startsWith(AT), (route) => {
+    const url = route.request().url();
+    asked.push(url);
+    if (url === DEMO) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: STAND_IN });
+    if (url === BOOKING) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>booking stand-in</title><p>Booking</p>' });
+    return route.abort();
+  });
+  // The suite's own ear, beside the page's: how many clicks have reached
+  // the page, so a step waits for them instead of guessing how long the
+  // message takes from the frame.
+  await ctx.addInitScript(() => {
+    window.__heard = 0;
+    window.addEventListener('message', (e) => { if (e.data?.source === 'base.win-demo' && e.origin === 'https://demo.base.win') window.__heard += 1; });
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  if (clock) await page.clock.install();
+  await page.goto(AT, { waitUntil: 'load' });
+  return { ctx, page, asked, errors };
+};
+// The clock wound forward. First a real moment, so that what was just done
+// (a click said by the frame, the pointer entering it) has reached the
+// page: the winding itself is one step, and nothing arrives during it.
+const seconds = async (page, n) => { await sleep(250); await page.clock.runFor(n * 1000); };
+const offerShown = (page) => page.evaluate(() => !document.getElementById('call-offer').hidden);
+// A click inside the framed demo, then the pointer and the keyboard back
+// on the page itself, so only the click rule is running.
+const clickInDemo = async (page, n = 1) => {
+  for (let k = 0; k < n; k += 1) {
+    // One click at a time, each waited for until the page has heard it.
+    // Now and then this headless browser drops a click on a frame from
+    // another site; that one is clicked again (a real hand would too).
+    const want = (await page.evaluate(() => window.__heard)) + 1;
+    for (let tries = 0; tries < 3; tries += 1) {
+      await page.frameLocator('#demo-frame').locator('#b').click();
+      // Waited for from here, not in the page: the page's timers are the
+      // suite's wound clock.
+      for (let w = 0; w < 40 && (await page.evaluate(() => window.__heard)) < want; w += 1) await sleep(50);
+      if ((await page.evaluate(() => window.__heard)) >= want) break;
+    }
+  }
+};
+// The pointer is moved in steps, as a hand moves it: a pointer that jumps
+// is not always said to have entered or left the frame.
+const pointerAway = (page) => page.mouse.move(5, 5, { steps: 8 });
+const leaveFrame = async (page) => {
+  await pointerAway(page);
+  await page.evaluate(() => { document.activeElement?.blur(); window.focus(); });
+};
+
+// What overlaps or is cut off, as a list of words (empty: nothing).
+const layoutFaults = (page) => page.evaluate(() => {
+  const faults = [];
+  const seen = (el) => { const r = el.getBoundingClientRect(); return el.offsetParent !== null && r.width > 2 && r.height > 2; };
+  const name = (el) => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ').join('.') : ''}`;
+  const cross = (a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return x.left < y.right - 0.5 && y.left < x.right - 0.5 && x.top < y.bottom - 0.5 && y.top < x.bottom - 0.5; };
+  // Things that sit side by side or one under another, never on each other.
+  for (const sel of ['.bar .wrap > *', '.bar nav li', '.top > *', '.pitch > *', '.pitch .acts > *', '.phonecard > *', '.phonecard .acts > *', '.chrome > *', '.chips > li', '.bento > li', '.two > *', '.cards > li', '.steps > li', '.qs > details', '.qgrid > *', '.final .wrap > *', '.final .acts > *', 'footer .wrap > *', '.offer .acts > *']) {
+    const els = [...document.querySelectorAll(sel)].filter(seen);
+    for (let i = 0; i < els.length; i += 1) for (let j = i + 1; j < els.length; j += 1) {
+      if (cross(els[i], els[j])) faults.push(`${name(els[i])} overlaps ${name(els[j])}`);
+    }
+  }
+  // In a tile: the words and the drawing.
+  for (const tile of document.querySelectorAll('.tile')) {
+    const [words, art] = [tile.querySelector('.in > div'), tile.querySelector('.art')];
+    if (cross(words, art)) faults.push(`${tile.className}: the words overlap the drawing`);
+    const t = tile.getBoundingClientRect(), a = art.getBoundingClientRect();
+    if (a.left < t.left || a.right > t.right || a.bottom > t.bottom) faults.push(`${tile.className}: the drawing leaves the tile`);
+  }
+  // Words that do not fit their own box, and anything past the screen's edge.
+  for (const el of document.querySelectorAll('h1, h2, h3, .btn, .chips li, .addr, .url, summary, .bar nav a, .mark')) {
+    if (seen(el) && el.scrollWidth > el.clientWidth + 1) faults.push(`${name(el)} is cut off (${el.scrollWidth} in ${el.clientWidth})`);
+  }
+  for (const el of document.querySelectorAll('.wrap *')) {
+    if (!seen(el) || el.closest('.tape') || el.closest('svg')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.right > window.innerWidth + 0.5 || r.left < -0.5) faults.push(`${name(el)} runs past the screen's edge`);
+  }
+  return faults;
+});
+
+try {
+  // ── 1. Every width, light and dark, moving and still ──
+  for (const width of [1440, 1024, 900, 820, 720, 390, 320]) {
+    for (const dark of [false, true]) {
+      for (const still of [false, true]) {
+        const phone = width < 720;
+        const { ctx, page, errors } = await visit({ width, height: phone ? 844 : 900, dark, still, touch: phone });
+        const where = `${width} wide, ${dark ? 'dark' : 'light'}, ${still ? 'reduced motion' : 'motion'}`;
+        const fold = await page.evaluate(() => ({ wide: document.documentElement.scrollWidth, screen: window.innerWidth }));
+        const faults = await layoutFaults(page);
+        // The whole page, a screen at a time, as a visitor scrolling sees it.
+        const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+        let sideways = fold.wide > fold.screen;
+        for (let y = 0; y < tall; y += 700) {
+          await page.evaluate((to) => window.scrollTo(0, to), y);
+          await sleep(30);
+          sideways ||= await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth || window.scrollX !== 0);
+        }
+        faults.push(...(await layoutFaults(page)).filter((f) => !faults.includes(f)));
+        await page.evaluate(() => window.scrollTo(0, 0));
+        check(`${where}: no sideways scroll`, !sideways, `${fold.wide} in ${fold.screen}`);
+        check(`${where}: nothing overlaps, is cut off or leaves the screen`, faults.length === 0, faults.join(' | '));
+        const bar = await page.evaluate(() => {
+          const kids = [...document.querySelectorAll('.bar .wrap > *')].filter((el) => el.offsetParent !== null).map((el) => el.getBoundingClientRect());
+          const mid = kids.map((r) => (r.top + r.bottom) / 2);
+          return { height: document.querySelector('.bar').getBoundingClientRect().height, rows: Math.max(...mid) - Math.min(...mid) };
+        });
+        check(`${where}: the top bar is one row`, bar.height <= 76 && bar.rows < 6, JSON.stringify(bar));
+        if (dark) {
+          // The bar's button is seen on the dark bar: its fill is far from the bar's.
+          const lum = await page.evaluate(() => {
+            const l = (el) => { const [r, g, b] = getComputedStyle(el).backgroundColor.match(/\d+/g).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+            return [l(document.querySelector('.bar .btn')), l(document.querySelector('.bar'))];
+          });
+          check(`${where}: the bar's Book a call stands out from the bar`, lum[0] - lum[1] > 0.5, lum.join(' on '));
+        }
+        check(`${where}: no page error`, errors.length === 0, errors.join(' | '));
+        if (SHOTS && !still) {
+          await page.screenshot({ path: `${SHOTS}/fold-${width}-${dark ? 'dark' : 'light'}.png` });
+          if (width === 1440 || width === 390) await page.screenshot({ path: `${SHOTS}/full-${width}-${dark ? 'dark' : 'light'}.png`, fullPage: true });
+        }
+        await ctx.close();
+      }
+    }
+  }
+
+  // ── 2. What the page says and where its links go ──
+  {
+    const { ctx, page, asked } = await visit();
+    const says = await page.evaluate(() => ({
+      h1: [...document.querySelectorAll('h1')].map((h) => h.textContent.replace(/\s+/g, ' ').trim()),
+      book: [...document.querySelectorAll('a')].filter((a) => /book a call/i.test(a.textContent)).map((a) => `${a.href} ${a.target} ${a.rel}`),
+      mail: [...document.querySelectorAll('a')].filter((a) => /@/.test(a.textContent)).map((a) => `${a.getAttribute('href')} ${a.textContent.trim()}`),
+      text: document.body.innerText,
+      scripts: [...document.scripts].filter((s) => s.src).length,
+      sheets: document.querySelectorAll('link[rel~="stylesheet"]').length,
+    }));
+    check('one h1: Campaigns win here', says.h1.length === 1 && says.h1[0] === 'Campaigns win here', says.h1.join(' | '));
+    check('every Book a call is the booking page, in a new tab that cannot reach back', says.book.length >= 4 && says.book.every((b) => b === `${BOOKING} _blank noopener noreferrer`), says.book.join(' | '));
+    check('the address is a mail link, shown as itself', says.mail.length >= 2 && says.mail.every((m) => m === 'mailto:go@base.win go@base.win'), says.mail.join(' | '));
+    check('no price on the page: the answer is "We\'ll tell you on the call."', !/[$€£¥]\s?\d|\bpric|\bfree\b|per month|\bfees?\b/i.test(says.text) && (await page.evaluate(() => [...document.querySelectorAll('details')].find((d) => /cost/i.test(d.querySelector('summary').textContent)).querySelector('p').textContent)) === 'We\'ll tell you on the call.');
+    check('no line about which build this is, and no date', !/version|what changed|updated|release|\bbuild \d|\b20\d\d-\d\d/i.test(says.text));
+    check('no script or style sheet from anywhere else', says.scripts === 0 && says.sheets === 0);
+    // The frame at work.
+    await page.frameLocator('#demo-frame').locator('#b').waitFor();
+    check('a wide screen loads the demo in the frame, and asks for nothing else', asked.length === 1 && asked[0] === DEMO, asked.join(' | '));
+    const frame = await page.evaluate(() => { const r = document.getElementById('demo-frame').getBoundingClientRect(); return { h: r.height, title: document.getElementById('demo-frame').title }; });
+    check('the frame has a title and a height kept for it', frame.title.length > 10 && frame.h >= 480, JSON.stringify(frame));
+    // Book a call: a new tab, with no way back to this page.
+    const [tab] = await Promise.all([ctx.waitForEvent('page'), page.locator('.hero .pitch a[data-book]').click()]);
+    await tab.waitForLoadState();
+    check('Book a call opens the booking page in a new tab', tab.url() === BOOKING && (await tab.evaluate(() => window.opener === null)), tab.url());
+    await tab.close();
+    // Try the demo: down to the frame, and the keyboard with it.
+    await page.locator('.final a.wide-only').click();
+    await sleep(1500);
+    const at = await page.evaluate(() => ({ id: document.activeElement.id, top: document.getElementById('demo').getBoundingClientRect().top }));
+    check('Try the demo goes to the demo and takes the keyboard there', at.id === 'demo' && at.top >= 0 && at.top < 400, JSON.stringify(at));
+    // A whole tile is the link.
+    await page.evaluate(() => { history.replaceState(null, '', location.pathname); document.getElementById('can').scrollIntoView(); });
+    await sleep(1500);
+    const tile = page.locator('.tile.t5');
+    await tile.scrollIntoViewIfNeeded();
+    await sleep(600);
+    const box = await tile.boundingBox();
+    await page.mouse.click(box.x + box.width - 30, box.y + box.height - 20);
+    await sleep(100);
+    check('a tile is a link anywhere on it', (await page.evaluate(() => location.hash)) === '#demo');
+    await ctx.close();
+  }
+
+  // ── 3. Phones and touch screens: no frame ──
+  for (const [what, opts] of [['a phone (390 wide)', { width: 390, height: 844, touch: true }], ['a small phone (320 wide)', { width: 320, height: 640, touch: true }], ['a wide touch screen', { width: 1024, height: 768, touch: true }]]) {
+    const { ctx, page, asked } = await visit(opts);
+    const says = await page.evaluate(() => {
+      const seen = (el) => el.offsetParent !== null;
+      return {
+        frame: seen(document.getElementById('demo-frame')),
+        tryInHero: [...document.querySelectorAll('.hero a')].filter((a) => seen(a) && a.textContent.trim() === 'Try the demo').map((a) => a.href),
+        tryAll: [...document.querySelectorAll('a')].filter((a) => seen(a) && /^(Try|Open) the demo$/.test(a.textContent.trim())).map((a) => a.getAttribute('href')),
+        bookInHero: [...document.querySelectorAll('.hero a[data-book]')].filter(seen).length,
+        small: [...document.querySelectorAll('a, button, summary')].filter(seen).filter((el) => { const r = el.getBoundingClientRect(); return r.height < 44 && !el.closest('p') && !el.closest('.tile'); }).map((el) => el.textContent.trim().slice(0, 30)),
+      };
+    });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await sleep(150);
+    await seconds(page, 300);
+    check(`${what}: the frame is not shown and the demo is not loaded`, !says.frame && asked.length === 0, asked.join(' | '));
+    check(`${what}: one Try the demo in the first block, and it opens the demo`, says.tryInHero.length === 1 && says.tryInHero[0] === DEMO && says.bookInHero === 1, JSON.stringify(says));
+    check(`${what}: every Try the demo opens the demo itself`, says.tryAll.length >= 3 && says.tryAll.every((h) => h === DEMO), says.tryAll.join(' | '));
+    check(`${what}: every button is 44 px tall or more`, says.small.length === 0, says.small.join(' | '));
+    check(`${what}: no invitation, however long the visit`, !(await offerShown(page)));
+    await ctx.close();
+  }
+
+  // ── 4. The invitation over the demo ──
+  {
+    // After 3 clicks and 45 seconds.
+    const { ctx, page, errors } = await visit();
+    await page.frameLocator('#demo-frame').locator('#b').waitFor();
+    check('not shown as the page opens', !(await offerShown(page)));
+    await page.mouse.move(700, 300); // over the headline, not the frame
+    await seconds(page, 200);
+    await pointerAway(page);
+    await page.mouse.wheel(0, 1200);
+    await seconds(page, 100);
+    check('not shown for reading or scrolling the page, however long', !(await offerShown(page)));
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await sleep(1200);
+    await clickInDemo(page, 2);
+    await leaveFrame(page);
+    await seconds(page, 50);
+    check('two clicks in the demo are not enough', !(await offerShown(page)));
+    await clickInDemo(page, 1);
+    // The keyboard is in the demo; the pointer goes elsewhere.
+    await pointerAway(page);
+    await seconds(page, 1);
+    const shown = await page.evaluate(() => {
+      const o = document.getElementById('call-offer').getBoundingClientRect(), f = document.getElementById('demo-frame').getBoundingClientRect();
+      const acts = [...document.querySelectorAll('#call-offer .acts > *')].map((el) => el.getBoundingClientRect());
+      return {
+        open: !document.getElementById('call-offer').hidden,
+        focus: document.activeElement.id || document.activeElement.tagName,
+        status: document.getElementById('status').textContent,
+        inFrame: o.left >= f.left && o.right <= f.right && o.bottom <= f.bottom && o.top >= f.top + 96,
+        height: o.height, frame: f.height, width: o.width,
+        oneRow: Math.abs(acts[0].top - acts[1].top) < 2,
+        small: [...document.querySelectorAll('#call-offer a, #call-offer button')].filter((el) => { const r = el.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).length,
+        role: document.getElementById('call-offer').getAttribute('role') + ' ' + document.getElementById('call-offer').getAttribute('aria-modal'),
+      };
+    });
+    check('shown after the third click, once 45 seconds have passed since the first', shown.open);
+    check('it does not take focus: the keyboard stays in the demo', shown.focus === 'demo-frame', shown.focus);
+    check('it is said once, politely, to a screen reader', /^Want to see it with your own campaign\? Book a call\./.test(shown.status), shown.status);
+    check('it sits in the lower corner of the frame, clear of the demo\'s own top bar', shown.inFrame, JSON.stringify(shown));
+    check('it is small: 360 px wide at most, 40% of the frame\'s height at most, its two buttons on one row', shown.width <= 360 && shown.height <= shown.frame * 0.4 && shown.height <= 200 && shown.oneRow, JSON.stringify(shown));
+    check('its buttons are 44 px or more each way; it is a dialog that does not block the page', shown.small === 0 && shown.role === 'dialog false', JSON.stringify(shown));
+    check('with motion on it rises once', (await page.evaluate(() => { const c = getComputedStyle(document.getElementById('call-offer')); return `${c.animationName} ${c.animationIterationCount}`; })) === 'rise 1');
+    if (SHOTS) { await page.evaluate(() => document.querySelector('.demo').scrollIntoView({ block: 'end', behavior: 'instant' })); await sleep(200); await page.screenshot({ path: `${SHOTS}/popup-light.png` }); await page.locator('.demo').screenshot({ path: `${SHOTS}/popup-light-close.png` }); }
+    // Tab from the frame reaches Book a call first, then Not now, then Close.
+    await page.evaluate(() => document.getElementById('demo-frame').focus());
+    const order = [];
+    for (let k = 0; k < 6 && order.length < 3; k += 1) {
+      await page.keyboard.press('Tab');
+      const on = await page.evaluate(() => (document.activeElement.id === 'demo-frame' ? '' : (document.activeElement.id || document.activeElement.textContent.trim().slice(0, 11))));
+      if (on) order.push(on);
+    }
+    check('Tab from the demo: Book a call, Not now, Close', order.join(' > ') === 'Book a call > offer-no > offer-x', order.join(' > '));
+    await page.keyboard.press('Escape');
+    const after = await page.evaluate(() => ({ open: !document.getElementById('call-offer').hidden, focus: document.activeElement.id, status: document.getElementById('status').textContent }));
+    check('Esc closes it, hands the keyboard back to the demo and empties the spoken line', !after.open && after.focus === 'demo-frame' && after.status === '', JSON.stringify(after));
+    await clickInDemo(page, 4);
+    await seconds(page, 400);
+    check('once closed it does not come back in the visit', !(await offerShown(page)));
+    await page.reload({ waitUntil: 'load' });
+    await page.frameLocator('#demo-frame').locator('#b').waitFor();
+    await clickInDemo(page, 4);
+    await seconds(page, 400);
+    check('nor after a reload', !(await offerShown(page)));
+    check('no page error with the invitation', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+  for (const [what, press] of [['Not now', '#offer-no'], ['the ×', '#offer-x']]) {
+    const { ctx, page } = await visit({ dark: true });
+    await page.frameLocator('#demo-frame').locator('#b').waitFor();
+    await clickInDemo(page, 3);
+    await leaveFrame(page);
+    await seconds(page, 40);
+    const early = await offerShown(page);
+    await seconds(page, 6);
+    check(`three clicks: not at 40 seconds, shown by 46 (${what})`, !early && (await offerShown(page)), `at 40: ${early}; ${await page.evaluate(() => [document.hidden, document.activeElement.tagName, sessionStorage.getItem('bw-call-offer')].join())}`);
+    if (SHOTS && press === '#offer-no') { await page.evaluate(() => document.querySelector('.demo').scrollIntoView({ block: 'end', behavior: 'instant' })); await sleep(200); await page.screenshot({ path: `${SHOTS}/popup-dark.png` }); }
+    await page.locator(press).click();
+    check(`${what} closes it`, !(await offerShown(page)));
+    await seconds(page, 400);
+    check(`and it stays closed (${what})`, !(await offerShown(page)));
+    await ctx.close();
+  }
+  {
+    // Its own Book a call: the booking page, and the invitation goes.
+    const { ctx, page } = await visit();
+    await page.frameLocator('#demo-frame').locator('#b').waitFor();
+    await clickInDemo(page, 3);
+    await seconds(page, 46);
+    const [tab] = await Promise.all([ctx.waitForEvent('page'), page.locator('#call-offer a[data-book]').click()]);
+    check('the invitation\'s Book a call opens the booking page and closes the invitation', tab.url() === BOOKING && !(await offerShown(page)), tab.url());
+    await ctx.close();
+  }
+  {
+    // 60 seconds over the frame, with no click heard (an older demo, or a
+    // copy of this page at another address, which the demo does not tell).
+    // This headless browser does not always tell the page that the pointer
+    // crossed into a frame from another site (a real one does), so the
+    // suite says it the way the browser would: pointerenter and
+    // pointerleave on the frame.
+    const { ctx, page } = await visit();
+    await page.frameLocator('#demo-frame').locator('#b').waitFor();
+    const pointerOverFrame = (p) => p.evaluate(() => document.getElementById('demo-frame').dispatchEvent(new PointerEvent('pointerenter')));
+    const pointerAway = (p) => p.evaluate(() => document.getElementById('demo-frame').dispatchEvent(new PointerEvent('pointerleave')));
+    await pointerOverFrame(page);
+    await seconds(page, 30);
+    await pointerAway(page);
+    await seconds(page, 300);
+    check('the pointer over the frame for 30 seconds, then away: not shown', !(await offerShown(page)));
+    await pointerOverFrame(page);
+    await seconds(page, 25);
+    const early = await offerShown(page);
+    await seconds(page, 6);
+    check('the pointer over the frame for 60 seconds in all: shown', !early && (await offerShown(page)));
+    // The frame scrolled out of sight closes it.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForFunction(() => document.getElementById('call-offer').hidden, null, { timeout: 5000 }).catch(() => {});
+    check('it closes when the frame is scrolled out of sight', !(await offerShown(page)));
+    await ctx.close();
+  }
+  {
+    // One click, then the keyboard stays in the demo for a minute: the
+    // page can see that its frame holds the focus.
+    const { ctx, page } = await visit();
+    await page.frameLocator('#demo-frame').locator('#b').waitFor();
+    await clickInDemo(page, 1);
+    await pointerAway(page);
+    await seconds(page, 50);
+    const early = await offerShown(page);
+    await seconds(page, 12);
+    check('one click, then the keyboard in the demo for 60 seconds: shown', !early && (await offerShown(page)), `at 50: ${early}`);
+    await ctx.close();
+  }
+  {
+    // Words from anywhere but the demo's address are not heard.
+    const { ctx, page } = await visit();
+    await page.frameLocator('#demo-frame').locator('#b').waitFor();
+    await page.evaluate(() => { for (let k = 1; k < 9; k += 1) window.postMessage({ source: 'base.win-demo', clicks: k }, '*'); });
+    await seconds(page, 300);
+    check('a "click" said from another address is not heard', !(await offerShown(page)));
+    // Time with the page behind another tab does not count.
+    await clickInDemo(page, 3);
+    await leaveFrame(page);
+    await page.evaluate(() => Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }));
+    await seconds(page, 300);
+    check('time with the page behind another tab does not count', !(await offerShown(page)));
+    await page.evaluate(() => { delete document.hidden; });
+    await seconds(page, 46);
+    check('and counts again once it is in front', await offerShown(page));
+    await ctx.close();
+  }
+  {
+    // The demo scrolled out of sight when the time comes: the invitation
+    // waits for it, unspent and unsaid, and shows once it is back.
+    const { ctx, page } = await visit();
+    await page.frameLocator('#demo-frame').locator('#b').waitFor();
+    await clickInDemo(page, 3);
+    await leaveFrame(page);
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await sleep(600);
+    await seconds(page, 120);
+    const away = await page.evaluate(() => ({ open: !document.getElementById('call-offer').hidden, spent: sessionStorage.getItem('bw-call-offer'), said: document.getElementById('status').textContent }));
+    check('with the demo out of sight it waits: not shown, not spent, not said', !away.open && away.spent === null && away.said === '', JSON.stringify(away));
+    await page.evaluate(() => document.querySelector('.demo').scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await sleep(600);
+    await seconds(page, 1);
+    check('and it shows once the demo is back in sight', await offerShown(page));
+    await ctx.close();
+  }
+  {
+    // Clicks said by another demo window, not this page's own frame, are
+    // not counted.
+    const { ctx, page } = await visit();
+    await page.frameLocator('#demo-frame').locator('#b').waitFor();
+    await page.evaluate((src) => { const f = document.createElement('iframe'); f.id = 'other'; f.src = src; f.style.cssText = 'position:fixed;left:0;top:0;width:320px;height:120px;z-index:99'; document.body.append(f); }, DEMO);
+    const other = page.frameLocator('#other').locator('#b');
+    await other.waitFor();
+    for (let k = 0; k < 3; k += 1) {
+      const want = (await page.evaluate(() => window.__heard)) + 1;
+      for (let tries = 0; tries < 3 && (await page.evaluate(() => window.__heard)) < want; tries += 1) {
+        await other.click();
+        for (let w = 0; w < 40 && (await page.evaluate(() => window.__heard)) < want; w += 1) await sleep(50);
+      }
+    }
+    const heard = await page.evaluate(() => window.__heard);
+    await leaveFrame(page);
+    await page.evaluate(() => document.getElementById('other').remove());
+    await seconds(page, 120);
+    check('clicks from another demo window are not counted', heard >= 3 && !(await offerShown(page)), `heard ${heard}`);
+    await ctx.close();
+  }
+  {
+    // The keyboard in the demo frame shows a ring round the demo, as every
+    // other stop on the page has one.
+    const { ctx, page } = await visit();
+    await page.frameLocator('#demo-frame').locator('#b').waitFor();
+    const ring = () => page.evaluate(() => { const c = getComputedStyle(document.querySelector('.demo')); return `${c.outlineStyle} ${c.outlineWidth}`; });
+    const before = await ring();
+    await page.evaluate(() => document.querySelector('.chrome a[target]').focus());
+    await page.keyboard.press('Tab');
+    await seconds(page, 0.5);
+    const at = await page.evaluate(() => document.activeElement.id);
+    const during = await ring();
+    await page.keyboard.press('Shift+Tab');
+    await seconds(page, 0.5);
+    const after = await ring();
+    check('Tab into the demo: a ring round it, none before and none after', at === 'demo-frame' && before.startsWith('none') && during === 'solid 3px' && after.startsWith('none'), `${at}: ${before}, then ${during}, then ${after}`);
+    await ctx.close();
+  }
+  {
+    // Dark: the cards on the colour blocks keep their ink shadow, as in light.
+    const { ctx, page } = await visit({ dark: true });
+    const drops = await page.evaluate(() => [...document.querySelectorAll('.block .tile, .block .who')].map((el) => getComputedStyle(el).boxShadow));
+    check('dark: the cards on the colour blocks cast an ink shadow', drops.length >= 9 && drops.every((d) => d.startsWith('rgb(27, 24, 56)')), [...new Set(drops)].join(' | '));
+    await ctx.close();
+  }
+  {
+    // Book a call pressed first: never asked.
+    const { ctx, page } = await visit();
+    await page.frameLocator('#demo-frame').locator('#b').waitFor();
+    const [tab] = await Promise.all([ctx.waitForEvent('page'), page.locator('.bar a[data-book]').click()]);
+    await tab.close();
+    await clickInDemo(page, 5);
+    await seconds(page, 400);
+    check('someone who already pressed Book a call is never asked', !(await offerShown(page)));
+    await ctx.close();
+  }
+  {
+    // Reduced motion: it is simply there, and gone.
+    const { ctx, page } = await visit({ still: true });
+    await page.frameLocator('#demo-frame').locator('#b').waitFor();
+    await clickInDemo(page, 3);
+    await seconds(page, 46);
+    const moving = await page.evaluate(() => ({ open: !document.getElementById('call-offer').hidden, running: document.getAnimations().length, name: getComputedStyle(document.getElementById('call-offer')).animationName, smooth: getComputedStyle(document.documentElement).scrollBehavior }));
+    check('with reduced motion it appears with no animation, and nothing on the page moves', moving.open && moving.running === 0 && moving.smooth === 'auto' && moving.name === 'none', JSON.stringify(moving));
+    await ctx.close();
+  }
+
+  // ── 5. The tape ──
+  {
+    const tapeAt = (page) => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.tape p')).transform).m41);
+    const { ctx, page } = await visit({ clock: false });
+    const hidden = await page.evaluate(() => document.querySelector('.tape').getAttribute('aria-hidden') === 'true' && document.querySelector('.tape').getBoundingClientRect().height > 30);
+    check('the tape is on the page and kept from screen readers', hidden);
+    if (await page.evaluate(() => CSS.supports('animation-timeline: scroll()'))) {
+      const a = await tapeAt(page);
+      await sleep(600);
+      const b = await tapeAt(page);
+      await page.evaluate(() => window.scrollTo(0, 900));
+      await sleep(300);
+      const c = await tapeAt(page);
+      await sleep(600);
+      const d = await tapeAt(page);
+      check('the tape stays still while the page is still, and moves as it scrolls', a === b && c < b - 5 && c === d, [a, b, c, d].join(', '));
+    } else console.log('INFO  this browser has no scroll-driven animation: the tape stays still');
+    await ctx.close();
+    const quiet = await visit({ still: true, clock: false });
+    const a = await tapeAt(quiet.page);
+    await quiet.page.evaluate(() => window.scrollTo(0, 900));
+    await sleep(300);
+    check('with reduced motion the tape never moves', a === 0 && (await tapeAt(quiet.page)) === 0);
+    await quiet.ctx.close();
+  }
+} catch (err) {
+  check(`the suite ran to its end (${err.message.split('\n')[0]})`, false);
+  console.log(err.stack);
+} finally {
+  await browser.close();
+  server.close();
+}
+
+const failed = results.filter((ok) => !ok).length;
+console.log(`\n${results.length - failed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

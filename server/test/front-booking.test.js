@@ -1,0 +1,100 @@
+// The front page (apps/front/index.html, https://base.win) asks a visitor
+// to do one of three things, in the same words everywhere: Book a call,
+// Try the demo, or write to go@base.win.
+//   · Every "Book a call" is the owner's booking page, on Google's
+//     calendar, in a new tab that cannot reach back to the page.
+//   · The address is a mail link and is shown as itself.
+//   · No price of any kind: the answer is "We'll tell you on the call."
+//   · One h1, "Campaigns win here".
+//   · Nothing is loaded from anywhere else; the only outside addresses are
+//     the demo, the booking page and base.win itself.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const FRONT = fileURLToPath(new URL('../../apps/front/', import.meta.url));
+const page = readFileSync(`${FRONT}index.html`, 'utf8');
+const BOOKING = 'https://calendar.app.google/UmrChmWmgmzM3AAf9';
+
+const links = (html) => [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => ({
+  attrs: m[1],
+  href: m[1].match(/\bhref="([^"]*)"/)?.[1],
+  target: m[1].match(/\btarget="([^"]*)"/)?.[1],
+  rel: m[1].match(/\brel="([^"]*)"/)?.[1] ?? '',
+  text: m[2].replace(/<span class="sr">[\s\S]*?<\/span>/g, '').replace(/<[^>]*>/g, '').replace(/&#?\w+;/g, '').trim(),
+}));
+// The words a visitor reads: no style, no script, no tags.
+const words = (html) => html.replace(/<head>[\s\S]*?<\/head>/, '').replace(/<script>[\s\S]*?<\/script>/g, '').replace(/<[^>]*>/g, ' ').replace(/&#39;|&rsquo;/g, '\'').replace(/\s+/g, ' ');
+
+test('every Book a call opens the booking page in a new tab that cannot reach back', () => {
+  const book = links(page).filter((a) => /^book a call/i.test(a.text));
+  assert.ok(book.length >= 4, `Book a call in the bar, the first block, the invitation and the last block (${book.length})`);
+  for (const a of book) {
+    assert.equal(a.href, BOOKING, a.attrs);
+    assert.equal(a.target, '_blank', a.attrs);
+    assert.ok(a.rel.split(/\s+/).includes('noopener'), a.attrs);
+    assert.match(a.attrs, /\bdata-book\b/, 'the page’s script knows it was pressed');
+  }
+  const url = new URL(BOOKING);
+  assert.equal(url.protocol, 'https:');
+  assert.ok(['calendar.app.google', 'calendar.google.com'].includes(url.host), url.host);
+  assert.equal(url.search, '', 'no tracking on the link');
+  assert.doesNotMatch(page, /BOOKING_URL/, 'no placeholder left');
+});
+
+test('the booking page is named nowhere but on Book a call', () => {
+  for (const a of links(page).filter((l) => l.href === BOOKING)) assert.match(a.text, /^Book a call$/, a.attrs);
+});
+
+test('go@base.win is a mail link wherever it is shown, and it is shown as itself', () => {
+  const mail = links(page).filter((a) => /@/.test(a.text) || /^mailto:/.test(a.href ?? ''));
+  assert.ok(mail.length >= 2, 'in the questions and the last block');
+  for (const a of mail) {
+    assert.equal(a.href, 'mailto:go@base.win', a.attrs);
+    assert.equal(a.text, 'go@base.win', a.attrs);
+  }
+  const shown = [...words(page).matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)].map((m) => m[0]);
+  assert.deepEqual([...new Set(shown)], ['go@base.win'], 'no other address');
+});
+
+test('no price of any kind; what it costs is for the call', () => {
+  const text = words(page);
+  for (const [what, re] of [
+    ['a currency and an amount', /[$€£¥]\s?\d|\d\s?(?:\$|€|£|CAD|USD|EUR|GBP)\b|\b(?:CAD|USD|EUR|GBP)\s?\d/i],
+    ['a price word', /\bpric(?:e|es|ing)\b|\bper (?:month|year|user|seat)\b|\/\s?(?:mo|month|yr|year)\b|\bfree\b|\bdiscount|\btrial\b|\bfees?\b|\bplans?\b/i],
+    ['a starting price', /\bfrom \d|\bstarting at\b/i],
+  ]) assert.doesNotMatch(text, re, `the page names ${what}`);
+  const cost = /<details><summary>What does it cost\?<\/summary><p>([^<]*)<\/p><\/details>/.exec(page)?.[1];
+  assert.equal(cost, 'We\'ll tell you on the call.');
+});
+
+test('one h1, and it reads Campaigns win here', () => {
+  const h1 = [...page.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => m[1].replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim());
+  assert.deepEqual(h1, ['Campaigns win here']);
+});
+
+test('nothing is loaded from anywhere else; the only outside addresses are the demo, the booking page and base.win', () => {
+  assert.doesNotMatch(page, /<script\b[^>]*\bsrc=/i, 'no outside script');
+  assert.doesNotMatch(page, /<link\b[^>]*\brel="stylesheet"/i, 'no style sheet');
+  assert.doesNotMatch(page, /<img\b|@import|url\(\s*['"]?(?:https?:)?\/\//i, 'no picture or font from elsewhere');
+  assert.doesNotMatch(page, /<(?:video|audio|source|object|embed|track|picture)\b/i, 'no media or plug-in');
+  assert.doesNotMatch(page, /\bsrcset=/i, 'no picture sets');
+  // Anything the browser fetches by itself: a src, or a link's href (icon,
+  // preconnect, preload...). Only the one demo frame points off the page.
+  const fetched = [
+    ...[...page.matchAll(/<(\w+)\b[^>]*\bsrc="([^"]*)"/gi)].map((m) => `${m[1].toLowerCase()} ${m[2]}`),
+    ...[...page.matchAll(/<link\b[^>]*\bhref="([^"]*)"/gi)].map((m) => `link ${m[1]}`),
+  ].filter((f) => /^\w+ (?:[a-z][\w+.-]*:|\/\/)/i.test(f) && !/^\w+ data:/i.test(f));
+  assert.deepEqual(fetched, ['iframe https://demo.base.win/api/auth/demo'], 'only the demo frame is loaded from elsewhere');
+  // Every address on the page, with or without its https:.
+  const hosts = new Set([...page.matchAll(/(?:https?:)?\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi)].map((m) => m[1].toLowerCase()));
+  assert.deepEqual([...hosts].sort(), ['base.win', 'calendar.app.google', 'demo.base.win'].filter((h) => hosts.has(h)).sort());
+  for (const a of links(page).filter((l) => /^https?:/.test(l.href ?? '') && l.target === '_blank')) {
+    assert.ok(a.rel.split(/\s+/).includes('noopener'), a.attrs);
+  }
+});
+
+test('the page names no client, no count of users and no testimonial', () => {
+  assert.doesNotMatch(words(page), /imagine surrey|\btrusted by\b|\bcustomers?\b|\bclients? (?:say|love)|\d[\d,]*\+? (?:campaigns|teams|users|organizations|doors)/i);
+});
