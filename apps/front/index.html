@@ -50,7 +50,7 @@ svg{display:block}
 .phone-only{display:none!important}
 
 /* colour blocks: each one overlaps the block before it */
-.block{--fg:var(--ink);--edge:var(--ink);color:var(--ink);
+.block{--fg:var(--ink);--edge:var(--ink);--drop:6px 6px 0 var(--ink);color:var(--ink);
   border-top:var(--line) solid var(--ink);border-radius:36px 36px 0 0;margin-top:-34px;position:relative;
   padding:clamp(56px,8vw,112px) 0 clamp(88px,10vw,144px)}
 .plain{background:var(--ground);border-top:var(--line) solid var(--edge);border-radius:36px 36px 0 0;margin-top:-34px;position:relative;
@@ -94,6 +94,7 @@ h1>span{display:block}
 .addr{font:700 15px/1 var(--mono);background:var(--card);border:2px solid var(--ink);border-radius:999px;padding:7px 14px;margin-right:auto}
 .chrome a{font-weight:700;font-size:16px;display:inline-flex;align-items:center;min-height:44px;white-space:nowrap}
 .chrome .past:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.demo.kb{outline:3px solid var(--fg);outline-offset:4px}
 .demo iframe{display:block;width:100%;height:min(640px,max(480px,100vh - 170px));border:0;border-radius:0 0 17px 17px;background:var(--paper)}
 .under{margin-top:18px;font-weight:600}
 .under:focus{outline:0}
@@ -516,10 +517,11 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 
   // Phones and touch screens show no frame, so no invitation either.
   const noFrame = () => matchMedia('(max-width:719px),(pointer:coarse)').matches;
 
-  let clicks = 0, sinceClick = 0, pointerOver = false, over = 0, cameFrom = null;
+  let clicks = 0, sinceClick = 0, pointerOver = false, over = 0, cameFrom = null, inView = true;
 
   const show = () => {
-    if (made || noFrame() || !frame.offsetParent) return;
+    // Out of sight it waits, unspent, until the demo is back in view.
+    if (made || !inView || noFrame() || !frame.offsetParent) return;
     markMade();
     offer.hidden = false; // it does not take focus: the visitor is using the demo
     status.textContent = 'Want to see it with your own campaign? Book a call. The offer is after the demo.';
@@ -532,14 +534,22 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 
     if (inside) (cameFrom && cameFrom.isConnected ? cameFrom : frame).focus();
   };
 
+  // A ring round the demo while the keyboard is in it (the frame's own
+  // :focus is not reliable from this side of it).
+  const ring = () => frame.parentElement.classList.toggle('kb', document.activeElement === frame);
+  window.addEventListener('blur', ring);
+  window.addEventListener('focus', ring);
+  document.addEventListener('focusin', ring);
+
   setInterval(() => {
+    ring();
     if (made || document.hidden) return;
     if (clicks) sinceClick += 0.25;
     if (pointerOver || document.activeElement === frame) over += 0.25;
     if ((clicks >= CLICKS && sinceClick >= SECONDS_AFTER_CLICK) || over >= SECONDS_OVER) show();
   }, 250);
 
-  window.addEventListener('message', (e) => { if (e.origin === DEMO_ORIGIN && e.data?.source === 'base.win-demo') clicks += 1; });
+  window.addEventListener('message', (e) => { if (e.origin === DEMO_ORIGIN && e.source === frame.contentWindow && e.data?.source === 'base.win-demo') clicks += 1; });
   frame.addEventListener('pointerenter', () => { pointerOver = true; });
   frame.addEventListener('pointerleave', () => { pointerOver = false; });
 
@@ -550,7 +560,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 
   // Anyone who presses Book a call, anywhere on the page, is not asked again.
   document.addEventListener('click', (e) => { if (e.target.closest?.('[data-book]')) { markMade(); close(); } });
   window.addEventListener('beforeprint', close);
-  if ('IntersectionObserver' in window) new IntersectionObserver((seen) => { if (!seen[0].isIntersecting) close(); }).observe(frame);
+  if ('IntersectionObserver' in window) new IntersectionObserver((seen) => { inView = seen[0].isIntersecting; if (!inView) close(); }).observe(frame);
 })();
 </script>
 

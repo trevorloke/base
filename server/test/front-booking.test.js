@@ -77,8 +77,18 @@ test('one h1, and it reads Campaigns win here', () => {
 test('nothing is loaded from anywhere else; the only outside addresses are the demo, the booking page and base.win', () => {
   assert.doesNotMatch(page, /<script\b[^>]*\bsrc=/i, 'no outside script');
   assert.doesNotMatch(page, /<link\b[^>]*\brel="stylesheet"/i, 'no style sheet');
-  assert.doesNotMatch(page, /<img\b|@import|url\(\s*['"]?https?:/i, 'no picture or font from elsewhere');
-  const hosts = new Set([...page.matchAll(/https?:\/\/[^\s"'<>)]+/g)].map((m) => new URL(m[0]).host));
+  assert.doesNotMatch(page, /<img\b|@import|url\(\s*['"]?(?:https?:)?\/\//i, 'no picture or font from elsewhere');
+  assert.doesNotMatch(page, /<(?:video|audio|source|object|embed|track|picture)\b/i, 'no media or plug-in');
+  assert.doesNotMatch(page, /\bsrcset=/i, 'no picture sets');
+  // Anything the browser fetches by itself: a src, or a link's href (icon,
+  // preconnect, preload...). Only the one demo frame points off the page.
+  const fetched = [
+    ...[...page.matchAll(/<(\w+)\b[^>]*\bsrc="([^"]*)"/gi)].map((m) => `${m[1].toLowerCase()} ${m[2]}`),
+    ...[...page.matchAll(/<link\b[^>]*\bhref="([^"]*)"/gi)].map((m) => `link ${m[1]}`),
+  ].filter((f) => /^\w+ (?:[a-z][\w+.-]*:|\/\/)/i.test(f) && !/^\w+ data:/i.test(f));
+  assert.deepEqual(fetched, ['iframe https://demo.base.win/api/auth/demo'], 'only the demo frame is loaded from elsewhere');
+  // Every address on the page, with or without its https:.
+  const hosts = new Set([...page.matchAll(/(?:https?:)?\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi)].map((m) => m[1].toLowerCase()));
   assert.deepEqual([...hosts].sort(), ['base.win', 'calendar.app.google', 'demo.base.win'].filter((h) => hosts.has(h)).sort());
   for (const a of links(page).filter((l) => /^https?:/.test(l.href ?? '') && l.target === '_blank')) {
     assert.ok(a.rel.split(/\s+/).includes('noopener'), a.attrs);

@@ -19,9 +19,12 @@
 //      only time in front counts; once a visit; never on a phone; it does
 //      not take focus; Esc, "Not now" and the × close it; pressing any
 //      "Book a call" first means it is never shown; with reduced motion
-//      nothing moves.
+//      nothing moves. With the demo out of sight it waits until it is back;
+//      clicks from any window but its own frame are not counted.
 //   5. The tape of words moves only as the page scrolls, and not at all
 //      with reduced motion.
+//   6. A ring round the demo when the keyboard is in it, and in dark mode
+//      the cards on the colour blocks keep their ink shadow.
 //
 // Needs no build and no server of the app's.
 //   PORT=5720 SHOTS=/tmp/front node e2e-front.mjs
@@ -417,6 +420,71 @@ try {
     await page.evaluate(() => { delete document.hidden; });
     await seconds(page, 46);
     check('and counts again once it is in front', await offerShown(page));
+    await ctx.close();
+  }
+  {
+    // The demo scrolled out of sight when the time comes: the invitation
+    // waits for it, unspent and unsaid, and shows once it is back.
+    const { ctx, page } = await visit();
+    await page.frameLocator('#demo-frame').locator('#b').waitFor();
+    await clickInDemo(page, 3);
+    await leaveFrame(page);
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await sleep(600);
+    await seconds(page, 120);
+    const away = await page.evaluate(() => ({ open: !document.getElementById('call-offer').hidden, spent: sessionStorage.getItem('bw-call-offer'), said: document.getElementById('status').textContent }));
+    check('with the demo out of sight it waits: not shown, not spent, not said', !away.open && away.spent === null && away.said === '', JSON.stringify(away));
+    await page.evaluate(() => document.querySelector('.demo').scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await sleep(600);
+    await seconds(page, 1);
+    check('and it shows once the demo is back in sight', await offerShown(page));
+    await ctx.close();
+  }
+  {
+    // Clicks said by another demo window, not this page's own frame, are
+    // not counted.
+    const { ctx, page } = await visit();
+    await page.frameLocator('#demo-frame').locator('#b').waitFor();
+    await page.evaluate((src) => { const f = document.createElement('iframe'); f.id = 'other'; f.src = src; f.style.cssText = 'position:fixed;left:0;top:0;width:320px;height:120px;z-index:99'; document.body.append(f); }, DEMO);
+    const other = page.frameLocator('#other').locator('#b');
+    await other.waitFor();
+    for (let k = 0; k < 3; k += 1) {
+      const want = (await page.evaluate(() => window.__heard)) + 1;
+      for (let tries = 0; tries < 3 && (await page.evaluate(() => window.__heard)) < want; tries += 1) {
+        await other.click();
+        for (let w = 0; w < 40 && (await page.evaluate(() => window.__heard)) < want; w += 1) await sleep(50);
+      }
+    }
+    const heard = await page.evaluate(() => window.__heard);
+    await leaveFrame(page);
+    await page.evaluate(() => document.getElementById('other').remove());
+    await seconds(page, 120);
+    check('clicks from another demo window are not counted', heard >= 3 && !(await offerShown(page)), `heard ${heard}`);
+    await ctx.close();
+  }
+  {
+    // The keyboard in the demo frame shows a ring round the demo, as every
+    // other stop on the page has one.
+    const { ctx, page } = await visit();
+    await page.frameLocator('#demo-frame').locator('#b').waitFor();
+    const ring = () => page.evaluate(() => { const c = getComputedStyle(document.querySelector('.demo')); return `${c.outlineStyle} ${c.outlineWidth}`; });
+    const before = await ring();
+    await page.evaluate(() => document.querySelector('.chrome a[target]').focus());
+    await page.keyboard.press('Tab');
+    await seconds(page, 0.5);
+    const at = await page.evaluate(() => document.activeElement.id);
+    const during = await ring();
+    await page.keyboard.press('Shift+Tab');
+    await seconds(page, 0.5);
+    const after = await ring();
+    check('Tab into the demo: a ring round it, none before and none after', at === 'demo-frame' && before.startsWith('none') && during === 'solid 3px' && after.startsWith('none'), `${at}: ${before}, then ${during}, then ${after}`);
+    await ctx.close();
+  }
+  {
+    // Dark: the cards on the colour blocks keep their ink shadow, as in light.
+    const { ctx, page } = await visit({ dark: true });
+    const drops = await page.evaluate(() => [...document.querySelectorAll('.block .tile, .block .who')].map((el) => getComputedStyle(el).boxShadow));
+    check('dark: the cards on the colour blocks cast an ink shadow', drops.length >= 9 && drops.every((d) => d.startsWith('rgb(27, 24, 56)')), [...new Set(drops)].join(' | '));
     await ctx.close();
   }
   {
