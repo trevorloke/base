@@ -29,7 +29,10 @@
 // through here, never in the English path.
 //
 // Each list says where it comes from. `review: true` marks words drafted
-// from general usage that a fluent reviewer must confirm before release.
+// from general usage that are not yet approved for release. On 2026-12-02
+// the owner approved every drafted list for release (`approved` says so);
+// a fluent speaker has not yet confirmed them word by word, so a fix from one
+// is still welcome. A new list starts at `review: true`.
 // None of them can opt anyone back in, but a wrong one is not cheap: a
 // whole-message opt-out tags the number do-not-text in every campaign on
 // the server that has texted it (server/ext/texting/public.js), and the
@@ -57,7 +60,8 @@ export const STOP_LISTS = Object.freeze({
     flagWhole: ['BAJA', 'ALTO', 'BASTA', 'FIN', 'DETENTE'],
     start: ['ALTA', 'INICIAR', 'REANUDAR'],
     source: 'Drafted. Twilio Advanced Opt-Out takes Spanish keyword sets ("Language Specific Keywords"); BAJA is common Latin American and US Spanish SMS practice, unconfirmed by a carrier list. BAJA, ALTO, BASTA and FIN alone only raise the flag: they are low, high, "just because" in Filipino, and a name. Inside a reply BAJA is a place ("Baja California"), so only DARME/DAME DE BAJA flag. PARA and PARE are left out: "for" in Spanish and Filipino, "buddy" in Filipino.',
-    review: true,
+    review: false,
+    approved: 'owner, 2026-12-02',
   },
   de: {
     stop: ['STOPP', 'ABMELDEN', 'ABBESTELLEN', 'AUSTRAGEN', 'KEINE SMS', 'KEINE NACHRICHTEN'],
@@ -66,7 +70,8 @@ export const STOP_LISTS = Object.freeze({
     flagWhole: ['ENDE'],
     start: ['ANMELDEN'],
     source: 'Drafted from general German usage (STOPP is the German spelling of STOP). ENDE alone only raises the flag.',
-    review: true,
+    review: false,
+    approved: 'owner, 2026-12-02',
   },
   ja: {
     stop: ['停止', '配信停止', '配信解除', '解除', '中止', 'ストップ', 'やめて'],
@@ -75,7 +80,8 @@ export const STOP_LISTS = Object.freeze({
     flagWhole: [],
     start: ['開始', '再開'],
     source: 'Drafted (配信停止 / 配信解除 are the usual words in Japanese marketing messages).',
-    review: true,
+    review: false,
+    approved: 'owner, 2026-12-02',
   },
   pt: {
     stop: ['SAIR', 'PARAR', 'CANCELAR', 'DESCADASTRAR', 'DESINSCREVER'],
@@ -84,7 +90,8 @@ export const STOP_LISTS = Object.freeze({
     flagWhole: ['REMOVER', 'CHEGA', 'FIM'],
     start: ['VOLTAR', 'INICIAR'],
     source: 'Drafted (SAIR and CANCELAR are the usual words in Brazilian SMS). REMOVER, CHEGA and FIM alone only raise the flag; inside a reply REMOVER is English ("nail polish remover"). PARE is left out on purpose: in Filipino "Pare" means "buddy"; PARAR covers it.',
-    review: true,
+    review: false,
+    approved: 'owner, 2026-12-02',
   },
   it: {
     stop: ['ANNULLA', 'CANCELLA', 'DISISCRIVI', 'DISISCRIVIMI', 'RIMUOVIMI', 'NON SCRIVERMI PIU'],
@@ -93,7 +100,8 @@ export const STOP_LISTS = Object.freeze({
     flagWhole: ['BASTA'],
     start: ['RIPRENDI', 'ISCRIVIMI'],
     source: 'Drafted from general Italian usage. BASTA alone only raises the flag: in Filipino it is an everyday reply ("just because"). FINE is left out on purpose: in English "Fine" means yes.',
-    review: true,
+    review: false,
+    approved: 'owner, 2026-12-02',
   },
   sw: {
     stop: ['SITISHA', 'SIMAMISHA', 'ONDOA', 'NIONDOE', 'JIONDOE'],
@@ -102,7 +110,8 @@ export const STOP_LISTS = Object.freeze({
     flagWhole: ['TOKA'],
     start: ['ANZA', 'ENDELEA'],
     source: 'Drafted from general Swahili usage. TOKA alone only raises the flag. ACHA ("leave off") is left out on purpose: in romanised Hindi, Punjabi and Urdu "Acha" means "OK".',
-    review: true,
+    review: false,
+    approved: 'owner, 2026-12-02',
   },
   ar: {
     stop: ['توقف', 'أوقف', 'إيقاف', 'إلغاء', 'إلغاء الاشتراك', 'الغاء الاشتراك'],
@@ -111,7 +120,8 @@ export const STOP_LISTS = Object.freeze({
     flagWhole: [],
     start: ['ابدأ', 'بدء'],
     source: 'Drafted from general Arabic usage; vowel marks and hamza seats are folded, so إلغاء and الغاء both match.',
-    review: true,
+    review: false,
+    approved: 'owner, 2026-12-02',
   },
   he: {
     stop: ['הסר', 'הסרה', 'הסירו', 'עצור', 'תפסיק', 'ביטול'],
@@ -120,7 +130,8 @@ export const STOP_LISTS = Object.freeze({
     flagWhole: [],
     start: ['התחל'],
     source: 'הסר is the removal word Israeli commercial messages use under the Communications Law (section 30A); the others are drafted.',
-    review: true,
+    review: false,
+    approved: 'owner, 2026-12-02',
   },
   fr: {
     stop: ['ARRET', 'ARRETER', 'DESABONNER', 'DESABONNEMENT', 'DESINSCRIRE', 'DESINSCRIPTION', 'ANNULER'],
@@ -129,7 +140,8 @@ export const STOP_LISTS = Object.freeze({
     flagWhole: ['FIN'],
     start: ['DEMARRER', 'REPRENDRE'],
     source: 'ARRET (ARRÊT) is the French opt-out keyword Canadian short codes must answer (CWTA guidelines; Twilio, "How to Use Advanced Opt Out for Canadian Short Code Keyword Responses"); the others are drafted. FIN alone only raises the flag: it is also a name.',
-    review: true,
+    review: false,
+    approved: 'owner, 2026-12-02',
   },
   pa: {
     stop: ['ਬੰਦ ਕਰੋ', 'ਰੋਕੋ', 'ਰੋਕ ਦਿਓ'],
@@ -138,7 +150,8 @@ export const STOP_LISTS = Object.freeze({
     flagWhole: [],
     start: ['ਸ਼ੁਰੂ'],
     source: 'Drafted from general Punjabi (Gurmukhi) usage. ਬੰਦ ("closed") alone opts out; inside a reply ਬੰਦ ਕਰੋ, ਬੰਦ ਕਰ … and ਨਾ ਭੇਜੋ flag.',
-    review: true,
+    review: false,
+    approved: 'owner, 2026-12-02',
   },
   'zh-Hans': {
     stop: ['退订', '取消订阅', '停止', '停止发送', '不要再发'],
@@ -147,7 +160,8 @@ export const STOP_LISTS = Object.freeze({
     flagWhole: ['取消'],
     start: ['订阅', '开始'],
     source: '退订 is the unsubscribe word Chinese commercial SMS use ("回复TD退订"); TD itself is left out (in Canada it is a bank); the others are drafted.',
-    review: true,
+    review: false,
+    approved: 'owner, 2026-12-02',
   },
   'zh-Hant': {
     stop: ['退訂', '取消訂閱', '停止', '停止發送', '不要再發'],
@@ -156,7 +170,8 @@ export const STOP_LISTS = Object.freeze({
     flagWhole: ['取消'],
     start: ['訂閱', '開始'],
     source: 'The Traditional forms of the zh-Hans list; drafted.',
-    review: true,
+    review: false,
+    approved: 'owner, 2026-12-02',
   },
   hi: {
     stop: ['रोकें', 'रोको', 'बंद करें', 'सदस्यता रद्द', 'सदस्यता समाप्त'],
@@ -165,7 +180,8 @@ export const STOP_LISTS = Object.freeze({
     flagWhole: ['रुको'],
     start: ['शुरू'],
     source: 'Drafted from general Hindi usage. बंद ("closed") alone opts out; inside a reply बंद करें and the everyday forms (बंद करो, बंद कर दो, मत भेजो) flag.',
-    review: true,
+    review: false,
+    approved: 'owner, 2026-12-02',
   },
   tl: {
     stop: ['TIGIL', 'ITIGIL', 'HINTO', 'IHINTO', 'TAMA NA', 'AYAW KO NA'],
@@ -174,7 +190,8 @@ export const STOP_LISTS = Object.freeze({
     flagWhole: [],
     start: ['SIMULA', 'UMPISA'],
     source: 'Drafted from general Filipino usage. TAMA alone is left out: it means "right".',
-    review: true,
+    review: false,
+    approved: 'owner, 2026-12-02',
   },
   ko: {
     stop: ['수신거부', '수신 거부'],
@@ -183,7 +200,8 @@ export const STOP_LISTS = Object.freeze({
     flagWhole: [],
     start: ['시작', '수신동의'],
     source: '수신거부 is the opt-out word Korean commercial messages carry (Information and Communications Network Act, article 50); the others are drafted. 중지, 정지 and 그만 opt out alone only: joined to other letters they are names (정지훈) and other words (그만큼).',
-    review: true,
+    review: false,
+    approved: 'owner, 2026-12-02',
   },
   ur: {
     stop: ['بند کریں', 'روکیں', 'روکو'],
@@ -192,7 +210,8 @@ export const STOP_LISTS = Object.freeze({
     flagWhole: [],
     start: ['شروع'],
     source: 'Drafted from general Urdu usage. بند ("closed") and ختم ("finished") alone opt out, as END does in English; inside a reply they are ordinary words, so only بند کریں and the everyday forms (بند کرو, بند کر …, مت بھیجو) flag.',
-    review: true,
+    review: false,
+    approved: 'owner, 2026-12-02',
   },
 });
 
