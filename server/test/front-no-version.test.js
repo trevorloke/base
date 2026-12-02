@@ -82,10 +82,12 @@ test('the website has no What changed page: /whats-new.html is the host’s own 
   assert.deepEqual(files.filter((f) => f.endsWith('.html')), ['index.html'], 'one page');
 });
 
-test('the front page’s footer is its two plain lines, and no script on the page reads the footer', () => {
+test('the front page’s footer is its plain lines, and no script on the page reads the footer', () => {
   const page = readFileSync(join(FRONT, 'index.html'), 'utf8');
   const footer = /<footer\b[^>]*>([\s\S]*?)<\/footer>/.exec(page)?.[1] ?? '';
-  assert.deepEqual([...footer.matchAll(/<span>([^<]*)<\/span>/g)].map((m) => m[1]), ['&copy; 2026 base.win', 'Already a client? Sign in at your own base.win address.']);
+  // Each line's words, without the drawing beside the last one.
+  const lines = [...footer.matchAll(/<span\b[^>]*>([\s\S]*?)<\/span>/g)].map((m) => m[1].replace(/<svg\b[\s\S]*?<\/svg>/g, '').replace(/<[^>]*>/g, '').trim());
+  assert.deepEqual(lines, ['&copy; 2026 base.win', 'Already a client? Sign in at your own base.win address.', 'Made and run in Vancouver, Canada']);
   assert.doesNotMatch(footer, /<a\b|<!--/, 'no link and no marker in the footer');
   for (const [, src] of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.doesNotMatch(src, /footer|location\.hostname/);
 });

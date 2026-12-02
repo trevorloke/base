@@ -95,6 +95,8 @@ test('nothing is loaded from anywhere else; the only outside addresses are the d
   }
 });
 
-test('the page names no client, no count of users and no testimonial', () => {
+test('the page names no client and no count of users, and its one testimonial is the owner’s, unnamed', () => {
   assert.doesNotMatch(words(page), /imagine surrey|\btrusted by\b|\bcustomers?\b|\bclients? (?:say|love)|\d[\d,]*\+? (?:campaigns|teams|users|organizations|doors)/i);
+  // The words and who said them are in server/test/front-more.test.js.
+  assert.equal(page.match(/<blockquote\b/g)?.length, 1, 'one quote on the page');
 });
