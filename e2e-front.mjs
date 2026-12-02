@@ -9,7 +9,8 @@
 //      overlapping or cut off, the top bar on one row.
 //   2. One h1, "Campaigns win here". Every "Book a call" opens the booking
 //      page in a new tab that cannot reach back; the address is a mail link;
-//      no price, and no line about which build this is.
+//      the price only in the owner's words in its answer, and no line about
+//      which build this is.
 //   3. Wide screens load the demo in the frame. Phones and touch screens
 //      do not load it at all: one "Try the demo" button opens it instead.
 //   4. The invitation to book a call, over the demo. The page cannot see
@@ -25,6 +26,15 @@
 //      with reduced motion.
 //   6. A ring round the demo when the keyboard is in it, and in dark mode
 //      the cards on the colour blocks keep their ink shadow.
+//   7. What the owner added: the campaign manager's words, the six kinds
+//      of campaign, made and run from Vancouver with its maple leaf, the
+//      Website tile on its own domain, six or more checkmarks, the three
+//      new questions, and the
+//      drawings behind the blocks. At every width, light and dark: the new
+//      words pass AA contrast (on their card and on any drawing behind
+//      them), the six cards sit 3+3, 2+2+2 or one by one, the drawings
+//      stay behind the words and inside the screen, and with reduced
+//      motion nothing on the page moves as it scrolls.
 //
 // Needs no build and no server of the app's.
 //   PORT=5720 SHOTS=/tmp/front node e2e-front.mjs
@@ -131,7 +141,7 @@ const layoutFaults = (page) => page.evaluate(() => {
   const name = (el) => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ').join('.') : ''}`;
   const cross = (a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return x.left < y.right - 0.5 && y.left < x.right - 0.5 && x.top < y.bottom - 0.5 && y.top < x.bottom - 0.5; };
   // Things that sit side by side or one under another, never on each other.
-  for (const sel of ['.bar .wrap > *', '.bar nav li', '.top > *', '.pitch > *', '.pitch .acts > *', '.phonecard > *', '.phonecard .acts > *', '.chrome > *', '.chips > li', '.bento > li', '.two > *', '.cards > li', '.steps > li', '.qs > details', '.qgrid > *', '.final .wrap > *', '.final .acts > *', 'footer .wrap > *', '.offer .acts > *']) {
+  for (const sel of ['.bar .wrap > *', '.bar nav li', '.top > *', '.pitch > *', '.pitch .acts > *', '.phonecard > *', '.phonecard .acts > *', '.chrome > *', '.chips > li', '.bento > li', '.two > *', '.cards > li', '.say .wrap > *', '.steps > li', '.qs > details', '.qgrid > *', '.final .wrap > *', '.final .acts > *', 'footer .wrap > *', '.offer .acts > *']) {
     const els = [...document.querySelectorAll(sel)].filter(seen);
     for (let i = 0; i < els.length; i += 1) for (let j = i + 1; j < els.length; j += 1) {
       if (cross(els[i], els[j])) faults.push(`${name(els[i])} overlaps ${name(els[j])}`);
@@ -145,7 +155,7 @@ const layoutFaults = (page) => page.evaluate(() => {
     if (a.left < t.left || a.right > t.right || a.bottom > t.bottom) faults.push(`${tile.className}: the drawing leaves the tile`);
   }
   // Words that do not fit their own box, and anything past the screen's edge.
-  for (const el of document.querySelectorAll('h1, h2, h3, .btn, .chips li, .addr, .url, summary, .bar nav a, .mark')) {
+  for (const el of document.querySelectorAll('h1, h2, h3, .btn, .chips li, .addr, .url, summary, .bar nav a, .mark, .quote p, .quote figcaption, footer .made')) {
     if (seen(el) && el.scrollWidth > el.clientWidth + 1) faults.push(`${name(el)} is cut off (${el.scrollWidth} in ${el.clientWidth})`);
   }
   for (const el of document.querySelectorAll('.wrap *')) {
@@ -153,7 +163,53 @@ const layoutFaults = (page) => page.evaluate(() => {
     const r = el.getBoundingClientRect();
     if (r.right > window.innerWidth + 0.5 || r.left < -0.5) faults.push(`${name(el)} runs past the screen's edge`);
   }
+  // The drawings behind a block stay behind its words: the middle of every
+  // line of words is the words', not a drawing's.
+  for (const el of document.querySelectorAll('h1, h2, h3, p, figcaption, summary')) {
+    if (!seen(el) || el.closest('.tape, .offer, .deco')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) continue;
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (top?.closest('.deco')) faults.push(`a drawing covers ${name(el)}`);
+  }
   return faults;
+});
+
+// Contrast (WCAG) of the words the owner added, and of every heading on a
+// block with drawings behind it: on the colour behind them, and on each
+// drawing their box crosses. The lowest ratio found, with what it was.
+const newWordsContrast = (page) => page.evaluate(() => {
+  const rgb = (c) => { const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; return { r: m[0], g: m[1], b: m[2], a: m.length > 3 ? m[3] : 1 }; };
+  const lum = ({ r, g, b }) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const behind = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.a > 0.5) return c; } return { r: 255, g: 255, b: 255 }; };
+  const cross = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const words = [...document.querySelectorAll('.quote p, .quote figcaption, .who h3, .who p, footer .made, .deco ~ .wrap h1, .deco ~ .wrap h2, .deco ~ .wrap > p, .two p, .under, .mail')].filter((el) => el.offsetParent !== null);
+  let low = { ratio: 99, what: '' };
+  for (const el of words) {
+    const fg = rgb(getComputedStyle(el).color);
+    const r = el.getBoundingClientRect();
+    const grounds = [behind(el)];
+    const deco = el.closest('section, footer')?.querySelector(':scope > .deco');
+    if (deco && !el.closest('.who, .quote, .mail, .url')) {
+      for (const d of deco.querySelectorAll('i')) {
+        const c = rgb(getComputedStyle(d).backgroundColor);
+        if (c.a > 0.5 && cross(r, d.getBoundingClientRect())) grounds.push(c);
+      }
+    }
+    for (const g of grounds) {
+      const k = ratio(fg, g);
+      if (k < low.ratio) low = { ratio: Math.round(k * 100) / 100, what: `${el.tagName.toLowerCase()} "${el.textContent.trim().slice(0, 30)}" rgb(${fg.r},${fg.g},${fg.b}) on rgb(${g.r},${g.g},${g.b})` };
+    }
+  }
+  return { ...low, count: words.length };
+});
+// How the six cards sit: the number of cards on each row, top to bottom.
+const cardRows = (page) => page.evaluate(() => {
+  const rows = new Map();
+  for (const el of document.querySelectorAll('.cards > li')) { const t = Math.round(el.getBoundingClientRect().top); rows.set(t, (rows.get(t) ?? 0) + 1); }
+  const all = [...document.querySelectorAll('.cards > li')].map((el) => el.getBoundingClientRect());
+  return { rows: [...rows.keys()].sort((a, b) => a - b).map((k) => rows.get(k)), flush: Math.abs(Math.max(...all.map((r) => r.right)) - all[all.length - 1].right) < 1 };
 });
 
 try {
@@ -184,6 +240,11 @@ try {
           return { height: document.querySelector('.bar').getBoundingClientRect().height, rows: Math.max(...mid) - Math.min(...mid) };
         });
         check(`${where}: the top bar is one row`, bar.height <= 76 && bar.rows < 6, JSON.stringify(bar));
+        const contrast = await newWordsContrast(page);
+        check(`${where}: the new words, and the headings over the drawings, pass AA contrast`, contrast.count >= 15 && contrast.ratio >= 4.5, JSON.stringify(contrast));
+        const cards = await cardRows(page);
+        const want = width >= 1040 ? '3,3' : width >= 640 ? '2,2,2' : '1,1,1,1,1,1';
+        check(`${where}: the six kinds of campaign sit ${want}, the last row reaching the edge`, cards.rows.join() === want && cards.flush, JSON.stringify(cards));
         if (dark) {
           // The bar's button is seen on the dark bar: its fill is far from the bar's.
           const lum = await page.evaluate(() => {
@@ -216,8 +277,11 @@ try {
     check('one h1: Campaigns win here', says.h1.length === 1 && says.h1[0] === 'Campaigns win here', says.h1.join(' | '));
     check('every Book a call is the booking page, in a new tab that cannot reach back', says.book.length >= 4 && says.book.every((b) => b === `${BOOKING} _blank noopener noreferrer`), says.book.join(' | '));
     check('the address is a mail link, shown as itself', says.mail.length >= 2 && says.mail.every((m) => m === 'mailto:go@base.win go@base.win'), says.mail.join(' | '));
-    check('no price on the page: the answer is "We\'ll tell you on the call."', !/[$€£¥]\s?\d|\bpric|\bfree\b|per month|\bfees?\b/i.test(says.text) && (await page.evaluate(() => [...document.querySelectorAll('details')].find((d) => /cost/i.test(d.querySelector('summary').textContent)).querySelector('p').textContent)) === 'We\'ll tell you on the call.');
-    check('no line about which build this is, and no date', !/version|what changed|updated|release|\bbuild \d|\b20\d\d-\d\d/i.test(says.text));
+    const PRICE = 'Pricing starts at $19/mo, plus a small transaction fee of 0.99% on all donations processed through the platform. All pricing is in USD.';
+    const cost = await page.evaluate(() => [...document.querySelectorAll('details')].find((d) => /cost/i.test(d.querySelector('summary').textContent)).querySelector('p').textContent);
+    const rest = says.text.replace(PRICE, ' ');
+    check('the price is the owner\'s words in its answer, and no other price on the page', cost === PRICE && !/[$€£¥]\s?\d|\bpric|\bfree\b|per month|\bfees?\b|\d\s?%|tell you on the call/i.test(rest), cost);
+    check('no line about which build this is, and no date', !/(?<!white-label )version|what changed|updated|release|\bbuild \d|\b20\d\d-\d\d/i.test(says.text));
     check('no script or style sheet from anywhere else', says.scripts === 0 && says.sheets === 0);
     // The frame at work.
     await page.frameLocator('#demo-frame').locator('#b').waitFor();
@@ -483,8 +547,8 @@ try {
   {
     // Dark: the cards on the colour blocks keep their ink shadow, as in light.
     const { ctx, page } = await visit({ dark: true });
-    const drops = await page.evaluate(() => [...document.querySelectorAll('.block .tile, .block .who')].map((el) => getComputedStyle(el).boxShadow));
-    check('dark: the cards on the colour blocks cast an ink shadow', drops.length >= 9 && drops.every((d) => d.startsWith('rgb(27, 24, 56)')), [...new Set(drops)].join(' | '));
+    const drops = await page.evaluate(() => [...document.querySelectorAll('.block .tile, .block .who, .block .quote')].map((el) => getComputedStyle(el).boxShadow));
+    check('dark: the cards on the colour blocks cast an ink shadow', drops.length >= 12 && drops.every((d) => d.startsWith('rgb(27, 24, 56)')), [...new Set(drops)].join(' | '));
     await ctx.close();
   }
   {
@@ -507,6 +571,139 @@ try {
     const moving = await page.evaluate(() => ({ open: !document.getElementById('call-offer').hidden, running: document.getAnimations().length, name: getComputedStyle(document.getElementById('call-offer')).animationName, smooth: getComputedStyle(document.documentElement).scrollBehavior }));
     check('with reduced motion it appears with no animation, and nothing on the page moves', moving.open && moving.running === 0 && moving.smooth === 'auto' && moving.name === 'none', JSON.stringify(moving));
     await ctx.close();
+  }
+
+  // ── 7. What the owner added ──
+  for (const dark of [false, true]) {
+    const { ctx, page, errors } = await visit({ dark, clock: false });
+    const mode = dark ? 'dark' : 'light';
+    const says = await page.evaluate(() => ({
+      quote: document.querySelector('.quote blockquote')?.innerText.trim(),
+      by: document.querySelector('.quote figcaption')?.innerText.trim(),
+      quotes: document.querySelectorAll('blockquote').length,
+      who: [...document.querySelectorAll('.who h3')].map((h) => h.innerText.trim()),
+      site: document.querySelector('.tile.t6 h3 a').childNodes[0].firstChild.textContent.trim(),
+      siteArt: [...document.querySelectorAll('.tile.t6 .art text')].map((t) => t.textContent),
+      tape: document.querySelector('.tape p').textContent,
+      chips: [...document.querySelectorAll('.chips li')].filter((li) => li.querySelector('svg') && li.offsetParent !== null).length,
+      qs: [...document.querySelectorAll('.qs summary')].map((q) => q.textContent.trim()),
+      made: document.querySelector('footer .made')?.innerText.trim(),
+    }));
+    check(`${mode}: the campaign manager's words, said by a municipal campaign manager, and no other quote`, says.quote === 'base.win helped us to triple our support in weeks' && says.by === 'Municipal campaign manager' && says.quotes === 1, JSON.stringify(says));
+    check(`${mode}: six kinds of campaign, election candidates and political parties first, businesses and sales teams last`, says.who.length === 6 && says.who[0] === 'Election candidates and political parties' && says.who[3] === 'Nonprofits and advocacy campaigns' && says.who[4] === 'Universities and fundraising campaigns' && says.who[5] === 'Businesses and sales teams', says.who.join(' | '));
+    check(`${mode}: the Website tile shows a site on its own domain, built on base.win`, says.site === 'Website' && says.siteArt.join() === 'yourcampaign.org,Built on base.win', JSON.stringify([says.site, says.siteArt]));
+    check(`${mode}: the tape says Website, Email, Texts, Social and Training, and never Your website`, ['Website', 'Email', 'Texts', 'Social', 'Training'].every((w) => says.tape.includes(w)) && !/your website/i.test(says.tape), says.tape.slice(0, 120));
+    // The address and badge on the Website tile, as drawn on screen, at every width.
+    const drawn = [];
+    for (const width of [1440, 1280, 1024, 900, 820, 720, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      drawn.push(await page.evaluate((w) => {
+        const svg = document.querySelector('.tile.t6 .art');
+        const k = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+        return [w, ...[...svg.querySelectorAll('text')].map((t) => +(parseFloat(getComputedStyle(t).fontSize) * k).toFixed(1))];
+      }, width));
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    check(`${mode}: yourcampaign.org and Built on base.win are drawn at 12 px or more at every width`, drawn.every(([, ...z]) => z.length === 2 && z.every((v) => v >= 12)), JSON.stringify(drawn));
+    const plain = await page.evaluate(() => ({
+      hero: document.querySelector('.hero .pitch p').innerText.trim(),
+      url: document.querySelector('.url').innerText.replace(/\s+/g, ' ').trim(),
+      region: document.querySelector('.proof').getAttribute('aria-label'),
+      your: /your website/i.test(document.body.innerText),
+    }));
+    check(`${mode}: the hero says a website, the sign-in address says it is for signing in, the checkmarks are At a glance`, plain.hero === 'People, doors, calls, shifts, donations and a website, in one place.' && /^Team sign-in yourcampaign\.base\.win$/.test(plain.url) && plain.region === 'At a glance' && !plain.your, JSON.stringify(plain));
+    check(`${mode}: six or more checkmarks under the tape`, says.chips >= 6, String(says.chips));
+    check(`${mode}: the three new questions`, ['How long does it take to get started?', 'Do you offer customized solutions?', 'Do you work worldwide?'].every((q) => says.qs.includes(q)), says.qs.join(' | '));
+    // The leaf: red, on its white disc, seen on the footer, the last thing on the page.
+    const leaf = await page.evaluate(() => {
+      const svg = document.querySelector('footer .made .leaf');
+      const r = svg.getBoundingClientRect();
+      // Every block above the footer (the drawings behind a block are clipped to it).
+      const lows = [...document.querySelectorAll('main > *, body > header')].map((el) => el.getBoundingClientRect().bottom + window.scrollY);
+      return {
+        hidden: svg.getAttribute('aria-hidden'), w: r.width, h: r.height,
+        fill: getComputedStyle(svg.querySelector('path')).fill, disc: getComputedStyle(svg).backgroundColor, footer: getComputedStyle(document.querySelector('footer')).backgroundColor,
+        last: r.top + window.scrollY > Math.max(...lows) && document.querySelector('footer .wrap').lastElementChild.classList.contains('made')
+          && [...document.querySelectorAll('footer .wrap > *')].every((el) => el.classList.contains('made') || el.getBoundingClientRect().bottom <= r.top),
+      };
+    });
+    check(`${mode}: made and run from Vancouver, Canada, the last line, with a red maple leaf on a white disc, kept from screen readers`, says.made === 'Made and run from Vancouver, Canada' && leaf.hidden === 'true' && leaf.w >= 32 && leaf.fill === 'rgb(216, 6, 33)' && leaf.disc === 'rgb(255, 255, 255)' && leaf.last, JSON.stringify(leaf));
+    // The drawings never take a click or the keyboard.
+    const deco = await page.evaluate(() => ({
+      blocks: document.querySelectorAll('.deco').length,
+      all: [...document.querySelectorAll('.deco')].every((d) => d.getAttribute('aria-hidden') === 'true' && getComputedStyle(d).pointerEvents === 'none' && !d.querySelector('a, button, [tabindex]')),
+    }));
+    check(`${mode}: the drawings behind the blocks are hidden from screen readers and take no click`, deco.blocks >= 6 && deco.all, JSON.stringify(deco));
+    check(`${mode}: no page error`, errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    // Reduced motion: scrolling the whole page, nothing moves but the page.
+    const { ctx, page } = await visit({ still: true, clock: false });
+    const where = () => page.evaluate(() => [...document.querySelectorAll('.deco > *, .ico, .crowd, .quote, .leaf, .who')].map((el) => { const r = el.getBoundingClientRect(); return `${Math.round(r.left)},${Math.round(r.top + window.scrollY)}`; }).join(' '));
+    const before = await where();
+    const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+    let running = 0;
+    for (let y = 0; y < tall; y += 500) {
+      await page.evaluate((to) => window.scrollTo(0, to), y);
+      await sleep(40);
+      running += await page.evaluate(() => document.getAnimations().length);
+    }
+    const after = await where();
+    check('reduced motion: scrolling the page, no drawing, card or quote moves, and nothing animates', running === 0 && before === after, `animations ${running}`);
+    await ctx.close();
+  }
+  {
+    // Every 20 px from 320 to 1440: no drawing behind a block sits on a
+    // line of its words. Each line's own box (not the element's) is set
+    // against each drawing's box; the soft circles are left out, as their
+    // colour is checked for contrast above.
+    const clash = (page) => page.evaluate(() => {
+      const out = [];
+      const cross = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      for (const deco of document.querySelectorAll('.deco')) {
+        const art = [...deco.querySelectorAll(':scope > svg')].filter((s) => getComputedStyle(s).display !== 'none').map((s) => ({ s, r: s.getBoundingClientRect() }));
+        const walk = document.createTreeWalker(deco.parentElement, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          if (!n.textContent.trim() || n.parentElement.closest('svg, .deco, .tape, .offer, .sr, [hidden]') || n.parentElement.offsetParent === null) continue;
+          // Words on their own card (the quote, a kind of campaign) are over it, not over the drawings.
+          let card = false;
+          for (let e = n.parentElement; e && e !== deco.parentElement; e = e.parentElement) if ((getComputedStyle(e).backgroundColor.match(/[\d.]+/g)?.[3] ?? 1) > 0.5 && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)') card = true;
+          if (card) continue;
+          const range = document.createRange(); range.selectNodeContents(n);
+          for (const line of range.getClientRects()) {
+            for (const { s, r } of art) if (cross(line, r)) out.push(`${deco.parentElement.className.split(' ')[1] ?? deco.parentElement.className}: a drawing (${s.getAttribute('style').slice(0, 40)}) on "${n.textContent.trim().slice(0, 24)}"`);
+          }
+        }
+      }
+      return [...new Set(out)];
+    });
+    const found = [];
+    for (const touch of [true, false]) {
+      const { ctx, page } = await visit({ width: touch ? 320 : 720, still: true, clock: false, touch });
+      for (let width = touch ? 320 : 720; width <= (touch ? 700 : 1440); width += 20) {
+        await page.setViewportSize({ width, height: 900 });
+        await sleep(20);
+        for (const f of await clash(page)) found.push(`${width}: ${f}`);
+      }
+      await ctx.close();
+    }
+    check('every 20 px from 320 to 1440: no drawing behind a block sits on its words', found.length === 0, found.join(' | '));
+    // The quote card is fitted to its words: no wide empty end.
+    const empty = [];
+    for (const width of [980, 1100, 1280, 1440]) {
+      const { ctx, page } = await visit({ width, still: true, clock: false });
+      const gap = await page.evaluate(() => {
+        const card = document.querySelector('.quote'); const cs = getComputedStyle(card);
+        const inner = card.getBoundingClientRect().right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth);
+        const range = document.createRange(); range.selectNodeContents(card.querySelector('blockquote p'));
+        const right = Math.max(...[...range.getClientRects()].map((r) => r.right));
+        return { gap: Math.round(inner - right), width: Math.round(card.getBoundingClientRect().width) };
+      });
+      if (gap.gap > gap.width * 0.15) empty.push(`${width}: ${JSON.stringify(gap)}`);
+      await ctx.close();
+    }
+    check('the quote card is fitted to its words (its empty end under 15% of it), 980 to 1440', empty.length === 0, empty.join(' | '));
   }
 
   // ── 5. The tape ──

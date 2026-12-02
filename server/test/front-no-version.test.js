@@ -26,7 +26,8 @@ const files = readdirSync(FRONT, { recursive: true, withFileTypes: true })
 const MONTH = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\.?';
 // What the public website never says, each with the reason a failure prints.
 const NEVER = [
-  ['a version', /\bversion|\bv\d+\.\d+/i],
+  // (A white-label version of the software is a kind of product, not a release.)
+  ['a version', /(?<!white-label )\bversion|\bv\d+\.\d+/i],
   ['a release', /\breleas/i],
   ['a build or a commit', /\bcommit|\bbuild(?: (?:id|number|no\b|#)|:|[ -]?\d)|\bsha\b|\brevision\b/i],
   // A commit's letters: 7 to 40 of 0-9 and a-f with a digit and a letter
@@ -61,8 +62,9 @@ test('the rule catches the line and the page that were on the website, and lets 
     ['2026-12-04', 'a date'],
     ['Release day', 'a release'],
     ['Released on Friday', 'a release'],
+    ['the newest version of our software', 'a version'],
   ]) assert.ok(found(text).includes(what), `“${text}” is ${what}`);
-  for (const text of ['&copy; 2026 base.win', '--paper: #0d1a2b; --card: #14253a; color: #14253a80;', 'Built by campaigners for campaigners.', 'Build your list.', 'Already a client? Sign in at your own base.win address.', 'your campaign hub: people, map, field work, money', 'const SECONDS_BEFORE_OFFER = 20;', 'Add 1234567 doors', 'a decade of defaced signs']) {
+  for (const text of ['&copy; 2026 base.win', '--paper: #0d1a2b; --card: #14253a; color: #14253a80;', 'Built by campaigners for campaigners.', 'Build your list.', 'Already a client? Sign in at your own base.win address.', 'your campaign hub: people, map, field work, money', 'const SECONDS_BEFORE_OFFER = 20;', 'Add 1234567 doors', 'a decade of defaced signs', 'including white-label versions of our software', 'Built on base.win']) {
     assert.deepEqual(found(text), [], text);
   }
 });
@@ -82,10 +84,12 @@ test('the website has no What changed page: /whats-new.html is the host’s own 
   assert.deepEqual(files.filter((f) => f.endsWith('.html')), ['index.html'], 'one page');
 });
 
-test('the front page’s footer is its two plain lines, and no script on the page reads the footer', () => {
+test('the front page’s footer is its plain lines, and no script on the page reads the footer', () => {
   const page = readFileSync(join(FRONT, 'index.html'), 'utf8');
   const footer = /<footer\b[^>]*>([\s\S]*?)<\/footer>/.exec(page)?.[1] ?? '';
-  assert.deepEqual([...footer.matchAll(/<span>([^<]*)<\/span>/g)].map((m) => m[1]), ['&copy; 2026 base.win', 'Already a client? Sign in at your own base.win address.']);
+  // Each line's words, without the drawing beside the last one.
+  const lines = [...footer.matchAll(/<span\b[^>]*>([\s\S]*?)<\/span>/g)].map((m) => m[1].replace(/<svg\b[\s\S]*?<\/svg>/g, '').replace(/<[^>]*>/g, '').trim());
+  assert.deepEqual(lines, ['&copy; 2026 base.win', 'Already a client? Sign in at your own base.win address.', 'Made and run from Vancouver, Canada']);
   assert.doesNotMatch(footer, /<a\b|<!--/, 'no link and no marker in the footer');
   for (const [, src] of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.doesNotMatch(src, /footer|location\.hostname/);
 });
