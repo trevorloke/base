@@ -179,6 +179,7 @@ h1>span{display:block}
 /* your data */
 .url{display:inline-block;margin-top:clamp(28px,4vw,48px);font:800 clamp(20px,5.6vw,76px)/1.1 var(--mono);letter-spacing:-.04em;
   background:var(--card);border:var(--line) solid var(--ink);border-radius:var(--r);box-shadow:8px 8px 0 var(--ink);padding:.35em .5em;max-width:100%}
+.url small{display:block;margin-bottom:.3em;font:800 clamp(13px,.4vw + 12px,16px)/1.2 var(--sans);letter-spacing:0}
 .url b{background:var(--butter);border-radius:.15em;padding:0 .08em;font-weight:800}
 .two{display:grid;gap:20px 56px;margin-top:24px;align-items:start}
 .two p{font-size:clamp(20px,1.3vw + 15px,26px);line-height:1.35;font-weight:600;max-width:30ch}
@@ -316,7 +317,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
     <div class="top">
       <h1 id="h"><span>Campaigns </span><span><span class="hl">win</span> here<span class="spk" aria-hidden="true"><svg><use href="#spark"/></svg><svg style="--c:#b8f0d4"><use href="#spark"/></svg></span></span></h1>
       <div class="pitch">
-        <p>People, doors, calls, shifts, donations and your website, in one place.</p>
+        <p>People, doors, calls, shifts, donations and a website, in one place.</p>
         <div class="acts wide-only">
           <a class="btn main" href="#demo">Try the demo</a>
           <a class="btn" data-book href="https://calendar.app.google/UmrChmWmgmzM3AAf9" target="_blank" rel="noopener noreferrer">Book a call<span class="sr"> (opens in a new tab)</span><span aria-hidden="true">&#8599;</span></a>
@@ -361,7 +362,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 
 <div class="tape" aria-hidden="true"><div><p>People<i></i>Doors<i></i>Calls<i></i>Texts<i></i>Email<i></i>Shifts<i></i>Donations<i></i>Website<i></i>Social<i></i>Training<i></i>People<i></i>Doors<i></i>Calls<i></i>Texts<i></i>Email<i></i>Shifts<i></i>Donations<i></i>Website<i></i>Social<i></i>Training<i></i>People<i></i>Doors<i></i>Calls<i></i>Texts<i></i>Email<i></i>Shifts<i></i>Donations<i></i>Website<i></i>Social<i></i>Training<i></i></p></div></div>
 
-<section class="plain proof" aria-label="Facts you can check">
+<section class="plain proof" aria-label="At a glance">
   <div class="wrap">
     <ul class="chips">
       <li><svg viewBox="0 0 30 30" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="15" r="13"/><path d="M9 15.5l4 4 8-9" fill="none"/></svg>Runs in a browser, on a computer or a phone</li>
@@ -450,11 +451,11 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
         </div>
         <svg class="art" viewBox="0 0 308 156" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
           <rect x="8" y="8" width="298" height="146" rx="14" fill="#1b1838"/><rect x="2" y="2" width="298" height="146" rx="14"/>
-          <path d="M2 34h298"/><circle cx="20" cy="18" r="5" stroke-width="2"/><circle cx="36" cy="18" r="5" stroke-width="2"/><rect x="54" y="8" width="176" height="20" rx="10" stroke-width="2"/>
-          <path d="M67 15v-2.5a4 4 0 0 1 8 0V15" fill="none" stroke-width="2"/><rect x="64" y="15" width="14" height="9" rx="2" fill="#b8f0d4" stroke-width="2"/><text x="146" y="22" style="font-size:11px">yourcampaign.org</text>
-          <rect x="16" y="46" width="270" height="46" rx="9" fill="#dccbff"/><path d="M32 62h120M32 76h70" stroke-width="6"/>
-          <rect x="16" y="104" width="72" height="30" rx="15" fill="#ffe680"/><path d="M100 112h58M100 126h40" stroke="#b9b6cc" stroke-width="5"/>
-          <g transform="rotate(-5 236 120)"><rect x="180" y="107" width="116" height="30" rx="15" fill="#1b1838"/><rect x="176" y="103" width="116" height="30" rx="15" fill="#b8f0d4"/><text x="234" y="122" style="font-size:11px">Built on base.win</text></g>
+          <path d="M2 38h298"/><circle cx="20" cy="20" r="5" stroke-width="2"/><circle cx="36" cy="20" r="5" stroke-width="2"/><rect x="50" y="8" width="242" height="24" rx="12" stroke-width="2"/>
+          <path d="M63 17v-3a4 4 0 0 1 8 0v3" fill="none" stroke-width="2"/><rect x="60" y="17" width="14" height="10" rx="2" fill="#b8f0d4" stroke-width="2"/><text x="182" y="26" style="font-size:16px">yourcampaign.org</text>
+          <rect x="16" y="50" width="270" height="40" rx="9" fill="#dccbff"/><path d="M32 64h120M32 77h70" stroke-width="6"/>
+          <rect x="16" y="104" width="64" height="28" rx="14" fill="#ffe680"/>
+          <g transform="rotate(-4 194 120)"><rect x="104" y="106" width="184" height="32" rx="16" fill="#1b1838"/><rect x="100" y="102" width="184" height="32" rx="16" fill="#b8f0d4"/><text x="192" y="124" style="font-size:16px">Built on base.win</text></g>
         </svg>
       </div></li>
     </ul>
@@ -474,7 +475,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
         <rect x="236" y="16" width="92" height="84" rx="12"/><path d="M252 40h60M252 58h44M252 76h52" stroke="#b9b6cc" stroke-width="6"/>
       </svg>
     </div>
-    <p class="url"><b>yourcampaign</b>.base.win</p>
+    <p class="url"><small>Team sign-in</small> <b>yourcampaign</b>.base.win</p>
   </div>
 </section>
 

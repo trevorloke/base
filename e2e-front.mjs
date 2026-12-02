@@ -593,6 +593,25 @@ try {
     check(`${mode}: six kinds of campaign, election candidates and political parties first, businesses and sales teams last`, says.who.length === 6 && says.who[0] === 'Election candidates and political parties' && says.who[3] === 'Nonprofits and advocacy campaigns' && says.who[4] === 'Universities and fundraising campaigns' && says.who[5] === 'Businesses and sales teams', says.who.join(' | '));
     check(`${mode}: the Website tile shows a site on its own domain, built on base.win`, says.site === 'Website' && says.siteArt.join() === 'yourcampaign.org,Built on base.win', JSON.stringify([says.site, says.siteArt]));
     check(`${mode}: the tape says Website, Email, Texts, Social and Training, and never Your website`, ['Website', 'Email', 'Texts', 'Social', 'Training'].every((w) => says.tape.includes(w)) && !/your website/i.test(says.tape), says.tape.slice(0, 120));
+    // The address and badge on the Website tile, as drawn on screen, at every width.
+    const drawn = [];
+    for (const width of [1440, 1280, 1024, 900, 820, 720, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      drawn.push(await page.evaluate((w) => {
+        const svg = document.querySelector('.tile.t6 .art');
+        const k = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+        return [w, ...[...svg.querySelectorAll('text')].map((t) => +(parseFloat(getComputedStyle(t).fontSize) * k).toFixed(1))];
+      }, width));
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    check(`${mode}: yourcampaign.org and Built on base.win are drawn at 12 px or more at every width`, drawn.every(([, ...z]) => z.length === 2 && z.every((v) => v >= 12)), JSON.stringify(drawn));
+    const plain = await page.evaluate(() => ({
+      hero: document.querySelector('.hero .pitch p').innerText.trim(),
+      url: document.querySelector('.url').innerText.replace(/\s+/g, ' ').trim(),
+      region: document.querySelector('.proof').getAttribute('aria-label'),
+      your: /your website/i.test(document.body.innerText),
+    }));
+    check(`${mode}: the hero says a website, the sign-in address says it is for signing in, the checkmarks are At a glance`, plain.hero === 'People, doors, calls, shifts, donations and a website, in one place.' && /^Team sign-in yourcampaign\.base\.win$/.test(plain.url) && plain.region === 'At a glance' && !plain.your, JSON.stringify(plain));
     check(`${mode}: six or more checkmarks under the tape`, says.chips >= 6, String(says.chips));
     check(`${mode}: the three new questions`, ['How long does it take to get started?', 'Do you offer customized solutions?', 'Do you work worldwide?'].every((q) => says.qs.includes(q)), says.qs.join(' | '));
     // The leaf: red, on its white disc, seen on the footer, the last thing on the page.

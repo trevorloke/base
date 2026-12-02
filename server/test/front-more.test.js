@@ -22,6 +22,10 @@
 //   · three more questions, in the owner's words (the price is in
 //     front-booking.test.js);
 //   · the very bottom reads "Made and run from Vancouver, Canada".
+// After review: no "your website" anywhere (the hero line says "a
+// website"), the big <campaign>.base.win address is labelled Team sign-in,
+// the tile's address and badge are drawn large enough to read, and the
+// checkmarks are named At a glance (some are promises, not checkable facts).
 // In a browser (e2e-front.mjs): no sideways scroll at any width, the new
 // words readable in light and dark, and nothing moving with reduced motion.
 import { test } from 'node:test';
@@ -122,7 +126,7 @@ test('the website tile: the campaign’s own domain, with a lock, a page inside 
   const labels = [...art.matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
   assert.deepEqual(labels, ['yourcampaign.org', 'Built on base.win']);
   assert.doesNotMatch(tile, /[\w-]+\.base\.win/, 'no <campaign>.base.win address on the tile');
-  assert.match(art, /<rect x="64" y="15" width="14" height="9"[^>]*\/><text\b[^>]*>yourcampaign\.org/, 'a lock beside the address');
+  assert.match(art, /<rect x="\d+" y="\d+" width="14" height="10"[^>]*\/><text\b[^>]*>yourcampaign\.org/, 'a lock beside the address');
   assert.match(tile, /<p>[^<]*your own domain[^<]*<\/p>/);
 });
 
@@ -216,6 +220,28 @@ test('the raised sign in the crowd has a board on its stick', () => {
   const [x, y] = [Number(stick[1]) + Number(stick[3]), Number(stick[2]) - Number(stick[4])];
   const boards = [...crowd.matchAll(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/g)].map((m) => m.slice(1).map(Number));
   assert.ok(boards.some(([bx, by, w, h]) => w >= 30 && h >= 18 && x >= bx && x <= bx + w && y >= by && y <= by + h + 2), 'a board at the top of the stick');
+});
+
+test('no "your website" anywhere on the page, the hero line included', () => {
+  assert.doesNotMatch(text(body.replace(/<script>[\s\S]*?<\/script>/g, '')), /your website/i);
+  assert.match(page, /<p>People, doors, calls, shifts, donations and a website, in one place\.<\/p>/);
+});
+
+test('the big <campaign>.base.win address says it is where the team signs in, not the website', () => {
+  const url = /<p class="url">([\s\S]*?)<\/p>/.exec(page)?.[1] ?? '';
+  assert.match(text(url), /^Team sign-in yourcampaign \.base\.win$/);
+});
+
+test('the website tile drawing: its address and badge are drawn large enough to read', () => {
+  const art = /<li class="tile t6">[\s\S]*?(<svg class="art"[\s\S]*?<\/svg>)/.exec(page)?.[1] ?? '';
+  const sizes = [...art.matchAll(/<text\b[^>]*font-size:(\d+(?:\.\d+)?)px[^>]*>/g)].map((m) => Number(m[1]));
+  assert.equal(sizes.length, 2);
+  for (const z of sizes) assert.ok(z >= 13, `${z} units`);
+});
+
+test('the checkmarks are named for what they are: some are promises, not facts a visitor can check', () => {
+  assert.match(page, /<section class="plain proof" aria-label="At a glance">/);
+  assert.doesNotMatch(page, /Facts you can check/);
 });
 
 test('the page stays light: the whole of it under 52 KB', () => {
