@@ -73,7 +73,7 @@ test('What you can do: ten tiles, the four new ones each with a line and a drawi
   // Each line only what base.win does today (server/ext/learn, media,
   // letters, abtests; the signs table and sign.place).
   assert.deepEqual(tiles.slice(6).map((x) => x.p), [
-    'Build courses for every role from videos, documents and links, and see who has done each module.',
+    'Build courses for volunteers, staff or the public from videos, documents and links, and see who has done each module.',
     'Keep your press list, send press releases to reporters and help volunteers write letters to the editor.',
     'Write a newsletter, test two subject lines and see who opened and clicked.',
     'Take sign requests at the door and track each sign from requested to installed.',
@@ -116,7 +116,7 @@ test('Why base.win: six true differentiators, compared with no named company', (
 });
 
 test('no competitor is named anywhere on the page', () => {
-  assert.doesNotMatch(text(body), /nationbuilder|nation builder|ecanvasser|action ?network|action ?builder|\bNGP\b|\bVAN\b|minivan|qomon|giverlever|salesforce|hubspot/i);
+  assert.doesNotMatch(text(body), /nationbuilder|nation builder|ecanvasser|action ?network|action ?builder|\bNGP\b|\bVAN\b|minivan|qomon|giverlever|salesforce|hubspot|callhub|call hub|mailchimp/i);
 });
 
 test('How you start: Book a call is the booking link; the third step is Launch, with a mail link to go@base.win', () => {
@@ -131,7 +131,7 @@ test('How you start: Book a call is the booking link; the third step is Launch, 
   assert.match(book[1], /\bdata-book\b/);
   assert.match(steps[2], /^<h3>Launch<\/h3>/);
   assert.match(text(steps[2]), /Email us and we'll get you launched within hours\./);
-  assert.match(steps[2], /<a href="mailto:go@base\.win">go@base\.win<\/a>/);
+  assert.match(steps[2], /<a href="mailto:go@base\.win"[^>]*>go@base\.win<\/a>/);
   assert.doesNotMatch(page, /Get your own address/);
 });
 
@@ -159,4 +159,59 @@ test('the footer’s pledge: a portion of profits to advancing democracy, before
 test('the tape names signs and media too', () => {
   const tape = /<div class="tape"[^>]*>([\s\S]*?)<\/div><\/div>/.exec(page)?.[1] ?? '';
   for (const w of ['Signs', 'Media', 'Training']) assert.match(tape, new RegExp(`<i></i>${w}<i></i>`));
+});
+
+// ── The review of front-3: each line only as strong as the product ──
+const faq = (q) => text(new RegExp(`<details><summary>${q.replace(/[?.]/g, '\\$&')}</summary><p>([\\s\\S]*?)</p></details>`).exec(page)?.[1] ?? '');
+
+test('data safety: no “only the people you invite”, since base.win support can open a desk; the visit shows and managers can turn it off', () => {
+  assert.doesNotMatch(text(body), /Only the people you invite/i);
+  const a = faq('Is my data safe and private?');
+  assert.match(a, /Only your team signs in, each seeing what their role allows\./);
+  assert.match(a, /If base\.win support ever opens your account to help, the visit shows in your history, and your managers can turn that off\./);
+});
+
+test('no company whose product overlaps base.win is named anywhere, nor a tool the repo never connects to', () => {
+  assert.doesNotMatch(text(body), /callhub|call hub|mailchimp|\bMake\b|zapier/i);
+  const a = faq('Can I connect the tools I already use?');
+  assert.match(a, /Gmail, Google Calendar, Google Drive and Sheets/);
+  assert.match(a, /send people to other tools by web address/);
+  assert.match(a, /take new sign-ups from a website or form service/);
+});
+
+test('consent in Why base.win is said as the questions say it: across email and texts, not every email', () => {
+  const why = text(section('why'));
+  assert.doesNotMatch(why, /every email and text/);
+  assert.match(why, /Unsubscribes and STOP replies, in many languages, are honoured across email and texts\./);
+});
+
+test('Why base.win makes no claim about most campaigns, and the history is of every change your team makes', () => {
+  const why = text(section('why'));
+  assert.doesNotMatch(why, /\bMost campaigns\b/i);
+  assert.match(why, /Instead of juggling several tools that don't talk to each other, base\.win is one modern product, built for how campaigns work today\./);
+  assert.match(why, /Every change your team makes is written to a tamper-evident history/);
+});
+
+test('the search and link-preview descriptions say what the hero says', () => {
+  const want = 'base.win is your hub for managing people, donations, signs, media, training and everything else your organization needs. Try it right on the page.';
+  assert.equal(/<meta name="description" content="([^"]*)">/.exec(page)?.[1], want);
+  assert.equal(/<meta property="og:description" content="([^"]*)">/.exec(page)?.[1], want);
+});
+
+test('Training says only what lessons can be aimed at: volunteers, staff or the public', () => {
+  assert.doesNotMatch(text(section('can')), /every role/);
+  assert.match(text(section('can')), /Build courses for volunteers, staff or the public from videos, documents and links, and see who has done each module\./);
+});
+
+test('Launch’s mail link names its action for a screen reader, and keeps the address as its text', () => {
+  const step = [...section('start').matchAll(/<li>([\s\S]*?)<\/li>/g)][2]?.[1] ?? '';
+  assert.match(step, /<a href="mailto:go@base\.win" aria-label="Email go@base\.win">go@base\.win<\/a>/);
+});
+
+test('a step link’s arrow keeps a little space from its words', () => {
+  assert.match(page, /\.steps a \[aria-hidden\]\{margin-left:\.25em\}/);
+});
+
+test('Is the demo real? does not say “Yes” and then “not real” with no bridge', () => {
+  assert.equal(faq('Is the demo real?'), 'Yes. It is the real base.win app, running a sample campaign. The sample data is not real.');
 });

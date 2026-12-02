@@ -247,8 +247,8 @@ test('the checkmarks are named for what they are: some are promises, not facts a
   assert.doesNotMatch(page, /Facts you can check/);
 });
 
-// Raised from 52 KB to 64 KB for the Why base.win block, the four new tiles
-// and the longer questions (front-3).
-test('the page stays light: the whole of it under 64 KB', () => {
-  assert.ok(Buffer.byteLength(page) < 64 * 1024, `${Buffer.byteLength(page)} bytes`);
+// Raised from 52 KB to 62 KB (a 10 KB raise) for the Why base.win block, the
+// four new tiles and the longer questions (front-3); the page is about 61 KB.
+test('the page stays light: the whole of it under 62 KB', () => {
+  assert.ok(Buffer.byteLength(page) < 62 * 1024, `${Buffer.byteLength(page)} bytes`);
 });

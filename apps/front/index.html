@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>base.win: campaign software for people-powered campaigns</title>
-<meta name="description" content="Campaigns win here. base.win is your campaign hub: people, map, field work, money, outreach, digital, and website in one synchronized product. Try it right on the page.">
+<meta name="description" content="base.win is your hub for managing people, donations, signs, media, training and everything else your organization needs. Try it right on the page.">
 <meta property="og:title" content="base.win: campaign software for people-powered campaigns">
-<meta property="og:description" content="Campaigns win here. base.win is your campaign hub: people, map, field work, money, outreach, digital, and website in one synchronized product. Try it right on the page.">
+<meta property="og:description" content="base.win is your hub for managing people, donations, signs, media, training and everything else your organization needs. Try it right on the page.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://base.win/">
 <meta name="color-scheme" content="light dark">
@@ -225,6 +225,7 @@ h1>span{display:block}
 .steps li::before{content:counter(s);display:block;font:900 clamp(72px,9vw,128px)/.85 var(--sans);letter-spacing:-.05em;margin-bottom:10px}
 .steps p{margin-top:8px}
 .steps a{font-weight:700;display:inline-block;padding:10px 0}
+.steps a [aria-hidden]{margin-left:.25em}
 .steps li:nth-child(1){background:var(--mint)}.steps li:nth-child(2){background:var(--butter)}.steps li:nth-child(3){background:var(--sky)}
 @media (min-width:860px){.steps{grid-template-columns:repeat(3,1fr)}}
 
@@ -472,7 +473,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
       <li class="tile t7"><div class="in">
         <div>
           <h3><a href="#demo"><span class="nb">Training<span class="sr">: see it in the demo</span><span class="go" aria-hidden="true">&#8593;</span></span></a></h3>
-          <p>Build courses for every role from videos, documents and links, and see who has done each module.</p>
+          <p>Build courses for volunteers, staff or the public from videos, documents and links, and see who has done each module.</p>
         </div>
         <svg class="art" viewBox="0 0 308 156" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
           <rect x="8" y="8" width="298" height="146" rx="14" fill="#1b1838"/><rect x="2" y="2" width="298" height="146" rx="14"/>
@@ -529,13 +530,13 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 <section class="plain" id="why" aria-labelledby="why-h">
   <div class="wrap">
     <h2 id="why-h">Why base.win</h2>
-    <p class="lede">Most campaigns juggle several tools that don't talk to each other. base.win is one modern product, built for how campaigns work today.</p>
+    <p class="lede">Instead of juggling several tools that don't talk to each other, base.win is one modern product, built for how campaigns work today.</p>
     <ul class="why">
       <li><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="36" cy="36" r="13" fill="#ffe680"/><circle cx="12" cy="14" r="8"/><circle cx="60" cy="14" r="8"/><circle cx="12" cy="58" r="8"/><circle cx="60" cy="58" r="8"/><path d="M18 20l8 7M54 20l-8 7M18 52l8-7M54 52l-8-7"/></svg><h3>Everything in one place</h3><p>People, doors, calls, texts, email, donations, signs, media, training and a website share one list. Nothing to copy from app to app.</p></li>
       <li><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16v38c0 5 12 9 26 9s26-4 26-9V16" fill="#bfe3ff"/><ellipse cx="36" cy="16" rx="26" ry="9"/><path d="M10 35c0 5 12 9 26 9s26-4 26-9"/></svg><h3>Your own private database</h3><p>Every campaign runs on its own service with its own database, never shared with another campaign.</p></li>
       <li><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="18" y="5" width="36" height="62" rx="8" fill="#ffc2e0"/><path d="M30 58h12"/><path d="M27 31l6 6 12-13"/></svg><h3>Works with no signal</h3><p>Canvassers keep knocking with no signal. Their knocks, ratings and sign requests send themselves once they are back online.</p></li>
-      <li><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="28" height="22" rx="6" fill="#dccbff"/><rect x="40" y="8" width="28" height="22" rx="6" fill="#ffe680"/><rect x="22" y="42" width="28" height="22" rx="6" fill="#b8f0d4"/><path d="M32 19h8M54 30l-8 12M18 30l8 12"/></svg><h3>A history you can trust</h3><p>Every change is written to a tamper-evident history, so you always know who did what, and when.</p></li>
-      <li><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12h52a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H30L16 64V52h-6a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6z" fill="#ffc9b3"/><path d="M27 25l18 16M45 25L27 41"/></svg><h3>Consent built in</h3><p>Unsubscribes and STOP replies, in many languages, are honoured across every email and text.</p></li>
+      <li><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="28" height="22" rx="6" fill="#dccbff"/><rect x="40" y="8" width="28" height="22" rx="6" fill="#ffe680"/><rect x="22" y="42" width="28" height="22" rx="6" fill="#b8f0d4"/><path d="M32 19h8M54 30l-8 12M18 30l8 12"/></svg><h3>A history you can trust</h3><p>Every change your team makes is written to a tamper-evident history, so you always know who did what, and when.</p></li>
+      <li><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12h52a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H30L16 64V52h-6a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6z" fill="#ffc9b3"/><path d="M27 25l18 16M45 25L27 41"/></svg><h3>Consent built in</h3><p>Unsubscribes and STOP replies, in many languages, are honoured across email and texts.</p></li>
       <li><svg class="ico" viewBox="0 0 72 72" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M40 4L14 40h18l-6 28 32-38H38z" fill="#ffe680"/></svg><h3>Live in hours, not weeks</h3><p>No long setup project. A dedicated account manager gets you up and running within hours.</p></li>
     </ul>
   </div>
@@ -599,7 +600,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
     <ol class="steps">
       <li><h3>Try the demo</h3><p>Click through a sample campaign.</p><a class="wide-only" href="#demo">Go to the demo</a><a class="phone-only" href="https://demo.base.win/api/auth/demo">Open the demo</a></li>
       <li><h3>Book a call</h3><p>Tell us about your campaign and ask anything.</p><a data-book href="https://calendar.app.google/UmrChmWmgmzM3AAf9" target="_blank" rel="noopener noreferrer">Book a call<span class="sr"> (opens in a new tab)</span><span aria-hidden="true">&#8599;</span></a></li>
-      <li><h3>Launch</h3><p>Email us and we'll get you launched within hours.</p><a href="mailto:go@base.win">go@base.win</a></li>
+      <li><h3>Launch</h3><p>Email us and we'll get you launched within hours.</p><a href="mailto:go@base.win" aria-label="Email go@base.win">go@base.win</a></li>
     </ol>
   </div>
 </section>
@@ -608,14 +609,14 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   <div class="wrap qgrid">
     <h2 id="q-h">Questions</h2>
     <div class="qs">
-      <details><summary>Is the demo real?</summary><p>Yes. It is base.win itself, running a sample campaign. Sample data is not real.</p></details>
-      <details><summary>Is my data safe and private?</summary><p>Yes. Every campaign gets its own private database, never shared with another. Only the people you invite can sign in, each sees what their role allows, and two-step sign-in and a tamper-evident history of every change protect your list.</p></details>
+      <details><summary>Is the demo real?</summary><p>Yes. It is the real base.win app, running a sample campaign. The sample data is not real.</p></details>
+      <details><summary>Is my data safe and private?</summary><p>Yes. Every campaign gets its own private database, never shared with another. Only your team signs in, each seeing what their role allows. If base.win support ever opens your account to help, the visit shows in your history, and your managers can turn that off. Two-step sign-in and a tamper-evident history of every change your team makes protect your list.</p></details>
       <details><summary>What does it cost?</summary><p>Pricing starts at $19/mo, plus a small transaction fee of 0.99% on all donations processed through the platform. All pricing is in USD.</p></details>
       <details><summary>How long does it take to get started?</summary><p>Up and running within hours, not weeks, with the support of a dedicated account manager.</p></details>
       <details><summary>Can I bring my existing list, and take it with me?</summary><p>Yes. Bring people in from a spreadsheet, a voter file or another tool's export; the columns match themselves and nothing is saved until you check it. Past donations come in the same way. Your data is yours: export it as spreadsheets, or all of it in one file, whenever you like.</p></details>
       <details><summary>Does it work on phones, and without signal?</summary><p>Yes. All you need is a browser, on a computer or a phone. At the door, canvassers keep working with no signal, and their work sends itself once they are back online.</p></details>
       <details><summary>Can volunteers use it without training?</summary><p>Yes. Volunteers get a simple app with a few tabs, and the script for each door or call is right on screen. When you do want to train them, courses are built in.</p></details>
-      <details><summary>Can I connect the tools I already use?</summary><p>Yes. base.win works with Mailchimp, Gmail, Google Calendar, Google Drive and Sheets, and the CallHub dialer, and it can send people to and take them from tools like Zapier and Make.</p></details>
+      <details><summary>Can I connect the tools I already use?</summary><p>Yes. base.win connects to Gmail, Google Calendar, Google Drive and Sheets, and to a popular email list service and a calling service. It can also send people to other tools by web address and take new sign-ups from a website or form service. Ask us about the tools you use.</p></details>
       <details><summary>How does it handle consent and unsubscribes?</summary><p>It records consent and opt-outs for every person. An unsubscribe or a STOP reply, in many languages, is honoured across email and texts, and an address that bounces is not emailed again.</p></details>
       <details><summary>Do you offer customized solutions?</summary><p>Yes! We can work with you to customize, including white-label versions of our software.</p></details>
       <details><summary>Do you work worldwide?</summary><p>Yes! We're based in Vancouver, Canada, and we work with clients all over the world.</p></details>
