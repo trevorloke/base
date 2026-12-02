@@ -1,5 +1,5 @@
 {
-  "_": "The release gate's rules (GATE.md 2.8). Read by scripts/release-gate.mjs, which Promote runs. A change here is a pull request, so it is seen and reviewed; it is never a repository variable. `require` grows by stage (GATE.md 9.2): stage 1 (W1) has no browser checks yet (smoke and full join in W3, once the browser jobs have been green three nights running), no switches (W2) and no demo (W7). Checks not in `require` are still shown in the report, marked not required yet.",
+  "_": "The release gate's rules (GATE.md 2.8). Read by scripts/release-gate.mjs, which Promote runs. A change here is a pull request, so it is seen and reviewed; it is never a repository variable. `require` grows by stage (GATE.md 9.2): stage 1 (W1) has no browser checks yet (smoke and full join in W3, once the browser jobs have been green three nights running), no switches (W2) and no demo (W7). Checks not in `require` are still shown in the report, marked not required yet. `approval` is G-OK's mode: \"start\" (the owner's decision of Dec 2, 2026) means starting Promote is the approval and nothing waits for a reviewer, though the production environment must still exist; \"reviewer\" makes GitHub wait for a required reviewer again (add one in Settings → Environments → production first).",
   "soakHours": 24,
   "soakFloorHours": 1,
   "demoSoakHours": 18,
@@ -9,6 +9,7 @@
   "noRelease": [{ "from": "2026-12-19", "to": "2027-01-04", "why": "Holiday freeze" }],
   "fridayNoonPacific": true,
   "tuesdayDeploy": false,
+  "approval": "start",
   "require": ["main", "ff", "ci", "live", "soak", "suite", "check", "class", "note", "when", "ok"],
   "ciCheck": "base-win",
   "smokeCheck": "browser-smoke",

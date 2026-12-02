@@ -67,7 +67,7 @@ test('Promote: only the promote job may write, and it waits for the production e
     assert.doesNotMatch(j[name], /environment:/, name);
   }
   assert.match(j.promote, /\n {4}needs: gate\n/);
-  assert.match(j.promote, /\n {4}if: \$\{\{ !inputs\.dry_run \}\}\n/, 'dry_run skips promote');
+  assert.match(j.promote, /\n {4}if: \$\{\{ !inputs\.dry_run && github\.ref == 'refs\/heads\/main' \}\}\n/, 'dry_run skips promote; only a run from main promotes');
 });
 
 test('Promote: the gate job runs release-gate.mjs --for production and pushes nothing', () => {
@@ -105,6 +105,9 @@ test('the rules Promote reads: 24 hours, never below 1, and the stage-1 checks',
   assert.equal(rules.soakFloorHours, 1);
   assert.equal(rules.ciCheck, 'base-win', 'the CI check keeps its name');
   for (const id of ['main', 'ff', 'ci', 'live', 'soak', 'suite', 'check', 'when', 'ok']) assert.ok(rules.require.includes(id), id);
+  // The owner's decision, Dec 2, 2026: starting Promote is the approval (G-OK still checks the environment exists).
+  assert.equal(rules.approval, 'start');
+  assert.throws(() => loadRules({ ...rules, approval: 'maybe' }), /reviewer.*start/);
   assert.equal(rules.tuesdayDeploy, false);
   assert.throws(() => loadRules({ ...rules, soakFloorHours: 0.5 }), /never below 1/);
   assert.throws(() => loadRules({ ...rules, require: [...rules.require, 'vibes'] }), /not a check/);
