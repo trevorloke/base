@@ -117,16 +117,19 @@ const api = (page, origin, path, body) => page.evaluate(async ([u, b]) => {
 const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 // Phones: nothing wider than the screen; this feature's controls 48 px tall or more.
 const phoneOk = async (page, name) => {
-  const r = await page.evaluate(() => {
+  const r = await page.evaluate((sec) => {
     const wide = document.documentElement.scrollWidth > window.innerWidth + 1;
-    const small = [...document.querySelectorAll('.op-banner button, .op-quiet, .op-sec .ot-check')]
+    const small = [...document.querySelectorAll(`.op-banner button, .op-quiet, ${sec} .ot-check`)]
       .filter((el) => el.offsetParent)
       .map((el) => [el.textContent.trim(), Math.round(el.getBoundingClientRect().height)])
       .filter(([, h]) => h < 48);
     return { wide, small };
-  });
+  }, OP_SEC);
   check(`${name}: no sideways scroll at 390 px, controls ≥ 48 px`, !r.wide && !r.small.length, JSON.stringify(r));
 };
+// The switch's own section. Settings → Members has more than one .op-sec
+// (the "Deleting people" section is styled as one), so never .op-sec alone.
+const OP_SEC = 'section[aria-labelledby="op-sec-h"]';
 const BANNER = /You’re in as base\.win support · until \d{1,2}:\d{2} [ap]m/;
 // A fresh load each time: from /admin/enter, a new #t alone would only move the fragment.
 const enter = async (page, origin, token, path = '/admin/enter') => {
@@ -191,7 +194,7 @@ try {
   check('its helper lines', await mgr.getByText('Each visit shows on Today. Turning it off ends a visit in progress.').isVisible()
     && await mgr.getByText('People base.win invited stay on the team.').isVisible());
   await mgrSw.uncheck();
-  await mgr.locator('.op-sec').getByText('Saved').waitFor();
+  await mgr.locator(OP_SEC).getByText('Saved').waitFor();
   check('off: "Saved"', !(await mgrSw.isChecked()));
   await shot(mgr, 'members-switch-off-desktop');
   await sup.reload();
@@ -205,7 +208,7 @@ try {
 
   // ── 6. On again; an invite lands on Members ──
   await mgrSw.check();
-  await mgr.locator('.op-sec').getByText('Saved').waitFor();
+  await mgr.locator(OP_SEC).getByText('Saved').waitFor();
   await enter(sup, A, await mint(A, { go: '/desk/settings/members', invite: { email: 'sam@example.org' } }));
   await sup.waitForURL((u) => u.pathname === '/admin/settings/members', { timeout: 10000 });
   await sup.getByTestId('join-url').waitFor();
@@ -273,7 +276,7 @@ try {
     await phoneOk(page, 'Today with the banner');
     await page.goto(`${A}/admin/settings`);
     await page.getByLabel('base.win may sign in here').waitFor();
-    await page.locator('.op-sec').scrollIntoViewIfNeeded();
+    await page.locator(OP_SEC).scrollIntoViewIfNeeded();
     await shot(page, 'members-as-support-phone');
     await phoneOk(page, 'Members as support');
     await enter(page, A, 'bw-entry.v1.junk.junk');
@@ -295,7 +298,7 @@ try {
     await phoneOk(page, 'Today’s line');
     await page.goto(`${A}/admin/settings`);
     await page.getByLabel('base.win may sign in here').waitFor();
-    await page.locator('.op-sec').scrollIntoViewIfNeeded();
+    await page.locator(OP_SEC).scrollIntoViewIfNeeded();
     await shot(page, 'members-manager-phone');
     await phoneOk(page, 'Members, the switch');
     await ctx.close();
