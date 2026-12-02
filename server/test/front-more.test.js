@@ -244,6 +244,8 @@ test('the checkmarks are named for what they are: some are promises, not facts a
   assert.doesNotMatch(page, /Facts you can check/);
 });
 
-test('the page stays light: the whole of it under 52 KB', () => {
-  assert.ok(Buffer.byteLength(page) < 52 * 1024, `${Buffer.byteLength(page)} bytes`);
+// 54 KB since the cookie choice and Google Ads' consent script (2026-12):
+// Google's own tag is not counted here, since it loads only after a yes.
+test('the page stays light: the whole of it under 54 KB', () => {
+  assert.ok(Buffer.byteLength(page) < 54 * 1024, `${Buffer.byteLength(page)} bytes`);
 });

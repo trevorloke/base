@@ -247,6 +247,12 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 .leaf{flex:none;width:40px;height:40px;padding:6px;background:#fff;border:2px solid var(--paper);border-radius:50%}
 @media (prefers-color-scheme:dark){footer{background:#0c0a1c;border-top-color:var(--edge)}}
 
+/* the cookie choice: Google's ad tag only after a yes */
+.cookies{--edge:var(--ink);position:fixed;z-index:40;left:16px;bottom:16px;width:min(440px,calc(100% - 32px));background:var(--card);color:var(--ink);border:var(--line) solid var(--edge);border-radius:var(--r);box-shadow:var(--drop);padding:18px 20px}
+.cookies p{font-size:17px;line-height:1.4}
+.cookies .acts{gap:12px;margin-top:14px}
+.linkish{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:24px;text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:2px;cursor:pointer}
+
 /* phones and touch: the frame is not shown; the demo opens full screen */
 @media (max-width:719px),(pointer:coarse){
   .demo{display:none}.phonecard{display:block}
@@ -280,7 +286,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 @media print{
   body{background:#fff;color:#000}
   .block,.plain,.hero,footer{background:#fff!important;color:#000!important;border-radius:0;margin-top:0}
-  .bar,.tape,.offer,.demo iframe,.chrome a,.skip,.deco,.spk{display:none!important}
+  .bar,.tape,.offer,.demo iframe,.chrome a,.skip,.deco,.spk,.cookies{display:none!important}
   .demo::after{content:"The demo is at demo.base.win";display:block;padding:16px}
   *{box-shadow:none!important}
 }
@@ -537,6 +543,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
       <details><summary>Do you work worldwide?</summary><p>Yes! We're based in Vancouver, Canada, and we work with clients all over the world.</p></details>
       <details><summary>What do I need to use it?</summary><p>A browser. It runs on a computer and on a phone.</p></details>
       <details><summary>Who is behind base.win?</summary><p>Campaigners. base.win is built by campaigners for campaigners. Write to <a href="mailto:go@base.win">go@base.win</a>.</p></details>
+      <details><summary>Does base.win use cookies?</summary><p>Only if you say yes. With your yes, Google's ad cookies let us see which of our ads brought you here. <button type="button" class="linkish" id="cookie-choice">Change your cookie choice</button></p></details>
     </div>
   </div>
 </section>
@@ -565,6 +572,14 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
     <span class="made"><svg class="leaf" viewBox="-1900 -2040 3800 4100" aria-hidden="true"><path fill="#d80621" d="m-90 2030 45-863a95 95 0 0 0-111-98l-859 151 116-320a65 65 0 0 0-20-73l-941-762 212-99a65 65 0 0 0 34-79l-186-572 542 115a65 65 0 0 0 73-38l105-247 423 454a65 65 0 0 0 111-57l-204-1052 327 189a65 65 0 0 0 91-27l332-652 332 652a65 65 0 0 0 91 27l327-189-204 1052 a65 65 0 0 0 111 57l423-454 105 247a65 65 0 0 0 73 38l542-115-186 572a65 65 0 0 0 34 79l212 99-941 762a65 65 0 0 0-20 73l116 320-859-151a95 95 0 0 0-111 98l45 863z"/></svg>Made and run from Vancouver, Canada</span>
   </div>
 </footer>
+
+<div class="cookies" id="cookies" role="region" aria-label="Cookie choice" hidden>
+  <p>May we use Google's ad cookies? They show us which of our ads bring people to base.win.</p>
+  <div class="acts">
+    <button type="button" class="btn small" id="cookies-yes">Accept</button>
+    <button type="button" class="btn small" id="cookies-no">No thanks</button>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -637,6 +652,48 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   document.addEventListener('click', (e) => { if (e.target.closest?.('[data-book]')) { markMade(); close(); } });
   window.addEventListener('beforeprint', close);
   if ('IntersectionObserver' in window) new IntersectionObserver((seen) => { inView = seen[0].isIntersecting; if (!inView) close(); }).observe(frame);
+})();
+</script>
+
+<script>
+(() => {
+  // Google Ads: nothing of Google's loads before a yes to cookies (kept in
+  // this browser; "Does base.win use cookies?" changes it). After a yes, a
+  // press of Book a call is the conversion. Tests: front-ads.test.js.
+  const TAG = 'AW-18608206853', BOOKED = `${TAG}/IcVZCLiFvMMdEIXoiqlF`, KEY = 'bw-cookies';
+  const $ = (id) => document.getElementById(id);
+  const bar = $('cookies'), yes = $('cookies-yes'), no = $('cookies-no');
+  if (!bar || !yes || !no) return;
+  let said = null, loaded = false;
+  try { said = localStorage.getItem(KEY); } catch { /* private window */ }
+  const keep = (v) => { said = v; bar.hidden = true; try { localStorage.setItem(KEY, v); } catch { /* private window */ } };
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { window.dataLayer.push(arguments); }
+  const ad = (v) => ({ ad_storage: v, ad_user_data: v });
+  const load = () => {
+    if (loaded) return gtag('consent', 'update', ad('granted'));
+    loaded = true;
+    gtag('consent', 'default', { ...ad('denied'), ad_personalization: 'denied', analytics_storage: 'denied' });
+    gtag('consent', 'update', ad('granted'));
+    gtag('js', new Date());
+    gtag('config', TAG);
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = `https://www.googletagmanager.com/gtag/js?id=${TAG}`;
+    document.head.appendChild(s);
+  };
+  const forget = () => {
+    if (loaded) gtag('consent', 'update', ad('denied'));
+    for (const c of document.cookie.split(';')) {
+      const n = c.split('=')[0].trim();
+      if (/^_(?:gcl|gac)_/.test(n)) for (const d of ['', ';domain=base.win', ';domain=.base.win']) document.cookie = `${n}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/${d}`;
+    }
+  };
+  yes.addEventListener('click', () => { keep('yes'); load(); });
+  no.addEventListener('click', () => { keep('no'); forget(); });
+  $('cookie-choice')?.addEventListener('click', () => { bar.hidden = false; yes.focus(); });
+  document.addEventListener('click', (e) => { if (said === 'yes' && e.target.closest?.('[data-book]')) gtag('event', 'conversion', { send_to: BOOKED, value: 1.0, currency: 'CAD' }); });
+  if (said === 'yes') load(); else if (said !== 'no') bar.hidden = false;
 })();
 </script>
 
