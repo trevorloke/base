@@ -279,7 +279,11 @@ try {
     check('the address is a mail link, shown as itself', says.mail.length >= 2 && says.mail.every((m) => m === 'mailto:go@base.win go@base.win'), says.mail.join(' | '));
     const PRICE = 'Pricing starts at $19/mo, plus a small transaction fee of 0.99% on all donations processed through the platform. All pricing is in USD.';
     const cost = await page.evaluate(() => [...document.querySelectorAll('details')].find((d) => /cost/i.test(d.querySelector('summary').textContent)).querySelector('p').textContent);
-    const rest = says.text.replace(PRICE, ' ');
+    // The price's one other place: its card under Why base.win, the same $19/mo and 0.99%.
+    const WHY_PRICE = 'Every dollar you raise should go to the race, not to software. Pricing starts at $19/mo, plus 0.99% on donations processed through the platform.';
+    const whyPrice = await page.evaluate(() => [...document.querySelectorAll('#why .why li')].filter((li) => /\$19/.test(li.textContent)).map((li) => [li.querySelector('.num').textContent, li.querySelector('p').textContent]));
+    check('the price\'s card under Why base.win: $19/mo, and the answer\'s words', JSON.stringify(whyPrice) === JSON.stringify([['$19/mo', WHY_PRICE]]), JSON.stringify(whyPrice));
+    const rest = says.text.replace(PRICE, ' ').replace(WHY_PRICE, ' ').replace(/\$19\/mo\s+to start/, ' ');
     check('the price is the owner\'s words in its answer, and no other price on the page', cost === PRICE && !/[$€£¥]\s?\d|\bpric|\bfree\b|per month|\bfees?\b|\d\s?%|tell you on the call/i.test(rest), cost);
     check('no line about which build this is, and no date', !/(?<!white-label )version|what changed|updated|(?<!press )release|\bbuild \d|\b20\d\d-\d\d/i.test(says.text));
     check('no script or style sheet from anywhere else', says.scripts === 0 && says.sheets === 0);
@@ -589,7 +593,7 @@ try {
       qs: [...document.querySelectorAll('.qs summary')].map((q) => q.textContent.trim()),
       made: document.querySelector('footer .made')?.innerText.trim(),
     }));
-    check(`${mode}: the campaign manager's words, said by a municipal campaign manager, and no other quote`, says.quote === 'base.win helped us to triple our support in weeks' && says.by === 'Municipal campaign manager' && says.quotes === 1, JSON.stringify(says));
+    check(`${mode}: the campaign manager's words, said by a municipal campaign manager, and no other quote`, says.quote === 'base.win helped us to more than triple our support in just weeks' && says.by === 'Municipal campaign manager' && says.quotes === 1, JSON.stringify(says));
     check(`${mode}: six kinds of campaign, election candidates and political parties first, businesses and sales teams last`, says.who.length === 6 && says.who[0] === 'Election candidates and political parties' && says.who[3] === 'Nonprofits and advocacy campaigns' && says.who[4] === 'Universities and fundraising campaigns' && says.who[5] === 'Businesses and sales teams', says.who.join(' | '));
     check(`${mode}: the Website tile shows a site on its own domain, built on base.win`, says.site === 'Website' && says.siteArt.join() === 'yourcampaign.org,Built on base.win', JSON.stringify([says.site, says.siteArt]));
     check(`${mode}: the tape says Website, Email, Texts, Social and Training, and never Your website`, ['Website', 'Email', 'Texts', 'Social', 'Training'].every((w) => says.tape.includes(w)) && !/your website/i.test(says.tape), says.tape.slice(0, 120));

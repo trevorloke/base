@@ -4,7 +4,10 @@
 //     and everything else an organization needs;
 //   · a Why base.win block: what sets base.win apart, each line true of the
 //     product today, compared only with juggling several tools, and no
-//     other company named;
+//     other company named; in a second round, much stronger: nine moments
+//     campaigns live through, each answered with a big number pinned below
+//     to where it is true in the repo (or the owner's own words), a drawing
+//     on every card and a large one of many tools becoming one;
 //   · the demo's caption in the owner's words;
 //   · "within hours, not weeks", never "48 hours";
 //   · no payment company named: the campaign's own payment processor account;
@@ -20,7 +23,7 @@
 // dark, with no sideways scroll and AA contrast.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const FRONT = fileURLToPath(new URL('../../apps/front/', import.meta.url));
@@ -92,27 +95,147 @@ test('What you can do: ten tiles, the four new ones each with a line and a drawi
   assert.equal(tiles.length % 2, 0);
 });
 
-test('Why base.win: six true differentiators, compared with no named company', () => {
+// ── Why base.win, second round of front-3: the owner asked for it to be "a
+// lot stronger", with "much more emotional language and hard numbers when we
+// make a claim" and "lots of visuals". Each card is a moment a campaign lives
+// through and base.win's answer, led by a big number; each number is pinned
+// here to where it is true in the repo, or is the owner's own words.
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const whyCards = () => [...section('why').matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => ({
+  html: m[1],
+  num: text(/<span class="num">([\s\S]*?)<\/span>/.exec(m[1])?.[1] ?? '').replace(/\s+/g, ''),
+  h: text(/<h3>([\s\S]*?)<\/h3>/.exec(m[1])?.[1] ?? '').replace(/ (-bit|\/mo)\b/, '$1'),
+  p: text(/<p>([\s\S]*?)<\/p>/.exec(m[1])?.[1] ?? ''),
+}));
+const card = (h) => whyCards().find((c) => c.h.endsWith(h)) ?? { num: '', h: '', p: '', html: '' };
+
+test('Why base.win: nine cards, each a big number, a drawing of its own and a moment campaigns live through', () => {
   const why = section('why');
   assert.match(why, /<h2 id="why-h">Why base\.win<\/h2>/);
-  const cards = [...why.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
-  assert.equal(cards.length, 6);
-  assert.deepEqual(cards.map((c) => text(/<h3>([\s\S]*?)<\/h3>/.exec(c)?.[1] ?? '')), [
-    'Everything in one place',
-    'Your own private database',
-    'Works with no signal',
-    'A history you can trust',
-    'Consent built in',
-    'Live in hours, not weeks',
+  const cards = whyCards();
+  assert.deepEqual(cards.map((c) => c.h), [
+    '11 jobs, one place',
+    '0 bars of signal needed',
+    '1 database, yours alone',
+    '5 tabs for a new volunteer',
+    '17 languages of STOP, understood',
+    '256-bit seal on every change',
+    `${cards[6]?.num} automated tests`,
+    '$19/mo to start',
+    'Hours to go live, not weeks',
   ]);
-  for (const c of cards) assert.match(c, /^<svg class="ico"[^>]*aria-hidden="true"/);
-  // Compared only with juggling several tools; no competitor and no number.
-  assert.doesNotMatch(text(why), /\d/);
-  assert.doesNotMatch(text(why), /nationbuilder|ecanvasser|action ?network|action ?builder|\bvan\b|ngp|minivan|qomon|nation ?builder|callhub|mailchimp|better than|unlike /i);
-  assert.match(page, /@media \(min-width:1040px\)\{\.why\{grid-template-columns:repeat\(3,1fr\)\}\}/);
-  assert.match(page, /@media \(min-width:640px\)\{\.why\{grid-template-columns:repeat\(2,1fr\)\}\}/);
-  // It sits after What you can do.
+  assert.equal(cards.length, 9);
+  for (const c of cards) {
+    assert.match(c.html, /^<svg class="pic" viewBox="[^"]+" aria-hidden="true"/, `${c.h}: its own drawing first, kept from screen readers`);
+    assert.ok(c.num, `${c.h}: a big number`);
+    assert.ok(c.h.startsWith(c.num), c.h);
+  }
+  // Each drawing is different.
+  assert.equal(new Set(cards.map((c) => /<svg[\s\S]*?<\/svg>/.exec(c.html)[0])).size, 9);
+  // And the large drawing: many separate tools into one, kept from screen readers.
+  const big = /<div class="big-art" aria-hidden="true">([\s\S]*?)<\/div>/.exec(why)?.[1] ?? '';
+  assert.equal((big.match(/<svg\b/g) ?? []).length, 3, 'many, into, one');
+  // Every number in the words is one of the numbers below, each pinned to its source.
+  const allowed = new Set(['11', '0', '1', '5', '17', '256', '19', '0.99', card('automated tests').num]);
+  for (const n of text(why).match(/\d[\d,.]*\d|\d/g)) assert.ok(allowed.has(n), `a number on the page with no source: ${n}`);
+  // Wide: three by three; middle: two by two; a phone: one by one.
+  assert.match(page, /@media \(min-width:1040px\)\{\.why\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}\}/);
+  assert.match(page, /@media \(min-width:640px\)\{\.why\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
   assert.ok(page.indexOf('id="why"') > page.indexOf('id="can"') && page.indexOf('id="why"') < page.indexOf('id="data"'));
+});
+
+test('Why base.win: the 11 jobs are the 11 named in its card, each one on the tape or a tile', () => {
+  const c = card('jobs, one place');
+  assert.equal(c.num, '11');
+  const list = /In base\.win, (.*) share one list\./.exec(c.p)?.[1] ?? '';
+  const jobs = list.replace(/ and /, ', ').split(', ');
+  assert.deepEqual(jobs, ['people', 'doors', 'calls', 'texts', 'email', 'shifts', 'donations', 'website', 'training', 'media', 'signs']);
+  assert.equal(jobs.length, Number(c.num));
+  const tape = (/<div class="tape"[^>]*>([\s\S]*?)<\/div><\/div>/.exec(page)?.[1] ?? '').toLowerCase();
+  for (const j of jobs) assert.match(tape, new RegExp(`<i></i>${j}<i></i>`), j);
+  // The large drawing shows the same eleven, separate and then in one window.
+  const big = /<div class="big-art"[\s\S]*?<\/div>/.exec(section('why'))[0];
+  const many = /<svg class="many"[\s\S]*?<\/svg>/.exec(big)[0], one = /<svg class="one"[\s\S]*?<\/svg>/.exec(big)[0];
+  const labels = (svg) => [...svg.matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map((m) => m[1].toLowerCase()).filter((l) => jobs.includes(l));
+  assert.deepEqual(labels(many), jobs);
+  assert.deepEqual(labels(one), jobs);
+});
+
+test('Why base.win: 0 bars, the phone keeps the door work and sends it once back online (e2e-offline.mjs)', () => {
+  const c = card('bars of signal needed');
+  assert.equal(c.num, '0');
+  assert.match(c.p, /Every knock, rating and sign request waits on the phone and sends itself once they're back online\./);
+  assert.match(readFileSync(`${ROOT}e2e-offline.mjs`, 'utf8'), /a sign\s+\/\/ request and an Undo saved offline and sent once, in order, when the signal\s+\/\/ is back/);
+});
+
+test('Why base.win: 1 database per campaign, 0 shared (GOING-LIVE.md: its own service and its own database)', () => {
+  const c = card('database, yours alone');
+  assert.equal(c.num, '1');
+  assert.match(c.p, /Every campaign runs on its own service with its own database: 0 shared with another campaign\./);
+  assert.match(readFileSync(`${ROOT}GOING-LIVE.md`, 'utf8'), /Each client is its own production service and its own database, at its own\naddress, `https:\/\/<name>\.base\.win` \(section 0\)\. Nothing is shared/);
+});
+
+test('Why base.win: 5 tabs for a volunteer, the five in web/src/Shell.jsx', async () => {
+  const c = card('tabs for a new volunteer');
+  const shell = readFileSync(`${ROOT}web/src/Shell.jsx`, 'utf8');
+  const nav = /const NAV_VOLUNTEER = \[([\s\S]*?)\];/.exec(shell)?.[1] ?? '';
+  const tabs = [...nav.matchAll(/label: (?:'([^']+)'|BRAND\.(\w+))/g)];
+  const { BRAND } = await import('../../shared/brand.js').catch(() => ({}));
+  const names = tabs.map((m) => m[1] ?? (BRAND?.[m[2]] ?? (m[2] === 'learn' ? 'Training' : m[2])));
+  assert.equal(Number(c.num), tabs.length);
+  assert.match(c.p, new RegExp(`they get ${names.slice(0, -1).join(', ')} and ${names.at(-1)},`));
+});
+
+test('Why base.win: STOP in 17 languages, the languages in shared/i18n/stopwords.js', async () => {
+  const { STOP_LISTS } = await import('../../shared/i18n/stopwords.js');
+  const c = card('languages of STOP, understood');
+  assert.equal(Number(c.num), Object.keys(STOP_LISTS).length);
+  assert.match(c.p, new RegExp(`Unsubscribes and STOP replies, in ${Object.keys(STOP_LISTS).length} languages, are honoured across email and texts\\.`));
+  // The texting rules use them (server/ext/texting/rules.js).
+  assert.match(readFileSync(`${ROOT}server/ext/texting/rules.js`, 'utf8'), /if \(otherStop\(body\) \|\| STOP_WORDS\.has\(foldReply\(body\)\)\) return 'stop';/);
+});
+
+test('Why base.win: a 256-bit seal on every change, the SHA-256 hash chain in server/lib/events.js', () => {
+  const c = card('seal on every change');
+  assert.equal(c.num, '256-bit');
+  assert.match(c.p, /Every change your team makes is written to a tamper-evident history, each entry sealed with a 256-bit fingerprint linked to the one before it\./);
+  const events = readFileSync(`${ROOT}server/lib/events.js`, 'utf8');
+  assert.match(events, /createHash\('sha256'\)/);
+  assert.match(events, /export const chainHash = \(prevHash, seq,/, 'each hash takes the one before it');
+  assert.match(events, /Every mutation in the product goes through runAction\(\)/);
+});
+
+test('Why base.win: the automated tests, the count npm test reports, run on every change (ci.yml)', () => {
+  const c = card('automated tests');
+  const n = Number(c.num.replace(/,/g, ''));
+  assert.match(c.num, /^\d,\d{3}$/);
+  assert.match(c.p, new RegExp(`every change to base\\.win is run through ${c.num} automated tests\\.`));
+  // npm test counts each test() that runs, some made in loops; the files here
+  // declare a little fewer. The page's count stays within a tenth of them, so
+  // it is renewed as the suite grows or shrinks.
+  let declared = 0;
+  for (const f of readdirSync(`${ROOT}server/test`).filter((x) => x.endsWith('.test.js'))) declared += (readFileSync(`${ROOT}server/test/${f}`, 'utf8').match(/(^|[^.\w])test\(/gm) ?? []).length;
+  assert.ok(n >= declared * 0.9 && n <= declared * 1.1, `${n} on the page, ${declared} declared`);
+  const ci = readFileSync(`${ROOT}.github/workflows/ci.yml`, 'utf8');
+  assert.match(ci, /\n  pull_request:\n/);
+  assert.match(ci, /run: npm test\n/);
+  assert.deepEqual(JSON.parse(readFileSync(`${ROOT}package.json`, 'utf8')).scripts.test.match(/server\/test\/\*\.test\.js/)?.[0], 'server/test/*.test.js');
+});
+
+test('Why base.win: the price is the owner’s ($19/mo and 0.99%, as in What does it cost?), and live in hours is the owner’s words', () => {
+  const price = card('to start');
+  assert.equal(price.num, '$19/mo');
+  const cost = faq('What does it cost?');
+  for (const said of ['$19/mo', '0.99%']) { assert.ok(cost.includes(said), said); assert.ok(price.p.includes(said), said); }
+  const live = card('to go live, not weeks');
+  assert.equal(live.num, 'Hours');
+  assert.match(live.p, /A dedicated account manager gets you up and running within hours, not weeks\./);
+});
+
+test('Why base.win: compared with no named company, and no claim it cannot back', () => {
+  const why = text(section('why'));
+  assert.doesNotMatch(why, /nationbuilder|ecanvasser|action ?network|action ?builder|\bvan\b|ngp|minivan|qomon|nation ?builder|callhub|mailchimp|better than|unlike |\btimes (?:faster|more)\b|\bx faster\b|survey|\bcustomers?\b|\bclients?\b/i);
+  assert.doesNotMatch(why, /100%|guarantee|certified|unhackable|bank-grade|military/i);
 });
 
 test('no competitor is named anywhere on the page', () => {
@@ -182,7 +305,7 @@ test('no company whose product overlaps base.win is named anywhere, nor a tool t
 test('consent in Why base.win is said as the questions say it: across email and texts, not every email', () => {
   const why = text(section('why'));
   assert.doesNotMatch(why, /every email and text/);
-  assert.match(why, /Unsubscribes and STOP replies, in many languages, are honoured across email and texts\./);
+  assert.match(why, /Unsubscribes and STOP replies, in \d+ languages, are honoured across email and texts\./);
 });
 
 test('Why base.win makes no claim about most campaigns, and the history is of every change your team makes', () => {

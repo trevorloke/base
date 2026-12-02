@@ -1,8 +1,9 @@
 // What the owner asked the front page (apps/front/index.html, https://base.win)
 // to add, in his words:
-//   · a testimonial from a campaign manager, "base.win helped us to triple
-//     our support in weeks", said by a municipal campaign manager: those
-//     words exactly, and no other quote, name, photo or number;
+//   · a testimonial from a campaign manager, said by a municipal campaign
+//     manager: the owner's words exactly (since front-3's second round, "base.win helped us
+//     to more than triple our support in just weeks"), and no other quote,
+//     name, photo or number;
 //   · at the very bottom, made and run in Vancouver, Canada, with a
 //     Canadian maple leaf;
 //   · five kinds of campaign it is for, nonprofits and advocacy campaigns
@@ -42,7 +43,7 @@ test('the campaign manager’s words, exactly, said by a municipal campaign mana
   const figures = [...page.matchAll(/<figure\b[^>]*>([\s\S]*?)<\/figure>/g)].map((m) => m[1]);
   assert.equal(figures.length, 1, 'one testimonial');
   const quote = /<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>/.exec(figures[0])?.[1];
-  assert.equal(text(quote ?? ''), 'base.win helped us to triple our support in weeks');
+  assert.equal(text(quote ?? ''), 'base.win helped us to more than triple our support in just weeks');
   assert.equal(text(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/.exec(figures[0])?.[1] ?? ''), 'Municipal campaign manager');
   assert.equal(page.match(/<blockquote\b/g).length, 1, 'no other quote');
   assert.equal(page.match(/triple/g).length, 1, 'said once');
@@ -51,7 +52,7 @@ test('the campaign manager’s words, exactly, said by a municipal campaign mana
 test('the testimonial has no name, photo or number beside it', () => {
   const section = /<section\b[^>]*class="[^"]*\bsay\b[^"]*"[^>]*>([\s\S]*?)<\/section>/.exec(page)?.[0] ?? '';
   assert.ok(section, 'the testimonial’s block');
-  assert.equal(text(section), 'base.win helped us to triple our support in weeks Municipal campaign manager');
+  assert.equal(text(section), 'base.win helped us to more than triple our support in just weeks Municipal campaign manager');
   assert.doesNotMatch(section, /<img\b|<picture\b/i);
   assert.doesNotMatch(text(section), /\d/, 'no number');
   // Its block is named for screen readers, and its drawings are kept from them.
@@ -248,7 +249,9 @@ test('the checkmarks are named for what they are: some are promises, not facts a
 });
 
 // Raised from 52 KB to 62 KB (a 10 KB raise) for the Why base.win block, the
-// four new tiles and the longer questions (front-3); the page is about 61 KB.
-test('the page stays light: the whole of it under 62 KB', () => {
-  assert.ok(Buffer.byteLength(page) < 62 * 1024, `${Buffer.byteLength(page)} bytes`);
+// four new tiles and the longer questions (front-3); then from 62 KB to 78 KB
+// (a 16 KB raise) for Why base.win's nine drawn cards and its large drawing
+// (front-3, second round). The page is about 77 KB.
+test('the page stays light: the whole of it under 78 KB', () => {
+  assert.ok(Buffer.byteLength(page) < 78 * 1024, `${Buffer.byteLength(page)} bytes`);
 });

@@ -68,14 +68,20 @@ test('the price is said once, in the owner’s words, in the answer to What does
   // "as part of your plan", which names no price.)
   const CAPTION = 'Features can be customized as part of your plan.';
   assert.equal(page.split(CAPTION).length, 2, 'the caption, once');
-  const text = words(page.replace(PRICE, ' ').replace(CAPTION, ' '));
+  // The one other place the price shows: its card under Why base.win (front-3, second round:
+  // the owner asked for a number on every claim), the same $19/mo and 0.99%
+  // as the answer, in these words and nowhere else.
+  const card = /<li><svg class="pic"[^>]*>(?:(?!<\/li>)[\s\S])*?\$19<small>\/mo<\/small>[\s\S]*?<\/li>/.exec(page)?.[0] ?? '';
+  assert.match(card, /<h3><span class="num">\$19<small>\/mo<\/small><\/span> to start<\/h3><p>Every dollar you raise should go to the race, not to software\. Pricing starts at \$19\/mo, plus 0\.99% on donations processed through the platform\.<\/p><\/li>$/);
+  assert.equal(page.split(card).length, 2, 'the card, once');
+  const text = words(page.replace(PRICE, ' ').replace(CAPTION, ' ').replace(card, ' '));
   for (const [what, re] of [
     ['a currency and an amount', /[$€£¥]\s?\d|\d\s?(?:\$|€|£|CAD|USD|EUR|GBP)\b|\b(?:CAD|USD|EUR|GBP)\s?\d|\d\s?%/i],
     ['a price word', /\bpric(?:e|es|ing)\b|\bper (?:month|year|user|seat)\b|\/\s?(?:mo|month|yr|year)\b|\bfree\b|\bdiscount|\btrial\b|\bfees?\b|\bplans?\b/i],
     ['a starting price', /\bfrom \d|\bstarting at\b|\bstarts at\b/i],
     ['the old answer', /tell you on the call/i],
   ]) assert.doesNotMatch(text, re, `the page names ${what} outside the price`);
-  assert.equal(page.split(PRICE).length, 2, 'said once');
+  assert.equal(page.split(PRICE).length, 2, 'said once in full');
 });
 
 test('one h1, and it reads Campaigns win here', () => {
