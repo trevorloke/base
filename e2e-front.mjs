@@ -141,7 +141,7 @@ const layoutFaults = (page) => page.evaluate(() => {
   const name = (el) => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ').join('.') : ''}`;
   const cross = (a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return x.left < y.right - 0.5 && y.left < x.right - 0.5 && x.top < y.bottom - 0.5 && y.top < x.bottom - 0.5; };
   // Things that sit side by side or one under another, never on each other.
-  for (const sel of ['.bar .wrap > *', '.bar nav li', '.top > *', '.pitch > *', '.pitch .acts > *', '.phonecard > *', '.phonecard .acts > *', '.chrome > *', '.chips > li', '.bento > li', '.two > *', '.cards > li', '.say .wrap > *', '.steps > li', '.qs > details', '.qgrid > *', '.final .wrap > *', '.final .acts > *', 'footer .wrap > *', '.offer .acts > *']) {
+  for (const sel of ['.bar .wrap > *', '.bar nav li', '.top > *', '.pitch > *', '.pitch .acts > *', '.phonecard > *', '.phonecard .acts > *', '.chrome > *', '.chips > li', '.bento > li', '.two > *', '.cards > li', '.why > li', '.say .wrap > *', '.steps > li', '.qs > details', '.qgrid > *', '.final .wrap > *', '.final .acts > *', 'footer .wrap > *', '.offer .acts > *']) {
     const els = [...document.querySelectorAll(sel)].filter(seen);
     for (let i = 0; i < els.length; i += 1) for (let j = i + 1; j < els.length; j += 1) {
       if (cross(els[i], els[j])) faults.push(`${name(els[i])} overlaps ${name(els[j])}`);
@@ -184,7 +184,7 @@ const newWordsContrast = (page) => page.evaluate(() => {
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const behind = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.a > 0.5) return c; } return { r: 255, g: 255, b: 255 }; };
   const cross = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-  const words = [...document.querySelectorAll('.quote p, .quote figcaption, .who h3, .who p, footer .made, .deco ~ .wrap h1, .deco ~ .wrap h2, .deco ~ .wrap > p, .two p, .under, .mail')].filter((el) => el.offsetParent !== null);
+  const words = [...document.querySelectorAll('.quote p, .quote figcaption, .who h3, .who p, footer .made, .deco ~ .wrap h1, .deco ~ .wrap h2, .deco ~ .wrap > p, .two p, .under, .mail, .why h3, .why p, .lede, footer .vow')].filter((el) => el.offsetParent !== null);
   let low = { ratio: 99, what: '' };
   for (const el of words) {
     const fg = rgb(getComputedStyle(el).color);
@@ -210,6 +210,30 @@ const cardRows = (page) => page.evaluate(() => {
   for (const el of document.querySelectorAll('.cards > li')) { const t = Math.round(el.getBoundingClientRect().top); rows.set(t, (rows.get(t) ?? 0) + 1); }
   const all = [...document.querySelectorAll('.cards > li')].map((el) => el.getBoundingClientRect());
   return { rows: [...rows.keys()].sort((a, b) => a - b).map((k) => rows.get(k)), flush: Math.abs(Math.max(...all.map((r) => r.right)) - all[all.length - 1].right) < 1 };
+});
+
+// Why base.win as drawn: no card left alone beside an empty half; the large
+// drawing's words at 12 px or more as drawn, and the drawing not taller than
+// a screen; in dark mode its panel is not a glaring white.
+const whyLayout = (page) => page.evaluate(() => {
+  const list = document.querySelector('.why');
+  const box = list.getBoundingClientRect();
+  const lis = [...list.children].map((el) => el.getBoundingClientRect());
+  const rows = new Map();
+  for (const r of lis) rows.set(Math.round(r.top), Math.max(rows.get(Math.round(r.top)) ?? 0, r.right));
+  const art = document.querySelector('.big-art');
+  const sizes = [...art.querySelectorAll('svg')].flatMap((svg) => {
+    if (!svg.viewBox?.baseVal?.width) return [];
+    const k = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+    return [...svg.querySelectorAll('text')].filter((t) => getComputedStyle(t).display !== 'none').map((t) => +(parseFloat(getComputedStyle(t).fontSize) * k).toFixed(1));
+  });
+  const [r, g, b] = getComputedStyle(art).backgroundColor.match(/\d+/g).map(Number);
+  return {
+    rowsFull: [...rows.values()].every((right) => Math.abs(right - box.right) < 2),
+    smallest: Math.min(...sizes),
+    tall: Math.round(art.getBoundingClientRect().height),
+    lum: +((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255).toFixed(2),
+  };
 });
 
 try {
@@ -245,6 +269,10 @@ try {
         const cards = await cardRows(page);
         const want = width >= 1040 ? '3,3' : width >= 640 ? '2,2,2' : '1,1,1,1,1,1';
         check(`${where}: the six kinds of campaign sit ${want}, the last row reaching the edge`, cards.rows.join() === want && cards.flush, JSON.stringify(cards));
+        const why = await whyLayout(page);
+        check(`${where}: Why base.win's cards fill every row, none left alone beside an empty half`, why.rowsFull, JSON.stringify(why));
+        check(`${where}: the large drawing's words are 12 px or more as drawn, and it is no taller than 720 px`, why.smallest >= 12 && why.tall <= 720, JSON.stringify(why));
+        if (dark) check(`${where}: the large drawing sits on a pastel, not a glaring white`, why.lum < 0.95, JSON.stringify(why));
         if (dark) {
           // The bar's button is seen on the dark bar: its fill is far from the bar's.
           const lum = await page.evaluate(() => {
@@ -279,9 +307,13 @@ try {
     check('the address is a mail link, shown as itself', says.mail.length >= 2 && says.mail.every((m) => m === 'mailto:go@base.win go@base.win'), says.mail.join(' | '));
     const PRICE = 'Pricing starts at $19/mo, plus a small transaction fee of 0.99% on all donations processed through the platform. All pricing is in USD.';
     const cost = await page.evaluate(() => [...document.querySelectorAll('details')].find((d) => /cost/i.test(d.querySelector('summary').textContent)).querySelector('p').textContent);
-    const rest = says.text.replace(PRICE, ' ');
+    // The price's one other place: its card under Why base.win, the same $19/mo and 0.99%.
+    const WHY_PRICE = 'Every dollar you raise should go to the race, not to software. Pricing starts at $19/mo, plus 0.99% on donations processed through the platform.';
+    const whyPrice = await page.evaluate(() => [...document.querySelectorAll('#why .why li')].filter((li) => /\$19/.test(li.textContent)).map((li) => [[...li.querySelector('.num').childNodes].filter((n) => !n.classList?.contains('sr')).map((n) => n.textContent).join(''), li.querySelector('p').textContent]));
+    check('the price\'s card under Why base.win: $19/mo, and the answer\'s words', JSON.stringify(whyPrice) === JSON.stringify([['$19/mo', WHY_PRICE]]), JSON.stringify(whyPrice));
+    const rest = says.text.replace(PRICE, ' ').replace(WHY_PRICE, ' ').replace(/\$19\/mo\s+(?:a month\s+)?to start/, ' '); // the card's heading, said "a month" to screen readers
     check('the price is the owner\'s words in its answer, and no other price on the page', cost === PRICE && !/[$€£¥]\s?\d|\bpric|\bfree\b|per month|\bfees?\b|\d\s?%|tell you on the call/i.test(rest), cost);
-    check('no line about which build this is, and no date', !/(?<!white-label )version|what changed|updated|release|\bbuild \d|\b20\d\d-\d\d/i.test(says.text));
+    check('no line about which build this is, and no date', !/(?<!white-label )version|what changed|updated|(?<!press )release|\bbuild \d|\b20\d\d-\d\d/i.test(says.text));
     check('no script or style sheet from anywhere else', says.scripts === 0 && says.sheets === 0);
     // The frame at work.
     await page.frameLocator('#demo-frame').locator('#b').waitFor();
@@ -589,7 +621,7 @@ try {
       qs: [...document.querySelectorAll('.qs summary')].map((q) => q.textContent.trim()),
       made: document.querySelector('footer .made')?.innerText.trim(),
     }));
-    check(`${mode}: the campaign manager's words, said by a municipal campaign manager, and no other quote`, says.quote === 'base.win helped us to triple our support in weeks' && says.by === 'Municipal campaign manager' && says.quotes === 1, JSON.stringify(says));
+    check(`${mode}: the campaign manager's words, said by a municipal campaign manager, and no other quote`, says.quote === 'base.win helped us to more than triple our support in just weeks' && says.by === 'Municipal campaign manager' && says.quotes === 1, JSON.stringify(says));
     check(`${mode}: six kinds of campaign, election candidates and political parties first, businesses and sales teams last`, says.who.length === 6 && says.who[0] === 'Election candidates and political parties' && says.who[3] === 'Nonprofits and advocacy campaigns' && says.who[4] === 'Universities and fundraising campaigns' && says.who[5] === 'Businesses and sales teams', says.who.join(' | '));
     check(`${mode}: the Website tile shows a site on its own domain, built on base.win`, says.site === 'Website' && says.siteArt.join() === 'yourcampaign.org,Built on base.win', JSON.stringify([says.site, says.siteArt]));
     check(`${mode}: the tape says Website, Email, Texts, Social and Training, and never Your website`, ['Website', 'Email', 'Texts', 'Social', 'Training'].every((w) => says.tape.includes(w)) && !/your website/i.test(says.tape), says.tape.slice(0, 120));
@@ -611,7 +643,7 @@ try {
       region: document.querySelector('.proof').getAttribute('aria-label'),
       your: /your website/i.test(document.body.innerText),
     }));
-    check(`${mode}: the hero says a website, the sign-in address says it is for signing in, the checkmarks are At a glance`, plain.hero === 'People, doors, calls, shifts, donations and a website, in one place.' && /^Team sign-in yourcampaign\.base\.win$/.test(plain.url) && plain.region === 'At a glance' && !plain.your, JSON.stringify(plain));
+    check(`${mode}: the hero says a website, the sign-in address says it is for signing in, the checkmarks are At a glance`, plain.hero === 'Your hub for managing people, donations, signs, media, training and everything else your organization needs.' && /^Team sign-in yourcampaign\.base\.win$/.test(plain.url) && plain.region === 'At a glance' && !plain.your, JSON.stringify(plain));
     check(`${mode}: six or more checkmarks under the tape`, says.chips >= 6, String(says.chips));
     check(`${mode}: the three new questions`, ['How long does it take to get started?', 'Do you offer customized solutions?', 'Do you work worldwide?'].every((q) => says.qs.includes(q)), says.qs.join(' | '));
     // The leaf: red, on its white disc, seen on the footer, the last thing on the page.

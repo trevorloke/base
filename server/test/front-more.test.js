@@ -1,8 +1,9 @@
 // What the owner asked the front page (apps/front/index.html, https://base.win)
 // to add, in his words:
-//   · a testimonial from a campaign manager, "base.win helped us to triple
-//     our support in weeks", said by a municipal campaign manager: those
-//     words exactly, and no other quote, name, photo or number;
+//   · a testimonial from a campaign manager, said by a municipal campaign
+//     manager: the owner's words exactly (since front-3's second round, "base.win helped us
+//     to more than triple our support in just weeks"), and no other quote,
+//     name, photo or number;
 //   · at the very bottom, made and run in Vancouver, Canada, with a
 //     Canadian maple leaf;
 //   · five kinds of campaign it is for, nonprofits and advocacy campaigns
@@ -42,7 +43,7 @@ test('the campaign manager’s words, exactly, said by a municipal campaign mana
   const figures = [...page.matchAll(/<figure\b[^>]*>([\s\S]*?)<\/figure>/g)].map((m) => m[1]);
   assert.equal(figures.length, 1, 'one testimonial');
   const quote = /<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>/.exec(figures[0])?.[1];
-  assert.equal(text(quote ?? ''), 'base.win helped us to triple our support in weeks');
+  assert.equal(text(quote ?? ''), 'base.win helped us to more than triple our support in just weeks');
   assert.equal(text(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/.exec(figures[0])?.[1] ?? ''), 'Municipal campaign manager');
   assert.equal(page.match(/<blockquote\b/g).length, 1, 'no other quote');
   assert.equal(page.match(/triple/g).length, 1, 'said once');
@@ -51,7 +52,7 @@ test('the campaign manager’s words, exactly, said by a municipal campaign mana
 test('the testimonial has no name, photo or number beside it', () => {
   const section = /<section\b[^>]*class="[^"]*\bsay\b[^"]*"[^>]*>([\s\S]*?)<\/section>/.exec(page)?.[0] ?? '';
   assert.ok(section, 'the testimonial’s block');
-  assert.equal(text(section), 'base.win helped us to triple our support in weeks Municipal campaign manager');
+  assert.equal(text(section), 'base.win helped us to more than triple our support in just weeks Municipal campaign manager');
   assert.doesNotMatch(section, /<img\b|<picture\b/i);
   assert.doesNotMatch(text(section), /\d/, 'no number');
   // Its block is named for screen readers, and its drawings are kept from them.
@@ -93,12 +94,12 @@ test('who it is for: six kinds of campaign, in order, each with one plain line a
     'Sign up members and knock on doors against a deadline.',
     'Keep your people organized all year, not only at election time.',
     'Sign up supporters, fill your volunteer shifts and phone or text your list.',
-    'Take donations through your own Stripe account and fill your events with volunteers.',
+    'Take donations through your own payment processor account and fill your events with volunteers.',
     'One list of the people you work with, and the calls, texts, emails and follow-ups to reach them.',
   ]);
   for (const c of cards) assert.match(c, /^<svg class="ico"[^>]*aria-hidden="true"/, 'a drawing first, kept from screen readers');
-  // Only what base.win does: the money goes through the campaign's own Stripe.
-  assert.match(cards[4], /your own Stripe account/);
+  // Only what base.win does: the money goes through the campaign's own payment processor account.
+  assert.match(cards[4], /your own payment processor account/);
   assert.doesNotMatch(section, /advocacy groups/, 'advocacy is its own card now');
   // For a business, only what base.win does for any team: no CRM, pipeline or deals.
   assert.doesNotMatch(cards[5], /\bCRM\b|pipeline|\bdeals?\b|integrat/i);
@@ -153,20 +154,23 @@ test('under the tape: at least six checkmarks, each a short line the page backs 
   assert.deepEqual(chips.map(text), [
     'Runs in a browser, on a computer or a phone',
     'Works offline at the door',
-    'Your list is never pooled with another campaign\'s',
-    'Donations go to your own Stripe account',
+    'Secure, private data, with modern security protections',
+    'Donations go to your own payment processor account',
     'A website on your own domain',
-    'Up and running within 48 hours',
+    'Up and running within hours, not weeks',
     'A dedicated account manager',
     'Built by campaigners for campaigners',
   ]);
 });
 
-test('three more questions, in the owner’s words, after the price', () => {
+test('the owner’s questions, in his words: getting started after the price, customizing and worldwide last', () => {
   const qs = [...page.matchAll(/<details><summary>([^<]*)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map((m) => [m[1], text(m[2])]);
   const at = qs.findIndex(([q]) => q === 'What does it cost?');
-  assert.deepEqual(qs.slice(at + 1, at + 4), [
-    ['How long does it take to get started?', 'Up and running within 48 hours, with the support of a dedicated account manager.'],
+  assert.deepEqual(qs.slice(at + 1, at + 2), [
+    ['How long does it take to get started?', 'Up and running within hours, not weeks, with the support of a dedicated account manager.'],
+  ]);
+  const tail = qs.slice(-2);
+  assert.deepEqual(tail, [
     ['Do you offer customized solutions?', 'Yes! We can work with you to customize, including white-label versions of our software.'],
     ['Do you work worldwide?', 'Yes! We\'re based in Vancouver, Canada, and we work with clients all over the world.'],
   ]);
@@ -224,7 +228,7 @@ test('the raised sign in the crowd has a board on its stick', () => {
 
 test('no "your website" anywhere on the page, the hero line included', () => {
   assert.doesNotMatch(text(body.replace(/<script>[\s\S]*?<\/script>/g, '')), /your website/i);
-  assert.match(page, /<p>People, doors, calls, shifts, donations and a website, in one place\.<\/p>/);
+  assert.match(page, /<p>Your hub for managing people, donations, signs, media, training and everything else your organization needs\.<\/p>/);
 });
 
 test('the big <campaign>.base.win address says it is where the team signs in, not the website', () => {
@@ -244,8 +248,12 @@ test('the checkmarks are named for what they are: some are promises, not facts a
   assert.doesNotMatch(page, /Facts you can check/);
 });
 
-// 54 KB since the cookie choice and Google Ads' consent script (2026-12):
-// Google's own tag is not counted here, since it loads only after a yes.
-test('the page stays light: the whole of it under 54 KB', () => {
-  assert.ok(Buffer.byteLength(page) < 54 * 1024, `${Buffer.byteLength(page)} bytes`);
+// Raised from 52 KB to 62 KB (a 10 KB raise) for the Why base.win block, the
+// four new tiles and the longer questions (front-3); then from 62 KB to 78 KB
+// (a 16 KB raise) for Why base.win's nine drawn cards and its large drawing
+// (front-3, second round); then to 84 KB when main's cookie choice and Google
+// Ads consent script (#48) joined it. Google's own tag is not counted here, since
+// it loads only after a yes. The page is about 80 KB.
+test('the page stays light: the whole of it under 84 KB', () => {
+  assert.ok(Buffer.byteLength(page) < 84 * 1024, `${Buffer.byteLength(page)} bytes`);
 });

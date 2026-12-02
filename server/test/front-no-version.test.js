@@ -28,7 +28,8 @@ const MONTH = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\.
 const NEVER = [
   // (A white-label version of the software is a kind of product, not a release.)
   ['a version', /(?<!white-label )\bversion|\bv\d+\.\d+/i],
-  ['a release', /\breleas/i],
+  // (A press release is news sent to reporters, not a release of the software.)
+  ['a release', /(?<!press )\breleas/i],
   ['a build or a commit', /\bcommit|\bbuild(?: (?:id|number|no\b|#)|:|[ -]?\d)|\bsha\b|\brevision\b/i],
   // A commit's letters: 7 to 40 of 0-9 and a-f with a digit and a letter
   // among them, not a colour (#14253a80).
@@ -64,7 +65,7 @@ test('the rule catches the line and the page that were on the website, and lets 
     ['Released on Friday', 'a release'],
     ['the newest version of our software', 'a version'],
   ]) assert.ok(found(text).includes(what), `“${text}” is ${what}`);
-  for (const text of ['&copy; 2026 base.win', '--paper: #0d1a2b; --card: #14253a; color: #14253a80;', 'Built by campaigners for campaigners.', 'Build your list.', 'Already a client? Sign in at your own base.win address.', 'your campaign hub: people, map, field work, money', 'const SECONDS_BEFORE_OFFER = 20;', 'Add 1234567 doors', 'a decade of defaced signs', 'including white-label versions of our software', 'Built on base.win']) {
+  for (const text of ['&copy; 2026 base.win', '--paper: #0d1a2b; --card: #14253a; color: #14253a80;', 'Built by campaigners for campaigners.', 'Build your list.', 'Already a client? Sign in at your own base.win address.', 'your campaign hub: people, map, field work, money', 'const SECONDS_BEFORE_OFFER = 20;', 'Add 1234567 doors', 'a decade of defaced signs', 'including white-label versions of our software', 'Built on base.win', 'send press releases to reporters', 'Press release']) {
     assert.deepEqual(found(text), [], text);
   }
 });
@@ -89,7 +90,7 @@ test('the front page’s footer is its plain lines, and no script on the page re
   const footer = /<footer\b[^>]*>([\s\S]*?)<\/footer>/.exec(page)?.[1] ?? '';
   // Each line's words, without the drawing beside the last one.
   const lines = [...footer.matchAll(/<span\b[^>]*>([\s\S]*?)<\/span>/g)].map((m) => m[1].replace(/<svg\b[\s\S]*?<\/svg>/g, '').replace(/<[^>]*>/g, '').trim());
-  assert.deepEqual(lines, ['&copy; 2026 base.win', 'Already a client? Sign in at your own base.win address.', 'Made and run from Vancouver, Canada']);
+  assert.deepEqual(lines, ['&copy; 2026 base.win', 'Already a client? Sign in at your own base.win address.', 'A portion of our profits is dedicated to advancing democracy and is donated to charitable organizations that pursue that mission.', 'Made and run from Vancouver, Canada']);
   assert.doesNotMatch(footer, /<a\b|<!--/, 'no link and no marker in the footer');
   for (const [, src] of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.doesNotMatch(src, /footer|location\.hostname/);
 });
