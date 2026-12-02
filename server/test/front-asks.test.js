@@ -121,7 +121,7 @@ test('Why base.win: nine cards, each a big number, a drawing of its own and a mo
     '5 tabs for a new volunteer',
     '17 languages of STOP, recognised',
     '256-bit fingerprint on every change',
-    `${cards[6]?.num} automated tests`,
+    `${cards[6]?.num} use cases tested`,
     '$19/mo to start',
     'Hours to go live, not weeks',
   ]);
@@ -237,10 +237,11 @@ test('Why base.win: a 256-bit fingerprint on every change your team makes, the S
   assert.match(events, /Every mutation in the product goes through runAction\(\)/);
 });
 
-test('Why base.win: more than 2,900 automated tests, a floor the suite must stay above, run on every change (ci.yml)', () => {
-  const c = card('automated tests');
+test('Why base.win: more than 2,900 use cases tested (the owner’s words), a floor the suite must stay above, run on every change (ci.yml)', () => {
+  const c = card('use cases tested');
+  assert.doesNotMatch(c.html, /automated/, 'the owner asked for “use cases tested”, not “automated”');
   assert.equal(c.num, '2,900+');
-  assert.match(c.p, /every change to base\.win is run through more than 2,900 automated tests\./);
+  assert.match(c.p, /every change to base\.win is tested against more than 2,900 use cases\./);
   // A floor, not a count that goes stale: npm test runs more than the files
   // declare (some test() calls are made in loops), so the declared count is
   // the lower bound. If it falls to 2,900 or below, the page is wrong and

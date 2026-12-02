@@ -149,6 +149,7 @@ test('every language has a list that says where it comes from', () => {
   for (const [code, l] of Object.entries(STOP_LISTS)) {
     assert.ok(typeof l.source === 'string' && l.source.length > 20, `${code} cites its source`);
     assert.equal(typeof l.review, 'boolean', code);
+    if (code !== 'en' && !l.review) assert.equal(l.approved, 'owner, 2026-12-02', `${code}: who approved it, and when`);
     for (const k of ['stop', 'stopWhole', 'flag', 'flagWhole', 'start']) assert.ok(Array.isArray(l[k]), `${code}.${k}`);
     if (code !== 'en') assert.ok(l.stop.length + l.stopWhole.length >= 3 && l.stop.length >= 1, `${code} has stop words`);
   }
