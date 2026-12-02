@@ -292,13 +292,13 @@ test('How you start: Book a call is the booking link; the third step is Launch, 
   assert.doesNotMatch(page, /Get your own address/);
 });
 
-test('questions: between eight and eleven, the owner’s kept, “Who is behind base.win?” gone', () => {
+test('questions: between eight and twelve, the owner’s kept, “Who is behind base.win?” gone', () => {
   const qs = [...page.matchAll(/<details><summary>([^<]*)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map((m) => [m[1], text(m[2])]);
-  assert.ok(qs.length >= 8 && qs.length <= 11, `${qs.length} questions`);
+  assert.ok(qs.length >= 8 && qs.length <= 12, `${qs.length} questions`);
   const asked = qs.map(([q]) => q);
   assert.ok(!asked.some((q) => /who is behind/i.test(q)));
   assert.doesNotMatch(page, /Who is behind base\.win/);
-  for (const q of ['What does it cost?', 'How long does it take to get started?', 'Do you offer customized solutions?', 'Do you work worldwide?', 'Is my data safe and private?', 'Can I bring my existing list, and take it with me?', 'Does it work on phones, and without signal?', 'Can volunteers use it without training?', 'Can I connect the tools I already use?', 'How does it handle consent and unsubscribes?']) {
+  for (const q of ['What does it cost?', 'How long does it take to get started?', 'Do you offer customized solutions?', 'Do you work worldwide?', 'Is my data safe and private?', 'Can I bring my existing list, and take it with me?', 'Does it work on phones, and without signal?', 'Can volunteers use it without training?', 'Can I connect the tools I already use?', 'How does it handle consent and unsubscribes?', 'Does base.win use cookies?']) {
     assert.ok(asked.includes(q), q);
   }
   // Consent: it records and honours; it does not claim to make anyone compliant.

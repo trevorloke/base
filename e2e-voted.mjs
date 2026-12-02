@@ -17,6 +17,7 @@
 //   BASE=http://127.0.0.1:4420 SHOTS=/tmp/voted node e2e-voted.mjs
 import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
+import { dayOf } from './shared/dayparts.js';
 
 const BASE = process.env.BASE || 'http://localhost:3200';
 const ADMIN = { toString() { return `${BASE}/admin`; } }; // the desk's pages live in the admin (web/src/mode.js)
@@ -172,7 +173,10 @@ check('On asks first: "Turn GOTV on for every volunteer?"', /Turn GOTV on for ev
 await page.click('.gv-ask button:has-text("Yes")');
 await sleep(900);
 check('On: the switch reads so', (await page.getAttribute('.gv-switch [role=radio]:has-text("On")', 'aria-checked')) === 'true');
-const today = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+// Today in the campaign's day, by B.C.'s rule as the server reads it (UTC-7
+// all year): not the browser's copy of the zone rules, which may be older
+// (UTC-8 in December) and from 07:00 to 08:00 UTC says yesterday.
+const today = dayOf(new Date(), 'America/Vancouver');
 // Election day is today; an advance-voting day goes on the list (Settings → Voting days).
 await page.click('.gv-tabs button:has-text("Settings")');
 await page.waitForSelector('#vt-date', { timeout: 8000 });

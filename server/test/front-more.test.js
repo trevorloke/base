@@ -251,7 +251,9 @@ test('the checkmarks are named for what they are: some are promises, not facts a
 // Raised from 52 KB to 62 KB (a 10 KB raise) for the Why base.win block, the
 // four new tiles and the longer questions (front-3); then from 62 KB to 78 KB
 // (a 16 KB raise) for Why base.win's nine drawn cards and its large drawing
-// (front-3, second round). The page is about 77 KB.
-test('the page stays light: the whole of it under 78 KB', () => {
-  assert.ok(Buffer.byteLength(page) < 78 * 1024, `${Buffer.byteLength(page)} bytes`);
+// (front-3, second round); then to 84 KB when main's cookie choice and Google
+// Ads consent script (#48) joined it. Google's own tag is not counted here, since
+// it loads only after a yes. The page is about 80 KB.
+test('the page stays light: the whole of it under 84 KB', () => {
+  assert.ok(Buffer.byteLength(page) < 84 * 1024, `${Buffer.byteLength(page)} bytes`);
 });

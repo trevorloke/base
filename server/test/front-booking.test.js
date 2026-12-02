@@ -8,7 +8,9 @@
 //     cost?", and no other price or price word anywhere else.
 //   · One h1, "Campaigns win here".
 //   · Nothing is loaded from anywhere else; the only outside addresses are
-//     the demo, the booking page and base.win itself.
+//     the demo, the booking page, base.win itself and Google's ad tag,
+//     which the page's script adds only after a yes to cookies
+//     (server/test/front-ads.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -89,7 +91,7 @@ test('one h1, and it reads Campaigns win here', () => {
   assert.deepEqual(h1, ['Campaigns win here']);
 });
 
-test('nothing is loaded from anywhere else; the only outside addresses are the demo, the booking page and base.win', () => {
+test('nothing is loaded from anywhere else; the only outside addresses are the demo, the booking page, base.win and Google’s ad tag', () => {
   assert.doesNotMatch(page, /<script\b[^>]*\bsrc=/i, 'no outside script');
   assert.doesNotMatch(page, /<link\b[^>]*\brel="stylesheet"/i, 'no style sheet');
   assert.doesNotMatch(page, /<img\b|@import|url\(\s*['"]?(?:https?:)?\/\//i, 'no picture or font from elsewhere');
@@ -104,7 +106,7 @@ test('nothing is loaded from anywhere else; the only outside addresses are the d
   assert.deepEqual(fetched, ['iframe https://demo.base.win/api/auth/demo'], 'only the demo frame is loaded from elsewhere');
   // Every address on the page, with or without its https:.
   const hosts = new Set([...page.matchAll(/(?:https?:)?\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi)].map((m) => m[1].toLowerCase()));
-  assert.deepEqual([...hosts].sort(), ['base.win', 'calendar.app.google', 'demo.base.win'].filter((h) => hosts.has(h)).sort());
+  assert.deepEqual([...hosts].sort(), ['base.win', 'calendar.app.google', 'demo.base.win', 'www.googletagmanager.com'].filter((h) => hosts.has(h)).sort());
   for (const a of links(page).filter((l) => /^https?:/.test(l.href ?? '') && l.target === '_blank')) {
     assert.ok(a.rel.split(/\s+/).includes('noopener'), a.attrs);
   }
