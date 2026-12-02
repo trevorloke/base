@@ -212,6 +212,30 @@ const cardRows = (page) => page.evaluate(() => {
   return { rows: [...rows.keys()].sort((a, b) => a - b).map((k) => rows.get(k)), flush: Math.abs(Math.max(...all.map((r) => r.right)) - all[all.length - 1].right) < 1 };
 });
 
+// Why base.win as drawn: no card left alone beside an empty half; the large
+// drawing's words at 12 px or more as drawn, and the drawing not taller than
+// a screen; in dark mode its panel is not a glaring white.
+const whyLayout = (page) => page.evaluate(() => {
+  const list = document.querySelector('.why');
+  const box = list.getBoundingClientRect();
+  const lis = [...list.children].map((el) => el.getBoundingClientRect());
+  const rows = new Map();
+  for (const r of lis) rows.set(Math.round(r.top), Math.max(rows.get(Math.round(r.top)) ?? 0, r.right));
+  const art = document.querySelector('.big-art');
+  const sizes = [...art.querySelectorAll('svg')].flatMap((svg) => {
+    if (!svg.viewBox?.baseVal?.width) return [];
+    const k = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+    return [...svg.querySelectorAll('text')].filter((t) => getComputedStyle(t).display !== 'none').map((t) => +(parseFloat(getComputedStyle(t).fontSize) * k).toFixed(1));
+  });
+  const [r, g, b] = getComputedStyle(art).backgroundColor.match(/\d+/g).map(Number);
+  return {
+    rowsFull: [...rows.values()].every((right) => Math.abs(right - box.right) < 2),
+    smallest: Math.min(...sizes),
+    tall: Math.round(art.getBoundingClientRect().height),
+    lum: +((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255).toFixed(2),
+  };
+});
+
 try {
   // ── 1. Every width, light and dark, moving and still ──
   for (const width of [1440, 1024, 900, 820, 720, 390, 320]) {
@@ -245,6 +269,10 @@ try {
         const cards = await cardRows(page);
         const want = width >= 1040 ? '3,3' : width >= 640 ? '2,2,2' : '1,1,1,1,1,1';
         check(`${where}: the six kinds of campaign sit ${want}, the last row reaching the edge`, cards.rows.join() === want && cards.flush, JSON.stringify(cards));
+        const why = await whyLayout(page);
+        check(`${where}: Why base.win's cards fill every row, none left alone beside an empty half`, why.rowsFull, JSON.stringify(why));
+        check(`${where}: the large drawing's words are 12 px or more as drawn, and it is no taller than 720 px`, why.smallest >= 12 && why.tall <= 720, JSON.stringify(why));
+        if (dark) check(`${where}: the large drawing sits on a pastel, not a glaring white`, why.lum < 0.95, JSON.stringify(why));
         if (dark) {
           // The bar's button is seen on the dark bar: its fill is far from the bar's.
           const lum = await page.evaluate(() => {
@@ -281,9 +309,9 @@ try {
     const cost = await page.evaluate(() => [...document.querySelectorAll('details')].find((d) => /cost/i.test(d.querySelector('summary').textContent)).querySelector('p').textContent);
     // The price's one other place: its card under Why base.win, the same $19/mo and 0.99%.
     const WHY_PRICE = 'Every dollar you raise should go to the race, not to software. Pricing starts at $19/mo, plus 0.99% on donations processed through the platform.';
-    const whyPrice = await page.evaluate(() => [...document.querySelectorAll('#why .why li')].filter((li) => /\$19/.test(li.textContent)).map((li) => [li.querySelector('.num').textContent, li.querySelector('p').textContent]));
+    const whyPrice = await page.evaluate(() => [...document.querySelectorAll('#why .why li')].filter((li) => /\$19/.test(li.textContent)).map((li) => [[...li.querySelector('.num').childNodes].filter((n) => !n.classList?.contains('sr')).map((n) => n.textContent).join(''), li.querySelector('p').textContent]));
     check('the price\'s card under Why base.win: $19/mo, and the answer\'s words', JSON.stringify(whyPrice) === JSON.stringify([['$19/mo', WHY_PRICE]]), JSON.stringify(whyPrice));
-    const rest = says.text.replace(PRICE, ' ').replace(WHY_PRICE, ' ').replace(/\$19\/mo\s+to start/, ' ');
+    const rest = says.text.replace(PRICE, ' ').replace(WHY_PRICE, ' ').replace(/\$19\/mo\s+(?:a month\s+)?to start/, ' '); // the card's heading, said "a month" to screen readers
     check('the price is the owner\'s words in its answer, and no other price on the page', cost === PRICE && !/[$€£¥]\s?\d|\bpric|\bfree\b|per month|\bfees?\b|\d\s?%|tell you on the call/i.test(rest), cost);
     check('no line about which build this is, and no date', !/(?<!white-label )version|what changed|updated|(?<!press )release|\bbuild \d|\b20\d\d-\d\d/i.test(says.text));
     check('no script or style sheet from anywhere else', says.scripts === 0 && says.sheets === 0);

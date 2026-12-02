@@ -103,7 +103,8 @@ test('What you can do: ten tiles, the four new ones each with a line and a drawi
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const whyCards = () => [...section('why').matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => ({
   html: m[1],
-  num: text(/<span class="num">([\s\S]*?)<\/span>/.exec(m[1])?.[1] ?? '').replace(/\s+/g, ''),
+  num: text(/<span class="num">([\s\S]*?)<\/span>(?=[^<]*<\/h3>)/.exec(m[1])?.[1] ?? '').replace(/\s+/g, ''),
+  spoken: /<span class="num">([\s\S]*?)<\/span>(?=[^<]*<\/h3>)/.exec(m[1])?.[1] ?? '',
   h: text(/<h3>([\s\S]*?)<\/h3>/.exec(m[1])?.[1] ?? '').replace(/ (-bit|\/mo)\b/, '$1'),
   p: text(/<p>([\s\S]*?)<\/p>/.exec(m[1])?.[1] ?? ''),
 }));
@@ -115,11 +116,11 @@ test('Why base.win: nine cards, each a big number, a drawing of its own and a mo
   const cards = whyCards();
   assert.deepEqual(cards.map((c) => c.h), [
     '11 jobs, one place',
-    '0 bars of signal needed',
+    '0 bars needed at the door',
     '1 database, yours alone',
     '5 tabs for a new volunteer',
-    '17 languages of STOP, understood',
-    '256-bit seal on every change',
+    '17 languages of STOP, recognised',
+    '256-bit fingerprint on every change',
     `${cards[6]?.num} automated tests`,
     '$19/mo to start',
     'Hours to go live, not weeks',
@@ -136,11 +137,16 @@ test('Why base.win: nine cards, each a big number, a drawing of its own and a mo
   const big = /<div class="big-art" aria-hidden="true">([\s\S]*?)<\/div>/.exec(why)?.[1] ?? '';
   assert.equal((big.match(/<svg\b/g) ?? []).length, 3, 'many, into, one');
   // Every number in the words is one of the numbers below, each pinned to its source.
-  const allowed = new Set(['11', '0', '1', '5', '17', '256', '19', '0.99', card('automated tests').num]);
+  const allowed = new Set(['11', '0', '1', '5', '17', '256', '2,900', '19', '0.99']);
   for (const n of text(why).match(/\d[\d,.]*\d|\d/g)) assert.ok(allowed.has(n), `a number on the page with no source: ${n}`);
   // Wide: three by three; middle: two by two; a phone: one by one.
   assert.match(page, /@media \(min-width:1040px\)\{\.why\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}\}/);
   assert.match(page, /@media \(min-width:640px\)\{\.why\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
+  // Two by two leaves the ninth alone: it takes the whole row, its drawing beside its words.
+  assert.match(page, /@media \(min-width:640px\) and \(max-width:1039px\)\{\.why li:last-child:nth-child\(odd\)\{grid-column:1\/-1;display:grid;grid-template-columns:minmax\(0,240px\) minmax\(0,1fr\);column-gap:28px;align-items:center\}/);
+  // The lede promises what the cards keep: most promises, not every one, come with a number.
+  assert.match(text(why), /and most of what we promise comes with a number you can check\./);
+  assert.doesNotMatch(text(why), /every promise|hold us to/i);
   assert.ok(page.indexOf('id="why"') > page.indexOf('id="can"') && page.indexOf('id="why"') < page.indexOf('id="data"'));
 });
 
@@ -161,17 +167,25 @@ test('Why base.win: the 11 jobs are the 11 named in its card, each one on the ta
   assert.deepEqual(labels(one), jobs);
 });
 
-test('Why base.win: 0 bars, the phone keeps the door work and sends it once back online (e2e-offline.mjs)', () => {
-  const c = card('bars of signal needed');
+test('Why base.win: 0 bars at the door, the walk list opened before and the door work sent once back online (e2e-offline.mjs)', () => {
+  const c = card('bars needed at the door');
   assert.equal(c.num, '0');
-  assert.match(c.p, /Every knock, rating and sign request waits on the phone and sends itself once they're back online\./);
+  assert.match(c.p, /They keep knocking: the walk list was opened before they set out, and every knock, rating and sign request waits on the phone and sends itself once they're back online\./);
+  assert.match(readFileSync(`${ROOT}e2e-offline.mjs`, 'utf8'), /\/\/ The walk list, opened once with signal \(it keeps its own copy\)\./);
   assert.match(readFileSync(`${ROOT}e2e-offline.mjs`, 'utf8'), /a sign\s+\/\/ request and an Undo saved offline and sent once, in order, when the signal\s+\/\/ is back/);
 });
 
-test('Why base.win: 1 database per campaign, 0 shared (GOING-LIVE.md: its own service and its own database)', () => {
+test('Why base.win: 1 database per campaign, 0 shared (GOING-LIVE.md: its own service and its own database)', async () => {
   const c = card('database, yours alone');
   assert.equal(c.num, '1');
-  assert.match(c.p, /Every campaign runs on its own service with its own database: 0 shared with another campaign\./);
+  assert.match(c.p, /Each campaign gets its own service and its own database: 0 shared with another campaign\./);
+  // And the control centre makes one of each for every new campaign, named for it alone
+  // (apps/platform/render-guard.mjs makeNames, used by render-make.mjs).
+  const { makeNames } = await import('../../apps/platform/render-guard.mjs');
+  const [a, b] = [makeNames('north'), makeNames('south')];
+  assert.notEqual(a.database, b.database);
+  assert.equal(a.database, 'base-win-north-db');
+  assert.match(readFileSync(`${ROOT}apps/platform/render-make.mjs`, 'utf8'), /import \{ makeNames, REFUSALS \} from '\.\/render-guard\.mjs';/);
   assert.match(readFileSync(`${ROOT}GOING-LIVE.md`, 'utf8'), /Each client is its own production service and its own database, at its own\naddress, `https:\/\/<name>\.base\.win` \(section 0\)\. Nothing is shared/);
 });
 
@@ -183,39 +197,57 @@ test('Why base.win: 5 tabs for a volunteer, the five in web/src/Shell.jsx', asyn
   const { BRAND } = await import('../../shared/brand.js').catch(() => ({}));
   const names = tabs.map((m) => m[1] ?? (BRAND?.[m[2]] ?? (m[2] === 'learn' ? 'Training' : m[2])));
   assert.equal(Number(c.num), tabs.length);
+  // Its drawing is a phone with a tab bar of that many slots, the volunteer beside it.
+  const bar = /<g class="tabs">([\s\S]*?)<\/g>/.exec(c.html)?.[1] ?? '';
+  assert.equal((bar.match(/<rect\b/g) ?? []).length, tabs.length);
+  assert.doesNotMatch(c.html, /stroke-dasharray/, 'no loose arc');
   assert.match(c.p, new RegExp(`they get ${names.slice(0, -1).join(', ')} and ${names.at(-1)},`));
 });
 
-test('Why base.win: STOP in 17 languages, the languages in shared/i18n/stopwords.js', async () => {
+test('Why base.win: STOP in 17 languages, recognised in replies to texts (shared/i18n/stopwords.js), not "understood"', async () => {
   const { STOP_LISTS } = await import('../../shared/i18n/stopwords.js');
-  const c = card('languages of STOP, understood');
-  assert.equal(Number(c.num), Object.keys(STOP_LISTS).length);
-  assert.match(c.p, new RegExp(`Unsubscribes and STOP replies, in ${Object.keys(STOP_LISTS).length} languages, are honoured across email and texts\\.`));
+  const n = Object.keys(STOP_LISTS).length;
+  const c = card('languages of STOP, recognised');
+  assert.equal(Number(c.num), n);
+  // The languages go with texts only: stopwords.js is read by the texting rules alone.
+  // Sure replies opt the number out; the unsure ones raise a flag for a person.
+  assert.match(c.p, new RegExp(`In ${n} languages, a STOP reply to your texts is recognised: a clear one opts the number out at once, and an unsure one is flagged for a person to decide\\. Every unsubscribe is honoured across email and texts\\.`));
+  assert.doesNotMatch(c.p, /languages[^.]*email|email[^.]*languages/i, 'the languages are said of texts alone');
+  assert.doesNotMatch(text(section('why')), /understood/i);
+  // Every list is wired, reviewed or not (the file's own words).
+  assert.match(readFileSync(`${ROOT}shared/i18n/stopwords.js`, 'utf8'), /\/\/ Every language is recognised always, whatever a campaign has switched on\./);
   // The texting rules use them (server/ext/texting/rules.js).
   assert.match(readFileSync(`${ROOT}server/ext/texting/rules.js`, 'utf8'), /if \(otherStop\(body\) \|\| STOP_WORDS\.has\(foldReply\(body\)\)\) return 'stop';/);
 });
 
-test('Why base.win: a 256-bit seal on every change, the SHA-256 hash chain in server/lib/events.js', () => {
-  const c = card('seal on every change');
+test('Why base.win: a 256-bit fingerprint on every change your team makes, the SHA-256 hash chain in server/lib/events.js', async () => {
+  const c = card('fingerprint on every change');
   assert.equal(c.num, '256-bit');
-  assert.match(c.p, /Every change your team makes is written to a tamper-evident history, each entry sealed with a 256-bit fingerprint linked to the one before it\./);
+  assert.match(c.p, /Every change your team makes is written to a tamper-evident history, each entry fingerprinted with a 256-bit code that takes in the one before it\. Alter one entry and the chain no longer checks\./);
+  assert.doesNotMatch(c.p, /encrypt|seal/i, 'a fingerprint, not encryption');
+  // (The page says 256-bit, not SHA, so the no-version guard's \bsha\b stays as it is.)
+  // What the code does: 64 hex digits (256 bits), and each takes in the one before.
+  const { chainHash } = await import('../../server/lib/events.js');
+  const h = chainHash('0'.repeat(64), 1, 'person.create', 'person', 'p1', 'create', 'u1', 'x');
+  assert.match(h, /^[0-9a-f]{64}$/);
+  assert.notEqual(chainHash('1'.repeat(64), 1, 'person.create', 'person', 'p1', 'create', 'u1', 'x'), h);
   const events = readFileSync(`${ROOT}server/lib/events.js`, 'utf8');
   assert.match(events, /createHash\('sha256'\)/);
   assert.match(events, /export const chainHash = \(prevHash, seq,/, 'each hash takes the one before it');
   assert.match(events, /Every mutation in the product goes through runAction\(\)/);
 });
 
-test('Why base.win: the automated tests, the count npm test reports, run on every change (ci.yml)', () => {
+test('Why base.win: more than 2,900 automated tests, a floor the suite must stay above, run on every change (ci.yml)', () => {
   const c = card('automated tests');
-  const n = Number(c.num.replace(/,/g, ''));
-  assert.match(c.num, /^\d,\d{3}$/);
-  assert.match(c.p, new RegExp(`every change to base\\.win is run through ${c.num} automated tests\\.`));
-  // npm test counts each test() that runs, some made in loops; the files here
-  // declare a little fewer. The page's count stays within a tenth of them, so
-  // it is renewed as the suite grows or shrinks.
+  assert.equal(c.num, '2,900+');
+  assert.match(c.p, /every change to base\.win is run through more than 2,900 automated tests\./);
+  // A floor, not a count that goes stale: npm test runs more than the files
+  // declare (some test() calls are made in loops), so the declared count is
+  // the lower bound. If it falls to 2,900 or below, the page is wrong and
+  // this fails.
   let declared = 0;
   for (const f of readdirSync(`${ROOT}server/test`).filter((x) => x.endsWith('.test.js'))) declared += (readFileSync(`${ROOT}server/test/${f}`, 'utf8').match(/(^|[^.\w])test\(/gm) ?? []).length;
-  assert.ok(n >= declared * 0.9 && n <= declared * 1.1, `${n} on the page, ${declared} declared`);
+  assert.ok(declared > 2900, `${declared} declared, the page says more than 2,900`);
   const ci = readFileSync(`${ROOT}.github/workflows/ci.yml`, 'utf8');
   assert.match(ci, /\n  pull_request:\n/);
   assert.match(ci, /run: npm test\n/);
@@ -225,6 +257,8 @@ test('Why base.win: the automated tests, the count npm test reports, run on ever
 test('Why base.win: the price is the owner’s ($19/mo and 0.99%, as in What does it cost?), and live in hours is the owner’s words', () => {
   const price = card('to start');
   assert.equal(price.num, '$19/mo');
+  // Said as "nineteen dollars a month": the /mo is kept from screen readers, the words are not.
+  assert.equal(price.spoken, '$19<small aria-hidden="true">/mo</small><span class="sr"> a month</span>');
   const cost = faq('What does it cost?');
   for (const said of ['$19/mo', '0.99%']) { assert.ok(cost.includes(said), said); assert.ok(price.p.includes(said), said); }
   const live = card('to go live, not weeks');
@@ -305,7 +339,7 @@ test('no company whose product overlaps base.win is named anywhere, nor a tool t
 test('consent in Why base.win is said as the questions say it: across email and texts, not every email', () => {
   const why = text(section('why'));
   assert.doesNotMatch(why, /every email and text/);
-  assert.match(why, /Unsubscribes and STOP replies, in \d+ languages, are honoured across email and texts\./);
+  assert.match(why, /Every unsubscribe is honoured across email and texts\./);
 });
 
 test('Why base.win makes no claim about most campaigns, and the history is of every change your team makes', () => {

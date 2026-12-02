@@ -71,8 +71,8 @@ test('the price is said once, in the owner’s words, in the answer to What does
   // The one other place the price shows: its card under Why base.win (front-3, second round:
   // the owner asked for a number on every claim), the same $19/mo and 0.99%
   // as the answer, in these words and nowhere else.
-  const card = /<li><svg class="pic"[^>]*>(?:(?!<\/li>)[\s\S])*?\$19<small>\/mo<\/small>[\s\S]*?<\/li>/.exec(page)?.[0] ?? '';
-  assert.match(card, /<h3><span class="num">\$19<small>\/mo<\/small><\/span> to start<\/h3><p>Every dollar you raise should go to the race, not to software\. Pricing starts at \$19\/mo, plus 0\.99% on donations processed through the platform\.<\/p><\/li>$/);
+  const card = /<li><svg class="pic"[^>]*>(?:(?!<\/li>)[\s\S])*?\$19<small aria-hidden="true">\/mo<\/small>[\s\S]*?<\/li>/.exec(page)?.[0] ?? '';
+  assert.match(card, /<h3><span class="num">\$19<small aria-hidden="true">\/mo<\/small><span class="sr"> a month<\/span><\/span> to start<\/h3><p>Every dollar you raise should go to the race, not to software\. Pricing starts at \$19\/mo, plus 0\.99% on donations processed through the platform\.<\/p><\/li>$/);
   assert.equal(page.split(card).length, 2, 'the card, once');
   const text = words(page.replace(PRICE, ' ').replace(CAPTION, ' ').replace(card, ' '));
   for (const [what, re] of [
