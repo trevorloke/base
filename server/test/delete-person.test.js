@@ -183,7 +183,10 @@ test('one person: gone from the tables, History blanked with the chain intact, t
   // History: nothing of theirs can be read; the kept person's entries can.
   const log = await rowsOf('events', 'workspace_id = $1 order by seq', [ws]);
   const text = JSON.stringify(log.map((e) => e.payload));
-  for (const gone of ['Dana', mail('dana'), '0177', '77 Gone St', mail('dana.old'), '0179']) assert.ok(!text.includes(gone), `History still says ${gone}`);
+  // The phones are looked for as 555-0177 and 5550177, the ways a number is
+  // written: '0177' alone also turns up inside a random id (a uuid ending
+  // in ...0179 failed this test about one run in twenty).
+  for (const gone of ['Dana', mail('dana'), '555-0177', '5550177', '77 Gone St', mail('dana.old'), '555-0179', '5550179']) assert.ok(!text.includes(gone), `History still says ${gone}`);
   assert.ok(text.includes('said hello to Kay'));
   const blanked = log.filter((e) => e.erased_at);
   assert.ok(blanked.length >= 5, `${blanked.length} entries blanked`);

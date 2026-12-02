@@ -214,6 +214,8 @@ const barChecks = async (page, tag, wide) => {
 // credit, and the sample's own streets drawn (not just bare paper).
 const todayCard = async (page, tag) => {
   const card = page.locator('.mapwindow__frame').first();
+  // The card's chunk loads after Today draws: wait for it, as a reader would.
+  await card.waitFor({ state: 'attached', timeout: 15_000 }).catch(() => {});
   if (!(await card.count())) { check(`${tag}: the Today map card is there`, false); return; }
   const credit = await card.locator('.mapwindow__credit').innerText().catch(() => '');
   check(`${tag}: the Today map card says “Sample streets, made up”, nothing of OpenStreetMap`, credit === 'Sample streets, made up' && !/OpenStreetMap/i.test(await bodyText(page)), credit);
@@ -345,7 +347,9 @@ try {
     if (/\/api\/(demo|version|health)/.test(r.request().url())) return r.continue();
     return r.fulfill({ status: 410, contentType: 'application/json', body: JSON.stringify({ error: 'Your sample ended. Start a new one?', demoEnded: true }) });
   });
-  await wide.locator('nav.links a', { hasText: 'People' }).first().click();
+  // The app's own background asks (the texting count, say) can meet the 410
+  // first and leave for /try before this click lands; either way is the case.
+  await wide.locator('nav.links a', { hasText: 'People' }).first().click({ timeout: 5000 }).catch(() => {});
   await wide.waitForURL((u) => new URL(u).pathname === '/try', { timeout: 20_000 }).catch(() => {});
   await wide.locator('.demo-ended').waitFor({ timeout: 10_000 }).catch(() => {});
   check('1440: a 410 from the server: the chooser, saying the sample ended', pathOf(wide) === '/try' && new URL(wide.url()).searchParams.get('ended') === '1'
