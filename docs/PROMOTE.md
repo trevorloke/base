@@ -1,7 +1,9 @@
 # Promote: the checklist
 
 How a release reaches clients. Nothing reaches a client until it has run on
-staging for a full day and you have approved it in GitHub. The rules are in
+staging for a full day and you have started Promote (since Dec 2, 2026
+starting it is the approval: `"approval": "start"` in `release-gate.json`;
+nothing waits for a reviewer). The rules are in
 `release-gate.json`; the gate that applies them is
 `scripts/release-gate.mjs`; Promote is `.github/workflows/promote.yml`.
 Undoing a release is in [ROLLBACK.md](ROLLBACK.md).
@@ -17,7 +19,7 @@ Undoing a release is in [ROLLBACK.md](ROLLBACK.md).
 
 Promote moves the `production` branch, and three of the four deploy from
 it: every client, the demo and the control centre change together, a few
-minutes after you approve. Staging does not move: it already runs the
+minutes after Promote starts. Staging does not move: it already runs the
 commit. The demo holds only the made-up sample, so a promote can never
 show a visitor a client's data; what it does show them is the new release,
 at the same moment clients get it. The map of all four is GOING-LIVE.md,
@@ -25,12 +27,10 @@ section 0.
 
 ## Once, before the first Promote (about 5 minutes)
 
-1. **Make the `production` environment.** Since Dec 2, 2026 a reviewer is
-   optional: starting Promote is the approval (G-OK is out of `require` in
-   `release-gate.json`). With no reviewer, the promote job runs straight
-   after the gate, which checks everything again before production moves.
-   To have GitHub wait for you again, add yourself as below and put `"ok"`
-   back in `require`.
+1. **Make the `production` environment.** It must exist, with the `main`
+   branch rule below: Promote refuses without it. A required reviewer is
+   optional since Dec 2, 2026 (`"approval": "start"`); to have GitHub wait
+   for you again, add yourself as below and set `"approval": "reviewer"`.
    GitHub → `trevorloke/base` → **Settings** → **Environments** →
    **New environment** → name it `production` → **Configure environment**.
    Tick **Required reviewers**, add yourself, and leave **Prevent
@@ -39,10 +39,13 @@ section 0.
    tags** → **Add deployment branch or tag rule** → `main` (so only
    Promote run from `main` can reach this step). **Save protection rules**.
    Until this exists, Promote refuses with these same words.
-2. **Only you approve.** Builder sessions act on GitHub with your identity,
-   so GitHub cannot tell them from you. A builder never presses Approve; you
-   do, in GitHub's own screen. A second reviewer (the contract developer)
-   can be added later, with "Prevent self-review" on then.
+2. **Only you start a real Promote.** Builder sessions act on GitHub with
+   your identity, so GitHub cannot tell them from you. With no reviewer,
+   starting Promote without `dry_run` sends the release straight to
+   production after the checks. A builder runs Promote only with `dry_run`
+   ticked, unless you have told it to release. A second reviewer (the
+   contract developer) can be added later with `"approval": "reviewer"` and
+   "Prevent self-review" on.
 3. **Staging's own address.** Render → `base-win-staging` → **Environment**:
    set `BASE_PUBLIC_URL` to `https://staging.base.win`, and remove the same
    setting under its older name if it is there. Until then the staging check prints it as one
@@ -95,7 +98,7 @@ Promote works out one commit, by default **the one staging runs now**
 | Risk classes | A `risk:data` change goes out Monday to Wednesday only | The weekday: never. Two such changes, or no timing in the PR: `accept: class` with a reason. A change reverted later in the same release does not count; a `risk:data` label set by hand is removed from its PR |
 | Release note | A new `docs/releases/<date>.md` is in the release | No |
 | Window | Not after 12:00 on Friday, a weekend, or Dec 19 to Jan 4 | `accept: when` with a reason |
-| Your approval | Not required (owner's decision, Dec 2, 2026): starting Promote is the approval. Put `"ok"` back in `require` in `release-gate.json` to make GitHub wait for a reviewer again | — |
+| Your approval | `"approval": "start"` (since Dec 2, 2026): starting Promote is the approval, and the `production` environment must exist. `"reviewer"`: GitHub waits for a required reviewer | No |
 
 Shown in the report but not required yet: the browser test jobs (required
 from W3, once they have been green three nights running), new features
@@ -175,7 +178,7 @@ website's files name any of it (`server/test/front-no-version.test.js`).
 **Wednesday, before 15:00 (Vancouver):**
 - [ ] The release note is the last merge before the cut-off.
 - [ ] After 15:00 nothing but documents merges to `main` until Friday's
-      Promote is approved, so staging keeps running this week's commit.
+      Promote has run, so staging keeps running this week's commit.
 
 **Friday morning, before you press anything (about 30 minutes):**
 - [ ] Open staging.base.win and look at each item in the release note.
@@ -185,20 +188,19 @@ website's files name any of it (`server/test/front-no-version.test.js`).
       besides fixes.
 
 **Friday, before 12:00:**
-- [ ] Actions → **Promote to production** → **Run workflow**. Leave `ref`
-      blank. Tick `dry_run` if you want to see the report first; a dry run
-      promotes nothing.
+- [ ] Actions → **Promote to production** → **Run workflow**, with `ref`
+      blank and `dry_run` **ticked**. A dry run promotes nothing.
 - [ ] Read the report in the run's summary. Every line is ✓, or you know
       why not and have written a reason.
-- [ ] Approve (only if `production` still has a required reviewer; otherwise
-      the run carries on by itself): the yellow **Review deployments** button → tick
-      `production` → **Approve and deploy**. Promote checks everything again
-      on the same commit, moves production, and tags it `release-<date>`.
-      Approve before 12:00: the check after your approval refuses after
-      Friday noon. If you will be later, start Promote with `accept: when`
-      and a reason.
-- [ ] Not approving after all? **Review deployments** → **Reject**. A run
-      left waiting holds the next Promote's approval step behind it.
+- [ ] Run Promote again, `ref` blank, `dry_run` **unticked**. Nothing waits
+      for you: it checks everything again on the same commit, moves
+      production, and tags it `release-<date>`. Start it before 12:00, or
+      start Promote with `accept: when` and a reason: the second check
+      refuses after Friday noon.
+- [ ] (Only with `"approval": "reviewer"`) Approve: the yellow **Review
+      deployments** button → tick `production` → **Approve and deploy**.
+      Not approving after all? **Review deployments** → **Reject**. A run
+      left waiting holds the next Promote behind it.
 - [ ] 30 minutes later: Imagine Surrey's desk and
       `https://imaginesurrey.base.win/api/health` (its `commit` is the new
       one). Nothing red.
@@ -210,7 +212,8 @@ website's files name any of it (`server/test/front-no-version.test.js`).
 - Promote after Friday noon, on a weekend, or from Dec 19 to Jan 4, except
   an urgent fix with a written reason.
 - Promote a `risk:data` change on a Thursday or Friday.
-- Let a builder session approve a deployment.
+- Let a builder session start Promote without `dry_run`, unless you told it
+  to release.
 - Promote with a soak below 1 hour. Promote refuses it.
 
 ## An urgent fix (any day)

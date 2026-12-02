@@ -80,10 +80,13 @@ jobs:
 
   promote:
     needs: gate
-    if: ${{ !inputs.dry_run }}
+    # Only a run started from main, and never a dry run. With
+    # release-gate.json "approval": "start" (the owner's decision, Dec 2,
+    # 2026) nothing waits here: starting Promote is the approval. With
+    # "reviewer", GitHub holds this job until a required reviewer of the
+    # production environment approves it (docs/PROMOTE.md, step 1).
+    if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    # Your approval (G-OK): GitHub holds this job until a required reviewer
-    # of the production environment approves it (docs/PROMOTE.md, step 1).
     environment: production
     # One promote job at a time: a second waits behind it (a third replaces
     # the waiting second). Only this job queues, so a gate or a dry run never

@@ -43,12 +43,19 @@ const DEFAULTS = {
   docsOnly: ['**/*.md', 'docs/**', '!docs/releases/**'], noRelease: [], fridayNoonPacific: true, tuesdayDeploy: false,
   require: ['main', 'ff', 'ci', 'live', 'soak', 'suite', 'check', 'class', 'note', 'when', 'ok'],
   ciCheck: 'base-win', smokeCheck: 'browser-smoke', stagingUrl: 'https://staging.base.win', demoUrl: 'https://demo.base.win',
+  // G-OK's mode. reviewer: GitHub holds the promote job until a required
+  // reviewer of the production environment approves it. start: starting
+  // Promote (dry_run unticked) is the approval; nothing waits, but the
+  // production environment must still exist (its main-only branch rule is
+  // what keeps a run from another branch away from production).
+  approval: 'reviewer',
 };
 
 export const loadRules = (raw = {}) => {
   const r = { ...DEFAULTS, ...raw };
   for (const id of r.require) if (!CHECK_IDS.includes(id)) throw new Error(`release-gate.json: require names “${id}”, which is not a check`);
   if (!(r.soakFloorHours >= 1)) throw new Error('release-gate.json: soakFloorHours is never below 1');
+  if (!['reviewer', 'start'].includes(r.approval)) throw new Error(`release-gate.json: approval is “reviewer” or “start”, not “${r.approval}”`);
   if (r.tuesdayDeploy) throw new Error('release-gate.json: tuesdayDeploy needs deploy-approved.yml, which is not built yet (GATE.md 2.6, W10)');
   return r;
 };
@@ -342,6 +349,15 @@ const run = {
   when: (f) => whenCheck(f.now, f.rules),
   ok: (f) => {
     const e = f.environment || {};
+    if (f.rules.approval === 'start') {
+      // The owner's decision (Dec 2, 2026): starting Promote is the approval.
+      // The environment must still exist: GitHub would otherwise make it on
+      // the fly, without the main-only branch rule.
+      if (f.afterApproval) return { ok: true, message: 'Started by you: no reviewer needed (release-gate.json approval: start)' };
+      if (e.error) return { ok: false, message: `Could not read the production environment (${e.error}), so nothing moves. Run Promote again.` };
+      if (!e.exists) return { ok: false, message: 'GitHub has no production environment. Settings → Environments → New environment → production → Deployment branches and tags → Selected → main → Save protection rules.' };
+      return { ok: true, message: 'No reviewer needed: starting Promote is the approval (release-gate.json approval: start)' };
+    }
     // After approval (the promote job): GitHub makes an environment a job
     // names if it does not exist, with no reviewer, and then nothing waits.
     // So this run's own approval record decides, and unknown refuses.
@@ -394,9 +410,9 @@ export const evaluate = (facts) => {
   const overrides = [];
   if (inputs.soakLowered) overrides.push(`soak_hours ${inputs.soakHours} (normally ${prof.soakHours})`);
   for (const r of results) if (r.state === 'accepted') overrides.push(`accept ${Object.keys(ACCEPTABLE).find((k) => ACCEPTABLE[k] === r.id)} (${r.short})`);
-  if (soak.restartedAt) notes.push(`Staging restarted at ${pacific(soak.restartedAt, f.rules.tz).label}; Render → base-win-staging → Events says why. Look before approving.`);
+  if (soak.restartedAt) notes.push(`Staging restarted at ${pacific(soak.restartedAt, f.rules.tz).label}; Render → base-win-staging → Events says why. Look before ${f.rules.approval === 'start' ? 'promoting' : 'approving'}.`);
   const pass = inputs.errors.length === 0 && results.every((r) => r.state !== 'fail');
-  return { ...base, pass, target: f.target.sha, subject: f.target.subject, results, overrides, notes, soak, errors: inputs.errors, merges: f.merges || [], docs: f.chain?.ok ? f.chain : null, previous: f.branch?.sha || null };
+  return { ...base, approval: f.rules.approval, pass, target: f.target.sha, subject: f.target.subject, results, overrides, notes, soak, errors: inputs.errors, merges: f.merges || [], docs: f.chain?.ok ? f.chain : null, previous: f.branch?.sha || null };
 };
 
 const MARK = { pass: '✓', accepted: '✓', fail: '✗', skipped: '–', 'not-required': '–' };
@@ -412,7 +428,7 @@ export const report = (ev) => {
   if (ev.notes?.length) { lines.push(''); for (const n of ev.notes) lines.push(n); }
   if (ev.overrides?.length) { lines.push(''); lines.push(`Overrides: ${ev.overrides.join(', ')}. Reason: ${ev.inputs.reason}`); }
   lines.push('');
-  if (ev.pass) lines.push(ev.for === 'demo' ? `The demo may move to ${short(ev.target)}.` : `Promote may go ahead: ${short(ev.target)} as ${ev.tag}, after your approval in GitHub.`);
+  if (ev.pass) lines.push(ev.for === 'demo' ? `The demo may move to ${short(ev.target)}.` : `Promote may go ahead: ${short(ev.target)} as ${ev.tag}${ev.approval === 'start' ? (ev.inputs?.dryRun ? '. This was a dry run: run Promote again without dry_run and it goes straight to production.' : ', now.') : ', after your approval in GitHub.'}`);
   else lines.push(ev.for === 'demo' ? 'The demo stays where it is.' : 'Promote refuses. Each ✗ above says why and what to do.');
   return lines.join('\n');
 };
