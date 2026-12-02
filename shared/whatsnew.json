@@ -10,6 +10,14 @@
         {
           "kind": "change",
           "text": "Texts: STOP and other opt-out words in 17 languages are honoured."
+        },
+        {
+          "kind": "change",
+          "text": "Map: a fourth Google background, Hybrid (satellite with street names)."
+        },
+        {
+          "kind": "change",
+          "text": "A manager can delete a person for good, once a manager turns it on in Settings."
         }
       ]
     },
