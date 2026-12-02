@@ -49,6 +49,7 @@ const good = (over = {}) => ({
   environment: { exists: true, reviewers: 1 },
   ...over,
 });
+const goodAll = (over) => good(over);
 const result = (ev, id) => ev.results.find((r) => r.id === id);
 const failed = (ev) => ev.results.filter((r) => r.state === 'fail').map((r) => r.id);
 
@@ -71,6 +72,9 @@ test('everything right: Promote may go ahead, and the report says each line in p
 });
 
 test('each required check fails with its plain-words message', () => {
+  // G-OK is out of the shipped require list (owner's decision, Dec 2, 2026);
+  // with it put back, it still refuses as before.
+  const withOk = RULES.require.includes('ok') ? RULES : loadRules({ ...RULES, require: [...RULES.require, 'ok'] });
   const cases = [
     ['main', { main: { contains: false } }, /not on main/],
     ['ff', { branch: { name: 'production', sha: OLD, ff: false } }, /production has commits/],
@@ -87,7 +91,7 @@ test('each required check fails with its plain-words message', () => {
     ['when', { now: Date.parse('2026-12-05T18:00:00Z') }, /Saturday/],
   ];
   for (const [id, over, words] of cases) {
-    const ev = evaluate(good(over));
+    const ev = evaluate(good({ rules: withOk, ...over }));
     assert.ok(failed(ev).includes(id), `${id}: ${failed(ev)}`);
     assert.equal(ev.pass, false, id);
     assert.match(result(ev, id).message, words, id);
@@ -478,6 +482,9 @@ test('G-SUITE: an error (a late deploy, a walk that broke off) or a failure says
 });
 
 test('G-OK after approval: passes only when GitHub records this run as approved; an unreadable environment never lets it through', () => {
+  // With "ok" put back in require (it is out of the shipped list since Dec 2, 2026).
+  const R = RULES.require.includes('ok') ? RULES : loadRules({ ...RULES, require: [...RULES.require, 'ok'] });
+  const good = (over) => goodAll({ rules: R, ...over });
   // Before approval (the gate job, a dry run): an unreadable environment is a warning; GitHub still holds the job.
   let ev = evaluate(good({ environment: { error: 'GitHub answered 403' } }));
   assert.equal(result(ev, 'ok').state, 'pass');
@@ -491,7 +498,7 @@ test('G-OK after approval: passes only when GitHub records this run as approved;
   ev = evaluate(good({ afterApproval: true, approval: { error: 'GitHub answered 502' } }));
   assert.deepEqual(failed(ev), ['ok'], 'unknown is a refusal, after approval');
   assert.match(result(ev, 'ok').message, /Run Promote again/);
-  ev = evaluate(good({ afterApproval: true, inputs: parseInputs({ accept: 'ok', reason: 'nobody is around to approve today' }, RULES), approval: { approved: false } }));
+  ev = evaluate(good({ afterApproval: true, inputs: parseInputs({ accept: 'ok', reason: 'nobody is around to approve today' }, R), approval: { approved: false } }));
   assert.equal(ev.pass, false, 'never accepted');
 });
 
@@ -563,4 +570,17 @@ test('gather: after approval it reads this run’s approvals; approved means a p
   assert.match(facts.approval.error, /502/);
   facts = await gather({ ...base, approvalRun: undefined, api: approvals([]) });
   assert.equal(facts.afterApproval, undefined, 'the gate job (before approval) does not ask');
+});
+
+test('the shipped rules do not need a reviewer: no required reviewer, before and after the wait, still promotes', () => {
+  assert.equal(RULES.require.includes('ok'), false);
+  for (const id of ['main', 'ff', 'ci', 'live', 'soak', 'suite', 'check', 'class', 'note', 'when']) assert.ok(RULES.require.includes(id), id);
+  let ev = evaluate(good({ environment: { exists: true, reviewers: 0 } }));
+  assert.equal(ev.pass, true);
+  assert.equal(result(ev, 'ok').state, 'not-required');
+  ev = evaluate(good({ environment: { exists: true, reviewers: 0 }, afterApproval: true, approval: { approved: false } }));
+  assert.equal(ev.pass, true);
+  // Every other check still refuses on its own.
+  ev = evaluate(good({ environment: { exists: true, reviewers: 0 }, checkRuns: { 'base-win': 'failure' } }));
+  assert.equal(ev.pass, false);
 });

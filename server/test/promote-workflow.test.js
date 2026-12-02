@@ -104,7 +104,9 @@ test('the rules Promote reads: 24 hours, never below 1, and the stage-1 checks',
   assert.equal(rules.soakHours, 24);
   assert.equal(rules.soakFloorHours, 1);
   assert.equal(rules.ciCheck, 'base-win', 'the CI check keeps its name');
-  for (const id of ['main', 'ff', 'ci', 'live', 'soak', 'suite', 'check', 'when', 'ok']) assert.ok(rules.require.includes(id), id);
+  for (const id of ['main', 'ff', 'ci', 'live', 'soak', 'suite', 'check', 'class', 'note', 'when']) assert.ok(rules.require.includes(id), id);
+  // Owner's decision, Dec 2, 2026: starting Promote is the approval; no reviewer is required (G-OK out of require).
+  assert.equal(rules.require.includes('ok'), false);
   assert.equal(rules.tuesdayDeploy, false);
   assert.throws(() => loadRules({ ...rules, soakFloorHours: 0.5 }), /never below 1/);
   assert.throws(() => loadRules({ ...rules, require: [...rules.require, 'vibes'] }), /not a check/);

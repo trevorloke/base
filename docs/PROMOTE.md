@@ -25,7 +25,12 @@ section 0.
 
 ## Once, before the first Promote (about 5 minutes)
 
-1. **Make the `production` environment, with you as the approver.**
+1. **Make the `production` environment.** Since Dec 2, 2026 a reviewer is
+   optional: starting Promote is the approval (G-OK is out of `require` in
+   `release-gate.json`). With no reviewer, the promote job runs straight
+   after the gate, which checks everything again before production moves.
+   To have GitHub wait for you again, add yourself as below and put `"ok"`
+   back in `require`.
    GitHub → `trevorloke/base` → **Settings** → **Environments** →
    **New environment** → name it `production` → **Configure environment**.
    Tick **Required reviewers**, add yourself, and leave **Prevent
@@ -90,7 +95,7 @@ Promote works out one commit, by default **the one staging runs now**
 | Risk classes | A `risk:data` change goes out Monday to Wednesday only | The weekday: never. Two such changes, or no timing in the PR: `accept: class` with a reason. A change reverted later in the same release does not count; a `risk:data` label set by hand is removed from its PR |
 | Release note | A new `docs/releases/<date>.md` is in the release | No |
 | Window | Not after 12:00 on Friday, a weekend, or Dec 19 to Jan 4 | `accept: when` with a reason |
-| Your approval | GitHub waits for you on the `production` environment | No |
+| Your approval | Not required (owner's decision, Dec 2, 2026): starting Promote is the approval. Put `"ok"` back in `require` in `release-gate.json` to make GitHub wait for a reviewer again | — |
 
 Shown in the report but not required yet: the browser test jobs (required
 from W3, once they have been green three nights running), new features
@@ -185,7 +190,8 @@ website's files name any of it (`server/test/front-no-version.test.js`).
       promotes nothing.
 - [ ] Read the report in the run's summary. Every line is ✓, or you know
       why not and have written a reason.
-- [ ] Approve: the yellow **Review deployments** button → tick
+- [ ] Approve (only if `production` still has a required reviewer; otherwise
+      the run carries on by itself): the yellow **Review deployments** button → tick
       `production` → **Approve and deploy**. Promote checks everything again
       on the same commit, moves production, and tags it `release-<date>`.
       Approve before 12:00: the check after your approval refuses after
