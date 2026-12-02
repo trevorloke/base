@@ -11,9 +11,12 @@
 // production: a client's server has nothing unreleased to show. Everything
 // in the answer is already public in the repository; nothing is about
 // people.
+//
+// The demo answers only { env: 'demo', state: 'hidden' } (lib/version.js
+// shownVersion): it shows nothing of the line (owner, Dec 1 2026).
 import { Hono } from 'hono';
-import { currentVersion } from '../lib/version.js';
+import { shownVersion } from '../lib/version.js';
 
 const routes = new Hono();
-routes.get('/', (c) => c.json(currentVersion(), 200, { 'Cache-Control': 'no-store' }));
+routes.get('/', (c) => c.json(shownVersion(), 200, { 'Cache-Control': 'no-store' }));
 export default routes;

@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import L from 'leaflet';
+import { cardPersons, mapCredit, onSampleMap, sampleGridLayer } from './SampleGrid.js';
 import 'leaflet/dist/leaflet.css';
 import { apiGet } from '../api.js';
 import { bandOf } from '@base-win/shared/scale';
@@ -68,6 +69,11 @@ export default function MapWindowMap({ me, band, turfId }) {
     queryKey: MY_DOORS.key, queryFn: () => apiGet(MY_DOORS.path), staleTime: FIVE_MIN, enabled: !band, ...phoneCopy(me, MY_DOORS.copy),
   });
   useKeepCopy(me, MY_DOORS.copy, doorsQ);
+  // On the demo the manager's card (a band) draws the whole sample's streets.
+  const sampleMap = onSampleMap(me);
+  const sampleQ = useQuery({
+    queryKey: ['doors', 'sample'], queryFn: () => apiGet('/map/doors'), staleTime: FIVE_MIN, enabled: sampleMap && Boolean(band),
+  });
   const turfsQ = useBandTurfs(me, band);
   const q = band ? turfsQ : doorsQ;
   const outlines = band ? (turfsQ.data?.turfs ?? EMPTY) : (doorsQ.data?.outlines ?? EMPTY);
@@ -143,9 +149,18 @@ export default function MapWindowMap({ me, band, turfId }) {
   const tileUrl = tiles?.url;
   const tileMax = tiles?.maxZoom;
   const placed = Boolean(q.data) || q.isError || q.fetchStatus === 'paused';
+  // On the demo: the sample's own streets on paper (SampleGrid.js), never a street map.
+  const persons = cardPersons({ sampleMap, band, mine: doorsQ.data?.persons, all: sampleQ.data?.persons });
+  const credit = mapCredit(me, tiles?.attribution);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !tileUrl || !placed) return undefined;
+    if (!map || !sampleMap) return undefined;
+    const grid = sampleGridLayer(L, () => persons).addTo(map);
+    return () => grid.remove();
+  }, [sampleMap, persons]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !tileUrl || !placed || sampleMap) return undefined;
     if (tileHost(tileUrl) && !/openstreetmap\.org|cartocdn\.com/.test(tileHost(tileUrl))) tellServiceWorker(tileUrl);
     const layer = L.tileLayer(tileUrl, { maxZoom: tileMax || 19 });
     const health = tileHealth();
@@ -171,7 +186,7 @@ export default function MapWindowMap({ me, band, turfId }) {
     setStreet({ down: false, why: null });
     layer.addTo(map);
     return () => { gone = true; clearTimeout(timer); layer.remove(); };
-  }, [tileUrl, tileMax, placed]);
+  }, [tileUrl, tileMax, placed, sampleMap]);
 
   const to = band ? '/map' : turfId ? `/map?turf=${encodeURIComponent(turfId)}` : '/map';
   const failed = q.isError && !q.data;
@@ -184,9 +199,10 @@ export default function MapWindowMap({ me, band, turfId }) {
       <div className={`mapwindow__frame${tiles?.shade ? ` mapwindow--${tiles.shade}` : ''}`} data-tiles={street.why || 'ok'}>
         <div ref={boxRef} className="mapwindow__canvas" />
         <Link to={to} className="mapwindow__link" aria-label="Open the map" tabIndex={-1} />
-        {tiles?.attribution && (
+        {credit?.note && <div className="mapwindow__credit">{credit.note}</div>}
+        {credit?.html && (
           // The provider's credit (required), above the link so its own links work.
-          <div className="mapwindow__credit" dangerouslySetInnerHTML={{ __html: safeAttribution(tiles.attribution) }} />
+          <div className="mapwindow__credit" dangerouslySetInnerHTML={{ __html: safeAttribution(credit.html) }} />
         )}
         <Link to={to} className="btn btn-quiet mapwindow__open">Open the map</Link>
         {failed ? (

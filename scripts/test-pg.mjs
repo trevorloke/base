@@ -31,7 +31,7 @@ const named = args.filter((a) => a !== '--twice');
 const files = named.length
   ? named
   : readdirSync('server/test').filter((f) => f.endsWith('.test.js')).sort().map((f) => `server/test/${f}`);
-const TWO_AT_ONCE = new Set(['server/test/doors-held.test.js', 'server/test/fields-lists.test.js']);
+const TWO_AT_ONCE = new Set(['server/test/doors-held.test.js', 'server/test/fields-lists.test.js', 'server/test/demo-two-at-once.test.js']);
 const twoAtOnce = (file) => TWO_AT_ONCE.has(relative(process.cwd(), resolve(file)));
 let real = null;
 if (files.some(twoAtOnce)) {

@@ -1,6 +1,8 @@
 // CSV as spreadsheets open it: UTF-8 with a byte-order mark (Excel reads
 // accents right), CRLF lines, every cell quoted when it needs to be, and a
 // leading = + - @ (a formula) made harmless with a quote.
+import { keepScope } from './demoscope.js';
+
 export const csvCell = (v) => {
   let s = v instanceof Date ? v.toISOString() : String(v ?? '');
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
@@ -33,7 +35,9 @@ export const csvStream = (c, name, head, pages) => {
   const line = (r) => `${r.map(csvCell).join(',')}\r\n`;
   let started = false;
   const body = new ReadableStream({
-    async pull(ctrl) {
+    // The rows are read after the handler has returned: on the demo, as the
+    // visitor's own sample still (lib/demoscope.js). Elsewhere, as written.
+    pull: keepScope(async (ctrl) => {
       if (!started) { started = true; ctrl.enqueue(enc.encode(`﻿${line(head)}`)); return; }
       try {
         // An empty page enqueues nothing, and a pull that enqueues nothing
@@ -47,7 +51,7 @@ export const csvStream = (c, name, head, pages) => {
         console.error(`csv ${name}: stopped part way: ${e.message}`);
         ctrl.error(e);
       }
-    },
+    }),
     cancel() { it.return?.(); },
   });
   c.header('Content-Type', 'text/csv; charset=utf-8');

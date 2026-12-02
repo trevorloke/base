@@ -34,6 +34,23 @@ let held = null;
 const RELEASED_BRANCH = 'production';
 export const followsRelease = (env = process.env) => String(env.RENDER_GIT_BRANCH || '').trim() === RELEASED_BRANCH;
 
+// The demo shows nothing of the version line (owner, Dec 1 2026: version
+// information is the owner's own). The demo is the server named demo, and
+// the one set up under staging's name that follows the branch only Promote
+// moves (demo.base.win today, until it carries its own name). Its answer
+// says only that it is hidden: no commit, no release, no date
+// (routes/version.js, the answer the app's line reads). A client's server,
+// staging (which follows main) and the control centre
+// (apps/platform/version.mjs) answer as they always did, and /api/health,
+// which the control centre and the checks read, is not changed.
+export const HIDDEN = Object.freeze({ env: 'demo', state: 'hidden' });
+export const versionHiddenHere = (env = process.env) => {
+  const name = envName(env);
+  return name === 'demo' || (name === 'staging' && followsRelease(env));
+};
+
+export const shownVersion = (env = process.env) => (versionHiddenHere(env) ? { ...HIDDEN } : currentVersion(env));
+
 export const currentVersion = (env = process.env) => {
   held ||= readHeld(where);
   return versionOf({ env: envName(env), ...running(env), whatsnew: held.whatsnew, next: held.next, released: followsRelease(env) });

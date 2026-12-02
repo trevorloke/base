@@ -1,0 +1,550 @@
+{
+  "production, base": {
+    "orgOut": {
+      "name": "Harbour Example Campaign",
+      "jurisdiction": "federal",
+      "tz": "America/Toronto",
+      "city": "Sampleton",
+      "province": "ON",
+      "slates": [
+        {
+          "code": "council",
+          "label": "City council"
+        },
+        {
+          "code": "school_board",
+          "label": "School board"
+        }
+      ],
+      "env": "production",
+      "features": [],
+      "map": {
+        "centre": [
+          43.7,
+          -79.35
+        ],
+        "zoom": 11,
+        "bounds": [
+          [
+            43.6,
+            -79.5
+          ],
+          [
+            43.8,
+            -79.2
+          ]
+        ]
+      }
+    },
+    "preset": "14c17d3ccaf1f7c11813043b466816ecd1d23f0570564ac2c54108c29663adbb",
+    "presetKeys": [
+      "appFiles",
+      "brand",
+      "candidates",
+      "donorTiers",
+      "examples",
+      "fields",
+      "key",
+      "map",
+      "membership",
+      "org",
+      "orgNames",
+      "sample",
+      "site",
+      "training"
+    ],
+    "setup": {
+      "open": true,
+      "organization": "Harbour Example Campaign",
+      "org": {
+        "name": "Harbour Example Campaign",
+        "jurisdiction": "federal",
+        "tz": "America/Toronto",
+        "city": "Sampleton",
+        "province": "ON",
+        "slates": [
+          {
+            "code": "council",
+            "label": "City council"
+          },
+          {
+            "code": "school_board",
+            "label": "School board"
+          }
+        ],
+        "env": "production",
+        "features": [],
+        "map": {
+          "centre": [
+            43.7,
+            -79.35
+          ],
+          "zoom": 11,
+          "bounds": [
+            [
+              43.6,
+              -79.5
+            ],
+            [
+              43.8,
+              -79.2
+            ]
+          ]
+        }
+      },
+      "google": false,
+      "googleDomain": null,
+      "resetByEmail": false,
+      "fromControlCentre": false
+    },
+    "healthKeys": [
+      "address",
+      "brand",
+      "build",
+      "campaignMade",
+      "commit",
+      "database",
+      "doorKey",
+      "entry",
+      "env",
+      "instance",
+      "ok",
+      "organization",
+      "ownOrigin",
+      "platformKids",
+      "release",
+      "service",
+      "setupOpen",
+      "sha",
+      "startedAt",
+      "store",
+      "tzdataCurrent"
+    ],
+    "healthHeaders": {
+      "x-frame-options": "DENY",
+      "content-security-policy": null,
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin"
+    },
+    "door": 404,
+    "doorHeaders": {
+      "x-frame-options": "DENY",
+      "content-security-policy": null,
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin"
+    }
+  },
+  "production, preset": {
+    "orgOut": {
+      "name": null,
+      "jurisdiction": "bc-municipal",
+      "tz": "America/Vancouver",
+      "city": "Surrey",
+      "province": "BC",
+      "slates": [
+        {
+          "code": "council",
+          "label": "City council"
+        },
+        {
+          "code": "school_board",
+          "label": "School board"
+        }
+      ],
+      "env": "production",
+      "features": [
+        "membership",
+        "sample"
+      ],
+      "map": {
+        "centre": [
+          49.1913,
+          -122.849
+        ],
+        "zoom": 12,
+        "bounds": [
+          [
+            49,
+            -122.93
+          ],
+          [
+            49.22,
+            -122.68
+          ]
+        ]
+      }
+    },
+    "preset": "abeaee5aecd4a60a21187c73f2ebbcf674c1c6a91b3569d219f46c06ef0dfec9",
+    "presetKeys": [
+      "appFiles",
+      "brand",
+      "candidates",
+      "donorTiers",
+      "examples",
+      "fields",
+      "key",
+      "map",
+      "membership",
+      "org",
+      "orgNames",
+      "sample",
+      "site",
+      "training"
+    ],
+    "setup": {
+      "open": true,
+      "organization": null,
+      "org": {
+        "name": null,
+        "jurisdiction": "bc-municipal",
+        "tz": "America/Vancouver",
+        "city": "Surrey",
+        "province": "BC",
+        "slates": [
+          {
+            "code": "council",
+            "label": "City council"
+          },
+          {
+            "code": "school_board",
+            "label": "School board"
+          }
+        ],
+        "env": "production",
+        "features": [
+          "membership",
+          "sample"
+        ],
+        "map": {
+          "centre": [
+            49.1913,
+            -122.849
+          ],
+          "zoom": 12,
+          "bounds": [
+            [
+              49,
+              -122.93
+            ],
+            [
+              49.22,
+              -122.68
+            ]
+          ]
+        }
+      },
+      "google": false,
+      "googleDomain": null,
+      "resetByEmail": false,
+      "fromControlCentre": false
+    },
+    "healthKeys": [
+      "address",
+      "brand",
+      "build",
+      "campaignMade",
+      "commit",
+      "database",
+      "doorKey",
+      "entry",
+      "env",
+      "instance",
+      "ok",
+      "organization",
+      "ownOrigin",
+      "platformKids",
+      "release",
+      "service",
+      "setupOpen",
+      "sha",
+      "startedAt",
+      "store",
+      "tzdataCurrent"
+    ],
+    "healthHeaders": {
+      "x-frame-options": "DENY",
+      "content-security-policy": null,
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin"
+    },
+    "door": 404,
+    "doorHeaders": {
+      "x-frame-options": "DENY",
+      "content-security-policy": null,
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin"
+    }
+  },
+  "staging": {
+    "orgOut": {
+      "name": "Sample Campaign",
+      "jurisdiction": "bc-municipal",
+      "tz": "America/Vancouver",
+      "city": "Vancouver",
+      "province": "BC",
+      "slates": [
+        {
+          "code": "council",
+          "label": "City council"
+        },
+        {
+          "code": "school_board",
+          "label": "School board"
+        }
+      ],
+      "env": "staging",
+      "features": [],
+      "map": {
+        "centre": [
+          49.2575,
+          -123.124
+        ],
+        "zoom": 12,
+        "bounds": [
+          [
+            49.198,
+            -123.225
+          ],
+          [
+            49.317,
+            -123.023
+          ]
+        ]
+      }
+    },
+    "preset": "14c17d3ccaf1f7c11813043b466816ecd1d23f0570564ac2c54108c29663adbb",
+    "presetKeys": [
+      "appFiles",
+      "brand",
+      "candidates",
+      "donorTiers",
+      "examples",
+      "fields",
+      "key",
+      "map",
+      "membership",
+      "org",
+      "orgNames",
+      "sample",
+      "site",
+      "training"
+    ],
+    "setup": {
+      "open": true,
+      "organization": "Sample Campaign",
+      "org": {
+        "name": "Sample Campaign",
+        "jurisdiction": "bc-municipal",
+        "tz": "America/Vancouver",
+        "city": "Vancouver",
+        "province": "BC",
+        "slates": [
+          {
+            "code": "council",
+            "label": "City council"
+          },
+          {
+            "code": "school_board",
+            "label": "School board"
+          }
+        ],
+        "env": "staging",
+        "features": [],
+        "map": {
+          "centre": [
+            49.2575,
+            -123.124
+          ],
+          "zoom": 12,
+          "bounds": [
+            [
+              49.198,
+              -123.225
+            ],
+            [
+              49.317,
+              -123.023
+            ]
+          ]
+        }
+      },
+      "google": false,
+      "googleDomain": null,
+      "resetByEmail": false,
+      "fromControlCentre": false,
+      "demo": true
+    },
+    "healthKeys": [
+      "address",
+      "brand",
+      "build",
+      "campaignMade",
+      "commit",
+      "database",
+      "doorKey",
+      "entry",
+      "env",
+      "instance",
+      "ok",
+      "organization",
+      "ownOrigin",
+      "platformKids",
+      "release",
+      "service",
+      "setupOpen",
+      "sha",
+      "startedAt",
+      "store",
+      "tzdataCurrent"
+    ],
+    "healthHeaders": {
+      "x-frame-options": null,
+      "content-security-policy": "frame-ancestors 'self' https://base.win https://www.base.win",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin"
+    },
+    "door": 503,
+    "doorHeaders": {
+      "x-frame-options": null,
+      "content-security-policy": "frame-ancestors 'self' https://base.win https://www.base.win",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin"
+    }
+  },
+  "the demo as it is today": {
+    "orgOut": {
+      "name": "Sample Campaign",
+      "jurisdiction": "bc-municipal",
+      "tz": "America/Vancouver",
+      "city": "Vancouver",
+      "province": "BC",
+      "slates": [
+        {
+          "code": "council",
+          "label": "City council"
+        },
+        {
+          "code": "school_board",
+          "label": "School board"
+        }
+      ],
+      "env": "demo",
+      "features": [],
+      "map": {
+        "centre": [
+          49.2575,
+          -123.124
+        ],
+        "zoom": 12,
+        "bounds": [
+          [
+            49.198,
+            -123.225
+          ],
+          [
+            49.317,
+            -123.023
+          ]
+        ]
+      }
+    },
+    "preset": "14c17d3ccaf1f7c11813043b466816ecd1d23f0570564ac2c54108c29663adbb",
+    "presetKeys": [
+      "appFiles",
+      "brand",
+      "candidates",
+      "donorTiers",
+      "examples",
+      "fields",
+      "key",
+      "map",
+      "membership",
+      "org",
+      "orgNames",
+      "sample",
+      "site",
+      "training"
+    ],
+    "setup": {
+      "open": true,
+      "organization": "Sample Campaign",
+      "org": {
+        "name": "Sample Campaign",
+        "jurisdiction": "bc-municipal",
+        "tz": "America/Vancouver",
+        "city": "Vancouver",
+        "province": "BC",
+        "slates": [
+          {
+            "code": "council",
+            "label": "City council"
+          },
+          {
+            "code": "school_board",
+            "label": "School board"
+          }
+        ],
+        "env": "demo",
+        "features": [],
+        "map": {
+          "centre": [
+            49.2575,
+            -123.124
+          ],
+          "zoom": 12,
+          "bounds": [
+            [
+              49.198,
+              -123.225
+            ],
+            [
+              49.317,
+              -123.023
+            ]
+          ]
+        }
+      },
+      "google": false,
+      "googleDomain": null,
+      "resetByEmail": false,
+      "fromControlCentre": false,
+      "demo": true
+    },
+    "healthKeys": [
+      "address",
+      "brand",
+      "build",
+      "campaignMade",
+      "commit",
+      "database",
+      "doorKey",
+      "entry",
+      "env",
+      "instance",
+      "ok",
+      "organization",
+      "ownOrigin",
+      "platformKids",
+      "release",
+      "service",
+      "setupOpen",
+      "sha",
+      "startedAt",
+      "store",
+      "tzdataCurrent"
+    ],
+    "healthHeaders": {
+      "x-frame-options": null,
+      "content-security-policy": "frame-ancestors 'self' https://base.win https://www.base.win",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin"
+    },
+    "door": 503,
+    "doorHeaders": {
+      "x-frame-options": null,
+      "content-security-policy": "frame-ancestors 'self' https://base.win https://www.base.win",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin"
+    }
+  }
+}

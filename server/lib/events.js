@@ -5,6 +5,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { runHooks } from './hooks.js';
+import { demoOn } from './demoguard.js';
+import { sampleBefore, holdSample } from './democaps.js';
 
 // Whether this code runs inside a write's transaction (lib/outside.js
 // refuses a call to another service from there).
@@ -74,6 +76,10 @@ export const runAction = async (db, { workspaceId, actorId, action, clientTs, lo
     }
     const ws = row;
     if (!ws) throw new Error('workspace not found');
+    // On the demo, where every visitor has a sample of their own, a sample
+    // holds only so many people and so many changes (lib/democaps.js), at
+    // every door. Everywhere else this is one test, and nothing is asked.
+    const held = demoOn() ? await sampleBefore(tx, workspaceId) : null;
 
     const pending = [];
     const emit = (entityType, entityId, op, payload) =>
@@ -83,6 +89,8 @@ export const runAction = async (db, { workspaceId, actorId, action, clientTs, lo
     // Feature modules see this write's events before they are chained (a
     // ladder enrolling a new subscriber, say); what they emit joins them.
     if (pending.length) await runHooks('events', tx, { workspaceId, actorId, action, emit }, [...pending]);
+    // Past a limit: thrown here, so the whole change is undone.
+    if (held) await holdSample(tx, workspaceId, held, { seq: Number(ws.event_seq), adding: pending.length });
 
     let seq = Number(ws.event_seq);
     let prev = ws.last_event_hash;

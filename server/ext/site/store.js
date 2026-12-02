@@ -6,6 +6,7 @@
 // that campaign's; any other (SITE_HOSTS, or the app's own address at
 // /site/) is SITE_WORKSPACE's (a slug) or else the first campaign set up on
 // this server — one campaign per deployment (lib/org.js).
+import { demoOn, ownCampaign, notMine } from '../../demo/own.js';
 import { setting } from '@base-win/shared/old-names';
 import { getDb } from '../../db/client.js';
 import { runAction } from '../../lib/events.js';
@@ -179,6 +180,12 @@ export const mainAddress = (settings, fallback = '') => {
 // ── The campaign ──
 const WS_COLS = 'id, name, slug, jurisdiction, settings';
 export const siteWorkspace = async (db, workspaceId = null) => {
+  // The demo: the caller's own sample, or none. Never one by a name in a
+  // setting, and never "the first": that would be another visitor's.
+  if (demoOn()) {
+    const own = workspaceId && notMine(workspaceId) ? null : await ownCampaign(db, WS_COLS);
+    return own ? { ...own, settings: parseJ(own.settings, {}) } : null;
+  }
   let row = null;
   if (workspaceId) row = (await db.query(`select ${WS_COLS} from workspaces where id = $1`, [workspaceId])).rows[0];
   const slug = String(process.env.SITE_WORKSPACE || '').trim();

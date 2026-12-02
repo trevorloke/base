@@ -105,6 +105,8 @@ export const hookSaid = (e) => {
   if (e.result === 'waiting') return `Waiting — ${HOOK_WHY.not_answering}`;
   if (e.result === 'unsure') return 'Not sure it went';
   if (e.result === 'skipped') return 'Skipped — do not contact';
+  // On the demo nothing is sent to a web address (server/lib/demoguard.js).
+  if (e.why === 'demo') return 'Demo: not sent';
   if (e.reason === 'redirect') return `Answered with a redirect (${e.status}) — not followed`;
   if (e.reason === 'refused') return `Not sent — ${what}`;
   if (e.reason === 'will_retry') return `Didn’t go (${what}) — trying again`;

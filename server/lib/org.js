@@ -28,6 +28,12 @@
 // Where a setting above says "unset: none", a server with a preset
 // (lib/preset.js) has the preset's own city, map area and starting list.
 //
+// On the demo, where every visitor has a private sample of their own
+// (lib/demoguard.js), the name, rules, place and map area are the sample's:
+// each reader below looks at the sample in scope first (lib/demoscope.js
+// sandboxOver), and answers as written here when there is none. On a
+// client's server and on staging there never is one.
+//
 // The first sign-up sets up the one workspace; everyone after joins by
 // invite. (Workspaces are still scoped by id underneath — tests and dev can
 // open sign-up again with BASE_OPEN_SIGNUP=1.)
@@ -35,16 +41,20 @@ import { setting } from '@base-win/shared/old-names';
 import { SLATES } from '@base-win/shared/canvass';
 import { preset, brandHas } from './preset.js';
 import { ENV_NAMES, SAMPLE_ENVS, envName, onSampleEnv } from './envname.js';
+import { sandboxOver } from './demoscope.js';
 
 // A setting by its name, or its older name while that is the one set (shared/old-names.js); any other name as it is.
 const str = (k) => String(setting(k) || '').trim();
 
 export const JURISDICTIONS = ['bc-municipal', 'bc-provincial', 'federal'];
-export const orgName = () => str('BASE_ORG_NAME') || null;
-export const jurisdiction = () => (JURISDICTIONS.includes(str('BASE_JURISDICTION')) ? str('BASE_JURISDICTION') : 'bc-municipal');
+export const orgName = () => sandboxOver()?.name || str('BASE_ORG_NAME') || null;
+// A sample's rules have a name of their own (sample-<place>), taken only
+// from the sample in scope: JURISDICTIONS is what a setting may say.
+export const jurisdiction = () => sandboxOver()?.jurisdiction
+  || (JURISDICTIONS.includes(str('BASE_JURISDICTION')) ? str('BASE_JURISDICTION') : 'bc-municipal');
 export const DEFAULT_TZ = 'America/Vancouver';
 export const timeZone = () => {
-  const tz = str('BASE_TZ') || DEFAULT_TZ;
+  const tz = sandboxOver()?.tz || str('BASE_TZ') || DEFAULT_TZ;
   try { new Intl.DateTimeFormat('en-CA', { timeZone: tz }); return tz; } catch { return DEFAULT_TZ; }
 };
 // "3:40 pm" on the campaign's clock (not the server's or the device's): the
@@ -52,11 +62,21 @@ export const timeZone = () => {
 export const clockAt = (t) => new Date(t).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: timeZone() })
   .replace(/\./g, '').replace(/\s+/g, ' ');
 // '' when no city is set (and the server's preset names none).
-export const city = () => str('BASE_CITY') || preset().org.city;
-export const province = () => (str('BASE_PROVINCE') || 'BC').toUpperCase().slice(0, 2);
+export const city = () => {
+  const over = sandboxOver();
+  return over && over.city != null ? String(over.city) : str('BASE_CITY') || preset().org.city;
+};
+export const province = () => (sandboxOver()?.region || str('BASE_PROVINCE') || 'BC').toUpperCase().slice(0, 2);
+// The map area of the sample in scope, [south, west, north, east], or null.
+const overBox = () => {
+  const b = sandboxOver()?.box;
+  return Array.isArray(b) && b.length === 4 && b.every((n) => Number.isFinite(n)) ? b : null;
+};
 // The map area as typed in BASE_GEO_BOUNDS, or null when it is unset or
-// can't be read.
-export const geoBounds = () => (/^-?\d+(\.\d+)?,-?\d+(\.\d+)?\|-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(str('BASE_GEO_BOUNDS'))
+// can't be read. A sample in scope answers with its own area, as it would
+// have been typed.
+export const geoBounds = () => (overBox() ? `${overBox()[0]},${overBox()[1]}|${overBox()[2]},${overBox()[3]}` : typedBounds());
+const typedBounds = () => (/^-?\d+(\.\d+)?,-?\d+(\.\d+)?\|-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(str('BASE_GEO_BOUNDS'))
   ? str('BASE_GEO_BOUNDS') : null);
 // The campaign's own area as numbers, [south, west, north, east], whichever
 // corner was typed first (where the map opens; its check): the typed one,
@@ -88,7 +108,8 @@ export const mapHome = () => {
   if (geoBounds()) {
     const [s, w, n, e] = geoBox();
     const mid = (a, b) => Number(((a + b) / 2).toFixed(5));
-    return { centre: [mid(s, n), mid(w, e)], zoom: zoomForBox([s, w, n, e]), bounds: [[s, w], [n, e]] };
+    const zoom = overBox() && Number.isInteger(sandboxOver().zoom) ? sandboxOver().zoom : zoomForBox([s, w, n, e]);
+    return { centre: [mid(s, n), mid(w, e)], zoom, bounds: [[s, w], [n, e]] };
   }
   return preset().map || null;
 };
@@ -109,7 +130,21 @@ export const setupClosedMessage = (name) => `base.win is already set up for ${na
 // features: what this server's preset brings (the membership form, the
 // sample data) — none for most campaigns. map: where maps open, or null.
 const FEATURES = ['membership', 'sample'];
-export const orgOut = () => ({
-  name: orgName(), jurisdiction: jurisdiction(), tz: timeZone(), city: city(), province: province(),
-  slates: SLATES, env: envName(), features: FEATURES.filter((f) => brandHas(f)), map: mapHome(),
-});
+// For a sample in scope (the demo): its own slates of the ones this server
+// takes, its currency and locale, and what the demo's bar shows (demo).
+export const orgOut = () => {
+  const out = {
+    name: orgName(), jurisdiction: jurisdiction(), tz: timeZone(), city: city(), province: province(),
+    slates: SLATES, env: envName(), features: FEATURES.filter((f) => brandHas(f)), map: mapHome(),
+  };
+  const over = sandboxOver();
+  if (!over) return out;
+  if (Array.isArray(over.slates)) {
+    const mine = over.slates.filter((s) => SLATES.some((x) => x.code === s?.code)).map((s) => ({ code: s.code, label: String(s.label || s.code) }));
+    if (mine.length) out.slates = mine;
+  }
+  out.currency = over.currency || 'CAD';
+  out.locale = over.locale || 'en-CA';
+  out.demo = { kind: null, place: null, label: null, endsAt: null, start: null, tryThis: [], areasOff: [], ...(over.demo || {}) };
+  return out;
+};

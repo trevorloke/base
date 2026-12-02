@@ -13,9 +13,17 @@ import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
-import { frameHosts } from './lib/demo.js';
+import { demoOn, frameHosts } from './lib/demo.js';
+import { lockDemo, demoState, sandboxesAsked, onEgressRefused } from './lib/demoguard.js';
+import { demoGate } from './lib/demogate.js';
 import { seedSample, startSampleShifts } from './lib/samplecampaign.js';
 import authRoutes from './routes/auth.js';
+import demoRoutes from './routes/demo.js';
+import { bigDoors } from './demo/off.js';
+import { demoPrivate } from './demo/private.js';
+import { demoSchema } from './demo/schema.js';
+import { startSweep } from './demo/sweep.js';
+import { count as countDemo } from './demo/sandbox.js';
 import apiRoutes from './routes/api.js';
 import publicRoutes from './routes/public.js';
 import { getDb, dbReachable, storeOf, storeRefusal } from './db/client.js';
@@ -56,6 +64,10 @@ app.use('*', (c, next) => bodyLimit({
 // A feature's own limit for an address of its own (bodyMax: { path: bytes }):
 // the email sender's delivery events come in batches (ext/mail).
 for (const e of EXTENSIONS) Object.assign(BODY_MAX, e.bodyMax || {});
+// Every address that takes a body bigger than a form's: the upload and
+// import doors. The demo refuses each one (demo/off.js).
+export const BIG_BODIES = BODY_MAX;
+bigDoors(BODY_MAX);
 // Headers every answer carries: not framed by another site (voter data on
 // screen; the demo's frame, on demo and staging, is the one exception, below), no sniffing a type, no full URLs leaking off-site. A route that
 // set its own keeps it. The API's answers also name the web build this
@@ -91,7 +103,17 @@ app.use('*', async (c, next) => {
 // The campaign's own domain (SITE_HOSTS, or a domain set under Website):
 // only the public website answers there — never an app route, never the
 // sign-in cookie (ext/site/public.js). Everywhere else, the site is /site/.
-app.use('*', siteGate);
+// On the demo no visitor's setting decides what an address answers: a
+// sample's website is seen at /site/ only, by its own visitor (demo/off.js
+// refuses a website address; this holds even if one were saved).
+app.use('*', (c, next) => (demoOn() ? next() : siteGate(c, next)));
+// The demo's gate (lib/demogate.js): on the demo where every visitor has a
+// private sample of their own, a request runs as its own sample. On every
+// other server it hands the request straight on and does nothing else.
+app.use('*', demoGate);
+// A sample's public pages are its visitor's alone (demo/private.js): the same
+// rule, and the same pass-through on every other server.
+app.use('*', demoPrivate);
 // commit: which build is live (Render sets RENDER_GIT_COMMIT), so anyone can
 // check a deploy landed — open /api/health and compare with GitHub. sha is
 // the full commit and startedAt when this process started: the release gate
@@ -110,6 +132,9 @@ const RUNNING = running();
 // store: where the campaign is kept — "postgres" (DATABASE_URL) or
 // "embedded" (the built-in database, which on a host needs a disk).
 // brand: what the campaign starts from — base, or its preset's name.
+// demo: only on the demo asked to give every visitor a sample of their own
+// (DEMO_SANDBOXES=on; lib/demoguard.js demoState): whether the lock that
+// keeps anything from leaving is on. The demo as it is today says nothing new.
 const publicAddress = () => {
   const raw = configuredUrl();
   try { return raw && /^https?:$/.test(new URL(raw).protocol) ? raw : null; } catch { return null; }
@@ -134,11 +159,13 @@ app.get('/api/health', async (c) => {
     ok: database, database: database ? 'ok' : 'not reachable', service: 'base.win', env: envName(), organization: orgName(), brand: brandKey(), commit: RUNNING.commit, sha: RUNNING.sha, startedAt: RUNNING.startedAt, release: currentVersion().release?.id ?? null, build: currentBuild(), tzdataCurrent: !staleTimeZoneData(),
     ownOrigin: askedAtOwn(c), instance, address: publicAddress(), entry: entryReadiness(),
     platformKids: parseKeys().map((k) => k.kid), setupOpen: open, campaignMade: made, doorKey: doorKeySet(), store: storeOf(db),
+    ...(sandboxesAsked() ? { demo: demoState() } : {}),
   }, database ? 200 : 503);
 });
 // The version line at the foot of every screen: public, no database (routes/version.js).
 app.route('/api/version', versionRoutes);
 app.route('/api/auth', authRoutes);
+app.route('/api/demo', demoRoutes); // the demo's own doors; "not found" on every other server (routes/demo.js)
 app.route('/', publicRoutes); // /u, /bu — no auth
 for (const e of EXTENSIONS) if (e.publicRoutes) app.route('/', e.publicRoutes);
 app.route('/api', apiRoutes);
@@ -166,7 +193,8 @@ app.get('*', serveStatic({ root: WEB_ROOT, path: 'index.html' }));
 //   - no BASE_BRAND on a server named as a preset's campaign: it is
 //     given that preset because of its name (lib/preset.js brandNote);
 //   - a BASE_SITE_DOMAIN that isn't taken, and the unsubscribe sync
-//     still pointed at the website once base.win serves it.
+//     still pointed at the website once base.win serves it;
+//   - DEMO_SANDBOXES on a server that is not the demo: it is not read.
 export const bootNotes = (env = process.env) => {
   const out = [];
   const brand = brandNote(env);
@@ -176,6 +204,10 @@ export const bootNotes = (env = process.env) => {
   if (env.RENDER && typed !== name) {
     out.push(`base.win: WARNING — BASE_ENV is ${typed ? `“${typed}”, which is not “production”, “staging” or “demo”` : 'not set'}: this server is treated as ${name}`
       + ' (the demo sign-in, the sample campaign and its reset stay off). Set BASE_ENV to production, staging or demo: Render → this service → Environment.');
+  }
+  // DEMO_SANDBOXES is the demo's alone (lib/demoguard.js): anywhere else it does nothing.
+  if (String(env.DEMO_SANDBOXES || '').trim() && name !== 'demo') {
+    out.push(`base.win: WARNING — DEMO_SANDBOXES is set on a server that is not the demo (this one is ${name}): it is not read, and nothing changes. Take it away: Render → this service → Environment.`);
   }
   // The website's own domain (BASE_SITE_DOMAIN): one that isn't a
   // domain, or is where the app answers, is not taken (SITE.md).
@@ -205,6 +237,29 @@ if (isMain) {
     process.exit(1);
   }
   for (const note of bootNotes()) console.warn(note);
+  // The demo, where every visitor has a private sample of their own
+  // (BASE_ENV=demo with DEMO_SANDBOXES=on; lib/demoguard.js): the database
+  // must be the demo's own and no setting may send or connect to the
+  // outside, or the server says why in one line and stops, before anything
+  // answers a request. From here on its calls to the outside are refused.
+  // On every other server this looks at nothing and changes nothing.
+  if (sandboxesAsked()) {
+    const notDemo = await getDb().then((db) => lockDemo(db), (e) => `base.win: not starting — this server is set as the demo with a private sample for every visitor (BASE_ENV=demo, DEMO_SANDBOXES=on), but its database is not reachable (${String(e?.message || e).split('\n')[0].slice(0, 200)}). To fix: check DATABASE_URL, then deploy again.`);
+    if (notDemo) {
+      console.error(notDemo);
+      process.exit(1);
+    }
+    console.log('base.win: the demo, a private sample for every visitor — locked: nothing is sent, and no outside service is called');
+    // The demo's own tables (demo/schema.js), then its sweep: samples whose
+    // 24 hours are up are deleted now and every ten minutes, and a few are
+    // kept ready ahead of visitors (demo/sweep.js). Neither runs anywhere else.
+    const demoDb = await getDb();
+    await demoSchema(demoDb);
+    startSweep(demoDb);
+    // Each call to the outside that the lock refused is one more in the day's
+    // counts: how many, never where to.
+    onEgressRefused(() => { countDemo(demoDb, {}, 'egress'); });
+  }
   const port = Number(process.env.PORT) || 3200;
   // BASE_PATH=/imaginesurrey: this Ground answers under base.win/imaginesurrey
   // (lib/mount.js); unset, at the site's root.
@@ -215,7 +270,9 @@ if (isMain) {
   // Staging's sample campaign, made once on an empty database, then its
   // shifts kept ahead, now and every hour (lib/samplecampaign.js). Neither
   // does anything on a client's server.
-  seedSample(app).catch((e) => console.error('sample:', e)).finally(() => startSampleShifts());
+  // Where every visitor has a sample of their own there is no shared sample
+  // to make or keep ahead.
+  if (!sandboxesAsked()) seedSample(app).catch((e) => console.error('sample:', e)).finally(() => startSampleShifts());
   const tz = staleTimeZoneData();
   if (tz) console.warn(`base.win: ${tz}`);
   const moved = clockNote();

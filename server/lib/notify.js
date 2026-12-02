@@ -11,6 +11,7 @@
 //   SMS:   set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM
 
 import { DEFAULT_TZ } from './org.js';
+import { demoOn, DEMO_NOT_SENT } from './demoguard.js';
 import { fmtIn } from '@base-win/shared/dayparts';
 import { whereWords } from '@base-win/shared/shiftkinds';
 import { hoursOf } from '@base-win/shared/shifthours';
@@ -21,6 +22,8 @@ export const textConfigured = () =>
   !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM);
 
 export const sendText = async ({ to, body }) => {
+  // The demo sends nothing, whatever is set (lib/demoguard.js).
+  if (demoOn()) return { sent: false, status: 'queued', detail: DEMO_NOT_SENT };
   if (!textConfigured()) {
     return { sent: false, status: 'queued', detail: 'no SMS provider configured (set TWILIO_ACCOUNT_SID/AUTH_TOKEN/FROM)' };
   }

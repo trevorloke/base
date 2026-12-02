@@ -14,8 +14,8 @@
    left to scroll; the floor is low enough for a phone held sideways. */
 .map-page {
   position: relative;
-  height: calc(100vh - var(--nav-h, 49px) - var(--s-6) - var(--s-5));
-  height: calc(100dvh - var(--nav-h, 49px) - var(--s-6) - var(--s-5));
+  height: calc(100vh - var(--nav-h, 49px) - var(--demo-h, 0px) - var(--s-6) - var(--s-5));
+  height: calc(100dvh - var(--nav-h, 49px) - var(--demo-h, 0px) - var(--s-6) - var(--s-5));
   min-height: 240px;
   margin-bottom: calc(var(--s-5) - var(--s-7));
   border: 1px solid var(--rule-2);
@@ -26,8 +26,8 @@
 @media (max-width: 720px) {
   .map-page {
     margin: calc(-1 * var(--s-5)) calc(-1 * var(--s-4)) -64px;
-    height: calc(100vh - var(--nav-h, 49px) - var(--tabbar-h, 34px));
-    height: calc(100dvh - var(--nav-h, 49px) - var(--tabbar-h, 34px));
+    height: calc(100vh - var(--nav-h, 49px) - var(--demo-h, 0px) - var(--tabbar-h, 34px));
+    height: calc(100dvh - var(--nav-h, 49px) - var(--demo-h, 0px) - var(--tabbar-h, 34px));
     min-height: 0;
     border: 0;
     border-radius: 0;
@@ -1099,8 +1099,8 @@
 @media (max-width: 720px) {
   .map-sheet.map-check {
     z-index: 950;
-    max-height: calc(100vh - var(--nav-h, 49px) - var(--tabbar-h, 34px) - var(--s-2));
-    max-height: calc(100dvh - var(--nav-h, 49px) - var(--tabbar-h, 34px) - var(--s-2));
+    max-height: calc(100vh - var(--nav-h, 49px) - var(--demo-h, 0px) - var(--tabbar-h, 34px) - var(--s-2));
+    max-height: calc(100dvh - var(--nav-h, 49px) - var(--demo-h, 0px) - var(--tabbar-h, 34px) - var(--s-2));
   }
 }
 .btn.map-fsheet__check { display: inline-flex; align-items: center; min-height: 48px; margin: var(--s-2) 0 0 calc(-1 * var(--s-3)); padding: 0 var(--s-3); }

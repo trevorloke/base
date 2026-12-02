@@ -12,6 +12,7 @@
 // share or speak as base.win support (409 email-in-use). An existing member's role and name never change; a
 // linked account a manager removed is put back as a manager — the switch
 // (Settings → Members) is the campaign's consent, the member row its face.
+import { demoOn } from '../../demo/own.js';
 import { newId, runAction } from '../../lib/events.js';
 import { createSession } from '../../lib/auth.js';
 import { demoEmail } from '../../lib/demo.js';
@@ -23,11 +24,14 @@ export const SUPPORT_NAME = 'base.win support';
 
 class Replay extends Error {}
 const settingsOf = (s) => (typeof s === 'string' ? JSON.parse(s) : s || {});
-const firstWorkspace = async (db) =>
-  (await db.query('select id, settings from workspaces order by created_at limit 1')).rows[0] || null;
+// On the demo there is no campaign for base.win support to enter: every
+// one is a visitor's sample (and the demo holds no control-centre key).
+const firstWorkspace = async (db) => (demoOn() ? null :
+  (await db.query('select id, settings from workspaces order by created_at limit 1')).rows[0] || null);
 
 // → { token, userId, workspaceId } or { refused: 'off' | 'email-taken' | 'email-in-use' | 'entry' }
 export const enter = async (db, p) => {
+  if (demoOn()) return { refused: 'off' };
   const email = p.op.email.toLowerCase();
   // Read only, first: the switch and the account.
   let ws = await firstWorkspace(db);

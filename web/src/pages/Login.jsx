@@ -85,7 +85,10 @@ export default function Login({ mode = 'field' }) {
   const [demoFailed, setDemoFailed] = useState(false);
   const [jumping, setJumping] = useState(false);
   useEffect(() => {
-    if (!setup.data?.demo || noJump) return;
+    // Only the one shared demo account has this door (demo: true). Where every
+    // visitor has a sample of their own the server says 'sandbox', and there
+    // is no door to jump through: the chooser opens the sample.
+    if (setup.data?.demo !== true || noJump) return;
     const seen = jumpedLately();
     if (!seen.readable) return;
     if (seen.lately) { setDemoFailed(true); return; }
@@ -93,6 +96,11 @@ export default function Login({ mode = 'field' }) {
     setJumping(true);
     window.location.assign(at('/api/auth/demo'));
   }, [setup.data?.demo, noJump]);
+  // Where every visitor has a sample of their own (the demo), nobody signs
+  // in here: the chooser opens a sample (pages/DemoStart.jsx).
+  useEffect(() => {
+    if (setup.data?.demo === 'sandbox') window.location.replace(at('/try'));
+  }, [setup.data?.demo]);
   useEffect(() => {
     takeSignin(); // a Google sign-in that came back here didn't happen
     if (search.has('google')) setSearch((q) => { q.delete('google'); return q; }, { replace: true });

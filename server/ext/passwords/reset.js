@@ -10,7 +10,7 @@
 // live at once; using one ends them all.
 import { createHash, randomBytes } from 'node:crypto';
 import { configuredUrl } from '../../lib/calendar.js';
-import { demoEmail } from '../../lib/demo.js';
+import { isDemoAccount, onDemo } from '../../lib/demo.js';
 import { basePath } from '../../lib/mount.js';
 import { emailConfigured, sendEmail } from '../../lib/notify.js';
 
@@ -35,7 +35,7 @@ export const publicBase = () => {
 
 // Forgot password can email a link here: a sender, the campaign's address,
 // and not the public demo (whose one account anyone may use).
-export const resetByEmail = () => emailConfigured() && Boolean(publicBase()) && !demoEmail();
+export const resetByEmail = () => emailConfigured() && Boolean(publicBase()) && !onDemo();
 
 // Straight to the app's own Reset screen: under a client's path that is the
 // volunteers' app (/field), at a site's root the app's root.
@@ -104,7 +104,7 @@ export const sendLink = ({ to, token, hash, words }) => sendEmail({
 export const sendReset = async (db, email) => {
   if (!resetByEmail()) return { sent: false };
   const e = String(email || '').trim().toLowerCase();
-  if (!e || e === demoEmail()) return { sent: false };
+  if (!e || isDemoAccount(e)) return { sent: false };
   const user = (await db.query('select id, email, support from users where email = $1', [e])).rows[0];
   if (!user || user.support) return { sent: false };
   const ws = await firstCampaign(db, user.id);

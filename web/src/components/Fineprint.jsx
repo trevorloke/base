@@ -20,6 +20,12 @@
 // server has moved on to a newer build than this page (build.js), its
 // answer is the newer build's: the line keeps its own until the reload.
 // Nothing in it is about people.
+//
+// On the demo there is no line at all (owner, Dec 1 2026: version
+// information is the owner's own): the server answers { state: 'hidden' },
+// and a page that knows it is the demo's (web/src/demo.js) shows nothing
+// even before that answer. Clients, staging and a developer's machine see
+// the line as they always did.
 import { useEffect, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { dateWords, dayIn, dayOf, lineOf, parseId } from '@base-win/shared/version';
@@ -27,6 +33,7 @@ import { apiGet } from '../api.js';
 import { NS } from '../base.js';
 import { OWN_BUILD, serverIsNewer } from '../build.js';
 import { LINE, lineWords } from './FineprintWords.js';
+import { versionHidden } from '../demo.js';
 import './fineprint.css';
 
 const KEY = `${NS}version:v1`;
@@ -34,6 +41,8 @@ const PLACES = ['production', 'staging', 'demo', 'local'];
 const STATES = ['released', 'candidate', 'ahead', 'unknown'];
 // Only an answer of the shape the server gives is shown or kept.
 const shaped = (v) => {
+  // The demo's answer: hidden, and nothing else kept of it.
+  if (v && typeof v === 'object' && v.state === 'hidden') return { env: 'demo', state: 'hidden' };
   if (!v || typeof v !== 'object' || !PLACES.includes(v.env) || !STATES.includes(v.state)) return null;
   const r = parseId(v.release?.id);
   const out = {
@@ -91,6 +100,7 @@ const Day = ({ date }) => <time dateTime={date}>{dateWords(date)}</time>;
 // class of the "base.win" part (the signed-out card styles .brand).
 export default function Fineprint({ as: Tag = 'p', brandClass = 'fp-brand' }) {
   const { v } = useVersion();
+  if (versionHidden(v)) return null;
   // No zone named: the reader's own (this browser's).
   const line = lineOf(v, today());
   const { parts, link } = lineWords(line);

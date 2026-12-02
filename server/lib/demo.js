@@ -14,6 +14,16 @@
 //                          sample one (lib/samplecampaign.js)
 import { setting } from '@base-win/shared/old-names';
 import { onSampleEnv } from './envname.js';
+import { demoOn } from './demoguard.js';
+
+// The demo's next form: every visitor has a private sample of their own
+// (lib/demoguard.js says when; DEMO_SANDBOXES=on, on the demo only). There,
+// every account is a demo account: each one's address ends @demo.invalid,
+// a name no mail can reach.
+export { demoOn };
+// "This is the demo": the one shared demo account is set (staging and the
+// demo today), or every visitor has their own sample.
+export const onDemo = () => Boolean(demoEmail()) || demoOn();
 
 // The allow-list: staging and demo. Not "anything but production".
 const allowed = () => onSampleEnv();
@@ -37,10 +47,13 @@ export const demoEmail = () => {
 };
 
 // Whether an address is the demo account's (only on staging and demo).
-export const isDemoAccount = (email) => Boolean(demoEmail()) && String(email ?? '').trim().toLowerCase() === demoEmail();
+export const isDemoAccount = (email) => (demoOn() && Boolean(String(email ?? '').trim()))
+  || (Boolean(demoEmail()) && String(email ?? '').trim().toLowerCase() === demoEmail());
 // The demo account's by its user id.
 export const isDemoUser = async (db, userId) => {
-  if (!demoEmail() || !userId) return false;
+  if (!userId) return false;
+  if (demoOn()) return true;
+  if (!demoEmail()) return false;
   const row = (await db.query('select email from users where id = $1', [userId])).rows[0];
   return isDemoAccount(row?.email);
 };

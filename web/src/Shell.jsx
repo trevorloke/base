@@ -48,6 +48,8 @@ import DeletedWrites from './components/DeletedWrites.jsx';
 import BrandMark, { HAS_LOGO } from './components/BrandMark.jsx';
 import { BRAND } from './brand.js';
 import Fineprint from './components/Fineprint.jsx';
+import DemoBar from './components/DemoBar.jsx';
+import { demoOf, demoServer, markDemoPage, withoutAreasOff } from './demo.js';
 
 // Staff, treasurers and managers. App.jsx guards the desk-only routes with it.
 export const isDesk = (me) => Boolean(me?.role) && me.role !== 'volunteer';
@@ -359,9 +361,13 @@ function SignedInShell({ who, mode }) {
   // A volunteer given an area (Website translations, say) keeps Today, where
   // they land, beside its tabs: never a nav without the screen they're on.
   const granted = desk ? [] : NAV_DESK.filter((t) => t.area && areasOf(me).includes(t.area) && !(t.unless && areasOf(me).includes(t.unless)));
-  const nav = mode === 'admin'
+  // On the demo, a kind's hidden areas are left out (web/src/demo.js); elsewhere the same list.
+  const nav = withoutAreasOff(mode === 'admin'
     ? (desk ? NAV_DESK.filter((t) => hasArea(me, t.area) && !(t.unless && hasArea(me, t.unless))) : granted.length ? [NAV_DESK[0], ...granted] : granted)
-    : NAV_VOLUNTEER;
+    : NAV_VOLUNTEER, who);
+  // A visitor's sample on the demo: its bar above the nav, and no version line (demo.js).
+  const demo = demoOf(who);
+  if (demoServer(who)) markDemoPage();
   // New replies to your texts: a small count on Calls.
   const unread = Number(useTextingStatus(me).data?.unread) || 0;
   // "Share my location while I'm out" (the map's switch): pings while it's on.
@@ -537,6 +543,7 @@ function SignedInShell({ who, mode }) {
     <>
       <OperatorBanner me={who} signingOut={signingOut} onSignOut={() => signOut()} />
       <DeletedWrites />
+      {demo && <DemoBar me={who} mode={mode} />}
       <header className="nav" ref={headerRef}>
         <div className="nav-inner">
           <NavLink to="/" className={`brand${HAS_LOGO ? ' has-logo' : ''}`} aria-label={`${me.workspace.name} — base.win`}>

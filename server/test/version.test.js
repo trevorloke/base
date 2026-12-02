@@ -259,12 +259,16 @@ test('a service that follows the production branch is released, whatever BASE_EN
   // Promote it runs exactly what every client runs.
   setEnv({ BASE_ENV: 'staging', RENDER: 'true', RENDER_GIT_BRANCH: 'production', RENDER_GIT_COMMIT: '754770c0123456789abcdef0123456789abcdef0' });
   shared({ next: { 'calendar.json': NEXT } });
+  // What it runs, as the server knows it (and /api/health says).
+  const known = currentVersion();
+  assert.deepEqual(Object.keys(known).sort(), ['commit', 'env', 'release', 'startedAt', 'state']);
+  assert.equal(known.env, 'staging', 'it keeps its own name');
+  assert.equal(known.state, 'released');
+  assert.ok(!JSON.stringify(known).includes('calendar'), 'nothing unreleased is in its answer');
+  // That is the demo today, and the demo shows nothing of the line (owner,
+  // Dec 1 2026): its answer to the app says only that it is hidden.
   const { body } = await version();
-  assert.deepEqual(Object.keys(body).sort(), ['commit', 'env', 'release', 'startedAt', 'state']);
-  assert.equal(body.env, 'staging', 'it keeps its own name');
-  assert.equal(body.state, 'released');
-  assert.ok(!JSON.stringify(body).includes('calendar'), 'nothing unreleased is in its answer');
-  assert.equal(currentVersion().state, 'released');
+  assert.deepEqual(body, { env: 'demo', state: 'hidden' });
   // Staging itself follows `main`: it runs ahead of releases.
   setEnv({ BASE_ENV: 'staging', RENDER: 'true', RENDER_GIT_BRANCH: 'main' });
   assert.equal((await version()).body.state, 'ahead');
@@ -276,17 +280,21 @@ test('a service that follows the production branch is released, whatever BASE_EN
   setEnv({ BASE_ENV: 'staging' });
   assert.equal((await version()).body.state, 'ahead');
   setEnv({ BASE_ENV: 'staging', RENDER_GIT_BRANCH: ' production ' });
-  assert.equal((await version()).body.state, 'released', 'spaces around the name are not part of it');
+  assert.equal(currentVersion().state, 'released', 'spaces around the name are not part of it');
+  assert.equal((await version()).body.state, 'hidden', 'and so it is the demo');
 });
 
-test('a hosted server named demo is released by its name: its own version, nothing unreleased, a client’s line', async () => {
+test('a hosted server named demo is released by its name, and its answer to the app is hidden', async () => {
   // BASE_ENV=demo on Render: "demo" is an environment's name
-  // (lib/envname.js), so the answer says demo. It is released and its line
-  // is a client's, whatever branch it follows and with none named.
+  // (lib/envname.js). What it runs is released, and the line it would have
+  // is a client's, whatever branch it follows and with none named; but the
+  // demo shows nothing of the line (owner, Dec 1 2026), so GET /api/version
+  // answers only that it is hidden.
   for (const branch of [{}, { RENDER_GIT_BRANCH: 'production' }, { RENDER_GIT_BRANCH: 'main' }]) {
     setEnv({ BASE_ENV: 'demo', RENDER: 'true', RENDER_GIT_COMMIT: '754770c0123456789abcdef0123456789abcdef0', ...branch });
     shared({ next: { 'calendar.json': NEXT } });
-    const { body } = await version();
+    assert.deepEqual((await version()).body, { env: 'demo', state: 'hidden' });
+    const body = currentVersion();
     assert.equal(envName(), 'demo', 'the server knows demo as a name');
     assert.equal(body.env, 'demo');
     assert.deepEqual(Object.keys(body).sort(), ['commit', 'env', 'release', 'startedAt', 'state']);

@@ -207,21 +207,35 @@ const NOT_OURS = 'sample: this database’s first campaign is not the demo accou
 // ── Making it ──
 // Through the app's own doors (sign-up, then its actions), so everything the
 // app keeps in step — names, the event log, the lists — is in step.
-// → what was made, or null when the sample's own sign-up was refused.
-const makeSample = async (app, log, n, email) => {
-  let cookie = '';
-  const call = async (path, body) => {
-    const res = await app.request(path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', [SAMPLE_HEADER]: SAMPLE_KEY, ...(cookie ? { cookie } : {}) },
-      body: JSON.stringify(body),
-    });
-    const set = res.headers.get('set-cookie');
-    if (set && set.startsWith(`${SESSION_COOKIE}=`)) cookie = set.split(';')[0];
-    let json = null;
-    try { json = await res.json(); } catch { /* not JSON */ }
-    return { ok: res.status < 300, status: res.status, json };
-  };
+//
+// Two halves. fillCampaign is the action calls: it fills a campaign that
+// already exists, from a dataset, as the sign-in whose cookie it is handed.
+// The demo's private samples use it too (server/demo/sandbox.js). The
+// sign-up and the guards before it are staging's own and stay below.
+//
+// A dataset: { opponents: [{ code, name }], areas: [{ name, color, box }],
+//   people: [{ area, first_name, …, knock, gift }], shifts: [[title, where,
+//   days from now, hour (UTC)]] }.
+export const sampleDataset = (n = 320) => ({ opponents: OPPONENTS, areas: AREAS, people: samplePeople(n), shifts: SHIFTS });
+
+// One POST as the app makes it, carrying the cookie. headers: what the
+// caller's own door needs (staging's sample sign-up; the demo's own load).
+const callWith = (app, headers, jar) => async (path, body) => {
+  const res = await app.request(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers, ...(jar.cookie ? { cookie: jar.cookie } : {}) },
+    body: JSON.stringify(body),
+  });
+  const set = res.headers.get('set-cookie');
+  if (set && set.startsWith(`${SESSION_COOKIE}=`)) jar.cookie = set.split(';')[0];
+  let json = null;
+  try { json = await res.json(); } catch { /* not JSON */ }
+  return { ok: res.status < 300, status: res.status, json };
+};
+
+// → what was made: { people, turfs, knocks, shifts, gifts, failed }.
+export const fillCampaign = async (app, cookie, dataset, log = console.log, { headers = {}, now = Date.now() } = {}) => {
+  const call = callWith(app, headers, { cookie });
   const made = { people: 0, turfs: 0, knocks: 0, shifts: 0, gifts: 0, failed: 0 };
   const act = async (name, input, count) => {
     const r = await call(`/api/actions/${name}`, input);
@@ -229,35 +243,43 @@ const makeSample = async (app, log, n, email) => {
     else if ((made.failed += 1) <= 5) log(`sample: ${name} → ${r.status} ${JSON.stringify(r.json)?.slice(0, 200)}`);
     return r.ok ? r.json : null;
   };
-
-  // The demo account is the campaign's manager. Its password is thrown
-  // away: the only way in is the demo's own door (/api/auth/demo).
-  const up = await call('/api/auth/signup', {
-    name: 'Demo Visitor', email, password: randomBytes(24).toString('base64url'),
-    workspaceName: orgName() || 'Sample Campaign', jurisdiction: setting('BASE_JURISDICTION') || 'bc-municipal',
-  });
-  if (!up.ok) { log(`sample: sign-up → ${up.status} ${JSON.stringify(up.json)?.slice(0, 200)}`); return null; }
   // Its own opponents, saved on its Rating scale: the demo names the cast's
   // three whatever staging's BASE_CANDIDATES holds in Render.
-  const scale = await call('/api/actions/scale.save', { candidates: OPPONENTS.map(({ code, name }) => ({ code, name })) });
+  const scale = await call('/api/actions/scale.save', { candidates: dataset.opponents.map(({ code, name }) => ({ code, name })) });
   if (!scale.ok) log(`sample: scale.save → ${scale.status} ${JSON.stringify(scale.json)?.slice(0, 200)}`);
 
-  for (const a of AREAS) {
+  for (const a of dataset.areas) {
     const [s, w, n, e] = a.box;
     await act('turf.create', { name: a.name, color: a.color, polygon: [[s, w], [s, e], [n, e], [n, w]] }, 'turfs');
   }
-  for (const p of samplePeople(n)) {
+  const today = new Date(now).toISOString().slice(0, 10);
+  for (const p of dataset.people) {
     const { area: _area, knock, gift, ...person } = p;
     const got = await act('person.create', person, 'people');
     const id = got?.person?.id;
     if (!id) continue;
     if (knock) await act('contact.log', { person_id: id, channel: 'door', ...knock }, 'knocks');
-    if (gift) await act('gift.log', { person_id: id, amount_cents: gift, date: new Date().toISOString().slice(0, 10), method: 'card' }, 'gifts');
+    if (gift) await act('gift.log', { person_id: id, amount_cents: gift, date: today, method: 'card' }, 'gifts');
   }
   // Evening and weekend shifts on Vancouver's clock, as UTC hours.
-  for (const [title, location, days, hour] of SHIFTS) {
-    await act('shift.create', { title, location, ...shiftTimes(days, hour), capacity: 8 }, 'shifts');
+  for (const [title, location, days, hour] of dataset.shifts) {
+    await act('shift.create', { title, location, ...shiftTimes(days, hour, now), capacity: 8 }, 'shifts');
   }
+  return made;
+};
+
+// → what was made, or null when the sample's own sign-up was refused.
+const makeSample = async (app, log, n, email) => {
+  const own = { [SAMPLE_HEADER]: SAMPLE_KEY };
+  const jar = { cookie: '' };
+  // The demo account is the campaign's manager. Its password is thrown
+  // away: the only way in is the demo's own door (/api/auth/demo).
+  const up = await callWith(app, own, jar)('/api/auth/signup', {
+    name: 'Demo Visitor', email, password: randomBytes(24).toString('base64url'),
+    workspaceName: orgName() || 'Sample Campaign', jurisdiction: setting('BASE_JURISDICTION') || 'bc-municipal',
+  });
+  if (!up.ok) { log(`sample: sign-up → ${up.status} ${JSON.stringify(up.json)?.slice(0, 200)}`); return null; }
+  const made = await fillCampaign(app, jar.cookie, sampleDataset(n), log, { headers: own });
   log(`sample: made ${JSON.stringify(made)}`);
   return made;
 };

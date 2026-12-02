@@ -3,7 +3,7 @@
 // and who on the team is in another campaign here too (they use Forgot
 // password; actions.js refuses them).
 import { Hono } from 'hono';
-import { demoEmail } from '../../lib/demo.js';
+import { onDemo } from '../../lib/demo.js';
 import { emailConfigured } from '../../lib/notify.js';
 import { publicBase } from './reset.js';
 
@@ -17,5 +17,5 @@ api.get('/password-links', async (c) => {
       where m.workspace_id = $1 and exists (select 1 from memberships o where o.user_id = m.user_id and o.workspace_id <> $1)`,
     [ctx.workspaceId],
   )).rows.map((r) => r.user_id);
-  return c.json({ on: !demoEmail(), address: Boolean(publicBase()), email: emailConfigured(), elsewhere });
+  return c.json({ on: !onDemo(), address: Boolean(publicBase()), email: emailConfigured(), elsewhere });
 });

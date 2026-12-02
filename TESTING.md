@@ -296,6 +296,45 @@ staging below is true of the demo too, on its own service (`base-win-demo`).
   server/test/demo-env.test.js` checks the sample and the sign-in on demo and
   that both stay off on production; `node scripts/e2e-suites.mjs run
   e2e-demo-env` looks at the screens in a browser.
+- **The demo's next form: a private sample for every visitor.** Off
+  everywhere until `DEMO_SANDBOXES=on` is set on the demo's own service, on
+  a database that started empty; the first lane is the lock and nothing a
+  visitor sees. With it on, the server refuses to start if any email,
+  texting, payments, Google or map key is set, or if its database holds a
+  campaign that is not a visitor's sample. Once started it calls no outside
+  service at all. On a client's server and on staging the setting does
+  nothing. The tests: `node --test server/test/demo-lock.test.js
+  server/test/demo-guard.test.js server/test/demo-scope.test.js
+  server/test/demo-caps.test.js server/test/demo-unchanged.test.js` (the
+  last compares what a client's server and staging say about themselves
+  with what `main` said before, kept in `server/test/demo-snapshot.json`),
+  and `node scripts/e2e-suites.mjs run e2e-demo-sandbox` in a browser, part
+  of the smoke set because this mode never runs on staging. To try it:
+  `BASE_ENV=demo DEMO_SANDBOXES=on BASE_BRAND=base BASE_DATA=memory npm
+  start`; `/api/health` then says `"demo":{"sandboxes":true,"locked":true,…}`.
+- **A visitor's own sample.** With that mode on, `POST /api/demo/sandbox`
+  with `{"kind":"political","place":"vancouver"}` (what "Open my sample"
+  sends) makes a made-up campaign for that browser and signs it in as its
+  manager. It is deleted 24 hours after that click, never later.
+  `POST /api/demo/as` changes to the sample's volunteer and back,
+  `POST /api/demo/end` deletes it at once, and `GET /api/demo/choices` lists
+  the kinds and the eleven cities (only Vancouver is built; the rest say
+  "coming soon"). Sign-up is closed there, and so is everything
+  `server/demo/off.js` lists: uploads and imports, invites and joining,
+  signing in with a password, and a website address of the sample's own.
+  Settings, each with a default:
+  `DEMO_POOL` (samples made ahead, 2; 0 for none), `DEMO_SAMPLE_PEOPLE`
+  (people in a new sample, 200), `DEMO_STATS_KEY` (32 or more characters;
+  with it, `GET /api/demo/stats` gives base.win's control centre the day's
+  counts, and without it nobody can read them), and the limits in
+  `server/lib/democaps.js`. The tests: `node --test
+  server/test/demo-sandbox.test.js server/test/demo-isolation.test.js
+  server/test/demo-expiry.test.js server/test/demo-two-at-once.test.js
+  server/test/demo-closed.test.js`.
+  The isolation test asks every address the server answers, as one visitor
+  and as nobody, for another visitor's sample, and the expiry test reads the
+  database's own list of tables, so a new address or a new table is checked
+  the day it is added. `node scripts/bench-demo-make.mjs` times the making.
 - **On your computer.** The same server as staging, in memory:
   `BASE_ENV=staging BASE_BRAND=base BASE_SAMPLE=vancouver
   BASE_DEMO_EMAIL=demo@base.win BASE_ORG_NAME="Sample Campaign"

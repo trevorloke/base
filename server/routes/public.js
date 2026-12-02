@@ -10,6 +10,7 @@
 // action:
 //   public.unsubscribe  one-click unsubscribe (/u, /bu)  subscription update, person update
 //                       (a press release's: person update, media_contact update)
+import { demoOn, notMine } from '../demo/own.js';
 import { Hono } from 'hono';
 import { getDb } from '../db/client.js';
 import { runAction } from '../lib/events.js';
@@ -45,6 +46,8 @@ const loadSub = async (db, sid) => {
     'select s.id, s.status, s.workspace_id, w.name, w.slug, w.settings from subscriptions s join workspaces w on w.id = s.workspace_id where s.id = $1',
     [sid],
   )).rows[0];
+  // The demo: an unsubscribe page answers only to its own sample's visitor.
+  if (row && demoOn() && notMine(row.workspace_id)) return null;
   return row ? { row, ws: { id: row.workspace_id, name: row.name, slug: row.slug, settings: row.settings } } : null;
 };
 const unsubscribedPage = async (c, db, ws) => c.html(await ownPage(db, ws, 'Unsubscribed', `<h1>Unsubscribed.</h1><div class="done">You won't receive further newsletters from ${esc(ws.name)}.</div>`));

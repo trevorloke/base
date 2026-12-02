@@ -25,6 +25,7 @@
 // word in it that isn't only a keyword ("No thanks, stop"), or that is one of
 // those doubtful words, is flagged (keyword asks_stop) for a person to opt
 // out with one tap.
+import { demoOn } from '../../demo/own.js';
 import { Hono } from 'hono';
 import { getDb } from '../../db/client.js';
 import { runAction, newId } from '../../lib/events.js';
@@ -48,7 +49,7 @@ const bad = (c) => c.json({ error: 'bad signature' }, 403);
 // else the last conversation with it, else the only campaign on this server
 // (or TWILIO_WORKSPACE, a slug, when several share one number). Then which
 // conversation in it: replyTarget (store.js), as the top of this file says.
-const routeInbound = async (db, phone) => {
+export const routeInbound = async (db, phone) => {
   const sent = (await db.query(
     `select workspace_id from texting_messages
      where phone = $1 and direction = 'out' order by created_at desc limit 1`, [phone],
@@ -58,6 +59,8 @@ const routeInbound = async (db, phone) => {
   )).rows[0];
   const known = sent?.workspace_id || conv?.workspace_id;
   if (known) return { workspaceId: known, conversationId: await replyTarget(db, known, phone) };
+  // The demo: a text that arrives belongs to no one's sample.
+  if (demoOn()) return null;
   const slug = String(process.env.TWILIO_WORKSPACE || '').trim();
   const ws = slug
     ? (await db.query('select id from workspaces where slug = $1', [slug])).rows
