@@ -7,6 +7,7 @@
 // dropped), Dismiss / Try again, and Undo on a sign request still on the phone.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { freshDb, Client } from './helpers.js';
 import { app } from '../index.js';
 
@@ -763,4 +764,20 @@ test('the door: this phone’s check-ins still waiting to send read as in, after
   ];
   assert.deepEqual(ob.pendingCheckins(g, items), { 't-4': { at: '2030-01-01T18:05:00Z', cid: 'f' } });
   assert.deepEqual(ob.pendingCheckins(g, items.slice(0, 1)), { 't-1': { at: '2030-01-01T18:00:00Z', cid: 'a' } });
+});
+
+test('the door: a conflict check-in (a cancelled or not-confirmed place, queued only for the desk) is not this phone’s own', () => {
+  const g = 'g-1';
+  const items = [
+    { cid: 'a', name: 'ticket.checkin', state: 'pending', at: '2030-01-01T18:00:00Z', meta: { who: 'Ana', conflict: true }, input: { gathering_id: g, ticket_id: 't-1', client_id: 'a' } },
+    { cid: 'b', name: 'ticket.checkin', state: 'pending', at: '2030-01-01T18:01:00Z', input: { gathering_id: g, ticket_id: 't-2', client_id: 'b', conflict: true } },
+    { cid: 'c', name: 'ticket.checkin', state: 'pending', at: '2030-01-01T18:02:00Z', meta: { who: 'Bo' }, input: { gathering_id: g, ticket_id: 't-3', client_id: 'c' } },
+  ];
+  assert.deepEqual(ob.pendingCheckins(g, items), { 't-3': { at: '2030-01-01T18:02:00Z', cid: 'c' } });
+});
+
+test('the door page marks the conflict check-in it queues for the desk, so a rescan isn’t "Already in"', () => {
+  const door = readFileSync(new URL('../../web/src/pages/Door.jsx', import.meta.url), 'utf8');
+  const block = door.slice(door.indexOf('if (CONFLICT.includes(st))'), door.indexOf("if (st === 'checked_in')"));
+  assert.match(block, /queueAction\('ticket\.checkin', [^\n]*\{ who: label, conflict: true \}\)/);
 });

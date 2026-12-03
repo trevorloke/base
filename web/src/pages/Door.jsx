@@ -205,8 +205,9 @@ export default function Door() {
     if (row) {
       const st = stateOf(row);
       if (CONFLICT.includes(st)) {
-        // Recorded for the desk all the same (a "See the desk" for them).
-        queueAction('ticket.checkin', { gathering_id: g.id, ticket_id: row.id, client_id: newClientId(), client_at: new Date().toISOString() }, { who: label }).catch(() => {});
+        // Recorded for the desk all the same (a "See the desk" for them) —
+        // marked a conflict, so this phone never counts it as let in.
+        queueAction('ticket.checkin', { gathering_id: g.id, ticket_id: row.id, client_id: newClientId(), client_at: new Date().toISOString() }, { who: label, conflict: true }).catch(() => {});
         setSaid({ tone: 'bad', text: t('events.door.conflict'), more: t('events.door.conflictHint', { status: statusWord(st) }) });
         return;
       }

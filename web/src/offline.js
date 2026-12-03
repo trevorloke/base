@@ -715,13 +715,16 @@ export function pendingKnocks(items = visible) {
 // The door's check-ins still on this phone, for one event, by ticket id:
 // { at, cid } — so a reload with no signal still knows who it let in (a
 // second scan of the same code says "already in"). One undone, or with
-// its undo waiting, is not counted.
+// its undo waiting, is not counted; nor is a conflict one (a cancelled or
+// not-confirmed place tapped anyway, queued only so the desk has a record:
+// meta.conflict, or input.conflict) — that guest was not let in.
 export function pendingCheckins(gatheringId, items = visible) {
   const undone = new Set(items.filter((i) => i.name === 'ticket.checkin.undo' && i.input?.client_id).map((i) => i.input.client_id));
   const out = {};
   for (const it of items) {
     if (it.state !== 'pending' || it.undo || it.name !== 'ticket.checkin' || !it.input?.ticket_id || it.input.gathering_id !== gatheringId) continue;
     if (undone.has(it.input.client_id || it.cid)) continue;
+    if (it.meta?.conflict || it.input.conflict) continue;
     out[it.input.ticket_id] = { at: it.input.client_at || it.at, cid: it.input.client_id || it.cid };
   }
   return out;
