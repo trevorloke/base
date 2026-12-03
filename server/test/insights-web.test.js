@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import words from '../../shared/i18n/en/website.js';
 import {
-  rangeOf, changeOf, niceMax, scaleOf, linePath, labelEvery, showLabel, shareOf, snippetOf, totalOf, isDay, addDays,
+  rangeOf, rangeProblem, MAX_DAYS, changeOf, niceMax, scaleOf, linePath, labelEvery, showLabel, shareOf, snippetOf, totalOf, isDay, addDays,
 } from '../../web/src/pages/insightsMath.js';
 import { t, kindWord, mayInsights, insightsOn, dayWords } from '../../web/src/insights-words.js';
 import { sampleDay, keepSampleNumbers } from '../ext/insights/sample.js';
@@ -29,6 +29,20 @@ test('the period: 7, 30 or 90 days ending today; a real day only', () => {
   assert.ok(isDay('2026-02-28'));
   assert.ok(!isDay('2026-02-30'));
   assert.ok(!isDay('2026-2-3'));
+});
+
+test('two dates: checked before they are sent, at most the server’s 400 days', () => {
+  assert.equal(MAX_DAYS, 400);
+  assert.equal(rangeProblem({ from: '2026-11-01', to: '2026-12-03' }, '2026-12-03'), null);
+  assert.equal(rangeProblem({ from: addDays('2026-12-03', -399), to: '2026-12-03' }, '2026-12-03'), null, '400 days is fine');
+  assert.equal(rangeProblem({ from: addDays('2026-12-03', -400), to: '2026-12-03' }, '2026-12-03'), 'long');
+  assert.equal(rangeProblem({ from: '2024-01-01', to: '2026-12-03' }, '2026-12-03'), 'long');
+  assert.equal(rangeProblem({ from: '2026-12-03', to: '2026-12-01' }, '2026-12-03'), 'order');
+  assert.equal(rangeProblem({ from: '2026-12-01', to: '2026-12-04' }, '2026-12-03'), 'future');
+  assert.equal(rangeProblem({ from: '', to: '2026-12-03' }, '2026-12-03'), 'missing');
+  assert.equal(t('website.insights.range.long', { n: 400 }), 'Choose at most 400 days.');
+  // A refused range never empties the screen: the filter row stays to change it.
+  assert.match(SCREEN, /lastGood/);
 });
 
 test('the change from the period before: words, never "up ∞%"', () => {
@@ -84,7 +98,7 @@ test('every word the screens ask for is in English, and nothing promises more th
   for (const f of files) for (const m of src(f).matchAll(/t\('(website\.insights\.[\w.-]+)'/g)) asked.add(m[1]);
   // Keys built from a list.
   for (const k of ['d7', 'd30', 'd90', 'custom']) asked.add(`website.insights.range.${k}`);
-  for (const k of ['visitors', 'views', 'conversions', 'raised']) asked.add(`website.insights.tile.${k}`);
+  for (const k of ['visitors', 'views', 'conversions', 'raised', 'reported']) asked.add(`website.insights.tile.${k}`);
   for (const k of ['visitors', 'views', 'table']) asked.add(`website.insights.chart.${k}`);
   for (const k of ['referrers', 'sources', 'mediums', 'campaigns']) asked.add(`website.insights.sources.${k}`);
   for (const k of ['devices', 'langs', 'countries', 'device', 'lang', 'country']) asked.add(`website.insights.audience.${k}`);
@@ -100,6 +114,11 @@ test('every word the screens ask for is in English, and nothing promises more th
   assert.match(words['website.insights.set.tags.body'], /only after a visitor says yes/);
   assert.match(words['website.insights.set.tags.body'], /if they say no/);
   assert.match(words['website.insights.funnel.hint'], /Close, not exact/);
+  // What the other website reports of itself is said to be so, and is never money.
+  assert.match(words['website.insights.tile.reported'], /reported by your other website/i);
+  assert.match(words['website.insights.conv.reportedHint'], /not checked/);
+  assert.match(SCREEN, /d\.totals\.reported/);
+  assert.match(words['website.insights.set.tags.body'], /own domain/);
   assert.match(words['website.insights.set.weeklyHint'], /Off unless you turn it on/);
   assert.deepEqual(findReal(all), [], 'no real names in the words');
 });
@@ -187,6 +206,7 @@ test('the sample: the same numbers for the same day, consistent, generic', () =>
   for (const dim of ['referrer', 'device', 'lang']) assert.equal(sum(dim, 3), total[3], `${dim} adds up to the visitors`);
   assert.ok(total[3] > 0 && total[2] >= total[3]);
   assert.ok(a.some((r) => r[0] === 'conv' && r[1] === 'signup'));
+  assert.ok(a.filter((r) => r[0] === 'conv').every((r) => r[5] === 0), 'what the other website reports has no amount');
   assert.deepEqual(findReal(JSON.stringify(a)), []);
   // A weekend is busier than the weekday's same noise would make it.
   assert.ok(sampleDay('2026-11-21').find((r) => r[0] === 'total')[3] > 0);

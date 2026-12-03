@@ -25,6 +25,7 @@
 .wi-custom .input { min-height: 44px; }
 .wi-custom .btn { min-height: 44px; }
 .wi-compare { flex-basis: 100%; margin: 0; font-size: 13px; }
+.wi-why { flex-basis: 100%; margin: 0; font-size: 13px; }
 
 /* Tiles: the change in words, with an arrow; the colour only follows. */
 .wi-fig__sub { font-size: 13px; color: var(--text-3); margin-top: 2px; }

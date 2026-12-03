@@ -7,9 +7,10 @@
 // A page that may load them names their hosts in its Content Security
 // Policy, and only theirs: script, connect and img. A tag that loads
 // another company's script (a Tag Manager container can) is blocked by it;
-// SITE.md says so. Never on a draft's preview, a page that is one person's
-// (/t, /k), a framed page, a plain page of the site's own, staging or the
-// demo.
+// SITE.md says so. Only on a campaign's own domain (insights/site.js
+// pageExtras): never on the app's own address (/site/…), a draft's preview,
+// a page that is one person's (/t, /k), a framed page, a plain page of the
+// site's own, staging or the demo.
 const GOOGLE_ANALYTICS = {
   script: ['https://www.googletagmanager.com'],
   connect: ['https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://www.googletagmanager.com'],

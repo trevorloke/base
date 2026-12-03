@@ -254,9 +254,12 @@ const siteFor = async (c, at) => {
   // address is the domain's itself: one canonical for both.
   const own = !at.siteId && !at.siteKey && (at.home ?? at.root) === '' && siteDomainHosts().includes(hostOfRequest(c));
   const address = own ? `${proto}://${siteDomain()}${url.port ? `:${url.port}` : ''}` : publicOrigin(base, origin);
+  // onDomain: served at a campaign's own domain (siteGate: SITE_HOSTS, a
+  // saved domain, BASE_SITE_DOMAIN, a website's own), never the app's address.
   return {
     db, ws, inner: at.root, root: `${base}${at.root}`, base, lang, home,
     origin, address, https: proto === 'https', assets: `${base}/site-assets`,
+    onDomain: (at.home ?? at.root) === '',
   };
 };
 

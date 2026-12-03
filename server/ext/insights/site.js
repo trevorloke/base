@@ -89,10 +89,14 @@ export const startRoute = async (c, site) => {
 // What a page drawn for visitors carries: whether forms may send their
 // "started" beacon, and the campaign's own tags (ids) when any is set. Not
 // for a draft's preview, a page that is one person's or a framed page.
+// The tags only on a campaign's own domain (site.onDomain: SITE_HOSTS, a
+// saved domain, BASE_SITE_DOMAIN, a website's own): never on the app's own
+// address (/site/…, /site/sites/<key>/…), whose origin is the app's, with
+// its sign-in cookie, and whose cookies other campaigns' addresses share.
 export const pageExtras = (site, settings, d) => {
   if (!onFor(site) || d.own || d.preview || d.embed || (d.frame !== null && d.frame !== undefined)) return {};
   const t = tagsOf(settings?.insights);
-  return { insights: true, ...(anyTag(t) ? { tags: tagIds(t) } : {}) };
+  return { insights: true, ...(site.onDomain === true && anyTag(t) ? { tags: tagIds(t) } : {}) };
 };
 // The page's policy, with the tags' hosts when the page carries the tags.
 export const cspWithTags = (csp, extras) => (extras?.tags ? withTagHosts(csp, extras.tags) : csp);

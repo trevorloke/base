@@ -4,9 +4,14 @@
 //
 //   OPTIONS /insights/v1/visit   the browser's check, for an allowed origin
 //   POST    /insights/v1/visit   { e: 'view', path, ref, q }
-//                                { e: 'convert', kind, amount_cents? }
+//                                { e: 'convert', kind }
 //                                → 204 (counted or not: Do Not Track,
 //                                Global Privacy Control and bots are not)
+//
+// A conversion is what that website says of itself, so it is kept apart
+// (read.js: `reported`), never as a form sent through base.win and never
+// as money (an amount it sends is not kept); and at most 5 a minute and 50
+// a day from one address.
 //
 // Only from an allowed origin: the website's address (BASE_WEBSITE_URL,
 // as ext/intake/website.js) and the ones a manager added under Website →
@@ -34,6 +39,8 @@ const PATH = '/insights/v1/visit';
 // supporter's own pages, its API), as the site's own counter skips them.
 const UNTRACKED = /^\/(?:admin|me|api)(?:\/|$)/;
 const limited = makeLimiter({ windowMs: 60_000, max: 120 });
+const convertsMinute = makeLimiter({ windowMs: 60_000, max: 5 });
+const convertsDay = makeLimiter({ windowMs: 86_400_000, max: 50 });
 
 export const allowedOrigins = async (db, ws) => {
   const row = (await db.query('select insights from site_settings where workspace_id = $1', [ws])).rows[0];
@@ -96,8 +103,9 @@ publicRoutes.post(PATH, async (c) => {
     return c.body(null, 204, h);
   }
   if (b.e === 'convert' && CONVERSIONS.includes(b.kind)) {
-    const cents = Number(b.amount_cents);
-    countConversion(site.ws, { kind: b.kind, amount_cents: Number.isInteger(cents) && cents > 0 && cents <= 10_000_000 ? cents : 0 });
+    const ip = clientIp(c);
+    if (convertsMinute(ip) || convertsDay(ip)) return c.json({ error: W.tooMany }, 429, h);
+    countConversion(site.ws, { kind: b.kind });
     return c.body(null, 204, h);
   }
   return c.json({ error: W.badBody }, 400, h);

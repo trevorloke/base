@@ -11,7 +11,9 @@
 // browser, nothing sent with Do Not Track or Global Privacy Control, or
 // from a headless browser. A conversion the website wants counted:
 //
-//   window.baseInsights.convert('signup' | 'volunteer' | 'donate' | 'contact' | 'petition' | 'rsvp', { amount_cents })
+//   window.baseInsights.convert('signup' | 'volunteer' | 'donate' | 'contact' | 'petition' | 'rsvp')
+//
+// counted as reported by that website: a count only, no amount.
 (function insights(win, doc) {
   var me = doc.currentScript;
   if (!me || !me.src) return;
@@ -39,8 +41,8 @@
     first = false;
   };
   win.baseInsights = {
-    convert: function (kind, opts) {
-      send({ e: 'convert', kind: String(kind || ''), amount_cents: opts && opts.amount_cents ? Math.round(Number(opts.amount_cents)) : 0 });
+    convert: function (kind) {
+      send({ e: 'convert', kind: String(kind || '') });
     },
     view: view,
   };

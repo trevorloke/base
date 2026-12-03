@@ -8,21 +8,27 @@
 // tracked (Do Not Track) and is not counted. Within the minute the numbers
 // say 2 visitors and 3 page views, the home page tops the pages and
 // "flyer" is a source. The chart: a day's tooltip by pointer and by
-// keyboard; the table instead. Last 30 days: thirty rows. Settings: a GA4
-// id in the wrong shape is refused in words; a good one is saved, and the
-// site's next page carries Google's hosts in its policy and shows the
-// cookie banner, with nothing of Google's loaded before Accept. The script
+// keyboard; the table instead. Last 30 days: thirty rows. Two dates more
+// than 400 days apart: Show waits and says why; a range the server refuses
+// keeps the filter row on screen to change it. Settings: a GA4 id in the
+// wrong shape is refused in words; a good one is saved, and the site's next
+// page on the campaign's own domain (SITE_HOSTS=localhost) carries Google's
+// hosts in its policy and shows the cookie banner, with nothing of Google's
+// loaded before Accept; the same page on the app's own address (/site/)
+// has none of it. The script
 // line to copy names /site-assets/insights.js; an allowed address is kept.
 // Today: "Website · 2 visitors this week". Dark mode: the lines keep their
 // own colours on the dark card. Every screen at 1440×900 and 390×844 (no
 // sideways scroll; 44px targets on the phone).
 //
-//   BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory PORT=5640 node server/index.js &
+//   SITE_HOSTS=localhost BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory PORT=5640 node server/index.js &
 //   BASE=http://127.0.0.1:5640 SHOTS=/tmp/site-insights node e2e-site-insights.mjs
 import { launchChromium } from './scripts/e2e-browser.mjs';
 import { mkdirSync } from 'node:fs';
 
 const BASE = (process.env.BASE || 'http://127.0.0.1:5640').replace(/\/$/, '');
+// The campaign's own domain: the same server as localhost (SITE_HOSTS=localhost).
+const DOMAIN = (() => { const u = new URL(BASE); u.hostname = 'localhost'; return u.origin; })();
 const SHOTS = process.env.SHOTS || '/tmp/base-win-site-insights';
 mkdirSync(SHOTS, { recursive: true });
 const results = [];
@@ -149,6 +155,30 @@ check('Last 30 days: thirty rows', await page.locator('[data-testid="insights-da
 await page.getByRole('button', { name: 'Visitors', exact: true }).click();
 await both('3-month');
 
+// ── 4b. two dates more than 400 days apart ──
+await page.getByRole('button', { name: 'Pick dates' }).click();
+const fromBox = page.getByLabel('From', { exact: true });
+await fromBox.waitFor({ timeout: 5000 });
+const todayIs = await page.getByLabel('To', { exact: true }).inputValue();
+await fromBox.fill('2024-01-01');
+check('too long: Show waits and says why', await page.getByRole('button', { name: 'Show', exact: true }).isDisabled()
+  && /Choose at most 400 days/.test(await page.locator('[data-testid="insights-range-why"]').innerText().catch(() => '')));
+// The server refuses a range anyway (sent around the check): the filter row stays to change it.
+await page.route('**/api/site/insights?*', (r) => r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'Choose a range of at most 400 days' }) }));
+const before4b = new Date(`${todayIs}T12:00:00Z`);
+const weekAgo = new Date(before4b.getTime() - 3 * 86_400_000).toISOString().slice(0, 10);
+await fromBox.fill(weekAgo);
+await page.getByRole('button', { name: 'Show', exact: true }).click();
+await page.locator('[data-testid="insights-error"]').waitFor({ timeout: 8000 }).catch(() => {});
+await page.getByRole('button', { name: 'Try again' }).click().catch(() => {});
+await sleep(800);
+check('refused: the error, and the filter row, tiles and dates still there', await page.locator('[data-testid="insights-error"]').count() === 1
+  && await page.locator('.wi-filters').count() === 1 && await page.locator('[data-tile="visitors"]').count() === 1 && await fromBox.count() === 1);
+await page.unroute('**/api/site/insights?*');
+await page.getByRole('button', { name: 'Last 7 days' }).click();
+await page.waitForFunction(() => !document.querySelector('[data-testid="insights-error"]'), null, { timeout: 10000 }).catch(() => {});
+check('…and another period shows again', await page.locator('[data-testid="insights-error"]').count() === 0 && await page.locator('[data-tile="visitors"]').count() === 1);
+
 // ── 5. settings ──
 check('the script line to copy', /\/site-assets\/insights\.js" defer><\/script>$/.test(await page.locator('[data-testid="insights-snippet"]').innerText()));
 await page.fill('#wi-ga4', 'UA-1234');
@@ -165,12 +195,15 @@ await go('/website/insights');
 check('kept: the id and the address', await page.inputValue('#wi-ga4') === 'G-AB12CD34EF' && await page.locator('.wi-origin input').first().inputValue() === 'https://www.example.org');
 await both('4-settings');
 
-// The site now: Google's hosts in its policy; the banner first, nothing of Google's before Accept.
+// The site on its own domain now: Google's hosts in its policy; the banner first, nothing of Google's before Accept.
 const v = await browser.newContext({ userAgent: CHROME });
 const vp = await v.newPage();
 const outside = [];
 vp.on('request', (r) => { if (/googletagmanager|google-analytics/.test(r.url())) outside.push(r.url()); });
-const r5 = await vp.goto(siteUrl, { waitUntil: 'load' });
+const atApp = await vp.goto(siteUrl, { waitUntil: 'load' });
+check('the app’s own address (/site/): no tags, no Google in its policy', !/googletagmanager|google-analytics/.test(atApp.headers()['content-security-policy'] || '')
+  && await vp.locator('#site-tags, .site-tags').count() === 0);
+const r5 = await vp.goto(`${DOMAIN}/`, { waitUntil: 'load' });
 const csp = r5.headers()['content-security-policy'] || '';
 check('the page’s policy names Google’s hosts now', /script-src[^;]*https:\/\/www\.googletagmanager\.com/.test(csp), csp.slice(0, 200));
 await vp.locator('.site-tags').waitFor({ timeout: 8000 }).catch(() => {});

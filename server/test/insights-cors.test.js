@@ -83,16 +83,31 @@ test('a manager adds an origin (https only, at most 5), and it is allowed', asyn
   assert.equal(r.headers.get('access-control-allow-origin'), OTHER);
 });
 
-test('a conversion: only the kinds it knows; an amount kept as cents', async () => {
-  assert.equal((await visit({ e: 'convert', kind: 'donate', amount_cents: 2500 })).status, 204);
+test('a conversion: only the kinds it knows; reported apart, never as money or as a form sent here', async () => {
+  const before = ok(await C.mgr.get('/api/site/insights'));
+  assert.equal((await visit({ e: 'convert', kind: 'donate', amount_cents: 9_999_999 })).status, 204);
   assert.equal((await visit({ e: 'convert', kind: 'signup' })).status, 204);
   assert.equal((await visit({ e: 'convert', kind: 'anything' })).status, 400);
   await flushInsights();
   const rows = await ext();
-  assert.deepEqual(rows.filter((x) => x.dim === 'conv').map((x) => [x.key, x.conversions, x.amount_cents]), [['donate', 1, 2500], ['signup', 1, 0]]);
+  assert.deepEqual(rows.filter((x) => x.dim === 'conv').map((x) => [x.key, x.conversions, x.amount_cents]), [['donate', 1, 0], ['signup', 1, 0]], 'an amount it reports is never kept');
   const read = ok(await C.mgr.get('/api/site/insights?site=ext'));
-  assert.equal(read.totals.conversions, 2);
+  assert.equal(read.totals.conversions, 0, 'not a form sent through base.win');
+  assert.equal(read.totals.reported, 2, 'counted apart, as reported by that website');
+  assert.equal(read.totals.raised_cents, 0, 'never in the money given');
+  assert.ok(read.conversions.every((c) => !c.kind.startsWith('ext:') || (c.reported === true && !('amount_cents' in c))));
+  const all = ok(await C.mgr.get('/api/site/insights'));
+  assert.equal(all.totals.raised_cents, before.totals.raised_cents);
+  assert.equal(all.totals.conversions, before.totals.conversions);
   assert.ok(read.sites.some((s) => s.key === 'ext'));
+});
+
+test('conversions from one address: a low cap a minute and a day', async () => {
+  const ip = '198.51.100.90';
+  const sent = [];
+  for (let i = 0; i < 12; i += 1) sent.push((await visit({ e: 'convert', kind: 'signup' }, { ip })).status);
+  assert.ok(sent.slice(0, 5).every((s) => s === 204), sent.join());
+  assert.equal(sent.at(-1), 429, 'past a handful a minute');
 });
 
 test('Do Not Track, GPC and bots: 204, nothing counted; a bad body 400; past 2 KB 413; its admin pages skipped', async () => {

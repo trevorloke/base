@@ -58,13 +58,14 @@ export const sampleDay = (day) => {
   for (const [k, v] of split(tagged, MEDIUMS)) rows.push(['medium', k, 0, v, 0, 0]);
   for (const [k, v] of split(Math.round(tagged * 0.7), CAMPAIGNS)) rows.push(['campaign', k, 0, v, 0, 0]);
   // What was sent: sign-ups, volunteer offers and gifts, as the other
-  // website's script reports them (conv), so nothing is in site_actions.
+  // website's script reports them (conv, a count with no amount), so
+  // nothing is in site_actions.
   const signup = Math.round(visitors * (0.03 + unit(`s${day}`) * 0.02));
   const volunteer = Math.round(visitors * (0.01 + unit(`o${day}`) * 0.015));
   const donate = Math.round(visitors * (0.006 + unit(`d${day}`) * 0.01));
   if (signup) rows.push(['conv', 'signup', 0, 0, signup, 0]);
   if (volunteer) rows.push(['conv', 'volunteer', 0, 0, volunteer, 0]);
-  if (donate) rows.push(['conv', 'donate', 0, 0, donate, donate * (2500 + Math.round(unit(`a${day}`) * 40) * 100)]);
+  if (donate) rows.push(['conv', 'donate', 0, 0, donate, 0]);
   return rows;
 };
 

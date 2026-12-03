@@ -5,7 +5,8 @@
 //   switch. Nobody else sees the screen until it is on.
 //   On: one filter row (the period: 7, 30 or 90 days or two dates; the
 //   website, when there is more than one), then the tiles (visitors, page
-//   views, forms sent, given online with Donations' area), each against the
+//   views, forms sent, given online with Donations' area; what a website
+//   hosted elsewhere reports, apart and said so), each against the
 //   period of the same length just before, in words and an arrow, never by
 //   colour alone; the daily chart (one axis; this period a solid 2px line,
 //   the period before dashed; a focusable day under the pointer with its
@@ -25,7 +26,7 @@ import { NoSignal, noSignal } from '../components/NoSignal.jsx';
 import { WebsiteTabs } from '../components/site/Bits.jsx';
 import { t, fmt, dayWords, kindWord } from '../insights-words.js';
 import {
-  rangeOf, changeOf, scaleOf, linePath, labelEvery, showLabel, shareOf, snippetOf, totalOf, isDay,
+  rangeOf, rangeProblem, MAX_DAYS, changeOf, scaleOf, linePath, labelEvery, showLabel, shareOf, snippetOf, totalOf,
 } from './insightsMath.js';
 import './shifts.css';
 import '../editor.css';
@@ -64,7 +65,12 @@ export default function WebsiteInsights() {
     placeholderData: keepPreviousData,
     retry: false,
   });
-  const d = q.data;
+  // A range the server refuses keeps the last answer on screen, with the
+  // filter row, so the dates can be changed (never an empty page).
+  const lastGood = useRef(null);
+  if (q.data) lastGood.current = q.data;
+  const d = q.data ?? lastGood.current;
+  const failed = q.isError && !noSignal(q);
   const today = d?.today;
   const pick = (p) => {
     setPreset(p);
@@ -78,12 +84,12 @@ export default function WebsiteInsights() {
       <WebsiteTabs />
       {noSignal(q) && <NoSignal />}
       {q.isPending && !noSignal(q) && <p className="muted">{t('website.insights.loading')}</p>}
-      {q.isError && !noSignal(q) && !d && (
-        <p className="error" role="alert">{q.error.message} <button type="button" className="btn btn-quiet" onClick={() => q.refetch()}>{t('website.insights.retry')}</button></p>
+      {failed && (
+        <p className="error" role="alert" data-testid="insights-error">{q.error.message} <button type="button" className="btn btn-quiet" onClick={() => q.refetch()}>{t('website.insights.retry')}</button></p>
       )}
       {d && d.on === false && <OffCard me={me} manager={d.manager} />}
       {d && d.on && (
-        <div className={q.isPlaceholderData ? 'dash-stale' : undefined} aria-busy={q.isFetching ? 'true' : undefined}>
+        <div className={q.isPlaceholderData || failed ? 'dash-stale' : undefined} aria-busy={q.isFetching ? 'true' : undefined}>
           <Filters d={d} preset={preset} onPreset={pick} custom={preset === 'custom' ? custom : null} setCustom={setCustom}
             onCustom={(r) => setRange(r)} site={site} onSite={setSite} />
           <Tiles d={d} />
@@ -155,7 +161,13 @@ function Filters({ d, preset, onPreset, custom, setCustom, onCustom, site, onSit
   const siteId = useId();
   const r = d.range;
   const sites = d.sites || [];
-  const ok = custom && isDay(custom.from) && isDay(custom.to) && custom.from <= custom.to && custom.to <= d.today;
+  const whyId = useId();
+  // Checked here first, the server's 400 days too: Show waits, and says why.
+  const problem = custom ? rangeProblem(custom, d.today) : 'missing';
+  const ok = !problem;
+  const why = problem === 'long' ? t('website.insights.range.long', { n: MAX_DAYS })
+    : problem === 'order' ? t('website.insights.range.order')
+      : problem === 'future' ? t('website.insights.range.future') : null;
   const siteName = (s) => (s.key === 'main' ? t('website.insights.site.main')
     : s.key === 'ext' ? t('website.insights.site.ext', { host: String(s.origins?.[0] || '').replace(/^https?:\/\//, '') })
       : s.name);
@@ -185,7 +197,8 @@ function Filters({ d, preset, onPreset, custom, setCustom, onCustom, site, onSit
             <label htmlFor={toId} className="wi-label">{t('website.insights.range.to')}</label>
             <input id={toId} type="date" className="input" value={custom.to} max={d.today} onChange={(e) => setCustom({ ...custom, to: e.target.value })} />
           </span>
-          <button type="submit" className="btn" disabled={!ok}>{t('website.insights.range.apply')}</button>
+          <button type="submit" className="btn" disabled={!ok} aria-describedby={why ? whyId : undefined}>{t('website.insights.range.apply')}</button>
+          {why && <p id={whyId} className="error wi-why" role="status" data-testid="insights-range-why">{why}</p>}
         </form>
       )}
       <p className="wi-compare muted">
@@ -217,6 +230,8 @@ function Tiles({ d }) {
     { key: 'views', n: d.totals.views, p: d.prev.views },
     { key: 'conversions', n: d.totals.conversions, p: d.prev.conversions },
     ...(d.money ? [{ key: 'raised', n: d.totals.raised_cents, p: d.prev.raised_cents, format: money }] : []),
+    // What a website hosted elsewhere says of itself: apart, never money.
+    ...(d.totals.reported || d.prev.reported ? [{ key: 'reported', n: d.totals.reported, p: d.prev.reported, hint: t('website.insights.conv.reportedHint') }] : []),
   ];
   return (
     <div className="dash-figs wi-tiles" role="list">
@@ -406,7 +421,8 @@ function Sources({ d }) {
 
 function Conversions({ d }) {
   const hId = useId();
-  const rows = (d.conversions || []).map((c) => ({ key: c.kind, count: c.count, amount_cents: c.amount_cents }));
+  const rows = (d.conversions || []).filter((c) => !c.reported).map((c) => ({ key: c.kind, count: c.count, amount_cents: c.amount_cents }));
+  const reported = (d.conversions || []).filter((c) => c.reported).map((c) => ({ key: c.kind, count: c.count }));
   const bySource = d.conversions_by_source || [];
   return (
     <section className="dash-sec" aria-labelledby={hId}>
@@ -426,6 +442,14 @@ function Conversions({ d }) {
           <h3 className="wi-h3">{t('website.insights.conv.bySource')}</h3>
           <ListTable rows={bySource} nameOf={(k) => k || t('website.insights.conv.noSource')} nameHead={t('website.insights.sources.tag')}
             cols={[{ key: 'count', label: t('website.insights.col.count') }]} />
+        </>
+      )}
+      {reported.length > 0 && (
+        <>
+          <h3 className="wi-h3">{t('website.insights.conv.reported')}</h3>
+          <ListTable rows={reported} nameOf={kindWord} nameHead={t('website.insights.conv.kind')} testid="insights-reported"
+            cols={[{ key: 'count', label: t('website.insights.col.count') }]} />
+          <p className="dash-note">{t('website.insights.conv.reportedHint')}</p>
         </>
       )}
     </section>

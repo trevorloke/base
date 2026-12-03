@@ -4,6 +4,9 @@
 //     while an id is set and the numbers are on, and loses them the moment
 //     the id is removed (the page is drawn again). Never on a plain page of
 //     the site's own.
+//   · Only on a campaign's own domain (SITE_HOSTS, a saved domain,
+//     BASE_SITE_DOMAIN, a website's own): never on the app's own address
+//     (/site/…, /site/sites/<key>/…), where the sign-in cookie lives.
 //   · The page carries the ids as data and the cookie choice's script;
 //     nothing of Google's or Meta's is in the page itself.
 //   · In the browser: nothing loads before Accept; No thanks loads nothing;
@@ -16,8 +19,14 @@ import { fileURLToPath } from 'node:url';
 import { withTagHosts, tagHosts } from '../ext/insights/tags.js';
 import { cspFor } from '../ext/site/public.js';
 import { _resetForTest } from '../ext/insights/count.js';
+import { pageExtras } from '../ext/insights/site.js';
 
-const { hit, ok, campaign } = await import('./site-helpers.js');
+process.env.SITE_HOSTS = 'campaign.example.org';
+const SITE = 'campaign.example.org';
+const { hit: anyHit, ok, campaign } = await import('./site-helpers.js');
+// The site on the campaign's own domain (the tags' only place); the app's own address apart.
+const hit = (path, opts = {}) => anyHit(path.replace(/^\/site(?=\/)/, ''), { host: SITE, ...opts });
+const atApp = (path, opts = {}) => anyHit(path, { host: 'localhost', ...opts });
 const src = readFileSync(fileURLToPath(new URL('../../shared/site/tags.js', import.meta.url)), 'utf8');
 
 let C;
@@ -78,6 +87,23 @@ test('an id set: the ids as data, the choice’s script, the hosts in the policy
   const gone = await hit('/site/');
   assert.ok(!/site-tags/.test(gone.text));
   assert.ok(!/googletagmanager|facebook/.test(cspOf(gone)));
+});
+
+test('the app’s own address (/site/…): never the tags, whatever is set — the sign-in cookie lives there', async () => {
+  ok(await C.mgr.action('site.insights.save', { ga4: 'G-ABC1234', gtm: 'GTM-ABC123', meta_pixel: '1234567890' }));
+  const onDomain = await hit('/site/');
+  assert.match(onDomain.text, /id="site-tags"/, 'the campaign’s domain has them');
+  for (const path of ['/site/', '/site/sites/nope/']) {
+    const r = await atApp(path);
+    assert.ok([200, 404].includes(r.status), `${path} ${r.status}`);
+    assert.ok(!/site-tags|tags\.js/.test(r.text), `${path}: no ids, no script`);
+    assert.ok(!/googletagmanager|google-analytics|facebook/.test(cspOf(r)), `${path}: ${cspOf(r)}`);
+  }
+  // Another website of the campaign at /site/sites/<key>/ on the app’s address: the same.
+  const site = { ws: { settings: { insights: true } }, micro: { id: 'm1' }, onDomain: false };
+  assert.equal(pageExtras(site, { insights: { ga4: 'G-ABC1234' } }, {}).tags, undefined);
+  assert.ok(pageExtras({ ...site, onDomain: true }, { insights: { ga4: 'G-ABC1234' } }, {}).tags);
+  ok(await C.mgr.action('site.insights.save', { ga4: '', gtm: '', meta_pixel: '' }));
 });
 
 test('a plain page of the site’s own never has them', async () => {

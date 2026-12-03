@@ -843,7 +843,10 @@ page is drawn as before. On:
   page, form and source), `stripe_checkouts` paid or active (amounts only
   for the Donations area) and `ticket_orders` from the website.
 - **The website hosted apart**: `/site-assets/insights.js` and `POST
-  /insights/v1/visit` (INTEGRATIONS.md), counted as site `ext`.
+  /insights/v1/visit` (INTEGRATIONS.md), counted as site `ext`. What its
+  script reports as sent there is shown apart, as reported by that
+  website (`totals.reported`): never in forms sent, never as money (no
+  amount is kept), at most 5 a minute and 50 a day from one address.
 - **The campaign's own tags** (`site_settings.insights`: `ga4`, `gtm`,
   `meta_pixel`): the page carries the ids as data (`<script
   type="application/json" id="site-tags">`) and `/site-assets/tags.js`, which
@@ -856,8 +859,10 @@ page is drawn as before. On:
   `https://*.analytics.google.com` (connect, img) for Google, and
   `https://connect.facebook.net`, `https://www.facebook.com` for Meta —
   nothing else, so a Tag Manager container's tags for any other company are
-  blocked. Never on a preview, a page that is one person's, a framed page
-  or a plain page of the site's own. The campaign's privacy page should
+  blocked. Only on a campaign's own domain (`SITE_HOSTS`, a saved domain,
+  `BASE_SITE_DOMAIN`, a website's own): never on the app's own address
+  (`/site/…`, `/site/sites/<key>/…`), a preview, a page that is one
+  person's, a framed page or a plain page of the site's own. The campaign's privacy page should
   name the service before an id is added.
 - **Who reads it**: `GET /api/site/insights`, the Website numbers area
   (`site_stats`: managers and staff by default, Website's grant brings it,

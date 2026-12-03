@@ -116,10 +116,11 @@ export const countStart = (ws, form) => {
   ensureTimer();
 };
 
-// conv: { kind, amount_cents } — the external site's (public.js).
+// conv: { kind } — what the external site reports of itself (public.js):
+// a count only, never an amount.
 export const countConversion = (ws, conv) => {
   const day = today(ws);
-  add(ws.id, 'ext', day, 'conv', conv.kind, { conversions: 1, amount_cents: Math.max(0, Math.round(Number(conv.amount_cents) || 0)) });
+  add(ws.id, 'ext', day, 'conv', conv.kind, { conversions: 1 });
   touched(ws.id, day);
   ensureTimer();
 };

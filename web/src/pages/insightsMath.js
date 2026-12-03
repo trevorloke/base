@@ -3,6 +3,10 @@
 // (server/test/insights-web.test.js).
 //
 //   rangeOf(preset, today)       { from, to } of 'd7' · 'd30' · 'd90'
+//   rangeProblem(r, today)       why two dates can't be shown, before they
+//                                are sent: 'missing' · 'order' · 'future' ·
+//                                'long' (past MAX_DAYS, the server's limit),
+//                                or null
 //   changeOf(now, prev)          { dir: 'up'|'down'|'same'|'new'|'none', pct }
 //   niceMax(n)                   the axis top: 5, 10, 20, 25, 50, 100, …
 //   scaleOf({ …, n, values })    the chart's geometry for n days and every
@@ -21,6 +25,15 @@ export const rangeOf = (preset, today) => {
   return { from: addDays(today, -(n - 1)), to: today };
 };
 export const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && addDays(s, 0) === s;
+// The longest range the server shows (server/ext/insights/read.js MAX_DAYS).
+export const MAX_DAYS = 400;
+export const rangeProblem = (r, today) => {
+  if (!r || !isDay(r.from) || !isDay(r.to)) return 'missing';
+  if (r.from > r.to) return 'order';
+  if (today && r.to > today) return 'future';
+  if (addDays(r.from, MAX_DAYS - 1) < r.to) return 'long';
+  return null;
+};
 
 // The change from the period before, as a whole percent. Nothing before
 // and something now is "new" (never "up ∞%"); nothing either time is "none".

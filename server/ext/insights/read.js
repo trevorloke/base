@@ -4,6 +4,11 @@
 // given through them, paid or active) and ticket_orders (an event's
 // orders made on the website) — so a conversion is never counted twice.
 //
+// What the website hosted elsewhere reports of itself (site_stats_daily
+// dim 'conv', its script's baseInsights.convert) is no form sent through
+// base.win and no money given: it is `reported`, apart from both, and a
+// conversion it reports has no amount.
+//
 // "Visitors" over a range is the sum of each day's visitors: a mark lives
 // one day, so the same person on two days is two (the screen says so).
 // A funnel is approximate: a visitor with Do Not Track is not a view but
@@ -89,7 +94,8 @@ const top = (m, by, n = TOP) => {
 };
 
 // Totals of one range: visitors, views, forms started, conversions (forms
-// sent and the other website's), raised (money only).
+// sent through base.win), reported (what the website hosted elsewhere says
+// was sent there), raised (money only: what Stripe says was paid).
 export const totalsFor = async (db, ws, { from, to, siteKey = null, money = false, tz = null }) => {
   const zone = tz || tzOf((await db.query('select settings from workspaces where id = $1', [ws])).rows[0] || {});
   const stats = await statsRows(db, ws, { from, to, siteKey });
@@ -100,8 +106,9 @@ export const totalsFor = async (db, ws, { from, to, siteKey = null, money = fals
     visitors: tot.reduce((s, r) => s + r.visitors, 0),
     views: tot.reduce((s, r) => s + r.views, 0),
     starts: stats.filter((r) => r.dim === 'form').reduce((s, r) => s + r.starts, 0),
-    conversions: acts.reduce((s, r) => s + r.n, 0) + conv.reduce((s, r) => s + r.conversions, 0),
-    ...(money ? { raised_cents: acts.reduce((s, r) => s + r.amount_cents, 0) + conv.reduce((s, r) => s + r.amount_cents, 0) } : {}),
+    conversions: acts.reduce((s, r) => s + r.n, 0),
+    reported: conv.reduce((s, r) => s + r.conversions, 0),
+    ...(money ? { raised_cents: acts.reduce((s, r) => s + r.amount_cents, 0) } : {}),
   };
 };
 
@@ -120,7 +127,7 @@ export const insightsFor = async (db, ws, { from, to, siteKey = null, money = fa
   // Every day of the range, the previous period's matching day beside it.
   const byDay = sumBy(of('total'), (r) => r.day, ['views', 'visitors']);
   const prevByDay = sumBy(prevStats.filter((r) => r.dim === 'total'), (r) => r.day, ['views', 'visitors']);
-  const convByDay = sumBy([...acts.map((r) => ({ day: r.day, n: r.n })), ...of('conv').map((r) => ({ day: r.day, n: r.conversions }))], (r) => r.day, ['n']);
+  const convByDay = sumBy(acts.map((r) => ({ day: r.day, n: r.n })), (r) => r.day, ['n']);
   const daily = [];
   for (let i = 0; i < days; i += 1) {
     const day = addDays(from, i);
@@ -132,13 +139,15 @@ export const insightsFor = async (db, ws, { from, to, siteKey = null, money = fa
   }
 
   const dimTop = (dim, by = 'visitors') => top(sumBy(of(dim), (r) => r.key, ['views', 'visitors']), by);
-  // What people sent, by kind (and the money given through it).
-  const kinds = sumBy([
-    ...acts.map((r) => ({ key: r.kind, count: r.n, amount_cents: r.amount_cents })),
-    ...of('conv').map((r) => ({ key: `ext:${r.key}`, count: r.conversions, amount_cents: r.amount_cents })),
-  ], (r) => r.key, ['count', 'amount_cents']);
-  const conversions = [...kinds.entries()].map(([kind, v]) => ({ kind, count: v.count, ...(money ? { amount_cents: v.amount_cents } : {}) }))
-    .sort((a, b) => b.count - a.count || a.kind.localeCompare(b.kind));
+  // What people sent, by kind (and the money given through it); then what
+  // the website hosted elsewhere reports, marked so, with no amount.
+  const kinds = sumBy(acts.map((r) => ({ key: r.kind, count: r.n, amount_cents: r.amount_cents })), (r) => r.key, ['count', 'amount_cents']);
+  const reported = sumBy(of('conv').map((r) => ({ key: `ext:${r.key}`, count: r.conversions })), (r) => r.key, ['count']);
+  const byCount = (a, b) => b.count - a.count || a.kind.localeCompare(b.kind);
+  const conversions = [
+    ...[...kinds.entries()].map(([kind, v]) => ({ kind, count: v.count, ...(money ? { amount_cents: v.amount_cents } : {}) })).sort(byCount),
+    ...[...reported.entries()].map(([kind, v]) => ({ kind, count: v.count, reported: true })).sort(byCount),
+  ];
   const bySource = top(sumBy(acts, (r) => r.source || '', ['n']), 'n').map((r) => ({ key: r.key, count: r.n, ...(r.other ? { other: r.other } : {}) }));
 
   // The funnel, per form: the page's views → forms started → sent.

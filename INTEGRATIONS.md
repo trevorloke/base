@@ -1485,8 +1485,9 @@ website's own address (`BASE_WEBSITE_URL`'s origin) and up to five more a
 manager adds under Website → Numbers; any other origin gets 403. Nothing
 is sent with Do Not Track or Global Privacy Control. A form the website
 handles itself can be counted as a conversion from the page:
-`window.baseInsights.convert('signup')` (also `volunteer`, `donate` with
-`{ amount_cents }`, `contact`, `petition`, `rsvp`).
+`window.baseInsights.convert('signup')` (also `volunteer`, `donate`,
+`contact`, `petition`, `rsvp`). Website → Numbers shows these apart, as
+reported by that website: a count only, never in forms sent or money given.
 
 A website that already counts its own visits counts them twice while both
 are on: keep one.
