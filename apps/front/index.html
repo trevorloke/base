@@ -862,7 +862,9 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   // The email sign-up: news from base.win, kept by base.win's own CRM,
   // whose newsletter form records the yes in the words shown here. Once per visitor, never at first paint, never over the cookie
   // choice or the invitation, never in a visit that showed the invitation
-  // or pressed Book a call. Tests: front-signup.test.js, e2e-front.mjs.
+  // or pressed Book a call. Opened from its button while the cookie choice
+  // is still asked, the choice steps aside and comes back when the card
+  // closes: never both at once. Tests: front-signup.test.js, e2e-front.mjs.
   const KEY = 'bw-signup', SECONDS = 40;
   const $ = (id) => document.getElementById(id);
   const card = $('signup'), form = $('su-f'), email = $('su-e'), tick = $('su-c'), err = $('su-err'), ok = $('su-ok'), go = $('su-go'), status = $('status');
@@ -871,16 +873,19 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   if (!$('su-addr')?.textContent.trim() || !$('su-pv')?.getAttribute('href')) return;
   const read = (s, k) => { try { return window[s].getItem(k); } catch { return null; } };
   const keep = (v) => { said = v; try { window.localStorage.setItem(KEY, v); } catch { /* private window */ } };
-  let said = read('localStorage', KEY), booked = false, waited = 0, back = null, key = null;
+  let said = read('localStorage', KEY), booked = false, waited = 0, back = null, key = null, aside = false;
+  const bar = $('cookies');
   const busy = () => booked || read('sessionStorage', 'bw-call-offer') === '1' || !$('cookies')?.hidden || !$('call-offer')?.hidden;
   const open = (asked) => {
     card.hidden = false;
+    if (bar && !bar.hidden) { bar.hidden = true; aside = true; }
     if (asked) { back = document.activeElement; (form.hidden ? $('su-x') : email).focus(); } else if (status) status.textContent = 'Get base.win news: an email sign-up is at the foot of the screen.';
   };
   const close = () => {
     if (card.hidden) return;
     const inside = card.contains(document.activeElement);
     card.hidden = true;
+    if (aside) { aside = false; bar.hidden = false; }
     if (said !== 'done') keep('no');
     if (inside) (back && back.isConnected ? back : $('su-open'))?.focus();
   };

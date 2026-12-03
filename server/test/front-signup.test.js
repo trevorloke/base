@@ -228,6 +228,30 @@ test('never over the cookie choice or the invitation, never in a visit that had 
   assert.equal(p.els.signup.hidden, false);
 });
 
+test('opened from its button while the cookie choice is still asked: the choice steps aside, never both at once, and comes back unanswered when the card closes', () => {
+  for (const how of ['su-no', 'su-x', 'Escape']) {
+    const v = visit({ cookies: true });
+    v.els['su-open'].handlers.click();
+    assert.equal(v.els.signup.hidden, false, how);
+    assert.equal(v.els.cookies.hidden, true, `${how}: not both at once`);
+    if (how === 'Escape') v.doc.handlers.keydown({ key: 'Escape' }); else v.els[how].handlers.click();
+    assert.equal(v.els.signup.hidden, true, how);
+    assert.equal(v.els.cookies.hidden, false, `${how}: the cookie choice is back`);
+  }
+  // Already answered: closing the card does not bring the choice back.
+  const a = visit();
+  a.els['su-open'].handlers.click();
+  a.els['su-x'].handlers.click();
+  assert.equal(a.els.cookies.hidden, true);
+  // Change your cookie choice, with the card open: the card closes, the choice alone.
+  const c = visit();
+  c.els['su-open'].handlers.click();
+  c.els.cookies.hidden = false; // the cookie script's own answer to the button
+  c.click('#cookie-choice');
+  assert.equal(c.els.signup.hidden, true);
+  assert.equal(c.els.cookies.hidden, false);
+});
+
 test('No thanks, × and Esc close it and keep the no; the button opens it again with the email box focused, and closing gives focus back', () => {
   for (const how of ['su-no', 'su-x', 'Escape']) {
     const v = visit();
