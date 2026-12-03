@@ -303,6 +303,7 @@ export const UI_WORDS = {
   'event.howManyOf': 'How many: {name}',
   'event.needsHint': 'Kept only for this event, then deleted.',
   'event.emailHint': 'Your places are sent here.',
+  'event.wait.emailHint': 'If a place frees up, we email you here.',
   'event.sent': 'You’re booked. Your places are on their way to your email.',
   'event.addCal': 'Add it to your calendar:',
   'event.yourPlaces': 'Your places',

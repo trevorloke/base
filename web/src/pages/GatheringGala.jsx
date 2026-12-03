@@ -349,7 +349,7 @@ function TableBox({ g, tb, parties, tables, w }) {
       <details className="ev-table__edit">
         <summary className="btn btn-quiet ops-tap">{t('events.seat.rename')}</summary>
         <form className="ev-inline" onSubmit={(e) => { e.preventDefault(); w.run(() => action('gathering.table.save', { gathering_id: g.id, id: tb.id, name: name.trim(), seats: Number(seats) || tb.seats })); }}>
-          <input className="input" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} aria-label={t('events.seat.rename')} />
+          <input className="input" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} aria-label={t('events.seat.newName')} />
           <input className="input ev-num" type="number" min="1" max="40" inputMode="numeric" value={seats} onChange={(e) => setSeats(e.target.value)} aria-label={t('events.seat.seats')} />
           <button type="submit" className="btn ops-tap" disabled={w.busy}>{t('events.seat.save')}</button>
           <button type="button" className="btn btn-quiet ops-tap" disabled={w.busy} onClick={() => w.run(() => action('gathering.table.remove', { id: tb.id }))}>{t('events.seat.removeTable')}</button>
@@ -368,7 +368,7 @@ export function Seating({ g }) {
   const tables = q.data?.tables || [];
   const parties = partiesOf(q.data?.places);
   const loose = parties.filter((p) => !p.table_id);
-  const auto = async () => { const r = await w.run(() => action('gathering.seating.auto', { gathering_id: g.id })); if (r) setSaid(t('events.seat.autoDone', { seated: r.seated, left: r.left })); };
+  const auto = async () => { const r = await w.run(() => action('gathering.seating.auto', { gathering_id: g.id })); if (r) setSaid(r.left ? t('events.seat.autoDone', { seated: r.seated, left: r.left }) : t('events.seat.autoDoneAll', { seated: r.seated })); };
   return (
     <div className="ev-seating" data-testid="seating">
       <p className="ops-actions ev-print-links">
@@ -380,7 +380,7 @@ export function Seating({ g }) {
       <section className="ev-card" aria-labelledby="ev-loose-h">
         <h2 id="ev-loose-h">{t('events.seat.unseated')}</h2>
         <p className="muted ev-hint">{t('events.seat.dragHint')}</p>
-        {loose.length === 0 ? <p className="muted">{t('events.seat.allSeated')}</p>
+        {loose.length === 0 ? (said ? null : <p className="muted">{t('events.seat.allSeated')}</p>)
           : <ul className="ev-guests">{loose.map((p) => <Party key={p.key} g={g} party={p} tables={tables} w={w} />)}</ul>}
         {loose.length > 0 && tables.length > 0 && <div className="ops-actions"><button type="button" className="btn ops-tap ops-solid" disabled={w.busy} onClick={auto} data-testid="seat-auto">{t('events.seat.auto')}</button></div>}
         {said && <p className="ops-done" role="status">{said}</p>}

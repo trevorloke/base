@@ -1,0 +1,40 @@
+// The Events words after review (findings 20–23): the waiting list has its own
+// email hint; the seating card says one thing when everyone is seated and its
+// rename button says what it does; paid tickets' FMV split is left to the
+// financial agent [financial agent / lawyer to confirm]; one walk-in is singular.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import words from '../../shared/i18n/en/events.js';
+import { UI_WORDS } from '../../shared/site/ui-words.js';
+import { makeT } from '../../shared/i18n/t.js';
+
+const src = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+const t = makeT('en', { english: words });
+
+test('the waiting list says why it wants an email, not "your places are sent here"', () => {
+  assert.equal(UI_WORDS['event.wait.emailHint'], 'If a place frees up, we email you here.');
+  const ev = src('shared/site/components/event.js');
+  const wait = ev.slice(ev.indexOf('function WaitForm'), ev.indexOf('function WaitForm') + 1500);
+  assert.match(wait, /emailHint="event\.wait\.emailHint"/);
+});
+
+test('seating: one line when everyone is seated; the rename button says "Rename table"', () => {
+  assert.equal(t('events.seat.autoDoneAll', { seated: 6 }), 'Seated 6. Everyone has a seat.');
+  assert.equal(words['events.seat.rename'], 'Rename table');
+  const gala = src('web/src/pages/GatheringGala.jsx');
+  assert.match(gala, /r\.left \? t\('events\.seat\.autoDone'[^)]*\) : t\('events\.seat\.autoDoneAll'/);
+  assert.match(gala, /said \? null : <p className="muted">\{t\('events\.seat\.allSeated'\)\}/);
+});
+
+test('paid tickets leave the split to the financial agent', () => {
+  for (const k of ['events.paid.hint', 'events.paid.fmvHint']) {
+    assert.match(words[k], /financial agent/, k);
+    assert.ok(!/\bis a contribution\b|\bThe rest of the price is a contribution\b/.test(words[k]), `${k} asserts the split`);
+  }
+});
+
+test('one walk-in, two walk-ins', () => {
+  assert.equal(t('events.door.walkinsIn', { n: 1 }), 'including 1 walk-in');
+  assert.equal(t('events.door.walkinsIn', { n: 2 }), 'including 2 walk-ins');
+});

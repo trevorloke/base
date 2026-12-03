@@ -79,13 +79,13 @@ const fieldErr = (f) => FIELDS.includes(f) || /^(qty|addon)_/.test(str(f));
 
 // Name, email, phone and the two consents: the booking form's and the
 // waiting list's.
-function Who({ rc, uid, errFor }) {
+function Who({ rc, uid, errFor, emailHint = 'event.emailHint' }) {
   return html`<${Fragment}>
     <div className="field-row">
       <${TextField} id=${`${uid}-first`} name="first_name" label=${rc.w('field.first')} required autoComplete="given-name" error=${errFor('first_name')} />
       <${TextField} id=${`${uid}-last`} name="last_name" label=${rc.w('field.last')} optional autoComplete="family-name" />
     </div>
-    <${TextField} id=${`${uid}-email`} name="email" type="email" label=${rc.w('field.email')} required autoComplete="email" inputMode="email" hint=${rc.w('event.emailHint')} error=${errFor('email')} />
+    <${TextField} id=${`${uid}-email`} name="email" type="email" label=${rc.w('field.email')} required autoComplete="email" inputMode="email" hint=${rc.w(emailHint)} error=${errFor('email')} />
     <${TextField} id=${`${uid}-phone`} name="phone" type="tel" label=${rc.w('field.phone')} optional autoComplete="tel" inputMode="tel" error=${errFor('phone')} />
   <//>`;
 }
@@ -110,7 +110,7 @@ function WaitForm({ rc, ev }) {
       <${SelectField} id=${`${uid}-${t.id}`} name=${`qty_${t.id}`} label=${rc.w('event.wait.howMany', { name: t.seats > 1 ? `${t.name} (${rc.w('event.tableOf', { count: t.seats })})` : t.name })}
         value=${kinds.length === 1 ? '1' : '0'} error=${errFor(`qty_${t.id}`)} options=${options(kinds.length === 1 ? 1 : 0, t.max)} />
     </div>`)}
-    <${Who} rc=${rc} uid=${uid} errFor=${errFor} />
+    <${Who} rc=${rc} uid=${uid} errFor=${errFor} emailHint="event.wait.emailHint" />
     <${Check} id=${`${uid}-ce`} name="consent_email" label=${rc.site.consent.email} />
     <${Check} id=${`${uid}-cs`} name="consent_sms" label=${rc.site.consent.sms} />
     <button type="submit" className="btn btn--primary btn--block btn--lg">${rc.w('event.wait.join')}</button>
