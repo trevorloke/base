@@ -21,7 +21,7 @@ import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fmtIn } from '@base-win/shared/dayparts';
 import { action, apiGet } from '../api.js';
-import { newClientId, queueAction } from '../offline.js';
+import { newClientId, pendingCheckins, queueAction, useOutbox } from '../offline.js';
 import { phoneCopy, showingCopy, useKeepCopy } from '../components/OfflineCache.js';
 import { zoneOf } from '../components/shiftTime.js';
 import { isDesk } from '../Shell.jsx';
@@ -172,8 +172,12 @@ export default function Door() {
   const d = q.data;
   const g = d?.gathering;
   const desk = d?.access === 'desk' || (isDesk(me) && !d);
-  // This phone's own taps since the list was loaded: ticket id → { at, cid }.
-  const [mine, setMine] = useState({});
+  // This phone's own taps since the list was loaded: ticket id → { at, cid };
+  // with those still waiting in the outbox, so a reload with no signal
+  // still knows who it let in.
+  const [tapped, setMine] = useState({});
+  const outbox = useOutbox();
+  const mine = { ...(g ? pendingCheckins(g.id, outbox.items) : {}), ...tapped };
   const [said, setSaid] = useState(null);
   const [scanning, setScanning] = useState(false);
   const [code, setCode] = useState('');
