@@ -53,9 +53,11 @@ export const decide = ({ event, labels = [], onPrs = '', files = null }) => {
 
 // The pull request's merge commit (what actions/checkout checks out) against
 // the base it was made on: its first parent. Needs fetch-depth: 2.
+// --no-renames lists a moved file by its old path as well as its new one, so
+// moving server code into docs/ (or any folder it may skip) still runs it.
 const changedFiles = () => {
   try {
-    const out = execFileSync('git', ['diff', '--name-only', 'HEAD^1', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const out = execFileSync('git', ['diff', '--no-renames', '--name-only', 'HEAD^1', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     return out.split('\n').map((l) => l.trim()).filter(Boolean);
   } catch {
     return null;

@@ -127,3 +127,31 @@ test('run as Actions runs it: a pull request with only a page changed writes run
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('run as Actions: a pull request that moves a server file into docs/ runs it (the old path counts too)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ci-pg-mv-'));
+  try {
+    const git = (...a) => execFileSync('git', ['-c', 'user.email=t@example.org', '-c', 'user.name=t', ...a], { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
+    git('init', '-q', '-b', 'main');
+    mkdirSync(join(dir, 'server/ext/foo'), { recursive: true });
+    writeFileSync(join(dir, 'server/ext/foo/index.js'), 'export const sql = "create table foo (id integer primary key, name text)";\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'base');
+    git('checkout', '-q', '-b', 'pr');
+    mkdirSync(join(dir, 'docs'));
+    git('mv', 'server/ext/foo', 'docs/foo');
+    git('commit', '-q', '-m', 'move');
+    git('checkout', '-q', 'main');
+    // Built like the merge commit actions/checkout checks out for a pull request.
+    git('merge', '-q', '--no-ff', '-m', 'merge', 'pr');
+    const out = join(dir, 'out');
+    writeFileSync(out, '');
+    execFileSync(process.execPath, [join(ROOT, 'scripts/ci-pg.mjs')], {
+      cwd: dir, encoding: 'utf8',
+      env: { PATH: process.env.PATH, GITHUB_EVENT_NAME: 'pull_request', GITHUB_OUTPUT: out },
+    });
+    assert.equal(readFileSync(out, 'utf8'), 'run=true\n');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
