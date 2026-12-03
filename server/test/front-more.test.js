@@ -134,7 +134,7 @@ test('the website tile: the campaign’s own domain, with a lock, a page inside 
 test('the tape: the old words and email, texts, social and training, and it is still with reduced motion', () => {
   const tape = /<div class="tape"[^>]*>([\s\S]*?)<\/div><\/div>/.exec(page)?.[1] ?? '';
   const words = new Set(tape.replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean));
-  for (const w of ['People', 'Doors', 'Calls', 'Shifts', 'Donations', 'Website', 'Email', 'Texts', 'Social', 'Training']) assert.ok(words.has(w), w);
+  for (const w of ['People', 'Doors', 'Calls', 'Shifts', 'Donations', 'Events', 'Website', 'Email', 'Texts', 'Social', 'Training']) assert.ok(words.has(w), w);
   assert.match(page, /<div class="tape" aria-hidden="true">/);
   // It moves only inside the no-preference block, and reduce stops every animation.
   const css = /<style>([\s\S]*?)<\/style>/.exec(page)[1];
