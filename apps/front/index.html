@@ -722,7 +722,8 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
     <input id="su-e" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="su-err">
     <label class="tick"><input id="su-c" type="checkbox" name="consent_email" value="1" required>Yes, email me news from base.win.</label>
     <p class="fine">By signing up you agree to get email from base.win. Unsubscribe at any time.</p>
-    <p class="fine">base.win · Vancouver, Canada · <a href="mailto:go@base.win">go@base.win</a></p>
+    <p class="fine">base.win · <span id="su-addr"></span> · <a href="mailto:go@base.win">go@base.win</a></p>
+    <p class="fine"><a id="su-pv">How base.win keeps your address</a></p>
     <div class="sr" aria-hidden="true"><input id="su-w" name="website" tabindex="-1" autocomplete="off"></div>
     <input type="hidden" name="source" value="base.win-website">
     <p id="su-err" role="alert"></p>
@@ -769,7 +770,8 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 
   const show = () => {
     // Out of sight it waits, unspent, until the demo is back in view.
-    if (made || !inView || noFrame() || !frame.offsetParent) return;
+    // Nor while the email sign-up is open: it waits for that to close.
+    if (made || !inView || noFrame() || !frame.offsetParent || !document.getElementById('signup')?.hidden) return;
     markMade();
     track('event', 'demo_offer_shown');
     offer.hidden = false; // it does not take focus: the visitor is using the demo
@@ -865,6 +867,8 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   const $ = (id) => document.getElementById(id);
   const card = $('signup'), form = $('su-f'), email = $('su-e'), tick = $('su-c'), err = $('su-err'), ok = $('su-ok'), go = $('su-go'), status = $('status');
   if (!card || !form || !email || !tick || !err || !ok || !go) return;
+  // Live only once the card names base.win's mailing address and links its privacy note.
+  if (!$('su-addr')?.textContent.trim() || !$('su-pv')?.getAttribute('href')) return;
   const read = (s, k) => { try { return window[s].getItem(k); } catch { return null; } };
   const keep = (v) => { said = v; try { window.localStorage.setItem(KEY, v); } catch { /* private window */ } };
   let said = read('localStorage', KEY), booked = false, waited = 0, back = null, key = null;

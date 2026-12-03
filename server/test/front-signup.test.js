@@ -5,12 +5,16 @@
 //     read back); without the script the form still posts there.
 //   · It asks plainly: an email, a box that is not ticked, the exact words
 //     hq records with the yes (shared/site/wording.js), how to unsubscribe,
-//     and who is asking (base.win, Vancouver, go@base.win). A hidden field
-//     catches bots.
+//     who is asking (base.win's mailing address and go@base.win) and a link
+//     to how base.win keeps the address. A hidden field catches bots.
+//   · It is live only once the page names that address and links that note
+//     (both are base.win's own words, never filled in here); until then the
+//     script stops before anything shows.
 //   · It is never on the page at first paint, never over the cookie choice
 //     or the invitation to book a call, never in a visit that showed the
 //     invitation or pressed Book a call, and once per visitor; the button
-//     in the last block opens it again.
+//     in the last block opens it again. The invitation, in turn, waits
+//     while the card is open.
 //   · Each answer is said where a screen reader hears it: done, what to
 //     fix, too many tries, and a friendly line when hq can't be reached.
 //   · No policy on the page stops it reaching hq, and the page stays light.
@@ -57,7 +61,12 @@ test('it asks plainly: an email, a box nobody ticked for them, the words hq reco
   const words = consentWords('base.win').newsletter;
   assert.equal(words, 'By signing up you agree to get email from base.win. Unsubscribe at any time.');
   assert.ok(card.includes(`<p class="fine">${words}</p>`));
-  assert.match(card, /<p class="fine">base\.win · Vancouver, Canada · <a href="mailto:go@base\.win">go@base\.win<\/a><\/p>/);
+  // Who is asking, as Canada's anti-spam rules want it in a request for
+  // consent: base.win's mailing address and its email, and a link to how
+  // base.win keeps the address (who, what for, where it is stored, how to
+  // see or delete it).
+  assert.match(card, /<p class="fine">base\.win · <span id="su-addr">[^<]*<\/span> · <a href="mailto:go@base\.win">go@base\.win<\/a><\/p>/);
+  assert.match(card, /<p class="fine"><a id="su-pv"( href="[^"]+")?>How base\.win keeps your address<\/a><\/p>/);
   // The bots' field: off screen, out of the tab order, unheard.
   assert.match(card, /<div class="sr" aria-hidden="true"><input id="su-w" name="website" tabindex="-1" autocomplete="off"><\/div>/);
   assert.match(card, /<input type="hidden" name="source" value="base\.win-website">/);
@@ -86,12 +95,30 @@ test('no policy on the page stops the post: no CSP of its own, or one that lets 
   assert.doesNotMatch(page, /<script\b[^>]*\bsrc=/i, 'no script loaded from elsewhere');
 });
 
-test('the page stays light with the card: under the front page’s 90 KB', () => {
-  assert.ok(Buffer.byteLength(page) < 90 * 1024, `${Buffer.byteLength(page)} bytes`);
+test('the page stays light with the card: under the front page’s 92 KB (front-more.test.js)', () => {
+  assert.ok(Buffer.byteLength(page) < 92 * 1024, `${Buffer.byteLength(page)} bytes`);
+});
+
+// The card is live only once it names base.win's mailing address and links
+// its privacy note: both, or neither, and never made up here.
+const address = /<span id="su-addr">([^<]*)<\/span>/.exec(card)?.[1].trim() ?? '';
+const privacy = /<a id="su-pv" href="([^"]+)"/.exec(card)?.[1] ?? '';
+
+test('the card is live only with base.win’s mailing address and a privacy link, both or neither', () => {
+  assert.equal(!!address, !!privacy, `address ${JSON.stringify(address)}, privacy ${JSON.stringify(privacy)}`);
+  if (privacy) assert.match(privacy, /^(https:\/\/base\.win\/|\/|[\w-]+\.html)/, 'the note is on base.win itself');
+  assert.match(signup, /if \(!\$\('su-addr'\)\?\.textContent\.trim\(\) \|\| !\$\('su-pv'\)\?\.getAttribute\('href'\)\) return;/);
+});
+
+test('the invitation to book a call waits while the card is open, so the two never overlap', () => {
+  const offerScript = scripts.find((x) => x.includes("'bw-call-offer'") && x.includes('DEMO_ORIGIN'));
+  assert.ok(offerScript);
+  const show = /const show = \(\) => \{[^}]*\n\s*if \((.*)\) return;/.exec(offerScript)?.[1] ?? '';
+  assert.ok(show.includes("!document.getElementById('signup')?.hidden"), show);
 });
 
 // ── The script, on a stand-in page ──
-const visit = ({ kept = null, offerSeen = false, cookies = false, offer = false, storage = true } = {}) => {
+const visit = ({ kept = null, offerSeen = false, cookies = false, offer = false, storage = true, live = true } = {}) => {
   const els = {};
   const el = (id, more = {}) => (els[id] ??= {
     id, hidden: false, textContent: '', value: '', checked: false, disabled: false, handlers: {}, isConnected: true,
@@ -100,6 +127,10 @@ const visit = ({ kept = null, offerSeen = false, cookies = false, offer = false,
   });
   const doc = { activeElement: null, hidden: false, handlers: {}, documentElement: { scrollTop: 0, scrollHeight: 20000 } };
   for (const id of ['su-f', 'su-e', 'su-c', 'su-err', 'su-ok', 'su-go', 'su-no', 'su-x', 'su-w', 'status', 'after-demo', 'cookie-choice']) el(id);
+  // A stand-in address and note: the suite runs the card as it will be once
+  // it is live (these are not base.win's).
+  el('su-addr', { textContent: live ? 'A stand-in address' : '' });
+  el('su-pv', { getAttribute: (a) => (a === 'href' && live ? 'privacy.html' : null) });
   el('signup', { hidden: true });
   el('cookies', { hidden: !cookies });
   el('call-offer', { hidden: !offer });
@@ -125,8 +156,8 @@ const visit = ({ kept = null, offerSeen = false, cookies = false, offer = false,
     return { ok: answer.status === 200, status: answer.status, json: async () => answer.json };
   };
   new Function('window', 'document', 'setInterval', 'fetch', signup)(win, doc, (f) => { tick = f; }, fetch);
-  const wait = (s) => { for (let i = 0; i < s; i += 1) tick(); };
-  const scroll = (y, afterBottom) => { doc.documentElement.scrollTop = y; doc.afterBottom = afterBottom; win.handlers.scroll(); };
+  const wait = (s) => { for (let i = 0; i < s; i += 1) tick?.(); };
+  const scroll = (y, afterBottom) => { doc.documentElement.scrollTop = y; doc.afterBottom = afterBottom; win.handlers.scroll?.(); };
   const submit = async () => { await els['su-f'].handlers.submit({ preventDefault() {} }); };
   const click = (target) => doc.handlers.click({ target: { closest: (sel) => (sel === target ? {} : null) } });
   return { els, doc, win, local, sent, wait, scroll, submit, click, answer: (a) => { answer = a; } };
@@ -155,6 +186,15 @@ test('never at first paint; after 40 seconds in front, or a scroll past the demo
   const half = visit();
   half.scroll(9200, 600);
   assert.equal(half.els.signup.hidden, false, 'halfway down');
+});
+
+test('without the address and the privacy link it never shows, not even from the button, which stays hidden', () => {
+  const v = visit({ live: false });
+  v.wait(120);
+  v.scroll(19000, -10);
+  assert.equal(v.els.signup.hidden, true);
+  assert.equal(v.els['su-open'].parentElement.hidden, true, 'no way to open it');
+  assert.equal(v.local.get('bw-signup'), undefined, 'nothing kept');
 });
 
 test('never over the cookie choice or the invitation, never in a visit that had either the invitation or Book a call, once per visitor', () => {

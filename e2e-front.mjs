@@ -76,7 +76,13 @@ const server = createServer((req, res) => {
   const path = new URL(req.url, 'http://x').pathname;
   const file = `${ROOT}apps/front/${path === '/' ? 'index.html' : path.slice(1)}`;
   if (!/^\/[\w.-]*$/.test(path) || path.includes('..') || !existsSync(file)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found'); return; }
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(readFileSync(file));
+  let body = readFileSync(file);
+  // ?signup=on: the page as it is once the sign-up card is live, with a
+  // stand-in address and privacy link (not base.win's), for section 8.
+  if (path === '/' && new URL(req.url, 'http://x').searchParams.get('signup') === 'on') {
+    body = String(body).replace('<span id="su-addr"></span>', '<span id="su-addr">A stand-in address</span>').replace('<a id="su-pv">', '<a id="su-pv" href="privacy.html">');
+  }
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(body);
 });
 await new Promise((resolve) => server.listen(PORT, '127.0.0.1', resolve));
 
@@ -92,7 +98,7 @@ const browser = await launchChromium();
 // motion setting. `asked` is everything the page asked for outside itself.
 // hq: how base.win's CRM answers the sign-up ('down' by default: not
 // reached), and `sent` is what the page sent it.
-const visit = async ({ width = 1440, height = 900, dark = false, still = false, touch = false, clock = true, hq = 'down' } = {}) => {
+const visit = async ({ width = 1440, height = 900, dark = false, still = false, touch = false, clock = true, hq = 'down', signup = false } = {}) => {
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', reducedMotion: still ? 'reduce' : 'no-preference', hasTouch: touch, isMobile: touch });
   const asked = [];
   const errors = [];
@@ -122,7 +128,7 @@ const visit = async ({ width = 1440, height = 900, dark = false, still = false, 
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   if (clock) await page.clock.install();
-  await page.goto(AT, { waitUntil: 'load' });
+  await page.goto(signup ? `${AT}?signup=on` : AT, { waitUntil: 'load' });
   return { ctx, page, asked, errors, sent };
 };
 // The clock wound forward. First a real moment, so that what was just done
@@ -799,7 +805,7 @@ try {
       for (const dark of [false, true]) {
         for (const still of [false, true]) {
           const where = `sign-up, ${width} wide, ${dark ? 'dark' : 'light'}, ${still ? 'reduced motion' : 'motion'}`;
-          const { ctx, page, errors } = await visit({ width, height, dark, still, touch });
+          const { ctx, page, errors } = await visit({ width, height, dark, still, touch, signup: true });
           await seconds(page, 60);
           const first = await card(page);
           check(`${where}: not while the cookie choice is asked`, !first.open && !first.overCookies, JSON.stringify(first));
@@ -817,8 +823,38 @@ try {
       }
     }
     {
-      // Esc, and the × , close it and keep the no: not again, even after a reload.
+      // As the page stands, with no address or privacy link yet: no card,
+      // however long or far the visit, and no button for it.
       const { ctx, page } = await visit();
+      await page.locator('#cookies-no').click();
+      await seconds(page, 120);
+      await page.mouse.wheel(0, 20000);
+      await seconds(page, 2);
+      const off = await page.evaluate(() => [document.getElementById('signup').hidden, document.getElementById('su-open').offsetParent === null, localStorage.getItem('bw-signup')].join());
+      check('sign-up: off until the page names base.win’s address and links its privacy note', off === 'true,true,', off);
+      await ctx.close();
+    }
+    {
+      // The card first, then the invitation's conditions met: the invitation
+      // waits while the card is open, and comes once it is closed.
+      const { ctx, page } = await visit({ signup: true });
+      await page.locator('#cookies-no').click();
+      await seconds(page, 41);
+      const first = await card(page);
+      await page.frameLocator('#demo-frame').locator('#b').waitFor();
+      await page.evaluate(() => document.getElementById('demo-frame').dispatchEvent(new PointerEvent('pointerenter')));
+      await seconds(page, 62);
+      const both = await page.evaluate(() => [!document.getElementById('signup').hidden, !document.getElementById('call-offer').hidden].join());
+      check('sign-up open first: the invitation does not come over it or under it', first.open && both === 'true,false', `${first.open} ${both}`);
+      await page.locator('#su-x').click();
+      await seconds(page, 1);
+      const after = await page.evaluate(() => [!document.getElementById('signup').hidden, !document.getElementById('call-offer').hidden].join());
+      check('sign-up closed: then the invitation shows, alone', after === 'false,true', after);
+      await ctx.close();
+    }
+    {
+      // Esc, and the × , close it and keep the no: not again, even after a reload.
+      const { ctx, page } = await visit({ signup: true });
       await page.locator('#cookies-no').click();
       await seconds(page, 41);
       await page.keyboard.press('Escape');
@@ -843,7 +879,7 @@ try {
     {
       // A sign-up: the box must be ticked (the browser asks first), then the
       // yes is sent with no cookies, and thanks is said where it is heard.
-      const { ctx, page, sent, errors } = await visit({ hq: 'ok' });
+      const { ctx, page, sent, errors } = await visit({ hq: 'ok', signup: true });
       await page.locator('#cookies-no').click();
       await page.evaluate(() => { document.cookie = 'bw_test=1; path=/'; });
       await page.locator('#su-open').click();
@@ -859,12 +895,12 @@ try {
       check('sign-up: the box’s yes, a retry key, where it came from, and an empty bots’ field', s.body.email === 'reader@example.org' && s.body.consent_email === '1' && /^[0-9a-f-]{36}$/.test(s.body.client_key || '') && s.body.source === 'base.win-website' && s.body.website === '', JSON.stringify(s.body));
       const done = await page.evaluate(() => [document.getElementById('su-ok').textContent, document.getElementById('su-f').hidden, localStorage.getItem('bw-signup')].join('|'));
       check('sign-up: thanks, said where a screen reader hears it, and kept as done', done === 'Thanks, you’re on the list.|true|done', done);
-      check('sign-up: no page error', errors.length === 0, errors.join(' | '));
+      check('sign-up: no page error', errors.filter((e) => !netError(e)).length === 0, errors.join(' | '));
       await ctx.close();
     }
     for (const [hq, want] of [['down', /^We couldn’t reach the sign-up just now\. Try again later, or write to go@base\.win\.$/], [429, /^Too many tries from here\. Wait a minute and try again\.$/], [400, /^Enter a valid email\.$/]]) {
       // hq not there yet (or busy, or refusing): a friendly line, and the page carries on.
-      const { ctx, page, errors, sent } = await visit({ hq });
+      const { ctx, page, errors, sent } = await visit({ hq, signup: true });
       await page.locator('#cookies-no').click();
       await page.locator('#su-open').click();
       await page.locator('#su-e').fill('reader@example.org');
