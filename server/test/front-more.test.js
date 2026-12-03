@@ -154,7 +154,7 @@ test('under the tape: at least six checkmarks, each a short line the page backs 
   assert.deepEqual(chips.map(text), [
     'Runs in a browser, on a computer or a phone',
     'Works offline at the door',
-    'Secure, private data, with modern security protections',
+    "Each campaign's data in its own private database",
     'Donations go to your own payment processor account',
     'A website on your own domain',
     'Up and running within hours, not weeks',

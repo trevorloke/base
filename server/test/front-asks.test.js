@@ -59,13 +59,13 @@ test('no payment company named anywhere: the campaign’s own payment processor 
 
 test('security wording, not "pooled"; the block is Private and secure by design', () => {
   assert.doesNotMatch(page, /pooled|walled/i);
-  assert.doesNotMatch(text(body), /military|bank-grade|certified|guarantee|unhackable|100%/i, 'no claim the product cannot back');
+  assert.doesNotMatch(text(body), /military|bank-grade|certified|guarantee|unhackable|hacker[- ]?proof|100%|fully secure|completely secure|totally secure|keeps? (?:it|you|your \w+) safe|stays? (?:safe|protected)|modern security/i, 'no claim the product cannot back');
   assert.doesNotMatch(page, /Your list stays yours/);
   const data = section('data');
   assert.match(data, /<h2 id="data-h">Private and secure by design<\/h2>/);
   const words = text(data);
   for (const said of ['its own private database', 'never shared with another', 'proprietary information', 'Two-step sign-in', 'permissions by role', 'tamper-evident history']) assert.ok(words.includes(said), said);
-  assert.match(text(page), /Secure, private data, with modern security protections/);
+  assert.match(text(page), /Each campaign's data in its own private database/);
   assert.match(page, /<li class="opt"><a href="#data">Security<\/a><\/li>/);
 });
 
@@ -391,4 +391,21 @@ test('a step link’s arrow keeps a little space from its words', () => {
 
 test('Is the demo real? does not say “Yes” and then “not real” with no bridge', () => {
   assert.equal(faq('Is the demo real?'), 'Yes. It is the real base.win app, running a sample campaign. The sample data is not real.');
+});
+
+// Security is said as outcomes the code backs, never as a promise of safety:
+// own database, roles, two-step, the hash-chained history. Where the data lives
+// is said plainly, and it must match every region the hosting blueprint and
+// the client maker use.
+test('data safety: outcomes, not a bare yes; the hosting region is said and is true', () => {
+  const a = faq('Is my data safe and private?');
+  assert.doesNotMatch(a, /^Yes\b/);
+  const where = 'Your data is stored in the United States, in Oregon.';
+  assert.ok(a.endsWith(where), a);
+  assert.ok(text(section('data')).includes(where));
+  const blueprint = readFileSync(`${ROOT}render.yaml`, 'utf8');
+  const regions = [...blueprint.matchAll(/^\s*region:\s*(\S+)/gm)].map((m) => m[1]);
+  assert.ok(regions.length > 0);
+  assert.deepEqual([...new Set(regions)], ['oregon']);
+  assert.match(readFileSync(`${ROOT}apps/platform/render-api.mjs`, 'utf8'), /region: 'oregon'/);
 });
