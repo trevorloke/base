@@ -13,10 +13,11 @@ export const LINE = {
   version: (label, commit) => `Version ${label}${commit ? ` (${commit})` : ''}`,
   build: (commit) => `Build ${commit}`,
   notYet: 'Not yet released',
+  // A note's day is the day it reached production; a day still to come is
+  // never shown (shared/version.js lineOf).
   when: {
-    updated: 'Updated',
-    due: 'Not yet released: release day',
-    day: 'Release day',
+    released: 'Released',
+    notYet: 'Not yet released',
   },
   // Since when this place has run this build (it is not released).
   since: (place) => (place === 'staging' ? 'On staging since' : 'Running here since'),
@@ -39,7 +40,7 @@ export const lineWords = (line) => {
   if (line.version) parts.push({ text: LINE.version(line.version.label, line.version.commit) });
   else if (line.build) parts.push({ text: LINE.build(line.build) });
   if (line.link?.to === 'next') parts.push({ text: LINE.notYet });
-  if (line.when) parts.push({ text: LINE.when[line.when.kind], date: line.when.date });
+  if (line.when) parts.push(line.when.date ? { text: LINE.when[line.when.kind], date: line.when.date } : { text: LINE.when[line.when.kind] });
   if (line.since) parts.push({ text: LINE.since(line.place), date: line.since });
   let link = null;
   if (line.link?.to === 'next') link = { to: '/whats-new/next', text: LINE.upcoming, name: LINE.upcomingName };
@@ -54,9 +55,13 @@ export const PAGE = {
   back: 'Back',
   title: 'What changed',
   version: (label) => `Version ${label}`,
+  // Under each note (shared/version.js noteDay): its day on a released
+  // place; the bare day where it is not released; never a day to come.
+  day: { released: 'Released', notYet: 'Not yet released' },
   kinds: { fix: 'Fixed', change: 'Changed', new: 'New' },
   off: 'Off until a manager turns it on',
-  next: 'Next week:',
+  // What a note announces ahead: no day or week is claimed for it.
+  next: 'Coming in a later release:',
   // Every note this build holds. On staging the newest may not be released
   // yet, so no link calls them "released".
   all: 'All versions',

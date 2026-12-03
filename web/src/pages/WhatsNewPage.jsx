@@ -14,7 +14,7 @@
 // version information is the owner's own): it goes to the app's start.
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import notes from '@base-win/shared/whatsnew.json';
-import { dateWords, idLabel } from '@base-win/shared/version';
+import { dateWords, dayIn, idLabel, isReleased, noteDay, saysOff } from '@base-win/shared/version';
 import AuthPage from '../components/AuthPage.jsx';
 import { useVersion } from '../components/Fineprint.jsx';
 import { PAGE } from '../components/FineprintWords.js';
@@ -32,19 +32,32 @@ function Items({ items, level = 3 }) {
       <H className="wn-kind__title">{PAGE.kinds[k]}</H>
       <ul className="wn-list">
         {items.filter((it) => it.kind === k).map((it) => (
-          <li key={it.text}>{it.text}{k === 'new' && <span className="wn-off"> · {PAGE.off}</span>}</li>
+          <li key={it.text}>{it.text}{k === 'new' && !saysOff(it) && <span className="wn-off"> · {PAGE.off}</span>}</li>
         ))}
       </ul>
     </section>
   ));
 }
 
-function Note({ release }) {
+// A note's day (shared/version.js noteDay): "Released Dec 7, 2026" on a
+// released place, the bare day where it is not released (staging cannot
+// know whether Promote has run), and, before the note's day where the
+// reader is, "Not yet released" where it is not released and no day at all
+// where it is. Never a day still to come.
+function When({ date, released }) {
+  const d = noteDay(date, dayIn(new Date().toISOString()), released);
+  if (!d) return null;
+  if (d.kind === 'notYet') return <p className="wn-when">{PAGE.day.notYet}</p>;
+  const day = <time dateTime={d.date}>{dateWords(d.date)}</time>;
+  return <p className="wn-when">{d.kind === 'released' ? <>{PAGE.day.released} {day}</> : day}</p>;
+}
+
+function Note({ release, released }) {
   const next = Array.isArray(release.next) ? release.next : [];
   return (
     <article className="wn-note" id={release.id} data-release={release.id}>
       <h2 className="wn-note__title">{PAGE.version(idLabel(release.id))}</h2>
-      <p className="wn-when"><time dateTime={release.release}>{dateWords(release.release)}</time></p>
+      <When date={release.release} released={released} />
       <Items items={release.items || []} />
       {next.length > 0 && (
         <section className="wn-kind wn-next">
@@ -95,7 +108,7 @@ export default function WhatsNewPage() {
     <AuthPage className="whats-new">
       <Back />
       <h1>{PAGE.title}</h1>
-      {shown.length ? shown.map((r) => <Note key={r.id} release={r} />) : <p className="muted">{PAGE.none}</p>}
+      {shown.length ? shown.map((r) => <Note key={r.id} release={r} released={isReleased(v)} />) : <p className="muted">{PAGE.none}</p>}
       {one && RELEASES.length > 1 && <p className="wn-more"><Link to="/whats-new">{PAGE.all}</Link></p>}
     </AuthPage>
   );

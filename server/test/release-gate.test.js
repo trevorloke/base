@@ -26,6 +26,12 @@ const WED = Date.parse('2026-12-02T17:00:00Z');
 
 const NOTE = '```json\n{"release":"2026-12-04","items":[{"kind":"fix","text":"Path to win shows its numbers again."},{"kind":"change","text":"Subscribers shows who left lists."}],"next":[],"ok":"Announced by hand on Nov 30"}\n```\n\nLonger words.\n';
 
+// The same note, named for another day (a note is named for the day it
+// reaches production: G-NOTE refuses any other day).
+const noteOn = (day) => NOTE.replace('"release":"2026-12-04"', `"release":"${day}"`);
+// The note a release promoted at `now` carries: named for that day in Vancouver.
+const noteAt = (now) => { const day = pacific(now, RULES.tz).date; return { path: `docs/releases/${day}.md`, text: noteOn(day) }; };
+
 // Everything right: staging has run T for 30 hours and every record says so.
 const good = (over = {}) => ({
   for: 'production',
@@ -47,7 +53,7 @@ const good = (over = {}) => ({
   },
   demo: { reachable: true, ok: true, sha: T },
   merges: [{ sha: T, subject: 'Merge pull request #31 from trevorloke/w1/gate', date: '2026-11-30T17:00:00Z', infra: false, riskData: false, labels: [], body: '' }],
-  notes: { fresh: [{ path: 'docs/releases/2026-12-04.md', text: NOTE }], builder: false, whatsnew: null },
+  notes: { fresh: [noteAt(over.now ?? WED)], builder: false, whatsnew: null },
   features: null,
   environment: { exists: true, reviewers: 1 },
   ...over,
@@ -68,7 +74,7 @@ test('everything right: Promote may go ahead, and the report says each line in p
   const text = report(ev);
   assert.match(text, /✓ On main/);
   assert.match(text, /✓ On staging for 31 h 00 m \(needs 24 h\)/, 'from startedAt, an hour before the watcher wrote its record');
-  assert.match(text, /✓ Release note 2026-12-04: 1 fix, 0 new, 1 change/);
+  assert.match(text, /✓ Release note 2026-12-02, today in Vancouver: 1 fix, 0 new, 1 change/);
   assert.match(text, /– Browser tests, quick set, passed — not required yet/);
   assert.match(text, /Promote may go ahead/);
 });
@@ -369,9 +375,9 @@ test('risk classes from what a merge changes', () => {
 const P = sha('1'); const D = sha('d'); const M = sha('e');
 const COMMITS = {
   [P]: { parents: [], subject: 'Merge pull request #20', date: '2026-11-26T17:00:00Z', files: { 'server/index.js': 'v1', 'README.md': 'a' } },
-  [T]: { parents: [P], subject: 'Merge pull request #31 from trevorloke/w1/gate', date: '2026-11-30T17:00:00Z', files: { 'server/index.js': 'v2', 'README.md': 'a', 'docs/releases/2026-12-04.md': NOTE } },
-  [D]: { parents: [T], subject: 'Merge pull request #32 typo', date: '2026-12-01T17:00:00Z', files: { 'server/index.js': 'v2', 'README.md': 'b', 'docs/releases/2026-12-04.md': NOTE } },
-  [M]: { parents: [D], subject: 'Merge pull request #33 code', date: '2026-12-02T16:00:00Z', files: { 'server/index.js': 'v3', 'README.md': 'b', 'docs/releases/2026-12-04.md': NOTE } },
+  [T]: { parents: [P], subject: 'Merge pull request #31 from trevorloke/w1/gate', date: '2026-11-30T17:00:00Z', files: { 'server/index.js': 'v2', 'README.md': 'a', 'docs/releases/2026-12-02.md': noteOn('2026-12-02') } },
+  [D]: { parents: [T], subject: 'Merge pull request #32 typo', date: '2026-12-01T17:00:00Z', files: { 'server/index.js': 'v2', 'README.md': 'b', 'docs/releases/2026-12-02.md': noteOn('2026-12-02') } },
+  [M]: { parents: [D], subject: 'Merge pull request #33 code', date: '2026-12-02T16:00:00Z', files: { 'server/index.js': 'v3', 'README.md': 'b', 'docs/releases/2026-12-02.md': noteOn('2026-12-02') } },
 };
 const fakeGit = (refs = { 'origin/main': M, 'origin/production': P }) => {
   const ancestors = (s) => { const out = []; for (let c = s; c; c = COMMITS[c]?.parents[0]) out.push(c); return out; };
@@ -468,7 +474,7 @@ test('a second urgent fix on the same day: <date>-fix-2.md is a valid name and p
   assert.equal(parseNote('docs/releases/2026-12-04-fix-3.md', FIX).ok, true);
   assert.match(parseNote('docs/releases/2026-12-04-fix-2.md', NOTE).errors.join(' | '), /fixes only/);
   assert.match(parseNote('docs/releases/2026-12-04-fixes.md', FIX).errors.join(' | '), /name it/);
-  const ev = evaluate(good({ notes: { fresh: [{ path: 'docs/releases/2026-12-04-fix-2.md', text: FIX }], builder: false } }));
+  const ev = evaluate(good({ notes: { fresh: [{ path: 'docs/releases/2026-12-02-fix-2.md', text: noteOn('2026-12-02').replace('"kind":"change"', '"kind":"fix"') }], builder: false } }));
   assert.equal(result(ev, 'note').state, 'pass');
 });
 
@@ -592,4 +598,136 @@ test('approval: start (the shipped mode, Dec 2, 2026): no reviewer needed, but t
   ev = evaluate(S({ checkRuns: { 'base-win': 'failure' } }));
   assert.deepEqual(failed(ev), ['ci']);
   assert.throws(() => loadRules({ ...SHIPPED, approval: 'later' }), /approval is “reviewer” or “start”/);
+});
+
+// ── A note is named for the day it reaches production (owner, Dec 3 2026) ──
+// Every date a client reads (the version line, What changed, /api/health's
+// release) is the note's date, so the gate refuses a note dated any other
+// day than today in Vancouver, the day Promote runs. It cannot be accepted.
+
+// Monday 7 December 2026, 08:40 in Vancouver (UTC-7 all year).
+const MON = Date.parse('2026-12-07T15:40:00Z');
+const TUE = MON + 24 * H;
+
+test('G-NOTE: the newest note is named for today in Vancouver; a planned day is refused with the rename to make', () => {
+  let ev = evaluate(good({ now: MON }));
+  assert.equal(result(ev, 'note').state, 'pass');
+  assert.match(result(ev, 'note').message, /Release note 2026-12-07, today in Vancouver/);
+  // A note named for a planned Friday, promoted on the Monday before it.
+  ev = evaluate(good({ now: MON, notes: { fresh: [{ path: 'docs/releases/2026-12-11.md', text: noteOn('2026-12-11') }], builder: false } }));
+  assert.deepEqual(failed(ev), ['note']);
+  assert.equal(ev.pass, false);
+  assert.match(result(ev, 'note').message, /docs\/releases\/2026-12-11\.md is dated 2026-12-11, but this release reaches production today, 2026-12-07 in Vancouver/);
+  assert.match(result(ev, 'note').message, /Rename it to docs\/releases\/2026-12-07\.md \(and its "release" to "2026-12-07"\), run node scripts\/whatsnew-build\.mjs/);
+});
+
+test('G-NOTE: a release that slips a day is refused until its note is renamed; accept cannot override it', () => {
+  const monday = { fresh: [{ path: 'docs/releases/2026-12-07.md', text: noteOn('2026-12-07') }], builder: false };
+  let ev = evaluate(good({ now: TUE, notes: monday }));
+  assert.deepEqual(failed(ev), ['note']);
+  assert.match(result(ev, 'note').message, /2026-12-07\.md is dated 2026-12-07, but this release reaches production today, 2026-12-08/);
+  assert.match(result(ev, 'note').message, /Rename it to docs\/releases\/2026-12-08\.md/);
+  // No accept word names it, and naming the check itself is refused.
+  assert.ok(!Object.values(ACCEPTABLE).includes('note'));
+  const tried = parseInputs({ accept: 'note', reason: 'The release slipped a day, the note says Monday' }, RULES);
+  assert.match(tried.errors.join(' '), /accept: “note” cannot be overridden/);
+  ev = evaluate(good({ now: TUE, notes: monday, inputs: tried }));
+  assert.equal(ev.pass, false);
+  assert.equal(result(ev, 'note').state, 'fail');
+  // Renamed to Tuesday, it passes on Tuesday.
+  ev = evaluate(good({ now: TUE, notes: { fresh: [{ path: 'docs/releases/2026-12-08.md', text: noteOn('2026-12-08') }], builder: false } }));
+  assert.equal(result(ev, 'note').state, 'pass');
+});
+
+test('G-NOTE: today is Vancouver’s day, not the UTC day', () => {
+  const dec7 = { fresh: [{ path: 'docs/releases/2026-12-07.md', text: noteOn('2026-12-07') }], builder: false };
+  // 23:30 on Dec 7 in Vancouver is already Dec 8 in UTC.
+  assert.equal(result(evaluate(good({ now: Date.parse('2026-12-08T06:30:00Z'), notes: dec7 })), 'note').state, 'pass');
+  // 00:30 on Dec 8 in Vancouver.
+  assert.equal(result(evaluate(good({ now: Date.parse('2026-12-08T07:30:00Z'), notes: dec7 })), 'note').state, 'fail');
+  // The release tag is the same day as the note.
+  assert.equal(evaluate(good({ now: MON })).tag, 'release-2026-12-07');
+});
+
+test('G-NOTE: an urgent fix is named for its own day too (-fix), and every new note in a release is dated today', () => {
+  const FIX = (day) => noteOn(day).replace('"kind":"change"', '"kind":"fix"');
+  let ev = evaluate(good({ now: TUE, notes: { fresh: [{ path: 'docs/releases/2026-12-08-fix.md', text: FIX('2026-12-08') }], builder: false } }));
+  assert.equal(result(ev, 'note').state, 'pass');
+  ev = evaluate(good({ now: TUE, notes: { fresh: [{ path: 'docs/releases/2026-12-07-fix.md', text: FIX('2026-12-07') }], builder: false } }));
+  assert.match(result(ev, 'note').message, /Rename it to docs\/releases\/2026-12-08-fix\.md/);
+  // Two new notes: the older one never reached anyone on its own day.
+  ev = evaluate(good({ now: TUE, notes: { fresh: [{ path: 'docs/releases/2026-12-07.md', text: noteOn('2026-12-07') }, { path: 'docs/releases/2026-12-08-fix.md', text: FIX('2026-12-08') }], builder: false } }));
+  assert.deepEqual(failed(ev), ['note']);
+  assert.match(result(ev, 'note').message, /2026-12-07\.md is dated 2026-12-07/);
+  assert.doesNotMatch(result(ev, 'note').message, /2026-12-08-fix\.md is dated/);
+});
+
+test('G-NOTE: a note production holds, renamed to the day it really shipped, is not a new note and is not refused', () => {
+  const items = (n) => `\`\`\`json\n{"release":"${n.slice(0, 10)}","items":[{"kind":"fix","text":"Older fix ${n.slice(5)}."}],"next":[],"ok":null}\n\`\`\`\n`;
+  // Production holds 2026-12-04.md (shipped on Dec 1); the release renames it to 2026-12-01.md and adds Monday's own note.
+  const notes = {
+    fresh: [{ path: 'docs/releases/2026-12-01.md', text: items('2026-12-01').replace('Older fix 12-01', 'Older fix 12-04') }, { path: 'docs/releases/2026-12-07.md', text: noteOn('2026-12-07') }],
+    gone: [{ path: 'docs/releases/2026-12-04.md', text: items('2026-12-04') }],
+    builder: false,
+  };
+  let ev = evaluate(good({ now: MON, notes }));
+  assert.equal(result(ev, 'note').state, 'pass', result(ev, 'note').message);
+  assert.match(result(ev, 'note').message, /Release note 2026-12-07, today in Vancouver: 1 fix, 0 new, 1 change; 1 older note renamed to the day it shipped/);
+  // A rename alone is no release note.
+  ev = evaluate(good({ now: MON, notes: { ...notes, fresh: [notes.fresh[0]] } }));
+  assert.deepEqual(failed(ev), ['note']);
+  assert.match(result(ev, 'note').message, /No new release note since production: 1 note in it is a note production already holds under another name/);
+  // A renamed note whose items changed is a new note, and must be dated today.
+  ev = evaluate(good({ now: MON, notes: { ...notes, fresh: [{ path: 'docs/releases/2026-12-01.md', text: items('2026-12-01') }, notes.fresh[1]] } }));
+  assert.match(result(ev, 'note').message, /2026-12-01\.md is dated 2026-12-01/);
+  // Knowing production's notes, it is never told to date that shipped note today.
+  ev = evaluate(good({ now: MON, notes: { ...notes, held: ['docs/releases/2026-12-04.md'], fresh: [{ path: 'docs/releases/2026-12-01.md', text: items('2026-12-01') }, notes.fresh[1]] } }));
+  const msg = result(ev, 'note').message;
+  assert.equal(result(ev, 'note').state, 'fail');
+  assert.doesNotMatch(msg, /Rename/);
+  assert.match(msg, /dated on or before 2026-12-04, the newest note production holds/);
+  assert.match(msg, /items must match production's exactly \(an edited item reads as a new note\): never date a shipped note today/);
+  // A planned note after production's newest still gets the rename to make.
+  ev = evaluate(good({ now: MON, notes: { held: ['docs/releases/2026-12-04.md'], fresh: [{ path: 'docs/releases/2026-12-11.md', text: noteOn('2026-12-11') }], builder: false } }));
+  assert.match(result(ev, 'note').message, /Rename it to docs\/releases\/2026-12-07\.md/);
+  assert.doesNotMatch(result(ev, 'note').message, /newest note production holds/);
+});
+
+test('G-NOTE: an urgent fix while main holds the week\'s planned note: refused until the week\'s note is named for today too', () => {
+  // Thursday Dec 10: the week's note, named for its planned Monday (Dec 14), merged Wednesday; the fix carries 2026-12-10-fix.md.
+  const THU = Date.parse('2026-12-10T18:00:00Z');
+  const FIX = noteOn('2026-12-10').replace('"kind":"change"', '"kind":"fix"');
+  const week = { path: 'docs/releases/2026-12-14.md', text: noteOn('2026-12-14') };
+  const fix = { path: 'docs/releases/2026-12-10-fix.md', text: FIX };
+  let ev = evaluate(good({ now: THU, notes: { held: ['docs/releases/2026-12-07.md'], fresh: [week, fix], builder: false } }));
+  assert.deepEqual(failed(ev), ['note']);
+  assert.match(result(ev, 'note').message, /2026-12-14\.md is dated 2026-12-14, but this release reaches production today, 2026-12-10/);
+  assert.match(result(ev, 'note').message, /Rename it to docs\/releases\/2026-12-10\.md/);
+  // The week ships with the fix: its note renamed to today, both pass.
+  ev = evaluate(good({ now: THU, notes: { held: ['docs/releases/2026-12-07.md'], fresh: [{ path: 'docs/releases/2026-12-10.md', text: noteOn('2026-12-10') }, fix], builder: false } }));
+  assert.equal(result(ev, 'note').state, 'pass', result(ev, 'note').message);
+});
+
+test('gather: a note production holds under a name the release no longer has is handed to G-NOTE as gone', async () => {
+  const R = sha('f');
+  const P2 = sha('9');
+  const today = noteOn('2026-12-02').replace('Path to win shows its numbers again.', 'Maps open at a zoom that fits.');
+  // Production holds 2026-12-04.md; the release holds it as 2026-11-30.md (the same items) and adds today's note.
+  COMMITS[P2] = { parents: [], subject: 'Merge pull request #19', date: '2026-11-25T17:00:00Z', files: { 'server/index.js': 'v0', 'docs/releases/2026-12-04.md': noteOn('2026-12-04') } };
+  COMMITS[R] = { parents: [P2], subject: 'Merge pull request #34 rename', date: '2026-12-02T16:30:00Z', files: { 'server/index.js': 'v2', 'docs/releases/2026-11-30.md': noteOn('2026-11-30'), 'docs/releases/2026-12-02.md': today } };
+  try {
+    const facts = await gather({
+      rules: RULES, inputs: parseInputs({ ref: R }, RULES), now: WED, repo: 'o/r', git: fakeGit({ 'origin/main': R, 'origin/production': P2 }),
+      api: fakeApi(), health: async () => ({ reachable: true, ok: true, env: 'staging', sha: R }),
+    });
+    assert.deepEqual(facts.notes.fresh.map((n) => n.path), ['docs/releases/2026-11-30.md', 'docs/releases/2026-12-02.md']);
+    assert.deepEqual(facts.notes.gone.map((n) => n.path), ['docs/releases/2026-12-04.md']);
+    assert.deepEqual(facts.notes.held, ['docs/releases/2026-12-04.md'], 'production\'s notes, by name');
+    const r = result(evaluate(facts), 'note');
+    assert.equal(r.state, 'pass', r.message);
+    assert.match(r.message, /Release note 2026-12-02, today in Vancouver: 1 fix, 0 new, 1 change; 1 older note renamed to the day it shipped/);
+  } finally {
+    delete COMMITS[P2];
+    delete COMMITS[R];
+  }
 });
