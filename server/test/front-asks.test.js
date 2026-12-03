@@ -12,7 +12,8 @@
 //   · "within hours, not weeks", never "48 hours";
 //   · no payment company named: the campaign's own payment processor account;
 //   · four more tiles under What you can do: Training, Media relations,
-//     Email and newsletters, Signs, each with a drawing;
+//     Email and newsletters, Signs, each with a drawing; later (b15) an
+//     Events and tickets tile, a whole row of its own;
 //   · security wording, not "never pooled"; the block named Private and
 //     secure by design;
 //   · How you start: Book a call is the booking link, and the third step is
@@ -68,31 +69,41 @@ test('security wording, not "pooled"; the block is Private and secure by design'
   assert.match(page, /<li class="opt"><a href="#data">Security<\/a><\/li>/);
 });
 
-test('What you can do: ten tiles, the four new ones each with a line and a drawing, laid out evenly', () => {
+test('What you can do: eleven tiles, the new ones each with a line and a drawing, laid out evenly', () => {
   const can = section('can');
   const tiles = [...can.matchAll(/<li class="tile (t\d+)">([\s\S]*?)<\/li>/g)].map((m) => ({ t: m[1], h: text(/<h3>([\s\S]*?)<\/h3>/.exec(m[2])?.[1] ?? '').replace(/\s*$/, ''), p: text(/<p>([\s\S]*?)<\/p>/.exec(m[2])?.[1] ?? ''), art: /<svg class="art"[^>]*aria-hidden="true"/.test(m[2]) }));
-  assert.deepEqual(tiles.map((x) => x.t), ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 't10']);
-  assert.deepEqual(tiles.slice(6).map((x) => x.h), ['Training', 'Media relations', 'Email and newsletters', 'Signs']);
+  assert.deepEqual(tiles.map((x) => x.t), ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 't10', 't11']);
+  assert.deepEqual(tiles.slice(6).map((x) => x.h), ['Training', 'Media relations', 'Email and newsletters', 'Signs', 'Events and tickets']);
   // Each line only what base.win does today (server/ext/learn, media,
-  // letters, abtests; the signs table and sign.place).
+  // letters, abtests; the signs table and sign.place; server/ext/gatherings:
+  // ticket kinds with seats_per for tables and sponsorships, a town hall's
+  // RSVP, seating.js, the door's scan, the evening-before reminder in
+  // schedule/tell.js, followup.js's thank-you, and paid tickets behind their
+  // own switch, which waits for the financial agent).
   assert.deepEqual(tiles.slice(6).map((x) => x.p), [
     'Build courses for volunteers, staff or the public from videos, documents and links, and see who has done each module.',
     'Keep your press list, send press releases to reporters and help volunteers write letters to the editor.',
     'Write a newsletter, test two subject lines and see who opened and clicked.',
     'Take sign requests at the door and track each sign from requested to installed.',
+    'Run galas and fundraisers with tickets and sponsor tables, or let people RSVP to a town hall. Seat your guests, scan tickets at the door from a phone, and send reminders and a thank-you after. Paid tickets stay off until your financial agent has OK\'d them.',
   ]);
+  // Paid tickets are described, never promised as lawful: no law named, no compliance claimed.
+  assert.doesNotMatch(tiles[10].p, /\b(?:complian|legal|law|LECFA|Election Act|CASL)/i);
   assert.ok(tiles.every((x) => x.art), 'a drawing on every tile, kept from screen readers');
-  // On a wide screen, six columns: each row adds up to six (4+2, 2+4, 3+3, 2+4, 4+2).
+  // On a wide screen, six columns: each row adds up to six (4+2, 2+4, 3+3, 2+4, 4+2),
+  // then Events across the whole row.
   const css = /<style>([\s\S]*?)<\/style>/.exec(page)[1];
   const span = {};
   for (const [, sel, n] of css.matchAll(/([.\w,]+)\{grid-column:span (\d)\}/g)) for (const c of sel.split(',')) span[c.slice(1)] = Number(n);
+  assert.match(css, /@media \(min-width:680px\)\{\.bento\{grid-template-columns:repeat\(2,1fr\)\}\.t11\{grid-column:1\/-1\}\}/);
+  span.t11 = 6;
   const rows = [];
   let row = 0;
   for (const { t } of tiles) { row += span[t]; if (row === 6) { rows.push(6); row = 0; } }
   assert.equal(row, 0, `the last row is full (${JSON.stringify(span)})`);
-  assert.equal(rows.length, 5);
-  // Two columns in the middle: ten tiles, five even rows.
-  assert.equal(tiles.length % 2, 0);
+  assert.equal(rows.length, 6);
+  // Two columns in the middle: ten tiles in five even rows, then Events across both.
+  assert.equal((tiles.length - 1) % 2, 0);
 });
 
 // ── Why base.win, second round of front-3: the owner asked for it to be "a
@@ -115,7 +126,7 @@ test('Why base.win: nine cards, each a big number, a drawing of its own and a mo
   assert.match(why, /<h2 id="why-h">Why base\.win<\/h2>/);
   const cards = whyCards();
   assert.deepEqual(cards.map((c) => c.h), [
-    '11 jobs, one place',
+    '12 jobs, one place',
     '0 bars needed at the door',
     '1 database, yours alone',
     '5 tabs for a new volunteer',
@@ -137,7 +148,7 @@ test('Why base.win: nine cards, each a big number, a drawing of its own and a mo
   const big = /<div class="big-art" aria-hidden="true">([\s\S]*?)<\/div>/.exec(why)?.[1] ?? '';
   assert.equal((big.match(/<svg\b/g) ?? []).length, 3, 'many, into, one');
   // Every number in the words is one of the numbers below, each pinned to its source.
-  const allowed = new Set(['11', '0', '1', '5', '17', '256', '2,900', '19', '0.99']);
+  const allowed = new Set(['12', '0', '1', '5', '17', '256', '2,900', '19', '0.99']);
   for (const n of text(why).match(/\d[\d,.]*\d|\d/g)) assert.ok(allowed.has(n), `a number on the page with no source: ${n}`);
   // Wide: three by three; middle: two by two; a phone: one by one.
   assert.match(page, /@media \(min-width:1040px\)\{\.why\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}\}/);
@@ -150,16 +161,16 @@ test('Why base.win: nine cards, each a big number, a drawing of its own and a mo
   assert.ok(page.indexOf('id="why"') > page.indexOf('id="can"') && page.indexOf('id="why"') < page.indexOf('id="data"'));
 });
 
-test('Why base.win: the 11 jobs are the 11 named in its card, each one on the tape or a tile', () => {
+test('Why base.win: the 12 jobs are the 12 named in its card, each one on the tape or a tile', () => {
   const c = card('jobs, one place');
-  assert.equal(c.num, '11');
+  assert.equal(c.num, '12');
   const list = /In base\.win, (.*) share one list\./.exec(c.p)?.[1] ?? '';
   const jobs = list.replace(/ and /, ', ').split(', ');
-  assert.deepEqual(jobs, ['people', 'doors', 'calls', 'texts', 'email', 'shifts', 'donations', 'website', 'training', 'media', 'signs']);
+  assert.deepEqual(jobs, ['people', 'doors', 'calls', 'texts', 'email', 'shifts', 'donations', 'website', 'training', 'media', 'signs', 'events']);
   assert.equal(jobs.length, Number(c.num));
   const tape = (/<div class="tape"[^>]*>([\s\S]*?)<\/div><\/div>/.exec(page)?.[1] ?? '').toLowerCase();
   for (const j of jobs) assert.match(tape, new RegExp(`<i></i>${j}<i></i>`), j);
-  // The large drawing shows the same eleven, separate and then in one window.
+  // The large drawing shows the same twelve, separate and then in one window.
   const big = /<div class="big-art"[\s\S]*?<\/div>/.exec(section('why'))[0];
   const many = /<svg class="many"[\s\S]*?<\/svg>/.exec(big)[0], one = /<svg class="one"[\s\S]*?<\/svg>/.exec(big)[0];
   const labels = (svg) => [...svg.matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map((m) => m[1].toLowerCase()).filter((l) => jobs.includes(l));
@@ -314,9 +325,17 @@ test('the footer’s pledge: a portion of profits to advancing democracy, before
   assert.ok(footer.indexOf('class="vow"') < footer.indexOf('class="made"'));
 });
 
-test('the tape names signs and media too', () => {
+test('the tape names signs, media and events too', () => {
   const tape = /<div class="tape"[^>]*>([\s\S]*?)<\/div><\/div>/.exec(page)?.[1] ?? '';
-  for (const w of ['Signs', 'Media', 'Training']) assert.match(tape, new RegExp(`<i></i>${w}<i></i>`));
+  for (const w of ['Signs', 'Media', 'Training', 'Events']) assert.match(tape, new RegExp(`<i></i>${w}<i></i>`));
+});
+
+// The Events tile and this answer say what server/ext/gatherings builds:
+// ticket.checkin is a field action in web/src/offline.js, so a check-in waits
+// on the phone with no signal.
+test('the door at an event works with no signal too, said in the phones answer', () => {
+  assert.match(faq('Does it work on phones, and without signal?'), /At an event, the door checks guests in the same way\.$/);
+  assert.match(readFileSync(`${ROOT}web/src/offline.js`, 'utf8'), /'ticket\.checkin', 'ticket\.checkin\.undo'/);
 });
 
 // ── The review of front-3: each line only as strong as the product ──
