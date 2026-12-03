@@ -330,12 +330,12 @@ test('the tape names signs, media and events too', () => {
   for (const w of ['Signs', 'Media', 'Training', 'Events']) assert.match(tape, new RegExp(`<i></i>${w}<i></i>`));
 });
 
-// The Events tile and this answer say what branch b15/events builds
-// (server/ext/gatherings; ticket.checkin a field action in web/src/offline.js,
-// so a check-in waits on the phone with no signal). This page goes out only
-// after that branch is on main.
+// The Events tile and this answer say what server/ext/gatherings builds:
+// ticket.checkin is a field action in web/src/offline.js, so a check-in waits
+// on the phone with no signal.
 test('the door at an event works with no signal too, said in the phones answer', () => {
   assert.match(faq('Does it work on phones, and without signal?'), /At an event, the door checks guests in the same way\.$/);
+  assert.match(readFileSync(`${ROOT}web/src/offline.js`, 'utf8'), /'ticket\.checkin', 'ticket\.checkin\.undo'/);
 });
 
 // ── The review of front-3: each line only as strong as the product ──
