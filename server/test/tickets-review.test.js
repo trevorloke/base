@@ -272,6 +272,41 @@ test('a refund that failed for good may be asked for again', async () => {
   assert.equal((await orderOf(a.o.id)).status, 'refunded');
 });
 
+test('asked again after Stripe said no for good: a new idempotency key, so not Stripe’s cached refusal; a retry of one attempt keeps its key', async () => {
+  const g = ok(await mgr.action('gathering.create', {
+    title: 'Second ask', type: 'gala', slug: 'second-ask', starts_at: soon(24 * 3), ends_at: soon(24 * 3 + 3), capacity: 20,
+  })).gathering;
+  ok(await mgr.action('gathering.publish', { id: g.id, on: true }));
+  const kind = ok(await treasurer.action('ticket.type.save', { gathering_id: g.id, name: 'Dinner', price_cents: 5000, fmv_cents: 2000, fmv_note: 'Caterer' })).type;
+  const a = await order(g, 'second.ask@example.org', { [kind.id]: 1 });
+  await fake.pay(a.co.session_id);
+  const p = await one('select * from stripe_payments where checkout_id = $1', [a.co.id]);
+  const asks = () => fake.calls.filter((c) => c.method === 'POST' && c.path === '/v1/refunds' && c.params?.metadata?.base_payment === p.id).map((c) => c.idem);
+  // An outage first (tried again under the same key), then a refusal for good.
+  fake.failRefunds(true);
+  try {
+    ok(await treasurer.action('ticket.order.refund', { order_id: a.o.id }));
+    await runDueJobs(db, { workspaceId: ws });
+    await db.query(`update jobs set run_at = now() where workspace_id = $1 and status = 'pending'`, [ws]);
+    fake.failRefunds('card_closed');
+    await jobs();
+  } finally {
+    fake.failRefunds(false);
+  }
+  let pay = await one('select * from stripe_payments where id = $1', [p.id]);
+  assert.equal(pay.status, 'refund_failed');
+  const first = asks();
+  assert.ok(first.length >= 2, `tried more than once (${first.length})`);
+  assert.equal(new Set(first).size, 1, 'every try of one attempt has the same key');
+  ok(await treasurer.action('ticket.order.refund', { order_id: a.o.id }));
+  await jobs();
+  pay = await one('select * from stripe_payments where id = $1', [p.id]);
+  assert.equal(pay.status, 'refunded', pay.refund_error || '');
+  assert.notEqual(asks().at(-1), first[0], 'the second ask has its own key');
+  assert.equal(fake.refunds.filter((r) => r.metadata?.base_payment === p.id).reduce((n, r) => n + r.amount, 0), 5000, 'refunded once');
+  assert.equal((await orderOf(a.o.id)).status, 'refunded');
+});
+
 test('who paid stays with money: History says booked, the list says cancelled for a refund', async () => {
   const staff = await member(mgr, 'staff', 'Sal Example');
   ok(await mgr.action('permission.member.set', { user_id: staff.id, grant: [], deny: ['money'] }));

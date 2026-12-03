@@ -53,6 +53,10 @@ const intentOf = async (p) => {
 };
 
 // Give back whatever of the payment hasn't gone back yet. → { id, total, pi }
+// The key names the payment, the amount and the attempt: a retry of the
+// same attempt is one refund; once Stripe has said no for good the attempt
+// moves on (failed, below), so asking again — the desk's "Refund this
+// order", or a won dispute — is a fresh request, not Stripe's cached no.
 export const refundWhole = async (p, { key = 'base-over-limit', why = 'over_contribution_limit' } = {}) => {
   const pi = await intentOf(p);
   if (!pi && !p.charge_id) throw new StripeError('Stripe gave no payment to refund against', { status: 400 });
@@ -63,7 +67,7 @@ export const refundWhole = async (p, { key = 'base-over-limit', why = 'over_cont
   const amount = Number(p.amount_cents) - already;
   if (amount <= 0) return { id: counted[0]?.id || null, total: already, pi };
   const refund = await stripeRequest('POST', '/refunds', {
-    idempotencyKey: `${key}-${p.id}-${amount}`,
+    idempotencyKey: `${key}-${p.id}-${amount}${Number(p.refund_attempt) > 0 ? `-a${Number(p.refund_attempt)}` : ''}`,
     params: { ...on, amount, reason: 'requested_by_customer', metadata: { base_payment: p.id, why } },
   });
   return { id: refund?.id || null, total: already + Number(refund?.amount ?? amount), pi };
@@ -158,7 +162,8 @@ export const settleOverLimit = async (db, wsId, paymentId, { last = false } = {}
         const r = await lock(tx, wsId, p.id);
         if (!r || r.status !== 'over_limit') return;
         await tx.query(
-          `update stripe_payments set refund_error = $3, status = case when $4 then 'refund_failed' else status end, updated_at = now()
+          `update stripe_payments set refund_error = $3, status = case when $4 then 'refund_failed' else status end,
+             refund_attempt = refund_attempt + case when $4 then 1 else 0 end, updated_at = now()
            where id = $1 and workspace_id = $2`,
           [p.id, wsId, why, final],
         );
@@ -255,7 +260,8 @@ export const settleRefund = async (db, wsId, paymentId, reason, { last = false }
         const r = await lock(tx, wsId, p.id);
         if (!r || r.refund_reason !== reason) return;
         await tx.query(
-          `update stripe_payments set refund_error = $3, status = case when $4 then 'refund_failed' else status end, updated_at = now()
+          `update stripe_payments set refund_error = $3, status = case when $4 then 'refund_failed' else status end,
+             refund_attempt = refund_attempt + case when $4 then 1 else 0 end, updated_at = now()
            where id = $1 and workspace_id = $2`,
           [p.id, wsId, why, final],
         );

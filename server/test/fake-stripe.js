@@ -36,7 +36,8 @@
 //   (send: false — the event, signed, to send later with send())
 //   expire(sessionId)                     the checkout left to expire
 //   send(type, object, { id })            any event (the same id twice = a repeat)
-//   failRefunds(code | false)             POST /v1/refunds fails (503, or a 4xx code)
+//   failRefunds(code | false)             POST /v1/refunds fails (503, or a 4xx code;
+//                                         a 4xx is replayed for that key after)
 //   endpoints(list)                       what GET /v1/webhook_endpoints lists
 //   calls · sessions · refunds · delivered   what happened
 import http from 'node:http';
@@ -72,6 +73,7 @@ export const startFakeStripe = async ({ port = 0, secret = process.env.STRIPE_WE
   const delivered = [];
   const idem = new Map();
   let refundsFail = false;
+  const refusedKeys = new Map(); // idempotency key → the refusal Stripe keeps for it
   let webhookEndpoints = [];
   let base = '';
 
@@ -310,11 +312,18 @@ a{display:inline-block;margin-top:16px;min-height:48px;line-height:48px;color:#6
           return json({ object: 'list', has_more: false, data: refunds.filter((r) => !pi || r.payment_intent === pi) });
         }
         if (req.method === 'POST' && url.pathname === '/v1/refunds') {
+          // As Stripe does: a key it answered replays that answer for a day,
+          // a refusal (4xx) included; an outage (503) isn't kept.
+          if (key && refusedKeys.has(key)) return json(refusedKeys.get(key), 400);
+          if (key && idem.has(key)) return json(idem.get(key));
           if (refundsFail) {
-            if (typeof refundsFail === 'string') return json({ error: { type: 'invalid_request_error', code: refundsFail, message: `Simulated: ${refundsFail}` } }, 400);
+            if (typeof refundsFail === 'string') {
+              const no = { error: { type: 'invalid_request_error', code: refundsFail, message: `Simulated: ${refundsFail}` } };
+              if (key) refusedKeys.set(key, no);
+              return json(no, 400);
+            }
             return json({ error: { type: 'api_error', message: 'Simulated outage' } }, 503);
           }
-          if (key && idem.has(key)) return json(idem.get(key));
           const refund = { id: next('re'), object: 'refund', status: 'succeeded', amount: Number(params.amount), payment_intent: params.payment_intent, metadata: params.metadata ?? {} };
           refunds.push(refund);
           if (key) idem.set(key, refund);
