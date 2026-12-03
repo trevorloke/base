@@ -300,10 +300,10 @@ staging below is true of the demo too, on its own service (`base-win-demo`).
   everywhere until `DEMO_SANDBOXES=on` is set on the demo's own service, on
   a database that started empty; the first lane is the lock and nothing a
   visitor sees. With it on, the server refuses to start if any email,
-  texting, payments, Google or map key is set, or if its database holds a
-  campaign that is not a visitor's sample. Once started it calls no outside
-  service at all. On a client's server and on staging the setting does
-  nothing. The tests: `node --test server/test/demo-lock.test.js
+  texting, payments, Google or map key is set (Google's map is the one
+  exception, below), or if its database holds a campaign that is not a
+  visitor's sample. Once started it calls no outside service but that map.
+  On a client's server and on staging the setting does nothing. The tests: `node --test server/test/demo-lock.test.js
   server/test/demo-guard.test.js server/test/demo-scope.test.js
   server/test/demo-caps.test.js server/test/demo-unchanged.test.js` (the
   last compares what a client's server and staging say about themselves
@@ -312,6 +312,24 @@ staging below is true of the demo too, on its own service (`base-win-demo`).
   of the smoke set because this mode never runs on staging. To try it:
   `BASE_ENV=demo DEMO_SANDBOXES=on BASE_BRAND=base BASE_DATA=memory npm
   start`; `/api/health` then says `"demo":{"sandboxes":true,"locked":true,…}`.
+- **The demo's map is Google's.** In that mode the demo takes exactly two
+  settings from the outside, together or not at all:
+  `GOOGLE_MAPS_SERVER_KEY` (a key with the Map Tiles API enabled) and
+  `GOOGLE_MAPS_TILES=on`. The Map then draws the map a client's server draws
+  (Google Map Tiles through base.win's own `/tiles`, signed in to a sample),
+  opening on Hybrid, with the sample's made-up people over it. One of the
+  two without the other stops the start in one line, and so does any other
+  key. The key stays on the server; address suggestions, address lookups,
+  translation, the file picker and Google sign-in stay off, and the server
+  still calls nothing else. A day's map is limited (in memory, the day in
+  UTC): `DEMO_MAP_TILES_PER_DAY` (10,000, everyone together),
+  `DEMO_MAP_TILES_PER_SAMPLE_DAY` (1,500) and `DEMO_MAP_SESSIONS_PER_DAY`
+  (20). Past them the tiles answer 503 until the next day and the Map shows
+  the sample's own streets on paper, which it always draws underneath.
+  `/api/health` then says `"map":"google"` under `demo` (`"sample"`
+  without the two settings), and nothing of the key. The tests: `node
+  --test server/test/demo-map.test.js` (with Google stood in for), and
+  `demo-lock`, `demo-guard` and `demo-web` above.
 - **A visitor's own sample.** With that mode on, `POST /api/demo/sandbox`
   with `{"kind":"political","place":"vancouver"}` (what "Open my sample"
   sends) makes a made-up campaign for that browser and signs it in as its

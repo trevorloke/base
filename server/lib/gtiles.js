@@ -21,6 +21,13 @@
 // on this in the field.
 // GOOGLE_MAPS_TILES_URL: a stand-in for Google (tests, local checks) — not for use.
 //
+// On the demo (lib/demoguard.js demoMapOn) the same map, with two things
+// more: its standard look is Hybrid, and every call to Google goes through
+// the demo's lock (mapTilesFetch), which lets through only Google's Map
+// Tiles API and only within the demo's daily map limits (lib/democaps.js).
+// The live check (probeTiles) asks Google nothing there: a visitor's Check
+// would be a session of its own each time.
+//
 // When Google refuses (a bad key, billing off, the API not enabled, quota
 // used up) its own words are kept (lib/googleerr.js) and no call goes to
 // Google for a minute (30 s after quota), whichever look was asked: every
@@ -28,6 +35,8 @@
 import { googleTrouble } from './googleerr.js';
 import { geoBox } from './org.js';
 import { count } from './gusage.js';
+import { demoMapOn, mapTilesFetch } from './demoguard.js';
+import './democaps.js'; // the demo's daily map limits, which the lock asks
 
 const API = (process.env.GOOGLE_MAPS_TILES_URL || 'https://tile.googleapis.com/v1').replace(/\/$/, '');
 export const TILE_PATH = '/tiles/{z}/{x}/{y}.png';
@@ -66,8 +75,8 @@ export const LOOKS = {
   // terrain needs the roadmap layer on top (Google's rule).
   terrain: { label: 'Terrain', session: { mapType: 'terrain', layerTypes: ['layerRoadmap'] } },
 };
-// The look asked for (?t=), or the campaign's standard one.
-const kindOf = (look) => (Object.hasOwn(LOOKS, look) ? look : mapType());
+// The look asked for (?t=), or the standard one.
+const kindOf = (look) => (Object.hasOwn(LOOKS, look) ? look : standardLook());
 const sessions = new Map(); // mapType → { token, expiresAt (ms) }
 const creating = new Map(); // mapType → the promise making its session
 
@@ -75,6 +84,9 @@ export const mapType = () => {
   const t = String(process.env.GOOGLE_MAPS_TILE_TYPE || '').trim();
   return MAP_TYPES.includes(t) ? t : 'roadmap';
 };
+// The look the map opens on: the campaign's map type; on the demo, Hybrid
+// (the sample's doors over the real place, its streets named).
+export const standardLook = () => (demoMapOn() ? 'hybrid' : mapType());
 
 // The last refusal, one per server (not per look): { at, until, code,
 // plain, said, step, status }. Cleared by the first good tile (that ends the
@@ -98,13 +110,13 @@ export const tilesHealth = () => ({ last: lastTrouble ? { ...lastTrouble } : nul
 
 const keyParam = () => encodeURIComponent(googleKey());
 const sessionBody = (type) => JSON.stringify({ ...LOOKS[type].session, language: 'en-CA', region: 'CA' });
-const createSession = (type, signal) => fetch(`${API}/createSession?key=${keyParam()}`, {
+const createSession = (type, signal) => mapTilesFetch(`${API}/createSession?key=${keyParam()}`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: sessionBody(type),
   signal,
 });
-const getTile = (z, x, y, token, signal) => fetch(`${API}/2dtiles/${z}/${x}/${y}?session=${encodeURIComponent(token)}&key=${keyParam()}`, { signal });
+const getTile = (z, x, y, token, signal) => mapTilesFetch(`${API}/2dtiles/${z}/${x}/${y}?session=${encodeURIComponent(token)}&key=${keyParam()}`, { signal });
 // Every call to Google has a time limit: a hung answer would hold the
 // phone's tile request open. A timeout is not a refusal (no pause).
 const SESSION_MS = 8000;
@@ -134,7 +146,7 @@ const getSession = async (type, fresh = false) => {
 // → { status, body: ArrayBuffer | null, type, cacheControl, retryAfter? }
 // for one tile, of one look (cacheControl: Google's own header, as sent).
 // While Google is refusing: 503 at once, with the seconds to wait.
-export const fetchTile = async (z, x, y, look = mapType()) => {
+export const fetchTile = async (z, x, y, look = standardLook()) => {
   const kind = kindOf(look);
   const wait = () => ({ status: 503, body: null, type: null, retryAfter: Math.max(1, Math.ceil(pausedFor() / 1000)) });
   if (pausedFor()) return wait();
@@ -189,6 +201,7 @@ const failed = (step, status, body) => {
   return { ok: false, step, code: t.code, plain: t.plain, said: t.said, fix: t.step };
 };
 const probeOnce = async () => {
+  if (demoMapOn()) return { ok: false, step: 'session', code: 'demo', plain: 'Not checked on the demo.', said: '', fix: null };
   if (!googleKey()) return { ok: false, step: 'session', code: 'no-key', plain: 'GOOGLE_MAPS_SERVER_KEY isn’t set.', said: '', fix: 'Recipe B step 6' };
   const signal = AbortSignal.timeout(PROBE_MS);
   try {
@@ -234,7 +247,7 @@ const credits = new Map(); // key → { at, text }
 const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const out05 = (v, up) => Number(((up ? Math.ceil : Math.floor)(v * 20) / 20).toFixed(2));
 // box: { zoom, north, south, east, west }, look: a map type → { text }
-export const creditFor = async (box, look = mapType()) => {
+export const creditFor = async (box, look = standardLook()) => {
   const kind = kindOf(look);
   const fallback = { text: attribution() };
   const z = Math.max(0, Math.min(MAX_ZOOM, Math.round(Number(box.zoom))));
@@ -247,7 +260,7 @@ export const creditFor = async (box, look = mapType()) => {
   if (!s || pausedFor() || Date.now() >= s.expiresAt) return fallback;
   try {
     const q = new URLSearchParams({ session: s.token, zoom: String(z), north: String(b.north), south: String(b.south), east: String(b.east), west: String(b.west) });
-    const res = await fetch(`${VIEWPORT}?${q}&key=${keyParam()}`, { signal: AbortSignal.timeout(4000) });
+    const res = await mapTilesFetch(`${VIEWPORT}?${q}&key=${keyParam()}`, { signal: AbortSignal.timeout(4000) });
     if (!res.ok) return fallback;
     const said = String((await res.json())?.copyright || '').trim().slice(0, 300);
     if (!said) return fallback;

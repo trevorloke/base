@@ -40,7 +40,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { bothNames } from './shared/old-names.js';
-import { DEMO_KEYS } from './server/lib/demoguard.js';
+import { DEMO_KEYS, DEMO_MAP_KEYS } from './server/lib/demoguard.js';
 
 const PORT = Number(process.env.PORT) || 5730;
 const SHOTS = process.env.SHOTS || '/tmp/base-win-demo-web';
@@ -65,7 +65,7 @@ const DEMO = {
 };
 const base = { ...process.env, BASE_DATA: 'memory', BASE_JOBS: 'off', GEOCODE_ON_SAVE: 'off' };
 for (const k of ['BASE_ENV', 'DEMO_SANDBOXES', 'DEMO_POOL', 'DEMO_SAMPLE_PEOPLE', 'DEMO_STATS_KEY', 'DEMO_EGRESS', 'BASE_OPEN_SIGNUP', 'BASE_SAMPLE', 'BASE_SAMPLE_RESET', 'BASE_DEMO_EMAIL', 'BASE_PUBLIC_URL', 'BASE_PATH', 'DATABASE_URL', 'RENDER',
-  'NODE_ENV', 'BASE_CLOCK_SHIFT_MS', 'BASE_E2E', 'LADDER_WEBHOOK_API_BASE', 'DEMO_MAKES_PER_ADDRESS_HOUR', 'DEMO_MAKES_PER_ADDRESS_DAY', ...DEMO_KEYS].flatMap(bothNames)) delete base[k];
+  'NODE_ENV', 'BASE_CLOCK_SHIFT_MS', 'BASE_E2E', 'LADDER_WEBHOOK_API_BASE', 'DEMO_MAKES_PER_ADDRESS_HOUR', 'DEMO_MAKES_PER_ADDRESS_DAY', ...DEMO_KEYS, ...DEMO_MAP_KEYS].flatMap(bothNames)) delete base[k];
 
 let server = null;
 const start = () => new Promise((resolve, reject) => {
