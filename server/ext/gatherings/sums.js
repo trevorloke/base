@@ -34,4 +34,17 @@ export const ticketMoney = (lines) => {
 };
 
 // "$1,250" or "$12.50", as the desk and the email say it.
-export const dollars = (c) => `$${(Number(c) / 100).toLocaleString('en-CA', { minimumFractionDigits: Number(c) % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+// Written out by hand (no locale literal): the amounts read the same on
+// every page.
+const grouped = (n) => {
+  const s = String(n);
+  const out = [];
+  for (let i = s.length; i > 0; i -= 3) out.unshift(s.slice(Math.max(0, i - 3), i));
+  return out.join(',');
+};
+export const dollars = (c) => {
+  const n = Math.round(Number(c) || 0);
+  const a = Math.abs(n);
+  const cents = a % 100;
+  return `${n < 0 ? '-' : ''}$${grouped(Math.floor(a / 100))}${cents ? `.${String(cents).padStart(2, '0')}` : ''}`;
+};

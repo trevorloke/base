@@ -246,7 +246,7 @@ export default {
   'events.paid.label': 'Sell paid tickets on event pages',
   'events.paid.hint': 'Off until a manager turns it on, and only after your financial agent has OK’d it. Part of a ticket’s price above its fair market value is a contribution, with the same limit and records as a donation.',
   'events.paid.operator': 'Only the campaign’s own managers turn this on.',
-  'events.paid.blocked.events_off': 'Turn Events on first.',
+  'events.paid.blocked.events-off': 'Turn Events on first.',
   'events.paid.blocked.payments': 'Online payments aren’t set up yet (Settings → Services).',
   'events.paid.blocked.declaration': 'Waiting for the financial agent to confirm the buyer’s declaration. Nothing to do here yet.',
   'events.paid.price': 'Price per ticket ($)',

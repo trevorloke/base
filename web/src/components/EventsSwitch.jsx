@@ -80,7 +80,7 @@ function PaidSwitch({ me, sw }) {
           </label>
           <p id={hintId} className="muted op-hint">
             {t('events.paid.hint')}
-            {blocked && <> <strong data-testid="events-paid-blocked">{t(`events.paid.blocked.${blocked}`)}</strong></>}
+            {blocked && <> <strong data-testid="events-paid-blocked">{t(`events.paid.blocked.${blocked.replace(/_/g, '-')}`)}</strong></>}
           </p>
           {error && <p className="error" role="alert">{error}</p>}
         </>
