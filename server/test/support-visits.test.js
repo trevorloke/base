@@ -70,6 +70,9 @@ const withCampaign = async () => {
   const mgr = new Client();
   assert.equal((await mgr.signup({ name: 'Morgan Example', email: 'morgan@example.org' })).status, 201);
   delete process.env.BASE_OPEN_SIGNUP;
+  // New production campaigns require two-step sign-in (lib/setup.js); these
+  // tests are about visits, so the campaign starts without it.
+  await db.query(`update workspaces set settings = settings - 'twoStepRequired'`);
   mails.length = 0;
   return mgr;
 };
