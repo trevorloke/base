@@ -378,10 +378,28 @@ const readBody = async (c) => {
 // minutes, so no one person or address can hold an event's room while
 // nobody pays. At most HELD_PER_BUYER live held orders per buyer per event
 // (counted in the database), and HELD_PER_IP paid orders per address per
-// event in the last 45 minutes (counted here, per server).
+// event in the last 45 minutes (counted here, per server). And however
+// they're split into orders, at most HELD_SEATS seats held at once by one
+// buyer (in the database), or from one address in the last 45 minutes
+// (here) — a table counts its seats.
 const HELD_PER_BUYER = 2;
 const HELD_PER_IP = 4;
-const heldFrom = makeLimiter({ windowMs: 45 * 60_000, max: HELD_PER_IP });
+const HELD_SEATS = 20;
+const HOLD_MS = 45 * 60_000;
+const heldFrom = makeLimiter({ windowMs: HOLD_MS, max: HELD_PER_IP });
+const seatsFrom = new Map(); // `${ws}:${event}:${ip}` → [{ at, n }]
+const seatsFromCount = (key) => {
+  const now = Date.now();
+  const kept = (seatsFrom.get(key) || []).filter((x) => now - x.at < HOLD_MS);
+  if (kept.length) seatsFrom.set(key, kept); else seatsFrom.delete(key);
+  return kept.reduce((n, x) => n + x.n, 0);
+};
+const seatsFromAdd = (key, n) => {
+  const now = Date.now();
+  if (seatsFrom.size > 10_000) for (const k of [...seatsFrom.keys()]) seatsFromCount(k);
+  seatsFrom.set(key, [...(seatsFrom.get(key) || []).filter((x) => now - x.at < HOLD_MS), { at: now, n }]);
+};
+const seatsOfLines = (lines) => lines.reduce((n, l) => n + Number(l.units) * Math.max(1, Number(l.type.seats_per) || 1), 0);
 
 // Per address: 20 a minute (SITE_FORMS_PER_MINUTE), so a crowd on one
 // network (a rally's wifi, a phone carrier) still gets through.
@@ -898,6 +916,14 @@ const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = 
     )).rows[0].n);
     if (held >= HELD_PER_BUYER) throw new FormError('email', GW.heldAlready, 409);
     if (ip && heldFrom.count(`${ws.id}:${booking.g.id}:${ip}`) >= HELD_PER_IP) throw new FormError('form', GW.heldHere, 429);
+    const seats = seatsOfLines(booking.lines);
+    const seatsHeldBy = Number((await tx.query(
+      `select count(*)::int as n from tickets t join ticket_orders o on o.id = t.order_id and o.workspace_id = t.workspace_id
+        where t.workspace_id = $1 and t.gathering_id = $2 and o.person_id = $3 and o.status = 'held' and o.held_until > now() and t.status = 'held'`,
+      [ws.id, booking.g.id, person.id],
+    )).rows[0].n);
+    if (seatsHeldBy + seats > HELD_SEATS) throw new FormError('email', GW.heldMany(HELD_SEATS), 409);
+    if (ip && seatsFromCount(`${ws.id}:${booking.g.id}:${ip}`) + seats > HELD_SEATS) throw new FormError('form', GW.heldHere, 429);
     let made;
     try {
       made = await orderCheckout(tx, sys, emit, {
@@ -912,7 +938,7 @@ const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = 
       throw e;
     }
     await tx.query('update site_actions set checkout_id = $3 where id = $1 and workspace_id = $2', [id, ws.id, made.checkoutId]);
-    if (ip) heldFrom(`${ws.id}:${booking.g.id}:${ip}`);
+    if (ip) { heldFrom(`${ws.id}:${booking.g.id}:${ip}`); seatsFromAdd(`${ws.id}:${booking.g.id}:${ip}`, seats); }
     return { checkout: { actionId: id, checkoutId: made.checkoutId } };
   }
 

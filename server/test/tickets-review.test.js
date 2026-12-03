@@ -377,6 +377,32 @@ test('held places are capped: per buyer, and per address, for an event', async (
   assert.equal((await buy(g, 'from.elsewhere@example.org', { [kind.id]: 1 }, {}, '203.0.113.78')).status, 200, 'another address is fine');
 });
 
+test('held seats are capped too: 20 at once per buyer, and per address, however they are split into orders', async () => {
+  const g = ok(await mgr.action('gathering.create', {
+    title: 'Seat cap night', type: 'gala', slug: 'seat-cap-night', starts_at: soon(24 * 2), ends_at: soon(24 * 2 + 3), capacity: 500,
+  })).gathering;
+  ok(await mgr.action('gathering.publish', { id: g.id, on: true }));
+  const kind = ok(await treasurer.action('ticket.type.save', { gathering_id: g.id, name: 'Dinner', price_cents: 5000, fmv_cents: 4900, fmv_note: 'Caterer', max_per_order: 50 })).type;
+  const table = ok(await treasurer.action('ticket.type.save', { gathering_id: g.id, name: 'Table', price_cents: 40000, fmv_cents: 39500, fmv_note: 'Caterer', seats_per: 8, max_per_order: 5 })).type;
+  // One order over the cap.
+  const big = await buy(g, 'big.holder@example.org', { [kind.id]: 21 }, {}, '198.51.100.1');
+  assert.equal(big.status, 409, JSON.stringify(big.json));
+  assert.equal(big.json.field, 'email');
+  assert.match(big.json.error, /places/);
+  assert.doesNotMatch(big.json.error, /ticket/i);
+  // Two orders that together go over it: a table counts its seats.
+  const t2 = await buy(g, 'two.orders@example.org', { [table.id]: 2 }, {}, '198.51.100.2');
+  assert.equal(t2.status, 200, JSON.stringify(t2.json));
+  const more = await buy(g, 'two.orders@example.org', { [kind.id]: 5 }, {}, '198.51.100.3');
+  assert.equal(more.status, 409, 'two tables (16 seats) and 5 more is 21');
+  assert.equal((await buy(g, 'two.orders@example.org', { [kind.id]: 4 }, {}, '198.51.100.4')).status, 200, '20 is fine');
+  // One address, several buyers.
+  const ip = '198.51.100.9';
+  assert.equal((await buy(g, 'here.one@example.org', { [kind.id]: 15 }, {}, ip)).status, 200);
+  assert.equal((await buy(g, 'here.two@example.org', { [kind.id]: 6 }, {}, ip)).status, 429);
+  assert.equal((await buy(g, 'here.three@example.org', { [kind.id]: 5 }, {}, ip)).status, 200, 'up to 20 from one address');
+});
+
 test('a payment recorded by the desk can email the buyer their places', async () => {
   const g = ok(await mgr.action('gathering.create', {
     title: 'Cheque night', type: 'gala', slug: 'cheque-night', starts_at: soon(24 * 2), ends_at: soon(24 * 2 + 3), capacity: 40,
