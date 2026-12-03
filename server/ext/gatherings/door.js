@@ -275,7 +275,7 @@ const answerFor = async (tx, ctx, k, g) => {
   return { ...base, in: true, at: iso(k.at), count };
 };
 
-const checkin = async (tx, ctx, emit, g, t, { clientId: cid, clientAt, walkIn = false }) => {
+export const checkin = async (tx, ctx, emit, g, t, { clientId: cid, clientAt, walkIn = false }) => {
   const ws = ctx.workspaceId;
   const at = tappedAt(clientAt);
   const id = newId();

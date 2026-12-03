@@ -49,6 +49,8 @@ import { offerOf, claimFree, giveUp } from '../gatherings/waitlist.js';
 import { claimCheckout } from '../gatherings/money.js';
 import { openCheckout } from './payments.js';
 import { runJobsSoon } from '../../lib/jobs.js';
+import { hostByCode, hostList } from '../gatherings/hosts.js';
+import { checkin } from '../gatherings/door.js';
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,58})[a-z0-9]$/;
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -367,6 +369,79 @@ export const eventPages = (app, { route, draw, notFound }) => {
     const body = icsCalendar({ name: site.ws.name, events: [entry] });
     ownHeaders(c);
     return c.body(body, 200, { ...calendarHeaders(`${g.slug || 'event'}.ics`, site.mirror), 'Cache-Control': 'no-store' });
+  });
+
+  // ── A house party's host (Part D, gatherings/hosts.js) ──
+  // /h/<code>: their own party's guest list — names, places, arrived — and
+  // nothing else: add a guest, give up a guest's free places, check one in.
+  const hostPage = async (c, site, code, found, done = null, error = null) => {
+    const { g } = found;
+    const tz = tzOf(site.ws);
+    const list = await hostList(site.db, site.ws.id, g.id);
+    const places = list.reduce((n, o) => n + o.places.length, 0);
+    const arrived = list.reduce((n, o) => n + o.places.filter((p) => p.in).length, 0);
+    const ev = {
+      view: 'host',
+      g: factsOf(g, { tz, booked: true, pageUrl: null, icsUrl: null }),
+      host: {
+        action: `${site.root}/h/${code}`, list, places, arrived, done, error,
+        room: g.capacity ? Math.max(0, g.capacity - await seatsHeld(site.db, site.ws.id, g.id)) : null,
+        open: !g.cancelled_at && ms(g.ends_at || g.starts_at) > Date.now() - 12 * 3600000,
+      },
+    };
+    return draw(c, site, { kind: 'event', event: ev, key: null, own: true });
+  };
+  app.get(route('/h/:code'), async (c, next) => {
+    const site = await live(c);
+    if (!site) return next();
+    ownHeaders(c);
+    const code = c.req.param('code');
+    const found = await hostByCode(site.db, site.ws.id, code);
+    if (!found) return draw(c, site, { kind: 'event', event: { view: 'gone' }, key: null, own: true, status: 404 });
+    const done = ['added', 'cancelled', 'in'].includes(c.req.query('done')) ? c.req.query('done') : null;
+    return hostPage(c, site, code, found, done);
+  });
+  app.post(route('/h/:code'), async (c, next) => {
+    const site = await live(c);
+    if (!site) return next();
+    if (c.req.header('sec-fetch-site') === 'cross-site') return c.text('forms are sent from the site itself', 403);
+    ownHeaders(c);
+    const code = c.req.param('code');
+    const found = await hostByCode(site.db, site.ws.id, code);
+    if (!found) return draw(c, site, { kind: 'event', event: { view: 'gone' }, key: null, own: true, status: 404 });
+    const { g } = found;
+    const ws = site.ws.id;
+    const body = await c.req.parseBody().catch(() => ({}));
+    const what = String(body.do || '');
+    const ctx = { workspaceId: ws, workspace: site.ws, user: null, role: null, perms: null };
+    let done = null;
+    try {
+      await runAction(site.db, { workspaceId: ws, actorId: null, action: `gathering.host.${what === 'add' ? 'add' : what === 'in' ? 'checkin' : 'cancel'}` }, async (tx, emit0) => {
+        const emit = (type, id, op, payload = {}) => emit0(type, id, op, { ...payload, by: 'host' });
+        if (what === 'add') {
+          const name = String(body.name || '').trim().replace(/\s+/g, ' ').slice(0, 200);
+          const units = Math.max(1, Math.min(10, Number.parseInt(String(body.places || '1'), 10) || 1));
+          if (!name) throw Object.assign(new Error(siteWords()['event.host.needName']), { status: 400 });
+          await gatheringActions['ticket.order.free'].handler(tx, ctx, { gathering_id: g.id, units, name, attendees: [] }, emit);
+          done = 'added';
+        } else if (what === 'cancel' && UUID_SHAPE.test(String(body.order || ''))) {
+          const o = (await tx.query('select id, total_cents from ticket_orders where id = $1 and workspace_id = $2 and gathering_id = $3', [String(body.order), ws, g.id])).rows[0];
+          if (!o || Number(o.total_cents) > 0) return;
+          await gatheringActions['ticket.order.cancel'].handler(tx, ctx, { order_id: o.id }, emit);
+          done = 'cancelled';
+        } else if (what === 'in' && UUID_SHAPE.test(String(body.ticket || ''))) {
+          const t = (await tx.query('select id, status, gathering_id from tickets where id = $1 and workspace_id = $2 and gathering_id = $3 for update', [String(body.ticket), ws, g.id])).rows[0];
+          if (!t || t.status !== 'issued') return;
+          await checkin(tx, ctx, emit, g, t, { clientId: null, clientAt: null });
+          done = 'in';
+        }
+      });
+    } catch (e) {
+      if (!(e.status >= 400 && e.status < 500)) throw e;
+      return hostPage(c, site, code, found, null, e.message);
+    }
+    if (done) cacheClear(ws);
+    return c.redirect(`${site.root}/h/${code}${done ? `?done=${done}` : ''}`, 303);
   });
 
   // The buyer's page.

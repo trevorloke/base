@@ -6,7 +6,9 @@
 // every QR is an inline SVG drawn on the server.
 //
 // ev (from the server):
-//   view    'page' | 'tickets' | 'order' | 'ticket' | 'claim' | 'gone'
+//   view    'page' | 'tickets' | 'order' | 'ticket' | 'claim' | 'host' | 'gone'
+//   host    { action, list: [{ order_id, name, free, places: [{ id, name, in }] }],
+//             places, arrived, room, open, done, error } (a house party's host)
 //   g       { title, slug, summary, description, date, time, where, map,
 //             placeLater, online, onlineUrl, cancelled, over, full,
 //             types: [{ id, name, perks, left, soldOut, state, max, seats,
@@ -305,6 +307,50 @@ function ClaimPage({ rc, ev }) {
   <//>`;
 }
 
+// A house party's host (/h/<code>): their own guest list.
+function HostPage({ rc, ev }) {
+  const g = obj(ev.g);
+  const h = obj(ev.host);
+  const list = arr(h.list);
+  return html`<${Fragment}>
+    <${PageHead} title=${str(g.title)} eyebrow=${rc.w('event.host.title')} />
+    <section className="section tone-paper ev" aria-label=${rc.w('event.host.title')}>
+      <div className="container narrow stack stack--lg">
+        ${h.done ? html`<p className="rsvp-done rsvp-done--page" role="status">${rc.w(h.done === 'added' ? 'event.host.added' : h.done === 'in' ? 'event.host.checkedIn' : 'event.host.cancelled')}</p>` : null}
+        ${h.error ? html`<p className="form-alert" role="alert">${h.error}</p>` : null}
+        ${g.cancelled ? html`<div className="notice" role="note"><p className="notice-title">${rc.w('event.cancelled')}</p></div>` : null}
+        <${Facts} rc=${rc} g=${g} />
+        <p>${rc.w('event.host.count', { places: h.places || 0, arrived: h.arrived || 0 })}${h.room != null ? ` · ${rc.w('event.host.room', { count: h.room })}` : ''}</p>
+        ${list.length ? html`<ul className="ev-seats ev-host">${list.map((o) => html`<li key=${o.order_id} className="ev-seat">
+          <div className="ev-seat-head"><p className="ev-seat-name">${o.name}</p><p className="ev-seat-state">${o.places.length}</p></div>
+          <ul className="ev-host-places">${arr(o.places).map((p) => html`<li key=${p.id}>
+            <span>${p.name}</span>
+            ${p.in ? html`<span className="ev-seat-state">${rc.w('event.host.in')}</span>` : h.open ? html`<form method="post" action=${h.action} className="ev-inline">
+              <input type="hidden" name="do" value="in" /><input type="hidden" name="ticket" value=${p.id} />
+              <button type="submit" className="btn btn--outline btn--sm">${rc.w('event.host.checkIn')}</button>
+            </form>` : null}
+          </li>`)}</ul>
+          ${!h.open ? null : o.free ? html`<details className="ev-more">
+            <summary className="btn btn--outline">${rc.w('event.host.cancel')}</summary>
+            <form method="post" action=${h.action}>
+              <input type="hidden" name="do" value="cancel" /><input type="hidden" name="order" value=${o.order_id} />
+              <button type="submit" className="btn btn--primary">${rc.w('event.host.cancelSure')}</button>
+            </form>
+          </details>` : html`<p className="field-hint">${rc.w('event.host.paid')}</p>`}
+        </li>`)}</ul>` : html`<p>${rc.w('event.host.none')}</p>`}
+        ${h.open ? html`<form method="post" action=${h.action} className="stack ev-form">
+          <p className="notice-title">${rc.w('event.host.add')}</p>
+          <input type="hidden" name="do" value="add" />
+          <${TextField} id="host-name" name="name" label=${rc.w('event.host.name')} required max=${200} />
+          <${SelectField} id="host-places" name="places" label=${rc.w('event.host.places')} value="1" options=${options(1, 10)} />
+          <button type="submit" className="btn btn--primary btn--block">${rc.w('event.host.addIt')}</button>
+        </form>` : null}
+        <p className="field-hint">${rc.w('event.host.private')}</p>
+      </div>
+    </section>
+  <//>`;
+}
+
 function GonePage({ rc }) {
   return html`<${PageHead} title=${rc.w('event.linkGone')} lede=${rc.w('event.linkGoneLede')} />`;
 }
@@ -315,6 +361,7 @@ export function EventView({ rc, ev }) {
   if (e.view === 'ticket') return html`<${TicketPage} rc=${rc} ev=${e} />`;
   if (e.view === 'gone') return html`<${GonePage} rc=${rc} />`;
   if (e.view === 'claim') return html`<${ClaimPage} rc=${rc} ev=${e} />`;
+  if (e.view === 'host') return html`<${HostPage} rc=${rc} ev=${e} />`;
   return html`<${EventPage} rc=${rc} ev=${e} />`;
 }
 
@@ -322,9 +369,9 @@ export function EventView({ rc, ev }) {
 export function eventHead(rc, ev) {
   const e = obj(ev);
   const g = obj(e.g);
-  const own = e.view === 'order' || e.view === 'ticket' || e.view === 'gone' || e.view === 'claim';
+  const own = ['order', 'ticket', 'gone', 'claim', 'host'].includes(e.view);
   return {
-    title: e.view === 'gone' ? rc.w('event.linkGone') : e.view === 'claim' ? `${rc.w('event.wait.offerTitle')} · ${str(g.title)}` : own ? `${rc.w(e.view === 'order' ? 'event.yourPlaces' : 'event.onePlace')} · ${str(g.title)}` : str(g.title),
+    title: e.view === 'gone' ? rc.w('event.linkGone') : e.view === 'claim' ? `${rc.w('event.wait.offerTitle')} · ${str(g.title)}` : e.view === 'host' ? `${rc.w('event.host.title')} · ${str(g.title)}` : own ? `${rc.w(e.view === 'order' ? 'event.yourPlaces' : 'event.onePlace')} · ${str(g.title)}` : str(g.title),
     description: own ? '' : str(g.summary).trim(),
     own,
     ld: own || !e.ld ? null : e.ld,

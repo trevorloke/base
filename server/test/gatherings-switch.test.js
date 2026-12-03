@@ -68,6 +68,8 @@ const inputFor = (name, id) => ({
   'ticket.promo.stop': { id },
   'ticket.addon.save': { gathering_id: id, name: 'Parking' },
   'ticket.addon.stop': { id },
+  'gathering.host.set': { gathering_id: id, person_id: null },
+  'gathering.host.send': { gathering_id: id },
 }[name]);
 
 test('off by default: every route and action is not found, for a manager too; the switch reads off', async () => {

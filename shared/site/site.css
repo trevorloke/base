@@ -3033,6 +3033,14 @@ select.input {
 .ev-one { justify-items: center; text-align: center; }
 .ev-one .ev-qr { width: min(300px, 80vw); margin: 0 auto; }
 .ev-one .ev-facts { text-align: left; }
+.ev-table { margin: 0; font-size: 1.15em; }
+.ev-extras { border: 0; margin: 0; padding: 0; min-width: 0; }
+.ev-extras legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
+.ev-wait { margin-top: 16px; }
+.ev-host-places { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; width: 100%; }
+.ev-host-places li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.ev-host .ev-inline { margin: 0; }
+.ev-host .ev-inline .btn { min-height: 44px; }
 
 /* ── Languages (TR): Gurmukhi type, Chinese type, the switch ──────────────
    Noto Sans Gurmukhi (SIL OFL, fonts/noto-gurmukhi-OFL.txt) joins every
