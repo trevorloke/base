@@ -288,14 +288,10 @@ api.get('/gatherings/:id/dashboard', async (c) => {
     checkins: ins, waiting,
   };
   if (seesMoney(ctx.role, ctx.perms)) {
-    const m = (await db.query(
-      `select coalesce(sum(total_cents) filter (where status in ('paid', 'partly_refunded')), 0)::bigint as taken,
-              coalesce(sum(fmv_cents) filter (where status in ('paid', 'partly_refunded')), 0)::bigint as fmv,
-              coalesce(sum(contribution_cents) filter (where status in ('paid', 'partly_refunded')), 0)::bigint as contribution,
-              coalesce(sum(total_cents) filter (where status = 'refunded'), 0)::bigint as refunded
-         from ticket_orders where workspace_id = $1 and gathering_id = $2`, [ws, id],
-    )).rows[0];
-    out.money = { taken_cents: Number(m.taken), fmv_cents: Number(m.fmv), contribution_cents: Number(m.contribution), refunded_cents: Number(m.refunded) };
+    // As the money tab counts (moneyTotals): what was collected, and only
+    // the contributions logged as gifts that still stand.
+    const m = moneyTotals(await contributionRows(db, ws, id));
+    out.money = { taken_cents: m.gross_cents, fmv_cents: m.fmv_cents, contribution_cents: m.contribution_cents, refunded_cents: m.refunded_cents };
     out.kinds = out.kinds.map((k, i) => ({ ...k, cents: Number(kinds[i].cents) }));
   }
   return c.json(out);
@@ -327,26 +323,30 @@ const grossOf = (r) => (r.collected_cents != null ? Number(r.collected_cents) : 
 const ORDER_WORDS = { paid: 'Paid', refunded: 'Refunded', partly_refunded: 'Partly refunded', over_limit: 'Over the limit — refunded', cancelled: 'Cancelled', released: 'Let go', held: 'Paying now' };
 const METHOD_WORDS = { card: 'Card', cheque: 'Cheque', etransfer: 'E-transfer', cash: 'Cash' };
 
+// The money tab's totals, and the dashboard's (one way of counting).
+const moneyTotals = (rows) => {
+  const sum = (list, f) => list.reduce((n, r) => n + (Number(f(r)) || 0), 0);
+  const live = rows.filter((r) => ['paid', 'partly_refunded'].includes(r.status));
+  return {
+    // Money received (what Stripe took, for a card order); contributions
+    // only as gifts were logged.
+    gross_cents: sum(live, grossOf),
+    contribution_cents: sum(live, (r) => r.gift_cents),
+    fmv_cents: sum(live, (r) => r.fmv_cents),
+    refunded_cents: sum(rows, (r) => r.refunded_cents),
+    over_limit: rows.filter((r) => r.status === 'over_limit').length,
+    elsewhere_cents: sum(live.filter((r) => r.method !== 'card'), (r) => r.total_cents),
+    receipts: rows.filter((r) => r.receipt).length,
+  };
+};
+
 api.get('/gatherings/:id/money', async (c) => {
   const { g, ctx, error } = await moneyGate(c);
   if (error) return error;
   const rows = await contributionRows(c.get('db'), ctx.workspaceId, g.id);
-  const kept = (r) => ['paid', 'partly_refunded'].includes(r.status);
-  const sum = (list, f) => list.reduce((n, r) => n + (Number(f(r)) || 0), 0);
-  const live = rows.filter(kept);
   return c.json({
     slate: g.slate || null,
-    totals: {
-      // Money received (what Stripe took, for a card order); contributions
-      // only as gifts were logged.
-      gross_cents: sum(live, grossOf),
-      contribution_cents: sum(live, (r) => r.gift_cents),
-      fmv_cents: sum(live, (r) => r.fmv_cents),
-      refunded_cents: sum(rows, (r) => r.refunded_cents),
-      over_limit: rows.filter((r) => r.status === 'over_limit').length,
-      elsewhere_cents: sum(live.filter((r) => r.method !== 'card'), (r) => r.total_cents),
-      receipts: rows.filter((r) => r.receipt).length,
-    },
+    totals: moneyTotals(rows),
     orders: rows.map((r) => ({
       id: r.id, paid_on: r.paid_on, buyer: r.buyer || null, status: r.status, status_words: ORDER_WORDS[r.status] || r.status,
       method: r.method, method_words: METHOD_WORDS[r.method] || r.method, tickets: r.tickets,

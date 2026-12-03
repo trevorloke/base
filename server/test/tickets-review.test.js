@@ -198,6 +198,38 @@ test('the money tab and contributions.csv count only contributions logged as gif
   assert.match(line, /40\.00,Amount differs/);
 });
 
+test('the dashboard’s money counts as the money tab does: gifts logged, money collected — not a no-donor payment or a gift voided since', async () => {
+  const g = ok(await mgr.action('gathering.create', {
+    title: 'Tally night', type: 'gala', slug: 'tally-night', starts_at: soon(24 * 6), ends_at: soon(24 * 6 + 3), capacity: 20,
+  })).gathering;
+  ok(await mgr.action('gathering.publish', { id: g.id, on: true }));
+  const kind = ok(await treasurer.action('ticket.type.save', { gathering_id: g.id, name: 'Dinner', price_cents: 5000, fmv_cents: 2000, fmv_note: 'Caterer' })).type;
+  const good = await order(g, 'tally.good@example.org', { [kind.id]: 1 });
+  await fake.pay(good.co.session_id);
+  // The buyer gone before the payment landed: no donor, no gift.
+  const lost = await order(g, 'tally.lost@example.org', { [kind.id]: 1 });
+  await db.query('update persons set deleted_at = now() where id = $1', [lost.o.person_id]);
+  assert.equal((await fake.pay(lost.co.session_id))[0].body.result, 'no_donor');
+  // Its gift voided after the order.
+  const voided = await order(g, 'tally.void@example.org', { [kind.id]: 1 });
+  await fake.pay(voided.co.session_id);
+  const vo = await orderOf(voided.o.id);
+  assert.ok(vo.gift_id);
+  await db.query('update gifts set deleted_at = now() where id = $1', [vo.gift_id]);
+  // Less collected than the order said.
+  const odd = await order(g, 'tally.odd@example.org', { [kind.id]: 1 });
+  await fake.send('checkout.session.completed', { ...fake.complete(odd.co.session_id), amount_total: 4000 });
+
+  const m = ok(await treasurer.get(`/api/gatherings/${g.id}/money`)).totals;
+  const d = ok(await treasurer.get(`/api/gatherings/${g.id}/dashboard`)).money;
+  assert.equal(m.contribution_cents, 3000, 'the money tab: only the one gift still logged');
+  assert.equal(d.contribution_cents, m.contribution_cents, 'the dashboard: the same');
+  assert.equal(d.taken_cents, m.gross_cents, 'taken is what was collected');
+  assert.equal(d.taken_cents, 5000 * 3 + 4000);
+  assert.equal(d.fmv_cents, m.fmv_cents);
+  assert.equal(d.refunded_cents, m.refunded_cents);
+});
+
 test('refunds of money already taken work with the paid switch off', async () => {
   const g = ok(await mgr.action('gathering.create', {
     title: 'Off night', type: 'gala', slug: 'off-night', starts_at: soon(24 * 5), ends_at: soon(24 * 5 + 3), capacity: 20,
