@@ -304,17 +304,21 @@ staging below is true of the demo too, on its own service (`base-win-demo`).
   the first lane is the lock and nothing a visitor sees. With it on, the
   server refuses to start if any email, texting, payments, Google or map
   key is set (Google's map is the one exception, below), or if its
-  database holds a campaign that is not a visitor's sample. Switched on
-  from today's demo, the shared sample (known by the record the sample's
-  own start writes, that record naming the demo as the environment that
-  last started it, its manager the account that record names, and
-  nothing else in the database, never by its name) is deleted at that
-  start; so the demo starts once as `BASE_ENV=demo` without the switch
-  first, and a database whose sample staging last started is refused, before any visitor's sample is made, and base.win's framed door
-  then lands on the chooser: `node --test
-  server/test/demo-switch.test.js`. Once started it calls no outside
-  service but that map. On a client's server and on staging the setting
-  does nothing. The tests: `node --test server/test/demo-lock.test.js
+  database holds a campaign that is not a visitor's sample, other than
+  the demo's own shared sample. Switched on from today's demo, the shared
+  sample (known by the record the sample's own start writes, that record
+  naming the demo as the environment that last started it, its manager
+  the account that record names, and no other campaign in the database
+  but visitors' samples, never by its name) is left in the database
+  untouched: nothing is deleted at the start, and no visitor is ever
+  shown it or served from it (an old sign-in to it answers as a sample
+  that ended). The demo starts once as `BASE_ENV=demo` without the switch
+  first, so the record names it; a database whose sample staging last
+  started is refused. base.win's framed door then lands on the chooser:
+  `node --test server/test/demo-switch.test.js`. Once started it calls no
+  outside service but that map. On a client's server and on staging the
+  setting does nothing. The tests:
+  `node --test server/test/demo-lock.test.js
   server/test/demo-guard.test.js server/test/demo-scope.test.js
   server/test/demo-caps.test.js server/test/demo-unchanged.test.js` (the
   last compares what a client's server and staging say about themselves

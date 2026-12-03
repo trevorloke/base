@@ -170,9 +170,10 @@ export const sampleSignup = (c) => c.req.header(SAMPLE_HEADER) === SAMPLE_KEY;
 // made), for which demo email, how it went, how many tries at it, and env:
 // the environment (BASE_ENV) that last started the sample on this database.
 // Staging's sample and the demo's are otherwise alike; the demo's switch to
-// a sample for every visitor deletes the shared sample only when env says
-// "demo" (lib/demoguard.js sharedSampleIn), so a demo pointed at staging's
-// database by mistake refuses to start instead.
+// a sample for every visitor accepts a database holding the shared sample
+// (left there, never shown) only when env says "demo" (lib/demoguard.js
+// sharedSampleIn), so a demo pointed at staging's database by mistake
+// refuses to start instead.
 const META = `
 create schema if not exists sample_meta;
 create table if not exists sample_meta.made (

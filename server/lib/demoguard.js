@@ -12,8 +12,10 @@
 //   2. The database is the demo's own: it carries the demo's mark
 //      (demo_meta.marker), written only by a start in this mode on a
 //      database holding no campaign at all, or holding nothing but the one
-//      shared sample this demo showed before (below). A database that holds
-//      a campaign which is not a visitor's sample is never the demo's.
+//      shared sample this demo showed before (below). Besides visitors'
+//      samples, that shared sample is the only campaign the demo's database
+//      may hold: it is left as it was, and never shown to a visitor. A
+//      database that holds any other campaign is never the demo's.
 //   3. No setting that sends or connects to the outside is set (DEMO_KEYS).
 //      The one exception is the map (DEMO_MAP_KEYS): Google's key and
 //      GOOGLE_MAPS_TILES=on, the two together or neither, so the demo's map
@@ -104,8 +106,6 @@ export const sandboxesAsked = (env = process.env) => envName(env) === 'demo'
 // the demo's own database, and found no refused setting. Never true anywhere
 // but a server started in this mode, and never taken back while it runs.
 let locked = false;
-// The shared sample the start found, until the demo's own code deletes it.
-let retiring = null;
 // Kept from the same start: the map's two settings were there, together.
 let mapLocked = false;
 
@@ -129,9 +129,11 @@ const there = async (db, name) => Boolean((await db.query('select to_regclass($1
 
 // ── The shared sample this demo showed before ──
 // Until this mode is switched on, the demo shows one shared sample campaign
-// (lib/samplecampaign.js, BASE_SAMPLE). Switching on finds it in the
-// database, and it goes: every visitor then gets a sample of their own.
-// It is known by what the sample itself writes, never by a name:
+// (lib/samplecampaign.js, BASE_SAMPLE). Switching on leaves it where it is:
+// nothing is deleted at the start. It stays in the database, untouched, and
+// no visitor is ever shown it or served from it (lib/demogate.js: a sign-in
+// to any campaign that is not a visitor's sample answers as a sample that
+// ended). It is known by what the sample itself writes, never by a name:
 //   · sample_meta.made, the row only the sample's own start writes (and
 //     only on staging or the demo), not one still being made, and naming
 //     the demo as the environment that last started it (its env). Staging
@@ -139,11 +141,13 @@ const there = async (db, name) => Boolean((await db.query('select to_regclass($1
 //     at staging's database would take staging's sample for its own. A row
 //     from before env was kept names none, and is not the demo's: the demo
 //     starts once without DEMO_SANDBOXES first, and that start names it;
-//   · the database holds exactly one campaign;
+//   · it is the one campaign in the database that is not a visitor's sample
+//     (demo_sandboxes);
 //   · that campaign's first manager is the account that row was made for.
-// The same proof the sample uses before it drops itself to be made again
-// (samplecampaign.js demoOwnsIt). Anything else is somebody's work.
-// → { workspaceId, managerId } when the one campaign is that sample, or null.
+// The same proof the sample uses before it remakes itself (samplecampaign.js
+// demoOwnsIt). Anything else is somebody's work.
+// → { workspaceId, managerId } when the one campaign that is not a visitor's
+// sample is that shared sample, or null.
 const SAMPLE_MAKING_MINUTES = 10;
 export const sharedSampleIn = async (db) => {
   if (!(await there(db, 'sample_meta.made'))) return null;
@@ -156,46 +160,52 @@ export const sharedSampleIn = async (db) => {
        from sample_meta.made where id = 1`,
   )).rows[0];
   if (!made || !made.email || made.env !== 'demo' || (made.state === 'making' && made.fresh)) return null;
+  const visitors = await there(db, 'public.demo_sandboxes');
+  const others = (await db.query(
+    `select w.id from workspaces w
+      ${visitors ? 'where not exists (select 1 from demo_sandboxes s where s.workspace_id = w.id)' : ''}
+      order by w.created_at, w.id limit 2`,
+  )).rows;
+  if (others.length !== 1) return null;
   const row = (await db.query(
-    `select w.id as workspace_id, u.id as manager_id, lower(u.email) as email, (select count(*) from workspaces) as n
-       from workspaces w join memberships m on m.workspace_id = w.id and m.role = 'manager'
-       join users u on u.id = m.user_id
-      where w.id = (select id from workspaces order by created_at, id limit 1)
+    `select u.id as manager_id, lower(u.email) as email
+       from memberships m join users u on u.id = m.user_id
+      where m.workspace_id = $1 and m.role = 'manager'
       order by m.created_at, u.created_at limit 1`,
+    [others[0].id],
   )).rows[0];
-  if (!row || Number(row.n) !== 1 || row.email !== made.email) return null;
-  return { workspaceId: row.workspace_id, managerId: row.manager_id };
+  if (!row || row.email !== made.email) return null;
+  return { workspaceId: others[0].id, managerId: row.manager_id };
 };
 
 // Whether this database is the demo's own. → { ok: true, marked: 'found' |
-// 'made', retire? } or { ok: false, why }. The mark is made only here, and
+// 'made', shared? } or { ok: false, why }. The mark is made only here, and
 // only on a database that holds no campaign, or only the shared sample.
-// retire: the shared sample, which the demo's own code deletes once the
-// lock is on (server/demo/retire.js). Nothing is deleted here.
+// shared: the shared sample this demo showed before, found and left as it
+// is. Nothing is deleted or changed here but the mark.
 export const demoDatabase = async (db) => {
   const marked = (await there(db, 'demo_meta.marker'))
     && Boolean((await db.query('select 1 from demo_meta.marker where id = 1')).rows[0]);
   const campaigns = Number((await db.query('select count(*) as n from workspaces')).rows[0].n);
   if (!marked) {
     if (campaigns) {
-      const retire = campaigns === 1 ? await sharedSampleIn(db) : null;
-      if (!retire) return { ok: false, why: `it holds ${campaigns === 1 ? 'a campaign' : `${campaigns} campaigns`} and was never the demo’s` };
+      const shared = campaigns === 1 ? await sharedSampleIn(db) : null;
+      if (!shared) return { ok: false, why: `it holds ${campaigns === 1 ? 'a campaign' : `${campaigns} campaigns`} and was never the demo’s` };
       await db.exec(MARK_SQL);
-      return { ok: true, marked: 'made', retire };
+      return { ok: true, marked: 'made', shared };
     }
     await db.exec(MARK_SQL);
     return { ok: true, marked: 'made' };
   }
   if (!campaigns) return { ok: true, marked: 'found' };
-  // Every campaign in the demo's database is a visitor's sample.
+  // Every campaign in the demo's database is a visitor's sample, but for the
+  // one shared sample this demo showed before, left where it was.
   const strays = (await there(db, 'public.demo_sandboxes'))
     ? Number((await db.query('select count(*) as n from workspaces w where not exists (select 1 from demo_sandboxes s where s.workspace_id = w.id)')).rows[0].n)
     : campaigns;
   if (strays) {
-    // A start that marked the database stopped before the shared sample was
-    // gone: it is still the only campaign, and still goes.
-    const retire = strays === 1 && campaigns === 1 ? await sharedSampleIn(db) : null;
-    if (retire) return { ok: true, marked: 'found', retire };
+    const shared = strays === 1 ? await sharedSampleIn(db) : null;
+    if (shared) return { ok: true, marked: 'found', shared };
     return { ok: false, why: `it holds ${strays === 1 ? 'a campaign that is' : `${strays} campaigns that are`} not a visitor’s sample` };
   }
   return { ok: true, marked: 'found' };
@@ -297,17 +307,10 @@ export const lockDemo = async (db, env = process.env) => {
       'point DATABASE_URL at the demo’s own database (one that started empty), or take DEMO_SANDBOXES away to show the one shared sample.');
   }
   locked = true;
-  retiring = state.retire || null;
   mapLocked = map === 'on';
   lockFetch();
   return null;
 };
-
-// The shared sample this start found (sharedSampleIn), for the demo's own
-// code to delete once the lock is on (server/demo/retire.js); null on every
-// other server, and once it has gone.
-export const sharedSampleToRetire = () => (locked ? retiring : null);
-export const sharedSampleRetired = () => { retiring = null; };
 
 // What /api/health says under "demo", only on a server asked for this mode
 // (server/index.js): whether each visitor gets their own sample, whether the
@@ -328,7 +331,6 @@ export const demoState = (env = process.env) => ({
 // Tests only: as a server that never started in this mode.
 export const _unlockDemoForTest = () => {
   locked = false;
-  retiring = null;
   mapLocked = false;
   if (outerFetch) { if (globalThis.fetch === guardedFetch) globalThis.fetch = outerFetch; outerFetch = null; }
   refusedBy.clear();

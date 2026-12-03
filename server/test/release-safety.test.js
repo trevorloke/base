@@ -64,10 +64,10 @@ test('the server runs start-up SQL from one place, so this check reads all of it
     // a database that holds no campaign at all, or only the demo's own
     // shared sample, known by the sample's own record (lib/demoguard.js
     // lockDemo, sharedSampleIn). It creates; it drops and changes nothing.
-    // That sample is then deleted by the demo's own code after the lock is
-    // on (server/demo/retire.js, through sandbox.js remove), never by
-    // start-up SQL. demo-lock.test.js and demo-switch.test.js prove no
-    // other server makes the mark or deletes anything.
+    // That sample is left in the database as it is, and never shown to a
+    // visitor: nothing is deleted at the start. demo-lock.test.js and
+    // demo-switch.test.js prove no other server makes the mark, and that
+    // the start deletes nothing.
     'server/lib/demoguard.js': 'the demo only, with DEMO_SANDBOXES=on, on a database with no campaign or only its own shared sample: the demo’s mark',
     // The demo's two tables (demo_sandboxes, demo_counts), made by
     // demoSchema only after that same start found the database to be the
