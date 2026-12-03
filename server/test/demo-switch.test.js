@@ -177,6 +177,65 @@ test('the sample’s record must name the campaign’s manager, and not be one s
   assert.equal(await n('select count(*) as n from workspaces'), 1);
 });
 
+// Staging's sample and the demo's are made by the same code and look alike;
+// only the environment the record names tells them apart. A demo server
+// with the switch on, pointed by mistake at staging's database, must refuse
+// and delete nothing.
+const stagingSample = async () => {
+  Object.assign(process.env, { BASE_ENV: 'staging', BASE_SAMPLE: 'vancouver', BASE_DEMO_EMAIL: DEMO, BASE_ORG_NAME: 'Sample Campaign' });
+  const made = await seedSample(app, quiet, 8);
+  assert.ok(made && made.people === 8, JSON.stringify(made));
+};
+const refusedUntouched = async (why) => {
+  _unlockDemoForTest();
+  switchOn();
+  const workspaces = await n('select count(*) as n from workspaces');
+  const persons = await n('select count(*) as n from persons');
+  assert.equal(await sharedSampleIn(db), null, why);
+  assert.match(await lockDemo(db) || '', /its database is not the demo’s own: it holds a campaign and was never the demo’s/, why);
+  assert.equal(demoOn(), false, why);
+  assert.equal(await marked(), false, `${why}: no mark`);
+  assert.equal(await retireSharedSample(db, quiet), false, why);
+  assert.equal(await n('select count(*) as n from workspaces'), workspaces, `${why}: every campaign as it was`);
+  assert.equal(await n('select count(*) as n from persons'), persons, `${why}: every person as they were`);
+};
+
+test('the switch on a database whose sample staging made is refused, and nothing is deleted', async () => {
+  await stagingSample();
+  assert.equal((await db.query('select env from sample_meta.made')).rows[0].env, 'staging');
+  await refusedUntouched('staging’s sample');
+  // A record from before the environment was kept: never taken for the demo's.
+  await db.query('update sample_meta.made set env = null');
+  await refusedUntouched('a record that names no environment');
+});
+
+test('the demo made under BASE_ENV=staging: one start as the demo without the switch, then the switch retires it; staging starting on it again takes it back', async () => {
+  await stagingSample();
+  await db.query('update sample_meta.made set env = null'); // made before the environment was kept
+  const shared = (await db.query('select id from workspaces')).rows[0].id;
+  await refusedUntouched('straight from staging to the switch');
+  // One usual start as the demo, without the switch: nothing is remade, the record now names the demo.
+  _unlockDemoForTest();
+  Object.assign(process.env, { BASE_ENV: 'demo', DEMO_SANDBOXES: '' });
+  assert.equal(await seedSample(app, quiet, 8), null, 'the usual start makes nothing');
+  assert.equal((await db.query('select env from sample_meta.made')).rows[0].env, 'demo');
+  assert.equal((await db.query('select id from workspaces')).rows[0].id, shared, 'the same sample');
+  // Staging starting on it again names staging, and the switch is refused again.
+  Object.assign(process.env, { BASE_ENV: 'staging' });
+  assert.equal(await seedSample(app, quiet, 8), null);
+  assert.equal((await db.query('select env from sample_meta.made')).rows[0].env, 'staging');
+  await refusedUntouched('staging started on it since');
+  // The demo once more, then the switch: it goes.
+  _unlockDemoForTest();
+  Object.assign(process.env, { BASE_ENV: 'demo', DEMO_SANDBOXES: '' });
+  await seedSample(app, quiet, 8);
+  switchOn();
+  assert.equal(await lockDemo(db), null);
+  assert.equal(sharedSampleToRetire().workspaceId, shared);
+  assert.equal(await retireSharedSample(db, quiet), true);
+  assert.equal(await n('select count(*) as n from workspaces'), 0);
+});
+
 test('on staging, on a client’s server and on the demo without the switch nothing changes: no mark, nothing deleted', async () => {
   await sharedDemo();
   const persons = await n('select count(*) as n from persons');
@@ -277,6 +336,30 @@ test('started as a host starts it: the demo with its shared sample, then switche
       assert.equal(wrong.code, 1);
       assert.match(wrong.err, /its database is not the demo’s own: it holds a campaign and was never the demo’s/);
     } finally { rmSync(dir2, { recursive: true, force: true }); }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('started as a host starts it: the switch on staging’s database is refused, and staging still works after', { timeout: 600_000 }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'demo-switch-staging-'));
+  try {
+    const staging = { BASE_ENV: 'staging', BASE_SAMPLE: 'vancouver', BASE_DEMO_EMAIL: DEMO, BASE_DATA: dir };
+    const made = await boot(staging, async (_at, out) => {
+      for (let i = 0; i < 900 && !/sample: made/.test(out()); i += 1) await new Promise((ok) => { setTimeout(ok, 200); });
+    });
+    assert.equal(made.listening, true, made.err);
+    assert.match(made.out, /sample: made/, made.err);
+
+    const wrong = await boot({ ...staging, BASE_ENV: 'demo', DEMO_SANDBOXES: 'on', DEMO_POOL: '0' });
+    assert.equal(wrong.listening, false, wrong.out);
+    assert.equal(wrong.code, 1);
+    assert.match(wrong.err, /its database is not the demo’s own: it holds a campaign and was never the demo’s/);
+    assert.doesNotMatch(wrong.out, /the shared sample is gone/);
+
+    const again = await boot(staging, async (at) => (await fetch(`${at}/api/auth/demo`, { redirect: 'manual' })).status);
+    assert.equal(again.listening, true, again.err);
+    assert.equal(again.during, 302, 'staging’s sample is still there');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

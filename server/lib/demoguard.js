@@ -133,7 +133,12 @@ const there = async (db, name) => Boolean((await db.query('select to_regclass($1
 // database, and it goes: every visitor then gets a sample of their own.
 // It is known by what the sample itself writes, never by a name:
 //   · sample_meta.made, the row only the sample's own start writes (and
-//     only on staging or the demo), not one still being made;
+//     only on staging or the demo), not one still being made, and naming
+//     the demo as the environment that last started it (its env). Staging
+//     writes the same row for its own sample, so without env a demo pointed
+//     at staging's database would take staging's sample for its own. A row
+//     from before env was kept names none, and is not the demo's: the demo
+//     starts once without DEMO_SANDBOXES first, and that start names it;
 //   · the database holds exactly one campaign;
 //   · that campaign's first manager is the account that row was made for.
 // The same proof the sample uses before it drops itself to be made again
@@ -142,11 +147,15 @@ const there = async (db, name) => Boolean((await db.query('select to_regclass($1
 const SAMPLE_MAKING_MINUTES = 10;
 export const sharedSampleIn = async (db) => {
   if (!(await there(db, 'sample_meta.made'))) return null;
+  const hasEnv = Boolean((await db.query(
+    "select 1 from information_schema.columns where table_schema = 'sample_meta' and table_name = 'made' and column_name = 'env'",
+  )).rows[0]);
+  if (!hasEnv) return null;
   const made = (await db.query(
-    `select lower(email) as email, state, at > now() - interval '${SAMPLE_MAKING_MINUTES} minutes' as fresh
+    `select lower(email) as email, state, env, at > now() - interval '${SAMPLE_MAKING_MINUTES} minutes' as fresh
        from sample_meta.made where id = 1`,
   )).rows[0];
-  if (!made || !made.email || (made.state === 'making' && made.fresh)) return null;
+  if (!made || !made.email || made.env !== 'demo' || (made.state === 'making' && made.fresh)) return null;
   const row = (await db.query(
     `select w.id as workspace_id, u.id as manager_id, lower(u.email) as email, (select count(*) from workspaces) as n
        from workspaces w join memberships m on m.workspace_id = w.id and m.role = 'manager'

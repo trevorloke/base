@@ -306,9 +306,11 @@ staging below is true of the demo too, on its own service (`base-win-demo`).
   key is set (Google's map is the one exception, below), or if its
   database holds a campaign that is not a visitor's sample. Switched on
   from today's demo, the shared sample (known by the record the sample's
-  own start writes, its manager the account that record names, and
+  own start writes, that record naming the demo as the environment that
+  last started it, its manager the account that record names, and
   nothing else in the database, never by its name) is deleted at that
-  start, before any visitor's sample is made, and base.win's framed door
+  start; so the demo starts once as `BASE_ENV=demo` without the switch
+  first, and a database whose sample staging last started is refused, before any visitor's sample is made, and base.win's framed door
   then lands on the chooser: `node --test
   server/test/demo-switch.test.js`. Once started it calls no outside
   service but that map. On a client's server and on staging the setting

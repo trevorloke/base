@@ -167,7 +167,12 @@ export const sampleSignup = (c) => c.req.header(SAMPLE_HEADER) === SAMPLE_KEY;
 
 // ── Which sample this database holds ──
 // One row, outside the schema that is dropped: the version made (or being
-// made), for which demo email, how it went, and how many tries at it.
+// made), for which demo email, how it went, how many tries at it, and env:
+// the environment (BASE_ENV) that last started the sample on this database.
+// Staging's sample and the demo's are otherwise alike; the demo's switch to
+// a sample for every visitor deletes the shared sample only when env says
+// "demo" (lib/demoguard.js sharedSampleIn), so a demo pointed at staging's
+// database by mistake refuses to start instead.
 const META = `
 create schema if not exists sample_meta;
 create table if not exists sample_meta.made (
@@ -177,7 +182,8 @@ create table if not exists sample_meta.made (
   email text not null,
   attempts int not null default 0,
   at timestamptz not null default now()
-)`;
+);
+alter table sample_meta.made add column if not exists env text`;
 const readMade = async (db) => (await db.query(
   `select version, state, email, attempts, at, at > now() - interval '${MAKING_MINUTES} minutes' as fresh
      from sample_meta.made where id = 1`,
@@ -409,6 +415,8 @@ export const seedSample = async (app, log = console.log, n = 320, { later = late
   await db.exec(META);
   // The owner's by-hand override, as before.
   await resetIfAsked(db, log);
+  // Which environment started the sample here (META's env), on every start.
+  await db.query('update sample_meta.made set env = $1 where id = 1 and env is distinct from $1', [envName()]);
 
   // Decide: skip, make (an empty database) or remake (drop the old sample).
   const row = await readMade(db);
@@ -435,13 +443,13 @@ export const seedSample = async (app, log = console.log, n = 320, { later = late
 
   // G6: claim it. Another process making it (and alive) keeps it.
   const won = (await db.query(
-    `insert into sample_meta.made as made (id, version, email, state, attempts, at)
-     values (1, $1, $2, 'making', 1, now())
-     on conflict (id) do update set version = $1, email = $2, state = 'making', at = now(),
+    `insert into sample_meta.made as made (id, version, email, state, attempts, at, env)
+     values (1, $1, $2, 'making', 1, now(), $3)
+     on conflict (id) do update set version = $1, email = $2, state = 'making', at = now(), env = $3,
        attempts = case when made.version = $1 then made.attempts + 1 else 1 end
      where made.state <> 'making' or made.at < now() - interval '${MAKING_MINUTES} minutes'
      returning 1`,
-    [SAMPLE_VERSION, email],
+    [SAMPLE_VERSION, email, envName()],
   )).rows[0];
   if (!won) return null;
 
