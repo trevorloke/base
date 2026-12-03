@@ -253,7 +253,10 @@ export const tellTickets = async (tx, ctx, emit, { gathering, ticketIds, say, no
 // The words of a message about a ticket. One event, as things stand.
 // After the event (gathering.followup): 'thanks' to those who came,
 // 'missed' to those who didn't, each with the desk's own words.
-export const ticketWords = ({ say, shift, note, count = 1, workspaceName, tz = DEFAULT_TZ }) => {
+// A reminder says how they get in (their places are in the email that
+// carried them: the codes are kept only hashed, so never here) and, when
+// seated, their table.
+export const ticketWords = ({ say, shift, note, count = 1, table = null, workspaceName, tz = DEFAULT_TZ }) => {
   const after = say === 'thanks' || say === 'missed';
   const head = say === 'reminder' ? 'A reminder — see you tomorrow'
     : say === 'cancelled' ? `${shift.title} is cancelled`
@@ -281,6 +284,8 @@ export const ticketWords = ({ say, shift, note, count = 1, workspaceName, tz = D
     block,
     note ? note : null,
     say !== 'cancelled' && count > 1 ? `You have ${count} places.` : null,
+    say !== 'cancelled' && table ? `Your table: ${table}.` : null,
+    say === 'reminder' ? 'Bring the email with your places, or your codes. At the door we can also find you by name.' : null,
     `— ${workspaceName}`,
   ].filter(Boolean);
   return { subject, text, email: parts.join('\n\n') };
@@ -296,7 +301,9 @@ const ticketNow = async (tx, ws, n, say, { t, tomorrow }) => {
             (select count(*)::int from tickets x where x.order_id = t.order_id and x.status in ('issued', 'checked_in')) as live_in_order,
             (select count(*)::int from tickets x where x.order_id = t.order_id) as in_order,
             coalesce((select e.granted from consent_events e where e.workspace_id = $2 and e.person_id = $3 and e.channel = 'sms'
-              order by e.created_at desc limit 1), false) as sms_yes
+              order by e.created_at desc limit 1), false) as sms_yes,
+            (select string_agg(distinct tb.name, ', ') from tickets x join gathering_tables tb on tb.id = x.table_id and tb.deleted_at is null
+              where x.status in ('issued', 'checked_in') and (x.id = t.id or (o.person_id = $3 and x.order_id = t.order_id))) as tables
        from tickets t join ticket_orders o on o.id = t.order_id
        join gatherings g on g.id = t.gathering_id join shifts s on s.id = g.shift_id
       where t.id = $1 and t.workspace_id = $2`, [n.ticket_id, ws, n.person_id],
@@ -320,6 +327,7 @@ const ticketNow = async (tx, ws, n, say, { t, tomorrow }) => {
     },
     // A text to a seat's own person only with their own yes to texts.
     text: Boolean(r.text_reminders) && (isBuyer || Boolean(r.sms_yes)),
+    table: r.tables || null,
     count: isBuyer ? (say === 'cancelled' ? r.in_order : r.live_in_order) : 1,
   };
 };
@@ -412,7 +420,7 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
         }
         await tx.query(`update shift_notices set state = 'sending' where id = $1 and workspace_id = $2`, [n.id, ws]);
         emit('shift_notice', n.id, 'update', { state: 'sending' });
-        out.push({ id: n.id, kind: n.kind, week: dateOnly(n.week), person, shifts, ...(tk ? { ticket: { say: tSay, count: tk.count, text: tk.text } } : {}) });
+        out.push({ id: n.id, kind: n.kind, week: dateOnly(n.week), person, shifts, ...(tk ? { ticket: { say: tSay, count: tk.count, text: tk.text, table: tk.table } } : {}) });
       }
       return { rows: out, empty: asked.length === 0 };
     });
@@ -420,7 +428,7 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
     for (const n of go.rows) {
       claimed += 1;
       const words = n.ticket
-        ? ticketWords({ say: n.ticket.say, shift: n.shifts[0], note: ticket?.note || null, count: n.ticket.count, workspaceName: ctx.workspace.name, tz })
+        ? ticketWords({ say: n.ticket.say, shift: n.shifts[0], note: ticket?.note || null, count: n.ticket.count, table: n.ticket.table, workspaceName: ctx.workspace.name, tz })
         : noticeWords({
           kind: n.kind, shifts: n.shifts, workspaceName: ctx.workspace.name, tz, week: n.week, thisWeek: n.week === weekStart(today),
         });

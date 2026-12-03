@@ -92,3 +92,24 @@ test('the desk sends a booking its places: on "Add a guest" with the tick, and a
   const again = /\/t\/([A-Za-z0-9_-]{22})/.exec(`${emails[0].text} ${emails[0].html}`)?.[1];
   assert.ok(again && again !== code);
 });
+
+test('the evening-before reminder says how to get in, and the table when seated', async () => {
+  const { ticketWords } = await import('../ext/schedule/tell.js');
+  const w = ticketWords({ say: 'reminder', shift: { title: 'Supper club', starts_at: new Date(Date.now() + 86400000) }, count: 8, table: 'Table 3', workspaceName: 'Gala guests' });
+  assert.match(w.email, /Bring the email with your places, or your codes\. At the door we can also find you by name\./);
+  assert.match(w.email, /Your table: Table 3\./);
+  const c = ticketWords({ say: 'cancelled', shift: { title: 'Supper club', starts_at: new Date() }, table: 'Table 3', workspaceName: 'Gala guests' });
+  assert.ok(!/Bring the email|Your table/.test(c.email), 'not on a cancellation');
+  // Through the reminder run: a seated order's buyer hears their table.
+  const seated = ok(await mgr.action('gathering.create', { title: 'Seated supper', type: 'gala', starts_at: soon(30), ends_at: soon(33), capacity: 20, seating: true })).gathering;
+  ok(await mgr.action('gathering.tables.add', { gathering_id: seated.id, count: 1, seats: 4 }));
+  const eve = await mgr.createPerson('Eve Seated', { email: 'eve.seated@example.org' });
+  const o = ok(await mgr.action('ticket.order.free', { gathering_id: seated.id, person_id: eve.id, units: 2 }));
+  const plan = ok(await mgr.get(`/api/gatherings/${seated.id}/seating`));
+  ok(await mgr.action('ticket.seat', { gathering_id: seated.id, table_id: plan.tables[0].id, order_id: o.order_id }));
+  emails.length = 0;
+  ok(await mgr.action('ticket.tellAll', { gathering_id: seated.id, note: 'Doors at six.' }));
+  await jobs();
+  const mail = emails.find((e) => (Array.isArray(e.to) ? e.to[0] : e.to) === 'eve.seated@example.org');
+  assert.match(mail.text, /Your table: Table 1\./);
+});
