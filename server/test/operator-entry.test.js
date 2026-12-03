@@ -76,6 +76,10 @@ const withCampaign = async () => {
   const r = await mgr.signup({ name: 'Morgan Example', email: 'morgan@example.org' });
   assert.equal(r.status, 201);
   delete process.env.BASE_OPEN_SIGNUP;
+  // Made on production, it starts with two-step sign-in required of its
+  // desk roles (lib/setup.js; twostep-default.test.js): off here, where the
+  // manager and those they invite act on a password alone.
+  await db.query(`update workspaces set settings = settings - 'twoStepRequired'`);
   return mgr;
 };
 

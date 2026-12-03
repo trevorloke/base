@@ -1009,9 +1009,9 @@ domain as in step 1.
   check** with nothing flagged (section 5); and the street map's provider
   chosen for election week.
 - Two-step sign-in: on for you (**Your profile**, from the account menu)
-  and **Require two-step sign-in for desk roles** ticked under **Settings →
+  and **Require two-step sign-in for managers, treasurers and staff** ticked under **Settings →
   Members** (it covers volunteers given an area under Permissions, and
-  candidates, too);
+  candidates, too; a campaign made on production starts with it ticked);
 - Candidates: each one added under **Settings → Candidates** (name, office,
   race, email) and invited; a Mayor race with its own Path to win numbers
   needs `BASE_SLATES` to name it (e.g. `mayor:Mayor,council:City

@@ -36,6 +36,9 @@ before(async () => {
   const r = await mgr.signup({ workspaceName: `Fine print ${tag}`, email: mail('mgr'), jurisdiction: 'bc-municipal' });
   assert.equal(r.status, 201, JSON.stringify(r.json));
   ws = r.json.workspace.id;
+  // Made on production it starts with two-step sign-in required of the
+  // desk (lib/setup.js; twostep-default.test.js): off here.
+  await db.query(`update workspaces set settings = settings - 'twoStepRequired' where id = $1`, [ws]);
   await makeFirst(db, ws); // the website at /site/ is this campaign's
 });
 after(async () => {

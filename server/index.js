@@ -132,6 +132,11 @@ const RUNNING = running();
 // store: where the campaign is kept — "postgres" (DATABASE_URL) or
 // "embedded" (the built-in database, which on a host needs a disk).
 // brand: what the campaign starts from — base, or its preset's name.
+// twoStepRequired: whether the campaign (its first workspace, the one this
+// server is for) requires two-step sign-in for its desk roles
+// (settings.twoStepRequired, lib/twostep.js) — said, as ownOrigin is, only
+// to a caller who asked at this server's own address (the control centre);
+// null when there is no campaign yet or the database can't say.
 // demo: only on the demo asked to give every visitor a sample of their own
 // (DEMO_SANDBOXES=on; lib/demoguard.js demoState): whether the lock that
 // keeps anything from leaving is on. The demo as it is today says nothing new.
@@ -149,16 +154,25 @@ const askedAtOwn = (c) => {
   if (!own) return null;
   try { return new URL(c.req.url).host.toLowerCase() === new URL(own).host ? own : null; } catch { return null; }
 };
+const twoStepRequiredHere = async (db) => {
+  const row = (await db.query('select settings from workspaces order by created_at limit 1')).rows[0];
+  if (!row) return null;
+  const settings = typeof row.settings === 'string' ? JSON.parse(row.settings) : (row.settings || {});
+  return settings.twoStepRequired === true;
+};
 app.get('/api/health', async (c) => {
   const database = await dbReachable();
   const db = database ? await getDb().catch(() => null) : null;
   const instance = db ? await instanceOf(db).catch(() => null) : null;
   const open = db ? await setupOpen(db).catch(() => null) : null;
   const made = db ? await noWorkspace(db).then((none) => !none, () => null) : null;
+  const own = askedAtOwn(c);
+  const twoStep = own && db ? await twoStepRequiredHere(db).catch(() => null) : null;
   return c.json({
     ok: database, database: database ? 'ok' : 'not reachable', service: 'base.win', env: envName(), organization: orgName(), brand: brandKey(), commit: RUNNING.commit, sha: RUNNING.sha, startedAt: RUNNING.startedAt, release: currentVersion().release?.id ?? null, build: currentBuild(), tzdataCurrent: !staleTimeZoneData(),
-    ownOrigin: askedAtOwn(c), instance, address: publicAddress(), entry: entryReadiness(),
+    ownOrigin: own, instance, address: publicAddress(), entry: entryReadiness(),
     platformKids: parseKeys().map((k) => k.kid), setupOpen: open, campaignMade: made, doorKey: doorKeySet(), store: storeOf(db),
+    ...(own ? { twoStepRequired: twoStep } : {}),
     ...(sandboxesAsked() ? { demo: demoState() } : {}),
   }, database ? 200 : 503);
 });

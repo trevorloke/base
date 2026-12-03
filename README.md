@@ -173,6 +173,13 @@ recovery code (which still signs in) or a manager's reset unlocks it.
 *More* makes new recovery codes or turns it off (each with a code).
 Turning it on signs that person out on their other devices.
 
+A new campaign on a client's server (production) starts with it **required**;
+one made before this, or on staging, the demo or a developer's machine,
+starts with it off. Either way a manager can change it (Settings → Members →
+*Require two-step sign-in for managers, treasurers and staff* — their own
+must be on first to turn it on). The control centre shows, on each
+campaign's page, whether it is required there.
+
 A manager can **require it for desk roles** (Settings → Members — their own
 must be on first): every manager, treasurer and staffer — and every
 volunteer given an area under Admin → Permissions (their own or their

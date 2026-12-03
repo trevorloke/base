@@ -401,12 +401,12 @@ function TwoStepRequirement({ data, online, onChanged }) {
       <label className="ot-check">
         <input type="checkbox" checked={required} disabled={busy || !online || (!required && !data.you)}
           aria-describedby={hintId} onChange={(e) => toggle(e.target.checked)} />
-        <span>Require two-step sign-in for desk roles</span>
+        <span>Require two-step sign-in for managers, treasurers and staff</span>
       </label>
       <p className="muted tm-2step-hint" id={hintId}>
         {!required && !data.you
           ? <>Turn yours on first, in <Link to="/profile">Your profile</Link>.</>
-          : 'Managers, treasurers, staff and anyone given an area set it up at their next sign-in, before anything else.'}
+          : 'When ticked, managers, treasurers, staff and anyone given an area set it up at their next sign-in, before anything else: a code from an app on their phone, and ten recovery codes to keep.'}
       </p>
       {error && <p className="error" role="alert">{error}</p>}
     </section>
