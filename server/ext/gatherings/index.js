@@ -41,10 +41,20 @@
 //                refunds asked for, ticket.order.refund · .order.record
 //                (the treasurer or a manager), contributions.csv's rows;
 //                gathering.releaseHold (a hold's end)
+//   Part D, the gala set (spec 4.19), behind the same switch:
+//   seating.js   tables, seats, ticket.seat, "Seat everyone else"
+//   waitlist.js  the waiting list, its offers and claim links
+//   promos.js    promo and member codes, extras (paid parts behind the paid
+//                switch)
+//   hosts.js     a house party's host and their own link (/h/<code>)
+//   followup.js  closing an event (no-shows) and the desk's follow-up
+//   api.js also  GET /:id/seating · /:id/waitlist · /:id/dashboard
 // Elsewhere: ext/site/forms.js (an RSVP to an event's shift is a ticket),
 // ext/site/loaders.js and calendar.js (its spots left; a house party's
 // address left off), ext/schedule/tell.js (reminders and "Tell everyone
-// with a ticket", email only, nothing while off), server/actions/field.js
+// with a ticket", the follow-up, an event's text reminders; nothing while
+// off), ext/ladders (event triggers), ext/timeline (an event on a person's
+// History), server/actions/field.js
 // (the guards and bookings), lib/perms.js (the Events area, shown only while
 // on), ext/admin/api.js, ext/deletepeople/registry.js and erase.js.
 //
@@ -73,7 +83,11 @@ export const deskOnlyReads = [/^\/api\/gatherings$/, /^\/api\/gatherings\/(?!swi
 // In the full export: every table, less the codes and the needs (4.15).
 export const exportTables = [
   'gatherings', 'ticket_types',
-  { table: 'ticket_orders', omit: ['code_hash'] },
+  { table: 'ticket_orders', omit: ['code_hash', 'cal_hash'] },
   { table: 'tickets', omit: ['code_hash', 'short_code', 'needs'] },
   'ticket_checkins', 'gathering_walkins',
+  // Part D.
+  'gathering_tables', 'ticket_promos', 'ticket_addons', 'ticket_order_addons',
+  { table: 'ticket_waitlist', omit: ['code_hash'] },
+  { table: 'gathering_hosts', omit: ['code_hash'] },
 ];
