@@ -138,7 +138,7 @@ export function Extras({ g, addons = [], paid, me, onDone }) {
           </li>))}
       </ul>
       {adding
-        ? <div className="ev-type-new"><ExtraForm g={g} paid={paid} me={me} onDone={onDone} onClose={() => setAdding(false)} /></div>
+        ? <div className="ev-add-row"><ExtraForm g={g} paid={paid} me={me} onDone={onDone} onClose={() => setAdding(false)} /></div>
         : <div className="ops-actions"><button type="button" className="btn ops-tap" onClick={() => setAdding(true)} data-testid="extras-add">{t('events.extras.add')}</button></div>}
     </section>
   );
@@ -175,7 +175,7 @@ export function Codes({ g, promos = [], onDone }) {
           </li>
         ))}
       </ul>
-      <form className="ev-type-new" onSubmit={save}>
+      <form className="ev-add-row" onSubmit={save}>
         <div className="ev-two">
           <div className="field"><label htmlFor="pc-code">{t('events.codes.code')}</label><input id="pc-code" className="input" value={f.code} maxLength={30} autoCapitalize="characters" spellCheck={false} onChange={set('code')} required /></div>
           <div className="field">
@@ -392,7 +392,7 @@ export function Seating({ g }) {
         <ul className="ev-tables">
           {tables.map((tb) => <TableBox key={`${tb.id}:${tb.name}:${tb.seats}`} g={g} tb={tb} tables={tables} parties={parties.filter((p) => p.table_id === tb.id)} w={w} />)}
         </ul>
-        <form className="ev-inline ev-type-new" onSubmit={(e) => { e.preventDefault(); w.run(() => action('gathering.tables.add', { gathering_id: g.id, count: Number(add.count) || 1, seats: Number(add.seats) || 8 })); }}>
+        <form className="ev-inline ev-add-row" onSubmit={(e) => { e.preventDefault(); w.run(() => action('gathering.tables.add', { gathering_id: g.id, count: Number(add.count) || 1, seats: Number(add.seats) || 8 })); }}>
           <strong>{t('events.seat.addMany')}</strong>
           <label htmlFor="tb-n">{t('events.seat.count')}</label>
           <input id="tb-n" className="input ev-num" type="number" min="1" max="100" inputMode="numeric" value={add.count} onChange={(e) => setAdd((v) => ({ ...v, count: e.target.value }))} />
