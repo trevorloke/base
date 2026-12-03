@@ -52,7 +52,7 @@ export { readSiteAsset, siteAssetFile, islandsBuilt, assetUrl } from './assets.j
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
-const KINDS = new Set(['page', 'post', 'campaign', 'notFound']);
+const KINDS = new Set(['page', 'post', 'campaign', 'event', 'notFound']);
 
 // Where the island script comes from: ctx.islands as a path or URL, true for
 // the built file under the assets path, false for none; left out, the built
@@ -84,12 +84,12 @@ const previewWords = (description, line) => {
   return `${cut} · ${line}`;
 };
 
-export function renderSite({ kind = 'page', site, page: rawPage, post, campaign, data, ctx: given = {} } = {}) {
+export function renderSite({ kind = 'page', site, page: rawPage, post, campaign, event, data, ctx: given = {} } = {}) {
   // The campaign's own words, when it has any, unless the caller sent some.
   const ctx = { ...wordsForRender(), ...(given || {}) };
   const page = pageOf(rawPage, Boolean(ctx?.preview));
   let k = KINDS.has(kind) ? kind : 'notFound';
-  if ((k === 'page' && !page) || (k === 'post' && !post) || (k === 'campaign' && !campaign)) k = 'notFound';
+  if ((k === 'page' && !page) || (k === 'post' && !post) || (k === 'campaign' && !campaign) || (k === 'event' && !event)) k = 'notFound';
   const rc = renderContext({ kind: k, site, page, post, campaign, data, ctx });
   // A translated page: its title and the like in its language; the privacy
   // policy in English (with a line saying so) until every word is checked.
@@ -100,12 +100,12 @@ export function renderSite({ kind = 'page', site, page: rawPage, post, campaign,
   }
   const thePost = rc.lang !== 'en' ? rc.post : post;
   const theCampaign = rc.lang !== 'en' ? rc.campaign : campaign;
-  let body = withFallbacks(rc.enShown, () => renderToString(createElement(SiteBody, { rc, kind: k, page: pg, post: thePost, campaign: theCampaign })));
+  let body = withFallbacks(rc.enShown, () => renderToString(createElement(SiteBody, { rc, kind: k, page: pg, post: thePost, campaign: theCampaign, event })));
   // React writes its resource hints (preloads for pictures at the top of the
   // page) first; they belong in <head>.
   const hints = /^(?:<link [^>]*\/?>)+/.exec(body)?.[0] || '';
   body = body.slice(hints.length);
-  const head = headFor(rc, { kind: k, page: pg, post: thePost, campaign: theCampaign });
+  const head = headFor(rc, { kind: k, page: pg, post: thePost, campaign: theCampaign, event });
   const L = LANG_BY_CODE[rc.lang] || LANG_BY_CODE.en;
   // Each language's address of this page, for search engines (only the
   // languages they may list, and English as the default).
@@ -168,6 +168,7 @@ export function renderSite({ kind = 'page', site, page: rawPage, post, campaign,
     + `<style>${faceCss([fontFor(t.fonts.heading, rc.site.fonts), fontFor(t.fonts.body, rc.site.fonts)], rc.loc.fontAssets)}${themeCss(t, rc.site.fonts)}${rc.langs.offered.length ? VIEW_TRANSITION : ''}</style>`
     + hints
     + `<script type="application/ld+json">${jsonForScript(head.organization)}</script>`
+    + (head.eventLd ? `<script type="application/ld+json">${jsonForScript(head.eventLd)}</script>` : '')
     + '</head>'
     + `<body>${body}${script ? `<script type="module" src="${esc(script)}"></script>` : ''}${wa}</body></html>`;
   return { status: k === 'notFound' ? 404 : 200, html };

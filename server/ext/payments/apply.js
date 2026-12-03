@@ -25,6 +25,16 @@
 // but over with the records that may be the same donor (limits.js
 // overTogether, run by logGift for every gift), the gift is logged and
 // flagged: the treasurer decides.
+//
+// A paid event ticket (kind 'ticket', ext/gatherings money.js landTicket,
+// EVENTS spec 4.5): the order's held seats become tickets; only the part of
+// the price above fair market value is a gift (giftFor's ticket branch), and
+// only when what Stripe collected is the order's total — otherwise the
+// payment is kept, the tickets issued and the order flagged for the
+// treasurer. Over the limit: no gift, the whole order refunded and its seats
+// let go in the same write (D2). An expired page lets the order's seats go
+// (closed); a full refund makes its tickets refunded, a lost dispute
+// cancelled (unbook).
 import { newId } from '../../lib/events.js';
 import { logGift, voidGift, campaignDay } from '../../lib/gifts.js';
 import { enqueueJob } from '../../lib/jobs.js';
@@ -74,23 +84,40 @@ const lockPayment = async (tx, wsId, id) => (await tx.query(
 )).rows[0] || null;
 
 // One payment row, as it landed.
-const insertPayment = async (tx, ws, p) => {
+export const insertPayment = async (tx, ws, p) => {
   const id = newId();
   await tx.query(
     `insert into stripe_payments (id, workspace_id, checkout_id, person_id, gift_id, kind, cadence, slate, amount_cents, currency,
-                                  paid_at, paid_on, session_id, invoice_id, subscription_id, payment_intent, charge_id, email, status, over_limit)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
+                                  paid_at, paid_on, session_id, invoice_id, subscription_id, payment_intent, charge_id, email, status, over_limit,
+                                  order_id, contribution_cents, refund_reason)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)`,
     [id, ws.id, p.checkout_id, p.person_id, p.gift_id || null, p.kind, p.cadence, p.slate, p.amount_cents, p.currency || 'cad',
      p.paid_at, p.paid_on, p.session_id || null, p.invoice_id || null, p.subscription_id || null, p.payment_intent || null,
-     p.charge_id || null, p.email || null, p.status, !!p.over_limit],
+     p.charge_id || null, p.email || null, p.status, !!p.over_limit, p.order_id || null, p.contribution_cents ?? null, p.refund_reason || null],
   );
   return id;
 };
 
 // The gift for a payment, through the one gift path. The declaration rides
 // with it (the gift's event and its attrs), as does where it came from.
-const giftFor = async (tx, emit, ws, { donor, co, paymentId, amount, date, cadence }) => {
+// A ticket's (ticket: { gathering_id, order_id, price_cents, fmv_cents,
+// title }): amount is the contribution part only, on the event's slate.
+export const giftFor = async (tx, emit, ws, { donor, co, paymentId, amount, date, cadence, ticket = null }) => {
   const declaration = parseJson(co.declaration, {});
+  if (ticket) {
+    const attrs = { source: 'ticket', payment_id: paymentId, gathering_id: ticket.gathering_id, order_id: ticket.order_id,
+      price_cents: ticket.price_cents, fmv_cents: ticket.fmv_cents, declaration };
+    const { gift } = await logGift(tx, ws, {
+      person_id: donor.id, amount_cents: amount, date, method: 'card', cadence: 'one-time', slate: co.slate || DEFAULT_SLATE,
+      note: `Event tickets — paid online${ticket.title ? ` (${String(ticket.title).slice(0, 120)})` : ''}`,
+      source: 'ticket', payment_id: paymentId, gathering_id: ticket.gathering_id, order_id: ticket.order_id, declaration,
+    }, emit);
+    await tx.query(
+      `update gifts set attrs = coalesce(attrs, '{}'::jsonb) || $3::jsonb where id = $1 and workspace_id = $2`,
+      [gift.id, ws.id, JSON.stringify(attrs)],
+    );
+    return gift;
+  }
   const note = co.kind === 'membership' ? 'Membership dues — paid online'
     : cadence === 'monthly' ? 'Paid online — monthly' : 'Paid online';
   const { gift } = await logGift(tx, ws, {
@@ -190,7 +217,16 @@ export const paidOnce = async (tx, emit, ws, plan) => {
   const amount = plan.amount != null && Number.isFinite(Number(plan.amount)) ? Number(plan.amount) : Number(co.amount_cents);
   let out = { status: 'nothing collected' };
   let later = [];
-  if (amount > 0) {
+  if (amount > 0 && co.kind === 'ticket') {
+    // An event's tickets (ext/gatherings money.js).
+    const { landTicket } = await import('../gatherings/money.js');
+    out = await landTicket(tx, emit, ws, co, {
+      amount, paidAt: plan.paidAt,
+      refs: { session_id: co.session_id || plan.sessionId, payment_intent: plan.paymentIntent, email: plan.email },
+    }, { insertPayment, giftFor, donorOf, REFUND_JOB });
+    if (out.already) return { result: 'already recorded' };
+    later = await doHeld(tx, emit, ws, out.paymentId, { checkoutId: co.id, once: true, paymentIntent: plan.paymentIntent });
+  } else if (amount > 0) {
     out = await land(tx, emit, ws, co, {
       amount, paidAt: plan.paidAt, cadence: 'once',
       refs: { session_id: co.session_id || plan.sessionId, payment_intent: plan.paymentIntent, email: plan.email },
@@ -199,7 +235,9 @@ export const paidOnce = async (tx, emit, ws, plan) => {
   }
   await tx.query(`update stripe_checkouts set status = 'paid', completed_at = now(), updated_at = now() where id = $1`, [co.id]);
   emit('payment_checkout', co.id, 'update', { status: 'paid' });
-  return thenHeld(out.status === 'paid' ? (co.kind === 'membership' ? 'membership and gift recorded' : 'gift recorded') : out.status, out, later);
+  const said = co.kind === 'ticket' ? out.said || out.status
+    : out.status === 'paid' ? (co.kind === 'membership' ? 'membership and gift recorded' : 'gift recorded') : out.status;
+  return thenHeld(said, out, later);
 };
 
 // ── Monthly: the pledge it keeps (ext/membership's gift_pledges) ──
@@ -278,16 +316,29 @@ export const stopped = async (tx, emit, ws, plan) => {
 
 export const closed = async (tx, emit, ws, plan) => {
   const r = (await tx.query(
-    `update stripe_checkouts set status = $3, updated_at = now() where id = $1 and workspace_id = $2 and status = 'open' returning id`,
+    `update stripe_checkouts set status = $3, updated_at = now() where id = $1 and workspace_id = $2 and status = 'open' returning id, kind, order_id`,
     [plan.checkoutId, ws.id, plan.status],
   )).rows[0];
   if (r) emit('payment_checkout', plan.checkoutId, 'update', { status: plan.status });
+  // An event's order: its held seats are let go in this same write.
+  if (r?.kind === 'ticket' && r.order_id) {
+    const { releaseHolds } = await import('../gatherings/money.js');
+    const n = await releaseHolds(tx, emit, ws.id, r.order_id, { why: `checkout ${plan.status}` });
+    return { result: `checkout ${plan.status}${n ? `: ${n} held ${n === 1 ? 'ticket' : 'tickets'} let go` : ''}` };
+  }
   return { result: r ? `checkout ${plan.status}` : 'nothing to change' };
 };
 
 // A refunded payment takes its gift — and membership — out of the books
 // (the maybes it was added up in are added up again without it: voidGift).
-const unbook = async (tx, emit, ws, p) => {
+// An event's order: its tickets are refunded (seats free again), or after a
+// lost dispute cancelled (to: 'cancelled').
+export const unbook = async (tx, emit, ws, p, to = 'refunded') => {
+  // A second payment for an order already paid leaves the order as it is.
+  if (p.kind === 'ticket' && p.order_id && p.refund_reason !== 'duplicate') {
+    const { unbookTickets } = await import('../gatherings/money.js');
+    await unbookTickets(tx, emit, ws.id, p.order_id, to);
+  }
   if (p.gift_id) {
     const live = (await tx.query('select 1 from gifts where id = $1 and workspace_id = $2 and deleted_at is null', [p.gift_id, ws.id])).rows[0];
     if (live) await voidGift(tx, ws, p.gift_id, emit);
@@ -300,6 +351,11 @@ const unbook = async (tx, emit, ws, p) => {
     )).rows[0];
     if (m) emit('membership', co.membership_id, 'void', { why: 'dues refunded' });
   }
+};
+
+const flagTicketOrder = async (tx, emit, ws, orderId, flag) => {
+  const { flagOrder } = await import('../gatherings/money.js');
+  await flagOrder(tx, emit, ws.id, orderId, flag);
 };
 
 // What a lost dispute takes back: the dispute's amount (Stripe's can be less
@@ -338,6 +394,7 @@ export const refunded = async (tx, emit, ws, plan) => {
     [p.id, ws.id, total, status, plan.refundId || null],
   );
   emit('payment', p.id, 'update', { status, refunded_cents: total, full, source: 'stripe' });
+  if (!full && p.kind === 'ticket' && p.order_id) await flagTicketOrder(tx, emit, ws, p.order_id, 'partly_refunded');
   // An over-limit refund: the donor still gets their email (refunds.js).
   if (full && p.over_limit && !p.donor_emailed_at) {
     await enqueueJob(tx, { workspaceId: ws.id, kind: REFUND_JOB, payload: { payment_id: p.id } });
@@ -375,7 +432,8 @@ export const disputed = async (tx, emit, ws, plan) => {
       // refund a payment with a lost dispute, so no refund is queued.
       const back = lostCents(p, d);
       const kept = Number(p.amount_cents) - Number(p.refunded_cents) - back;
-      if (kept <= 0) await unbook(tx, emit, ws, p);
+      if (kept <= 0) await unbook(tx, emit, ws, p, 'cancelled');
+      if (p.kind === 'ticket' && p.order_id) await flagTicketOrder(tx, emit, ws, p.order_id, 'dispute_lost');
       await tx.query(
         `update stripe_payments set status = 'dispute_lost', dispute_id = $3, dispute_cents = $4, acknowledged_at = null, updated_at = now()
          where id = $1 and workspace_id = $2`,
@@ -417,6 +475,8 @@ export const disputed = async (tx, emit, ws, plan) => {
     [p.id, ws.id, d.id, d.reason || null, d.dueBy ? new Date(d.dueBy).toISOString() : null],
   );
   emit('payment', p.id, 'update', { status: 'disputed', dispute_reason: d.reason || null });
+  // An event's tickets stay valid while it is disputed; the order is flagged.
+  if (p.kind === 'ticket' && p.order_id) await flagTicketOrder(tx, emit, ws, p.order_id, 'disputed');
   return { result: 'disputed: flagged for the treasurer' };
 };
 

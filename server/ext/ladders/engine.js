@@ -229,6 +229,7 @@ const shiftMove = (e) => {
   return null;
 };
 const SHIFT_TRIGGER = { booked: 'shift_booked', attended: 'shift_attended', no_show: 'shift_no_show' };
+const EVENT_TRIGGERS = new Set(['event_registered', 'event_attended', 'event_no_show', 'event_bought']);
 
 // The person and shift of bookings named only by id (an update's payload
 // carries the status, not who).
@@ -244,6 +245,7 @@ const factsOf = async (tx, meta, events, kinds) => {
     if (personId && kinds.has(kind)) out.push({ personId, kind, ref: ref == null ? null : String(ref), ...(lang ? { lang } : {}) });
   };
   const shiftEvents = [];
+  const ticketEvents = [];
   for (const e of events) {
     const p = e.payload || {};
     if (p.sample) continue;
@@ -273,6 +275,27 @@ const factsOf = async (tx, meta, events, kinds) => {
       add(p.person_id, 'survey', p.survey_id);
     } else if (e.entityType === 'shift_assignment' && SHIFT_TRIGGER[shiftMove(e)] && kinds.has(SHIFT_TRIGGER[shiftMove(e)])) {
       shiftEvents.push(e);
+    } else if (e.entityType === 'ticket_order' || e.entityType === 'ticket') {
+      ticketEvents.push(e);
+    }
+  }
+  // Events (ext/gatherings): a booking made (free, a waiting list's places
+  // claimed, or paid for), a place used, a place not used. ref: the event.
+  if (ticketEvents.length && [...EVENT_TRIGGERS].some((k) => kinds.has(k))) {
+    for (const e of ticketEvents) {
+      const p = e.payload || {};
+      if (e.entityType === 'ticket_order') {
+        const booked = (e.op === 'create' && p.status === 'free') || (e.op === 'update' && (p.status === 'paid' || (p.status === 'free' && p.claimed)));
+        if (!booked) continue;
+        const o = e.op === 'create' ? { person_id: p.person_id, gathering_id: p.gathering_id }
+          : (await tx.query('select person_id, gathering_id from ticket_orders where id = $1 and workspace_id = $2', [e.entityId, ws])).rows[0];
+        if (!o?.person_id) continue;
+        add(o.person_id, 'event_registered', o.gathering_id);
+        if (p.status === 'paid') add(o.person_id, 'event_bought', o.gathering_id);
+      } else if (e.op === 'update' && (p.status === 'checked_in' || p.status === 'no_show')) {
+        const t = (await tx.query('select person_id, gathering_id from tickets where id = $1 and workspace_id = $2', [e.entityId, ws])).rows[0];
+        if (t?.person_id) add(t.person_id, p.status === 'checked_in' ? 'event_attended' : 'event_no_show', t.gathering_id);
+      }
     }
   }
   if (shiftEvents.length) {

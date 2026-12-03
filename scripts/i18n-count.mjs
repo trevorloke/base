@@ -92,7 +92,7 @@ const listUnder = (rel) => {
   const go = (d) => {
     for (const f of readdirSync(d).sort()) {
       const p = join(d, f);
-      if (statSync(p).isDirectory()) { if (!/node_modules|test|dist/.test(f)) go(p); } else if (isSource(f)) out.push(relative(ROOT, p));
+      if (statSync(p).isDirectory()) { if (!/node_modules|test|dist|vendor/.test(f)) go(p); } else if (isSource(f)) out.push(relative(ROOT, p));
     }
   };
   go(abs);

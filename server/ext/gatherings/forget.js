@@ -22,3 +22,31 @@ export const queueForget = async (tx, ws, g) => {
     await enqueueJob(tx, { workspaceId: ws, kind: FORGET_JOB, runAt: at, payload });
   }
 };
+
+// Events turned off (switch.js): needs already past their keep date are
+// cleared now, in the switch's write. → how many.
+export const forgetDueNow = async (tx, ws, emit) => {
+  const gone = (await tx.query(
+    `update tickets t set needs = null, updated_at = now()
+       from gatherings g join shifts s on s.id = g.shift_id
+      where t.workspace_id = $1 and t.gathering_id = g.id and t.needs is not null
+        and coalesce(s.ends_at, s.starts_at) + make_interval(days => coalesce(g.needs_keep_days, 30)) <= now()
+      returning t.gathering_id`, [ws],
+  )).rows;
+  const by = new Map();
+  for (const r of gone) by.set(r.gathering_id, (by.get(r.gathering_id) || 0) + 1);
+  for (const [id, n] of by) emit('gathering', id, 'update', { needs_cleared: n });
+  return gone.length;
+};
+
+// Events turned on again (switch.js): each event with needs has its clearing
+// queued for its day (a day already past: straight away).
+export const queueForgetAll = async (tx, ws) => {
+  const list = (await tx.query(
+    `select g.id, s.starts_at, s.ends_at, g.needs_keep_days from gatherings g join shifts s on s.id = g.shift_id
+      where g.workspace_id = $1 and g.deleted_at is null
+        and exists (select 1 from tickets t where t.gathering_id = g.id and t.needs is not null)`, [ws],
+  )).rows;
+  for (const g of list) await queueForget(tx, ws, g);
+  return list.length;
+};

@@ -462,6 +462,7 @@ export const erase = async (tx, ctx, state, { how, sourceRef = null }, emit) => 
     for (const col of rule.nulls || []) await tx.query(`update ${qi(t)} set ${qi(col)} = null where ${sh.ws.has(t) ? 'workspace_id = $1 and ' : '$1::uuid is not null and '}${qi(col)} = any($2::uuid[])`, [ws, ids]);
   }
 
+  const seatsKept = [];
   // A seat they hold on someone else's event booking (ext/gatherings):
   // kept, emptied of them (their own bookings went above, seats and all) —
   // a seat that names them, or one typed in with an address or number that
@@ -472,7 +473,15 @@ export const erase = async (tx, ctx, state, { how, sourceRef = null }, emit) => 
         or (person_id is null and (lower(btrim(attendee_email)) = any($3::text[])
           or (length(regexp_replace(coalesce(attendee_phone, ''), '\\D', '', 'g')) >= 7 and right(regexp_replace(attendee_phone, '\\D', '', 'g'), 10) = any($4::text[])))))
       returning id`, [ws, ids, who.emails, who.phones],
-  )).rows) rowIds.add(r.id);
+  )).rows) { rowIds.add(r.id); seatsKept.push(r.id); }
+  // A kept seat's check-ins go (the seat's checked_in_at still says it was
+  // used, never by whom); a walk-in noted at the door that became one of
+  // their places, kept or gone, goes too.
+  await tx.query('delete from ticket_checkins where workspace_id = $1 and ticket_id = any($2::uuid[])', [ws, seatsKept]);
+  await tx.query(
+    `delete from gathering_walkins w where w.workspace_id = $1 and w.ticket_id is not null
+      and (w.ticket_id = any($2::uuid[]) or not exists (select 1 from tickets t where t.id = w.ticket_id))`, [ws, seatsKept],
+  );
 
   note('signs', (await tx.query("delete from signs where workspace_id = $1 and person_id = any($2::uuid[]) and status <> 'installed' returning id", [ws, ids])).rows);
   // An installed sign stays where it stands, with no person and no note.

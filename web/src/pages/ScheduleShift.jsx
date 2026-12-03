@@ -108,10 +108,14 @@ export default function ScheduleShift({
         tell: moved ? shift.id : null,
       });
     } else {
-      await action('shift.update', { id: shift.id, ...patch });
+      const r = await action('shift.update', { id: shift.id, ...patch });
+      // An event's shift (server/ext/gatherings): everyone going is told from
+      // its event page, never with the shift's own notice as well.
+      const event = r?.ask === 'tellTickets' ? r.gathering_id : null;
       onChanged({
         text: moved ? `Saved — ${peopleWords(on.length)} ${on.length === 1 ? 'has' : 'have'} the old time or place` : 'Saved',
-        tell: moved ? shift.id : null,
+        tell: moved && !event ? shift.id : null,
+        event,
       });
     }
   });

@@ -13,6 +13,18 @@
 //               good or the tries run out: the treasurer sees it)
 //   3. email    the donor, plainly, once (an idempotency key again) — no
 //               amounts about their own giving, only this payment's
+//
+// The same job makes an event ticket's refunds (ext/gatherings, EVENTS spec
+// 4.5): settleRefund(db, ws, paymentId, reason). reason 'over_limit' is the
+// over-limit refund above, unchanged (settleOverLimit: its key, metadata and
+// email exactly as before; a ticket's email says tickets). The others — desk
+// (the desk's "Refund this order"), sold_out (paid after its seats were let
+// go), event_cancelled ("Refund everyone") — are named by the payment's
+// refund_reason, set in the write that asked for it; each has its own key
+// (base-refund-<reason>-<payment>-<amount>), metadata.why and email. Once
+// Stripe has it, in one write: the payment refunded, its gift void and its
+// tickets refunded (apply.js unbook) — so the charge.refunded that follows
+// finds nothing left to do.
 import { runAction } from '../../lib/events.js';
 import { emailConfigured, sendEmail } from '../../lib/notify.js';
 import { stripeRequest, StripeError, idOf } from './stripe.js';
@@ -41,7 +53,7 @@ const intentOf = async (p) => {
 };
 
 // Give back whatever of the payment hasn't gone back yet. → { id, total, pi }
-export const refundWhole = async (p) => {
+export const refundWhole = async (p, { key = 'base-over-limit', why = 'over_contribution_limit' } = {}) => {
   const pi = await intentOf(p);
   if (!pi && !p.charge_id) throw new StripeError('Stripe gave no payment to refund against', { status: 400 });
   const on = pi ? { payment_intent: pi } : { charge: p.charge_id };
@@ -51,8 +63,8 @@ export const refundWhole = async (p) => {
   const amount = Number(p.amount_cents) - already;
   if (amount <= 0) return { id: counted[0]?.id || null, total: already, pi };
   const refund = await stripeRequest('POST', '/refunds', {
-    idempotencyKey: `base-over-limit-${p.id}-${amount}`,
-    params: { ...on, amount, reason: 'requested_by_customer', metadata: { base_payment: p.id, why: 'over_contribution_limit' } },
+    idempotencyKey: `${key}-${p.id}-${amount}`,
+    params: { ...on, amount, reason: 'requested_by_customer', metadata: { base_payment: p.id, why } },
   });
   return { id: refund?.id || null, total: already + Number(refund?.amount ?? amount), pi };
 };
@@ -66,6 +78,19 @@ const longDay = (d) => {
 export const overLimitEmail = ({ campaign, firstName, amountCents, paidOn, kind, cadence }) => {
   const hi = firstName ? `Hi ${firstName},` : 'Hello,';
   const amount = money(amountCents);
+  if (kind === 'ticket') {
+    // [Financial agent / lawyer to confirm: D2, the whole order refunded.]
+    return {
+      subject: `Your tickets from ${campaign} were refunded`,
+      text: [
+        hi, '',
+        `Thank you for buying tickets from ${campaign}.`, '',
+        `Part of a ticket’s price counts as a political contribution under BC law, and BC law limits how much one person can give in a year. Your order on ${longDay(paidOn)} would have taken you over this year’s limit, so we couldn’t accept it. We’ve refunded the full ${amount} to your card, and the tickets are cancelled. The refund can take 5 to 10 business days to show up.`, '',
+        'If you have any questions, reply to this email.', '',
+        `— ${campaign}`,
+      ].join('\n'),
+    };
+  }
   if (kind === 'membership') {
     return {
       subject: `About your ${campaign} membership`,
@@ -160,8 +185,116 @@ export const settleOverLimit = async (db, wsId, paymentId, { last = false } = {}
   return { status: p.status };
 };
 
+// A ticket refund's email, by why it was made.
+export const ticketRefundEmail = ({ campaign, firstName, amountCents, reason, event }) => {
+  const hi = firstName ? `Hi ${firstName},` : 'Hello,';
+  const amount = money(amountCents);
+  const what = event ? `your tickets for ${event}` : 'your tickets';
+  const why = {
+    desk: `As you asked, we’ve refunded ${what}: the full ${amount} is going back to your card.`,
+    sold_out: `Your payment for ${what} came through after the tickets we were holding for you had gone, and there was no room left. We’ve refunded the full ${amount} to your card.`,
+    event_cancelled: `The event is cancelled, so we’ve refunded ${what}: the full ${amount} is going back to your card.`,
+    duplicate: `We received two payments for the same order. Your tickets stand on the first one, and we’ve refunded the second: the full ${amount} is going back to your card.`,
+  }[reason];
+  return {
+    subject: `Your tickets from ${campaign} were refunded`,
+    text: [
+      hi, '',
+      why, '',
+      'The refund can take 5 to 10 business days to show up.', '',
+      'If you have any questions, reply to this email.', '',
+      `— ${campaign}`,
+    ].join('\n'),
+  };
+};
+
+const TICKET_REASONS = ['desk', 'sold_out', 'event_cancelled', 'duplicate'];
+
+const emailBuyer = async (db, wsId, p, reason, { last }) => {
+  const who = (await db.query('select name, first_name, email from persons where id = $1 and workspace_id = $2', [p.person_id, wsId])).rows[0];
+  const to = String(who?.email || p.email || '').trim();
+  let res;
+  if (!to) res = { status: 'none', detail: 'no email on file' };
+  else if (!emailConfigured()) res = { status: 'none', detail: 'email isn’t connected' };
+  else {
+    const campaign = (await db.query('select name from workspaces where id = $1', [wsId])).rows[0]?.name || 'The campaign';
+    const event = p.order_id ? (await db.query(
+      'select s.title from ticket_orders o join gatherings g on g.id = o.gathering_id join shifts s on s.id = g.shift_id where o.id = $1 and o.workspace_id = $2', [p.order_id, wsId],
+    )).rows[0]?.title : null;
+    const firstName = String(who?.first_name || '').trim() || String(who?.name || '').trim().split(/\s+/)[0] || '';
+    res = await sendEmail({ to, ...ticketRefundEmail({ campaign, firstName, amountCents: p.amount_cents, reason, event }), idempotencyKey: `base-refund-email-${reason}-${p.id}` });
+  }
+  if (res.status === 'failed' && !last) throw new Error(res.detail || 'email failed');
+  await act(db, wsId, 'stripe.refund', async (tx, emit) => {
+    const r = await lock(tx, wsId, p.id);
+    if (!r || r.donor_emailed_at) return;
+    const sent = res.status === 'sent';
+    await tx.query(
+      `update stripe_payments set donor_emailed_at = case when $3 then now() else donor_emailed_at end, donor_email_note = $4, updated_at = now()
+       where id = $1 and workspace_id = $2`,
+      [p.id, wsId, sent, sent ? null : String(res.detail || res.status).slice(0, 300)],
+    );
+    emit('payment', p.id, 'update', { donor_emailed: sent, ...(sent ? {} : { email_note: res.detail || res.status }) });
+  });
+};
+
+export const settleRefund = async (db, wsId, paymentId, reason, { last = false } = {}) => {
+  if (reason === 'over_limit') return settleOverLimit(db, wsId, paymentId, { last });
+  if (!TICKET_REASONS.includes(reason)) return { skipped: 'no such reason' };
+  let p = await load(db, wsId, paymentId);
+  if (!p) return { skipped: 'gone' };
+  if (p.refund_reason !== reason) return { skipped: 'not asked' };
+  if (['paid', 'partly_refunded', 'no_donor'].includes(p.status)) {
+    let done;
+    try {
+      done = await refundWhole(p, { key: `base-refund-${reason}`, why: reason });
+    } catch (e) {
+      const final = last || (e instanceof StripeError && e.httpStatus >= 400 && e.httpStatus < 500 && e.httpStatus !== 429);
+      const why = String(e.message || e).slice(0, 300);
+      await act(db, wsId, 'stripe.refund', async (tx, emit) => {
+        const r = await lock(tx, wsId, p.id);
+        if (!r || r.refund_reason !== reason) return;
+        await tx.query(
+          `update stripe_payments set refund_error = $3, status = case when $4 then 'refund_failed' else status end, updated_at = now()
+           where id = $1 and workspace_id = $2`,
+          [p.id, wsId, why, final],
+        );
+        emit('payment', p.id, 'update', { refund_error: why, ...(final ? { status: 'refund_failed' } : {}) });
+      });
+      if (!final) throw e;
+      return { failed: why };
+    }
+    await act(db, wsId, 'stripe.refund', async (tx, emit) => {
+      const r = await lock(tx, wsId, p.id);
+      if (!r || r.refund_reason !== reason || !['paid', 'partly_refunded', 'no_donor'].includes(r.status)) return;
+      const total = Math.min(Number(done.total), Number(r.amount_cents));
+      await tx.query(
+        `update stripe_payments set status = 'refunded', refunded_cents = $3, refund_id = coalesce($4, refund_id), refund_error = null,
+           payment_intent = coalesce(payment_intent, $5), updated_at = now()
+         where id = $1 and workspace_id = $2`,
+        [p.id, wsId, total, done.id, done.pi || null],
+      );
+      // Its gift and its tickets leave the books in this same write.
+      const { unbook, loadWorkspace } = await import('./apply.js');
+      await unbook(tx, emit, await loadWorkspace(tx, wsId), r);
+      emit('payment', p.id, 'update', { status: 'refunded', refunded_cents: total, reason });
+    });
+    p = await load(db, wsId, paymentId);
+  }
+  if (p.status === 'refunded' && !p.donor_emailed_at && !p.donor_email_note) await emailBuyer(db, wsId, p, reason, { last });
+  return { status: p.status };
+};
+
 export const runRefundJob = async (db, job) => {
   const id = job.payload?.payment_id;
   if (!id) return;
-  await settleOverLimit(db, job.workspace_id, id, { last: Number(job.attempts) >= MAX_TRIES });
+  const last = Number(job.attempts) >= MAX_TRIES;
+  // An event ticket's refund names its reason; every other refund is the
+  // over-limit one, as it always was.
+  const p = await load(db, job.workspace_id, id);
+  if (p?.refund_reason && TICKET_REASONS.includes(p.refund_reason) && !p.over_limit) {
+    await settleRefund(db, job.workspace_id, id, p.refund_reason, { last });
+    return;
+  }
+  await settleOverLimit(db, job.workspace_id, id, { last });
 };

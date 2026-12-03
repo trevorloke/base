@@ -152,7 +152,7 @@ const privacyLine = (rc) => {
   const l = rc.legal('privacy');
   return { privacyLine: l.text, privacyLang: l.lang === 'en' ? 'en' : undefined };
 };
-const privacyOf = (rc) => ({ href: privacyHref(rc), keeper: keeper(rc), ...privacyLine(rc) });
+export const privacyOf = (rc) => ({ href: privacyHref(rc), keeper: keeper(rc), ...privacyLine(rc) });
 
 // The island's props for a module's form: the fields, where it posts, the
 // hidden ids, and — after a plain post — its thank-you or its error.
@@ -653,6 +653,7 @@ function openingItems(rc, list, limit) {
       // its form asks too. Absent otherwise, so other pages are unchanged.
       ...(Number(e.guests) > 0 ? { guests: Math.min(20, Math.round(Number(e.guests))) } : {}),
       ...(e.needs ? { needs: true } : {}),
+      ...(/^[a-z0-9-]{3,60}$/.test(str(e.page)) ? { page: rc.link(`/events/${e.page}`) } : {}),
     };
   }).filter((it) => it.title && it.date);
 }

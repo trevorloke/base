@@ -3,7 +3,8 @@
 // "Guest of <whoever booked>" — with what was booked, its status, and needs
 // when the event asks for them. Add a guest (someone on file, or a name
 // typed in, never made into a person), rename a place (it no longer names
-// a person on file; "Back to <buyer>" puts it back), cancel one, and
+// a person on file; "Back to <buyer>" puts it back), cancel one, email a
+// booking's places to its buyer ("Send their places"), and
 // download the list (email and phone only for someone with the Data area).
 // Words: shared/i18n/en/events.js.
 import { useState } from 'react';
@@ -23,6 +24,7 @@ function AddGuest({ g, types, onDone }) {
   const open = types.filter((y) => !y.walk_in && !y.stopped_at);
   const [person, setPerson] = useState(null);
   const [f, setF] = useState({ name: '', email: '', needs: '', units: '1', type_id: open[0]?.id || '' });
+  const [sendIt, setSendIt] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [said, setSaid] = useState(null);
@@ -35,6 +37,7 @@ function AddGuest({ g, types, onDone }) {
         gathering_id: g.id, type_id: f.type_id || null, units: Math.max(1, Number(f.units) || 1),
         ...(person ? { person_id: person.id } : { name: f.name.trim() || null, email: f.email.trim() || null }),
         needs: f.needs.trim() || null,
+        ...(person && sendIt ? { send_places: true } : {}),
         client_key: `desk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
       });
       setPerson(null); setF((v) => ({ ...v, name: '', email: '', needs: '', units: '1' }));
@@ -52,6 +55,12 @@ function AddGuest({ g, types, onDone }) {
           <p className="ev-inline"><strong>{person.name}</strong><button type="button" className="btn btn-quiet ops-tap" onClick={() => setPerson(null)}>{t('events.guests.no')}</button></p>
         ) : <PersonPicker id="ev-add-p" onPick={setPerson} allowCreate={false} />}
       </div>
+      {person && (
+        <div className="field">
+          <label className="ot-check"><input type="checkbox" checked={sendIt} onChange={(e) => setSendIt(e.target.checked)} aria-describedby="ev-add-s-h" /><span>{t('events.guests.sendPlaces')}</span></label>
+          <p id="ev-add-s-h" className="muted ev-hint">{t('events.guests.sendPlacesHint')}</p>
+        </div>
+      )}
       {!person && (
         <div className="ev-two">
           <div className="field"><label htmlFor="ev-add-n">{t('events.guests.addName')}</label><input id="ev-add-n" className="input" value={f.name} maxLength={200} onChange={set('name')} /></div>
@@ -80,7 +89,8 @@ function AddGuest({ g, types, onDone }) {
 }
 
 function Place({ a, g, tz, onDone }) {
-  const [mode, setMode] = useState(null); // 'rename' | 'cancel'
+  const [mode, setMode] = useState(null); // 'rename' | 'cancel' | 'send'
+  const [sent, setSent] = useState(false);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -106,7 +116,16 @@ function Place({ a, g, tz, onDone }) {
         <div className="ops-actions">
           <button type="button" className="btn btn-quiet ops-tap" onClick={() => setMode('rename')}>{t('events.guests.rename')}</button>
           {!a.is_buyer && a.buyer_id && <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => run(() => action('ticket.attendee.set', { ticket_id: a.id, buyer: true }))}>{t('events.guests.backToBuyer', { name: a.buyer || '' })}</button>}
+          {a.is_buyer && a.buyer_has_email && <button type="button" className="btn btn-quiet ops-tap" onClick={() => { setSent(false); setMode('send'); }}>{t('events.guests.send')}</button>}
           <button type="button" className="btn btn-quiet ops-tap" onClick={() => setMode('cancel')}>{t('events.guests.cancel')}</button>
+        </div>
+      )}
+      {sent && <p className="ops-done" role="status">{t('events.guests.sent')}</p>}
+      {mode === 'send' && (
+        <div className="ops-confirm" role="group" aria-label={t('events.guests.sendAsk')}>
+          <span>{t('events.guests.sendAsk')}</span>
+          <button type="button" className="btn ops-tap ops-solid" disabled={busy} onClick={() => run(async () => { await action('ticket.order.send', { order_id: a.order_id }); setSent(true); })}>{t('events.guests.send')}</button>
+          <button type="button" className="btn btn-quiet ops-tap" onClick={() => setMode(null)}>{t('events.guests.no')}</button>
         </div>
       )}
       {mode === 'rename' && (
@@ -129,6 +148,60 @@ function Place({ a, g, tz, onDone }) {
   );
 }
 
+// The door's side for the desk (door.js): how many are in by kind of place,
+// the places tapped at the door that can't be used ("See the desk"), and
+// walk-ins noted with no signal, to add to the list or drop as a double.
+function AtTheDoor({ g, tz, onDone }) {
+  const door = useQuery({ queryKey: ['door', g.id], queryFn: () => apiGet(`/gatherings/${g.id}/door`), retry: false, refetchInterval: 30_000 });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const d = door.data;
+  if (!d) return null;
+  const run = async (name, input) => {
+    setBusy(true); setError(null);
+    try { await action(name, input); await Promise.all([door.refetch(), onDone()]); } catch (err) { setError(saidOf(err)); } finally { setBusy(false); }
+  };
+  const types = (d.by_type || []).filter((y) => y.seats > 0);
+  return (
+    <section className="ev-card" aria-labelledby="ev-door-h" data-testid="event-door-desk">
+      <h2 id="ev-door-h">{t('events.door.heading')}</h2>
+      <p><strong>{t('events.door.count', { n: d.count.in, of: d.count.of })}</strong>{d.count.walkins > 0 && <span className="muted"> · {t('events.door.walkinsIn', { n: d.count.walkins })}</span>}</p>
+      {types.length > 1 && (
+        <>
+          <h3 className="ev-h">{t('events.door.byType')}</h3>
+          <ul className="ev-crew">{types.map((y) => <li key={y.id}>{t('events.door.typeRow', { name: y.name, in: y.checked_in, of: y.seats })}</li>)}</ul>
+        </>
+      )}
+      {d.conflicts?.length > 0 && (
+        <>
+          <h3 className="ev-h">{t('events.door.conflicts')}</h3>
+          <p className="muted ev-hint">{t('events.door.conflictsHint')}</p>
+          <ul className="ev-crew">{d.conflicts.map((k) => (
+            <li key={k.id} data-testid="event-door-conflict">
+              <span>{t('events.door.conflictRow', { name: k.name || t('events.guests.guestOfGuest'), status: statusWord(k.conflict), time: stampText(k.at, tz) })}{k.by && <span className="muted"> · {t('events.door.conflictBy', { name: k.by })}</span>}</span>
+              <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => run('gathering.conflict.seen', { id: k.id })}>{t('events.door.dealt')}</button>
+            </li>
+          ))}</ul>
+        </>
+      )}
+      {d.walkins?.length > 0 && (
+        <>
+          <h3 className="ev-h">{t('events.door.walkins')}</h3>
+          <p className="muted ev-hint">{t('events.door.walkinsHint')}</p>
+          <ul className="ev-crew">{d.walkins.map((w) => (
+            <li key={w.id} data-testid="event-door-walkin">
+              <span><strong>{w.name}</strong> <span className="muted">{t('events.door.walkinAt', { time: stampText(w.at, tz) })}</span></span>
+              <button type="button" className="btn ops-tap" disabled={busy} onClick={() => run('gathering.walkin.resolve', { id: w.id, name: w.name })}>{t('events.door.walkinAdd')}</button>
+              <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => run('gathering.walkin.resolve', { id: w.id, drop: true })}>{t('events.door.walkinDrop')}</button>
+            </li>
+          ))}</ul>
+        </>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+    </section>
+  );
+}
+
 export default function GatheringAttendees({ g, types, me, tz, onDone }) {
   const list = useQuery({ queryKey: ['gatherings', g.id, 'attendees'], queryFn: () => apiGet(`/gatherings/${g.id}/attendees`), retry: false });
   const done = async () => { await Promise.all([list.refetch(), onDone()]); };
@@ -137,6 +210,7 @@ export default function GatheringAttendees({ g, types, me, tz, onDone }) {
   const csv = at(`/api/gatherings/${g.id}/attendees.csv`);
   return (
     <>
+      <AtTheDoor g={g} tz={tz} onDone={done} />
       <AddGuest g={g} types={types} onDone={done} />
       <section className="ev-card" aria-labelledby="ev-guests-h">
         <h2 id="ev-guests-h">{t('events.one.tabGuests')}</h2>

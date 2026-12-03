@@ -77,6 +77,7 @@ import { dayInput, inParts, tzOf } from './rules.js';
 import { onIn as eventsOnIn } from '../gatherings/switch.js';
 
 export const TELL_JOB = 'schedule.tell';
+const STOP_FOOTER = 'Reply STOP to opt out';
 export const REMIND_JOB = 'schedule.remind';
 const TELL_ACTION = 'shift.tellWeek';
 const REMIND_ACTION = 'shift.remind';
@@ -195,8 +196,16 @@ const insertTicketNotices = (tx, ws, { kind, batchId, userId = null }, list) => 
 // ── Tickets ──
 // Who hears about these tickets: each order's buyer once (on their own
 // seat's ticket, else the order's first), and a seat that is another
-// person on file; a seat with only a typed name is covered by its buyer.
-// One row a person. → [{ id, person_id, ticket_id }]
+// person on file who said yes to email themselves (a consent of their own,
+// or the newsletter list) — EVENTS spec 4.7, until the CASL point is
+// confirmed [financial agent / lawyer to confirm]. Anyone else on a seat,
+// a typed name or a guest the desk added to the list, is covered by its
+// buyer. One row a person. → [{ id, person_id, ticket_id }]
+// A person's own yes to email: their last word on a form was yes, or their
+// address is on the newsletter list. For p, a persons row; $1 the workspace.
+const OWN_EMAIL_YES = `coalesce((select e.granted from consent_events e where e.workspace_id = p.workspace_id and e.person_id = p.id and e.channel = 'email'
+      order by e.created_at desc limit 1), false)
+    or lower(btrim(coalesce(p.email, ''))) in (select lower(s.email) from subscriptions s where s.workspace_id = p.workspace_id and s.status = 'subscribed')`;
 const ticketPeople = async (q, ws, ticketIds) => {
   const rows = (await q.query(
     `select t.id, t.order_id, t.person_id, o.person_id as buyer
@@ -208,13 +217,17 @@ const ticketPeople = async (q, ws, ticketIds) => {
     'select id from persons where workspace_id = $1 and deleted_at is null and id = any($2::uuid[])',
     [ws, [...new Set(rows.flatMap((r) => [r.person_id, r.buyer]).filter(Boolean))]],
   )).rows.map((r) => r.id));
+  const guests = [...new Set(rows.filter((r) => r.person_id && r.person_id !== r.buyer).map((r) => r.person_id))];
+  const said = new Set(guests.length ? (await q.query(
+    `select p.id from persons p where p.workspace_id = $1 and p.id = any($2::uuid[]) and (${OWN_EMAIL_YES})`, [ws, guests],
+  )).rows.map((r) => r.id) : []);
   const out = new Map();
   const byOrder = new Map();
   for (const r of rows) (byOrder.get(r.order_id) || byOrder.set(r.order_id, []).get(r.order_id)).push(r);
   for (const list of byOrder.values()) {
     const buyer = list[0].buyer;
     if (buyer && live.has(buyer) && !out.has(buyer)) out.set(buyer, (list.find((r) => r.person_id === buyer) || list[0]).id);
-    for (const r of list) if (r.person_id && r.person_id !== buyer && live.has(r.person_id) && !out.has(r.person_id)) out.set(r.person_id, r.id);
+    for (const r of list) if (r.person_id && r.person_id !== buyer && live.has(r.person_id) && said.has(r.person_id) && !out.has(r.person_id)) out.set(r.person_id, r.id);
   }
   return [...out].map(([person_id, ticket_id]) => ({ id: newId(), person_id, ticket_id }));
 };
@@ -238,11 +251,27 @@ export const tellTickets = async (tx, ctx, emit, { gathering, ticketIds, say, no
 };
 
 // The words of a message about a ticket. One event, as things stand.
-export const ticketWords = ({ say, shift, note, count = 1, workspaceName, tz = DEFAULT_TZ }) => {
+// After the event (gathering.followup): 'thanks' to those who came,
+// 'missed' to those who didn't, each with the desk's own words.
+// A reminder says how they get in (their places are in the email that
+// carried them: the codes are kept only hashed, so never here) and, when
+// seated, their table.
+export const ticketWords = ({ say, shift, note, count = 1, table = null, workspaceName, tz = DEFAULT_TZ }) => {
+  const after = say === 'thanks' || say === 'missed';
   const head = say === 'reminder' ? 'A reminder — see you tomorrow'
     : say === 'cancelled' ? `${shift.title} is cancelled`
-      : `A change to ${shift.title}`;
-  const subject = say === 'reminder' ? `Tomorrow: ${shift.title}` : say === 'cancelled' ? `Cancelled: ${shift.title}` : `Changed: ${shift.title}`;
+      : say === 'thanks' ? `Thank you for coming to ${shift.title}`
+        : say === 'missed' ? `Sorry we missed you at ${shift.title}`
+          : `A change to ${shift.title}`;
+  const subject = say === 'reminder' ? `Tomorrow: ${shift.title}` : say === 'cancelled' ? `Cancelled: ${shift.title}`
+    : say === 'thanks' ? `Thank you: ${shift.title}` : say === 'missed' ? `Sorry we missed you: ${shift.title}` : `Changed: ${shift.title}`;
+  // A text (a reminder, when the event's text reminders are on): short,
+  // naming the campaign, with the way out on it.
+  const text = say === 'reminder'
+    ? `Tomorrow: ${shift.title}, ${shiftWhenShort(shift, shift, tz)}${count > 1 ? ` · ${count} places` : ''} — ${workspaceName}. ${STOP_FOOTER}` : null;
+  if (after) {
+    return { subject, text: null, email: [`${head}.`, note || null, `— ${workspaceName}`].filter(Boolean).join('\n\n') };
+  }
   const where = shift.hide_place ? null : shift.location ? `Where: ${whereWords(shift.location)}` : null;
   const block = [
     shift.title,
@@ -255,9 +284,11 @@ export const ticketWords = ({ say, shift, note, count = 1, workspaceName, tz = D
     block,
     note ? note : null,
     say !== 'cancelled' && count > 1 ? `You have ${count} places.` : null,
+    say !== 'cancelled' && table ? `Your table: ${table}.` : null,
+    say === 'reminder' ? 'Bring the email with your places, or your codes. At the door we can also find you by name.' : null,
     `— ${workspaceName}`,
   ].filter(Boolean);
-  return { subject, email: parts.join('\n\n') };
+  return { subject, text, email: parts.join('\n\n') };
 };
 
 // One ticket's message, as things stand: null when there is nothing to say
@@ -265,18 +296,24 @@ export const ticketWords = ({ say, shift, note, count = 1, workspaceName, tz = D
 // day has passed). A cancellation is said about cancelled tickets.
 const ticketNow = async (tx, ws, n, say, { t, tomorrow }) => {
   const r = (await tx.query(
-    `select t.id, t.status, t.order_id, o.person_id as buyer, g.cancelled_at, g.online_url, g.address_after_booking, g.deleted_at as g_deleted,
+    `select t.id, t.status, t.order_id, o.person_id as buyer, g.cancelled_at, g.online_url, g.address_after_booking, g.deleted_at as g_deleted, g.text_reminders,
             s.id as shift_id, s.title, s.starts_at, s.ends_at, s.drop_in, s.location, s.kind, s.deleted_at as s_deleted,
             (select count(*)::int from tickets x where x.order_id = t.order_id and x.status in ('issued', 'checked_in')) as live_in_order,
-            (select count(*)::int from tickets x where x.order_id = t.order_id) as in_order
+            (select count(*)::int from tickets x where x.order_id = t.order_id) as in_order,
+            coalesce((select e.granted from consent_events e where e.workspace_id = $2 and e.person_id = $3 and e.channel = 'sms'
+              order by e.created_at desc limit 1), false) as sms_yes,
+            (select string_agg(distinct tb.name, ', ') from tickets x join gathering_tables tb on tb.id = x.table_id and tb.deleted_at is null
+              where x.status in ('issued', 'checked_in') and (x.id = t.id or (o.person_id = $3 and x.order_id = t.order_id))) as tables
        from tickets t join ticket_orders o on o.id = t.order_id
        join gatherings g on g.id = t.gathering_id join shifts s on s.id = g.shift_id
-      where t.id = $1 and t.workspace_id = $2`, [n.ticket_id, ws],
+      where t.id = $1 and t.workspace_id = $2`, [n.ticket_id, ws, n.person_id],
   )).rows[0];
   if (!r || r.g_deleted || r.s_deleted) return null;
   const isBuyer = r.buyer === n.person_id;
   if (say === 'cancelled') {
     if (r.status !== 'cancelled') return null;
+  } else if (say === 'thanks' || say === 'missed') {
+    if (r.cancelled_at || r.status !== (say === 'thanks' ? 'checked_in' : 'no_show')) return null;
   } else {
     if (r.cancelled_at) return null;
     if (isBuyer ? r.live_in_order === 0 : !['issued', 'checked_in'].includes(r.status)) return null;
@@ -288,6 +325,9 @@ const ticketNow = async (tx, ws, n, say, { t, tomorrow }) => {
       id: r.shift_id, title: r.title, starts_at: r.starts_at, ends_at: r.ends_at, drop_in: r.drop_in, location: r.location,
       online_url: r.online_url || null,
     },
+    // A text to a seat's own person only with their own yes to texts.
+    text: Boolean(r.text_reminders) && (isBuyer || Boolean(r.sms_yes)),
+    table: r.tables || null,
     count: isBuyer ? (say === 'cancelled' ? r.in_order : r.live_in_order) : 1,
   };
 };
@@ -349,9 +389,10 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
           emit('shift_notice', n.id, 'update', { state: 'done', email: 'skipped', text: 'skipped', events_off: true });
           continue;
         }
-        const tSay = n.ticket_id ? (n.kind === 'reminder' ? 'reminder' : ticket?.say === 'cancelled' ? 'cancelled' : 'change') : null;
+        const tSay = n.ticket_id ? (n.kind === 'reminder' ? 'reminder' : ['cancelled', 'thanks', 'missed'].includes(ticket?.say) ? ticket.say : 'change') : null;
         const person = (await tx.query(
-          `select p.id, p.name, p.email, p.phone, p.tags, ${whyNotSql('email', 'shift', personCols('p', '$2'))} as email_not
+          `select p.id, p.name, p.email, p.phone, p.tags, ${whyNotSql('email', 'shift', personCols('p', '$2'))} as email_not,
+                  ${whyNotSql('email', 'ladder', personCols('p', '$2'))} as email_not_asked
              from persons p where p.id = $1 and p.workspace_id = $2 and p.deleted_at is null`, [n.person_id, ws],
         )).rows[0];
         // What to say, as things stand now: their shifts of these that are
@@ -379,7 +420,7 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
         }
         await tx.query(`update shift_notices set state = 'sending' where id = $1 and workspace_id = $2`, [n.id, ws]);
         emit('shift_notice', n.id, 'update', { state: 'sending' });
-        out.push({ id: n.id, kind: n.kind, week: dateOnly(n.week), person, shifts, ...(tk ? { ticket: { say: tSay, count: tk.count } } : {}) });
+        out.push({ id: n.id, kind: n.kind, week: dateOnly(n.week), person, shifts, ...(tk ? { ticket: { say: tSay, count: tk.count, text: tk.text, table: tk.table } } : {}) });
       }
       return { rows: out, empty: asked.length === 0 };
     });
@@ -387,13 +428,17 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
     for (const n of go.rows) {
       claimed += 1;
       const words = n.ticket
-        ? ticketWords({ say: n.ticket.say, shift: n.shifts[0], note: ticket?.note || null, count: n.ticket.count, workspaceName: ctx.workspace.name, tz })
+        ? ticketWords({ say: n.ticket.say, shift: n.shifts[0], note: ticket?.note || null, count: n.ticket.count, table: n.ticket.table, workspaceName: ctx.workspace.name, tz })
         : noticeWords({
           kind: n.kind, shifts: n.shifts, workspaceName: ctx.workspace.name, tz, week: n.week, thisWeek: n.week === weekStart(today),
         });
       // Who may get it is decided in one place (lib/reach.js), read at the
       // claim a moment ago: a do-not tag, or an address on the suppression list.
-      const not = n.person.email_not;
+      // The follow-up after an event (thanks, missed) is the desk's own words,
+      // perhaps an ask: until the financial agent / lawyer confirms whether
+      // it needs express consent (CASL, spec question 7), it goes only to
+      // people who said yes (the ladder's rule: the newsletter list).
+      const not = n.ticket && ['thanks', 'missed'].includes(n.ticket.say) ? n.person.email_not_asked : n.person.email_not;
       let email = { status: 'skipped' };
       if (n.person.email) {
         email = not === 'suppressed' ? { status: 'suppressed' }
@@ -410,10 +455,13 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
       // The texting rules (ext/texting) decide, as for shift.notify: never an
       // opted-out or do-not-text number, never in quiet hours.
       let text = { status: 'skipped' };
-      // A ticket's message is email only (text reminders are a later part).
-      if (n.person.phone && !n.ticket) {
+      // A ticket's message is email only, but for the evening-before
+      // reminder of an event with text reminders on (Part D), through the
+      // same texting rules.
+      const ticketText = n.ticket && n.ticket.say === 'reminder' && n.ticket.text && words.text;
+      if (n.person.phone && (!n.ticket || ticketText)) {
         const guard = { to: n.person.phone, status: null, detail: null };
-        await runHooks('textOut', db, ctx, { phone: n.person.phone, personId: n.person.id, kind: 'shift' }, guard);
+        await runHooks('textOut', db, ctx, { phone: n.person.phone, personId: n.person.id, kind: n.ticket ? 'event' : 'shift' }, guard);
         text = guard.status ? { status: guard.status, detail: guard.detail } : await sendText({ to: guard.to, body: words.text });
       }
       const note = ['opted_out', 'quiet'].includes(text.status) ? text.detail || null : null;
@@ -498,17 +546,18 @@ const runRemindJob = async (db, job) => {
       n += list.length;
     }
     // Everyone with a ticket for an event tomorrow: claimed the same way —
-    // and only when email can reach them (a ticket's message is email only),
-    // so connecting email later that evening still reminds them.
-    if (events && emailConfigured()) {
+    // and only when a message can reach them (email; or texts, for an event
+    // with text reminders on), so connecting email later that evening still
+    // reminds them.
+    if (events && (emailConfigured() || textConfigured())) {
       const tickets = (await tx.query(
         `update tickets t set reminded_at = now()
            from gatherings g, shifts s
           where t.workspace_id = $1 and g.id = t.gathering_id and g.deleted_at is null and g.cancelled_at is null
             and s.id = g.shift_id and s.deleted_at is null and t.status = 'issued' and t.reminded_at is null
-            and s.starts_at >= $2 and s.starts_at < $3
+            and s.starts_at >= $2 and s.starts_at < $3 and ($4::boolean or g.text_reminders)
           returning t.id`,
-        [ws, from, to],
+        [ws, from, to, emailConfigured()],
       )).rows.map((r) => r.id);
       const list = tickets.length ? await ticketPeople(tx, ws, tickets) : [];
       if (list.length) {

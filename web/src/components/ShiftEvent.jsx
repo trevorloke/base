@@ -14,6 +14,13 @@ import { hasArea, isDesk } from '../Shell.jsx';
 import { eventsOn, t } from '../events-words.js';
 import { TellEveryone } from '../pages/GatheringEdit.jsx';
 
+// A crew shift's way to the door (pages/Door.jsx), for whoever is booked on
+// it (and the desk): the server decides who may use it, and when.
+export function DoorLink({ shift, me, booked }) {
+  if (!eventsOn(me) || !shift?.gathering_id || !(booked || isDesk(me))) return null;
+  return <p className="ops-actions" data-testid="shift-door"><Link className="btn ops-tap ops-solid" to={`/door/${shift.gathering_id}`}>{t('events.door.open')}</Link></p>;
+}
+
 export default function ShiftEvent({ shift, me, moved = false }) {
   const navigate = useNavigate();
   const qc = useQueryClient();

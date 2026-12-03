@@ -12,6 +12,7 @@ import { VoteBanner, EmbedView } from './voteguide.js';
 import { arr, dateOnly, obj, str } from './util.js';
 import { pagePath } from './links.js';
 import { fontFilesFor } from '../fonts.js';
+import { EventView, eventHead } from './event.js';
 
 export const visibleModules = (page) => arr(obj(page).modules).filter((m) => m && typeof m === 'object' && !m.hidden && MODULE_COMPONENTS[m.kind]);
 
@@ -101,8 +102,9 @@ function NotFoundView({ rc }) {
 }
 
 // Everything inside <body>.
-export function SiteBody({ rc, kind, page, post, campaign }) {
+export function SiteBody({ rc, kind, page, post, campaign, event }) {
   const view = kind === 'post' ? html`<${PostView} rc=${rc} post=${post} />`
+    : kind === 'event' ? html`<${EventView} rc=${rc} ev=${event} />`
     : kind === 'campaign' ? html`<${CampaignView} rc=${rc} campaign=${campaign} />`
     : kind === 'notFound' ? html`<${NotFoundView} rc=${rc} />`
     : html`<${PageView} rc=${rc} page=${page} />`;
@@ -122,7 +124,7 @@ export function SiteBody({ rc, kind, page, post, campaign }) {
 
 
 // What goes in <head>, as data (the server writes it out, escaped).
-export function headFor(rc, { kind, page, post, campaign }) {
+export function headFor(rc, { kind, page, post, campaign, event }) {
   const { site, loc } = rc;
   // Another website of the campaign is titled by its own name.
   const siteTitle = site.site?.name || site.seo.title || site.org.name;
@@ -130,6 +132,10 @@ export function headFor(rc, { kind, page, post, campaign }) {
   let description = site.seo.description;
   let image = site.seo.image;
   let type = 'website';
+  // An event's own pages (event.js): someone's places are never indexed or
+  // shared; the public page carries its Event markup.
+  let ownPage = false;
+  let eventLd = null;
   if (kind === 'page') {
     const p = obj(page);
     const isHome = str(p.slug) === 'home' || loc.path === '/';
@@ -150,6 +156,12 @@ export function headFor(rc, { kind, page, post, campaign }) {
     const c = obj(campaign);
     title = `${str(c.title)} · ${siteTitle}`;
     description = str(c.excerpt).trim() || markdownText(c.statement || c.body, 200) || description;
+  } else if (kind === 'event') {
+    const e = eventHead(rc, event);
+    title = `${e.title} · ${siteTitle}`;
+    description = e.description || description;
+    ownPage = e.own;
+    eventLd = e.ld;
   } else {
     title = `${rc.w('page.notFound')} · ${siteTitle}`;
   }
@@ -161,14 +173,15 @@ export function headFor(rc, { kind, page, post, campaign }) {
     title: title || rc.w('page.website'),
     description: description.slice(0, 300),
     // A petition shown on another website counts at the main site's address.
-    canonical: kind === 'notFound' || rc.preview ? ''
+    canonical: kind === 'notFound' || rc.preview || ownPage ? ''
       : kind === 'campaign' && site.parent ? `${site.parent.url}/act/${str(obj(campaign).slug)}`
         : !loc.origin ? '' : loc.origin + pagePath(loc),
     type,
     // Open Graph wants an absolute address: a picture only when there is one.
     image: imageUrl && /^https?:\/\//.test(rc.abs(imageUrl)) ? { url: rc.abs(imageUrl), alt: str(obj(image).alt) } : null,
     siteName: site.site?.name || site.org.name || siteTitle,
-    noindex: kind === 'notFound' || rc.preview || site.seo.noindex,
+    noindex: kind === 'notFound' || rc.preview || ownPage || site.seo.noindex,
+    eventLd,
     themeColor: site.theme.colors.brand,
     published: kind === 'post' ? str(obj(post).published_at) : '',
     fonts: fonts.map((f) => (f.startsWith('fonts/g/') ? loc.fontAssets : loc.assets) + f),

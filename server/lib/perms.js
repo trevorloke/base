@@ -82,9 +82,13 @@ const ACTION_AREA = {
 export const areaOfAction = (name) => {
   if (name === 'field.values.set') return 'people';
   if (name === 'field.ping' || name === 'learn.done' || name === 'person.details' || name === 'share.me') return null;
+  // The door (ext/gatherings/door.js): the event's crew use it too, so its
+  // handler decides (the Events area, or a crew booking on the day).
+  if (DOOR_ACTIONS.includes(name)) return null;
   return ACTION_AREA[String(name).split('.')[0]] || null;
 };
 
+export const DOOR_ACTIONS = ['ticket.checkin', 'ticket.checkin.undo', 'ticket.walkin', 'ticket.walkinNote'];
 const PATH_AREA = [
   // Quick reports (ext/reports/quick.js): the walking list is the map's;
   // every other one takes people out in bulk, so it is Data's.
@@ -131,6 +135,7 @@ const PATH_AREA = [
   // Events (ext/gatherings); the switch's state is no area's (its handler
   // answers any desk member).
   [/^\/api\/gatherings\/switch$/, null],
+  [/^\/api\/gatherings\/[^/]+\/(door|find)$/, null],
   [/^\/api\/gatherings(\/|$)/, 'events'],
 ];
 export const areaOfPath = (path) => PATH_AREA.find(([re]) => re.test(path))?.[1] || null;

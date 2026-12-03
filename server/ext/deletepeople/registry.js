@@ -63,6 +63,8 @@ export const TABLES = {
   // Events (ext/gatherings): their own bookings go, with every seat in them;
   // a seat they hold on someone else's booking stays, emptied of them.
   ticket_orders: del(['event booking', 'event bookings'], 'person_id'),
+  gathering_hosts: del(['house party they host', 'house parties they host'], 'person_id'),
+  ticket_waitlist: del(['place on an event waiting list', 'places on event waiting lists'], 'person_id'),
   tickets: { rule: 'special', say: ['event ticket', 'event tickets'], why: 'on their own booking: deleted with it. On someone else’s, named for them or typed in with their email or phone: kept as a bare seat, with no person, no name, no email, no phone and no needs' },
 
   // Money: any of these and the ordinary delete refuses.
@@ -77,6 +79,7 @@ export const TABLES = {
   email_suppressions: keep('the address bounced or reported spam: never emailed again', 'email'),
   texting_optouts: keep('the number replied STOP: never texted again', 'phone'),
   callhub_dnc: keep('the number asked not to be called: never called again', 'phone'),
+  gathering_walkins: keep('a name typed at the door with no signal, for the desk to add: it names no record. One the desk added to the list goes with its place', 'name'),
   gift_import_rows: keep('a row of a money import, kept with the books; it names no record until settled, and a settled one is a gift', 'donor'),
 
   // Not about a person on file.
@@ -109,6 +112,8 @@ export const TABLES = {
   person_fields: none(THING, 'name'),
   places: none('a public place', 'name', 'address'),
   ticket_types: none(THING, 'name'),
+  ticket_addons: none(THING, 'name'),
+  gathering_tables: none(THING, 'name'),
   receipt_settings: none('the financial agent, by the campaign’s own settings', 'agent_name'),
   site_keys: none(THING, 'name'),
   surveys: none(THING, 'name'),

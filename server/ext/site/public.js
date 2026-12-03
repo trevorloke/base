@@ -41,6 +41,7 @@ import { renderSite } from './render/index.js';
 import { siteHost, siteWorkspace, ensureSite, readSettings, menuPages, siteOf, parseJ, mainAddress, envHosts, hostOfRequest } from './store.js';
 import { siteDomain, siteDomainHosts } from './domain.js';
 import { oldPathAnswer } from './old-paths.js';
+import { eventPages } from './eventpages.js';
 import { authorizedLine, authorizedHtml } from '../../../shared/site/authorized.js';
 import { digestOf } from '../../../shared/site/legal-words.js';
 import { loadData } from './loaders.js';
@@ -188,17 +189,19 @@ const staging = () => onSampleEnv();
 // browser (never the server) where the visitor is. frame: the voter guide's
 // embed with its saved addresses — framed by them, so no X-Frame-Options
 // (with none saved it is DENY like every page).
-const pageHeaders = (c, site, { csp, preview = false, store = false, geo = false, frame = null }) => {
+// own: a page that is one person's (an event booking's /t and /k): never
+// kept, never indexed, and it sends no referrer (its address is its key).
+const pageHeaders = (c, site, { csp, preview = false, store = false, geo = false, frame = null, own = false }) => {
   c.header('Content-Security-Policy', csp);
   if (!(frame && frame.length)) c.header('X-Frame-Options', preview ? 'SAMEORIGIN' : 'DENY');
   c.header('X-Content-Type-Options', 'nosniff');
-  c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  c.header('Referrer-Policy', own ? 'no-referrer' : 'strict-origin-when-cross-origin');
   c.header('Permissions-Policy', `camera=(), microphone=(), geolocation=${geo ? '(self)' : '()'}, payment=()`);
   c.header('Cross-Origin-Opener-Policy', 'same-origin');
   c.header('Cache-Control', store ? 'no-store' : 'no-cache');
   // Not indexed: a draft, staging or the demo, or the app's own copy of a site that has
   // its own domain (search engines should find that one).
-  if (preview || frame || staging() || site.mirror) c.header('X-Robots-Tag', 'noindex, nofollow');
+  if (own || preview || frame || staging() || site.mirror) c.header('X-Robots-Tag', 'noindex, nofollow');
   if (site.https) c.header('Strict-Transport-Security', 'max-age=31536000');
 };
 
@@ -331,7 +334,7 @@ const guideFilter = async (c, site, page) => {
 // correction) starts a new generation: later visitors get a draw of their
 // own, and the older draw is never kept.
 const DRAWING = new Map();
-const draw = async (c, site, { kind, page = null, post = null, campaign = null, key, status, frame = null, ctx: extra = {} }) => {
+const draw = async (c, site, { kind, page = null, post = null, campaign = null, event = null, key, status, frame = null, store = false, own = false, ctx: extra = {} }) => {
   const gen = cacheGen();
   const settings = await settingsOf(site);
   const vg = kind === 'page' ? await guideFilter(c, site, page) : null;
@@ -349,7 +352,7 @@ const draw = async (c, site, { kind, page = null, post = null, campaign = null, 
     const drawing = (async () => {
       const now = clockNow();
       const data = await loadData(site.db, site.ws, { posts: kind === 'page' && page?.slug === 'news' ? 200 : 24, now, draft: ctx.preview, siteId: site.micro?.id || null });
-      const out = renderSite({ kind, site: await rendererSite(site, settings), page, post, campaign, data, ctx });
+      const out = renderSite({ kind, site: await rendererSite(site, settings), page, post, campaign, event, data, ctx });
       // Kept as bytes: a kept page is sent as it is, not encoded again for
       // each visitor (most of a cache hit's cost under a crowd).
       const drawn = { status: status || out.status || 200, html: Buffer.from(out.html), csp: cspFor(out.html, { preview: ctx.preview, frameAncestors: frame || [] }), geo: / data-module="voterguide"/.test(out.html) };
@@ -365,7 +368,7 @@ const draw = async (c, site, { kind, page = null, post = null, campaign = null, 
     }
     hit = await drawing;
   }
-  pageHeaders(c, site, { csp: hit.csp, preview: ctx.preview, store: ctx.preview || frame !== null || Boolean(ctx.sent || ctx.error), geo: hit.geo, frame });
+  pageHeaders(c, site, { csp: hit.csp, preview: ctx.preview, store: store || own || ctx.preview || frame !== null || Boolean(ctx.sent || ctx.error), geo: hit.geo, frame, own });
   if (langsOn && !ctx.preview) langHeaders(c, site, hit.status);
   return c.body(hit.html, hit.status, { 'Content-Type': 'text/html; charset=UTF-8' });
 };
@@ -1044,6 +1047,10 @@ export const makeSiteApp = (at) => {
     const id = c.req.param('file').slice(0, -4);
     return UUID.test(id) ? id : false;
   }));
+
+  // An event's own pages, its buyer's and one place's (eventpages.js):
+  // only while Events are on, else on to the routes below as before.
+  eventPages(app, { route, draw, notFound });
 
   // The voter guide (VG): the server's clock, an address looked up and
   // forgotten, and the guide alone for another website's frame.

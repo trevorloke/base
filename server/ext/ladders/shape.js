@@ -34,6 +34,11 @@ export const TRIGGERS = {
   shift_attended: { label: 'Came to a shift' },
   shift_no_show: { label: 'Didn’t show up for a shift' },
   member:     { label: 'Became a member (or renewed)' },
+  // Events (ext/gatherings): shown only while Events are on. ref: one event.
+  event_registered: { label: 'Booked a place at an event', ref: 'gathering' },
+  event_attended: { label: 'Came to an event', ref: 'gathering' },
+  event_no_show: { label: 'Didn’t come to an event', ref: 'gathering' },
+  event_bought: { label: 'Bought tickets to an event', ref: 'gathering' },
   survey:     { label: 'Answered a survey', ref: 'survey' },
 };
 export const TRIGGER_KINDS = Object.keys(TRIGGERS);
@@ -105,6 +110,7 @@ export const triggerSchema = z.object({
   if (TRIGGERS[t.kind].refRequired && !t.ref) ctx.addIssue({ code: 'custom', message: need[t.kind] || 'pick one', path: ['ref'] });
   if (t.kind === 'web' && t.ref && !isWebValue(t.ref)) ctx.addIssue({ code: 'custom', message: 'not something done on the website', path: ['ref'] });
   if (t.kind === 'survey' && t.ref && !UUID_RE.test(t.ref)) ctx.addIssue({ code: 'custom', message: 'not a survey', path: ['ref'] });
+  if (t.kind.startsWith('event_') && t.ref && !UUID_RE.test(t.ref)) ctx.addIssue({ code: 'custom', message: 'not an event', path: ['ref'] });
 });
 export const goalSchema = z.enum(GOAL_KINDS).refine((g) => !noMembership(g), { message: NO_MEMBERSHIP });
 

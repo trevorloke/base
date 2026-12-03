@@ -119,10 +119,11 @@ test('Open my sample: a campaign of the visitor’s own, two made-up accounts no
   assert.match(me.org.demo.rules, /Sample rules, made up/);
   assert.ok(me.org.map?.bounds, 'its maps open on its own place');
 
-  // Filled: people on the sample's streets, four turfs, five shifts.
+  // Filled: people on the sample's streets, four turfs, five shifts, and two events (each with its own shift).
   assert.equal(await n('select count(*) as n from persons where workspace_id = $1', [id]), 13, 'twelve made-up people and the sample’s own volunteer');
   assert.equal(await n('select count(*) as n from turfs where workspace_id = $1', [id]), 4);
-  assert.equal(await n('select count(*) as n from shifts where workspace_id = $1', [id]), 5);
+  assert.equal(await n('select count(*) as n from shifts s where workspace_id = $1 and not exists (select 1 from gatherings g where g.shift_id = s.id)', [id]), 5);
+  assert.equal(await n('select count(*) as n from gatherings where workspace_id = $1', [id]), 2);
   assert.equal(await n("select count(*) as n from persons where workspace_id = $1 and (address !~ '^99[0-9][0-9] ' or (email is not null and email !~ '@(example\\.org|demo\\.invalid)$') or (phone is not null and phone !~ '555-?01[0-9][0-9]$'))", [id]), 0,
     'every address is 9900-9999, every email example.org (the volunteer’s own: demo.invalid), every phone 555-01xx');
   assert.equal((await c.get('/api/persons')).status, 200);

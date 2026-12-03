@@ -14,7 +14,7 @@
 /* Each box on its own line, a 44 px target (as admin.css .ot-check). */
 .ev-card .ot-check { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; }
 .ev-card .ot-check input { width: 20px; height: 20px; margin: 0; flex: none; }
-.ev-type-new { border-top: 1px solid var(--line, var(--paper-2)); margin-top: var(--s-2); }
+.ev-type-new, .ev-add-row { border-top: 1px solid var(--line, var(--paper-2)); margin-top: var(--s-2); }
 .ev-card--end { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); }
 .ev-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 var(--s-3); }
 .ev-hint { font-size: 13px; margin: var(--s-1) 0 0; }
@@ -40,4 +40,58 @@
 .ev-sr {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Ticket money (GatheringMoney.jsx): totals two to a row on a phone. */
+.ev-money-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--s-2); margin: 0 0 var(--s-2); }
+.ev-money-totals div { min-width: 0; }
+.ev-money-totals dt { font-size: 13px; color: var(--text-2); }
+.ev-money-totals dd { margin: 0; font-size: 18px; font-weight: 600; }
+.ev-money-list { list-style: none; margin: var(--s-2) 0 0; padding: 0; }
+.ev-money-row { padding: var(--s-2) 0; border-top: 1px solid var(--line, var(--paper-2)); min-width: 0; overflow-wrap: anywhere; }
+.ev-money-main { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-2); align-items: center; margin: 0; }
+.ev-inline a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* The gala set (GatheringGala.jsx, Part D). */
+.ev-code-word { font-family: var(--font-mono); letter-spacing: 0.04em; }
+.ev-num { flex: 0 0 5.5em !important; width: 5.5em; }
+.ev-tables { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.ev-table { border: 1px solid var(--line, var(--paper-2)); border-radius: 8px; padding: var(--s-2); min-width: 0; }
+.ev-table.is-over { outline: 2px dashed var(--ink); outline-offset: 2px; }
+.ev-table__edit > summary { list-style: none; display: inline-flex; align-items: center; }
+.ev-table__edit > summary::-webkit-details-marker { display: none; }
+.ev-party { border-top: 1px solid var(--line, var(--paper-2)); padding: var(--s-2) 0; cursor: grab; min-width: 0; }
+.ev-party:first-child { border-top: 0; }
+.ev-party__names { margin: var(--s-1) 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.ev-party .ev-inline .input { flex: 1 1 100%; }
+.ev-print-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.ev-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
+.ev-bars li { display: grid; grid-template-columns: minmax(7em, auto) 1fr 3ch; align-items: center; gap: var(--s-2); font-size: 14px; }
+.ev-bars__bar { display: block; height: 14px; background: var(--ink); border-radius: 3px; min-width: 2px; }
+.ev-bars__n { font-family: var(--font-mono); text-align: right; }
+.ev-print__title { margin: 0; }
+.ev-print__when { margin: 0 0 var(--s-3); color: var(--text-2); }
+.ev-print__tables { columns: 2 240px; column-gap: var(--s-4); }
+.ev-print__table { break-inside: avoid; margin: 0 0 var(--s-3); }
+.ev-print__table h2 { font-size: 16px; margin: 0 0 var(--s-1); }
+.ev-print__table ol { margin: 0; padding-left: 1.4em; }
+.ev-print__cards, .ev-print__badges { display: grid; gap: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 3.5in), 1fr)); }
+.ev-print__card, .ev-print__badge { border: 1px dashed #999; padding: 0.25in; min-height: 2in; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; break-inside: avoid; }
+.ev-print__badge { min-height: 2.3in; }
+.ev-print__name { font-size: 26px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+.ev-print__sub { margin: var(--s-1) 0 0; font-size: 15px; }
+@media print {
+  body:has(.ev-print) .nav,
+  body:has(.ev-print) .tabbar,
+  body:has(.ev-print) .offline-strip,
+  body:has(.ev-print) .toast,
+  body:has(.ev-print) .ops-back,
+  body:has(.ev-print) .ops-head,
+  body:has(.ev-print) .ops-meta,
+  body:has(.ev-print) .ev-tabs,
+  body:has(.ev-print) .ops-actions,
+  .ev-print .ev-noprint { display: none !important; }
+  html:has(.ev-print), body:has(.ev-print) { background: #fff; }
+  body:has(.ev-print) .page { padding: 0; margin: 0; max-width: none; }
+  .ev-print__cards, .ev-print__badges { grid-template-columns: 1fr 1fr; }
 }

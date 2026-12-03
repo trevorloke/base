@@ -45,6 +45,7 @@ import { authorizedOf, askBeforeSending } from '../lib/authorized.js';
 // A shift that is an event's page (ext/gatherings), while events are on.
 import { MOVES as EVENT_MOVES, capacityGuard, deleteGuard, eventOfShift } from '../ext/gatherings/guards.js';
 import { bookSeat, dropSeats, forgetBooking } from '../ext/gatherings/bookings.js';
+import { seatsHeld } from '../ext/gatherings/capacity.js';
 
 const ALL_ROLES = ['manager', 'treasurer', 'staff', 'volunteer'];
 const DESK_ROLES = ['manager', 'treasurer', 'staff'];
@@ -557,11 +558,12 @@ export const FIELD_ACTIONS = {
       );
       emit('shift', id, 'update', patch);
       await fitHours(tx, ws, id, emit, { before: cur, tz: tzOf(ctx) });
-      // An event moved: the desk asks "Tell everyone with a ticket?" (ticket.tellAll).
+      // An event moved, with someone going: the desk asks "Tell everyone
+      // with a ticket?" (ticket.tellAll).
       const same = (k) => (k.endsWith('_at')
         ? (patch[k] == null ? null : Date.parse(patch[k])) === (cur[k] == null ? null : new Date(cur[k]).getTime())
         : String(patch[k] ?? '') === String(cur[k] ?? ''));
-      const moved = event && EVENT_MOVES.some((k) => k in patch && !same(k));
+      const moved = event && EVENT_MOVES.some((k) => k in patch && !same(k)) && (await seatsHeld(tx, ws, event.id)) > 0;
       return { shift: { id, ...patch, ...(turfIds ? { turf_ids: turfIds } : {}) }, ...(moved ? { ask: 'tellTickets', gathering_id: event.id } : {}) };
     },
   },

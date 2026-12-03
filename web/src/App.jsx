@@ -29,6 +29,8 @@ import Signup from './pages/Signup.jsx';
 const DemoStart = lazy(() => import('./pages/DemoStart.jsx'));
 import Today from './pages/Today.jsx';
 const MapPage = lazy(() => import('./pages/Map.jsx'));
+// The door (Events): check-in on a phone; the field app's crew and the desk.
+const Door = lazy(() => import('./pages/Door.jsx'));
 const TextingInbox = lazy(() => import('./pages/TextingInbox.jsx'));
 const Training = lazy(() => import('./pages/Training.jsx'));
 const Banks = lazy(() => import('./pages/Banks.jsx'));
@@ -297,6 +299,7 @@ export default function App({ mode = 'field' }) {
           <Route path="/banks" element={<Banks />} />
           <Route path="/banks/:id" element={<Banks />} />
           <Route path="/vote-info" element={<VoteInfo />} />
+          <Route path="/door/:id" element={<Door />} />
           <Route path="/gotv" element={<WhoVoted />} />
           <Route path="*" element={<FieldFallback />} />
         </Route>
@@ -344,6 +347,7 @@ export default function App({ mode = 'field' }) {
         <Route path="/banks" element={<Banks />} />
         <Route path="/banks/:id" element={<Banks />} />
         <Route path="/vote-info" element={<VoteInfo />} />
+        <Route path="/door/:id" element={<Door />} />
         <Route element={<DeskOnly />}>
           <Route path="/shifts/volunteers" element={<Volunteers />} />
           <Route path="/people/import" element={<ImportPeople />} />
@@ -365,6 +369,12 @@ export default function App({ mode = 'field' }) {
           <Route path="/gatherings" element={<Gatherings />} />
           <Route path="/gatherings/:id" element={<GatheringEdit />} />
           <Route path="/gatherings/:id/attendees" element={<GatheringEdit view="attendees" />} />
+          <Route path="/gatherings/:id/money" element={<GatheringEdit view="money" />} />
+          <Route path="/gatherings/:id/seating" element={<GatheringEdit view="seating" />} />
+          <Route path="/gatherings/:id/dashboard" element={<GatheringEdit view="dashboard" />} />
+          <Route path="/gatherings/:id/print/tables" element={<GatheringEdit view="print-tables" />} />
+          <Route path="/gatherings/:id/print/cards" element={<GatheringEdit view="print-cards" />} />
+          <Route path="/gatherings/:id/print/badges" element={<GatheringEdit view="print-badges" />} />
           <Route path="/media/contacts" element={<Media />} />
           <Route path="/media/templates" element={<Media />} />
           <Route path="/media/releases/:id" element={<Media />} />

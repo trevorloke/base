@@ -14,7 +14,8 @@
 //           email_open · email_click · email_bounce · email_spam ·
 //           email_failed · email_unsure · consent · web · gift · gift_void ·
 //           refund · refund_failed · dispute · member · member_end ·
-//           shift_booked · shift_came · shift_missed · merge
+//           shift_booked · shift_came · shift_missed · event_booked ·
+//           event_bought · event_came · event_missed · event_waiting · merge
 //   label   what it is, for the chip ("Door", "Email", "Gift") · title: what
 //           happened, in the screens' words · detail: a second line (a note,
 //           a subject, what they wrote) · by: who on the team did it
