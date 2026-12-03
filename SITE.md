@@ -301,7 +301,7 @@ The page sends a plain form body with `Accept: application/json` (no
 preflight) and no cookies (`credentials: 'omit'`), and shows the exact
 words this server records, `consentWording(org).newsletter`. Unset, as on
 every client's server and staging, nothing changes. Tests:
-`server/test/site-forms-cors.test.js`.
+`server/test/site-forms-cors.test.js`, `server/test/front-signup.test.js`.
 
 The `site_action` event is the hook for the rest of base.win
 (`lib/hooks.js` `events`): follow-ups (speed to lead), ladders, and People's

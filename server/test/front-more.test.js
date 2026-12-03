@@ -257,6 +257,9 @@ test('the checkmarks are named for what they are: some are promises, not facts a
 // the same 84 KB: the page is about 83 KB. Raised to 88 KB (a 4 KB raise) when
 // Why base.win's cards were folded to save room (Dec 3, 2026): the page was
 // then 4 bytes under 84 KB, and folding nine cards adds under 1 KB.
-test('the page stays light: the whole of it under 88 KB', () => {
-  assert.ok(Buffer.byteLength(page) < 88 * 1024, `${Buffer.byteLength(page)} bytes`);
+// Raised to 92 KB (a 4 KB raise) for the email sign-up card and its script
+// (hq): the card, its wording and its timing come to about 6 KB, and the page
+// was then about 91 KB.
+test('the page stays light: the whole of it under 92 KB', () => {
+  assert.ok(Buffer.byteLength(page) < 92 * 1024, `${Buffer.byteLength(page)} bytes`);
 });

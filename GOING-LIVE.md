@@ -18,7 +18,7 @@ to it.
 | | a new client: `base-win-<name>` | `production` | `base-win-<name>-db` | `https://<name>.base.win` | the same, for that client alone (section 6) |
 | | base.win's own CRM: `base-win-hq` | `production` | `base-win-hq-db` | `https://hq.base.win` | base.win's own deployment of its own product, set up like a client's: its people are base.win's subscribers and contacts, and the front page's email sign-up lands there |
 | **Admin**, the control centre | `base-platform` | `production` | `base-platform-db` | `https://ops.base.win` | every campaign on one page, for base.win support (section 8) |
-| The front page | a static site, set up by hand in Render (it is not in `render.yaml`) | `main` | none | `https://base.win` | the page `apps/front/index.html`; it frames the demo (`https://demo.base.win`) and names no version |
+| The front page | a static site, set up by hand in Render (it is not in `render.yaml`) | `main` | none | `https://base.win` | the page `apps/front/index.html`; it frames the demo (`https://demo.base.win`), its email sign-up posts to `https://hq.base.win`, and it names no version |
 
 Each address is a custom domain on its service (section 2). A service also
 keeps the address Render gave it, ending in `.onrender.com`.
