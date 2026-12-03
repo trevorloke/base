@@ -24,6 +24,21 @@
         },
         {
           "kind": "new",
+          "feature": "insights",
+          "text": "Website numbers: visits and sign-ups from your website, off until a manager turns it on."
+        },
+        {
+          "kind": "new",
+          "feature": "insights",
+          "text": "Website numbers (once on): counted with no cookie; Do Not Track is never counted."
+        },
+        {
+          "kind": "new",
+          "feature": "insights",
+          "text": "Website numbers (once on): Google or Meta tags you add load only after a visitor says yes."
+        },
+        {
+          "kind": "new",
           "feature": "ticketsPaid",
           "text": "Paid tickets: built, and off until a later release, after your financial agent confirms."
         },
