@@ -196,8 +196,16 @@ const insertTicketNotices = (tx, ws, { kind, batchId, userId = null }, list) => 
 // ── Tickets ──
 // Who hears about these tickets: each order's buyer once (on their own
 // seat's ticket, else the order's first), and a seat that is another
-// person on file; a seat with only a typed name is covered by its buyer.
-// One row a person. → [{ id, person_id, ticket_id }]
+// person on file who said yes to email themselves (a consent of their own,
+// or the newsletter list) — EVENTS spec 4.7, until the CASL point is
+// confirmed [financial agent / lawyer to confirm]. Anyone else on a seat,
+// a typed name or a guest the desk added to the list, is covered by its
+// buyer. One row a person. → [{ id, person_id, ticket_id }]
+// A person's own yes to email: their last word on a form was yes, or their
+// address is on the newsletter list. For p, a persons row; $1 the workspace.
+const OWN_EMAIL_YES = `coalesce((select e.granted from consent_events e where e.workspace_id = p.workspace_id and e.person_id = p.id and e.channel = 'email'
+      order by e.created_at desc limit 1), false)
+    or lower(btrim(coalesce(p.email, ''))) in (select lower(s.email) from subscriptions s where s.workspace_id = p.workspace_id and s.status = 'subscribed')`;
 const ticketPeople = async (q, ws, ticketIds) => {
   const rows = (await q.query(
     `select t.id, t.order_id, t.person_id, o.person_id as buyer
@@ -209,13 +217,17 @@ const ticketPeople = async (q, ws, ticketIds) => {
     'select id from persons where workspace_id = $1 and deleted_at is null and id = any($2::uuid[])',
     [ws, [...new Set(rows.flatMap((r) => [r.person_id, r.buyer]).filter(Boolean))]],
   )).rows.map((r) => r.id));
+  const guests = [...new Set(rows.filter((r) => r.person_id && r.person_id !== r.buyer).map((r) => r.person_id))];
+  const said = new Set(guests.length ? (await q.query(
+    `select p.id from persons p where p.workspace_id = $1 and p.id = any($2::uuid[]) and (${OWN_EMAIL_YES})`, [ws, guests],
+  )).rows.map((r) => r.id) : []);
   const out = new Map();
   const byOrder = new Map();
   for (const r of rows) (byOrder.get(r.order_id) || byOrder.set(r.order_id, []).get(r.order_id)).push(r);
   for (const list of byOrder.values()) {
     const buyer = list[0].buyer;
     if (buyer && live.has(buyer) && !out.has(buyer)) out.set(buyer, (list.find((r) => r.person_id === buyer) || list[0]).id);
-    for (const r of list) if (r.person_id && r.person_id !== buyer && live.has(r.person_id) && !out.has(r.person_id)) out.set(r.person_id, r.id);
+    for (const r of list) if (r.person_id && r.person_id !== buyer && live.has(r.person_id) && said.has(r.person_id) && !out.has(r.person_id)) out.set(r.person_id, r.id);
   }
   return [...out].map(([person_id, ticket_id]) => ({ id: newId(), person_id, ticket_id }));
 };
@@ -282,10 +294,12 @@ const ticketNow = async (tx, ws, n, say, { t, tomorrow }) => {
     `select t.id, t.status, t.order_id, o.person_id as buyer, g.cancelled_at, g.online_url, g.address_after_booking, g.deleted_at as g_deleted, g.text_reminders,
             s.id as shift_id, s.title, s.starts_at, s.ends_at, s.drop_in, s.location, s.kind, s.deleted_at as s_deleted,
             (select count(*)::int from tickets x where x.order_id = t.order_id and x.status in ('issued', 'checked_in')) as live_in_order,
-            (select count(*)::int from tickets x where x.order_id = t.order_id) as in_order
+            (select count(*)::int from tickets x where x.order_id = t.order_id) as in_order,
+            coalesce((select e.granted from consent_events e where e.workspace_id = $2 and e.person_id = $3 and e.channel = 'sms'
+              order by e.created_at desc limit 1), false) as sms_yes
        from tickets t join ticket_orders o on o.id = t.order_id
        join gatherings g on g.id = t.gathering_id join shifts s on s.id = g.shift_id
-      where t.id = $1 and t.workspace_id = $2`, [n.ticket_id, ws],
+      where t.id = $1 and t.workspace_id = $2`, [n.ticket_id, ws, n.person_id],
   )).rows[0];
   if (!r || r.g_deleted || r.s_deleted) return null;
   const isBuyer = r.buyer === n.person_id;
@@ -304,7 +318,8 @@ const ticketNow = async (tx, ws, n, say, { t, tomorrow }) => {
       id: r.shift_id, title: r.title, starts_at: r.starts_at, ends_at: r.ends_at, drop_in: r.drop_in, location: r.location,
       online_url: r.online_url || null,
     },
-    text: Boolean(r.text_reminders),
+    // A text to a seat's own person only with their own yes to texts.
+    text: Boolean(r.text_reminders) && (isBuyer || Boolean(r.sms_yes)),
     count: isBuyer ? (say === 'cancelled' ? r.in_order : r.live_in_order) : 1,
   };
 };
