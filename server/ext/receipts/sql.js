@@ -32,6 +32,9 @@ create table if not exists receipt_settings (
   updated_at timestamptz not null default now()
 );
 alter table receipt_settings add column if not exists period_start date;
+-- Ticket receipts (ext/gatherings, Part C): print "Ticket price, fair market
+-- value" lines on a ticket's receipt. Off until the financial agent says so.
+alter table receipt_settings add column if not exists ticket_lines boolean not null default false;
 alter table receipt_settings add column if not exists period_end date;
 
 create table if not exists receipt_counters (

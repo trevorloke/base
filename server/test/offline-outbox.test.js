@@ -750,3 +750,17 @@ test('Moved, then a new address, with no signal: knock first, the move once, its
   assert.equal(door.status, 200);
   assert.deepEqual(door.json.there, []);
 });
+
+test('the door: this phone’s check-ins still waiting to send read as in, after a reload', () => {
+  const g = 'g-1';
+  const items = [
+    { cid: 'a', name: 'ticket.checkin', state: 'pending', at: '2030-01-01T18:00:00Z', input: { gathering_id: g, ticket_id: 't-1', client_id: 'a', client_at: '2030-01-01T18:00:00Z' } },
+    { cid: 'b', name: 'ticket.checkin', state: 'pending', at: '2030-01-01T18:01:00Z', input: { gathering_id: 'other', ticket_id: 't-2', client_id: 'b' } },
+    { cid: 'c', name: 'ticket.checkin', state: 'pending', undo: true, at: '2030-01-01T18:02:00Z', input: { gathering_id: g, ticket_id: 't-3', client_id: 'c' } },
+    { cid: 'd', name: 'ticket.checkin', state: 'pending', at: '2030-01-01T18:03:00Z', input: { gathering_id: g, code: 'ABC123', client_id: 'd' } },
+    { cid: 'e', name: 'ticket.checkin.undo', state: 'pending', at: '2030-01-01T18:04:00Z', input: { client_id: 'a' } },
+    { cid: 'f', name: 'ticket.checkin', state: 'pending', at: '2030-01-01T18:05:00Z', input: { gathering_id: g, ticket_id: 't-4', client_id: 'f', client_at: '2030-01-01T18:05:00Z' } },
+  ];
+  assert.deepEqual(ob.pendingCheckins(g, items), { 't-4': { at: '2030-01-01T18:05:00Z', cid: 'f' } });
+  assert.deepEqual(ob.pendingCheckins(g, items.slice(0, 1)), { 't-1': { at: '2030-01-01T18:00:00Z', cid: 'a' } });
+});

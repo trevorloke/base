@@ -173,7 +173,7 @@ export function Openings({ uid, variant = 'shifts', action, hidden = {}, privacy
     ${variant === 'events' && items[0] ? html`<article className="event-feature">
       <${DateBadge} day=${items[0].day} mon=${items[0].mon} />
       <div className="info">
-        <h3>${items[0].title}</h3>
+        <h3>${items[0].page ? html`<a href=${items[0].page}>${items[0].title}</a>` : items[0].title}</h3>
         <p className="event-when">${items[0].date}, ${items[0].time}</p>
         ${whereLine(items[0])}
         ${items[0].spots ? html`<p className="spots">${items[0].spots}</p>` : null}
@@ -184,7 +184,7 @@ export function Openings({ uid, variant = 'shifts', action, hidden = {}, privacy
       ${(variant === 'events' ? items.slice(1) : items).map((it) => html`<li key=${it.id} className=${cx(variant === 'events' ? 'event-row' : 'opening-card', it.full && 'is-full')}>
         <${DateBadge} day=${it.day} mon=${it.mon} small />
         <div className="info">
-          <h3>${it.title}</h3>
+          <h3>${it.page ? html`<a href=${it.page}>${it.title}</a>` : it.title}</h3>
           <p className="event-when">${it.date}, ${it.time}</p>
           ${whereLine(it)}
           ${it.spots ? html`<p className=${cx('spots', it.low && 'spots--low')}>${it.spots}</p>` : null}

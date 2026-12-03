@@ -10,6 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, action } from '../api.js';
 import { HOOK_STEP, UNKNOWN_STEP, hookLogLine, hookRowNote } from './LaddersWords.js';
 import { hasFeature } from '../brand.js';
+import { eventsOn, t as et } from '../events-words.js';
 import '../pages/ladders.css';
 
 // What starts a ladder, grouped as the picker shows them (server:
@@ -27,13 +28,19 @@ export const TRIGGERS = [
   { kind: 'donation', label: 'First donation', group: 'Money and members' },
   { kind: 'gift', label: 'Gave (any gift)', group: 'Money and members' },
   { kind: 'member', label: 'Became a member (or renewed)', group: 'Money and members' },
+  // Events (ext/gatherings): offered only while Events are on.
+  { kind: 'event_registered', label: et('events.ladder.registered'), group: et('events.nav'), events: true },
+  { kind: 'event_attended', label: et('events.ladder.attended'), group: et('events.nav'), events: true },
+  { kind: 'event_no_show', label: et('events.ladder.noShow'), group: et('events.nav'), events: true },
+  { kind: 'event_bought', label: et('events.paid.ladderBought'), group: et('events.nav'), events: true },
 ];
 const TRIGGER_GROUPS = [...new Set(TRIGGERS.map((t) => t.group))];
 // A membership starts or ends a ladder only for a campaign that has one (its
 // sign-in says so; the server refuses it for the rest). A ladder that already
 // holds it keeps its choice on screen.
 const useMembership = () => hasFeature(useOutletContext()?.me, 'membership');
-const offered = (list, membership, held) => list.filter((x) => x.kind !== 'member' || membership || held === 'member');
+const offered = (list, membership, held, events = false) => list.filter((x) => (x.kind !== 'member' || membership || held === 'member')
+  && (!x.events || events || held === x.kind));
 const groupWord = (g, membership) => (g === 'Money and members' && !membership ? 'Money' : g);
 export const triggerLabel = (kind) => TRIGGERS.find((t) => t.kind === kind)?.label || kind;
 // "Got a tag · host", "Did something on the website · Signed: SkyTrain to Langley".
@@ -165,7 +172,8 @@ export function LadBack() {
 export function TriggerPicker({ value, onChange, options, idp, disabled }) {
   const t = TRIGGERS.find((x) => x.kind === value.kind) || TRIGGERS[0];
   const membership = useMembership();
-  const triggers = offered(TRIGGERS, membership, value.kind);
+  const events = eventsOn(useOutletContext()?.me);
+  const triggers = offered(TRIGGERS, membership, value.kind, events);
   const tags = options?.tags ?? [];
   const web = options?.web ?? [];
   const surveys = options?.surveys ?? [];
@@ -177,7 +185,7 @@ export function TriggerPicker({ value, onChange, options, idp, disabled }) {
         <label htmlFor={`${idp}-kind`}>Starts when</label>
         <select id={`${idp}-kind`} className="input lad-select" value={t.kind} disabled={disabled}
           onChange={(e) => onChange({ kind: e.target.value, ref: '' })}>
-          {TRIGGER_GROUPS.map((g) => (
+          {TRIGGER_GROUPS.filter((g) => triggers.some((x) => x.group === g)).map((g) => (
             <optgroup key={g} label={groupWord(g, membership)}>
               {triggers.filter((x) => x.group === g).map((x) => <option key={x.kind} value={x.kind}>{x.label}</option>)}
             </optgroup>

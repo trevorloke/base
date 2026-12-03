@@ -140,7 +140,7 @@ test('the print: a change to the sample raises SAMPLE_VERSION', async () => {
   const why = 'the sample changed: raise SAMPLE_VERSION and record the new print with it (server/test/sample-prints.js)';
   assert.equal(await printNow(), SAMPLE_PRINT.print, why);
   assert.ok(SAMPLE_VERSION >= SAMPLE_PRINT.version, why);
-  assert.equal(SAMPLE_VERSION, 3);
+  assert.equal(SAMPLE_VERSION, 4);
 });
 
 // ── Made, and made again ──
@@ -150,6 +150,20 @@ test('an empty database with no sample_meta at all: made, and recorded', async (
   assert.deepEqual([got.people, got.turfs, got.shifts, got.failed], [N, 4, 5, 0]);
   assert.ok(got.knocks > 0);
   assert.equal(await count('persons'), N);
+  // Its events: Events on, the made-up gala and town hall on the website,
+  // places booked by its own people, some of the town hall's guests in.
+  const ws = (await db.query('select settings from workspaces limit 1')).rows[0];
+  assert.equal((typeof ws.settings === 'string' ? JSON.parse(ws.settings) : ws.settings).gatherings, true);
+  const events = (await db.query(
+    `select s.title, g.slug, g.published_at is not null as listed,
+            (select count(*)::int from tickets t where t.gathering_id = g.id) as places,
+            (select count(*)::int from tickets t where t.gathering_id = g.id and t.status = 'checked_in') as inside
+       from gatherings g join shifts s on s.id = g.shift_id order by s.starts_at`,
+  )).rows;
+  assert.deepEqual(events.map((e) => [e.slug, e.listed]), [['east-side-town-hall', true], ['spring-gala-dinner', true]]);
+  assert.equal(events[0].inside, 8);
+  assert.ok(events.every((e) => e.places >= 14), JSON.stringify(events));
+  assert.ok(got.tickets >= 30, `${got.tickets} bookings`);
   assert.deepEqual(await made(), { version: SAMPLE_VERSION, state: 'made', email: DEMO, attempts: 0 });
   assert.equal(await seedSample(app, quiet, N), null, 'the usual start: nothing more');
   assert.equal(await count('persons'), N);
@@ -378,10 +392,12 @@ test('production, or no sample asked for: nothing made, nothing dropped, whateve
 // (and its daily check, which wants five) runs out of shifts in days.
 
 const HOURS = 3600_000;
+// The cast's shifts only: the sample's events (samplecast.js EVENTS) are
+// shifts too, and never roll.
 const upcoming = async (c) => {
   const r = await c.get('/api/shifts');
   assert.equal(r.status, 200);
-  return r.json.shifts;
+  return r.json.shifts.filter((s) => CAST.SHIFTS.some(([t]) => t === s.title));
 };
 const shiftEvents = async () => Number((await db.query("select count(*) as n from events where entity_type = 'shift'")).rows[0].n);
 const intoThePast = (days) => db.query(`update shifts set starts_at = starts_at - interval '${days} days', ends_at = ends_at - interval '${days} days'`);
@@ -395,7 +411,7 @@ test('the sample’s shifts roll forward: one that is over moves to its place in
   // Ten days on: every one is over, and the list is empty.
   await intoThePast(10);
   assert.equal((await upcoming(demo)).length, 0);
-  const ids = (await db.query('select id from shifts order by id')).rows.map((r) => r.id);
+  const ids = (await db.query('select id from shifts s where not exists (select 1 from gatherings g where g.shift_id = s.id) order by id')).rows.map((r) => r.id);
   const events = await shiftEvents();
   const before = Date.now();
   assert.deepEqual(await rollSampleShifts(quiet), { moved: 5, made: 0 });

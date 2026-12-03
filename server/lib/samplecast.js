@@ -118,4 +118,26 @@ export const SHIFTS = [
   ['Door knocking: Sunset', 'Fraser St at E 49th Ave', 5, 19],
 ];
 
+// The sample's events (ext/gatherings, the Events tab and the website's
+// event pages), all made up: a gala with a table to book, and a town hall
+// on today, with some of its guests already in at the door. The halls are
+// made up; the street names are the map's. days: from now; hour: UTC (a
+// gala at 02:00 UTC is 7 pm in Vancouver); startsIn: hours from now instead,
+// for the one on today. guests: places booked by the sample's people (one
+// each, some with a guest); checkedIn: how many are in at the door.
+export const EVENTS = [
+  {
+    title: 'Spring gala dinner', type: 'gala', slug: 'spring-gala-dinner', where: 'Harbourlight Hall, 9950 Main St',
+    days: 12, hour: 2, hours: 3, capacity: 120, table: { name: 'Table of 8', seats_per: 8, max_per_order: 2 },
+    summary: 'Dinner, a few short words from the candidate, and the people who make this campaign happen.',
+    guests: 16, checkedIn: 0,
+  },
+  {
+    title: 'Town hall: getting around the east side', type: 'town_hall', slug: 'east-side-town-hall', where: 'Fraser St Community Room, 9912 Fraser St',
+    startsIn: -1, hours: 2.5, capacity: 80,
+    summary: 'Questions and answers on buses, bike lanes and sidewalks. Bring yours.',
+    guests: 14, checkedIn: 8,
+  },
+];
+
 export const TAGS = ['volunteer', 'lawn sign', 'donor', 'newsletter', 'renter', 'small business'];

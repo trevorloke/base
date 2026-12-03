@@ -18,5 +18,6 @@ export default {
     'Open People and look at one person: their visits, their gifts, their tags.',
     'Open Shifts and see who is signed up this week.',
     'Press “See what volunteers see” to walk a turf as a volunteer.',
+    'Open Events, pick the town hall, and press “Open the door” to check a guest in.',
   ],
 };

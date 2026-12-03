@@ -138,23 +138,30 @@ test('a table\'s quantity counts tables: 5 tables of 8 sell five, never a sixth;
   assert.equal(det.types.find((t) => t.id === table.id).taken, 5);
 });
 
-test('needs always end: an unpublished event\'s are queued to clear; while off the job waits; a removed event\'s go at once', async () => {
+test('needs always end: an unpublished event\'s are queued to clear; off, the job queues nothing and due needs are cleared as it is turned off; a removed event\'s go at once', async () => {
   const g = await eventPage('Quiet supper', { type: 'gala' });
   ok(await mgr.action('ticket.order.free', { gathering_id: g.id, name: 'Gil Review', needs: 'No shellfish' }));
   const job = await one(`select run_at from jobs where workspace_id = $1 and kind = 'gathering.forgetNeeds' and status = 'pending' and payload->>'gathering_id' = $2`, [ws, g.id]);
   assert.ok(job, 'queued with the first need, published or not');
-  // Over, and its day come, while the switch is off: the job waits for it.
+  // A second event, not yet due, keeps its needs while off.
+  const k = await eventPage('Later supper', { type: 'gala' });
+  ok(await mgr.action('ticket.order.free', { gathering_id: k.id, name: 'Kim Review', needs: 'No gluten' }));
+  // Over, and its day come: turned off, the due needs go in that same write.
   await db.query(`update shifts set starts_at = now() - interval '50 days', ends_at = now() - interval '50 days' where id = $1`, [g.shift_id]);
-  await db.query(`update jobs set run_at = now() where workspace_id = $1 and kind = 'gathering.forgetNeeds' and status = 'pending'`, [ws]);
   await switchTo(false);
-  await runJobs();
-  assert.equal((await one('select needs from tickets where gathering_id = $1', [g.id])).needs, 'No shellfish', 'nothing written while off');
-  const again = await one(`select run_at from jobs where workspace_id = $1 and kind = 'gathering.forgetNeeds' and status = 'pending' and payload->>'gathering_id' = $2`, [ws, g.id]);
-  assert.ok(again && new Date(again.run_at) > new Date(), 'asked again for later');
-  await switchTo(true);
+  assert.equal((await one('select needs from tickets where gathering_id = $1', [g.id])).needs, null, 'past its day: cleared as it was turned off');
   await db.query(`update jobs set run_at = now() where workspace_id = $1 and kind = 'gathering.forgetNeeds' and status = 'pending'`, [ws]);
   await runJobs();
-  assert.equal((await one('select needs from tickets where gathering_id = $1', [g.id])).needs, null, 'cleared once on');
+  assert.equal((await one('select needs from tickets where gathering_id = $1', [k.id])).needs, 'No gluten', 'nothing written while off');
+  const again = await one(`select run_at from jobs where workspace_id = $1 and kind = 'gathering.forgetNeeds' and status = 'pending' and payload->>'gathering_id' = $2`, [ws, k.id]);
+  assert.equal(again, undefined, 'nothing queued while off');
+  await switchTo(true);
+  const back = await one(`select run_at from jobs where workspace_id = $1 and kind = 'gathering.forgetNeeds' and status = 'pending' and payload->>'gathering_id' = $2`, [ws, k.id]);
+  assert.ok(back, 'queued again once on');
+  await db.query(`update shifts set starts_at = now() - interval '50 days', ends_at = now() - interval '50 days' where id = $1`, [k.shift_id]);
+  await db.query(`update jobs set run_at = now() where workspace_id = $1 and kind = 'gathering.forgetNeeds' and status = 'pending'`, [ws]);
+  await runJobs();
+  assert.equal((await one('select needs from tickets where gathering_id = $1', [k.id])).needs, null, 'cleared once on');
   // A removed event: its cancelled tickets keep no needs.
   const h = await eventPage('Removed supper', { type: 'gala' });
   const o = ok(await mgr.action('ticket.order.free', { gathering_id: h.id, name: 'Hu Review', needs: 'Step-free' }));
@@ -299,4 +306,13 @@ test('the website\'s RSVP form asks how many guests and about needs, only for an
     const off = (await hit('/site/')).text;
     assert.ok(!/name="guests"/.test(off) && !/name="needs"/.test(off));
   } finally { await switchTo(true); }
+});
+
+test('a moved event asks to tell everyone only when someone is going', async () => {
+  const g = await eventPage('Nobody yet');
+  const empty = ok(await mgr.action('shift.update', { id: g.shift_id, starts_at: future(80), ends_at: future(82) }));
+  assert.equal(empty.ask, undefined, 'nobody to tell');
+  ok(await mgr.action('ticket.order.free', { gathering_id: g.id, name: 'Oz Review' }));
+  const moved = ok(await mgr.action('shift.update', { id: g.shift_id, starts_at: future(84), ends_at: future(86) }));
+  assert.deepEqual([moved.ask, moved.gathering_id], ['tellTickets', g.id]);
 });

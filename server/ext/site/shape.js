@@ -28,7 +28,8 @@ import { consentName, consentWords } from '../../../shared/site/wording.js';
 import { isDay } from '../../../shared/site/authorized.js';
 import { LANG_SLUGS, OTHER_CODES } from '../../../shared/site/languages.js';
 
-export const KINDS = ['newsletter', 'petition', 'pledge', 'volunteer', 'rsvp', 'contact', 'join', 'donate'];
+// tickets: an event page's booking form (ext/gatherings; 404 while Events are off).
+export const KINDS = ['newsletter', 'petition', 'pledge', 'volunteer', 'rsvp', 'contact', 'join', 'donate', 'tickets'];
 
 // Addresses the site itself answers (routes) or the app keeps: never a page's.
 export const RESERVED_SLUGS = ['news', 'act', 'r', 'preferences', 'unsubscribe', 'api', 'site-assets', '__preview', 'sitemap.xml', 'robots.txt', 'media', 'stripe', 'site', 'sites', 'embed', ...LANG_SLUGS];

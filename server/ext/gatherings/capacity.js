@@ -11,7 +11,8 @@
 //   canSell(q, ws, { gathering, shift, type, units, now })
 //       throws 409 in plain words when the event's capacity, the type's
 //       quantity or its sales window would be broken; 400 past
-//       max_per_order. Run inside the write: runAction holds the campaign's
+//       max_per_order. paid: the order is a paid one (money.js), so a
+//       priced type may be sold. Run inside the write: runAction holds the campaign's
 //       lock, so two buyers of the last seat are one after the other.
 import { httpError } from '../../actions/util.js';
 import { W } from './words.js';
@@ -35,12 +36,13 @@ export const typeUnits = async (q, ws, typeId) => Number((await q.query(
 
 const ms = (v) => (v == null ? null : new Date(v).getTime());
 
-export const canSell = async (q, ws, { gathering, shift, type, units, now = new Date(), desk = false }) => {
+export const canSell = async (q, ws, { gathering, shift, type, units, now = new Date(), desk = false, paid = false }) => {
   if (gathering.cancelled_at) throw httpError(409, W.cancelled);
   const t = now.getTime();
   if (ms(shift.ends_at || shift.starts_at) < t) throw httpError(409, W.over);
   if (type.stopped_at) throw httpError(409, W.typeStopped);
-  if (type.price_cents > 0) throw httpError(409, W.paidNotOn);
+  // A priced type sells only on the paid path (money.js), behind its switch.
+  if (type.price_cents > 0 && !paid) throw httpError(409, W.paidNotOn);
   if (!desk) {
     if (type.sales_start_at && ms(type.sales_start_at) > t) throw httpError(409, W.notYet);
     const end = type.sales_end_at ? ms(type.sales_end_at) : ms(shift.starts_at);

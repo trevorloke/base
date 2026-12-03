@@ -32,6 +32,13 @@ import { parseJ, readSettings } from './store.js';
 import { cacheClear } from './cache.js';
 import { latestLegal, keyCurrent } from './legal.js';
 import { agentNamed } from '../../../shared/site/authorized.js';
+import { isOn as eventsOn, isPaidOn } from '../gatherings/switch.js';
+
+// The website's words for events (ext/gatherings): a campaign with events
+// off has none of them on its site, so none is waiting for its translators.
+export const EVENT_ONLY = (key) => key.startsWith('event.') || key === 'open.guests' || key === 'open.needs';
+// …and paid tickets' words only for a campaign with them on (Part C).
+export const PAID_ONLY = (key) => key.startsWith('event.paid.') || key === 'event.err.declaration';
 
 export const segHash = (text) => createHash('sha256').update(normSeg(text)).digest('hex');
 // The Simplified→Traditional dictionary is about 80 MB once built: loaded
@@ -129,7 +136,9 @@ export const liveStrings = async (q, ws, { settings = null, now = Date.now() } =
   };
 
   for (const [k, v] of Object.entries(LEGAL_ENGLISH)) push(v, { cls: 'legal', place: `legal:${k}`, rank: 'legal', essential: true });
-  for (const [k, v] of Object.entries(siteWords())) push(v, { cls: 'ui', place: `ui:${k}`, rank: 'ui', essential: true });
+  const events = await eventsOn(q, ws.id);
+  const paid = events && await isPaidOn(q, ws.id);
+  for (const [k, v] of Object.entries(siteWords())) if ((events || !EVENT_ONLY(k)) && (paid || !PAID_ONLY(k))) push(v, { cls: 'ui', place: `ui:${k}`, rank: 'ui', essential: true });
   for (const r of VOLUNTEER_ROLES) push(r.label, { cls: 'ui', place: 'ui:roles', rank: 'ui', essential: true });
 
   // Settings: the menu, the title bar and its button, the footer, the

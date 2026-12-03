@@ -230,7 +230,9 @@ const fill = async (db, { workspaceId, manager, volunteer }, kind, place, log) =
     };
     const ids = async (sql) => (await db.query(sql, [workspaceId])).rows.map((r) => r.id);
     const [turf] = await ids('select id from turfs where workspace_id = $1 and deleted_at is null order by created_at, id limit 1');
-    const shifts = await ids('select id from shifts where workspace_id = $1 and deleted_at is null order by starts_at, id limit 2');
+    // The cast's shifts, not its events' (an event's shift books places, not people).
+    const shifts = await ids(`select s.id from shifts s where s.workspace_id = $1 and s.deleted_at is null
+      and not exists (select 1 from gatherings g where g.shift_id = s.id) order by s.starts_at, s.id limit 2`);
     const people = await ids('select id from persons where workspace_id = $1 and deleted_at is null order by created_at, id limit 5');
     if (turf) await act(token, 'turf.assign', { turf_id: turf, user_id: volunteer.id });
     for (const [i, person] of people.entries()) {

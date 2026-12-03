@@ -44,6 +44,33 @@ const inputFor = (name, id) => ({
   'ticket.cancel': { ticket_id: id },
   'ticket.order.cancel': { order_id: id },
   'ticket.tellAll': { gathering_id: id },
+  // The door (Part B).
+  'ticket.checkin': { gathering_id: id, ticket_id: id, client_id: 'off-test-0001' },
+  'ticket.checkin.undo': { client_id: 'off-test-0001' },
+  'ticket.walkin': { gathering_id: id, name: 'A Walker' },
+  'ticket.walkinNote': { gathering_id: id, name: 'A Walker', client_id: 'off-test-0002' },
+  'ticket.person.take': { ticket_id: id },
+  'ticket.order.send': { order_id: id },
+  'gathering.walkin.resolve': { id },
+  'gathering.conflict.seen': { id },
+  // Money (Part C).
+  'ticket.order.refund': { order_id: id },
+  'ticket.order.record': { gathering_id: id, person_id: id, lines: [{ type_id: id, units: 1 }], method: 'cheque', paid_on: '2026-01-02' },
+  // The gala set (Part D).
+  'gathering.table.save': { gathering_id: id, name: 'Table 1', seats: 8 },
+  'gathering.tables.add': { gathering_id: id, count: 2, seats: 8 },
+  'gathering.table.remove': { id },
+  'ticket.seat': { gathering_id: id, table_id: null, order_id: id },
+  'gathering.seating.auto': { gathering_id: id },
+  'gathering.waitlist.offer': { gathering_id: id },
+  'gathering.waitlist.remove': { id },
+  'ticket.promo.save': { gathering_id: id, code: 'EARLY', percent_off: 10 },
+  'ticket.promo.stop': { id },
+  'ticket.addon.save': { gathering_id: id, name: 'Parking' },
+  'ticket.addon.stop': { id },
+  'gathering.host.set': { gathering_id: id, person_id: null },
+  'gathering.host.send': { gathering_id: id },
+  'gathering.followup': { gathering_id: id, thanks: 'Thank you' },
 }[name]);
 
 test('off by default: every route and action is not found, for a manager too; the switch reads off', async () => {
@@ -51,7 +78,9 @@ test('off by default: every route and action is not found, for a manager too; th
   const sw = ok(await mgr.get('/api/gatherings/switch'));
   assert.deepEqual([sw.on, sw.paid, sw.can_set], [false, false, true]);
   const id = randomUUID();
-  for (const path of ['/api/gatherings', `/api/gatherings/${id}`, `/api/gatherings/${id}/attendees`, `/api/gatherings/${id}/attendees.csv`, `/api/gatherings/shift/${id}`]) {
+  for (const path of ['/api/gatherings', `/api/gatherings/${id}`, `/api/gatherings/${id}/attendees`, `/api/gatherings/${id}/attendees.csv`, `/api/gatherings/shift/${id}`,
+    `/api/gatherings/${id}/door`, `/api/gatherings/${id}/find?q=ann`, `/api/gatherings/${id}/money`, `/api/gatherings/${id}/contributions.csv`,
+    `/api/gatherings/${id}/seating`, `/api/gatherings/${id}/waitlist`, `/api/gatherings/${id}/dashboard`]) {
     assert.equal((await mgr.get(path)).status, 404, path);
   }
   for (const name of EVENT_ACTIONS) {
@@ -90,30 +119,33 @@ test('base.win support may turn it off for a campaign, never on', async () => {
   assert.equal(ok(await mgr.get('/api/gatherings/switch')).on, false);
 });
 
-test('jobs: while off a run writes nothing and only asks again for later', async () => {
+test('jobs: while off a run writes nothing and queues nothing; turned off, needs past their day are cleared; on again, the clearing is queued', async () => {
   ok(await mgr.action('workspace.gatherings', { on: true }));
   const made = ok(await mgr.action('gathering.create', { title: 'Supper', starts_at: future(50), ends_at: future(52), type: 'gala' })).gathering;
   ok(await mgr.action('ticket.order.free', { gathering_id: made.id, name: 'Nell Example', needs: 'No nuts' })).order_id;
-  // …and the supper has been and gone.
+  const later = ok(await mgr.action('gathering.create', { title: 'Later supper', starts_at: future(80), ends_at: future(82), type: 'gala' })).gathering;
+  ok(await mgr.action('ticket.order.free', { gathering_id: later.id, name: 'Ned Example', needs: 'No dairy' })).order_id;
+  // …and the supper has been and gone (kept a day after it).
   await db.query(`update shifts set starts_at = now() - interval '50 hours', ends_at = now() - interval '48 hours' where id = $1`, [made.shift_id]);
+  await db.query('update gatherings set needs_keep_days = 1 where id = $1', [made.id]);
   ok(await mgr.action('workspace.gatherings', { on: false }));
+  assert.deepEqual((await db.query('select needs from tickets where gathering_id = $1', [made.id])).rows.map((x) => x.needs), [null], 'past its day: cleared as it was turned off');
+  assert.deepEqual((await db.query('select needs from tickets where gathering_id = $1', [later.id])).rows.map((x) => x.needs), ['No dairy'], 'not yet due: kept');
   const jobsBefore = Number((await db.query('select count(*)::int as n from jobs where workspace_id = $1', [ws])).rows[0].n);
-  await enqueueJob(db, { workspaceId: ws, kind: 'gathering.forgetNeeds', payload: { gathering_id: made.id }, key: 'gs-forget-1' });
+  await enqueueJob(db, { workspaceId: ws, kind: 'gathering.forgetNeeds', payload: { gathering_id: later.id }, key: 'gs-forget-1' });
   const r = await runDueJobs(db, { workspaceId: ws });
   assert.equal(r.failed, 0);
-  const needs = (await db.query('select needs from tickets where gathering_id = $1', [made.id])).rows.map((x) => x.needs);
-  assert.deepEqual(needs, ['No nuts'], 'kept while off');
-  // Only itself again, for the next day: it still runs once the switch is back on.
-  assert.equal(Number((await db.query('select count(*)::int as n from jobs where workspace_id = $1', [ws])).rows[0].n), jobsBefore + 2, 'asked again for later, nothing else');
-  const later = (await db.query(`select run_at from jobs where workspace_id = $1 and kind = 'gathering.forgetNeeds' and key like 'gathering.forgetNeeds:%:off:%'`, [ws])).rows;
-  assert.equal(later.length, 1);
-  assert.ok(new Date(later[0].run_at) > new Date());
-  // On, and its day come (kept one day after the event): the same job clears them.
+  assert.deepEqual((await db.query('select needs from tickets where gathering_id = $1', [later.id])).rows.map((x) => x.needs), ['No dairy'], 'kept while off');
+  assert.equal(Number((await db.query('select count(*)::int as n from jobs where workspace_id = $1', [ws])).rows[0].n), jobsBefore + 1, 'nothing queued while off');
+  // On again: the clearing queued for its day; once due, the job clears them.
   ok(await mgr.action('workspace.gatherings', { on: true }));
-  await db.query("update gatherings set needs_keep_days = 1 where id = $1", [made.id]);
-  await enqueueJob(db, { workspaceId: ws, kind: 'gathering.forgetNeeds', payload: { gathering_id: made.id }, key: 'gs-forget-2' });
+  const queued = (await db.query(`select run_at from jobs where workspace_id = $1 and kind = 'gathering.forgetNeeds' and status = 'pending' and payload->>'gathering_id' = $2`, [ws, later.id])).rows;
+  assert.equal(queued.length, 1);
+  await db.query(`update shifts set starts_at = now() - interval '50 hours', ends_at = now() - interval '48 hours' where id = $1`, [later.shift_id]);
+  await db.query('update gatherings set needs_keep_days = 1 where id = $1', [later.id]);
+  await enqueueJob(db, { workspaceId: ws, kind: 'gathering.forgetNeeds', payload: { gathering_id: later.id }, key: 'gs-forget-2' });
   assert.equal((await runDueJobs(db, { workspaceId: ws })).failed, 0);
-  assert.deepEqual((await db.query('select needs from tickets where gathering_id = $1', [made.id])).rows.map((x) => x.needs), [null], 'cleared once on and due');
+  assert.deepEqual((await db.query('select needs from tickets where gathering_id = $1', [later.id])).rows.map((x) => x.needs), [null], 'cleared once on and due');
 });
 
 test('the Events area: in Permissions, with staff and treasurers by default, never volunteers', async () => {

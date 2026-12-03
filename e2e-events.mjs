@@ -4,7 +4,8 @@
 // Settings → "Event pages and RSVPs" turns them on and the tab appears. An
 // event shift with one booking → its page's "Make this an event page" → the
 // event's page reads "1 of 10 going" (the booking is its RSVP). Two guests
-// each, and needs asked; "List it on the website’s events"; a supporter
+// each, and needs asked; "List it on the website’s events" (the home page
+// given an Events section, which a plain campaign's lacks); a supporter
 // RSVPs through the website's own form (on a phone, 390 wide) with a guest
 // and a need → "3 of 10 going", and Guests lists "Guest of Dee". The desk adds a guest by
 // name, renames a place, and the list says so. Cancelling the event (a
@@ -135,7 +136,17 @@ try {
   check('Settings: each box is its own 44 px line', box && box.height >= 44, JSON.stringify(box));
 
   // ── 4. On the website; an RSVP with a guest, through the site's own form ──
-  check('the website is there', (await D.api('/site')).status === 200);
+  const site = await D.api('/site');
+  check('the website is there', site.status === 200);
+  // A plain campaign's home page has no Events section: the manager adds one,
+  // as Website → Home → Add a section does.
+  const homeRow = site.json.pages.find((x) => x.slug === '' || x.slug === 'home') || site.json.pages[0];
+  const home = (await page.evaluate(async (id) => (await fetch(`/api/site/pages/${id}`)).json(), homeRow.id)).page;
+  // Only the section: the seed's other sections still have their sample
+  // words, which publishing refuses.
+  const saved = await D.api('/actions/site.page.save', { id: home.id, modules: [{ id: 'events', kind: 'events', props: { title: 'Come and meet us', limit: 3 } }] });
+  const pub = saved.status === 200 ? await D.api('/actions/site.page.publish', { id: home.id }) : null;
+  check('Website: an Events section on the home page', pub?.status === 200, JSON.stringify([saved.status, pub?.status, pub?.json]));
   await page.locator('[data-testid="event-publish"]').click();
   check('listed with the website’s events', await until(async () => !!(await D.api(`/gatherings/${gid}`)).json?.gathering?.published_at));
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, timezoneId: 'America/Vancouver', locale: 'en-CA' });

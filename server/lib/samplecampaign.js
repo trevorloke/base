@@ -44,7 +44,7 @@ import { demoEmail } from './demo.js';
 import { orgName } from './org.js';
 import { onSampleEnv, envName } from './envname.js';
 import { SIGNUP_LOCK } from './setup.js';
-import { AREAS, FIRST_NAMES, SURNAMES, TAGS, SHIFTS, SEGMENTS, HOUSE_FIRST, HOUSE_LAST, OPPONENTS } from './samplecast.js';
+import { AREAS, FIRST_NAMES, SURNAMES, TAGS, SHIFTS, SEGMENTS, HOUSE_FIRST, HOUSE_LAST, OPPONENTS, EVENTS } from './samplecast.js';
 
 export const sampleWanted = () => onSampleEnv() && String(setting('BASE_SAMPLE') || '').trim().toLowerCase() === 'vancouver';
 const resetWord = () => (sampleWanted() ? String(setting('BASE_SAMPLE_RESET') || '').trim().slice(0, 100) : '');
@@ -59,7 +59,7 @@ const resetWord = () => (sampleWanted() ? String(setting('BASE_SAMPLE_RESET') ||
 // again by itself). The first sample, before this
 // number, counts as 0. The next release that starts on staging drops the
 // old sample and makes this one, once (G1 to G6 above).
-export const SAMPLE_VERSION = 3;
+export const SAMPLE_VERSION = 4;
 // A make still under way after this long has died (the process stopped).
 const MAKING_MINUTES = 10;
 
@@ -216,7 +216,9 @@ const NOT_OURS = 'sample: this database’s first campaign is not the demo accou
 // A dataset: { opponents: [{ code, name }], areas: [{ name, color, box }],
 //   people: [{ area, first_name, …, knock, gift }], shifts: [[title, where,
 //   days from now, hour (UTC)]] }.
-export const sampleDataset = (n = 320) => ({ opponents: OPPONENTS, areas: AREAS, people: samplePeople(n), shifts: SHIFTS });
+//   events: samplecast.js EVENTS (Events turned on for the sample, with
+//   places booked and some guests in at the door).
+export const sampleDataset = (n = 320) => ({ opponents: OPPONENTS, areas: AREAS, people: samplePeople(n), shifts: SHIFTS, events: EVENTS });
 
 // One POST as the app makes it, carrying the cookie. headers: what the
 // caller's own door needs (staging's sample sign-up; the demo's own load).
@@ -236,7 +238,7 @@ const callWith = (app, headers, jar) => async (path, body) => {
 // → what was made: { people, turfs, knocks, shifts, gifts, failed }.
 export const fillCampaign = async (app, cookie, dataset, log = console.log, { headers = {}, now = Date.now() } = {}) => {
   const call = callWith(app, headers, { cookie });
-  const made = { people: 0, turfs: 0, knocks: 0, shifts: 0, gifts: 0, failed: 0 };
+  const made = { people: 0, turfs: 0, knocks: 0, shifts: 0, gifts: 0, events: 0, tickets: 0, failed: 0 };
   const act = async (name, input, count) => {
     const r = await call(`/api/actions/${name}`, input);
     if (r.ok) made[count] += 1;
@@ -253,11 +255,13 @@ export const fillCampaign = async (app, cookie, dataset, log = console.log, { he
     await act('turf.create', { name: a.name, color: a.color, polygon: [[s, w], [s, e], [n, e], [n, w]] }, 'turfs');
   }
   const today = new Date(now).toISOString().slice(0, 10);
+  const peopleIds = [];
   for (const p of dataset.people) {
     const { area: _area, knock, gift, ...person } = p;
     const got = await act('person.create', person, 'people');
     const id = got?.person?.id;
     if (!id) continue;
+    peopleIds.push(id);
     if (knock) await act('contact.log', { person_id: id, channel: 'door', ...knock }, 'knocks');
     if (gift) await act('gift.log', { person_id: id, amount_cents: gift, date: today, method: 'card' }, 'gifts');
   }
@@ -265,8 +269,38 @@ export const fillCampaign = async (app, cookie, dataset, log = console.log, { he
   for (const [title, location, days, hour] of dataset.shifts) {
     await act('shift.create', { title, location, ...shiftTimes(days, hour, now), capacity: 8 }, 'shifts');
   }
+  // Events (ext/gatherings): on for the sample only, with its made-up
+  // events, places booked by its people, and some guests in at the door.
+  if (dataset.events?.length) await fillEvents(act, dataset.events, peopleIds, now);
   return made;
 };
+
+const fillEvents = async (act, events, peopleIds, now) => {
+  if (!(await act('workspace.gatherings', { on: true }, 'events'))) return;
+  let next = 0;
+  for (const e of events) {
+    const times = e.startsIn != null
+      ? { starts_at: new Date(now + e.startsIn * 3600_000).toISOString(), ends_at: new Date(now + (e.startsIn + e.hours) * 3600_000).toISOString() }
+      : (() => { const t = shiftTimes(e.days, e.hour, now); return { starts_at: t.starts_at, ends_at: new Date(Date.parse(t.starts_at) + e.hours * 3600_000).toISOString() }; })();
+    const g = (await act('gathering.create', {
+      title: e.title, type: e.type, slug: e.slug, location: e.where, capacity: e.capacity, summary: e.summary, ...times,
+    }, 'events'))?.gathering;
+    if (!g) continue;
+    await act('gathering.publish', { id: g.id, on: true }, 'events');
+    if (e.table) await act('ticket.type.save', { gathering_id: g.id, name: e.table.name, seats_per: e.table.seats_per, max_per_order: e.table.max_per_order }, 'events');
+    const tickets = [];
+    for (let i = 0; i < e.guests && peopleIds.length; i += 1) {
+      // Every third booking brings a guest.
+      const got = await act('ticket.order.free', { gathering_id: g.id, person_id: peopleIds[next % peopleIds.length], units: i % 3 === 2 ? 2 : 1, client_key: `sample-${e.slug}-${i}` }, 'tickets');
+      next += 1;
+      if (got?.tickets) tickets.push(...got.tickets);
+    }
+    for (const t of tickets.slice(0, e.checkedIn)) {
+      await act('ticket.checkin', { gathering_id: g.id, ticket_id: t.id, client_id: `sample-in-${t.id}` }, 'events');
+    }
+  }
+};
+
 
 // → what was made, or null when the sample's own sign-up was refused.
 const makeSample = async (app, log, n, email) => {

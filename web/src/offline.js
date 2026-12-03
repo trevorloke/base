@@ -51,6 +51,7 @@
 // adding was refused isn't sent at all — it's kept as refused, "Not saved —
 // this person wasn't added" — and Try again on the person brings it along.
 //   refusedText(item)  → a refused item's reason, in plain words.
+import { t as eventsT } from './events-words.js';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { SIGN_KINDS } from '@base-win/shared/canvass';
 import { OLD_STORAGE } from '@base-win/shared/old-names';
@@ -72,12 +73,16 @@ import { BASE, NS, OLD_NS } from './base.js';
 // server places it, never this phone).
 // vote.undo: a Who voted mark taken back (by the mark's client_id; the server
 // treats a replay as done). gotv.check: a name sent to the office's To check.
+// ticket.checkin, ticket.checkin.undo, ticket.walkinNote: the event door
+// (ext/gatherings/door.js; deduped on client_id; an undo names its tap's).
 export const FIELD_ACTIONS = ['contact.log', 'person.create', 'person.addAtDoor', 'person.locate', 'sign.place', 'sign.cancel', 'shift.join', 'shift.leave', 'shift.hours', 'relationship.add', 'person.tag', 'person.details', 'vote.mark', 'vote.undo', 'gotv.check', 'request.ask', 'mainstreet.meet', 'calltime.log', 'person.move',
   // Letters (ext/letters): the writer's own, keyed by the phone's client_id.
-  'myletter.submit', 'myletter.revise', 'myletter.note', 'myletter.sent', 'myletter.published', 'myletter.not_published'];
+  'myletter.submit', 'myletter.revise', 'myletter.note', 'myletter.sent', 'myletter.published', 'myletter.not_published',
+  'ticket.checkin', 'ticket.checkin.undo', 'ticket.walkinNote'];
 // Keyed by a client_id the server dedupes on.
 const CLIENT_KEYED = ['contact.log', 'sign.place', 'person.tag', 'vote.mark', 'gotv.check', 'request.ask', 'mainstreet.meet', 'calltime.log', 'person.move',
-  'myletter.submit', 'myletter.revise', 'myletter.note', 'myletter.sent', 'myletter.published', 'myletter.not_published'];
+  'myletter.submit', 'myletter.revise', 'myletter.note', 'myletter.sent', 'myletter.published', 'myletter.not_published',
+  'ticket.checkin', 'ticket.walkinNote'];
 // The writes that add a person, on an id made here.
 export const NEW_PERSON = ['person.create', 'person.addAtDoor'];
 const CALLTIME_WORD = { pledged: 'Pledged', no: 'Not now', no_answer: 'No answer', left_message: 'Left message' };
@@ -339,7 +344,7 @@ const alreadyDone = (name, err) => err instanceof ApiError && (
 // A knock says when it was tapped: a candidate taken off the list since
 // is counted from the tap, however long it waited here (ext/scale). A Voted
 // mark too: it keeps its own time and day (ext/voted).
-const bodyOf = (item) => ((item.name === 'contact.log' || item.name === 'vote.mark' || item.name === 'mainstreet.meet') && item.at && !item.input.client_at
+const bodyOf = (item) => (['contact.log', 'vote.mark', 'mainstreet.meet', 'ticket.checkin', 'ticket.walkinNote'].includes(item.name) && item.at && !item.input.client_at
   ? { ...item.input, client_at: item.at } : item.input);
 
 // ── "Change my hours" (shift.hours) and the "Count me in" it rides on ──
@@ -683,6 +688,10 @@ export function itemText(item, nameOf = () => '') {
     case 'myletter.sent': what = 'Letter: I sent it'; break;
     case 'myletter.published': what = 'Letter: published'; break;
     case 'myletter.not_published': what = 'Letter: not published'; break;
+    // The door (pages/Door.jsx): the name, never a code.
+    case 'ticket.checkin': what = eventsT('events.door.inNoName'); break;
+    case 'ticket.checkin.undo': what = `${eventsT('events.door.inNoName')} · ${eventsT('events.door.undo')}`; break;
+    case 'ticket.walkinNote': what = eventsT('events.door.walkin'); break;
     default: what = 'Saved';
   }
   const name = NEW_PERSON.includes(item.name) ? i.name : item.name === 'relationship.add' ? i.person?.name || who : who;
@@ -699,6 +708,21 @@ export function pendingKnocks(items = visible) {
     if (it.state !== 'pending' || it.name !== 'contact.log' || it.input?.channel !== 'door' || !it.input.person_id) continue;
     const pid = it.input.person_id;
     out[pid] = { rating: it.input.rating || out[pid]?.rating || null, outcome: it.input.outcome, at: it.at, queued: true };
+  }
+  return out;
+}
+
+// The door's check-ins still on this phone, for one event, by ticket id:
+// { at, cid } — so a reload with no signal still knows who it let in (a
+// second scan of the same code says "already in"). One undone, or with
+// its undo waiting, is not counted.
+export function pendingCheckins(gatheringId, items = visible) {
+  const undone = new Set(items.filter((i) => i.name === 'ticket.checkin.undo' && i.input?.client_id).map((i) => i.input.client_id));
+  const out = {};
+  for (const it of items) {
+    if (it.state !== 'pending' || it.undo || it.name !== 'ticket.checkin' || !it.input?.ticket_id || it.input.gathering_id !== gatheringId) continue;
+    if (undone.has(it.input.client_id || it.cid)) continue;
+    out[it.input.ticket_id] = { at: it.input.client_at || it.at, cid: it.input.client_id || it.cid };
   }
   return out;
 }

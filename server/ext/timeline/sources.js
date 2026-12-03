@@ -21,6 +21,7 @@ import { toLocal, fromLocal } from '../../lib/tzsql.js';
 import { SIGN_KINDS, DEFAULT_SLATE, slateLabel } from '@base-win/shared/canvass';
 import { fmtIn } from '@base-win/shared/dayparts';
 import { placeLabel } from '@base-win/shared/shiftkinds';
+import { isOn as gatheringsOn } from '../gatherings/switch.js';
 import { WEB_WORDS, MONEY_KINDS, campaignWords } from '../webdid/words.js';
 import { showValue } from '../surveys/answers.js';
 import { fillIn } from '../ladders/shape.js';
@@ -374,6 +375,38 @@ const shifts = async (db, q) => (await rowsOf(db, `
   link: `/shifts/${r.shift_id}`,
 }));
 
+// ── Events (ext/gatherings, while Events are on): booked, bought, came,
+// didn't come. A booking is the buyer's; came and didn't come are the
+// place's own holder's. Never an amount (that is the money rows'), and
+// "Bought" only for someone who sees money: anyone else reads "Booked".
+const EVENT = { booked: 'Booked a place', bought: 'Bought tickets', came: 'Came', missed: 'Didn’t come', waiting: 'Joined the waiting list' };
+const eventRows = async (db, q) => {
+  if (!(await gatheringsOn(db, q.ws))) return [];
+  return (await rowsOf(db, `
+  select ${ms('x.at')} as at, x.key, x.what, x.places, x.gathering_id, s.title, s.starts_at
+    from (
+      select o.created_at as at, 'event:' || o.id::text as key, case when o.total_cents > 0 then 'bought' else 'booked' end as what,
+             o.gathering_id, (select count(*)::int from tickets t where t.order_id = o.id) as places
+        from ticket_orders o
+       where o.workspace_id = $1 and o.person_id = $2 and o.status in ('free', 'paid', 'partly_refunded', 'refunded', 'cancelled')
+      union all
+      select coalesce(t.checked_in_at, t.updated_at), 'event-in:' || t.id::text, 'came', t.gathering_id, null
+        from tickets t where t.workspace_id = $1 and t.person_id = $2 and t.status = 'checked_in'
+      union all
+      select t.updated_at, 'event-missed:' || t.id::text, 'missed', t.gathering_id, null
+        from tickets t where t.workspace_id = $1 and t.person_id = $2 and t.status = 'no_show'
+      union all
+      select w.created_at, 'event-wait:' || w.id::text, 'waiting', w.gathering_id, null
+        from ticket_waitlist w where w.workspace_id = $1 and w.person_id = $2
+    ) x
+    join gatherings g on g.id = x.gathering_id and g.deleted_at is null
+    join shifts s on s.id = g.shift_id and s.deleted_at is null`, q,
+  )).map((r) => ({ ...r, what: r.what === 'bought' && !q.viewer.money ? 'booked' : r.what })).map((r) => entry(r, 'shifts', `event_${r.what}`, 'Event', `${EVENT[r.what]} · ${r.title}`, {
+    detail: line(dayWord(r.starts_at, q.tz), r.places > 1 && `${r.places} places`),
+    link: `/gatherings/${r.gathering_id}`,
+  }));
+};
+
 // ── Two records made one (the kept record's own event on the log) ──
 const merges = async (db, q) => (await rowsOf(db, `
   select ${ms('e.server_ts')} as at, 'merge:' || e.seq::text as key, d.name as other, u.name as by_name
@@ -425,6 +458,7 @@ export const SOURCES = [
   { key: 'payments', group: 'money', can: moneyRoles, read: payments },
   { key: 'members', group: 'money', can: moneyRoles, read: members },
   { key: 'shifts', group: 'shifts', can: anyone, read: shifts },
+  { key: 'events', group: 'shifts', can: desk, read: eventRows },
   { key: 'merges', group: 'other', can: desk, read: merges },
   // Media isn't Outreach: under All only, like a merge.
   { key: 'media', group: 'other', can: desk, read: leftMedia },

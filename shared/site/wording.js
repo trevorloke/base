@@ -25,6 +25,16 @@ export const consentWords = (name) => ({
 export const DONATE_DECLARATION = 'I’m a Canadian citizen or permanent resident. I live in British Columbia. This contribution is my own money, and no one will pay me back for it.';
 export const JOIN_DECLARATION = 'I declare that what I’ve written here is true and that I’m eligible to be a member: I’m a Canadian citizen or permanent resident, I live in British Columbia, and my dues are my own money — no one will pay me back for them.';
 
+// A paid event ticket (ext/gatherings, EVENTS spec 4.6): only the part of
+// the price above the ticket's fair market value is a contribution, so the
+// buyer declares that part. [Financial agent / lawyer to confirm the words
+// and the treatment.] Until a release sets TICKET_DECLARATION_CONFIRMED to
+// true, paid tickets cannot be turned on (workspace.ticketsPaid answers 409)
+// and nothing sells them. It is not in LEGAL_ENGLISH yet: a key there asks
+// every campaign's managers to approve its translations.
+export const TICKET_DECLARATION = 'I’m a Canadian citizen or permanent resident. I live in British Columbia. The amount I pay above the tickets’ fair market value is a contribution from me, of my own money, and no one will pay me back for it.';
+export const TICKET_DECLARATION_CONFIRMED = false;
+
 // "Authorized by …": the line B.C. election rules ask for on advertising,
 // on every page of every website (the footer, and the plain pages: coming
 // soon, closed). The financial agent and a way to reach them; before they
