@@ -30,6 +30,7 @@ import { ticketMoney, contributionPer } from '../ext/gatherings/sums.js';
 import { TICKET_DECLARATION, TICKET_DECLARATION_CONFIRMED } from '../../shared/site/wording.js';
 import { campaignDay } from '../lib/gifts.js';
 import { roomFor } from '../ext/payments/limits.js';
+import { liveStrings } from '../ext/site/translate.js';
 import { DEFAULT_SLATE } from '@base-win/shared/canvass';
 
 const SECRET = 'whsec_tickets_money_test';
@@ -100,6 +101,8 @@ test('the paid switch: shipped unconfirmed; a manager only; Events, payments and
   assert.equal(r.status, 409);
   assert.equal(r.json.error, 'Paid tickets wait for your financial agent to confirm the declaration.');
   assert.equal(ok(await mgr.get('/api/gatherings/switch')).paidBlockedBy, 'declaration');
+  const before = (await liveStrings(db, { id: ws })).map((x) => x.place);
+  assert.ok(before.includes('ui:event.book') && !before.some((x) => x.startsWith('ui:event.paid.')), 'paid words wait for paid tickets');
   confirmDeclarationForTests(true);
   for (const c of [treasurer, staff.client]) assert.equal((await c.action('workspace.ticketsPaid', { on: true })).status, 403);
   const key = process.env.STRIPE_SECRET_KEY;
@@ -112,6 +115,7 @@ test('the paid switch: shipped unconfirmed; a manager only; Events, payments and
   ok(await mgr.action('workspace.ticketsPaid', { on: true }));
   const sw = ok(await mgr.get('/api/gatherings/switch'));
   assert.equal(sw.paid, true);
+  assert.ok((await liveStrings(db, { id: ws })).some((x) => x.place === 'ui:event.paid.pay'), 'listed for translation once on');
   assert.equal(sw.paidBlockedBy, null);
   // Events off: paid is off with it.
   ok(await mgr.action('workspace.gatherings', { on: false }));
