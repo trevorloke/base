@@ -389,7 +389,8 @@ export const actions = {
       gathering_id: z.uuid(),
       id: z.uuid().nullish(),
       name: words(120).min(1),
-      price_cents: z.number().int().min(0).max(10_000_000).default(0),
+      // Left out: kept as it is (a new kind: free).
+      price_cents: z.number().int().min(0).max(10_000_000).optional(),
       fmv_cents: z.number().int().min(0).max(10_000_000).nullish(),
       fmv_note: words(500).nullish(),
       quantity: z.number().int().min(0).max(100000).nullish(),
@@ -403,11 +404,15 @@ export const actions = {
     handler: async (tx, ctx, input, emit) => {
       const ws = ctx.workspaceId;
       const g = await live(tx, ctx, input.gathering_id);
-      if (input.price_cents > 0 && input.price_cents < 100) throw Object.assign(httpError(400, W.smallest), { field: 'price_cents' });
       const cur = input.id ? await typeRow(tx, ws, input.id) : null;
       if (input.id && (!cur || cur.gathering_id !== g.id)) throw httpError(404, 'ticket type not found');
-      // Paid (Part C): its own switch; the walk-in type stays free.
-      if (input.price_cents > 0 && (cur?.walk_in || !(await isPaidOn(tx, ws)))) throw Object.assign(httpError(409, W.paidNotOn), { field: 'price_cents' });
+      const priceKept = input.price_cents === undefined;
+      input.price_cents = priceKept ? Number(cur?.price_cents) || 0 : input.price_cents;
+      if (input.price_cents > 0 && input.price_cents < 100) throw Object.assign(httpError(400, W.smallest), { field: 'price_cents' });
+      // Paid (Part C): a price is set only while its own switch is on (one
+      // already set is kept when the rest is edited); the walk-in type stays free.
+      const priceNew = input.price_cents > 0 && input.price_cents !== (Number(cur?.price_cents) || 0);
+      if (input.price_cents > 0 && (cur?.walk_in || (priceNew && !(await isPaidOn(tx, ws))))) throw Object.assign(httpError(409, W.paidNotOn), { field: 'price_cents' });
       // The fair value is the money desk's to type, and typed before a price
       // goes on sale (0 allowed, but typed).
       const fmvGiven = input.fmv_cents !== undefined || input.fmv_note !== undefined;

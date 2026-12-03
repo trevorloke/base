@@ -139,6 +139,8 @@ test('a priced kind: its own switch, at least $1, its fair value first, typed by
   assert.equal((await staff.client.action('ticket.type.save', { ...base, price_cents: 25000, fmv_cents: 9000, fmv_note: 'Dinner from the caterer' })).status, 403);
   general = ok(await treasurer.action('ticket.type.save', { ...base, price_cents: 25000, fmv_cents: 9000, fmv_note: 'Dinner from the caterer: $90 a plate' })).type;
   table = ok(await treasurer.action('ticket.type.save', { gathering_id: gala.id, name: 'Table of 4', seats_per: 4, price_cents: 20000, fmv_cents: 9000, fmv_note: 'Dinner' })).type;
+  // Saved again without a price (the desk editing its name): kept.
+  ok(await staff.client.action('ticket.type.save', { gathering_id: gala.id, id: general.id, name: 'Dinner', max_per_order: 10 }));
   const t = await one('select * from ticket_types where id = $1', [general.id]);
   assert.deepEqual([t.price_cents, t.fmv_cents], [25000, 9000]);
   assert.equal((await one('select slate from gatherings where id = $1', [gala.id])).slate, DEFAULT_SLATE, 'the first paid kind puts the event on a slate');
