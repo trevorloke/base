@@ -1,6 +1,7 @@
 // Events and tickets, the desk's screens after review (ext/gatherings,
-// EVENTS spec Part A): the words promise only what this part does (no
-// address of its own yet, the online link with the reminder, a typed guest
+// EVENTS spec Parts A and B): the words promise only what the build does
+// (its address serves its page, the online link in the booking email and the
+// reminder, a typed guest
 // is not emailed, a type's quantity counts tables); a moved event asks once
 // (never the old "It moved" prompt as well), and only when someone is going;
 // the new kind of booking waits behind its own button; the RSVP's own limit
@@ -13,7 +14,7 @@ import words from '../../shared/i18n/en/events.js';
 const src = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
 test('the words promise only what this part does', () => {
-  assert.equal(words['events.one.onlineHint'], 'Sent the evening before, with the reminder.');
+  assert.equal(words['events.one.onlineHint'], 'In the email to people who book on the website, and to everyone going the evening before.');
   assert.equal(words['events.one.publish'], 'List it on the website’s events');
   assert.equal(words['events.one.unpublish'], 'Take it off the website’s events');
   assert.equal(words['events.guests.addEmailHint'], 'Kept for the list. They aren’t emailed.');
@@ -24,10 +25,10 @@ test('the words promise only what this part does', () => {
   }
 });
 
-test('the event page: no address field yet; taken in tables; the new kind behind a button; no "Most at once" for the RSVP', () => {
+test('the event page: its address, with a link to the page it serves; taken in tables; the new kind behind a button; no "Most at once" for the RSVP', () => {
   const edit = src('web/src/pages/GatheringEdit.jsx');
-  assert.ok(!edit.includes('id="ev-slug"'), 'its address waits for the event page that serves it');
-  assert.ok(!edit.includes("t('events.one.address')"));
+  assert.ok(edit.includes('id="ev-slug"'), 'its address, now that a page serves it (Part B)');
+  assert.match(edit, /g\.page && .*events\.one\.openPage/, 'a link to the page only once it is served');
   assert.match(edit, /typeTaken', \{ n: y\.taken/);
   assert.ok(!/typeTaken', \{ n: y\.issued/.test(edit));
   assert.match(edit, /events\.one\.typeAddOpen/);

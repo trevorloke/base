@@ -77,6 +77,7 @@ export const TABLES = {
   email_suppressions: keep('the address bounced or reported spam: never emailed again', 'email'),
   texting_optouts: keep('the number replied STOP: never texted again', 'phone'),
   callhub_dnc: keep('the number asked not to be called: never called again', 'phone'),
+  gathering_walkins: keep('a name typed at the door with no signal, for the desk to add: it names no record. One the desk added to the list goes with its place', 'name'),
   gift_import_rows: keep('a row of a money import, kept with the books; it names no record until settled, and a settled one is a gift', 'donor'),
 
   // Not about a person on file.
