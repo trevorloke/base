@@ -2272,6 +2272,32 @@ Built conservatively; the campaign should confirm these rules with counsel
   Check the records on Import & export; staff, staff denied Data or
   Map, a treasurer denied Outreach, a volunteer's field Today.
 
+## The base.win website's chat (front-chat)
+
+The **Ask a question** button on base.win's own front page, answered by
+Google Gemini from the website's words. Off unless `FRONT_CHAT=on`,
+`GEMINI_API_KEY` and `GEMINI_MODEL` are all set on the demo's service
+(INTEGRATIONS.md, *The base.win website's chat*); off, the page shows no
+button.
+
+- **Unit**: `server/test/front-chat.test.js` — the grounding in git matches
+  the page (`node scripts/front-chat-grounding.mjs --check`); the same
+  system instruction on every request; the switch, key, model and
+  environment each turn it off (not found); the website's addresses only;
+  question length, turns, per-address and daily caps and the output-token
+  budget; streaming relay, finish reasons, blocked answers and SDK errors
+  with a stand-in client; the real SDK's request and stream with a stand-in
+  fetch; nothing a visitor writes in the log.
+- **Browser**: `node e2e-front.mjs` (section 8; a stand-in for the chat's
+  server) — off: no button; on: the button clear of the cookie choice at
+  1440, 720, 390 and 320; open, ask, answer and close by keyboard; links in
+  answers only to base.win's own addresses; a refused or blocked question;
+  320 wide and reduced motion. `CHAT_SHOTS=<dir>` saves pictures of the
+  button and a conversation.
+- **By hand, once it is on**: open https://base.win, wait a moment for the
+  button, ask "What does it cost?" and "Who are your clients?" (it should
+  say it doesn't know and offer a call or go@base.win).
+
 ## The voter guide (VG)
 
 Server: `server/test/voteguide.test.js` (actions, checklist, import against
