@@ -16,7 +16,7 @@
 .op-sec { margin-top: var(--s-4); }
 .op-hint { margin: var(--s-1) 0 0; font-size: 14px; }
 /* Settings → Events: each switch a 44 px line; paid tickets under Events. */
-[data-testid="events-switch"] .ot-check { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; }
+[data-testid="events-switch"] .ot-check, .ev-paid .ot-check { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; }
 .ev-paid { margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--line, var(--paper-2)); }
 .ev-paid .ev-h { font-size: 15px; margin: 0 0 var(--s-1); }
 .op-row-note { display: block; font-size: 13px; color: var(--text-3); }

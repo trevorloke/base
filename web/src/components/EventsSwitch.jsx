@@ -34,6 +34,7 @@ export default function EventsSwitch({ me }) {
   // Support: the switch only goes off.
   const locked = me.operator && !on;
   return (
+    <>
     <section className="op-sec" aria-labelledby="ev-sec-h" data-testid="events-switch">
       <h2 id="ev-sec-h">{t('events.switch.title')}</h2>
       {locked ? <p className="muted op-hint">{t('events.switch.operator')}</p> : (
@@ -46,8 +47,9 @@ export default function EventsSwitch({ me }) {
           {error && <p className="error" role="alert">{error}</p>}
         </>
       )}
-      {q.data?.on && <PaidSwitch me={me} sw={q.data} />}
     </section>
+    {q.data?.on && <PaidSwitch me={me} sw={q.data} />}
+    </>
   );
 }
 
@@ -68,8 +70,8 @@ function PaidSwitch({ me, sw }) {
   };
   const locked = me.operator && !on;
   return (
-    <div className="ev-paid" data-testid="events-paid-switch">
-      <h3 className="ev-h">{t('events.paid.title')}</h3>
+    <section className="op-sec ev-paid" aria-labelledby="ev-paid-h" data-testid="events-paid-switch">
+      <h3 id="ev-paid-h" className="ev-h">{t('events.paid.title')}</h3>
       {locked ? <p className="muted op-hint">{t('events.paid.operator')}</p> : (
         <>
           <label className="ot-check">
@@ -83,6 +85,6 @@ function PaidSwitch({ me, sw }) {
           {error && <p className="error" role="alert">{error}</p>}
         </>
       )}
-    </div>
+    </section>
   );
 }
