@@ -50,12 +50,8 @@ create table if not exists operator_links (
 );
 
 alter table users add column if not exists support boolean not null default false;
--- A link is only ever to an account an entry made; any other (an older
--- entry's) goes, with any sign-in an entry made for it.
-delete from operator_links where user_id in (select id from users where not support);
 alter table sessions add column if not exists entry text;
 alter table sessions add column if not exists entry_kid text;
-delete from sessions where entry is not null and user_id in (select id from users where not support);
 
 create table if not exists support_visits (
   id uuid primary key,

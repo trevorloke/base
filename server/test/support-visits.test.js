@@ -523,8 +523,12 @@ test('an account of the campaign’s own, linked to support by an older entry, s
   // Asking and a yes: support comes in as its own account, never the manager's.
   const { r: inside } = await onVisit(mgr);
   assert.notEqual(inside.json?.user?.id ?? (await as(inside.cookie).get('/api/auth/me')).json.user.id, mgrId);
-  // The stale link is gone once the server starts.
+  // A stale link left by an older entry is kept (start-up never deletes)
+  // but ignored: the manager is never shown or treated as support.
   await db.query('insert into operator_links (operator_id, user_id) values ($1, $2) on conflict (operator_id) do update set user_id = excluded.user_id', ['7b1f3c2e-0000-4000-8000-0000000000ff', mgrId]);
   await bootstrap(db);
-  assert.equal((await db.query('select count(*)::int as n from operator_links where user_id = $1', [mgrId])).rows[0].n, 0);
+  const team = (await mgr.get('/api/team')).json;
+  assert.equal(team.members.find((m) => (m.user_id ?? m.id) === mgrId)?.support, false);
+  const op = (await mgr.get('/api/operator')).json;
+  assert.ok(!op.support.some((s) => s.user_id === mgrId));
 });

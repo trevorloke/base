@@ -47,5 +47,7 @@ export { deniedOnVisit, NOT_ON_VISIT };
 // Every read that lists the team selects SUPPORT_SQL as support and shows
 // each email through emailShown. The demo's visitors are strangers: base.win
 // support's email is shown only to support itself.
-export const SUPPORT_SQL = 'exists(select 1 from operator_links l where l.user_id = u.id)';
+// Only an account an entry made is support's; an older link to any other
+// account is ignored (enter.js follows a link only to such an account).
+export const SUPPORT_SQL = 'u.support';
 export const emailShown = (m, viewerId) => (demoEmail() && m.support && m.id !== viewerId ? null : m.email);

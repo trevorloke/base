@@ -28,7 +28,7 @@ api.get('/operator', async (c) => {
   const support = (await db.query(
     `select u.id as user_id, u.name,
             (select max(e.used_at) from operator_entries e where e.user_id = u.id and e.workspace_id = $1) as last_entry_at
-       from operator_links l join users u on u.id = l.user_id
+       from operator_links l join users u on u.id = l.user_id and u.support
        join memberships m on m.user_id = u.id and m.workspace_id = $1
       order by u.name`,
     [ctx.workspaceId],
