@@ -23,6 +23,7 @@
 //                      unless it goes back to the buyer
 //   ticket.cancel      { ticket_id }   one seat
 //   ticket.order.cancel { order_id }   a whole booking
+//   ticket.order.send  { order_id }  "Send their places again" (email.js)
 //   ticket.tellAll     { gathering_id, note } "Tell everyone with a ticket"
 //
 // Who: the desk (manager, treasurer, staff) and anyone given the Events area
@@ -38,6 +39,7 @@ import { W } from './words.js';
 import { seatsHeld } from './capacity.js';
 import { gatheringOf, issueOrder } from './issue.js';
 import { endBookings } from './bookings.js';
+import { queueTicketEmail } from './email.js';
 import { mayRun } from '../../lib/perms.js';
 import { cacheClear } from '../site/cache.js';
 
@@ -523,6 +525,31 @@ export const actions = {
       }
       return { order_id: o.id, cancelled: gone.length };
     },
+  },
+
+  // "Send their places again": the ticket email to the buyer, with new
+  // links (the older ones stop working).
+  'ticket.order.send': {
+    roles: DESK,
+    input: z.object({ order_id: z.uuid() }),
+    handler: async (tx, ctx, input, emit) => {
+      const ws = ctx.workspaceId;
+      await mustBeOn(tx, ws);
+      const o = (await tx.query(
+        `select o.id, o.gathering_id, p.email from ticket_orders o left join persons p on p.id = o.person_id and p.deleted_at is null
+          where o.id = $1 and o.workspace_id = $2`, [input.order_id, ws],
+      )).rows[0];
+      if (!o) throw httpError(404, 'order not found');
+      await live(tx, ctx, o.gathering_id);
+      if (!o.email) throw httpError(409, W.noEmail);
+      const { mainAddress, readSettings } = await import('../site/store.js');
+      const base = mainAddress(await readSettings(tx, ws));
+      if (!base) throw httpError(409, W.noSiteAddress);
+      await queueTicketEmail(tx, ws, o.id, { base });
+      emit('ticket_order', o.id, 'update', { send: true });
+      return { order_id: o.id, queued: true };
+    },
+    after: async (db, ctx, result) => { const { runJobsSoon } = await import('../../lib/jobs.js'); runJobsSoon(); return { result }; },
   },
 
   // "Tell everyone with a ticket": a change of time or place, or anything

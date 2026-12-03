@@ -35,5 +35,7 @@ export const W = {
   noSuchTap: 'That check-in isn’t here',
   undoLate: 'Too late to take that back — ask the desk',
   noName: 'This place has no name to add',
+  noEmail: 'They have no email on file',
+  noSiteAddress: 'The website has no address yet — add one under Website → Settings',
   guestOf: (buyer) => `Guest of ${buyer || 'a guest'}`,
 };

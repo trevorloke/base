@@ -12,7 +12,7 @@
 // they act themselves, or when the desk chooses to. The log never carries
 // a code, a code's hash, a short code or a guest's contact details.
 import { newId } from '../../lib/events.js';
-import { orderCode, ticketCode, hashToken, freeShortCode } from './codes.js';
+import { orderCode, seatCode, hashToken, freeShortCode } from './codes.js';
 import { canSell } from './capacity.js';
 import { queueForget } from './forget.js';
 
@@ -42,20 +42,20 @@ const clean = (s, max) => {
 };
 
 // gathering: from gatheringOf. type: a ticket_types row. units: how many of
-// the type (a table of 8 is one unit of eight seats). buyer: a person's id
-// or null; the first seat is theirs (unless buyerSeat is false). attendees:
-// the other seats' names, as typed, in order; seats past them are unnamed
-// ("Guest of <buyer>"). needs: the buyer's seat's, when the event asks.
-// assignmentId: the shift booking this order is made from.
+// the type (a table of 8 is one unit of eight seats). Or lines: [{ type,
+// units }] for an order of several types (the website's order form).
+// buyer: a person's id or null; the first seat is theirs (unless buyerSeat
+// is false). attendees: the other seats' names, as typed, in order; seats
+// past them are unnamed ("Guest of <buyer>"). needs: the buyer's seat's,
+// when the event asks. assignmentId: the shift booking this order is made
+// from.
 // → { order_id, code, tickets: [{ id, short_code, code, person_id }] }
 export const issueOrder = async (tx, ctx, emit, {
-  gathering, type, units = 1, buyer = null, buyerSeat = true, attendees = [], needs = null,
+  gathering, type = null, units = 1, lines = null, buyer = null, buyerSeat = true, attendees = [], needs = null,
   source = 'desk', siteActionId = null, clientKey = null, assignmentId = null, check = true, desk = false,
 }) => {
   const ws = ctx.workspaceId;
-  const seats = check
-    ? await canSell(tx, ws, { gathering, shift: gathering, type, units, desk })
-    : units * (type.seats_per || 1);
+  const want = (lines || [{ type, units }]).filter((l) => l.units > 0);
   const orderId = newId();
   const code = orderCode();
   await tx.query(
@@ -66,33 +66,43 @@ export const issueOrder = async (tx, ctx, emit, {
   const taken = new Set();
   const out = [];
   const named = attendees.slice();
-  for (let i = 0; i < seats; i += 1) {
-    const id = newId();
-    const own = i === 0 && buyer && buyerSeat;
-    const guest = own ? null : named.shift() || null;
-    const short = await freeShortCode(tx, ws, gathering.id, taken);
-    const tcode = ticketCode();
-    const tNeeds = gathering.ask_needs ? clean(own || (i === 0 && !buyer) ? needs : guest?.needs, 300) : null;
-    await tx.query(
-      `insert into tickets (id, workspace_id, order_id, gathering_id, type_id, person_id, assignment_id,
-                            attendee_name, attendee_email, attendee_phone, needs, price_cents, short_code, code_hash, status)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 0, $12, $13, 'issued')`,
-      [id, ws, orderId, gathering.id, type.id, own ? buyer : null, own ? assignmentId : null,
-        clean(guest?.name, 200), clean(guest?.email, 320)?.toLowerCase() || null, clean(guest?.phone, 40), tNeeds, short, hashToken(tcode)],
-    );
-    emit('ticket', id, 'create', {
-      order_id: orderId, gathering_id: gathering.id, type_id: type.id,
-      ...(own ? { person_id: buyer } : {}), ...(own && assignmentId ? { assignment_id: assignmentId } : {}),
-      ...(guest?.name ? { named: true } : {}), ...(tNeeds ? { needs: true } : {}),
-    });
-    out.push({ id, short_code: short, code: tcode, person_id: own ? buyer : null });
+  let first = true;
+  for (const line of want) {
+    // Each line is checked with the seats before it already held (they are
+    // in this same write), so an order can't pass the room line by line.
+    const seats = check
+      ? await canSell(tx, ws, { gathering, shift: gathering, type: line.type, units: line.units, desk })
+      : line.units * (line.type.seats_per || 1);
+    for (let i = 0; i < seats; i += 1) {
+      const id = newId();
+      const own = first && buyer && buyerSeat;
+      const guest = own ? null : named.shift() || null;
+      const short = await freeShortCode(tx, ws, gathering.id, taken);
+      const tcode = seatCode(code, id);
+      const tNeeds = gathering.ask_needs ? clean(own || (first && !buyer) ? needs : guest?.needs, 300) : null;
+      await tx.query(
+        `insert into tickets (id, workspace_id, order_id, gathering_id, type_id, person_id, assignment_id,
+                              attendee_name, attendee_email, attendee_phone, needs, price_cents, short_code, code_hash, status)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 0, $12, $13, 'issued')`,
+        [id, ws, orderId, gathering.id, line.type.id, own ? buyer : null, own ? assignmentId : null,
+          clean(guest?.name, 200), clean(guest?.email, 320)?.toLowerCase() || null, clean(guest?.phone, 40), tNeeds, short, hashToken(tcode)],
+      );
+      emit('ticket', id, 'create', {
+        order_id: orderId, gathering_id: gathering.id, type_id: line.type.id,
+        ...(own ? { person_id: buyer } : {}), ...(own && assignmentId ? { assignment_id: assignmentId } : {}),
+        ...(guest?.name ? { named: true } : {}), ...(tNeeds ? { needs: true } : {}),
+      });
+      out.push({ id, short_code: short, code: tcode, person_id: own ? buyer : null });
+      first = false;
+    }
   }
   // A need taken is a need with an end date (forget.js), published or not.
   if (gathering.ask_needs && out.length && (await tx.query(
     'select 1 from tickets where order_id = $1 and needs is not null limit 1', [orderId],
   )).rows[0]) await queueForget(tx, ws, gathering);
   emit('ticket_order', orderId, 'create', {
-    gathering_id: gathering.id, person_id: buyer, source, status: 'free', tickets: seats, type_id: type.id,
+    gathering_id: gathering.id, person_id: buyer, source, status: 'free', tickets: out.length, type_id: want[0]?.type.id || null,
+    ...(want.length > 1 ? { types: want.map((l) => ({ type_id: l.type.id, units: l.units })) } : {}),
     ...(siteActionId ? { site_action_id: siteActionId } : {}),
   });
   return { order_id: orderId, code, tickets: out };

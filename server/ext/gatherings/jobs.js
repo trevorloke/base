@@ -12,6 +12,7 @@ import { enqueueJob } from '../../lib/jobs.js';
 import { isOn } from './switch.js';
 import { gatheringOf } from './issue.js';
 import { FORGET_JOB } from './forget.js';
+import { emailJobs } from './email.js';
 
 const DAY = 86400000;
 
@@ -40,4 +41,4 @@ const forgetNeeds = async (db, job) => {
   });
 };
 
-export const jobs = { [FORGET_JOB]: forgetNeeds };
+export const jobs = { [FORGET_JOB]: forgetNeeds, ...emailJobs };

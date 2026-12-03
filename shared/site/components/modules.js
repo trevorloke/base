@@ -152,7 +152,7 @@ const privacyLine = (rc) => {
   const l = rc.legal('privacy');
   return { privacyLine: l.text, privacyLang: l.lang === 'en' ? 'en' : undefined };
 };
-const privacyOf = (rc) => ({ href: privacyHref(rc), keeper: keeper(rc), ...privacyLine(rc) });
+export const privacyOf = (rc) => ({ href: privacyHref(rc), keeper: keeper(rc), ...privacyLine(rc) });
 
 // The island's props for a module's form: the fields, where it posts, the
 // hidden ids, and — after a plain post — its thank-you or its error.

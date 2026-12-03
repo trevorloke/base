@@ -331,7 +331,7 @@ const guideFilter = async (c, site, page) => {
 // correction) starts a new generation: later visitors get a draw of their
 // own, and the older draw is never kept.
 const DRAWING = new Map();
-const draw = async (c, site, { kind, page = null, post = null, campaign = null, key, status, frame = null, ctx: extra = {} }) => {
+const draw = async (c, site, { kind, page = null, post = null, campaign = null, event = null, key, status, frame = null, store = false, ctx: extra = {} }) => {
   const gen = cacheGen();
   const settings = await settingsOf(site);
   const vg = kind === 'page' ? await guideFilter(c, site, page) : null;
@@ -349,7 +349,7 @@ const draw = async (c, site, { kind, page = null, post = null, campaign = null, 
     const drawing = (async () => {
       const now = clockNow();
       const data = await loadData(site.db, site.ws, { posts: kind === 'page' && page?.slug === 'news' ? 200 : 24, now, draft: ctx.preview, siteId: site.micro?.id || null });
-      const out = renderSite({ kind, site: await rendererSite(site, settings), page, post, campaign, data, ctx });
+      const out = renderSite({ kind, site: await rendererSite(site, settings), page, post, campaign, event, data, ctx });
       // Kept as bytes: a kept page is sent as it is, not encoded again for
       // each visitor (most of a cache hit's cost under a crowd).
       const drawn = { status: status || out.status || 200, html: Buffer.from(out.html), csp: cspFor(out.html, { preview: ctx.preview, frameAncestors: frame || [] }), geo: / data-module="voterguide"/.test(out.html) };
@@ -365,7 +365,7 @@ const draw = async (c, site, { kind, page = null, post = null, campaign = null, 
     }
     hit = await drawing;
   }
-  pageHeaders(c, site, { csp: hit.csp, preview: ctx.preview, store: ctx.preview || frame !== null || Boolean(ctx.sent || ctx.error), geo: hit.geo, frame });
+  pageHeaders(c, site, { csp: hit.csp, preview: ctx.preview, store: store || ctx.preview || frame !== null || Boolean(ctx.sent || ctx.error), geo: hit.geo, frame });
   if (langsOn && !ctx.preview) langHeaders(c, site, hit.status);
   return c.body(hit.html, hit.status, { 'Content-Type': 'text/html; charset=UTF-8' });
 };

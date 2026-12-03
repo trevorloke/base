@@ -174,9 +174,9 @@ export const CHANNELS = Object.freeze({
     senders: ['server/ext/texting/actions.js', 'server/ext/texting/public.js'],
   }),
   shift: row({
-    what: 'Shift notices and reminders, and an event’s reminders and notices to everyone going',
+    what: 'Shift notices and reminders, an event’s reminders and notices to everyone going, and a booking’s places',
     kind: 'transactional', include: 'never', form: null,
-    senders: ['server/actions/field.js', 'server/ext/schedule/tell.js'],
+    senders: ['server/actions/field.js', 'server/ext/schedule/tell.js', 'server/ext/gatherings/email.js'],
   }),
   receipts: row({
     what: 'Receipts and refunds, and a donor’s receipt page',

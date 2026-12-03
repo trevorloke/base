@@ -44,6 +44,15 @@ const inputFor = (name, id) => ({
   'ticket.cancel': { ticket_id: id },
   'ticket.order.cancel': { order_id: id },
   'ticket.tellAll': { gathering_id: id },
+  // The door (Part B).
+  'ticket.checkin': { gathering_id: id, ticket_id: id, client_id: 'off-test-0001' },
+  'ticket.checkin.undo': { client_id: 'off-test-0001' },
+  'ticket.walkin': { gathering_id: id, name: 'A Walker' },
+  'ticket.walkinNote': { gathering_id: id, name: 'A Walker', client_id: 'off-test-0002' },
+  'ticket.person.take': { ticket_id: id },
+  'ticket.order.send': { order_id: id },
+  'gathering.walkin.resolve': { id },
+  'gathering.conflict.seen': { id },
 }[name]);
 
 test('off by default: every route and action is not found, for a manager too; the switch reads off', async () => {
@@ -51,7 +60,8 @@ test('off by default: every route and action is not found, for a manager too; th
   const sw = ok(await mgr.get('/api/gatherings/switch'));
   assert.deepEqual([sw.on, sw.paid, sw.can_set], [false, false, true]);
   const id = randomUUID();
-  for (const path of ['/api/gatherings', `/api/gatherings/${id}`, `/api/gatherings/${id}/attendees`, `/api/gatherings/${id}/attendees.csv`, `/api/gatherings/shift/${id}`]) {
+  for (const path of ['/api/gatherings', `/api/gatherings/${id}`, `/api/gatherings/${id}/attendees`, `/api/gatherings/${id}/attendees.csv`, `/api/gatherings/shift/${id}`,
+    `/api/gatherings/${id}/door`, `/api/gatherings/${id}/find?q=ann`]) {
     assert.equal((await mgr.get(path)).status, 404, path);
   }
   for (const name of EVENT_ACTIONS) {
