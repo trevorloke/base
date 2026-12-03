@@ -260,3 +260,52 @@ test('commit statuses land on the commit the walk or the check actually saw; a m
   assert.equal(blocks('staging-suite', { passed: 19, total: 19 }), false);
   assert.equal(blocks('staging-suite', null), true);
 });
+
+// ── Who may release (Dec 3, 2026) ──
+
+import { spawnSync } from 'node:child_process';
+
+const whoStep = (job) => {
+  const at = job.indexOf('- name: Who may release');
+  assert.ok(at > 0, 'the step is there');
+  return job.slice(at, job.indexOf('\n      - ', at + 1));
+};
+
+test('Promote: the gate and promote jobs both check who started the run, before anything else', () => {
+  const j = jobs(PROMOTE);
+  for (const name of ['gate', 'promote']) {
+    const steps = j[name].slice(j[name].indexOf('\n    steps:\n'));
+    const first = steps.indexOf('\n      - ');
+    assert.equal(steps.slice(first).search(/\n {6}- (?:name|uses):/), 0);
+    assert.ok(steps.indexOf('- name: Who may release') < steps.indexOf('actions/checkout'), `${name}: before checkout`);
+    const step = whoStep(j[name]);
+    assert.match(step, /ACTOR: \$\{\{ github\.actor \}\}/);
+    assert.match(step, /TRIGGERING: \$\{\{ github\.triggering_actor \}\}/);
+    assert.match(step, /ALLOWED: \$\{\{ vars\.RELEASE_ACTORS \|\| github\.repository_owner \}\}/, 'the variable, or the owner when unset');
+  }
+  assert.equal(whoStep(j.gate), whoStep(j.promote), 'the same check in both');
+  assert.match(PROMOTE_MD, /RELEASE_ACTORS/);
+});
+
+test('Promote: the who-may-release check passes only for accounts on the list, and fails with a clear error', () => {
+  const script = runs(whoStep(jobs(PROMOTE).gate))[0];
+  const run = (env) => spawnSync('bash', ['-c', script], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' });
+  const ok = (env) => assert.equal(run(env).status, 0, JSON.stringify(env));
+  const no = (env) => {
+    const r = run(env);
+    assert.equal(r.status, 1, JSON.stringify(env));
+    assert.match(r.stdout, /::error::.*(may not run Promote|No one may release)/);
+  };
+  ok({ ACTOR: 'owner', TRIGGERING: 'owner', ALLOWED: 'owner' });
+  ok({ ACTOR: 'Owner', TRIGGERING: 'OWNER', ALLOWED: 'owner' }, 'logins are not case sensitive');
+  ok({ ACTOR: 'b', TRIGGERING: 'b', ALLOWED: 'a, b ,c' });
+  ok({ ACTOR: 'b', TRIGGERING: 'a', ALLOWED: 'a b' });
+  no({ ACTOR: 'builder', TRIGGERING: 'builder', ALLOWED: 'owner' });
+  no({ ACTOR: 'owner', TRIGGERING: 'builder', ALLOWED: 'owner' }, 'a re-run by someone else');
+  no({ ACTOR: 'own', TRIGGERING: 'own', ALLOWED: 'owner' }, 'no partial match');
+  no({ ACTOR: 'owner-bot', TRIGGERING: 'owner-bot', ALLOWED: 'owner' });
+  no({ ACTOR: 'a', TRIGGERING: 'a', ALLOWED: ' , ' });
+  no({ ACTOR: '', TRIGGERING: '', ALLOWED: 'owner' });
+  no({ ACTOR: 'x[bot]', TRIGGERING: 'x[bot]', ALLOWED: 'x' });
+  ok({ ACTOR: 'x[bot]', TRIGGERING: 'x[bot]', ALLOWED: 'x[bot]' });
+});

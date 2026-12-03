@@ -43,7 +43,10 @@ section 0.
    your identity, so GitHub cannot tell them from you. With no reviewer,
    starting Promote without `dry_run` sends the release straight to
    production after the checks. A builder runs Promote only with `dry_run`
-   ticked, unless you have told it to release. A second reviewer (the
+   ticked, unless you have told it to release. Promote itself runs only
+   for the accounts in the repository variable `RELEASE_ACTORS` (comma
+   separated; when it is unset, the repository owner): anyone else's run,
+   or re-run, stops at its first step, **Who may release**. A second reviewer (the
    contract developer) can be added later with `"approval": "reviewer"` and
    "Prevent self-review" on.
 3. **Staging's own address.** Render → `base-win-staging` → **Environment**:

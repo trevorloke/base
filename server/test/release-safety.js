@@ -159,6 +159,7 @@ export const parseYaml = (text) => {
     if (v === '') return null;
     if (/^"/.test(v)) return JSON.parse(v);
     if (/^'/.test(v)) { if (!/'$/.test(v)) throw new Error(`render.yaml line ${n}: unclosed quote`); return v.slice(1, -1).replace(/''/g, "'"); }
+    if (v === '[]') return [];
     if (/^[[{&*!|>]/.test(v)) throw new Error(`render.yaml line ${n}: "${v}" is more YAML than this reader knows`);
     if (v === 'true') return true;
     if (v === 'false') return false;
