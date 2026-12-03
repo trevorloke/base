@@ -51,7 +51,8 @@ import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-rout
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { allCodes, bandOf, ratingByCode } from '@base-win/shared/scale';
 import { hoursOf } from '@base-win/shared/shifthours';
-import { ApiError, apiGet, apiPost, fmtMoney } from '../api.js';
+import { ApiError, apiGet, apiPost, fmtMoney, moneyCurrency } from '../api.js';
+import { CURRENCIES } from '@base-win/shared/i18n/money.js';
 import { ratingWho, useScale } from '../components/RatingButtons.jsx';
 import { useFollowupCount } from '../components/LaddersCount.js';
 import FollowupsToday from '../components/FollowupsToday.jsx';
@@ -104,11 +105,13 @@ const DAY = 86_400_000;
 const withinDays = (iso, days) => new Date(iso).getTime() - Date.now() < days * DAY;
 
 // Big-number money: whole dollars, compact past $100k so it fits a phone tile.
+// (A demo sample abroad: its own symbol.)
 const fmtBigMoney = (cents) => {
+  const $ = CURRENCIES[moneyCurrency()].symbol;
   const d = Math.round((Number(cents) || 0) / 100);
-  if (d >= 1_000_000) return `$${(d / 1_000_000).toFixed(d >= 10_000_000 ? 0 : 1)}M`;
-  if (d >= 100_000) return `$${Math.round(d / 1000)}k`;
-  return `$${d.toLocaleString('en-CA')}`;
+  if (d >= 1_000_000) return `${$}${(d / 1_000_000).toFixed(d >= 10_000_000 ? 0 : 1)}M`;
+  if (d >= 100_000) return `${$}${Math.round(d / 1000)}k`;
+  return `${$}${d.toLocaleString('en-CA')}`;
 };
 
 // api.js has no DELETE helper; same error contract as apiGet/apiPost.

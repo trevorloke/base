@@ -20,7 +20,7 @@
 import { Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { apiPost, initials } from './api.js';
+import { apiPost, initials, setMoneyCurrency } from './api.js';
 import {
   pendingCount, unsentCount, useOutbox, useOutboxAutoFlush, clearOutbox, dismissItem, retryItem, onOutboxSent, setOutboxOwner, NEW_PERSON,
   sendHeldNotes, closeOutbox,
@@ -372,6 +372,8 @@ function SignedInShell({ who, mode }) {
   // A visitor's sample on the demo: its bar above the nav, and no version line (demo.js).
   const demo = demoOf(who);
   if (demoServer(who)) markDemoPage();
+  // Money in the sample's own currency (a demo sample abroad); CAD everywhere else.
+  setMoneyCurrency(who?.org?.currency);
   // New replies to your texts: a small count on Calls.
   const unread = Number(useTextingStatus(me).data?.unread) || 0;
   // "Share my location while I'm out" (the map's switch): pings while it's on.
