@@ -22,13 +22,13 @@ import { bothNames } from '../../shared/old-names.js';
 const { freshDb, fromNothing, Client } = await import('./helpers.js');
 const { app, bootNotes } = await import('../index.js');
 const {
-  DEMO_KEYS, keysSet, sandboxesAsked, demoOn, lockDemo, demoDatabase, demoState, _unlockDemoForTest,
+  DEMO_KEYS, DEMO_MAP_KEYS, keysSet, sandboxesAsked, demoOn, demoMapOn, mapTilesFetch, lockDemo, demoDatabase, demoState, _unlockDemoForTest,
 } = await import('../lib/demoguard.js');
 const { seedSample } = await import('../lib/samplecampaign.js');
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const SETTINGS = ['BASE_ENV', 'NODE_ENV', 'RENDER', 'DEMO_SANDBOXES', 'DEMO_EGRESS', 'BASE_SAMPLE', 'BASE_DEMO_EMAIL', 'BASE_FRAME_HOSTS', 'BASE_ORG_NAME', 'BASE_BRAND',
-  ...DEMO_KEYS.flatMap(bothNames)];
+  ...DEMO_KEYS.flatMap(bothNames), ...DEMO_MAP_KEYS];
 let kept; let db;
 const fetchBefore = globalThis.fetch;
 beforeEach(async () => {
@@ -70,12 +70,15 @@ test('asked for only on the demo, by name, with DEMO_SANDBOXES exactly on', () =
   assert.equal(asked({ [bothNames('BASE_ENV')[1]]: 'demo', DEMO_SANDBOXES: 'on' }), true);
 });
 
-test('the refused settings: every sender, payments, Google, maps and lookups, the website, support’s way in; by either name', () => {
+test('the refused settings: every sender, payments, Google but its map, other maps and lookups, the website, support’s way in; by either name', () => {
   for (const k of ['RESEND_API_KEY', 'SENDGRID_API_KEY', 'MAIL_PROVIDER', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM', 'STRIPE_SECRET_KEY',
-    'STRIPE_WEBHOOK_SECRET', 'CALLHUB_API_KEY', 'MAILCHIMP_API_KEY', 'GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET', 'GOOGLE_MAPS_SERVER_KEY',
+    'STRIPE_WEBHOOK_SECRET', 'CALLHUB_API_KEY', 'MAILCHIMP_API_KEY', 'GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET',
     'GOOGLE_TRANSLATE_KEY', 'GOOGLE_PICKER_KEY', 'BC_GEOCODER_KEY', 'BASE_WEBSITE_URL', 'BASE_WEBSITE_KEY', 'BASE_PLATFORM_PUBKEY']) {
     assert.ok(DEMO_KEYS.includes(k), `${k} is on the list (DEMO.md 3.6.1)`);
   }
+  // Google's map (its key, and GOOGLE_MAPS_TILES=on) is the demo's map: the
+  // two together are taken, and nothing else (demo-map.test.js).
+  for (const k of DEMO_MAP_KEYS) assert.ok(!DEMO_KEYS.includes(k), `${k} is the map’s`);
   assert.deepEqual(keysSet({}), []);
   for (const k of DEMO_KEYS) {
     for (const name of bothNames(k)) {
@@ -88,7 +91,7 @@ test('the refused settings: every sender, payments, Google, maps and lookups, th
   const named = [...new Set([...readFileSync(yaml, 'utf8').matchAll(/- key: ([A-Z0-9_]+)/g)].map((m) => m[1]))];
   const reaches = named.filter((k) => /^(RESEND|SENDGRID|TWILIO|STRIPE|CALLHUB|MAILCHIMP|GOOGLE_(OAUTH|MAPS|TRANSLATE|PICKER|TOKEN))/.test(k));
   assert.ok(reaches.length >= 8, reaches.join());
-  for (const k of reaches) assert.ok(DEMO_KEYS.includes(k), `${k} (render.yaml) is refused on the demo`);
+  for (const k of reaches) assert.ok(DEMO_KEYS.includes(k) || DEMO_MAP_KEYS.includes(k), `${k} (render.yaml) is refused on the demo, or is the map’s`);
 });
 
 test('an empty database on the demo: the mark is made, the lock is on, and /api/health says so', async () => {
@@ -101,7 +104,7 @@ test('an empty database on the demo: the mark is made, the lock is on, and /api/
   const h = await health();
   assert.equal(h.env, 'demo');
   // How many refused settings are set, never their names: anyone can read this.
-  assert.deepEqual(h.demo, { sandboxes: true, locked: true, keys: 0, refused: 0 });
+  assert.deepEqual(h.demo, { sandboxes: true, locked: true, keys: 0, refused: 0, map: 'sample' });
   // A second start on the same database finds the mark.
   _unlockDemoForTest();
   assert.equal(demoOn(), false);
@@ -144,7 +147,7 @@ test('a database that holds a campaign is never the demo’s: the start is refus
   assert.equal(await marked(), false, 'no mark is made on a database with a campaign');
   assert.equal(Number((await db.query('select count(*) as n from workspaces')).rows[0].n), 1, 'the campaign is as it was');
   assert.equal(globalThis.fetch, fetchBefore);
-  assert.deepEqual((await health()).demo, { sandboxes: true, locked: false, keys: 0, refused: 0 });
+  assert.deepEqual((await health()).demo, { sandboxes: true, locked: false, keys: 0, refused: 0, map: 'sample' });
 });
 
 test('the demo’s own database with a campaign that is not a visitor’s sample: refused; with every campaign a sample: locked', async () => {
@@ -176,9 +179,15 @@ test('the lock is one-way: once on, a setting that appears or a name that change
   // A refused setting appears after the start: still the demo, still locked.
   process.env.STRIPE_SECRET_KEY = 'x';
   assert.equal(demoOn(), true, 'a key that appears never opens the demo');
-  assert.deepEqual(demoState(), { sandboxes: true, locked: true, keys: 1, refused: 0 }, 'health counts it, and never names it');
+  assert.deepEqual(demoState(), { sandboxes: true, locked: true, keys: 1, refused: 0, map: 'sample' }, 'health counts it, and never names it');
   await assert.rejects(fetch('https://api.stripe.com/v1/charges'), /demo: outside call refused api\.stripe\.com/);
   delete process.env.STRIPE_SECRET_KEY;
+  // The map's settings that appear after the start never open the map's door.
+  Object.assign(process.env, { GOOGLE_MAPS_SERVER_KEY: 'made-up', GOOGLE_MAPS_TILES: 'on' });
+  assert.equal(demoMapOn(), false, 'the map is what the start found');
+  assert.equal(demoState().map, 'sample');
+  await assert.rejects(mapTilesFetch('https://tile.googleapis.com/v1/2dtiles/1/1/1'), /demo: outside call refused/);
+  for (const k of DEMO_MAP_KEYS) delete process.env[k];
   // The switch or the server's name changed under a running server: the same.
   delete process.env.DEMO_SANDBOXES;
   assert.equal(demoOn(), true);
@@ -269,7 +278,7 @@ test('started as a host starts it: locked on an empty database; refused with a s
     // (DEMO_POOL=0: no sample is made ahead either, so the database stays empty.)
     const up = await boot({ BASE_ENV: 'demo', DEMO_SANDBOXES: 'on', DEMO_POOL: '0', BASE_SAMPLE: 'vancouver', BASE_DEMO_EMAIL: 'demo@base.win' });
     assert.equal(up.listening, true, up.err);
-    assert.deepEqual(up.health.demo, { sandboxes: true, locked: true, keys: 0, refused: 0 });
+    assert.deepEqual(up.health.demo, { sandboxes: true, locked: true, keys: 0, refused: 0, map: 'sample' });
     assert.equal(up.health.campaignMade, false, 'no shared sample where every visitor has their own');
     assert.match(up.out, /the demo, a private sample for every visitor — locked/);
     assert.ok(!/sample: made/.test(up.out + up.err));

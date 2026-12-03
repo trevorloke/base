@@ -28,7 +28,7 @@ import {
   keptPicks, keepPicks, chooserParts, openNeedsConfirm, inviteEscape,
 } from '../../web/src/demo.js';
 import { demoEnded, goDemoEnded, _resetDemoEndedForTest } from '../../web/src/api.js';
-import { streetOf, streetsFrom, drawTile, onSampleMap, mapCredit, cardPersons } from '../../web/src/components/SampleGrid.js';
+import { streetOf, streetsFrom, drawTile, onSampleMap, mapCredit, cardPersons, googleOnDemo, sampleNote, googleDownWords } from '../../web/src/components/SampleGrid.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const read = (f) => readFileSync(`${ROOT}${f}`, 'utf8');
@@ -384,4 +384,26 @@ test('the Today map card on the demo: the sample note, never a street map’s cr
   const card = read('web/src/components/MapWindowMap.jsx');
   assert.match(card, /enabled: sampleMap && Boolean\(band\)/, 'the whole sample is asked for only on the demo’s manager card');
   assert.match(card, /mapCredit\(me, tiles\?\.attribution\)/);
+});
+
+test('the demo’s Map with Google’s map: Google drawn over the sample’s paper, the paper’s names only while Google isn’t drawing; elsewhere nothing new', () => {
+  const sample = { org: { env: 'demo', demo: { kind: 'political' } } };
+  const client = { org: { env: 'production', demo: { kind: null } } };
+  const withGoogle = { tiles: { url: '/tiles/{z}/{x}/{y}.png' }, google: { tiles: true, places: false, demo: true } };
+  assert.equal(googleOnDemo(sample, withGoogle), true);
+  assert.equal(googleOnDemo(sample, { google: { tiles: false, places: false } }), false, 'no Google: the paper alone, as before');
+  assert.equal(googleOnDemo(sample, undefined), false, 'the map’s settings not in yet: the paper');
+  assert.equal(googleOnDemo(client, { google: { tiles: true, places: true } }), false, 'a client’s Google map is the map it always was');
+  assert.equal(googleOnDemo(client, withGoogle), false);
+  assert.equal(sampleNote(false), 'Sample streets, made up');
+  assert.equal(sampleNote(true), 'Sample people and house numbers, made up');
+  assert.match(googleDownWords(), /showing the sample’s streets/);
+  const map = read('web/src/pages/Map.jsx');
+  assert.match(map, /const googleDemo = googleOnDemo\(me, tilesQ\.data\);/);
+  assert.match(map, /const paperOnly = sampleMap && !googleDemo;/);
+  assert.match(map, /if \(!map \|\| !tileUrl \|\| paperOnly\) return undefined;/, 'the street layer is skipped only where the paper is the whole map');
+  assert.match(map, /showNames\(!googleDemo \|\| street\.down\)/);
+  const grid = read('web/src/components/SampleGrid.js');
+  assert.match(grid, /zIndex: 0/, 'the paper is under every other layer');
+  assert.ok(!/https?:\/\//.test(grid.replace(/^\/\/.*$/gm, '')), 'still no address of any map service in the paper');
 });

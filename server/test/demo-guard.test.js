@@ -22,7 +22,7 @@ const { freshDb, fromNothing, Client } = await import('./helpers.js');
 const { app } = await import('../index.js');
 // Sign-up is closed on the demo (routes/auth.js): a test's campaign there is made as a visitor's sample is.
 const { bareSample } = await import('./demo-helpers.js');
-const { DEMO_KEYS, demoOn, lockDemo, demoState, egressRefused, onEgressRefused, DEMO_NOT_SENT, _unlockDemoForTest } = await import('../lib/demoguard.js');
+const { DEMO_KEYS, DEMO_MAP_KEYS, demoOn, lockDemo, demoState, egressRefused, onEgressRefused, DEMO_NOT_SENT, _unlockDemoForTest } = await import('../lib/demoguard.js');
 const { scopeEntered, sandboxOver, sandboxId, keepScope } = await import('../lib/demoscope.js');
 const { holdsAsked } = await import('../lib/democaps.js');
 const { gateLooked } = await import('../lib/demogate.js');
@@ -35,7 +35,7 @@ const { registerJob, enqueueJob, runDueJobs } = await import('../lib/jobs.js');
 const { hookSaid } = await import('../../web/src/components/LaddersWords.js');
 
 const SETTINGS = ['BASE_ENV', 'NODE_ENV', 'RENDER', 'DEMO_SANDBOXES', 'DEMO_EGRESS', 'BASE_SAMPLE', 'BASE_DEMO_EMAIL', 'BASE_FRAME_HOSTS', 'BASE_BRAND', 'LADDER_WEBHOOK_API_BASE',
-  'TWILIO_API_BASE', ...DEMO_KEYS.flatMap(bothNames)];
+  'TWILIO_API_BASE', ...DEMO_KEYS.flatMap(bothNames), ...DEMO_MAP_KEYS];
 let kept; let db;
 const realFetch = globalThis.fetch;
 // fetch as the server finds it: a stand-in that writes down what reached it.
@@ -104,7 +104,7 @@ test('on the demo every call to the outside is refused before it is made, and co
   assert.equal((await (await app.request('/api/health')).json()).demo.refused, OUTSIDE.length * 3 + 1);
 });
 
-test('no setting opens a host: the demo calls no outside service, maps included, whatever DEMO_EGRESS says', async () => {
+test('no setting opens a host to fetch: the demo’s fetch calls no outside service, maps included, whatever DEMO_EGRESS says (the map has its own door: demo-map.test.js)', async () => {
   await lock({ DEMO_EGRESS: 'tiles.example.org, maps.googleapis.com' });
   for (const url of ['https://tiles.example.org/12/1/2.png', 'https://maps.googleapis.com/maps/api/staticmap', 'https://tile.googleapis.com/v1/2dtiles/1/1/1']) {
     await assert.rejects(fetch(url), /demo: outside call refused/, url);
