@@ -18,13 +18,16 @@ const soon = (h) => new Date(Date.now() + h * 3600000).toISOString();
 const jobs = async () => { for (let i = 0; i < 8; i += 1) { const r = await runDueJobs(db, { workspaceId: ws }); if (!r.ran) break; } };
 
 const saved = process.env.RESEND_API_KEY;
+const savedUrl = process.env.BASE_PUBLIC_URL;
 const realFetch = globalThis.fetch;
 const emails = [];
 const to = () => emails.map((e) => (Array.isArray(e.to) ? e.to[0] : e.to)).sort();
 
 before(async () => {
   ({ db, mgr, ws } = await campaign('Gala guests'));
+  ok(await mgr.get('/api/site'));
   process.env.RESEND_API_KEY = 'test-key';
+  process.env.BASE_PUBLIC_URL = 'http://localhost';
   globalThis.fetch = async (url, init = {}) => {
     if (String(url).startsWith('https://api.resend.com/')) { emails.push(JSON.parse(init.body)); return new Response('{"id":"x"}', { status: 200 }); }
     return realFetch(url, init);
@@ -39,6 +42,7 @@ before(async () => {
 after(() => {
   globalThis.fetch = realFetch;
   if (saved === undefined) delete process.env.RESEND_API_KEY; else process.env.RESEND_API_KEY = saved;
+  if (savedUrl === undefined) delete process.env.BASE_PUBLIC_URL; else process.env.BASE_PUBLIC_URL = savedUrl;
 });
 
 test('a guest the desk added to the list, with no yes of their own, gets nothing; the buyer does', async () => {
@@ -61,4 +65,30 @@ test('once the guest says yes to email themselves, they hear too', async () => {
   ok(await mgr.action('ticket.tellAll', { gathering_id: g.id, note: 'Parking is behind the hall.' }));
   await jobs();
   assert.deepEqual(to(), ['bo.buyer@example.org', 'fay.friend@example.org']);
+});
+
+test('the desk sends a booking its places: on "Add a guest" with the tick, and again with "Send their places"', async () => {
+  const cy = await mgr.createPerson('Cy Sponsor', { email: 'cy.sponsor@example.org' });
+  emails.length = 0;
+  const made = ok(await mgr.action('ticket.order.free', { gathering_id: g.id, person_id: cy.id, units: 3, send_places: true }));
+  assert.equal(made.emailed, true);
+  await jobs();
+  const first = emails.find((e) => (Array.isArray(e.to) ? e.to[0] : e.to) === 'cy.sponsor@example.org');
+  assert.ok(first, 'their places by email');
+  const code = /\/t\/([A-Za-z0-9_-]{22})/.exec(`${first.text} ${first.html}`)?.[1];
+  assert.ok(code);
+  const row = ok(await mgr.get(`/api/gatherings/${g.id}/attendees`)).attendees.find((a) => a.order_id === made.order_id && a.is_buyer);
+  assert.equal(row.buyer_has_email, true);
+  // Without the tick: nothing.
+  const quiet = await mgr.createPerson('Di Quiet', { email: 'di.quiet@example.org' });
+  emails.length = 0;
+  ok(await mgr.action('ticket.order.free', { gathering_id: g.id, person_id: quiet.id }));
+  await jobs();
+  assert.equal(emails.length, 0);
+  // Sent again: a new link, the old one ends.
+  emails.length = 0;
+  ok(await mgr.action('ticket.order.send', { order_id: made.order_id }));
+  await jobs();
+  const again = /\/t\/([A-Za-z0-9_-]{22})/.exec(`${emails[0].text} ${emails[0].html}`)?.[1];
+  assert.ok(again && again !== code);
 });

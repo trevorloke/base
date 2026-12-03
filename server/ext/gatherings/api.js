@@ -168,7 +168,7 @@ export const attendeeRows = async (db, ws, id) => named((await db.query(
   `select t.id, t.order_id, t.type_id, y.name as type_name, t.status, t.checked_in_at, t.needs, t.person_id, t.created_at,
           o.total_cents as order_total_cents, o.status as order_status, o.method,
           t.attendee_name, tp.name as person_name, b.name as buyer_name, o.person_id as buyer_id, o.source,
-          coalesce(t.attendee_email, tp.email) as email, coalesce(t.attendee_phone, tp.phone) as phone
+          coalesce(t.attendee_email, tp.email) as email, coalesce(t.attendee_phone, tp.phone) as phone, b.email is not null and b.email <> '' as buyer_has_email
      from tickets t join ticket_orders o on o.id = t.order_id join ticket_types y on y.id = t.type_id
      left join persons tp on tp.id = t.person_id
      left join persons b on b.id = o.person_id
@@ -205,7 +205,7 @@ api.get('/gatherings/:id/attendees', async (c) => {
     attendees: rows.map((r) => forViewer(ctx, {
       id: r.id, order_id: r.order_id, type_id: r.type_id, type: r.type_name, status: r.status, checked_in_at: iso(r.checked_in_at),
       name: r.name, guest: r.guest, buyer: r.buyer_name || null, buyer_id: r.buyer_id || null, is_buyer: Boolean(r.person_id && r.person_id === r.buyer_id),
-      person_id: r.person_id || null, needs: r.needs || null, source: r.source,
+      person_id: r.person_id || null, needs: r.needs || null, source: r.source, buyer_has_email: Boolean(r.buyer_has_email),
       paid: Number(r.order_total_cents) > 0, order_total_cents: Number(r.order_total_cents) || 0, order_status: r.order_status, method: r.method,
     })),
   });
@@ -353,7 +353,7 @@ api.get('/gatherings/:id/money', async (c) => {
       total_cents: Number(r.total_cents) || 0, fmv_cents: Number(r.fmv_cents) || 0, contribution_cents: Number(r.contribution_cents) || 0,
       collected_cents: grossOf(r), gift_cents: Number(r.gift_cents) || 0,
       refund_reason: r.refund_reason || null, flag: flagOf(r), flag_words: FLAG_WORDS[flagOf(r)] || null, receipt: r.receipt || null,
-      refund_failed: r.payment_status === 'refund_failed',
+      refund_failed: r.payment_status === 'refund_failed', has_email: Boolean(r.email),
       can_refund: ['paid', 'partly_refunded'].includes(r.status) && (!r.refund_reason || r.payment_status === 'refund_failed'),
     })),
   });

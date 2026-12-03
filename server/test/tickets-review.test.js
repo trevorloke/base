@@ -308,3 +308,20 @@ test('held places are capped: per buyer, and per address, for an event', async (
   assert.equal(fifth.status, 429);
   assert.equal((await buy(g, 'from.elsewhere@example.org', { [kind.id]: 1 }, {}, '203.0.113.78')).status, 200, 'another address is fine');
 });
+
+test('a payment recorded by the desk can email the buyer their places', async () => {
+  const g = ok(await mgr.action('gathering.create', {
+    title: 'Cheque night', type: 'gala', slug: 'cheque-night', starts_at: soon(24 * 2), ends_at: soon(24 * 2 + 3), capacity: 40,
+  })).gathering;
+  ok(await mgr.action('gathering.publish', { id: g.id, on: true }));
+  const kind = ok(await treasurer.action('ticket.type.save', { gathering_id: g.id, name: 'Table of 8', seats_per: 8, price_cents: 5000, fmv_cents: 2000, fmv_note: 'Caterer' })).type;
+  const p = await mgr.createPerson('Spo Sponsor', { email: 'spo.sponsor@example.org' });
+  const r = ok(await treasurer.action('ticket.order.record', {
+    gathering_id: g.id, person_id: p.id, lines: [{ type_id: kind.id, units: 1 }], method: 'cheque', paid_on: today, send_places: true,
+  }));
+  assert.equal(r.emailed, true);
+  const job = await one(`select * from jobs where workspace_id = $1 and kind = 'gathering.ticketEmail' and payload->>'order_id' = $2`, [ws, r.order_id]);
+  assert.ok(job, 'the ticket email is queued in the same write');
+  const m = ok(await treasurer.get(`/api/gatherings/${g.id}/money`));
+  assert.equal(m.orders.find((o) => o.id === r.order_id).has_email, true);
+});

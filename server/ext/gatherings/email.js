@@ -44,6 +44,28 @@ export const queueTicketEmail = async (tx, ws, orderId, { base }) => {
   return true;
 };
 
+// The desk's "Send their places" (ticket.order.send), or the tick on "Add a
+// guest" and "Record a payment": queued in the desk's write, to the buyer's
+// email on file, through the address the order first came through (else
+// the site's). The links they already have stop working. → true, or throws
+// 409 in plain words (no email on file, no website address).
+export const queueDeskTicketEmail = async (tx, ws, orderId) => {
+  const o = (await tx.query(
+    `select o.id, p.email from ticket_orders o left join persons p on p.id = o.person_id and p.deleted_at is null
+      where o.id = $1 and o.workspace_id = $2`, [orderId, ws],
+  )).rows[0];
+  if (!o) throw Object.assign(new Error('order not found'), { status: 404 });
+  if (!o.email) throw Object.assign(new Error(W.noEmail), { status: 409 });
+  const { mainAddress, readSettings } = await import('../site/store.js');
+  const had = (await tx.query(
+    `select payload->>'base' as base from jobs where workspace_id = $1 and kind = $3 and payload->>'order_id' = $2
+      order by created_at desc limit 1`, [ws, o.id, EMAIL_JOB],
+  )).rows[0]?.base;
+  const base = had || mainAddress(await readSettings(tx, ws));
+  if (!base) throw Object.assign(new Error(W.noSiteAddress), { status: 409 });
+  return queueTicketEmail(tx, ws, o.id, { base });
+};
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 // A QR as an HTML table: one row of runs (colspan) per row of modules, with

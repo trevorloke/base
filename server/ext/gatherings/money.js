@@ -464,6 +464,7 @@ export const paidActions = {
       method: z.enum(['cheque', 'etransfer', 'cash']),
       paid_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       client_key: z.string().max(64).nullish(),
+      send_places: z.boolean().default(false),
     }),
     handler: async (tx, ctx, input, emit) => {
       const ws = ctx.workspaceId;
@@ -508,7 +509,13 @@ export const paidActions = {
         emit('ticket_order', made.order_id, 'update', { gift_id: gift.id });
       }
       if (!g.slate) await tx.query('update gatherings set slate = $3 where id = $1 and workspace_id = $2 and slate is null', [g.id, ws, DEFAULT_SLATE]);
-      return { order_id: made.order_id, gift_id: giftId, total_cents: made.total_cents, contribution_cents: made.contribution_cents, tickets: made.tickets.length };
+      // "Email them their places": the buyer's QR codes and order page, as a card buyer gets.
+      let emailed = false;
+      if (input.send_places) {
+        const { sendPlaces } = await import('./actions.js');
+        emailed = await sendPlaces(tx, ws, made.order_id, emit);
+      }
+      return { order_id: made.order_id, gift_id: giftId, total_cents: made.total_cents, contribution_cents: made.contribution_cents, tickets: made.tickets.length, emailed };
     },
   },
 };

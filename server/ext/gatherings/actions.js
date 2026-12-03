@@ -43,7 +43,7 @@ import { W } from './words.js';
 import { seatsHeld } from './capacity.js';
 import { gatheringOf, issueOrder } from './issue.js';
 import { endBookings } from './bookings.js';
-import { queueTicketEmail } from './email.js';
+import { queueDeskTicketEmail } from './email.js';
 import { mayRun } from '../../lib/perms.js';
 import { SLATE_CODES, DEFAULT_SLATE } from '@base-win/shared/canvass';
 import { seesMoney } from '../calendar/content.js';
@@ -176,6 +176,19 @@ const notPaidFor = async (q, ws, orderId) => {
 };
 
 const guestInput = z.object({ name: words(200).nullish(), email: z.string().trim().email().max(320).nullish(), phone: words(40).nullish(), needs: words(300).nullish() });
+
+// A desk-made order's places by email, in the same write (the tick on "Add a
+// guest", "Record a payment"): false when there's no email to send to.
+export const sendPlaces = async (tx, ws, orderId, emit) => {
+  try {
+    await queueDeskTicketEmail(tx, ws, orderId);
+  } catch (e) {
+    if (e.status === 409) return false;
+    throw e;
+  }
+  emit('ticket_order', orderId, 'update', { send: true });
+  return true;
+};
 
 export const actions = {
   'gathering.create': {
@@ -517,6 +530,8 @@ export const actions = {
       needs: words(300).nullish(),
       attendees: z.array(guestInput).max(100).default([]),
       client_key: z.string().max(64).nullish(),
+      // "Email them their places": a person on file with an email.
+      send_places: z.boolean().default(false),
     }),
     handler: async (tx, ctx, input, emit) => {
       const ws = ctx.workspaceId;
@@ -538,7 +553,8 @@ export const actions = {
         gathering: g, type, units: input.units, buyer: input.person_id || null, attendees, needs: input.needs,
         source: 'desk', clientKey: input.client_key || null, desk: true,
       });
-      return { order_id: made.order_id, tickets: made.tickets.map((t) => ({ id: t.id, short_code: t.short_code })) };
+      const emailed = input.send_places && input.person_id ? await sendPlaces(tx, ws, made.order_id, emit) : false;
+      return { order_id: made.order_id, tickets: made.tickets.map((t) => ({ id: t.id, short_code: t.short_code })), emailed };
     },
   },
 
@@ -632,15 +648,7 @@ export const actions = {
       if (!o) throw httpError(404, 'order not found');
       await live(tx, ctx, o.gathering_id);
       if (!o.email) throw httpError(409, W.noEmail);
-      const { mainAddress, readSettings } = await import('../site/store.js');
-      // The address the order came through (its first email's), else the site's.
-      const had = (await tx.query(
-        `select payload->>'base' as base from jobs where workspace_id = $1 and kind = 'gathering.ticketEmail' and payload->>'order_id' = $2
-          order by created_at desc limit 1`, [ws, o.id],
-      )).rows[0]?.base;
-      const base = had || mainAddress(await readSettings(tx, ws));
-      if (!base) throw httpError(409, W.noSiteAddress);
-      await queueTicketEmail(tx, ws, o.id, { base });
+      await queueDeskTicketEmail(tx, ws, o.id);
       emit('ticket_order', o.id, 'update', { send: true });
       return { order_id: o.id, queued: true };
     },

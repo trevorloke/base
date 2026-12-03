@@ -3,7 +3,8 @@
 // "Guest of <whoever booked>" — with what was booked, its status, and needs
 // when the event asks for them. Add a guest (someone on file, or a name
 // typed in, never made into a person), rename a place (it no longer names
-// a person on file; "Back to <buyer>" puts it back), cancel one, and
+// a person on file; "Back to <buyer>" puts it back), cancel one, email a
+// booking's places to its buyer ("Send their places"), and
 // download the list (email and phone only for someone with the Data area).
 // Words: shared/i18n/en/events.js.
 import { useState } from 'react';
@@ -23,6 +24,7 @@ function AddGuest({ g, types, onDone }) {
   const open = types.filter((y) => !y.walk_in && !y.stopped_at);
   const [person, setPerson] = useState(null);
   const [f, setF] = useState({ name: '', email: '', needs: '', units: '1', type_id: open[0]?.id || '' });
+  const [sendIt, setSendIt] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [said, setSaid] = useState(null);
@@ -35,6 +37,7 @@ function AddGuest({ g, types, onDone }) {
         gathering_id: g.id, type_id: f.type_id || null, units: Math.max(1, Number(f.units) || 1),
         ...(person ? { person_id: person.id } : { name: f.name.trim() || null, email: f.email.trim() || null }),
         needs: f.needs.trim() || null,
+        ...(person && sendIt ? { send_places: true } : {}),
         client_key: `desk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
       });
       setPerson(null); setF((v) => ({ ...v, name: '', email: '', needs: '', units: '1' }));
@@ -52,6 +55,12 @@ function AddGuest({ g, types, onDone }) {
           <p className="ev-inline"><strong>{person.name}</strong><button type="button" className="btn btn-quiet ops-tap" onClick={() => setPerson(null)}>{t('events.guests.no')}</button></p>
         ) : <PersonPicker id="ev-add-p" onPick={setPerson} allowCreate={false} />}
       </div>
+      {person && (
+        <div className="field">
+          <label className="ot-check"><input type="checkbox" checked={sendIt} onChange={(e) => setSendIt(e.target.checked)} aria-describedby="ev-add-s-h" /><span>{t('events.guests.sendPlaces')}</span></label>
+          <p id="ev-add-s-h" className="muted ev-hint">{t('events.guests.sendPlacesHint')}</p>
+        </div>
+      )}
       {!person && (
         <div className="ev-two">
           <div className="field"><label htmlFor="ev-add-n">{t('events.guests.addName')}</label><input id="ev-add-n" className="input" value={f.name} maxLength={200} onChange={set('name')} /></div>
@@ -80,7 +89,8 @@ function AddGuest({ g, types, onDone }) {
 }
 
 function Place({ a, g, tz, onDone }) {
-  const [mode, setMode] = useState(null); // 'rename' | 'cancel'
+  const [mode, setMode] = useState(null); // 'rename' | 'cancel' | 'send'
+  const [sent, setSent] = useState(false);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -106,7 +116,16 @@ function Place({ a, g, tz, onDone }) {
         <div className="ops-actions">
           <button type="button" className="btn btn-quiet ops-tap" onClick={() => setMode('rename')}>{t('events.guests.rename')}</button>
           {!a.is_buyer && a.buyer_id && <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => run(() => action('ticket.attendee.set', { ticket_id: a.id, buyer: true }))}>{t('events.guests.backToBuyer', { name: a.buyer || '' })}</button>}
+          {a.is_buyer && a.buyer_has_email && <button type="button" className="btn btn-quiet ops-tap" onClick={() => { setSent(false); setMode('send'); }}>{t('events.guests.send')}</button>}
           <button type="button" className="btn btn-quiet ops-tap" onClick={() => setMode('cancel')}>{t('events.guests.cancel')}</button>
+        </div>
+      )}
+      {sent && <p className="ops-done" role="status">{t('events.guests.sent')}</p>}
+      {mode === 'send' && (
+        <div className="ops-confirm" role="group" aria-label={t('events.guests.sendAsk')}>
+          <span>{t('events.guests.sendAsk')}</span>
+          <button type="button" className="btn ops-tap ops-solid" disabled={busy} onClick={() => run(async () => { await action('ticket.order.send', { order_id: a.order_id }); setSent(true); })}>{t('events.guests.send')}</button>
+          <button type="button" className="btn btn-quiet ops-tap" onClick={() => setMode(null)}>{t('events.guests.no')}</button>
         </div>
       )}
       {mode === 'rename' && (

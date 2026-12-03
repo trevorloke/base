@@ -27,6 +27,12 @@ function Order({ o, me, onDone }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [done, setDone] = useState(false);
+  const [sendAsk, setSendAsk] = useState(false);
+  const [sent, setSent] = useState(false);
+  const send = async () => {
+    setBusy(true); setError(null);
+    try { await action('ticket.order.send', { order_id: o.id }); setSent(true); setSendAsk(false); } catch (e) { setError(e.message); } finally { setBusy(false); }
+  };
   const refund = async () => {
     setBusy(true); setError(null);
     try { await action('ticket.order.refund', { order_id: o.id }); setDone(true); setAsk(false); await onDone(); } catch (e) { setError(e.message); } finally { setBusy(false); }
@@ -50,6 +56,14 @@ function Order({ o, me, onDone }) {
           <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsk(false)}>{t('events.money.no')}</button>
         </div>
       ) : <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsk(true)}>{t(o.refund_failed ? 'events.money.refundAgain' : 'events.money.refund')}</button>)}
+      {o.has_email && ['paid', 'partly_refunded'].includes(o.status) && !sent && (sendAsk ? (
+        <div className="ops-confirm" role="group" aria-label={t('events.guests.sendAsk')}>
+          <span>{t('events.guests.sendAsk')}</span>
+          <button type="button" className="btn ops-tap ops-solid" disabled={busy} onClick={send}>{t('events.guests.send')}</button>
+          <button type="button" className="btn btn-quiet ops-tap" onClick={() => setSendAsk(false)}>{t('events.money.no')}</button>
+        </div>
+      ) : <button type="button" className="btn btn-quiet ops-tap" onClick={() => setSendAsk(true)}>{t('events.guests.send')}</button>)}
+      {sent && <p className="ops-done" role="status">{t('events.guests.sent')}</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </li>
   );
@@ -60,6 +74,7 @@ function Record({ g, types, onDone, onClose }) {
   const [who, setWho] = useState(null);
   const [method, setMethod] = useState('cheque');
   const [day, setDay] = useState(todayISO());
+  const [sendIt, setSendIt] = useState(false);
   const [qty, setQty] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -71,7 +86,7 @@ function Record({ g, types, onDone, onClose }) {
     e.preventDefault();
     setBusy(true); setError(null); setSaid(null);
     try {
-      const r = await action('ticket.order.record', { gathering_id: g.id, person_id: who?.id, lines, method, paid_on: day, client_key: key });
+      const r = await action('ticket.order.record', { gathering_id: g.id, person_id: who?.id, lines, method, paid_on: day, client_key: key, ...(sendIt ? { send_places: true } : {}) });
       setSaid(t('events.money.saved', { total: fmtMoney(r.total_cents), contribution: fmtMoney(r.contribution_cents) }));
       setQty({}); setWho(null); setKey(crypto.randomUUID());
       await onDone();
@@ -100,6 +115,10 @@ function Record({ g, types, onDone, onClose }) {
           </select>
         </div>
         <div className="field"><label htmlFor="ev-rec-day">{t('events.money.day')}</label><input id="ev-rec-day" className="input" type="date" max={todayISO()} value={day} onChange={(e) => setDay(e.target.value)} /></div>
+      </div>
+      <div className="field">
+        <label className="ot-check"><input type="checkbox" checked={sendIt} onChange={(e) => setSendIt(e.target.checked)} aria-describedby="ev-rec-s-h" /><span>{t('events.guests.sendPlaces')}</span></label>
+        <p id="ev-rec-s-h" className="muted ev-hint">{t('events.guests.sendPlacesHint')}</p>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       {said && <p className="ops-done" role="status">{said}</p>}
