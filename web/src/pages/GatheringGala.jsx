@@ -273,7 +273,7 @@ export function FollowUp({ g, tz, onDone }) {
   const send = async (e) => {
     e.preventDefault();
     const r = await w.run(() => action('gathering.followup', { gathering_id: g.id, thanks: f.thanks.trim() || null, missed: f.missed.trim() || null }));
-    if (r) setSaid(t('events.follow.sent', { thanked: r.thanked, missed: r.missed }));
+    if (r) setSaid([t('events.follow.sent', { thanked: r.thanked, missed: r.missed }), r.held > 0 ? t('events.follow.held', { n: r.held }) : null].filter(Boolean).join(' '));
   };
   return (
     <form className="ev-card" onSubmit={send} aria-labelledby="ev-follow-h" data-testid="gala-followup">

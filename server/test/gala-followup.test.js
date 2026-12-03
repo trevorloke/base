@@ -105,7 +105,9 @@ test('the follow-up: a thank-you to those who came, the other note to those who 
   await db.query(`insert into subscriptions (id, workspace_id, email, name, status) values ($1, $2, 'cora.came@example.org', 'Cora Came', 'subscribed')`, [randomUUID(), ws]);
   await db.query(`insert into subscriptions (id, workspace_id, email, name, status, unsubscribed_at) values ($1, $2, 'mick.missed@example.org', 'Mick Missed', 'unsubscribed', now())`, [randomUUID(), ws]);
   const r = ok(await staff.client.action('gathering.followup', { gathering_id: g.id, thanks: 'Thank you for coming out tonight.', missed: 'We missed you — the next one is soon.' }));
-  assert.deepEqual([r.thanked, r.missed], [1, 1]);
+  // The counts are the people it reaches: Mick left the list, so the
+  // “sorry we missed you” note reaches nobody, and the desk is told so.
+  assert.deepEqual([r.thanked, r.missed, r.held], [1, 0, 1]);
   await jobs();
   const toCora = emails.find((e) => e.to[0] === 'cora.came@example.org');
   assert.equal(toCora.subject, 'Thank you: Town hall night');

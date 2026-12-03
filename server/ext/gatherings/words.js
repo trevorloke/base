@@ -78,5 +78,6 @@ export const W = {
   notOverYet: 'The event isn’t over yet',
   followedUp: 'The follow-up has gone out already',
   nobodyToThank: 'Nobody to send it to',
+  nobodySaidYes: 'Nobody to send it to: none of them said yes to your emails',
   refundRequest: (title) => `From the website: can’t come to ${title || 'the event'} and asks for a refund of their tickets`,
 };

@@ -99,7 +99,8 @@ export default {
   'events.follow.missed': 'To those who didn’t come',
   'events.follow.missedDefault': 'Sorry we missed you. We hope to see you at the next one.',
   'events.follow.send': 'Send the follow-up',
-  'events.follow.sent': 'Sent: {thanked} thank-yous, {missed} “sorry we missed you” notes.',
+  'events.follow.sent': 'Going out to people who said yes to your emails: {thanked} thank-yous, {missed} “sorry we missed you” notes.',
+  'events.follow.held': { one: '{n} person didn’t say yes to your emails, so they won’t get one.', other: '{n} people didn’t say yes to your emails, so they won’t get one.' },
   'events.follow.done': 'The follow-up went out on {day}.',
   'events.follow.notOver': 'You can send it once the event is over.',
 

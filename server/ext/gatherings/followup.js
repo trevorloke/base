@@ -18,7 +18,8 @@
 //       never an address that's opted out or suppressed. Held there until
 //       the financial agent / lawyer confirms whether these notes are
 //       messages the campaign may send without express consent (CASL,
-//       spec question 7).
+//       spec question 7). → { thanked, missed, held }: the people each
+//       note will reach, and how many it won't (no yes to email).
 import { z } from 'zod';
 import { httpError } from '../../actions/util.js';
 import { runAction } from '../../lib/events.js';
@@ -27,6 +28,7 @@ import { tellTickets } from '../schedule/tell.js';
 import { isOn, mustBeOn } from './switch.js';
 import { gatheringOf } from './issue.js';
 import { W } from './words.js';
+import { mayReach, person } from '../../lib/reach.js';
 
 export const CLOSE_JOB = 'gathering.close';
 const DESK = ['manager', 'treasurer', 'staff'];
@@ -71,6 +73,15 @@ export const followupJobs = { [CLOSE_JOB]: closeJob };
 
 const words = () => z.string().trim().max(2000);
 
+// Of a follow-up's notices, the people it will email: an address, and the
+// rule the send reads for the follow-up (lib/reach.js, 'ladder': said yes
+// to email; never opted out, do-not-email or suppressed).
+const reachable = async (q, ws, batchId) => (batchId ? Number((await q.query(
+  `select count(*)::int as n from shift_notices n join persons p on p.id = n.person_id and p.workspace_id = n.workspace_id
+    where n.workspace_id = $1 and n.batch_id = $2 and p.deleted_at is null and btrim(coalesce(p.email, '')) <> ''
+      and ${mayReach('email', 'ladder', person('p', '$1'))}`, [ws, batchId],
+)).rows[0].n) : 0);
+
 export const followupActions = {
   'gathering.followup': {
     roles: DESK,
@@ -94,9 +105,15 @@ export const followupActions = {
       const a = came.length ? await tellTickets(tx, ctx, emit, { gathering: g, ticketIds: came, say: 'thanks', note: input.thanks }) : { people: 0 };
       const b = missed.length ? await tellTickets(tx, ctx, emit, { gathering: g, ticketIds: missed, say: 'missed', note: input.missed }) : { people: 0 };
       if (!a.people && !b.people) throw httpError(409, W.nobodyToThank);
+      // The counts the desk is told are the people it will reach: the send
+      // (schedule/tell.js) skips anyone who hasn't said yes to email.
+      const thanked = await reachable(tx, ws, a.batch_id);
+      const sorry = await reachable(tx, ws, b.batch_id);
+      if (!thanked && !sorry) throw httpError(409, W.nobodySaidYes);
+      const held = a.people + b.people - thanked - sorry;
       await tx.query('update gatherings set followed_up_at = now(), updated_at = now() where id = $1 and workspace_id = $2', [g.id, ws]);
-      emit('gathering', g.id, 'update', { followed_up: true, thanked: a.people, missed: b.people });
-      return { thanked: a.people, missed: b.people };
+      emit('gathering', g.id, 'update', { followed_up: true, thanked, missed: sorry, held });
+      return { thanked, missed: sorry, held };
     },
     after: async (db, ctx, result) => { const { runJobsSoon } = await import('../../lib/jobs.js'); runJobsSoon(); return { result }; },
   },
