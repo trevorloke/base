@@ -2,7 +2,9 @@
 //
 //   node scripts/whatsnew-build.mjs                    write the outputs
 //   node scripts/whatsnew-build.mjs --check            exit 1 when one is stale (server/test/releases.test.js asks the same)
-//   node scripts/whatsnew-build.mjs --cut 2026-12-11   Wednesday: the unreleased list becomes that release's note
+//   node scripts/whatsnew-build.mjs --cut 2026-12-11   Wednesday: the unreleased list becomes that release's note,
+//                                                      named for the day it will be promoted (the gate
+//                                                      refuses a note dated any other day: docs/PROMOTE.md)
 //   node scripts/whatsnew-build.mjs --cut 2026-12-08-fix --only <name> [--only <name>]
 //                                                      an urgent fix: only its own file becomes the note
 //     --root <dir>   another checkout (tests)

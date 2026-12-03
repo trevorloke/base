@@ -7,9 +7,10 @@
 // (server/test/fineprint-fixture.mjs), which the production server and the
 // demo's two are handed too, to show a released place never lists them.
 //   1. As production, signed out: the sign-in page's foot says
-//      "base.win · Version <name> (<commit>) · Updated <date> · What
-//      changed" ("Release day <date>" while that day is still to come: the
-//      clock is set to both); the link, by its full name, opens that
+//      "base.win · Version <name> (<commit>) · Released <date> · What
+//      changed" (no day at all while that day is still to come, which the
+//      gate never lets happen: the clock is set to both; never a day to
+//      come); the link, by its full name, opens that
 //      release's note with no sign-in; /whats-new/next goes to the list and
 //      nothing unreleased is anywhere.
 //   2. Signed in: one line at 1280 px, the last thing on the screen and not
@@ -18,7 +19,8 @@
 //      the tab bar; none on the map; the account menu has it.
 //   3. As staging with one unreleased file: "Not yet released", since when
 //      (the day where the reader is, not the UTC day), and Upcoming changes
-//      lists it. With none: the version, its release day and since when,
+//      lists it. With none: the version, "Not yet released" before the
+//      note's day (no day named) and since when,
 //      and /whats-new/next goes to the list. Following the production
 //      branch (the demo today) and a hosted server named demo: no line at
 //      all (the owner's rule: the demo shows no version), /api/version says
@@ -236,13 +238,15 @@ const ring = async (page, within) => {
 };
 const ringWhole = (r) => r.focused && r.style === 'solid' && r.width >= 2 && r.whole && r.onScreen;
 
-// A released place says "Updated" from the release's day on. Held before it
-// (this week's note is in the build before its Friday), it names the day.
+// A released place says "Released <day>" from the note's day on (a note is
+// named for the day it reached production). This checkout may hold a note
+// dated after today (merged before its day): a released place holding it
+// then names no day at all, never a day to come.
 const HELD_EARLY = todayIn(TZ) < NEWEST.release;
-const WHEN = HELD_EARLY ? 'Release day' : 'Updated';
-const RELEASED = `base.win · Version ${LABEL} (${COMMIT}) · ${WHEN} ${DAY} · What changed`;
-const UPDATED = `base.win · Version ${LABEL} (${COMMIT}) · Updated ${DAY} · What changed`;
-const NOT_YET_DAY = `base.win · Version ${LABEL} (${COMMIT}) · Release day ${DAY} · What changed`;
+const WHEN = HELD_EARLY ? 'no day' : 'released';
+const UPDATED = `base.win · Version ${LABEL} (${COMMIT}) · Released ${DAY} · What changed`;
+const NOT_YET_DAY = `base.win · Version ${LABEL} (${COMMIT}) · What changed`;
+const RELEASED = HELD_EARLY ? NOT_YET_DAY : UPDATED;
 // Noon in Vancouver on a day, as an instant (20:00 UTC is midday there all year).
 const noonOn = (day) => new Date(`${day}T20:00:00.000Z`);
 const dayAfter = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -253,18 +257,19 @@ try {
   await out.goto(`${PROD}/login`);
   await out.getByRole('heading', { name: 'Sign in' }).waitFor();
   const first = await waitLine(out, '.auth-foot', RELEASED);
-  check(`production, the sign-in page: the released line (${WHEN.toLowerCase()} ${DAY})`, first === RELEASED, first);
+  check(`production, the sign-in page: the released line (${WHEN}${HELD_EARLY ? '' : ` ${DAY}`})`, first === RELEASED, first);
   // The same page with the reader's clock on the release day, a week after it, and the day before.
-  for (const [what, at, want] of [['on its release day', NEWEST.release, UPDATED], ['a week after', dayAfter(NEWEST.release, 7), UPDATED], ['the day before (held early)', dayAfter(NEWEST.release, -1), NOT_YET_DAY]]) {
+  for (const [what, at, want] of [['on its release day', NEWEST.release, UPDATED], ['a week after', dayAfter(NEWEST.release, 7), UPDATED], ['the day before (never a day to come)', dayAfter(NEWEST.release, -1), NOT_YET_DAY]]) {
     const { ctx: clockCtx, page: clocked } = await open({ label: `clock ${what}` });
     await clocked.clock.setFixedTime(noonOn(at));
     await clocked.goto(`${PROD}/login`);
     const got = await waitLine(clocked, '.auth-foot', want);
-    check(`production, ${what}: “${want.includes('Updated') ? 'Updated' : 'Release day'} ${DAY}”`, got === want, got);
+    check(`production, ${what}: ${want.includes('Released') ? `“Released ${DAY}”` : 'no day named'}`, got === want, got);
     await clockCtx.close();
   }
   check('the “base.win” in the card’s foot is still its .brand', await out.locator('.auth-foot .brand').innerText() === 'base.win');
-  check('the date is a <time> with the date alone', await out.locator('.auth-foot time').getAttribute('datetime') === NEWEST.release);
+  if (!HELD_EARLY) check('the date is a <time> with the date alone', await out.locator('.auth-foot time').getAttribute('datetime') === NEWEST.release);
+  else check('a note dated after today: no <time> of it on the line', await out.locator(`.auth-foot time[datetime="${NEWEST.release}"]`).count() === 0);
   const api = await out.evaluate(async () => { const r = await fetch('/api/version'); return { cache: r.headers.get('cache-control'), body: await r.json() }; });
   check('/api/version on production: released, not kept, and no “upcoming”', api.body.state === 'released' && api.body.env === 'production' && !('upcoming' in api.body) && api.cache === 'no-store', JSON.stringify(api));
   await shot(out, '1-signin-production');
@@ -276,8 +281,11 @@ try {
   const noteText = (await out.locator('.auth-page').innerText()).replace(/\s+/g, ' ');
   check('the note says every item, under Fixed, Changed and New', NEWEST.items.every((it) => noteText.includes(it.text))
     && ['fix', 'change', 'new'].every((k) => !NEWEST.items.some((it) => it.kind === k) || noteText.includes({ fix: 'Fixed', change: 'Changed', new: 'New' }[k])), noteText.slice(0, 200));
-  check('and what is next, when the note says', !(NEWEST.next || []).length || (noteText.includes('Next week:') && NEWEST.next.every((n) => noteText.includes(n.text))));
+  check('and what is next, when the note says', !(NEWEST.next || []).length || (noteText.includes('Coming in a later release:') && NEWEST.next.every((n) => noteText.includes(n.text))));
   check('the note’s own page carries the line too', await lineOf(out, '.auth-foot') === RELEASED);
+  const whenEl = out.locator(`article[data-release="${NEWEST.id}"] .wn-when`);
+  const noteWhen = (await whenEl.count()) ? (await whenEl.innerText()).trim() : '';
+  check(`the note's day: ${HELD_EARLY ? 'no day, never “Not yet released” on a released place' : `“Released ${DAY}”`}`, noteWhen === (HELD_EARLY ? '' : `Released ${DAY}`), noteWhen);
   await shot(out, '1-note-production');
   await out.goto(`${PROD}/whats-new`);
   await out.getByRole('heading', { name: 'What changed', level: 1 }).waitFor();
@@ -505,10 +513,10 @@ try {
   await st.goto(`${CAND}/login`);
   await st.getByRole('heading', { name: 'Sign in' }).waitFor();
   const due = todayIn(TZ) < NEWEST.release;
-  const CAND_LINE = `base.win · Staging · Version ${LABEL} (${COMMIT}) · ${due ? 'Not yet released: release day' : 'Release day'} ${DAY} · On staging since ${await sinceIn(CAND, TZ)} · What changed`;
+  const CAND_LINE = `base.win · Staging · Version ${LABEL} (${COMMIT}) · ${due ? 'Not yet released · ' : ''}On staging since ${await sinceIn(CAND, TZ)} · What changed`;
   const candLine = await waitLine(st, '.auth-foot', CAND_LINE);
-  check(`staging with nothing unreleased: the version, its release day${due ? ' (not yet reached)' : ''} and since when it has run here`, candLine === CAND_LINE, candLine);
-  check('it never says “Updated”: whether Promote has run is not known here', !/Updated/.test(candLine || ''));
+  check(`staging with nothing unreleased: the version${due ? ', “Not yet released”' : ''} and since when it has run here`, candLine === CAND_LINE, candLine);
+  check('it never says “Released” or names the note’s day: whether Promote has run is not known here', !/Released|Release day|Updated/.test(candLine || '') && !(candLine || '').includes(DAY));
   await shot(st, '3-signin-staging-candidate');
   await st.goto(`${CAND}/whats-new/next`);
   await st.getByRole('heading', { name: 'What changed', level: 1 }).waitFor();
@@ -558,7 +566,7 @@ try {
     const api = await d.evaluate(async () => (await fetch('/api/version')).json());
     check(`the demo (${label}): /api/version says only that it is hidden`, JSON.stringify(api) === JSON.stringify({ env: 'demo', state: 'hidden' }), JSON.stringify(api));
     const body = await d.locator('body').innerText();
-    check(`the demo (${label}): no version, commit or release date anywhere on the page`, !body.includes(COMMIT) && !body.includes(LABEL) && !/What changed|Updated|Release day/.test(body), body.slice(0, 200));
+    check(`the demo (${label}): no version, commit or release date anywhere on the page`, !body.includes(COMMIT) && !body.includes(LABEL) && !/What changed|Updated|Release day|Released/.test(body), body.slice(0, 200));
     await shot(d, `3-signin-demo-${label === 'named demo' ? 'named' : 'production-branch'}`);
     for (const path of ['/whats-new', '/whats-new/next']) {
       await d.goto(`${at}${path}`);

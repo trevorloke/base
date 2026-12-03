@@ -4,8 +4,10 @@
 // (web/src/components/Fineprint.jsx) and the notes' build script
 // (scripts/whatsnew-build.mjs) all read it, so they never disagree.
 //
-// A version's name is its release note's file name without .md:
-//   2026-12-04          the weekly release
+// A version's name is its release note's file name without .md, and its
+// date is the day (in Vancouver) the release reached production: the
+// release gate refuses a note dated any other day (docs/PROMOTE.md).
+//   2026-12-07          a release
 //   2026-12-08-fix      an urgent fix; a second that day is -fix-2
 // Order: by date, then the weekly note, then -fix, -fix-2 … -fix-10.
 //
@@ -51,6 +53,10 @@ export const goodItem = (it) => Boolean(it) && typeof it === 'object' && !Array.
 // (anything else a file holds is never handed on).
 export const cleanItems = (list) => (Array.isArray(list) ? list : []).filter(goodItem)
   .map((it) => (it.kind === 'new' ? { kind: it.kind, feature: it.feature, text: it.text } : { kind: it.kind, text: it.text }));
+// A new item's "Off until a manager turns it on": not where the item's own
+// words already say when it is off (paid tickets also wait for a release,
+// which no manager can turn on).
+export const saysOff = (it) => /\boff (until|for)\b/i.test(String(it?.text || ''));
 // Fixes, then new, then changes: a note's order.
 export const inNoteOrder = (items) => KINDS.flatMap((k) => items.filter((it) => it.kind === k));
 
@@ -135,7 +141,7 @@ export const dayIn = (iso, timeZone) => {
 // web/src/components/FineprintWords.js; the control centre and the front
 // page: their own files), but which parts there are is decided once, here.
 //   today   'yyyy-mm-dd' where the reader is (a candidate says "Not yet
-//           released" until its release day)
+//           released" until its day)
 //   zone    the reader's time zone (an IANA name), for "since"; none: this
 //           machine's own (a browser: the reader's)
 // → { state, place, version, build, when, since, link }
@@ -143,12 +149,17 @@ export const dayIn = (iso, timeZone) => {
 //              whose line is a client's, part for part
 //   version    { id, label, commit } when the line names a version
 //   build      the commit when it names only the build
-//   when       { kind: 'updated' | 'day' | 'due', date }: the release's
-//              date, a date alone. updated: released, on or after that day;
-//              day: the release day, reached (a candidate) or still to come
-//              on a released place (an urgent fix promoted main with
-//              Friday's note in it: never "Updated <a day to come>");
-//              due: a candidate before its release day
+//   when       { kind: 'released', date } | { kind: 'notYet' } | null.
+//              A note is named for the day it reached production (the
+//              release gate refuses any other day: docs/PROMOTE.md), so a
+//              note's date is a day that happened, never a plan.
+//              released: a released place, on or after that day. A date
+//              still to come is never shown: should a released place ever
+//              hold one, the line names no day at all.
+//              notYet: a place that is not released, before the note's
+//              day: Promote cannot have run it yet (no day is claimed).
+//              On or after that day a place that is not released claims
+//              nothing: whether Promote has run cannot be known here.
 //   since      the day this server started this build, on the reader's
 //              calendar: every line that is not released says it (that is
 //              when this place was updated)
@@ -156,6 +167,7 @@ export const dayIn = (iso, timeZone) => {
 // An answer that names the demo is read as released whatever state it
 // gives: the demo never says "not yet", and never links to the unreleased
 // list (FINEPRINT FD4).
+const toCome = (date, today) => Boolean(today) && today < date;
 export const lineOf = (v, today = null, zone = undefined) => {
   const out = { state: v?.state || 'none', place: null, version: null, build: null, when: null, since: null, link: null };
   if (!v) return out;
@@ -165,15 +177,36 @@ export const lineOf = (v, today = null, zone = undefined) => {
   if (!byName) out.place = v.env;
   const version = { id: r.id, label: idLabel(r.id), commit: v.commit || null };
   if (v.state === 'released' || byName) {
-    return { ...out, state: 'released', version, when: { kind: today && today < r.date ? 'day' : 'updated', date: r.date }, link: { to: 'note', id: r.id } };
+    return { ...out, state: 'released', version, when: toCome(r.date, today) ? null : { kind: 'released', date: r.date }, link: { to: 'note', id: r.id } };
   }
   const since = dayIn(v.startedAt, zone);
   if (v.state === 'candidate') {
-    return { ...out, version, when: { kind: today && today < r.date ? 'due' : 'day', date: r.date }, since, link: { to: 'note', id: r.id } };
+    return { ...out, version, when: toCome(r.date, today) ? { kind: 'notYet' } : null, since, link: { to: 'note', id: r.id } };
   }
   // Ahead: the build, and the list of what is in no note yet.
   return { ...out, build: v.commit || null, since, link: { to: 'next' } };
 };
+
+// A note's day on the What changed pages (the app's and the control
+// centre's), from the same rule as the line:
+//   { kind: 'notYet' }           a place that is not released, before the
+//                                note's day where the reader is
+//   { kind: 'released', date }   a released place: the day it reached production
+//   null                         a released place, before the note's day where
+//                                the reader is (no day is named, as the line)
+//   { kind: 'date', date }       a place that is not released: the note's day,
+//                                with no claim that Promote has run
+// released: the place is released (versionOf's state, or the demo/production by name).
+export const noteDay = (date, today = null, released = false) => {
+  const d = dayOf(date);
+  if (!d) return null;
+  // A released place never says "not yet" about what it runs, and never
+  // names a day still to come: no day at all (as the line).
+  if (released) return toCome(d, today) ? null : { kind: 'released', date: d };
+  return toCome(d, today) ? { kind: 'notYet' } : { kind: 'date', date: d };
+};
+// Whether an answer of versionOf (or the server's) is a released place.
+export const isReleased = (v) => Boolean(v) && (v.state === 'released' || RELEASED_PLACES.includes(v.env));
 
 // 'Dec 4, 2026', from the date alone (never moved by a time zone).
 export const dateWords = (date, locale = 'en-US') => {

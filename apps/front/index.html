@@ -145,7 +145,7 @@ h1>span{display:block}
 .chips svg{flex:none;width:30px;height:30px}
 .chips li:nth-child(4n+1){background:var(--mint)}.chips li:nth-child(4n+2){background:var(--sky)}.chips li:nth-child(4n+3){background:var(--pink)}.chips li:nth-child(4n){background:var(--butter)}
 
-/* what you can do: eleven tiles, each a link back to the demo; Events takes a whole row */
+/* what you can do: twelve tiles, each a link back to the demo; Events and integrations share the last row */
 .bento{display:grid;gap:20px;margin-top:clamp(32px,5vw,56px)}
 .tile{container-type:inline-size;position:relative;background:var(--card);border:var(--line) solid var(--ink);border-radius:var(--r);box-shadow:var(--drop);
   transition:transform .12s,box-shadow .12s}
@@ -160,16 +160,21 @@ h1>span{display:block}
 .go{display:inline-grid;place-items:center;width:1.5em;height:1.5em;margin-left:.4em;vertical-align:.2em;border:var(--line) solid var(--ink);border-radius:50%;background:var(--card);font:800 .5em/1 var(--sans);letter-spacing:0}
 .art{width:100%;max-width:340px;height:auto;margin-top:auto;font-family:var(--sans)}
 .art text{font-weight:800;font-size:12px;fill:#1b1838;stroke:none;text-anchor:middle}
-.t1,.t8{background:var(--butter)}.t3,.t10{background:var(--peach)}.t4,.t7{background:var(--lilac)}.t5,.t11{background:var(--sky)}.t6{background:var(--pink)}
-@media (min-width:680px){.bento{grid-template-columns:repeat(2,1fr)}.t11{grid-column:1/-1}}
+.t1,.t8{background:var(--butter)}.t3,.t10{background:var(--peach)}.t4,.t7{background:var(--lilac)}.t5,.t11{background:var(--sky)}.t6,.t12{background:var(--pink)}
+@media (min-width:680px){.bento{grid-template-columns:repeat(2,1fr)}}
 @media (min-width:1040px){
   .bento{grid-template-columns:repeat(6,1fr)}
-  .t1,.t4,.t8,.t9{grid-column:span 4}.t2,.t3,.t7,.t10{grid-column:span 2}.t5,.t6{grid-column:span 3}
+  .t1,.t4,.t8,.t9{grid-column:span 4}.t2,.t3,.t7,.t10{grid-column:span 2}.t5,.t6,.t11,.t12{grid-column:span 3}
 }
 @container (min-width:540px){
   .in{flex-direction:row;align-items:center;gap:28px}
   .in>div{flex:1 1 0;min-width:0}
   .art{flex:none;width:min(52%,100% - 300px);max-width:440px;margin:0}
+}
+/* Events and integrations share a row: their long words keep the drawing under them */
+@container (min-width:540px){
+  .t11 .in,.t12 .in{flex-direction:column;align-items:stretch;gap:20px}
+  .t11 .art,.t12 .art{width:100%;max-width:340px;margin-top:auto}
 }
 @supports selector(:has(a)){
   .tile:has(a:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
@@ -570,6 +575,23 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
           <circle cx="240" cy="54" r="24" fill="#dccbff"/><text x="240" y="58">Table</text>
           <circle cx="276" cy="54" r="7" fill="#b8f0d4" stroke-width="2.5"/><circle cx="258" cy="85" r="7" fill="#b8f0d4" stroke-width="2.5"/><circle cx="222" cy="85" r="7" stroke-width="2.5"/><circle cx="204" cy="54" r="7" fill="#b8f0d4" stroke-width="2.5"/><circle cx="222" cy="23" r="7" stroke-width="2.5"/><circle cx="258" cy="23" r="7" fill="#b8f0d4" stroke-width="2.5"/>
           <rect x="186" y="106" width="104" height="28" rx="14" fill="#b8f0d4"/><text x="238" y="124">Checked in</text>
+        </svg>
+      </div></li>
+      <li class="tile t12"><div class="in">
+        <div>
+          <h3><a href="#demo">Calendar, Drive and other <span class="nb">integrations<span class="sr">: see it in the demo</span><span class="go" aria-hidden="true">&#8593;</span></span></a></h3>
+          <p>Shifts and the campaign calendar show up in Google, Outlook or Apple Calendar. Sign in with Google, email one person from your own Gmail, attach files from Google Drive and send lists to Google Sheets. Take sign-ups from a website or form service. Gmail, Drive, Sheets and Google Calendar each stay off until a manager turns them on.</p>
+        </div>
+        <svg class="art" viewBox="0 0 308 156" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="8" y="8" width="298" height="146" rx="14" fill="#1b1838"/><rect x="2" y="2" width="298" height="146" rx="14"/>
+          <rect x="16" y="16" width="112" height="124" rx="10"/><path d="M16 46V26a10 10 0 0 1 10-10h92a10 10 0 0 1 10 10v20z" fill="#ffe680"/><text x="72" y="36">Calendar</text>
+          <rect x="28" y="58" width="76" height="26" rx="13" fill="#b8f0d4" stroke-width="2.5"/><text x="66" y="75">Shift</text><path d="M30 104h80" stroke-width="6"/><path d="M30 122h50" stroke="#b9b6cc" stroke-width="5"/>
+          <path d="M132 78h10M174 72l14-41M174 76l14-13M174 80l14 15M174 84l14 43" stroke-dasharray="1 7"/>
+          <circle cx="158" cy="78" r="16" fill="#dccbff"/><path d="M151 78l5 5 9-10" fill="none"/>
+          <rect x="190" y="18" width="98" height="26" rx="13" fill="#bfe3ff"/><text x="239" y="35">Drive</text>
+          <rect x="190" y="50" width="98" height="26" rx="13" fill="#b8f0d4"/><text x="239" y="67">Sheets</text>
+          <rect x="190" y="82" width="98" height="26" rx="13" fill="#ffc2e0"/><text x="239" y="99">Gmail</text>
+          <rect x="190" y="114" width="98" height="26" rx="13" stroke-dasharray="6 6"/><text x="239" y="131">Your tools</text>
         </svg>
       </div></li>
     </ul>
