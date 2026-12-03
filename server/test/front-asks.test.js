@@ -138,7 +138,10 @@ test('Why base.win: nine cards, each a big number, a drawing of its own and a mo
   ]);
   assert.equal(cards.length, 9);
   for (const c of cards) {
-    assert.match(c.html, /^<svg class="pic" viewBox="[^"]+" aria-hidden="true"/, `${c.h}: its own drawing first, kept from screen readers`);
+    // Folded by default: the number and its heading show; the drawing and the
+    // words open under them (a native details, so no script and a keyboard works).
+    assert.match(c.html, /^<details><summary><h3>[\s\S]*?<\/h3><\/summary><svg class="pic" viewBox="[^"]+" aria-hidden="true"[\s\S]*<\/details>$/, `${c.h}: folded, its own drawing kept from screen readers`);
+    assert.doesNotMatch(c.html, /<details open/, `${c.h}: closed at first`);
     assert.ok(c.num, `${c.h}: a big number`);
     assert.ok(c.h.startsWith(c.num), c.h);
   }
@@ -153,8 +156,10 @@ test('Why base.win: nine cards, each a big number, a drawing of its own and a mo
   // Wide: three by three; middle: two by two; a phone: one by one.
   assert.match(page, /@media \(min-width:1040px\)\{\.why\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}\}/);
   assert.match(page, /@media \(min-width:640px\)\{\.why\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
-  // Two by two leaves the ninth alone: it takes the whole row, its drawing beside its words.
-  assert.match(page, /@media \(min-width:640px\) and \(max-width:1039px\)\{\.why li:last-child:nth-child\(odd\)\{grid-column:1\/-1;display:grid;grid-template-columns:minmax\(0,240px\) minmax\(0,1fr\);column-gap:28px;align-items:center\}/);
+  // Two by two leaves the ninth alone: it takes the whole row.
+  assert.match(page, /@media \(min-width:640px\) and \(max-width:1039px\)\{\.why li:last-child:nth-child\(odd\)\{grid-column:1\/-1\}\}/);
+  // Opening one card never stretches its neighbours.
+  assert.match(page, /\.why\{align-items:start\}/);
   // The lede promises what the cards keep: most promises, not every one, come with a number.
   assert.match(text(why), /and most of what we promise comes with a number you can check\./);
   assert.doesNotMatch(text(why), /every promise|hold us to/i);

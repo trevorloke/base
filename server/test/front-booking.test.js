@@ -8,8 +8,8 @@
 //     cost?", and no other price or price word anywhere else.
 //   · One h1, "Campaigns win here".
 //   · Nothing is loaded from anywhere else; the only outside addresses are
-//     the demo, the booking page, base.win itself and Google's ad tag,
-//     which the page's script adds only after a yes to cookies
+//     the demo, the booking page, base.win itself and Google's tag,
+//     which the page's script adds, with Google's cookies off until a yes
 //     (server/test/front-ads.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -73,8 +73,8 @@ test('the price is said once, in the owner’s words, in the answer to What does
   // The one other place the price shows: its card under Why base.win (front-3, second round:
   // the owner asked for a number on every claim), the same $19/mo and 0.99%
   // as the answer, in these words and nowhere else.
-  const card = /<li><svg class="pic"[^>]*>(?:(?!<\/li>)[\s\S])*?\$19<small aria-hidden="true">\/mo<\/small>[\s\S]*?<\/li>/.exec(page)?.[0] ?? '';
-  assert.match(card, /<h3><span class="num">\$19<small aria-hidden="true">\/mo<\/small><span class="sr"> a month<\/span><\/span> to start<\/h3><p>Every dollar you raise should go to the race, not to software\. Pricing starts at \$19\/mo, plus 0\.99% on donations processed through the platform\.<\/p><\/li>$/);
+  const card = /<li><details><summary>(?:(?!<\/li>)[\s\S])*?\$19<small aria-hidden="true">\/mo<\/small>[\s\S]*?<\/li>/.exec(page)?.[0] ?? '';
+  assert.match(card, /<h3><span class="num">\$19<small aria-hidden="true">\/mo<\/small><span class="sr"> a month<\/span><\/span> to start<\/h3><\/summary><svg class="pic"[^]*?<\/svg><p>Every dollar you raise should go to the race, not to software\. Pricing starts at \$19\/mo, plus 0\.99% on donations processed through the platform\.<\/p><\/details><\/li>$/);
   assert.equal(page.split(card).length, 2, 'the card, once');
   const text = words(page.replace(PRICE, ' ').replace(CAPTION, ' ').replace(card, ' '));
   for (const [what, re] of [
