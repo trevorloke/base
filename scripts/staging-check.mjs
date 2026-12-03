@@ -53,7 +53,8 @@
 // staging-check from the RESULT line, and opens or updates one issue when it
 // fails. .github/workflows/demo-check.yml runs it daily against
 // https://demo.base.win, from the production branch the demo runs, and opens
-// or updates its own issue; it sets no status. The repository is public, so the log and the issue are too: what it
+// or updates its own issue; it sets no status. The log and the issue are written as if anyone could read them
+// (public repository or private): what it
 // prints says the kind of thing found and where, never a value a visitor
 // typed (no phone, email, name they gave or words around a listed name).
 import { API_PATHS, PAGES, ANON, GONE } from '../server/test/staging-paths.js';

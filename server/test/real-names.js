@@ -10,8 +10,9 @@
 //     base.win, example.org, example.com, schema.org or the free map's
 //     tiles (*.openstreetmap.org). Each line says the kind and where, never
 //     the phone, the email or the text around a name: the daily staging
-//     check posts these lines to a public log and issue. (A listed name is
-//     named: the list is in this repository already.)
+//     check posts these lines to a log and an issue, written as if anyone
+//     could read them. (A listed name is named: the list is in this
+//     repository already.)
 //
 // The list: every line of neutral-words/*.txt (Imagine Surrey's words and
 // real-names.txt, the real names the product never held), less 604-555,

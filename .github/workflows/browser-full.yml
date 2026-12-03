@@ -26,8 +26,8 @@
 #
 # Each part stops its suites at --budget, so it still ends with its list of
 # failures, and keeps their screenshots and logs as an artifact when it
-# fails or is stopped (made-up people only; the repository is public, and
-# so are they).
+# fails or is stopped (made-up people only, so they are safe for anyone who
+# can see the run to read).
 name: Browser full
 
 on:
@@ -139,7 +139,7 @@ jobs:
         with:
           name: browser-full-part-${{ matrix.shard }}
           path: ${{ runner.temp }}/e2e
-          retention-days: 7
+          retention-days: 3
 
   # The status on the commit, and the issue when it failed. Never on a pull
   # request or a dry run, and never when the run was cancelled: GitHub keeps

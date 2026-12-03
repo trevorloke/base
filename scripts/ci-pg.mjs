@@ -1,0 +1,86 @@
+// Whether this CI run takes the server suite over the Postgres wire protocol
+// (npm run test:pg), the slowest step in ci.yml's base-win job.
+//
+//   node scripts/ci-pg.mjs        (in Actions: writes run=true|false to
+//                                  $GITHUB_OUTPUT and says why in the log)
+//
+// It always runs on a push (main, production) and on a run started by hand
+// (Actions → CI → Run workflow), so every commit on main gets the whole
+// suite, and the base-win check Promote's gate reads on that commit
+// (release-gate.json ciCheck) is the full one, as before.
+//
+// On a pull request it runs when any of these holds; otherwise the step is
+// skipped and the rest of base-win runs as usual:
+//   · the pull request has the label pg-tests (add it, then push again);
+//   · the repository variable CI_PG_ON_PRS is 1 (Settings → Secrets and
+//     variables → Actions → Variables): every pull request, as before;
+//   · it changes a file in PG_PATHS: the database code, the runner and the
+//     server it starts, the dependencies, this file or the workflow;
+//   · the files it changes cannot be listed (it then runs, to be safe).
+// What the suite would have caught on a pull request it still catches on
+// the push to main, before that commit can be promoted.
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, readFileSync } from 'node:fs';
+
+export const LABEL = 'pg-tests';
+
+// A path ending in / is a folder (everything under it); any other is a file.
+export const PG_PATHS = [
+  'server/db/',
+  'server/lib/tzsql.js',
+  'scripts/test-pg.mjs',
+  'scripts/pg-server.mjs',
+  'scripts/ci-pg.mjs',
+  'package.json',
+  'package-lock.json',
+  '.github/workflows/ci.yml',
+];
+
+const touches = (file) => PG_PATHS.some((p) => (p.endsWith('/') ? file.startsWith(p) : file === p));
+
+// event: GITHUB_EVENT_NAME. labels: the pull request's label names.
+// onPrs: the CI_PG_ON_PRS variable. files: the changed paths, or null when
+// they could not be listed. → { run, why }
+export const decide = ({ event, labels = [], onPrs = '', files = null }) => {
+  if (event !== 'pull_request') return { run: true, why: `a ${event || 'run'} event: the whole suite runs` };
+  if (labels.includes(LABEL)) return { run: true, why: `the pull request has the label ${LABEL}` };
+  if (String(onPrs).trim() === '1') return { run: true, why: 'the repository variable CI_PG_ON_PRS is 1' };
+  if (!Array.isArray(files)) return { run: true, why: 'the changed files could not be listed, so it runs to be safe' };
+  const hit = files.filter(touches);
+  if (hit.length) return { run: true, why: `it changes ${hit.slice(0, 5).join(', ')}${hit.length > 5 ? ` and ${hit.length - 5} more` : ''}` };
+  return { run: false, why: `it changes nothing the Postgres suite is about (${PG_PATHS.join(', ')}); the push to main runs it. Add the label ${LABEL} to run it here` };
+};
+
+// The pull request's merge commit (what actions/checkout checks out) against
+// the base it was made on: its first parent. Needs fetch-depth: 2.
+const changedFiles = () => {
+  try {
+    const out = execFileSync('git', ['diff', '--name-only', 'HEAD^1', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return out.split('\n').map((l) => l.trim()).filter(Boolean);
+  } catch {
+    return null;
+  }
+};
+
+const labelsOf = (path) => {
+  try {
+    const ev = JSON.parse(readFileSync(path, 'utf8'));
+    return (ev.pull_request?.labels || []).map((l) => l?.name).filter((n) => typeof n === 'string');
+  } catch {
+    return [];
+  }
+};
+
+const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop());
+if (isMain) {
+  const env = process.env;
+  const event = env.GITHUB_EVENT_NAME || '';
+  const { run, why } = decide({
+    event,
+    labels: event === 'pull_request' && env.GITHUB_EVENT_PATH ? labelsOf(env.GITHUB_EVENT_PATH) : [],
+    onPrs: env.CI_PG_ON_PRS || '',
+    files: event === 'pull_request' ? changedFiles() : [],
+  });
+  console.log(`Postgres suite: ${run ? 'runs' : 'skipped'}: ${why}.`);
+  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `run=${run}\n`);
+}

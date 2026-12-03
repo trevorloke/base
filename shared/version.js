@@ -9,8 +9,8 @@
 //   2026-12-08-fix      an urgent fix; a second that day is -fix-2
 // Order: by date, then the weekly note, then -fix, -fix-2 … -fix-10.
 //
-// Nothing here is about people: notes are public words in a public
-// repository.
+// Nothing here is about people: notes are words written to be read by
+// anyone.
 
 import { CAMPAIGN_TZ, wallClock } from './dayparts.js';
 

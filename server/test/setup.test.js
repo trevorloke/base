@@ -34,7 +34,7 @@ test('setup is open before anything exists, and names Imagine Surrey', async () 
 test('the first sign-up needs no campaign name: it sets up Imagine Surrey, BC municipal', async () => {
   mgr = new Client();
   const r = await mgr.post('/api/auth/signup', {
-    name: 'Trevor Loke', email: 'trevor@imaginesurrey.example', password: 'surrey-forward-2026',
+    name: 'Sam Example', email: 'manager@imaginesurrey.example', password: 'surrey-forward-2026',
   });
   assert.equal(r.status, 201);
   assert.equal(r.json.role, 'manager');
