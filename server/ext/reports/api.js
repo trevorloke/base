@@ -69,7 +69,7 @@ api.get('/export/:dataset', async (c) => {
   if (MONEY_DATASETS.includes(name) && !hasMoney(ctx)) return noMoney(c);
   // Private profile fields (Faith): a manager's download, when asked for.
   const privateToo = c.req.query('private') === '1';
-  if (privateToo && ctx.role !== 'manager') return c.json({ error: 'Only a manager can download private fields' }, 403);
+  if (privateToo && (ctx.role !== 'manager' || ctx.entry?.visit)) return c.json({ error: 'Only a manager can download private fields' }, 403);
   const { head, rows } = await datasetRows(db, ctx.workspaceId, name, { privateToo });
   return csvResponse(c, `base-win-${name}`, head, rows);
 });

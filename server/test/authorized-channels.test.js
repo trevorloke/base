@@ -192,6 +192,7 @@ const SEND_SITES = {
   'server/ext/texting/blast.js': 2,
   'server/ext/texting/public.js': 13, // calls: the bridge's spoken answers, its key press and dial, the empty answer to a text
   'server/ext/twostep/locked.js': 2,
+  'server/ext/operator/visits.js': 1,
   'server/ext/voted/signin.js': 2,
   'server/routes/public.js': 2, // site-plain-own (/u, /bu), link-unknown
   'shared/site/components/form.js': 1,

@@ -24,6 +24,7 @@ import {
   CHOICE_KEY_SQL, CHOICE_MAX, CHOICES_MAX, FIELDS_MAX, NAME_MAX, TEXT_MAX, cleanName, nameKey, parseJ,
 } from './kinds.js';
 import { LIST_SEEDS } from './people.js';
+import { NOT_ON_VISIT, onVisit } from '../operator/visits.js';
 
 export const CHUNK = 1000;
 const CHUNKS_PER_RUN = 10;
@@ -104,6 +105,7 @@ export const suits = (w) => suitsList({ words: w.distinct, top40: w.top40, peopl
 const loadText = async (tx, ctx, id) => {
   const f = (await tx.query('select * from person_fields where id = $1 and workspace_id = $2 for update', [id, ctx.workspaceId])).rows[0];
   if (!f) throw httpError(404, 'field not found');
+  if (f.sensitive && onVisit(ctx)) throw httpError(403, NOT_ON_VISIT);
   if (f.retired_at || f.kind !== 'text' || f.as_written_of) throw httpError(409, ONLY_TEXT);
   return f;
 };
@@ -161,6 +163,7 @@ export const convertActions = {
     handler: async (tx, ctx, input, emit) => {
       const f = (await tx.query('select * from person_fields where id = $1 and workspace_id = $2 for update', [input.id, ctx.workspaceId])).rows[0];
       if (!f) throw httpError(404, 'field not found');
+      if (f.sensitive && onVisit(ctx)) throw httpError(403, NOT_ON_VISIT);
       const plan = parseJ(f.converting, null);
       if (!plan) return { stopped: false };
       await tx.query('update person_fields set converting = null, updated_at = now() where id = $1 and workspace_id = $2', [f.id, ctx.workspaceId]);

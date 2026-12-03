@@ -1,9 +1,10 @@
 // base.win support's entry from the control centre (POST /api/auth/operator,
 // lib/entry.js, ext/operator): a signed one-minute token, at this server's
 // own origin only, once; the account it lands on and never takes over; a
-// two-hour sign-in that ends when the campaign turns base.win sign-in off
-// or the key goes; what it may not do; every event it writes tagged; and
-// sign-up closed on a fresh server that holds the key.
+// sign-in only on a visit a manager approved (support-visits.test.js has
+// the visits' own rules), ending when the visit does or the key goes; what
+// it may not do; every event it writes tagged; and sign-up closed on a
+// fresh server that holds the key.
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -34,10 +35,10 @@ const mint = async (over = {}, opOver = {}) => {
   });
 };
 // The Enter page's request: from this origin, JSON, its own address.
-const post = (token, { origin = OWN, env } = {}) => app.request('/api/auth/operator', {
+const post = (token, { origin = OWN, env, reason } = {}) => app.request('/api/auth/operator', {
   method: 'POST',
   headers: { 'content-type': 'application/json', origin, 'x-forwarded-for': `198.51.100.${(ipSeq += 1) % 250}` },
-  body: JSON.stringify({ token }),
+  body: JSON.stringify(reason === undefined ? { token } : { token, reason }),
 }, env);
 const entry = async (token, opts) => {
   const res = await post(token, opts);
@@ -66,6 +67,17 @@ const fresh = async () => {
     await bootstrap(db);
   }
   return db;
+};
+
+// A visit asked for (with its reason) and approved by the campaign's
+// manager: this operator may come in until it ends.
+const approve = async (mgr, opOver = {}) => {
+  const asked = await entry(await mint({}, opOver), { reason: 'Help with an import' });
+  assert.equal(asked.status, 202, JSON.stringify(asked.json));
+  const id = (await mgr.get('/api/operator')).json.visits.find((v) => v.state === 'asked').id;
+  const yes = await mgr.action('support.approve', { id });
+  assert.equal(yes.status, 200, JSON.stringify(yes.json));
+  return id;
 };
 
 // A campaign set up by its own manager (the usual case).
@@ -113,11 +125,12 @@ test('not ready: no key, or no own origin → 503', async () => {
 });
 
 test('a good entry: a two-hour sign-in as base.win support, a manager, on the log; then never again', async () => {
-  await withCampaign();
+  const mgr = await withCampaign();
+  await approve(mgr);
   const token = await mint();
   const r = await entry(token);
   assert.equal(r.status, 200, JSON.stringify(r.json));
-  assert.match(r.set, /^mv2_session=[0-9a-f]{64}; Max-Age=7200; Path=\/; HttpOnly; SameSite=Strict/);
+  assert.match(r.set, /^mv2_session=[0-9a-f]{64}; Max-Age=7(19\d|200); Path=\/; HttpOnly; SameSite=Strict/);
   assert.equal(r.json.go, '/desk');
   assert.equal(r.json.invite, null);
   assert.equal(r.json.role, 'manager');
@@ -179,7 +192,8 @@ test('request checks: the Origin, a client path, another instance or environment
 test('two servers alike (same own address, each its own database): a token for one is refused by the other', async () => {
   await withCampaign();
   const tokenForA = await mint();
-  await withCampaign();
+  const mgr = await withCampaign();
+  await approve(mgr);
   const r = await entry(tokenForA);
   assert.equal(r.status, 401);
   assert.equal((await entry(await mint())).status, 200);
@@ -254,6 +268,7 @@ test('a member account of the campaign’s making with the operator’s email is
 
 test('existing accounts: a support member keeps role and name; a non-member is never taken; a new operator id relinks; removed support comes back', async () => {
   const mgr = await withCampaign();
+  await approve(mgr);
   // base.win support, made by the first entry; a manager makes it a volunteer and renames it.
   const r0 = await entry(await mint());
   assert.equal(r0.status, 200);
@@ -269,6 +284,7 @@ test('existing accounts: a support member keeps role and name; a non-member is n
   assert.equal((await db.query('select user_id from operator_links where operator_id = $1', [OP.id])).rows[0].user_id, uid);
   // The control centre made again (a new operator id), the same email: the same member, relinked.
   const newOp = randomUUID();
+  await approve(mgr, { id: newOp });
   const r2 = await entry(await mint({}, { id: newOp }));
   assert.equal(r2.status, 200);
   assert.equal(r2.json.user.id, uid);
@@ -294,6 +310,7 @@ test('existing accounts: a support member keeps role and name; a non-member is n
 
   // Support removed by a manager: the next entry puts the membership back.
   const mgr2 = await withCampaign();
+  await approve(mgr2);
   const first = await entry(await mint());
   const supportId = first.json.user.id;
   const rm = await mgr2.action('member.remove', { user_id: supportId });
@@ -310,12 +327,14 @@ test('existing accounts: a support member keeps role and name; a non-member is n
 
 test('support a manager removed comes back under a new operator id (the control centre made again): /join can’t invite it', async () => {
   const mgr = await withCampaign();
+  await approve(mgr);
   const first = await entry(await mint());
   assert.equal(first.status, 200);
   const supportId = first.json.user.id;
   const rm = await mgr.action('member.remove', { user_id: supportId });
   assert.equal(rm.status, 200);
   const newOp = randomUUID();
+  await approve(mgr, { id: newOp });
   const back = await entry(await mint({}, { id: newOp }));
   assert.equal(back.status, 200, JSON.stringify(back.json));
   assert.equal(back.json.user.id, supportId);
@@ -344,31 +363,28 @@ test('a refused token is spent: replayed, it is refused as used and the refusal 
   assert.equal((await db.query('select count(*)::int as n from operator_entries where user_id is not null')).rows[0].n, 0);
 });
 
-test('the switch: off refuses entry and ends a visit in progress; on the demo it never stops entry', async () => {
+test('off by default: a campaign of its own lets support in only on an approved visit; the old switch opens nothing; the demo needs no yes', async () => {
   await withCampaign();
-  const open = await entry(await mint());
-  assert.equal(open.status, 200);
-  await setSettings({ operatorEntry: false });
-  // The visit in progress is signed out on its next request.
-  assert.equal((await as(open.cookie).get('/api/auth/me')).status, 401);
-  assert.equal((await as(open.cookie).get('/api/brief')).status, 401);
-  const off = await entry(await mint());
-  assert.equal(off.status, 403);
-  assert.equal(off.json.code, 'off');
+  // No visit approved: refused, and the token is not spent (the Enter page asks for the reason with it).
+  const t = await mint();
+  const no = await entry(t);
+  assert.equal(no.status, 403);
+  assert.equal(no.json.code, 'ask');
+  assert.equal(no.set, '');
+  assert.equal(await sessions(), 0);
+  // The old "base.win may sign in here" on: still nothing without a yes.
   await setSettings({ operatorEntry: true });
-  assert.equal((await entry(await mint())).status, 200);
-
-  // The demo (staging): entry works whatever the switch says.
+  assert.equal((await entry(t)).json.code, 'ask');
+  // The demo (staging): its sample needs nobody's yes.
   process.env.BASE_ENV = 'staging';
   process.env.BASE_DEMO_EMAIL = 'demo@example.org';
-  await setSettings({ operatorEntry: false });
   const demo = await entry(await mint());
-  assert.equal(demo.status, 200);
+  assert.equal(demo.status, 200, JSON.stringify(demo.json));
   assert.equal((await as(demo.cookie).get('/api/auth/me')).status, 200);
 });
 
 test('the key removed or changed: a visit in progress ends', async () => {
-  await withCampaign();
+  await approve(await withCampaign());
   const r = await entry(await mint());
   assert.equal((await as(r.cookie).get('/api/auth/me')).status, 200);
   // A key change in progress: both held, still in.
@@ -385,9 +401,11 @@ test('what a visit may not do: its own sign-in methods, the switch, password lin
   const vol = await mgr.action('member.invite', { email: 'vol@example.org', role: 'volunteer' });
   await new Client().post('/api/auth/join', { token: vol.json.joinUrl.split('/join/')[1], name: 'Val Example', password: 'val-password-1' });
   const volId = (await db.query("select id from users where email = 'vol@example.org'")).rows[0].id;
+  await approve(mgr);
   const r = await entry(await mint());
   const support = as(r.cookie);
-  for (const name of ['twostep.start', 'twostep.confirm', 'twostep.off', 'twostep.codes', 'twostep.require', 'workspace.operatorEntry', 'member.passwordLink']) {
+  for (const name of ['twostep.start', 'twostep.confirm', 'twostep.off', 'twostep.codes', 'twostep.require', 'workspace.operatorEntry', 'member.passwordLink',
+    'support.approve', 'support.decline', 'support.end', 'support.hours']) {
     const res = await support.action(name, name === 'member.passwordLink' ? { user_id: volId } : {});
     assert.equal(res.status, 403, name);
     assert.equal(res.json.error, 'Not while signed in as base.win support.', name);
@@ -418,6 +436,7 @@ test('what a visit may not do: its own sign-in methods, the switch, password lin
 
 test('tagging: every event a visit writes carries its nonce; others don’t', async () => {
   const mgr = await withCampaign();
+  await approve(mgr);
   const token = await mint();
   const r = await entry(token);
   const n = JSON.parse(Buffer.from(token.split('.')[2], 'base64url')).nonce;
@@ -431,7 +450,7 @@ test('tagging: every event a visit writes carries its nonce; others don’t', as
 });
 
 test('two-step required at the desk: a visit is not stuck setting it up', async () => {
-  await withCampaign();
+  await approve(await withCampaign());
   await setSettings({ twoStepRequired: true });
   const r = await entry(await mint());
   const me = await as(r.cookie).get('/api/auth/me');
@@ -439,8 +458,8 @@ test('two-step required at the desk: a visit is not stuck setting it up', async 
   assert.equal((await as(r.cookie).get('/api/brief')).status, 200);
 });
 
-test('invite: the visit invites the first manager itself, with the campaign’s own address', async () => {
-  await withCampaign();
+test('invite: setting up a campaign with no manager of its own, support invites the first manager itself, with the campaign’s own address', async () => {
+  await fresh();
   process.env.BASE_PUBLIC_URL = 'https://base.win/example';
   try {
     const r = await entry(await mint({ go: '/desk/settings/members', invite: { email: 'sam@example.org' } }));
@@ -453,6 +472,14 @@ test('invite: the visit invites the first manager itself, with the campaign’s 
     assert.equal(inv.status, 200);
     assert.ok(inv.json.joinUrl.startsWith('https://base.win/example/join/'), inv.json.joinUrl);
     assert.equal((await db.query("select role from invites where email = 'sam@example.org'")).rows[0].role, 'manager');
+    // The first manager joins: the campaign has a manager of its own, and
+    // the setting-up sign-in ends cleanly (removed, nothing else touched).
+    const sam = new Client();
+    assert.equal((await sam.post('/api/auth/join', { token: inv.json.joinUrl.split('/join/')[1], name: 'Sam Example', password: 'sam-password-1' })).status, 200);
+    assert.equal((await as(r.cookie).get('/api/auth/me')).status, 401);
+    assert.equal(await sessions(), 0);
+    // From now on, only on a visit Sam approves.
+    assert.equal((await entry(await mint())).json.code, 'ask');
   } finally {
     delete process.env.BASE_PUBLIC_URL;
   }
@@ -460,6 +487,7 @@ test('invite: the visit invites the first manager itself, with the campaign’s 
 
 test('support accounts: no password sign-in (the same wait), and no invite to their address', async () => {
   const mgr = await withCampaign();
+  await approve(mgr);
   await entry(await mint());
   const t0 = Date.now();
   const bad = await new Client().post('/api/auth/login', { email: OP.email, password: 'none' });
@@ -482,17 +510,18 @@ test('support accounts: no password sign-in (the same wait), and no invite to th
 });
 
 test('a visit ends after two hours', async () => {
-  await withCampaign();
+  await approve(await withCampaign());
   const r = await entry(await mint());
   await db.query("update sessions set expires_at = now() - interval '1 second' where entry is not null");
   assert.equal((await as(r.cookie).get('/api/auth/me')).status, 401);
 });
 
-test('the switch action: a manager turns it off (ends the visit) and on; never on the demo', async () => {
+test('the old switch action: off ends every visit and unused yes; on is refused; never on the demo', async () => {
   const mgr = await withCampaign();
   let op = await mgr.get('/api/operator');
   assert.equal(op.status, 200);
-  assert.deepEqual(op.json, { on: true, demo: false, support: [] });
+  assert.deepEqual({ ...op.json, visits: op.json.visits.length }, { demo: false, hours: 2, maxHours: 12, askHours: 24, visits: 0, support: [] });
+  await approve(mgr);
   const open = await entry(await mint());
   const supportId = open.json.user.id;
   op = await mgr.get('/api/operator');
@@ -504,16 +533,14 @@ test('the switch action: a manager turns it off (ends the visit) and on; never o
   assert.equal((await as(open.cookie).action('workspace.operatorEntry', { on: false })).status, 403);
   const off = await mgr.action('workspace.operatorEntry', { on: false });
   assert.equal(off.status, 200, JSON.stringify(off.json));
-  assert.equal(off.json.on, false);
-  assert.equal(off.json.ended, 1);
+  assert.deepEqual([off.json.on, off.json.ended], [false, 1]);
   assert.equal(await sessions(), 0);
   assert.equal((await as(open.cookie).get('/api/auth/me')).status, 401);
-  assert.equal((await entry(await mint())).json.code, 'off');
-  assert.equal((await mgr.get('/api/operator')).json.on, false);
-  const ev = (await db.query("select payload from events where action = 'workspace.operatorEntry'")).rows;
-  assert.deepEqual(ev.map((e) => e.payload), [{ operator_entry: false, ended: 1 }]);
-  assert.equal((await mgr.action('workspace.operatorEntry', { on: true })).status, 200);
-  assert.equal((await entry(await mint())).status, 200);
+  assert.equal((await entry(await mint())).json.code, 'ask');
+  assert.equal((await mgr.get('/api/operator')).json.visits[0].state, 'ended');
+  const on = await mgr.action('workspace.operatorEntry', { on: true });
+  assert.equal(on.status, 409);
+  assert.equal((await entry(await mint())).json.code, 'ask');
   // Not for anyone but managers.
   const vol = await mgr.action('member.invite', { email: 'vol@example.org', role: 'volunteer' });
   const v = new Client();
@@ -531,6 +558,7 @@ test('the switch action: a manager turns it off (ends the visit) and on; never o
 
 test('/api/team: support marked; on the demo its email is its own', async () => {
   const mgr = await withCampaign();
+  await approve(mgr);
   const r = await entry(await mint());
   const support = as(r.cookie);
   let team = await mgr.get('/api/team');
@@ -561,6 +589,7 @@ test('/api/team: support marked; on the demo its email is its own', async () => 
 test('Today: a manager sees support’s visits of the last seven days', async () => {
   const mgr = await withCampaign();
   assert.equal((await mgr.get('/api/brief')).json.supportVisits, undefined);
+  await approve(mgr);
   await entry(await mint());
   let brief = await mgr.get('/api/brief');
   assert.equal(brief.status, 200);
@@ -581,6 +610,7 @@ test('History: what a visit did says “(via base.win)”; the team’s own line
   const mgr = await withCampaign();
   const p = await mgr.createPerson('Pat Example');
   assert.equal((await mgr.action('contact.log', { person_id: p.id, channel: 'door', outcome: 'contacted', rating: '1' })).status, 200);
+  await approve(mgr);
   const r = await entry(await mint());
   const knock = await as(r.cookie).action('contact.log', { person_id: p.id, channel: 'phone', outcome: 'contacted', rating: '2' });
   assert.equal(knock.status, 200, JSON.stringify(knock.json));

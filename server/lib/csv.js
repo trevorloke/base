@@ -2,6 +2,12 @@
 // accents right), CRLF lines, every cell quoted when it needs to be, and a
 // leading = + - @ (a formula) made harmless with a quote.
 import { keepScope } from './demoscope.js';
+import { NOT_ON_VISIT, onVisit } from '../ext/operator/visits.js';
+
+// No download on a base.win support visit (ext/operator/visits.js), from
+// any route: routes/api.js refuses the known ones first; this is the floor.
+const onVisitOf = (c) => onVisit(c.get?.('ctx'));
+const refused = (c) => c.json({ error: NOT_ON_VISIT }, 403);
 
 export const csvCell = (v) => {
   let s = v instanceof Date ? v.toISOString() : String(v ?? '');
@@ -12,6 +18,7 @@ export const csvText = (head, rows) => `﻿${[head, ...rows].map((r) => r.map(cs
 export const csvFileName = (name, fallback = 'export') =>
   `${String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || fallback}.csv`;
 export const csvResponse = (c, name, head, rows) => {
+  if (onVisitOf(c)) return refused(c);
   c.header('Content-Type', 'text/csv; charset=utf-8');
   c.header('Content-Disposition', `attachment; filename="${csvFileName(name)}"`);
   c.header('Cache-Control', 'no-store');
@@ -30,6 +37,7 @@ export const csvPlain = (rows) => rows.map(csvPlainRow).join('');
 // as one string. A failure part way through errors the stream: the browser
 // shows the download as failed, never a short file that looks whole.
 export const csvStream = (c, name, head, pages) => {
+  if (onVisitOf(c)) { pages?.return?.(); return refused(c); }
   const enc = new TextEncoder();
   const it = pages[Symbol.asyncIterator]();
   const line = (r) => `${r.map(csvCell).join(',')}\r\n`;

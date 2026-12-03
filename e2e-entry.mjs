@@ -10,20 +10,27 @@
 //   1. A fresh server with the key: sign-up says it is set up from the
 //      control centre; a first manager is made with sign-up opened for
 //      that one request (as BASE_OPEN_SIGNUP=1 would).
-//   2. /admin/enter#t=… → Today with the banner; the address drops #t.
-//   3. Settings → Members: the chip, and the switch disabled with its line.
-//   4. Sign out from the banner → Sign in.
-//   5. The manager turns the switch off: support's open visit is signed out
-//      on its next request; a new token's Enter page says "turned off".
-//   6. On again; an invite token lands on Members with the invite shown.
-//   7. Today: "base.win support signed in"; History: "(via base.win)".
-//   8. B at its root works; the same kind of token under /x is refused.
+//   2. /admin/enter#t=… on a campaign with a manager of its own and no
+//      visit approved: the Enter page asks why; the reason is sent; the
+//      address drops #t.
+//   3. The manager: Today says support asks; Settings → Members lists the
+//      question with its reason; Approve for 2 hours.
+//   4. Enter again → Today with the banner. Settings → Members as support:
+//      the chip, nothing to approve or end; an invite refused on a visit.
+//   5. Sign out from the banner → Sign in.
+//   6. In again on the same visit; the manager ends it: support is signed
+//      out on its next request; a new token asks again.
+//   7. Asked and approved again; Today: "base.win support signed in";
+//      History: "(via base.win)".
+//   8. B (a fresh server; its first entry makes the campaign, with no
+//      manager of its own yet) at its root, with an invite token: lands on
+//      Members with the invite. The same kind of token under /x is refused.
 //   9. A token for A is refused by B (another address).
 //  10. The operator's email on a member account the campaign made (its own
 //      password): refused, nothing opens. base.win support made a
 //      volunteer by a manager: the volunteer line.
 // Screens at 1440×900 and 390×844: no sideways scroll at 390 px, and the
-// banner's, Enter's and the switch's controls 48 px or more.
+// banner's, Enter's and the visits' controls 48 px or more.
 //
 //   npm run build  then  PORT=5630 SHOTS=/tmp/entry node e2e-entry.mjs
 //   (A on PORT, its test controls on PORT+1, B on PORT+2)
@@ -119,7 +126,7 @@ const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, ful
 const phoneOk = async (page, name) => {
   const r = await page.evaluate((sec) => {
     const wide = document.documentElement.scrollWidth > window.innerWidth + 1;
-    const small = [...document.querySelectorAll(`.op-banner button, .op-quiet, ${sec} .ot-check`)]
+    const small = [...document.querySelectorAll(`.op-banner button, .op-quiet, ${sec} select, ${sec} .op-visit__acts .btn, .op-ask .btn`)]
       .filter((el) => el.offsetParent)
       .map((el) => [el.textContent.trim(), Math.round(el.getBoundingClientRect().height)])
       .filter(([, h]) => h < 48);
@@ -127,7 +134,7 @@ const phoneOk = async (page, name) => {
   }, OP_SEC);
   check(`${name}: no sideways scroll at 390 px, controls ≥ 48 px`, !r.wide && !r.small.length, JSON.stringify(r));
 };
-// The switch's own section. Settings → Members has more than one .op-sec
+// The visits' own section. Settings → Members has more than one .op-sec
 // (the "Deleting people" section is styled as one), so never .op-sec alone.
 const OP_SEC = 'section[aria-labelledby="op-sec-h"]';
 const BANNER = /You’re in as base\.win support · until \d{1,2}:\d{2} [ap]m/;
@@ -158,66 +165,86 @@ try {
   await api(mgr, A, '/auth/login', { email: 'morgan@example.org', password: PASSWORD });
   const pat = await api(mgr, A, '/actions/person.create', { name: 'Pat Example' });
 
-  // ── 2. Enter → Today with the banner ──
+  // Asked from the Enter page, as support would; approved by the manager over its API.
+  const askAndApprove = async (page, op, reason) => {
+    await enter(page, A, await mint(A, { op }));
+    await page.getByLabel('Why you need a visit').fill(reason);
+    await page.getByRole('button', { name: 'Ask for a visit' }).click();
+    await page.getByText('Asked. A manager of the campaign has been asked', { exact: false }).waitFor();
+    const q = (await api(mgr, A, '/operator')).json.visits.find((v) => v.state === 'asked');
+    const yes = await api(mgr, A, '/actions/support.approve', { id: q.id });
+    check(`a manager approves: ${reason}`, yes.status === 200, JSON.stringify(yes.json));
+  };
+
+  // ── 2. No visit approved: Enter asks why ──
   const { ctx: supCtx, page: sup } = await newPage(DESKTOP, 'support');
+  await enter(sup, A, await mint(A));
+  await sup.getByText('This campaign hasn’t approved a visit from base.win support.', { exact: false }).waitFor();
+  check('no visit approved: Enter asks why, and nothing opens', (await api(sup, A, '/auth/me')).status === 401);
+  check('the Enter page drops #t', !sup.url().includes('#t'), sup.url());
+  await sup.getByLabel('Why you need a visit').fill('Help with the walk list import');
+  await shot(sup, 'enter-ask-desktop');
+  await sup.getByRole('button', { name: 'Ask for a visit' }).click();
+  await sup.getByText('Asked. A manager of the campaign has been asked', { exact: false }).waitFor();
+  check('the reason is sent: "Asked."', true);
+
+  // ── 3. The manager approves on Settings → Members ──
+  await mgr.goto(`${A}/admin/`);
+  await mgr.getByText('base.win support asks to visit: “Help with the walk list import”', { exact: false }).waitFor();
+  check('Today (a manager): the question, with its reason', true);
+  await mgr.goto(`${A}/admin/settings`);
+  await mgr.locator(OP_SEC).getByText('“Help with the walk list import”').waitFor();
+  check('Members: the question with its reason', await mgr.locator(OP_SEC).getByText('Asks to visit').isVisible());
+  await shot(mgr, 'members-ask-desktop');
+  await mgr.locator(OP_SEC).getByRole('button', { name: 'Approve for 2 hours' }).click();
+  await mgr.locator(OP_SEC).getByText('Approved for 2 hours').first().waitFor();
+  check('Approve for 2 hours: approved, not started', await mgr.locator(OP_SEC).getByText('Approved, not started').isVisible());
+
+  // ── 4. In: Today with the banner; Members as support ──
   await enter(sup, A, await mint(A));
   await sup.getByText(BANNER).waitFor();
   check('Enter lands on the desk’s Today', new URL(sup.url()).pathname === '/admin/', sup.url());
   check('the address has no #t after', !sup.url().includes('#t'), sup.url());
   const me = await api(sup, A, '/auth/me');
-  check('signed in as base.win support, a manager, for two hours', me.json?.user?.name === 'base.win support' && me.json?.role === 'manager' && Boolean(me.json?.operator?.until), JSON.stringify(me.json?.operator));
+  check('signed in as base.win support, a manager, until the visit ends', me.json?.user?.name === 'base.win support' && me.json?.role === 'manager' && Boolean(me.json?.operator?.until), JSON.stringify(me.json?.operator));
   check('the banner is a status line with Sign out', (await sup.locator('.op-banner[role="status"]').count()) === 1 && await sup.locator('.op-banner').getByRole('button', { name: 'Sign out' }).isVisible());
-
-  // ── 3. Settings → Members: the chip, the switch disabled ──
   await sup.goto(`${A}/admin/settings`);
   await sup.locator('.op-chip').first().waitFor();
   check('Members: the base.win support chip', await sup.locator('.ot-item', { hasText: 'base.win support' }).locator('.op-chip').isVisible());
-  check('Members: the row says removing doesn’t stop it', await sup.getByText('Removing doesn’t stop base.win: turn off ‘base.win may sign in here’ below.').isVisible());
-  const sw = sup.getByLabel('base.win may sign in here');
-  await sw.waitFor();
-  check('as support, the switch is disabled with its line', await sw.isDisabled() && await sup.getByText('Only the campaign’s own managers change this.').isVisible());
+  check('Members: the row says removing doesn’t stop it', await sup.getByText('Removing doesn’t stop base.win: each visit needs a manager’s approval below.').isVisible());
+  await sup.getByText('Only the campaign’s own managers approve or end visits.').waitFor();
+  check('as support: nothing to approve or end', (await sup.locator(OP_SEC).getByRole('button').count()) === 0);
   check('support gets no Password link', (await sup.getByRole('button', { name: 'Password link' }).count()) === 0);
+  const refusedInvite = await api(sup, A, '/actions/member.invite', { email: 'someone@example.org', role: 'manager' });
+  check('on a visit: an invite is refused', refusedInvite.status === 403, JSON.stringify(refusedInvite.json));
   await shot(sup, 'members-as-support-desktop');
 
-  // ── 4. Sign out from the banner ──
+  // ── 5. Sign out from the banner ──
   await sup.locator('.op-banner').getByRole('button', { name: 'Sign out' }).click();
   await sup.waitForURL((u) => u.pathname === '/admin/login', { timeout: 8000 });
   check('Sign out from the banner → Sign in', true);
 
-  // ── 5. The manager turns the switch off: the open visit ends ──
+  // ── 6. In again; the manager ends the visit ──
   await enter(sup, A, await mint(A));
   await sup.getByText(BANNER).waitFor();
   await mgr.goto(`${A}/admin/settings`);
-  const mgrSw = mgr.getByLabel('base.win may sign in here');
-  await mgrSw.waitFor();
-  check('as the manager, the switch is on and can be changed', await mgrSw.isChecked() && !(await mgrSw.isDisabled()));
-  check('its helper lines', await mgr.getByText('Each visit shows on Today. Turning it off ends a visit in progress.').isVisible()
-    && await mgr.getByText('People base.win invited stay on the team.').isVisible());
-  await mgrSw.uncheck();
-  await mgr.locator(OP_SEC).getByText('Saved').waitFor();
-  check('off: "Saved"', !(await mgrSw.isChecked()));
-  await shot(mgr, 'members-switch-off-desktop');
+  await mgr.locator(OP_SEC).getByText('On now').waitFor();
+  check('Members: the visit is on, with its end', await mgr.locator(OP_SEC).getByText(/Ends by /).isVisible());
+  await mgr.locator(OP_SEC).getByRole('button', { name: 'End visit' }).click();
+  await mgr.locator(OP_SEC).getByText('Visit ended').waitFor();
+  check('End visit: "Ended"', await mgr.locator(OP_SEC).getByText(/Ended \w{3}/).first().isVisible());
+  await shot(mgr, 'members-ended-desktop');
   await sup.reload();
   await sup.waitForURL((u) => u.pathname === '/admin/login', { timeout: 8000 });
-  check('support’s open visit is signed out on its next request', true);
+  check('support’s visit is signed out on its next request', true);
   await enter(sup, A, await mint(A));
-  await sup.getByText('This campaign has turned off base.win sign-in. A manager can turn it on in Settings → Members.').waitFor();
-  check('a new token: "turned off", with another way to sign in', await sup.getByRole('link', { name: 'Sign in another way' }).isVisible());
-  check('the Enter page drops #t too', !sup.url().includes('#t'), sup.url());
-  await shot(sup, 'enter-off-desktop');
+  await sup.getByLabel('Why you need a visit').waitFor();
+  check('a new token: asked why again, and nothing opens', (await api(sup, A, '/auth/me')).status === 401);
 
-  // ── 6. On again; an invite lands on Members ──
-  await mgrSw.check();
-  await mgr.locator(OP_SEC).getByText('Saved').waitFor();
-  await enter(sup, A, await mint(A, { go: '/desk/settings/members', invite: { email: 'sam@example.org' } }));
-  await sup.waitForURL((u) => u.pathname === '/admin/settings/members', { timeout: 10000 });
-  await sup.getByTestId('join-url').waitFor();
-  check('an invite token lands on Members with the invite', await sup.getByText('Send sam@example.org this link').isVisible()
-    && (await sup.getByTestId('join-url').textContent()).includes('/join/'));
-  check('the invite is listed, as a manager', (await api(mgr, A, '/team')).json.invites.some((i) => i.email === 'sam@example.org' && i.role === 'manager'));
-  await shot(sup, 'members-invite-desktop');
-
-  // ── 7. Today and History ──
+  // ── 7. Approved again; Today and History ──
+  await askAndApprove(sup, OP, 'Check a knock');
+  await enter(sup, A, await mint(A));
+  await sup.getByText(BANNER).waitFor();
   const knock = await api(sup, A, '/actions/contact.log', { person_id: pat.json.person.id, channel: 'door', outcome: 'contacted', rating: '1' });
   check('support knocks on a door', knock.status === 200, JSON.stringify(knock.json));
   await mgr.goto(`${A}/admin/`);
@@ -232,11 +259,15 @@ try {
   check('History: "(via base.win)"', true);
   await shot(mgr, 'history-via-desktop');
 
-  // ── 8. B: its root works; its client path doesn't ──
+  // ── 8. B: a fresh server; setting it up, the first manager's invite ──
   const { ctx: bCtx, page: bp } = await newPage(DESKTOP, 'B');
-  await enter(bp, B, await mint(B));
-  await bp.getByText(BANNER).waitFor();
-  check('B at its own root: in, and its first entry made the campaign', new URL(bp.url()).pathname === '/admin/', bp.url());
+  await enter(bp, B, await mint(B, { go: '/desk/settings/members', invite: { email: 'sam@example.org' } }));
+  await bp.waitForURL((u) => u.pathname === '/admin/settings/members', { timeout: 10000 });
+  await bp.getByTestId('join-url').waitFor();
+  check('B at its own root: its first entry made the campaign and invites the first manager', await bp.getByText('Send sam@example.org this link').isVisible()
+    && (await bp.getByTestId('join-url').textContent()).includes('/join/'));
+  check('the invite is listed, as a manager', (await api(bp, B, '/team')).json.invites.some((i) => i.email === 'sam@example.org' && i.role === 'manager'));
+  await shot(bp, 'members-invite-desktop');
   await bCtx.close();
   const { ctx: b2Ctx, page: b2 } = await newPage(DESKTOP, 'B-path');
   await enter(b2, B, await mint(B), '/x/admin/enter');
@@ -254,6 +285,7 @@ try {
   await enter(vp, A, await mint(A, { op: OP2 }));
   await vp.getByText('An account with your email is on this team with its own password', { exact: false }).waitFor();
   check('a member account the campaign made with the operator’s email: refused, nothing opens', (await api(vp, A, '/auth/me')).status === 401);
+  await askAndApprove(vp, OP3, 'Show the map');
   await enter(vp, A, await mint(A, { op: OP3 }));
   await vp.getByText('You’re in as base.win support').first().waitFor();
   const op3Id = (await api(vp, A, '/auth/me')).json?.user?.id;
@@ -275,7 +307,7 @@ try {
     await shot(page, 'today-banner-phone');
     await phoneOk(page, 'Today with the banner');
     await page.goto(`${A}/admin/settings`);
-    await page.getByLabel('base.win may sign in here').waitFor();
+    await page.getByText('Only the campaign’s own managers approve or end visits.').waitFor();
     await page.locator(OP_SEC).scrollIntoViewIfNeeded();
     await shot(page, 'members-as-support-phone');
     await phoneOk(page, 'Members as support');
@@ -286,6 +318,10 @@ try {
     await page.goto(`${A}/admin/enter`);
     await page.getByText('Nothing to open here.').waitFor();
     check('no token: "Nothing to open here."', true);
+    await enter(page, A, await mint(A, { op: { id: '7b1f3c2e-0000-4000-8000-000000000004', email: 'support-four@example.org' } }));
+    await page.getByLabel('Why you need a visit').waitFor();
+    await shot(page, 'enter-ask-phone');
+    await phoneOk(page, 'Enter, asking why');
     await ctx.close();
   }
   {
@@ -297,10 +333,10 @@ try {
     await shot(page, 'today-visits-phone');
     await phoneOk(page, 'Today’s line');
     await page.goto(`${A}/admin/settings`);
-    await page.getByLabel('base.win may sign in here').waitFor();
+    await page.getByLabel('A visit lasts').waitFor();
     await page.locator(OP_SEC).scrollIntoViewIfNeeded();
     await shot(page, 'members-manager-phone');
-    await phoneOk(page, 'Members, the switch');
+    await phoneOk(page, 'Members, the visits');
     await ctx.close();
   }
   {

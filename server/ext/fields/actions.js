@@ -30,6 +30,7 @@ import {
 import { splits } from '@base-win/shared/fieldlists';
 import { addStandardFields, convertingRefusal } from './people.js';
 import { convertActions } from './convert.js';
+import { NOT_ON_VISIT, onVisit } from '../operator/visits.js';
 
 const MANAGERS = ['manager'];
 const DESK = ['manager', 'treasurer', 'staff'];
@@ -74,6 +75,8 @@ const loadField = async (tx, ctx, id) => {
     'select * from person_fields where id = $1 and workspace_id = $2 for update', [id, ctx.workspaceId],
   )).rows[0];
   if (!f) throw httpError(404, 'field not found');
+  // A Private field's settings are the campaign's own managers' (ext/operator/visits.js).
+  if (f.sensitive && onVisit(ctx)) throw httpError(403, NOT_ON_VISIT);
   return f;
 };
 const liveField = async (tx, ctx, id) => {
@@ -161,6 +164,8 @@ export const actions = {
     }),
     handler: async (tx, ctx, input, emit) => {
       const cur = await liveField(tx, ctx, input.id);
+      // Nor is making a field Private, or open, support's on a visit.
+      if (onVisit(ctx) && input.sensitive !== undefined && input.sensitive !== !!cur.sensitive) throw httpError(403, NOT_ON_VISIT);
       if (cur.converting) throw httpError(409, convertingRefusal(cur.name));
       const name = input.name !== undefined ? cleanName(input.name) : cur.name;
       if (nameKey(name) !== nameKey(cur.name)) await checkName(tx, ctx, name, cur.id);
@@ -328,6 +333,8 @@ export const actions = {
         // website's, their own consent link, a paper membership form) writes
         // what they gave: ctx.form, set by those callers only.
         if (f.sensitive && !ctx.form && !DESK.includes(ctx.role)) throw httpError(403, `Only the office records ${f.name}`);
+        // Nor base.win support on a visit, which never sees it (ext/operator/visits.js).
+        if (f.sensitive && ctx.entry?.visit) throw httpError(403, `Only the office records ${f.name}`);
         if (f.converting) throw httpError(409, convertingRefusal(f.name));
         const p = parseValue(f, value);
         if (p.error) throw httpError(400, valueError(f, p.error));

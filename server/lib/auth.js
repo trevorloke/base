@@ -6,6 +6,7 @@ import { permsOf } from './perms.js';
 import { requiredFor } from './twostep.js';
 import { parseKeys } from './entry.js';
 import { onDemo } from './demo.js';
+import { hasOwnManager } from '../ext/operator/visits.js';
 import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 
@@ -45,9 +46,9 @@ const SESSION_DAYS = 30;
 export const createSession = async (db, userId, workspaceId, { scope = null, via = null, expiresAt = null, entry = null } = {}) => {
   const token = randomBytes(32).toString('hex');
   await db.query(
-    `insert into sessions (token_hash, user_id, workspace_id, expires_at, scope, via, entry, entry_kid)
-     values ($1, $2, $3, least(now() + interval '${SESSION_DAYS} days', coalesce($4::timestamptz, 'infinity')), $5, $6, $7, $8)`,
-    [hashToken(token), userId, workspaceId, expiresAt, scope, via, entry?.nonce || null, entry?.kid || null],
+    `insert into sessions (token_hash, user_id, workspace_id, expires_at, scope, via, entry, entry_kid, visit_id)
+     values ($1, $2, $3, least(now() + interval '${SESSION_DAYS} days', coalesce($4::timestamptz, 'infinity')), $5, $6, $7, $8, $9)`,
+    [hashToken(token), userId, workspaceId, expiresAt, scope, via, entry?.nonce || null, entry?.kid || null, entry?.visit || null],
   );
   return token;
 };
@@ -89,7 +90,9 @@ export const loadContext = async (db, token) => {
     `select u.id as user_id, u.email, u.name as user_name, m.role, m.permissions,
             w.id as workspace_id, w.name as ws_name, w.slug as ws_slug, w.candidate, w.jurisdiction, w.settings,
             t.on_since is not null as two_step_on, s.scope as session_scope,
-            s.entry, s.entry_kid, s.expires_at as session_ends,
+            s.entry, s.entry_kid, s.expires_at as session_ends, s.visit_id,
+            (s.visit_id is not null and exists (select 1 from support_visits sv where sv.id = s.visit_id
+               and sv.approved and sv.ended_at is null and sv.until > now())) as visit_on,
             c.id as cand_id, c.name as cand_name, c.office as cand_office, c.race as cand_race
      from sessions s
      join users u on u.id = s.user_id
@@ -104,11 +107,20 @@ export const loadContext = async (db, token) => {
   const r = rows[0];
   if (!r) return null;
   const settings = typeof r.settings === 'string' ? JSON.parse(r.settings) : (r.settings || {});
-  // base.win support's visit (ext/operator): over the moment the campaign
-  // turns base.win sign-in off (never on the demo), or the control centre's
-  // key that opened it is no longer held here.
-  if (r.entry && ((settings.operatorEntry === false && !onDemo())
-    || !parseKeys().some((k) => k.kid === r.entry_kid))) return null;
+  // base.win support (ext/operator/visits.js): a visit is over when a
+  // manager ends it or its hours are up, or the control centre's key that
+  // opened it is no longer held here. A sign-in with no visit (setting up a
+  // campaign, the demo) is over once the campaign has a manager of its own
+  // — a sign-in from before visits needed a yes ends that way too. An ended
+  // sign-in is removed.
+  if (r.entry) {
+    const over = !parseKeys().some((k) => k.kid === r.entry_kid)
+      || (r.visit_id ? !r.visit_on : (!onDemo() && await hasOwnManager(db, r.workspace_id)));
+    if (over) {
+      await db.query('delete from sessions where token_hash = $1', [hashToken(token)]);
+      return null;
+    }
+  }
   const own = typeof r.permissions === 'string' ? JSON.parse(r.permissions) : (r.permissions || {});
   // A candidate's seat (ext/candidates): only ever on a volunteer — any
   // other role is the desk, never a candidate. Their grants and denies are
@@ -133,7 +145,7 @@ export const loadContext = async (db, token) => {
     twoStep: { on: Boolean(r.two_step_on), required, mustSetUp: required && !r.two_step_on && !r.entry },
     // In as base.win support: the visit's nonce (every event it writes
     // carries it) and when it ends. null for everyone else.
-    entry: r.entry ? { nonce: r.entry, until: new Date(r.session_ends).toISOString() } : null,
+    entry: r.entry ? { nonce: r.entry, until: new Date(r.session_ends).toISOString(), visit: r.visit_id || null } : null,
     perms,
     workspaceId: r.workspace_id,
     workspace: {
