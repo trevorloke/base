@@ -63,6 +63,21 @@ or people — and ends with the campaign's name, the site's address and the
 authorization line when one is set (`server/ext/site/calendar.js`). The
 app's own calendar links (`/cal/…`) never answer on a site's domain.
 
+With Events on (`workspaces.settings.gatherings`) and an event published,
+the main site also serves (`server/ext/site/eventpages.js`, drawn by
+`shared/site/components/event.js`): `/events/<slug>` (the event's page and
+its booking form, JSON-LD `Event`) and `/events/<slug>/tickets` (the same
+page), `/events/<slug>.ics`, `/t/<order code>` (the booking's places: each
+place's QR and short code, name a guest, "Can't come?"; POST renames or
+cancels and answers 303) and `/k/<place code>` (one place). `/t` and `/k`
+send `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and
+`X-Robots-Tag: noindex`. Each calls through to what was there before
+(the 404, or the old-path redirect) while Events are off, the slug is not a
+published event's, or the site is a microsite. The booking form posts
+`POST /api/forms/tickets` (`gathering_id`, `qty_<type id>`, `first_name`,
+`email`, `needs`), kept as an `rsvp` site action. Guest-facing words say
+"places", never "tickets", while paid tickets are held.
+
 ### On its own domain (`BASE_SITE_DOMAIN`)
 
 When the campaign's own domain moves onto base.win (imaginesurrey.ca, from

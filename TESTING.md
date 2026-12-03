@@ -2122,6 +2122,32 @@ warning, shows a banner on the manager's Today, and reports
 newer Node 22 image (the Dockerfile uses `node:22-alpine`, which pulls the
 latest).
 
+### Events and tickets
+
+Off until a manager turns it on (Team → Settings → Events). Then, on a
+phone where you can:
+
+1. Events → a new event (a town hall is quickest), give it an address under
+   *Its address*, *List it on the website's events*, then *Open its page on
+   the website*. The page shows when and where and a booking form.
+2. Book two places with your own email. The page says *You’re booked*; the
+   email has a link to your places, each place's QR code and 6-character
+   code, and a calendar file. Open the link: both QR codes, *Name this
+   guest*, *This one can’t come*. Each *Open this place* page shows one code.
+3. On the event's desk page press *Open the door* (on a phone). Type one
+   code: *Checked in*. Type it again: *already in*. Turn on flight mode and
+   type the other: *Kept on this phone*. Turn flight mode off: the count on
+   the desk page goes up by one, not two.
+4. *Scan a code* and hold the second phone's QR in the square (where the
+   browser has no camera access it says to type the code). *Someone without
+   a place* adds a walk-in and checks them in.
+5. A house party: its address is not on the website's page until someone
+   has booked (it is on their places page and email).
+
+Browser: `e2e-events.mjs` (the desk, RSVPs) and `e2e-events-door.mjs` (the
+page, the email, the door on a phone, offline). Staging's and the demo's
+sample have a made-up gala and a town hall under way.
+
 ---
 
 ## 4 · Known limits in this build

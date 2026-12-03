@@ -115,16 +115,15 @@ BC campaign will need in 2030.
   and messages with a named reviewer; walk and call lists matched to
   volunteers' languages.
 - **Events and attendance.** Started, off until a manager turns it on.
-  Event pages are coming; free RSVPs and the guest list for now: an event
-  shift (gala, fundraiser, town hall, rally, house party and more) takes
-  RSVPs from the website with guests and needs, tables, the room counted
-  once, the guest list and its download, a reminder the evening before, and
-  calling it off with everyone told. Next, in order: the event's own page on
-  the website, a confirmation email, check-in at the door (offline too) and
+  Free events run end to end: an event shift (gala, fundraiser, town hall,
+  rally, house party and more) gets its own page on the website with a
+  booking form, a confirmation email with each place's QR code, guests and
+  needs, tables, the room counted once, the guest list, a reminder the
+  evening before, check-in at the door on a phone (camera, typed code or
+  name; offline too) and calling it off with everyone told. Next, in order:
   a tile on the base.win front page; then paid tickets, built off until the
-  financial agent signs off (as the shop); then supporter-hosted events, QR
-  scanning, and attendance feeding ladders. Only then does a gala run end to
-  end in base.win.
+  financial agent signs off (as the shop); then supporter-hosted events and
+  attendance feeding ladders.
 - **Between elections.** Write-to-council letters and batched petition
   deliveries; election cycles (2026 ratings carried into 2030 filters).
 - **Supporter portal.** My actions, my referrals, renew my membership.

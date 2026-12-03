@@ -906,14 +906,13 @@ than a week after they came off is refused. Contacts are door, phone, text or
 |---|---|---|
 | **Ecanvasser** | map canvass, door cards, household grouping, ratings, no-answer outcomes, signs at the door, place-on-map, call/text lists, turf cutting & assignment, walk lists, survey builder (door and calls), custom person fields, offline field mode, offline desk (each sign-in's last copy of every screen, money and donor lists in the tab only; ratings, notes and tags queued; one outbox across tabs) | — |
 | **Action Builder** | assessments (= the rating scale, its words and Voting-for list edited per campaign), tags, roles, relational notes, relationship graph (My people, Knows with a nudge, Most connected, brought in by), event-logged every touch | — |
-| **Action Network** | newsletter list + unsubscribe, press list + releases, email blasts and texts to lists, ladders of engagement, A/B subject lines with open/click tracking; the website's own forms, RSVPs (to a public shift, or to an event with guests) and online donations | an event's own page on the website, a confirmation email, check-in at the door, paid tickets (coming) |
+| **Action Network** | newsletter list + unsubscribe, press list + releases, email blasts and texts to lists, ladders of engagement, A/B subject lines with open/click tracking; the website's own forms, RSVPs (to a public shift, or to an event with guests) and online donations; an event's own page with its booking form, the confirmation email with each place's QR code, check-in at the door | paid tickets (coming) |
 
 ## Events
 
 Started, and off until a manager turns it on (Team → Settings → Events).
-For now: free RSVPs and the guest list. Event pages of their own on the
-website, a confirmation email, check-in at the door and paid tickets are
-coming; until they are here, a gala can't be run end to end in base.win.
+Free events run from the website to the door; paid tickets are a later
+part, held behind a second switch until the financial agent signs off.
 
 What is here (`server/ext/gatherings`): an event — a gala, a fundraiser, a
 town hall, a house party — is an event shift with event settings; its time,
@@ -930,7 +929,24 @@ and cancels the event (a manager's: everyone going is told). It is listed
 with the website's other events; a house party's address is left off the
 website and its calendars. Guests get the evening-before email once each.
 Dietary and access needs are cleared a set number of days after the event.
-Paid tickets are a later part, off until the financial agent signs off.
+
+On the website, a published event has a page of its own
+(`<site>/events/<its address>`, `server/ext/site/eventpages.js`): when and
+where, the places left, add to calendar, and a booking form that works with
+no JavaScript. Each booking gets an email with a link to its places
+(`/t/<code>`): each place's QR code and 6-character code, name a guest,
+"Can't come?". Each place also has a page of its own (`/k/<code>`) to send a
+guest. The codes are kept only hashed; those pages are never cached or
+indexed. A house party's address and an online event's link show only to
+people with a place.
+
+At the door (`/door/<event>`, on a phone, for the desk and for volunteers on
+the event's crew shifts that day): scan a QR with the camera, type the
+6-character code, or find a name. It works with no signal: the guest list is
+kept on the phone, check-ins wait on it and land once when signal is back,
+and a place that can't be used says "See the desk". Someone without a place
+is added and checked in (with no signal, noted for the desk). The event's
+page on the desk shows the live count, by kind of place.
 
 ## Calendars
 
