@@ -26,7 +26,10 @@ mountAuthorized(api);
 // Everything under /site: the Website area's, or refused — whatever the role.
 // The Languages screen's reads are Website translations' (language-reads.js).
 const WORDS_PATH = /\/site\/languages(\/|$)/;
+// Website numbers answer for their own area (ext/insights/api.js).
+const NUMBERS_PATH = /\/site\/insights(\/|$)/;
 api.use('/site/*', async (c, next) => {
+  if (NUMBERS_PATH.test(c.req.path)) return next();
   const areas = areasFor(c.get('ctx'));
   if (WORDS_PATH.test(c.req.path) ? !areas.includes('site_words') : !areas.includes('site')) return c.json({ error: 'the Website is for managers — ask one under Admin → Permissions' }, 403);
   await next();

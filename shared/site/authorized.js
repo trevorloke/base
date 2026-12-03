@@ -184,12 +184,12 @@ export const CHANNELS = Object.freeze({
     senders: ['server/ext/receipts/core.js', 'server/ext/receipts/engine.js', 'server/ext/payments/refunds.js', 'server/ext/receipts/public.js'],
   }),
   account: row({
-    what: 'Invites, passwords, two-step sign-in, a base.win support visit starting, the calendar-feed link, replies about a letter, the election-day sign-in page',
+    what: 'Invites, passwords, two-step sign-in, a base.win support visit starting, the calendar-feed link, replies about a letter, the election-day sign-in page, the managers’ Monday website numbers',
     kind: 'internal', include: 'never', form: null,
     senders: [
       'server/actions/field.js', 'server/ext/candidates/actions.js', 'server/ext/passwords/reset.js',
       'server/ext/twostep/locked.js', 'server/ext/calendar/index.js', 'server/ext/letters/actions.js',
-      'server/ext/voted/signin.js', 'server/ext/operator/visits.js',
+      'server/ext/voted/signin.js', 'server/ext/operator/visits.js', 'server/ext/insights/jobs.js',
     ],
   }),
   'link-unknown': row({

@@ -53,6 +53,8 @@ export { readSiteAsset, siteAssetFile, islandsBuilt, assetUrl } from './assets.j
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 const KINDS = new Set(['page', 'post', 'campaign', 'event', 'notFound']);
+// The cookie choice's words (shared/site/ui-words.js tags.*).
+const TAG_WORDS = ['label', 'banner', 'accept', 'decline', 'change'];
 
 // Where the island script comes from: ctx.islands as a path or URL, true for
 // the built file under the assets path, false for none; left out, the built
@@ -132,6 +134,17 @@ export function renderSite({ kind = 'page', site, page: rawPage, post, campaign,
   const wa = live
     ? `<script type="application/json" id="wa-rc">${jsonForScript({ ...waInputs({ kind: k, site, page, data, ctx }), ...previewExtras() })}</script>${previewBuilt() ? `<script type="module" src="${esc(assetUrl(rc.loc.assets, 'site-preview.js'))}"></script>` : ''}`
     : '';
+  // Website numbers (ext/insights): the campaign's own analytics tags, as
+  // data the cookie choice reads (shared/site/tags.js: nothing of theirs
+  // loads before a yes), and the flag that lets a form say it was started.
+  // Neither on a draft's preview.
+  const tags = !ctx?.preview && ctx?.tags && typeof ctx.tags === 'object'
+    ? `<script type="application/json" id="site-tags">${jsonForScript({
+      ids: { ga4: str(ctx.tags.ga4), gtm: str(ctx.tags.gtm), meta_pixel: str(ctx.tags.meta_pixel) },
+      words: Object.fromEntries(TAG_WORDS.map((k) => [k, rc.w(`tags.${k}`)])),
+    })}</script><script src="${esc(`${rc.loc.assets}tags.js`)}" defer></script>`
+    : '';
+  const counted = !ctx?.preview && ctx?.insights === true;
   const meta = (name, content) => (content ? `<meta name="${name}" content="${esc(content)}">` : '');
   const prop = (name, content) => (content ? `<meta property="${name}" content="${esc(content)}">` : '');
   const ogTitle = head.title.replace(/ · [^·]*$/, '') || head.title;
@@ -143,7 +156,7 @@ export function renderSite({ kind = 'page', site, page: rawPage, post, campaign,
   const html = '<!doctype html>'
     // data-scale: a modern theme's heading sizes (site.css); a classic
     // page's markup is as it always was.
-    + `<html lang="${esc(rc.lang)}"${edit ? ' data-wa-edit=""' : ''}${t.scale === 'modern' ? ' data-scale="modern"' : ''} data-skin="${esc(t.skin)}" data-heading="${esc(t.fonts.heading)}" data-body="${esc(t.fonts.body)}">`
+    + `<html lang="${esc(rc.lang)}"${edit ? ' data-wa-edit=""' : ''}${counted ? ' data-insights=""' : ''}${t.scale === 'modern' ? ' data-scale="modern"' : ''} data-skin="${esc(t.skin)}" data-heading="${esc(t.fonts.heading)}" data-body="${esc(t.fonts.body)}">`
     + '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
     + `<title>${esc(head.title)}</title>`
     // The voter guide in another website's frame: its links open in the
@@ -170,7 +183,7 @@ export function renderSite({ kind = 'page', site, page: rawPage, post, campaign,
     + `<script type="application/ld+json">${jsonForScript(head.organization)}</script>`
     + (head.eventLd ? `<script type="application/ld+json">${jsonForScript(head.eventLd)}</script>` : '')
     + '</head>'
-    + `<body>${body}${script ? `<script type="module" src="${esc(script)}"></script>` : ''}${wa}</body></html>`;
+    + `<body>${body}${script ? `<script type="module" src="${esc(script)}"></script>` : ''}${tags}${wa}</body></html>`;
   return { status: k === 'notFound' ? 404 : 200, html };
 }
 

@@ -834,6 +834,83 @@ Google font the campaign added, `g:<slug>`.
   heading face may be an added font (`brand.save` keeps its files' hashes,
   `headingFace`).
 
+## Visits and conversions (`server/ext/insights`, Website numbers)
+
+Off for every campaign until a manager turns it on (`workspace.insights`,
+`settings.insights` on the workspace); off, nothing below happens and every
+page is drawn as before. On:
+
+- **A page view is counted on the server** as `draw()` sends it, so a page
+  with no form still loads no JavaScript. Only a GET with a 200 of a page,
+  post, petition or event page that a person opened. Never: a draft's
+  preview, `/t/…`, `/k/…`, `/r/…`, `/h/…`, `/preferences`, `/unsubscribe`,
+  a framed page (the voter guide's embed), a 404, a prefetch or anything a
+  page loaded (`Sec-Fetch-Mode`/`-Dest`), a request with `DNT: 1` or
+  `Sec-GPC: 1`, a bot, staging or the demo.
+- **A visitor** is the first view of the day from one mark: sha256 of the
+  campaign's salt for that day, the address and the browser, made in
+  memory. The marks seen today (`site_visit_seen`) and the salts
+  (`site_visit_salts`) are deleted once older than yesterday
+  (`site.insights.daily`), and never exported. Over a week, visitors are
+  the sum of each day's.
+- **Kept** (`site_stats_daily`, 25 months): per website and day, views and
+  visitors of each page (its path under the site's root, the language's
+  prefix in front, never a query), the referring site's host, `?source` or
+  `utm_source`, `utm_medium`, `utm_campaign`, phone/tablet/desktop, the
+  browser's first language, a country only where the host in front says
+  it (`CF-IPCountry`), and forms started. Never an address, a browser, a
+  mark or a person. Counts gather in memory and are added every 60 s and
+  at shutdown.
+- **A form started**: the island's one beacon, `POST {root}/api/v`
+  `{ e: 'start', page_id, module_id, kind }` (text/plain, 204 always), at the
+  first focus in a form, only on a page drawn with `<html data-insights>`.
+- **Conversions** are read where they already are: `site_actions` (by kind,
+  page, form and source), `stripe_checkouts` paid or active (amounts only
+  for the Donations area) and `ticket_orders` from the website.
+- **The website hosted apart**: `/site-assets/insights.js` and `POST
+  /insights/v1/visit` (INTEGRATIONS.md), counted as site `ext`. What its
+  script reports as sent there is shown apart, as reported by that
+  website (`totals.reported`): never in forms sent, never as money (no
+  amount is kept), at most 5 a minute and 50 a day from one address.
+- **The campaign's own tags** (`site_settings.insights`: `ga4`, `gtm`,
+  `meta_pixel`): the page carries the ids as data (`<script
+  type="application/json" id="site-tags">`) and `/site-assets/tags.js`, which
+  shows the cookie choice (Accept and No thanks, alike) and loads nothing of
+  Google's or Meta's before Accept. "Cookie choices" at the foot of the page
+  asks again; a no after a yes clears their cookies. Do Not Track or Global
+  Privacy Control is a no with no choice shown. While an id is set, the
+  page's Content Security Policy adds `https://www.googletagmanager.com`
+  (script, connect, img) and `https://*.google-analytics.com`,
+  `https://*.analytics.google.com` (connect, img) for Google, and
+  `https://connect.facebook.net`, `https://www.facebook.com` for Meta —
+  nothing else, so a Tag Manager container's tags for any other company are
+  blocked. Only on a campaign's own domain (`SITE_HOSTS`, a saved domain,
+  `BASE_SITE_DOMAIN`, a website's own): never on the app's own address
+  (`/site/…`, `/site/sites/<key>/…`), a preview, a page that is one
+  person's, a framed page or a plain page of the site's own. The campaign's privacy page should
+  name the service before an id is added.
+- **Who reads it**: `GET /api/site/insights`, the Website numbers area
+  (`site_stats`: managers and staff by default, Website's grant brings it,
+  shown only while on); amounts with Donations. The Monday email to
+  managers (`site.insights.weekly`) is off unless a manager turns it on.
+- **The desk's screen**: Website → Numbers (`/website/insights`,
+  `web/src/pages/WebsiteInsights.jsx`; its words in
+  `shared/i18n/en/website.js`). Off, it says what it is and gives a manager
+  the switch. On: one filter row (7, 30 or 90 days, or two dates; the
+  website when there are several), tiles against the period of the same
+  length just before (in words with an arrow), the daily chart (one axis,
+  this period a solid line and the period before a dashed one, a tooltip by
+  pointer or keyboard, a table instead), top pages, sources, what people
+  sent, the funnel per form, devices and languages, and Settings for
+  whoever has Website (the switch, the script line and its addresses, the
+  tag ids with the banner explained, the Monday email). Staff with only
+  Website numbers get a "Website numbers" tab straight to it. Today shows
+  one line under Coming up ("Website · 1,240 visitors this week").
+- **The sample campaign** (staging and the demo server only) has it on with
+  made-up numbers for the last 90 days (`server/ext/insights/sample.js`),
+  the missing days filled every hour with its shifts. A sample server
+  counts no real visit.
+
 ## Settings (`site_settings`, `server/ext/site/shape.js`)
 
 What each section holds (the renderer gets them as `site.*`; every `href`
