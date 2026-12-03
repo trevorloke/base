@@ -2,7 +2,8 @@
 // where three things hold (server/lib/demoguard.js demoOn):
 //   1. BASE_ENV is exactly "demo" and DEMO_SANDBOXES is "on";
 //   2. the database is the demo's own: it carries the demo's mark, written
-//      only on a database that held no campaign;
+//      only on a database that held no campaign, or only the demo's shared
+//      sample (demo-switch.test.js);
 //   3. no setting that sends or connects to the outside is set.
 // With 1 and without 2 or 3 the server refuses to start, in one line.
 // Without DEMO_SANDBOXES the demo is the one shared sample, as before
@@ -130,7 +131,7 @@ test('each refused setting stops the start, in one line that names it and never 
 });
 
 test('a database that holds a campaign is never the demo’s: the start is refused and nothing is written', async () => {
-  // A client's database, or the demo's own while it still holds the one shared sample.
+  // A client's database: a campaign that is not the demo's shared sample (demo-switch.test.js).
   process.env.BASE_ENV = 'production';
   await signUp();
   asDemo();

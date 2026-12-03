@@ -23,6 +23,7 @@ import { bigDoors } from './demo/off.js';
 import { demoPrivate } from './demo/private.js';
 import { demoSchema } from './demo/schema.js';
 import { startSweep } from './demo/sweep.js';
+import { retireSharedSample } from './demo/retire.js';
 import { count as countDemo } from './demo/sandbox.js';
 import apiRoutes from './routes/api.js';
 import publicRoutes from './routes/public.js';
@@ -269,6 +270,10 @@ if (isMain) {
     // kept ready ahead of visitors (demo/sweep.js). Neither runs anywhere else.
     const demoDb = await getDb();
     await demoSchema(demoDb);
+    // Switched on from the demo as it was: the one shared sample it showed
+    // goes first, before any visitor's sample is made (demo/retire.js). If
+    // this fails the sweep deletes it.
+    await retireSharedSample(demoDb).catch((e) => console.error(`demo: deleting the shared sample failed: ${String(e?.message || e).split('\n')[0].slice(0, 200)}`));
     startSweep(demoDb);
     // Each call to the outside that the lock refused is one more in the day's
     // counts: how many, never where to.
