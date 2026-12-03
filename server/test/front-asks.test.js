@@ -13,7 +13,8 @@
 //   · no payment company named: the campaign's own payment processor account;
 //   · four more tiles under What you can do: Training, Media relations,
 //     Email and newsletters, Signs, each with a drawing; later (b15) an
-//     Events and tickets tile, a whole row of its own;
+//     Events and tickets tile, a whole row of its own; then (Dec 3, 2026)
+//     a Calendar, Drive and other integrations tile beside it;
 //   · security wording, not "never pooled"; the block named Private and
 //     secure by design;
 //   · How you start: Book a call is the booking link, and the third step is
@@ -69,11 +70,11 @@ test('security wording, not "pooled"; the block is Private and secure by design'
   assert.match(page, /<li class="opt"><a href="#data">Security<\/a><\/li>/);
 });
 
-test('What you can do: eleven tiles, the new ones each with a line and a drawing, laid out evenly', () => {
+test('What you can do: twelve tiles, the new ones each with a line and a drawing, laid out evenly', () => {
   const can = section('can');
   const tiles = [...can.matchAll(/<li class="tile (t\d+)">([\s\S]*?)<\/li>/g)].map((m) => ({ t: m[1], h: text(/<h3>([\s\S]*?)<\/h3>/.exec(m[2])?.[1] ?? '').replace(/\s*$/, ''), p: text(/<p>([\s\S]*?)<\/p>/.exec(m[2])?.[1] ?? ''), art: /<svg class="art"[^>]*aria-hidden="true"/.test(m[2]) }));
-  assert.deepEqual(tiles.map((x) => x.t), ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 't10', 't11']);
-  assert.deepEqual(tiles.slice(6).map((x) => x.h), ['Training', 'Media relations', 'Email and newsletters', 'Signs', 'Events and tickets']);
+  assert.deepEqual(tiles.map((x) => x.t), ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 't10', 't11', 't12']);
+  assert.deepEqual(tiles.slice(6).map((x) => x.h), ['Training', 'Media relations', 'Email and newsletters', 'Signs', 'Events and tickets', 'Calendar, Drive and other integrations']);
   // Each line only what base.win does today (server/ext/learn, media,
   // letters, abtests; the signs table and sign.place; server/ext/gatherings:
   // ticket kinds with seats_per for tables and sponsorships, a town hall's
@@ -86,24 +87,35 @@ test('What you can do: eleven tiles, the new ones each with a line and a drawing
     'Write a newsletter, test two subject lines and see who opened and clicked.',
     'Take sign requests at the door and track each sign from requested to installed.',
     'Run galas and fundraisers with tickets and sponsor tables, or let people RSVP to a town hall. Seat your guests, scan tickets at the door from a phone, and send reminders and a thank-you after. Paid tickets stay off until your financial agent has OK\'d them.',
+    // Only what a campaign can turn on today: calendar links any calendar
+    // app reads (server/ext/calendar, the group calendar's items in them:
+    // server/ext/groupcal) and Shifts in Google Calendar (server/ext/gcal);
+    // Sign in with Google (server/ext/google); one-to-one Gmail
+    // (server/ext/gmail); Drive attachments and Send to Google Sheets
+    // (server/ext/drive); the website key's POST /in/v1/people. Gmail, Drive,
+    // Sheets and Google Calendar are each off until a manager turns them on.
+    // Services built but not yet run against a real account are left out.
+    'Shifts and the campaign calendar show up in Google, Outlook or Apple Calendar. Sign in with Google, email one person from your own Gmail, attach files from Google Drive and send lists to Google Sheets. Take sign-ups from any website or form service. Each Google connection stays off until a manager turns it on.',
   ]);
   // Paid tickets are described, never promised as lawful: no law named, no compliance claimed.
   assert.doesNotMatch(tiles[10].p, /\b(?:complian|legal|law|LECFA|Election Act|CASL)/i);
   assert.ok(tiles.every((x) => x.art), 'a drawing on every tile, kept from screen readers');
   // On a wide screen, six columns: each row adds up to six (4+2, 2+4, 3+3, 2+4, 4+2),
-  // then Events across the whole row.
+  // then Events and the integrations tile, 3+3.
   const css = /<style>([\s\S]*?)<\/style>/.exec(page)[1];
   const span = {};
   for (const [, sel, n] of css.matchAll(/([.\w,]+)\{grid-column:span (\d)\}/g)) for (const c of sel.split(',')) span[c.slice(1)] = Number(n);
-  assert.match(css, /@media \(min-width:680px\)\{\.bento\{grid-template-columns:repeat\(2,1fr\)\}\.t11\{grid-column:1\/-1\}\}/);
-  span.t11 = 6;
+  assert.match(css, /@media \(min-width:680px\)\{\.bento\{grid-template-columns:repeat\(2,1fr\)\}\}/);
+  assert.equal(span.t11, 3);
+  assert.equal(span.t12, 3);
   const rows = [];
   let row = 0;
   for (const { t } of tiles) { row += span[t]; if (row === 6) { rows.push(6); row = 0; } }
   assert.equal(row, 0, `the last row is full (${JSON.stringify(span)})`);
   assert.equal(rows.length, 6);
-  // Two columns in the middle: ten tiles in five even rows, then Events across both.
-  assert.equal((tiles.length - 1) % 2, 0);
+  // Two columns in the middle: twelve tiles in six even rows, none spanning both.
+  assert.equal(tiles.length % 2, 0);
+  assert.doesNotMatch(css, /\.t1[12]\{grid-column:1\/-1\}/);
 });
 
 // ── Why base.win, second round of front-3: the owner asked for it to be "a

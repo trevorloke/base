@@ -256,7 +256,9 @@ test('the checkmarks are named for what they are: some are promises, not facts a
 // the page's script fetches it. The Events tile and its drawing (b15) fit under
 // the same 84 KB: the page is about 83 KB. Raised to 88 KB (a 4 KB raise) when
 // Why base.win's cards were folded to save room (Dec 3, 2026): the page was
-// then 4 bytes under 84 KB, and folding nine cards adds under 1 KB.
+// then 4 bytes under 84 KB, and folding nine cards adds under 1 KB. The
+// Calendar, Drive and other integrations tile and its drawing (Dec 3, 2026)
+// fit under the same 88 KB: the page is about 87 KB.
 test('the page stays light: the whole of it under 88 KB', () => {
   assert.ok(Buffer.byteLength(page) < 88 * 1024, `${Buffer.byteLength(page)} bytes`);
 });
