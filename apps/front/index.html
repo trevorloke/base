@@ -272,7 +272,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 .leaf{flex:none;width:40px;height:40px;padding:6px;background:#fff;border:2px solid var(--paper);border-radius:50%}
 @media (prefers-color-scheme:dark){footer{background:#0c0a1c;border-top-color:var(--edge)}}
 
-/* the cookie choice: Google's ad tag only after a yes */
+/* the cookie choice: Google's cookies only after a yes */
 .cookies{--edge:var(--ink);position:fixed;z-index:40;left:16px;bottom:16px;width:min(440px,calc(100% - 32px));background:var(--card);color:var(--ink);border:var(--line) solid var(--edge);border-radius:var(--r);box-shadow:var(--drop);padding:18px 20px}
 .cookies p{font-size:17px;line-height:1.4}
 .cookies .acts{gap:12px;margin-top:14px}
@@ -657,7 +657,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
       <details><summary>Can volunteers use it without training?</summary><p>Yes. Volunteers get a simple app with a few tabs, and the script for each door or call is right on screen. When you do want to train them, courses are built in.</p></details>
       <details><summary>Can I connect the tools I already use?</summary><p>Yes. base.win connects to Gmail, Google Calendar, Google Drive and Sheets, and to a popular email list service and a calling service. It can also send people to other tools by web address and take new sign-ups from a website or form service. Ask us about the tools you use.</p></details>
       <details><summary>How does it handle consent and unsubscribes?</summary><p>It records consent and opt-outs for every person. An unsubscribe or a STOP reply, in many languages, is honoured across email and texts, and an address that bounces is not emailed again.</p></details>
-      <details><summary>Does base.win use cookies?</summary><p>Only if you say yes. With your yes, Google's ad cookies let us see which of our ads brought you here. <button type="button" class="linkish" id="cookie-choice">Change your cookie choice</button></p></details>
+      <details><summary>Does base.win use cookies?</summary><p>Only if you say yes. Without one, Google Analytics counts your visit with no cookies. With it, Google's cookies also show us return visits and which ad brought you. <button type="button" class="linkish" id="cookie-choice">Change your cookie choice</button></p></details>
       <details><summary>Do you offer customized solutions?</summary><p>Yes! We can work with you to customize, including white-label versions of our software.</p></details>
       <details><summary>Do you work worldwide?</summary><p>Yes! We're based in Vancouver, Canada, and we work with clients all over the world.</p></details>
     </div>
@@ -691,7 +691,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 </footer>
 
 <div class="cookies" id="cookies" role="region" aria-label="Cookie choice" hidden>
-  <p>May we use Google's ad cookies? They show us which of our ads bring people to base.win.</p>
+  <p>May we use Google's cookies? They show us how people use base.win and which of our ads bring them here.</p>
   <div class="acts">
     <button type="button" class="btn small" id="cookies-yes">Accept</button>
     <button type="button" class="btn small" id="cookies-no">No thanks</button>
@@ -708,12 +708,14 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   //   · how long the pointer has rested over the frame, or the keyboard
   //     has been inside it.
   // Only time with this page in front counts.
+  // Analytics: first demo click, invitation shown, seconds in the demo.
   const DEMO_ORIGIN = 'https://demo.base.win';
   const CLICKS = 3;             // this many clicks in the demo,
   const SECONDS_AFTER_CLICK = 45; // and this long since the first of them;
   const SECONDS_OVER = 60;      // or this long over the frame.
   const KEY = 'bw-call-offer';
 
+  function track() { (window.dataLayer = window.dataLayer || []).push(arguments); }
   const offer = document.getElementById('call-offer');
   const frame = document.getElementById('demo-frame');
   const status = document.getElementById('status');
@@ -726,11 +728,16 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   const noFrame = () => matchMedia('(max-width:719px),(pointer:coarse)').matches;
 
   let clicks = 0, sinceClick = 0, pointerOver = false, over = 0, cameFrom = null, inView = true;
+  let inDemo = 0, told = 0;
+  const tell = () => { const seconds = Math.round(inDemo - told); if (seconds > 0) { told += seconds; track('event', 'demo_time', { seconds, demo_clicks: clicks }); } };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) tell(); });
+  window.addEventListener('pagehide', tell);
 
   const show = () => {
     // Out of sight it waits, unspent, until the demo is back in view.
     if (made || !inView || noFrame() || !frame.offsetParent) return;
     markMade();
+    track('event', 'demo_offer_shown');
     offer.hidden = false; // it does not take focus: the visitor is using the demo
     status.textContent = 'Want to see it with your own campaign? Book a call. The offer is after the demo.';
   };
@@ -751,13 +758,14 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 
   setInterval(() => {
     ring();
+    if (!document.hidden && (pointerOver || document.activeElement === frame)) inDemo += 0.25;
     if (made || document.hidden) return;
     if (clicks) sinceClick += 0.25;
     if (pointerOver || document.activeElement === frame) over += 0.25;
     if ((clicks >= CLICKS && sinceClick >= SECONDS_AFTER_CLICK) || over >= SECONDS_OVER) show();
   }, 250);
 
-  window.addEventListener('message', (e) => { if (e.origin === DEMO_ORIGIN && e.source === frame.contentWindow && e.data?.source === 'base.win-demo') clicks += 1; });
+  window.addEventListener('message', (e) => { if (e.origin === DEMO_ORIGIN && e.source === frame.contentWindow && e.data?.source === 'base.win-demo') { clicks += 1; if (clicks === 1) track('event', 'demo_start'); } });
   frame.addEventListener('pointerenter', () => { pointerOver = true; });
   frame.addEventListener('pointerleave', () => { pointerOver = false; });
 
@@ -774,43 +782,42 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 
 <script>
 (() => {
-  // Google Ads: nothing of Google's loads before a yes to cookies (kept in
-  // this browser; "Does base.win use cookies?" changes it). After a yes, a
-  // press of Book a call is the conversion. Tests: front-ads.test.js.
-  const TAG = 'AW-18608206853', BOOKED = `${TAG}/IcVZCLiFvMMdEIXoiqlF`, KEY = 'bw-cookies';
+  // Google Analytics on every visit, cookies off until a yes, which adds
+  // Ads; a no clears Google's cookies. Tests: front-ads.test.js.
+  const GA = 'G-8MMHXZZ7DT', TAG = 'AW-18608206853', BOOKED = `${TAG}/IcVZCLiFvMMdEIXoiqlF`, KEY = 'bw-cookies';
   const $ = (id) => document.getElementById(id);
   const bar = $('cookies'), yes = $('cookies-yes'), no = $('cookies-no');
   if (!bar || !yes || !no) return;
-  let said = null, loaded = false;
+  let said = null, adsOn = false;
   try { said = localStorage.getItem(KEY); } catch { /* private window */ }
   const keep = (v) => { said = v; bar.hidden = true; try { localStorage.setItem(KEY, v); } catch { /* private window */ } };
   window.dataLayer = window.dataLayer || [];
   function gtag() { window.dataLayer.push(arguments); }
-  const ad = (v) => ({ ad_storage: v, ad_user_data: v });
-  const load = () => {
-    if (loaded) return gtag('consent', 'update', ad('granted'));
-    loaded = true;
-    gtag('consent', 'default', { ...ad('denied'), ad_personalization: 'denied', analytics_storage: 'denied' });
-    gtag('consent', 'update', ad('granted'));
-    gtag('js', new Date());
-    gtag('config', TAG);
-    const s = document.createElement('script');
-    s.async = true;
-    s.src = `https://www.googletagmanager.com/gtag/js?id=${TAG}`;
-    document.head.appendChild(s);
-  };
+  const cookies = (v) => ({ ad_storage: v, ad_user_data: v, analytics_storage: v });
+  const ads = () => { if (!adsOn) { adsOn = true; gtag('config', TAG); } };
+  gtag('consent', 'default', { ...cookies('denied'), ad_personalization: 'denied' });
+  if (said === 'yes') gtag('consent', 'update', cookies('granted'));
+  gtag('js', new Date());
+  gtag('config', GA);
+  const s = document.createElement('script');
+  s.async = true; s.src = `https://www.googletagmanager.com/gtag/js?id=${GA}`;
+  document.head.appendChild(s);
   const forget = () => {
-    if (loaded) gtag('consent', 'update', ad('denied'));
+    gtag('consent', 'update', cookies('denied'));
     for (const c of document.cookie.split(';')) {
       const n = c.split('=')[0].trim();
-      if (/^_(?:gcl|gac)_/.test(n)) for (const d of ['', ';domain=base.win', ';domain=.base.win']) document.cookie = `${n}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/${d}`;
+      if (/^_(?:gcl_|gac_|ga$|ga_)/.test(n)) for (const d of ['', ';domain=base.win', ';domain=.base.win']) document.cookie = `${n}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/${d}`;
     }
   };
-  yes.addEventListener('click', () => { keep('yes'); load(); });
+  yes.addEventListener('click', () => { keep('yes'); gtag('consent', 'update', cookies('granted')); ads(); });
   no.addEventListener('click', () => { keep('no'); forget(); });
   $('cookie-choice')?.addEventListener('click', () => { bar.hidden = false; yes.focus(); });
-  document.addEventListener('click', (e) => { if (said === 'yes' && e.target.closest?.('[data-book]')) gtag('event', 'conversion', { send_to: BOOKED, value: 1.0, currency: 'CAD' }); });
-  if (said === 'yes') load(); else if (said !== 'no') bar.hidden = false;
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-book]')) return;
+    gtag('event', 'generate_lead', { method: 'book_call' });
+    if (said === 'yes') gtag('event', 'conversion', { send_to: BOOKED, value: 1.0, currency: 'CAD' });
+  });
+  if (said === 'yes') ads(); else if (said !== 'no') bar.hidden = false;
 })();
 </script>
 
