@@ -55,7 +55,10 @@ one the gate reads.
   the payment tables' kind check to allow `ticket`, and an older version
   cannot read a ticket's checkout or payment. Before rolling back past this
   release on any workspace where `ticketsPaid` was ever on, turn it off and
-  wait about 40 minutes for open ticket checkouts to expire. Ticket payments
+  wait about 40 minutes for open ticket checkouts to expire, and for any
+  ticket refund still on its way to finish (the event's Money tab shows
+  none waiting): an older version reads a refund reason it doesn't know,
+  such as a second payment for one order, as an over-limit refund. Ticket payments
   already recorded stay in the database untouched; the older version leaves
   them alone. Where paid tickets were never turned on there are no such rows
   and nothing to wait for.

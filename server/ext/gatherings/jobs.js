@@ -1,7 +1,8 @@
 // The events' background work (EVENTS spec 4.7, 4.8). Every run reads the
-// switch first: while it is off a run writes nothing about the event and
-// sends nothing — it only asks again for the next day, so it still runs
-// once the switch is back on.
+// switch first: while it is off a run writes nothing, queues nothing and
+// sends nothing. Turned off, needs already past their keep date are cleared
+// in that same write (switch.js), so nothing personal is left waiting;
+// turned on again, every event with needs has its clearing queued afresh.
 //
 //   gathering.forgetNeeds { gathering_id }  needs_keep_days after the event
 //       ends, its tickets' dietary and access notes are cleared. Queued when
@@ -29,11 +30,8 @@ const forgetNeeds = async (db, job) => {
   const ws = job.workspace_id;
   const id = job.payload?.gathering_id;
   if (!id) return;
-  if (!(await isOn(db, ws))) {
-    const at = new Date(Date.now() + DAY).toISOString();
-    await enqueueJob(db, { workspaceId: ws, kind: FORGET_JOB, runAt: at, payload: { gathering_id: id }, key: `${FORGET_JOB}:${id}:off:${at.slice(0, 10)}` });
-    return;
-  }
+  // Off: nothing (switch.js queues it again when Events are turned on).
+  if (!(await isOn(db, ws))) return;
   const g = await gatheringOf(db, ws, id);
   if (!g) return;
   const due = new Date(g.ends_at || g.starts_at).getTime() + (g.needs_keep_days || 30) * DAY;

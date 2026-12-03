@@ -27,6 +27,7 @@ import { z } from 'zod';
 import { httpError } from '../../actions/util.js';
 import { W } from './words.js';
 import { catchUp } from './bookings.js';
+import { forgetDueNow, queueForgetAll } from './forget.js';
 import { cacheClear } from '../site/cache.js';
 import { TICKET_DECLARATION_CONFIRMED } from '../../../shared/site/wording.js';
 import { paymentsReady } from '../payments/stripe.js';
@@ -69,7 +70,11 @@ export const switchActions = {
       cur.gatherings = input.on;
       await tx.query('update workspaces set settings = $2 where id = $1', [ctx.workspaceId, JSON.stringify(cur)]);
       emit('workspace', ctx.workspaceId, 'update', { gatherings: input.on });
-      if (input.on && !was) await catchUp(tx, ctx, emit);
+      if (input.on && !was) {
+        await catchUp(tx, ctx, emit);
+        await queueForgetAll(tx, ctx.workspaceId);
+      }
+      if (!input.on && was) await forgetDueNow(tx, ctx.workspaceId, emit);
       return { on: input.on };
     },
     // The public site lists events one way or the other: drawn again.
