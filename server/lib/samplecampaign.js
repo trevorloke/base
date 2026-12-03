@@ -98,7 +98,14 @@ export const pinFor = (area, number, street) => {
   return { lat: Number((s + r() * (n - s)).toFixed(6)), lng: Number((w + r() * (e - w)).toFixed(6)) };
 };
 
-export const samplePeople = (n = 320) => {
+// flavour: what a demo kind changes about its people (server/demo/kinds/):
+// its tags, how its door conversations went, and its gifts. Left out,
+// the people are staging's, exactly as they were before kinds existed.
+const STAGING_PEOPLE = Object.freeze({
+  tags: TAGS, ratings: ['1', '1', '2', '2', '2', '3', '3', '4'], giftRate: 0.08, gifts: [2500, 5000, 5000, 10000, 20000],
+});
+export const samplePeople = (n = 320, flavour = null) => {
+  const { tags: TAG_LIST, ratings, giftRate, gifts } = { ...STAGING_PEOPLE, ...(flavour || {}) };
   const r = rng(20261117);
   const pick = (list) => list[Math.floor(r() * list.length)];
   const out = [];
@@ -106,7 +113,7 @@ export const samplePeople = (n = 320) => {
     const area = AREAS[i % AREAS.length];
     const first = pick(FIRST_NAMES);
     const last = pick(SURNAMES);
-    const tags = TAGS.filter(() => r() < 0.12);
+    const tags = TAG_LIST.filter(() => r() < 0.12);
     const number = HOUSE_FIRST + Math.floor(r() * (HOUSE_LAST - HOUSE_FIRST + 1));
     const street = pick(area.streets);
     out.push({
@@ -120,8 +127,8 @@ export const samplePeople = (n = 320) => {
       phone: r() < 0.7 ? `604-555-01${String(Math.floor(r() * 100)).padStart(2, '0')}` : null,
       tags: tags.length ? tags : null,
       // What happened at the door, for about half of them.
-      knock: r() < 0.55 ? (r() < 0.62 ? { outcome: 'contacted', rating: pick(['1', '1', '2', '2', '2', '3', '3', '4']) } : { outcome: pick(['no_answer', 'no_answer', 'left_lit', 'refused']) }) : null,
-      gift: r() < 0.08 ? pick([2500, 5000, 5000, 10000, 20000]) : null,
+      knock: r() < 0.55 ? (r() < 0.62 ? { outcome: 'contacted', rating: pick(ratings) } : { outcome: pick(['no_answer', 'no_answer', 'left_lit', 'refused']) }) : null,
+      gift: r() < giftRate ? pick(gifts) : null,
     });
   }
   return out;
@@ -218,7 +225,22 @@ const NOT_OURS = 'sample: this database’s first campaign is not the demo accou
 //   days from now, hour (UTC)]] }.
 //   events: samplecast.js EVENTS (Events turned on for the sample, with
 //   places booked and some guests in at the door).
-export const sampleDataset = (n = 320) => ({ opponents: OPPONENTS, areas: AREAS, people: samplePeople(n), shifts: SHIFTS, events: EVENTS });
+//   scale: { 1, 2, 3, 4 } (optional): the rating scale's own words.
+//   petitions: [{ title, statement, goal }] (optional): the website's.
+//   fieldsOff: [name] (optional): starting profile fields to take off.
+//
+// flavour (the demo's kinds, server/demo/kinds/): a sample for a union, a
+// non-profit or a community organization instead of a political campaign:
+// its people's tags and gifts, its shifts, events, scale words and
+// petitions, and no opponents. Left out, the dataset is staging's,
+// exactly as before (server/test/demo-kinds.test.js keeps it so).
+export const sampleDataset = (n = 320, flavour = null) => (flavour
+  ? {
+    opponents: flavour.opponents || [], areas: AREAS, people: samplePeople(n, flavour.people), shifts: flavour.shifts, events: flavour.events || [],
+    ...(flavour.scale ? { scale: flavour.scale } : {}), ...(flavour.petitions?.length ? { petitions: flavour.petitions } : {}),
+    ...(flavour.fieldsOff?.length ? { fieldsOff: flavour.fieldsOff } : {}),
+  }
+  : { opponents: OPPONENTS, areas: AREAS, people: samplePeople(n), shifts: SHIFTS, events: EVENTS });
 
 // One POST as the app makes it, carrying the cookie. headers: what the
 // caller's own door needs (staging's sample sign-up; the demo's own load).
@@ -239,6 +261,7 @@ const callWith = (app, headers, jar) => async (path, body) => {
 export const fillCampaign = async (app, cookie, dataset, log = console.log, { headers = {}, now = Date.now() } = {}) => {
   const call = callWith(app, headers, { cookie });
   const made = { people: 0, turfs: 0, knocks: 0, shifts: 0, gifts: 0, events: 0, tickets: 0, failed: 0 };
+  if (dataset.fieldsOff?.length) made.fieldsOff = 0;
   const act = async (name, input, count) => {
     const r = await call(`/api/actions/${name}`, input);
     if (r.ok) made[count] += 1;
@@ -247,7 +270,9 @@ export const fillCampaign = async (app, cookie, dataset, log = console.log, { he
   };
   // Its own opponents, saved on its Rating scale: the demo names the cast's
   // three whatever staging's BASE_CANDIDATES holds in Render.
-  const scale = await call('/api/actions/scale.save', { candidates: dataset.opponents.map(({ code, name }) => ({ code, name })) });
+  const scale = await call('/api/actions/scale.save', {
+    candidates: dataset.opponents.map(({ code, name }) => ({ code, name })), ...(dataset.scale ? { words: dataset.scale } : {}),
+  });
   if (!scale.ok) log(`sample: scale.save → ${scale.status} ${JSON.stringify(scale.json)?.slice(0, 200)}`);
 
   for (const a of dataset.areas) {
@@ -272,6 +297,21 @@ export const fillCampaign = async (app, cookie, dataset, log = console.log, { he
   // Events (ext/gatherings): on for the sample only, with its made-up
   // events, places booked by its people, and some guests in at the door.
   if (dataset.events?.length) await fillEvents(act, dataset.events, peopleIds, now);
+  // Profile fields that make no sense for a demo kind (a union's "Interested
+  // in being a candidate"), taken off as a manager would: retired, never
+  // deleted. Staging's sample takes none off.
+  if (dataset.fieldsOff?.length) {
+    const res = await app.request('/api/fields', { headers: { ...headers, cookie } });
+    const fields = res.ok ? ((await res.json()).fields || []) : [];
+    for (const f of fields) {
+      if (!f.retired && dataset.fieldsOff.includes(f.name)) await act('field.retire', { id: f.id }, 'fieldsOff');
+    }
+  }
+  // The website's petitions (a demo kind's; staging's sample has none).
+  if (dataset.petitions?.length) made.petitions = 0;
+  for (const p of dataset.petitions || []) {
+    await act('site.campaign.save', { kind: 'petition', title: p.title, statement: p.statement, excerpt: p.excerpt || p.statement, goal: p.goal }, 'petitions');
+  }
   return made;
 };
 

@@ -319,7 +319,15 @@ staging below is true of the demo too, on its own service (`base-win-demo`).
   `POST /api/demo/as` changes to the sample's volunteer and back,
   `POST /api/demo/end` deletes it at once, and `GET /api/demo/choices` lists
   the kinds and the eleven cities (only Vancouver is built; the rest say
-  "coming soon"). Sign-up is closed there, and so is everything
+  "coming soon"). Four kinds are built: a political campaign (staging's
+  sample, exactly), a union (an organizing drive: workers, members, house
+  calls and a card signing night; no Donations or Signs), a non-profit or
+  advocacy group (supporters, donors, a petition canvass and a petition on
+  its website; no Signs) and a community organization (neighbours, a park
+  clean-up, a neighbourhood meeting and a petition; no Signs). A charity
+  and a business are "coming soon". Each is checked by `node --test
+  server/test/demo-kinds.test.js`: made at full size in a few seconds,
+  data on every screen it shows, and nothing political in a union's. Sign-up is closed there, and so is everything
   `server/demo/off.js` lists: uploads and imports, invites and joining,
   signing in with a password, and a website address of the sample's own.
   Settings, each with a default:

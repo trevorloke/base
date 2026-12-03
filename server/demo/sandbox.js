@@ -65,7 +65,8 @@ export const packOf = ({ name, settings, endsAt }, base = {}) => {
     box: [...place.map.box],
     currency: place.currency, locale: place.locale,
     slates: place.slates.map((s) => ({ ...s })),
-    candidates: place.candidates.map((c) => ({ ...c })),
+    // A kind with no opponents (a union, say) names none on its scale.
+    candidates: kind.opponents === false ? [] : place.candidates.map((c) => ({ ...c })),
     demo: {
       kind: kind.key, place: place.key, label: `${kind.label} · ${place.label}`, endsAt: endsAt || null,
       start: kind.start, tryThis: [...kind.tryThis], areasOff: [...kind.areasOff], rules: place.rules.note,
