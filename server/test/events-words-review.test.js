@@ -31,9 +31,29 @@ test('seating: "1 still needs a table"; the last Seat everyone line shows only w
   assert.equal(t('events.seat.autoDone', { seated: 6, n: 1 }), 'Seated 6. 1 still needs a table.');
   assert.equal(t('events.seat.autoDone', { seated: 6, n: 3 }), 'Seated 6. 3 still need a table.');
   const gala = src('web/src/pages/GatheringGala.jsx');
-  assert.match(gala, /const saidNow = said && said\.left === loose\.length \? said : null;/);
+  assert.match(gala, /const saidNow = seatSaidNow\(said, loose\);/);
   assert.ok(!/\(said \? null :/.test(gala), 'never hidden just because something was said once');
   assert.match(gala, /\{saidNow && <p className="ops-done" role="status">\{saidNow\.text\}<\/p>\}/);
+});
+
+test('seating: the "N still need a table" line counts places, as the server does — one party of 2 left over still shows it', () => {
+  const gala = src('web/src/pages/GatheringGala.jsx');
+  const line = gala.match(/export const seatSaidNow = (\(said, loose\) => .+);\n/);
+  assert.ok(line, 'seatSaidNow is one line');
+  const seatSaidNow = new Function(`return ${line[1]}`)();
+  const party = (n, k) => ({ key: k, places: Array.from({ length: n }, (_, i) => ({ id: `${k}${i}` })) });
+  const said = { left: 2, text: 'Seated 6. 2 still need a table.' };
+  // Seat everyone left one party of 2 (the server's left counts its 2 places).
+  assert.equal(seatSaidNow(said, [party(2, 'a')]), said);
+  // Two singles left: still 2 places.
+  assert.equal(seatSaidNow(said, [party(1, 'a'), party(1, 'b')]), said);
+  // The organiser hand-seats one of them: the count no longer stands.
+  assert.equal(seatSaidNow(said, [party(1, 'b')]), null);
+  // Everyone seated by hand: the line goes, "Everyone has a seat." shows.
+  assert.equal(seatSaidNow(said, []), null);
+  const all = { left: 0, text: 'Seated 8. Everyone has a seat.' };
+  assert.equal(seatSaidNow(all, []), all);
+  assert.equal(seatSaidNow(null, []), null);
 });
 
 test('paid tickets leave the split to the financial agent', () => {

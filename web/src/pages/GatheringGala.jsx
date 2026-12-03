@@ -359,6 +359,11 @@ function TableBox({ g, tb, parties, tables, w }) {
   );
 }
 
+// The server's "left" counts places (people), not parties: one party of 2
+// that fits nowhere is left: 2. So the line stands while the places still
+// unseated add up to it.
+export const seatSaidNow = (said, loose) => (said && said.left === loose.reduce((s, p) => s + p.places.length, 0) ? said : null);
+
 export function Seating({ g }) {
   const qc = useQueryClient();
   const q = useSeating(g);
@@ -368,11 +373,11 @@ export function Seating({ g }) {
   const tables = q.data?.tables || [];
   const parties = partiesOf(q.data?.places);
   const loose = parties.filter((p) => !p.table_id);
-  // What Seat everyone came to, with how many it left — shown only while the
-  // count still stands, so a later hand-seating never leaves it stale (or
-  // hides "Everyone has a seat.").
+  // What Seat everyone came to, with how many places it left — shown only
+  // while that count still stands (seatSaidNow), so a later hand-seating never
+  // leaves it stale (or hides "Everyone has a seat.").
   const auto = async () => { const r = await w.run(() => action('gathering.seating.auto', { gathering_id: g.id })); if (r) setSaid({ left: r.left || 0, text: r.left ? t('events.seat.autoDone', { seated: r.seated, n: r.left }) : t('events.seat.autoDoneAll', { seated: r.seated }) }); };
-  const saidNow = said && said.left === loose.length ? said : null;
+  const saidNow = seatSaidNow(said, loose);
   return (
     <div className="ev-seating" data-testid="seating">
       <p className="ops-actions ev-print-links">
