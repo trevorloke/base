@@ -329,14 +329,41 @@ const run = {
     // The note is in the release itself: a note merged afterwards is a new
     // commit staging must run (docs/releases/ is not docs-only), so an
     // urgent fix carries its note in its own pull request.
-    if (!fresh.length) return { ok: false, message: `No new release note since ${f.branch?.name || 'production'}: the weekly release merges docs/releases/<yyyy-mm-dd>.md before the cut-off; an urgent fix carries docs/releases/<yyyy-mm-dd>-fix.md in the fix’s own pull request (docs/PROMOTE.md shows the shape).` };
+    if (!fresh.length) return { ok: false, message: `No new release note since ${f.branch?.name || 'production'}: the release merges docs/releases/<yyyy-mm-dd>.md (the day you will promote it) before the cut-off; an urgent fix carries docs/releases/<yyyy-mm-dd>-fix.md in the fix’s own pull request (docs/PROMOTE.md shows the shape).` };
     const parsed = fresh.map((n) => parseNote(n.path, n.text));
     const bad = parsed.flatMap((p) => p.errors);
     if (bad.length) return { ok: false, message: bad.slice(0, 3).join('; ') };
-    const newest = parsed.map((p) => p.release).sort().pop();
+    // A note production holds under another name (renamed to the day it
+    // really shipped) is not new: the same items as a note that is gone.
+    const gone = new Set((f.notes.gone || []).map((n) => parseNote(n.path, n.text)).filter((p) => p.ok).map((p) => itemsKey(p.note)));
+    const renamed = (p) => gone.has(itemsKey(p.note));
+    const added = parsed.map((p, i) => ({ ...p, path: fresh[i].path })).filter((p) => !renamed(p));
+    if (!added.length) return { ok: false, message: `No new release note since ${f.branch?.name || 'production'}: ${plural(parsed.length, 'note')} in it ${parsed.length === 1 ? 'is a note' : 'are notes'} production already holds under another name. The release needs its own docs/releases/<yyyy-mm-dd>.md, named for today.` };
+    // Every date a client reads is the day the release reached them: each
+    // new note is named for today in Vancouver, the day Promote runs (the
+    // release tag's day too). It cannot be accepted: a release that slips
+    // renames its note (docs/PROMOTE.md, "When a release slips").
+    const today = pacific(f.now, f.rules.tz).date;
+    const wrong = added.filter((p) => p.release !== today);
+    if (wrong.length) {
+      // A note dated on or before the newest note production holds may be a
+      // shipped note, renamed and edited (its items no longer match): never
+      // tell anyone to date that one today.
+      const shipped = (f.notes.held || []).map((p) => (p.match(/(\d{4}-\d\d-\d\d)[^/]*\.md$/) || [])[1]).filter(Boolean).sort().pop() || null;
+      const past = wrong.filter((p) => shipped && p.release <= shipped);
+      const ahead = wrong.filter((p) => !past.includes(p));
+      const to = (list) => list.map((p) => p.path.replace(/\d{4}-\d\d-\d\d(?=[^/]*$)/, today)).join(', ');
+      const say = wrong.map((p) => `${p.path} is dated ${p.release}`).join('; ');
+      const parts = [`${say}, but this release reaches production today, ${today} in Vancouver. A note is named for the day it reaches clients, never a planned day.`];
+      if (ahead.length) parts.push(`Rename ${past.length ? `${ahead.map((p) => p.path).join(', ')} ` : 'it '}to ${to(ahead)} (and its "release" to "${today}"), run node scripts/whatsnew-build.mjs, merge that, and Promote once staging runs it.`);
+      if (past.length) parts.push(`${past.map((p) => p.path).join(', ')} ${past.length === 1 ? 'is' : 'are'} dated on or before ${shipped}, the newest note production holds. If ${past.length === 1 ? 'it is a note' : 'they are notes'} production already shipped under another name, ${past.length === 1 ? 'its' : 'their'} items must match production's exactly (an edited item reads as a new note): never date a shipped note today. If ${past.length === 1 ? 'it is' : 'they are'} new, name ${past.length === 1 ? 'it' : 'them'} for today (${to(past)}).`);
+      return { ok: false, message: parts.join(' ') };
+    }
+    const newest = added.map((p) => p.release).sort().pop();
     if (f.notes.builder && !(f.notes.whatsnew || '').includes(`"${newest}"`)) return { ok: false, message: `shared/whatsnew.json was not rebuilt from the note ${newest} (node scripts/whatsnew-build.mjs, then commit it)` };
-    const c = parsed.find((p) => p.release === newest).counts;
-    return { ok: true, message: `Release note ${newest}: ${plural(c.fix, 'fix', 'fixes')}, ${c.new} new${c.new ? ' (off for clients)' : ''}, ${plural(c.change, 'change')}` };
+    const c = added.reduce((n, p) => ({ fix: n.fix + p.counts.fix, new: n.new + p.counts.new, change: n.change + p.counts.change }), { fix: 0, new: 0, change: 0 });
+    const moved = parsed.length - added.length;
+    return { ok: true, message: `Release note ${newest}, today in Vancouver: ${plural(c.fix, 'fix', 'fixes')}, ${c.new} new${c.new ? ' (off for clients)' : ''}, ${plural(c.change, 'change')}${moved ? `; ${plural(moved, 'older note')} renamed to the day ${moved === 1 ? 'it' : 'they'} shipped` : ''}` };
   },
   switch: (f) => {
     const x = f.features;
@@ -373,6 +400,8 @@ const run = {
     return { ok: true, message: 'You approve in GitHub before anything moves (environment production)' };
   },
 };
+// A note's items, as one string: the same items are the same note, whatever its name.
+const itemsKey = (note) => JSON.stringify(note?.items ?? null);
 const hostOf = (url) => { try { return new URL(url).host; } catch { return String(url); } };
 const prOf = (m) => { const n = /#(\d+)/.exec(m.subject || ''); return n ? `#${n[1]}` : short(m.sha); };
 
@@ -526,8 +555,12 @@ export const gather = async ({ rules, inputs, forWhat = 'production', now = Date
   // The release note: one at the target that the branch does not have yet.
   if (forWhat === 'production') {
     const had = new Set(branchSha ? safe(() => git.lsTree(branchSha, 'docs/releases'), []) : []);
-    const fresh = safe(() => git.lsTree(T, 'docs/releases'), []).filter((p) => p.endsWith('.md') && !had.has(p));
-    facts.notes = { fresh: fresh.map((p) => ({ path: p, text: git.show(T, p) || '' })), builder: git.show(T, 'scripts/whatsnew-build.mjs') !== null, whatsnew: git.show(T, 'shared/whatsnew.json') };
+    const atTarget = safe(() => git.lsTree(T, 'docs/releases'), []);
+    const fresh = atTarget.filter((p) => p.endsWith('.md') && !had.has(p));
+    // Production's notes that the release no longer holds by that name: a
+    // fresh note with the same items is one of them, renamed (G-NOTE).
+    const gone = [...had].filter((p) => p.endsWith('.md') && !atTarget.includes(p));
+    facts.notes = { held: [...had], fresh: fresh.map((p) => ({ path: p, text: git.show(T, p) || '' })), gone: gone.map((p) => ({ path: p, text: git.show(branchSha, p) || '' })), builder: git.show(T, 'scripts/whatsnew-build.mjs') !== null, whatsnew: git.show(T, 'shared/whatsnew.json') };
     if (prof.require.includes('switch') && loadFeatures) facts.features = await loadFeatures(git.show(T, 'shared/features.js'), branchSha ? git.show(branchSha, 'shared/features.js') : null);
     const env = await api(`/repos/${repo}/environments/production`).then(
       (e) => ({ exists: true, reviewers: (e.protection_rules || []).filter((p) => p.type === 'required_reviewers').reduce((n, p) => n + (p.reviewers || []).length, 0) }),

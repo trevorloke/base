@@ -1,10 +1,10 @@
 {
   "_": "Built by scripts/whatsnew-build.mjs from docs/releases/. Do not edit; run the script.",
-  "latest": "2026-12-18",
+  "latest": "2026-12-07",
   "releases": [
     {
-      "id": "2026-12-18",
-      "release": "2026-12-18",
+      "id": "2026-12-07",
+      "release": "2026-12-07",
       "fix": 0,
       "items": [
         {
@@ -38,8 +38,8 @@
       ]
     },
     {
-      "id": "2026-12-11",
-      "release": "2026-12-11",
+      "id": "2026-12-02",
+      "release": "2026-12-02",
       "fix": 0,
       "items": [
         {
@@ -57,8 +57,8 @@
       ]
     },
     {
-      "id": "2026-12-04",
-      "release": "2026-12-04",
+      "id": "2026-12-01",
+      "release": "2026-12-01",
       "fix": 0,
       "items": [
         {

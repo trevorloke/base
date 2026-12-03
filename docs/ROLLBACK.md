@@ -29,8 +29,8 @@ at once.
 ## 2. Fix forward
 
 - `git revert` the bad merge on a branch. In the same pull request, add
-  `docs/releases/<yyyy-mm-dd>-fix.md` with the revert as a fix (`-fix-2.md`
-  if that day already has one). Open the pull request, wait for CI, merge
+  `docs/releases/<yyyy-mm-dd>-fix.md`, named for the day you will Promote
+  it, with the revert as a fix (`-fix-2.md` if that day already has one). Open the pull request, wait for CI, merge
   it.
 - Staging deploys it; the walk-through and the check pass on it. Wait at
   least 1 hour.

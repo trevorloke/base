@@ -105,7 +105,7 @@ Promote works out one commit, by default **the one staging runs now**
 | Walk-through | The browser walk of the live staging site passed on it (status `staging-suite`) | No |
 | Staging check | The staging check passed on it (status `staging-check`) | Only findings a visitor or a setting can cause (`accept: check-findings`), with a reason. Code findings: never |
 | Risk classes | A `risk:data` change goes out Monday to Wednesday only | The weekday: never. Two such changes, or no timing in the PR: `accept: class` with a reason. A change reverted later in the same release does not count; a `risk:data` label set by hand is removed from its PR |
-| Release note | A new `docs/releases/<date>.md` is in the release | No |
+| Release note | A new `docs/releases/<date>.md` is in the release, and its date is today in Vancouver (the day Promote runs) | No. A release that slips renames its note (below) |
 | Window | Not after 12:00 on Friday, a weekend, or Dec 19 to Jan 4 | `accept: when` with a reason |
 | Your approval | `"approval": "start"` (since Dec 2, 2026): starting Promote is the approval, and the `production` environment must exist. `"reviewer"`: GitHub waits for a required reviewer | No |
 
@@ -119,15 +119,22 @@ but not `docs/releases/`) keeps the time on staging running.
 
 ## The release note
 
-`docs/releases/<yyyy-mm-dd>.md`, the Friday's date (an urgent fix:
-`<yyyy-mm-dd>-fix.md`, fixes only, in the fix's own pull request; a second
-urgent fix that day: `<yyyy-mm-dd>-fix-2.md`). It starts with a `json` block; the rest
-is the longer words, kept in the note.
+`docs/releases/<yyyy-mm-dd>.md`, **named for the day it is promoted to
+production**, in Vancouver (an urgent fix: `<yyyy-mm-dd>-fix.md`, the same
+rule, fixes only, in the fix's own pull request; a second urgent fix that
+day: `<yyyy-mm-dd>-fix-2.md`). That date is what clients read as the day
+of the release (the line at the foot of every screen, What changed,
+`/api/health`'s `release`), so it is never a planned day: Promote refuses a
+new note dated any other day than the day it runs, and that refusal cannot
+be accepted. Name the note for the day you will press Promote; if that day
+moves, rename the note ("When a release slips", below). It starts with a
+`json` block; the rest is the longer words, kept in the note. Its heading
+names the same day ("Release of Monday, December 7, 2026").
 
 ````md
 ```json
 {
-  "release": "2026-12-04",
+  "release": "2026-12-07",
   "items": [
     { "kind": "fix", "text": "Path to win shows its numbers again." },
     { "kind": "change", "text": "Subscribers shows people who left a list." }
@@ -154,7 +161,8 @@ On Wednesday:
 node scripts/whatsnew-build.mjs --cut 2026-12-11
 ```
 
-writes `docs/releases/2026-12-11.md` from those files (fixes, then new, then
+(the date: the day you will Promote) writes `docs/releases/2026-12-11.md`
+from those files (fixes, then new, then
 changes), deletes them, rebuilds `shared/whatsnew.json`, and lists the
 merges since the last note that brought no file, so nothing ships unsaid.
 Then trim the words, add `showFrom`, `next` and `ok`, write the longer words
@@ -163,19 +171,24 @@ under the block, and run `node scripts/whatsnew-build.mjs` once more.
 sits in `docs/releases/`: Promote reads every file there as one.
 
 **The line at the foot of every page** names the version, which is the
-newest note's file name with the short commit: `Version 2026-12-04
+newest note's file name with the short commit: `Version 2026-12-07
 (754770c)`. An urgent fix reads `2026-12-08 fix`. The tag Promote makes
-(`release-<day of Promote>`) is a separate name. A client's server always
+(`release-<day of Promote>`) is the same day as the note. A client's server always
 says the newest note it holds. So does the demo, whose line reads as a
 client's does (set up as `demo`, or following the `production` branch under
 staging's name as it does today): after Promote it runs what every client
 runs, and shows nothing unreleased. Staging says "Not
 yet released" while it holds a file in `shared/whatsnew-next/`, and a build
 that is not released says since when that place has run it ("On staging
-since Dec 1, 2026", the day where the reader is). A release that reaches
-clients before its own day (an urgent fix promotes main with Friday's note
-already in it) reads "Release day Dec 4, 2026" until that day, never
-"Updated" with a day still to come.
+since Dec 1, 2026", the day where the reader is). A client's server reads
+"Released Dec 7, 2026": the note's date, which is the day it reached them.
+Staging holding a note whose day has not come yet reads "Not yet released"
+and names no day; on or after that day staging claims nothing either way
+(whether Promote has run is not known there). No line and no What changed
+page ever shows a day still to come: where the place is not released, a
+note dated after today reads "Not yet released" on What changed; a
+released place holding one (which the gate does not allow) names no day
+for it at all, on the line or on What changed.
 
 The public website (`https://base.win`, `apps/front`) carries none of this:
 no version, no commit, no date and no What changed page. The line is for
@@ -185,18 +198,19 @@ website's files name any of it (`server/test/front-no-version.test.js`).
 ## Every week
 
 **Wednesday, before 15:00 (Vancouver):**
-- [ ] The release note is the last merge before the cut-off.
-- [ ] After 15:00 nothing but documents merges to `main` until Friday's
+- [ ] The release note is the last merge before the cut-off, named for the
+      day you will Promote it.
+- [ ] After 15:00 nothing but documents merges to `main` until this week's
       Promote has run, so staging keeps running this week's commit.
 
-**Friday morning, before you press anything (about 30 minutes):**
+**The day you Promote, before you press anything (about 30 minutes):**
 - [ ] Open staging.base.win and look at each item in the release note.
 - [ ] The issue list: no open `staging-check` or `staging-suite` issue you
       have not read.
 - [ ] Imagine Surrey: at most 2 visible items this week through February,
       besides fixes.
 
-**Friday, before 12:00:**
+**The day you Promote (on a Friday, before 12:00):**
 - [ ] Actions → **Promote to production** → **Run workflow**, with `ref`
       blank and `dry_run` **ticked**. A dry run promotes nothing.
 - [ ] Read the report in the run's summary. Every line is ✓, or you know
@@ -205,7 +219,8 @@ website's files name any of it (`server/test/front-no-version.test.js`).
       for you: it checks everything again on the same commit, moves
       production, and tags it `release-<date>`. Start it before 12:00, or
       start Promote with `accept: when` and a reason: the second check
-      refuses after Friday noon.
+      refuses after Friday noon. The note must be named for today: if
+      the day moved, see "When a release slips".
 - [ ] (Only with `"approval": "reviewer"`) Approve: the yellow **Review
       deployments** button → tick `production` → **Approve and deploy**.
       Not approving after all? **Review deployments** → **Reject**. A run
@@ -228,7 +243,8 @@ website's files name any of it (`server/test/front-no-version.test.js`).
 ## An urgent fix (any day)
 
 1. The fix merges with a test that failed first, and CI passes. The same
-   pull request adds `docs/releases/<yyyy-mm-dd>-fix.md` (fixes only;
+   pull request adds `docs/releases/<yyyy-mm-dd>-fix.md`, named for the day
+   you will Promote it (fixes only;
    `-fix-2.md` for a second one that day). With the fix's own file in
    `shared/whatsnew-next/`, `node scripts/whatsnew-build.mjs --cut
    <yyyy-mm-dd>-fix --only <its name>` writes it and leaves the week's
@@ -246,8 +262,55 @@ from Thursday to Sunday, an urgent fix too. Revert it in the fix's pull
 request (it goes again through the next Tuesday lane), or use
 [ROLLBACK.md](ROLLBACK.md) step 1.
 
+**When `main` already holds the week's note.** The week's note merges on
+Wednesday, named for the day you plan to Promote it, so an urgent fix
+promoted before that day carries it too. The fix's commit holds the
+week's changes as well, and they ship with it, so Promote refuses: every new note must
+be named for today, and its refusal asks you to rename the week's note to
+today. Do that in the fix's pull request (rename the file, its `"release"`
+and its heading, then `node scripts/whatsnew-build.mjs`): the week's
+release then goes out with the fix, on the day it really reaches clients.
+The planned Promote later that week then has no new note and is not run.
+If the week's changes must not go out yet, revert them and the week's
+note in the fix's pull request instead (they go again with a new note,
+named for the day they really ship).
+
 There is no separate hotfix switch: an urgent fix is `soak_hours: 1` plus
 a reason. The reason is kept in the release tag and the run's summary.
+
+## When a release slips
+
+A note is named for the day it reaches production, so a release that does
+not go out on the day its note names needs its note renamed before it can
+go. For example, the note says Monday `2026-12-07` and Promote waits until
+Tuesday:
+
+1. On a branch, rename `docs/releases/2026-12-07.md` to `2026-12-08.md`,
+   set its `"release"` to `"2026-12-08"` and its heading to Tuesday, and run
+   `node scripts/whatsnew-build.mjs`. Nothing else changes: no test or
+   other file names a real note. Merge it.
+2. That merge is a new commit for staging. `docs/releases/` and
+   `shared/whatsnew.json` are not documents for the soak (the notes are
+   compiled into the app), so the 24 hours on staging start again from it,
+   and the walk-through and the staging check must pass on it (the
+   walk-through runs by itself on the merge; the check: Actions → Staging
+   check → Run workflow).
+3. Then either:
+   - Promote the same day with `soak_hours` `1` (at least an hour after
+     staging runs the rename) and a reason, for example "The release
+     slipped from Monday; only its note was renamed to today". The code
+     under it has had its time on staging; the gate cannot tell that a
+     commit changed only a note's name, so you say so; or
+   - name the note for a day at least 24 hours after the rename merges
+     (for example rename it on Tuesday morning to Wednesday's date), and
+     Promote on that day with no override. Until then staging reads "Not
+     yet released".
+
+Never Promote a note dated another day: Promote refuses it, and no
+`accept` turns that off. A note that production already holds under an
+older name (renamed later to the day it really shipped) is not a new note:
+Promote recognises it by its items and does not hold the release up for
+it.
 
 ## When Promote refuses
 
@@ -266,6 +329,9 @@ The report says why, in one line per check, and what to do. The usual ones:
   Staging suite → Run workflow.
 - **"No new release note since production"**: the release note is missing
   from the release itself (for an urgent fix, its `-fix.md`).
+- **"docs/releases/2026-12-07.md is dated 2026-12-07, but this release
+  reaches production today, 2026-12-08"**: the release slipped. Rename the
+  note as the refusal says ("When a release slips", above).
 
 ## The first runs (W1), recorded here
 
