@@ -65,7 +65,11 @@ test('the list opens only when the event is full', async () => {
   const page = await hit('/site/events/small-supper');
   assert.match(page.text, /Join the waiting list/);
   okSite(await wait('Ann', 'ann.wait@example.org'));
-  okSite(await wait('Cal', 'cal.wait@example.org'));
+  // A plain form post (no script): back to the page, which says so.
+  const plain = await hit('/site/api/forms/tickets', { method: 'POST', form: { gathering_id: g.id, [`qty_${type.id}`]: 1, first_name: 'Cal', email: 'cal.wait@example.org', waitlist: '1' } });
+  assert.equal(plain.status, 303);
+  assert.match(plain.location, /\/events\/small-supper\?sent=waitlist/);
+  assert.match((await hit(new URL(plain.location, 'http://localhost').pathname + '?sent=waitlist')).text, /You’re on the waiting list/);
   const list = ok(await mgr.get(`/api/gatherings/${g.id}/waitlist`));
   assert.equal(list.rows.length, 2);
   assert.ok(list.rows.every((w) => w.status === 'waiting'));

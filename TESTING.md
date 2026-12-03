@@ -2144,8 +2144,19 @@ phone where you can:
 5. A house party: its address is not on the website's page until someone
    has booked (it is on their places page and email).
 
-Browser: `e2e-events.mjs` (the desk, RSVPs) and `e2e-events-door.mjs` (the
-page, the email, the door on a phone, offline). Staging's and the demo's
+6. The gala set (a supper with *Take a waiting list once it’s full* and
+   *Seat guests at tables* ticked): fill
+   it, then join the waiting list from the page on a phone; give up one place
+   on the desk and the email with *Claim my places* arrives. On the
+   *Seating* tab add tables, pick a table for one party, *Seat everyone
+   else*, then print *Name badges*. The buyer's page shows the table and
+   *Add to my calendar*. A house party's *Host*: *Email the host their link*, open it
+   on a phone, *Add a guest*. *Dashboard* counts the places.
+
+Browser: `e2e-events.mjs` (the desk, RSVPs), `e2e-events-door.mjs` (the
+page, the email, the door on a phone, offline) and `e2e-events-gala.mjs`
+(the waiting list, seating, badges, the calendar link, the host, the
+dashboard, on phones). Staging's and the demo's
 sample have a made-up gala and a town hall under way.
 
 ---
