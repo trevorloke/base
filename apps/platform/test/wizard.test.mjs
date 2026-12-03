@@ -424,6 +424,8 @@ test('the render.yaml block for us: the production block’s keys only, nothing 
   assert.match(snippet, /name: base-win-riverton\n/);
   // The database: 0.5 CPU, 1 GB, by the name Render gives that plan.
   assert.match(snippet, /- name: base-win-riverton-db\n {4}plan: basic-1gb\n/);
+  // Closed to the internet, as render.yaml's databases are and as the control centre makes one.
+  assert.match(snippet, /- name: base-win-riverton-db\n(?: {4}\S[^\n]*\n)* {4}ipAllowList: \[\]\s*(#[^\n]*)?$/);
   assert.doesNotMatch(snippet, /0\.5c-1g/);
 });
 
@@ -436,6 +438,8 @@ test('the render.yaml block for us, pasted into render.yaml, passes the release-
   const s = doc.services.find((x) => x.name === 'base-win-riverton');
   assert.ok(s, 'the new service is read');
   assert.ok(doc.databases.find((x) => x.name === 'base-win-riverton-db'), 'the new database is read');
+  // Render leaves a database open to outside addresses when ipAllowList is missing.
+  for (const d of doc.databases) assert.deepEqual(d.ipAllowList, [], `${d.name}: closed to the internet (ipAllowList: [])`);
   assert.equal(s.envVars.find((v) => v.key === 'BASE_CITY').sync, false);
   const problems = settingProblems(doc);
   if (problems.length) assert.fail(explainSettings(problems));

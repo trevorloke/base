@@ -287,6 +287,19 @@ test('Promote: the gate and promote jobs both check who started the run, before 
   assert.match(PROMOTE_MD, /RELEASE_ACTORS/);
 });
 
+test('PROMOTE.md tells the truth about who may release', () => {
+  const md = PROMOTE_MD.replace(/\s+/g, ' ');
+  // The step splits the list on commas and spaces alike.
+  assert.match(md, /comma or space separated/);
+  // A dry run by an account not on the list stops too.
+  assert.match(md, /dry run/i);
+  // Unset in an organisation's repository, the owner is the organisation: no one may release.
+  assert.match(md, /organisation/);
+  // The step is a check inside the workflow; the settings that hold it are named.
+  assert.match(md, /only from `main`/);
+  assert.match(md, /`production` branch/);
+});
+
 test('Promote: the who-may-release check passes only for accounts on the list, and fails with a clear error', () => {
   const script = runs(whoStep(jobs(PROMOTE).gate))[0];
   const run = (env) => spawnSync('bash', ['-c', script], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' });

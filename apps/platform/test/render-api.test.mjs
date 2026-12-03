@@ -393,7 +393,7 @@ test('what a new campaign is made as: the same words as the wizard’s block and
   const m = SHAPES.make;
   const snippet = renderSnippet({ name: 'x', display: 'X', values: campaignA.values });
   for (const line of [`plan: ${m.servicePlan}`, `region: ${m.region}`, `branch: ${m.branch}`, `runtime: ${m.runtime}`, `dockerfilePath: ${m.dockerfilePath}`,
-    `dockerContext: ${m.dockerContext}`, `healthCheckPath: ${m.healthCheckPath}`, 'autoDeploy: true', `plan: ${m.databasePlan}`, `postgresMajorVersion: "${m.postgres}"`]) {
+    `dockerContext: ${m.dockerContext}`, `healthCheckPath: ${m.healthCheckPath}`, 'autoDeploy: true', `plan: ${m.databasePlan}`, `postgresMajorVersion: "${m.postgres}"`, 'ipAllowList: []']) {
     assert.ok(snippet.includes(`    ${line}\n`) || snippet.endsWith(`    ${line}`), `the wizard’s block: ${line}`);
   }
   assert.equal(m.autoDeploy, 'yes');
