@@ -8,8 +8,8 @@
 //     cost?", and no other price or price word anywhere else.
 //   · One h1, "Campaigns win here".
 //   · Nothing is loaded from anywhere else; the only outside addresses are
-//     the demo, the booking page, base.win itself and Google's ad tag,
-//     which the page's script adds only after a yes to cookies
+//     the demo, the booking page, base.win itself and Google's tag,
+//     which the page's script adds, with Google's cookies off until a yes
 //     (server/test/front-ads.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
