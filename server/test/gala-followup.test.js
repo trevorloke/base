@@ -14,6 +14,7 @@ import { campaign, member } from './site-helpers.js';
 import { runDueJobs } from '../lib/jobs.js';
 import { _setClockForTest } from '../ext/texting/rules.js';
 import { randomUUID } from 'node:crypto';
+import { ticketWords } from '../ext/schedule/tell.js';
 
 let db, mgr, ws, staff, g, came, missed, ladderIn, ladderOut, ladderBooked;
 const ok = (r, msg = '') => { assert.equal(r.status, 200, `${msg} ${r.status} ${JSON.stringify(r.json)}`); return r.json; };
@@ -97,18 +98,23 @@ test('a check-in: came; three hours after the end the rest are marked “Didn’
   assert.deepEqual((await runsOf(ladderOut.id)).map((r) => r.person_id), [missed.id], 'the guest’s bare place starts nobody');
 });
 
-test('the follow-up: a thank-you to those who came, the other note to those who didn’t, once', async () => {
+test('the follow-up: a thank-you to those who came, the other note to those who didn’t, once — only to people who said yes to email', async () => {
   emails.length = 0;
+  // Cora is on the newsletter list; Mick left it. Until the financial agent
+  // / lawyer confirms (CASL, spec question 7), the follow-up asks for a yes.
+  await db.query(`insert into subscriptions (id, workspace_id, email, name, status) values ($1, $2, 'cora.came@example.org', 'Cora Came', 'subscribed')`, [randomUUID(), ws]);
+  await db.query(`insert into subscriptions (id, workspace_id, email, name, status, unsubscribed_at) values ($1, $2, 'mick.missed@example.org', 'Mick Missed', 'unsubscribed', now())`, [randomUUID(), ws]);
   const r = ok(await staff.client.action('gathering.followup', { gathering_id: g.id, thanks: 'Thank you for coming out tonight.', missed: 'We missed you — the next one is soon.' }));
   assert.deepEqual([r.thanked, r.missed], [1, 1]);
   await jobs();
   const toCora = emails.find((e) => e.to[0] === 'cora.came@example.org');
-  const toMick = emails.find((e) => e.to[0] === 'mick.missed@example.org');
   assert.equal(toCora.subject, 'Thank you: Town hall night');
   assert.match(toCora.text, /Thank you for coming out tonight\./);
-  assert.equal(toMick.subject, 'Sorry we missed you: Town hall night');
-  assert.match(toMick.text, /We missed you/);
-  assert.equal(emails.length, 2);
+  assert.ok(!emails.some((e) => e.to[0] === 'mick.missed@example.org'), 'not to someone who left the list');
+  assert.equal(emails.length, 1);
+  const words = ticketWords({ say: 'missed', shift: { title: 'Town hall night', starts_at: new Date() }, note: 'We missed you — the next one is soon.', workspaceName: 'Gala follow-up' });
+  assert.equal(words.subject, 'Sorry we missed you: Town hall night');
+  assert.match(words.email, /We missed you/);
   assert.equal((await mgr.action('gathering.followup', { gathering_id: g.id, thanks: 'Again' })).status, 409, 'once');
 });
 

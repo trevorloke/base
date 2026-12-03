@@ -93,7 +93,7 @@ export default {
   'events.host.noEmail': 'They have no email on file. Copy the link and send it another way.',
 
   'events.follow.title': 'After the event',
-  'events.follow.hint': 'A thank-you to everyone who came, and a different note to those who didn’t. It goes once.',
+  'events.follow.hint': 'A thank-you to everyone who came, and a different note to those who didn’t. It goes once, and only to people who said yes to your emails, until your financial agent or lawyer confirms it can go to everyone.',
   'events.follow.thanks': 'To those who came',
   'events.follow.thanksDefault': 'Thank you for coming. It meant a lot to have you there.',
   'events.follow.missed': 'To those who didn’t come',

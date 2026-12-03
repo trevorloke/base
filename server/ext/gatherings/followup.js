@@ -13,10 +13,12 @@
 //   gathering.followup  { gathering_id, thanks?, missed? }  the event over;
 //       once. thanks: the words to those who came; missed: to those who
 //       didn't (at least one). Through the tickets' messages
-//       (schedule/tell.js): one email a person, the same sender rules —
-//       never an address that's opted out or suppressed.
-//       financial agent / lawyer to confirm: whether these notes are
-//       messages the campaign may send without express consent (CASL).
+//       (schedule/tell.js): one email a person, and only to people who
+//       said yes to email (the ladder's rule: on the newsletter list) —
+//       never an address that's opted out or suppressed. Held there until
+//       the financial agent / lawyer confirms whether these notes are
+//       messages the campaign may send without express consent (CASL,
+//       spec question 7).
 import { z } from 'zod';
 import { httpError } from '../../actions/util.js';
 import { runAction } from '../../lib/events.js';

@@ -383,7 +383,8 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
         }
         const tSay = n.ticket_id ? (n.kind === 'reminder' ? 'reminder' : ['cancelled', 'thanks', 'missed'].includes(ticket?.say) ? ticket.say : 'change') : null;
         const person = (await tx.query(
-          `select p.id, p.name, p.email, p.phone, p.tags, ${whyNotSql('email', 'shift', personCols('p', '$2'))} as email_not
+          `select p.id, p.name, p.email, p.phone, p.tags, ${whyNotSql('email', 'shift', personCols('p', '$2'))} as email_not,
+                  ${whyNotSql('email', 'ladder', personCols('p', '$2'))} as email_not_asked
              from persons p where p.id = $1 and p.workspace_id = $2 and p.deleted_at is null`, [n.person_id, ws],
         )).rows[0];
         // What to say, as things stand now: their shifts of these that are
@@ -425,7 +426,11 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
         });
       // Who may get it is decided in one place (lib/reach.js), read at the
       // claim a moment ago: a do-not tag, or an address on the suppression list.
-      const not = n.person.email_not;
+      // The follow-up after an event (thanks, missed) is the desk's own words,
+      // perhaps an ask: until the financial agent / lawyer confirms whether
+      // it needs express consent (CASL, spec question 7), it goes only to
+      // people who said yes (the ladder's rule: the newsletter list).
+      const not = n.ticket && ['thanks', 'missed'].includes(n.ticket.say) ? n.person.email_not_asked : n.person.email_not;
       let email = { status: 'skipped' };
       if (n.person.email) {
         email = not === 'suppressed' ? { status: 'suppressed' }
