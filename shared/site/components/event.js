@@ -15,6 +15,7 @@
 //   order   { action, seats: [{ id, name, guest, own, code, qr, url, status,
 //             email }], renameUntil, canRename, done }
 //   ticket  { name, code, qr, status }
+//   key     the form's client_key (a second send of it is the same booking)
 //   sent    the form went through (?sent=tickets)
 //   error   { field, message } after a plain post
 import { Fragment } from 'react';
@@ -69,7 +70,7 @@ function BookForm({ rc, ev }) {
   const options = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => ({ value: String(from + i), label: String(from + i) }));
   return html`<form className="ev-form stack" method="post" action=${rc.action('tickets')} id="m-tickets" noValidate>
     <${Honeypot} id=${uid} />
-    <${Hidden} values=${rc.hidden('tickets', { gathering_id: str(g.id) })} />
+    <${Hidden} values=${rc.hidden('tickets', { gathering_id: str(g.id), client_key: str(ev.key) })} />
     ${err.message && !['first_name', 'email', 'phone', 'needs'].includes(err.field) && !str(err.field).startsWith('qty_') ? html`<p className="form-alert" role="alert">${err.message}</p>` : null}
     ${g.rsvp
       ? html`<div className="ev-qty"><${SelectField} id=${`${uid}-qty`} name=${`qty_${g.rsvp.id}`} label=${rc.w('event.howMany')} value="1" required

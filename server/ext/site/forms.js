@@ -40,6 +40,13 @@
 //                      free ticket order: theirs, and one unnamed seat for
 //                      each guest they bring (guests, at most the event's
 //                      max_guests); their needs when the event asks
+//   tickets            an event page's booking form (ext/gatherings, only
+//                      while Events are on; 404 otherwise): one free order
+//                      of the types and how many of each (qty_<type id>),
+//                      the buyer's seat first; their needs when the event
+//                      asks. Kept as an RSVP (kind 'rsvp', the tag "Website:
+//                      rsvp"), and the ticket email is queued with it
+//                      (gatherings/email.js). A paid type answers 404.
 //   contact            a request for the desk with what they wrote (the
 //                      intake API's rule) — never their note: a visitor's
 //                      words are not the person's own
@@ -75,7 +82,9 @@ import { fillWords, translateMessage } from '../../../shared/site/ui-words.js';
 import { siteWords } from './from-preset.js';
 import { preset, brandHas } from '../../lib/preset.js';
 import { isOn as eventsOn } from '../gatherings/switch.js';
-import { gatheringOfShift, rsvpType, issueOrder } from '../gatherings/issue.js';
+import { gatheringOf, gatheringOfShift, rsvpType, issueOrder } from '../gatherings/issue.js';
+import { queueTicketEmail } from '../gatherings/email.js';
+import { W as GW } from '../gatherings/words.js';
 
 // The Stripe line item in the page's words (ui-words stripe.*) and Stripe's
 // own locale for the language.
@@ -200,6 +209,26 @@ const ofKind = (kind, b, f, day) => {
     }).filter(Boolean))];
     k.availability = str(b, 'availability', 300, 'When you’re free');
     k.note = str(b, 'note', 1000, 'Your note');
+  }
+  if (kind === 'tickets') {
+    const id = str(b, 'gathering_id', 64, 'The event');
+    if (!UUID.test(id)) throw new FormError('gathering_id', 'Pick an event');
+    k.gathering_id = id.toLowerCase();
+    k.lines = [];
+    for (const key of Object.keys(b)) {
+      const m = /^qty_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(key);
+      if (!m) continue;
+      const n = int(b, key);
+      if (n == null || n === 0) continue;
+      if (Number.isNaN(n) || n < 0 || n > 50) throw new FormError(key, 'Pick how many');
+      k.lines.push({ type_id: m[1].toLowerCase(), units: n });
+    }
+    if (!k.lines.length) throw new FormError('qty', 'Pick how many');
+    if (k.lines.length > 10) throw new FormError('qty', 'Pick fewer kinds at once');
+    if (!f.email) throw new FormError('email', 'Add your email — your places are sent there');
+    if (!f.first_name) throw new FormError('first_name', 'Add your first name');
+    const needs = str(b, 'needs', 300, 'Your needs');
+    if (needs) k.needs = needs;
   }
   if (kind === 'rsvp') {
     const id = str(b, 'shift_id', 64, 'The event');
@@ -338,6 +367,10 @@ const setFields = async (tx, ws, personId, pairs, emit) => {
 
 // Where a plain post goes back to: the page it came from.
 const pagePath = async (db, ws, root, f, k, c) => {
+  if (k.gathering_id) {
+    const g = (await db.query('select slug from gatherings where id = $1 and workspace_id = $2 and deleted_at is null and slug is not null', [k.gathering_id, ws.id])).rows[0];
+    if (g) return `${root}/events/${g.slug}`;
+  }
   if (f.page_id) {
     const p = (await db.query("select slug from site_pages where id = $1 and workspace_id = $2 and deleted_at is null and status = 'published'", [f.page_id, ws.id])).rows[0];
     if (p) return p.slug === 'home' ? `${root}/` : `${root}/${p.slug}`;
@@ -364,6 +397,24 @@ const sourceFrom = (c) => {
   } catch { return null; }
 };
 
+// Which box a refused booking points at: the room, a sold-out kind, the
+// sales window, or how many of one kind.
+const refusedField = (msg, lines) => {
+  if (msg === GW.full) return 'full';
+  if (msg === GW.soldOut) return lines.length === 1 ? `qty_${lines[0].type.id}` : 'sold_out';
+  if (msg === GW.salesOver || msg === GW.notYet || msg === GW.over || msg === GW.typeStopped) return 'sales';
+  if (msg === GW.cancelled) return 'gathering_id';
+  return lines.length === 1 ? `qty_${lines[0].type.id}` : 'qty';
+};
+
+// The visitor's words: "places", never "tickets" (the desk's word).
+const guestWords = (msg) => ({
+  [GW.soldOut]: 'Those places are all taken',
+  [GW.notYet]: 'Booking isn’t open yet',
+  [GW.salesOver]: 'Booking has closed',
+  [GW.typeStopped]: 'Booking has closed',
+}[msg] || msg);
+
 const sysCtx = (ws) => ({ workspaceId: ws.id, workspace: ws, user: null, role: null, perms: null });
 const FIELD = /^[a-z_]{1,40}$/;
 
@@ -373,6 +424,8 @@ export const formRoute = async (c, site) => {
   if (!KINDS.includes(kind)) return c.json({ error: 'not found' }, 404);
   // Joining is only on the website of a campaign that has a membership.
   if (kind === 'join' && !brandHas('membership')) return c.json({ error: 'not found' }, 404);
+  // An event's booking form: the main site's, and only while Events are on.
+  if (kind === 'tickets' && (site.micro || !(await eventsOn(site.db, site.ws.id)))) return c.json({ error: 'not found' }, 404);
   // A form on another site can't post here (or spend visitors' addresses
   // on someone else's list).
   if (c.req.header('sec-fetch-site') === 'cross-site') return c.json({ error: 'forms are sent from the site itself' }, 403);
@@ -447,7 +500,7 @@ export const formRoute = async (c, site) => {
   let answer;
   try {
     const { result } = await runAction(db, { workspaceId: ws.id, actorId: null, action: `site.form.${kind}` }, (tx, emit) => record(tx, emit, {
-      kind, ws, f, k, back, origin: site.origin, siteId: site.micro?.id || null, shown,
+      kind, ws, f, k, back, origin: site.origin, siteId: site.micro?.id || null, shown, base: `${site.origin}${root}`,
     }));
     // Join and donate: Stripe is asked now, the form's write done.
     answer = result.checkout ? await payPage(db, ws, kind, result.checkout) : result.answer;
@@ -505,10 +558,12 @@ const whoFor = (f, k) => createHash('sha256').update(JSON.stringify([
 // (a closed petition, a full event, an amount over the limit).
 // → { answer } done; { checkout: { actionId, checkoutId } } Stripe to be asked.
 // siteId: the other website it was sent on (null: the main site).
-const record = async (tx, emit, { kind, ws, f, k, back, origin, siteId = null, shown = null }) => {
+const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = null, shown = null, base = null }) => {
+  // An event page's booking is kept as an RSVP (its tag, its row's kind).
+  const kind = asked === 'tickets' ? 'rsvp' : asked;
   const lang = shown?.lang || 'en';
   const pays = kind === 'join' || kind === 'donate';
-  const key = f.client_key ? `${kind}:${f.client_key}${pays ? `:${paidFor(kind, k)}:${whoFor(f, k)}` : ''}` : null;
+  const key = f.client_key ? `${asked}:${f.client_key}${pays ? `:${paidFor(kind, k)}:${whoFor(f, k)}` : ''}` : null;
   if (key) {
     const prev = (await tx.query('select id, answer, checkout_id from site_actions where workspace_id = $1 and client_key = $2', [ws.id, key])).rows[0];
     if (prev) {
@@ -545,6 +600,26 @@ const record = async (tx, emit, { kind, ws, f, k, back, origin, siteId = null, s
   }
   const page = f.page_id
     ? (await tx.query('select id from site_pages where id = $1 and workspace_id = $2', [f.page_id, ws.id])).rows[0] : null;
+  // An event page's booking: the event and its types, checked before anyone is kept.
+  let booking = null;
+  if (asked === 'tickets') {
+    if (!(await eventsOn(tx, ws.id))) throw new FormError('gathering_id', 'not found', 404);
+    const g = await gatheringOf(tx, ws.id, k.gathering_id);
+    if (!g || !g.published_at || g.shift_deleted_at || !g.slug) throw new FormError('gathering_id', 'That event isn’t taking bookings');
+    if (g.cancelled_at) throw new FormError('gathering_id', 'This event is cancelled');
+    const types = (await tx.query(
+      'select * from ticket_types where workspace_id = $1 and gathering_id = $2 and id = any($3::uuid[])',
+      [ws.id, g.id, k.lines.map((l) => l.type_id)],
+    )).rows;
+    const lines = k.lines.map((l) => {
+      const type = types.find((t) => t.id === l.type_id);
+      if (!type || type.walk_in) throw new FormError(`qty_${l.type_id}`, 'Pick from the list');
+      // Paid places wait for their own switch (Part C).
+      if (type.price_cents > 0) throw new FormError(`qty_${l.type_id}`, 'not found', 404);
+      return { type, units: l.units };
+    });
+    booking = { g, lines };
+  }
 
   // The person, and who sent them. Money is only ever the same email's, or
   // someone new's (people.js, strong); the money forms leave no tag.
@@ -573,9 +648,17 @@ const record = async (tx, emit, { kind, ws, f, k, back, origin, siteId = null, s
     );
     emit('door_request', id, 'create', { id, person_id: person.id, kind: 'volunteer', note, from: 'website' });
   }
-  // An RSVP to an event's shift (ext/gatherings): a free ticket order.
-  const event = kind === 'rsvp' && await eventsOn(tx, ws.id) ? await gatheringOfShift(tx, ws.id, shift.id) : null;
   let order = null;
+  if (booking) {
+    try {
+      order = await issueOrder(tx, sys, emit, { gathering: booking.g, lines: booking.lines, buyer: person.id, needs: k.needs || null, source: 'website' });
+    } catch (e) {
+      if (e.status === 409 || e.status === 400) throw new FormError(refusedField(e.message, booking.lines), guestWords(e.message));
+      throw e;
+    }
+  }
+  // An RSVP to an event's shift (ext/gatherings): a free ticket order.
+  const event = asked === 'rsvp' && await eventsOn(tx, ws.id) ? await gatheringOfShift(tx, ws.id, shift.id) : null;
   if (event) {
     if (event.cancelled_at) throw new FormError('shift_id', 'This event is cancelled');
     const type = await rsvpType(tx, ws.id, event.id);
@@ -597,7 +680,7 @@ const record = async (tx, emit, { kind, ws, f, k, back, origin, siteId = null, s
       }
     }
   }
-  if (kind === 'rsvp' && !event) {
+  if (asked === 'rsvp' && !event) {
     const { ACTIONS } = await import('../../actions/index.js');
     const had = (await tx.query(
       'select id, status from shift_assignments where workspace_id = $1 and shift_id = $2 and person_id = $3', [ws.id, shift.id, person.id],
@@ -664,7 +747,8 @@ const record = async (tx, emit, { kind, ws, f, k, back, origin, siteId = null, s
   const id = newId();
   const payload = {
     who: { first_name: f.first_name, last_name: f.last_name, email: f.email, phone: f.phone, postal_code: f.postal_code },
-    ...Object.fromEntries(Object.entries(k).filter(([key]) => !['campaign', 'shift_id', 'declaration', 'youth', 'needs'].includes(key))),
+    ...Object.fromEntries(Object.entries(k).filter(([key]) => !['campaign', 'shift_id', 'declaration', 'youth', 'needs', 'lines', 'gathering_id'].includes(key))),
+    ...(booking ? { gathering_id: booking.g.id, places: order?.tickets.length || 0 } : {}),
     ...(k.shift_id ? { shift_id: k.shift_id } : {}),
     ...(k.declaration ? { declaration: true } : {}),
     consent_email: f.consent_email, consent_sms: f.consent_sms, matched: person.created ? null : person.by,
@@ -676,7 +760,11 @@ const record = async (tx, emit, { kind, ws, f, k, back, origin, siteId = null, s
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
     [id, ws.id, person.id, kind, campaign?.id || null, page?.id || null, f.module_id, JSON.stringify(payload), f.source, referrer, key, siteId, lang],
   );
-  if (order) await tx.query('update ticket_orders set site_action_id = $3 where id = $1 and workspace_id = $2', [order.order_id, ws.id, id]);
+  if (order) {
+    await tx.query('update ticket_orders set site_action_id = $3 where id = $1 and workspace_id = $2', [order.order_id, ws.id, id]);
+    // Their places, by email (the order's link is only ever written there).
+    if (f.email) await queueTicketEmail(tx, ws.id, order.order_id, { base });
+  }
   emit('site_action', id, 'create', {
     kind, person_id: person.id, campaign_id: campaign?.id || null, page_id: page?.id || null,
     module_id: f.module_id, source: f.source, referrer_id: referrer, site_id: siteId,

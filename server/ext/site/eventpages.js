@@ -1,0 +1,310 @@
+// An event's own pages on the campaign's website (EVENTS spec 4.9, Part B;
+// drawn by shared/site/components/event.js):
+//
+//   GET  /events/<slug>          the event page and its booking form
+//   GET  /events/<slug>/tickets  the same page (the form's own address)
+//   GET  /events/<slug>.ics      the event as a calendar file
+//   GET  /t/<order code>         the buyer's places: each one's QR and short
+//                                code, naming guests, "Can't come?"
+//   POST /t/<order code>         do=rename (ticket, name) | do=cancel
+//                                (ticket: an id or 'all'); 303 back with ?done=
+//   GET  /k/<ticket code>        one place: its QR and short code, nothing else
+//
+// Only on the main site, and only while Events are on (the workspace's
+// gatherings switch) with a published, live event: otherwise each answers
+// exactly what it did before (the site's 404, or its old-path redirect), so
+// with the switch off nothing here can be told apart from a site without it.
+//
+// The codes are 22 URL-safe characters kept only hashed (gatherings/codes.js):
+// a ticket's code is derived from the order's (seatCode), so the order's page
+// can draw every place's QR. /t and /k are never kept, never indexed and send
+// no referrer. A house party's address and an online event's link show only
+// on /t and /k: the holder has a place.
+import { randomBytes } from 'node:crypto';
+import { googleLink, outlookLink, icsCalendar, whenWords } from '@base-win/shared/ics';
+import { fmtIn } from '@base-win/shared/dayparts';
+import { whereWords } from '@base-win/shared/shiftkinds';
+import { qrSvgPath } from '../../lib/qr.js';
+import { DEFAULT_TZ } from '../../lib/org.js';
+import { runAction } from '../../lib/events.js';
+import { isOn as eventsOn } from '../gatherings/switch.js';
+import { gatheringOf, GATHERING_COLS } from '../gatherings/issue.js';
+import { seatsHeld, typeUnits } from '../gatherings/capacity.js';
+import { seatCode, hashToken, CODE_RE } from '../gatherings/codes.js';
+import { eventEntry } from '../gatherings/email.js';
+import { actions as gatheringActions } from '../gatherings/actions.js';
+import { W as GW } from '../gatherings/words.js';
+import { siteWords } from './from-preset.js';
+import { cacheClear } from './cache.js';
+import { calendarHeaders } from './calendar.js';
+
+const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,58})[a-z0-9]$/;
+const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const LEFT_SHOWN = 20; // "N left" once this few remain
+const tzOf = (ws) => ws.settings?.tz || DEFAULT_TZ;
+const ms = (t) => new Date(t).getTime();
+
+// The live, published event at a slug, or null.
+const bySlug = async (db, ws, slug) => {
+  if (!SLUG.test(slug) || UUID_SHAPE.test(slug)) return null;
+  return (await db.query(
+    `select ${GATHERING_COLS} from gatherings g join shifts s on s.id = g.shift_id
+      where g.workspace_id = $1 and g.slug = $2 and g.deleted_at is null and g.published_at is not null and s.deleted_at is null`,
+    [ws.id, slug],
+  )).rows[0] || null;
+};
+
+// Each kind of place on sale (free ones in this build: paid places wait for
+// their own switch), with what is left and whether it is on sale now.
+const typesOf = async (db, ws, g, now) => {
+  const rows = (await db.query(
+    `select * from ticket_types where workspace_id = $1 and gathering_id = $2 and stopped_at is null and not walk_in and price_cents = 0
+      order by sort, created_at, id`, [ws.id, g.id],
+  )).rows;
+  const room = g.capacity ? Math.max(0, g.capacity - await seatsHeld(db, ws.id, g.id)) : null;
+  const out = [];
+  for (const t of rows) {
+    const per = Math.max(1, t.seats_per || 1);
+    const qLeft = t.quantity != null ? Math.max(0, t.quantity - await typeUnits(db, ws.id, t.id)) : null;
+    const byRoom = room != null ? Math.floor(room / per) : null;
+    const left = [qLeft, byRoom].filter((n) => n != null).reduce((a, b) => Math.min(a, b), Infinity);
+    const state = t.sales_start_at && ms(t.sales_start_at) > now ? 'notYet'
+      : ms(t.sales_end_at || g.starts_at) <= now ? 'over' : 'open';
+    const max = Math.max(0, Math.min(t.max_per_order || 10, left === Infinity ? 50 : left));
+    out.push({
+      id: t.id, name: t.name, perks: t.perks || '', seats: per, state, max,
+      soldOut: left === 0, left: left !== Infinity && left <= LEFT_SHOWN ? left : null,
+    });
+  }
+  return { types: out, room };
+};
+
+const mapOf = (where) => (where ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}` : null);
+
+// The event's facts as the pages draw them. booked: the viewer holds a place.
+const factsOf = (g, { tz, booked, pageUrl, icsUrl }) => {
+  const showPlace = booked || !g.address_after_booking;
+  const where = showPlace && g.location ? whereWords(g.location) : '';
+  const forCal = { ...g, online_url: booked ? g.online_url : null };
+  const entry = eventEntry(forCal, { url: pageUrl, showPlace, tz });
+  return {
+    id: g.id, title: g.title, slug: g.slug, summary: g.summary || '', description: g.description || '',
+    date: whenWords(g.starts_at, g.ends_at, tz), time: '',
+    where, map: mapOf(where), placeLater: !showPlace && Boolean(g.location),
+    online: g.type === 'online' || Boolean(g.online_url),
+    onlineUrl: booked ? g.online_url || null : null,
+    cancelled: Boolean(g.cancelled_at), over: ms(g.ends_at || g.starts_at) < Date.now(),
+    cal: { ics: icsUrl, google: googleLink(entry), outlook: outlookLink(entry) },
+  };
+};
+
+// schema.org Event markup for the public page (never the address of a house
+// party, never an online link).
+const ldOf = (g, f, { url, org, types }) => ({
+  '@context': 'https://schema.org',
+  '@type': 'Event',
+  name: g.title,
+  startDate: new Date(g.starts_at).toISOString(),
+  ...(g.ends_at ? { endDate: new Date(g.ends_at).toISOString() } : {}),
+  eventStatus: g.cancelled_at ? 'https://schema.org/EventCancelled' : 'https://schema.org/EventScheduled',
+  eventAttendanceMode: !g.online_url && g.type !== 'online' ? 'https://schema.org/OfflineEventAttendanceMode'
+    : g.location ? 'https://schema.org/MixedEventAttendanceMode' : 'https://schema.org/OnlineEventAttendanceMode',
+  ...(f.where ? { location: { '@type': 'Place', name: f.where, address: f.where } }
+    : !g.location && (g.online_url || g.type === 'online') ? { location: { '@type': 'VirtualLocation', url } } : {}),
+  ...(g.summary ? { description: g.summary } : {}),
+  url,
+  organizer: { '@type': 'Organization', name: org },
+  ...(types.length ? {
+    offers: types.map((t) => ({
+      '@type': 'Offer', name: t.name, price: 0, priceCurrency: 'CAD', url,
+      availability: t.soldOut ? 'https://schema.org/SoldOut' : t.state === 'notYet' ? 'https://schema.org/PreOrder' : 'https://schema.org/InStock',
+    })),
+  } : {}),
+});
+
+// After a plain post (forms.js): the box it points at and its words.
+const errorOf = (c) => {
+  const field = String(c.req.query('error') || '');
+  if (!/^[a-z_]{1,40}$/.test(field) && !/^qty_[0-9a-f-]{36}$/.test(field)) return null;
+  const words = siteWords();
+  const key = field.startsWith('qty_') ? 'event.err.qty' : `event.err.${field}`;
+  return { field, message: words[key] || words['form.error'] || 'Please check the form and try again' };
+};
+
+// A redirect from /t: the same headers as the page (draw's own: true).
+const ownHeaders = (c) => {
+  c.header('Cache-Control', 'no-store');
+  c.header('Referrer-Policy', 'no-referrer');
+  c.header('X-Robots-Tag', 'noindex, nofollow');
+};
+
+// Look an order or a ticket up by its code: null unless Events are on.
+const orderOf = async (db, ws, code) => {
+  if (!CODE_RE.test(code)) return null;
+  return (await db.query(
+    `select o.id, o.gathering_id, o.person_id, o.status, p.name as buyer_name
+       from ticket_orders o left join persons p on p.id = o.person_id and p.deleted_at is null
+      where o.workspace_id = $1 and o.code_hash = $2`, [ws.id, hashToken(code)],
+  )).rows[0] || null;
+};
+
+const seatName = (t, buyerName) => t.attendee_name || t.person_name || GW.guestOf(buyerName);
+
+// deps: the site app's own (public.js): route, draw, notFound.
+export const eventPages = (app, { route, draw, notFound }) => {
+  const live = async (c) => {
+    const site = c.get('site');
+    if (site.micro || !(await eventsOn(site.db, site.ws.id))) return null;
+    return site;
+  };
+
+  const eventPage = async (c, slug) => {
+    const site = await live(c);
+    if (!site) return null;
+    const g = await bySlug(site.db, site.ws, slug);
+    if (!g) return null;
+    const tz = tzOf(site.ws);
+    const pageUrl = `${site.address}${site.root}/events/${g.slug}`;
+    const facts = factsOf(g, { tz, booked: false, pageUrl, icsUrl: `${site.root}/events/${g.slug}.ics` });
+    const { types, room } = await typesOf(site.db, site.ws, g, Date.now());
+    const open = types.filter((t) => t.state === 'open' && !t.soldOut && t.max > 0);
+    // One kind of single place: "How many places? You and your guests".
+    const rsvp = types.length === 1 && types[0].seats === 1 && open.length === 1
+      ? { id: types[0].id, max: Math.max(1, Math.min(1 + (g.max_guests || 0), types[0].max)) } : null;
+    const sent = c.req.query('sent') === 'tickets';
+    const ev = {
+      view: 'page',
+      key: randomBytes(12).toString('base64url'),
+      g: {
+        ...facts, types, rsvp, askNeeds: Boolean(g.ask_needs),
+        full: room === 0, spotsLeft: rsvp && room != null && room <= LEFT_SHOWN ? room : null,
+      },
+      sent,
+      error: sent ? null : errorOf(c),
+      ld: ldOf(g, facts, { url: pageUrl, org: site.ws.name, types }),
+    };
+    return draw(c, site, { kind: 'event', event: ev, key: null, store: true });
+  };
+
+  // /events/<slug>.ics: the event alone (its address only when anyone may see it).
+  app.get(route('/events/:file{[a-z0-9-]+\\.ics}'), async (c, next) => {
+    const site = await live(c);
+    const g = site ? await bySlug(site.db, site.ws, c.req.param('file').slice(0, -4)) : null;
+    if (!g) return next();
+    const tz = tzOf(site.ws);
+    const pageUrl = `${site.address}${site.root}/events/${g.slug}`;
+    const body = icsCalendar({ name: site.ws.name, events: [eventEntry({ ...g, online_url: null }, { url: pageUrl, showPlace: !g.address_after_booking, tz })] });
+    return c.body(body, 200, calendarHeaders(`${g.slug}.ics`, site.mirror));
+  });
+  app.get(route('/events/:slug'), async (c, next) => (await eventPage(c, c.req.param('slug'))) || next());
+  app.get(route('/events/:slug/tickets'), async (c, next) => (await eventPage(c, c.req.param('slug'))) || next());
+
+  // The buyer's page.
+  const orderPage = async (c, site, code, done = null) => {
+    const o = await orderOf(site.db, site.ws, code);
+    const g = o ? await gatheringOf(site.db, site.ws.id, o.gathering_id) : null;
+    if (!o || !g || g.shift_deleted_at) return draw(c, site, { kind: 'event', event: { view: 'gone' }, key: null, own: true, status: 404 });
+    const tz = tzOf(site.ws);
+    const base = `${site.address}${site.root}`;
+    const seats = (await site.db.query(
+      `select t.id, t.status, t.short_code, t.person_id, t.attendee_name, tp.name as person_name
+         from tickets t left join persons tp on tp.id = t.person_id and tp.deleted_at is null
+        where t.order_id = $1 and t.workspace_id = $2 and t.status <> 'held'
+        order by coalesce(t.person_id = $3, false) desc, t.created_at, t.id`, [o.id, site.ws.id, o.person_id],
+    )).rows.map((t) => {
+      const url = `${base}/k/${seatCode(code, t.id)}`;
+      return {
+        id: t.id, name: seatName(t, o.buyer_name), own: Boolean(o.person_id && t.person_id === o.person_id),
+        guest: !t.attendee_name && !t.person_id, code: t.short_code, status: t.status, url, qr: qrSvgPath(url),
+      };
+    });
+    const until = g.guests_due_at || g.starts_at;
+    const ev = {
+      view: 'order',
+      g: factsOf(g, { tz, booked: true, pageUrl: g.slug && g.published_at ? `${base}/events/${g.slug}` : null, icsUrl: g.slug && g.published_at ? `${site.root}/events/${g.slug}.ics` : null }),
+      order: {
+        action: `${site.root}/t/${code}`, seats, done,
+        renameUntil: fmtIn(until, tz, { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
+        canRename: !g.cancelled_at && ms(until) > Date.now(),
+      },
+    };
+    return draw(c, site, { kind: 'event', event: ev, key: null, own: true });
+  };
+
+  app.get(route('/t/:code'), async (c, next) => {
+    const site = await live(c);
+    if (!site) return next();
+    const done = ['renamed', 'cancelled'].includes(c.req.query('done')) ? c.req.query('done') : null;
+    return orderPage(c, site, c.req.param('code'), done);
+  });
+
+  // Naming a guest, or giving places up: the buyer's own, through the
+  // desk's own actions (their rules: a place still to be used, the event
+  // live), as one write with no one signed in.
+  app.post(route('/t/:code'), async (c, next) => {
+    const site = await live(c);
+    if (!site) return next();
+    if (c.req.header('sec-fetch-site') === 'cross-site') return c.text('forms are sent from the site itself', 403);
+    const code = c.req.param('code');
+    const o = await orderOf(site.db, site.ws, code);
+    if (!o) return orderPage(c, site, code);
+    const body = await c.req.parseBody().catch(() => ({}));
+    const what = String(body.do || '');
+    const ticket = String(body.ticket || '');
+    const ctx = { workspaceId: site.ws.id, workspace: site.ws, user: null, role: null, perms: null };
+    const mine = async (tx) => (await tx.query(
+      `select id, person_id, status from tickets where id = $1 and order_id = $2 and workspace_id = $3`, [ticket, o.id, site.ws.id],
+    )).rows[0] || null;
+    let done = null;
+    try {
+      await runAction(site.db, { workspaceId: site.ws.id, actorId: null, action: `ticket.buyer.${what === 'rename' ? 'rename' : 'cancel'}` }, async (tx, emit) => {
+        if (what === 'rename' && UUID_SHAPE.test(ticket)) {
+          const t = await mine(tx);
+          const name = String(body.name || '').trim().replace(/\s+/g, ' ').slice(0, 200);
+          // Their own place stays theirs; a guest's takes the name they type.
+          if (!t || !name || (o.person_id && t.person_id === o.person_id)) return;
+          const g = await gatheringOf(tx, site.ws.id, o.gathering_id);
+          if (!g || g.cancelled_at || ms(g.guests_due_at || g.starts_at) <= Date.now()) return;
+          await gatheringActions['ticket.attendee.set'].handler(tx, ctx, { ticket_id: t.id, buyer: false, name }, emit);
+          done = 'renamed';
+        } else if (what === 'cancel' && ticket === 'all') {
+          await gatheringActions['ticket.order.cancel'].handler(tx, ctx, { order_id: o.id }, emit);
+          done = 'cancelled';
+        } else if (what === 'cancel' && UUID_SHAPE.test(ticket)) {
+          const t = await mine(tx);
+          if (!t || t.status !== 'issued') return;
+          await gatheringActions['ticket.cancel'].handler(tx, ctx, { ticket_id: t.id }, emit);
+          done = 'cancelled';
+        }
+      });
+    } catch (e) {
+      if (!(e.status >= 400 && e.status < 500)) throw e;
+    }
+    if (done) cacheClear(site.ws.id);
+    ownHeaders(c);
+    return c.redirect(`${site.root}/t/${code}${done ? `?done=${done}` : ''}`, 303);
+  });
+
+  // One place.
+  app.get(route('/k/:code'), async (c, next) => {
+    const site = await live(c);
+    if (!site) return next();
+    const code = c.req.param('code');
+    const t = CODE_RE.test(code) ? (await site.db.query(
+      `select t.id, t.status, t.short_code, t.attendee_name, t.gathering_id, tp.name as person_name, bp.name as buyer_name
+         from tickets t left join persons tp on tp.id = t.person_id and tp.deleted_at is null
+         join ticket_orders o on o.id = t.order_id left join persons bp on bp.id = o.person_id and bp.deleted_at is null
+        where t.workspace_id = $1 and t.code_hash = $2 and t.status <> 'held'`, [site.ws.id, hashToken(code)],
+    )).rows[0] : null;
+    const g = t ? await gatheringOf(site.db, site.ws.id, t.gathering_id) : null;
+    if (!t || !g || g.shift_deleted_at) return draw(c, site, { kind: 'event', event: { view: 'gone' }, key: null, own: true, status: 404 });
+    const base = `${site.address}${site.root}`;
+    const url = `${base}/k/${code}`;
+    const ev = {
+      view: 'ticket',
+      g: factsOf(g, { tz: tzOf(site.ws), booked: true, pageUrl: g.slug && g.published_at ? `${base}/events/${g.slug}` : null, icsUrl: g.slug && g.published_at ? `${site.root}/events/${g.slug}.ics` : null }),
+      ticket: { name: seatName(t, t.buyer_name), code: t.short_code, qr: qrSvgPath(url), status: t.status },
+    };
+    return draw(c, site, { kind: 'event', event: ev, key: null, own: true });
+  });
+};

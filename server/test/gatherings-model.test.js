@@ -224,7 +224,8 @@ test('one reminder a guest the evening before (the shift reminders leave the eve
     _setClockForTest(() => new Date('2030-05-07T01:00:05Z'));
     await db.query(`update jobs set run_at = now() where workspace_id = $1 and key = 'schedule.remind:2030-05-06'`, [ws]);
     await runJobs();
-    const to = emails.map((m) => m.to[0]).sort();
+    // (Places booked earlier on the website went out as they were booked.)
+    const to = emails.filter((m) => !/^You’re booked/.test(m.subject)).map((m) => m.to[0]).sort();
     assert.deepEqual(to, ['pat.events@example.org', 'quin.events@example.org', 'ros.events@example.org'], 'Pat and Quin by ticket, Ros by her crew booking — once each');
     const quin = emails.find((m) => m.to[0] === 'quin.events@example.org');
     assert.equal(quin.subject, 'Tomorrow: Kickoff');

@@ -330,7 +330,7 @@ export const UI_WORDS = {
   'event.joinOnline': 'Join online',
   'event.err.qty': 'Pick how many places',
   'event.err.full': 'That event is full — pick another',
-  'event.err.sold_out': 'Those tickets are sold out',
+  'event.err.sold_out': 'Those places are all taken',
   'event.err.sales': 'Booking isn’t open for that right now',
   'event.err.gathering_id': 'This event isn’t taking bookings right now',
   'event.err.email': 'Enter your email address — your places are sent there',

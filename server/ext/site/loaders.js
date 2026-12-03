@@ -74,7 +74,8 @@ export const HIDE_PLACE = `exists (select 1 from gatherings hg where hg.shift_id
             and hg.deleted_at is null and hg.address_after_booking) as hide_place`;
 export const loadEvents = async (q, ws, limit = 24, list = 'event') => (await q.query(
   onIn(ws?.settings) ? `select s.id, s.title, s.kind, s.starts_at, s.ends_at, s.location, s.capacity, s.drop_in, pl.lat, pl.lng,
-          ${EVENT_BOOKED}, ${HIDE_PLACE}, eg.max_guests as event_guests, eg.ask_needs as event_needs
+          ${EVENT_BOOKED}, ${HIDE_PLACE}, eg.max_guests as event_guests, eg.ask_needs as event_needs,
+          case when eg.published_at is not null then eg.slug end as event_page
      from shifts s left join places pl on pl.id = s.place_id
      left join gatherings eg on eg.shift_id = s.id and eg.workspace_id = s.workspace_id and eg.deleted_at is null and eg.cancelled_at is null
     where s.workspace_id = $1 and s.deleted_at is null and s.public and coalesce(s.ends_at, s.starts_at) >= now()
@@ -100,6 +101,8 @@ export const loadEvents = async (q, ws, limit = 24, list = 'event') => (await q.
     // otherwise, so the page is as it was).
     ...(s.event_guests > 0 ? { guests: Math.min(20, s.event_guests) } : {}),
     ...(s.event_needs ? { needs: true } : {}),
+    // Its own page (/events/<slug>), when it has one.
+    ...(s.event_page ? { page: s.event_page } : {}),
     lat: hide ? null : s.lat == null ? pin?.lat ?? null : Number(s.lat), lng: hide ? null : s.lng == null ? pin?.lng ?? null : Number(s.lng),
   };
 });

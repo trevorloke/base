@@ -543,7 +543,12 @@ export const actions = {
       await live(tx, ctx, o.gathering_id);
       if (!o.email) throw httpError(409, W.noEmail);
       const { mainAddress, readSettings } = await import('../site/store.js');
-      const base = mainAddress(await readSettings(tx, ws));
+      // The address the order came through (its first email's), else the site's.
+      const had = (await tx.query(
+        `select payload->>'base' as base from jobs where workspace_id = $1 and kind = 'gathering.ticketEmail' and payload->>'order_id' = $2
+          order by created_at desc limit 1`, [ws, o.id],
+      )).rows[0]?.base;
+      const base = had || mainAddress(await readSettings(tx, ws));
       if (!base) throw httpError(409, W.noSiteAddress);
       await queueTicketEmail(tx, ws, o.id, { base });
       emit('ticket_order', o.id, 'update', { send: true });
