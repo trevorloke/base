@@ -60,7 +60,8 @@ export const PAGE = {
   day: { released: 'Released', notYet: 'Not yet released' },
   kinds: { fix: 'Fixed', change: 'Changed', new: 'New' },
   off: 'Off until a manager turns it on',
-  next: 'Next week:',
+  // What a note announces ahead: no day or week is claimed for it.
+  next: 'Coming in a later release:',
   // Every note this build holds. On staging the newest may not be released
   // yet, so no link calls them "released".
   all: 'All versions',

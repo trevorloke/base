@@ -346,9 +346,18 @@ const run = {
     const today = pacific(f.now, f.rules.tz).date;
     const wrong = added.filter((p) => p.release !== today);
     if (wrong.length) {
+      // A note dated on or before the newest note production holds may be a
+      // shipped note, renamed and edited (its items no longer match): never
+      // tell anyone to date that one today.
+      const shipped = (f.notes.held || []).map((p) => (p.match(/(\d{4}-\d\d-\d\d)[^/]*\.md$/) || [])[1]).filter(Boolean).sort().pop() || null;
+      const past = wrong.filter((p) => shipped && p.release <= shipped);
+      const ahead = wrong.filter((p) => !past.includes(p));
+      const to = (list) => list.map((p) => p.path.replace(/\d{4}-\d\d-\d\d(?=[^/]*$)/, today)).join(', ');
       const say = wrong.map((p) => `${p.path} is dated ${p.release}`).join('; ');
-      const to = wrong.map((p) => p.path.replace(/\d{4}-\d\d-\d\d(?=[^/]*$)/, today));
-      return { ok: false, message: `${say}, but this release reaches production today, ${today} in Vancouver. A note is named for the day it reaches clients, never a planned day. Rename it to ${to.join(', ')} (and its "release" to "${today}"), run node scripts/whatsnew-build.mjs, merge that, and Promote once staging runs it.` };
+      const parts = [`${say}, but this release reaches production today, ${today} in Vancouver. A note is named for the day it reaches clients, never a planned day.`];
+      if (ahead.length) parts.push(`Rename ${past.length ? `${ahead.map((p) => p.path).join(', ')} ` : 'it '}to ${to(ahead)} (and its "release" to "${today}"), run node scripts/whatsnew-build.mjs, merge that, and Promote once staging runs it.`);
+      if (past.length) parts.push(`${past.map((p) => p.path).join(', ')} ${past.length === 1 ? 'is' : 'are'} dated on or before ${shipped}, the newest note production holds. If ${past.length === 1 ? 'it is a note' : 'they are notes'} production already shipped under another name, ${past.length === 1 ? 'its' : 'their'} items must match production's exactly (an edited item reads as a new note): never date a shipped note today. If ${past.length === 1 ? 'it is' : 'they are'} new, name ${past.length === 1 ? 'it' : 'them'} for today (${to(past)}).`);
+      return { ok: false, message: parts.join(' ') };
     }
     const newest = added.map((p) => p.release).sort().pop();
     if (f.notes.builder && !(f.notes.whatsnew || '').includes(`"${newest}"`)) return { ok: false, message: `shared/whatsnew.json was not rebuilt from the note ${newest} (node scripts/whatsnew-build.mjs, then commit it)` };
@@ -551,7 +560,7 @@ export const gather = async ({ rules, inputs, forWhat = 'production', now = Date
     // Production's notes that the release no longer holds by that name: a
     // fresh note with the same items is one of them, renamed (G-NOTE).
     const gone = [...had].filter((p) => p.endsWith('.md') && !atTarget.includes(p));
-    facts.notes = { fresh: fresh.map((p) => ({ path: p, text: git.show(T, p) || '' })), gone: gone.map((p) => ({ path: p, text: git.show(branchSha, p) || '' })), builder: git.show(T, 'scripts/whatsnew-build.mjs') !== null, whatsnew: git.show(T, 'shared/whatsnew.json') };
+    facts.notes = { held: [...had], fresh: fresh.map((p) => ({ path: p, text: git.show(T, p) || '' })), gone: gone.map((p) => ({ path: p, text: git.show(branchSha, p) || '' })), builder: git.show(T, 'scripts/whatsnew-build.mjs') !== null, whatsnew: git.show(T, 'shared/whatsnew.json') };
     if (prof.require.includes('switch') && loadFeatures) facts.features = await loadFeatures(git.show(T, 'shared/features.js'), branchSha ? git.show(branchSha, 'shared/features.js') : null);
     const env = await api(`/repos/${repo}/environments/production`).then(
       (e) => ({ exists: true, reviewers: (e.protection_rules || []).filter((p) => p.type === 'required_reviewers').reduce((n, p) => n + (p.reviewers || []).length, 0) }),

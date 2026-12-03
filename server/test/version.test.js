@@ -22,7 +22,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { OLD_SETTINGS, bothNames } from '../../shared/old-names.js';
-import { cleanItems, compareIds, dateWords, dayIn, idLabel, isReleased, lineOf, newestRelease, noteDay, parseId, versionOf } from '../../shared/version.js';
+import { cleanItems, compareIds, dateWords, dayIn, idLabel, isReleased, lineOf, newestRelease, noteDay, parseId, saysOff, versionOf } from '../../shared/version.js';
 import './helpers.js';
 import { app } from '../index.js';
 import { _setSharedForTest, currentVersion } from '../lib/version.js';
@@ -208,12 +208,15 @@ test('no line and no note ever shows a day still to come (a note is named for th
           const line = lineOf(versionOf({ env, commit: '754770c', startedAt: AT, whatsnew: NOTES('2026-12-04'), next, released }), today, 'UTC');
           if (line.when?.date) assert.ok(line.when.date <= today, `${env} ${today}: ${JSON.stringify(line.when)}`);
           if (line.when?.kind === 'notYet') assert.ok(today < '2026-12-04' && line.state !== 'released', `${env} ${today}: not yet only before the day, where it is not released`);
+          const day = noteDay('2026-12-04', today, line.state === 'released');
+          if (line.state === 'released') assert.notEqual(day?.kind, 'notYet', `${env} ${today}: a released place never says “Not yet released” on What changed`);
+          if (day?.date) assert.ok(day.date <= today, `${env} ${today}: note day ${JSON.stringify(day)}`);
         }
       }
     }
   }
   // The What changed pages: the same rule for each note's day.
-  assert.deepEqual(noteDay('2026-12-04', '2026-12-03', true), { kind: 'notYet' });
+  assert.equal(noteDay('2026-12-04', '2026-12-03', true), null, 'a released place never says "not yet" about what it runs, and names no day to come');
   assert.deepEqual(noteDay('2026-12-04', '2026-12-03', false), { kind: 'notYet' });
   assert.deepEqual(noteDay('2026-12-04', '2026-12-04', true), { kind: 'released', date: '2026-12-04' });
   assert.deepEqual(noteDay('2026-12-04', '2026-12-09', false), { kind: 'date', date: '2026-12-04' }, 'a place that is not released claims no Promote');
@@ -224,6 +227,15 @@ test('no line and no note ever shows a day still to come (a note is named for th
   assert.equal(isReleased({ env: 'staging', state: 'released' }), true, 'a copy Promote alone moves');
   assert.equal(isReleased({ env: 'staging', state: 'candidate' }), false);
   assert.equal(isReleased(null), false);
+});
+
+test('a new item says "Off until a manager turns it on" only where its own words do not already say when it is off', () => {
+  assert.equal(saysOff({ kind: 'new', text: 'Paid tickets: built, and off until a later release, after your financial agent confirms.' }), true);
+  assert.equal(saysOff({ kind: 'new', text: 'Events with free RSVPs: off for every campaign until a manager turns it on.' }), true);
+  assert.equal(saysOff({ kind: 'new', text: 'Choose the street map your team sees.' }), false);
+  // Every shipped note's paid-tickets item: no suffix a manager could not make true.
+  const all = JSON.parse(readFileSync(new URL('../../shared/whatsnew.json', import.meta.url), 'utf8')).releases.flatMap((r) => r.items);
+  for (const it of all.filter((x) => x.feature === 'ticketsPaid')) assert.ok(saysOff(it), it.text);
 });
 
 // ── The server ──

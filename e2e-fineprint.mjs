@@ -281,10 +281,11 @@ try {
   const noteText = (await out.locator('.auth-page').innerText()).replace(/\s+/g, ' ');
   check('the note says every item, under Fixed, Changed and New', NEWEST.items.every((it) => noteText.includes(it.text))
     && ['fix', 'change', 'new'].every((k) => !NEWEST.items.some((it) => it.kind === k) || noteText.includes({ fix: 'Fixed', change: 'Changed', new: 'New' }[k])), noteText.slice(0, 200));
-  check('and what is next, when the note says', !(NEWEST.next || []).length || (noteText.includes('Next week:') && NEWEST.next.every((n) => noteText.includes(n.text))));
+  check('and what is next, when the note says', !(NEWEST.next || []).length || (noteText.includes('Coming in a later release:') && NEWEST.next.every((n) => noteText.includes(n.text))));
   check('the note’s own page carries the line too', await lineOf(out, '.auth-foot') === RELEASED);
-  const noteWhen = (await out.locator(`article[data-release="${NEWEST.id}"] .wn-when`).innerText()).trim();
-  check(`the note's day: ${HELD_EARLY ? '“Not yet released”, never a day to come' : `“Released ${DAY}”`}`, noteWhen === (HELD_EARLY ? 'Not yet released' : `Released ${DAY}`), noteWhen);
+  const whenEl = out.locator(`article[data-release="${NEWEST.id}"] .wn-when`);
+  const noteWhen = (await whenEl.count()) ? (await whenEl.innerText()).trim() : '';
+  check(`the note's day: ${HELD_EARLY ? 'no day, never “Not yet released” on a released place' : `“Released ${DAY}”`}`, noteWhen === (HELD_EARLY ? '' : `Released ${DAY}`), noteWhen);
   await shot(out, '1-note-production');
   await out.goto(`${PROD}/whats-new`);
   await out.getByRole('heading', { name: 'What changed', level: 1 }).waitFor();

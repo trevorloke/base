@@ -53,6 +53,10 @@ export const goodItem = (it) => Boolean(it) && typeof it === 'object' && !Array.
 // (anything else a file holds is never handed on).
 export const cleanItems = (list) => (Array.isArray(list) ? list : []).filter(goodItem)
   .map((it) => (it.kind === 'new' ? { kind: it.kind, feature: it.feature, text: it.text } : { kind: it.kind, text: it.text }));
+// A new item's "Off until a manager turns it on": not where the item's own
+// words already say when it is off (paid tickets also wait for a release,
+// which no manager can turn on).
+export const saysOff = (it) => /\boff (until|for)\b/i.test(String(it?.text || ''));
 // Fixes, then new, then changes: a note's order.
 export const inNoteOrder = (items) => KINDS.flatMap((k) => items.filter((it) => it.kind === k));
 
@@ -185,16 +189,21 @@ export const lineOf = (v, today = null, zone = undefined) => {
 
 // A note's day on the What changed pages (the app's and the control
 // centre's), from the same rule as the line:
-//   { kind: 'notYet' }           its day is still to come where the reader is
+//   { kind: 'notYet' }           a place that is not released, before the
+//                                note's day where the reader is
 //   { kind: 'released', date }   a released place: the day it reached production
+//   null                         a released place, before the note's day where
+//                                the reader is (no day is named, as the line)
 //   { kind: 'date', date }       a place that is not released: the note's day,
 //                                with no claim that Promote has run
 // released: the place is released (versionOf's state, or the demo/production by name).
 export const noteDay = (date, today = null, released = false) => {
   const d = dayOf(date);
   if (!d) return null;
-  if (toCome(d, today)) return { kind: 'notYet' };
-  return released ? { kind: 'released', date: d } : { kind: 'date', date: d };
+  // A released place never says "not yet" about what it runs, and never
+  // names a day still to come: no day at all (as the line).
+  if (released) return toCome(d, today) ? null : { kind: 'released', date: d };
+  return toCome(d, today) ? { kind: 'notYet' } : { kind: 'date', date: d };
 };
 // Whether an answer of versionOf (or the server's) is a released place.
 export const isReleased = (v) => Boolean(v) && (v.state === 'released' || RELEASED_PLACES.includes(v.env));

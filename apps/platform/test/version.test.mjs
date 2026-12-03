@@ -153,7 +153,7 @@ test('/whats-new needs sign-in; signed in it lists the releases, and off product
   assert.match(body, /<h1>What changed<\/h1>/);
   assert.ok(body.indexOf('id="2026-12-11"') > 0 && body.indexOf('id="2026-12-11"') < body.indexOf('id="2026-12-04"'), 'newest first');
   for (const words of ['Version 2026-12-11', 'Fixed', 'Changed', 'New', 'Path to win shows its numbers again.', 'Choose the street map your team sees.', 'Off until a manager turns it on',
-    'A lettered door at a house now reads &quot;Suite B&quot;.', 'Next week:', 'The calendar link will be called &quot;&lt;campaign&gt; calendar&quot;.']) assert.ok(body.includes(words), words);
+    'A lettered door at a house now reads &quot;Suite B&quot;.', 'Coming in a later release:', 'The calendar link will be called &quot;&lt;campaign&gt; calendar&quot;.']) assert.ok(body.includes(words), words);
   // A developer's machine is not production: the unreleased list is shown, marked.
   assert.match(body, /<h2 id="upcoming">Upcoming changes<\/h2>/);
   assert.ok(body.includes(NEXT[0].text));
@@ -183,8 +183,18 @@ test('/whats-new: each note’s day is “Released <day>” where released, the 
   assert.ok(!staging.includes('datetime="2026-12-07"') && !staging.includes('Dec 7, 2026'), 'no planned day anywhere');
   assert.ok(staging.includes('<p class="oc-help"><time datetime="2026-12-02">Dec 2, 2026</time></p>'), 'an older note: its day, with no claim that Promote ran here');
   assert.doesNotMatch(staging, /Released/);
-  // Should a released copy ever hold a note dated after today: "Not yet released", never the day.
-  assert.doesNotMatch(page({ env: 'production', state: 'released' }, '2026-12-03'), /Dec 7, 2026|datetime="2026-12-07"/);
+  // Should a released copy ever hold a note dated after today: no day at all,
+  // never the day, and never "Not yet released" about the version it runs.
+  const early = page({ env: 'production', state: 'released' }, '2026-12-03').split('<section class="oc-note" id="2026-12-07">')[1].split('</section>')[0];
+  assert.doesNotMatch(early, /Dec 7, 2026|datetime="2026-12-07"|Not yet released/);
+  assert.match(early, /<h2>Version 2026-12-07<\/h2>\s*<h3>/, 'the note: no day line under its heading');
+});
+
+test('/whats-new: a new item whose own words say when it is off gets no "Off until a manager turns it on"', () => {
+  const items = [{ kind: 'new', feature: 'ticketsPaid', text: 'Paid tickets: built, and off until a later release, after your financial agent confirms.' }, { kind: 'new', feature: 'map', text: 'Choose the street map your team sees.' }];
+  const body = String(whatsNewPage({ version: { env: 'production', state: 'released' }, releases: [NOTE('2026-12-07', items)], today: '2026-12-07' }));
+  assert.ok(body.includes('after your financial agent confirms.</li>'), 'no suffix a manager could not make true');
+  assert.ok(body.includes('Choose the street map your team sees. <span class="oc-help">Off until a manager turns it on</span>'));
 });
 
 test('/healthz gains commit, sha, startedAt, release and env, on any host, and nothing else', async () => {

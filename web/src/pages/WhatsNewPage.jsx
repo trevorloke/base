@@ -14,7 +14,7 @@
 // version information is the owner's own): it goes to the app's start.
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import notes from '@base-win/shared/whatsnew.json';
-import { dateWords, dayIn, idLabel, isReleased, noteDay } from '@base-win/shared/version';
+import { dateWords, dayIn, idLabel, isReleased, noteDay, saysOff } from '@base-win/shared/version';
 import AuthPage from '../components/AuthPage.jsx';
 import { useVersion } from '../components/Fineprint.jsx';
 import { PAGE } from '../components/FineprintWords.js';
@@ -32,7 +32,7 @@ function Items({ items, level = 3 }) {
       <H className="wn-kind__title">{PAGE.kinds[k]}</H>
       <ul className="wn-list">
         {items.filter((it) => it.kind === k).map((it) => (
-          <li key={it.text}>{it.text}{k === 'new' && <span className="wn-off"> · {PAGE.off}</span>}</li>
+          <li key={it.text}>{it.text}{k === 'new' && !saysOff(it) && <span className="wn-off"> · {PAGE.off}</span>}</li>
         ))}
       </ul>
     </section>
@@ -41,8 +41,9 @@ function Items({ items, level = 3 }) {
 
 // A note's day (shared/version.js noteDay): "Released Dec 7, 2026" on a
 // released place, the bare day where it is not released (staging cannot
-// know whether Promote has run), and "Not yet released", never a day still
-// to come where the reader is.
+// know whether Promote has run), and, before the note's day where the
+// reader is, "Not yet released" where it is not released and no day at all
+// where it is. Never a day still to come.
 function When({ date, released }) {
   const d = noteDay(date, dayIn(new Date().toISOString()), released);
   if (!d) return null;
