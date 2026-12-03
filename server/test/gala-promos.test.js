@@ -137,6 +137,35 @@ test('the member code: a current member’s price; anyone else is told the same 
   assert.equal((await buy('mo.member@example.org', { promo: 'MEMBER' }, 1)).status, 400);
 });
 
+test('a code that takes the whole price off: the free path, places issued, no checkout (spec D.3)', async () => {
+  ok(await mgr.action('ticket.promo.save', { gathering_id: gala.id, code: 'GUEST100', percent_off: 100 }));
+  const before = (await rows('select id from stripe_checkouts where workspace_id = $1', [ws])).length;
+  const r = await buy('gus.guest@example.org', { promo: 'GUEST100' }, 2);
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.ok(!r.json.checkout_url, 'no Stripe page for a total of 0');
+  assert.equal((await rows('select id from stripe_checkouts where workspace_id = $1', [ws])).length, before);
+  const o = await one(`select o.id, o.total_cents, (select count(*)::int from tickets t where t.order_id = o.id and t.status = 'issued') as n
+    from ticket_orders o join persons p on p.id = o.person_id where o.workspace_id = $1 and lower(p.email) = 'gus.guest@example.org'`, [ws]);
+  assert.equal(o.total_cents, 0);
+  assert.equal(o.n, 2);
+});
+
+test('a member price of 0: the free path for a current member', async () => {
+  const comp = ok(await mgr.action('ticket.type.save', { gathering_id: gala.id, name: 'Board dinner', price_cents: 5000, fmv_cents: 2000, fmv_note: 'Caterer', member_price_cents: 0 })).type;
+  const m = await mgr.createPerson('Bo Board', { email: 'bo.board@example.org' });
+  await db.query(
+    `insert into member_terms (id, workspace_id, person_id, term_years, starts_on, ends_on, source) values ($1, $2, $3, 1, current_date, current_date + 300, 'paper')`,
+    [newId(), ws, m.id],
+  );
+  const r = await send('tickets', {
+    gathering_id: gala.id, [`qty_${comp.id}`]: '1', first_name: 'Bo', email: 'bo.board@example.org', promo: 'MEMBER',
+  }, { headers: { accept: 'application/json' } });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.ok(!r.json.checkout_url);
+  const t = await one(`select t.status from tickets t join ticket_orders o on o.id = t.order_id where o.person_id = $1`, [m.id]);
+  assert.equal(t.status, 'issued');
+});
+
 test('off: codes and extras answer not found', async () => {
   ok(await mgr.action('workspace.gatherings', { on: false }));
   assert.equal((await mgr.action('ticket.promo.save', { gathering_id: gala.id, code: 'LATE', percent_off: 5 })).status, 404);

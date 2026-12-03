@@ -599,9 +599,9 @@ const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = 
   )).rows.length > 0 || (k.addons.length > 0 && (await tx.query(
     'select 1 from ticket_addons where workspace_id = $1 and id = any($2::uuid[]) and price_cents > 0 limit 1', [ws.id, k.addons.map((a) => a.addon_id)],
   )).rows.length > 0));
-  const kind = asked === 'tickets' ? (k.waitlist ? 'waitlist' : paidTickets ? 'ticket' : 'rsvp') : asked;
+  let kind = asked === 'tickets' ? (k.waitlist ? 'waitlist' : paidTickets ? 'ticket' : 'rsvp') : asked;
   const lang = shown?.lang || 'en';
-  const pays = kind === 'join' || kind === 'donate' || kind === 'ticket';
+  let pays = kind === 'join' || kind === 'donate' || kind === 'ticket';
   const sig = kind === 'ticket' ? [...k.lines.map((l) => `${l.type_id}x${l.units}`), ...k.addons.map((a) => `${a.addon_id}+${a.qty}`), k.promo ? `p:${k.promo.toUpperCase()}` : ''].sort().join(',') : null;
   const key = f.client_key ? `${asked}:${f.client_key}${pays ? `:${sig || paidFor(kind, k)}:${whoFor(f, k)}` : ''}` : null;
   if (key) {
@@ -726,7 +726,12 @@ const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = 
       booking.money = ticketMoney(booking.lines, { addons: booking.addons, promo, members: booking.members });
       if (tooSmall(booking.money)) throw new FormError('promo', GW.smallest);
       // Money off to nothing: the free path (EVENTS spec 4.18).
-      if (booking.money.total === 0) booking.money = null;
+      // It is then kept as a free booking, never sent on to a checkout.
+      if (booking.money.total === 0) {
+        booking.money = null;
+        kind = 'rsvp';
+        pays = false;
+      }
     }
     if (booking.money && booking.money.contribution > 0 && !k.declaration) {
       throw new FormError('declaration', 'Tick the declaration: you’re a Canadian citizen or permanent resident living in BC, and the part above the tickets’ value is your own money');

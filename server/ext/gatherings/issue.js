@@ -82,6 +82,9 @@ export const issueOrder = async (tx, ctx, emit, {
   const full = ticketMoney(want, priced);
   const sum = money ? full : { total: 0, fmv: 0, contribution: 0 };
   if (!money && check && full.total > 0) throw httpError(409, W.paidNotOn);
+  // A priced kind brought to 0 by a code or a member price of 0 (spec D.3):
+  // the free path, which the caller reaches only with paid tickets on.
+  const zeroed = !money && Boolean(promo || members) && full.total === 0;
   const status = money ? money.status : 'free';
   const seatStatus = money?.status === 'held' ? 'held' : 'issued';
   const holdUntil = money?.status === 'held' ? money.holdUntil : null;
@@ -112,7 +115,7 @@ export const issueOrder = async (tx, ctx, emit, {
     // Each line is checked with the seats before it already held (they are
     // in this same write), so an order can't pass the room line by line.
     const seats = check
-      ? await canSell(tx, ws, { gathering, shift: gathering, type: line.type, units: line.units, desk, paid: Boolean(money) })
+      ? await canSell(tx, ws, { gathering, shift: gathering, type: line.type, units: line.units, desk, paid: Boolean(money) || zeroed })
       : line.units * (line.type.seats_per || 1);
     const price = money ? line.unit : 0;
     const fair = money ? line.ufmv : null;
