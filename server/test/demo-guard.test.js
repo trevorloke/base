@@ -247,6 +247,9 @@ test('off the demo the request path is a pure pass-through: the gate asks nothin
     // A signed-in member reads, writes, and reads a public page; a visitor with no sign-in asks too.
     const c = new Client();
     assert.equal((await c.signup()).status, 201, name);
+    // Made on production it starts with two-step sign-in required of the
+    // desk (lib/setup.js; twostep-default.test.js): off here.
+    await db.query(`update workspaces set settings = settings - 'twoStepRequired'`);
     assert.equal((await c.get('/api/auth/me')).status, 200);
     assert.equal((await c.action('person.create', { name: 'Sample Person' })).status, 200, name);
     assert.equal((await c.get('/api/persons')).status, 200);

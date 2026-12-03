@@ -29,6 +29,9 @@ export const fieldsOf = (h) => ({
   setup_open: bool(h.setupOpen),
   campaign_made: bool(h.campaignMade),
   store: str(h.store),
+  // Whether the campaign requires two-step sign-in for its desk roles; null
+  // from a release too old to say (or asked anywhere but its own address).
+  two_step_required: bool(h.twoStepRequired),
 });
 
 // One request → a check's columns.
@@ -49,7 +52,7 @@ export const checkUrl = async (url, { fetcher = safeGet } = {}) => {
   }
 };
 
-const COLS = ['answering', 'status', 'ms', 'database', 'commit', 'build', 'tz_current', 'env_reported', 'own_origin', 'instance', 'address', 'entry', 'platform_kids', 'setup_open', 'campaign_made', 'store', 'problem'];
+const COLS = ['answering', 'status', 'ms', 'database', 'commit', 'build', 'tz_current', 'env_reported', 'own_origin', 'instance', 'address', 'entry', 'platform_kids', 'setup_open', 'campaign_made', 'store', 'two_step_required', 'problem'];
 const record = (db, campaign, env, via, r) => db.query(
   `insert into checks (campaign, env, via, ${COLS.join(', ')}) values ($1, $2, $3, ${COLS.map((_, i) => `$${i + 4}`).join(', ')})`,
   [campaign, env, via, ...COLS.map((k) => (k === 'platform_kids' ? (r[k] == null ? null : JSON.stringify(r[k])) : r[k] ?? null))],

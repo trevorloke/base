@@ -96,6 +96,13 @@ const PUBLIC_WORDS = {
   unknown: 'Answering (not confirmed as this server yet)',
 };
 
+// Whether the campaign requires two-step sign-in of its desk roles (its
+// Settings → Members); a release too old to say shows a dash.
+export const twoStepWords = (s) => {
+  if (!s?.answering || s.two_step_required == null) return '—';
+  return s.two_step_required ? 'Required for managers, treasurers and staff' : 'Not required';
+};
+
 const health = (v, entry) => {
   const s = v.server;
   const rows = [
@@ -104,6 +111,7 @@ const health = (v, entry) => {
     ['Database', !s?.answering ? '—' : s.database !== 'ok' ? 'Not reachable' : s.store === 'embedded' ? 'Built in: not a real database' : 'Fine'],
     ['Time zone data', !s?.answering || s.tz_current == null ? '—' : s.tz_current ? 'Current' : 'Old'],
     ['base.win sign-in', entry ? ENTRY_WORDS[entry] : '—'],
+    ['Two-step sign-in', twoStepWords(s)],
     ['Render address', v.envRow.server_url || 'Not saved'],
     ['base.win address', s?.address || '—'],
     ...(v.campaign.kind === 'client' ? [[publicHost(v.campaign.name), PUBLIC_WORDS[publicState(v)]]] : []),

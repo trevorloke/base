@@ -12,7 +12,8 @@
 // code works once. The manager requires it for desk roles: a staffer
 // already signed in is stopped at the set-up until it's on; a volunteer
 // signs in with a password as before. The manager resets the staffer's
-// (they're signed out, and set it up again at sign-in). Phones: no
+// (they're signed out, and set it up again at sign-in). Phones (320 and
+// 390 wide for the requirement and the set-up, 44px targets): no
 // sideways scroll; screenshots of every new screen, desktop and phone.
 //
 //   BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory PORT=4150 node server/index.js &
@@ -51,7 +52,7 @@ const codeFor = async (who, key) => {
 const browser = await launchChromium();
 const errors = [];
 const newPage = async (viewport = DESKTOP, label = 'manager') => {
-  const ctx = await browser.newContext({ viewport, timezoneId: 'America/Vancouver', ...(viewport === PHONE ? { isMobile: true, hasTouch: true } : {}) });
+  const ctx = await browser.newContext({ viewport, timezoneId: 'America/Vancouver', ...(viewport.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`[${label}] ${e.message}`));
   return { ctx, page };
@@ -63,6 +64,12 @@ const api = (p, path, body) => p.evaluate(async ([u, b]) => {
 }, [path, body]);
 const shot = (p, name, full = false) => p.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: full });
 const noSideways = async (p) => p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+// The smallest visible tap target (its height and width) among those a selector finds.
+const smallestTap = (p, sel) => p.$$eval(sel, (els) => els.filter((e) => e.offsetParent).map((e) => {
+  const r = e.getBoundingClientRect();
+  return Math.round(Math.min(r.width, r.height));
+}).reduce((a, b) => Math.min(a, b), Infinity));
+const NARROW = { width: 320, height: 640 };
 const text = async (p, sel = 'body') => ((await p.innerText(sel).catch(() => '')) || '').replace(/\s+/g, ' ');
 const signIn = async (p, email) => {
   await p.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded' });
@@ -309,20 +316,23 @@ await val.waitForURL(new RegExp(`${BASE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/
 
 // ── The manager requires it for desk roles ──
 await page.goto(`${BASE}/admin/settings`, { waitUntil: 'domcontentloaded' });
-const req = page.getByLabel('Require two-step sign-in for desk roles');
+const req = page.getByLabel('Require two-step sign-in for managers, treasurers and staff');
 await req.waitFor({ timeout: 8000 });
 check('Settings → Members: the manager’s own row says two-step is on', /Two-step on/.test(await text(page, '.ot-list')));
 await req.check();
 await page.waitForTimeout(600);
 check('required, and it says what happens', await req.isChecked() && /set it up at their next sign-in/.test(await text(page, '.tm-2step-sec')));
 await shot(page, '10-members-required-desktop', true);
-{
-  const { ctx: pctx, page: pp } = await newPage(PHONE, 'manager phone');
+for (const vp of [NARROW, PHONE]) {
+  const { ctx: pctx, page: pp } = await newPage(vp, `manager phone ${vp.width}`);
   await pctx.addCookies(await ctx.cookies());
   await pp.goto(`${BASE}/admin/settings`, { waitUntil: 'domcontentloaded' });
-  await pp.getByLabel('Require two-step sign-in for desk roles').waitFor({ timeout: 8000 });
-  check('Settings → Members on a phone: no sideways scroll', (await noSideways(pp)) <= 0);
-  await shot(pp, '10b-members-phone', true);
+  await pp.getByLabel('Require two-step sign-in for managers, treasurers and staff').waitFor({ timeout: 8000 });
+  check(`Settings → Members at ${vp.width}px: no sideways scroll`, (await noSideways(pp)) <= 0);
+  const tap = await smallestTap(pp, '.tm-2step-sec .ot-check');
+  check(`Settings → Members at ${vp.width}px: the requirement's box is a 44px target`, tap >= 44, `${tap}px`);
+  await shot(pp, `10b-members-phone-${vp.width}`, true);
+  if (vp === NARROW) { await pctx.close(); continue; }
   await pp.goto(`${BASE}/admin/profile`, { waitUntil: 'domcontentloaded' });
   await pp.getByText(/recovery codes left/).waitFor({ timeout: 8000 });
   check('Your profile (on) on a phone: no sideways scroll', (await noSideways(pp)) <= 0);
@@ -337,13 +347,16 @@ check('a staffer already signed in: the set-up, and nothing else (no tabs)', (aw
 await shot(sam, '11b-required-gate-desktop');
 const blocked = await api(sam, '/persons');
 check('…and the server answers nothing else meanwhile', blocked.status === 401 && blocked.json?.two_step === 'set_up', JSON.stringify(blocked));
-{
-  const { ctx: pctx, page: pp } = await newPage(PHONE, 'staff phone');
+for (const vp of [NARROW, PHONE]) {
+  const { ctx: pctx, page: pp } = await newPage(vp, `staff phone ${vp.width}`);
   await pctx.addCookies(await samCtx.cookies());
   await pp.goto(`${BASE}/admin`, { waitUntil: 'domcontentloaded' });
   await pp.getByRole('heading', { name: 'Set up two-step sign-in' }).waitFor({ timeout: 10000 });
-  check('the set-up on a phone: no sideways scroll', (await noSideways(pp)) <= 0);
-  await shot(pp, '11-required-gate-phone', true);
+  check(`the set-up at ${vp.width}px: no sideways scroll`, (await noSideways(pp)) <= 0);
+  // The set-up's own controls (the fine print at its foot is every sign-in page's, e2e-fineprint's).
+  const tap = await smallestTap(pp, '.ts-gate button, .ts-gate a:not(.auth-foot a)');
+  check(`the set-up at ${vp.width}px: its buttons and links are 44px targets`, tap >= 44, `${tap}px`);
+  await shot(pp, `11-required-gate-phone-${vp.width}`, true);
   await pctx.close();
 }
 await sam.getByRole('button', { name: 'Set it up' }).click();

@@ -140,6 +140,9 @@ export const chipsFor = ({ campaign, envRow, server, pub, newest, staging = null
   if (server.database !== 'ok') out.push('Database not reachable');
   if (server.store === 'embedded') out.push('Not on a real database');
   if (client && server.setup_open === true && server.campaign_made === false) out.push('Sign-up is open to anyone');
+  // A client's campaign that doesn't require two-step sign-in of its desk
+  // roles (null: a release too old to say — no chip).
+  if (client && envRow.env === 'production' && server.two_step_required === false) out.push('Two-step sign-in not required');
   if (server.tz_current === false) out.push('Time zone data old');
   const entry = entryState(server, kid);
   if (entry === 'old-release') out.push('On a release from before base.win sign-in');

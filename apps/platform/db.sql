@@ -107,6 +107,9 @@ alter table checks add column if not exists campaign_made boolean;
 -- for the built-in database, which is not a real one. Null from a server
 -- too old to say.
 alter table checks add column if not exists store text;
+-- Whether the campaign requires two-step sign-in for managers, treasurers
+-- and staff (health twoStepRequired). Null from a server too old to say.
+alter table checks add column if not exists two_step_required boolean;
 -- A database made when the second check was kept under via 'door' (first
 -- through the door, later at the client's own address): via was
 -- 'server' or 'door', and each check kept whether the door's key was set.

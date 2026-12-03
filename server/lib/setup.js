@@ -7,6 +7,8 @@ import { newId, runAction } from './events.js';
 import { runHooks } from './hooks.js';
 import { openSignupForced, timeZone } from './org.js';
 import { parseKeys } from './entry.js';
+import { envName } from './envname.js';
+import { onDemo } from './demo.js';
 
 export const SIGNUP_LOCK = 7240526;
 
@@ -28,12 +30,25 @@ const uniqueSlug = async (tx, base) => {
   return `${base}-${Math.random().toString(36).slice(2, 6)}`;
 };
 
+// Two-step sign-in required for the desk roles (lib/twostep.js requiredFor)
+// from the start: a new campaign on a client's server (production) begins
+// with it on, so its managers, treasurers and staff set it up at their
+// first sign-in. A manager can turn it off in Settings → Members. Not on
+// staging, the demo or a developer's machine, whose campaigns are samples
+// (the demo's every visitor is one account). A campaign made before this
+// keeps what it had: off until a manager turns it on.
+export const twoStepByDefault = (env = process.env) => envName(env) === 'production' && !onDemo();
+export const newWorkspaceSettings = (env = process.env) => ({
+  tz: timeZone(),
+  ...(twoStepByDefault(env) ? { twoStepRequired: true } : {}),
+});
+
 // The workspace and the user's manager membership (the user exists).
 export const createWorkspace = async (tx, { userId, name, jurisdiction, candidate = null }) => {
   const workspaceId = newId();
   await tx.query(
     'insert into workspaces (id, name, slug, candidate, jurisdiction, settings) values ($1, $2, $3, $4, $5, $6)',
-    [workspaceId, name, await uniqueSlug(tx, slugify(name)), candidate || null, jurisdiction, JSON.stringify({ tz: timeZone() })],
+    [workspaceId, name, await uniqueSlug(tx, slugify(name)), candidate || null, jurisdiction, JSON.stringify(newWorkspaceSettings())],
   );
   await tx.query('insert into memberships (user_id, workspace_id, role) values ($1, $2, $3)', [userId, workspaceId, 'manager']);
   return workspaceId;

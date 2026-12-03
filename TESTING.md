@@ -625,7 +625,7 @@ one tap away under **More**.
   codes (*Copy the codes* or *Download*). Sign out and in: after the
   password it asks for the code; a wrong one is said, the right one opens
   the desk, and a recovery code works once (*9 recovery codes left*).
-  **Settings → Members → Require two-step sign-in for desk roles**: a
+  **Settings → Members → Require two-step sign-in for managers, treasurers and staff**: a
   staffer's next tap shows the set-up and nothing else until it's on — so
   does a volunteer's once given an area under Permissions; a volunteer with
   no area still signs in with a password. *Reset two-step* on someone's
