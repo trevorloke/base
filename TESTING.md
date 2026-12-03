@@ -300,10 +300,16 @@ staging below is true of the demo too, on its own service (`base-win-demo`).
   e2e-demo-env` looks at the screens in a browser.
 - **The demo's next form: a private sample for every visitor.** Off
   everywhere until `DEMO_SANDBOXES=on` is set on the demo's own service, on
-  a database that started empty; the first lane is the lock and nothing a
-  visitor sees. With it on, the server refuses to start if any email,
-  texting, payments, Google or map key is set, or if its database holds a
-  campaign that is not a visitor's sample. Once started it calls no outside
+  a database that started empty or holds only the demo's one shared sample;
+  the first lane is the lock and nothing a visitor sees. With it on, the
+  server refuses to start if any email, texting, payments, Google or map
+  key is set, or if its database holds a campaign that is not a visitor's
+  sample. Switched on from today's demo, the shared sample (known by the
+  record the sample's own start writes, its manager the account that record
+  names, and nothing else in the database, never by its name) is deleted
+  at that start, before any visitor's sample is made, and base.win's framed
+  door then lands on the chooser: `node --test
+  server/test/demo-switch.test.js`. Once started it calls no outside
   service at all. On a client's server and on staging the setting does
   nothing. The tests: `node --test server/test/demo-lock.test.js
   server/test/demo-guard.test.js server/test/demo-scope.test.js
