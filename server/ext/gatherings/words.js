@@ -28,5 +28,12 @@ export const W = {
   walkInType: 'Walk-in',
   rsvpType: 'RSVP',
   generalType: 'General',
+  notCrew: 'This door is for the event’s crew — ask the desk to add you',
+  slowDown: 'Slow down — try again in a minute.',
+  noSuchTicket: 'No ticket with that code for this event',
+  otherEvent: 'That ticket is for another event',
+  noSuchTap: 'That check-in isn’t here',
+  undoLate: 'Too late to take that back — ask the desk',
+  noName: 'This place has no name to add',
   guestOf: (buyer) => `Guest of ${buyer || 'a guest'}`,
 };

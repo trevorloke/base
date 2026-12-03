@@ -22,6 +22,7 @@ import { isOn } from './switch.js';
 import { W } from './words.js';
 import { GATHERING_COLS, gatheringOf } from './issue.js';
 import { HOLDING, UNITS_SQL } from './capacity.js';
+import { doorRoutes } from './door.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const iso = (v) => (v instanceof Date ? v.toISOString() : v ?? null);
@@ -35,6 +36,8 @@ const gate = async (c, next) => {
 };
 api.use('/gatherings', gate);
 api.use('/gatherings/*', gate);
+// The door's reads (door.js): before /gatherings/:id, which they never are.
+doorRoutes(api);
 
 api.get('/gatherings/switch', async (c) => {
   const ctx = c.get('ctx');

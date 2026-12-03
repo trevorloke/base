@@ -72,12 +72,16 @@ import { BASE, NS, OLD_NS } from './base.js';
 // server places it, never this phone).
 // vote.undo: a Who voted mark taken back (by the mark's client_id; the server
 // treats a replay as done). gotv.check: a name sent to the office's To check.
+// ticket.checkin, ticket.checkin.undo, ticket.walkinNote: the event door
+// (ext/gatherings/door.js; deduped on client_id; an undo names its tap's).
 export const FIELD_ACTIONS = ['contact.log', 'person.create', 'person.addAtDoor', 'person.locate', 'sign.place', 'sign.cancel', 'shift.join', 'shift.leave', 'shift.hours', 'relationship.add', 'person.tag', 'person.details', 'vote.mark', 'vote.undo', 'gotv.check', 'request.ask', 'mainstreet.meet', 'calltime.log', 'person.move',
   // Letters (ext/letters): the writer's own, keyed by the phone's client_id.
-  'myletter.submit', 'myletter.revise', 'myletter.note', 'myletter.sent', 'myletter.published', 'myletter.not_published'];
+  'myletter.submit', 'myletter.revise', 'myletter.note', 'myletter.sent', 'myletter.published', 'myletter.not_published',
+  'ticket.checkin', 'ticket.checkin.undo', 'ticket.walkinNote'];
 // Keyed by a client_id the server dedupes on.
 const CLIENT_KEYED = ['contact.log', 'sign.place', 'person.tag', 'vote.mark', 'gotv.check', 'request.ask', 'mainstreet.meet', 'calltime.log', 'person.move',
-  'myletter.submit', 'myletter.revise', 'myletter.note', 'myletter.sent', 'myletter.published', 'myletter.not_published'];
+  'myletter.submit', 'myletter.revise', 'myletter.note', 'myletter.sent', 'myletter.published', 'myletter.not_published',
+  'ticket.checkin', 'ticket.walkinNote'];
 // The writes that add a person, on an id made here.
 export const NEW_PERSON = ['person.create', 'person.addAtDoor'];
 const CALLTIME_WORD = { pledged: 'Pledged', no: 'Not now', no_answer: 'No answer', left_message: 'Left message' };
@@ -339,7 +343,7 @@ const alreadyDone = (name, err) => err instanceof ApiError && (
 // A knock says when it was tapped: a candidate taken off the list since
 // is counted from the tap, however long it waited here (ext/scale). A Voted
 // mark too: it keeps its own time and day (ext/voted).
-const bodyOf = (item) => ((item.name === 'contact.log' || item.name === 'vote.mark' || item.name === 'mainstreet.meet') && item.at && !item.input.client_at
+const bodyOf = (item) => (['contact.log', 'vote.mark', 'mainstreet.meet', 'ticket.checkin', 'ticket.walkinNote'].includes(item.name) && item.at && !item.input.client_at
   ? { ...item.input, client_at: item.at } : item.input);
 
 // ── "Change my hours" (shift.hours) and the "Count me in" it rides on ──

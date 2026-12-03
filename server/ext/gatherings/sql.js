@@ -55,6 +55,26 @@
 // shift_notices.ticket_id a notice about a ticket rather than a shift
 //                   booking (schedule/tell.js): the ticket of the person
 //                   told.
+//
+// Part B, the door:
+// ticket_checkins   append-only: one row per tap at the door (door.js).
+//                   by_user_id: who tapped; client_id: the phone's own id
+//                   for the tap (a replay from a phone with no signal is
+//                   the same row); client_at: when it was tapped (never
+//                   later than now); at: the time it counts from (client_at,
+//                   capped). undoes: this row takes back that one (an undo
+//                   names only its own tap). conflict: the ticket was
+//                   cancelled, refunded or released when it was tapped —
+//                   nobody was let in, and the desk is shown it
+//                   (conflict_seen_at: the desk has dealt with it).
+//                   already: someone had let this ticket in before; the
+//                   tap stands too, so if the first is taken back it still
+//                   counts.
+// gathering_walkins someone let in at the door with no signal, or with no
+//                   ticket the phone could find: the name and a note as
+//                   typed, for the desk to match (resolved_at, ticket_id:
+//                   the ticket made for them, or none when it was the
+//                   same person twice).
 export const sql = `
 create table if not exists gatherings (
   id uuid primary key,
@@ -158,4 +178,41 @@ create index if not exists tickets_person_idx on tickets (workspace_id, person_i
 alter table shifts add column if not exists gathering_id uuid;
 create index if not exists shifts_gathering_idx on shifts (workspace_id, gathering_id) where gathering_id is not null;
 alter table shift_notices add column if not exists ticket_id uuid;
+
+create table if not exists ticket_checkins (
+  id uuid primary key,
+  workspace_id uuid not null references workspaces(id) on delete cascade,
+  ticket_id uuid not null references tickets(id) on delete cascade,
+  gathering_id uuid not null references gatherings(id) on delete cascade,
+  by_user_id uuid references users(id),
+  client_id text,
+  client_at timestamptz,
+  at timestamptz not null default now(),
+  undoes uuid,
+  conflict text,
+  conflict_seen_at timestamptz,
+  already boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists ticket_checkins_client_uq on ticket_checkins (workspace_id, client_id) where client_id is not null;
+create index if not exists ticket_checkins_ticket_idx on ticket_checkins (workspace_id, ticket_id);
+create index if not exists ticket_checkins_gathering_idx on ticket_checkins (workspace_id, gathering_id, at);
+
+create table if not exists gathering_walkins (
+  id uuid primary key,
+  workspace_id uuid not null references workspaces(id) on delete cascade,
+  gathering_id uuid not null references gatherings(id) on delete cascade,
+  name text not null,
+  note text,
+  by_user_id uuid references users(id),
+  client_id text,
+  client_at timestamptz,
+  resolved_at timestamptz,
+  ticket_id uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists gathering_walkins_client_uq on gathering_walkins (workspace_id, client_id) where client_id is not null;
+create index if not exists gathering_walkins_gathering_idx on gathering_walkins (workspace_id, gathering_id) where resolved_at is null;
 `;

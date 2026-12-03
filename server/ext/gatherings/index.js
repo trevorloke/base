@@ -26,7 +26,13 @@
 //   forget.js    when needs are cleared, queued with the first need
 //   api.js       GET /gatherings/switch · /gatherings · /gatherings/shift/:id ·
 //                /gatherings/:id · /:id/attendees · /:id/attendees.csv
-//   jobs.js      gathering.forgetNeeds (needs cleared after the event)
+//   jobs.js      gathering.forgetNeeds (needs cleared after the event);
+//                gathering.ticketEmail (email.js)
+//   door.js      the door (Part B): GET /gatherings/:id/door · /:id/find;
+//                ticket.checkin · .checkin.undo · .walkin · .walkinNote ·
+//                .person.take; gathering.walkin.resolve · .conflict.seen —
+//                the Events area, or the event's crew on the day
+//   email.js     the ticket email: the order's link, each place's QR, .ics
 //   words.js     the words it answers with
 // Elsewhere: ext/site/forms.js (an RSVP to an event's shift is a ticket),
 // ext/site/loaders.js and calendar.js (its spots left; a house party's
@@ -39,17 +45,20 @@
 // server/ext.js): its SQL adds columns to their tables.
 import { actions as eventActions } from './actions.js';
 import { switchActions } from './switch.js';
+import { doorActions } from './door.js';
 
 export { sql } from './sql.js';
 export { api } from './api.js';
 export { jobs } from './jobs.js';
 export const after = ['payments', 'schedule', 'site'];
-export const actions = { ...switchActions, ...eventActions };
-// Every read but the switch is the desk's (or a volunteer given Events).
-export const deskOnlyReads = [/^\/api\/gatherings$/, /^\/api\/gatherings\/(?!switch$).+/];
+export const actions = { ...switchActions, ...eventActions, ...doorActions };
+// Every read but the switch and the door's is the desk's (or a volunteer
+// given Events); the door decides for itself (door.js doorAccess).
+export const deskOnlyReads = [/^\/api\/gatherings$/, /^\/api\/gatherings\/(?!switch$)(?![^/]+\/(?:door|find)$).+/];
 // In the full export: every table, less the codes and the needs (4.15).
 export const exportTables = [
   'gatherings', 'ticket_types',
   { table: 'ticket_orders', omit: ['code_hash'] },
   { table: 'tickets', omit: ['code_hash', 'short_code', 'needs'] },
+  'ticket_checkins', 'gathering_walkins',
 ];
