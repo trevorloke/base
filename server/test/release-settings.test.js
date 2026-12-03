@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseYaml, settingProblems, explainSettings, kindOf, howSet, FIXED_OK } from './release-safety.js';
+import { OLD_SETTINGS } from '../../shared/old-names.js';
 
 const root = new URL('../../', import.meta.url);
 const YAML = readFileSync(new URL('render.yaml', root), 'utf8');
@@ -15,7 +16,7 @@ const doc = parseYaml(YAML);
 const service = (name) => doc.services.find((s) => s.name === name);
 
 test('render.yaml: no client setting is a fixed value a Blueprint sync would write over', () => {
-  for (const name of ['base-win-staging', 'base-win-demo', 'base-win', 'base-platform']) assert.ok(service(name), name);
+  for (const name of ['base-win-staging', 'base-win-demo', 'base-win', 'base-win-hq', 'base-platform']) assert.ok(service(name), name);
   const problems = settingProblems(doc);
   if (problems.length) assert.fail(explainSettings(problems));
 });
@@ -166,8 +167,8 @@ services:
   assert.throws(() => parseYaml('services:\n  - name: a\n    envVars: [ { key: K, value: v } ]\n'), /more YAML than this reader knows/);
   assert.throws(() => parseYaml('services:\n  - name: a\n    name: b\n'), /name twice/);
   // render.yaml as it is: every service and database read.
-  assert.deepEqual(doc.services.map((s) => s.name), ['base-win-staging', 'base-win-demo', 'base-win', 'base-platform']);
-  assert.deepEqual(doc.databases.map((s) => s.name), ['base-win-staging-db', 'base-win-demo-db', 'base-win-db', 'base-platform-db']);
+  assert.deepEqual(doc.services.map((s) => s.name), ['base-win-staging', 'base-win-demo', 'base-win', 'base-win-hq', 'base-platform']);
+  assert.deepEqual(doc.databases.map((s) => s.name), ['base-win-staging-db', 'base-win-demo-db', 'base-win-db', 'base-win-hq-db', 'base-platform-db']);
   assert.equal(YAML.split('\n').filter((l) => /^\s+- key: /.test(l)).length, doc.services.reduce((n, s) => n + (s.envVars || []).length, 0));
 });
 
@@ -223,4 +224,39 @@ test('render.yaml: every database is closed to the internet (an empty ipAllowLis
   for (const d of doc.databases) assert.deepEqual(d.ipAllowList, [], `${d.name}: ipAllowList: []`);
   assert.deepEqual(parseYaml('databases:\n  - name: a\n    ipAllowList: []\n').databases[0].ipAllowList, []);
   assert.throws(() => parseYaml('databases:\n  - name: a\n    ipAllowList: [ x ]\n'), /more YAML than this reader knows/);
+});
+
+// base.win's own CRM (https://hq.base.win): base.win's own deployment of
+// its own product, set up like a client's production service, with its own
+// closed database. Its sign-up origins are set in Render and on no other
+// service; it holds no demo, sample or frame setting and no older name.
+test('render.yaml: hq is a production service like a client’s, its own closed database, and the only one with BASE_FORM_ORIGINS', () => {
+  const hq = service('base-win-hq');
+  assert.equal(kindOf(hq), 'production');
+  for (const [k, v] of Object.entries({ runtime: 'docker', plan: 'starter', region: 'oregon', branch: 'production', autoDeploy: true, healthCheckPath: '/api/health', dockerfilePath: './Dockerfile' })) {
+    assert.equal(hq[k], v, k);
+  }
+  const v = Object.fromEntries(hq.envVars.map((x) => [x.key, x]));
+  assert.equal(v.BASE_ENV.value, 'production');
+  assert.deepEqual(v.DATABASE_URL.fromDatabase, { name: 'base-win-hq-db', property: 'connectionString' });
+  assert.equal(doc.services.filter((s) => (s.envVars || []).some((x) => x.fromDatabase?.name === 'base-win-hq-db')).length, 1, 'its database is its own');
+  for (const k of ['BASE_PUBLIC_URL', 'BASE_BRAND', 'BASE_ORG_NAME', 'BASE_FORM_ORIGINS', 'BASE_PLATFORM_PUBKEY', 'RESEND_API_KEY', 'MAIL_FROM']) assert.equal(howSet(v[k]), 'sync', k);
+  for (const k of ['BASE_TWO_STEP_KEY', 'GOOGLE_TOKEN_KEY']) assert.equal(v[k].generateValue, true, k);
+  const older = new Set(Object.values(OLD_SETTINGS));
+  for (const k of Object.keys(v)) {
+    assert.ok(!older.has(k), `${k}: a new service has no older names`);
+    assert.ok(!['BASE_FRAME_HOSTS', 'BASE_DEMO_EMAIL', 'BASE_SAMPLE', 'BASE_SAMPLE_RESET', 'SITE_HOSTS', 'BASE_SITE_DOMAIN'].includes(k), `${k} is not hq’s`);
+  }
+  // The values to set in Render, after each #: the sign-up's two origins exactly.
+  const block = YAML.slice(YAML.indexOf('\n    name: base-win-hq\n'), YAML.indexOf('\n  - type: web', YAML.indexOf('\n    name: base-win-hq\n')));
+  const line = (key) => block.split('\n').find((l) => l.trim().startsWith(`- key: ${key} `)) || '';
+  assert.match(line('BASE_FORM_ORIGINS'), /# https:\/\/base\.win,https:\/\/www\.base\.win$/);
+  assert.match(line('BASE_PUBLIC_URL'), /# https:\/\/hq\.base\.win$/);
+  assert.match(line('BASE_ORG_NAME'), /# base\.win$/);
+  // No other service can read the sign-up's answers.
+  for (const s of doc.services.filter((x) => x.name !== 'base-win-hq')) {
+    assert.ok(!(s.envVars || []).some((x) => x.key === 'BASE_FORM_ORIGINS'), s.name);
+  }
+  const database = doc.databases.find((d) => d.name === 'base-win-hq-db');
+  assert.deepEqual([database.region, database.postgresMajorVersion, database.ipAllowList], ['oregon', '16', []]);
 });

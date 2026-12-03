@@ -16,8 +16,9 @@
 // Routes, from the site's root: / (the page 'home') · /:slug · /news,
 // /news/:slug · /act, /act/:slug · /r/:code · /preferences, /unsubscribe ·
 // /__preview/:pageId · /sitemap.xml · /robots.txt · POST /api/forms/:kind
-// (forms.js) · /site-assets/* (the stylesheet, fonts, pictures, the
-// islands' script). Anything else is the site's 404 page.
+// (forms.js; OPTIONS there: the newsletter's preflight, BASE_FORM_ORIGINS)
+// · /site-assets/* (the stylesheet, fonts, pictures, the islands' script).
+// Anything else is the site's 404 page.
 //
 // Pages are drawn by renderSite (./render/index.js — SITE.md "Rendering")
 // and kept for a minute (cache.js). Every page carries a Content Security
@@ -54,7 +55,7 @@ import { clockRoute, findRoute } from '../voteguide/public.js';
 import { verify, sign, PERSON_TTL } from './tokens.js';
 import { refCodeFor, CODE_RE } from './people.js';
 import { choicesOf, emailOff, emailOn, smsOff, smsOn } from './consent.js';
-import { formRoute } from './forms.js';
+import { formRoute, formPreflight } from './forms.js';
 import { publicFontFile, licencesText } from './fonts.js';
 import { KIT_CODE_RE, goodPath } from '../socials/share.js';
 import { withSource } from '../../../shared/site/components/util.js';
@@ -782,6 +783,7 @@ export const makeSiteApp = (at) => {
   });
 
   app.post(route('/api/forms/:kind'), (c) => formRoute(c, c.get('site')));
+  app.options(route('/api/forms/:kind'), formPreflight);
 
   // ── Their own email and text choices (a signed link from an email) ──
   const preferences = async (c, saved = null) => {

@@ -15,6 +15,7 @@ Undoing a release is in [ROLLBACK.md](ROLLBACK.md).
 | **Staging** (`base-win-staging`) | `main`, every push | `https://staging.base.win` | us: where a release soaks before Promote. `BASE_ENV=staging`, with the *Staging* badge |
 | **Demo** (`base-win-demo`) | `production` | `https://demo.base.win` | the public: the sample campaign the front page shows. `BASE_ENV=demo`, no badge |
 | **Production** (`base-win`, and one `base-win-<name>` per client) | `production` | `https://<client>.base.win` | each client's own campaign. `BASE_ENV=production` |
+| **Production**, base.win's own (`base-win-hq`) | `production` | `https://hq.base.win` | base.win's own CRM, run like a client's. `BASE_ENV=production` |
 | **Admin** (`base-platform`) | `production` | `https://ops.base.win` | base.win support: the control centre |
 
 Promote moves the `production` branch, and three of the four deploy from
@@ -216,6 +217,8 @@ website's files name any of it (`server/test/front-no-version.test.js`).
 - [ ] The demo moved with it: `https://demo.base.win/api/health` shows the
       same `commit`, and base.win's front page still opens the demo signed
       in.
+- [ ] base.win's own CRM moved with it: `https://hq.base.win/api/health`
+      shows the same `commit`.
 
 **Never:**
 - Promote after Friday noon, on a weekend, or from Dec 19 to Jan 4, except

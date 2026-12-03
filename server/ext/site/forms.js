@@ -478,12 +478,45 @@ const guestWords = (msg) => ({
   [GW.typeStopped]: 'Booking has closed',
 }[msg] || msg);
 
+// The newsletter sign-up from base.win's own front page (BASE_FORM_ORIGINS,
+// SITE.md "Public forms"): a static page on another origin of the same
+// site, whose script must read the answer (ok, the field to fix, too many
+// tries). Only the newsletter, only an origin named exactly in the list, and
+// never "*" or credentials: the answer it reads is the one any visitor
+// gets, which never says who is on file. Unset (every client's server, and
+// staging), nothing changes. The cross-site refusal below still stands.
+const ORIGIN_RE = /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
+export const formOrigins = () => String(process.env.BASE_FORM_ORIGINS || '')
+  .split(',').map((o) => o.trim().toLowerCase().replace(/\/+$/, '')).filter((o) => ORIGIN_RE.test(o));
+const CORS_KINDS = ['newsletter'];
+const allowOrigin = (c, kind) => {
+  if (!CORS_KINDS.includes(kind)) return null;
+  const list = formOrigins();
+  if (!list.length) return null;
+  c.header('Vary', 'Origin');
+  const origin = c.req.header('origin') || '';
+  if (!list.includes(origin)) return null;
+  c.header('Access-Control-Allow-Origin', origin);
+  return origin;
+};
+// OPTIONS {site}/api/forms/:kind — a JSON post's preflight, for a listed
+// origin only; anyone else hears 204 and nothing that lets them in.
+export const formPreflight = (c) => {
+  if (allowOrigin(c, c.req.param('kind'))) {
+    c.header('Access-Control-Allow-Methods', 'POST');
+    c.header('Access-Control-Allow-Headers', 'content-type, accept');
+    c.header('Access-Control-Max-Age', '600');
+  }
+  return c.body(null, 204);
+};
+
 const sysCtx = (ws) => ({ workspaceId: ws.id, workspace: ws, user: null, role: null, perms: null });
 const FIELD = /^[a-z_]{1,40}$/;
 
 // site: { ws, root (with the client path), origin }
 export const formRoute = async (c, site) => {
   const kind = c.req.param('kind');
+  allowOrigin(c, kind);
   if (!KINDS.includes(kind)) return c.json({ error: 'not found' }, 404);
   // Joining is only on the website of a campaign that has a membership.
   if (kind === 'join' && !brandHas('membership')) return c.json({ error: 'not found' }, 404);

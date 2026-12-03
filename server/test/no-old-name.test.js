@@ -179,8 +179,9 @@ for (const file of ['shared/old-names.js', 'apps/web/src/lib/old-names.ts']) {
 }
 
 // ── 3. The guides name real settings ──
-// The settings that were never renamed (they never had the older name).
-const NEVER_RENAMED = ['BASE_PATH', 'BASE_DOOR_KEY', 'BASE_CLIENTS', 'BASE_APEX', 'BASE_TRUSTED_PROXIES', 'BASE_PLATFORM_PUBKEY'];
+// The settings that were never renamed (they never had the older name;
+// BASE_FORM_ORIGINS came after the rename: server/ext/site/forms.js).
+const NEVER_RENAMED = ['BASE_PATH', 'BASE_DOOR_KEY', 'BASE_CLIENTS', 'BASE_APEX', 'BASE_TRUSTED_PROXIES', 'BASE_PLATFORM_PUBKEY', 'BASE_FORM_ORIGINS'];
 const websiteSettings = () => {
   const ts = readFileSync(join(ROOT, 'apps/web/src/lib/old-names.ts'), 'utf8');
   const body = ts.match(/export const OLD_ENV = \{([^}]*)\}/)?.[1] || '';

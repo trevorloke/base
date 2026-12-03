@@ -281,6 +281,28 @@ referral. `join` and `donate` return `{ checkout_url }` from
 `server/ext/payments` (or say online payments aren't set up) — Stripe is
 asked only after that write has committed ("Payments readiness" below).
 
+### The newsletter from a page on another origin (`BASE_FORM_ORIGINS`)
+
+A static page on another origin of the same site (base.win's own front
+page, `https://base.win`, posting to its CRM, `https://hq.base.win`) may
+send the newsletter form and read its answer. `BASE_FORM_ORIGINS` is a
+comma-separated list of exact `https://` origins (`https://base.win,https://www.base.win`
+on `base-win-hq`, and on no other server). For `newsletter` only, a request
+whose `Origin` is exactly in the list is answered with
+`Access-Control-Allow-Origin: <that origin>` and `Vary: Origin`; never `*`,
+never `Access-Control-Allow-Credentials`, never for another kind. `OPTIONS`
+on the same address answers a JSON post's preflight (204, `POST`,
+`content-type, accept`, 10 minutes) for a listed origin, and 204 with
+nothing that lets anyone else in. Everything else is the form's own rule,
+unchanged: a `sec-fetch-site: cross-site` post is refused (base.win and
+hq.base.win are the same site), the honeypot, the per-address limit, the
+retry key, the consent box, and an answer that never says who was on file.
+The page sends a plain form body with `Accept: application/json` (no
+preflight) and no cookies (`credentials: 'omit'`), and shows the exact
+words this server records, `consentWording(org).newsletter`. Unset, as on
+every client's server and staging, nothing changes. Tests:
+`server/test/site-forms-cors.test.js`.
+
 The `site_action` event is the hook for the rest of base.win
 (`lib/hooks.js` `events`): follow-ups (speed to lead), ladders, and People's
 filter ("did on the website: …") — so a list, a send, a phone bank, a pass

@@ -1,6 +1,7 @@
 // render.yaml: the control centre's service and database are there, its
 // secrets are made by Render, and BASE_PLATFORM_PUBKEY is pasted by hand on
-// both campaign services — never a value in git.
+// each campaign service (staging, Imagine Surrey's, base.win's own hq) —
+// never a value in git.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,9 +17,9 @@ const entries = (key) => lines.flatMap((l, i) => {
   return [out];
 });
 
-test('BASE_PLATFORM_PUBKEY is sync: false on both campaign services, never a value', () => {
+test('BASE_PLATFORM_PUBKEY is sync: false on each campaign service, never a value', () => {
   const found = entries('BASE_PLATFORM_PUBKEY');
-  assert.equal(found.length, 2);
+  assert.equal(found.length, 3);
   for (const body of found) assert.deepEqual(body, ['sync: false']);
   assert.doesNotMatch(yaml, /BASE_PLATFORM_PUBKEY\s*[:=]\s*[A-Za-z0-9_-]{43}/);
 });
@@ -48,5 +49,5 @@ test('RENDER_API_KEY: once, under base-platform, sync: false; the build runs no 
   assert.equal(yaml.slice(0, at).includes('- key: RENDER_API_KEY'), false, 'on no campaign’s service');
   assert.doesNotMatch(yaml, /RENDER_API_KEY\s*[:=]\s*\S*rnd_/);
   assert.match(block, /^    buildCommand: npm ci --omit=dev --ignore-scripts\s*(#.*)?$/m);
-  assert.equal(entries('BASE_PLATFORM_PUBKEY').length, 2, 'the two BASE_PLATFORM_PUBKEY entries stay two');
+  assert.equal(entries('BASE_PLATFORM_PUBKEY').length, 3, 'the three BASE_PLATFORM_PUBKEY entries stay three');
 });
