@@ -377,7 +377,8 @@ const shifts = async (db, q) => (await rowsOf(db, `
 
 // ── Events (ext/gatherings, while Events are on): booked, bought, came,
 // didn't come. A booking is the buyer's; came and didn't come are the
-// place's own holder's. Never an amount (that is the money rows').
+// place's own holder's. Never an amount (that is the money rows'), and
+// "Bought" only for someone who sees money: anyone else reads "Booked".
 const EVENT = { booked: 'Booked a place', bought: 'Bought tickets', came: 'Came', missed: 'Didn’t come', waiting: 'Joined the waiting list' };
 const eventRows = async (db, q) => {
   if (!(await gatheringsOn(db, q.ws))) return [];
@@ -400,7 +401,7 @@ const eventRows = async (db, q) => {
     ) x
     join gatherings g on g.id = x.gathering_id and g.deleted_at is null
     join shifts s on s.id = g.shift_id and s.deleted_at is null`, q,
-  )).map((r) => entry(r, 'shifts', `event_${r.what}`, 'Event', `${EVENT[r.what]} · ${r.title}`, {
+  )).map((r) => ({ ...r, what: r.what === 'bought' && !q.viewer.money ? 'booked' : r.what })).map((r) => entry(r, 'shifts', `event_${r.what}`, 'Event', `${EVENT[r.what]} · ${r.title}`, {
     detail: line(dayWord(r.starts_at, q.tz), r.places > 1 && `${r.places} places`),
     link: `/gatherings/${r.gathering_id}`,
   }));

@@ -270,3 +270,24 @@ test('a refund that failed for good may be asked for again', async () => {
   assert.equal((await one('select status from stripe_payments where id = $1', [p.id])).status, 'refunded');
   assert.equal((await orderOf(a.o.id)).status, 'refunded');
 });
+
+test('who paid stays with money: History says booked, the list says cancelled for a refund', async () => {
+  const staff = await member(mgr, 'staff', 'Sal Example');
+  ok(await mgr.action('permission.member.set', { user_id: staff.id, grant: [], deny: ['money'] }));
+  const g = ok(await mgr.action('gathering.create', {
+    title: 'Quiet night', type: 'gala', slug: 'quiet-night', starts_at: soon(24 * 2), ends_at: soon(24 * 2 + 3), capacity: 20,
+  })).gathering;
+  ok(await mgr.action('gathering.publish', { id: g.id, on: true }));
+  const kind = ok(await treasurer.action('ticket.type.save', { gathering_id: g.id, name: 'Dinner', price_cents: 5000, fmv_cents: 2000, fmv_note: 'Caterer' })).type;
+  const a = await order(g, 'quiet.buyer@example.org', { [kind.id]: 1 });
+  await fake.pay(a.co.session_id);
+  const tl = ok(await staff.client.get(`/api/persons/${a.o.person_id}/timeline`)).entries.filter((e) => e.kind.startsWith('event_'));
+  assert.ok(tl.length && tl.every((e) => e.kind !== 'event_bought' && !/Bought/.test(e.title)), 'no “Bought tickets” without money');
+  const mine = ok(await mgr.get(`/api/persons/${a.o.person_id}/timeline`)).entries.filter((e) => e.kind === 'event_bought');
+  assert.equal(mine.length, 1, 'a money role sees it');
+  ok(await treasurer.action('ticket.order.refund', { order_id: a.o.id }));
+  await jobs();
+  const list = ok(await staff.client.get(`/api/gatherings/${g.id}/attendees`)).attendees;
+  assert.ok(list.length && list.every((x) => x.status !== 'refunded'));
+  assert.equal(ok(await mgr.get(`/api/gatherings/${g.id}/attendees`)).attendees[0].status, 'refunded');
+});

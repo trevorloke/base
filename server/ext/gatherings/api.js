@@ -188,7 +188,8 @@ const named = (rows) => {
 export const forViewer = (ctx, row) => {
   if (seesMoney(ctx.role, ctx.perms)) return row;
   const { order_total_cents: _t, order_status: _s, paid: _p, price_cents: _pc, fmv_cents: _f, contribution_cents: _c, method: _m, amount_paid: _a, ...rest } = row;
-  return rest;
+  // Only a paid place is ever refunded: without money it reads cancelled.
+  return rest.status === 'refunded' ? { ...rest, status: 'cancelled' } : rest;
 };
 
 api.get('/gatherings/:id/attendees', async (c) => {
@@ -386,9 +387,10 @@ api.get('/gatherings/:id/attendees.csv', async (c) => {
   const contacts = c.req.query('contacts') === '1';
   if (contacts && !areasFor(ctx).includes('data')) return c.json({ error: 'Email and phone need the Data area too' }, 403);
   const rows = await attendeeRows(db, ctx.workspaceId, id);
+  const money = seesMoney(ctx.role, ctx.perms);
   const head = ['Name', 'Ticket', 'Status', 'Checked in', ...(contacts ? ['Email', 'Phone'] : []), ...(needs ? ['Needs'] : [])];
   return csvResponse(c, `attendees-${g.slug || 'event'}`, head, rows.map((r) => [
-    r.name, r.type_name, STATUS_WORDS[r.status] || r.status, iso(r.checked_in_at) || '',
+    r.name, r.type_name, STATUS_WORDS[r.status === 'refunded' && !money ? 'cancelled' : r.status] || r.status, iso(r.checked_in_at) || '',
     ...(contacts ? [r.email || '', r.phone || ''] : []), ...(needs ? [r.needs || ''] : []),
   ]));
 });
