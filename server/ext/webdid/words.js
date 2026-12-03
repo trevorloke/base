@@ -17,8 +17,10 @@ export const WEB_WORDS = {
   contact: 'Sent a message',
   join: 'Filled in the membership form',
   donate: 'Filled in the donation form',
+  ticket: 'Bought tickets to an event',
 };
-export const MONEY_KINDS = new Set(['join', 'donate']);
+// ticket: a paid event ticket (ext/gatherings, Part C) — a money form too.
+export const MONEY_KINDS = new Set(['join', 'donate', 'ticket']);
 // web=guide: asked the voter guide to tell them when voting information is
 // out (its newsletter sign-up, source 'voter-guide'; VG decision 26).
 export const GUIDE_WORDS = 'Asked to be told when voting info is out';

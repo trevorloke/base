@@ -24,7 +24,7 @@ import { kitCodeSql, sourceWords } from '../socials/sources.js';
 import { waitingFor } from './translate.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MONEY = ['join', 'donate'];
+const MONEY = ['join', 'donate', 'ticket'];
 
 // The kinds this viewer may count: every one, or none of the money forms.
 const kindsWhere = (ctx, params) => {

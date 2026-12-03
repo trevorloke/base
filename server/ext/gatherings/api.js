@@ -15,8 +15,19 @@
 //   GET /gatherings/:id/attendees.csv  name, type, status, checked in;
 //                                    ?needs=1 adds needs; ?contacts=1 adds
 //                                    email and phone, with the Data area too
+//   GET /gatherings/:id/money        (Part C) paid orders and their sums:
+//                                    gross, contribution and fair-value parts,
+//                                    refunds, over-limit refunds, payments
+//                                    taken elsewhere, receipts — for those who
+//                                    see money only (seesMoney)
+//   GET /gatherings/:id/contributions.csv  (Part C) one row per paid order,
+//                                    for the financial agent (seesMoney)
 // Who: the Events area (lib/perms.js PATH_AREA); none of these is a
 // volunteer's (index.js deskOnlyReads) unless they were given the area.
+// Money — an order's total, what was paid, the fair value, the
+// contribution, the method, paid or free — is only in the two money reads
+// and, on the attendees, only for someone who sees money (forViewer). A
+// kind of ticket's price stays visible: it is on the website.
 import { Hono } from 'hono';
 import { csvResponse } from '../../lib/csv.js';
 import { areasFor } from '../../lib/perms.js';
@@ -25,6 +36,8 @@ import { W } from './words.js';
 import { GATHERING_COLS, gatheringOf } from './issue.js';
 import { HOLDING, UNITS_SQL } from './capacity.js';
 import { doorRoutes } from './door.js';
+import { seesMoney } from '../calendar/content.js';
+import { contributionRows } from './money.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const iso = (v) => (v instanceof Date ? v.toISOString() : v ?? null);
@@ -131,6 +144,7 @@ api.get('/gatherings/:id', async (c) => {
 // desk typed in) is named by its first named seat; else "Guest of a guest".
 const attendeeRows = async (db, ws, id) => named((await db.query(
   `select t.id, t.order_id, t.type_id, y.name as type_name, t.status, t.checked_in_at, t.needs, t.person_id, t.created_at,
+          o.total_cents as order_total_cents, o.status as order_status, o.method,
           t.attendee_name, tp.name as person_name, b.name as buyer_name, o.person_id as buyer_id, o.source,
           coalesce(t.attendee_email, tp.email) as email, coalesce(t.attendee_phone, tp.phone) as phone
      from tickets t join ticket_orders o on o.id = t.order_id join ticket_types y on y.id = t.type_id
@@ -148,21 +162,86 @@ const named = (rows) => {
   });
 };
 
+// Money on a seat, only for someone who sees money (4.16).
+export const forViewer = (ctx, row) => {
+  if (seesMoney(ctx.role, ctx.perms)) return row;
+  const { order_total_cents: _t, order_status: _s, paid: _p, price_cents: _pc, fmv_cents: _f, contribution_cents: _c, method: _m, amount_paid: _a, ...rest } = row;
+  return rest;
+};
+
 api.get('/gatherings/:id/attendees', async (c) => {
   const id = c.req.param('id');
   if (!UUID.test(id)) return c.json({ error: 'event not found' }, 404);
   const db = c.get('db');
-  const ws = c.get('ctx').workspaceId;
+  const ctx = c.get('ctx');
+  const ws = ctx.workspaceId;
   const g = await gatheringOf(db, ws, id);
   if (!g) return c.json({ error: 'event not found' }, 404);
   const rows = await attendeeRows(db, ws, id);
   return c.json({
-    attendees: rows.map((r) => ({
+    attendees: rows.map((r) => forViewer(ctx, {
       id: r.id, order_id: r.order_id, type_id: r.type_id, type: r.type_name, status: r.status, checked_in_at: iso(r.checked_in_at),
       name: r.name, guest: r.guest, buyer: r.buyer_name || null, buyer_id: r.buyer_id || null, is_buyer: Boolean(r.person_id && r.person_id === r.buyer_id),
       person_id: r.person_id || null, needs: r.needs || null, source: r.source,
+      paid: Number(r.order_total_cents) > 0, order_total_cents: Number(r.order_total_cents) || 0, order_status: r.order_status, method: r.method,
     })),
   });
+});
+
+// ── Money (Part C) ──
+const moneyGate = async (c) => {
+  const id = c.req.param('id');
+  const ctx = c.get('ctx');
+  if (!UUID.test(id)) return { error: c.json({ error: 'event not found' }, 404) };
+  if (!seesMoney(ctx.role, ctx.perms)) return { error: c.json({ error: W.moneyOnly }, 403) };
+  const g = await gatheringOf(c.get('db'), ctx.workspaceId, id);
+  if (!g) return { error: c.json({ error: 'event not found' }, 404) };
+  return { g, ctx };
+};
+
+const ORDER_WORDS = { paid: 'Paid', refunded: 'Refunded', partly_refunded: 'Partly refunded', over_limit: 'Over the limit — refunded', cancelled: 'Cancelled', released: 'Let go', held: 'Paying now' };
+const METHOD_WORDS = { card: 'Card', cheque: 'Cheque', etransfer: 'E-transfer', cash: 'Cash' };
+
+api.get('/gatherings/:id/money', async (c) => {
+  const { g, ctx, error } = await moneyGate(c);
+  if (error) return error;
+  const rows = await contributionRows(c.get('db'), ctx.workspaceId, g.id);
+  const kept = (r) => ['paid', 'partly_refunded'].includes(r.status);
+  const sum = (list, f) => list.reduce((n, r) => n + (Number(f(r)) || 0), 0);
+  const live = rows.filter(kept);
+  return c.json({
+    slate: g.slate || null,
+    totals: {
+      gross_cents: sum(live, (r) => r.total_cents),
+      contribution_cents: sum(live, (r) => r.contribution_cents),
+      fmv_cents: sum(live, (r) => r.fmv_cents),
+      refunded_cents: sum(rows, (r) => r.refunded_cents),
+      over_limit: rows.filter((r) => r.status === 'over_limit').length,
+      elsewhere_cents: sum(live.filter((r) => r.method !== 'card'), (r) => r.total_cents),
+      receipts: rows.filter((r) => r.receipt).length,
+    },
+    orders: rows.map((r) => ({
+      id: r.id, paid_on: r.paid_on, buyer: r.buyer || null, status: r.status, status_words: ORDER_WORDS[r.status] || r.status,
+      method: r.method, method_words: METHOD_WORDS[r.method] || r.method, tickets: r.tickets,
+      total_cents: Number(r.total_cents) || 0, fmv_cents: Number(r.fmv_cents) || 0, contribution_cents: Number(r.contribution_cents) || 0,
+      refund_reason: r.refund_reason || null, flag: r.flag || null, receipt: r.receipt || null,
+      can_refund: ['paid', 'partly_refunded'].includes(r.status) && !r.refund_reason,
+    })),
+  });
+});
+
+const cents = (n) => (n == null ? '' : (Number(n) / 100).toFixed(2));
+api.get('/gatherings/:id/contributions.csv', async (c) => {
+  const { g, ctx, error } = await moneyGate(c);
+  if (error) return error;
+  const rows = await contributionRows(c.get('db'), ctx.workspaceId, g.id);
+  const head = ['Date', 'Buyer', 'Address', 'City', 'Postal code', 'Email', 'Tickets', 'Price', 'Fair market value', 'Contribution',
+    'Gift', 'Receipt', 'Payment status', 'Method', 'Declaration made'];
+  return csvResponse(c, `contributions-${g.slug || 'event'}`, head, rows.map((r) => [
+    r.paid_on || '', r.buyer || '', r.address || '', r.city || '', r.postal || '', r.email || '', r.tickets,
+    cents(r.total_cents), cents(r.fmv_cents), cents(r.contribution_cents), r.gift_id || '', r.receipt || '',
+    ORDER_WORDS[r.status] || r.status, METHOD_WORDS[r.method] || r.method, r.declared_at || '',
+  ]));
 });
 
 const STATUS_WORDS = { issued: 'Booked', checked_in: 'Checked in', cancelled: 'Cancelled', held: 'Held', refunded: 'Refunded', released: 'Released', no_show: 'Didn’t come' };
