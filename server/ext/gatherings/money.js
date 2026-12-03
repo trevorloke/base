@@ -83,11 +83,12 @@ const setHold = async (tx, ws, orderId, until) => {
 // personId: the buyer (matched by email only: people.js strong).
 export const orderCheckout = async (tx, ctx, emit, {
   g, lines, personId, needs = null, declaration = null, email, successUrl, cancelUrl, base, siteActionId = null, locale = 'auto',
+  addons = [], promo = null, members = false,
 }) => {
   const ws = ctx.workspaceId;
-  const sum = ticketMoney(lines);
+  const sum = ticketMoney(lines, { addons, promo, members });
   const order = await issueOrder(tx, ctx, emit, {
-    gathering: g, lines, buyer: personId, needs, source: 'website', siteActionId,
+    gathering: g, lines, buyer: personId, needs, source: 'website', siteActionId, addons, promo, members,
     money: { status: 'held', method: 'card', holdUntil: new Date(Date.now() + (PAGE_S + HOLD_EXTRA_S) * 1000).toISOString() },
   });
   const co = await prepareCheckout(tx, ctx, {
@@ -98,6 +99,26 @@ export const orderCheckout = async (tx, ctx, emit, {
   await tx.query('update ticket_orders set checkout_id = $3 where id = $1 and workspace_id = $2', [order.order_id, ws, co.id]);
   await setHold(tx, ws, order.order_id, new Date((co.expiresAt + HOLD_EXTRA_S) * 1000));
   return { checkoutId: co.id, orderId: order.order_id, total_cents: order.total_cents, contribution_cents: order.contribution_cents };
+};
+
+// A waiting list's offer of paid places, claimed (waitlist.js): the places
+// already held for them go to payment as they are — the order's own prices,
+// kept when it was offered — the hold running with Stripe's page.
+export const claimCheckout = async (tx, ctx, emit, { order, g, personId, declaration = null, email, successUrl, cancelUrl, base, locale = 'auto' }) => {
+  const ws = ctx.workspaceId;
+  const items = (await tx.query(
+    `select t.type_id, y.name, t.price_cents as unit_cents, count(*)::int as quantity from tickets t join ticket_types y on y.id = t.type_id
+      where t.order_id = $1 and t.workspace_id = $2 and t.status = 'held' and t.price_cents > 0 group by t.type_id, y.name, t.price_cents order by y.name`,
+    [order.id, ws],
+  )).rows;
+  const co = await prepareCheckout(tx, ctx, {
+    personId, kind: 'ticket', lineItems: items, contributionCents: Number(order.contribution_cents) || 0, slate: g.slate || DEFAULT_SLATE,
+    declaration, successUrl, cancelUrl, email, gatheringId: g.id, orderId: order.id, locale,
+    metadata: { site_base: base, gathering_id: g.id, waitlist: true },
+  }, emit);
+  await tx.query('update ticket_orders set checkout_id = $3 where id = $1 and workspace_id = $2', [order.id, ws, co.id]);
+  await setHold(tx, ws, order.id, new Date((co.expiresAt + HOLD_EXTRA_S) * 1000));
+  return { checkoutId: co.id };
 };
 
 // Room for an order's seats that no longer hold any (let go, or their hold

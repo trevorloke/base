@@ -16,6 +16,7 @@ import { gatheringOf } from './issue.js';
 import { FORGET_JOB } from './forget.js';
 import { emailJobs } from './email.js';
 import { HOLD_JOB, releaseHoldJob } from './money.js';
+import { waitlistJobs } from './waitlist.js';
 
 const DAY = 86400000;
 
@@ -44,4 +45,4 @@ const forgetNeeds = async (db, job) => {
   });
 };
 
-export const jobs = { [FORGET_JOB]: forgetNeeds, [HOLD_JOB]: releaseHoldJob, ...emailJobs };
+export const jobs = { [FORGET_JOB]: forgetNeeds, [HOLD_JOB]: releaseHoldJob, ...emailJobs, ...waitlistJobs };

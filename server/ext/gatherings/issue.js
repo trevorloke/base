@@ -12,16 +12,18 @@
 // they act themselves, or when the desk chooses to. The log never carries
 // a code, a code's hash, a short code or a guest's contact details.
 import { newId } from '../../lib/events.js';
-import { orderCode, seatCode, hashToken, freeShortCode } from './codes.js';
+import { orderCode, seatCode, calCode, hashToken, freeShortCode } from './codes.js';
+import { httpError } from '../../actions/util.js';
+import { W } from './words.js';
 import { canSell } from './capacity.js';
 import { queueForget } from './forget.js';
-import { ticketMoney, seatPrice, seatFmv } from './sums.js';
+import { ticketMoney } from './sums.js';
 import { claimTable } from './seating.js';
 
 export const GATHERING_COLS = `g.id, g.shift_id, g.type, g.mode, g.slug, g.summary, g.description, g.image_id, g.online_url,
   g.address_after_booking, g.max_guests, g.ask_needs, g.needs_keep_days, g.guests_due_at, g.published_at,
   g.cancelled_at, g.cancel_note, g.closed_at, g.created_at, g.slate,
-  g.seating, g.waitlist, g.offer_hours, g.text_reminders, g.host_person_id, g.followed_up_at,
+  g.seating, g.waitlist, g.offer_hours, g.text_reminders, g.followed_up_at,
   s.title, s.starts_at, s.ends_at, s.location, s.capacity, s.public, s.kind, s.place_id, s.deleted_at as shift_deleted_at`;
 
 export const gatheringOf = async (q, ws, id) => (await q.query(
@@ -38,6 +40,16 @@ export const rsvpType = async (q, ws, gatheringId) => (await q.query(
   `select * from ticket_types where workspace_id = $1 and gathering_id = $2 and stopped_at is null and not walk_in and price_cents = 0
     order by sort, created_at, id limit 1`, [ws, gatheringId],
 )).rows[0] || null;
+
+// An extra's quantity against what live orders already took.
+export const ADDON_TAKEN = `(select coalesce(sum(x.qty), 0)::int from ticket_order_addons x join ticket_orders xo on xo.id = x.order_id
+    where x.addon_id = a.id and (xo.status in ('paid', 'free', 'partly_refunded') or (xo.status = 'held' and xo.held_until > now())))`;
+export const addonRoom = async (q, ws, addon, qty) => {
+  if (addon.stopped_at) throw httpError(409, W.addonGone);
+  if (addon.quantity == null) return;
+  const taken = Number((await q.query(`select ${ADDON_TAKEN} as n from ticket_addons a where a.id = $1 and a.workspace_id = $2`, [addon.id, ws])).rows[0]?.n || 0);
+  if (taken + qty > addon.quantity) throw httpError(409, W.addonSoldOut);
+};
 
 const clean = (s, max) => {
   const v = String(s ?? '').trim().replace(/\s+/g, ' ');
@@ -60,22 +72,38 @@ const clean = (s, max) => {
 export const issueOrder = async (tx, ctx, emit, {
   gathering, type = null, units = 1, lines = null, buyer = null, buyerSeat = true, attendees = [], needs = null,
   source = 'desk', siteActionId = null, clientKey = null, assignmentId = null, check = true, desk = false, money = null,
+  addons = [], promo = null, members = false,
 }) => {
   const ws = ctx.workspaceId;
-  const want = (lines || [{ type, units }]).filter((l) => l.units > 0);
+  const priced = { promo, members, addons };
+  const want = ticketMoney((lines || [{ type, units }]).filter((l) => l.units > 0), priced).lines;
   const orderId = newId();
   const code = orderCode();
-  const sum = money ? ticketMoney(want) : { total: 0, fmv: 0, contribution: 0 };
+  const full = ticketMoney(want, priced);
+  const sum = money ? full : { total: 0, fmv: 0, contribution: 0 };
+  if (!money && check && full.total > 0) throw httpError(409, W.paidNotOn);
   const status = money ? money.status : 'free';
   const seatStatus = money?.status === 'held' ? 'held' : 'issued';
   const holdUntil = money?.status === 'held' ? money.holdUntil : null;
   await tx.query(
     `insert into ticket_orders (id, workspace_id, gathering_id, person_id, code_hash, status, total_cents, method, source, site_action_id, client_key, created_by,
-                                fmv_cents, contribution_cents, held_until, paid_on)
-     values ($1, $2, $3, $4, $5, $10, $11, $12, $6, $7, $8, $9, $13, $14, $15, $16)`,
+                                fmv_cents, contribution_cents, held_until, paid_on, promo_id, cal_hash)
+     values ($1, $2, $3, $4, $5, $10, $11, $12, $6, $7, $8, $9, $13, $14, $15, $16, $17, $18)`,
     [orderId, ws, gathering.id, buyer, hashToken(code), source, siteActionId, clientKey, ctx.user?.id || null,
-      status, sum.total, money ? money.method : 'free', money ? sum.fmv : null, money ? sum.contribution : null, holdUntil, money?.paidOn || null],
+      status, sum.total, money ? money.method : 'free', money ? sum.fmv : null, money ? sum.contribution : null, holdUntil, money?.paidOn || null,
+      promo?.id || null, hashToken(calCode(code))],
   );
+  // The extras taken with the places (parking, an extra dinner): checked
+  // against what's left, kept at their price now.
+  for (const a of full.addons) {
+    if (!a.qty) continue;
+    if (check) await addonRoom(tx, ws, a.addon, a.qty);
+    const aid = newId();
+    await tx.query(
+      `insert into ticket_order_addons (id, workspace_id, order_id, addon_id, gathering_id, qty, price_cents, fmv_cents) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [aid, ws, orderId, a.addon.id, gathering.id, a.qty, money ? a.unit : 0, money ? a.ufmv : 0],
+    );
+  }
   const taken = new Set();
   const out = [];
   const named = attendees.slice();
@@ -86,8 +114,8 @@ export const issueOrder = async (tx, ctx, emit, {
     const seats = check
       ? await canSell(tx, ws, { gathering, shift: gathering, type: line.type, units: line.units, desk, paid: Boolean(money) })
       : line.units * (line.type.seats_per || 1);
-    const price = money ? seatPrice(line.type) : 0;
-    const fair = money ? seatFmv(line.type) : null;
+    const price = money ? line.unit : 0;
+    const fair = money ? line.ufmv : null;
     // A table or sponsorship takes a free table of its size when seating is
     // on (seating.js): one per unit, or the kind is sold out.
     const per = Math.max(1, line.type.seats_per || 1);
@@ -125,6 +153,7 @@ export const issueOrder = async (tx, ctx, emit, {
   emit('ticket_order', orderId, 'create', {
     gathering_id: gathering.id, person_id: buyer, source, status, tickets: out.length, type_id: want[0]?.type.id || null,
     ...(money ? { total_cents: sum.total, fmv_cents: sum.fmv, contribution_cents: sum.contribution, method: money.method } : {}),
+    ...(promo ? { promo_id: promo.id } : {}), ...(full.addons.some((a) => a.qty) ? { addons: full.addons.filter((a) => a.qty).map((a) => ({ addon_id: a.addon.id, qty: a.qty })) } : {}),
     ...(want.length > 1 ? { types: want.map((l) => ({ type_id: l.type.id, units: l.units })) } : {}),
     ...(siteActionId ? { site_action_id: siteActionId } : {}),
   });

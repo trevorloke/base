@@ -18,6 +18,7 @@ export const WEB_WORDS = {
   join: 'Filled in the membership form',
   donate: 'Filled in the donation form',
   ticket: 'Bought tickets to an event',
+  waitlist: 'Joined an event’s waiting list',
 };
 // ticket: a paid event ticket (ext/gatherings, Part C) — a money form too.
 export const MONEY_KINDS = new Set(['join', 'donate', 'ticket']);

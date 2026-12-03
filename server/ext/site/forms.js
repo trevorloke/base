@@ -95,7 +95,9 @@ import { queueTicketEmail } from '../gatherings/email.js';
 import { W as GW } from '../gatherings/words.js';
 import { isPaidOn as ticketsPaidOn } from '../gatherings/switch.js';
 import { orderCheckout } from '../gatherings/money.js';
-import { ticketMoney } from '../gatherings/sums.js';
+import { ticketMoney, tooSmall } from '../gatherings/sums.js';
+import { joinWaitlist, roomNow } from '../gatherings/waitlist.js';
+import { promoFor } from '../gatherings/promos.js';
 import { TICKET_DECLARATION } from '../../../shared/site/wording.js';
 
 // The Stripe line item in the page's words (ui-words stripe.*) and Stripe's
@@ -237,6 +239,23 @@ const ofKind = (kind, b, f, day) => {
     }
     if (!k.lines.length) throw new FormError('qty', 'Pick how many');
     if (k.lines.length > 10) throw new FormError('qty', 'Pick fewer kinds at once');
+    // The gala set (Part D): the waiting list, a promo or member code, extras.
+    if (bool(one(b.waitlist))) {
+      if (k.lines.length !== 1) throw new FormError('qty', 'Pick how many');
+      k.waitlist = true;
+    }
+    const promo = str(b, 'promo', 30, 'The code');
+    if (promo) k.promo = promo;
+    k.addons = [];
+    for (const key of Object.keys(b)) {
+      const m = /^addon_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(key);
+      if (!m) continue;
+      const n = int(b, key);
+      if (n == null || n === 0) continue;
+      if (Number.isNaN(n) || n < 0 || n > 50) throw new FormError(key, 'Pick how many');
+      k.addons.push({ addon_id: m[1].toLowerCase(), qty: n });
+    }
+    if (k.addons.length > 10) throw new FormError('qty', 'Pick fewer kinds at once');
     if (!f.email) throw new FormError('email', 'Add your email — your places are sent there');
     if (!f.first_name) throw new FormError('first_name', 'Add your first name');
     const needs = str(b, 'needs', 300, 'Your needs');
@@ -575,13 +594,15 @@ const whoFor = (f, k) => createHash('sha256').update(JSON.stringify([
 const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = null, shown = null, base = null }) => {
   // An event page's free booking is kept as an RSVP (its tag, its row's
   // kind); a paid one as a ticket, with no tag (a money form).
-  const paidTickets = asked === 'tickets' && (await tx.query(
+  const paidTickets = asked === 'tickets' && !k.waitlist && ((await tx.query(
     'select 1 from ticket_types where workspace_id = $1 and id = any($2::uuid[]) and price_cents > 0 limit 1', [ws.id, k.lines.map((l) => l.type_id)],
-  )).rows.length > 0;
-  const kind = asked === 'tickets' ? (paidTickets ? 'ticket' : 'rsvp') : asked;
+  )).rows.length > 0 || (k.addons.length > 0 && (await tx.query(
+    'select 1 from ticket_addons where workspace_id = $1 and id = any($2::uuid[]) and price_cents > 0 limit 1', [ws.id, k.addons.map((a) => a.addon_id)],
+  )).rows.length > 0));
+  const kind = asked === 'tickets' ? (k.waitlist ? 'waitlist' : paidTickets ? 'ticket' : 'rsvp') : asked;
   const lang = shown?.lang || 'en';
   const pays = kind === 'join' || kind === 'donate' || kind === 'ticket';
-  const sig = kind === 'ticket' ? k.lines.map((l) => `${l.type_id}x${l.units}`).sort().join(',') : null;
+  const sig = kind === 'ticket' ? [...k.lines.map((l) => `${l.type_id}x${l.units}`), ...k.addons.map((a) => `${a.addon_id}+${a.qty}`), k.promo ? `p:${k.promo.toUpperCase()}` : ''].sort().join(',') : null;
   const key = f.client_key ? `${asked}:${f.client_key}${pays ? `:${sig || paidFor(kind, k)}:${whoFor(f, k)}` : ''}` : null;
   if (key) {
     const prev = (await tx.query('select id, answer, checkout_id from site_actions where workspace_id = $1 and client_key = $2', [ws.id, key])).rows[0];
@@ -638,9 +659,27 @@ const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = 
       if (type.price_cents > 0 && !paidOn) throw new FormError(`qty_${l.type_id}`, 'not found', 404);
       return { type, units: l.units };
     });
-    booking = { g, lines, money: kind === 'ticket' ? ticketMoney(lines) : null };
-    if (booking.money && booking.money.contribution > 0 && !k.declaration) {
-      throw new FormError('declaration', 'Tick the declaration: you’re a Canadian citizen or permanent resident living in BC, and the part above the tickets’ value is your own money');
+    // Extras: the event's own, free ones always, priced ones with paid on.
+    const addonRows = k.addons.length ? (await tx.query(
+      'select * from ticket_addons where workspace_id = $1 and gathering_id = $2 and id = any($3::uuid[])', [ws.id, g.id, k.addons.map((a) => a.addon_id)],
+    )).rows : [];
+    const addons = k.addons.map((a) => {
+      const addon = addonRows.find((x) => x.id === a.addon_id);
+      if (!addon || addon.stopped_at) throw new FormError(`addon_${a.addon_id}`, 'Pick from the list');
+      if (addon.price_cents > 0 && !paidOn) throw new FormError(`addon_${a.addon_id}`, 'not found', 404);
+      if (a.qty > addon.max_per_order) throw new FormError(`addon_${a.addon_id}`, `At most ${addon.max_per_order} at a time`);
+      return { addon, qty: a.qty };
+    });
+    // A code is for paid places only (Part C).
+    if (k.promo && !paidOn) throw new FormError('promo', GW.promoBad);
+    booking = { g, lines, addons, money: kind === 'ticket' ? ticketMoney(lines, { addons }) : null };
+    if (k.waitlist) {
+      // The waiting list: only when it's on, and only while these places
+      // can't be booked.
+      if (!g.waitlist) throw new FormError('gathering_id', GW.waitlistOff);
+      const [line] = lines;
+      if (line.type.price_cents > 0 && !paidOn) throw new FormError(`qty_${line.type.id}`, 'not found', 404);
+      if (await roomNow(tx, ws.id, g, line.type, line.units, paidOn)) throw new FormError(`qty_${line.type.id}`, GW.notFullYet);
     }
   }
 
@@ -671,10 +710,39 @@ const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = 
     );
     emit('door_request', id, 'create', { id, person_id: person.id, kind: 'volunteer', note, from: 'website' });
   }
-  let order = null;
-  if (booking && !booking.money) {
+  // A promo or member code (Part D): the member code only for a current
+  // member — the same words for every code that doesn't work here.
+  if (booking && !k.waitlist) {
+    let promo = null;
     try {
-      order = await issueOrder(tx, sys, emit, { gathering: booking.g, lines: booking.lines, buyer: person.id, needs: k.needs || null, source: 'website' });
+      promo = k.promo ? await promoFor(tx, ws.id, booking.g, k.promo, { personId: person.id }) : null;
+    } catch (e) {
+      if (e.status === 400) throw new FormError('promo', GW.promoBad);
+      throw e;
+    }
+    booking.promo = promo;
+    booking.members = Boolean(promo?.members);
+    if (booking.money) {
+      booking.money = ticketMoney(booking.lines, { addons: booking.addons, promo, members: booking.members });
+      if (tooSmall(booking.money)) throw new FormError('promo', GW.smallest);
+      // Money off to nothing: the free path (EVENTS spec 4.18).
+      if (booking.money.total === 0) booking.money = null;
+    }
+    if (booking.money && booking.money.contribution > 0 && !k.declaration) {
+      throw new FormError('declaration', 'Tick the declaration: you’re a Canadian citizen or permanent resident living in BC, and the part above the tickets’ value is your own money');
+    }
+  }
+  let waiting = null;
+  if (booking && k.waitlist) {
+    waiting = await joinWaitlist(tx, sysCtx(ws), emit, { g: booking.g, type: booking.lines[0].type, units: booking.lines[0].units, personId: person.id });
+  }
+  let order = null;
+  if (booking && !booking.money && !k.waitlist) {
+    try {
+      order = await issueOrder(tx, sys, emit, {
+        gathering: booking.g, lines: booking.lines, buyer: person.id, needs: k.needs || null, source: 'website',
+        addons: booking.addons, promo: booking.promo, members: booking.members,
+      });
     } catch (e) {
       if (e.status === 409 || e.status === 400) throw new FormError(refusedField(e.message, booking.lines), guestWords(e.message));
       throw e;
@@ -770,7 +838,7 @@ const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = 
   const id = newId();
   const payload = {
     who: { first_name: f.first_name, last_name: f.last_name, email: f.email, phone: f.phone, postal_code: f.postal_code },
-    ...Object.fromEntries(Object.entries(k).filter(([key]) => !['campaign', 'shift_id', 'declaration', 'youth', 'needs', 'lines', 'gathering_id'].includes(key))),
+    ...Object.fromEntries(Object.entries(k).filter(([key]) => !['campaign', 'shift_id', 'declaration', 'youth', 'needs', 'lines', 'gathering_id', 'promo', 'addons', 'waitlist'].includes(key))),
     ...(booking ? { gathering_id: booking.g.id, places: order?.tickets.length || 0 } : {}),
     ...(k.shift_id ? { shift_id: k.shift_id } : {}),
     ...(k.declaration ? { declaration: true } : {}),
@@ -783,6 +851,7 @@ const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = 
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
     [id, ws.id, person.id, kind, campaign?.id || null, page?.id || null, f.module_id, JSON.stringify(payload), f.source, referrer, key, siteId, lang],
   );
+  if (waiting && !waiting.already) await tx.query('update ticket_waitlist set site_action_id = $3 where id = $1 and workspace_id = $2', [waiting.id, ws.id, id]);
   if (order) {
     await tx.query('update ticket_orders set site_action_id = $3 where id = $1 and workspace_id = $2', [order.order_id, ws.id, id]);
     // Their places, by email (the order's link is only ever written there).
@@ -803,6 +872,7 @@ const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = 
     try {
       made = await orderCheckout(tx, sys, emit, {
         g: booking.g, lines: booking.lines, personId: person.id, needs: k.needs || null,
+        addons: booking.addons, promo: booking.promo, members: booking.members,
         declaration: booking.money.contribution > 0 ? (shown ? { text: TICKET_DECLARATION, lang: 'en' } : TICKET_DECLARATION) : null,
         email: f.email, successUrl: `${eventPage}/thanks?s={CHECKOUT_SESSION_ID}`, cancelUrl: `${eventPage}?cancelled=tickets`,
         base, siteActionId: id, locale: shown ? (LANG_BY_CODE[lang]?.stripe || 'auto') : 'auto',

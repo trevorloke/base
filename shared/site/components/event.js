@@ -6,7 +6,7 @@
 // every QR is an inline SVG drawn on the server.
 //
 // ev (from the server):
-//   view    'page' | 'tickets' | 'order' | 'ticket' | 'gone'
+//   view    'page' | 'tickets' | 'order' | 'ticket' | 'claim' | 'gone'
 //   g       { title, slug, summary, description, date, time, where, map,
 //             placeLater, online, onlineUrl, cancelled, over, full,
 //             types: [{ id, name, perks, left, soldOut, state, max, seats,
@@ -17,7 +17,13 @@
 //   order   { action, seats: [{ id, name, guest, own, code, qr, url, status,
 //             email }], renameUntil, canRename, done, paid (Part C: "Can't
 //             come" asks the desk for a refund) }
-//   ticket  { name, code, qr, status }
+//   ticket  { name, code, qr, status, table? }
+//   Part D: g.addons [{ id, name, max, priceWords? }], g.codes (a code box),
+//           g.waitFor [{ id, name, seats, max }] (full: the waiting list),
+//           types' memberWords / memberFree; order.extras [{ name, qty }],
+//           order.myCal (their own calendar link), seats' table;
+//           view 'claim' with offer { action, until, places, kind, paid,
+//           totalWords, declaration }; waiting / gaveUp after the form
 //   key     the form's client_key (a second send of it is the same booking)
 //   sent    the form went through (?sent=tickets), or back from paying
 //   paidSent  back from paying (/events/<slug>/thanks)
@@ -65,6 +71,50 @@ const typeLabel = (rc, t) => {
   return t.priceWords ? `${name} — ${rc.w('event.paid.each', { price: t.priceWords })}` : name;
 };
 const giftNote = (rc, t) => (t.giftWords ? rc.w('event.paid.part', { fmv: t.fmvWords, gift: t.giftWords }) : '');
+const memberNote = (rc, t) => (t.memberFree ? rc.w('event.paid.memberFree') : t.memberWords ? rc.w('event.paid.member', { price: t.memberWords }) : '');
+const FIELDS = ['first_name', 'email', 'phone', 'needs', 'declaration', 'promo'];
+const fieldErr = (f) => FIELDS.includes(f) || /^(qty|addon)_/.test(str(f));
+
+// Name, email, phone and the two consents: the booking form's and the
+// waiting list's.
+function Who({ rc, uid, errFor }) {
+  return html`<${Fragment}>
+    <div className="field-row">
+      <${TextField} id=${`${uid}-first`} name="first_name" label=${rc.w('field.first')} required autoComplete="given-name" error=${errFor('first_name')} />
+      <${TextField} id=${`${uid}-last`} name="last_name" label=${rc.w('field.last')} optional autoComplete="family-name" />
+    </div>
+    <${TextField} id=${`${uid}-email`} name="email" type="email" label=${rc.w('field.email')} required autoComplete="email" inputMode="email" hint=${rc.w('event.emailHint')} error=${errFor('email')} />
+    <${TextField} id=${`${uid}-phone`} name="phone" type="tel" label=${rc.w('field.phone')} optional autoComplete="tel" inputMode="tel" error=${errFor('phone')} />
+  <//>`;
+}
+
+const options = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => ({ value: String(from + i), label: String(from + i) }));
+
+// Full: the waiting list (Part D). One kind at a time — the first picked.
+function WaitForm({ rc, ev }) {
+  const g = obj(ev.g);
+  const err = obj(ev.error);
+  const errFor = (f) => (err.field === f ? err.message : null);
+  const kinds = arr(g.waitFor);
+  const uid = 'evw';
+  const privacy = privacyOf(rc);
+  return html`<form className="ev-form stack" method="post" action=${rc.action('tickets')} id="m-waitlist" noValidate>
+    <p className="notice-title">${rc.w('event.wait.title')}</p>
+    <p className="field-hint">${rc.w('event.wait.lede')}</p>
+    <${Honeypot} id=${uid} />
+    <${Hidden} values=${rc.hidden('tickets', { gathering_id: str(g.id), client_key: str(ev.key), waitlist: '1' })} />
+    ${err.message && !fieldErr(err.field) ? html`<p className="form-alert" role="alert">${err.message}</p>` : null}
+    ${kinds.map((t) => html`<div key=${t.id} className="ev-qty">
+      <${SelectField} id=${`${uid}-${t.id}`} name=${`qty_${t.id}`} label=${rc.w('event.wait.howMany', { name: t.seats > 1 ? `${t.name} (${rc.w('event.tableOf', { count: t.seats })})` : t.name })}
+        value=${kinds.length === 1 ? '1' : '0'} error=${errFor(`qty_${t.id}`)} options=${options(kinds.length === 1 ? 1 : 0, t.max)} />
+    </div>`)}
+    <${Who} rc=${rc} uid=${uid} errFor=${errFor} />
+    <${Check} id=${`${uid}-ce`} name="consent_email" label=${rc.site.consent.email} />
+    <${Check} id=${`${uid}-cs`} name="consent_sms" label=${rc.site.consent.sms} />
+    <button type="submit" className="btn btn--primary btn--block btn--lg">${rc.w('event.wait.join')}</button>
+    <${FormSmall} privacy=${privacy.href} keeper=${privacy.keeper} privacyLine=${privacy.privacyLine} privacyLang=${privacy.privacyLang} w=${rc.lang !== 'en' ? rc.islandWords('form').w : null} />
+  </form>`;
+}
 
 const typeNote = (rc, t) => (t.soldOut ? rc.w('event.soldOut') : t.state === 'notYet' ? rc.w('event.notYet') : t.state === 'over' ? rc.w('event.salesOver')
   : t.left != null ? rc.w('event.left', { count: t.left }) : '');
@@ -77,14 +127,15 @@ function BookForm({ rc, ev }) {
   const types = arr(g.types).filter((t) => !t.soldOut && t.state === 'open' && t.max > 0);
   const privacy = privacyOf(rc);
   if (g.cancelled || g.over || g.full || (!g.rsvp && !types.length)) {
-    return html`<div className="notice" role="note"><p className="notice-title">${rc.w(g.cancelled ? 'event.cancelled' : g.over ? 'event.over' : 'event.full')}</p></div>`;
+    const shut = html`<div className="notice" role="note"><p className="notice-title">${rc.w(g.cancelled ? 'event.cancelled' : g.over ? 'event.over' : 'event.full')}</p></div>`;
+    return !g.cancelled && !g.over && arr(g.waitFor).length ? html`<${Fragment}>${shut}<${WaitForm} rc=${rc} ev=${ev} /><//>` : shut;
   }
-  const options = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => ({ value: String(from + i), label: String(from + i) }));
+  const addons = arr(g.addons);
   return html`<form className="ev-form stack" method="post" action=${rc.action('tickets')} id="m-tickets" noValidate>
     <${Honeypot} id=${uid} />
     <${Hidden} values=${rc.hidden('tickets', { gathering_id: str(g.id), client_key: str(ev.key) })} />
     ${ev.notPaid ? html`<p className="form-alert" role="status">${rc.w('event.paid.notPaid')}</p>` : null}
-    ${err.message && !['first_name', 'email', 'phone', 'needs', 'declaration'].includes(err.field) && !str(err.field).startsWith('qty_') ? html`<p className="form-alert" role="alert">${err.message}</p>` : null}
+    ${err.message && !fieldErr(err.field) ? html`<p className="form-alert" role="alert">${err.message}</p>` : null}
     ${g.rsvp
       ? html`<div className="ev-qty"><${SelectField} id=${`${uid}-qty`} name=${`qty_${g.rsvp.id}`} label=${rc.w('event.howMany')} value="1" required
           error=${errFor(`qty_${g.rsvp.id}`)} options=${options(1, g.rsvp.max)} /></div>`
@@ -92,12 +143,14 @@ function BookForm({ rc, ev }) {
           <${SelectField} id=${`${uid}-${t.id}`} name=${`qty_${t.id}`} label=${rc.w('event.howManyOf', { name: typeLabel(rc, t) })}
             value=${types.length === 1 ? '1' : '0'} error=${errFor(`qty_${t.id}`)} options=${options(0, t.max)} />
         </div>`)}
-    <div className="field-row">
-      <${TextField} id=${`${uid}-first`} name="first_name" label=${rc.w('field.first')} required autoComplete="given-name" error=${errFor('first_name')} />
-      <${TextField} id=${`${uid}-last`} name="last_name" label=${rc.w('field.last')} optional autoComplete="family-name" />
-    </div>
-    <${TextField} id=${`${uid}-email`} name="email" type="email" label=${rc.w('field.email')} required autoComplete="email" inputMode="email" hint=${rc.w('event.emailHint')} error=${errFor('email')} />
-    <${TextField} id=${`${uid}-phone`} name="phone" type="tel" label=${rc.w('field.phone')} optional autoComplete="tel" inputMode="tel" error=${errFor('phone')} />
+    ${addons.length ? html`<fieldset className="ev-extras stack"><legend>${rc.w('event.extras')}</legend>
+      ${addons.map((a) => html`<div key=${a.id} className="ev-qty">
+        <${SelectField} id=${`${uid}-x-${a.id}`} name=${`addon_${a.id}`} label=${rc.w('event.extraOf', { name: a.priceWords ? `${a.name} — ${rc.w('event.paid.each', { price: a.priceWords })}` : a.name })}
+          value="0" error=${errFor(`addon_${a.id}`)} options=${options(0, a.max)} />
+      </div>`)}
+    </fieldset>` : null}
+    ${g.codes ? html`<${TextField} id=${`${uid}-promo`} name="promo" label=${rc.w('event.paid.code')} optional max=${30} autoComplete="off" hint=${rc.w('event.paid.codeHint')} error=${errFor('promo')} />` : null}
+    <${Who} rc=${rc} uid=${uid} errFor=${errFor} />
     ${g.askNeeds ? html`<${TextField} id=${`${uid}-needs`} name="needs" type="textarea" rows=${2} label=${rc.w('open.needs')} optional max=${300} hint=${rc.w('event.needsHint')} error=${errFor('needs')} />` : null}
     <${Check} id=${`${uid}-ce`} name="consent_email" label=${rc.site.consent.email} />
     <${Check} id=${`${uid}-cs`} name="consent_sms" label=${rc.site.consent.sms} />
@@ -123,13 +176,18 @@ function EventPage({ rc, ev }) {
           ${!g.rsvp && types.length ? html`<ul className="ev-types">${types.map((t) => html`<li key=${t.id}>
             <p className="ev-type-name">${t.name}${t.seats > 1 ? html`<span className="ev-type-seats"> · ${rc.w('event.tableOf', { count: t.seats })}</span>` : null}${t.priceWords ? html`<span className="ev-type-price"> · ${rc.w('event.paid.each', { price: t.priceWords })}</span>` : null}</p>
             ${giftNote(rc, t) ? html`<p className="ev-type-perks">${giftNote(rc, t)}</p>` : null}
+            ${memberNote(rc, t) ? html`<p className="ev-type-perks">${memberNote(rc, t)}</p>` : null}
             ${typeNote(rc, t) ? html`<p className=${cx('ev-type-left', (t.soldOut || t.left != null) && 'spots--low')}>${typeNote(rc, t)}</p>` : null}
             ${str(t.perks).trim() ? html`<p className="ev-type-perks">${t.perks}</p>` : null}
           </li>`)}</ul>` : null}
           ${g.rsvp && g.spotsLeft != null ? html`<p className="spots spots--low">${rc.w('event.left', { count: g.spotsLeft })}</p>` : null}
         </div>
         <div className="ev-book">
-          ${ev.sent ? html`<p className="rsvp-done rsvp-done--page" role="status">${rc.w(ev.paidSent ? 'event.paid.thanks' : 'event.sent')}</p>` : html`<${BookForm} rc=${rc} ev=${ev} />`}
+          ${ev.sent ? html`<p className="rsvp-done rsvp-done--page" role="status">${rc.w(ev.paidSent ? 'event.paid.thanks' : ev.waiting ? 'event.wait.sent' : ev.gaveUp ? 'event.wait.gaveUp' : 'event.sent')}</p>` : html`<${BookForm} rc=${rc} ev=${ev} />`}
+          ${!ev.sent && !g.full && arr(g.waitFor).length && arr(g.types).some((t) => t.state === 'open' && !t.soldOut && t.max > 0) ? html`<details className="ev-more ev-wait">
+            <summary className="btn btn--outline">${rc.w('event.wait.title')}</summary>
+            <${WaitForm} rc=${rc} ev=${ev} />
+          </details>` : null}
         </div>
       </div>
     </section>
@@ -146,6 +204,7 @@ function Seat({ rc, s, o, i }) {
     ${live ? html`<${Fragment}>
       <${Qr} qr=${s.qr} label=${`${rc.w('event.showCode')}: ${s.code}`} />
       <p className="ev-code"><span className="visually-hidden">${rc.w('event.code')}: </span>${s.code}</p>
+      ${s.table ? html`<p className="ev-table">${rc.w('event.table')}: <strong>${s.table}</strong></p>` : null}
       <p><a className="text-link" href=${s.url}>${rc.w('event.openPlace')}</a></p>
       ${o.canRename && s.status === 'issued' ? html`<details className="ev-more">
         <summary className="btn btn--outline">${s.guest ? rc.w('event.nameIt') : rc.w('event.rename')}</summary>
@@ -178,7 +237,8 @@ function OrderPage({ rc, ev }) {
         ${o.done ? html`<p className="rsvp-done rsvp-done--page" role="status">${rc.w(o.done === 'asked' ? 'event.paid.asked' : o.done === 'cancelled' ? 'event.gaveUp' : 'event.renamed')}</p>` : null}
         ${g.cancelled ? html`<div className="notice" role="note"><p className="notice-title">${rc.w('event.cancelled')}</p></div>` : null}
         <${Facts} rc=${rc} g=${g} />
-        <${CalLinks} rc=${rc} cal=${g.cal} />
+        ${o.myCal ? html`<p className="rsvp-cal"><span className="rsvp-cal-say">${rc.w('event.myCal')}</span> <a href=${o.myCal}>${rc.w('event.myCalLink')}</a></p>` : html`<${CalLinks} rc=${rc} cal=${g.cal} />`}
+        ${arr(o.extras).length ? html`<div><p className="ev-seat-name">${rc.w('event.yourExtras')}</p><ul>${arr(o.extras).map((x) => html`<li key=${x.name}>${x.name} × ${x.qty}</li>`)}</ul></div>` : null}
         <p>${rc.w('event.openPlaceHint')} ${o.canRename ? rc.w('event.renameUntil', { when: o.renameUntil }).replace(/\.\.$/, '.') : rc.w('event.renameClosed')}</p>
         <ul className="ev-seats">${seats.map((s, i) => html`<${Seat} key=${s.id} rc=${rc} s=${s} o=${o} i=${i} />`)}</ul>
         ${anyLive && seats.filter((s) => s.status === 'issued').length > 1 ? html`<details className="ev-more">
@@ -206,10 +266,40 @@ function TicketPage({ rc, ev }) {
         ${live ? html`<${Fragment}>
           <${Qr} qr=${t.qr} label=${`${rc.w('event.showCode')}: ${t.code}`} />
           <p className="ev-code"><span className="visually-hidden">${rc.w('event.code')}: </span>${t.code}</p>
+          ${t.table ? html`<p className="ev-table">${rc.w('event.table')}: <strong>${t.table}</strong></p>` : null}
           <p>${rc.w(t.status === 'checked_in' ? 'event.checkedIn' : 'event.showCode')}</p>
         <//>` : html`<p className="ev-seat-state">${rc.w('event.placeCancelled')}</p>`}
         <${Facts} rc=${rc} g=${g} />
         <${CalLinks} rc=${rc} cal=${g.cal} />
+      </div>
+    </section>
+  <//>`;
+}
+
+// A waiting list's offer (/events/<slug>/claim/<code>): claim the places
+// kept, or give them up for the next person.
+function ClaimPage({ rc, ev }) {
+  const g = obj(ev.g);
+  const f = obj(ev.offer);
+  const err = obj(ev.error);
+  return html`<${Fragment}>
+    <${PageHead} title=${str(g.title)} eyebrow=${rc.w('event.wait.offerTitle')} />
+    <section className="section tone-paper ev" aria-label=${rc.w('event.wait.offerTitle')}>
+      <div className="container narrow stack stack--lg">
+        <p>${rc.w('event.wait.offerLede', { count: f.places, kind: str(f.kind), until: str(f.until) })}</p>
+        <${Facts} rc=${rc} g=${g} />
+        <form method="post" action=${f.action} className="stack">
+          <input type="hidden" name="do" value="claim" />
+          ${err.message && err.field !== 'declaration' ? html`<p className="form-alert" role="alert">${err.message}</p>` : null}
+          ${f.paid ? html`<p>${rc.w('event.paid.total', { price: str(f.totalWords) })}</p>` : null}
+          ${f.declaration ? html`<${Check} id="claim-dec" name="declaration" value="on" label=${f.declaration} lang="en" hint=${rc.w('event.paid.declareHint')} error=${err.field === 'declaration' ? err.message : null} />` : null}
+          <button type="submit" className="btn btn--primary btn--block btn--lg">${rc.w(f.paid ? 'event.paid.claimPay' : 'event.wait.claim')}</button>
+          ${f.paid ? html`<p className="field-hint">${rc.w('event.paid.card')}</p>` : null}
+        </form>
+        <form method="post" action=${f.action}>
+          <input type="hidden" name="do" value="giveup" />
+          <button type="submit" className="btn btn--outline btn--block">${rc.w('event.wait.giveUp')}</button>
+        </form>
       </div>
     </section>
   <//>`;
@@ -224,6 +314,7 @@ export function EventView({ rc, ev }) {
   if (e.view === 'order') return html`<${OrderPage} rc=${rc} ev=${e} />`;
   if (e.view === 'ticket') return html`<${TicketPage} rc=${rc} ev=${e} />`;
   if (e.view === 'gone') return html`<${GonePage} rc=${rc} />`;
+  if (e.view === 'claim') return html`<${ClaimPage} rc=${rc} ev=${e} />`;
   return html`<${EventPage} rc=${rc} ev=${e} />`;
 }
 
@@ -231,9 +322,9 @@ export function EventView({ rc, ev }) {
 export function eventHead(rc, ev) {
   const e = obj(ev);
   const g = obj(e.g);
-  const own = e.view === 'order' || e.view === 'ticket' || e.view === 'gone';
+  const own = e.view === 'order' || e.view === 'ticket' || e.view === 'gone' || e.view === 'claim';
   return {
-    title: e.view === 'gone' ? rc.w('event.linkGone') : own ? `${rc.w(e.view === 'order' ? 'event.yourPlaces' : 'event.onePlace')} · ${str(g.title)}` : str(g.title),
+    title: e.view === 'gone' ? rc.w('event.linkGone') : e.view === 'claim' ? `${rc.w('event.wait.offerTitle')} · ${str(g.title)}` : own ? `${rc.w(e.view === 'order' ? 'event.yourPlaces' : 'event.onePlace')} · ${str(g.title)}` : str(g.title),
     description: own ? '' : str(g.summary).trim(),
     own,
     ld: own || !e.ld ? null : e.ld,

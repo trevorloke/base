@@ -63,6 +63,8 @@ export const TABLES = {
   // Events (ext/gatherings): their own bookings go, with every seat in them;
   // a seat they hold on someone else's booking stays, emptied of them.
   ticket_orders: del(['event booking', 'event bookings'], 'person_id'),
+  gathering_hosts: del(['house party they host', 'house parties they host'], 'person_id'),
+  ticket_waitlist: del(['place on an event waiting list', 'places on event waiting lists'], 'person_id'),
   tickets: { rule: 'special', say: ['event ticket', 'event tickets'], why: 'on their own booking: deleted with it. On someone else’s, named for them or typed in with their email or phone: kept as a bare seat, with no person, no name, no email, no phone and no needs' },
 
   // Money: any of these and the ordinary delete refuses.
@@ -110,6 +112,8 @@ export const TABLES = {
   person_fields: none(THING, 'name'),
   places: none('a public place', 'name', 'address'),
   ticket_types: none(THING, 'name'),
+  ticket_addons: none(THING, 'name'),
+  gathering_tables: none(THING, 'name'),
   receipt_settings: none('the financial agent, by the campaign’s own settings', 'agent_name'),
   site_keys: none(THING, 'name'),
   surveys: none(THING, 'name'),

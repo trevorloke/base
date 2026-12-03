@@ -406,6 +406,8 @@ export const actions = {
       price_cents: z.number().int().min(0).max(10_000_000).optional(),
       fmv_cents: z.number().int().min(0).max(10_000_000).nullish(),
       fmv_note: words(500).nullish(),
+      // A members' price (Part D), unlocked by the event's member code.
+      member_price_cents: z.number().int().min(0).max(10_000_000).nullish(),
       quantity: z.number().int().min(0).max(100000).nullish(),
       seats_per: z.number().int().min(1).max(20).default(1),
       sales_start_at: ts().nullish(),
@@ -436,6 +438,16 @@ export const actions = {
       if (input.sales_start_at && input.sales_end_at && Date.parse(input.sales_end_at) <= Date.parse(input.sales_start_at)) {
         throw Object.assign(httpError(400, 'Sales end after they start'), { field: 'sales_end_at' });
       }
+      const memberGiven = input.member_price_cents !== undefined;
+      const memberPrice = memberGiven ? input.member_price_cents ?? null : cur?.member_price_cents ?? null;
+      if (memberPrice != null && memberPrice > 0 && memberPrice < 100) throw Object.assign(httpError(400, W.smallest), { field: 'member_price_cents' });
+      if (memberGiven && memberPrice != null && memberPrice !== (cur?.member_price_cents ?? null) && (cur?.walk_in || !(await isPaidOn(tx, ws)))) {
+        throw Object.assign(httpError(409, W.paidNotOn), { field: 'member_price_cents' });
+      }
+      const setMember = async (typeId) => {
+        if (!memberGiven || memberPrice === (cur?.member_price_cents ?? null)) return;
+        await tx.query('update ticket_types set member_price_cents = $3 where id = $1 and workspace_id = $2', [typeId, ws, memberPrice]);
+      };
       // The first paid type puts the event on a slate (the editor shows it).
       if (input.price_cents > 0 && !g.slate) {
         await tx.query('update gatherings set slate = $3 where id = $1 and workspace_id = $2 and slate is null', [g.id, ws, DEFAULT_SLATE]);
@@ -447,6 +459,8 @@ export const actions = {
           await tx.query('update ticket_types set price_cents = $3, fmv_cents = $4, fmv_note = $5 where id = $1 and workspace_id = $2', [id, ws, input.price_cents, fmv.cents, fmv.note]);
           emit('ticket_type', id, 'update', { price_cents: input.price_cents, fmv_cents: fmv.cents, fmv_note: fmv.note });
         }
+        await setMember(id);
+        if (memberGiven && memberPrice != null) emit('ticket_type', id, 'update', { member_price_cents: memberPrice });
         return { type: { id, ...input } };
       }
       await tx.query(
@@ -455,6 +469,7 @@ export const actions = {
         [cur.id, ws, input.name, input.quantity ?? null, cur.walk_in ? 1 : input.seats_per, input.sales_start_at || null, input.sales_end_at || null,
           input.max_per_order, input.perks || null, input.sort ?? cur.sort, cur.walk_in ? 0 : input.price_cents, fmv.cents, fmv.note],
       );
+      await setMember(cur.id);
       // Each change of price or fair value is in the log; tickets sold keep theirs.
       const { gathering_id: _g, id: _i, ...said } = input;
       emit('ticket_type', cur.id, 'update', said);

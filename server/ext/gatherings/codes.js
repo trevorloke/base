@@ -21,6 +21,11 @@ export const orderCode = () => randomBytes(16).toString('base64url');
 export const ticketCode = () => randomBytes(16).toString('base64url');
 export const seatCode = (orderCode, ticketId) => createHmac('sha256', String(orderCode)).update(`seat:${ticketId}`).digest('base64url').slice(0, 22);
 export const CODE_RE = /^[A-Za-z0-9_-]{22}$/;
+// The order's own calendar link (/t/<code>.ics, Part D): worked out from the
+// order's code like a place's, kept hashed (ticket_orders.cal_hash), and
+// never leading back to the order — a calendar app that keeps the link can
+// read the event, nothing else.
+export const calCode = (orderCode) => createHmac('sha256', String(orderCode)).update('calendar').digest('base64url').slice(0, 22);
 export const shortCode = () => Array.from({ length: 6 }, () => SHORT_ALPHABET[randomInt(SHORT_ALPHABET.length)]).join('');
 
 // A short code no other ticket of this event has. `taken`: codes already

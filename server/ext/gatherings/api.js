@@ -13,6 +13,7 @@
 //                                    units, a table of 8 is one), crew
 //   GET /gatherings/:id/attendees    who has a ticket (no contact details)
 //   GET /gatherings/:id/seating      (Part D) tables and live places, by booking
+//   GET /gatherings/:id/waitlist     (Part D) who is waiting or offered places
 //   GET /gatherings/:id/attendees.csv  name, type, status, checked in;
 //                                    ?needs=1 adds needs; ?contacts=1 adds
 //                                    email and phone, with the Data area too
@@ -40,6 +41,9 @@ import { doorRoutes } from './door.js';
 import { seesMoney } from '../calendar/content.js';
 import { contributionRows } from './money.js';
 import { tablesOf } from './seating.js';
+import { promoRows } from './promos.js';
+import { waitlistRows } from './waitlist.js';
+import { ADDON_TAKEN } from './issue.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const iso = (v) => (v instanceof Date ? v.toISOString() : v ?? null);
@@ -72,7 +76,7 @@ const outOf = (g) => ({
   cancelled_at: iso(g.cancelled_at), cancel_note: g.cancel_note, slate: g.slate || null,
   title: g.title, starts_at: iso(g.starts_at), ends_at: iso(g.ends_at), location: g.location, capacity: g.capacity, public: Boolean(g.public),
   seating: Boolean(g.seating), waitlist: Boolean(g.waitlist), offer_hours: g.offer_hours || 24, text_reminders: Boolean(g.text_reminders),
-  host_person_id: g.host_person_id || null, followed_up_at: iso(g.followed_up_at), closed_at: iso(g.closed_at),
+  followed_up_at: iso(g.followed_up_at), closed_at: iso(g.closed_at),
 });
 
 api.get('/gatherings', async (c) => {
@@ -113,7 +117,7 @@ api.get('/gatherings/:id', async (c) => {
   const g = await gatheringOf(db, ws, id);
   if (!g || g.shift_deleted_at) return c.json({ error: 'event not found' }, 404);
   const types = (await db.query(
-    `select y.id, y.name, y.price_cents, y.fmv_cents, y.fmv_note, y.quantity, y.seats_per, y.sales_start_at, y.sales_end_at, y.max_per_order, y.walk_in, y.perks, y.sort, y.stopped_at,
+    `select y.id, y.name, y.price_cents, y.member_price_cents, y.fmv_cents, y.fmv_note, y.quantity, y.seats_per, y.sales_start_at, y.sales_end_at, y.max_per_order, y.walk_in, y.perks, y.sort, y.stopped_at,
             (select count(*)::int from tickets t where t.type_id = y.id and ${HOLDING}) as issued,
             (select count(*)::int from tickets t where t.type_id = y.id and t.status = 'checked_in') as checked_in,
             ${UNITS_SQL} as taken
@@ -140,7 +144,14 @@ api.get('/gatherings/:id', async (c) => {
   // Its own page on the website, once it is on it (site/eventpages.js).
   const { mainAddress, readSettings } = await import('../site/store.js');
   const page = g.published_at && g.slug ? `${mainAddress(await readSettings(db, ws), '/site')}/events/${g.slug}` : null;
-  return c.json({ gathering: { ...outOf(g), ...counts, page }, types, crew, nearby });
+  // The gala set (Part D): codes, extras, who's waiting.
+  const promos = (await promoRows(db, ws, id)).map((p) => ({ ...p, starts_at: iso(p.starts_at), ends_at: iso(p.ends_at), stopped_at: iso(p.stopped_at) }));
+  const addons = (await db.query(
+    `select a.id, a.name, a.price_cents, a.fmv_cents, a.fmv_note, a.quantity, a.max_per_order, a.stopped_at, ${ADDON_TAKEN} as taken
+       from ticket_addons a where a.workspace_id = $1 and a.gathering_id = $2 order by a.stopped_at nulls first, a.sort, a.created_at, a.id`, [ws, id],
+  )).rows.map((a) => ({ ...a, stopped_at: iso(a.stopped_at) }));
+  const waiting = Number((await db.query(`select count(*)::int as n from ticket_waitlist where workspace_id = $1 and gathering_id = $2 and status in ('waiting', 'offered')`, [ws, id])).rows[0].n);
+  return c.json({ gathering: { ...outOf(g), ...counts, page, waiting }, types, crew, nearby, promos, addons });
 });
 
 // Each seat: the name the door shows — the attendee's as typed, the person
@@ -216,6 +227,18 @@ api.get('/gatherings/:id/seating', async (c) => {
       table_id: where.get(r.id) || null, party: party.get(r.order_id), status: r.status,
     })),
   });
+});
+
+// Who is waiting (waitlist.js): in order, with what they asked for, and
+// whether places are held for them now.
+api.get('/gatherings/:id/waitlist', async (c) => {
+  const id = c.req.param('id');
+  if (!UUID.test(id)) return c.json({ error: 'event not found' }, 404);
+  const db = c.get('db');
+  const ws = c.get('ctx').workspaceId;
+  const g = await gatheringOf(db, ws, id);
+  if (!g || g.shift_deleted_at) return c.json({ error: 'event not found' }, 404);
+  return c.json({ waitlist: Boolean(g.waitlist), offer_hours: g.offer_hours || 24, rows: await waitlistRows(db, ws, id) });
 });
 
 // ── Money (Part C) ──

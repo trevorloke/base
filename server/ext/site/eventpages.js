@@ -35,16 +35,20 @@ import { runAction } from '../../lib/events.js';
 import { isOn as eventsOn, isPaidOn } from '../gatherings/switch.js';
 import { seatPrice, seatFmv, contributionPer, dollars } from '../gatherings/sums.js';
 import { TICKET_DECLARATION } from '../../../shared/site/wording.js';
-import { gatheringOf, GATHERING_COLS } from '../gatherings/issue.js';
+import { gatheringOf, GATHERING_COLS, ADDON_TAKEN } from '../gatherings/issue.js';
 import { seatsHeld, typeUnits } from '../gatherings/capacity.js';
 import { freeTables } from '../gatherings/seating.js';
-import { seatCode, hashToken, CODE_RE } from '../gatherings/codes.js';
+import { seatCode, calCode, hashToken, CODE_RE } from '../gatherings/codes.js';
 import { eventEntry } from '../gatherings/email.js';
 import { actions as gatheringActions } from '../gatherings/actions.js';
 import { W as GW } from '../gatherings/words.js';
 import { siteWords } from './from-preset.js';
 import { cacheClear } from './cache.js';
 import { calendarHeaders } from './calendar.js';
+import { offerOf, claimFree, giveUp } from '../gatherings/waitlist.js';
+import { claimCheckout } from '../gatherings/money.js';
+import { openCheckout } from './payments.js';
+import { runJobsSoon } from '../../lib/jobs.js';
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,58})[a-z0-9]$/;
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -84,15 +88,31 @@ const typesOf = async (db, ws, g, now, paid = false) => {
       : ms(t.sales_end_at || g.starts_at) <= now ? 'over' : 'open';
     const max = Math.max(0, Math.min(t.max_per_order || 10, left === Infinity ? 50 : left));
     out.push({
-      id: t.id, name: t.name, perks: t.perks || '', seats: per, state, max,
+      id: t.id, name: t.name, perks: t.perks || '', seats: per, state, max, maxAsked: t.max_per_order || 10,
       soldOut: left === 0, left: left !== Infinity && left <= LEFT_SHOWN ? left : null,
       ...(seatPrice(t) > 0 ? {
         price: seatPrice(t), priceWords: dollars(seatPrice(t)),
         fmvWords: dollars(seatFmv(t)), giftWords: contributionPer(t) > 0 ? dollars(contributionPer(t)) : null,
+        ...(t.member_price_cents != null ? { memberWords: t.member_price_cents > 0 ? dollars(t.member_price_cents) : null, memberFree: Number(t.member_price_cents) === 0 } : {}),
       } : {}),
     });
   }
-  return { types: out, room };
+  // Extras (parking, an extra dinner): free ones always, priced ones with paid on.
+  const addons = (await db.query(
+    `select a.*, ${ADDON_TAKEN} as taken from ticket_addons a where a.workspace_id = $1 and a.gathering_id = $2 and a.stopped_at is null
+        and (a.price_cents = 0 or $3::boolean) order by a.sort, a.created_at, a.id`, [ws.id, g.id, paid],
+  )).rows.map((a) => {
+    const left = a.quantity != null ? Math.max(0, a.quantity - Number(a.taken)) : null;
+    return {
+      id: a.id, name: a.name, max: Math.max(0, Math.min(a.max_per_order, left ?? 50)), soldOut: left === 0,
+      ...(seatPrice(a) > 0 ? { priceWords: dollars(seatPrice(a)) } : {}),
+    };
+  });
+  // A box for a code, when the event has one live (paid places only).
+  const codes = paid && Boolean((await db.query(
+    'select 1 from ticket_promos where workspace_id = $1 and gathering_id = $2 and stopped_at is null and (ends_at is null or ends_at > now()) limit 1', [ws.id, g.id],
+  )).rows[0]);
+  return { types: out, room, addons, codes };
 };
 
 const mapOf = (where) => (where ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}` : null);
@@ -184,12 +204,17 @@ export const eventPages = (app, { route, draw, notFound }) => {
     const tz = tzOf(site.ws);
     const pageUrl = `${site.address}${site.root}/events/${g.slug}`;
     const facts = factsOf(g, { tz, booked: false, pageUrl, icsUrl: `${site.root}/events/${g.slug}.ics` });
-    const { types, room } = await typesOf(site.db, site.ws, g, Date.now(), paid);
+    const { types, room, addons, codes } = await typesOf(site.db, site.ws, g, Date.now(), paid);
     const open = types.filter((t) => t.state === 'open' && !t.soldOut && t.max > 0);
     // One kind of single free place: "How many places? You and your guests".
     const rsvp = types.length === 1 && types[0].seats === 1 && open.length === 1 && !types[0].price
       ? { id: types[0].id, max: Math.max(1, Math.min(1 + (g.max_guests || 0), types[0].max)) } : null;
-    const sent = c.req.query('sent') === 'tickets' || thanks;
+    const sent = ['tickets', 'waitlist', 'gaveup'].includes(c.req.query('sent')) || thanks;
+    // Full, with a waiting list (Part D): the kinds that can't be booked now
+    // and could be, once a place frees.
+    const waitFor = g.waitlist && !g.cancelled_at && ms(g.starts_at) > Date.now()
+      ? types.filter((t) => (t.soldOut || room === 0) && t.state === 'open').map((t) => ({ id: t.id, name: t.name, seats: t.seats, max: types.length === 1 && t.seats === 1 && !t.price ? 1 + (g.max_guests || 0) : Math.max(1, Math.min(10, Number(t.maxAsked) || 10)) }))
+      : [];
     const pays = open.some((t) => t.price > 0);
     const ev = {
       view: 'page',
@@ -198,8 +223,12 @@ export const eventPages = (app, { route, draw, notFound }) => {
         ...facts, types, rsvp, askNeeds: Boolean(g.ask_needs),
         full: room === 0, spotsLeft: rsvp && room != null && room <= LEFT_SHOWN ? room : null,
         ...(pays ? { pays: true, declaration: open.some((t) => t.giftWords) ? TICKET_DECLARATION : null } : {}),
+        addons: addons.filter((a) => !a.soldOut && a.max > 0), codes,
+        ...(waitFor.length ? { waitFor } : {}),
       },
       sent,
+      ...(c.req.query('sent') === 'waitlist' ? { waiting: true } : {}),
+      ...(c.req.query('sent') === 'gaveup' ? { gaveUp: true } : {}),
       ...(thanks ? { paidSent: true } : {}),
       ...(paid && c.req.query('cancelled') === 'tickets' ? { notPaid: true } : {}),
       error: sent ? null : errorOf(c),
@@ -227,6 +256,119 @@ export const eventPages = (app, { route, draw, notFound }) => {
     return (await eventPage(c, c.req.param('slug'), true)) || next();
   });
 
+  // ── The waiting list's offer (Part D, gatherings/waitlist.js) ──
+  // /events/<slug>/claim/<code>: places held for someone waiting, until a
+  // time. Claim them (free: theirs at once, the email follows; paid: to
+  // payment), or give them up for the next person.
+  const claimPage = async (c, site, g, w, { error = null } = {}) => {
+    const tz = tzOf(site.ws);
+    const pageUrl = `${site.address}${site.root}/events/${g.slug}`;
+    const order = (await site.db.query('select total_cents, contribution_cents, fmv_cents from ticket_orders where id = $1', [w.order_id])).rows[0] || {};
+    const type = (await site.db.query('select name, seats_per from ticket_types where id = $1', [w.type_id])).rows[0] || {};
+    const ev = {
+      view: 'claim',
+      g: factsOf(g, { tz, booked: false, pageUrl, icsUrl: `${site.root}/events/${g.slug}.ics` }),
+      offer: {
+        action: `${site.root}/events/${g.slug}/claim/${c.req.param('code')}`,
+        until: fmtIn(w.offered_until, tz, { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
+        places: Number(w.units) * Math.max(1, type.seats_per || 1), kind: type.name || '',
+        ...(Number(order.total_cents) > 0 ? {
+          paid: true, totalWords: dollars(order.total_cents),
+          declaration: Number(order.contribution_cents) > 0 ? TICKET_DECLARATION : null,
+        } : {}),
+      },
+      error,
+    };
+    return draw(c, site, { kind: 'event', event: ev, key: null, own: true });
+  };
+  const offerFor = async (c) => {
+    const site = await live(c);
+    if (!site) return {};
+    const g = await bySlug(site.db, site.ws, c.req.param('slug'));
+    const code = c.req.param('code');
+    const w = g && CODE_RE.test(code) ? await offerOf(site.db, site.ws.id, code) : null;
+    const ok = w && w.gathering_id === g.id && w.status === 'offered' && ms(w.offered_until) > Date.now() && !g.cancelled_at;
+    return { site, g, w: ok ? w : null };
+  };
+  app.get(route('/events/:slug/claim/:code'), async (c, next) => {
+    const { site, g, w } = await offerFor(c);
+    if (!site) return next();
+    ownHeaders(c);
+    if (!g || !w) return draw(c, site, { kind: 'event', event: { view: 'gone' }, key: null, own: true, status: 404 });
+    return claimPage(c, site, g, w);
+  });
+  app.post(route('/events/:slug/claim/:code'), async (c, next) => {
+    const { site, g, w } = await offerFor(c);
+    if (!site) return next();
+    if (c.req.header('sec-fetch-site') === 'cross-site') return c.text('forms are sent from the site itself', 403);
+    ownHeaders(c);
+    if (!g || !w) return draw(c, site, { kind: 'event', event: { view: 'gone' }, key: null, own: true, status: 404 });
+    const body = await c.req.parseBody().catch(() => ({}));
+    const base = `${site.address}${site.root}`;
+    const pageUrl = `${base}/events/${g.slug}`;
+    const ws = site.ws.id;
+    if (String(body.do) === 'giveup') {
+      await runAction(site.db, { workspaceId: ws, actorId: null, action: 'gathering.waitlist.giveUp' }, async (tx, emit) => { await giveUp(tx, emit, ws, w); });
+      cacheClear(ws);
+      runJobsSoon();
+      return c.redirect(`${site.root}/events/${g.slug}?sent=gaveup`, 303);
+    }
+    const order = (await site.db.query('select * from ticket_orders where id = $1 and workspace_id = $2', [w.order_id, ws])).rows[0];
+    if (Number(order?.total_cents) > 0) {
+      if (!(await isPaidOn(site.db, ws))) return draw(c, site, { kind: 'event', event: { view: 'gone' }, key: null, own: true, status: 404 });
+      if (Number(order.contribution_cents) > 0 && !['on', 'true', '1', 'yes'].includes(String(body.declaration || ''))) return claimPage(c, site, g, w, { error: { field: 'declaration', message: siteWords()['event.err.declaration'] } });
+      const person = (await site.db.query('select email from persons where id = $1', [w.person_id])).rows[0];
+      let made;
+      try {
+        ({ result: made } = await runAction(site.db, { workspaceId: ws, actorId: null, action: 'gathering.waitlist.claim' }, async (tx, emit) => {
+          const sys = { workspaceId: ws, workspace: site.ws, user: null, role: null, perms: null };
+          const r = await claimCheckout(tx, sys, emit, {
+            order, g, personId: w.person_id, email: person?.email || '', base,
+            declaration: Number(order.contribution_cents) > 0 ? TICKET_DECLARATION : null,
+            successUrl: `${pageUrl}/thanks?s={CHECKOUT_SESSION_ID}`, cancelUrl: `${pageUrl}?cancelled=tickets`,
+          });
+          await tx.query(`update ticket_waitlist set status = 'claimed', code_hash = null, updated_at = now() where id = $1 and workspace_id = $2`, [w.id, ws]);
+          emit('ticket_waitlist', w.id, 'update', { status: 'claimed', paying: true });
+          return r;
+        }));
+        const { url } = await openCheckout(site.db, { workspaceId: ws, workspace: site.ws, user: null, role: null, perms: null }, made.checkoutId, { action: 'gathering.waitlist.claim' });
+        return c.redirect(url, 303);
+      } catch (e) {
+        if (!(e.status >= 400 && e.status < 600)) throw e;
+        return claimPage(c, site, g, w, { error: { field: 'form', message: e.message } });
+      }
+    }
+    try {
+      await runAction(site.db, { workspaceId: ws, actorId: null, action: 'gathering.waitlist.claim' }, async (tx, emit) => claimFree(tx, emit, ws, w, { base }));
+    } catch (e) {
+      if (!(e.status >= 400 && e.status < 500)) throw e;
+      return draw(c, site, { kind: 'event', event: { view: 'gone' }, key: null, own: true, status: 404 });
+    }
+    cacheClear(ws);
+    runJobsSoon();
+    return c.redirect(`${site.root}/events/${g.slug}?sent=tickets`, 303);
+  });
+
+  // The buyer's own calendar link (Part D): /t/<calendar code>.ics — the
+  // event as it stands (a new time, a cancellation), with the place and the
+  // online link, as the holder sees them. Its own code: a calendar app that
+  // keeps it can read the event and nothing else.
+  app.get(route('/t/:file{[A-Za-z0-9_-]{22}\\.ics}'), async (c, next) => {
+    const site = await live(c);
+    if (!site) return next();
+    const code = c.req.param('file').slice(0, -4);
+    const o = (await site.db.query('select id, gathering_id, status from ticket_orders where workspace_id = $1 and cal_hash = $2', [site.ws.id, hashToken(code)])).rows[0];
+    const g = o ? await gatheringOf(site.db, site.ws.id, o.gathering_id) : null;
+    if (!o || !g || g.shift_deleted_at) return next();
+    const tz = tzOf(site.ws);
+    const pageUrl = g.slug && g.published_at ? `${site.address}${site.root}/events/${g.slug}` : null;
+    const gone = Boolean(g.cancelled_at) || ['cancelled', 'refunded', 'released', 'over_limit'].includes(o.status);
+    const entry = { ...eventEntry(g, { url: pageUrl, showPlace: true, tz }), ...(gone ? { status: 'CANCELLED' } : {}) };
+    const body = icsCalendar({ name: site.ws.name, events: [entry] });
+    ownHeaders(c);
+    return c.body(body, 200, { ...calendarHeaders(`${g.slug || 'event'}.ics`, site.mirror), 'Cache-Control': 'no-store' });
+  });
+
   // The buyer's page.
   const orderPage = async (c, site, code, done = null) => {
     const o = await orderOf(site.db, site.ws, code);
@@ -235,8 +377,9 @@ export const eventPages = (app, { route, draw, notFound }) => {
     const tz = tzOf(site.ws);
     const base = `${site.address}${site.root}`;
     const seats = (await site.db.query(
-      `select t.id, t.status, t.short_code, t.person_id, t.attendee_name, tp.name as person_name
+      `select t.id, t.status, t.short_code, t.person_id, t.attendee_name, tp.name as person_name, tb.name as table_name
          from tickets t left join persons tp on tp.id = t.person_id and tp.deleted_at is null
+         left join gathering_tables tb on tb.id = t.table_id and tb.deleted_at is null
         where t.order_id = $1 and t.workspace_id = $2 and t.status <> 'held'
         order by coalesce(t.person_id = $3, false) desc, t.created_at, t.id`, [o.id, site.ws.id, o.person_id],
     )).rows.map((t) => {
@@ -244,8 +387,13 @@ export const eventPages = (app, { route, draw, notFound }) => {
       return {
         id: t.id, name: seatName(t, o.buyer_name), own: Boolean(o.person_id && t.person_id === o.person_id),
         guest: !t.attendee_name && !t.person_id, code: t.short_code, status: t.status, url, qr: qrSvgPath(url),
+        ...(t.table_name ? { table: t.table_name } : {}),
       };
     });
+    const extras = (await site.db.query(
+      `select a.name, sum(oa.qty)::int as qty from ticket_order_addons oa join ticket_addons a on a.id = oa.addon_id
+        where oa.order_id = $1 and oa.workspace_id = $2 group by a.name, a.sort order by a.sort, a.name`, [o.id, site.ws.id],
+    )).rows;
     const until = g.guests_due_at || g.starts_at;
     const ev = {
       view: 'order',
@@ -255,6 +403,9 @@ export const eventPages = (app, { route, draw, notFound }) => {
         renameUntil: fmtIn(until, tz, { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
         canRename: !g.cancelled_at && ms(until) > Date.now(),
         paid: Number(o.total_cents) > 0,
+        extras,
+        // Their own calendar link: this booking's event, kept up to date.
+        myCal: `${site.root}/t/${calCode(code)}.ics`,
       },
     };
     return draw(c, site, { kind: 'event', event: ev, key: null, own: true });
@@ -333,8 +484,9 @@ export const eventPages = (app, { route, draw, notFound }) => {
     if (!site) return next();
     const code = c.req.param('code');
     const t = CODE_RE.test(code) ? (await site.db.query(
-      `select t.id, t.status, t.short_code, t.attendee_name, t.gathering_id, tp.name as person_name, bp.name as buyer_name
+      `select t.id, t.status, t.short_code, t.attendee_name, t.gathering_id, tp.name as person_name, bp.name as buyer_name, tb.name as table_name
          from tickets t left join persons tp on tp.id = t.person_id and tp.deleted_at is null
+         left join gathering_tables tb on tb.id = t.table_id and tb.deleted_at is null
          join ticket_orders o on o.id = t.order_id left join persons bp on bp.id = o.person_id and bp.deleted_at is null
         where t.workspace_id = $1 and t.code_hash = $2 and t.status <> 'held'`, [site.ws.id, hashToken(code)],
     )).rows[0] : null;
@@ -345,7 +497,7 @@ export const eventPages = (app, { route, draw, notFound }) => {
     const ev = {
       view: 'ticket',
       g: factsOf(g, { tz: tzOf(site.ws), booked: true, pageUrl: g.slug && g.published_at ? `${base}/events/${g.slug}` : null, icsUrl: g.slug && g.published_at ? `${site.root}/events/${g.slug}.ics` : null }),
-      ticket: { name: seatName(t, t.buyer_name), code: t.short_code, qr: qrSvgPath(url), status: t.status },
+      ticket: { name: seatName(t, t.buyer_name), code: t.short_code, qr: qrSvgPath(url), status: t.status, ...(t.table_name ? { table: t.table_name } : {}) },
     };
     return draw(c, site, { kind: 'event', event: ev, key: null, own: true });
   });

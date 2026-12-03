@@ -102,9 +102,10 @@
 //                         offer_hours: how long an offered place is held.
 // gatherings.text_reminders  the evening-before reminder goes by text too
 //                         (the texting rules: STOP, do-not-text, quiet hours).
-// gatherings.host_person_id, host_code_hash  a house party's host (a supporter
-//                         on file) and their own link to its guest list
-//                         (/h/<code>), kept only hashed.
+// gathering_hosts         a house party's host (a supporter on file), one
+//                         per event, and their own link to its guest list
+//                         (/h/<code>), kept only hashed. Deleting the person
+//                         deletes the row: the event stays, with no host.
 // gatherings.followed_up_at  the thank-you and the "sorry we missed you"
 //                         went out (gathering.followup).
 // gathering_tables        a table: its name or number, its seats, sort;
@@ -290,10 +291,18 @@ alter table gatherings add column if not exists seating boolean not null default
 alter table gatherings add column if not exists waitlist boolean not null default false;
 alter table gatherings add column if not exists offer_hours int not null default 24 check (offer_hours between 1 and 168);
 alter table gatherings add column if not exists text_reminders boolean not null default false;
-alter table gatherings add column if not exists host_person_id uuid references persons(id) on delete set null;
-alter table gatherings add column if not exists host_code_hash text;
 alter table gatherings add column if not exists followed_up_at timestamptz;
-create unique index if not exists gatherings_host_code_uq on gatherings (host_code_hash) where host_code_hash is not null;
+create table if not exists gathering_hosts (
+  id uuid primary key,
+  workspace_id uuid not null references workspaces(id) on delete cascade,
+  gathering_id uuid not null references gatherings(id) on delete cascade,
+  person_id uuid not null references persons(id) on delete cascade,
+  code_hash text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists gathering_hosts_one_uq on gathering_hosts (gathering_id);
+create unique index if not exists gathering_hosts_code_uq on gathering_hosts (code_hash) where code_hash is not null;
 
 create table if not exists gathering_tables (
   id uuid primary key,

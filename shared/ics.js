@@ -66,7 +66,7 @@ export const icsEvent = (e, { now = new Date() } = {}) => {
   }
   if (e.details) lines.push(`DESCRIPTION:${escText(e.details)}`);
   if (e.url) lines.push(`URL:${e.url}`);
-  lines.push('STATUS:CONFIRMED', 'END:VEVENT');
+  lines.push(`STATUS:${e.status === 'CANCELLED' ? 'CANCELLED' : 'CONFIRMED'}`, 'END:VEVENT');
   return lines.map(fold).join(CRLF) + CRLF;
 };
 

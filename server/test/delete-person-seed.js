@@ -40,6 +40,9 @@ export const rowMaker = async (db, { ws, user }) => {
     for (const c of checks.filter((x) => x.t === t)) {
       const m = new RegExp(`[( ]"?${col}"?\\)?(?:::text)? = (?:ANY \\(+ARRAY\\[)?\\(?(?:'([^']*)'|(\\d+))`).exec(c.def);
       if (m) return m[1] ?? m[2];
+      // A range (col between a and b, or col >= a): its least.
+      const r = new RegExp(`[( ]"?${col}"? >= (\\d+)`).exec(c.def);
+      if (r) return r[1];
     }
     return undefined;
   };

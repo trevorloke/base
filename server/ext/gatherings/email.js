@@ -31,7 +31,7 @@ import { qrMatrix } from '../../lib/qr.js';
 import { DEFAULT_TZ } from '../../lib/org.js';
 import { isOn } from './switch.js';
 import { gatheringOf } from './issue.js';
-import { orderCode, seatCode, hashToken } from './codes.js';
+import { orderCode, seatCode, calCode, hashToken } from './codes.js';
 import { W } from './words.js';
 
 export const EMAIL_JOB = 'gathering.ticketEmail';
@@ -138,7 +138,7 @@ const sendTicketEmail = async (db, job) => {
   const code = orderCode();
   const seats = [];
   await runAction(db, { workspaceId: ws, actorId: null, action: EMAIL_JOB }, async (tx, emit) => {
-    await tx.query('update ticket_orders set code_hash = $3, updated_at = now() where id = $1 and workspace_id = $2', [orderId, ws, hashToken(code)]);
+    await tx.query('update ticket_orders set code_hash = $3, cal_hash = $4, updated_at = now() where id = $1 and workspace_id = $2', [orderId, ws, hashToken(code), hashToken(calCode(code))]);
     const rows = (await tx.query(
       `select t.id, t.short_code, t.person_id, t.attendee_name, tp.name as person_name from tickets t left join persons tp on tp.id = t.person_id
         where t.order_id = $1 and t.workspace_id = $2 and t.status in ('issued', 'checked_in')
