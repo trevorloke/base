@@ -93,6 +93,34 @@ test('the desk sends a booking its places: on "Add a guest" with the tick, and a
   assert.ok(again && again !== code);
 });
 
+test('when the places can’t be emailed the desk is told why: no email on file, or no website address yet', async () => {
+  const nobody = await mgr.createPerson('Nel Noemail');
+  emails.length = 0;
+  const made = ok(await mgr.action('ticket.order.free', { gathering_id: g.id, person_id: nobody.id, send_places: true }));
+  assert.equal(made.emailed, false);
+  assert.equal(made.not_sent, 'no_email');
+  const again = await mgr.action('ticket.order.send', { order_id: made.order_id });
+  assert.equal(again.status, 409);
+  assert.equal(again.json.not_sent, 'no_email');
+  // No address for the links: not sent, and said so.
+  const em = await mgr.createPerson('Ed Emailed', { email: 'ed.emailed@example.org' });
+  delete process.env.BASE_PUBLIC_URL;
+  try {
+    const r = ok(await mgr.action('ticket.order.free', { gathering_id: g.id, person_id: em.id, send_places: true }));
+    assert.equal(r.emailed, false);
+    assert.equal(r.not_sent, 'no_site_address');
+    const s = await mgr.action('ticket.order.send', { order_id: r.order_id });
+    assert.equal(s.status, 409);
+    assert.equal(s.json.not_sent, 'no_site_address');
+  } finally { process.env.BASE_PUBLIC_URL = 'http://localhost'; }
+  // Sent: nothing to say.
+  const fine = ok(await mgr.action('ticket.order.free', { gathering_id: g.id, person_id: em.id, send_places: true }));
+  assert.equal(fine.emailed, true);
+  assert.equal(fine.not_sent, undefined);
+  await jobs();
+  assert.deepEqual(to(), ['ed.emailed@example.org']);
+});
+
 test('the evening-before reminder says how to get in, and the table when seated', async () => {
   const { ticketWords } = await import('../ext/schedule/tell.js');
   const w = ticketWords({ say: 'reminder', shift: { title: 'Supper club', starts_at: new Date(Date.now() + 86400000) }, count: 8, table: 'Table 3', workspaceName: 'Gala guests' });

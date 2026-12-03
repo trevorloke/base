@@ -95,6 +95,23 @@ test('a host whose address bounced is not emailed: the desk is shown the link', 
   assert.equal((await hit(hostPath)).status, 200);
 });
 
+test('a host tagged do-not-contact or do-not-email, or whose address is blocked, is not emailed: the desk is shown the link', async () => {
+  const { blockSalt, writeBlock } = await import('../lib/blocks.js');
+  const dnc = await mgr.createPerson('Dee Nocontact', { email: 'dee.nocontact@example.org', tags: ['do-not-contact'] });
+  const dne = await mgr.createPerson('Ed Noemail', { email: 'ed.noemail@example.org', tags: ['Do-Not-Email'] });
+  const blk = await mgr.createPerson('Bo Blocked', { email: 'bo.blocked@example.org' });
+  await writeBlock(db, ws, await blockSalt(db, ws, { make: true }), { channel: 'email', value: 'bo.blocked@example.org', reason: 'erased' });
+  for (const p of [dnc, dne, blk]) {
+    const tags = (await rows('select tags from persons where id = $1', [p.id]))[0].tags;
+    ok(await mgr.action('gathering.host.set', { gathering_id: party.id, person_id: p.id }));
+    const sent = ok(await mgr.action('gathering.host.send', { gathering_id: party.id }));
+    assert.equal(sent.emailed, false, `${p.id} ${JSON.stringify(tags)}`);
+    assert.ok(sent.url);
+    hostPath = new URL(sent.url).pathname;
+    assert.equal((await hit(hostPath)).status, 200);
+  }
+});
+
 test('no longer a house party: the old link opens nothing, and the host is gone', async () => {
   ok(await mgr.action('gathering.edit', { id: party.id, type: 'town_hall' }));
   assert.equal((await hit(hostPath)).status, 404);

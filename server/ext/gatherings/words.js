@@ -66,6 +66,7 @@ export const W = {
   promoBad: 'That code doesn’t work for this order',
   heldAlready: 'You already have places waiting for payment for this event. Finish paying for those, or wait an hour and try again',
   heldHere: 'Too many places are waiting for payment from here. Finish paying for those, or wait an hour and try again',
+  heldMany: (n) => `One person can hold at most ${n} places for this event while paying. Finish paying for the ones you have, or pick fewer`,
   promoTaken: 'Another code for this event is the same',
   promoShape: 'A code is 3 to 30 letters, numbers and dashes',
   promoOne: 'Pick percent off or an amount off',
@@ -77,5 +78,14 @@ export const W = {
   notOverYet: 'The event isn’t over yet',
   followedUp: 'The follow-up has gone out already',
   nobodyToThank: 'Nobody to send it to',
+  nobodySaidYes: 'Nobody to send it to: none of them said yes to your emails',
   refundRequest: (title) => `From the website: can’t come to ${title || 'the event'} and asks for a refund of their tickets`,
 };
+
+// A place's status as someone who doesn't see money is shown it (4.16): the
+// statuses only a paid place has never reach them. Refunded and released
+// (an unpaid hold let go) read cancelled; held (being paid for now) reads
+// pending, "not confirmed yet". The same on every surface: the guest list
+// and its CSV, the table plan, the door.
+const PAID_ONLY = { refunded: 'cancelled', released: 'cancelled', held: 'pending' };
+export const plainStatus = (status, money) => (money ? status : PAID_ONLY[status] || status);

@@ -111,10 +111,12 @@ export const hostActions = {
           where h.workspace_id = $1 and h.gathering_id = $2`, [ws, g.id],
       )).rows[0];
       if (!h) throw httpError(409, W.noHost);
-      // Who may get it is decided in one place (lib/reach.js), as for the
-      // ticket email: never a suppressed or blocked address. Refused, the
-      // desk is shown the link to send another way.
-      const mailTo = h.email && !(await whyNot(tx, 'email', 'self', { workspaceId: ws, email: h.email, personId: h.person_id, tags: parseJ(h.tags, []) })) ? h.email : null;
+      // Who may get it is decided in one place (lib/reach.js). The desk
+      // sends it, the host did not ask for it, so it goes as a shift's
+      // notice does: never a suppressed or blocked address, nor one tagged
+      // do-not-email or do-not-contact. Refused, the desk is shown the link
+      // to send another way.
+      const mailTo = h.email && !(await whyNot(tx, 'email', 'shift', { workspaceId: ws, email: h.email, personId: h.person_id, tags: parseJ(h.tags, []) })) ? h.email : null;
       const { mainAddress, readSettings } = await import('../site/store.js');
       const base = mainAddress(await readSettings(tx, ws));
       if (!base) throw httpError(409, W.noSiteAddress);

@@ -15,7 +15,9 @@
 //         walkins }, tickets: [{ id, s, q, st, n?, g?, note? }], by_type,
 //         conflicts, walkins, mine }
 //       s: the short code's hash with the event's id (shortHash); q: the
-//       first 16 of the ticket code's hash (the QR's); st: the status.
+//       first 16 of the ticket code's hash (the QR's); st: the status
+//       (without money, refunded and released read cancelled and held
+//       pending, here and in every conflict: words.js plainStatus).
 //       tb: the table's name, when seated (a table plan: seating.js).
 //       Desk only (D6): n the name (or "Guest of …"), g a guest of the
 //       buyer, note: has a dietary or access note (never the note itself),
@@ -52,7 +54,8 @@ import { newId } from '../../lib/events.js';
 import { areasFor } from '../../lib/perms.js';
 import { takePerson } from '../site/people.js';
 import { mustBeOn, isOn } from './switch.js';
-import { W } from './words.js';
+import { W, plainStatus } from './words.js';
+import { seesMoney } from '../calendar/content.js';
 import { gatheringOf, issueOrder } from './issue.js';
 import { SHORT_RE } from './codes.js';
 import { hashToken } from './codes.js';
@@ -119,6 +122,8 @@ const SEATS = `select t.id, t.order_id, t.type_id, t.status, t.short_code, t.cod
      from tickets t join ticket_orders o on o.id = t.order_id join ticket_types y on y.id = t.type_id
      left join persons tp on tp.id = t.person_id left join persons b on b.id = o.person_id
      left join gathering_tables tb on tb.id = t.table_id and tb.deleted_at is null`;
+// Without money, a paid place's own statuses read plain (words.js).
+const stOf = (ctx, st) => plainStatus(st, seesMoney(ctx.role, ctx.perms));
 const nameOf = (r) => r.attendee_name || r.person_name || W.guestOf(r.buyer_name || r.first_name);
 const guestOf = (r) => !r.attendee_name && !r.person_name;
 const seat = async (q, ws, id) => (await q.query(`${SEATS} where t.id = $1 and t.workspace_id = $2`, [id, ws])).rows[0] || null;
@@ -164,7 +169,7 @@ export const doorRoutes = (api) => {
     const desk = access === 'desk';
     const rows = (await db.query(`${SEATS} where t.workspace_id = $1 and t.gathering_id = $2 and t.status <> 'held' order by t.created_at, t.id`, [ws, g.id])).rows;
     const tickets = rows.map((r) => ({
-      id: r.id, s: shortHash(g.id, r.short_code), q: String(r.code_hash || '').slice(0, QHASH_LEN), st: r.status,
+      id: r.id, s: shortHash(g.id, r.short_code), q: String(r.code_hash || '').slice(0, QHASH_LEN), st: stOf(ctx, r.status),
       ...(desk ? { n: nameOf(r), ...(guestOf(r) ? { g: true } : {}), ...(r.has_note ? { note: true } : {}), t: r.type_name } : {}),
       ...(r.table_name ? { tb: r.table_name } : {}),
       ...(r.checked_in_at ? { at: iso(r.checked_in_at) } : {}),
@@ -182,7 +187,7 @@ export const doorRoutes = (api) => {
       access,
       count: await doorCount(db, ws, g),
       tickets,
-      mine: mine.map((k) => ({ id: k.id, ticket_id: k.ticket_id, conflict: k.conflict, at: iso(k.at), name: byId.get(k.ticket_id) ? nameOf(byId.get(k.ticket_id)) : null })),
+      mine: mine.map((k) => ({ id: k.id, ticket_id: k.ticket_id, conflict: stOf(ctx, k.conflict), at: iso(k.at), name: byId.get(k.ticket_id) ? nameOf(byId.get(k.ticket_id)) : null })),
       at: new Date().toISOString(),
     };
     if (desk) {
@@ -197,7 +202,7 @@ export const doorRoutes = (api) => {
         `select k.id, k.ticket_id, k.conflict, k.at, u.name as by_name from ticket_checkins k left join users u on u.id = k.by_user_id
           where k.workspace_id = $1 and k.gathering_id = $2 and k.conflict is not null and k.conflict_seen_at is null
           order by k.at desc limit 100`, [ws, g.id],
-      )).rows.map((k) => ({ id: k.id, ticket_id: k.ticket_id, conflict: k.conflict, at: iso(k.at), by: k.by_name || null, name: byId.get(k.ticket_id) ? nameOf(byId.get(k.ticket_id)) : null }));
+      )).rows.map((k) => ({ id: k.id, ticket_id: k.ticket_id, conflict: stOf(ctx, k.conflict), at: iso(k.at), by: k.by_name || null, name: byId.get(k.ticket_id) ? nameOf(byId.get(k.ticket_id)) : null }));
       out.walkins = (await db.query(
         `select w.id, w.name, w.note, w.client_at, w.created_at, u.name as by_name from gathering_walkins w left join users u on u.id = w.by_user_id
           where w.workspace_id = $1 and w.gathering_id = $2 and w.resolved_at is null order by w.created_at, w.id limit 200`, [ws, g.id],
@@ -217,7 +222,7 @@ export const doorRoutes = (api) => {
     } catch (e) { return c.json({ error: e.message }, e.status || 500); }
     if (!takeFind(ctx.workspaceId, ctx.user.id)) return c.json({ error: W.slowDown }, 429);
     const ws = ctx.workspaceId;
-    const row = (r) => ({ id: r.id, name: nameOf(r), type: r.type_name, st: r.status, ...(guestOf(r) ? { g: true } : {}), ...(r.has_note ? { note: true } : {}), ...(r.checked_in_at ? { at: iso(r.checked_in_at) } : {}), ...(r.table_name ? { table: r.table_name } : {}) });
+    const row = (r) => ({ id: r.id, name: nameOf(r), type: r.type_name, st: stOf(ctx, r.status), ...(guestOf(r) ? { g: true } : {}), ...(r.has_note ? { note: true } : {}), ...(r.checked_in_at ? { at: iso(r.checked_in_at) } : {}), ...(r.table_name ? { table: r.table_name } : {}) });
     const code = String(c.req.query('code') || '').trim();
     if (code) {
       const full = codeOf(code);
@@ -271,7 +276,7 @@ const answerFor = async (tx, ctx, k, g) => {
   const r = await seat(tx, ctx.workspaceId, k.ticket_id);
   const base = { ticket_id: k.ticket_id, client_id: k.client_id, name: r ? nameOf(r) : null, ...(r && guestOf(r) ? { g: true } : {}), ...(r?.has_note ? { note: true } : {}), type: r?.type_name || null, ...(r?.table_name ? { table: r.table_name } : {}) };
   const count = await doorCount(tx, ctx.workspaceId, g);
-  if (k.conflict) return { ...base, conflict: k.conflict, count };
+  if (k.conflict) return { ...base, conflict: stOf(ctx, k.conflict), count };
   if (k.already) return { ...base, already: true, at: iso(r?.checked_in_at || k.at), count };
   return { ...base, in: true, at: iso(k.at), count };
 };

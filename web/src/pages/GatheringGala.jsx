@@ -273,7 +273,7 @@ export function FollowUp({ g, tz, onDone }) {
   const send = async (e) => {
     e.preventDefault();
     const r = await w.run(() => action('gathering.followup', { gathering_id: g.id, thanks: f.thanks.trim() || null, missed: f.missed.trim() || null }));
-    if (r) setSaid(t('events.follow.sent', { thanked: r.thanked, missed: r.missed }));
+    if (r) setSaid([t('events.follow.sent', { thanked: r.thanked, missed: r.missed }), r.held > 0 ? t('events.follow.held', { n: r.held }) : null].filter(Boolean).join(' '));
   };
   return (
     <form className="ev-card" onSubmit={send} aria-labelledby="ev-follow-h" data-testid="gala-followup">
@@ -299,7 +299,7 @@ const useSeating = (g) => useQuery({ queryKey: ['gatherings', g.id, 'seating'], 
 const partiesOf = (places) => {
   const by = new Map();
   for (const p of places || []) {
-    if (!['issued', 'checked_in', 'held'].includes(p.status)) continue;
+    if (!['issued', 'checked_in', 'held', 'pending'].includes(p.status)) continue;
     const k = `${p.order_id}:${p.table_id || ''}`;
     const x = by.get(k) || { key: k, order_id: p.order_id, table_id: p.table_id, places: [] };
     x.places.push(p);
@@ -359,6 +359,11 @@ function TableBox({ g, tb, parties, tables, w }) {
   );
 }
 
+// The server's "left" counts places (people), not parties: one party of 2
+// that fits nowhere is left: 2. So the line stands while the places still
+// unseated add up to it.
+export const seatSaidNow = (said, loose) => (said && said.left === loose.reduce((s, p) => s + p.places.length, 0) ? said : null);
+
 export function Seating({ g }) {
   const qc = useQueryClient();
   const q = useSeating(g);
@@ -368,7 +373,11 @@ export function Seating({ g }) {
   const tables = q.data?.tables || [];
   const parties = partiesOf(q.data?.places);
   const loose = parties.filter((p) => !p.table_id);
-  const auto = async () => { const r = await w.run(() => action('gathering.seating.auto', { gathering_id: g.id })); if (r) setSaid(r.left ? t('events.seat.autoDone', { seated: r.seated, left: r.left }) : t('events.seat.autoDoneAll', { seated: r.seated })); };
+  // What Seat everyone came to, with how many places it left — shown only
+  // while that count still stands (seatSaidNow), so a later hand-seating never
+  // leaves it stale (or hides "Everyone has a seat.").
+  const auto = async () => { const r = await w.run(() => action('gathering.seating.auto', { gathering_id: g.id })); if (r) setSaid({ left: r.left || 0, text: r.left ? t('events.seat.autoDone', { seated: r.seated, n: r.left }) : t('events.seat.autoDoneAll', { seated: r.seated }) }); };
+  const saidNow = seatSaidNow(said, loose);
   return (
     <div className="ev-seating" data-testid="seating">
       <p className="ops-actions ev-print-links">
@@ -380,10 +389,10 @@ export function Seating({ g }) {
       <section className="ev-card" aria-labelledby="ev-loose-h">
         <h2 id="ev-loose-h">{t('events.seat.unseated')}</h2>
         <p className="muted ev-hint">{t('events.seat.dragHint')}</p>
-        {loose.length === 0 ? (said ? null : <p className="muted">{t('events.seat.allSeated')}</p>)
+        {loose.length === 0 ? (saidNow?.left === 0 ? null : <p className="muted">{t('events.seat.allSeated')}</p>)
           : <ul className="ev-guests">{loose.map((p) => <Party key={p.key} g={g} party={p} tables={tables} w={w} />)}</ul>}
         {loose.length > 0 && tables.length > 0 && <div className="ops-actions"><button type="button" className="btn ops-tap ops-solid" disabled={w.busy} onClick={auto} data-testid="seat-auto">{t('events.seat.auto')}</button></div>}
-        {said && <p className="ops-done" role="status">{said}</p>}
+        {saidNow && <p className="ops-done" role="status">{saidNow.text}</p>}
         {w.error && <p className="error" role="alert">{w.error}</p>}
       </section>
       <section className="ev-card" aria-labelledby="ev-tables-h">

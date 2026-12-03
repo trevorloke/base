@@ -198,6 +198,38 @@ test('the money tab and contributions.csv count only contributions logged as gif
   assert.match(line, /40\.00,Amount differs/);
 });
 
+test('the dashboard’s money counts as the money tab does: gifts logged, money collected — not a no-donor payment or a gift voided since', async () => {
+  const g = ok(await mgr.action('gathering.create', {
+    title: 'Tally night', type: 'gala', slug: 'tally-night', starts_at: soon(24 * 6), ends_at: soon(24 * 6 + 3), capacity: 20,
+  })).gathering;
+  ok(await mgr.action('gathering.publish', { id: g.id, on: true }));
+  const kind = ok(await treasurer.action('ticket.type.save', { gathering_id: g.id, name: 'Dinner', price_cents: 5000, fmv_cents: 2000, fmv_note: 'Caterer' })).type;
+  const good = await order(g, 'tally.good@example.org', { [kind.id]: 1 });
+  await fake.pay(good.co.session_id);
+  // The buyer gone before the payment landed: no donor, no gift.
+  const lost = await order(g, 'tally.lost@example.org', { [kind.id]: 1 });
+  await db.query('update persons set deleted_at = now() where id = $1', [lost.o.person_id]);
+  assert.equal((await fake.pay(lost.co.session_id))[0].body.result, 'no_donor');
+  // Its gift voided after the order.
+  const voided = await order(g, 'tally.void@example.org', { [kind.id]: 1 });
+  await fake.pay(voided.co.session_id);
+  const vo = await orderOf(voided.o.id);
+  assert.ok(vo.gift_id);
+  await db.query('update gifts set deleted_at = now() where id = $1', [vo.gift_id]);
+  // Less collected than the order said.
+  const odd = await order(g, 'tally.odd@example.org', { [kind.id]: 1 });
+  await fake.send('checkout.session.completed', { ...fake.complete(odd.co.session_id), amount_total: 4000 });
+
+  const m = ok(await treasurer.get(`/api/gatherings/${g.id}/money`)).totals;
+  const d = ok(await treasurer.get(`/api/gatherings/${g.id}/dashboard`)).money;
+  assert.equal(m.contribution_cents, 3000, 'the money tab: only the one gift still logged');
+  assert.equal(d.contribution_cents, m.contribution_cents, 'the dashboard: the same');
+  assert.equal(d.taken_cents, m.gross_cents, 'taken is what was collected');
+  assert.equal(d.taken_cents, 5000 * 3 + 4000);
+  assert.equal(d.fmv_cents, m.fmv_cents);
+  assert.equal(d.refunded_cents, m.refunded_cents);
+});
+
 test('refunds of money already taken work with the paid switch off', async () => {
   const g = ok(await mgr.action('gathering.create', {
     title: 'Off night', type: 'gala', slug: 'off-night', starts_at: soon(24 * 5), ends_at: soon(24 * 5 + 3), capacity: 20,
@@ -272,6 +304,41 @@ test('a refund that failed for good may be asked for again', async () => {
   assert.equal((await orderOf(a.o.id)).status, 'refunded');
 });
 
+test('asked again after Stripe said no for good: a new idempotency key, so not Stripe’s cached refusal; a retry of one attempt keeps its key', async () => {
+  const g = ok(await mgr.action('gathering.create', {
+    title: 'Second ask', type: 'gala', slug: 'second-ask', starts_at: soon(24 * 3), ends_at: soon(24 * 3 + 3), capacity: 20,
+  })).gathering;
+  ok(await mgr.action('gathering.publish', { id: g.id, on: true }));
+  const kind = ok(await treasurer.action('ticket.type.save', { gathering_id: g.id, name: 'Dinner', price_cents: 5000, fmv_cents: 2000, fmv_note: 'Caterer' })).type;
+  const a = await order(g, 'second.ask@example.org', { [kind.id]: 1 });
+  await fake.pay(a.co.session_id);
+  const p = await one('select * from stripe_payments where checkout_id = $1', [a.co.id]);
+  const asks = () => fake.calls.filter((c) => c.method === 'POST' && c.path === '/v1/refunds' && c.params?.metadata?.base_payment === p.id).map((c) => c.idem);
+  // An outage first (tried again under the same key), then a refusal for good.
+  fake.failRefunds(true);
+  try {
+    ok(await treasurer.action('ticket.order.refund', { order_id: a.o.id }));
+    await runDueJobs(db, { workspaceId: ws });
+    await db.query(`update jobs set run_at = now() where workspace_id = $1 and status = 'pending'`, [ws]);
+    fake.failRefunds('card_closed');
+    await jobs();
+  } finally {
+    fake.failRefunds(false);
+  }
+  let pay = await one('select * from stripe_payments where id = $1', [p.id]);
+  assert.equal(pay.status, 'refund_failed');
+  const first = asks();
+  assert.ok(first.length >= 2, `tried more than once (${first.length})`);
+  assert.equal(new Set(first).size, 1, 'every try of one attempt has the same key');
+  ok(await treasurer.action('ticket.order.refund', { order_id: a.o.id }));
+  await jobs();
+  pay = await one('select * from stripe_payments where id = $1', [p.id]);
+  assert.equal(pay.status, 'refunded', pay.refund_error || '');
+  assert.notEqual(asks().at(-1), first[0], 'the second ask has its own key');
+  assert.equal(fake.refunds.filter((r) => r.metadata?.base_payment === p.id).reduce((n, r) => n + r.amount, 0), 5000, 'refunded once');
+  assert.equal((await orderOf(a.o.id)).status, 'refunded');
+});
+
 test('who paid stays with money: History says booked, the list says cancelled for a refund', async () => {
   const staff = await member(mgr, 'staff', 'Sal Example');
   ok(await mgr.action('permission.member.set', { user_id: staff.id, grant: [], deny: ['money'] }));
@@ -310,6 +377,32 @@ test('held places are capped: per buyer, and per address, for an event', async (
   assert.equal((await buy(g, 'from.elsewhere@example.org', { [kind.id]: 1 }, {}, '203.0.113.78')).status, 200, 'another address is fine');
 });
 
+test('held seats are capped too: 20 at once per buyer, and per address, however they are split into orders', async () => {
+  const g = ok(await mgr.action('gathering.create', {
+    title: 'Seat cap night', type: 'gala', slug: 'seat-cap-night', starts_at: soon(24 * 2), ends_at: soon(24 * 2 + 3), capacity: 500,
+  })).gathering;
+  ok(await mgr.action('gathering.publish', { id: g.id, on: true }));
+  const kind = ok(await treasurer.action('ticket.type.save', { gathering_id: g.id, name: 'Dinner', price_cents: 5000, fmv_cents: 4900, fmv_note: 'Caterer', max_per_order: 50 })).type;
+  const table = ok(await treasurer.action('ticket.type.save', { gathering_id: g.id, name: 'Table', price_cents: 40000, fmv_cents: 39500, fmv_note: 'Caterer', seats_per: 8, max_per_order: 5 })).type;
+  // One order over the cap.
+  const big = await buy(g, 'big.holder@example.org', { [kind.id]: 21 }, {}, '198.51.100.1');
+  assert.equal(big.status, 409, JSON.stringify(big.json));
+  assert.equal(big.json.field, 'email');
+  assert.match(big.json.error, /places/);
+  assert.doesNotMatch(big.json.error, /ticket/i);
+  // Two orders that together go over it: a table counts its seats.
+  const t2 = await buy(g, 'two.orders@example.org', { [table.id]: 2 }, {}, '198.51.100.2');
+  assert.equal(t2.status, 200, JSON.stringify(t2.json));
+  const more = await buy(g, 'two.orders@example.org', { [kind.id]: 5 }, {}, '198.51.100.3');
+  assert.equal(more.status, 409, 'two tables (16 seats) and 5 more is 21');
+  assert.equal((await buy(g, 'two.orders@example.org', { [kind.id]: 4 }, {}, '198.51.100.4')).status, 200, '20 is fine');
+  // One address, several buyers.
+  const ip = '198.51.100.9';
+  assert.equal((await buy(g, 'here.one@example.org', { [kind.id]: 15 }, {}, ip)).status, 200);
+  assert.equal((await buy(g, 'here.two@example.org', { [kind.id]: 6 }, {}, ip)).status, 429);
+  assert.equal((await buy(g, 'here.three@example.org', { [kind.id]: 5 }, {}, ip)).status, 200, 'up to 20 from one address');
+});
+
 test('a payment recorded by the desk can email the buyer their places', async () => {
   const g = ok(await mgr.action('gathering.create', {
     title: 'Cheque night', type: 'gala', slug: 'cheque-night', starts_at: soon(24 * 2), ends_at: soon(24 * 2 + 3), capacity: 40,
@@ -325,4 +418,20 @@ test('a payment recorded by the desk can email the buyer their places', async ()
   assert.ok(job, 'the ticket email is queued in the same write');
   const m = ok(await treasurer.get(`/api/gatherings/${g.id}/money`));
   assert.equal(m.orders.find((o) => o.id === r.order_id).has_email, true);
+});
+
+test('the cancel step knows how many paid orders hold money: only someone who sees money is told', async () => {
+  const g = ok(await mgr.action('gathering.create', {
+    title: 'Paid supper', type: 'gala', slug: 'paid-supper', starts_at: soon(24 * 3), ends_at: soon(24 * 3 + 3), capacity: 40,
+  })).gathering;
+  const kind = ok(await treasurer.action('ticket.type.save', { gathering_id: g.id, name: 'Supper', price_cents: 4000, fmv_cents: 1500, fmv_note: 'Caterer' })).type;
+  assert.equal(ok(await mgr.get(`/api/gatherings/${g.id}`)).gathering.paid_orders, 0);
+  const p = await mgr.createPerson('Pat Payer', { email: 'pat.payer@example.org' });
+  ok(await treasurer.action('ticket.order.record', { gathering_id: g.id, person_id: p.id, lines: [{ type_id: kind.id, units: 2 }], method: 'cheque', paid_on: today }));
+  assert.equal(ok(await mgr.get(`/api/gatherings/${g.id}`)).gathering.paid_orders, 1);
+  assert.equal(ok(await treasurer.get(`/api/gatherings/${g.id}`)).gathering.paid_orders, 1);
+  const sol = await member(mgr, 'staff', 'Sol Example');
+  ok(await mgr.action('permission.member.set', { user_id: sol.id, grant: [], deny: ['money'] }));
+  const staff = sol.client;
+  assert.ok(!('paid_orders' in ok(await staff.get(`/api/gatherings/${g.id}`)).gathering), 'no money count without money');
 });

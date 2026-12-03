@@ -37,7 +37,7 @@ import { Hono } from 'hono';
 import { csvResponse } from '../../lib/csv.js';
 import { areasFor } from '../../lib/perms.js';
 import { isOn, onIn, paidIn, paidBlockedBy } from './switch.js';
-import { W } from './words.js';
+import { W, plainStatus } from './words.js';
 import { GATHERING_COLS, gatheringOf } from './issue.js';
 import { HOLDING, UNITS_SQL } from './capacity.js';
 import { doorRoutes } from './door.js';
@@ -158,7 +158,13 @@ api.get('/gatherings/:id', async (c) => {
   const waiting = Number((await db.query(`select count(*)::int as n from ticket_waitlist where workspace_id = $1 and gathering_id = $2 and status in ('waiting', 'offered')`, [ws, id])).rows[0].n);
   const h = await hostOf(db, ws, id);
   const host = h ? { person_id: h.person_id, name: h.name, has_email: Boolean(h.email), has_link: h.has_link } : null;
-  return c.json({ gathering: { ...outOf(g), ...counts, page, waiting }, types, crew, nearby, promos, addons, host });
+  // Paid orders still holding money, only for someone who sees money: the
+  // cancel step asks whether to refund them.
+  const ctx = c.get('ctx');
+  const paidOrders = seesMoney(ctx.role, ctx.perms)
+    ? Number((await db.query(`select count(*)::int as n from ticket_orders where workspace_id = $1 and gathering_id = $2 and status in ('paid', 'partly_refunded')`, [ws, id])).rows[0].n)
+    : null;
+  return c.json({ gathering: { ...outOf(g), ...counts, page, waiting, ...(paidOrders != null ? { paid_orders: paidOrders } : {}) }, types, crew, nearby, promos, addons, host });
 });
 
 // Each seat: the name the door shows — the attendee's as typed, the person
@@ -188,8 +194,9 @@ const named = (rows) => {
 export const forViewer = (ctx, row) => {
   if (seesMoney(ctx.role, ctx.perms)) return row;
   const { order_total_cents: _t, order_status: _s, paid: _p, price_cents: _pc, fmv_cents: _f, contribution_cents: _c, method: _m, amount_paid: _a, ...rest } = row;
-  // Only a paid place is ever refunded: without money it reads cancelled.
-  return rest.status === 'refunded' ? { ...rest, status: 'cancelled' } : rest;
+  // A paid place's own statuses (refunded, released, held) read as words
+  // that don't say it was paid for (plainStatus).
+  return { ...rest, status: plainStatus(rest.status, false) };
 };
 
 api.get('/gatherings/:id/attendees', async (c) => {
@@ -218,9 +225,11 @@ api.get('/gatherings/:id/seating', async (c) => {
   const id = c.req.param('id');
   if (!UUID.test(id)) return c.json({ error: 'event not found' }, 404);
   const db = c.get('db');
-  const ws = c.get('ctx').workspaceId;
+  const ctx = c.get('ctx');
+  const ws = ctx.workspaceId;
   const g = await gatheringOf(db, ws, id);
   if (!g || g.shift_deleted_at) return c.json({ error: 'event not found' }, 404);
+  const money = seesMoney(ctx.role, ctx.perms);
   const tables = await tablesOf(db, ws, id);
   const seated = (await db.query(`select t.id, t.table_id from tickets t where t.workspace_id = $1 and t.gathering_id = $2 and ${HOLDING}`, [ws, id])).rows;
   const where = new Map(seated.map((r) => [r.id, r.table_id]));
@@ -232,7 +241,7 @@ api.get('/gatherings/:id/seating', async (c) => {
     tables,
     places: rows.map((r) => ({
       id: r.id, order_id: r.order_id, name: r.name, guest: r.guest, buyer: r.buyer_name || null, type: r.type_name,
-      table_id: where.get(r.id) || null, party: party.get(r.order_id), status: r.status,
+      table_id: where.get(r.id) || null, party: party.get(r.order_id), status: plainStatus(r.status, money),
     })),
   });
 });
@@ -288,14 +297,10 @@ api.get('/gatherings/:id/dashboard', async (c) => {
     checkins: ins, waiting,
   };
   if (seesMoney(ctx.role, ctx.perms)) {
-    const m = (await db.query(
-      `select coalesce(sum(total_cents) filter (where status in ('paid', 'partly_refunded')), 0)::bigint as taken,
-              coalesce(sum(fmv_cents) filter (where status in ('paid', 'partly_refunded')), 0)::bigint as fmv,
-              coalesce(sum(contribution_cents) filter (where status in ('paid', 'partly_refunded')), 0)::bigint as contribution,
-              coalesce(sum(total_cents) filter (where status = 'refunded'), 0)::bigint as refunded
-         from ticket_orders where workspace_id = $1 and gathering_id = $2`, [ws, id],
-    )).rows[0];
-    out.money = { taken_cents: Number(m.taken), fmv_cents: Number(m.fmv), contribution_cents: Number(m.contribution), refunded_cents: Number(m.refunded) };
+    // As the money tab counts (moneyTotals): what was collected, and only
+    // the contributions logged as gifts that still stand.
+    const m = moneyTotals(await contributionRows(db, ws, id));
+    out.money = { taken_cents: m.gross_cents, fmv_cents: m.fmv_cents, contribution_cents: m.contribution_cents, refunded_cents: m.refunded_cents };
     out.kinds = out.kinds.map((k, i) => ({ ...k, cents: Number(kinds[i].cents) }));
   }
   return c.json(out);
@@ -327,26 +332,30 @@ const grossOf = (r) => (r.collected_cents != null ? Number(r.collected_cents) : 
 const ORDER_WORDS = { paid: 'Paid', refunded: 'Refunded', partly_refunded: 'Partly refunded', over_limit: 'Over the limit — refunded', cancelled: 'Cancelled', released: 'Let go', held: 'Paying now' };
 const METHOD_WORDS = { card: 'Card', cheque: 'Cheque', etransfer: 'E-transfer', cash: 'Cash' };
 
+// The money tab's totals, and the dashboard's (one way of counting).
+const moneyTotals = (rows) => {
+  const sum = (list, f) => list.reduce((n, r) => n + (Number(f(r)) || 0), 0);
+  const live = rows.filter((r) => ['paid', 'partly_refunded'].includes(r.status));
+  return {
+    // Money received (what Stripe took, for a card order); contributions
+    // only as gifts were logged.
+    gross_cents: sum(live, grossOf),
+    contribution_cents: sum(live, (r) => r.gift_cents),
+    fmv_cents: sum(live, (r) => r.fmv_cents),
+    refunded_cents: sum(rows, (r) => r.refunded_cents),
+    over_limit: rows.filter((r) => r.status === 'over_limit').length,
+    elsewhere_cents: sum(live.filter((r) => r.method !== 'card'), (r) => r.total_cents),
+    receipts: rows.filter((r) => r.receipt).length,
+  };
+};
+
 api.get('/gatherings/:id/money', async (c) => {
   const { g, ctx, error } = await moneyGate(c);
   if (error) return error;
   const rows = await contributionRows(c.get('db'), ctx.workspaceId, g.id);
-  const kept = (r) => ['paid', 'partly_refunded'].includes(r.status);
-  const sum = (list, f) => list.reduce((n, r) => n + (Number(f(r)) || 0), 0);
-  const live = rows.filter(kept);
   return c.json({
     slate: g.slate || null,
-    totals: {
-      // Money received (what Stripe took, for a card order); contributions
-      // only as gifts were logged.
-      gross_cents: sum(live, grossOf),
-      contribution_cents: sum(live, (r) => r.gift_cents),
-      fmv_cents: sum(live, (r) => r.fmv_cents),
-      refunded_cents: sum(rows, (r) => r.refunded_cents),
-      over_limit: rows.filter((r) => r.status === 'over_limit').length,
-      elsewhere_cents: sum(live.filter((r) => r.method !== 'card'), (r) => r.total_cents),
-      receipts: rows.filter((r) => r.receipt).length,
-    },
+    totals: moneyTotals(rows),
     orders: rows.map((r) => ({
       id: r.id, paid_on: r.paid_on, buyer: r.buyer || null, status: r.status, status_words: ORDER_WORDS[r.status] || r.status,
       method: r.method, method_words: METHOD_WORDS[r.method] || r.method, tickets: r.tickets,
@@ -375,7 +384,7 @@ api.get('/gatherings/:id/contributions.csv', async (c) => {
   ]));
 });
 
-const STATUS_WORDS = { issued: 'Booked', checked_in: 'Checked in', cancelled: 'Cancelled', held: 'Held', refunded: 'Refunded', released: 'Released', no_show: 'Didn’t come' };
+const STATUS_WORDS = { issued: 'Booked', checked_in: 'Checked in', cancelled: 'Cancelled', held: 'Held', refunded: 'Refunded', released: 'Released', pending: 'Not confirmed yet', no_show: 'Didn’t come' };
 api.get('/gatherings/:id/attendees.csv', async (c) => {
   const id = c.req.param('id');
   if (!UUID.test(id)) return c.json({ error: 'event not found' }, 404);
@@ -390,7 +399,7 @@ api.get('/gatherings/:id/attendees.csv', async (c) => {
   const money = seesMoney(ctx.role, ctx.perms);
   const head = ['Name', 'Ticket', 'Status', 'Checked in', ...(contacts ? ['Email', 'Phone'] : []), ...(needs ? ['Needs'] : [])];
   return csvResponse(c, `attendees-${g.slug || 'event'}`, head, rows.map((r) => [
-    r.name, r.type_name, STATUS_WORDS[r.status === 'refunded' && !money ? 'cancelled' : r.status] || r.status, iso(r.checked_in_at) || '',
+    r.name, r.type_name, STATUS_WORDS[plainStatus(r.status, money)] || r.status, iso(r.checked_in_at) || '',
     ...(contacts ? [r.email || '', r.phone || ''] : []), ...(needs ? [r.needs || ''] : []),
   ]));
 });

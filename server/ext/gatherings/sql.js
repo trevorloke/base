@@ -393,4 +393,8 @@ create index if not exists ticket_order_addons_addon_idx on ticket_order_addons 
 alter table ticket_orders add column if not exists promo_id uuid;
 alter table ticket_orders add column if not exists cal_hash text;
 create unique index if not exists ticket_orders_cal_uq on ticket_orders (cal_hash) where cal_hash is not null;
+-- A refund Stripe said no to for good is a new attempt when it is asked
+-- for again (payments/refunds.js): its idempotency key names the attempt,
+-- or Stripe would replay the refusal it gave the old key for a day.
+alter table stripe_payments add column if not exists refund_attempt int not null default 0;
 `;
