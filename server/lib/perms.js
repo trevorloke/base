@@ -32,19 +32,26 @@ export const AREAS = [
   // Events and tickets (ext/gatherings): shown (Admin → Permissions, /auth/me)
   // only once a manager turns them on — areaShown below.
   { key: 'events', label: 'Events', what: 'event pages, tickets, check-in' },
+  // Website numbers (ext/insights): visits and what people sent from the
+  // websites. Whoever has Website has it too; shown only once a manager
+  // turns the numbers on (areaShown).
+  { key: 'site_stats', label: 'Website numbers', what: 'visits, sources and sign-ups from the websites' },
 ];
 // An area behind a campaign's switch is nowhere while the switch is off
 // (settings.gatherings: ext/gatherings/switch.js onIn, read here as is).
 const gatheringsOn = (settings) => {
   try { return (typeof settings === 'string' ? JSON.parse(settings) : settings)?.gatherings === true; } catch { return false; }
 };
-export const areaShown = (key, settings) => key !== 'events' || gatheringsOn(settings);
+const insightsOn = (settings) => {
+  try { return (typeof settings === 'string' ? JSON.parse(settings) : settings)?.insights === true; } catch { return false; }
+};
+export const areaShown = (key, settings) => (key === 'events' ? gatheringsOn(settings) : key === 'site_stats' ? insightsOn(settings) : true);
 export const AREA_KEYS = AREAS.map((a) => a.key);
 // What each role has with nothing granted or denied — the app's tabs.
 export const BASE = {
   manager: AREA_KEYS,
   treasurer: ['people', 'map', 'shifts', 'money', 'signs', 'outreach', 'data', 'learn', 'media', 'events'],
-  staff: ['people', 'map', 'shifts', 'money', 'signs', 'outreach', 'data', 'learn', 'media', 'events'],
+  staff: ['people', 'map', 'shifts', 'money', 'signs', 'outreach', 'data', 'learn', 'media', 'events', 'site_stats'],
   volunteer: [],
   // A candidate is a volunteer with a candidate seat (ext/candidates): their
   // own row under Permissions, read through permsOf's 'candidate' key. Their
@@ -130,6 +137,7 @@ const PATH_AREA = [
   [/^\/api\/connections(\/|$)/, 'admin'],
   [/^\/api\/intake(\/|$)/, 'admin'],
   [/^\/api\/site\/languages(\/|$)/, 'site_words'],
+  [/^\/api\/site\/insights(\/|$)/, 'site_stats'],
   [/^\/api\/site(\/|$)/, 'site'],
   [/^\/api\/media(\/|$)/, 'media'],
   // Events (ext/gatherings); the switch's state is no area's (its handler
@@ -164,11 +172,11 @@ export const decide = (perms, area) => {
 // An action that names its area (action.area, e.g. the Website's) is that
 // area's, manager-only or not: granting the area lets someone run it.
 const managerOnly = (action) => !action.area && action.roles.length === 1 && action.roles[0] === 'manager';
-// Website translations comes with the Website: the area's own grant or deny
-// first, then the Website's.
+// Website translations and Website numbers come with the Website: the
+// area's own grant or deny first, then the Website's.
 export const decideArea = (perms, area) => {
   const d = decide(perms, area);
-  return d === null && area === 'site_words' ? decide(perms, 'site') : d;
+  return d === null && (area === 'site_words' || area === 'site_stats') ? decide(perms, 'site') : d;
 };
 export const mayRun = (ctx, name, action) => {
   const d = decideArea(ctx.perms, action.area || (managerOnly(action) ? 'admin' : areaOfAction(name)));

@@ -164,6 +164,11 @@ test('an empty database with no sample_meta at all: made, and recorded', async (
   assert.equal(events[0].inside, 8);
   assert.ok(events.every((e) => e.places >= 14), JSON.stringify(events));
   assert.ok(got.tickets >= 30, `${got.tickets} bookings`);
+  // Website numbers: on for the sample, with made-up numbers for the last
+  // 90 days (ext/insights/sample.js), and nothing in the day's marks.
+  assert.equal((typeof ws.settings === 'string' ? JSON.parse(ws.settings) : ws.settings).insights, true);
+  assert.equal(Number((await db.query('select count(distinct day) as n from site_stats_daily')).rows[0].n), 90);
+  assert.equal(await count('site_visit_seen'), 0);
   assert.deepEqual(await made(), { version: SAMPLE_VERSION, state: 'made', email: DEMO, attempts: 0 });
   assert.equal(await seedSample(app, quiet, N), null, 'the usual start: nothing more');
   assert.equal(await count('persons'), N);
@@ -431,6 +436,40 @@ test('the sample’s shifts roll forward: one that is over moves to its place in
   }
   assert.equal(await shiftEvents(), events + 5, 'each move is on the event log');
   assert.deepEqual(await rollSampleShifts(quiet), { moved: 0, made: 0 }, 'and again: nothing more');
+});
+
+// A sample made before Website numbers (SAMPLE_VERSION unchanged) gets them
+// turned on by the hourly roll, never by making the sample again.
+const insightsOnNow = async () => {
+  const ws = (await db.query('select settings from workspaces limit 1')).rows[0];
+  return (typeof ws.settings === 'string' ? JSON.parse(ws.settings) : ws.settings).insights;
+};
+const statDays = async () => Number((await db.query('select count(distinct day) as n from site_stats_daily')).rows[0].n);
+test('website numbers on an existing sample: the roll turns them on, with no remake', async () => {
+  assert.ok(await seedSample(app, quiet, N));
+  // As a sample made before Website numbers: off, with no numbers.
+  await db.query(`update workspaces set settings = settings::jsonb - 'insights'`);
+  await db.query('delete from site_stats_daily');
+  assert.notEqual(await insightsOnNow(), true);
+  const persons = await count('persons');
+  const visitor = await enter();
+  assert.ok((await visitor.createPerson('Still Here')).id);
+  // The start: no remake (the same version), so nothing is dropped.
+  assert.equal(await seedSample(app, quiet, N), null, 'the usual start: nothing more');
+  assert.equal(await count('persons'), persons + 1);
+  const log = logs();
+  assert.deepEqual(await rollSampleShifts(log), { moved: 0, made: 0 });
+  assert.equal(await insightsOnNow(), true);
+  assert.equal(await statDays(), 90);
+  assert.equal(await count('site_visit_seen'), 0);
+  assert.ok(log.lines.includes('sample: website numbers turned on'), JSON.stringify(log.lines));
+  assert.equal((await db.query("select count(*) as n from persons where name = 'Still Here'")).rows[0].n, 1, 'the visitor’s work stays');
+  assert.deepEqual(await made(), { version: SAMPLE_VERSION, state: 'made', email: DEMO, attempts: 0 });
+  // And again: already on, nothing turned on twice, the numbers kept.
+  const again = logs();
+  assert.deepEqual(await rollSampleShifts(again), { moved: 0, made: 0 });
+  assert.ok(!again.lines.includes('sample: website numbers turned on'));
+  assert.equal(await statDays(), 90);
 });
 
 test('only a shift that is over moves; one the sample is missing is made again; a visitor’s own shift is left alone', async () => {

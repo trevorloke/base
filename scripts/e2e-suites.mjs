@@ -192,6 +192,7 @@ export const SUITES = [
   self('e2e-shifthours', 5153),
   served('e2e-shiftturfs', 4450),
   served('e2e-site-admin', 5210, { needs: ['webkit'] }),
+  served('e2e-site-insights', 5640, { serverEnv: { SITE_HOSTS: 'localhost' } }),
   self('e2e-site-fonts', 5490, range(3)),
   served('e2e-site-server:hosts', 5010, { serverEnv: { SITE_HOSTS: '127.0.0.1', SITE_SECRET: 'e2e-site-secret-0123456789' }, env: { SITE_SECRET: 'e2e-site-secret-0123456789' } }),
   served('e2e-site-server:domain', 5010, { serverEnv: { BASE_SITE_DOMAIN: 'campaign.example', SITE_SECRET: 'e2e-site-secret-0123456789' }, env: { DOMAIN: 'campaign.example', SITE_SECRET: 'e2e-site-secret-0123456789' } }),

@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { html, cx } from './h.js';
 import { Check, Choices, FieldError, Hidden, Honeypot, SelectField, TextField } from './fields.js';
 import { ShareSheet } from './share.js';
-import { EMAIL_RE, money, parseDollars, str, thousands, trackFrom } from './util.js';
+import { EMAIL_RE, money, parseDollars, str, thousands, trackFrom, sayStarted } from './util.js';
 import { PRIVACY_LINE } from '../wording.js';
 import { wordsIn } from '../ui-words.js';
 
@@ -157,6 +157,14 @@ export function SiteForm(props) {
   const unsure = useRef(false);
   const thanksRef = useRef(null);
   const justSent = useRef(false);
+  // Website numbers: one "started" for this form on this page view, at the
+  // first focus in it (util.js sayStarted; only where the page allows it).
+  const started = useRef(false);
+  const onStart = () => {
+    if (started.current) return;
+    started.current = true;
+    sayStarted(action, hidden, kind);
+  };
 
   useEffect(() => {
     setLive(true);
@@ -349,7 +357,7 @@ export function SiteForm(props) {
 
   const total = cents ? ` ${money(cents)}${amount?.monthly && cadence === 'monthly' ? ` ${W('form.aMonth')}` : ''}` : '';
   return html`<form className=${cx('site-form', layout === 'inline' ? 'site-form--inline' : 'form-card')} method="post" action=${action}
-      noValidate=${live || undefined} onSubmit=${onSubmit} onChange=${edited} aria-busy=${pending ? 'true' : undefined} aria-labelledby=${title ? `${uid}-title` : undefined}>
+      noValidate=${live || undefined} onSubmit=${onSubmit} onChange=${edited} onFocus=${onStart} aria-busy=${pending ? 'true' : undefined} aria-labelledby=${title ? `${uid}-title` : undefined}>
     ${title ? html`<h3 className="form-title" id=${`${uid}-title`}>${title}</h3>` : null}
     <${Honeypot} id=${uid} W=${w ? W : null} />
     <${Hidden} values=${{ ...hidden, ...(impliedConsent ? { [impliedConsent]: 'true' } : {}), ...(amount && !amount.monthly && amount.cadence ? { cadence: 'once' } : {}) }} />

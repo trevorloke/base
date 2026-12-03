@@ -48,6 +48,7 @@ import { setupOpen, noWorkspace } from './lib/setup.js';
 import { configuredUrl } from './lib/calendar.js';
 import { instanceOf } from './ext/operator/identity.js';
 import { start as startUsage, flush as flushUsage } from './lib/gusage.js';
+import { startInsights, stopInsights, flushInsights } from './ext/insights/count.js';
 
 export const app = new Hono();
 
@@ -314,6 +315,8 @@ if (isMain) {
   startDoors();
   // Today's Google counts (lib/gusage.js), read back from the database.
   getDb().then(() => startUsage(), () => {});
+  // Website numbers (ext/insights): what was counted goes to the table every minute.
+  startInsights();
   // Deploys send SIGTERM: stop accepting requests, then close the database so
   // the embedded store flushes cleanly.
   const shutdown = async (sig) => {
@@ -322,6 +325,8 @@ if (isMain) {
     stopJobRunner();
     stopDoorSweeper();
     await flushUsage().catch(() => {});
+    stopInsights();
+    await flushInsights().catch(() => {});
     try { await (await getDb()).close(); } catch { /* already closed */ }
     process.exit(0);
   };

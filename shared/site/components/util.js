@@ -133,3 +133,26 @@ export function shareLinks({ url, text, subject }) {
     copy: tagged('copy'),
   };
 }
+
+// Website numbers (server/ext/insights/site.js): a form was started — one
+// beacon to {site}/api/v, only on a page that says the numbers are on
+// (<html data-insights>), never with Do Not Track or Global Privacy
+// Control. Fire and forget: nothing waits for it, nothing is kept.
+export function startedUrl(action) {
+  const a = str(action);
+  return /\/api\/forms\/[a-z]+$/.test(a) ? a.replace(/\/api\/forms\/[a-z]+$/, '/api/v') : '';
+}
+export function sayStarted(action, hidden, kind) {
+  try {
+    if (typeof document === 'undefined' || !document.documentElement.hasAttribute('data-insights')) return;
+    const nav = window.navigator || {};
+    if (nav.globalPrivacyControl === true || nav.doNotTrack === '1') return;
+    const url = startedUrl(action);
+    const page = str(hidden?.page_id);
+    const module = str(hidden?.module_id);
+    if (!url || !page || !module) return;
+    const body = JSON.stringify({ e: 'start', page_id: page, module_id: module, kind: str(kind) });
+    if (nav.sendBeacon && nav.sendBeacon(url, body)) return;
+    window.fetch(url, { method: 'POST', body, keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'text/plain' } }).catch(() => {});
+  } catch { /* not counted */ }
+}

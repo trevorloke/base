@@ -1,0 +1,85 @@
+/* Website → Numbers (WebsiteInsights.jsx). Built on dashboard.css's dash-*
+   (tiles, the chart's grid, axis, hit areas and tooltip, tables) and
+   website.css's wb-*; everything of its own is wi-*. Colours are tokens
+   only, so dark mode follows app.css. Nothing scrolls sideways at 390px:
+   a wide table scrolls inside its own box. */
+
+.wi-page { max-width: 1000px; min-width: 0; }
+.wi-h2 { font-size: 20px; margin: 0 0 var(--s-2); }
+.wi-h3 { font-size: 15px; margin: var(--s-4) 0 var(--s-2); }
+.wi-sec-h { margin-bottom: var(--s-2); }
+.wi-none { margin: 0; font-size: 14px; }
+.wi-hint { font-size: 13px; margin: 4px 0 var(--s-2); }
+.wi-label { display: block; font-size: 13px; color: var(--text-3); margin-bottom: 4px; }
+
+/* The two series: this period in the app's accent, the period before
+   recessive and dashed (identity never by colour alone). */
+.wi-page { --wi-now: var(--mark-deep); --wi-prev: var(--text-3); }
+
+/* The filter row */
+.wi-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-2) var(--s-3); margin: 0 0 var(--s-4); }
+.wi-periods { flex-wrap: wrap; }
+.wi-periods > button { min-height: 44px; }
+.wi-site .input { min-height: 44px; max-width: 100%; }
+.wi-custom { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-2); }
+.wi-custom .input { min-height: 44px; }
+.wi-custom .btn { min-height: 44px; }
+.wi-compare { flex-basis: 100%; margin: 0; font-size: 13px; }
+.wi-why { flex-basis: 100%; margin: 0; font-size: 13px; }
+
+/* Tiles: the change in words, with an arrow; the colour only follows. */
+.wi-fig__sub { font-size: 13px; color: var(--text-3); margin-top: 2px; }
+.wi-change { display: inline-flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+.wi-change__arrow { font-weight: 700; }
+.wi-change[data-dir='up'] .wi-change__arrow { color: var(--ok); }
+.wi-change[data-dir='down'] .wi-change__arrow { color: var(--danger); }
+
+/* The chart */
+.wi-chart { position: relative; }
+.wi-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.wi-line--now { stroke: var(--wi-now); }
+.wi-line--prev { stroke: var(--wi-prev); stroke-dasharray: 5 4; }
+.wi-dot { stroke: var(--paper-0); stroke-width: 2; }
+.wi-dot--now { fill: var(--wi-now); }
+.wi-dot--prev { fill: var(--wi-prev); }
+.wi-cross { stroke: var(--rule-2); stroke-width: 1; }
+.wi-key { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--wi-now); flex: none; vertical-align: middle; }
+.wi-key--prev { border-top: 2px dashed var(--wi-prev); }
+.wi-empty { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); margin: 0; max-width: 80%; text-align: center; font-size: 14px; color: var(--text-3); pointer-events: none; }
+
+/* Lists side by side on a wide screen, one under the other on a phone. */
+.wi-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--s-4); }
+@media (min-width: 860px) { .wi-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.wi-three { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--s-4); }
+@media (min-width: 860px) { .wi-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.wi-col .wi-h3 { margin-top: 0; }
+.wi-seg { margin-bottom: var(--s-2); flex-wrap: wrap; }
+.wi-seg > button, .dash-seg > button { min-height: 44px; }
+.wi-table .wi-name { white-space: normal; overflow-wrap: anywhere; max-width: 22ch; font-weight: 500; }
+.wi-sharecell { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.wi-share { display: inline-block; width: 48px; height: 6px; border-radius: 3px; background: var(--paper-1); overflow: hidden; }
+.wi-share > span { display: block; height: 100%; background: var(--wi-now); border-radius: 3px; }
+
+/* Off */
+.wi-off { margin-bottom: var(--s-4); }
+.wi-off p { margin: 0 0 var(--s-2); }
+.wi-check { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; font-weight: 500; }
+.wi-check input { width: 20px; height: 20px; flex: none; }
+
+/* Settings */
+.wi-settings { margin-top: var(--s-5); }
+.wi-settings p { overflow-wrap: anywhere; }
+.wi-snippet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: var(--s-2) 0; }
+.wi-snippet code { flex: 1 1 260px; min-width: 0; padding: 10px 12px; border: var(--border); border-radius: var(--r-ctrl); background: var(--paper-1); font-size: 13px; overflow-wrap: anywhere; user-select: all; }
+.wi-snippet .btn { min-height: 44px; }
+.wi-origins { border: 0; padding: 0; margin: var(--s-3) 0; min-width: 0; }
+.wi-origins legend { font-weight: 600; padding: 0; }
+.wi-origin { display: flex; gap: var(--s-2); align-items: center; margin-bottom: var(--s-2); }
+.wi-origin .input { flex: 1; min-width: 0; min-height: 44px; }
+.wi-origins > .btn { min-height: 44px; }
+.wi-fixed { margin: 0 0 var(--s-2); font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+.wi-ids { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.wi-idfield { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.wi-idfield .input { min-height: 44px; }
+.wi-save { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-3); }
+.wi-save .btn { min-height: 44px; }
