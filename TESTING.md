@@ -8,7 +8,9 @@ team on it.
 
 ## 1 · Run it on your computer
 
-Needs [Node.js 22](https://nodejs.org).
+Needs [Node.js 22](https://nodejs.org), and git signed in to a GitHub
+account that can read the repository (the clone works the same whether the
+repository is public or private).
 
 ```sh
 git clone https://github.com/trevorloke/base.git

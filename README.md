@@ -38,6 +38,9 @@ with `git subtree` from its own repository; work done there comes in with:
 git subtree pull --prefix=apps/web https://github.com/trevorloke/ImagineSurreyWebsite main --squash
 ```
 
+If that repository is private, the pull needs a GitHub sign-in that can
+read it, as cloning this one does.
+
 ## Two apps: the field app and the admin
 
 One build, two apps, told apart by the address:

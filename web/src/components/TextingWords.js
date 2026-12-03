@@ -14,7 +14,7 @@ export const { FILLS, toWords, toCodes, unfilled } = fillWords([
 
 const first = (name) => String(name || '').trim().split(/\s+/)[0] || '';
 
-// "Hi {{first_name}}, it's {{my_name}} with {{campaign}}." → "Hi Harjit, it's Trevor with Imagine Surrey."
+// "Hi {{first_name}}, it's {{my_name}} with {{campaign}}." → "Hi Harjit, it's Sam with Imagine Surrey."
 export const fillTemplate = (template, { person, me, campaign }) => String(template || '')
   .replace(/\{\{\s*first_name\s*\}\}/gi, () => first(person?.name))
   .replace(/\{\{\s*my_name\s*\}\}/gi, () => first(me?.user?.name))

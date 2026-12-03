@@ -14,7 +14,8 @@
 # counted but hold nothing up. Each run sets the commit status staging-check
 # on the commit staging runs, which Promote's gate reads.
 #
-# This repository is public, so the log and the issue are too. The script
+# The log and the issue are written as if anyone could read them, whether
+# the repository is public or private. The script
 # prints the kind of thing it found and where, never the value: no phone,
 # email or words a visitor typed (server/test/staging-check-output.test.js).
 #

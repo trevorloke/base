@@ -21,7 +21,8 @@
 # and opens no issue when staging does not answer. Run it by hand: Actions →
 # Staging suite → Run workflow (blank = what staging runs now).
 #
-# The repository is public, so the log and the issue are too: the walk and
+# The log and the issue are written as if anyone could read them, whether
+# the repository is public or private: the walk and
 # the check print the kind of thing found and where, never a value.
 name: Staging suite
 
@@ -113,7 +114,7 @@ jobs:
         with:
           name: staging-walk-${{ steps.watch.outputs.sha }}
           path: ${{ runner.temp }}/staging-walk
-          retention-days: 7
+          retention-days: 3
       - name: Open or update the issue
         if: failure()
         uses: actions/github-script@v7

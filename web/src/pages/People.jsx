@@ -144,7 +144,7 @@ export const isDnc = (p) => Array.isArray(p?.tags) && p.tags.some((t) => String(
 // Asked not to be phoned: off the Calls list for a call; a text is another matter.
 export { noCalls };
 export { streetLine };
-// The opening line of a text: "Hi Aisha, it's Trevor with Imagine Surrey."
+// The opening line of a text: "Hi Aisha, it's Sam with Imagine Surrey."
 export const textBody = (p, me) =>
   `Hi ${firstName(p.name)}, it's ${firstName(me?.user?.name)} with ${me?.workspace?.name || 'the campaign'}.`;
 

@@ -4,6 +4,9 @@ on:
   push:
     branches: [main, production]
   pull_request:
+  # The whole of base-win, the Postgres suite included, on any branch:
+  # Actions → CI → Run workflow.
+  workflow_dispatch:
 
 # Every job reads the code and nothing else: npm ci, the tests and the
 # browser suites need no more than that.
@@ -15,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # a pull request's merge commit and the base it was made on (scripts/ci-pg.mjs)
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -22,7 +27,19 @@ jobs:
       - run: npm ci
       - name: Test (event log, cap engine, API)
         run: npm test
+      # The slowest step. Every push (main, production) and every run by hand
+      # takes it, so each commit Promote can release has it in its base-win
+      # check. A pull request takes it unless it changes only writing, the
+      # front end, pages or end-to-end suites; or when it has the label pg-tests,
+      # or the repository variable CI_PG_ON_PRS is 1. scripts/ci-pg.mjs says
+      # which, and why, in the log.
+      - name: Whether this run takes the Postgres suite
+        id: pg
+        env:
+          CI_PG_ON_PRS: ${{ vars.CI_PG_ON_PRS }}
+        run: node scripts/ci-pg.mjs
       - name: Test over the Postgres wire protocol (DATABASE_URL adapter)
+        if: steps.pg.outputs.run == 'true'
         run: npm run test:pg
       # The control centre (ops.base.win) deploys from main whatever changed:
       # it borrows server/lib, shared/ and web/src/app.css and the root
@@ -60,7 +77,7 @@ jobs:
   # stopped, the rest are not started, and the list of failures is still
   # printed), the step at its own cap, both inside the job's; a failure or a
   # stop keeps each suite's screenshots and log as the run's artifact
-  # (made-up people only; the repository is public, and so are they).
+  # (made-up people only, so they are safe for anyone who can see the run).
   browser-smoke:
     name: browser-smoke
     runs-on: ubuntu-latest
@@ -116,4 +133,4 @@ jobs:
         with:
           name: browser-smoke-screenshots
           path: ${{ runner.temp }}/e2e
-          retention-days: 7
+          retention-days: 3

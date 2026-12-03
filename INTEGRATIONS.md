@@ -1267,7 +1267,12 @@ it in.
 
 - **CI** (`.github/workflows/ci.yml`) — the server suite (in-memory and over
   the Postgres wire protocol) and the web build, on every push to `main` and
-  `production`. No secrets.
+  `production`, and on pull requests. A pull request skips the Postgres part
+  only when it changes nothing but writing, the front end (`web/`), pages or
+  browser suites; any change to `server/`, `shared/`, `scripts/` or the
+  dependencies runs it, as do the label `pg-tests` and the repository
+  variable `CI_PG_ON_PRS` set to `1` (`scripts/ci-pg.mjs`); every commit on
+  `main` runs all of it. No secrets.
 - **Promote to production** (`.github/workflows/promote.yml`) — GitHub →
   Actions → *Promote to production* → Run workflow: fast-forwards
   `production` to `main` once CI is green there, never rewrites it. Render

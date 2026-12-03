@@ -61,9 +61,9 @@ const go = async (path) => { await page.goto(`${ADMIN}${path}`, { waitUntil: 'do
 
 // ── 1. First-run setup: always Imagine Surrey, BC municipal ──
 await go('/signup');
-await page.fill('#su-name', 'Trevor Loke');
+await page.fill('#su-name', 'Sam Example');
 if (await page.locator('#su-org').count()) await page.fill('#su-org', 'Imagine Surrey');
-await page.fill('#su-email', 'trevor@imaginesurrey.example');
+await page.fill('#su-email', 'manager@imaginesurrey.example');
 await page.fill('#su-password', 'surrey-forward-2026');
 await page.click('button[type="submit"]');
 await page.waitForURL(/\/admin\/?$/, { timeout: 15000 });
