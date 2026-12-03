@@ -334,7 +334,8 @@ export const closed = async (tx, emit, ws, plan) => {
 // An event's order: its tickets are refunded (seats free again), or after a
 // lost dispute cancelled (to: 'cancelled').
 export const unbook = async (tx, emit, ws, p, to = 'refunded') => {
-  if (p.kind === 'ticket' && p.order_id) {
+  // A second payment for an order already paid leaves the order as it is.
+  if (p.kind === 'ticket' && p.order_id && p.refund_reason !== 'duplicate') {
     const { unbookTickets } = await import('../gatherings/money.js');
     await unbookTickets(tx, emit, ws.id, p.order_id, to);
   }

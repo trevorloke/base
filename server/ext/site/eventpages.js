@@ -45,7 +45,7 @@ import { W as GW } from '../gatherings/words.js';
 import { siteWords } from './from-preset.js';
 import { cacheClear } from './cache.js';
 import { calendarHeaders } from './calendar.js';
-import { offerOf, claimFree, giveUp } from '../gatherings/waitlist.js';
+import { offerOf, claimFree, giveUp, lockOffer } from '../gatherings/waitlist.js';
 import { claimCheckout } from '../gatherings/money.js';
 import { openCheckout } from './payments.js';
 import { runJobsSoon } from '../../lib/jobs.js';
@@ -323,6 +323,7 @@ export const eventPages = (app, { route, draw, notFound }) => {
       let made;
       try {
         ({ result: made } = await runAction(site.db, { workspaceId: ws, actorId: null, action: 'gathering.waitlist.claim' }, async (tx, emit) => {
+          await lockOffer(tx, ws, w.id);
           const sys = { workspaceId: ws, workspace: site.ws, user: null, role: null, perms: null };
           const r = await claimCheckout(tx, sys, emit, {
             order, g, personId: w.person_id, email: person?.email || '', base,
@@ -337,6 +338,7 @@ export const eventPages = (app, { route, draw, notFound }) => {
         return c.redirect(url, 303);
       } catch (e) {
         if (!(e.status >= 400 && e.status < 600)) throw e;
+        if (e.gone) return draw(c, site, { kind: 'event', event: { view: 'gone' }, key: null, own: true, status: 404 });
         return claimPage(c, site, g, w, { error: { field: 'form', message: e.message } });
       }
     }

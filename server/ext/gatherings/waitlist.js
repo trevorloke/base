@@ -185,9 +185,22 @@ export const offerOf = async (q, ws, code) => (await q.query(
     where w.workspace_id = $1 and w.code_hash = $2`, [ws, hashToken(code)],
 )).rows[0] || null;
 
+// The offer, locked inside the claim's write: still offered and in time, or
+// a 409 (gone: true). Two claims at once (a double tap) are one after the
+// other here, and the second finds it claimed.
+export const lockOffer = async (tx, ws, id) => {
+  const w = (await tx.query(
+    `select * from ticket_waitlist where id = $1 and workspace_id = $2 for update`, [id, ws],
+  )).rows[0];
+  if (!w || w.status !== 'offered' || !w.offered_until || new Date(w.offered_until).getTime() <= Date.now()) {
+    throw Object.assign(httpError(409, W.offerGone), { gone: true });
+  }
+  return w;
+};
+
 // Free places claimed: the held places are theirs, the ticket email goes.
-export const claimFree = async (tx, emit, ws, w, { base }) => {
-  if (w.status !== 'offered' || new Date(w.offered_until).getTime() <= Date.now()) throw httpError(409, W.offerGone);
+export const claimFree = async (tx, emit, ws, offered, { base }) => {
+  const w = await lockOffer(tx, ws, offered.id);
   const seats = (await tx.query(
     `update tickets set status = 'issued', held_until = null, updated_at = now() where order_id = $1 and workspace_id = $2 and status = 'held' returning id`,
     [w.order_id, ws],

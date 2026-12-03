@@ -38,7 +38,7 @@ function Order({ o, me, onDone }) {
         <span className="chip">{word('events.money.status', o.status)}</span>
       </p>
       <p className="muted ev-hint">
-        {t('events.money.rowParts', { contribution: fmtMoney(o.contribution_cents), fmv: fmtMoney(o.fmv_cents), method: word('events.money.method', o.method) })}
+        {t('events.money.rowParts', { contribution: fmtMoney(o.gift_cents ?? o.contribution_cents), fmv: fmtMoney(o.fmv_cents), method: word('events.money.method', o.method) })}
         {o.paid_on ? ` · ${String(o.paid_on).slice(0, 10)}` : ''}{o.receipt ? ` · ${o.receipt}` : ''}
       </p>
       {o.flag && <p className="error ev-hint">{word('events.money.flag', o.flag)}</p>}
@@ -49,7 +49,7 @@ function Order({ o, me, onDone }) {
           <button type="button" className="btn ops-tap ops-danger" disabled={busy} onClick={refund}>{t('events.money.refundYes')}</button>
           <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsk(false)}>{t('events.money.no')}</button>
         </div>
-      ) : <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsk(true)}>{t('events.money.refund')}</button>)}
+      ) : <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsk(true)}>{t(o.refund_failed ? 'events.money.refundAgain' : 'events.money.refund')}</button>)}
       {error && <p className="error" role="alert">{error}</p>}
     </li>
   );

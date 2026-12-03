@@ -60,11 +60,14 @@ export const freeTables = async (q, ws, gatheringId, n) => Number((await q.query
 )).rows[0].n);
 
 // For issue.js: the smallest free table that seats n, or a 409.
-export const claimTable = async (tx, ws, gatheringId, n) => {
+// not: tables already taken in this write by places not yet holding (a
+// released order taken again, money.js roomFor).
+export const claimTable = async (tx, ws, gatheringId, n, { not = [] } = {}) => {
   const tb = (await tx.query(
     `select tb.id from gathering_tables tb where tb.workspace_id = $1 and tb.gathering_id = $2 and tb.deleted_at is null and tb.seats >= $3
+        and not (tb.id = any($4::uuid[]))
         and not exists (select 1 from tickets t where t.table_id = tb.id and ${HOLDING})
-      order by tb.seats, tb.sort, tb.created_at, tb.id limit 1 for update`, [ws, gatheringId, n],
+      order by tb.seats, tb.sort, tb.created_at, tb.id limit 1 for update`, [ws, gatheringId, n, not],
   )).rows[0];
   if (!tb) throw httpError(409, W.soldOut);
   return tb.id;

@@ -311,6 +311,18 @@ const moneyGate = async (c) => {
   return { g, ctx };
 };
 
+// What the treasurer needs to look at on an order, in plain words.
+const FLAG_WORDS = {
+  amount_differs: 'Amount differs from the order: no contribution logged',
+  no_donor: 'No donor matched: no contribution logged',
+  disputed: 'Disputed',
+  dispute_lost: 'Dispute lost',
+  partly_refunded: 'Partly refunded',
+  over_limit: 'Over the limit',
+  refund_failed: 'Refund failed',
+};
+const flagOf = (r) => (r.payment_status === 'refund_failed' ? 'refund_failed' : r.payment_status === 'no_donor' ? 'no_donor' : r.flag || null);
+const grossOf = (r) => (r.collected_cents != null ? Number(r.collected_cents) : Number(r.total_cents) || 0);
 const ORDER_WORDS = { paid: 'Paid', refunded: 'Refunded', partly_refunded: 'Partly refunded', over_limit: 'Over the limit — refunded', cancelled: 'Cancelled', released: 'Let go', held: 'Paying now' };
 const METHOD_WORDS = { card: 'Card', cheque: 'Cheque', etransfer: 'E-transfer', cash: 'Cash' };
 
@@ -324,8 +336,10 @@ api.get('/gatherings/:id/money', async (c) => {
   return c.json({
     slate: g.slate || null,
     totals: {
-      gross_cents: sum(live, (r) => r.total_cents),
-      contribution_cents: sum(live, (r) => r.contribution_cents),
+      // Money received (what Stripe took, for a card order); contributions
+      // only as gifts were logged.
+      gross_cents: sum(live, grossOf),
+      contribution_cents: sum(live, (r) => r.gift_cents),
       fmv_cents: sum(live, (r) => r.fmv_cents),
       refunded_cents: sum(rows, (r) => r.refunded_cents),
       over_limit: rows.filter((r) => r.status === 'over_limit').length,
@@ -336,8 +350,10 @@ api.get('/gatherings/:id/money', async (c) => {
       id: r.id, paid_on: r.paid_on, buyer: r.buyer || null, status: r.status, status_words: ORDER_WORDS[r.status] || r.status,
       method: r.method, method_words: METHOD_WORDS[r.method] || r.method, tickets: r.tickets,
       total_cents: Number(r.total_cents) || 0, fmv_cents: Number(r.fmv_cents) || 0, contribution_cents: Number(r.contribution_cents) || 0,
-      refund_reason: r.refund_reason || null, flag: r.flag || null, receipt: r.receipt || null,
-      can_refund: ['paid', 'partly_refunded'].includes(r.status) && !r.refund_reason,
+      collected_cents: grossOf(r), gift_cents: Number(r.gift_cents) || 0,
+      refund_reason: r.refund_reason || null, flag: flagOf(r), flag_words: FLAG_WORDS[flagOf(r)] || null, receipt: r.receipt || null,
+      refund_failed: r.payment_status === 'refund_failed',
+      can_refund: ['paid', 'partly_refunded'].includes(r.status) && (!r.refund_reason || r.payment_status === 'refund_failed'),
     })),
   });
 });
@@ -348,11 +364,13 @@ api.get('/gatherings/:id/contributions.csv', async (c) => {
   if (error) return error;
   const rows = await contributionRows(c.get('db'), ctx.workspaceId, g.id);
   const head = ['Date', 'Buyer', 'Address', 'City', 'Postal code', 'Email', 'Tickets', 'Price', 'Fair market value', 'Contribution',
-    'Gift', 'Receipt', 'Payment status', 'Method', 'Declaration made'];
+    'Gift', 'Receipt', 'Payment status', 'Method', 'Declaration made', 'Collected', 'Needs you'];
+  // Contribution: the gift logged, never a stored part with no gift behind it.
   return csvResponse(c, `contributions-${g.slug || 'event'}`, head, rows.map((r) => [
     r.paid_on || '', r.buyer || '', r.address || '', r.city || '', r.postal || '', r.email || '', r.tickets,
-    cents(r.total_cents), cents(r.fmv_cents), cents(r.contribution_cents), r.gift_id || '', r.receipt || '',
+    cents(r.total_cents), cents(r.fmv_cents), cents(r.gift_cents || 0), r.gift_id || '', r.receipt || '',
     ORDER_WORDS[r.status] || r.status, METHOD_WORDS[r.method] || r.method, r.declared_at || '',
+    cents(grossOf(r)), FLAG_WORDS[flagOf(r)] || '',
   ]));
 });
 

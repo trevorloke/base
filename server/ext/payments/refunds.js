@@ -194,6 +194,7 @@ export const ticketRefundEmail = ({ campaign, firstName, amountCents, reason, ev
     desk: `As you asked, we’ve refunded ${what}: the full ${amount} is going back to your card.`,
     sold_out: `Your payment for ${what} came through after the tickets we were holding for you had gone, and there was no room left. We’ve refunded the full ${amount} to your card.`,
     event_cancelled: `The event is cancelled, so we’ve refunded ${what}: the full ${amount} is going back to your card.`,
+    duplicate: `We received two payments for the same order. Your tickets stand on the first one, and we’ve refunded the second: the full ${amount} is going back to your card.`,
   }[reason];
   return {
     subject: `Your tickets from ${campaign} were refunded`,
@@ -207,7 +208,7 @@ export const ticketRefundEmail = ({ campaign, firstName, amountCents, reason, ev
   };
 };
 
-const TICKET_REASONS = ['desk', 'sold_out', 'event_cancelled'];
+const TICKET_REASONS = ['desk', 'sold_out', 'event_cancelled', 'duplicate'];
 
 const emailBuyer = async (db, wsId, p, reason, { last }) => {
   const who = (await db.query('select name, first_name, email from persons where id = $1 and workspace_id = $2', [p.person_id, wsId])).rows[0];

@@ -50,10 +50,11 @@ import { prepareCheckout } from '../payments/checkout.js';
 import { tzOf, overWhenLanding } from '../payments/limits.js';
 import { seesMoney } from '../calendar/content.js';
 import { ticketMoney, seatPrice, seatFmv, contributionPer, dollars } from './sums.js';
-import { canSell } from './capacity.js';
-import { issueOrder, gatheringOf } from './issue.js';
+import { canSell, seatsHeld } from './capacity.js';
+import { issueOrder, gatheringOf, addonRoom } from './issue.js';
+import { claimTable } from './seating.js';
 import { queueTicketEmail } from './email.js';
-import { isOn, mustBePaid } from './switch.js';
+import { isOn, mustBeOn, mustBePaid } from './switch.js';
 import { W } from './words.js';
 
 export { ticketMoney, seatPrice, seatFmv, contributionPer, dollars };
@@ -63,7 +64,7 @@ export const HOLD_JOB = 'gathering.releaseHold';
 export const HOLD_EXTRA_S = 10 * 60;
 // Stripe's page lives 35 minutes (payments/checkout.js CHECKOUT_MINUTES).
 const PAGE_S = 35 * 60;
-export const REFUND_REASONS = ['desk', 'sold_out', 'event_cancelled'];
+export const REFUND_REASONS = ['desk', 'sold_out', 'event_cancelled', 'duplicate'];
 
 const iso = (d) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10));
 const parseJ = (v, d) => { try { return typeof v === 'string' ? JSON.parse(v) : (v ?? d); } catch { return d; } };
@@ -122,19 +123,53 @@ export const claimCheckout = async (tx, ctx, emit, { order, g, personId, declara
 };
 
 // Room for an order's seats that no longer hold any (let go, or their hold
-// ran out), kind by kind, as a new order would need it. desk: no sales
-// window (a payment that already landed).
-const roomFor = async (tx, ws, g, orderId, { desk = false } = {}) => {
+// ran out), as a new order would need it: each kind's own window and
+// quantity, the event's capacity once for all of them together, a free
+// table for each unit of a seated kind (taken here, the places' old table
+// let go), and the order's extras. desk: no sales window (a payment that
+// already landed). Throws 409 "sold out" or "full" in plain words.
+const roomFor = async (tx, ws, g, o, { desk = false } = {}) => {
+  const lapsed = `(t.status = 'released' or (t.status = 'held' and t.held_until <= now()))`;
   const need = (await tx.query(
     `select t.type_id, count(*)::int as n from tickets t
-      where t.order_id = $1 and t.workspace_id = $2
-        and (t.status = 'released' or (t.status = 'held' and t.held_until <= now()))
-      group by t.type_id`, [orderId, ws],
+      where t.order_id = $1 and t.workspace_id = $2 and ${lapsed}
+      group by t.type_id order by t.type_id`, [o.id, ws],
   )).rows;
+  if (!need.length) return;
+  let seats = 0;
+  const kinds = [];
   for (const r of need) {
     const type = (await tx.query('select * from ticket_types where id = $1 and workspace_id = $2', [r.type_id, ws])).rows[0];
     const units = Math.ceil(r.n / Math.max(1, type.seats_per || 1));
-    await canSell(tx, ws, { gathering: g, shift: g, type, units, desk, paid: true });
+    // The kind on its own; the event's capacity below, for every kind at once.
+    await canSell(tx, ws, { gathering: g, shift: { ...g, capacity: null }, type, units, desk, paid: true });
+    seats += r.n;
+    kinds.push(type);
+  }
+  if (g.capacity && (await seatsHeld(tx, ws, g.id)) + seats > g.capacity) throw httpError(409, W.full);
+  // The order's extras, when the order itself no longer counts for them.
+  const live = o.status !== 'released' && !(o.status === 'held' && o.held_until && new Date(o.held_until) <= new Date());
+  if (!live) {
+    const extras = (await tx.query(
+      `select a.*, x.qty from ticket_order_addons x join ticket_addons a on a.id = x.addon_id where x.order_id = $1 and x.workspace_id = $2 and x.qty > 0`, [o.id, ws],
+    )).rows;
+    for (const a of extras) await addonRoom(tx, ws, { ...a, stopped_at: null }, Number(a.qty));
+  }
+  // Its old table may have gone to someone else meanwhile: a free one again.
+  await tx.query(`update tickets t set table_id = null, updated_at = now() where t.order_id = $1 and t.workspace_id = $2 and ${lapsed} and t.table_id is not null`, [o.id, ws]);
+  if (!g.seating) return;
+  const taken = [];
+  for (const type of kinds) {
+    const per = Math.max(1, type.seats_per || 1);
+    if (per <= 1) continue;
+    const ids = (await tx.query(
+      `select t.id from tickets t where t.order_id = $1 and t.workspace_id = $2 and t.type_id = $3 and ${lapsed} order by t.created_at, t.id`, [o.id, ws, type.id],
+    )).rows.map((x) => x.id);
+    for (let i = 0; i < ids.length; i += per) {
+      const tableId = await claimTable(tx, ws, g.id, per, { not: taken });
+      taken.push(tableId);
+      await tx.query('update tickets set table_id = $3, updated_at = now() where workspace_id = $1 and id = any($2::uuid[])', [ws, ids.slice(i, i + per), tableId]);
+    }
   }
 };
 
@@ -145,7 +180,7 @@ export const rehold = async (tx, ctx, say, orderId, expiresAt) => {
   const g = await gatheringOf(tx, ws, o.gathering_id);
   if (!g) throw Object.assign(httpError(409, W.soldOut), { field: 'sold_out' });
   try {
-    await roomFor(tx, ws, g, o.id);
+    await roomFor(tx, ws, g, o);
   } catch (e) {
     if (e.status === 409 || e.status === 400) throw Object.assign(httpError(409, e.message === W.full ? W.soldOut : e.message), { field: 'sold_out' });
     throw e;
@@ -163,7 +198,7 @@ export const rehold = async (tx, ctx, say, orderId, expiresAt) => {
 // → how many seats were let go.
 export const releaseHolds = async (tx, emit, ws, orderId, { why = null, expiredOnly = false } = {}) => {
   const gone = (await tx.query(
-    `update tickets set status = 'released', updated_at = now() where order_id = $1 and workspace_id = $2 and status = 'held'
+    `update tickets set status = 'released', table_id = null, updated_at = now() where order_id = $1 and workspace_id = $2 and status = 'held'
         ${expiredOnly ? 'and held_until <= now()' : ''} returning id`, [orderId, ws],
   )).rows;
   if (!gone.length) return 0;
@@ -215,7 +250,15 @@ export const unbookTickets = async (tx, emit, ws, orderId, to = 'refunded') => {
 export const landTicket = async (tx, emit, ws, co, { amount, paidAt, refs }, { insertPayment, giftFor, donorOf, REFUND_JOB }) => {
   const date = campaignDay(paidAt, tzOf(ws));
   const o = co.order_id ? (await tx.query('select * from ticket_orders where id = $1 and workspace_id = $2 for update', [co.order_id, ws.id])).rows[0] : null;
-  if (o && ['paid', 'refunded', 'over_limit'].includes(o.status) && o.payment_id) return { already: true };
+  // Already paid: the same checkout again lands once. Another checkout for
+  // the same order paid too (two claims at once): that second payment is
+  // kept and refunded, the order as it is.
+  let twice = false;
+  if (o && ['paid', 'refunded', 'over_limit', 'partly_refunded', 'cancelled'].includes(o.status) && o.payment_id) {
+    const first = (await tx.query('select checkout_id from stripe_payments where id = $1 and workspace_id = $2', [o.payment_id, ws.id])).rows[0];
+    if (!first || !first.checkout_id || first.checkout_id === co.id) return { already: true };
+    twice = true;
+  }
   const donor = await donorOf(tx, ws.id, co.person_id);
   const slate = co.slate || DEFAULT_SLATE;
   const g = o ? await gatheringOf(tx, ws.id, o.gathering_id) : null;
@@ -233,14 +276,17 @@ export const landTicket = async (tx, emit, ws, co, { amount, paidAt, refs }, { i
   };
 
   // Seats to issue: still held, or — paid late — taken again if there's room.
-  let seatsOk = Boolean(o && g && ['held', 'released'].includes(o.status) && !g.cancelled_at);
+  let seatsOk = !twice && Boolean(o && g && ['held', 'released'].includes(o.status) && !g.cancelled_at);
   if (seatsOk) {
-    try { await roomFor(tx, ws.id, g, o.id, { desk: true }); } catch (e) {
+    try { await roomFor(tx, ws.id, g, o, { desk: true }); } catch (e) {
       if (e.status !== 409 && e.status !== 400) throw e;
       seatsOk = false;
     }
   }
-  if (!seatsOk) {
+  if (twice) {
+    // The order stands on its first payment; this one goes back.
+    await refundAll('duplicate', 'paid twice for one order: refunding this payment');
+  } else if (!seatsOk) {
     await refundAll(g?.cancelled_at ? 'event_cancelled' : 'sold_out', 'paid after its tickets were let go: refunding');
     if (o) {
       await releaseHolds(tx, emit, ws.id, o.id, { why: 'paid too late' });
@@ -270,9 +316,13 @@ export const landTicket = async (tx, emit, ws, co, { amount, paidAt, refs }, { i
       out.said = 'over_limit';
       issue = false;
       await enqueueJob(tx, { workspaceId: ws.id, kind: REFUND_JOB, payload: { payment_id: out.paymentId }, key: `${REFUND_JOB}:${out.paymentId}` });
-      await tx.query(`update tickets set status = 'released', held_until = null, updated_at = now() where order_id = $1 and workspace_id = $2 and status in ('held', 'released')`, [o.id, ws.id]);
+      const let_go = (await tx.query(
+        `update tickets set status = 'released', held_until = null, table_id = null, updated_at = now() where order_id = $1 and workspace_id = $2 and status in ('held', 'released') returning id`,
+        [o.id, ws.id],
+      )).rows.length;
       await tx.query(`update ticket_orders set status = 'over_limit', flag = 'over_limit', payment_id = $3, updated_at = now() where id = $1 and workspace_id = $2`, [o.id, ws.id, out.paymentId]);
-      emit('ticket_order', o.id, 'update', { status: 'over_limit', payment_id: out.paymentId });
+      // released: the waiting list hears of the places freed (waitlist.js).
+      emit('ticket_order', o.id, 'update', { status: 'over_limit', payment_id: out.paymentId, ...(let_go ? { released: let_go } : {}) });
     } else {
       out.paymentId = await insertPayment(tx, ws, { ...base, status: 'paid' });
       out.status = 'paid';
@@ -303,7 +353,7 @@ export const landTicket = async (tx, emit, ws, co, { amount, paidAt, refs }, { i
   }
   emit('payment', out.paymentId, 'create', {
     checkout_id: co.id, person_id: base.person_id, gift_id: out.giftId, kind: 'ticket', cadence: 'once', slate, order_id: o?.id || null,
-    amount_cents: amount, contribution_cents: base.contribution_cents, paid_on: date, status: out.status === 'sold_out' || out.status === 'event_cancelled' ? 'paid' : out.status,
+    amount_cents: amount, contribution_cents: base.contribution_cents, paid_on: date, status: ['sold_out', 'event_cancelled', 'duplicate'].includes(out.status) ? 'paid' : out.status,
     ...(out.status === 'over_limit' ? { reason: 'over this year’s contribution limit: refunding' } : {}),
     ...(out.refund && out.status !== 'over_limit' ? { refund_reason: out.status } : {}),
     stripe: { session_id: refs.session_id || null, payment_intent: refs.payment_intent || null },
@@ -317,12 +367,20 @@ export const landTicket = async (tx, emit, ws, co, { amount, paidAt, refs }, { i
 export const askRefund = async (tx, emit, ws, paymentId, reason) => {
   const p = (await tx.query('select * from stripe_payments where id = $1 and workspace_id = $2 for update', [paymentId, ws])).rows[0];
   if (!p) return null;
-  if (p.refund_reason || p.status === 'over_limit') return 'already';
-  if (!['paid', 'partly_refunded', 'no_donor'].includes(p.status)) return null;
-  await tx.query('update stripe_payments set refund_reason = $3, acknowledged_at = null, updated_at = now() where id = $1 and workspace_id = $2', [p.id, ws, reason]);
+  // A ticket refund Stripe said no to for good may be asked for again: the
+  // payment back to what it was, and the job queued under a new key.
+  const again = p.status === 'refund_failed' && p.refund_reason && !p.over_limit;
+  if (!again && (p.refund_reason || p.status === 'over_limit')) return 'already';
+  if (!again && !['paid', 'partly_refunded', 'no_donor'].includes(p.status)) return null;
+  const status = again ? (Number(p.refunded_cents) > 0 ? 'partly_refunded' : 'paid') : p.status;
+  await tx.query(
+    `update stripe_payments set refund_reason = $3, status = $4, refund_error = null, acknowledged_at = null, updated_at = now() where id = $1 and workspace_id = $2`,
+    [p.id, ws, reason, status],
+  );
   const { REFUND_JOB } = await import('../payments/apply.js');
-  await enqueueJob(tx, { workspaceId: ws, kind: REFUND_JOB, payload: { payment_id: p.id }, key: `${REFUND_JOB}:${p.id}:${reason}` });
-  emit('payment', p.id, 'update', { refund_reason: reason });
+  const key = `${REFUND_JOB}:${p.id}:${reason}${again ? `:again:${Date.now()}` : ''}`;
+  await enqueueJob(tx, { workspaceId: ws, kind: REFUND_JOB, payload: { payment_id: p.id }, key });
+  emit('payment', p.id, 'update', { refund_reason: reason, ...(again ? { status, again: true } : {}) });
   return 'asked';
 };
 
@@ -371,7 +429,9 @@ export const paidActions = {
     input: z.object({ order_id: z.uuid() }),
     handler: async (tx, ctx, input, emit) => {
       const ws = ctx.workspaceId;
-      await mustBePaid(tx, ws);
+      // Events on is enough: the paid switch gates new sales, never a
+      // refund of money already taken.
+      await mustBeOn(tx, ws);
       mustSeeMoney(ctx);
       const o = (await tx.query('select * from ticket_orders where id = $1 and workspace_id = $2 for update', [input.order_id, ws])).rows[0];
       if (!o) throw httpError(404, 'order not found');
@@ -456,12 +516,16 @@ export const paidActions = {
 // The money panel and contributions.csv (api.js): every paid order, as the
 // financial agent needs it. Date, buyer, address, email, tickets, price,
 // fair value, contribution, gift, receipt number, payment status, method,
-// when the declaration was made.
+// when the declaration was made. gift_cents is the contribution actually
+// logged (none when the amount differed or no donor was matched);
+// collected_cents what Stripe took for a card order.
 export const contributionRows = async (q, ws, gatheringId) => (await q.query(
   `select o.id, o.created_at, o.paid_on, o.status, o.method, o.total_cents, o.fmv_cents, o.contribution_cents, o.gift_id, o.flag,
           p.name as buyer, p.email, p.address, p.city, p.postal,
           (select count(*)::int from tickets t where t.order_id = o.id) as tickets,
           sp.status as payment_status, sp.paid_on as card_paid_on, sp.refunded_cents, sp.refund_reason, sp.over_limit,
+          sp.amount_cents as collected_cents,
+          (select gf.amount_cents from gifts gf where gf.id = o.gift_id and gf.workspace_id = o.workspace_id and gf.deleted_at is null) as gift_cents,
           co.declaration->>'at' as declared_at,
           (select r.series || '-' || lpad(r.seq::text, 4, '0') from receipts r where r.workspace_id = o.workspace_id and r.gift_id = o.gift_id limit 1) as receipt
      from ticket_orders o

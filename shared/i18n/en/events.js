@@ -437,4 +437,8 @@ export default {
   'events.money.flag.disputed': 'Disputed with the card company',
   'events.money.flag.dispute-lost': 'Dispute lost',
   'events.money.flag.partly-refunded': 'Partly refunded in Stripe',
+  'events.money.flag.no-donor': 'No one on file matched the payment: no contribution logged',
+  'events.money.flag.over-limit': 'Over this year’s limit: refunded',
+  'events.money.flag.refund-failed': 'The refund didn’t go through',
+  'events.money.refundAgain': 'Try the refund again',
 };

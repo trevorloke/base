@@ -336,7 +336,9 @@ export const actions = {
       for (const t of gone) emit('ticket', t.id, 'update', { status: 'cancelled', event_cancelled: true });
       // Paid orders (Part C): "Refund everyone" refunds each one (the job
       // calls Stripe after this write); "Don't refund" leaves them to the desk.
-      const refunding = input.refund === 'all' && (await isPaidOn(tx, ws))
+      // Whatever the paid switch says now: it gates new sales, never giving
+      // back money already taken.
+      const refunding = input.refund === 'all'
         ? await refundEveryone(tx, emit, (await tx.query('select id, name, jurisdiction, settings from workspaces where id = $1', [ws])).rows[0], g.id) : 0;
       emit('gathering', g.id, 'update', { cancelled: true, refund: input.refund, ...(refunding ? { refunding } : {}), ...(input.note ? { note: true } : {}) });
       const told = gone.length
