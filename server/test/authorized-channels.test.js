@@ -177,7 +177,7 @@ const SEND_SITES = {
   'server/ext/learn/public.js': 1, // site-plain-public
   'server/ext/letters/actions.js': 1,
   'server/ext/passwords/reset.js': 1,
-  'server/ext/payments/refunds.js': 1,
+  'server/ext/payments/refunds.js': 2, // the over-limit email; a ticket refund's (Part C)
   'server/ext/receipts/core.js': 2,
   'server/ext/receipts/engine.js': 1,
   'server/ext/receipts/public.js': 1,
