@@ -46,6 +46,7 @@ import { onSampleEnv, envName } from './envname.js';
 import { SIGNUP_LOCK } from './setup.js';
 import { keepSampleNumbers } from '../ext/insights/sample.js';
 import { today as campaignToday } from '../ext/insights/count.js';
+import { cacheClear } from '../ext/site/cache.js';
 import { AREAS, FIRST_NAMES, SURNAMES, TAGS, SHIFTS, SEGMENTS, HOUSE_FIRST, HOUSE_LAST, OPPONENTS, EVENTS } from './samplecast.js';
 
 export const sampleWanted = () => onSampleEnv() && String(setting('BASE_SAMPLE') || '').trim().toLowerCase() === 'vancouver';
@@ -61,7 +62,7 @@ const resetWord = () => (sampleWanted() ? String(setting('BASE_SAMPLE_RESET') ||
 // again by itself). The first sample, before this
 // number, counts as 0. The next release that starts on staging drops the
 // old sample and makes this one, once (G1 to G6 above).
-export const SAMPLE_VERSION = 5;
+export const SAMPLE_VERSION = 4;
 // A make still under way after this long has died (the process stopped).
 const MAKING_MINUTES = 10;
 
@@ -318,7 +319,8 @@ const makeSample = async (app, log, n, email) => {
   const made = await fillCampaign(app, jar.cookie, sampleDataset(n), log, { headers: own });
   // Website numbers (ext/insights): on for the sample only, with made-up
   // numbers for the last 90 days (insights/sample.js), kept up every hour
-  // with its shifts (rollSampleShifts).
+  // with its shifts (rollSampleShifts). A sample made before Website
+  // numbers is not made again for them: rollSampleShifts turns them on.
   const on = await callWith(app, own, jar)('/api/actions/workspace.insights', { on: true });
   if (!on.ok) log(`sample: workspace.insights → ${on.status} ${JSON.stringify(on.json)?.slice(0, 200)}`);
   else await sampleNumbers(log);
@@ -486,7 +488,17 @@ export const rollSampleShifts = async (log = console.log) => {
     } catch (e) { log(`sample: moving the shift “${title}” forward failed: ${e.message}`); }
   }
   if (out.moved || out.made) log(`sample: shifts kept ahead ${JSON.stringify(out)}`);
-  if (settings?.insights === true) await sampleNumbers(log, ws);
+  // Website numbers: a sample made before them has them turned on here,
+  // an update of the workspace's settings (workspace.insights), never by
+  // making the sample again.
+  if (settings?.insights !== true) {
+    try {
+      await write('workspace.insights', { on: true });
+      cacheClear(ws.id);
+      log('sample: website numbers turned on');
+    } catch (e) { log(`sample: turning website numbers on failed: ${e.message}`); }
+  }
+  await sampleNumbers(log);
   return out;
 };
 
