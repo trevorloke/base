@@ -158,7 +158,13 @@ api.get('/gatherings/:id', async (c) => {
   const waiting = Number((await db.query(`select count(*)::int as n from ticket_waitlist where workspace_id = $1 and gathering_id = $2 and status in ('waiting', 'offered')`, [ws, id])).rows[0].n);
   const h = await hostOf(db, ws, id);
   const host = h ? { person_id: h.person_id, name: h.name, has_email: Boolean(h.email), has_link: h.has_link } : null;
-  return c.json({ gathering: { ...outOf(g), ...counts, page, waiting }, types, crew, nearby, promos, addons, host });
+  // Paid orders still holding money, only for someone who sees money: the
+  // cancel step asks whether to refund them.
+  const ctx = c.get('ctx');
+  const paidOrders = seesMoney(ctx.role, ctx.perms)
+    ? Number((await db.query(`select count(*)::int as n from ticket_orders where workspace_id = $1 and gathering_id = $2 and status in ('paid', 'partly_refunded')`, [ws, id])).rows[0].n)
+    : null;
+  return c.json({ gathering: { ...outOf(g), ...counts, page, waiting, ...(paidOrders != null ? { paid_orders: paidOrders } : {}) }, types, crew, nearby, promos, addons, host });
 });
 
 // Each seat: the name the door shows — the attendee's as typed, the person

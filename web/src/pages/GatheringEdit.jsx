@@ -349,9 +349,16 @@ function Ending({ g, me, onDone }) {
   const [error, setError] = useState(null);
   const [said, setSaid] = useState(null);
   if (!isManager(me)) return <p className="ops-meta">{t('events.one.managersOnly')}</p>;
-  const cancel = async () => {
+  // Paid orders (only someone who sees money is told how many): cancelling
+  // asks whether to give the money back now, or keep it for the desk to sort.
+  const paidOrders = seesMoney(me) ? Number(g.paid_orders) || 0 : 0;
+  const cancel = async (refund = 'none') => {
     setBusy(true); setError(null);
-    try { const r = await action('gathering.cancel', { id: g.id, note: note.trim() || null }); setSaid(t('events.one.cancelDone', { n: r.told || 0 })); setAsk(null); await onDone(); } catch (err) { setError(saidOf(err)); } finally { setBusy(false); }
+    try {
+      const r = await action('gathering.cancel', { id: g.id, note: note.trim() || null, refund });
+      setSaid([t('events.one.cancelDone', { n: r.told || 0 }), r.refunding > 0 ? t('events.one.cancelRefunding', { n: r.refunding }) : null].filter(Boolean).join(' '));
+      setAsk(null); await onDone();
+    } catch (err) { setError(saidOf(err)); } finally { setBusy(false); }
   };
   const remove = async () => {
     setBusy(true); setError(null);
@@ -367,7 +374,14 @@ function Ending({ g, me, onDone }) {
         <div className="ops-confirm" role="group" aria-label={t('events.one.cancelAsk')}>
           <div className="field"><label htmlFor="ev-cn">{t('events.one.cancelNote')}</label><textarea id="ev-cn" className="input" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></div>
           <span>{t('events.one.cancelAsk')}</span>
-          <button type="button" className="btn ops-tap ops-danger" disabled={busy} onClick={cancel}>{t('events.one.cancelYes')}</button>
+          {paidOrders > 0 ? (
+            <>
+              <span>{t('events.one.cancelPaid', { n: paidOrders })}</span>
+              <button type="button" className="btn ops-tap ops-danger" disabled={busy} onClick={() => cancel('all')} data-testid="event-cancel-refund">{t('events.one.cancelRefund')}</button>
+              <button type="button" className="btn ops-tap" disabled={busy} onClick={() => cancel('none')} aria-describedby="ev-cn-keep" data-testid="event-cancel-keep">{t('events.one.cancelKeep')}</button>
+              <span id="ev-cn-keep" className="muted ev-hint">{t('events.one.cancelKeepHint')}</span>
+            </>
+          ) : <button type="button" className="btn ops-tap ops-danger" disabled={busy} onClick={() => cancel('none')}>{t('events.one.cancelYes')}</button>}
           <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsk(null)}>{t('events.one.no')}</button>
         </div>
       )}

@@ -419,3 +419,19 @@ test('a payment recorded by the desk can email the buyer their places', async ()
   const m = ok(await treasurer.get(`/api/gatherings/${g.id}/money`));
   assert.equal(m.orders.find((o) => o.id === r.order_id).has_email, true);
 });
+
+test('the cancel step knows how many paid orders hold money: only someone who sees money is told', async () => {
+  const g = ok(await mgr.action('gathering.create', {
+    title: 'Paid supper', type: 'gala', slug: 'paid-supper', starts_at: soon(24 * 3), ends_at: soon(24 * 3 + 3), capacity: 40,
+  })).gathering;
+  const kind = ok(await treasurer.action('ticket.type.save', { gathering_id: g.id, name: 'Supper', price_cents: 4000, fmv_cents: 1500, fmv_note: 'Caterer' })).type;
+  assert.equal(ok(await mgr.get(`/api/gatherings/${g.id}`)).gathering.paid_orders, 0);
+  const p = await mgr.createPerson('Pat Payer', { email: 'pat.payer@example.org' });
+  ok(await treasurer.action('ticket.order.record', { gathering_id: g.id, person_id: p.id, lines: [{ type_id: kind.id, units: 2 }], method: 'cheque', paid_on: today }));
+  assert.equal(ok(await mgr.get(`/api/gatherings/${g.id}`)).gathering.paid_orders, 1);
+  assert.equal(ok(await treasurer.get(`/api/gatherings/${g.id}`)).gathering.paid_orders, 1);
+  const sol = await member(mgr, 'staff', 'Sol Example');
+  ok(await mgr.action('permission.member.set', { user_id: sol.id, grant: [], deny: ['money'] }));
+  const staff = sol.client;
+  assert.ok(!('paid_orders' in ok(await staff.get(`/api/gatherings/${g.id}`)).gathering), 'no money count without money');
+});

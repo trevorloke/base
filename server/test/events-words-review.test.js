@@ -66,3 +66,18 @@ test('Add a guest and Record a payment: the send tick only for someone with an e
   assert.match(money, /e\?\.body\?\.not_sent \? notSentWord\(e\.body\.not_sent\)/);
   for (const f of [guests, money]) assert.match(f, /\{warn && <p className="error" role="alert" data-testid="ev-not-sent">\{warn\}<\/p>\}/);
 });
+
+test('cancelling an event with paid orders asks: Refund everyone (refund all) or Keep the money for now', () => {
+  assert.equal(t('events.one.cancelRefund'), 'Refund everyone');
+  assert.equal(t('events.one.cancelKeep'), 'Keep the money for now');
+  assert.equal(t('events.one.cancelPaid', { n: 1 }), '1 order was paid for. Give the money back?');
+  assert.equal(t('events.one.cancelPaid', { n: 3 }), '3 orders were paid for. Give the money back?');
+  assert.equal(t('events.one.cancelRefunding', { n: 2 }), '2 refunds are on their way.');
+  const edit = src('web/src/pages/GatheringEdit.jsx');
+  const end = edit.slice(edit.indexOf('function Ending('), edit.indexOf('export default function GatheringEdit'));
+  assert.match(end, /const paidOrders = seesMoney\(me\) \? Number\(g\.paid_orders\) \|\| 0 : 0;/);
+  assert.match(end, /action\('gathering\.cancel', \{ id: g\.id, note: note\.trim\(\) \|\| null, refund \}\)/);
+  assert.match(end, /onClick=\{\(\) => cancel\('all'\)\} data-testid="event-cancel-refund">\{t\('events\.one\.cancelRefund'\)\}/);
+  assert.match(end, /onClick=\{\(\) => cancel\('none'\)\}[^>]*data-testid="event-cancel-keep">\{t\('events\.one\.cancelKeep'\)\}/);
+  assert.match(end, /paidOrders > 0 \? \(/);
+});
