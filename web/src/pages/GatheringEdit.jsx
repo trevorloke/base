@@ -8,6 +8,8 @@
 //   Guests    pages/GatheringAttendees.jsx
 //   Money     pages/GatheringMoney.jsx (/gatherings/:id/money): for those
 //             who see money, once paid tickets are on or an order is paid
+//   Seating, Dashboard, the printouts and the gala cards on Details:
+//             pages/GatheringGala.jsx (Part D)
 //
 // Time, place and room stay on the event's shift, edited on its page. A
 // change of time or place there offers to tell everyone going (Shifts.jsx).
@@ -24,6 +26,7 @@ import { stampText, whenText, zoneOf } from '../components/shiftTime.js';
 import { KINDS, eventsOn, goingWords, isManager, kindWord, t } from '../events-words.js';
 import GatheringAttendees from './GatheringAttendees.jsx';
 import GatheringMoney from './GatheringMoney.jsx';
+import { Codes, Dashboard, Extras, FollowUp, GalaOptions, Host, PrintSheet, Seating, Waiting } from './GatheringGala.jsx';
 import './shifts.css';
 import './gatherings.css';
 
@@ -148,6 +151,7 @@ function TypeRow({ g, y, tz, me, paid = false, rsvp = false, onDone, onClose = n
     price: dollarsIn(x?.price_cents || 0), fmv: dollarsIn(x?.fmv_cents), fmvNote: x?.fmv_note || '',
     name: x?.name || '', quantity: x?.quantity == null ? '' : String(x.quantity), seats_per: String(x?.seats_per || 1),
     from: toInput(x?.sales_start_at, tz), until: toInput(x?.sales_end_at, tz), max: String(x?.max_per_order || 10),
+    member: dollarsIn(x?.member_price_cents),
   });
   const [f, setF] = useState(() => pick(y));
   const [busy, setBusy] = useState(false);
@@ -162,6 +166,7 @@ function TypeRow({ g, y, tz, me, paid = false, rsvp = false, onDone, onClose = n
         gathering_id: g.id, ...(y ? { id: y.id } : {}), name: f.name.trim(),
         ...(paid ? { price_cents: dollarsToCents(f.price || '0') ?? 0 } : {}),
         ...(paid && money ? { fmv_cents: f.fmv === '' ? null : dollarsToCents(f.fmv), fmv_note: f.fmvNote.trim() || null } : {}),
+        ...(paid && priced ? { member_price_cents: f.member === '' ? null : dollarsToCents(f.member) } : {}),
         quantity: f.quantity === '' ? null : Number(f.quantity), seats_per: Number(f.seats_per) || 1,
         sales_start_at: f.from ? fromInput(f.from, tz) : null, sales_end_at: f.until ? fromInput(f.until, tz) : null,
         max_per_order: Number(f.max) || 10,
@@ -216,6 +221,13 @@ function TypeRow({ g, y, tz, me, paid = false, rsvp = false, onDone, onClose = n
                 <p id={`ty-v-h-${idp}`} className="muted ev-hint">{t('events.paid.fmvHint')}</p>
               </div>
             ) : <p className="muted ev-hint">{t('events.paid.fmvMoneyOnly')}</p>}
+          </div>
+        )}
+        {priced && paid && (
+          <div className="field">
+            <label htmlFor={`ty-mp-${idp}`}>{t('events.memberPrice')}</label>
+            <input id={`ty-mp-${idp}`} className="input" inputMode="decimal" value={f.member} onChange={set('member')} aria-describedby={`ty-mp-h-${idp}`} />
+            <p id={`ty-mp-h-${idp}`} className="muted ev-hint">{t('events.memberPriceHint')}</p>
           </div>
         )}
         {priced && paid && money && (
@@ -404,14 +416,25 @@ export default function GatheringEdit({ view = 'details' }) {
               <nav className="ev-tabs" aria-label={g.title}>
                 <NavLink end to={`/gatherings/${g.id}`}>{t('events.one.tabDetails')}</NavLink>
                 <NavLink to={`/gatherings/${g.id}/attendees`}>{t('events.one.tabGuests')}</NavLink>
+                {g.seating && <NavLink to={`/gatherings/${g.id}/seating`} data-testid="event-seating-tab">{t('events.one.tabSeating')}</NavLink>}
+                <NavLink to={`/gatherings/${g.id}/dashboard`} data-testid="event-dash-tab">{t('events.one.tabDashboard')}</NavLink>
                 {showMoney && <NavLink to={`/gatherings/${g.id}/money`} data-testid="event-money-tab">{t('events.money.tab')}</NavLink>}
               </nav>
               {view === 'attendees' ? <GatheringAttendees g={g} types={d.types} me={me} tz={tz} onDone={refresh} />
+                : view === 'seating' ? <Seating g={g} />
+                : view.startsWith('print-') ? <PrintSheet g={g} kind={view.slice(6)} tz={tz} />
+                : view === 'dashboard' ? <Dashboard g={g} me={me} tz={tz} />
                 : view === 'money' && showMoney ? <GatheringMoney g={g} types={d.types} me={me} paid={paid} onDone={refresh} /> : (
                 <>
                   <Website g={g} onDone={refresh} />
                   <Settings key={g.id} g={g} me={me} paid={paid} onDone={refresh} />
+                  <GalaOptions key={`gala-${g.id}`} g={g} onDone={refresh} />
                   <Types g={g} types={d.types} tz={tz} me={me} paid={paid} onDone={refresh} />
+                  <Extras g={g} addons={d.addons} paid={paid} me={me} onDone={refresh} />
+                  {(paid || (d.promos || []).length > 0) && <Codes g={g} promos={d.promos} onDone={refresh} />}
+                  {(g.waitlist || Number(g.waiting) > 0) && <Waiting g={g} tz={tz} onDone={refresh} />}
+                  {g.type === 'house_party' && <Host g={g} host={d.host} onDone={refresh} />}
+                  {!g.cancelled_at && <FollowUp g={g} tz={tz} onDone={refresh} />}
                   {!g.cancelled_at && Number(g.issued) > 0 && <TellEveryone g={g} />}
                   <Crew g={g} crew={d.crew} nearby={d.nearby} tz={tz} onDone={refresh} />
                   <Ending g={g} me={me} onDone={refresh} />

@@ -190,7 +190,7 @@ export default function Door() {
     const label = r.name || who || '';
     if (r.conflict) return { tone: 'bad', text: t('events.door.conflict'), more: t('events.door.conflictHint', { status: statusWord(r.conflict) }) };
     if (r.already) return { tone: 'warn', text: label ? t('events.door.alreadyName', { name: label, time: clock(r.at, tz) }) : t('events.door.already', { time: clock(r.at, tz) }) };
-    return { tone: 'ok', text: label ? t('events.door.in', { name: label }) : t('events.door.inNoName') };
+    return { tone: 'ok', text: label ? t('events.door.in', { name: label }) : t('events.door.inNoName'), ...(r.table ? { more: t('events.door.atTable', { table: r.table }) } : {}) };
   };
 
   // One check-in: the row from the kept copy when the phone knows it, else
@@ -223,7 +223,7 @@ export default function Door() {
       const r = await queueAction('ticket.checkin', input, { who: label });
       if (r.queued) {
         if (row) setMine((m) => ({ ...m, [row.id]: { at, cid } }));
-        setSaid({ tone: 'ok', text: label ? t('events.door.in', { name: label }) : t('events.door.inNoName'), more: t('events.door.saved'), undo: cid });
+        setSaid({ tone: 'ok', text: label ? t('events.door.in', { name: label }) : t('events.door.inNoName'), more: row?.tb ? `${t('events.door.atTable', { table: row.tb })} · ${t('events.door.saved')}` : t('events.door.saved'), undo: cid });
       } else {
         const res = r.result || {};
         const tid = res.ticket_id || row?.id;
@@ -316,7 +316,7 @@ export default function Door() {
                   const st = kept ? stateOf(kept) : r.st;
                   return (
                     <li key={r.id} data-testid="door-found-row">
-                      <span className="door-found__name">{r.name}{r.g && <span className="muted"> · {t('events.door.guest')}</span>}{r.note && <span className="muted"> · {t('events.door.hasNote')}</span>}</span>
+                      <span className="door-found__name">{r.name}{r.g && <span className="muted"> · {t('events.door.guest')}</span>}{r.note && <span className="muted"> · {t('events.door.hasNote')}</span>}{(r.table || kept?.tb) && <span className="muted"> · {r.table || kept.tb}</span>}</span>
                       {st === 'checked_in'
                         ? <span className="chip">{t('events.door.isIn')}</span>
                         : <button type="button" className="btn ops-tap ops-solid" disabled={busy} onClick={() => checkIn({ row: kept || { id: r.id, st: r.st, n: r.name }, who: r.name })}>{CONFLICT.includes(st) ? statusWord(st) : t('events.door.checkIn')}</button>}

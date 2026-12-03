@@ -370,6 +370,11 @@ export default function App({ mode = 'field' }) {
           <Route path="/gatherings/:id" element={<GatheringEdit />} />
           <Route path="/gatherings/:id/attendees" element={<GatheringEdit view="attendees" />} />
           <Route path="/gatherings/:id/money" element={<GatheringEdit view="money" />} />
+          <Route path="/gatherings/:id/seating" element={<GatheringEdit view="seating" />} />
+          <Route path="/gatherings/:id/dashboard" element={<GatheringEdit view="dashboard" />} />
+          <Route path="/gatherings/:id/print/tables" element={<GatheringEdit view="print-tables" />} />
+          <Route path="/gatherings/:id/print/cards" element={<GatheringEdit view="print-cards" />} />
+          <Route path="/gatherings/:id/print/badges" element={<GatheringEdit view="print-badges" />} />
           <Route path="/media/contacts" element={<Media />} />
           <Route path="/media/templates" element={<Media />} />
           <Route path="/media/releases/:id" element={<Media />} />
