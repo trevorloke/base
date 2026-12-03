@@ -178,16 +178,18 @@ const notPaidFor = async (q, ws, orderId) => {
 const guestInput = z.object({ name: words(200).nullish(), email: z.string().trim().email().max(320).nullish(), phone: words(40).nullish(), needs: words(300).nullish() });
 
 // A desk-made order's places by email, in the same write (the tick on "Add a
-// guest", "Record a payment"): false when there's no email to send to.
+// guest", "Record a payment"): { emailed, not_sent } — not_sent says why it
+// didn't go ('no_email': no email on file; 'no_site_address': the website has
+// no address for the links yet), so the desk is told, never left thinking it went.
 export const sendPlaces = async (tx, ws, orderId, emit) => {
   try {
     await queueDeskTicketEmail(tx, ws, orderId);
   } catch (e) {
-    if (e.status === 409) return false;
+    if (e.status === 409) return { emailed: false, not_sent: e.why || 'no_email' };
     throw e;
   }
   emit('ticket_order', orderId, 'update', { send: true });
-  return true;
+  return { emailed: true, not_sent: null };
 };
 
 export const actions = {
@@ -553,8 +555,8 @@ export const actions = {
         gathering: g, type, units: input.units, buyer: input.person_id || null, attendees, needs: input.needs,
         source: 'desk', clientKey: input.client_key || null, desk: true,
       });
-      const emailed = input.send_places && input.person_id ? await sendPlaces(tx, ws, made.order_id, emit) : false;
-      return { order_id: made.order_id, tickets: made.tickets.map((t) => ({ id: t.id, short_code: t.short_code })), emailed };
+      const sent = input.send_places && input.person_id ? await sendPlaces(tx, ws, made.order_id, emit) : null;
+      return { order_id: made.order_id, tickets: made.tickets.map((t) => ({ id: t.id, short_code: t.short_code })), emailed: Boolean(sent?.emailed), ...(sent && !sent.emailed ? { not_sent: sent.not_sent } : {}) };
     },
   },
 
@@ -647,7 +649,7 @@ export const actions = {
       )).rows[0];
       if (!o) throw httpError(404, 'order not found');
       await live(tx, ctx, o.gathering_id);
-      if (!o.email) throw httpError(409, W.noEmail);
+      if (!o.email) throw Object.assign(httpError(409, W.noEmail), { extra: { not_sent: 'no_email' } });
       await queueDeskTicketEmail(tx, ws, o.id);
       emit('ticket_order', o.id, 'update', { send: true });
       return { order_id: o.id, queued: true };

@@ -510,12 +510,12 @@ export const paidActions = {
       }
       if (!g.slate) await tx.query('update gatherings set slate = $3 where id = $1 and workspace_id = $2 and slate is null', [g.id, ws, DEFAULT_SLATE]);
       // "Email them their places": the buyer's QR codes and order page, as a card buyer gets.
-      let emailed = false;
+      let sent = null;
       if (input.send_places) {
         const { sendPlaces } = await import('./actions.js');
-        emailed = await sendPlaces(tx, ws, made.order_id, emit);
+        sent = await sendPlaces(tx, ws, made.order_id, emit);
       }
-      return { order_id: made.order_id, gift_id: giftId, total_cents: made.total_cents, contribution_cents: made.contribution_cents, tickets: made.tickets.length, emailed };
+      return { order_id: made.order_id, gift_id: giftId, total_cents: made.total_cents, contribution_cents: made.contribution_cents, tickets: made.tickets.length, emailed: Boolean(sent?.emailed), ...(sent && !sent.emailed ? { not_sent: sent.not_sent } : {}) };
     },
   },
 };

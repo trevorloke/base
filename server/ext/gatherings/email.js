@@ -55,14 +55,14 @@ export const queueDeskTicketEmail = async (tx, ws, orderId) => {
       where o.id = $1 and o.workspace_id = $2`, [orderId, ws],
   )).rows[0];
   if (!o) throw Object.assign(new Error('order not found'), { status: 404 });
-  if (!o.email) throw Object.assign(new Error(W.noEmail), { status: 409 });
+  if (!o.email) throw Object.assign(new Error(W.noEmail), { status: 409, why: 'no_email', extra: { not_sent: 'no_email' } });
   const { mainAddress, readSettings } = await import('../site/store.js');
   const had = (await tx.query(
     `select payload->>'base' as base from jobs where workspace_id = $1 and kind = $3 and payload->>'order_id' = $2
       order by created_at desc limit 1`, [ws, o.id, EMAIL_JOB],
   )).rows[0]?.base;
   const base = had || mainAddress(await readSettings(tx, ws));
-  if (!base) throw Object.assign(new Error(W.noSiteAddress), { status: 409 });
+  if (!base) throw Object.assign(new Error(W.noSiteAddress), { status: 409, why: 'no_site_address', extra: { not_sent: 'no_site_address' } });
   return queueTicketEmail(tx, ws, o.id, { base });
 };
 

@@ -47,3 +47,22 @@ test('one walk-in, two walk-ins', () => {
   assert.equal(t('events.door.walkinsIn', { n: 1 }), 'including 1 walk-in');
   assert.equal(t('events.door.walkinsIn', { n: 2 }), 'including 2 walk-ins');
 });
+
+test('Add a guest and Record a payment: the send tick only for someone with an email; a send that didn’t go is said, with why', () => {
+  assert.match(t('events.guests.notSent.no-email'), /weren’t emailed: they have no email on file/);
+  assert.match(t('events.guests.notSent.no-site-address'), /weren’t emailed: the website has no address yet/);
+  assert.equal(t('events.guests.sendNeedsEmail'), 'They have no email on file, so their places can’t be emailed.');
+  const guests = src('web/src/pages/GatheringAttendees.jsx');
+  assert.match(guests, /const canSend = Boolean\(person\?\.email\);/);
+  assert.match(guests, /\{person && \(canSend \? \(/);
+  assert.match(guests, /\.\.\.\(canSend && sendIt \? \{ send_places: true \} : \{\}\)/);
+  assert.match(guests, /if \(r\?\.not_sent\) setWarn\(notSentWord\(r\.not_sent\)\);/);
+  assert.match(guests, /err\?\.body\?\.not_sent \? notSentWord\(err\.body\.not_sent\)/, 'Send their places says why it didn’t go');
+  const money = src('web/src/pages/GatheringMoney.jsx');
+  assert.match(money, /const canSend = Boolean\(who\?\.email\);/);
+  assert.match(money, /\{who && \(canSend \? \(/);
+  assert.match(money, /\.\.\.\(canSend && sendIt \? \{ send_places: true \} : \{\}\)/);
+  assert.match(money, /if \(r\.not_sent\) setWarn\(notSentWord\(r\.not_sent\)\);/);
+  assert.match(money, /e\?\.body\?\.not_sent \? notSentWord\(e\.body\.not_sent\)/);
+  for (const f of [guests, money]) assert.match(f, /\{warn && <p className="error" role="alert" data-testid="ev-not-sent">\{warn\}<\/p>\}/);
+});

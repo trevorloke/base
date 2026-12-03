@@ -19,6 +19,8 @@ import { at } from '../base.js';
 import { sourceWord, statusWord, t } from '../events-words.js';
 
 const saidOf = (e) => e?.message || '';
+// Why a booking's places weren't emailed (the server's not_sent), in words.
+const notSentWord = (why) => { const k = `events.guests.notSent.${String(why).replace(/_/g, '-')}`; return t(t.has(k) ? k : 'events.guests.notSent.no-email'); };
 
 function AddGuest({ g, types, onDone }) {
   const open = types.filter((y) => !y.walk_in && !y.stopped_at);
@@ -28,18 +30,22 @@ function AddGuest({ g, types, onDone }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [said, setSaid] = useState(null);
+  const [warn, setWarn] = useState(null);
   const set = (k) => (e) => setF((v) => ({ ...v, [k]: e.target.value }));
+  // The tick is offered only for someone with an email to send to.
+  const canSend = Boolean(person?.email);
   const save = async (e) => {
     e.preventDefault();
-    setBusy(true); setError(null); setSaid(null);
+    setBusy(true); setError(null); setSaid(null); setWarn(null);
     try {
-      await action('ticket.order.free', {
+      const r = await action('ticket.order.free', {
         gathering_id: g.id, type_id: f.type_id || null, units: Math.max(1, Number(f.units) || 1),
         ...(person ? { person_id: person.id } : { name: f.name.trim() || null, email: f.email.trim() || null }),
         needs: f.needs.trim() || null,
-        ...(person && sendIt ? { send_places: true } : {}),
+        ...(canSend && sendIt ? { send_places: true } : {}),
         client_key: `desk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
       });
+      if (r?.not_sent) setWarn(notSentWord(r.not_sent));
       setPerson(null); setF((v) => ({ ...v, name: '', email: '', needs: '', units: '1' }));
       setSaid(t('events.guests.added'));
       await onDone();
@@ -55,12 +61,12 @@ function AddGuest({ g, types, onDone }) {
           <p className="ev-inline"><strong>{person.name}</strong><button type="button" className="btn btn-quiet ops-tap" onClick={() => setPerson(null)}>{t('events.guests.no')}</button></p>
         ) : <PersonPicker id="ev-add-p" onPick={setPerson} allowCreate={false} />}
       </div>
-      {person && (
+      {person && (canSend ? (
         <div className="field">
           <label className="ot-check"><input type="checkbox" checked={sendIt} onChange={(e) => setSendIt(e.target.checked)} aria-describedby="ev-add-s-h" /><span>{t('events.guests.sendPlaces')}</span></label>
           <p id="ev-add-s-h" className="muted ev-hint">{t('events.guests.sendPlacesHint')}</p>
         </div>
-      )}
+      ) : <p className="muted ev-hint">{t('events.guests.sendNeedsEmail')}</p>)}
       {!person && (
         <div className="ev-two">
           <div className="field"><label htmlFor="ev-add-n">{t('events.guests.addName')}</label><input id="ev-add-n" className="input" value={f.name} maxLength={200} onChange={set('name')} /></div>
@@ -83,6 +89,7 @@ function AddGuest({ g, types, onDone }) {
       {g.ask_needs && <div className="field"><label htmlFor="ev-add-x">{t('events.guests.addNeeds')}</label><input id="ev-add-x" className="input" value={f.needs} maxLength={300} onChange={set('needs')} /></div>}
       {error && <p className="error" role="alert">{error}</p>}
       {said && <p className="ops-done" role="status">{said}</p>}
+      {warn && <p className="error" role="alert" data-testid="ev-not-sent">{warn}</p>}
       <div className="ops-actions"><button type="submit" className="btn ops-tap ops-solid" disabled={busy || (!person && !f.name.trim())}>{t('events.guests.addSave')}</button></div>
     </form>
   );
@@ -96,7 +103,7 @@ function Place({ a, g, tz, onDone }) {
   const [error, setError] = useState(null);
   const run = async (fn) => {
     setBusy(true); setError(null);
-    try { await fn(); setMode(null); setName(''); await onDone(); } catch (err) { setError(saidOf(err)); } finally { setBusy(false); }
+    try { await fn(); setMode(null); setName(''); await onDone(); } catch (err) { setError(err?.body?.not_sent ? notSentWord(err.body.not_sent) : saidOf(err)); } finally { setBusy(false); }
   };
   const live = a.status === 'issued' || a.status === 'held' || a.status === 'pending';
   // A booking with no buyer is named by its first named seat (the server's
