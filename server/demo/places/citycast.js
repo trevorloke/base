@@ -13,6 +13,10 @@
 //   - emails are at example.org; phones are in a range kept for fiction,
 //     or there is none.
 // The rules are a sample's, made up: nothing here is legal advice.
+import { flavouredDataset, scaledPeople } from '../kinds/shape.js';
+
+// The made-up halls of a cast's events (their names, before the address).
+const EVENT_HALLS = (events) => events.map((e) => e.where);
 const DAY_SEED = 20261201;
 
 // The same sample every time: a small seeded generator, never Math.random
@@ -41,7 +45,12 @@ export const pinOn = (segment, number, first) => {
 };
 
 // The people: n of them, spread over the neighbourhoods in turn.
-export const peopleOf = (cast, data, n) => {
+// flavour (a kind's people: server/demo/kinds/): its tags, how its door
+// conversations went, and its gifts. Left out, the cast's own.
+export const peopleOf = (cast, data, n, flavour = null) => {
+  const { tags: tagList, ratings, giftRate, gifts } = {
+    tags: cast.tags, ratings: ['1', '1', '2', '2', '2', '3', '3', '4'], giftRate: 0.08, gifts: cast.gifts, ...(flavour || {}),
+  };
   const r = rng(DAY_SEED ^ seedOf(cast.key));
   const pick = (list) => list[Math.floor(r() * list.length)];
   const [first, last] = data.house;
@@ -51,7 +60,7 @@ export const peopleOf = (cast, data, n) => {
     const area = areas[i % areas.length];
     const given = pick(cast.firstNames);
     const surname = pick(cast.surnames);
-    const tags = cast.tags.filter(() => r() < 0.12);
+    const tags = tagList.filter(() => r() < 0.12);
     const number = first + Math.floor(r() * (last - first + 1));
     const street = pick(area.streets);
     const email = r() < 0.6;
@@ -66,8 +75,8 @@ export const peopleOf = (cast, data, n) => {
       email: email ? `${ascii(given)}.${ascii(surname)}.${i}@example.org` : null,
       phone: phone && cast.phone ? cast.phone(Math.floor(r() * 1000)) : null,
       tags: tags.length ? tags : null,
-      knock: r() < 0.55 ? (r() < 0.62 ? { outcome: 'contacted', rating: pick(['1', '1', '2', '2', '2', '3', '3', '4']) } : { outcome: pick(['no_answer', 'no_answer', 'left_lit', 'refused']) }) : null,
-      gift: r() < 0.08 ? pick(cast.gifts) : null,
+      knock: r() < 0.55 ? (r() < 0.62 ? { outcome: 'contacted', rating: pick(ratings) } : { outcome: pick(['no_answer', 'no_answer', 'left_lit', 'refused']) }) : null,
+      gift: r() < giftRate ? pick(gifts) : null,
     });
   }
   return out;
@@ -99,9 +108,17 @@ export const cityPlace = (cast, data) => {
     map: { box },
     candidates: cast.opponents.map((o) => ({ ...o })),
     people: 200,
-    // The same dataset whatever the kind: a kind adds its own name, start
-    // and lines to try (server/demo/kinds/), not people.
+    // What a kind's own sample (server/demo/kinds/shape.js) is put on:
+    // the neighbourhoods, a corner in each to meet at, and the made-up halls.
+    areas: areas.map(({ name }) => ({ name })),
+    meet: { ...cast.meet },
+    halls: [...(cast.halls || EVENT_HALLS(cast.events))],
+    giftScale: cast.giftScale || 1,
+    // A political campaign's sample is the cast's own; another kind's is
+    // its flavour (kind.sample) on the same streets and people.
     dataset(kind, n = this.people) {
+      const flavour = kind?.sample ? kind.sample(this) : null;
+      if (flavour) return flavouredDataset(flavour, { areas, people: peopleOf(cast, data, n, scaledPeople(flavour.people, this.giftScale)) });
       return {
         opponents: cast.opponents.map((o) => ({ ...o })),
         areas,

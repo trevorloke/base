@@ -172,3 +172,36 @@ test('union: nothing political on its screens (no candidate, ballot or opponent)
   assert.equal(await n('select count(*) as n from persons where workspace_id = $1', [id]), 0);
   assert.equal(await n('select count(*) as n from users where id = any ($1::uuid[])', [[row.manager_id, row.volunteer_id]]), 0);
 });
+
+// Every kind in every city (server/demo/places/): the kind's own sample on
+// the city's streets and people, its shifts meeting at the city's own
+// corners and stations, its events in the city's made-up halls, its gifts
+// in the city's money, and no opponents but a political campaign's.
+test('every ready kind works in every ready city', async () => {
+  const { PLACES } = await import('../demo/places/index.js');
+  const ready = PLACES.filter((p) => p.ready).map((p) => placeOf(p.key));
+  assert.ok(ready.length >= 5);
+  for (const place of ready) {
+    const political = place.dataset(kindOf('political'), 40);
+    assert.equal(political.opponents.length, place.candidates.length, place.key);
+    for (const key of NEW) {
+      const kind = kindOf(key);
+      const d = place.dataset(kind, 40);
+      const again = place.dataset(kind, 40);
+      assert.deepEqual(d.people, again.people, `${place.key} ${key}: the same every time`);
+      assert.equal(d.people.length, 40, `${place.key} ${key}`);
+      assert.deepEqual(d.opponents, [], `${place.key} ${key}: no opponents`);
+      assert.deepEqual(d.areas.map((a) => a.name), political.areas.map((a) => a.name), `${place.key} ${key}: the city's own turfs`);
+      assert.ok(d.people.every((p) => political.areas.some((a) => a.name === p.area)), `${place.key} ${key}: people in the city's areas`);
+      assert.ok(d.shifts.length >= 4 && d.shifts.every(([title, where, days, hour]) => title && where && !/undefined/.test(`${title} ${where}`)
+        && Number.isInteger(days) && Number.isInteger(hour) && hour >= 0 && hour < 24), `${place.key} ${key}: ${JSON.stringify(d.shifts)}`);
+      const meets = Object.values(place.meet);
+      assert.ok(d.shifts.some(([, where]) => meets.includes(where)), `${place.key} ${key}: a shift meets at one of the city's own corners`);
+      assert.ok(d.events.length >= 2 && d.events.every((e) => e.where && !/undefined/.test(e.where)), `${place.key} ${key}`);
+      assert.ok(d.scale && d.scale[1], `${place.key} ${key}: its own scale words`);
+      const gifts = d.people.filter((p) => p.gift).map((p) => p.gift);
+      if (key === 'union') assert.deepEqual(gifts, [], `${place.key}: a union drive logs no gifts`);
+      else assert.ok(gifts.every((g) => g % place.giftScale === 0), `${place.key} ${key}: gifts in the city's money`);
+    }
+  }
+});

@@ -32,6 +32,14 @@ export const CAST = {
   ],
   phone: (k) => `030 23125 ${String(k % 1000).padStart(3, '0')}`,
   tags: ['volunteer', 'window poster', 'donor', 'newsletter', 'renter', 'small business'],
+  // A place to meet in each neighbourhood, for the other kinds' shifts
+  // (server/demo/kinds/shape.js): a station or a corner, never a door.
+  meet: {
+    'Prenzlauer Berg': 'U-Bahnhof Eberswalder Straße',
+    Kreuzberg: 'U-Bahnhof Kottbusser Tor',
+    Neukölln: 'U-Bahnhof Hermannplatz',
+    Charlottenburg: 'S-Bahnhof Savignyplatz',
+  },
   gifts: [1000, 2500, 2500, 5000, 10000],
   // [title, where, days from now, hour (UTC)]: evenings and weekends in
   // Berlin (UTC+1 in winter). A station is a place to meet, not a venue.

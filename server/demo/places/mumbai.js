@@ -30,6 +30,16 @@ export const CAST = {
   door: numberedDoor,
   tags: ['volunteer', 'banner', 'donor', 'newsletter', 'tenant', 'small business'],
   // In paise: ₹500 to ₹5,000.
+  // A place to meet in each neighbourhood, for the other kinds' shifts
+  // (server/demo/kinds/shape.js): a station or a corner, never a door.
+  meet: {
+    'Bandra West': 'Bandra station, west side',
+    'Dadar West': 'Dadar station, west side',
+    Colaba: 'Colaba Causeway at Arthur Bunder Road',
+    'Andheri West': 'Andheri station, west side',
+  },
+  // The other kinds' gifts, written in cents, times this (kinds/shape.js).
+  giftScale: 20,
   gifts: [50000, 100000, 100000, 250000, 500000],
   // [title, where, days from now, hour (UTC)]: evenings and weekends in
   // Mumbai (UTC+5:30: 13:00 UTC is 6:30 pm). A station is a place to meet.

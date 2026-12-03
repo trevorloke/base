@@ -136,8 +136,8 @@ try {
   check('demo: the server started', demo.exit === null, demo.log.slice(-300));
   check('demo: its log says the lock is on', /a private sample for every visitor — locked/.test(demo.log));
   const dh = await get(demo, '/api/health');
-  check('demo: /api/health says env "demo" and the lock is on, with no refused setting', dh.json?.env === 'demo'
-    && JSON.stringify(dh.json?.demo) === JSON.stringify({ sandboxes: true, locked: true, keys: 0, refused: 0 }), JSON.stringify(dh.json?.demo));
+  check('demo: /api/health says env "demo" and the lock is on, with no refused setting, and the map the sample’s own', dh.json?.env === 'demo'
+    && JSON.stringify(dh.json?.demo) === JSON.stringify({ sandboxes: true, locked: true, keys: 0, refused: 0, map: 'sample' }), JSON.stringify(dh.json?.demo));
   check('demo: no shared sample is made', !/sample: made/.test(demo.log));
   check('demo: base.win may frame it, and nobody else', dh.headers.get('content-security-policy') === "frame-ancestors 'self' https://base.win https://www.base.win" && !dh.headers.get('x-frame-options'), dh.headers.get('content-security-policy'));
 
@@ -158,8 +158,8 @@ try {
   const closed = await signUp(wide);
   check('demo: nobody can sign up', closed.status === 403 && /not open for sign-up/.test(closed.json?.error || ''), `${closed.status} ${closed.json?.error}`);
   const choices = await call(wide, 'GET', '/api/demo/choices');
-  check('demo: the chooser’s lists name six kinds and eleven cities, with Vancouver ready and the rest coming soon', choices.json?.kinds?.length === 6 && choices.json?.places?.length === 11
-    && choices.json.places.filter((x) => x.ready).map((x) => x.key).join() === 'vancouver', JSON.stringify(choices.json?.places?.map((x) => [x.key, x.ready])).slice(0, 200));
+  check('demo: the chooser’s lists name six kinds and eleven cities, with Vancouver, New York, London, Paris and Berlin ready and the rest coming soon', choices.json?.kinds?.length === 6 && choices.json?.places?.length === 11
+    && choices.json.places.filter((x) => x.ready).map((x) => x.key).join() === 'vancouver,new-york,london,paris,berlin', JSON.stringify(choices.json?.places?.map((x) => [x.key, x.ready])).slice(0, 200));
   check('demo: with no sign-in, a sample’s website is not found', (await get(demo, '/site/')).status === 404);
 
   // ── 2. Open my sample ──

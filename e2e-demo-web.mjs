@@ -138,10 +138,10 @@ const chooser = async (page, tag) => {
     name: e.querySelector('.demo-choice__name')?.textContent, soon: Boolean(e.querySelector('.demo-tag--soon')), disabled: e.querySelector('input').disabled, checked: e.querySelector('input').checked,
   })));
   check(`${tag}: the eleven cities in the owner’s order`, JSON.stringify(cities.map((c) => c.name)) === JSON.stringify(CITIES), JSON.stringify(cities.map((c) => c.name)));
-  check(`${tag}: Vancouver is ready and picked; the other ten say “Coming soon” and cannot be picked`, cities[0].checked && !cities[0].disabled && !cities[0].soon
-    && cities.slice(1).every((c) => c.soon && c.disabled));
+  check(`${tag}: Vancouver is picked; it, New York, London, Paris and Berlin are ready; the other six say “Coming soon” and cannot be picked`, cities[0].checked
+    && cities.slice(0, 5).every((c) => !c.disabled && !c.soon) && cities.slice(5).every((c) => c.soon && c.disabled), JSON.stringify(cities));
   const said = await bodyText(page);
-  check(`${tag}: it says plainly what is ready`, said.includes('Ready now: Political campaign, Union, Non-profit or advocacy, Community organization. 2 more kinds are coming soon.') && said.includes('Ready now: Vancouver. 10 more cities are coming soon.'));
+  check(`${tag}: it says plainly what is ready`, said.includes('Ready now: Political campaign, Union, Non-profit or advocacy, Community organization. 2 more kinds are coming soon.') && said.includes('Ready now: Vancouver, New York, London, Paris, Berlin. 6 more cities are coming soon.'));
   check(`${tag}: the made-up-data notice is there`, await page.getByText('Everything here is made up, and only you can see your changes.', { exact: false }).isVisible());
   const book = page.locator('.demo-talk a.demo-talk__book');
   check(`${tag}: Book a call opens the booking page in a new tab`, (await book.getAttribute('href')) === BOOK && (await book.getAttribute('target')) === '_blank' && /noopener/.test(await book.getAttribute('rel') || ''));

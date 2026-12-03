@@ -30,6 +30,14 @@ export const CAST = {
   ],
   phone: (k) => `020 7946 0${String(k % 1000).padStart(3, '0')}`,
   tags: ['volunteer', 'window poster', 'donor', 'newsletter', 'renter', 'small business'],
+  // A place to meet in each neighbourhood, for the other kinds' shifts
+  // (server/demo/kinds/shape.js): a station or a corner, never a door.
+  meet: {
+    Islington: 'Outside Highbury & Islington station',
+    Brixton: 'Outside Brixton station',
+    Hackney: 'Outside Hackney Central station',
+    'Camden Town': 'Outside Camden Town station',
+  },
   gifts: [1000, 2500, 2500, 5000, 10000],
   // [title, where, days from now, hour (UTC)]: evenings and weekends in
   // London (UTC in winter). A station is a place to meet, not a venue.

@@ -30,6 +30,14 @@ export const CAST = {
   ],
   phone: (k) => `212-555-01${String(k % 100).padStart(2, '0')}`,
   tags: ['volunteer', 'lawn sign', 'donor', 'newsletter', 'renter', 'small business'],
+  // A place to meet in each neighbourhood, for the other kinds' shifts
+  // (server/demo/kinds/shape.js): a station or a corner, never a door.
+  meet: {
+    'East Village': 'Avenue A at East 9th Street',
+    'Upper West Side': 'Columbus Avenue at West 86th Street',
+    'Park Slope': 'Union Street at 7th Avenue',
+    Harlem: 'Malcolm X Boulevard at West 125th Street',
+  },
   gifts: [2500, 5000, 5000, 10000, 25000],
   // [title, where, days from now, hour (UTC)]: evenings and weekends in
   // New York (UTC-5 in winter). A corner is a place to meet, not a venue.

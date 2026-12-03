@@ -257,7 +257,7 @@ test('started as a host starts it: the demo with its shared sample, then switche
       return { door: door.status, to: door.headers.get('location'), choices: choices.status };
     });
     assert.equal(on.listening, true, on.err);
-    assert.deepEqual(on.health.demo, { sandboxes: true, locked: true, keys: 0, refused: 0 });
+    assert.deepEqual(on.health.demo, { sandboxes: true, locked: true, keys: 0, refused: 0, map: 'sample' });
     assert.match(on.out, /the shared sample is gone/);
     assert.equal(on.health.campaignMade, false, 'no campaign left but visitors’ own');
     assert.equal(on.during.door, 302);

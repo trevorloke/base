@@ -29,6 +29,16 @@ export const CAST = {
   door: numberedDoor,
   tags: ['volunteer', 'poster', 'donor', 'newsletter', 'renter', 'small business'],
   // In cents: R100 to R1,000.
+  // A place to meet in each neighbourhood, for the other kinds' shifts
+  // (server/demo/kinds/shape.js): a station or a corner, never a door.
+  meet: {
+    'Sea Point': 'Main Road at Regent Road',
+    Gardens: 'Kloof Street at Hof Street',
+    Observatory: 'Lower Main Road at Station Road',
+    Woodstock: 'Woodstock station',
+  },
+  // The other kinds' gifts, written in cents, times this (kinds/shape.js).
+  giftScale: 5,
   gifts: [10000, 25000, 25000, 50000, 100000],
   // [title, where, days from now, hour (UTC)]: evenings and weekends in
   // Cape Town (UTC+2: 15:00 UTC is 5 pm). A corner is a place to meet.

@@ -154,7 +154,7 @@ test('the chooser’s lists: six kinds and exactly the eleven cities in order; o
   const r = await new Browser().reqWith('GET', '/api/demo/choices');
   assert.equal(r.status, 200);
   assert.deepEqual(r.json.places.map((p) => p.label), ['Vancouver', 'New York', 'London', 'Paris', 'Berlin', 'Tokyo', 'Mumbai', 'Cape Town', 'Brisbane', 'Auckland', 'Rio de Janeiro']);
-  assert.deepEqual(r.json.places.filter((p) => p.ready).map((p) => p.key), ['vancouver']);
+  assert.deepEqual(r.json.places.filter((p) => p.ready).map((p) => p.key), ['vancouver', 'new-york', 'london', 'paris', 'berlin']);
   assert.deepEqual(r.json.kinds.map((k) => k.key), ['political', 'union', 'nonprofit', 'community', 'charity', 'business']);
   assert.deepEqual(r.json.kinds.filter((k) => k.ready).map((k) => k.key), ['political', 'union', 'nonprofit', 'community']);
   assert.equal(r.json.hours, 24);
@@ -164,7 +164,7 @@ test('the chooser’s lists: six kinds and exactly the eleven cities in order; o
   assert.deepEqual(await counts(), { shown: 1 }, 'opening the chooser makes nothing but one count');
   assert.equal(await n('select count(*) as n from workspaces'), 0);
   // A place or a kind that is "coming soon", or unknown, is refused in plain words and nothing is made.
-  for (const [kind, place] of [['political', 'paris'], ['charity', 'vancouver'], ['business', 'vancouver'], ['union', 'paris'], ['political', 'nowhere'], [null, null], ['political', '__proto__'], ['constructor', 'vancouver']]) {
+  for (const [kind, place] of [['political', 'tokyo'], ['charity', 'vancouver'], ['business', 'paris'], ['union', 'mumbai'], ['community', 'brisbane'], ['political', 'nowhere'], [null, null], ['political', '__proto__'], ['constructor', 'vancouver']]) {
     const { res } = await visitor(db, { kind, place });
     assert.equal(res.status, 400, `${kind} ${place}`);
     assert.equal(res.json.error, 'That sample isn’t ready yet. Pick one that is.');
@@ -407,7 +407,9 @@ test('the counts for base.win’s control centre: read only with the key, number
 
 test('the pack a sample answers with holds its kind and place, and a campaign that is no sample has none', () => {
   assert.equal(packOf({ name: 'x', settings: {} }), null);
-  assert.equal(packOf({ name: 'x', settings: { demo: { kind: 'political', place: 'paris' } } }), null);
+  assert.equal(packOf({ name: 'x', settings: { demo: { kind: 'political', place: 'tokyo' } } }), null);
+  assert.equal(packOf({ name: 'x', settings: { demo: { kind: 'charity', place: 'paris' } } }), null);
+  assert.equal(packOf({ name: 'x', settings: { demo: { kind: 'union', place: 'paris' } } }).candidates.length, 0, 'a union names no opponents, in any city');
   const pack = packOf({ name: 'Renamed by its visitor', settings: { demo: { kind: 'political', place: 'vancouver' } }, endsAt: '2026-12-02T00:00:00.000Z' });
   assert.equal(pack.name, 'Renamed by its visitor');
   assert.equal(pack.candidates.length, 3);

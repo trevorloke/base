@@ -43,6 +43,8 @@ export default {
     Sunset: 'Fraser St at E 49th Ave',
   },
   halls: [EVENTS[0].where, EVENTS[1].where, RESERVED.venue],
+  // Its money is dollars: a kind's gifts as written (kinds/shape.js).
+  giftScale: 1,
   // A political campaign's sample is staging's, exactly; another kind's
   // is its own flavour (kind.sample) on these streets.
   dataset(kind, n = this.people) { return sampleDataset(n, kind?.sample ? kind.sample(this) : null); },

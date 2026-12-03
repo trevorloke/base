@@ -45,6 +45,16 @@ export const CAST = {
   door,
   tags: ['volunteer', 'poster', 'donor', 'newsletter', 'renter', 'small business'],
   // In hundredths of a yen, as all money is kept: ¥3,000 to ¥30,000.
+  // A place to meet in each neighbourhood, for the other kinds' shifts
+  // (server/demo/kinds/shape.js): a station or a corner, never a door.
+  meet: {
+    Kitazawa: 'Shimo-Kitazawa station, east exit',
+    'Koenji-minami': 'Koenji station, south exit',
+    Yanaka: 'Sendagi station, exit 1',
+    Ebisu: 'Ebisu station, west exit',
+  },
+  // The other kinds' gifts, written in cents, times this (kinds/shape.js).
+  giftScale: 100,
   gifts: [300000, 500000, 500000, 1000000, 3000000],
   // [title, where, days from now, hour (UTC)]: evenings and weekends in
   // Tokyo (UTC+9: 09:00 UTC is 6 pm). A station exit is a place to meet.

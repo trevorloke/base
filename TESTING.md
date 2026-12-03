@@ -345,8 +345,20 @@ staging below is true of the demo too, on its own service (`base-win-demo`).
   manager. It is deleted 24 hours after that click, never later.
   `POST /api/demo/as` changes to the sample's volunteer and back,
   `POST /api/demo/end` deletes it at once, and `GET /api/demo/choices` lists
-  the kinds and the eleven cities (only Vancouver is built; the rest say
-  "coming soon"). Four kinds are built: a political campaign (staging's
+  the kinds and the eleven cities. Five cities are built: Vancouver
+  (staging's streets), New York, London, Paris and Berlin (real
+  neighbourhoods and streets from OpenStreetMap, kept as numbers in
+  `server/demo/places/streets/`; made-up people, opponents and halls;
+  house numbers in a range none of those streets has; every pin on a
+  street's centreline; local clock and money). Tokyo, Mumbai and Cape Town
+  are written but wait for their street maps (`node scripts/demo-streets.mjs
+  tokyo mumbai cape-town`, run by hand where OpenStreetMap's Overpass
+  answers); until then they and Brisbane, Auckland and Rio de Janeiro say
+  "coming soon". Every kind works in every built city: the kind brings its
+  people's tags, scale words, shifts, events and petitions, the city its
+  streets, people, meeting corners, halls and money. The tests: `node
+  --test server/test/demo-places1.test.js server/test/demo-places2.test.js
+  server/test/money-currency.test.js`. Four kinds are built: a political campaign (staging's
   sample, exactly), a union (an organizing drive: workers, members, house
   calls and a card signing night; no Donations or Signs), a non-profit or
   advocacy group (supporters, donors, a petition canvass and a petition on

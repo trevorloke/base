@@ -45,3 +45,24 @@ export const onClock = (place, { shifts = [], events = [], ...rest }, at = now()
   shifts: shifts.map(([title, where, days, local]) => [title, where, days, utcHour(place.tz, local, at)]),
   events: events.map(({ local, ...e }) => (e.startsIn != null ? e : { ...e, hour: utcHour(place.tz, local, at) })),
 });
+
+// A kind's flavour as the dataset lib/samplecampaign.js fillCampaign takes,
+// on a city's own areas and people (server/demo/places/citycast.js and
+// castkit.js; Vancouver's goes through sampleDataset, the same shape).
+export const flavouredDataset = (flavour, { areas, people }) => ({
+  opponents: flavour.opponents || [],
+  areas,
+  people,
+  shifts: flavour.shifts,
+  events: flavour.events || [],
+  ...(flavour.scale ? { scale: flavour.scale } : {}),
+  ...(flavour.petitions?.length ? { petitions: flavour.petitions } : {}),
+  ...(flavour.fieldsOff?.length ? { fieldsOff: flavour.fieldsOff } : {}),
+});
+
+// A kind's gifts are written in the hundredths of a dollar-sized currency;
+// a place whose money is smaller (yen, rupees, rand) scales them
+// (place.giftScale), so a gift reads as an ordinary one there.
+export const scaledPeople = (people, scale = 1) => (people && scale !== 1
+  ? { ...people, gifts: people.gifts.map((g) => g * scale) }
+  : people);
