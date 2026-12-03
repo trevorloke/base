@@ -5,8 +5,9 @@
 // They go through t() (web/src/events-words.js) so a later translation
 // needs no rewrite. Not translated yet.
 //
-// Never "tickets" for what a guest books while paid tickets are held: a
-// free booking is an RSVP, and a seat is a place.
+// Never "tickets" for what a guest books for free: a free booking is an
+// RSVP, and a seat is a place. Paid tickets' words (events.paid.*,
+// events.money.*) may say "tickets": they are.
 export default {
   // ── The tab and the switch ──
   'events.nav': 'Events',
@@ -238,4 +239,66 @@ export default {
   'events.door.walkinAt': 'noted at {time}',
   'events.door.walkinAdd': 'Add to the list',
   'events.door.walkinDrop': 'Same person twice',
+
+  // ── Paid tickets (Part C): behind their own switch, which waits for the
+  // financial agent. These may say "tickets": they are paid ones. ──
+  'events.paid.title': 'Paid tickets',
+  'events.paid.label': 'Sell paid tickets on event pages',
+  'events.paid.hint': 'Off until a manager turns it on, and only after your financial agent has OK’d it. Part of a ticket’s price above its fair market value is a contribution, with the same limit and records as a donation.',
+  'events.paid.operator': 'Only the campaign’s own managers turn this on.',
+  'events.paid.blocked.events_off': 'Turn Events on first.',
+  'events.paid.blocked.payments': 'Online payments aren’t set up yet (Settings → Services).',
+  'events.paid.blocked.declaration': 'Waiting for the financial agent to confirm the buyer’s declaration. Nothing to do here yet.',
+  'events.paid.price': 'Price per ticket ($)',
+  'events.paid.priceHint': 'Leave at 0 for free. At least $1.00 otherwise.',
+  'events.paid.fmv': 'Fair market value per ticket ($)',
+  'events.paid.fmvHint': 'What a buyer gets for it: the dinner, the drinks. The rest of the price is a contribution.',
+  'events.paid.fmvNote': 'How you worked out the fair market value',
+  'events.paid.fmvNoteHint': 'For the financial agent: the caterer’s quote, the venue’s cost per person.',
+  'events.paid.fmvMoneyOnly': 'The treasurer or a manager types the fair market value.',
+  'events.paid.chip': '{price} a ticket',
+  'events.paid.part': '{gift} of it a contribution',
+  'events.paid.slate': 'Contributions go to',
+  'events.paid.slateHint': 'Fixed once a ticket is paid for.',
+  'events.money.tab': 'Money',
+  'events.money.title': 'Ticket money',
+  'events.money.gross': 'Taken',
+  'events.money.contribution': 'Contributions',
+  'events.money.fmv': 'Fair market value',
+  'events.money.refunded': 'Refunded',
+  'events.money.overLimit': { one: '{n} order over the limit, refunded', other: '{n} orders over the limit, refunded' },
+  'events.money.none': 'No paid orders yet.',
+  'events.money.download': 'Download contributions.csv',
+  'events.money.downloadHint': 'For the financial agent: every paid order, with the contribution part, the receipt and the declaration.',
+  'events.money.row': '{buyer} · {tickets} · {total}',
+  'events.money.rowParts': '{contribution} contribution · {fmv} fair value · {method}',
+  'events.money.refund': 'Refund the whole order',
+  'events.money.refundAsk': 'Refund all of it and cancel its tickets?',
+  'events.money.refundYes': 'Yes, refund',
+  'events.money.refundAsked': 'Refund on its way.',
+  'events.money.no': 'No',
+  'events.money.record': 'Record a payment',
+  'events.money.recordHint': 'A cheque or an e-transfer for tickets, or cash when there’s no contribution part. It’s logged on the day it was paid, on this event’s slate.',
+  'events.money.who': 'Who paid',
+  'events.money.how': 'How they paid',
+  'events.money.day': 'Day paid',
+  'events.money.qty': 'How many: {name} ({price})',
+  'events.money.save': 'Record it',
+  'events.money.saved': 'Recorded: {total}, of which {contribution} is a contribution.',
+  'events.money.cancel': 'Never mind',
+  'events.money.method.card': 'Card',
+  'events.money.method.cheque': 'Cheque',
+  'events.money.method.etransfer': 'E-transfer',
+  'events.money.method.cash': 'Cash',
+  'events.money.status.paid': 'Paid',
+  'events.money.status.partly-refunded': 'Partly refunded',
+  'events.money.status.refunded': 'Refunded',
+  'events.money.status.over-limit': 'Over the limit',
+  'events.money.status.held': 'Paying now',
+  'events.money.status.released': 'Not paid',
+  'events.money.status.cancelled': 'Cancelled',
+  'events.money.flag.amount-differs': 'The payment doesn’t match the order: check it',
+  'events.money.flag.disputed': 'Disputed with the card company',
+  'events.money.flag.dispute-lost': 'Dispute lost',
+  'events.money.flag.partly-refunded': 'Partly refunded in Stripe',
 };

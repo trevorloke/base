@@ -20,6 +20,8 @@ test('the words promise only what this part does', () => {
   assert.equal(words['events.guests.addEmailHint'], 'Kept for the list. They aren’t emailed.');
   assert.match(words['events.one.typeHowManyHint'], /tables/);
   for (const [k, v] of Object.entries(words)) {
+    // Paid tickets' own words (Part C, behind their own switch) are tickets.
+    if (/^events\.(paid|money)\./.test(k)) continue;
     const all = typeof v === 'string' ? [v] : Object.values(v);
     for (const s of all) assert.ok(!/\btickets?\b/i.test(s), `${k}: never "tickets" while paid is held`);
   }

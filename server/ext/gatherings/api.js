@@ -109,7 +109,7 @@ api.get('/gatherings/:id', async (c) => {
   const g = await gatheringOf(db, ws, id);
   if (!g || g.shift_deleted_at) return c.json({ error: 'event not found' }, 404);
   const types = (await db.query(
-    `select y.id, y.name, y.price_cents, y.quantity, y.seats_per, y.sales_start_at, y.sales_end_at, y.max_per_order, y.walk_in, y.perks, y.sort, y.stopped_at,
+    `select y.id, y.name, y.price_cents, y.fmv_cents, y.fmv_note, y.quantity, y.seats_per, y.sales_start_at, y.sales_end_at, y.max_per_order, y.walk_in, y.perks, y.sort, y.stopped_at,
             (select count(*)::int from tickets t where t.type_id = y.id and ${HOLDING}) as issued,
             (select count(*)::int from tickets t where t.type_id = y.id and t.status = 'checked_in') as checked_in,
             ${UNITS_SQL} as taken
