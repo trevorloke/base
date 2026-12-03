@@ -1469,6 +1469,28 @@ Nothing is ever sent from staging, to a base.win address, or to an address
 that does not start with `https://`. The two settings are in no Blueprint:
 a new client never inherits another's.
 
+### Website numbers on the website hosted apart
+
+Once a manager turns on Website numbers (SITE.md "Visits and
+conversions"), the website can count its own visits into the same screen
+with one line in its pages, no key:
+
+```html
+<script src="https://<public address>/site-assets/insights.js" defer></script>
+```
+
+It sends each page's path (and, on the first, the referring site and the
+address's `utm_*`) to `POST /insights/v1/visit`. base.win answers only the
+website's own address (`BASE_WEBSITE_URL`'s origin) and up to five more a
+manager adds under Website → Numbers; any other origin gets 403. Nothing
+is sent with Do Not Track or Global Privacy Control. A form the website
+handles itself can be counted as a conversion from the page:
+`window.baseInsights.convert('signup')` (also `volunteer`, `donate` with
+`{ amount_cents }`, `contact`, `petition`, `rsvp`).
+
+A website that already counts its own visits counts them twice while both
+are on: keep one.
+
 ## Connect anything
 
 For a tool base.win has no section for — Zapier, Make, a Slack channel, the

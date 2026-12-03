@@ -219,6 +219,8 @@ export const readSettings = async (q, workspaceId) => {
   const before = parseJ(r.look_before, null);
   out.look_before = before && typeof before === 'object' && r.look_before_at ? { theme: before, at: iso(r.look_before_at) } : null;
   for (const k of SECTION_KEYS) out[k] = sectionOf(k, parseJ(r[k], {}));
+  // Website numbers' tags and addresses (ext/insights switch.js tagsOf reads it).
+  out.insights = parseJ(r.insights, {}) || {};
   // The campaign's added Google fonts (WA, fonts.js), for its themes.
   out.fonts = (await q.query(
     'select slug, family, category, body_safe, faces from site_fonts where workspace_id = $1 and deleted_at is null order by created_at', [workspaceId],

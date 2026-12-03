@@ -1,0 +1,5 @@
+[
+  { "kind": "new", "feature": "Website numbers", "text": "Website numbers: visits, sources and sign-ups, off until a manager turns it on." },
+  { "kind": "new", "feature": "Website numbers", "text": "Counted without cookies; Do Not Track, privacy signals and bots are never counted." },
+  { "kind": "new", "feature": "Website numbers", "text": "Your own Google Analytics or Meta Pixel, loaded only after a visitor says yes." }
+]
