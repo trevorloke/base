@@ -168,6 +168,10 @@ try {
   await phone.fill('#ev-first', 'Pat');
   await phone.fill('#ev-last', 'Buyer');
   await phone.fill('#ev-email', `pat+${tag}@example.org`);
+  // A contribution is kept with the contributor's address, as for a donation.
+  await phone.fill('#ev-addr', '100 Example St');
+  await phone.fill('#ev-city', 'Exampleton');
+  await phone.fill('#ev-postal', 'V0V 0V0');
   await phone.locator('input[name="declaration"]').check();
   await phone.screenshot({ path: `${SHOTS}/3-form-320.png`, fullPage: true });
   await phone.getByRole('button', { name: 'Go to payment' }).click();
@@ -197,6 +201,7 @@ try {
   const csvHref = await tp.locator('[data-testid="event-money-csv"]').getAttribute('href');
   const csv = await tp.evaluate(async (h) => (await fetch(h)).text(), csvHref);
   check('contributions.csv: the order, its contribution part, its gift', /Contribution/.test(csv) && /500\.00,180\.00,320\.00,[0-9a-f-]{36},/.test(csv), csv.slice(0, 400));
+  check('contributions.csv: the contributor’s address', /100 Example St,Exampleton,V0V 0V0/.test(csv), csv.slice(0, 400));
   check('390: no sideways scroll on the Money tab', (await overflowOf(tp)) <= 0, await overflowOf(tp));
   const shortMoney = await shortTargets(tp, '.ev-page');
   check('390: the Money tab’s targets are 44 px', shortMoney.length === 0, JSON.stringify(shortMoney));

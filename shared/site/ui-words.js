@@ -375,6 +375,8 @@ export const UI_WORDS = {
   'event.paid.pay': 'Go to payment',
   'event.paid.card': 'You pay by card on the next page. Your places are kept for you while you pay.',
   'event.paid.declareHint': 'We have to ask this because part of the price is a contribution.',
+  'event.paid.address': 'Your address',
+  'event.paid.addressHint': 'Needed when part of the price is a contribution. It’s kept with your contribution, as for a donation.',
   'event.paid.thanks': 'Thank you. Your tickets are on their way to your email as soon as your payment goes through.',
   'event.paid.notPaid': 'You didn’t finish paying, so your places weren’t kept. You can try again.',
   'event.paid.askRefund': 'Ask for a refund',

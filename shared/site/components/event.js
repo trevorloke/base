@@ -74,7 +74,7 @@ const typeLabel = (rc, t) => {
 };
 const giftNote = (rc, t) => (t.giftWords ? rc.w('event.paid.part', { fmv: t.fmvWords, gift: t.giftWords }) : '');
 const memberNote = (rc, t) => (t.memberFree ? rc.w('event.paid.memberFree') : t.memberWords ? rc.w('event.paid.member', { price: t.memberWords }) : '');
-const FIELDS = ['first_name', 'email', 'phone', 'needs', 'declaration', 'promo'];
+const FIELDS = ['first_name', 'email', 'phone', 'needs', 'declaration', 'promo', 'address', 'city', 'postal_code'];
 const fieldErr = (f) => FIELDS.includes(f) || /^(qty|addon)_/.test(str(f));
 
 // Name, email, phone and the two consents: the booking form's and the
@@ -156,6 +156,14 @@ function BookForm({ rc, ev }) {
     ${g.askNeeds ? html`<${TextField} id=${`${uid}-needs`} name="needs" type="textarea" rows=${2} label=${rc.w('open.needs')} optional max=${300} hint=${rc.w('event.needsHint')} error=${errFor('needs')} />` : null}
     <${Check} id=${`${uid}-ce`} name="consent_email" label=${rc.site.consent.email} />
     <${Check} id=${`${uid}-cs`} name="consent_sms" label=${rc.site.consent.sms} />
+    ${g.declaration ? html`<fieldset className="ev-address stack"><legend>${rc.w('event.paid.address')}</legend>
+      <p className="field-hint">${rc.w('event.paid.addressHint')}</p>
+      <${TextField} id=${`${uid}-addr`} name="address" label=${rc.w('field.address')} autoComplete="street-address" max=${200} error=${errFor('address')} />
+      <div className="field-row">
+        <${TextField} id=${`${uid}-city`} name="city" label=${rc.w('field.city')} autoComplete="address-level2" max=${80} error=${errFor('city')} />
+        <${TextField} id=${`${uid}-postal`} name="postal_code" label=${rc.w('field.postal')} autoComplete="postal-code" max=${7} error=${errFor('postal_code')} />
+      </div>
+    </fieldset>` : null}
     ${g.declaration ? html`<${Check} id=${`${uid}-dec`} name="declaration" value="on" label=${g.declaration} lang="en" hint=${rc.w('event.paid.declareHint')} error=${errFor('declaration')} />` : null}
     <button type="submit" className="btn btn--primary btn--block btn--lg">${rc.w(g.pays ? 'event.paid.pay' : g.rsvp ? 'event.rsvp' : 'event.book')}</button>
     ${g.pays ? html`<p className="field-hint">${rc.w('event.paid.card')}</p>` : null}

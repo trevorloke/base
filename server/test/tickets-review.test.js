@@ -49,6 +49,7 @@ const heldIn = async (g) => Number((await one(
 
 const buy = (g, email, qty, extra = {}, ip = undefined) => send('tickets', {
   gathering_id: g.id, first_name: email.split('.')[0], last_name: 'Example', email, declaration: 'on',
+  address: '100 Example St', city: 'Exampleton', postal_code: 'V0V 0V0',
   ...Object.fromEntries(Object.entries(qty).map(([k, v]) => [`qty_${k}`, String(v)])), ...extra,
 }, { headers: { accept: 'application/json' }, ip });
 const order = async (g, email, qty) => {

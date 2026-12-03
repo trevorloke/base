@@ -260,8 +260,11 @@ const ofKind = (kind, b, f, day) => {
     if (!f.first_name) throw new FormError('first_name', 'Add your first name');
     const needs = str(b, 'needs', 300, 'Your needs');
     if (needs) k.needs = needs;
-    // Paid tickets: the declaration, when part of the price is a contribution.
+    // Paid tickets: the declaration, when part of the price is a contribution,
+    // and the contributor's address (required then: record() checks it).
     if (bool(one(b.declaration))) k.declaration = true;
+    k.address = str(b, 'address', 400, 'Your address');
+    k.city = str(b, 'city', 120, 'Your city');
   }
   if (kind === 'rsvp') {
     const id = str(b, 'shift_id', 64, 'The event');
@@ -741,6 +744,13 @@ const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = 
         kind = 'rsvp';
         pays = false;
       }
+    }
+    // A contribution is recorded as a donation is: with the contributor's
+    // address [financial agent to confirm which details, spec section 8].
+    if (booking.money && booking.money.contribution > 0) {
+      if (!k.address) throw new FormError('address', 'Enter your street address — it’s kept with the contribution part, as for a donation');
+      if (!k.city) throw new FormError('city', 'Enter your city');
+      if (!f.postal_code) throw new FormError('postal_code', 'Enter your postal code');
     }
     if (booking.money && booking.money.contribution > 0 && !k.declaration) {
       throw new FormError('declaration', 'Tick the declaration: you’re a Canadian citizen or permanent resident living in BC, and the part above the tickets’ value is your own money');

@@ -80,7 +80,8 @@ test('free extras work with paid tickets off; codes and priced extras wait for p
 });
 
 const buy = (email, extra = {}, n = 2) => send('tickets', {
-  gathering_id: gala.id, [`qty_${dinner.id}`]: String(n), first_name: 'Pat', email, declaration: 'on', ...extra,
+  gathering_id: gala.id, [`qty_${dinner.id}`]: String(n), first_name: 'Pat', email, declaration: 'on',
+  address: '100 Example St', city: 'Exampleton', postal_code: 'V0V 0V0', ...extra,
 }, { headers: { accept: 'application/json' } });
 const lastCheckout = () => one(`select * from stripe_checkouts where workspace_id = $1 order by created_at desc limit 1`, [ws]);
 

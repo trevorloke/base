@@ -157,6 +157,7 @@ const page = async () => {
 };
 const buy = (extra = {}, qty = { [general.id]: 2 }) => send('tickets', {
   gathering_id: gala.id, first_name: 'Pat', last_name: 'Buyer', email: 'pat.buyer@example.org',
+  address: '100 Example St', city: 'Exampleton', postal_code: 'V0V 0V0',
   ...Object.fromEntries(Object.entries(qty).map(([k, v]) => [`qty_${k}`, String(v)])), ...extra,
 }, { headers: { accept: 'application/json' } });
 
@@ -168,6 +169,10 @@ test('the website order: card only, seats held past Stripe’s page, matched by 
   // The same phone on someone else: never matched by phone or name for money.
   const other = await mgr.createPerson('Pat Buyer', { phone: '604-555-0142', email: 'someone.else@example.org' });
   assert.equal((await buy({ client_key: p.key, phone: '604-555-0142' })).json.field, 'declaration');
+  // A contribution is kept with the contributor's address, as a donation is.
+  assert.equal((await buy({ client_key: p.key, phone: '604-555-0142', declaration: 'on', address: '' })).json.field, 'address');
+  assert.equal((await buy({ client_key: p.key, phone: '604-555-0142', declaration: 'on', postal_code: '' })).json.field, 'postal_code');
+  assert.match(p.text, /name="address"/, 'the address is asked on the page');
   const r = await buy({ client_key: p.key, phone: '604-555-0142', declaration: 'on' });
   assert.equal(r.status, 200, JSON.stringify(r.json));
   assert.ok(r.json.checkout_url, 'off to pay');
