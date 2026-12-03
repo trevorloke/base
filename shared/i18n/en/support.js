@@ -13,7 +13,7 @@ export default {
   'support.ask.asked': 'Asked. A manager of the campaign has been asked to approve the visit. Once they do, open the desk again from the control centre.',
 
   // ── Settings → Members ──
-  'support.visits.about': 'base.win support can sign in here only on a visit a manager approves. Managers get an email when a visit starts. On a visit, support can’t invite anyone, change roles or permissions, download or export anything, or see private fields.',
+  'support.visits.about': 'base.win support can sign in here only on a visit a manager approves. Managers get an email when a visit starts. On a visit, support can’t invite anyone, change roles or permissions, download or export anything, or see or change private fields.',
   'support.visits.lasts': 'A visit lasts',
   'support.visits.hours': { one: '{n} hour', other: '{n} hours' },
   'support.visits.none': 'No visits yet.',

@@ -19,7 +19,7 @@ import { t } from '../support-words.js';
 export const OPS_INVITE = 'opsInvite';
 const WORDS = {
   entry: 'That link has run out. Open the desk again from the control centre.',
-  off: 'This campaign has turned off base.win sign-in. A manager can turn it on in Settings → Members.',
+  off: 'base.win support doesn’t sign in on the demo.',
   'email-taken': 'An account with your email is here but isn’t on the team. A manager can invite it again.',
   'not-ready': 'base.win sign-in isn’t set up on this server yet.',
 };

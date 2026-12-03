@@ -1144,8 +1144,8 @@ The control centre is not set up until these are done, in this order:
   so a browser you used before still gets in with a recovery code.
 - **Each visit needs a campaign manager's approval.** Open desk on a campaign
   with a manager of its own asks why you need a visit; a manager approves it
-  under Settings → Members (or on Today), and you open the desk again. They
-  can end it any time there. A campaign you are setting up for its first
+  under Settings → Members (Today shows the question, with a link there), and
+  you open the desk again. They can end it any time under Settings → Members. A campaign you are setting up for its first
   manager needs no approval until that manager joins.
 - **Stop all base.win sign-in on one campaign, at once:** empty
   `BASE_PLATFORM_PUBKEY` on its service, then Save and deploy. Entry stops,

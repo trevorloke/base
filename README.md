@@ -232,8 +232,8 @@ on Settings → Members and the managers' Today. A manager approves it for the
 campaign's visit length (2 hours unless they choose 1 to 12) or declines; the
 managers get an email when the visit starts, and can end it at once. On a
 visit support can't invite anyone, change roles or permissions, download or
-export anything (backups, CSV files, Drive, Mailchimp, CallHub), or see
-Private fields. Every question, answer, start and end is on the campaign's
+export anything (backups, CSV files, Drive, Mailchimp, CallHub), send a
+ladder to a new web address, or see or change Private fields. Every question, answer, start and end is on the campaign's
 log and listed under Settings → Members (`server/ext/operator/visits.js`).
 A campaign with no manager of its own yet (support setting it up and
 inviting its first manager) and the sample campaign on the demo and staging

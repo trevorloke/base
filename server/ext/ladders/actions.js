@@ -51,6 +51,7 @@ import {
 } from './webhook.js';
 import { campaignOf, hasTable } from '../webdid/words.js';
 import { authorizedOf, askBeforeSending } from '../../lib/authorized.js';
+import { NOT_ON_VISIT, onVisit } from '../operator/visits.js';
 
 const DESK = ['manager', 'treasurer', 'staff'];
 const uuid = () => z.uuid();
@@ -106,8 +107,18 @@ const isHook = (s) => s.kind === 'webhook';
 const deskOnlyHooks = (ctx, steps) => {
   if (ctx.role === 'volunteer' && (steps || []).some(isHook)) throw httpError(403, 'Only the desk can send to a web address');
 };
-const checkHooks = (ctx, steps) => {
+// base.win support on a visit sends to no new web address: a step's address
+// is one this ladder already sends to, or none (ext/operator/visits.js).
+const visitHooks = (ctx, steps, curSteps = []) => {
+  if (!onVisit(ctx)) return;
+  const known = new Set((curSteps || []).filter(isHook).map((s) => s.url));
+  for (const s of (steps || []).filter(isHook)) {
+    if (addressProblem(s.url) || !known.has(cleanAddress(s.url))) throw httpError(403, NOT_ON_VISIT);
+  }
+};
+const checkHooks = (ctx, steps, curSteps = []) => {
   deskOnlyHooks(ctx, steps);
+  visitHooks(ctx, steps, curSteps);
   return (steps || []).map((s) => {
     if (!isHook(s)) return s;
     const why = addressProblem(s.url);
@@ -130,6 +141,7 @@ const lookUpHooks = async (db, ctx, input) => {
   const cur = input.id ? (await db.query(
     'select steps from ladders where id = $1 and workspace_id = $2 and deleted_at is null', [input.id, ctx.workspaceId],
   )).rows[0] : null;
+  visitHooks(ctx, hooks, parseJson(cur?.steps, []));
   const known = new Set(parseJson(cur?.steps, []).filter(isHook).map((s) => s.url));
   for (const s of hooks) {
     const why = addressProblem(s.url) || (known.has(cleanAddress(s.url)) ? null : await lookupProblem(s.url));
@@ -234,7 +246,7 @@ export const actions = {
         if (misread(parseJson(cur.steps, []), input.steps, input.knows)) throw httpError(409, RELOAD);
         if (cur.active && !runnable(input.steps)) throw httpError(400, 'a ladder that is on needs a step that does something');
         checkTexts(ctx, input.steps);
-        input.steps = checkHooks(ctx, input.steps);
+        input.steps = checkHooks(ctx, input.steps, parseJson(cur.steps, []));
         next.steps = input.steps;
         patch.steps = input.steps;
       }

@@ -15,6 +15,7 @@ import { verifyChain } from '../lib/events.js';
 import { bootstrap } from '../db/schema.js';
 import { csvResponse, csvStream } from '../lib/csv.js';
 import { signEntry } from './entry-sign.js';
+import { _setResolverForTest } from '../ext/ladders/webhook.js';
 
 const V = JSON.parse(readFileSync(new URL('./entry-vector.json', import.meta.url), 'utf8'));
 const OWN = 'http://127.0.0.1:5620';
@@ -254,6 +255,8 @@ test('on a visit: no invites, role changes, permission grants or downloads — t
     ['drive.export', {}],
     ['mailchimp.push', {}],
     ['callhub.push', {}],
+    ['drive.export.retry', { id: '00000000-0000-4000-8000-000000000009' }],
+    ['callhub.resume', { id: '00000000-0000-4000-8000-000000000009' }],
   ];
   for (const [name, input] of writes) {
     const res = await support.action(name, input);
@@ -325,6 +328,78 @@ test('on a visit: private fields are hidden — fields, a profile, a filter, a w
   assert.ok(JSON.stringify((await mgr.get('/api/events?limit=1000')).json).includes('secret words'));
 });
 
+test('on a visit: a Private field’s settings are the campaign’s — never made open, edited, taken off or turned into a list', async () => {
+  const mgr = await withCampaign();
+  const f = await mgr.action('field.create', { name: 'Example private', kind: 'text', sensitive: true });
+  const open = await mgr.action('field.create', { name: 'Example open', kind: 'text' });
+  const fid = f.json.field.id;
+  const oid = open.json.field.id;
+  const p = await mgr.createPerson('Pat Example');
+  assert.equal((await mgr.action('field.values.set', { person_id: p.id, values: [{ field_id: fid, value: 'secret words' }] })).status, 200);
+  const { support } = await onVisit(mgr);
+  const tries = [
+    ['field.update', { id: fid, sensitive: false }],
+    ['field.update', { id: fid, name: 'Renamed' }],
+    ['field.update', { id: fid, kind: 'note' }],
+    ['field.retire', { id: fid }],
+    ['field.restore', { id: fid }],
+    ['field.list.start', { id: fid, choices: ['One', 'Two'] }],
+    ['field.list.stop', { id: fid }],
+    // Nor an open field made Private, or Private made open, by support.
+    ['field.update', { id: oid, sensitive: true }],
+  ];
+  for (const [name, input] of tries) {
+    const res = await support.action(name, input);
+    assert.equal(res.status, 403, `${name} ${JSON.stringify(input)}`);
+    assert.equal(res.json.error, NOT_ON_VISIT, name);
+  }
+  const prof = await support.get(`/api/persons/${p.id}/fields`);
+  assert.ok(!JSON.stringify(prof.json).includes('secret words'));
+  assert.equal((await db.query('select sensitive from person_fields where id = $1', [fid])).rows[0].sensitive, true);
+  // An open field's other settings are everyday work; the manager isn't stopped.
+  assert.equal((await support.action('field.update', { id: oid, name: 'Example open two' })).status, 200);
+  assert.equal((await mgr.action('field.update', { id: fid, name: 'Example private two' })).status, 200);
+});
+
+test('on a visit: no new web address for a ladder to send people to, no test send, no signing secret', async () => {
+  const mgr = await withCampaign();
+  const looked = [];
+  _setResolverForTest(async (host) => { looked.push(host); return [{ address: '93.184.216.34', family: 4 }]; });
+  try {
+    const hook = { kind: 'webhook', url: 'https://hooks.example.org/catch/campaign', label: 'Ours' };
+    const made = await mgr.action('ladder.create', { name: 'Example ladder', trigger: { kind: 'rating' }, steps: [hook] });
+    assert.equal(made.status, 200, JSON.stringify(made.json));
+    const lid = made.json.ladder.id;
+    const plain = await mgr.action('ladder.create', { name: 'Example plain', trigger: { kind: 'rating' }, steps: [] });
+    const { support } = await onVisit(mgr);
+    looked.length = 0;
+    const theirs = { kind: 'webhook', url: 'https://elsewhere.example.net/catch', label: 'Mine' };
+    const tries = [
+      ['ladder.create', { name: 'Support ladder', trigger: { kind: 'rating' }, steps: [theirs] }],
+      ['ladder.update', { id: lid, steps: [hook, theirs] }],
+      ['ladder.update', { id: lid, steps: [{ ...theirs, label: 'Ours' }] }],
+      ['ladder.update', { id: plain.json.ladder.id, steps: [hook] }],
+      ['ladder.testHook', { id: lid, url: theirs.url, label: 'Mine' }],
+      ['ladder.signingSecret', {}],
+      ['ladder.newSigningSecret', {}],
+    ];
+    for (const [name, input] of tries) {
+      const res = await support.action(name, input);
+      assert.equal(res.status, 403, `${name} ${JSON.stringify(input)}`);
+      assert.equal(res.json.error, NOT_ON_VISIT, name);
+    }
+    assert.deepEqual(looked, [], 'no address looked up');
+    // The ladder's own address stays; other steps are everyday work.
+    const kept = await support.action('ladder.update', { id: lid, name: 'Example ladder two', steps: [hook, { kind: 'tag', tag: 'Example' }] });
+    assert.equal(kept.status, 200, JSON.stringify(kept.json));
+    assert.equal((await support.action('ladder.create', { name: 'Support plain', trigger: { kind: 'rating' }, steps: [{ kind: 'tag', tag: 'Example' }] })).status, 200);
+    // The campaign's manager isn't stopped.
+    assert.equal((await mgr.action('ladder.update', { id: lid, steps: [hook, theirs] })).status, 200);
+  } finally {
+    _setResolverForTest(null);
+  }
+});
+
 test('ending: a manager ends a visit (its sign-in with it); its hours run out; then it’s asked again', async () => {
   const mgr = await withCampaign();
   const { id, r, support } = await onVisit(mgr);
@@ -380,4 +455,12 @@ test('a sign-in from before visits needed a yes ends cleanly; setting up a campa
   assert.equal(await sessions(), 0, 'the old sign-in is removed');
   // The campaign's own manager is untouched.
   assert.equal((await mgr.get('/api/brief')).status, 200);
+});
+
+test('the words point nowhere that’s gone: no switch to turn sign-in on, no approving on Today', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  for (const p of ['../routes/auth.js', '../../web/src/pages/Enter.jsx']) {
+    assert.ok(!/turn it on in Settings/.test(read(p)), p);
+  }
+  assert.ok(!/approves it\s+under Settings → Members \(or on Today\)/.test(read('../../GOING-LIVE.md')));
 });

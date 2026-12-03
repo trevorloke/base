@@ -458,7 +458,7 @@ app.post('/reset', async (c) => {
 // failure of the token gets the same answer; the token is never logged.
 const ENTRY_RUN_OUT = 'That link has run out. Open the desk again from the control centre.';
 const ENTRY_WORDS = {
-  off: [403, 'This campaign has turned off base.win sign-in. A manager can turn it on in Settings → Members.'],
+  off: [403, 'base.win support doesn’t sign in on the demo.'],
   ask: [403, 'This campaign hasn’t approved a visit from base.win support. Say why you need one, and a manager of the campaign can approve it.'],
   'email-taken': [409, 'An account with your email is here but isn’t on the team. A manager can invite it again.'],
   'email-in-use': [409, 'An account with your email is on this team with its own password, so base.win support can’t come in as it. Use another email in the control centre, such as you+support@….'],

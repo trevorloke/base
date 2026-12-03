@@ -58,12 +58,16 @@ export const seesPrivate = (ctx) => ctx?.role === 'manager' && !onVisit(ctx);
 export const NOT_ON_VISIT = 'Not during a base.win support visit. A manager of the campaign can do this.';
 // What a visit may not do, on top of OPERATOR_DENIED (index.js): invite
 // anyone, change a role or who is on the team, grant or deny areas, take
-// people out (a download, a backup, a copy to Drive, Mailchimp or CallHub).
-// A download from anywhere else is refused too (lib/csv.js).
+// people out (a download, a backup, a copy to Drive, Mailchimp or CallHub,
+// or carrying on one that stopped), or see or try a ladder's signing secret
+// or a test send to a web address. A download from anywhere else is refused
+// too (lib/csv.js); a ladder's new web address (ext/ladders) and a Private
+// field's settings (ext/fields) are refused where they are made.
 export const VISIT_DENIED = [
   /^POST \/api\/actions\/(member\.(invite|setRole|remove)|candidate\.invite)$/,
   /^POST \/api\/actions\/permission\.[a-z]+\.set$/,
-  /^POST \/api\/actions\/(drive\.export|mailchimp\.push|callhub\.push)$/,
+  /^POST \/api\/actions\/(drive\.export(\.retry)?|mailchimp\.push|callhub\.(push|resume))$/,
+  /^POST \/api\/actions\/ladder\.(testHook|signingSecret|newSigningSecret)$/,
   /^GET \/api\/export(\/.*)?$/,
   /^GET \/api\/drive\/exports(\/.*)?$/,
   /^GET \/api\/.*\.csv$/,
@@ -98,7 +102,7 @@ export const tellVisitStarted = async (db, { workspaceId, visit }) => {
         + `The visit ends by ${at}.\n\n`
         + `The reason they gave: ${visit.reason}\n\n`
         + 'While the visit is on, base.win support can’t invite anyone, change roles or permissions, '
-        + 'download or export anything, or see private fields. Everything they do is on the campaign’s history.\n\n'
+        + 'download or export anything, or see or change private fields. Everything they do is on the campaign’s history.\n\n'
         + 'To end the visit now, open Settings → Members and choose End visit.\n',
     }).catch(() => null);
     if (r) sent += 1;
