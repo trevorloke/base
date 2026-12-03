@@ -28,7 +28,8 @@
 //      the cards on the colour blocks keep their ink shadow.
 //   7. What the owner added: the campaign manager's words, the six kinds
 //      of campaign, made and run from Vancouver with its maple leaf, the
-//      Website tile on its own domain, six or more checkmarks, the three
+//      Website tile on its own domain, the Events tile across a whole row,
+//      Events on the tape, six or more checkmarks, the three
 //      new questions, and the
 //      drawings behind the blocks. At every width, light and dark: the new
 //      words pass AA contrast (on their card and on any drawing behind
@@ -635,6 +636,19 @@ try {
         return [w, ...[...svg.querySelectorAll('text')].map((t) => +(parseFloat(getComputedStyle(t).fontSize) * k).toFixed(1))];
       }, width));
     }
+    // The Events tile (b15): last, across the whole row wherever there are
+    // columns, its drawing beside or under its words and inside the tile.
+    const events = [];
+    for (const width of [1440, 1024, 720, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      events.push(await page.evaluate((w) => {
+        const tile = document.querySelector('.bento > .tile:last-child');
+        const t = tile.getBoundingClientRect(), b = document.querySelector('.bento').getBoundingClientRect();
+        return { w, last: tile.classList.contains('t11'), h: tile.querySelector('h3').innerText.trim(), whole: Math.abs(t.width - b.width) < 1 };
+      }, width));
+    }
+    check(`${mode}: the Events and tickets tile is last and takes the whole row at every width`, events.every((e) => e.last && e.whole && /^Events and tickets/.test(e.h)), JSON.stringify(events));
+    check(`${mode}: the tape says Events`, says.tape.includes('Events'), says.tape.slice(0, 120));
     await page.setViewportSize({ width: 1440, height: 900 });
     check(`${mode}: yourcampaign.org and Built on base.win are drawn at 12 px or more at every width`, drawn.every(([, ...z]) => z.length === 2 && z.every((v) => v >= 12)), JSON.stringify(drawn));
     const plain = await page.evaluate(() => ({

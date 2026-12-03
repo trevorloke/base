@@ -134,7 +134,7 @@ test('the website tile: the campaign’s own domain, with a lock, a page inside 
 test('the tape: the old words and email, texts, social and training, and it is still with reduced motion', () => {
   const tape = /<div class="tape"[^>]*>([\s\S]*?)<\/div><\/div>/.exec(page)?.[1] ?? '';
   const words = new Set(tape.replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean));
-  for (const w of ['People', 'Doors', 'Calls', 'Shifts', 'Donations', 'Website', 'Email', 'Texts', 'Social', 'Training']) assert.ok(words.has(w), w);
+  for (const w of ['People', 'Doors', 'Calls', 'Shifts', 'Donations', 'Events', 'Website', 'Email', 'Texts', 'Social', 'Training']) assert.ok(words.has(w), w);
   assert.match(page, /<div class="tape" aria-hidden="true">/);
   // It moves only inside the no-preference block, and reduce stops every animation.
   const css = /<style>([\s\S]*?)<\/style>/.exec(page)[1];
@@ -253,7 +253,8 @@ test('the checkmarks are named for what they are: some are promises, not facts a
 // (a 16 KB raise) for Why base.win's nine drawn cards and its large drawing
 // (front-3, second round); then to 84 KB when main's cookie choice and Google
 // Ads consent script (#48) joined it. Google's own tag is not counted here, since
-// it loads only after a yes. The page is about 80 KB.
+// it loads only after a yes. The Events tile and its drawing (b15) fit under
+// the same 84 KB: the page is about 83 KB.
 test('the page stays light: the whole of it under 84 KB', () => {
   assert.ok(Buffer.byteLength(page) < 84 * 1024, `${Buffer.byteLength(page)} bytes`);
 });
