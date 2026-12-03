@@ -273,7 +273,7 @@ test('G-CLASS: a risk:data change is refused on a Thursday or Friday unless acce
   const fri = Date.parse('2026-12-04T17:00:00Z');
   ev = evaluate(good({ now: fri, merges: [rd(1), rd(2, 'no numbers')], inputs: parseInputs({ accept: 'class', reason: 'Both were timed together on staging' }, RULES) }));
   assert.equal(result(ev, 'class').state, 'accepted');
-  assert.match(result(ev, 'class').message, /ships on Friday, outside Monday to Wednesday; also: 2 risk:data changes .*; the PR for #2 does not record its timing/);
+  assert.match(result(ev, 'class').message, /^Risk:data changes \(#1, #2\) ship on Friday, outside Monday to Wednesday; also: 2 risk:data changes .*; the PR for #2 does not record its timing/);
   // Never at a time G-WHEN refuses, even with accept: when as well.
   for (const [now, why] of [[Date.parse('2026-12-04T21:00:00Z'), 'Friday afternoon'], [Date.parse('2026-12-05T18:00:00Z'), 'Saturday']]) {
     ev = evaluate(good({ now, merges: [rd(1)], inputs: parseInputs({ accept: 'class when', reason: 'Built ahead of schedule, timed on staging' }, RULES) }));

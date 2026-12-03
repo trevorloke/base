@@ -319,14 +319,15 @@ const run = {
     const day = pacific(f.now, f.rules.tz).weekday;
     const offDay = ![1, 2, 3].includes(day);
     const list = risky.map(prOf).join(', ');
+    const what = risky.length > 1 ? `Risk:data changes (${list})` : `A risk:data change (${list})`;
     if (offDay && !whenCheck(f.now, f.rules).ok) return { ok: false, overridable: false, notes, message: `A risk:data change is in this release (${list}): outside Monday to Wednesday it ships only at a time G-WHEN allows (a weekday, before 12:00 on Friday, outside no-release windows), never through accept: when. Promote it on Monday, or promote the commit before it.` };
     const problems = [];
-    if (offDay) problems.push(`A risk:data change (${list}) on ${DAY_NAMES[day]}: data changes ship Monday to Wednesday unless you accept`);
+    if (offDay) problems.push(`${what} on ${DAY_NAMES[day]}: data changes ship Monday to Wednesday unless you accept`);
     if (risky.length > 1) problems.push(`${risky.length} risk:data changes (${list}): the Tuesday lane takes one a week`);
     for (const m of risky) if (!/^\s*timing:/im.test(m.body || '')) problems.push(`the PR for ${prOf(m)} does not record its timing (a line starting “Timing:” with the lock time on the seeded copy)`);
     if (problems.length) {
       // Accepted on an off day, the report says so plainly.
-      const accepted = offDay ? `A risk:data change (${list}) ships on ${DAY_NAMES[day]}, outside Monday to Wednesday${problems.length > 1 ? `; also: ${problems.slice(1).join('; ')}` : ''}` : undefined;
+      const accepted = offDay ? `${what} ${risky.length > 1 ? 'ship' : 'ships'} on ${DAY_NAMES[day]}, outside Monday to Wednesday${problems.length > 1 ? `; also: ${problems.slice(1).join('; ')}` : ''}` : undefined;
       return { ok: false, overridable: true, notes, accepted, message: `${problems.join('; ')}. accept: class with a reason if you have checked.` };
     }
     return { ok: true, notes, message: `One risk:data change (${prOf(risky[0])}), timed, on a ${DAY_NAMES[day]}` };

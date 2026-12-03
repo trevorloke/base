@@ -261,8 +261,9 @@ website's files name any of it (`server/test/front-no-version.test.js`).
 A `risk:data` change still waiting for its Tuesday holds every Promote
 from Thursday to Sunday, an urgent fix too, unless you take it along with
 `accept: class` and a reason (Thursday, or Friday before 12:00; never on a
-weekend). Otherwise revert it in the fix's pull request (it goes again
-through the next Tuesday lane), or use [ROLLBACK.md](ROLLBACK.md) step 1.
+weekend or from Dec 19 to Jan 4). Otherwise revert it in the fix's pull
+request (it goes again through the next Tuesday lane), or use
+[ROLLBACK.md](ROLLBACK.md) step 1.
 
 **When `main` already holds the week's note.** The week's note merges on
 Wednesday, named for the day you plan to Promote it, so an urgent fix
