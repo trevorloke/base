@@ -253,7 +253,8 @@ test('the checkmarks are named for what they are: some are promises, not facts a
 // (a 16 KB raise) for Why base.win's nine drawn cards and its large drawing
 // (front-3, second round); then to 84 KB when main's cookie choice and Google
 // Ads consent script (#48) joined it. Google's own tag is not counted here, since
-// it loads only after a yes. The page is about 80 KB.
+// it loads only after a yes. The Events tile and its drawing (b15) fit under
+// the same 84 KB: the page is about 83 KB.
 test('the page stays light: the whole of it under 84 KB', () => {
   assert.ok(Buffer.byteLength(page) < 84 * 1024, `${Buffer.byteLength(page)} bytes`);
 });
