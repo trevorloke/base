@@ -23,8 +23,17 @@ test('seating: one line when everyone is seated; the rename button says "Rename 
   assert.equal(t('events.seat.autoDoneAll', { seated: 6 }), 'Seated 6. Everyone has a seat.');
   assert.equal(words['events.seat.rename'], 'Rename table');
   const gala = src('web/src/pages/GatheringGala.jsx');
-  assert.match(gala, /r\.left \? t\('events\.seat\.autoDone'[^)]*\) : t\('events\.seat\.autoDoneAll'/);
-  assert.match(gala, /said \? null : <p className="muted">\{t\('events\.seat\.allSeated'\)\}/);
+  assert.match(gala, /r\.left \? t\('events\.seat\.autoDone', \{ seated: r\.seated, n: r\.left \}\) : t\('events\.seat\.autoDoneAll'/);
+  assert.match(gala, /saidNow\?\.left === 0 \? null : <p className="muted">\{t\('events\.seat\.allSeated'\)\}/);
+});
+
+test('seating: "1 still needs a table"; the last Seat everyone line shows only while its count stands, so hand-seating the rest still says everyone has a seat', () => {
+  assert.equal(t('events.seat.autoDone', { seated: 6, n: 1 }), 'Seated 6. 1 still needs a table.');
+  assert.equal(t('events.seat.autoDone', { seated: 6, n: 3 }), 'Seated 6. 3 still need a table.');
+  const gala = src('web/src/pages/GatheringGala.jsx');
+  assert.match(gala, /const saidNow = said && said\.left === loose\.length \? said : null;/);
+  assert.ok(!/\(said \? null :/.test(gala), 'never hidden just because something was said once');
+  assert.match(gala, /\{saidNow && <p className="ops-done" role="status">\{saidNow\.text\}<\/p>\}/);
 });
 
 test('paid tickets leave the split to the financial agent', () => {

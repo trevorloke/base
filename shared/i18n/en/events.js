@@ -122,7 +122,7 @@ export default {
   'events.seat.unseated': 'Not seated yet',
   'events.seat.allSeated': 'Everyone has a seat.',
   'events.seat.auto': 'Seat everyone else',
-  'events.seat.autoDone': 'Seated {seated}. {left} still need a table.',
+  'events.seat.autoDone': { one: 'Seated {seated}. {n} still needs a table.', other: 'Seated {seated}. {n} still need a table.' },
   'events.seat.autoDoneAll': 'Seated {seated}. Everyone has a seat.',
   'events.seat.party': 'Party of {n}',
   'events.seat.moveTo': 'Move to',

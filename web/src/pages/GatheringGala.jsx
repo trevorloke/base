@@ -368,7 +368,11 @@ export function Seating({ g }) {
   const tables = q.data?.tables || [];
   const parties = partiesOf(q.data?.places);
   const loose = parties.filter((p) => !p.table_id);
-  const auto = async () => { const r = await w.run(() => action('gathering.seating.auto', { gathering_id: g.id })); if (r) setSaid(r.left ? t('events.seat.autoDone', { seated: r.seated, left: r.left }) : t('events.seat.autoDoneAll', { seated: r.seated })); };
+  // What Seat everyone came to, with how many it left — shown only while the
+  // count still stands, so a later hand-seating never leaves it stale (or
+  // hides "Everyone has a seat.").
+  const auto = async () => { const r = await w.run(() => action('gathering.seating.auto', { gathering_id: g.id })); if (r) setSaid({ left: r.left || 0, text: r.left ? t('events.seat.autoDone', { seated: r.seated, n: r.left }) : t('events.seat.autoDoneAll', { seated: r.seated }) }); };
+  const saidNow = said && said.left === loose.length ? said : null;
   return (
     <div className="ev-seating" data-testid="seating">
       <p className="ops-actions ev-print-links">
@@ -380,10 +384,10 @@ export function Seating({ g }) {
       <section className="ev-card" aria-labelledby="ev-loose-h">
         <h2 id="ev-loose-h">{t('events.seat.unseated')}</h2>
         <p className="muted ev-hint">{t('events.seat.dragHint')}</p>
-        {loose.length === 0 ? (said ? null : <p className="muted">{t('events.seat.allSeated')}</p>)
+        {loose.length === 0 ? (saidNow?.left === 0 ? null : <p className="muted">{t('events.seat.allSeated')}</p>)
           : <ul className="ev-guests">{loose.map((p) => <Party key={p.key} g={g} party={p} tables={tables} w={w} />)}</ul>}
         {loose.length > 0 && tables.length > 0 && <div className="ops-actions"><button type="button" className="btn ops-tap ops-solid" disabled={w.busy} onClick={auto} data-testid="seat-auto">{t('events.seat.auto')}</button></div>}
-        {said && <p className="ops-done" role="status">{said}</p>}
+        {saidNow && <p className="ops-done" role="status">{saidNow.text}</p>}
         {w.error && <p className="error" role="alert">{w.error}</p>}
       </section>
       <section className="ev-card" aria-labelledby="ev-tables-h">
