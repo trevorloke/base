@@ -217,3 +217,10 @@ test('the guides name four environments: staging, demo, production and admin', (
     assert.match(text, /BASE_ENV=demo|`demo`/, f);
   }
 });
+
+test('render.yaml: every database is closed to the internet (an empty ipAllowList)', () => {
+  assert.ok(doc.databases.length >= 4);
+  for (const d of doc.databases) assert.deepEqual(d.ipAllowList, [], `${d.name}: ipAllowList: []`);
+  assert.deepEqual(parseYaml('databases:\n  - name: a\n    ipAllowList: []\n').databases[0].ipAllowList, []);
+  assert.throws(() => parseYaml('databases:\n  - name: a\n    ipAllowList: [ x ]\n'), /more YAML than this reader knows/);
+});

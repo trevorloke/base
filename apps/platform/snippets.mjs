@@ -101,7 +101,9 @@ const LATER = ['RESEND_API_KEY', 'MAIL_FROM', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH
 // the service in Render: a fixed value would be written over at every
 // Blueprint sync, and the release-settings check refuses it
 // (server/test/release-safety.js FIXED_OK). Only NODE_ENV and BASE_ENV,
-// the same on every client, are fixed.
+// the same on every client, are fixed. The database has ipAllowList: [],
+// as render.yaml's do and as the control centre makes one: without it Render
+// lets outside addresses connect.
 export const renderSnippet = ({ name, display, values }) => {
   const env = [];
   const add = (key, body, shown) => env.push(`      - key: ${shown == null ? key : `${key.padEnd(24)}# ${shown}`}`, ...body.map((l) => `        ${l}`));
@@ -134,5 +136,6 @@ export const renderSnippet = ({ name, display, values }) => {
     '    plan: basic-1gb',
     '    region: oregon',
     '    postgresMajorVersion: "16"',
+    '    ipAllowList: []',
   ].join('\n');
 };

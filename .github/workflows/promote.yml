@@ -61,6 +61,30 @@ jobs:
       sha: ${{ steps.gate.outputs.sha }}
       previous: ${{ steps.gate.outputs.previous }}
     steps:
+      # Who may release (the owner's decision, Dec 3, 2026): only the
+      # accounts in the repository variable RELEASE_ACTORS (comma or space
+      # separated; unset = the repository owner). Both the account that
+      # started the run and the one that re-ran it must be on the list.
+      - name: Who may release
+        env:
+          ACTOR: ${{ github.actor }}
+          TRIGGERING: ${{ github.triggering_actor }}
+          ALLOWED: ${{ vars.RELEASE_ACTORS || github.repository_owner }}
+        run: |
+          set -euo pipefail
+          allowed=" $(printf '%s' "$ALLOWED" | tr ',' ' ' | tr '[:upper:]' '[:lower:]' | xargs) "
+          if [ -z "${allowed// /}" ]; then
+            echo "::error::No one may release: RELEASE_ACTORS names no account."
+            exit 1
+          fi
+          for who in "$ACTOR" "$TRIGGERING"; do
+            w="$(printf '%s' "$who" | tr '[:upper:]' '[:lower:]')"
+            if [ -z "$w" ] || [[ "$allowed" != *" $w "* ]]; then
+              echo "::error::${who:-An unknown account} may not run Promote. Only the accounts in the repository variable RELEASE_ACTORS (when it is unset, the repository owner) may."
+              exit 1
+            fi
+          done
+          echo "Promote run by $ACTOR: allowed."
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -105,6 +129,30 @@ jobs:
     outputs:
       tag: ${{ steps.again.outputs.tag }}
     steps:
+      # Who may release (the owner's decision, Dec 3, 2026): only the
+      # accounts in the repository variable RELEASE_ACTORS (comma or space
+      # separated; unset = the repository owner). Both the account that
+      # started the run and the one that re-ran it must be on the list.
+      - name: Who may release
+        env:
+          ACTOR: ${{ github.actor }}
+          TRIGGERING: ${{ github.triggering_actor }}
+          ALLOWED: ${{ vars.RELEASE_ACTORS || github.repository_owner }}
+        run: |
+          set -euo pipefail
+          allowed=" $(printf '%s' "$ALLOWED" | tr ',' ' ' | tr '[:upper:]' '[:lower:]' | xargs) "
+          if [ -z "${allowed// /}" ]; then
+            echo "::error::No one may release: RELEASE_ACTORS names no account."
+            exit 1
+          fi
+          for who in "$ACTOR" "$TRIGGERING"; do
+            w="$(printf '%s' "$who" | tr '[:upper:]' '[:lower:]')"
+            if [ -z "$w" ] || [[ "$allowed" != *" $w "* ]]; then
+              echo "::error::${who:-An unknown account} may not run Promote. Only the accounts in the repository variable RELEASE_ACTORS (when it is unset, the repository owner) may."
+              exit 1
+            fi
+          done
+          echo "Promote run by $ACTOR: allowed."
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0

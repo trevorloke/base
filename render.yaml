@@ -405,15 +405,19 @@ databases:
     plan: basic-1gb            # 0.5 CPU, 1 GB RAM ($19/month); upgraded Nov 2026 for speed
     region: oregon
     postgresMajorVersion: "16"
+    ipAllowList: []            # no address outside Render may connect; only our own services reach it
   - name: base-win-demo-db
     plan: basic-1gb            # 0.5 CPU, 1 GB RAM ($19/month); made 30 Nov 2026 with the demo's service
     region: oregon
     postgresMajorVersion: "16"
+    ipAllowList: []            # no address outside Render may connect; only our own services reach it
   - name: base-win-db
     plan: basic-1gb            # 0.5 CPU, 1 GB RAM ($19/month); upgraded Nov 2026 for speed
     region: oregon
     postgresMajorVersion: "16"
+    ipAllowList: []            # no address outside Render may connect; only our own services reach it
   - name: base-platform-db
     plan: basic-256mb           # the smallest; it holds no people
     region: oregon
     postgresMajorVersion: "16"
+    ipAllowList: []            # no address outside Render may connect; only our own services reach it
