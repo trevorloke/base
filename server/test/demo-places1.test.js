@@ -16,6 +16,7 @@ import { findReal } from './real-names.js';
 import vancouver from '../demo/places/vancouver.js';
 import { KINDS } from '../demo/kinds/index.js';
 import { PLACES } from '../demo/places/index.js';
+import { CURRENCIES, fmtCurrency } from '../../shared/i18n/money.js';
 
 const KEYS = ['new-york', 'london', 'paris', 'berlin'];
 const load = async (key) => ({
@@ -46,6 +47,8 @@ test('each is in vancouver.js’s shape, with its own country, clock, money and 
     assert.equal(place.key, key);
     assert.equal(place.label, PLACES.find((p) => p.key === key).label, `${key}: the chooser's own label`);
     assert.deepEqual([place.country, place.region, place.city, place.tz, place.currency, place.locale], expect[key]);
+    assert.ok(Object.hasOwn(CURRENCIES, place.currency), `${key}: the app prints ${place.currency}`);
+    assert.equal(fmtCurrency(250000, place.currency), `${CURRENCIES[place.currency].symbol}2,500.00`, `${key}: its own symbol`);
     assert.doesNotThrow(() => new Intl.DateTimeFormat('en', { timeZone: place.tz }), `${key}: a real time zone`);
     assert.doesNotThrow(() => new Intl.NumberFormat(place.locale, { style: 'currency', currency: place.currency }));
     assert.ok(place.languages.length && place.languages.every(SHIPPED), `${key}: only languages the app ships words for`);

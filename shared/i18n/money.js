@@ -93,12 +93,16 @@ export function fmtMoney(cents, { lang = 'en', decimals = 'always', negative, cl
 // client's server and staging are CAD, printed by english() above exactly
 // as before. Amounts stay in hundredths of the currency everywhere (the
 // wire, the database, the reports' "/ 100"), yen too; only what is shown
-// differs. Printed in the app's English, with its own negative ("¥-30,000").
+// differs. Printed in the app's English, with its own negative ("¥-30,000");
+// so euros too are "€2,500.00", the symbol first as English writes it.
 //   symbol    before the number, no space
 //   decimals  how many are shown (yen: none, rounded to the whole yen)
 //   grouping  [first, rest]: [3, 2] is lakhs and crores ("1,23,456.78")
 export const CURRENCIES = Object.freeze({
   CAD: Object.freeze({ symbol: '$', decimals: 2, grouping: [3, 3] }),
+  USD: Object.freeze({ symbol: '$', decimals: 2, grouping: [3, 3] }),
+  GBP: Object.freeze({ symbol: '£', decimals: 2, grouping: [3, 3] }),
+  EUR: Object.freeze({ symbol: '€', decimals: 2, grouping: [3, 3] }),
   JPY: Object.freeze({ symbol: '¥', decimals: 0, grouping: [3, 3] }),
   INR: Object.freeze({ symbol: '₹', decimals: 2, grouping: [3, 2] }),
   ZAR: Object.freeze({ symbol: 'R', decimals: 2, grouping: [3, 3] }),

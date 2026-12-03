@@ -43,6 +43,26 @@ test('rand, and CAD exactly as the app has always printed it', () => {
   assert.ok(Object.isFrozen(CURRENCIES));
 });
 
+test('dollars, pounds and euros: each its own symbol, never CAD’s by default', () => {
+  assert.equal(fmtCurrency(250000, 'USD'), '$2,500.00');
+  assert.equal(fmtCurrency(2500, 'GBP'), '£25.00');
+  assert.equal(fmtCurrency(-123456, 'GBP'), '£-1,234.56');
+  assert.equal(fmtCurrency(2500, 'EUR'), '€25.00');
+  assert.equal(fmtCurrency(250000, 'EUR', { decimals: 'when-needed' }), '€2,500');
+  for (const c of ['USD', 'GBP', 'EUR']) assert.equal(currencyOf(c), c);
+  setMoneyCurrency('GBP');
+  assert.equal(moneyCurrency(), 'GBP');
+  assert.equal(fmtMoney(2500), '£25.00');
+  assert.equal(dollarsToCents('£1,234.50'), 123450);
+  setMoneyCurrency('EUR');
+  assert.equal(fmtMoney(2500), '€25.00');
+  assert.equal(dollarsToCents('€25'), 2500);
+  assert.equal(dollarsToCents('25 €'), 2500);
+  setMoneyCurrency('USD');
+  assert.equal(fmtMoney(2500), '$25.00');
+  assert.equal(dollarsToCents('$25'), 2500);
+});
+
 test('the app: CAD until the server names another, and back', () => {
   assert.equal(moneyCurrency(), 'CAD');
   assert.equal(fmtMoney(123450), '$1,234.50');

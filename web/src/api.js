@@ -139,7 +139,7 @@ export const daysUntil = (due) => {
 };
 
 export const dollarsToCents = (str) => {
-  const n = Number.parseFloat(currency === 'CAD' ? String(str).replace(/[$,\s]/g, '') : String(str).replace(/[$¥₹,\s]|^R/g, ''));
+  const n = Number.parseFloat(currency === 'CAD' ? String(str).replace(/[$,\s]/g, '') : String(str).replace(/[$¥₹£€,\s]|^R/g, ''));
   if (!Number.isFinite(n) || n < 0) return null;
   return Math.round(n * 100);
 };
