@@ -25,20 +25,36 @@ export const useGathering = (id, me) => useQuery({ queryKey: ['gatherings', id],
 
 const saidOf = (e) => e?.message || '';
 
-// Listed with the website's events (the shift goes on the website with it).
-// Its address (a page of its own, /events/<address>) comes with that page:
-// until then there is no field for it.
+// On the website: listed with its events, with a page of its own at
+// /events/<address> (site/eventpages.js) where people book their places.
+// The address is made from the title when it is first listed; it can be
+// changed here (letters, numbers and dashes).
 function Website({ g, onDone }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [slug, setSlug] = useState(g.slug || '');
+  const [saved, setSaved] = useState(false);
   const publish = async (on) => {
     setBusy(true); setError(null);
     try { await action('gathering.publish', { id: g.id, on }); await onDone(); } catch (e) { setError(saidOf(e)); } finally { setBusy(false); }
+  };
+  const saveSlug = async (e) => {
+    e.preventDefault();
+    setBusy(true); setError(null); setSaved(false);
+    try { await action('gathering.edit', { id: g.id, slug: slug.trim().toLowerCase() || null }); setSaved(true); await onDone(); } catch (err) { setError(saidOf(err)); } finally { setBusy(false); }
   };
   return (
     <section className="ev-card" aria-labelledby="ev-site-h">
       <h2 id="ev-site-h">{t('events.one.website')}</h2>
       <p className="muted ev-hint">{t('events.one.websiteHint')}</p>
+      {g.page && <p className="ev-inline"><a href={g.page} target="_blank" rel="noopener noreferrer" data-testid="event-page-link">{t('events.one.openPage')}</a></p>}
+      <form className="ev-inline" onSubmit={saveSlug}>
+        <label htmlFor="ev-slug">{t('events.one.slug')}</label>
+        <input id="ev-slug" className="input" value={slug} maxLength={60} autoCapitalize="none" spellCheck={false} onChange={(e) => { setSaved(false); setSlug(e.target.value); }} aria-describedby="ev-slug-h" />
+        <button type="submit" className="btn ops-tap" disabled={busy || slug.trim() === (g.slug || '')}>{t('events.one.save')}</button>
+      </form>
+      <p id="ev-slug-h" className="muted ev-hint">{t('events.one.slugHint', { slug: slug.trim() || t('events.one.slugExample') })}</p>
+      {saved && <p className="ops-done" role="status">{t('events.one.saved')}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       <div className="ops-actions">
         {g.published_at
@@ -326,6 +342,7 @@ export default function GatheringEdit({ view = 'details' }) {
                 {g.cancelled_at && <span className="chip ev-chip--off">{t('events.one.cancelledOn', { day: stampText(g.cancelled_at, tz) })}</span>}
               </p>
               <p className="ops-meta">{t('events.one.shift')} · <Link to={`/shifts/${g.shift_id}`}>{t('events.one.openShift')}</Link></p>
+              {!g.cancelled_at && <p className="ops-actions"><Link className="btn ops-tap ops-solid" to={`/door/${g.id}`} data-testid="event-door">{t('events.door.open')}</Link></p>}
               <nav className="ev-tabs" aria-label={g.title}>
                 <NavLink end to={`/gatherings/${g.id}`}>{t('events.one.tabDetails')}</NavLink>
                 <NavLink to={`/gatherings/${g.id}/attendees`}>{t('events.one.tabGuests')}</NavLink>

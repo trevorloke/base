@@ -129,6 +129,60 @@ function Place({ a, g, tz, onDone }) {
   );
 }
 
+// The door's side for the desk (door.js): how many are in by kind of place,
+// the places tapped at the door that can't be used ("See the desk"), and
+// walk-ins noted with no signal, to add to the list or drop as a double.
+function AtTheDoor({ g, tz, onDone }) {
+  const door = useQuery({ queryKey: ['door', g.id], queryFn: () => apiGet(`/gatherings/${g.id}/door`), retry: false, refetchInterval: 30_000 });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const d = door.data;
+  if (!d) return null;
+  const run = async (name, input) => {
+    setBusy(true); setError(null);
+    try { await action(name, input); await Promise.all([door.refetch(), onDone()]); } catch (err) { setError(saidOf(err)); } finally { setBusy(false); }
+  };
+  const types = (d.by_type || []).filter((y) => y.seats > 0);
+  return (
+    <section className="ev-card" aria-labelledby="ev-door-h" data-testid="event-door-desk">
+      <h2 id="ev-door-h">{t('events.door.heading')}</h2>
+      <p><strong>{t('events.door.count', { n: d.count.in, of: d.count.of })}</strong>{d.count.walkins > 0 && <span className="muted"> · {t('events.door.walkinsIn', { n: d.count.walkins })}</span>}</p>
+      {types.length > 1 && (
+        <>
+          <h3 className="ev-h">{t('events.door.byType')}</h3>
+          <ul className="ev-crew">{types.map((y) => <li key={y.id}>{t('events.door.typeRow', { name: y.name, in: y.checked_in, of: y.seats })}</li>)}</ul>
+        </>
+      )}
+      {d.conflicts?.length > 0 && (
+        <>
+          <h3 className="ev-h">{t('events.door.conflicts')}</h3>
+          <p className="muted ev-hint">{t('events.door.conflictsHint')}</p>
+          <ul className="ev-crew">{d.conflicts.map((k) => (
+            <li key={k.id} data-testid="event-door-conflict">
+              <span>{t('events.door.conflictRow', { name: k.name || t('events.guests.guestOfGuest'), status: statusWord(k.conflict), time: stampText(k.at, tz) })}{k.by && <span className="muted"> · {t('events.door.conflictBy', { name: k.by })}</span>}</span>
+              <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => run('gathering.conflict.seen', { id: k.id })}>{t('events.door.dealt')}</button>
+            </li>
+          ))}</ul>
+        </>
+      )}
+      {d.walkins?.length > 0 && (
+        <>
+          <h3 className="ev-h">{t('events.door.walkins')}</h3>
+          <p className="muted ev-hint">{t('events.door.walkinsHint')}</p>
+          <ul className="ev-crew">{d.walkins.map((w) => (
+            <li key={w.id} data-testid="event-door-walkin">
+              <span><strong>{w.name}</strong> <span className="muted">{t('events.door.walkinAt', { time: stampText(w.at, tz) })}</span></span>
+              <button type="button" className="btn ops-tap" disabled={busy} onClick={() => run('gathering.walkin.resolve', { id: w.id, name: w.name })}>{t('events.door.walkinAdd')}</button>
+              <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => run('gathering.walkin.resolve', { id: w.id, drop: true })}>{t('events.door.walkinDrop')}</button>
+            </li>
+          ))}</ul>
+        </>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+    </section>
+  );
+}
+
 export default function GatheringAttendees({ g, types, me, tz, onDone }) {
   const list = useQuery({ queryKey: ['gatherings', g.id, 'attendees'], queryFn: () => apiGet(`/gatherings/${g.id}/attendees`), retry: false });
   const done = async () => { await Promise.all([list.refetch(), onDone()]); };
@@ -137,6 +191,7 @@ export default function GatheringAttendees({ g, types, me, tz, onDone }) {
   const csv = at(`/api/gatherings/${g.id}/attendees.csv`);
   return (
     <>
+      <AtTheDoor g={g} tz={tz} onDone={done} />
       <AddGuest g={g} types={types} onDone={done} />
       <section className="ev-card" aria-labelledby="ev-guests-h">
         <h2 id="ev-guests-h">{t('events.one.tabGuests')}</h2>

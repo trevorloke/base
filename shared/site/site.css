@@ -3004,6 +3004,36 @@ select.input {
   padding-left: 0;
 }
 
+/* An event's own pages (event.js): its facts, the kinds of place, the
+   booking form, and the buyer's places with their codes. A phone first:
+   one column, every button and summary a full-size target. */
+.ev-facts { display: grid; gap: 10px; margin: 0; }
+.ev-facts div { display: grid; grid-template-columns: 5.5em 1fr; gap: 8px; }
+.ev-facts dt { font-weight: 700; }
+.ev-facts dd { margin: 0; }
+.ev-facts a { display: inline-flex; align-items: center; min-height: 44px; }
+.ev-types { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ev-types li { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.ev-type-name { font-weight: 700; margin: 0; }
+.ev-type-left, .ev-type-perks { margin: 4px 0 0; }
+.ev-book { background: var(--surface, var(--paper)); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+.ev-form select, .ev-form input, .ev-form textarea { min-height: 44px; }
+.ev-seats { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
+.ev-seat { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 10px; justify-items: start; }
+.ev-seat.is-gone { opacity: 0.7; }
+.ev-seat-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.ev-seat-name { font-weight: 700; font-size: 1.15em; margin: 0; }
+.ev-seat-state { margin: 0; font-weight: 600; }
+.ev-qr { display: block; width: min(240px, 70vw); height: auto; background: #fff; border-radius: 4px; }
+.ev-code { font: 700 1.5em/1.2 ui-monospace, "Courier New", monospace; letter-spacing: 0.12em; margin: 0; }
+.ev-more { width: 100%; }
+.ev-more > summary { list-style: none; min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; }
+.ev-more > summary::-webkit-details-marker { display: none; }
+.ev-more[open] > summary { margin-bottom: 12px; }
+.ev-one { justify-items: center; text-align: center; }
+.ev-one .ev-qr { width: min(300px, 80vw); margin: 0 auto; }
+.ev-one .ev-facts { text-align: left; }
+
 /* ── Languages (TR): Gurmukhi type, Chinese type, the switch ──────────────
    Noto Sans Gurmukhi (SIL OFL, fonts/noto-gurmukhi-OFL.txt) joins every
    theme face by name: it downloads only where Gurmukhi appears. System and

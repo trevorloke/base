@@ -29,6 +29,8 @@ import Signup from './pages/Signup.jsx';
 const DemoStart = lazy(() => import('./pages/DemoStart.jsx'));
 import Today from './pages/Today.jsx';
 const MapPage = lazy(() => import('./pages/Map.jsx'));
+// The door (Events): check-in on a phone; the field app's crew and the desk.
+const Door = lazy(() => import('./pages/Door.jsx'));
 const TextingInbox = lazy(() => import('./pages/TextingInbox.jsx'));
 const Training = lazy(() => import('./pages/Training.jsx'));
 const Banks = lazy(() => import('./pages/Banks.jsx'));
@@ -297,6 +299,7 @@ export default function App({ mode = 'field' }) {
           <Route path="/banks" element={<Banks />} />
           <Route path="/banks/:id" element={<Banks />} />
           <Route path="/vote-info" element={<VoteInfo />} />
+          <Route path="/door/:id" element={<Door />} />
           <Route path="/gotv" element={<WhoVoted />} />
           <Route path="*" element={<FieldFallback />} />
         </Route>
@@ -344,6 +347,7 @@ export default function App({ mode = 'field' }) {
         <Route path="/banks" element={<Banks />} />
         <Route path="/banks/:id" element={<Banks />} />
         <Route path="/vote-info" element={<VoteInfo />} />
+        <Route path="/door/:id" element={<Door />} />
         <Route element={<DeskOnly />}>
           <Route path="/shifts/volunteers" element={<Volunteers />} />
           <Route path="/people/import" element={<ImportPeople />} />

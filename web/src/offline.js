@@ -51,6 +51,7 @@
 // adding was refused isn't sent at all — it's kept as refused, "Not saved —
 // this person wasn't added" — and Try again on the person brings it along.
 //   refusedText(item)  → a refused item's reason, in plain words.
+import { t as eventsT } from './events-words.js';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { SIGN_KINDS } from '@base-win/shared/canvass';
 import { OLD_STORAGE } from '@base-win/shared/old-names';
@@ -687,6 +688,10 @@ export function itemText(item, nameOf = () => '') {
     case 'myletter.sent': what = 'Letter: I sent it'; break;
     case 'myletter.published': what = 'Letter: published'; break;
     case 'myletter.not_published': what = 'Letter: not published'; break;
+    // The door (pages/Door.jsx): the name, never a code.
+    case 'ticket.checkin': what = eventsT('events.door.inNoName'); break;
+    case 'ticket.checkin.undo': what = `${eventsT('events.door.inNoName')} · ${eventsT('events.door.undo')}`; break;
+    case 'ticket.walkinNote': what = eventsT('events.door.walkin'); break;
     default: what = 'Saved';
   }
   const name = NEW_PERSON.includes(item.name) ? i.name : item.name === 'relationship.add' ? i.person?.name || who : who;

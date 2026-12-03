@@ -117,7 +117,10 @@ api.get('/gatherings/:id', async (c) => {
     `select (select count(*)::int from tickets t where t.gathering_id = $2 and t.workspace_id = $1 and ${HOLDING}) as issued,
             (select count(*)::int from tickets t where t.gathering_id = $2 and t.workspace_id = $1 and t.status = 'checked_in') as checked_in`, [ws, id],
   )).rows[0];
-  return c.json({ gathering: { ...outOf(g), ...counts }, types, crew, nearby });
+  // Its own page on the website, once it is on it (site/eventpages.js).
+  const { mainAddress, readSettings } = await import('../site/store.js');
+  const page = g.published_at && g.slug ? `${mainAddress(await readSettings(db, ws), '/site')}/events/${g.slug}` : null;
+  return c.json({ gathering: { ...outOf(g), ...counts, page }, types, crew, nearby });
 });
 
 // Each seat: the name the door shows — the attendee's as typed, the person

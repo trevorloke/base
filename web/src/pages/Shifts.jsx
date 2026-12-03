@@ -91,7 +91,7 @@ import './schedule.css';
 import { NS } from '../base.js';
 import { shiftEvent } from '@base-win/shared/ics';
 import AddToCalendar from '../components/AddToCalendar.jsx';
-import ShiftEvent from '../components/ShiftEvent.jsx';
+import ShiftEvent, { DoorLink } from '../components/ShiftEvent.jsx';
 import { ex } from '../brand.js';
 
 // The desk's last choice of List or Week, on this device only.
@@ -1319,6 +1319,7 @@ function ShiftDetail({ id, canDesk, me }) {
       <h1>{shift.title}</h1>
       {/* Events (server/ext/gatherings): its event page, or "Make this an event page". */}
       {canDesk && <ShiftEvent shift={shift} me={me} moved={Boolean(edited?.tellTickets)} />}
+      <DoorLink shift={shift} me={me} booked={onIt} />
       {canDesk && (
         <div className="ops-actions ops-shift-tools">
           <button type="button" className="btn btn-quiet ops-tap" disabled={!online || offBusy}
