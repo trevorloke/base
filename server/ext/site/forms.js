@@ -371,6 +371,15 @@ const readBody = async (c) => {
   return { body: null };
 };
 
+// Paid places held for payment (EVENTS spec 4.5): a hold lasts about 45
+// minutes, so no one person or address can hold an event's room while
+// nobody pays. At most HELD_PER_BUYER live held orders per buyer per event
+// (counted in the database), and HELD_PER_IP paid orders per address per
+// event in the last 45 minutes (counted here, per server).
+const HELD_PER_BUYER = 2;
+const HELD_PER_IP = 4;
+const heldFrom = makeLimiter({ windowMs: 45 * 60_000, max: HELD_PER_IP });
+
 // Per address: 20 a minute (SITE_FORMS_PER_MINUTE), so a crowd on one
 // network (a rally's wifi, a phone carrier) still gets through.
 let limiter = null;
@@ -533,7 +542,7 @@ export const formRoute = async (c, site) => {
   let answer;
   try {
     const { result } = await runAction(db, { workspaceId: ws.id, actorId: null, action: `site.form.${kind}` }, (tx, emit) => record(tx, emit, {
-      kind, ws, f, k, back, origin: site.origin, siteId: site.micro?.id || null, shown, base: `${site.origin}${root}`,
+      kind, ws, f, k, back, origin: site.origin, siteId: site.micro?.id || null, shown, base: `${site.origin}${root}`, ip: clientIp(c),
     }));
     // Join and donate: Stripe is asked now, the form's write done.
     answer = result.checkout ? await payPage(db, ws, kind, result.checkout) : result.answer;
@@ -591,7 +600,7 @@ const whoFor = (f, k) => createHash('sha256').update(JSON.stringify([
 // (a closed petition, a full event, an amount over the limit).
 // → { answer } done; { checkout: { actionId, checkoutId } } Stripe to be asked.
 // siteId: the other website it was sent on (null: the main site).
-const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = null, shown = null, base = null }) => {
+const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = null, shown = null, base = null, ip = null }) => {
   // An event page's free booking is kept as an RSVP (its tag, its row's
   // kind); a paid one as a ticket, with no tag (a money form).
   const paidTickets = asked === 'tickets' && !k.waitlist && ((await tx.query(
@@ -873,6 +882,12 @@ const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = 
     // this write; Stripe is asked once it's done. Stripe sends them back to
     // the event's thanks page (never with the order's code).
     const eventPage = `${base}/events/${booking.g.slug}`;
+    const held = Number((await tx.query(
+      `select count(*)::int as n from ticket_orders where workspace_id = $1 and gathering_id = $2 and person_id = $3 and status = 'held' and held_until > now()`,
+      [ws.id, booking.g.id, person.id],
+    )).rows[0].n);
+    if (held >= HELD_PER_BUYER) throw new FormError('email', GW.heldAlready, 409);
+    if (ip && heldFrom.count(`${ws.id}:${booking.g.id}:${ip}`) >= HELD_PER_IP) throw new FormError('form', GW.heldHere, 429);
     let made;
     try {
       made = await orderCheckout(tx, sys, emit, {
@@ -887,6 +902,7 @@ const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = 
       throw e;
     }
     await tx.query('update site_actions set checkout_id = $3 where id = $1 and workspace_id = $2', [id, ws.id, made.checkoutId]);
+    if (ip) heldFrom(`${ws.id}:${booking.g.id}:${ip}`);
     return { checkout: { actionId: id, checkoutId: made.checkoutId } };
   }
 

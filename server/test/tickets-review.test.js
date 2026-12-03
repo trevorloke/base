@@ -47,10 +47,10 @@ const heldIn = async (g) => Number((await one(
   `select count(*)::int as n from tickets where gathering_id = $1 and (status in ('issued','checked_in') or (status = 'held' and held_until > now()))`, [g.id],
 )).n);
 
-const buy = (g, email, qty, extra = {}) => send('tickets', {
+const buy = (g, email, qty, extra = {}, ip = undefined) => send('tickets', {
   gathering_id: g.id, first_name: email.split('.')[0], last_name: 'Example', email, declaration: 'on',
   ...Object.fromEntries(Object.entries(qty).map(([k, v]) => [`qty_${k}`, String(v)])), ...extra,
-}, { headers: { accept: 'application/json' } });
+}, { headers: { accept: 'application/json' }, ip });
 const order = async (g, email, qty) => {
   const r = await buy(g, email, qty);
   assert.equal(r.status, 200, JSON.stringify(r.json));
@@ -290,4 +290,21 @@ test('who paid stays with money: History says booked, the list says cancelled fo
   const list = ok(await staff.client.get(`/api/gatherings/${g.id}/attendees`)).attendees;
   assert.ok(list.length && list.every((x) => x.status !== 'refunded'));
   assert.equal(ok(await mgr.get(`/api/gatherings/${g.id}/attendees`)).attendees[0].status, 'refunded');
+});
+
+test('held places are capped: per buyer, and per address, for an event', async () => {
+  const g = ok(await mgr.action('gathering.create', {
+    title: 'Hold night', type: 'gala', slug: 'hold-night', starts_at: soon(24 * 2), ends_at: soon(24 * 2 + 3), capacity: 200,
+  })).gathering;
+  ok(await mgr.action('gathering.publish', { id: g.id, on: true }));
+  const kind = ok(await treasurer.action('ticket.type.save', { gathering_id: g.id, name: 'Dinner', price_cents: 5000, fmv_cents: 2000, fmv_note: 'Caterer', max_per_order: 50 })).type;
+  for (let i = 0; i < 2; i += 1) assert.equal((await buy(g, 'hog.holder@example.org', { [kind.id]: 1 })).status, 200);
+  const third = await buy(g, 'hog.holder@example.org', { [kind.id]: 1 });
+  assert.equal(third.status, 409);
+  assert.equal(third.json.field, 'email');
+  const ip = '203.0.113.77';
+  for (let i = 0; i < 4; i += 1) assert.equal((await buy(g, `from.here${i}@example.org`, { [kind.id]: 1 }, {}, ip)).status, 200);
+  const fifth = await buy(g, 'from.here9@example.org', { [kind.id]: 1 }, {}, ip);
+  assert.equal(fifth.status, 429);
+  assert.equal((await buy(g, 'from.elsewhere@example.org', { [kind.id]: 1 }, {}, '203.0.113.78')).status, 200, 'another address is fine');
 });

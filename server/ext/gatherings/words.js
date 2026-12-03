@@ -64,6 +64,8 @@ export const W = {
   onWaitlist: 'You’re on the waiting list already',
   offerGone: 'That offer has ended',
   promoBad: 'That code doesn’t work for this order',
+  heldAlready: 'You already have places waiting for payment for this event. Finish paying for those, or wait an hour and try again',
+  heldHere: 'Too many places are waiting for payment from here. Finish paying for those, or wait an hour and try again',
   promoTaken: 'Another code for this event is the same',
   promoShape: 'A code is 3 to 30 letters, numbers and dashes',
   promoOne: 'Pick percent off or an amount off',
