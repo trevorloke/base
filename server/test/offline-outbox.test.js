@@ -776,6 +776,18 @@ test('the door: a conflict check-in (a cancelled or not-confirmed place, queued 
   assert.deepEqual(ob.pendingCheckins(g, items), { 't-3': { at: '2030-01-01T18:02:00Z', cid: 'c' } });
 });
 
+test('the door: the outbox says "See the desk" for a conflict check-in, never "Checked in"', () => {
+  const g = 'g-1';
+  const at = '2030-01-01T18:00:00Z';
+  const conflict = ob.itemText({ cid: 'a', name: 'ticket.checkin', state: 'pending', at, meta: { who: 'Ana', conflict: true }, input: { gathering_id: g, ticket_id: 't-1', client_id: 'a' } });
+  assert.match(conflict, /^See the desk · Ana · /);
+  assert.ok(!/Checked in/.test(conflict), conflict);
+  const marked = ob.itemText({ cid: 'b', name: 'ticket.checkin', state: 'pending', at, meta: { who: 'Bo' }, input: { gathering_id: g, ticket_id: 't-2', client_id: 'b', conflict: true } });
+  assert.match(marked, /^See the desk · Bo · /);
+  const fine = ob.itemText({ cid: 'c', name: 'ticket.checkin', state: 'pending', at, meta: { who: 'Cy' }, input: { gathering_id: g, ticket_id: 't-3', client_id: 'c' } });
+  assert.match(fine, /^Checked in · Cy · /);
+});
+
 test('the door page marks the conflict check-in it queues for the desk, so a rescan isn’t "Already in"', () => {
   const door = readFileSync(new URL('../../web/src/pages/Door.jsx', import.meta.url), 'utf8');
   const block = door.slice(door.indexOf('if (CONFLICT.includes(st))'), door.indexOf("if (st === 'checked_in')"));

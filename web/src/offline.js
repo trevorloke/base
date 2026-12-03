@@ -689,7 +689,9 @@ export function itemText(item, nameOf = () => '') {
     case 'myletter.published': what = 'Letter: published'; break;
     case 'myletter.not_published': what = 'Letter: not published'; break;
     // The door (pages/Door.jsx): the name, never a code.
-    case 'ticket.checkin': what = eventsT('events.door.inNoName'); break;
+    // A conflict tap (a cancelled or not-confirmed place, queued only so the
+    // desk has a record) was not let in: "See the desk", never "Checked in".
+    case 'ticket.checkin': what = item.meta?.conflict || i.conflict ? eventsT('events.door.conflict') : eventsT('events.door.inNoName'); break;
     case 'ticket.checkin.undo': what = `${eventsT('events.door.inNoName')} · ${eventsT('events.door.undo')}`; break;
     case 'ticket.walkinNote': what = eventsT('events.door.walkin'); break;
     default: what = 'Saved';
