@@ -9,14 +9,18 @@
 //   view    'page' | 'tickets' | 'order' | 'ticket' | 'gone'
 //   g       { title, slug, summary, description, date, time, where, map,
 //             placeLater, online, onlineUrl, cancelled, over, full,
-//             types: [{ id, name, perks, left, soldOut, state, max, seats }],
+//             types: [{ id, name, perks, left, soldOut, state, max, seats,
+//                       price, priceWords, fmvWords, giftWords }],
 //             rsvp: { id, max } (one choice of how many), askNeeds, cal,
-//             spotsLeft }
+//             spotsLeft, pays (a priced kind is on sale: Part C),
+//             declaration (its words, when part of a price is a contribution) }
 //   order   { action, seats: [{ id, name, guest, own, code, qr, url, status,
 //             email }], renameUntil, canRename, done }
 //   ticket  { name, code, qr, status }
 //   key     the form's client_key (a second send of it is the same booking)
-//   sent    the form went through (?sent=tickets)
+//   sent    the form went through (?sent=tickets), or back from paying
+//   paidSent  back from paying (/events/<slug>/thanks)
+//   notPaid   back from Stripe without paying (?cancelled=tickets)
 //   error   { field, message } after a plain post
 import { Fragment } from 'react';
 import { html, cx } from './h.js';
@@ -54,6 +58,13 @@ function CalLinks({ rc, cal }) {
     <a href=${c.ics}>${rc.w('open.appleOthers')}</a></p>`;
 }
 
+// "Dinner — $250 each" (a priced kind), and what part of it is a contribution.
+const typeLabel = (rc, t) => {
+  const name = t.seats > 1 ? `${t.name} (${rc.w('event.tableOf', { count: t.seats })})` : t.name;
+  return t.priceWords ? `${name} — ${rc.w('event.paid.each', { price: t.priceWords })}` : name;
+};
+const giftNote = (rc, t) => (t.giftWords ? rc.w('event.paid.part', { fmv: t.fmvWords, gift: t.giftWords }) : '');
+
 const typeNote = (rc, t) => (t.soldOut ? rc.w('event.soldOut') : t.state === 'notYet' ? rc.w('event.notYet') : t.state === 'over' ? rc.w('event.salesOver')
   : t.left != null ? rc.w('event.left', { count: t.left }) : '');
 
@@ -71,12 +82,13 @@ function BookForm({ rc, ev }) {
   return html`<form className="ev-form stack" method="post" action=${rc.action('tickets')} id="m-tickets" noValidate>
     <${Honeypot} id=${uid} />
     <${Hidden} values=${rc.hidden('tickets', { gathering_id: str(g.id), client_key: str(ev.key) })} />
-    ${err.message && !['first_name', 'email', 'phone', 'needs'].includes(err.field) && !str(err.field).startsWith('qty_') ? html`<p className="form-alert" role="alert">${err.message}</p>` : null}
+    ${ev.notPaid ? html`<p className="form-alert" role="status">${rc.w('event.paid.notPaid')}</p>` : null}
+    ${err.message && !['first_name', 'email', 'phone', 'needs', 'declaration'].includes(err.field) && !str(err.field).startsWith('qty_') ? html`<p className="form-alert" role="alert">${err.message}</p>` : null}
     ${g.rsvp
       ? html`<div className="ev-qty"><${SelectField} id=${`${uid}-qty`} name=${`qty_${g.rsvp.id}`} label=${rc.w('event.howMany')} value="1" required
           error=${errFor(`qty_${g.rsvp.id}`)} options=${options(1, g.rsvp.max)} /></div>`
       : types.map((t) => html`<div key=${t.id} className="ev-qty">
-          <${SelectField} id=${`${uid}-${t.id}`} name=${`qty_${t.id}`} label=${rc.w('event.howManyOf', { name: t.seats > 1 ? `${t.name} (${rc.w('event.tableOf', { count: t.seats })})` : t.name })}
+          <${SelectField} id=${`${uid}-${t.id}`} name=${`qty_${t.id}`} label=${rc.w('event.howManyOf', { name: typeLabel(rc, t) })}
             value=${types.length === 1 ? '1' : '0'} error=${errFor(`qty_${t.id}`)} options=${options(0, t.max)} />
         </div>`)}
     <div className="field-row">
@@ -88,7 +100,9 @@ function BookForm({ rc, ev }) {
     ${g.askNeeds ? html`<${TextField} id=${`${uid}-needs`} name="needs" type="textarea" rows=${2} label=${rc.w('open.needs')} optional max=${300} hint=${rc.w('event.needsHint')} error=${errFor('needs')} />` : null}
     <${Check} id=${`${uid}-ce`} name="consent_email" label=${rc.site.consent.email} />
     <${Check} id=${`${uid}-cs`} name="consent_sms" label=${rc.site.consent.sms} />
-    <button type="submit" className="btn btn--primary btn--block btn--lg">${rc.w(g.rsvp ? 'event.rsvp' : 'event.book')}</button>
+    ${g.declaration ? html`<${Check} id=${`${uid}-dec`} name="declaration" value="on" label=${g.declaration} lang="en" hint=${rc.w('event.paid.declareHint')} error=${errFor('declaration')} />` : null}
+    <button type="submit" className="btn btn--primary btn--block btn--lg">${rc.w(g.pays ? 'event.paid.pay' : g.rsvp ? 'event.rsvp' : 'event.book')}</button>
+    ${g.pays ? html`<p className="field-hint">${rc.w('event.paid.card')}</p>` : null}
     <${FormSmall} privacy=${privacy.href} keeper=${privacy.keeper} privacyLine=${privacy.privacyLine} privacyLang=${privacy.privacyLang} w=${rc.lang !== 'en' ? rc.islandWords('form').w : null} />
   </form>`;
 }
@@ -106,14 +120,15 @@ function EventPage({ rc, ev }) {
           <${CalLinks} rc=${rc} cal=${g.cal} />
           ${str(g.description).trim() ? html`<${Md} rc=${rc} text=${g.description} className="prose" />` : null}
           ${!g.rsvp && types.length ? html`<ul className="ev-types">${types.map((t) => html`<li key=${t.id}>
-            <p className="ev-type-name">${t.name}${t.seats > 1 ? html`<span className="ev-type-seats"> · ${rc.w('event.tableOf', { count: t.seats })}</span>` : null}</p>
+            <p className="ev-type-name">${t.name}${t.seats > 1 ? html`<span className="ev-type-seats"> · ${rc.w('event.tableOf', { count: t.seats })}</span>` : null}${t.priceWords ? html`<span className="ev-type-price"> · ${rc.w('event.paid.each', { price: t.priceWords })}</span>` : null}</p>
+            ${giftNote(rc, t) ? html`<p className="ev-type-perks">${giftNote(rc, t)}</p>` : null}
             ${typeNote(rc, t) ? html`<p className=${cx('ev-type-left', (t.soldOut || t.left != null) && 'spots--low')}>${typeNote(rc, t)}</p>` : null}
             ${str(t.perks).trim() ? html`<p className="ev-type-perks">${t.perks}</p>` : null}
           </li>`)}</ul>` : null}
           ${g.rsvp && g.spotsLeft != null ? html`<p className="spots spots--low">${rc.w('event.left', { count: g.spotsLeft })}</p>` : null}
         </div>
         <div className="ev-book">
-          ${ev.sent ? html`<p className="rsvp-done rsvp-done--page" role="status">${rc.w('event.sent')}</p>` : html`<${BookForm} rc=${rc} ev=${ev} />`}
+          ${ev.sent ? html`<p className="rsvp-done rsvp-done--page" role="status">${rc.w(ev.paidSent ? 'event.paid.thanks' : 'event.sent')}</p>` : html`<${BookForm} rc=${rc} ev=${ev} />`}
         </div>
       </div>
     </section>

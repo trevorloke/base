@@ -334,6 +334,15 @@ export const UI_WORDS = {
   'event.err.sales': 'Booking isn’t open for that right now',
   'event.err.gathering_id': 'This event isn’t taking bookings right now',
   'event.err.email': 'Enter your email address — your places are sent there',
+  // Paid tickets (Part C): listed for translation only while they're on.
+  'event.paid.each': '{price} each',
+  'event.paid.part': 'Of each, {fmv} is the fair market value of what you get; the other {gift} is a contribution to the campaign.',
+  'event.paid.pay': 'Go to payment',
+  'event.paid.card': 'You pay by card on the next page. Your places are kept for you while you pay.',
+  'event.paid.declareHint': 'We have to ask this because part of the price is a contribution.',
+  'event.paid.thanks': 'Thank you. Your tickets are on their way to your email as soon as your payment goes through.',
+  'event.paid.notPaid': 'You didn’t finish paying, so your places weren’t kept. You can try again.',
+  'event.err.declaration': 'Tick the box to make the declaration — we can’t take a contribution without it',
 
   // Sharing (share.js)
   'share.label': 'Share',

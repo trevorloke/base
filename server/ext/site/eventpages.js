@@ -4,6 +4,8 @@
 //   GET  /events/<slug>          the event page and its booking form
 //   GET  /events/<slug>/tickets  the same page (the form's own address)
 //   GET  /events/<slug>.ics      the event as a calendar file
+//   GET  /events/<slug>/thanks   back from paying (Part C): "your tickets are
+//                                on their way" — never the order's code
 //   GET  /t/<order code>         the buyer's places: each one's QR and short
 //                                code, naming guests, "Can't come?"
 //   POST /t/<order code>         do=rename (ticket, name) | do=cancel
@@ -27,7 +29,9 @@ import { whereWords } from '@base-win/shared/shiftkinds';
 import { qrSvgPath } from '../../lib/qr.js';
 import { DEFAULT_TZ } from '../../lib/org.js';
 import { runAction } from '../../lib/events.js';
-import { isOn as eventsOn } from '../gatherings/switch.js';
+import { isOn as eventsOn, isPaidOn } from '../gatherings/switch.js';
+import { seatPrice, seatFmv, contributionPer, dollars } from '../gatherings/sums.js';
+import { TICKET_DECLARATION } from '../../../shared/site/wording.js';
 import { gatheringOf, GATHERING_COLS } from '../gatherings/issue.js';
 import { seatsHeld, typeUnits } from '../gatherings/capacity.js';
 import { seatCode, hashToken, CODE_RE } from '../gatherings/codes.js';
@@ -54,12 +58,14 @@ const bySlug = async (db, ws, slug) => {
   )).rows[0] || null;
 };
 
-// Each kind of place on sale (free ones in this build: paid places wait for
-// their own switch), with what is left and whether it is on sale now.
-const typesOf = async (db, ws, g, now) => {
+// Each kind of place on sale, with what is left and whether it is on sale
+// now. Priced kinds only while paid tickets are on (their own switch, Part
+// C): off, the page is exactly the free one.
+const typesOf = async (db, ws, g, now, paid = false) => {
   const rows = (await db.query(
-    `select * from ticket_types where workspace_id = $1 and gathering_id = $2 and stopped_at is null and not walk_in and price_cents = 0
-      order by sort, created_at, id`, [ws.id, g.id],
+    `select * from ticket_types where workspace_id = $1 and gathering_id = $2 and stopped_at is null and not walk_in
+        and (price_cents = 0 or $3::boolean)
+      order by sort, created_at, id`, [ws.id, g.id, paid],
   )).rows;
   const room = g.capacity ? Math.max(0, g.capacity - await seatsHeld(db, ws.id, g.id)) : null;
   const out = [];
@@ -74,6 +80,10 @@ const typesOf = async (db, ws, g, now) => {
     out.push({
       id: t.id, name: t.name, perks: t.perks || '', seats: per, state, max,
       soldOut: left === 0, left: left !== Infinity && left <= LEFT_SHOWN ? left : null,
+      ...(seatPrice(t) > 0 ? {
+        price: seatPrice(t), priceWords: dollars(seatPrice(t)),
+        fmvWords: dollars(seatFmv(t)), giftWords: contributionPer(t) > 0 ? dollars(contributionPer(t)) : null,
+      } : {}),
     });
   }
   return { types: out, room };
@@ -116,7 +126,7 @@ const ldOf = (g, f, { url, org, types }) => ({
   organizer: { '@type': 'Organization', name: org },
   ...(types.length ? {
     offers: types.map((t) => ({
-      '@type': 'Offer', name: t.name, price: 0, priceCurrency: 'CAD', url,
+      '@type': 'Offer', name: t.name, price: (t.price || 0) / 100, priceCurrency: 'CAD', url,
       availability: t.soldOut ? 'https://schema.org/SoldOut' : t.state === 'notYet' ? 'https://schema.org/PreOrder' : 'https://schema.org/InStock',
     })),
   } : {}),
@@ -158,28 +168,34 @@ export const eventPages = (app, { route, draw, notFound }) => {
     return site;
   };
 
-  const eventPage = async (c, slug) => {
+  const eventPage = async (c, slug, thanks = false) => {
     const site = await live(c);
     if (!site) return null;
     const g = await bySlug(site.db, site.ws, slug);
     if (!g) return null;
+    const paid = await isPaidOn(site.db, site.ws.id);
+    if (thanks && !paid) return null;
     const tz = tzOf(site.ws);
     const pageUrl = `${site.address}${site.root}/events/${g.slug}`;
     const facts = factsOf(g, { tz, booked: false, pageUrl, icsUrl: `${site.root}/events/${g.slug}.ics` });
-    const { types, room } = await typesOf(site.db, site.ws, g, Date.now());
+    const { types, room } = await typesOf(site.db, site.ws, g, Date.now(), paid);
     const open = types.filter((t) => t.state === 'open' && !t.soldOut && t.max > 0);
-    // One kind of single place: "How many places? You and your guests".
-    const rsvp = types.length === 1 && types[0].seats === 1 && open.length === 1
+    // One kind of single free place: "How many places? You and your guests".
+    const rsvp = types.length === 1 && types[0].seats === 1 && open.length === 1 && !types[0].price
       ? { id: types[0].id, max: Math.max(1, Math.min(1 + (g.max_guests || 0), types[0].max)) } : null;
-    const sent = c.req.query('sent') === 'tickets';
+    const sent = c.req.query('sent') === 'tickets' || thanks;
+    const pays = open.some((t) => t.price > 0);
     const ev = {
       view: 'page',
       key: randomBytes(12).toString('base64url'),
       g: {
         ...facts, types, rsvp, askNeeds: Boolean(g.ask_needs),
         full: room === 0, spotsLeft: rsvp && room != null && room <= LEFT_SHOWN ? room : null,
+        ...(pays ? { pays: true, declaration: open.some((t) => t.giftWords) ? TICKET_DECLARATION : null } : {}),
       },
       sent,
+      ...(thanks ? { paidSent: true } : {}),
+      ...(paid && c.req.query('cancelled') === 'tickets' ? { notPaid: true } : {}),
       error: sent ? null : errorOf(c),
       ld: ldOf(g, facts, { url: pageUrl, org: site.ws.name, types }),
     };
@@ -198,6 +214,12 @@ export const eventPages = (app, { route, draw, notFound }) => {
   });
   app.get(route('/events/:slug'), async (c, next) => (await eventPage(c, c.req.param('slug'))) || next());
   app.get(route('/events/:slug/tickets'), async (c, next) => (await eventPage(c, c.req.param('slug'))) || next());
+  // Back from paying: the tickets come by email once Stripe says it's paid.
+  app.get(route('/events/:slug/thanks'), async (c, next) => {
+    c.header('Cache-Control', 'no-store');
+    c.header('X-Robots-Tag', 'noindex, nofollow');
+    return (await eventPage(c, c.req.param('slug'), true)) || next();
+  });
 
   // The buyer's page.
   const orderPage = async (c, site, code, done = null) => {
