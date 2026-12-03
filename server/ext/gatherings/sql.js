@@ -337,6 +337,7 @@ create table if not exists ticket_waitlist (
 );
 create index if not exists ticket_waitlist_idx on ticket_waitlist (workspace_id, gathering_id, status, created_at);
 create unique index if not exists ticket_waitlist_code_uq on ticket_waitlist (code_hash) where code_hash is not null;
+create index if not exists ticket_waitlist_person_idx on ticket_waitlist (workspace_id, person_id);
 create unique index if not exists ticket_waitlist_one_uq on ticket_waitlist (workspace_id, gathering_id, person_id) where status in ('waiting', 'offered');
 
 create table if not exists ticket_promos (

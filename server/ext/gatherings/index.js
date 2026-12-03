@@ -58,12 +58,13 @@ import { seatingActions } from './seating.js';
 import { waitlistActions, waitlistHook } from './waitlist.js';
 import { promoActions } from './promos.js';
 import { hostActions } from './hosts.js';
+import { followupActions } from './followup.js';
 
 export { sql } from './sql.js';
 export { api } from './api.js';
 export { jobs } from './jobs.js';
 export const after = ['payments', 'schedule', 'site'];
-export const actions = { ...switchActions, ...eventActions, ...doorActions, ...paidActions, ...seatingActions, ...waitlistActions, ...promoActions, ...hostActions };
+export const actions = { ...switchActions, ...eventActions, ...doorActions, ...paidActions, ...seatingActions, ...waitlistActions, ...promoActions, ...hostActions, ...followupActions };
 // The events hook: room that came free goes to whoever is waiting.
 export const hooks = { events: waitlistHook };
 // Every read but the switch and the door's is the desk's (or a volunteer

@@ -70,6 +70,7 @@ const inputFor = (name, id) => ({
   'ticket.addon.stop': { id },
   'gathering.host.set': { gathering_id: id, person_id: null },
   'gathering.host.send': { gathering_id: id },
+  'gathering.followup': { gathering_id: id, thanks: 'Thank you' },
 }[name]);
 
 test('off by default: every route and action is not found, for a manager too; the switch reads off', async () => {
@@ -79,7 +80,7 @@ test('off by default: every route and action is not found, for a manager too; th
   const id = randomUUID();
   for (const path of ['/api/gatherings', `/api/gatherings/${id}`, `/api/gatherings/${id}/attendees`, `/api/gatherings/${id}/attendees.csv`, `/api/gatherings/shift/${id}`,
     `/api/gatherings/${id}/door`, `/api/gatherings/${id}/find?q=ann`, `/api/gatherings/${id}/money`, `/api/gatherings/${id}/contributions.csv`,
-    `/api/gatherings/${id}/seating`, `/api/gatherings/${id}/waitlist`]) {
+    `/api/gatherings/${id}/seating`, `/api/gatherings/${id}/waitlist`, `/api/gatherings/${id}/dashboard`]) {
     assert.equal((await mgr.get(path)).status, 404, path);
   }
   for (const name of EVENT_ACTIONS) {

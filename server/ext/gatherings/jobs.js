@@ -7,6 +7,10 @@
 //       ends, its tickets' dietary and access notes are cleared. Queued when
 //       a ticket first carries a need (forget.js queueForget); an event
 //       moved later is queued again for its new day.
+//   gathering.close { gathering_id }  three hours after an event with a
+//       check-in ends, its unused places are marked no_show (followup.js).
+//   gathering.waitlistOffer { gathering_id }  the waiting list's offers
+//       (waitlist.js).
 //   gathering.releaseHold { order_id }  at a paid order's hold's end, its
 //       still-held seats are let go (money.js, Part C).
 import { runAction } from '../../lib/events.js';
@@ -17,6 +21,7 @@ import { FORGET_JOB } from './forget.js';
 import { emailJobs } from './email.js';
 import { HOLD_JOB, releaseHoldJob } from './money.js';
 import { waitlistJobs } from './waitlist.js';
+import { followupJobs } from './followup.js';
 
 const DAY = 86400000;
 
@@ -45,4 +50,4 @@ const forgetNeeds = async (db, job) => {
   });
 };
 
-export const jobs = { [FORGET_JOB]: forgetNeeds, [HOLD_JOB]: releaseHoldJob, ...emailJobs, ...waitlistJobs };
+export const jobs = { [FORGET_JOB]: forgetNeeds, [HOLD_JOB]: releaseHoldJob, ...emailJobs, ...waitlistJobs, ...followupJobs };

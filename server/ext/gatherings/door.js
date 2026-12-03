@@ -56,6 +56,7 @@ import { W } from './words.js';
 import { gatheringOf, issueOrder } from './issue.js';
 import { SHORT_RE } from './codes.js';
 import { hashToken } from './codes.js';
+import { queueClose } from './followup.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const H = 3600000;
@@ -290,6 +291,8 @@ export const checkin = async (tx, ctx, emit, g, t, { clientId: cid, clientAt, wa
   if (!conflict) {
     const first = await settle(tx, ws, t.id);
     if (!already) emit('ticket', t.id, 'update', { status: 'checked_in', checked_in_at: iso(first) });
+    // Someone came: the event can be closed after it (followup.js).
+    if (!already && !g.closed_at && g.starts_at) await queueClose(tx, ws, g);
   }
   return { id, ticket_id: t.id, client_id: cid || null, at, conflict, already };
 };

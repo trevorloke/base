@@ -77,6 +77,7 @@ import { dayInput, inParts, tzOf } from './rules.js';
 import { onIn as eventsOnIn } from '../gatherings/switch.js';
 
 export const TELL_JOB = 'schedule.tell';
+const STOP_FOOTER = 'Reply STOP to opt out';
 export const REMIND_JOB = 'schedule.remind';
 const TELL_ACTION = 'shift.tellWeek';
 const REMIND_ACTION = 'shift.remind';
@@ -238,11 +239,24 @@ export const tellTickets = async (tx, ctx, emit, { gathering, ticketIds, say, no
 };
 
 // The words of a message about a ticket. One event, as things stand.
+// After the event (gathering.followup): 'thanks' to those who came,
+// 'missed' to those who didn't, each with the desk's own words.
 export const ticketWords = ({ say, shift, note, count = 1, workspaceName, tz = DEFAULT_TZ }) => {
+  const after = say === 'thanks' || say === 'missed';
   const head = say === 'reminder' ? 'A reminder — see you tomorrow'
     : say === 'cancelled' ? `${shift.title} is cancelled`
-      : `A change to ${shift.title}`;
-  const subject = say === 'reminder' ? `Tomorrow: ${shift.title}` : say === 'cancelled' ? `Cancelled: ${shift.title}` : `Changed: ${shift.title}`;
+      : say === 'thanks' ? `Thank you for coming to ${shift.title}`
+        : say === 'missed' ? `Sorry we missed you at ${shift.title}`
+          : `A change to ${shift.title}`;
+  const subject = say === 'reminder' ? `Tomorrow: ${shift.title}` : say === 'cancelled' ? `Cancelled: ${shift.title}`
+    : say === 'thanks' ? `Thank you: ${shift.title}` : say === 'missed' ? `Sorry we missed you: ${shift.title}` : `Changed: ${shift.title}`;
+  // A text (a reminder, when the event's text reminders are on): short,
+  // naming the campaign, with the way out on it.
+  const text = say === 'reminder'
+    ? `Tomorrow: ${shift.title}, ${shiftWhenShort(shift, shift, tz)}${count > 1 ? ` · ${count} places` : ''} — ${workspaceName}. ${STOP_FOOTER}` : null;
+  if (after) {
+    return { subject, text: null, email: [`${head}.`, note || null, `— ${workspaceName}`].filter(Boolean).join('\n\n') };
+  }
   const where = shift.hide_place ? null : shift.location ? `Where: ${whereWords(shift.location)}` : null;
   const block = [
     shift.title,
@@ -257,7 +271,7 @@ export const ticketWords = ({ say, shift, note, count = 1, workspaceName, tz = D
     say !== 'cancelled' && count > 1 ? `You have ${count} places.` : null,
     `— ${workspaceName}`,
   ].filter(Boolean);
-  return { subject, email: parts.join('\n\n') };
+  return { subject, text, email: parts.join('\n\n') };
 };
 
 // One ticket's message, as things stand: null when there is nothing to say
@@ -265,7 +279,7 @@ export const ticketWords = ({ say, shift, note, count = 1, workspaceName, tz = D
 // day has passed). A cancellation is said about cancelled tickets.
 const ticketNow = async (tx, ws, n, say, { t, tomorrow }) => {
   const r = (await tx.query(
-    `select t.id, t.status, t.order_id, o.person_id as buyer, g.cancelled_at, g.online_url, g.address_after_booking, g.deleted_at as g_deleted,
+    `select t.id, t.status, t.order_id, o.person_id as buyer, g.cancelled_at, g.online_url, g.address_after_booking, g.deleted_at as g_deleted, g.text_reminders,
             s.id as shift_id, s.title, s.starts_at, s.ends_at, s.drop_in, s.location, s.kind, s.deleted_at as s_deleted,
             (select count(*)::int from tickets x where x.order_id = t.order_id and x.status in ('issued', 'checked_in')) as live_in_order,
             (select count(*)::int from tickets x where x.order_id = t.order_id) as in_order
@@ -277,6 +291,8 @@ const ticketNow = async (tx, ws, n, say, { t, tomorrow }) => {
   const isBuyer = r.buyer === n.person_id;
   if (say === 'cancelled') {
     if (r.status !== 'cancelled') return null;
+  } else if (say === 'thanks' || say === 'missed') {
+    if (r.cancelled_at || r.status !== (say === 'thanks' ? 'checked_in' : 'no_show')) return null;
   } else {
     if (r.cancelled_at) return null;
     if (isBuyer ? r.live_in_order === 0 : !['issued', 'checked_in'].includes(r.status)) return null;
@@ -288,6 +304,7 @@ const ticketNow = async (tx, ws, n, say, { t, tomorrow }) => {
       id: r.shift_id, title: r.title, starts_at: r.starts_at, ends_at: r.ends_at, drop_in: r.drop_in, location: r.location,
       online_url: r.online_url || null,
     },
+    text: Boolean(r.text_reminders),
     count: isBuyer ? (say === 'cancelled' ? r.in_order : r.live_in_order) : 1,
   };
 };
@@ -349,7 +366,7 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
           emit('shift_notice', n.id, 'update', { state: 'done', email: 'skipped', text: 'skipped', events_off: true });
           continue;
         }
-        const tSay = n.ticket_id ? (n.kind === 'reminder' ? 'reminder' : ticket?.say === 'cancelled' ? 'cancelled' : 'change') : null;
+        const tSay = n.ticket_id ? (n.kind === 'reminder' ? 'reminder' : ['cancelled', 'thanks', 'missed'].includes(ticket?.say) ? ticket.say : 'change') : null;
         const person = (await tx.query(
           `select p.id, p.name, p.email, p.phone, p.tags, ${whyNotSql('email', 'shift', personCols('p', '$2'))} as email_not
              from persons p where p.id = $1 and p.workspace_id = $2 and p.deleted_at is null`, [n.person_id, ws],
@@ -379,7 +396,7 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
         }
         await tx.query(`update shift_notices set state = 'sending' where id = $1 and workspace_id = $2`, [n.id, ws]);
         emit('shift_notice', n.id, 'update', { state: 'sending' });
-        out.push({ id: n.id, kind: n.kind, week: dateOnly(n.week), person, shifts, ...(tk ? { ticket: { say: tSay, count: tk.count } } : {}) });
+        out.push({ id: n.id, kind: n.kind, week: dateOnly(n.week), person, shifts, ...(tk ? { ticket: { say: tSay, count: tk.count, text: tk.text } } : {}) });
       }
       return { rows: out, empty: asked.length === 0 };
     });
@@ -410,10 +427,13 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
       // The texting rules (ext/texting) decide, as for shift.notify: never an
       // opted-out or do-not-text number, never in quiet hours.
       let text = { status: 'skipped' };
-      // A ticket's message is email only (text reminders are a later part).
-      if (n.person.phone && !n.ticket) {
+      // A ticket's message is email only, but for the evening-before
+      // reminder of an event with text reminders on (Part D), through the
+      // same texting rules.
+      const ticketText = n.ticket && n.ticket.say === 'reminder' && n.ticket.text && words.text;
+      if (n.person.phone && (!n.ticket || ticketText)) {
         const guard = { to: n.person.phone, status: null, detail: null };
-        await runHooks('textOut', db, ctx, { phone: n.person.phone, personId: n.person.id, kind: 'shift' }, guard);
+        await runHooks('textOut', db, ctx, { phone: n.person.phone, personId: n.person.id, kind: n.ticket ? 'event' : 'shift' }, guard);
         text = guard.status ? { status: guard.status, detail: guard.detail } : await sendText({ to: guard.to, body: words.text });
       }
       const note = ['opted_out', 'quiet'].includes(text.status) ? text.detail || null : null;
@@ -498,17 +518,18 @@ const runRemindJob = async (db, job) => {
       n += list.length;
     }
     // Everyone with a ticket for an event tomorrow: claimed the same way —
-    // and only when email can reach them (a ticket's message is email only),
-    // so connecting email later that evening still reminds them.
-    if (events && emailConfigured()) {
+    // and only when a message can reach them (email; or texts, for an event
+    // with text reminders on), so connecting email later that evening still
+    // reminds them.
+    if (events && (emailConfigured() || textConfigured())) {
       const tickets = (await tx.query(
         `update tickets t set reminded_at = now()
            from gatherings g, shifts s
           where t.workspace_id = $1 and g.id = t.gathering_id and g.deleted_at is null and g.cancelled_at is null
             and s.id = g.shift_id and s.deleted_at is null and t.status = 'issued' and t.reminded_at is null
-            and s.starts_at >= $2 and s.starts_at < $3
+            and s.starts_at >= $2 and s.starts_at < $3 and ($4::boolean or g.text_reminders)
           returning t.id`,
-        [ws, from, to],
+        [ws, from, to, emailConfigured()],
       )).rows.map((r) => r.id);
       const list = tickets.length ? await ticketPeople(tx, ws, tickets) : [];
       if (list.length) {

@@ -14,6 +14,9 @@
 //   GET /gatherings/:id/attendees    who has a ticket (no contact details)
 //   GET /gatherings/:id/seating      (Part D) tables and live places, by booking
 //   GET /gatherings/:id/waitlist     (Part D) who is waiting or offered places
+//   GET /gatherings/:id/dashboard    (Part D) places by kind, left, check-ins
+//                                    over time, no-shows; money only for
+//                                    someone who sees money
 //   GET /gatherings/:id/attendees.csv  name, type, status, checked in;
 //                                    ?needs=1 adds needs; ?contacts=1 adds
 //                                    email and phone, with the Data area too
@@ -39,6 +42,7 @@ import { GATHERING_COLS, gatheringOf } from './issue.js';
 import { HOLDING, UNITS_SQL } from './capacity.js';
 import { doorRoutes } from './door.js';
 import { seesMoney } from '../calendar/content.js';
+import { seatsHeld } from './capacity.js';
 import { contributionRows } from './money.js';
 import { tablesOf } from './seating.js';
 import { promoRows } from './promos.js';
@@ -239,6 +243,58 @@ api.get('/gatherings/:id/waitlist', async (c) => {
   const g = await gatheringOf(db, ws, id);
   if (!g || g.shift_deleted_at) return c.json({ error: 'event not found' }, 404);
   return c.json({ waitlist: Boolean(g.waitlist), offer_hours: g.offer_hours || 24, rows: await waitlistRows(db, ws, id) });
+});
+
+// The event's dashboard (Part D): places by kind, places left, check-ins
+// over the evening (15 minutes a bar), no-shows and the waiting list; the
+// money — taken, of it fair value and contributions, refunded — only for
+// someone who sees money (4.16).
+api.get('/gatherings/:id/dashboard', async (c) => {
+  const id = c.req.param('id');
+  if (!UUID.test(id)) return c.json({ error: 'event not found' }, 404);
+  const db = c.get('db');
+  const ctx = c.get('ctx');
+  const ws = ctx.workspaceId;
+  const g = await gatheringOf(db, ws, id);
+  if (!g || g.shift_deleted_at) return c.json({ error: 'event not found' }, 404);
+  const kinds = (await db.query(
+    `select y.id, y.name, y.seats_per, y.quantity, y.walk_in,
+            count(t.id) filter (where t.status in ('issued', 'checked_in', 'no_show'))::int as places,
+            count(t.id) filter (where t.status = 'checked_in')::int as came,
+            count(t.id) filter (where t.status = 'no_show')::int as missed,
+            count(t.id) filter (where t.status = 'held' and t.held_until > now())::int as held,
+            count(distinct t.order_id) filter (where t.status in ('issued', 'checked_in', 'no_show'))::int as orders,
+            coalesce(sum(t.price_cents) filter (where t.status in ('issued', 'checked_in', 'no_show')), 0)::bigint as cents
+       from ticket_types y left join tickets t on t.type_id = y.id and t.workspace_id = y.workspace_id
+      where y.workspace_id = $1 and y.gathering_id = $2
+      group by y.id order by y.walk_in, y.sort, y.created_at, y.id`, [ws, id],
+  )).rows;
+  const held = await seatsHeld(db, ws, id);
+  const ins = (await db.query(
+    `select (date_trunc('hour', checked_in_at) + floor(extract(minute from checked_in_at) / 15) * interval '15 minutes') as at, count(*)::int as n
+       from tickets where workspace_id = $1 and gathering_id = $2 and checked_in_at is not null group by 1 order by 1`, [ws, id],
+  )).rows.map((r) => ({ at: new Date(r.at).toISOString(), n: r.n }));
+  const waiting = Number((await db.query(`select count(*)::int as n from ticket_waitlist where workspace_id = $1 and gathering_id = $2 and status in ('waiting', 'offered')`, [ws, id])).rows[0].n);
+  const sum = (k) => kinds.reduce((n, x) => n + Number(x[k] || 0), 0);
+  const out = {
+    gathering: { id: g.id, title: g.title, starts_at: iso(g.starts_at), ends_at: iso(g.ends_at), capacity: g.capacity, closed_at: iso(g.closed_at) },
+    kinds: kinds.map((k) => ({ id: k.id, name: k.name, seats_per: k.seats_per, quantity: k.quantity, walk_in: k.walk_in, places: k.places, orders: k.orders, came: k.came, missed: k.missed, held: k.held })),
+    places: sum('places'), came: sum('came'), missed: sum('missed'), held: sum('held'),
+    left: g.capacity ? Math.max(0, g.capacity - held) : null,
+    checkins: ins, waiting,
+  };
+  if (seesMoney(ctx.role, ctx.perms)) {
+    const m = (await db.query(
+      `select coalesce(sum(total_cents) filter (where status in ('paid', 'partly_refunded')), 0)::bigint as taken,
+              coalesce(sum(fmv_cents) filter (where status in ('paid', 'partly_refunded')), 0)::bigint as fmv,
+              coalesce(sum(contribution_cents) filter (where status in ('paid', 'partly_refunded')), 0)::bigint as contribution,
+              coalesce(sum(total_cents) filter (where status = 'refunded'), 0)::bigint as refunded
+         from ticket_orders where workspace_id = $1 and gathering_id = $2`, [ws, id],
+    )).rows[0];
+    out.money = { taken_cents: Number(m.taken), fmv_cents: Number(m.fmv), contribution_cents: Number(m.contribution), refunded_cents: Number(m.refunded) };
+    out.kinds = out.kinds.map((k, i) => ({ ...k, cents: Number(kinds[i].cents) }));
+  }
+  return c.json(out);
 });
 
 // ── Money (Part C) ──

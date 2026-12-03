@@ -16,6 +16,12 @@ export default {
   'events.switch.hint': 'Off until a manager turns it on. An event page takes RSVPs on your website, counts the room, and keeps the guest list.',
   'events.switch.operator': 'Only the campaign’s own managers turn this on.',
 
+  // ── What starts a ladder (ext/ladders), while Events are on ──
+  'events.ladder.registered': 'Booked a place at an event',
+  'events.ladder.attended': 'Came to an event',
+  'events.ladder.noShow': 'Didn’t come to an event',
+  'events.paid.ladderBought': 'Bought tickets to an event',
+
   // ── The list ──
   'events.list.title': 'Events',
   'events.list.upcoming': 'Coming up',

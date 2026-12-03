@@ -317,7 +317,7 @@ const STRAIGHT_TO = {
   voted_marks: /person_id = /, texting_conversations: /person_id = /, texting_messages: /conversation_id = /,
   blast_recipients: /person_id = |lower\(/, media_contacts: /person_id = /, ladder_runs: /person_id = /, consent_events: /person_id = /, site_actions: /person_id = /,
   gifts: /person_id = |\bid = /, stripe_payments: /person_id = |gift_id = /, member_terms: /person_id = /, shift_assignments: /person_id = /,
-  gmail_sends: /person_id = /,
+  gmail_sends: /person_id = /, ticket_orders: /person_id = |\bid = /, tickets: /person_id = |order_id = /, ticket_waitlist: /person_id = /,
 };
 // The plan's scans: [{ table, index, cond }] (a seq scan has no index).
 const scansOf = (plan) => {
@@ -430,6 +430,11 @@ test('a person with thousands of contacts, among 20,000 people with histories of
        select $1, v.id, 'Example Daily', now() - interval '5 days', 'desk' from (${voters}) v where v.n % 50 = 11
        union all select $1, $2, 'Example Radio', now() - interval '2 days', 'link'`,
   ]) await db.query(sql, [ws, busy.id]);
+  // An event (ext/gatherings, while Events are on): booked and came.
+  ok(await mgr.action('workspace.gatherings', { on: true }));
+  const ev = ok(await mgr.action('gathering.create', { title: 'Busy supper', type: 'other', starts_at: new Date(Date.now() + 3600000).toISOString() })).gathering;
+  const booked = ok(await mgr.action('ticket.order.free', { gathering_id: ev.id, person_id: busy.id }));
+  ok(await mgr.action('ticket.checkin', { gathering_id: ev.id, ticket_id: booked.tickets[0].id, client_id: crypto.randomUUID() }));
   await db.query('analyze');
   const t0 = performance.now();
   const first = ok(await mgr.get(`/api/persons/${busy.id}/timeline`));
