@@ -95,7 +95,7 @@ test('What you can do: twelve tiles, the new ones each with a line and a drawing
     // (server/ext/drive); the website key's POST /in/v1/people. Gmail, Drive,
     // Sheets and Google Calendar are each off until a manager turns them on.
     // Services built but not yet run against a real account are left out.
-    'Shifts and the campaign calendar show up in Google, Outlook or Apple Calendar. Sign in with Google, email one person from your own Gmail, attach files from Google Drive and send lists to Google Sheets. Take sign-ups from any website or form service. Each Google connection stays off until a manager turns it on.',
+    'Shifts and the campaign calendar show up in Google, Outlook or Apple Calendar. Sign in with Google, email one person from your own Gmail, attach files from Google Drive and send lists to Google Sheets. Take sign-ups from a website or form service. Gmail, Drive, Sheets and Google Calendar each stay off until a manager turns them on.',
   ]);
   // Paid tickets are described, never promised as lawful: no law named, no compliance claimed.
   assert.doesNotMatch(tiles[10].p, /\b(?:complian|legal|law|LECFA|Election Act|CASL)/i);
