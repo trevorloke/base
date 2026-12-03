@@ -1,5 +1,6 @@
 [
   { "kind": "new", "feature": "Events", "text": "Events with free RSVPs, off until a manager turns it on." },
   { "kind": "new", "feature": "Events", "text": "Each event gets its own page on the website, and a booking email with codes." },
-  { "kind": "new", "feature": "Events", "text": "Check guests in at the door on a phone: scan, type a code or find a name." }
+  { "kind": "new", "feature": "Events", "text": "Check guests in at the door on a phone: scan, type a code or find a name." },
+  { "kind": "new", "feature": "Events", "text": "Paid tickets for events, built and off until your financial agent OKs them." }
 ]

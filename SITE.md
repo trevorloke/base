@@ -632,6 +632,42 @@ Stripe setup):
   reads `GET /api/payments` (money roles) and writes `payment.ack`
   (area *money*).
 
+### Paid event tickets (`kind: 'ticket'`; EVENTS spec Part C)
+
+Built and off: a second switch, `workspaces.settings.ticketsPaid`, read only
+while Events are on, turned on only by a manager (never by base.win
+support), and only once payments are set up and the buyer's declaration
+(`shared/site/wording.js` `TICKET_DECLARATION`) is confirmed by the
+financial agent (`TICKET_DECLARATION_CONFIRMED`, `false` as shipped). The
+treatment below is the build's; the financial agent / lawyer to confirm it.
+
+- A ticket kind has a price and a fair market value per ticket (with how it
+  was worked out); the part of the price above fair value is a contribution
+  (`server/ext/gatherings/sums.js`). The event is on one slate.
+- The event page's form (`/events/<slug>`) holds the places
+  (`ticket_orders.status = 'held'`, until Stripe's page expires plus ten
+  minutes, job `gathering.releaseHold`), then `prepareCheckout` with
+  `kind: 'ticket'`: card only, no promotion codes, line items per kind. The
+  declaration and the limit check are about the contribution part only
+  (none at $0). Stripe sends the buyer to `/events/<slug>/thanks`, never to
+  the order's own page. The buyer is matched by email only, untagged, as
+  for every money form.
+- The webhook (`apply.js` → `gatherings/money.js` `landTicket`) lands once:
+  the tickets issued and emailed, the contribution logged as a gift on the
+  event's slate (none at $0), the limit checked again. Over the limit, or no
+  room left after the hold ran out, or the event called off: the whole
+  order is refunded (D2), each reason with its own idempotency key
+  (`base-refund-<reason>-<id>`; over the limit keeps its own) and email.
+  A different amount from Stripe: tickets issued, no gift, flagged.
+  Partial refunds and disputes flag the order; a lost dispute cancels it.
+- The desk: "Refund the whole order" (`ticket.order.refund`, treasurer or
+  manager), a cheque or e-transfer recorded with its day
+  (`ticket.order.record`; cash only with no contribution part; over the
+  limit is flagged, not refused), the event's Money tab and
+  `GET /api/gatherings/:id/contributions.csv`. A buyer's "Can't come" on a
+  paid order is a request to the desk, never a refund by itself.
+- Rolling back past this release: see `docs/ROLLBACK.md`.
+
 ## Languages (`server/ext/site/translate.js`, `shared/site/languages.js`)
 
 Every page of every website can be read in **English · ਪੰਜਾਬੀ · 简体 · 繁體**:
