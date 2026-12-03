@@ -29,9 +29,10 @@ jobs:
         run: npm test
       # The slowest step. Every push (main, production) and every run by hand
       # takes it, so each commit Promote can release has it in its base-win
-      # check. A pull request takes it when it changes the database code
-      # or the runner, has the label pg-tests, or the repository variable
-      # CI_PG_ON_PRS is 1; scripts/ci-pg.mjs says which, and why, in the log.
+      # check. A pull request takes it unless it changes only writing, the
+      # front end, pages or browser suites; or when it has the label pg-tests,
+      # or the repository variable CI_PG_ON_PRS is 1. scripts/ci-pg.mjs says
+      # which, and why, in the log.
       - name: Whether this run takes the Postgres suite
         id: pg
         env:

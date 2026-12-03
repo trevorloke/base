@@ -1,15 +1,16 @@
 // Which CI runs take the Postgres suite (scripts/ci-pg.mjs). Every push and
 // every run by hand takes it, so the base-win check on each commit Promote
-// can release is the whole one; a pull request takes it only when it touches
-// what the suite is about, carries the label, or the variable says so.
+// can release is the whole one. A pull request takes it unless every file it
+// changes is writing, the front end, a page or a browser suite; or when it
+// carries the label, or the variable says so.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { decide, LABEL, PG_PATHS } from '../../scripts/ci-pg.mjs';
+import { decide, LABEL, SKIP_DIRS } from '../../scripts/ci-pg.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -19,31 +20,62 @@ test('a push, a run by hand and a scheduled run always take the Postgres suite',
   }
 });
 
-test('a pull request that touches nothing of the database skips it, and says how to ask for it', () => {
-  const d = decide({ event: 'pull_request', files: ['apps/front/index.html', 'web/src/app.css', 'server/routes/demo.js'] });
+test('a pull request that changes only pages, the front end, browser suites or writing skips it, and says how to ask for it', () => {
+  const d = decide({ event: 'pull_request', files: ['apps/front/index.html', 'web/src/app.css', 'web/src/pages/People.jsx',
+    'e2e-events.mjs', 'docs/RELEASE-CHECKLIST.md', 'README.md', 'server/README.md', '.github/workflows/browser-full.yml'] });
   assert.equal(d.run, false);
   assert.match(d.why, new RegExp(LABEL));
 });
 
-test('a pull request runs it when it changes the database code, the runner, the dependencies or the workflow', () => {
-  for (const file of ['server/db/client.js', 'server/db/schema.js', 'server/lib/tzsql.js', 'scripts/test-pg.mjs', 'scripts/pg-server.mjs',
-    'scripts/ci-pg.mjs', 'package.json', 'package-lock.json', '.github/workflows/ci.yml']) {
+test('a pull request runs it when it changes any server code or test, shared code, a script, the dependencies or the workflow', () => {
+  for (const file of ['server/db/client.js', 'server/db/schema.js', 'server/lib/tzsql.js', 'server/lib/jobs.js', 'server/lib/events.js',
+    'server/routes/demo.js', 'server/demo/make.js', 'server/ext/site/public.js', 'server/index.js', 'server/test/events.test.js',
+    'shared/dayparts.js', 'apps/platform/server.mjs', 'samples/surrey-import-test.csv', 'scripts/test-pg.mjs', 'scripts/pg-server.mjs',
+    'scripts/ci-pg.mjs', 'package.json', 'package-lock.json', '.github/workflows/ci.yml', 'Dockerfile', 'some-new-top-level-file.js']) {
     assert.equal(decide({ event: 'pull_request', files: ['README.md', file] }).run, true, file);
   }
   // A folder rule is a folder, not a prefix of a name.
-  assert.equal(decide({ event: 'pull_request', files: ['server/dbx.js', 'scripts/test-pg.mjs.bak'] }).run, false);
+  assert.equal(decide({ event: 'pull_request', files: ['webby/x.js'] }).run, true);
+  assert.equal(decide({ event: 'pull_request', files: ['e2e-x.mjs.bak'] }).run, true);
+  // A pull request with no changed files has nothing for it to check.
+  assert.equal(decide({ event: 'pull_request', files: [] }).run, false);
+});
+
+// Every tracked file that runs SQL, or that the server suite loads, must make
+// a pull request run the Postgres suite. This walks the repository rather than
+// trusting the list, so a new folder of database code cannot slip past.
+const SQL = /\b(db|tx|client|pool|conn)\s*\.\s*(prepare|exec|query|all|get|run)\s*\(|\.prepare\s*\(/;
+const tracked = () => execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+
+test('every file that runs SQL and is not a browser suite makes a pull request run it', () => {
+  const missed = [];
+  for (const f of tracked()) {
+    if (!/\.(c|m)?(j|t)sx?$/.test(f) || f.includes('node_modules/')) continue;
+    if (/^e2e[^/]*\.mjs$/.test(f)) continue; // browser suites: run by the browser jobs, never by npm run test:pg
+    if (f.startsWith('apps/web/')) continue; // its own app, its own database layer and tests; not in the server suite
+    let text;
+    try { text = readFileSync(join(ROOT, f), 'utf8'); } catch { continue; }
+    if (SQL.test(text) && !decide({ event: 'pull_request', files: [f] }).run) missed.push(f);
+  }
+  assert.deepEqual(missed, []);
+});
+
+test('every file under server/, shared/ and scripts/ that is not writing makes a pull request run it', () => {
+  const missed = tracked().filter((f) => /^(server|shared|scripts)\//.test(f) && !f.endsWith('.md'))
+    .filter((f) => !decide({ event: 'pull_request', files: [f] }).run);
+  assert.deepEqual(missed, []);
 });
 
 test('a pull request runs it with the label, or with CI_PG_ON_PRS=1, and when its files cannot be listed', () => {
   assert.equal(decide({ event: 'pull_request', labels: [LABEL], files: [] }).run, true);
-  assert.equal(decide({ event: 'pull_request', labels: ['other'], files: [] }).run, false);
+  assert.equal(decide({ event: 'pull_request', labels: ['other'], files: ['README.md'] }).run, false);
   assert.equal(decide({ event: 'pull_request', onPrs: '1', files: [] }).run, true);
-  assert.equal(decide({ event: 'pull_request', onPrs: '0', files: [] }).run, false);
+  assert.equal(decide({ event: 'pull_request', onPrs: '0', files: ['README.md'] }).run, false);
   assert.equal(decide({ event: 'pull_request', files: null }).run, true);
 });
 
-test('every path it watches is there', () => {
-  for (const p of PG_PATHS) assert.ok(existsSync(join(ROOT, p)), p);
+test('every folder it may skip is there', () => {
+  for (const p of SKIP_DIRS) assert.ok(existsSync(join(ROOT, p)), p);
 });
 
 test('ci.yml: base-win decides with the script and runs test:pg only on its word; the gate check keeps its name', () => {
@@ -70,7 +102,8 @@ test('run as Actions runs it: a pull request with only a page changed writes run
     const git = (...a) => execFileSync('git', a, { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
     git('init', '-q');
     git('-c', 'user.email=t@example.org', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'base');
-    writeFileSync(join(dir, 'page.html'), 'x');
+    mkdirSync(join(dir, 'web'));
+    writeFileSync(join(dir, 'web/page.html'), 'x');
     git('add', '.');
     git('-c', 'user.email=t@example.org', '-c', 'user.name=t', 'commit', '-q', '-m', 'change');
     const ev = join(dir, 'event.json');

@@ -26,8 +26,8 @@ test('the buttons are the ladder email\'s, plus "+ Your name"; what they put in 
   const stored = W.toCodes(`Hi ${first.word}, it's ${mine.word} with ${campaign.word}.`);
   assert.equal(stored, "Hi {{first_name}}, it's {{my_name}} with {{campaign}}.");
   assert.equal(W.unfilled(stored), null);
-  const body = W.fillTemplate(stored, { person: { name: 'Harjit Example' }, me: { user: { name: 'Trevor Example' } }, campaign: 'Imagine Surrey' });
-  assert.equal(body, "Hi Harjit, it's Trevor with Imagine Surrey.");
+  const body = W.fillTemplate(stored, { person: { name: 'Harjit Example' }, me: { user: { name: 'Sam Example' } }, campaign: 'Imagine Surrey' });
+  assert.equal(body, "Hi Harjit, it's Sam with Imagine Surrey.");
   assert.ok(!hasBlanks(body) && namesCampaign(body, 'Imagine Surrey'), 'the server takes it as a first text');
   assert.equal(W.fillTemplate('Hi {{ First_Name }} — $& {{campaign}}', { person: { name: 'Ana' }, campaign: 'Imagine Surrey' }),
     'Hi Ana — $& Imagine Surrey', 'spaced codes fill in; nothing in a name is read as a pattern');
@@ -44,4 +44,11 @@ test('anything that would go out as typed is flagged, pointing to the right butt
   assert.equal(L.unfilled('Thanks, {first_name}'), '{first_name} won’t fill in — use + First name');
   assert.equal(L.unfilled('From {{campagin}}'), '{{campagin}} won’t fill in — use + Campaign');
   assert.equal(L.unfilled('Hi {{my_name}}'), '{{my_name}} won’t fill in — use + First name', 'ladders have no "your name"');
+});
+
+test('the examples of a filled-in first text use made-up names', async () => {
+  const { readFileSync } = await import('node:fs');
+  const at = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+  assert.match(at('web/src/components/TextingWords.js'), /"Hi Harjit, it's Sam with Imagine Surrey\."/);
+  assert.match(at('web/src/pages/People.jsx'), /"Hi Aisha, it's Sam with Imagine Surrey\."/);
 });

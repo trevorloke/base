@@ -9,13 +9,17 @@
 // suite, and the base-win check Promote's gate reads on that commit
 // (release-gate.json ciCheck) is the full one, as before.
 //
-// On a pull request it runs when any of these holds; otherwise the step is
-// skipped and the rest of base-win runs as usual:
+// On a pull request it runs unless every file the pull request changes is
+// one the Postgres suite cannot see differently from the SQLite run that
+// base-win makes on every pull request anyway: writing (any .md, docs/),
+// the front end (web/), the stand-alone pages and apps (apps/front,
+// apps/door, apps/web, which has its own tests), the browser suites at the
+// top (e2e*.mjs) and the other workflows. Any other file runs it: all of
+// server/ and its tests, shared/, scripts/, apps/platform/, samples/, the
+// dependencies, this file, ci.yml, and anything new. It also runs when:
 //   · the pull request has the label pg-tests (add it, then push again);
 //   · the repository variable CI_PG_ON_PRS is 1 (Settings → Secrets and
 //     variables → Actions → Variables): every pull request, as before;
-//   · it changes a file in PG_PATHS: the database code, the runner and the
-//     server it starts, the dependencies, this file or the workflow;
 //   · the files it changes cannot be listed (it then runs, to be safe).
 // What the suite would have caught on a pull request it still catches on
 // the push to main, before that commit can be promoted.
@@ -24,19 +28,15 @@ import { appendFileSync, readFileSync } from 'node:fs';
 
 export const LABEL = 'pg-tests';
 
-// A path ending in / is a folder (everything under it); any other is a file.
-export const PG_PATHS = [
-  'server/db/',
-  'server/lib/tzsql.js',
-  'scripts/test-pg.mjs',
-  'scripts/pg-server.mjs',
-  'scripts/ci-pg.mjs',
-  'package.json',
-  'package-lock.json',
-  '.github/workflows/ci.yml',
-];
+// Folders a pull request may change without the Postgres suite (everything
+// under them). Anything not listed here, or below, runs it.
+export const SKIP_DIRS = ['docs/', 'web/', 'apps/front/', 'apps/door/', 'apps/web/'];
 
-const touches = (file) => PG_PATHS.some((p) => (p.endsWith('/') ? file.startsWith(p) : file === p));
+const skippable = (file) =>
+  file.endsWith('.md')
+  || SKIP_DIRS.some((d) => file.startsWith(d))
+  || /^e2e[^/]*\.mjs$/.test(file)
+  || (file.startsWith('.github/workflows/') && file !== '.github/workflows/ci.yml');
 
 // event: GITHUB_EVENT_NAME. labels: the pull request's label names.
 // onPrs: the CI_PG_ON_PRS variable. files: the changed paths, or null when
@@ -46,9 +46,9 @@ export const decide = ({ event, labels = [], onPrs = '', files = null }) => {
   if (labels.includes(LABEL)) return { run: true, why: `the pull request has the label ${LABEL}` };
   if (String(onPrs).trim() === '1') return { run: true, why: 'the repository variable CI_PG_ON_PRS is 1' };
   if (!Array.isArray(files)) return { run: true, why: 'the changed files could not be listed, so it runs to be safe' };
-  const hit = files.filter(touches);
+  const hit = files.filter((f) => !skippable(f));
   if (hit.length) return { run: true, why: `it changes ${hit.slice(0, 5).join(', ')}${hit.length > 5 ? ` and ${hit.length - 5} more` : ''}` };
-  return { run: false, why: `it changes nothing the Postgres suite is about (${PG_PATHS.join(', ')}); the push to main runs it. Add the label ${LABEL} to run it here` };
+  return { run: false, why: `it changes only writing, the front end, pages or browser suites, which the SQLite run covers as well; the push to main runs it. Add the label ${LABEL} to run it here` };
 };
 
 // The pull request's merge commit (what actions/checkout checks out) against
