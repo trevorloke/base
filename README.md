@@ -222,19 +222,32 @@ account when that is already on the team — whose role never changes (a
 volunteer stays a volunteer; Enter says so). The control centre signs a
 one-minute token (Ed25519); the campaign checks it against
 `BASE_PLATFORM_PUBKEY`, its own address, its environment and its instance,
-uses it once and signs in for two hours (`POST /api/auth/operator`,
+uses it once and signs in until the visit ends (`POST /api/auth/operator`,
 `server/lib/entry.js`, `server/ext/operator`).
+
+Support access is off by default. A campaign with a manager of its own lets
+support in only on a visit one of its managers approved: with none, the
+Enter page asks support why it needs a visit, and the question waits a day
+on Settings → Members and the managers' Today. A manager approves it for the
+campaign's visit length (2 hours unless they choose 1 to 12) or declines; the
+managers get an email when the visit starts, and can end it at once. On a
+visit support can't invite anyone, change roles or permissions, download or
+export anything (backups, CSV files, Drive, Mailchimp, CallHub), or see
+Private fields. Every question, answer, start and end is on the campaign's
+log and listed under Settings → Members (`server/ext/operator/visits.js`).
+A campaign with no manager of its own yet (support setting it up and
+inviting its first manager) and the sample campaign on the demo and staging
+need no approval.
 
 The campaign always knows: a bar across the top while support is in
 (*You’re in as base.win support · until 4:10 pm* · Sign out), the member on
 Settings → Members with its chip, a line on managers' Today (*base.win
 support signed in · Tue 3:10 pm*, the last week), and every event the visit
 writes tagged: on a person's History, the doors, calls, sign steps, voted
-marks and merges it made say *(via base.win)*. A manager turns
-**base.win may sign in here** off under Settings → Members, which also ends
-a visit in progress; support can't change it, its own two-step or Google,
-or make password links. People support invited stay on the team. On the
-public demo the switch is hidden and support's email is shown only to it.
+marks and merges it made say *(via base.win)*. Support can't approve, end
+or time its own visits, change its own two-step or Google, or make password
+links. People support invited stay on the team. On the public demo the
+visits section is hidden and support's email is shown only to it.
 While `BASE_PLATFORM_PUBKEY` is set and no campaign exists yet, first-run
 sign-up is closed: the control centre's first visit makes the campaign.
 `/api/health` shows what the control centre needs and nothing about people:

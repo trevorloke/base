@@ -21,6 +21,9 @@ import '../components/operator.css';
 import { DeletePeopleSwitch } from '../components/DeletePeople.jsx';
 import EventsSwitch from '../components/EventsSwitch.jsx';
 import { OPS_INVITE } from './Enter.jsx';
+import { clockText, zoneOf } from '../components/shiftTime.js';
+import { fmtIn } from '@base-win/shared/dayparts';
+import { t, stateWord, hoursWord } from '../support-words.js';
 
 const ROLES = [
   { code: 'volunteer', label: 'Volunteer', hint: 'Map, doors, calls, texts, signs' },
@@ -291,7 +294,7 @@ function MemberRow({ m, isMe, online, onRole, onChanged, twoStep = null, onTwoSt
               : <span className="chip chip-ok tm-2step">Two-step on</span>)}
             {google && <span className="chip tm-google">Google</span>}
             {m.support && <span className="chip op-chip">base.win support</span>}</span>
-            {m.support && <span className="op-row-note">Removing doesn’t stop base.win: turn off ‘base.win may sign in here’ below.</span>}
+            {m.support && <span className="op-row-note">{t('support.visits.removeNote')}</span>}
           </span>
         </span>
         <span className="ot-actions ot-row__acts">
@@ -421,17 +424,18 @@ const readOpsInvite = () => {
 };
 const forgetOpsInvite = () => { try { sessionStorage.removeItem(OPS_INVITE); } catch { /* private mode */ } };
 
-// Settings → Members: "base.win may sign in here" (ext/operator) — the
-// campaign's consent to the control centre opening its desk. Off also ends
-// a visit in progress. Hidden on the public demo; never changed by support.
-function OperatorSwitch({ me, online }) {
+// Settings → Members: base.win support's visits (server/ext/operator/
+// visits.js). Off unless a manager approves one: a visit support asked for
+// (its reason) is approved for the campaign's length (or declined); a visit
+// on can be ended at once; every visit is listed. Hidden on the public demo;
+// never changed by support.
+function SupportVisits({ me, online }) {
   const queryClient = useQueryClient();
   const op = useQuery({ queryKey: ['operator'], queryFn: () => apiGet('/operator') });
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const [said, setSaid] = useState(null);
-  const [want, setWant] = useState(null);
-  const hintId = useId();
+  const hoursId = useId();
   if (op.data?.demo) return null;
   const heading = <h2 className="ot-sec-h" id="op-sec-h">base.win support</h2>;
   if (!op.data) {
@@ -444,31 +448,80 @@ function OperatorSwitch({ me, online }) {
       </section>
     );
   }
-  const on = want ?? op.data.on;
-  const toggle = async (next) => {
-    setBusy(true); setError(null); setSaid(null); setWant(next);
+  const own = !me.operator;
+  const run = async (key, name, input, done) => {
+    setBusy(key); setError(null); setSaid(null);
     try {
-      await action('workspace.operatorEntry', { on: next });
+      await action(name, input);
       await queryClient.invalidateQueries({ queryKey: ['operator'] });
-      setSaid('Saved');
+      setSaid(done);
     } catch (err) {
       setError(err.message);
     } finally {
-      setWant(null); setBusy(false);
+      setBusy(null);
     }
+  };
+  const tz = zoneOf(me);
+  const when = (iso) => (iso ? `${fmtIn(iso, tz, { weekday: 'short', month: 'short', day: 'numeric' })} ${clockText(iso, tz)}` : '');
+  const hours = hoursWord(op.data.hours);
+  const choices = Array.from({ length: op.data.maxHours }, (_, i) => i + 1);
+  const off = Boolean(busy) || !online;
+  const decided = (v) => {
+    if (!v.decided_by) return null;
+    if (v.state === 'declined') return t('support.visits.declinedBy', { name: v.decided_by });
+    return v.hours ? t('support.visits.approvedFor', { name: v.decided_by, hours: hoursWord(v.hours) }) : t('support.visits.approvedBy', { name: v.decided_by });
   };
   return (
     <section className="op-sec" aria-labelledby="op-sec-h">
       {heading}
-      <label className="ot-check">
-        <input type="checkbox" checked={on} disabled={busy || !online || Boolean(me.operator)}
-          aria-describedby={hintId} onChange={(e) => toggle(e.target.checked)} />
-        <span>base.win may sign in here</span>
-      </label>
-      <div id={hintId}>
-        <p className="muted op-hint">{me.operator ? 'Only the campaign’s own managers change this.' : 'Each visit shows on Today. Turning it off ends a visit in progress.'}</p>
-        <p className="muted op-hint">People base.win invited stay on the team.</p>
-      </div>
+      <p className="muted op-hint">{t('support.visits.about')}</p>
+      {own && (
+        <p className="op-hint">
+          <label htmlFor={hoursId}>{t('support.visits.lasts')} </label>
+          <select id={hoursId} value={op.data.hours} disabled={off}
+            onChange={(e) => run('hours', 'support.hours', { hours: Number(e.target.value) }, t('support.visits.saved'))}>
+            {choices.map((h) => <option key={h} value={h}>{hoursWord(h)}</option>)}
+          </select>
+        </p>
+      )}
+      {op.data.visits.length === 0
+        ? <p className="muted op-hint">{t('support.visits.none')}</p>
+        : (
+          <ul className="op-visit-list" aria-label={t('support.visits.list')}>
+            {op.data.visits.map((v) => (
+              <li key={v.id} className="op-visit">
+                <strong>{stateWord(v.state)}</strong> · {t('support.visits.asked', { when: when(v.asked_at) })}
+                <p className="op-visit__reason">{t('support.visits.reason', { reason: v.reason })}</p>
+                {[
+                  decided(v),
+                  v.started_at && t('support.visits.started', { when: when(v.started_at) }),
+                  v.ended_at && (v.ended_by
+                    ? t('support.visits.endedBy', { when: when(v.ended_at), name: v.ended_by })
+                    : t('support.visits.ended', { when: when(v.ended_at) })),
+                  (v.state === 'on' || v.state === 'approved') && t('support.visits.endsBy', { when: when(v.until) }),
+                ].filter(Boolean).map((line) => <span key={line} className="muted">{line} </span>)}
+                {own && v.state === 'asked' && (
+                  <div className="op-visit__acts">
+                    <button type="button" className="btn" disabled={off}
+                      onClick={() => run(v.id, 'support.approve', { id: v.id }, t('support.visits.approved', { hours }))}>
+                      {t('support.visits.approve', { hours })}
+                    </button>
+                    <button type="button" className="btn btn-quiet" disabled={off}
+                      onClick={() => run(v.id, 'support.decline', { id: v.id }, t('support.visits.declined'))}>{t('support.visits.decline')}</button>
+                  </div>
+                )}
+                {own && (v.state === 'on' || v.state === 'approved') && (
+                  <div className="op-visit__acts">
+                    <button type="button" className="btn btn-quiet" disabled={off}
+                      onClick={() => run(v.id, 'support.end', { id: v.id }, t('support.visits.endDone'))}>{t('support.visits.end')}</button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      {!own && <p className="muted op-hint">{t('support.visits.ownOnly')}</p>}
+      <p className="muted op-hint">{t('support.visits.invitedStay')}</p>
       <p className="muted op-hint" aria-live="polite">{said}</p>
       {error && <p className="error" role="alert">{error}</p>}
     </section>
@@ -630,7 +683,7 @@ export default function Team({ embedded = false }) {
       )}
 
       <TwoStepRequirement data={twoStep.data} online={online} onChanged={twoStepChanged} />
-      <OperatorSwitch me={me} online={online} />
+      <SupportVisits me={me} online={online} />
       <DeletePeopleSwitch me={me} />
       <EventsSwitch me={me} />
       <RolesHelp />

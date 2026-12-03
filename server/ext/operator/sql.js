@@ -9,8 +9,13 @@
 //   users.support      an account an entry made: no password, so no sign-in
 //                      by password, Google or a reset link.
 //   sessions.entry     a sign-in an entry made: its nonce and the key that
-//                      opened it (lib/auth.js loadContext ends it when the
-//                      switch goes off or the key is no longer held).
+//                      opened it (lib/auth.js loadContext ends it when its
+//                      visit ends or the key is no longer held).
+//   support_visits     each visit base.win support asked for (visits.js):
+//                      the reason, a manager's yes or no, until when, when
+//                      it started and ended. Kept: the campaign's record.
+//   sessions.visit_id  the visit a sign-in belongs to (none while setting
+//                      up a campaign with no manager of its own yet).
 // Only token hashes elsewhere; nothing here is exported.
 // The instance: 16 random bytes as 22 base64url characters, made by the
 // database itself so each database gets its own (not a secret: unique is
@@ -47,4 +52,24 @@ create table if not exists operator_links (
 alter table users add column if not exists support boolean not null default false;
 alter table sessions add column if not exists entry text;
 alter table sessions add column if not exists entry_kid text;
+
+create table if not exists support_visits (
+  id uuid primary key,
+  workspace_id uuid not null references workspaces(id) on delete cascade,
+  operator_id text not null,
+  reason text not null,
+  ask_nonce text unique,
+  asked_at timestamptz not null default now(),
+  decided_at timestamptz,
+  decided_by uuid references users(id) on delete set null,
+  approved boolean,
+  hours int,
+  until timestamptz,
+  user_id uuid references users(id) on delete set null,
+  started_at timestamptz,
+  ended_at timestamptz,
+  ended_by uuid references users(id) on delete set null
+);
+create index if not exists support_visits_ws_idx on support_visits (workspace_id, asked_at desc);
+alter table sessions add column if not exists visit_id uuid;
 `;

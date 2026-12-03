@@ -66,6 +66,7 @@ import { turfNames } from '../components/ShiftTurfs.jsx';
 import { clockText, whenText, zoneOf } from '../components/shiftTime.js';
 import { fmtIn } from '@base-win/shared/dayparts';
 import '../components/operator.css';
+import { t as supportT } from '../support-words.js';
 import { daysLeft, filingDay, filingSoon } from '../components/FilingWords.js';
 import './today.css';
 import './candidate.css';
@@ -619,6 +620,14 @@ function NeedsYou({ b, me }) {
               main={<><strong className="mono">{num(testsMissing)}</strong> test {plural(testsMissing, 'email')} went out without the line since {dayWords(authWarn.from)}</>}
               chip="Missing" chipCls="chip chip-danger" />
           )}
+        </ul>
+      )}
+      {/* Visits base.win support asked for, waiting for a manager's answer (ext/operator brief.js). */}
+      {(b.supportAsks ?? []).length > 0 && (
+        <ul className="op-visits" aria-label={supportT('support.today.list')}>
+          {b.supportAsks.map((v) => (
+            <li key={v.id}><Link to="/settings/members">{supportT('support.today.ask', { reason: v.reason })}</Link></li>
+          ))}
         </ul>
       )}
       {/* base.win support's visits this week (ext/operator brief.js), managers only. */}

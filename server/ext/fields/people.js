@@ -43,6 +43,8 @@ export const personsWhere = async (db, ctx, query, w) => {
   // the list on, nobody where it is read again later for someone else.
   if (f.sensitive && ctx.forOthers === 'refuse') throw httpError(409, handOnRefusal(f.name));
   if (f.sensitive && ctx.forOthers) return none();
+  // Nor for base.win support on a visit (ext/operator/visits.js).
+  if (f.sensitive && ctx.entry?.visit) return none();
   // "Christian – *": any choice in that group (shared/fieldlists.js).
   const group = f.kind === 'choice' ? groupMembers(choicesOf(f), want) : null;
   // Every param pushed must be used: check the value before pushing any.

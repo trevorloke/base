@@ -38,6 +38,7 @@ import { RUN_OUT, TOKEN_RE, checkLink, queueReset, resetByEmail, resetEvent, use
 import { ownOrigin, parseKeys, verifyEntry } from '../lib/entry.js';
 import { instanceOf } from '../ext/operator/identity.js';
 import { enter, ENTRY_HOURS } from '../ext/operator/enter.js';
+import { REASON_MAX } from '../ext/operator/visits.js';
 import { sampleSignup, sampleWanted, sampleMaking } from '../lib/samplecampaign.js';
 import { defaultCandidates } from '@base-win/shared/scale';
 
@@ -458,6 +459,7 @@ app.post('/reset', async (c) => {
 const ENTRY_RUN_OUT = 'That link has run out. Open the desk again from the control centre.';
 const ENTRY_WORDS = {
   off: [403, 'This campaign has turned off base.win sign-in. A manager can turn it on in Settings → Members.'],
+  ask: [403, 'This campaign hasn’t approved a visit from base.win support. Say why you need one, and a manager of the campaign can approve it.'],
   'email-taken': [409, 'An account with your email is here but isn’t on the team. A manager can invite it again.'],
   'email-in-use': [409, 'An account with your email is on this team with its own password, so base.win support can’t come in as it. Use another email in the control centre, such as you+support@….'],
   entry: [401, ENTRY_RUN_OUT],
@@ -470,13 +472,20 @@ app.post('/operator', async (c) => {
   const refuse = (code) => c.json({ error: ENTRY_WORDS[code][1], code }, ENTRY_WORDS[code][0]);
   if (c.env?.base) return refuse('entry');
   if (c.req.header('origin') !== aud) return refuse('entry');
-  const { token } = (await c.req.json().catch(() => null)) || {};
+  const { token, reason: typed } = (await c.req.json().catch(() => null)) || {};
+  // Asking for a visit (ext/operator/visits.js): the reason, in a few words.
+  const reason = typeof typed === 'string' ? typed.trim() : '';
+  if (typed !== undefined && (!reason || reason.length > REASON_MAX)) {
+    return c.json({ error: `Say why you need a visit, in up to ${REASON_MAX} characters.`, code: 'reason' }, 400);
+  }
   const db = await getDb();
   const checked = verifyEntry(token, { keys, aud, env: envName(), inst: await instanceOf(db), nowMs: Date.now() });
   if (!checked.ok) return refuse('entry');
-  const r = await enter(db, checked.payload);
+  const r = await enter(db, checked.payload, { reason: reason || null });
   if (r.refused) return refuse(r.refused);
-  setCookie(c, SESSION_COOKIE, r.token, { ...cookieOpts, maxAge: ENTRY_HOURS * 3600 });
+  if (r.asked) return c.json({ asked: true }, 202);
+  const maxAge = Math.max(60, Math.min(ENTRY_HOURS * 3600 * 6, Math.floor((r.until.getTime() - Date.now()) / 1000)));
+  setCookie(c, SESSION_COOKIE, r.token, { ...cookieOpts, maxAge });
   const ctx = await loadContext(db, r.token);
   if (!ctx) return refuse('entry');
   return c.json({ ...(await meFor(db, ctx)), go: checked.payload.go, invite: checked.payload.invite });

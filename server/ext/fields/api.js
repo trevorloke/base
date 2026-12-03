@@ -32,6 +32,8 @@ import { fieldOut } from './actions.js';
 import { DWELLING_TYPES, LIST_TOP, LIST_WORDS_MAX, flipGuesses } from '@base-win/shared/fieldlists';
 import { DOESNT_SUIT, ONLY_TEXT, suits, wordsOf } from './convert.js';
 import { preset } from '../../lib/preset.js';
+// On a base.win support visit no Private field is shown (ext/operator/visits.js).
+import { onVisit } from '../operator/visits.js';
 
 export const api = new Hono();
 
@@ -59,7 +61,7 @@ api.get('/fields', async (c) => {
      from person_fields f where f.workspace_id = $1
      order by (f.retired_at is not null), f.position, f.created_at`,
     [ws],
-  )).rows;
+  )).rows.filter((f, _, all) => !onVisit(ctx) || !(f.sensitive || all.some((g) => g.sensitive && g.id === f.as_written_of)));
   // Each choice's count (Pick one, Yes/No): a few rows per field.
   const counts = (await db.query(
     `select v.field_id, v.value, count(*)::int as n from person_field_values v
@@ -144,9 +146,9 @@ api.get('/fields/:id', async (c) => {
   if (!UUID_RE.test(id || '')) return c.json({ error: 'not found' }, 404);
   const ctx = c.get('ctx');
   const f = (await c.get('db').query(
-    'select id, name, kind, volunteers, retired_at from person_fields where id = $1 and workspace_id = $2', [id, ctx.workspaceId],
+    'select id, name, kind, volunteers, sensitive, retired_at from person_fields where id = $1 and workspace_id = $2', [id, ctx.workspaceId],
   )).rows[0];
-  if (!f || (ctx.role === 'volunteer' && (!f.volunteers || f.retired_at))) return c.json({ error: 'not found' }, 404);
+  if (!f || (ctx.role === 'volunteer' && (!f.volunteers || f.retired_at)) || (f.sensitive && onVisit(ctx))) return c.json({ error: 'not found' }, 404);
   return c.json({ field: { id: f.id, name: f.name, kind: f.kind } });
 });
 
@@ -166,6 +168,7 @@ api.get('/persons/:id/fields', async (c) => {
      left join person_field_values v on v.field_id = f.id and v.person_id = $2
      left join users u on u.id = v.updated_by
      where f.workspace_id = $1 and f.retired_at is null ${desk ? '' : 'and f.volunteers and not f.sensitive and v.id is not null'}
+       ${onVisit(ctx) ? 'and not f.sensitive' : ''}
      order by f.position, f.created_at`,
     [ctx.workspaceId, person.id],
   )).rows;

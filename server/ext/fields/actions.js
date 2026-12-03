@@ -328,6 +328,8 @@ export const actions = {
         // website's, their own consent link, a paper membership form) writes
         // what they gave: ctx.form, set by those callers only.
         if (f.sensitive && !ctx.form && !DESK.includes(ctx.role)) throw httpError(403, `Only the office records ${f.name}`);
+        // Nor base.win support on a visit, which never sees it (ext/operator/visits.js).
+        if (f.sensitive && ctx.entry?.visit) throw httpError(403, `Only the office records ${f.name}`);
         if (f.converting) throw httpError(409, convertingRefusal(f.name));
         const p = parseValue(f, value);
         if (p.error) throw httpError(400, valueError(f, p.error));

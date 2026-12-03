@@ -23,7 +23,13 @@
 
 .op-visits { list-style: none; margin: var(--s-2) 0 0; padding: 0; font-size: 14px; color: var(--text-2); }
 .op-visits li { padding: 2px 0; }
+.op-reason { display: block; width: 100%; box-sizing: border-box; margin: var(--s-1) 0 var(--s-2); font: inherit; }
+.op-visit-list { list-style: none; margin: var(--s-2) 0 0; padding: 0; }
+.op-visit { padding: var(--s-2) 0; border-top: 1px solid var(--line, var(--paper-2)); font-size: 14px; }
+.op-visit__reason { margin: 2px 0; color: var(--text-1); overflow-wrap: anywhere; }
+.op-visit__acts { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-1); }
+.op-visit__acts .btn { min-height: var(--ctl); }
 
 @media (pointer: coarse), (max-width: 600px) {
-  .op-banner__out, .op-quiet { min-height: 48px; }
+  .op-banner__out, .op-quiet, .op-visit__acts .btn, .op-ask .btn, .op-sec select { min-height: 48px; }
 }

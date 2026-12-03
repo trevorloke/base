@@ -202,7 +202,7 @@ export const pickedByPrivate = async (db, ctx, list) => {
     throw e;
   }
 };
-export const officeOnly = async (db, ctx, list) => (ctx.role === 'manager' ? false : pickedByPrivate(db, ctx, list));
+export const officeOnly = async (db, ctx, list) => (ctx.role === 'manager' && !ctx.entry?.visit ? false : pickedByPrivate(db, ctx, list));
 
 // The recipients of a send: one per address or number, the first person
 // (A–Z by last name) to carry it.

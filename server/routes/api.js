@@ -58,7 +58,8 @@ import { guideLangs } from '../ext/voteguide/read.js';
 import { GOTV_LOCKED, gotvLockMs, gotvRead, rowLimit } from '../ext/voted/scope.js';
 import { votedCol, scopeOf } from '../ext/voted/state.js';
 // What a visit as base.win support may not do (ext/operator).
-import { deniedForEntry, NOT_AS_SUPPORT, SUPPORT_SQL, emailShown } from '../ext/operator/index.js';
+import { deniedForEntry, deniedOnVisit, NOT_AS_SUPPORT, NOT_ON_VISIT, SUPPORT_SQL, emailShown } from '../ext/operator/index.js';
+import { seesPrivate } from '../ext/operator/visits.js';
 import { GONE, withoutDeleted, wasDeleted } from '../ext/deletepeople/gone.js';
 
 // Gift rows flagged as maybe one donor (idsOf: the ids a row names, as
@@ -92,6 +93,8 @@ app.use('*', async (c, next) => {
   // In as base.win support (ext/operator): not its own sign-in methods, the
   // campaign's consent, or password links.
   if (deniedForEntry(ctx, c.req.method, c.req.path)) return c.json({ error: NOT_AS_SUPPORT }, 403);
+  // On a visit (ext/operator/visits.js): no invites, roles, areas or downloads.
+  if (deniedOnVisit(ctx, c.req.method, c.req.path, c.req.query())) return c.json({ error: NOT_ON_VISIT }, 403);
   // Two-step sign-in the campaign requires for this role and not set up yet
   // (lib/twostep.js): the set-up answers, nothing else does. 401, so the
   // phone keeps anything still to send until it's done.
@@ -1306,7 +1309,7 @@ app.get('/records/:type', async (c) => {
 // event log and the backup: for anyone else a value's words are blanked in
 // its events (their hashes then match the server's log, not these
 // payloads — nothing reads a backup back in) and its rows left out.
-const privateOf = async (db, ctx) => (ctx.role === 'manager' ? [] : privateFieldIds(db, ctx.workspaceId));
+const privateOf = async (db, ctx) => (seesPrivate(ctx) ? [] : privateFieldIds(db, ctx.workspaceId));
 const blankPrivate = (ids) => {
   const set = new Set(ids.map((f) => f.id));
   return (e) => {

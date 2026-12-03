@@ -12,7 +12,7 @@ export const AREAS = Object.freeze({
   common: 'app', auth: 'app', brand: 'app', profile: 'app', date: 'app', errors: 'app', server: 'app',
   today: 'app', map: 'app', door: 'app', shifts: 'app', inbox: 'app', training: 'app', vote: 'app',
   people: 'app', money: 'app', texting: 'app', ladders: 'app', website: 'app', reports: 'app',
-  settings: 'app', review: 'app', search: 'app', demo: 'app', events: 'app',
+  settings: 'app', review: 'app', search: 'app', demo: 'app', events: 'app', support: 'app',
   email: 'messages', messages: 'messages',
   site: 'site',
 });
