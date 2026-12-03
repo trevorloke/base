@@ -23,6 +23,8 @@ const X = sha('c');
 // Wednesday 2 December 2026, 10:00 in Vancouver. B.C. stays on UTC-7 all
 // year from March 2026 (server/lib/tzcheck.js), so that is 17:00 UTC.
 const WED = Date.parse('2026-12-02T17:00:00Z');
+// Monday 30 November 2026, 10:00 in Vancouver.
+const MON_CLASS = Date.parse('2026-11-30T17:00:00Z');
 
 const NOTE = '```json\n{"release":"2026-12-04","items":[{"kind":"fix","text":"Path to win shows its numbers again."},{"kind":"change","text":"Subscribers shows who left lists."}],"next":[],"ok":"Announced by hand on Nov 30"}\n```\n\nLonger words.\n';
 
@@ -250,14 +252,40 @@ test('G-DEMO and G-DEMOCHECK: skipped below an 18-hour soak; accepted with accep
   assert.equal(ev.pass, true);
 });
 
-test('G-CLASS: a risk:data change is refused on a Thursday or Friday, and refused when a second risk:data change is in the release', () => {
+test('G-CLASS: a risk:data change is refused on a Thursday or Friday unless accepted, and refused when a second risk:data change is in the release', () => {
   const rd = (n, body = 'Timing: 2.1 s lock on 300,000 rows') => ({ sha: sha(String(n)), subject: `Merge pull request #${n}`, date: '2026-11-30T17:00:00Z', infra: false, riskData: true, labels: [], body, why: ['risk:data: server/db/schema.js drops something'] });
   const thu = Date.parse('2026-12-03T18:00:00Z');
   let ev = evaluate(good({ now: thu, merges: [rd(1)] }));
   assert.deepEqual(failed(ev), ['class']);
-  assert.match(result(ev, 'class').message, /Monday to Wednesday only/);
-  ev = evaluate(good({ now: thu, merges: [rd(1)], inputs: parseInputs({ accept: 'class', reason: 'I want this risky change out today' }, RULES) }));
-  assert.deepEqual(failed(ev), ['class'], 'the weekday rule is never accepted');
+  assert.match(result(ev, 'class').message, /A risk:data change \(#1\) on Thursday: data changes ship Monday to Wednesday unless you accept\. accept: class with a reason/);
+  // The owner may take it out on another day the window allows (Dec 3, 2026).
+  ev = evaluate(good({ now: thu, merges: [rd(1)], inputs: parseInputs({ accept: 'class', reason: 'Built ahead of schedule, timed on staging' }, RULES) }));
+  assert.deepEqual(failed(ev), []);
+  assert.equal(ev.pass, true);
+  assert.equal(result(ev, 'class').state, 'accepted');
+  assert.match(report(ev), /✓ A risk:data change \(#1\) ships on Thursday, outside Monday to Wednesday — accepted/);
+  assert.match(report(ev), /Overrides: accept class \(G-CLASS\)\. Reason: Built ahead of schedule/);
+  // The reason is required, as for every accept.
+  ev = evaluate(good({ now: thu, merges: [rd(1)], inputs: parseInputs({ accept: 'class' }, RULES) }));
+  assert.equal(ev.pass, false);
+  assert.match(ev.errors.join(' '), /Write why you are overriding/);
+  // Friday before noon is a day the window allows; the other problems ride along in the same accept.
+  const fri = Date.parse('2026-12-04T17:00:00Z');
+  ev = evaluate(good({ now: fri, merges: [rd(1), rd(2, 'no numbers')], inputs: parseInputs({ accept: 'class', reason: 'Both were timed together on staging' }, RULES) }));
+  assert.equal(result(ev, 'class').state, 'accepted');
+  assert.match(result(ev, 'class').message, /ships on Friday, outside Monday to Wednesday; also: 2 risk:data changes .*; the PR for #2 does not record its timing/);
+  // Never at a time G-WHEN refuses, even with accept: when as well.
+  for (const [now, why] of [[Date.parse('2026-12-04T21:00:00Z'), 'Friday afternoon'], [Date.parse('2026-12-05T18:00:00Z'), 'Saturday']]) {
+    ev = evaluate(good({ now, merges: [rd(1)], inputs: parseInputs({ accept: 'class when', reason: 'Built ahead of schedule, timed on staging' }, RULES) }));
+    assert.equal(result(ev, 'class').state, 'fail', why);
+    assert.match(result(ev, 'class').message, /only at a time G-WHEN allows/, why);
+  }
+  ev = evaluate(good({ now: thu, rules: { ...RULES, noRelease: [{ from: '2026-12-03', to: '2026-12-03', why: 'a test window' }] }, merges: [rd(1)], inputs: parseInputs({ accept: 'class when', reason: 'Built ahead of schedule, timed on staging' }, RULES) }));
+  assert.equal(result(ev, 'class').state, 'fail', 'a no-release window');
+  // Monday to Wednesday is unchanged.
+  ev = evaluate(good({ now: MON_CLASS, merges: [rd(1)] }));
+  assert.equal(result(ev, 'class').state, 'pass');
+  assert.match(result(ev, 'class').message, /One risk:data change \(#1\), timed, on a Monday/);
   ev = evaluate(good({ merges: [rd(1)] }));
   assert.deepEqual(failed(ev), [], 'one risk:data change with its timing, on a Wednesday');
   ev = evaluate(good({ merges: [rd(1), rd(2)] }));

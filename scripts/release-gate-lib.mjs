@@ -33,9 +33,9 @@ const SHORT = Object.fromEntries(CHECKS.map(([id, short]) => [id, short]));
 
 // What `accept` may name, and the check each one is about. Every other check
 // can never be overridden. `soak` means the floor (soakFloorHours), never no
-// soak at all. `class` covers only G-CLASS's two paperwork rules (a second
-// risk:data change in one release, a PR without its timing), never its
-// weekday rule: without it, one stray label would block every later release.
+// soak at all. `class` covers G-CLASS's rules: a second risk:data change in
+// one release, a PR without its timing, and a risk:data change outside Monday
+// to Wednesday (only at a time G-WHEN itself allows, never through accept: when).
 export const ACCEPTABLE = { soak: 'soak', 'check-findings': 'check', demo: 'demo', 'demo-check': 'democheck', when: 'when', class: 'class' };
 
 const DEFAULTS = {
@@ -317,11 +317,18 @@ const run = {
     const risky = merges.filter(isRisk);
     if (!risky.length) return { ok: true, message: `No risk:data change in this release${notes.length ? `; ${plural(notes.length, 'note')} below` : ''}`, notes };
     const day = pacific(f.now, f.rules.tz).weekday;
-    if (![1, 2, 3].includes(day)) return { ok: false, overridable: false, notes, message: `A risk:data change is in this release (${risky.map(prOf).join(', ')}): it ships Monday to Wednesday only (the Tuesday lane), never on ${DAY_NAMES[day]}. Promote it on Monday, or promote the commit before it.` };
+    const offDay = ![1, 2, 3].includes(day);
+    const list = risky.map(prOf).join(', ');
+    if (offDay && !whenCheck(f.now, f.rules).ok) return { ok: false, overridable: false, notes, message: `A risk:data change is in this release (${list}): outside Monday to Wednesday it ships only at a time G-WHEN allows (a weekday, before 12:00 on Friday, outside no-release windows), never through accept: when. Promote it on Monday, or promote the commit before it.` };
     const problems = [];
-    if (risky.length > 1) problems.push(`${risky.length} risk:data changes (${risky.map(prOf).join(', ')}): the Tuesday lane takes one a week`);
+    if (offDay) problems.push(`A risk:data change (${list}) on ${DAY_NAMES[day]}: data changes ship Monday to Wednesday unless you accept`);
+    if (risky.length > 1) problems.push(`${risky.length} risk:data changes (${list}): the Tuesday lane takes one a week`);
     for (const m of risky) if (!/^\s*timing:/im.test(m.body || '')) problems.push(`the PR for ${prOf(m)} does not record its timing (a line starting “Timing:” with the lock time on the seeded copy)`);
-    if (problems.length) return { ok: false, overridable: true, notes, message: `${problems.join('; ')}. accept: class with a reason if you have checked.` };
+    if (problems.length) {
+      // Accepted on an off day, the report says so plainly.
+      const accepted = offDay ? `A risk:data change (${list}) ships on ${DAY_NAMES[day]}, outside Monday to Wednesday${problems.length > 1 ? `; also: ${problems.slice(1).join('; ')}` : ''}` : undefined;
+      return { ok: false, overridable: true, notes, accepted, message: `${problems.join('; ')}. accept: class with a reason if you have checked.` };
+    }
     return { ok: true, notes, message: `One risk:data change (${prOf(risky[0])}), timed, on a ${DAY_NAMES[day]}` };
   },
   note: (f) => {
@@ -433,7 +440,7 @@ export const evaluate = (facts) => {
     else if (r.ok) state = 'pass';
     else if (acceptWord && acceptWord !== 'soak' && r.overridable !== false && inputs.accept.has(acceptWord)) state = 'accepted';
     else state = 'fail';
-    const message = r.skip ? `${LABEL[id]}: ${r.skip}` : `${r.message}${required ? '' : ' — not required yet'}`;
+    const message = r.skip ? `${LABEL[id]}: ${r.skip}` : `${state === 'accepted' && r.accepted ? r.accepted : r.message}${required ? '' : ' — not required yet'}`;
     results.push({ id, short: SHORT[id], label: LABEL[id], state, message });
   }
   const overrides = [];
