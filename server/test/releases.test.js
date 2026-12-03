@@ -45,6 +45,18 @@ test('every release note is one the gate accepts, and nothing else sits in docs/
   assert.equal(new Set(ids).size, ids.length, 'each name once');
 });
 
+test('a note’s heading names the day of its file, the day it reached production, and no note names a planned day', () => {
+  for (const name of NOTES) {
+    const text = read(`docs/releases/${name}`);
+    const { date } = parseId(name.replace(/\.md$/, ''));
+    const day = new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+    const heading = /^# (.+)$/m.exec(text.replace(/^```json[\s\S]*?```/, ''))?.[1];
+    if (heading) assert.match(heading, new RegExp(`${day.replace(/,/g, ',?')}$`), `${name}: its heading says ${day}`);
+    // The words the line no longer has: a note is never "before its day".
+    assert.doesNotMatch(text, /Release day|before its day/i, `${name}: a note's day is the day it shipped`);
+  }
+});
+
 test('no item, in a note or waiting for one, says a word from the neutral lists', () => {
   const texts = [];
   for (const name of NOTES) {

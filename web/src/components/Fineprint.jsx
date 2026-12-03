@@ -1,7 +1,7 @@
 // The small line at the foot of every screen: which version this place
-// runs, when it was updated, and a link to what changed (FINEPRINT 6.1).
+// runs, the day it was released, and a link to what changed (FINEPRINT 6.1).
 //
-//   base.win · Version 2026-12-04 (754770c) · Updated Dec 4, 2026 · What changed
+//   base.win · Version 2026-12-07 (754770c) · Released Dec 7, 2026 · What changed
 //   base.win · Staging · Build 754770c · Not yet released · On staging since Nov 30, 2026 · Upcoming changes
 //
 // Where: every signed-out screen's foot (AuthPage), the end of every
@@ -91,7 +91,8 @@ export const useVersion = () => {
   return useSyncExternalStore(subscribe, () => state, () => state);
 };
 
-// Today where the reader is: a release candidate says "not yet" until its day.
+// Today where the reader is: a release candidate says "not yet" until its
+// day, and no line ever shows a day still to come.
 const today = () => dayIn(new Date().toISOString());
 const Day = ({ date }) => <time dateTime={date}>{dateWords(date)}</time>;
 

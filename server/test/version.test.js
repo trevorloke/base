@@ -8,7 +8,8 @@
 //   · the order of versions: -fix after its day, -fix-10 after -fix-9;
 //   · the line's parts for each state (lineOf), which every surface writes
 //     in its own words; "since" is the day where the reader is, never the
-//     UTC day; a release held before its day never says "Updated";
+//     UTC day; no line shows a day still to come (a note is named for
+//     the day it reached production);
 //   · GET /api/version: public, no-store, the database never asked; on
 //     production there is no `upcoming` even with unreleased files held;
 //     on staging they are listed; a missing or broken shared/whatsnew.json
@@ -21,7 +22,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { OLD_SETTINGS, bothNames } from '../../shared/old-names.js';
-import { cleanItems, compareIds, dateWords, dayIn, idLabel, lineOf, newestRelease, parseId, versionOf } from '../../shared/version.js';
+import { cleanItems, compareIds, dateWords, dayIn, idLabel, isReleased, lineOf, newestRelease, noteDay, parseId, versionOf } from '../../shared/version.js';
 import './helpers.js';
 import { app } from '../index.js';
 import { _setSharedForTest, currentVersion } from '../lib/version.js';
@@ -108,16 +109,16 @@ test('the line’s parts for each state', () => {
   const R = { id: '2026-12-04', label: '2026-12-04', commit: '754770c' };
   const NONE = { place: null, version: null, build: null, when: null, since: null, link: null };
   assert.deepEqual(lineOf(versionOf({ ...base, env: 'production', next: NEXT }), '2026-12-04', 'UTC'),
-    { ...NONE, state: 'released', version: R, when: { kind: 'updated', date: '2026-12-04' }, link: { to: 'note', id: '2026-12-04' } });
-  assert.equal(lineOf(versionOf({ ...base, env: 'production' }), '2026-12-09').when.kind, 'updated');
-  assert.equal(lineOf(versionOf({ ...base, env: 'production' })).when.kind, 'updated', 'no day known: the release’s date');
-  // a candidate says "not yet" until its release day, never claims Promote
-  // ran, and says since when this place has run it
+    { ...NONE, state: 'released', version: R, when: { kind: 'released', date: '2026-12-04' }, link: { to: 'note', id: '2026-12-04' } });
+  assert.equal(lineOf(versionOf({ ...base, env: 'production' }), '2026-12-09').when.kind, 'released');
+  assert.equal(lineOf(versionOf({ ...base, env: 'production' })).when.kind, 'released', 'no day known: the release’s date (the gate made it a real day)');
+  // a candidate says "not yet released" before its note's day, with no day
+  // named; never claims Promote ran; and says since when this place has run it
   assert.deepEqual(lineOf(versionOf({ ...base, env: 'staging' }), '2026-12-03', 'UTC'),
-    { ...NONE, state: 'candidate', place: 'staging', version: R, when: { kind: 'due', date: '2026-12-04' }, since: '2026-11-30', link: { to: 'note', id: '2026-12-04' } });
-  assert.equal(lineOf(versionOf({ ...base, env: 'staging' }), '2026-12-04').when.kind, 'day');
-  assert.equal(lineOf(versionOf({ ...base, env: 'staging' }), '2026-12-09').when.kind, 'day');
-  assert.equal(lineOf(versionOf({ ...base, env: 'staging' })).when.kind, 'day', 'no day known: it claims nothing');
+    { ...NONE, state: 'candidate', place: 'staging', version: R, when: { kind: 'notYet' }, since: '2026-11-30', link: { to: 'note', id: '2026-12-04' } });
+  assert.equal(lineOf(versionOf({ ...base, env: 'staging' }), '2026-12-04').when, null, 'its day: whether Promote has run is not known here');
+  assert.equal(lineOf(versionOf({ ...base, env: 'staging' }), '2026-12-09').when, null);
+  assert.equal(lineOf(versionOf({ ...base, env: 'staging' })).when, null, 'no day known: it claims nothing');
   assert.equal(lineOf(versionOf({ ...base, env: 'staging', startedAt: null }), '2026-12-03', 'UTC').since, null, 'no start known: no "since"');
   // ahead: the build, since when, and the unreleased list
   assert.deepEqual(lineOf(versionOf({ ...base, env: 'staging', next: NEXT }), '2026-12-01', 'UTC'),
@@ -128,13 +129,13 @@ test('the line’s parts for each state', () => {
   for (const next of [[], NEXT]) {
     assert.deepEqual(lineOf(versionOf({ ...base, env: 'demo', next }), '2026-12-05', 'UTC'), lineOf(versionOf({ ...base, env: 'production', next }), '2026-12-05', 'UTC'));
     assert.deepEqual(lineOf(versionOf({ ...base, env: 'demo', next }), '2026-12-05', 'UTC'),
-      { ...NONE, state: 'released', version: R, when: { kind: 'updated', date: '2026-12-04' }, link: { to: 'note', id: '2026-12-04' } });
+      { ...NONE, state: 'released', version: R, when: { kind: 'released', date: '2026-12-04' }, link: { to: 'note', id: '2026-12-04' } });
   }
   // an answer that names the demo is read as released whatever state it gives
   // (a kept answer, another server's): the line never says "not yet" there
   for (const state of ['ahead', 'candidate', 'released']) {
     const said = { env: 'demo', commit: '754770c', startedAt: AT, state, release: { id: '2026-12-04', date: '2026-12-04', fix: 0 }, upcoming: NEXT };
-    assert.deepEqual(lineOf(said, '2026-12-05', 'UTC'), { ...NONE, state: 'released', version: R, when: { kind: 'updated', date: '2026-12-04' }, link: { to: 'note', id: '2026-12-04' } }, state);
+    assert.deepEqual(lineOf(said, '2026-12-05', 'UTC'), { ...NONE, state: 'released', version: R, when: { kind: 'released', date: '2026-12-04' }, link: { to: 'note', id: '2026-12-04' } }, state);
   }
   // unknown: the build and nothing else
   assert.deepEqual(lineOf(versionOf({ env: 'staging', commit: '754770c', startedAt: AT, next: NEXT })),
@@ -142,7 +143,7 @@ test('the line’s parts for each state', () => {
   // an urgent fix
   const fix = lineOf(versionOf({ env: 'production', commit: '9f3c2aa', whatsnew: NOTES('2026-12-08-fix', '2026-12-04') }));
   assert.deepEqual(fix.version, { id: '2026-12-08-fix', label: '2026-12-08 fix', commit: '9f3c2aa' });
-  assert.deepEqual(fix.when, { kind: 'updated', date: '2026-12-08' });
+  assert.deepEqual(fix.when, { kind: 'released', date: '2026-12-08' });
   // nothing known yet (a first open with no signal)
   assert.deepEqual(lineOf(null), { ...NONE, state: 'none' });
   assert.equal(dateWords('2026-12-04'), 'Dec 4, 2026');
@@ -150,14 +151,14 @@ test('the line’s parts for each state', () => {
   assert.equal(dateWords('soon'), '');
 });
 
-test('a released build under staging’s name keeps its place word and says “Updated”; the demo, by its own name, has none', () => {
+test('a released build under staging’s name keeps its place word and says “Released”; the demo, by its own name, has none', () => {
   const base = { commit: '754770c', startedAt: AT, whatsnew: NOTES('2026-12-04'), next: NEXT, released: true };
   const want = { state: 'released', place: null, version: { id: '2026-12-04', label: '2026-12-04', commit: '754770c' }, build: null,
-    when: { kind: 'updated', date: '2026-12-04' }, since: null, link: { to: 'note', id: '2026-12-04' } };
+    when: { kind: 'released', date: '2026-12-04' }, since: null, link: { to: 'note', id: '2026-12-04' } };
   assert.deepEqual(lineOf(versionOf({ ...base, env: 'staging' }), '2026-12-05', 'UTC'), { ...want, place: 'staging' });
   assert.deepEqual(lineOf(versionOf({ ...base, env: 'demo' }), '2026-12-05', 'UTC'), want);
-  // Held before its day (an urgent fix promoted it early), the demo names the day as a client does.
-  assert.deepEqual(lineOf(versionOf({ ...base, env: 'demo' }), '2026-12-03', 'UTC').when, { kind: 'day', date: '2026-12-04' });
+  // Should it ever hold a note dated after today, the demo names no day, as a client does.
+  assert.equal(lineOf(versionOf({ ...base, env: 'demo' }), '2026-12-03', 'UTC').when, null);
 });
 
 test('“since” is the day where the reader is, not the UTC day', () => {
@@ -188,14 +189,41 @@ test('“since” is the day where the reader is, not the UTC day', () => {
   assert.equal(dayIn(evening, 'Not/AZone'), '2026-12-02', 'a zone it does not know: the UTC day, never an error');
 });
 
-test('a release held before its day never says “Updated <a day to come>”', () => {
-  // Friday's note merged on Wednesday; an urgent fix on Thursday promoted main as it stood.
+test('no line and no note ever shows a day still to come (a note is named for the day it reached production)', () => {
+  // A note held before its day: the gate refuses to promote it (G-NOTE), but
+  // should a released place hold one, its line names no day at all.
   const v = versionOf({ env: 'production', commit: '754770c', startedAt: AT, whatsnew: NOTES('2026-12-04', '2026-12-03-fix') });
   assert.equal(v.release.id, '2026-12-04');
-  assert.deepEqual(lineOf(v, '2026-12-03').when, { kind: 'day', date: '2026-12-04' }, 'the day before: its release day, not “Updated”');
-  assert.deepEqual(lineOf(v, '2026-12-04').when, { kind: 'updated', date: '2026-12-04' });
-  assert.deepEqual(lineOf(v, '2026-12-05').when, { kind: 'updated', date: '2026-12-04' });
+  assert.equal(lineOf(v, '2026-12-03').when, null, 'the day before: no day, not “Released” a day to come');
+  assert.deepEqual(lineOf(v, '2026-12-04').when, { kind: 'released', date: '2026-12-04' });
+  assert.deepEqual(lineOf(v, '2026-12-05').when, { kind: 'released', date: '2026-12-04' });
   assert.equal(lineOf(v, '2026-12-03').link.id, '2026-12-04');
+  // Every place, every state, every day around the note's: a date on the
+  // line is never after today.
+  const days = ['2026-11-30', '2026-12-03', '2026-12-04', '2026-12-05', '2027-01-04'];
+  for (const env of ['production', 'demo', 'staging', 'local']) {
+    for (const next of [[], NEXT]) {
+      for (const released of [false, true]) {
+        for (const today of days) {
+          const line = lineOf(versionOf({ env, commit: '754770c', startedAt: AT, whatsnew: NOTES('2026-12-04'), next, released }), today, 'UTC');
+          if (line.when?.date) assert.ok(line.when.date <= today, `${env} ${today}: ${JSON.stringify(line.when)}`);
+          if (line.when?.kind === 'notYet') assert.ok(today < '2026-12-04' && line.state !== 'released', `${env} ${today}: not yet only before the day, where it is not released`);
+        }
+      }
+    }
+  }
+  // The What changed pages: the same rule for each note's day.
+  assert.deepEqual(noteDay('2026-12-04', '2026-12-03', true), { kind: 'notYet' });
+  assert.deepEqual(noteDay('2026-12-04', '2026-12-03', false), { kind: 'notYet' });
+  assert.deepEqual(noteDay('2026-12-04', '2026-12-04', true), { kind: 'released', date: '2026-12-04' });
+  assert.deepEqual(noteDay('2026-12-04', '2026-12-09', false), { kind: 'date', date: '2026-12-04' }, 'a place that is not released claims no Promote');
+  assert.deepEqual(noteDay('2026-12-04', null, true), { kind: 'released', date: '2026-12-04' });
+  assert.equal(noteDay('soon', '2026-12-03', true), null);
+  assert.equal(isReleased({ env: 'production', state: 'released' }), true);
+  assert.equal(isReleased({ env: 'demo', state: 'candidate' }), true);
+  assert.equal(isReleased({ env: 'staging', state: 'released' }), true, 'a copy Promote alone moves');
+  assert.equal(isReleased({ env: 'staging', state: 'candidate' }), false);
+  assert.equal(isReleased(null), false);
 });
 
 // ── The server ──
@@ -306,7 +334,7 @@ test('a hosted server named demo is released by its name, and its answer to the 
     assert.ok(!JSON.stringify(body).includes('calendar'), 'nothing unreleased is in its answer');
     const line = lineOf(body, '2026-12-05', 'UTC');
     assert.deepEqual(line, { state: 'released', place: null, version: { id: '2026-12-04', label: '2026-12-04', commit: '754770c' }, build: null,
-      when: { kind: 'updated', date: '2026-12-04' }, since: null, link: { to: 'note', id: '2026-12-04' } });
+      when: { kind: 'released', date: '2026-12-04' }, since: null, link: { to: 'note', id: '2026-12-04' } });
   }
   // The name alone decides it: no setting of this server's is read for it
   // but BASE_ENV.

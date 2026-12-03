@@ -4,28 +4,40 @@
 // production, the changes in no release note yet are listed first.
 import { html } from './html.mjs';
 import { page } from './layout.mjs';
-import { dateWords, idLabel } from '../../../shared/version.js';
+import { dateWords, dayIn, idLabel, isReleased, noteDay } from '../../../shared/version.js';
 
 const KINDS = [['fix', 'Fixed'], ['change', 'Changed'], ['new', 'New']];
 const groups = (items, h) => KINDS.filter(([k]) => items.some((it) => it.kind === k)).map(([k, title]) => html`
   ${h === 3 ? html`<h3>${title}</h3>` : html`<h4>${title}</h4>`}
   <ul>${items.filter((it) => it.kind === k).map((it) => html`<li>${it.text}${k === 'new' ? html` <span class="oc-help">Off until a manager turns it on</span>` : ''}</li>`)}</ul>`);
 
-const note = (r) => html`
+// A note's day (shared/version.js noteDay): "Released <day>" where this copy
+// is released, the bare day where it is not, never a day still to come.
+const DAY = { released: 'Released', notYet: 'Not yet released' };
+const when = (r, released, today) => {
+  const d = noteDay(r.release, today, released);
+  if (!d) return '';
+  if (d.kind === 'notYet') return html`<p class="oc-help">${DAY.notYet}</p>`;
+  const day = html`<time datetime="${d.date}">${dateWords(d.date)}</time>`;
+  return html`<p class="oc-help">${d.kind === 'released' ? html`${DAY.released} ${day}` : day}</p>`;
+};
+
+const note = (r, released, today) => html`
 <section class="oc-note" id="${r.id}">
   <h2>Version ${idLabel(r.id)}</h2>
-  <p class="oc-help"><time datetime="${r.release}">${dateWords(r.release)}</time></p>${groups(r.items || [], 3)}${(r.next || []).length ? html`
+  ${when(r, released, today)}${groups(r.items || [], 3)}${(r.next || []).length ? html`
   <h3>Next week:</h3>
   <ul>${r.next.map((n) => html`<li>${n.text}</li>`)}</ul>` : ''}
 </section>`;
 
-// version: opsVersion(); releases: the notes held, newest first.
-export const whatsNewPage = ({ version, releases }) => page({
+// version: opsVersion(); releases: the notes held, newest first; today: the
+// day in Vancouver (the owner's calendar, as the line's).
+export const whatsNewPage = ({ version, releases, today = dayIn(new Date().toISOString(), 'America/Vancouver') }) => page({
   title: 'What changed', nav: true,
   body: html`<h1>What changed</h1>${version.upcoming?.length ? html`
 <section class="oc-note">
   <h2 id="upcoming">Upcoming changes</h2>
   <p class="oc-help">Not yet released. These are in no release note yet.</p>${groups(version.upcoming, 3)}
 </section>` : ''}
-${releases.length ? releases.map(note) : html`<p>No release yet.</p>`}`,
+${releases.length ? releases.map((r) => note(r, isReleased(version), today)) : html`<p>No release yet.</p>`}`,
 });
