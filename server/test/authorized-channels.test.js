@@ -183,6 +183,8 @@ const SEND_SITES = {
   'server/ext/receipts/public.js': 1,
   'server/ext/schedule/tell.js': 3, // the week's notice and reminders, an event's (ext/gatherings)
   'server/ext/gatherings/email.js': 1, // a booking's places (the ticket email)
+  'server/ext/gatherings/waitlist.js': 1, // a waiting list's offer (the claim link)
+  'server/ext/gatherings/hosts.js': 1, // a house-party host's own link
   'server/ext/site/calendar.js': 1,
   'server/ext/site/public.js': 4,
   'server/ext/site/render/index.js': 1,
