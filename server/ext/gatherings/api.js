@@ -37,7 +37,7 @@ import { Hono } from 'hono';
 import { csvResponse } from '../../lib/csv.js';
 import { areasFor } from '../../lib/perms.js';
 import { isOn, onIn, paidIn, paidBlockedBy } from './switch.js';
-import { W } from './words.js';
+import { W, plainStatus } from './words.js';
 import { GATHERING_COLS, gatheringOf } from './issue.js';
 import { HOLDING, UNITS_SQL } from './capacity.js';
 import { doorRoutes } from './door.js';
@@ -188,8 +188,9 @@ const named = (rows) => {
 export const forViewer = (ctx, row) => {
   if (seesMoney(ctx.role, ctx.perms)) return row;
   const { order_total_cents: _t, order_status: _s, paid: _p, price_cents: _pc, fmv_cents: _f, contribution_cents: _c, method: _m, amount_paid: _a, ...rest } = row;
-  // Only a paid place is ever refunded: without money it reads cancelled.
-  return rest.status === 'refunded' ? { ...rest, status: 'cancelled' } : rest;
+  // A paid place's own statuses (refunded, released, held) read as words
+  // that don't say it was paid for (plainStatus).
+  return { ...rest, status: plainStatus(rest.status, false) };
 };
 
 api.get('/gatherings/:id/attendees', async (c) => {
@@ -218,9 +219,11 @@ api.get('/gatherings/:id/seating', async (c) => {
   const id = c.req.param('id');
   if (!UUID.test(id)) return c.json({ error: 'event not found' }, 404);
   const db = c.get('db');
-  const ws = c.get('ctx').workspaceId;
+  const ctx = c.get('ctx');
+  const ws = ctx.workspaceId;
   const g = await gatheringOf(db, ws, id);
   if (!g || g.shift_deleted_at) return c.json({ error: 'event not found' }, 404);
+  const money = seesMoney(ctx.role, ctx.perms);
   const tables = await tablesOf(db, ws, id);
   const seated = (await db.query(`select t.id, t.table_id from tickets t where t.workspace_id = $1 and t.gathering_id = $2 and ${HOLDING}`, [ws, id])).rows;
   const where = new Map(seated.map((r) => [r.id, r.table_id]));
@@ -232,7 +235,7 @@ api.get('/gatherings/:id/seating', async (c) => {
     tables,
     places: rows.map((r) => ({
       id: r.id, order_id: r.order_id, name: r.name, guest: r.guest, buyer: r.buyer_name || null, type: r.type_name,
-      table_id: where.get(r.id) || null, party: party.get(r.order_id), status: r.status,
+      table_id: where.get(r.id) || null, party: party.get(r.order_id), status: plainStatus(r.status, money),
     })),
   });
 });
@@ -375,7 +378,7 @@ api.get('/gatherings/:id/contributions.csv', async (c) => {
   ]));
 });
 
-const STATUS_WORDS = { issued: 'Booked', checked_in: 'Checked in', cancelled: 'Cancelled', held: 'Held', refunded: 'Refunded', released: 'Released', no_show: 'Didn’t come' };
+const STATUS_WORDS = { issued: 'Booked', checked_in: 'Checked in', cancelled: 'Cancelled', held: 'Held', refunded: 'Refunded', released: 'Released', pending: 'Not confirmed yet', no_show: 'Didn’t come' };
 api.get('/gatherings/:id/attendees.csv', async (c) => {
   const id = c.req.param('id');
   if (!UUID.test(id)) return c.json({ error: 'event not found' }, 404);
@@ -390,7 +393,7 @@ api.get('/gatherings/:id/attendees.csv', async (c) => {
   const money = seesMoney(ctx.role, ctx.perms);
   const head = ['Name', 'Ticket', 'Status', 'Checked in', ...(contacts ? ['Email', 'Phone'] : []), ...(needs ? ['Needs'] : [])];
   return csvResponse(c, `attendees-${g.slug || 'event'}`, head, rows.map((r) => [
-    r.name, r.type_name, STATUS_WORDS[r.status === 'refunded' && !money ? 'cancelled' : r.status] || r.status, iso(r.checked_in_at) || '',
+    r.name, r.type_name, STATUS_WORDS[plainStatus(r.status, money)] || r.status, iso(r.checked_in_at) || '',
     ...(contacts ? [r.email || '', r.phone || ''] : []), ...(needs ? [r.needs || ''] : []),
   ]));
 });

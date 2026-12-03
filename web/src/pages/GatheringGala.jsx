@@ -299,7 +299,7 @@ const useSeating = (g) => useQuery({ queryKey: ['gatherings', g.id, 'seating'], 
 const partiesOf = (places) => {
   const by = new Map();
   for (const p of places || []) {
-    if (!['issued', 'checked_in', 'held'].includes(p.status)) continue;
+    if (!['issued', 'checked_in', 'held', 'pending'].includes(p.status)) continue;
     const k = `${p.order_id}:${p.table_id || ''}`;
     const x = by.get(k) || { key: k, order_id: p.order_id, table_id: p.table_id, places: [] };
     x.places.push(p);

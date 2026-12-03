@@ -98,7 +98,7 @@ function Place({ a, g, tz, onDone }) {
     setBusy(true); setError(null);
     try { await fn(); setMode(null); setName(''); await onDone(); } catch (err) { setError(saidOf(err)); } finally { setBusy(false); }
   };
-  const live = a.status === 'issued' || a.status === 'held';
+  const live = a.status === 'issued' || a.status === 'held' || a.status === 'pending';
   // A booking with no buyer is named by its first named seat (the server's
   // buyer); with none at all, "Guest of a guest" — never an empty name.
   const shown = a.guest ? (a.buyer ? t('events.guests.guestOf', { name: a.buyer }) : t('events.guests.guestOfGuest')) : a.name;

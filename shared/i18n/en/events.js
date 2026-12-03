@@ -289,6 +289,7 @@ export default {
   'events.guests.status.held': 'Held',
   'events.guests.status.refunded': 'Refunded',
   'events.guests.status.released': 'Released',
+  'events.guests.status.pending': 'Not confirmed yet',
   'events.guests.status.no-show': 'Didn’t come',
   'events.guests.add': 'Add a guest',
   'events.guests.addPerson': 'Someone on file',

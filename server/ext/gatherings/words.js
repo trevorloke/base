@@ -81,3 +81,11 @@ export const W = {
   nobodySaidYes: 'Nobody to send it to: none of them said yes to your emails',
   refundRequest: (title) => `From the website: can’t come to ${title || 'the event'} and asks for a refund of their tickets`,
 };
+
+// A place's status as someone who doesn't see money is shown it (4.16): the
+// statuses only a paid place has never reach them. Refunded and released
+// (an unpaid hold let go) read cancelled; held (being paid for now) reads
+// pending, "not confirmed yet". The same on every surface: the guest list
+// and its CSV, the table plan, the door.
+const PAID_ONLY = { refunded: 'cancelled', released: 'cancelled', held: 'pending' };
+export const plainStatus = (status, money) => (money ? status : PAID_ONLY[status] || status);

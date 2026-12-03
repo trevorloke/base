@@ -31,7 +31,7 @@ import './door.css';
 
 const REFRESH_MS = 30_000;
 const UNDO_MS = 15 * 60_000;
-const CONFLICT = ['cancelled', 'refunded', 'released', 'no_show', 'held'];
+const CONFLICT = ['cancelled', 'refunded', 'released', 'no_show', 'held', 'pending'];
 const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 const clock = (iso, tz) => (iso ? fmtIn(iso, tz, { hour: 'numeric', minute: '2-digit' }) : '');
 
