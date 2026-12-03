@@ -53,4 +53,5 @@ export const W = {
   paidCancel: 'A paid ticket is refunded by the desk, not cancelled',
   amountDiffers: 'Ticket payment doesn’t match the order',
   needsPerson: 'Pick who paid',
+  refundRequest: (title) => `From the website: can’t come to ${title || 'the event'} and asks for a refund of their tickets`,
 };

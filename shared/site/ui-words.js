@@ -342,6 +342,8 @@ export const UI_WORDS = {
   'event.paid.declareHint': 'We have to ask this because part of the price is a contribution.',
   'event.paid.thanks': 'Thank you. Your tickets are on their way to your email as soon as your payment goes through.',
   'event.paid.notPaid': 'You didn’t finish paying, so your places weren’t kept. You can try again.',
+  'event.paid.askRefund': 'Ask for a refund',
+  'event.paid.asked': 'Thank you for telling us. We’ll be in touch about your refund.',
   'event.err.declaration': 'Tick the box to make the declaration — we can’t take a contribution without it',
 
   // Sharing (share.js)

@@ -10,6 +10,9 @@
 //                                code, naming guests, "Can't come?"
 //   POST /t/<order code>         do=rename (ticket, name) | do=cancel
 //                                (ticket: an id or 'all'); 303 back with ?done=
+//                                A paid order's "Can't come" is a request to
+//                                the desk for a refund (done=asked): the desk
+//                                refunds (Part C), never the page itself.
 //   GET  /k/<ticket code>        one place: its QR and short code, nothing else
 //
 // Only on the main site, and only while Events are on (the workspace's
@@ -22,7 +25,7 @@
 // can draw every place's QR. /t and /k are never kept, never indexed and send
 // no referrer. A house party's address and an online event's link show only
 // on /t and /k: the holder has a place.
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { googleLink, outlookLink, icsCalendar, whenWords } from '@base-win/shared/ics';
 import { fmtIn } from '@base-win/shared/dayparts';
 import { whereWords } from '@base-win/shared/shiftkinds';
@@ -152,7 +155,7 @@ const ownHeaders = (c) => {
 const orderOf = async (db, ws, code) => {
   if (!CODE_RE.test(code)) return null;
   return (await db.query(
-    `select o.id, o.gathering_id, o.person_id, o.status, p.name as buyer_name
+    `select o.id, o.gathering_id, o.person_id, o.status, o.total_cents, p.name as buyer_name
        from ticket_orders o left join persons p on p.id = o.person_id and p.deleted_at is null
       where o.workspace_id = $1 and o.code_hash = $2`, [ws.id, hashToken(code)],
   )).rows[0] || null;
@@ -248,6 +251,7 @@ export const eventPages = (app, { route, draw, notFound }) => {
         action: `${site.root}/t/${code}`, seats, done,
         renameUntil: fmtIn(until, tz, { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
         canRename: !g.cancelled_at && ms(until) > Date.now(),
+        paid: Number(o.total_cents) > 0,
       },
     };
     return draw(c, site, { kind: 'event', event: ev, key: null, own: true });
@@ -256,7 +260,7 @@ export const eventPages = (app, { route, draw, notFound }) => {
   app.get(route('/t/:code'), async (c, next) => {
     const site = await live(c);
     if (!site) return next();
-    const done = ['renamed', 'cancelled'].includes(c.req.query('done')) ? c.req.query('done') : null;
+    const done = ['renamed', 'cancelled', 'asked'].includes(c.req.query('done')) ? c.req.query('done') : null;
     return orderPage(c, site, c.req.param('code'), done);
   });
 
@@ -289,6 +293,19 @@ export const eventPages = (app, { route, draw, notFound }) => {
           if (!g || g.cancelled_at || ms(g.guests_due_at || g.starts_at) <= Date.now()) return;
           await gatheringActions['ticket.attendee.set'].handler(tx, ctx, { ticket_id: t.id, buyer: false, name }, emit);
           done = 'renamed';
+        } else if (what === 'cancel' && Number(o.total_cents) > 0) {
+          // Paid for: the desk decides on the refund. One request per order (its
+          // id is the request's client_id).
+          if (!o.person_id || !['paid', 'partly_refunded'].includes(o.status)) return;
+          const g = await gatheringOf(tx, site.ws.id, o.gathering_id);
+          const note = GW.refundRequest(g?.title || '');
+          const id = randomUUID();
+          const made = (await tx.query(
+            `insert into door_requests (id, workspace_id, person_id, kind, note, asked_by, client_id) values ($1, $2, $3, 'other', $4, null, $5)
+             on conflict do nothing returning id`, [id, site.ws.id, o.person_id, note, o.id],
+          )).rows[0];
+          if (made) emit('door_request', id, 'create', { id, person_id: o.person_id, kind: 'other', note, from: 'website' });
+          done = 'asked';
         } else if (what === 'cancel' && ticket === 'all') {
           await gatheringActions['ticket.order.cancel'].handler(tx, ctx, { order_id: o.id }, emit);
           done = 'cancelled';

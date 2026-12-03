@@ -15,7 +15,8 @@
 //             spotsLeft, pays (a priced kind is on sale: Part C),
 //             declaration (its words, when part of a price is a contribution) }
 //   order   { action, seats: [{ id, name, guest, own, code, qr, url, status,
-//             email }], renameUntil, canRename, done }
+//             email }], renameUntil, canRename, done, paid (Part C: "Can't
+//             come" asks the desk for a refund) }
 //   ticket  { name, code, qr, status }
 //   key     the form's client_key (a second send of it is the same booking)
 //   sent    the form went through (?sent=tickets), or back from paying
@@ -158,7 +159,7 @@ function Seat({ rc, s, o, i }) {
         <summary className="btn btn--outline">${rc.w('event.cantComeOne')}</summary>
         <form method="post" action=${o.action}>
           <input type="hidden" name="do" value="cancel" /><input type="hidden" name="ticket" value=${s.id} />
-          <button type="submit" className="btn btn--primary">${rc.w('event.cantComeSure')}</button>
+          <button type="submit" className="btn btn--primary">${rc.w(o.paid ? 'event.paid.askRefund' : 'event.cantComeSure')}</button>
         </form>
       </details>` : null}
     <//>` : null}
@@ -174,7 +175,7 @@ function OrderPage({ rc, ev }) {
     <${PageHead} title=${str(g.title)} eyebrow=${rc.w('event.yourPlaces')} />
     <section className="section tone-paper ev" aria-label=${rc.w('event.yourPlaces')}>
       <div className="container narrow stack stack--lg">
-        ${o.done ? html`<p className="rsvp-done rsvp-done--page" role="status">${rc.w(o.done === 'cancelled' ? 'event.gaveUp' : 'event.renamed')}</p>` : null}
+        ${o.done ? html`<p className="rsvp-done rsvp-done--page" role="status">${rc.w(o.done === 'asked' ? 'event.paid.asked' : o.done === 'cancelled' ? 'event.gaveUp' : 'event.renamed')}</p>` : null}
         ${g.cancelled ? html`<div className="notice" role="note"><p className="notice-title">${rc.w('event.cancelled')}</p></div>` : null}
         <${Facts} rc=${rc} g=${g} />
         <${CalLinks} rc=${rc} cal=${g.cal} />
@@ -184,7 +185,7 @@ function OrderPage({ rc, ev }) {
           <summary className="btn btn--outline">${rc.w('event.cantComeAll')}</summary>
           <form method="post" action=${o.action}>
             <input type="hidden" name="do" value="cancel" /><input type="hidden" name="ticket" value="all" />
-            <button type="submit" className="btn btn--primary">${rc.w('event.cantComeSure')}</button>
+            <button type="submit" className="btn btn--primary">${rc.w(o.paid ? 'event.paid.askRefund' : 'event.cantComeSure')}</button>
           </form>
         </details>` : null}
       </div>

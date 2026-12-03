@@ -246,6 +246,20 @@ test('paid: tickets issued, the contribution part a gift on the event’s slate,
   await jobs();
   const mail = emails.find((e) => (Array.isArray(e.to) ? e.to : [e.to]).includes('pat.buyer@example.org'));
   assert.ok(mail, 'the ticket email, once paid');
+  // "Can't come" on a paid order: a request to the desk, the places kept.
+  const code = /\/t\/([A-Za-z0-9_-]{22})/.exec(`${mail.text} ${mail.html}`)?.[1];
+  assert.ok(code, 'the order’s link is in the email');
+  const seat = (await seatsOf(o.id))[0];
+  for (let i = 0; i < 2; i += 1) {
+    const r = await hit(`/site/t/${code}`, { method: 'POST', form: { do: 'cancel', ticket: seat.id } });
+    assert.equal(r.status, 303);
+    assert.match(r.location, /done=asked$/);
+  }
+  assert.ok((await seatsOf(o.id)).every((t) => t.status === 'issued'), 'the desk refunds, not the page');
+  const asks = await rows(`select * from door_requests where workspace_id = $1 and person_id = $2`, [ws, pat.id]);
+  assert.equal(asks.length, 1, 'one request, however often they ask');
+  assert.match(asks[0].note, /asks for a refund/);
+  assert.match((await hit(`/site/t/${code}?done=asked`)).text, /be in touch about your refund/);
   // The receipt is for the gift: the contribution part only.
   const rc = await one('select * from receipts where gift_id = $1', [gift.id]);
   if (rc) assert.equal(rc.amount_cents ?? gift.amount_cents, 32000);
