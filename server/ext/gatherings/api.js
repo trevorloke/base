@@ -12,6 +12,7 @@
 //   GET /gatherings/:id              one event: its shift, types (taken:
 //                                    units, a table of 8 is one), crew
 //   GET /gatherings/:id/attendees    who has a ticket (no contact details)
+//   GET /gatherings/:id/seating      (Part D) tables and live places, by booking
 //   GET /gatherings/:id/attendees.csv  name, type, status, checked in;
 //                                    ?needs=1 adds needs; ?contacts=1 adds
 //                                    email and phone, with the Data area too
@@ -38,6 +39,7 @@ import { HOLDING, UNITS_SQL } from './capacity.js';
 import { doorRoutes } from './door.js';
 import { seesMoney } from '../calendar/content.js';
 import { contributionRows } from './money.js';
+import { tablesOf } from './seating.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const iso = (v) => (v instanceof Date ? v.toISOString() : v ?? null);
@@ -69,6 +71,8 @@ const outOf = (g) => ({
   needs_keep_days: g.needs_keep_days, guests_due_at: iso(g.guests_due_at), published_at: iso(g.published_at),
   cancelled_at: iso(g.cancelled_at), cancel_note: g.cancel_note, slate: g.slate || null,
   title: g.title, starts_at: iso(g.starts_at), ends_at: iso(g.ends_at), location: g.location, capacity: g.capacity, public: Boolean(g.public),
+  seating: Boolean(g.seating), waitlist: Boolean(g.waitlist), offer_hours: g.offer_hours || 24, text_reminders: Boolean(g.text_reminders),
+  host_person_id: g.host_person_id || null, followed_up_at: iso(g.followed_up_at), closed_at: iso(g.closed_at),
 });
 
 api.get('/gatherings', async (c) => {
@@ -142,7 +146,7 @@ api.get('/gatherings/:id', async (c) => {
 // Each seat: the name the door shows — the attendee's as typed, the person
 // on file's, else "Guest of <buyer>". A booking with no buyer (a name the
 // desk typed in) is named by its first named seat; else "Guest of a guest".
-const attendeeRows = async (db, ws, id) => named((await db.query(
+export const attendeeRows = async (db, ws, id) => named((await db.query(
   `select t.id, t.order_id, t.type_id, y.name as type_name, t.status, t.checked_in_at, t.needs, t.person_id, t.created_at,
           o.total_cents as order_total_cents, o.status as order_status, o.method,
           t.attendee_name, tp.name as person_name, b.name as buyer_name, o.person_id as buyer_id, o.source,
@@ -184,6 +188,32 @@ api.get('/gatherings/:id/attendees', async (c) => {
       name: r.name, guest: r.guest, buyer: r.buyer_name || null, buyer_id: r.buyer_id || null, is_buyer: Boolean(r.person_id && r.person_id === r.buyer_id),
       person_id: r.person_id || null, needs: r.needs || null, source: r.source,
       paid: Number(r.order_total_cents) > 0, order_total_cents: Number(r.order_total_cents) || 0, order_status: r.order_status, method: r.method,
+    })),
+  });
+});
+
+// The table plan (seating.js): each table with its seats taken, and every
+// live place with its booking, so a booking can be seated together. Also
+// what the printouts draw (the table list, place cards, name badges).
+api.get('/gatherings/:id/seating', async (c) => {
+  const id = c.req.param('id');
+  if (!UUID.test(id)) return c.json({ error: 'event not found' }, 404);
+  const db = c.get('db');
+  const ws = c.get('ctx').workspaceId;
+  const g = await gatheringOf(db, ws, id);
+  if (!g || g.shift_deleted_at) return c.json({ error: 'event not found' }, 404);
+  const tables = await tablesOf(db, ws, id);
+  const seated = (await db.query(`select t.id, t.table_id from tickets t where t.workspace_id = $1 and t.gathering_id = $2 and ${HOLDING}`, [ws, id])).rows;
+  const where = new Map(seated.map((r) => [r.id, r.table_id]));
+  const rows = (await attendeeRows(db, ws, id)).filter((r) => where.has(r.id));
+  const party = new Map();
+  for (const r of rows) party.set(r.order_id, (party.get(r.order_id) || 0) + 1);
+  return c.json({
+    gathering: { id: g.id, title: g.title, starts_at: iso(g.starts_at), seating: Boolean(g.seating) },
+    tables,
+    places: rows.map((r) => ({
+      id: r.id, order_id: r.order_id, name: r.name, guest: r.guest, buyer: r.buyer_name || null, type: r.type_name,
+      table_id: where.get(r.id) || null, party: party.get(r.order_id), status: r.status,
     })),
   });
 });

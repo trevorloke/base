@@ -54,12 +54,13 @@ import { actions as eventActions } from './actions.js';
 import { switchActions } from './switch.js';
 import { doorActions } from './door.js';
 import { paidActions } from './money.js';
+import { seatingActions } from './seating.js';
 
 export { sql } from './sql.js';
 export { api } from './api.js';
 export { jobs } from './jobs.js';
 export const after = ['payments', 'schedule', 'site'];
-export const actions = { ...switchActions, ...eventActions, ...doorActions, ...paidActions };
+export const actions = { ...switchActions, ...eventActions, ...doorActions, ...paidActions, ...seatingActions };
 // Every read but the switch and the door's is the desk's (or a volunteer
 // given Events); the door decides for itself (door.js doorAccess).
 export const deskOnlyReads = [/^\/api\/gatherings$/, /^\/api\/gatherings\/(?!switch$)(?![^/]+\/(?:door|find)$).+/];

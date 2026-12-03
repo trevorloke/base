@@ -16,6 +16,7 @@
 //         conflicts, walkins, mine }
 //       s: the short code's hash with the event's id (shortHash); q: the
 //       first 16 of the ticket code's hash (the QR's); st: the status.
+//       tb: the table's name, when seated (a table plan: seating.js).
 //       Desk only (D6): n the name (or "Guest of …"), g a guest of the
 //       buyer, note: has a dietary or access note (never the note itself),
 //       by_type, conflicts ("See the desk") and walkins to match. Crew get
@@ -111,11 +112,12 @@ const liveEvent = async (q, ctx, id) => {
 // Each seat's name at the door: the guest's as typed, the person on file's,
 // else "Guest of <buyer>" (the order's buyer, or its first named seat).
 const SEATS = `select t.id, t.order_id, t.type_id, t.status, t.short_code, t.code_hash, t.checked_in_at, (t.needs is not null) as has_note,
-          t.person_id, t.attendee_name, tp.name as person_name, b.name as buyer_name, y.name as type_name,
+          t.person_id, t.attendee_name, tp.name as person_name, b.name as buyer_name, y.name as type_name, tb.name as table_name,
           (select coalesce(x.attendee_name, xp.name) from tickets x left join persons xp on xp.id = x.person_id
             where x.order_id = t.order_id and coalesce(x.attendee_name, xp.name) is not null order by x.created_at, x.id limit 1) as first_name
      from tickets t join ticket_orders o on o.id = t.order_id join ticket_types y on y.id = t.type_id
-     left join persons tp on tp.id = t.person_id left join persons b on b.id = o.person_id`;
+     left join persons tp on tp.id = t.person_id left join persons b on b.id = o.person_id
+     left join gathering_tables tb on tb.id = t.table_id and tb.deleted_at is null`;
 const nameOf = (r) => r.attendee_name || r.person_name || W.guestOf(r.buyer_name || r.first_name);
 const guestOf = (r) => !r.attendee_name && !r.person_name;
 const seat = async (q, ws, id) => (await q.query(`${SEATS} where t.id = $1 and t.workspace_id = $2`, [id, ws])).rows[0] || null;
@@ -163,6 +165,7 @@ export const doorRoutes = (api) => {
     const tickets = rows.map((r) => ({
       id: r.id, s: shortHash(g.id, r.short_code), q: String(r.code_hash || '').slice(0, QHASH_LEN), st: r.status,
       ...(desk ? { n: nameOf(r), ...(guestOf(r) ? { g: true } : {}), ...(r.has_note ? { note: true } : {}), t: r.type_name } : {}),
+      ...(r.table_name ? { tb: r.table_name } : {}),
       ...(r.checked_in_at ? { at: iso(r.checked_in_at) } : {}),
     }));
     const mine = (await db.query(
@@ -213,7 +216,7 @@ export const doorRoutes = (api) => {
     } catch (e) { return c.json({ error: e.message }, e.status || 500); }
     if (!takeFind(ctx.workspaceId, ctx.user.id)) return c.json({ error: W.slowDown }, 429);
     const ws = ctx.workspaceId;
-    const row = (r) => ({ id: r.id, name: nameOf(r), type: r.type_name, st: r.status, ...(guestOf(r) ? { g: true } : {}), ...(r.has_note ? { note: true } : {}), ...(r.checked_in_at ? { at: iso(r.checked_in_at) } : {}) });
+    const row = (r) => ({ id: r.id, name: nameOf(r), type: r.type_name, st: r.status, ...(guestOf(r) ? { g: true } : {}), ...(r.has_note ? { note: true } : {}), ...(r.checked_in_at ? { at: iso(r.checked_in_at) } : {}), ...(r.table_name ? { table: r.table_name } : {}) });
     const code = String(c.req.query('code') || '').trim();
     if (code) {
       const full = codeOf(code);
@@ -265,7 +268,7 @@ const settle = async (tx, ws, ticketId) => {
 
 const answerFor = async (tx, ctx, k, g) => {
   const r = await seat(tx, ctx.workspaceId, k.ticket_id);
-  const base = { ticket_id: k.ticket_id, client_id: k.client_id, name: r ? nameOf(r) : null, ...(r && guestOf(r) ? { g: true } : {}), ...(r?.has_note ? { note: true } : {}), type: r?.type_name || null };
+  const base = { ticket_id: k.ticket_id, client_id: k.client_id, name: r ? nameOf(r) : null, ...(r && guestOf(r) ? { g: true } : {}), ...(r?.has_note ? { note: true } : {}), type: r?.type_name || null, ...(r?.table_name ? { table: r.table_name } : {}) };
   const count = await doorCount(tx, ctx.workspaceId, g);
   if (k.conflict) return { ...base, conflict: k.conflict, count };
   if (k.already) return { ...base, already: true, at: iso(r?.checked_in_at || k.at), count };

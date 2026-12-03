@@ -93,6 +93,43 @@
 //                         payment the desk recorded (cheque, e-transfer, cash).
 // tickets.fmv_cents       the fair value at the moment of sale (price_cents
 //                         is kept the same way).
+//
+// Part D, the gala set (EVENTS spec 4.19; all behind the same switch):
+// gatherings.seating      a table plan: a table or sponsorship (seats_per
+//                         above 1) takes a free table of its size when it is
+//                         booked, and the desk seats the rest.
+// gatherings.waitlist     once full, the page takes names for a waiting list;
+//                         offer_hours: how long an offered place is held.
+// gatherings.text_reminders  the evening-before reminder goes by text too
+//                         (the texting rules: STOP, do-not-text, quiet hours).
+// gatherings.host_person_id, host_code_hash  a house party's host (a supporter
+//                         on file) and their own link to its guest list
+//                         (/h/<code>), kept only hashed.
+// gatherings.followed_up_at  the thank-you and the "sorry we missed you"
+//                         went out (gathering.followup).
+// gathering_tables        a table: its name or number, its seats, sort;
+//                         deleted_at (taken off: its guests unseated).
+// tickets.table_id        where a place sits (null: not seated yet).
+// ticket_waitlist         someone waiting for room: the person, how many
+//                         places of which kind; status waiting → offered
+//                         (places held for them as an order, order_id, until
+//                         offered_until; code_hash: their claim link,
+//                         hashed) → claimed, or expired, or left.
+// ticket_promos           a code for money off (percent_off, or
+//                         amount_off_cents per ticket), or a member code
+//                         (members: unlocks a kind's member price for a
+//                         current member); type_id: one kind only;
+//                         max_uses and used (counted when places are held,
+//                         given back when they're let go); a window;
+//                         stopped_at. Paid tickets only.
+// ticket_types.member_price_cents  a kind's price for members (with the
+//                         member code).
+// ticket_addons           something extra bought with places (parking, an
+//                         extra dinner): price and fair value per one,
+//                         quantity; free ones need no paid switch.
+// ticket_order_addons     what an order took of each, at its price then.
+// ticket_orders.promo_id  the code used. cal_hash: the order's own calendar
+//                         link (/t/<code>.ics), hashed.
 export const sql = `
 create table if not exists gatherings (
   id uuid primary key,
@@ -247,4 +284,103 @@ alter table ticket_orders add column if not exists paid_on date;
 alter table tickets add column if not exists fmv_cents int;
 create index if not exists ticket_orders_checkout_idx on ticket_orders (workspace_id, checkout_id) where checkout_id is not null;
 create index if not exists gathering_walkins_gathering_idx on gathering_walkins (workspace_id, gathering_id) where resolved_at is null;
+
+-- Part D, the gala set (behind the same switch).
+alter table gatherings add column if not exists seating boolean not null default false;
+alter table gatherings add column if not exists waitlist boolean not null default false;
+alter table gatherings add column if not exists offer_hours int not null default 24 check (offer_hours between 1 and 168);
+alter table gatherings add column if not exists text_reminders boolean not null default false;
+alter table gatherings add column if not exists host_person_id uuid references persons(id) on delete set null;
+alter table gatherings add column if not exists host_code_hash text;
+alter table gatherings add column if not exists followed_up_at timestamptz;
+create unique index if not exists gatherings_host_code_uq on gatherings (host_code_hash) where host_code_hash is not null;
+
+create table if not exists gathering_tables (
+  id uuid primary key,
+  workspace_id uuid not null references workspaces(id) on delete cascade,
+  gathering_id uuid not null references gatherings(id) on delete cascade,
+  name text not null,
+  seats int not null default 8 check (seats between 1 and 40),
+  sort int not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  deleted_at timestamptz
+);
+create index if not exists gathering_tables_idx on gathering_tables (workspace_id, gathering_id) where deleted_at is null;
+alter table tickets add column if not exists table_id uuid;
+create index if not exists tickets_table_idx on tickets (workspace_id, table_id) where table_id is not null;
+
+create table if not exists ticket_waitlist (
+  id uuid primary key,
+  workspace_id uuid not null references workspaces(id) on delete cascade,
+  gathering_id uuid not null references gatherings(id) on delete cascade,
+  type_id uuid not null references ticket_types(id),
+  person_id uuid references persons(id) on delete cascade,
+  units int not null default 1 check (units between 1 and 20),
+  status text not null default 'waiting' check (status in ('waiting', 'offered', 'claimed', 'expired', 'left')),
+  order_id uuid,
+  code_hash text,
+  offered_until timestamptz,
+  offered_at timestamptz,
+  site_action_id uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists ticket_waitlist_idx on ticket_waitlist (workspace_id, gathering_id, status, created_at);
+create unique index if not exists ticket_waitlist_code_uq on ticket_waitlist (code_hash) where code_hash is not null;
+create unique index if not exists ticket_waitlist_one_uq on ticket_waitlist (workspace_id, gathering_id, person_id) where status in ('waiting', 'offered');
+
+create table if not exists ticket_promos (
+  id uuid primary key,
+  workspace_id uuid not null references workspaces(id) on delete cascade,
+  gathering_id uuid not null references gatherings(id) on delete cascade,
+  code text not null check (code ~ '^[A-Za-z0-9-]{3,30}$'),
+  percent_off int check (percent_off is null or percent_off between 1 and 100),
+  amount_off_cents int check (amount_off_cents is null or amount_off_cents >= 1),
+  members boolean not null default false,
+  type_id uuid,
+  max_uses int check (max_uses is null or max_uses >= 1),
+  used int not null default 0,
+  starts_at timestamptz,
+  ends_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  stopped_at timestamptz
+);
+create unique index if not exists ticket_promos_code_uq on ticket_promos (workspace_id, gathering_id, upper(code)) where stopped_at is null;
+alter table ticket_types add column if not exists member_price_cents int check (member_price_cents is null or member_price_cents = 0 or member_price_cents >= 100);
+
+create table if not exists ticket_addons (
+  id uuid primary key,
+  workspace_id uuid not null references workspaces(id) on delete cascade,
+  gathering_id uuid not null references gatherings(id) on delete cascade,
+  name text not null,
+  price_cents int not null default 0 check (price_cents = 0 or price_cents >= 100),
+  fmv_cents int check (fmv_cents is null or fmv_cents >= 0),
+  fmv_note text,
+  quantity int check (quantity is null or quantity >= 0),
+  max_per_order int not null default 4 check (max_per_order between 1 and 50),
+  sort int not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  stopped_at timestamptz
+);
+create index if not exists ticket_addons_idx on ticket_addons (workspace_id, gathering_id);
+create table if not exists ticket_order_addons (
+  id uuid primary key,
+  workspace_id uuid not null references workspaces(id) on delete cascade,
+  order_id uuid not null references ticket_orders(id) on delete cascade,
+  addon_id uuid not null references ticket_addons(id),
+  gathering_id uuid not null references gatherings(id) on delete cascade,
+  qty int not null check (qty between 1 and 50),
+  price_cents int not null default 0,
+  fmv_cents int not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists ticket_order_addons_idx on ticket_order_addons (workspace_id, order_id);
+create index if not exists ticket_order_addons_addon_idx on ticket_order_addons (workspace_id, addon_id);
+alter table ticket_orders add column if not exists promo_id uuid;
+alter table ticket_orders add column if not exists cal_hash text;
+create unique index if not exists ticket_orders_cal_uq on ticket_orders (cal_hash) where cal_hash is not null;
 `;

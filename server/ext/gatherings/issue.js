@@ -16,10 +16,12 @@ import { orderCode, seatCode, hashToken, freeShortCode } from './codes.js';
 import { canSell } from './capacity.js';
 import { queueForget } from './forget.js';
 import { ticketMoney, seatPrice, seatFmv } from './sums.js';
+import { claimTable } from './seating.js';
 
 export const GATHERING_COLS = `g.id, g.shift_id, g.type, g.mode, g.slug, g.summary, g.description, g.image_id, g.online_url,
   g.address_after_booking, g.max_guests, g.ask_needs, g.needs_keep_days, g.guests_due_at, g.published_at,
   g.cancelled_at, g.cancel_note, g.closed_at, g.created_at, g.slate,
+  g.seating, g.waitlist, g.offer_hours, g.text_reminders, g.host_person_id, g.followed_up_at,
   s.title, s.starts_at, s.ends_at, s.location, s.capacity, s.public, s.kind, s.place_id, s.deleted_at as shift_deleted_at`;
 
 export const gatheringOf = async (q, ws, id) => (await q.query(
@@ -86,7 +88,13 @@ export const issueOrder = async (tx, ctx, emit, {
       : line.units * (line.type.seats_per || 1);
     const price = money ? seatPrice(line.type) : 0;
     const fair = money ? seatFmv(line.type) : null;
+    // A table or sponsorship takes a free table of its size when seating is
+    // on (seating.js): one per unit, or the kind is sold out.
+    const per = Math.max(1, line.type.seats_per || 1);
+    const seated = gathering.seating && per > 1 && check;
+    let tableId = null;
     for (let i = 0; i < seats; i += 1) {
+      if (seated && i % per === 0) tableId = await claimTable(tx, ws, gathering.id, per);
       const id = newId();
       const own = first && buyer && buyerSeat;
       const guest = own ? null : named.shift() || null;
@@ -95,16 +103,16 @@ export const issueOrder = async (tx, ctx, emit, {
       const tNeeds = gathering.ask_needs ? clean(own || (first && !buyer) ? needs : guest?.needs, 300) : null;
       await tx.query(
         `insert into tickets (id, workspace_id, order_id, gathering_id, type_id, person_id, assignment_id,
-                              attendee_name, attendee_email, attendee_phone, needs, price_cents, short_code, code_hash, status, fmv_cents, held_until)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $14, $12, $13, $15, $16, $17)`,
+                              attendee_name, attendee_email, attendee_phone, needs, price_cents, short_code, code_hash, status, fmv_cents, held_until, table_id)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $14, $12, $13, $15, $16, $17, $18)`,
         [id, ws, orderId, gathering.id, line.type.id, own ? buyer : null, own ? assignmentId : null,
           clean(guest?.name, 200), clean(guest?.email, 320)?.toLowerCase() || null, clean(guest?.phone, 40), tNeeds, short, hashToken(tcode),
-          price, seatStatus, fair, holdUntil],
+          price, seatStatus, fair, holdUntil, tableId],
       );
       emit('ticket', id, 'create', {
         order_id: orderId, gathering_id: gathering.id, type_id: line.type.id,
         ...(own ? { person_id: buyer } : {}), ...(own && assignmentId ? { assignment_id: assignmentId } : {}),
-        ...(guest?.name ? { named: true } : {}), ...(tNeeds ? { needs: true } : {}),
+        ...(guest?.name ? { named: true } : {}), ...(tNeeds ? { needs: true } : {}), ...(tableId ? { table_id: tableId } : {}),
       });
       out.push({ id, short_code: short, code: tcode, person_id: own ? buyer : null });
       first = false;

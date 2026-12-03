@@ -56,6 +56,12 @@ const inputFor = (name, id) => ({
   // Money (Part C).
   'ticket.order.refund': { order_id: id },
   'ticket.order.record': { gathering_id: id, person_id: id, lines: [{ type_id: id, units: 1 }], method: 'cheque', paid_on: '2026-01-02' },
+  // The gala set (Part D).
+  'gathering.table.save': { gathering_id: id, name: 'Table 1', seats: 8 },
+  'gathering.tables.add': { gathering_id: id, count: 2, seats: 8 },
+  'gathering.table.remove': { id },
+  'ticket.seat': { gathering_id: id, table_id: null, order_id: id },
+  'gathering.seating.auto': { gathering_id: id },
 }[name]);
 
 test('off by default: every route and action is not found, for a manager too; the switch reads off', async () => {
@@ -64,7 +70,8 @@ test('off by default: every route and action is not found, for a manager too; th
   assert.deepEqual([sw.on, sw.paid, sw.can_set], [false, false, true]);
   const id = randomUUID();
   for (const path of ['/api/gatherings', `/api/gatherings/${id}`, `/api/gatherings/${id}/attendees`, `/api/gatherings/${id}/attendees.csv`, `/api/gatherings/shift/${id}`,
-    `/api/gatherings/${id}/door`, `/api/gatherings/${id}/find?q=ann`, `/api/gatherings/${id}/money`, `/api/gatherings/${id}/contributions.csv`]) {
+    `/api/gatherings/${id}/door`, `/api/gatherings/${id}/find?q=ann`, `/api/gatherings/${id}/money`, `/api/gatherings/${id}/contributions.csv`,
+    `/api/gatherings/${id}/seating`]) {
     assert.equal((await mgr.get(path)).status, 404, path);
   }
   for (const name of EVENT_ACTIONS) {

@@ -156,6 +156,12 @@ const editFields = {
   needs_keep_days: z.number().int().min(1).max(365).optional(),
   guests_due_at: ts().nullish(),
   slate: z.enum(SLATE_CODES).optional(),
+  // The gala set (Part D): a table plan, a waiting list (and how long an
+  // offered place is held), the reminder by text too.
+  seating: z.boolean().optional(),
+  waitlist: z.boolean().optional(),
+  offer_hours: z.number().int().min(1).max(168).optional(),
+  text_reminders: z.boolean().optional(),
 };
 // A paid order is in the books on the event's slate: it can't move after.
 const hasPaidOrder = async (q, ws, id) => Boolean((await q.query(
@@ -222,7 +228,12 @@ export const actions = {
         [id, ws, shift.id, g.type, g.mode, g.slug, g.summary, g.description, g.online_url, g.address_after_booking,
           g.max_guests, g.ask_needs, g.needs_keep_days, g.guests_due_at, ctx.user?.id || null],
       );
-      emit('gathering', id, 'create', { shift_id: shift.id, type: g.type, mode: g.mode, slug: g.slug, max_guests: g.max_guests, ask_needs: g.ask_needs, address_after_booking: g.address_after_booking });
+      const extra = ['seating', 'waitlist', 'offer_hours', 'text_reminders'].filter((k) => rest[k] !== undefined);
+      for (const k of extra) {
+        await tx.query(`update gatherings set ${k} = $3 where id = $1 and workspace_id = $2`, [id, ws, rest[k]]);
+        g[k] = rest[k];
+      }
+      emit('gathering', id, 'create', { shift_id: shift.id, type: g.type, ...Object.fromEntries(extra.map((k) => [k, rest[k]])), mode: g.mode, slug: g.slug, max_guests: g.max_guests, ask_needs: g.ask_needs, address_after_booking: g.address_after_booking });
       if (g.mode === 'rsvp') await addType(tx, ctx, emit, id, { name: W.rsvpType, max_per_order: 21 });
       else await addType(tx, ctx, emit, id, { name: W.generalType });
       await addType(tx, ctx, emit, id, { name: W.walkInType, walk_in: true, max_per_order: 1, sort: 99 });
@@ -258,10 +269,12 @@ export const actions = {
       const next = { ...g, ...patch };
       await tx.query(
         `update gatherings set type = $3, mode = $4, slug = $5, summary = $6, description = $7, online_url = $8, address_after_booking = $9,
-           max_guests = $10, ask_needs = $11, needs_keep_days = $12, guests_due_at = $13, slate = $14, updated_at = now()
+           max_guests = $10, ask_needs = $11, needs_keep_days = $12, guests_due_at = $13, slate = $14,
+           seating = $15, waitlist = $16, offer_hours = $17, text_reminders = $18, updated_at = now()
          where id = $1 and workspace_id = $2`,
         [id, ctx.workspaceId, next.type, next.mode, next.slug || null, next.summary || null, next.description || null, next.online_url || null,
-          next.address_after_booking, next.max_guests, next.ask_needs, next.needs_keep_days, next.guests_due_at || null, next.slate || null],
+          next.address_after_booking, next.max_guests, next.ask_needs, next.needs_keep_days, next.guests_due_at || null, next.slate || null,
+          Boolean(next.seating), Boolean(next.waitlist), next.offer_hours || 24, Boolean(next.text_reminders)],
       );
       if (next.mode === 'rsvp') await ensureRsvpType(tx, ctx, emit, id);
       // Contact details are never in the log: the online link is said to be set.

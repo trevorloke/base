@@ -37,6 +37,7 @@ import { seatPrice, seatFmv, contributionPer, dollars } from '../gatherings/sums
 import { TICKET_DECLARATION } from '../../../shared/site/wording.js';
 import { gatheringOf, GATHERING_COLS } from '../gatherings/issue.js';
 import { seatsHeld, typeUnits } from '../gatherings/capacity.js';
+import { freeTables } from '../gatherings/seating.js';
 import { seatCode, hashToken, CODE_RE } from '../gatherings/codes.js';
 import { eventEntry } from '../gatherings/email.js';
 import { actions as gatheringActions } from '../gatherings/actions.js';
@@ -76,7 +77,9 @@ const typesOf = async (db, ws, g, now, paid = false) => {
     const per = Math.max(1, t.seats_per || 1);
     const qLeft = t.quantity != null ? Math.max(0, t.quantity - await typeUnits(db, ws.id, t.id)) : null;
     const byRoom = room != null ? Math.floor(room / per) : null;
-    const left = [qLeft, byRoom].filter((n) => n != null).reduce((a, b) => Math.min(a, b), Infinity);
+    // A table plan: a table of N takes a free table that seats N (seating.js).
+    const byTables = g.seating && per > 1 ? await freeTables(db, ws.id, g.id, per) : null;
+    const left = [qLeft, byRoom, byTables].filter((n) => n != null).reduce((a, b) => Math.min(a, b), Infinity);
     const state = t.sales_start_at && ms(t.sales_start_at) > now ? 'notYet'
       : ms(t.sales_end_at || g.starts_at) <= now ? 'over' : 'open';
     const max = Math.max(0, Math.min(t.max_per_order || 10, left === Infinity ? 50 : left));
