@@ -30,7 +30,7 @@
         {
           "kind": "new",
           "feature": "insights",
-          "text": "Website numbers (once on): counted with no cookie; Do Not Track is never counted."
+          "text": "Website numbers (once on): counted with no cookie; Do Not Track visits are never counted."
         },
         {
           "kind": "new",
