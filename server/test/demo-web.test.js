@@ -56,14 +56,15 @@ test('the chooser: six kinds in order (the last two an early look), eleven citie
   assert.deepEqual(c.kinds.map((k) => k.label), ['Political campaign', 'Union', 'Non-profit or advocacy', 'Community organization', 'Charity doorstep', 'Business']);
   assert.deepEqual(c.kinds.map((k) => k.preview), [false, false, false, false, true, true]);
   assert.deepEqual(c.places.map((p) => p.label), ['Vancouver', 'New York', 'London', 'Paris', 'Berlin', 'Tokyo', 'Mumbai', 'Cape Town', 'Brisbane', 'Auckland', 'Rio de Janeiro']);
-  // After lane D1: the political sample in Vancouver, and nothing else.
-  assert.deepEqual(c.kinds.filter((k) => k.ready).map((k) => k.key), ['political']);
+  // Four kinds built (server/demo/kinds/), in Vancouver.
+  assert.deepEqual(c.kinds.filter((k) => k.ready).map((k) => k.key), ['political', 'union', 'nonprofit', 'community']);
   assert.deepEqual(c.places.filter((p) => p.ready).map((p) => p.key), ['vancouver']);
   assert.deepEqual(readyLines(c), {
-    kinds: 'Ready now: Political campaign. 5 more kinds are coming soon.',
+    kinds: 'Ready now: Political campaign, Union, Non-profit or advocacy, Community organization. 2 more kinds are coming soon.',
     places: 'Ready now: Vancouver. 10 more cities are coming soon.',
   });
-  assert.equal(firstReady(c.kinds, 'union'), 'political', 'a kind that is not ready is never picked');
+  assert.equal(firstReady(c.kinds, 'charity'), 'political', 'a kind that is not ready is never picked');
+  assert.equal(firstReady(c.kinds, 'union'), 'union');
   assert.equal(firstReady(c.places, 'vancouver'), 'vancouver');
   assert.equal(firstReady([{ key: 'x', ready: false }]), null);
   // A list the server sends badly is no list, never an error.

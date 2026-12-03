@@ -156,7 +156,7 @@ test('the chooser’s lists: six kinds and exactly the eleven cities in order; o
   assert.deepEqual(r.json.places.map((p) => p.label), ['Vancouver', 'New York', 'London', 'Paris', 'Berlin', 'Tokyo', 'Mumbai', 'Cape Town', 'Brisbane', 'Auckland', 'Rio de Janeiro']);
   assert.deepEqual(r.json.places.filter((p) => p.ready).map((p) => p.key), ['vancouver']);
   assert.deepEqual(r.json.kinds.map((k) => k.key), ['political', 'union', 'nonprofit', 'community', 'charity', 'business']);
-  assert.deepEqual(r.json.kinds.filter((k) => k.ready).map((k) => k.key), ['political']);
+  assert.deepEqual(r.json.kinds.filter((k) => k.ready).map((k) => k.key), ['political', 'union', 'nonprofit', 'community']);
   assert.equal(r.json.hours, 24);
   assert.match(r.json.notice, /made up/);
   assert.equal(r.json.bookUrl, 'https://calendar.app.google/UmrChmWmgmzM3AAf9');
@@ -164,7 +164,7 @@ test('the chooser’s lists: six kinds and exactly the eleven cities in order; o
   assert.deepEqual(await counts(), { shown: 1 }, 'opening the chooser makes nothing but one count');
   assert.equal(await n('select count(*) as n from workspaces'), 0);
   // A place or a kind that is "coming soon", or unknown, is refused in plain words and nothing is made.
-  for (const [kind, place] of [['political', 'paris'], ['union', 'vancouver'], ['political', 'nowhere'], [null, null], ['political', '__proto__'], ['constructor', 'vancouver']]) {
+  for (const [kind, place] of [['political', 'paris'], ['charity', 'vancouver'], ['business', 'vancouver'], ['union', 'paris'], ['political', 'nowhere'], [null, null], ['political', '__proto__'], ['constructor', 'vancouver']]) {
     const { res } = await visitor(db, { kind, place });
     assert.equal(res.status, 400, `${kind} ${place}`);
     assert.equal(res.json.error, 'That sample isn’t ready yet. Pick one that is.');

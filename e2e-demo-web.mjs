@@ -132,8 +132,8 @@ const chooser = async (page, tag) => {
   })));
   check(`${tag}: six kinds of organization on step one, in order`, JSON.stringify(kinds.map((k) => k.name)) === JSON.stringify(KINDS), JSON.stringify(kinds.map((k) => k.name)));
   check(`${tag}: charity doorstep and business, and only they, are an early look`, JSON.stringify(kinds.map((k) => k.early)) === JSON.stringify([false, false, false, false, true, true]));
-  check(`${tag}: political campaign is picked first; the five not built yet say “Coming soon” and cannot be picked`, kinds[0].checked && !kinds[0].disabled && !kinds[0].soon
-    && kinds.slice(1).every((k) => k.soon && k.disabled), JSON.stringify(kinds));
+  check(`${tag}: political campaign is picked first; union, non-profit and community can be picked; the two not built yet say “Coming soon” and cannot be`, kinds[0].checked
+    && kinds.slice(0, 4).every((k) => !k.disabled && !k.soon) && kinds.slice(4).every((k) => k.soon && k.disabled), JSON.stringify(kinds));
   const cities = await page.locator('.demo-choices--places .demo-choice').evaluateAll((els) => els.map((e) => ({
     name: e.querySelector('.demo-choice__name')?.textContent, soon: Boolean(e.querySelector('.demo-tag--soon')), disabled: e.querySelector('input').disabled, checked: e.querySelector('input').checked,
   })));
@@ -141,7 +141,7 @@ const chooser = async (page, tag) => {
   check(`${tag}: Vancouver is ready and picked; the other ten say “Coming soon” and cannot be picked`, cities[0].checked && !cities[0].disabled && !cities[0].soon
     && cities.slice(1).every((c) => c.soon && c.disabled));
   const said = await bodyText(page);
-  check(`${tag}: it says plainly what is ready`, said.includes('Ready now: Political campaign. 5 more kinds are coming soon.') && said.includes('Ready now: Vancouver. 10 more cities are coming soon.'));
+  check(`${tag}: it says plainly what is ready`, said.includes('Ready now: Political campaign, Union, Non-profit or advocacy, Community organization. 2 more kinds are coming soon.') && said.includes('Ready now: Vancouver. 10 more cities are coming soon.'));
   check(`${tag}: the made-up-data notice is there`, await page.getByText('Everything here is made up, and only you can see your changes.', { exact: false }).isVisible());
   const book = page.locator('.demo-talk a.demo-talk__book');
   check(`${tag}: Book a call opens the booking page in a new tab`, (await book.getAttribute('href')) === BOOK && (await book.getAttribute('target')) === '_blank' && /noopener/.test(await book.getAttribute('rel') || ''));
@@ -173,7 +173,9 @@ const keyboard = async (page, tag) => {
   }
   const want = ['radio:kind:political', 'radio:place:vancouver', 'button:Open my sample', 'a:Book a call (opens in a new tab)', 'a:go@base.win'];
   check(`${tag}: the keyboard reaches the kind, the city, the button, Book a call and the address, in order`, want.every((w, i) => seen.indexOf(w) >= 0 && (i === 0 || seen.indexOf(w) > seen.indexOf(want[i - 1]))), seen.join(' | '));
-  await page.locator('input[name=kind][value=political]').focus();
+  // From the last kind that is built, down skips the two coming soon and comes round to the first.
+  await page.locator('input[name=kind][value=community]').check();
+  await page.locator('input[name=kind][value=community]').focus();
   await page.keyboard.press('ArrowDown');
   check(`${tag}: the arrow keys skip what is coming soon`, await page.evaluate(() => document.activeElement?.value === 'political' && document.querySelector('input[name=kind]:checked')?.value === 'political'));
 };
