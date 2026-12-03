@@ -68,7 +68,7 @@ test('the sample is made in full from the staging block', async () => {
   assert.equal(BLOCK.BASE_ENV, 'staging');
   assert.equal(BLOCK.BASE_BRAND, 'base');
   assert.equal(BLOCK.BASE_SAMPLE, 'vancouver');
-  assert.deepEqual(made, { people: 320, turfs: 4, knocks: made.knocks, shifts: 5, gifts: made.gifts, failed: 0 });
+  assert.deepEqual(made, { people: 320, turfs: 4, knocks: made.knocks, shifts: 5, gifts: made.gifts, events: made.events, tickets: 30, failed: 0 });
 });
 
 test('every read answers as recorded, and nothing in it is real', async (t) => {
