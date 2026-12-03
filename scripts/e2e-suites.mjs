@@ -133,6 +133,7 @@ export const SUITES = [
   served('e2e-data', 4135),
   served('e2e-delete-person', 4137),
   self('e2e-events', 5167),
+  self('e2e-events-door', 5168),
   self('e2e-demo', 5690),
   self('e2e-demo-env', 5695, range(3)),
   self('e2e-deploy', 4946, [0, 1]),

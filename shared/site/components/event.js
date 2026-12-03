@@ -163,7 +163,7 @@ function OrderPage({ rc, ev }) {
         ${g.cancelled ? html`<div className="notice" role="note"><p className="notice-title">${rc.w('event.cancelled')}</p></div>` : null}
         <${Facts} rc=${rc} g=${g} />
         <${CalLinks} rc=${rc} cal=${g.cal} />
-        <p>${rc.w('event.openPlaceHint')} ${o.canRename ? rc.w('event.renameUntil', { when: o.renameUntil }) : rc.w('event.renameClosed')}</p>
+        <p>${rc.w('event.openPlaceHint')} ${o.canRename ? rc.w('event.renameUntil', { when: o.renameUntil }).replace(/\.\.$/, '.') : rc.w('event.renameClosed')}</p>
         <ul className="ev-seats">${seats.map((s, i) => html`<${Seat} key=${s.id} rc=${rc} s=${s} o=${o} i=${i} />`)}</ul>
         ${anyLive && seats.filter((s) => s.status === 'issued').length > 1 ? html`<details className="ev-more">
           <summary className="btn btn--outline">${rc.w('event.cantComeAll')}</summary>
