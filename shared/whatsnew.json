@@ -1,10 +1,45 @@
 {
   "_": "Built by scripts/whatsnew-build.mjs from docs/releases/. Do not edit; run the script.",
-  "latest": "2026-12-11",
+  "latest": "2026-12-07",
   "releases": [
     {
-      "id": "2026-12-11",
-      "release": "2026-12-11",
+      "id": "2026-12-07",
+      "release": "2026-12-07",
+      "fix": 0,
+      "items": [
+        {
+          "kind": "new",
+          "feature": "gatherings",
+          "text": "Events with free RSVPs: off for every campaign until a manager turns it on."
+        },
+        {
+          "kind": "new",
+          "feature": "gatherings",
+          "text": "Events (once on): each event gets a page on your website and a booking email."
+        },
+        {
+          "kind": "new",
+          "feature": "gatherings",
+          "text": "Events (once on): check guests in at the door on a phone: scan, a code or a name."
+        },
+        {
+          "kind": "new",
+          "feature": "ticketsPaid",
+          "text": "Paid tickets: built, and off until a later release, after your financial agent confirms."
+        },
+        {
+          "kind": "change",
+          "text": "base.win support signs in only on a visit a manager approves in Settings → Members."
+        },
+        {
+          "kind": "change",
+          "text": "New campaigns require two-step sign-in from the start. Yours stays as you set it."
+        }
+      ]
+    },
+    {
+      "id": "2026-12-02",
+      "release": "2026-12-02",
       "fix": 0,
       "items": [
         {
@@ -22,8 +57,8 @@
       ]
     },
     {
-      "id": "2026-12-04",
-      "release": "2026-12-04",
+      "id": "2026-12-01",
+      "release": "2026-12-01",
       "fix": 0,
       "items": [
         {

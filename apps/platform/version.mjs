@@ -35,13 +35,13 @@ export const opsVersion = (settings = cfg()) => {
 };
 
 // The owner's calendar (Vancouver). Today on it: a release candidate says
-// "not yet" until its release day. "Since" is a day on it too: a copy
+// "not yet" until its day, and no line shows a day still to come. "Since" is a day on it too: a copy
 // started at 5 pm there started that day, not the next (the UTC day).
 const HERE = 'America/Vancouver';
 const todayHere = () => dayIn(new Date().toISOString(), HERE);
 
 const PLACE = { staging: 'Staging', local: 'Local' };
-const WHEN = { updated: 'Updated', due: 'Not yet released: release day', day: 'Release day' };
+const WHEN = { released: 'Released', notYet: 'Not yet released' };
 // The line in words: parts (each { text } or { text, date } or the link),
 // the whole as plain text, and where its link goes.
 export const lineWords = (v, today = todayHere()) => {
@@ -51,7 +51,7 @@ export const lineWords = (v, today = todayHere()) => {
   if (line.version) parts.push({ text: `Version ${line.version.label}${line.version.commit ? ` (${line.version.commit})` : ''}` });
   else if (line.build) parts.push({ text: `Build ${line.build}` });
   if (line.link?.to === 'next') parts.push({ text: 'Not yet released' });
-  if (line.when) parts.push({ text: WHEN[line.when.kind], date: line.when.date });
+  if (line.when) parts.push(line.when.date ? { text: WHEN[line.when.kind], date: line.when.date } : { text: WHEN[line.when.kind] });
   // Not released: since when this copy has run this build.
   if (line.since) parts.push({ text: line.place === 'staging' ? 'On staging since' : 'Running here since', date: line.since });
   let link = null;
