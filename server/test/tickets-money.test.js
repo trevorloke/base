@@ -256,6 +256,8 @@ test('paid: tickets issued, the contribution part a gift on the event’s slate,
     assert.match(r.location, /done=asked$/);
   }
   assert.ok((await seatsOf(o.id)).every((t) => t.status === 'issued'), 'the desk refunds, not the page');
+  assert.equal((await mgr.action('ticket.cancel', { ticket_id: seat.id })).json.error, 'A paid ticket is refunded by the desk, not cancelled');
+  assert.equal((await mgr.action('ticket.order.cancel', { order_id: o.id })).status, 409);
   const asks = await rows(`select * from door_requests where workspace_id = $1 and person_id = $2`, [ws, pat.id]);
   assert.equal(asks.length, 1, 'one request, however often they ask');
   assert.match(asks[0].note, /asks for a refund/);

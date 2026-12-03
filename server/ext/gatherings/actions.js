@@ -162,6 +162,13 @@ const hasPaidOrder = async (q, ws, id) => Boolean((await q.query(
   `select 1 from ticket_orders where workspace_id = $1 and gathering_id = $2 and total_cents > 0 and status in ('held', 'paid', 'partly_refunded', 'over_limit') limit 1`, [ws, id],
 )).rows[0]);
 
+// A priced order's places go back only with its money (Part C, D2: the
+// whole order, refunded by the desk): never cancelled on their own.
+const notPaidFor = async (q, ws, orderId) => {
+  const o = (await q.query('select total_cents, status from ticket_orders where id = $1 and workspace_id = $2', [orderId, ws])).rows[0];
+  if (o && Number(o.total_cents) > 0 && !['released', 'cancelled', 'refunded'].includes(o.status)) throw httpError(409, W.paidCancel);
+};
+
 const guestInput = z.object({ name: words(200).nullish(), email: z.string().trim().email().max(320).nullish(), phone: words(40).nullish(), needs: words(300).nullish() });
 
 export const actions = {
@@ -534,6 +541,7 @@ export const actions = {
       await live(tx, ctx, t.gathering_id);
       if (t.status === 'cancelled') return { id: t.id, status: 'cancelled' };
       if (!['issued', 'held'].includes(t.status)) throw httpError(409, 'That ticket can’t be cancelled now');
+      await notPaidFor(tx, ws, t.order_id);
       await tx.query(`update tickets set status = 'cancelled', updated_at = now() where id = $1 and workspace_id = $2`, [t.id, ws]);
       emit('ticket', t.id, 'update', { status: 'cancelled' });
       await endBookings(tx, ws, emit, [t.id]);
@@ -555,6 +563,7 @@ export const actions = {
       const o = (await tx.query('select * from ticket_orders where id = $1 and workspace_id = $2', [input.order_id, ws])).rows[0];
       if (!o) throw httpError(404, 'order not found');
       await live(tx, ctx, o.gathering_id);
+      await notPaidFor(tx, ws, o.id);
       const gone = (await tx.query(
         `update tickets set status = 'cancelled', updated_at = now() where order_id = $1 and workspace_id = $2 and status in ('issued', 'held') returning id`, [o.id, ws],
       )).rows;
