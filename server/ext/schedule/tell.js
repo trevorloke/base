@@ -44,6 +44,18 @@
 // text has no key to send twice safely) — and the rest 'asked': the job
 // carries on with those. Every write is on the event log: a week's by the
 // person who tapped, a reminder's by nobody (the system).
+//
+// Tickets (ext/gatherings, while its switch is on): an event's guests are
+// told through the same rows and the same job, one row a person, each
+// naming that person's ticket (shift_notices.ticket_id) instead of
+// bookings. The evening before, everyone with a ticket for tomorrow is
+// reminded once (tickets.reminded_at, claimed in the write that queues it);
+// a bare seat ("Guest of …") is covered by its buyer's message. "Tell
+// everyone with a ticket" (ticket.tellAll) and a cancelled event
+// (gathering.cancel) use tellTickets below. Ticket messages are email only.
+// A shift that is an event's has its bookings left out of the shift
+// reminders and the week's notice: its guests hear through their tickets,
+// so nobody is told twice.
 import { z } from 'zod';
 import { addDays, dayOf, fmtIn, instantOf, isDay, weekStart, weekdayIndex } from '@base-win/shared/dayparts';
 import { pinPoint, whereWords } from '@base-win/shared/shiftkinds';
@@ -62,11 +74,16 @@ import { mayRun } from '../../lib/perms.js';
 import { MAX_BODY, now } from '../texting/rules.js';
 import { quietState, settingsFor as textingSettings } from '../texting/store.js';
 import { dayInput, inParts, tzOf } from './rules.js';
+import { onIn as eventsOnIn } from '../gatherings/switch.js';
 
 export const TELL_JOB = 'schedule.tell';
 export const REMIND_JOB = 'schedule.remind';
 const TELL_ACTION = 'shift.tellWeek';
 const REMIND_ACTION = 'shift.remind';
+export const TICKET_TELL = 'ticket.tellAll';
+// A booking on a shift that is an event's page (ext/gatherings), left out
+// while events are on: its guests are told through their tickets.
+const NOT_EVENT_SHIFT = (alias) => `not exists (select 1 from gatherings g where g.shift_id = ${alias}.id and g.workspace_id = ${alias}.workspace_id and g.deleted_at is null)`;
 const DESK = ['manager', 'treasurer', 'staff'];
 // Holding a spot, as the core counts room; booked is the same without
 // "Here" (nobody checked in needs reminding).
@@ -151,13 +168,13 @@ const queueReminders = async (q, ws, tz) => {
 
 // ── Who is on a week ──
 // Every booking that holds a spot on a shift of the week still to come.
-const weekBookings = async (q, ws, monday, tz) => (await q.query(
+const weekBookings = async (q, ws, monday, tz, events = false) => (await q.query(
   `select a.id, a.person_id, a.shift_id
      from shift_assignments a
      join shifts s on s.id = a.shift_id and s.deleted_at is null
      join persons p on p.id = a.person_id and p.deleted_at is null
     where a.workspace_id = $1 and a.status = any($2::text[])
-      and s.starts_at >= $3 and s.starts_at < $4 and coalesce(s.ends_at, s.starts_at) >= $5
+      and s.starts_at >= $3 and s.starts_at < $4 and coalesce(s.ends_at, s.starts_at) >= $5${events ? ` and ${NOT_EVENT_SHIFT('s')}` : ''}
     order by s.starts_at, a.id`,
   [ws, HOLD, instantOf(monday, '00:00', tz), instantOf(addDays(monday, 7), '00:00', tz), now().toISOString()],
 )).rows;
@@ -168,6 +185,112 @@ const insertNotices = (tx, ws, { kind, batchId, week = null, userId = null }, li
      from jsonb_to_recordset($6::jsonb) as x(id uuid, person_id uuid, assignment_ids jsonb)`,
   [ws, kind, batchId, week, userId, JSON.stringify(part)],
 ));
+const insertTicketNotices = (tx, ws, { kind, batchId, userId = null }, list) => inParts(list, 25, (part) => tx.query(
+  `insert into shift_notices (id, workspace_id, kind, batch_id, week, person_id, assignment_ids, created_by, ticket_id)
+   select x.id, $1, $2, $3, null, x.person_id, '[]'::jsonb, $4, x.ticket_id
+     from jsonb_to_recordset($5::jsonb) as x(id uuid, person_id uuid, ticket_id uuid)`,
+  [ws, kind, batchId, userId, JSON.stringify(part)],
+));
+
+// ── Tickets ──
+// Who hears about these tickets: each order's buyer once (on their own
+// seat's ticket, else the order's first), and a seat that is another
+// person on file; a seat with only a typed name is covered by its buyer.
+// One row a person. → [{ id, person_id, ticket_id }]
+const ticketPeople = async (q, ws, ticketIds) => {
+  const rows = (await q.query(
+    `select t.id, t.order_id, t.person_id, o.person_id as buyer
+       from tickets t join ticket_orders o on o.id = t.order_id
+      where t.workspace_id = $1 and t.id = any($2::uuid[])
+      order by t.created_at, t.id`, [ws, ticketIds],
+  )).rows;
+  const live = new Set((await q.query(
+    'select id from persons where workspace_id = $1 and deleted_at is null and id = any($2::uuid[])',
+    [ws, [...new Set(rows.flatMap((r) => [r.person_id, r.buyer]).filter(Boolean))]],
+  )).rows.map((r) => r.id));
+  const out = new Map();
+  const byOrder = new Map();
+  for (const r of rows) (byOrder.get(r.order_id) || byOrder.set(r.order_id, []).get(r.order_id)).push(r);
+  for (const list of byOrder.values()) {
+    const buyer = list[0].buyer;
+    if (buyer && live.has(buyer) && !out.has(buyer)) out.set(buyer, (list.find((r) => r.person_id === buyer) || list[0]).id);
+    for (const r of list) if (r.person_id && r.person_id !== buyer && live.has(r.person_id) && !out.has(r.person_id)) out.set(r.person_id, r.id);
+  }
+  return [...out].map(([person_id, ticket_id]) => ({ id: newId(), person_id, ticket_id }));
+};
+
+// Tell the people with these tickets (ext/gatherings): say 'change'
+// (ticket.tellAll: a new time or place, or the desk's own words in note)
+// or 'cancelled' (gathering.cancel). Inside the caller's write: the rows,
+// and the job that sends them. → { batch_id, people }
+export const tellTickets = async (tx, ctx, emit, { gathering, ticketIds, say, note = null }) => {
+  const ws = ctx.workspaceId;
+  const list = await ticketPeople(tx, ws, ticketIds);
+  if (!list.length) return { batch_id: null, people: 0 };
+  const batchId = newId();
+  await insertTicketNotices(tx, ws, { kind: 'week', batchId, userId: ctx.user?.id || null }, list);
+  for (const r of list) emit('shift_notice', r.id, 'create', { batch_id: batchId, kind: 'ticket', say, gathering_id: gathering.id, person_id: r.person_id, ticket_id: r.ticket_id });
+  await enqueueJob(tx, {
+    workspaceId: ws, kind: TELL_JOB, key: `${TELL_JOB}:${batchId}`,
+    payload: { batch_id: batchId, actor_id: ctx.user?.id || null, action: TICKET_TELL, ticket: { say, note } },
+  });
+  return { batch_id: batchId, people: list.length };
+};
+
+// The words of a message about a ticket. One event, as things stand.
+export const ticketWords = ({ say, shift, note, count = 1, workspaceName, tz = DEFAULT_TZ }) => {
+  const head = say === 'reminder' ? 'A reminder — see you tomorrow'
+    : say === 'cancelled' ? `${shift.title} is cancelled`
+      : `A change to ${shift.title}`;
+  const subject = say === 'reminder' ? `Tomorrow: ${shift.title}` : say === 'cancelled' ? `Cancelled: ${shift.title}` : `Changed: ${shift.title}`;
+  const where = shift.hide_place ? null : shift.location ? `Where: ${whereWords(shift.location)}` : null;
+  const block = [
+    shift.title,
+    shiftWhen(shift, shift, tz),
+    say === 'cancelled' ? null : where,
+    say !== 'cancelled' && shift.online_url ? `Join online: ${shift.online_url}` : null,
+  ].filter(Boolean).join('\n');
+  const parts = [
+    `${head}.`,
+    block,
+    note ? note : null,
+    say !== 'cancelled' && count > 1 ? `You have ${count} places.` : null,
+    `— ${workspaceName}`,
+  ].filter(Boolean);
+  return { subject, email: parts.join('\n\n') };
+};
+
+// One ticket's message, as things stand: null when there is nothing to say
+// (the ticket was cancelled, the event is over, or — for a reminder — the
+// day has passed). A cancellation is said about cancelled tickets.
+const ticketNow = async (tx, ws, n, say, { t, tomorrow }) => {
+  const r = (await tx.query(
+    `select t.id, t.status, t.order_id, o.person_id as buyer, g.cancelled_at, g.online_url, g.address_after_booking, g.deleted_at as g_deleted,
+            s.id as shift_id, s.title, s.starts_at, s.ends_at, s.drop_in, s.location, s.kind, s.deleted_at as s_deleted,
+            (select count(*)::int from tickets x where x.order_id = t.order_id and x.status in ('issued', 'checked_in')) as live_in_order,
+            (select count(*)::int from tickets x where x.order_id = t.order_id) as in_order
+       from tickets t join ticket_orders o on o.id = t.order_id
+       join gatherings g on g.id = t.gathering_id join shifts s on s.id = g.shift_id
+      where t.id = $1 and t.workspace_id = $2`, [n.ticket_id, ws],
+  )).rows[0];
+  if (!r || r.g_deleted || r.s_deleted) return null;
+  const isBuyer = r.buyer === n.person_id;
+  if (say === 'cancelled') {
+    if (r.status !== 'cancelled') return null;
+  } else {
+    if (r.cancelled_at) return null;
+    if (isBuyer ? r.live_in_order === 0 : !['issued', 'checked_in'].includes(r.status)) return null;
+    if (new Date(r.ends_at || r.starts_at) < t) return null;
+    if (say === 'reminder' && new Date(r.starts_at) < new Date(tomorrow)) return null;
+  }
+  return {
+    shift: {
+      id: r.shift_id, title: r.title, starts_at: r.starts_at, ends_at: r.ends_at, drop_in: r.drop_in, location: r.location,
+      online_url: r.online_url || null,
+    },
+    count: isBuyer ? (say === 'cancelled' ? r.in_order : r.live_in_order) : 1,
+  };
+};
 // One row a person, from their bookings in order.
 const byPerson = (bookings) => {
   const ids = new Map();
@@ -186,12 +309,13 @@ const BATCH = 10;
 let perRun = PER_RUN;
 export const _setPerRunForTest = (n) => { perRun = n || PER_RUN; };
 const GONE = 'No longer on a shift';
+const EVENTS_OFF = 'Events are turned off';
 const jobCtx = async (db, ws) => {
   const w = (await db.query('select name, settings from workspaces where id = $1', [ws])).rows[0];
   return w ? { workspaceId: ws, workspace: { name: w.name, settings: parseJ(w.settings, {}) || {} } } : null;
 };
 
-const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION, max = perRun } = {}) => {
+const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION, max = perRun, ticket = null } = {}) => {
   const ws = ctx.workspaceId;
   const tz = tzOf(ctx);
   const act = (fn) => runAction(db, { workspaceId: ws, actorId, action }, fn);
@@ -206,13 +330,26 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
     const today = dayOf(t, tz);
     const { result: go } = await act(async (tx, emit) => {
       const asked = (await tx.query(
-        `select id, kind, week, person_id, assignment_ids from shift_notices
+        `select id, kind, week, person_id, assignment_ids, ticket_id from shift_notices
           where workspace_id = $1 and batch_id = $2 and state = 'asked'
           order by created_at, id limit $3 for update skip locked`,
         [ws, batchId, Math.min(BATCH, max - claimed)],
       )).rows;
       const out = [];
+      // A ticket's message goes only while events are on (ext/gatherings,
+      // spec 4.8): turned off for the campaign, those still to go are closed.
+      const eventsOff = asked.some((n) => n.ticket_id)
+        && !eventsOnIn((await tx.query('select settings from workspaces where id = $1', [ws])).rows[0]?.settings);
       for (const n of asked) {
+        if (n.ticket_id && eventsOff) {
+          await tx.query(
+            `update shift_notices set state = 'done', email = 'skipped', text = 'skipped', text_note = $3, sent_at = now() where id = $1 and workspace_id = $2`,
+            [n.id, ws, EVENTS_OFF],
+          );
+          emit('shift_notice', n.id, 'update', { state: 'done', email: 'skipped', text: 'skipped', events_off: true });
+          continue;
+        }
+        const tSay = n.ticket_id ? (n.kind === 'reminder' ? 'reminder' : ticket?.say === 'cancelled' ? 'cancelled' : 'change') : null;
         const person = (await tx.query(
           `select p.id, p.name, p.email, p.phone, p.tags, ${whyNotSql('email', 'shift', personCols('p', '$2'))} as email_not
              from persons p where p.id = $1 and p.workspace_id = $2 and p.deleted_at is null`, [n.person_id, ws],
@@ -220,7 +357,8 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
         // What to say, as things stand now: their shifts of these that are
         // not over (as the count before the tap counted them). A reminder
         // is for tomorrow: one whose day has come is too late to send.
-        const shifts = person ? await changedAt(tx, ws, (await tx.query(
+        const tk = person && n.ticket_id ? await ticketNow(tx, ws, n, tSay, { t, tomorrow: instantOf(addDays(today, 1), '00:00', tz) }) : null;
+        const shifts = n.ticket_id ? (tk ? [tk.shift] : []) : person ? await changedAt(tx, ws, (await tx.query(
           `select a.id as assignment_id, a.arrive_at, a.leave_at, s.title, s.starts_at, s.ends_at, s.drop_in, s.location, s.instructions, s.link,
                   s.id, s.kind, pl.lat as place_lat, pl.lng as place_lng
              from shift_assignments a join shifts s on s.id = a.shift_id and s.deleted_at is null
@@ -241,16 +379,18 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
         }
         await tx.query(`update shift_notices set state = 'sending' where id = $1 and workspace_id = $2`, [n.id, ws]);
         emit('shift_notice', n.id, 'update', { state: 'sending' });
-        out.push({ id: n.id, kind: n.kind, week: dateOnly(n.week), person, shifts });
+        out.push({ id: n.id, kind: n.kind, week: dateOnly(n.week), person, shifts, ...(tk ? { ticket: { say: tSay, count: tk.count } } : {}) });
       }
       return { rows: out, empty: asked.length === 0 };
     });
     if (go.empty) return { more: false };
     for (const n of go.rows) {
       claimed += 1;
-      const words = noticeWords({
-        kind: n.kind, shifts: n.shifts, workspaceName: ctx.workspace.name, tz, week: n.week, thisWeek: n.week === weekStart(today),
-      });
+      const words = n.ticket
+        ? ticketWords({ say: n.ticket.say, shift: n.shifts[0], note: ticket?.note || null, count: n.ticket.count, workspaceName: ctx.workspace.name, tz })
+        : noticeWords({
+          kind: n.kind, shifts: n.shifts, workspaceName: ctx.workspace.name, tz, week: n.week, thisWeek: n.week === weekStart(today),
+        });
       // Who may get it is decided in one place (lib/reach.js), read at the
       // claim a moment ago: a do-not tag, or an address on the suppression list.
       const not = n.person.email_not;
@@ -260,6 +400,7 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
           : not ? { status: 'opted_out' }
           // The email carries the person's shifts in this message as one
           // calendar file, and says so before its sign-off.
+          : n.ticket ? await sendEmail({ to: n.person.email, subject: words.subject, text: words.email, idempotencyKey: `shift-notice-${n.id}` })
           : await sendEmail({
             to: n.person.email, subject: words.subject, text: withCalendarLine(words.email),
             attachments: [shiftsAttachment(n.shifts, { tz, name: ctx.workspace.name })],
@@ -269,7 +410,8 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
       // The texting rules (ext/texting) decide, as for shift.notify: never an
       // opted-out or do-not-text number, never in quiet hours.
       let text = { status: 'skipped' };
-      if (n.person.phone) {
+      // A ticket's message is email only (text reminders are a later part).
+      if (n.person.phone && !n.ticket) {
         const guard = { to: n.person.phone, status: null, detail: null };
         await runHooks('textOut', db, ctx, { phone: n.person.phone, personId: n.person.id, kind: 'shift' }, guard);
         text = guard.status ? { status: guard.status, detail: guard.detail } : await sendText({ to: guard.to, body: words.text });
@@ -282,10 +424,12 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
           [n.id, ws, email.status, text.status, note],
         );
         if (!r.affectedRows) return;
-        await tx.query(
-          `update shift_assignments set notified_at = now(), notify_email = $3, notify_text = $4 where workspace_id = $1 and id = any($2::uuid[])`,
-          [ws, n.shifts.map((s) => s.assignment_id), email.status, text.status],
-        );
+        if (!n.ticket) {
+          await tx.query(
+            `update shift_assignments set notified_at = now(), notify_email = $3, notify_text = $4 where workspace_id = $1 and id = any($2::uuid[])`,
+            [ws, n.shifts.map((s) => s.assignment_id), email.status, text.status],
+          );
+        }
         emit('shift_notice', n.id, 'update', { state: 'done', email: email.status, text: text.status });
       });
     }
@@ -297,11 +441,13 @@ const deliver = async (db, ctx, batchId, { actorId = null, action = TELL_ACTION,
 // ({ later }, lib/jobs.js): other background work — a ladder's email, a
 // receipt — is never kept waiting on a slow email or text service.
 const runTellJob = async (db, job) => {
-  const { batch_id: batchId, actor_id: actorId = null, action } = job.payload || {};
+  const { batch_id: batchId, actor_id: actorId = null, action, ticket = null } = job.payload || {};
   const ctx = await jobCtx(db, job.workspace_id);
   if (!ctx || !batchId) return;
   return { later: (async () => {
-    const run = await deliver(db, ctx, batchId, { actorId, action: action === REMIND_ACTION ? REMIND_ACTION : TELL_ACTION });
+    const run = await deliver(db, ctx, batchId, {
+      actorId, action: [REMIND_ACTION, TICKET_TELL].includes(action) ? action : TELL_ACTION, ticket,
+    });
     if (run.more) {
       await enqueueJob(db, { workspaceId: job.workspace_id, kind: TELL_JOB, payload: job.payload });
       runJobsSoon();
@@ -328,6 +474,9 @@ const runRemindJob = async (db, job) => {
   // booking is marked as reminded (GET /schedule/week says what is missing).
   if (!emailConfigured() && !textConfigured()) return;
   const tomorrow = addDays(day, 1);
+  const events = eventsOnIn(ctx.workspace.settings);
+  const from = instantOf(tomorrow, '00:00', tz);
+  const to = instantOf(addDays(tomorrow, 1), '00:00', tz);
   const { result: queued } = await runAction(db, { workspaceId: ws, actorId: null, action: REMIND_ACTION }, async (tx, emit) => {
     // Claimed and queued in one write: a booking is reminded once.
     const due = (await tx.query(
@@ -335,17 +484,42 @@ const runRemindJob = async (db, job) => {
          from shifts s, persons p
         where a.workspace_id = $1 and s.id = a.shift_id and s.deleted_at is null and p.id = a.person_id and p.deleted_at is null
           and a.status = any($2::text[]) and a.reminded_at is null
-          and s.starts_at >= $3 and s.starts_at < $4
+          and s.starts_at >= $3 and s.starts_at < $4${events ? ` and ${NOT_EVENT_SHIFT('s')}` : ''}
         returning a.id, a.person_id, s.starts_at`,
-      [ws, BOOKED, instantOf(tomorrow, '00:00', tz), instantOf(addDays(tomorrow, 1), '00:00', tz)],
+      [ws, BOOKED, from, to],
     )).rows.sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at) || String(a.id).localeCompare(String(b.id)));
-    if (!due.length) return 0;
-    const batchId = newId();
-    const list = byPerson(due);
-    await insertNotices(tx, ws, { kind: 'reminder', batchId }, list);
-    for (const r of list) emit('shift_notice', r.id, 'create', { batch_id: batchId, kind: 'reminder', day: tomorrow, person_id: r.person_id, assignment_ids: r.assignment_ids });
-    await enqueueJob(tx, { workspaceId: ws, kind: TELL_JOB, payload: { batch_id: batchId, action: REMIND_ACTION } });
-    return list.length;
+    let n = 0;
+    if (due.length) {
+      const batchId = newId();
+      const list = byPerson(due);
+      await insertNotices(tx, ws, { kind: 'reminder', batchId }, list);
+      for (const r of list) emit('shift_notice', r.id, 'create', { batch_id: batchId, kind: 'reminder', day: tomorrow, person_id: r.person_id, assignment_ids: r.assignment_ids });
+      await enqueueJob(tx, { workspaceId: ws, kind: TELL_JOB, payload: { batch_id: batchId, action: REMIND_ACTION } });
+      n += list.length;
+    }
+    // Everyone with a ticket for an event tomorrow: claimed the same way —
+    // and only when email can reach them (a ticket's message is email only),
+    // so connecting email later that evening still reminds them.
+    if (events && emailConfigured()) {
+      const tickets = (await tx.query(
+        `update tickets t set reminded_at = now()
+           from gatherings g, shifts s
+          where t.workspace_id = $1 and g.id = t.gathering_id and g.deleted_at is null and g.cancelled_at is null
+            and s.id = g.shift_id and s.deleted_at is null and t.status = 'issued' and t.reminded_at is null
+            and s.starts_at >= $2 and s.starts_at < $3
+          returning t.id`,
+        [ws, from, to],
+      )).rows.map((r) => r.id);
+      const list = tickets.length ? await ticketPeople(tx, ws, tickets) : [];
+      if (list.length) {
+        const batchId = newId();
+        await insertTicketNotices(tx, ws, { kind: 'reminder', batchId }, list);
+        for (const r of list) emit('shift_notice', r.id, 'create', { batch_id: batchId, kind: 'reminder', day: tomorrow, person_id: r.person_id, ticket_id: r.ticket_id });
+        await enqueueJob(tx, { workspaceId: ws, kind: TELL_JOB, payload: { batch_id: batchId, action: REMIND_ACTION } });
+        n += list.length;
+      }
+    }
+    return n;
   });
   if (queued) runJobsSoon();
 };
@@ -372,7 +546,7 @@ export const tellActions = {
         [ws, monday, TELL_JOB],
       )).rows[0];
       if (going) throw httpError(409, 'this week’s notice is still going out — give it a minute');
-      const bookings = await weekBookings(tx, ws, monday, tzOf(ctx));
+      const bookings = await weekBookings(tx, ws, monday, tzOf(ctx), eventsOnIn(ctx.workspace?.settings));
       if (!bookings.length) throw httpError(409, 'nobody is on a shift still to come that week');
       // What an older notice never got to send (its job gave up) is closed:
       // this one tells them.
@@ -417,7 +591,7 @@ export const weekState = async (db, ctx, day) => {
   const ws = ctx.workspaceId;
   const tz = tzOf(ctx);
   const monday = weekStart(day);
-  const bookings = await weekBookings(db, ws, monday, tz);
+  const bookings = await weekBookings(db, ws, monday, tz, eventsOnIn(ctx.workspace?.settings));
   const last = (await db.query(
     `select n.batch_id, min(n.created_at) as at, count(*)::int as people,
             (count(*) filter (where n.state = 'asked'))::int as waiting,

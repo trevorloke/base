@@ -91,6 +91,7 @@ import './schedule.css';
 import { NS } from '../base.js';
 import { shiftEvent } from '@base-win/shared/ics';
 import AddToCalendar from '../components/AddToCalendar.jsx';
+import ShiftEvent from '../components/ShiftEvent.jsx';
 import { ex } from '../brand.js';
 
 // The desk's last choice of List or Week, on this device only.
@@ -353,10 +354,13 @@ function EditShiftForm({ shift, booked, tz, onClose, onSaved }) {
     if (!Object.keys(patch).length && !onSite) { onClose(); return; }
     setBusy(true);
     try {
-      if (Object.keys(patch).length) await action('shift.update', { id: shift.id, ...patch });
+      const saved = Object.keys(patch).length ? await action('shift.update', { id: shift.id, ...patch }) : null;
       if (onSite) await action('shift.public', { id: shift.id, public: f.public });
       const moved = ['starts_at', 'ends_at', 'location'].some((k) => k in patch);
-      onSaved({ moved: moved && booked > 0 });
+      // An event's shift (server/ext/gatherings) asks "Tell everyone going?"
+      // instead: its guests hear through their places, never twice.
+      const tellTickets = saved?.ask === 'tellTickets';
+      onSaved({ moved: moved && booked > 0 && !tellTickets, tellTickets });
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -1313,6 +1317,8 @@ function ShiftDetail({ id, canDesk, me }) {
     <div className="ops-page">
       <Link to={backTo} className="ops-back">← Shifts</Link>
       <h1>{shift.title}</h1>
+      {/* Events (server/ext/gatherings): its event page, or "Make this an event page". */}
+      {canDesk && <ShiftEvent shift={shift} me={me} moved={Boolean(edited?.tellTickets)} />}
       {canDesk && (
         <div className="ops-actions ops-shift-tools">
           <button type="button" className="btn btn-quiet ops-tap" disabled={!online || offBusy}

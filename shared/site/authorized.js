@@ -174,7 +174,7 @@ export const CHANNELS = Object.freeze({
     senders: ['server/ext/texting/actions.js', 'server/ext/texting/public.js'],
   }),
   shift: row({
-    what: 'Shift notices and reminders',
+    what: 'Shift notices and reminders, and an event’s reminders and notices to everyone going',
     kind: 'transactional', include: 'never', form: null,
     senders: ['server/actions/field.js', 'server/ext/schedule/tell.js'],
   }),

@@ -2,7 +2,7 @@
 // picker) · GET /admin/permissions (managers: the areas, each role's and
 // each member's grants and denies, and what each member ends up with).
 import { Hono } from 'hono';
-import { AREAS, BASE, permsOf, decideArea, AREA_KEYS } from '../../lib/perms.js';
+import { AREAS, BASE, permsOf, decideArea, AREA_KEYS, areaShown } from '../../lib/perms.js';
 import { learnName } from '../../lib/brand.js';
 import { SUPPORT_SQL, emailShown } from '../operator/index.js';
 
@@ -36,7 +36,7 @@ api.get('/admin/permissions', async (c) => {
   // Candidates are volunteers with a seat (ext/candidates), with a row of their own.
   for (const role of ['treasurer', 'staff', 'volunteer', 'candidate']) {
     const r = settings.permissions?.roles?.[role] || {};
-    roles[role] = { grant: r.grant || [], deny: r.deny || [], base: BASE[role] };
+    roles[role] = { grant: r.grant || [], deny: r.deny || [], base: BASE[role].filter((k) => areaShown(k, settings)) };
   }
   const members = (await db.query(
     `select u.id, u.name, u.email, m.role, m.permissions, c.office as candidate_office, c.id as candidate_id,
@@ -49,11 +49,13 @@ api.get('/admin/permissions', async (c) => {
     const own = parseJ(m.permissions, {});
     const perms = permsOf(m.candidate_id ? 'candidate' : m.role, settings, own);
     // The same rule as /auth/me's areasFor: Website translations comes with the Website.
-    const areas = AREA_KEYS.filter((k) => { const d = decideArea(perms, k); return d === null ? BASE[m.role].includes(k) : d; });
+    const areas = AREA_KEYS.filter((k) => { if (!areaShown(k, settings)) return false; const d = decideArea(perms, k); return d === null ? BASE[m.role].includes(k) : d; });
     const candidate = m.candidate_id ? { office: m.candidate_office || null } : null;
     return { id: m.id, name: m.name, email: emailShown(m, ctx.user.id), role: m.role, candidate, grant: own.grant || [], deny: own.deny || [], areas };
   });
   // Training is called what the campaign calls it (Settings → Brand, lib/brand.js).
-  const areas = AREAS.map((a) => (a.key === 'learn' ? { ...a, label: learnName(settings) } : a));
-  return c.json({ areas, base: BASE, roles, members, doors: settings.permissions?.volunteerDoors === 'turfs' ? 'turfs' : 'all' });
+  // An area behind a switch that is off (Events) is not listed at all.
+  const areas = AREAS.filter((a) => areaShown(a.key, settings)).map((a) => (a.key === 'learn' ? { ...a, label: learnName(settings) } : a));
+  const base = Object.fromEntries(Object.entries(BASE).map(([r, l]) => [r, l.filter((k) => areaShown(k, settings))]));
+  return c.json({ areas, base, roles, members, doors: settings.permissions?.volunteerDoors === 'turfs' ? 'turfs' : 'all' });
 });

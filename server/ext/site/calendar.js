@@ -12,7 +12,8 @@
 import { icsCalendar, shiftEvent } from '@base-win/shared/ics';
 import { pinPoint } from '@base-win/shared/shiftkinds';
 import { icsFileName, ICS_TYPE } from '../../lib/calendar.js';
-import { loadEvents } from './loaders.js';
+import { loadEvents, HIDE_PLACE } from './loaders.js';
+import { onIn as eventsOn } from '../gatherings/switch.js';
 import { authorizedLine, authorizedText } from '../../../shared/site/authorized.js';
 
 // null is the main site.
@@ -28,17 +29,20 @@ export const siteListsEvents = async (q, ws, siteId = null) => (await q.query(
 
 // One public, upcoming shift, from either list (every kind is on one of
 // them), shaped as loadEvents shapes a row: a pin's words are no words.
+// While events are on, a house party's address is no one's but its guests'.
 const loadOne = async (q, ws, id) => {
   const s = (await q.query(
-    `select s.id, s.title, s.kind, s.starts_at, s.ends_at, s.location, pl.lat, pl.lng
+    `select s.id, s.title, s.kind, s.starts_at, s.ends_at, s.location, pl.lat, pl.lng${eventsOn(ws.settings) ? `, ${HIDE_PLACE}` : ''}
        from shifts s left join places pl on pl.id = s.place_id
       where s.id = $1 and s.workspace_id = $2 and s.deleted_at is null and s.public
         and coalesce(s.ends_at, s.starts_at) >= now()`, [id, ws.id],
   )).rows[0];
   if (!s) return null;
   const pin = pinPoint(s.location);
+  const { hide_place: hide, ...row } = s;
+  if (hide) return { ...row, location: '', lat: null, lng: null };
   return {
-    ...s, location: pin ? '' : s.location || '',
+    ...row, location: pin ? '' : s.location || '',
     lat: s.lat == null ? pin?.lat ?? null : Number(s.lat), lng: s.lng == null ? pin?.lng ?? null : Number(s.lng),
   };
 };

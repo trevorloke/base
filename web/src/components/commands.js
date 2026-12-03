@@ -6,6 +6,7 @@
 //   rank(items, query)   → the items matching every word typed, best first
 //   quickFor(me, nav, brief) → Today's "Go to": at most six everyday places
 import { hasFeature } from '../brand.js';
+import { eventsOn, t as eventsT } from '../events-words.js';
 
 // The same rule as Shell's hasArea: the areas the server gave, else a desk
 // role's usual ones; managers have every area. A screen a role may not open
@@ -24,6 +25,8 @@ export const allowed = (me, item) => {
   // Something only some campaigns have (the membership form): the sign-in
   // says which (me.org.features).
   if (item.feature && !hasFeature(me, item.feature)) return false;
+  // Events, once a manager has turned them on (Team → Settings).
+  if (item.events && !eventsOn(me)) return false;
   // Every area an entry needs (a report needs Data and its own area too).
   const need = item.areas || (item.area ? [item.area] : []);
   return need.every((a) => me?.role === 'manager' || areasOf(me).includes(a));
@@ -39,6 +42,7 @@ export const ACTIONS = [
   { label: 'Write an email', to: '/outreach/email?new=1', area: 'outreach', desk: true, words: 'email newsletter blast send' },
   { label: 'Write a text', to: '/outreach/texting?new=1', area: 'outreach', desk: true, words: 'text sms blast message' },
   { label: 'Write a letter', to: '/letters/new', desk: true, words: 'letter to the editor op-ed oped newspaper paper opinion' },
+  { label: eventsT('events.new.open'), to: '/gatherings?new=1', area: 'events', desk: true, events: true, words: eventsT('events.new.searchWords') },
   { label: 'Link Google account', to: '/profile', google: true, words: 'google sign in link' },
 ];
 

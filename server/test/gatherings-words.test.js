@@ -1,0 +1,51 @@
+// Events and tickets, the desk's screens after review (ext/gatherings,
+// EVENTS spec Part A): the words promise only what this part does (no
+// address of its own yet, the online link with the reminder, a typed guest
+// is not emailed, a type's quantity counts tables); a moved event asks once
+// (never the old "It moved" prompt as well), and only when someone is going;
+// the new kind of booking waits behind its own button; the RSVP's own limit
+// is its guests; and every tap target is 44 px.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import words from '../../shared/i18n/en/events.js';
+
+const src = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+
+test('the words promise only what this part does', () => {
+  assert.equal(words['events.one.onlineHint'], 'Sent the evening before, with the reminder.');
+  assert.equal(words['events.one.publish'], 'List it on the website’s events');
+  assert.equal(words['events.one.unpublish'], 'Take it off the website’s events');
+  assert.equal(words['events.guests.addEmailHint'], 'Kept for the list. They aren’t emailed.');
+  assert.match(words['events.one.typeHowManyHint'], /tables/);
+  for (const [k, v] of Object.entries(words)) {
+    const all = typeof v === 'string' ? [v] : Object.values(v);
+    for (const s of all) assert.ok(!/\btickets?\b/i.test(s), `${k}: never "tickets" while paid is held`);
+  }
+});
+
+test('the event page: no address field yet; taken in tables; the new kind behind a button; no "Most at once" for the RSVP', () => {
+  const edit = src('web/src/pages/GatheringEdit.jsx');
+  assert.ok(!edit.includes('id="ev-slug"'), 'its address waits for the event page that serves it');
+  assert.ok(!edit.includes("t('events.one.address')"));
+  assert.match(edit, /typeTaken', \{ n: y\.taken/);
+  assert.ok(!/typeTaken', \{ n: y\.issued/.test(edit));
+  assert.match(edit, /events\.one\.typeAddOpen/);
+  assert.match(edit, /!rsvp && \(/, 'Most at once is hidden for the RSVP type');
+  const guests = src('web/src/pages/GatheringAttendees.jsx');
+  assert.match(guests, /events\.guests\.addEmailHint/);
+});
+
+test('a moved event asks once, and only when someone is going', () => {
+  const shifts = src('web/src/pages/Shifts.jsx');
+  assert.match(shifts, /ask === 'tellTickets'/);
+  assert.match(shifts, /moved=\{Boolean\(edited\?\.tellTickets\)\}/);
+  const one = src('web/src/components/ShiftEvent.jsx');
+  assert.match(one, /moved && !g\.cancelled_at && Number\(g\.issued\) > 0/);
+});
+
+test('44 px: the settings boxes on their own lines, and the tabs', () => {
+  const css = src('web/src/pages/gatherings.css');
+  assert.match(css, /\.ev-card \.ot-check \{[^}]*display: flex;[^}]*min-height: 44px;/);
+  assert.match(css, /\.ev-tabs a \{[^}]*min-height: 44px;/);
+});

@@ -60,6 +60,10 @@ export const TABLES = {
   gift_thanks: del(null, 'person_id'),
   signs: { rule: 'special', say: ['sign', 'signs'], why: 'requested or removed: deleted. Installed: kept as a bare address with no person and no note, because a crew still has to collect it' },
   subscriptions: { rule: 'special', say: ['newsletter subscription', 'newsletter subscriptions'], why: 'subscribed: deleted. Unsubscribed: kept with the name blanked, so they are never emailed again' },
+  // Events (ext/gatherings): their own bookings go, with every seat in them;
+  // a seat they hold on someone else's booking stays, emptied of them.
+  ticket_orders: del(['event booking', 'event bookings'], 'person_id'),
+  tickets: { rule: 'special', say: ['event ticket', 'event tickets'], why: 'on their own booking: deleted with it. On someone else’s, named for them or typed in with their email or phone: kept as a bare seat, with no person, no name, no email, no phone and no needs' },
 
   // Money: any of these and the ordinary delete refuses.
   gifts: money(['gift', 'gifts']),
@@ -104,6 +108,7 @@ export const TABLES = {
   microsites: none(THING, 'name'),
   person_fields: none(THING, 'name'),
   places: none('a public place', 'name', 'address'),
+  ticket_types: none(THING, 'name'),
   receipt_settings: none('the financial agent, by the campaign’s own settings', 'agent_name'),
   site_keys: none(THING, 'name'),
   surveys: none(THING, 'name'),
@@ -125,6 +130,7 @@ export const OTHER_COLUMNS = {
   'stripe_payments.donor_email_note': 'whether a note was sent',
   'texting_calls.caller_phone': 'the team member’s own number; the row goes with the person',
   'gmail_sends.from_email': 'the team member’s own address; the row goes with the person',
+  'gatherings.address_after_booking': 'a yes or no, not an address',
 };
 
 // A column that names a person or looks like an email, phone, name or address.

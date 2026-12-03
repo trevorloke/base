@@ -25,6 +25,7 @@
 //              campaign's city and province for Directions
 //
 // A few small indexed reads; the page cache (cache.js) keeps the drawn page.
+import { onIn } from '../gatherings/switch.js';
 import { VOLUNTEER_ROLES } from '@base-win/shared/canvass';
 import { SHIFT_KIND_CODES, SITE_KINDS, pinPoint } from '@base-win/shared/shiftkinds';
 import { capFor } from '../../lib/cap.js';
@@ -59,8 +60,26 @@ export const loadPosts = async (q, ws, limit = 24) => (await q.query(
 // Upcoming public shifts for one of the website's lists — 'event' or
 // 'opening' — soonest first. The kind decides the list (ext/schedule); a
 // shift with no kind (or one this build doesn't know) is in both.
+// A shift that is an event's page (ext/gatherings, while its switch is on)
+// counts its seats from tickets only: its bookings became tickets.
+const EVENT_BOOKED = `(select case when g.id is null then
+            (select count(*)::int from shift_assignments a
+              where a.shift_id = s.id and a.workspace_id = s.workspace_id and a.status in ('assigned', 'confirmed'))
+          else (select count(*)::int from tickets t where t.gathering_id = g.id
+                  and (t.status in ('issued', 'checked_in') or (t.status = 'held' and t.held_until > now()))) end
+     from (select (select x.id from gatherings x where x.shift_id = s.id and x.deleted_at is null) as id) g) as booked`;
+// An event that shows its address only to people who RSVP (a house party,
+// gatherings.address_after_booking): no words, no pin, on any public list.
+export const HIDE_PLACE = `exists (select 1 from gatherings hg where hg.shift_id = s.id and hg.workspace_id = s.workspace_id
+            and hg.deleted_at is null and hg.address_after_booking) as hide_place`;
 export const loadEvents = async (q, ws, limit = 24, list = 'event') => (await q.query(
-  `select s.id, s.title, s.kind, s.starts_at, s.ends_at, s.location, s.capacity, s.drop_in, pl.lat, pl.lng,
+  onIn(ws?.settings) ? `select s.id, s.title, s.kind, s.starts_at, s.ends_at, s.location, s.capacity, s.drop_in, pl.lat, pl.lng,
+          ${EVENT_BOOKED}, ${HIDE_PLACE}, eg.max_guests as event_guests, eg.ask_needs as event_needs
+     from shifts s left join places pl on pl.id = s.place_id
+     left join gatherings eg on eg.shift_id = s.id and eg.workspace_id = s.workspace_id and eg.deleted_at is null and eg.cancelled_at is null
+    where s.workspace_id = $1 and s.deleted_at is null and s.public and coalesce(s.ends_at, s.starts_at) >= now()
+      and (s.kind is null or s.kind = any($3::text[]) or not (s.kind = any($4::text[])))
+    order by s.starts_at, s.id limit $2` : `select s.id, s.title, s.kind, s.starts_at, s.ends_at, s.location, s.capacity, s.drop_in, pl.lat, pl.lng,
           (select count(*)::int from shift_assignments a
             where a.shift_id = s.id and a.workspace_id = s.workspace_id and a.status in ('assigned', 'confirmed')) as booked
      from shifts s left join places pl on pl.id = s.place_id
@@ -71,11 +90,17 @@ export const loadEvents = async (q, ws, limit = 24, list = 'event') => (await q.
   // Words that are only a pin's coordinates: no words, the pin (its place's,
   // else the words' own) gives the card its map.
   const pin = pinPoint(s.location);
+  const hide = Boolean(s.hide_place);
   return {
-    id: s.id, title: s.title, kind: s.kind || null, starts_at: iso(s.starts_at), ends_at: iso(s.ends_at), location: pin ? '' : s.location || '',
+    id: s.id, title: s.title, kind: s.kind || null, starts_at: iso(s.starts_at), ends_at: iso(s.ends_at), location: pin || hide ? '' : s.location || '',
     ...(s.drop_in ? { drop_in: true } : {}),
     spots_left: s.capacity ? Math.max(0, s.capacity - s.booked) : null,
-    lat: s.lat == null ? pin?.lat ?? null : Number(s.lat), lng: s.lng == null ? pin?.lng ?? null : Number(s.lng),
+    // An event's RSVP form asks how many guests they bring and about their
+    // needs, when the event does (only while events are on: never a key
+    // otherwise, so the page is as it was).
+    ...(s.event_guests > 0 ? { guests: Math.min(20, s.event_guests) } : {}),
+    ...(s.event_needs ? { needs: true } : {}),
+    lat: hide ? null : s.lat == null ? pin?.lat ?? null : Number(s.lat), lng: hide ? null : s.lng == null ? pin?.lng ?? null : Number(s.lng),
   };
 });
 

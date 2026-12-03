@@ -19,6 +19,8 @@
 //                  exporting may not read)
 //   bodyMax        { '/hooks/mail/sendgrid': bytes } — a bigger request body
 //                  than the 256 KB every address takes, for one of its own
+//   after          ['payments', 'site'] — features this one loads after
+//                  (its SQL alters their tables)
 //
 // Feature modules import from lib/* and actions/util.js only — never from
 // actions/index.js or routes/* (that would be an import cycle).
@@ -31,12 +33,25 @@ const names = existsSync(dir)
   ? readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()
   : [];
 
-export const EXTENSIONS = [];
+const loaded = [];
 for (const name of names) {
   const mod = await import(new URL(`./ext/${name}/index.js`, import.meta.url).href);
-  EXTENSIONS.push({ name, ...mod });
+  loaded.push({ name, ...mod });
   for (const [hook, fn] of Object.entries(mod.hooks || {})) onHook(hook, fn);
   for (const [kind, fn] of Object.entries(mod.jobs || {})) registerJob(kind, fn);
+}
+// A feature may say it comes after others (`export const after = ['site']`):
+// its SQL runs, and its routes mount, once theirs have. Everything else
+// keeps its name order.
+export const EXTENSIONS = [];
+const placed = new Set();
+const waiting = [...loaded];
+while (waiting.length) {
+  const i = waiting.findIndex((e) => (e.after || []).every((n) => placed.has(n) || !names.includes(n)));
+  if (i < 0) throw new Error(`features wait on each other: ${waiting.map((e) => e.name).join(', ')}`);
+  const [e] = waiting.splice(i, 1);
+  EXTENSIONS.push(e);
+  placed.add(e.name);
 }
 
 export const extActions = () => {

@@ -50,6 +50,7 @@ import {
   MAX_SHIFTS, MAX_WEEKS, SHIFT_KIND_CODES, madeTitle, repeatDays, shiftKind,
 } from '@base-win/shared/shiftkinds';
 import { httpError } from '../../actions/util.js';
+import { eventOfShift } from '../gatherings/guards.js';
 import { newId } from '../../lib/events.js';
 import { areasFor } from '../../lib/perms.js';
 import { cacheClear } from '../site/cache.js';
@@ -356,7 +357,11 @@ export const manyActions = {
       // Another day moves each one by as many days as this one moves.
       const delta = patch.day ? daysApart(clockTimes(anchor, tz).day, patch.day) : 0;
       const changed = [];
+      // An event's shift is never moved with its series (ext/gatherings):
+      // it is changed on its own, where the desk is asked to tell its guests.
+      const events = [];
       for (const s of [anchor, ...together]) {
+        if (await eventOfShift(tx, ctx, s.id)) { events.push(s.id); continue; }
         const own = patch.day ? { ...patch, day: addDays(clockTimes(s, tz).day, delta) } : patch;
         try {
           await update.handler(tx, ctx, { id: s.id, ...own }, emit, { series: true });
@@ -367,7 +372,7 @@ export const manyActions = {
         }
         changed.push(s.id);
       }
-      return { changed, left: following.length - together.length };
+      return { changed, left: following.length - together.length, ...(events.length ? { events } : {}) };
     },
   },
 
@@ -386,12 +391,14 @@ export const manyActions = {
           where s.workspace_id = $1 and s.series_id = $2 and s.deleted_at is null and s.starts_at >= $3 order by s.starts_at, s.id`,
         [ws, anchor.series_id, iso(anchor.starts_at), HOLD],
       )).rows;
+      // An event's shift is never called off with its series: "Cancel the event first".
+      for (const s of slot) if (!s.booked && await eventOfShift(tx, ctx, s.id)) s.booked = -1;
       const gone = slot.filter((s) => !s.booked).map((s) => s.id);
       if (gone.length) await tx.query('update shifts set deleted_at = now() where workspace_id = $1 and id = any($2::uuid[])', [ws, gone]);
       for (const id of gone) emit('shift', id, 'void', {});
       return {
         called_off: gone,
-        kept: slot.filter((s) => s.booked).map((s) => ({ id: s.id, title: s.title, starts_at: iso(s.starts_at), booked: s.booked })),
+        kept: slot.filter((s) => s.booked).map((s) => ({ id: s.id, title: s.title, starts_at: iso(s.starts_at), booked: Math.max(0, s.booked), ...(s.booked < 0 ? { event: true } : {}) })),
       };
     },
     after: clearSite,

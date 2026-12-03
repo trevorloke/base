@@ -31,6 +31,7 @@ import Sheet from './ScheduleSheet.jsx';
 import When, { timeInput, timesOf, whenFor } from './ScheduleWhen.jsx';
 import Where, { wherePatch } from './ScheduleWhere.jsx';
 import { countLong, dayWords, peopleWords, plural, shiftClock, shiftSpan } from './ScheduleWords.js';
+import ShiftEvent from '../components/ShiftEvent.jsx';
 
 const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 
@@ -158,6 +159,8 @@ export default function ScheduleShift({
       <p className="sch-onit">
         {on.length ? <><b>On it:</b> {on.map((a) => a.name).join(', ')}</> : 'Nobody on it yet.'}
       </p>
+      {/* Events (server/ext/gatherings): its event page, or "Make this an event page". */}
+      <ShiftEvent shift={shift} me={me} />
 
       {over ? <p className="sch-note">This shift is over.</p> : (
         <>

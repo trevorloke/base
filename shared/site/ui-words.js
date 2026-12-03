@@ -278,6 +278,8 @@ export const UI_WORDS = {
   'open.spot': '{count} spot left',
   'open.spots': '{count} spots left',
   'open.firstName': 'Enter your first name',
+  'open.guests': 'Guests you’re bringing',
+  'open.needs': 'Dietary or access needs',
 
   // Sharing (share.js)
   'share.label': 'Share',

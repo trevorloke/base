@@ -42,6 +42,9 @@ import {
   turfWords, tzOf,
 } from '../ext/schedule/rules.js';
 import { authorizedOf, askBeforeSending } from '../lib/authorized.js';
+// A shift that is an event's page (ext/gatherings), while events are on.
+import { MOVES as EVENT_MOVES, capacityGuard, deleteGuard, eventOfShift } from '../ext/gatherings/guards.js';
+import { bookSeat, dropSeats, forgetBooking } from '../ext/gatherings/bookings.js';
 
 const ALL_ROLES = ['manager', 'treasurer', 'staff', 'volunteer'];
 const DESK_ROLES = ['manager', 'treasurer', 'staff'];
@@ -533,9 +536,14 @@ export const FIELD_ACTIONS = {
         if (next.title === cur.title) delete patch.title; else patch.title = next.title;
       }
       if (!endsAfterStart(next.starts_at, next.ends_at)) throw httpError(400, END_FIRST);
+      // An event's shift counts its seats from tickets (ext/gatherings).
+      const event = await eventOfShift(tx, ctx, id);
       if ('capacity' in patch && patch.capacity != null) {
-        const booked = await activeOnShift(tx, ws, id);
-        if (patch.capacity < booked) throw httpError(409, `${booked} are booked — take someone off first, or leave room for them`);
+        if (event) await capacityGuard(tx, ctx, id, patch.capacity);
+        else {
+          const booked = await activeOnShift(tx, ws, id);
+          if (patch.capacity < booked) throw httpError(409, `${booked} are booked — take someone off first, or leave room for them`);
+        }
       }
       const own = Boolean(cur.series_id) && !opts?.series;
       await tx.query(
@@ -549,7 +557,12 @@ export const FIELD_ACTIONS = {
       );
       emit('shift', id, 'update', patch);
       await fitHours(tx, ws, id, emit, { before: cur, tz: tzOf(ctx) });
-      return { shift: { id, ...patch, ...(turfIds ? { turf_ids: turfIds } : {}) } };
+      // An event moved: the desk asks "Tell everyone with a ticket?" (ticket.tellAll).
+      const same = (k) => (k.endsWith('_at')
+        ? (patch[k] == null ? null : Date.parse(patch[k])) === (cur[k] == null ? null : new Date(cur[k]).getTime())
+        : String(patch[k] ?? '') === String(cur[k] ?? ''));
+      const moved = event && EVENT_MOVES.some((k) => k in patch && !same(k));
+      return { shift: { id, ...patch, ...(turfIds ? { turf_ids: turfIds } : {}) }, ...(moved ? { ask: 'tellTickets', gathering_id: event.id } : {}) };
     },
   },
 
@@ -559,6 +572,7 @@ export const FIELD_ACTIONS = {
     roles: DESK_ROLES,
     input: z.object({ id: uuid() }),
     handler: async (tx, ctx, input, emit) => {
+      await deleteGuard(tx, ctx, input.id);
       const r = await tx.query('update shifts set deleted_at = now() where id = $1 and workspace_id = $2 and deleted_at is null', [input.id, ctx.workspaceId]);
       if (!(r.affectedRows ?? r.rowCount)) throw httpError(404, 'shift not found');
       emit('shift', input.id, 'void', {});
@@ -576,7 +590,9 @@ export const FIELD_ACTIONS = {
       )).rows[0];
       if (!shift) throw httpError(404, 'shift not found');
       await requirePerson(tx, ctx.workspaceId, input.person_id);
-      if (shift.capacity && await activeOnShift(tx, ctx.workspaceId, input.shift_id) >= shift.capacity) {
+      // An event's shift (ext/gatherings): room is counted from tickets.
+      const event = await eventOfShift(tx, ctx, input.shift_id);
+      if (!event && shift.capacity && await activeOnShift(tx, ctx.workspaceId, input.shift_id) >= shift.capacity) {
         throw httpError(409, 'shift is at capacity');
       }
       const id = newId();
@@ -594,6 +610,8 @@ export const FIELD_ACTIONS = {
       }
       const payload = { id, ...input };
       emit('shift_assignment', id, 'create', payload);
+      // …and the booking is a ticket, made under that count.
+      if (event) await bookSeat(tx, ctx, emit, event, { personId: input.person_id, assignmentId: id, desk: true });
       return { assignment: payload };
     },
   },
@@ -602,6 +620,12 @@ export const FIELD_ACTIONS = {
     roles: DESK_ROLES,
     input: z.object({ id: uuid() }),
     handler: async (tx, ctx, input, emit) => {
+      // On an event's shift (ext/gatherings): the seat it held is freed.
+      const was = (await tx.query('select shift_id from shift_assignments where id = $1 and workspace_id = $2', [input.id, ctx.workspaceId])).rows[0];
+      if (was && await eventOfShift(tx, ctx, was.shift_id)) {
+        await dropSeats(tx, ctx, emit, [input.id]);
+        await forgetBooking(tx, ctx.workspaceId, input.id);
+      }
       const n = await tx.query(
         'delete from shift_assignments where id = $1 and workspace_id = $2',
         [input.id, ctx.workspaceId],
@@ -633,13 +657,16 @@ export const FIELD_ACTIONS = {
       )).rows[0];
       // Checked in already ("Here") is on it too: never back to confirmed.
       if (cur && HOLD_SHIFT_STATUSES.includes(cur.status)) throw httpError(409, "you're already on this shift");
-      if (shift.capacity && await activeOnShift(tx, ctx.workspaceId, shift.id) >= shift.capacity) {
+      // An event's shift (ext/gatherings): room is counted from tickets.
+      const event = await eventOfShift(tx, ctx, shift.id);
+      if (!event && shift.capacity && await activeOnShift(tx, ctx.workspaceId, shift.id) >= shift.capacity) {
         throw httpError(409, 'shift is full');
       }
       if (cur) {
         // Back on it: for the whole shift, whatever hours they had said before.
         await tx.query("update shift_assignments set status = 'confirmed', arrive_at = null, leave_at = null where id = $1", [cur.id]);
         emit('shift_assignment', cur.id, 'update', { status: 'confirmed', self: true, arrive_at: null, leave_at: null });
+        if (event) await bookSeat(tx, ctx, emit, event, { personId: me.id, assignmentId: cur.id, desk: false });
         return { assignment: { id: cur.id, shift_id: shift.id, person_id: me.id, status: 'confirmed' } };
       }
       const id = newId();
@@ -650,6 +677,7 @@ export const FIELD_ACTIONS = {
       );
       const payload = { id, shift_id: shift.id, person_id: me.id, status: 'confirmed', self: true };
       emit('shift_assignment', id, 'create', payload);
+      if (event) await bookSeat(tx, ctx, emit, event, { personId: me.id, assignmentId: id, desk: false });
       return { assignment: payload };
     },
   },
@@ -668,6 +696,8 @@ export const FIELD_ACTIONS = {
       // Declined, not deleted: the organizer still sees who dropped out.
       await tx.query("update shift_assignments set status = 'declined' where id = $1", [cur.id]);
       emit('shift_assignment', cur.id, 'update', { status: 'declined', self: true });
+      // On an event's shift (ext/gatherings): the seat it held is freed.
+      if (await eventOfShift(tx, ctx, input.shift_id)) await dropSeats(tx, ctx, emit, [cur.id]);
       return { id: cur.id, status: 'declined' };
     },
   },
@@ -677,7 +707,7 @@ export const FIELD_ACTIONS = {
     input: z.object({ id: uuid(), status: z.enum(SHIFT_STATUSES) }),
     handler: async (tx, ctx, input, emit) => {
       const cur = (await tx.query(
-        `select a.status, a.shift_id, s.capacity from shift_assignments a join shifts s on s.id = a.shift_id
+        `select a.status, a.shift_id, a.person_id, s.capacity from shift_assignments a join shifts s on s.id = a.shift_id
          where a.id = $1 and a.workspace_id = $2`,
         [input.id, ctx.workspaceId],
       )).rows[0];
@@ -686,7 +716,9 @@ export const FIELD_ACTIONS = {
       // declined or a no-show back to booked, confirmed or Here. Checking in
       // from a booking, or undoing a check-in, keeps the spot it had.
       const HOLD = HOLD_SHIFT_STATUSES;
-      if (cur.capacity && HOLD.includes(input.status) && !HOLD.includes(cur.status)
+      // An event's shift (ext/gatherings): room is counted from tickets.
+      const event = await eventOfShift(tx, ctx, cur.shift_id);
+      if (!event && cur.capacity && HOLD.includes(input.status) && !HOLD.includes(cur.status)
           && await activeOnShift(tx, ctx.workspaceId, cur.shift_id) >= cur.capacity) {
         throw httpError(409, 'shift is at capacity');
       }
@@ -704,6 +736,10 @@ export const FIELD_ACTIONS = {
       emit('shift_assignment', input.id, 'update', {
         status: input.status, from: cur.status, ...(back ? { arrive_at: null, leave_at: null } : {}),
       });
+      // On an event's shift (ext/gatherings): back on is a seat, made under
+      // the room's count; dropping out frees the seat it held.
+      if (event && back) await bookSeat(tx, ctx, emit, event, { personId: cur.person_id, assignmentId: input.id, desk: true });
+      if (event && !HOLD.includes(input.status) && HOLD.includes(cur.status)) await dropSeats(tx, ctx, emit, [input.id]);
 
       return { id: input.id, status: input.status };
     },

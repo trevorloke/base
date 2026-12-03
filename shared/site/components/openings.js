@@ -1,6 +1,7 @@
 // Volunteer openings and events from base.win, each with its own sign-up.
 // Without JavaScript, "Sign up" opens a short form (first name, email or
-// phone) that posts an RSVP. With JavaScript it posts in place, and once
+// phone; for an event that takes them, how many guests and any dietary or
+// access needs) that posts an RSVP. With JavaScript it posts in place, and once
 // someone has signed up for one — or sent any form on the site in this
 // visit — the next opening is one tap: their details are kept for the
 // visit only (sessionStorage), with a "Not you?" to change them.
@@ -8,7 +9,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { html, cx } from './h.js';
 import { wordsIn } from '../ui-words.js';
 import { Icon } from './icons.js';
-import { Hidden, Honeypot, TextField } from './fields.js';
+import { Hidden, Honeypot, SelectField, TextField } from './fields.js';
 import { FormSmall, ME_KEY, rememberMe } from './form.js';
 import { EMAIL_RE, str } from './util.js';
 
@@ -67,7 +68,7 @@ function Rsvp({ uid, item, action, hidden, privacy, me, setMe, state, setState, 
       }
       const field = str(json?.field);
       const message = str(json?.error) || W(res.status === 429 ? 'open.busy' : 'open.failed');
-      set({ status: 'open', open: true, errors: field && ['first_name', 'email', 'phone'].includes(field) ? { [field]: message } : {}, alert: message });
+      set({ status: 'open', open: true, errors: field && ['first_name', 'email', 'phone', 'guests', 'needs'].includes(field) ? { [field]: message } : {}, alert: message });
     } catch {
       set({ status: 'open', open: true, alert: W('form.offline') });
     }
@@ -82,8 +83,10 @@ function Rsvp({ uid, item, action, hidden, privacy, me, setMe, state, setState, 
   }
   if (item.full) return html`<p className="rsvp-full">${W('open.full')}</p>`;
 
+  // An event that asks more (guests, needs) always opens its form.
+  const asks = Boolean(item.guests || item.needs);
   const onSummary = (e) => {
-    if (me && st.status === 'idle') {
+    if (me && st.status === 'idle' && !asks) {
       e.preventDefault();
       send({ first_name: me.first_name, last_name: me.last_name || '', email: me.email || '', phone: me.phone || '' });
     }
@@ -97,6 +100,8 @@ function Rsvp({ uid, item, action, hidden, privacy, me, setMe, state, setState, 
       email: str(fd.get('email')).trim(),
       phone: str(fd.get('phone')).trim(),
       website: str(fd.get('website')),
+      ...(item.guests ? { guests: Number(str(fd.get('guests')) || 0) } : {}),
+      ...(item.needs && str(fd.get('needs')).trim() ? { needs: str(fd.get('needs')).trim() } : {}),
     };
     const errors = {};
     if (!body.first_name) errors.first_name = W('open.firstName');
@@ -122,6 +127,9 @@ function Rsvp({ uid, item, action, hidden, privacy, me, setMe, state, setState, 
       <${TextField} id=${`${id}-first`} name="first_name" label=${W('field.first')} required autoComplete="given-name" error=${st.errors?.first_name} W=${w ? W : null} />
       <${TextField} id=${`${id}-email`} name="email" type="email" label=${W('field.email')} autoComplete="email" inputMode="email" error=${st.errors?.email} W=${w ? W : null} />
       <${TextField} id=${`${id}-phone`} name="phone" type="tel" label=${W('field.phone')} optional autoComplete="tel" inputMode="tel" error=${st.errors?.phone} W=${w ? W : null} />
+      ${item.guests ? html`<${SelectField} id=${`${id}-guests`} name="guests" label=${W('open.guests')} optional value="0" error=${st.errors?.guests} W=${w ? W : null}
+        options=${Array.from({ length: item.guests + 1 }, (_, n) => ({ value: String(n), label: String(n) }))} />` : null}
+      ${item.needs ? html`<${TextField} id=${`${id}-needs`} name="needs" label=${W('open.needs')} optional max=${300} error=${st.errors?.needs} W=${w ? W : null} />` : null}
       ${st.alert ? html`<div className="form-alert" role="alert">${st.alert}</div>` : null}
       <button type="submit" className="btn btn--primary btn--block">${W('open.there')}</button>
       <${FormSmall} privacy=${privacy?.href} keeper=${privacy?.keeper} privacyLine=${privacy?.privacyLine} privacyLang=${privacy?.privacyLang} w=${w} />

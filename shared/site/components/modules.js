@@ -649,6 +649,10 @@ function openingItems(rc, list, limit) {
       full: left === 0,
       low: left !== null && left > 0 && left <= 3,
       spots: left === null || left === 0 ? '' : rc.w(left === 1 ? 'open.spot' : 'open.spots', { count: left }),
+      // An event that takes guests or asks about needs (server/ext/gatherings):
+      // its form asks too. Absent otherwise, so other pages are unchanged.
+      ...(Number(e.guests) > 0 ? { guests: Math.min(20, Math.round(Number(e.guests))) } : {}),
+      ...(e.needs ? { needs: true } : {}),
     };
   }).filter((it) => it.title && it.date);
 }
