@@ -48,6 +48,7 @@ import { TurfChips, turfIsPlace, useShiftTurfs } from '../components/ShiftTurfs.
 import ScheduleAdd from './ScheduleAdd.jsx';
 import People from './SchedulePeople.jsx';
 import ScheduleShift from './ScheduleShift.jsx';
+import { t } from '../events-words.js';
 import { Unavailable } from './ScheduleSheet.jsx';
 import WeekMore, { CopyLastWeek, noticeGoing, weekKey, weekWords } from './ScheduleWeek.jsx';
 import { clockSpan, countLong, countWords, dayWords, endsLater, peopleWords, plural, shiftSpan } from './ScheduleWords.js';
@@ -587,7 +588,11 @@ export default function ShiftsBoard({ me, onSheet }) {
     if (r.quiet) return;
     const id = open?.id;
     closeCard();
-    say({ text: r.text, act: r.tell && id ? { label: 'Tell them', run: () => openCard({ id, tell: true }) } : null });
+    say({
+      text: r.text,
+      act: r.event ? { label: t('events.one.tell'), run: () => navigate(`/gatherings/${r.event}`) }
+        : r.tell && id ? { label: 'Tell them', run: () => openCard({ id, tell: true }) } : null,
+    });
   };
   const gone = (r) => { closeCard(); say({ text: r.text }); refreshAll(); };
   const copied = (r) => {

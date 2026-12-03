@@ -42,6 +42,12 @@ test('a moved event asks once, and only when someone is going', () => {
   assert.match(shifts, /moved=\{Boolean\(edited\?\.tellTickets\)\}/);
   const one = src('web/src/components/ShiftEvent.jsx');
   assert.match(one, /moved && !g\.cancelled_at && Number\(g\.issued\) > 0/);
+  // The week board's card too: never "Tell them" (the shift's notice) for an event.
+  const card = src('web/src/pages/ScheduleShift.jsx');
+  assert.match(card, /ask === 'tellTickets'/);
+  assert.match(card, /tell: moved && !event \? shift\.id : null/);
+  const board = src('web/src/pages/ShiftsBoard.jsx');
+  assert.match(board, /r\.event \? \{ label: t\('events\.one\.tell'\)/);
 });
 
 test('44 px: the settings boxes on their own lines, and the tabs', () => {

@@ -300,3 +300,12 @@ test('the website\'s RSVP form asks how many guests and about needs, only for an
     assert.ok(!/name="guests"/.test(off) && !/name="needs"/.test(off));
   } finally { await switchTo(true); }
 });
+
+test('a moved event asks to tell everyone only when someone is going', async () => {
+  const g = await eventPage('Nobody yet');
+  const empty = ok(await mgr.action('shift.update', { id: g.shift_id, starts_at: future(80), ends_at: future(82) }));
+  assert.equal(empty.ask, undefined, 'nobody to tell');
+  ok(await mgr.action('ticket.order.free', { gathering_id: g.id, name: 'Oz Review' }));
+  const moved = ok(await mgr.action('shift.update', { id: g.shift_id, starts_at: future(84), ends_at: future(86) }));
+  assert.deepEqual([moved.ask, moved.gathering_id], ['tellTickets', g.id]);
+});
