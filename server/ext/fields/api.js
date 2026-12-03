@@ -128,7 +128,8 @@ api.get('/fields/:id/words', async (c) => {
   if (ctx.role !== 'manager') return c.json({ error: 'only a manager can turn a field into a list' }, 403);
   const db = c.get('db');
   const f = (await db.query('select * from person_fields where id = $1 and workspace_id = $2', [id, ctx.workspaceId])).rows[0];
-  if (!f) return c.json({ error: 'not found' }, 404);
+  // A Private field's words are the campaign's own managers' (visits.js).
+  if (!f || (f.sensitive && onVisit(ctx))) return c.json({ error: 'not found' }, 404);
   if (f.retired_at || f.kind !== 'text' || f.as_written_of) return c.json({ error: ONLY_TEXT }, 409);
   const w = await wordsOf(db, ctx.workspaceId, f.id, LIST_WORDS_MAX);
   if (!suits(w)) return c.json({ error: DOESNT_SUIT }, 409);

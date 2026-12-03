@@ -32,8 +32,10 @@ export const visitHours = (settings) => {
   return Number.isInteger(h) && h >= 1 && h <= VISIT_HOURS_MAX ? h : VISIT_HOURS;
 };
 
-// An account that is base.win support's: made by an entry, or linked to one.
-export const SUPPORT_ACCOUNT = (u) => `(${u}.support or exists (select 1 from operator_links l where l.user_id = ${u}.id))`;
+// An account that is base.win support's: one an entry made (users.support).
+// A link alone never makes an account support's: an account of the
+// campaign's own making stays the campaign's (sql.js, enter.js).
+export const SUPPORT_ACCOUNT = (u) => `${u}.support`;
 
 // A manager who is the campaign's own (not base.win support).
 export const hasOwnManager = async (db, wsId) => Boolean((await db.query(
@@ -59,8 +61,10 @@ export const NOT_ON_VISIT = 'Not during a base.win support visit. A manager of t
 // What a visit may not do, on top of OPERATOR_DENIED (index.js): invite
 // anyone, change a role or who is on the team, grant or deny areas, take
 // people out (a download, a backup, a copy to Drive, Mailchimp or CallHub,
-// or carrying on one that stopped), or see or try a ladder's signing secret
-// or a test send to a web address. A download from anywhere else is refused
+// or carrying on one that stopped), see or try a ladder's signing secret or
+// a test send to a web address, or make anything that lets someone else in
+// (a Who voted sign-in link, the post it needs, more look-ups, an intake
+// key): those outlast the visit. A download from anywhere else is refused
 // too (lib/csv.js); a ladder's new web address (ext/ladders) and a Private
 // field's settings (ext/fields) are refused where they are made.
 export const VISIT_DENIED = [
@@ -68,6 +72,7 @@ export const VISIT_DENIED = [
   /^POST \/api\/actions\/permission\.[a-z]+\.set$/,
   /^POST \/api\/actions\/(drive\.export(\.retry)?|mailchimp\.push|callhub\.(push|resume))$/,
   /^POST \/api\/actions\/ladder\.(testHook|signingSecret|newSigningSecret)$/,
+  /^POST \/api\/actions\/(gotv\.(signin\.code|post\.set|find\.allow)|intake\.key\.create)$/,
   /^GET \/api\/export(\/.*)?$/,
   /^GET \/api\/drive\/exports(\/.*)?$/,
   /^GET \/api\/.*\.csv$/,

@@ -8,9 +8,9 @@
 // answer is 'ask': the Enter page asks for the reason and comes back with
 // it, and the question is put to the campaign's managers (askVisit).
 //
-// The account: the one linked to this operator before; else an account
-// with the operator's email that is already base.win support's (support, or
-// linked to an earlier operator id), member or not; else a new "base.win
+// The account: the one linked to this operator before, if an entry made it
+// (users.support); else an account with the operator's email that an entry
+// made, member or not; else a new "base.win
 // support" account with no password. Any other account with that email that
 // isn't on the team is never taken over (409 email-taken); nor is a member account of the
 // campaign's own making (its own password, maybe two-step): a manager could
@@ -43,13 +43,14 @@ export const enter = async (db, p, { reason = null } = {}) => {
   const email = p.op.email.toLowerCase();
   // Read only, first: the account.
   let ws = await firstWorkspace(db);
-  let userId = (await db.query('select user_id from operator_links where operator_id = $1', [p.op.id])).rows[0]?.user_id || null;
+  // Only an account an entry made: a link to any other (an older entry's)
+  // is never followed.
+  let userId = (await db.query(
+    'select l.user_id from operator_links l join users u on u.id = l.user_id where l.operator_id = $1 and u.support',
+    [p.op.id],
+  )).rows[0]?.user_id || null;
   if (!userId) {
-    const u = (await db.query(
-      `select id, support, exists (select 1 from operator_links l where l.user_id = users.id) as linked
-       from users where email = $1`,
-      [email],
-    )).rows[0];
+    const u = (await db.query('select id, support from users where email = $1', [email])).rows[0];
     if (u) {
       const member = ws && (await db.query('select 1 from memberships where user_id = $1 and workspace_id = $2', [u.id, ws.id])).rows[0];
       const refuse = async (why) => {
@@ -70,10 +71,10 @@ export const enter = async (db, p, { reason = null } = {}) => {
         });
         return { refused: result };
       };
-      // base.win support's own account (support, or linked to an earlier
-      // operator id) comes back even if a manager removed it: the switch is
-      // the consent, and /join won't invite a support address again.
-      if (u.support || u.linked) userId = u.id;
+      // base.win support's own account comes back even if a manager removed
+      // it: the visit is the consent, and /join won't invite a support
+      // address again.
+      if (u.support) userId = u.id;
       // Someone else's account, maybe.
       else if (!member) return refuse('email-taken');
       // A member account of the campaign's own making.

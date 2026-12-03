@@ -464,3 +464,67 @@ test('the words point nowhere that’s gone: no switch to turn sign-in on, no ap
   }
   assert.ok(!/approves it\s+under Settings → Members \(or on Today\)/.test(read('../../GOING-LIVE.md')));
 });
+
+test('on a visit: nothing that lets someone else sign in or send in — no Who voted sign-in, post or look-ups, no intake key', async () => {
+  const mgr = await withCampaign();
+  const vol = await join(mgr, 'val@example.org', 'volunteer', 'Val Example');
+  const volId = (await vol.get('/api/auth/me')).json.user.id;
+  const { support } = await onVisit(mgr);
+  const tries = [
+    ['gotv.post.set', { user_id: volId, role: 'runner' }],
+    ['gotv.signin.code', { user_id: volId }],
+    ['gotv.find.allow', { user_id: volId }],
+    ['intake.key.create', { name: 'Example key' }],
+  ];
+  for (const [name, input] of tries) {
+    const res = await support.action(name, input);
+    assert.equal(res.status, 403, name);
+    assert.equal(res.json.error, NOT_ON_VISIT, name);
+  }
+  assert.equal((await db.query("select count(*)::int as n from gotv_signin")).rows[0].n, 0);
+  assert.equal((await db.query("select count(*)::int as n from gotv_posts")).rows[0].n, 0);
+  // The campaign's own manager isn't stopped.
+  assert.equal((await mgr.action('gotv.post.set', { user_id: volId, role: 'runner' })).status, 200);
+  assert.equal((await mgr.action('gotv.signin.code', { user_id: volId })).status, 200);
+});
+
+test('on a visit: a Private field’s words are never listed for Turn into a list', async () => {
+  const mgr = await withCampaign();
+  const f = await mgr.action('field.create', { name: 'Example private', kind: 'text', sensitive: true });
+  const open = await mgr.action('field.create', { name: 'Example open', kind: 'text' });
+  const fid = f.json.field.id;
+  const oid = open.json.field.id;
+  const words = ['alpha', 'beta', 'gamma'];
+  for (let i = 0; i < 12; i += 1) {
+    const p = await mgr.createPerson(`Pat Example ${i}`);
+    const w = words[i % 3];
+    assert.equal((await mgr.action('field.values.set', { person_id: p.id, values: [{ field_id: fid, value: w }, { field_id: oid, value: w }] })).status, 200);
+  }
+  const mine = await mgr.get(`/api/fields/${fid}/words`);
+  assert.equal(mine.status, 200, JSON.stringify(mine.json));
+  const { support } = await onVisit(mgr);
+  const res = await support.get(`/api/fields/${fid}/words`);
+  assert.equal(res.status, 404);
+  assert.ok(!JSON.stringify(res.json).includes('alpha'));
+  // An open field's words are everyday work.
+  assert.equal((await support.get(`/api/fields/${oid}/words`)).status, 200);
+});
+
+test('an account of the campaign’s own, linked to support by an older entry, stays the campaign’s: no way in without a yes, and its manager decides', async () => {
+  const mgr = await withCampaign();
+  const mgrId = (await mgr.get('/api/auth/me')).json.user.id;
+  await db.query('insert into operator_links (operator_id, user_id) values ($1, $2)', [OP.id, mgrId]);
+  const r = await entry(await mint());
+  assert.equal(r.status, 403, JSON.stringify(r.json));
+  assert.equal(r.json.code, 'ask');
+  assert.equal(r.set, '');
+  assert.equal(await sessions(), 0);
+  assert.equal((await mgr.action('support.hours', { hours: 3 })).status, 200);
+  // Asking and a yes: support comes in as its own account, never the manager's.
+  const { r: inside } = await onVisit(mgr);
+  assert.notEqual(inside.json?.user?.id ?? (await as(inside.cookie).get('/api/auth/me')).json.user.id, mgrId);
+  // The stale link is gone once the server starts.
+  await db.query('insert into operator_links (operator_id, user_id) values ($1, $2) on conflict (operator_id) do update set user_id = excluded.user_id', ['7b1f3c2e-0000-4000-8000-0000000000ff', mgrId]);
+  await bootstrap(db);
+  assert.equal((await db.query('select count(*)::int as n from operator_links where user_id = $1', [mgrId])).rows[0].n, 0);
+});
