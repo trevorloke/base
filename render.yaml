@@ -395,17 +395,17 @@ services:
         sync: false
       - key: BASE_ORG_NAME           # base.win
         sync: false
-      - key: BASE_JURISDICTION       # bc-municipal
+      - key: BASE_JURISDICTION       # base.win's own, set in Render
         sync: false
-      - key: BASE_PROVINCE           # BC
+      - key: BASE_PROVINCE           # base.win's own, set in Render
         sync: false
-      - key: BASE_TZ                 # America/Vancouver
+      - key: BASE_TZ                 # base.win's own, set in Render
         sync: false
-      - key: BASE_CITY               # Vancouver
+      - key: BASE_CITY               # base.win's own, set in Render
         sync: false
-      - key: BASE_SLATES             # council:City council
+      - key: BASE_SLATES             # base.win's own, set in Render
         sync: false
-      - key: BASE_GEO_BOUNDS         # 49.198,-123.225|49.317,-123.023
+      - key: BASE_GEO_BOUNDS         # base.win's own, set in Render
         sync: false
       - key: BASE_CANDIDATES         # none
         sync: false
