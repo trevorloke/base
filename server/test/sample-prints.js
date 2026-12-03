@@ -17,7 +17,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { OLD_SETTINGS } from '../../shared/old-names.js';
 
-export const SAMPLE_PRINT = { version: 4, print: '7d168f8e8c9f2967030dcf5913f9c91cf5e0c530090d1312e98ec7b93af765fb' };
+export const SAMPLE_PRINT = { version: 5, print: '7d168f8e8c9f2967030dcf5913f9c91cf5e0c530090d1312e98ec7b93af765fb' };
 
 export const STARTING_FIELDS = [
   'House notes', 'Building notes', 'Access type', 'Dwelling type', 'Email opt-in', 'SMS opt-in',

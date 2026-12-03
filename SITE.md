@@ -863,6 +863,23 @@ page is drawn as before. On:
   (`site_stats`: managers and staff by default, Website's grant brings it,
   shown only while on); amounts with Donations. The Monday email to
   managers (`site.insights.weekly`) is off unless a manager turns it on.
+- **The desk's screen**: Website → Numbers (`/website/insights`,
+  `web/src/pages/WebsiteInsights.jsx`; its words in
+  `shared/i18n/en/website.js`). Off, it says what it is and gives a manager
+  the switch. On: one filter row (7, 30 or 90 days, or two dates; the
+  website when there are several), tiles against the period of the same
+  length just before (in words with an arrow), the daily chart (one axis,
+  this period a solid line and the period before a dashed one, a tooltip by
+  pointer or keyboard, a table instead), top pages, sources, what people
+  sent, the funnel per form, devices and languages, and Settings for
+  whoever has Website (the switch, the script line and its addresses, the
+  tag ids with the banner explained, the Monday email). Staff with only
+  Website numbers get a "Website numbers" tab straight to it. Today shows
+  one line under Coming up ("Website · 1,240 visitors this week").
+- **The sample campaign** (staging and the demo server only) has it on with
+  made-up numbers for the last 90 days (`server/ext/insights/sample.js`),
+  the missing days filled every hour with its shifts. A sample server
+  counts no real visit.
 
 ## Settings (`site_settings`, `server/ext/site/shape.js`)
 

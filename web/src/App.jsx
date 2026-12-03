@@ -101,6 +101,7 @@ const VoteInfo = lazy(() => import('./pages/VoteInfo.jsx'));
 const WhoVoted = lazy(() => import('./pages/WhoVoted.jsx'));
 import GotvOnly from './components/GotvOnly.jsx';
 const WebsiteGuide = lazy(() => import('./pages/WebsiteGuide.jsx'));
+const WebsiteInsights = lazy(() => import('./pages/WebsiteInsights.jsx'));
 // The managers' dashboard, its own screen (reached from Today and the search).
 const Activity = lazy(() => import('./pages/Dashboard.jsx'));
 import Join from './pages/Join.jsx';
@@ -210,6 +211,8 @@ const ROUTE_AREA = [
   [/^\/requests/, 'people'],
   [/^\/field-report/, 'data'],
   [/^\/website\/languages/, 'site_words'],
+  // Website numbers (server/ext/insights): staff too, while a manager has it on.
+  [/^\/website\/insights/, 'site_stats'],
   [/^\/website/, 'site'],
   [/^\/media/, 'media'],
   // Events (server/ext/gatherings): the pages say "not found" while the switch is off.
@@ -418,6 +421,8 @@ export default function App({ mode = 'field' }) {
           <Route path="/website/languages/:code" element={<WebsiteLanguage />} />
           <Route path="/website/languages/:code/legal" element={<WebsiteLanguageLegal />} />
           <Route path="/website/guide" element={<WebsiteGuide />} />
+          {/* Website numbers (site_stats): visits and what people sent. */}
+          <Route path="/website/insights" element={<WebsiteInsights />} />
           <Route path="/website/settings" element={<WebsiteSettings />} />
           <Route path="/website/news" element={<WebsitePosts />} />
           <Route path="/website/news/:id" element={<WebsitePosts />} />

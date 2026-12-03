@@ -140,7 +140,7 @@ test('the print: a change to the sample raises SAMPLE_VERSION', async () => {
   const why = 'the sample changed: raise SAMPLE_VERSION and record the new print with it (server/test/sample-prints.js)';
   assert.equal(await printNow(), SAMPLE_PRINT.print, why);
   assert.ok(SAMPLE_VERSION >= SAMPLE_PRINT.version, why);
-  assert.equal(SAMPLE_VERSION, 4);
+  assert.equal(SAMPLE_VERSION, 5);
 });
 
 // ── Made, and made again ──
@@ -164,6 +164,11 @@ test('an empty database with no sample_meta at all: made, and recorded', async (
   assert.equal(events[0].inside, 8);
   assert.ok(events.every((e) => e.places >= 14), JSON.stringify(events));
   assert.ok(got.tickets >= 30, `${got.tickets} bookings`);
+  // Website numbers: on for the sample, with made-up numbers for the last
+  // 90 days (ext/insights/sample.js), and nothing in the day's marks.
+  assert.equal((typeof ws.settings === 'string' ? JSON.parse(ws.settings) : ws.settings).insights, true);
+  assert.equal(Number((await db.query('select count(distinct day) as n from site_stats_daily')).rows[0].n), 90);
+  assert.equal(await count('site_visit_seen'), 0);
   assert.deepEqual(await made(), { version: SAMPLE_VERSION, state: 'made', email: DEMO, attempts: 0 });
   assert.equal(await seedSample(app, quiet, N), null, 'the usual start: nothing more');
   assert.equal(await count('persons'), N);
