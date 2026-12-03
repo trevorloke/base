@@ -3,6 +3,8 @@
 // which the Settings card reads.
 //
 //   GET /gatherings/switch           { on, paid, paidBlockedBy, can_set }
+//                                    paidBlockedBy: null · events_off ·
+//                                    payments · declaration
 //                                    (any desk member; a volunteer is refused)
 //   GET /gatherings                  upcoming and past events, seats taken
 //   GET /gatherings/shift/:shiftId   the event a shift is (and its places
@@ -18,7 +20,7 @@
 import { Hono } from 'hono';
 import { csvResponse } from '../../lib/csv.js';
 import { areasFor } from '../../lib/perms.js';
-import { isOn } from './switch.js';
+import { isOn, onIn, paidIn, paidBlockedBy } from './switch.js';
 import { W } from './words.js';
 import { GATHERING_COLS, gatheringOf } from './issue.js';
 import { HOLDING, UNITS_SQL } from './capacity.js';
@@ -42,9 +44,10 @@ doorRoutes(api);
 api.get('/gatherings/switch', async (c) => {
   const ctx = c.get('ctx');
   if (ctx.role === 'volunteer') return c.json({ error: 'volunteers cannot view this' }, 403);
-  const on = await isOn(c.get('db'), ctx.workspaceId);
-  // Paid tickets are a later part: never on in this build.
-  return c.json({ on, paid: false, paidBlockedBy: 'not_built', can_set: ctx.role === 'manager' && !ctx.entry });
+  const settings = (await c.get('db').query('select settings from workspaces where id = $1', [ctx.workspaceId])).rows[0]?.settings;
+  const on = onIn(settings);
+  // Paid tickets: their own switch, read only while Events are on.
+  return c.json({ on, paid: paidIn(settings), paidBlockedBy: paidBlockedBy(settings), can_set: ctx.role === 'manager' && !ctx.entry });
 });
 
 const outOf = (g) => ({

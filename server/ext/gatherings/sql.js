@@ -75,6 +75,24 @@
 //                   typed, for the desk to match (resolved_at, ticket_id:
 //                   the ticket made for them, or none when it was the
 //                   same person twice).
+//
+// Part C, paid tickets (EVENTS spec 4.5; off behind settings.ticketsPaid):
+// gatherings.slate        whose books the contributions go to (set to the
+//                         default slate when the first paid type is saved;
+//                         fixed once a paid order exists).
+// ticket_types.fmv_cents  fair market value of one ticket, and fmv_note how
+//                         it was worked out: typed by the treasurer or a
+//                         manager before a paid type can be sold (0 allowed).
+// ticket_orders.fmv_cents, contribution_cents  the order's fair-value part
+//                         and the part above it (the contribution); total =
+//                         both. checkout_id, payment_id: its Stripe checkout
+//                         and payment (ext/payments). gift_id: the gift the
+//                         contribution became. flag: what the treasurer
+//                         must look at (amount_differs, partly_refunded,
+//                         disputed, dispute_lost, over_limit). paid_on: a
+//                         payment the desk recorded (cheque, e-transfer, cash).
+// tickets.fmv_cents       the fair value at the moment of sale (price_cents
+//                         is kept the same way).
 export const sql = `
 create table if not exists gatherings (
   id uuid primary key,
@@ -214,5 +232,19 @@ create table if not exists gathering_walkins (
   updated_at timestamptz not null default now()
 );
 create unique index if not exists gathering_walkins_client_uq on gathering_walkins (workspace_id, client_id) where client_id is not null;
+
+-- Part C, paid tickets (behind settings.ticketsPaid as well).
+alter table gatherings add column if not exists slate text;
+alter table ticket_types add column if not exists fmv_cents int check (fmv_cents is null or fmv_cents >= 0);
+alter table ticket_types add column if not exists fmv_note text;
+alter table ticket_orders add column if not exists fmv_cents int;
+alter table ticket_orders add column if not exists contribution_cents int;
+alter table ticket_orders add column if not exists checkout_id uuid;
+alter table ticket_orders add column if not exists payment_id uuid;
+alter table ticket_orders add column if not exists gift_id uuid;
+alter table ticket_orders add column if not exists flag text;
+alter table ticket_orders add column if not exists paid_on date;
+alter table tickets add column if not exists fmv_cents int;
+create index if not exists ticket_orders_checkout_idx on ticket_orders (workspace_id, checkout_id) where checkout_id is not null;
 create index if not exists gathering_walkins_gathering_idx on gathering_walkins (workspace_id, gathering_id) where resolved_at is null;
 `;

@@ -135,6 +135,41 @@ create table if not exists stripe_held (
 );
 create index if not exists stripe_held_ws_idx on stripe_held (workspace_id);
 
+-- Paid event tickets (ext/gatherings, EVENTS spec Part C). A ticket checkout
+-- names its event and order, what part of the price is the contribution
+-- (above the tickets' fair market value) and the line items asked for; its
+-- payment names the order, the contribution it carried, and which refund is
+-- due when one is (refund_reason: over_limit, desk, sold_out,
+-- event_cancelled — refunds.js settleRefund). All nullable: a gift's or
+-- dues' rows leave them empty.
+alter table stripe_checkouts add column if not exists gathering_id uuid;
+alter table stripe_checkouts add column if not exists order_id uuid;
+alter table stripe_checkouts add column if not exists contribution_cents int;
+alter table stripe_checkouts add column if not exists fmv_cents int;
+alter table stripe_checkouts add column if not exists line_items jsonb;
+alter table stripe_payments add column if not exists order_id uuid;
+alter table stripe_payments add column if not exists contribution_cents int;
+alter table stripe_payments add column if not exists refund_reason text;
+create index if not exists stripe_checkouts_order_idx on stripe_checkouts (workspace_id, order_id) where order_id is not null;
+create index if not exists stripe_payments_order_idx on stripe_payments (workspace_id, order_id) where order_id is not null;
+
+-- EVENTS spec D1: 'ticket' is a kind of checkout and of payment. The new
+-- check is a strict superset of the old one (every row stays valid), named
+-- so it is made once. ROLLBACK HAZARD (docs/ROLLBACK.md): an older build
+-- reads a ticket's payment as a gift; before rolling back past this on a
+-- campaign where paid tickets were ever on, turn them off and wait about 40
+-- minutes for open ticket checkouts to expire.
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'stripe_checkouts_kind_ok') then
+    alter table stripe_checkouts drop constraint if exists stripe_checkouts_kind_check;
+    alter table stripe_checkouts add constraint stripe_checkouts_kind_ok check (kind in ('donation', 'membership', 'ticket'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'stripe_payments_kind_ok') then
+    alter table stripe_payments drop constraint if exists stripe_payments_kind_check;
+    alter table stripe_payments add constraint stripe_payments_kind_ok check (kind in ('donation', 'membership', 'ticket'));
+  end if;
+end $$;
+
 -- An earlier draft of this index read a postal code by its spaces only
 -- (never shipped): made again the way same.js reads it now.
 do $$

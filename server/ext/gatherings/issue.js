@@ -15,6 +15,7 @@ import { newId } from '../../lib/events.js';
 import { orderCode, seatCode, hashToken, freeShortCode } from './codes.js';
 import { canSell } from './capacity.js';
 import { queueForget } from './forget.js';
+import { ticketMoney, seatPrice, seatFmv } from './sums.js';
 
 export const GATHERING_COLS = `g.id, g.shift_id, g.type, g.mode, g.slug, g.summary, g.description, g.image_id, g.online_url,
   g.address_after_booking, g.max_guests, g.ask_needs, g.needs_keep_days, g.guests_due_at, g.published_at,
@@ -49,19 +50,29 @@ const clean = (s, max) => {
 // past them are unnamed ("Guest of <buyer>"). needs: the buyer's seat's,
 // when the event asks. assignmentId: the shift booking this order is made
 // from.
-// → { order_id, code, tickets: [{ id, short_code, code, person_id }] }
+// money (Part C, paid tickets; money.js): { status: 'held' | 'paid', method,
+// holdUntil, paidOn } — each ticket keeps its type's price and fair value at
+// this moment, the order its total, fair-value part and contribution; held
+// tickets count for the room until holdUntil.
+// → { order_id, code, tickets: [{ id, short_code, code, person_id }], total_cents, fmv_cents, contribution_cents }
 export const issueOrder = async (tx, ctx, emit, {
   gathering, type = null, units = 1, lines = null, buyer = null, buyerSeat = true, attendees = [], needs = null,
-  source = 'desk', siteActionId = null, clientKey = null, assignmentId = null, check = true, desk = false,
+  source = 'desk', siteActionId = null, clientKey = null, assignmentId = null, check = true, desk = false, money = null,
 }) => {
   const ws = ctx.workspaceId;
   const want = (lines || [{ type, units }]).filter((l) => l.units > 0);
   const orderId = newId();
   const code = orderCode();
+  const sum = money ? ticketMoney(want) : { total: 0, fmv: 0, contribution: 0 };
+  const status = money ? money.status : 'free';
+  const seatStatus = money?.status === 'held' ? 'held' : 'issued';
+  const holdUntil = money?.status === 'held' ? money.holdUntil : null;
   await tx.query(
-    `insert into ticket_orders (id, workspace_id, gathering_id, person_id, code_hash, status, total_cents, method, source, site_action_id, client_key, created_by)
-     values ($1, $2, $3, $4, $5, 'free', 0, 'free', $6, $7, $8, $9)`,
-    [orderId, ws, gathering.id, buyer, hashToken(code), source, siteActionId, clientKey, ctx.user?.id || null],
+    `insert into ticket_orders (id, workspace_id, gathering_id, person_id, code_hash, status, total_cents, method, source, site_action_id, client_key, created_by,
+                                fmv_cents, contribution_cents, held_until, paid_on)
+     values ($1, $2, $3, $4, $5, $10, $11, $12, $6, $7, $8, $9, $13, $14, $15, $16)`,
+    [orderId, ws, gathering.id, buyer, hashToken(code), source, siteActionId, clientKey, ctx.user?.id || null,
+      status, sum.total, money ? money.method : 'free', money ? sum.fmv : null, money ? sum.contribution : null, holdUntil, money?.paidOn || null],
   );
   const taken = new Set();
   const out = [];
@@ -71,8 +82,10 @@ export const issueOrder = async (tx, ctx, emit, {
     // Each line is checked with the seats before it already held (they are
     // in this same write), so an order can't pass the room line by line.
     const seats = check
-      ? await canSell(tx, ws, { gathering, shift: gathering, type: line.type, units: line.units, desk })
+      ? await canSell(tx, ws, { gathering, shift: gathering, type: line.type, units: line.units, desk, paid: Boolean(money) })
       : line.units * (line.type.seats_per || 1);
+    const price = money ? seatPrice(line.type) : 0;
+    const fair = money ? seatFmv(line.type) : null;
     for (let i = 0; i < seats; i += 1) {
       const id = newId();
       const own = first && buyer && buyerSeat;
@@ -82,10 +95,11 @@ export const issueOrder = async (tx, ctx, emit, {
       const tNeeds = gathering.ask_needs ? clean(own || (first && !buyer) ? needs : guest?.needs, 300) : null;
       await tx.query(
         `insert into tickets (id, workspace_id, order_id, gathering_id, type_id, person_id, assignment_id,
-                              attendee_name, attendee_email, attendee_phone, needs, price_cents, short_code, code_hash, status)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 0, $12, $13, 'issued')`,
+                              attendee_name, attendee_email, attendee_phone, needs, price_cents, short_code, code_hash, status, fmv_cents, held_until)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $14, $12, $13, $15, $16, $17)`,
         [id, ws, orderId, gathering.id, line.type.id, own ? buyer : null, own ? assignmentId : null,
-          clean(guest?.name, 200), clean(guest?.email, 320)?.toLowerCase() || null, clean(guest?.phone, 40), tNeeds, short, hashToken(tcode)],
+          clean(guest?.name, 200), clean(guest?.email, 320)?.toLowerCase() || null, clean(guest?.phone, 40), tNeeds, short, hashToken(tcode),
+          price, seatStatus, fair, holdUntil],
       );
       emit('ticket', id, 'create', {
         order_id: orderId, gathering_id: gathering.id, type_id: line.type.id,
@@ -101,9 +115,10 @@ export const issueOrder = async (tx, ctx, emit, {
     'select 1 from tickets where order_id = $1 and needs is not null limit 1', [orderId],
   )).rows[0]) await queueForget(tx, ws, gathering);
   emit('ticket_order', orderId, 'create', {
-    gathering_id: gathering.id, person_id: buyer, source, status: 'free', tickets: out.length, type_id: want[0]?.type.id || null,
+    gathering_id: gathering.id, person_id: buyer, source, status, tickets: out.length, type_id: want[0]?.type.id || null,
+    ...(money ? { total_cents: sum.total, fmv_cents: sum.fmv, contribution_cents: sum.contribution, method: money.method } : {}),
     ...(want.length > 1 ? { types: want.map((l) => ({ type_id: l.type.id, units: l.units })) } : {}),
     ...(siteActionId ? { site_action_id: siteActionId } : {}),
   });
-  return { order_id: orderId, code, tickets: out };
+  return { order_id: orderId, code, tickets: out, total_cents: sum.total, fmv_cents: sum.fmv, contribution_cents: sum.contribution };
 };
