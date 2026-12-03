@@ -156,7 +156,7 @@ api.get('/gatherings/:id', async (c) => {
        from ticket_addons a where a.workspace_id = $1 and a.gathering_id = $2 order by a.stopped_at nulls first, a.sort, a.created_at, a.id`, [ws, id],
   )).rows.map((a) => ({ ...a, stopped_at: iso(a.stopped_at) }));
   const waiting = Number((await db.query(`select count(*)::int as n from ticket_waitlist where workspace_id = $1 and gathering_id = $2 and status in ('waiting', 'offered')`, [ws, id])).rows[0].n);
-  const h = g.type === 'house_party' ? await hostOf(db, ws, id) : null;
+  const h = await hostOf(db, ws, id);
   const host = h ? { person_id: h.person_id, name: h.name, has_email: Boolean(h.email), has_link: h.has_link } : null;
   return c.json({ gathering: { ...outOf(g), ...counts, page, waiting }, types, crew, nearby, promos, addons, host });
 });

@@ -5,7 +5,9 @@
 // Answers 404 while Events are off.
 //
 //   gathering.host.set   { gathering_id, person_id | null }  a house party
-//                        only; a new host (or none) ends the old link
+//                        only (none: any event); a new host (or none) ends
+//                        the old link. An event no longer a house party has
+//                        no host (gathering.edit), and an old link opens nothing.
 //   gathering.host.send  { gathering_id }  a new link, emailed to the host
 //                        (the desk is shown it too, to send another way)
 //
@@ -19,6 +21,7 @@ import { httpError } from '../../actions/util.js';
 import { newId } from '../../lib/events.js';
 import { sendEmail, shiftWhen } from '../../lib/notify.js';
 import { DEFAULT_TZ } from '../../lib/org.js';
+import { whyNot } from '../../lib/reach.js';
 import { mustBeOn, isOn } from './switch.js';
 import { gatheringOf } from './issue.js';
 import { orderCode, hashToken, CODE_RE } from './codes.js';
@@ -46,7 +49,8 @@ export const hostByCode = async (q, ws, code) => {
   const h = (await q.query('select gathering_id, person_id from gathering_hosts where workspace_id = $1 and code_hash = $2', [ws, hashToken(code)])).rows[0];
   if (!h) return null;
   const g = await gatheringOf(q, ws, h.gathering_id);
-  return g && !g.shift_deleted_at ? { g, personId: h.person_id } : null;
+  // A host is a house party's only (spec D.5): an event that became something else has none.
+  return g && !g.shift_deleted_at && g.type === 'house_party' ? { g, personId: h.person_id } : null;
 };
 
 // The host's view of the list: no contact details, no money.
@@ -70,8 +74,8 @@ export const hostActions = {
     handler: async (tx, ctx, input, emit) => {
       const ws = ctx.workspaceId;
       const g = await live(tx, ctx, input.gathering_id);
-      if (g.type !== 'house_party') throw httpError(409, W.hostOnlyParty);
       const had = (await tx.query('select id, person_id from gathering_hosts where workspace_id = $1 and gathering_id = $2', [ws, g.id])).rows[0];
+      // No host: whatever the event is now (a link can always be ended).
       if (!input.person_id) {
         if (had) {
           await tx.query('delete from gathering_hosts where id = $1', [had.id]);
@@ -79,6 +83,7 @@ export const hostActions = {
         }
         return { host: null };
       }
+      if (g.type !== 'house_party') throw httpError(409, W.hostOnlyParty);
       const p = (await tx.query('select id from persons where id = $1 and workspace_id = $2 and deleted_at is null', [input.person_id, ws])).rows[0];
       if (!p) throw httpError(404, 'person not found');
       if (had?.person_id === p.id) return { host: { person_id: p.id } };
@@ -100,11 +105,16 @@ export const hostActions = {
     handler: async (tx, ctx, input, emit) => {
       const ws = ctx.workspaceId;
       const g = await live(tx, ctx, input.gathering_id);
+      if (g.type !== 'house_party') throw httpError(409, W.hostOnlyParty);
       const h = (await tx.query(
-        `select h.id, p.email, p.name from gathering_hosts h join persons p on p.id = h.person_id and p.deleted_at is null
+        `select h.id, h.person_id, p.email, p.name, p.tags from gathering_hosts h join persons p on p.id = h.person_id and p.deleted_at is null
           where h.workspace_id = $1 and h.gathering_id = $2`, [ws, g.id],
       )).rows[0];
       if (!h) throw httpError(409, W.noHost);
+      // Who may get it is decided in one place (lib/reach.js), as for the
+      // ticket email: never a suppressed or blocked address. Refused, the
+      // desk is shown the link to send another way.
+      const mailTo = h.email && !(await whyNot(tx, 'email', 'self', { workspaceId: ws, email: h.email, personId: h.person_id, tags: parseJ(h.tags, []) })) ? h.email : null;
       const { mainAddress, readSettings } = await import('../site/store.js');
       const base = mainAddress(await readSettings(tx, ws));
       if (!base) throw httpError(409, W.noSiteAddress);
@@ -113,8 +123,8 @@ export const hostActions = {
       emit('gathering_host', h.id, 'update', { gathering_id: g.id, link: 'new' });
       const w = (await tx.query('select name, settings from workspaces where id = $1', [ws])).rows[0];
       return {
-        url: `${base}/h/${code}`, emailed: Boolean(h.email),
-        _mail: h.email ? { to: h.email, words: hostWords({ g, url: `${base}/h/${code}`, name: h.name, workspaceName: w?.name || '', tz: parseJ(w?.settings, {})?.tz || DEFAULT_TZ }) } : null,
+        url: `${base}/h/${code}`, emailed: Boolean(mailTo),
+        _mail: mailTo ? { to: mailTo, words: hostWords({ g, url: `${base}/h/${code}`, name: h.name, workspaceName: w?.name || '', tz: parseJ(w?.settings, {})?.tz || DEFAULT_TZ }) } : null,
       };
     },
     after: async (db, ctx, result) => {

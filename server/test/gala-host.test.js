@@ -6,15 +6,16 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { campaign, hit, send, ok as okSite } from './site-helpers.js';
+import { randomUUID } from 'node:crypto';
 
-let db, mgr, party, other, host, hostPath;
+let db, mgr, ws, party, other, host, hostPath;
 const ok = (r, msg = '') => { assert.equal(r.status, 200, `${msg} ${r.status} ${JSON.stringify(r.json)}`); return r.json; };
 const rows = async (sql, params) => (await db.query(sql, params)).rows;
 const soon = (h) => new Date(Date.now() + h * 3600000).toISOString();
 const saved = process.env.BASE_PUBLIC_URL;
 
 before(async () => {
-  ({ db, mgr } = await campaign('Gala hosts'));
+  ({ db, mgr, ws } = await campaign('Gala hosts'));
   ok(await mgr.get('/api/site'));
   process.env.BASE_PUBLIC_URL = 'http://localhost';
   ok(await mgr.action('workspace.gatherings', { on: true }));
@@ -81,5 +82,25 @@ test('a new link ends the old; a new host does too; off, the link is gone', asyn
   const next = await mgr.createPerson('Ike Cohost', { email: 'ike.cohost@example.org' });
   ok(await mgr.action('gathering.host.set', { gathering_id: party.id, person_id: next.id }));
   assert.equal((await hit(hostPath)).status, 404);
+});
+
+test('a host whose address bounced is not emailed: the desk is shown the link', async () => {
+  const next = await mgr.createPerson('Bea Bounced', { email: 'bea.bounced@example.org' });
+  await db.query(`insert into email_suppressions (id, workspace_id, email, reason, source) values ($1, $2, 'bea.bounced@example.org', 'bounce', 'test')`, [randomUUID(), ws]);
+  ok(await mgr.action('gathering.host.set', { gathering_id: party.id, person_id: next.id }));
+  const sent = ok(await mgr.action('gathering.host.send', { gathering_id: party.id }));
+  assert.equal(sent.emailed, false);
+  assert.ok(sent.url);
+  hostPath = new URL(sent.url).pathname;
+  assert.equal((await hit(hostPath)).status, 200);
+});
+
+test('no longer a house party: the old link opens nothing, and the host is gone', async () => {
+  ok(await mgr.action('gathering.edit', { id: party.id, type: 'town_hall' }));
+  assert.equal((await hit(hostPath)).status, 404);
+  assert.equal(ok(await mgr.get(`/api/gatherings/${party.id}`)).host, null);
+  assert.equal((await rows('select id from gathering_hosts where gathering_id = $1', [party.id])).length, 0);
+  // Ending a host works whatever the event is.
+  ok(await mgr.action('gathering.host.set', { gathering_id: party.id, person_id: null }));
   if (saved === undefined) delete process.env.BASE_PUBLIC_URL; else process.env.BASE_PUBLIC_URL = saved;
 });

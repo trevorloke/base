@@ -277,6 +277,11 @@ export const actions = {
           Boolean(next.seating), Boolean(next.waitlist), next.offer_hours || 24, Boolean(next.text_reminders)],
       );
       if (next.mode === 'rsvp') await ensureRsvpType(tx, ctx, emit, id);
+      // No longer a house party: no host, and the host's link ends with it.
+      if (g.type === 'house_party' && next.type !== 'house_party') {
+        const gone = (await tx.query('delete from gathering_hosts where workspace_id = $1 and gathering_id = $2 returning id', [ctx.workspaceId, id])).rows;
+        for (const h of gone) emit('gathering_host', h.id, 'void', { gathering_id: id, why: 'type' });
+      }
       // Contact details are never in the log: the online link is said to be set.
       const { online_url: url, ...said } = patch;
       emit('gathering', id, 'update', { ...said, ...('online_url' in patch ? { online_url: url ? 'set' : null } : {}) });
