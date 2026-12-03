@@ -25,7 +25,7 @@
         {
           "kind": "new",
           "feature": "ticketsPaid",
-          "text": "Paid tickets for events: built, and off until your financial agent OKs the wording."
+          "text": "Paid tickets: built, and off until a later release, after your financial agent confirms."
         },
         {
           "kind": "change",
