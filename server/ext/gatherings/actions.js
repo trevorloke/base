@@ -10,11 +10,15 @@
 //                      words, guests, needs, house-party address)
 //   gathering.publish  { id, on } on the website (the shift with it)
 //   gathering.cancel   { id, refund, note } (managers) stops RSVPs at once,
-//                      cancels every ticket and tells everyone with one
+//                      cancels every ticket and tells everyone with one;
+//                      refund 'all' refunds every paid order (money.js)
 //   gathering.remove   { id } only once no ticket is in use: "Cancel the event first"
 //   gathering.crew     { id, shift_ids } the volunteer shifts working it
-//   ticket.type.save   { gathering_id, id?, name, … } free types only in
-//                      this part: a price answers "Paid tickets aren't on yet"
+//   ticket.type.save   { gathering_id, id?, name, price_cents, fmv_cents,
+//                      fmv_note, … } a price needs paid tickets on ("Paid
+//                      tickets aren't on yet") and the fair market value
+//                      typed first ("Enter the fair market value first");
+//                      the fair value is the treasurer's or a manager's
 //   ticket.type.stop   { id }
 //   ticket.order.free  { gathering_id, type_id?, units, person_id? | name, … }
 //                      the desk adds a guest (no sales window; room is kept)
@@ -41,6 +45,10 @@ import { gatheringOf, issueOrder } from './issue.js';
 import { endBookings } from './bookings.js';
 import { queueTicketEmail } from './email.js';
 import { mayRun } from '../../lib/perms.js';
+import { SLATE_CODES, DEFAULT_SLATE } from '@base-win/shared/canvass';
+import { seesMoney } from '../calendar/content.js';
+import { isPaidOn } from './switch.js';
+import { refundEveryone } from './money.js';
 import { cacheClear } from '../site/cache.js';
 
 const DESK = ['manager', 'treasurer', 'staff'];
@@ -147,7 +155,12 @@ const editFields = {
   ask_needs: z.boolean().optional(),
   needs_keep_days: z.number().int().min(1).max(365).optional(),
   guests_due_at: ts().nullish(),
+  slate: z.enum(SLATE_CODES).optional(),
 };
+// A paid order is in the books on the event's slate: it can't move after.
+const hasPaidOrder = async (q, ws, id) => Boolean((await q.query(
+  `select 1 from ticket_orders where workspace_id = $1 and gathering_id = $2 and total_cents > 0 and status in ('held', 'paid', 'partly_refunded', 'over_limit') limit 1`, [ws, id],
+)).rows[0]);
 
 const guestInput = z.object({ name: words(200).nullish(), email: z.string().trim().email().max(320).nullish(), phone: words(40).nullish(), needs: words(300).nullish() });
 
@@ -229,15 +242,19 @@ export const actions = {
     handler: async (tx, ctx, input, emit) => {
       const g = await live(tx, ctx, input.id);
       const { id, ...patch } = input;
+      if (patch.slate !== undefined && patch.slate !== (g.slate || DEFAULT_SLATE)) {
+        if (!seesMoney(ctx.role, ctx.perms)) throw httpError(403, W.moneyOnly);
+        if (await hasPaidOrder(tx, ctx.workspaceId, id)) throw Object.assign(httpError(409, W.slateFixed), { field: 'slate' });
+      }
       if (patch.slug) await checkSlug(tx, ctx.workspaceId, patch.slug, id);
       if (patch.slug === '') patch.slug = null;
       const next = { ...g, ...patch };
       await tx.query(
         `update gatherings set type = $3, mode = $4, slug = $5, summary = $6, description = $7, online_url = $8, address_after_booking = $9,
-           max_guests = $10, ask_needs = $11, needs_keep_days = $12, guests_due_at = $13, updated_at = now()
+           max_guests = $10, ask_needs = $11, needs_keep_days = $12, guests_due_at = $13, slate = $14, updated_at = now()
          where id = $1 and workspace_id = $2`,
         [id, ctx.workspaceId, next.type, next.mode, next.slug || null, next.summary || null, next.description || null, next.online_url || null,
-          next.address_after_booking, next.max_guests, next.ask_needs, next.needs_keep_days, next.guests_due_at || null],
+          next.address_after_booking, next.max_guests, next.ask_needs, next.needs_keep_days, next.guests_due_at || null, next.slate || null],
       );
       if (next.mode === 'rsvp') await ensureRsvpType(tx, ctx, emit, id);
       // Contact details are never in the log: the online link is said to be set.
@@ -297,11 +314,15 @@ export const actions = {
         [ws, g.id],
       );
       for (const t of gone) emit('ticket', t.id, 'update', { status: 'cancelled', event_cancelled: true });
-      emit('gathering', g.id, 'update', { cancelled: true, refund: input.refund, ...(input.note ? { note: true } : {}) });
+      // Paid orders (Part C): "Refund everyone" refunds each one (the job
+      // calls Stripe after this write); "Don't refund" leaves them to the desk.
+      const refunding = input.refund === 'all' && (await isPaidOn(tx, ws))
+        ? await refundEveryone(tx, emit, (await tx.query('select id, name, jurisdiction, settings from workspaces where id = $1', [ws])).rows[0], g.id) : 0;
+      emit('gathering', g.id, 'update', { cancelled: true, refund: input.refund, ...(refunding ? { refunding } : {}), ...(input.note ? { note: true } : {}) });
       const told = gone.length
         ? await tellTickets(tx, ctx, emit, { gathering: g, ticketIds: gone.map((t) => t.id), say: 'cancelled', note: input.note || null })
         : { people: 0 };
-      return { id: g.id, cancelled: gone.length, told: told.people };
+      return { id: g.id, cancelled: gone.length, told: told.people, refunding };
     },
     after: async (db, ctx, result) => { cacheClear(ctx.workspaceId); const { runJobsSoon } = await import('../../lib/jobs.js'); runJobsSoon(); return { result }; },
   },
@@ -362,6 +383,8 @@ export const actions = {
       id: z.uuid().nullish(),
       name: words(120).min(1),
       price_cents: z.number().int().min(0).max(10_000_000).default(0),
+      fmv_cents: z.number().int().min(0).max(10_000_000).nullish(),
+      fmv_note: words(500).nullish(),
       quantity: z.number().int().min(0).max(100000).nullish(),
       seats_per: z.number().int().min(1).max(20).default(1),
       sales_start_at: ts().nullish(),
@@ -374,22 +397,40 @@ export const actions = {
       const ws = ctx.workspaceId;
       const g = await live(tx, ctx, input.gathering_id);
       if (input.price_cents > 0 && input.price_cents < 100) throw Object.assign(httpError(400, W.smallest), { field: 'price_cents' });
-      if (input.price_cents > 0) throw Object.assign(httpError(409, W.paidNotOn), { field: 'price_cents' });
+      const cur = input.id ? await typeRow(tx, ws, input.id) : null;
+      if (input.id && (!cur || cur.gathering_id !== g.id)) throw httpError(404, 'ticket type not found');
+      // Paid (Part C): its own switch; the walk-in type stays free.
+      if (input.price_cents > 0 && (cur?.walk_in || !(await isPaidOn(tx, ws)))) throw Object.assign(httpError(409, W.paidNotOn), { field: 'price_cents' });
+      // The fair value is the money desk's to type, and typed before a price
+      // goes on sale (0 allowed, but typed).
+      const fmvGiven = input.fmv_cents !== undefined || input.fmv_note !== undefined;
+      const fmvChanged = fmvGiven && ((input.fmv_cents ?? null) !== (cur?.fmv_cents ?? null) || (input.fmv_note || null) !== (cur?.fmv_note || null));
+      if (fmvChanged && !seesMoney(ctx.role, ctx.perms)) throw Object.assign(httpError(403, W.fmvMoney), { field: 'fmv_cents' });
+      const fmv = fmvGiven ? { cents: input.fmv_cents ?? null, note: input.fmv_note || null } : { cents: cur?.fmv_cents ?? null, note: cur?.fmv_note || null };
+      if (input.price_cents > 0 && (fmv.cents == null || !fmv.note)) throw Object.assign(httpError(409, W.fmvFirst), { field: fmv.cents == null ? 'fmv_cents' : 'fmv_note' });
       if (input.sales_start_at && input.sales_end_at && Date.parse(input.sales_end_at) <= Date.parse(input.sales_start_at)) {
         throw Object.assign(httpError(400, 'Sales end after they start'), { field: 'sales_end_at' });
       }
-      if (!input.id) {
+      // The first paid type puts the event on a slate (the editor shows it).
+      if (input.price_cents > 0 && !g.slate) {
+        await tx.query('update gatherings set slate = $3 where id = $1 and workspace_id = $2 and slate is null', [g.id, ws, DEFAULT_SLATE]);
+        emit('gathering', g.id, 'update', { slate: DEFAULT_SLATE });
+      }
+      if (!cur) {
         const id = await addType(tx, ctx, emit, g.id, input);
+        if (input.price_cents > 0 || fmvGiven) {
+          await tx.query('update ticket_types set price_cents = $3, fmv_cents = $4, fmv_note = $5 where id = $1 and workspace_id = $2', [id, ws, input.price_cents, fmv.cents, fmv.note]);
+          emit('ticket_type', id, 'update', { price_cents: input.price_cents, fmv_cents: fmv.cents, fmv_note: fmv.note });
+        }
         return { type: { id, ...input } };
       }
-      const cur = await typeRow(tx, ws, input.id);
-      if (!cur || cur.gathering_id !== g.id) throw httpError(404, 'ticket type not found');
       await tx.query(
         `update ticket_types set name = $3, quantity = $4, seats_per = $5, sales_start_at = $6, sales_end_at = $7, max_per_order = $8,
-           perks = $9, sort = $10, updated_at = now() where id = $1 and workspace_id = $2`,
+           perks = $9, sort = $10, price_cents = $11, fmv_cents = $12, fmv_note = $13, updated_at = now() where id = $1 and workspace_id = $2`,
         [cur.id, ws, input.name, input.quantity ?? null, cur.walk_in ? 1 : input.seats_per, input.sales_start_at || null, input.sales_end_at || null,
-          input.max_per_order, input.perks || null, input.sort ?? cur.sort],
+          input.max_per_order, input.perks || null, input.sort ?? cur.sort, cur.walk_in ? 0 : input.price_cents, fmv.cents, fmv.note],
       );
+      // Each change of price or fair value is in the log; tickets sold keep theirs.
       const { gathering_id: _g, id: _i, ...said } = input;
       emit('ticket_type', cur.id, 'update', said);
       return { type: { id: cur.id, ...said } };

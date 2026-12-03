@@ -19,7 +19,7 @@ import { ticketMoney, seatPrice, seatFmv } from './sums.js';
 
 export const GATHERING_COLS = `g.id, g.shift_id, g.type, g.mode, g.slug, g.summary, g.description, g.image_id, g.online_url,
   g.address_after_booking, g.max_guests, g.ask_needs, g.needs_keep_days, g.guests_due_at, g.published_at,
-  g.cancelled_at, g.cancel_note, g.closed_at, g.created_at,
+  g.cancelled_at, g.cancel_note, g.closed_at, g.created_at, g.slate,
   s.title, s.starts_at, s.ends_at, s.location, s.capacity, s.public, s.kind, s.place_id, s.deleted_at as shift_deleted_at`;
 
 export const gatheringOf = async (q, ws, id) => (await q.query(

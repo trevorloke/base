@@ -7,12 +7,15 @@
 //       ends, its tickets' dietary and access notes are cleared. Queued when
 //       a ticket first carries a need (forget.js queueForget); an event
 //       moved later is queued again for its new day.
+//   gathering.releaseHold { order_id }  at a paid order's hold's end, its
+//       still-held seats are let go (money.js, Part C).
 import { runAction } from '../../lib/events.js';
 import { enqueueJob } from '../../lib/jobs.js';
 import { isOn } from './switch.js';
 import { gatheringOf } from './issue.js';
 import { FORGET_JOB } from './forget.js';
 import { emailJobs } from './email.js';
+import { HOLD_JOB, releaseHoldJob } from './money.js';
 
 const DAY = 86400000;
 
@@ -41,4 +44,4 @@ const forgetNeeds = async (db, job) => {
   });
 };
 
-export const jobs = { [FORGET_JOB]: forgetNeeds, ...emailJobs };
+export const jobs = { [FORGET_JOB]: forgetNeeds, [HOLD_JOB]: releaseHoldJob, ...emailJobs };

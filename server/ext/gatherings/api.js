@@ -54,7 +54,7 @@ const outOf = (g) => ({
   id: g.id, shift_id: g.shift_id, type: g.type, mode: g.mode, slug: g.slug, summary: g.summary, description: g.description,
   online_url: g.online_url, address_after_booking: g.address_after_booking, max_guests: g.max_guests, ask_needs: g.ask_needs,
   needs_keep_days: g.needs_keep_days, guests_due_at: iso(g.guests_due_at), published_at: iso(g.published_at),
-  cancelled_at: iso(g.cancelled_at), cancel_note: g.cancel_note,
+  cancelled_at: iso(g.cancelled_at), cancel_note: g.cancel_note, slate: g.slate || null,
   title: g.title, starts_at: iso(g.starts_at), ends_at: iso(g.ends_at), location: g.location, capacity: g.capacity, public: Boolean(g.public),
 });
 

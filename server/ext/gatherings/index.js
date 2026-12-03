@@ -34,6 +34,13 @@
 //                the Events area, or the event's crew on the day
 //   email.js     the ticket email: the order's link, each place's QR, .ics
 //   words.js     the words it answers with
+//   sums.js      the money in an order (Part C): price, fair value, the
+//                contribution part — pure
+//   money.js     paid tickets (Part C, behind settings.ticketsPaid too):
+//                the website's checkout, holds, the webhook's ticket branch,
+//                refunds asked for, ticket.order.refund · .order.record
+//                (the treasurer or a manager), contributions.csv's rows;
+//                gathering.releaseHold (a hold's end)
 // Elsewhere: ext/site/forms.js (an RSVP to an event's shift is a ticket),
 // ext/site/loaders.js and calendar.js (its spots left; a house party's
 // address left off), ext/schedule/tell.js (reminders and "Tell everyone
@@ -46,12 +53,13 @@
 import { actions as eventActions } from './actions.js';
 import { switchActions } from './switch.js';
 import { doorActions } from './door.js';
+import { paidActions } from './money.js';
 
 export { sql } from './sql.js';
 export { api } from './api.js';
 export { jobs } from './jobs.js';
 export const after = ['payments', 'schedule', 'site'];
-export const actions = { ...switchActions, ...eventActions, ...doorActions };
+export const actions = { ...switchActions, ...eventActions, ...doorActions, ...paidActions };
 // Every read but the switch and the door's is the desk's (or a volunteer
 // given Events); the door decides for itself (door.js doorAccess).
 export const deskOnlyReads = [/^\/api\/gatherings$/, /^\/api\/gatherings\/(?!switch$)(?![^/]+\/(?:door|find)$).+/];

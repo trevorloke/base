@@ -46,7 +46,15 @@
 //                      the buyer's seat first; their needs when the event
 //                      asks. Kept as an RSVP (kind 'rsvp', the tag "Website:
 //                      rsvp"), and the ticket email is queued with it
-//                      (gatherings/email.js). A paid type answers 404.
+//                      (gatherings/email.js). A paid type answers 404
+//                      unless paid tickets are on (Part C): then an order
+//                      with a price is a checkout, like a gift's — the
+//                      buyer matched by email only, no tag, kept as kind
+//                      'ticket'; the declaration (TICKET_DECLARATION) is
+//                      ticked only when part of the price is a
+//                      contribution; the seats held while they pay
+//                      (gatherings/money.js orderCheckout), the ticket email
+//                      sent once the payment lands.
 //   contact            a request for the desk with what they wrote (the
 //                      intake API's rule) — never their note: a visitor's
 //                      words are not the person's own
@@ -85,6 +93,10 @@ import { isOn as eventsOn } from '../gatherings/switch.js';
 import { gatheringOf, gatheringOfShift, rsvpType, issueOrder } from '../gatherings/issue.js';
 import { queueTicketEmail } from '../gatherings/email.js';
 import { W as GW } from '../gatherings/words.js';
+import { isPaidOn as ticketsPaidOn } from '../gatherings/switch.js';
+import { orderCheckout } from '../gatherings/money.js';
+import { ticketMoney } from '../gatherings/sums.js';
+import { TICKET_DECLARATION } from '../../../shared/site/wording.js';
 
 // The Stripe line item in the page's words (ui-words stripe.*) and Stripe's
 // own locale for the language.
@@ -229,6 +241,8 @@ const ofKind = (kind, b, f, day) => {
     if (!f.first_name) throw new FormError('first_name', 'Add your first name');
     const needs = str(b, 'needs', 300, 'Your needs');
     if (needs) k.needs = needs;
+    // Paid tickets: the declaration, when part of the price is a contribution.
+    if (bool(one(b.declaration))) k.declaration = true;
   }
   if (kind === 'rsvp') {
     const id = str(b, 'shift_id', 64, 'The event');
@@ -559,11 +573,16 @@ const whoFor = (f, k) => createHash('sha256').update(JSON.stringify([
 // → { answer } done; { checkout: { actionId, checkoutId } } Stripe to be asked.
 // siteId: the other website it was sent on (null: the main site).
 const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = null, shown = null, base = null }) => {
-  // An event page's booking is kept as an RSVP (its tag, its row's kind).
-  const kind = asked === 'tickets' ? 'rsvp' : asked;
+  // An event page's free booking is kept as an RSVP (its tag, its row's
+  // kind); a paid one as a ticket, with no tag (a money form).
+  const paidTickets = asked === 'tickets' && (await tx.query(
+    'select 1 from ticket_types where workspace_id = $1 and id = any($2::uuid[]) and price_cents > 0 limit 1', [ws.id, k.lines.map((l) => l.type_id)],
+  )).rows.length > 0;
+  const kind = asked === 'tickets' ? (paidTickets ? 'ticket' : 'rsvp') : asked;
   const lang = shown?.lang || 'en';
-  const pays = kind === 'join' || kind === 'donate';
-  const key = f.client_key ? `${asked}:${f.client_key}${pays ? `:${paidFor(kind, k)}:${whoFor(f, k)}` : ''}` : null;
+  const pays = kind === 'join' || kind === 'donate' || kind === 'ticket';
+  const sig = kind === 'ticket' ? k.lines.map((l) => `${l.type_id}x${l.units}`).sort().join(',') : null;
+  const key = f.client_key ? `${asked}:${f.client_key}${pays ? `:${sig || paidFor(kind, k)}:${whoFor(f, k)}` : ''}` : null;
   if (key) {
     const prev = (await tx.query('select id, answer, checkout_id from site_actions where workspace_id = $1 and client_key = $2', [ws.id, key])).rows[0];
     if (prev) {
@@ -605,6 +624,7 @@ const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = 
   if (asked === 'tickets') {
     if (!(await eventsOn(tx, ws.id))) throw new FormError('gathering_id', 'not found', 404);
     const g = await gatheringOf(tx, ws.id, k.gathering_id);
+    const paidOn = await ticketsPaidOn(tx, ws.id);
     if (!g || !g.published_at || g.shift_deleted_at || !g.slug) throw new FormError('gathering_id', 'That event isn’t taking bookings');
     if (g.cancelled_at) throw new FormError('gathering_id', 'This event is cancelled');
     const types = (await tx.query(
@@ -615,10 +635,13 @@ const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = 
       const type = types.find((t) => t.id === l.type_id);
       if (!type || type.walk_in) throw new FormError(`qty_${l.type_id}`, 'Pick from the list');
       // Paid places wait for their own switch (Part C).
-      if (type.price_cents > 0) throw new FormError(`qty_${l.type_id}`, 'not found', 404);
+      if (type.price_cents > 0 && !paidOn) throw new FormError(`qty_${l.type_id}`, 'not found', 404);
       return { type, units: l.units };
     });
-    booking = { g, lines };
+    booking = { g, lines, money: kind === 'ticket' ? ticketMoney(lines) : null };
+    if (booking.money && booking.money.contribution > 0 && !k.declaration) {
+      throw new FormError('declaration', 'Tick the declaration: you’re a Canadian citizen or permanent resident living in BC, and the part above the tickets’ value is your own money');
+    }
   }
 
   // The person, and who sent them. Money is only ever the same email's, or
@@ -649,7 +672,7 @@ const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = 
     emit('door_request', id, 'create', { id, person_id: person.id, kind: 'volunteer', note, from: 'website' });
   }
   let order = null;
-  if (booking) {
+  if (booking && !booking.money) {
     try {
       order = await issueOrder(tx, sys, emit, { gathering: booking.g, lines: booking.lines, buyer: person.id, needs: k.needs || null, source: 'website' });
     } catch (e) {
@@ -770,6 +793,27 @@ const record = async (tx, emit, { kind: asked, ws, f, k, back, origin, siteId = 
     module_id: f.module_id, source: f.source, referrer_id: referrer, site_id: siteId,
     ...(lang !== 'en' ? { lang } : {}),
   });
+
+  if (booking?.money) {
+    // Paid tickets: the order with its seats held, and the checkout kept, in
+    // this write; Stripe is asked once it's done. Stripe sends them back to
+    // the event's thanks page (never with the order's code).
+    const eventPage = `${base}/events/${booking.g.slug}`;
+    let made;
+    try {
+      made = await orderCheckout(tx, sys, emit, {
+        g: booking.g, lines: booking.lines, personId: person.id, needs: k.needs || null,
+        declaration: booking.money.contribution > 0 ? (shown ? { text: TICKET_DECLARATION, lang: 'en' } : TICKET_DECLARATION) : null,
+        email: f.email, successUrl: `${eventPage}/thanks?s={CHECKOUT_SESSION_ID}`, cancelUrl: `${eventPage}?cancelled=tickets`,
+        base, siteActionId: id, locale: shown ? (LANG_BY_CODE[lang]?.stripe || 'auto') : 'auto',
+      });
+    } catch (e) {
+      if ((e.status === 409 || e.status === 400) && !e.field) throw new FormError(refusedField(e.message, booking.lines), guestWords(e.message));
+      throw e;
+    }
+    await tx.query('update site_actions set checkout_id = $3 where id = $1 and workspace_id = $2', [id, ws.id, made.checkoutId]);
+    return { checkout: { actionId: id, checkoutId: made.checkoutId } };
+  }
 
   if (pays) {
     // The checkout, kept with this write; Stripe is asked once it's done.

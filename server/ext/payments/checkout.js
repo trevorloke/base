@@ -27,7 +27,16 @@
 //     (base-checkout-<id>-<try>). One checkout per form sent, however many
 //     tries. null: nothing to ask again.
 //
-//   opts: { personId, kind: 'donation' | 'membership', amountCents,
+//   A paid event ticket (ext/gatherings money.js orderCheckout, EVENTS spec
+//   4.5): kind 'ticket' — only while paid tickets are on for the campaign
+//   (404 otherwise) — with lineItems (one per priced kind of ticket), the
+//   order's contributionCents (the part above fair market value; the
+//   declaration and the limit are about that part only, and neither is asked
+//   when it is 0), gatheringId and orderId. Card only, no promotion codes;
+//   answers { id, mode, expiresAt } (when Stripe's page expires, seconds),
+//   so the order's seats are held a little longer than that.
+//
+//   opts: { personId, kind: 'donation' | 'membership' | 'ticket', amountCents,
 //     cadence: 'once' | 'monthly', slate, declaration, successUrl, cancelUrl,
 //     metadata, email,
 //     term: 1 | 4, birthDate: 'YYYY-MM-DD', citizenship: 'citizen' | 'pr' }   // membership
@@ -57,7 +66,7 @@
 import { newId, runAction } from '../../lib/events.js';
 import { capFor } from '../../lib/cap.js';
 import { SLATE_CODES, DEFAULT_SLATE, slateLabel } from '@base-win/shared/canvass';
-import { DONATE_DECLARATION, JOIN_DECLARATION } from '../../../shared/site/wording.js';
+import { DONATE_DECLARATION, JOIN_DECLARATION, TICKET_DECLARATION } from '../../../shared/site/wording.js';
 import { stripeRequest, stripeMode, paymentsReady, StripeError } from './stripe.js';
 import { roomFor, fits, campaignNow, monthlyMax, money } from './limits.js';
 import { preset, brandHas } from '../../lib/preset.js';
@@ -111,7 +120,7 @@ export const workspaceOf = async (q, ctx) => {
 // The declaration as it was made: the words ticked (the form may send its
 // own), when, and that it came from the website.
 const declarationOf = (d, kind) => {
-  const ours = kind === 'membership' ? JOIN_DECLARATION : DONATE_DECLARATION;
+  const ours = kind === 'membership' ? JOIN_DECLARATION : kind === 'ticket' ? TICKET_DECLARATION : DONATE_DECLARATION;
   if (d === true || d === 'true' || d === 'on' || d === '1') return { text: ours };
   if (typeof d === 'string' && d.trim().length >= 10) return { text: d.trim().slice(0, 1000) };
   if (d && typeof d === 'object' && d.agreed !== false) {
@@ -140,7 +149,8 @@ const metadataOf = (m) => {
 // again under the same key, Stripe must be sent exactly the same.
 // itemName / locale: a website page in another language names the item in
 // its words and opens Stripe's page in that language when Stripe has it.
-const requestFor = ({ id, ws, kind, cadence, amountCents, term, email, successUrl, cancelUrl, itemName = null, locale = 'auto' }) => {
+const requestFor = ({ id, ws, kind, cadence, amountCents, term, email, successUrl, cancelUrl, itemName = null, locale = 'auto', lineItems = null, orderId = null }) => {
+  if (kind === 'ticket') return ticketRequest({ id, ws, email, successUrl, cancelUrl, locale, lineItems, orderId });
   const monthly = cadence === 'monthly';
   const name = typeof itemName === 'string' && itemName.trim() ? itemName.trim().slice(0, 250) : kind === 'membership'
     ? `${ws.name} membership (${term} year${term > 1 ? 's' : ''})`
@@ -170,17 +180,51 @@ const requestFor = ({ id, ws, kind, cadence, amountCents, term, email, successUr
   };
 };
 
+// A ticket order's request: one line item per priced kind of ticket, card
+// only (a bank payment that clears days later would outlive the hold), no
+// promotion codes (a discount would change the contribution), and our ids
+// on the session and its payment intent.
+const ticketRequest = ({ id, ws, email, successUrl, cancelUrl, locale, lineItems, orderId }) => {
+  const meta = { base_checkout: id, base_workspace: ws.id, base_kind: 'ticket', base_order: orderId };
+  const description = `Event tickets — ${ws.name}`.slice(0, 250);
+  return {
+    mode: 'payment',
+    client_reference_id: id,
+    success_url: successUrl,
+    cancel_url: cancelUrl,
+    locale: /^(auto|[a-z]{2}(-[A-Z]{2})?)$/.test(locale) ? locale : 'auto',
+    expires_at: nowS() + CHECKOUT_MINUTES * 60,
+    payment_method_types: ['card'],
+    allow_promotion_codes: false,
+    line_items: lineItems.map((li) => ({
+      quantity: li.quantity,
+      price_data: { currency: 'cad', unit_amount: li.unit_cents, product_data: { name: String(li.name || 'Ticket').slice(0, 250) } },
+    })),
+    metadata: meta,
+    ...(EMAIL.test(email) ? { customer_email: email } : {}),
+    submit_type: 'pay',
+    payment_intent_data: { metadata: meta, description },
+  };
+};
+
+// Paid tickets on for this campaign (ext/gatherings switch.js), read lazily:
+// gatherings loads after payments.
+const ticketsOn = async (tx, wsId) => (await import('../gatherings/switch.js')).isPaidOn(tx, wsId);
+
 export const prepareCheckout = async (tx, ctx, opts = {}, emit = null) => {
   // Membership dues only where there is a membership: for any other
   // campaign there is no such checkout to ask for.
   if (opts.kind === 'membership' && !brandHas('membership')) throw payError(404, 'not found');
+  // Event tickets only while paid tickets are on (their second switch).
+  if (opts.kind === 'ticket' && !(await ticketsOn(tx, wsIdOf(ctx)))) throw payError(404, 'not found');
   if (!paymentsReady()) throw payError(503, 'Online payments aren’t set up yet.');
   const say = sayOf(ctx, emit);
   const ws = await workspaceOf(tx, ctx);
 
   // ── What is asked for ──
-  const kind = opts.kind === 'membership' ? 'membership' : opts.kind === 'donation' || opts.kind == null ? 'donation' : null;
+  const kind = opts.kind === 'membership' ? 'membership' : opts.kind === 'ticket' ? 'ticket' : opts.kind === 'donation' || opts.kind == null ? 'donation' : null;
   if (!kind) throw payError(400, 'kind: donation or membership');
+  if (kind === 'ticket') return prepareTicket(tx, ctx, ws, opts, say);
   const cadence = opts.cadence == null || opts.cadence === 'once' || opts.cadence === 'one-time' ? 'once' : opts.cadence === 'monthly' ? 'monthly' : null;
   if (!cadence) throw payError(400, 'Choose once or monthly.', 'cadence');
   if (kind === 'membership' && cadence !== 'once') throw payError(400, 'Membership dues are paid once.', 'cadence');
@@ -269,11 +313,72 @@ export const prepareCheckout = async (tx, ctx, opts = {}, emit = null) => {
   return { id, mode };
 };
 
+// A ticket order's checkout (EVENTS spec 4.5): the declaration and the
+// limit are about the contribution part only, and neither is asked when
+// there is none. A visitor is refused only what no one may give (as a gift's
+// visitor); the desk, what this person may still give.
+const prepareTicket = async (tx, ctx, ws, opts, say) => {
+  const items = Array.isArray(opts.lineItems) ? opts.lineItems.filter((li) => Number(li.unit_cents) > 0 && Number(li.quantity) > 0) : [];
+  if (!items.length || items.length > 20) throw payError(400, 'Pick how many', 'qty');
+  for (const li of items) {
+    if (!Number.isInteger(Number(li.unit_cents)) || Number(li.unit_cents) < MIN_CENTS || !Number.isInteger(Number(li.quantity))) throw payError(400, 'Pick how many', 'qty');
+  }
+  const amountCents = items.reduce((n, li) => n + Number(li.unit_cents) * Number(li.quantity), 0);
+  if (amountCents < MIN_CENTS) throw payError(400, `The smallest amount we can take online is ${money(MIN_CENTS)}.`, 'qty');
+  if (amountCents > MAX_CENTS) throw payError(400, 'That amount is too large.', 'qty');
+  const contributionCents = Number(opts.contributionCents) || 0;
+  if (!Number.isInteger(contributionCents) || contributionCents < 0 || contributionCents > amountCents) throw payError(400, 'contributionCents: 0 to the total');
+  const slate = opts.slate == null || opts.slate === '' ? DEFAULT_SLATE : String(opts.slate);
+  if (!SLATE_CODES.includes(slate)) throw payError(400, 'Choose who the gift is for.', 'slate');
+  let declaration = { none: 'no contribution part' };
+  if (contributionCents > 0) {
+    declaration = declarationOf(opts.declaration, 'ticket');
+    if (!declaration) throw payError(400, 'Please confirm you can give: tick the declaration.', 'declaration');
+  }
+  if (!absolute(opts.successUrl) || !absolute(opts.cancelUrl)) throw payError(400, 'successUrl and cancelUrl: full https addresses');
+  const person = opts.personId
+    ? (await tx.query('select id from persons where id = $1 and workspace_id = $2 and deleted_at is null', [opts.personId, ws.id])).rows[0]
+    : null;
+  if (!person) throw payError(400, 'person not found — record them first', 'person');
+  if (contributionCents > 0) {
+    const { year } = campaignNow(ws);
+    if (ctx?.user) {
+      const fit = fits(await roomFor(tx, ws, person.id, slate), { cadence: 'once', amountCents: contributionCents });
+      if (!fit.ok) throw payError(400, fit.message, 'qty');
+    } else {
+      const rule = await capFor(tx, ws.jurisdiction, year, ws.settings || {});
+      const capCents = rule ? Number(rule.capCents) : null;
+      if (capCents != null && contributionCents > capCents) {
+        throw payError(400, `That’s more than this year’s ${money(capCents)} limit for contributions to the ${slateLabel(slate).toLowerCase()} slate. Try a smaller amount.`, 'qty');
+      }
+    }
+  }
+  const id = newId();
+  const mode = stripeMode();
+  const metadata = metadataOf(opts.metadata);
+  const email = String(opts.email || '').trim().toLowerCase();
+  const made = { ...declaration, at: new Date().toISOString(), source: opts.source === 'desk' ? 'desk' : 'website' };
+  const request = requestFor({ id, ws, kind: 'ticket', email, successUrl: opts.successUrl, cancelUrl: opts.cancelUrl, locale: opts.locale, lineItems: items, orderId: opts.orderId || null });
+  const fmvCents = amountCents - contributionCents;
+  await tx.query(
+    `insert into stripe_checkouts (id, workspace_id, person_id, kind, cadence, amount_cents, slate, declaration, metadata, mode, request,
+                                   gathering_id, order_id, contribution_cents, fmv_cents, line_items)
+     values ($1, $2, $3, 'ticket', 'once', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+    [id, ws.id, person.id, amountCents, slate, JSON.stringify(made), JSON.stringify(metadata), mode, JSON.stringify(request),
+     opts.gatheringId || null, opts.orderId || null, contributionCents, fmvCents, JSON.stringify(items)],
+  );
+  say?.('payment_checkout', id, 'create', {
+    person_id: person.id, kind: 'ticket', cadence: 'once', amount_cents: amountCents, contribution_cents: contributionCents, fmv_cents: fmvCents,
+    slate, mode, gathering_id: opts.gatheringId || null, order_id: opts.orderId || null, declaration: made,
+  });
+  return { id, mode, expiresAt: Number(request.expires_at) };
+};
+
 export const retryCheckout = async (tx, ctx, id, emit = null) => {
   const say = sayOf(ctx, emit);
   const wsId = wsIdOf(ctx);
   const co = (await tx.query(
-    'select id, status, session_id, request, tries from stripe_checkouts where id = $1 and workspace_id = $2 for update', [id, wsId],
+    'select id, kind, order_id, status, session_id, request, tries from stripe_checkouts where id = $1 and workspace_id = $2 for update', [id, wsId],
   )).rows[0];
   const request = co ? parseJson(co.request, null) : null;
   if (!request) return null;
@@ -287,6 +392,12 @@ export const retryCheckout = async (tx, ctx, id, emit = null) => {
   if (!['open', 'failed', 'expired'].includes(co.status)) return null;
   const tries = Number(co.tries || 0) + 1;
   const next = { ...request, expires_at: nowS() + CHECKOUT_MINUTES * 60 };
+  // A ticket order's seats are held again for the new page, in this same
+  // write — or, gone meanwhile, "Those tickets are sold out" (money.js).
+  if (co.kind === 'ticket' && co.order_id) {
+    const { rehold } = await import('../gatherings/money.js');
+    await rehold(tx, { workspaceId: wsId }, say, co.order_id, next.expires_at);
+  }
   await tx.query(
     `update stripe_checkouts set request = $3, tries = $4, status = 'open', updated_at = now() where id = $1 and workspace_id = $2`,
     [id, wsId, JSON.stringify(next), tries],
