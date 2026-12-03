@@ -1,0 +1,55 @@
+// Events and tickets (EVENTS spec): a campaign runs its galas, town halls,
+// house parties and the like in base.win — an event page for a shift,
+// free RSVPs as tickets, room kept, guests renamed or cancelled, the event
+// called off with everyone told. Paid tickets, the door and the public
+// pages are later parts.
+//
+// Off for every campaign until a manager turns it on (settings.gatherings,
+// as ext/deletepeople's switch). While off, every route and action below
+// answers 404, even for a manager — except GET /gatherings/switch — the
+// website's RSVP books shifts as it always has, and no job writes anything.
+//
+//   sql.js       gatherings, ticket_types, ticket_orders, tickets; and
+//                shifts.gathering_id, shift_notices.ticket_id
+//   switch.js    workspace.gatherings { on } (managers; support only off)
+//   actions.js   gathering.create · .edit · .publish · .cancel (managers) ·
+//                .remove (managers) · .crew; ticket.type.save · .type.stop ·
+//                .order.free · .attendee.set · .cancel · .order.cancel ·
+//                .tellAll — the desk, or anyone given the Events area
+//   issue.js     an event as read, and the one way tickets are made
+//   capacity.js  seats held, and whether more can be sold
+//   codes.js     order, ticket and short codes (hashes only are stored)
+//   guards.js    shift.delete / shift.update / series guards for an event's shift
+//   bookings.js  the shift's own bookings on an event's shift are places
+//                (assign, "Count me in", back on; dropping out frees one),
+//                and what changed while the switch was off is caught up
+//   forget.js    when needs are cleared, queued with the first need
+//   api.js       GET /gatherings/switch · /gatherings · /gatherings/shift/:id ·
+//                /gatherings/:id · /:id/attendees · /:id/attendees.csv
+//   jobs.js      gathering.forgetNeeds (needs cleared after the event)
+//   words.js     the words it answers with
+// Elsewhere: ext/site/forms.js (an RSVP to an event's shift is a ticket),
+// ext/site/loaders.js and calendar.js (its spots left; a house party's
+// address left off), ext/schedule/tell.js (reminders and "Tell everyone
+// with a ticket", email only, nothing while off), server/actions/field.js
+// (the guards and bookings), lib/perms.js (the Events area, shown only while
+// on), ext/admin/api.js, ext/deletepeople/registry.js and erase.js.
+//
+// It loads after payments, schedule and site (`after`, honoured by
+// server/ext.js): its SQL adds columns to their tables.
+import { actions as eventActions } from './actions.js';
+import { switchActions } from './switch.js';
+
+export { sql } from './sql.js';
+export { api } from './api.js';
+export { jobs } from './jobs.js';
+export const after = ['payments', 'schedule', 'site'];
+export const actions = { ...switchActions, ...eventActions };
+// Every read but the switch is the desk's (or a volunteer given Events).
+export const deskOnlyReads = [/^\/api\/gatherings$/, /^\/api\/gatherings\/(?!switch$).+/];
+// In the full export: every table, less the codes and the needs (4.15).
+export const exportTables = [
+  'gatherings', 'ticket_types',
+  { table: 'ticket_orders', omit: ['code_hash'] },
+  { table: 'tickets', omit: ['code_hash', 'short_code', 'needs'] },
+];

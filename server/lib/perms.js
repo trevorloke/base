@@ -29,13 +29,22 @@ export const AREAS = [
   // The website in other languages (TR): read the Languages screen, suggest
   // and check sentences, keep names. Whoever has Website has it too.
   { key: 'site_words', label: 'Website translations', what: 'checking and correcting the website in ਪੰਜਾਬੀ and 中文' },
+  // Events and tickets (ext/gatherings): shown (Admin → Permissions, /auth/me)
+  // only once a manager turns them on — areaShown below.
+  { key: 'events', label: 'Events', what: 'event pages, tickets, check-in' },
 ];
+// An area behind a campaign's switch is nowhere while the switch is off
+// (settings.gatherings: ext/gatherings/switch.js onIn, read here as is).
+const gatheringsOn = (settings) => {
+  try { return (typeof settings === 'string' ? JSON.parse(settings) : settings)?.gatherings === true; } catch { return false; }
+};
+export const areaShown = (key, settings) => key !== 'events' || gatheringsOn(settings);
 export const AREA_KEYS = AREAS.map((a) => a.key);
 // What each role has with nothing granted or denied — the app's tabs.
 export const BASE = {
   manager: AREA_KEYS,
-  treasurer: ['people', 'map', 'shifts', 'money', 'signs', 'outreach', 'data', 'learn', 'media'],
-  staff: ['people', 'map', 'shifts', 'money', 'signs', 'outreach', 'data', 'learn', 'media'],
+  treasurer: ['people', 'map', 'shifts', 'money', 'signs', 'outreach', 'data', 'learn', 'media', 'events'],
+  staff: ['people', 'map', 'shifts', 'money', 'signs', 'outreach', 'data', 'learn', 'media', 'events'],
   volunteer: [],
   // A candidate is a volunteer with a candidate seat (ext/candidates): their
   // own row under Permissions, read through permsOf's 'candidate' key. Their
@@ -65,6 +74,7 @@ const ACTION_AREA = {
   share: 'outreach', // share kits (ext/socials/share.js)
   media: 'media', // press releases and their contacts (ext/media)
   letter: 'media', // the desk's side of letters and op-eds (ext/letters); a writer's own myletter.* is no area's
+  gathering: 'events', ticket: 'events', // events and tickets (ext/gatherings)
 };
 // field.values.set is a person's record; field.ping ("I'm here", from the
 // map) is nobody's area — anyone who canvasses may say where they are; nor
@@ -118,6 +128,10 @@ const PATH_AREA = [
   [/^\/api\/site\/languages(\/|$)/, 'site_words'],
   [/^\/api\/site(\/|$)/, 'site'],
   [/^\/api\/media(\/|$)/, 'media'],
+  // Events (ext/gatherings); the switch's state is no area's (its handler
+  // answers any desk member).
+  [/^\/api\/gatherings\/switch$/, null],
+  [/^\/api\/gatherings(\/|$)/, 'events'],
 ];
 export const areaOfPath = (path) => PATH_AREA.find(([re]) => re.test(path))?.[1] || null;
 
@@ -158,6 +172,7 @@ export const mayRun = (ctx, name, action) => {
   return d === true;
 };
 export const areasFor = (ctx) => AREA_KEYS.filter((k) => {
+  if (!areaShown(k, ctx.workspace?.settings)) return false;
   const d = decideArea(ctx.perms, k);
   return d === null ? (BASE[ctx.role] || []).includes(k) : d;
 });

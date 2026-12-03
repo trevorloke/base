@@ -114,9 +114,17 @@ BC campaign will need in 2030.
 - **Every language Surrey speaks.** Per-language versions of pages, scripts
   and messages with a named reviewer; walk and call lists matched to
   volunteers' languages.
-- **Events and attendance.** Supporter-hosted events, QR check-in, calendar
-  invites with the reminders (the reminder the evening before a shift goes
-  out today), attendance feeding ladders.
+- **Events and attendance.** Started, off until a manager turns it on.
+  Event pages are coming; free RSVPs and the guest list for now: an event
+  shift (gala, fundraiser, town hall, rally, house party and more) takes
+  RSVPs from the website with guests and needs, tables, the room counted
+  once, the guest list and its download, a reminder the evening before, and
+  calling it off with everyone told. Next, in order: the event's own page on
+  the website, a confirmation email, check-in at the door (offline too) and
+  a tile on the base.win front page; then paid tickets, built off until the
+  financial agent signs off (as the shop); then supporter-hosted events, QR
+  scanning, and attendance feeding ladders. Only then does a gala run end to
+  end in base.win.
 - **Between elections.** Write-to-council letters and batched petition
   deliveries; election cycles (2026 ratings carried into 2030 filters).
 - **Supporter portal.** My actions, my referrals, renew my membership.
@@ -134,5 +142,6 @@ BC campaign will need in 2030.
 - Points, badges and public leaderboards (simple team progress only).
 - A social-media listening and posting suite (Starsign is a separate product).
 - A shop (merchandise above market value can count as a contribution under
-  LECFA; off until the financial agent signs off), ticketed events,
-  federated parent/child networks.
+  LECFA; off until the financial agent signs off), federated parent/child
+  networks. (Events moved to Next: free RSVPs are started, paid tickets
+  wait for the financial agent.)

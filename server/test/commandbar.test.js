@@ -25,6 +25,17 @@ test('a manager is offered every job and the settings', () => {
   assert.equal(screens.filter((s) => s.to === '/people').length, 1, 'a tab is offered once');
 });
 
+test('New event: only once a manager has turned events on, and only for someone with the Events area', () => {
+  const offered = (me) => labels(commandsFor(me, NAV).actions).includes('New event');
+  const on = { workspace: { settings: { gatherings: true } } };
+  assert.equal(offered({ role: 'manager', areas: [], org: ORG }), false, 'off by default');
+  assert.equal(offered({ role: 'manager', areas: [], org: ORG, ...on }), true);
+  assert.equal(offered({ role: 'staff', areas: ['people', 'events'], ...on }), true);
+  assert.equal(offered({ role: 'staff', areas: ['people'], ...on }), false, 'denied Events');
+  assert.equal(offered({ role: 'volunteer', areas: ['events'], ...on }), false, 'the desk’s');
+  assert.equal(commandsFor({ role: 'manager', areas: [], org: ORG, ...on }, NAV).actions.find((a) => a.label === 'New event').to, '/gatherings?new=1');
+});
+
 test('Link Google account: only while Google sign-in is on and theirs isn’t linked', () => {
   const offered = (google) => labels(commandsFor({ role: 'volunteer', areas: [], google }, []).actions).includes('Link Google account');
   assert.equal(offered(undefined), false, 'an old server says nothing');

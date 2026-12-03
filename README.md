@@ -906,7 +906,31 @@ than a week after they came off is refused. Contacts are door, phone, text or
 |---|---|---|
 | **Ecanvasser** | map canvass, door cards, household grouping, ratings, no-answer outcomes, signs at the door, place-on-map, call/text lists, turf cutting & assignment, walk lists, survey builder (door and calls), custom person fields, offline field mode, offline desk (each sign-in's last copy of every screen, money and donor lists in the tab only; ratings, notes and tags queued; one outbox across tabs) | — |
 | **Action Builder** | assessments (= the rating scale, its words and Voting-for list edited per campaign), tags, roles, relational notes, relationship graph (My people, Knows with a nudge, Most connected, brought in by), event-logged every touch | — |
-| **Action Network** | newsletter list + unsubscribe, press list + releases, email blasts and texts to lists, ladders of engagement, A/B subject lines with open/click tracking; the website's own forms, RSVPs (to a public shift) and online donations | events to RSVP to apart from shifts |
+| **Action Network** | newsletter list + unsubscribe, press list + releases, email blasts and texts to lists, ladders of engagement, A/B subject lines with open/click tracking; the website's own forms, RSVPs (to a public shift, or to an event with guests) and online donations | an event's own page on the website, a confirmation email, check-in at the door, paid tickets (coming) |
+
+## Events
+
+Started, and off until a manager turns it on (Team → Settings → Events).
+For now: free RSVPs and the guest list. Event pages of their own on the
+website, a confirmation email, check-in at the door and paid tickets are
+coming; until they are here, a gala can't be run end to end in base.win.
+
+What is here (`server/ext/gatherings`): an event — a gala, a fundraiser, a
+town hall, a house party — is an event shift with event settings; its time,
+place and room stay on the shift. Turning a shift into an event makes each
+booking an RSVP, and from then on every booking on it is one: the website's
+RSVP form (with any guests and their dietary or access needs, when the event
+asks), the desk's assign and a volunteer's "Count me in". The room is
+counted once, from the places booked, and dropping out frees the place. The
+desk's Events tab lists them; an event sets what people book (free only; a
+table is one booking of several places, and "how many" counts tables), adds
+a guest by name or from People, renames or cancels a place, downloads the
+guest list (email and phone only with the Data area), tells everyone going,
+and cancels the event (a manager's: everyone going is told). It is listed
+with the website's other events; a house party's address is left off the
+website and its calendars. Guests get the evening-before email once each.
+Dietary and access needs are cleared a set number of days after the event.
+Paid tickets are a later part, off until the financial agent signs off.
 
 ## Calendars
 

@@ -181,7 +181,7 @@ const SEND_SITES = {
   'server/ext/receipts/core.js': 2,
   'server/ext/receipts/engine.js': 1,
   'server/ext/receipts/public.js': 1,
-  'server/ext/schedule/tell.js': 2,
+  'server/ext/schedule/tell.js': 3, // the week's notice and reminders, an event's (ext/gatherings)
   'server/ext/site/calendar.js': 1,
   'server/ext/site/public.js': 4,
   'server/ext/site/render/index.js': 1,

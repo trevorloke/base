@@ -1,0 +1,32 @@
+// The words events and tickets answer with, in one place, in the product's
+// voice: short, plain, sentence case. Server refusals are English, as every
+// other server refusal is; the app shows them as they come.
+export const W = {
+  notFound: 'not found',
+  managerTurnsOn: 'A manager turns this on',
+  managersOnly: 'Only a manager can change this',
+  full: 'That event is full — pick another',
+  soldOut: 'Those tickets are sold out',
+  notYet: 'Tickets aren’t on sale yet',
+  salesOver: 'Ticket sales have ended',
+  over: 'That event is over',
+  cancelled: 'This event is cancelled',
+  paidNotOn: 'Paid tickets aren’t on yet',
+  smallest: 'The smallest amount we can take online is $1.00.',
+  cancelFirst: 'Cancel the event first',
+  moreHaveTickets: 'More people have tickets than that',
+  onlyEventShift: 'Only an event shift can have an event page',
+  alreadyPage: 'That shift already has an event page',
+  slugTaken: 'Another event uses that address',
+  slugShape: 'An address is 3 to 60 letters, numbers and dashes',
+  slugReserved: 'That address is taken — pick another',
+  maxPerOrder: (n) => `At most ${n} at a time`,
+  typeStopped: 'Those tickets are stopped',
+  nobodyToTell: 'Nobody has a ticket yet',
+  addAsGuest: 'Add them as a guest on the event page',
+  stillGoing: 'The last message is still going out — give it a minute',
+  walkInType: 'Walk-in',
+  rsvpType: 'RSVP',
+  generalType: 'General',
+  guestOf: (buyer) => `Guest of ${buyer || 'a guest'}`,
+};

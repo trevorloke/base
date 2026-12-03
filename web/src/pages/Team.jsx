@@ -19,6 +19,7 @@ import './candidates.css';
 import './reset.css';
 import '../components/operator.css';
 import { DeletePeopleSwitch } from '../components/DeletePeople.jsx';
+import EventsSwitch from '../components/EventsSwitch.jsx';
 import { OPS_INVITE } from './Enter.jsx';
 
 const ROLES = [
@@ -631,6 +632,7 @@ export default function Team({ embedded = false }) {
       <TwoStepRequirement data={twoStep.data} online={online} onChanged={twoStepChanged} />
       <OperatorSwitch me={me} online={online} />
       <DeletePeopleSwitch me={me} />
+      <EventsSwitch me={me} />
       <RolesHelp />
     </div>
   );

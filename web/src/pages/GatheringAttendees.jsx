@@ -1,0 +1,157 @@
+// One event's guests (/gatherings/:id/attendees): each place booked, by the
+// name the door will show — the guest's as typed, the person on file's, or
+// "Guest of <whoever booked>" — with what was booked, its status, and needs
+// when the event asks for them. Add a guest (someone on file, or a name
+// typed in, never made into a person), rename a place (it no longer names
+// a person on file; "Back to <buyer>" puts it back), cancel one, and
+// download the list (email and phone only for someone with the Data area).
+// Words: shared/i18n/en/events.js.
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { action, apiGet } from '../api.js';
+import { PersonPicker } from '../components/PersonPicker.jsx';
+import { NoSignal, noSignal } from '../components/NoSignal.jsx';
+import { stampText } from '../components/shiftTime.js';
+import { areasOf } from '../Shell.jsx';
+import { at } from '../base.js';
+import { sourceWord, statusWord, t } from '../events-words.js';
+
+const saidOf = (e) => e?.message || '';
+
+function AddGuest({ g, types, onDone }) {
+  const open = types.filter((y) => !y.walk_in && !y.stopped_at);
+  const [person, setPerson] = useState(null);
+  const [f, setF] = useState({ name: '', email: '', needs: '', units: '1', type_id: open[0]?.id || '' });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [said, setSaid] = useState(null);
+  const set = (k) => (e) => setF((v) => ({ ...v, [k]: e.target.value }));
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true); setError(null); setSaid(null);
+    try {
+      await action('ticket.order.free', {
+        gathering_id: g.id, type_id: f.type_id || null, units: Math.max(1, Number(f.units) || 1),
+        ...(person ? { person_id: person.id } : { name: f.name.trim() || null, email: f.email.trim() || null }),
+        needs: f.needs.trim() || null,
+        client_key: `desk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      });
+      setPerson(null); setF((v) => ({ ...v, name: '', email: '', needs: '', units: '1' }));
+      setSaid(t('events.guests.added'));
+      await onDone();
+    } catch (err) { setError(saidOf(err)); } finally { setBusy(false); }
+  };
+  if (g.cancelled_at || !open.length) return null;
+  return (
+    <form className="ev-card" onSubmit={save} aria-labelledby="ev-add-h" data-testid="event-add-guest">
+      <h2 id="ev-add-h">{t('events.guests.add')}</h2>
+      <div className="field">
+        <label htmlFor="ev-add-p">{t('events.guests.addPerson')}</label>
+        {person ? (
+          <p className="ev-inline"><strong>{person.name}</strong><button type="button" className="btn btn-quiet ops-tap" onClick={() => setPerson(null)}>{t('events.guests.no')}</button></p>
+        ) : <PersonPicker id="ev-add-p" onPick={setPerson} allowCreate={false} />}
+      </div>
+      {!person && (
+        <div className="ev-two">
+          <div className="field"><label htmlFor="ev-add-n">{t('events.guests.addName')}</label><input id="ev-add-n" className="input" value={f.name} maxLength={200} onChange={set('name')} /></div>
+          <div className="field">
+            <label htmlFor="ev-add-e">{t('events.guests.addEmail')}</label>
+            <input id="ev-add-e" className="input" type="email" value={f.email} maxLength={320} onChange={set('email')} aria-describedby="ev-add-e-h" />
+            <p id="ev-add-e-h" className="muted ev-hint">{t('events.guests.addEmailHint')}</p>
+          </div>
+        </div>
+      )}
+      <div className="ev-two">
+        {open.length > 1 && (
+          <div className="field">
+            <label htmlFor="ev-add-t">{t('events.guests.colType')}</label>
+            <select id="ev-add-t" className="input" value={f.type_id} onChange={set('type_id')}>{open.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</select>
+          </div>
+        )}
+        <div className="field"><label htmlFor="ev-add-u">{t('events.guests.addPlaces')}</label><input id="ev-add-u" className="input" type="number" min="1" max="100" inputMode="numeric" value={f.units} onChange={set('units')} /></div>
+      </div>
+      {g.ask_needs && <div className="field"><label htmlFor="ev-add-x">{t('events.guests.addNeeds')}</label><input id="ev-add-x" className="input" value={f.needs} maxLength={300} onChange={set('needs')} /></div>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {said && <p className="ops-done" role="status">{said}</p>}
+      <div className="ops-actions"><button type="submit" className="btn ops-tap ops-solid" disabled={busy || (!person && !f.name.trim())}>{t('events.guests.addSave')}</button></div>
+    </form>
+  );
+}
+
+function Place({ a, g, tz, onDone }) {
+  const [mode, setMode] = useState(null); // 'rename' | 'cancel'
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const run = async (fn) => {
+    setBusy(true); setError(null);
+    try { await fn(); setMode(null); setName(''); await onDone(); } catch (err) { setError(saidOf(err)); } finally { setBusy(false); }
+  };
+  const live = a.status === 'issued' || a.status === 'held';
+  // A booking with no buyer is named by its first named seat (the server's
+  // buyer); with none at all, "Guest of a guest" — never an empty name.
+  const shown = a.guest ? (a.buyer ? t('events.guests.guestOf', { name: a.buyer }) : t('events.guests.guestOfGuest')) : a.name;
+  return (
+    <li className="ev-guest" data-testid="event-guest">
+      <div className="ev-guest__line">
+        <span className="ev-guest__name">{a.person_id ? <Link to={`/people/${a.person_id}`}>{shown}</Link> : shown}</span>
+        <span className="muted">{a.type}</span>
+        <span className={`chip${a.status === 'cancelled' ? ' ev-chip--off' : ''}`}>{statusWord(a.status)}</span>
+        {a.checked_in_at && <span className="muted">{stampText(a.checked_in_at, tz)}</span>}
+        {sourceWord(a.source) && <span className="muted">{sourceWord(a.source)}</span>}
+      </div>
+      {g.ask_needs && a.needs && <p className="ev-guest__needs">{t('events.guests.colNeeds')}: {a.needs}</p>}
+      {live && !g.cancelled_at && !mode && (
+        <div className="ops-actions">
+          <button type="button" className="btn btn-quiet ops-tap" onClick={() => setMode('rename')}>{t('events.guests.rename')}</button>
+          {!a.is_buyer && a.buyer_id && <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => run(() => action('ticket.attendee.set', { ticket_id: a.id, buyer: true }))}>{t('events.guests.backToBuyer', { name: a.buyer || '' })}</button>}
+          <button type="button" className="btn btn-quiet ops-tap" onClick={() => setMode('cancel')}>{t('events.guests.cancel')}</button>
+        </div>
+      )}
+      {mode === 'rename' && (
+        <form className="ev-inline" onSubmit={(e) => { e.preventDefault(); if (name.trim()) run(() => action('ticket.attendee.set', { ticket_id: a.id, name: name.trim() })); }}>
+          <label className="ev-sr" htmlFor={`ev-rn-${a.id}`}>{t('events.guests.renameTo')}</label>
+          <input id={`ev-rn-${a.id}`} className="input" value={name} maxLength={200} autoFocus placeholder={t('events.guests.renameTo')} onChange={(e) => setName(e.target.value)} />
+          <button type="submit" className="btn ops-tap" disabled={busy || !name.trim()}>{t('events.guests.renameSave')}</button>
+          <button type="button" className="btn btn-quiet ops-tap" onClick={() => setMode(null)}>{t('events.guests.no')}</button>
+        </form>
+      )}
+      {mode === 'cancel' && (
+        <div className="ops-confirm" role="group" aria-label={t('events.guests.cancelAsk')}>
+          <span>{t('events.guests.cancelAsk')}</span>
+          <button type="button" className="btn ops-tap ops-danger" disabled={busy} onClick={() => run(() => action('ticket.cancel', { ticket_id: a.id }))}>{t('events.guests.yes')}</button>
+          <button type="button" className="btn btn-quiet ops-tap" onClick={() => setMode(null)}>{t('events.guests.no')}</button>
+        </div>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+    </li>
+  );
+}
+
+export default function GatheringAttendees({ g, types, me, tz, onDone }) {
+  const list = useQuery({ queryKey: ['gatherings', g.id, 'attendees'], queryFn: () => apiGet(`/gatherings/${g.id}/attendees`), retry: false });
+  const done = async () => { await Promise.all([list.refetch(), onDone()]); };
+  const rows = list.data?.attendees ?? [];
+  const mayContacts = me?.role === 'manager' || areasOf(me).includes('data');
+  const csv = at(`/api/gatherings/${g.id}/attendees.csv`);
+  return (
+    <>
+      <AddGuest g={g} types={types} onDone={done} />
+      <section className="ev-card" aria-labelledby="ev-guests-h">
+        <h2 id="ev-guests-h">{t('events.one.tabGuests')}</h2>
+        {noSignal(list) ? <NoSignal />
+          : list.isPending ? <p className="ops-meta" role="status">{t('events.list.loading')}</p>
+            : rows.length === 0 ? <p className="ops-empty">{t('events.guests.none')}</p>
+              : <ul className="ev-guests">{rows.map((a) => <Place key={a.id} a={a} g={g} tz={tz} onDone={done} />)}</ul>}
+        {rows.length > 0 && (
+          <p className="ev-downloads">
+            <a href={csv} download>{t('events.guests.download')}</a>
+            {g.ask_needs && <a href={`${csv}?needs=1`} download>{t('events.guests.downloadNeeds')}</a>}
+            {mayContacts && <a href={`${csv}?contacts=1`} download>{t('events.guests.downloadContacts')}</a>}
+          </p>
+        )}
+      </section>
+    </>
+  );
+}

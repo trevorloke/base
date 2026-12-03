@@ -46,6 +46,8 @@ const Money = lazy(() => import('./pages/Money.jsx'));
 const Signs = lazy(() => import('./pages/Signs.jsx'));
 const Outreach = lazy(() => import('./pages/Outreach.jsx'));
 const Media = lazy(() => import('./pages/Media.jsx'));
+const Gatherings = lazy(() => import('./pages/Gatherings.jsx'));
+const GatheringEdit = lazy(() => import('./pages/GatheringEdit.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
 const ImportPeople = lazy(() => import('./pages/ImportPeople.jsx'));
 const Turfs = lazy(() => import('./pages/Turfs.jsx'));
@@ -180,7 +182,7 @@ function NotForYou({ me }) {
 
 // A desk address typed into the field app (an old bookmark, a link in an
 // email): the admin has it. Volunteers go home, as before.
-const DESK_PATHS = /^\/(people(\/(import|fields|connected|duplicates|membership-form))?|shifts\/volunteers|money|lists|reports|data|outreach|media|ladders|follow-ups|surveys|scripts|rating-scale|settings|team|admin|inbox\/settings|passes|voted|requests|field-report|banks\/new|website|activity|path-to-win)(\/|$)/;
+const DESK_PATHS = /^\/(people(\/(import|fields|connected|duplicates|membership-form))?|shifts\/volunteers|money|lists|reports|data|outreach|media|ladders|follow-ups|surveys|scripts|rating-scale|settings|team|admin|inbox\/settings|passes|voted|requests|field-report|banks\/new|website|activity|path-to-win|gatherings)(\/|$)/;
 function FieldFallback() {
   const ctx = useOutletContext();
   const { pathname, search } = useLocation();
@@ -208,6 +210,8 @@ const ROUTE_AREA = [
   [/^\/website\/languages/, 'site_words'],
   [/^\/website/, 'site'],
   [/^\/media/, 'media'],
+  // Events (server/ext/gatherings): the pages say "not found" while the switch is off.
+  [/^\/gatherings(\/|$)/, 'events'],
   [/^\/path-to-win/, 'data'],
   // Managers only, as GET /api/dashboard.
   [/^\/activity(\/|$)/, 'admin'],
@@ -357,6 +361,10 @@ export default function App({ mode = 'field' }) {
           <Route path="/outreach" element={<Outreach />} />
           <Route path="/outreach/:tab" element={<Outreach />} />
           <Route path="/media" element={<Media />} />
+          {/* Events: the list, one event, its guests (pages/Gatherings.jsx, GatheringEdit.jsx). */}
+          <Route path="/gatherings" element={<Gatherings />} />
+          <Route path="/gatherings/:id" element={<GatheringEdit />} />
+          <Route path="/gatherings/:id/attendees" element={<GatheringEdit view="attendees" />} />
           <Route path="/media/contacts" element={<Media />} />
           <Route path="/media/templates" element={<Media />} />
           <Route path="/media/releases/:id" element={<Media />} />

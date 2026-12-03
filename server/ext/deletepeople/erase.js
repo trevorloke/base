@@ -462,6 +462,18 @@ export const erase = async (tx, ctx, state, { how, sourceRef = null }, emit) => 
     for (const col of rule.nulls || []) await tx.query(`update ${qi(t)} set ${qi(col)} = null where ${sh.ws.has(t) ? 'workspace_id = $1 and ' : '$1::uuid is not null and '}${qi(col)} = any($2::uuid[])`, [ws, ids]);
   }
 
+  // A seat they hold on someone else's event booking (ext/gatherings):
+  // kept, emptied of them (their own bookings went above, seats and all) —
+  // a seat that names them, or one typed in with an address or number that
+  // was theirs and is nobody else's on file.
+  for (const r of (await tx.query(
+    `update tickets set person_id = null, attendee_name = null, attendee_email = null, attendee_phone = null, needs = null, updated_at = now()
+      where workspace_id = $1 and (person_id = any($2::uuid[])
+        or (person_id is null and (lower(btrim(attendee_email)) = any($3::text[])
+          or (length(regexp_replace(coalesce(attendee_phone, ''), '\\D', '', 'g')) >= 7 and right(regexp_replace(attendee_phone, '\\D', '', 'g'), 10) = any($4::text[])))))
+      returning id`, [ws, ids, who.emails, who.phones],
+  )).rows) rowIds.add(r.id);
+
   note('signs', (await tx.query("delete from signs where workspace_id = $1 and person_id = any($2::uuid[]) and status <> 'installed' returning id", [ws, ids])).rows);
   // An installed sign stays where it stands, with no person and no note.
   const signsKept = (await tx.query("update signs set person_id = null, note = null, updated_at = now() where workspace_id = $1 and person_id = any($2::uuid[]) returning id", [ws, ids])).rows;

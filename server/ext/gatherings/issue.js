@@ -1,0 +1,99 @@
+// Reading an event and issuing its tickets: the one way a ticket is made,
+// whether the website's RSVP, the desk's "Add a guest" or a shift's
+// bookings turned into tickets (EVENTS spec 4.2, 4.4, 4.7).
+//
+//   gatheringOf(q, ws, id)        a live event with its shift's fields
+//   gatheringOfShift(q, ws, shiftId)  the live event a shift is, or null
+//   rsvpType(q, ws, gatheringId)  the free type a website RSVP books
+//   issueOrder(tx, ctx, emit, {...})  one order and its tickets
+//
+// A guest named by whoever books (attendee_name, _email, _phone) is never
+// matched to a person or made into one: they become a person only when
+// they act themselves, or when the desk chooses to. The log never carries
+// a code, a code's hash, a short code or a guest's contact details.
+import { newId } from '../../lib/events.js';
+import { orderCode, ticketCode, hashToken, freeShortCode } from './codes.js';
+import { canSell } from './capacity.js';
+import { queueForget } from './forget.js';
+
+export const GATHERING_COLS = `g.id, g.shift_id, g.type, g.mode, g.slug, g.summary, g.description, g.image_id, g.online_url,
+  g.address_after_booking, g.max_guests, g.ask_needs, g.needs_keep_days, g.guests_due_at, g.published_at,
+  g.cancelled_at, g.cancel_note, g.closed_at, g.created_at,
+  s.title, s.starts_at, s.ends_at, s.location, s.capacity, s.public, s.kind, s.place_id, s.deleted_at as shift_deleted_at`;
+
+export const gatheringOf = async (q, ws, id) => (await q.query(
+  `select ${GATHERING_COLS} from gatherings g join shifts s on s.id = g.shift_id
+    where g.id = $1 and g.workspace_id = $2 and g.deleted_at is null`, [id, ws],
+)).rows[0] || null;
+
+export const gatheringOfShift = async (q, ws, shiftId) => (await q.query(
+  `select ${GATHERING_COLS} from gatherings g join shifts s on s.id = g.shift_id
+    where g.shift_id = $1 and g.workspace_id = $2 and g.deleted_at is null`, [shiftId, ws],
+)).rows[0] || null;
+
+export const rsvpType = async (q, ws, gatheringId) => (await q.query(
+  `select * from ticket_types where workspace_id = $1 and gathering_id = $2 and stopped_at is null and not walk_in and price_cents = 0
+    order by sort, created_at, id limit 1`, [ws, gatheringId],
+)).rows[0] || null;
+
+const clean = (s, max) => {
+  const v = String(s ?? '').trim().replace(/\s+/g, ' ');
+  return v ? v.slice(0, max) : null;
+};
+
+// gathering: from gatheringOf. type: a ticket_types row. units: how many of
+// the type (a table of 8 is one unit of eight seats). buyer: a person's id
+// or null; the first seat is theirs (unless buyerSeat is false). attendees:
+// the other seats' names, as typed, in order; seats past them are unnamed
+// ("Guest of <buyer>"). needs: the buyer's seat's, when the event asks.
+// assignmentId: the shift booking this order is made from.
+// → { order_id, code, tickets: [{ id, short_code, code, person_id }] }
+export const issueOrder = async (tx, ctx, emit, {
+  gathering, type, units = 1, buyer = null, buyerSeat = true, attendees = [], needs = null,
+  source = 'desk', siteActionId = null, clientKey = null, assignmentId = null, check = true, desk = false,
+}) => {
+  const ws = ctx.workspaceId;
+  const seats = check
+    ? await canSell(tx, ws, { gathering, shift: gathering, type, units, desk })
+    : units * (type.seats_per || 1);
+  const orderId = newId();
+  const code = orderCode();
+  await tx.query(
+    `insert into ticket_orders (id, workspace_id, gathering_id, person_id, code_hash, status, total_cents, method, source, site_action_id, client_key, created_by)
+     values ($1, $2, $3, $4, $5, 'free', 0, 'free', $6, $7, $8, $9)`,
+    [orderId, ws, gathering.id, buyer, hashToken(code), source, siteActionId, clientKey, ctx.user?.id || null],
+  );
+  const taken = new Set();
+  const out = [];
+  const named = attendees.slice();
+  for (let i = 0; i < seats; i += 1) {
+    const id = newId();
+    const own = i === 0 && buyer && buyerSeat;
+    const guest = own ? null : named.shift() || null;
+    const short = await freeShortCode(tx, ws, gathering.id, taken);
+    const tcode = ticketCode();
+    const tNeeds = gathering.ask_needs ? clean(own || (i === 0 && !buyer) ? needs : guest?.needs, 300) : null;
+    await tx.query(
+      `insert into tickets (id, workspace_id, order_id, gathering_id, type_id, person_id, assignment_id,
+                            attendee_name, attendee_email, attendee_phone, needs, price_cents, short_code, code_hash, status)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 0, $12, $13, 'issued')`,
+      [id, ws, orderId, gathering.id, type.id, own ? buyer : null, own ? assignmentId : null,
+        clean(guest?.name, 200), clean(guest?.email, 320)?.toLowerCase() || null, clean(guest?.phone, 40), tNeeds, short, hashToken(tcode)],
+    );
+    emit('ticket', id, 'create', {
+      order_id: orderId, gathering_id: gathering.id, type_id: type.id,
+      ...(own ? { person_id: buyer } : {}), ...(own && assignmentId ? { assignment_id: assignmentId } : {}),
+      ...(guest?.name ? { named: true } : {}), ...(tNeeds ? { needs: true } : {}),
+    });
+    out.push({ id, short_code: short, code: tcode, person_id: own ? buyer : null });
+  }
+  // A need taken is a need with an end date (forget.js), published or not.
+  if (gathering.ask_needs && out.length && (await tx.query(
+    'select 1 from tickets where order_id = $1 and needs is not null limit 1', [orderId],
+  )).rows[0]) await queueForget(tx, ws, gathering);
+  emit('ticket_order', orderId, 'create', {
+    gathering_id: gathering.id, person_id: buyer, source, status: 'free', tickets: seats, type_id: type.id,
+    ...(siteActionId ? { site_action_id: siteActionId } : {}),
+  });
+  return { order_id: orderId, code, tickets: out };
+};

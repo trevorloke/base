@@ -142,6 +142,9 @@ test('deleted: nothing about the person in any table, any GET route for any role
       for (const c of rule.nulls || []) set[c] = target.id;
     }
     if (t === 'texting_conversations') set.phone = '+16045550999';
+    // A seat on someone else's event booking stays, emptied of them: its
+    // codes are the seat's, never the person's (ext/gatherings).
+    if (t === 'tickets') Object.assign(set, { short_code: 'ABC234', code_hash: `seat-${MARK.length}` });
     if (t === 'relationships' || t === 'person_not_dupes') [set[by[0]], set[by[1]]] = [target.id, keep.id].sort();
     try {
       const row = await seed.make(t, set, { mark: true, person: target.id });

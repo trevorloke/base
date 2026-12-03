@@ -35,7 +35,11 @@
 //                      roles, when they're free and their note
 //   rsvp               a spot on the public shift, through the app's own
 //                      booking (room is checked; someone who couldn't make it
-//                      before is booked again)
+//                      before is booked again) — or, for a shift that is an
+//                      event's page while events are on (ext/gatherings), a
+//                      free ticket order: theirs, and one unnamed seat for
+//                      each guest they bring (guests, at most the event's
+//                      max_guests); their needs when the event asks
 //   contact            a request for the desk with what they wrote (the
 //                      intake API's rule) — never their note: a visitor's
 //                      words are not the person's own
@@ -70,6 +74,8 @@ import { LANG_BY_CODE } from '../../../shared/site/languages.js';
 import { fillWords, translateMessage } from '../../../shared/site/ui-words.js';
 import { siteWords } from './from-preset.js';
 import { preset, brandHas } from '../../lib/preset.js';
+import { isOn as eventsOn } from '../gatherings/switch.js';
+import { gatheringOfShift, rsvpType, issueOrder } from '../gatherings/issue.js';
 
 // The Stripe line item in the page's words (ui-words stripe.*) and Stripe's
 // own locale for the language.
@@ -199,6 +205,14 @@ const ofKind = (kind, b, f, day) => {
     const id = str(b, 'shift_id', 64, 'The event');
     if (!UUID.test(id)) throw new FormError('shift_id', 'Pick an event');
     k.shift_id = id.toLowerCase();
+    // An event's own (ext/gatherings): read only when the shift is one.
+    const guests = int(b, 'guests');
+    if (guests != null) {
+      if (Number.isNaN(guests) || guests < 0 || guests > 20) throw new FormError('guests', 'Pick how many guests');
+      k.guests = guests;
+    }
+    const needs = str(b, 'needs', 300, 'Your needs');
+    if (needs) k.needs = needs;
   }
   if (kind === 'contact') {
     k.topic = str(b, 'topic', 60, 'The topic');
@@ -559,7 +573,31 @@ const record = async (tx, emit, { kind, ws, f, k, back, origin, siteId = null, s
     );
     emit('door_request', id, 'create', { id, person_id: person.id, kind: 'volunteer', note, from: 'website' });
   }
-  if (kind === 'rsvp') {
+  // An RSVP to an event's shift (ext/gatherings): a free ticket order.
+  const event = kind === 'rsvp' && await eventsOn(tx, ws.id) ? await gatheringOfShift(tx, ws.id, shift.id) : null;
+  let order = null;
+  if (event) {
+    if (event.cancelled_at) throw new FormError('shift_id', 'This event is cancelled');
+    const type = await rsvpType(tx, ws.id, event.id);
+    if (!type) throw new FormError('shift_id', 'That event isn’t taking sign-ups');
+    const guests = k.guests || 0;
+    if (guests > event.max_guests) throw new FormError('guests', event.max_guests ? `Bring at most ${event.max_guests} ${event.max_guests === 1 ? 'guest' : 'guests'}` : 'This event is just for you — no guests');
+    // Booked already: their ticket stands, nothing more is made.
+    const had = (await tx.query(
+      `select o.id from ticket_orders o where o.workspace_id = $1 and o.gathering_id = $2 and o.person_id = $3
+          and exists (select 1 from tickets t where t.order_id = o.id and t.status in ('issued', 'checked_in', 'held'))
+        limit 1`, [ws.id, event.id, person.id],
+    )).rows[0];
+    if (!had) {
+      try {
+        order = await issueOrder(tx, sys, emit, { gathering: event, type, units: 1 + guests, buyer: person.id, needs: k.needs || null, source: 'website' });
+      } catch (e) {
+        if (e.status === 409 || e.status === 400) throw new FormError('shift_id', e.message === 'Those tickets are sold out' ? 'That event is full — pick another' : e.message);
+        throw e;
+      }
+    }
+  }
+  if (kind === 'rsvp' && !event) {
     const { ACTIONS } = await import('../../actions/index.js');
     const had = (await tx.query(
       'select id, status from shift_assignments where workspace_id = $1 and shift_id = $2 and person_id = $3', [ws.id, shift.id, person.id],
@@ -626,7 +664,7 @@ const record = async (tx, emit, { kind, ws, f, k, back, origin, siteId = null, s
   const id = newId();
   const payload = {
     who: { first_name: f.first_name, last_name: f.last_name, email: f.email, phone: f.phone, postal_code: f.postal_code },
-    ...Object.fromEntries(Object.entries(k).filter(([key]) => !['campaign', 'shift_id', 'declaration', 'youth'].includes(key))),
+    ...Object.fromEntries(Object.entries(k).filter(([key]) => !['campaign', 'shift_id', 'declaration', 'youth', 'needs'].includes(key))),
     ...(k.shift_id ? { shift_id: k.shift_id } : {}),
     ...(k.declaration ? { declaration: true } : {}),
     consent_email: f.consent_email, consent_sms: f.consent_sms, matched: person.created ? null : person.by,
@@ -638,6 +676,7 @@ const record = async (tx, emit, { kind, ws, f, k, back, origin, siteId = null, s
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
     [id, ws.id, person.id, kind, campaign?.id || null, page?.id || null, f.module_id, JSON.stringify(payload), f.source, referrer, key, siteId, lang],
   );
+  if (order) await tx.query('update ticket_orders set site_action_id = $3 where id = $1 and workspace_id = $2', [order.order_id, ws.id, id]);
   emit('site_action', id, 'create', {
     kind, person_id: person.id, campaign_id: campaign?.id || null, page_id: page?.id || null,
     module_id: f.module_id, source: f.source, referrer_id: referrer, site_id: siteId,

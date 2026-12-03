@@ -50,6 +50,7 @@ import { BRAND } from './brand.js';
 import Fineprint from './components/Fineprint.jsx';
 import DemoBar from './components/DemoBar.jsx';
 import { demoOf, demoServer, markDemoPage, withoutAreasOff } from './demo.js';
+import { eventsOn, t as eventsT } from './events-words.js';
 
 // Staff, treasurers and managers. App.jsx guards the desk-only routes with it.
 export const isDesk = (me) => Boolean(me?.role) && me.role !== 'volunteer';
@@ -67,6 +68,7 @@ const ICONS = {
   money: <><circle cx="12" cy="12" r="8.5" /><path d="M14.8 9.2c-.5-.9-1.5-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2s1.2 1.6 2.8 1.9 2.8.8 2.8 2.1-1.2 2.1-2.8 2.1c-1.3 0-2.4-.5-2.9-1.5M12 6v12" /></>,
   signs: <><rect x="4" y="4" width="16" height="10" rx="1" /><path d="M12 14v7M9 21h6" /></>,
   outreach: <><path d="M4 10v4h3l7 4.5v-13L7 10H4z" /><path d="M17 9.5a3.5 3.5 0 0 1 0 5M19.2 7a7 7 0 0 1 0 10" /></>,
+  events: <><path d="M4 8.5V6a1.5 1.5 0 0 1 1.5-1.5h13A1.5 1.5 0 0 1 20 6v2.5a2.5 2.5 0 0 0 0 5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18v-4.5a2.5 2.5 0 0 0 0-5z" /><path d="M14 4.5v15" strokeDasharray="1.5 2" /></>,
   media: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" /></>,
   learn: <><path d="M3 9.5 12 5l9 4.5-9 4.5-9-4.5z" /><path d="M6.5 11.5v4.2c0 1.3 2.5 2.8 5.5 2.8s5.5-1.5 5.5-2.8v-4.2" /><path d="M21 9.5v5" /></>,
   website: <><rect x="3" y="4.5" width="18" height="15" rx="1.5" /><path d="M3 8.5h18" /><path d="M6 6.5h.01M8.5 6.5h.01" /><path d="M7 12.5h6M7 15.5h10" /></>,
@@ -90,6 +92,8 @@ const NAV_DESK = [
   { to: '/signs',    label: 'Signs',    icon: 'signs', area: 'signs' },
   { to: '/outreach', label: 'Outreach', icon: 'outreach', area: 'outreach' },
   { to: '/media',    label: 'Media',    icon: 'media', area: 'media' },
+  // Events (server/ext/gatherings): only once a manager has turned them on.
+  { to: '/gatherings', label: eventsT('events.nav'), icon: 'events', area: 'events', when: eventsOn },
   { to: '/training', label: BRAND.learn, icon: 'learn', area: 'learn' },
   { to: '/website',  label: 'Website',  icon: 'website', area: 'site' },
   // Website translations alone (TR): straight to its one screen.
@@ -362,9 +366,9 @@ function SignedInShell({ who, mode }) {
   // they land, beside its tabs: never a nav without the screen they're on.
   const granted = desk ? [] : NAV_DESK.filter((t) => t.area && areasOf(me).includes(t.area) && !(t.unless && areasOf(me).includes(t.unless)));
   // On the demo, a kind's hidden areas are left out (web/src/demo.js); elsewhere the same list.
-  const nav = withoutAreasOff(mode === 'admin'
+  const nav = withoutAreasOff((mode === 'admin'
     ? (desk ? NAV_DESK.filter((t) => hasArea(me, t.area) && !(t.unless && hasArea(me, t.unless))) : granted.length ? [NAV_DESK[0], ...granted] : granted)
-    : NAV_VOLUNTEER, who);
+    : NAV_VOLUNTEER).filter((n) => !n.when || n.when(who)), who);
   // A visitor's sample on the demo: its bar above the nav, and no version line (demo.js).
   const demo = demoOf(who);
   if (demoServer(who)) markDemoPage();
