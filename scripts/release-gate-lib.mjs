@@ -564,10 +564,19 @@ export const gather = async ({ rules, inputs, forWhat = 'production', now = Date
   if (forWhat === 'production') {
     const had = new Set(branchSha ? safe(() => git.lsTree(branchSha, 'docs/releases'), []) : []);
     const atTarget = safe(() => git.lsTree(T, 'docs/releases'), []);
-    const fresh = atTarget.filter((p) => p.endsWith('.md') && !had.has(p));
-    // Production's notes that the release no longer holds by that name: a
-    // fresh note with the same items is one of them, renamed (G-NOTE).
-    const gone = [...had].filter((p) => p.endsWith('.md') && !atTarget.includes(p));
+    // A name both hold is a new note under a shipped note's old name only
+    // when production's note there turns up under another, new name with
+    // the same items (renamed to the day it really shipped) and today's
+    // note took the day it was once planned for: then the target's is fresh
+    // and production's is gone. An old note edited in place is not.
+    const items = (rev, p) => itemsKey(parseNote(p, git.show(rev, p) || '').note);
+    const renamedTo = new Set(atTarget.filter((p) => p.endsWith('.md') && !had.has(p)).map((p) => safe(() => items(T, p), null)));
+    const reused = atTarget.filter((p) => p.endsWith('.md') && had.has(p) && safe(() => items(T, p) !== items(branchSha, p) && renamedTo.has(items(branchSha, p)), false));
+    const fresh = atTarget.filter((p) => p.endsWith('.md') && (!had.has(p) || reused.includes(p)));
+    // Production's notes that the release no longer holds by that name, or
+    // holds with other items: a fresh note with the same items is one of
+    // them, renamed (G-NOTE).
+    const gone = [...had].filter((p) => p.endsWith('.md') && (!atTarget.includes(p) || reused.includes(p)));
     facts.notes = { held: [...had], fresh: fresh.map((p) => ({ path: p, text: git.show(T, p) || '' })), gone: gone.map((p) => ({ path: p, text: git.show(branchSha, p) || '' })), builder: git.show(T, 'scripts/whatsnew-build.mjs') !== null, whatsnew: git.show(T, 'shared/whatsnew.json') };
     if (prof.require.includes('switch') && loadFeatures) facts.features = await loadFeatures(git.show(T, 'shared/features.js'), branchSha ? git.show(branchSha, 'shared/features.js') : null);
     const env = await api(`/repos/${repo}/environments/production`).then(
