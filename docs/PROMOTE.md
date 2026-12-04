@@ -104,7 +104,7 @@ Promote works out one commit, by default **the one staging runs now**
 | 24 hours on staging | It has been live on staging at least 24 hours, with no other commit in between | Shorter with `soak_hours` (never below 1) and a reason |
 | Walk-through | The browser walk of the live staging site passed on it (status `staging-suite`) | No |
 | Staging check | The staging check passed on it (status `staging-check`) | Only findings a visitor or a setting can cause (`accept: check-findings`), with a reason. Code findings: never |
-| Risk classes | A `risk:data` change goes out Monday to Wednesday only | The weekday: never. Two such changes, or no timing in the PR: `accept: class` with a reason. A change reverted later in the same release does not count; a `risk:data` label set by hand is removed from its PR |
+| Risk classes | A `risk:data` change goes out Monday to Wednesday | `accept: class` with a reason: on another day the Window allows (the report then says a data change is shipping outside Monday to Wednesday), two such changes, or no timing in the PR. A change reverted later in the same release does not count; a `risk:data` label set by hand is removed from its PR |
 | Release note | A new `docs/releases/<date>.md` is in the release, and its date is today in Vancouver (the day Promote runs) | No. A release that slips renames its note (below) |
 | Window | Not after 12:00 on Friday, a weekend, or Dec 19 to Jan 4 | `accept: when` with a reason |
 | Your approval | `"approval": "start"` (since Dec 2, 2026): starting Promote is the approval, and the `production` environment must exist. `"reviewer"`: GitHub waits for a required reviewer | No |
@@ -235,7 +235,8 @@ website's files name any of it (`server/test/front-no-version.test.js`).
 **Never:**
 - Promote after Friday noon, on a weekend, or from Dec 19 to Jan 4, except
   an urgent fix with a written reason.
-- Promote a `risk:data` change on a Thursday or Friday.
+- Promote a `risk:data` change on a Thursday or Friday without `accept: class`
+  and a reason.
 - Let a builder session start Promote without `dry_run`, unless you told it
   to release.
 - Promote with a soak below 1 hour. Promote refuses it.
@@ -258,7 +259,9 @@ website's files name any of it (`server/test/front-no-version.test.js`).
    morning's release". The reason is public: no client names.
 
 A `risk:data` change still waiting for its Tuesday holds every Promote
-from Thursday to Sunday, an urgent fix too. Revert it in the fix's pull
+from Thursday to Sunday, an urgent fix too, unless you take it along with
+`accept: class` and a reason (Thursday, or Friday before 12:00; never on a
+weekend or from Dec 19 to Jan 4). Otherwise revert it in the fix's pull
 request (it goes again through the next Tuesday lane), or use
 [ROLLBACK.md](ROLLBACK.md) step 1.
 
