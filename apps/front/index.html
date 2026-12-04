@@ -276,6 +276,7 @@ details p{padding:0 22px 22px;max-width:60ch}
 /* footer: plain lines, the pledge, and where it is made at the very bottom */
 footer{background:var(--ink);color:var(--paper);border-top:var(--line) solid var(--ink);border-radius:36px 36px 0 0;margin-top:-34px;position:relative;padding:44px 0 48px}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 32px;font-weight:600}
+footer .pv{display:inline-flex;align-items:center;min-height:44px;margin-block:-10px;font-weight:700}
 footer .vow{flex-basis:100%;max-width:64ch;font-weight:500}
 footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:22px;border-top:2px dashed color-mix(in srgb,var(--paper) 35%,transparent);font-weight:800}
 .leaf{flex:none;width:40px;height:40px;padding:6px;background:#fff;border:2px solid var(--paper);border-radius:50%}
@@ -294,6 +295,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 .signup .fine{font-size:15px;margin-top:6px}
 .signup [role=alert]{font-weight:800;margin-top:8px}
 .signup [role=alert]:empty,.signup [role=status]:empty{display:none}
+#su-addr:not(:empty)::before{content:" · "}
 .news{margin-top:24px;font-weight:700}.news button{min-height:44px}
 .linkish{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:24px;text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:2px;cursor:pointer}
 /* the chat: shown only when demo.base.win says it is on; never over the cookie choice, and on a phone not until it is made */
@@ -739,6 +741,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 <footer>
   <div class="wrap">
     <span>&copy; 2026 base.win</span>
+    <a class="pv" href="/privacy.html">Privacy policy</a>
     <span>Already a client? Sign in at your own base.win address.</span>
     <span class="vow">A portion of our profits is dedicated to advancing democracy and is donated to charitable organizations that pursue that mission.</span>
     <span class="made"><svg class="leaf" viewBox="-1900 -2040 3800 4100" aria-hidden="true"><path fill="#d80621" d="m-90 2030 45-863a95 95 0 0 0-111-98l-859 151 116-320a65 65 0 0 0-20-73l-941-762 212-99a65 65 0 0 0 34-79l-186-572 542 115a65 65 0 0 0 73-38l105-247 423 454a65 65 0 0 0 111-57l-204-1052 327 189a65 65 0 0 0 91-27l332-652 332 652a65 65 0 0 0 91 27l327-189-204 1052 a65 65 0 0 0 111 57l423-454 105 247a65 65 0 0 0 73 38l542-115-186 572a65 65 0 0 0 34 79l212 99-941 762a65 65 0 0 0-20 73l116 320-859-151a95 95 0 0 0-111 98l45 863z"/></svg>Made and run from Vancouver, Canada</span>
@@ -761,8 +764,8 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
     <input id="su-e" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="su-err">
     <label class="tick"><input id="su-c" type="checkbox" name="consent_email" value="1" required>Yes, email me news from base.win.</label>
     <p class="fine">By signing up you agree to get email from base.win. Unsubscribe at any time.</p>
-    <p class="fine">base.win · <span id="su-addr"></span> · <a href="mailto:go@base.win">go@base.win</a></p>
-    <p class="fine"><a id="su-pv">How base.win keeps your address</a></p>
+    <p class="fine">base.win<span id="su-addr"></span> · <a href="mailto:go@base.win">go@base.win</a></p>
+    <p class="fine"><a id="su-pv" href="/privacy.html">How base.win keeps your address</a></p>
     <div class="sr" aria-hidden="true"><input id="su-w" name="website" tabindex="-1" autocomplete="off"></div>
     <input type="hidden" name="source" value="base.win-website">
     <p id="su-err" role="alert"></p>
@@ -1046,8 +1049,10 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   const $ = (id) => document.getElementById(id);
   const card = $('signup'), form = $('su-f'), email = $('su-e'), tick = $('su-c'), err = $('su-err'), ok = $('su-ok'), go = $('su-go'), status = $('status');
   if (!card || !form || !email || !tick || !err || !ok || !go) return;
-  // Live only once the card names base.win's mailing address and links its privacy note.
-  if (!$('su-addr')?.textContent.trim() || !$('su-pv')?.getAttribute('href')) return;
+  // Live once the card links base.win's privacy policy. Who is asking is
+  // base.win and go@base.win; a mailing address shows in #su-addr if one is
+  // ever filled in, and is not needed for the card to show.
+  if (!$('su-pv')?.getAttribute('href')) return;
   const read = (s, k) => { try { return window[s].getItem(k); } catch { return null; } };
   const keep = (v) => { said = v; try { window.localStorage.setItem(KEY, v); } catch { /* private window */ } };
   let said = read('localStorage', KEY), booked = false, waited = 0, back = null, key = null, aside = false;

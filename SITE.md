@@ -301,10 +301,13 @@ The page sends a plain form body with `Accept: application/json` (no
 preflight) and no cookies (`credentials: 'omit'`), and shows the exact
 words this server records, `consentWording(org).newsletter`. Unset, as on
 every client's server and staging, nothing changes. The front page's
-sign-up card shows only once it names base.win's mailing address
-(`#su-addr`) and links its privacy note (`#su-pv`); with either missing the
-script stops and the page shows no card. Tests:
-`server/test/site-forms-cors.test.js`, `server/test/front-signup.test.js`.
+sign-up card shows once it links base.win's privacy policy (`#su-pv`,
+`/privacy.html`, the page `apps/front/privacy.html`); without the link the
+script stops and the page shows no card. It names base.win and go@base.win;
+no mailing address is needed (the owner's call, Dec 3, 2026), and one shows
+in `#su-addr` if it is ever filled in. Tests:
+`server/test/site-forms-cors.test.js`, `server/test/front-signup.test.js`,
+`server/test/front-privacy.test.js`.
 
 The `site_action` event is the hook for the rest of base.win
 (`lib/hooks.js` `events`): follow-ups (speed to lead), ladders, and People's

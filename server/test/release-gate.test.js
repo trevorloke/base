@@ -739,6 +739,93 @@ test('G-NOTE: an urgent fix while main holds the week\'s planned note: refused u
   assert.equal(result(ev, 'note').state, 'pass', result(ev, 'note').message);
 });
 
+test('gather: today\'s note under a name production holds with other items (its old note renamed away) is fresh, and production\'s is gone', async () => {
+  const R = sha('e');
+  const P2 = sha('8');
+  const today = noteOn('2026-12-04').replace('Path to win shows its numbers again.', 'Maps open at a zoom that fits.');
+  // Production holds 2026-12-04.md, a note named for the day it was planned. The release
+  // renames it to 2026-12-01.md (the day it really shipped, the same items) and adds
+  // today's note, which is also 2026-12-04.md.
+  COMMITS[P2] = { parents: [], subject: 'Merge pull request #19', date: '2026-11-25T17:00:00Z', files: { 'server/index.js': 'v0', 'docs/releases/2026-12-04.md': noteOn('2026-12-04') } };
+  COMMITS[R] = { parents: [P2], subject: 'Merge pull request #35 note', date: '2026-12-04T08:00:00Z', files: { 'server/index.js': 'v2', 'docs/releases/2026-12-01.md': noteOn('2026-12-01'), 'docs/releases/2026-12-04.md': today } };
+  const FRI = Date.parse('2026-12-04T15:00:00Z');
+  try {
+    const facts = await gather({
+      rules: RULES, inputs: parseInputs({ ref: R }, RULES), now: FRI, repo: 'o/r', git: fakeGit({ 'origin/main': R, 'origin/production': P2 }),
+      api: fakeApi(), health: async () => ({ reachable: true, ok: true, env: 'staging', sha: R }),
+    });
+    assert.deepEqual(facts.notes.fresh.map((n) => n.path), ['docs/releases/2026-12-01.md', 'docs/releases/2026-12-04.md']);
+    assert.deepEqual(facts.notes.gone.map((n) => n.path), ['docs/releases/2026-12-04.md']);
+    assert.equal(facts.notes.gone[0].text, noteOn('2026-12-04'), 'production\'s own note, not the release\'s');
+    const r = result(evaluate(facts), 'note');
+    assert.equal(r.state, 'pass', r.message);
+    assert.match(r.message, /Release note 2026-12-04, today in Vancouver: 1 fix, 0 new, 1 change; 1 older note renamed to the day it shipped/);
+  } finally {
+    delete COMMITS[P2];
+    delete COMMITS[R];
+  }
+});
+
+test('gather: a shipped note overwritten in place with today\'s items, not renamed away, is not a new note', async () => {
+  const R = sha('c');
+  const P2 = sha('6');
+  const today = noteOn('2026-12-04').replace('Path to win shows its numbers again.', 'Maps open at a zoom that fits.');
+  COMMITS[P2] = { parents: [], subject: 'Merge pull request #19', date: '2026-11-25T17:00:00Z', files: { 'server/index.js': 'v0', 'docs/releases/2026-12-04.md': noteOn('2026-12-04') } };
+  COMMITS[R] = { parents: [P2], subject: 'Merge pull request #37', date: '2026-12-04T08:00:00Z', files: { 'server/index.js': 'v2', 'docs/releases/2026-12-04.md': today } };
+  try {
+    const facts = await gather({
+      rules: RULES, inputs: parseInputs({ ref: R }, RULES), now: Date.parse('2026-12-04T15:00:00Z'), repo: 'o/r', git: fakeGit({ 'origin/main': R, 'origin/production': P2 }),
+      api: fakeApi(), health: async () => ({ reachable: true, ok: true, env: 'staging', sha: R }),
+    });
+    assert.deepEqual(facts.notes.fresh, []);
+    assert.deepEqual(facts.notes.gone, []);
+    const r = result(evaluate(facts), 'note');
+    assert.equal(r.state, 'fail');
+    assert.match(r.message, /No new release note/);
+  } finally {
+    delete COMMITS[P2];
+    delete COMMITS[R];
+  }
+});
+
+test('gather: an old note corrected in place beside today\'s note leaves today\'s the only new one', async () => {
+  const R = sha('b');
+  const P2 = sha('5');
+  COMMITS[P2] = { parents: [], subject: 'Merge pull request #19', date: '2026-11-25T17:00:00Z', files: { 'server/index.js': 'v0', 'docs/releases/2026-11-20.md': noteOn('2026-11-20') } };
+  COMMITS[R] = { parents: [P2], subject: 'Merge pull request #38', date: '2026-12-04T08:00:00Z', files: { 'server/index.js': 'v2', 'docs/releases/2026-11-20.md': noteOn('2026-11-20').replace('Path to win shows its numbers again.', 'Path to win shows its numbers once more.'), 'docs/releases/2026-12-04.md': noteOn('2026-12-04').replace('Path to win shows its numbers again.', 'Maps open at a zoom that fits.') } };
+  try {
+    const facts = await gather({
+      rules: RULES, inputs: parseInputs({ ref: R }, RULES), now: Date.parse('2026-12-04T15:00:00Z'), repo: 'o/r', git: fakeGit({ 'origin/main': R, 'origin/production': P2 }),
+      api: fakeApi(), health: async () => ({ reachable: true, ok: true, env: 'staging', sha: R }),
+    });
+    assert.deepEqual(facts.notes.fresh.map((n) => n.path), ['docs/releases/2026-12-04.md']);
+    assert.deepEqual(facts.notes.gone, []);
+    const r = result(evaluate(facts), 'note');
+    assert.equal(r.state, 'pass', r.message);
+  } finally {
+    delete COMMITS[P2];
+    delete COMMITS[R];
+  }
+});
+
+test('gather: a note production holds, unchanged in the release, is neither fresh nor gone', async () => {
+  const R = sha('d');
+  const P2 = sha('7');
+  COMMITS[P2] = { parents: [], subject: 'Merge pull request #19', date: '2026-11-25T17:00:00Z', files: { 'server/index.js': 'v0', 'docs/releases/2026-11-30.md': noteOn('2026-11-30') } };
+  COMMITS[R] = { parents: [P2], subject: 'Merge pull request #36', date: '2026-12-02T16:30:00Z', files: { 'server/index.js': 'v2', 'docs/releases/2026-11-30.md': noteOn('2026-11-30') + '\nA line of prose.\n', 'docs/releases/2026-12-02.md': noteOn('2026-12-02').replace('Path to win shows its numbers again.', 'Maps open at a zoom that fits.') } };
+  try {
+    const facts = await gather({
+      rules: RULES, inputs: parseInputs({ ref: R }, RULES), now: WED, repo: 'o/r', git: fakeGit({ 'origin/main': R, 'origin/production': P2 }),
+      api: fakeApi(), health: async () => ({ reachable: true, ok: true, env: 'staging', sha: R }),
+    });
+    assert.deepEqual(facts.notes.fresh.map((n) => n.path), ['docs/releases/2026-12-02.md'], 'prose edited, the same items: the same note');
+    assert.deepEqual(facts.notes.gone, []);
+  } finally {
+    delete COMMITS[P2];
+    delete COMMITS[R];
+  }
+});
+
 test('gather: a note production holds under a name the release no longer has is handed to G-NOTE as gone', async () => {
   const R = sha('f');
   const P2 = sha('9');
@@ -761,41 +848,4 @@ test('gather: a note production holds under a name the release no longer has is 
     delete COMMITS[P2];
     delete COMMITS[R];
   }
-});
-
-// Production holds 2026-12-04.md, a release that shipped on Dec 1 under a
-// planned day's name. Main renames it to 2026-12-01.md and reuses the name
-// for the note of the release that really reaches production on Dec 4.
-test('gather: a note name production holds, reused with other items, is a new note; production’s note by that name is gone', async () => {
-  const older = '```json\n{"release":"2026-12-04","items":[{"kind":"fix","text":"Older fix."}],"next":[],"ok":null}\n```\n';
-  const C = { ...COMMITS };
-  const P2 = sha('2'); const T2 = sha('3');
-  C[P2] = { parents: [], subject: 'Merge pull request #40', date: '2026-12-01T17:00:00Z', files: { 'server/index.js': 'v1', 'docs/releases/2026-12-04.md': older } };
-  C[T2] = { parents: [P2], subject: 'Merge pull request #41 from trevorloke/x', date: '2026-12-03T17:00:00Z', files: { 'server/index.js': 'v2',
-    'docs/releases/2026-12-01.md': older.replace('"release":"2026-12-04"', '"release":"2026-12-01"'),
-    'docs/releases/2026-12-04.md': noteOn('2026-12-04') } };
-  const refs = { 'origin/main': T2, 'origin/production': P2 };
-  const git = { ...fakeGit(refs), revParse: (r) => refs[r] || (C[r] ? r : null), lsTree: (rev, dir) => Object.keys(C[rev]?.files || {}).filter((f) => f.startsWith(`${dir}/`)), show: (rev, path) => C[rev]?.files[path] ?? null,
-    isAncestor: (a, b) => a === b || (b === T2 && a === P2), diffNames: (a, b) => [...new Set([...Object.keys(C[a].files), ...Object.keys(C[b].files)])].filter((f) => C[a].files[f] !== C[b].files[f]),
-    firstParent: (a, b) => (a === P2 && b === T2 ? [T2] : []), info: (s2) => ({ subject: C[s2].subject, date: C[s2].date, parent: C[s2].parents[0] || null }) };
-  const FRI = Date.parse('2026-12-04T17:00:00Z');
-  const facts = await gather({
-    rules: RULES, inputs: parseInputs({}, RULES), now: FRI, repo: 'o/r', git,
-    api: fakeApi({ deployments: [{ sha: T2, created_at: '2026-12-03T17:20:00Z' }], statuses: { [T2]: okStatuses(T2) }, runs: { [T2]: { 'base-win': 'success' } } }),
-    health: async () => ({ reachable: true, ok: true, env: 'staging', sha: T2, startedAt: '2026-12-03T17:15:00Z' }),
-  });
-  assert.deepEqual(facts.notes.fresh.map((n) => n.path).sort(), ['docs/releases/2026-12-01.md', 'docs/releases/2026-12-04.md']);
-  assert.deepEqual(facts.notes.gone.map((n) => n.path), ['docs/releases/2026-12-04.md']);
-  const ev = evaluate(facts);
-  assert.equal(result(ev, 'note').state, 'pass', result(ev, 'note').message);
-  assert.match(result(ev, 'note').message, /1 older note renamed to the day it shipped/);
-  // The same name with the same items is production's note, not a new one.
-  const same = await gather({
-    rules: RULES, inputs: parseInputs({}, RULES), now: FRI, repo: 'o/r',
-    git: { ...git, show: (rev, path) => (path === 'docs/releases/2026-12-04.md' ? older : C[rev]?.files[path] ?? null) },
-    api: fakeApi({ deployments: [{ sha: T2, created_at: '2026-12-03T17:20:00Z' }], statuses: { [T2]: okStatuses(T2) }, runs: { [T2]: { 'base-win': 'success' } } }),
-    health: async () => ({ reachable: true, ok: true, env: 'staging', sha: T2, startedAt: '2026-12-03T17:15:00Z' }),
-  });
-  assert.deepEqual(same.notes.gone, []);
-  assert.ok(!same.notes.fresh.some((n) => n.path === 'docs/releases/2026-12-04.md'));
 });

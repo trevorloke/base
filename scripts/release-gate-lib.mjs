@@ -564,15 +564,14 @@ export const gather = async ({ rules, inputs, forWhat = 'production', now = Date
   if (forWhat === 'production') {
     const had = new Set(branchSha ? safe(() => git.lsTree(branchSha, 'docs/releases'), []) : []);
     const atTarget = safe(() => git.lsTree(T, 'docs/releases'), []);
-    // A name production holds whose items the release changed is a new note
-    // under a reused name (a shipped note renamed to the day it really
-    // shipped can free a day's name for that day's own note): it is fresh,
-    // and production's note by that name counts as gone (Dec 4, 2026).
-    const sameItems = (a, b) => {
-      const pa = parseNote('x.md', a || ''), pb = parseNote('x.md', b || '');
-      return pa.note && pb.note ? itemsKey(pa.note) === itemsKey(pb.note) : a === b;
-    };
-    const reused = atTarget.filter((p) => p.endsWith('.md') && had.has(p) && !sameItems(git.show(T, p), git.show(branchSha, p)));
+    // A name both hold is a new note under a shipped note's old name only
+    // when production's note there turns up under another, new name with
+    // the same items (renamed to the day it really shipped) and today's
+    // note took the day it was once planned for: then the target's is fresh
+    // and production's is gone. An old note edited in place is not.
+    const items = (rev, p) => itemsKey(parseNote(p, git.show(rev, p) || '').note);
+    const renamedTo = new Set(atTarget.filter((p) => p.endsWith('.md') && !had.has(p)).map((p) => safe(() => items(T, p), null)));
+    const reused = atTarget.filter((p) => p.endsWith('.md') && had.has(p) && safe(() => items(T, p) !== items(branchSha, p) && renamedTo.has(items(branchSha, p)), false));
     const fresh = atTarget.filter((p) => p.endsWith('.md') && (!had.has(p) || reused.includes(p)));
     // Production's notes that the release no longer holds by that name, or
     // holds with other items: a fresh note with the same items is one of
