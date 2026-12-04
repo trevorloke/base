@@ -51,6 +51,7 @@ import Fineprint from './components/Fineprint.jsx';
 import DemoBar from './components/DemoBar.jsx';
 import { demoOf, demoServer, markDemoPage, withoutAreasOff } from './demo.js';
 import { eventsOn, t as eventsT } from './events-words.js';
+import { insightsOn, t as insightsT } from './insights-words.js';
 
 // Staff, treasurers and managers. App.jsx guards the desk-only routes with it.
 export const isDesk = (me) => Boolean(me?.role) && me.role !== 'volunteer';
@@ -99,6 +100,8 @@ const NAV_DESK = [
   // Website translations alone (TR): straight to its one screen.
   // Its words are the search's "Website languages" (commands.js), which this tab stands in for.
   { to: '/website/languages', label: 'Translations', icon: 'website', area: 'site_words', unless: 'site', words: 'website languages translate punjabi chinese language' },
+  // Website numbers alone (staff by default, while a manager has it on): straight to its screen.
+  { to: '/website/insights', label: insightsT('website.insights.nav'), icon: 'website', area: 'site_stats', unless: 'site', when: insightsOn },
 ];
 // The areas a person has: what the server said, else their role's usual ones.
 export const areasOf = (me) => (Array.isArray(me?.areas) ? me.areas : (isDesk(me) ? ['people', 'map', 'shifts', 'money', 'signs', 'outreach', 'data', 'media'] : []));

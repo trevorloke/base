@@ -82,6 +82,7 @@ import { guideNow, guideSoon, useGuide } from '../components/guide.js';
 import { guideState } from '@base-win/shared/voteguide';
 import './home.css';
 import { dayWords, useAuthorized } from '../components/Authorized.jsx';
+import SiteRow from '../components/SiteToday.jsx';
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -1227,6 +1228,8 @@ function DeskToday({ b, me, nav, toast }) {
               main={<><span className="today-row__title">{d.name}</span><span className="today-row__when">{filingDay(d.due_on)}</span></>}
               chip={daysLeft(d.days)} chipCls={filingSoon(d.days) ? 'chip chip-warn' : 'chip'} />
           ))}
+          {/* The website's week (brief.site, ext/insights): only once Website numbers are on and theirs, and anything was counted. */}
+          {b.site && <SiteRow site={b.site} Row={LinkRow} state={FROM_TODAY} />}
           {/* The group calendar (pages/Calendar.jsx): everything dated, and the items managers add. */}
           <LinkRow to="/calendar" main="Calendar" />
         </ul>

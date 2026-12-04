@@ -18,7 +18,8 @@ Staging reads this folder as it is and lists it under "Upcoming changes". A
 client's server never shows it, nor does the demo, nor any service that
 follows the `production` branch.
 
-On Wednesday `node scripts/whatsnew-build.mjs --cut <yyyy-mm-dd>` turns
-these files into that release's note and deletes them
+On Wednesday `node scripts/whatsnew-build.mjs --cut <yyyy-mm-dd>` (the day
+the release will be promoted: a note is named for the day it reaches
+production, `docs/PROMOTE.md`) turns these files into that release's note and deletes them
 (`docs/PROMOTE.md`). Do not put the list in `docs/releases/`: Promote reads
 every file there as a note.

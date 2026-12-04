@@ -64,6 +64,9 @@ import { fillWords } from '../../../shared/site/ui-words.js';
 import { siteWords, ownAsset } from './from-preset.js';
 import { languagesFor, translatorFor } from './translate.js';
 import { LEGAL_ENGLISH_HASH, keyCurrent, legalSlots, legalWords, legalRow } from './legal.js';
+// Website numbers (ext/insights/site.js): a view counted as a page is sent,
+// a form started, and the campaign's own tags behind the cookie choice.
+import { countPage, startRoute, pageExtras, cspWithTags } from '../insights/site.js';
 // The campaign's website settings, read once until the next Website action
 // (cache.js remember): a page already kept costs the database nothing.
 const settingsOf = (site) => remember(site.db, `settings|${site.ws.id}`, () => readSettings(site.db, site.ws.id));
@@ -112,6 +115,13 @@ const serveAsset = async (c) => {
   const rel = decodeURIComponent(c.req.path.replace(/^.*?\/site-assets\//, ''));
   // The voter guide's embed script (VG): the snippet's second line.
   if (rel === 'embed.js') return c.body(await readFile(fromHere('../../../shared/site/embed.js')), 200, { 'Content-Type': TYPES['.js'], 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+  // Website numbers (ext/insights): the cookie choice and the campaign's own
+  // tags behind it (tags.js), and the counter for a website hosted elsewhere
+  // (insights-embed.js, served as insights.js).
+  if (rel === 'tags.js' || rel === 'insights.js') {
+    const file = rel === 'tags.js' ? 'tags.js' : 'insights-embed.js';
+    return c.body(await readFile(fromHere(`../../../shared/site/${file}`)), 200, { 'Content-Type': TYPES['.js'], 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff', ...(rel === 'insights.js' ? { 'Cross-Origin-Resource-Policy': 'cross-origin' } : {}) });
+  }
   if (rel === 'lang-rules.json') return c.body(LANG_RULES, 200, { 'Content-Type': 'application/speculationrules+json', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
   if (!rel || rel.includes('\0') || rel.split('/').some((p) => p === '..' || p.startsWith('.'))) return c.text('not found', 404);
   const ext = extname(rel).toLowerCase();
@@ -244,9 +254,12 @@ const siteFor = async (c, at) => {
   // address is the domain's itself: one canonical for both.
   const own = !at.siteId && !at.siteKey && (at.home ?? at.root) === '' && siteDomainHosts().includes(hostOfRequest(c));
   const address = own ? `${proto}://${siteDomain()}${url.port ? `:${url.port}` : ''}` : publicOrigin(base, origin);
+  // onDomain: served at a campaign's own domain (siteGate: SITE_HOSTS, a
+  // saved domain, BASE_SITE_DOMAIN, a website's own), never the app's address.
   return {
     db, ws, inner: at.root, root: `${base}${at.root}`, base, lang, home,
     origin, address, https: proto === 'https', assets: `${base}/site-assets`,
+    onDomain: (at.home ?? at.root) === '',
   };
 };
 
@@ -342,6 +355,10 @@ const draw = async (c, site, { kind, page = null, post = null, campaign = null, 
   const langsOn = (settings.languages?.on || []).length > 0;
   if (langsOn) Object.assign(ctx, await languageCtx(site, settings, { lang: ctx.preview ? extra.lang || 'en' : site.lang, preview: ctx.preview, checkFirst: page?.checkFirst === true }));
   const keep = key && !ctx.sent && !ctx.error && !ctx.cancelled && !ctx.preview && !vg?.q;
+  // While Website numbers are on: the forms' "started" flag and the tags
+  // (by the settings, so a save or the switch draws the page again).
+  const extras = pageExtras(site, settings, { own, preview: ctx.preview, frame, embed: Boolean(ctx.embed) });
+  Object.assign(ctx, extras);
   // Per website too: '/' on two hosts is never the same page.
   const micro = site.micro ? [site.micro.id, new Date(site.micro.updated_at).getTime()] : ['', ''];
   const fullKey = keep ? cacheKey(site.ws.id, [site.address, site.root, ...micro, kind, ...key, settings.updated_at, ctx.referral || '', ...(vg ? ['vg', vg.area, vg.day] : [])]) : null;
@@ -355,7 +372,7 @@ const draw = async (c, site, { kind, page = null, post = null, campaign = null, 
       const out = renderSite({ kind, site: await rendererSite(site, settings), page, post, campaign, event, data, ctx });
       // Kept as bytes: a kept page is sent as it is, not encoded again for
       // each visitor (most of a cache hit's cost under a crowd).
-      const drawn = { status: status || out.status || 200, html: Buffer.from(out.html), csp: cspFor(out.html, { preview: ctx.preview, frameAncestors: frame || [] }), geo: / data-module="voterguide"/.test(out.html) };
+      const drawn = { status: status || out.status || 200, html: Buffer.from(out.html), csp: cspWithTags(cspFor(out.html, { preview: ctx.preview, frameAncestors: frame || [] }), extras), geo: / data-module="voterguide"/.test(out.html) };
       // While the guide is published, never served past its next change.
       const g = data.guide;
       const until = g && g.status === 'published' ? guideState(g.times, now, g.places).boundary : null;
@@ -369,6 +386,7 @@ const draw = async (c, site, { kind, page = null, post = null, campaign = null, 
     hit = await drawing;
   }
   pageHeaders(c, site, { csp: hit.csp, preview: ctx.preview, store: store || own || ctx.preview || frame !== null || Boolean(ctx.sent || ctx.error), geo: hit.geo, frame, own });
+  countPage(c, site, { kind, own, preview: ctx.preview, frame, embed: Boolean(ctx.embed), status: hit.status, path: ctx.path, pageId: page?.id });
   if (langsOn && !ctx.preview) langHeaders(c, site, hit.status);
   return c.body(hit.html, hit.status, { 'Content-Type': 'text/html; charset=UTF-8' });
 };
@@ -782,6 +800,8 @@ export const makeSiteApp = (at) => {
   });
 
   app.post(route('/api/forms/:kind'), (c) => formRoute(c, c.get('site')));
+  // A form started (Website numbers, ext/insights/site.js): 204, always.
+  app.post(route('/api/v'), (c) => startRoute(c, c.get('site')));
 
   // ── Their own email and text choices (a signed link from an email) ──
   const preferences = async (c, saved = null) => {

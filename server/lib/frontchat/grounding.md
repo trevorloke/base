@@ -39,6 +39,8 @@ Write a newsletter, test two subject lines and see who opened and clicked.
 Take sign requests at the door and track each sign from requested to installed.
 ## Events and tickets
 Run galas and fundraisers with tickets and sponsor tables, or let people RSVP to a town hall. Seat your guests, scan tickets at the door from a phone, and send reminders and a thank-you after. Paid tickets stay off until your financial agent has OK'd them.
+## Calendar, Drive and other integrations
+Shifts and the campaign calendar show up in Google, Outlook or Apple Calendar. Sign in with Google, email one person from your own Gmail, attach files from Google Drive and send lists to Google Sheets. Take sign-ups from a website or form service. Gmail, Drive, Sheets and Google Calendar each stay off until a manager turns them on.
 ## Why base.win
 Campaigns are won by tired people on borrowed time, guarding a list that took years to build. base.win is made for the moments that decide a race, and most of what we promise comes with a number you can check.
 Instead of juggling several tools that don't talk to each other, base.win is one modern product, built for how campaigns work today.

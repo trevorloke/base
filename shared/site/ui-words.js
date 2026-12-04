@@ -28,6 +28,13 @@ export const UI_WORDS = {
   'shell.donate': 'Donate',
   'menu.label': 'Menu',
   'lang.nav': 'Language',
+  // The cookie choice, only on a website whose campaign added its own
+  // analytics tags (Website numbers; shared/site/tags.js)
+  'tags.label': 'Cookie choice',
+  'tags.banner': 'We’d like to use analytics cookies to see how people find this website. None are set unless you say yes.',
+  'tags.accept': 'Accept',
+  'tags.decline': 'No thanks',
+  'tags.change': 'Cookie choices',
 
   // Pages of the site's own
   'page.notFound': 'Page not found',

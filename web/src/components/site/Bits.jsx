@@ -1,5 +1,5 @@
 // Small pieces every Website screen shares:
-//   <WebsiteTabs />        Overview · Pages · News · Petitions and pledges · Other websites · Languages · Voter guide · Theme · Settings
+//   <WebsiteTabs />        Overview · Numbers (Website numbers) · Pages · News · Petitions and pledges · Other websites · Languages · Voter guide · Theme · Settings
 //   useToast()             one message at a time, with an optional Undo and
 //                          links ({ toast, say(text, { undo, links: [{ label,
 //                          href, external? } or { label, to }] }) } and <Toast toast={…} />)
@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, useOutletContext } from 'react-router-dom';
 import { clock } from './useSite.js';
+import { mayInsights, t as insightsT } from '../../insights-words.js';
 import './tabs.css';
 
 const TABS = [
@@ -25,13 +26,20 @@ const TABS = [
   ['/website/theme', 'Theme'],
   ['/website/settings', 'Settings'],
 ];
-// Someone given only "Website translations" sees its one tab.
+// Website numbers (server/ext/insights), after Overview: for a manager
+// always (they turn it on there), for anyone else once it is on and theirs.
+const NUMBERS_TAB = ['/website/insights', insightsT('website.insights.tab')];
+// Someone without Website itself sees only the tabs of what they were
+// given: "Website translations" (site_words), Website numbers (site_stats).
 export function WebsiteTabs() {
   const { me } = useOutletContext() || {};
-  const onlyWords = me && me.role !== 'manager' && Array.isArray(me.areas) && !me.areas.includes('site');
+  const partial = me && me.role !== 'manager' && Array.isArray(me.areas) && !me.areas.includes('site');
+  const numbers = mayInsights(me);
+  const tabs = numbers ? [TABS[0], NUMBERS_TAB, ...TABS.slice(1)] : TABS;
+  const mine = (to) => (to === '/website/languages' ? me.areas.includes('site_words') : to === '/website/insights');
   return (
     <nav className="ws-tabs wb-tabs" aria-label="Website">
-      {TABS.filter(([to]) => !onlyWords || to === '/website/languages').map(([to, label, end]) => <NavLink key={to} to={to} end={end} className="ws-tab">{label}</NavLink>)}
+      {tabs.filter(([to]) => !partial || mine(to)).map(([to, label, end]) => <NavLink key={to} to={to} end={end} className="ws-tab">{label}</NavLink>)}
     </nav>
   );
 }

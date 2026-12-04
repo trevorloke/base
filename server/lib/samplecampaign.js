@@ -44,6 +44,9 @@ import { demoEmail } from './demo.js';
 import { orgName } from './org.js';
 import { onSampleEnv, envName } from './envname.js';
 import { SIGNUP_LOCK } from './setup.js';
+import { keepSampleNumbers } from '../ext/insights/sample.js';
+import { today as campaignToday } from '../ext/insights/count.js';
+import { cacheClear } from '../ext/site/cache.js';
 import { AREAS, FIRST_NAMES, SURNAMES, TAGS, SHIFTS, SEGMENTS, HOUSE_FIRST, HOUSE_LAST, OPPONENTS, EVENTS } from './samplecast.js';
 
 export const sampleWanted = () => onSampleEnv() && String(setting('BASE_SAMPLE') || '').trim().toLowerCase() === 'vancouver';
@@ -314,6 +317,13 @@ const makeSample = async (app, log, n, email) => {
   });
   if (!up.ok) { log(`sample: sign-up → ${up.status} ${JSON.stringify(up.json)?.slice(0, 200)}`); return null; }
   const made = await fillCampaign(app, jar.cookie, sampleDataset(n), log, { headers: own });
+  // Website numbers (ext/insights): on for the sample only, with made-up
+  // numbers for the last 90 days (insights/sample.js), kept up every hour
+  // with its shifts (rollSampleShifts). A sample made before Website
+  // numbers is not made again for them: rollSampleShifts turns them on.
+  const on = await callWith(app, own, jar)('/api/actions/workspace.insights', { on: true });
+  if (!on.ok) log(`sample: workspace.insights → ${on.status} ${JSON.stringify(on.json)?.slice(0, 200)}`);
+  else await sampleNumbers(log);
   log(`sample: made ${JSON.stringify(made)}`);
   return made;
 };
@@ -478,7 +488,32 @@ export const rollSampleShifts = async (log = console.log) => {
     } catch (e) { log(`sample: moving the shift “${title}” forward failed: ${e.message}`); }
   }
   if (out.moved || out.made) log(`sample: shifts kept ahead ${JSON.stringify(out)}`);
+  // Website numbers: a sample made before them has them turned on here,
+  // an update of the workspace's settings (workspace.insights), never by
+  // making the sample again.
+  if (settings?.insights !== true) {
+    try {
+      await write('workspace.insights', { on: true });
+      cacheClear(ws.id);
+      log('sample: website numbers turned on');
+    } catch (e) { log(`sample: turning website numbers on failed: ${e.message}`); }
+  }
+  await sampleNumbers(log);
   return out;
+};
+
+// The sample's made-up website numbers, the days still missing of the last
+// 90 (ext/insights/sample.js): the one campaign on a sample server, only
+// while its Website numbers are on.
+const sampleNumbers = async (log, ws = null) => {
+  try {
+    const db = await getDb();
+    const w = ws || (await db.query('select id, settings from workspaces order by created_at, id limit 1')).rows[0];
+    if (!w) return 0;
+    const settings = typeof w.settings === 'string' ? JSON.parse(w.settings) : (w.settings || {});
+    if (settings.insights !== true) return 0;
+    return await keepSampleNumbers(db, w.id, campaignToday({ settings }));
+  } catch (e) { log(`sample: website numbers failed: ${e.message}`); return 0; }
 };
 
 // At start and every hour after, on staging's sample server only. One per

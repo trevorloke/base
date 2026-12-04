@@ -28,7 +28,8 @@
 //      the cards on the colour blocks keep their ink shadow.
 //   7. What the owner added: the campaign manager's words, the six kinds
 //      of campaign, made and run from Vancouver with its maple leaf, the
-//      Website tile on its own domain, the Events tile across a whole row,
+//      Website tile on its own domain, the Events tile and the integrations
+//      tile last, side by side on a wide screen,
 //      Events on the tape, six or more checkmarks, the three
 //      new questions, and the
 //      drawings behind the blocks. At every width, light and dark: the new
@@ -672,18 +673,25 @@ try {
         return [w, ...[...svg.querySelectorAll('text')].map((t) => +(parseFloat(getComputedStyle(t).fontSize) * k).toFixed(1))];
       }, width));
     }
-    // The Events tile (b15): last, across the whole row wherever there are
-    // columns, its drawing beside or under its words and inside the tile.
+    // The Events tile (b15) and, after it, the integrations tile (Dec 3,
+    // 2026): the last two, side by side and the same size wherever there are
+    // columns (half the row each), one above the other on a phone; no tile
+    // left alone on a row at any width.
     const events = [];
     for (const width of [1440, 1024, 720, 390]) {
       await page.setViewportSize({ width, height: 900 });
       events.push(await page.evaluate((w) => {
-        const tile = document.querySelector('.bento > .tile:last-child');
-        const t = tile.getBoundingClientRect(), b = document.querySelector('.bento').getBoundingClientRect();
-        return { w, last: tile.classList.contains('t11'), h: tile.querySelector('h3').innerText.trim(), whole: Math.abs(t.width - b.width) < 1 };
+        const tiles = [...document.querySelectorAll('.bento > .tile')];
+        const [ev, mix] = tiles.slice(-2), e = ev.getBoundingClientRect(), m = mix.getBoundingClientRect();
+        const b = document.querySelector('.bento').getBoundingClientRect();
+        const rows = {};
+        for (const t of tiles) { const r = t.getBoundingClientRect(); rows[Math.round(r.top)] = (rows[Math.round(r.top)] ?? 0) + r.width; }
+        return { w, last: ev.classList.contains('t11') && mix.classList.contains('t12'), h: [ev, mix].map((t) => t.querySelector('h3').innerText.trim()),
+          paired: w >= 680 ? Math.abs(e.top - m.top) < 1 && Math.abs(e.width - m.width) < 1 && e.width < b.width / 2 : m.top > e.bottom,
+          full: Object.values(rows).every((x) => x > b.width - 41) };
       }, width));
     }
-    check(`${mode}: the Events and tickets tile is last and takes the whole row at every width`, events.every((e) => e.last && e.whole && /^Events and tickets/.test(e.h)), JSON.stringify(events));
+    check(`${mode}: Events and tickets then Calendar, Drive and other integrations close the list, side by side wherever there are columns, every row full`, events.every((e) => e.last && e.paired && e.full && /^Events and tickets/.test(e.h[0]) && /^Calendar, Drive and other integrations/.test(e.h[1])), JSON.stringify(events));
     check(`${mode}: the tape says Events`, says.tape.includes('Events'), says.tape.slice(0, 120));
     await page.setViewportSize({ width: 1440, height: 900 });
     check(`${mode}: yourcampaign.org and Built on base.win are drawn at 12 px or more at every width`, drawn.every(([, ...z]) => z.length === 2 && z.every((v) => v >= 12)), JSON.stringify(drawn));
