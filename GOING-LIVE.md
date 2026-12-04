@@ -16,8 +16,9 @@ to it.
 | **Demo** | `base-win-demo` | `production` | `base-win-demo-db` | `https://demo.base.win` | the public demo: the sample campaign on the release clients run, which the front page shows; no badge on its screens |
 | **Production**, one service per client | Imagine Surrey: `base-win` | `production` | `base-win-db` | `https://imaginesurrey.base.win` | the campaign's own desk, field app and website |
 | | a new client: `base-win-<name>` | `production` | `base-win-<name>-db` | `https://<name>.base.win` | the same, for that client alone (section 6) |
+| | base.win's own CRM: `base-win-hq` | `production` | `base-win-hq-db` | `https://hq.base.win` | base.win's own deployment of its own product, set up like a client's: its people are base.win's subscribers and contacts, and the front page's email sign-up lands there |
 | **Admin**, the control centre | `base-platform` | `production` | `base-platform-db` | `https://ops.base.win` | every campaign on one page, for base.win support (section 8) |
-| The front page | a static site, set up by hand in Render (it is not in `render.yaml`) | `main` | none | `https://base.win` | the page `apps/front/index.html`; it frames the demo (`https://demo.base.win`) and names no version |
+| The front page | a static site, set up by hand in Render (it is not in `render.yaml`) | `main` | none | `https://base.win` | the page `apps/front/index.html`; it frames the demo (`https://demo.base.win`), its email sign-up (shown once it names base.win's mailing address and links its privacy note) posts to `https://hq.base.win`, and it names no version |
 
 Each address is a custom domain on its service (section 2). A service also
 keeps the address Render gave it, ending in `.onrender.com`.
@@ -257,6 +258,7 @@ write over (`server/test/release-settings.test.js`).
 | `staging.base.win` | `base-win-staging` | internal: the sample campaign, on every push to `main` |
 | `demo.base.win` | `base-win-demo` | the public demo: the sample campaign, on the release clients run |
 | `imaginesurrey.base.win` | `base-win` | Imagine Surrey: the staff and volunteer app, the public forms, and the website under `/site/` |
+| `hq.base.win` | `base-win-hq` | base.win's own CRM; its website's newsletter form, `/site/api/forms/newsletter`, takes the front page's email sign-up (`BASE_FORM_ORIGINS`, SITE.md) |
 | `ops.base.win` | `base-platform` | the control centre |
 | `base.win` (and `www.base.win`, which sends people on to it) | the front page (a static site) | the page people see first, with the demo (`demo.base.win`) in it |
 | `imaginesurrey.ca`, `www.imaginesurrey.ca`, once the campaign moves its website onto base.win | `base-win`, with `BASE_SITE_DOMAIN` (below) | the website made under **Website** in the admin, at `/`; nothing of the app answers there |

@@ -459,7 +459,7 @@ test('the front page: an "Ask a question" button, hidden until the server says t
   assert.ok(js);
   assert.match(js, /if \(on\?\.on !== true\) return;/);
   assert.match(js, /shown = true;\n    place\(\);/);
-  assert.match(js, /if \(innerWidth < 720 && \(\(card && !card\.hidden\) \|\| \[\.\.\.document\.querySelectorAll\('\.hero a, \.hero button'\)\]/, 'on a phone, not over the cookie choice or the first screen’s buttons');
+  assert.match(js, /if \(innerWidth < 720 && \(\(card && !card\.hidden\) \|\| \(news && !news\.hidden\) \|\| \[\.\.\.document\.querySelectorAll\('\.hero a, \.hero button'\)\]/, 'on a phone, not over the cookie choice, the news sign-up or the first screen’s buttons');
 });
 
 test('the front page asks the demo’s server, the frame’s own address, with no cookies, and keeps nothing in the browser’s storage', () => {
@@ -481,9 +481,12 @@ test('the privacy line says what the code does: the questions go to Google’s G
   assert.doesNotMatch(route, /getDb|insert into|writeFile/i);
 });
 
-test('the chat button is lifted clear of the cookie choice and the invitation over the demo, and is not printed', () => {
+test('the chat button is lifted clear of the cookie choice, the news sign-up and the invitation over the demo, and is not printed', () => {
   const js = chatScript();
-  assert.match(js, /\[\$\('cookies'\), \$\('call-offer'\)\]/);
+  assert.match(js, /\[card, news, \$\('call-offer'\)\]/, 'lifted clear of the cookie choice, the news sign-up and the invitation');
+  assert.match(js, /\[\$\('cookies'\), \$\('call-offer'\)\]\) if \(el\) watch\.observe\(el, \{ attributes: true \}\)/, 'and placed again whenever one of them shows or hides');
+  assert.match(js, /watch\.observe\(\$\('signup'\), \{ attributes: true, subtree: true, childList: true, characterData: true \}\)/, 'and when the sign-up card changes height from inside');
+  assert.match(js, /if \(lift && lift \+ a\.height \+ 16 > innerHeight\) \{ ask\.hidden = true; return; \}/, 'never lifted off the top of a short screen');
   assert.match(PAGE, /@media print\{[\s\S]*\.ask,\.chat\{display:none!important\}/);
-  assert.match(PAGE, /@media \(prefers-reduced-motion:no-preference\)\{\n {2}\.offer:not\(\[hidden\]\),\.chat\[open\]\{animation:rise/);
+  assert.match(PAGE, /@media \(prefers-reduced-motion:no-preference\)\{\n {2}\.offer:not\(\[hidden\]\),\.signup:not\(\[hidden\]\),\.chat\[open\]\{animation:rise/);
 });

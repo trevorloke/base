@@ -263,6 +263,10 @@ test('the checkmarks are named for what they are: some are promises, not facts a
 // (Dec 4, 2026): the chat adds about 9.4 KB, and the page with the
 // integrations tile was then about 96.1 KB (98,437 bytes). The chat's
 // answers come from demo.base.win, not the page.
-test('the page stays light: the whole of it under 100 KB', () => {
-  assert.ok(Buffer.byteLength(page) < 100 * 1024, `${Buffer.byteLength(page)} bytes`);
+// Raised to 104 KB (a 4 KB raise) for the email sign-up card and its script
+// (hq, Dec 4, 2026): the card, its wording, its timing, the cookie choice
+// and the chat’s button stepping aside for it come to about 7.2 KB, and the
+// page was then about 103.3 KB (105,825 bytes).
+test('the page stays light: the whole of it under 104 KB', () => {
+  assert.ok(Buffer.byteLength(page) < 104 * 1024, `${Buffer.byteLength(page)} bytes`);
 });

@@ -6,6 +6,7 @@
 #   Production  one service per client, from the `production` branch, which
 #               "Promote to production" (GitHub → Actions) moves up from main.
 #               Imagine Surrey: base-win → https://imaginesurrey.base.win
+#               base.win's own CRM, run like a client's: base-win-hq → https://hq.base.win
 #   Admin       base-platform, the control centre → https://ops.base.win
 # The front page, https://base.win, is apps/front/index.html: a static site set
 # up by hand in Render (not in this file), from `main`; it frames the demo, not staging.
@@ -73,6 +74,9 @@
 #   FRONT_CHAT_DAILY_MAX, _PER_ADDRESS, _DAILY_OUTPUT_TOKENS, _MAX_OUTPUT_TOKENS, _TURNS   its limits
 #   BASE_OWN_URL                                        this server's own address, only when RENDER_EXTERNAL_URL is
 #                                                       missing or wrong (https://<service>.onrender.com)
+#   BASE_FORM_ORIGINS                                   pages on other origins of the same site whose script may read
+#                                                       the newsletter form's answer (SITE.md "Public forms"); only
+#                                                       base-win-hq (https://base.win,https://www.base.win), listed below
 # Once set: Settings → Services in the admin checks each one.
 
 services:
@@ -361,6 +365,68 @@ services:
       - key: STARBASE_PUBLIC_URL
         sync: false
 
+  # base.win's own CRM, https://hq.base.win: base.win's own deployment of its
+  # own product, a production service like a client's (branch production,
+  # BASE_ENV=production, its own database). Its People are base.win's
+  # subscribers and contacts; the sign-up on the front page (apps/front)
+  # posts to its website's newsletter form, /site/api/forms/newsletter.
+  # Not a client and not a template: a new client's block comes from the
+  # control centre (see the top of this file), never from this one.
+  # Each value is sync: false, shown after its #, like any client's.
+  - type: web
+    name: base-win-hq
+    runtime: docker
+    plan: starter
+    region: oregon
+    branch: production
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: BASE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: base-win-hq-db
+          property: connectionString
+      - key: BASE_PUBLIC_URL         # https://hq.base.win
+        sync: false
+      - key: BASE_BRAND              # base
+        sync: false
+      - key: BASE_ORG_NAME           # base.win
+        sync: false
+      - key: BASE_JURISDICTION       # base.win's own, set in Render
+        sync: false
+      - key: BASE_PROVINCE           # base.win's own, set in Render
+        sync: false
+      - key: BASE_TZ                 # base.win's own, set in Render
+        sync: false
+      - key: BASE_CITY               # base.win's own, set in Render
+        sync: false
+      - key: BASE_SLATES             # base.win's own, set in Render
+        sync: false
+      - key: BASE_GEO_BOUNDS         # base.win's own, set in Render
+        sync: false
+      - key: BASE_CANDIDATES         # none
+        sync: false
+      # The front page's sign-up may read the newsletter form's answer from
+      # these origins, and no others (server/ext/site/forms.js). Only here.
+      - key: BASE_FORM_ORIGINS       # https://base.win,https://www.base.win
+        sync: false
+      - key: BASE_PLATFORM_PUBKEY    # the control centre's public key (ops.base.win → base.win’s key); paste it, never commit it
+        sync: false
+      - key: BASE_TWO_STEP_KEY
+        generateValue: true
+      - key: GOOGLE_TOKEN_KEY
+        generateValue: true
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM               # e.g. base.win <go@base.win>
+        sync: false
+
   # base.win's control centre (apps/platform), the admin environment: one
   # sign-in for every campaign. Its own address (https://ops.base.win) and its
   # own database. With RENDER_API_KEY set it also reads what Render says about
@@ -416,6 +482,11 @@ databases:
     ipAllowList: []            # no address outside Render may connect; only our own services reach it
   - name: base-win-db
     plan: basic-1gb            # 0.5 CPU, 1 GB RAM ($19/month); upgraded Nov 2026 for speed
+    region: oregon
+    postgresMajorVersion: "16"
+    ipAllowList: []            # no address outside Render may connect; only our own services reach it
+  - name: base-win-hq-db
+    plan: basic-256mb           # base.win's own subscribers and contacts; a larger plan when the list grows
     region: oregon
     postgresMajorVersion: "16"
     ipAllowList: []            # no address outside Render may connect; only our own services reach it

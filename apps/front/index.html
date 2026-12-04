@@ -121,7 +121,7 @@ h1>span{display:block}
   background:var(--card);color:var(--ink);border:var(--line) solid var(--ink);border-left-width:0;
   border-radius:16px;box-shadow:6px 6px 0 var(--ink);padding:12px 16px 16px 30px}
 .offer::before{content:"";position:absolute;left:0;top:0;bottom:0;width:14px;background:var(--pink);border-inline:var(--line) solid var(--ink)}
-.offer h2{font:900 20px/1.15 var(--sans);letter-spacing:-.02em;max-width:none;padding-right:38px}
+.offer h2,.signup h2{font:900 20px/1.15 var(--sans);letter-spacing:-.02em;max-width:none;padding-right:38px}
 .offer p{font-size:16px;line-height:1.35;margin-top:4px}
 .offer .acts{flex-wrap:nowrap;gap:12px;margin-top:12px}
 .offer .btn{font-size:16px;padding-inline:16px}
@@ -285,6 +285,16 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 .cookies{--fg:var(--ink);--edge:var(--ink);position:fixed;z-index:40;left:16px;bottom:16px;width:min(440px,calc(100% - 32px));background:var(--card);color:var(--ink);border:var(--line) solid var(--edge);border-radius:var(--r);box-shadow:var(--drop);padding:18px 20px}
 .cookies p{font-size:17px;line-height:1.4}
 .cookies .acts{gap:12px;margin-top:14px}
+/* the email sign-up: bottom right, clear of the cookie choice */
+.signup{left:auto;right:16px;width:min(400px,calc(100% - 32px));max-height:calc(100vh - 32px);overflow:auto;color-scheme:light}
+.signup label{display:block;font-weight:800;font-size:17px;margin-top:10px}
+.signup input[type=email]{width:100%;min-height:48px;margin-top:4px;padding:8px 12px;font:inherit;font-size:17px;border:var(--line) solid var(--ink);border-radius:12px;background:#fff;color:var(--ink)}
+.signup .tick{display:flex;gap:10px;align-items:center;font-weight:600;min-height:44px}
+.signup .tick input{width:24px;height:24px;margin:0;flex:none}
+.signup .fine{font-size:15px;margin-top:6px}
+.signup [role=alert]{font-weight:800;margin-top:8px}
+.signup [role=alert]:empty,.signup [role=status]:empty{display:none}
+.news{margin-top:24px;font-weight:700}.news button{min-height:44px}
 .linkish{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:24px;text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:2px;cursor:pointer}
 /* the chat: shown only when demo.base.win says it is on; never over the cookie choice, and on a phone not until it is made */
 .ask{position:fixed;z-index:30;right:16px;bottom:16px;--edge:var(--ink);background:var(--butter);color:var(--ink);box-shadow:var(--drop)}
@@ -310,11 +320,12 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   .steps a.phone-only{display:inline-block!important}
   .under{margin-top:20px}
   .art{max-width:300px}
+  .signup{left:16px;width:auto}
 }
 
 /* enhancements, each optional */
 @media (prefers-reduced-motion:no-preference){
-  .offer:not([hidden]),.chat[open]{animation:rise .18s ease-out 1}
+  .offer:not([hidden]),.signup:not([hidden]),.chat[open]{animation:rise .18s ease-out 1}
   @supports (animation-timeline:view()){
     .reveal>.wrap{animation:settle linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
     .tape p{animation:slide linear both;animation-timeline:scroll(root)}
@@ -329,14 +340,14 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   .btn:hover,.btn:active,.tile:hover{transform:none}
 }
 @media (forced-colors:active){
-  .btn,.demo,.tile,.who,.why li,.big-art,.steps li,.url,.offer,.hl,.phonecard,.mail,.quote,.chat{box-shadow:none}
+  .btn,.demo,.tile,.who,.why li,.big-art,.steps li,.url,.offer,.hl,.phonecard,.mail,.quote,.chat,.cookies{box-shadow:none}
   .deco,.spk{display:none}
   .btn{border-color:ButtonText}
 }
 @media print{
   body{background:#fff;color:#000}
   .block,.plain,.hero,footer{background:#fff!important;color:#000!important;border-radius:0;margin-top:0}
-  .bar,.tape,.offer,.demo iframe,.chrome a,.skip,.deco,.spk,.cookies{display:none!important}
+  .bar,.tape,.offer,.demo iframe,.chrome a,.skip,.deco,.spk,.news,.cookies{display:none!important}
   .ask,.chat{display:none!important}
   .demo::after{content:"The demo is at demo.base.win";display:block;padding:16px}
   *{box-shadow:none!important}
@@ -717,6 +728,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
         <a class="btn wide-only" href="#demo">Try the demo</a>
         <a class="btn phone-only" href="https://demo.base.win/api/auth/demo">Try the demo</a>
       </div>
+      <p class="news" hidden><button type="button" class="linkish" id="su-open">Get base.win news by email</button></p>
     </div>
     <p class="mail">Or write to <a href="mailto:go@base.win">go@base.win</a></p>
   </div>
@@ -739,6 +751,25 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
     <button type="button" class="btn small" id="cookies-yes">Accept</button>
     <button type="button" class="btn small" id="cookies-no">No thanks</button>
   </div>
+</div>
+
+<div class="cookies signup" id="signup" role="dialog" aria-modal="false" aria-labelledby="su-h" aria-describedby="su-d" hidden>
+  <h2 id="su-h">Get base.win news</h2>
+  <p id="su-d">News about base.win, by email.</p>
+  <form id="su-f" method="post" action="https://hq.base.win/site/api/forms/newsletter">
+    <label for="su-e">Email</label>
+    <input id="su-e" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="su-err">
+    <label class="tick"><input id="su-c" type="checkbox" name="consent_email" value="1" required>Yes, email me news from base.win.</label>
+    <p class="fine">By signing up you agree to get email from base.win. Unsubscribe at any time.</p>
+    <p class="fine">base.win · <span id="su-addr"></span> · <a href="mailto:go@base.win">go@base.win</a></p>
+    <p class="fine"><a id="su-pv">How base.win keeps your address</a></p>
+    <div class="sr" aria-hidden="true"><input id="su-w" name="website" tabindex="-1" autocomplete="off"></div>
+    <input type="hidden" name="source" value="base.win-website">
+    <p id="su-err" role="alert"></p>
+    <div class="acts"><button class="btn main small" id="su-go">Sign up</button><button type="button" class="btn small" id="su-no">No thanks</button></div>
+  </form>
+  <p id="su-ok" role="status"></p>
+  <button type="button" class="x" id="su-x" aria-label="Close">&times;</button>
 </div>
 
 <button type="button" class="btn small ask" id="ask" aria-haspopup="dialog" hidden>Ask a question</button>
@@ -788,7 +819,8 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 
   const show = () => {
     // Out of sight it waits, unspent, until the demo is back in view.
-    if (made || !inView || noFrame() || !frame.offsetParent) return;
+    // Nor while the email sign-up is open: it waits for that to close.
+    if (made || !inView || noFrame() || !frame.offsetParent || !document.getElementById('signup')?.hidden) return;
     markMade();
     track('event', 'demo_offer_shown');
     offer.hidden = false; // it does not take focus: the visitor is using the demo
@@ -844,23 +876,25 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   const ask = $('ask'), dlg = $('chat'), log = $('chat-log'), form = $('chat-form'), q = $('chat-q'), again = $('chat-again');
   if (!ask || !dlg || !dlg.showModal || !window.fetch || !window.TextDecoder) return;
   let turns = 6, msgs = [], busy = false, shown = false;
-  // Lifted above the cookie choice, or the invitation over the demo,
-  // whenever it would cover either. Under 720 px wide there is no room:
-  // it waits until the cookie choice is made, and while it would sit on
-  // a button of the first screen's.
+  // Lifted above the cookie choice, the news sign-up, or the invitation
+  // over the demo, whenever it would cover one. Under 720 px wide there is
+  // no room: it waits until the cookie choice is made and the sign-up is
+  // closed, and while it would sit on a button of the first screen's.
   const hits = (r, a) => r && r.width && r.left < a.right && a.left < r.right && r.top < a.bottom && a.top < r.bottom;
   const place = () => {
     if (!shown) return;
-    const card = $('cookies');
+    const card = $('cookies'), news = $('signup');
     ask.hidden = false;
     ask.style.bottom = '';
     const a = ask.getBoundingClientRect();
-    if (innerWidth < 720 && ((card && !card.hidden) || [...document.querySelectorAll('.hero a, .hero button')].some((el) => hits(el.getBoundingClientRect(), a)))) { ask.hidden = true; return; }
+    if (innerWidth < 720 && ((card && !card.hidden) || (news && !news.hidden) || [...document.querySelectorAll('.hero a, .hero button')].some((el) => hits(el.getBoundingClientRect(), a)))) { ask.hidden = true; return; }
     let lift = 0;
-    for (const el of [card, $('call-offer')]) {
+    for (const el of [card, news, $('call-offer')]) {
       const r = el && !el.hidden ? el.getBoundingClientRect() : null;
       if (hits(r, a)) lift = Math.max(lift, innerHeight - r.top + 12);
     }
+    // No room above what it would clear (a short screen): it waits.
+    if (lift && lift + a.height + 16 > innerHeight) { ask.hidden = true; return; }
     if (lift) ask.style.bottom = `${lift}px`;
   };
   let queued = false;
@@ -952,6 +986,8 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
     addEventListener('resize', later);
     const watch = new MutationObserver(later);
     for (const el of [$('cookies'), $('call-offer')]) if (el) watch.observe(el, { attributes: true });
+    // The sign-up card also changes height from inside (an error, a thank-you).
+    if ($('signup')) watch.observe($('signup'), { attributes: true, subtree: true, childList: true, characterData: true });
   }, () => {});
   if (document.readyState === 'complete') setTimeout(check, 500); else addEventListener('load', () => setTimeout(check, 500));
 })();
@@ -995,6 +1031,84 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
     if (said === 'yes') gtag('event', 'conversion', { send_to: BOOKED, value: 1.0, currency: 'CAD' });
   });
   if (said === 'yes') ads(); else if (said !== 'no') bar.hidden = false;
+})();
+</script>
+
+<script>
+(() => {
+  // The email sign-up: news from base.win, kept by base.win's own CRM,
+  // whose newsletter form records the yes in the words shown here. Once per visitor, never at first paint, never over the cookie
+  // choice or the invitation, never in a visit that showed the invitation
+  // or pressed Book a call. Opened from its button while the cookie choice
+  // is still asked, the choice steps aside and comes back when the card
+  // closes: never both at once. Tests: front-signup.test.js, e2e-front.mjs.
+  const KEY = 'bw-signup', SECONDS = 40;
+  const $ = (id) => document.getElementById(id);
+  const card = $('signup'), form = $('su-f'), email = $('su-e'), tick = $('su-c'), err = $('su-err'), ok = $('su-ok'), go = $('su-go'), status = $('status');
+  if (!card || !form || !email || !tick || !err || !ok || !go) return;
+  // Live only once the card names base.win's mailing address and links its privacy note.
+  if (!$('su-addr')?.textContent.trim() || !$('su-pv')?.getAttribute('href')) return;
+  const read = (s, k) => { try { return window[s].getItem(k); } catch { return null; } };
+  const keep = (v) => { said = v; try { window.localStorage.setItem(KEY, v); } catch { /* private window */ } };
+  let said = read('localStorage', KEY), booked = false, waited = 0, back = null, key = null, aside = false;
+  const bar = $('cookies');
+  // Not while the chat is open, either: the card would wait unseen behind it.
+  const busy = () => booked || read('sessionStorage', 'bw-call-offer') === '1' || !$('cookies')?.hidden || !$('call-offer')?.hidden || !!$('chat')?.open;
+  const open = (asked) => {
+    card.hidden = false;
+    if (bar && !bar.hidden) { bar.hidden = true; aside = true; }
+    if (asked) { back = document.activeElement; (form.hidden ? $('su-x') : email).focus(); } else if (status) status.textContent = 'Get base.win news: an email sign-up is at the foot of the screen.';
+  };
+  const close = () => {
+    if (card.hidden) return;
+    const inside = card.contains(document.activeElement);
+    card.hidden = true;
+    if (aside) { aside = false; bar.hidden = false; }
+    if (said !== 'done') keep('no');
+    if (inside) (back && back.isConnected ? back : $('su-open'))?.focus();
+  };
+  const auto = () => {
+    if (said || busy()) return;
+    keep('seen');
+    open(false);
+  };
+  const far = () => {
+    const a = $('after-demo')?.getBoundingClientRect();
+    const h = document.documentElement;
+    if ((a && a.bottom < 0) || h.scrollTop + window.innerHeight >= h.scrollHeight / 2) auto();
+  };
+  setInterval(() => { if (!document.hidden && (waited += 1) >= SECONDS) auto(); }, 1000);
+  window.addEventListener('scroll', far, { passive: true });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest?.('[data-book]')) booked = true;
+    if (e.target.closest?.('#cookie-choice')) close();
+  });
+  // Escape inside the chat is the chat's own.
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('chat')?.open) close(); });
+  $('su-no')?.addEventListener('click', close);
+  $('su-x')?.addEventListener('click', close);
+  const again = $('su-open');
+  if (again) { again.parentElement.hidden = false; again.addEventListener('click', () => open(true)); }
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    err.textContent = '';
+    key = key || (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random()}`.slice(0, 60));
+    const body = new URLSearchParams({ email: email.value.trim(), consent_email: tick.checked ? '1' : '', client_key: key, source: 'base.win-website', website: $('su-w')?.value || '' });
+    go.disabled = true;
+    let r = null, j = null;
+    try { r = await fetch(form.action, { method: 'POST', body, headers: { Accept: 'application/json' }, credentials: 'omit' }); j = await r.json(); } catch { /* not reachable */ }
+    go.disabled = false;
+    if (r && r.ok && j && j.ok) {
+      keep('done');
+      key = null;
+      form.hidden = true;
+      ok.textContent = 'Thanks, you’re on the list.';
+      return;
+    }
+    err.textContent = r && r.status === 429 ? 'Too many tries from here. Wait a minute and try again.'
+      : r && r.status === 400 && j && j.error ? `${j.error}`.replace(/\.?$/, '.')
+        : 'We couldn’t reach the sign-up just now. Try again later, or write to go@base.win.';
+  });
 })();
 </script>
 

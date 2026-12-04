@@ -2,7 +2,12 @@
 // browser. The page is one static file; this suite serves it as a static
 // host does and answers for the two outside addresses it names: the demo
 // in the frame (a stand-in page that says "a click" the way the app does,
-// web/src/demoframe.js) and the booking page. Nothing else is asked for.
+// web/src/demoframe.js) and the booking page. Google's tag, which the
+// page's own script adds, is the one outside script: its exact address is
+// answered with a stand-in that sets Google's _ga cookie only once the
+// page has granted it (as Google's consent mode does). Any other outside
+// script, from Google's host or anywhere else, is refused and fails the
+// checks. Nothing else is asked for.
 //
 //   1. At 1440, 1024, 900, 820, 720, 390 and 320 wide, light and dark, with
 //      reduced motion on and off: no sideways scroll, no page error, nothing
@@ -37,6 +42,21 @@
 //      them), the six cards sit 3+3, 2+2+2 or one by one, the drawings
 //      stay behind the words and inside the screen, and with reduced
 //      motion nothing on the page moves as it scrolls.
+//   8. The email sign-up (base.win news, kept by base.win's own CRM at
+//      hq.base.win): not at first paint and not over the cookie choice;
+//      after 40 seconds in front it shows in the corner (a sheet on a
+//      phone) without taking focus, in every width, light and dark, still
+//      and moving, with no sideways scroll; Esc and the × close it and keep
+//      the no; the button in the last block opens it with the email box
+//      focused and gives focus back on closing; a sign-up sends the box's
+//      yes with no cookies and says thanks; hq not answering is a friendly
+//      line, never a broken page. Opened from its button while the
+//      cookie choice is still asked, the choice steps aside and comes back
+//      when the card closes: never both at once, at any width.
+//   9. Google's tag: the one outside script, from its one address; no _ga
+//      cookie before a yes (not at first paint, not after a while, not
+//      after No thanks, not after a reload); after a yes the stand-in sets
+//      it, and changing the choice to No thanks clears it.
 //
 //   8. The "Ask a question" chat, against a stand-in for its server at
 //      demo.base.win/api/front-chat (the real one: server/routes/frontchat.js).
@@ -68,6 +88,23 @@ const SHOTS = process.env.SHOTS || '';
 const AT = `http://127.0.0.1:${PORT}/`;
 const DEMO = 'https://demo.base.win/api/auth/demo';
 const BOOKING = 'https://calendar.app.google/UmrChmWmgmzM3AAf9';
+const HQ_FORM = 'https://hq.base.win/site/api/forms/newsletter';
+// Google's tag, exactly as the page's script asks for it.
+const GTAG = 'https://www.googletagmanager.com/gtag/js?id=G-8MMHXZZ7DT';
+// Its stand-in: reads the page's dataLayer as Google's tag does, and sets
+// _ga only while analytics_storage is granted.
+const GTAG_STAND_IN = `(() => {
+  const dl = window.dataLayer = window.dataLayer || [];
+  let granted = false;
+  const see = (a) => {
+    if (a && a[0] === 'consent' && a[2] && 'analytics_storage' in a[2]) granted = a[2].analytics_storage === 'granted';
+    if (granted && !/(?:^|; )_ga=/.test(document.cookie)) document.cookie = '_ga=GA1.1.1.1; path=/; max-age=3600';
+  };
+  for (const a of dl) see(a);
+  const push = dl.push.bind(dl);
+  dl.push = (...xs) => { for (const a of xs) see(a); return push(...xs); };
+  window.__gtag = (window.__gtag || 0) + 1;
+})();`;
 const CHAT = 'https://demo.base.win/api/front-chat';
 const CHAT_SHOTS = process.env.CHAT_SHOTS || '';
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -85,7 +122,13 @@ const server = createServer((req, res) => {
   const path = new URL(req.url, 'http://x').pathname;
   const file = `${ROOT}apps/front/${path === '/' ? 'index.html' : path.slice(1)}`;
   if (!/^\/[\w.-]*$/.test(path) || path.includes('..') || !existsSync(file)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found'); return; }
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(readFileSync(file));
+  let body = readFileSync(file);
+  // ?signup=on: the page as it is once the sign-up card is live, with a
+  // stand-in address and privacy link (not base.win's), for section 8.
+  if (path === '/' && new URL(req.url, 'http://x').searchParams.get('signup') === 'on') {
+    body = String(body).replace('<span id="su-addr"></span>', '<span id="su-addr">A stand-in address</span>').replace('<a id="su-pv">', '<a id="su-pv" href="privacy.html">');
+  }
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(body);
 });
 await new Promise((resolve) => server.listen(PORT, '127.0.0.1', resolve));
 
@@ -98,18 +141,30 @@ const STAND_IN = `<!doctype html><meta charset="utf-8"><title>stand-in</title>
 const browser = await launchChromium();
 
 // One visit: a fresh browser profile at a size, a colour scheme and a
-// motion setting. `asked` is everything the page asked for outside itself.
+// motion setting. `asked` is everything the page asked for outside itself,
+// but Google's tag at its one address, which is kept in `tag`; `scripts` is
+// every outside script asked for, that one included.
+// hq: how base.win's CRM answers the sign-up ('down' by default: not
+// reached), and `sent` is what the page sent it.
 // The chat's server, standing in: `chat` is off (not found, as the real one
 // says while its switch is off) or a function (request) → its answer.
 // `chatAsked` is what the page sent it, apart from `asked`.
-const visit = async ({ width = 1440, height = 900, dark = false, still = false, touch = false, clock = true, chat = null, scale = 1 } = {}) => {
+const visit = async ({ width = 1440, height = 900, dark = false, still = false, touch = false, clock = true, hq = 'down', signup = false, chat = null, scale = 1 } = {}) => {
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', reducedMotion: still ? 'reduce' : 'no-preference', hasTouch: touch, isMobile: touch, deviceScaleFactor: scale });
   const asked = [];
   const chatAsked = [];
   const errors = [];
+  const sent = [];
+  const tag = [];
+  const scripts = [];
   const errorsAt = [];
   await ctx.route((url) => !url.href.startsWith(AT), (route) => {
     const url = route.request().url();
+    if (route.request().resourceType() === 'script') scripts.push(url);
+    if (url === GTAG && route.request().method() === 'GET') {
+      tag.push(url);
+      return route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: GTAG_STAND_IN });
+    }
     if (url === CHAT) {
       const req = route.request();
       chatAsked.push({ method: req.method(), body: req.postData(), headers: req.headers() });
@@ -121,6 +176,13 @@ const visit = async ({ width = 1440, height = 900, dark = false, still = false, 
       return route.fulfill({ status, headers: { ...cors, 'Content-Type': status === 200 ? 'text/event-stream' : 'application/json' }, body });
     }
     asked.push(url);
+    if (url === HQ_FORM) {
+      const r = route.request();
+      sent.push({ method: r.method(), headers: r.headers(), body: Object.fromEntries(new URLSearchParams(r.postData() || '')) });
+      if (hq === 'down') return route.abort();
+      const [status, json] = hq === 'ok' ? [200, { ok: true, ref_code: 'abcd2345' }] : [hq, { error: hq === 429 ? 'Too many tries from here — wait a minute and try again' : 'Enter a valid email', field: 'email' }];
+      return route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': AT.replace(/\/$/, ''), vary: 'Origin' }, body: JSON.stringify(json) });
+    }
     if (url === DEMO) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: STAND_IN });
     if (url === BOOKING) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>booking stand-in</title><p>Booking</p>' });
     return route.abort();
@@ -139,8 +201,8 @@ const visit = async ({ width = 1440, height = 900, dark = false, still = false, 
   // out the Google tag this suite never loads (it is refused, above).
   page.on('console', (m) => { if (m.type() === 'error' && !(m.location()?.url || '').startsWith(CHAT)) { errors.push(m.text()); errorsAt.push(m.location()?.url || ''); } });
   if (clock) await page.clock.install();
-  await page.goto(AT, { waitUntil: 'load' });
-  return { ctx, page, asked, chatAsked, errors, errorsAt };
+  await page.goto(signup ? `${AT}?signup=on` : AT, { waitUntil: 'load' });
+  return { ctx, page, asked, chatAsked, errors, errorsAt, sent, tag, scripts };
 };
 // The clock wound forward. First a real moment, so that what was just done
 // (a click said by the frame, the pointer entering it) has reached the
@@ -331,13 +393,13 @@ try {
 
   // ── 2. What the page says and where its links go ──
   {
-    const { ctx, page, asked } = await visit();
+    const { ctx, page, asked, scripts } = await visit();
     const says = await page.evaluate(() => ({
       h1: [...document.querySelectorAll('h1')].map((h) => h.textContent.replace(/\s+/g, ' ').trim()),
       book: [...document.querySelectorAll('a')].filter((a) => /book a call/i.test(a.textContent)).map((a) => `${a.href} ${a.target} ${a.rel}`),
       mail: [...document.querySelectorAll('a')].filter((a) => /@/.test(a.textContent)).map((a) => `${a.getAttribute('href')} ${a.textContent.trim()}`),
       text: document.body.innerText,
-      scripts: [...document.scripts].filter((s) => s.src).length,
+      scripts: [...document.scripts].filter((s) => s.src).map((s) => s.src),
       sheets: document.querySelectorAll('link[rel~="stylesheet"]').length,
     }));
     check('one h1: Campaigns win here', says.h1.length === 1 && says.h1[0] === 'Campaigns win here', says.h1.join(' | '));
@@ -352,7 +414,9 @@ try {
     const rest = says.text.replace(PRICE, ' ').replace(WHY_PRICE, ' ').replace(/\$19\/mo\s+(?:a month\s+)?to start/, ' '); // the card's heading, said "a month" to screen readers
     check('the price is the owner\'s words in its answer, and no other price on the page', cost === PRICE && !/[$€£¥]\s?\d|\bpric|\bfree\b|per month|\bfees?\b|\d\s?%|tell you on the call/i.test(rest), cost);
     check('no line about which build this is, and no date', !/(?<!white-label )version|what changed|updated|(?<!press )release|\bbuild \d|\b20\d\d-\d\d/i.test(says.text));
-    check('no script or style sheet from anywhere else', says.scripts === 0 && says.sheets === 0);
+    check('no style sheet, and no script from anywhere else but Google’s tag at its one address, added by the page’s script', JSON.stringify(says.scripts) === JSON.stringify([GTAG]) && says.sheets === 0, JSON.stringify(says));
+    check('the only outside script asked for is Google’s tag, once', JSON.stringify(scripts) === JSON.stringify([GTAG]), scripts.join(' | '));
+    check('the tag stand-in ran (the tag was answered, not refused)', (await page.evaluate(() => window.__gtag)) === 1);
     // The frame at work.
     await page.frameLocator('#demo-frame').locator('#b').waitFor();
     check('a wide screen loads the demo in the frame, and asks for nothing else', asked.length === 1 && asked[0] === DEMO, asked.join(' | '));
@@ -383,7 +447,7 @@ try {
 
   // ── 3. Phones and touch screens: no frame ──
   for (const [what, opts] of [['a phone (390 wide)', { width: 390, height: 844, touch: true }], ['a small phone (320 wide)', { width: 320, height: 640, touch: true }], ['a wide touch screen', { width: 1024, height: 768, touch: true }]]) {
-    const { ctx, page, asked } = await visit(opts);
+    const { ctx, page, asked, scripts } = await visit(opts);
     const says = await page.evaluate(() => {
       const seen = (el) => el.offsetParent !== null;
       return {
@@ -398,6 +462,7 @@ try {
     await sleep(150);
     await seconds(page, 300);
     check(`${what}: the frame is not shown and the demo is not loaded`, !says.frame && asked.length === 0, asked.join(' | '));
+    check(`${what}: the only outside script is Google’s tag`, JSON.stringify(scripts) === JSON.stringify([GTAG]), scripts.join(' | '));
     check(`${what}: one Try the demo in the first block, and it opens the demo`, says.tryInHero.length === 1 && says.tryInHero[0] === DEMO && says.bookInHero === 1, JSON.stringify(says));
     check(`${what}: every Try the demo opens the demo itself`, says.tryAll.length >= 3 && says.tryAll.every((h) => h === DEMO), says.tryAll.join(' | '));
     check(`${what}: every button is 44 px tall or more`, says.small.length === 0, says.small.join(' | '));
@@ -794,6 +859,223 @@ try {
       await ctx.close();
     }
     check('the quote card is fitted to its words (its empty end under 15% of it), 980 to 1440', empty.length === 0, empty.join(' | '));
+  }
+
+  // ── 8. The email sign-up ──
+  {
+    const card = (page) => page.evaluate(() => {
+      const el = document.getElementById('signup');
+      const r = el.getBoundingClientRect();
+      const offer = document.getElementById('call-offer').getBoundingClientRect();
+      const cookies = document.getElementById('cookies');
+      const cross = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      return {
+        open: !el.hidden,
+        inside: r.left >= 15.5 && r.right <= window.innerWidth - 15.5 && r.top >= 0 && r.bottom <= window.innerHeight,
+        right: Math.round(window.innerWidth - r.right), left: Math.round(r.left), width: Math.round(r.width),
+        overCookies: !cookies.hidden && cross(r, cookies.getBoundingClientRect()),
+        overOffer: !document.getElementById('call-offer').hidden && cross(r, offer),
+        small: [...el.querySelectorAll('button, input:not([type=checkbox]):not([tabindex="-1"]), label.tick')].filter((x) => x.offsetParent !== null).filter((x) => x.getBoundingClientRect().height < 44).map((x) => x.id || x.textContent.trim().slice(0, 20)),
+        cut: [...el.querySelectorAll('h2, p, label, button')].filter((x) => x.offsetParent !== null && x.scrollWidth > x.clientWidth + 1).map((x) => x.id || x.tagName),
+        focus: document.activeElement.id || document.activeElement.tagName,
+        status: document.getElementById('status').textContent,
+        anim: getComputedStyle(el).animationName,
+        sideways: document.documentElement.scrollWidth > window.innerWidth,
+      };
+    });
+    for (const [width, height, touch] of [[1440, 900, false], [720, 900, false], [390, 844, true], [320, 640, true]]) {
+      for (const dark of [false, true]) {
+        for (const still of [false, true]) {
+          const where = `sign-up, ${width} wide, ${dark ? 'dark' : 'light'}, ${still ? 'reduced motion' : 'motion'}`;
+          const { ctx, page, errors } = await visit({ width, height, dark, still, touch, signup: true });
+          await seconds(page, 60);
+          const first = await card(page);
+          check(`${where}: not while the cookie choice is asked`, !first.open && !first.overCookies, JSON.stringify(first));
+          await page.locator('#cookies-no').click();
+          await seconds(page, 41);
+          const c = await card(page);
+          check(`${where}: shown after 40 seconds in front, without taking focus, and said once`, c.open && c.focus === 'BODY' && /^Get base\.win news/.test(c.status), JSON.stringify(c));
+          check(`${where}: inside the screen with a 16 px gutter, ${touch || width < 720 ? 'a sheet across it' : 'in the bottom right corner'}`, c.inside && (touch || width < 720 ? c.left === 16 && c.right === 16 : c.right === 16 && c.width <= 400), JSON.stringify(c));
+          check(`${where}: no sideways scroll, nothing cut off, nothing under 44 px, over neither the cookie choice nor the invitation`, !c.sideways && c.cut.length === 0 && c.small.length === 0 && !c.overCookies && !c.overOffer, JSON.stringify(c));
+          check(`${where}: ${still ? 'nothing moves' : 'it rises once'}`, still ? c.anim === 'none' : c.anim === 'rise', c.anim);
+          if (SHOTS && width !== 720 && !still) await page.screenshot({ path: `${SHOTS}/signup-${width}-${dark ? 'dark' : 'light'}.png` });
+          check(`${where}: no page error`, errors.length === 0, errors.join(' | '));
+          await ctx.close();
+        }
+      }
+    }
+    {
+      // As the page stands, with no address or privacy link yet: no card,
+      // however long or far the visit, and no button for it.
+      const { ctx, page } = await visit();
+      await page.locator('#cookies-no').click();
+      await seconds(page, 120);
+      await page.mouse.wheel(0, 20000);
+      await seconds(page, 2);
+      const off = await page.evaluate(() => [document.getElementById('signup').hidden, document.getElementById('su-open').offsetParent === null, localStorage.getItem('bw-signup')].join());
+      check('sign-up: off until the page names base.win’s address and links its privacy note', off === 'true,true,', off);
+      await ctx.close();
+    }
+    {
+      // The card first, then the invitation's conditions met: the invitation
+      // waits while the card is open, and comes once it is closed.
+      const { ctx, page } = await visit({ signup: true });
+      await page.locator('#cookies-no').click();
+      await seconds(page, 41);
+      const first = await card(page);
+      await page.frameLocator('#demo-frame').locator('#b').waitFor();
+      await page.evaluate(() => document.getElementById('demo-frame').dispatchEvent(new PointerEvent('pointerenter')));
+      await seconds(page, 62);
+      const both = await page.evaluate(() => [!document.getElementById('signup').hidden, !document.getElementById('call-offer').hidden].join());
+      check('sign-up open first: the invitation does not come over it or under it', first.open && both === 'true,false', `${first.open} ${both}`);
+      await page.locator('#su-x').click();
+      await seconds(page, 1);
+      const after = await page.evaluate(() => [!document.getElementById('signup').hidden, !document.getElementById('call-offer').hidden].join());
+      check('sign-up closed: then the invitation shows, alone', after === 'false,true', after);
+      await ctx.close();
+    }
+    {
+      // Esc, and the × , close it and keep the no: not again, even after a reload.
+      const { ctx, page } = await visit({ signup: true });
+      await page.locator('#cookies-no').click();
+      await seconds(page, 41);
+      await page.keyboard.press('Escape');
+      const after = await page.evaluate(() => [document.getElementById('signup').hidden, localStorage.getItem('bw-signup')].join());
+      check('sign-up: Esc closes it and keeps the no', after === 'true,no', after);
+      await page.reload({ waitUntil: 'load' });
+      await seconds(page, 120);
+      await page.mouse.wheel(0, 20000);
+      await seconds(page, 2);
+      check('sign-up: not again after a no, however long or far the visit', !(await card(page)).open);
+      // The button in the last block opens it, the email box focused; the × gives focus back.
+      await page.locator('#su-open').scrollIntoViewIfNeeded();
+      await page.locator('#su-open').focus();
+      await page.keyboard.press('Enter');
+      const opened = await card(page);
+      check('sign-up: Get base.win news by email opens it, the email box focused', opened.open && opened.focus === 'su-e', JSON.stringify(opened));
+      await page.locator('#su-x').click();
+      const back = await card(page);
+      check('sign-up: the × closes it and gives focus back to the button', !back.open && back.focus === 'su-open', JSON.stringify(back));
+      await ctx.close();
+    }
+    {
+      // A sign-up: the box must be ticked (the browser asks first), then the
+      // yes is sent with no cookies, and thanks is said where it is heard.
+      const { ctx, page, sent, errors } = await visit({ hq: 'ok', signup: true });
+      await page.locator('#cookies-no').click();
+      await page.evaluate(() => { document.cookie = 'bw_test=1; path=/'; });
+      await page.locator('#su-open').click();
+      await page.locator('#su-e').fill('reader@example.org');
+      await page.locator('#su-go').click();
+      await sleep(200);
+      check('sign-up: an unticked box is never sent', sent.length === 0, JSON.stringify(sent));
+      await page.locator('#su-c').check();
+      await page.locator('#su-go').click();
+      await page.waitForFunction(() => document.getElementById('su-ok').textContent !== '', null, { timeout: 5000 }).catch(() => {});
+      const s = sent[0] || { headers: {}, body: {} };
+      check('sign-up: posted to hq’s newsletter form, a plain form body asking for JSON, with no cookies', sent.length === 1 && s.method === 'POST' && /application\/x-www-form-urlencoded/.test(s.headers['content-type'] || '') && s.headers.accept === 'application/json' && !s.headers.cookie, JSON.stringify(s));
+      check('sign-up: the box’s yes, a retry key, where it came from, and an empty bots’ field', s.body.email === 'reader@example.org' && s.body.consent_email === '1' && /^[0-9a-f-]{36}$/.test(s.body.client_key || '') && s.body.source === 'base.win-website' && s.body.website === '', JSON.stringify(s.body));
+      const done = await page.evaluate(() => [document.getElementById('su-ok').textContent, document.getElementById('su-f').hidden, localStorage.getItem('bw-signup')].join('|'));
+      check('sign-up: thanks, said where a screen reader hears it, and kept as done', done === 'Thanks, you’re on the list.|true|done', done);
+      check('sign-up: no page error', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+    for (const [hq, want] of [['down', /^We couldn’t reach the sign-up just now\. Try again later, or write to go@base\.win\.$/], [429, /^Too many tries from here\. Wait a minute and try again\.$/], [400, /^Enter a valid email\.$/]]) {
+      // hq not there yet (or busy, or refusing): a friendly line, and the page carries on.
+      const { ctx, page, errors, sent } = await visit({ hq, signup: true });
+      await page.locator('#cookies-no').click();
+      await page.locator('#su-open').click();
+      await page.locator('#su-e').fill('reader@example.org');
+      await page.locator('#su-c').check();
+      await page.locator('#su-go').click();
+      await page.waitForFunction(() => document.getElementById('su-err').textContent !== '', null, { timeout: 5000 }).catch(() => {});
+      const said = await page.evaluate(() => ({ err: document.getElementById('su-err').textContent, role: document.getElementById('su-err').getAttribute('role'), form: !document.getElementById('su-f').hidden, kept: localStorage.getItem('bw-signup') }));
+      check(`sign-up, hq ${hq}: ${want.source.slice(1, 30)}…, in an alert, the form still there`, want.test(said.err) && said.role === 'alert' && said.form && said.kept !== 'done', JSON.stringify(said));
+      await page.locator('#su-go').click();
+      await sleep(300);
+      check(`sign-up, hq ${hq}: a retry sends the same key`, sent.length === 2 && sent[0].body.client_key === sent[1].body.client_key, JSON.stringify(sent.map((x) => x.body.client_key)));
+      check(`sign-up, hq ${hq}: no page error`, errors.filter((e) => !/Failed to load resource|net::ERR_/.test(e)).length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+  }
+
+  // ── 8b. The sign-up and the cookie choice: never both at once ──
+  {
+    const both = (page) => page.evaluate(() => {
+      const seen = (id) => { const el = document.getElementById(id); return !el.hidden && el.getBoundingClientRect().height > 0; };
+      return { signup: seen('signup'), cookies: seen('cookies'), kept: localStorage.getItem('bw-cookies'), ga: /(?:^|; )_ga=/.test(document.cookie) };
+    });
+    for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
+      const where = `sign-up and cookie choice, ${width} wide`;
+      const { ctx, page, errors } = await visit({ width, height, touch, signup: true });
+      // Never by itself while the choice is asked, however long or far.
+      await seconds(page, 120);
+      await page.mouse.wheel(0, 20000);
+      await seconds(page, 2);
+      const waiting = await both(page);
+      check(`${where}: while the cookie choice is asked, the card waits, however long or far the visit`, waiting.cookies && !waiting.signup, JSON.stringify(waiting));
+      // Opened from its button: the choice steps aside, unanswered.
+      await page.locator('#su-open').scrollIntoViewIfNeeded();
+      await page.locator('#su-open').click();
+      const opened = await both(page);
+      check(`${where}: opened from its button, the card alone; the choice steps aside unanswered`, opened.signup && !opened.cookies && opened.kept === null && !opened.ga, JSON.stringify(opened));
+      await page.locator('#su-no').click();
+      const closed = await both(page);
+      check(`${where}: the card closed, the cookie choice is back, still unanswered`, !closed.signup && closed.cookies && closed.kept === null && !closed.ga, JSON.stringify(closed));
+      // Change your cookie choice with the card open: the card closes, the choice alone.
+      await page.locator('#cookies-no').click();
+      await page.locator('#su-open').click();
+      await page.evaluate(() => { const b = document.getElementById('cookie-choice'); b.closest('details').open = true; b.scrollIntoView({ block: 'start' }); window.scrollBy(0, -120); });
+      await page.locator('#cookie-choice').click({ timeout: 5000 });
+      const changed = await both(page);
+      check(`${where}: Change your cookie choice with the card open: the card closes, the choice alone`, !changed.signup && changed.cookies, JSON.stringify(changed));
+      check(`${where}: no page error`, errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+  }
+
+  // ── 9. Google's tag, and no _ga cookie before a yes ──
+  {
+    const ga = async (ctx, page) => ({ page: await page.evaluate(() => /(?:^|; )_ga=/.test(document.cookie)), jar: (await ctx.cookies()).filter((c) => /^_ga/.test(c.name)).map((c) => c.name) });
+    const none = (g) => !g.page && g.jar.length === 0;
+    {
+      const { ctx, page, tag, scripts, errors } = await visit();
+      await page.waitForFunction(() => window.__gtag === 1, null, { timeout: 5000 }).catch(() => {});
+      check('Google’s tag: asked for once, at its one address, and the only outside script', tag.length === 1 && JSON.stringify(scripts) === JSON.stringify([GTAG]), scripts.join(' | '));
+      const first = await ga(ctx, page);
+      check('no _ga cookie at first paint, before any answer', none(first), JSON.stringify(first));
+      await seconds(page, 60);
+      const later = await ga(ctx, page);
+      check('no _ga cookie a minute on, the cookie choice unanswered', none(later), JSON.stringify(later));
+      await page.locator('#cookies-no').click();
+      await seconds(page, 5);
+      const no = await ga(ctx, page);
+      check('no _ga cookie after No thanks', none(no), JSON.stringify(no));
+      await page.reload({ waitUntil: 'load' });
+      await page.waitForFunction(() => window.__gtag === 1, null, { timeout: 5000 }).catch(() => {});
+      await seconds(page, 5);
+      const back = await ga(ctx, page);
+      check('no _ga cookie after a reload with the no kept', none(back), JSON.stringify(back));
+      check('Google’s tag: no page error', errors.length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+    {
+      // The stand-in can set it: a yes does, and so the checks above can see one.
+      const { ctx, page } = await visit();
+      await page.waitForFunction(() => window.__gtag === 1, null, { timeout: 5000 }).catch(() => {});
+      const before = await ga(ctx, page);
+      await page.locator('#cookies-yes').click();
+      await seconds(page, 1);
+      const yes = await ga(ctx, page);
+      check('after a yes, _ga is set (the check can see one), and not before', none(before) && yes.page && yes.jar.includes('_ga'), JSON.stringify({ before, yes }));
+      await page.evaluate(() => { document.getElementById('cookie-choice').closest('details').open = true; });
+      await page.locator('#cookie-choice').click();
+      await page.locator('#cookies-no').click();
+      await seconds(page, 1);
+      const no = await ga(ctx, page);
+      check('changing the choice to No thanks clears _ga', none(no), JSON.stringify(no));
+      await ctx.close();
+    }
   }
 
   // ── 5. The tape ──
