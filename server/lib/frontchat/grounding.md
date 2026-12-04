@@ -122,7 +122,7 @@ Or write to go@base.win
 
 # The website’s footer
 
-© 2026 base.win Already a client? Sign in at your own base.win address. A portion of our profits is dedicated to advancing democracy and is donated to charitable organizations that pursue that mission. Made and run from Vancouver, Canada
+© 2026 base.win Privacy policy Already a client? Sign in at your own base.win address. A portion of our profits is dedicated to advancing democracy and is donated to charitable organizations that pursue that mission. Made and run from Vancouver, Canada
 
 # Links on the website
 

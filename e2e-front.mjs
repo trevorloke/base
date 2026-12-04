@@ -53,6 +53,9 @@
 //      line, never a broken page. Opened from its button while the
 //      cookie choice is still asked, the choice steps aside and comes back
 //      when the card closes: never both at once, at any width.
+//      8c. The privacy policy: the card and the footer link /privacy.html;
+//      it fits 320, 390 and 1440, light and dark, asks nothing from
+//      outside and sets no cookie.
 //   9. Google's tag: the one outside script, from its one address; no _ga
 //      cookie before a yes (not at first paint, not after a while, not
 //      after No thanks, not after a reload); after a yes the stand-in sets
@@ -123,10 +126,12 @@ const server = createServer((req, res) => {
   const file = `${ROOT}apps/front/${path === '/' ? 'index.html' : path.slice(1)}`;
   if (!/^\/[\w.-]*$/.test(path) || path.includes('..') || !existsSync(file)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found'); return; }
   let body = readFileSync(file);
-  // ?signup=on: the page as it is once the sign-up card is live, with a
-  // stand-in address and privacy link (not base.win's), for section 8.
-  if (path === '/' && new URL(req.url, 'http://x').searchParams.get('signup') === 'on') {
-    body = String(body).replace('<span id="su-addr"></span>', '<span id="su-addr">A stand-in address</span>').replace('<a id="su-pv">', '<a id="su-pv" href="privacy.html">');
+  // The page as it is, with the sign-up card live, only with ?signup=on
+  // (section 8). Every other visit gets the page without the card's link to
+  // the privacy policy, which keeps the card off, so the other sections
+  // see the page they were written for.
+  if (path === '/' && new URL(req.url, 'http://x').searchParams.get('signup') !== 'on') {
+    body = String(body).replace('<a id="su-pv" href="/privacy.html">', '<a id="su-pv">');
   }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(body);
 });
@@ -905,7 +910,7 @@ try {
       }
     }
     {
-      // As the page stands, with no address or privacy link yet: no card,
+      // The page without the card's link to the privacy policy: no card,
       // however long or far the visit, and no button for it.
       const { ctx, page } = await visit();
       await page.locator('#cookies-no').click();
@@ -913,7 +918,7 @@ try {
       await page.mouse.wheel(0, 20000);
       await seconds(page, 2);
       const off = await page.evaluate(() => [document.getElementById('signup').hidden, document.getElementById('su-open').offsetParent === null, localStorage.getItem('bw-signup')].join());
-      check('sign-up: off until the page names base.win’s address and links its privacy note', off === 'true,true,', off);
+      check('sign-up: off without its link to the privacy policy', off === 'true,true,', off);
       await ctx.close();
     }
     {
@@ -1031,6 +1036,37 @@ try {
       check(`${where}: Change your cookie choice with the card open: the card closes, the choice alone`, !changed.signup && changed.cookies, JSON.stringify(changed));
       check(`${where}: no page error`, errors.length === 0, errors.join(' | '));
       await ctx.close();
+    }
+  }
+
+  // ── 8c. The privacy policy: reached from the card and the footer ──
+  {
+    for (const [width, touch] of [[1440, false], [390, true], [320, true]]) {
+      for (const dark of [false, true]) {
+        const where = `privacy policy, ${width} wide, ${dark ? 'dark' : 'light'}`;
+        const { ctx, page, asked, errors, tag } = await visit({ width, height: touch ? 844 : 900, dark, touch, clock: false, signup: true });
+        const links = await page.evaluate(() => [document.getElementById('su-pv')?.getAttribute('href'), document.querySelector('footer a.pv')?.getAttribute('href')]);
+        check(`${where}: the card and the footer link it`, links.every((h) => h === '/privacy.html'), JSON.stringify(links));
+        const before = asked.length + tag.length;
+        await page.goto(`${AT}privacy.html`, { waitUntil: 'load' });
+        const p = await page.evaluate(() => ({
+          title: document.title,
+          h1: document.querySelector('h1')?.textContent,
+          sideways: document.documentElement.scrollWidth > window.innerWidth,
+          small: [...document.querySelectorAll('.toc a, header a, footer a')].filter((a) => { const r = a.getBoundingClientRect(); return r.width && r.height < 44; }).map((a) => a.textContent.trim()).slice(0, 5),
+          ink: getComputedStyle(document.body).color,
+          ground: getComputedStyle(document.body).backgroundColor,
+          home: document.querySelector('.mark')?.getAttribute('href'),
+          cookies: document.cookie,
+        }));
+        check(`${where}: its title and heading`, p.title === 'Privacy policy · base.win' && p.h1 === 'Privacy policy', JSON.stringify(p));
+        check(`${where}: no sideways scroll, every link outside the text 44 px tall or more, back to the front page`, !p.sideways && p.small.length === 0 && p.home === '/', JSON.stringify(p));
+        check(`${where}: ${dark ? 'light words on the dark ground' : 'dark words on the light ground'}`, dark ? p.ground === 'rgb(21, 19, 43)' : p.ground === 'rgb(255, 250, 240)', JSON.stringify(p));
+        check(`${where}: it asks nothing from outside and sets no cookie`, asked.length + tag.length === before && p.cookies === '', JSON.stringify(asked.slice(before)));
+        if (SHOTS && width !== 390) await page.screenshot({ path: `${SHOTS}/privacy-${width}-${dark ? 'dark' : 'light'}.png`, fullPage: true });
+        check(`${where}: no page error`, errors.length === 0, errors.join(' | '));
+        await ctx.close();
+      }
     }
   }
 
