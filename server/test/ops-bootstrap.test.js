@@ -121,6 +121,29 @@ test('a body not exactly its shape: 400, and nothing is made', async () => {
 });
 
 let link;
+test('while the secret is set and no campaign exists, first-run sign-up is closed, so nobody can claim the server first', async () => {
+  process.env.BOOTSTRAP_SECRET = SECRET;
+  const forced = process.env.BASE_OPEN_SIGNUP;
+  delete process.env.BASE_OPEN_SIGNUP; // helpers.js opens it for every test
+  try {
+    const setup = await (await app.request('/api/auth/setup')).json();
+    assert.equal(setup.open, false);
+    const health = await (await app.request('/api/health')).json();
+    assert.equal(health.setupOpen, false);
+    const r = await post('/api/auth/signup', { name: 'Stranger', email: 'stranger@example.org', password: 'a-long-password-1', workspaceName: 'Not theirs' });
+    assert.equal(r.status, 403);
+    assert.match(r.json.error, /being set up by base\.win/);
+    assert.equal((await db.query('select count(*)::int as n from workspaces')).rows[0].n, 0);
+    assert.equal((await db.query('select count(*)::int as n from users')).rows[0].n, 0);
+    // Without the secret, the same empty server is open as before.
+    delete process.env.BOOTSTRAP_SECRET;
+    assert.equal((await (await app.request('/api/auth/setup')).json()).open, true);
+  } finally {
+    process.env.BOOTSTRAP_SECRET = SECRET;
+    if (forced !== undefined) process.env.BASE_OPEN_SIGNUP = forced;
+  }
+});
+
 test('the first time: the campaign, its manager with no password, and a sign-in link, well within 30 seconds', async () => {
   process.env.BOOTSTRAP_SECRET = SECRET;
   const t0 = Date.now();

@@ -158,7 +158,7 @@ test('Why base.win: nine cards, each a big number, a drawing of its own and a mo
     '17 languages of STOP, recognised',
     '256-bit fingerprint on every change',
     `${cards[6]?.num} use cases tested`,
-    '$0/mo to start',
+    '$0/mo to start, from early 2027',
     'Hours to go live, not weeks',
   ]);
   assert.equal(cards.length, 9);
@@ -176,7 +176,8 @@ test('Why base.win: nine cards, each a big number, a drawing of its own and a mo
   const big = /<div class="big-art" aria-hidden="true">([\s\S]*?)<\/div>/.exec(why)?.[1] ?? '';
   assert.equal((big.match(/<svg\b/g) ?? []).length, 3, 'many, into, one');
   // Every number in the words is one of the numbers below, each pinned to its source.
-  const allowed = new Set(['12', '0', '1', '5', '17', '256', '2,900']);
+  // (2027 is when plans open, said beside the price, not a number to check.)
+  const allowed = new Set(['12', '0', '1', '5', '17', '256', '2,900', '2027']);
   for (const n of text(why).match(/\d[\d,.]*\d|\d/g)) assert.ok(allowed.has(n), `a number on the page with no source: ${n}`);
   // Wide: three by three; middle: two by two; a phone: one by one.
   assert.match(page, /@media \(min-width:1040px\)\{\.why\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}\}/);
@@ -299,11 +300,11 @@ test('Why base.win: more than 2,900 use cases tested (the owner’s words), a fl
 });
 
 test('Why base.win: $0/mo to start, as the cost answer says, with every plan and fee on /pricing/; setup in the owner’s words', () => {
-  const price = card('to start');
+  const price = card('to start, from early 2027');
   assert.equal(price.num, '$0/mo');
   // Said as "zero dollars a month": the /mo is kept from screen readers, the words are not.
   assert.equal(price.spoken, '$0<small aria-hidden="true">/mo</small><span class="sr"> a month</span>');
-  const said = 'Plans start at $0 a month. See all plans, with setup and donation fees in the small print.';
+  const said = 'Plans open in early 2027 and start at $0 a month. See all plans, with setup and donation fees in the small print.';
   // (Words only: a link's edge leaves a space before the comma and the stop.)
   const words = (t) => t.replace(/ ([,.])/g, '$1');
   assert.equal(words(faq('What does it cost?')), said);

@@ -6,6 +6,9 @@ import { nowIso, randomId, sendEmail, notifyOps } from "./lib.js";
 const RENDER = "https://api.render.com/v1";
 const MAX_ATTEMPTS = 5;
 const TIMEOUT_MIN = { db_wait: 20, deploy_wait: 40, domain_wait: 30 };
+// How long one pass may hold a sign-up. Longer than any pass takes (the
+// slowest call times out at 30 s); a pass that dies frees it when it runs out.
+const LEASE_MS = 5 * 60 * 1000;
 
 async function render(env, method, path, body) {
   const r = await fetch(RENDER + path, {
@@ -95,8 +98,22 @@ async function park(env, store, row, reason) {
   });
 }
 
-// One pass over one signup. Returns when it has to wait.
+// One pass over one signup. Returns when it has to wait. Only one pass works
+// on a sign-up at a time (the cron tick, an approval and the webhook can
+// overlap), and it works from the row as stored, so a server is never made
+// twice.
 export async function advance(env, store, row) {
+  const now = Date.now();
+  if (!(await store.claim(row.id, new Date(now).toISOString(), new Date(now + LEASE_MS).toISOString()))) return;
+  try {
+    const fresh = await store.get(row.id);
+    if (fresh) await pass(env, store, fresh);
+  } finally {
+    await store.release(row.id);
+  }
+}
+
+async function pass(env, store, row) {
   if (row.status === "paid") {
     const dedicated = await store.countDedicated();
     const max = Number(env.MAX_DEDICATED || 20);
@@ -202,7 +219,8 @@ export async function advance(env, store, row) {
           });
           if (r.status === 404 || r.status === 501) return await park(env, store, row, "The app answered 404 at /api/ops/bootstrap: BOOTSTRAP_SECRET isn't set on the new service (32 or more characters), or it runs a release without that endpoint. Add the campaign by hand.");
           // A campaign is there already (an earlier try that answered too late): only a person can make the sign-in link now.
-          if (r.status === 409) return await park(env, store, row, "The app already has a campaign, so no sign-in link came back. Send the person a password link from the app by hand.");
+          // Or someone else made one there first: check who before any link goes out.
+          if (r.status === 409) return await park(env, store, row, "The app already has a campaign, so no sign-in link came back. It may be from an earlier try that answered too late, or someone else may have claimed the server: check that its manager is this person before sending any password link.");
           if (!r.ok) throw new Error(`bootstrap -> ${r.status}: ${(await r.text()).slice(0, 300)}`);
           const d = await r.json().catch(() => ({}));
           // Only a link on the campaign's own address goes in the email.

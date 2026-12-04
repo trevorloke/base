@@ -29,7 +29,7 @@ import { z } from 'zod';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { getDb } from '../db/client.js';
 import { newId, runAction } from '../lib/events.js';
-import { createWorkspace, recordCreated, noWorkspace, SIGNUP_LOCK } from '../lib/setup.js';
+import { createWorkspace, recordCreated, noWorkspace, SIGNUP_LOCK, SECRET_MIN, bootstrapSecret } from '../lib/setup.js';
 import { jurisdiction } from '../lib/org.js';
 import { onDemo } from '../lib/demo.js';
 import { basePath } from '../lib/mount.js';
@@ -39,16 +39,12 @@ import { ensureSite, siteWorkspace } from '../ext/site/store.js';
 import { actions as pathToWin } from '../ext/pathtowin/actions.js';
 
 export const LINK_DAYS = 7;
-export const SECRET_MIN = 32;
 export const TEMPLATES = ['candidate', 'slate', 'nomination', 'organization'];
 // The plans the sign-up service sells (apps/signup-worker/src/config.js).
 export const PLANS = ['free', 'starter', 'season_small', 'season_medium', 'season_large', 'season_monthly', 'team', 'organization'];
 
-// The secret, when it is long enough to be one; else off.
-export const bootstrapSecret = (env = process.env) => {
-  const s = String(env.BOOTSTRAP_SECRET || '').trim();
-  return s.length >= SECRET_MIN ? s : null;
-};
+// The secret (lib/setup.js, where first-run sign-up also reads it).
+export { SECRET_MIN, bootstrapSecret };
 
 // Both sides hashed first, so the compare takes the same time whatever was
 // sent, its length included.

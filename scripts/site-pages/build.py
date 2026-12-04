@@ -46,7 +46,6 @@ def footer_html(pages):
     return f"""<footer class="foot"><div class="wrap">
 <nav class="cols" aria-label="All pages">{''.join(cols)}</nav>
 <div class="small"><p>© 2026 base.win · Made and run from Vancouver, Canada.</p>
-<p>A portion of our profits is dedicated to advancing democracy and is donated to charitable organizations that pursue that mission.</p>
 <p>Already a client? Sign in at your own base.win address.</p></div>
 </div></footer>"""
 

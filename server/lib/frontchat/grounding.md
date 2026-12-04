@@ -70,8 +70,8 @@ When someone writes back to say stop, in whatever language they speak, they dese
 The night before voting day, something on the list changes and you need to know who did it, and when. Every change your team makes is written to a tamper-evident history, each entry fingerprinted with a 256-bit code that takes in the one before it. Alter one entry and the chain no longer checks.
 ## 2,900+ use cases tested
 Voting day is the worst day for software to break. So every change to base.win is tested against more than 2,900 use cases.
-## $0 a month to start
-Every dollar you raise should go to the race, not to software. Plans start at $0 a month. See all plans , with setup and donation fees in the small print .
+## $0 a month to start, from early 2027
+Every dollar you raise should go to the race, not to software. Plans open in early 2027 and start at $0 a month. See all plans, with setup and donation fees in the small print.
 ## Hours to go live, not weeks
 Election day won't move, and you can't lose weeks to setup. Set up in an afternoon, or let us do it for you with a launch package.
 ## Private and secure by design
@@ -97,6 +97,8 @@ Book a call
 ## Launch
 Email us and we'll get you launched within hours.
 go@base.win
+## Plans
+These plans open to new campaigns in early 2027.
 ## Free
 $0 a month
 Any candidate starting out.
@@ -112,7 +114,7 @@ Yes. It is the real base.win app, running a sample campaign. The sample data is 
 ### Is my data safe and private?
 Every campaign's data sits in its own walled database, never pooled with anyone else's. Only your team signs in, each seeing what their role allows. If base.win support ever opens your account to help, the visit shows in your history, and your managers can turn that off. Two-step sign-in and a tamper-evident history of every change your team makes protect your list. Your data is stored in the United States, in Oregon.
 ### What does it cost?
-Plans start at $0 a month. See all plans , with setup and donation fees in the small print .
+Plans open in early 2027 and start at $0 a month. See all plans, with setup and donation fees in the small print.
 ### How long does it take to get started?
 Set up in an afternoon, or let us do it for you with a launch package.
 ### Can I bring my existing list, and take it with me?
@@ -159,9 +161,35 @@ Or write to go@base.win
 
 # Links on the website
 
+- Features: https://base.win/features/
+- Pricing: https://base.win/pricing/
+- Trust: https://base.win/trust/
+- About: https://base.win/about/
+- Start your campaign: https://base.win/start/
 - Open full screen: https://demo.base.win/api/auth/demo
 - Book a call: https://calendar.app.google/UmrChmWmgmzM3AAf9
+- More about People: https://base.win/features/#people
+- More about Doors and map: https://base.win/features/#doors
+- More about Calls and texts: https://base.win/features/#calls-and-texts
+- More about Volunteers and shifts: https://base.win/features/#shifts
+- More about Donations: https://base.win/features/#donations
+- More about Website: https://base.win/features/#website
+- More about Training: https://base.win/features/#training
+- More about Media relations: https://base.win/features/#media
+- More about Email and newsletters: https://base.win/features/#email
+- More about Signs: https://base.win/features/#signs
+- More about Events and tickets: https://base.win/features/#events
+- More about Integrations: https://base.win/features/#integrations
+- small print: https://base.win/pricing/#fees
+- Local candidates and slates: https://base.win/for/local-candidates/
+- Nomination and leadership races: https://base.win/for/nomination-races/
+- Organizations: https://base.win/for/organizations/
 - go@base.win: go@base.win
+- All guides: https://base.win/guides/
+- Door-knocking script: https://base.win/guides/door-knocking-script/
+- Lawn sign program: https://base.win/guides/lawn-sign-program/
+- Election day checklist: https://base.win/guides/election-day-checklist/
+- Privacy policy: https://base.win/privacy.html
 
 # Recent changes to the app, as told to campaigns that use it
 

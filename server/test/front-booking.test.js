@@ -66,7 +66,7 @@ test('go@base.win is a mail link wherever it is shown, and it is shown as itself
 });
 
 test('prices only where the owner put them: the cost answer, its card under Why base.win and the plans strip', () => {
-  const PRICE = 'Plans start at $0 a month. <a href="/pricing/">See all plans</a>, with setup and donation fees in the <a href="/pricing/#fees">small print</a>.';
+  const PRICE = 'Plans open in early 2027 and start at $0 a month. <a href="/pricing/">See all plans</a>, with setup and donation fees in the <a href="/pricing/#fees">small print</a>.';
   const cost = /<details><summary>What does it cost\?<\/summary><p>([\s\S]*?)<\/p><\/details>/.exec(page)?.[1];
   assert.equal(cost, PRICE);
   // (The demo's caption is the owner's own words: features can be customized
@@ -75,11 +75,11 @@ test('prices only where the owner put them: the cost answer, its card under Why 
   assert.equal(page.split(CAPTION).length, 2, 'the caption, once');
   // Its card under Why base.win: the same words as the answer, after the moment it answers.
   const card = /<li><details><summary>(?:(?!<\/li>)[\s\S])*?\$0<small aria-hidden="true">\/mo<\/small>[\s\S]*?<\/li>/.exec(page)?.[0] ?? '';
-  assert.match(card, /<h3><span class="num">\$0<small aria-hidden="true">\/mo<\/small><span class="sr"> a month<\/span><\/span> to start<\/h3><\/summary><svg class="pic"[^]*?<\/svg><p>Every dollar you raise should go to the race, not to software\. ([^<]|<a [^>]*>[^<]*<\/a>)*<\/p><\/details><\/li>$/);
+  assert.match(card, /<h3><span class="num">\$0<small aria-hidden="true">\/mo<\/small><span class="sr"> a month<\/span><\/span> to start, from early 2027<\/h3><\/summary><svg class="pic"[^]*?<\/svg><p>Every dollar you raise should go to the race, not to software\. ([^<]|<a [^>]*>[^<]*<\/a>)*<\/p><\/details><\/li>$/);
   assert.ok(card.includes(`<p>Every dollar you raise should go to the race, not to software. ${PRICE}</p>`));
   assert.equal(page.split(card).length, 2, 'the card, once');
   // The plans strip (front-v4.test.js has its words).
-  const plans = /<section class="plain q2" aria-label="Plans">[\s\S]*?<\/section>/.exec(page)?.[0] ?? '';
+  const plans = /<section class="plain q2" aria-labelledby="plans-h">[\s\S]*?<\/section>/.exec(page)?.[0] ?? '';
   assert.ok(plans, 'the plans strip');
   // Everywhere else: no price, and nothing that says otherwise; the links to
   // /pricing/ in the bar and the footer are named Pricing.

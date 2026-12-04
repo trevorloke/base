@@ -34,7 +34,9 @@ CREATE TABLE IF NOT EXISTS signups (
   service_host TEXT,
   bootstrap_secret TEXT,            -- cleared once the campaign is live
   sign_in_url TEXT,                 -- cleared once emailed
-  live_at TEXT
+  live_at TEXT,
+  lease_until TEXT                  -- one pass at a time: set while a pass works on the row
 );
+-- A database made before lease_until: ALTER TABLE signups ADD COLUMN lease_until TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS signups_slug_active ON signups(slug) WHERE status NOT IN ('expired','cancelled');
 CREATE INDEX IF NOT EXISTS signups_status ON signups(status, updated_at);

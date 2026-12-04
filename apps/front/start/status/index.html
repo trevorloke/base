@@ -91,8 +91,16 @@
 </div></section>
 <script>
 (() => {
-  const q = new URLSearchParams(location.search);
-  const id = q.get("id"), t = q.get("t");
+  // The link's token is private: keep it in this tab and take it out of the
+  // address before Analytics (consent.js, deferred) or any Referer can see it.
+  const q = new URLSearchParams(location.search), KEY = "bw-signup";
+  let id = q.get("id"), t = q.get("t");
+  if (id && t) {
+    try { sessionStorage.setItem(KEY, JSON.stringify({ id, t })); } catch { /* still works for this load */ }
+    history.replaceState(null, "", location.pathname);
+  } else {
+    try { ({ id, t } = JSON.parse(sessionStorage.getItem(KEY)) || {}); } catch { /* no saved link */ }
+  }
   const steps = document.getElementById("steps"), msg = document.getElementById("msg"), addr = document.getElementById("addr");
   const MESSAGES = {
     awaiting_payment: "<p>Confirming your payment…</p>",
@@ -103,11 +111,17 @@
   // What the service says is shown as text, never as markup.
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
   if (!id || !t) { msg.innerHTML = "<p>This link is incomplete. Check the email we sent you, or <a href=\"/start/\">start again</a>.</p>"; return; }
-  let delay = 3000;
+  let delay = 3000, misses = 0;
   async function poll() {
     let r;
     try { r = await (await fetch(`/api/status?id=${encodeURIComponent(id)}&t=${encodeURIComponent(t)}`)).json(); }
-    catch { setTimeout(poll, 8000); return; }
+    catch {
+      // No answer, or not the service's (a page instead of JSON): say so after a few tries, and keep trying slowly.
+      if (++misses >= 3) msg.innerHTML = "<p>We couldn't reach base.win. Check the link in your email, or write to <a href=\"mailto:go@base.win\">go@base.win</a>.</p>";
+      setTimeout(poll, misses >= 3 ? 30000 : 8000);
+      return;
+    }
+    misses = 0;
     if (!r.ok) { msg.innerHTML = "<p>We couldn't find this sign-up. Check the link in your email.</p>"; return; }
     addr.textContent = r.address;
     const done = r.status === "live";
@@ -119,7 +133,7 @@
       msg.innerHTML = `<h2>You're live</h2><p>Your campaign is ready at <strong>${esc(r.address)}</strong>. We've emailed you a link to set your password and sign in.</p><p><a class="btn main" href="https://${encodeURI(String(r.address))}">Go to ${esc(r.address)}</a></p>`;
       return;
     }
-    msg.innerHTML = MESSAGES[r.status] || "<p>This usually takes 5 to 15 minutes. You can close this page; we'll email you when it's ready.</p>";
+    msg.innerHTML = MESSAGES[r.status] || "<p>You can close this page; we'll email you when it's ready.</p>";
     if (["queued_for_review", "needs_attention", "expired"].includes(r.status)) delay = 60000;
     setTimeout(poll, delay);
   }
@@ -132,7 +146,6 @@
 <footer class="foot"><div class="wrap">
 <nav class="cols" aria-label="All pages"><div><h2>Product</h2><ul><li><a href="/features/">Features</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/start/">Start your campaign</a></li></ul></div><div><h2>Who it&#x27;s for</h2><ul><li><a href="/for/local-candidates/">Local candidates and slates</a></li><li><a href="/for/nomination-races/">Nomination and leadership races</a></li><li><a href="/for/organizations/">Organizations</a></li></ul></div><div><h2>Guides</h2><ul><li><a href="/guides/">All guides</a></li><li><a href="/guides/door-knocking-script/">Door-knocking script</a></li><li><a href="/guides/lawn-sign-program/">Lawn sign program</a></li><li><a href="/guides/election-day-checklist/">Election day checklist</a></li></ul></div><div><h2>Company</h2><ul><li><a href="/trust/">Trust and security</a></li><li><a href="/about/">About</a></li><li><a href="/privacy.html">Privacy policy</a></li><li><a href="mailto:go@base.win">go@base.win</a></li><li><button type="button" class="linkish" id="cookie-choice">Cookie choice</button></li></ul></div></nav>
 <div class="small"><p>© 2026 base.win · Made and run from Vancouver, Canada.</p>
-<p>A portion of our profits is dedicated to advancing democracy and is donated to charitable organizations that pursue that mission.</p>
 <p>Already a client? Sign in at your own base.win address.</p></div>
 </div></footer>
 <div class="cookies" id="cookies" role="region" aria-label="Cookie choice" hidden>

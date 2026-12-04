@@ -18,6 +18,9 @@ DEMO = "https://demo.base.win"
 # set up (planned for January); then set True and rebuild.
 FUND_PUBLISHED = False
 
+# The founder block on /about/, as HTML, after the first section. Empty shows nothing.
+FOUNDER_HTML = ""
+
 # The fees, in small print but in plain sight: on /pricing/#fees and again on the sign-up form.
 FEES_HTML = """<section class="band fees" id="fees"><div class="wrap">
 <h2>Fees</h2>
@@ -82,11 +85,11 @@ page(path="/features/", nav="Features", group=P,
      ])
 
 page(path="/pricing/", nav="Pricing", group=P,
-     card="Plans for every race, from $0 a month.",
-     title="Pricing: plans from $0/mo | base.win",
+     card="Plans for every race, from $0 a month, opening in early 2027.",
+     title="Pricing: plans from $0/mo, opening early 2027 | base.win",
      desc="Plans for every race, opening to new campaigns in early 2027: Free, Starter at $19/mo, season passes from $149, Team at $199/mo and Organization plans. Every fee listed clearly.",
      kicker="Pricing", hue="butter", h1="A plan for every [race]",
-     lead="Every dollar you raise should go to the race, not to software. Start on the Free plan and move up as your campaign grows.",
+     lead="Every dollar you raise should go to the race, not to software. From early 2027, start on the Free plan and move up as your campaign grows.",
      sections=[
          {"type": "plans", "h": "Plans", "intro": "These plans open to new campaigns in early 2027. Until then, <a href=\"" + BOOK + "\" data-book target=\"_blank\" rel=\"noopener noreferrer\">book a call</a> and we'll set you up.", "items": [
              {"name": "Free", "price": "$0<small>/mo</small>",
@@ -202,7 +205,7 @@ page(path="/trust/", nav="Trust and security", group=CO,
          {"type": "table", "h": "Who helps us run base.win", "intro": "Subprocessors that may handle your campaign's data, under data-protection terms.", "cols": ["Company", "What for", "Where"], "rows": [
              ["Render", "Hosting your app and database", "United States (Oregon)"],
              ["Cloudflare", "Web addresses, network security and sign-up", "Global network"],
-             ["Stripe", "Payments for plans and, from 2027, online giving", "Canada and United States"],
+             ["Stripe", "Plan payments and online giving, from early 2027", "Canada and United States"],
              ["Resend", "Sending account emails", "United States"],
              ["Google", "Gmail, Calendar, Drive and Sheets, only if your managers turn them on", "Global"],
          ]},
@@ -216,9 +219,7 @@ page(path="/about/", nav="About", group=CO,
      lead="A world where anyone can organize, and everyone does. base.win gives people the tools and support they need to run, and to win.",
      sections=[
          {"type": "prose", "h": "Why base.win exists", "html": "<p>Campaigns are won by tired people on borrowed time, guarding a list that took years to build. base.win is made for the moments that decide a race, and most of what we promise comes with a number you can check.</p><p>Our purpose is to make taking part in democracy easy, fair and trusted. base.win is made and run from Vancouver, Canada.</p>"},
-         # The founder block: empty until the owner sends a photo and a short bio.
-         {"type": "raw", "html": "<!-- OWNER: add founder name, photo and a 2-3 sentence bio here before launch -->"},
-     ] + ([
+     ] + ([{"type": "raw", "html": FOUNDER_HTML}] if FOUNDER_HTML else []) + ([
          {"type": "prose", "h": "10% to democracy", "html": "<p>10% of base.win's profits go to the Democratize Fund, which supports nonpartisan work to protect and expand democracy: election integrity, independent local news, civic education and access to the vote. It never funds parties, candidates or campaigns.</p>"},
      ] if FUND_PUBLISHED else []) + [
          {"type": "prose", "h": "Get in touch", "html": "<p>Email <a href=\"mailto:go@base.win\">go@base.win</a> or <a href=\"" + BOOK + "\" data-book target=\"_blank\" rel=\"noopener noreferrer\">book a call</a>.</p>"},

@@ -1325,7 +1325,10 @@ makes the first campaign: the manager (no password yet), the website as
 every campaign starts, the election day, and the plan and the User
 Agreement accepted, on the campaign's log. It answers a link to choose a
 password that works once, for 7 days. It works only on an empty database
-(409 after) and answers "not found" while the setting is unset.
+(409 after) and answers "not found" while the setting is unset. While it
+is set, first-run sign-up on that server is closed, so only the sign-up
+service can make its campaign. The value stays on the service after
+that; with a campaign made it opens nothing.
 
 ## GitHub Actions
 

@@ -1,6 +1,7 @@
 // base.win sign-up service (Cloudflare Worker). Routes, all under https://base.win/api/:
 //   GET  /api/config                    is sign-up open, and the Turnstile site key the form needs
-//   GET  /api/check-name?slug=x        is x.base.win free?
+//   GET  /api/check-name?slug=x        is x.base.win free? (reserved names and other sign-ups;
+//                                      the DNS check waits for /api/signup, behind Turnstile)
 //   POST /api/signup                    validate, record the agreement, return a Stripe Checkout URL
 //   POST /api/stripe-webhook            Stripe tells us the payment went through
 //   GET  /api/status?id=..&t=..         progress for the status page
@@ -11,11 +12,13 @@ import { json, randomId, nowIso, validateSignup, normalizeSlug, slugProblem, d1S
 import { createCheckout, verifyWebhook } from "./stripe.js";
 import { advance, tick, dnsNameExists } from "./provision.js";
 
-async function nameFree(env, store, slug) {
+// dns: also ask Cloudflare. Only /api/signup does, behind Turnstile, so the
+// open name check can't spend the Cloudflare token's API limit.
+async function nameFree(env, store, slug, { dns = false } = {}) {
   const problem = slugProblem(slug);
   if (problem) return { free: false, reason: problem };
   if (await store.slugTaken(slug)) return { free: false, reason: "That address is taken. Try another." };
-  if (await dnsNameExists(env, slug)) return { free: false, reason: "That address is taken. Try another." };
+  if (dns && (await dnsNameExists(env, slug))) return { free: false, reason: "That address is taken. Try another." };
   return { free: true };
 }
 
@@ -31,6 +34,7 @@ export async function handle(request, env, ctx, store) {
   }
 
   if (request.method === "GET" && path === "/api/check-name") {
+    if (!signupOpen(env)) return json({ free: false, reason: "Sign-ups aren't open yet." }, 503);
     return json(await nameFree(env, store, normalizeSlug(url.searchParams.get("slug"))));
   }
 
@@ -43,7 +47,7 @@ export async function handle(request, env, ctx, store) {
     if (!(await verifyTurnstile(env, body.turnstile, clientAddr))) return json({ ok: false, errors: { form: "Please confirm you're not a robot and try again." } }, 400);
     const { data, errors, ok } = validateSignup(body);
     if (!ok) return json({ ok: false, errors }, 422);
-    const nf = await nameFree(env, store, data.slug);
+    const nf = await nameFree(env, store, data.slug, { dns: true });
     if (!nf.free) return json({ ok: false, errors: { slug: nf.reason } }, 409);
 
     const row = {
@@ -83,9 +87,10 @@ export async function handle(request, env, ctx, store) {
       if (ours && paid && row.status === "awaiting_payment") {
         await store.update(id, { status: "paid", step: 1, stripe_customer_id: s.customer || null, paid_at: nowIso() });
         ctx.waitUntil(advance(env, store, await store.get(id)));
-      } else if (ours && paid && row.status === "expired") {
-        // Paid after the sign-up ran out: a person sorts it out.
-        await notifyOps(env, `Paid after expiry: ${row.slug}`, `Signup ${row.id} (${row.slug}.base.win, ${row.email}) was paid after it expired. Check the address is still free, then approve it (POST /api/ops/resume?id=${row.id}) or refund it in Stripe.`);
+      } else if (ours && paid && row.status === "expired" && !row.paid_at) {
+        // Paid after the sign-up ran out: noted as paid, and a person sorts it out.
+        await store.update(id, { stripe_customer_id: s.customer || null, paid_at: nowIso() });
+        await notifyOps(env, `Paid after expiry: ${row.slug}`, `Signup ${row.id} (${row.slug}.base.win, ${row.email}) was paid after it expired. Approve it (POST /api/ops/resume?id=${row.id}; it answers 409 if the address has been taken since) or refund it in Stripe.`);
       }
     }
     return json({ ok: true });
@@ -109,14 +114,28 @@ export async function handle(request, env, ctx, store) {
     const id = url.searchParams.get("id") || "";
     const row = await store.get(id);
     if (!row) return json({ ok: false }, 404);
-    // Only a sign-up that is paid and waiting, or stopped: never one not yet
-    // paid, nor one already live (that would set it up a second time).
-    if (!["queued_for_review", "needs_attention", "paid"].includes(row.status)) return json({ ok: false, error: `status is ${row.status}` }, 409);
+    // Only a sign-up that is paid and waiting, or stopped, or paid after it
+    // expired: never one not yet paid, nor one already live (that would set
+    // it up a second time).
+    const paidLate = row.status === "expired" && Boolean(row.paid_at);
+    if (!paidLate && !["queued_for_review", "needs_attention", "paid"].includes(row.status)) return json({ ok: false, error: `status is ${row.status}` }, 409);
+    // An expired sign-up gave up its address: only if no one has it since.
+    if (paidLate && (await store.slugTaken(row.slug))) return json({ ok: false, error: "the address has been taken since; refund it in Stripe" }, 409);
     // Approved by a person: skip the cap check and carry on from wherever it stopped.
     const fields = row.stage && row.stage !== "done"
       ? { status: "provisioning", attempts: 0, error: null, stage_started_at: nowIso() }
       : { status: "provisioning", stage: "db_create", step: 1, attempts: 0, error: null, stage_started_at: nowIso() };
-    await store.update(id, fields);
+    // Not while a pass is working on it (provision.js advance).
+    const now = Date.now();
+    if (!(await store.claim(id, new Date(now).toISOString(), new Date(now + 60000).toISOString()))) return json({ ok: false, error: "busy: try again in a minute" }, 409);
+    try {
+      await store.update(id, fields);
+    } catch {
+      // The same address taken by an active sign-up (the database's unique index).
+      return json({ ok: false, error: "the address has been taken since; refund it in Stripe" }, 409);
+    } finally {
+      await store.release(id);
+    }
     ctx.waitUntil(advance(env, store, await store.get(id)));
     return json({ ok: true });
   }

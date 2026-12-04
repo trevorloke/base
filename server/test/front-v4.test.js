@@ -64,7 +64,11 @@ test('the structured data: Organization, WebSite and SoftwareApplication, and no
   assert.equal(org.logo.url, 'https://base.win/logo.png');
   // The offer is the one-time setup fee, as on /pricing/#fees.
   assert.deepEqual([app.offers.price, app.offers.priceCurrency], ['19', 'USD']);
-  assert.match(app.offers.description, /^One-time setup fee/);
+  assert.match(app.offers.description, /^One-time setup fee for plans opening in early 2027/);
+  // A browser app: no app-store app to point to.
+  assert.equal(app.operatingSystem, 'Web browser');
+  // Plans are not open yet, so the share text says when.
+  assert.match(head, /<meta name="twitter:description" content="[^"]*Free plan from early 2027\.">/);
 });
 
 // ── Step 3: every claim true today ──
@@ -148,7 +152,7 @@ test('each tile has a More link to its part of /features/', () => {
 });
 
 test('the plans strip, above the questions: Free $0/mo, Starter $19/mo, See all plans, and the fees in small print', () => {
-  const at = page.indexOf('<section class="plain q2" aria-label="Plans">');
+  const at = page.indexOf('<section class="plain q2" aria-labelledby="plans-h">');
   assert.ok(at > 0 && at < page.indexOf('id="questions"') && at > page.indexOf('id="start"'), 'between How you start and Questions');
   const plans = page.slice(at, page.indexOf('</section>', at));
   const cards = [...plans.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => text(m[1]));
@@ -157,6 +161,8 @@ test('the plans strip, above the questions: Free $0/mo, Starter $19/mo, See all 
   assert.equal(plans.split('<small aria-hidden="true">/mo</small><span class="sr"> a month</span>').length, 3);
   assert.match(plans, /<li class="all"><a class="btn" href="\/pricing\/">See all plans<\/a><\/li>/);
   assert.match(plans, /<p class="fees"><a href="\/pricing\/#fees">Setup and donation fees apply<\/a><\/p>/);
+  // Not open yet: said above the cards, and a heading for screen readers' lists.
+  assert.match(plans, /<h2 class="sr" id="plans-h">Plans<\/h2>\s*<p class="fees soon">These plans open to new campaigns in early 2027\.<\/p>\s*<ul class="plans">/);
 });
 
 test('the demo opens on the manager’s dashboard, with a toggle to what volunteers see', () => {

@@ -1,7 +1,7 @@
 // End-to-end test with every outside service faked: node test/run.mjs
 import assert from "node:assert/strict";
 import { handle } from "../src/index.js";
-import { tick } from "../src/provision.js";
+import { tick, advance } from "../src/provision.js";
 import { hmacHex } from "../src/stripe.js";
 
 // ---- in-memory store with the same methods as d1Store ----
@@ -14,6 +14,14 @@ function memStore() {
     async get(id) { return rows.has(id) ? { ...rows.get(id) } : null; },
     async update(id, f) { rows.set(id, { ...rows.get(id), ...f, updated_at: new Date().toISOString() }); },
     async due() { return [...rows.values()].filter((r) => ["paid", "provisioning"].includes(r.status)).map((r) => ({ ...r })); },
+    // Checked and set with no await between, as D1's single UPDATE does.
+    async claim(id, now, until) {
+      const r = rows.get(id);
+      if (!r || (r.lease_until && r.lease_until >= now)) return false;
+      rows.set(id, { ...r, lease_until: until });
+      return true;
+    },
+    async release(id) { if (rows.has(id)) rows.set(id, { ...rows.get(id), lease_until: null }); },
     async countDedicated() { return [...rows.values()].filter((r) => ["provisioning", "live"].includes(r.status)).length; },
     async expireUnpaid() {},
   };
@@ -93,17 +101,20 @@ let closed = await handle(req("POST", "/api/signup", {}), { ...env, SIGNUP_OPEN:
 assert.equal(closed.status, 503);
 assert.equal(store.rows.size, 0);
 
-// 1. name checks
+// 1. name checks: closed with the form; reserved names and other sign-ups,
+// and never a Cloudflare call (that waits for /api/signup, behind Turnstile)
+closed = await handle(req("GET", "/api/check-name?slug=jane"), { ...env, SIGNUP_OPEN: "false" }, ctx, store);
+assert.equal(closed.status, 503);
+assert.equal((await closed.json()).free, false);
+const cfBefore = calls.filter((c) => c.includes("api.cloudflare.com")).length;
 let r = await (await handle(req("GET", "/api/check-name?slug=admin"), env, ctx, store)).json();
 assert.equal(r.free, false, "reserved");
-r = await (await handle(req("GET", "/api/check-name?slug=taken"), env, ctx, store)).json();
-assert.equal(r.free, false, "existing DNS record");
 r = await (await handle(req("GET", "/api/check-name?slug=Jane-For-Council"), env, ctx, store)).json();
 assert.equal(r.free, true);
-r = await (await handle(req("GET", "/api/check-name?slug=broken"), env, ctx, store)).json();
-assert.equal(r.free, false, "a DNS lookup that fails never says free");
 r = await (await handle(req("GET", "/api/check-name?slug=" + encodeURIComponent("a.b/../x")), env, ctx, store)).json();
 assert.equal(r.free, false, "only letters, numbers and hyphens");
+r = await (await handle(req("GET", "/api/check-name?slug=taken"), env, ctx, store)).json();
+assert.equal(calls.filter((c) => c.includes("api.cloudflare.com")).length, cfBefore, "no DNS lookup from the open name check");
 
 // 2. invalid form
 let res = await handle(req("POST", "/api/signup", { name: "", email: "bad", slug: "x", plan: "nope", turnstile: "tok" }), env, ctx, store);
@@ -119,6 +130,15 @@ assert.equal((await handle(req("POST", "/api/signup", base), env, ctx, store)).s
 res = await handle(req("POST", "/api/signup", { ...base, election_date: "2027-02-30", turnstile: "tok" }), env, ctx, store);
 assert.equal(res.status, 422);
 assert.ok((await res.json()).errors.election_date);
+assert.equal(store.rows.size, 0);
+
+// 2c. the DNS check at sign-up: an existing record, or a lookup that fails, is taken
+const dnsForm = { name: "Jane Doe", email: "candidate@example.org", org_name: "Jane for Council", org_type: "candidate", office: "City council", country: "Canada", region: "BC", city: "Vancouver", election_date: "2027-10-16", plan: "free", agree: true, turnstile: "tok" };
+for (const slug of ["taken", "broken"]) {
+  res = await handle(req("POST", "/api/signup", { ...dnsForm, slug }), env, ctx, store);
+  assert.equal(res.status, 409, slug);
+  assert.ok((await res.json()).errors.slug, slug);
+}
 assert.equal(store.rows.size, 0);
 
 // 3. valid form -> checkout
@@ -228,5 +248,43 @@ assert.equal(store.rows.get("sixth").status, "queued_for_review");
 res = await handle(opsReq("sixth", env.OPS_TOKEN), env, ctx, store);
 assert.equal(res.status, 200);
 assert.notEqual(store.rows.get("sixth").status, "queued_for_review");
+
+// 13. two passes at once (the cron tick and an approval, or the webhook) make one database and one service
+await Promise.all(ctxWaits); // step 12's approval, finished first
+calls.length = 0; pgPolls = 0; deployPolls = 0; domainPolls = 0; bootstrapStatus = 200;
+for (const id of ["third", "sixth"]) store.rows.get(id).status = "expired";
+store.rows.set("seventh", { ...row2, id: "seventh", status: "paid", stage: null, error: null, lease_until: null });
+for (let i = 0; i < 12 && store.rows.get("seventh").status !== "live"; i++) {
+  const row = await store.get("seventh");
+  await Promise.all([advance(env, store, row), advance(env, store, row), tick(env, store)]);
+}
+assert.equal(store.rows.get("seventh").status, "live");
+assert.equal(calls.filter((c) => c === "POST https://api.render.com/v1/postgres").length, 1, "one database");
+assert.equal(calls.filter((c) => c === "POST https://api.render.com/v1/services").length, 1, "one service");
+assert.equal(store.rows.get("seventh").lease_until, null, "let go after each pass");
+store.rows.get("seventh").status = "expired";
+
+// 14. paid after it expired: noted as paid, and a person can approve it while the address is free
+const late = { ...row2, id: "late", token: "tok8", status: "expired", stage: null, step: 0, paid_at: null, stripe_session_id: "cs_late", lease_until: null };
+store.rows.set("late", late);
+const lateEvt = JSON.stringify({ type: "checkout.session.completed", data: { object: { id: "cs_late", client_reference_id: "late", payment_status: "paid", customer: "cus_8" } } });
+const tl = Math.floor(Date.now() / 1000);
+res = await handle(req("POST", "/api/stripe-webhook", lateEvt, { "stripe-signature": `t=${tl},v1=${await hmacHex(env.STRIPE_WEBHOOK_SECRET, `${tl}.${lateEvt}`)}` }), env, ctx, store);
+assert.equal(res.status, 200);
+assert.equal(store.rows.get("late").status, "expired");
+assert.ok(store.rows.get("late").paid_at, "the payment is noted");
+// someone else holds the address now: 409
+store.rows.set("holder", { ...row2, id: "holder", status: "awaiting_payment", lease_until: null });
+assert.equal((await handle(opsReq("late", env.OPS_TOKEN), env, ctx, store)).status, 409);
+store.rows.get("holder").status = "expired";
+// an expired sign-up never paid can't be started
+store.rows.set("unpaid", { ...row2, id: "unpaid", status: "expired", paid_at: null, lease_until: null });
+assert.equal((await handle(opsReq("unpaid", env.OPS_TOKEN), env, ctx, store)).status, 409);
+// the address free again: approved
+ctxWaits.length = 0;
+res = await handle(opsReq("late", env.OPS_TOKEN), env, ctx, store);
+assert.equal(res.status, 200);
+await Promise.all(ctxWaits);
+assert.ok(["provisioning", "live"].includes(store.rows.get("late").status), store.rows.get("late").status);
 
 console.log("all signup tests passed;", calls.length, "fake calls");

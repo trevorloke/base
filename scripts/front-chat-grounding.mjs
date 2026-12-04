@@ -2,7 +2,8 @@
 // public website's own words and nothing else (server/lib/frontchat/).
 //   · the front page, apps/front/index.html: its main part and its footer,
 //     as plain text with its headings, lists and questions kept;
-//   · the links on it (Book a call, the email address, the demo);
+//   · the links on it (Book a call, the email address, the demo, and the
+//     site's own pages such as /pricing/, written out as https://base.win/…);
 //   · the newest note in docs/releases/, what it says is new or changed,
 //     without its title, its date or its opening lines (the website never
 //     names a version or a release date: front-no-version.test.js).
@@ -62,18 +63,19 @@ export const textOf = (html) => {
   return out.join('')
     .replace(/ \(opens in a new tab\)/g, '')
     .replace(/: see it in the demo/g, '')
-    .split('\n').map((l) => l.replace(/\s+/g, ' ').trim())
+    .split('\n').map((l) => l.replace(/\s+/g, ' ').replace(/ ([,.;:!?])/g, '$1').trim())
     .filter((l, i, all) => l && !(/^(##|###|-)$/.test(l)))
     .join('\n')
     .replace(/^(- )?## /gm, '## ')
     .replace(/^- ### /gm, '### ');
 };
 
-// The page's outside links, each once, in the order they first appear.
+// The page's links, each once, in the order they first appear. The site's own
+// pages (href="/pricing/") are written out in full, so the chat can give them.
 export const linksOf = (html) => {
   const seen = new Map();
-  for (const m of html.matchAll(/<a\b[^>]*\bhref="((?:https?:|mailto:)[^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
-    const href = decode(m[1]);
+  for (const m of html.matchAll(/<a\b[^>]*\bhref="((?:https?:|mailto:|\/(?!\/))[^"]*)"[^>]*>([\s\S]*?)<\/a>/g)) {
+    const href = decode(m[1]).replace(/^\//, 'https://base.win/');
     if (seen.has(href)) continue;
     const words = textOf(m[2]).replace(/\n/g, ' ').trim();
     seen.set(href, words);

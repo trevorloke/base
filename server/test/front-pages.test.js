@@ -229,7 +229,81 @@ test('/about/: no founder block and no Democratize Fund line on the page yet', (
   const words = text(html['/about/']);
   assert.doesNotMatch(words, /Democratize Fund|10% (?:of|to)/i);
   assert.doesNotMatch(words, /founded by|founder|Who's behind it/i);
-  assert.match(html['/about/'], /<!-- OWNER: add founder/, 'the slot, as a comment');
+});
+
+test('no page carries an HTML comment (view-source is public) or the old profits pledge', () => {
+  for (const p of PAGES) {
+    assert.doesNotMatch(html[p], /<!--/, p);
+    // No Fund exists yet, so no line about giving profits away (front-v4.test.js has the homepage).
+    assert.doesNotMatch(text(html[p]), /portion of our profits|charitable/i, p);
+  }
+});
+
+test('prices on every public page say plans open in early 2027', () => {
+  // (The sign-up form's prices show only once sign-up opens, and the plans with it.)
+  for (const p of INDEXED) {
+    for (const m of text(html[p]).matchAll(/[^.]*\$\d[^.]*/g)) {
+      // Each sentence with a price, or the page it sits on, says when.
+      assert.ok(/early 2027/.test(m[0]) || /early 2027/.test(text(html[p])), `${p}: ${m[0]}`);
+    }
+  }
+  const pricing = html['/pricing/'];
+  assert.match(/<title>([^<]+)<\/title>/.exec(pricing)[1], /early 2027/);
+  assert.match(text(html['/trust/']), /Stripe Plan payments and online giving, from early 2027/);
+});
+
+test('/start/: the form promises only what the product does', () => {
+  const words = text(html['/start/']) + text(html['/start/status/']);
+  assert.doesNotMatch(words, /schedule your shifts|5 to 15 minutes/i);
+  assert.match(text(html['/start/']), /We save it as your election day\./);
+  assert.doesNotMatch(text(html['/terms/']), /last 7 days before your voting day/i);
+});
+
+// Runs the progress page's script with the given address and answers from
+// /api/status, and says what it showed and where the address ended up.
+const statusPage = async (search, answers) => {
+  const src = [...html['/start/status/'].matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes('/api/status'));
+  assert.ok(src, 'the progress script');
+  const els = Object.fromEntries(['steps', 'msg', 'addr'].map((id) => [id, { innerHTML: '', textContent: '' }]));
+  const doc = { getElementById: (id) => els[id] ?? null };
+  const loc = { search, pathname: '/start/status/' };
+  const replaced = [];
+  const history = { replaceState: (_s, _t, url) => { replaced.push(url); loc.search = ''; } };
+  const store = new Map();
+  const sessionStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+  const asked = [];
+  const timers = [];
+  const fetch = async (url) => {
+    asked.push(url);
+    const a = answers.shift();
+    if (a instanceof Error) throw a;
+    return { json: async () => { if (typeof a === 'string') throw new SyntaxError('not JSON'); return a; } };
+  };
+  new Function('document', 'fetch', 'location', 'history', 'sessionStorage', 'setTimeout', src)(doc, fetch, loc, history, sessionStorage, (f, ms) => timers.push([f, ms]));
+  const tick = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r)); };
+  await tick();
+  return { els, loc, replaced, store, asked, timers, tick };
+};
+
+test('/start/status/: the private token leaves the address before Analytics runs, and a reload still works', async () => {
+  // consent.js is deferred, so it runs after this inline script has cleaned the address.
+  assert.match(html['/start/status/'], /<script src="\/assets\/consent\.js" defer><\/script>/);
+  const s = await statusPage('?id=abc&t=secret', [{ ok: true, address: 'x.base.win', status: 'provisioning', step: 0, steps: ['One'] }]);
+  assert.deepEqual(s.replaced, ['/start/status/']);
+  assert.equal(s.loc.search, '');
+  assert.deepEqual(s.asked, ['/api/status?id=abc&t=secret']);
+  assert.match(s.els.steps.innerHTML, /One/);
+  // A reload, with the address already clean, reads the link from this tab.
+  const again = await statusPage('', [{ ok: true, address: 'x.base.win', status: 'live', step: 1, steps: ['One'] }]);
+  assert.match(again.els.msg.innerHTML, /incomplete/, 'a fresh tab has no saved link');
+});
+
+test('/start/status/: an answer that is not the service’s says so after a few tries, and keeps trying slowly', async () => {
+  const s = await statusPage('?id=abc&t=secret', ['<html>', '<html>', '<html>']);
+  assert.equal(s.els.msg.innerHTML, '', 'quiet after one miss');
+  for (let i = 0; i < 2; i++) { s.timers.shift()[0](); await s.tick(); }
+  assert.match(s.els.msg.innerHTML, /We couldn't reach base\.win/);
+  assert.equal(s.timers.at(-1)[1], 30000);
 });
 
 test('a rebuild from scripts/site-pages gives the pages and the sitemap as committed', (t) => {

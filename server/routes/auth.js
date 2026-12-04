@@ -16,7 +16,7 @@ import {
   createSession, destroySession, loadContext, SESSION_COOKIE,
 } from '../lib/auth.js';
 import { JURISDICTIONS, orgName, jurisdiction, envName, setupClosedMessage, orgOut } from '../lib/org.js';
-import { createWorkspace, recordCreated, noWorkspace, setupOpen, SIGNUP_LOCK } from '../lib/setup.js';
+import { createWorkspace, recordCreated, noWorkspace, setupOpen, bootstrapOn, SIGNUP_LOCK } from '../lib/setup.js';
 import { clientIp, makeLimiter, crossSiteWrite } from '../lib/guard.js';
 import {
   checkCode, codeFails, countMiss, endPending, PENDING_COOKIE, PENDING_MINUTES, PENDING_TRIES,
@@ -84,8 +84,15 @@ const signupInput = z.object({
 // stranger who finds it fresh can't claim it.
 const FROM_CONTROL_CENTRE = 'This campaign is set up from the base.win control centre.';
 // Why sign-up is closed, in the words for this server.
-const closedWords = async (db) => (parseKeys().length && (await noWorkspace(db))
-  ? FROM_CONTROL_CENTRE : setupClosedMessage(await campaignName(db)));
+// (A server the sign-up service made waits for its campaign from there.)
+const FROM_SIGNUP = 'This campaign is being set up by base.win. Its manager gets an email with a sign-in link.';
+const closedWords = async (db) => {
+  if (await noWorkspace(db)) {
+    if (parseKeys().length) return FROM_CONTROL_CENTRE;
+    if (bootstrapOn()) return FROM_SIGNUP;
+  }
+  return setupClosedMessage(await campaignName(db));
+};
 
 // The campaign's own name once it is set up: its workspace's, as a manager
 // last named it (Settings → Campaign) — not BASE_ORG_NAME, which only

@@ -9,7 +9,7 @@ Everything else on base.win stays the static site.
 | Route | What it does |
 |---|---|
 | `GET /api/config` | `{ open, turnstile_site_key }`: the form shows only when `open` is true |
-| `GET /api/check-name?slug=x` | whether `x.base.win` is free (reserved names, DNS, other sign-ups) |
+| `GET /api/check-name?slug=x` | whether `x.base.win` is free (reserved names, other sign-ups); closed while the form is. `POST /api/signup` also checks DNS |
 | `POST /api/signup` | checks the form and Turnstile, records the agreement, answers a Stripe Checkout link |
 | `POST /api/stripe-webhook` | Stripe's signed word that a sign-up is paid |
 | `GET /api/status?id=…&t=…` | progress for `/start/status/` |
@@ -36,9 +36,17 @@ the domain check, then the email. Every step is safe to repeat.
 - A step that fails 5 times, or a wait that runs too long, stops
   (`needs_attention`): the ops inbox gets the reason, the customer a
   "finishing by hand within one business day" email.
-- The one-time setup secret is cleared as soon as the campaign is made,
-  and the sign-in link once it is emailed. The app takes the secret only
-  while it has no campaign. Unpaid sign-ups expire after 24 hours.
+- The worker's copy of the one-time setup secret is cleared as soon as
+  the campaign is made, and the sign-in link once it is emailed. The same
+  value stays in the new service's environment on Render
+  (`BOOTSTRAP_SECRET`), where it does nothing once the campaign exists:
+  the app answers 409, and while the secret is set its first-run sign-up
+  stays closed, so only this service can make the campaign. Unpaid
+  sign-ups expire after 24 hours.
+- One pass at a time works on a sign-up (`lease_until`), so the cron, an
+  approval and the payment webhook never make a server twice.
+- Paid after it expired: the payment is noted and the ops inbox emailed;
+  `/api/ops/resume` approves it while the address is still free.
 
 ## Deploy
 
@@ -67,8 +75,7 @@ the domain check, then the email. Every step is safe to repeat.
    free-tier services, so use the paid plan clients use.
 5. **Cloudflare DNS.** A token with DNS edit on base.win (`CF_API_TOKEN`)
    and the zone id (`CF_ZONE_ID`). Keep `CF_PROXIED = "false"` so Render
-   can issue the certificate. A rate-limiting rule on `/api/check-name`
-   keeps the DNS lookups it makes within Cloudflare's API limits.
+   can issue the certificate.
 6. **Email.** Resend with base.win verified as a sending domain:
    `RESEND_API_KEY`. Another provider: change `sendEmail` in `src/lib.js`.
 7. **Ops token.** 32 or more random characters as `OPS_TOKEN`. Then

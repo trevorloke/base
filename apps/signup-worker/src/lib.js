@@ -116,7 +116,7 @@ export const COLUMNS = new Set([
   "id", "token", "created_at", "updated_at", "name", "email", "phone", "org_name", "org_type", "office", "country", "region",
   "city", "election_date", "slug", "plan", "terms_version", "terms_accepted_at", "terms_ip", "terms_user_agent", "status",
   "stage", "stage_started_at", "step", "attempts", "error", "stripe_session_id", "stripe_customer_id", "paid_at",
-  "render_pg_id", "render_service_id", "service_host", "bootstrap_secret", "sign_in_url", "live_at",
+  "render_pg_id", "render_service_id", "service_host", "bootstrap_secret", "sign_in_url", "live_at", "lease_until",
 ]);
 const columns = (keys) => {
   const bad = keys.filter((k) => !COLUMNS.has(k));
@@ -146,6 +146,15 @@ export function d1Store(db) {
     async due(limit = 5) {
       const r = await db.prepare("SELECT * FROM signups WHERE status IN ('paid','provisioning') ORDER BY updated_at LIMIT ?").bind(limit).all();
       return r.results || [];
+    },
+    // One pass at a time per sign-up (provision.js): true when this caller
+    // now holds the row until `untilIso`; false while another pass holds it.
+    async claim(id, nowIsoStr, untilIso) {
+      const r = await db.prepare("UPDATE signups SET lease_until = ? WHERE id = ? AND (lease_until IS NULL OR lease_until < ?)").bind(untilIso, id, nowIsoStr).run();
+      return Boolean(r && r.meta && r.meta.changes === 1);
+    },
+    async release(id) {
+      await db.prepare("UPDATE signups SET lease_until = NULL WHERE id = ?").bind(id).run();
     },
     async countDedicated() {
       const r = await db.prepare("SELECT COUNT(*) AS n FROM signups WHERE status IN ('provisioning','live')").first();
