@@ -2285,14 +2285,19 @@ button.
   system instruction on every request; the switch, key, model and
   environment each turn it off (not found); the website's addresses only;
   question length, turns, per-address and daily caps and the output-token
-  budget; streaming relay, finish reasons, blocked answers and SDK errors
-  with a stand-in client; the real SDK's request and stream with a stand-in
-  fetch; nothing a visitor writes in the log.
+  budget (an IPv6 address by its /64); streaming relay, finish reasons,
+  blocked answers, the ceiling reached with no words, and SDK errors with a
+  stand-in client; the real SDK's request and stream with a stand-in fetch,
+  and its timeout part way through an answer (counted at the ceiling);
+  nothing a visitor writes in the log.
 - **Browser**: `node e2e-front.mjs` (section 8; a stand-in for the chat's
   server) — off: no button; on: the button clear of the cookie choice at
-  1440, 720, 390 and 320; open, ask, answer and close by keyboard; links in
-  answers only to base.win's own addresses; a refused or blocked question;
-  320 wide and reduced motion. `CHAT_SHOTS=<dir>` saves pictures of the
+  1440 and 720, and under 720 (390, 360, 320) shown only once the choice
+  is made and not over the first screen's buttons; at each, it covers none of the page's links or buttons; open,
+  ask, answer and close by keyboard; links in answers only to base.win's
+  own addresses; a refused or blocked question, and an answer with no
+  words; the focus ring in the panel at 3:1 in light and dark; a click on
+  the panel's blank space keeps it open; 320 wide and reduced motion. `CHAT_SHOTS=<dir>` saves pictures of the
   button and a conversation.
 - **By hand, once it is on**: open https://base.win, wait a moment for the
   button, ask "What does it cost?" and "Who are your clients?" (it should

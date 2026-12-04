@@ -100,6 +100,25 @@ const roll = () => {
   if (today !== day) { day = today; questions = 0; tokens = 0; byAddress = new Map(); }
 };
 
+// The address the limits count by: an IPv4 address as it is; an IPv6
+// address by its first 64 bits (one home or phone is usually given a whole
+// /64, so its addresses count as one); an IPv4 address written as IPv6 as
+// the IPv4 address it is.
+export const addressKey = (ip) => {
+  const raw = String(ip || '').trim().replace(/^\[|\]$/g, '').replace(/%.*$/, '');
+  if (!raw.includes(':')) return raw;
+  const mapped = /^(?:0*:)*:?ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(raw);
+  if (mapped) return mapped[1];
+  const [head, tail] = raw.includes('::') ? raw.split('::') : [raw, null];
+  const front = head ? head.split(':') : [];
+  const back = tail ? tail.split(':') : [];
+  if (tail != null && back.at(-1)?.includes('.')) back.splice(-1, 1, '0', '0');
+  const fill = tail == null ? [] : Array(Math.max(0, 8 - front.length - back.length)).fill('0');
+  const groups = [...front, ...fill, ...back];
+  if (groups.length !== 8 || !groups.every((g) => /^[0-9a-f]{1,4}$/i.test(g))) return raw.slice(0, 64);
+  return `${groups.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(':')}::/64`;
+};
+
 // One more question from an address: null when it may be asked (and it is
 // counted), else what stops it: 'busy' (one at a time from an address),
 // 'minute', 'address' or 'day' (its limits) or 'tokens' (the day's budget).

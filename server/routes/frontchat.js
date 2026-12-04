@@ -21,7 +21,7 @@
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { clientIp } from '../lib/guard.js';
-import { chatSettings, chatState, doneQuestion, keyOf, modelOf, originAllowed, QUESTION_MAX, ANSWER_MAX, takeQuestion, today, tokensOf } from '../lib/frontchat/limits.js';
+import { addressKey, chatSettings, chatState, doneQuestion, keyOf, modelOf, originAllowed, QUESTION_MAX, ANSWER_MAX, takeQuestion, today, tokensOf } from '../lib/frontchat/limits.js';
 import { errorKind, statusOf, streamAnswer } from '../lib/frontchat/gemini.js';
 import { BOOK_URL, EMAIL, FALLBACK_TEXT } from '../lib/frontchat/prompt.js';
 
@@ -74,7 +74,9 @@ const log = (what, extra = {}) => {
 const app = new Hono();
 
 app.use('*', async (c, next) => {
-  if (!chatState().on) return c.json({ error: 'not found' }, 404, { 'Cache-Control': 'no-store' });
+  // Off: not found, told to the website's own pages plainly (with its
+  // Origin allowed), so their browser notes a 404 and not a blocked request.
+  if (!chatState().on) { cors(c); return c.json({ error: 'not found' }, 404, { 'Cache-Control': 'no-store' }); }
   c.header('Cache-Control', 'no-store');
   return next();
 });
@@ -101,7 +103,7 @@ app.post('/', async (c) => {
   const read = readConversation(body, settings);
   if (read.error) return c.json({ error: read.error, ...(read.say ? { say: read.say } : {}) }, read.status);
 
-  const address = clientIp(c);
+  const address = addressKey(clientIp(c));
   const stop = takeQuestion(address, settings);
   if (stop) {
     log(`refused (${stop})`);
@@ -135,9 +137,12 @@ app.post('/', async (c) => {
         await stream.writeSSE({ event: 'error', data: JSON.stringify({ message: failed.kind === 'busy' ? SAY.providerBusy : SAY.failed }) }).catch(() => {});
       }
     } finally {
-      // A visitor who left before the usage came is counted at the ceiling
-      // on one answer: Gemini may have written it all the same.
-      const used = usage ? tokensOf(usage) : (controller.signal.aborted ? settings.maxOutputTokens : 0);
+      // With no usage, the answer is counted at the ceiling on one answer
+      // (the visitor left, it timed out, or the stream broke: Gemini may
+      // have written it all the same), unless the API said no before
+      // answering (refused or busy).
+      const declined = failed?.kind === 'refused' || failed?.kind === 'busy';
+      const used = usage ? tokensOf(usage) : (declined ? 0 : settings.maxOutputTokens);
       doneQuestion(address, used);
       if (failed) log(`error (${failed.kind})`, { status: failed.status });
       else log(controller.signal.aborted ? 'left' : `answered (${finish})`, { in: usage?.promptTokenCount ?? null, out: used });

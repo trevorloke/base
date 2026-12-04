@@ -65,7 +65,8 @@ const ENDS = Object.freeze({ STOP: 'stop', MAX_TOKENS: 'length' });
 //   'blocked'  Gemini blocked the question or the answer (a safety rule,
 //              recitation, a block list, a language it won't answer in, or
 //              any other reason it gives); what came before is withdrawn
-//   'empty'    it ended with nothing said
+//   'empty'    it ended with nothing said (also when the ceiling was
+//              reached before any words: thinking can use it all)
 // An error the SDK throws is thrown on to the caller (see errorKind).
 export async function* streamAnswer({ apiKey, model, turns, maxOutputTokens, signal }) {
   const ai = clientFor(apiKey);
@@ -92,25 +93,29 @@ export async function* streamAnswer({ apiKey, model, turns, maxOutputTokens, sig
       if (finish === 'blocked') break;
     }
   }
-  if (!finish || finish === 'stop') finish = said ? 'stop' : 'empty';
+  if (!finish) finish = 'stop';
+  if (!said && finish !== 'blocked') finish = 'empty';
   yield { type: 'end', finish, usage };
 }
 
 // An error, as a word for the log and the visitor: never its message (it
 // may echo what was asked).
-//   'aborted'   the visitor left
+//   'aborted'   the visitor left (the caller's own signal was aborted)
 //   'refused'   the API said no (400, 401, 403, 404: a bad key or model)
 //   'busy'      the API's own limit (429) or it is down (5xx)
-//   'timeout'   no answer in time
+//   'timeout'   no whole answer in time: the SDK's httpOptions.timeout stays
+//               armed while the stream is read, and when it fires the error
+//               is an AbortError, so any abort the caller did not ask for is
+//               a timeout
 //   'failed'    anything else
 export const errorKind = (e, signal) => {
-  if (signal?.aborted || e?.name === 'AbortError') return 'aborted';
+  if (signal?.aborted) return 'aborted';
   if (e instanceof ApiError || Number.isInteger(e?.status)) {
     const s = Number(e.status);
     if (s === 429 || s >= 500) return 'busy';
     if (s >= 400) return 'refused';
   }
-  if (/timeout|timed out/i.test(String(e?.name || '')) || e?.name === 'TimeoutError') return 'timeout';
+  if (e?.name === 'AbortError' || /timeout|timed out/i.test(String(e?.name || ''))) return 'timeout';
   return 'failed';
 };
 export const statusOf = (e) => (Number.isInteger(e?.status) ? e.status : null);

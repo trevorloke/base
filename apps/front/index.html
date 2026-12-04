@@ -277,13 +277,13 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 @media (prefers-color-scheme:dark){footer{background:#0c0a1c;border-top-color:var(--edge)}}
 
 /* the cookie choice: Google's cookies only after a yes */
-.cookies{--edge:var(--ink);position:fixed;z-index:40;left:16px;bottom:16px;width:min(440px,calc(100% - 32px));background:var(--card);color:var(--ink);border:var(--line) solid var(--edge);border-radius:var(--r);box-shadow:var(--drop);padding:18px 20px}
+.cookies{--fg:var(--ink);--edge:var(--ink);position:fixed;z-index:40;left:16px;bottom:16px;width:min(440px,calc(100% - 32px));background:var(--card);color:var(--ink);border:var(--line) solid var(--edge);border-radius:var(--r);box-shadow:var(--drop);padding:18px 20px}
 .cookies p{font-size:17px;line-height:1.4}
 .cookies .acts{gap:12px;margin-top:14px}
 .linkish{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:24px;text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:2px;cursor:pointer}
-/* the chat: shown only when demo.base.win says it is on; never over the cookie choice */
+/* the chat: shown only when demo.base.win says it is on; never over the cookie choice, and on a phone not until it is made */
 .ask{position:fixed;z-index:30;right:16px;bottom:16px;--edge:var(--ink);background:var(--butter);color:var(--ink);box-shadow:var(--drop)}
-.chat{--edge:var(--ink);position:fixed;inset:auto 16px 16px auto;margin:0;width:min(400px,calc(100% - 32px));max-height:min(620px,calc(100dvh - 32px));padding:0;flex-direction:column;
+.chat{--fg:var(--ink);--edge:var(--ink);position:fixed;inset:auto 16px 16px auto;margin:0;width:min(400px,calc(100% - 32px));max-height:min(620px,calc(100dvh - 32px));padding:0;flex-direction:column;
   background:var(--card);color:var(--ink);border:var(--line) solid var(--edge);border-radius:var(--r);box-shadow:var(--drop);overflow:hidden}
 .chat[open]{display:flex}
 .chat::backdrop{background:rgb(27 24 56/.3)}
@@ -821,17 +821,23 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   const $ = (id) => document.getElementById(id);
   const ask = $('ask'), dlg = $('chat'), log = $('chat-log'), form = $('chat-form'), q = $('chat-q'), again = $('chat-again');
   if (!ask || !dlg || !dlg.showModal || !window.fetch || !window.TextDecoder) return;
-  let turns = 6, msgs = [], busy = false;
+  let turns = 6, msgs = [], busy = false, shown = false;
   // Lifted above the cookie choice, or the invitation over the demo,
-  // whenever it would cover either.
+  // whenever it would cover either. Under 720 px wide there is no room:
+  // it waits until the cookie choice is made, and while it would sit on
+  // a button of the first screen's.
+  const hits = (r, a) => r && r.width && r.left < a.right && a.left < r.right && r.top < a.bottom && a.top < r.bottom;
   const place = () => {
-    if (ask.hidden) return;
+    if (!shown) return;
+    const card = $('cookies');
+    ask.hidden = false;
     ask.style.bottom = '';
     const a = ask.getBoundingClientRect();
+    if (innerWidth < 720 && ((card && !card.hidden) || [...document.querySelectorAll('.hero a, .hero button')].some((el) => hits(el.getBoundingClientRect(), a)))) { ask.hidden = true; return; }
     let lift = 0;
-    for (const el of [$('cookies'), $('call-offer')]) {
+    for (const el of [card, $('call-offer')]) {
       const r = el && !el.hidden ? el.getBoundingClientRect() : null;
-      if (r && r.width && r.left < a.right && a.left < r.right && r.top < a.bottom && a.top < r.bottom) lift = Math.max(lift, innerHeight - r.top + 12);
+      if (hits(r, a)) lift = Math.max(lift, innerHeight - r.top + 12);
     }
     if (lift) ask.style.bottom = `${lift}px`;
   };
@@ -856,7 +862,12 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   const open = () => { dlg.showModal(); q.focus(); };
   ask.addEventListener('click', open);
   $('chat-x').addEventListener('click', () => dlg.close());
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  // A click on the backdrop closes it; one on the panel's own blank space does not.
+  dlg.addEventListener('click', (e) => {
+    if (e.target !== dlg) return;
+    const r = dlg.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
+  });
   dlg.addEventListener('close', () => ask.focus());
   again.addEventListener('click', () => { if (busy) return; msgs = []; log.replaceChildren(log.firstElementChild); again.hidden = true; q.focus(); });
   q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
@@ -871,6 +882,8 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
     msgs.push({ role: 'user', text });
     const li = say('');
     li.setAttribute('aria-busy', 'true');
+    // The log is busy while the answer comes, so a screen reader reads it once, whole.
+    log.setAttribute('aria-busy', 'true');
     let answer = '', end = null;
     try {
       const res = await fetch(CHAT, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: msgs }) });
@@ -895,12 +908,13 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
         }
       }
     } catch { end = { say: FAIL }; }
-    if (end?.finish === 'stop' || end?.finish === 'length') {
+    if ((end?.finish === 'stop' || end?.finish === 'length') && answer.trim()) {
       if (end.finish === 'length') li.textContent = `${answer}…`;
       msgs.push({ role: 'model', text: li.textContent.slice(0, 4000) });
     } else { li.textContent = end?.say || FAIL; msgs.pop(); }
     links(li);
     li.removeAttribute('aria-busy');
+    log.removeAttribute('aria-busy');
     log.scrollTop = log.scrollHeight;
     again.hidden = !msgs.length;
     busy = false;
@@ -910,7 +924,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
     if (on?.on !== true) return;
     turns = Number(on.turns) || turns;
     if (on.questionMax) q.maxLength = on.questionMax;
-    ask.hidden = false;
+    shown = true;
     place();
     addEventListener('scroll', later, { passive: true });
     addEventListener('resize', later);

@@ -137,7 +137,10 @@ test('off unless FRONT_CHAT=on, a key and a model: every address here is not fou
   for (const [set, why] of cases) {
     for (const [k, v] of Object.entries(set)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     assert.deepEqual(limits.chatState(), { on: false, why }, JSON.stringify(set));
-    assert.equal((await chat.request('/api/front-chat', { headers: { origin: SITE } })).status, 404);
+    const off = await chat.request('/api/front-chat', { headers: { origin: SITE } });
+    assert.equal(off.status, 404);
+    assert.equal(off.headers.get('access-control-allow-origin'), SITE, 'the website is told plainly: not found');
+    assert.equal((await chat.request('/api/front-chat', { headers: { origin: 'https://elsewhere.example' } })).headers.get('access-control-allow-origin'), null);
     assert.equal((await ask('Hello?')).status, 404);
     Object.assign(process.env, { FRONT_CHAT: 'on', GEMINI_API_KEY: 'test-key-not-real', GEMINI_MODEL: 'test-model' });
     for (const k of ['BASE_ENV', 'RENDER', 'NODE_ENV']) delete process.env[k];
@@ -255,6 +258,18 @@ test('per day, for everyone: the questions and the output-token budget from Gemi
   assert.equal((await over.json()).error, 'tokens');
 });
 
+test('an IPv6 address counts by its /64; IPv4, and IPv4 written as IPv6, as the address', async () => {
+  assert.equal(limits.addressKey('203.0.113.7'), '203.0.113.7');
+  assert.equal(limits.addressKey('::ffff:203.0.113.7'), '203.0.113.7');
+  assert.equal(limits.addressKey('2001:db8:1:2:3:4:5:6'), '2001:db8:1:2::/64');
+  assert.equal(limits.addressKey('2001:DB8:1:2::9'), '2001:db8:1:2::/64');
+  process.env.FRONT_CHAT_PER_ADDRESS = '2';
+  standIn([chunk({ text: 'ok', finish: 'STOP', usage: USAGE })]);
+  for (const ip of ['2001:db8:1:2::a', '2001:db8:1:2::b']) await (await ask('q', { ip })).text();
+  assert.equal((await ask('q', { ip: '2001:db8:1:2::c' })).status, 429, 'the same /64');
+  assert.equal((await ask('q', { ip: '2001:db8:1:3::c' })).status, 200, 'another /64');
+});
+
 test('one question at a time from an address', () => {
   assert.equal(limits.takeQuestion('192.0.2.9'), null);
   assert.equal(limits.takeQuestion('192.0.2.9'), 'busy');
@@ -293,6 +308,12 @@ test('the ceiling on one answer: finish "length"', async () => {
   assert.equal(asked[0].params.config.maxOutputTokens, 100);
 });
 
+test('the ceiling reached before any words (thinking can use it all): empty, withdrawn with the polite no, and counted', async () => {
+  standIn([chunk({ finish: 'MAX_TOKENS', usage: { candidatesTokenCount: 0, thoughtsTokenCount: 799 } })]);
+  assert.deepEqual(await eventsOf(await ask('q')), [{ event: 'done', data: { finish: 'empty', say: FALLBACK_TEXT } }]);
+  assert.equal(limits.today().tokens, 799);
+});
+
 test('blocked: a question Gemini blocks, or an answer stopped for safety or any other reason, is withdrawn with a polite no', async () => {
   standIn([chunk({ blocked: 'JAILBREAK', usage: { promptTokenCount: 10 } })]);
   assert.deepEqual(await eventsOf(await ask('bad')), [{ event: 'done', data: { finish: 'blocked', say: FALLBACK_TEXT } }]);
@@ -321,6 +342,26 @@ test('an error from the SDK: the visitor gets a short apology, the log a word an
   standIn([], { error: new TypeError('fetch failed') });
   assert.deepEqual(await eventsOf(await ask('q', { ip: '192.0.2.99' })), [{ event: 'error', data: { message: SAY.failed } }]);
   assert.ok(!logged.join('\n').includes('secret'), 'no visitor text in the log');
+});
+
+test('an error is named by what happened: the visitor leaving only when the caller’s own signal was aborted', () => {
+  const left = new AbortController(); left.abort();
+  const abortError = Object.assign(new Error('This operation was aborted'), { name: 'AbortError' });
+  assert.equal(gemini.errorKind(abortError, left.signal), 'aborted');
+  assert.equal(gemini.errorKind(abortError, new AbortController().signal), 'timeout', 'the SDK’s own timer');
+  assert.equal(gemini.errorKind(Object.assign(new Error('x'), { name: 'TimeoutError' })), 'timeout');
+  assert.equal(gemini.errorKind(new ApiError({ message: 'x', status: 429 })), 'busy');
+  assert.equal(gemini.errorKind(new ApiError({ message: 'x', status: 403 })), 'refused');
+  assert.equal(gemini.errorKind(new TypeError('fetch failed')), 'failed');
+});
+
+test('with no usage, an answer counts at the ceiling unless the API said no before answering', async () => {
+  standIn([], { error: new ApiError({ message: 'x', status: 401 }) });
+  await (await ask('q', { ip: '192.0.2.31' })).text();
+  assert.equal(limits.today().tokens, 0, 'refused: nothing written');
+  standIn([], { error: new TypeError('stream broke') });
+  await (await ask('q', { ip: '192.0.2.32' })).text();
+  assert.equal(limits.today().tokens, 800, 'broken: counted at the ceiling');
 });
 
 test('the log: counts and usage only, never a question, an answer or an address', async () => {
@@ -377,6 +418,23 @@ test('the real client is the Gemini Developer API whatever GOOGLE_GENAI_USE_* sa
   assert.equal(calls, 1, 'no retries');
 });
 
+test('the real client timing out part way through an answer: an apology, "timeout" in the log, and the ceiling counted', async () => {
+  const fetch = async (url, init) => new Response(new ReadableStream({
+    start(ctl) {
+      ctl.enqueue(new TextEncoder().encode(`data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: 'Pricing ' }] } }] })}\r\n\r\n`));
+      init.signal?.addEventListener('abort', () => ctl.error(init.signal.reason));
+    },
+  }), { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  gemini._setClientFactoryForTest((apiKey) => {
+    const opts = gemini.clientOptions(apiKey);
+    return new GoogleGenAI({ ...opts, httpOptions: { ...opts.httpOptions, timeout: 150, fetch } });
+  });
+  const events = await eventsOf(await ask('What does it cost?'));
+  assert.deepEqual(events, [{ event: 'text', data: { text: 'Pricing ' } }, { event: 'error', data: { message: SAY.failed } }]);
+  assert.ok(logged.some((l) => l.includes('error (timeout)')), logged.join('\n'));
+  assert.equal(limits.today().tokens, 800);
+});
+
 // ── The package ──
 
 test('the chat’s one provider is Google’s Gen AI SDK, server side', () => {
@@ -400,7 +458,8 @@ test('the front page: an "Ask a question" button, hidden until the server says t
   const js = chatScript();
   assert.ok(js);
   assert.match(js, /if \(on\?\.on !== true\) return;/);
-  assert.match(js, /ask\.hidden = false;/);
+  assert.match(js, /shown = true;\n    place\(\);/);
+  assert.match(js, /if \(innerWidth < 720 && \(\(card && !card\.hidden\) \|\| \[\.\.\.document\.querySelectorAll\('\.hero a, \.hero button'\)\]/, 'on a phone, not over the cookie choice or the first screen’s buttons');
 });
 
 test('the front page asks the demo’s server, the frame’s own address, with no cookies, and keeps nothing in the browser’s storage', () => {

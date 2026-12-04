@@ -919,8 +919,10 @@ answers, whatever is set.
   `FRONT_CHAT_DAILY_OUTPUT_TOKENS` output tokens a day as Gemini counts them
   (250,000), `FRONT_CHAT_MAX_OUTPUT_TOKENS` for one answer (800),
   `FRONT_CHAT_TURNS` questions in one conversation (6); 500 characters a
-  question; 5 a minute and one at a time from an address. The counts are
-  kept in memory and start again at midnight or a restart. Set a budget or
+  question; 5 a minute and one at a time from an address (an IPv6 address
+  counts by its /64). An answer with no usage from Gemini (the visitor
+  left, it timed out, or the stream broke) counts at the one-answer
+  ceiling. The counts are kept in memory and start again at midnight or a restart. Set a budget or
   quota in Google's console too, as a backstop.
 - **Kept**: nothing a visitor writes and no answer is stored or logged by
   base.win; the log has counts and token usage only.

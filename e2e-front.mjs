@@ -40,10 +40,15 @@
 //   8. The "Ask a question" chat, against a stand-in for its server at
 //      demo.base.win/api/front-chat (the real one: server/routes/frontchat.js).
 //      Off (the stand-in says "not found"), no button. On: the button sits
-//      clear of the cookie choice at every width; it opens a dialog that
+//      clear of the cookie choice at 720 and wider, and under 720 waits
+//      until it is made and while it would sit on the first screen's
+//      buttons; it never covers a link or button of the page's
+//      at 320, 360, 390 and 720; it opens a dialog that
 //      takes the keyboard; Enter asks; the answer comes in, its links are
 //      base.win's own; Escape closes and the keyboard goes back to the
-//      button; a refused question gets the server's polite no; with no
+//      button; a refused question gets the server's polite no; an answer
+//      with no words gets the polite no; a click on the panel's blank
+//      space keeps it open; its focus ring shows in dark mode; with no
 //      cookie sent. CHAT_SHOTS=<dir> also saves the button and a
 //      conversation at 1440 and 390, light and dark, at twice the pixels.
 //
@@ -819,9 +824,20 @@ try {
       const q = body.messages?.at(-1)?.text || '';
       if (/too many/i.test(q)) return { status: 429, body: JSON.stringify({ error: 'address', say: "That's all the questions I can take from you today." }) };
       if (/blocked/i.test(q)) return { body: sse(['done', { finish: 'blocked', say: "Sorry, I can't help with that one." }]) };
+      if (/no words/i.test(q)) return { body: sse(['done', { finish: 'length' }]) };
       if (/elsewhere/i.test(q)) return { body: sse(['text', { text: 'See https://evil.example/x for more.' }], ['done', { finish: 'stop' }]) };
       return { body: sse(['text', { text: ANSWER[0] }], ['text', { text: ANSWER[1] }], ['done', { finish: 'stop' }]) };
     };
+    // The page's own links and buttons the chat button would sit on.
+    const covers = (page) => page.evaluate(() => {
+      const ask = document.getElementById('ask');
+      if (ask.hidden) return [];
+      const a = ask.getBoundingClientRect();
+      return [...document.querySelectorAll('a, button, summary')].filter((el) => {
+        if (el === ask || el.closest('#chat, #cookies')) return false;
+        return [...el.getClientRects()].some((r) => r.width && r.height && r.left < a.right && a.left < r.right && r.top < a.bottom && a.top < r.bottom);
+      }).map((el) => (el.getAttribute('aria-label') || el.textContent).trim().slice(0, 40));
+    });
     const askShown = (page) => page.evaluate(() => !document.getElementById('ask').hidden && document.getElementById('ask').getBoundingClientRect().width > 0);
     const waitAsk = async (page) => { for (let i = 0; i < 60 && !(await askShown(page)); i += 1) await sleep(50); };
     const overlap = (page) => page.evaluate(() => {
@@ -841,16 +857,32 @@ try {
       await ctx.close();
     }
 
-    // On: the button clear of the cookie choice at every width.
-    for (const [width, height] of [[1440, 900], [720, 900], [390, 844], [320, 640]]) {
-      const { ctx, page } = await visit({ width, height, clock: false, chat: answers, touch: width < 720 });
-      await waitAsk(page);
-      const at = await overlap(page);
-      check(`chat on, ${width} wide: the button is shown, on screen, and clear of the cookie choice`, (await askShown(page)) && at.inside && !at.crosses && at.cookies, JSON.stringify(at));
+    // On: the button clear of the cookie choice at 720 and wider; under
+    // 720 not shown until the choice is made; never on the page's own
+    // links and buttons.
+    for (const [width, height] of [[1440, 900], [720, 900], [390, 844], [360, 740], [320, 640]]) {
+      const { ctx, page, chatAsked } = await visit({ width, height, clock: false, chat: answers, touch: width < 720 });
+      if (width >= 720) {
+        await waitAsk(page);
+        const at = await overlap(page);
+        check(`chat on, ${width} wide: the button is shown, on screen, and clear of the cookie choice`, (await askShown(page)) && at.inside && !at.crosses && at.cookies, JSON.stringify(at));
+      } else {
+        for (let i = 0; i < 60 && !chatAsked.length; i += 1) await sleep(50);
+        await sleep(300);
+        check(`chat on, ${width} wide: with the cookie choice up, the button waits`, chatAsked.length === 1 && !(await askShown(page)), JSON.stringify(chatAsked.map((r) => r.method)));
+      }
+      const under = await covers(page);
+      check(`chat on, ${width} wide, cookie choice up: the button covers none of the page's links or buttons`, under.length === 0, under.join(' | '));
       await page.locator('#cookies-no').click();
+      await sleep(300);
+      const underAfter = await covers(page);
+      check(`chat on, ${width} wide, cookie choice made: the button covers none of the page's links or buttons`, underAfter.length === 0, underAfter.join(' | '));
+      // Under 720 it may wait while it would sit on the first screen's buttons; past them, it shows.
+      if (width < 720 && !(await askShown(page))) await page.evaluate(() => window.scrollTo(0, document.querySelector('.hero').getBoundingClientRect().bottom + scrollY));
+      await waitAsk(page);
       await sleep(100);
       const after = await overlap(page);
-      check(`chat on, ${width} wide: with the cookie choice made, the button goes back to its corner`, after.inside && !after.crosses && (await page.evaluate(() => document.getElementById('ask').style.bottom === '')), JSON.stringify(after));
+      check(`chat on, ${width} wide: with the cookie choice made, the button is shown in its corner`, (await askShown(page)) && after.inside && !after.crosses && (await page.evaluate(() => document.getElementById('ask').style.bottom === '')), JSON.stringify(after));
       await ctx.close();
     }
 
@@ -885,13 +917,19 @@ try {
       const second = JSON.parse(chatAsked.filter((r) => r.method === 'POST')[1]?.body || '{}');
       const blockedSaid = await page.evaluate(() => document.querySelector('#chat-log li:last-child').textContent);
       check(`${mode}: the conversation goes back with the next question, and a blocked answer is the server's polite no`, second.messages?.length === 3 && second.messages[1].role === 'model' && second.messages[1].text === ANSWER.join('') && blockedSaid === "Sorry, I can't help with that one.", JSON.stringify([second, blockedSaid]));
-      await page.keyboard.type('Somewhere elsewhere?');
+      await page.keyboard.type('An answer with no words?');
       await page.keyboard.press('Enter');
       await page.waitForFunction(() => document.querySelectorAll('#chat-log li').length === 7 && !document.querySelector('#chat-log [aria-busy]'), null, { timeout: 5000 }).catch(() => {});
+      const noWords = await page.evaluate(() => document.querySelector('#chat-log li:last-child').textContent);
+      check(`${mode}: an answer that ends with no words gets the polite no, not an empty bubble`, noWords.length > 10 && noWords !== '…', noWords);
+      await page.locator('#chat-again').click();
+      await page.keyboard.type('Somewhere elsewhere?');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.querySelectorAll('#chat-log li').length === 3 && !document.querySelector('#chat-log [aria-busy]'), null, { timeout: 5000 }).catch(() => {});
       check(`${mode}: an address that is not base.win's stays words`, await page.evaluate(() => document.querySelector('#chat-log li:last-child').textContent === 'See https://evil.example/x for more.' && !document.querySelector('#chat-log li:last-child a')));
       await page.keyboard.type('Too many?');
       await page.keyboard.press('Enter');
-      await page.waitForFunction(() => document.querySelectorAll('#chat-log li').length === 9 && !document.querySelector('#chat-log [aria-busy]'), null, { timeout: 5000 }).catch(() => {});
+      await page.waitForFunction(() => document.querySelectorAll('#chat-log li').length === 5 && !document.querySelector('#chat-log [aria-busy]'), null, { timeout: 5000 }).catch(() => {});
       check(`${mode}: a question refused (too many) gets the server's words`, await page.evaluate(() => document.querySelector('#chat-log li:last-child').textContent === "That's all the questions I can take from you today."));
       // Escape closes; the keyboard goes back to the button.
       await page.keyboard.press('Escape');
@@ -904,11 +942,34 @@ try {
       const kept = await page.evaluate(() => document.querySelectorAll('#chat-log li').length);
       await page.locator('#chat-x').click();
       await sleep(100);
-      check(`${mode}: opened again, the conversation is kept; the × closes it`, kept === 9 && !(await page.evaluate(() => document.getElementById('chat').open)), String(kept));
+      check(`${mode}: opened again, the conversation is kept; the × closes it`, kept === 5 && !(await page.evaluate(() => document.getElementById('chat').open)), String(kept));
       // Start over.
       await page.locator('#ask').click();
       await page.locator('#chat-again').click();
       check(`${mode}: Start over clears the conversation`, await page.evaluate(() => document.querySelectorAll('#chat-log li').length === 1 && document.getElementById('chat-again').hidden && document.activeElement.id === 'chat-q'));
+      // The focus ring on the panel's own buttons stands out from the panel.
+      await page.keyboard.press('Shift+Tab');
+      const ring = await page.evaluate(() => {
+        const el = document.activeElement; const cs = getComputedStyle(el);
+        const rgb = (c) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+        const lum = (c) => { const [r, g, b] = rgb(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const panel = getComputedStyle(document.getElementById('chat')).backgroundColor;
+        const [hi, lo] = [lum(cs.outlineColor), lum(panel)].sort((x, y) => y - x);
+        return { id: el.id, outline: cs.outlineColor, style: cs.outlineStyle, panel, ratio: Math.round(((hi + 0.05) / (lo + 0.05)) * 10) / 10 };
+      });
+      check(`${mode}: the focus ring inside the chat stands out from the panel (3:1 or more)`, ring.style !== 'none' && ring.ratio >= 3, JSON.stringify(ring));
+      // A click on the panel's own blank space (beside the Ask button's row) keeps it open; the backdrop closes it.
+      await page.locator('#chat-q').focus();
+      await page.keyboard.type('Is the demo real?');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.querySelectorAll('#chat-log li').length === 3 && !document.querySelector('#chat-log [aria-busy]'), null, { timeout: 5000 }).catch(() => {});
+      const blank = await page.evaluate(() => { const r = document.getElementById('chat-again').getBoundingClientRect(); const p = document.getElementById('chat').getBoundingClientRect(); return { x: Math.round((r.right + p.right) / 2), y: Math.round(r.top + r.height / 2) }; });
+      await page.mouse.click(blank.x, blank.y);
+      await sleep(100);
+      check(`${mode}: a click on the panel's blank space keeps it open`, await page.evaluate(() => document.getElementById('chat').open), JSON.stringify(blank));
+      await page.mouse.click(8, 8);
+      await sleep(100);
+      check(`${mode}: a click on the backdrop closes it`, !(await page.evaluate(() => document.getElementById('chat').open)));
       check(`${mode}: no page error in the chat (the Google tag aside)`, ownErrors(errors, errorsAt).length === 0, errors.join(' | '));
       await ctx.close();
     }
@@ -916,6 +977,8 @@ try {
     // 320 wide, reduced motion: the panel fits, nothing moves.
     {
       const { ctx, page } = await visit({ width: 320, height: 640, clock: false, chat: answers, still: true, touch: true });
+      await page.locator('#cookies-no').click();
+      await page.evaluate(() => window.scrollTo(0, document.querySelector('.hero').getBoundingClientRect().bottom + scrollY));
       await waitAsk(page);
       await page.locator('#ask').click();
       await sleep(100);
