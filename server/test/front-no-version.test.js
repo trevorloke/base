@@ -82,8 +82,8 @@ test('nothing under apps/front names a version, a commit, a release or its date,
 
 test('the website has no What changed page: /whats-new.html is the host’s own “not found”', () => {
   assert.equal(existsSync(join(FRONT, 'whats-new.html')), false);
-  // The home page and the privacy note the sign-up card links (Dec 3, 2026).
-  assert.deepEqual(files.filter((f) => f.endsWith('.html')).sort(), ['index.html', 'privacy/index.html'], 'the home page and the privacy note');
+  // Two pages: the front page and base.win's privacy policy (Dec 3, 2026).
+  assert.deepEqual(files.filter((f) => f.endsWith('.html')).sort(), ['index.html', 'privacy.html'], 'the front page and the privacy policy');
 });
 
 test('the front page’s footer is its plain lines, and no script on the page reads the footer', () => {
@@ -92,7 +92,9 @@ test('the front page’s footer is its plain lines, and no script on the page re
   // Each line's words, without the drawing beside the last one.
   const lines = [...footer.matchAll(/<span\b[^>]*>([\s\S]*?)<\/span>/g)].map((m) => m[1].replace(/<svg\b[\s\S]*?<\/svg>/g, '').replace(/<[^>]*>/g, '').trim());
   assert.deepEqual(lines, ['&copy; 2026 base.win', 'Already a client? Sign in at your own base.win address.', 'A portion of our profits is dedicated to advancing democracy and is donated to charitable organizations that pursue that mission.', 'Made and run from Vancouver, Canada']);
-  assert.doesNotMatch(footer, /<a\b|<!--/, 'no link and no marker in the footer');
+  // One link, to the privacy policy, and no marker.
+  assert.deepEqual([...footer.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]), ['<a class="pv" href="/privacy.html">'], 'the footer’s one link is the privacy policy');
+  assert.doesNotMatch(footer, /<!--/, 'no marker in the footer');
   for (const [, src] of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.doesNotMatch(src, /footer|location\.hostname/);
 });
 

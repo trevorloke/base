@@ -5,11 +5,11 @@
 //     read back); without the script the form still posts there.
 //   · It asks plainly: an email, a box that is not ticked, the exact words
 //     hq records with the yes (shared/site/wording.js), how to unsubscribe,
-//     who is asking (base.win's mailing address and go@base.win) and a link
-//     to how base.win keeps the address. A hidden field catches bots.
-//   · It is live only once the page names that address and links that note
-//     (both are base.win's own words, never filled in here); until then the
-//     script stops before anything shows.
+//     who is asking (base.win and go@base.win) and a link to base.win's
+//     privacy policy (apps/front/privacy.html). A hidden field catches bots.
+//   · It is live once it links that policy; without the link the script
+//     stops before anything shows. No mailing address is needed (the owner's
+//     call, Dec 3, 2026); one shows beside base.win if it is ever filled in.
 //   · It is never on the page at first paint, never over the cookie choice
 //     or the invitation to book a call, never in a visit that showed the
 //     invitation or pressed Book a call, and once per visitor; the button
@@ -20,8 +20,8 @@
 //   · No policy on the page stops it reaching hq, and the page stays light.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { consentWords } from '../../shared/site/wording.js';
 
@@ -39,7 +39,7 @@ test('the card posts to hq’s newsletter form, and the page holds no key and na
   assert.match(card, new RegExp(`<form id="su-f" method="post" action="${FORM.replace(/[./]/g, '\\$&')}">`));
   assert.equal(page.split('hq.base.win').length - 1, 1, 'hq named once: the form’s address, which the script reads');
   assert.match(signup, /fetch\(form\.action,/);
-  for (const f of readdirSync(FRONT, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => relative(FRONT, join(d.parentPath ?? d.path, d.name)))) {
+  for (const f of readdirSync(FRONT, { recursive: true }).map(String)) {
     const text = readFileSync(join(FRONT, f), 'utf8');
     assert.doesNotMatch(text, /sbk_|\bintake\b|\/in\/v1/i, `${f}: no intake key or path`);
   }
@@ -61,12 +61,12 @@ test('it asks plainly: an email, a box nobody ticked for them, the words hq reco
   const words = consentWords('base.win').newsletter;
   assert.equal(words, 'By signing up you agree to get email from base.win. Unsubscribe at any time.');
   assert.ok(card.includes(`<p class="fine">${words}</p>`));
-  // Who is asking, as Canada's anti-spam rules want it in a request for
-  // consent: base.win's mailing address and its email, and a link to how
-  // base.win keeps the address (who, what for, where it is stored, how to
-  // see or delete it).
-  assert.match(card, /<p class="fine">base\.win · <span id="su-addr">[^<]*<\/span> · <a href="mailto:go@base\.win">go@base\.win<\/a><\/p>/);
-  assert.match(card, /<p class="fine"><a id="su-pv"( href="[^"]+")?>How base\.win keeps your address<\/a><\/p>/);
+  // Who is asking: base.win and its email (a mailing address, if one is
+  // ever filled in, between the two), and a link to base.win's privacy
+  // policy (who, what for, where it is stored, how to see or delete it).
+  assert.match(card, /<p class="fine">base\.win<span id="su-addr">[^<]*<\/span> · <a href="mailto:go@base\.win">go@base\.win<\/a><\/p>/);
+  assert.match(card, /<p class="fine"><a id="su-pv" href="\/privacy\.html">How base\.win keeps your address<\/a><\/p>/);
+  assert.match(page, /#su-addr:not\(:empty\)::before\{content:" · "\}/, 'an address, once filled in, is set off like the rest');
   // The bots' field: off screen, out of the tab order, unheard.
   assert.match(card, /<div class="sr" aria-hidden="true"><input id="su-w" name="website" tabindex="-1" autocomplete="off"><\/div>/);
   assert.match(card, /<input type="hidden" name="source" value="base\.win-website">/);
@@ -99,15 +99,15 @@ test('the page stays light with the card: under the front page’s 104 KB (front
   assert.ok(Buffer.byteLength(page) < 104 * 1024, `${Buffer.byteLength(page)} bytes`);
 });
 
-// The card is live only once it names base.win's mailing address and links
-// its privacy note: both, or neither, and never made up here.
-const address = /<span id="su-addr">([^<]*)<\/span>/.exec(card)?.[1].trim() ?? '';
+// The card is live once it links base.win's privacy policy, a page on
+// base.win itself; a mailing address is not needed.
 const privacy = /<a id="su-pv" href="([^"]+)"/.exec(card)?.[1] ?? '';
 
-test('the card is live only with base.win’s mailing address and a privacy link, both or neither', () => {
-  assert.equal(!!address, !!privacy, `address ${JSON.stringify(address)}, privacy ${JSON.stringify(privacy)}`);
-  if (privacy) assert.match(privacy, /^(https:\/\/base\.win\/|\/|[\w-]+\.html)/, 'the note is on base.win itself');
-  assert.match(signup, /if \(!\$\('su-addr'\)\?\.textContent\.trim\(\) \|\| !\$\('su-pv'\)\?\.getAttribute\('href'\)\) return;/);
+test('the card is live once it links base.win’s privacy policy, which is on base.win itself', () => {
+  assert.equal(privacy, '/privacy.html');
+  assert.ok(existsSync(`${FRONT}privacy.html`), 'the policy page is there');
+  assert.match(signup, /if \(!\$\('su-pv'\)\?\.getAttribute\('href'\)\) return;/);
+  assert.doesNotMatch(signup, /\$\('su-addr'\)/, 'the address is not asked for');
 });
 
 test('the invitation to book a call waits while the card is open, so the two never overlap', () => {
@@ -127,10 +127,9 @@ const visit = ({ kept = null, offerSeen = false, cookies = false, offer = false,
   });
   const doc = { activeElement: null, hidden: false, handlers: {}, documentElement: { scrollTop: 0, scrollHeight: 20000 } };
   for (const id of ['su-f', 'su-e', 'su-c', 'su-err', 'su-ok', 'su-go', 'su-no', 'su-x', 'su-w', 'status', 'after-demo', 'cookie-choice']) el(id);
-  // A stand-in address and note: the suite runs the card as it will be once
-  // it is live (these are not base.win's).
-  el('su-addr', { textContent: live ? 'A stand-in address' : '' });
-  el('su-pv', { getAttribute: (a) => (a === 'href' && live ? 'privacy.html' : null) });
+  // The policy link as the page has it; `live: false` is the page without it.
+  el('su-addr', { textContent: '' });
+  el('su-pv', { getAttribute: (a) => (a === 'href' && live ? '/privacy.html' : null) });
   el('signup', { hidden: true });
   el('cookies', { hidden: !cookies });
   el('call-offer', { hidden: !offer });
