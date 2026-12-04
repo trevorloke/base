@@ -99,9 +99,9 @@ test('no workflow forces a push, and no run line holds an input (they go through
   }
 });
 
-test('the rules Promote reads: 24 hours, never below 1, and the stage-1 checks', () => {
+test('the rules Promote reads: 1 hour on staging (the owner, Dec 4, 2026), never below 1, and the stage-1 checks', () => {
   const rules = loadRules(JSON.parse(read('release-gate.json')));
-  assert.equal(rules.soakHours, 24);
+  assert.equal(rules.soakHours, 1);
   assert.equal(rules.soakFloorHours, 1);
   assert.equal(rules.ciCheck, 'base-win', 'the CI check keeps its name');
   for (const id of ['main', 'ff', 'ci', 'live', 'soak', 'suite', 'check', 'when', 'ok']) assert.ok(rules.require.includes(id), id);

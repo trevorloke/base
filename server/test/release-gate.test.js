@@ -14,7 +14,10 @@ import { classify, addedLines } from '../../scripts/risk-class.mjs';
 const SHIPPED = loadRules(JSON.parse(readFileSync(new URL('../../release-gate.json', import.meta.url), 'utf8')));
 // Most tests below use G-OK's reviewer mode (GitHub waits for a required
 // reviewer); the shipped mode, start, has its own tests at the end.
-const RULES = loadRules({ ...SHIPPED, approval: 'reviewer' });
+// The soak tests below run on a 24-hour soak, the rule's old value, to
+// exercise its boundaries; what ships (1 hour, Dec 4, 2026) is checked in
+// promote-workflow.test.js.
+const RULES = loadRules({ ...SHIPPED, approval: 'reviewer', soakHours: 24 });
 const H = 3600_000;
 const sha = (c) => c.repeat(40).slice(0, 40);
 const T = sha('a');
@@ -758,4 +761,41 @@ test('gather: a note production holds under a name the release no longer has is 
     delete COMMITS[P2];
     delete COMMITS[R];
   }
+});
+
+// Production holds 2026-12-04.md, a release that shipped on Dec 1 under a
+// planned day's name. Main renames it to 2026-12-01.md and reuses the name
+// for the note of the release that really reaches production on Dec 4.
+test('gather: a note name production holds, reused with other items, is a new note; production’s note by that name is gone', async () => {
+  const older = '```json\n{"release":"2026-12-04","items":[{"kind":"fix","text":"Older fix."}],"next":[],"ok":null}\n```\n';
+  const C = { ...COMMITS };
+  const P2 = sha('2'); const T2 = sha('3');
+  C[P2] = { parents: [], subject: 'Merge pull request #40', date: '2026-12-01T17:00:00Z', files: { 'server/index.js': 'v1', 'docs/releases/2026-12-04.md': older } };
+  C[T2] = { parents: [P2], subject: 'Merge pull request #41 from trevorloke/x', date: '2026-12-03T17:00:00Z', files: { 'server/index.js': 'v2',
+    'docs/releases/2026-12-01.md': older.replace('"release":"2026-12-04"', '"release":"2026-12-01"'),
+    'docs/releases/2026-12-04.md': noteOn('2026-12-04') } };
+  const refs = { 'origin/main': T2, 'origin/production': P2 };
+  const git = { ...fakeGit(refs), revParse: (r) => refs[r] || (C[r] ? r : null), lsTree: (rev, dir) => Object.keys(C[rev]?.files || {}).filter((f) => f.startsWith(`${dir}/`)), show: (rev, path) => C[rev]?.files[path] ?? null,
+    isAncestor: (a, b) => a === b || (b === T2 && a === P2), diffNames: (a, b) => [...new Set([...Object.keys(C[a].files), ...Object.keys(C[b].files)])].filter((f) => C[a].files[f] !== C[b].files[f]),
+    firstParent: (a, b) => (a === P2 && b === T2 ? [T2] : []), info: (s2) => ({ subject: C[s2].subject, date: C[s2].date, parent: C[s2].parents[0] || null }) };
+  const FRI = Date.parse('2026-12-04T17:00:00Z');
+  const facts = await gather({
+    rules: RULES, inputs: parseInputs({}, RULES), now: FRI, repo: 'o/r', git,
+    api: fakeApi({ deployments: [{ sha: T2, created_at: '2026-12-03T17:20:00Z' }], statuses: { [T2]: okStatuses(T2) }, runs: { [T2]: { 'base-win': 'success' } } }),
+    health: async () => ({ reachable: true, ok: true, env: 'staging', sha: T2, startedAt: '2026-12-03T17:15:00Z' }),
+  });
+  assert.deepEqual(facts.notes.fresh.map((n) => n.path).sort(), ['docs/releases/2026-12-01.md', 'docs/releases/2026-12-04.md']);
+  assert.deepEqual(facts.notes.gone.map((n) => n.path), ['docs/releases/2026-12-04.md']);
+  const ev = evaluate(facts);
+  assert.equal(result(ev, 'note').state, 'pass', result(ev, 'note').message);
+  assert.match(result(ev, 'note').message, /1 older note renamed to the day it shipped/);
+  // The same name with the same items is production's note, not a new one.
+  const same = await gather({
+    rules: RULES, inputs: parseInputs({}, RULES), now: FRI, repo: 'o/r',
+    git: { ...git, show: (rev, path) => (path === 'docs/releases/2026-12-04.md' ? older : C[rev]?.files[path] ?? null) },
+    api: fakeApi({ deployments: [{ sha: T2, created_at: '2026-12-03T17:20:00Z' }], statuses: { [T2]: okStatuses(T2) }, runs: { [T2]: { 'base-win': 'success' } } }),
+    health: async () => ({ reachable: true, ok: true, env: 'staging', sha: T2, startedAt: '2026-12-03T17:15:00Z' }),
+  });
+  assert.deepEqual(same.notes.gone, []);
+  assert.ok(!same.notes.fresh.some((n) => n.path === 'docs/releases/2026-12-04.md'));
 });
