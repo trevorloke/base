@@ -131,6 +131,47 @@ BC campaign will need in 2030.
 - **Between elections.** Write-to-council letters and batched petition
   deliveries; election cycles (2026 ratings carried into 2030 filters).
 - **Supporter portal.** My actions, my referrals, renew my membership.
+- **Closeness, and engagement with our own channels.** Off until a
+  privacy lawyer has signed off and a manager turns it on, confirming that
+  the website's /privacy page says what is counted, why, and how to see it
+  or have it removed. Each campaign's own, never pooled.
+  - *First, from what people do with us, with their yes:* a closeness score
+    for each person who has said yes to it (a box at sign-up or in the
+    supporter portal; without it they stay on the rungs, with no score).
+    Its parts are shown the way Path to win shows a turf's: what they did
+    on the website, which next-step rungs they have reached (pledge,
+    petition, newsletter, shift, member, monthly, recruit), shifts booked
+    and worked, gifts, and the people they brought in through their share
+    links. Each part says what earned it and when; older actions count for
+    less. The rungs still pick the next ask; the score shows how far along
+    someone is and how recently they acted. It is shown on the person's
+    record and to the person, never as a ranking or leaderboard, and it is
+    not the priority score in Election-day scale. Messages people send us
+    are kept so we can answer them, and count only if the person has said
+    yes. Follower counts stay their own figure, never part of the score: a
+    big following is not closeness.
+  - *Then, our own pages as counts:* posts, comments, reactions, shares and
+    followers on the campaign's own Facebook Page and Instagram account
+    first, per post and per week, next to the share kits' sign-ups — one
+    native connector under Integrations' rules. Numbers for the channel,
+    not names on a record: a like, share or follow never lands on a person,
+    even on a network that names who did it.
+  - *Later:* comments and messages sent to our own Page or Instagram
+    account listed in base.win, each with a link to answer it on Facebook
+    or Instagram. Nobody is added to People because they commented. A
+    comment counts toward a person's score only after that person has added
+    their own handle in the supporter portal and said yes to it (a handle
+    the desk typed or imported is not enough), and it comes out again if
+    they say no.
+  - *Never:* automatically matching emails or names to social profiles,
+    scraping profiles, putting who liked or shared a post on a person's
+    record, scoring anyone's political beliefs or guessing them from social
+    activity, or giving the networks our list to build lookalike audiences.
+    A person known only from the list of electors gets no score; the score
+    never reads anything from that list, and the voters-list purpose locks
+    (Integrations) keep the two apart. A person can see their score, its
+    parts and how it is used, and ask for it to be corrected or removed;
+    removing it also stops it being worked out again.
 - **Election-day scale.** The public site as its own process behind a CDN;
   the region's map tiles cached for offline; explainable priority scores.
 
@@ -143,7 +184,12 @@ BC campaign will need in 2030.
 - Direct posting to Facebook or Instagram.
 - AI that texts, calls or chats with voters on its own; call recording.
 - Points, badges and public leaderboards (simple team progress only).
-- A social-media listening and posting suite (Starsign is a separate product).
+- A social-media listening and posting suite (Starsign is a separate
+  product): we count engagement with the campaign's own pages
+  (*Closeness*, in Next), never what people say anywhere else.
+- Automatically matching supporters' emails or names to social profiles,
+  scraping profiles, or recording who liked or shared a post on a person's
+  record.
 - A shop (merchandise above market value can count as a contribution under
   LECFA; off until the financial agent signs off), federated parent/child
   networks. (Events moved to Next: free RSVPs are started; paid tickets are
