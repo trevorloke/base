@@ -32,7 +32,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useLocation, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import L from 'leaflet';
-import { onSampleMap, sampleGridLayer } from '../components/SampleGrid.js';
+import { onSampleMap, googleOnDemo, sampleNote, googleDownWords, sampleGridLayer } from '../components/SampleGrid.js';
 import { removeMap } from '../components/mapGone.js';
 import 'leaflet/dist/leaflet.css';
 import { apiGet, action } from '../api.js';
@@ -1483,7 +1483,7 @@ export default function MapPage() {
   const lookWant = drawnAuto ? lookPick : look;
   const view = providerView || SHADES.some((s) => s.key === lookWant) ? lookWant : 'standard';
   // Imagery under the doors: the Satellite or Hybrid look, or Google's standard map set to satellite.
-  const imagery = isImageryLook(view) || (view === 'standard' && tilesQ.data?.standardLabel === 'Satellite');
+  const imagery = isImageryLook(view) || (view === 'standard' && ['Satellite', 'Hybrid'].includes(tilesQ.data?.standardLabel));
   // Show → Map: with Google drawn, Streets · Satellite · Hybrid · Terrain (mapView.js mapLooks).
   const looks = useMemo(
     () => mapLooks({ shades: SHADES, views, standardLabel: tilesQ.data?.standardLabel, shadeAllowed }),
@@ -2421,19 +2421,27 @@ export default function MapPage() {
   const tileUrl = tiles?.url;
   const tileMax = tiles?.maxZoom;
   const tileCredit = tiles?.attribution;
-  // On the demo: the sample's own streets on paper, drawn here, in place of
-  // any street map (components/SampleGrid.js). Nothing is fetched.
+  // On the demo: the sample's own streets on paper, drawn here
+  // (components/SampleGrid.js), nothing fetched. When the demo's map is
+  // Google's, Google's tiles (from base.win's own /tiles) are drawn over the
+  // paper, whose street names show only while Google's aren't drawing: past
+  // the demo's daily map limits the map is the paper again, never a blank.
   const sampleMap = onSampleMap(me);
+  const googleDemo = googleOnDemo(me, tilesQ.data);
+  const paperOnly = sampleMap && !googleDemo;
+  const gridRef = useRef(null);
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !sampleMap) return undefined;
-    const grid = sampleGridLayer(L, () => queryClient.getQueryData(['doors'])?.persons).addTo(map);
+    const grid = sampleGridLayer(L, () => queryClient.getQueryData(['doors'])?.persons, { note: sampleNote(googleDemo), names: !googleDemo }).addTo(map);
+    gridRef.current = grid;
     const off = queryClient.getQueryCache().subscribe((e) => { if (e?.query?.queryKey?.[0] === 'doors' && e.type === 'updated') grid.refresh(); });
-    return () => { off(); grid.remove(); };
-  }, [sampleMap, queryClient]);
+    return () => { off(); grid.remove(); gridRef.current = null; };
+  }, [sampleMap, googleDemo, queryClient]);
+  useEffect(() => { gridRef.current?.showNames(!googleDemo || street.down); }, [googleDemo, street.down]);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !tileUrl || sampleMap) return undefined;
+    if (!map || !tileUrl || paperOnly) return undefined;
     tellServiceWorker(tileUrl); // first, so the first tiles are kept too
     const google = isGoogleLook(tileUrl);
     const layer = L.tileLayer(tileUrl, { maxZoom: tileMax || 19, attribution: safeAttribution((google && creditByLook.get(tileUrl)) || tileCredit) });
@@ -2544,7 +2552,7 @@ export default function MapPage() {
     layer.addTo(map);
     map.setMaxZoom(tileMax || 19);
     return () => { gone = true; clearTimeout(timer); clearTimeout(moved); clearTimeout(soon); clearTimeout(credit); map.off('moveend', askCredit); map.off('moveend zoomend', onMoved); layer.remove(); };
-  }, [tileUrl, tileMax, tileCredit, tilesTry, sampleMap]);
+  }, [tileUrl, tileMax, tileCredit, tilesTry, paperOnly]);
 
   // Turf polygons. Hidden by the Turfs chip, except a selected turf always shows.
   useEffect(() => {
@@ -3167,7 +3175,7 @@ export default function MapPage() {
             the service that failed and what it said. */}
         {tileNote === 'down' ? (
           <div className="map-tilenote" role="status">
-            <span>{street.why === 'notice' ? 'The street map isn’t showing streets' : 'The street map isn’t loading'}</span>
+            <span>{googleDemo ? googleDownWords() : street.why === 'notice' ? 'The street map isn’t showing streets' : 'The street map isn’t loading'}</span>
             {/* The taps stay together on one row: never "Why?" alone below. */}
             <span className="map-tilenote__acts">
               {move === 'try-other'

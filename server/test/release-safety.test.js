@@ -61,10 +61,14 @@ test('the server runs start-up SQL from one place, so this check reads all of it
     'server/lib/samplecampaign.js': 'staging and the demo only: the sample’s own bookkeeping table',
     // Not a client's start-up either: the demo's mark (demo_meta.marker),
     // made only on a server named demo with DEMO_SANDBOXES=on, and only in
-    // a database that holds no campaign at all (lib/demoguard.js lockDemo).
-    // It creates; it drops and changes nothing. demo-lock.test.js proves no
-    // other server makes it.
-    'server/lib/demoguard.js': 'the demo only, with DEMO_SANDBOXES=on, on a database with no campaign: the demo’s mark',
+    // a database that holds no campaign at all, or only the demo's own
+    // shared sample, known by the sample's own record (lib/demoguard.js
+    // lockDemo, sharedSampleIn). It creates; it drops and changes nothing.
+    // That sample is left in the database as it is, and never shown to a
+    // visitor: nothing is deleted at the start. demo-lock.test.js and
+    // demo-switch.test.js prove no other server makes the mark, and that
+    // the start deletes nothing.
+    'server/lib/demoguard.js': 'the demo only, with DEMO_SANDBOXES=on, on a database with no campaign or only its own shared sample: the demo’s mark',
     // The demo's two tables (demo_sandboxes, demo_counts), made by
     // demoSchema only after that same start found the database to be the
     // demo's own. Each statement only adds (create … if not exists).

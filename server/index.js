@@ -270,6 +270,10 @@ if (isMain) {
     // kept ready ahead of visitors (demo/sweep.js). Neither runs anywhere else.
     const demoDb = await getDb();
     await demoSchema(demoDb);
+    // Switched on from the demo as it was: the one shared sample it showed
+    // is left in the database as it is, and never shown to a visitor
+    // (lib/demoguard.js sharedSampleIn, lib/demogate.js). Nothing is deleted
+    // at the start.
     startSweep(demoDb);
     // Each call to the outside that the lock refused is one more in the day's
     // counts: how many, never where to.

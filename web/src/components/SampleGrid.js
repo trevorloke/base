@@ -21,9 +21,22 @@
 // The Map (pages/Map.jsx) and the small map on Today (MapWindowMap.jsx)
 // each call it in place of their street map's layer on the demo; nowhere
 // else changes.
+//
+// When the demo's map is Google's (GET /api/map/config says google.demo),
+// the Map draws Google's tiles from base.win's own /tiles over this paper,
+// and the paper's street names only while Google's aren't drawing: past the
+// demo's daily map limits, or while Google isn't answering, the map is this
+// paper again, never a blank. The small map on Today stays on the paper.
+//   googleOnDemo(me, config)      whether the Map draws Google over the paper
 import { demoOf, t } from '../demo.js';
 
 export const onSampleMap = (me) => Boolean(demoOf(me));
+export const googleOnDemo = (me, config) => onSampleMap(me) && config?.google?.demo === true && config?.google?.tiles === true;
+// The Map's corner note on the demo: the made-up streets, or over Google's
+// map, the made-up people and house numbers.
+export const sampleNote = (google) => t(google ? 'demo.map.noteGoogle' : 'demo.map.note');
+// The Map's line while Google's map isn't drawing on the demo.
+export const googleDownWords = () => t('demo.map.googleDown');
 
 // The small map's corner (MapWindowMap.jsx): on the demo the sample note,
 // never a street map's credit (none is drawn); elsewhere the credit as before.
@@ -117,7 +130,7 @@ export const drawTile = (ctx, tile, streets, colours = PAPER) => {
 // The Leaflet layer: a grid of drawn tiles, and the street names as labels
 // (zoom 15 and in) that are never cut at a tile's edge. getPersons() is
 // read whenever the sample's people change: call layer.refresh().
-export const sampleGridLayer = (L, getPersons, { note = t('demo.map.note'), maxZoom = 19 } = {}) => {
+export const sampleGridLayer = (L, getPersons, { note = t('demo.map.note'), maxZoom = 19, names: showNames = true } = {}) => {
   let streets = streetsFrom(getPersons());
   let colours = paperColours();
   const names = L.layerGroup();
@@ -137,11 +150,13 @@ export const sampleGridLayer = (L, getPersons, { note = t('demo.map.note'), maxZ
       return tile;
     },
   });
-  const grid = new Grid({ maxZoom, attribution: note, className: 'sample-grid' });
+  // Under every other tile layer (Google's, when it draws over it).
+  const grid = new Grid({ maxZoom, attribution: note, className: 'sample-grid', zIndex: 0 });
+  let namesOn = showNames;
   const label = () => {
     names.clearLayers();
     const map = grid._map;
-    if (!map || map.getZoom() < 15) return;
+    if (!map || !namesOn || map.getZoom() < 15) return;
     for (const s of streets) {
       const mid = [(s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2];
       const pa = map.latLngToContainerPoint(s.a); const pb = map.latLngToContainerPoint(s.b);
@@ -160,5 +175,7 @@ export const sampleGridLayer = (L, getPersons, { note = t('demo.map.note'), maxZ
   grid.on('remove', () => { on?.off('zoomend', label); names.remove(); on = null; });
   grid.refresh = () => { streets = streetsFrom(getPersons()); colours = paperColours(); grid.redraw(); label(); };
   grid.streets = () => streets;
+  // The street names on or off (off while Google's own are drawn over it).
+  grid.showNames = (on) => { if (namesOn !== Boolean(on)) { namesOn = Boolean(on); label(); } };
   return grid;
 };

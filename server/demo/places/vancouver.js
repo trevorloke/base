@@ -6,7 +6,7 @@
 // real. The rules are British Columbia's local-election wording, as a
 // sample: nothing here is legal advice.
 import { sampleDataset } from '../../lib/samplecampaign.js';
-import { AREAS, OPPONENTS } from '../../lib/samplecast.js';
+import { AREAS, EVENTS, OPPONENTS, RESERVED } from '../../lib/samplecast.js';
 
 // The four neighbourhoods together, [south, west, north, east].
 const box = [
@@ -32,5 +32,20 @@ export default {
   // How many people a visitor's sample holds: enough that no screen is
   // empty, few enough that it is made in a few seconds.
   people: 200,
-  dataset(kind, n = this.people) { return sampleDataset(n); },
+  // What the other kinds (server/demo/kinds/shape.js) put their sample on:
+  // the four neighbourhoods, a corner in each where two of its streets
+  // cross, and three made-up halls at made-up numbers (9900 to 9999).
+  areas: AREAS,
+  meet: {
+    'Mount Pleasant': 'Main St at E 12th Ave',
+    Kitsilano: 'W 4th Ave at Yew St',
+    'Grandview-Woodland': 'Victoria Dr at Charles St',
+    Sunset: 'Fraser St at E 49th Ave',
+  },
+  halls: [EVENTS[0].where, EVENTS[1].where, RESERVED.venue],
+  // Its money is dollars: a kind's gifts as written (kinds/shape.js).
+  giftScale: 1,
+  // A political campaign's sample is staging's, exactly; another kind's
+  // is its own flavour (kind.sample) on these streets.
+  dataset(kind, n = this.people) { return sampleDataset(n, kind?.sample ? kind.sample(this) : null); },
 };
