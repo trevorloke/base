@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setting up your campaign | base.win</title>
+<meta name="description" content="Your base.win campaign is being set up.">
+<link rel="canonical" href="https://base.win/start/status/">
+<meta name="color-scheme" content="light dark"><meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffe680">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="base.win">
+<meta property="og:title" content="Setting up your campaign | base.win">
+<meta property="og:description" content="Your base.win campaign is being set up.">
+<meta property="og:url" content="https://base.win/start/status/">
+<meta property="og:image" content="https://base.win/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/assets/site.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Home",
+     "item": "https://base.win/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Start your campaign",
+     "item": "https://base.win/start/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Setting up",
+     "item": "https://base.win/start/status/"
+    }
+   ]
+  },
+  {
+   "@type": "WebPage",
+   "name": "Setting up your campaign | base.win",
+   "url": "https://base.win/start/status/",
+   "description": "Your base.win campaign is being set up.",
+   "isPartOf": {
+    "@id": "https://base.win/#website"
+   },
+   "about": {
+    "@id": "https://base.win/#organization"
+   }
+  }
+ ]
+}
+</script>
+<script src="/assets/consent.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><div class="wrap">
+<a class="mark" href="/" aria-label="base.win home">base<i>.win</i></a>
+<nav aria-label="Main"><ul><li><a href="/features/">Features</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/trust/">Trust</a></li><li><a href="/guides/">Guides</a></li><li><a href="/about/">About</a></li></ul></nav>
+<a class="btn main small" href="/start/">Get started</a>
+</div></header>
+<main id="main">
+<div class="hero" style="--hue:var(--mint)"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/start/">Start your campaign</a></li><li><span aria-current="page">Setting up</span></li></ol></nav>
+<span class="kicker">Setting up</span>
+<h1>Setting up your <span class="pill">campaign</span></h1>
+<p class="lead">Sit back. Each step ticks off as it finishes, and we'll email you when you're live.</p>
+
+</div></div>
+<section class="band"><div class="narrow">
+  <div id="setup" class="setup" aria-live="polite">
+    <p class="setup-addr" id="addr"></p>
+    <ol class="setup-steps" id="steps"></ol>
+    <div class="setup-msg" id="msg"></div>
+  </div>
+</div></section>
+<script>
+(() => {
+  // The link's token is private: keep it in this tab and take it out of the
+  // address before Analytics (consent.js, deferred) or any Referer can see it.
+  const q = new URLSearchParams(location.search), KEY = "bw-signup";
+  let id = q.get("id"), t = q.get("t");
+  if (id && t) {
+    try { sessionStorage.setItem(KEY, JSON.stringify({ id, t })); } catch { /* still works for this load */ }
+    history.replaceState(null, "", location.pathname);
+  } else {
+    try { ({ id, t } = JSON.parse(sessionStorage.getItem(KEY)) || {}); } catch { /* no saved link */ }
+  }
+  const steps = document.getElementById("steps"), msg = document.getElementById("msg"), addr = document.getElementById("addr");
+  const MESSAGES = {
+    awaiting_payment: "<p>Confirming your payment…</p>",
+    queued_for_review: "<h2>You're in the queue</h2><p>Your payment went through. We'll finish setting up your campaign within one business day and email your sign-in link.</p>",
+    needs_attention: "<h2>Almost there</h2><p>We're finishing the last step by hand. You'll get an email within one business day, usually much sooner.</p>",
+    expired: "<h2>This sign-up has expired</h2><p>No payment was taken. <a href=\"/start/\">Start again</a>.</p>",
+  };
+  // What the service says is shown as text, never as markup.
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+  if (!id || !t) { msg.innerHTML = "<p>This link is incomplete. Check the email we sent you, or <a href=\"/start/\">start again</a>.</p>"; return; }
+  let delay = 3000, misses = 0;
+  async function poll() {
+    let r;
+    try { r = await (await fetch(`/api/status?id=${encodeURIComponent(id)}&t=${encodeURIComponent(t)}`)).json(); }
+    catch {
+      // No answer, or not the service's (a page instead of JSON): say so after a few tries, and keep trying slowly.
+      if (++misses >= 3) msg.innerHTML = "<p>We couldn't reach base.win. Check the link in your email, or write to <a href=\"mailto:go@base.win\">go@base.win</a>.</p>";
+      setTimeout(poll, misses >= 3 ? 30000 : 8000);
+      return;
+    }
+    misses = 0;
+    if (!r.ok) { msg.innerHTML = "<p>We couldn't find this sign-up. Check the link in your email.</p>"; return; }
+    addr.textContent = r.address;
+    const done = r.status === "live";
+    steps.innerHTML = r.steps.map((s, i) => {
+      const state = done || i < r.step ? "done" : (i === r.step && ["paid", "provisioning"].includes(r.status) ? "now" : "todo");
+      return `<li class="${state}"><span class="dot" aria-hidden="true"></span>${esc(s)}<span class="sr"> ${state === "done" ? "(done)" : state === "now" ? "(in progress)" : ""}</span></li>`;
+    }).join("");
+    if (done) {
+      msg.innerHTML = `<h2>You're live</h2><p>Your campaign is ready at <strong>${esc(r.address)}</strong>. We've emailed you a link to set your password and sign in.</p><p><a class="btn main" href="https://${encodeURI(String(r.address))}">Go to ${esc(r.address)}</a></p>`;
+      return;
+    }
+    msg.innerHTML = MESSAGES[r.status] || "<p>You can close this page; we'll email you when it's ready.</p>";
+    if (["queued_for_review", "needs_attention", "expired"].includes(r.status)) delay = 60000;
+    setTimeout(poll, delay);
+  }
+  poll();
+})();
+</script>
+
+
+</main>
+<footer class="foot"><div class="wrap">
+<nav class="cols" aria-label="All pages"><div><h2>Product</h2><ul><li><a href="/features/">Features</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/start/">Start your campaign</a></li></ul></div><div><h2>Who it&#x27;s for</h2><ul><li><a href="/for/local-candidates/">Local candidates and slates</a></li><li><a href="/for/nomination-races/">Nomination and leadership races</a></li><li><a href="/for/organizations/">Organizations</a></li></ul></div><div><h2>Guides</h2><ul><li><a href="/guides/">All guides</a></li><li><a href="/guides/door-knocking-script/">Door-knocking script</a></li><li><a href="/guides/lawn-sign-program/">Lawn sign program</a></li><li><a href="/guides/election-day-checklist/">Election day checklist</a></li></ul></div><div><h2>Company</h2><ul><li><a href="/trust/">Trust and security</a></li><li><a href="/about/">About</a></li><li><a href="/privacy.html">Privacy policy</a></li><li><a href="mailto:go@base.win">go@base.win</a></li><li><button type="button" class="linkish" id="cookie-choice">Cookie choice</button></li></ul></div></nav>
+<div class="small"><p>© 2026 base.win · Made and run from Vancouver, Canada.</p>
+<p>Already a client? Sign in at your own base.win address.</p></div>
+</div></footer>
+<div class="cookies" id="cookies" role="region" aria-label="Cookie choice" hidden>
+  <p>May we use Google's cookies? They show us how people use base.win and which of our ads bring them here.</p>
+  <div class="acts">
+    <button type="button" class="btn small" id="cookies-yes">Accept</button>
+    <button type="button" class="btn small" id="cookies-no">No thanks</button>
+  </div>
+</div>
+
+</body>
+</html>

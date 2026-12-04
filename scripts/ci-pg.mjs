@@ -13,7 +13,8 @@
 // one the Postgres suite cannot see differently from the SQLite run that
 // base-win makes on every pull request anyway: writing (any .md, docs/),
 // the front end (web/), the stand-alone pages and apps (apps/front,
-// apps/door, apps/web, which has its own tests), the browser suites at the
+// apps/door, apps/web, which has its own tests, apps/signup-worker, the
+// sign-up service, whose own test ci.yml runs), the browser suites at the
 // top (e2e*.mjs) and the other workflows. Any other file runs it: all of
 // server/ and its tests, shared/, scripts/, apps/platform/, samples/, the
 // dependencies, this file, ci.yml, and anything new. It also runs when:
@@ -30,7 +31,7 @@ export const LABEL = 'pg-tests';
 
 // Folders a pull request may change without the Postgres suite (everything
 // under them). Anything not listed here, or below, runs it.
-export const SKIP_DIRS = ['docs/', 'web/', 'apps/front/', 'apps/door/', 'apps/web/'];
+export const SKIP_DIRS = ['docs/', 'web/', 'apps/front/', 'apps/door/', 'apps/web/', 'apps/signup-worker/'];
 
 const skippable = (file) =>
   file.endsWith('.md')

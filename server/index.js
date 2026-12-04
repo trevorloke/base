@@ -44,6 +44,7 @@ import { running } from './lib/running.js';
 import { currentVersion } from './lib/version.js';
 import versionRoutes from './routes/version.js';
 import frontChatRoutes from './routes/frontchat.js';
+import bootstrapRoutes from './routes/bootstrap.js';
 import { chatState } from './lib/frontchat/limits.js';
 import { entryReadiness, ownOrigin, parseKeys } from './lib/entry.js';
 import { setupOpen, noWorkspace } from './lib/setup.js';
@@ -190,6 +191,7 @@ app.route('/api/version', versionRoutes);
 app.route('/api/auth', authRoutes);
 app.route('/api/demo', demoRoutes); // the demo's own doors; "not found" on every other server (routes/demo.js)
 app.route('/api/front-chat', frontChatRoutes); // the front page's chat; "not found" while it is off (routes/frontchat.js)
+app.route('/api/ops', bootstrapRoutes); // a new client's first campaign from the sign-up service; "not found" without BOOTSTRAP_SECRET (routes/bootstrap.js)
 app.route('/', publicRoutes); // /u, /bu — no auth
 for (const e of EXTENSIONS) if (e.publicRoutes) app.route('/', e.publicRoutes);
 app.route('/api', apiRoutes);

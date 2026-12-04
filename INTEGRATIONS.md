@@ -26,6 +26,7 @@ Settings → Services lists any to rename (GOING-LIVE.md, section 10).
 | [Two-step sign-in key](#two-step-sign-in-key) | seals everyone's authenticator key | before the public link goes out (works without, with a warning) | `BASE_TWO_STEP_KEY` |
 | [Hosting — Render](#hosting--render) | the four environments (GOING-LIVE.md, section 0) | yes | `render.yaml` |
 | The control centre (ops.base.win; no vendor: base.win's own, `apps/platform/README.md`) | every campaign on one page; **Open desk** signs base.win support in to a campaign; with a Render key, what Render says about each campaign and a short list of named changes there, and, with the check passed, makes a new campaign's database and service | no (each campaign works without it) | `BASE_PLATFORM_PUBKEY` on each campaign (its public key, pasted; never a secret); optional `RENDER_API_KEY` on `base-platform` only (GOING-LIVE.md, section 8, *The Render key*) |
+| [Sign-up and automatic setup](#sign-up-and-automatic-setup) (base.win/start; base.win's own Cloudflare Worker, `apps/signup-worker`) | a new client signs up, pays the setup fee and gets a campaign of their own with no one at base.win touching it | no (off until switched on; clients are set up from the control centre without it) | on the worker: `SIGNUP_OPEN`, `AUTO_PROVISION`, Stripe, Turnstile, Render, Cloudflare and Resend keys (its README); on each server it makes: `BOOTSTRAP_SECRET` |
 | [GitHub Actions](#github-actions) | tests, and promoting staging to production | yes | none |
 | [The campaign's website](#the-campaigns-website) | sign-ups, petitions, volunteers, newsletter opt-ins in; unsubscribes both ways | when the website is ready | a website key (Settings → Services); `BASE_WEBSITE_URL`, `BASE_WEBSITE_KEY` to send unsubscribes out |
 | [Website translation — Google](#website-translation--google) | the campaign's website in ਪੰਜਾਬੀ, 简体 and 繁體, made ahead of time | no (the website stays English) | `GOOGLE_TRANSLATE_KEY` |
@@ -1304,6 +1305,30 @@ branch), `base-win`
 `sync: false` are asked for when the Blueprint is created and are set per
 service afterwards. GOING-LIVE.md is the order to do
 it in.
+
+## Sign-up and automatic setup
+
+The `/start/` page on base.win posts to a Cloudflare Worker of base.win's
+own (`apps/signup-worker`, deployed with `wrangler`, not by Render): it
+checks the form, records the User Agreement, takes the $19 setup fee
+through Stripe Checkout in base.win's own Stripe account (never a
+campaign's), and makes the campaign's database and service through
+Render's API. Its settings and how to deploy it are in
+`apps/signup-worker/README.md`. Off as shipped: the form stays closed
+until `SIGNUP_OPEN="true"` and every key it needs are set, and with
+`AUTO_PROVISION="false"` a paid sign-up waits for a person.
+
+On each server it makes it sets `BOOTSTRAP_SECRET` (32 or more random
+characters). With it, `POST /api/ops/bootstrap` on that server's own
+`onrender.com` address, with `Authorization: Bearer <BOOTSTRAP_SECRET>`,
+makes the first campaign: the manager (no password yet), the website as
+every campaign starts, the election day, and the plan and the User
+Agreement accepted, on the campaign's log. It answers a link to choose a
+password that works once, for 7 days. It works only on an empty database
+(409 after) and answers "not found" while the setting is unset. While it
+is set, first-run sign-up on that server is closed, so only the sign-up
+service can make its campaign. The value stays on the service after
+that; with a campaign made it opens nothing.
 
 ## GitHub Actions
 

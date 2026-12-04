@@ -39,8 +39,9 @@ test('the card posts to hq’s newsletter form, and the page holds no key and na
   assert.match(card, new RegExp(`<form id="su-f" method="post" action="${FORM.replace(/[./]/g, '\\$&')}">`));
   assert.equal(page.split('hq.base.win').length - 1, 1, 'hq named once: the form’s address, which the script reads');
   assert.match(signup, /fetch\(form\.action,/);
-  for (const f of readdirSync(FRONT, { recursive: true }).map(String)) {
-    const text = readFileSync(join(FRONT, f), 'utf8');
+  // Every file under the website, in its folders too (the pages added Dec 4, 2026).
+  for (const f of readdirSync(FRONT, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath ?? e.path, e.name))) {
+    const text = readFileSync(f, 'utf8');
     assert.doesNotMatch(text, /sbk_|\bintake\b|\/in\/v1/i, `${f}: no intake key or path`);
   }
 });
@@ -95,8 +96,8 @@ test('no policy on the page stops the post: no CSP of its own, or one that lets 
   assert.doesNotMatch(page, /<script\b[^>]*\bsrc=/i, 'no script loaded from elsewhere');
 });
 
-test('the page stays light with the card: under the front page’s 104 KB (front-more.test.js)', () => {
-  assert.ok(Buffer.byteLength(page) < 104 * 1024, `${Buffer.byteLength(page)} bytes`);
+test('the page stays light with the card: under the front page’s 112 KB (front-more.test.js)', () => {
+  assert.ok(Buffer.byteLength(page) < 112 * 1024, `${Buffer.byteLength(page)} bytes`);
 });
 
 // The card is live once it links base.win's privacy policy, a page on

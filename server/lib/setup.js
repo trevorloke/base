@@ -13,11 +13,23 @@ import { onDemo } from './demo.js';
 export const SIGNUP_LOCK = 7240526;
 
 export const noWorkspace = async (db) => !(await db.query('select 1 from workspaces limit 1')).rows[0];
+// The sign-up service's setup secret (routes/bootstrap.js): the secret, when
+// it is long enough to be one; else off.
+export const SECRET_MIN = 32;
+export const bootstrapSecret = (env = process.env) => {
+  const s = String(env.BOOTSTRAP_SECRET || '').trim();
+  return s.length >= SECRET_MIN ? s : null;
+};
+// POST /api/ops/bootstrap is on: the secret is set, and this isn't the demo.
+export const bootstrapOn = (env = process.env) => Boolean(bootstrapSecret(env)) && !onDemo();
+
 // First-run sign-up: open on a server with no campaign yet — unless it holds
 // the control centre's key (BASE_PLATFORM_PUBKEY), whose campaign is set up
-// from there. BASE_OPEN_SIGNUP=1 opens it whatever (tests, a rebuild).
-// /api/auth/setup and /api/health say the same.
-export const setupOpen = async (db) => openSignupForced() || (!parseKeys().length && (await noWorkspace(db)));
+// from there, or the sign-up service's setup secret, whose campaign comes
+// from POST /api/ops/bootstrap (else a stranger who finds the new server
+// first could make its campaign). BASE_OPEN_SIGNUP=1 opens it whatever
+// (tests, a rebuild). /api/auth/setup and /api/health say the same.
+export const setupOpen = async (db) => openSignupForced() || (!parseKeys().length && !bootstrapOn() && (await noWorkspace(db)));
 
 // URL slug for the workspace's public pages (/p/:slug/…, /n/:slug, /v/:slug).
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'campaign';

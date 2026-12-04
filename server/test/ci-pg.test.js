@@ -53,6 +53,7 @@ test('every file that runs SQL and is not a browser suite makes a pull request r
     if (!/\.(c|m)?(j|t)sx?$/.test(f) || f.includes('node_modules/')) continue;
     if (/^e2e[^/]*\.mjs$/.test(f)) continue; // browser suites: run by the browser jobs, never by npm run test:pg
     if (f.startsWith('apps/web/')) continue; // its own app, its own database layer and tests; not in the server suite
+    if (f.startsWith('apps/signup-worker/')) continue; // the sign-up service: Cloudflare's own database, its own test in ci.yml; never Postgres
     let text;
     try { text = readFileSync(join(ROOT, f), 'utf8'); } catch { continue; }
     if (SQL.test(text) && !decide({ event: 'pull_request', files: [f] }).run) missed.push(f);

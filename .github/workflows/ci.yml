@@ -46,6 +46,10 @@ jobs:
       # dependencies, so its tests run on every change, not only on its paths.
       - name: Test the control centre (apps/platform)
         run: npm run test:platform
+      # The sign-up service behind base.win/start (a Cloudflare Worker of its
+      # own, no dependencies): its whole flow with every outside service faked.
+      - name: Test the sign-up service (apps/signup-worker)
+        run: node apps/signup-worker/test/run.mjs
       - name: Build (web)
         run: npm run build
       # Nothing of one client's reaches another: the built app and the files

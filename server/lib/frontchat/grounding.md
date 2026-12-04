@@ -2,54 +2,66 @@
 
 ## Campaigns win here
 Your hub for managing people, donations, signs, media, training and everything else your organization needs.
-Try the demo Book a call
-demo.base.win Skip past the demo Open full screen
+Start your campaign Try the demo
+demo.base.win Skip past the demo See what volunteers see Open full screen
 ## See a sample campaign
 The demo opens full screen on your phone.
-Try the demo Book a call
+Try the demo
 Sample data is not real. The demo shows how the app works. Features can be customized as part of your plan.
 - Runs in a browser, on a computer or a phone
-- Works offline at the door
+- Doors you log are saved if signal drops
 - Each campaign's data in its own private database
-- Donations go to your own payment processor account
+- Donations go to your own payment processor account, from early 2027
 - A website on your own domain
 - Up and running within hours, not weeks
-- A dedicated account manager
+- Set up in an afternoon, or let us do it for you with a launch package
 - Built by campaigners for campaigners
 ## What you can do
 ## People
 Every supporter, volunteer and donor in one list you can filter.
+More about People
 ## Doors and map
 Draw turfs on the map, hand out walk lists and log each door.
+More about Doors and map
 ## Calls and texts
 Run phone banks, and text or email any list.
+More about Calls and texts
 ## Volunteers and shifts
 Schedule the week, fill each crew and mark who is here.
+More about Volunteers and shifts
 ## Donations
 Record each gift, send the receipt and see who to thank.
+More about Donations
 ## Website
 Build your site from sections and publish it on your own domain.
+More about Website
 ## Training
 Build courses for volunteers, staff or the public from videos, documents and links, and see who has done each module.
+More about Training
 ## Media relations
 Keep your press list, send press releases to reporters and help volunteers write letters to the editor.
+More about Media relations
 ## Email and newsletters
 Write a newsletter, test two subject lines and see who opened and clicked.
+More about Email and newsletters
 ## Signs
 Take sign requests at the door and track each sign from requested to installed.
+More about Signs
 ## Events and tickets
 Run galas and fundraisers with tickets and sponsor tables, or let people RSVP to a town hall. Seat your guests, scan tickets at the door from a phone, and send reminders and a thank-you after. Paid tickets stay off until your financial agent has OK'd them.
+More about Events and tickets
 ## Calendar, Drive and other integrations
 Shifts and the campaign calendar show up in Google, Outlook or Apple Calendar. Sign in with Google, email one person from your own Gmail, attach files from Google Drive and send lists to Google Sheets. Take sign-ups from a website or form service. Gmail, Drive, Sheets and Google Calendar each stay off until a manager turns them on.
+More about Integrations
 ## Why base.win
 Campaigns are won by tired people on borrowed time, guarding a list that took years to build. base.win is made for the moments that decide a race, and most of what we promise comes with a number you can check.
 Instead of juggling several tools that don't talk to each other, base.win is one modern product, built for how campaigns work today.
 ## 12 jobs, one place
 The deadline is tonight, and the list you need is scattered across tools that won't talk to each other. In base.win, people, doors, calls, texts, email, shifts, donations, website, training, media, signs and events share one list. Nothing waits to be copied.
-## 0 bars needed at the door
-Your volunteer is at the last door on the street and the phone shows no bars. They keep knocking: the walk list was opened before they set out, and every knock, rating and sign request waits on the phone and sends itself once they're back online.
+## 1 record: the whole campaign on one contact
+A supporter rings the office about the sign they asked for, and whoever answers needs the whole story. In base.win each person is one record: their knocks and calls, texts, emails, gifts, shifts and signs on one history, newest first.
 ## 1 database, yours alone
-Your donor list took years of handshakes to build. You can't afford to lose it, and you can't afford to leak it. Each campaign gets its own service and its own database: 0 shared with another campaign.
+Your donor list took years of handshakes to build. You can't afford to lose it, and you can't afford to leak it. Every campaign's data sits in its own walled database, never pooled with anyone else's.
 ## 5 tabs for a new volunteer
 Someone new walks in tonight, nervous and eager to help. There's no manual to read: they get Today, Map, Calls, Shifts and Training, with the script for each door and call right on screen.
 ## 17 languages of STOP, recognised
@@ -58,27 +70,21 @@ When someone writes back to say stop, in whatever language they speak, they dese
 The night before voting day, something on the list changes and you need to know who did it, and when. Every change your team makes is written to a tamper-evident history, each entry fingerprinted with a 256-bit code that takes in the one before it. Alter one entry and the chain no longer checks.
 ## 2,900+ use cases tested
 Voting day is the worst day for software to break. So every change to base.win is tested against more than 2,900 use cases.
-## $19 a month to start
-Every dollar you raise should go to the race, not to software. Pricing starts at $19/mo, plus 0.99% on donations processed through the platform.
+## $0 a month to start, from early 2027
+Every dollar you raise should go to the race, not to software. Plans open in early 2027 and start at $0 a month. See all plans, with setup and donation fees in the small print.
 ## Hours to go live, not weeks
-Election day won't move, and you can't lose weeks to setup. A dedicated account manager gets you up and running within hours, not weeks.
+Election day won't move, and you can't lose weeks to setup. Set up in an afternoon, or let us do it for you with a launch package.
 ## Private and secure by design
-Every campaign gets its own private database, never shared with another. Your list and your proprietary information are kept apart from every other campaign's.
+Every campaign's data sits in its own walled database, never pooled with anyone else's. Your list and your proprietary information are kept apart from every other campaign's.
 Two-step sign-in, permissions by role, encrypted connections and a tamper-evident history of every change guard it. Your team signs in at your own address. Your data is stored in the United States, in Oregon.
 Team sign-in yourcampaign.base.win
 ## Who it's for
-## Election candidates and political parties
+## Local candidates and slates
 Your list, doors, calls, volunteers and donations in one place, from the first week to election day.
 ## Nomination and leadership races
 Sign up members and knock on doors against a deadline.
-## Unions and residents' associations
-Keep your people organized all year, not only at election time.
-## Nonprofits and advocacy campaigns
-Sign up supporters, fill your volunteer shifts and phone or text your list.
-## Universities and fundraising campaigns
-Take donations through your own payment processor account and fill your events with volunteers.
-## Businesses and sales teams
-One list of the people you work with, and the calls, texts, emails and follow-ups to reach them.
+## Organizations
+Unions, residents' associations, advocacy groups and nonprofits: keep your people organized all year, not only at election time.
 base.win helped us to more than triple our support in just weeks
 Municipal campaign manager
 ## How you start
@@ -91,19 +97,30 @@ Book a call
 ## Launch
 Email us and we'll get you launched within hours.
 go@base.win
+## Plans
+These plans open to new campaigns in early 2027.
+## Free
+$0 a month
+Any candidate starting out.
+## Starter
+$19 a month
+Campaigns that want the basics, with lower fees.
+- See all plans
+Setup and donation fees apply
 ## Questions
+Book a call
 ### Is the demo real?
 Yes. It is the real base.win app, running a sample campaign. The sample data is not real.
 ### Is my data safe and private?
-Every campaign gets its own private database, never shared with another. Only your team signs in, each seeing what their role allows. If base.win support ever opens your account to help, the visit shows in your history, and your managers can turn that off. Two-step sign-in and a tamper-evident history of every change your team makes protect your list. Your data is stored in the United States, in Oregon.
+Every campaign's data sits in its own walled database, never pooled with anyone else's. Only your team signs in, each seeing what their role allows. If base.win support ever opens your account to help, the visit shows in your history, and your managers can turn that off. Two-step sign-in and a tamper-evident history of every change your team makes protect your list. Your data is stored in the United States, in Oregon.
 ### What does it cost?
-Pricing starts at $19/mo, plus a small transaction fee of 0.99% on all donations processed through the platform. All pricing is in USD.
+Plans open in early 2027 and start at $0 a month. See all plans, with setup and donation fees in the small print.
 ### How long does it take to get started?
-Up and running within hours, not weeks, with the support of a dedicated account manager.
+Set up in an afternoon, or let us do it for you with a launch package.
 ### Can I bring my existing list, and take it with me?
 Yes. Bring people in from a spreadsheet, a voter file or another tool's export; the columns match themselves and nothing is saved until you check it. Past donations come in the same way. Your data is yours: export it as spreadsheets, or all of it in one file, whenever you like.
 ### Does it work on phones, and without signal?
-Yes. All you need is a browser, on a computer or a phone. At the door, canvassers keep working with no signal, and their work sends itself once they are back online. At an event, the door checks guests in the same way.
+Yes, on any phone with a browser. If signal drops mid-street, doors you've logged are saved on the phone and send once you're back online. Open your walk list before you head out.
 ### Can volunteers use it without training?
 Yes. Volunteers get a simple app with a few tabs, and the script for each door or call is right on screen. When you do want to train them, courses are built in.
 ### Can I connect the tools I already use?
@@ -117,18 +134,62 @@ Yes! We can work with you to customize, including white-label versions of our so
 ### Do you work worldwide?
 Yes! We're based in Vancouver, Canada, and we work with clients all over the world.
 ## See it with your campaign
-Book a call Try the demo Try the demo
+Start your campaign Try the demo Try the demo
 Or write to go@base.win
 
 # The website’s footer
 
-© 2026 base.win Privacy policy Already a client? Sign in at your own base.win address. A portion of our profits is dedicated to advancing democracy and is donated to charitable organizations that pursue that mission. Made and run from Vancouver, Canada
+## Product
+- Features
+- Pricing
+## Who it's for
+- Local candidates and slates
+- Nomination and leadership races
+- Organizations
+## Guides
+- All guides
+- Door-knocking script
+- Lawn sign program
+- Election day checklist
+## Company
+- Trust and security
+- About
+- Privacy policy
+- go@base.win
+- Book a call
+© 2026 base.win Already a client? Sign in at your own base.win address. Made and run from Vancouver, Canada
 
 # Links on the website
 
-- Book a call: https://calendar.app.google/UmrChmWmgmzM3AAf9
+- Features: https://base.win/features/
+- Pricing: https://base.win/pricing/
+- Trust: https://base.win/trust/
+- About: https://base.win/about/
+- Start your campaign: https://base.win/start/
 - Open full screen: https://demo.base.win/api/auth/demo
+- Book a call: https://calendar.app.google/UmrChmWmgmzM3AAf9
+- More about People: https://base.win/features/#people
+- More about Doors and map: https://base.win/features/#doors
+- More about Calls and texts: https://base.win/features/#calls-and-texts
+- More about Volunteers and shifts: https://base.win/features/#shifts
+- More about Donations: https://base.win/features/#donations
+- More about Website: https://base.win/features/#website
+- More about Training: https://base.win/features/#training
+- More about Media relations: https://base.win/features/#media
+- More about Email and newsletters: https://base.win/features/#email
+- More about Signs: https://base.win/features/#signs
+- More about Events and tickets: https://base.win/features/#events
+- More about Integrations: https://base.win/features/#integrations
+- small print: https://base.win/pricing/#fees
+- Local candidates and slates: https://base.win/for/local-candidates/
+- Nomination and leadership races: https://base.win/for/nomination-races/
+- Organizations: https://base.win/for/organizations/
 - go@base.win: go@base.win
+- All guides: https://base.win/guides/
+- Door-knocking script: https://base.win/guides/door-knocking-script/
+- Lawn sign program: https://base.win/guides/lawn-sign-program/
+- Election day checklist: https://base.win/guides/election-day-checklist/
+- Privacy policy: https://base.win/privacy.html
 
 # Recent changes to the app, as told to campaigns that use it
 

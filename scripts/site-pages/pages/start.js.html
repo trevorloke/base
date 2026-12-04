@@ -1,0 +1,87 @@
+<script>
+(() => {
+  const f = document.getElementById("signup");
+  const $ = (id) => document.getElementById(id);
+
+  // The form shows only once the sign-up service says it is open and gives
+  // its Turnstile site key. No answer, or not open: "Sign-ups open soon"
+  // stays, and Turnstile is never loaded.
+  (async () => {
+    let c = null;
+    try {
+      const ctl = new AbortController();
+      setTimeout(() => ctl.abort(), 6000);
+      const r = await fetch("/api/config", { signal: ctl.signal, headers: { accept: "application/json" } });
+      if (r.ok) c = await r.json();
+    } catch { /* not deployed, or offline */ }
+    const key = c && c.open === true && typeof c.turnstile_site_key === "string" ? c.turnstile_site_key.trim() : "";
+    if (!key) return;
+    $("turnstile").dataset.sitekey = key;
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+    s.async = true; s.defer = true;
+    document.head.appendChild(s);
+    $("soon").hidden = true;
+    f.hidden = false;
+  })();
+  const slug = $("slug"), status = $("slug-status");
+  let touched = false, timer = null, lastChecked = "";
+
+  if (new URLSearchParams(location.search).has("cancelled")) {
+    $("err-form").textContent = "Payment was cancelled. Your details are below if you'd like to try again.";
+    $("err-form").hidden = false;
+  }
+
+  const toSlug = (s) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+
+  $("org_name").addEventListener("input", (e) => { if (!touched) { slug.value = toSlug(e.target.value); check(); } });
+  slug.addEventListener("input", () => { touched = true; slug.value = slug.value.toLowerCase().replace(/[^a-z0-9-]/g, ""); check(); });
+  $("org_type").addEventListener("change", (e) => { $("date-field").hidden = e.target.value === "organization"; if (e.target.value === "organization") document.querySelector('input[value="organization"]').checked = true; });
+
+  function check() {
+    clearTimeout(timer);
+    const v = slug.value;
+    if (!v) { status.textContent = "Lowercase letters, numbers and hyphens."; status.className = "hint"; return; }
+    status.textContent = "Checking…"; status.className = "hint";
+    timer = setTimeout(async () => {
+      lastChecked = v;
+      try {
+        const r = await (await fetch("/api/check-name?slug=" + encodeURIComponent(v))).json();
+        if (slug.value !== v) return;
+        status.textContent = r.free ? v + ".base.win is available" : r.reason;
+        status.className = r.free ? "hint ok" : "hint bad";
+      } catch { status.textContent = ""; }
+    }, 350);
+  }
+
+  function showErrors(errors) {
+    document.querySelectorAll(".err").forEach((p) => (p.textContent = ""));
+    $("err-form").hidden = true;
+    let first = null;
+    for (const [k, msg] of Object.entries(errors || {})) {
+      const el = $("err-" + k);
+      if (el) { el.textContent = msg; if (k === "form") el.hidden = false; first = first || el; }
+    }
+    if (first) first.closest(".field, fieldset, .form-error").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("submit");
+    const data = Object.fromEntries(new FormData(f).entries());
+    data.agree = $("agree").checked;
+    data.turnstile = (document.querySelector('[name="cf-turnstile-response"]') || {}).value || "";
+    btn.disabled = true; btn.textContent = "One moment…";
+    try {
+      const res = await fetch("/api/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
+      const r = await res.json();
+      if (r.ok && r.checkout_url) { location.href = r.checkout_url; return; }
+      showErrors(r.errors || { form: "Something went wrong. Please try again." });
+      if (window.turnstile) window.turnstile.reset();
+    } catch {
+      showErrors({ form: "We couldn't reach base.win. Check your connection and try again." });
+    }
+    btn.disabled = false; btn.textContent = "Continue to payment";
+  });
+})();
+</script>
