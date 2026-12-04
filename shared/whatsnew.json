@@ -1,10 +1,10 @@
 {
   "_": "Built by scripts/whatsnew-build.mjs from docs/releases/. Do not edit; run the script.",
-  "latest": "2026-12-07",
+  "latest": "2026-12-04",
   "releases": [
     {
-      "id": "2026-12-07",
-      "release": "2026-12-07",
+      "id": "2026-12-04",
+      "release": "2026-12-04",
       "fix": 0,
       "items": [
         {
