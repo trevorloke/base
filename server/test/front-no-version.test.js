@@ -82,7 +82,8 @@ test('nothing under apps/front names a version, a commit, a release or its date,
 
 test('the website has no What changed page: /whats-new.html is the host’s own “not found”', () => {
   assert.equal(existsSync(join(FRONT, 'whats-new.html')), false);
-  assert.deepEqual(files.filter((f) => f.endsWith('.html')), ['index.html'], 'one page');
+  // The home page and the privacy note the sign-up card links (Dec 3, 2026).
+  assert.deepEqual(files.filter((f) => f.endsWith('.html')).sort(), ['index.html', 'privacy/index.html'], 'the home page and the privacy note');
 });
 
 test('the front page’s footer is its plain lines, and no script on the page reads the footer', () => {

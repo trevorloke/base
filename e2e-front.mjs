@@ -123,10 +123,12 @@ const server = createServer((req, res) => {
   const file = `${ROOT}apps/front/${path === '/' ? 'index.html' : path.slice(1)}`;
   if (!/^\/[\w.-]*$/.test(path) || path.includes('..') || !existsSync(file)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found'); return; }
   let body = readFileSync(file);
-  // ?signup=on: the page as it is once the sign-up card is live, with a
-  // stand-in address and privacy link (not base.win's), for section 8.
-  if (path === '/' && new URL(req.url, 'http://x').searchParams.get('signup') === 'on') {
-    body = String(body).replace('<span id="su-addr"></span>', '<span id="su-addr">A stand-in address</span>').replace('<a id="su-pv">', '<a id="su-pv" href="privacy.html">');
+  // The page names base.win's address and links its privacy note, so its
+  // sign-up card is live. ?signup=on serves it as it is, for section 8;
+  // otherwise the address and link are taken out, so every other section
+  // sees the page with no card, and one check below sees it stay off.
+  if (path === '/' && new URL(req.url, 'http://x').searchParams.get('signup') !== 'on') {
+    body = String(body).replace(/<span id="su-addr">[^<]*<\/span>/, '<span id="su-addr"></span>').replace(/<a id="su-pv" href="[^"]*">/, '<a id="su-pv">');
   }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(body);
 });
@@ -905,8 +907,8 @@ try {
       }
     }
     {
-      // As the page stands, with no address or privacy link yet: no card,
-      // however long or far the visit, and no button for it.
+      // With no address or privacy link: no card, however long or far the
+      // visit, and no button for it.
       const { ctx, page } = await visit();
       await page.locator('#cookies-no').click();
       await seconds(page, 120);

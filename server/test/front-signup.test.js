@@ -21,7 +21,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { consentWords } from '../../shared/site/wording.js';
 
@@ -39,7 +39,7 @@ test('the card posts to hq’s newsletter form, and the page holds no key and na
   assert.match(card, new RegExp(`<form id="su-f" method="post" action="${FORM.replace(/[./]/g, '\\$&')}">`));
   assert.equal(page.split('hq.base.win').length - 1, 1, 'hq named once: the form’s address, which the script reads');
   assert.match(signup, /fetch\(form\.action,/);
-  for (const f of readdirSync(FRONT, { recursive: true }).map(String)) {
+  for (const f of readdirSync(FRONT, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => relative(FRONT, join(d.parentPath ?? d.path, d.name)))) {
     const text = readFileSync(join(FRONT, f), 'utf8');
     assert.doesNotMatch(text, /sbk_|\bintake\b|\/in\/v1/i, `${f}: no intake key or path`);
   }
