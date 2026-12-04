@@ -7,7 +7,8 @@
 import { useId, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { apiGet, ApiError, fmtMoney } from '../api.js';
+import { apiGet, ApiError, fmtMoney, moneyCurrency } from '../api.js';
+import { fmtCurrency } from '@base-win/shared/i18n/money.js';
 import { NoSignal, noSignal } from '../components/NoSignal.jsx';
 import { SendToSheet, TakeItOut } from '../components/SendToSheet.jsx';
 import { hasArea } from '../Shell.jsx';
@@ -84,6 +85,7 @@ const cell = (v) => (v instanceof Date || /^\d{4}-\d{2}-\d{2}T/.test(String(v)) 
 // totals above it are ("$3,284.70"); the CSV keeps plain numbers.
 const isDollars = (h) => /\(\$\)$/.test(String(h));
 const dollars = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) ? cell(v)
+  : moneyCurrency() !== 'CAD' ? fmtCurrency(Math.round(Number(v) * 100), moneyCurrency())
   : `$${Number(v).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 
 function Report({ name, r }) {

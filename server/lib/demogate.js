@@ -11,8 +11,12 @@
 //   · a sample past its end answers 410 { demoEnded: true } to the app's
 //     own calls, before anything else runs, and the sign-in's cookie is
 //     taken away, so the page that follows starts clean. The end is the
-//     sample's own (demo/own.js sampleEnd) or the sign-in's, whichever
-//     comes first: no sign-in outlives its sample;
+//     sample's own (demo/own.js visitorsSample) or the sign-in's, whichever
+//     comes first: no sign-in outlives its sample. A sign-in to a campaign
+//     that is not a visitor's sample (the shared sample the demo showed
+//     before this mode, left in the database: lib/demoguard.js
+//     sharedSampleIn) is answered the same way, at once: it is never
+//     served on the demo;
 //   · a change is held to how fast a sample may be changed and how much it
 //     may be sent in all, and refused early when the sample is full of
 //     changes (lib/democaps.js; how many
@@ -33,7 +37,7 @@ import { now } from './clock.js';
 import { demoOn } from './demoguard.js';
 import { packFor, withPack } from './demoscope.js';
 import { writeRefusal, ownFill } from './democaps.js';
-import { sampleEnd } from '../demo/own.js';
+import { visitorsSample } from '../demo/own.js';
 
 export const DEMO_ENDED = 'Your sample ended. Start a new one?';
 // The app's calls that still answer after a sample has ended: whether the
@@ -73,8 +77,8 @@ const gated = async (c, next) => {
   const db = await getDb();
   const sample = await sessionCampaign(db, token);
   if (!sample) return sayLimit(c, next);
-  const end = await sampleEnd(db, sample.id);
-  const ended = Math.min(new Date(sample.ends_at).getTime(), end ?? Infinity) <= now();
+  const visitors = await visitorsSample(db, sample.id);
+  const ended = !visitors || Math.min(new Date(sample.ends_at).getTime(), visitors.end ?? Infinity) <= now();
   if (ended) {
     if (!path.startsWith('/api/') || OPEN_AFTER_END.test(path)) return next();
     deleteCookie(c, SESSION_COOKIE, { path: '/' });

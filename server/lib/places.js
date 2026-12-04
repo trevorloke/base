@@ -25,6 +25,7 @@
 import { existsSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { googleKey } from './gtiles.js';
+import { demoOn } from './demoguard.js';
 import { googleTrouble, scrub } from './googleerr.js';
 import { geoBox } from './org.js';
 import { civic } from './address.js';
@@ -88,6 +89,8 @@ export const placesHealth = () => ({
 // Whether a person's box gets Google's rows now: turned on, a key, the
 // logo, no pause, and today's ceilings not reached. → true | the reason not.
 export const placesFor = (user) => {
+  // The demo never looks an address up: its key is there for the map alone.
+  if (demoOn()) return 'off';
   if (addressSuggester() !== 'google') return 'off';
   if (!googleKey()) return 'no-key';
   if (!placesLogo()) return 'no-logo';
@@ -208,6 +211,7 @@ export const placeDetails = async (id, { session, user = null, signal } = {}) =>
 // test the key before turning Google's rows on.
 let probed = null;
 const probeOnce = async () => {
+  if (demoOn()) return { ok: false, code: 'demo', plain: 'Address suggestions are off on the demo.', said: '', fix: null };
   if (!googleKey()) return { ok: false, code: 'no-key', plain: 'GOOGLE_MAPS_SERVER_KEY isn’t set.', said: '', fix: 'Recipe B step 6' };
   count('probe');
   try {

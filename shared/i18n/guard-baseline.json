@@ -248,6 +248,7 @@
   },
   "locales": {
     "server/actions/field.js": 1,
+    "server/demo/places/london.js": 1,
     "server/demo/places/vancouver.js": 1,
     "server/ext/audience/index.js": 2,
     "server/ext/brand/pictures.js": 1,

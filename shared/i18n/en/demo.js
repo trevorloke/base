@@ -82,4 +82,8 @@ export default {
 
   // ── The sample map ──
   'demo.map.note': 'Sample streets, made up',
+  // Over Google's map (the demo's map when it is set up): the streets are
+  // real, the people and their house numbers are not.
+  'demo.map.noteGoogle': 'Sample people and house numbers, made up',
+  'demo.map.googleDown': 'Google’s map isn’t loading — showing the sample’s streets',
 };

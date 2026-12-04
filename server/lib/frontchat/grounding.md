@@ -166,6 +166,44 @@ Once on:
   The host sees names, places and who has arrived, never an email, a phone
   number or money. They can add guests by name and check guests in.
 
+### Website numbers
+
+A manager can turn on **Website numbers** in Website → Numbers ("Count
+visits to the website"). It is **off for every campaign**. With it off,
+nothing is counted, and no banner and no outside tag is on your website.
+Until then, managers see the Numbers tab with what it does and the switch;
+no one else sees it. Only the campaign's own managers turn it on. base.win
+support can turn it off for a campaign, never on. Turned off later, the
+counting stops and the numbers so far stay.
+
+Once on:
+
+- **Your website's numbers.** Website → Numbers shows visitors, page views
+  and forms sent, against the period just before: by day, by page, by where
+  visitors came from (sites and `?utm_` tags), and by device and browser
+  language. Money given online shows only to people with the Donations
+  area.
+- **Who sees them.** Managers and staff, unless you change it in Settings →
+  Permissions.
+- **Counted by base.win, with no cookie.** No address is kept. Each visitor
+  is a one-way mark made with a random value that is new every day, and
+  the marks and values are deleted the day after next, so the same person
+  is a new visitor each day. Visitors whose browser asks for Do Not Track
+  or Global Privacy Control are never counted, nor are bots and link
+  previews. The numbers are kept for 25 months.
+- **Your own analytics tools, if you want them.** Add a Google Analytics 4,
+  Google Tag Manager or Meta Pixel id. On your website at its own domain,
+  they load only after a visitor says yes on a small cookie banner, and
+  never if they say no. A browser that asks for Do Not Track or Global
+  Privacy Control is taken as a no. Your privacy page must say you use them.
+- **A website hosted elsewhere.** If your website is not made in base.win,
+  a line pasted into its pages counts its visits the same way, only from the
+  addresses listed in Website → Numbers (you can add up to 5).
+- **Today and a Monday email.** Today shows the website's visitors this
+  week to the people who see the numbers, once anything is counted.
+  Managers can also get a summary by email every Monday. That is a second
+  switch, off unless you turn it on.
+
 ### Paid tickets (off)
 
 Paid tickets for events are built and stay off. They are a second switch

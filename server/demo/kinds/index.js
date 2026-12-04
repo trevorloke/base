@@ -3,8 +3,11 @@
 // others are shown as "coming soon" and can't be picked. Never a sample
 // that isn't there.
 import political from './political.js';
+import union from './union.js';
+import nonprofit from './nonprofit.js';
+import community from './community.js';
 
-const BUILT = { political };
+const BUILT = { political, union, nonprofit, community };
 // key, label, and whether it is an early look at something client accounts
 // don't have yet (preview).
 const LISTED = [
