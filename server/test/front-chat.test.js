@@ -484,7 +484,9 @@ test('the privacy line says what the code does: the questions go to Google’s G
 test('the chat button is lifted clear of the cookie choice, the news sign-up and the invitation over the demo, and is not printed', () => {
   const js = chatScript();
   assert.match(js, /\[card, news, \$\('call-offer'\)\]/, 'lifted clear of the cookie choice, the news sign-up and the invitation');
-  assert.match(js, /\[\$\('cookies'\), \$\('signup'\), \$\('call-offer'\)\]/, 'and placed again whenever one of them shows or hides');
+  assert.match(js, /\[\$\('cookies'\), \$\('call-offer'\)\]\) if \(el\) watch\.observe\(el, \{ attributes: true \}\)/, 'and placed again whenever one of them shows or hides');
+  assert.match(js, /watch\.observe\(\$\('signup'\), \{ attributes: true, subtree: true, childList: true, characterData: true \}\)/, 'and when the sign-up card changes height from inside');
+  assert.match(js, /if \(lift && lift \+ a\.height \+ 16 > innerHeight\) \{ ask\.hidden = true; return; \}/, 'never lifted off the top of a short screen');
   assert.match(PAGE, /@media print\{[\s\S]*\.ask,\.chat\{display:none!important\}/);
   assert.match(PAGE, /@media \(prefers-reduced-motion:no-preference\)\{\n {2}\.offer:not\(\[hidden\]\),\.signup:not\(\[hidden\]\),\.chat\[open\]\{animation:rise/);
 });

@@ -265,8 +265,8 @@ test('the checkmarks are named for what they are: some are promises, not facts a
 // answers come from demo.base.win, not the page.
 // Raised to 104 KB (a 4 KB raise) for the email sign-up card and its script
 // (hq, Dec 4, 2026): the card, its wording, its timing, the cookie choice
-// and the chat's button stepping aside for it come to about 6.7 KB, and the
-// page was then about 102.8 KB (105,314 bytes).
+// and the chat’s button stepping aside for it come to about 7.2 KB, and the
+// page was then about 103.3 KB (105,825 bytes).
 test('the page stays light: the whole of it under 104 KB', () => {
   assert.ok(Buffer.byteLength(page) < 104 * 1024, `${Buffer.byteLength(page)} bytes`);
 });

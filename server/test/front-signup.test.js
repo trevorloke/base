@@ -324,3 +324,8 @@ test('each answer in its live region: what to fix, too many tries, and a friendl
   assert.equal(v.els['su-err'].textContent, '', 'the old message goes');
   assert.equal(v.local.get('bw-signup'), 'done');
 });
+
+test('the card and the chat: it does not open by itself while the chat is open, and Escape in the chat is the chat’s own', () => {
+  assert.match(page, /const busy = \(\) => [^\n]*\|\| !!\$\('chat'\)\?\.open;/);
+  assert.match(page, /if \(e\.key === 'Escape' && !\$\('chat'\)\?\.open\) close\(\);/);
+});

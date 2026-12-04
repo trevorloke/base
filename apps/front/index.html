@@ -893,6 +893,8 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
       const r = el && !el.hidden ? el.getBoundingClientRect() : null;
       if (hits(r, a)) lift = Math.max(lift, innerHeight - r.top + 12);
     }
+    // No room above what it would clear (a short screen): it waits.
+    if (lift && lift + a.height + 16 > innerHeight) { ask.hidden = true; return; }
     if (lift) ask.style.bottom = `${lift}px`;
   };
   let queued = false;
@@ -983,7 +985,9 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
     addEventListener('scroll', later, { passive: true });
     addEventListener('resize', later);
     const watch = new MutationObserver(later);
-    for (const el of [$('cookies'), $('signup'), $('call-offer')]) if (el) watch.observe(el, { attributes: true });
+    for (const el of [$('cookies'), $('call-offer')]) if (el) watch.observe(el, { attributes: true });
+    // The sign-up card also changes height from inside (an error, a thank-you).
+    if ($('signup')) watch.observe($('signup'), { attributes: true, subtree: true, childList: true, characterData: true });
   }, () => {});
   if (document.readyState === 'complete') setTimeout(check, 500); else addEventListener('load', () => setTimeout(check, 500));
 })();
@@ -1048,7 +1052,8 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   const keep = (v) => { said = v; try { window.localStorage.setItem(KEY, v); } catch { /* private window */ } };
   let said = read('localStorage', KEY), booked = false, waited = 0, back = null, key = null, aside = false;
   const bar = $('cookies');
-  const busy = () => booked || read('sessionStorage', 'bw-call-offer') === '1' || !$('cookies')?.hidden || !$('call-offer')?.hidden;
+  // Not while the chat is open, either: the card would wait unseen behind it.
+  const busy = () => booked || read('sessionStorage', 'bw-call-offer') === '1' || !$('cookies')?.hidden || !$('call-offer')?.hidden || !!$('chat')?.open;
   const open = (asked) => {
     card.hidden = false;
     if (bar && !bar.hidden) { bar.hidden = true; aside = true; }
@@ -1078,7 +1083,8 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
     if (e.target.closest?.('[data-book]')) booked = true;
     if (e.target.closest?.('#cookie-choice')) close();
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  // Escape inside the chat is the chat's own.
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('chat')?.open) close(); });
   $('su-no')?.addEventListener('click', close);
   $('su-x')?.addEventListener('click', close);
   const again = $('su-open');
