@@ -36,6 +36,7 @@ test('a page of base.win’s own: no script, no outside file, and only links it 
 test('go@base.win is the way in, and no mailing address is asked for or given', () => {
   assert.ok((page.match(/mailto:go@base\.win/g) || []).length >= 3);
   assert.match(words, /answer within 30 days/);
+  assert.match(words, /not meant for anyone under 12/, 'the owner’s age line (Dec 3, 2026)');
   assert.doesNotMatch(words, /mailing address|P\.?O\.? Box|trevor/i);
 });
 
