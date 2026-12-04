@@ -29,6 +29,7 @@ Settings → Services lists any to rename (GOING-LIVE.md, section 10).
 | [GitHub Actions](#github-actions) | tests, and promoting staging to production | yes | none |
 | [The campaign's website](#the-campaigns-website) | sign-ups, petitions, volunteers, newsletter opt-ins in; unsubscribes both ways | when the website is ready | a website key (Settings → Services); `BASE_WEBSITE_URL`, `BASE_WEBSITE_KEY` to send unsubscribes out |
 | [Website translation — Google](#website-translation--google) | the campaign's website in ਪੰਜਾਬੀ, 简体 and 繁體, made ahead of time | no (the website stays English) | `GOOGLE_TRANSLATE_KEY` |
+| [The base.win website's chat — Google Gemini](#the-basewin-websites-chat--google-gemini) | "Ask a question" on base.win's own front page, answered from the website's words (base.win's servers only, never a campaign's) | no (off by default; the page shows no chat) | `FRONT_CHAT=on`, `GEMINI_API_KEY`, `GEMINI_MODEL` (+ its limits) |
 | [Online payments — Stripe](#online-payments--stripe) | gifts once or monthly and membership dues on the website, by card, Apple Pay or Google Pay | when the website takes money (test mode first) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` |
 | [Phone dialer — CallHub](#phone-dialer--callhub) | a list or a phone bank sent to CallHub's dialer; each call's result back on the person | no (only if the campaign calls through CallHub) | `CALLHUB_API_KEY`, `CALLHUB_API_BASE` |
 | [Connect anything](#connect-anything) | any other tool (Zapier, Make, a Slack channel, the campaign's own): people in with a website key, a ladder step out to a web address | no | none (a website key in; a ladder step out) |
@@ -886,6 +887,47 @@ translated: a manager approves them per language.
   base.win's own key or none, never a client's (GOING-LIVE.md, section 0).
 - **Tests** use `server/test/fake-translate.js` through
   `GOOGLE_TRANSLATE_API_BASE`; no test calls Google.
+
+## The base.win website's chat — Google Gemini
+
+base.win's own front page (https://base.win, `apps/front/index.html`) can
+show an **Ask a question** button. A visitor's question goes to
+`/api/front-chat` on the demo's server (demo.base.win; the page frames the
+same server), which asks **Google Gemini** through Google's Gen AI SDK for
+JavaScript (`@google/genai`) and streams the answer back. It is base.win's
+own and never a campaign's: a client's server (BASE_ENV production) never
+answers, whatever is set.
+
+- **Off by default.** It answers only with all three set on that service:
+  `FRONT_CHAT=on`, `GEMINI_API_KEY` and `GEMINI_MODEL`. With any one missing
+  every address under `/api/front-chat` says "not found" and the page shows
+  no button. With the switch on, `/api/health` says `frontChat: "on"` or
+  `"off: key"`, `"off: model"`, `"off: environment"` or `"off: locked"`, and
+  the server's start-up log says the same.
+- **Key**: `GEMINI_API_KEY`, a Gemini API key from Google AI Studio, set in
+  Render on the demo's service only. It is read by the server and sent to
+  Google in a header; it never reaches a browser, the repository or a log.
+- **Model**: `GEMINI_MODEL`, the model name Google offers the account,
+  exactly as Google writes it. There is no default.
+- **What is sent**: the visitor's question and the conversation so far (kept
+  in their browser, never on base.win's server), with fixed instructions and
+  the website's own words (`server/lib/frontchat/grounding.md`, made by
+  `node scripts/front-chat-grounding.mjs` from the page and the newest
+  release note). No tools: Gemini cannot look anything up.
+- **Limits** (each optional): `FRONT_CHAT_DAILY_MAX` questions a day from
+  everyone (300), `FRONT_CHAT_PER_ADDRESS` a day from one address (20),
+  `FRONT_CHAT_DAILY_OUTPUT_TOKENS` output tokens a day as Gemini counts them
+  (250,000), `FRONT_CHAT_MAX_OUTPUT_TOKENS` for one answer (800),
+  `FRONT_CHAT_TURNS` questions in one conversation (6); 500 characters a
+  question; 5 a minute and one at a time from an address (an IPv6 address
+  counts by its /64). An answer with no usage from Gemini (the visitor
+  left, it timed out, or the stream broke) counts at the one-answer
+  ceiling. The counts are kept in memory and start again at midnight or a restart. Set a budget or
+  quota in Google's console too, as a backstop.
+- **Kept**: nothing a visitor writes and no answer is stored or logged by
+  base.win; the log has counts and token usage only.
+- **Tests** stand in for the SDK (`server/test/front-chat.test.js`) and for
+  the server (`e2e-front.mjs`); no test calls Google.
 
 ## Google Fonts (no key, no account)
 

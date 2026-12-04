@@ -68,6 +68,9 @@
 #                                                       (GOING-LIVE.md §2); set by hand on that one service, never listed below
 #   BASE_PLATFORM_PUBKEY (listed below, sync: false)    the control centre's public key (ops.base.win → base.win’s key):
 #                                                       lets it open this desk; pasted, never committed
+#   FRONT_CHAT=on, GEMINI_API_KEY, GEMINI_MODEL         the demo's service only: the base.win front page's "Ask a
+#                                                       question" chat (INTEGRATIONS.md); never on a client's service
+#   FRONT_CHAT_DAILY_MAX, _PER_ADDRESS, _DAILY_OUTPUT_TOKENS, _MAX_OUTPUT_TOKENS, _TURNS   its limits
 #   BASE_OWN_URL                                        this server's own address, only when RENDER_EXTERNAL_URL is
 #                                                       missing or wrong (https://<service>.onrender.com)
 # Once set: Settings → Services in the admin checks each one.

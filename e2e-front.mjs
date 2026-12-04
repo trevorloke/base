@@ -38,6 +38,21 @@
 //      stay behind the words and inside the screen, and with reduced
 //      motion nothing on the page moves as it scrolls.
 //
+//   8. The "Ask a question" chat, against a stand-in for its server at
+//      demo.base.win/api/front-chat (the real one: server/routes/frontchat.js).
+//      Off (the stand-in says "not found"), no button. On: the button sits
+//      clear of the cookie choice at 720 and wider, and under 720 waits
+//      until it is made and while it would sit on the first screen's
+//      buttons; it never covers a link or button of the page's
+//      at 320, 360, 390 and 720; it opens a dialog that
+//      takes the keyboard; Enter asks; the answer comes in, its links are
+//      base.win's own; Escape closes and the keyboard goes back to the
+//      button; a refused question gets the server's polite no; an answer
+//      with no words gets the polite no; a click on the panel's blank
+//      space keeps it open; its focus ring shows in dark mode; with no
+//      cookie sent. CHAT_SHOTS=<dir> also saves the button and a
+//      conversation at 1440 and 390, light and dark, at twice the pixels.
+//
 // Needs no build and no server of the app's.
 //   PORT=5720 SHOTS=/tmp/front node e2e-front.mjs
 // Time is the browser's own clock, wound forward by the suite, so the 45
@@ -53,7 +68,10 @@ const SHOTS = process.env.SHOTS || '';
 const AT = `http://127.0.0.1:${PORT}/`;
 const DEMO = 'https://demo.base.win/api/auth/demo';
 const BOOKING = 'https://calendar.app.google/UmrChmWmgmzM3AAf9';
+const CHAT = 'https://demo.base.win/api/front-chat';
+const CHAT_SHOTS = process.env.CHAT_SHOTS || '';
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+if (CHAT_SHOTS) mkdirSync(CHAT_SHOTS, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
@@ -81,12 +99,27 @@ const browser = await launchChromium();
 
 // One visit: a fresh browser profile at a size, a colour scheme and a
 // motion setting. `asked` is everything the page asked for outside itself.
-const visit = async ({ width = 1440, height = 900, dark = false, still = false, touch = false, clock = true } = {}) => {
-  const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', reducedMotion: still ? 'reduce' : 'no-preference', hasTouch: touch, isMobile: touch });
+// The chat's server, standing in: `chat` is off (not found, as the real one
+// says while its switch is off) or a function (request) → its answer.
+// `chatAsked` is what the page sent it, apart from `asked`.
+const visit = async ({ width = 1440, height = 900, dark = false, still = false, touch = false, clock = true, chat = null, scale = 1 } = {}) => {
+  const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', reducedMotion: still ? 'reduce' : 'no-preference', hasTouch: touch, isMobile: touch, deviceScaleFactor: scale });
   const asked = [];
+  const chatAsked = [];
   const errors = [];
+  const errorsAt = [];
   await ctx.route((url) => !url.href.startsWith(AT), (route) => {
     const url = route.request().url();
+    if (url === CHAT) {
+      const req = route.request();
+      chatAsked.push({ method: req.method(), body: req.postData(), headers: req.headers() });
+      const cors = { 'Access-Control-Allow-Origin': new URL(AT).origin, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', Vary: 'Origin' };
+      if (!chat) return route.fulfill({ status: 404, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' }, body: '{"error":"not found"}' });
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (req.method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ on: true, turns: 6, questionMax: 500 }) });
+      const { status = 200, body } = chat(JSON.parse(req.postData() || '{}'));
+      return route.fulfill({ status, headers: { ...cors, 'Content-Type': status === 200 ? 'text/event-stream' : 'application/json' }, body });
+    }
     asked.push(url);
     if (url === DEMO) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: STAND_IN });
     if (url === BOOKING) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>booking stand-in</title><p>Booking</p>' });
@@ -101,10 +134,13 @@ const visit = async ({ width = 1440, height = 900, dark = false, still = false, 
   });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  // The chat's "not found" while it is off is the browser's to note, not a fault.
+  // `errorsAt` names where each came from, so the chat's checks can leave
+  // out the Google tag this suite never loads (it is refused, above).
+  page.on('console', (m) => { if (m.type() === 'error' && !(m.location()?.url || '').startsWith(CHAT)) { errors.push(m.text()); errorsAt.push(m.location()?.url || ''); } });
   if (clock) await page.clock.install();
   await page.goto(AT, { waitUntil: 'load' });
-  return { ctx, page, asked, errors };
+  return { ctx, page, asked, chatAsked, errors, errorsAt };
 };
 // The clock wound forward. First a real moment, so that what was just done
 // (a click said by the frame, the pointer entering it) has reached the
@@ -784,6 +820,206 @@ try {
     await sleep(300);
     check('with reduced motion the tape never moves', a === 0 && (await tapeAt(quiet.page)) === 0);
     await quiet.ctx.close();
+  }
+  // ── 8. The chat ──
+  {
+    // Server-sent events, as the chat's server writes them.
+    const sse = (...events) => events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join('');
+    const ANSWER = ['Yes. It is the real base.win app, running a sample campaign, and the sample data is not real. ', 'To see it with your own campaign, book a call (https://calendar.app.google/UmrChmWmgmzM3AAf9) or email go@base.win.'];
+    const GTAG = 'https://www.googletagmanager.com/';
+    const ownErrors = (errors, errorsAt) => errors.filter((e, i) => !errorsAt[i].startsWith(GTAG));
+    const answers = (body) => {
+      const q = body.messages?.at(-1)?.text || '';
+      if (/too many/i.test(q)) return { status: 429, body: JSON.stringify({ error: 'address', say: "That's all the questions I can take from you today." }) };
+      if (/blocked/i.test(q)) return { body: sse(['done', { finish: 'blocked', say: "Sorry, I can't help with that one." }]) };
+      if (/no words/i.test(q)) return { body: sse(['done', { finish: 'length' }]) };
+      if (/elsewhere/i.test(q)) return { body: sse(['text', { text: 'See https://evil.example/x for more.' }], ['done', { finish: 'stop' }]) };
+      return { body: sse(['text', { text: ANSWER[0] }], ['text', { text: ANSWER[1] }], ['done', { finish: 'stop' }]) };
+    };
+    // The page's own links and buttons the chat button would sit on.
+    const covers = (page) => page.evaluate(() => {
+      const ask = document.getElementById('ask');
+      if (ask.hidden) return [];
+      const a = ask.getBoundingClientRect();
+      return [...document.querySelectorAll('a, button, summary')].filter((el) => {
+        if (el === ask || el.closest('#chat, #cookies')) return false;
+        return [...el.getClientRects()].some((r) => r.width && r.height && r.left < a.right && a.left < r.right && r.top < a.bottom && a.top < r.bottom);
+      }).map((el) => (el.getAttribute('aria-label') || el.textContent).trim().slice(0, 40));
+    });
+    const askShown = (page) => page.evaluate(() => !document.getElementById('ask').hidden && document.getElementById('ask').getBoundingClientRect().width > 0);
+    const waitAsk = async (page) => { for (let i = 0; i < 60 && !(await askShown(page)); i += 1) await sleep(50); };
+    const overlap = (page) => page.evaluate(() => {
+      const a = document.getElementById('ask').getBoundingClientRect();
+      const c = document.getElementById('cookies');
+      const r = c.hidden ? null : c.getBoundingClientRect();
+      const inside = a.left >= 0 && a.right <= innerWidth && a.top >= 0 && a.bottom <= innerHeight;
+      return { crosses: !!r && r.left < a.right && a.left < r.right && r.top < a.bottom && a.top < r.bottom, inside, cookies: !!r };
+    });
+
+    // Off: no button, ever.
+    {
+      const { ctx, page, chatAsked, errors, errorsAt } = await visit({ clock: false });
+      await sleep(1200);
+      check('chat off: the server says not found, and there is no button', !(await askShown(page)) && chatAsked.length === 1 && chatAsked[0].method === 'GET', JSON.stringify(chatAsked));
+      check('chat off: no page error (the Google tag aside)', ownErrors(errors, errorsAt).length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
+    // On: the button clear of the cookie choice at 720 and wider; under
+    // 720 not shown until the choice is made; never on the page's own
+    // links and buttons.
+    for (const [width, height] of [[1440, 900], [720, 900], [390, 844], [360, 740], [320, 640]]) {
+      const { ctx, page, chatAsked } = await visit({ width, height, clock: false, chat: answers, touch: width < 720 });
+      if (width >= 720) {
+        await waitAsk(page);
+        const at = await overlap(page);
+        check(`chat on, ${width} wide: the button is shown, on screen, and clear of the cookie choice`, (await askShown(page)) && at.inside && !at.crosses && at.cookies, JSON.stringify(at));
+      } else {
+        for (let i = 0; i < 60 && !chatAsked.length; i += 1) await sleep(50);
+        await sleep(300);
+        check(`chat on, ${width} wide: with the cookie choice up, the button waits`, chatAsked.length === 1 && !(await askShown(page)), JSON.stringify(chatAsked.map((r) => r.method)));
+      }
+      const under = await covers(page);
+      check(`chat on, ${width} wide, cookie choice up: the button covers none of the page's links or buttons`, under.length === 0, under.join(' | '));
+      await page.locator('#cookies-no').click();
+      await sleep(300);
+      const underAfter = await covers(page);
+      check(`chat on, ${width} wide, cookie choice made: the button covers none of the page's links or buttons`, underAfter.length === 0, underAfter.join(' | '));
+      // Under 720 it may wait while it would sit on the first screen's buttons; past them, it shows.
+      if (width < 720 && !(await askShown(page))) await page.evaluate(() => window.scrollTo(0, document.querySelector('.hero').getBoundingClientRect().bottom + scrollY));
+      await waitAsk(page);
+      await sleep(100);
+      const after = await overlap(page);
+      check(`chat on, ${width} wide: with the cookie choice made, the button is shown in its corner`, (await askShown(page)) && after.inside && !after.crosses && (await page.evaluate(() => document.getElementById('ask').style.bottom === '')), JSON.stringify(after));
+      await ctx.close();
+    }
+
+    // A conversation, by keyboard.
+    for (const dark of [false, true]) {
+      const { ctx, page, chatAsked, errors, errorsAt } = await visit({ clock: false, chat: answers, dark });
+      const mode = dark ? 'dark' : 'light';
+      await waitAsk(page);
+      await page.locator('#ask').focus();
+      await page.keyboard.press('Enter');
+      await sleep(150);
+      const opened = await page.evaluate(() => ({ open: document.getElementById('chat').open, modal: document.getElementById('chat').matches(':modal'), focus: document.activeElement.id, name: document.getElementById('chat').getAttribute('aria-labelledby') }));
+      check(`${mode}: Enter on the button opens the chat as a dialog, with the keyboard in the question box`, opened.open && opened.modal && opened.focus === 'chat-q' && opened.name === 'chat-title', JSON.stringify(opened));
+      await page.keyboard.type('Is the demo real?');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => !document.querySelector('#chat-log [aria-busy]') && document.querySelectorAll('#chat-log li').length === 3, null, { timeout: 5000 }).catch(() => {});
+      const said = await page.evaluate(() => ({
+        lis: [...document.querySelectorAll('#chat-log li')].map((li) => [li.className, li.textContent]),
+        links: [...document.querySelectorAll('#chat-log li a')].map((a) => [a.getAttribute('href'), a.target, a.rel]),
+        live: document.getElementById('chat-log').getAttribute('aria-live'),
+        box: document.getElementById('chat-q').value,
+        again: !document.getElementById('chat-again').hidden,
+      }));
+      check(`${mode}: the question, then the answer as it came, in a live log`, said.lis.length === 3 && said.lis[1][0] === 'me' && said.lis[1][1] === 'Is the demo real?' && said.lis[2][1] === ANSWER.join('') && said.live === 'polite' && said.box === '' && said.again, JSON.stringify(said));
+      check(`${mode}: the booking page and the email address in the answer are links`, JSON.stringify(said.links) === JSON.stringify([[BOOKING, '_blank', 'noopener noreferrer'], ['mailto:go@base.win', '', '']]), JSON.stringify(said.links));
+      const posts = chatAsked.filter((r) => r.method === 'POST');
+      check(`${mode}: one question sent, as JSON, with no cookie`, posts.length === 1 && JSON.stringify(JSON.parse(posts[0].body)) === JSON.stringify({ messages: [{ role: 'user', text: 'Is the demo real?' }] }) && !posts[0].headers.cookie && /application\/json/.test(posts[0].headers['content-type']), JSON.stringify(posts));
+      // A second question carries the first and its answer.
+      await page.keyboard.type('And the blocked one?');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.querySelectorAll('#chat-log li').length === 5 && !document.querySelector('#chat-log [aria-busy]'), null, { timeout: 5000 }).catch(() => {});
+      const second = JSON.parse(chatAsked.filter((r) => r.method === 'POST')[1]?.body || '{}');
+      const blockedSaid = await page.evaluate(() => document.querySelector('#chat-log li:last-child').textContent);
+      check(`${mode}: the conversation goes back with the next question, and a blocked answer is the server's polite no`, second.messages?.length === 3 && second.messages[1].role === 'model' && second.messages[1].text === ANSWER.join('') && blockedSaid === "Sorry, I can't help with that one.", JSON.stringify([second, blockedSaid]));
+      await page.keyboard.type('An answer with no words?');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.querySelectorAll('#chat-log li').length === 7 && !document.querySelector('#chat-log [aria-busy]'), null, { timeout: 5000 }).catch(() => {});
+      const noWords = await page.evaluate(() => document.querySelector('#chat-log li:last-child').textContent);
+      check(`${mode}: an answer that ends with no words gets the polite no, not an empty bubble`, noWords.length > 10 && noWords !== '…', noWords);
+      await page.locator('#chat-again').click();
+      await page.keyboard.type('Somewhere elsewhere?');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.querySelectorAll('#chat-log li').length === 3 && !document.querySelector('#chat-log [aria-busy]'), null, { timeout: 5000 }).catch(() => {});
+      check(`${mode}: an address that is not base.win's stays words`, await page.evaluate(() => document.querySelector('#chat-log li:last-child').textContent === 'See https://evil.example/x for more.' && !document.querySelector('#chat-log li:last-child a')));
+      await page.keyboard.type('Too many?');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.querySelectorAll('#chat-log li').length === 5 && !document.querySelector('#chat-log [aria-busy]'), null, { timeout: 5000 }).catch(() => {});
+      check(`${mode}: a question refused (too many) gets the server's words`, await page.evaluate(() => document.querySelector('#chat-log li:last-child').textContent === "That's all the questions I can take from you today."));
+      // Escape closes; the keyboard goes back to the button.
+      await page.keyboard.press('Escape');
+      await sleep(150);
+      const closed = await page.evaluate(() => ({ open: document.getElementById('chat').open, focus: document.activeElement.id }));
+      check(`${mode}: Escape closes the chat and the keyboard is back on its button`, !closed.open && closed.focus === 'ask', JSON.stringify(closed));
+      // Open again: the conversation is still there; the × closes it too.
+      await page.locator('#ask').click();
+      await sleep(100);
+      const kept = await page.evaluate(() => document.querySelectorAll('#chat-log li').length);
+      await page.locator('#chat-x').click();
+      await sleep(100);
+      check(`${mode}: opened again, the conversation is kept; the × closes it`, kept === 5 && !(await page.evaluate(() => document.getElementById('chat').open)), String(kept));
+      // Start over.
+      await page.locator('#ask').click();
+      await page.locator('#chat-again').click();
+      check(`${mode}: Start over clears the conversation`, await page.evaluate(() => document.querySelectorAll('#chat-log li').length === 1 && document.getElementById('chat-again').hidden && document.activeElement.id === 'chat-q'));
+      // The focus ring on the panel's own buttons stands out from the panel.
+      await page.keyboard.press('Shift+Tab');
+      const ring = await page.evaluate(() => {
+        const el = document.activeElement; const cs = getComputedStyle(el);
+        const rgb = (c) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+        const lum = (c) => { const [r, g, b] = rgb(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const panel = getComputedStyle(document.getElementById('chat')).backgroundColor;
+        const [hi, lo] = [lum(cs.outlineColor), lum(panel)].sort((x, y) => y - x);
+        return { id: el.id, outline: cs.outlineColor, style: cs.outlineStyle, panel, ratio: Math.round(((hi + 0.05) / (lo + 0.05)) * 10) / 10 };
+      });
+      check(`${mode}: the focus ring inside the chat stands out from the panel (3:1 or more)`, ring.style !== 'none' && ring.ratio >= 3, JSON.stringify(ring));
+      // A click on the panel's own blank space (beside the Ask button's row) keeps it open; the backdrop closes it.
+      await page.locator('#chat-q').focus();
+      await page.keyboard.type('Is the demo real?');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.querySelectorAll('#chat-log li').length === 3 && !document.querySelector('#chat-log [aria-busy]'), null, { timeout: 5000 }).catch(() => {});
+      const blank = await page.evaluate(() => { const r = document.getElementById('chat-again').getBoundingClientRect(); const p = document.getElementById('chat').getBoundingClientRect(); return { x: Math.round((r.right + p.right) / 2), y: Math.round(r.top + r.height / 2) }; });
+      await page.mouse.click(blank.x, blank.y);
+      await sleep(100);
+      check(`${mode}: a click on the panel's blank space keeps it open`, await page.evaluate(() => document.getElementById('chat').open), JSON.stringify(blank));
+      await page.mouse.click(8, 8);
+      await sleep(100);
+      check(`${mode}: a click on the backdrop closes it`, !(await page.evaluate(() => document.getElementById('chat').open)));
+      check(`${mode}: no page error in the chat (the Google tag aside)`, ownErrors(errors, errorsAt).length === 0, errors.join(' | '));
+      await ctx.close();
+    }
+
+    // 320 wide, reduced motion: the panel fits, nothing moves.
+    {
+      const { ctx, page } = await visit({ width: 320, height: 640, clock: false, chat: answers, still: true, touch: true });
+      await page.locator('#cookies-no').click();
+      await page.evaluate(() => window.scrollTo(0, document.querySelector('.hero').getBoundingClientRect().bottom + scrollY));
+      await waitAsk(page);
+      await page.locator('#ask').click();
+      await sleep(100);
+      const fit = await page.evaluate(() => { const r = document.getElementById('chat').getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: innerWidth, h: innerHeight, scroll: document.documentElement.scrollWidth, anim: getComputedStyle(document.getElementById('chat')).animationName }; });
+      check('320 wide: the open chat fits the screen, with no sideways scroll', fit.left >= 0 && fit.right <= fit.w && fit.top >= 0 && fit.bottom <= fit.h && fit.scroll <= fit.w, JSON.stringify(fit));
+      check('with reduced motion the chat opens with no animation', fit.anim === 'none', fit.anim);
+      await ctx.close();
+    }
+
+    // The pictures: the button, and a conversation, at 1440 and 390, light and dark.
+    if (CHAT_SHOTS) {
+      for (const [width, height] of [[1440, 900], [390, 844]]) {
+        for (const dark of [false, true]) {
+          const mode = dark ? 'dark' : 'light';
+          const { ctx, page } = await visit({ width, height, dark, clock: false, chat: answers, scale: 2, touch: width < 720 });
+          await waitAsk(page);
+          await page.screenshot({ path: `${CHAT_SHOTS}/button-${width}-${mode}-cookie-card.png` });
+          await page.locator('#cookies-no').click();
+          await page.evaluate(() => window.scrollTo(0, 1400));
+          await sleep(300);
+          await page.screenshot({ path: `${CHAT_SHOTS}/button-${width}-${mode}.png` });
+          await page.locator('#ask').click();
+          await page.locator('#chat-q').fill('Is the demo real?');
+          await page.keyboard.press('Enter');
+          await page.waitForFunction(() => document.querySelectorAll('#chat-log li').length === 3 && !document.querySelector('#chat-log [aria-busy]'), null, { timeout: 5000 }).catch(() => {});
+          await page.locator('#chat-q').fill('What does it cost?');
+          await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.target?.id === 'chat').map((a) => a.finished)));
+          await sleep(300);
+          await page.screenshot({ path: `${CHAT_SHOTS}/open-${width}-${mode}.png` });
+          await ctx.close();
+        }
+      }
+    }
   }
 } catch (err) {
   check(`the suite ran to its end (${err.message.split('\n')[0]})`, false);
