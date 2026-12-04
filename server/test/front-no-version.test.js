@@ -82,18 +82,29 @@ test('nothing under apps/front names a version, a commit, a release or its date,
 
 test('the website has no What changed page: /whats-new.html is the host’s own “not found”', () => {
   assert.equal(existsSync(join(FRONT, 'whats-new.html')), false);
-  // Two pages: the front page and base.win's privacy policy (Dec 3, 2026).
-  assert.deepEqual(files.filter((f) => f.endsWith('.html')).sort(), ['index.html', 'privacy.html'], 'the front page and the privacy policy');
+  // The front page, base.win's privacy policy (Dec 3, 2026) and the pages
+  // built from scripts/site-pages (front-pages.test.js), none of them a
+  // What changed page.
+  const pages = ['index.html', 'privacy.html', 'about/index.html', 'features/index.html',
+    'for/local-candidates/index.html', 'for/nomination-races/index.html', 'for/organizations/index.html',
+    'guides/door-knocking-script/index.html', 'guides/election-day-checklist/index.html', 'guides/index.html',
+    'guides/lawn-sign-program/index.html', 'pricing/index.html', 'start/index.html', 'start/status/index.html',
+    'terms/index.html', 'trust/index.html'];
+  assert.deepEqual(files.filter((f) => f.endsWith('.html')).sort(), pages.sort(), 'the front page, the privacy policy and the built pages');
 });
 
-test('the front page’s footer is its plain lines, and no script on the page reads the footer', () => {
+test('the front page’s footer is its links and its plain lines, and no script on the page reads the footer', () => {
   const page = readFileSync(join(FRONT, 'index.html'), 'utf8');
   const footer = /<footer\b[^>]*>([\s\S]*?)<\/footer>/.exec(page)?.[1] ?? '';
+  // The links to every page (Dec 4, 2026), then the lines.
+  const nav = /<nav class="cols" aria-label="All pages">[\s\S]*?<\/nav>/.exec(footer)?.[0] ?? '';
+  assert.ok(nav, 'the links to every page');
   // Each line's words, without the drawing beside the last one.
-  const lines = [...footer.matchAll(/<span\b[^>]*>([\s\S]*?)<\/span>/g)].map((m) => m[1].replace(/<svg\b[\s\S]*?<\/svg>/g, '').replace(/<[^>]*>/g, '').trim());
-  assert.deepEqual(lines, ['&copy; 2026 base.win', 'Already a client? Sign in at your own base.win address.', 'A portion of our profits is dedicated to advancing democracy and is donated to charitable organizations that pursue that mission.', 'Made and run from Vancouver, Canada']);
-  // One link, to the privacy policy, and no marker.
-  assert.deepEqual([...footer.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]), ['<a class="pv" href="/privacy.html">'], 'the footer’s one link is the privacy policy');
+  const lines = [...footer.replace(nav, '').matchAll(/<span\b[^>]*>([\s\S]*?)<\/span>/g)].map((m) => m[1].replace(/<svg\b[\s\S]*?<\/svg>/g, '').replace(/<[^>]*>/g, '').trim());
+  assert.deepEqual(lines, ['&copy; 2026 base.win', 'Already a client? Sign in at your own base.win address.', 'Made and run from Vancouver, Canada']);
+  // Only links to base.win's own pages, its email and the booking page; no marker.
+  for (const [a, href] of footer.matchAll(/<a\b[^>]*\bhref="([^"]*)"[^>]*>/g)) assert.match(href, /^\/[\w/.#-]*$|^mailto:go@base\.win$|^https:\/\/calendar\.app\.google\//, a);
+  assert.match(footer, /<a class="pv" href="\/privacy\.html">Privacy policy<\/a>/);
   assert.doesNotMatch(footer, /<!--/, 'no marker in the footer');
   for (const [, src] of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.doesNotMatch(src, /footer|location\.hostname/);
 });

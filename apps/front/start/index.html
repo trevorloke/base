@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start your campaign | base.win</title>
+<meta name="description" content="Start your campaign on base.win: your campaign app, your web address and your own walled database, set up for you.">
+<link rel="canonical" href="https://base.win/start/">
+<meta name="color-scheme" content="light dark"><meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffe680">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="base.win">
+<meta property="og:title" content="Start your campaign | base.win">
+<meta property="og:description" content="Start your campaign on base.win: your campaign app, your web address and your own walled database, set up for you.">
+<meta property="og:url" content="https://base.win/start/">
+<meta property="og:image" content="https://base.win/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/assets/site.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Home",
+     "item": "https://base.win/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Start your campaign",
+     "item": "https://base.win/start/"
+    }
+   ]
+  },
+  {
+   "@type": "WebPage",
+   "name": "Start your campaign | base.win",
+   "url": "https://base.win/start/",
+   "description": "Start your campaign on base.win: your campaign app, your web address and your own walled database, set up for you.",
+   "isPartOf": {
+    "@id": "https://base.win/#website"
+   },
+   "about": {
+    "@id": "https://base.win/#organization"
+   }
+  }
+ ]
+}
+</script>
+<script src="/assets/consent.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><div class="wrap">
+<a class="mark" href="/" aria-label="base.win home">base<i>.win</i></a>
+<nav aria-label="Main"><ul><li><a href="/features/">Features</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/trust/">Trust</a></li><li><a href="/guides/">Guides</a></li><li><a href="/about/">About</a></li></ul></nav>
+<a class="btn main small" href="/start/">Get started</a>
+</div></header>
+<main id="main">
+<div class="hero" style="--hue:var(--mint)"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><span aria-current="page">Start your campaign</span></li></ol></nav>
+<span class="kicker">Get started</span>
+<h1>Start your <span class="pill">campaign</span></h1>
+<p class="lead">Your campaign app, your web address and your own walled database, set up for you, with a sign-in link by email.</p>
+
+</div></div>
+<section class="band signup-band"><div class="narrow">
+<div class="soon" id="soon">
+  <h2>Sign-ups open soon</h2>
+  <p>Online sign-up isn't open yet. Click through the demo, or book a call and we'll set your campaign up with you.</p>
+  <div class="btns">
+    <a class="btn main" href="https://demo.base.win" target="_blank" rel="noopener noreferrer">Try the demo<span class="sr"> (opens in a new tab)</span><span aria-hidden="true">↗</span></a>
+    <a class="btn" data-book href="https://calendar.app.google/UmrChmWmgmzM3AAf9" target="_blank" rel="noopener noreferrer">Book a call<span class="sr"> (opens in a new tab)</span><span aria-hidden="true">↗</span></a>
+  </div>
+</div>
+<form id="signup" class="signup-form" novalidate hidden>
+  <p class="form-error" id="err-form" role="alert" hidden></p>
+
+  <fieldset>
+    <legend><span class="num">1</span> About you</legend>
+    <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required><p class="err" id="err-name"></p></div>
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required><p class="hint">Your sign-in link goes here.</p><p class="err" id="err-email"></p></div>
+    <div class="field"><label for="phone">Phone <span class="opt">optional</span></label><input id="phone" name="phone" type="tel" autocomplete="tel"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend><span class="num">2</span> Your campaign</legend>
+    <div class="field"><label for="org_type">What are you running?</label>
+      <select id="org_type" name="org_type" required>
+        <option value="">Choose one</option>
+        <option value="candidate">A candidate's campaign</option>
+        <option value="slate">A civic slate or party</option>
+        <option value="nomination">A nomination or leadership contest</option>
+        <option value="organization">A union, association, advocacy group or nonprofit</option>
+      </select><p class="err" id="err-org_type"></p></div>
+    <div class="field"><label for="org_name">Campaign or organization name</label><input id="org_name" name="org_name" placeholder="Jane Doe for Council" required><p class="err" id="err-org_name"></p></div>
+    <div class="field"><label for="office">Office or goal <span class="opt">optional</span></label><input id="office" name="office" placeholder="City council, Ward 3"></div>
+    <div class="row">
+      <div class="field"><label for="country">Country</label>
+        <select id="country" name="country" required>
+          <option value="">Choose one</option><option>Canada</option><option>United States</option><option>United Kingdom</option><option>Australia</option><option>New Zealand</option><option>Ireland</option><option>Other</option>
+        </select><p class="err" id="err-country"></p></div>
+      <div class="field"><label for="region">Province or state</label><input id="region" name="region"></div>
+      <div class="field"><label for="city">City or district</label><input id="city" name="city"></div>
+    </div>
+    <div class="field" id="date-field"><label for="election_date">Election or deadline date</label><input id="election_date" name="election_date" type="date"><p class="hint">We use it to schedule your shifts and get-out-the-vote plan back from the day.</p><p class="err" id="err-election_date"></p></div>
+  </fieldset>
+
+  <fieldset>
+    <legend><span class="num">3</span> Your web address</legend>
+    <div class="field"><label for="slug">Your campaign's address</label>
+      <div class="slug"><input id="slug" name="slug" autocapitalize="off" spellcheck="false" required aria-describedby="slug-status"><span>.base.win</span></div>
+      <p class="hint" id="slug-status" aria-live="polite">Lowercase letters, numbers and hyphens.</p><p class="err" id="err-slug"></p></div>
+  </fieldset>
+
+  <fieldset>
+    <legend><span class="num">4</span> Your plan</legend>
+    <div class="plans-pick" role="radiogroup" aria-label="Plan">
+      <label><input type="radio" name="plan" value="free" checked><span><b>Free</b> $0/mo</span></label>
+      <label><input type="radio" name="plan" value="starter"><span><b>Starter</b> $19/mo</span></label>
+      <label><input type="radio" name="plan" value="season_small"><span><b>Season pass</b> under 10,000 voters, $149</span></label>
+      <label><input type="radio" name="plan" value="season_medium"><span><b>Season pass</b> 10,000 to 100,000 voters, $349</span></label>
+      <label><input type="radio" name="plan" value="season_large"><span><b>Season pass</b> over 100,000 voters, $799</span></label>
+      <label><input type="radio" name="plan" value="season_monthly"><span><b>Season pass</b> monthly, $49/mo</span></label>
+      <label><input type="radio" name="plan" value="team"><span><b>Team</b> $199/mo</span></label>
+      <label><input type="radio" name="plan" value="organization"><span><b>Organization</b> from $299/mo, billed annually. We'll confirm your price.</span></label>
+    </div>
+    <p class="hint"><a href="/pricing/" target="_blank">Compare plans</a>. You can change plans later.</p>
+    <p class="err" id="err-plan"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend><span class="num">5</span> Agreement and payment</legend>
+    <label class="check"><input type="checkbox" id="agree" name="agree"><span>I have read and accept the <a href="/terms/" target="_blank">base.win User Agreement</a>, including its Data Processing Terms, and I'm authorized to accept it for this campaign or organization.</span></label>
+    <p class="err" id="err-agree"></p>
+    <div class="cf-turnstile" id="turnstile"></div>
+    <div class="field hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+    <p class="small-print">Today you pay a one-time $19 setup fee. If your plan is billed now, its price is shown on the payment page before you pay. Donation fees: 2.99% on the Free plan, 0.99% on paid plans, plus your payment processor's fees. <a href="/pricing/#fees" target="_blank">All fees</a>. Prices in USD.</p>
+    <button class="btn main" type="submit" id="submit">Continue to payment</button>
+    <p class="hint">Payments are handled securely by Stripe. After you pay, you'll watch your campaign being set up; it usually takes 5 to 15 minutes.</p>
+  </fieldset>
+</form>
+</div></section>
+
+
+</main>
+<footer class="foot"><div class="wrap">
+<nav class="cols" aria-label="All pages"><div><h2>Product</h2><ul><li><a href="/features/">Features</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/start/">Start your campaign</a></li></ul></div><div><h2>Who it&#x27;s for</h2><ul><li><a href="/for/local-candidates/">Local candidates and slates</a></li><li><a href="/for/nomination-races/">Nomination and leadership races</a></li><li><a href="/for/organizations/">Organizations</a></li></ul></div><div><h2>Guides</h2><ul><li><a href="/guides/">All guides</a></li><li><a href="/guides/door-knocking-script/">Door-knocking script</a></li><li><a href="/guides/lawn-sign-program/">Lawn sign program</a></li><li><a href="/guides/election-day-checklist/">Election day checklist</a></li></ul></div><div><h2>Company</h2><ul><li><a href="/trust/">Trust and security</a></li><li><a href="/about/">About</a></li><li><a href="/privacy.html">Privacy policy</a></li><li><a href="mailto:go@base.win">go@base.win</a></li><li><button type="button" class="linkish" id="cookie-choice">Cookie choice</button></li></ul></div></nav>
+<div class="small"><p>© 2026 base.win · Made and run from Vancouver, Canada.</p>
+<p>A portion of our profits is dedicated to advancing democracy and is donated to charitable organizations that pursue that mission.</p>
+<p>Already a client? Sign in at your own base.win address.</p></div>
+</div></footer>
+<div class="cookies" id="cookies" role="region" aria-label="Cookie choice" hidden>
+  <p>May we use Google's cookies? They show us how people use base.win and which of our ads bring them here.</p>
+  <div class="acts">
+    <button type="button" class="btn small" id="cookies-yes">Accept</button>
+    <button type="button" class="btn small" id="cookies-no">No thanks</button>
+  </div>
+</div>
+<script>
+(() => {
+  const f = document.getElementById("signup");
+  const $ = (id) => document.getElementById(id);
+
+  // The form shows only once the sign-up service says it is open and gives
+  // its Turnstile site key. No answer, or not open: "Sign-ups open soon"
+  // stays, and Turnstile is never loaded.
+  (async () => {
+    let c = null;
+    try {
+      const ctl = new AbortController();
+      setTimeout(() => ctl.abort(), 6000);
+      const r = await fetch("/api/config", { signal: ctl.signal, headers: { accept: "application/json" } });
+      if (r.ok) c = await r.json();
+    } catch { /* not deployed, or offline */ }
+    const key = c && c.open === true && typeof c.turnstile_site_key === "string" ? c.turnstile_site_key.trim() : "";
+    if (!key) return;
+    $("turnstile").dataset.sitekey = key;
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+    s.async = true; s.defer = true;
+    document.head.appendChild(s);
+    $("soon").hidden = true;
+    f.hidden = false;
+  })();
+  const slug = $("slug"), status = $("slug-status");
+  let touched = false, timer = null, lastChecked = "";
+
+  if (new URLSearchParams(location.search).has("cancelled")) {
+    $("err-form").textContent = "Payment was cancelled. Your details are below if you'd like to try again.";
+    $("err-form").hidden = false;
+  }
+
+  const toSlug = (s) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+
+  $("org_name").addEventListener("input", (e) => { if (!touched) { slug.value = toSlug(e.target.value); check(); } });
+  slug.addEventListener("input", () => { touched = true; slug.value = slug.value.toLowerCase().replace(/[^a-z0-9-]/g, ""); check(); });
+  $("org_type").addEventListener("change", (e) => { $("date-field").hidden = e.target.value === "organization"; if (e.target.value === "organization") document.querySelector('input[value="organization"]').checked = true; });
+
+  function check() {
+    clearTimeout(timer);
+    const v = slug.value;
+    if (!v) { status.textContent = "Lowercase letters, numbers and hyphens."; status.className = "hint"; return; }
+    status.textContent = "Checking…"; status.className = "hint";
+    timer = setTimeout(async () => {
+      lastChecked = v;
+      try {
+        const r = await (await fetch("/api/check-name?slug=" + encodeURIComponent(v))).json();
+        if (slug.value !== v) return;
+        status.textContent = r.free ? v + ".base.win is available" : r.reason;
+        status.className = r.free ? "hint ok" : "hint bad";
+      } catch { status.textContent = ""; }
+    }, 350);
+  }
+
+  function showErrors(errors) {
+    document.querySelectorAll(".err").forEach((p) => (p.textContent = ""));
+    $("err-form").hidden = true;
+    let first = null;
+    for (const [k, msg] of Object.entries(errors || {})) {
+      const el = $("err-" + k);
+      if (el) { el.textContent = msg; if (k === "form") el.hidden = false; first = first || el; }
+    }
+    if (first) first.closest(".field, fieldset, .form-error").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("submit");
+    const data = Object.fromEntries(new FormData(f).entries());
+    data.agree = $("agree").checked;
+    data.turnstile = (document.querySelector('[name="cf-turnstile-response"]') || {}).value || "";
+    btn.disabled = true; btn.textContent = "One moment…";
+    try {
+      const res = await fetch("/api/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
+      const r = await res.json();
+      if (r.ok && r.checkout_url) { location.href = r.checkout_url; return; }
+      showErrors(r.errors || { form: "Something went wrong. Please try again." });
+      if (window.turnstile) window.turnstile.reset();
+    } catch {
+      showErrors({ form: "We couldn't reach base.win. Check your connection and try again." });
+    }
+    btn.disabled = false; btn.textContent = "Continue to payment";
+  });
+})();
+</script>
+
+</body>
+</html>

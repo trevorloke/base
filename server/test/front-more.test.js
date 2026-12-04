@@ -27,6 +27,10 @@
 // website"), the big <campaign>.base.win address is labelled Team sign-in,
 // the tile's address and badge are drawn large enough to read, and the
 // checkmarks are named At a glance (some are promises, not checkable facts).
+// The website's fourth round (Dec 4, 2026): "Who it's for" leads with the
+// three groups base.win serves first, each linked to its own page, and
+// businesses and sales teams are gone; the checkmarks say only what is true
+// today (front-v4.test.js has the rest of that round).
 // In a browser (e2e-front.mjs): no sideways scroll at any width, the new
 // words readable in light and dark, and nothing moving with reduced motion.
 import { test } from 'node:test';
@@ -76,40 +80,33 @@ test('the very bottom of the page: made and run from Vancouver, Canada, with a r
   assert.ok(page.lastIndexOf('Vancouver') > page.lastIndexOf('Already a client'), 'after the other lines');
 });
 
-test('who it is for: six kinds of campaign, in order, each with one plain line and a drawing', () => {
+test('who it is for: the three groups served first, each linked to its page, with one plain line and a drawing', () => {
   const section = /<section\b[^>]*id="who"[^>]*>([\s\S]*?)<\/section>/.exec(page)?.[1] ?? '';
   const cards = [...section.matchAll(/<li class="who">([\s\S]*?)<\/li>/g)].map((m) => m[1]);
-  const heads = cards.map((c) => text(/<h3>([\s\S]*?)<\/h3>/.exec(c)?.[1] ?? ''));
+  const heads = cards.map((c) => /<h3><a href="([^"]+)">([^<]*)<\/a><\/h3>/.exec(c)?.slice(1));
   assert.deepEqual(heads, [
-    'Election candidates and political parties',
-    'Nomination and leadership races',
-    'Unions and residents\' associations',
-    'Nonprofits and advocacy campaigns',
-    'Universities and fundraising campaigns',
-    'Businesses and sales teams',
+    ['/for/local-candidates/', 'Local candidates and slates'],
+    ['/for/nomination-races/', 'Nomination and leadership races'],
+    ['/for/organizations/', 'Organizations'],
   ]);
   // Each line says only what base.win does today; a new claim is a change made on purpose here.
   assert.deepEqual(cards.map((c) => text(/<p>([\s\S]*?)<\/p>/.exec(c)?.[1] ?? '')), [
     'Your list, doors, calls, volunteers and donations in one place, from the first week to election day.',
     'Sign up members and knock on doors against a deadline.',
-    'Keep your people organized all year, not only at election time.',
-    'Sign up supporters, fill your volunteer shifts and phone or text your list.',
-    'Take donations through your own payment processor account and fill your events with volunteers.',
-    'One list of the people you work with, and the calls, texts, emails and follow-ups to reach them.',
+    'Unions, residents\' associations, advocacy groups and nonprofits: keep your people organized all year, not only at election time.',
   ]);
   for (const c of cards) assert.match(c, /^<svg class="ico"[^>]*aria-hidden="true"/, 'a drawing first, kept from screen readers');
-  // Only what base.win does: the money goes through the campaign's own payment processor account.
-  assert.match(cards[4], /your own payment processor account/);
-  assert.doesNotMatch(section, /advocacy groups/, 'advocacy is its own card now');
-  // For a business, only what base.win does for any team: no CRM, pipeline or deals.
-  assert.doesNotMatch(cards[5], /\bCRM\b|pipeline|\bdeals?\b|integrat/i);
+  // Businesses and sales teams are not a 2027 market (the owner, Dec 4, 2026).
+  assert.doesNotMatch(section, /Businesses|sales teams|\bCRM\b|pipeline/i);
   assert.doesNotMatch(section, /First-time candidates/);
 });
 
-test('six cards sit three by three on a wide screen, two by two in the middle, one by one on a phone', () => {
+test('the cards sit three by three on a wide screen, two by two in the middle, one by one on a phone', () => {
   assert.match(page, /@media \(min-width:1040px\)\{\.cards\{grid-template-columns:repeat\(3,1fr\)\}\}/);
   assert.match(page, /@media \(min-width:640px\)\{\.cards\{grid-template-columns:repeat\(2,1fr\)\}\}/);
   assert.doesNotMatch(page, /\.who[^{]*\{[^}]*grid-column/, 'no card spans more than its own column');
+  // But three cards in two columns leave the third alone: it takes the row.
+  assert.match(page, /@media \(min-width:640px\) and \(max-width:1039px\)\{\.cards>:last-child:nth-child\(odd\)\{grid-column:1\/-1\}\}/);
 });
 
 test('Website, not Your website: on the tape and on its tile', () => {
@@ -142,6 +139,15 @@ test('the tape: the old words and email, texts, social and training, and it is s
   assert.match(free, /\.tape p\{animation:slide/);
   assert.equal(css.match(/\.tape p\{animation/g).length, 1, 'nowhere else');
   assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{[^@]*\*,\*::before,\*::after\{animation:none!important/);
+  // Twice the speed (Dec 4, 2026): six copies of the words, so the band is
+  // twice as long and the same -42% of it is twice the distance over the same
+  // scroll. (The owner's -84% with six copies would be four times the speed,
+  // and leaves a gap at the right on a 2560 px screen: e2e-front.mjs checks.)
+  assert.match(css, /@keyframes slide\{to\{transform:translateX\(-42%\)\}\}/);
+  const copies = tape.split('People<i></i>').length - 1;
+  assert.equal(copies, 6, `${copies} copies of the words`);
+  const one = /<p>([\s\S]*?)<\/p>/.exec(tape)[1];
+  assert.equal(one, one.slice(0, one.length / 6).repeat(6), 'six copies, each the same');
 });
 
 test('under the tape: at least six checkmarks, each a short line the page backs up', () => {
@@ -149,16 +155,19 @@ test('under the tape: at least six checkmarks, each a short line the page backs 
   assert.ok(chips.length >= 6, `${chips.length} checkmarks`);
   for (const c of chips) {
     assert.match(c, /^<svg viewBox="0 0 30 30" aria-hidden="true"[^>]*><circle[^>]*\/><path d="M9 15\.5l4 4 8-9" fill="none"\/><\/svg>/, 'a checkmark first');
-    assert.ok(text(c).split(' ').length <= 10, text(c));
+    // Short: the owner's own line for setup (Dec 4, 2026) is the longest.
+    assert.ok(text(c).split(' ').length <= 16, text(c));
   }
+  // Doors saved if signal drops: e2e-offline.mjs proves it (front-v4.test.js);
+  // donations to the campaign's own account wait for online giving.
   assert.deepEqual(chips.map(text), [
     'Runs in a browser, on a computer or a phone',
-    'Works offline at the door',
+    'Doors you log are saved if signal drops',
     "Each campaign's data in its own private database",
-    'Donations go to your own payment processor account',
+    'Donations go to your own payment processor account, from early 2027',
     'A website on your own domain',
     'Up and running within hours, not weeks',
-    'A dedicated account manager',
+    'Set up in an afternoon, or let us do it for you with a launch package',
     'Built by campaigners for campaigners',
   ]);
 });
@@ -167,7 +176,7 @@ test('the owner’s questions, in his words: getting started after the price, cu
   const qs = [...page.matchAll(/<details><summary>([^<]*)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map((m) => [m[1], text(m[2])]);
   const at = qs.findIndex(([q]) => q === 'What does it cost?');
   assert.deepEqual(qs.slice(at + 1, at + 2), [
-    ['How long does it take to get started?', 'Up and running within hours, not weeks, with the support of a dedicated account manager.'],
+    ['How long does it take to get started?', 'Set up in an afternoon, or let us do it for you with a launch package.'],
   ]);
   const tail = qs.slice(-2);
   assert.deepEqual(tail, [
@@ -267,6 +276,11 @@ test('the checkmarks are named for what they are: some are promises, not facts a
 // (hq, Dec 4, 2026): the card, its wording, its timing, the cookie choice
 // and the chat’s button stepping aside for it come to about 7.2 KB, and the
 // page was then about 103.3 KB (105,825 bytes).
-test('the page stays light: the whole of it under 104 KB', () => {
-  assert.ok(Buffer.byteLength(page) < 104 * 1024, `${Buffer.byteLength(page)} bytes`);
+// Raised to 112 KB (an 8 KB raise) for the website's fourth round (Dec 4,
+// 2026): the icons, share image and structured data in the head (about
+// 2.4 KB), the links to every page in the bar and footer, a More link on each
+// tile, the plans strip and the demo's manager/volunteer toggle; the page was
+// then about 110.0 KB (112,596 bytes).
+test('the page stays light: the whole of it under 112 KB', () => {
+  assert.ok(Buffer.byteLength(page) < 112 * 1024, `${Buffer.byteLength(page)} bytes`);
 });

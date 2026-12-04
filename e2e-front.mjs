@@ -16,8 +16,10 @@
 //      page in a new tab that cannot reach back; the address is a mail link;
 //      the price only in the owner's words in its answer, and no line about
 //      which build this is.
-//   3. Wide screens load the demo in the frame. Phones and touch screens
-//      do not load it at all: one "Try the demo" button opens it instead.
+//   3. Wide screens load the demo in the frame: its door, then the manager's
+//      dashboard (/admin), and "See what volunteers see" swaps to the field
+//      app (/) and back. Phones and touch screens do not load it at all: one
+//      "Try the demo" button opens it instead.
 //   4. The invitation to book a call, over the demo. The page cannot see
 //      inside the frame, so it goes by the demo's own click count (from the
 //      demo's address only) and by how long the pointer rests over the
@@ -28,11 +30,12 @@
 //      nothing moves. With the demo out of sight it waits until it is back;
 //      clicks from any window but its own frame are not counted.
 //   5. The tape of words moves only as the page scrolls, and not at all
-//      with reduced motion.
+//      with reduced motion; at 2560 wide, scrolled to the very bottom, it
+//      still has words to the right edge (twice the speed, six copies).
 //   6. A ring round the demo when the keyboard is in it, and in dark mode
 //      the cards on the colour blocks keep their ink shadow.
-//   7. What the owner added: the campaign manager's words, the six kinds
-//      of campaign, made and run from Vancouver with its maple leaf, the
+//   7. What the owner added: the campaign manager's words, the three groups
+//      base.win serves first, made and run from Vancouver with its maple leaf, the
 //      Website tile on its own domain, the Events tile and the integrations
 //      tile last, side by side on a wide screen,
 //      Events on the tape, six or more checkmarks, the three
@@ -90,6 +93,10 @@ const PORT = Number(process.env.PORT) || 5720;
 const SHOTS = process.env.SHOTS || '';
 const AT = `http://127.0.0.1:${PORT}/`;
 const DEMO = 'https://demo.base.win/api/auth/demo';
+// Where the frame goes once the door has signed the visitor in: the
+// manager's dashboard, and the volunteers' app for the toggle.
+const DEMO_DESK = 'https://demo.base.win/admin';
+const DEMO_FIELD = 'https://demo.base.win/';
 const BOOKING = 'https://calendar.app.google/UmrChmWmgmzM3AAf9';
 const HQ_FORM = 'https://hq.base.win/site/api/forms/newsletter';
 // Google's tag, exactly as the page's script asks for it.
@@ -188,7 +195,7 @@ const visit = async ({ width = 1440, height = 900, dark = false, still = false, 
       const [status, json] = hq === 'ok' ? [200, { ok: true, ref_code: 'abcd2345' }] : [hq, { error: hq === 429 ? 'Too many tries from here — wait a minute and try again' : 'Enter a valid email', field: 'email' }];
       return route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': AT.replace(/\/$/, ''), vary: 'Origin' }, body: JSON.stringify(json) });
     }
-    if (url === DEMO) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: STAND_IN });
+    if (url === DEMO || url === DEMO_DESK || url === DEMO_FIELD) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: STAND_IN });
     if (url === BOOKING) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>booking stand-in</title><p>Booking</p>' });
     return route.abort();
   });
@@ -207,6 +214,9 @@ const visit = async ({ width = 1440, height = 900, dark = false, still = false, 
   page.on('console', (m) => { if (m.type() === 'error' && !(m.location()?.url || '').startsWith(CHAT)) { errors.push(m.text()); errorsAt.push(m.location()?.url || ''); } });
   if (clock) await page.clock.install();
   await page.goto(signup ? `${AT}?signup=on` : AT, { waitUntil: 'load' });
+  // Where the frame is shown, it opens the door and then goes to the
+  // manager's dashboard: each step below starts once it is there.
+  if (!touch && width >= 720) for (let k = 0; k < 100 && !page.frames().some((f) => f.url() === DEMO_DESK); k += 1) await sleep(50);
   return { ctx, page, asked, chatAsked, errors, errorsAt, sent, tag, scripts };
 };
 // The clock wound forward. First a real moment, so that what was just done
@@ -310,6 +320,8 @@ const newWordsContrast = (page) => page.evaluate(() => {
   return { ...low, count: words.length };
 });
 // How the six cards sit: the number of cards on each row, top to bottom.
+// Who it's for, as drawn: the cards in each row, and whether the last one
+// reaches the right edge.
 const cardRows = (page) => page.evaluate(() => {
   const rows = new Map();
   for (const el of document.querySelectorAll('.cards > li')) { const t = Math.round(el.getBoundingClientRect().top); rows.set(t, (rows.get(t) ?? 0) + 1); }
@@ -372,8 +384,8 @@ try {
         const contrast = await newWordsContrast(page);
         check(`${where}: the new words, and the headings over the drawings, pass AA contrast`, contrast.count >= 15 && contrast.ratio >= 4.5, JSON.stringify(contrast));
         const cards = await cardRows(page);
-        const want = width >= 1040 ? '3,3' : width >= 640 ? '2,2,2' : '1,1,1,1,1,1';
-        check(`${where}: the six kinds of campaign sit ${want}, the last row reaching the edge`, cards.rows.join() === want && cards.flush, JSON.stringify(cards));
+        const want = width >= 1040 ? '3' : width >= 640 ? '2,1' : '1,1,1';
+        check(`${where}: the three groups sit ${want}, the last row reaching the edge`, cards.rows.join() === want && cards.flush, JSON.stringify(cards));
         const why = await whyLayout(page);
         check(`${where}: Why base.win's cards fill every row, none left alone beside an empty half`, why.rowsFull, JSON.stringify(why));
         check(`${where}: the large drawing's words are 12 px or more as drawn, and it is no taller than 720 px`, why.smallest >= 12 && why.tall <= 720, JSON.stringify(why));
@@ -384,7 +396,7 @@ try {
             const l = (el) => { const [r, g, b] = getComputedStyle(el).backgroundColor.match(/\d+/g).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
             return [l(document.querySelector('.bar .btn')), l(document.querySelector('.bar'))];
           });
-          check(`${where}: the bar's Book a call stands out from the bar`, lum[0] - lum[1] > 0.5, lum.join(' on '));
+          check(`${where}: the bar's Start your campaign stands out from the bar`, lum[0] - lum[1] > 0.5, lum.join(' on '));
         }
         check(`${where}: no page error`, errors.length === 0, errors.join(' | '));
         if (SHOTS && !still) {
@@ -410,25 +422,48 @@ try {
     check('one h1: Campaigns win here', says.h1.length === 1 && says.h1[0] === 'Campaigns win here', says.h1.join(' | '));
     check('every Book a call is the booking page, in a new tab that cannot reach back', says.book.length >= 4 && says.book.every((b) => b === `${BOOKING} _blank noopener noreferrer`), says.book.join(' | '));
     check('the address is a mail link, shown as itself', says.mail.length >= 2 && says.mail.every((m) => m === 'mailto:go@base.win go@base.win'), says.mail.join(' | '));
-    const PRICE = 'Pricing starts at $19/mo, plus a small transaction fee of 0.99% on all donations processed through the platform. All pricing is in USD.';
+    const PRICE = 'Plans start at $0 a month. See all plans, with setup and donation fees in the small print.';
     const cost = await page.evaluate(() => [...document.querySelectorAll('details')].find((d) => /cost/i.test(d.querySelector('summary').textContent)).querySelector('p').textContent);
-    // The price's one other place: its card under Why base.win, the same $19/mo and 0.99%.
-    const WHY_PRICE = 'Every dollar you raise should go to the race, not to software. Pricing starts at $19/mo, plus 0.99% on donations processed through the platform.';
-    const whyPrice = await page.evaluate(() => [...document.querySelectorAll('#why .why li')].filter((li) => /\$19/.test(li.textContent)).map((li) => [[...li.querySelector('.num').childNodes].filter((n) => !n.classList?.contains('sr')).map((n) => n.textContent).join(''), li.querySelector('p').textContent]));
-    check('the price\'s card under Why base.win: $19/mo, and the answer\'s words', JSON.stringify(whyPrice) === JSON.stringify([['$19/mo', WHY_PRICE]]), JSON.stringify(whyPrice));
-    const rest = says.text.replace(PRICE, ' ').replace(WHY_PRICE, ' ').replace(/\$19\/mo\s+(?:a month\s+)?to start/, ' '); // the card's heading, said "a month" to screen readers
-    check('the price is the owner\'s words in its answer, and no other price on the page', cost === PRICE && !/[$€£¥]\s?\d|\bpric|\bfree\b|per month|\bfees?\b|\d\s?%|tell you on the call/i.test(rest), cost);
+    // The price's other places: its card under Why base.win, in the answer's words, and the plans strip.
+    const WHY_PRICE = `Every dollar you raise should go to the race, not to software. ${PRICE}`;
+    const whyPrice = await page.evaluate(() => [...document.querySelectorAll('#why .why li')].filter((li) => /\$\d/.test(li.textContent)).map((li) => [[...li.querySelector('.num').childNodes].filter((n) => !n.classList?.contains('sr')).map((n) => n.textContent).join(''), li.querySelector('p').textContent]));
+    check('the price\'s card under Why base.win: $0/mo, and the answer\'s words', JSON.stringify(whyPrice) === JSON.stringify([['$0/mo', WHY_PRICE]]), JSON.stringify(whyPrice));
+    const plans = await page.evaluate(() => {
+      const strip = document.querySelector('section[aria-label="Plans"]');
+      return { cards: [...strip.querySelectorAll('li:not(.all)')].map((li) => li.innerText.replace(/\s+/g, ' ').trim()), all: strip.querySelector('.all a')?.getAttribute('href'), fees: [strip.querySelector('.fees a')?.getAttribute('href'), strip.querySelector('.fees a')?.textContent], before: !!(strip.compareDocumentPosition(document.getElementById('questions')) & Node.DOCUMENT_POSITION_FOLLOWING) };
+    });
+    check('the plans strip above the questions: Free $0/mo, Starter $19/mo, See all plans, and the fees in small print', JSON.stringify(plans) === JSON.stringify({ cards: ['Free $0/mo a month Any candidate starting out.', 'Starter $19/mo a month Campaigns that want the basics, with lower fees.'], all: '/pricing/', fees: ['/pricing/#fees', 'Setup and donation fees apply'], before: true }), JSON.stringify(plans));
+    // Everywhere else, no price: the page's words without the answer, the card, the strip and the links named Pricing.
+    const rest = await page.evaluate(() => {
+      const copy = document.body.cloneNode(true);
+      copy.querySelector('section[aria-label="Plans"]')?.remove();
+      for (const el of copy.querySelectorAll('a[href="/pricing/"], script')) el.remove();
+      for (const d of copy.querySelectorAll('details')) if (/cost/i.test(d.querySelector('summary').textContent) || /\$\d/.test(d.querySelector('summary').textContent)) d.remove();
+      return copy.textContent.replace(/\s+/g, ' ');
+    });
+    check('the price is the owner\'s words in its answer, and no other price on the page', cost === PRICE && !/[$€£¥]\s?\d|\bpric|\bfree\b|per month|\bfees?\b|\d\s?%|0\.99|tell you on the call/i.test(rest), `${cost} || ${(rest.match(/.{0,40}(?:[$€£¥]\s?\d|\bpric|\bfree\b|\bfees?\b|\d\s?%).{0,40}/i) || [''])[0]}`);
     check('no line about which build this is, and no date', !/(?<!white-label )version|what changed|updated|(?<!press )release|\bbuild \d|\b20\d\d-\d\d/i.test(says.text));
     check('no style sheet, and no script from anywhere else but Google’s tag at its one address, added by the page’s script', JSON.stringify(says.scripts) === JSON.stringify([GTAG]) && says.sheets === 0, JSON.stringify(says));
     check('the only outside script asked for is Google’s tag, once', JSON.stringify(scripts) === JSON.stringify([GTAG]), scripts.join(' | '));
     check('the tag stand-in ran (the tag was answered, not refused)', (await page.evaluate(() => window.__gtag)) === 1);
     // The frame at work.
     await page.frameLocator('#demo-frame').locator('#b').waitFor();
-    check('a wide screen loads the demo in the frame, and asks for nothing else', asked.length === 1 && asked[0] === DEMO, asked.join(' | '));
+    check('a wide screen loads the demo in the frame: its door, then the manager’s dashboard, and asks for nothing else', asked.join() === [DEMO, DEMO_DESK].join(), asked.join(' | '));
+    // See what volunteers see, and back.
+    const frameAt = async (want) => { for (let k = 0; k < 100 && !page.frames().some((f) => f.url() === want); k += 1) await sleep(50); return page.frames().some((f) => f.url() === want); };
+    await page.locator('#demo-view').click();
+    const field = [await frameAt(DEMO_FIELD), await page.locator('#demo-view').innerText()];
+    await page.locator('#demo-view').click();
+    const desk = [await frameAt(DEMO_DESK), await page.locator('#demo-view').innerText()];
+    check('See what volunteers see shows the field app, and the toggle goes back to the manager’s dashboard', JSON.stringify([field, desk]) === JSON.stringify([[true, 'See the manager’s dashboard'], [true, 'See what volunteers see']]), JSON.stringify([field, desk, asked]));
+    // Start your campaign: the main button, in the bar and the first block, to /start/.
+    const start = await page.evaluate(() => [...document.querySelectorAll('.bar .btn.main, .hero .pitch .btn.main, .final .btn.main')].map((a) => `${a.getAttribute('href')} ${a.textContent.trim()}`));
+    check('Start your campaign is the main button in the bar, the first block and the last', JSON.stringify(start) === JSON.stringify(Array(3).fill('/start/ Start your campaign')), JSON.stringify(start));
     const frame = await page.evaluate(() => { const r = document.getElementById('demo-frame').getBoundingClientRect(); return { h: r.height, title: document.getElementById('demo-frame').title }; });
     check('the frame has a title and a height kept for it', frame.title.length > 10 && frame.h >= 480, JSON.stringify(frame));
     // Book a call: a new tab, with no way back to this page.
-    const [tab] = await Promise.all([ctx.waitForEvent('page'), page.locator('.hero .pitch a[data-book]').click()]);
+    await page.locator('#questions a[data-book]').scrollIntoViewIfNeeded();
+    const [tab] = await Promise.all([ctx.waitForEvent('page'), page.locator('#questions a[data-book]').click()]);
     await tab.waitForLoadState();
     check('Book a call opens the booking page in a new tab', tab.url() === BOOKING && (await tab.evaluate(() => window.opener === null)), tab.url());
     await tab.close();
@@ -468,7 +503,7 @@ try {
     await seconds(page, 300);
     check(`${what}: the frame is not shown and the demo is not loaded`, !says.frame && asked.length === 0, asked.join(' | '));
     check(`${what}: the only outside script is Google’s tag`, JSON.stringify(scripts) === JSON.stringify([GTAG]), scripts.join(' | '));
-    check(`${what}: one Try the demo in the first block, and it opens the demo`, says.tryInHero.length === 1 && says.tryInHero[0] === DEMO && says.bookInHero === 1, JSON.stringify(says));
+    check(`${what}: one Try the demo in the first block, and it opens the demo; Book a call is further down`, says.tryInHero.length === 1 && says.tryInHero[0] === DEMO && says.bookInHero === 0, JSON.stringify(says));
     check(`${what}: every Try the demo opens the demo itself`, says.tryAll.length >= 3 && says.tryAll.every((h) => h === DEMO), says.tryAll.join(' | '));
     check(`${what}: every button is 44 px tall or more`, says.small.length === 0, says.small.join(' | '));
     check(`${what}: no invitation, however long the visit`, !(await offerShown(page)));
@@ -695,8 +730,9 @@ try {
     // Book a call pressed first: never asked.
     const { ctx, page } = await visit();
     await page.frameLocator('#demo-frame').locator('#b').waitFor();
-    const [tab] = await Promise.all([ctx.waitForEvent('page'), page.locator('.bar a[data-book]').click()]);
+    const [tab] = await Promise.all([ctx.waitForEvent('page'), page.locator('footer a[data-book]').click()]);
     await tab.close();
+    await page.evaluate(() => window.scrollTo(0, 0));
     await clickInDemo(page, 5);
     await seconds(page, 400);
     check('someone who already pressed Book a call is never asked', !(await offerShown(page)));
@@ -730,7 +766,7 @@ try {
       made: document.querySelector('footer .made')?.innerText.trim(),
     }));
     check(`${mode}: the campaign manager's words, said by a municipal campaign manager, and no other quote`, says.quote === 'base.win helped us to more than triple our support in just weeks' && says.by === 'Municipal campaign manager' && says.quotes === 1, JSON.stringify(says));
-    check(`${mode}: six kinds of campaign, election candidates and political parties first, businesses and sales teams last`, says.who.length === 6 && says.who[0] === 'Election candidates and political parties' && says.who[3] === 'Nonprofits and advocacy campaigns' && says.who[4] === 'Universities and fundraising campaigns' && says.who[5] === 'Businesses and sales teams', says.who.join(' | '));
+    check(`${mode}: who it's for: local candidates and slates, nomination and leadership races, organizations`, says.who.join(' | ') === 'Local candidates and slates | Nomination and leadership races | Organizations', says.who.join(' | '));
     check(`${mode}: the Website tile shows a site on its own domain, built on base.win`, says.site === 'Website' && says.siteArt.join() === 'yourcampaign.org,Built on base.win', JSON.stringify([says.site, says.siteArt]));
     check(`${mode}: the tape says Website, Email, Texts, Social and Training, and never Your website`, ['Website', 'Email', 'Texts', 'Social', 'Training'].every((w) => says.tape.includes(w)) && !/your website/i.test(says.tape), says.tape.slice(0, 120));
     // The address and badge on the Website tile, as drawn on screen, at every width.
@@ -1138,6 +1174,15 @@ try {
     await sleep(300);
     check('with reduced motion the tape never moves', a === 0 && (await tapeAt(quiet.page)) === 0);
     await quiet.ctx.close();
+    // Twice the speed: at 2560 wide, scrolled to the very bottom, the words still reach the right edge.
+    const wide = await visit({ width: 2560, height: 1440, clock: false });
+    if (await wide.page.evaluate(() => CSS.supports('animation-timeline: scroll()'))) {
+      await wide.page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await sleep(400);
+      const end = await wide.page.evaluate(() => ({ right: document.querySelector('.tape p').getBoundingClientRect().right, screen: window.innerWidth, bottom: Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight }));
+      check('at 2560 wide, scrolled to the very bottom, the tape has words to the right edge', end.bottom && end.right >= end.screen, JSON.stringify(end));
+    }
+    await wide.ctx.close();
   }
   // ── 8. The chat ──
   {

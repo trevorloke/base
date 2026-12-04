@@ -1,0 +1,243 @@
+// base.win's pages beyond the front page (apps/front/<page>/index.html, all
+// built by scripts/site-pages/build.py from content.py), with the icons,
+// the share image, robots.txt and sitemap.xml beside them:
+//   · each page links /assets/site.css and has a title, a description, a
+//     canonical address and JSON-LD;
+//   · each has the front page's Google Analytics and cookie choice
+//     (assets/consent.js, the front page's own script, with the same ids
+//     and the same key in the browser, so an answer holds on every page):
+//     Analytics counts with every Google cookie off, and the cookies and the
+//     Ads tag come only after a yes;
+//   · the User Agreement (a draft awaiting legal review), the sign-up page
+//     and its progress page are noindex, left out of the sitemap, and the
+//     agreement is in no page's header or footer;
+//   · the sitemap is the homepage, the indexable pages and /privacy.html,
+//     and robots.txt points at it;
+//   · /start/ shows "Sign-ups open soon" (Try the demo, Book a call) and no
+//     form until the sign-up service says it is open and gives its
+//     Turnstile key; no placeholder key in the page;
+//   · /about/ shows no founder block and no Democratize Fund line yet;
+//   · no page names a version or an AI model, and every link within
+//     base.win, anchors too, lands on a file in apps/front;
+//   · a rebuild from scripts/site-pages gives the pages as committed.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const FRONT = join(ROOT, 'apps/front');
+const read = (f) => readFileSync(join(FRONT, f), 'utf8');
+const fileOf = (path) => (path === '/' ? 'index.html' : path.endsWith('/') ? `${path.slice(1)}index.html` : path.slice(1));
+
+const INDEXED = ['/features/', '/pricing/', '/for/local-candidates/', '/for/nomination-races/',
+  '/for/organizations/', '/trust/', '/about/', '/guides/', '/guides/door-knocking-script/',
+  '/guides/lawn-sign-program/', '/guides/election-day-checklist/'];
+const HIDDEN = ['/start/', '/start/status/', '/terms/'];
+const PAGES = [...INDEXED, ...HIDDEN];
+const html = Object.fromEntries(PAGES.map((p) => [p, existsSync(join(FRONT, fileOf(p))) ? read(fileOf(p)) : '']));
+const front = read('index.html');
+const BOOK = /<a class="btn[^"]*" data-book href="(https:\/\/calendar\.app\.google\/[^"]+)"/.exec(front)?.[1];
+const text = (h) => h.replace(/<!--[\s\S]*?-->/g, '').replace(/<script\b[\s\S]*?<\/script>/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+const meta = (h, name) => new RegExp(`<meta name="${name}" content="([^"]*)">`).exec(h)?.[1];
+
+test('the icons, the share image, the manifest, robots.txt and the sitemap are at the site root, and nothing for the developer', () => {
+  for (const f of ['favicon.ico', 'favicon.svg', 'favicon-48x48.png', 'favicon-96x96.png', 'apple-touch-icon.png', 'icon-192.png',
+    'icon-512.png', 'icon-maskable-512.png', 'site.webmanifest', 'logo.png', 'logo-wordmark.svg', 'logo-wordmark.png',
+    'og-image.png', 'robots.txt', 'sitemap.xml', 'assets/site.css', 'assets/consent.js']) assert.ok(existsSync(join(FRONT, f)), f);
+  assert.equal(existsSync(join(FRONT, '_for-developer')), false);
+  for (const icon of JSON.parse(read('site.webmanifest')).icons) assert.ok(existsSync(join(FRONT, icon.src)), icon.src);
+});
+
+test('each page links the shared stylesheet and has a title, a description, its canonical address and JSON-LD', () => {
+  for (const p of PAGES) {
+    const h = html[p];
+    assert.ok(h, `${p} exists`);
+    assert.match(h, /<link rel="stylesheet" href="\/assets\/site\.css">/, p);
+    assert.match(/<title>([^<]+)<\/title>/.exec(h)?.[1] ?? '', /base\.win/, `${p}: a title`);
+    assert.ok((meta(h, 'description') ?? '').length > 20, `${p}: a description`);
+    assert.match(h, new RegExp(`<link rel="canonical" href="https://base\\.win${p.replace(/\//g, '\\/')}">`), `${p}: canonical`);
+    const ld = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(h)?.[1];
+    assert.ok(ld, `${p}: JSON-LD`);
+    const data = JSON.parse(ld);
+    assert.equal(data['@context'], 'https://schema.org');
+    assert.ok(data['@graph'].length >= 2, p);
+  }
+});
+
+test('each page has the cookie choice and the analytics script in place of the placeholder', () => {
+  const card = (h) => /<div class="cookies" id="cookies"[^>]*>[\s\S]*?<\/div>\s*<\/div>/.exec(h)?.[0].replace(/\s+/g, ' ');
+  for (const p of PAGES) {
+    const h = html[p];
+    assert.doesNotMatch(h, /ANALYTICS/, `${p}: no placeholder left`);
+    assert.match(h, /<script src="\/assets\/consent\.js" defer><\/script>\n<\/head>/, `${p}: the script, where the placeholder was`);
+    assert.equal(card(h), card(front), `${p}: the front page's cookie card, word for word`);
+    assert.match(h, /<button type="button" class="linkish" id="cookie-choice">Cookie choice<\/button>/, `${p}: a way to change the answer`);
+    assert.doesNotMatch(h, /googletagmanager/, `${p}: Google's tag only through the script`);
+  }
+});
+
+// The front page's analytics script, by its Ads id (as front-ads.test.js finds it).
+const frontAds = [...front.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes('AW-18608206853'));
+const shared = read('assets/consent.js');
+const code = (s) => s.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n').trim();
+
+test('assets/consent.js is the front page’s own script, so a choice made on one page holds on the others', () => {
+  assert.ok(frontAds, 'the front page’s analytics script');
+  assert.equal(code(shared), code(frontAds));
+  assert.match(shared, /KEY = 'bw-cookies'/);
+});
+
+// Runs consent.js against a stand-in page, as front-ads.test.js does.
+const visit = (kept) => {
+  const els = {};
+  const el = (id) => (els[id] ??= { id, hidden: true, handlers: {}, addEventListener(t, f) { this.handlers[t] = f; }, focus() {} });
+  for (const id of ['cookies', 'cookies-yes', 'cookies-no', 'cookie-choice']) el(id);
+  const added = [];
+  const store = new Map(kept ? [['bw-cookies', kept]] : []);
+  const doc = { getElementById: (id) => els[id] ?? null, createElement: () => ({}), head: { appendChild: (s) => added.push(s) }, addEventListener() {}, cookie: '' };
+  const win = {};
+  new Function('window', 'document', 'localStorage', shared)(win, doc, { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) });
+  const dl = () => (win.dataLayer ?? []).map((a) => [...a]);
+  const granted = () => dl().some((a) => a[0] === 'consent' && a[1] === 'update' && a[2].analytics_storage === 'granted');
+  const ads = () => dl().some((a) => a[0] === 'config' && a[1] === 'AW-18608206853');
+  return { els, added, store, dl, granted, ads };
+};
+
+test('Google’s cookies and the Ads tag come only after a yes; before it, Analytics counts with every cookie off', () => {
+  const first = visit(null);
+  assert.equal(first.els.cookies.hidden, false, 'the choice is shown');
+  assert.deepEqual(first.dl()[0], ['consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', analytics_storage: 'denied', ad_personalization: 'denied' }]);
+  assert.equal(first.granted(), false);
+  assert.equal(first.ads(), false);
+  assert.deepEqual(first.added.map((s) => s.src), ['https://www.googletagmanager.com/gtag/js?id=G-8MMHXZZ7DT']);
+  first.els['cookies-yes'].handlers.click();
+  assert.equal(first.store.get('bw-cookies'), 'yes');
+  assert.equal(first.granted(), true);
+  assert.equal(first.ads(), true);
+  const no = visit('no');
+  assert.equal(no.els.cookies.hidden, true, 'an answer from another page holds');
+  assert.equal(no.granted(), false);
+  assert.equal(no.ads(), false);
+  const yes = visit('yes');
+  assert.equal(yes.els.cookies.hidden, true);
+  assert.equal(yes.granted(), true);
+});
+
+test('the User Agreement, the sign-up page and its progress page are noindex; the others are not', () => {
+  for (const p of HIDDEN) assert.equal(meta(html[p], 'robots'), 'noindex', p);
+  for (const p of INDEXED) assert.equal(meta(html[p], 'robots'), undefined, p);
+});
+
+test('the sitemap is the homepage, the indexable pages and /privacy.html; robots.txt points at it', () => {
+  const locs = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.deepEqual(locs, ['https://base.win/', ...INDEXED.map((p) => `https://base.win${p}`), 'https://base.win/privacy.html']);
+  for (const p of HIDDEN) assert.ok(!locs.includes(`https://base.win${p}`), p);
+  assert.match(read('robots.txt'), /^Sitemap: https:\/\/base\.win\/sitemap\.xml$/m);
+  assert.match(read('robots.txt'), /^User-agent: \*$/m);
+});
+
+test('the User Agreement is in no page’s header or footer, and is linked only from the sign-up form', () => {
+  for (const [name, h] of [...PAGES.map((p) => [p, html[p]]), ['/', front], ['/privacy.html', read('privacy.html')]]) {
+    for (const part of h.match(/<(header|footer|nav)\b[\s\S]*?<\/\1>/g) ?? []) assert.doesNotMatch(part, /\/terms\//, `${name}: header, nav or footer`);
+    if (name !== '/start/') assert.doesNotMatch(h, /href="\/terms\/"/, name);
+  }
+  assert.match(/<form id="signup"[\s\S]*?<\/form>/.exec(html['/start/'])?.[0] ?? '', /href="\/terms\/"/);
+});
+
+test('no page names a version, an AI model, a placeholder, or “its own service”', () => {
+  for (const p of PAGES) {
+    const words = text(html[p]);
+    assert.doesNotMatch(words, /\bversion\b|\bv\d+\.\d+/i, p);
+    assert.doesNotMatch(html[p], /\b(?:gpt|claude|gemini|llama|mistral|openai|anthropic)\b/i, p);
+    assert.doesNotMatch(html[p], /REPLACE_|\[LEGAL ENTITY\]|\bTODO\b|\bLorem\b/, p);
+    assert.doesNotMatch(words, /its own service/i, p);
+  }
+});
+
+test('every link within base.win lands on a file in apps/front, and every anchor on its target', () => {
+  const ids = (h) => new Set([...h.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+  for (const p of PAGES) {
+    for (const [, attr, raw] of html[p].matchAll(/\s(href|src)="([^"]*)"/g)) {
+      let url;
+      if (raw.startsWith('#')) url = `${p}${raw}`;
+      else if (raw.startsWith('/') && !raw.startsWith('//')) url = raw;
+      else if (raw.startsWith('https://base.win/')) url = raw.slice('https://base.win'.length);
+      else continue;
+      const [path, hash] = url.split('?')[0].split('#');
+      const file = fileOf(path);
+      assert.ok(existsSync(join(FRONT, file)), `${p}: ${attr}="${raw}" → apps/front/${file}`);
+      if (hash) assert.ok(ids(read(file)).has(hash), `${p}: ${raw} → #${hash} on ${file}`);
+    }
+  }
+});
+
+test('/start/: “Sign-ups open soon” with Try the demo and Book a call, and no form until the service says it is open', () => {
+  const h = html['/start/'];
+  const soon = /<div class="soon" id="soon">([\s\S]*?)<\/div>\s*<\/div>/.exec(h)?.[0] ?? '';
+  assert.match(soon, /<h2>Sign-ups open soon<\/h2>/);
+  assert.match(soon, /href="https:\/\/demo\.base\.win"[^>]*>Try the demo/);
+  assert.ok(BOOK, 'the front page’s Book a call link');
+  assert.ok(soon.includes(`data-book href="${BOOK}"`), 'the front page’s Book a call link, exactly');
+  assert.doesNotMatch(/<div class="soon" id="soon">/.exec(h)[0], /hidden/, 'shown by default');
+  assert.match(h, /<form id="signup" class="signup-form" novalidate hidden>/, 'the form hidden by default');
+  assert.doesNotMatch(h, /<script src="https:\/\/challenges\.cloudflare\.com/, 'Turnstile not loaded by the page itself');
+  assert.doesNotMatch(h, /data-sitekey=/, 'no site key written in the page');
+});
+
+// Runs the sign-up page's script against a stand-in page, with the given
+// answer from /api/config (or a failure), and says what it showed.
+const startPage = async (answer) => {
+  const src = [...html['/start/'].matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes('/api/config'));
+  assert.ok(src, 'the sign-up script');
+  const els = {};
+  const el = (id) => (els[id] ??= { id, hidden: id === 'signup', dataset: {}, value: '', textContent: '', className: '', addEventListener() {}, closest: () => ({ scrollIntoView() {} }) });
+  for (const id of ['signup', 'soon', 'turnstile', 'slug', 'slug-status', 'org_name', 'org_type', 'err-form', 'submit', 'agree']) el(id);
+  const added = [];
+  const doc = { getElementById: (id) => els[id] ?? null, createElement: () => ({}), head: { appendChild: (s) => added.push(s) }, querySelector: () => null, querySelectorAll: () => [] };
+  const asked = [];
+  const fetch = async (url) => {
+    asked.push(url);
+    if (answer instanceof Error) throw answer;
+    return { ok: answer.status === 200, json: async () => answer.body };
+  };
+  new Function('document', 'fetch', 'location', 'AbortController', 'setTimeout', src)(doc, fetch, { search: '' }, AbortController, () => 0);
+  await new Promise((r) => setImmediate(r));
+  return { form: !els.signup.hidden, soon: !els.soon.hidden, key: els.turnstile.dataset.sitekey, turnstile: added.map((s) => s.src), asked };
+};
+
+test('/start/ asks /api/config; no answer, an error or “not open” leaves the form hidden and Turnstile unloaded', async () => {
+  for (const answer of [new Error('offline'), { status: 404, body: null }, { status: 200, body: { open: false, turnstile_site_key: 'k' } },
+    { status: 200, body: { open: true } }, { status: 200, body: { open: 'yes', turnstile_site_key: 'k' } }]) {
+    const s = await startPage(answer);
+    assert.deepEqual(s.asked, ['/api/config']);
+    assert.equal(s.form, false, JSON.stringify(answer));
+    assert.equal(s.soon, true);
+    assert.deepEqual(s.turnstile, []);
+  }
+  const open = await startPage({ status: 200, body: { open: true, turnstile_site_key: '0x4AAAAtest' } });
+  assert.equal(open.form, true);
+  assert.equal(open.soon, false);
+  assert.equal(open.key, '0x4AAAAtest');
+  assert.deepEqual(open.turnstile, ['https://challenges.cloudflare.com/turnstile/v0/api.js']);
+});
+
+test('/about/: no founder block and no Democratize Fund line on the page yet', () => {
+  const words = text(html['/about/']);
+  assert.doesNotMatch(words, /Democratize Fund|10% (?:of|to)/i);
+  assert.doesNotMatch(words, /founded by|founder|Who's behind it/i);
+  assert.match(html['/about/'], /<!-- OWNER: add founder/, 'the slot, as a comment');
+});
+
+test('a rebuild from scripts/site-pages gives the pages and the sitemap as committed', (t) => {
+  if (spawnSync('python3', ['--version']).status !== 0) { t.skip('no python3 here'); return; }
+  const out = mkdtempSync(join(tmpdir(), 'site-pages-'));
+  const run = spawnSync('python3', ['-I', join(ROOT, 'scripts/site-pages/build.py'), out], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  for (const p of PAGES) assert.equal(readFileSync(join(out, fileOf(p)), 'utf8'), html[p], `${p} as built`);
+  assert.equal(readFileSync(join(out, 'sitemap.xml'), 'utf8'), read('sitemap.xml'));
+  assert.deepEqual(readdirSync(join(ROOT, 'scripts/site-pages')).sort(), ['README.md', 'build.py', 'content.py', 'pages'], 'no cache left beside the source');
+});

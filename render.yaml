@@ -74,6 +74,10 @@
 #   FRONT_CHAT_DAILY_MAX, _PER_ADDRESS, _DAILY_OUTPUT_TOKENS, _MAX_OUTPUT_TOKENS, _TURNS   its limits
 #   BASE_OWN_URL                                        this server's own address, only when RENDER_EXTERNAL_URL is
 #                                                       missing or wrong (https://<service>.onrender.com)
+#   BOOTSTRAP_SECRET                                    32 or more random characters: lets base.win's sign-up service
+#                                                       (apps/signup-worker) make the first campaign on an empty database
+#                                                       (POST /api/ops/bootstrap). Set by that service on each server it
+#                                                       makes, never on a service listed below; unset, the address is off
 #   BASE_FORM_ORIGINS                                   pages on other origins of the same site whose script may read
 #                                                       the newsletter form's answer (SITE.md "Public forms"); only
 #                                                       base-win-hq (https://base.win,https://www.base.win), listed below

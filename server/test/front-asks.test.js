@@ -20,7 +20,14 @@
 //   · How you start: Book a call is the booking link, and the third step is
 //     Launch, with go@base.win as a mail link;
 //   · more questions, and not "Who is behind base.win?";
-//   · the pledge in the footer.
+//   · the pledge in the footer (gone in the fourth round, Dec 4, 2026: it
+//     was vague, and the Democratize Fund line waits until the Fund is set up).
+// The fourth round (Dec 4, 2026) made every claim match the product today:
+// one record per contact instead of "0 bars", the walled-database wording
+// instead of "its own service", $0/mo to start with the fees on /pricing/,
+// setup in an afternoon or a launch package instead of an account manager,
+// and the phones answer in the owner's words, kept because e2e-offline.mjs
+// proves it (front-v4.test.js).
 // In a browser (e2e-front.mjs): the new blocks at every width, light and
 // dark, with no sideways scroll and AA contrast.
 import { test } from 'node:test';
@@ -50,7 +57,8 @@ test('the demo’s caption is the owner’s words', () => {
 test('within hours, not weeks: no "48 hours" anywhere, and the promise where it was', () => {
   assert.doesNotMatch(page, /48\s*hours|\b48h\b/i);
   assert.match(text(page), /Up and running within hours, not weeks/);
-  assert.match(page, /<summary>How long does it take to get started\?<\/summary><p>Up and running within hours, not weeks,/);
+  assert.match(page, /<summary>How long does it take to get started\?<\/summary><p>Set up in an afternoon, or let us do it for you with a launch package\.<\/p>/);
+  assert.doesNotMatch(page, /account manager/i, 'not everyone gets one');
 });
 
 test('no payment company named anywhere: the campaign’s own payment processor account', () => {
@@ -58,16 +66,21 @@ test('no payment company named anywhere: the campaign’s own payment processor 
   assert.match(text(page), /Donations go to your own payment processor account/);
 });
 
-test('security wording, not "pooled"; the block is Private and secure by design', () => {
-  assert.doesNotMatch(page, /pooled|walled/i);
+test('security wording: the owner’s walled database, never "its own service"; the block is Private and secure by design', () => {
+  // Free and small campaigns move to shared hosting in 2027, so the page says
+  // only what stays true: each campaign's data in its own walled database.
+  const WALLED = "Every campaign's data sits in its own walled database, never pooled with anyone else's.";
+  assert.ok(text(section('data')).includes(WALLED), 'the security block');
+  assert.ok(faq('Is my data safe and private?').startsWith(WALLED), 'the data question');
+  assert.doesNotMatch(page, /own service|never shared with another/i);
   assert.doesNotMatch(text(body), /military|bank-grade|certified|guarantee|unhackable|hacker[- ]?proof|100%|fully secure|completely secure|totally secure|keeps? (?:it|you|your \w+) safe|stays? (?:safe|protected)|modern security/i, 'no claim the product cannot back');
   assert.doesNotMatch(page, /Your list stays yours/);
   const data = section('data');
   assert.match(data, /<h2 id="data-h">Private and secure by design<\/h2>/);
   const words = text(data);
-  for (const said of ['its own private database', 'never shared with another', 'proprietary information', 'Two-step sign-in', 'permissions by role', 'tamper-evident history']) assert.ok(words.includes(said), said);
+  for (const said of ['its own walled database', 'proprietary information', 'Two-step sign-in', 'permissions by role', 'tamper-evident history']) assert.ok(words.includes(said), said);
   assert.match(text(page), /Each campaign's data in its own private database/);
-  assert.match(page, /<li class="opt"><a href="#data">Security<\/a><\/li>/);
+  assert.match(page, /<li class="opt"><a href="\/trust\/">Trust<\/a><\/li>/, 'the bar links the trust page');
 });
 
 test('What you can do: twelve tiles, the new ones each with a line and a drawing, laid out evenly', () => {
@@ -139,13 +152,13 @@ test('Why base.win: nine cards, each a big number, a drawing of its own and a mo
   const cards = whyCards();
   assert.deepEqual(cards.map((c) => c.h), [
     '12 jobs, one place',
-    '0 bars needed at the door',
+    '1 record: the whole campaign on one contact',
     '1 database, yours alone',
     '5 tabs for a new volunteer',
     '17 languages of STOP, recognised',
     '256-bit fingerprint on every change',
     `${cards[6]?.num} use cases tested`,
-    '$19/mo to start',
+    '$0/mo to start',
     'Hours to go live, not weeks',
   ]);
   assert.equal(cards.length, 9);
@@ -163,7 +176,7 @@ test('Why base.win: nine cards, each a big number, a drawing of its own and a mo
   const big = /<div class="big-art" aria-hidden="true">([\s\S]*?)<\/div>/.exec(why)?.[1] ?? '';
   assert.equal((big.match(/<svg\b/g) ?? []).length, 3, 'many, into, one');
   // Every number in the words is one of the numbers below, each pinned to its source.
-  const allowed = new Set(['12', '0', '1', '5', '17', '256', '2,900', '19', '0.99']);
+  const allowed = new Set(['12', '0', '1', '5', '17', '256', '2,900']);
   for (const n of text(why).match(/\d[\d,.]*\d|\d/g)) assert.ok(allowed.has(n), `a number on the page with no source: ${n}`);
   // Wide: three by three; middle: two by two; a phone: one by one.
   assert.match(page, /@media \(min-width:1040px\)\{\.why\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}\}/);
@@ -195,26 +208,28 @@ test('Why base.win: the 12 jobs are the 12 named in its card, each one on the ta
   assert.deepEqual(labels(one), jobs);
 });
 
-test('Why base.win: 0 bars at the door, the walk list opened before and the door work sent once back online (e2e-offline.mjs)', () => {
-  const c = card('bars needed at the door');
-  assert.equal(c.num, '0');
-  assert.match(c.p, /They keep knocking: the walk list was opened before they set out, and every knock, rating and sign request waits on the phone and sends itself once they're back online\./);
-  assert.match(readFileSync(`${ROOT}e2e-offline.mjs`, 'utf8'), /\/\/ The walk list, opened once with signal \(it keeps its own copy\)\./);
-  assert.match(readFileSync(`${ROOT}e2e-offline.mjs`, 'utf8'), /a sign\s+\/\/ request and an Undo saved offline and sent once, in order, when the signal\s+\/\/ is back/);
+test('Why base.win: 1 record, the whole campaign on one contact: a profile’s History (server/ext/timeline)', () => {
+  const c = card('record: the whole campaign on one contact');
+  assert.equal(c.num, '1');
+  assert.match(c.p, /In base\.win each person is one record: their knocks and calls, texts, emails, gifts, shifts and signs on one history, newest first\./);
+  const timeline = readFileSync(`${ROOT}server/ext/timeline/index.js`, 'utf8');
+  assert.match(timeline, /^\/\/ One history per person — a profile's History: everything the campaign and\n\/\/ the person did with each other, on one list, newest first\./);
+  for (const kind of ['door · phone', 'text_out', 'email', 'gift', 'shift_booked', 'sign']) assert.ok(timeline.includes(kind), kind);
+  assert.doesNotMatch(text(section('why')), /\bbars\b|no signal/i, 'no promise of working with no signal at all');
 });
 
-test('Why base.win: 1 database per campaign, 0 shared (GOING-LIVE.md: its own service and its own database)', async () => {
+test('Why base.win: 1 database per campaign, walled, never pooled (the control centre makes one for each)', async () => {
   const c = card('database, yours alone');
   assert.equal(c.num, '1');
-  assert.match(c.p, /Each campaign gets its own service and its own database: 0 shared with another campaign\./);
-  // And the control centre makes one of each for every new campaign, named for it alone
+  assert.match(c.p, /Every campaign's data sits in its own walled database, never pooled with anyone else's\./);
+  assert.doesNotMatch(c.p, /own service/, 'free and small campaigns share hosting from 2027');
+  // And the control centre makes one database for every new campaign, named for it alone
   // (apps/platform/render-guard.mjs makeNames, used by render-make.mjs).
   const { makeNames } = await import('../../apps/platform/render-guard.mjs');
   const [a, b] = [makeNames('north'), makeNames('south')];
   assert.notEqual(a.database, b.database);
   assert.equal(a.database, 'base-win-north-db');
   assert.match(readFileSync(`${ROOT}apps/platform/render-make.mjs`, 'utf8'), /import \{ makeNames, REFUSALS \} from '\.\/render-guard\.mjs';/);
-  assert.match(readFileSync(`${ROOT}GOING-LIVE.md`, 'utf8'), /Each client is its own production service and its own database, at its own\naddress, `https:\/\/<name>\.base\.win` \(section 0\)\. Nothing is shared/);
 });
 
 test('Why base.win: 5 tabs for a volunteer, the five in web/src/Shell.jsx', async () => {
@@ -283,16 +298,23 @@ test('Why base.win: more than 2,900 use cases tested (the owner’s words), a fl
   assert.deepEqual(JSON.parse(readFileSync(`${ROOT}package.json`, 'utf8')).scripts.test.match(/server\/test\/\*\.test\.js/)?.[0], 'server/test/*.test.js');
 });
 
-test('Why base.win: the price is the owner’s ($19/mo and 0.99%, as in What does it cost?), and live in hours is the owner’s words', () => {
+test('Why base.win: $0/mo to start, as the cost answer says, with every plan and fee on /pricing/; setup in the owner’s words', () => {
   const price = card('to start');
-  assert.equal(price.num, '$19/mo');
-  // Said as "nineteen dollars a month": the /mo is kept from screen readers, the words are not.
-  assert.equal(price.spoken, '$19<small aria-hidden="true">/mo</small><span class="sr"> a month</span>');
-  const cost = faq('What does it cost?');
-  for (const said of ['$19/mo', '0.99%']) { assert.ok(cost.includes(said), said); assert.ok(price.p.includes(said), said); }
+  assert.equal(price.num, '$0/mo');
+  // Said as "zero dollars a month": the /mo is kept from screen readers, the words are not.
+  assert.equal(price.spoken, '$0<small aria-hidden="true">/mo</small><span class="sr"> a month</span>');
+  const said = 'Plans start at $0 a month. See all plans, with setup and donation fees in the small print.';
+  // (Words only: a link's edge leaves a space before the comma and the stop.)
+  const words = (t) => t.replace(/ ([,.])/g, '$1');
+  assert.equal(words(faq('What does it cost?')), said);
+  assert.ok(words(price.p).endsWith(said), price.p);
+  for (const html of [price.html, /<summary>What does it cost\?<\/summary><p>([\s\S]*?)<\/p>/.exec(page)[1]]) {
+    assert.match(html, /<a href="\/pricing\/">See all plans<\/a>/);
+    assert.match(html, /<a href="\/pricing\/#fees">small print<\/a>/);
+  }
   const live = card('to go live, not weeks');
   assert.equal(live.num, 'Hours');
-  assert.match(live.p, /A dedicated account manager gets you up and running within hours, not weeks\./);
+  assert.match(live.p, /Set up in an afternoon, or let us do it for you with a launch package\./);
 });
 
 test('Why base.win: compared with no named company, and no claim it cannot back', () => {
@@ -335,11 +357,10 @@ test('questions: between eight and twelve, the owner’s kept, “Who is behind 
   assert.equal(new Set(asked).size, asked.length, 'each asked once');
 });
 
-test('the footer’s pledge: a portion of profits to advancing democracy, before where it is made', () => {
+test('the footer makes no vague pledge, and no Democratize Fund line until the Fund is set up', () => {
   const footer = /<footer\b[^>]*>([\s\S]*?)<\/footer>/.exec(page)?.[1] ?? '';
-  const vow = /<span class="vow">([^<]*)<\/span>/.exec(footer)?.[1];
-  assert.equal(vow, 'A portion of our profits is dedicated to advancing democracy and is donated to charitable organizations that pursue that mission.');
-  assert.ok(footer.indexOf('class="vow"') < footer.indexOf('class="made"'));
+  assert.doesNotMatch(footer, /class="vow"|portion of our profits|charitable/i);
+  assert.doesNotMatch(page, /Democratize Fund|of our profits/i);
 });
 
 test('the tape names signs, media and events too', () => {
@@ -347,12 +368,15 @@ test('the tape names signs, media and events too', () => {
   for (const w of ['Signs', 'Media', 'Training', 'Events']) assert.match(tape, new RegExp(`<i></i>${w}<i></i>`));
 });
 
-// The Events tile and this answer say what server/ext/gatherings builds:
-// ticket.checkin is a field action in web/src/offline.js, so a check-in waits
-// on the phone with no signal.
-test('the door at an event works with no signal too, said in the phones answer', () => {
-  assert.match(faq('Does it work on phones, and without signal?'), /At an event, the door checks guests in the same way\.$/);
-  assert.match(readFileSync(`${ROOT}web/src/offline.js`, 'utf8'), /'ticket\.checkin', 'ticket\.checkin\.undo'/);
+// The phones answer is the owner's (Dec 4, 2026), kept because e2e-offline.mjs
+// proves it: doors logged with no signal are saved on the phone, survive a
+// reload, and are sent once when the signal is back. The map is never promised.
+test('the phones answer: doors saved if signal drops and sent once back online, the walk list opened before', () => {
+  assert.equal(faq('Does it work on phones, and without signal?'), "Yes, on any phone with a browser. If signal drops mid-street, doors you've logged are saved on the phone and send once you're back online. Open your walk list before you head out.");
+  const e2e = readFileSync(`${ROOT}e2e-offline.mjs`, 'utf8');
+  assert.match(e2e, /a sign\s+\/\/ request and an Undo saved offline and sent once, in order, when the signal\s+\/\/ is back/);
+  assert.match(e2e, /check\('offline reload: the map opens with the doors kept on this phone'/);
+  assert.doesNotMatch(text(body), /map[^.]*offline|offline[^.]*map/i, 'no promise of the map with no signal');
 });
 
 // ── The review of front-3: each line only as strong as the product ──

@@ -1,0 +1,39 @@
+name = "basewin-signup"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Serve only the API paths on base.win; the static site keeps everything else.
+routes = [{ pattern = "base.win/api/*", zone_name = "base.win" }]
+
+[triggers]
+crons = ["* * * * *"]   # move setups forward every minute
+
+[[d1_databases]]
+binding = "DB"
+database_name = "basewin-signups"
+database_id = "REPLACE_WITH_D1_ID"   # the id `wrangler d1 create basewin-signups` prints (README.md)
+
+[vars]
+SIGNUP_OPEN = "false"           # "true" opens the /start/ form; it stays closed while any secret below is missing
+AUTO_PROVISION = "false"        # "true": a paid sign-up is set up with no person approving it first
+MAX_DEDICATED = "20"            # at most this many dedicated servers; sign-ups past it wait for a person
+RENDER_REGION = "oregon"
+RENDER_PG_PLAN = "basic_256mb"  # the database plan each new campaign gets
+RENDER_PG_VERSION = "16"
+RENDER_NAME_PREFIX = "bw-"
+CF_PROXIED = "false"            # Render issues the certificate; DNS-only unless the zone is on Full (strict)
+EMAIL_FROM = "base.win <go@base.win>"
+OPS_EMAIL = "go@base.win"
+TURNSTILE_SITE_KEY = "REPLACE_WITH_TURNSTILE_SITE_KEY"  # public; the form reads it from GET /api/config
+# Stripe price ids for plans billed at sign-up. Unset: only the $19 setup fee is charged.
+# PRICE_STARTER = "price_..."
+# PRICE_SEASON_SMALL = "price_..."
+# PRICE_SEASON_MEDIUM = "price_..."
+# PRICE_SEASON_LARGE = "price_..."
+# PRICE_SEASON_MONTHLY = "price_..."
+# PRICE_TEAM = "price_..."
+
+# Secrets (wrangler secret put NAME), never in this file:
+#   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, RENDER_API_KEY, RENDER_OWNER_ID,
+#   RENDER_SERVICE_TEMPLATE, CF_API_TOKEN, CF_ZONE_ID, TURNSTILE_SECRET, RESEND_API_KEY,
+#   OPS_TOKEN (32 or more random characters)

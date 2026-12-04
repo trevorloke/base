@@ -87,11 +87,12 @@ test('the grounding in git is the website’s words as they are now (node script
 });
 
 test('the grounding is the public website only: no build, date, version, staging or price beyond the page’s', () => {
-  assert.match(GROUNDING, /Pricing starts at \$19\/mo/);
+  // The website's prices (Dec 4, 2026): plans from $0 a month, Starter at $19.
+  assert.match(GROUNDING, /Plans start at \$0 a month\./);
   assert.match(GROUNDING, /go@base\.win/);
   assert.doesNotMatch(GROUNDING, /staging|onrender\.com|\b20\d\d-\d\d-\d\d\b|\bv\d+\.\d+/i);
   const prices = [...GROUNDING.matchAll(/\$\s?\d[\d,.]*/g)].map((m) => m[0]);
-  assert.ok(prices.every((p) => p === '$19'), prices.join(', '));
+  assert.ok(prices.every((p) => p === '$0' || p === '$19'), prices.join(', '));
 });
 
 test('the system instruction is the rules and the grounding, made once: the same text on every request, whoever asks', async () => {
