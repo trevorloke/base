@@ -100,9 +100,10 @@ assert.equal(made.status, 303);
 const footOf = (body) => /<footer class="oc-fine"[^>]*>([\s\S]*?)<\/footer>/.exec(body)?.[1] ?? null;
 const plain = (foot) => foot.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 
-test('the line is on every page; “What changed” is a link only when signed in', async () => {
+test('the line is on every page; “What changed” is a link only when signed in', async (t) => {
   shared();
   process.env.RENDER_GIT_COMMIT = SHA;
+  t.after(() => { delete process.env.RENDER_GIT_COMMIT; });
   // Since when this machine has run it: the day it started, on the owner's calendar.
   const started = dayIn((await (await op.b.get('/healthz')).json()).startedAt, 'America/Vancouver');
   // A candidate: "Not yet released" before the note's day (Dec 4), no claim after it.
@@ -116,8 +117,10 @@ test('the line is on every page; “What changed” is a link only when signed i
     assert.ok(foot, `${path} has the line`);
     assert.ok([want, dueWant].includes(plain(foot)), `${path}: ${plain(foot)}`);
     assert.match(foot, /<a href="\/whats-new" aria-label="What changed in version 2026-12-04">What changed<\/a>/, `${path}: the link, by its full name`);
-    assert.doesNotMatch(foot, /<time datetime="2026-12-04">/, `${path}: a candidate names no release day`);
-    assert.ok(foot.includes(`<time datetime="${started}">${dateWords(started)}</time>`), `${path}: since when, as a date`);
+    const since = `<time datetime="${started}">${dateWords(started)}</time>`;
+    assert.ok(foot.includes(since), `${path}: since when, as a date`);
+    // Run on the note's own day, "since" is that day too: only it may carry the date.
+    assert.doesNotMatch(foot.replace(since, ''), /<time datetime="2026-12-04">/, `${path}: a candidate names no release day`);
     assert.equal(body.match(/<footer class="oc-fine"/g).length, 1, 'once');
     assert.ok(body.indexOf('</main>') < body.indexOf('<footer class="oc-fine"'), 'after the page’s own content');
     assert.doesNotMatch(foot, /style=|<script/, 'no inline style or script (the CSP allows neither)');
