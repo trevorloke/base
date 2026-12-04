@@ -40,7 +40,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { bothNames } from './shared/old-names.js';
-import { DEMO_KEYS } from './server/lib/demoguard.js';
+import { DEMO_KEYS, DEMO_MAP_KEYS } from './server/lib/demoguard.js';
 
 const PORT = Number(process.env.PORT) || 5730;
 const SHOTS = process.env.SHOTS || '/tmp/base-win-demo-web';
@@ -65,7 +65,7 @@ const DEMO = {
 };
 const base = { ...process.env, BASE_DATA: 'memory', BASE_JOBS: 'off', GEOCODE_ON_SAVE: 'off' };
 for (const k of ['BASE_ENV', 'DEMO_SANDBOXES', 'DEMO_POOL', 'DEMO_SAMPLE_PEOPLE', 'DEMO_STATS_KEY', 'DEMO_EGRESS', 'BASE_OPEN_SIGNUP', 'BASE_SAMPLE', 'BASE_SAMPLE_RESET', 'BASE_DEMO_EMAIL', 'BASE_PUBLIC_URL', 'BASE_PATH', 'DATABASE_URL', 'RENDER',
-  'NODE_ENV', 'BASE_CLOCK_SHIFT_MS', 'BASE_E2E', 'LADDER_WEBHOOK_API_BASE', 'DEMO_MAKES_PER_ADDRESS_HOUR', 'DEMO_MAKES_PER_ADDRESS_DAY', ...DEMO_KEYS].flatMap(bothNames)) delete base[k];
+  'NODE_ENV', 'BASE_CLOCK_SHIFT_MS', 'BASE_E2E', 'LADDER_WEBHOOK_API_BASE', 'DEMO_MAKES_PER_ADDRESS_HOUR', 'DEMO_MAKES_PER_ADDRESS_DAY', ...DEMO_KEYS, ...DEMO_MAP_KEYS].flatMap(bothNames)) delete base[k];
 
 let server = null;
 const start = () => new Promise((resolve, reject) => {
@@ -132,16 +132,16 @@ const chooser = async (page, tag) => {
   })));
   check(`${tag}: six kinds of organization on step one, in order`, JSON.stringify(kinds.map((k) => k.name)) === JSON.stringify(KINDS), JSON.stringify(kinds.map((k) => k.name)));
   check(`${tag}: charity doorstep and business, and only they, are an early look`, JSON.stringify(kinds.map((k) => k.early)) === JSON.stringify([false, false, false, false, true, true]));
-  check(`${tag}: political campaign is picked first; the five not built yet say “Coming soon” and cannot be picked`, kinds[0].checked && !kinds[0].disabled && !kinds[0].soon
-    && kinds.slice(1).every((k) => k.soon && k.disabled), JSON.stringify(kinds));
+  check(`${tag}: political campaign is picked first; union, non-profit and community can be picked; the two not built yet say “Coming soon” and cannot be`, kinds[0].checked
+    && kinds.slice(0, 4).every((k) => !k.disabled && !k.soon) && kinds.slice(4).every((k) => k.soon && k.disabled), JSON.stringify(kinds));
   const cities = await page.locator('.demo-choices--places .demo-choice').evaluateAll((els) => els.map((e) => ({
     name: e.querySelector('.demo-choice__name')?.textContent, soon: Boolean(e.querySelector('.demo-tag--soon')), disabled: e.querySelector('input').disabled, checked: e.querySelector('input').checked,
   })));
   check(`${tag}: the eleven cities in the owner’s order`, JSON.stringify(cities.map((c) => c.name)) === JSON.stringify(CITIES), JSON.stringify(cities.map((c) => c.name)));
-  check(`${tag}: Vancouver is ready and picked; the other ten say “Coming soon” and cannot be picked`, cities[0].checked && !cities[0].disabled && !cities[0].soon
-    && cities.slice(1).every((c) => c.soon && c.disabled));
+  check(`${tag}: Vancouver is picked; it, New York, London, Paris and Berlin are ready; the other six say “Coming soon” and cannot be picked`, cities[0].checked
+    && cities.slice(0, 5).every((c) => !c.disabled && !c.soon) && cities.slice(5).every((c) => c.soon && c.disabled), JSON.stringify(cities));
   const said = await bodyText(page);
-  check(`${tag}: it says plainly what is ready`, said.includes('Ready now: Political campaign. 5 more kinds are coming soon.') && said.includes('Ready now: Vancouver. 10 more cities are coming soon.'));
+  check(`${tag}: it says plainly what is ready`, said.includes('Ready now: Political campaign, Union, Non-profit or advocacy, Community organization. 2 more kinds are coming soon.') && said.includes('Ready now: Vancouver, New York, London, Paris, Berlin. 6 more cities are coming soon.'));
   check(`${tag}: the made-up-data notice is there`, await page.getByText('Everything here is made up, and only you can see your changes.', { exact: false }).isVisible());
   const book = page.locator('.demo-talk a.demo-talk__book');
   check(`${tag}: Book a call opens the booking page in a new tab`, (await book.getAttribute('href')) === BOOK && (await book.getAttribute('target')) === '_blank' && /noopener/.test(await book.getAttribute('rel') || ''));
@@ -173,7 +173,9 @@ const keyboard = async (page, tag) => {
   }
   const want = ['radio:kind:political', 'radio:place:vancouver', 'button:Open my sample', 'a:Book a call (opens in a new tab)', 'a:go@base.win'];
   check(`${tag}: the keyboard reaches the kind, the city, the button, Book a call and the address, in order`, want.every((w, i) => seen.indexOf(w) >= 0 && (i === 0 || seen.indexOf(w) > seen.indexOf(want[i - 1]))), seen.join(' | '));
-  await page.locator('input[name=kind][value=political]').focus();
+  // From the last kind that is built, down skips the two coming soon and comes round to the first.
+  await page.locator('input[name=kind][value=community]').check();
+  await page.locator('input[name=kind][value=community]').focus();
   await page.keyboard.press('ArrowDown');
   check(`${tag}: the arrow keys skip what is coming soon`, await page.evaluate(() => document.activeElement?.value === 'political' && document.querySelector('input[name=kind]:checked')?.value === 'political'));
 };

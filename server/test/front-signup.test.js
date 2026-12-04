@@ -83,7 +83,7 @@ test('its place: bottom right on a wide screen, a sheet with a 16px gutter on a 
   assert.match(page, /\.cookies\{[^}]*left:16px;bottom:16px/, 'the cookie choice keeps the bottom left');
   assert.match(page, /@media print\{[\s\S]*\.news,\.cookies\{display:none!important\}/);
   assert.match(page, /@media \(forced-colors:active\)\{[^}]*\.cookies\{box-shadow:none\}/);
-  assert.match(page, /@media \(prefers-reduced-motion:no-preference\)\{\s*\.offer:not\(\[hidden\]\),\.signup:not\(\[hidden\]\)\{animation:rise/);
+  assert.match(page, /@media \(prefers-reduced-motion:no-preference\)\{\s*\.offer:not\(\[hidden\]\),\.signup:not\(\[hidden\]\),\.chat\[open\]\{animation:rise/);
 });
 
 test('no policy on the page stops the post: no CSP of its own, or one that lets hq in', () => {
@@ -95,8 +95,8 @@ test('no policy on the page stops the post: no CSP of its own, or one that lets 
   assert.doesNotMatch(page, /<script\b[^>]*\bsrc=/i, 'no script loaded from elsewhere');
 });
 
-test('the page stays light with the card: under the front page’s 96 KB (front-more.test.js)', () => {
-  assert.ok(Buffer.byteLength(page) < 96 * 1024, `${Buffer.byteLength(page)} bytes`);
+test('the page stays light with the card: under the front page’s 104 KB (front-more.test.js)', () => {
+  assert.ok(Buffer.byteLength(page) < 104 * 1024, `${Buffer.byteLength(page)} bytes`);
 });
 
 // The card is live only once it names base.win's mailing address and links

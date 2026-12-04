@@ -300,12 +300,25 @@ staging below is true of the demo too, on its own service (`base-win-demo`).
   e2e-demo-env` looks at the screens in a browser.
 - **The demo's next form: a private sample for every visitor.** Off
   everywhere until `DEMO_SANDBOXES=on` is set on the demo's own service, on
-  a database that started empty; the first lane is the lock and nothing a
-  visitor sees. With it on, the server refuses to start if any email,
-  texting, payments, Google or map key is set, or if its database holds a
-  campaign that is not a visitor's sample. Once started it calls no outside
-  service at all. On a client's server and on staging the setting does
-  nothing. The tests: `node --test server/test/demo-lock.test.js
+  a database that started empty or holds only the demo's one shared sample;
+  the first lane is the lock and nothing a visitor sees. With it on, the
+  server refuses to start if any email, texting, payments, Google or map
+  key is set (Google's map is the one exception, below), or if its
+  database holds a campaign that is not a visitor's sample, other than
+  the demo's own shared sample. Switched on from today's demo, the shared
+  sample (known by the record the sample's own start writes, that record
+  naming the demo as the environment that last started it, its manager
+  the account that record names, and no other campaign in the database
+  but visitors' samples, never by its name) is left in the database
+  untouched: nothing is deleted at the start, and no visitor is ever
+  shown it or served from it (an old sign-in to it answers as a sample
+  that ended). The demo starts once as `BASE_ENV=demo` without the switch
+  first, so the record names it; a database whose sample staging last
+  started is refused. base.win's framed door then lands on the chooser:
+  `node --test server/test/demo-switch.test.js`. Once started it calls no
+  outside service but that map. On a client's server and on staging the
+  setting does nothing. The tests:
+  `node --test server/test/demo-lock.test.js
   server/test/demo-guard.test.js server/test/demo-scope.test.js
   server/test/demo-caps.test.js server/test/demo-unchanged.test.js` (the
   last compares what a client's server and staging say about themselves
@@ -314,14 +327,52 @@ staging below is true of the demo too, on its own service (`base-win-demo`).
   of the smoke set because this mode never runs on staging. To try it:
   `BASE_ENV=demo DEMO_SANDBOXES=on BASE_BRAND=base BASE_DATA=memory npm
   start`; `/api/health` then says `"demo":{"sandboxes":true,"locked":true,…}`.
+- **The demo's map is Google's.** In that mode the demo takes exactly two
+  settings from the outside, together or not at all:
+  `GOOGLE_MAPS_SERVER_KEY` (a key with the Map Tiles API enabled) and
+  `GOOGLE_MAPS_TILES=on`. The Map then draws the map a client's server draws
+  (Google Map Tiles through base.win's own `/tiles`, signed in to a sample),
+  opening on Hybrid, with the sample's made-up people over it. One of the
+  two without the other stops the start in one line, and so does any other
+  key. The key stays on the server; address suggestions, address lookups,
+  translation, the file picker and Google sign-in stay off, and the server
+  still calls nothing else. A day's map is limited (in memory, the day in
+  UTC): `DEMO_MAP_TILES_PER_DAY` (10,000, everyone together),
+  `DEMO_MAP_TILES_PER_SAMPLE_DAY` (1,500) and `DEMO_MAP_SESSIONS_PER_DAY`
+  (20). Past them the tiles answer 503 until the next day and the Map shows
+  the sample's own streets on paper, which it always draws underneath.
+  `/api/health` then says `"map":"google"` under `demo` (`"sample"`
+  without the two settings), and nothing of the key. The tests: `node
+  --test server/test/demo-map.test.js` (with Google stood in for), and
+  `demo-lock`, `demo-guard` and `demo-web` above.
 - **A visitor's own sample.** With that mode on, `POST /api/demo/sandbox`
   with `{"kind":"political","place":"vancouver"}` (what "Open my sample"
   sends) makes a made-up campaign for that browser and signs it in as its
   manager. It is deleted 24 hours after that click, never later.
   `POST /api/demo/as` changes to the sample's volunteer and back,
   `POST /api/demo/end` deletes it at once, and `GET /api/demo/choices` lists
-  the kinds and the eleven cities (only Vancouver is built; the rest say
-  "coming soon"). Sign-up is closed there, and so is everything
+  the kinds and the eleven cities. Five cities are built: Vancouver
+  (staging's streets), New York, London, Paris and Berlin (real
+  neighbourhoods and streets from OpenStreetMap, kept as numbers in
+  `server/demo/places/streets/`; made-up people, opponents and halls;
+  house numbers in a range none of those streets has; every pin on a
+  street's centreline; local clock and money). Tokyo, Mumbai and Cape Town
+  are written but wait for their street maps (`node scripts/demo-streets.mjs
+  tokyo mumbai cape-town`, run by hand where OpenStreetMap's Overpass
+  answers); until then they and Brisbane, Auckland and Rio de Janeiro say
+  "coming soon". Every kind works in every built city: the kind brings its
+  people's tags, scale words, shifts, events and petitions, the city its
+  streets, people, meeting corners, halls and money. The tests: `node
+  --test server/test/demo-places1.test.js server/test/demo-places2.test.js
+  server/test/money-currency.test.js`. Four kinds are built: a political campaign (staging's
+  sample, exactly), a union (an organizing drive: workers, members, house
+  calls and a card signing night; no Donations or Signs), a non-profit or
+  advocacy group (supporters, donors, a petition canvass and a petition on
+  its website; no Signs) and a community organization (neighbours, a park
+  clean-up, a neighbourhood meeting and a petition; no Signs). A charity
+  and a business are "coming soon". Each is checked by `node --test
+  server/test/demo-kinds.test.js`: made at full size in a few seconds,
+  data on every screen it shows, and nothing political in a union's. Sign-up is closed there, and so is everything
   `server/demo/off.js` lists: uploads and imports, invites and joining,
   signing in with a password, and a website address of the sample's own.
   Settings, each with a default:
@@ -2271,6 +2322,37 @@ Built conservatively; the campaign should confirm these rules with counsel
   shorter, Unavailable / Try again on a failed read, No signal);
   Check the records on Import & export; staff, staff denied Data or
   Map, a treasurer denied Outreach, a volunteer's field Today.
+
+## The base.win website's chat (front-chat)
+
+The **Ask a question** button on base.win's own front page, answered by
+Google Gemini from the website's words. Off unless `FRONT_CHAT=on`,
+`GEMINI_API_KEY` and `GEMINI_MODEL` are all set on the demo's service
+(INTEGRATIONS.md, *The base.win website's chat*); off, the page shows no
+button.
+
+- **Unit**: `server/test/front-chat.test.js` — the grounding in git matches
+  the page (`node scripts/front-chat-grounding.mjs --check`); the same
+  system instruction on every request; the switch, key, model and
+  environment each turn it off (not found); the website's addresses only;
+  question length, turns, per-address and daily caps and the output-token
+  budget (an IPv6 address by its /64); streaming relay, finish reasons,
+  blocked answers, the ceiling reached with no words, and SDK errors with a
+  stand-in client; the real SDK's request and stream with a stand-in fetch,
+  and its timeout part way through an answer (counted at the ceiling);
+  nothing a visitor writes in the log.
+- **Browser**: `node e2e-front.mjs` (section 8; a stand-in for the chat's
+  server) — off: no button; on: the button clear of the cookie choice at
+  1440 and 720, and under 720 (390, 360, 320) shown only once the choice
+  is made and not over the first screen's buttons; at each, it covers none of the page's links or buttons; open,
+  ask, answer and close by keyboard; links in answers only to base.win's
+  own addresses; a refused or blocked question, and an answer with no
+  words; the focus ring in the panel at 3:1 in light and dark; a click on
+  the panel's blank space keeps it open; 320 wide and reduced motion. `CHAT_SHOTS=<dir>` saves pictures of the
+  button and a conversation.
+- **By hand, once it is on**: open https://base.win, wait a moment for the
+  button, ask "What does it cost?" and "Who are your clients?" (it should
+  say it doesn't know and offer a call or go@base.win).
 
 ## The voter guide (VG)
 

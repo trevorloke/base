@@ -35,12 +35,21 @@
 //                            CARTO's browser keys are meant to be used)
 //   BASE_TILE_CLEAN=off  never offer CARTO, key or not. The free map
 //                            behind Google stays (OpenStreetMap then).
+// On the demo, when its map is Google's (lib/demoguard.js demoMapOn): the
+// same tiles through the same door, opening on Hybrid, each sample held to
+// its share of the day's tiles (lib/democaps.js). No free map behind it:
+// the demo's page asks no other site for anything (demo/private.js), so
+// while Google isn't drawing, the map shows the sample's own streets on
+// paper (web/src/components/SampleGrid.js), which it draws underneath.
 import { setting } from '@base-win/shared/old-names';
 import { Hono } from 'hono';
 import { getCookie } from 'hono/cookie';
 import { getDb } from '../../db/client.js';
 import { loadContext, SESSION_COOKIE } from '../../lib/auth.js';
-import { googleTilesOn, googleTilesSetting, googleKey, fetchTile, creditFor, attribution as googleCredit, TILE_PATH as GOOGLE_PATH, MAX_ZOOM as GOOGLE_MAX, LOOKS, mapType } from '../../lib/gtiles.js';
+import { googleTilesOn, googleTilesSetting, googleKey, fetchTile, creditFor, attribution as googleCredit, TILE_PATH as GOOGLE_PATH, MAX_ZOOM as GOOGLE_MAX, LOOKS, standardLook } from '../../lib/gtiles.js';
+import { demoMapOn } from '../../lib/demoguard.js';
+import { mapSpent, mapTileFor, mapSecondsLeft } from '../../lib/democaps.js';
+import { sandboxId } from '../../lib/demoscope.js';
 import { here } from '../../lib/mount.js';
 import { scrub } from '../../lib/googleerr.js';
 import { tilesLeft, secondsToMidnight } from '../../lib/gusage.js';
@@ -209,15 +218,18 @@ api.get('/map/config', (c) => {
   if (t.url === GOOGLE_PATH) {
     // The standard look's word (Show → Map: no Muted or Dark over Google's
     // tiles — its imagery may not be altered).
-    out.standardLabel = LOOKS[mapType()].label;
-    out.views = Object.keys(LOOKS).filter((k) => k !== mapType()).map((k) => ({
+    const standard = standardLook();
+    out.standardLabel = LOOKS[standard].label;
+    out.views = Object.keys(LOOKS).filter((k) => k !== standard).map((k) => ({
       key: k, label: LOOKS[k].label, url: own(`${GOOGLE_PATH}?t=${k}`), attribution: t.attribution, maxZoom: t.maxZoom,
     }));
     // While Google isn't answering, volunteers keep streets: the map goes to
     // this free map by itself (never offered as a pick — key 'free', not
     // 'clean', which many phones have saved and would then draw in place of
-    // Google). Always there: no setting removes it.
-    out.views.push(freeView());
+    // Google). Always there: no setting removes it. On the demo, the
+    // sample's own streets are under Google's instead (above).
+    if (demoMapOn()) out.google.demo = true;
+    else out.views.push(freeView());
   } else if (t.url === TILE_DEFAULTS.url && cartoView()) {
     // On the standard OpenStreetMap tiles, with a CARTO key: Clean, a light,
     // quiet map of the same streets (CARTO's Positron) — no shop icons,
@@ -270,6 +282,12 @@ publicRoutes.get('/tiles/:z/:x/:y', async (c) => {
   }
   // Today's ceiling reached: the free map until the campaign's midnight.
   if (!tilesLeft()) return c.text('Map tiles unavailable', 503, { 'Retry-After': String(secondsToMidnight()) });
+  // The demo: the day's tiles for everyone, then this sample's share, before
+  // Google is asked anything (lib/democaps.js). The map then shows the
+  // sample's own streets until the next day.
+  if (demoMapOn() && (mapSpent() || !mapTileFor(sandboxId() || ctx.workspaceId))) {
+    return c.text('Map tiles unavailable', 503, { 'Retry-After': String(mapSecondsLeft()), 'Cache-Control': 'no-store' });
+  }
   let t;
   try {
     t = await fetchTile(z, x, y, c.req.query('t') || undefined);

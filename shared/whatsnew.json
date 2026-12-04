@@ -1,10 +1,10 @@
 {
   "_": "Built by scripts/whatsnew-build.mjs from docs/releases/. Do not edit; run the script.",
-  "latest": "2026-12-07",
+  "latest": "2026-12-04",
   "releases": [
     {
-      "id": "2026-12-07",
-      "release": "2026-12-07",
+      "id": "2026-12-04",
+      "release": "2026-12-04",
       "fix": 0,
       "items": [
         {
@@ -21,6 +21,21 @@
           "kind": "new",
           "feature": "gatherings",
           "text": "Events (once on): check guests in at the door on a phone: scan, a code or a name."
+        },
+        {
+          "kind": "new",
+          "feature": "insights",
+          "text": "Website numbers: visits and sign-ups from your website, off until a manager turns it on."
+        },
+        {
+          "kind": "new",
+          "feature": "insights",
+          "text": "Website numbers (once on): counted with no cookie; Do Not Track visits are never counted."
+        },
+        {
+          "kind": "new",
+          "feature": "insights",
+          "text": "Website numbers (once on): Google or Meta tags you add load only after a visitor says yes."
         },
         {
           "kind": "new",

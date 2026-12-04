@@ -282,7 +282,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 @media (prefers-color-scheme:dark){footer{background:#0c0a1c;border-top-color:var(--edge)}}
 
 /* the cookie choice: Google's cookies only after a yes */
-.cookies{--edge:var(--ink);position:fixed;z-index:40;left:16px;bottom:16px;width:min(440px,calc(100% - 32px));background:var(--card);color:var(--ink);border:var(--line) solid var(--edge);border-radius:var(--r);box-shadow:var(--drop);padding:18px 20px}
+.cookies{--fg:var(--ink);--edge:var(--ink);position:fixed;z-index:40;left:16px;bottom:16px;width:min(440px,calc(100% - 32px));background:var(--card);color:var(--ink);border:var(--line) solid var(--edge);border-radius:var(--r);box-shadow:var(--drop);padding:18px 20px}
 .cookies p{font-size:17px;line-height:1.4}
 .cookies .acts{gap:12px;margin-top:14px}
 /* the email sign-up: bottom right, clear of the cookie choice */
@@ -296,6 +296,22 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 .signup [role=alert]:empty,.signup [role=status]:empty{display:none}
 .news{margin-top:24px;font-weight:700}.news button{min-height:44px}
 .linkish{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:24px;text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:2px;cursor:pointer}
+/* the chat: shown only when demo.base.win says it is on; never over the cookie choice, and on a phone not until it is made */
+.ask{position:fixed;z-index:30;right:16px;bottom:16px;--edge:var(--ink);background:var(--butter);color:var(--ink);box-shadow:var(--drop)}
+.chat{--fg:var(--ink);--edge:var(--ink);position:fixed;inset:auto 16px 16px auto;margin:0;width:min(400px,calc(100% - 32px));max-height:min(620px,calc(100dvh - 32px));padding:0;flex-direction:column;
+  background:var(--card);color:var(--ink);border:var(--line) solid var(--edge);border-radius:var(--r);box-shadow:var(--drop);overflow:hidden}
+.chat[open]{display:flex}
+.chat::backdrop{background:rgb(27 24 56/.3)}
+.chat h2{font:900 20px/1.15 var(--sans);letter-spacing:-.02em;max-width:none;padding:16px 56px 0 20px}
+.chat .note{font-size:14px;line-height:1.35;padding:4px 20px 10px;border-bottom:2px solid var(--ink)}
+.chat ol{flex:1;min-height:120px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:14px 16px;font-size:16px;line-height:1.4}
+.chat li{max-width:88%;padding:8px 12px;border:2px solid var(--ink);border-radius:14px;background:#f4efe4;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat li.me{align-self:flex-end;background:var(--butter)}
+.chat li[aria-busy=true]:empty::after{content:"…"}
+.chat form{display:flex;gap:8px;align-items:flex-end;padding:12px 16px 16px;border-top:2px solid var(--ink)}
+.chat textarea{flex:1;min-width:0;min-height:44px;max-height:120px;resize:none;font:16px/1.35 var(--sans);color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:12px;padding:10px 12px}
+.chat textarea:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+.chat .again{font-size:14px;margin:0 20px 8px;align-self:flex-start}
 
 /* phones and touch: the frame is not shown; the demo opens full screen */
 @media (max-width:719px),(pointer:coarse){
@@ -309,7 +325,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 
 /* enhancements, each optional */
 @media (prefers-reduced-motion:no-preference){
-  .offer:not([hidden]),.signup:not([hidden]){animation:rise .18s ease-out 1}
+  .offer:not([hidden]),.signup:not([hidden]),.chat[open]{animation:rise .18s ease-out 1}
   @supports (animation-timeline:view()){
     .reveal>.wrap{animation:settle linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
     .tape p{animation:slide linear both;animation-timeline:scroll(root)}
@@ -324,7 +340,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   .btn:hover,.btn:active,.tile:hover{transform:none}
 }
 @media (forced-colors:active){
-  .btn,.demo,.tile,.who,.why li,.big-art,.steps li,.url,.offer,.hl,.phonecard,.mail,.quote,.cookies{box-shadow:none}
+  .btn,.demo,.tile,.who,.why li,.big-art,.steps li,.url,.offer,.hl,.phonecard,.mail,.quote,.chat,.cookies{box-shadow:none}
   .deco,.spk{display:none}
   .btn{border-color:ButtonText}
 }
@@ -332,6 +348,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   body{background:#fff;color:#000}
   .block,.plain,.hero,footer{background:#fff!important;color:#000!important;border-radius:0;margin-top:0}
   .bar,.tape,.offer,.demo iframe,.chrome a,.skip,.deco,.spk,.news,.cookies{display:none!important}
+  .ask,.chat{display:none!important}
   .demo::after{content:"The demo is at demo.base.win";display:block;padding:16px}
   *{box-shadow:none!important}
 }
@@ -755,6 +772,16 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   <button type="button" class="x" id="su-x" aria-label="Close">&times;</button>
 </div>
 
+<button type="button" class="btn small ask" id="ask" aria-haspopup="dialog" hidden>Ask a question</button>
+<dialog class="chat" id="chat" aria-labelledby="chat-title" aria-describedby="chat-note">
+  <h2 id="chat-title">Ask a question</h2>
+  <button type="button" class="x" id="chat-x" aria-label="Close">&times;</button>
+  <p class="note" id="chat-note">Your questions are sent to Google's Gemini service to answer them, and base.win does not store them. Please leave out personal details.</p>
+  <ol id="chat-log" role="log" aria-live="polite" aria-label="Conversation"><li>Hi! Ask me anything about base.win.</li></ol>
+  <button type="button" class="linkish again" id="chat-again" hidden>Start over</button>
+  <form id="chat-form"><label class="sr" for="chat-q">Your question</label><textarea id="chat-q" rows="1" maxlength="500" required></textarea><button type="submit" class="btn main small">Ask</button></form>
+</dialog>
+
 <script>
 (() => {
   // The invitation to book a call, shown over the demo once a visit.
@@ -835,6 +862,130 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   document.addEventListener('click', (e) => { if (e.target.closest?.('[data-book]')) { markMade(); close(); } });
   window.addEventListener('beforeprint', close);
   if ('IntersectionObserver' in window) new IntersectionObserver((seen) => { inView = seen[0].isIntersecting; if (!inView) close(); }).observe(frame);
+})();
+</script>
+
+<script>
+(() => {
+  // The chat (server/routes/frontchat.js, on demo.base.win). Its button
+  // shows only once that server says it is on. The conversation is kept
+  // here, on this page, and sent with each question; no cookies.
+  const CHAT = 'https://demo.base.win/api/front-chat';
+  const FAIL = 'Sorry, something went wrong. Please try again, or book a call or email go@base.win.';
+  const $ = (id) => document.getElementById(id);
+  const ask = $('ask'), dlg = $('chat'), log = $('chat-log'), form = $('chat-form'), q = $('chat-q'), again = $('chat-again');
+  if (!ask || !dlg || !dlg.showModal || !window.fetch || !window.TextDecoder) return;
+  let turns = 6, msgs = [], busy = false, shown = false;
+  // Lifted above the cookie choice, the news sign-up, or the invitation
+  // over the demo, whenever it would cover one. Under 720 px wide there is
+  // no room: it waits until the cookie choice is made and the sign-up is
+  // closed, and while it would sit on a button of the first screen's.
+  const hits = (r, a) => r && r.width && r.left < a.right && a.left < r.right && r.top < a.bottom && a.top < r.bottom;
+  const place = () => {
+    if (!shown) return;
+    const card = $('cookies'), news = $('signup');
+    ask.hidden = false;
+    ask.style.bottom = '';
+    const a = ask.getBoundingClientRect();
+    if (innerWidth < 720 && ((card && !card.hidden) || (news && !news.hidden) || [...document.querySelectorAll('.hero a, .hero button')].some((el) => hits(el.getBoundingClientRect(), a)))) { ask.hidden = true; return; }
+    let lift = 0;
+    for (const el of [card, news, $('call-offer')]) {
+      const r = el && !el.hidden ? el.getBoundingClientRect() : null;
+      if (hits(r, a)) lift = Math.max(lift, innerHeight - r.top + 12);
+    }
+    if (lift) ask.style.bottom = `${lift}px`;
+  };
+  let queued = false;
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; place(); }); } };
+  const say = (text, me) => { const li = document.createElement('li'); if (me) li.className = 'me'; li.textContent = text; log.append(li); log.scrollTop = log.scrollHeight; return li; };
+  // base.win's own addresses, the booking page and the email address in an
+  // answer, as links; any other address stays words.
+  const OURS = ['base.win', 'demo.base.win', 'calendar.app.google'];
+  const links = (li) => {
+    const text = li.textContent;
+    li.textContent = '';
+    for (const part of text.split(/(https:\/\/[^\s)]+[^\s).,]|go@base\.win)/)) {
+      const a = document.createElement('a');
+      a.href = part.startsWith('go@') ? `mailto:${part}` : part;
+      if (!/^(https:|go@)/.test(part) || (a.protocol === 'https:' && !OURS.includes(a.hostname))) { li.append(part); continue; }
+      a.textContent = part;
+      if (a.protocol === 'https:') { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      li.append(a);
+    }
+  };
+  const open = () => { dlg.showModal(); q.focus(); };
+  ask.addEventListener('click', open);
+  $('chat-x').addEventListener('click', () => dlg.close());
+  // A click on the backdrop closes it; one on the panel's own blank space does not.
+  dlg.addEventListener('click', (e) => {
+    if (e.target !== dlg) return;
+    const r = dlg.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
+  });
+  dlg.addEventListener('close', () => ask.focus());
+  again.addEventListener('click', () => { if (busy) return; msgs = []; log.replaceChildren(log.firstElementChild); again.hidden = true; q.focus(); });
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = q.value.trim();
+    if (!text || busy) return;
+    if (msgs.length >= turns * 2) { say("That's as long as one conversation can go. Start over, or book a call or email go@base.win."); return; }
+    busy = true;
+    say(text, true);
+    q.value = '';
+    msgs.push({ role: 'user', text });
+    const li = say('');
+    li.setAttribute('aria-busy', 'true');
+    // The log is busy while the answer comes, so a screen reader reads it once, whole.
+    log.setAttribute('aria-busy', 'true');
+    let answer = '', end = null;
+    try {
+      const res = await fetch(CHAT, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: msgs }) });
+      if (!res.ok || !res.body) { end = { say: (await res.json().catch(() => ({}))).say || FAIL }; }
+      else {
+        const reader = res.body.getReader(), dec = new TextDecoder();
+        let buf = '';
+        for (;;) {
+          const { value, done } = await reader.read();
+          buf += dec.decode(value || new Uint8Array(), { stream: !done });
+          let i;
+          while ((i = buf.indexOf('\n\n')) >= 0) {
+            const block = buf.slice(0, i); buf = buf.slice(i + 2);
+            const ev = /^event: (.*)$/m.exec(block)?.[1];
+            let data = {};
+            try { data = JSON.parse(block.split('\n').filter((l) => l.startsWith('data: ')).map((l) => l.slice(6)).join('\n')); } catch { /* not ours */ }
+            if (ev === 'text' && typeof data.text === 'string') { answer += data.text; li.textContent = answer; log.scrollTop = log.scrollHeight; }
+            else if (ev === 'done') end = data;
+            else if (ev === 'error') end = { say: data.message || FAIL };
+          }
+          if (done) break;
+        }
+      }
+    } catch { end = { say: FAIL }; }
+    if ((end?.finish === 'stop' || end?.finish === 'length') && answer.trim()) {
+      if (end.finish === 'length') li.textContent = `${answer}…`;
+      msgs.push({ role: 'model', text: li.textContent.slice(0, 4000) });
+    } else { li.textContent = end?.say || FAIL; msgs.pop(); }
+    links(li);
+    li.removeAttribute('aria-busy');
+    log.removeAttribute('aria-busy');
+    log.scrollTop = log.scrollHeight;
+    again.hidden = !msgs.length;
+    busy = false;
+  });
+  // Is it on? Asked once, after the page has loaded.
+  const check = () => fetch(CHAT, { credentials: 'omit', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((on) => {
+    if (on?.on !== true) return;
+    turns = Number(on.turns) || turns;
+    if (on.questionMax) q.maxLength = on.questionMax;
+    shown = true;
+    place();
+    addEventListener('scroll', later, { passive: true });
+    addEventListener('resize', later);
+    const watch = new MutationObserver(later);
+    for (const el of [$('cookies'), $('signup'), $('call-offer')]) if (el) watch.observe(el, { attributes: true });
+  }, () => {});
+  if (document.readyState === 'complete') setTimeout(check, 500); else addEventListener('load', () => setTimeout(check, 500));
 })();
 </script>
 

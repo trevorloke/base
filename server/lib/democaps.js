@@ -14,6 +14,16 @@
 //   DEMO_MAX_BYTES        how much one sample may be sent in all, in bytes
 //                         (8 MB): the bodies of its visitor's changes, added up
 //
+// The map, when it is Google's (lib/demoguard.js demoMapOn), a day at a
+// time (the day in UTC), so no visitor, and no crowd of them, can run up the
+// map's bill. Past a limit the map's tiles answer 503 until the next day and
+// the map draws the sample's own streets on paper instead:
+//   DEMO_MAP_TILES_PER_DAY         tiles from Google, everyone together,
+//                                  credit lines included (10,000)
+//   DEMO_MAP_TILES_PER_SAMPLE_DAY  tiles for one visitor's sample (1,500)
+//   DEMO_MAP_SESSIONS_PER_DAY      new map sessions from Google (20; one per
+//                                  look lasts days, so a few a day is plenty)
+//
 // What is kept about a visitor: nothing. The per-address and per-sample
 // counts live in this server's memory, as sign-in tries do (lib/guard.js),
 // and are gone at the next start.
@@ -50,6 +60,7 @@
 // visitor presses "Open my sample".
 import { randomBytes } from 'node:crypto';
 import { now } from './clock.js';
+import { onMapCall } from './demoguard.js';
 import { makeLimiter } from './guard.js';
 
 // The demo's own load of a new sample (server/demo/sandbox.js) is hundreds
@@ -189,5 +200,60 @@ export const holdSample = async (tx, workspaceId, before, { seq, adding }, env =
   if (people > caps.people && people > before.people) throw refused(CAP_WORDS.people(caps.people));
 };
 
+// ── The map (on the demo, when it is Google's) ──
+export const demoMapCaps = (env = process.env) => ({
+  tilesPerDay: whole(env.DEMO_MAP_TILES_PER_DAY, 10_000),
+  tilesPerSampleDay: whole(env.DEMO_MAP_TILES_PER_SAMPLE_DAY, 1_500),
+  sessionsPerDay: whole(env.DEMO_MAP_SESSIONS_PER_DAY, 20, { max: 1000 }),
+});
+const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
+let mapDay = null;
+let mapCount = { tiles: 0, sessions: 0 };
+const mapBySample = new Map(); // sample → tiles today
+const today = () => {
+  const d = dayOf(now());
+  if (d !== mapDay) { mapDay = d; mapCount = { tiles: 0, sessions: 0 }; mapBySample.clear(); }
+};
+// Seconds until the day's limits start again (a tile's Retry-After).
+export const mapSecondsLeft = () => {
+  const at = now();
+  const next = new Date(`${dayOf(at)}T00:00:00Z`).getTime() + 24 * HOUR;
+  return Math.max(1, Math.ceil((next - at) / 1000));
+};
+// Whether today's tiles for everyone are used up (a look, nothing counted).
+export const mapSpent = (env = process.env) => { today(); return mapCount.tiles >= demoMapCaps(env).tilesPerDay; };
+// Asked by the demo's lock before each call to Google's map (lib/demoguard.js
+// mapTilesFetch): what: 'session' | 'tile' | 'credit'. true lets it through
+// and counts it; false refuses it. A credit line counts as a tile.
+export const mapSpend = (what, env = process.env) => {
+  today();
+  const caps = demoMapCaps(env);
+  if (what === 'session') {
+    if (mapCount.sessions >= caps.sessionsPerDay) return false;
+    mapCount.sessions += 1;
+    return true;
+  }
+  if (mapCount.tiles >= caps.tilesPerDay) return false;
+  mapCount.tiles += 1;
+  return true;
+};
+onMapCall((what) => mapSpend(what));
+// One visitor's tile (the /tiles door, signed in to a sample): true counts
+// it for the sample, false: the sample has had its tiles for today. Asked
+// before Google is, so a sample past its share costs nothing.
+export const mapTileFor = (sampleId, env = process.env) => {
+  today();
+  const id = String(sampleId || 'none');
+  const n = mapBySample.get(id) || 0;
+  if (n >= demoMapCaps(env).tilesPerSampleDay) return false;
+  mapBySample.set(id, n + 1);
+  return true;
+};
+// What the demo's map has spent today, for /api/health (counts only).
+export const mapToday = () => { today(); return { ...mapCount }; };
+
 // Tests only: the counts kept in memory, emptied.
-export const _resetCapsForTest = () => { perSample = null; perHour = counter(HOUR); perDay = counter(24 * HOUR); started = []; sent.clear(); };
+export const _resetCapsForTest = () => {
+  perSample = null; perHour = counter(HOUR); perDay = counter(24 * HOUR); started = []; sent.clear();
+  mapDay = null; mapCount = { tiles: 0, sessions: 0 }; mapBySample.clear();
+};

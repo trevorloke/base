@@ -3,6 +3,7 @@
 import { NS, OLD_NS, at } from './base.js';
 import { sawServerBuild } from './build.js';
 import { sawPeopleDeleted, sawLeftOut } from './peopleDeleted.js';
+import { CURRENCIES, fmtCurrency } from '@base-win/shared/i18n/money.js';
 
 export class ApiError extends Error {
   constructor(status, message, body = {}) {
@@ -109,11 +110,17 @@ export const savedSignIn = () => {
 export const action = (name, input) => apiPost(`/actions/${name}`, input);
 
 // ── Display helpers ──
-export const fmtMoney = (cents) =>
+// The money's currency: CAD, unless the server names another (me.org.currency,
+// which only a demo sample outside Canada carries). The Shell sets it from
+// each sign-in; CAD is printed and read exactly as it always was.
+let currency = 'CAD';
+export const setMoneyCurrency = (code) => { currency = Object.hasOwn(CURRENCIES, String(code)) ? String(code) : 'CAD'; };
+export const moneyCurrency = () => currency;
+export const fmtMoney = (cents) => (currency !== 'CAD' ? fmtCurrency(cents, currency) :
   '$' + (Number(cents || 0) / 100).toLocaleString('en-CA', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  });
+  }));
 
 export const fmtDate = (d) => String(d ?? '').slice(0, 10);
 
@@ -132,7 +139,7 @@ export const daysUntil = (due) => {
 };
 
 export const dollarsToCents = (str) => {
-  const n = Number.parseFloat(String(str).replace(/[$,\s]/g, ''));
+  const n = Number.parseFloat(currency === 'CAD' ? String(str).replace(/[$,\s]/g, '') : String(str).replace(/[$¥₹£€,\s]|^R/g, ''));
   if (!Number.isFinite(n) || n < 0) return null;
   return Math.round(n * 100);
 };

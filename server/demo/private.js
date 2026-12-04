@@ -3,8 +3,11 @@
 // They answer only to a request that carries the sign-in of a sample, and
 // each then shows that sample's own (server/demo/own.js). Anyone else gets
 // "Not found": a visitor cannot use a sample to publish anything to anyone.
-// The doors other services knock on (delivery reports, payments, map
-// pictures) are closed: nothing is connected on the demo. So is everything
+// The doors other services knock on (delivery reports, payments) are
+// closed: nothing is connected on the demo. The map's pictures (/tiles) are
+// closed too, unless the demo's map is Google's (lib/demoguard.js
+// demoMapOn): they then answer a sample's sign-in only, from base.win's own
+// address, as on a client's server. So is everything
 // demo/off.js lists (files, invites, signing in with a password, a website
 // address of the sample's own), each with its own plain words. Every answer
 // asks search engines to keep out.
@@ -13,7 +16,7 @@
 // which has already put the caller's sample in scope. On a client's server
 // and on staging it is a pure pass-through: the first line hands the
 // request on and nothing else here runs (server/test/demo-sandbox.test.js).
-import { demoOn } from '../lib/demoguard.js';
+import { demoOn, demoMapOn } from '../lib/demoguard.js';
 import { sandboxId } from '../lib/demoscope.js';
 import { offOnDemo } from './off.js';
 
@@ -21,7 +24,8 @@ export const RIBBON = 'Sample website, made up for the base.win demo';
 // Pages a client's campaign shows the public.
 const PAGES = /^\/(u|bu|lu|media|o|c|brand|cal|learn|learn-files|r|site|site-assets|go)(\/|$)/;
 // Doors for other services, and the app's public doors by a campaign's name.
-const CLOSED = /^\/(hooks|stripe|tiles)(\/|$)|^\/api\/public\//;
+const CLOSED = /^\/(hooks|stripe)(\/|$)|^\/api\/public\//;
+const TILES = /^\/tiles(\/|$)/;
 const WEBSITE = /^\/site(\/|$)/;
 
 // The app's own page, on the demo: the browser itself is told to ask
@@ -68,7 +72,7 @@ const guarded = async (c, next) => {
   looked += 1;
   const path = c.req.path;
   if (path === '/robots.txt') return c.text('User-agent: *\nDisallow: /\n', 200, { 'X-Robots-Tag': 'noindex' });
-  if (CLOSED.test(path)) return c.text('Not found', 404, { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' });
+  if (CLOSED.test(path) || (TILES.test(path) && (!demoMapOn() || !sandboxId()))) return c.text('Not found', 404, { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' });
   const off = await offOnDemo(c);
   if (off) return c.json({ error: off.error }, off.status, { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' });
   const page = PAGES.test(path);

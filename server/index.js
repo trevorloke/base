@@ -43,6 +43,8 @@ import { currentBuild } from './lib/build.js';
 import { running } from './lib/running.js';
 import { currentVersion } from './lib/version.js';
 import versionRoutes from './routes/version.js';
+import frontChatRoutes from './routes/frontchat.js';
+import { chatState } from './lib/frontchat/limits.js';
 import { entryReadiness, ownOrigin, parseKeys } from './lib/entry.js';
 import { setupOpen, noWorkspace } from './lib/setup.js';
 import { configuredUrl } from './lib/calendar.js';
@@ -161,6 +163,11 @@ const twoStepRequiredHere = async (db) => {
   const settings = typeof row.settings === 'string' ? JSON.parse(row.settings) : (row.settings || {});
   return settings.twoStepRequired === true;
 };
+// frontChat: only where its switch is on (FRONT_CHAT=on), the front page's
+// chat (routes/frontchat.js): "on", or "off" and the one word why (key,
+// model, environment, locked). Never a key or a model's name.
+const frontChatAsked = () => String(process.env.FRONT_CHAT || '').trim().toLowerCase() === 'on';
+const frontChatSays = () => { const s = chatState(); return s.on ? 'on' : `off: ${s.why}`; };
 app.get('/api/health', async (c) => {
   const database = await dbReachable();
   const db = database ? await getDb().catch(() => null) : null;
@@ -175,12 +182,14 @@ app.get('/api/health', async (c) => {
     platformKids: parseKeys().map((k) => k.kid), setupOpen: open, campaignMade: made, doorKey: doorKeySet(), store: storeOf(db),
     ...(own ? { twoStepRequired: twoStep } : {}),
     ...(sandboxesAsked() ? { demo: demoState() } : {}),
+    ...(frontChatAsked() ? { frontChat: frontChatSays() } : {}),
   }, database ? 200 : 503);
 });
 // The version line at the foot of every screen: public, no database (routes/version.js).
 app.route('/api/version', versionRoutes);
 app.route('/api/auth', authRoutes);
 app.route('/api/demo', demoRoutes); // the demo's own doors; "not found" on every other server (routes/demo.js)
+app.route('/api/front-chat', frontChatRoutes); // the front page's chat; "not found" while it is off (routes/frontchat.js)
 app.route('/', publicRoutes); // /u, /bu — no auth
 for (const e of EXTENSIONS) if (e.publicRoutes) app.route('/', e.publicRoutes);
 app.route('/api', apiRoutes);
@@ -270,6 +279,10 @@ if (isMain) {
     // kept ready ahead of visitors (demo/sweep.js). Neither runs anywhere else.
     const demoDb = await getDb();
     await demoSchema(demoDb);
+    // Switched on from the demo as it was: the one shared sample it showed
+    // is left in the database as it is, and never shown to a visitor
+    // (lib/demoguard.js sharedSampleIn, lib/demogate.js). Nothing is deleted
+    // at the start.
     startSweep(demoDb);
     // Each call to the outside that the lock refused is one more in the day's
     // counts: how many, never where to.
@@ -288,6 +301,8 @@ if (isMain) {
   // Where every visitor has a sample of their own there is no shared sample
   // to make or keep ahead.
   if (!sandboxesAsked()) seedSample(app).catch((e) => console.error('sample:', e)).finally(() => startSampleShifts());
+  // The front page's chat: on, or off and why (routes/frontchat.js).
+  if (frontChatAsked()) console.log(`base.win: the front page chat is ${frontChatSays()}`);
   const tz = staleTimeZoneData();
   if (tz) console.warn(`base.win: ${tz}`);
   const moved = clockNote();

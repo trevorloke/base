@@ -87,3 +87,38 @@ export function fmtMoney(cents, { lang = 'en', decimals = 'always', negative, cl
   const body = d.symbol === 'before' ? `$${d.space}${num}` : `${num}${d.space}$`;
   return neg ? `-${body}` : body;
 }
+
+// ── A sample's own currency (the demo's samples outside Canada) ──
+// Only the demo names a currency (me.org.currency, lib/org.js orgOut): a
+// client's server and staging are CAD, printed by english() above exactly
+// as before. Amounts stay in hundredths of the currency everywhere (the
+// wire, the database, the reports' "/ 100"), yen too; only what is shown
+// differs. Printed in the app's English, with its own negative ("¥-30,000");
+// so euros too are "€2,500.00", the symbol first as English writes it.
+//   symbol    before the number, no space
+//   decimals  how many are shown (yen: none, rounded to the whole yen)
+//   grouping  [first, rest]: [3, 2] is lakhs and crores ("1,23,456.78")
+export const CURRENCIES = Object.freeze({
+  CAD: Object.freeze({ symbol: '$', decimals: 2, grouping: [3, 3] }),
+  USD: Object.freeze({ symbol: '$', decimals: 2, grouping: [3, 3] }),
+  GBP: Object.freeze({ symbol: '£', decimals: 2, grouping: [3, 3] }),
+  EUR: Object.freeze({ symbol: '€', decimals: 2, grouping: [3, 3] }),
+  JPY: Object.freeze({ symbol: '¥', decimals: 0, grouping: [3, 3] }),
+  INR: Object.freeze({ symbol: '₹', decimals: 2, grouping: [3, 2] }),
+  ZAR: Object.freeze({ symbol: 'R', decimals: 2, grouping: [3, 3] }),
+});
+export const currencyOf = (code) => (Object.hasOwn(CURRENCIES, String(code)) ? String(code) : 'CAD');
+
+// cents: hundredths of the currency, as everywhere in the app.
+export function fmtCurrency(cents, code = 'CAD', { decimals = 'always' } = {}) {
+  const cur = currencyOf(code);
+  if (cur === 'CAD') return english(cents, { decimals });
+  const { symbol, decimals: shown, grouping } = CURRENCIES[cur];
+  let n = Math.round(Number(cents));
+  if (!Number.isFinite(n)) n = 0;
+  const abs = Math.abs(n);
+  const whole = group(String(shown ? Math.floor(abs / 100) : Math.round(abs / 100)), { group: ',', grouping, minGroup: 1 });
+  const part = abs % 100;
+  const num = shown && !(decimals === 'when-needed' && !part) ? `${whole}.${String(part).padStart(2, '0')}` : whole;
+  return `${symbol}${n < 0 && (shown ? abs : Math.round(abs / 100)) ? '-' : ''}${num}`;
+}

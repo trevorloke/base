@@ -29,8 +29,10 @@ export const OPPONENTS = [
 ];
 export const OPPONENTS_LINE = OPPONENTS.map((o) => `${o.code}:${o.name}:${o.label}`).join(';');
 
-// Kept for anything added later. None of these is seeded today: the
-// screens they would fill stay empty until someone wants them filled.
+// Kept for anything added later. Staging's sample seeds none of these. The
+// demo's other kinds (server/demo/kinds/) use a few: the union's worksite
+// (business), and the halls and school of the non-profit's and community
+// organization's samples (venue, church, school).
 // Each was web-searched as an exact phrase on 2026-11-29 and matched no
 // real person or organization (TESTING.md, "Staging's sample").
 export const RESERVED = Object.freeze({
