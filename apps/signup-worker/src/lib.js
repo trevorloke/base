@@ -117,6 +117,7 @@ export const COLUMNS = new Set([
   "city", "election_date", "slug", "plan", "terms_version", "terms_accepted_at", "terms_ip", "terms_user_agent", "status",
   "stage", "stage_started_at", "step", "attempts", "error", "stripe_session_id", "stripe_customer_id", "paid_at",
   "render_pg_id", "render_service_id", "service_host", "bootstrap_secret", "sign_in_url", "live_at", "lease_until",
+  "ga_client_id", "ga_session_id",
 ]);
 const columns = (keys) => {
   const bad = keys.filter((k) => !COLUMNS.has(k));

@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost } from '../api.js';
+import { gaEvent } from '../ga.js';
 import { landing } from '../mode.js';
 import AuthPage from '../components/AuthPage.jsx';
 
@@ -54,6 +55,7 @@ export default function Signup({ mode = 'field' }) {
       const { workspaceName, ...rest } = form;
       const me = await apiPost('/auth/signup', workspaceName.trim() ? { ...rest, workspaceName: workspaceName.trim() } : rest);
       queryClient.setQueryData(['me'], me);
+      gaEvent('sign_up', { method: 'email' });
       queryClient.invalidateQueries({ queryKey: ['auth-setup'] });
       const go = landing(me, mode);
       if (go.href) window.location.assign(go.href); else navigate(go.to);

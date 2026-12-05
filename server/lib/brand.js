@@ -33,6 +33,7 @@ import { FONT_BY_VALUE, BUILT_FILES, LATIN, LATIN_EXT } from '@base-win/shared/s
 import { brandKey, presetFor } from './preset.js';
 import { getDb } from '../db/client.js';
 import { demoOn, ownCampaign } from '../demo/own.js';
+import { gaId, gaHtml, gaCsp } from './ga.js';
 
 // Which brand this server wears: lib/preset.js (kept here for its importers).
 export { brandKey };
@@ -338,9 +339,13 @@ export const brandPages = async (c, next) => {
   if (!isHtml && !isManifest) return;
   const text = await res.text();
   let out = text;
-  if (isHtml) out = text.includes('id="root"') ? brandHtml(text, await campaignBrand()) : text;
+  // base.win's own CRM only (APP_GA_ID, lib/ga.js): the Google tag. Unset,
+  // as on every client's server, the page is exactly as before.
+  const ga = isHtml && text.includes('id="root"') && !demoOn() ? gaId() : null;
+  if (isHtml) out = text.includes('id="root"') ? gaHtml(brandHtml(text, await campaignBrand()), ga) : text;
   else { try { out = JSON.stringify(brandManifest(JSON.parse(text), await campaignBrand())); } catch { out = text; } }
   const headers = new Headers(res.headers);
+  if (ga && headers.has('Content-Security-Policy')) headers.set('Content-Security-Policy', gaCsp(headers.get('Content-Security-Policy')));
   headers.delete('content-length');
   headers.delete('etag');
   // Hono copies the old answer's headers onto a new one (its length too,

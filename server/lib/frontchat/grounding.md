@@ -128,7 +128,7 @@ Yes. base.win connects to Gmail, Google Calendar, Google Drive and Sheets, and t
 ### How does it handle consent and unsubscribes?
 It records consent and opt-outs for every person. An unsubscribe or a STOP reply, in many languages, is honoured across email and texts, and an address that bounces is not emailed again.
 ### Does base.win use cookies?
-Only if you say yes. Without one, Google Analytics counts your visit with no cookies. With it, Google's cookies also show us return visits and which ad brought you. Change your cookie choice
+Only if you say yes. Without one, Google Analytics counts your visit with no cookies. With it, Google's cookies also show us return visits and which ad brought you, and let Google personalize the ads you see. Change your cookie choice
 ### Do you offer customized solutions?
 Yes! We can work with you to customize, including white-label versions of our software.
 ### Do you work worldwide?

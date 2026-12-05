@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { handle } from "../src/index.js";
 import { tick, advance } from "../src/provision.js";
 import { hmacHex } from "../src/stripe.js";
+import { gaClientId, gaSessionId, purchaseEvent } from "../src/analytics.js";
 
 // ---- in-memory store with the same methods as d1Store ----
 function memStore() {
@@ -29,6 +30,8 @@ function memStore() {
 
 // ---- fake outside world ----
 const calls = [];
+const mpSent = []; // Measurement Protocol posts to Google Analytics
+let mpDown = false;
 let pgPolls = 0, deployPolls = 0, domainPolls = 0;
 let bootstrapStatus = 200;
 let serviceUrl = "https://bw-jane-for-council.onrender.com";
@@ -72,6 +75,11 @@ const fakeFetch = async (input, init = {}) => {
     return bootstrapStatus === 200 ? J({ sign_in_url: "https://jane-for-council.base.win/welcome/abc" }) : new Response("nope", { status: bootstrapStatus });
   }
   if (url === "https://api.resend.com/emails") return J({ id: "em_1" });
+  if (url.startsWith("https://www.google-analytics.com/mp/collect?")) {
+    mpSent.push({ url, body: JSON.parse(init.body), headers: init.headers });
+    if (mpDown) throw new TypeError("fetch failed");
+    return new Response(null, { status: 204 });
+  }
   throw new Error("unexpected fetch " + method + " " + url);
 };
 globalThis.fetch = fakeFetch;
@@ -286,5 +294,96 @@ res = await handle(opsReq("late", env.OPS_TOKEN), env, ctx, store);
 assert.equal(res.status, 200);
 await Promise.all(ctxWaits);
 assert.ok(["provisioning", "live"].includes(store.rows.get("late").status), store.rows.get("late").status);
+
+// 15. Google Analytics: the paid setup fee as a purchase, only when set up,
+// only for a browser that said yes (it sends ga_client_id), never in the way
+assert.equal(mpSent.length, 0, "nothing sent to Google as shipped (no GA settings)");
+assert.equal(gaClientId("123456789.1700000000"), "123456789.1700000000");
+for (const bad of ["", "GA1.1.123.456", "123", "1.2.3", "abc.def", "1.2;x", " 1.2", 12.34, null, "1".repeat(40) + "." + "2".repeat(40)]) assert.equal(gaClientId(bad), null, String(bad));
+const GA_ENV = { ...env, GA_MEASUREMENT_ID: "G-8MMHXZZ7DT", GA_API_SECRET: "mp-secret-value" };
+const paidEvt = (sid, rowId, extra = {}) => JSON.stringify({ type: "checkout.session.completed", data: { object: { id: sid, client_reference_id: rowId, payment_status: "paid", customer: "cus_9", amount_total: 1900, currency: "usd", ...extra } } });
+const hook = async (e, body) => { const tt = Math.floor(Date.now() / 1000); return handle(req("POST", "/api/stripe-webhook", body, { "stripe-signature": `t=${tt},v1=${await hmacHex(e.STRIPE_WEBHOOK_SECRET, `${tt}.${body}`)}` }), e, ctx, store); };
+const signUp = async (e, slug, extra) => {
+  for (const r0 of store.rows.values()) if (r0.slug === slug) r0.status = "expired";
+  const before = new Set(store.rows.keys());
+  const res0 = await handle(req("POST", "/api/signup", { ...form, name: "Jane Doe", slug, ...extra }), e, ctx, store);
+  assert.equal(res0.status, 200, slug);
+  return [...store.rows.values()].find((r0) => !before.has(r0.id));
+};
+const logs = [];
+const realLog = { log: console.log, error: console.error, warn: console.warn };
+for (const k of Object.keys(realLog)) console[k] = (...a) => logs.push(a.map(String).join(" "));
+try {
+  // a valid id is kept; anything else is dropped
+  let g = await signUp(GA_ENV, "ga-one", { ga_client_id: "123456789.1700000000" });
+  assert.equal(g.ga_client_id, "123456789.1700000000");
+  const junk = await signUp(GA_ENV, "ga-junk", { ga_client_id: "jane@example.org" });
+  assert.equal(junk.ga_client_id, undefined, "not a client id: dropped");
+  // off (as shipped, or half set up): the browser's ids are not even kept
+  for (const e of [env, { ...env, GA_MEASUREMENT_ID: "G-8MMHXZZ7DT" }, { ...env, GA_API_SECRET: "mp-secret-value" }]) {
+    const off = await signUp(e, "ga-kept-off", { ga_client_id: "123.456", ga_session_id: "1733400000" });
+    assert.equal(off.ga_client_id ?? null, null, "no client id kept while off");
+    assert.equal(off.ga_session_id ?? null, null, "no session id kept while off");
+  }
+  // the visit's session id goes with the purchase, so the sale joins the visit that led to it
+  const sess = await signUp(GA_ENV, "ga-sess", { ga_client_id: "11.22", ga_session_id: "1733400000" });
+  assert.equal(sess.ga_session_id, "1733400000");
+  assert.deepEqual(purchaseEvent(GA_ENV, sess, { id: "cs_s", amount_total: 1900, currency: "usd" }).events[0].params,
+    { currency: "USD", value: 19, transaction_id: "cs_s", session_id: "1733400000", engagement_time_msec: 1 });
+  const badSess = await signUp(GA_ENV, "ga-bad-sess", { ga_client_id: "11.22", ga_session_id: "1733400000; x" });
+  assert.equal(badSess.ga_session_id, undefined, "not a session id: dropped");
+  assert.equal(gaSessionId("12a"), null);
+  assert.equal(gaSessionId(12), null);
+  // paid: one purchase, with the amount Stripe took and the Checkout session id, and nothing about the person
+  ctxWaits.length = 0;
+  assert.equal((await hook(GA_ENV, paidEvt("cs_test_1", g.id))).status, 200);
+  await Promise.all(ctxWaits);
+  assert.equal(mpSent.length, 1);
+  const u = new URL(mpSent[0].url);
+  assert.equal(u.origin + u.pathname, "https://www.google-analytics.com/mp/collect");
+  assert.equal(u.searchParams.get("measurement_id"), "G-8MMHXZZ7DT");
+  assert.equal(u.searchParams.get("api_secret"), "mp-secret-value");
+  assert.deepEqual(mpSent[0].body, { client_id: "123456789.1700000000", events: [{ name: "purchase", params: { currency: "USD", value: 19, transaction_id: "cs_test_1" } }] });
+  assert.doesNotMatch(JSON.stringify(mpSent[0].body), /jane|example\.org|ga-one|cus_9/i, "no name, email, address or customer id");
+  // Stripe's retry of the same event: not counted twice
+  ctxWaits.length = 0;
+  await hook(GA_ENV, paidEvt("cs_test_1", g.id));
+  await Promise.all(ctxWaits);
+  assert.equal(mpSent.length, 1, "once per sale");
+  // no client id (no yes to cookies): nothing sent
+  ctxWaits.length = 0;
+  await hook(GA_ENV, paidEvt("cs_test_1", junk.id));
+  await Promise.all(ctxWaits);
+  assert.equal(store.rows.get(junk.id).status !== "awaiting_payment", true, "still paid");
+  assert.equal(mpSent.length, 1, "no id, no event");
+  // off unless both settings are there, and the measurement id is one
+  for (const [k, v] of [["GA_MEASUREMENT_ID", ""], ["GA_API_SECRET", ""], ["GA_MEASUREMENT_ID", "UA-123-1"], ["GA_MEASUREMENT_ID", "G-1&api_secret=x"]]) {
+    g = await signUp(GA_ENV, "ga-off", { ga_client_id: "5.6" });
+    ctxWaits.length = 0;
+    assert.equal((await hook({ ...GA_ENV, [k]: v }, paidEvt("cs_test_1", g.id))).status, 200);
+    await Promise.all(ctxWaits);
+    assert.equal(mpSent.length, 1, `off with ${k}=${JSON.stringify(v)}`);
+    assert.equal(purchaseEvent({ ...GA_ENV, [k]: v }, g, { id: "cs_x", amount_total: 1900, currency: "usd" }), null);
+  }
+  // Google not reachable: the webhook answers 200 and the sign-up is paid all the same
+  mpDown = true;
+  g = await signUp(GA_ENV, "ga-down", { ga_client_id: "7.8" });
+  ctxWaits.length = 0;
+  assert.equal((await hook(GA_ENV, paidEvt("cs_test_1", g.id))).status, 200);
+  await Promise.all(ctxWaits);
+  assert.equal(mpSent.length, 2, "tried");
+  assert.notEqual(store.rows.get(g.id).status, "awaiting_payment");
+  mpDown = false;
+  // an amount Stripe didn't give: nothing invented
+  assert.equal(purchaseEvent(GA_ENV, g, { id: "cs_x", currency: "usd" }), null);
+  assert.equal(purchaseEvent(GA_ENV, g, { id: "cs_x", amount_total: 1900 }), null);
+  // a column the database doesn't have yet: the sign-up still goes through
+  const strict = { ...store, update: async (id, f) => { if ("ga_client_id" in f) throw new Error("no such column: ga_client_id"); return store.update(id, f); } };
+  for (const r0 of store.rows.values()) if (r0.slug === "ga-old-db") r0.status = "expired";
+  assert.equal((await handle(req("POST", "/api/signup", { ...form, slug: "ga-old-db", ga_client_id: "9.9" }), GA_ENV, ctx, strict)).status, 200);
+} finally {
+  Object.assign(console, realLog);
+}
+assert.ok(!logs.some((l) => l.includes("mp-secret-value")), "the secret is never logged");
 
 console.log("all signup tests passed;", calls.length, "fake calls");

@@ -1,9 +1,10 @@
 // Google Analytics and the cookie choice on base.win's pages other than the
 // front page. The same as the front page's own script (index.html), so an
 // answer given on one page holds on every other: the same key in the
-// browser, the same ids. Analytics counts every visit with every Google
-// cookie off; a yes turns the cookies on and sets up the Ads tag; a no
-// clears Google's cookies. Tests: server/test/front-pages.test.js.
+// browser (base.win's own, never shared with its other sites), the same ids.
+// Analytics counts every visit with every Google cookie off; a yes turns
+// the cookies and ad personalization on and sets up the Ads tag; a no
+// clears Google's cookies. Tests: front-pages.test.js, front-ads.test.js.
 (() => {
   const GA = 'G-8MMHXZZ7DT', TAG = 'AW-18608206853', BOOKED = `${TAG}/IcVZCLiFvMMdEIXoiqlF`, KEY = 'bw-cookies';
   const $ = (id) => document.getElementById(id);
@@ -11,12 +12,14 @@
   if (!bar || !yes || !no) return;
   let said = null, adsOn = false;
   try { said = localStorage.getItem(KEY); } catch { /* private window */ }
+  // The answer is this site's own, in this browser: never a cookie that any
+  // other *.base.win site (a campaign's website among them) could write.
   const keep = (v) => { said = v; bar.hidden = true; try { localStorage.setItem(KEY, v); } catch { /* private window */ } };
   window.dataLayer = window.dataLayer || [];
   function gtag() { window.dataLayer.push(arguments); }
-  const cookies = (v) => ({ ad_storage: v, ad_user_data: v, analytics_storage: v });
+  const cookies = (v) => ({ ad_storage: v, ad_user_data: v, ad_personalization: v, analytics_storage: v });
   const ads = () => { if (!adsOn) { adsOn = true; gtag('config', TAG); } };
-  gtag('consent', 'default', { ...cookies('denied'), ad_personalization: 'denied' });
+  gtag('consent', 'default', cookies('denied'));
   if (said === 'yes') gtag('consent', 'update', cookies('granted'));
   gtag('js', new Date());
   gtag('config', GA);

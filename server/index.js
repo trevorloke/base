@@ -37,6 +37,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { appRedirect, basePath, mountAt } from './lib/mount.js';
 import { doorKeySet } from './lib/guard.js';
 import { brandPages } from './lib/brand.js';
+import { GA_ID_RE } from './lib/ga.js';
 import { siteGate } from './ext/site/public.js';
 import { siteDomainState, siteEnvHosts } from './ext/site/domain.js';
 import { currentBuild } from './lib/build.js';
@@ -246,6 +247,10 @@ export const bootNotes = (env = process.env) => {
   if (synced && siteEnvHosts(env).includes(synced)) {
     out.push(`base.win: WARNING — BASE_WEBSITE_URL is ${synced}, this campaign’s own website, now on base.win: nothing is sent there. Take both settings away (BASE_WEBSITE_URL, BASE_WEBSITE_KEY): Render → this service → Environment.`);
   }
+  // Google Analytics (lib/ga.js): base.win's own CRM only. Set but not read.
+  const tag = String(env.APP_GA_ID || '').trim();
+  if (tag && !GA_ID_RE.test(tag)) out.push(`base.win: WARNING — APP_GA_ID is “${tag}”, which isn’t a Google tag id (like G-ABC123XYZ): Google Analytics stays off.`);
+  else if (tag && name !== 'production' && name !== 'local') out.push(`base.win: WARNING — APP_GA_ID is set on ${name}: it is not read here, and Google Analytics stays off. Take it away: Render → this service → Environment.`);
   if (name === 'production' && !String(setting('BASE_PUBLIC_URL', env) || '').trim()) {
     out.push('base.win: WARNING — BASE_PUBLIC_URL is not set on a production server: emails can’t link back here (password resets, shift reminders) and Sign in with Google stays off.'
       + ' Set it to the campaign’s public address, https://<name>.base.win.');

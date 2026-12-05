@@ -21,6 +21,8 @@ import { Suspense, useCallback, useEffect, useId, useRef, useState } from 'react
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiPost, initials, setMoneyCurrency } from './api.js';
+import { askCookieChoice, gaOn } from './ga.js';
+import { t as cookieWords } from './support-words.js';
 import {
   pendingCount, unsentCount, useOutbox, useOutboxAutoFlush, clearOutbox, dismissItem, retryItem, onOutboxSent, setOutboxOwner, NEW_PERSON,
   sendHeldNotes, closeOutbox,
@@ -316,6 +318,8 @@ function AccountMenu({ me, mode, signingOut, confirmLeft, onSignOut, onCancelSig
         {mode === 'admin' && <a href={fieldHref('/')} className="acct-item">Field app ↗</a>}
         {mode === 'admin' && me.role === 'manager' && <NavLink to="/settings" className="acct-item">Settings</NavLink>}
         {mode === 'admin' && me.role === 'manager' && <NavLink to="/rating-scale" className="acct-item">Rating scale</NavLink>}
+        {/* Google Analytics' cookie choice: base.win's own CRM only (ga.js). */}
+        {gaOn() && <button type="button" className="acct-item" onClick={() => { close(false); askCookieChoice(); }}>{cookieWords('support.cookies.again')}</button>}
         {confirmLeft?.length ? (
           <div className="acct-confirm" role="group" aria-label="Sign out">
             <p>{confirmLeft.map((l) => `${l.words}.`).join(' ')} {confirmLeft.length === 1 && confirmLeft[0].words.endsWith('not sent yet')
