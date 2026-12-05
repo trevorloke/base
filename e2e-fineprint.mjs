@@ -35,10 +35,11 @@
 //      card, at the end of a screen, in the account menu).
 //   6. The campaign's website (/site/) and a newsletter hold none of it.
 //   7. The base.win front page (apps/front, a static file) holds none of
-//      it: at base.win and anywhere else (the preview) the footer is its two
-//      plain lines, with no version, no date and no link, and the whole
-//      page names neither; /whats-new.html is the host's "not found"; no
-//      sideways scroll on a phone.
+//      it: at base.win and anywhere else (the preview) the footer, under
+//      its list of the site's pages, is its three plain lines, with no
+//      version, no date and no link, and the whole page names neither;
+//      /whats-new.html is the host's "not found"; no sideways scroll on a
+//      phone.
 //
 //   npm run build  then  PORT=5700 SHOTS=/tmp/fineprint node e2e-fineprint.mjs
 // Ports: PORT production, PORT + 1 staging (ahead), PORT + 2 staging (a
@@ -54,6 +55,7 @@ import { fileURLToPath } from 'node:url';
 import { bothNames } from './shared/old-names.js';
 import { dateWords, dayIn, idLabel } from './shared/version.js';
 import { startFakeMail } from './server/test/fake-mail.js';
+import { base32Decode, totp } from './server/lib/twostep.js';
 
 const PORT = Number(process.env.PORT) || 5700;
 const PROD = `http://127.0.0.1:${PORT}`;
@@ -203,12 +205,24 @@ const contrast = (page, within = 'body') => page.evaluate((sel) => {
   }
   return out;
 }, within);
+// A campaign made on production starts with two-step sign-in required of its
+// managers (server/lib/setup.js), so there the manager sets it up first, as
+// a person would at their first sign-in; elsewhere it is off.
+const act = (page, name, input = {}) => page.evaluate(async ([n, b]) => {
+  const r = await fetch(`/api/actions/${n}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+  return { status: r.status, json: await r.json().catch(() => null) };
+}, [name, input]);
 const signUp = async (page, base) => {
   await page.goto(`${base}/login`);
-  return page.evaluate(async () => {
+  const status = await page.evaluate(async () => {
     const res = await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Avery Chen', email: `avery+${Math.random().toString(36).slice(2, 8)}@example.org`, password: 'northshore2026', workspaceName: 'Sample Campaign', jurisdiction: 'bc-municipal' }) });
     return res.status;
   });
+  const me = await page.evaluate(async () => (await fetch('/api/auth/me')).json());
+  if (!me?.two_step?.must_set_up) return status;
+  const start = await act(page, 'twostep.start');
+  const on = await act(page, 'twostep.confirm', { code: totp(base32Decode(start.json.setup.key), Date.now()) });
+  return on.json?.on === true ? status : on.status;
 };
 const todayIn = (tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const pathOf = (page) => new URL(page.url()).pathname;
@@ -674,17 +688,20 @@ try {
   const { ctx: frontCtx, page: fp } = await open({ label: 'front page' });
   // The demo's frame is staging's: not asked for here.
   await frontCtx.route(/staging\.base\.win/, (route) => route.abort());
-  // Three plain lines since the front page said where it is made (Dec 2).
+  // Three plain lines since the front page said where it is made (Dec 2),
+  // under the list of the site's pages since the website's fourth version
+  // (Dec 4): the lines are the footer's own, the list is its nav.
   const FOOT = '© 2026 base.win Already a client? Sign in at your own base.win address. Made and run from Vancouver, Canada';
   // What the page shows and what its links say and point at.
   const frontSays = () => fp.evaluate(() => ({
-    foot: document.querySelector('footer').innerText.replace(/\s+/g, ' ').trim(),
-    footLinks: document.querySelectorAll('footer a').length,
+    foot: [...document.querySelectorAll('footer .wrap > :not(nav)')].map((el) => el.innerText).join(' ').replace(/\s+/g, ' ').trim(),
+    footLinks: [...document.querySelectorAll('footer a')].filter((a) => !a.closest('footer nav')).length,
     text: document.body.innerText,
     links: [...document.querySelectorAll('a')].map((a) => `${a.getAttribute('href')} ${a.getAttribute('aria-label') || ''} ${a.textContent}`).join(' | '),
     times: document.querySelectorAll('time, .version, [data-release]').length,
   }));
-  const FRONT_NOTHING = new RegExp(`version|what changed|whats-new|updated|release|${NEWEST.id}|${LABEL}|${DAY}|${COMMIT}`, 'i');
+  // A release, never a press release (the page sells sending those).
+  const FRONT_NOTHING = new RegExp(`version|what changed|whats-new|updated|(?<!press )release|${NEWEST.id}|${LABEL}|${DAY}|${COMMIT}`, 'i');
   for (const [where, at] of [['at base.win', FRONT_LIVE], ['anywhere else (the preview)', FRONT_PREVIEW]]) {
     await fp.goto(`${at}/`, { waitUntil: 'domcontentloaded' });
     const says = await frontSays();
