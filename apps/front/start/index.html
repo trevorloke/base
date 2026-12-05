@@ -162,7 +162,7 @@
 <p>Already a client? Sign in at your own base.win address.</p></div>
 </div></footer>
 <div class="cookies" id="cookies" role="region" aria-label="Cookie choice" hidden>
-  <p>May we use Google's cookies? They show us how people use base.win and which of our ads bring them here.</p>
+  <p>May we use Google's cookies? They show us how people use base.win and which of our ads bring them here, and let Google personalize the ads you see.</p>
   <div class="acts">
     <button type="button" class="btn small" id="cookies-yes">Accept</button>
     <button type="button" class="btn small" id="cookies-no">No thanks</button>
@@ -241,6 +241,14 @@
     const data = Object.fromEntries(new FormData(f).entries());
     data.agree = $("agree").checked;
     data.turnstile = (document.querySelector('[name="cf-turnstile-response"]') || {}).value || "";
+    // Google Analytics' ids for this browser and this visit, from its _ga
+    // and _ga_<stream> cookies, only after a yes to cookies (assets/consent.js),
+    // so the paid setup fee can be counted as a purchase in the visit that
+    // led to it. Never a name or an address.
+    const said = (() => { try { return localStorage.getItem("bw-cookies"); } catch { return null; } })();
+    const ga = /(?:^|;\s*)_ga=GA\d+\.\d+\.(\d+\.\d+)(?:;|$)/.exec(document.cookie || "");
+    const visit = /(?:^|;\s*)_ga_8MMHXZZ7DT=GS(?:1\.\d+\.|2\.\d+\.s)(\d{1,20})(?:[.$;]|$)/.exec(document.cookie || "");
+    if (said === "yes" && ga) { data.ga_client_id = ga[1]; if (visit) data.ga_session_id = visit[1]; }
     btn.disabled = true; btn.textContent = "One moment…";
     try {
       const res = await fetch("/api/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });

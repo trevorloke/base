@@ -4,6 +4,7 @@ import { NS, OLD_NS, at } from './base.js';
 import { sawServerBuild } from './build.js';
 import { sawPeopleDeleted, sawLeftOut } from './peopleDeleted.js';
 import { CURRENCIES, fmtCurrency } from '@base-win/shared/i18n/money.js';
+import { gaAction } from './ga.js';
 
 export class ApiError extends Error {
   constructor(status, message, body = {}) {
@@ -106,8 +107,9 @@ export const savedSignIn = () => {
   } catch { return null; }
 };
 
-// The only write path: POST /api/actions/:name
-export const action = (name, input) => apiPost(`/actions/${name}`, input);
+// The only write path: POST /api/actions/:name. A write that counts is an
+// event for Google Analytics on base.win's own CRM only (ga.js; nothing elsewhere).
+export const action = (name, input) => apiPost(`/actions/${name}`, input).then((r) => { gaAction(name); return r; });
 
 // ── Display helpers ──
 // The money's currency: CAD, unless the server names another (me.org.currency,

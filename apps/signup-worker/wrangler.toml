@@ -32,8 +32,12 @@ TURNSTILE_SITE_KEY = "REPLACE_WITH_TURNSTILE_SITE_KEY"  # public; the form reads
 # PRICE_SEASON_LARGE = "price_..."
 # PRICE_SEASON_MONTHLY = "price_..."
 # PRICE_TEAM = "price_..."
+# Google Analytics: the paid setup fee as a purchase (src/analytics.js). Off unless this
+# and the GA_API_SECRET secret are both set. The measurement id is public (G-...).
+# GA_MEASUREMENT_ID = "G-..."
 
 # Secrets (wrangler secret put NAME), never in this file:
 #   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, RENDER_API_KEY, RENDER_OWNER_ID,
 #   RENDER_SERVICE_TEMPLATE, CF_API_TOKEN, CF_ZONE_ID, TURNSTILE_SECRET, RESEND_API_KEY,
-#   OPS_TOKEN (32 or more random characters)
+#   OPS_TOKEN (32 or more random characters),
+#   GA_API_SECRET (optional: a Measurement Protocol API secret from Google Analytics)

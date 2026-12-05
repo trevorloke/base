@@ -818,7 +818,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
       <details><summary>Can volunteers use it without training?</summary><p>Yes. Volunteers get a simple app with a few tabs, and the script for each door or call is right on screen. When you do want to train them, courses are built in.</p></details>
       <details><summary>Can I connect the tools I already use?</summary><p>Yes. base.win connects to Gmail, Google Calendar, Google Drive and Sheets, and to a popular email list service and a calling service. It can also send people to other tools by web address and take new sign-ups from a website or form service. Ask us about the tools you use.</p></details>
       <details><summary>How does it handle consent and unsubscribes?</summary><p>It records consent and opt-outs for every person. An unsubscribe or a STOP reply, in many languages, is honoured across email and texts, and an address that bounces is not emailed again.</p></details>
-      <details><summary>Does base.win use cookies?</summary><p>Only if you say yes. Without one, Google Analytics counts your visit with no cookies. With it, Google's cookies also show us return visits and which ad brought you. <button type="button" class="linkish" id="cookie-choice">Change your cookie choice</button></p></details>
+      <details><summary>Does base.win use cookies?</summary><p>Only if you say yes. Without one, Google Analytics counts your visit with no cookies. With it, Google's cookies also show us return visits and which ad brought you, and let Google personalize the ads you see. <button type="button" class="linkish" id="cookie-choice">Change your cookie choice</button></p></details>
       <details><summary>Do you offer customized solutions?</summary><p>Yes! We can work with you to customize, including white-label versions of our software.</p></details>
       <details><summary>Do you work worldwide?</summary><p>Yes! We're based in Vancouver, Canada, and we work with clients all over the world.</p></details>
     </div>
@@ -853,7 +853,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
 </footer>
 
 <div class="cookies" id="cookies" role="region" aria-label="Cookie choice" hidden>
-  <p>May we use Google's cookies? They show us how people use base.win and which of our ads bring them here.</p>
+  <p>May we use Google's cookies? They show us how people use base.win and which of our ads bring them here, and let Google personalize the ads you see.</p>
   <div class="acts">
     <button type="button" class="btn small" id="cookies-yes">Accept</button>
     <button type="button" class="btn small" id="cookies-no">No thanks</button>
@@ -1124,12 +1124,14 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   if (!bar || !yes || !no) return;
   let said = null, adsOn = false;
   try { said = localStorage.getItem(KEY); } catch { /* private window */ }
+  // The answer is this site's own, in this browser: never a cookie that any
+  // other *.base.win site (a campaign's website among them) could write.
   const keep = (v) => { said = v; bar.hidden = true; try { localStorage.setItem(KEY, v); } catch { /* private window */ } };
   window.dataLayer = window.dataLayer || [];
   function gtag() { window.dataLayer.push(arguments); }
-  const cookies = (v) => ({ ad_storage: v, ad_user_data: v, analytics_storage: v });
+  const cookies = (v) => ({ ad_storage: v, ad_user_data: v, ad_personalization: v, analytics_storage: v });
   const ads = () => { if (!adsOn) { adsOn = true; gtag('config', TAG); } };
-  gtag('consent', 'default', { ...cookies('denied'), ad_personalization: 'denied' });
+  gtag('consent', 'default', cookies('denied'));
   if (said === 'yes') gtag('consent', 'update', cookies('granted'));
   gtag('js', new Date());
   gtag('config', GA);
@@ -1173,6 +1175,9 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   if (!$('su-pv')?.getAttribute('href')) return;
   const read = (s, k) => { try { return window[s].getItem(k); } catch { return null; } };
   const keep = (v) => { said = v; try { window.localStorage.setItem(KEY, v); } catch { /* private window */ } };
+  // The cookie answer as the cookie script keeps it, in this browser.
+  const cookiesYes = () => read('localStorage', 'bw-cookies') === 'yes';
+  function track() { (window.dataLayer = window.dataLayer || []).push(arguments); }
   let said = read('localStorage', KEY), booked = false, waited = 0, back = null, key = null, aside = false;
   const bar = $('cookies');
   // Not while the chat is open, either: the card would wait unseen behind it.
@@ -1226,6 +1231,8 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
       key = null;
       form.hidden = true;
       ok.textContent = 'Thanks, you’re on the list.';
+      // Analytics hears of it only after a yes to cookies, and never the address.
+      if (cookiesYes()) track('event', 'generate_lead', { method: 'newsletter' });
       return;
     }
     err.textContent = r && r.status === 429 ? 'Too many tries from here. Wait a minute and try again.'

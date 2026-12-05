@@ -81,6 +81,10 @@
 #   BASE_FORM_ORIGINS                                   pages on other origins of the same site whose script may read
 #                                                       the newsletter form's answer (SITE.md "Public forms"); only
 #                                                       base-win-hq (https://base.win,https://www.base.win), listed below
+#   APP_GA_ID, GA_API_SECRET, GA_DEBUG=on               Google Analytics in the app (its tag, G-…) and from its server
+#                                                       (the stream's Measurement Protocol secret); GA_DEBUG=on checks
+#                                                       server events without recording them. Only base-win-hq, listed
+#                                                       below; never a client's service, staging or the demo
 # Once set: Settings → Services in the admin checks each one.
 
 services:
@@ -419,6 +423,13 @@ services:
       # The front page's sign-up may read the newsletter form's answer from
       # these origins, and no others (server/ext/site/forms.js). Only here.
       - key: BASE_FORM_ORIGINS       # https://base.win,https://www.base.win
+        sync: false
+      # Google Analytics in the app and from its server (server/lib/ga.js):
+      # base.win's own tag, which is public; the app asks each person before
+      # Google's cookies. Only here, never on a client's service.
+      - key: APP_GA_ID               # G-8MMHXZZ7DT
+        sync: false
+      - key: GA_API_SECRET           # the web stream's Measurement Protocol API secret; paste it, never commit it
         sync: false
       - key: BASE_PLATFORM_PUBKEY    # the control centre's public key (ops.base.win → base.win’s key); paste it, never commit it
         sync: false

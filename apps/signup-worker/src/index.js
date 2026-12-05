@@ -11,6 +11,7 @@ import { STEPS, TERMS_VERSION, PLANS } from "./config.js";
 import { json, randomId, nowIso, validateSignup, normalizeSlug, slugProblem, d1Store, verifyTurnstile, notifyOps, safeEqual, bearerMatches, signupOpen } from "./lib.js";
 import { createCheckout, verifyWebhook } from "./stripe.js";
 import { advance, tick, dnsNameExists } from "./provision.js";
+import { gaClientId, gaOn, gaSessionId, sendPurchase } from "./analytics.js";
 
 // dns: also ask Cloudflare. Only /api/signup does, behind Turnstile, so the
 // open name check can't spend the Cloudflare token's API limit.
@@ -63,6 +64,14 @@ export async function handle(request, env, ctx, store) {
       // The same address taken a moment ago (the database's unique index).
       return json({ ok: false, errors: { slug: "That address is taken. Try another." } }, 409);
     }
+    // Google Analytics' ids for this browser and its visit (analytics.js),
+    // kept only while that is set up, and on their own so a database without
+    // the columns still takes the sign-up.
+    const gaId = gaOn(env) ? gaClientId(body.ga_client_id) : null;
+    if (gaId) {
+      const sid = gaSessionId(body.ga_session_id);
+      try { await store.update(row.id, { ga_client_id: gaId, ...(sid ? { ga_session_id: sid } : {}) }); } catch { /* the columns are added by schema.sql */ }
+    }
     try {
       const cs = await createCheckout(env, row);
       await store.update(row.id, { stripe_session_id: cs.id });
@@ -87,6 +96,8 @@ export async function handle(request, env, ctx, store) {
       if (ours && paid && row.status === "awaiting_payment") {
         await store.update(id, { status: "paid", step: 1, stripe_customer_id: s.customer || null, paid_at: nowIso() });
         ctx.waitUntil(advance(env, store, await store.get(id)));
+        // The purchase, for Google Analytics: off unless set up, and never in the way.
+        ctx.waitUntil(sendPurchase(env, row, s));
       } else if (ours && paid && row.status === "expired" && !row.paid_at) {
         // Paid after the sign-up ran out: noted as paid, and a person sorts it out.
         await store.update(id, { stripe_customer_id: s.customer || null, paid_at: nowIso() });

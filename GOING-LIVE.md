@@ -556,6 +556,20 @@ the admin lists every service, says which settings are missing, and
 number and where its replies go, the address service, Google's tiles, the
 public address and the database.
 
+**Google Analytics (base.win's own CRM only).** On `base-win-hq` alone,
+`APP_GA_ID` (base.win's tag id, after its `#` in `render.yaml`) puts Google's
+tag in the app, with every Google cookie off until each person says yes, and
+`GA_API_SECRET` (the web stream's Measurement Protocol API secret, pasted in
+Render, never committed) lets its server send events too; `GA_DEBUG=on`
+checks those without recording them. Never set either on a client's service,
+staging or the demo: a client's app holds voters and supporters and must
+load nothing from Google. Set `APP_GA_ID` only once the web stream's
+enhanced measurement has nothing on but **Page views** (history events off)
+and **Scrolls**: Google's other automatic events send the app's real
+addresses and links, which hold searches, ids and private links. What it
+sends and what it never does:
+[INTEGRATIONS.md](INTEGRATIONS.md#google-analytics-on-basewins-own-crm).
+
 ## 4 · First sign-in
 
 The first sign-in lands in the **admin** (`/admin/`); the field app at `/` is

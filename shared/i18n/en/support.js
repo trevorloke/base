@@ -48,4 +48,11 @@ export default {
   // ── Today ──
   'support.today.list': 'base.win support asks to visit',
   'support.today.ask': 'base.win support asks to visit: “{reason}” · Approve or decline',
+
+  // ── Google's cookies, on base.win's own CRM only (web/src/ga.js) ──
+  'support.cookies.ask': 'May we use Google’s cookies? They show us how people use base.win and which of our ads bring them here, and let Google personalize the ads you see. Signed in, a yes also tells Google your account’s number, never your name, and lets Google match it by your email, which Google scrambles before it leaves this browser.',
+  'support.cookies.region': 'Cookie choice',
+  'support.cookies.yes': 'Accept',
+  'support.cookies.no': 'No thanks',
+  'support.cookies.again': 'Cookie choice',
 };

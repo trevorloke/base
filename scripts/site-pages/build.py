@@ -226,7 +226,7 @@ def page_html(p, pages, pages_by_path):
 
 # The cookie choice, worded as on the homepage; assets/consent.js shows it.
 COOKIES = """<div class="cookies" id="cookies" role="region" aria-label="Cookie choice" hidden>
-  <p>May we use Google's cookies? They show us how people use base.win and which of our ads bring them here.</p>
+  <p>May we use Google's cookies? They show us how people use base.win and which of our ads bring them here, and let Google personalize the ads you see.</p>
   <div class="acts">
     <button type="button" class="btn small" id="cookies-yes">Accept</button>
     <button type="button" class="btn small" id="cookies-no">No thanks</button>

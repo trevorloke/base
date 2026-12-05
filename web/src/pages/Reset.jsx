@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost, ApiError, noAnswer } from '../api.js';
+import { gaEvent } from '../ga.js';
 import { landing } from '../mode.js';
 import AuthPage from '../components/AuthPage.jsx';
 import { CodeField } from '../components/TwoStep.jsx';
@@ -47,6 +48,7 @@ export default function Reset({ mode = 'field' }) {
 
   const go = (who) => {
     queryClient.setQueryData(['me'], who);
+    gaEvent('login', { method: 'reset' });
     const to = landing(who, mode);
     if (to.href) window.location.assign(to.href); else navigate(to.to);
   };

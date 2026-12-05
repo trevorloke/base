@@ -809,3 +809,8 @@ html:has(.auth-page) body { background: transparent; }
 /* "Authorized by …" missing after its date (components/Authorized.jsx). */
 .banner.auth-banner { border-color: color-mix(in srgb, var(--danger) 45%, transparent); background: color-mix(in srgb, var(--danger) 8%, var(--card)); color: var(--ink, inherit); }
 .banner.auth-banner a { font-weight: 600; }
+
+/* Google's cookies, yes or no: base.win's own CRM only (components/CookieChoice.jsx). */
+.cookie-choice{position:fixed;z-index:1000;left:16px;bottom:16px;width:min(400px,calc(100% - 32px));background:var(--paper,#fff);color:var(--ink,inherit);border:1px solid var(--border,currentColor);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:14px 16px}
+.cookie-choice p{margin:0}
+.cookie-choice__row{display:flex;gap:12px;margin-top:12px}

@@ -225,6 +225,38 @@ test('/start/ asks /api/config; no answer, an error or “not open” leaves the
   assert.deepEqual(open.turnstile, ['https://challenges.cloudflare.com/turnstile/v0/api.js']);
 });
 
+// The form's submit, on a stand-in page: what it sends to /api/signup.
+const startSubmit = async ({ cookie = '', kept = null } = {}) => {
+  const src = [...html['/start/'].matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes('/api/signup'));
+  const els = {};
+  const el = (id) => (els[id] ??= { id, handlers: {}, hidden: false, dataset: {}, value: '', textContent: '', checked: true, addEventListener(t, f) { this.handlers[t] = f; }, closest: () => ({ scrollIntoView() {} }) });
+  for (const id of ['signup', 'soon', 'turnstile', 'slug', 'slug-status', 'org_name', 'org_type', 'err-form', 'submit', 'agree']) el(id);
+  const doc = { cookie, getElementById: (id) => els[id] ?? null, createElement: () => ({}), head: { appendChild() {} }, querySelector: () => null, querySelectorAll: () => [] };
+  const sent = [];
+  const fetch = async (url, o = {}) => { if (url === '/api/signup') sent.push(JSON.parse(o.body)); return { ok: false, json: async () => ({ ok: false, errors: {} }) }; };
+  function FormData() { return { entries: () => [['name', 'Jane Doe'], ['email', 'jane@example.org']] }; }
+  const localStorage = { getItem: (k) => (k === 'bw-cookies' ? kept : null) };
+  new Function('document', 'fetch', 'location', 'AbortController', 'setTimeout', 'FormData', 'localStorage', src)(doc, fetch, { search: '' }, AbortController, () => 0, FormData, localStorage);
+  await els.signup.handlers.submit({ preventDefault() {} });
+  return sent[0];
+};
+
+test('/start/: Analytics’ id for the browser goes with the sign-up only after a yes to cookies, and only in its own shape', async () => {
+  const GA = '_ga=GA1.1.123456789.1700000000; _ga_8MMHXZZ7DT=GS1.1.x';
+  assert.equal((await startSubmit({ cookie: GA, kept: 'yes' })).ga_client_id, '123456789.1700000000', 'the yes this site keeps in the browser');
+  // The visit's session id too, in either of the cookie's shapes.
+  assert.equal((await startSubmit({ cookie: '_ga=GA1.1.1.2; _ga_8MMHXZZ7DT=GS1.1.1733400000.3.1.1733400100.0.0.0', kept: 'yes' })).ga_session_id, '1733400000');
+  assert.equal((await startSubmit({ cookie: '_ga=GA1.1.1.2; _ga_8MMHXZZ7DT=GS2.1.s1733400000$o3$g1$t1733400100$j0$l0$h0', kept: 'yes' })).ga_session_id, '1733400000');
+  assert.ok(!('ga_session_id' in await startSubmit({ cookie: GA, kept: 'yes' })), 'a cookie with no session in it: none');
+  assert.ok(!('ga_session_id' in await startSubmit({ cookie: '_ga=GA1.1.1.2; _ga_8MMHXZZ7DT=GS1.1.1733400000.3', kept: 'no' })), 'no yes: none');
+  // A cookie another *.base.win site could plant is no yes.
+  for (const [cookie, kept] of [[GA, null], [`bw_consent=yes; ${GA}`, null], [`bw_consent=yes; ${GA}`, 'no'], [GA, 'no'], ['_ga=junk', 'yes'], ['', 'yes']]) {
+    const body = await startSubmit({ cookie, kept });
+    assert.equal(body.name, 'Jane Doe', 'the form is sent all the same');
+    assert.ok(!('ga_client_id' in body), `${cookie} / ${kept}`);
+  }
+});
+
 test('/about/: no founder block and no Democratize Fund line on the page yet', () => {
   const words = text(html['/about/']);
   assert.doesNotMatch(words, /Democratize Fund|10% (?:of|to)/i);

@@ -18,6 +18,9 @@
 //   · Each answer is said where a screen reader hears it: done, what to
 //     fix, too many tries, and a friendly line when hq can't be reached.
 //   · No policy on the page stops it reaching hq, and the page stays light.
+//   · Joining is Analytics' generate_lead only after a yes to cookies (this
+//     browser's own answer for base.win; never a cookie another *.base.win
+//     site could plant), with nothing but how they joined: never the address.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -119,14 +122,14 @@ test('the invitation to book a call waits while the card is open, so the two nev
 });
 
 // ── The script, on a stand-in page ──
-const visit = ({ kept = null, offerSeen = false, cookies = false, offer = false, storage = true, live = true } = {}) => {
+const visit = ({ kept = null, offerSeen = false, cookies = false, offer = false, storage = true, live = true, cookie = '', said = null } = {}) => {
   const els = {};
   const el = (id, more = {}) => (els[id] ??= {
     id, hidden: false, textContent: '', value: '', checked: false, disabled: false, handlers: {}, isConnected: true,
     addEventListener(t, f) { this.handlers[t] = f; }, focus() { doc.activeElement = this; },
     contains(x) { return x === this || (this.id === 'signup' && x?.inCard); }, ...more,
   });
-  const doc = { activeElement: null, hidden: false, handlers: {}, documentElement: { scrollTop: 0, scrollHeight: 20000 } };
+  const doc = { activeElement: null, hidden: false, handlers: {}, documentElement: { scrollTop: 0, scrollHeight: 20000 }, cookie };
   for (const id of ['su-f', 'su-e', 'su-c', 'su-err', 'su-ok', 'su-go', 'su-no', 'su-x', 'su-w', 'status', 'after-demo', 'cookie-choice']) el(id);
   // The policy link as the page has it; `live: false` is the page without it.
   el('su-addr', { textContent: '' });
@@ -140,7 +143,7 @@ const visit = ({ kept = null, offerSeen = false, cookies = false, offer = false,
   els['after-demo'].getBoundingClientRect = () => ({ bottom: doc.afterBottom ?? 600 });
   doc.getElementById = (id) => els[id] ?? null;
   doc.addEventListener = (t, f) => { doc.handlers[t] = f; };
-  const local = new Map(kept ? [['bw-signup', kept]] : []);
+  const local = new Map([...(kept ? [['bw-signup', kept]] : []), ...(said ? [['bw-cookies', said]] : [])]);
   const session = new Map(offerSeen ? [['bw-call-offer', '1']] : []);
   const store = (m) => ({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) });
   const win = { innerHeight: 800, handlers: {}, addEventListener(t, f) { this.handlers[t] = f; }, crypto: { randomUUID: () => `key-${(win.keys += 1)}` }, keys: 0 };
@@ -295,6 +298,32 @@ test('sending: a plain form body to hq, asking for JSON, with no cookies, the bo
   // Done: closing it keeps done, and it never shows by itself again.
   v.els['su-x'].handlers.click();
   assert.equal(v.local.get('bw-signup'), 'done');
+});
+
+test('joining is Analytics’ generate_lead only after a yes to cookies, and never carries the address', async () => {
+  const lead = (v) => (v.win.dataLayer ?? []).map((x) => [...x]).filter((x) => x[0] === 'event' && x[1] === 'generate_lead');
+  const join = async (o) => {
+    const v = visit(o);
+    v.wait(40);
+    v.els['su-e'].value = 'reader@example.org';
+    v.els['su-c'].checked = true;
+    await v.submit();
+    return v;
+  };
+  for (const o of [{ said: 'yes' }, { cookie: 'bw_consent=no', said: 'yes' }]) {
+    const v = await join(o);
+    assert.deepEqual(lead(v), [['event', 'generate_lead', { method: 'newsletter' }]], JSON.stringify(o));
+    assert.doesNotMatch(JSON.stringify(v.win.dataLayer.map((x) => [...x])), /reader|example\.org|abcd2345/, 'no address, no referral code');
+  }
+  for (const o of [{}, { said: 'no' }, { cookie: 'bw_consent=yes' }, { cookie: 'a=1; bw_consent=yes; b=2', said: 'no' }, { storage: false, cookie: 'bw_consent=yes' }, { said: 'maybe' }]) {
+    assert.deepEqual(lead(await join(o)), [], `no yes: nothing (${JSON.stringify(o)})`);
+  }
+  // Only when it went through.
+  const v = visit({ said: 'yes' });
+  v.wait(40);
+  v.answer({ status: 400, json: { error: 'Enter an email' } });
+  await v.submit();
+  assert.deepEqual(lead(v), []);
 });
 
 test('each answer in its live region: what to fix, too many tries, and a friendly line while hq can’t be reached; a retry keeps its key', async () => {

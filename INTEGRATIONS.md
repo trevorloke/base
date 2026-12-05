@@ -31,6 +31,7 @@ Settings → Services lists any to rename (GOING-LIVE.md, section 10).
 | [The campaign's website](#the-campaigns-website) | sign-ups, petitions, volunteers, newsletter opt-ins in; unsubscribes both ways | when the website is ready | a website key (Settings → Services); `BASE_WEBSITE_URL`, `BASE_WEBSITE_KEY` to send unsubscribes out |
 | [Website translation — Google](#website-translation--google) | the campaign's website in ਪੰਜਾਬੀ, 简体 and 繁體, made ahead of time | no (the website stays English) | `GOOGLE_TRANSLATE_KEY` |
 | [The base.win website's chat — Google Gemini](#the-basewin-websites-chat--google-gemini) | "Ask a question" on base.win's own front page, answered from the website's words (base.win's servers only, never a campaign's) | no (off by default; the page shows no chat) | `FRONT_CHAT=on`, `GEMINI_API_KEY`, `GEMINI_MODEL` (+ its limits) |
+| [Google Analytics on base.win's own CRM](#google-analytics-on-basewins-own-crm) | how base.win's own team uses hq.base.win, joined up with the base.win website's visits (base.win's servers only, never a campaign's) | no (off by default; the app loads nothing from Google) | `APP_GA_ID`, `GA_API_SECRET` (+ `GA_DEBUG`) |
 | [Online payments — Stripe](#online-payments--stripe) | gifts once or monthly and membership dues on the website, by card, Apple Pay or Google Pay | when the website takes money (test mode first) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` |
 | [Phone dialer — CallHub](#phone-dialer--callhub) | a list or a phone bank sent to CallHub's dialer; each call's result back on the person | no (only if the campaign calls through CallHub) | `CALLHUB_API_KEY`, `CALLHUB_API_BASE` |
 | [Connect anything](#connect-anything) | any other tool (Zapier, Make, a Slack channel, the campaign's own): people in with a website key, a ladder step out to a web address | no | none (a website key in; a ladder step out) |
@@ -929,6 +930,76 @@ answers, whatever is set.
   base.win; the log has counts and token usage only.
 - **Tests** stand in for the SDK (`server/test/front-chat.test.js`) and for
   the server (`e2e-front.mjs`); no test calls Google.
+
+## Google Analytics on base.win's own CRM
+
+base.win's own CRM (https://hq.base.win, the service `base-win-hq`) can send
+Google Analytics 4 what its own team does in the app, under the same tag as
+the base.win website (`apps/front`), so a visit to the website and a
+sign-in to the CRM count as one person. It is base.win's own and never a
+campaign's: the same app runs every client's campaign, whose screens hold
+voters and supporters, and there it loads nothing from Google and sends
+nothing. It is not the campaign website's numbers (Website numbers,
+`server/ext/insights`), which are a campaign's own and separate.
+
+- **Off by default.** On only with `APP_GA_ID` set to a Google tag id
+  (`G-` and 6 to 12 capitals and digits) on that service. Unset, or
+  anything else, and the app's page is exactly as without it: no Google
+  script, no change to its policy, no event, and `/api/ga/client` says "not
+  found". Staging and the demo never turn it on, whatever is set; the
+  server's start-up log says when a value is not read.
+- **Consent first.** Google's Consent Mode v2 starts with every Google cookie
+  off (`analytics_storage`, `ad_storage`, `ad_user_data`,
+  `ad_personalization` denied): Google counts visits with no cookies. A yes
+  turns them on. The answer is hq's own, kept in the browser for
+  hq.base.win alone (`localStorage` `bw-cookies`, as the website keeps its
+  own), never a cookie: every campaign's website is a `*.base.win` site too
+  and may run a tag manager, and a cookie for all of base.win could be
+  written there. So hq asks once for itself, in a small card in the
+  website's words; the account menu's **Cookie choice** asks again, and an
+  answer in one tab holds in the others. A no clears Google's cookies.
+- **What Google sees.** One page view a screen at a cleaned address: no
+  `?query` or `#hash` and every id and token as `:id`
+  (`/admin/people/:id`), with that address as its title. The app's own
+  addresses carry searches typed in, supporters' ids and invite and reset
+  links, so Google is never given the page's own address, title or
+  referrer, and the tag sends no page view of its own.
+- **Before `APP_GA_ID` is set**: the web stream's enhanced measurement must
+  have only **Page views** (with **Page changes based on browser history
+  events** off) and **Scrolls** on. Google's own automatic events read the
+  real page, and no code here can clean them: history page views send the
+  address as typed (searches, ids), **Site search** lifts `?q=`, **Form
+  interactions** send a form's address (`/join/<invite>`), and **Outbound
+  clicks** and **File downloads** send the link (a calendar feed's private
+  address, a door's street address on a map link, a Drive file). The
+  website on the same stream uses none of them.
+- **Who.** Only after a yes, and only while signed in: `user_id`, the
+  person's permanent account id (never an email or name); their email for
+  enhanced conversions (`user_data`; Google's tag normalizes and hashes it
+  before it leaves the browser; no phone, which accounts don't have); and
+  the browser's Google client id (from the `_ga` cookie), kept against the
+  person (`ga_clients`) so the server's own events join up. None while
+  base.win support is in from the control centre. A no, a sign-out or a
+  no in another tab takes the user id and email back at once, and a no
+  forgets the kept client id (asked again at the next sign-in with a no).
+- **Events**: `sign_up` (a new account: an invite accepted with a new
+  account, or a server's first manager), `login` (with `method`: `email`,
+  `google`, `reset`), and `contact_created`, `contact_logged`,
+  `list_created`, `email_sent`, `gathering_created`. Each carries its name
+  and at most a fixed `method` word: nothing anyone typed.
+- **Server events** (Measurement Protocol, `server/lib/ga.js` `mpSend`,
+  `mpForUser`): also need `GA_API_SECRET`, the web stream's Measurement
+  Protocol API secret, set in Render on that service only and never in the
+  repository or a log. An event goes only with a client id given after a
+  yes; without one it is not sent. Each is sent in the background with a
+  3-second limit and never holds up or fails what caused it.
+  `GA_DEBUG=on` sends to Google's checking address instead, which records
+  nothing and says in the log what it would refuse.
+- **Check it**: open the app with `?gtm_debug=x` or Google's Tag Assistant,
+  then Admin → DebugView.
+- **Tests**: `server/test/hq-ga.test.js` (off on every other server, the tag,
+  the policy, the cleaned addresses, the client id, server events with a
+  stand-in for Google); no test calls Google.
 
 ## Google Fonts (no key, no account)
 

@@ -257,6 +257,16 @@ test('render.yaml: hq is a production service like a client’s, its own closed 
   for (const s of doc.services.filter((x) => x.name !== 'base-win-hq')) {
     assert.ok(!(s.envVars || []).some((x) => x.key === 'BASE_FORM_ORIGINS'), s.name);
   }
+  // Google Analytics (server/lib/ga.js): set in Render on hq, base.win's own
+  // public tag after its #, the secret never written here; on no other
+  // service, and never in a new client's block (apps/platform).
+  for (const k of ['APP_GA_ID', 'GA_API_SECRET']) assert.equal(howSet(v[k]), 'sync', k);
+  assert.match(line('APP_GA_ID'), /# G-8MMHXZZ7DT$/);
+  assert.match(line('GA_API_SECRET'), /paste it, never commit it$/);
+  for (const s of doc.services.filter((x) => x.name !== 'base-win-hq')) {
+    for (const k of ['APP_GA_ID', 'GA_API_SECRET', 'GA_DEBUG']) assert.ok(!(s.envVars || []).some((x) => x.key === k), `${s.name}: ${k}`);
+  }
+  assert.doesNotMatch(readFileSync(new URL('../../apps/platform/snippets.mjs', import.meta.url), 'utf8'), /APP_GA_ID|GA_API_SECRET/);
   const database = doc.databases.find((d) => d.name === 'base-win-hq-db');
   assert.deepEqual([database.region, database.postgresMajorVersion, database.ipAllowList], ['oregon', '16', []]);
 });

@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost, ApiError, noAnswer } from '../api.js'; // no signal at all keeps its own words
+import { gaEvent } from '../ga.js';
 import { at, NS } from '../base.js';
 import { landing } from '../mode.js';
 import { CodeField } from '../components/TwoStep.jsx';
@@ -115,6 +116,7 @@ export default function Login({ mode = 'field' }) {
 
   const signedIn = (me) => {
     queryClient.setQueryData(['me'], me);
+    gaEvent('login', { method: 'email' });
     const go = landing(me, mode);
     if (go.href) window.location.assign(go.href); else navigate(go.to);
   };

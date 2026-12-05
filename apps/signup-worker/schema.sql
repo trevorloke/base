@@ -35,8 +35,12 @@ CREATE TABLE IF NOT EXISTS signups (
   bootstrap_secret TEXT,            -- cleared once the campaign is live
   sign_in_url TEXT,                 -- cleared once emailed
   live_at TEXT,
-  lease_until TEXT                  -- one pass at a time: set while a pass works on the row
+  lease_until TEXT,                 -- one pass at a time: set while a pass works on the row
+  ga_client_id TEXT,                -- Google Analytics' id for the browser, sent only after a yes to cookies
+  ga_session_id TEXT                -- and for its visit, so the purchase joins that visit
 );
 -- A database made before lease_until: ALTER TABLE signups ADD COLUMN lease_until TEXT;
+-- A database made before ga_client_id: ALTER TABLE signups ADD COLUMN ga_client_id TEXT;
+-- A database made before ga_session_id: ALTER TABLE signups ADD COLUMN ga_session_id TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS signups_slug_active ON signups(slug) WHERE status NOT IN ('expired','cancelled');
 CREATE INDEX IF NOT EXISTS signups_status ON signups(status, updated_at);

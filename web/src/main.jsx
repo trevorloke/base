@@ -17,6 +17,8 @@ import { at } from './base.js';
 import { reloadOnce } from './build.js';
 import { reportDemoClicks } from './demoframe.js';
 import { PEOPLE_DELETED_EVENT } from './peopleDeleted.js';
+import { gaOn, gaSignedIn, gaSignedOut } from './ga.js';
+import { CookieChoice, GaPages } from './components/CookieChoice.jsx';
 
 // Framed by the base.win website (the demo): its clicks are counted there.
 reportDemoClicks();
@@ -80,12 +82,16 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
 queryClient.getQueryCache().subscribe((event) => {
   if (!isMeKey(event.query.queryKey)) return;
-  if (event.type === 'removed') { forgetMe(); return; }
+  // Google Analytics' user id (ga.js; base.win's own CRM only): set from
+  // each answer, gone with the sign-in.
+  if (event.type === 'removed') { gaSignedOut(); forgetMe(); return; }
   if (event.type !== 'updated') return;
   const { status, data, error } = event.query.state;
   if (status === 'success' && data?.user?.id) {
+    gaSignedIn(data);
     try { localStorage.setItem(ME_KEY, JSON.stringify(data)); } catch { /* storage full or blocked */ }
   } else if (status === 'error' && (error?.status === 401 || error?.status === 403)) {
+    gaSignedOut();
     forgetMe();
     forgetPhoneCopies();
   } else if (status === 'error' && data === undefined && noAnswer(error)) {
@@ -151,10 +157,14 @@ if (typeof window !== 'undefined') {
 
 // /admin/… is the admin (the desk), everything else the field app (mode.js).
 const mode = appMode();
+// Google Analytics: only where the server put its tag in (base.win's own CRM).
+const ga = gaOn();
 createRoot(document.getElementById('root')).render(
   <QueryClientProvider client={queryClient}>
     <BrowserRouter basename={mode === 'admin' ? ADMIN_BASE : (FIELD_BASE || undefined)}>
       <App mode={mode} />
+      {ga && <GaPages />}
+      {ga && <CookieChoice />}
     </BrowserRouter>
   </QueryClientProvider>,
 );

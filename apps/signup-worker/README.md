@@ -47,6 +47,22 @@ the domain check, then the email. Every step is safe to repeat.
   approval and the payment webhook never make a server twice.
 - Paid after it expired: the payment is noted and the ops inbox emailed;
   `/api/ops/resume` approves it while the address is still free.
+- **Google Analytics** hears of the paid setup fee as a `purchase`
+  (Measurement Protocol, `src/analytics.js`) only when `GA_MEASUREMENT_ID`
+  (a var, public) and `GA_API_SECRET` (a secret) are both set, and only
+  for a sign-up whose browser said yes to cookies: the `/start/` form then
+  sends Analytics' id for that browser (`ga_client_id`, from the `_ga`
+  cookie; anything but `digits.digits` is dropped) and for that visit
+  (`ga_session_id`, from the `_ga_<stream>` cookie; digits only), which
+  are kept only while both settings are set. The event carries those ids
+  (the session's with `engagement_time_msec`, so the sale joins the visit
+  and its ad), the amount and currency Stripe took and the Checkout
+  session id as `transaction_id`, nothing that names the person. It is
+  sent once, when the webhook first marks the sign-up paid, never holds up
+  or fails the webhook, and the secret is never logged. A database made
+  before the `ga_client_id` or `ga_session_id` column: run the
+  `ALTER TABLE` lines in `schema.sql`; until then sign-ups still work,
+  without the ids.
 
 ## Deploy
 
@@ -90,8 +106,8 @@ To open the form: set `SIGNUP_OPEN = "true"` and deploy again.
 `node test/run.mjs` runs the whole flow with every outside service faked:
 the switches, the form's checks, the webhook's signature, provisioning to
 live, a missing bootstrap endpoint, an address Render gave that isn't
-`onrender.com`, a DNS name already pointing elsewhere, the cap and the ops
-token. No install needed; CI runs it on every change.
+`onrender.com`, a DNS name already pointing elsewhere, the cap, the ops
+token and the Analytics purchase. No install needed; CI runs it on every change.
 
 End to end: with Stripe in test mode and `AUTO_PROVISION = "true"`, sign
 up once with a test card; check the email, the sign-in link and

@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost } from '../api.js';
+import { gaEvent } from '../ga.js';
 import { landing } from '../mode.js';
 import { CodeField } from '../components/TwoStep.jsx';
 import AuthPage from '../components/AuthPage.jsx';
@@ -52,6 +53,8 @@ export default function Join({ mode = 'field' }) {
       // invite, which this screen still shows until Today takes over.
       queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'invite' });
       queryClient.setQueryData(['me'], me);
+      // A new account is the CRM's sign-up (its people come in by invite).
+      gaEvent(inv.data.hasAccount ? 'login' : 'sign_up', { method: inv.data.hasAccount ? 'email' : 'invite' });
       if (googleOn && withGoogle) {
         // The app they'd land in; the server sends them back to its profile.
         const app = appName(landing(me, mode).href ? (mode === 'admin' ? 'field' : 'admin') : mode);

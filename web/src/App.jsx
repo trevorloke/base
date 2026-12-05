@@ -16,6 +16,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, Outlet, useOutletContext, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet, noAnswer } from './api.js';
+import { gaEvent } from './ga.js';
 import Shell, { isDesk, hasArea } from './Shell.jsx';
 import { ADMIN_BASE, fieldView, landing, mayAdmin } from './mode.js';
 import { takeSignin } from './components/google.js';
@@ -160,6 +161,7 @@ function RequireAuth({ mode }) {
   // from): placed as a password sign-in would be — a manager on the desk,
   // a volunteer in the field app.
   if (me.data?.user && takeSignin()) {
+    gaEvent('login', { method: 'google' });
     const go = landing(me.data, mode === 'admin' ? 'admin' : 'field');
     if (go.href) { window.location.replace(go.href); return null; }
   }
