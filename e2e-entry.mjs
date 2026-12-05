@@ -9,7 +9,10 @@
 // (server/test/entry-sign.js). The walk:
 //   1. A fresh server with the key: sign-up says it is set up from the
 //      control centre; a first manager is made with sign-up opened for
-//      that one request (as BASE_OPEN_SIGNUP=1 would).
+//      that one request (as BASE_OPEN_SIGNUP=1 would). Made on
+//      production, the campaign requires two-step sign-in of its desk
+//      (lib/setup.js): the manager sets it up first, and gives a code at
+//      each sign-in after. base.win support's visits never ask for one.
 //   2. /admin/enter#t=… on a campaign with a manager of its own and no
 //      visit approved: the Enter page asks why; the reason is sent; the
 //      address drops #t.
@@ -41,6 +44,7 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { signEntry } from './server/test/entry-sign.js';
 import { bothNames } from './shared/old-names.js';
+import { base32Decode, hotp, totpStep } from './server/lib/twostep.js';
 
 const V = JSON.parse(readFileSync(new URL('./server/test/entry-vector.json', import.meta.url), 'utf8'));
 const PORT = Number(process.env.PORT) || 5630;
@@ -138,6 +142,25 @@ const phoneOk = async (page, name) => {
 // (the "Deleting people" section is styled as one), so never .op-sec alone.
 const OP_SEC = 'section[aria-labelledby="op-sec-h"]';
 const BANNER = /You’re in as base\.win support · until \d{1,2}:\d{2} [ap]m/;
+// The manager's two-step key (step 1), and a code from it: the step after
+// the last one used (a code works once), never ahead of the clock by more
+// than one — wait for it otherwise.
+let mgrKey = null;
+let lastStep = null;
+const nextCode = async () => {
+  for (;;) {
+    const now = totpStep(Date.now());
+    const step = lastStep == null ? now : Math.max(lastStep + 1, now);
+    if (step <= now + 1) { lastStep = step; return hotp(base32Decode(mgrKey), step); }
+    await sleep(1000);
+  }
+};
+// The manager signs in: the password, then a code.
+const signInManager = async (page) => {
+  const pw = await api(page, A, '/auth/login', { email: 'morgan@example.org', password: PASSWORD });
+  if (pw.json?.two_step !== 'code') return pw;
+  return api(page, A, '/auth/login/code', { code: await nextCode() });
+};
 // A fresh load each time: from /admin/enter, a new #t alone would only move the fragment.
 const enter = async (page, origin, token, path = '/admin/enter') => {
   await page.goto('about:blank');
@@ -156,13 +179,19 @@ try {
   await control({ BASE_OPEN_SIGNUP: null });
   check('the first manager signs up while it is opened', su.status === 201, JSON.stringify(su.json));
   check('closed again after', (await health(A)).setupOpen === false);
+  // Made on production: two-step sign-in is required of the desk, so the
+  // manager sets it up before anything else.
+  check('made on production: the manager sets up two-step first', (await api(mgr, A, '/persons')).json?.two_step === 'set_up');
+  mgrKey = (await api(mgr, A, '/actions/twostep.start', {})).json?.setup?.key;
+  const on = await api(mgr, A, '/actions/twostep.confirm', { code: await nextCode() });
+  check('…and it is on', on.status === 200 && on.json?.on === true, JSON.stringify(on.json));
   // A volunteer, joined with their own password, whose email is another operator's (step 10), and someone to knock on (step 7).
   const OP2 = { id: '7b1f3c2e-0000-4000-8000-000000000002', email: 'vol-owner@example.org' };
   const OP3 = { id: '7b1f3c2e-0000-4000-8000-000000000003', email: 'support-three@example.org' };
   const inv = await api(mgr, A, '/actions/member.invite', { email: OP2.email, role: 'volunteer' });
   const joined = await api(mgr, A, '/auth/join', { token: inv.json.joinUrl.split('/join/')[1], name: 'Val Example', password: PASSWORD });
   check('a volunteer joins', joined.status === 200, JSON.stringify(joined.json));
-  await api(mgr, A, '/auth/login', { email: 'morgan@example.org', password: PASSWORD });
+  await signInManager(mgr);
   const pat = await api(mgr, A, '/actions/person.create', { name: 'Pat Example' });
 
   // Asked from the Enter page, as support would; approved by the manager over its API.
@@ -289,7 +318,7 @@ try {
   await enter(vp, A, await mint(A, { op: OP3 }));
   await vp.getByText('You’re in as base.win support').first().waitFor();
   const op3Id = (await api(vp, A, '/auth/me')).json?.user?.id;
-  await api(mgr, A, '/auth/login', { email: 'morgan@example.org', password: PASSWORD });
+  await signInManager(mgr);
   const demoted = await api(mgr, A, '/actions/member.setRole', { user_id: op3Id, role: 'volunteer' });
   check('a manager makes base.win support a volunteer', demoted.status === 200, JSON.stringify(demoted.json));
   await enter(vp, A, await mint(A, { op: OP3 }));
@@ -327,7 +356,7 @@ try {
   {
     const { ctx, page } = await newPage(PHONE, 'manager-phone');
     await page.goto(`${A}/admin/login`);
-    await api(page, A, '/auth/login', { email: 'morgan@example.org', password: PASSWORD });
+    await signInManager(page);
     await page.goto(`${A}/admin/`);
     await page.getByText(/base\.win support signed in/).first().waitFor();
     await shot(page, 'today-visits-phone');
