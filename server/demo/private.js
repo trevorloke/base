@@ -71,7 +71,7 @@ const ribbon = async (c) => {
 const guarded = async (c, next) => {
   looked += 1;
   const path = c.req.path;
-  if (path === '/robots.txt') return c.text('User-agent: *\nDisallow: /\n', 200, { 'X-Robots-Tag': 'noindex' });
+  // robots.txt is answered before this, as at every app address (lib/noindex.js).
   if (CLOSED.test(path) || (TILES.test(path) && (!demoMapOn() || !sandboxId()))) return c.text('Not found', 404, { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' });
   const off = await offOnDemo(c);
   if (off) return c.json({ error: off.error }, off.status, { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' });

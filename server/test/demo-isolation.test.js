@@ -139,7 +139,7 @@ test('a sample’s website and public pages answer only to its own sign-in: nobo
   assert.equal(mine.status, 200);
   const html = await mine.text();
   assert.ok(html.includes(RIBBON), 'the ribbon');
-  assert.equal(mine.headers.get('x-robots-tag'), 'noindex');
+  assert.equal(mine.headers.get('x-robots-tag'), 'noindex, nofollow, noarchive');
   assert.match(mine.headers.get('cache-control') || '', /no-store/);
   // A is shown A's own site at the same address, never B's.
   const theirs = await app.request('/site/', { headers: { cookie: A.c.cookie } });
@@ -168,9 +168,10 @@ test('a sample’s website and public pages answer only to its own sign-in: nobo
   for (const [method, path] of [['POST', '/stripe/webhook'], ['POST', '/hooks/mail/resend'], ['POST', '/hooks/callhub/x'], ['POST', '/hooks/mailchimp/x'], ['GET', '/tiles/1/1/1'], ['POST', '/api/public/twilio/sms']]) {
     assert.equal((await app.request(path, { method })).status, 404, path);
   }
+  // As at every app address (lib/noindex.js): crawlers are let in to see the noindex.
   const robots = await app.request('/robots.txt');
-  assert.equal(await robots.text(), 'User-agent: *\nDisallow: /\n');
-  assert.equal((await app.request('/api/health')).headers.get('x-robots-tag'), 'noindex');
+  assert.match(await robots.text(), /^# Every page here carries noindex[^]*^User-agent: \*\nAllow: \/\n$/m);
+  assert.equal((await app.request('/api/health')).headers.get('x-robots-tag'), 'noindex, nofollow, noarchive');
 });
 
 test('“this server’s campaign” is never somebody’s sample: the six readers that ask for the first campaign made', async () => {

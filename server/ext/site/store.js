@@ -132,6 +132,8 @@ const domains = async () => {
   return domainMap || new Map();
 };
 export const forgetDomains = () => { domainsAt = 0; };
+// Whether the saved domains have loaded once since the server started.
+export const domainsKnown = () => domainMap !== null;
 
 // The host a request came to: lowercase, no port, no dots at the end — a
 // browser sends imaginesurrey.ca. as it was typed, and it is

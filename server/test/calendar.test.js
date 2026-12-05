@@ -109,7 +109,7 @@ test('a volunteer’s link: only their own booked shifts, the voting days, no fi
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('content-type'), 'text/calendar; charset=utf-8');
   assert.equal(r.headers.get('cache-control'), 'private, max-age=300');
-  assert.equal(r.headers.get('x-robots-tag'), 'noindex');
+  assert.equal(r.headers.get('x-robots-tag'), 'noindex, nofollow, noarchive');
   assert.equal(r.headers.get('referrer-policy'), 'no-referrer');
   assert.deepEqual(uids(r.body), [`shift-${S.mine.id}@base.win`, 'vote-2030-10-09@base.win', 'vote-2030-10-14@base.win', 'vote-2030-10-19@base.win'],
     'not the one they can’t make, the one they were taken off, the one called off, or someone else’s');
