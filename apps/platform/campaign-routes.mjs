@@ -6,7 +6,7 @@ import { form } from './web.mjs';
 import { appendLog, listLog } from './log.mjs';
 import { pollOnce, INSTANCE_RE } from './poller.mjs';
 import {
-  listCampaigns, campaignView, getCampaign, getEnv, envOf, entryState, normalizeOrigin, saveEnv, HQ,
+  listCampaigns, campaignView, getCampaign, getEnv, envOf, entryState, normalizeOrigin, saveEnv, HQ, HQ_ADDRESS_WORDS,
 } from './campaigns.mjs';
 import { campaignsPage, campaignPage, editPage } from './pages/campaigns.mjs';
 import { doneFor } from './checklist.mjs';
@@ -46,7 +46,7 @@ export const campaignRoutes = (app, ctx) => {
     const serverUrl = normalizeOrigin(typed);
     if (!serverUrl) return again('That isn’t a Render address: it starts with https:// and has no path.');
     const r = await db.transaction((tx) => saveEnv(tx, { name: 'sample', env: 'staging', serverUrl, operatorId: c.get('session').operator.id }));
-    if (!r.ok) return again(`That address is already saved for ${(await names(db)).get(r.taken) || r.taken}.`, false, 409);
+    if (!r.ok) return again(r.hq ? HQ_ADDRESS_WORDS : `That address is already saved for ${(await names(db)).get(r.taken) || r.taken}.`, false, 409);
     await pollOnce(db, { only: 'sample', fetcher: ctx.fetcher });
     return c.redirect('/c/sample', 303);
   });
@@ -61,7 +61,7 @@ export const campaignRoutes = (app, ctx) => {
     const serverUrl = normalizeOrigin(typed);
     if (!serverUrl) return again('That isn’t a Render address: it starts with https:// and has no path.');
     const r = await db.transaction((tx) => saveEnv(tx, { name: HQ, env: 'production', serverUrl, operatorId: c.get('session').operator.id }));
-    if (!r.ok) return again(`That address is already saved for ${(await names(db)).get(r.taken) || r.taken}.`, false, 409);
+    if (!r.ok) return again(r.hq ? HQ_ADDRESS_WORDS : `That address is already saved for ${(await names(db)).get(r.taken) || r.taken}.`, false, 409);
     await pollOnce(db, { only: HQ, fetcher: ctx.fetcher });
     return c.redirect(`/c/${HQ}`, 303);
   });
@@ -100,7 +100,7 @@ export const campaignRoutes = (app, ctx) => {
     const serverUrl = typed ? normalizeOrigin(typed) : null;
     if (typed && !serverUrl) return again('That isn’t a Render address: it starts with https:// and has no path.');
     const r = await db.transaction((tx) => saveEnv(tx, { name, env: envOf(camp), display, serverUrl, operatorId: c.get('session').operator.id }));
-    if (!r.ok) return again(`That address is already saved for ${(await names(db)).get(r.taken) || r.taken}.`, false, 409);
+    if (!r.ok) return again(r.hq ? HQ_ADDRESS_WORDS : `That address is already saved for ${(await names(db)).get(r.taken) || r.taken}.`, false, 409);
     if (r.changed && serverUrl) await pollOnce(db, { only: name, fetcher: ctx.fetcher });
     return c.redirect(`/c/${name}`, 303);
   });

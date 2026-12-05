@@ -9,7 +9,6 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { request } from 'node:http';
 import { handler, readClients, route, subdomainRedirect, RESERVED } from './door.mjs';
-import { RESERVED as PLATFORM_RESERVED } from '../platform/campaigns.mjs';
 
 const seen = [];
 const upstream = (name) => createServer((req, res) => {
@@ -227,9 +226,10 @@ test('names kept for base.win can’t be a client; ops.base.win is never sent an
   // Staging's own address and the demo's are base.win's, never a client's.
   assert.ok(RESERVED.includes('staging'));
   assert.ok(RESERVED.includes('demo'));
-  // So is base.win HQ's (hq.base.win), and the control centre keeps the same list.
+  // So is base.win HQ's (hq.base.win). The control centre's test checks its
+  // list matches this one; the door's test imports nothing from the control
+  // centre, so it runs with no packages installed.
   assert.ok(RESERVED.includes('hq'));
-  assert.deepEqual(RESERVED, PLATFORM_RESERVED);
 });
 
 // A stream held open through the door (election day's live list,

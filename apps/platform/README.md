@@ -77,6 +77,12 @@ production branch, and no client can connect to that one. It is never a
 template for a client: New campaign’s blocks and Make it in Render don’t
 use it.
 
+Its two addresses, the Render one and `hq.base.win`, are HQ’s alone: no
+client and not the sample can save either, and HQ’s server is never pinned
+to another row. If a row saved one before HQ had its card, that row shows
+*This is base.win HQ’s address*: clear the address on its Edit page, then
+save it on HQ’s card.
+
 A control centre that had HQ added as a client named `hq` before this turns
 that row into HQ at its next start, keeping its address, checks, ticks and
 log.

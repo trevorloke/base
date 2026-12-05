@@ -6,7 +6,7 @@
 // answer whose own address is the one saved pins the server's instance;
 // a later change is never re-pinned here (the operator confirms it).
 import { safeGet } from './safe-fetch.mjs';
-import { publicAddress } from './campaigns.mjs';
+import { publicAddress, isHqAddress } from './campaigns.mjs';
 import { appendLog } from './log.mjs';
 import { autoTick } from './checklist.mjs';
 
@@ -60,7 +60,9 @@ const record = (db, campaign, env, via, r) => db.query(
 
 // First match pins: the server says it is at the address saved, and no
 // other environment holds that instance (the unique index refuses it).
+// HQ's server pins only to HQ's row (envRow.kind, from pollOnce).
 export const maybePin = async (db, envRow, check) => {
+  if (envRow.kind !== 'hq' && isHqAddress(check.own_origin)) return false;
   if (envRow.instance || !check.answering || check.own_origin !== envRow.server_url || !INSTANCE_RE.test(check.instance || '')) return false;
   try {
     return await db.transaction(async (tx) => {

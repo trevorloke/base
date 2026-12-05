@@ -318,6 +318,40 @@ test('HQ’s chips: every warning a client gets, two-step sign-in and its own ad
   assert.deepEqual(chipsFor({ campaign: hq, envRow, server, pub: { answering: true, instance: 'AAAAAAAAAAAAAAAAAAAAAA' } }), ['hq.base.win answers from another server']);
 });
 
+test('HQ’s address is HQ’s alone: no client, and not the sample, can save it or be pinned to its server', async () => {
+  // HQ's card has no address yet: still nobody else may take it.
+  assert.equal((await pinned('hq')).server_url, null);
+  const code = async () => codeNow(db, op.secret);
+  for (const url of [H, `${H}/`, 'https://HQ.base.win']) {
+    let res = await b.post('/existing', { name: 'company', display: 'Company', server_url: url, code: await code() });
+    assert.equal(res.status, 409, url);
+    assert.match(await res.text(), /base\.win HQ’s address/);
+    res = await b.post('/c/b/edit', { display: 'Example B', server_url: url, code: await code() });
+    assert.equal(res.status, 409, url);
+    res = await b.post('/c/b/setup', { server_url: url, code: await code() });
+    assert.equal(res.status, 409, url);
+    res = await b.post('/sample', { server_url: url, code: await code() });
+    assert.equal(res.status, 409, url);
+  }
+  assert.equal(await (async () => (await db.query("select count(*)::int as n from campaigns where name = 'company'")).rows[0].n)(), 0);
+  assert.equal((await pinned('b')).server_url, B);
+  assert.equal((await db.query("select count(*)::int as n from environments where server_url in ($1, 'https://hq.base.win')", [H])).rows[0].n, 0);
+
+  // A row saved before HQ had its card (put straight in the database): HQ's
+  // server never pins to it, and its page says whose address it is.
+  await db.transaction((tx) => createCampaign(tx, { name: 'prior', display: 'Example Prior', serverUrl: 'https://base-win-prior.onrender.com' }));
+  await db.query("update environments set server_url = $1 where campaign = 'prior'", [H]);
+  answers.set(`${H}/api/health`, { body: health(H, { address: 'https://hq.base.win' }) });
+  await b.post('/c/prior/check-now', {});
+  assert.deepEqual(await pinned('prior'), { instance: null, server_url: H });
+  assert.match(await (await b.get('/c/prior')).text(), /This is base\.win HQ’s address/);
+  // Cleared from that row, HQ's card can take it (the next test does).
+  assert.equal((await b.post('/c/prior/edit', { display: 'Example Prior', server_url: '', code: await code() })).status, 303);
+  assert.equal((await pinned('prior')).server_url, null);
+  await db.query("update campaigns set archived_at = now() where name = 'prior'");
+  answers.delete(`${H}/api/health`);
+});
+
 test('HQ: its own card above the list, never in it; its address is set from the card, checked at hq.base.win, and pinned', async () => {
   assert.equal((await db.query("select count(*)::int as n from campaigns where kind = 'hq'")).rows[0].n, 1, 'made at start');
   let list = await (await b.get('/')).text();
@@ -360,7 +394,7 @@ test('HQ: its own card above the list, never in it; its address is set from the 
   // Another campaign can't take its address.
   res = await b.post('/c/b/edit', { display: 'Example B', server_url: H, code: await codeNow(db, op.secret) });
   assert.equal(res.status, 409);
-  assert.match(await res.text(), /already saved for base\.win HQ/);
+  assert.match(await res.text(), /base\.win HQ’s address/);
 });
 
 test('HQ is never archived and is never counted among the campaigns, even when they are archived', async () => {

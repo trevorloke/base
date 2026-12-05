@@ -34,6 +34,14 @@ export const normalizeOrigin = (x, { allowLocal = cfg().allowLocal } = {}) => {
 export const HQ = 'hq';
 export const isLive = (campaign) => campaign?.kind === 'client' || campaign?.kind === 'hq';
 
+// HQ's addresses: its Render one and hq.base.win. Only HQ's row may save
+// either, and only HQ's row pins the server behind them; otherwise HQ could
+// be added as a client under some other name, and its own card could then
+// never take its address.
+export const HQ_RENDER = 'https://base-win-hq.onrender.com';
+export const isHqAddress = (origin) => !!origin && [HQ_RENDER, publicAddress(HQ).toLowerCase()].includes(String(origin).toLowerCase());
+export const HQ_ADDRESS_WORDS = 'That is base.win HQ’s address. Save it on HQ’s own card, above the campaigns.';
+
 // The environment a campaign has: a client's (and HQ's) production, the sample's staging.
 export const envOf = (campaign) => (campaign.kind === 'sample' ? 'staging' : 'production');
 
@@ -141,6 +149,9 @@ export const shortCommit = (commit) => String(commit || '').slice(0, 7);
 // staging: the commit the sample's staging server is on.)
 export const chipsFor = ({ campaign, envRow, server, pub, newest, staging = null, kid = currentKid() }) => {
   const out = [];
+  // A row made before HQ had its own card may hold HQ's address: say so,
+  // answering or not, so it's cleared and saved on HQ's card instead.
+  if (campaign.kind !== 'hq' && isHqAddress(envRow?.server_url)) out.push('This is base.win HQ’s address');
   if (!server?.answering) return out;
   // A client, or HQ: real people on a production server.
   const client = isLive(campaign);
@@ -205,9 +216,10 @@ export const campaignView = async (db, name) => {
 // Save the Render address (and name shown). A changed address forgets the
 // pinned instance (the next matching answer pins again) and Render's ids
 // for the service and database that were at the old address.
-// → { ok } | { ok: false, taken }
+// → { ok } | { ok: false, taken } | { ok: false, hq: true } (HQ's address, not HQ's row)
 export const saveEnv = async (tx, { name, env, display, serverUrl, operatorId }) => {
   const c = (await tx.query('select * from campaigns where name = $1 for update', [name])).rows[0];
+  if (serverUrl && c?.kind !== 'hq' && isHqAddress(serverUrl)) return { ok: false, hq: true };
   const before = (await tx.query('select * from environments where campaign = $1 and env = $2', [name, env])).rows[0] || { server_url: null, instance: null };
   if (serverUrl) {
     const other = (await tx.query('select campaign from environments where server_url = $1 and not (campaign = $2 and env = $3)', [serverUrl, name, env])).rows[0];
@@ -232,6 +244,7 @@ export const saveEnv = async (tx, { name, env, display, serverUrl, operatorId })
 
 // A new campaign row and its environment (the wizard and "already running" use it).
 export const createCampaign = async (tx, { name, display, kind = 'client', values = {}, serverUrl = null, operatorId = null, action = 'campaign.create' }) => {
+  if (kind !== 'hq' && isHqAddress(serverUrl)) throw new Error(HQ_ADDRESS_WORDS);
   await tx.query('insert into campaigns (name, display, kind, values) values ($1, $2, $3, $4)', [name, display, kind, JSON.stringify(pickValues(values))]);
   await tx.query('insert into environments (campaign, env, server_url) values ($1, $2, $3)', [name, kind === 'sample' ? 'staging' : 'production', serverUrl]);
   await appendLog(tx, { operatorId, action, campaign: name, payload: { display } });
