@@ -234,3 +234,35 @@ test('before the key: the control centre’s branch is production in render.yaml
     assert.match(s, /A Blueprint sync writes render\.yaml.{0,4}s branch over a change made only in Render/, name);
   }
 });
+
+// base.win HQ's service (base-win-hq, hq.base.win) is base.win's own CRM:
+// HQ connects to it alone, from the production branch; no client ever
+// does; nothing is made under its names; and it is set up by hand, like a
+// campaign added as already running.
+test('base-win-hq links only to HQ', async () => {
+  const { guard, REFUSALS, HQ_NAME, makeRefusal, domainFor } = await import('../render-guard.mjs');
+  const OWNER = 'tea-000000000000000000aa';
+  const REPO = 'https://github.com/example/base';
+  const svcOf = (name, more = {}) => ({ id: `srv-${name}`, name, ownerId: OWNER, repo: REPO, type: 'web_service', url: `https://${name}.onrender.com`, branch: 'production', suspended: false, ...more });
+  const ask = (campaign, svc, phase = 'link') => guard({ campaign, envRow: { server_url: svc.url, instance: 'inst-1', env: campaign.kind === 'sample' ? 'staging' : 'production' }, self: { ownerId: OWNER, repo: REPO }, svc, ownId: 'srv-base-platform', phase });
+  const hq = { name: 'hq', kind: 'hq', values: {} };
+  assert.equal(HQ_NAME, 'base-win-hq');
+  assert.equal(ask(hq, svcOf(HQ_NAME)), null);
+  assert.equal(ask(hq, svcOf(HQ_NAME, { branch: 'main' })), 'branch', 'from the production branch only');
+  assert.equal(ask(hq, svcOf(HQ_NAME, { branch: 'production-hq' })), 'branch');
+  assert.equal(ask(hq, svcOf(HQ_NAME, { branch: 'main' }), 'use'), 'changed');
+  for (const other of ['base-win', 'base-win-riverton', 'base-win-staging', 'base-win-demo']) assert.notEqual(ask(hq, svcOf(other, { branch: other === 'base-win-staging' ? 'main' : 'production' })), null, other);
+  assert.equal(ask(hq, svcOf('base-win-riverton')), 'not-hq');
+  // A client, the sample: never HQ's service.
+  assert.equal(ask({ name: 'riverton', kind: 'client' }, svcOf(HQ_NAME)), 'hq');
+  assert.equal(ask({ name: 'riverton', kind: 'client' }, svcOf(HQ_NAME), 'use'), 'hq');
+  assert.equal(ask({ name: 'sample', kind: 'sample' }, svcOf(HQ_NAME, { branch: 'main' })), 'not-staging');
+  assert.equal(REFUSALS.hq, 'This is base.win HQ’s service. It can’t be a client’s.');
+  assert.match(makeRefusal('hq'), /base-win-hq is kept for base\.win/);
+  // What it should have set: the hand-set list, whatever its row holds.
+  assert.deepEqual(neededFor(hq), ['NODE_ENV', 'BASE_ENV', 'BASE_PUBLIC_URL', 'BASE_BRAND', 'BASE_ORG_NAME', 'BASE_JURISDICTION', 'BASE_TZ', 'BASE_CITY', 'BASE_SLATES', 'BASE_PLATFORM_PUBKEY']);
+  assert.deepEqual(neededFor({ ...hq, values: { city: 'X', province: 'BC', rules: 'bc-municipal', tz: 'America/Vancouver', races: ['council'], bounds: '1,2|3,4' } }), neededFor(hq));
+  assert.deepEqual(writableFor(hq, { stage2: true }), ['BASE_PLATFORM_PUBKEY'], 'never a template: only base.win’s key');
+  assert.equal(domainFor(hq), 'hq.base.win');
+  assert.equal(domainFor({ name: 'sample', kind: 'sample' }), null);
+});

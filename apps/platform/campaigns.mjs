@@ -10,7 +10,7 @@ import { pickValues } from './snippets.mjs';
 // letters, numbers and dashes, no dash at either end.
 export const NAME_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 // Names base.win keeps for itself (apps/door/door.mjs has the same list; a test checks).
-export const RESERVED = ['ops', 'hub', 'api', 'admin', 'platform', '_ops', '_hooks', 'www', 'door', 'status', 'help', 'mail', 'app', 'desk', 'field', 'site', 'login', 'assets', 'sample', 'staging', 'demo'];
+export const RESERVED = ['ops', 'hub', 'api', 'admin', 'platform', '_ops', '_hooks', 'www', 'door', 'status', 'help', 'mail', 'app', 'desk', 'field', 'site', 'login', 'assets', 'sample', 'staging', 'demo', 'hq'];
 export const NAME_HELP = 'Use letters, numbers and dashes. It’s the address: <name>.base.win.';
 
 // A client's own address, as the owner reads it and as the poller asks it.
@@ -28,7 +28,21 @@ export const normalizeOrigin = (x, { allowLocal = cfg().allowLocal } = {}) => {
   return u.origin.toLowerCase();
 };
 
-// The environment a campaign has: a client's production, the sample's staging.
+// base.win HQ (hq.base.win): base.win's own CRM, one row made by db.sql.
+// Not a campaign, but a production server holding real people, so every
+// check a client gets, it gets too.
+export const HQ = 'hq';
+export const isLive = (campaign) => campaign?.kind === 'client' || campaign?.kind === 'hq';
+
+// HQ's addresses: its Render one and hq.base.win. Only HQ's row may save
+// either, and only HQ's row pins the server behind them; otherwise HQ could
+// be added as a client under some other name, and its own card could then
+// never take its address.
+export const HQ_RENDER = 'https://base-win-hq.onrender.com';
+export const isHqAddress = (origin) => !!origin && [HQ_RENDER, publicAddress(HQ).toLowerCase()].includes(String(origin).toLowerCase());
+export const HQ_ADDRESS_WORDS = 'That is base.win HQ’s address. Save it on HQ’s own card, above the campaigns.';
+
+// The environment a campaign has: a client's (and HQ's) production, the sample's staging.
 export const envOf = (campaign) => (campaign.kind === 'sample' ? 'staging' : 'production');
 
 export const getCampaign = async (db, name) => (await db.query('select * from campaigns where name = $1', [name])).rows[0] || null;
@@ -131,16 +145,20 @@ export const publicState = ({ envRow, server = null, pub }) => {
 export const shortCommit = (commit) => String(commit || '').slice(0, 7);
 
 // The chips, only those that are true. (pub: the newest check of the
-// client's own address; newest: the production commit deployed last;
+// client's own address, or HQ's; newest: the production commit deployed last;
 // staging: the commit the sample's staging server is on.)
 export const chipsFor = ({ campaign, envRow, server, pub, newest, staging = null, kid = currentKid() }) => {
   const out = [];
+  // A row made before HQ had its own card may hold HQ's address: say so,
+  // answering or not, so it's cleared and saved on HQ's card instead.
+  if (campaign.kind !== 'hq' && isHqAddress(envRow?.server_url)) out.push('This is base.win HQ’s address');
   if (!server?.answering) return out;
-  const client = campaign.kind === 'client';
+  // A client, or HQ: real people on a production server.
+  const client = isLive(campaign);
   if (server.database !== 'ok') out.push('Database not reachable');
   if (server.store === 'embedded') out.push('Not on a real database');
   if (client && server.setup_open === true && server.campaign_made === false) out.push('Sign-up is open to anyone');
-  // A client's campaign that doesn't require two-step sign-in of its desk
+  // A client's campaign (or HQ) that doesn't require two-step sign-in of its desk
   // roles (null: a release too old to say — no chip).
   if (client && envRow.env === 'production' && server.two_step_required === false) out.push('Two-step sign-in not required');
   if (server.tz_current === false) out.push('Time zone data old');
@@ -164,9 +182,10 @@ export const chipsFor = ({ campaign, envRow, server, pub, newest, staging = null
   return out;
 };
 
-// Every campaign for the list, with its environment and newest checks.
+// Every campaign for the list, with its environment and newest checks. HQ
+// first, then the sample, then the clients.
 export const listCampaigns = async (db) => {
-  const campaigns = (await db.query("select * from campaigns order by kind = 'sample' desc, archived_at is not null, display")).rows;
+  const campaigns = (await db.query("select * from campaigns order by kind = 'hq' desc, kind = 'sample' desc, archived_at is not null, display")).rows;
   const envs = (await db.query('select * from environments')).rows;
   const checks = await latestChecks(db);
   const newest = await newestCommit(db);
@@ -197,9 +216,10 @@ export const campaignView = async (db, name) => {
 // Save the Render address (and name shown). A changed address forgets the
 // pinned instance (the next matching answer pins again) and Render's ids
 // for the service and database that were at the old address.
-// → { ok } | { ok: false, taken }
+// → { ok } | { ok: false, taken } | { ok: false, hq: true } (HQ's address, not HQ's row)
 export const saveEnv = async (tx, { name, env, display, serverUrl, operatorId }) => {
   const c = (await tx.query('select * from campaigns where name = $1 for update', [name])).rows[0];
+  if (serverUrl && c?.kind !== 'hq' && isHqAddress(serverUrl)) return { ok: false, hq: true };
   const before = (await tx.query('select * from environments where campaign = $1 and env = $2', [name, env])).rows[0] || { server_url: null, instance: null };
   if (serverUrl) {
     const other = (await tx.query('select campaign from environments where server_url = $1 and not (campaign = $2 and env = $3)', [serverUrl, name, env])).rows[0];
@@ -224,6 +244,7 @@ export const saveEnv = async (tx, { name, env, display, serverUrl, operatorId })
 
 // A new campaign row and its environment (the wizard and "already running" use it).
 export const createCampaign = async (tx, { name, display, kind = 'client', values = {}, serverUrl = null, operatorId = null, action = 'campaign.create' }) => {
+  if (kind !== 'hq' && isHqAddress(serverUrl)) throw new Error(HQ_ADDRESS_WORDS);
   await tx.query('insert into campaigns (name, display, kind, values) values ($1, $2, $3, $4)', [name, display, kind, JSON.stringify(pickValues(values))]);
   await tx.query('insert into environments (campaign, env, server_url) values ($1, $2, $3)', [name, kind === 'sample' ? 'staging' : 'production', serverUrl]);
   await appendLog(tx, { operatorId, action, campaign: name, payload: { display } });

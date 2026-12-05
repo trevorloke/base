@@ -6,7 +6,7 @@ import { codeWindow } from './auth-routes.mjs';
 import { form } from './web.mjs';
 import { pollOnce } from './poller.mjs';
 import { pubkeyValue } from './keys.mjs';
-import { NAME_RE, NAME_HELP, RESERVED, normalizeOrigin, getCampaign, campaignView, createCampaign, saveEnv, entryState, oldRelease, publicState } from './campaigns.mjs';
+import { NAME_RE, NAME_HELP, RESERVED, normalizeOrigin, getCampaign, campaignView, createCampaign, saveEnv, entryState, isHqAddress, HQ_ADDRESS_WORDS, oldRelease, publicState } from './campaigns.mjs';
 import { doneFor, setItem } from './checklist.mjs';
 import { PROVINCES, TIME_ZONES, JURISDICTIONS, RACES, tzFor, pickValues, hasValues, mapBounds, renderSnippet } from './snippets.mjs';
 import { newPage, setupPage, runningSetupPage, existingPage } from './pages/wizard.mjs';
@@ -146,7 +146,7 @@ export const wizardRoutes = (app, ctx) => {
     const serverUrl = normalizeOrigin(typed);
     if (!serverUrl) return showSetup(c, name, { typed, message: NOT_AN_ADDRESS, code: 400 });
     const r = await db.transaction((tx) => saveEnv(tx, { name, env: 'production', serverUrl, operatorId: operatorId(c) }));
-    if (!r.ok) return showSetup(c, name, { typed, message: await takenWords(db, r.taken), code: 409 });
+    if (!r.ok) return showSetup(c, name, { typed, message: r.hq ? HQ_ADDRESS_WORDS : await takenWords(db, r.taken), code: 409 });
     await pollOnce(db, { only: name, fetcher: ctx.fetcher });
     return c.redirect(`/c/${name}/setup`, 303);
   });
@@ -163,6 +163,7 @@ export const wizardRoutes = (app, ctx) => {
     if (!v.display) return again('Type the campaign’s name.');
     const serverUrl = normalizeOrigin(v.server_url);
     if (!serverUrl) return again(NOT_AN_ADDRESS);
+    if (isHqAddress(serverUrl)) return again(HQ_ADDRESS_WORDS, false, 409);
     const taken = (await db.query('select campaign from environments where server_url = $1', [serverUrl])).rows[0];
     if (taken) return again(await takenWords(db, taken.campaign), false, 409);
     try {

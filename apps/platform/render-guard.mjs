@@ -33,14 +33,15 @@ export const READ_NAMES = READABLE.flatMap(settingNames);
 
 // What a campaign's service should have set, by how the campaign came here.
 // A client added as already running was set up by hand: the three settings
-// it never had are its own configuration, never "missing".
+// it never had are its own configuration, never "missing". HQ was set up by
+// hand too (its block in render.yaml), whatever its row holds.
 export const neededFor = (campaign) => {
   if (campaign.kind === 'sample') return ['BASE_ENV', 'BASE_PLATFORM_PUBKEY'];
-  if (!hasValues(campaign.values)) return [...READABLE.slice(0, 9), 'BASE_PLATFORM_PUBKEY'];
+  if (campaign.kind === 'hq' || !hasValues(campaign.values)) return [...READABLE.slice(0, 9), 'BASE_PLATFORM_PUBKEY'];
   return [...READABLE];
 };
 // A campaign made with New campaign: a client with every value kept here.
-// Never the sample, never a campaign added as already running.
+// Never the sample, never HQ, never a campaign added as already running.
 export const madeHere = (campaign) => campaign?.kind === 'client' && hasValues(campaign.values);
 export const writableFor = (campaign, { stage2 = false } = {}) => (stage2 && madeHere(campaign) ? [...WRITABLE_MADE] : [...WRITABLE]);
 
@@ -95,7 +96,7 @@ export const valueFor = (campaign, key, { stage2 = false } = {}) => {
 
 // ── Making (stage 2): the names a new campaign's service and database get ──
 export const makeNames = (name) => ({ service: `base-win-${name}`, database: `base-win-${name}-db` });
-const PROTECTED = ['base-win', 'base-win-db', 'base-win-staging', 'base-win-staging-db', 'base-win-demo', 'base-win-demo-db', 'base-platform', 'base-platform-db'];
+const PROTECTED = ['base-win', 'base-win-db', 'base-win-staging', 'base-win-staging-db', 'base-win-demo', 'base-win-demo-db', 'base-win-hq', 'base-win-hq-db', 'base-platform', 'base-platform-db'];
 // Why a short name can't be made in Render, or null.
 export const makeRefusal = (name) => {
   const n = makeNames(name);
@@ -112,6 +113,9 @@ export const STAGING_NAME = 'base-win-staging';
 // and not a campaign here. Never a client's, and the sample is not connected
 // to it (the sample is staging).
 export const DEMO_NAME = 'base-win-demo';
+// base.win HQ's service (hq.base.win): base.win's own CRM. HQ connects to it
+// alone, from the production branch, and no client ever does.
+export const HQ_NAME = 'base-win-hq';
 const CLIENT_NAME_RE = /^base-win(-[a-z0-9-]+)?$/;
 export const databaseNameFor = (serviceName) => `${serviceName}-db`;
 // The branch a client's service deploys from: production, or its own
@@ -131,6 +135,8 @@ export const REFUSALS = {
   elsewhere: 'This server says it is somewhere else: check the Render address saved here.',
   staging: 'This is staging’s service. It can’t be a client’s.',
   demo: 'This is the demo’s service. It can’t be a client’s.',
+  hq: 'This is base.win HQ’s service. It can’t be a client’s.',
+  'not-hq': 'base.win HQ connects to base-win-hq only.',
   'not-client': 'This isn’t a campaign’s service in Render.',
   'not-staging': 'The sample connects to staging’s service only.',
   branch: 'This service isn’t on the production branch: look in Render.',
@@ -167,14 +173,18 @@ export const guard = ({ campaign, envRow, health = null, self, svc, db, ownId, p
   if (!envRow?.server_url || !svc.url || svc.url !== envRow.server_url) return later('address');
   if (!envRow.instance && !made) return 'unpinned';
   if (health?.answering && (health.own_origin !== envRow.server_url || health.env_reported !== envRow.env)) return 'elsewhere';
-  // 5. The right kind. The demo's service is refused for a client by its
-  // name, as staging's is.
+  // 5. The right kind. The demo's service and HQ's are refused for a client
+  // by their names, as staging's is; HQ takes its own and nothing else.
   if (campaign.kind !== 'sample' && svc.name === DEMO_NAME) return 'demo';
   if (campaign.kind === 'sample') {
     if (svc.name !== STAGING_NAME) return 'not-staging';
     if (svc.branch !== 'main') return later('staging-branch');
+  } else if (campaign.kind === 'hq') {
+    if (svc.name !== HQ_NAME) return 'not-hq';
+    if (svc.branch !== 'production') return later('branch');
   } else {
     if (svc.name === STAGING_NAME) return 'staging';
+    if (svc.name === HQ_NAME) return 'hq';
     if (!CLIENT_NAME_RE.test(svc.name)) return 'not-client';
     if (!svc.branch || !clientBranchOk(svc.branch, campaign.name)) return later('branch');
   }
@@ -185,5 +195,5 @@ export const guard = ({ campaign, envRow, health = null, self, svc, db, ownId, p
   return null;
 };
 
-// The campaign's own address at base.win, as Render lists it.
-export const domainFor = (campaign) => (campaign.kind === 'client' ? publicHost(campaign.name) : null);
+// The campaign's own address at base.win, as Render lists it (HQ's is hq.base.win).
+export const domainFor = (campaign) => (campaign.kind === 'client' || campaign.kind === 'hq' ? publicHost(campaign.name) : null);

@@ -706,3 +706,33 @@ test('base.win’s key page: while the key is being changed, a connected campaig
   process.env.PLATFORM_SIGNING_KEY = signing;
   clean(r.world);
 });
+
+// base.win HQ: it connects to base-win-hq alone; a Promote moves it with
+// production, and the board says where it is on a line of its own, not
+// counted among the campaigns.
+test('HQ on Render: base-win-hq only, its address hq.base.win, and its own line on the board', async () => {
+  const world = fakeWorld();
+  const hqIds = world.addClient('hq', { display: 'base.win HQ' });
+  const r = await rig({ world });
+  ADDR.hq = 'https://base-win-hq.onrender.com';
+  r.health.hq = { ...r.answer('a'), ownOrigin: ADDR.hq, instance: 'H'.repeat(22), address: 'https://hq.base.win' };
+  assert.equal((await r.b.post('/hq', { server_url: ADDR.hq, code: await r.code() })).status, 303);
+  assert.equal((await r.env('hq')).instance, 'H'.repeat(22));
+  await r.connect('sample', 'a', 'b', 'imaginesurrey', 'hq');
+  assert.equal((await r.env('hq')).render_service, hqIds.id);
+  const page = (await r.page('/c/hq/render')).body;
+  assert.match(page, /Service<\/dt><dd>base-win-hq · production branch/);
+  assert.match(page, /hq\.base\.win · Not added yet/);
+  assert.match(page, /action="\/c\/hq\/render\/domain"/);
+  const body = (await r.page('/render')).body;
+  assert.match(body, /Production: all 3 connected campaigns are on d9130ae\./, 'HQ is not counted among the campaigns');
+  assert.match(body, /<p>base\.win HQ: on d9130ae, the same as the campaigns\.<\/p>/);
+  // A client whose saved address is HQ's service's: refused by name.
+  world.service('base-win-hq').serviceDetails.url = ADDR.a;
+  world.service('base-win-a').serviceDetails.url = 'https://base-win-a-moved.onrender.com';
+  await r.db.query("update environments set render_service = null where campaign = 'a'");
+  const asked = await r.ask('a', 'link');
+  assert.match(asked.body, /This is base\.win HQ’s service\. It can’t be a client’s\./);
+  delete ADDR.hq;
+  clean(world);
+});

@@ -226,6 +226,10 @@ test('names kept for base.win can’t be a client; ops.base.win is never sent an
   // Staging's own address and the demo's are base.win's, never a client's.
   assert.ok(RESERVED.includes('staging'));
   assert.ok(RESERVED.includes('demo'));
+  // So is base.win HQ's (hq.base.win). The control centre's test checks its
+  // list matches this one; the door's test imports nothing from the control
+  // centre, so it runs with no packages installed.
+  assert.ok(RESERVED.includes('hq'));
 });
 
 // A stream held open through the door (election day's live list,

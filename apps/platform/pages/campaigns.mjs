@@ -3,7 +3,7 @@ import { html, raw, num, clock, ago, dayClock } from './html.mjs';
 import { page, field, status, codeField } from './layout.mjs';
 import { logLine } from './log.mjs';
 import { openForm, inviteForm, checklist } from './desk.mjs';
-import { publicHost, publicState } from '../campaigns.mjs';
+import { publicHost, publicState, isLive } from '../campaigns.mjs';
 import { RULE_WORDS, RACES } from '../snippets.mjs';
 import { cfg } from '../config.mjs';
 
@@ -15,7 +15,7 @@ export const statusLine = (v, now = Date.now()) => {
   if (!v.envRow.server_url) return 'No address yet';
   if (!v.server) return 'Not checked yet';
   const parts = [];
-  if (v.campaign.kind === 'client') parts.push(ENV_WORD[v.env]);
+  if (isLive(v.campaign)) parts.push(ENV_WORD[v.env]);
   if (v.server.answering) {
     parts.push('Answering');
     if (v.server.commit) parts.push(v.server.commit);
@@ -36,13 +36,37 @@ const sampleForm = ({ stale = false, value = '', message = '' }) => html`<form m
   <button class="btn btn-quiet" type="submit">Set its address</button>
 </form>`;
 
-export const campaignsPage = ({ views, sampleStale = false, sampleValue = '', sampleMessage = '' }) => {
+// HQ's address, set from its card (POST /hq).
+const hqForm = ({ stale = false, value = '', message = '' }) => html`<form method="post" action="/hq" class="oc-form">
+  ${field({ label: 'Its Render address', name: 'server_url', type: 'url', inputmode: 'url', value, required: true, id: 'hq-url', help: 'At the top of base-win-hq’s Render page.' })}
+  ${codeField(stale)}
+  ${status(message, message ? 'warn' : '')}
+  <button class="btn btn-quiet" type="submit">Set its address</button>
+</form>`;
+
+// base.win HQ, on its own card above the campaigns: not one of them, but a
+// production server with real people, so the same desk buttons as a client.
+// Each is quiet here: New campaign is this screen's one primary.
+// invited: whether its first manager has been invited (its checklist).
+const hqCard = (v, { invited = false, stale = false, value = '', message = '' }) => html`<section class="oc-hq card" aria-label="base.win HQ">
+      <a class="oc-name" href="/c/${v.campaign.name}">base.win HQ</a>
+      <span class="oc-line">Company CRM</span>
+      <span class="oc-line">${statusLine(v)}</span>
+      ${chips(v.chips)}
+      ${!v.envRow.server_url ? hqForm({ stale, value, message })
+    : v.block ? ''
+      : invited ? openForm(v) : html`<h2>Invite the first manager</h2>${inviteForm(v)}<p>${openForm(v)}</p>`}
+    </section>`;
+
+export const campaignsPage = ({ views, sampleStale = false, sampleValue = '', sampleMessage = '', hqInvited = false, hqStale = false, hqValue = '', hqMessage = '' }) => {
+  const hq = views.find((v) => v.campaign.kind === 'hq');
   const sample = views.find((v) => v.campaign.kind === 'sample');
   const clients = views.filter((v) => v.campaign.kind === 'client' && !v.campaign.archived_at);
   const archived = views.filter((v) => v.campaign.kind === 'client' && v.campaign.archived_at);
   return page({
     title: 'Campaigns', nav: true, here: 'campaigns',
     body: html`<div class="oc-head"><h1>Campaigns</h1><a class="btn btn-primary" href="/new">New campaign</a></div>
+    ${hq ? hqCard(hq, { invited: hqInvited, stale: hqStale, value: hqValue, message: hqMessage }) : ''}
     ${sample ? html`<section class="oc-sample card" aria-label="${sample.campaign.display}">
       <a class="oc-name" href="/c/sample">${sample.campaign.display}</a>
       <span class="oc-line">${statusLine(sample)}</span>
@@ -114,7 +138,7 @@ const health = (v, entry) => {
     ['Two-step sign-in', twoStepWords(s)],
     ['Render address', v.envRow.server_url || 'Not saved'],
     ['base.win address', s?.address || '—'],
-    ...(v.campaign.kind === 'client' ? [[publicHost(v.campaign.name), PUBLIC_WORDS[publicState(v)]]] : []),
+    ...(isLive(v.campaign) ? [[publicHost(v.campaign.name), PUBLIC_WORDS[publicState(v)]]] : []),
     ['Last checked', s ? dayClock(s.at) : 'Not yet'],
   ];
   return html`<dl class="oc-dl">${rows.map(([k, val]) => html`<div><dt>${k}</dt><dd>${val}</dd></div>`)}</dl>`;
@@ -125,9 +149,9 @@ const strip = (hist) => html`<div class="oc-strip" role="img" aria-label="The la
 
 // stale: which form's code window passed ('archive' | 'confirm'), so it shows a Code field.
 // The desk's buttons: Invite the first manager is the primary until it is
-// done (a client's production answering), then Open desk.
+// done (a client's or HQ's production answering), then Open desk.
 const deskSlot = (v, done) => {
-  if (v.campaign.kind !== 'client') return openForm(v, { primary: true });
+  if (!isLive(v.campaign)) return openForm(v, { primary: true });
   if (!done.has('first-manager-invited')) {
     return html`<section class="card"><h2>Invite the first manager</h2>${inviteForm(v, { primary: true })}<p>${openForm(v)}</p></section>`;
   }
@@ -138,6 +162,8 @@ export const campaignPage = ({ v, entry, logRows, names, done = new Map(), stale
   const c = v.campaign;
   const values = Object.entries(c.values || {});
   const client = c.kind === 'client';
+  // A client or HQ: a production server whose people are real.
+  const live = isLive(c);
   return page({
     title: c.display, nav: true, here: 'campaigns',
     body: html`<h1>${c.display}</h1>
@@ -155,10 +181,10 @@ export const campaignPage = ({ v, entry, logRows, names, done = new Map(), stale
       <form method="post" action="/c/${c.name}/check-now" data-busy="Checking…"><button class="btn btn-quiet" type="submit">Check now</button></form>${cfg().render ? html`
       <p><a class="btn btn-quiet" href="/c/${c.name}/render">Render: service, deploys, database</a></p>` : ''}
     </section>
-    ${client ? html`<section class="card"><h2>Checklist</h2>${checklist(c.name, done, { stale: stale.startsWith('tick:') ? stale.slice(5) : '' })}</section>` : ''}
+    ${live ? html`<section class="card"><h2>Checklist</h2>${checklist(c.name, done, { stale: stale.startsWith('tick:') ? stale.slice(5) : '' })}</section>` : ''}
     <details class="oc-more"${stale === 'archive' ? raw(' open') : ''}><summary class="btn btn-quiet">More</summary>
       <p><a class="btn btn-quiet" href="/c/${c.name}/edit">Edit</a>${client ? html` <a class="btn btn-quiet" href="/c/${c.name}/setup">Set-up steps</a>` : ''}</p>
-      ${client && done.has('first-manager-invited') && !v.block ? html`<h2>Invite another manager</h2>${inviteForm(v, { help: 'Opens the desk on Settings → Members with the invite made.' })}` : ''}
+      ${live && done.has('first-manager-invited') && !v.block ? html`<h2>Invite another manager</h2>${inviteForm(v, { help: 'Opens the desk on Settings → Members with the invite made.' })}` : ''}
       ${c.kind === 'client' ? html`<form method="post" action="/c/${c.name}/${c.archived_at ? 'unarchive' : 'archive'}" class="oc-form">
         ${codeField(stale === 'archive')}
         <button class="btn btn-quiet" type="submit">${c.archived_at ? 'Bring it back' : 'Archive'}</button>

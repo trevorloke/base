@@ -250,3 +250,23 @@ test('“Answers, database fine” and the service tick only on a real database;
   await pollOnce(d, { fetcher });
   assert.deepEqual((await done('embedded')).filter((i) => ['answers', 'service'].includes(i)), ['answers', 'service']);
 });
+
+test('base.win HQ: its Render address and hq.base.win are both checked, and its checklist ticks itself', async () => {
+  const was = process.env.OPS_PUBLIC_TEMPLATE;
+  delete process.env.OPS_PUBLIC_TEMPLATE;
+  const { db: d } = await freshApp();
+  const H = 'https://base-win-hq.onrender.com';
+  const asked = [];
+  const fetcher = async (url) => { asked.push(url); return { status: 200, body: JSON.stringify(health({ ownOrigin: H, address: 'https://hq.base.win' })), ms: 3 }; };
+  // Made at start, with no address yet: nothing to ask.
+  assert.equal(await pollOnce(d, { fetcher }), 0);
+  assert.deepEqual(asked, []);
+  await d.query("update environments set server_url = $1 where campaign = 'hq' and env = 'production'", [H]);
+  await pollOnce(d, { fetcher });
+  assert.deepEqual(asked.sort(), [`${H}/api/health`, 'https://hq.base.win/api/health']);
+  assert.deepEqual((await d.query("select via from checks where campaign = 'hq' order by via")).rows.map((r) => r.via), ['public', 'server']);
+  assert.equal((await d.query("select instance from environments where campaign = 'hq'")).rows[0].instance, INST, 'pinned');
+  const ticks = (await d.query("select item from checklist where campaign = 'hq' and done_by = 'auto' order by item")).rows.map((r) => r.item);
+  assert.deepEqual(ticks, ['answers', 'campaign-made', 'entry', 'public', 'service', 'tz']);
+  process.env.OPS_PUBLIC_TEMPLATE = was;
+});

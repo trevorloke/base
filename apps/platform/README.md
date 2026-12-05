@@ -45,7 +45,7 @@ detail.
 3. Copy `OPS_SETUP_CODE`, open https://ops.base.win → **Set up**: the code, your name, email and password (12+), your authenticator app, then save the ten recovery codes. The email must be one only base.win support uses (you+support@…), never the one you sign in with on a campaign: that account has its own password there, so **Open desk** would be refused.
 4. GitHub → Actions → *Promote to production*, if production is on a release from before the control centre (GOING-LIVE.md section 8, step 4, has what to check first). Imagine Surrey’s was, on 2026-11-24.
 5. **base.win’s key → Copy**, and paste it as `BASE_PLATFORM_PUBKEY` on each campaign’s service, then **Save and deploy**.
-6. **Add a campaign that’s already running** for each running campaign: its short name (Imagine Surrey’s is `imaginesurrey`, as in imaginesurrey.base.win), its name, and the Render address at the top of its service’s page. Then set the **Sample (staging)** address on Campaigns the same way.
+6. **Add a campaign that’s already running** for each running campaign: its short name (Imagine Surrey’s is `imaginesurrey`, as in imaginesurrey.base.win), its name, and the Render address at the top of its service’s page. Then set the **Sample (staging)** and **base.win HQ** addresses on Campaigns the same way.
 
 **Open desk** works on a campaign only when both of these are true:
 
@@ -56,6 +56,36 @@ detail.
 - its `BASE_PLATFORM_PUBKEY` is set (step 5).
 
 Health, the checklist and the log work before that.
+
+## base.win HQ
+
+`hq.base.win` (`base-win-hq`) is base.win’s own CRM: the company’s
+contacts, subscribers and people. It runs the same product from the
+production branch, as a client does, but it is not a campaign, so it has a
+card of its own above the list (headed **base.win HQ**, *Company CRM*), and
+is never in the list, its counts or Archived. The control centre makes its
+row at start, like the sample’s; there is only ever one, and `hq` is kept
+for base.win, so no client can take the name.
+
+It holds real people, so it gets everything a client’s production gets:
+its health checks, every warning (two-step sign-in included), the check
+that `hq.base.win` answers, **Open desk**, **Invite the first manager**, its
+checklist and release tracking. It can’t be archived. Its card asks for its
+Render address (`https://base-win-hq.onrender.com`) until one is saved. With
+a Render key it connects only to the service named `base-win-hq` on the
+production branch, and no client can connect to that one. It is never a
+template for a client: New campaign’s blocks and Make it in Render don’t
+use it.
+
+Its two addresses, the Render one and `hq.base.win`, are HQ’s alone: no
+client and not the sample can save either, and HQ’s server is never pinned
+to another row. If a row saved one before HQ had its card, that row shows
+*This is base.win HQ’s address*: clear the address on its Edit page, then
+save it on HQ’s card.
+
+A control centre that had HQ added as a client named `hq` before this turns
+that row into HQ at its next start, keeping its address, checks, ticks and
+log.
 
 ## A new campaign
 

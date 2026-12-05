@@ -231,3 +231,45 @@ test('a too-short first signing value is no key at all: nothing is minted with t
   assert.notEqual(res.status, 303);
   baseEnv();
 });
+
+// base.win HQ: Open desk and Invite the first manager work as on a client's
+// production, at HQ's own Render address; the invited person gets
+// hq.base.win's email to choose a password.
+test('HQ: Open desk and Invite the first manager, from its card and its page', async () => {
+  const H = 'https://base-win-hq.onrender.com';
+  // Its own server's instance (one instance is pinned to one environment only).
+  const HQ_INST = 'AAECAwQFBgcICQoLDA0ODw';
+  answers.set(`${H}/api/health`, { body: health(H, { instance: HQ_INST, address: 'https://hq.base.win' }) });
+  answers.set('https://hq.base.win/api/health', { body: health(H, { instance: HQ_INST, address: 'https://hq.base.win' }) });
+  assert.equal((await b.post('/hq', { server_url: H, code: await codeNow(db, op.secret) })).status, 303);
+  const list = await (await b.get('/')).text();
+  const card = /<section class="oc-hq card"[\s\S]*?<\/section>/.exec(list)[0];
+  assert.match(card, /<h2>Invite the first manager<\/h2>/);
+  assert.match(card, /<form method="post" action="\/c\/hq\/invite" target="_blank" rel="noopener noreferrer"/);
+  assert.match(card, /<form method="post" action="\/c\/hq\/open" target="_blank" rel="noopener noreferrer"/);
+  let page = await (await b.get('/c/hq')).text();
+  assert.match(page, /<h2>Invite the first manager<\/h2>/);
+
+  const res = await b.post('/c/hq/invite', { env: 'production', email: 'Pat@Example.org', code: await codeNow(db, op.secret) });
+  assert.equal(res.status, 303);
+  assert.match(res.headers.get('location'), /^https:\/\/base-win-hq\.onrender\.com\/admin\/enter#t=/);
+  const r = verifyEntry(tokenOf(res.headers.get('location')), { keys: parseKeys(publicKeyOf(SIGNING).publicKey), aud: H, env: 'production', inst: HQ_INST });
+  assert.equal(r.ok, true, r.why);
+  assert.equal(r.payload.go, '/desk/settings/members');
+  assert.deepEqual(r.payload.invite, { email: 'pat@example.org' });
+  assert.equal((await db.query("select done_by from checklist where campaign = 'hq' and item = 'first-manager-invited'")).rows[0].done_by, 'auto');
+  assert.doesNotMatch(JSON.stringify((await db.query('select * from ops_log')).rows), /pat@example/i);
+
+  // Invited: Open desk is the primary now, on the card and the page.
+  const after = /<section class="oc-hq card"[\s\S]*?<\/section>/.exec(await (await b.get('/')).text())[0];
+  assert.doesNotMatch(after, /\/c\/hq\/invite/);
+  page = await (await b.get('/c/hq')).text();
+  assert.match(page, /btn btn-primary" type="submit">Open desk/);
+  assert.match(page, /<h2>Invite another manager<\/h2>/);
+  const open = await b.post('/c/hq/open', { env: 'production' });
+  assert.equal(open.status, 303);
+  assert.equal(verifyEntry(tokenOf(open.headers.get('location')), { keys: parseKeys(publicKeyOf(SIGNING).publicKey), aud: H, env: 'production', inst: HQ_INST }).payload.go, '/desk');
+  // Its checklist can be ticked by hand, like a client's.
+  assert.equal((await b.post('/c/hq/tick', { item: 'email', done: '1', code: await codeNow(db, op.secret) })).status, 303);
+  assert.ok((await db.query("select done_at from checklist where campaign = 'hq' and item = 'email'")).rows[0].done_at);
+});

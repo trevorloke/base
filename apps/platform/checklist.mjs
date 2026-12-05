@@ -1,4 +1,4 @@
-// A client campaign's checklist (spec §6.6): what is done on the way to a
+// A client campaign's checklist (and HQ's) (spec §6.6): what is done on the way to a
 // working campaign. Some items tick themselves from the health checks and
 // stay ticked (a later failure shows as a chip instead); the rest the
 // operator ticks. Every tick and untick is on the log.
@@ -58,10 +58,10 @@ export const autoDone = ({ envRow, server, pub, kid = currentKid() }) => {
   return out;
 };
 
-// After a poll: tick what has come true, for each client campaign polled.
+// After a poll: tick what has come true, for each client campaign polled, and HQ.
 export const autoTick = async (db, { only = null } = {}) => {
   const envs = (await db.query(`select e.* from environments e join campaigns c on c.name = e.campaign
-    where c.kind = 'client' and c.archived_at is null and e.env = 'production' and e.server_url is not null
+    where c.kind in ('client', 'hq') and c.archived_at is null and e.env = 'production' and e.server_url is not null
       and ($1::text is null or e.campaign = $1)`, [only])).rows;
   for (const envRow of envs) {
     const latest = async (via) => (await db.query(`select * from checks where campaign = $1 and env = 'production' and via = $2
