@@ -301,3 +301,74 @@ test('an unknown campaign is a 404', async () => {
   assert.equal((await b.get('/c/nobody')).status, 404);
   assert.equal((await b.post('/c/nobody/archive', {})).status, 404);
 });
+
+// base.win HQ (hq.base.win): base.win's own CRM. One row, made at start, on
+// its own card above the campaigns; every check a client's production gets.
+const H = 'https://base-win-hq.onrender.com';
+
+test('HQ’s chips: every warning a client gets, two-step sign-in and its own address included', async () => {
+  const hq = { name: 'hq', kind: 'hq' };
+  const envRow = { env: 'production', server_url: H, instance: INST };
+  const server = { answering: true, database: 'ok', store: 'postgres', tz_current: true, entry: 'ready', platform_kids: [currentKid()], own_origin: H, env_reported: 'production', instance: INST, setup_open: false, campaign_made: true, commit: 'd9130ae', two_step_required: true };
+  assert.deepEqual(chipsFor({ campaign: hq, envRow, server, pub: { answering: true, instance: INST }, newest: 'd9130ae', staging: 'd9130ae' }), []);
+  assert.deepEqual(chipsFor({
+    campaign: hq, envRow, pub: { answering: false }, newest: 'e0e0e0e', staging: '5a53e89',
+    server: { ...server, two_step_required: false, setup_open: true, campaign_made: false },
+  }), ['Sign-up is open to anyone', 'Two-step sign-in not required', 'hq.base.win not answering', 'Version differs', 'Production is on d9130ae; staging is on 5a53e89']);
+  assert.deepEqual(chipsFor({ campaign: hq, envRow, server, pub: { answering: true, instance: 'AAAAAAAAAAAAAAAAAAAAAA' } }), ['hq.base.win answers from another server']);
+});
+
+test('HQ: its own card above the list, never in it; its address is set from the card, checked at hq.base.win, and pinned', async () => {
+  assert.equal((await db.query("select count(*)::int as n from campaigns where kind = 'hq'")).rows[0].n, 1, 'made at start');
+  let list = await (await b.get('/')).text();
+  const card = /<section class="oc-hq card"[\s\S]*?<\/section>/.exec(list)[0];
+  assert.match(card, /<a class="oc-name" href="\/c\/hq">base\.win HQ<\/a>\s*<span class="oc-line">Company CRM<\/span>/);
+  assert.match(card, /<form method="post" action="\/hq"[\s\S]*base-win-hq’s Render page[\s\S]*Set its address<\/button>/);
+  assert.ok(list.indexOf('oc-hq card') < list.indexOf('oc-sample card'), 'above the sample and the campaigns');
+  const cards = /<ul class="oc-cards">[\s\S]*?<\/ul>/.exec(list)?.[0] || '';
+  assert.doesNotMatch(cards, /\/c\/hq|base\.win HQ/, 'not in the Campaigns list');
+
+  // A stale code saves nothing; a right one saves, checks and pins.
+  await stale();
+  let res = await b.post('/hq', { server_url: H });
+  assert.equal(res.status, 401);
+  assert.equal((await pinned('hq')).server_url, null);
+  answers.set(`${H}/api/health`, { body: health(H, { address: 'https://hq.base.win' }) });
+  answers.set('https://hq.base.win/api/health', { body: health(H, { address: 'https://hq.base.win' }) });
+  res = await b.post('/hq', { server_url: `${H}/`, code: await codeNow(db, op.secret) });
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), '/c/hq');
+  assert.deepEqual(await pinned('hq'), { instance: INST, server_url: H });
+  const vias = (await db.query("select via from checks where campaign = 'hq' order by via")).rows.map((r) => r.via);
+  assert.deepEqual(vias, ['public', 'server'], 'hq.base.win is watched too');
+
+  list = await (await b.get('/')).text();
+  const ready = /<section class="oc-hq card"[\s\S]*?<\/section>/.exec(list)[0];
+  assert.match(ready, /Production · Answering · d9130ae/);
+  assert.match(ready, /Invite the first manager[\s\S]*action="\/c\/hq\/invite"[\s\S]*action="\/c\/hq\/open"/);
+  assert.doesNotMatch(ready, /action="\/hq"/, 'no address form once one is saved');
+  assert.equal([...list.matchAll(/btn-primary/g)].length, 1, 'New campaign stays the one primary');
+  const page = await (await b.get('/c/hq')).text();
+  assert.match(page, /<h1>base\.win HQ<\/h1>/);
+  assert.match(page, /<dt>base.win sign-in<\/dt><dd>Ready<\/dd>/);
+  assert.match(page, /<dt>hq\.base\.win<\/dt><dd>Answering<\/dd>/);
+  assert.match(page, /<h2>Checklist<\/h2>[\s\S]*Answers at hq\.base\.win<\/span>\s*<span class="oc-check-state">Done by itself/);
+  assert.doesNotMatch(page, /\/c\/hq\/archive|\/c\/hq\/setup/, 'no Archive, no set-up steps');
+  // Archiving it is refused, whatever is posted.
+  assert.equal((await b.post('/c/hq/archive', { code: await codeNow(db, op.secret) })).status, 404);
+  assert.equal((await db.query("select archived_at from campaigns where name = 'hq'")).rows[0].archived_at, null);
+  // Another campaign can't take its address.
+  res = await b.post('/c/b/edit', { display: 'Example B', server_url: H, code: await codeNow(db, op.secret) });
+  assert.equal(res.status, 409);
+  assert.match(await res.text(), /already saved for base\.win HQ/);
+});
+
+test('HQ is never archived and is never counted among the campaigns, even when they are archived', async () => {
+  await db.transaction((tx) => createCampaign(tx, { name: 'gone', display: 'Example Gone', serverUrl: 'https://base-win-gone.onrender.com' }));
+  await db.query("update campaigns set archived_at = now() where name = 'gone'");
+  const list = await (await b.get('/')).text();
+  const archived = /<h2>Archived<\/h2><ul>[\s\S]*?<\/ul>/.exec(list)[0];
+  assert.match(archived, /Example Gone/);
+  assert.doesNotMatch(archived, /HQ/);
+  await assert.rejects(db.query("insert into campaigns (name, display, kind) values ('hq2', 'Another HQ', 'hq')"), /campaigns_one_hq|unique/, 'only ever one HQ');
+});

@@ -229,7 +229,7 @@ export const renderRoutes = (app, ctx) => {
     if (!cfg().render) return notFound(c);
     const client = ctx.render();
     const logRows = (await db.query("select seq, at, action, campaign, payload from ops_log where action like 'render.%' order by seq desc limit 20")).rows;
-    const b = { connected: { ok: false, words: problemWords('no-own-id') }, warnings: [], looks: [], rows: [], production: '', staging: '', promote: '', blueprint: '', logRows, names: await names() };
+    const b = { connected: { ok: false, words: problemWords('no-own-id') }, warnings: [], looks: [], rows: [], production: '', hq: '', staging: '', promote: '', blueprint: '', logRows, names: await names() };
     const me = client ? await client.self() : null;
     if (!me?.ok) {
       if (me) b.connected.words = me.problem === 'refused-key' ? 'Render refused the key. Make a new one: see below.' : problemWords(me.problem).replace(' Nothing was changed.', '');
@@ -254,12 +254,15 @@ export const renderRoutes = (app, ctx) => {
     // Production: which version each connected client's last deploy put live.
     const clients = read.filter((r) => r.linked && r.v.campaign.kind === 'client' && r.svc.ok && r.deploy?.ok);
     const live = clients.filter((r) => r.deploy.state === 'live' && r.deploy.commit);
+    const where = (r) => (r.deploy.state === 'deploying' ? 'still deploying' : r.deploy.state === 'failed' ? 'the last deploy failed' : r.deploy.commit ? `on ${r.deploy.commit}` : 'not live');
+    let top = null;
     if (clients.length) {
       const tally = new Map();
       for (const r of live) tally.set(r.deploy.commit, (tally.get(r.deploy.commit) || 0) + 1);
-      const [top, n] = [...tally].sort((x, y) => y[1] - x[1])[0] || [null, 0];
+      let n;
+      [top, n] = [...tally].sort((x, y) => y[1] - x[1])[0] || [null, 0];
       const rest = clients.filter((r) => !(r.deploy.state === 'live' && r.deploy.commit === top))
-        .map((r) => `${r.v.campaign.display}: ${r.deploy.state === 'deploying' ? 'still deploying' : r.deploy.state === 'failed' ? 'the last deploy failed' : r.deploy.commit ? `on ${r.deploy.commit}` : 'not live'}.`);
+        .map((r) => `${r.v.campaign.display}: ${where(r)}.`);
       if (!top) b.production = `Production: ${rest.join(' ')}`;
       else if (n === clients.length) b.production = `Production: ${n === 1 ? 'the 1 connected campaign is' : `all ${n} connected campaigns are`} on ${top}.`;
       else b.production = `Production: ${n} of ${clients.length} are on ${top}. ${rest.join(' ')}`;
@@ -269,6 +272,13 @@ export const renderRoutes = (app, ctx) => {
         b.staging = waiting ? `Staging is on ${sample.deploy.commit}: Promote is waiting.` : `Staging is on ${sample.deploy.commit}, the same as production.`;
         if (waiting && me.repo) b.promote = `${me.repo}/actions/workflows/promote.yml`;
       }
+    }
+    // HQ deploys from production with every client, so a Promote moves it
+    // too; it is not a campaign, so it has a line of its own.
+    const hq = read.find((r) => r.linked && r.v.campaign.kind === 'hq' && r.svc.ok && r.deploy?.ok);
+    if (hq) {
+      const same = top && hq.deploy.state === 'live' && hq.deploy.commit === top;
+      b.hq = `${hq.v.campaign.display}: ${where(hq)}${same ? ', the same as the campaigns' : ''}.`;
     }
     const bp = bps.ok ? bps.list[0] : null;
     b.blueprint = !bps.ok ? 'Blueprint: Render didn’t answer.'
@@ -312,7 +322,7 @@ export const renderRoutes = (app, ctx) => {
     const what = c.req.param('what');
     const camp = client ? await getCampaign(db, name) : null;
     if (!camp || !WHATS.includes(what)) return notFound(c);
-    if (what === 'domain' && camp.kind !== 'client') return notFound(c);
+    if (what === 'domain' && !domainFor(camp)) return notFound(c);
     // Stage 2: nothing of it until Check Render’s answers has opened it, and
     // only on a campaign made with New campaign.
     const gate = what === 'set' || what === 'make' ? await makeGate(db, client) : null;

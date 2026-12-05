@@ -8,7 +8,9 @@
 // address (Answering) and gets the card that gives it its own address:
 // a.base.win isn't answering yet (said on the card and as a chip), then it
 // is and the checklist ticks by itself; with no signing key the block is
-// replaced by the key page's warning; sets the sample's address; opens
+// replaced by the key page's warning; sets the sample's address; base.win
+// HQ's card (above the campaigns, never among them) takes its address,
+// invites HQ's first manager and opens its desk; opens
 // both desks in new tabs, each landing on that campaign's own address with
 // "You’re in as base.win support"; with a code more than 10 minutes old,
 // Open asks for a code in the new tab and opens the desk in that same tab
@@ -46,8 +48,9 @@
 // https://<name>.base.win: /a is campaign a's server, as a custom domain on
 // its service would be), 5604 campaign "c" (already running), 5605 a
 // server that says it is 5601, 5606 campaign "b" — a real campaign server
-// (node server/index.js, in memory; needs npm run build). 5601, 5602, 5604
-// and 5605 are apps/platform/test/fake-client.mjs, which checks each token
+// (node server/index.js, in memory; needs npm run build), 5607 base.win HQ
+// (production; /hq on 5603 is hq.base.win). 5601, 5602, 5604, 5605
+// and 5607 are apps/platform/test/fake-client.mjs, which checks each token
 // with the campaign side's rules; "b" checks them with its own. 5608 is the
 // stand-in for Render's API (only once the first part has run with no key);
 // 5609 campaign "d", made by Make it in Render (only once its first build is live).
@@ -98,11 +101,13 @@ const a = startFakeClient({ port: at(5601), env: 'production', publicKey: KEY, a
 const sample = startFakeClient({ port: at(5602), env: 'staging', publicKey: KEY });
 const running = startFakeClient({ port: at(5604), env: 'production', publicKey: KEY, address: `http://127.0.0.1:${at(5603)}/c` });
 const liar = startFakeClient({ port: at(5605), env: 'staging', publicKey: KEY, ownOrigin: `http://127.0.0.1:${at(5601)}` });
+// base.win HQ (hq.base.win): base.win's own CRM, on its own card.
+const hq = startFakeClient({ port: at(5607), env: 'production', publicKey: KEY, address: `http://127.0.0.1:${at(5603)}/hq` });
 // Campaign "b": a real, fresh campaign server holding base.win's key, as New campaign sets one up.
 const REAL = `http://127.0.0.1:${at(5606)}`;
 // Each client's own address (<name>.base.win), all on one port. Campaign
 // a's isn't there yet: its custom domain is added during the run.
-const addresses = startPublicAddresses({ port: at(5603), clients: { a: `http://127.0.0.1:${at(5601)}`, b: REAL, c: `http://127.0.0.1:${at(5604)}` } });
+const addresses = startPublicAddresses({ port: at(5603), clients: { a: `http://127.0.0.1:${at(5601)}`, b: REAL, c: `http://127.0.0.1:${at(5604)}`, hq: `http://127.0.0.1:${at(5607)}` } });
 addresses.down.add('a');
 const realEnv = { ...process.env, PORT: `${at(5606)}`, BASE_DATA: 'memory', BASE_JOBS: 'off', BASE_ENV: 'production', BASE_PLATFORM_PUBKEY: KEY, BASE_OWN_URL: REAL };
 for (const k of ['BASE_OPEN_SIGNUP', 'BASE_DEMO_EMAIL', 'RENDER_EXTERNAL_URL', 'BASE_PUBLIC_URL', 'BASE_PATH', 'DATABASE_URL', 'MAIL_PROVIDER', 'RESEND_API_KEY', 'SENDGRID_API_KEY'].flatMap(bothNames)) delete realEnv[k];
@@ -277,9 +282,37 @@ try {
   // 3. The sample's address, from the list.
   await page.goto(`${B}/`);
   await page.fill('#sample-url', `http://127.0.0.1:${at(5602)}`);
-  await page.click('button:has-text("Set its address")');
+  await page.click('form[action="/sample"] button:has-text("Set its address")');
   await page.waitForURL(/\/c\/sample$/);
   ok(/Answering/.test(await text(page)) || /<dd>Yes/.test(await page.content()), 'the sample answers');
+
+  // 3b. base.win HQ: its own card above the campaigns, never among them.
+  await page.goto(`${B}/`);
+  const hqCard = page.locator('section.oc-hq');
+  const hqWords = (await hqCard.textContent()).replace(/\s+/g, ' ');
+  ok(/base\.win HQ Company CRM No address yet/.test(hqWords) && await hqCard.locator('#hq-url').count() === 1, 'HQ: its own card, Company CRM, asking for its Render address');
+  ok(await page.locator('.oc-cards a[href="/c/hq"]').count() === 0, 'HQ is not in the Campaigns list');
+  await look(page, '09d-campaigns-hq-no-address');
+  await page.fill('#hq-url', `http://127.0.0.1:${at(5607)}`);
+  await page.click('form[action="/hq"] button');
+  await page.waitForURL(/\/c\/hq$/);
+  const hqPage = (await text(page)).replace(/\s+/g, ' ');
+  ok(/base\.win sign-in\s*Ready/.test(hqPage) && /hq\.base\.win\s*Answering/.test(hqPage), 'HQ answers, pinned: base.win sign-in Ready, hq.base.win answering');
+  ok(await page.locator('form[action="/c/hq/archive"]').count() === 0, 'HQ: no Archive');
+  await look(page, '09e-hq');
+  await page.goto(`${B}/`);
+  await page.fill('#invite-hq', 'pat@example.org');
+  const tabH = await newTab(() => page.click('section.oc-hq button:has-text("Invite and open the desk")'));
+  await land(tabH, `http://127.0.0.1:${at(5607)}/admin/settings/members`);
+  ok(/Invited pat@example\.org/.test(await text(tabH)), 'HQ: Invite the first manager from its card, on HQ’s own server');
+  await tabH.close();
+  await page.reload();
+  ok(await hqCard.locator('form[action="/c/hq/invite"]').count() === 0 && await hqCard.locator('form[action="/c/hq/open"]').count() === 1, 'HQ invited: its card has Open desk');
+  const tabHo = await newTab(() => page.click('form[action="/c/hq/open"] button'));
+  await land(tabHo, `http://127.0.0.1:${at(5607)}/admin/`);
+  ok(/You’re in as base\.win support/.test(await text(tabHo)), 'Open desk on HQ: the banner');
+  await tabHo.close();
+
   await page.goto(`${B}/`);
   await look(page, '10-campaigns-healthy');
 
@@ -455,7 +488,7 @@ try {
   ok((await db.query("select count(*)::int n from ops_log where action = 'recovery.used'")).rows[0].n === 1, 'the recovery code is logged');
 
   ok(errors.length === 0, `no console errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
-  ok(a.state.refused.length === 0 && sample.state.refused.length === 0 && running.state.refused.length === 0, 'the campaign side refused no token');
+  ok(a.state.refused.length === 0 && sample.state.refused.length === 0 && running.state.refused.length === 0 && hq.state.refused.length === 0, 'the campaign side refused no token');
 
   // 10. Render, with a key (everything above ran without one: exactly as before).
   // The key and Render's stand-in arrive mid-run (settings are read on each
@@ -662,7 +695,7 @@ try {
 } finally {
   await browser.close();
   platform.close();
-  await Promise.all([a.close(), sample.close(), running.close(), liar.close(), addresses.close()]);
+  await Promise.all([a.close(), sample.close(), running.close(), liar.close(), hq.close(), addresses.close()]);
   try { real.kill('SIGTERM'); } catch { /* gone */ }
   await db.close();
 }

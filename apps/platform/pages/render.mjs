@@ -160,7 +160,7 @@ const row = (k, v, help = '') => html`<div><dt>${k}</dt><dd>${v}${help ? html`<p
 export const campaignRenderPage = ({ v, s, message = '', kind = 'warn' }) => {
   const c = v.campaign;
   const name = c.name;
-  const host = c.kind === 'client' ? publicHost(name) : null;
+  const host = c.kind === 'client' || c.kind === 'hq' ? publicHost(name) : null;
   const head = html`<div class="oc-head"><h1>Render · ${c.display}</h1>${s.linked ? html`<p>${inRender(v.envRow.render_service)}</p>` : ''}</div>
     ${c.kind === 'sample' ? html`<p class="oc-help">Staging: made-up data only.</p>` : ''}
     ${status(message, message ? kind : '')}`;
@@ -246,7 +246,7 @@ const boardLine = (r) => {
   return parts.filter(Boolean).join(' · ');
 };
 
-// b: { connected: { ok, label, problem }, warnings, rows, production, staging, promote, blueprint, logRows, names }
+// b: { connected: { ok, label, problem }, warnings, rows, production, hq, staging, promote, blueprint, logRows, names }
 export const renderPage = ({ b, message = '' }) => page({
   title: 'Render', nav: true, here: 'render',
   body: html`<h1>Render</h1>
@@ -256,6 +256,7 @@ export const renderPage = ({ b, message = '' }) => page({
   ${b.connected.ok ? html`<section class="card"><h2>${b.looks.length ? `Needs a look (${b.looks.length})` : 'Nothing needs a look.'}</h2>
     ${b.looks.length ? html`<ul class="oc-chips">${b.looks.map(([display, words]) => html`<li class="chip chip-warn">${display}: ${words}</li>`)}</ul>` : ''}
     ${b.production ? html`<p>${b.production}</p>` : ''}
+    ${b.hq ? html`<p>${b.hq}</p>` : ''}
     ${b.staging ? html`<p>${b.staging}${b.promote ? html` <a href="${b.promote}" rel="noreferrer" target="_blank">Promote to production (GitHub) ↗</a>` : ''}</p>` : ''}
   </section>
   <ul class="oc-cards">${b.rows.map((r) => html`<li class="card oc-card">

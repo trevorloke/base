@@ -58,7 +58,14 @@ test('short names: the address’s own rule, the reserved list (sample, staging 
     assert.equal(res.status, 400, name);
     assert.match(await res.text(), /That name is kept for base\.win\./, name);
   }
-  for (const kept of ['sample', 'ops', 'staging', 'demo', 'www']) assert.ok(RESERVED.includes(kept), kept);
+  for (const kept of ['sample', 'ops', 'staging', 'demo', 'www', 'hq']) assert.ok(RESERVED.includes(kept), kept);
+  // base.win HQ is hq.base.win: nobody can make, or add, a client called hq.
+  for (const path of ['/new', '/existing']) {
+    const res = await b.post(path, path === '/new' ? { ...NEW, name: 'hq' } : { name: 'hq', display: 'HQ', server_url: 'https://base-win-hq.onrender.com', code: await codeNow(db, op.secret) });
+    assert.equal(res.status, 400, path);
+    assert.match(await res.text(), /That name is kept for base\.win\./, path);
+  }
+  assert.equal((await db.query("select kind from campaigns where name = 'hq'")).rows[0].kind, 'hq', 'still HQ, not a client');
   for (const name of ['Riverton', 'riverton-', '-riverton', 'river ton', 'river.ton', '', 'a'.repeat(64)]) {
     const res = await b.post('/new', { ...NEW, name });
     assert.match(await res.text(), /Use letters, numbers and dashes\. It’s the address: &lt;name&gt;\.base\.win\./, name);

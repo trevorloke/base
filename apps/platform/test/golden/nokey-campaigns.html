@@ -25,6 +25,23 @@
 </header>
 <main class="oc-main">
 <div class="oc-head"><h1>Campaigns</h1><a class="btn btn-primary" href="/new">New campaign</a></div>
+    <section class="oc-hq card" aria-label="base.win HQ">
+      <a class="oc-name" href="/c/hq">base.win HQ</a>
+      <span class="oc-line">Company CRM</span>
+      <span class="oc-line">No address yet</span>
+      
+      <form method="post" action="/hq" class="oc-form">
+  
+<div class="field">
+  <label for="hq-url">Its Render address</label>
+  <input class="input" id="hq-url" name="server_url" type="url" value="" required inputmode="url" aria-describedby="hq-url-help">
+  <p class="oc-help" id="hq-url-help">At the top of base-win-hq’s Render page.</p>
+</div>
+  
+  <p class="oc-status" role="status" aria-live="polite"></p>
+  <button class="btn btn-quiet" type="submit">Set its address</button>
+</form>
+    </section>
     <section class="oc-sample card" aria-label="Sample (staging)">
       <a class="oc-name" href="/c/sample">Sample (staging)</a>
       <span class="oc-line">No address yet</span>

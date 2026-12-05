@@ -56,13 +56,13 @@ create table if not exists ops_sessions (
 create table if not exists campaigns (
   name text primary key check (name ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'),
   display text not null,
-  kind text not null default 'client' check (kind in ('client', 'sample')),
+  kind text not null default 'client' check (kind in ('client', 'sample', 'hq')),
   values jsonb not null default '{}',    -- the wizard's campaign values (city, province, rules, tz, races); no secrets
   created_at timestamptz not null default now(),
   archived_at timestamptz
 );
 
--- A client has 'production'; the sample has 'staging'. Pinned identity.
+-- A client and HQ have 'production'; the sample has 'staging'. Pinned identity.
 create table if not exists environments (
   campaign text not null references campaigns(name),
   env text not null check (env in ('production', 'staging')),
@@ -77,6 +77,36 @@ create unique index if not exists environments_instance_uq on environments (inst
 -- base.win's one shared sample (staging), listed at the top.
 insert into campaigns (name, display, kind) values ('sample', 'Sample (staging)', 'sample') on conflict (name) do nothing;
 insert into environments (campaign, env) values ('sample', 'staging') on conflict (campaign, env) do nothing;
+
+-- base.win HQ (hq.base.win): base.win's own CRM, the company's contacts and
+-- people. It runs the same product from the production branch, so it is
+-- checked like a client, but it is not a campaign: one row, made here, on
+-- its own card. A database made before held only 'client' and 'sample', and
+-- create table won't change a rule that is already there, so the rule is
+-- widened once here (afterwards it already names 'hq').
+do $$
+declare
+  old_rule record;
+begin
+  for old_rule in select conname from pg_constraint
+      where conrelid = 'campaigns'::regclass and contype = 'c'
+        and pg_get_constraintdef(oid) like '%kind%' and pg_get_constraintdef(oid) not like '%''hq''%' loop
+    execute format('alter table campaigns drop constraint %I', old_rule.conname);
+  end loop;
+  if not exists (select 1 from pg_constraint where conrelid = 'campaigns'::regclass and conname = 'campaigns_kind_check') then
+    alter table campaigns add constraint campaigns_kind_check check (kind in ('client', 'sample', 'hq'));
+  end if;
+end $$;
+-- Before HQ had its own place, the only way to add it was as a client, and
+-- its short name could only be hq (its address is hq.base.win). Such a row
+-- is HQ: it becomes HQ in place, keeping its address, pinned server, checks,
+-- ticks and log. It can't be archived any more, so it is brought back if it
+-- was. hq is kept for base.win now, so no other client can have the name.
+update campaigns set kind = 'hq', archived_at = null where name = 'hq' and kind = 'client';
+insert into campaigns (name, display, kind) values ('hq', 'base.win HQ', 'hq') on conflict (name) do nothing;
+insert into environments (campaign, env) values ('hq', 'production') on conflict (campaign, env) do nothing;
+-- Only ever one HQ.
+create unique index if not exists campaigns_one_hq on campaigns ((true)) where kind = 'hq';
 
 -- via: 'server' is the Render address saved for it; 'public' is a client's
 -- own address, https://<name>.base.win.

@@ -1,6 +1,6 @@
 // Every 5 minutes (±30 s; Check now at once): each campaign's public
 // /api/health, from the Render address saved for it, and for a client's
-// production also at its public address (https://<name>.base.win, built
+// production (and HQ's) also at its public address (https://<name>.base.win, built
 // here, never taken from an answer). Only known fields are kept, each string cut
 // to 200 characters; nothing about people is in a health check. The first
 // answer whose own address is the one saved pins the server's instance;
@@ -93,7 +93,7 @@ export const pollOnce = async (db, { only = null, fetcher } = {}) => {
       await record(db, e.campaign, e.env, 'server', r);
       await maybePin(db, e, r);
     });
-    if (e.kind === 'client' && e.env === 'production') {
+    if ((e.kind === 'client' || e.kind === 'hq') && e.env === 'production') {
       tasks.push(async () => {
         const r = await checkUrl(`${publicAddress(e.campaign)}/api/health`, { fetcher });
         await record(db, e.campaign, e.env, 'public', r);

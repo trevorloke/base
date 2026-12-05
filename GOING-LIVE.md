@@ -960,7 +960,7 @@ password (one use, 7 days). It ships off: the form stays closed, and a
 paid sign-up waits for a person to approve it, until it is switched on.
 
 Some short names are kept for base.win itself and can't be a client's:
-`staging`, `demo`, `ops`, `www` and the others the control centre refuses.
+`staging`, `demo`, `hq`, `ops`, `www` and the others the control centre refuses.
 
 The fallback, for us: New campaign's page also writes that client's own
 block for `render.yaml` (*Or ask us to add it to render.yaml*): its names
@@ -1132,7 +1132,10 @@ The control centre is not set up until these are done, in this order:
    its name (Imagine Surrey), and its Render address (at the top of
    `base-win`'s page in Render, ending in `.onrender.com`). Then set the
    **Sample (staging)** address on Campaigns: staging's Render address
-   (top of `base-win-staging`'s page in Render, ending in `.onrender.com`).
+   (top of `base-win-staging`'s page in Render, ending in `.onrender.com`),
+   and the **base.win HQ** address the same way (top of `base-win-hq`'s
+   page). HQ has its own card above the campaigns; paste its
+   `BASE_PLATFORM_PUBKEY` too.
 
 ### Day to day
 

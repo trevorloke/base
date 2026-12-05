@@ -96,7 +96,7 @@ test('no line of the log is ever changed or removed', () => {
 
 test('the same kept names as the door; staging and demo are kept too', () => {
   assert.deepEqual(RESERVED, DOOR_RESERVED);
-  for (const name of ['staging', 'demo', 'ops', 'www', 'sample']) assert.ok(RESERVED.includes(name), name);
+  for (const name of ['staging', 'demo', 'ops', 'www', 'sample', 'hq']) assert.ok(RESERVED.includes(name), name);
 });
 
 // Each client is at its own address (https://<name>.base.win, a custom

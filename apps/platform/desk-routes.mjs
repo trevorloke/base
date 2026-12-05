@@ -10,7 +10,7 @@ import { appendLog } from './log.mjs';
 import { sha256 } from './ops-auth.mjs';
 import { mintFor } from './mint.mjs';
 import { platformKeys, newKid, shortValues } from './keys.mjs';
-import { campaignView, getCampaign, envOf, latestChecks } from './campaigns.mjs';
+import { campaignView, getCampaign, envOf, latestChecks, isLive } from './campaigns.mjs';
 import { setItem, MANUAL } from './checklist.mjs';
 import { typeCodePage, keyPage } from './pages/desk.mjs';
 import { BLOCK_WORDS } from './pages/campaigns.mjs';
@@ -24,7 +24,8 @@ export const deskRoutes = (app, ctx, { showCampaign }) => {
   const desk = (purpose) => async (c) => {
     const name = c.req.param('name');
     const camp = await getCampaign(db, name);
-    if (!camp || (purpose === 'invite' && camp.kind !== 'client')) return c.text('Not found', 404);
+    // Invite: a client's production, or HQ's (the sample has no managers to make).
+    if (!camp || (purpose === 'invite' && !isLive(camp))) return c.text('Not found', 404);
     const env = envOf(camp);
     const f = await form(c);
     if (f.env && f.env !== env) return c.text('Not found', 404);
@@ -75,7 +76,7 @@ export const deskRoutes = (app, ctx, { showCampaign }) => {
   app.post('/c/:name/tick', async (c) => {
     const name = c.req.param('name');
     const camp = await getCampaign(db, name);
-    if (!camp || camp.kind !== 'client') return c.text('Not found', 404);
+    if (!camp || !isLive(camp)) return c.text('Not found', 404);
     const f = await form(c);
     if (!MANUAL.includes(f.item) || !['0', '1'].includes(f.done)) return c.text('Not found', 404);
     const w = await codeWindow(c, ctx, f);

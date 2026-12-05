@@ -6,7 +6,7 @@ import { form } from './web.mjs';
 import { appendLog, listLog } from './log.mjs';
 import { pollOnce, INSTANCE_RE } from './poller.mjs';
 import {
-  listCampaigns, campaignView, getCampaign, getEnv, envOf, entryState, normalizeOrigin, saveEnv,
+  listCampaigns, campaignView, getCampaign, getEnv, envOf, entryState, normalizeOrigin, saveEnv, HQ,
 } from './campaigns.mjs';
 import { campaignsPage, campaignPage, editPage } from './pages/campaigns.mjs';
 import { doneFor } from './checklist.mjs';
@@ -32,13 +32,15 @@ export const campaignRoutes = (app, ctx) => {
     return (await getCampaign(db, name)) ? name : null;
   };
 
-  app.get('/', async (c) => c.html(String(campaignsPage({ views: await listCampaigns(db) }))));
+  // The list, with what HQ's card needs: whether its first manager is invited.
+  const listPage = async (more = {}) => String(campaignsPage({ views: await listCampaigns(db), hqInvited: (await doneFor(db, HQ)).has('first-manager-invited'), ...more }));
+  app.get('/', async (c) => c.html(await listPage()));
 
   // The sample's Render address, from the list.
   app.post('/sample', async (c) => {
     const f = await form(c);
     const typed = String(f.server_url || '').trim().slice(0, 300);
-    const again = async (message, stale = false, code = 400) => c.html(String(campaignsPage({ views: await listCampaigns(db), sampleStale: stale, sampleValue: typed, sampleMessage: message })), code);
+    const again = async (message, stale = false, code = 400) => c.html(await listPage({ sampleStale: stale, sampleValue: typed, sampleMessage: message }), code);
     const w = await codeWindow(c, ctx, f);
     if (w !== 'ok') return again(w === 'wrong' ? WRONG_CODE : '', true, 401);
     const serverUrl = normalizeOrigin(typed);
@@ -47,6 +49,21 @@ export const campaignRoutes = (app, ctx) => {
     if (!r.ok) return again(`That address is already saved for ${(await names(db)).get(r.taken) || r.taken}.`, false, 409);
     await pollOnce(db, { only: 'sample', fetcher: ctx.fetcher });
     return c.redirect('/c/sample', 303);
+  });
+
+  // HQ's Render address, from its card: the same as the sample's, for its production.
+  app.post('/hq', async (c) => {
+    const f = await form(c);
+    const typed = String(f.server_url || '').trim().slice(0, 300);
+    const again = async (message, stale = false, code = 400) => c.html(await listPage({ hqStale: stale, hqValue: typed, hqMessage: message }), code);
+    const w = await codeWindow(c, ctx, f);
+    if (w !== 'ok') return again(w === 'wrong' ? WRONG_CODE : '', true, 401);
+    const serverUrl = normalizeOrigin(typed);
+    if (!serverUrl) return again('That isn’t a Render address: it starts with https:// and has no path.');
+    const r = await db.transaction((tx) => saveEnv(tx, { name: HQ, env: 'production', serverUrl, operatorId: c.get('session').operator.id }));
+    if (!r.ok) return again(`That address is already saved for ${(await names(db)).get(r.taken) || r.taken}.`, false, 409);
+    await pollOnce(db, { only: HQ, fetcher: ctx.fetcher });
+    return c.redirect(`/c/${HQ}`, 303);
   });
 
   app.get('/c/:name', async (c) => {
