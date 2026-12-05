@@ -1194,7 +1194,7 @@ const atRootFor = (workspaceId, siteId = null, lang = null) => {
 // the app answers there. (/r/… there is the site's referral link, never a
 // receipt.)
 const TWILIO = /^\/api\/public\/twilio\/(?:sms|(?:sms-status|voice-dial|voice-status)\/[^/]+|voice\/[^/]+(?:\/connect)?)$/;
-const UNSUBSCRIBE = /^\/(?:u|bu|lu)\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+export const UNSUBSCRIBE = /^\/(?:u|bu|lu)\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const SHARED = [
   [['GET', 'HEAD'], /^\/media\/[^/]+$/],
   [['POST'], /^\/stripe\/webhook$/],
@@ -1206,7 +1206,9 @@ const SHARED = [
 ];
 const shared = (c) => SHARED.some(([methods, path]) => methods.includes(c.req.method) && path.test(c.req.path));
 export const siteGate = async (c, next) => {
-  const at = await siteHost(c);
+  // Decided once per request (lib/noindex.js sets it first), so the noindex
+  // choice and the website never disagree about the host.
+  const at = c.get('siteAt') !== undefined ? c.get('siteAt') : await siteHost(c);
   if (!at) return next();
   if (shared(c)) return next();
   // The website's own domain's pair (www.): a page goes on to the domain,

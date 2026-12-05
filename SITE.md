@@ -42,6 +42,36 @@ The contract the website work is built against. Read with ROADMAP.md.
   the site's) — so no domain setting can drop a payment, a STOP, a bounce, a
   call's result or an unsubscribe. (`/r/…` there is the referral link.)
 
+### Kept out of search (`server/lib/noindex.js`)
+
+Only base.win itself (the marketing site, `apps/front`) and a campaign's own
+website domain are for search engines. Everything at the app's addresses
+(hq.base.win, `<client>.base.win`, demo, staging, any `.onrender.com` name)
+and the control centre (ops.base.win, `apps/platform/web.mjs`) is not: those
+are for the people who use them, and a copy of a website at `/site/` would
+compete with the real one.
+
+- Every answer there, whatever it is (a page, JSON, a file, a redirect, an
+  error, `/media`, `/api/health`, the website's `/site/` copy), carries
+  `X-Robots-Tag: noindex, nofollow, noarchive`, and every HTML page has
+  `<meta name="robots" content="noindex, nofollow">` (the app's page in
+  `web/index.html`; the server adds it to the others).
+- `/robots.txt` there is plain text that lets crawlers in (`Allow: /`). A
+  `Disallow` would stop them seeing the noindex, and an address someone
+  links to could still be listed bare. There is no sitemap (`/sitemap.xml`
+  is 404).
+- On a website domain (`SITE_HOSTS`, `site_settings.domains`, the same host
+  test as the site gate, final dot and all) nothing changes: no header, the
+  site's own `robots.txt` and sitemap, and each page's own "listed in
+  search" choice.
+  The one exception is the app's own unsubscribe page (`/u`, `/bu`, `/lu`),
+  which answers there too but is no page of the website: it keeps noindex.
+- The host is decided once per request and the site gate reuses it. Just
+  after a start, before the saved domains have loaded (a slow database),
+  only a host that is surely the app's (`*.base.win`, the service's own
+  names, `.onrender.com`) gets noindex: one noindex seen can drop a
+  website from search.
+
 Site routes (relative to the site root):
 `/` (the page with slug `home`) · `/:slug` (any published page) ·
 `/news`, `/news/:slug` · `/act/:slug` (a petition or pledge) · `/r/:code`

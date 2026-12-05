@@ -148,7 +148,7 @@ const chooser = async (page, tag) => {
   check(`${tag}: go@base.win is there to write to`, (await page.locator('a[href="mailto:go@base.win"]').count()) === 1 && said.includes('go@base.win'));
   const talk = await page.locator('.demo-talk').innerText();
   check(`${tag}: the foot says Book a call once, then “Questions? Write to go@base.win.”`, (talk.match(/Book a call/g) || []).length === 1 && talk.includes('Questions? Write to go@base.win.'), talk);
-  check(`${tag}: search engines are told to leave it`, await page.evaluate(() => document.querySelector('meta[name=robots]')?.content === 'noindex'));
+  check(`${tag}: search engines are told to leave it`, await page.evaluate(() => /^noindex\b/.test(document.querySelector('meta[name=robots]')?.content || '')));
   check(`${tag}: no version line`, (await page.locator('.fineprint').count()) === 0 && !/What changed|Version \d/.test(said));
   check(`${tag}: nothing wider than the screen`, await noSideways(page));
   check(`${tag}: Open my sample is ready to press`, await page.getByRole('button', { name: 'Open my sample' }).isEnabled());

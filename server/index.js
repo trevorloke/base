@@ -41,6 +41,7 @@ import { GA_ID_RE } from './lib/ga.js';
 import { siteGate } from './ext/site/public.js';
 import { siteDomainState, siteEnvHosts } from './ext/site/domain.js';
 import { currentBuild } from './lib/build.js';
+import { keepOutOfSearch } from './lib/noindex.js';
 import { running } from './lib/running.js';
 import { currentVersion } from './lib/version.js';
 import versionRoutes from './routes/version.js';
@@ -55,6 +56,11 @@ import { start as startUsage, flush as flushUsage } from './lib/gusage.js';
 import { startInsights, stopInsights, flushInsights } from './ext/insights/count.js';
 
 export const app = new Hono();
+
+// Nothing at the app's own addresses is for search engines, whatever the
+// answer (even a refusal below): only a campaign's own website domain is
+// (lib/noindex.js).
+app.use('*', keepOutOfSearch);
 
 // How big a request body may be: 256 KB for anything, more for the two
 // uploads (a CSV import's 2,000 rows; a picture, as base64). Hono buffers a

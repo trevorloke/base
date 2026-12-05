@@ -163,7 +163,7 @@ def page_html(p, pages, pages_by_path):
     hue = f' style="--hue:var(--{p["hue"]})"' if p.get("hue") else ""
     ctas = p.get("ctas", "both")
     hero_btns = ('<a class="btn main" href="/start/">Start your campaign</a>'
-                 f'<a class="btn" href="{DEMO}" target="_blank" rel="noopener noreferrer">Try the demo<span class="sr"> (opens in a new tab)</span><span aria-hidden="true">↗</span></a>')
+                 f'<a class="btn" href="{DEMO}" target="_blank" rel="nofollow noopener noreferrer">Try the demo<span class="sr"> (opens in a new tab)</span><span aria-hidden="true">↗</span></a>')
     hero_btn_html = f'<div class="btns">{hero_btns}</div>' if p.get("hero_buttons", True) else ""
     sections = "".join(section_html(s, pages_by_path) for s in p["sections"])
     cta_h = p.get("cta_h", "Start your campaign today")

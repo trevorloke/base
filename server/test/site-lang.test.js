@@ -496,7 +496,7 @@ test('on the campaign’s own domain a language listed in search is indexed; the
     assert.equal(pa.headers.get('x-robots-tag'), null, 'Punjabi on the real domain is indexed');
     const copy = await hit('/site/pa/about');
     assert.equal(copy.status, 200);
-    assert.equal(copy.headers.get('x-robots-tag'), 'noindex, nofollow', 'the app’s own copy is not');
+    assert.equal(copy.headers.get('x-robots-tag'), 'noindex, nofollow, noarchive', 'the app’s own copy is not');
   } finally {
     ok(await mgr.action('site.settings.save', { domains: [] }));
     forgetDomains();

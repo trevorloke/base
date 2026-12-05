@@ -98,7 +98,11 @@ const rewriteResponse = async (res, base, rw) => {
 // query, never a whole address. The URL here is the one this server sees —
 // behind the base.win door, its own host's (http://<service>.onrender.com),
 // which would send people off base.win, signed out.
-const sendOn = (location) => new Response(null, { status: 302, headers: { location, 'cache-control': 'no-store' } });
+// These answer before the app (and its noindex, lib/noindex.js) runs, so
+// they say it themselves. Search engines take nothing from a redirect's
+// own header, so a website reached this way loses nothing.
+const NOINDEX = 'noindex, nofollow, noarchive';
+const sendOn = (location) => new Response(null, { status: 302, headers: { location, 'cache-control': 'no-store', 'x-robots-tag': NOINDEX } });
 
 // A short address on the public URL's own domain — imaginesurrey.base.win
 // when BASE_PUBLIC_URL is https://base.win/imaginesurrey — sends people
@@ -130,7 +134,7 @@ export const mountAt = (app, base) => {
     const short = shortAddress(url, base);
     if (short) {
       const keep = req.method !== 'GET' && req.method !== 'HEAD';
-      return new Response(null, { status: keep ? 307 : 302, headers: { location: short, 'cache-control': 'no-store' } });
+      return new Response(null, { status: keep ? 307 : 302, headers: { location: short, 'cache-control': 'no-store', 'x-robots-tag': NOINDEX } });
     }
     const p = url.pathname;
     // Not under the client's path: the server's own address, as it always
