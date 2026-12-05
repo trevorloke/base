@@ -115,7 +115,7 @@ page(path="/pricing/", nav="Pricing", group=P,
              ("Launch package: $500 to $2,000, once", "We import your list, cut your turf, build your website and train your volunteer captain."),
          ]},
          {"type": "faq", "h": "Questions", "items": [
-             ("How do I start?", "<a href=\"" + BOOK + "\" data-book target=\"_blank\" rel=\"noopener noreferrer\">Book a call</a> and we'll set it up with you, or <a href=\"" + DEMO + "\" target=\"_blank\" rel=\"noopener noreferrer\">try the demo</a> first. Online sign-up, one form that sets everything up, opens soon."),
+             ("How do I start?", "<a href=\"" + BOOK + "\" data-book target=\"_blank\" rel=\"noopener noreferrer\">Book a call</a> and we'll set it up with you, or <a href=\"" + DEMO + "\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">try the demo</a> first. Online sign-up, one form that sets everything up, opens soon."),
              ("Why is there a free plan?", "So cost is never the reason someone doesn't run. The Free plan is offered on the same public terms to every candidate."),
              ("When does a paid plan make sense?", "When the lower donation fee covers it. See the fees below."),
              ("What happens after election day?", "Move to Hibernate for $19 a month to keep your list, website address and history ready for next time, or export everything and close your account."),

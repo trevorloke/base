@@ -38,7 +38,7 @@ export const API_PATHS = [
 export const PAGES = [
   ['/', 200, APP], ['/admin', 200, APP], ['/join', 200, APP], ['/donate', 200, APP], ['/site/', 200], ['/site', 200],
   ['/manifest.webmanifest', 200, APP], ['/sw.js', 200, APP], ['/signup', 200, APP], ['/login', 200, APP], ['/volunteer', 200, APP],
-  ['/membership', 200, APP], ['/member', 200, APP], ['/learn', 200, APP], ['/u', 200, APP], ['/robots.txt', 200, APP], ['/sitemap.xml', 200, APP],
+  ['/membership', 200, APP], ['/member', 200, APP], ['/learn', 200, APP], ['/u', 200, APP], ['/robots.txt', 200], ['/sitemap.xml', 404],
   ['/site/sitemap.xml', 200], ['/site/robots.txt', 200], ['/site/feed.xml', 404], ['/site/about', 404], ['/site/platform', 404], ['/site/news', 200],
   ['/site/events', 404], ['/site/donate', 200], ['/site/volunteer', 200], ['/site/join', 404], ['/site/contact', 404], ['/site/team', 404],
   ['/site/candidates', 404], ['/site/privacy', 200], ['/site/guide', 404], ['/guide', 200, APP], ['/vote', 200, APP], ['/favicon.ico', 200, APP],

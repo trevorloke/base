@@ -15,7 +15,7 @@ export const page = ({ title, body, nav = false, here = '', refresh = 0 }) => ht
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">${refresh ? html`
+<meta name="robots" content="noindex, nofollow">${refresh ? html`
 <meta http-equiv="refresh" content="${String(Number(refresh))}">` : ''}
 <!-- The header says no-referrer; a browser then sends "Origin: null" on this
      page's own forms, which the Origin check refuses. same-origin still

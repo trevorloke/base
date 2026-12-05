@@ -1,6 +1,6 @@
 // What every console request goes through: the host split (only OPS_HOST
-// answers, except /healthz), the headers on every answer, the Origin check
-// on every POST, the cookie names, and reading a form.
+// answers, except /healthz and /robots.txt), the headers on every answer,
+// the Origin check on every POST, the cookie names, and reading a form.
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { cfg } from './config.mjs';
 
@@ -25,10 +25,19 @@ export const headers = async (c, next) => {
   h.set('Cross-Origin-Opener-Policy', 'same-origin');
   h.set('X-Content-Type-Options', 'nosniff');
   if (!h.has('Cache-Control')) h.set('Cache-Control', 'no-store');
+  // Never in search, on any host (robotsTxt below says why it lets crawlers in).
+  h.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
 };
 
+// robots.txt, on any host (its .onrender.com name too): crawlers are let
+// in, so they see the noindex every answer carries. A Disallow would hide
+// that, and an address linked from elsewhere could still be listed bare.
+export const ROBOTS_TXT = '# Every page here carries noindex (the X-Robots-Tag header), so nothing here is listed in search.\n'
+  + '# Crawlers are let in so they can see it.\nUser-agent: *\nAllow: /\n';
+export const robotsTxt = (c) => c.text(ROBOTS_TXT, 200, { 'Cache-Control': 'public, max-age=3600' });
+
 export const hostSplit = async (c, next) => {
-  if (c.req.path === '/healthz') return next();
+  if (c.req.path === '/healthz' || c.req.path === '/robots.txt') return next();
   if (hostOf(c) !== cfg().host) return c.text('Not found', 404);
   return next();
 };
