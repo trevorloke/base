@@ -39,39 +39,65 @@ export const onSiteHost = async (c) => {
 // The app's own page has it already (web/index.html).
 const withMeta = (html) => (/<head[\s>]/i.test(html) && !html.includes(ROBOTS_META) ? html.replace(/<head(\s[^>]*)?>/i, (m) => `${m}${ROBOTS_META}`) : html);
 
+// A new answer in place of the old one, keeping every header the app set
+// on it (the security headers, index.js) but the ones that describe the old
+// body. On Node, reading the body of an answer made with c.json, c.text or
+// c.html rebuilds it from how it was made, and the headers set on it since
+// are lost: so its headers are read before its body (headersOf), and go on
+// the new answer one by one.
+const DROP = new Set(['content-length', 'etag', 'last-modified', 'content-encoding']);
+const headersOf = (res) => [...res.headers];
+const replaceAnswer = (c, old, body, { status = old.status, type = null, drop = [], pairs = headersOf(old) } = {}) => {
+  const keep = pairs.filter(([k]) => !DROP.has(k) && !drop.includes(k) && !(type && k === 'content-type'));
+  // Hono copies the old answer's headers onto a new one (lib/brand.js
+  // brandPages): let go of the old one first.
+  c.res = undefined;
+  c.res = new Response(body, { status, statusText: status === old.status ? old.statusText : undefined });
+  const h = c.res.headers;
+  // A string body brings its own text/plain type: the old one replaces it.
+  h.delete('content-type');
+  for (const [k, v] of keep) h.append(k, v);
+  if (type) h.set('content-type', type);
+  h.set('X-Robots-Tag', ROBOTS_TAG);
+};
+
+const GET_OR_HEAD = (m) => m === 'GET' || m === 'HEAD';
+
 export const keepOutOfSearch = async (c, next) => {
   const path = c.req.path;
   const site = await onSiteHost(c);
   // At a website's domain only the app's own unsubscribe page (shared
   // there, ext/site/public.js) is kept out: it is no page of the website.
   if (site && !UNSUBSCRIBE.test(path)) return next();
-  if (!site && (c.req.method === 'GET' || c.req.method === 'HEAD') && path === '/robots.txt') {
-    return c.text(APP_ROBOTS_TXT, 200, { 'X-Robots-Tag': ROBOTS_TAG, 'Cache-Control': 'public, max-age=3600' });
-  }
-  // No sitemap here: there is nothing here to list.
-  if (!site && (c.req.method === 'GET' || c.req.method === 'HEAD') && path === '/sitemap.xml') {
-    return c.text('Not found', 404, { 'X-Robots-Tag': ROBOTS_TAG });
-  }
   await next();
-  let res = c.res;
+  const res = c.res;
+  // robots.txt lets crawlers in, so they see the noindex; no sitemap here,
+  // as there is nothing here to list. Both take the place of whatever the
+  // app answered, with its headers.
+  if (!site && GET_OR_HEAD(c.req.method) && path === '/robots.txt') {
+    replaceAnswer(c, res, c.req.method === 'HEAD' ? null : APP_ROBOTS_TXT, { status: 200, type: 'text/plain; charset=utf-8', drop: ['cache-control', 'content-security-policy'] });
+    c.res.headers.set('Cache-Control', 'public, max-age=3600');
+    return;
+  }
+  if (!site && GET_OR_HEAD(c.req.method) && path === '/sitemap.xml') {
+    replaceAnswer(c, res, c.req.method === 'HEAD' ? null : 'Not found', { status: 404, type: 'text/plain; charset=utf-8', drop: ['cache-control', 'content-security-policy'] });
+    return;
+  }
   const type = (res.headers.get('content-type') || '').toLowerCase();
-  if (res.body && c.req.method === 'GET' && type.includes('text/html')) {
+  // Only a page's body is read (to add the meta line); every other answer
+  // keeps its own body.
+  if (c.req.method === 'GET' && type.includes('text/html')) {
+    const pairs = headersOf(res); // before the body: see replaceAnswer
+    if (!res.body) return void res.headers.set('X-Robots-Tag', ROBOTS_TAG);
     const text = await res.text();
-    const headers = new Headers(res.headers);
-    headers.delete('content-length');
-    headers.delete('etag');
-    // Hono copies the old answer's headers onto a new one (lib/brand.js
-    // brandPages): let go of the old one first.
-    c.res = undefined;
-    c.res = new Response(withMeta(text), { status: res.status, statusText: res.statusText, headers });
-    res = c.res;
+    replaceAnswer(c, res, withMeta(text), { pairs });
+    return;
   }
   try {
     res.headers.set('X-Robots-Tag', ROBOTS_TAG);
   } catch {
     // An answer whose headers can't be changed (one passed on whole): a copy.
-    c.res = undefined;
-    c.res = new Response(res.body, res);
-    c.res.headers.set('X-Robots-Tag', ROBOTS_TAG);
+    const pairs = headersOf(res);
+    replaceAnswer(c, res, res.body, { pairs });
   }
 };

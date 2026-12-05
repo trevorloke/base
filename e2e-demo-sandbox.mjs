@@ -232,8 +232,12 @@ try {
   check('a sample’s website opens for its own visitor, and says it is a sample', site.status() === 200 && /Sample website, made up for the base\.win demo/.test(await wide.content()), site.status());
   await shot(wide, '2-demo-website');
   check('with no sign-in the same address is still not found', (await get(demo, '/site/')).status === 404);
-  const robots = await fetch(`${demo.at}/robots.txt`).then((r) => r.text());
-  check('search engines are told to keep out', /Disallow: \//.test(robots), robots);
+  // Kept out of search the way every app address is (server/lib/noindex.js):
+  // crawlers are let in to see the noindex on every answer.
+  const robotsAnswer = await fetch(`${demo.at}/robots.txt`);
+  const robots = await robotsAnswer.text();
+  check('search engines are told to keep out', /^Allow: \/$/m.test(robots) && /noindex/.test(robotsAnswer.headers.get('x-robots-tag') || '')
+    && /noindex/.test(dh.headers.get('x-robots-tag') || ''), robots);
   // What is switched off on the demo (server/demo/off.js), asked as the app asks.
   const invite = await call(wide, 'POST', '/api/actions/member.invite', { email: 'sample.invitee@example.org', role: 'staff' });
   check('nobody is invited into a sample: in plain words', invite.status === 403 && invite.json?.error === 'In your own account, you’d invite your team by email.', `${invite.status} ${JSON.stringify(invite.json)}`);

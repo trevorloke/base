@@ -47,6 +47,11 @@ test('at the app’s addresses every kind of answer carries the noindex header',
     for (const [path, what] of reads) {
       const r = await hit(path, { host });
       assert.equal(r.headers.get('x-robots-tag'), ROBOTS_TAG, `${host} ${path}: ${what} (${r.status})`);
+      // The answer keeps every header the app put on it (index.js): adding
+      // the line, or the robots line to a page, never loses one.
+      assert.equal(r.headers.get('x-content-type-options'), 'nosniff', `${host} ${path}: ${what} keeps nosniff`);
+      assert.ok(r.headers.get('x-frame-options') || /frame-ancestors/.test(r.headers.get('content-security-policy') || ''), `${host} ${path}: ${what} keeps its framing rule`);
+      assert.ok(r.headers.get('referrer-policy'), `${host} ${path}: ${what} keeps its referrer rule`);
     }
     const redirect = await hit('/site/donate/', { host });
     assert.equal(redirect.status, 301, 'the redirect is one');
@@ -78,6 +83,8 @@ test('robots.txt at the app’s addresses: plain text, crawlers let in to see th
     assert.equal(r.status, 200, host);
     assert.match(r.headers.get('content-type'), /^text\/plain/);
     assert.equal(r.headers.get('x-robots-tag'), ROBOTS_TAG);
+    assert.equal(r.headers.get('x-content-type-options'), 'nosniff', 'robots.txt keeps the app’s headers');
+    assert.equal(r.headers.get('x-frame-options'), 'DENY');
     assert.match(r.text, /^# Every page here carries noindex/m);
     assert.match(r.text, /^User-agent: \*$/m);
     assert.match(r.text, /^Allow: \/$/m);
@@ -114,5 +121,30 @@ test('on the campaign’s own domain the website answers as before: no header, i
     assert.equal(unsub.status, 200, host);
     assert.equal(unsub.headers.get('x-robots-tag'), ROBOTS_TAG, host);
     assert.equal(robotsLine(unsub.text).filter((m) => m === ROBOTS_META).length, 1, `${host}: the line, once`);
+  }
+});
+
+// Over a real socket, the way Node serves the app: there an answer made
+// with c.json, c.text or c.html is rebuilt from how it was made when its
+// body is read, and the headers set on it since were lost (Dec 5, 2026: the
+// security headers on every JSON answer). The same answers, checked again.
+test('served by Node, every answer keeps the app’s headers beside the noindex', async () => {
+  const { serve } = await import('@hono/node-server');
+  const { app } = await import('../index.js');
+  const server = await new Promise((done) => { const s = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, () => done(s)); });
+  try {
+    const at = `http://127.0.0.1:${server.address().port}`;
+    for (const path of ['/api/health', '/api/version', '/api/auth/me', '/api/nothing-here', '/u/00000000-0000-4000-8000-000000000000', '/robots.txt', '/sitemap.xml', '/assets/gone.js']) {
+      const r = await fetch(`${at}${path}`);
+      await r.arrayBuffer();
+      assert.equal(r.headers.get('x-robots-tag'), ROBOTS_TAG, path);
+      assert.equal(r.headers.get('x-content-type-options'), 'nosniff', `${path} (${r.status}) keeps nosniff`);
+      assert.equal(r.headers.get('x-frame-options'), 'DENY', `${path} keeps its framing rule`);
+      assert.ok(r.headers.get('referrer-policy'), `${path} keeps its referrer rule`);
+      assert.ok(r.headers.get('content-type'), `${path} keeps one content type`);
+      assert.doesNotMatch(r.headers.get('content-type'), /,/, `${path}: one content type, not two`);
+    }
+  } finally {
+    await new Promise((done) => server.close(done));
   }
 });
