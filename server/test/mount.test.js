@@ -56,6 +56,8 @@ test('the client’s path alone opens the field app; /admin goes to /desk; an ol
     assert.doesNotMatch(to, /^[a-z][a-z\d+.-]*:|^[/\\]{2}/i, `${path} → ${to}: no scheme, no host`);
   }
   for (const path of [B, `${B}/admin/people`]) assert.equal((await sent(path)).headers.get('cache-control'), 'no-store', path);
+  // These answer before the app does: they say noindex themselves.
+  for (const path of [B, `${B}/admin/people`]) assert.equal((await sent(path)).headers.get('x-robots-tag'), 'noindex, nofollow, noarchive', path);
 });
 
 test('signing in: the cookie is kept to the client’s path, and works there', async () => {
@@ -130,9 +132,11 @@ test('the short address (imaginesurrey.base.win) sends people on to the public U
       assert.equal(r.status, 302, from);
       assert.equal(r.headers.get('location'), to, from);
       assert.equal(r.headers.get('cache-control'), 'no-store');
+      assert.equal(r.headers.get('x-robots-tag'), 'noindex, nofollow, noarchive', from);
     }
     const post = await at('https://imaginesurrey.base.win/imaginesurrey/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     assert.deepEqual([post.status, post.headers.get('location')], [307, 'https://base.win/imaginesurrey/api/auth/login']);
+    assert.equal(post.headers.get('x-robots-tag'), 'noindex, nofollow, noarchive');
     // Never the server's own address, the door's requests (which come to that address), the
     // public host itself, or another domain.
     assert.equal((await at('http://base-win.onrender.com/api/health')).status, 200);

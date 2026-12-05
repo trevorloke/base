@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { Hono } from 'hono';
 import { cfg } from './config.mjs';
 import { openDb, dbAnswers } from './db.mjs';
-import { headers, hostSplit, sameOrigin } from './web.mjs';
+import { headers, hostSplit, sameOrigin, robotsTxt } from './web.mjs';
 import { authRoutes, requireSession, makeLimits } from './auth-routes.mjs';
 import { verifyLog, listLog, PAGE } from './log.mjs';
 import { logPage } from './pages/log.mjs';
@@ -47,6 +47,7 @@ export const makeApp = ({ db, fetcher, render, waits } = {}) => {
     const v = opsVersion();
     return c.json({ ok, db: ok ? 'ok' : 'not reachable', env: v.env, commit: v.commit, sha: v.sha, startedAt: v.startedAt, release: v.release?.id ?? null }, ok ? 200 : 503);
   });
+  app.get('/robots.txt', robotsTxt);
   app.use('*', hostSplit);
   for (const [path, [type, body]] of Object.entries(STATIC)) {
     app.get(path, (c) => c.body(body, 200, { 'Content-Type': type }));

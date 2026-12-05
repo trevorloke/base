@@ -42,7 +42,7 @@ test('on a client’s server and on staging the demo’s doors do not exist: not
       assert.equal(r.status, 404, `${env} ${method} ${path}`);
       assert.deepEqual(r.json, { error: 'not found' });
     }
-    assert.equal((await c.reqWith('GET', '/robots.txt')).headers.get('x-robots-tag'), null, 'no demo header on any answer');
+    assert.equal((await c.reqWith('GET', '/robots.txt')).headers.get('x-robots-tag'), 'noindex, nofollow, noarchive', 'the app address’s own header (lib/noindex.js), nothing of the demo’s');
     assert.deepEqual([privateLooked(), gateLooked()], looked, `${env}: the request path is a pure pass-through`);
     // The functions themselves do nothing.
     assert.equal(await build(db, { kind: 'political', place: 'vancouver' }, quiet), null);
