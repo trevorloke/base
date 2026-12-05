@@ -14,7 +14,10 @@ import { classify, addedLines } from '../../scripts/risk-class.mjs';
 const SHIPPED = loadRules(JSON.parse(readFileSync(new URL('../../release-gate.json', import.meta.url), 'utf8')));
 // Most tests below use G-OK's reviewer mode (GitHub waits for a required
 // reviewer); the shipped mode, start, has its own tests at the end.
-const RULES = loadRules({ ...SHIPPED, approval: 'reviewer' });
+// The soak tests below run on a 24-hour soak, the rule's old value, to
+// exercise its boundaries; what ships (1 hour, Dec 4, 2026) is checked in
+// promote-workflow.test.js.
+const RULES = loadRules({ ...SHIPPED, approval: 'reviewer', soakHours: 24 });
 const H = 3600_000;
 const sha = (c) => c.repeat(40).slice(0, 40);
 const T = sha('a');
