@@ -28,6 +28,7 @@ import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { bothNames } from './shared/old-names.js';
+import { base32Decode, totp } from './server/lib/twostep.js';
 
 // A setting left blank under both its names (an older name in the shell would be read otherwise).
 const blank = (...names) => Object.fromEntries(names.flatMap(bothNames).map((k) => [k, '']));
@@ -412,6 +413,14 @@ const IS = await start(PORT + 1, { BASE_ENV: 'production', BASE_ORG_NAME: 'Imagi
   check('imagine-surrey: sign-in leads with its wordmark, named for people who cannot see it', /\/site-assets\/imagine-surrey\/logo\.webp$/.test(signinLogo?.src || '') && signinLogo.alt === 'Imagine Surrey' && signinLogo.drawn, JSON.stringify(signinLogo));
   await page.screenshot({ path: `${SHOTS}/is-signin-desktop.png` });
   await signUp(page, IS, 'Imagine Surrey');
+  // A new campaign on production requires two-step sign-in for its managers
+  // (lib/setup.js twoStepByDefault): the first one sets it up before anything
+  // else, so here it's set up through the app's own actions (e2e-platform
+  // walks that screen) and the rest of the check sees the campaign itself.
+  const twoStep = async (name, data) => (await ctx.request.post(`${IS}/api/actions/${name}`, { data })).json().catch(() => null);
+  const setUp = await twoStep('twostep.start', {});
+  const turnedOn = await twoStep('twostep.confirm', { code: totp(base32Decode(setUp?.setup?.key || ''), Date.now()) });
+  check('imagine-surrey: a new campaign on production asks its first manager to set up two-step sign-in, and it takes', Boolean(setUp?.setup?.key && turnedOn && !turnedOn.error), JSON.stringify(turnedOn).slice(0, 200));
   await page.goto(`${IS}/admin`, { waitUntil: 'networkidle' });
   await sleep(600);
   const logo = await page.evaluate(() => { const i = document.querySelector('.nav img.brand-mark'); return i ? { src: i.getAttribute('src'), alt: i.alt, drawn: i.complete && i.naturalWidth > 0, sub: document.querySelector('.nav .brand-name')?.innerText.trim() } : null; });
