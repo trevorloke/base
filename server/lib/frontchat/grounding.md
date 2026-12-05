@@ -193,111 +193,11 @@ Or write to go@base.win
 
 # Recent changes to the app, as told to campaigns that use it
 
-## New (off until you turn it on)
-
-### Events
-
-A manager can turn on **Events** in Settings → Members ("Event pages and
-RSVPs"). It is **off for every campaign**, and with it off nothing changes.
-Only the campaign's own managers turn it on. base.win support can turn it
-off for a campaign, never on.
-
-Once on:
-
-- **An event page on your website.** People book free places there. Each
-  booking gets an order page with a QR code for each place, and an email
-  with a calendar file.
-- **Reminders.** The evening before, everyone with a place is reminded once
-  by email. If the time or place changes, you can tell everyone going. If
-  you cancel the event, they are told.
-- **The door.** On a phone, check guests in by scanning their QR code,
-  typing their code or finding their name, and add walk-ins. Scanning and
-  typing a code work without signal, and the check-ins are sent once it is
-  back. Volunteers at the door need signal to find a guest by name; people
-  with the Events area can find names without it. With no signal, a walk-in
-  is kept as a note for the desk to add.
-- **A shift can become an event.** A shift's page offers "Make this an
-  event page", and its bookings become RSVPs.
-- **The guest list** is kept with the event. When an event is full, a
-  waiting list can take names and offer freed places in turn.
-- **Reminders by text.** An event can also send the evening-before reminder
-  by text, under the usual texting rules (STOP, do-not-text, quiet hours).
-- **A house party's host.** A house party can have a host: a supporter on
-  file who gets their own link to the event's guest list, with no sign-in.
-  The host sees names, places and who has arrived, never an email, a phone
-  number or money. They can add guests by name and check guests in.
-
-### Website numbers
-
-A manager can turn on **Website numbers** in Website → Numbers ("Count
-visits to the website"). It is **off for every campaign**. With it off,
-nothing is counted, and no banner and no outside tag is on your website.
-Until then, managers see the Numbers tab with what it does and the switch;
-no one else sees it. Only the campaign's own managers turn it on. base.win
-support can turn it off for a campaign, never on. Turned off later, the
-counting stops and the numbers so far stay.
-
-Once on:
-
-- **Your website's numbers.** Website → Numbers shows visitors, page views
-  and forms sent, against the period just before: by day, by page, by where
-  visitors came from (sites and `?utm_` tags), and by device and browser
-  language. Money given online shows only to people with the Donations
-  area.
-- **Who sees them.** Managers and staff, unless you change it in Settings →
-  Permissions.
-- **Counted by base.win, with no cookie.** No address is kept. Each visitor
-  is a one-way mark made with a random value that is new every day, and
-  the marks and values are deleted the day after next, so the same person
-  is a new visitor each day. Visitors whose browser asks for Do Not Track
-  or Global Privacy Control are never counted, nor are bots and link
-  previews. The numbers are kept for 25 months.
-- **Your own analytics tools, if you want them.** Add a Google Analytics 4,
-  Google Tag Manager or Meta Pixel id. On your website at its own domain,
-  they load only after a visitor says yes on a small cookie banner, and
-  never if they say no. A browser that asks for Do Not Track or Global
-  Privacy Control is taken as a no. Your privacy page must say you use them.
-- **A website hosted elsewhere.** If your website is not made in base.win,
-  a line pasted into its pages counts its visits the same way, only from the
-  addresses listed in Website → Numbers (you can add up to 5).
-- **Today and a Monday email.** Today shows the website's visitors this
-  week to the people who see the numbers, once anything is counted.
-  Managers can also get a summary by email every Monday. That is a second
-  switch, off unless you turn it on.
-
-### Paid tickets (off)
-
-Paid tickets for events are built and stay off. They are a second switch
-under Events, and no one can turn them on in this release. A later release
-will let them be turned on, once your financial agent has confirmed the
-wording of the ticket declaration. Online payments must also be set up.
-Until then the switch says there is nothing to do yet.
-
 ## Changes
 
-### base.win support visits only when you say yes
+### Your app screens stay out of search
 
-base.win support can no longer sign in to your campaign at will. Support
-asks for a visit and says why; a manager approves or declines it in
-Settings → Members, and the question shows on a manager's Today with a link
-there.
-
-- **How long.** A visit lasts 2 hours unless you choose otherwise: anything
-  from 1 to 12 hours, in Settings → Members.
-- **You are told.** Managers get an email when a visit starts, where email
-  is set up. The visits are listed in Settings → Members, and a manager can
-  end one at any time.
-- **What support cannot do on a visit.** Invite anyone, change roles or
-  permissions, download or export anything, or see or change Private fields.
-  Support cannot approve, extend or end its own visit.
-- **Sign-ins from before.** A support sign-in made before this release ends
-  on its next click.
-
-### Two-step sign-in for new campaigns
-
-A campaign made from this release on starts with two-step sign-in required
-for managers, treasurers, staff and anyone given an area. A manager can turn
-it off in Settings → Members. **A campaign that exists today keeps what it
-has**: if two-step sign-in is off for you, it stays off until a manager
-turns it on. The setting's label now names the roles it covers: "Require
-two-step sign-in for managers, treasurers and staff".
+Search engines are now asked not to list or keep copies of base.win's own
+screens: the sign-in page, the app and its addresses. Your website, at its
+own domain, is not touched and is listed as before. Unsubscribe pages are
+kept out of search on every address.
