@@ -22,7 +22,14 @@
 //                     a treasurer's "Got it" on one that needed them.
 //                     dispute_cents: what a lost dispute took back (Stripe's
 //                     dispute can be for part of the payment; null on a row
-//                     from before it was kept: all of it).
+//                     from before it was kept: all of it). mode: test or
+//                     live, as its checkout was made (apply.js
+//                     insertPayment). refunded_at, dispute_lost_at: when
+//                     base.win first recorded money going back, set once and
+//                     never moved (updated_at moves with every later write,
+//                     a treasurer's "Got it" too). All three are empty on a
+//                     row from before they were kept; an empty mode means
+//                     not known, never live (processed.js).
 //   stripe_events     each Stripe event id, recorded in the same transaction
 //                     as what it did — a delivery Stripe repeats does nothing.
 //   stripe_held       a refund or a dispute that came before its payment was
@@ -40,6 +47,16 @@
 // gift is logged under the limit (limits.js likelySameDonors) and for People
 // → Duplicates' donors. Made here, after ext/names adds the name columns.
 import { sameText, samePostal } from '../duplicates/same.js';
+
+// A payment recorded before its mode was kept takes the mode of the checkout
+// it still has. Run at every start and safe to repeat: a row that has a mode
+// is never touched, so a second run changes nothing. A row whose checkout is
+// gone stays empty (not known), and updated_at is left alone, so nothing
+// comes back into a treasurer's Needs you.
+export const FILL_MODE = `update stripe_payments sp set mode = co.mode
+  from stripe_checkouts co
+ where sp.mode is null and sp.checkout_id is not null
+   and co.id = sp.checkout_id and co.workspace_id = sp.workspace_id`;
 
 export const sql = `
 create table if not exists stripe_checkouts (
@@ -169,6 +186,14 @@ do $$ begin
     alter table stripe_payments add constraint stripe_payments_kind_ok check (kind in ('donation', 'membership', 'ticket'));
   end if;
 end $$;
+
+-- What a month's processed total reads from each payment (processed.js):
+-- test or live, and when money first went back. All nullable, so a row
+-- written by an older build, or put in directly, is still valid.
+alter table stripe_payments add column if not exists mode text check (mode in ('live', 'test'));
+alter table stripe_payments add column if not exists refunded_at timestamptz;
+alter table stripe_payments add column if not exists dispute_lost_at timestamptz;
+${FILL_MODE};
 
 -- An earlier draft of this index read a postal code by its spaces only
 -- (never shipped): made again the way same.js reads it now.
