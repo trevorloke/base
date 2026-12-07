@@ -1,7 +1,18 @@
 {
   "_": "Built by scripts/whatsnew-build.mjs from docs/releases/. Do not edit; run the script.",
-  "latest": "2026-12-04",
+  "latest": "2026-12-07",
   "releases": [
+    {
+      "id": "2026-12-07",
+      "release": "2026-12-07",
+      "fix": 0,
+      "items": [
+        {
+          "kind": "change",
+          "text": "Search engines are asked to leave out base.win's own screens. Your website stays listed."
+        }
+      ]
+    },
     {
       "id": "2026-12-04",
       "release": "2026-12-04",
