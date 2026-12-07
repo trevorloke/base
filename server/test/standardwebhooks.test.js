@@ -3,11 +3,13 @@
 // secret, held against two published vectors (Svix's, the one the Resend
 // check has always used, and the one in the Standard Webhooks reference
 // libraries' own tests) with node:crypto alone. Nothing sends with it yet;
-// Resend's delivery events are checked through it (mail-providers.test.js).
+// Resend's delivery events are checked through it (mail-providers.test.js,
+// and the last test here).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac, randomBytes } from 'node:crypto';
 import { TOLERANCE_S, secretFromBytes, sign, verify } from '../lib/standardwebhooks.js';
+import resend, { signPayload } from '../lib/mail/resend.js';
 
 // https://docs.svix.com/receiving/verifying-payloads/how-manual
 const SVIX = {
@@ -139,4 +141,81 @@ test('nothing is signed without an id, a whole-second time and a secret with byt
   const sent = { id: 'msg_1', timestamp: '1800000000', signature: forged };
   assert.deepEqual(verify('{}', sent, ['whsec_'], { nowS: 1800000000 }), { ok: false, why: 'no webhook secret is set' });
   assert.deepEqual(verify('{}', sent, ['', secret], { nowS: 1800000000 }), { ok: false, why: 'signature doesn’t match' });
+});
+
+test('a body is text or bytes, a secret is text, an id is plain: nothing else is guessed at', () => {
+  const secret = whsec('a-secret-of-twenty-four-b');
+  const opts = { id: 'msg_1', t: 1800000000 };
+  const now = { nowS: 1800000000 };
+  const macOf = (key, body) => `v1,${createHmac('sha256', key).update(`msg_1.1800000000.${body}`).digest('base64')}`;
+  // A body that is neither: never signed as the words it would make as text.
+  for (const body of [undefined, null, { type: 'person.created' }, 7, true, ['{}'], new TextEncoder().encode('{}').buffer]) {
+    assert.throws(() => sign(body, secret, opts), /needs its body/, String(body));
+    const sent = { id: 'msg_1', timestamp: '1800000000', signature: macOf(Buffer.from('a-secret-of-twenty-four-b'), String(body)) };
+    assert.deepEqual(verify(body, sent, secret, now), { ok: false, why: 'no body' }, String(body));
+  }
+  // An empty body is a body.
+  assert.equal(sign('', secret, opts)['webhook-signature'], macOf(Buffer.from('a-secret-of-twenty-four-b'), ''));
+  assert.equal(verify(Buffer.alloc(0), { id: 'msg_1', timestamp: '1800000000', signature: sign('', secret, opts)['webhook-signature'] }, secret, now).ok, true);
+  // A secret that isn't text (an answer nobody waited for, a list in a list,
+  // a set): not signed with, and never checked against, whatever it reads as.
+  for (const odd of [Promise.resolve(secret), { secret }, new Set([secret]), [[secret]], 12345678, true, Buffer.from('a-secret-of-twenty-four-b')]) {
+    const name = Object.prototype.toString.call(odd);
+    assert.throws(() => sign('{}', odd, opts), /needs a secret/, name);
+    assert.throws(() => sign('{}', [secret, odd], opts), /needs a secret/, `${name}, beside a real one`);
+    const reads = Buffer.from(String(Array.isArray(odd) ? odd[0] : odd), 'base64');
+    const forged = { id: 'msg_1', timestamp: '1800000000', signature: `${macOf(reads, '{}')} ${macOf(Buffer.alloc(0), '{}')}` };
+    assert.deepEqual(verify('{}', forged, odd, now), { ok: false, why: 'no webhook secret is set' }, name);
+    assert.deepEqual(verify('{}', forged, [odd, secret], now), { ok: false, why: 'signature doesn’t match' }, name);
+    const real = { ...forged, signature: sign('{}', secret, opts)['webhook-signature'] };
+    assert.equal(verify('{}', real, [odd, secret], now).ok, true, 'the real secret beside it still checks');
+  }
+  // An id a header can't carry unchanged is not signed.
+  for (const id of ['msg_é', 'msg_✓', 'msg_\u00a0x', 'msg_\u007f', ' msg_1', 'msg_1 ']) assert.throws(() => sign('{}', secret, { id, t: 1800000000 }), /needs an id/, JSON.stringify(id));
+  for (const id of ['msg_1', '0b9f7c1e-5a52-4f0e-9d0a-3f6f1f6f2a11', 'evt:1/2~3']) assert.equal(sign('{}', secret, { id, t: 1800000000 })['webhook-id'], id);
+});
+
+test('the window is never off: a clock or a width that isn’t a number refuses', () => {
+  const v = SVIX;
+  const old = { ok: false, why: 'too old (or the server clock is wrong)' };
+  for (const nowS of [NaN, 'soon', String(v.t), {}, [], null, Infinity, BigInt(v.t), Symbol('now')]) assert.deepEqual(verify(v.raw, given(v), [v.secret], { nowS }), old, `clock: ${String(nowS)}`);
+  for (const toleranceS of [NaN, 'five minutes', '300', {}, null, -1, 300n, Symbol('wide')]) assert.deepEqual(verify(v.raw, given(v), [v.secret], { nowS: v.t + 60, toleranceS }), old, `width: ${String(toleranceS)}`);
+  assert.equal(verify(v.raw, given(v), [v.secret], { nowS: v.t + 60, toleranceS: undefined }).ok, true, 'not given: five minutes');
+  assert.equal(verify(v.raw, given(v), [v.secret], { nowS: v.t, toleranceS: 0 }).ok, true, 'no width: the very second only');
+  assert.deepEqual(verify(v.raw, given(v), [v.secret], { nowS: v.t + 1, toleranceS: 0 }), old);
+});
+
+test('checking never throws, whatever it is handed', () => {
+  const v = SVIX;
+  assert.deepEqual(verify(v.raw, given(v), [v.secret], null), { ok: false, why: 'too old (or the server clock is wrong)' }, 'no options: the clock');
+  for (const id of [Symbol('id'), {}, [v.id], 7, true]) assert.deepEqual(verify(v.raw, given(v, { id }), [v.secret], at(v)), { ok: false, why: 'no id' }, String(id));
+  for (const timestamp of [Symbol('t'), {}, [v.t], true, 1.5, -1]) assert.deepEqual(verify(v.raw, given(v, { timestamp }), [v.secret], at(v)), { ok: false, why: 'no timestamp' }, String(timestamp));
+  assert.equal(verify(v.raw, given(v, { timestamp: v.t }), [v.secret], at(v)).ok, true, 'the time as a number');
+  for (const signature of [Symbol('s'), {}, [v.signature], 7]) assert.deepEqual(verify(v.raw, given(v, { signature }), [v.secret], at(v)), { ok: false, why: 'no v1 signature' }, String(signature));
+  assert.deepEqual(verify(Symbol('body'), given(v), [v.secret], at(v)), { ok: false, why: 'no body' });
+  for (const headers of [null, 'webhook-id', 7, []]) assert.deepEqual(verify(v.raw, headers, [v.secret], at(v)), { ok: false, why: 'no id' }, String(headers));
+});
+
+test('Resend’s check is this one, under svix-* names: the same refusals reach it', () => {
+  const v = SVIX;
+  const had = process.env.RESEND_WEBHOOK_SECRET;
+  try {
+    process.env.RESEND_WEBHOOK_SECRET = v.secret;
+    const h = signPayload(v.raw, v.secret, { id: v.id, t: v.t });
+    assert.deepEqual(h, { 'svix-id': v.id, 'svix-timestamp': String(v.t), 'svix-signature': v.signature });
+    const hdr = (o) => (name) => o[name] ?? null;
+    assert.equal(resend.verify(v.raw, hdr(h), at(v)), true);
+    assert.equal(resend.verify(v.raw, hdr(h), { nowS: NaN }), false, 'a clock that isn’t a number');
+    assert.equal(resend.verify(undefined, hdr(h), at(v)), false, 'no body');
+    assert.throws(() => signPayload(v.raw, v.secret, { t: v.t }), /needs an id/);
+    // A setting with no key in it is no secret, alone or beside a real one.
+    const forged = { ...h, 'svix-signature': `v1,${createHmac('sha256', Buffer.alloc(0)).update(`${v.id}.${v.t}.`).update(v.raw).digest('base64')}` };
+    for (const setting of ['whsec_', 'whsec_, whsec_', 'whsec_!!!', `whsec_, ${v.secret}`]) {
+      process.env.RESEND_WEBHOOK_SECRET = setting;
+      assert.equal(resend.verify(v.raw, hdr(forged), at(v)), false, setting);
+    }
+    assert.equal(resend.verify(v.raw, hdr(h), at(v)), true, 'the real one beside it still checks');
+  } finally {
+    if (had === undefined) delete process.env.RESEND_WEBHOOK_SECRET; else process.env.RESEND_WEBHOOK_SECRET = had;
+  }
 });
