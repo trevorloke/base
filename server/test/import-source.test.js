@@ -12,6 +12,11 @@
 //   · the guard for deleting people, the backup and Data's list of imports
 //   · a file's name is cut to 200 characters, with control characters removed
 //   · a tab opened before this sends none of it, and is not refused
+//   · nothing said about the file can cost the import: words that are not a
+//     field's key are left out of the mapped fields, half a character and a
+//     character a column cannot hold are dropped, a very long name is cut
+//   · a mark a feature's own column puts on a person (Voted) names the
+//     import too
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -205,4 +210,43 @@ test('a file’s name is cut to 200 characters, with control characters removed'
   const tagged = ok(await mgr.post('/api/data/import', { tag: '  door-list  ', rows: [{ name: 'Tagged One', email: mail('tagged1') }] }));
   assert.equal((await importRow(tagged.import_id)).tag, 'door-list');
   assert.deepEqual(jsonOf((await db.query('select tags from persons where workspace_id = $1 and email = $2', [ws, mail('tagged1')])).rows[0].tags), ['door-list']);
+});
+
+test('nothing said about the file can cost the import', async () => {
+  // Mapped fields are fields' own keys: a sentence, a heading or half a character is left out, and the rows still come in.
+  const half = String.fromCharCode(0xd83d);
+  const odd = ok(await mgr.post('/api/data/import', {
+    mapped: [half, `name${half}`, 'Jo Example, 12 Example St', 'voter_number', 'field:0b0e7a52-6d0c-4a8e-9d5a-3f1f6f0f2a11', 'as_written:list', 'x'.repeat(300), 'email\u0000'],
+    rows: [{ name: 'Odd Mapped', email: mail('oddmapped') }],
+  }), 'odd mapped fields');
+  assert.equal(odd.created, 1);
+  assert.deepEqual(kept(await importRow(odd.import_id)).mapped, ['voter_number', 'field:0b0e7a52-6d0c-4a8e-9d5a-3f1f6f0f2a11', 'as_written:list']);
+  // Half a character in a name is dropped; the rest is kept.
+  const name = ok(await mgr.post('/api/data/import', { file_name: `List${half} A.csv`, rows: [{ name: 'Half Name', email: mail('halfname') }] }), 'half a character');
+  assert.equal((await importRow(name.import_id)).file_name, 'List A.csv');
+  // A very long name: only its start is read, and it is cut as any other.
+  const huge = ok(await mgr.post('/api/data/import', { file_name: `${'🗳'.repeat(150)}${'n'.repeat(2 * 1024 * 1024)}`, rows: [{ name: 'Huge Name', email: mail('hugename') }] }), 'a very long name');
+  assert.equal((await importRow(huge.import_id)).file_name, `${'🗳'.repeat(150)}${'n'.repeat(50)}`);
+  // A tag with a character a column cannot hold, on a part with no row to bring in: answered as before, not a fault.
+  const nul = ok(await mgr.post('/api/data/import', { tag: 'door\u0000list', rows: [{ email: mail('nultag') }] }), 'a tag with an empty character');
+  assert.equal(nul.created, 0);
+  assert.equal(nul.invalid.length, 1);
+  assert.equal((await importRow(nul.import_id)).tag, 'doorlist');
+});
+
+test('a mark a feature’s own column puts on a person names the import too', async () => {
+  const batch = randomUUID();
+  ok(await mgr.post('/api/data/import', { batch, file_name: 'Voted.csv', rows: [{ name: 'Voted From File', email: mail('votedfile'), voted: 'x' }] }));
+  const p = (await db.query('select id, voted_at from persons where workspace_id = $1 and email = $2', [ws, mail('votedfile')])).rows[0];
+  assert.ok(p.voted_at, 'the file’s Voted column marked them');
+  const evs = (await db.query(
+    "select entity_type, op, payload from events where workspace_id = $1 and action = 'import.persons' and entity_id = $2 order by seq", [ws, p.id],
+  )).rows.map((e) => ({ ...e, payload: jsonOf(e.payload) }));
+  assert.deepEqual(evs.map((e) => [e.op, e.payload.source, e.payload.import_id]), [['create', 'import', batch], ['update', 'file', batch]]);
+  // The mark's own entry is not about the person's record, and is as it was.
+  const mark = (await db.query("select payload from events where workspace_id = $1 and action = 'import.persons' and entity_type = 'voted_mark' order by seq desc limit 1", [ws])).rows[0];
+  assert.equal('import_id' in jsonOf(mark.payload), false);
+  // Who the import made is counted once, as before.
+  assert.deepEqual((await db.query('select person_id, what from import_people where import_id = $1', [batch])).rows, [{ person_id: p.id, what: 'created' }]);
+  assert.equal((await verifyChain(db, ws)).ok, true);
 });

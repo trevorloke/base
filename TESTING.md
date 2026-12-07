@@ -1512,8 +1512,10 @@ comes back, or asks if words were typed meanwhile).
   `server/test/import-source.test.js` (an import keeps its file's name, its
   tag, its mapped fields and whether a row carried a voter number, from the
   first part of the file; nobody else's part changes them; a check keeps
-  nothing; History's entries name the import; a merge moves who an import
-  made to the kept record); in a browser: `e2e-delete-person.mjs`.
+  nothing; nothing said about the file can stop the rows coming in;
+  History's entries about a person name the import, a Voted mark from the
+  file included; a merge moves who an import made to the kept record); in
+  a browser: `e2e-delete-person.mjs`.
 - **People → More → Duplicates** — add two people with the same email (or
   the same name and phone): they show side by side with why. *Keep this
   one* asks once; *Merge* leaves one record with both histories (open the

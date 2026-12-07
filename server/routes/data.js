@@ -153,17 +153,25 @@ const importInput = z.object({
 });
 export const AS_WRITTEN_KEY = 'as_written:';
 // A file's name as it is kept: without control characters (a line break, a
-// tab, or a mark that turns the line's reading direction round on a screen),
-// and 200 characters at most, counted whole. Nothing left is not a name.
-const NOT_KEPT = /[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu;
+// tab, or a mark that turns the line's reading direction round on a screen)
+// or half of a character, and 200 characters at most, counted whole. Nothing
+// left is not a name. Only the start of a very long one is read at all.
+const NOT_KEPT = /[\p{Cc}\p{Cs}\u202a-\u202e\u2066-\u2069]/gu;
 const FILE_NAME_MAX = 200;
 const fileNameKept = (v) => (typeof v === 'string'
-  ? [...v.replace(NOT_KEPT, '').trim()].slice(0, FILE_NAME_MAX).join('').trim() || null
+  ? [...v.slice(0, 20 * FILE_NAME_MAX).replace(NOT_KEPT, '').trim()].slice(0, FILE_NAME_MAX).join('').trim() || null
   : null);
-// The mapped fields as they are kept: each key once, in the file's order.
+// The mapped fields as they are kept: each key once, in the file's order. A
+// key is a field's own short name ("email", "voter_number", "field:<id>"),
+// so anything else (a sentence, a column's heading, a cell) is left out:
+// what is kept names fields, never a person.
+const FIELD_KEY_KEPT = /^[a-z0-9_:.-]{1,80}$/i;
 const mappedKept = (v) => (Array.isArray(v)
-  ? [...new Set(v.filter((k) => typeof k === 'string').map((k) => k.replace(NOT_KEPT, '').trim()).filter((k) => k && k.length <= 80))].slice(0, 200)
+  ? [...new Set(v.filter((k) => typeof k === 'string' && k.length <= 200).map((k) => k.trim()).filter((k) => FIELD_KEY_KEPT.test(k)))].slice(0, 200)
   : null);
+// The tag as it is kept with the import: the tag the rows were given, less
+// the one character a text column cannot hold.
+const tagKept = (v) => (typeof v === 'string' ? v.replaceAll('\u0000', '').trim() || null : null);
 
 // A 1/0 column: 1, yes, y, true, x (any case) say yes.
 // 1 · yes · y · true · t · x (a Postgres export writes t/f); anything else is no.
@@ -668,9 +676,10 @@ app.post('/import', async (c) => {
   const { result } = await runAction(c.get('db'), { workspaceId: ctx.workspaceId, actorId: ctx.user.id, action: 'import.persons' }, async (tx, emit) => {
     const touched = new Map();
     const out = await run(tx, (type, id, op, payload) => {
-      const ofPerson = type === 'person' && payload?.source === 'import';
-      if (ofPerson && touched.get(id) !== 'created') touched.set(id, op === 'create' ? 'created' : 'filled');
-      emit(type, id, op, ofPerson ? { ...payload, import_id: batch } : payload);
+      if (type === 'person' && payload?.source === 'import' && touched.get(id) !== 'created') touched.set(id, op === 'create' ? 'created' : 'filled');
+      // Every entry about a person: the record made or filled, and a mark a
+      // feature's own column put on them (ext/voted: Voted, from the file).
+      emit(type, id, op, type === 'person' ? { ...(payload || {}), import_id: batch } : payload);
     });
     const made = [...touched.values()].filter((w) => w === 'created').length;
     const mapped = mappedKept(parsed.data.mapped);
@@ -681,7 +690,7 @@ app.post('/import', async (c) => {
            voter_numbers = case when excluded.voter_numbers then true else imports.voter_numbers end
          where imports.workspace_id = excluded.workspace_id`,
       [batch, ctx.workspaceId, ctx.user.id, clean.length, made, touched.size - made,
-       fileNameKept(parsed.data.file_name), tag || null, mapped ? JSON.stringify(mapped) : null, clean.some((r) => !!r.voter_number)],
+       fileNameKept(parsed.data.file_name), tagKept(tag), mapped ? JSON.stringify(mapped) : null, clean.some((r) => !!r.voter_number)],
     );
     if (touched.size) {
       await tx.query(
