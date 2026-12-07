@@ -28,8 +28,9 @@
 //                     base.win first recorded money going back, set once and
 //                     never moved (updated_at moves with every later write,
 //                     a treasurer's "Got it" too). All three are empty on a
-//                     row from before they were kept; an empty mode means
-//                     not known, never live (processed.js).
+//                     row from before they were kept; an empty mode is never
+//                     read as live: it is the checkout's while that is
+//                     there, and not known after (processed.js).
 //   stripe_events     each Stripe event id, recorded in the same transaction
 //                     as what it did — a delivery Stripe repeats does nothing.
 //   stripe_held       a refund or a dispute that came before its payment was

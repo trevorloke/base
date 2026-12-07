@@ -11,9 +11,12 @@
 // One line for each month, mode, kind, over-limit or not, and currency, of
 // this campaign's payments only:
 //   month      'YYYY-MM', in the campaign's own time zone
-//   mode       live · test · unknown. Never added together here: a payment
-//              whose mode is not known (recorded before it was kept, its
-//              checkout since gone) is unknown, not live
+//   mode       live · test · unknown. Never added together here. A row
+//              with no mode of its own (written before it was kept, or by
+//              an older build still running beside this one) reads its
+//              checkout's, as the next start will write it (sql.js
+//              FILL_MODE); with its checkout gone too it is unknown, not
+//              live
 //   kind       donation · membership · ticket
 //   over_limit true for a payment that landed over the contribution limit,
 //              so no gift was logged and base.win refunds it: kept apart
@@ -41,16 +44,17 @@ const KEY = ['month', 'mode', 'kind', 'over_limit', 'currency'];
 export const processedByMonth = async (db, ws) => {
   const { rows } = await db.query(
     `with p as (
-       select kind, over_limit, coalesce(mode, 'unknown') as mode, lower(currency) as currency,
-              amount_cents, to_char(paid_on, 'YYYY-MM') as paid_month,
-              least(refunded_cents, amount_cents) as back,
-              case when status = 'dispute_lost'
-                   then least(coalesce(dispute_cents, amount_cents), amount_cents - least(refunded_cents, amount_cents))
+       select sp.kind, sp.over_limit, coalesce(sp.mode, co.mode, 'unknown') as mode, lower(sp.currency) as currency,
+              sp.amount_cents, to_char(sp.paid_on, 'YYYY-MM') as paid_month,
+              least(sp.refunded_cents, sp.amount_cents) as back,
+              case when sp.status = 'dispute_lost'
+                   then least(coalesce(sp.dispute_cents, sp.amount_cents), sp.amount_cents - least(sp.refunded_cents, sp.amount_cents))
                    else 0 end as lost,
-              to_char(refunded_at at time zone $2::text, 'YYYY-MM') as back_month,
-              to_char(dispute_lost_at at time zone $2::text, 'YYYY-MM') as lost_month
-         from stripe_payments
-        where workspace_id = $1
+              to_char(sp.refunded_at at time zone $2::text, 'YYYY-MM') as back_month,
+              to_char(sp.dispute_lost_at at time zone $2::text, 'YYYY-MM') as lost_month
+         from stripe_payments sp
+         left join stripe_checkouts co on co.id = sp.checkout_id and co.workspace_id = sp.workspace_id
+        where sp.workspace_id = $1
      ), parts as (
        select paid_month as month, mode, kind, over_limit, currency, 1 as n, amount_cents as gross, 0 as back, 0 as lost from p
        union all

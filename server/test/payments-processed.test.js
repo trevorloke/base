@@ -7,9 +7,11 @@
 // desk's refund of an event order, and a lost dispute; a later refund, a
 // repeat from Stripe and a treasurer's "Got it" leave the time alone. Old
 // rows take their checkout's mode at start-up, once; a row with no checkout
-// stays not known. The reader adds a campaign's payments up by month — a
-// March refund of a February payment is March's — with live, test and not
-// known apart, over-limit payments apart, and no other campaign's rows.
+// stays not known, and a checkout in another campaign gives nothing. The
+// desk's own read of test or live is as it was. The reader adds a campaign's
+// payments up by month — a March refund of a February payment is March's —
+// with live, test and not known apart, over-limit payments apart, and no
+// other campaign's rows.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -21,6 +23,8 @@ import { runDueJobs } from '../lib/jobs.js';
 import { campaignDay } from '../lib/gifts.js';
 import { prepareCheckout, openCheckout } from '../ext/payments/index.js';
 import { sql, FILL_MODE } from '../ext/payments/sql.js';
+import { insertPayment } from '../ext/payments/apply.js';
+import { bootstrap } from '../db/schema.js';
 import { processedByMonth } from '../ext/payments/processed.js';
 import { confirmDeclarationForTests } from '../ext/gatherings/switch.js';
 import { startFakeStripe } from './fake-stripe.js';
@@ -73,6 +77,21 @@ const putBack = async (id, col) => {
   return ms(at);
 };
 const stampOf = async (id, col) => ms((await one(`select ${col} as at from stripe_payments where id = $1`, [id])).at);
+// Another campaign on the same server, made once, and a checkout of its own
+// (put in directly: it only has to be there).
+let elsewhere;
+const otherCampaign = async () => {
+  if (elsewhere) return elsewhere;
+  const c = new Client();
+  const ws = (await c.signup({ workspaceName: `Elsewhere ${tag}`, email: mail('elsewhere'), jurisdiction: 'bc-municipal' })).json.workspace.id;
+  const checkout = randomUUID();
+  await db.query(
+    `insert into stripe_checkouts (id, workspace_id, kind, cadence, amount_cents, declaration, mode) values ($1, $2, 'donation', 'once', 1000, '{}', 'live')`,
+    [checkout, ws],
+  );
+  elsewhere = { ws, checkout };
+  return elsewhere;
+};
 
 before(async () => {
   let m;
@@ -235,30 +254,85 @@ test('old rows at start-up: one with its checkout takes the checkout’s mode; o
   assert.ok(sql.includes(FILL_MODE), 'part of what every start runs');
   const p = await donor('Old');
   const [t, l] = [await open(p.id, { amountCents: 2200 }), await withKey(LIVE_KEY, () => open(p.id, { amountCents: 2300 }))];
+  const other = await otherCampaign();
   const withTest = await insertOld(wsId, { checkout_id: t.id });
   const withLive = await insertOld(wsId, { checkout_id: l.id });
   const none = await insertOld(wsId);
   // One that already says live is never rewritten from its checkout.
   const said = await insertOld(wsId, { checkout_id: t.id, mode: 'live' });
-  const ids = [withTest, withLive, none, said];
+  // One that names another campaign's checkout (it never should): that
+  // campaign's mode is not this one's to take.
+  const strayed = await insertOld(wsId, { checkout_id: other.checkout });
+  const ids = [withTest, withLive, none, said, strayed];
   const read = async () => (await db.query('select id, mode, updated_at from stripe_payments where id = any($1::uuid[])', [ids])).rows
     .map((r) => [ids.indexOf(r.id), r.mode, ms(r.updated_at)]).sort((a, b) => a[0] - b[0]);
   const before = await read();
-  assert.deepEqual(before.map((r) => r[1]), [null, null, null, 'live'], 'put in directly: no mode, and still valid');
+  assert.deepEqual(before.map((r) => r[1]), [null, null, null, 'live', null], 'put in directly: no mode, and still valid');
   await db.query(FILL_MODE);
   const once = await read();
-  assert.deepEqual(once.map((r) => r[1]), ['test', 'live', null, 'live']);
+  assert.deepEqual(once.map((r) => r[1]), ['test', 'live', null, 'live', null]);
   assert.deepEqual(once.map((r) => r[2]), before.map((r) => r[2]), 'updated_at is left alone');
-  const left = async () => (await one('select count(*)::int as n from stripe_payments sp where sp.mode is null and sp.checkout_id is not null')).n;
+  // Nothing is left that a checkout of its own campaign could fill.
+  const left = async () => (await one(
+    'select count(*)::int as n from stripe_payments sp join stripe_checkouts co on co.id = sp.checkout_id and co.workspace_id = sp.workspace_id where sp.mode is null',
+  )).n;
   assert.equal(await left(), 0);
   await db.query(FILL_MODE);
   assert.deepEqual(await read(), once, 'a second run changes nothing');
   await db.query('delete from stripe_payments where id = any($1::uuid[])', [ids]);
 });
 
+test('a restart is what fills them: the whole start-up, run again and then once more', async () => {
+  const p = await donor('Restart');
+  const l = await withKey(LIVE_KEY, () => open(p.id, { amountCents: 2400 }));
+  const old = await insertOld(wsId, { checkout_id: l.id });
+  const none = await insertOld(wsId);
+  const read = async () => (await db.query('select mode, updated_at from stripe_payments where id = any($1::uuid[]) order by checkout_id nulls last', [[old, none]])).rows
+    .map((r) => [r.mode, ms(r.updated_at)]);
+  const before = await read();
+  assert.deepEqual(before.map((r) => r[0]), [null, null]);
+  await bootstrap(db);
+  const once = await read();
+  assert.deepEqual(once.map((r) => r[0]), ['live', null], 'filled by the start-up itself');
+  assert.deepEqual(once.map((r) => r[1]), before.map((r) => r[1]), 'updated_at is left alone');
+  await bootstrap(db);
+  assert.deepEqual(await read(), once, 'and the next start changes nothing');
+  await db.query('delete from stripe_payments where id = any($1::uuid[])', [[old, none]]);
+});
+
+test('a payment landing takes its mode from a checkout of its own campaign only', async () => {
+  const p = await donor('Own');
+  const t = await open(p.id, { amountCents: 2500 });
+  const other = await otherCampaign();
+  const row = (checkoutId) => ({
+    checkout_id: checkoutId, person_id: p.id, kind: 'donation', cadence: 'once', slate: null, amount_cents: 2500,
+    paid_at: '2031-01-15T20:00:00Z', paid_on: '2031-01-15', status: 'paid',
+  });
+  const own = await insertPayment(db, { id: wsId }, row(t.id));
+  const strayed = await insertPayment(db, { id: wsId }, row(other.checkout));
+  const modeOf = async (id) => (await one('select mode from stripe_payments where id = $1', [id])).mode;
+  assert.equal(await modeOf(own), 'test');
+  assert.equal(await modeOf(strayed), null, 'another campaign’s checkout says nothing here');
+  await db.query('delete from stripe_payments where id = any($1::uuid[])', [[own, strayed]]);
+});
+
+test('the desk’s own read of test or live is as it was: a row an older build wrote still says test, from its checkout', async () => {
+  const p = await donor('Desk');
+  const t = await open(p.id, { amountCents: 2600 });
+  const l = await withKey(LIVE_KEY, () => open(p.id, { amountCents: 2700 }));
+  // No mode on either row, as a build from before the column leaves them.
+  const oldTest = await insertOld(wsId, { checkout_id: t.id, person_id: p.id, paid_on: '2031-01-20' });
+  const oldLive = await insertOld(wsId, { checkout_id: l.id, person_id: p.id, paid_on: '2031-01-20' });
+  const recent = ok(await mgr.get('/api/payments')).recent;
+  const flag = (id) => recent.find((r) => r.id === id)?.test;
+  assert.deepEqual([flag(oldTest), flag(oldLive)], [true, false]);
+  assert.ok(recent.every((r) => !('mode' in r) && !('refunded_at' in r) && !('dispute_lost_at' in r)), 'and the answer gains no field');
+  await db.query('delete from stripe_payments where id = any($1::uuid[])', [[oldTest, oldLive]]);
+});
+
 test('the month’s total: a March refund of a February payment is March’s; test and not known are never live; another campaign’s rows are never counted', async () => {
-  const other = new Client();
-  const otherWs = (await other.signup({ workspaceName: `Elsewhere ${tag}`, email: mail('elsewhere'), jurisdiction: 'bc-municipal' })).json.workspace.id;
+  const otherWs = (await otherCampaign()).ws;
+  const giver = await donor('Reader');
   const live = { mode: 'live' };
   // February 2031, live: three gifts, one given back in March, one in part.
   await insertOld(wsId, { ...live, amount_cents: 10000, status: 'refunded', refunded_cents: 10000, refunded_at: '2031-03-05T20:00:00Z' });
@@ -271,6 +345,13 @@ test('the month’s total: a March refund of a February payment is March’s; te
   // Test, and not known (no mode): each on its own line.
   await insertOld(wsId, { mode: 'test', amount_cents: 7000 });
   await insertOld(wsId, { amount_cents: 3000 });
+  // No mode of their own yet, as an older build still running would write
+  // them, and no start since: each reads its own checkout's. One that names
+  // another campaign's checkout takes nothing from it.
+  const [oldT, oldL] = [await open(giver.id, { amountCents: 2800 }), await withKey(LIVE_KEY, () => open(giver.id, { amountCents: 2900 }))];
+  await insertOld(wsId, { kind: 'membership', paid_on: '2031-07-04', amount_cents: 2800, checkout_id: oldT.id });
+  await insertOld(wsId, { kind: 'membership', paid_on: '2031-07-04', amount_cents: 2900, checkout_id: oldL.id });
+  await insertOld(wsId, { kind: 'membership', paid_on: '2031-07-04', amount_cents: 3100, checkout_id: (await otherCampaign()).checkout });
   // March: tickets, part of it lost to a dispute in April; and a payment
   // partly refunded whose dispute for all of it was lost in May.
   await insertOld(wsId, { ...live, kind: 'ticket', paid_on: '2031-03-02', amount_cents: 20000, status: 'dispute_lost', dispute_cents: 8000, dispute_lost_at: '2031-04-20T20:00:00Z' });
@@ -305,10 +386,12 @@ test('the month’s total: a March refund of a February payment is March’s; te
   assert.deepEqual([utc?.count, utc?.refunded_cents], [0, 1500]);
   assert.deepEqual(line('2031-05', 'live', 'donation'), [0, 0, 0, 5000], 'a payment never gives back more than it collected');
   assert.deepEqual(line('2031-06', 'live', 'donation'), [2, 2500, 0, 0]);
+  assert.deepEqual(['test', 'live', 'unknown'].map((m) => line('2031-07', m, 'membership')), [[1, 2800, 0, 0], [1, 2900, 0, 0], [1, 3100, 0, 0]],
+    'no mode of its own: its checkout’s, in its own campaign; else not known');
   assert.deepEqual(line(null, 'live', 'donation'), [0, 0, 1200, 1300], 'no time on the row: on a line of its own, not guessed');
   // Live is only what says live.
   const liveGross = rows.filter((r) => r.mode === 'live').reduce((n, r) => n + r.gross_cents, 0);
-  assert.equal(liveGross, 21000 + 2500 + 40000 + 9000 + 20000 + 2500);
+  assert.equal(liveGross, 21000 + 2500 + 40000 + 9000 + 20000 + 2500 + 2900);
   assert.ok(!rows.some((r) => r.gross_cents === 99900 || r.refunded_cents === 99900), 'nothing of the other campaign');
   // The other campaign sees its own, and only its own.
   const theirs = await processedByMonth(db, { id: otherWs, settings: {} });
