@@ -52,6 +52,14 @@ test('the icons, the share image, the manifest, robots.txt and the sitemap are a
   for (const icon of JSON.parse(read('site.webmanifest')).icons) assert.ok(existsSync(join(FRONT, icon.src)), icon.src);
 });
 
+test('favicon.ico holds the 48x48 its link says, beside 16 and 32 (search engines want a multiple of 48)', () => {
+  const ico = readFileSync(join(FRONT, 'favicon.ico'));
+  assert.deepEqual([ico.readUInt16LE(0), ico.readUInt16LE(2)], [0, 1], 'an icon file');
+  const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => `${ico[6 + 16 * i] || 256}x${ico[7 + 16 * i] || 256}`);
+  assert.deepEqual(sizes.sort(), ['16x16', '32x32', '48x48']);
+  assert.match(front, /<link rel="icon" href="\/favicon\.ico" sizes="48x48">/);
+});
+
 test('each page links the shared stylesheet and has a title, a description, its canonical address and JSON-LD', () => {
   for (const p of PAGES) {
     const h = html[p];
