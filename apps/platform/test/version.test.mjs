@@ -181,7 +181,10 @@ test('/whats-new: each note’s day is “Released <day>” where released, the 
     assert.ok(released.includes(`Released <time datetime="${id}">${words}</time>`), id);
   }
   // Staging the Thursday before: Monday's note is not released yet, and no day is named for it.
-  const staging = page({ env: 'staging', state: 'candidate', upcoming: [] }, '2026-12-03');
+  // The line at the foot says since when this machine has run, by the real clock: on the
+  // note's own day that is the note's date too, so it is left out of the check.
+  const staging = page({ env: 'staging', state: 'candidate', upcoming: [] }, '2026-12-03')
+    .replace(/Running here since <time datetime="[^"]+">[^<]+<\/time>/, 'Running here since');
   assert.match(staging, /<h2>Version 2026-12-07<\/h2>\s*<p class="oc-help">Not yet released<\/p>/);
   assert.ok(!staging.includes('datetime="2026-12-07"') && !staging.includes('Dec 7, 2026'), 'no planned day anywhere');
   assert.ok(staging.includes('<p class="oc-help"><time datetime="2026-12-02">Dec 2, 2026</time></p>'), 'an older note: its day, with no claim that Promote ran here');
