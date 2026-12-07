@@ -134,10 +134,11 @@ const pinned = (found) => (hostname, options, cb) => (options?.all ? cb(null, fo
 // The caller's headers go as given, but for the ones the connection sets
 // for itself: which host, and how long the message is. A caller may hand
 // over a function instead: it is asked just before the call, once the
-// address has passed its checks (a signature carries the time it was made).
+// address has passed its checks (a signature carries the time it was made),
+// and is waited for if it answers with a promise (a secret read first).
 const CONNECTION_OWN = new Set(['host', 'content-length', 'transfer-encoding', 'connection']);
-const callerHeaders = (headers) => Object.fromEntries(
-  Object.entries((typeof headers === 'function' ? headers() : headers) || {}).filter(([name]) => !CONNECTION_OWN.has(name.toLowerCase())),
+const callerHeaders = async (headers) => Object.fromEntries(
+  Object.entries((typeof headers === 'function' ? await headers() : headers) || {}).filter(([name]) => !CONNECTION_OWN.has(name.toLowerCase())),
 );
 
 // One POST; the answer's status, nothing more. agent: false — its own
@@ -183,7 +184,7 @@ export const sendOnce = async ({ url, body, headers, standIn, timeoutMs = hookTi
     const base = baseOf(standIn);
     const to = base ? Object.assign(new URL(base), { pathname: target.pathname, search: target.search }) : target;
     const lookup = base ? undefined : pinned(await within(timeoutMs, publicAddresses(host)));
-    const status = await post(to, { body, lookup, signal, headers: callerHeaders(headers) });
+    const status = await post(to, { body, lookup, signal, headers: await callerHeaders(headers) });
     if (status >= 300 && status < 400) return { ok: false, final: true, status };
     return { ok: status >= 200 && status < 300, status };
   } catch (e) {

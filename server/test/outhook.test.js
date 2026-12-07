@@ -15,7 +15,9 @@
 //   · the headers and the test stand-in are the caller's: the sender adds
 //     nothing of a ladder's and reads no setting;
 //   · a call from inside a write throws; on the demo nothing is opened and
-//     no name is looked up.
+//     no name is looked up;
+//   · a send a write queued is no part of that write, even when the write
+//     is what woke the job runner: it goes.
 //
 // ladders-webhook.test.js holds the same sender as a ladder uses it.
 import { test, before, after } from 'node:test';
@@ -24,10 +26,12 @@ import http from 'node:http';
 import https from 'node:https';
 import dns from 'node:dns';
 import { EventEmitter } from 'node:events';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { readFileSync } from 'node:fs';
 import { bothNames } from '../../shared/old-names.js';
 import { freshDb, fromNothing, Client, own } from './helpers.js';
-import { runAction } from '../lib/events.js';
+import { runAction, inWrite } from '../lib/events.js';
+import { enqueueJob, registerJob, runJobsSoon, startJobRunner, stopJobRunner } from '../lib/jobs.js';
 import { OUTSIDE_IN_WRITE } from '../lib/outside.js';
 import { DEMO_KEYS, DEMO_MAP_KEYS, demoOn, lockDemo, egressRefused, _unlockDemoForTest } from '../lib/demoguard.js';
 import { startFakeReceiver } from './fake-receiver.js';
@@ -313,6 +317,16 @@ test('the headers are the caller’s: the sender adds nothing of a ladder’s, a
   assert.deepEqual(await sendOnce(toStandIn({ headers, url: 'https://10.0.0.5/x' })), { ok: false, final: true, why: 'bad_address' });
   assert.deepEqual(await sendOnce({ ...MSG, headers, url: 'https://nowhere.example.org/x' }), { ok: false, why: 'not_found' });
   assert.equal(made, 1, 'nothing is signed for an address that is never called');
+  // A caller that must read its secret first answers with a promise: waited
+  // for, so the message never goes without its signature.
+  const later = async () => { await new Promise((r) => setTimeout(r, 5)); return { 'X-Made': 'later', 'Webhook-Signature': 'v1,made-up' }; };
+  assert.deepEqual(await sendOnce(toStandIn({ headers: later })), { ok: true, status: 200 });
+  assert.equal(hooks.received[4].headers['x-made'], 'later');
+  assert.equal(hooks.received[4].headers['webhook-signature'], 'v1,made-up');
+  // And when the headers can't be made, nothing is sent at all.
+  const broken = async () => { throw new Error('no secret'); };
+  assert.deepEqual(await sendOnce(toStandIn({ headers: broken })), { ok: false, why: 'unreachable' });
+  assert.equal(hooks.received.length, 5);
 });
 
 test('the stand-in is the caller’s too: the ladder’s setting means nothing to the sender', async () => {
@@ -418,6 +432,50 @@ test('a call from inside a write throws before anything is opened or looked up; 
   } finally { w.stop(); }
   assert.deepEqual(await send(toStandIn()), { ok: true, status: 200 });
   assert.equal(hooks.received.length, 1);
+});
+
+// An import's own write wakes the job runner a moment on, from a hook inside
+// the write (ext/geocoding): the timer is set in the write and goes off once
+// it has committed. A job that pass picks up is no part of the write, so a
+// send it makes must go, not be refused as a call from inside one.
+test('a queued send goes when the write that queued it is what woke the job runner: a job is never part of a write', async () => {
+  hooks.reset();
+  _silentForTest.clear();
+  const c = new Client();
+  const made = await c.signup({ name: 'Kit Example', workspaceName: `Outhook jobs ${Math.random().toString(36).slice(2, 8)}`, email: own('kit.outhook@example.org'), jurisdiction: 'bc-municipal' });
+  assert.equal(made.status, 201, JSON.stringify(made.json));
+  const ws = made.json.workspace.id;
+  const ran = [];
+  // The second job is woken by the first, as a long piece of work wakes its next part.
+  registerJob('test.outhook.send', async (jobsDb, job) => {
+    const n = Number(job.payload.n);
+    let answer;
+    try { answer = await send(toStandIn({ url: `https://hooks.example.org/catch/job-${n}` })); } catch (e) { answer = { threw: e.message }; }
+    ran.push({ n, inWrite: inWrite(), answer });
+    if (n === 1) { await enqueueJob(jobsDb, { workspaceId: ws, kind: 'test.outhook.send', payload: { n: 2 } }); runJobsSoon(); }
+  });
+  startJobRunner(db, { everyMs: 3_600_000 });
+  try {
+    let wake;
+    await runAction(db, { workspaceId: ws, actorId: null, action: 'test.outhook' }, async (tx) => {
+      assert.equal(inWrite(), true);
+      await enqueueJob(tx, { workspaceId: ws, kind: 'test.outhook.send', payload: { n: 1 } });
+      // What a timer set here carries with it when it goes off.
+      wake = AsyncLocalStorage.bind(() => { assert.equal(inWrite(), true, 'the wake-up itself still carries the write’s mark'); runJobsSoon(); });
+    });
+    wake();
+    const until = Date.now() + 10_000;
+    while (ran.length < 2 && Date.now() < until) await new Promise((r) => setTimeout(r, 20));
+    assert.deepEqual(ran, [
+      { n: 1, inWrite: false, answer: { ok: true, status: 200 } },
+      { n: 2, inWrite: false, answer: { ok: true, status: 200 } },
+    ]);
+    assert.deepEqual(hooks.received.map((r) => r.path), ['/catch/job-1', '/catch/job-2'], 'both messages arrived');
+    const left = (await db.query("select status, last_error from jobs where workspace_id = $1 and kind = 'test.outhook.send'", [ws])).rows;
+    assert.deepEqual(left.map((j) => [j.status, j.last_error]), [['done', null], ['done', null]]);
+  } finally { stopJobRunner(); }
+  // A call that really is inside a write is refused as before.
+  await assert.rejects(runAction(db, { workspaceId: ws, actorId: null, action: 'test.outhook' }, () => send(toStandIn())), { message: OUTSIDE_IN_WRITE });
 });
 
 // Last: the demo's lock wants a database that holds no campaign at all.
