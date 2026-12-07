@@ -127,6 +127,12 @@ const importInput = z.object({
   dryRun: z.boolean().default(false),
   // One id for every part of one file (ext/deletepeople imports).
   batch: z.uuid().nullish(),
+  // What the file was, kept with the import on record: its name, and the
+  // fields its columns were mapped to. The browser says them, so nothing is
+  // decided by them, and one that does not read is left out, never a reason
+  // to refuse the file (a tab opened before these were kept sends neither).
+  file_name: z.string().nullish().catch(null),
+  mapped: z.array(z.unknown()).nullish().catch(null),
   // A list from a past election: what it says about support, signs, voting
   // and volunteering comes in as tags with the year ("Strong support 2022",
   // "Lawn sign 2022", "Voted 2022"), never as today's rating, sign, voted
@@ -146,6 +152,18 @@ const importInput = z.object({
   as_written: z.array(z.uuid()).max(40).default([]),
 });
 export const AS_WRITTEN_KEY = 'as_written:';
+// A file's name as it is kept: without control characters (a line break, a
+// tab, or a mark that turns the line's reading direction round on a screen),
+// and 200 characters at most, counted whole. Nothing left is not a name.
+const NOT_KEPT = /[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu;
+const FILE_NAME_MAX = 200;
+const fileNameKept = (v) => (typeof v === 'string'
+  ? [...v.replace(NOT_KEPT, '').trim()].slice(0, FILE_NAME_MAX).join('').trim() || null
+  : null);
+// The mapped fields as they are kept: each key once, in the file's order.
+const mappedKept = (v) => (Array.isArray(v)
+  ? [...new Set(v.filter((k) => typeof k === 'string').map((k) => k.replace(NOT_KEPT, '').trim()).filter((k) => k && k.length <= 80))].slice(0, 200)
+  : null);
 
 // A 1/0 column: 1, yes, y, true, x (any case) say yes.
 // 1 · yes · y · true · t · x (a Postgres export writes t/f); anything else is no.
@@ -636,6 +654,12 @@ app.post('/import', async (c) => {
   // what one import brought in. batch: the same id for every part of one file.
   // An id is its maker's own, for an hour: a part sent under someone else's
   // import, another campaign's, or one long finished starts an import of its own.
+  // What the file was is kept with it: the name, the tag every row was given
+  // and the mapped fields as the first part said them (a later part changes
+  // none of the three), and whether any row brought in carried a voter
+  // number, read from the rows of every part, not from what the browser said.
+  // Each person entry the import writes to History names the import
+  // (import_id), so History can say which file a record or a detail came from.
   let batch = parsed.data.batch ? parsed.data.batch.toLowerCase() : newId();
   if (parsed.data.batch) {
     const had = (await c.get('db').query("select workspace_id, by_user, started_at > now() - interval '1 hour' as fresh from imports where id = $1", [batch])).rows[0];
@@ -644,15 +668,20 @@ app.post('/import', async (c) => {
   const { result } = await runAction(c.get('db'), { workspaceId: ctx.workspaceId, actorId: ctx.user.id, action: 'import.persons' }, async (tx, emit) => {
     const touched = new Map();
     const out = await run(tx, (type, id, op, payload) => {
-      if (type === 'person' && payload?.source === 'import' && touched.get(id) !== 'created') touched.set(id, op === 'create' ? 'created' : 'filled');
-      emit(type, id, op, payload);
+      const ofPerson = type === 'person' && payload?.source === 'import';
+      if (ofPerson && touched.get(id) !== 'created') touched.set(id, op === 'create' ? 'created' : 'filled');
+      emit(type, id, op, ofPerson ? { ...payload, import_id: batch } : payload);
     });
     const made = [...touched.values()].filter((w) => w === 'created').length;
+    const mapped = mappedKept(parsed.data.mapped);
     await tx.query(
-      `insert into imports (id, workspace_id, by_user, rows, created, filled) values ($1, $2, $3, $4, $5, $6)
-       on conflict (id) do update set rows = imports.rows + excluded.rows, created = imports.created + excluded.created, filled = imports.filled + excluded.filled
+      `insert into imports (id, workspace_id, by_user, rows, created, filled, file_name, tag, mapped, voter_numbers)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10)
+       on conflict (id) do update set rows = imports.rows + excluded.rows, created = imports.created + excluded.created, filled = imports.filled + excluded.filled,
+           voter_numbers = case when excluded.voter_numbers then true else imports.voter_numbers end
          where imports.workspace_id = excluded.workspace_id`,
-      [batch, ctx.workspaceId, ctx.user.id, clean.length, made, touched.size - made],
+      [batch, ctx.workspaceId, ctx.user.id, clean.length, made, touched.size - made,
+       fileNameKept(parsed.data.file_name), tag || null, mapped ? JSON.stringify(mapped) : null, clean.some((r) => !!r.voter_number)],
     );
     if (touched.size) {
       await tx.query(
