@@ -123,6 +123,7 @@ export const TABLES = {
   // This feature's own.
   erased_persons: keep('the ids of deleted people and nothing else, so a phone’s queued write cannot bring one back', 'person_id'),
   import_people: del(null, 'person_id'),
+  imports: none('the name of a file the team brought in, not of a person on file', 'file_name'),
 };
 // Columns on a table whose rows are deleted that the guard need not ask
 // about again: they go with the row. Columns on other tables that look

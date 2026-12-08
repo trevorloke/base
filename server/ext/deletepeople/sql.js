@@ -6,7 +6,12 @@
 //   person_erasures     that it happened: who, when, how, counts only
 //   contact_blocks      "never again" for an address or number (lib/blocks.js)
 //   contact_block_keys  the campaign's key for those fingerprints (never exported)
-//   imports             each people import from now on
+//   imports             each people import from now on; and, where the
+//                       import said, its file: file_name, the tag given to
+//                       every row, the fields its columns were mapped to
+//                       (mapped) and whether any row carried a voter number
+//                       (voter_numbers). Empty on an import from before
+//                       these were kept: not known, never a guess
 //   import_people       who an import created, and who it only added to
 //   events.erased_at    this entry's details were removed on purpose
 //   events.erase_id     …by this delete
@@ -56,6 +61,10 @@ create table if not exists imports (
   filled int not null default 0
 );
 create index if not exists imports_ws_idx on imports (workspace_id, started_at);
+alter table imports add column if not exists file_name text;
+alter table imports add column if not exists tag text;
+alter table imports add column if not exists mapped jsonb;
+alter table imports add column if not exists voter_numbers boolean;
 create table if not exists import_people (
   workspace_id uuid not null references workspaces(id) on delete cascade,
   import_id uuid not null references imports(id) on delete cascade,

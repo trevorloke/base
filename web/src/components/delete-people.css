@@ -13,6 +13,8 @@
 .dp-last { margin: 8px 0 0; padding-left: 18px; }
 .dp-imports ul { list-style: none; padding: 0; display: grid; gap: 8px; }
 .dp-imports li { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.dp-imports li > span { min-width: 0; }
+.dp-imports__file { font-weight: 600; overflow-wrap: anywhere; }
 .dp-selbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
 .pp-table .dp-tick { width: 36px; }
 .pp-table .dp-tick input { width: 20px; height: 20px; }
