@@ -21,6 +21,7 @@ import authRoutes from './routes/auth.js';
 import demoRoutes from './routes/demo.js';
 import { bigDoors } from './demo/off.js';
 import { demoPrivate, demoSiteLabel } from './demo/private.js';
+import { demoDoorFirst } from './lib/demodoor.js';
 import { demoSchema } from './demo/schema.js';
 import { startSweep } from './demo/sweep.js';
 import { count as countDemo } from './demo/sandbox.js';
@@ -208,6 +209,9 @@ app.route('/api', apiRoutes);
 // Static web build (SPA fallback to index.html for URL routing). Resolved
 // from this file, not the working directory, so any launch location works.
 const WEB_ROOT = relative(process.cwd(), fileURLToPath(new URL('../web/dist', import.meta.url))) || '.';
+// The shared demo: a signed-out visitor's first page goes straight to the
+// demo's door, so the app never asks /api/auth/me signed out (lib/demodoor.js).
+app.use('*', demoDoorFirst);
 app.route('/', presetRoutes); // a preset's own files at the app's addresses (its icons), only under its brand
 app.use('*', brandPages); // the app's page and manifest wear this deployment's look (lib/brand.js)
 app.use('*', serveStatic({ root: WEB_ROOT }));

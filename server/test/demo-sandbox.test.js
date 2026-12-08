@@ -361,6 +361,9 @@ test('sign-up is closed on the demo, the old shared door sends a visitor to the 
   assert.equal(door.status, 302);
   assert.equal(new URL(door.headers.get('location'), 'http://x').pathname, '/try');
   assert.equal(door.headers.get('set-cookie'), null, 'the door signs nobody in');
+  // A first page with no sign-in is not sent to the shared door: the app opens the chooser itself.
+  const first = await app.request('/', { headers: { accept: 'text/html' } });
+  assert.ok(!(first.status === 302 && first.headers.get('location') === '/api/auth/demo'));
   const setup = await (await app.request('/api/auth/setup')).json();
   assert.equal(setup.demo, 'sandbox');
   assert.equal(setup.open, false);

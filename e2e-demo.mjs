@@ -1,9 +1,13 @@
 // The public demo, in a browser — what a visitor on base.win sees. One
-// server set up exactly as render.yaml's staging block sets staging, with
-// its database kept in a folder so it can be stopped and started again, as
-// a deploy does. The walk:
+// server set up exactly as render.yaml's base-win-demo block sets the demo
+// (BASE_ENV=demo, the one shared sample), with its database kept in a
+// folder so it can be stopped and started again, as a deploy does. The walk:
 //   1. The server makes the sample by itself; a visitor who opens the app
-//      lands in it, signed in as the demo account, with no password asked.
+//      is sent straight through the demo's door (server/lib/demodoor.js)
+//      and lands on the manager's desk, signed in as the demo account, with
+//      no password asked, no error in the browser's console and no answer
+//      of 400 or more on the way; the same at 390 px, with nothing wider
+//      than the screen.
 //   2. /login?stay=1 keeps the sign-in form (someone with their own
 //      account); a browser that keeps no cookie sees the form and "The demo
 //      could not sign you in." after one try, not a loop.
@@ -20,7 +24,7 @@ import { launchChromium } from './scripts/e2e-browser.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { stagingBlock } from './server/test/sample-prints.js';
+import { serviceBlock } from './server/test/sample-prints.js';
 import { bothNames } from './shared/old-names.js';
 
 const PORT = Number(process.env.PORT) || 5690;
@@ -37,11 +41,11 @@ const check = (name, ok, extra = '') => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Staging's own settings (NODE_ENV aside: its Secure cookies need https).
-const BLOCK = stagingBlock();
+// The demo's own settings (NODE_ENV aside: its Secure cookies need https).
+const BLOCK = { ...serviceBlock('base-win-demo'), BASE_ENV: 'demo' };
 delete BLOCK.NODE_ENV;
 const env = { ...process.env, ...BLOCK, BASE_DATA: DATA, PORT: String(PORT), BASE_JOBS: 'off', GEOCODER: 'off', GEOCODE_ON_SAVE: 'off' };
-for (const k of ['BASE_OPEN_SIGNUP', 'BASE_SAMPLE_RESET', 'BASE_PLATFORM_PUBKEY', 'BASE_PUBLIC_URL', 'BASE_PATH', 'DATABASE_URL'].flatMap(bothNames)) delete env[k];
+for (const k of ['BASE_OPEN_SIGNUP', 'DEMO_SANDBOXES', 'BASE_SAMPLE_RESET', 'BASE_PLATFORM_PUBKEY', 'BASE_PUBLIC_URL', 'BASE_PATH', 'DATABASE_URL'].flatMap(bothNames)) delete env[k];
 
 let server = null;
 let log = '';
@@ -95,6 +99,19 @@ const me = (page) => page.evaluate(async () => {
 const people = (page) => page.evaluate(async () => (await (await fetch('/api/persons?limit=2000')).json()).persons);
 const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 const signedInOff = (page) => !/\/login/.test(new URL(page.url()).pathname);
+// A fresh visit as base.win's visitor makes it: every console error and
+// every answer of 400 or more on the way in.
+const firstVisit = async (viewport, label) => {
+  const v = await open(viewport, label);
+  const said = [];
+  v.page.on('console', (m) => { if (m.type() === 'error') said.push(`console: ${m.text()}`); });
+  v.page.on('response', (r) => { if (r.status() >= 400) said.push(`${r.status()} ${new URL(r.url()).pathname}`); });
+  await v.page.goto(`${A}/`);
+  await v.page.waitForURL((u) => new URL(u).pathname === '/admin/', { timeout: 30_000 });
+  await until(`${label} in the desk`, async () => (await me(v.page)).status === 200, 30_000);
+  await v.page.waitForLoadState('networkidle');
+  return { ...v, said };
+};
 
 try {
   // ── 1. The sample makes itself; a visitor lands in it ──
@@ -103,16 +120,20 @@ try {
   const firstInstance = (await health())?.instance;
   check('the server made the sample by itself', /"people":320/.test(log), log.match(/sample: made .*/)?.[0]);
 
-  const { page: visitor } = await open(WIDE, 'visitor');
-  await visitor.goto(`${A}/`);
-  await until('the visitor in the app', async () => (await me(visitor)).status === 200 && signedInOff(visitor), 30_000);
+  const { page: visitor, said } = await firstVisit(WIDE, 'visitor');
   const who = await me(visitor);
   check('a visitor who opens the app is signed in as the demo account', who.json?.user?.email === BLOCK.BASE_DEMO_EMAIL, who.json?.user?.email);
-  await visitor.waitForLoadState('networkidle');
+  check('and lands on the manager’s desk, the door’s mark taken off the address', new URL(visitor.url()).pathname === '/admin/' && new URL(visitor.url()).search === '', visitor.url());
+  check('no console error and no answer of 400 or more on the way in', said.length === 0, said.join(' | '));
   check('no password is asked', await visitor.locator('input[type=password]').count() === 0);
   const first = await people(visitor);
   check('the people are the sample’s: 320 at 99xx addresses', first.length === 320 && first.every((p) => /^99\d\d /.test(p.address)), first.length);
   await shot(visitor, '1-in-the-demo');
+  const { ctx: firstPhone, page: onPhone, said: phoneSaid } = await firstVisit(PHONE, 'visitor (phone)');
+  check('at 390 px: the desk, signed in, no console error, no answer of 400 or more', phoneSaid.length === 0 && await onPhone.locator('input[type=password]').count() === 0, phoneSaid.join(' | '));
+  check('at 390 px: nothing wider than the screen', !(await onPhone.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
+  await shot(onPhone, '1-in-the-demo-390');
+  await firstPhone.close();
 
   // ── 2. ?stay=1 keeps the form; no cookie, no loop ──
   const { ctx: stayCtx, page: stay } = await open(WIDE, 'stay');

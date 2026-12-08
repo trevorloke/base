@@ -121,7 +121,7 @@ test('on demo the sign-in with no password works, as the sample’s manager, and
   await seedSample(app, quiet, N);
   const r = await app.request('/api/auth/demo');
   assert.equal(r.status, 302);
-  assert.equal(r.headers.get('location'), '/');
+  assert.equal(r.headers.get('location'), '/admin/?from=door', 'the demo lands its manager on the desk');
   assert.equal(r.headers.get('x-frame-options'), null);
   assert.equal(r.headers.get('content-security-policy'), FRAMED);
   const cookie = r.headers.get('set-cookie').split(';')[0];
@@ -135,6 +135,51 @@ test('on demo the sign-in with no password works, as the sample’s manager, and
   const stranger = await new Client().signup({ email: 'stranger@example.org' });
   assert.equal(stranger.status, 403);
   assert.equal(stranger.json.error, 'The demo is not open for sign-up.');
+});
+
+// A first visit to the shared demo goes straight through the door, so the
+// app never asks /api/auth/me signed out (a 401 in the visitor's console).
+const PAGE = { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' };
+test('on demo a signed-out visitor’s first page goes straight to the door; nothing else does, and it never loops', async () => {
+  await seedSample(app, quiet, N);
+  for (const path of ['/', '/admin/', '/people/12', '/admin/money']) {
+    const r = await app.request(path, { headers: PAGE });
+    assert.equal(r.status, 302, path);
+    assert.equal(r.headers.get('location'), '/api/auth/demo', path);
+    assert.equal(r.headers.get('cache-control'), 'no-store', path);
+  }
+  // The door, then the desk with its mark: served as it is, never back to the door.
+  const door = await app.request('/api/auth/demo', { headers: PAGE });
+  const landed = new URL(door.headers.get('location'), 'http://x');
+  assert.equal(`${landed.pathname}${landed.search}`, '/admin/?from=door');
+  assert.notEqual((await app.request('/admin/?from=door', { headers: PAGE })).status, 302, 'a browser that keeps no cookie is not sent round again');
+  // Signed in: the app as it is.
+  const cookie = door.headers.get('set-cookie').split(';')[0];
+  assert.notEqual((await app.request('/admin/', { headers: { ...PAGE, cookie } })).status, 302);
+  // The sign-in pages and the chooser keep their own way in; files, the API
+  // and the sample's website are never sent to the door; nor is anything
+  // that is not a page asked by a browser.
+  for (const path of ['/login', '/login?stay=1', '/admin/login', '/signup', '/forgot', '/reset', '/join/abc', '/try', '/assets/x.js', '/favicon.ico', '/manifest.webmanifest', '/site/', '/api/auth/me']) {
+    const r = await app.request(path, { headers: PAGE });
+    assert.ok(!(r.status === 302 && r.headers.get('location') === '/api/auth/demo'), path);
+  }
+  assert.notEqual((await app.request('/', { headers: { accept: 'application/json' } })).status, 302);
+  assert.notEqual((await app.request('/', { method: 'HEAD', headers: PAGE })).status, 302);
+});
+
+test('staging sets the demo account too, but its first page is never sent to the demo’s door, and its door lands as before', async () => {
+  await seedSample(app, quiet, N);
+  process.env.BASE_ENV = 'staging';
+  for (const path of ['/', '/admin/', '/people/12']) {
+    const r = await app.request(path, { headers: PAGE });
+    assert.ok(!(r.status === 302 && r.headers.get('location') === '/api/auth/demo'), path);
+  }
+  const door = await app.request('/api/auth/demo');
+  assert.equal(door.status, 302);
+  assert.equal(door.headers.get('location'), '/', 'staging keeps the field app’s start');
+  // Production, with the same settings: no door at all.
+  process.env.BASE_ENV = 'production';
+  assert.notEqual((await app.request('/', { headers: PAGE })).status, 302);
 });
 
 test('on demo the reset word starts the sample over, once', async () => {

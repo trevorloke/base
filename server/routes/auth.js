@@ -41,6 +41,7 @@ import { enter, ENTRY_HOURS } from '../ext/operator/enter.js';
 import { REASON_MAX } from '../ext/operator/visits.js';
 import { sampleSignup, sampleWanted, sampleMaking } from '../lib/samplecampaign.js';
 import { defaultCandidates } from '@base-win/shared/scale';
+import { doorLanding } from '../lib/demodoor.js';
 
 const app = new Hono();
 
@@ -292,7 +293,8 @@ app.get('/demo', async (c) => {
   )).rows[0];
   if (!row) return demoPage(c, UNAVAILABLE, false);
   setCookie(c, SESSION_COOKIE, await createSession(db, row.id, row.workspace_id), cookieOpts);
-  return c.redirect(`${c.env?.base || ''}/`, 302);
+  // The desk on the demo, the field app on staging (lib/demodoor.js).
+  return c.redirect(doorLanding(c.env?.base || ''), 302);
 });
 
 app.post('/login', async (c) => {
