@@ -13,7 +13,36 @@
 //   signs  Lawn signs are an election's.
 // Everything else stays: an advocacy group canvasses, raises money, holds
 // events and runs its website.
-import { START, onClock, placeWords } from './shape.js';
+import { START, WAYS_TO_HELP, onClock, placeWords } from './shape.js';
+
+// Its website's own words, in place of the template's (no "authorized by",
+// an election's): what the group works for, what a gift pays for on the
+// Donate page in place of "Who can give" (an election's rules), and the
+// ways to help that are not an election's. The petition is its own
+// (petitions, below).
+const WEBSITE = Object.freeze({
+  headline: 'Shade on every block, and neighbours who look after it',
+  text: 'We are neighbours asking the city to plant a shade tree on every block, and we water the young ones ourselves. This is a sample: everything on this website is made up.',
+  intro: 'What we work for.',
+  positions: [
+    { icon: 'leaf', title: 'A tree on every block', body: 'A shade tree on every residential block, planted where it can grow.' },
+    { icon: 'people', title: 'Neighbours who water', body: 'Crews of volunteers who water each new tree for its first three summers.' },
+    { icon: 'home', title: 'Cooler streets', body: 'Shade over the sidewalks and the bus stops on the hottest days.' },
+  ],
+  post: {
+    title: 'Thank you to everyone who signed this month',
+    excerpt: 'Neighbours in every part of the city added their names. Here is what happens next.',
+    body: 'Neighbours in every part of the city added their names to the petition this month. Next, we take it to the city.\n\nWant to help in another way? Join a watering crew on the Volunteer page.',
+  },
+  donate: {
+    intro: 'A gift once or every month pays for young trees, water, and the tools our volunteers use.',
+    note: {
+      title: 'Where your gift goes',
+      body: 'Every gift goes to planting and watering. This is a sample website made up for the base.win demo: no money is taken here.',
+    },
+  },
+  roles: WAYS_TO_HELP,
+});
 
 export default {
   key: 'nonprofit',
@@ -69,6 +98,7 @@ export default {
         title: 'Shade on every block', goal: 2000,
         statement: 'We ask the city to plant, and water for three years, a shade tree on every residential block.',
       }],
+      website: WEBSITE,
     }, at);
   },
 };

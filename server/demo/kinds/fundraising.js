@@ -20,7 +20,7 @@
 //
 // Hidden here (areasOff):
 //   signs  Lawn signs are an election's.
-import { START, onClock, placeWords } from './shape.js';
+import { START, WAYS_TO_HELP, onClock, placeWords } from './shape.js';
 
 // What a gift pays for, on the website and in the desk.
 const WEBSITE = Object.freeze({
@@ -44,6 +44,7 @@ const WEBSITE = Object.freeze({
       body: 'Every gift goes to the kitchen. This is a sample website made up for the base.win demo: no money is taken here.',
     },
   },
+  roles: WAYS_TO_HELP,
 });
 
 export default {

@@ -123,6 +123,16 @@ test('a political campaign’s sample is still staging’s, exactly; another kin
   assert.ok(f.people.filter((p) => p.gift).length >= 40, 'many donors');
   // Nothing in it claims what is not built.
   assert.doesNotMatch(JSON.stringify(f), /peer[- ]to[- ]peer|network map|tax receipt|thermometer|raised so far|of our goal/i);
+  // A nonprofit's and a fundraising campaign's websites are their own: no
+  // "authorized by", a Donate page in their words, and ways to help that
+  // are not an election's (no voting place, no candidate).
+  for (const key of ['nonprofit', 'fundraising']) {
+    const w = vancouver.dataset(kindOf(key), 200).website;
+    assert.ok(w?.headline && w.donate?.note?.body && !w.agent, key);
+    assert.ok(w.roles.length >= 8 && w.roles.includes('Doorknocking'), `${key}: ${w.roles}`);
+    assert.doesNotMatch(w.roles.join(', '), /Scrutineer|Poll greeter|Runner|Candidate aide|Zone house captain|Burmashave|Mainstreeting/, key);
+  }
+  assert.equal(staging.website.roles, undefined, 'an election’s website offers every way to help');
 });
 
 test('a kind’s hours are on its place’s clock', () => {
@@ -219,6 +229,23 @@ for (const key of NEW) {
       assert.equal(await n('select count(*) as n from receipts where workspace_id = $1', [id]), 0, `${key}: no receipts`);
       const rs = (await c.get('/api/receipts')).json;
       assert.doesNotMatch(JSON.stringify(rs), /election/i, `${key}: ${JSON.stringify(rs).slice(0, 200)}`);
+    }
+    if (k.sample(placeOf('vancouver')).website) {
+      // Its sample website, as a visitor reads it: its own words, never the
+      // template's, and no voting-place or candidate's roles, no campaign
+      // finance rules and no "authorized by" (an election's).
+      const words = [];
+      for (const path of ['/site/', '/site/donate', '/site/volunteer']) {
+        const r = await app.request(path, { headers: { cookie: c.cookie } });
+        assert.equal(r.status, 200, `${key} ${path}`);
+        words.push((await r.text()).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' '));
+      }
+      const site = words.join(' ');
+      assert.match(site, new RegExp(k.sample(placeOf('vancouver')).website.headline), `${key}: its own headline`);
+      assert.match(site, /no money is taken here/, `${key}: its Donate page says no money is taken`);
+      assert.match(site, /Doorknocking/, `${key}: its volunteer forms offer ways to help`);
+      assert.doesNotMatch(site, /Your campaign headline|A sentence on what a gift pays for|First point/, `${key}: the template's placeholders`);
+      assert.doesNotMatch(site, /Scrutineer|Poll greeter|Candidate aide|Zone house captain|Burmashave|Mainstreeting|Who can give|yearly limit|Authori[sz]ed by/, `${key}: an election's words on its website`);
     }
     // "Open Shifts and see who …": people on a shift this week, and the volunteer's turf.
     assert.ok(await n('select count(*) as n from shift_assignments where workspace_id = $1', [id]) >= 3);

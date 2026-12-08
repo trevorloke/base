@@ -242,9 +242,10 @@ const NOT_OURS = 'sample: this database’s first campaign is not the demo accou
 //   website: samplecast.js WEBSITE (optional; an election's): the home
 //   page's words, who authorized it, a news post and a petition.
 //   race: the slate its path to win is for (an election's; 'council').
-//   Another kind's website (a fundraising campaign's, server/demo/kinds/
-//   fundraising.js) has no "authorized by" (agent), and may say what a
-//   gift pays for on its Donate page (donate: { intro, note }).
+//   Another kind's website (a nonprofit's or a fundraising campaign's,
+//   server/demo/kinds/) has no "authorized by" (agent), says what a gift
+//   pays for on its Donate page (donate: { intro, note }), and names the
+//   ways to help its volunteer forms offer (roles: [label]).
 //   prospects: { tag, n, steps, notes } (optional): major-gift prospects,
 //   people tagged so, each with a donor's next step and someone who knows
 //   them.
@@ -742,33 +743,39 @@ const dateVisits = async (db, wsId, dated, now) => {
 const VOLUNTEER_ROLES_TAKEN = ['doorknocking', 'phoning', 'event_hosting', 'data_entry', 'social_media', 'food'];
 
 // The home page's headline and positions, who authorized the site, and a
-// news post, each published.
+// news post, each published. Another kind's website (w.roles, w.donate)
+// also names the ways to help its volunteer forms offer, in place of the
+// full list, whose voting-place roles are an election's, and says on its
+// Donate page what a gift pays for, in place of the template's "Who can
+// give" (an election's rules).
 const fillWebsite = async (act, get, w) => {
   if (w.agent) await act('site.settings.save', { org: { agentName: w.agent.name, agentContact: w.agent.contact } });
   const site = await get('/api/site');
-  const home = site?.pages?.find((p) => p.slug === 'home');
-  const page = home ? (await get(`/api/site/pages/${home.id}`))?.page : null;
-  if (page?.draft?.modules) {
+  // A page's modules, each changed by fn, saved and published.
+  const edit = async (slug, fn) => {
+    const row = site?.pages?.find((p) => p.slug === slug);
+    const page = row ? (await get(`/api/site/pages/${row.id}`))?.page : null;
+    if (!page?.draft?.modules) return;
     const modules = page.draft.modules.map((m) => {
-      if (m.kind === 'hero') return { ...m, props: { ...m.props, titlePrefix: w.headline, text: w.text } };
-      if (m.kind === 'columns') return { ...m, props: { ...m.props, intro: w.intro, items: w.positions.map((p) => ({ ...p })) } };
-      if (m.kind === 'donate' && w.donate) return { ...m, props: { ...m.props, intro: w.donate.intro } };
-      return m;
+      if (m.kind === 'volunteer' && w.roles?.length) return { ...m, props: { ...m.props, roles: [...w.roles] } };
+      return fn(m);
     });
     if (await act('site.page.save', { id: page.id, modules })) await act('site.page.publish', { id: page.id });
-  }
-  // The Donate page: what a gift pays for, and its own note in place of
-  // the template's "Who can give" (an election's rules).
-  const donate = w.donate ? site?.pages?.find((p) => p.slug === 'donate') : null;
-  const gift = donate ? (await get(`/api/site/pages/${donate.id}`))?.page : null;
-  if (gift?.draft?.modules) {
-    const modules = gift.draft.modules.map((m) => {
+  };
+  await edit('home', (m) => {
+    if (m.kind === 'hero') return { ...m, props: { ...m.props, titlePrefix: w.headline, text: w.text } };
+    if (m.kind === 'columns') return { ...m, props: { ...m.props, intro: w.intro, items: w.positions.map((p) => ({ ...p })) } };
+    if (m.kind === 'donate' && w.donate) return { ...m, props: { ...m.props, intro: w.donate.intro } };
+    return m;
+  });
+  if (w.donate) {
+    await edit('donate', (m) => {
       if (m.kind === 'donate') return { ...m, props: { ...m.props, intro: w.donate.intro } };
       if (m.kind === 'text') return { ...m, props: { ...m.props, title: w.donate.note.title, body: w.donate.note.body } };
       return m;
     });
-    if (await act('site.page.save', { id: gift.id, modules })) await act('site.page.publish', { id: gift.id });
   }
+  if (w.roles?.length) await edit('volunteer', (m) => m);
   const post = (await act('site.post.save', { title: w.post.title, excerpt: w.post.excerpt, body: w.post.body }))?.post;
   if (post) await act('site.post.publish', { id: post.id, published: true });
 };

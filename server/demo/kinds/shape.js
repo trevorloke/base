@@ -13,12 +13,21 @@
 //   meet   { [area name]: corner }   a street corner in each, to meet at
 //   halls  [hall, hall, hall]        three made-up halls with made-up numbers
 //   tz                               its clock
+import { VOLUNTEER_ROLES } from '@base-win/shared/canvass';
 import { now } from '../../lib/clock.js';
 
 // Where every kind's sample opens for its manager (kind.start): the desk's
 // People → Most connected, who knows whom and who brought whom in
 // (web/src/pages/PeopleConnected.jsx). kinds/index.js says why this screen.
 export const START = '/admin/people/connected';
+
+// The ways to help a kind's website offers on its volunteer forms
+// (website.roles), from the app's own list (shared/canvass.js): every one
+// but those at a voting place or beside a candidate, which are an
+// election's, and the election-season words (runner, mainstreeting, zone
+// house captain, burmashave).
+const ELECTION_ROLES = ['scrutineer', 'poll_greeter', 'runner', 'mainstreeting', 'zone_house_captain', 'burmashave', 'candidate_aide'];
+export const WAYS_TO_HELP = Object.freeze(VOLUNTEER_ROLES.filter((r) => !ELECTION_ROLES.includes(r.code)).map((r) => r.label));
 
 // The place's clock's offset from UTC, in whole hours, at `at`.
 export const offsetHours = (tz, at = now()) => {
