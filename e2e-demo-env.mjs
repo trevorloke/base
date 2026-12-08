@@ -36,8 +36,10 @@ const check = (name, ok, extra = '') => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The demo's own settings (NODE_ENV aside: its Secure cookies need https).
+// The demo with its one shared sample: DEMO_SANDBOXES aside (e2e-demo-web.mjs walks private samples).
 const BLOCK = serviceBlock('base-win-demo');
 delete BLOCK.NODE_ENV;
+delete BLOCK.DEMO_SANDBOXES;
 const base = { ...process.env, ...BLOCK, BASE_DATA: 'memory', BASE_JOBS: 'off', GEOCODER: 'off', GEOCODE_ON_SAVE: 'off' };
 for (const k of ['BASE_OPEN_SIGNUP', 'BASE_SAMPLE_RESET', 'BASE_PLATFORM_PUBKEY', 'BASE_PUBLIC_URL', 'BASE_PATH', 'DATABASE_URL', 'RENDER'].flatMap(bothNames)) delete base[k];
 

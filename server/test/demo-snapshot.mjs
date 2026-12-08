@@ -22,7 +22,7 @@ export const CASES = {
   'production, preset': { BASE_ENV: 'production', BASE_BRAND: 'imagine-surrey' },
   staging: (() => { const b = serviceBlock('base-win-staging'); delete b.NODE_ENV; delete b.BASE_SAMPLE; return b; })(),
   // render.yaml's demo block, by the name it is being switched to (BASE_ENV=demo).
-  'the demo as it is today': (() => { const b = serviceBlock('base-win-demo'); delete b.NODE_ENV; delete b.BASE_SAMPLE; return { ...b, BASE_ENV: 'demo' }; })(),
+  'the demo as it is today': (() => { const b = serviceBlock('base-win-demo'); delete b.NODE_ENV; delete b.BASE_SAMPLE; delete b.DEMO_SANDBOXES; return { ...b, BASE_ENV: 'demo' }; })(),
 };
 export const SETTINGS = ['BASE_ENV', 'BASE_BRAND', 'BASE_ORG_NAME', 'BASE_TZ', 'BASE_CITY', 'BASE_PROVINCE', 'BASE_GEO_BOUNDS', 'BASE_JURISDICTION', 'BASE_CANDIDATES',
   'BASE_FRAME_HOSTS', 'BASE_DEMO_EMAIL', 'BASE_SAMPLE', 'BASE_SAMPLE_RESET', 'BASE_PUBLIC_URL', 'BASE_OPEN_SIGNUP', 'DEMO_SANDBOXES', 'NODE_ENV', 'RENDER'];

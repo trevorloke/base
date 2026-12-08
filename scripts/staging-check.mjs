@@ -62,6 +62,7 @@ import { wrongIn } from '../server/test/real-names.js';
 import { STARTING_FIELDS } from '../server/test/sample-prints.js';
 import { OPPONENTS } from '../server/lib/samplecast.js';
 import { metresOffStreet, PIN_METRES } from '../server/test/sample-pins.js';
+import { demoEnvWrong } from './demo-env-rule.mjs';
 
 const base = String(process.argv[2] || '').replace(/\/+$/, '');
 if (!/^https?:\/\/[^/]+$/.test(base)) {
@@ -134,9 +135,14 @@ if (door.status !== 302 || !cookie) {
 }
 
 health = json(await request('/api/health', cookie)) || {};
+const demoHost = demo;
 if (health.env === 'demo') demo = true;
 console.log(`${where()}: commit ${health.commit || 'unknown'}, build ${health.build || 'unknown'}, env ${health.env}`);
 if (!SAMPLE_ENVS.includes(health.env)) fail(`/api/health says env ${health.env}, not staging or demo`, 'code');
+// The demo's address must say the demo's own name: under any other it
+// wears no "Demo · made-up data" label (staging's would say Staging).
+const wrongName = demoEnvWrong(new URL(base).hostname, health.env);
+if (demoHost && wrongName) fail(wrongName, 'setting');
 
 // The map's own tile host may be named in answers.
 const tiles = json(await request('/api/map/config', cookie))?.tiles?.url || '';

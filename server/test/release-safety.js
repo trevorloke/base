@@ -238,7 +238,7 @@ export const FIXED_OK = {
   // render.yaml for the same reason, and are staging's (release-settings.test.js).
   demo: {
     NODE_ENV: 'Always production on Render: the server\'s own mode.',
-    BASE_ENV: 'The demo\'s own name: "staging" until the release that reads "demo" is on production, then "demo". Never production.',
+    BASE_ENV: 'The demo\'s own name, "demo": it holds the sample and says it is the demo. Never production.',
     BASE_BRAND: 'base.win\'s own look on the demo, never a client\'s.',
     BASE_ORG_NAME: 'The made-up sample campaign\'s name.',
     BASE_JURISDICTION: 'The sample runs under the rules a B.C. municipal client does.',
@@ -250,6 +250,12 @@ export const FIXED_OK = {
     BASE_DEMO_EMAIL: 'The demo account, the sample campaign\'s manager, on base.win\'s domain.',
     BASE_SAMPLE: 'Makes the sample campaign on an empty demo database.',
     BASE_CANDIDATES: 'The sample\'s made-up opponents.',
+    // The demo's own, beyond staging's: base.win's demo is the same everywhere.
+    DEMO_SANDBOXES: 'Every visitor gets a private sample of their own: the demo\'s form, read nowhere but BASE_ENV=demo.',
+    DEMO_MAP_TILES_PER_DAY: 'The demo\'s daily limit on Google map tiles for everyone together.',
+    DEMO_MAP_TILES_PER_SAMPLE_DAY: 'The demo\'s daily limit on Google map tiles for one visitor\'s sample.',
+    DEMO_MAP_SESSIONS_PER_DAY: 'The demo\'s daily limit on new Google map sessions.',
+    GOOGLE_TILES_DAILY_MAX: 'The demo server\'s own daily ceiling on Google map tiles, the same number.',
   },
   // The control centre: there is one, at ops.base.win.
   platform: {

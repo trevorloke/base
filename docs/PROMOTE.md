@@ -61,35 +61,33 @@ section 0.
    setting under its older name if it is there. Until then the staging check prints it as one
    `OWNER` line. It holds nothing up.
 
-## The demo's name (once, after the first Promote that carries it)
+## The demo's name
 
 `base-win-demo` deploys from `production`, so it runs the release clients
-run. Its own name, `BASE_ENV=demo`, is read only by the release that added
-it. On the release before, `demo` is not a name: the server is treated as
-production, and the sample campaign and the demo's sign-in turn off. So
-the demo keeps `BASE_ENV=staging` until that release is promoted, and the
-order is:
+run. Its name is `BASE_ENV=demo` (`render.yaml`): it holds the made-up
+sample like staging, and says *Demo · made-up data* on every screen and on
+the sample's website, never *Staging*. The daily demo check
+(`scripts/staging-check.mjs https://demo.base.win`) fails when the demo
+says any other name at `/api/health`.
 
-1. Promote, as every week. Open `https://demo.base.win/api/health`: its
-   `commit` is the new one, and `env` still reads `staging`.
-2. Render → `base-win-demo` → **Environment**: change `BASE_ENV` from
-   `staging` to `demo`, and save. Render deploys it again by itself.
-3. Change the same line in `render.yaml` (the `base-win-demo` block:
-   `BASE_ENV`, `value: demo`), in a pull request. Until this merges, a
-   Blueprint sync would write `staging` back; that is safe (both names hold
-   the sample), and the badge would show again.
-4. Confirm: `https://demo.base.win/api/health` says `"env":"demo"`, and
-   `https://demo.base.win/api/auth/demo` still signs you in as the sample
-   campaign's manager, with no *Staging* badge beside the campaign's name.
+`DEMO_SANDBOXES=on` gives every visitor a private sample of their own. It
+is read only where `BASE_ENV` is `demo`, and the server turns it on only
+after a start with `BASE_ENV=demo` alone has marked the shared sample as
+the demo's: so with a demo that says another name, set `BASE_ENV=demo`
+first, let it start, then add `DEMO_SANDBOXES=on`. With it on, the demo
+refuses to start while any key that sends or connects is set, except the
+Google map pair (`GOOGLE_MAPS_SERVER_KEY` with `GOOGLE_MAPS_TILES=on`,
+both or neither) and its daily limits (`server/lib/demoguard.js`).
 
-Never change it before the promote: on the older release it turns the
-sample and the demo's sign-in off. If it was changed too early, change it
-back to `staging`; nothing is lost, the sample is still in the demo's
-database.
+Confirm: `https://demo.base.win/api/health` says `"env":"demo"` (and,
+with private samples, `"demo":{"sandboxes":true,"locked":true,...}`), and
+`https://demo.base.win/api/auth/demo` opens the demo: the shared sample's
+desk, or the chooser with private samples.
 
-The same in reverse: if `base-win-demo` is ever rolled back in Render to a
-release from before this one ([ROLLBACK.md](ROLLBACK.md)), set its
-`BASE_ENV` back to `staging` first.
+If `base-win-demo` is ever rolled back in Render to a release from before
+`demo` was a name ([ROLLBACK.md](ROLLBACK.md)), set its `BASE_ENV` to
+`staging` and take `DEMO_SANDBOXES` away first: that release reads `demo`
+as production and turns the sample and the demo's sign-in off.
 
 ## What Promote checks
 

@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseYaml, settingProblems, explainSettings, kindOf, howSet, FIXED_OK } from './release-safety.js';
 import { OLD_SETTINGS } from '../../shared/old-names.js';
+import { DEMO_KEYS } from '../lib/demoguard.js';
 
 const root = new URL('../../', import.meta.url);
 const YAML = readFileSync(new URL('render.yaml', root), 'utf8');
@@ -79,18 +80,33 @@ test('render.yaml: the demo’s block is the sample’s own settings, its own da
   }
   // Its address is set in Render, where the service's own domain is.
   assert.equal(howSet(d.BASE_PUBLIC_URL), 'sync');
-  // BASE_ENV: "staging" until this code is on production (a server on the
-  // older code reads "demo" as production and turns the demo off), then
-  // "demo". Either is a name that holds the sample; never production.
+  // BASE_ENV: the demo's own name (never "staging": it would wear the badge).
   assert.equal(howSet(d.BASE_ENV), 'fixed');
-  assert.ok(['staging', 'demo'].includes(d.BASE_ENV.value), d.BASE_ENV.value);
+  assert.equal(d.BASE_ENV.value, 'demo');
+  // A private sample for every visitor, and Google's map: the key and its
+  // switch set in Render (sync: false, never a value here), its daily
+  // limits written here.
+  assert.equal(howSet(d.DEMO_SANDBOXES), 'fixed');
+  assert.equal(d.DEMO_SANDBOXES.value, 'on');
+  for (const k of ['GOOGLE_MAPS_SERVER_KEY', 'GOOGLE_MAPS_TILES']) assert.equal(howSet(d[k]), 'sync', k);
+  for (const k of ['DEMO_MAP_TILES_PER_DAY', 'DEMO_MAP_TILES_PER_SAMPLE_DAY', 'DEMO_MAP_SESSIONS_PER_DAY', 'GOOGLE_TILES_DAILY_MAX']) {
+    assert.equal(howSet(d[k]), 'fixed', k);
+    assert.match(d[k].value, /^[1-9]\d*$/, k);
+  }
   // Exactly what is set in Render: nothing else is listed, so no email,
-  // texting, payment, map or sign-in key, and no older name.
+  // texting, payment or sign-in key, no other Google key, and no older name.
   assert.deepEqual(Object.keys(d).sort(), ['BASE_BRAND', 'BASE_CANDIDATES', 'BASE_CITY', 'BASE_DEMO_EMAIL', 'BASE_ENV', 'BASE_FRAME_HOSTS', 'BASE_GEO_BOUNDS',
-    'BASE_JURISDICTION', 'BASE_ORG_NAME', 'BASE_PUBLIC_URL', 'BASE_SAMPLE', 'BASE_SLATES', 'BASE_TZ', 'DATABASE_URL', 'NODE_ENV']);
+    'BASE_JURISDICTION', 'BASE_ORG_NAME', 'BASE_PUBLIC_URL', 'BASE_SAMPLE', 'BASE_SLATES', 'BASE_TZ', 'DATABASE_URL',
+    'DEMO_MAP_SESSIONS_PER_DAY', 'DEMO_MAP_TILES_PER_DAY', 'DEMO_MAP_TILES_PER_SAMPLE_DAY', 'DEMO_SANDBOXES',
+    'GOOGLE_MAPS_SERVER_KEY', 'GOOGLE_MAPS_TILES', 'GOOGLE_TILES_DAILY_MAX', 'NODE_ENV']);
+  // None of them is a setting the demo refuses to start with.
+  for (const k of Object.keys(d)) assert.ok(!DEMO_KEYS.includes(k), `${k} would stop the demo`);
   // The demo is not a client: a client's own setting fixed on it would
-  // still be caught as on staging's, by its own list.
-  assert.deepEqual(Object.keys(FIXED_OK.demo).sort(), Object.keys(FIXED_OK.staging).sort());
+  // still be caught as on staging's, by its own list; it has only its own
+  // few beyond staging's.
+  assert.deepEqual(Object.keys(FIXED_OK.demo).filter((k) => !(k in FIXED_OK.staging)).sort(),
+    ['DEMO_MAP_SESSIONS_PER_DAY', 'DEMO_MAP_TILES_PER_DAY', 'DEMO_MAP_TILES_PER_SAMPLE_DAY', 'DEMO_SANDBOXES', 'GOOGLE_TILES_DAILY_MAX']);
+  assert.ok(Object.keys(FIXED_OK.staging).every((k) => k in FIXED_OK.demo));
   assert.equal(kindOf({ name: 'base-win-demo' }), 'demo');
   assert.equal(kindOf({ name: 'base-win-demo-2' }), 'production', 'any other base-win-<name> is a client’s');
   // A key that reaches real people, written with a value on the demo, is refused.

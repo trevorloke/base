@@ -20,8 +20,10 @@ import { readFileSync } from 'node:fs';
 import { serviceBlock } from './sample-prints.js';
 import { OLD_SETTINGS } from '../../shared/old-names.js';
 
+// The shared sample (the demo before private samples): DEMO_SANDBOXES aside.
 const BLOCK = { ...serviceBlock('base-win-demo'), BASE_ENV: 'demo' };
 delete BLOCK.NODE_ENV;
+delete BLOCK.DEMO_SANDBOXES;
 Object.assign(process.env, BLOCK);
 const { freshDb, Client } = await import('./helpers.js');
 const { app, bootNotes } = await import('../index.js');
