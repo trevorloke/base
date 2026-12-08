@@ -139,6 +139,8 @@ export default function DemoStart() {
 
         {parts.demo && (
           <>
+            {/* The demo's label, as on every other screen of the demo (Shell.jsx, AuthPage.jsx). */}
+            <span className="env-badge env-badge--demo">{t('demo.label')}</span>
             <h1>{t('demo.try.title')}</h1>
             {parts.ended ? (
               <div className="demo-ended">

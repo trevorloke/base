@@ -116,7 +116,9 @@ const call = (page, method, path, body) => page.evaluate(async ([m, p, b]) => {
 }, [method, path, body]);
 const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 const noSideways = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
-const saysStaging = (page) => page.evaluate(() => /\bStaging\b/.test(document.body.innerText) || document.querySelectorAll('.env-badge').length > 0);
+// The Staging badge or its word; the demo's own label (.env-badge--demo, "Demo · made-up data") is not it.
+const saysStaging = (page) => page.evaluate(() => /\bStaging\b/.test(document.body.innerText) || document.querySelectorAll('.env-badge:not(.env-badge--demo)').length > 0);
+const saysDemo = (page) => page.evaluate(() => [...document.querySelectorAll('.env-badge--demo')].some((b) => b.textContent === 'Demo · made-up data'));
 // What a visitor's sample is called, and "Open my sample" as the chooser will press it.
 const SAMPLE = 'Sample Campaign';
 const openSample = async (page) => {
@@ -144,12 +146,12 @@ try {
   const { page: wide } = await open(WIDE, 'demo, 1440');
   await wide.goto(`${demo.at}/`);
   await wide.locator('.demo-start h1').waitFor({ timeout: 30_000 });
-  check('demo at 1440 px: the page opens on the chooser, with no Staging badge, and nothing wider than the screen', new URL(wide.url()).pathname === '/try' && !(await saysStaging(wide)) && await noSideways(wide), wide.url());
+  check('demo at 1440 px: the page opens on the chooser, with no Staging badge, and nothing wider than the screen', new URL(wide.url()).pathname === '/try' && !(await saysStaging(wide)) && await saysDemo(wide) && await noSideways(wide), wide.url());
   await shot(wide, '1-demo-start-1440');
   const { page: phone } = await open(PHONE, 'demo, 390');
   await phone.goto(`${demo.at}/`);
   await phone.locator('.demo-start h1').waitFor({ timeout: 30_000 });
-  check('demo at 390 px: no Staging badge, and nothing wider than the screen', !(await saysStaging(phone)) && await noSideways(phone));
+  check('demo at 390 px: Demo · made-up data, no Staging badge, and nothing wider than the screen', !(await saysStaging(phone)) && await saysDemo(phone) && await noSideways(phone));
   await shot(phone, '1-demo-start-390');
   const before = await call(wide, 'GET', '/api/auth/setup');
   check('demo: a visitor with no sign-in is told the server’s own neutral name, and no sample’s details', before.json?.org?.name === DEMO.BASE_ORG_NAME && before.json?.org?.env === 'demo' && !('demo' in (before.json?.org || {})), JSON.stringify(before.json?.org).slice(0, 200));
@@ -179,7 +181,7 @@ try {
   await wide.goto(`${demo.at}/`);
   await wide.locator('header.nav .brand-org').first().waitFor({ timeout: 30_000 });
   await wide.waitForLoadState('networkidle');
-  check('the app opens on the sample, named in the header, with no Staging badge', (await wide.locator('header.nav .brand-org').first().textContent()) === SAMPLE && !(await saysStaging(wide)));
+  check('the app opens on the sample, named in the header, with Demo · made-up data and no Staging badge', (await wide.locator('header.nav .brand-org').first().textContent()) === SAMPLE && !(await saysStaging(wide)) && await saysDemo(wide));
   check('nothing wider than the screen at 1440 px, signed in', await noSideways(wide));
   await shot(wide, '2-demo-signed-in-1440');
   await wide.goto(`${demo.at}${made.json?.start || '/admin/'}`);

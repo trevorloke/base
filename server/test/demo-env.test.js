@@ -296,6 +296,8 @@ test('the web app says Staging for env "staging" only, and "Demo · made-up data
   for (const page of ['Login', 'Signup', 'Forgot', 'Reset']) {
     assert.match(read(`pages/${page}.jsx`), /staging: setup\.data\?\.org\?\.env === 'staging', demo: setup\.data\?\.org\?\.env === 'demo'/, page);
   }
+  // The chooser at /try, the first screen with private samples, wears the same label.
+  assert.match(read('pages/DemoStart.jsx'), /\{parts\.demo && \(\s*<>\s*\{\/\*[^*]*\*\/\}\s*<span className="env-badge env-badge--demo">\{t\('demo\.label'\)\}<\/span>\s*<h1>/);
   // No other screen draws a badge.
   const all = ['Shell.jsx', 'components/AuthPage.jsx', ...['Login', 'Signup', 'Forgot', 'Reset'].map((p) => `pages/${p}.jsx`)].map(read).join('\n');
   assert.equal(all.split('env-badge').length - 1, 6);
