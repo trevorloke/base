@@ -231,7 +231,7 @@ try {
   check('the two samples are apart: each sees their own campaign, and only the first sees the person it added', them.json?.workspace?.id && them.json.workspace.id !== me.json?.workspace?.id
     && myPeople.includes('Zyxquill') && !theirPeople.includes('Zyxquill'));
   const site = await wide.goto(`${demo.at}/site/`);
-  check('a sample’s website opens for its own visitor, and says it is a sample', site.status() === 200 && /Sample website, made up for the base\.win demo/.test(await wide.content()), site.status());
+  check('a sample’s website opens for its own visitor, and says Demo · made-up data at its top', site.status() === 200 && /Demo · made-up data · a sample website for the base\.win demo/.test(await wide.content()), site.status());
   await shot(wide, '2-demo-website');
   check('with no sign-in the same address is still not found', (await get(demo, '/site/')).status === 404);
   // Kept out of search the way every app address is (server/lib/noindex.js):
