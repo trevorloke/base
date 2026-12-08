@@ -1,16 +1,43 @@
 # base.win — what we build, and what we don't
 
-base.win is one product: the campaign's people, map, field, money, outreach
-and **website** in one place. Every action anyone takes — on a doorstep, on a
-phone, or on the website — lands on one person record, on the map, in time
-for the next conversation. The aim is to be the one app that wins an
-election (Imagine Surrey's in 2030, and our next clients'), by doing a few
-things better than anyone, not by doing everything.
+base.win is one product for an organization's people, map, field, money,
+outreach and **website**. It is for **elections** (campaigns and slates at
+every level, parties and year-round groups), **nonprofits** (advocacy
+groups and charities) and **fundraising campaigns** (peer-to-peer, a public
+drive with a goal, major gifts and capital campaigns, annual giving).
 
-This is the filter. Each idea had to pass: **does it help win, and can we do
-it better than the market?** Researched against New/Mode, Qomon, Solidarity
-Tech, Action Network and Action Builder (November 2026), and against what a
-BC campaign will need in 2030.
+Every action anyone takes — on a doorstep, on a phone, or on the website —
+lands on one person record, on the map, in time for the next conversation.
+The core idea is relationships at scale: who knows whom, who brought whom,
+and who should make the next ask. An organization grows its base through
+its own people.
+
+base.win was built for election campaigns first, so older items below say
+"campaign". What is new for nonprofits and fundraising comes in the order
+under *Next*.
+
+Anywhere: nobody is turned away. Outside Canada, a customer gets base.win
+as it is today, in English, and what Stripe supports in their country;
+sign-up will say so plainly. No work on other languages, currencies, local
+rules or where data is kept is promised for the next twelve months.
+
+The filter for every idea: **does it help win, and can we do it better than
+the market?** Ideas up to November 2026 were researched against the other
+tools organizers use, and against what a BC campaign will need in 2030. For
+elections, the aim is to be the one app that wins an election (Imagine
+Surrey's in 2030, and our next clients'), by doing a few things better than
+anyone, not by doing everything.
+
+## Decided (Dec 7, 2026)
+
+- **Self-serve first.** base.win must work with no help from us. A few
+  larger customers are set up by hand, at a higher price.
+- **Every guardrail ships on.** A manager can lift most of them after
+  confirming the use is allowed. Two can never be lifted: contribution
+  limits, and a person's "no".
+- **What a good twelve months looks like.** Many organizations signed up by
+  themselves and active every week; revenue that covers costs; a few
+  well-known customers of different kinds; and Imagine Surrey delighted.
 
 ## Build now
 
@@ -64,72 +91,89 @@ BC campaign will need in 2030.
 
 ## Next (in order)
 
-- **Integrations (the integrations strategy, Dec 2, 2026).** Build the
+- **Integrations, phase 1 (one quarter). Being built now.** Build the
   plumbing once, then connect many tools; base.win stays the record for
   people, contact history and consent. A "no" from any tool travels
-  everywhere; a "yes" is never pushed out on someone's behalf.
-  - *Phase 1 (one quarter):* a log of which tools clients ask for;
-    connection settings stored in each campaign's own database (Stripe,
-    Mailchimp and CallHub first, environment settings kept as a fallback),
-    so a campaign connects a tool with no deploy; a versioned API at
-    `/api/v1/` with read-only tokens, and outbound webhooks signed in the
-    Standard Webhooks format, queued inside the write's own transaction and
-    built on the ladder payload rules (deny-by-default fields, consent and
-    suppression applied, a delivery log, never on demo or sample data); an
-    unlisted Zapier app on top; the processed-donation total per campaign,
-    so the 0.99% fee is measured and invoiced, and restricted payment keys;
-    CSV presets and a guide for moving from NationBuilder, CanadaHelps and
-    Zeffy; an export shaped for the official agent; provenance tags on
-    imports and purpose locks for voters-list data.
-  - *Phase 2:* Mailchimp one-click sign-in; one verified base.win Google
-    app; API write endpoints and the matching Zapier actions; the Zapier
-    directory listing.
-  - *Phase 3, only with a paying client waiting:* the first CRM (HubSpot or
-    Salesforce, chosen from the request log), then Constant Contact behind
-    a shared email-tool interface.
+  everywhere; a "yes" is never pushed out on someone's behalf. One
+  Integrations switch, turned on by a manager, covers all of it.
+  - *Connecting a tool:* a manager with two-step sign-in connects Stripe,
+    Mailchimp or CallHub in the app. The connection is stored sealed in
+    that organization's own database. base.win's support cannot do it.
+  - *Reading:* a read-only API, with tokens that managers make. It gives
+    people (names, tags except money tags, consent state), lists and
+    shifts. Gifts with amounts need their own permission. So do contact
+    details, which follow consent. Never ratings, Private fields, voter
+    numbers or notes.
+  - *Telling other tools:* signed messages (the Standard Webhooks format)
+    when a person is added, joins the newsletter, unsubscribes or says do
+    not contact, gets a tag, books a shift or gives. The gift message
+    carries no amount. Fields are left out unless allowed, and consent is
+    applied. Only managers see the delivery log. Nothing is sent from the
+    demo or from sample data.
+  - An unlisted Zapier app on top.
+  - *Moving in:* CSV presets and a guide for moving from other tools; each
+    import is tagged with where it came from.
+  - *Voters list:* people known only from the list of electors are included
+    in what goes to outside tools; campaigns are trusted to follow the law.
+  - *The official agent's export:* formats chosen for each campaign by its
+    place, jurisdiction and race, not one fixed filing.
+  - *Which tools to connect next (the request log):* managers ask from
+    Settings → Services; the requests stay with that organization.
   - Rules: at most five native connectors at once, each with a named owner;
     everything else goes through Zapier or a signed deal that pays for it;
-    a central "connect" service on ops.base.win only when a vendor forces
-    it, designed to store nothing.
+    a central "connect" service only when a vendor forces it, designed to
+    store nothing.
 
-- **Candidates, next.** Call time is built. Held for the owner to choose:
-  thank-yous handed from the treasurer to a candidate, and "Needs your OK"
-  (the desk asks a candidate to OK a quote or a post). A "Knows: …" line on
-  the call-time card is Relationships' to add; "Pledged $250" in a person's
-  History is a small follow-up (the call already shows).
+- **Pick your kind of organization at sign-up.** You say what you are;
+  base.win uses your words, shows the parts you need and hides the rest.
+  One product underneath. Nonprofits and advocacy groups are the first new
+  kind after elections. With it, set-up from one sentence, by AI that a
+  person approves (governed AI): describe your organization, and base.win
+  builds the website, the words, a goal and the first lists. It never
+  contacts anyone by itself. The test is the first win, within ten minutes
+  and with no help: a donation or campaign page published on the
+  organization's own address, Stripe connected, and the first gift on a
+  person's record.
+  - *Connecting Stripe, and base.win's share:* at sign-up the organization
+    connects its own Stripe account on Stripe's screen (Stripe Connect),
+    with no key to paste. The same connection lets Stripe take base.win's
+    share as the money moves, from the first gift; base.win sends no
+    invoice. The share is 2.99% on the Free plan and 0.99% on paid plans,
+    or a rate set for one organization. It is counted on real payments,
+    not tests: donations, memberships and the contribution part of
+    tickets, less refunds and lost disputes. A gift refunded in full for
+    going over the limit is not counted.
 
-- **Person search, next.** The release after it ships: drop the two old
-  name indexes it no longer reads (`persons_ws_name_prefix_idx`,
-  `persons_ws_last_prefix_idx`). Then, if the owner finds names still
-  missed: names stored in composed form on import and save (a decomposed
-  accent doesn't fold today), Jr/Sr/II in the names trigger (Kevin Smith Jr
-  sorts under J), two-letter folds (ß → ss, æ → ae) as a new
-  `person_fold2`, and the middle of a word or sound-alikes (pg_trgm or a
-  phonetic key).
+- **Charity receipts, fundraising pages, annual giving.**
+  - *Canadian official donation receipts* for registered charities:
+    numbered, with the statements an official receipt carries and a
+    year-end summary, switched on by the charity. The charity stays
+    responsible for its receipts. Other countries later, as settings.
+  - *Fundraising pages:* a public drive with a goal, a deadline and a
+    running total; peer-to-peer, where each supporter has a page and raises
+    from people they know.
+  - *Annual giving:* monthly donors, donors who gave last year and not
+    this year, and a year-end appeal, each as a list a manager can open
+    and send to.
 
-- **Governed AI.** "Ask base.win" (plain words → a filter you can see and
-  edit), reply triage in the texting inbox, drafting and translation that a
-  person approves. Runs under the asker's permissions; every write in the
-  event log; never texts or calls voters by itself.
-- **Every language Surrey speaks.** Per-language versions of pages, scripts
-  and messages with a named reviewer; walk and call lists matched to
-  volunteers' languages.
-- **Events and attendance.** Started, off until a manager turns it on.
-  Free events run end to end: an event shift (gala, fundraiser, town hall,
-  rally, house party and more) gets its own page on the website with a
-  booking form, a confirmation email with each place's QR code, guests and
-  needs, tables, the room counted once, the guest list, a reminder the
-  evening before, check-in at the door on a phone (camera, typed code or
-  name; offline too) and calling it off with everyone told. Paid tickets are
-  built, off until the financial agent signs off: a second switch a manager
-  turns on, a price and a fair market value per ticket, Stripe checkout with
-  the places held, the part above fair value logged as a contribution under
-  the same limit, refunds of the whole order, cheques recorded at the desk,
-  and contributions.csv for the financial agent. Next, in order: a tile on
-  the base.win front page; then supporter-hosted events and attendance
-  feeding ladders.
-- **Between elections.** Write-to-council letters and batched petition
-  deliveries; election cycles (2026 ratings carried into 2030 filters).
+- **The network map.** A map of people, not streets, and the first thing
+  that makes relationships at scale real: who brought whom, who knows whom,
+  the strongest connectors and the gaps, so leaders decide who makes each
+  ask. With it, major gifts and capital campaigns: for each prospect, who
+  knows them, the ask, the pledge, and the payments against it over time.
+
+- **Parent and child organizations.** For parties, and for nonprofits with
+  chapters. Each child runs itself and its people stay its own. A parent
+  sees each child's counts and totals, and shares templates downward. It
+  sees a child's people only where that child shares them. This is one
+  customer's own structure; nothing is pooled between customers.
+
+After those, in this order:
+
+- **Governed AI, beyond set-up.** "Ask base.win" (plain words → a filter
+  you can see and edit), reply triage in the texting inbox, drafting and
+  translation that a person approves. Runs under the asker's permissions;
+  every change it makes is logged; never texts or calls voters by itself.
 - **Supporter portal.** My actions, my referrals, renew my membership.
 - **Closeness, and engagement with our own channels.** Off until a
   privacy lawyer has signed off and a manager turns it on, confirming that
@@ -167,30 +211,64 @@ BC campaign will need in 2030.
     scraping profiles, putting who liked or shared a post on a person's
     record, scoring anyone's political beliefs or guessing them from social
     activity, or giving the networks our list to build lookalike audiences.
-    A person known only from the list of electors gets no score; the score
-    never reads anything from that list, and the voters-list purpose locks
-    (Integrations) keep the two apart. A person can see their score, its
-    parts and how it is used, and ask for it to be corrected or removed;
-    removing it also stops it being worked out again.
+    A person known only from the list of electors gets no score, and the
+    score never reads anything from that list. A person can see their
+    score, its parts and how it is used, and ask for it to be corrected or
+    removed; removing it also stops it being worked out again.
+- **Integrations, phases 2 and 3.**
+  - *Phase 2:* Mailchimp one-click sign-in; one verified base.win Google
+    app; API write endpoints and the matching Zapier actions; the Zapier
+    directory listing.
+  - *Phase 3, only with a paying client waiting:* the first CRM (HubSpot or
+    Salesforce, chosen from the request log), then Constant Contact behind
+    a shared email-tool interface.
+- **Candidates, next steps.** Call time is built. Not decided yet:
+  thank-yous handed from the treasurer to a candidate, and "Needs your OK"
+  (the desk asks a candidate to OK a quote or a post). A "Knows: …" line on
+  the call-time card is for Relationships (who knows whom) to add; "Pledged
+  $250" in a person's History is a small follow-up (the call already
+  shows).
+- **Person search, next steps.** After it ships, drop the two old name
+  indexes it no longer reads. Then, if names are still missed: accents
+  typed as two characters, Jr/Sr/II (Kevin Smith Jr sorts under J),
+  two-letter folds (ß → ss, æ → ae), the middle of a word and
+  sound-alikes.
+- **Between elections.** Write-to-council letters and batched petition
+  deliveries; election cycles (2026 ratings carried into 2030 filters).
 - **Election-day scale.** The public site as its own process behind a CDN;
   the region's map tiles cached for offline; explainable priority scores.
+
+## Later
+
+- **Every language Surrey speaks.** Per-language versions of pages, scripts
+  and messages with a named reviewer; walk and call lists matched to
+  volunteers' languages.
+- **Events, next steps.** Started, off until a manager turns it on. Free
+  events run end to end, from a page with a booking form to check-in at the
+  door (README, *Events*). Paid tickets are built and off until the
+  financial agent signs off, behind a second switch a manager turns on: a
+  price and a fair market value per ticket, the part above fair market
+  value logged as a contribution under the same limit, refunds of the whole
+  order, cheques recorded at the desk, and contributions.csv for the
+  financial agent. Next, in order: a tile on the base.win front page; then
+  supporter-hosted events and attendance feeding ladders.
+- **Unions, universities, businesses and sales teams.** They may sign up;
+  nothing is built for them yet. Recurring dues beyond memberships, and
+  invoices, wait with them; payment links are built only as far as
+  fundraising needs them.
 
 ## Not building
 
 - Pooled data across clients or machine-learning scores trained on other
   campaigns' supporters.
-- Native syncs to sales CRMs (Pipedrive, Zoho) or US political tools (NGP
-  VAN, ActBlue, Mobilize) before there is real demand: Zapier covers them.
+- Native syncs to sales CRMs or US political tools before there is real
+  demand: Zapier covers them.
 - Direct posting to Facebook or Instagram.
 - AI that texts, calls or chats with voters on its own; call recording.
 - Points, badges and public leaderboards (simple team progress only).
 - A social-media listening and posting suite (Starsign is a separate
-  product): we count engagement with the campaign's own pages
-  (*Closeness*, in Next), never what people say anywhere else.
-- Automatically matching supporters' emails or names to social profiles,
-  scraping profiles, or recording who liked or shared a post on a person's
-  record.
+  product): we count engagement with the campaign's own pages, never what
+  people say anywhere else, and never match people to social profiles
+  (*Closeness*, in Next).
 - A shop (merchandise above market value can count as a contribution under
-  LECFA; off until the financial agent signs off), federated parent/child
-  networks. (Events moved to Next: free RSVPs are started; paid tickets are
-  built and wait for the financial agent.)
+  LECFA; off until the financial agent signs off).
