@@ -311,3 +311,32 @@ test('on demo the sample website says it is the demo on every page; staging’s 
   const staging = await (await app.request('/site/')).text();
   assert.ok(!staging.includes(RIBBON), 'staging wears its own badge in the app, nothing on the site');
 });
+
+// Settings → Services and Today's "Needs you" on the demo: no setting's
+// name, no hosting, no database, and nobody asked to connect email; one
+// line says connections are off in the demo.
+test('on demo Settings → Services names no setting, hosting or database, and says in one line that connections are off', async () => {
+  await seedSample(app, quiet, N);
+  const door = await app.request('/api/auth/demo');
+  const cookie = door.headers.get('set-cookie').split(';')[0];
+  const res = await app.request('/api/connections', { headers: { cookie } });
+  assert.equal(res.status, 200);
+  const text = await res.text();
+  assert.deepEqual(JSON.parse(text), { demo: true, services: [], inbound: [], publicUrl: null });
+  for (const word of ['DATABASE_URL', 'Render', 'RESEND', 'TWILIO', 'Environment', 'onrender']) assert.ok(!text.includes(word), word);
+  const check = await app.request('/api/connections/check', { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ key: 'email' }) });
+  assert.equal(check.status, 404, 'nothing to check on the demo');
+  // Staging, the same sample: the full list, as before.
+  process.env.BASE_ENV = 'staging';
+  const staging = await (await app.request('/api/connections', { headers: { cookie } })).json();
+  assert.ok(staging.services.length > 5);
+  assert.equal(staging.demo, undefined);
+  // The screens: the one line, from the demo's words; Today asks nobody on the demo to connect email.
+  const { default: words } = await import('../../shared/i18n/en/demo.js');
+  assert.match(words['demo.services.off'], /^Connections are off in the demo/);
+  const read = (p) => readFileSync(new URL(`../../web/src/${p}`, import.meta.url), 'utf8');
+  assert.match(read('components/Services.jsx'), /if \(q\.data\?\.demo\) return <div className="sv2"><p className="sv2-lead">\{demoT\('demo\.services\.off'\)\}<\/p><\/div>;/);
+  const today = read('pages/Today.jsx');
+  assert.match(today, /const connectEmail = emailOff && !demoServer\(me\);/);
+  assert.match(today, /\{demoOff && <li className="today-need">.*demoT\('demo\.services\.offShort'\)/);
+});

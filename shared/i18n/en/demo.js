@@ -62,6 +62,10 @@ export default {
   // ── The label on every screen of the demo (Shell.jsx, AuthPage.jsx) ──
   'demo.label': 'Demo · made-up data',
 
+  // ── Settings → Services and Today's "Needs you", on the demo ──
+  'demo.services.off': 'Connections are off in the demo: nothing is sent from here, and no outside service is connected.',
+  'demo.services.offShort': 'Email and texting are off in the demo',
+
   // ── The bar at the top of a sample ──
   'demo.bar.name': 'Demo',
   'demo.bar.label': 'Sample · {kind} · {place} (made up)',

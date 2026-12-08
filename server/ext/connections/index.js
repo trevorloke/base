@@ -17,6 +17,7 @@
 import { setting, JOINED, OLD_SETTINGS, OLD_HEALTH_SERVICE } from '@base-win/shared/old-names';
 import { olderNames } from '../../lib/adopt-old-names.js';
 import { Hono } from 'hono';
+import { envName } from '../../lib/envname.js';
 import { probeLookup, retiredGoogle, RETIRED_WORDS } from '../../lib/geocode.js';
 import { googleKey, googleTilesOn, googleTilesSetting, mapType, probeTiles } from '../../lib/gtiles.js';
 import { addressSuggester, placesLogo, placesHealth, probePlaces } from '../../lib/places.js';
@@ -385,6 +386,10 @@ const managerOnly = (c) => (c.get('ctx').role === MANAGER ? null : c.json({ erro
 api.get('/connections', async (c) => {
   const denied = managerOnly(c);
   if (denied) return denied;
+  // The public demo (BASE_ENV=demo): nothing is connected there and nothing
+  // is sent, so it names no setting, no hosting and no database; Settings →
+  // Services says so in one line (web/src/components/Services.jsx).
+  if (envName() === 'demo') return c.json({ demo: true, services: [], inbound: [], publicUrl: null });
   const base = baseOf(c);
   const list = services(base);
   const g = list.findIndex((s) => s.key === 'google');
@@ -400,7 +405,7 @@ api.post('/connections/check', async (c) => {
   const denied = managerOnly(c);
   if (denied) return denied;
   const { key } = await c.req.json().catch(() => ({}));
-  const fn = CHECKS[key];
+  const fn = envName() === 'demo' ? null : CHECKS[key]; // the demo checks nothing: nothing is connected
   if (!fn) return c.json({ error: 'no such service' }, 404);
   try {
     return c.json({ key, ...(await within(fn(c.get('db'), c.get('ctx').workspaceId, baseOf(c), c.get('ctx')))) });
