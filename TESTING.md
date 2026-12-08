@@ -558,7 +558,12 @@ one tap away under **More**.
   or, with the address down, *Didn't go (500) — trying again* (after a
   minute, then five), then *Failed · 500 after 3 tries*, and the ladder
   carries on. Someone marked do-not-contact is
-  never sent: their row says *not sent to Zapier (do not contact)*. An
+  never sent: their row says *not sent to Zapier (do not contact)*. Nor
+  is a sample person: tag one from *Load sample data* and their row says
+  *not sent to Zapier (sample person)*. On staging and on the demo
+  nothing is sent to a web address at all: the step and *Send a test* say
+  *Staging: not sent* or *Demo: not sent*, so the steps here that expect
+  an answer from the other tool are for your own computer. An
   address that answers with a redirect is handed the message once
   (*Answered with a redirect (302) — not followed*); one that gives no
   answer three times running is left alone for five minutes, and whoever

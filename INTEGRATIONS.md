@@ -1691,6 +1691,19 @@ sent there, once, as one small JSON message:
   website). About someone marked do-not-contact nothing is sent at all —
   their log says *Skipped — do not contact*, and their row on the ladder
   *not sent to Zapier (do not contact)*.
+- **Never a sample person.** Someone from *Load sample data* is made up,
+  so nothing about them is sent: anyone who carries the `sample` tag, or
+  whom the load made (even with the tag taken off by hand), is skipped at
+  the step however they came to it. Their log says *Skipped — sample
+  person*, their row *not sent to Zapier (sample person)*, and the ladder
+  carries on. A sample person kept by *Clear sample data* (a record of
+  yours hangs on them) is no longer marked, and is sent like anyone.
+- **Never from staging or the demo.** A server named `staging` or `demo`
+  (`BASE_ENV`) holds made-up people only and sends nothing to a web
+  address: the step makes no call and says *Staging: not sent* or *Demo:
+  not sent*, the ladder carries on, and *Send a test* answers the same.
+  No name is looked up for a message that never goes. A client's own
+  server sends as described here.
 - **Signed.** `Base-Signature: t=<seconds>,v1=<hex>` is the HMAC-SHA256 of
   `<t>.<the body's exact bytes>` with the campaign's signing secret — the
   scheme Stripe signs with. The secret is under the step's *More details →
@@ -1769,7 +1782,7 @@ const ok = part('v1').length === want.length && timingSafeEqual(Buffer.from(part
 
 | Setting | | Notes |
 |---|---|---|
-| `LADDER_WEBHOOK_API_BASE` | — | tests only: a stand-in that receives every step's message (`server/test/fake-receiver.js`) |
+| `LADDER_WEBHOOK_API_BASE` | — | tests only: a stand-in that receives every step's message (`server/test/fake-receiver.js`); it is not a way round staging or the demo, which send nothing |
 
 Not built, on purpose: a Zapier app, webhooks for every event, or a way out
 for anything but a ladder step. A ladder with one step is the way to send

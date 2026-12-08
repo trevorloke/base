@@ -983,3 +983,118 @@ test('what is sent, built by hand: an organization has no first or last name; no
   assert.equal(sly.text, 'Welcome: !channel Sam https://bad.example.org|Example — Joined the newsletter');
   assert.equal(sly.person.first_name, '<!channel> Sam', 'the fields are as they are on file');
 });
+
+// ── Who is never sent, and where from ──
+
+// The server under another name (BASE_ENV; lib/envname.js), for as long as
+// `fn` runs. The suite itself runs under none: a developer's machine.
+const named = async (name, fn) => {
+  const was = process.env.BASE_ENV;
+  process.env.BASE_ENV = name;
+  try { return await fn(); } finally { if (was === undefined) delete process.env.BASE_ENV; else process.env.BASE_ENV = was; }
+};
+
+test('a sample person is never sent to a web address, however they came to the step: skipped, and the ladder goes on; one a Clear kept is sent like anyone', async () => {
+  const load = await mgr.post('/api/data/sample', {});
+  assert.equal(load.status, 200, JSON.stringify(load.json));
+  const lad = await hookLadder('sampled');
+  const settings = async () => {
+    const s = (await db.query('select settings from workspaces where id = $1', [ws])).rows[0].settings;
+    return typeof s === 'string' ? JSON.parse(s) : s;
+  };
+  const ids = (await settings()).sample.ids.persons;
+  const people = (await db.query('select id, tags from persons where workspace_id = $1 and id = any($2::uuid[]) order by name', [ws, ids])).rows
+    .map((p) => ({ id: p.id, tags: typeof p.tags === 'string' ? JSON.parse(p.tags) : p.tags }))
+    .filter((p) => p.tags.includes('sample') && !p.tags.some((t) => /^do-not-/.test(t)));
+  assert.ok(people.length >= 3, 'the sample has people to try');
+  const [byTag, byId, kept] = people;
+  const tagged = (p, tags) => mgr.action('person.update', { id: p.id, tags });
+  // Loading the sample put nobody on the ladder (it never does). A tag
+  // added by hand afterwards is a write like any other: it does.
+  assert.equal(await rowOf(lad.id, byTag.id), undefined);
+  ok(await tagged(byTag, [...byTag.tags, 'sampled']));
+  // The desk took the sample's tag off by hand: still one of the people the load made.
+  ok(await tagged(byId, [...byId.tags.filter((t) => t !== 'sample'), 'sampled']));
+  // Made by the desk, tagged "sample" by hand (in any capitals): read as one too.
+  const hand = await mgr.createPerson('Tia Example', { email: mail('tia'), tags: ['Sample', 'sampled'] });
+  await runJobs();
+  for (const p of [byTag, byId, hand]) {
+    const run = await runOf(lad.id, p.id);
+    assert.ok(run, 'put on the ladder by the tag');
+    assert.deepEqual(hookLog(run).map((e) => [e.result, e.reason, e.label]), [['skipped', 'sample', 'Zapier']]);
+    assert.equal(run.status, 'done');
+    assert.ok((await tagsOf(p.id)).includes('after-sampled'), 'the rest of the ladder still ran');
+  }
+  assert.equal(got('sampled').length, 0, 'the receiver got nothing about any of them');
+
+  // "Clear sample data" keeps a sample person who holds a record of yours,
+  // no longer marked sample: from then on they are sent like anyone.
+  ok(await mgr.action('gift.log', { person_id: kept.id, amount_cents: 2500, date: new Date().toISOString().slice(0, 10), method: 'cheque' }));
+  const clear = await mgr.req('DELETE', '/api/data/sample');
+  assert.equal(clear.status, 200, JSON.stringify(clear.json));
+  assert.equal((await settings()).sample, undefined);
+  const now = await tagsOf(kept.id);
+  assert.ok(!now.includes('sample'), 'kept, and no longer marked');
+  ok(await tagged(kept, [...now, 'sampled']));
+  await runJobs();
+  const sent = got('sampled');
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].body.person.id, kept.id);
+  const run = await runOf(lad.id, kept.id);
+  assert.deepEqual(hookLog(run).map((e) => [e.result, e.status]), [['sent', 200]]);
+  assert.ok((await tagsOf(kept.id)).includes('after-sampled'));
+  await off(lad);
+  await verified();
+});
+
+test('staging and the demo, by the server’s name, send nothing to a web address: not the step, not "Send a test", not to the stand-in; a client’s server sends as before', async () => {
+  const lad = await hookLadder('named');
+  const trial = () => mgr.action('ladder.testHook', { id: lad.id, url: 'https://hooks.example.org/catch/try-named', label: 'Zapier' });
+  // Names are looked up as on a real server, and every lookup is counted.
+  let asked = 0;
+  _setResolverForTest(async (host) => { asked += 1; return resolver(host); });
+  names.set('hooks.example.org', PUBLIC);
+  try {
+    for (const [name, who] of [['staging', 'Uma Example'], ['demo', 'Val Example']]) {
+      const before = hooks.received.length;
+      // Someone reaches the step, and "Send a test" is pressed: once with
+      // the stand-in receiver set, once as on a real server.
+      const once = async () => {
+        const p = await mgr.createPerson(who, { tags: ['named'] });
+        await named(name, runJobs);
+        const run = await runOf(lad.id, p.id);
+        assert.deepEqual(hookLog(run).map((e) => [e.result, e.reason, e.why, e.tries]), [['failed', 'refused', name, 1]], `${name}: not sent, and not tried again`);
+        assert.equal(run.status, 'done');
+        assert.ok((await tagsOf(p.id)).includes('after-named'), 'the rest of the ladder ran');
+        const r = ok(await named(name, trial));
+        assert.deepEqual([r.result, r.reason, r.why], ['failed', 'refused', name], `${name}: a test is not sent`);
+        assert.equal(hookLog(await runOf(lad.id, p.id)).length, 1, 'a test is on nobody’s log');
+      };
+      await once();
+      await forReal(once);
+      assert.equal(hooks.received.length, before, `${name}: the receiver got nothing`);
+      assert.equal(asked, 0, `${name}: no name was looked up for a message that never goes`);
+      // What an address may be is still checked on its words.
+      const r = await named(name, () => mgr.action('ladder.testHook', { id: lad.id, url: 'http://hooks.example.org/catch/try-named', label: 'Zapier' }));
+      assert.deepEqual([r.status, r.json.error], [400, 'The address must start with https://']);
+    }
+    assert.equal(got('named').length + got('try-named').length, 0);
+
+    // A client's own server, and a developer's machine: a real person is
+    // sent exactly as before.
+    for (const name of ['production', null]) {
+      const p = await mgr.createPerson('Wyn Example', { tags: ['named'] });
+      const before = got('named').length;
+      await (name ? named(name, runJobs) : runJobs());
+      const sent = got('named');
+      assert.equal(sent.length, before + 1, String(name));
+      assert.equal(sent.at(-1).body.person.id, p.id);
+      assert.deepEqual(hookLog(await runOf(lad.id, p.id)).map((e) => [e.result, e.status]), [['sent', 200]]);
+    }
+    const r = ok(await named('production', trial));
+    assert.deepEqual([r.result, r.status], ['sent', 200]);
+    assert.equal(got('try-named').length, 1);
+  } finally { _setResolverForTest(resolver); }
+  await off(lad);
+  await verified();
+});

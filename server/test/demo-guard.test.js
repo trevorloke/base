@@ -31,6 +31,7 @@ const { sendEmail, NO_PROVIDER } = await import('../lib/mail/index.js');
 const { sendText } = await import('../lib/notify.js');
 const { dmarcOf, _setResolverForTest } = await import('../lib/mail/dns.js');
 const { postHook, answerEntry, lookupProblem, _setResolverForTest: setHookResolver } = await import('../ext/ladders/webhook.js');
+const { sendHook } = await import('../ext/ladders/engine.js');
 const { registerJob, enqueueJob, runDueJobs } = await import('../lib/jobs.js');
 const { hookSaid } = await import('../../web/src/components/LaddersWords.js');
 
@@ -127,6 +128,7 @@ test('once locked, a setting that appears later never opens the gate, the sender
   assert.deepEqual(await sendText({ to: '+16045550100', body: 'Hi' }), { sent: false, status: 'queued', detail: 'Demo: not sent' });
   assert.deepEqual(await dmarcOf('mail.example.org'), { found: null, why: 'demo' });
   assert.deepEqual(await postHook({ url: 'https://hooks.example.org/base', body: '{}', secret: 'whsec_made_up_for_the_test', key: 'k1' }), { ok: false, final: true, why: 'demo' });
+  assert.deepEqual(await sendHook({ url: 'https://hooks.example.org/base', body: '{}', secret: 'whsec_made_up_for_the_test', key: 'k1' }), { ok: false, final: true, why: 'demo' }, 'the ladder’s own way to it too');
   assert.deepEqual(reached, []);
   assert.equal((await (await app.request('/api/health')).json()).demo.keys, 2, 'health counts the settings; it never names them');
 });
@@ -187,7 +189,7 @@ test('on the demo a ladder’s "send to a web address" opens nothing: no request
   } finally { w.stop(); setHookResolver(null); }
 });
 
-test('off the demo the same step is sent as before', async () => {
+test('off the demo the lock changes nothing in the sender; a ladder still sends nothing from staging or the shared demo, by the server’s name', async () => {
   const got = [];
   const receiver = http.createServer((req, res) => { got.push(`${req.method} ${req.url}`); req.resume(); res.writeHead(204).end(); });
   await new Promise((ok) => receiver.listen(0, '127.0.0.1', ok));
@@ -198,6 +200,30 @@ test('off the demo the same step is sent as before', async () => {
       assert.deepEqual(await postHook(HOOK), { ok: true, status: 204 }, name);
     }
     assert.deepEqual(got, Object.keys(ELSEWHERE).map(() => 'POST /base'));
+    // The ladder's own way to that sender, for a step and for "Send a test"
+    // (ladders/engine.js sendHook): a client's server sends; staging and
+    // the demo, whichever kind of demo, make no call at all.
+    const w = watchSockets();
+    try {
+      for (const name of Object.keys(ELSEWHERE)) {
+        await elsewhere(name);
+        process.env.LADDER_WEBHOOK_API_BASE = `http://127.0.0.1:${receiver.address().port}`;
+        const server = ELSEWHERE[name].BASE_ENV;
+        const before = { got: got.length, requests: w.seen.requests };
+        if (server === 'production') {
+          assert.deepEqual(await sendHook(HOOK), { ok: true, status: 204 }, name);
+          assert.equal(got.length, before.got + 1, name);
+        } else {
+          const res = await sendHook(HOOK);
+          assert.deepEqual(res, { ok: false, final: true, why: server }, name);
+          assert.deepEqual([got.length, w.seen.requests], [before.got, before.requests], `${name}: nothing was opened`);
+          assert.deepEqual(answerEntry(res), { result: 'failed', reason: 'refused', why: server, tries: 1 }, 'final: not tried again');
+          assert.equal(hookSaid(answerEntry(res)), server === 'demo' ? DEMO_NOT_SENT : 'Staging: not sent');
+        }
+        assert.deepEqual(egressRefused(), {}, `${name}: only the locked demo counts refusals`);
+      }
+      assert.equal(w.seen.lookups, 0);
+    } finally { w.stop(); }
   } finally { await new Promise((ok) => receiver.close(ok)); }
 });
 
