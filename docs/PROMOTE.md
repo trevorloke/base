@@ -13,7 +13,7 @@ Undoing a release is in [ROLLBACK.md](ROLLBACK.md).
 | Environment | Deploys from | Address | Who it is for |
 |---|---|---|---|
 | **Staging** (`base-win-staging`) | `main`, every push | `https://staging.base.win` | us: where a release soaks before Promote. `BASE_ENV=staging`, with the *Staging* badge |
-| **Demo** (`base-win-demo`) | `production` | `https://demo.base.win` | the public: the sample campaign the front page shows. `BASE_ENV=demo`, no badge |
+| **Demo** (`base-win-demo`) | `production` | `https://demo.base.win` | the public: the sample campaign the front page shows. `BASE_ENV=demo`, with *Demo · made-up data* on its screens, never the *Staging* badge |
 | **Production** (`base-win`, and one `base-win-<name>` per client) | `production` | `https://<client>.base.win` | each client's own campaign. `BASE_ENV=production` |
 | **Production**, base.win's own (`base-win-hq`) | `production` | `https://hq.base.win` | base.win's own CRM, run like a client's. `BASE_ENV=production` |
 | **Admin** (`base-platform`) | `production` | `https://ops.base.win` | base.win support: the control centre |

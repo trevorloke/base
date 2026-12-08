@@ -13,7 +13,7 @@ to it.
 | Environment | Render service | Deploys from | Database | Address | What it is |
 |---|---|---|---|---|---|
 | **Staging** | `base-win-staging` | `main` | `base-win-staging-db` | `https://staging.base.win` | internal: the sample campaign, where every push to `main` is tried first; it says *Staging* on every screen |
-| **Demo** | `base-win-demo` | `production` | `base-win-demo-db` | `https://demo.base.win` | the public demo: the sample campaign on the release clients run, which the front page shows; no badge on its screens |
+| **Demo** | `base-win-demo` | `production` | `base-win-demo-db` | `https://demo.base.win` | the public demo: the sample campaign on the release clients run, which the front page shows; *Demo · made-up data* on its screens, never the *Staging* badge |
 | **Production**, one service per client | Imagine Surrey: `base-win` | `production` | `base-win-db` | `https://imaginesurrey.base.win` | the campaign's own desk, field app and website |
 | | a new client: `base-win-<name>` | `production` | `base-win-<name>-db` | `https://<name>.base.win` | the same, for that client alone (section 6) |
 | | base.win's own CRM: `base-win-hq` | `production` | `base-win-hq-db` | `https://hq.base.win` | base.win's own deployment of its own product, set up like a client's: its people are base.win's subscribers and contacts, and the front page's email sign-up lands there |
@@ -411,7 +411,7 @@ the map's check says *Map area: Not set*.
 
 | Variable | Set it to | Needed for |
 |---|---|---|
-| `BASE_ENV` | `staging` on the staging service, `demo` on the demo's (`staging` there until the release that reads `demo` is promoted: `docs/PROMOTE.md`), `production` on production (set by `render.yaml`) | `/api/health`; the *Staging* badge, on staging only |
+| `BASE_ENV` | `staging` on the staging service, `demo` on the demo's (`docs/PROMOTE.md`, *The demo's name*), `production` on production (set by `render.yaml`) | `/api/health`; the *Staging* badge, on staging only; *Demo · made-up data* on the demo |
 | `BASE_FRAME_HOSTS`, `BASE_DEMO_EMAIL`, `BASE_SAMPLE`, `BASE_SAMPLE_RESET` | staging and the demo only, and ignored on production: the sites that may frame the app; the account every demo visitor is signed in as at `/api/auth/demo`; `vancouver` to make the sample campaign on an empty database, and again by itself when a release carries a newer sample; and a new word of your own invention to drop everything in that server's database and make the sample again (only when the log asks for it: section 0) | the demo on the base.win website (`server/lib/demo.js`, `server/lib/samplecampaign.js`). Anyone who opens the demo can do whatever the demo account can, so that server holds the sample campaign and nobody real |
 | `BASE_ORG_NAME`, `BASE_JURISDICTION`, `BASE_TZ`, `BASE_CITY`, `BASE_SLATES`, `BASE_CANDIDATES` | the campaign (README → *One deployment per client*) | the name the first sign-up sets up, the contribution rules, the campaign's day, addresses, the slates a gift can go to, the rating scale's first candidates |
 | `BASE_PUBLIC_URL` | the service's own address from section 0: `https://imaginesurrey.base.win` (staging: `https://staging.base.win`) | every link in an email: invites, unsubscribe, receipts, password links (Forgot password is off without it); calendar links and files |

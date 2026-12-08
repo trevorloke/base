@@ -218,7 +218,8 @@ test('the guides name four environments: staging, demo, production and admin', (
   assert.deepEqual(row('| **Admin**').slice(2, 6), ['`base-platform`', branchOf('base-platform'), '`base-platform-db`', '`https://ops.base.win`']);
   assert.match(row('| **Staging**')[6], /internal/);
   assert.match(row('| **Demo**')[6], /public demo/);
-  assert.match(row('| **Demo**')[6], /no badge/);
+  assert.match(row('| **Demo**')[6], /Demo · made-up data/);
+  assert.doesNotMatch(row('| **Demo**')[6], /no badge/);
   // The domains table (section 2) has the demo's address on the demo's service.
   const two = guide.slice(guide.indexOf('\n## 2 '), guide.indexOf('\n## 3 '));
   assert.match(two, /\| `demo\.base\.win` \| `base-win-demo` \|/);
