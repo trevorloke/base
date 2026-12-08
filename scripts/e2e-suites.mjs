@@ -116,7 +116,7 @@ export const SUITES = [
   self('e2e-site-render', 5150, [0], { tier: 'smoke', minutes: 15 }),
   self('e2e-ops', 5600, [0, 1, 2, 3, 4, 5, 6, 8, 9], { portEnv: 'PORT_FROM', tier: 'smoke', minutes: 20 }),
   self('e2e-staging-walk', 6601, [0], { tier: 'smoke' }),
-  self('e2e-demo-sandbox', 5710, range(4), { tier: 'smoke', minutes: 15 }),
+  self('e2e-demo-sandbox', 5710, range(5), { tier: 'smoke', minutes: 15 }),
   self('e2e-demo-web', 5730, [0], { tier: 'smoke', minutes: 15 }),
 
   // ── browser-full: nightly on main ──

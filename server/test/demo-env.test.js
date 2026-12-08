@@ -120,7 +120,7 @@ test('on demo the sign-in with no password works, as the sample’s manager, and
   await seedSample(app, quiet, N);
   const r = await app.request('/api/auth/demo');
   assert.equal(r.status, 302);
-  assert.equal(r.headers.get('location'), '/');
+  assert.equal(r.headers.get('location'), '/admin/people/connected', 'the demo opens on the desk’s who knows whom, as every private sample does');
   assert.equal(r.headers.get('x-frame-options'), null);
   assert.equal(r.headers.get('content-security-policy'), FRAMED);
   const cookie = r.headers.get('set-cookie').split(';')[0];

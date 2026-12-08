@@ -15,6 +15,11 @@
 //   tz                               its clock
 import { now } from '../../lib/clock.js';
 
+// Where every kind's sample opens for its manager (kind.start): the desk's
+// People → Most connected, who knows whom and who brought whom in
+// (web/src/pages/PeopleConnected.jsx). kinds/index.js says why this screen.
+export const START = '/admin/people/connected';
+
 // The place's clock's offset from UTC, in whole hours, at `at`.
 export const offsetHours = (tz, at = now()) => {
   const d = new Date(at);
@@ -58,6 +63,17 @@ export const flavouredDataset = (flavour, { areas, people }) => ({
   ...(flavour.scale ? { scale: flavour.scale } : {}),
   ...(flavour.petitions?.length ? { petitions: flavour.petitions } : {}),
   ...(flavour.fieldsOff?.length ? { fieldsOff: flavour.fieldsOff } : {}),
+  ...flavourExtras(flavour),
+});
+
+// What a kind may add beyond its people, shifts and events (each read by
+// lib/samplecampaign.js fillCampaign): its website's words, its major-gift
+// prospects, its call time, and whether its gifts get no receipt.
+export const flavourExtras = (flavour) => ({
+  ...(flavour.website ? { website: flavour.website } : {}),
+  ...(flavour.prospects ? { prospects: flavour.prospects } : {}),
+  ...(flavour.callTime ? { callTime: flavour.callTime } : {}),
+  ...(flavour.taxReceipts === false ? { taxReceipts: false } : {}),
 });
 
 // A kind's gifts are written in the hundredths of a dollar-sized currency;

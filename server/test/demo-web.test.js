@@ -51,20 +51,21 @@ test('the chooser’s and the bar’s words are in the language layer, and agree
 });
 
 // ── The chooser's lists ──
-test('the chooser: six kinds in order (the last two an early look), eleven cities in the owner’s order, only what is built is ready', () => {
+test('the chooser: the owner’s three kinds in order, eleven cities in the owner’s order, only what is built is ready', () => {
   const c = shapeChoices({ kinds: KINDS, places: PLACES });
-  assert.deepEqual(c.kinds.map((k) => k.label), ['Political campaign', 'Union', 'Non-profit or advocacy', 'Community organization', 'Charity doorstep', 'Business']);
-  assert.deepEqual(c.kinds.map((k) => k.preview), [false, false, false, false, true, true]);
+  assert.deepEqual(c.kinds.map((k) => k.label), ['Election campaign', 'Nonprofit or advocacy group', 'Fundraising campaign']);
+  assert.deepEqual(c.kinds.map((k) => k.preview), [false, false, false]);
   assert.deepEqual(c.places.map((p) => p.label), ['Vancouver', 'New York', 'London', 'Paris', 'Berlin', 'Tokyo', 'Mumbai', 'Cape Town', 'Brisbane', 'Auckland', 'Rio de Janeiro']);
-  // Four kinds built (server/demo/kinds/), in five cities (server/demo/places/).
-  assert.deepEqual(c.kinds.filter((k) => k.ready).map((k) => k.key), ['political', 'union', 'nonprofit', 'community']);
+  // Three kinds built and listed (server/demo/kinds/), in five cities (server/demo/places/).
+  assert.deepEqual(c.kinds.filter((k) => k.ready).map((k) => k.key), ['political', 'nonprofit', 'fundraising']);
   assert.deepEqual(c.places.filter((p) => p.ready).map((p) => p.key), ['vancouver', 'new-york', 'london', 'paris', 'berlin']);
   assert.deepEqual(readyLines(c), {
-    kinds: 'Ready now: Political campaign, Union, Non-profit or advocacy, Community organization. 2 more kinds are coming soon.',
+    kinds: 'Ready now: Election campaign, Nonprofit or advocacy group, Fundraising campaign.',
     places: 'Ready now: Vancouver, New York, London, Paris, Berlin. 6 more cities are coming soon.',
   });
   assert.equal(firstReady(c.kinds, 'charity'), 'political', 'a kind that is not ready is never picked');
-  assert.equal(firstReady(c.kinds, 'union'), 'union');
+  assert.equal(firstReady(c.kinds, 'union'), 'political', 'a kept pick of a kind off the chooser falls back to the first');
+  assert.equal(firstReady(c.kinds, 'fundraising'), 'fundraising');
   assert.equal(firstReady(c.places, 'vancouver'), 'vancouver');
   assert.equal(firstReady([{ key: 'x', ready: false }]), null);
   // A list the server sends badly is no list, never an error.

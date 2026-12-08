@@ -5,22 +5,26 @@
 // its gifts are supporters' donations, and its website carries the
 // petition. Everything in it is made up; the streets are the place's.
 //
+// Its gifts are donations to a group, not contributions to an election: no
+// receipt is issued for them (taxReceipts: false, lib/samplecampaign.js),
+// so nothing in it reads as an election's receipt or as a tax receipt.
+//
 // Hidden here (areasOff):
 //   signs  Lawn signs are an election's.
 // Everything else stays: an advocacy group canvasses, raises money, holds
 // events and runs its website.
-import { onClock, placeWords } from './shape.js';
+import { START, onClock, placeWords } from './shape.js';
 
 export default {
   key: 'nonprofit',
-  label: 'Non-profit or advocacy group',
+  label: 'Nonprofit or advocacy group',
   name: 'Sample Advocacy Group',
   manager: 'Sample Director',
-  start: '/admin/',
+  start: START,
   areasOff: ['signs'],
   opponents: false,
   tryThis: [
-    'Open Map, pick a turf, and see where the petition canvass has been.',
+    'You start on Most connected: who knows the most supporters. Open one to see who they know and who they brought in.',
     'Open People and look at one supporter: their visits, their gifts, their tags.',
     'Open Donations and see who has given and who still needs a thank-you.',
     'Press “See what volunteers see” to walk a turf as a canvasser.',
@@ -32,6 +36,7 @@ export default {
       // A profile field every new campaign starts with, that only a
       // political campaign asks.
       fieldsOff: ['Interested in being a candidate'],
+      taxReceipts: false,
       people: {
         tags: ['supporter', 'monthly donor', 'volunteer', 'newsletter', 'event host', 'petition signer'],
         ratings: ['1', '1', '2', '2', '2', '3', '3', '4'],

@@ -41,7 +41,7 @@ import { inSandbox, outOfScope, registerPackLoader } from '../lib/demoscope.js';
 import { newId, runAction } from '../lib/events.js';
 import { fillCampaign } from '../lib/samplecampaign.js';
 import { createWorkspace, recordCreated, SIGNUP_LOCK } from '../lib/setup.js';
-import { kindOf } from './kinds/index.js';
+import { kindOf, offeredKind } from './kinds/index.js';
 import { placeOf } from './places/index.js';
 import { demoSchema } from './schema.js';
 
@@ -317,7 +317,9 @@ const changing = new Map();
 // it is asked to wait.
 export const start = async (db, { kind: kindKey, place: placeKey, ip, held = null }, log = console.log) => {
   if (!demoOn()) return null;
-  const kind = kindOf(kindKey);
+  // Only a kind on the chooser (kinds/index.js): one taken off it is still
+  // built, and a sample of it already open still works, but none is started.
+  const kind = offeredKind(kindKey);
   const place = placeOf(placeKey);
   if (!kind || !place) return { refused: { status: 400, error: NOT_READY } };
   if (held) {

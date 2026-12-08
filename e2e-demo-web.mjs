@@ -2,15 +2,16 @@
 // whole journey of a visitor at 1440 px and at 390 px, on one demo server
 // where every visitor has a private sample of their own (BASE_ENV=demo with
 // DEMO_SANDBOXES=on), in memory. Made-up data only.
-//   1. /try, the chooser: six kinds in order (political campaign first and
-//      picked; charity doorstep and business marked "Early look"), the
-//      owner's eleven cities in order; what has no sample yet says "Coming
+//   1. /try, the chooser: the owner's three kinds in order (election
+//      campaign first and picked, nonprofit or advocacy group, fundraising
+//      campaign; nothing coming soon), the owner's eleven cities in order; what has no sample yet says "Coming
 //      soon" and cannot be picked, and a plain line says what is ready;
 //      the keyboard reaches every choice and the button; the made-up-data
 //      notice, "Book a call" (a new tab) and go@base.win; told to search
 //      engines as noindex; no version line; nothing wider than the screen.
 //      The sign-in page sends a visitor here.
-//   2. Open my sample: the manager's desk first. The demo bar: the kind and
+//   2. Open my sample: the manager's desk first, on who knows whom (People →
+//      Most connected), with names on it. The demo bar: the kind and
 //      the city, "Ends in 23 hours", Book a call, go@base.win, Try this; no
 //      Staging badge, no version line, one line on a desktop.
 //   3. Every desk nav item opens with no screen that failed and nothing
@@ -116,7 +117,9 @@ const settled = (page, ms = 10_000) => until(async () => page.evaluate(() => {
 }), ms);
 const failedScreen = (page) => page.evaluate(() => Boolean(document.querySelector('.screen-failed__text')) || /Something went wrong/i.test(document.body.innerText));
 
-const KINDS = ['Political campaign', 'Union', 'Non-profit or advocacy', 'Community organization', 'Charity doorstep', 'Business'];
+const KINDS = ['Election campaign', 'Nonprofit or advocacy group', 'Fundraising campaign'];
+// Where every sample opens: the desk's who knows whom (server/demo/kinds/shape.js START).
+const START = '/admin/people/connected';
 const CITIES = ['Vancouver', 'New York', 'London', 'Paris', 'Berlin', 'Tokyo', 'Mumbai', 'Cape Town', 'Brisbane', 'Auckland', 'Rio de Janeiro'];
 const pooledNow = async () => (await fetch(`${server.at}/api/demo/stats`, { headers: { authorization: `Bearer ${DEMO.DEMO_STATS_KEY}` } }).then((r) => r.json()).catch(() => ({}))).pooled;
 
@@ -130,10 +133,10 @@ const chooser = async (page, tag) => {
     name: e.querySelector('.demo-choice__name')?.textContent, early: Boolean(e.querySelector('.demo-tag--early')), soon: Boolean(e.querySelector('.demo-tag--soon')),
     disabled: e.querySelector('input').disabled, checked: e.querySelector('input').checked,
   })));
-  check(`${tag}: six kinds of organization on step one, in order`, JSON.stringify(kinds.map((k) => k.name)) === JSON.stringify(KINDS), JSON.stringify(kinds.map((k) => k.name)));
-  check(`${tag}: charity doorstep and business, and only they, are an early look`, JSON.stringify(kinds.map((k) => k.early)) === JSON.stringify([false, false, false, false, true, true]));
-  check(`${tag}: political campaign is picked first; union, non-profit and community can be picked; the two not built yet say “Coming soon” and cannot be`, kinds[0].checked
-    && kinds.slice(0, 4).every((k) => !k.disabled && !k.soon) && kinds.slice(4).every((k) => k.soon && k.disabled), JSON.stringify(kinds));
+  check(`${tag}: the owner’s three kinds of organization on step one, in order`, JSON.stringify(kinds.map((k) => k.name)) === JSON.stringify(KINDS), JSON.stringify(kinds.map((k) => k.name)));
+  check(`${tag}: none is an early look`, kinds.every((k) => !k.early));
+  check(`${tag}: election campaign is picked first; all three can be picked, none says “Coming soon”`, kinds[0].checked
+    && kinds.every((k) => !k.disabled && !k.soon), JSON.stringify(kinds));
   const cities = await page.locator('.demo-choices--places .demo-choice').evaluateAll((els) => els.map((e) => ({
     name: e.querySelector('.demo-choice__name')?.textContent, soon: Boolean(e.querySelector('.demo-tag--soon')), disabled: e.querySelector('input').disabled, checked: e.querySelector('input').checked,
   })));
@@ -141,7 +144,7 @@ const chooser = async (page, tag) => {
   check(`${tag}: Vancouver is picked; it, New York, London, Paris and Berlin are ready; the other six say “Coming soon” and cannot be picked`, cities[0].checked
     && cities.slice(0, 5).every((c) => !c.disabled && !c.soon) && cities.slice(5).every((c) => c.soon && c.disabled), JSON.stringify(cities));
   const said = await bodyText(page);
-  check(`${tag}: it says plainly what is ready`, said.includes('Ready now: Political campaign, Union, Non-profit or advocacy, Community organization. 2 more kinds are coming soon.') && said.includes('Ready now: Vancouver, New York, London, Paris, Berlin. 6 more cities are coming soon.'));
+  check(`${tag}: it says plainly what is ready`, said.includes('Ready now: Election campaign, Nonprofit or advocacy group, Fundraising campaign.') && !/more kinds? (is|are) coming soon/.test(said) && said.includes('Ready now: Vancouver, New York, London, Paris, Berlin. 6 more cities are coming soon.'));
   check(`${tag}: the made-up-data notice is there`, await page.getByText('Everything here is made up, and only you can see your changes.', { exact: false }).isVisible());
   const book = page.locator('.demo-talk a.demo-talk__book');
   check(`${tag}: Book a call opens the booking page in a new tab`, (await book.getAttribute('href')) === BOOK && (await book.getAttribute('target')) === '_blank' && /noopener/.test(await book.getAttribute('rel') || ''));
@@ -173,11 +176,11 @@ const keyboard = async (page, tag) => {
   }
   const want = ['radio:kind:political', 'radio:place:vancouver', 'button:Open my sample', 'a:Book a call (opens in a new tab)', 'a:go@base.win'];
   check(`${tag}: the keyboard reaches the kind, the city, the button, Book a call and the address, in order`, want.every((w, i) => seen.indexOf(w) >= 0 && (i === 0 || seen.indexOf(w) > seen.indexOf(want[i - 1]))), seen.join(' | '));
-  // From the last kind that is built, down skips the two coming soon and comes round to the first.
-  await page.locator('input[name=kind][value=community]').check();
-  await page.locator('input[name=kind][value=community]').focus();
+  // From the last kind, down comes round to the first.
+  await page.locator('input[name=kind][value=fundraising]').check();
+  await page.locator('input[name=kind][value=fundraising]').focus();
   await page.keyboard.press('ArrowDown');
-  check(`${tag}: the arrow keys skip what is coming soon`, await page.evaluate(() => document.activeElement?.value === 'political' && document.querySelector('input[name=kind]:checked')?.value === 'political'));
+  check(`${tag}: the arrow keys go round the kinds`, await page.evaluate(() => document.activeElement?.value === 'political' && document.querySelector('input[name=kind]:checked')?.value === 'political'));
 };
 
 // Open my sample, from the chooser, as a visitor presses it.
@@ -186,13 +189,24 @@ const openMine = async (page, tag) => {
   await page.getByRole('button', { name: 'Open my sample' }).click();
   await page.waitForURL((u) => new URL(u).pathname.startsWith('/admin'), { timeout: 60_000 });
   await page.locator('.demo-bar').waitFor({ timeout: 30_000 });
-  check(`${tag}: Open my sample: the manager’s desk first`, pathOf(page) === '/admin/', `${pathOf(page)} in ${Date.now() - t0} ms`);
+  check(`${tag}: Open my sample: the manager’s desk first, on who knows whom`, pathOf(page) === START, `${pathOf(page)} in ${Date.now() - t0} ms`);
+  await page.getByRole('heading', { name: 'Most connected' }).waitFor({ timeout: 15_000 }).catch(() => {});
+  const rows = await until(async () => (await page.locator('.rel-page .ops-row__name').count()) >= 5, 15_000);
+  check(`${tag}: Most connected lists the sample’s connectors, each knowing someone`, rows && /knows \d+/.test(await page.locator('.rel-page .ops-row__sub').first().innerText().catch(() => '')),
+    await page.locator('.rel-page').innerText().catch(() => '').then((t) => t.slice(0, 200)));
+  check(`${tag}: it never says “network map”`, !/network map/i.test(await bodyText(page)));
+};
+// The desk's Today (the dashboard), where the map card is.
+const toToday = async (page) => {
+  await page.goto(`${server.at}/admin/`);
+  await page.locator('.demo-bar').waitFor({ timeout: 30_000 });
+  await settled(page);
 };
 
 const barChecks = async (page, tag, wide) => {
   const bar = page.locator('.demo-bar');
   const text = await bar.innerText();
-  check(`${tag}: the bar names the kind and the city, made up`, text.includes('Sample · Political campaign · Vancouver (made up)'), text);
+  check(`${tag}: the bar names the kind and the city, made up`, text.includes('Sample · Election campaign · Vancouver (made up)'), text);
   check(`${tag}: the bar says the time left`, /Ends in (23|24) hours/.test(text), text);
   const book = bar.locator('a.demo-bar__book');
   check(`${tag}: the bar’s Book a call opens the booking page in a new tab`, (await book.getAttribute('href')) === BOOK && (await book.getAttribute('target')) === '_blank' && (await book.getAttribute('aria-label')) === 'Book a call (opens in a new tab)');
@@ -254,6 +268,8 @@ try {
   await openMine(wide, '1440');
   await settled(wide);
   await barChecks(wide, '1440, the desk', true);
+  await shot(wide, '2-connected-1440');
+  await toToday(wide);
   await todayCard(wide, '1440');
   await shot(wide, '2-desk-1440');
   await pressBook(wide, '1440');
@@ -320,13 +336,13 @@ try {
   await wide.getByRole('button', { name: 'Back to the manager’s view' }).click();
   await wide.waitForURL((u) => new URL(u).pathname.startsWith('/admin'), { timeout: 30_000 });
   await wide.locator('.demo-bar').waitFor();
-  check('1440: back to the manager’s desk', pathOf(wide) === '/admin/' && (await wide.locator('.demo-bar').innerText()).includes('See what volunteers see'));
+  check('1440: back to the manager’s desk, on who knows whom', pathOf(wide) === START && (await wide.locator('.demo-bar').innerText()).includes('See what volunteers see'));
 
   // 7. Change.
   await wide.locator('.demo-bar').getByRole('link', { name: 'Change' }).click();
   await wide.locator('.demo-start h1').waitFor();
   const held = await until(() => wide.getByText('You have a sample open. Opening a new one deletes it.').isVisible(), 10_000);
-  check('1440: Change: the chooser says a sample is open, and offers to go back to it', held && (await wide.getByRole('link', { name: 'Back to my sample' }).getAttribute('href')) === '/admin/');
+  check('1440: Change: the chooser says a sample is open, and offers to go back to it', held && (await wide.getByRole('link', { name: 'Back to my sample' }).getAttribute('href')) === START);
   // With a sample open, Open my sample asks first, in one line.
   await wide.getByRole('button', { name: 'Open my sample' }).click();
   const ask = wide.locator('.demo-confirm');
@@ -342,7 +358,7 @@ try {
   await wide.getByRole('button', { name: 'Open a new one' }).click();
   await wide.waitForURL((u) => new URL(u).pathname.startsWith('/admin'), { timeout: 60_000 }).catch(() => {});
   await wide.locator('.demo-bar').waitFor({ timeout: 30_000 }).catch(() => {});
-  check('1440: Open a new one: a new sample, the manager’s desk', pathOf(wide) === '/admin/' && await wide.locator('.demo-bar').isVisible(), wide.url());
+  check('1440: Open a new one: a new sample, the manager’s desk', pathOf(wide) === START && await wide.locator('.demo-bar').isVisible(), wide.url());
 
   // 8. The sample ended: the server answers 410 to the app's next call.
   await wide.route('**/api/**', async (r) => {
@@ -365,7 +381,7 @@ try {
   await again.click();
   await wide.waitForURL((u) => new URL(u).pathname.startsWith('/admin'), { timeout: 60_000 }).catch(() => {});
   await wide.locator('.demo-bar').waitFor({ timeout: 30_000 }).catch(() => {});
-  check('1440: Start a new one: a new sample, the manager’s desk', pathOf(wide) === '/admin/' && await wide.locator('.demo-bar').isVisible(), wide.url());
+  check('1440: Start a new one: a new sample, the manager’s desk', pathOf(wide) === START && await wide.locator('.demo-bar').isVisible(), wide.url());
   await wctx.close();
 
   // Less motion, asked: the invitation does not slide.
@@ -400,6 +416,8 @@ try {
   await openMine(phone, '390');
   await settled(phone);
   await barChecks(phone, '390, the desk', false);
+  await shot(phone, '2-connected-390');
+  await toToday(phone);
   await todayCard(phone, '390');
   await shot(phone, '2-desk-390');
   // Every desk place from the tab bar and More.
@@ -449,7 +467,7 @@ try {
   await shot(phone, '6-volunteer-390');
   await phone.getByRole('button', { name: 'Back to the manager’s view' }).click();
   await phone.waitForURL((u) => new URL(u).pathname.startsWith('/admin'), { timeout: 30_000 });
-  check('390: back to the manager’s desk', pathOf(phone) === '/admin/');
+  check('390: back to the manager’s desk, on who knows whom', pathOf(phone) === START);
   await pctx.close();
 
   check('no address outside this machine was asked for in the whole walk', outside.length === 0, outside.slice(0, 5).join(' | '));
