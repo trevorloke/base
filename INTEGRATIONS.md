@@ -902,7 +902,7 @@ answers, whatever is set.
 
 - **Off by default.** It answers only with all three set on that service:
   `FRONT_CHAT=on`, `GEMINI_API_KEY` and `GEMINI_MODEL`. With any one missing
-  every address under `/api/front-chat` says "not found" and the page shows
+  `GET /api/front-chat` says `{"on":false}`, every other address under it says "not found", and the page shows
   no button. With the switch on, `/api/health` says `frontChat: "on"` or
   `"off: key"`, `"off: model"`, `"off: environment"` or `"off: locked"`, and
   the server's start-up log says the same.

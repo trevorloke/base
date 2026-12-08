@@ -134,7 +134,7 @@ test('the rules: only the document; say so and offer a call or the email; no com
 
 // ── The switch ──
 
-test('off unless FRONT_CHAT=on, a key and a model: every address here is not found, and the SDK is never asked', async () => {
+test('off unless FRONT_CHAT=on, a key and a model: GET says { on: false } (200), every other ask is not found, and the SDK is never asked', async () => {
   standIn([chunk({ text: 'x', finish: 'STOP' })]);
   const cases = [
     [{ FRONT_CHAT: undefined }, 'switch'], [{ FRONT_CHAT: 'yes' }, 'switch'], [{ GEMINI_API_KEY: ' ' }, 'key'],
@@ -145,10 +145,14 @@ test('off unless FRONT_CHAT=on, a key and a model: every address here is not fou
     for (const [k, v] of Object.entries(set)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     assert.deepEqual(limits.chatState(), { on: false, why }, JSON.stringify(set));
     const off = await chat.request('/api/front-chat', { headers: { origin: SITE } });
-    assert.equal(off.status, 404);
-    assert.equal(off.headers.get('access-control-allow-origin'), SITE, 'the website is told plainly: not found');
+    assert.equal(off.status, 200, 'no 404 in a visitor’s console');
+    assert.deepEqual(await off.json(), { on: false });
+    assert.equal(off.headers.get('cache-control'), 'no-store');
+    assert.equal(off.headers.get('access-control-allow-origin'), SITE, 'the website is told plainly: off');
     assert.equal((await chat.request('/api/front-chat', { headers: { origin: 'https://elsewhere.example' } })).headers.get('access-control-allow-origin'), null);
-    assert.equal((await ask('Hello?')).status, 404);
+    assert.equal((await ask('Hello?')).status, 404, 'a question while off: not found');
+    const pre = await chat.request('/api/front-chat', { method: 'OPTIONS', headers: { origin: SITE, 'access-control-request-method': 'POST' } });
+    assert.equal(pre.status, 404, 'the browser’s check before a POST: not found');
     Object.assign(process.env, { FRONT_CHAT: 'on', GEMINI_API_KEY: 'test-key-not-real', GEMINI_MODEL: 'test-model' });
     for (const k of ['BASE_ENV', 'RENDER', 'NODE_ENV']) delete process.env[k];
   }
@@ -163,7 +167,10 @@ test('off unless FRONT_CHAT=on, a key and a model: every address here is not fou
 test('the real server: mounted at /api/front-chat, and /api/health says why it is off only where its switch is on', async () => {
   await freshDb();
   delete process.env.GEMINI_MODEL;
-  assert.equal((await app.request('/api/front-chat', { headers: { origin: SITE } })).status, 404);
+  const off = await app.request('/api/front-chat', { headers: { origin: SITE } });
+  assert.equal(off.status, 200);
+  assert.deepEqual(await off.json(), { on: false });
+  assert.equal((await app.request('/api/front-chat/x', { headers: { origin: SITE } })).status, 404);
   assert.equal((await app.request('/api/health')).headers.get('content-type')?.includes('json'), true);
   assert.equal((await (await app.request('/api/health')).json()).frontChat, 'off: model');
   process.env.GEMINI_MODEL = 'test-model';
