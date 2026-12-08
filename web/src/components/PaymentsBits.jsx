@@ -19,6 +19,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiGet, action, fmtMoney } from '../api.js';
 import { hasFeature } from '../brand.js';
 import './payments.css';
+import { t as demoT } from '../demo.js';
 
 export const usePayments = (enabled) => useQuery({
   queryKey: ['payments'],
@@ -150,12 +151,13 @@ export function OnlinePayments({ data }) {
   const what = hasFeature(useOutletContext()?.me, 'membership') ? 'Gifts and membership dues' : 'Gifts';
   if (!data) return null;
   const { stripe, recent } = data;
-  const state = !stripe?.ready ? 'not set up' : stripe.mode === 'test' ? 'test mode' : 'live';
+  const state = stripe?.demo ? demoT('demo.giving.state') : !stripe?.ready ? 'not set up' : stripe.mode === 'test' ? 'test mode' : 'live';
   const shown = all ? recent : recent.slice(0, LATEST);
   return (
     <section className="pay-section" aria-labelledby="pay-online-h">
       <h2 className="eyebrow ops-label pay-h" id="pay-online-h">Online giving · {state}</h2>
-      {!stripe?.ready && (
+      {stripe?.demo && <p className="ops-meta pay-note">{demoT('demo.giving.note')}</p>}
+      {!stripe?.ready && !stripe?.demo && (
         <p className="ops-meta pay-note">{what} by card on the website start once a manager sets up Stripe under Settings → Services.</p>
       )}
       {stripe?.ready && stripe.mode === 'test' && (

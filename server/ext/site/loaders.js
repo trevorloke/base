@@ -30,6 +30,7 @@ import { VOLUNTEER_ROLES } from '@base-win/shared/canvass';
 import { SHIFT_KIND_CODES, SITE_KINDS, pinPoint } from '@base-win/shared/shiftkinds';
 import { capFor } from '../../lib/cap.js';
 import { paymentsReady } from './payments.js';
+import { envName } from '../../lib/envname.js';
 import { city, province } from '../../lib/org.js';
 import { now as clockNow } from '../../lib/clock.js';
 import { guideFor, publicGuide } from '../voteguide/read.js';
@@ -145,7 +146,8 @@ export const loadData = async (q, ws, { posts = 24, now, draft = false, siteId =
       goal: c.goal == null ? null : Number(c.goal), count: signatures[c.id] || 0, status: c.status,
     }])),
     ...(membership ? { membership: true } : {}),
-    payments: { ready, ...limits, ...(membership ? { membership_suggested: preset().membership.suggested } : {}) },
+    // demo: the public demo, where online giving is never connected (the form says so).
+    payments: { ready, ...limits, ...(membership ? { membership_suggested: preset().membership.suggested } : {}), ...(envName() === 'demo' ? { demo: true } : {}) },
     roles: VOLUNTEER_ROLES.map((r) => r.label),
     guide: await loadGuide(q, ws, { now, draft, siteId }),
   };

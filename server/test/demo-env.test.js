@@ -340,3 +340,38 @@ test('on demo Settings → Services names no setting, hosting or database, and s
   assert.match(today, /const connectEmail = emailOff && !demoServer\(me\);/);
   assert.match(today, /\{demoOff && <li className="today-need">.*demoT\('demo\.services\.offShort'\)/);
 });
+
+// Online giving on the demo: not connected, said plainly, and no checkout,
+// whatever keys are set.
+test('on demo the sample website’s Donate page and the desk say online giving is not connected here, and nothing can be paid', async () => {
+  await seedSample(app, quiet, N);
+  process.env.STRIPE_SECRET_KEY = 'sk_test_made_up_for_the_test';
+  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_made_up_for_the_test';
+  try {
+    const donate = await (await app.request('/site/donate')).text();
+    assert.match(donate, /This is the base\.win demo: online giving is not connected here\./);
+    assert.match(donate, /Nothing can be paid on this sample website\./);
+    assert.ok(!donate.includes('api/forms/donate'), 'no form that pays');
+    const tried = await app.request('/site/api/forms/donate', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://localhost' }, body: JSON.stringify({ amount_cents: 2500, name: 'Made Up', email: 'made-up@example.org' }) });
+    assert.notEqual(tried.status, 200);
+    assert.ok(!/checkout\.stripe\.com/.test(await tried.text()), 'no checkout');
+    const door = await app.request('/api/auth/demo');
+    const cookie = door.headers.get('set-cookie').split(';')[0];
+    const pay = await (await app.request('/api/payments', { headers: { cookie } })).json();
+    assert.equal(pay.stripe.ready, false);
+    assert.equal(pay.stripe.demo, true);
+    const site = await (await app.request('/api/site', { headers: { cookie } })).json();
+    assert.equal(site.payments.ready, false);
+    assert.equal(site.payments.demo, true);
+    const { default: words } = await import('../../shared/i18n/en/demo.js');
+    assert.match(words['demo.giving.note'], /^This is the demo: online giving is not connected here\./);
+    // Staging with the same keys: as before, ready, and nothing about the demo.
+    process.env.BASE_ENV = 'staging';
+    const staging = await (await app.request('/api/payments', { headers: { cookie } })).json();
+    assert.equal(staging.stripe.ready, true);
+    assert.equal(staging.stripe.demo, undefined);
+  } finally {
+    delete process.env.STRIPE_SECRET_KEY;
+    delete process.env.STRIPE_WEBHOOK_SECRET;
+  }
+});

@@ -66,6 +66,11 @@ export default {
   'demo.services.off': 'Connections are off in the demo: nothing is sent from here, and no outside service is connected.',
   'demo.services.offShort': 'Email and texting are off in the demo',
 
+  // ── Online giving, on the demo (Donations, Website) ──
+  'demo.giving.state': 'off in the demo',
+  'demo.giving.tile': 'Off in the demo',
+  'demo.giving.note': 'This is the demo: online giving is not connected here. The sample website’s Donate form says so, and takes no payment.',
+
   // ── The bar at the top of a sample ──
   'demo.bar.name': 'Demo',
   'demo.bar.label': 'Sample · {kind} · {place} (made up)',
