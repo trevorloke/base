@@ -15,6 +15,9 @@
 //     anywhere else fails, and so does an allowance the page no longer uses.
 //   · Nor is one named where a search result or a screen reader gets its
 //     words: descriptions, labels, alt text, the structured data.
+//   · Nor in the words a page's own scripts can put on the screen (their
+//     quoted strings, less addresses and host names), the shared script, the
+//     sitemap, robots.txt or the app manifest.
 //   · The chat follows the same rule: its rules say never to name one and
 //     where the names are shown, and neither the rules nor the grounding
 //     (server/lib/frontchat/grounding.md) names one. A web address is where a
@@ -97,6 +100,19 @@ const unseen = (html) => [
   ...[...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => strings(JSON.parse(m[1]))),
 ].join('\n');
 
+// The words a page's own scripts can put on the screen: their quoted strings,
+// without the comments and without addresses and host names (the booking
+// link's host, the script addresses).
+const HOST = /\b[\w-]+(?:\.[\w-]+)+\b/g;
+const scripted = (js) => [...js.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1')
+  .matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)]
+  .map((m) => (m[1] ?? m[2] ?? m[3]).replace(HOST, ' ')).join('\n');
+const scriptsOf = (html) => [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*ld\+json)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
+const OTHER = readdirSync(FRONT, { recursive: true, withFileTypes: true })
+  .filter((f) => f.isFile() && /\.(?:js|mjs|xml|txt|webmanifest|json)$/.test(f.name))
+  .map((f) => relative(FRONT, join(f.parentPath ?? f.path, f.name)).replace(/\\/g, '/'))
+  .sort();
+
 test('the names are found where they are said, and everyday words and web addresses are let by', () => {
   for (const [text, names] of [
     // The lines that were on the website.
@@ -111,6 +127,7 @@ test('the names are found where they are said, and everyday words and web addres
     ['Pay with Apple Pay; share on Facebook, Instagram or WhatsApp; connect Zapier', ['Apple', 'Facebook', 'Instagram', 'WhatsApp', 'Zapier']],
     ['Your Google  Workspace mailbox, and Google Analytics', ['Google', 'Workspace']],
     ['Answered by Gemini', ['Gemini']],
+    ['Sheets export too. Workspace sign-in. Maps by CARTO on Postgres; forms from Typeform', ['Sheets', 'Workspace', 'CARTO', 'Postgres', 'Typeform']],
     // Everyday words, and the words the website uses now.
     ['Drive turnout. Make the next ask. Make everyone an organizer', []],
     ['pages render fast; resend the link; an apple a day; a meta description; some slack in the plan', []],
@@ -153,6 +170,24 @@ test('nor where a search result, a shared link or a screen reader gets its words
   // The reading finds them: a description, a label and a structured answer.
   assert.deepEqual(partnersIn(unseen('<meta name="description" content="Works with Gmail"><img alt="Stripe checkout" src="/x.png">'
     + '<script type="application/ld+json">{"@type":"Answer","text":"Yes, with Mailchimp","url":"https://calendar.app.google/x"}</script>')), ['Gmail', 'Stripe', 'Mailchimp']);
+});
+
+test('nor in the words a page’s scripts put on the screen, nor in the site’s other files: the shared script, the sitemap, robots.txt, the app manifest', () => {
+  // Every page, the Privacy Policy too: its scripts say nothing by name.
+  for (const file of PAGES) {
+    const names = partnersIn(scripted(scriptsOf(read(file))));
+    assert.deepEqual(names, [], `${file}: a script’s words name ${names.join(', ')}`);
+  }
+  assert.ok(['assets/consent.js', 'robots.txt', 'site.webmanifest', 'sitemap.xml'].every((f) => OTHER.includes(f)), OTHER.join(' '));
+  for (const file of OTHER) {
+    const words = /\.m?js$/.test(file) ? scripted(read(file)) : read(file).replace(/<[^>]*>/g, '\n');
+    assert.deepEqual(partnersIn(words), [], `${file} names a partner`);
+  }
+  // The reading finds a message a script would show, and lets by a comment, a host name and a script address.
+  const js = "// Google Analytics' ids\nconst OURS = ['base.win', 'calendar.app.google']; /* Stripe */ s.src = `https://www.googletagmanager.com/gtag/js?id=${GA}`;\nnote.textContent = 'Ready';";
+  assert.deepEqual(partnersIn(scripted(js)), []);
+  assert.deepEqual(partnersIn(scripted(js.replace('Ready', 'Paid through Stripe'))), ['Stripe']);
+  assert.deepEqual(partnersIn(scripted(scriptsOf('<script src="/x.js"></script><script>say("Answered by Gemini")</script>'))), ['Gemini']);
 });
 
 test('each allowance is in use and covers only its own element or sentence: a name beside it fails', () => {

@@ -14,15 +14,19 @@ const ANY = [
   'Google', 'Gmail', 'Gemini', 'YouTube', 'Outlook', 'Microsoft', 'Hotmail', 'iCloud', 'Stripe', 'PayPal', 'Mailchimp',
   'CallHub', 'Zapier', 'Twilio', 'SendGrid', 'Cloudflare', 'Facebook', 'Instagram', 'WhatsApp', 'TikTok', 'LinkedIn',
   'Twitter', 'OpenStreetMap', 'Nominatim', 'GitHub', 'NationBuilder', 'Action Network', 'Ecanvasser', 'Bluesky',
+  'CARTO', 'GiverLever', 'Postgres', 'PostgreSQL', 'Postmark', 'Mailgun', 'Telnyx', 'Vonage', 'AWS', 'Heroku', 'Vercel',
+  'Netlify', 'OpenAI', 'Anthropic', 'reCAPTCHA', 'Mapbox', 'Calendly', 'Typeform', 'Jotform', 'Squarespace', 'WordPress',
+  'Webflow', 'Airtable', 'Dropbox', 'OneDrive', 'Office 365', 'ActBlue', 'WinRed', 'Eventbrite',
 ];
 // Also an everyday word in small letters ("an apple", "render", "resend"):
-// the name only with its capital.
-const CAPITAL = ['Apple', 'Meta', 'Render', 'Resend', 'Slack', 'Yahoo', 'Turnstile'];
+// the name only with its capital. Sheets and Workspace are here too: with a
+// capital they are the products, wherever in a sentence they stand.
+const CAPITAL = ['Apple', 'Meta', 'Render', 'Resend', 'Slack', 'Yahoo', 'Turnstile', 'Amazon', 'Stadia', 'Wix', 'Sheets', 'Workspace'];
 // Also an everyday word that can open a sentence with a capital ("Drive
 // turnout", "Make the next ask"): the name only with its capital inside a
 // sentence (after a small letter or a comma), or standing alone (a label in a
 // drawing, a cell in a table).
-const INSIDE = ['Drive', 'Sheets', 'Workspace', 'Zoom', 'Square', 'Make', 'Excel'];
+const INSIDE = ['Drive', 'Zoom', 'Square', 'Make', 'Excel'];
 
 const alt = (words) => words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')).join('|');
 const TESTS = [
