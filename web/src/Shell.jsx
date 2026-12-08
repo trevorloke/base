@@ -51,7 +51,7 @@ import BrandMark, { HAS_LOGO } from './components/BrandMark.jsx';
 import { BRAND } from './brand.js';
 import Fineprint from './components/Fineprint.jsx';
 import DemoBar from './components/DemoBar.jsx';
-import { demoOf, demoServer, markDemoPage, withoutAreasOff } from './demo.js';
+import { demoOf, demoServer, markDemoPage, withoutAreasOff, t as demoT } from './demo.js';
 import { eventsOn, t as eventsT } from './events-words.js';
 import { insightsOn, t as insightsT } from './insights-words.js';
 
@@ -565,7 +565,9 @@ function SignedInShell({ who, mode }) {
               <span className="brand-org">{me.workspace.name}</span>
               <span className="brand-sub">
                 <span className="brand-name">base.win</span>
+                {/* Staging wears its badge; the demo says it is the demo, never "Staging" (demo.js demoServer). */}
                 {me.org?.env === 'staging' && <span className="env-badge">Staging</span>}
+                {me.org?.env !== 'staging' && demoServer(who) && <span className="env-badge env-badge--demo">{demoT('demo.label')}</span>}
               </span>
             </span>
           </NavLink>

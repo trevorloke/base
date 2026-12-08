@@ -20,7 +20,7 @@ import { seedSample, startSampleShifts } from './lib/samplecampaign.js';
 import authRoutes from './routes/auth.js';
 import demoRoutes from './routes/demo.js';
 import { bigDoors } from './demo/off.js';
-import { demoPrivate } from './demo/private.js';
+import { demoPrivate, demoSiteLabel } from './demo/private.js';
 import { demoSchema } from './demo/schema.js';
 import { startSweep } from './demo/sweep.js';
 import { count as countDemo } from './demo/sandbox.js';
@@ -125,6 +125,8 @@ app.use('*', demoGate);
 // A sample's public pages are its visitor's alone (demo/private.js): the same
 // rule, and the same pass-through on every other server.
 app.use('*', demoPrivate);
+// The shared demo's sample website says it is the demo on every page (demo/private.js).
+app.use('*', demoSiteLabel);
 // commit: which build is live (Render sets RENDER_GIT_COMMIT), so anyone can
 // check a deploy landed — open /api/health and compare with GitHub. sha is
 // the full commit and startedAt when this process started: the release gate

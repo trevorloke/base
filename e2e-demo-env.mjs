@@ -3,9 +3,10 @@
 // block sets the demo, in memory, with only the environment's name changed:
 //   1. demo (PORT): the server makes the sample by itself; a visitor who
 //      opens the app is signed in as the demo account with no password;
-//      /api/health and the app say "demo"; no Staging badge in the header
-//      or on the sign-in page, at 1440 px and at 390 px, and nothing wider
-//      than the screen.
+//      /api/health and the app say "demo"; the header and the sign-in page
+//      say "Demo · made-up data" and never Staging, at 1440 px and at
+//      390 px, and nothing wider than the screen; the sample's website
+//      says the same at its top.
 //   2. staging (PORT + 1): the same sample and the same door, and the
 //      Staging badge is there in both places — so step 1 looked in the
 //      right places. The header, and the block the campaign's name sits
@@ -23,6 +24,7 @@ import { serviceBlock } from './server/test/sample-prints.js';
 import { bothNames } from './shared/old-names.js';
 
 const PORT = Number(process.env.PORT) || 5695;
+const LABEL = 'Demo · made-up data';
 const SHOTS = process.env.SHOTS || '/tmp/base-win-demo-env';
 mkdirSync(SHOTS, { recursive: true });
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
@@ -137,21 +139,26 @@ try {
   check('demo: the app is told env "demo"', who.json?.org?.env === 'demo', who.json?.org?.env);
   check('demo: no password is asked', await wide.locator('input[type=password]').count() === 0);
   const dw = await header(wide);
-  check('demo: the header names the sample campaign and base.win, with no badge', dw.org === BLOCK.BASE_ORG_NAME && dw.sub === 'base.win' && dw.badges.length === 0, JSON.stringify(dw));
+  check('demo: the header names the sample campaign and base.win, and says Demo · made-up data', dw.org === BLOCK.BASE_ORG_NAME && dw.sub === `base.win${LABEL}` && dw.badges.length === 1 && dw.badges[0] === LABEL, JSON.stringify(dw));
   check('demo: the word Staging is nowhere on the screen', !dw.saysStaging);
   check('demo: nothing wider than the screen at 1440 px', await noSideways(wide));
   await shot(wide, '1-demo-1440');
 
   const { page: phone } = await visit(demo, PHONE, 'demo visitor (phone)');
   const dp = await header(phone);
-  check('demo at 390 px: no badge, and nothing wider than the screen', dp.badges.length === 0 && !dp.saysStaging && await noSideways(phone), JSON.stringify(dp));
+  check('demo at 390 px: Demo · made-up data, never Staging, and nothing wider than the screen', dp.badges.length === 1 && dp.badges[0] === LABEL && !dp.saysStaging && await noSideways(phone), JSON.stringify(dp));
   await shot(phone, '1-demo-390');
 
   const dl = await signIn(demo, WIDE, 'demo sign-in');
-  check('demo: the sign-in page names the campaign with no badge', dl.head.org === BLOCK.BASE_ORG_NAME && dl.head.badges.length === 0 && !dl.head.saysStaging, JSON.stringify(dl.head));
+  check('demo: the sign-in page names the campaign and says Demo · made-up data', dl.head.org === BLOCK.BASE_ORG_NAME && dl.head.badges.length === 1 && dl.head.badges[0] === LABEL && !dl.head.saysStaging, JSON.stringify(dl.head));
   await shot(dl.page, '1-demo-sign-in');
   const dlp = await signIn(demo, PHONE, 'demo sign-in (phone)');
-  check('demo sign-in at 390 px: no badge, and nothing wider than the screen', dlp.head.badges.length === 0 && await noSideways(dlp.page), JSON.stringify(dlp.head));
+  check('demo sign-in at 390 px: Demo · made-up data, and nothing wider than the screen', dlp.head.badges.length === 1 && dlp.head.badges[0] === LABEL && await noSideways(dlp.page), JSON.stringify(dlp.head));
+  const site = await open(PHONE, 'demo site (phone)');
+  await site.page.goto(`${demo.at}/site/`);
+  const ribbon = await site.page.locator('body > div[role=note]').first().textContent({ timeout: 30_000 }).catch(() => '');
+  check('demo: the sample website says Demo · made-up data at its top, at 390 px', ribbon.startsWith(LABEL) && await noSideways(site.page), ribbon);
+  await shot(site.page, '1-demo-site-390');
 
   // ── 2. staging: the badge is where step 1 looked ──
   const staging = await start('staging', PORT + 1);

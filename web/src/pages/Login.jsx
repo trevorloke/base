@@ -152,7 +152,7 @@ export default function Login({ mode = 'field' }) {
   };
 
   // Whose sign-in this is (the campaign's name once it is set up).
-  const whose = { org: setup.data?.organization || null, staging: setup.data?.org?.env === 'staging' };
+  const whose = { org: setup.data?.organization || null, staging: setup.data?.org?.env === 'staging', demo: setup.data?.org?.env === 'demo' };
 
   if (jumping) {
     return (

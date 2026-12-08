@@ -59,6 +59,9 @@ export default {
   'demo.try.loading': 'Loading…',
   'demo.try.talk': 'Questions? Write to {email}.',
 
+  // ── The label on every screen of the demo (Shell.jsx, AuthPage.jsx) ──
+  'demo.label': 'Demo · made-up data',
+
   // ── The bar at the top of a sample ──
   'demo.bar.name': 'Demo',
   'demo.bar.label': 'Sample · {kind} · {place} (made up)',

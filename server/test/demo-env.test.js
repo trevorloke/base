@@ -10,8 +10,8 @@
 //   · it is never worked out to a client's brand, its website is not for
 //     search engines, and it never sends to a campaign's own website.
 // It says "demo" at /api/health and to the app, which shows the Staging
-// badge for "staging" only: the demo wears no badge (e2e-demo-env.mjs looks
-// in a browser).
+// badge for "staging" only: the demo wears "Demo · made-up data" instead, on
+// every screen and on the sample's website (e2e-demo-env.mjs looks in a browser).
 // The server is set as render.yaml's base-win-demo block sets it, with
 // BASE_ENV as it will be once this code is promoted.
 import { test, beforeEach, afterEach } from 'node:test';
@@ -32,6 +32,7 @@ const { seedSample, sampleWanted } = await import('../lib/samplecampaign.js');
 const { brandKey, brandNote } = await import('../lib/preset.js');
 const { websiteState } = await import('../ext/intake/website.js');
 const { whyOff, websiteService } = await import('../ext/intake/service.js');
+const { RIBBON } = await import('../demo/private.js');
 
 const DEMO = BLOCK.BASE_DEMO_EMAIL;
 const KEYS = ['BASE_ENV', 'NODE_ENV', 'RENDER', 'BASE_SAMPLE', 'BASE_SAMPLE_RESET', 'BASE_DEMO_EMAIL', 'BASE_FRAME_HOSTS', 'BASE_OPEN_SIGNUP', 'BASE_BRAND',
@@ -233,19 +234,35 @@ test('demo never sends to a campaign’s own website, and says so in its own wor
 
 // The badge (web/src): "Staging" is said for staging by name only, in the
 // shell and on the signed-out pages. e2e-demo-env.mjs looks at the screens.
-test('the web app says Staging for env "staging" only: every badge is behind that one name', () => {
+test('the web app says Staging for env "staging" only, and "Demo · made-up data" for the demo, never both', async () => {
   const read = (p) => readFileSync(new URL(`../../web/src/${p}`, import.meta.url), 'utf8');
+  const { default: words } = await import('../../shared/i18n/en/demo.js');
+  assert.equal(words['demo.label'], 'Demo · made-up data');
   const shell = read('Shell.jsx');
   const badges = shell.split('\n').filter((l) => l.includes('env-badge'));
-  assert.equal(badges.length, 1);
+  assert.equal(badges.length, 2);
   assert.match(badges[0], /me\.org\?\.env === 'staging' && <span className="env-badge">Staging<\/span>/);
+  assert.match(badges[1], /me\.org\?\.env !== 'staging' && demoServer\(who\) && <span className="env-badge env-badge--demo">\{demoT\('demo\.label'\)\}<\/span>/);
   const auth = read('components/AuthPage.jsx');
   assert.match(auth, /\{staging && <span className="env-badge">Staging<\/span>\}/);
+  assert.match(auth, /\{demo && !staging && <span className="env-badge env-badge--demo">\{demoT\('demo\.label'\)\}<\/span>\}/);
   for (const page of ['Login', 'Signup', 'Forgot', 'Reset']) {
-    assert.match(read(`pages/${page}.jsx`), /staging: setup\.data\?\.org\?\.env === 'staging'/, page);
+    assert.match(read(`pages/${page}.jsx`), /staging: setup\.data\?\.org\?\.env === 'staging', demo: setup\.data\?\.org\?\.env === 'demo'/, page);
   }
-  // No other screen draws the badge, and none says Demo in one.
+  // No other screen draws a badge.
   const all = ['Shell.jsx', 'components/AuthPage.jsx', ...['Login', 'Signup', 'Forgot', 'Reset'].map((p) => `pages/${p}.jsx`)].map(read).join('\n');
-  assert.equal(all.split('env-badge').length - 1, 2);
-  assert.ok(!/env-badge">Demo/.test(all));
+  assert.equal(all.split('env-badge').length - 1, 6);
+});
+
+test('on demo the sample website says it is the demo on every page; staging’s does not', async () => {
+  await seedSample(app, quiet, N);
+  const page = await app.request('/site/');
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.ok(html.includes(RIBBON), 'the line at the top');
+  assert.match(html, /<body[^>]*><div role="note"[^>]*>Demo · made-up data/, 'first in the page');
+  assert.ok(!/Staging/.test(html));
+  process.env.BASE_ENV = 'staging';
+  const staging = await (await app.request('/site/')).text();
+  assert.ok(!staging.includes(RIBBON), 'staging wears its own badge in the app, nothing on the site');
 });

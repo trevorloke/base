@@ -17,10 +17,13 @@
 // and on staging it is a pure pass-through: the first line hands the
 // request on and nothing else here runs (server/test/demo-sandbox.test.js).
 import { demoOn, demoMapOn } from '../lib/demoguard.js';
+import { envName } from '../lib/envname.js';
 import { sandboxId } from '../lib/demoscope.js';
 import { offOnDemo } from './off.js';
 
-export const RIBBON = 'Sample website, made up for the base.win demo';
+// The line at the top of every page of a sample's website on the demo. The
+// app says the same on every screen (shared/i18n/en/demo.js demo.label).
+export const RIBBON = 'Demo · made-up data · a sample website for the base.win demo';
 // Pages a client's campaign shows the public.
 const PAGES = /^\/(u|bu|lu|media|o|c|brand|cal|learn|learn-files|r|site|site-assets|go)(\/|$)/;
 // Doors for other services, and the app's public doors by a campaign's name.
@@ -87,3 +90,13 @@ const guarded = async (c, next) => {
 };
 
 export const demoPrivate = (c, next) => (demoOn() ? guarded(c, next) : next());
+
+// The demo with its one shared sample (BASE_ENV=demo, no private samples):
+// the sample's website wears the same line, so nobody mistakes it for a
+// real campaign's. With private samples the step above puts it there; on a
+// client's server and on staging nothing here runs.
+const labelled = async (c, next) => {
+  await next();
+  await ribbon(c);
+};
+export const demoSiteLabel = (c, next) => (!demoOn() && envName() === 'demo' && WEBSITE.test(c.req.path) ? labelled(c, next) : next());
