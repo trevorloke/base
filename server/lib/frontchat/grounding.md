@@ -1,4 +1,4 @@
-# The base.win website (https://base.win), word for word
+# The base.win website (https://base.win), in its own words
 
 ## Campaigns win here
 Your hub for managing people, donations, signs, media, training and everything else your organization needs.
@@ -50,8 +50,8 @@ More about Signs
 ## Events and tickets
 Run galas and fundraisers with tickets and sponsor tables, or let people RSVP to a town hall. Seat your guests, scan tickets at the door from a phone, and send reminders and a thank-you after. Paid tickets stay off until your financial agent has OK'd them.
 More about Events and tickets
-## Calendar, Drive and other integrations
-Shifts and the campaign calendar show up in Google, Outlook or Apple Calendar. Sign in with Google, email one person from your own Gmail, attach files from Google Drive and send lists to Google Sheets. Take sign-ups from a website or form service. Gmail, Drive, Sheets and Google Calendar each stay off until a manager turns them on.
+## Calendar, files and other integrations
+Shifts and the campaign calendar show up in your own calendar, by a standard calendar link. With the popular provider we connect to, sign in with the account you already have, email one person from your own mailbox, attach files from your storage and send lists to a spreadsheet. Take sign-ups from a website or form service. The mailbox, files, spreadsheets and a live calendar sync each stay off until a manager turns them on. The app names each service under Settings.
 More about Integrations
 ## Why base.win
 Campaigns are won by tired people on borrowed time, guarding a list that took years to build. base.win is made for the moments that decide a race, and most of what we promise comes with a number you can check.
@@ -124,11 +124,11 @@ Yes, on any phone with a browser. If signal drops mid-street, doors you've logge
 ### Can volunteers use it without training?
 Yes. Volunteers get a simple app with a few tabs, and the script for each door or call is right on screen. When you do want to train them, courses are built in.
 ### Can I connect the tools I already use?
-Yes. base.win connects to Gmail, Google Calendar, Google Drive and Sheets, and to a popular email list service and a calling service. It can also send people to other tools by web address and take new sign-ups from a website or form service. Ask us about the tools you use.
+Yes. base.win connects to one popular provider's mail, calendar, file storage and spreadsheets, and to a popular email list service and a calling service. It can also send people to other tools by web address and take new sign-ups from a website or form service. The app names each one under Settings. Ask us about the tools you use.
 ### How does it handle consent and unsubscribes?
 It records consent and opt-outs for every person. An unsubscribe or a STOP reply, in many languages, is honoured across email and texts, and an address that bounces is not emailed again.
 ### Does base.win use cookies?
-Only if you say yes. Without one, Google Analytics counts your visit with no cookies. With it, Google's cookies also show us return visits and which ad brought you, and let Google personalize the ads you see. Change your cookie choice
+Only if you say yes. Without one, your visit is counted with no cookies. With it, cookies from our analytics and advertising provider also show us return visits and which ad brought you, and let that provider personalize the ads you see. The Privacy Policy (https://base.win/privacy.html) names the provider. Change your cookie choice
 ### Do you offer customized solutions?
 Yes! We can work with you to customize, including white-label versions of our software.
 ### Do you work worldwide?

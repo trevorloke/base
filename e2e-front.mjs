@@ -797,7 +797,7 @@ try {
           full: Object.values(rows).every((x) => x > b.width - 41) };
       }, width));
     }
-    check(`${mode}: Events and tickets then Calendar, Drive and other integrations close the list, side by side wherever there are columns, every row full`, events.every((e) => e.last && e.paired && e.full && /^Events and tickets/.test(e.h[0]) && /^Calendar, Drive and other integrations/.test(e.h[1])), JSON.stringify(events));
+    check(`${mode}: Events and tickets then Calendar, files and other integrations close the list, side by side wherever there are columns, every row full`, events.every((e) => e.last && e.paired && e.full && /^Events and tickets/.test(e.h[0]) && /^Calendar, files and other integrations/.test(e.h[1])), JSON.stringify(events));
     check(`${mode}: the tape says Events`, says.tape.includes('Events'), says.tape.slice(0, 120));
     await page.setViewportSize({ width: 1440, height: 900 });
     check(`${mode}: yourcampaign.org and Built on base.win are drawn at 12 px or more at every width`, drawn.every(([, ...z]) => z.length === 2 && z.every((v) => v >= 12)), JSON.stringify(drawn));
