@@ -493,7 +493,10 @@ shows the exact address and the ten events to tick) and put its signing
 secret in `STRIPE_WEBHOOK_SECRET`. The keys go in the host's environment
 only — never in the repo, a chat or an email. Test mode first: on staging,
 test keys and Stripe's test card; the desk says *Test mode* until live keys
-are in.
+are in. The secret key may be a full one or a restricted one: Settings →
+Services says which is in use, and **Check** names anything a restricted
+key may not read (INTEGRATIONS.md, *Online payments — Stripe*, lists what
+to allow).
 
 CallHub: nothing to paste into CallHub by hand. With the key set, **Settings
 → Services → Phone dialer (CallHub)** → **Check**, then **Connect** (it

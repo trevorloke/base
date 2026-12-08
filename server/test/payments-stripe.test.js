@@ -1,11 +1,15 @@
 // Online payments, the parts that need no database: Stripe's signature (and
 // what is refused), its form encoding, the two API-version shapes of an
-// invoice, and the limit rule a checkout is asked against.
+// invoice, the limit rule a checkout is asked against, and Settings →
+// Services' Check against a stand-in Stripe: which kind of key is in use,
+// and each thing a restricted key may not read, by name.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  verifySignature, signPayload, formEncode, invoiceSubscription, invoicePaymentIntent, chargeRefs, stripeMode, paymentsReady, eventTime,
+  verifySignature, signPayload, formEncode, invoiceSubscription, invoicePaymentIntent, chargeRefs, stripeMode, paymentsReady, eventTime, keyKind, STRIPE_EVENTS,
 } from '../ext/payments/stripe.js';
+import { stripeService, checkStripe, CHECK_LIMIT_MS } from '../ext/payments/service.js';
+import { startFakeStripe } from './fake-stripe.js';
 import { fits, monthlyMax } from '../ext/payments/limits.js';
 import { overLimitEmail } from '../ext/payments/refunds.js';
 
@@ -64,6 +68,16 @@ test('the mode follows the key; ready needs both keys', () => {
     assert.deepEqual([stripeMode(), paymentsReady()], ['test', true]);
     process.env.STRIPE_SECRET_KEY = 'rk_live_abc';
     assert.equal(stripeMode(), 'live');
+    // The kind of key, from its first letters: both kinds are accepted.
+    assert.equal(keyKind(), 'restricted');
+    process.env.STRIPE_SECRET_KEY = 'rk_test_abc';
+    assert.deepEqual([stripeMode(), keyKind()], ['test', 'restricted']);
+    process.env.STRIPE_SECRET_KEY = 'sk_test_abc';
+    assert.equal(keyKind(), 'full');
+    process.env.STRIPE_SECRET_KEY = 'sk_live_abc';
+    assert.equal(keyKind(), 'full');
+    delete process.env.STRIPE_SECRET_KEY;
+    assert.equal(keyKind(), null, 'no key: no kind');
   } finally {
     if (saved.k === undefined) delete process.env.STRIPE_SECRET_KEY; else process.env.STRIPE_SECRET_KEY = saved.k;
     if (saved.w === undefined) delete process.env.STRIPE_WEBHOOK_SECRET; else process.env.STRIPE_WEBHOOK_SECRET = saved.w;
@@ -98,4 +112,195 @@ test('the refund email says it plainly, without the donor’s own giving', () =>
   assert.equal(dues.subject, 'About your North Shore 2026 membership');
   assert.match(dues.text, /^Hello,/);
   assert.match(dues.text, /your membership hasn’t started/);
+});
+
+// ── Settings → Services: the Stripe row and its Check, against the stand-in ──
+const BASE = 'https://base.example.org/northshore';
+const HOOK = `${BASE}/stripe/webhook`;
+const FULL = 'sk_test_check_full_0123456789abcd';
+const NARROW = 'rk_test_check_narrow_0123456789wxyz';
+const NARROW_LIVE = 'rk_live_check_narrow_0123456789wxyz';
+// What the server reads from Stripe: the stand-in's name for each, and the
+// words Check uses for it.
+const READS = {
+  'checkout/sessions': 'checkout sessions',
+  payment_intents: 'payment intents',
+  subscriptions: 'subscriptions',
+  invoices: 'invoices',
+  invoice_payments: 'invoice payments',
+  refunds: 'refunds',
+  webhook_endpoints: 'webhook endpoints',
+};
+const PASS = 'The key works (test mode) and the webhook sends every event base.win needs';
+const CANT_TEST = /can’t tell whether this restricted key may open a checkout or make a refund without doing one/;
+
+const withStripe = async (fn) => {
+  const names = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_API_BASE'];
+  const saved = Object.fromEntries(names.map((k) => [k, process.env[k]]));
+  const fake = await startFakeStripe({ secret: SECRET });
+  fake.endpoints([{ id: 'we_1', url: HOOK, status: 'enabled', enabled_events: STRIPE_EVENTS }]);
+  process.env.STRIPE_API_BASE = fake.url;
+  process.env.STRIPE_WEBHOOK_SECRET = SECRET;
+  try {
+    await fn(fake);
+  } finally {
+    for (const k of names) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }
+    await fake.close();
+  }
+};
+// Never a key, nor the end of one, in anything Services is told.
+const noKey = (answer, key) => {
+  const all = JSON.stringify(answer);
+  assert.ok(!all.includes(key) && !all.includes(key.slice(-8)) && !all.includes(SECRET), `no key text in: ${all}`);
+  assert.ok(!/\b(sk|rk|whsec)_/.test(all), `nothing shaped like a key in: ${all}`);
+};
+
+test('the Services row says which kind of key is in use, as a fact: no warning, nothing refused', async () => {
+  await withStripe(async () => {
+    process.env.STRIPE_SECRET_KEY = NARROW;
+    let s = stripeService(BASE);
+    assert.equal(s.state, 'test');
+    assert.match(s.detail, /^Test mode — no real money moves/);
+    assert.match(s.detail, /The key in use is a restricted key\.$/);
+    noKey(s, NARROW);
+    process.env.STRIPE_SECRET_KEY = FULL;
+    s = stripeService(BASE);
+    assert.equal(s.state, 'test');
+    assert.match(s.detail, /^Test mode — .*The key in use is a full secret key\.$/);
+    process.env.STRIPE_SECRET_KEY = 'sk_live_not_real';
+    s = stripeService(BASE);
+    assert.deepEqual([s.state, s.detail], ['ready', 'Live — gifts are real money. The key in use is a full secret key.']);
+    process.env.STRIPE_SECRET_KEY = NARROW_LIVE;
+    s = stripeService(BASE);
+    assert.deepEqual([s.state, s.detail], ['ready', 'Live — gifts are real money. The key in use is a restricted key.']);
+    // A fact on the row, and no more: neither kind is flagged or given something to do.
+    assert.deepEqual([s.flagged, s.flagWord, s.todo, s.missing], [undefined, undefined, undefined, []]);
+    noKey(s, NARROW_LIVE);
+    delete process.env.STRIPE_SECRET_KEY;
+    s = stripeService(BASE);
+    assert.equal(s.state, 'missing');
+    assert.ok(!/key in use/.test(s.detail), 'no key: no kind to state');
+  });
+});
+
+test('Check asks Stripe once for each thing the server reads, and only reads', async () => {
+  await withStripe(async (fake) => {
+    process.env.STRIPE_SECRET_KEY = FULL;
+    const c = await checkStripe(BASE);
+    assert.deepEqual(c, { ok: true, said: PASS }, 'a full key passes all, in the words it always had');
+    const asked = fake.calls.filter((x) => x.path.startsWith('/v1/'));
+    assert.deepEqual(asked.map((x) => x.path).sort(), Object.keys(READS).map((r) => `/v1/${r}`).sort(), 'one call each');
+    assert.ok(asked.every((x) => x.method === 'GET' && x.idem === null), 'never a write');
+    for (const x of asked) assert.equal(x.query.limit, x.path === '/v1/webhook_endpoints' ? '100' : '1', `${x.path}: one item is enough`);
+    assert.equal(fake.sessions.size + fake.refunds.length, 0, 'nothing was made');
+    noKey(c, FULL);
+  });
+});
+
+test('Check names each thing a restricted key may not read, and exactly those', async () => {
+  await withStripe(async (fake) => {
+    process.env.STRIPE_SECRET_KEY = NARROW;
+    // A restricted key that may read everything: the same pass, and what a read cannot show.
+    let c = await checkStripe(BASE);
+    assert.deepEqual([c.ok, c.said], [true, PASS]);
+    assert.match(c.todo, CANT_TEST);
+    noKey(c, NARROW);
+    // One at a time.
+    for (const [resource, words] of Object.entries(READS)) {
+      fake.refuse([resource]);
+      c = await checkStripe(BASE);
+      assert.ok(c.said.includes(words), `${resource}: named in “${c.said}”`);
+      for (const w of Object.values(READS).filter((x) => x !== words)) {
+        assert.ok(!new RegExp(`(^|[^a-z])${w}([^a-z]|$)`).test(c.said), `${resource}: “${w}” is not named in “${c.said}”`);
+      }
+      assert.match(c.said, /^The key works \(test mode\)/, 'Stripe took the key: it is its reach that is short');
+      // The webhook list is read by Check alone: without it payments still work.
+      assert.equal(c.ok, resource === 'webhook_endpoints', resource);
+      assert.match(c.todo, CANT_TEST);
+      noKey(c, NARROW);
+    }
+    // Several at once: each is named, with what to give the key.
+    fake.refuse(['refunds', 'invoice_payments', 'subscriptions']);
+    c = await checkStripe(BASE);
+    assert.deepEqual([c.ok, c.said], [false, 'The key works (test mode), but Stripe won’t let it read subscriptions, invoice payments or refunds. In Stripe, give the key write access to refunds and read access to subscriptions and invoice payments.']);
+    fake.refuse(['checkout/sessions', 'webhook_endpoints']);
+    c = await checkStripe(BASE);
+    assert.deepEqual([c.ok, c.said], [false, 'The key works (test mode), but Stripe won’t let it read checkout sessions or webhook endpoints. In Stripe, give the key write access to checkout sessions and read access to webhook endpoints.']);
+    noKey(c, NARROW);
+    // A live restricted key says live.
+    process.env.STRIPE_SECRET_KEY = NARROW_LIVE;
+    fake.refuse(['invoices']);
+    c = await checkStripe(BASE);
+    assert.deepEqual([c.ok, c.said], [false, 'The key works (live), but Stripe won’t let it read invoices. In Stripe, give the key read access to invoices.']);
+    noKey(c, NARROW_LIVE);
+    // Nothing refused any more: the webhook is looked at as before.
+    fake.refuse([]);
+    fake.endpoints([]);
+    c = await checkStripe(BASE);
+    assert.deepEqual([c.ok, c.said], [false, `The key works (live), but no webhook in Stripe sends to ${HOOK} — add it`]);
+    assert.match(c.todo, CANT_TEST);
+    assert.ok(fake.calls.filter((x) => x.path.startsWith('/v1/')).every((x) => x.method === 'GET'), 'reads only, all the way through');
+  });
+});
+
+test('Check: a key Stripe refuses, a Stripe that fails, and never a key in the words', async () => {
+  await withStripe(async (fake) => {
+    // A stand-in that was given another key: every read is refused outright.
+    const other = await startFakeStripe({ secret: SECRET, apiKey: 'sk_test_some_other_key' });
+    try {
+      process.env.STRIPE_API_BASE = other.url;
+      process.env.STRIPE_SECRET_KEY = NARROW;
+      assert.deepEqual(await checkStripe(BASE), { ok: false, said: 'Stripe refused the key' });
+    } finally {
+      await other.close();
+      process.env.STRIPE_API_BASE = fake.url;
+    }
+    // Stripe failing on some reads (the stand-in's words carry the key, the
+    // worst a service could do): which reads, and no key.
+    fake.refuse({ refunds: 500, invoices: 500 });
+    let c = await checkStripe(BASE);
+    assert.deepEqual([c.ok, c.said], [false, 'The key works (test mode), but Stripe didn’t answer about invoices or refunds — press Check again']);
+    noKey(c, NARROW);
+    // Failing on every read: nothing was learned about the key.
+    fake.refuse(Object.fromEntries(Object.keys(READS).map((r) => [r, 500])));
+    c = await checkStripe(BASE);
+    assert.equal(c.ok, false);
+    assert.match(c.said, /^Stripe didn’t answer: /);
+    assert.equal(c.todo, undefined);
+    noKey(c, NARROW);
+    // Refused on one and failing on another: both said.
+    fake.refuse({ refunds: 403, invoices: 503 });
+    c = await checkStripe(BASE);
+    assert.deepEqual([c.ok, c.said], [false, 'The key works (test mode), but Stripe won’t let it read refunds. In Stripe, give the key write access to refunds. Stripe didn’t answer about invoices — press Check again.']);
+    noKey(c, NARROW);
+    // No key at all: nothing is asked.
+    fake.refuse([]);
+    fake.reset();
+    delete process.env.STRIPE_SECRET_KEY;
+    assert.deepEqual(await checkStripe(BASE), { ok: false, said: 'STRIPE_SECRET_KEY isn’t set' });
+    assert.equal(fake.calls.length, 0);
+  });
+});
+
+test('Check answers inside the 8 seconds Services gives it, however slow Stripe is', async () => {
+  await withStripe(async (fake) => {
+    process.env.STRIPE_SECRET_KEY = NARROW;
+    assert.ok(CHECK_LIMIT_MS < 8000, 'each read gives up before Services does');
+    // Every read slow: one after another this would take seven times as long.
+    fake.slow(1200);
+    let t = Date.now();
+    let c = await checkStripe(BASE);
+    let took = Date.now() - t;
+    assert.deepEqual([c.ok, c.said], [true, PASS]);
+    assert.ok(took < 4000, `side by side: ${took} ms for seven reads of 1.2 s each`);
+    // Slower than the limit (a short one here, to keep the test quick): it gives up and says so.
+    t = Date.now();
+    c = await checkStripe(BASE, { limitMs: 300 });
+    took = Date.now() - t;
+    assert.equal(c.ok, false);
+    assert.match(c.said, /^Stripe didn’t answer/);
+    assert.ok(took < 1100, `gave up at the limit: ${took} ms`);
+    noKey(c, NARROW);
+    fake.slow(0);
+  });
 });
