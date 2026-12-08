@@ -288,8 +288,9 @@ test('the web app says Staging for env "staging" only, and "Demo · made-up data
   const shell = read('Shell.jsx');
   const badges = shell.split('\n').filter((l) => l.includes('env-badge'));
   assert.equal(badges.length, 2);
-  assert.match(badges[0], /me\.org\?\.env === 'staging' && <span className="env-badge">Staging<\/span>/);
-  assert.match(badges[1], /me\.org\?\.env !== 'staging' && demoServer\(who\) && <span className="env-badge env-badge--demo">\{demoT\('demo\.label'\)\}<\/span>/);
+  // Staging's badge beside base.win; the demo's label in base.win's place (one line, as tall as staging's).
+  assert.ok(badges.some((l) => /\{me\.org\?\.env === 'staging' && <span className="env-badge">Staging<\/span>\}/.test(l)), 'the Staging badge, by name only');
+  assert.match(shell, /\{me\.org\?\.env !== 'staging' && demoServer\(who\)\s*\? <span className="env-badge env-badge--demo">\{demoT\('demo\.label'\)\}<\/span>\s*: <span className="brand-name">base\.win<\/span>\}/);
   const auth = read('components/AuthPage.jsx');
   assert.match(auth, /\{staging && <span className="env-badge">Staging<\/span>\}/);
   assert.match(auth, /\{demo && !staging && <span className="env-badge env-badge--demo">\{demoT\('demo\.label'\)\}<\/span>\}/);

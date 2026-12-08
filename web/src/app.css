@@ -392,6 +392,8 @@ h3 { font-size: 16px; line-height: 1.35; }
 }
 /* Staging, said on every screen so nobody mistakes it for production. */
 .env-badge { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--second); color: var(--second-ink); font-size: 12px; font-weight: 600; letter-spacing: var(--label-tracking); text-transform: var(--label-case); vertical-align: middle; }
+/* The demo's "Demo · made-up data": always one line, cut short rather than wrapped. */
+.env-badge--demo { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
 .nav .links { display: flex; gap: var(--s-1); }
 .nav .links a {
   display: flex; align-items: center; gap: 10px;

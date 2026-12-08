@@ -564,10 +564,12 @@ function SignedInShell({ who, mode }) {
             <span className="brand-text">
               <span className="brand-org">{me.workspace.name}</span>
               <span className="brand-sub">
-                <span className="brand-name">base.win</span>
-                {/* Staging wears its badge; the demo says it is the demo, never "Staging" (demo.js demoServer). */}
+                {/* Staging wears its badge beside base.win. The demo says it is the demo, never "Staging" (demo.js
+                    demoServer), in base.win's place: one line, as tall as staging's, in the sidebar and on a phone. */}
+                {me.org?.env !== 'staging' && demoServer(who)
+                  ? <span className="env-badge env-badge--demo">{demoT('demo.label')}</span>
+                  : <span className="brand-name">base.win</span>}
                 {me.org?.env === 'staging' && <span className="env-badge">Staging</span>}
-                {me.org?.env !== 'staging' && demoServer(who) && <span className="env-badge env-badge--demo">{demoT('demo.label')}</span>}
               </span>
             </span>
           </NavLink>

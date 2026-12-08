@@ -141,7 +141,8 @@ try {
   check('demo: the app is told env "demo"', who.json?.org?.env === 'demo', who.json?.org?.env);
   check('demo: no password is asked', await wide.locator('input[type=password]').count() === 0);
   const dw = await header(wide);
-  check('demo: the header names the sample campaign and base.win, and says Demo · made-up data', dw.org === BLOCK.BASE_ORG_NAME && dw.sub === `base.win${LABEL}` && dw.badges.length === 1 && dw.badges[0] === LABEL, JSON.stringify(dw));
+  // The label sits in base.win's place, so the header is as tall as staging's (step 2).
+  check('demo: the header names the sample campaign and says Demo · made-up data', dw.org === BLOCK.BASE_ORG_NAME && dw.sub === LABEL && dw.badges.length === 1 && dw.badges[0] === LABEL, JSON.stringify(dw));
   check('demo: the word Staging is nowhere on the screen', !dw.saysStaging);
   check('demo: nothing wider than the screen at 1440 px', await noSideways(wide));
   await shot(wide, '1-demo-1440');
