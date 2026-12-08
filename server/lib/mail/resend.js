@@ -8,10 +8,11 @@
 //             rides as the tag "ref" and comes back on every event.
 //   Events    signed by Svix: HMAC-SHA256 over "<id>.<timestamp>.<body>" with
 //             the secret's bytes (RESEND_WEBHOOK_SECRET, whsec_…), the id
-//             the same on a redelivery.
+//             the same on a redelivery. That is Standard Webhooks under
+//             svix-* names: the sums are in lib/standardwebhooks.js.
 //   Domain    GET/POST /domains, POST /domains/:id/verify — not with a
 //             sending-only key.
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { sign, verify as signedBy } from '../standardwebhooks.js';
 import { MailError, apiCall, env, has, isoOf, listOf, lower, noAnswer, refused, timeoutMs } from './common.js';
 
 const api = () => (env('RESEND_API_BASE') || 'https://api.resend.com').replace(/\/+$/, '');
@@ -21,9 +22,6 @@ const TEST_SENDER = 'onboarding@resend.dev';
 // What a Resend tag may carry; a ref that isn't this is left off, never a
 // reason to refuse the email.
 const TAG_RE = /^[A-Za-z0-9_-]{1,256}$/;
-// A delivery signed more than five minutes from now (either way) is refused,
-// as Svix's own library does: a captured one can't be replayed later.
-const TOLERANCE_S = 300;
 // Records the domain doesn't need for sending (receiving mail, Resend's own
 // click tracking): not ours to ask for.
 const NOT_FOR_SENDING = new Set(['Receiving', 'Tracking', 'TrackingCAA']);
@@ -41,13 +39,13 @@ const call = (method, path, body) => apiCall('Resend', `${api()}${path}`, {
 });
 
 // ── The webhook's signature (Svix) ──
-const keyOf = (secret) => Buffer.from(String(secret).replace(/^whsec_/, ''), 'base64');
 const bytes = (raw) => (Buffer.isBuffer(raw) ? raw : Buffer.from(String(raw), 'utf8'));
-const mac = (secret, id, t, raw) => createHmac('sha256', keyOf(secret)).update(`${id}.${t}.`).update(bytes(raw)).digest();
-// The headers Resend would put on these bytes (tests and the stand-in sign with it).
-export const signPayload = (raw, secret, { id, t = Math.floor(Date.now() / 1000) } = {}) => ({
-  'svix-id': id, 'svix-timestamp': String(t), 'svix-signature': `v1,${mac(secret, id, t, raw).toString('base64')}`,
-});
+// The headers Resend would put on these bytes (tests and the stand-in sign
+// with it): the standard's three, under the names Svix gives them.
+export const signPayload = (raw, secret, { id, t } = {}) => {
+  const h = sign(raw, secret, { id, t });
+  return { 'svix-id': h['webhook-id'], 'svix-timestamp': h['webhook-timestamp'], 'svix-signature': h['webhook-signature'] };
+};
 
 // ── Events, in base.win's words ──
 const KIND = {
@@ -134,18 +132,14 @@ export default {
   },
 
   // A delivery event arrived. raw: the exact bytes received. headers: (name) => value.
-  verify(raw, headers, { nowS = Date.now() / 1000 } = {}) {
-    const id = headers('svix-id') || headers('webhook-id');
-    const t = headers('svix-timestamp') || headers('webhook-timestamp');
-    const given = String(headers('svix-signature') || headers('webhook-signature') || '').split(/\s+/)
-      .filter((s) => s.startsWith('v1,')).map((s) => Buffer.from(s.slice(3), 'base64'));
-    const secrets = listOf('RESEND_WEBHOOK_SECRET');
-    if (!secrets.length || !id || !given.length || !/^\d{1,12}$/.test(String(t || ''))) return false;
-    if (Math.abs(nowS - Number(t)) > TOLERANCE_S) return false;
-    return secrets.some((secret) => {
-      const want = mac(secret, id, t, raw);
-      return given.some((g) => g.length === want.length && timingSafeEqual(g, want));
-    });
+  // A delivery signed more than five minutes from now (either way) is refused,
+  // as Svix's own library does: a captured one can't be replayed later.
+  verify(raw, headers, { nowS } = {}) {
+    return signedBy(raw, {
+      id: headers('svix-id') || headers('webhook-id'),
+      timestamp: headers('svix-timestamp') || headers('webhook-timestamp'),
+      signature: headers('svix-signature') || headers('webhook-signature'),
+    }, listOf('RESEND_WEBHOOK_SECRET'), { nowS }).ok;
   },
 
   // → [{ id, kind, ref, messageId, email, at, permanent?, reason?, detail? }]
