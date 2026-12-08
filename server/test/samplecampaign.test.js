@@ -140,7 +140,7 @@ test('the print: a change to the sample raises SAMPLE_VERSION', async () => {
   const why = 'the sample changed: raise SAMPLE_VERSION and record the new print with it (server/test/sample-prints.js)';
   assert.equal(await printNow(), SAMPLE_PRINT.print, why);
   assert.ok(SAMPLE_VERSION >= SAMPLE_PRINT.version, why);
-  assert.equal(SAMPLE_VERSION, 4);
+  assert.equal(SAMPLE_VERSION, 5);
 });
 
 // ── Made, and made again ──
@@ -160,7 +160,7 @@ test('an empty database with no sample_meta at all: made, and recorded', async (
             (select count(*)::int from tickets t where t.gathering_id = g.id and t.status = 'checked_in') as inside
        from gatherings g join shifts s on s.id = g.shift_id order by s.starts_at`,
   )).rows;
-  assert.deepEqual(events.map((e) => [e.slug, e.listed]), [['east-side-town-hall', true], ['spring-gala-dinner', true]]);
+  assert.deepEqual(events.map((e) => [e.slug, e.listed]), [['east-side-town-hall', true], ['supporters-dinner', true]]);
   assert.equal(events[0].inside, 8);
   assert.ok(events.every((e) => e.places >= 14), JSON.stringify(events));
   assert.ok(got.tickets >= 30, `${got.tickets} bookings`);
@@ -172,6 +172,122 @@ test('an empty database with no sample_meta at all: made, and recorded', async (
   assert.deepEqual(await made(), { version: SAMPLE_VERSION, state: 'made', email: DEMO, attempts: 0 });
   assert.equal(await seedSample(app, quiet, N), null, 'the usual start: nothing more');
   assert.equal(await count('persons'), N);
+});
+
+// ── A season of work (SAMPLE_VERSION 5) ──
+
+const SEASON_N = 80;
+const localHour = (iso, tz = 'America/Vancouver') => Number(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', hour: 'numeric' }).format(new Date(iso)));
+
+test('a season of work: a team, visits over weeks, gifts over two years, who knows whom, the website, and counts that agree', async () => {
+  const got = await seedSample(app, quiet, SEASON_N);
+  assert.equal(got.failed, 0, JSON.stringify(got));
+  assert.equal(got.people, SEASON_N);
+  const c = await enter();
+  const q = async (sql, params = []) => (await db.query(sql, params)).rows;
+  const one = async (sql, params = []) => Number((await q(sql, params))[0].n);
+
+  // People and Path to win say the same number; the path has a win number and an election day.
+  const total = (await c.get('/api/persons/count')).json.total;
+  const ptw = (await c.get('/api/pathtowin?fresh=1')).json;
+  assert.equal(total, SEASON_N);
+  assert.equal(ptw.standing.people, total, 'Path to win and People agree');
+  const council = ptw.races.find((r) => r.code === 'council');
+  assert.ok(council.set && council.votes > 0, JSON.stringify(council));
+  assert.match(String(ptw.election?.day), /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(ptw.election.days_left > 30, 'an election day ahead');
+
+  // A team: teammates who are members, each with a walk list; the manager walks two.
+  const brief = (await c.get('/api/brief')).json;
+  assert.ok(brief.myTurfs.length >= 1, 'Start canvassing opens a walk list');
+  assert.equal(await one("select count(*) as n from memberships where role = 'volunteer'"), 4);
+  assert.equal(await one("select count(distinct m.user_id) as n from turf_members m join memberships v on v.user_id = m.user_id and v.role = 'volunteer'"), 4);
+  assert.equal(await one('select count(*) as n from teams'), 1);
+  // Visits by several people, over several weeks; the visitor's own differ from the team's.
+  assert.ok(await one('select count(distinct created_by) as n from contacts') >= 3, 'visits by the manager and the teammates');
+  assert.ok(await one("select count(*) as n from contacts where created_at < now() - interval '14 days'") > 0, 'visits from weeks ago');
+  assert.ok(brief.field.mine.doors > 0 && brief.field.mine.doors < brief.field.doors, `You ${brief.field.mine.doors} · Team ${brief.field.doors}`);
+  // Shifts with people on them.
+  assert.ok(brief.shifts.some((s) => s.filled > 0), 'an upcoming shift is not 0 of 8');
+
+  // Events at sensible hours on the campaign's clock.
+  for (const g of await q('select s.title, s.starts_at from gatherings g join shifts s on s.id = g.shift_id')) {
+    const h = localHour(g.starts_at);
+    assert.ok(h >= 8 && h <= 21, `${g.title} starts at ${h}:00 in Vancouver`);
+  }
+  assert.deepEqual((await q('select slug from gatherings order by slug')).map((g) => g.slug), ['east-side-town-hall', 'supporters-dinner']);
+  assert.ok(await one('select count(*) as n from persons where address is null') === 0, 'everyone has a made-up address, the people brought in too');
+
+  // Gifts over this year and last: lapsed donors, monthly donors, thank-yous, next steps.
+  const years = (await q("select distinct to_char(date, 'YYYY') as y from gifts order by y")).map((r) => r.y);
+  const y = new Date().getUTCFullYear();
+  assert.deepEqual(years, [String(y - 1), String(y)]);
+  assert.ok(await one("select count(*) as n from gifts where date > current_date") === 0, 'no gift is dated after today');
+  const st = (await c.get('/api/stewardship')).json;
+  assert.ok(st.lapsed.length > 0, 'lapsed donors');
+  assert.ok(st.steps.length > 0, 'donor next steps');
+  assert.ok(await one('select count(*) as n from gift_thanks') > 0, 'thanked gifts');
+  assert.ok(await one("select count(*) as n from gifts where cadence = 'monthly'") > 0, 'monthly gifts');
+  assert.ok(await one("select count(*) as n from persons where tags ? 'monthly donor'") > 0, 'monthly donors tagged');
+
+  // Who knows whom: connectors, close links, people brought in, donors known by a volunteer.
+  const connected = (await c.get('/api/relationships/connected')).json.people;
+  assert.ok(connected.filter((p) => p.knows > 0).length >= 5, JSON.stringify(connected.slice(0, 3)));
+  assert.ok(await one('select count(*) as n from relationships where close') > 0);
+  assert.ok(await one('select count(*) as n from relationships where brought_in is not null') >= 3);
+  const donors = await q('select distinct person_id as id from gifts');
+  for (const d of donors) {
+    assert.ok(await one('select count(*) as n from relationships where removed_at is null and (person_a = $1 or person_b = $1)', [d.id]) > 0, 'every donor is known by someone');
+  }
+
+  // Sharing: one kit, and people who signed the petition through a teammate's
+  // link, through the website's own form (site_actions, with their referrer).
+  const kits = (await c.get('/api/share/kits')).json.kits;
+  assert.equal(kits.length, 1);
+  assert.ok(kits[0].signups > 0 && kits[0].live, JSON.stringify(kits[0]));
+  assert.ok((await c.get('/api/share/top')).json.top.length > 0, 'Top sharers');
+  assert.ok(await one("select count(*) as n from site_actions where kind = 'petition' and referrer_id is not null and source like 'kit-%'") > 0);
+  assert.equal(await one('select count(*) as n from texting_messages') + await one('select count(*) as n from gmail_sends'), 0, 'nothing sent');
+
+  // The website: its words, who authorized it, a news post and a petition; no placeholder left.
+  const { PLACEHOLDERS } = await import('../../shared/site/placeholders.js');
+  const home = await (await app.request('/site/')).text();
+  assert.match(home, new RegExp(CAST.WEBSITE.headline));
+  assert.match(home, /Authorized by Rowan Ashquill/);
+  for (const words of Object.values(PLACEHOLDERS).flat()) assert.ok(!home.includes(words), `placeholder on the home page: ${words}`);
+  for (const words of ['Three to five short points', 'First point', 'A sentence or two on what you will do']) assert.ok(!home.includes(words), words);
+  assert.match(await (await app.request('/site/news')).text(), new RegExp(CAST.WEBSITE.post.title));
+  assert.equal(await one("select count(*) as n from site_campaigns where kind = 'petition' and status = 'open'"), 1);
+
+  // A little of everything else: a ladder (Off), training, a list, a survey, lawn signs.
+  assert.deepEqual((await q('select active from ladders')).map((l) => l.active), [false]);
+  assert.ok(await one('select count(*) as n from learn_lessons where published') >= 3);
+  assert.equal(await one('select count(*) as n from lists'), 1);
+  assert.ok(await one('select count(*) as n from survey_questions') >= 2);
+  assert.ok(await one('select count(*) as n from signs') > 0);
+  // Nothing in it is a real name.
+  const names = (await q('select name from persons union all select name from users')).map((r) => r.name).join('\n');
+  assert.deepEqual(findReal(names), []);
+});
+
+test('the demo with its one shared sample: its website answers only a visitor signed in to it, with the ribbon', async () => {
+  process.env.BASE_ENV = 'demo';
+  assert.ok(await seedSample(app, quiet, N));
+  for (const path of ['/site/', '/site/news', '/site/volunteer']) {
+    const res = await app.request(path);
+    assert.equal(res.status, 404, `${path} without the demo's sign-in`);
+    assert.equal(await res.text(), 'Not found');
+  }
+  const form = await app.request('/site/api/forms/newsletter', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'x@example.org', consent_email: true }) });
+  assert.equal(form.status, 404, 'no form takes anything from a passer-by');
+  const c = await enter();
+  const res = await app.request('/site/', { headers: { cookie: c.cookie } });
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /Sample website, made up for the base\.win demo/);
+  assert.equal(res.headers.get('cache-control'), 'private, no-store');
+  // Staging's is as it was: open.
+  process.env.BASE_ENV = 'staging';
+  assert.equal((await app.request('/site/')).status, 200);
 });
 
 test('today’s staging (the first sample, no record) is made again, keeping the server’s instance', async () => {
