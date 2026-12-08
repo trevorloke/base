@@ -14,8 +14,7 @@ its own people.
 
 base.win was built for election campaigns first, so older items below say
 "campaign". What is new for nonprofits and fundraising comes in the order
-under *Next*. Annual giving, and pledges and payments over time for major
-gifts and capital campaigns, have no place in that order yet.
+under *Next*.
 
 Anywhere: nobody is turned away. Outside Canada, a customer gets base.win
 as it is today, in English, and what Stripe supports in their country;
@@ -36,6 +35,9 @@ anyone, not by doing everything.
 - **Every guardrail ships on.** A manager can lift most of them after
   confirming the use is allowed. Two can never be lifted: contribution
   limits, and a person's "no".
+- **What a good twelve months looks like.** Many organizations signed up by
+  themselves and active every week; revenue that covers costs; a few
+  well-known customers of different kinds; and Imagine Surrey delighted.
 
 ## Build now
 
@@ -132,15 +134,17 @@ anyone, not by doing everything.
   and with no help: a donation or campaign page published on the
   organization's own address, Stripe connected, and the first gift on a
   person's record.
+  - *Connecting Stripe, and base.win's share:* at sign-up the organization
+    connects its own Stripe account on Stripe's screen (Stripe Connect),
+    with no key to paste. The same connection lets Stripe take base.win's
+    share as the money moves, from the first gift; base.win sends no
+    invoice. The share is 2.99% on the Free plan and 0.99% on paid plans,
+    or a rate set for one organization. It is counted on real payments,
+    not tests: donations, memberships and the contribution part of
+    tickets, less refunds and lost disputes. A gift refunded in full for
+    going over the limit is not counted.
 
-- **Share of payments, charity receipts, fundraising pages.**
-  - *Share of payments:* base.win earns a share of the money that moves
-    through it: 2.99% on the Free plan and 0.99% on paid plans, or a rate
-    set for one organization. It is counted on real payments, not tests:
-    donations, memberships and the contribution part of tickets, less
-    refunds and lost disputes. A gift refunded in full for going over the
-    limit is not counted. Stripe takes it as the money moves (Stripe
-    Connect); base.win sends no invoice.
+- **Charity receipts, fundraising pages, annual giving.**
   - *Canadian official donation receipts* for registered charities:
     numbered, with the statements an official receipt carries and a
     year-end summary, switched on by the charity. The charity stays
@@ -148,14 +152,21 @@ anyone, not by doing everything.
   - *Fundraising pages:* a public drive with a goal, a deadline and a
     running total; peer-to-peer, where each supporter has a page and raises
     from people they know.
+  - *Annual giving:* monthly donors, donors who gave last year and not
+    this year, and a year-end appeal, each as a list a manager can open
+    and send to.
 
 - **The network map.** A map of people, not streets, and the first thing
   that makes relationships at scale real: who brought whom, who knows whom,
   the strongest connectors and the gaps, so leaders decide who makes each
-  ask. With it, major gifts: who knows each prospect.
+  ask. With it, major gifts and capital campaigns: for each prospect, who
+  knows them, the ask, the pledge, and the payments against it over time.
 
 - **Parent and child organizations.** For parties, and for nonprofits with
-  chapters. What a parent can see of a child's people is not decided yet.
+  chapters. Each child runs itself and its people stay its own. A parent
+  sees each child's counts and totals, and shares templates downward. It
+  sees a child's people only where that child shares them. This is one
+  customer's own structure; nothing is pooled between customers.
 
 After those, in this order:
 
