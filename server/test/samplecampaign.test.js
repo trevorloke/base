@@ -206,9 +206,19 @@ test('a season of work: a team, visits over weeks, gifts over two years, who kno
   // Visits by several people, over several weeks; the visitor's own differ from the team's.
   assert.ok(await one('select count(distinct created_by) as n from contacts') >= 3, 'visits by the manager and the teammates');
   assert.ok(await one("select count(*) as n from contacts where created_at < now() - interval '14 days'") > 0, 'visits from weeks ago');
+  // A person a dated visit rated was rated then: rated_at is their newest rated visit's time.
+  assert.equal(await one(`select count(*) as n from persons p
+     where p.rated_at is not null and exists (select 1 from contacts c where c.person_id = p.id and c.rating is not null)
+       and p.rated_at <> (select max(c.created_at) from contacts c where c.person_id = p.id and c.rating is not null)`), 0, 'rated when visited');
+  assert.ok(await one("select count(*) as n from persons where rated_at < now() - interval '14 days'") > 0, 'some rated weeks ago');
   assert.ok(brief.field.mine.doors > 0 && brief.field.mine.doors < brief.field.doors, `You ${brief.field.mine.doors} · Team ${brief.field.doors}`);
   // Shifts with people on them.
   assert.ok(brief.shifts.some((s) => s.filled > 0), 'an upcoming shift is not 0 of 8');
+  // Volunteers with roles (volunteer.assign): the shifts board's tray names them.
+  assert.ok(await one('select count(*) as n from volunteer_roles') >= 3, 'volunteers with roles');
+  const week = { from: new Date(Date.now() - 86_400_000).toISOString(), to: new Date(Date.now() + 6 * 86_400_000).toISOString() };
+  const board = (await c.get(`/api/shifts/board?from=${encodeURIComponent(week.from)}&to=${encodeURIComponent(week.to)}`)).json;
+  assert.ok(board.people.some((p) => (p.roles || []).length > 0), JSON.stringify(board.people?.slice(0, 2) ?? board));
 
   // Events at sensible hours on the campaign's clock.
   for (const g of await q('select s.title, s.starts_at from gatherings g join shifts s on s.id = g.shift_id')) {
@@ -270,9 +280,14 @@ test('a season of work: a team, visits over weeks, gifts over two years, who kno
   assert.deepEqual(findReal(names), []);
 });
 
-test('the demo with its one shared sample: its website answers only a visitor signed in to it, with the ribbon', async () => {
+test('the demo with its one shared sample: its website answers only a visitor signed in to it, with the ribbon', async (t) => {
   process.env.BASE_ENV = 'demo';
-  assert.ok(await seedSample(app, quiet, N));
+  t.after(() => { process.env.BASE_ENV = 'staging'; });
+  // Big enough for teammates: its referral sign-ups go through its own
+  // website's form, past the same rule, as the manager making it.
+  const made = await seedSample(app, quiet, SEASON_N);
+  assert.equal(made.failed, 0, JSON.stringify(made));
+  assert.ok(made.referred > 0, 'sign-ups through a teammate\'s link, through the form');
   for (const path of ['/site/', '/site/news', '/site/volunteer']) {
     const res = await app.request(path);
     assert.equal(res.status, 404, `${path} without the demo's sign-in`);

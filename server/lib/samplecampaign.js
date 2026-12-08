@@ -41,7 +41,7 @@ import { getDb } from '../db/client.js';
 import { newId, runAction } from './events.js';
 import { SESSION_COOKIE, createSession, destroySession } from './auth.js';
 import { demoEmail } from './demo.js';
-import { orgName } from './org.js';
+import { orgName, timeZone } from './org.js';
 import { onSampleEnv, envName } from './envname.js';
 import { SIGNUP_LOCK } from './setup.js';
 import { keepSampleNumbers } from '../ext/insights/sample.js';
@@ -321,7 +321,8 @@ export const fillCampaign = async (app, cookie, dataset, log = console.log, { he
   };
   const me = await get('/api/auth/me');
   const wsId = me?.workspace?.id || null;
-  const tz = me?.workspace?.settings?.tz || 'UTC';
+  // The campaign's clock: its own, else the server's (as the app reads it).
+  const tz = me?.workspace?.settings?.tz || timeZone();
   const sizes = lifeSizes(dataset.people.length);
   const r = rng(20261208);
 
@@ -423,6 +424,11 @@ export const fillCampaign = async (app, cookie, dataset, log = console.log, { he
       if (shift) await act('shift.assign', { shift_id: shift, person_id: x.id });
     }
     if (volunteer && shiftIds[0]) await actAs(volunteer.cookie, 'shift.join', { shift_id: shiftIds[0] });
+    // The roles a few of its volunteers took on (volunteer.assign), so the
+    // Volunteers roster and the shifts board's tray name them.
+    for (const [k, x] of people.filter((y) => y.p.tags?.includes('volunteer')).slice(0, 8).entries()) {
+      await act('volunteer.assign', { person_id: x.id, role: VOLUNTEER_ROLES_TAKEN[k % VOLUNTEER_ROLES_TAKEN.length] });
+    }
 
     // Events (ext/gatherings): on for the sample only, with its made-up
     // events, places booked by its people, and some guests in at the door.
@@ -635,14 +641,31 @@ const endTeammates = async (db, team) => {
 };
 
 // The sample's own visits, dated `days` before now (contact.log takes no
-// date). [[contact id, days ago]], in this campaign only.
+// date). [[contact id, days ago]], in this campaign only. A person a dated
+// visit rated was rated then, not today (persons.rated_at follows their
+// newest rated visit), so "rated" and "visited" tell the same story.
 const dateVisits = async (db, wsId, dated, now) => {
   if (!wsId || !dated.length) return;
+  const moved = [];
   for (const [id, days] of dated) {
     if (!days) continue;
     await db.query('update contacts set created_at = $3 where id = $1 and workspace_id = $2', [id, wsId, new Date(now - days * DAY - Math.floor((days * 7919) % 36_000) * 1000)]);
+    moved.push(id);
   }
+  if (!moved.length) return;
+  await db.query(
+    `update persons p set rated_at = c.at
+       from (select person_id, max(created_at) as at from contacts
+              where workspace_id = $1 and rating is not null
+                and person_id in (select person_id from contacts where workspace_id = $1 and id = any ($2::uuid[]))
+              group by person_id) c
+      where p.id = c.person_id and p.workspace_id = $1 and p.rated_at is not null`,
+    [wsId, moved],
+  );
 };
+// The volunteer roles (shared/canvass.js) the sample's volunteers take on:
+// ones any kind of campaign has.
+const VOLUNTEER_ROLES_TAKEN = ['doorknocking', 'phoning', 'event_hosting', 'data_entry', 'social_media', 'food'];
 
 // The home page's headline and positions, who authorized the site, and a
 // news post, each published.
