@@ -10,7 +10,10 @@
 //               idempotency key naming the payment and the amount, so a
 //               retry is never a second refund
 //   2. record   status refunded (or refund_failed, when Stripe says no for
-//               good or the tries run out: the treasurer sees it)
+//               good or the tries run out: the treasurer sees it), and when:
+//               refunded_at, set once. Stripe's charge.refunded that follows
+//               finds it recorded and writes nothing, so the time is kept
+//               here as well as there (apply.js refunded)
 //   3. email    the donor, plainly, once (an idempotency key again) — no
 //               amounts about their own giving, only this payment's
 //
@@ -178,7 +181,7 @@ export const settleOverLimit = async (db, wsId, paymentId, { last = false } = {}
       const total = Math.min(Number(done.total), Number(r.amount_cents));
       await tx.query(
         `update stripe_payments set status = 'refunded', refunded_cents = $3, refund_id = coalesce($4, refund_id), refund_error = null,
-           payment_intent = coalesce(payment_intent, $5), updated_at = now()
+           payment_intent = coalesce(payment_intent, $5), updated_at = now(), refunded_at = coalesce(refunded_at, now())
          where id = $1 and workspace_id = $2`,
         [p.id, wsId, total, done.id, done.pi || null],
       );
@@ -276,7 +279,7 @@ export const settleRefund = async (db, wsId, paymentId, reason, { last = false }
       const total = Math.min(Number(done.total), Number(r.amount_cents));
       await tx.query(
         `update stripe_payments set status = 'refunded', refunded_cents = $3, refund_id = coalesce($4, refund_id), refund_error = null,
-           payment_intent = coalesce(payment_intent, $5), updated_at = now()
+           payment_intent = coalesce(payment_intent, $5), updated_at = now(), refunded_at = coalesce(refunded_at, now())
          where id = $1 and workspace_id = $2`,
         [p.id, wsId, total, done.id, done.pi || null],
       );
