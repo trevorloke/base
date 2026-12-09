@@ -1,0 +1,7 @@
+[
+  { "kind": "change", "text": "The demo offers three kinds: Election campaign, Nonprofit or advocacy group, Fundraising." },
+  { "kind": "change", "text": "Demo: a fundraising sample with two years of donors, prospects, call time, a Donate page." },
+  { "kind": "change", "text": "Every demo sample opens on People, Most connected: who knows whom and who brought whom." },
+  { "kind": "fix", "text": "The demo's nonprofit sample no longer shows election contribution receipts on its gifts." },
+  { "kind": "fix", "text": "The demo's nonprofit website has its own words, not the template or an election's roles." }
+]

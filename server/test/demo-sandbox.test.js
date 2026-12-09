@@ -71,7 +71,7 @@ test('Open my sample: a campaign of the visitor’s own, two made-up accounts no
   const { c, res, id } = await visitor(db);
   assert.equal(res.status, 201, JSON.stringify(res.json));
   assert.deepEqual(Object.keys(res.json).sort(), ['endsAt', 'ready', 'start']);
-  assert.equal(res.json.start, '/admin/');
+  assert.equal(res.json.start, '/admin/people/connected', 'it opens on who knows whom');
   const ends = new Date(res.json.endsAt).getTime();
   assert.ok(ends >= before + 24 * HOUR && ends <= Date.now() + 24 * HOUR, 'ends 24 hours from the click');
   // The cookie lasts as long as the sample, and is the app's own kind.
@@ -112,8 +112,8 @@ test('Open my sample: a campaign of the visitor’s own, two made-up accounts no
   assert.deepEqual(me.org.slates.map((s) => s.code), ['council']);
   assert.equal(me.org.demo.kind, 'political');
   assert.equal(me.org.demo.place, 'vancouver');
-  assert.equal(me.org.demo.label, 'Political campaign · Vancouver');
-  assert.equal(me.org.demo.start, '/admin/');
+  assert.equal(me.org.demo.label, 'Election campaign · Vancouver');
+  assert.equal(me.org.demo.start, '/admin/people/connected');
   assert.equal(me.org.demo.endsAt, res.json.endsAt);
   assert.ok(me.org.demo.tryThis.length >= 3 && me.org.demo.tryThis.length <= 5);
   assert.match(me.org.demo.rules, /Sample rules, made up/);
@@ -157,28 +157,29 @@ test('a sample is made only by the app’s own POST: a page load, another site�
   assert.equal(await n('select count(*) as n from workspaces'), 0);
 });
 
-test('the chooser’s lists: six kinds and exactly the eleven cities in order; only what is built can be picked', async () => {
+test('the chooser’s lists: the owner’s three kinds and exactly the eleven cities in order; only what is built can be picked', async () => {
   await asDemo(db);
   const r = await new Browser().reqWith('GET', '/api/demo/choices');
   assert.equal(r.status, 200);
   assert.deepEqual(r.json.places.map((p) => p.label), ['Vancouver', 'New York', 'London', 'Paris', 'Berlin', 'Tokyo', 'Mumbai', 'Cape Town', 'Brisbane', 'Auckland', 'Rio de Janeiro']);
   assert.deepEqual(r.json.places.filter((p) => p.ready).map((p) => p.key), ['vancouver', 'new-york', 'london', 'paris', 'berlin']);
-  assert.deepEqual(r.json.kinds.map((k) => k.key), ['political', 'union', 'nonprofit', 'community', 'charity', 'business']);
-  assert.deepEqual(r.json.kinds.filter((k) => k.ready).map((k) => k.key), ['political', 'union', 'nonprofit', 'community']);
+  assert.deepEqual(r.json.kinds.map((k) => [k.key, k.label]), [['political', 'Election campaign'], ['nonprofit', 'Nonprofit or advocacy group'], ['fundraising', 'Fundraising campaign']]);
+  assert.ok(r.json.kinds.every((k) => k.ready && !k.preview), 'nothing coming soon, no early look');
   assert.equal(r.json.hours, 24);
   assert.match(r.json.notice, /made up/);
   assert.equal(r.json.bookUrl, 'https://calendar.app.google/UmrChmWmgmzM3AAf9');
   assert.equal(r.json.contact, 'go@base.win');
   assert.deepEqual(await counts(), { shown: 1 }, 'opening the chooser makes nothing but one count');
   assert.equal(await n('select count(*) as n from workspaces'), 0);
-  // A place or a kind that is "coming soon", or unknown, is refused in plain words and nothing is made.
-  for (const [kind, place] of [['political', 'tokyo'], ['charity', 'vancouver'], ['business', 'paris'], ['union', 'mumbai'], ['community', 'brisbane'], ['political', 'nowhere'], [null, null], ['political', '__proto__'], ['constructor', 'vancouver']]) {
+  // A place that is "coming soon", a kind off the chooser (built or not), or
+  // anything unknown, is refused in plain words and nothing is made.
+  for (const [kind, place] of [['political', 'tokyo'], ['charity', 'vancouver'], ['business', 'paris'], ['union', 'mumbai'], ['community', 'brisbane'], ['union', 'vancouver'], ['community', 'london'], ['fundraising', 'tokyo'], ['political', 'nowhere'], [null, null], ['political', '__proto__'], ['constructor', 'vancouver']]) {
     const { res } = await visitor(db, { kind, place });
     assert.equal(res.status, 400, `${kind} ${place}`);
     assert.equal(res.json.error, 'That sample isn’t ready yet. Pick one that is.');
   }
   assert.equal(await n('select count(*) as n from workspaces'), 0);
-  assert.equal(KINDS.length, 6);
+  assert.equal(KINDS.length, 3);
   assert.equal(PLACES.length, 11);
 });
 
@@ -315,7 +316,7 @@ test('See what volunteers see: the other account of the caller’s own sample, n
     assert.equal((await a.c.reqWith('POST', '/api/demo/as', { who })).status, 400, String(who));
   }
   const back = await a.c.reqWith('POST', '/api/demo/as', { who: 'manager' });
-  assert.equal(back.json.start, '/admin/');
+  assert.equal(back.json.start, '/admin/people/connected');
   assert.equal((await a.c.get('/api/auth/me')).json.role, 'manager');
   assert.equal((await new Browser().reqWith('POST', '/api/demo/as', { who: 'volunteer' })).status, 401, 'with no sample there is no other view');
   assert.equal((await b.c.get('/api/auth/me')).json.workspace.id, b.id);
