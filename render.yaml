@@ -255,9 +255,11 @@ services:
       # the demo's own and that no key that sends or connects is set, and
       # refuses to start otherwise (the previous version keeps running). Turn
       # it on only after the demo has started once with BASE_ENV=demo: that
-      # start marks the shared sample as the demo's (docs/PROMOTE.md).
+      # start marks the shared sample as the demo's (docs/PROMOTE.md). So it
+      # is set in Render, by hand, at that time: a Blueprint sync never turns
+      # it on early.
       - key: DEMO_SANDBOXES
-        value: "on"
+        sync: false
       # The demo's map is Google's (the owner's decision): base.win's own key,
       # restricted to the Map Tiles API, set in Render and never here, and
       # GOOGLE_MAPS_TILES=on beside it. The two together or neither: one

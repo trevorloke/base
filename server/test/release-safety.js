@@ -251,7 +251,6 @@ export const FIXED_OK = {
     BASE_SAMPLE: 'Makes the sample campaign on an empty demo database.',
     BASE_CANDIDATES: 'The sample\'s made-up opponents.',
     // The demo's own, beyond staging's: base.win's demo is the same everywhere.
-    DEMO_SANDBOXES: 'Every visitor gets a private sample of their own: the demo\'s form, read nowhere but BASE_ENV=demo.',
     DEMO_MAP_TILES_PER_DAY: 'The demo\'s daily limit on Google map tiles for everyone together.',
     DEMO_MAP_TILES_PER_SAMPLE_DAY: 'The demo\'s daily limit on Google map tiles for one visitor\'s sample.',
     DEMO_MAP_SESSIONS_PER_DAY: 'The demo\'s daily limit on new Google map sessions.',

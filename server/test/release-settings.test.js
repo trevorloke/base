@@ -83,11 +83,11 @@ test('render.yaml: the demo’s block is the sample’s own settings, its own da
   // BASE_ENV: the demo's own name (never "staging": it would wear the badge).
   assert.equal(howSet(d.BASE_ENV), 'fixed');
   assert.equal(d.BASE_ENV.value, 'demo');
-  // A private sample for every visitor, and Google's map: the key and its
-  // switch set in Render (sync: false, never a value here), its daily
-  // limits written here.
-  assert.equal(howSet(d.DEMO_SANDBOXES), 'fixed');
-  assert.equal(d.DEMO_SANDBOXES.value, 'on');
+  // A private sample for every visitor, turned on in Render by hand once the
+  // demo has started as "demo" (a sync never turns it on early), and Google's
+  // map: the key and its switch set in Render (sync: false, never a value
+  // here), its daily limits written here.
+  assert.equal(howSet(d.DEMO_SANDBOXES), 'sync');
   for (const k of ['GOOGLE_MAPS_SERVER_KEY', 'GOOGLE_MAPS_TILES']) assert.equal(howSet(d[k]), 'sync', k);
   for (const k of ['DEMO_MAP_TILES_PER_DAY', 'DEMO_MAP_TILES_PER_SAMPLE_DAY', 'DEMO_MAP_SESSIONS_PER_DAY', 'GOOGLE_TILES_DAILY_MAX']) {
     assert.equal(howSet(d[k]), 'fixed', k);
@@ -105,7 +105,7 @@ test('render.yaml: the demo’s block is the sample’s own settings, its own da
   // still be caught as on staging's, by its own list; it has only its own
   // few beyond staging's.
   assert.deepEqual(Object.keys(FIXED_OK.demo).filter((k) => !(k in FIXED_OK.staging)).sort(),
-    ['DEMO_MAP_SESSIONS_PER_DAY', 'DEMO_MAP_TILES_PER_DAY', 'DEMO_MAP_TILES_PER_SAMPLE_DAY', 'DEMO_SANDBOXES', 'GOOGLE_TILES_DAILY_MAX']);
+    ['DEMO_MAP_SESSIONS_PER_DAY', 'DEMO_MAP_TILES_PER_DAY', 'DEMO_MAP_TILES_PER_SAMPLE_DAY', 'GOOGLE_TILES_DAILY_MAX']);
   assert.ok(Object.keys(FIXED_OK.staging).every((k) => k in FIXED_OK.demo));
   assert.equal(kindOf({ name: 'base-win-demo' }), 'demo');
   assert.equal(kindOf({ name: 'base-win-demo-2' }), 'production', 'any other base-win-<name> is a client’s');
