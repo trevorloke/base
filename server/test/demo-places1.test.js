@@ -99,7 +99,8 @@ test('every kind’s sample: made-up people on real streets, pins in the roadway
     const [first, last] = data.house;
     for (const kind of KINDS) {
       const ds = place.dataset(kind, 120);
-      assert.deepEqual(Object.keys(ds).sort(), ['areas', 'events', 'opponents', 'people', 'shifts']);
+      // An election's sample also has its website's words (lib/samplecast.js WEBSITE).
+      assert.deepEqual(Object.keys(ds).sort(), ['areas', 'events', 'opponents', 'people', 'shifts', ...(kind.sample ? [] : ['website'])]);
       assert.equal(ds.people.length, 120, `${key} ${kind.key}`);
       assert.deepEqual(ds.areas.map((a) => a.name), data.areas.map((a) => a.name));
       assert.deepEqual(place.dataset(kind, 120), ds, 'the same sample every time');

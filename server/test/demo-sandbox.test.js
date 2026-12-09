@@ -137,6 +137,14 @@ test('the full sample fits a sample’s own limits: 200 people, and far fewer ch
   assert.equal(await n('select count(*) as n from persons where workspace_id = $1', [id]), 201);
   const seq = await n('select event_seq as n from workspaces where id = $1', [id]);
   assert.ok(seq < 2500, `the load used ${seq} of 5,000 changes: a visitor has room to work`);
+  // A season of work in the visitor's own sample (lib/samplecampaign.js):
+  // teammates beside its two accounts, who knows whom, and people who signed
+  // its petition through a teammate's link, through its own website's form.
+  assert.equal(await n("select count(*) as n from memberships where workspace_id = $1 and role = 'volunteer'", [id]), 5, 'its volunteer and four teammates');
+  assert.ok(await n('select count(*) as n from relationships where workspace_id = $1 and brought_in is not null', [id]) >= 3);
+  assert.ok(await n("select count(*) as n from site_actions where workspace_id = $1 and referrer_id is not null and source like 'kit-%'", [id]) > 0);
+  assert.equal(await n('select count(*) as n from site_posts where workspace_id = $1 and status = $2', [id, 'published']), 1);
+  assert.ok(await n('select count(*) as n from turf_members where workspace_id = $1', [id]) >= 7, 'walk lists for the manager, the teammates and the volunteer');
 });
 
 test('a sample is made only by the app’s own POST: a page load, another site’s form and a cross-site call make nothing', async () => {
