@@ -107,6 +107,15 @@ const DETAILS = {
   gp13470: { n: '13470', unit: null, slow: true }, // answers after the server's 2.5 s
 };
 const g = { tiles: 'ok', places: 'ok', autocomplete: [], details: [], tileHits: 0, refusedPlaces: 0 };
+// While a hold is on, every details answer waits for its release: a pick's
+// "Loading…" lasts only as long as Google takes, so B4 holds the answer until
+// it has seen "Loading…" and then lets it go (well inside the server's 2.5 s).
+let detailsHold = null;
+const holdDetails = () => {
+  let release;
+  detailsHold = new Promise((r) => { release = r; });
+  return () => { detailsHold = null; release(); };
+};
 const json = (res, status, body) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(typeof body === 'string' ? body : JSON.stringify(body)); };
 const gServer = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -127,7 +136,7 @@ const gServer = http.createServer((req, res) => {
       if (g.places === 'blocked') { json(res, 403, BLOCKED); return; }
       const d = DETAILS[m[1]];
       if (!d) { json(res, 404, { error: { code: 404, message: 'Not found', status: 'NOT_FOUND' } }); return; }
-      setTimeout(() => json(res, 200, {
+      (detailsHold || Promise.resolve()).then(() => setTimeout(() => json(res, 200, {
         formattedAddress: `${d.unit ? `${d.unit}-` : ''}${d.n} 104 Ave, Surrey, BC V3T 1V8, Canada`,
         addressComponents: [
           ...(d.unit ? [{ longText: d.unit, shortText: d.unit, types: ['subpremise'] }] : []),
@@ -136,7 +145,7 @@ const gServer = http.createServer((req, res) => {
           { longText: 'Surrey', shortText: 'Surrey', types: ['locality', 'political'] },
           { longText: 'V3T 1V8', shortText: 'V3T 1V8', types: ['postal_code'] },
         ],
-      }), d.slow ? 3500 : 0);
+      }), d.slow ? 3500 : 0));
       return;
     }
     if (g.tiles === 'billing') { json(res, 403, BILLING); return; }
@@ -554,11 +563,17 @@ s = await seed();
     const m = await measure(p, '.af-opt');
     check(`B10 ${size}: Google’s rows — one primary, no sideways scroll${size === '390' ? ', rows ≥ 48 px' : ''}`, m.yellow === 1 && m.overflow <= 0 && (size !== '390' || m.minTap >= 48), JSON.stringify(m));
     await p.screenshot({ path: `${SHOTS}/B-newdoor-google-${size}.png` });
-    // Pick a Google row: "Loading…", then the pin from B.C.
-    const sawLoading = p.waitForFunction(() => [...document.querySelectorAll('.af-opt__sub')].some((e) => e.innerText === 'Loading…'), null, { timeout: 3000, polling: 20 }).then(() => true).catch(() => false);
-    await p.click('.af-list .af-opt:has-text("13450 104 Ave"):not(:has-text("On the map"))');
-    if (size === '390') await sleep(10).then(() => p.screenshot({ path: `${SHOTS}/B-pick-loading-${size}.png` }).catch(() => {}));
-    const loading = await sawLoading;
+    // Pick a Google row: "Loading…", then the pin from B.C. Google's answer is
+    // held until "Loading…" has been seen (or 2 s, inside the server's 2.5 s
+    // limit), so the check does not race a fast answer.
+    const release = holdDetails();
+    let loading = false;
+    try {
+      const sawLoading = p.waitForFunction(() => [...document.querySelectorAll('.af-opt__sub')].some((e) => e.innerText === 'Loading…'), null, { timeout: 2000, polling: 20 }).then(() => true).catch(() => false);
+      await p.click('.af-list .af-opt:has-text("13450 104 Ave"):not(:has-text("On the map"))');
+      loading = await sawLoading;
+      if (size === '390') await p.screenshot({ path: `${SHOTS}/B-pick-loading-${size}.png` }).catch(() => {});
+    } finally { release(); }
     await until(async () => /Pinned on the map/.test(await words(p, '#nd-address-af-note')), 6000);
     const note = await words(p, '#nd-address-af-note');
     const det = g.details.slice(d0);
