@@ -90,6 +90,19 @@ test('e2e-front hands Playwright no scroll\'s promise to wait on', () => {
   assert.deepEqual(scrollPromiseHandedBack(read('e2e-front.mjs')), [], 'e2e-front.mjs returns a scroll from page.evaluate');
 });
 
+// And every scroll it makes is instant: on a page that scrolls smoothly, a
+// check read straight after a smooth scroll reads the page part-way there,
+// and a second scroll (scrollBy after scrollIntoView) starts from wherever
+// the first had got to.
+test('every scroll e2e-front makes in the page is instant', () => {
+  const smooth = read('e2e-front.mjs').split('\n')
+    .map((line, i) => [i + 1, line])
+    .flatMap(([n, line]) => [...line.matchAll(/\.scroll(?:To|By|IntoView)?\([^;]*/g)]
+      .filter((m) => !/^[^;]*?behavior:\s*'instant'/.test(m[0]))
+      .map((m) => `${n}: ${m[0].slice(0, 80)}`));
+  assert.deepEqual(smooth, [], 'a scroll that leaves its behaviour to the page');
+});
+
 test('playwright-core is a pinned devDependency, the same version in the lock file', () => {
   const pkg = JSON.parse(read('package.json'));
   const v = pkg.devDependencies?.['playwright-core'];

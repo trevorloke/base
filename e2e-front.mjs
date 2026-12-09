@@ -478,7 +478,7 @@ try {
     const at = await page.evaluate(() => ({ id: document.activeElement.id, top: document.getElementById('demo').getBoundingClientRect().top }));
     check('Try the demo goes to the demo and takes the keyboard there', at.id === 'demo' && at.top >= 0 && at.top < 400, JSON.stringify(at));
     // A whole tile is the link.
-    await page.evaluate(() => { history.replaceState(null, '', location.pathname); document.getElementById('can').scrollIntoView(); });
+    await page.evaluate(() => { history.replaceState(null, '', location.pathname); document.getElementById('can').scrollIntoView({ behavior: 'instant' }); });
     await sleep(1500);
     const tile = page.locator('.tile.t5');
     await tile.scrollIntoViewIfNeeded();
@@ -1071,7 +1071,7 @@ try {
       // Change your cookie choice with the card open: the card closes, the choice alone.
       await page.locator('#cookies-no').click();
       await page.locator('#su-open').click();
-      await page.evaluate(() => { const b = document.getElementById('cookie-choice'); b.closest('details').open = true; b.scrollIntoView({ block: 'start' }); window.scrollBy(0, -120); });
+      await page.evaluate(() => { const b = document.getElementById('cookie-choice'); b.closest('details').open = true; b.scrollIntoView({ block: 'start', behavior: 'instant' }); window.scrollBy({ top: -120, behavior: 'instant' }); });
       await page.locator('#cookie-choice').click({ timeout: 5000 });
       const changed = await both(page);
       check(`${where}: Change your cookie choice with the card open: the card closes, the choice alone`, !changed.signup && changed.cookies, JSON.stringify(changed));
