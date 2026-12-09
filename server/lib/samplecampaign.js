@@ -47,6 +47,7 @@ import { SIGNUP_LOCK } from './setup.js';
 import { keepSampleNumbers } from '../ext/insights/sample.js';
 import { today as campaignToday } from '../ext/insights/count.js';
 import { cacheClear } from '../ext/site/cache.js';
+import { linkMember } from '../ext/candidates/invite.js';
 import { AREAS, FIRST_NAMES, SURNAMES, TAGS, SHIFTS, SEGMENTS, HOUSE_FIRST, HOUSE_LAST, OPPONENTS, EVENTS, WEBSITE, SEASON } from './samplecast.js';
 
 export const sampleWanted = () => onSampleEnv() && String(setting('BASE_SAMPLE') || '').trim().toLowerCase() === 'vancouver';
@@ -241,6 +242,20 @@ const NOT_OURS = 'sample: this database’s first campaign is not the demo accou
 //   website: samplecast.js WEBSITE (optional; an election's): the home
 //   page's words, who authorized it, a news post and a petition.
 //   race: the slate its path to win is for (an election's; 'council').
+//   Another kind's website (a nonprofit's or a fundraising campaign's,
+//   server/demo/kinds/) has no "authorized by" (agent), says what a gift
+//   pays for on its Donate page (donate: { intro, note }), and names the
+//   ways to help its volunteer forms offer (roles: [label]).
+//   prospects: { tag, n, steps, notes } (optional): major-gift prospects,
+//   people tagged so, each with a donor's next step and someone who knows
+//   them.
+//   callTime: { office, bank, ask } (optional): a seat (ext/candidates) for
+//   the first teammate, and a call-time bank of the prospects and the
+//   biggest donors in it.
+//   taxReceipts: false (optional): its gifts get no receipt. A receipt is
+//   an election's contribution receipt (ext/receipts); a group's or a
+//   fundraising campaign's gift is no contribution, and a sample must not
+//   show one as a tax receipt either.
 //
 // flavour (the demo's kinds, server/demo/kinds/): a sample for a union, a
 // non-profit or a community organization instead of a political campaign:
@@ -252,6 +267,8 @@ export const sampleDataset = (n = 320, flavour = null) => (flavour
     opponents: flavour.opponents || [], areas: AREAS, people: samplePeople(n, flavour.people), shifts: flavour.shifts, events: flavour.events || [],
     ...(flavour.scale ? { scale: flavour.scale } : {}), ...(flavour.petitions?.length ? { petitions: flavour.petitions } : {}),
     ...(flavour.fieldsOff?.length ? { fieldsOff: flavour.fieldsOff } : {}),
+    ...(flavour.website ? { website: flavour.website } : {}), ...(flavour.prospects ? { prospects: flavour.prospects } : {}),
+    ...(flavour.callTime ? { callTime: flavour.callTime } : {}), ...(flavour.taxReceipts === false ? { taxReceipts: false } : {}),
   }
   : { opponents: OPPONENTS, areas: AREAS, people: samplePeople(n), shifts: SHIFTS, events: EVENTS, website: WEBSITE });
 
@@ -332,6 +349,9 @@ export const fillCampaign = async (app, cookie, dataset, log = console.log, { he
     candidates: dataset.opponents.map(({ code, name }) => ({ code, name })), ...(dataset.scale ? { words: dataset.scale } : {}),
   });
   if (!scale.ok) log(`sample: scale.save → ${scale.status} ${JSON.stringify(scale.json)?.slice(0, 200)}`);
+  // No receipts (taxReceipts: false): every gift is under the amount that
+  // gets one, before any gift is logged; the tax line says so.
+  if (dataset.taxReceipts === false) await act('receipt.settings', { threshold_cents: NO_RECEIPT_CENTS, notice: NO_RECEIPT_NOTICE });
 
   const turfIds = [];
   for (const a of dataset.areas) {
@@ -344,6 +364,7 @@ export const fillCampaign = async (app, cookie, dataset, log = console.log, { he
   // Who is who: the teammates, the people a connector brought in, and the
   // people who signed through a teammate's link (made later, their own way).
   const plan = planPeople(dataset.people, sizes, areaIndex);
+  const prospectIdx = pickProspects(dataset.people, plan, dataset.prospects);
   // A teammate's account needs an email nobody else's account has, in this
   // database of many samples: their own, with this sample's mark in it.
   const mark = randomBytes(4).toString('hex');
@@ -356,6 +377,7 @@ export const fillCampaign = async (app, cookie, dataset, log = console.log, { he
       person.tags = [...new Set([...(person.tags || []), 'volunteer'])];
     }
     if (plan.monthly.has(i)) person.tags = [...new Set([...(person.tags || []), 'monthly donor'])];
+    if (prospectIdx.includes(i)) person.tags = [...new Set([...(person.tags || []), dataset.prospects.tag])];
     const got = await act('person.create', person, 'people');
     const id = got?.person?.id;
     if (id) people.push({ id, p: { ...p, email: person.email, tags: person.tags }, i });
@@ -409,6 +431,14 @@ export const fillCampaign = async (app, cookie, dataset, log = console.log, { he
     for (const [k, g] of top.entries()) {
       await act('donor.step', { person_id: g.person, step: SEASON.steps[k % SEASON.steps.length], due_on: new Date(now + (2 + k * 4) * DAY).toISOString().slice(0, 10) });
     }
+    // Each major-gift prospect has their own next step (one per person: a
+    // prospect who is also a top donor gets the prospect's).
+    const prospects = prospectIdx.map((i) => byIndex.get(i)).filter(Boolean);
+    if (dataset.prospects) made.prospects = prospects.length;
+    for (const [k, x] of prospects.entries()) {
+      const steps = dataset.prospects.steps;
+      await act('donor.step', { person_id: x.id, step: steps[k % steps.length], due_on: new Date(now + (3 + k * 3) * DAY).toISOString().slice(0, 10) });
+    }
 
     // Evening and weekend shifts on Vancouver's clock, as UTC hours; some
     // of the sample's volunteers are on the first ones, and the demo's own
@@ -453,7 +483,7 @@ export const fillCampaign = async (app, cookie, dataset, log = console.log, { he
     }
 
     // ── Who knows whom ──
-    made.brought = await fillTies(act, actAs, { people, all: dataset.people, plan, byIndex, team, r });
+    made.brought = await fillTies(act, actAs, { people, all: dataset.people, plan, byIndex, team, r, prospects, notes: dataset.prospects?.notes });
     made.people += made.brought;
 
     // ── Sharing: one kit, and people who signed through a teammate's link ──
@@ -523,6 +553,12 @@ export const fillCampaign = async (app, cookie, dataset, log = console.log, { he
       const votes = Math.max(1, Math.round(dataset.people.length * 0.4));
       await act('pathtowin.save', { election_day: electionDay(now), races: { [dataset.race || 'council']: { how: 'direct', votes } } });
     }
+    // Call time (callTime): the first teammate in a seat, and a bank of the
+    // prospects and this year's biggest donors for them to call. Last, as
+    // the seat changes what the teammate's own sign-in may do.
+    if (dataset.callTime && team.length && me?.user?.role !== 'volunteer') {
+      made.callTime = await fillCallTime(act, db || await getDb(), wsId, dataset.callTime, team[0], people, [...prospects.map((x) => x.id), ...top.map((g) => g.person)]);
+    }
   } finally {
     await endTeammates(db || await getDb(), team);
   }
@@ -537,6 +573,45 @@ const personOf = ({ area: _area, knock: _knock, gift: _gift, ...person }) => per
 const homeOf = (p) => {
   const { first_name: _f, last_name: _l, name: _n, email: _e, phone: _p, tags: _t, ...home } = personOf(p);
   return home;
+};
+
+// A kind with no receipts (taxReceipts: false): the most receipt.settings
+// takes, over any gift a sample logs, and a tax line that says so.
+export const NO_RECEIPT_CENTS = 100_000_000;
+export const NO_RECEIPT_NOTICE = 'Gifts to this sample get no receipt.';
+
+// The major-gift prospects (dataset.prospects), by their place in the
+// dataset's people: ones with a phone (call time calls them), never a
+// teammate or someone made later, the biggest givers first, then in order.
+// About one in twenty people, at least one, at most prospects.n.
+const pickProspects = (people, plan, prospects) => {
+  if (!prospects) return [];
+  const n = Math.min(prospects.n, Math.max(1, Math.floor(people.length / 20)));
+  return people.map((p, i) => [p, i])
+    .filter(([p, i]) => p.phone && !plan.later.has(i) && !plan.teammates.includes(i))
+    .sort(([a, i], [b, j]) => (b.gift || 0) - (a.gift || 0) || i - j)
+    .slice(0, n)
+    .map(([, i]) => i);
+};
+
+// Call time (dataset.callTime): a seat (candidate.save) for a teammate, the
+// teammate's account put in it, and a call-time bank in it (bank.create
+// with the seat) of the people given. → how many numbers the bank holds.
+// The account goes in the seat as candidate.invite puts a member already on
+// the team in one (ext/candidates/invite.js linkMember, in a write of the
+// sample's own, as the teammates are made): the demo refuses invites
+// (demo/off.js), and no invite is needed for a member already there.
+const fillCallTime = async (act, db, wsId, { office, bank, ask }, mate, people, ids) => {
+  const person = people.find((x) => x.id === mate.person);
+  if (!person?.p.email || !wsId) return 0;
+  const name = `${person.p.first_name} ${person.p.last_name}`.trim();
+  const seat = (await act('candidate.save', { name, office, email: person.p.email }))?.candidate;
+  if (!seat) return 0;
+  await runAction(db, { workspaceId: wsId, actorId: null, action: 'sample.seat' }, async (tx, emit) => {
+    await linkMember(tx, emit, wsId, seat, { user_id: mate.id, role: 'volunteer', name });
+  });
+  const got = await act('bank.create', { name: bank, person_ids: [...new Set(ids)], candidate_id: seat.id, ask_cents: ask });
+  return got?.added || 0;
 };
 
 // How much of a season a sample of n people holds.
@@ -668,20 +743,39 @@ const dateVisits = async (db, wsId, dated, now) => {
 const VOLUNTEER_ROLES_TAKEN = ['doorknocking', 'phoning', 'event_hosting', 'data_entry', 'social_media', 'food'];
 
 // The home page's headline and positions, who authorized the site, and a
-// news post, each published.
+// news post, each published. Another kind's website (w.roles, w.donate)
+// also names the ways to help its volunteer forms offer, in place of the
+// full list, whose voting-place roles are an election's, and says on its
+// Donate page what a gift pays for, in place of the template's "Who can
+// give" (an election's rules).
 const fillWebsite = async (act, get, w) => {
-  await act('site.settings.save', { org: { agentName: w.agent.name, agentContact: w.agent.contact } });
+  if (w.agent) await act('site.settings.save', { org: { agentName: w.agent.name, agentContact: w.agent.contact } });
   const site = await get('/api/site');
-  const home = site?.pages?.find((p) => p.slug === 'home');
-  const page = home ? (await get(`/api/site/pages/${home.id}`))?.page : null;
-  if (page?.draft?.modules) {
+  // A page's modules, each changed by fn, saved and published.
+  const edit = async (slug, fn) => {
+    const row = site?.pages?.find((p) => p.slug === slug);
+    const page = row ? (await get(`/api/site/pages/${row.id}`))?.page : null;
+    if (!page?.draft?.modules) return;
     const modules = page.draft.modules.map((m) => {
-      if (m.kind === 'hero') return { ...m, props: { ...m.props, titlePrefix: w.headline, text: w.text } };
-      if (m.kind === 'columns') return { ...m, props: { ...m.props, intro: w.intro, items: w.positions.map((p) => ({ ...p })) } };
-      return m;
+      if (m.kind === 'volunteer' && w.roles?.length) return { ...m, props: { ...m.props, roles: [...w.roles] } };
+      return fn(m);
     });
     if (await act('site.page.save', { id: page.id, modules })) await act('site.page.publish', { id: page.id });
+  };
+  await edit('home', (m) => {
+    if (m.kind === 'hero') return { ...m, props: { ...m.props, titlePrefix: w.headline, text: w.text } };
+    if (m.kind === 'columns') return { ...m, props: { ...m.props, intro: w.intro, items: w.positions.map((p) => ({ ...p })) } };
+    if (m.kind === 'donate' && w.donate) return { ...m, props: { ...m.props, intro: w.donate.intro } };
+    return m;
+  });
+  if (w.donate) {
+    await edit('donate', (m) => {
+      if (m.kind === 'donate') return { ...m, props: { ...m.props, intro: w.donate.intro } };
+      if (m.kind === 'text') return { ...m, props: { ...m.props, title: w.donate.note.title, body: w.donate.note.body } };
+      return m;
+    });
   }
+  if (w.roles?.length) await edit('volunteer', (m) => m);
   const post = (await act('site.post.save', { title: w.post.title, excerpt: w.post.excerpt, body: w.post.body }))?.post;
   if (post) await act('site.post.publish', { id: post.id, published: true });
 };
@@ -689,7 +783,7 @@ const fillWebsite = async (act, get, w) => {
 // Who knows whom: connectors who each know several people in their
 // neighbourhood (the first ones close), donors linked to a volunteer who
 // knows them, people brought in by a connector, and each teammate's own.
-const fillTies = async (act, actAs, { people, all, plan, byIndex, team, r }) => {
+const fillTies = async (act, actAs, { people, all, plan, byIndex, team, r, prospects = [], notes = [] }) => {
   const teamPeople = new Set(team.map((t) => t.person));
   const volunteers = people.filter((x) => x.p.tags?.includes('volunteer') && !teamPeople.has(x.id));
   const others = people.filter((x) => !teamPeople.has(x.id) && !volunteers.includes(x));
@@ -712,6 +806,13 @@ const fillTies = async (act, actAs, { people, all, plan, byIndex, team, r }) => 
     const donor = byIndex.get(i);
     const from = knowers[k % Math.max(1, knowers.length)];
     if (donor && from && from.id !== donor.id) await act('relationship.add', { from_id: from.id, person_id: donor.id, kind: k % 2 ? 'friend' : 'neighbour', close: k % 3 === 0 });
+  }
+  // Each major-gift prospect known by a supporter, close, and how.
+  for (const [k, x] of prospects.entries()) {
+    const from = knowers[(k + 1) % Math.max(1, knowers.length)];
+    if (from && from.id !== x.id) {
+      await act('relationship.add', { from_id: from.id, person_id: x.id, kind: ties[(k + 2) % ties.length], close: true, ...(notes?.length ? { note: notes[k % notes.length] } : {}) });
+    }
   }
   // Brought in by a connector: someone they know, new to the list.
   let brought = 0;
@@ -753,12 +854,22 @@ export const todayStart = (now, tz) => {
   return now - (parts.minute * 60 + parts.second) * 1000 - (parts.hour - hour) * 3600_000 - (now % 1000);
 };
 
+// Today's event's times: from todayStart, for `hours`, and still on at
+// least an hour after `now`. Made late in the evening, the event that began
+// at 7 pm would otherwise be over already, and its bookings and check-ins
+// refused ("That event is over").
+export const todayTimes = (now, tz, hours) => {
+  const at = todayStart(now, tz);
+  const ends = Math.max(at + hours * 3600_000, now - (now % 1000) + 3600_000);
+  return { starts_at: new Date(at).toISOString(), ends_at: new Date(ends).toISOString() };
+};
+
 const fillEvents = async (act, events, peopleIds, now, tz = 'UTC') => {
   if (!(await act('workspace.gatherings', { on: true }, 'events'))) return;
   let next = 0;
   for (const e of events) {
     const times = e.startsIn != null
-      ? (() => { const at = todayStart(now, tz); return { starts_at: new Date(at).toISOString(), ends_at: new Date(at + e.hours * 3600_000).toISOString() }; })()
+      ? todayTimes(now, tz, e.hours)
       : (() => { const t = shiftTimes(e.days, e.hour, now); return { starts_at: t.starts_at, ends_at: new Date(Date.parse(t.starts_at) + e.hours * 3600_000).toISOString() }; })();
     const g = (await act('gathering.create', {
       title: e.title, type: e.type, slug: e.slug, location: e.where, capacity: e.capacity, summary: e.summary, ...times,

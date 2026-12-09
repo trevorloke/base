@@ -1,11 +1,11 @@
 // The demo's chooser, at /try (DEMO.md 2.1 step 3, 3.11): two questions on
 // one screen, then one button.
-//   1. What kind of organization? Six, in order: political campaign (picked
-//      first), union, non-profit or advocacy, community organization,
-//      charity doorstep and business; the last two are an early look.
+//   1. What kind of organization? The owner's three, in order: election
+//      campaign (picked first), nonprofit or advocacy group, fundraising
+//      campaign (server/demo/kinds/index.js).
 //   2. Where? The owner's eleven cities, in the owner's order.
 //   Open my sample: a private sample, made on the click (never by opening
-//   the page), then the manager's desk.
+//   the page), then the manager's desk, on who knows whom (Most connected).
 // A kind or a city whose sample is not built yet is shown as "coming soon"
 // and cannot be picked; a plain line under each question says which are
 // ready. The lists are the server's (GET /api/demo/choices), so no sample's
