@@ -1,7 +1,7 @@
 // The demo's bar (DEMO.md 2.1 step 5, 3.11): a thin line at the top of a
 // visitor's sample, above the nav.
 //
-//   Sample · Political campaign · Vancouver (made up) · [See what volunteers see]
+//   Sample · Election campaign · Vancouver (made up) · [See what volunteers see]
 //   · [Change] · [Book a call] · go@base.win · Ends in 23 hours · [Try this]
 //
 // "See what volunteers see" signs the visitor in as the sample's own

@@ -298,11 +298,11 @@ test('on staging, on a client’s server and on the demo without the switch noth
     assert.equal(Boolean((await db.query("select to_regclass('public.demo_sandboxes') as t")).rows[0].t), false, `${env}: no demo table`);
   }
   // The demo without the switch still signs a visitor in to the shared
-  // sample, on its manager's desk (lib/demodoor.js doorLanding).
+  // sample, on the desk's who knows whom; staging's door opens the app.
   Object.assign(process.env, { BASE_ENV: 'demo', DEMO_SANDBOXES: '' });
   const door = await app.request('/api/auth/demo');
   assert.equal(door.status, 302);
-  assert.equal(new URL(door.headers.get('location'), 'http://x').pathname, '/admin/');
+  assert.equal(new URL(door.headers.get('location'), 'http://x').pathname, '/admin/people/connected');
   assert.ok(door.headers.get('set-cookie'));
 });
 

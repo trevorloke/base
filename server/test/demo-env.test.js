@@ -123,7 +123,7 @@ test('on demo the sign-in with no password works, as the sample’s manager, and
   await seedSample(app, quiet, N);
   const r = await app.request('/api/auth/demo');
   assert.equal(r.status, 302);
-  assert.equal(r.headers.get('location'), '/admin/?from=door', 'the demo lands its manager on the desk');
+  assert.equal(r.headers.get('location'), '/admin/people/connected?from=door', 'the demo opens on the desk’s who knows whom, as every private sample does');
   assert.equal(r.headers.get('x-frame-options'), null);
   assert.equal(r.headers.get('content-security-policy'), FRAMED);
   const cookie = r.headers.get('set-cookie').split(';')[0];
@@ -153,8 +153,8 @@ test('on demo a signed-out visitor’s first page goes straight to the door; not
   // The door, then the desk with its mark: served as it is, never back to the door.
   const door = await app.request('/api/auth/demo', { headers: PAGE });
   const landed = new URL(door.headers.get('location'), 'http://x');
-  assert.equal(`${landed.pathname}${landed.search}`, '/admin/?from=door');
-  assert.notEqual((await app.request('/admin/?from=door', { headers: PAGE })).status, 302, 'a browser that keeps no cookie is not sent round again');
+  assert.equal(`${landed.pathname}${landed.search}`, '/admin/people/connected?from=door');
+  assert.notEqual((await app.request('/admin/people/connected?from=door', { headers: PAGE })).status, 302, 'a browser that keeps no cookie is not sent round again');
   // Signed in: the app as it is.
   const cookie = door.headers.get('set-cookie').split(';')[0];
   assert.notEqual((await app.request('/admin/', { headers: { ...PAGE, cookie } })).status, 302);
@@ -306,7 +306,10 @@ test('the web app says Staging for env "staging" only, and "Demo · made-up data
 
 test('on demo the sample website says it is the demo on every page; staging’s does not', async () => {
   await seedSample(app, quiet, N);
-  const page = await app.request('/site/');
+  // The shared demo's website opens only to a visitor signed in through its door (demo/private.js).
+  const door = await app.request('/api/auth/demo');
+  const cookie = door.headers.get('set-cookie').split(';')[0];
+  const page = await app.request('/site/', { headers: { cookie } });
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.ok(html.includes(RIBBON), 'the line at the top');
@@ -353,15 +356,15 @@ test('on demo the sample website’s Donate page and the desk say online giving 
   process.env.STRIPE_SECRET_KEY = 'sk_test_made_up_for_the_test';
   process.env.STRIPE_WEBHOOK_SECRET = 'whsec_made_up_for_the_test';
   try {
-    const donate = await (await app.request('/site/donate')).text();
+    const door = await app.request('/api/auth/demo');
+    const cookie = door.headers.get('set-cookie').split(';')[0];
+    const donate = await (await app.request('/site/donate', { headers: { cookie } })).text();
     assert.match(donate, /This is the base\.win demo: online giving is not connected here\./);
     assert.match(donate, /Nothing can be paid on this sample website\./);
     assert.ok(!donate.includes('api/forms/donate'), 'no form that pays');
     const tried = await app.request('/site/api/forms/donate', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://localhost' }, body: JSON.stringify({ amount_cents: 2500, name: 'Made Up', email: 'made-up@example.org' }) });
     assert.notEqual(tried.status, 200);
     assert.ok(!/checkout\.stripe\.com/.test(await tried.text()), 'no checkout');
-    const door = await app.request('/api/auth/demo');
-    const cookie = door.headers.get('set-cookie').split(';')[0];
     const pay = await (await app.request('/api/payments', { headers: { cookie } })).json();
     assert.equal(pay.stripe.ready, false);
     assert.equal(pay.stripe.demo, true);

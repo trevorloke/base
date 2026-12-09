@@ -18,6 +18,13 @@
 //      to a web address says "Demo: not sent"; a second visitor gets a
 //      sample of their own, made on the click, and neither sees the
 //      other's; a sample's website answers only to its own visitor.
+//   2b. Each kind on the chooser, end to end (PORT + 4): an election
+//      campaign, a nonprofit or advocacy group and a fundraising campaign,
+//      each picked on the chooser and opened on who knows whom (People →
+//      Most connected) with names on it, the bar naming the kind; a
+//      nonprofit's and a fundraising campaign's gifts with no receipt; a
+//      fundraising campaign's major-gift prospects, call time, Donate page
+//      and sign-up.
 //   3. 24 hours on (PORT + 1, the same database, the clock moved): the
 //      server's start sweeps the sample away, and its sign-in is no longer
 //      one.
@@ -121,6 +128,8 @@ const saysStaging = (page) => page.evaluate(() => /\bStaging\b/.test(document.bo
 const saysDemo = (page) => page.evaluate(() => [...document.querySelectorAll('.env-badge--demo')].some((b) => b.textContent === 'Demo · made-up data'));
 // What a visitor's sample is called, and "Open my sample" as the chooser will press it.
 const SAMPLE = 'Sample Campaign';
+// Where every sample opens: the desk's who knows whom (server/demo/kinds/shape.js START).
+const START = '/admin/people/connected';
 const openSample = async (page) => {
   const t = Date.now();
   const r = await call(page, 'POST', '/api/demo/sandbox', { kind: 'political', place: 'vancouver' });
@@ -160,7 +169,9 @@ try {
   const closed = await signUp(wide);
   check('demo: nobody can sign up', closed.status === 403 && /not open for sign-up/.test(closed.json?.error || ''), `${closed.status} ${closed.json?.error}`);
   const choices = await call(wide, 'GET', '/api/demo/choices');
-  check('demo: the chooser’s lists name six kinds and eleven cities, with Vancouver, New York, London, Paris and Berlin ready and the rest coming soon', choices.json?.kinds?.length === 6 && choices.json?.places?.length === 11
+  check('demo: the chooser’s lists name the owner’s three kinds, all ready, and eleven cities, with Vancouver, New York, London, Paris and Berlin ready and the rest coming soon',
+    choices.json?.kinds?.map((k) => `${k.key}:${k.label}:${k.ready}`).join() === 'political:Election campaign:true,nonprofit:Nonprofit or advocacy group:true,fundraising:Fundraising campaign:true'
+    && choices.json?.places?.length === 11
     && choices.json.places.filter((x) => x.ready).map((x) => x.key).join() === 'vancouver,new-york,london,paris,berlin', JSON.stringify(choices.json?.places?.map((x) => [x.key, x.ready])).slice(0, 200));
   check('demo: with no sign-in, a sample’s website is not found', (await get(demo, '/site/')).status === 404);
 
@@ -169,13 +180,13 @@ try {
   const pooledNow = async () => (await fetch(`${demo.at}/api/demo/stats`, { headers: { authorization: `Bearer ${DEMO.DEMO_STATS_KEY}` } }).then((r) => r.json()).catch(() => ({}))).pooled;
   check('one sample is made ahead of visitors', await until(async () => (await pooledNow()) >= 1), demo.log.slice(-300));
   const made = await openSample(wide);
-  check('Open my sample: handed over at once (it was made ahead)', made.status === 201 && made.json?.ready === true && made.json?.start === '/admin/' && made.ms < 3000, `${made.status} in ${made.ms} ms ${JSON.stringify(made.json).slice(0, 160)}`);
+  check('Open my sample: handed over at once (it was made ahead)', made.status === 201 && made.json?.ready === true && made.json?.start === START && made.ms < 3000, `${made.status} in ${made.ms} ms ${JSON.stringify(made.json).slice(0, 160)}`);
   const left = (new Date(made.json?.endsAt).getTime() - Date.now()) / 3_600_000;
   check('it ends 24 hours from the click', left > 23.9 && left <= 24, `${left.toFixed(3)} h`);
   const me = await call(wide, 'GET', '/api/auth/me');
   check('the app is told the sample’s own name, not the server’s', me.json?.org?.name === SAMPLE && me.json?.workspace?.name === SAMPLE && me.json?.role === 'manager', me.json?.org?.name);
   check('the app is told env "demo", the sample’s place, currency and locale, and when it ends', me.json?.org?.env === 'demo' && me.json?.org?.currency === 'CAD' && me.json?.org?.locale === 'en-CA' && me.json?.org?.city === 'Vancouver'
-    && me.json?.org?.demo?.label === 'Political campaign · Vancouver' && me.json?.org?.demo?.endsAt === made.json?.endsAt, JSON.stringify({ c: me.json?.org?.currency, demo: me.json?.org?.demo }).slice(0, 260));
+    && me.json?.org?.demo?.label === 'Election campaign · Vancouver' && me.json?.org?.demo?.endsAt === made.json?.endsAt, JSON.stringify({ c: me.json?.org?.currency, demo: me.json?.org?.demo }).slice(0, 260));
   const people = await call(wide, 'GET', '/api/persons');
   check('the sample holds people, all made up (example.org)', people.status === 200 && /example\.org/.test(JSON.stringify(people.json)) && !/@(?!example\.org)[a-z0-9.-]+\.[a-z]{2,}/i.test(JSON.stringify(people.json)), people.status);
   await wide.goto(`${demo.at}/`);
@@ -188,6 +199,8 @@ try {
   await wide.waitForLoadState('networkidle');
   check('the manager’s desk opens where the sample starts, with no Staging badge and nothing broken', !(await saysStaging(wide)) && await noSideways(wide)
     && await wide.evaluate(() => document.body.innerText.trim().length > 40 && !/Something went wrong/i.test(document.body.innerText)));
+  check('where it starts is who knows whom: Most connected, with the sample’s connectors on it', await until(async () => (await wide.locator('.rel-page .ops-row__name').count()) >= 5, 15_000)
+    && await wide.getByRole('heading', { name: 'Most connected' }).isVisible(), (await wide.locator('main, body').first().innerText()).slice(0, 200));
   await shot(wide, '2-demo-desk-1440');
   // The same sign-in on a phone.
   await phone.context().addCookies(await wide.context().cookies());
@@ -273,6 +286,67 @@ try {
   await sleep(500);
   check('no page asked anything of an outside service', outside.length === 0, outside.join(' | '));
   console.log(`      (the browser itself refused ${refusedByBrowser.length} call(s) to other sites, by the page’s policy: ${[...new Set(refusedByBrowser.map((u) => new URL(u).hostname))].join(', ') || 'none'})`);
+
+  // ── 2b. Each kind on the chooser, end to end ──
+  // A server of its own, so the visits from this one machine are not held
+  // to one address's three samples an hour; nothing made ahead.
+  const kinds = await start('demo, each kind', PORT + 4, { ...DEMO, DEMO_POOL: '0', DEMO_MAKES_PER_ADDRESS_HOUR: '10' });
+  check('each kind: the server started', kinds.exit === null, kinds.log.slice(-300));
+  const LABELS = { political: 'Election campaign', nonprofit: 'Nonprofit or advocacy group', fundraising: 'Fundraising campaign' };
+  for (const [key, label] of Object.entries(LABELS)) {
+    const { ctx: kctx, page: k } = await open(WIDE, `demo, ${key}`);
+    await k.goto(`${kinds.at}/try`);
+    await k.locator('.demo-choice').first().waitFor({ timeout: 30_000 });
+    await k.locator(`input[name=kind][value=${key}]`).check();
+    const t0 = Date.now();
+    await k.getByRole('button', { name: 'Open my sample' }).click();
+    await k.waitForURL((u) => new URL(u).pathname === START, { timeout: 90_000 }).catch(() => {});
+    await k.locator('.demo-bar').waitFor({ timeout: 30_000 }).catch(() => {});
+    const rows = await until(async () => (await k.locator('.rel-page .ops-row__name').count()) >= 5, 20_000);
+    const bar = await k.locator('.demo-bar').innerText().catch(() => '');
+    check(`${key}: picked on the chooser, it opens on who knows whom (Most connected), with names, and the bar says “${label}”`,
+      new URL(k.url()).pathname === START && rows && bar.includes(`Sample · ${label} · Vancouver (made up)`) && !(await saysStaging(k)) && await noSideways(k),
+      `${new URL(k.url()).pathname} in ${Date.now() - t0} ms; ${bar.slice(0, 80)}`);
+    const sub = await k.locator('.rel-page .ops-row__sub').allInnerTexts();
+    check(`${key}: each connector knows people, and someone brought someone in`, sub.length >= 5 && sub.every((x) => /^knows \d+/.test(x)) && sub.some((x) => /added \d+ new/.test(x)), sub.slice(0, 6).join(' | '));
+    check(`${key}: it never says “network map”`, !/network map/i.test(await k.evaluate(() => document.body.innerText)));
+    await shot(k, `2b-${key}-connected-1440`);
+    // A person's Knows, from the list.
+    await k.locator('.rel-page .ops-row').first().click();
+    await k.waitForURL((u) => /\/admin\/people\/[0-9a-f-]{36}$/.test(new URL(u).pathname), { timeout: 15_000 }).catch(() => {});
+    check(`${key}: a connector’s profile opens with who they know`, await until(() => k.getByText(/^Knows/).first().isVisible().catch(() => false), 15_000), new URL(k.url()).pathname);
+    await shot(k, `2b-${key}-person-1440`);
+    const receipts = await call(k, 'GET', '/api/receipts');
+    if (key === 'political') check(`${key}: an election’s gifts have their contribution receipts`, receipts.json?.counts?.total > 0, JSON.stringify(receipts.json?.counts));
+    else check(`${key}: no gift has a receipt, so nothing reads as an election’s or a tax receipt`, receipts.status === 200 && receipts.json?.counts?.total === 0 && !/election/i.test(JSON.stringify(receipts.json?.settings)), JSON.stringify(receipts.json?.counts));
+    const st = await call(k, 'GET', '/api/stewardship');
+    check(`${key}: Stewardship has lapsed donors, next steps and this year’s donors`, st.json?.lapsed?.length > 0 && st.json?.steps?.length > 0 && st.json?.top?.length > 0, JSON.stringify(st.json?.counts));
+    if (key === 'fundraising') {
+      const tags = JSON.stringify((await call(k, 'GET', '/api/lists/tags')).json);
+      check('fundraising: major-gift prospects and monthly donors are tagged', /major gift prospect/.test(tags) && /monthly donor/.test(tags), tags.slice(0, 200));
+      const banks = await call(k, 'GET', '/api/banks');
+      check('fundraising: call time is set up for the campaign chair', /Call time: major-gift prospects/.test(JSON.stringify(banks.json)), JSON.stringify(banks.json).slice(0, 200));
+      const donate = await k.goto(`${kinds.at}/site/donate`);
+      const donateText = await k.evaluate(() => document.body.innerText);
+      check('fundraising: the website’s Donate page says what a gift pays for, and that no money is taken here', donate.status() === 200 && /ovens, its classes and the meals/.test(donateText) && /no money is taken here/.test(donateText), donate.status());
+      await shot(k, '2b-fundraising-donate-1440');
+      const home = await k.goto(`${kinds.at}/site/`);
+      const homeText = await k.evaluate(() => document.body.innerText);
+      check('fundraising: the website’s home page is the kitchen’s, made up, with no “authorized by”', home.status() === 200 && /community kitchen/i.test(homeText) && !/authori[sz]ed by/i.test(homeText), homeText.slice(0, 160));
+      const signups = await call(k, 'GET', '/api/site/campaigns');
+      const list = Object.values(signups.json || {}).find(Array.isArray) || [];
+      check('fundraising: a sign-up on the website, with no goal and no running total', list.length === 1 && list[0].title === 'Count me in for the community kitchen' && (list[0].goal ?? null) === null, JSON.stringify(list).slice(0, 200));
+      // At 390 px: the same start, nothing wider than the screen.
+      const { ctx: fp, page: fphone } = await open(PHONE, 'demo, fundraising, 390');
+      await fp.addCookies(await kctx.cookies());
+      await fphone.goto(`${kinds.at}${START}`);
+      await until(async () => (await fphone.locator('.rel-page .ops-row__name').count()) >= 5, 20_000);
+      check('fundraising at 390 px: who knows whom, nothing wider than the screen', (await fphone.locator('.rel-page .ops-row__name').count()) >= 5 && await noSideways(fphone));
+      await shot(fphone, '2b-fundraising-connected-390');
+      await fp.close();
+    }
+    await kctx.close();
+  }
 
   // ── 3. 24 hours on: the sample is swept away ──
   // One database on disk, two starts: a visitor's sample is made, the server

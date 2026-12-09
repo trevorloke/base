@@ -16,6 +16,11 @@
 // which has already put the caller's sample in scope. On a client's server
 // and on staging it is a pure pass-through: the first line hands the
 // request on and nothing else here runs (server/test/demo-sandbox.test.js).
+// The demo with one shared sample (no DEMO_SANDBOXES) keeps the same rule
+// for the campaign's public pages (shared, below).
+import { getCookie } from 'hono/cookie';
+import { getDb } from '../db/client.js';
+import { SESSION_COOKIE, sessionCampaign } from '../lib/auth.js';
 import { demoOn, demoMapOn } from '../lib/demoguard.js';
 import { envName } from '../lib/envname.js';
 import { sandboxId } from '../lib/demoscope.js';
@@ -89,14 +94,23 @@ const guarded = async (c, next) => {
   if (page) c.res.headers.set('Cache-Control', 'private, no-store');
 };
 
-export const demoPrivate = (c, next) => (demoOn() ? guarded(c, next) : next());
-
-// The demo with its one shared sample (BASE_ENV=demo, no private samples):
-// the sample's website wears the same line, so nobody mistakes it for a
-// real campaign's. With private samples the step above puts it there; on a
-// client's server and on staging nothing here runs.
-const labelled = async (c, next) => {
+// The demo with its one shared sample (BASE_ENV=demo, DEMO_SANDBOXES not
+// on): the same rule for its website and the other public pages of the
+// campaign. They answer only a request carrying a sign-in to the sample
+// (the demo's own door, /api/auth/demo), and show the same ribbon; anyone
+// else gets "Not found", so no form of the sample's website takes anything
+// from a passer-by. Staging and a client's server are untouched.
+const shared = async (c, next) => {
+  if (!PAGES.test(c.req.path)) return next();
+  const token = getCookie(c, SESSION_COOKIE);
+  const signed = token ? await sessionCampaign(await getDb(), token).catch(() => null) : null;
+  if (!signed || (signed.ends_at && new Date(signed.ends_at).getTime() <= Date.now())) {
+    return c.text('Not found', 404, { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' });
+  }
   await next();
-  await ribbon(c);
+  if (WEBSITE.test(c.req.path)) await ribbon(c);
+  c.res.headers.set('X-Robots-Tag', 'noindex');
+  c.res.headers.set('Cache-Control', 'private, no-store');
 };
-export const demoSiteLabel = (c, next) => (!demoOn() && envName() === 'demo' && WEBSITE.test(c.req.path) ? labelled(c, next) : next());
+
+export const demoPrivate = (c, next) => (demoOn() ? guarded(c, next) : envName() === 'demo' ? shared(c, next) : next());

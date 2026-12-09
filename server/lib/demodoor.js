@@ -26,6 +26,7 @@ import { SESSION_COOKIE } from './auth.js';
 import { envName } from './envname.js';
 import { demoEmail } from './demo.js';
 import { demoOn } from './demoguard.js';
+import { START } from '../demo/kinds/shape.js';
 
 export const FROM_DOOR = 'from=door';
 // The sign-in pages and the chooser are left alone (each has its own way in),
@@ -47,6 +48,7 @@ export const demoDoorFirst = async (c, next) => {
   return c.redirect(`${c.env?.base || ''}/api/auth/demo`, 302);
 };
 
-// Where the door lands the demo's manager: the desk on the demo (with the
-// mark above), the field app's start everywhere else, as before.
-export const doorLanding = (base = '') => (envName() === 'demo' ? `${base}${base ? '/desk' : '/admin'}/?${FROM_DOOR}` : `${base}/`);
+// Where the door lands the demo's manager: on the demo, the desk's who knows
+// whom, where every private sample opens (demo/kinds/shape.js START), with the
+// mark above; the field app's start everywhere else, as before.
+export const doorLanding = (base = '') => (envName() === 'demo' ? `${base}${START}?${FROM_DOOR}` : `${base}/`);

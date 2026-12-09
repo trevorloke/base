@@ -40,6 +40,7 @@ import { instanceOf } from '../ext/operator/identity.js';
 import { enter, ENTRY_HOURS } from '../ext/operator/enter.js';
 import { REASON_MAX } from '../ext/operator/visits.js';
 import { sampleSignup, sampleWanted, sampleMaking } from '../lib/samplecampaign.js';
+import { START } from '../demo/kinds/shape.js';
 import { defaultCandidates } from '@base-win/shared/scale';
 import { doorLanding } from '../lib/demodoor.js';
 
@@ -254,7 +255,8 @@ app.post('/signup', async (c) => {
 });
 
 // The public demo (lib/demo.js; never on production): no password — every
-// visitor is signed in as the one demo account and sent to the app. Off
+// visitor is signed in as the one demo account and sent to the app (on the
+// demo itself, to the desk's Most connected). Off
 // unless BASE_DEMO_EMAIL names an account in the campaign. The visitor
 // can do whatever that account can — a manager's is everything — so the
 // campaign on this server is the sample one (lib/samplecampaign.js), with nobody
@@ -293,7 +295,9 @@ app.get('/demo', async (c) => {
   )).rows[0];
   if (!row) return demoPage(c, UNAVAILABLE, false);
   setCookie(c, SESSION_COOKIE, await createSession(db, row.id, row.workspace_id), cookieOpts);
-  // The desk on the demo, the field app on staging (lib/demodoor.js).
+  // The public demo lands where every private sample opens, the desk's who
+  // knows whom (demo/kinds/shape.js START); staging's door opens the app
+  // (lib/demodoor.js doorLanding).
   return c.redirect(doorLanding(c.env?.base || ''), 302);
 });
 
