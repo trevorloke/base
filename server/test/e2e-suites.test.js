@@ -69,6 +69,27 @@ test('no suite names a browser path or loads Playwright itself: one launcher', (
   assert.match(launcher, /\/opt\/node-tools\/node_modules\/playwright-core/, 'then the local install');
 });
 
+// The Chromium the suites run (158, with playwright-core 1.63) answers
+// scrollTo, scrollBy, scroll and scrollIntoView with a promise that settles
+// once the scroll has finished. An evaluate whose arrow hands that promise
+// back makes Playwright wait on it, with no time limit of its own: half a
+// second a call on a page that scrolls smoothly, and for ever when it never
+// settles. That is how e2e-front, scrolling apps/front a screen at a time,
+// stood still until the runner stopped it at 10 minutes (nightly run of
+// Dec 9, 2026). A suite scrolls in a block body and returns nothing.
+// Held for e2e-front, whose page scrolls smoothly (apps/front: html
+// {scroll-behavior:smooth}) and which scrolls it a screen at a time.
+const scrollPromiseHandedBack = (src) => src.split('\n')
+  .map((line, i) => [i + 1, line])
+  .filter(([, line]) => /\.evaluate\(\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*=>(?!\s*\{)\s*(?:[^;]*?\.)?scroll(?:To|By|IntoView)?\(/.test(line))
+  .map(([n, line]) => `${n}: ${line.trim().slice(0, 120)}`);
+
+test('e2e-front hands Playwright no scroll\'s promise to wait on', () => {
+  assert.deepEqual(scrollPromiseHandedBack("await page.evaluate((to) => window.scrollTo(0, to), y);\nawait page.evaluate(() => document.querySelector('.x').scrollIntoView({ block: 'end' }));\nawait page.evaluate(() => scrollBy(0, 9));").length, 3, 'the shapes it catches');
+  assert.deepEqual(scrollPromiseHandedBack("await page.evaluate((to) => { window.scrollTo({ top: to, behavior: 'instant' }); }, y);\nawait page.evaluate(() => document.documentElement.scrollHeight);\nawait page.evaluate(() => window.scrollY);\nawait page.evaluate(() => CSS.supports('animation-timeline: scroll()'));"), [], 'and the ones it leaves alone');
+  assert.deepEqual(scrollPromiseHandedBack(read('e2e-front.mjs')), [], 'e2e-front.mjs returns a scroll from page.evaluate');
+});
+
 test('playwright-core is a pinned devDependency, the same version in the lock file', () => {
   const pkg = JSON.parse(read('package.json'));
   const v = pkg.devDependencies?.['playwright-core'];
