@@ -854,12 +854,22 @@ export const todayStart = (now, tz) => {
   return now - (parts.minute * 60 + parts.second) * 1000 - (parts.hour - hour) * 3600_000 - (now % 1000);
 };
 
+// Today's event's times: from todayStart, for `hours`, and still on at
+// least an hour after `now`. Made late in the evening, the event that began
+// at 7 pm would otherwise be over already, and its bookings and check-ins
+// refused ("That event is over").
+export const todayTimes = (now, tz, hours) => {
+  const at = todayStart(now, tz);
+  const ends = Math.max(at + hours * 3600_000, now - (now % 1000) + 3600_000);
+  return { starts_at: new Date(at).toISOString(), ends_at: new Date(ends).toISOString() };
+};
+
 const fillEvents = async (act, events, peopleIds, now, tz = 'UTC') => {
   if (!(await act('workspace.gatherings', { on: true }, 'events'))) return;
   let next = 0;
   for (const e of events) {
     const times = e.startsIn != null
-      ? (() => { const at = todayStart(now, tz); return { starts_at: new Date(at).toISOString(), ends_at: new Date(at + e.hours * 3600_000).toISOString() }; })()
+      ? todayTimes(now, tz, e.hours)
       : (() => { const t = shiftTimes(e.days, e.hour, now); return { starts_at: t.starts_at, ends_at: new Date(Date.parse(t.starts_at) + e.hours * 3600_000).toISOString() }; })();
     const g = (await act('gathering.create', {
       title: e.title, type: e.type, slug: e.slug, location: e.where, capacity: e.capacity, summary: e.summary, ...times,
