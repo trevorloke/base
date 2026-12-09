@@ -13,14 +13,17 @@ const SECRET = 'whsec_unit_secret';
 const body = JSON.stringify({ id: 'evt_1', type: 'checkout.session.completed' });
 
 test('a signature Stripe would send is accepted; a wrong secret, a changed body, an old or future timestamp, or none is refused', () => {
+  // t is a whole second and the check reads the clock again, so a case one
+  // second from the five-minute line can flip when a second ticks over between
+  // the two: the cases near the line keep ten seconds' room.
   const t = Math.floor(Date.now() / 1000);
   assert.equal(verifySignature(body, signPayload(body, SECRET, t), [SECRET]).ok, true);
   assert.equal(verifySignature(Buffer.from(body), signPayload(body, SECRET, t), [SECRET]).ok, true, 'the raw bytes');
   assert.equal(verifySignature(body, signPayload(body, 'whsec_other', t), [SECRET]).why, 'signature doesn’t match');
   assert.equal(verifySignature(`${body} `, signPayload(body, SECRET, t), [SECRET]).ok, false, 'one byte more');
   assert.equal(verifySignature(body, signPayload(body, SECRET, t - 301), [SECRET]).why, 'too old (or the server clock is wrong)');
-  assert.equal(verifySignature(body, signPayload(body, SECRET, t + 301), [SECRET]).ok, false, 'from the future');
-  assert.equal(verifySignature(body, signPayload(body, SECRET, t - 299), [SECRET]).ok, true, 'inside five minutes');
+  assert.equal(verifySignature(body, signPayload(body, SECRET, t + 310), [SECRET]).ok, false, 'from the future');
+  assert.equal(verifySignature(body, signPayload(body, SECRET, t - 290), [SECRET]).ok, true, 'inside five minutes');
   assert.equal(verifySignature(body, '', [SECRET]).why, 'no signature');
   assert.equal(verifySignature(body, `t=${t}`, [SECRET]).why, 'no v1 signature');
   assert.equal(verifySignature(body, `v1=${'a'.repeat(64)}`, [SECRET]).why, 'no timestamp');
