@@ -14,7 +14,7 @@
 //   Social accounts · Search and sharing (the title, description and picture
 //     search engines and shares use) · Your own domain.
 // A link here (#org, or a field's id like #wb-s-agent) opens its panel.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { action } from '../api.js';
 import { NoSignal, noSignal, useOnline } from '../components/NoSignal.jsx';
 import { MoreMenu, Toast, WebsiteTabs, useToast } from '../components/site/Bits.jsx';
@@ -331,7 +331,12 @@ export default function WebsiteSettings() {
     }
   }, [q.data, s]);
   // #org, #announcement… or a field's id: its panel opens; a field is
-  // scrolled to the middle of the window and takes the cursor.
+  // scrolled to the middle of the window and takes the cursor. The cursor
+  // is given in the same step that draws the panel open (the layout effect
+  // below), not on the next frame: a frame can come before React draws it,
+  // and a field in a closed panel (hidden) cannot take the cursor; nor is
+  // there a moment when the field shows without the cursor in it.
+  const [goTo, setGoTo] = useState(null); // { id, panel }: a new object for each link followed
   useEffect(() => {
     if (!s) return undefined;
     const go = () => {
@@ -341,19 +346,22 @@ export default function WebsiteSettings() {
       const panel = PANEL_OF[want] || el?.closest?.('.wb-panel')?.id;
       if (!panel || !PARTS[panel]) return;
       setOpen((o) => (o.has(panel) ? o : new Set([...o, panel])));
-      requestAnimationFrame(() => {
-        const target = document.getElementById(want);
-        if (!target) return;
-        if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) {
-          target.scrollIntoView({ block: 'center' });
-          target.focus({ preventScroll: true });
-        } else target.scrollIntoView();
-      });
+      setGoTo({ id: want, panel });
     };
     go();
     window.addEventListener('hashchange', go);
     return () => window.removeEventListener('hashchange', go);
   }, [Boolean(s)]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (!goTo || !open.has(goTo.panel)) return;
+    setGoTo(null);
+    const target = document.getElementById(goTo.id);
+    if (!target) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) {
+      target.scrollIntoView({ block: 'center' });
+      target.focus({ preventScroll: true });
+    } else target.scrollIntoView();
+  }, [goTo, open]);
   const dirtyOf = (panel) => Boolean(s && saved) && (!same(partOf(s, panel), partOf(saved, panel)) || (panel === 'menu' && !same(pages, savedPages)));
   const anyDirty = s && Object.keys(PARTS).some(dirtyOf);
   useEffect(() => {

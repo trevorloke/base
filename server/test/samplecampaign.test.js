@@ -702,3 +702,23 @@ test('the demo account can’t be removed, demoted or given two-step sign-in, so
   assert.equal((await seedSample(app, quiet, N)).people, N);
   assert.equal(await count('users'), 1);
 });
+
+test('today’s sample event is still on whatever the hour it is made, and starts between 9 am and 7 pm on the campaign’s clock', async () => {
+  const { todayTimes } = await import('../lib/samplecampaign.js');
+  const hourIn = (ms, tz) => Number(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', hour: 'numeric' }).format(new Date(ms)));
+  const dayIn = (ms, tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(ms));
+  for (const tz of ['America/Vancouver', 'UTC', 'Asia/Kolkata']) {
+    for (let m = 0; m < 24 * 60; m += 20) {
+      const now = Date.UTC(2026, 11, 9, 0, 0, 7, 250) + m * 60_000;
+      for (const hours of [1, 2, 3]) {
+        const t = todayTimes(now, tz, hours);
+        const s = Date.parse(t.starts_at); const e = Date.parse(t.ends_at);
+        const at = `${tz} ${new Date(now).toISOString()} ${hours}h`;
+        assert.ok(e >= now + 59 * 60_000, `${at}: still on an hour from now (ends ${t.ends_at})`);
+        assert.ok(e - s >= hours * 3600_000, `${at}: at least its own length`);
+        assert.equal(dayIn(s, tz), dayIn(now, tz), `${at}: today on the campaign’s clock`);
+        assert.ok(hourIn(s, tz) >= 9 && hourIn(s, tz) <= 19, `${at}: starts at ${hourIn(s, tz)}`);
+      }
+    }
+  }
+});
