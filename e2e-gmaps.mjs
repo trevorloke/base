@@ -109,12 +109,15 @@ const DETAILS = {
 const g = { tiles: 'ok', places: 'ok', autocomplete: [], details: [], tileHits: 0, refusedPlaces: 0 };
 // While a hold is on, every details answer waits for its release: a pick's
 // "Loading…" lasts only as long as Google takes, so B4 holds the answer until
-// it has seen "Loading…" and then lets it go (well inside the server's 2.5 s).
+// it has seen "Loading…" and then lets it go. The hold lets go by itself after
+// 2 s at most, so a held answer always lands inside the server's 2.5 s.
 let detailsHold = null;
-const holdDetails = () => {
+const holdDetails = (maxMs = 2000) => {
   let release;
   detailsHold = new Promise((r) => { release = r; });
-  return () => { detailsHold = null; release(); };
+  const cap = setTimeout(() => letGo(), maxMs);
+  const letGo = () => { clearTimeout(cap); detailsHold = null; release(); };
+  return letGo;
 };
 const json = (res, status, body) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(typeof body === 'string' ? body : JSON.stringify(body)); };
 const gServer = http.createServer((req, res) => {
@@ -564,8 +567,8 @@ s = await seed();
     check(`B10 ${size}: Google’s rows — one primary, no sideways scroll${size === '390' ? ', rows ≥ 48 px' : ''}`, m.yellow === 1 && m.overflow <= 0 && (size !== '390' || m.minTap >= 48), JSON.stringify(m));
     await p.screenshot({ path: `${SHOTS}/B-newdoor-google-${size}.png` });
     // Pick a Google row: "Loading…", then the pin from B.C. Google's answer is
-    // held until "Loading…" has been seen (or 2 s, inside the server's 2.5 s
-    // limit), so the check does not race a fast answer.
+    // held until "Loading…" has been seen (2 s at most, inside the server's
+    // 2.5 s limit), so the check does not race a fast answer.
     const release = holdDetails();
     let loading = false;
     try {
