@@ -1,6 +1,0 @@
-[
-  { "kind": "change", "text": "The sample campaign has a team, weeks of door visits, two years of gifts, who knows whom." },
-  { "kind": "change", "text": "The sample's website is filled in: a headline, three positions, a news post, a petition." },
-  { "kind": "change", "text": "A person's Knows opens by itself when they know someone." },
-  { "kind": "fix", "text": "On the demo, the sample's website opens only for a visitor signed in to the sample." }
-]
