@@ -298,7 +298,7 @@ test('the demo with its one shared sample: its website answers only a visitor si
   const c = await enter();
   const res = await app.request('/site/', { headers: { cookie: c.cookie } });
   assert.equal(res.status, 200);
-  assert.match(await res.text(), /Sample website, made up for the base\.win demo/);
+  assert.match(await res.text(), /Demo · made-up data · a sample website for the base\.win demo/);
   assert.equal(res.headers.get('cache-control'), 'private, no-store');
   // Staging's is as it was: open.
   process.env.BASE_ENV = 'staging';

@@ -328,3 +328,66 @@ test('only the map’s own file calls the map’s door', () => {
   for (const d of ['server', 'shared', 'web/src']) walk(join(ROOT, d));
   assert.deepEqual(users.sort(), ['server/lib/demoguard.js', 'server/lib/gtiles.js']);
 });
+
+// ── Every city, and the shared demo ──
+// The owner's decision: the demo has Google's map, with the map's two
+// settings and their daily limits, in every city the chooser lists. Google's
+// tiles are asked by tile number alone, so the same door serves every place;
+// this walks each built city's own streets (its map box) to be sure, and the
+// demo with its one shared sample too.
+const tileOf = (lat, lng, z) => {
+  const n = 2 ** z;
+  const r = (lat * Math.PI) / 180;
+  return [Math.floor(((lng + 180) / 360) * n), Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n)];
+};
+
+test('the map’s limits are not refused settings either: the pair and its daily limits are all the demo needs', () => {
+  for (const k of ['DEMO_MAP_TILES_PER_DAY', 'DEMO_MAP_TILES_PER_SAMPLE_DAY', 'DEMO_MAP_SESSIONS_PER_DAY', 'GOOGLE_TILES_DAILY_MAX', 'GOOGLE_MAPS_TILE_TYPE']) {
+    assert.ok(!DEMO_KEYS.includes(k), k);
+  }
+  assert.equal(mapSettings({ ...MAP, DEMO_MAP_TILES_PER_DAY: '20000', DEMO_MAP_TILES_PER_SAMPLE_DAY: '600', DEMO_MAP_SESSIONS_PER_DAY: '50', GOOGLE_TILES_DAILY_MAX: '20000' }), 'on');
+});
+
+test('every city the chooser lists: a private sample there draws Google’s tiles over its own streets, through base.win’s /tiles', async () => {
+  const { PLACES, placeOf } = await import('../demo/places/index.js');
+  assert.equal(PLACES.length, 11, 'the eleven listed cities');
+  const built = PLACES.filter((p) => p.ready);
+  assert.ok(built.length >= 5);
+  // The ones not built yet are listed, never openable: there is no sample there to draw.
+  for (const p of PLACES.filter((x) => !x.ready)) assert.equal(placeOf(p.key), null, p.key);
+  await lock({ ...MAP, DEMO_MAP_TILES_PER_SAMPLE_DAY: '100' });
+  for (const p of built) {
+    const place = placeOf(p.key);
+    const c = new Client();
+    const made = await bareSample(c, db);
+    await db.query('update demo_sandboxes set place = $1 where workspace_id = $2', [p.key, made.workspaceId]);
+    const cfg = await (await get('/api/map/config', c.cookie)).json();
+    assert.deepEqual(cfg.google, { tiles: true, places: false, demo: true }, p.key);
+    assert.equal(cfg.tiles.url, '/tiles/{z}/{x}/{y}.png', p.key);
+    const [s, w, n, e] = place.map.box;
+    const [x, y] = tileOf((s + n) / 2, (w + e) / 2, 16);
+    const before = reached.length;
+    const tile = await get(`/tiles/16/${x}/${y}.png`, c.cookie);
+    assert.equal(tile.status, 200, `${p.key}: ${tile.status}`);
+    assert.equal(tile.headers.get('content-type'), 'image/png', p.key);
+    assert.ok(reached.slice(before).some((r) => r.host === MAP_TILES_HOST && r.path === `/v1/2dtiles/16/${x}/${y}`), `${p.key}: Google was asked for the city’s own tile`);
+    // Every look, too.
+    for (const look of ['roadmap', 'satellite', 'terrain']) assert.equal((await get(`/tiles/16/${x}/${y}.png?t=${look}`, c.cookie)).status, 200, `${p.key} ${look}`);
+  }
+  assert.ok(reached.every((r) => r.host === MAP_TILES_HOST), 'nothing but Google’s Map Tiles API');
+});
+
+test('the demo with its one shared sample (no private samples): the same pair draws Google’s map for the demo account', async () => {
+  Object.assign(process.env, { BASE_ENV: 'demo' }, MAP);
+  assert.equal(await lockDemo(db), null, 'nothing to lock without private samples');
+  assert.equal(demoOn(), false);
+  const c = new Client();
+  assert.equal((await c.signup({ email: 'demo@example.org' })).status, 201);
+  const cfg = await (await get('/api/map/config', c.cookie)).json();
+  assert.equal(cfg.tiles.url, '/tiles/{z}/{x}/{y}.png');
+  assert.equal(cfg.google.tiles, true);
+  const [x, y] = tileOf(49.26, -123.12, 15);
+  assert.equal((await get(`/tiles/15/${x}/${y}.png`, c.cookie)).status, 200);
+  assert.ok(reached.some((r) => r.path === `/v1/2dtiles/15/${x}/${y}`));
+  assert.equal((await get(`/tiles/15/${x}/${y}.png`)).status, 401, 'signed in only');
+});

@@ -268,7 +268,7 @@ function Builder({ id }) {
       </Dialog>
       <PageSettings open={settings} onClose={() => setSettings(false)} draft={draft} base={base} change={d.change} onSlug={changeSlug}
         languagesOn={(siteQ.data?.settings?.languages?.on || []).length > 0} />
-      <Gallery open={Boolean(adding)} onClose={() => setAdding(null)} onPick={addAt} modules={draft.modules} paymentsReady={Boolean(siteQ.data?.payments?.ready)} />
+      <Gallery open={Boolean(adding)} onClose={() => setAdding(null)} onPick={addAt} modules={draft.modules} paymentsReady={Boolean(siteQ.data?.payments?.ready)} paymentsDemo={Boolean(siteQ.data?.payments?.demo)} />
       <p className="ws-sr" aria-live="polite">{said}</p>
       <Toast toast={toast} onClear={clear} />
     </div>

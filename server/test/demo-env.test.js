@@ -10,8 +10,8 @@
 //   · it is never worked out to a client's brand, its website is not for
 //     search engines, and it never sends to a campaign's own website.
 // It says "demo" at /api/health and to the app, which shows the Staging
-// badge for "staging" only: the demo wears no badge (e2e-demo-env.mjs looks
-// in a browser).
+// badge for "staging" only: the demo wears "Demo · made-up data" instead, on
+// every screen and on the sample's website (e2e-demo-env.mjs looks in a browser).
 // The server is set as render.yaml's base-win-demo block sets it, with
 // BASE_ENV as it will be once this code is promoted.
 import { test, beforeEach, afterEach } from 'node:test';
@@ -20,8 +20,10 @@ import { readFileSync } from 'node:fs';
 import { serviceBlock } from './sample-prints.js';
 import { OLD_SETTINGS } from '../../shared/old-names.js';
 
+// The shared sample (the demo before private samples): DEMO_SANDBOXES aside.
 const BLOCK = { ...serviceBlock('base-win-demo'), BASE_ENV: 'demo' };
 delete BLOCK.NODE_ENV;
+delete BLOCK.DEMO_SANDBOXES;
 Object.assign(process.env, BLOCK);
 const { freshDb, Client } = await import('./helpers.js');
 const { app, bootNotes } = await import('../index.js');
@@ -32,6 +34,7 @@ const { seedSample, sampleWanted } = await import('../lib/samplecampaign.js');
 const { brandKey, brandNote } = await import('../lib/preset.js');
 const { websiteState } = await import('../ext/intake/website.js');
 const { whyOff, websiteService } = await import('../ext/intake/service.js');
+const { RIBBON } = await import('../demo/private.js');
 
 const DEMO = BLOCK.BASE_DEMO_EMAIL;
 const KEYS = ['BASE_ENV', 'NODE_ENV', 'RENDER', 'BASE_SAMPLE', 'BASE_SAMPLE_RESET', 'BASE_DEMO_EMAIL', 'BASE_FRAME_HOSTS', 'BASE_OPEN_SIGNUP', 'BASE_BRAND',
@@ -120,7 +123,7 @@ test('on demo the sign-in with no password works, as the sample’s manager, and
   await seedSample(app, quiet, N);
   const r = await app.request('/api/auth/demo');
   assert.equal(r.status, 302);
-  assert.equal(r.headers.get('location'), '/admin/people/connected', 'the demo opens on the desk’s who knows whom, as every private sample does');
+  assert.equal(r.headers.get('location'), '/admin/people/connected?from=door', 'the demo opens on the desk’s who knows whom, as every private sample does');
   assert.equal(r.headers.get('x-frame-options'), null);
   assert.equal(r.headers.get('content-security-policy'), FRAMED);
   const cookie = r.headers.get('set-cookie').split(';')[0];
@@ -134,6 +137,51 @@ test('on demo the sign-in with no password works, as the sample’s manager, and
   const stranger = await new Client().signup({ email: 'stranger@example.org' });
   assert.equal(stranger.status, 403);
   assert.equal(stranger.json.error, 'The demo is not open for sign-up.');
+});
+
+// A first visit to the shared demo goes straight through the door, so the
+// app never asks /api/auth/me signed out (a 401 in the visitor's console).
+const PAGE = { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' };
+test('on demo a signed-out visitor’s first page goes straight to the door; nothing else does, and it never loops', async () => {
+  await seedSample(app, quiet, N);
+  for (const path of ['/', '/admin/', '/people/12', '/admin/money']) {
+    const r = await app.request(path, { headers: PAGE });
+    assert.equal(r.status, 302, path);
+    assert.equal(r.headers.get('location'), '/api/auth/demo', path);
+    assert.equal(r.headers.get('cache-control'), 'no-store', path);
+  }
+  // The door, then the desk with its mark: served as it is, never back to the door.
+  const door = await app.request('/api/auth/demo', { headers: PAGE });
+  const landed = new URL(door.headers.get('location'), 'http://x');
+  assert.equal(`${landed.pathname}${landed.search}`, '/admin/people/connected?from=door');
+  assert.notEqual((await app.request('/admin/people/connected?from=door', { headers: PAGE })).status, 302, 'a browser that keeps no cookie is not sent round again');
+  // Signed in: the app as it is.
+  const cookie = door.headers.get('set-cookie').split(';')[0];
+  assert.notEqual((await app.request('/admin/', { headers: { ...PAGE, cookie } })).status, 302);
+  // The sign-in pages and the chooser keep their own way in; files, the API
+  // and the sample's website are never sent to the door; nor is anything
+  // that is not a page asked by a browser.
+  for (const path of ['/login', '/login?stay=1', '/admin/login', '/signup', '/forgot', '/reset', '/join/abc', '/try', '/assets/x.js', '/favicon.ico', '/manifest.webmanifest', '/site/', '/api/auth/me']) {
+    const r = await app.request(path, { headers: PAGE });
+    assert.ok(!(r.status === 302 && r.headers.get('location') === '/api/auth/demo'), path);
+  }
+  assert.notEqual((await app.request('/', { headers: { accept: 'application/json' } })).status, 302);
+  assert.notEqual((await app.request('/', { method: 'HEAD', headers: PAGE })).status, 302);
+});
+
+test('staging sets the demo account too, but its first page is never sent to the demo’s door, and its door lands as before', async () => {
+  await seedSample(app, quiet, N);
+  process.env.BASE_ENV = 'staging';
+  for (const path of ['/', '/admin/', '/people/12']) {
+    const r = await app.request(path, { headers: PAGE });
+    assert.ok(!(r.status === 302 && r.headers.get('location') === '/api/auth/demo'), path);
+  }
+  const door = await app.request('/api/auth/demo');
+  assert.equal(door.status, 302);
+  assert.equal(door.headers.get('location'), '/', 'staging keeps the field app’s start');
+  // Production, with the same settings: no door at all.
+  process.env.BASE_ENV = 'production';
+  assert.notEqual((await app.request('/', { headers: PAGE })).status, 302);
 });
 
 test('on demo the reset word starts the sample over, once', async () => {
@@ -233,19 +281,105 @@ test('demo never sends to a campaign’s own website, and says so in its own wor
 
 // The badge (web/src): "Staging" is said for staging by name only, in the
 // shell and on the signed-out pages. e2e-demo-env.mjs looks at the screens.
-test('the web app says Staging for env "staging" only: every badge is behind that one name', () => {
+test('the web app says Staging for env "staging" only, and "Demo · made-up data" for the demo, never both', async () => {
   const read = (p) => readFileSync(new URL(`../../web/src/${p}`, import.meta.url), 'utf8');
+  const { default: words } = await import('../../shared/i18n/en/demo.js');
+  assert.equal(words['demo.label'], 'Demo · made-up data');
   const shell = read('Shell.jsx');
   const badges = shell.split('\n').filter((l) => l.includes('env-badge'));
-  assert.equal(badges.length, 1);
-  assert.match(badges[0], /me\.org\?\.env === 'staging' && <span className="env-badge">Staging<\/span>/);
+  assert.equal(badges.length, 2);
+  // Staging's badge beside base.win; the demo's label in base.win's place (one line, as tall as staging's).
+  assert.ok(badges.some((l) => /\{me\.org\?\.env === 'staging' && <span className="env-badge">Staging<\/span>\}/.test(l)), 'the Staging badge, by name only');
+  assert.match(shell, /\{me\.org\?\.env !== 'staging' && demoServer\(who\)\s*\? <span className="env-badge env-badge--demo">\{demoT\('demo\.label'\)\}<\/span>\s*: <span className="brand-name">base\.win<\/span>\}/);
   const auth = read('components/AuthPage.jsx');
   assert.match(auth, /\{staging && <span className="env-badge">Staging<\/span>\}/);
+  assert.match(auth, /\{demo && !staging && <span className="env-badge env-badge--demo">\{demoT\('demo\.label'\)\}<\/span>\}/);
   for (const page of ['Login', 'Signup', 'Forgot', 'Reset']) {
-    assert.match(read(`pages/${page}.jsx`), /staging: setup\.data\?\.org\?\.env === 'staging'/, page);
+    assert.match(read(`pages/${page}.jsx`), /staging: setup\.data\?\.org\?\.env === 'staging', demo: setup\.data\?\.org\?\.env === 'demo'/, page);
   }
-  // No other screen draws the badge, and none says Demo in one.
+  // The chooser at /try, the first screen with private samples, wears the same label.
+  assert.match(read('pages/DemoStart.jsx'), /\{parts\.demo && \(\s*<>\s*\{\/\*[^*]*\*\/\}\s*<span className="env-badge env-badge--demo">\{t\('demo\.label'\)\}<\/span>\s*<h1>/);
+  // No other screen draws a badge.
   const all = ['Shell.jsx', 'components/AuthPage.jsx', ...['Login', 'Signup', 'Forgot', 'Reset'].map((p) => `pages/${p}.jsx`)].map(read).join('\n');
-  assert.equal(all.split('env-badge').length - 1, 2);
-  assert.ok(!/env-badge">Demo/.test(all));
+  assert.equal(all.split('env-badge').length - 1, 6);
+});
+
+test('on demo the sample website says it is the demo on every page; staging’s does not', async () => {
+  await seedSample(app, quiet, N);
+  // The shared demo's website opens only to a visitor signed in through its door (demo/private.js).
+  const door = await app.request('/api/auth/demo');
+  const cookie = door.headers.get('set-cookie').split(';')[0];
+  const page = await app.request('/site/', { headers: { cookie } });
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.ok(html.includes(RIBBON), 'the line at the top');
+  assert.match(html, /<body[^>]*><div role="note"[^>]*>Demo · made-up data/, 'first in the page');
+  assert.ok(!/Staging/.test(html));
+  process.env.BASE_ENV = 'staging';
+  const staging = await (await app.request('/site/')).text();
+  assert.ok(!staging.includes(RIBBON), 'staging wears its own badge in the app, nothing on the site');
+});
+
+// Settings → Services and Today's "Needs you" on the demo: no setting's
+// name, no hosting, no database, and nobody asked to connect email; one
+// line says connections are off in the demo.
+test('on demo Settings → Services names no setting, hosting or database, and says in one line that connections are off', async () => {
+  await seedSample(app, quiet, N);
+  const door = await app.request('/api/auth/demo');
+  const cookie = door.headers.get('set-cookie').split(';')[0];
+  const res = await app.request('/api/connections', { headers: { cookie } });
+  assert.equal(res.status, 200);
+  const text = await res.text();
+  assert.deepEqual(JSON.parse(text), { demo: true, services: [], inbound: [], publicUrl: null });
+  for (const word of ['DATABASE_URL', 'Render', 'RESEND', 'TWILIO', 'Environment', 'onrender']) assert.ok(!text.includes(word), word);
+  const check = await app.request('/api/connections/check', { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ key: 'email' }) });
+  assert.equal(check.status, 404, 'nothing to check on the demo');
+  // Staging, the same sample: the full list, as before.
+  process.env.BASE_ENV = 'staging';
+  const staging = await (await app.request('/api/connections', { headers: { cookie } })).json();
+  assert.ok(staging.services.length > 5);
+  assert.equal(staging.demo, undefined);
+  // The screens: the one line, from the demo's words; Today asks nobody on the demo to connect email.
+  const { default: words } = await import('../../shared/i18n/en/demo.js');
+  assert.match(words['demo.services.off'], /^Connections are off in the demo/);
+  const read = (p) => readFileSync(new URL(`../../web/src/${p}`, import.meta.url), 'utf8');
+  assert.match(read('components/Services.jsx'), /if \(q\.data\?\.demo\) return <div className="sv2"><p className="sv2-lead">\{demoT\('demo\.services\.off'\)\}<\/p><\/div>;/);
+  const today = read('pages/Today.jsx');
+  assert.match(today, /const connectEmail = emailOff && !demoServer\(me\);/);
+  assert.match(today, /\{demoOff && <li className="today-need">.*demoT\('demo\.services\.offShort'\)/);
+});
+
+// Online giving on the demo: not connected, said plainly, and no checkout,
+// whatever keys are set.
+test('on demo the sample website’s Donate page and the desk say online giving is not connected here, and nothing can be paid', async () => {
+  await seedSample(app, quiet, N);
+  process.env.STRIPE_SECRET_KEY = 'sk_test_made_up_for_the_test';
+  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_made_up_for_the_test';
+  try {
+    const door = await app.request('/api/auth/demo');
+    const cookie = door.headers.get('set-cookie').split(';')[0];
+    const donate = await (await app.request('/site/donate', { headers: { cookie } })).text();
+    assert.match(donate, /This is the base\.win demo: online giving is not connected here\./);
+    assert.match(donate, /Nothing can be paid on this sample website\./);
+    assert.ok(!donate.includes('api/forms/donate'), 'no form that pays');
+    const tried = await app.request('/site/api/forms/donate', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://localhost' }, body: JSON.stringify({ amount_cents: 2500, name: 'Made Up', email: 'made-up@example.org' }) });
+    assert.notEqual(tried.status, 200);
+    assert.ok(!/checkout\.stripe\.com/.test(await tried.text()), 'no checkout');
+    const pay = await (await app.request('/api/payments', { headers: { cookie } })).json();
+    assert.equal(pay.stripe.ready, false);
+    assert.equal(pay.stripe.demo, true);
+    const site = await (await app.request('/api/site', { headers: { cookie } })).json();
+    assert.equal(site.payments.ready, false);
+    assert.equal(site.payments.demo, true);
+    const { default: words } = await import('../../shared/i18n/en/demo.js');
+    assert.match(words['demo.giving.note'], /^This is the demo: online giving is not connected here\./);
+    // Staging with the same keys: as before, ready, and nothing about the demo.
+    process.env.BASE_ENV = 'staging';
+    const staging = await (await app.request('/api/payments', { headers: { cookie } })).json();
+    assert.equal(staging.stripe.ready, true);
+    assert.equal(staging.stripe.demo, undefined);
+  } finally {
+    delete process.env.STRIPE_SECRET_KEY;
+    delete process.env.STRIPE_WEBHOOK_SECRET;
+  }
 });

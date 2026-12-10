@@ -215,7 +215,8 @@ const barChecks = async (page, tag, wide) => {
   check(`${tag}: the bar is a named region for a screen reader`, (await bar.getAttribute('role')) === 'region' && (await bar.getAttribute('aria-label')) === 'Demo');
   const h = await bar.evaluate((el) => el.getBoundingClientRect().height);
   if (wide) check(`${tag}: one line on a desktop`, h <= 48, `${h}px`);
-  check(`${tag}: no Staging badge, no version line`, !(/\bStaging\b/.test(await bodyText(page))) && (await page.locator('.fineprint, .env-badge').count()) === 0);
+  check(`${tag}: no Staging badge, no version line`, !(/\bStaging\b/.test(await bodyText(page))) && (await page.locator('.fineprint, .env-badge:not(.env-badge--demo)').count()) === 0);
+  check(`${tag}: the header says Demo · made-up data`, (await page.locator('header.nav .env-badge--demo').first().textContent().catch(() => '')) === 'Demo · made-up data');
   check(`${tag}: nothing wider than the screen`, await noSideways(page));
   // Try this folds open.
   await bar.locator('.demo-bar__try summary').click();

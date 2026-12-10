@@ -8,6 +8,11 @@
 // demo (BASE_ENV "staging" or "demo"): a server that says anything else at
 // /api/health is a `code` finding. What it prints names the one it walked,
 // and that one's service in Render (base-win-staging, base-win-demo).
+// At the demo's address (demo.<domain>) it fails first, as a setting, when
+// /api/health says any name but "demo" (scripts/demo-env-rule.mjs). On the
+// demo with private samples (DEMO_SANDBOXES=on) there is no shared sample:
+// it checks that the demo locked itself with no key that sends set, and
+// that its door opens the chooser, and walks nothing more.
 // It enters by the demo's own door (/api/auth/demo), reads what the demo
 // walk test reads (server/test/staging-paths.js), and fails when:
 //   - a read answers a status other than the one recorded (a page of the
@@ -62,6 +67,7 @@ import { wrongIn } from '../server/test/real-names.js';
 import { STARTING_FIELDS } from '../server/test/sample-prints.js';
 import { OPPONENTS } from '../server/lib/samplecast.js';
 import { metresOffStreet, PIN_METRES } from '../server/test/sample-pins.js';
+import { demoEnvWrong } from './demo-env-rule.mjs';
 
 const base = String(process.argv[2] || '').replace(/\/+$/, '');
 if (!/^https?:\/\/[^/]+$/.test(base)) {
@@ -120,6 +126,37 @@ const request = async (path, cookie, extra = {}) => {
   }
 };
 const json = (r) => { try { return JSON.parse(r.text); } catch { return null; } };
+
+// ── What the server says it is, before the door ──
+// The demo's address must say the demo's own name: under any other it
+// wears no "Demo · made-up data" label (staging's would say Staging), so
+// this is read first and holds whatever the door answers.
+const first = json(await request('/api/health')) || {};
+const wrongName = demoEnvWrong(new URL(base).hostname, first.env);
+if (wrongName) fail(wrongName, 'setting');
+
+// ── The demo with private samples (DEMO_SANDBOXES=on, server/lib/demoguard.js) ──
+// Every visitor gets a sample of their own, so there is no shared sample to
+// walk: the door opens the chooser and signs nobody in. What can be checked
+// from outside is checked: the server locked itself as the demo, with no
+// setting that sends or connects. A private sample is walked in a browser
+// by e2e-demo-web.mjs.
+if (first.env === 'demo' && first.demo?.sandboxes) {
+  health = first;
+  demo = true;
+  console.log(`${where()}: commit ${health.commit || 'unknown'}, build ${health.build || 'unknown'}, env ${health.env}, private samples`);
+  if (!first.demo.locked) fail('the demo is asked for private samples but did not lock itself as the demo (its log says why)', 'code');
+  if (Number(first.demo.keys) > 0) fail(`${first.demo.keys} setting${first.demo.keys === 1 ? '' : 's'} that send or connect ${first.demo.keys === 1 ? 'is' : 'are'} set on the demo: unset ${first.demo.keys === 1 ? 'it' : 'them'} in Render → ${service()} → Environment`, 'setting');
+  const chooser = await request('/api/auth/demo');
+  const to = chooser.headers.get('location') || '';
+  if (chooser.status !== 302 || !/\/try$/.test(to.split('?')[0]) || chooser.headers.get('set-cookie')) {
+    fail(`the demo’s door answered ${chooser.status}${chooser.error ? ` (${chooser.error})` : ''}, not the chooser`, 'code');
+  }
+  note('private samples: each visitor’s sample is their own, so the shared sample’s walk does not apply');
+  console.log(`\n${failures.length} failed, ${notes.length} noted.`);
+  result();
+  process.exit(failures.length ? 1 : 0);
+}
 
 // ── In by the demo's door ──
 const door = await request('/api/auth/demo');

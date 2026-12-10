@@ -176,6 +176,13 @@ export function formProps(rc, m, kind, o) {
 
 function NotReady({ rc, what, verb }) {
   const email = rc.site.org.email;
+  // The public demo: said plainly, with no way to give and no address to write to.
+  if (rc.data?.payments?.demo) {
+    return html`<div className="notice" role="note">
+    <p className="notice-title">${rc.w(what === 'membership' ? 'mod.demoMembership' : 'mod.demoGiving')}</p>
+    <p>${rc.w('mod.demoGivingMore')}</p>
+  </div>`;
+  }
   return html`<div className="notice" role="note">
     <p className="notice-title">${rc.w(what === 'membership' ? 'mod.notReadyMembership' : 'mod.notReadyGiving')}</p>
     ${email ? html`<p>${`${rc.w(verb === 'join' ? 'mod.notReadyJoin' : 'mod.notReadyGive')} `}<a href=${`mailto:${email}`}>${email}</a>.</p>` : html`<p>${rc.w('mod.checkBackSoon')}</p>`}

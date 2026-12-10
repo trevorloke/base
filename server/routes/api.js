@@ -28,6 +28,7 @@ import { checkCap } from '../lib/cap.js';
 import { campaignDay } from '../lib/gifts.js';
 import { EXTENSIONS } from '../ext.js';
 import { privateFieldIds } from '../ext/fields/people.js';
+import { VOLUNTEER_IDS_SQL } from '../ext/volunteers/data.js';
 import { runHooks } from '../lib/hooks.js';
 import { forViewer, loginEmail } from '../lib/viewer.js';
 import { geoBox } from '../lib/org.js';
@@ -1112,12 +1113,14 @@ app.get('/shifts', async (c) => {
 
 // The desk's week board: every shift starting in [from, to) with who holds
 // a spot on it (booked, confirmed or checked in — names only, as many as
-// "filled" counts), and the tray — the people to put on shifts: anyone
-// holding a volunteer role, signed in as a volunteer (matched by email),
-// who asked to volunteer (the website's form, a door, Mainstreeting:
-// `asked` while that is still open) or who has been on a shift (a spot
-// taken on the website is one). Names and roles only. Read from those small
-// tables first, so a city-wide voter list is never gone through for it.
+// "filled" counts), and the tray — the people to put on shifts: the same
+// people the Volunteers list counts (ext/volunteers/data.js
+// VOLUNTEER_IDS_SQL): anyone holding a volunteer role, signed in as a
+// volunteer (matched by email), who asked to volunteer (the website's form,
+// a door, Mainstreeting: `asked` while that is still open), who has been on
+// a shift (a spot taken on the website is one), or who is tagged volunteer.
+// Names and roles only. The tag is one look through the campaign's people,
+// the same read the Volunteers list makes.
 // The client sorts shifts by the part of the day they start in
 // (shared/dayparts.js). At most 15 days per read.
 app.get('/shifts/board', async (c) => {
@@ -1145,14 +1148,7 @@ app.get('/shifts/board', async (c) => {
     [ctx.workspaceId, ids],
   )).rows : [];
   const people = (await db.query(
-    `with ids as (
-       select person_id as id from volunteer_roles where workspace_id = $1
-       union select person_id from shift_assignments where workspace_id = $1
-       union select person_id from door_requests where workspace_id = $1 and kind = 'volunteer'
-       union select p.id from memberships m
-         join users u on u.id = m.user_id
-         join persons p on p.workspace_id = $1 and p.deleted_at is null and p.email is not null and lower(p.email) = lower(u.email)
-         where m.workspace_id = $1 and m.role = 'volunteer')
+    `with ids as (${VOLUNTEER_IDS_SQL})
      select p.id, p.name,
             coalesce((select json_agg(distinct v.role) from volunteer_roles v
                       where v.person_id = p.id and v.workspace_id = p.workspace_id), '[]'::json) as roles,

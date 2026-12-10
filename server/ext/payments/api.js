@@ -15,7 +15,7 @@
 //     monthly_cents }
 import { Hono } from 'hono';
 import { DEFAULT_SLATE } from '@base-win/shared/canvass';
-import { paymentsReady, stripeMode } from './stripe.js';
+import { onDemo, paymentsReady, stripeMode } from './stripe.js';
 import { money, tzOf } from './limits.js';
 
 export const MONEY_ROLES = ['manager', 'treasurer', 'staff'];
@@ -173,7 +173,7 @@ api.get('/payments', async (c) => {
   const gifts = {};
   for (const r of recent) if (r.gift_id) gifts[r.gift_id] = { status: r.status, word: wordOf(r) };
   return c.json({
-    stripe: { ready: paymentsReady(), mode: stripeMode() },
+    stripe: { ready: paymentsReady(), mode: stripeMode(), ...(onDemo() ? { demo: true } : {}) },
     needs: open.map((r) => shape(r, tz)).filter((r) => r.line),
     recent: recent.map((r) => shape(r, tz)),
     gifts,

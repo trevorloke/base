@@ -214,18 +214,22 @@ services:
         sync: false
 
   # The public demo, https://demo.base.win (GOING-LIVE.md §0): what a visitor
-  # to base.win is shown, signed in as the sample campaign's manager with no
-  # password. Made by hand in Render on 2026-11-30 (project base.win, in its
-  # Staging environment); this block is that service as it is there.
+  # to base.win is shown, with no password: a private sample of the kind of
+  # organization they pick (DEMO_SANDBOXES, below), or, without it, the one
+  # shared sample campaign as its manager. Made by hand in Render on
+  # 2026-11-30 (project base.win, in its Staging environment); this block is
+  # that service as it is meant to be there.
   # Branch: production, like every client, so the demo shows the release
   # clients run and moves only when Promote runs, never with a push to main.
   # It is base.win's own, not a client's: never copy this block for a client.
   # Every rule staging has holds here (GOING-LIVE.md §0, "Staging and the
   # demo are open to anyone"): no email, texting or payment key that reaches
   # real people, no client's key of any kind, and never a real list. None of
-  # those keys is set on it, so none is listed; one added in Render must be a
-  # test key. The daily demo check fails on a live one (and on a test key,
-  # until the repository variable DEMO_TEST_KEYS says it is there on purpose).
+  # those keys is set on it, so none is listed; with private samples
+  # (DEMO_SANDBOXES=on, below) the demo refuses to start while any is set
+  # (server/lib/demoguard.js DEMO_KEYS). The daily demo check fails on a live
+  # one (and on a test key, until the repository variable DEMO_TEST_KEYS says
+  # it is there on purpose).
   - type: web
     name: base-win-demo
     runtime: docker
@@ -239,14 +243,45 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      # "staging" for now. Its own name is "demo", which a server reads only
-      # from the release that added it: on the release before, "demo" is not
-      # a name, the server is treated as production, and the sample and the
-      # demo's sign-in turn off. So: once that release is on `production`
-      # (Promote), change this line to demo, here and in Render (docs/PROMOTE.md,
-      # "The demo's name"). Both names hold the sample; only staging wears the badge.
+      # The demo's own name (server/lib/envname.js): it holds the sample like
+      # staging, says "Demo · made-up data" on every screen and never
+      # "Staging", and the daily demo check fails on any other name
+      # (scripts/staging-check.mjs; docs/PROMOTE.md, "The demo's name").
       - key: BASE_ENV
-        value: staging
+        value: demo
+      # Every visitor gets a private sample of their own, deleted a day after
+      # it starts (server/lib/demoguard.js, server/demo/). Read only where
+      # BASE_ENV is demo. The server checks at its start that its database is
+      # the demo's own and that no key that sends or connects is set, and
+      # refuses to start otherwise (the previous version keeps running). Turn
+      # it on only after the demo has started once with BASE_ENV=demo: that
+      # start marks the shared sample as the demo's (docs/PROMOTE.md). So it
+      # is set in Render, by hand, at that time: a Blueprint sync never turns
+      # it on early.
+      - key: DEMO_SANDBOXES
+        sync: false
+      # The demo's map is Google's (the owner's decision): base.win's own key,
+      # restricted to the Map Tiles API, set in Render and never here, and
+      # GOOGLE_MAPS_TILES=on beside it. The two together or neither: one
+      # without the other and the demo does not start. Nothing else of Google
+      # is opened by them (no address lookups, no sign-in, no translation).
+      - key: GOOGLE_MAPS_SERVER_KEY
+        sync: false
+      - key: GOOGLE_MAPS_TILES
+        sync: false
+      # The map's daily limits on the demo (server/lib/democaps.js): Google
+      # tiles for everyone together, for one visitor's sample, and new map
+      # sessions; past any of them the map shows the sample's own streets
+      # until the next day. GOOGLE_TILES_DAILY_MAX is the server's own
+      # ceiling for every map (server/lib/gusage.js), the same number.
+      - key: DEMO_MAP_TILES_PER_DAY
+        value: "10000"
+      - key: DEMO_MAP_TILES_PER_SAMPLE_DAY
+        value: "1500"
+      - key: DEMO_MAP_SESSIONS_PER_DAY
+        value: "20"
+      - key: GOOGLE_TILES_DAILY_MAX
+        value: "10000"
       - key: DATABASE_URL
         fromDatabase:
           name: base-win-demo-db

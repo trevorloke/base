@@ -26,7 +26,9 @@ import { envName } from '../lib/envname.js';
 import { sandboxId } from '../lib/demoscope.js';
 import { offOnDemo } from './off.js';
 
-export const RIBBON = 'Sample website, made up for the base.win demo';
+// The line at the top of every page of a sample's website on the demo. The
+// app says the same on every screen (shared/i18n/en/demo.js demo.label).
+export const RIBBON = 'Demo · made-up data · a sample website for the base.win demo';
 // Pages a client's campaign shows the public.
 const PAGES = /^\/(u|bu|lu|media|o|c|brand|cal|learn|learn-files|r|site|site-assets|go)(\/|$)/;
 // Doors for other services, and the app's public doors by a campaign's name.

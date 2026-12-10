@@ -42,6 +42,7 @@ import { REASON_MAX } from '../ext/operator/visits.js';
 import { sampleSignup, sampleWanted, sampleMaking } from '../lib/samplecampaign.js';
 import { START } from '../demo/kinds/shape.js';
 import { defaultCandidates } from '@base-win/shared/scale';
+import { doorLanding } from '../lib/demodoor.js';
 
 const app = new Hono();
 
@@ -294,9 +295,10 @@ app.get('/demo', async (c) => {
   )).rows[0];
   if (!row) return demoPage(c, UNAVAILABLE, false);
   setCookie(c, SESSION_COOKIE, await createSession(db, row.id, row.workspace_id), cookieOpts);
-  // The public demo opens where every private sample does: the desk's who
-  // knows whom (demo/kinds/shape.js START). Staging's door opens the app.
-  return c.redirect(`${c.env?.base || ''}${envName() === 'demo' ? START : '/'}`, 302);
+  // The public demo lands where every private sample opens, the desk's who
+  // knows whom (demo/kinds/shape.js START); staging's door opens the app
+  // (lib/demodoor.js doorLanding).
+  return c.redirect(doorLanding(c.env?.base || ''), 302);
 });
 
 app.post('/login', async (c) => {

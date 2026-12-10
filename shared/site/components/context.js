@@ -130,6 +130,8 @@ export function normalizeData(data) {
     payments: {
       ready: pay.ready === true, limit_cents: Math.max(0, Math.round(num(pay.limit_cents))), monthly_max_cents: Math.max(0, Math.round(num(pay.monthly_max_cents))), membership_min_cents: Math.max(0, Math.round(num(pay.membership_min_cents))),
       membership_suggested: arr(pay.membership_suggested).map((n) => Math.round(num(n))).filter((n) => n > 0),
+      // The public demo: online giving is never connected there, and the form says so.
+      ...(pay.demo === true ? { demo: true } : {}),
     },
     roles: arr(d.roles).map(str).map((r) => r.trim()).filter(Boolean),
     // The voter guide as the server shaped it (ext/voteguide publicGuide).
