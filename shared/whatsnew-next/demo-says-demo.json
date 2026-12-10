@@ -1,4 +1,0 @@
-[
-  { "kind": "fix", "text": "The Shifts board counts people tagged volunteer, as the Volunteers list does." },
-  { "kind": "fix", "text": "The front page's chat answers quietly while it is off, with no error in the browser." }
-]
