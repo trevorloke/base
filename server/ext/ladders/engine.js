@@ -135,6 +135,19 @@ export const isSample = (person, settings) => {
   const made = settings?.sample?.ids?.persons;
   return Array.isArray(made) && made.some((id) => lower(id) === lower(person?.id));
 };
+// A sample loaded before the load wrote its ids down (settings.sample with
+// none) is read as "Clear sample data" reads it (routes/data.js
+// legacySampleIds): the people it made carry its own instant, the same as
+// its 'sample.load' event.
+const madeByOlderLoad = async (tx, ws, person, settings) => {
+  const marks = settings?.sample;
+  if (!marks || typeof marks !== 'object' || marks.ids) return false;
+  return Boolean((await tx.query(
+    `select 1 from persons where id = $2 and workspace_id = $1 and created_at =
+       (select server_ts from events where workspace_id = $1 and action = 'sample.load' order by seq desc limit 1)`,
+    [ws, person.id],
+  )).rows[0]);
+};
 
 // The one way a message reaches the sender (webhook.js postHook), for a
 // step and for "Send a test" alike. On staging and on the demo, by the
@@ -790,7 +803,7 @@ const STEPS = {
       return next(c);
     }
     // A sample person: made up, so nothing about them goes to another tool.
-    if (isSample(person, c.workspace.settings)) {
+    if (isSample(person, c.workspace.settings) || await madeByOlderLoad(tx, ws, person, c.workspace.settings)) {
       await record(c, { kind: 'webhook', label: s.label, result: 'skipped', reason: 'sample' });
       return next(c);
     }

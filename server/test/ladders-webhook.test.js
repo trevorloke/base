@@ -1047,6 +1047,30 @@ test('a sample person is never sent to a web address, however they came to the s
   await verified();
 });
 
+test('a sample loaded before the load wrote its people down by id: one it made is never sent either, with the tag taken off by hand; one of yours is', async () => {
+  const load = await mgr.post('/api/data/sample', {});
+  assert.equal(load.status, 200, JSON.stringify(load.json));
+  const lad = await hookLadder('older');
+  const s = (await db.query('select settings from workspaces where id = $1', [ws])).rows[0].settings;
+  const { ids, loadedAt } = (typeof s === 'string' ? JSON.parse(s) : s).sample;
+  // The old shape, as "Clear sample data" still reads it (routes/data.js
+  // legacySampleIds): only the shift, turf and sign ids.
+  await db.query(`update workspaces set settings = jsonb_set(settings, '{sample}', $2::jsonb) where id = $1`,
+    [ws, JSON.stringify({ shiftIds: ids.shifts, turfIds: ids.turfs, signIds: ids.signs, loadedAt })]);
+  const made = (await db.query('select id, tags from persons where workspace_id = $1 and id = any($2::uuid[]) order by name', [ws, ids.persons])).rows
+    .map((p) => ({ id: p.id, tags: typeof p.tags === 'string' ? JSON.parse(p.tags) : p.tags }))
+    .find((p) => p.tags.includes('sample') && !p.tags.some((t) => /^do-not-/.test(t)));
+  ok(await mgr.action('person.update', { id: made.id, tags: [...made.tags.filter((t) => t !== 'sample'), 'older'] }));
+  const mine = await mgr.createPerson('Xan Example', { email: mail('xan'), tags: ['older'] });
+  await runJobs();
+  assert.deepEqual(hookLog(await runOf(lad.id, made.id)).map((e) => [e.result, e.reason]), [['skipped', 'sample']]);
+  assert.deepEqual(got('older').map((m) => m.body.person.id), [mine.id], 'only the one you made reached the receiver');
+  await off(lad);
+  const clear = await mgr.req('DELETE', '/api/data/sample');
+  assert.equal(clear.status, 200, JSON.stringify(clear.json));
+  await verified();
+});
+
 test('staging and the demo, by the server’s name, send nothing to a web address: not the step, not "Send a test", not to the stand-in; a client’s server sends as before', async () => {
   const lad = await hookLadder('named');
   const trial = () => mgr.action('ladder.testHook', { id: lad.id, url: 'https://hooks.example.org/catch/try-named', label: 'Zapier' });
