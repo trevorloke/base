@@ -208,7 +208,7 @@ INTEGRATIONS.md.
 |---|---|---|
 | `BASE_PUBLIC_URL` | your address, e.g. `https://imaginesurrey.base.win` — used in invite and unsubscribe links | **yes** |
 | `BASE_ORG_NAME`, `BASE_JURISDICTION`, `BASE_TZ`, `BASE_CITY`, `BASE_SLATES` | the campaign this deployment runs for (README → *One deployment per client*) | set them before the first sign-in |
-| `BASE_ENV` | `staging` on the test environment: a *Staging* badge on every screen. `demo` on the public demo: the same sample and the same rules, and no badge (`staging` there until the release that reads `demo` is promoted: `docs/PROMOTE.md`). `production` on a client's | **yes**, on staging and the demo |
+| `BASE_ENV` | `staging` on the test environment: a *Staging* badge on every screen. `demo` on the public demo: the same sample and the same rules, and *Demo · made-up data* on every screen, never the *Staging* badge (`docs/PROMOTE.md`, *The demo's name*). `production` on a client's | **yes**, on staging and the demo |
 | `RESEND_API_KEY`, `MAIL_FROM` | real email (invites, newsletters, press, shift alerts) | optional — without it, sends are saved as *queued* and invite links are shown to copy |
 | `RESEND_WEBHOOK_SECRET` | bounces, spam complaints and "delivered" back from Resend (INTEGRATIONS.md; SendGrid: `MAIL_PROVIDER`, `SENDGRID_API_KEY`, `SENDGRID_WEBHOOK_PUBLIC_KEY`) | optional — without it a send says *sent* and a dead address is tried again next time |
 | `MAILCHIMP_API_KEY` | *Send to Mailchimp* on a list, unsubscribes kept in step both ways (INTEGRATIONS.md; `MAILCHIMP_AUDIENCE_ID` for an account with several audiences, `MAILCHIMP_WEBHOOK_SECRET` to check its webhook's signature) | optional — without it the button is not there |
@@ -1499,14 +1499,23 @@ comes back, or asks if words were typed meanwhile).
   people ticked…*: people with money records are left out, people the
   campaign has its own records about need their own tick, and it asks for
   the count and your password. A list has *Delete the people on this
-  list…*; Data lists each import with what it created. Sign in as staff:
+  list…*; Data lists each import with what it created. An import made
+  from a file starts its line with the file's name (import
+  `samples/surrey-import-test.csv` and look); a paste, and an import from
+  before names were kept, has the day and who only. Sign in as staff:
   no button anywhere. Tests: `server/test/delete-person.test.js`,
   `server/test/delete-person-edges.test.js` (a shared address, an earlier
   address, a block against a form and at CallHub, History of a row removed
   earlier), `server/test/delete-person-isolation.test.js` (nothing about a deleted
   person in any table, any GET route for any role, the export, the feed or
-  search; and the guard for new columns); in a browser:
-  `e2e-delete-person.mjs`.
+  search; and the guard for new columns),
+  `server/test/import-source.test.js` (an import keeps its file's name, its
+  tag, its mapped fields and whether a row carried a voter number, from the
+  first part of the file; nobody else's part changes them; a check keeps
+  nothing; nothing said about the file can stop the rows coming in;
+  History's entries about a person name the import, a Voted mark from the
+  file included; a merge moves who an import made to the kept record); in
+  a browser: `e2e-delete-person.mjs`.
 - **People → More → Duplicates** — add two people with the same email (or
   the same name and phone): they show side by side with why. *Keep this
   one* asks once; *Merge* leaves one record with both histories (open the

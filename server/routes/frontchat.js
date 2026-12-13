@@ -2,10 +2,13 @@
 // (apps/front/index.html, https://base.win), answered by Google Gemini from
 // the website's own words (lib/frontchat/). Off unless FRONT_CHAT=on, a
 // GEMINI_API_KEY and a GEMINI_MODEL are all set, and only on base.win's own
-// servers (lib/frontchat/limits.js chatState). Off, every address here
-// answers "not found", and the front page shows no chat.
+// servers (lib/frontchat/limits.js chatState). Off, GET / answers
+// { on: false } (200, so the front page's one question at load is no error
+// in a visitor's console), every other address "not found", and the front
+// page shows no chat.
 //
-//   GET   /    { on: true, turns, questionMax }: the page shows its button
+//   GET   /    { on: true, turns, questionMax }: the page shows its button;
+//              { on: false } while the chat is off: it shows none
 //   POST  /    { messages: [{ role: 'user' | 'model', text }, …] }, the
 //              last one the new question → a stream of server-sent events:
 //                event: text  data: {"text":"…"}         part of the answer
@@ -74,9 +77,15 @@ const log = (what, extra = {}) => {
 const app = new Hono();
 
 app.use('*', async (c, next) => {
-  // Off: not found, told to the website's own pages plainly (with its
-  // Origin allowed), so their browser notes a 404 and not a blocked request.
-  if (!chatState().on) { cors(c); return c.json({ error: 'not found' }, 404, { 'Cache-Control': 'no-store' }); }
+  // Off: the page's question "is it on?" is answered no, plainly (200);
+  // anything else is not found. Both told to the website's own pages with
+  // its Origin allowed, so their browser notes an answer and not a blocked
+  // request.
+  if (!chatState().on) {
+    cors(c);
+    if (c.req.method === 'GET' && /\/front-chat\/?$/.test(c.req.path)) return c.json({ on: false }, 200, { 'Cache-Control': 'no-store' });
+    return c.json({ error: 'not found' }, 404, { 'Cache-Control': 'no-store' });
+  }
   c.header('Cache-Control', 'no-store');
   return next();
 });

@@ -44,7 +44,7 @@ export default function Reset({ mode = 'field' }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [me, setMe] = useState(null);
-  const whose = { org: setup.data?.organization || null, staging: setup.data?.org?.env === 'staging' };
+  const whose = { org: setup.data?.organization || null, staging: setup.data?.org?.env === 'staging', demo: setup.data?.org?.env === 'demo' };
 
   const go = (who) => {
     queryClient.setQueryData(['me'], who);

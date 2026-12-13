@@ -11,20 +11,20 @@
 //   signs  Lawn signs are an election's.
 // Everything else stays.
 import { RESERVED } from '../../lib/samplecast.js';
-import { onClock, placeWords } from './shape.js';
+import { START, onClock, placeWords } from './shape.js';
 
 export default {
   key: 'community',
   label: 'Community organization',
   name: 'Sample Community Association',
   manager: 'Sample Coordinator',
-  start: '/admin/',
+  start: START,
   areasOff: ['signs'],
   opponents: false,
   tryThis: [
+    'You start on Most connected: who knows the most neighbours. Open one to see who they know and who they brought in.',
     'Open Map, pick a turf, and see which neighbours have been visited.',
     'Open People and look at one neighbour: their visits, their tags, how involved they are.',
-    'Open Shifts and see who is signed up for the park clean-up.',
     'Press “See what volunteers see” to walk a turf as a volunteer.',
     'Open Events, pick the neighbourhood meeting, and press “Open the door” to check a neighbour in.',
   ],

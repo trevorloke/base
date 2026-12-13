@@ -276,7 +276,8 @@ export function DeletePeopleSwitch({ me }) {
   );
 }
 
-// Data: the imports on record, each with what it created.
+// Data: the imports on record, each with what it created, and its file's
+// name first where the import said it (one from before names were kept has none).
 export function DeleteImports({ me }) {
   const on = useDeleteOn(me);
   const q = useQuery({ queryKey: ['delete-people', 'imports'], queryFn: () => apiGet('/people/delete/imports'), enabled: on, retry: false });
@@ -288,7 +289,7 @@ export function DeleteImports({ me }) {
       <ul>
         {q.data.imports.map((i) => (
           <li key={i.id}>
-            <span>{dayOf(i.started_at)} by {i.by_name || 'a manager'}: {people(i.created)} created{i.filled ? `, ${num(i.filled)} added to` : ''}{i.still !== i.created ? ` · ${num(i.still)} still on file` : ''}</span>
+            <span>{i.file_name ? <><span className="dp-imports__file">{i.file_name}</span> · </> : null}{dayOf(i.started_at)} by {i.by_name || 'a manager'}: {people(i.created)} created{i.filled ? `, ${num(i.filled)} added to` : ''}{i.still !== i.created ? ` · ${num(i.still)} still on file` : ''}</span>
             {i.still > 0 && <DeleteManyButton me={me} source={{ import: i.id }} label={`Delete the ${people(i.still)} it created…`} onDone={() => q.refetch()} />}
           </li>
         ))}

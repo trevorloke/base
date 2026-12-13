@@ -9,6 +9,7 @@ import { brandFor } from '../../lib/brand.js';
 import { siteExtras } from './from-preset.js';
 import { sign, PREVIEW_TTL } from './tokens.js';
 import { paymentsReady } from './payments.js';
+import { envName } from '../../lib/envname.js';
 import { mountMicrositeReads } from './microsite-reads.js';
 import { mountLanguageReads } from './language-reads.js';
 import { mountFontReads } from './fonts.js';
@@ -109,7 +110,7 @@ api.get('/site', async (c) => {
       used_hosts: await usedHosts(db, c.get('ctx'), settings.domains || []),
     },
     // Online giving (donate and join): set up or not (ext/payments).
-    payments: { ready: await paymentsReady() },
+    payments: { ready: await paymentsReady(), ...(envName() === 'demo' ? { demo: true } : {}) },
     // The looks Website → Theme offers (Base, and the campaign's own where
     // its set-up brings one), and its own starting words for a new section
     // and for a field's label (none for most campaigns).

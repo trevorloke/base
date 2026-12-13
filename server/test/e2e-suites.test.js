@@ -30,7 +30,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { OLD_SETTINGS } from '../../shared/old-names.js';
-import { SUITES, SMOKE, SMOKE_LATER, TOOLS, aptFor, missingTools, unsafePort, planPorts, shard, pick, runSuites, parseArgs, byHand } from '../../scripts/e2e-suites.mjs';
+import { SUITES, SMOKE, SMOKE_LATER, TOOLS, aptFor, missingTools, unsafePort, planPorts, shard, minutesOf, pick, runSuites, parseArgs, byHand } from '../../scripts/e2e-suites.mjs';
 import { chromiumArgs } from '../../scripts/e2e-browser.mjs';
 import { isThisMachine, heldEnv } from '../../scripts/e2e-no-outside.mjs';
 import { olderCommit, olderBuild, olderCache, serveThisBuild } from '../../scripts/e2e-older-build.mjs';
@@ -67,6 +67,40 @@ test('no suite names a browser path or loads Playwright itself: one launcher', (
   const launcher = read('scripts/e2e-browser.mjs');
   assert.match(launcher, /import\('playwright-core'\)/, 'the pinned devDependency first');
   assert.match(launcher, /\/opt\/node-tools\/node_modules\/playwright-core/, 'then the local install');
+});
+
+// The Chromium the suites run (158, with playwright-core 1.63) answers
+// scrollTo, scrollBy, scroll and scrollIntoView with a promise that settles
+// once the scroll has finished. An evaluate whose arrow hands that promise
+// back makes Playwright wait on it, with no time limit of its own: half a
+// second a call on a page that scrolls smoothly, and for ever when it never
+// settles. That is how e2e-front, scrolling apps/front a screen at a time,
+// stood still until the runner stopped it at 10 minutes (nightly run of
+// Dec 9, 2026). A suite scrolls in a block body and returns nothing.
+// Held for e2e-front, whose page scrolls smoothly (apps/front: html
+// {scroll-behavior:smooth}) and which scrolls it a screen at a time.
+const scrollPromiseHandedBack = (src) => src.split('\n')
+  .map((line, i) => [i + 1, line])
+  .filter(([, line]) => /\.evaluate\(\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*=>(?!\s*\{)\s*(?:[^;]*?\.)?scroll(?:To|By|IntoView)?\(/.test(line))
+  .map(([n, line]) => `${n}: ${line.trim().slice(0, 120)}`);
+
+test('e2e-front hands Playwright no scroll\'s promise to wait on', () => {
+  assert.deepEqual(scrollPromiseHandedBack("await page.evaluate((to) => window.scrollTo(0, to), y);\nawait page.evaluate(() => document.querySelector('.x').scrollIntoView({ block: 'end' }));\nawait page.evaluate(() => scrollBy(0, 9));").length, 3, 'the shapes it catches');
+  assert.deepEqual(scrollPromiseHandedBack("await page.evaluate((to) => { window.scrollTo({ top: to, behavior: 'instant' }); }, y);\nawait page.evaluate(() => document.documentElement.scrollHeight);\nawait page.evaluate(() => window.scrollY);\nawait page.evaluate(() => CSS.supports('animation-timeline: scroll()'));"), [], 'and the ones it leaves alone');
+  assert.deepEqual(scrollPromiseHandedBack(read('e2e-front.mjs')), [], 'e2e-front.mjs returns a scroll from page.evaluate');
+});
+
+// And every scroll it makes is instant: on a page that scrolls smoothly, a
+// check read straight after a smooth scroll reads the page part-way there,
+// and a second scroll (scrollBy after scrollIntoView) starts from wherever
+// the first had got to.
+test('every scroll e2e-front makes in the page is instant', () => {
+  const smooth = read('e2e-front.mjs').split('\n')
+    .map((line, i) => [i + 1, line])
+    .flatMap(([n, line]) => [...line.matchAll(/\.scroll(?:To|By|IntoView)?\([^;]*/g)]
+      .filter((m) => !/^[^;]*?behavior:\s*'instant'/.test(m[0]))
+      .map((m) => `${n}: ${m[0].slice(0, 80)}`));
+  assert.deepEqual(smooth, [], 'a scroll that leaves its behaviour to the page');
 });
 
 test('playwright-core is a pinned devDependency, the same version in the lock file', () => {
@@ -564,6 +598,19 @@ test('shard splits a list into n parts that cover it once', () => {
   assert.throws(() => shard(ids, 5, 4));
 });
 
+// browser-full's six parts are split by each suite's usual minutes. Guessed
+// minutes put 34 minutes of suites in one part and 16 in another (Dec 4-7,
+// 2026), leaving the long part little room for a slow setup in the job's hour.
+test('the six nightly parts are even: none planned past 30 minutes of suites, none 5 off the mean', () => {
+  const ids = SUITES.filter((s) => !s.pending).map((s) => s.id);
+  const parts = [1, 2, 3, 4, 5, 6].map((i) => shard(ids, i, 6).reduce((sum, id) => sum + minutesOf(id), 0));
+  const mean = parts.reduce((a, b) => a + b, 0) / parts.length;
+  const said = parts.map((m) => m.toFixed(1)).join(', ');
+  assert.ok(Math.max(...parts) <= 30, `the longest part is planned at most 30 minutes (${said})`);
+  for (const m of parts) assert.ok(Math.abs(m - mean) <= 5, `every part within 5 minutes of the mean ${mean.toFixed(1)} (${said})`);
+  assert.equal(minutesOf('e2e-not-measured-yet'), 2, 'a suite not yet measured counts as 2 minutes');
+});
+
 test('pick: by tier, by id, by file name, and refuses a name it does not know', () => {
   assert.deepEqual(pick({ tier: 'smoke' }).map((s) => s.id), SMOKE);
   assert.deepEqual(pick({ names: ['e2e-units'] }).map((s) => s.id), ['e2e-units', 'e2e-units:big', 'e2e-units:basepath']);
@@ -810,6 +857,18 @@ test('browser-full.yml: nightly on main and by hand with a commit; a status on t
   assert.match(suites, /if: failure\(\) \|\| cancelled\(\)\n\s+uses: actions\/upload-artifact@v4/);
   assert.match(suites, /if: steps\.browsers\.outputs\.cache-hit != 'true'\n\s+uses: actions\/cache\/save@v4/);
   cachedForThisUbuntu(suites, 'playwright-chromium-webkit', 'browser-full');
+  // apt's downloads are kept between runs (a slow mirror once took 38 of a
+  // part's 60 minutes): brought back before either install, kept before the
+  // suites run, this Ubuntu's own.
+  {
+    const at = (s) => suites.indexOf(s);
+    assert.match(suites, /Dir::Cache::Archives "%s";[^\n]*"\$HOME\/\.cache\/apt-debs" \\\n\s+\| sudo tee \/etc\/apt\/apt\.conf\.d\/90-keep-debs\n/, 'apt downloads into the kept folder');
+    assert.ok(suites.includes("key: apt-debs-${{ runner.os }}-${{ steps.image.outputs.os }}-"), 'the kept packages are this Ubuntu\'s');
+    assert.ok(at('id: image') < at('id: debs') && at('id: debs') < at('sudo apt-get update') && at('id: debs') < at('playwright-core install'), 'brought back before either install');
+    assert.match(suites, /if: steps\.debs\.outputs\.cache-hit != 'true'\n\s+run: sudo chown -R [^\n]+apt-debs"\n/, 'made readable before they are kept');
+    assert.match(suites, /if: steps\.debs\.outputs\.cache-hit != 'true'\n\s+uses: actions\/cache\/save@v4\n\s+with:\n\s+path: ~\/\.cache\/apt-debs\n/);
+    assert.ok(suites.lastIndexOf('actions/cache/save@v4') < at('e2e-suites.mjs run'), 'kept before the suites run');
+  }
   // One run per commit outside pull requests: a run started by hand for a
   // hotfix is never dropped because another commit's run was queued.
   assert.match(y, /^concurrency:\n  group: browser-full-\$\{\{ github\.event_name == 'pull_request' && github\.ref \|\| format\('\{0\}-\{1\}-\{2\}', github\.event_name, inputs\.sha \|\| github\.sha, inputs\.dry_run\) \}\}\n  cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}\n/m);

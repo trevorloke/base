@@ -16,7 +16,7 @@ export default function Forgot() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState(null);
-  const whose = { org: setup.data?.organization || null, staging: setup.data?.org?.env === 'staging' };
+  const whose = { org: setup.data?.organization || null, staging: setup.data?.org?.env === 'staging', demo: setup.data?.org?.env === 'demo' };
   const back = <p className="pw-back"><Link className="pw-quiet" to="/login">Back to sign in</Link></p>;
 
   const submit = async (e) => {

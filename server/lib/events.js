@@ -12,6 +12,11 @@ import { sampleBefore, holdSample } from './democaps.js';
 // refuses a call to another service from there).
 const writing = new AsyncLocalStorage();
 export const inWrite = () => writing.getStore() === true;
+// Work a write starts but is no part of: a timer set inside a write, and
+// whatever that timer starts, would otherwise still answer "inside a write"
+// long after it committed. The job runner runs each job through here
+// (lib/jobs.js), whoever woke it.
+export const outOfWrite = (fn) => writing.run(false, fn);
 
 // Canonical JSON: object keys sorted recursively, so the same payload always
 // hashes the same regardless of construction order.

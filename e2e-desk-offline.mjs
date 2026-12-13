@@ -430,7 +430,12 @@ let lost = 0;
 await page.route('**/api/actions/person.tag', async (route) => {
   if (lost > 0) { await route.continue(); return; }
   lost += 1;
-  await route.fetch(); // the server does it…
+  // The server does it… This fetch is the test's own, on the context's pooled
+  // connection, last used ~6 s ago by D.api — the server's keep-alive limit
+  // (5 s + Node's 1 s): reused as the server closes it, it is reset before
+  // anything is read. Then ask once more; the checks below still require the
+  // tag on Tom once and one tag change in the log.
+  await route.fetch().catch((e) => { if (!/ECONNRESET|socket hang up/.test(String(e?.message))) throw e; return route.fetch(); });
   await route.abort('connectionreset'); // …and the answer never comes back
 });
 await goOnline(ctx, page);
@@ -472,8 +477,12 @@ check('wifi with no internet, reloaded: still signed in, the kept People list, "
   !/\/login/.test(page.url()) && !/Sign in/.test(await D.main()) && (await countOf(page)) === countOnline && /No answer · from/i.test(await D.kept()), `${page.url()} · ${t.slice(0, 160)}`);
 await D.shot('09-no-answer-reload');
 await page.unroute('**/api/**');
-await until(async () => !(await page.$('.offline-strip__kept')), 25000);
-check('…the internet back: it asks again by itself and the strip clears', !(await page.$('.offline-strip__kept')) && (await countOf(page)) === countOnline, await D.kept());
+// The strip clears as the names come back fresh; the total is asked for apart
+// from them (People.jsx: a count takes longer than the first names), so wait
+// for both, not for the strip alone — the count reads "Loading…" in between.
+await until(async () => !(await page.$('.offline-strip__kept')) && (await countOf(page)) === countOnline, 25000);
+check('…the internet back: it asks again by itself and the strip clears', !(await page.$('.offline-strip__kept')) && (await countOf(page)) === countOnline,
+  `${await D.kept()} · ${await page.$eval('.pp-count', (el) => el.innerText.replace(/\s+/g, ' ').trim()).catch(() => 'no count')}`);
 // The server down behind its proxy (502 while it restarts): the kept copies, never "No people yet".
 await page.route('**/api/**', (route) => route.fulfill({ status: 502, contentType: 'text/html', body: '<html><body>502 Bad Gateway</body></html>' }));
 await D.go('/people');

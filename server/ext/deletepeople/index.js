@@ -19,7 +19,8 @@
 //   person.delete { person | list | import | ids, token, typed, password }
 //                                   one part of at most 500 people; the
 //                                   answer's `next` token carries on
-//   GET  /people/delete/imports     the imports on record
+//   GET  /people/delete/imports     the imports on record, each with its
+//                                   file's name where the import said it
 //
 // Who: role manager only, checked here, not by the action's roles alone (a
 // grant of the Admin area does not carry it). Never in a base.win support
@@ -193,7 +194,7 @@ api.get('/people/delete/imports', async (c) => {
   const db = c.get('db');
   if (!(await isOn(db, ctx.workspaceId))) return c.json({ error: NOT_ON }, 404);
   const { rows } = await db.query(
-    `select i.id, i.started_at, i.rows, i.created, i.filled, u.name as by_name,
+    `select i.id, i.started_at, i.rows, i.created, i.filled, i.file_name, u.name as by_name,
             (select count(*)::int from import_people ip join persons p on p.id = ip.person_id and p.deleted_at is null
               where ip.import_id = i.id and ip.what = 'created') as still
        from imports i left join users u on u.id = i.by_user

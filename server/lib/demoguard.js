@@ -34,8 +34,8 @@
 // tiles and its credit line), within the demo's daily map limits
 // (lib/democaps.js). The key stays on the server: the browser is handed
 // base.win's own /tiles address, never Google's. The two paths that do not use fetch
-// ask demoOn() themselves: the ladder's "send to a web address"
-// (ext/ladders/webhook.js) and the mail DNS check (lib/mail/dns.js).
+// ask demoOn() themselves: the sender to a typed web address, a ladder's
+// "send to a web address" (lib/outhook.js), and the mail DNS check (lib/mail/dns.js).
 //
 // The lock is one-way. demoOn() answers from what the start found and
 // nothing else: a setting that appears in a running server, or a name that
