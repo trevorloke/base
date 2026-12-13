@@ -25,14 +25,15 @@ export const stripeMode = () => {
   return /^(sk|rk)_test_/.test(k) ? 'test' : 'live';
 };
 
-// 'restricted' | 'full' | null (no key), from the key's first letters: rk_ is
-// a restricted key (Stripe lets it do only what it was given), anything else
-// a full secret key. Both are accepted; Settings → Services says which is in
-// use, and never the key itself.
+// 'restricted' | 'full' | null, from the key's first letters: rk_ is a
+// restricted key (Stripe lets it do only what it was given), sk_ a full
+// secret key. Both are accepted; Settings → Services says which is in use,
+// and never the key itself. Anything else (no key, or a publishable pk_ key
+// pasted in its place) is no kind of secret key, and is never called one.
 export const keyKind = () => {
   const k = secretKey();
-  if (!k) return null;
-  return /^rk_/.test(k) ? 'restricted' : 'full';
+  if (/^rk_/.test(k)) return 'restricted';
+  return /^sk_/.test(k) ? 'full' : null;
 };
 
 // Both keys: a checkout we could never hear back from is not offered.

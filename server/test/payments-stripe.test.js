@@ -79,6 +79,12 @@ test('the mode follows the key; ready needs both keys', () => {
     assert.equal(keyKind(), 'full');
     process.env.STRIPE_SECRET_KEY = 'sk_live_abc';
     assert.equal(keyKind(), 'full');
+    // A publishable key pasted in the secret key's place (or anything else)
+    // is neither kind: no secret key at all.
+    for (const k of ['pk_live_abc', 'pk_test_abc', 'not-a-key']) {
+      process.env.STRIPE_SECRET_KEY = k;
+      assert.equal(keyKind(), null, k);
+    }
     delete process.env.STRIPE_SECRET_KEY;
     assert.equal(keyKind(), null, 'no key: no kind');
   } finally {
@@ -179,6 +185,14 @@ test('the Services row says which kind of key is in use, as a fact: no warning, 
     // A fact on the row, and no more: neither kind is flagged or given something to do.
     assert.deepEqual([s.flagged, s.flagWord, s.todo, s.missing], [undefined, undefined, undefined, []]);
     noKey(s, NARROW_LIVE);
+    // A publishable key in the secret key's place is no secret key: the row
+    // never calls it one (Check says Stripe refused it).
+    for (const k of ['pk_live_not_a_secret_key', 'pk_test_not_a_secret_key']) {
+      process.env.STRIPE_SECRET_KEY = k;
+      s = stripeService(BASE);
+      assert.ok(!/key in use|secret key|restricted/.test(s.detail), `${k}: “${s.detail}”`);
+      assert.match(s.detail, /\.$/, 'a whole sentence, with nothing hanging after it');
+    }
     delete process.env.STRIPE_SECRET_KEY;
     s = stripeService(BASE);
     assert.equal(s.state, 'missing');
@@ -243,6 +257,26 @@ test('Check names each thing a restricted key may not read, and exactly those', 
     assert.deepEqual([c.ok, c.said], [false, `The key works (live), but no webhook in Stripe sends to ${HOOK} — add it`]);
     assert.match(c.todo, CANT_TEST);
     assert.ok(fake.calls.filter((x) => x.path.startsWith('/v1/')).every((x) => x.method === 'GET'), 'reads only, all the way through');
+  });
+});
+
+test('Check: a key that may not read the webhook list passes only once the webhook’s signing secret is set, as a full key does', async () => {
+  await withStripe(async (fake) => {
+    process.env.STRIPE_SECRET_KEY = NARROW;
+    fake.refuse(['webhook_endpoints']);
+    let c = await checkStripe(BASE);
+    assert.equal(c.ok, true, 'the secret is set: payments work without that read');
+    // No signing secret: nothing Stripe sends is taken, so the website's forms
+    // stay closed. Check says so, whichever kind of key it is.
+    delete process.env.STRIPE_WEBHOOK_SECRET;
+    c = await checkStripe(BASE);
+    assert.deepEqual([c.ok, c.said], [false, 'The key works (test mode), but STRIPE_WEBHOOK_SECRET isn’t set: set it to the webhook’s signing secret. The key may not read webhook endpoints, so Check can’t see the webhook: look at it in Stripe']);
+    assert.match(c.todo, CANT_TEST);
+    noKey(c, NARROW);
+    fake.refuse([]);
+    process.env.STRIPE_SECRET_KEY = FULL;
+    c = await checkStripe(BASE);
+    assert.deepEqual([c.ok, c.said], [false, 'The key and the webhook are right; set STRIPE_WEBHOOK_SECRET to the webhook’s signing secret'], 'a full key: as it always was');
   });
 });
 

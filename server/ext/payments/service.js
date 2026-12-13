@@ -11,13 +11,14 @@ const NEEDS = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'];
 const has = (k) => Boolean(String(process.env[k] || '').trim());
 export const webhookUrl = (base) => `${String(base || '').replace(/\/+$/, '')}/stripe/webhook`;
 
-// Which kind of key is in use, said as a fact: both kinds are accepted.
+// Which kind of key is in use, said as a fact: both kinds are accepted. A
+// key of neither kind is not given one (Check says what Stripe makes of it).
 const KIND_WORDS = { restricted: 'The key in use is a restricted key.', full: 'The key in use is a full secret key.' };
 
 export const stripeService = (base) => {
   const missing = NEEDS.filter((k) => !has(k));
   const mode = stripeMode();
-  const kind = KIND_WORDS[keyKind()];
+  const kind = KIND_WORDS[keyKind()] || '';
   return {
     key: 'stripe',
     name: 'Online payments (Stripe)',
@@ -30,8 +31,8 @@ export const stripeService = (base) => {
     detail: missing.length
       ? 'Not set up: the website’s donate and join forms say online payments aren’t ready yet'
       : mode === 'test'
-        ? `Test mode — no real money moves; pay with Stripe’s test cards. Live keys take real gifts. ${kind}`
-        : `Live — gifts are real money. ${kind}`,
+        ? `Test mode — no real money moves; pay with Stripe’s test cards. Live keys take real gifts. ${kind}`.trim()
+        : `Live — gifts are real money. ${kind}`.trim(),
     checkable: true,
     webhook: { url: webhookUrl(base), events: STRIPE_EVENTS, where: 'Stripe: Developers → Webhooks → Add endpoint' },
   };
@@ -41,9 +42,9 @@ export const stripeService = (base) => {
 // Stripe is said in Check's own words.
 export const CHECK_LIMIT_MS = 7000;
 
-// What the server reads from Stripe, by Stripe's names for them. `write`:
-// the server also makes these (a checkout, a refund), so the key needs more
-// than read there. `all`: the webhook list, which Check alone reads.
+// What the server asks of Stripe, by Stripe's names for them. `write`: the
+// server makes these (a checkout, a refund), so the key needs more than read
+// there. `all`: the webhook list, which Check alone reads.
 const READS = [
   { path: '/checkout/sessions', name: 'checkout sessions', write: true },
   { path: '/payment_intents', name: 'payment intents' },
@@ -123,7 +124,14 @@ export const checkStripe = async (base, { limitMs = CHECK_LIMIT_MS } = {}) => {
   }
   if (silent.length) return told(false, `The key works (${modeWord}), but ${again}`);
   // Payments work without reading the webhook list; only this check is poorer.
-  if (answers[hooks].refused) return told(true, `The key works (${modeWord}). It may not read webhook endpoints, so Check can’t see the webhook: look at it in Stripe`);
+  // Not without the webhook's signing secret, though: that fails, as it does
+  // for a key that may read the list (webhookFault).
+  if (answers[hooks].refused) {
+    const cantSee = 'may not read webhook endpoints, so Check can’t see the webhook: look at it in Stripe';
+    return webhookSecrets().length
+      ? told(true, `The key works (${modeWord}). It ${cantSee}`)
+      : told(false, `The key works (${modeWord}), but STRIPE_WEBHOOK_SECRET isn’t set: set it to the webhook’s signing secret. The key ${cantSee}`);
+  }
   const fault = webhookFault(answers[hooks].got, webhookUrl(base), modeWord);
   if (fault) return told(false, fault);
   return told(true, `The key works (${modeWord}) and the webhook sends every event base.win needs`);

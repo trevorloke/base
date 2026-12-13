@@ -1093,7 +1093,8 @@ What happens:
    key (`sk_test_…`) — or better a **restricted key** (`rk_test_…`). Either
    kind works, and Settings → Services says which is in use. Everything
    base.win calls with the key: it opens checkouts and makes refunds, and
-   reads both back (**write** access to Checkout Sessions and Refunds); and
+   reads the refunds back (**write** access to Checkout Sessions and
+   Refunds); and
    it reads Payment Intents, Subscriptions, Invoices, the payments on an
    invoice (Stripe's *invoice payments*) and Webhook Endpoints (**read**
    access). If a test gift is refused for a missing permission, add the one
@@ -1148,18 +1149,20 @@ looked up in Stripe and, when it's the campaign's, kept and done in the
 same write that records the payment.
 
 **Check:** Services → Online payments makes one read from Stripe for each
-thing base.win reads there — checkout sessions, payment intents,
+thing base.win uses there — checkout sessions, payment intents,
 subscriptions, invoices, invoice payments, refunds and webhook endpoints —
-side by side, one item each: never a charge, never a write. It says the key
-works, and that one of the webhook endpoints sends every event above to
+side by side, one item each except the webhook endpoints (all of them, to
+find the one for this address): never a charge, never a write. It says the
+key works, and that one of the webhook endpoints sends every event above to
 this address. Where Stripe won't let a restricted key read one of them,
 Check names each one and the access to give the key in Stripe. A key that
-may read everything but the webhook endpoints still passes: payments work
-without that, and Check says to look at the webhook in Stripe. What Check
-cannot test is whether a restricted key may *open* a checkout or *make* a
-refund, since that would take doing one; it says so. A test gift on staging
-proves the first, and a test gift over the limit (it is refunded, and
-**Needs you** says so if the refund didn't go through) proves the second.
+may read everything but the webhook endpoints still passes once
+`STRIPE_WEBHOOK_SECRET` is set: payments work without that read, and Check
+says to look at the webhook in Stripe. What Check cannot test is whether a
+restricted key may *open* a checkout or *make* a refund, since that would
+take doing one; it says so. A test gift on staging proves the first, and a
+test gift over the limit (it is refunded, and **Needs you** says so if the
+refund didn't go through) proves the second.
 
 ## Phone dialer — CallHub
 
