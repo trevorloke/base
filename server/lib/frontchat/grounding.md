@@ -193,11 +193,72 @@ Or write to go@base.win
 
 # Recent changes to the app, as told to campaigns that use it
 
+## Fixes
+
+### The Shifts board finds everyone the Volunteers list finds
+
+The people strip on the Shifts board, where you pick who to put on a
+shift, now uses the same rule as the Volunteers list. Someone you tagged
+"volunteer" shows on both. Before, the board left them out unless they
+also held a volunteer role, had been on a shift, had asked to volunteer or
+signed in as a volunteer.
+
+### Links to one box in Website → Settings put the cursor in it
+
+Some screens link straight to one box in Website → Settings, such as the
+Authorized by box from Today and from the website's checklist. The link
+opens the right panel, and the cursor is now always in the box. Before, it
+sometimes opened the panel without the cursor. A link to a whole panel
+opens that panel, as before.
+
 ## Changes
 
-### Your app screens stay out of search
+### Data → Imports names each file
 
-Search engines are now asked not to list or keep copies of base.win's own
-screens: the sign-in page, the app and its addresses. Your website, at its
-own domain, is not touched and is listed as before. Unsubscribe pages are
-kept out of search on every address.
+Where deleting people is turned on, Data → Imports lists each people
+import with the name of the file it came from, then the day, who ran it
+and how many people it created. Imports made before this release have no
+file name kept, so they show as before. A pasted list has no file name.
+
+### Knows opens by itself
+
+At the desk, a person's Knows section opens by itself when they know
+someone. If you open or close it by hand while you are on the page, it
+stays that way.
+
+## The demo (your campaign is not affected)
+
+The base.win demo runs the same release as every campaign, with a made-up
+sample. These changes are only in the demo and the made-up sample
+campaign; no client's campaign has them:
+
+- **It says it is the demo.** Every screen, the sign-in pages and the top
+  of the sample's website say "Demo · made-up data".
+- **Nothing is connected.** Online giving is always off on the demo, and
+  its Donate and membership forms say no money is taken. Settings →
+  Services and Today say in one line that nothing is connected there.
+- **Three kinds to try.** The demo's chooser offers Election campaign,
+  Nonprofit or advocacy group, and Fundraising campaign.
+- **A fundraising sample.** A made-up group raising money for a community
+  kitchen: two years of gifts with monthly and lapsed donors, six
+  major-gift prospects, call time, and a Donate page in its own words.
+- **Who knows whom first.** Every sample opens on People → Most connected,
+  which shows who knows the most people and who brought whom in.
+- **A fuller sample.** The sample now reads like a campaign a few months
+  in: a canvass team, weeks of door visits, two years of gifts, who knows
+  whom, and a website with a headline, three positions, a news post and an
+  open petition.
+- **Fixed on the demo.** The nonprofit sample's gifts no longer get an
+  election contribution receipt. The nonprofit sample's website has its
+  own words. A sample made late in the evening still has that day's event
+  and its guests.
+- **A private sample website.** The shared sample's website opens only for
+  a visitor signed in to the sample.
+
+## Behind the scenes
+
+Some groundwork for future features is in this release, with nothing to
+see on screen. The full export now also carries, for each new import, its
+file's name, the tag it gave, the fields its columns went to and whether
+it had voter numbers; and for each online payment, whether it was a test
+or a live payment and, from now on, when money went back.

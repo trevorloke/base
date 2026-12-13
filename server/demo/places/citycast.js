@@ -14,6 +14,7 @@
 //     or there is none.
 // The rules are a sample's, made up: nothing here is legal advice.
 import { flavouredDataset, scaledPeople } from '../kinds/shape.js';
+import { WEBSITE } from '../../lib/samplecast.js';
 
 // The made-up halls of a cast's events (their names, before the address).
 const EVENT_HALLS = (events) => events.map((e) => e.where);
@@ -125,6 +126,8 @@ export const cityPlace = (cast, data) => {
         people: peopleOf(cast, data, n),
         shifts: cast.shifts.map((s) => [...s]),
         events: cast.events.map((e) => ({ ...e, ...(e.table ? { table: { ...e.table } } : {}) })),
+        // An election's website, in the same made-up words as Vancouver's.
+        website: WEBSITE,
       };
     },
   };

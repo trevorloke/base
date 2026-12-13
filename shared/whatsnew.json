@@ -1,7 +1,74 @@
 {
   "_": "Built by scripts/whatsnew-build.mjs from docs/releases/. Do not edit; run the script.",
-  "latest": "2026-12-07",
+  "latest": "2026-12-10",
   "releases": [
+    {
+      "id": "2026-12-10",
+      "release": "2026-12-10",
+      "fix": 0,
+      "items": [
+        {
+          "kind": "fix",
+          "text": "The Shifts board lists people tagged volunteer, as the Volunteers list does."
+        },
+        {
+          "kind": "fix",
+          "text": "Website: links from Today and the checklist to the Authorized by box put the cursor in it."
+        },
+        {
+          "kind": "change",
+          "text": "Data → Imports names the file of each new import, where deleting people is turned on."
+        },
+        {
+          "kind": "change",
+          "text": "At the desk, a person's Knows opens by itself when they know someone."
+        },
+        {
+          "kind": "fix",
+          "text": "Demo: the nonprofit sample's gifts no longer get election contribution receipts."
+        },
+        {
+          "kind": "fix",
+          "text": "Demo: the nonprofit sample's website has its own words, not the template's."
+        },
+        {
+          "kind": "fix",
+          "text": "Demo: a sample made late in the evening still has today's event, with its guests."
+        },
+        {
+          "kind": "change",
+          "text": "Demo: every screen, and the sample's website, says “Demo · made-up data”."
+        },
+        {
+          "kind": "change",
+          "text": "Demo: online giving is always off, and screens say plainly that nothing is connected."
+        },
+        {
+          "kind": "change",
+          "text": "Demo: the chooser offers three kinds: Election, Nonprofit or advocacy group, Fundraising."
+        },
+        {
+          "kind": "change",
+          "text": "Demo: a fundraising sample with two years of donors, prospects, call time, a Donate page."
+        },
+        {
+          "kind": "change",
+          "text": "Demo: every sample opens on People → Most connected: who knows whom, who brought whom in."
+        },
+        {
+          "kind": "change",
+          "text": "Demo: the sample has a team, weeks of door visits, two years of gifts, and who knows whom."
+        },
+        {
+          "kind": "change",
+          "text": "Demo: the sample's website has a headline, three positions, a news post and a petition."
+        },
+        {
+          "kind": "change",
+          "text": "Demo: the shared sample's website opens only for a visitor signed in to the sample."
+        }
+      ]
+    },
     {
       "id": "2026-12-07",
       "release": "2026-12-07",

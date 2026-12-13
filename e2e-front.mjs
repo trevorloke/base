@@ -364,15 +364,20 @@ try {
         const fold = await page.evaluate(() => ({ wide: document.documentElement.scrollWidth, screen: window.innerWidth }));
         const faults = await layoutFaults(page);
         // The whole page, a screen at a time, as a visitor scrolling sees it.
+        // Every scroll in this suite is instant and hands nothing back: the
+        // browser's scrollTo returns a promise that settles when the scroll
+        // is done, and page.evaluate would wait on it with no limit — half a
+        // second a screen while the page scrolls smoothly, and for ever the
+        // night one never settled (server/test/e2e-suites.test.js).
         const tall = await page.evaluate(() => document.documentElement.scrollHeight);
         let sideways = fold.wide > fold.screen;
         for (let y = 0; y < tall; y += 700) {
-          await page.evaluate((to) => window.scrollTo(0, to), y);
+          await page.evaluate((to) => { window.scrollTo({ top: to, behavior: 'instant' }); }, y);
           await sleep(30);
           sideways ||= await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth || window.scrollX !== 0);
         }
         faults.push(...(await layoutFaults(page)).filter((f) => !faults.includes(f)));
-        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.evaluate(() => { window.scrollTo({ top: 0, behavior: 'instant' }); });
         check(`${where}: no sideways scroll`, !sideways, `${fold.wide} in ${fold.screen}`);
         check(`${where}: nothing overlaps, is cut off or leaves the screen`, faults.length === 0, faults.join(' | '));
         const bar = await page.evaluate(() => {
@@ -473,7 +478,7 @@ try {
     const at = await page.evaluate(() => ({ id: document.activeElement.id, top: document.getElementById('demo').getBoundingClientRect().top }));
     check('Try the demo goes to the demo and takes the keyboard there', at.id === 'demo' && at.top >= 0 && at.top < 400, JSON.stringify(at));
     // A whole tile is the link.
-    await page.evaluate(() => { history.replaceState(null, '', location.pathname); document.getElementById('can').scrollIntoView(); });
+    await page.evaluate(() => { history.replaceState(null, '', location.pathname); document.getElementById('can').scrollIntoView({ behavior: 'instant' }); });
     await sleep(1500);
     const tile = page.locator('.tile.t5');
     await tile.scrollIntoViewIfNeeded();
@@ -498,7 +503,7 @@ try {
         small: [...document.querySelectorAll('a, button, summary')].filter(seen).filter((el) => { const r = el.getBoundingClientRect(); return r.height < 44 && !el.closest('p') && !el.closest('.tile'); }).map((el) => el.textContent.trim().slice(0, 30)),
       };
     });
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.evaluate(() => { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); });
     await sleep(150);
     await seconds(page, 300);
     check(`${what}: the frame is not shown and the demo is not loaded`, !says.frame && asked.length === 0, asked.join(' | '));
@@ -522,7 +527,7 @@ try {
     await page.mouse.wheel(0, 1200);
     await seconds(page, 100);
     check('not shown for reading or scrolling the page, however long', !(await offerShown(page)));
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(() => { window.scrollTo({ top: 0, behavior: 'instant' }); });
     await sleep(1200);
     await clickInDemo(page, 2);
     await leaveFrame(page);
@@ -553,7 +558,7 @@ try {
     check('it is small: 360 px wide at most, 40% of the frame\'s height at most, its two buttons on one row', shown.width <= 360 && shown.height <= shown.frame * 0.4 && shown.height <= 200 && shown.oneRow, JSON.stringify(shown));
     check('its buttons are 44 px or more each way; it is a dialog that does not block the page', shown.small === 0 && shown.role === 'dialog false', JSON.stringify(shown));
     check('with motion on it rises once', (await page.evaluate(() => { const c = getComputedStyle(document.getElementById('call-offer')); return `${c.animationName} ${c.animationIterationCount}`; })) === 'rise 1');
-    if (SHOTS) { await page.evaluate(() => document.querySelector('.demo').scrollIntoView({ block: 'end', behavior: 'instant' })); await sleep(200); await page.screenshot({ path: `${SHOTS}/popup-light.png` }); await page.locator('.demo').screenshot({ path: `${SHOTS}/popup-light-close.png` }); }
+    if (SHOTS) { await page.evaluate(() => { document.querySelector('.demo').scrollIntoView({ block: 'end', behavior: 'instant' }); }); await sleep(200); await page.screenshot({ path: `${SHOTS}/popup-light.png` }); await page.locator('.demo').screenshot({ path: `${SHOTS}/popup-light-close.png` }); }
     // Tab from the frame reaches Book a call first, then Not now, then Close.
     await page.evaluate(() => document.getElementById('demo-frame').focus());
     const order = [];
@@ -586,7 +591,7 @@ try {
     const early = await offerShown(page);
     await seconds(page, 6);
     check(`three clicks: not at 40 seconds, shown by 46 (${what})`, !early && (await offerShown(page)), `at 40: ${early}; ${await page.evaluate(() => [document.hidden, document.activeElement.tagName, sessionStorage.getItem('bw-call-offer')].join())}`);
-    if (SHOTS && press === '#offer-no') { await page.evaluate(() => document.querySelector('.demo').scrollIntoView({ block: 'end', behavior: 'instant' })); await sleep(200); await page.screenshot({ path: `${SHOTS}/popup-dark.png` }); }
+    if (SHOTS && press === '#offer-no') { await page.evaluate(() => { document.querySelector('.demo').scrollIntoView({ block: 'end', behavior: 'instant' }); }); await sleep(200); await page.screenshot({ path: `${SHOTS}/popup-dark.png` }); }
     await page.locator(press).click();
     check(`${what} closes it`, !(await offerShown(page)));
     await seconds(page, 400);
@@ -625,7 +630,7 @@ try {
     await seconds(page, 6);
     check('the pointer over the frame for 60 seconds in all: shown', !early && (await offerShown(page)));
     // The frame scrolled out of sight closes it.
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.evaluate(() => { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); });
     await page.waitForFunction(() => document.getElementById('call-offer').hidden, null, { timeout: 5000 }).catch(() => {});
     check('it closes when the frame is scrolled out of sight', !(await offerShown(page)));
     await ctx.close();
@@ -668,12 +673,12 @@ try {
     await page.frameLocator('#demo-frame').locator('#b').waitFor();
     await clickInDemo(page, 3);
     await leaveFrame(page);
-    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await page.evaluate(() => { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); });
     await sleep(600);
     await seconds(page, 120);
     const away = await page.evaluate(() => ({ open: !document.getElementById('call-offer').hidden, spent: sessionStorage.getItem('bw-call-offer'), said: document.getElementById('status').textContent }));
     check('with the demo out of sight it waits: not shown, not spent, not said', !away.open && away.spent === null && away.said === '', JSON.stringify(away));
-    await page.evaluate(() => document.querySelector('.demo').scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.evaluate(() => { document.querySelector('.demo').scrollIntoView({ block: 'center', behavior: 'instant' }); });
     await sleep(600);
     await seconds(page, 1);
     check('and it shows once the demo is back in sight', await offerShown(page));
@@ -732,7 +737,7 @@ try {
     await page.frameLocator('#demo-frame').locator('#b').waitFor();
     const [tab] = await Promise.all([ctx.waitForEvent('page'), page.locator('footer a[data-book]').click()]);
     await tab.close();
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(() => { window.scrollTo({ top: 0, behavior: 'instant' }); });
     await clickInDemo(page, 5);
     await seconds(page, 400);
     check('someone who already pressed Book a call is never asked', !(await offerShown(page)));
@@ -841,7 +846,7 @@ try {
     const tall = await page.evaluate(() => document.documentElement.scrollHeight);
     let running = 0;
     for (let y = 0; y < tall; y += 500) {
-      await page.evaluate((to) => window.scrollTo(0, to), y);
+      await page.evaluate((to) => { window.scrollTo({ top: to, behavior: 'instant' }); }, y);
       await sleep(40);
       running += await page.evaluate(() => document.getAnimations().length);
     }
@@ -1066,7 +1071,7 @@ try {
       // Change your cookie choice with the card open: the card closes, the choice alone.
       await page.locator('#cookies-no').click();
       await page.locator('#su-open').click();
-      await page.evaluate(() => { const b = document.getElementById('cookie-choice'); b.closest('details').open = true; b.scrollIntoView({ block: 'start' }); window.scrollBy(0, -120); });
+      await page.evaluate(() => { const b = document.getElementById('cookie-choice'); b.closest('details').open = true; b.scrollIntoView({ block: 'start', behavior: 'instant' }); window.scrollBy({ top: -120, behavior: 'instant' }); });
       await page.locator('#cookie-choice').click({ timeout: 5000 });
       const changed = await both(page);
       check(`${where}: Change your cookie choice with the card open: the card closes, the choice alone`, !changed.signup && changed.cookies, JSON.stringify(changed));
@@ -1160,7 +1165,7 @@ try {
       const a = await tapeAt(page);
       await sleep(600);
       const b = await tapeAt(page);
-      await page.evaluate(() => window.scrollTo(0, 900));
+      await page.evaluate(() => { window.scrollTo({ top: 900, behavior: 'instant' }); });
       await sleep(300);
       const c = await tapeAt(page);
       await sleep(600);
@@ -1170,14 +1175,14 @@ try {
     await ctx.close();
     const quiet = await visit({ still: true, clock: false });
     const a = await tapeAt(quiet.page);
-    await quiet.page.evaluate(() => window.scrollTo(0, 900));
+    await quiet.page.evaluate(() => { window.scrollTo({ top: 900, behavior: 'instant' }); });
     await sleep(300);
     check('with reduced motion the tape never moves', a === 0 && (await tapeAt(quiet.page)) === 0);
     await quiet.ctx.close();
     // Twice the speed: at 2560 wide, scrolled to the very bottom, the words still reach the right edge.
     const wide = await visit({ width: 2560, height: 1440, clock: false });
     if (await wide.page.evaluate(() => CSS.supports('animation-timeline: scroll()'))) {
-      await wide.page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await wide.page.evaluate(() => { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); });
       await sleep(400);
       const end = await wide.page.evaluate(() => ({ right: document.querySelector('.tape p').getBoundingClientRect().right, screen: window.innerWidth, bottom: Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight }));
       check('at 2560 wide, scrolled to the very bottom, the tape has words to the right edge', end.bottom && end.right >= end.screen, JSON.stringify(end));
@@ -1249,7 +1254,7 @@ try {
       const underAfter = await covers(page);
       check(`chat on, ${width} wide, cookie choice made: the button covers none of the page's links or buttons`, underAfter.length === 0, underAfter.join(' | '));
       // Under 720 it may wait while it would sit on the first screen's buttons; past them, it shows.
-      if (width < 720 && !(await askShown(page))) await page.evaluate(() => window.scrollTo(0, document.querySelector('.hero').getBoundingClientRect().bottom + scrollY));
+      if (width < 720 && !(await askShown(page))) await page.evaluate(() => { window.scrollTo({ top: document.querySelector('.hero').getBoundingClientRect().bottom + scrollY, behavior: 'instant' }); });
       await waitAsk(page);
       await sleep(100);
       const after = await overlap(page);
@@ -1349,7 +1354,7 @@ try {
     {
       const { ctx, page } = await visit({ width: 320, height: 640, clock: false, chat: answers, still: true, touch: true });
       await page.locator('#cookies-no').click();
-      await page.evaluate(() => window.scrollTo(0, document.querySelector('.hero').getBoundingClientRect().bottom + scrollY));
+      await page.evaluate(() => { window.scrollTo({ top: document.querySelector('.hero').getBoundingClientRect().bottom + scrollY, behavior: 'instant' }); });
       await waitAsk(page);
       await page.locator('#ask').click();
       await sleep(100);
@@ -1368,7 +1373,7 @@ try {
           await waitAsk(page);
           await page.screenshot({ path: `${CHAT_SHOTS}/button-${width}-${mode}-cookie-card.png` });
           await page.locator('#cookies-no').click();
-          await page.evaluate(() => window.scrollTo(0, 1400));
+          await page.evaluate(() => { window.scrollTo({ top: 1400, behavior: 'instant' }); });
           await sleep(300);
           await page.screenshot({ path: `${CHAT_SHOTS}/button-${width}-${mode}.png` });
           await page.locator('#ask').click();

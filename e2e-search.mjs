@@ -129,7 +129,11 @@ check('one Kevin Smith is already linked to Host', (await api('/actions/relation
 // ── 2. The profile → "+ Someone they know" ──
 const openAdd = async () => {
   await go(`/people/${host.id}`);
-  await page.click('.pf-sec__btn:has-text("Knows")');
+  // Knows opens by itself once their links load (Host knows a Kevin Smith);
+  // click it only if it has not, so the click never closes it again.
+  const knowsBtn = '.pf-sec__btn:has-text("Knows")';
+  await page.waitForSelector(knowsBtn);
+  await page.waitForSelector(`${knowsBtn}[aria-expanded="true"]`, { timeout: 3000 }).catch(() => page.click(knowsBtn));
   await page.click('button:has-text("+ Someone they know")');
   await page.waitForSelector('.rel-add input[type="search"]');
 };

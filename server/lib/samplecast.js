@@ -121,15 +121,17 @@ export const SHIFTS = [
 ];
 
 // The sample's events (ext/gatherings, the Events tab and the website's
-// event pages), all made up: a gala with a table to book, and a town hall
+// event pages), all made up: a dinner with a table to book, and a town hall
 // on today, with some of its guests already in at the door. The halls are
 // made up; the street names are the map's. days: from now; hour: UTC (a
-// gala at 02:00 UTC is 7 pm in Vancouver); startsIn: hours from now instead,
-// for the one on today. guests: places booked by the sample's people (one
-// each, some with a guest); checkedIn: how many are in at the door.
+// dinner at 02:00 UTC is 6 or 7 pm in Vancouver); startsIn: the one on
+// today (lib/samplecampaign.js puts it at a daytime or evening hour on the
+// campaign's own clock, whatever the hour the sample is made). guests:
+// places booked by the sample's people (one each, some with a guest);
+// checkedIn: how many are in at the door.
 export const EVENTS = [
   {
-    title: 'Spring gala dinner', type: 'gala', slug: 'spring-gala-dinner', where: 'Harbourlight Hall, 9950 Main St',
+    title: 'Supporters’ dinner', type: 'gala', slug: 'supporters-dinner', where: 'Harbourlight Hall, 9950 Main St',
     days: 12, hour: 2, hours: 3, capacity: 120, table: { name: 'Table of 8', seats_per: 8, max_per_order: 2 },
     summary: 'Dinner, a few short words from the candidate, and the people who make this campaign happen.',
     guests: 16, checkedIn: 0,
@@ -143,3 +145,59 @@ export const EVENTS = [
 ];
 
 export const TAGS = ['volunteer', 'lawn sign', 'donor', 'newsletter', 'renter', 'small business'];
+
+// The sample's website (lib/samplecampaign.js fillCampaign): the home
+// page's headline and three positions, who authorized it, one news post and
+// one petition. A made-up campaign's words, with no real candidate, party or
+// place in them, and saying on the page itself that it is a sample. The
+// financial agent is made up; their contact is at example.org.
+export const WEBSITE = Object.freeze({
+  headline: 'A city that works for the people who live here',
+  text: 'Homes people can afford, streets that are safe to cross, and a council that answers. This is a sample campaign: everything on this website is made up.',
+  intro: 'Three things we will work on from the first day.',
+  positions: [
+    { icon: 'home', title: 'Homes people can afford', body: 'More homes near transit, and rules that keep the ones we have.' },
+    { icon: 'people', title: 'Streets that are safe to cross', body: 'A marked, lit crossing near every school and every bus stop.' },
+    { icon: 'leaf', title: 'A tree on every block', body: 'Shade in summer, and a park within a ten-minute walk of every home.' },
+  ],
+  agent: { name: 'Rowan Ashquill', contact: 'agent@example.org' },
+  post: {
+    title: 'Thank you to everyone who knocked on doors this month',
+    excerpt: 'Our volunteers knocked on doors in every neighbourhood. Here is what people told us.',
+    body: 'Our volunteers knocked on doors in every neighbourhood this month. The question we heard most was about crossing the street safely near schools.\n\nWant to join the next canvass? Pick a shift on the Volunteer page.',
+  },
+  petition: {
+    title: 'Safe crossings near every school', goal: 1000,
+    statement: 'We ask council to put a marked, lit crossing within one block of every school, before the next school year.',
+  },
+});
+
+// What a season of work leaves in the sample (lib/samplecampaign.js
+// fillCampaign), in words that fit any kind: the share kit, the welcome
+// ladder, the training, a list, a survey, a team, notes on who knows whom,
+// and donors' next steps.
+export const SEASON = Object.freeze({
+  kit: { title: 'Sign and share', body: 'I signed this. Will you add your name too? It takes a minute.' },
+  ladder: { name: 'Welcome a new volunteer', tag: 'volunteer', followup: 'Call to say welcome and offer a first shift', after: 'welcomed' },
+  training: {
+    section: { title: 'Getting started', note: 'Read these before your first shift.' },
+    lessons: [
+      { title: 'Your first door', body: 'Smile, say who you are and why you are at the door, and ask one question. Log the visit before you walk to the next door.' },
+      { title: 'Logging a visit on your phone', body: 'Open your walk list, tap the door, pick what happened, and say how they lean. No signal? The visit waits on your phone and is sent when you are back online.' },
+      { title: 'Staying safe', body: 'Go in pairs after dark, keep to the sidewalk, and never go inside. If a door feels wrong, skip it.' },
+    ],
+  },
+  list: 'Not sure yet: call back',
+  survey: {
+    name: 'At the door',
+    questions: [
+      { kind: 'choice', text: 'What matters most to you this year?', options: ['Homes', 'Getting around', 'Parks and trees', 'Something else'] },
+      { kind: 'yesno', text: 'Would you like to help out?' },
+    ],
+  },
+  team: { name: 'Weekend canvass', note: 'Saturday mornings, every neighbourhood.' },
+  ties: ['friend', 'neighbour', 'work', 'family', 'community'],
+  notes: ['From the school run', 'Same building', 'Book club', 'Coached their kids'],
+  steps: ['Call to say thank you and ask about giving monthly', 'Invite to the next event', 'Coffee to talk about the year ahead'],
+  thanks: ['call', 'email', 'note', 'call', 'in_person'],
+});

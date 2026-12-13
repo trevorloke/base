@@ -24,7 +24,7 @@
 //   startJobRunner(db, { everyMs }) / stopJobRunner()
 //   runJobsSoon()  run due jobs now (once the runner has started)
 //   jobRunnerOn()  whether it has
-import { newId } from './events.js';
+import { newId, outOfWrite } from './events.js';
 import { demoOn } from './demoguard.js';
 import { inSandbox } from './demoscope.js';
 
@@ -33,6 +33,12 @@ import { inSandbox } from './demoscope.js';
 // sample's (lib/demoscope.js). Everywhere else the handler is simply called.
 // A job of no sample runs in nobody's, whoever's request woke the runner.
 const asItsSample = (db, job, run) => (demoOn() ? inSandbox(db, job.workspace_id, run) : run());
+// A job is never part of a write, even when a write is what woke the runner
+// (a hook that sets a timer just before its write commits: the pass that
+// timer starts, and every pass a job in it starts in turn, would carry the
+// write's mark). So a job's own call to another service is not refused as
+// one made inside a write (lib/outside.js, lib/outhook.js).
+const asItsOwn = (db, job, run) => outOfWrite(() => asItsSample(db, job, run));
 
 const handlers = new Map();
 export const MAX_ATTEMPTS = 5;
@@ -101,7 +107,7 @@ export const runDueJobs = async (db, { limit = 25, workspaceId = null, settle = 
     const fn = handlers.get(job.kind);
     try {
       if (!fn) throw new Error(`no handler for job kind ${job.kind}`);
-      const out = await asItsSample(db, job, () => fn(db, job));
+      const out = await asItsOwn(db, job, () => fn(db, job));
       if (out?.later) later.push(Promise.resolve(out.later).then(() => done(job)).catch((e) => fail(job, e)));
       else if (out?.again) {
         await db.query(

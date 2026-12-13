@@ -116,6 +116,9 @@ export const UI_WORDS = {
   'mod.notReadyGive': 'To give now, email',
   'mod.notReadyJoin': 'To join now, email',
   'mod.checkBackSoon': 'Please check back soon.',
+  'mod.demoGiving': 'This is the base.win demo: online giving is not connected here.',
+  'mod.demoMembership': 'This is the base.win demo: online membership is not connected here.',
+  'mod.demoGivingMore': 'Nothing can be paid on this sample website.',
 
   // Forms: fields
   'field.first': 'First name',

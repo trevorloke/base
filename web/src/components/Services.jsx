@@ -26,6 +26,7 @@ import GmailPanel from './GmailPanel.jsx';
 import DrivePanel from './DrivePanel.jsx';
 import { NoSignal, noSignal, useOnline } from './NoSignal.jsx';
 import ServiceConnect from './ServiceConnect.jsx';
+import { t as demoT } from '../demo.js';
 import './services.css';
 import './services-lines.css';
 
@@ -132,6 +133,9 @@ export default function Services() {
   const q = useQuery({ queryKey: ['connections'], queryFn: () => apiGet('/connections') });
   if (q.isLoading) return <p className="muted">Loading…</p>;
   if (q.isError) return noSignal(q.error) ? <NoSignal /> : <p className="error">{q.error.message}</p>;
+  // The demo: nothing is connected and nothing is sent, so there is nothing
+  // to set up and no hosting's settings to name (ext/connections: demo).
+  if (q.data?.demo) return <div className="sv2"><p className="sv2-lead">{demoT('demo.services.off')}</p></div>;
   const { services, inbound } = q.data;
   const needed = services.filter((s) => s.launch && s.state === 'missing');
   return (

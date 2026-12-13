@@ -15,7 +15,7 @@
 // Map, People, Shifts, Outreach, Media, Events and the Website stay: a union
 // walks turfs, calls its people, books shifts and holds meetings.
 import { RESERVED } from '../../lib/samplecast.js';
-import { onClock, placeWords } from './shape.js';
+import { START, onClock, placeWords } from './shape.js';
 
 // The worksite being organized: a made-up company (RESERVED.business).
 export const WORKSITE = RESERVED.business;
@@ -25,14 +25,14 @@ export default {
   label: 'Union',
   name: 'Sample Union',
   manager: 'Sample Organizer',
-  start: '/admin/',
+  start: START,
   areasOff: ['money', 'signs'],
   // No opponents on its rating scale: a union drive has none to name.
   opponents: false,
   tryThis: [
+    'You start on Most connected: who knows the most workers. Open one to see who they know and who they brought in.',
     'Open Map, pick a turf, and see whose doors the house calls reached.',
     'Open People and look at one worker: their house calls, their tags, where they stand on the card.',
-    'Open Shifts and see who is on house calls this week.',
     'Press “See what volunteers see” to walk a turf as an organizer does.',
     'Open Events, pick the card signing night, and press “Open the door” to check a worker in.',
   ],

@@ -21,6 +21,7 @@ import authRoutes from './routes/auth.js';
 import demoRoutes from './routes/demo.js';
 import { bigDoors } from './demo/off.js';
 import { demoPrivate } from './demo/private.js';
+import { demoDoorFirst } from './lib/demodoor.js';
 import { demoSchema } from './demo/schema.js';
 import { startSweep } from './demo/sweep.js';
 import { count as countDemo } from './demo/sandbox.js';
@@ -197,7 +198,7 @@ app.get('/api/health', async (c) => {
 app.route('/api/version', versionRoutes);
 app.route('/api/auth', authRoutes);
 app.route('/api/demo', demoRoutes); // the demo's own doors; "not found" on every other server (routes/demo.js)
-app.route('/api/front-chat', frontChatRoutes); // the front page's chat; "not found" while it is off (routes/frontchat.js)
+app.route('/api/front-chat', frontChatRoutes); // the front page's chat; GET says { on: false } while it is off (routes/frontchat.js)
 app.route('/api/ops', bootstrapRoutes); // a new client's first campaign from the sign-up service; "not found" without BOOTSTRAP_SECRET (routes/bootstrap.js)
 app.route('/', publicRoutes); // /u, /bu — no auth
 for (const e of EXTENSIONS) if (e.publicRoutes) app.route('/', e.publicRoutes);
@@ -206,6 +207,9 @@ app.route('/api', apiRoutes);
 // Static web build (SPA fallback to index.html for URL routing). Resolved
 // from this file, not the working directory, so any launch location works.
 const WEB_ROOT = relative(process.cwd(), fileURLToPath(new URL('../web/dist', import.meta.url))) || '.';
+// The shared demo: a signed-out visitor's first page goes straight to the
+// demo's door, so the app never asks /api/auth/me signed out (lib/demodoor.js).
+app.use('*', demoDoorFirst);
 app.route('/', presetRoutes); // a preset's own files at the app's addresses (its icons), only under its brand
 app.use('*', brandPages); // the app's page and manifest wear this deployment's look (lib/brand.js)
 app.use('*', serveStatic({ root: WEB_ROOT }));

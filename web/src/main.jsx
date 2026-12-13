@@ -23,6 +23,16 @@ import { CookieChoice, GaPages } from './components/CookieChoice.jsx';
 // Framed by the base.win website (the demo): its clicks are counted there.
 reportDemoClicks();
 
+// The demo's door lands its visitor with ?from=door (server/lib/demodoor.js,
+// which then never sends that page back to the door): taken off the address.
+try {
+  const here = new URL(window.location.href);
+  if (here.searchParams.get('from') === 'door') {
+    here.searchParams.delete('from');
+    window.history.replaceState(window.history.state, '', `${here.pathname}${here.search}${here.hash}`);
+  }
+} catch { /* an address the browser can't read: left as it is */ }
+
 // Once more after a second — except a 401 / 404, or no signal at all (the
 // browser says it's offline): then the screen says so straight away, and
 // loads again by itself when the signal is back (below, and KeptCopies.js).

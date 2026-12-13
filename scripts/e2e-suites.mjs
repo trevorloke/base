@@ -116,7 +116,7 @@ export const SUITES = [
   self('e2e-site-render', 5150, [0], { tier: 'smoke', minutes: 15 }),
   self('e2e-ops', 5600, [0, 1, 2, 3, 4, 5, 6, 8, 9], { portEnv: 'PORT_FROM', tier: 'smoke', minutes: 20 }),
   self('e2e-staging-walk', 6601, [0], { tier: 'smoke' }),
-  self('e2e-demo-sandbox', 5710, range(4), { tier: 'smoke', minutes: 15 }),
+  self('e2e-demo-sandbox', 5710, range(5), { tier: 'smoke', minutes: 15 }),
   self('e2e-demo-web', 5730, [0], { tier: 'smoke', minutes: 15 }),
 
   // ── browser-full: nightly on main ──
@@ -340,11 +340,34 @@ export function planPorts(s, within = null) {
 }
 
 // How long a suite usually takes, in minutes, for splitting the nightly run
-// into parts (a run of them on a 4-core machine, Nov 30 2026; 2 for the rest).
-const TYPICAL = { 'e2e-core': 0.5, 'e2e-consent': 0.7, 'e2e-site-render': 1.2, 'e2e-site-server:hosts': 0.7,
-  'e2e-site-server:domain': 0.7, 'e2e-search': 0.8, 'e2e-search:basepath': 0.8, 'e2e-engagement': 0.4,
-  'e2e-highrise': 1.7, 'e2e-highrise:basepath': 1, 'e2e-home': 2.1, 'e2e-units': 2.2, 'e2e-units:big': 0.2, 'e2e-units:basepath': 0.6 };
-const minutesOf = (id) => TYPICAL[id] ?? 2;
+// into parts: the middle of four nightly browser-full runs on GitHub's
+// runners (Dec 4-7, 2026), from one suite's start to the next's, so its
+// servers' start and stop are counted too; 2 for a suite not measured yet.
+// Guessed minutes (2 for most) had put 34 minutes of suites in one part and
+// 16 in another. Measure again when a part's suites run past 30 minutes.
+const TYPICAL = {
+  'e2e': 1.0, 'e2e-abtests': 0.6, 'e2e-addresses': 0.4, 'e2e-banks': 0.5, 'e2e-base': 0.1, 'e2e-basepath': 0.5,
+  'e2e-brand': 0.8, 'e2e-calendar': 0.3, 'e2e-callhub': 1.2, 'e2e-candidates': 0.4, 'e2e-consent': 0.7,
+  'e2e-core': 0.4, 'e2e-cuts': 0.2, 'e2e-data': 0.9, 'e2e-delete-person': 0.2, 'e2e-demo': 0.6, 'e2e-demo-env': 0.6,
+  'e2e-demo-sandbox': 0.8, 'e2e-demo-web': 3.9, 'e2e-deploy': 0.9, 'e2e-desk-offline': 3.4, 'e2e-drive': 1.7,
+  'e2e-duplicates': 0.1, 'e2e-engagement': 0.3, 'e2e-entry': 0.1, 'e2e-events': 0.2, 'e2e-events-door': 0.1,
+  'e2e-events-gala': 0.2, 'e2e-events-money': 0.7, 'e2e-fieldreport': 0.3, 'e2e-fields': 1.3, 'e2e-fineprint': 0.8,
+  'e2e-front': 6.8, 'e2e-gca': 1.2, 'e2e-gmail': 1.8, 'e2e-gmaps': 4.5, 'e2e-google-signin': 1.3,
+  'e2e-gotv-live': 10.1, 'e2e-highrise': 1.7, 'e2e-highrise:basepath': 1.0, 'e2e-home': 2.2, 'e2e-imagineu': 0.1,
+  'e2e-ladders': 0.8, 'e2e-ladders:hooks': 1.6, 'e2e-leaflet': 0.1, 'e2e-letters': 1.6, 'e2e-litdrop': 0.4,
+  'e2e-look': 13.0, 'e2e-mail': 0.2, 'e2e-mailchimp': 1.7, 'e2e-mainstreet': 0.1, 'e2e-map': 6.9, 'e2e-maplive': 2.2,
+  'e2e-media': 0.6, 'e2e-membership': 0.1, 'e2e-microsites': 0.8, 'e2e-moved': 1.4, 'e2e-moved:basepath': 1.4,
+  'e2e-offline': 1.9, 'e2e-ops': 0.6, 'e2e-passes': 3.8, 'e2e-path-to-win': 0.4, 'e2e-payments': 0.3,
+  'e2e-picklists': 2.2, 'e2e-platform': 0.6, 'e2e-quickreports': 0.9, 'e2e-quickreports:basepath': 1.0,
+  'e2e-receipts': 1.1, 'e2e-relationships': 3.3, 'e2e-requests': 0.4, 'e2e-reset': 0.3, 'e2e-scale': 1.3,
+  'e2e-schedule': 1.0, 'e2e-scripts': 0.2, 'e2e-search': 0.7, 'e2e-search:basepath': 0.7, 'e2e-services': 0.2,
+  'e2e-sharing': 0.4, 'e2e-shifthours': 0.2, 'e2e-shiftturfs': 0.4, 'e2e-site-admin': 1.2, 'e2e-site-fonts': 1.4,
+  'e2e-site-insights': 1.2, 'e2e-site-render': 1.2, 'e2e-site-server:domain': 0.7, 'e2e-site-server:hosts': 0.7,
+  'e2e-site-translate': 2.6, 'e2e-staging-walk': 0.5, 'e2e-surveys': 0.8, 'e2e-templates': 4.3, 'e2e-texting': 0.9,
+  'e2e-units': 2.2, 'e2e-units:basepath': 0.7, 'e2e-units:big': 0.2, 'e2e-volunteers': 0.3, 'e2e-voted': 0.7,
+  'e2e-voteguide': 2.4, 'e2e-voteguide:basepath': 2.5,
+};
+export const minutesOf = (id) => TYPICAL[id] ?? 2;
 
 // Part i of n (1-based), balanced by each suite's typical minutes: the
 // longest first, each to the part with the fewest minutes so far.

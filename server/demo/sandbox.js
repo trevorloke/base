@@ -41,7 +41,7 @@ import { inSandbox, outOfScope, registerPackLoader } from '../lib/demoscope.js';
 import { newId, runAction } from '../lib/events.js';
 import { fillCampaign } from '../lib/samplecampaign.js';
 import { createWorkspace, recordCreated, SIGNUP_LOCK } from '../lib/setup.js';
-import { kindOf } from './kinds/index.js';
+import { kindOf, offeredKind } from './kinds/index.js';
 import { placeOf } from './places/index.js';
 import { demoSchema } from './schema.js';
 
@@ -212,36 +212,19 @@ const samplePeople = (place, env = process.env) => {
 // own doors as its manager (lib/samplecampaign.js fillCampaign), so the
 // lists and the history are in step as they are in any campaign.
 //
-// Then what the sample's own "Try this" lines promise (kinds/*.js), so each
-// is true the moment the visitor reads it: its volunteer has a turf to walk
-// and a shift of their own, and a few of its people are signed up for the
-// first shifts.
+// What the sample's own "Try this" lines promise (kinds/*.js) is made true
+// there too, once: its volunteer has a turf to walk and a shift of their
+// own, and a few of its people are signed up for the first shifts
+// (fillCampaign's volunteer).
 const fill = async (db, { workspaceId, manager, volunteer }, kind, place, log) => {
   const { app } = await import('../index.js');
   const ends = { expiresAt: new Date(now() + 15 * 60_000) };
   const token = await createSession(db, manager.id, workspaceId, ends);
   const asVolunteer = await createSession(db, volunteer.id, workspaceId, ends);
   try {
-    const got = await fillCampaign(app, `${SESSION_COOKIE}=${token}`, place.dataset(kind, samplePeople(place)), log, { headers: fillHeaders(), now: now() });
-    const act = async (who, name, input) => {
-      const res = await app.request(`/api/actions/${name}`, {
-        method: 'POST', headers: { 'content-type': 'application/json', ...fillHeaders(), cookie: `${SESSION_COOKIE}=${who}` }, body: JSON.stringify(input),
-      });
-      if (res.status >= 300 && (got.failed += 1) <= 5) log(`demo: ${name} → ${res.status} ${(await res.text()).slice(0, 200)}`);
-    };
-    const ids = async (sql) => (await db.query(sql, [workspaceId])).rows.map((r) => r.id);
-    const [turf] = await ids('select id from turfs where workspace_id = $1 and deleted_at is null order by created_at, id limit 1');
-    // The cast's shifts, not its events' (an event's shift books places, not people).
-    const shifts = await ids(`select s.id from shifts s where s.workspace_id = $1 and s.deleted_at is null
-      and not exists (select 1 from gatherings g where g.shift_id = s.id) order by s.starts_at, s.id limit 2`);
-    const people = await ids('select id from persons where workspace_id = $1 and deleted_at is null order by created_at, id limit 5');
-    if (turf) await act(token, 'turf.assign', { turf_id: turf, user_id: volunteer.id });
-    for (const [i, person] of people.entries()) {
-      const shift = shifts[i < 3 ? 0 : 1];
-      if (shift) await act(token, 'shift.assign', { shift_id: shift, person_id: person });
-    }
-    if (shifts[0]) await act(asVolunteer, 'shift.join', { shift_id: shifts[0] });
-    return got;
+    return await fillCampaign(app, `${SESSION_COOKIE}=${token}`, place.dataset(kind, samplePeople(place)), log, {
+      headers: fillHeaders(), now: now(), db, volunteer: { id: volunteer.id, cookie: `${SESSION_COOKIE}=${asVolunteer}` },
+    });
   } finally {
     await destroySession(db, token);
     await destroySession(db, asVolunteer);
@@ -334,7 +317,9 @@ const changing = new Map();
 // it is asked to wait.
 export const start = async (db, { kind: kindKey, place: placeKey, ip, held = null }, log = console.log) => {
   if (!demoOn()) return null;
-  const kind = kindOf(kindKey);
+  // Only a kind on the chooser (kinds/index.js): one taken off it is still
+  // built, and a sample of it already open still works, but none is started.
+  const kind = offeredKind(kindKey);
   const place = placeOf(placeKey);
   if (!kind || !place) return { refused: { status: 400, error: NOT_READY } };
   if (held) {

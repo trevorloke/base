@@ -530,7 +530,12 @@ try {
   const CAND_LINE = `base.win · Staging · Version ${LABEL} (${COMMIT}) · ${due ? 'Not yet released · ' : ''}On staging since ${await sinceIn(CAND, TZ)} · What changed`;
   const candLine = await waitLine(st, '.auth-foot', CAND_LINE);
   check(`staging with nothing unreleased: the version${due ? ', “Not yet released”' : ''} and since when it has run here`, candLine === CAND_LINE, candLine);
-  check('it never says “Released” or names the note’s day: whether Promote has run is not known here', !/Released|Release day|Updated/.test(candLine || '') && !(candLine || '').includes(DAY));
+  // "On staging since …" is the day this server started (checked above to
+  // be exactly that): on the day a release ships it is the note's day too
+  // (the nightly run on Dec 7, 2026), so only the rest of the line must not
+  // name it.
+  const outsideSince = (candLine || '').replace(/On staging since [^·]*/, '');
+  check('it never says “Released” or names the note’s day: whether Promote has run is not known here', !/Released|Release day|Updated/.test(candLine || '') && !outsideSince.includes(DAY), candLine);
   await shot(st, '3-signin-staging-candidate');
   await st.goto(`${CAND}/whats-new/next`);
   await st.getByRole('heading', { name: 'What changed', level: 1 }).waitFor();
