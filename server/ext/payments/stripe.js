@@ -10,6 +10,7 @@
 //
 // A test key is test mode: Stripe moves no real money, and the desk says so.
 import { TOLERANCE_S, signPayload, verifySignature as verifyTimed } from '../../lib/signature.js';
+import { envName } from '../../lib/envname.js';
 
 const env = (k) => String(process.env[k] || '').trim();
 export const secretKey = () => env('STRIPE_SECRET_KEY');
@@ -25,7 +26,11 @@ export const stripeMode = () => {
 };
 
 // Both keys: a checkout we could never hear back from is not offered.
-export const paymentsReady = () => Boolean(secretKey() && webhookSecrets().length);
+// Never on the public demo (BASE_ENV=demo): it takes no money, test or
+// live, whatever is set, and says so (onDemo; the site's Donate form, the
+// desk's Donations and Website).
+export const onDemo = () => envName() === 'demo';
+export const paymentsReady = () => !onDemo() && Boolean(secretKey() && webhookSecrets().length);
 
 // The events the webhook acts on — what to tick in Stripe (Settings → Services
 // and INTEGRATIONS.md list them).

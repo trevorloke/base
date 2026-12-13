@@ -203,9 +203,10 @@ test('staging’s own address still on its old name is one owner step: printed, 
 });
 
 // ── The demo (demo.base.win): the same walk and the same rules ──
-// .github/workflows/demo-check.yml runs it daily. BASE_ENV there is "demo"
-// ("staging" until the release that reads the name is promoted): both are
-// names that hold the sample, so both pass; production never does.
+// .github/workflows/demo-check.yml runs it daily. BASE_ENV there is "demo".
+// Both "staging" and "demo" are names that hold the sample, so the walk
+// passes either; production never does. At the demo's own address any name
+// but "demo" is a setting to fix (scripts/demo-env-rule.mjs).
 const saying = (env) => ({ '/api/health': [200, { env, commit: SHA.slice(0, 7), sha: SHA, address: null }] });
 
 test('the check walks the demo too: env "demo" passes, and its lines say the demo', async () => {
@@ -304,4 +305,34 @@ test('the door failing prints RESULT with no commit, so the workflow reads stagi
   const { code, out } = await runCheck(fakeStaging(false));
   assert.equal(code, 1);
   assert.deepEqual(resultOf(out), { sha: null, commit: null, code: 1, content: 0, setting: 0, owner: 0, notes: 0 });
+});
+
+// ── The demo with private samples (DEMO_SANDBOXES=on) ──
+// No shared sample to walk: the door opens the chooser and signs nobody in.
+// The check reads what it can from outside and does not fail on the door.
+const sandboxDemo = (state = {}, door = [302, '/try', null]) => createServer((req, res) => {
+  const send = (status, body, headers = {}) => { res.writeHead(status, { 'content-type': 'application/json', ...headers }); res.end(JSON.stringify(body)); };
+  const path = req.url.split('?')[0];
+  if (path === '/api/health') return send(200, { env: 'demo', commit: SHA.slice(0, 7), sha: SHA, demo: { sandboxes: true, locked: true, keys: 0, refused: 0, map: 'google', ...state } });
+  if (path === '/api/auth/demo') return send(door[0], {}, { location: door[1], ...(door[2] ? { 'set-cookie': door[2] } : {}) });
+  return send(500, { error: `walked ${path}` });
+});
+
+test('the demo with private samples passes without a shared sample to walk, and reads nothing past the door', async () => {
+  const { code, out } = await runCheck(sandboxDemo());
+  assert.equal(code, 0, out.slice(-1500));
+  assert.deepEqual(resultOf(out), { sha: SHA, commit: '34a4194', code: 0, content: 0, setting: 0, owner: 0, notes: 1 });
+  assert.match(out, /the demo: commit 34a4194, .*env demo, private samples/);
+  assert.ok(!/walked/.test(out));
+});
+
+test('the demo with private samples: a key that sends is a setting, an unlocked demo or a door that signs in is code', async () => {
+  const keys = resultOf((await runCheck(sandboxDemo({ keys: 2 }))).out);
+  assert.equal(keys.setting, 1);
+  assert.equal(keys.code, 0);
+  const unlocked = resultOf((await runCheck(sandboxDemo({ locked: false }))).out);
+  assert.equal(unlocked.code, 1);
+  const signsIn = await runCheck(sandboxDemo({}, [302, '/', 'sid=fake; Path=/']));
+  assert.equal(signsIn.code, 1);
+  assert.match(signsIn.out, /the demo’s door answered 302, not the chooser \[code\]/);
 });

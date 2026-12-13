@@ -13,6 +13,8 @@
 //   closed          a checkout expired, or its bank payment failed
 //   refunded        a refund in Stripe (ours, or the dashboard's)
 //   disputed        a dispute opened or closed
+//                   (each keeps when money first went back: refunded_at,
+//                   dispute_lost_at, set once; refunds.js keeps it too)
 //   beforeItsPayment  a refund or a dispute whose payment isn't recorded yet
 //                   (Stripe sends events in no set order): kept, and done in
 //                   the same write that records the payment (doHeld)
@@ -83,14 +85,17 @@ const lockPayment = async (tx, wsId, id) => (await tx.query(
   'select * from stripe_payments where id = $1 and workspace_id = $2 for update', [id, wsId],
 )).rows[0] || null;
 
-// One payment row, as it landed.
+// One payment row, as it landed. Its mode, test or live, is its checkout's
+// (the key the checkout was made with, not today's), read here so every
+// landing keeps it: a gift, dues, a month's invoice, an event's tickets.
 export const insertPayment = async (tx, ws, p) => {
   const id = newId();
   await tx.query(
     `insert into stripe_payments (id, workspace_id, checkout_id, person_id, gift_id, kind, cadence, slate, amount_cents, currency,
                                   paid_at, paid_on, session_id, invoice_id, subscription_id, payment_intent, charge_id, email, status, over_limit,
-                                  order_id, contribution_cents, refund_reason)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)`,
+                                  order_id, contribution_cents, refund_reason, mode)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23,
+             (select co.mode from stripe_checkouts co where co.id = $3 and co.workspace_id = $2))`,
     [id, ws.id, p.checkout_id, p.person_id, p.gift_id || null, p.kind, p.cadence, p.slate, p.amount_cents, p.currency || 'cad',
      p.paid_at, p.paid_on, p.session_id || null, p.invoice_id || null, p.subscription_id || null, p.payment_intent || null,
      p.charge_id || null, p.email || null, p.status, !!p.over_limit, p.order_id || null, p.contribution_cents ?? null, p.refund_reason || null],
@@ -389,7 +394,8 @@ export const refunded = async (tx, emit, ws, plan) => {
   }
   await tx.query(
     `update stripe_payments set refunded_cents = $3, status = $4, refund_id = coalesce(refund_id, $5),
-       refund_error = case when $4 = 'refunded' then null else refund_error end, acknowledged_at = null, updated_at = now()
+       refund_error = case when $4 = 'refunded' then null else refund_error end, acknowledged_at = null, updated_at = now(),
+       refunded_at = coalesce(refunded_at, now())
      where id = $1 and workspace_id = $2`,
     [p.id, ws.id, total, status, plan.refundId || null],
   );
@@ -435,7 +441,8 @@ export const disputed = async (tx, emit, ws, plan) => {
       if (kept <= 0) await unbook(tx, emit, ws, p, 'cancelled');
       if (p.kind === 'ticket' && p.order_id) await flagTicketOrder(tx, emit, ws, p.order_id, 'dispute_lost');
       await tx.query(
-        `update stripe_payments set status = 'dispute_lost', dispute_id = $3, dispute_cents = $4, acknowledged_at = null, updated_at = now()
+        `update stripe_payments set status = 'dispute_lost', dispute_id = $3, dispute_cents = $4, acknowledged_at = null, updated_at = now(),
+           dispute_lost_at = coalesce(dispute_lost_at, now())
          where id = $1 and workspace_id = $2`,
         [p.id, ws.id, d.id, back],
       );

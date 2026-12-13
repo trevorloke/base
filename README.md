@@ -92,9 +92,9 @@ suite sets it, since tests make several workspaces to check they stay
 apart. `BASE_ENV=staging` puts a *Staging* badge on every screen and
 in `/api/health`, so a test environment is never mistaken for the real one.
 `BASE_ENV=demo` is the public demo: the same made-up sample campaign and
-the same rules as staging, said at `/api/health`, with no badge on screen.
-The demo's service keeps `staging` until the release that reads `demo` is
-promoted (docs/PROMOTE.md, *The demo's name*).
+the same rules as staging, said at `/api/health`, and *Demo · made-up data*
+on every screen and on the sample's website, never *Staging*
+(docs/PROMOTE.md, *The demo's name*).
 
 Managers reach **Admin** from the account menu (their initials):
 - **Members**: invite volunteers and staff by email (or copy the join link
@@ -2000,7 +2000,7 @@ keep working, and Settings → Services lists any to rename.
 | `BASE_GEO_BOUNDS` | `lat,lng\|lat,lng`, the box address lookups and suggestions are kept to (BC, Google, Nominatim), and where maps open (at its middle, as close as fits the whole box: a city opens at zoom 11) | none: lookups are not kept to a box, maps open wide and the map's check says *Map area: Not set* (Imagine Surrey's set-up: a box around Surrey) |
 | `BASE_SLATES` | `code:Label,code:Label` — the slates a gift can go to, each its own annual limit | `council:City council,school_board:School board` |
 | `BASE_CANDIDATES` | `4D:Name:Label;4B:Name` — the opposed candidates a new rating scale starts with (the desk edits them after), or `none` for no opponents | nobody (Imagine Surrey's set-up: its five) |
-| `BASE_ENV` | `production`, `staging` or `demo`, read exactly — said at `/api/health`; staging also says *Staging* on every screen. `staging` and `demo` are the two that hold the made-up sample campaign (`BASE_SAMPLE`), may be framed by base.win (`BASE_FRAME_HOSTS`) and sign a visitor in with no password (`BASE_DEMO_EMAIL`); those three settings are read nowhere else (`server/lib/envname.js`) | `production` when hosted (`NODE_ENV=production`, or on Render), else `local` |
+| `BASE_ENV` | `production`, `staging` or `demo`, read exactly — said at `/api/health`; staging also says *Staging* on every screen, and the demo *Demo · made-up data*. `staging` and `demo` are the two that hold the made-up sample campaign (`BASE_SAMPLE`), may be framed by base.win (`BASE_FRAME_HOSTS`) and sign a visitor in with no password (`BASE_DEMO_EMAIL`); those three settings are read nowhere else (`server/lib/envname.js`) | `production` when hosted (`NODE_ENV=production`, or on Render), else `local` |
 | `BASE_BRAND` | `base`, or `imagine-surrey` to turn on Imagine Surrey's own set-up (*One campaign's own set-up*, above). The look is the one a campaign starts from, until a manager saves its own in Settings → Brand | `base` (a server named exactly `Imagine Surrey` that is not staging or the demo: `imagine-surrey`, with a line in its log) |
 | `BASE_SITE_DOMAIN` | the website's own domain once it moves onto base.win (`imaginesurrey.ca`): the website at `/` there and on its `www.`, nothing of the app; `<name>.base.win/site/` sends people there; set in Render, never in `render.yaml` (SITE.md, GOING-LIVE.md §2) | blank: the website is at `/site/` |
 | `BASE_SITE_FORMER_URL` | the present website at its own address (`https://…`), while it keeps running after the move: its own links in emails it sent go there (SITE.md) | blank: those links are the website's "Page not found" |

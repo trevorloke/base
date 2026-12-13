@@ -103,6 +103,26 @@ test('board: a signed-in volunteer shows in the tray; volunteers cannot read the
   assert.equal((await vol.get(`/api/shifts/board?${q}`)).status, 403);
 });
 
+// The tray and the Volunteers list mean the same people (ext/volunteers/data.js
+// VOLUNTEER_IDS_SQL), in every campaign: someone tagged volunteer, and
+// nothing else, is in both.
+test('board: someone tagged volunteer, and nothing else, is in the tray, as in the Volunteers list', async () => {
+  const tagged = await c.createPerson(`Tagged Only ${uniq()}`, { tags: ['volunteer'] });
+  const capital = await c.createPerson(`Tagged Capital ${uniq()}`, { tags: ['Volunteer'] });
+  const other = await c.createPerson(`Lawn Sign ${uniq()}`, { tags: ['Lawn sign'] });
+  const { from, to } = weekBounds('2026-10-26');
+  const board = await c.get(`/api/shifts/board?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+  assert.equal(board.status, 200);
+  const tray = new Set(board.json.people.map((p) => p.id));
+  assert.ok(tray.has(tagged.id), 'tagged volunteer');
+  assert.ok(tray.has(capital.id), 'tagged Volunteer');
+  assert.ok(!tray.has(other.id), 'another tag is not a volunteer');
+  const list = await c.get('/api/volunteers');
+  assert.equal(list.status, 200);
+  const listed = new Set(list.json.volunteers.map((v) => v.id));
+  assert.deepEqual([...tray].sort(), [...listed].sort(), 'the board’s tray and the Volunteers list: the same people');
+});
+
 test('board: a bad or too-long range is refused', async () => {
   assert.equal((await c.get('/api/shifts/board')).status, 400);
   assert.equal((await c.get('/api/shifts/board?from=soon&to=later')).status, 400);

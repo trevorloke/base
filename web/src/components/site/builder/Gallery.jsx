@@ -6,12 +6,13 @@ import { MODULE_BY_KIND } from '@base-win/shared/site/catalogue';
 import { Dialog } from '../Bits.jsx';
 import { Thumb } from '../thumbs.jsx';
 import { groups, offered } from '../builder.js';
+import { t as demoT } from '../../../demo.js';
 
 export const MOST_USED = ['hero', 'text', 'petition', 'newsletter', 'donate', 'volunteer'];
 export const ONCE = new Set(['voterguide']);
 const norm = (s) => String(s || '').toLowerCase();
 
-function Card({ kind, onPick, taken, paymentsReady }) {
+function Card({ kind, onPick, taken, paymentsReady, paymentsDemo }) {
   const m = MODULE_BY_KIND[kind];
   if (!m) return null;
   return (
@@ -22,14 +23,15 @@ function Card({ kind, onPick, taken, paymentsReady }) {
         <span className="wb-gal__name">{m.label}</span>
         <span className="wb-gal__what" id={`wb-gal-${kind}-what`}>
           {taken ? 'Already on this page' : m.description}
-          {!taken && ['donate', 'join'].includes(kind) && !paymentsReady && ' Online giving isn’t set up yet — until it is, the form says so.'}
+          {!taken && ['donate', 'join'].includes(kind) && !paymentsReady && !paymentsDemo && ' Online giving isn’t set up yet — until it is, the form says so.'}
+          {!taken && ['donate', 'join'].includes(kind) && paymentsDemo && ` ${demoT('demo.giving.note')}`}
         </span>
       </button>
     </li>
   );
 }
 
-export function Gallery({ open, onClose, onPick, modules = [], paymentsReady }) {
+export function Gallery({ open, onClose, onPick, modules = [], paymentsReady, paymentsDemo = false }) {
   const [q, setQ] = useState('');
   const has = useMemo(() => new Set(modules.map((m) => m.kind)), [modules]);
   const taken = (kind) => ONCE.has(kind) && has.has(kind);
@@ -37,7 +39,7 @@ export function Gallery({ open, onClose, onPick, modules = [], paymentsReady }) 
   const found = words ? offered().filter((m) => norm(`${m.label} ${m.description}`).includes(words)) : null;
   const close = () => { setQ(''); onClose(); };
   const pick = (kind) => { setQ(''); onPick(kind); };
-  const card = (kind) => <Card key={kind} kind={kind} onPick={pick} taken={taken(kind)} paymentsReady={paymentsReady} />;
+  const card = (kind) => <Card key={kind} kind={kind} onPick={pick} taken={taken(kind)} paymentsReady={paymentsReady} paymentsDemo={paymentsDemo} />;
   return (
     <Dialog open={open} title="Add a section" onClose={close} wide>
       <div className="wb-gal">

@@ -84,6 +84,7 @@ import { guideState } from '@base-win/shared/voteguide';
 import './home.css';
 import { dayWords, useAuthorized } from '../components/Authorized.jsx';
 import SiteRow from '../components/SiteToday.jsx';
+import { demoServer, t as demoT } from '../demo.js';
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -541,7 +542,11 @@ function NeedsYou({ b, me }) {
   const moreFlags = flagged.length - shownFlags.length;
   // Email not set up: the managers' to-do (Settings → Services). Texting is
   // optional — a campaign that never texts is never asked to.
-  const connectEmail = me?.role === 'manager' && Boolean(b.providers) && !b.providers.email;
+  // On the demo nothing is ever connected: one plain line instead, never a
+  // way to the hosting's settings (demo.js demoServer).
+  const emailOff = me?.role === 'manager' && Boolean(b.providers) && !b.providers.email;
+  const connectEmail = emailOff && !demoServer(me);
+  const demoOff = emailOff && demoServer(me);
   // People who moved, waiting for a new address (ext/moves: People holders).
   const moved = Number(b.moved?.open) || 0;
   // The campaign's replies to letters this person wrote (brief.letters).
@@ -556,7 +561,7 @@ function NeedsYou({ b, me }) {
   const autoMissing = authWarn?.level === 'due' ? Number(auth.automaticMissing) || 0 : 0;
   const testsMissing = authWarn?.level === 'due' ? Number(auth.testsMissing) || 0 : 0;
   const empty = !flagged.length && !newVols && !shortShifts.length && !signs && !followups.n && !newTexts && !requests.n && !letters.n
-    && !connectEmail && !moved && !replies && !authWarn;
+    && !connectEmail && !demoOff && !moved && !replies && !authWarn;
 
   return (
     <section className="today-section" aria-labelledby="today-needs-h">
@@ -606,6 +611,7 @@ function NeedsYou({ b, me }) {
             <LinkRow to="/people?moved=open" main={<><strong className="mono">{num(moved)}</strong> moved — {moved === 1 ? 'needs' : 'need'} an address</>} />
           )}
           {connectEmail && <LinkRow to="/settings/services" main="Connect email" />}
+          {demoOff && <li className="today-need"><span className="today-row today-row--plain"><span className="today-row__main muted">{demoT('demo.services.offShort')}</span></span></li>}
           {authWarn && (
             <LinkRow to="/website/settings#wb-s-agent"
               main={authWarn.gap === 'missing'

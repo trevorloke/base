@@ -25,6 +25,7 @@ import './website.css';
 import './website-sites.css';
 import { authorizedSet } from '@base-win/shared/site/authorized';
 import { dayWords, useAuthorized } from '../components/Authorized.jsx';
+import { t as demoT } from '../demo.js';
 
 const KIND_WORDS = {
   petition: ['petition signature', 'petition signatures'],
@@ -195,6 +196,12 @@ export default function WebsiteHome() {
             </section>
             <section className="wb-tile" data-tone={d.payments?.ready ? 'ok' : 'warn'} aria-labelledby="wb-t-pay">
               <h2 id="wb-t-pay" className="wb-tile__h">Online giving</h2>
+              {d.payments?.demo ? (
+                <>
+                  <p className="wb-tile__state">{demoT('demo.giving.tile')}</p>
+                  <p className="wb-tile__sub">{demoT('demo.giving.note')}</p>
+                </>
+              ) : (<>
               <p className="wb-tile__state">{d.payments?.ready ? 'Set up' : 'Not set up yet'}</p>
               <p className="wb-tile__sub">
                 {hasFeature(me, 'membership')
@@ -206,6 +213,7 @@ export default function WebsiteHome() {
                     : 'The site’s Donate form says online giving isn’t ready until it is.')}
               </p>
               {!d.payments?.ready && me?.role === 'manager' && <Link className="wb-tile__go" to="/settings/services">Settings → Services</Link>}
+              </>)}
             </section>
           </div>
         </>

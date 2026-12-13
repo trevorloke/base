@@ -934,7 +934,10 @@ function ImportFlow() {
   const usedCount = mapping.filter(Boolean).length;
   const usedFields = allFields.filter((f) => mapping.includes(f.key)).map((f) => f.label);
   const tagClean = tag.trim();
-  const fileTag = source && source.name !== 'Pasted text' ? slugTag(source.name) : '';
+  // The file's own name (a paste has none): the tag suggested from it, and
+  // what the import keeps on record with the fields the columns went to.
+  const fileName = source && source.name !== 'Pasted text' ? source.name : '';
+  const fileTag = fileName ? slugTag(fileName) : '';
 
   const examples = useMemo(
     () => (source ? source.headers.map((_, i) => columnValues(source.records, i, 3)) : []),
@@ -1084,7 +1087,8 @@ function ImportFlow() {
   const accRef = useRef(null);
   const batchRef = useRef(null);
   const runImport = async (from = 0) => {
-    // One id for every part of this file, so the import is on record as one (Data → Imports).
+    // One id for every part of this file, so the import is on record as one
+    // (Data → Imports), with the file's name and the fields its columns went to.
     if (from === 0 || !batchRef.current) batchRef.current = newClientId();
     if (from === 0) accRef.current = { ...ZERO, invalid: [] };
     const acc = accRef.current;
@@ -1093,7 +1097,10 @@ function ImportFlow() {
     try {
       for (; start < total; start += IMPORT_CHUNK) {
         const part = partAt(start, IMPORT_CHUNK);
-        const r = await apiPost('/data/import', { rows: part.map((x) => x.data), tag: tagClean || undefined, otherNumber, batch: batchRef.current, ...pastBody, ...asWrittenBody });
+        const r = await apiPost('/data/import', {
+          rows: part.map((x) => x.data), tag: tagClean || undefined, otherNumber, batch: batchRef.current,
+          file_name: fileName || undefined, mapped: [...new Set(mapping.filter(Boolean))], ...pastBody, ...asWrittenBody,
+        });
         acc.created += r.created || 0;
         acc.merged += r.merged || 0;
         acc.unchanged += r.unchanged || 0;

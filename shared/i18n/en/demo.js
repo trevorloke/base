@@ -9,12 +9,13 @@
 // NOTICE); server/test/demo-web.test.js holds them the same.
 export default {
   // ── The kinds of organization, in the chooser's order ──
-  'demo.kind.political': 'Political campaign',
+  'demo.kind.political': 'Election campaign',
+  'demo.kind.nonprofit': 'Nonprofit or advocacy group',
+  'demo.kind.fundraising': 'Fundraising campaign',
+  // Built, and off the chooser: the bar of a sample of one started before
+  // it came off still names it.
   'demo.kind.union': 'Union',
-  'demo.kind.nonprofit': 'Non-profit or advocacy',
   'demo.kind.community': 'Community organization',
-  'demo.kind.charity': 'Charity doorstep',
-  'demo.kind.business': 'Business',
 
   // ── The eleven cities, in the owner's order ──
   'demo.place.vancouver': 'Vancouver',
@@ -31,7 +32,7 @@ export default {
 
   // ── The chooser (/try) ──
   'demo.try.title': 'See base.win with a sample',
-  'demo.try.lead': 'Pick a kind of organization and a city. You get a private sample to click through: the manager’s desk first, then what volunteers see.',
+  'demo.try.lead': 'Pick a kind of organization and a city. You get a private sample to click through: who knows whom first, then the rest of the desk and what volunteers see.',
   'demo.try.kindQuestion': '1. What kind of organization?',
   'demo.try.placeQuestion': '2. Where?',
   'demo.try.earlyLook': 'Early look',
@@ -58,6 +59,18 @@ export default {
   'demo.try.failed': 'That didn’t work. Try again?',
   'demo.try.loading': 'Loading…',
   'demo.try.talk': 'Questions? Write to {email}.',
+
+  // ── The label on every screen of the demo (Shell.jsx, AuthPage.jsx) ──
+  'demo.label': 'Demo · made-up data',
+
+  // ── Settings → Services and Today's "Needs you", on the demo ──
+  'demo.services.off': 'Connections are off in the demo: nothing is sent from here, and no outside service is connected.',
+  'demo.services.offShort': 'Email and texting are off in the demo',
+
+  // ── Online giving, on the demo (Donations, Website) ──
+  'demo.giving.state': 'off in the demo',
+  'demo.giving.tile': 'Off in the demo',
+  'demo.giving.note': 'This is the demo: online giving is not connected here. The sample website’s Donate form says so, and takes no payment.',
 
   // ── The bar at the top of a sample ──
   'demo.bar.name': 'Demo',

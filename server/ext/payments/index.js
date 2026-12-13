@@ -21,6 +21,8 @@
 //                Needs you gets a payment that landed over the limit
 //   actions.js   payment.ack — a treasurer's "Got it"
 //   service.js   Stripe on Settings → Services (ext/connections)
+//   processed.js what was processed online, month by month: a read, with
+//                no route and no screen yet
 //
 // Keys only in the host's environment: STRIPE_SECRET_KEY,
 // STRIPE_WEBHOOK_SECRET (STRIPE_API_BASE for tests).

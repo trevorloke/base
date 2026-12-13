@@ -99,17 +99,33 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # A downloaded browser is built for one Ubuntu, and ubuntu-latest
+      # moves: the kept browsers and packages are this image's own.
+      - name: Which Ubuntu this is
+        id: image
+        run: echo "os=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      # The Ubuntu packages below and the browsers' own are downloaded into
+      # a folder kept between runs, so apt installs from it and downloads
+      # only what is new. Usually a minute either way, but on Dec 7, 2026 a
+      # slow mirror took 38 minutes to hand them to part 5, and the part ran
+      # out of its hour with most of its suites run.
+      - name: Keep apt's downloads where the next run finds them
+        run: |
+          mkdir -p "$HOME/.cache/apt-debs/partial"
+          printf 'Dir::Cache::Archives "%s";\nAPT::Keep-Downloaded-Packages "true";\nBinary::apt::APT::Keep-Downloaded-Packages "true";\n' "$HOME/.cache/apt-debs" \
+            | sudo tee /etc/apt/apt.conf.d/90-keep-debs
+      - name: Bring back apt's downloads from an earlier run
+        id: debs
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/apt-debs
+          key: apt-debs-${{ runner.os }}-${{ steps.image.outputs.os }}-${{ hashFiles('package-lock.json', '.github/workflows/browser-full.yml') }}
       # TOOLS in scripts/e2e-suites.mjs: pdftotext (e2e-units) and a system
       # font that draws Chinese (e2e-site-translate).
       - name: Install what the suites need from the system (pdftotext, a font for Chinese)
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends fontconfig fonts-noto-cjk poppler-utils
-      # A downloaded browser is built for one Ubuntu, and ubuntu-latest
-      # moves: the kept browsers are this image's own.
-      - name: Which Ubuntu this is
-        id: image
-        run: echo "os=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
       - name: Bring back the browsers from an earlier run
         id: browsers
         uses: actions/cache/restore@v4
@@ -125,6 +141,16 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ steps.browsers.outputs.cache-primary-key }}
+      # apt wrote them as root: made readable before they are kept.
+      - name: Keep apt's downloads for the next run (1 of 2)
+        if: steps.debs.outputs.cache-hit != 'true'
+        run: sudo chown -R "$(id -u):$(id -g)" "$HOME/.cache/apt-debs"
+      - name: Keep apt's downloads for the next run (2 of 2)
+        if: steps.debs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/apt-debs
+          key: ${{ steps.debs.outputs.cache-primary-key }}
       # Said before the suites start, not during them.
       - name: Everything the suites need is here
         run: node scripts/e2e-suites.mjs needs

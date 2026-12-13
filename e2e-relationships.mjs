@@ -119,6 +119,14 @@ const until = async (fn, ms = 20000) => {
 const PRONOUN = /\b(he|she|his|her|hers|him)\b/i;
 // The words as written (innerText follows CSS uppercase on buttons and chips).
 const it = (p, sel) => p.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').trim()).catch(() => '');
+// A profile's Knows opens by itself once it has anyone in it: opened here
+// only when it is not open yet (a press on an open one would close it).
+const KNOWS_BTN = '.pf-sec__btn:has-text("Knows")';
+const openKnows = async (p) => {
+  await p.waitForSelector(`${KNOWS_BTN} .pf-sec__count`, { timeout: 8000 }).catch(() => {});
+  await sleep(200);
+  if ((await p.getAttribute(KNOWS_BTN, 'aria-expanded').catch(() => null)) !== 'true') await p.click(KNOWS_BTN);
+};
 const tc = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, ' ').trim()).catch(() => '');
 
 // ── 1. A manager at a desk; the Imagine Surrey sample ──
@@ -168,8 +176,10 @@ const nudge = await page.innerText('.rel-nudge').catch(() => '');
 const undecided = jasmine.rating == null || jasmine.rating === '3';
 check('undecided Jasmine: "Ask Priya Nair — they know each other"', undecided && nudge.trim() === 'Ask Priya Nair — they know each other' && jk.nudge?.id === priya.id, `${jasmine.rating} · ${nudge}`);
 check('the nudge guesses no pronoun', !PRONOUN.test(nudge));
-await page.click('.pf-sec__btn:has-text("Knows")');
+await page.waitForSelector(`${KNOWS_BTN} .pf-sec__count`, { timeout: 8000 }).catch(() => {});
 await sleep(300);
+check('Knows is open by itself when they know someone', (await page.getAttribute(KNOWS_BTN, 'aria-expanded').catch(() => null)) === 'true');
+await openKnows(page);
 const knowsRows = async () => page.$$eval('.rel-knows li', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
 let rows = await knowsRows();
 check('Knows lists who Jasmine knows: Priya Nair · Neighbour', rows.length === jk.knows.length && /Priya Nair Neighbour/.test(rows[0] || ''), rows.join(' | '));
@@ -221,7 +231,7 @@ await D.shot('02b-knows-no-signal-desk');
 await D.go(`/people/${jasmine.id}`);
 await page.waitForSelector('.pf-page h1', { timeout: 8000 }).catch(() => {});
 check('reload with no signal: the nudge is still there', (await page.innerText('.rel-nudge').catch(() => '')).trim() === 'Ask Priya Nair — they know each other');
-await page.click('.pf-sec__btn:has-text("Knows")');
+await openKnows(page);
 await sleep(400);
 rows = await knowsRows();
 check('…Knows from its kept copy (no "Loading…")', rows.some((r) => /Priya Nair Neighbour · Same block/.test(r)) && !/Loading…/.test(await D.text()), rows.join(' | ') || (await D.text()).slice(0, 200));
@@ -237,7 +247,7 @@ await D.api('/actions/person.update', { id: jasmine.id, tags: jasmine.tags || []
 
 const sofia = await byName('Sofia Petrova');
 await D.go(`/people/${sofia.id}`);
-await page.click('.pf-sec__btn:has-text("Knows")');
+await openKnows(page);
 await sleep(300);
 check('Sofia: "Brought in by Priya Nair"', (await page.innerText('.rel-by').catch(() => '')).trim() === 'Brought in by Priya Nair');
 const rated1 = (await D.api('/persons?rating=1&limit=200')).json.persons.find((p) => p.name === 'Kwame Mensah');
@@ -485,7 +495,7 @@ await D.go('/people/connected');
 m = await simple(page, 'Most connected (desk 390)');
 await D.shot('09-most-connected-phone');
 await D.go(`/people/${priya.id}`);
-await page.click('.pf-sec__btn:has-text("Knows")');
+await openKnows(page);
 await sleep(300);
 check('Priya’s profile Knows: her seven', (await knowsRows()).length === 7);
 m = await simple(page, 'profile with Knows open (desk 390)');
@@ -499,7 +509,7 @@ await D.shot('10-profile-knows-phone');
     await D.api('/actions/relationship.add', { from_id: ada.id, person_id: bea.id, kind: 'community', note });
   }
   await D.go(`/people/${ada.id}`);
-  await page.click('.pf-sec__btn:has-text("Knows")');
+  await openKnows(page);
   await sleep(300);
   const long = await knowsRows();
   check('Knows shows a long unbroken note, wrapped', long.length === 2 && long.some((t) => t.replace(/\s+/g, '').includes(notes[0])), long.join(' | '));

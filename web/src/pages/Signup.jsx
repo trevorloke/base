@@ -69,7 +69,7 @@ export default function Signup({ mode = 'field' }) {
   };
 
   const org = setup.data?.organization || null;
-  const whose = { org, staging: setup.data?.org?.env === 'staging' };
+  const whose = { org, staging: setup.data?.org?.env === 'staging', demo: setup.data?.org?.env === 'demo' };
 
   if (setup.isPending) return <AuthPage {...whose} />;
 

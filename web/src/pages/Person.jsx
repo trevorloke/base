@@ -923,6 +923,12 @@ export default function Person() {
   const answers = usePersonAnswers(id, desk); // survey answers (desk only)
   const fields = usePersonFields(id); // profile fields (a volunteer gets only theirs)
   const knows = usePersonKnows(id, desk); // who they know (desk only)
+  // Knows opens by itself when they know anyone, unless it was opened or
+  // closed by hand already.
+  const knowsCount = knows.data?.knows?.length || 0;
+  useEffect(() => {
+    if (desk && knowsCount > 0) setOpen((o) => (o.knows === undefined ? { ...o, knows: true } : o));
+  }, [desk, id, knowsCount]);
   const history = usePersonTimeline(id, desk); // History: everything, newest first (desk only)
   // What's saved on this device and not sent yet (a rating, a note, tags) is
   // shown as it will be, and said once under the name.
