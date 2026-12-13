@@ -76,7 +76,8 @@ const withoutAllowed = (file, html) => allowancesFor(file, html).reduce((page, a
 }, html);
 
 // What a visitor reads: no comment, script or style, no tag or attribute.
-// A tag inside a sentence leaves a space; any other ends the line, so a label
+// A line break inside a run of words is a space, as a browser shows it. A
+// tag inside a sentence leaves a space; any other ends the line, so a label
 // in a drawing or a cell in a table stands alone.
 const INLINE = new Set(['a', 'abbr', 'b', 'bdi', 'bdo', 'button', 'cite', 'code', 'data', 'dfn', 'em', 'i', 'kbd', 'label', 'mark', 'q', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'tspan', 'u', 'var']);
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', mdash: '—', ndash: '–', hellip: '…', times: '×', middot: '·', copy: '©' };
@@ -85,6 +86,7 @@ const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
   return ENTITIES[e.toLowerCase()] ?? m;
 });
 const visible = (html) => decode(html
+  .replace(/(?<=[^\s>])[^\S\n]*\n\s*(?=[^\s<])/g, ' ')
   .replace(/<!--[\s\S]*?-->/g, '\n')
   .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, '\n')
   .replace(/<![^>]*>/g, '\n')
@@ -92,11 +94,12 @@ const visible = (html) => decode(html
   .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
 
 // The words a search result, a shared link or a screen reader gets from a
-// tag's attributes and from the structured data; never an address.
-const SAID = /\s(?:content|alt|title|aria-label|aria-description|placeholder|label|value)="([^"]*)"/g;
+// tag's attributes (in double quotes, single quotes or none) and from the
+// structured data; never an address.
+const SAID = /\s(?:content|alt|title|aria-label|aria-description|placeholder|label|value)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
 const strings = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : []);
 const unseen = (html) => [
-  ...[...html.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, '').matchAll(SAID)].map((m) => decode(m[1])),
+  ...[...html.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, '').matchAll(SAID)].map((m) => decode(m[1] ?? m[2] ?? m[3])),
   ...[...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => strings(JSON.parse(m[1]))),
 ].join('\n');
 
@@ -151,6 +154,10 @@ test('a visitor’s reading of a page: its words and the labels in its drawings,
   assert.deepEqual(partnersIn(visible(html.replace('Files', 'Drive'))), ['Drive'], 'a label in a drawing');
   assert.deepEqual(partnersIn(visible(html.replace('a spreadsheet', 'Google Sheets'))), ['Google', 'Sheets'], 'a name inside a tag inside a sentence');
   assert.deepEqual(partnersIn(visible(html.replace('Book a call', 'Book on Google&#39;s calendar'))), ['Google'], 'a name before an entity');
+  // A line break inside a sentence is a space on screen: the sentence is still one line.
+  assert.deepEqual(partnersIn(visible(html.replace('Send lists to', 'Attach files from\n    Drive folders and send lists to'))), ['Drive'], 'a name at the start of a wrapped line');
+  // Two buttons, each on its own line, are still two labels.
+  assert.equal(visible('<div><button>Drive</button>\n  <button>Accept</button></div>'), 'Drive\nAccept');
 });
 
 test('no public page names a partner, outside the disclosures listed', () => {
@@ -170,6 +177,8 @@ test('nor where a search result, a shared link or a screen reader gets its words
   // The reading finds them: a description, a label and a structured answer.
   assert.deepEqual(partnersIn(unseen('<meta name="description" content="Works with Gmail"><img alt="Stripe checkout" src="/x.png">'
     + '<script type="application/ld+json">{"@type":"Answer","text":"Yes, with Mailchimp","url":"https://calendar.app.google/x"}</script>')), ['Gmail', 'Stripe', 'Mailchimp']);
+  // An attribute in single quotes, or with none, is read the same by a browser.
+  assert.deepEqual(partnersIn(unseen("<img alt='Paid through Stripe' src='/x.png'><input placeholder='Your Gmail address'><img alt=Twilio src=/y.png>")), ['Stripe', 'Gmail', 'Twilio']);
 });
 
 test('nor in the words a page’s scripts put on the screen, nor in the site’s other files: the shared script, the sitemap, robots.txt, the app manifest', () => {
