@@ -99,6 +99,9 @@ const me = (page) => page.evaluate(async () => {
 });
 const people = (page) => page.evaluate(async () => (await (await fetch('/api/persons?limit=2000')).json()).persons);
 const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
+// Where the demo's door lands a visitor: the desk's who knows whom
+// (server/demo/kinds/shape.js START, lib/demodoor.js doorLanding).
+const START = '/admin/people/connected';
 const signedInOff = (page) => !/\/login/.test(new URL(page.url()).pathname);
 // A fresh visit as base.win's visitor makes it: every console error and
 // every answer of 400 or more on the way in.
@@ -108,7 +111,7 @@ const firstVisit = async (viewport, label) => {
   v.page.on('console', (m) => { if (m.type() === 'error') said.push(`console: ${m.text()}`); });
   v.page.on('response', (r) => { if (r.status() >= 400) said.push(`${r.status()} ${new URL(r.url()).pathname}`); });
   await v.page.goto(`${A}/`);
-  await v.page.waitForURL((u) => new URL(u).pathname === '/admin/', { timeout: 30_000 });
+  await v.page.waitForURL((u) => new URL(u).pathname === START, { timeout: 30_000 });
   await until(`${label} in the desk`, async () => (await me(v.page)).status === 200, 30_000);
   await v.page.waitForLoadState('networkidle');
   return { ...v, said };
@@ -124,7 +127,7 @@ try {
   const { page: visitor, said } = await firstVisit(WIDE, 'visitor');
   const who = await me(visitor);
   check('a visitor who opens the app is signed in as the demo account', who.json?.user?.email === BLOCK.BASE_DEMO_EMAIL, who.json?.user?.email);
-  check('and lands on the manager’s desk, the door’s mark taken off the address', new URL(visitor.url()).pathname === '/admin/' && new URL(visitor.url()).search === '', visitor.url());
+  check('and lands on the desk’s People → Most connected, the door’s mark taken off the address', new URL(visitor.url()).pathname === START && new URL(visitor.url()).search === '', visitor.url());
   check('no console error and no answer of 400 or more on the way in', said.length === 0, said.join(' | '));
   check('no password is asked', await visitor.locator('input[type=password]').count() === 0);
   const first = await people(visitor);
