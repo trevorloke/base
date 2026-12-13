@@ -157,11 +157,16 @@ try {
   await shot(dl.page, '1-demo-sign-in');
   const dlp = await signIn(demo, PHONE, 'demo sign-in (phone)');
   check('demo sign-in at 390 px: Demo · made-up data, and nothing wider than the screen', dlp.head.badges.length === 1 && dlp.head.badges[0] === LABEL && await noSideways(dlp.page), JSON.stringify(dlp.head));
-  const site = await open(PHONE, 'demo site (phone)');
+  // The sample's website answers a visitor who came in through the demo's
+  // door, and nobody else (server/demo/private.js, shared).
+  const site = await visit(demo, PHONE, 'demo site (phone)');
   await site.page.goto(`${demo.at}/site/`);
   const ribbon = await site.page.locator('body > div[role=note]').first().textContent({ timeout: 30_000 }).catch(() => '');
   check('demo: the sample website says Demo · made-up data at its top, at 390 px', ribbon.startsWith(LABEL) && await noSideways(site.page), ribbon);
   await shot(site.page, '1-demo-site-390');
+  const passer = await open(PHONE, 'passer-by (phone)');
+  const ps = await passer.page.goto(`${demo.at}/site/`);
+  check('demo: the sample website is Not found to a passer-by who has not come in through the door', ps.status() === 404, ps.status());
 
   // ── 2. staging: the badge is where step 1 looked ──
   const staging = await start('staging', PORT + 1);
