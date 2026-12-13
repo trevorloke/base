@@ -1047,24 +1047,35 @@ test('a sample person is never sent to a web address, however they came to the s
   await verified();
 });
 
-test('a sample loaded before the load wrote its people down by id: one it made is never sent either, with the tag taken off by hand; one of yours is', async () => {
+test('a sample loaded before the load wrote its people down by id: one it made is never sent either, with the tag taken off by hand; one an earlier Clear kept, and one of yours, are', async () => {
+  const settings = async () => {
+    const s = (await db.query('select settings from workspaces where id = $1', [ws])).rows[0].settings;
+    return typeof s === 'string' ? JSON.parse(s) : s;
+  };
+  const marked = async (ids) => (await db.query('select id, tags from persons where workspace_id = $1 and id = any($2::uuid[]) order by name', [ws, ids])).rows
+    .map((p) => ({ id: p.id, tags: typeof p.tags === 'string' ? JSON.parse(p.tags) : p.tags }))
+    .filter((p) => p.tags.includes('sample') && !p.tags.some((t) => /^do-not-/.test(t)));
+  // An earlier load, and a Clear that kept one of its people (a gift of yours hangs on them).
+  assert.equal((await mgr.post('/api/data/sample', {})).status, 200);
+  const [kept] = await marked((await settings()).sample.ids.persons);
+  ok(await mgr.action('gift.log', { person_id: kept.id, amount_cents: 1500, date: new Date().toISOString().slice(0, 10), method: 'cash' }));
+  assert.equal((await mgr.req('DELETE', '/api/data/sample')).status, 200);
+  // The load in place now, in the old shape, as "Clear sample data" still
+  // reads it (routes/data.js legacySampleIds): only the shift, turf and sign ids.
   const load = await mgr.post('/api/data/sample', {});
   assert.equal(load.status, 200, JSON.stringify(load.json));
-  const lad = await hookLadder('older');
-  const s = (await db.query('select settings from workspaces where id = $1', [ws])).rows[0].settings;
-  const { ids, loadedAt } = (typeof s === 'string' ? JSON.parse(s) : s).sample;
-  // The old shape, as "Clear sample data" still reads it (routes/data.js
-  // legacySampleIds): only the shift, turf and sign ids.
+  const { ids, loadedAt } = (await settings()).sample;
+  assert.ok(!ids.persons.includes(kept.id), 'the kept one is used again, not made again');
   await db.query(`update workspaces set settings = jsonb_set(settings, '{sample}', $2::jsonb) where id = $1`,
     [ws, JSON.stringify({ shiftIds: ids.shifts, turfIds: ids.turfs, signIds: ids.signs, loadedAt })]);
-  const made = (await db.query('select id, tags from persons where workspace_id = $1 and id = any($2::uuid[]) order by name', [ws, ids.persons])).rows
-    .map((p) => ({ id: p.id, tags: typeof p.tags === 'string' ? JSON.parse(p.tags) : p.tags }))
-    .find((p) => p.tags.includes('sample') && !p.tags.some((t) => /^do-not-/.test(t)));
+  const lad = await hookLadder('older');
+  const [made] = await marked(ids.persons);
   ok(await mgr.action('person.update', { id: made.id, tags: [...made.tags.filter((t) => t !== 'sample'), 'older'] }));
+  ok(await mgr.action('person.update', { id: kept.id, tags: [...(await tagsOf(kept.id)), 'older'] }));
   const mine = await mgr.createPerson('Xan Example', { email: mail('xan'), tags: ['older'] });
   await runJobs();
   assert.deepEqual(hookLog(await runOf(lad.id, made.id)).map((e) => [e.result, e.reason]), [['skipped', 'sample']]);
-  assert.deepEqual(got('older').map((m) => m.body.person.id), [mine.id], 'only the one you made reached the receiver');
+  assert.deepEqual(got('older').map((m) => m.body.person.id).sort(), [kept.id, mine.id].sort(), 'the kept one and yours reached the receiver; the made one did not');
   await off(lad);
   const clear = await mgr.req('DELETE', '/api/data/sample');
   assert.equal(clear.status, 200, JSON.stringify(clear.json));

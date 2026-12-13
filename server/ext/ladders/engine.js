@@ -138,13 +138,15 @@ export const isSample = (person, settings) => {
 // A sample loaded before the load wrote its ids down (settings.sample with
 // none) is read as "Clear sample data" reads it (routes/data.js
 // legacySampleIds): the people it made carry its own instant, the same as
-// its 'sample.load' event.
+// its 'sample.load' event. Asked through the person's own first event, so
+// for anyone a load didn't make the latest load is never looked for.
 const madeByOlderLoad = async (tx, ws, person, settings) => {
   const marks = settings?.sample;
   if (!marks || typeof marks !== 'object' || marks.ids) return false;
   return Boolean((await tx.query(
-    `select 1 from persons where id = $2 and workspace_id = $1 and created_at =
-       (select server_ts from events where workspace_id = $1 and action = 'sample.load' order by seq desc limit 1)`,
+    `select 1 from events e
+      where e.workspace_id = $1 and e.entity_type = 'person' and e.entity_id = $2 and e.op = 'create' and e.action = 'sample.load'
+        and e.server_ts = (select server_ts from events where workspace_id = $1 and action = 'sample.load' order by seq desc limit 1)`,
     [ws, person.id],
   )).rows[0]);
 };
