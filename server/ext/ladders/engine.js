@@ -123,8 +123,8 @@ const lower = (s) => String(s || '').trim().toLowerCase();
 
 // A sample person ("Load sample data", routes/data.js): one who carries the
 // sample's tag, or whose id the load wrote down in the campaign's settings.
-// The load itself never starts a ladder (QUIET_ACTIONS, and the mark on
-// each of its events), but a later write about one of them does: a tag
+// The load itself never starts a ladder (QUIET_ACTIONS: its gifts carry
+// no sample mark), but a later write about one of them does: a tag
 // added by hand is a write like any other. Nothing about a made-up person
 // goes to another tool, so the step asks about the person, not about the
 // write that put them there. One a Clear kept (a record of yours hangs on

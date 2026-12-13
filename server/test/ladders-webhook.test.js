@@ -995,8 +995,18 @@ const named = async (name, fn) => {
 };
 
 test('a sample person is never sent to a web address, however they came to the step: skipped, and the ladder goes on; one a Clear kept is sent like anyone', async () => {
+  // On before the load: a ladder on any gift. The load logs gifts, and
+  // they carry no sample mark of their own.
+  const gave = await create({
+    name: 'Tell gave', trigger: { kind: 'gift' },
+    steps: [{ kind: 'webhook', url: 'https://hooks.example.org/catch/gave', label: 'Zapier' }],
+  });
+  await turnOn(gave.id);
   const load = await mgr.post('/api/data/sample', {});
   assert.equal(load.status, 200, JSON.stringify(load.json));
+  // Loading the sample put nobody on a ladder (it never does).
+  assert.equal((await db.query('select 1 from ladder_runs where workspace_id = $1 and ladder_id = $2', [ws, gave.id])).rows.length, 0);
+  ok(await off(gave));
   const lad = await hookLadder('sampled');
   const settings = async () => {
     const s = (await db.query('select settings from workspaces where id = $1', [ws])).rows[0].settings;
@@ -1009,9 +1019,7 @@ test('a sample person is never sent to a web address, however they came to the s
   assert.ok(people.length >= 3, 'the sample has people to try');
   const [byTag, byId, kept] = people;
   const tagged = (p, tags) => mgr.action('person.update', { id: p.id, tags });
-  // Loading the sample put nobody on the ladder (it never does). A tag
-  // added by hand afterwards is a write like any other: it does.
-  assert.equal(await rowOf(lad.id, byTag.id), undefined);
+  // A tag added by hand afterwards is a write like any other: it puts them on.
   ok(await tagged(byTag, [...byTag.tags, 'sampled']));
   // The desk took the sample's tag off by hand: still one of the people the load made.
   ok(await tagged(byId, [...byId.tags.filter((t) => t !== 'sample'), 'sampled']));
