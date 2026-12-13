@@ -16,7 +16,7 @@ const ANY = [
   'Twitter', 'OpenStreetMap', 'Nominatim', 'GitHub', 'NationBuilder', 'Action Network', 'Ecanvasser', 'Bluesky',
   'CARTO', 'GiverLever', 'Postgres', 'PostgreSQL', 'Postmark', 'Mailgun', 'Telnyx', 'Vonage', 'AWS', 'Heroku', 'Vercel',
   'Netlify', 'OpenAI', 'Anthropic', 'reCAPTCHA', 'Mapbox', 'Calendly', 'Typeform', 'Jotform', 'Squarespace', 'WordPress',
-  'Webflow', 'Airtable', 'Dropbox', 'OneDrive', 'Office 365', 'ActBlue', 'WinRed', 'Eventbrite',
+  'Webflow', 'Airtable', 'Dropbox', 'OneDrive', 'Office 365', 'ActBlue', 'WinRed', 'Eventbrite', 'Vimeo', 'Reddit',
 ];
 // Also an everyday word in small letters ("an apple", "render", "resend"):
 // the name only with its capital. Sheets and Workspace are here too: with a
@@ -26,7 +26,7 @@ const CAPITAL = ['Apple', 'Meta', 'Render', 'Resend', 'Slack', 'Yahoo', 'Turnsti
 // turnout", "Make the next ask"): the name only with its capital inside a
 // sentence (after a small letter or a comma), or standing alone (a label in a
 // drawing, a cell in a table).
-const INSIDE = ['Drive', 'Zoom', 'Square', 'Make', 'Excel'];
+const INSIDE = ['Drive', 'Zoom', 'Square', 'Make', 'Excel', 'Threads'];
 
 const alt = (words) => words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')).join('|');
 const TESTS = [

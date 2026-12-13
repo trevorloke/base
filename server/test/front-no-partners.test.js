@@ -131,8 +131,11 @@ test('the names are found where they are said, and everyday words and web addres
     ['Your Google  Workspace mailbox, and Google Analytics', ['Google', 'Workspace']],
     ['Answered by Gemini', ['Gemini']],
     ['Sheets export too. Workspace sign-in. Maps by CARTO on Postgres; forms from Typeform', ['Sheets', 'Workspace', 'CARTO', 'Postgres', 'Typeform']],
+    // The app embeds both video players, and takes people's handles on these networks (shared/socials.js).
+    ['Course videos from YouTube or Vimeo; handles on Instagram, Reddit, Threads or Bluesky', ['YouTube', 'Vimeo', 'Instagram', 'Reddit', 'Threads', 'Bluesky']],
     // Everyday words, and the words the website uses now.
     ['Drive turnout. Make the next ask. Make everyone an organizer', []],
+    ['Threads of a conversation stay together', []],
     ['pages render fast; resend the link; an apple a day; a meta description; some slack in the plan', []],
     ['Shifts and the campaign calendar show up in your own calendar, by a standard calendar link.', []],
     ['a popular email list service and a calling service', []],
