@@ -147,7 +147,11 @@ const look = async (p, name, { primaries = 1 } = {}) => {
     const r = await p.evaluate(() => ({
       sideways: document.documentElement.scrollWidth > window.innerWidth,
       primaries: [...document.querySelectorAll('.btn-primary')].filter((e) => e.offsetParent).length,
+      // A tick box or a radio inside .oc-check-label is tapped through its
+      // label, so the label is what is measured (it is in the list); a radio
+      // anywhere else is measured itself.
       small: [...document.querySelectorAll('button, .btn, input:not([type=hidden]):not([type=checkbox]), select, .oc-nav a, .oc-check-label')]
+        .filter((e) => !(e.type === 'radio' && e.closest('.oc-check-label')))
         .filter((e) => e.offsetParent && e.getBoundingClientRect().height < 48).map((e) => (e.textContent.trim() || e.name || e.className).slice(0, 40)),
     }));
     if (r.sideways) fail(`${name} ${tag}: sideways scroll`);
