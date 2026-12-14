@@ -3,6 +3,7 @@
 // own value always winning, and the saved ones taken again at every start.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { freshDb } from './helpers.js';
 import { settingNames } from '../../shared/old-names.js';
 import { JURISDICTIONS, timeZone, jurisdiction, city, province, orgName } from '../lib/org.js';
@@ -195,4 +196,32 @@ test('after a restart (a fresh module over the same database), the saved values 
   assert.deepEqual(r2.render, ['BASE_ORG_NAME']);
   assert.equal(process.env.BASE_ORG_NAME, 'Named on Render');
   assert.equal(process.env.BASE_TZ, 'America/Toronto');
+});
+
+test('a ready server reads them again every minute: a set-up saved after this process started is taken without a restart', async () => {
+  await fresh();
+  // This process started first and found nothing (Render runs the old one
+  // and the new one side by side while it deploys)...
+  const started = await import('../lib/adopted.js?restart=3');
+  assert.deepEqual(await started.adoptSaved(db), { adopted: [], render: [] });
+  // ...then the set-up landed on the other one, and was saved.
+  await db.transaction((tx) => saveAdopted(tx, VALUES, 'run-one-0001'));
+  assert.equal(process.env.BASE_TZ, undefined);
+  const stop = started.keepAdopting(() => db, { everyMs: 20 });
+  try {
+    for (let i = 0; i < 100 && process.env.BASE_TZ === undefined; i += 1) await new Promise((ok) => setTimeout(ok, 20));
+  } finally { stop(); }
+  for (const [k, v] of Object.entries(VALUES)) assert.equal(process.env[k], v, k);
+  assert.deepEqual(started.adoptedNames(), SIX);
+  assert.equal(timeZone(), 'America/Toronto');
+  // A database not answering, or not there at all, is tried again next time, never a throw.
+  let asked = 0;
+  const down = started.keepAdopting(() => { asked += 1; if (asked % 2) throw new Error('not there'); return Promise.reject(new Error('down')); }, { everyMs: 10 });
+  await new Promise((ok) => setTimeout(ok, 80));
+  down();
+  assert.ok(asked >= 2, String(asked));
+  // Only a ready server does it (index.js), so every other server is as it was.
+  const index = readFileSync(new URL('../index.js', import.meta.url), 'utf8');
+  assert.match(index, /if \(bootstrapMode\(\) === 'signed'\) keepAdopting\(getDb\);/);
+  assert.equal(index.match(/keepAdopting\(/g).length, 1);
 });

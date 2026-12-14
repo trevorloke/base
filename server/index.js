@@ -51,7 +51,7 @@ import bootstrapRoutes from './routes/bootstrap.js';
 import { chatState } from './lib/frontchat/limits.js';
 import { entryReadiness, ownOrigin, parseKeys } from './lib/entry.js';
 import { setupOpen, noWorkspace, bootstrapMode } from './lib/setup.js';
-import { adoptSaved, adoptedNames } from './lib/adopted.js';
+import { adoptSaved, adoptedNames, keepAdopting } from './lib/adopted.js';
 import { configuredUrl } from './lib/calendar.js';
 import { instanceOf } from './ext/operator/identity.js';
 import { start as startUsage, flush as flushUsage } from './lib/gusage.js';
@@ -302,6 +302,10 @@ if (isMain) {
     },
   );
   await adoptAtStart();
+  // A ready server (BOOTSTRAP_FROM=platform) reads them again every minute,
+  // so a set-up that landed on the process this one replaced is taken here
+  // too (lib/adopted.js keepAdopting). Nowhere else.
+  if (bootstrapMode() === 'signed') keepAdopting(getDb);
   for (const note of bootNotes()) console.warn(note);
   // The demo, where every visitor has a private sample of their own
   // (BASE_ENV=demo with DEMO_SANDBOXES=on; lib/demoguard.js): the database
