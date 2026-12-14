@@ -5,7 +5,15 @@
 // bw-ops.v1. for HQ, bw-boot.v1. for a ready server, each for that address,
 // that path and that body. Health answers come through a stand-in fetcher,
 // as in the poller's tests.
-//   Off: HQ is told only "off", at most once a minute, and nothing else is asked.
+//   Off: HQ is told only "off" and asked for no paid sign-up (limit 0),
+//     each at most once a minute; nothing is claimed.
+//   The last place: HQ hears the lower number before it is told the
+//     sign-up has its server, and a number it didn't take holds the set-up.
+//   After a restart: HQ is asked again for the details of the sign-ups
+//     part-way through (six a round); one whose link HQ holds is done with
+//     no second set-up; ones that wait take no set-up from newer ones; an
+//     older HQ is asked as it always was.
+//   HQ's desk: how the call reached it and how many proxies it trusts.
 //   Preview and open: how many may be taken now, and today's code as its hash only.
 //   The lease: two runners on one database, one works.
 //   A paid sign-up: claimed, set up, its link sent; the link kept nowhere.
@@ -26,7 +34,7 @@ import { listen, fakeHq, fakeServer, readyAnswer, paid, APPLICANT, closeAll } fr
 baseEnv();
 process.env.OPS_ALLOW_LOCAL = '1';
 after(closeAll);
-const { makeRunner, forgetAll, setupBody, runnerSaid, BACKOFF_S } = await import('../signup-runner.mjs');
+const { makeRunner, forgetAll, setupBody, runnerSaid, hasDetails, detailsFrom, BACKOFF_S } = await import('../signup-runner.mjs');
 const { createCampaign } = await import('../campaigns.mjs');
 const { previewCode } = await import('../signup-claim.mjs');
 const { verifyLog } = await import('../log.mjs');
@@ -84,13 +92,14 @@ const world = async ({ servers: n = 1 } = {}) => {
   return { db, hq, ready, runner: makeRunner({ db, me: 'runner-one', fetcher }) };
 };
 
-test('off: HQ is told only that sign-ups are off, at most once a minute, and nothing else is asked of anyone', async () => {
+test('off: HQ is told only that sign-ups are off and asked for no paid sign-up, each at most once a minute; nothing is claimed and nothing else is asked of anyone', async (t) => {
   const w = await world({ servers: 1 });
   w.hq.rows = [paid()];
   const out = await w.runner.round();
   assert.deepEqual(out, { ran: true, ready: [], capacity: 0, pushed: 'ok', claimed: null, setUp: [], watched: [] });
   assert.deepEqual(w.hq.states, [{ mode: 'off', capacity: 0, breaker: false, preview_hash: null, taken: ['hq', 'pool-aaaaaa', 'sample'], approve: [], refuse: [] }]);
-  assert.deepEqual(w.hq.paid, [], 'no paid sign-ups asked for');
+  assert.deepEqual(w.hq.paid, [{ limit: 0 }], 'HQ is asked for none: the call is there so it looks at its unpaid payment pages');
+  assert.deepEqual(w.hq.calls, ['state 0', 'paid']);
   assert.deepEqual(w.ready[0].calls, [], 'no server set up');
   assert.deepEqual(asked, [], 'no ready server asked how it is');
   assert.deepEqual(w.hq.bad, [], 'every call signed for HQ, this path and this body');
@@ -99,10 +108,10 @@ test('off: HQ is told only that sign-ups are off, at most once a minute, and not
   }
   // Again within the minute: nothing sent.
   assert.equal((await w.runner.round()).pushed, 'skipped');
-  assert.equal(w.hq.states.length, 1);
+  assert.deepEqual([w.hq.states.length, w.hq.paid.length], [1, 1]);
   // What the Sign-ups page may show: what HQ was told and its desk; never a sign-up's details.
   const said = runnerSaid();
-  assert.deepEqual([said.told.mode, said.told.capacity, said.told.ok, said.desk.stripe, said.desk.turnstile, said.pulled], ['off', 0, true, 'test', true, null]);
+  assert.deepEqual([said.told.mode, said.told.capacity, said.told.ok, said.desk.stripe, said.desk.turnstile, said.pulled.ok], ['off', 0, true, 'test', true, true]);
   assert.ok((await w.db.query('select said_ok_at from signup_settings')).rows[0].said_ok_at);
   assert.equal((await w.db.query('select count(*)::int as n from selfserve')).rows[0].n, 0);
   assert.deepEqual(await lines(w.db), []);
@@ -111,7 +120,28 @@ test('off: HQ is told only that sign-ups are off, at most once a minute, and not
   await w.db.query("update environments set server_url = null where campaign = 'hq'");
   assert.equal((await w.runner.round()).pushed, 'failed');
   assert.equal(runnerSaid().told.problem, 'no-address');
-  assert.equal(w.hq.seen.length, 1);
+  assert.equal(w.hq.seen.length, 2);
+  // A minute on, still off: told and asked once more, and still nothing is claimed
+  // even if HQ hands a paid sign-up out unasked.
+  await w.db.query("update environments set server_url = $1 where campaign = 'hq'", [w.hq.origin]);
+  forgetAll();
+  await w.runner.round();
+  assert.deepEqual([w.hq.states.length, w.hq.paid.length], [2, 2]);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  t.mock.timers.tick(59_000);
+  await w.runner.round();
+  assert.deepEqual([w.hq.states.length, w.hq.paid.length], [2, 2], '59 seconds on: not yet');
+  t.mock.timers.tick(2_000);
+  // (One whose name is free, and one whose name is taken here.)
+  const real = [...w.hq.rows, paid({ slug: 'sample' })];
+  w.hq.rows = { slice: () => real };
+  const later = await w.runner.round();
+  t.mock.timers.reset();
+  assert.deepEqual([w.hq.states.length, w.hq.paid.length, w.hq.paid.at(-1)], [3, 3, { limit: 0 }]);
+  assert.deepEqual([later.claimed, later.setUp], [null, []]);
+  assert.equal((await w.db.query('select count(*)::int as n from selfserve')).rows[0].n, 0, 'off: nothing is claimed, whatever HQ answers');
+  assert.deepEqual(real.map((r) => hasDetails(r.id)), [false, false], 'and nobody’s details are kept');
+  assert.deepEqual(w.hq.reports, [], 'nor is anything said to HQ about a sign-up it wasn’t asked for');
 });
 
 // Off, and HQ not taking what it is told (its desk off answers 404): still
@@ -124,7 +154,7 @@ test('off: a call HQ didn’t take is not sent again within the minute', async (
   assert.equal(runnerSaid().told.problem, 'http-404');
   assert.equal((await w.runner.round()).pushed, 'skipped');
   assert.equal((await w.runner.round()).pushed, 'skipped');
-  assert.equal(desk.seen.length, 1, 'one call in the minute');
+  assert.deepEqual(desk.seen.map((x) => x.path), ['/start/api/ops/state', '/start/api/ops/paid'], 'one call of each in the minute');
   // Preview: told at once, whatever was said while off.
   await set(w.db, { mode: 'preview', per_day: 1, total: 1 });
   assert.equal((await w.runner.round()).pushed, 'failed');
@@ -388,7 +418,7 @@ test('a link HQ didn’t take: the next try runs the set-up again with the same 
   assert.deepEqual([ss.state, ss.problem, ss.next_try_at], ['reported', null, null]);
 });
 
-test('a problem HQ didn’t take is told again when HQ hands the sign-up out again, and not once HQ has it', async () => {
+test('a problem HQ didn’t take is told again a minute on, whatever the mode and whether or not HQ hands the sign-up out, and not once HQ has it', async () => {
   const w = await world();
   await set(w.db, OPEN);
   const row = paid();
@@ -397,15 +427,47 @@ test('a problem HQ didn’t take is told again when HQ hands the sign-up out aga
   w.hq.reportStatus = [500];
   let out = await w.runner.round();
   assert.deepEqual(out.setUp, [['riverton', 'needs-person']]);
-  assert.deepEqual(w.hq.reports, [{ id: row.id, state: 'problem', problem: 'this server already has its campaign' }], 'told once, not taken');
-  // HQ still hands it out ('claiming'): told again.
-  out = await w.runner.round();
-  assert.deepEqual(w.hq.reports.slice(1), [{ id: row.id, state: 'problem', problem: 'this server already has its campaign' }]);
-  assert.equal(w.ready[0].calls.length, 1, 'its server isn’t asked again');
-  // HQ has it (it no longer hands it out): nothing more.
-  w.hq.rows = [];
+  const told = { id: row.id, state: 'problem', problem: 'this server already has its campaign' };
+  assert.deepEqual(w.hq.reports, [told], 'told once, not taken');
+  let ss = await rowOf(w.db, row.id);
+  assert.deepEqual([ss.state, ss.problem_told_at], ['needs_person', null]);
+  assert.ok(Math.abs(seconds(ss) - 60) <= 3, `told again a minute on: ${seconds(ss)}`);
+  // Within the minute: not again, though HQ still hands it out.
   await w.runner.round();
-  assert.equal(w.hq.reports.length, 2);
+  assert.equal(w.hq.reports.length, 1);
+  // A minute on, with sign-ups turned off since and HQ handing nothing out: told again, and HQ still doesn't take it.
+  await set(w.db, { mode: 'off' });
+  w.hq.rows = [];
+  w.hq.reportStatus = [503];
+  await w.db.query('update selfserve set next_try_at = now()');
+  await w.runner.round();
+  assert.deepEqual(w.hq.reports, [told, told]);
+  ss = await rowOf(w.db, row.id);
+  assert.deepEqual([ss.state, ss.problem_told_at], ['needs_person', null]);
+  assert.ok(Math.abs(seconds(ss) - 60) <= 3);
+  // Another minute: HQ takes it. The row keeps when, and nothing more is told.
+  await w.db.query('update selfserve set next_try_at = now()');
+  await w.runner.round();
+  assert.deepEqual(w.hq.reports, [told, told, told]);
+  ss = await rowOf(w.db, row.id);
+  assert.deepEqual([ss.state, Boolean(ss.problem_told_at), ss.next_try_at, ss.problem], ['needs_person', true, null, 'this server already has its campaign']);
+  await w.runner.round();
+  await w.runner.round();
+  assert.equal(w.hq.reports.length, 3);
+  assert.equal(w.ready[0].calls.length, 1, 'its server isn’t asked again');
+  assert.equal((await w.db.query('select breaker_at from signup_settings')).rows[0].breaker_at, null, 'telling again counts as no new failure');
+  // HQ's own answer that it takes no problem for the sign-up now (409) is as much as it will say: not told again.
+  const w2 = await world();
+  await set(w2.db, OPEN);
+  const other = paid({ slug: 'lakeside', org_name: 'Lakeside Example' });
+  w2.hq.rows = [other];
+  w2.ready[0].answers.push([400, { error: 'campaign.city: 1 to 80 characters' }]);
+  w2.hq.reportStatus = [409];
+  await w2.runner.round();
+  ss = await rowOf(w2.db, other.id);
+  assert.deepEqual([ss.state, Boolean(ss.problem_told_at), ss.next_try_at], ['needs_person', true, null]);
+  await w2.runner.round();
+  assert.equal(w2.hq.reports.length, 1);
 });
 
 test('the address watch: once https://<name>.base.win answers from its own server, it is connected and HQ is told it is live', async () => {
@@ -480,6 +542,32 @@ test('HQ’s rows as they come: a name that can’t be a short name here goes ba
   assert.equal((await w.runner.round()).pushed, 'failed');
   assert.equal(runnerSaid().told.problem, 'http-404');
   assert.equal((await w.db.query('select count(*)::int as n from signup_actions where sent_at is null')).rows[0].n, 1);
+});
+
+// A sign-up's own address is <name>.base.win. base.win keeps some names
+// in its DNS for itself, and makes no record for one: a sign-up under one
+// could never be connected.
+test('a paid sign-up whose name its own address can never be made for is given no server: it goes back to HQ as a name that is taken, as a taken name does', async () => {
+  const w = await world({ servers: 2 });
+  await set(w.db, OPEN);
+  const NAMES = ['webmail', 'autodiscover', 'shop', 'ab', 'riverton--east'];
+  const rows = NAMES.map((slug) => paid({ slug }));
+  w.hq.rows = rows;
+  const out = await w.runner.round();
+  assert.equal(out.claimed, null, 'nothing claimed');
+  assert.deepEqual(w.hq.reports, rows.map((r) => ({ id: r.id, state: 'problem', problem: 'name taken' })));
+  assert.deepEqual((await lines(w.db)), rows.map((r) => ({ action: 'signup.refused', campaign: null, operator_id: null, payload: { slug: r.slug, signup_id: r.id, problem: 'name taken' } })));
+  assert.equal((await w.db.query('select count(*)::int as n from selfserve')).rows[0].n, 0);
+  assert.equal((await w.db.query('select count(*)::int as n from campaigns where name = any($1::text[])', [NAMES])).rows[0].n, 0, 'no campaign under any of them');
+  assert.equal((await w.db.query("select count(*)::int as n from campaigns where kind = 'pool' and archived_at is null")).rows[0].n, 2, 'both ready servers are still ready');
+  assert.deepEqual(w.ready.map((s) => s.calls.length), [0, 0], 'no server was asked to set anything up');
+  // One whose address can be made, in the same answer, is given its server as ever.
+  const fine = paid({ slug: 'riverton' });
+  w.hq.rows = [paid({ slug: 'store' }), fine];
+  w.hq.reports.length = 0;
+  assert.equal((await w.runner.round()).claimed, 'riverton');
+  assert.deepEqual(w.hq.reports.map((r) => [r.state, r.problem]).slice(0, 1), [['problem', 'name taken']]);
+  assert.equal((await rowOf(w.db, fine.id)).campaign, 'riverton');
 });
 
 // HQ's desk says whether it can seal the first sign-in link (seal) and
@@ -558,4 +646,381 @@ test('the last thing HQ took is kept apart from the last try: a try HQ didn’t 
   assert.equal(runnerSaid().took.mode, 'preview');
   forgetAll();
   assert.equal(runnerSaid().took, null);
+});
+
+// ── The number of places HQ is told, across a sale ──
+// HQ's gate, as its desk has it: it sells while the number it was last
+// told is more than the sign-ups it holds a place for. One handed out
+// holds a place until HQ is told it has its server. Walked over every call
+// HQ took, in order: once the last place is handed out, HQ never sells again.
+const neverSoldTwice = (calls, places) => {
+  let told = null;
+  let holding = 0;
+  let given = 0;
+  for (const call of calls) {
+    const state = /^state (\d+)$/.exec(call);
+    if (state) told = Number(state[1]);
+    if (call === 'paid' && !given && !holding) holding = 1;
+    if (call === 'report claimed') { holding = 0; given += 1; }
+    assert.ok(!(told > holding) || given < places, `after “${call}” HQ would sell a place that is gone (told ${told}, holding ${holding}, given ${given} of ${places}): ${calls.join(' → ')}`);
+  }
+};
+
+test('the last place: once it is given, HQ hears the lower number before it is told the sign-up has its server, so it never sells that place again', async () => {
+  const w = await world({ servers: 1 });
+  await set(w.db, OPEN);
+  const row = paid();
+  w.hq.rows = [row];
+  const out = await w.runner.round();
+  assert.deepEqual([out.claimed, out.capacity, out.pushed, out.setUp], ['riverton', 0, 'ok', [['riverton', 'reported']]]);
+  assert.deepEqual(w.hq.calls, ['state 1', 'paid', 'state 0', 'report claimed'], 'the lower number, then the report, in one round');
+  neverSoldTwice(w.hq.calls, 1);
+  const said = runnerSaid();
+  assert.deepEqual([said.told.capacity, said.took.capacity, said.ready.n], [0, 0, 0], 'the page’s sum is the number HQ has');
+  // The next round says the same number.
+  await w.runner.round();
+  assert.equal(w.hq.states.at(-1).capacity, 0);
+  neverSoldTwice(w.hq.calls, 1);
+  // With two places, the first sale leaves one, and HQ is told one.
+  const w2 = await world({ servers: 2 });
+  await set(w2.db, OPEN);
+  w2.hq.rows = [paid({ slug: 'lakeside', org_name: 'Lakeside Example' })];
+  await w2.runner.round();
+  assert.deepEqual(w2.hq.calls, ['state 2', 'paid', 'state 1', 'report claimed']);
+  // The limits count as the ready servers do: one a day, and it is taken.
+  const w3 = await world({ servers: 3 });
+  await set(w3.db, { mode: 'open', per_day: 1, total: 25 });
+  w3.hq.rows = [paid({ slug: 'hillcrest', org_name: 'Hillcrest Example' })];
+  await w3.runner.round();
+  assert.deepEqual(w3.hq.calls, ['state 1', 'paid', 'state 0', 'report claimed']);
+});
+
+test('the last place, and HQ doesn’t take the lower number: the sign-up’s set-up waits, and HQ is told it has its server only after it has taken a number worked out after the claim', async () => {
+  const w = await world({ servers: 1 });
+  await set(w.db, OPEN);
+  const row = paid();
+  w.hq.rows = [row];
+  w.hq.stateStatus = [200, 500, 503];
+  let out = await w.runner.round();
+  assert.deepEqual([out.claimed, out.capacity, out.pushed, out.setUp], ['riverton', 0, 'failed', [['riverton', 'waiting']]]);
+  assert.deepEqual(w.hq.calls, ['state 1', 'paid', 'state 0 (not taken)']);
+  assert.deepEqual(w.ready[0].calls, [], 'its server isn’t asked to set up yet');
+  assert.equal((await rowOf(w.db, row.id)).state, 'claimed');
+  assert.deepEqual([runnerSaid().told.capacity, runnerSaid().told.ok, runnerSaid().took.capacity], [0, false, 1]);
+  // The next round's number isn't taken either: still waiting, and no failure is counted.
+  out = await w.runner.round();
+  assert.deepEqual([out.pushed, out.setUp], ['failed', [['riverton', 'waiting']]]);
+  assert.deepEqual(w.ready[0].calls, []);
+  let ss = await rowOf(w.db, row.id);
+  assert.deepEqual([ss.state, ss.tries, ss.failed_at], ['claimed', 0, null]);
+  // HQ takes it: set up, and told.
+  out = await w.runner.round();
+  assert.deepEqual([out.pushed, out.setUp], ['ok', [['riverton', 'reported']]]);
+  assert.deepEqual(w.hq.calls, ['state 1', 'paid', 'state 0 (not taken)', 'state 0 (not taken)', 'paid', 'state 0', 'paid', 'report claimed']);
+  neverSoldTwice(w.hq.calls.filter((c) => !c.endsWith('(not taken)')), 1);
+  ss = await rowOf(w.db, row.id);
+  assert.equal(ss.state, 'reported');
+});
+
+// Many orderings at once: three places, five paid sign-ups, and for sixty
+// rounds HQ sometimes doesn't take what it is told, sometimes doesn't take
+// a report, a server's set-up sometimes fails, and this process sometimes
+// restarts. After every call HQ took, the number it has, less the sign-ups
+// given a server here that it still counts against that number, is never
+// more than the ready servers truly left. (HQ counts a sign-up against the
+// number from its payment until it is told the sign-up has its server, or
+// that its set-up stopped.) The same sums every run: the dice are seeded.
+test('the places, over many orderings of sale, claim, telling HQ and restart: HQ never has more to sell than the ready servers left', async () => {
+  for (const start of [1154, 1385]) {
+    let seed = start;
+    const dice = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const places = 3;
+    const w = await world({ servers: places });
+    await set(w.db, OPEN);
+    const all = ['riverton', 'lakeside', 'hillcrest', 'oakfield', 'elmwood'].map((slug) => paid({ slug, org_name: `${slug} Example` }));
+    let has = null; // the number HQ took last
+    let given = 0; // ready servers given out here
+    const counted = new Set(); // given a server here, and HQ still counts it against the number
+    let calls = 0;
+    let reports = 0;
+    for (let round = 0; round < 60; round += 1) {
+      // As HQ hands them out: every one it hasn't been told is set up or stopped, the first two at first.
+      w.hq.rows = all.filter((r) => !['claimed', 'live', 'problem'].includes(w.hq.known.get(r.id)?.state)).slice(0, round < 3 ? 2 : 5);
+      w.hq.stateStatus = [dice() < 0.3 ? 500 : 200, dice() < 0.4 ? 500 : 200];
+      w.hq.reportStatus = [0, 1, 2].map(() => (dice() < 0.3 ? 500 : 200));
+      for (const s of w.ready) if (dice() < 0.2) s.answers.push([500, { error: 'busy' }]);
+      if (dice() < 0.25) forgetAll();
+      await w.db.query("update selfserve set next_try_at = now() where next_try_at is not null and state in ('claimed', 'bootstrapped')");
+      const before = new Set((await w.db.query('select signup_id from selfserve')).rows.map((r) => r.signup_id));
+      await w.runner.round();
+      const fresh = (await w.db.query('select signup_id from selfserve')).rows.map((r) => r.signup_id).filter((id) => !before.has(id));
+      assert.ok(fresh.length <= 1, 'one claim a round at most');
+      const events = w.hq.calls.slice(calls);
+      calls = w.hq.calls.length;
+      let asked = false;
+      for (const event of events) {
+        // A claim comes right after HQ's answer about the paid sign-ups (the first such call of the round).
+        if (event === 'paid' && !asked) { asked = true; for (const id of fresh) { given += 1; counted.add(id); } }
+        const state = /^state (\d+)$/.exec(event);
+        if (state) has = Number(state[1]);
+        if (event.startsWith('report ')) {
+          const report = w.hq.reports[reports];
+          reports += 1;
+          if (!event.endsWith('(not taken)') && ['claimed', 'problem'].includes(report.state)) counted.delete(report.id);
+        }
+        if (has != null) {
+          assert.ok(has - counted.size <= places - given,
+            `seed ${start}, round ${round}, after “${event}”: HQ has ${has}, still counts ${counted.size} given a server here, and ${places - given} ready servers are left (${events.join(' → ')})`);
+        }
+      }
+    }
+    assert.equal(given, places, 'every place was given, so the orderings above were lived through');
+    assert.equal(has, 0);
+    assert.deepEqual(w.hq.bad, []);
+  }
+});
+
+// ── After a restart (forgetAll(): this process's memory is gone) ──
+// One sign-up given a server whose first set-up didn't go through: its row
+// is 'claimed', due again now (unless due is false: then in 30 seconds),
+// and HQ still has it as being set up.
+const partWay = async (w, more = {}, { due = true } = {}) => {
+  const row = paid(more);
+  const s = w.ready.find((x) => !x.used);
+  s.used = true;
+  s.answers.push([500, { error: 'busy' }]);
+  w.hq.rows = [row];
+  const out = await w.runner.round();
+  assert.deepEqual([out.claimed, out.setUp.at(-1)], [row.slug, [row.slug, 'retry']]);
+  w.hq.rows = [];
+  if (due) await w.db.query('update selfserve set next_try_at = now() where signup_id = $1', [row.id]);
+  return { row, s };
+};
+
+test('after a restart: a sign-up part-way through asks HQ for its details again and carries on from where it was; one that had stopped is tried again the same way', async () => {
+  const w = await world({ servers: 2 });
+  await set(w.db, OPEN);
+  const { row, s } = await partWay(w);
+  assert.equal(hasDetails(row.id), true);
+  forgetAll();
+  assert.deepEqual([hasDetails(row.id), detailsFrom(row.id)], [false, 'unknown'], 'gone with the process; HQ hasn’t answered yet');
+  let out = await w.runner.round();
+  assert.deepEqual(w.hq.paid.at(-1), { limit: 5, want: [row.id] }, 'HQ is asked about it, with the paid sign-ups');
+  assert.deepEqual(out.setUp, [['riverton', 'reported']], 'and its set-up goes on in the same round');
+  assert.equal(s.calls.length, 2);
+  assert.deepEqual(s.calls[1].admin, APPLICANT, 'with the details HQ sent again');
+  assert.equal((await rowOf(w.db, row.id)).state, 'reported');
+  assert.equal(detailsFrom(row.id), 'here');
+  // The details HQ sent again are in memory only, as the first time: no row, no log line and nothing the page is shown has them.
+  const kept = (await allRows(w.db)) + JSON.stringify(runnerSaid());
+  for (const never of [APPLICANT.name, APPLICANT.email, APPLICANT.phone]) assert.ok(!kept.includes(never), 'nothing of the person is kept');
+  // Nothing more to ask about.
+  await w.runner.round();
+  assert.deepEqual(w.hq.paid.at(-1), { limit: 5 });
+  // One whose set-up stopped (HQ was told of the problem), then a restart, then Try again.
+  const other = paid({ slug: 'lakeside', org_name: 'Lakeside Example' });
+  w.ready[1].answers.push([409, { error: 'this server already has its campaign' }]);
+  w.hq.rows = [other];
+  out = await w.runner.round();
+  assert.deepEqual(out.setUp, [['lakeside', 'needs-person']]);
+  assert.equal(w.hq.known.get(other.id).state, 'problem');
+  w.hq.rows = [];
+  forgetAll();
+  await w.runner.round();
+  assert.equal(detailsFrom(other.id), 'asking', 'HQ answers about sign-ups given before: its details can come back');
+  await w.db.query("update selfserve set state = 'claimed', tries = 0, next_try_at = null, problem = null where signup_id = $1", [other.id]);
+  out = await w.runner.round();
+  assert.deepEqual(w.hq.paid.at(-1), { limit: 5, want: [other.id] });
+  assert.deepEqual(out.setUp, [['lakeside', 'reported']]);
+  assert.equal(w.ready[1].calls.length, 2);
+  assert.deepEqual(w.hq.bad, []);
+  // While sign-ups are off, it is asked about all the same.
+  const w2 = await world({ servers: 1 });
+  await set(w2.db, OPEN);
+  const third = await partWay(w2, { slug: 'hillcrest', org_name: 'Hillcrest Example' });
+  forgetAll();
+  await set(w2.db, { mode: 'off' });
+  out = await w2.runner.round();
+  assert.deepEqual(w2.hq.paid.at(-1), { limit: 0, want: [third.row.id] });
+  assert.deepEqual(out.setUp, [['hillcrest', 'reported']]);
+});
+
+test('a set-up that is done, and a link HQ already holds: done here with no second set-up call, restart or not; one HQ still waits on is set up again', async () => {
+  const w = await world({ servers: 2 });
+  await set(w.db, OPEN);
+  const row = paid();
+  w.hq.rows = [row];
+  // HQ took the link, and its answer never got here.
+  w.hq.reportStatus = [500];
+  let out = await w.runner.round();
+  assert.deepEqual(out.setUp, [['riverton', 'retry']]);
+  assert.equal((await rowOf(w.db, row.id)).state, 'bootstrapped');
+  w.hq.known.get(row.id).state = 'claimed';
+  w.hq.rows = [];
+  // Not due for its next try yet: HQ is asked all the same, and says it has the link.
+  out = await w.runner.round();
+  assert.deepEqual(w.hq.paid.at(-1), { limit: 5, want: [row.id] });
+  assert.deepEqual(out.setUp, []);
+  let ss = await rowOf(w.db, row.id);
+  assert.deepEqual([ss.state, Boolean(ss.reported_at), ss.tries, ss.next_try_at, ss.problem], ['reported', true, 0, null, null]);
+  assert.equal(w.ready[0].calls.length, 1, 'no second set-up: the link HQ emailed still works');
+  assert.equal(w.hq.reports.length, 1, 'and nothing is reported again');
+  assert.deepEqual((await lines(w.db)).at(-1), { action: 'signup.sent', campaign: 'riverton', operator_id: null, payload: { slug: 'riverton', signup_id: row.id, held: true } });
+  assert.deepEqual(out.watched, [['riverton', 'not-yet']], 'it is watched from now on, as any sign-up whose link went out');
+  // The same after a restart, for one HQ says is live already.
+  const other = paid({ slug: 'lakeside', org_name: 'Lakeside Example' });
+  w.hq.rows = [other];
+  w.hq.reportStatus = [500];
+  await w.runner.round();
+  w.hq.known.get(other.id).state = 'live';
+  w.hq.rows = [];
+  forgetAll();
+  await w.db.query('update selfserve set next_try_at = now() where signup_id = $1', [other.id]);
+  out = await w.runner.round();
+  assert.equal((await rowOf(w.db, other.id)).state, 'reported');
+  assert.equal(w.ready[1].calls.length, 1);
+  // HQ still waits on it (it never took the link): the set-up again, once HQ has said so this round.
+  const w2 = await world({ servers: 1 });
+  await set(w2.db, OPEN);
+  const third = paid({ slug: 'hillcrest', org_name: 'Hillcrest Example' });
+  w2.hq.rows = [third];
+  w2.hq.reportStatus = [500];
+  await w2.runner.round();
+  w2.hq.rows = [];
+  forgetAll();
+  await w2.db.query('update selfserve set next_try_at = now()');
+  out = await w2.runner.round();
+  assert.deepEqual(out.setUp, [['hillcrest', 'reported']]);
+  assert.equal(w2.ready[0].calls.length, 2);
+  assert.deepEqual(w2.hq.reports.map((r) => r.link.token), w2.ready[0].links);
+  // HQ doesn't answer the question at all this round: the set-up isn't run a second time on a guess.
+  const w3 = await world({ servers: 1 });
+  await set(w3.db, OPEN);
+  w3.hq.rows = [paid({ slug: 'oakfield', org_name: 'Oakfield Example' })];
+  w3.hq.reportStatus = [500];
+  await w3.runner.round();
+  await w3.db.query('update selfserve set next_try_at = now()');
+  const quiet = await listen((got) => (got.path === '/start/api/ops/state' ? [200, { ok: true }] : [503, { error: 'not now' }]));
+  await w3.db.query("update environments set server_url = $1 where campaign = 'hq'", [quiet.origin]);
+  out = await w3.runner.round();
+  assert.deepEqual(out.setUp, [['oakfield', 'waiting']]);
+  assert.equal(w3.ready[0].calls.length, 1);
+  // HQ says it still waits on it, but the details it sends are another sign-up's: that is no word to go on, and the set-up isn't run again.
+  const w4 = await world({ servers: 1 });
+  await set(w4.db, OPEN);
+  const fifth = paid({ slug: 'elmwood', org_name: 'Elmwood Example' });
+  w4.hq.rows = [fifth];
+  w4.hq.reportStatus = [500];
+  await w4.runner.round();
+  w4.hq.rows = [];
+  await w4.db.query('update selfserve set next_try_at = now()');
+  const other4 = paid({ slug: 'someone-else', org_name: 'Someone Else' });
+  w4.hq.known.get(fifth.id).details = other4;
+  out = await w4.runner.round();
+  assert.deepEqual(w4.hq.paid.at(-1), { limit: 5, want: [fifth.id] });
+  assert.deepEqual(out.setUp, [['elmwood', 'waiting']]);
+  assert.equal(w4.ready[0].calls.length, 1, 'no second set-up');
+  assert.equal(hasDetails(other4.id), false, 'and the other sign-up’s details aren’t kept');
+  assert.equal((await rowOf(w4.db, fifth.id)).state, 'bootstrapped');
+});
+
+test('sign-ups waiting for their details take no set-up from newer ones and pause nothing; an older HQ is asked as it always was, and the page is told their details can’t come back', async () => {
+  const w = await world({ servers: 5 });
+  await set(w.db, OPEN);
+  const parked = [];
+  for (const slug of ['riverton', 'lakeside', 'hillcrest', 'oakfield']) parked.push((await partWay(w, { slug, org_name: `${slug} Example` }, { due: false })).row);
+  await w.db.query('update selfserve set next_try_at = now()');
+  // A restart, and HQ is an older one: it answers 400 to a question it doesn't know.
+  forgetAll();
+  w.hq.old = true;
+  const fresh = paid({ slug: 'newcomer', org_name: 'Newcomer Example' });
+  w.hq.rows = [fresh];
+  const n = w.hq.paid.length;
+  let out = await w.runner.round();
+  assert.deepEqual(w.hq.paid.slice(n), [{ limit: 5, want: parked.map((r) => r.id) }, { limit: 5 }], 'asked again without the question');
+  assert.equal(out.claimed, 'newcomer');
+  assert.deepEqual(out.setUp, [['riverton', 'waiting'], ['lakeside', 'waiting'], ['hillcrest', 'waiting'], ['oakfield', 'waiting'], ['newcomer', 'reported']],
+    'four wait; the newer one is set up in the same round');
+  assert.equal((await rowOf(w.db, fresh.id)).state, 'reported');
+  for (const r of parked) assert.equal(detailsFrom(r.id), 'older');
+  // Waiting is no failure: no try counted, nothing told to HQ, sales not paused.
+  for (const r of parked) {
+    const ss = await rowOf(w.db, r.id);
+    assert.deepEqual([ss.state, ss.tries, ss.failed_at], ['claimed', 1, null]);
+  }
+  assert.equal((await w.db.query('select breaker_at from signup_settings')).rows[0].breaker_at, null);
+  assert.ok(!w.hq.reports.some((r) => r.state === 'problem'));
+  // From then on the older HQ is asked only what it knows.
+  w.hq.rows = [];
+  await w.runner.round();
+  assert.deepEqual(w.hq.paid.at(-1), { limit: 5 });
+  // Off, with the four still waiting and nothing this HQ can be asked about them: once a minute as ever, not every round.
+  await set(w.db, { mode: 'off' });
+  const calls = w.hq.paid.length;
+  for (let i = 0; i < 3; i += 1) await w.runner.round();
+  assert.equal(w.hq.paid.length, calls, 'asked a moment ago: not again within the minute');
+  await set(w.db, OPEN);
+  // HQ is updated: its answer says so, the next call asks, and all four carry on (three set-ups a round).
+  w.hq.old = false;
+  await w.runner.round();
+  assert.deepEqual(w.hq.paid.at(-1), { limit: 5 });
+  assert.equal(detailsFrom(parked[0].id), 'asking');
+  out = await w.runner.round();
+  assert.deepEqual(w.hq.paid.at(-1), { limit: 5, want: parked.map((r) => r.id) });
+  assert.deepEqual(out.setUp, [['riverton', 'reported'], ['lakeside', 'reported'], ['hillcrest', 'reported']]);
+  out = await w.runner.round();
+  assert.deepEqual(out.setUp, [['oakfield', 'reported']]);
+  assert.deepEqual(w.hq.bad, []);
+});
+
+test('asking HQ about sign-ups given before: six a round, the ones asked longest ago first; what HQ says of one it sends no details for is kept as its word', async () => {
+  const w = await world({ servers: 0 });
+  await set(w.db, OPEN);
+  const ids = [];
+  for (let i = 0; i < 8; i += 1) {
+    const id = randomBytes(16).toString('base64url');
+    const name = `waiting-${'abcdefgh'[i]}`;
+    await w.db.transaction((tx) => createCampaign(tx, { name, display: name, kind: 'client', serverUrl: `https://${name}.onrender.com` }));
+    await w.db.query("insert into selfserve (signup_id, campaign, pool, state, claimed_at) values ($1, $2, 'pool-zzzzzz', 'claimed', now() - make_interval(mins => $3))", [id, name, 60 - i]);
+    ids.push(id);
+  }
+  w.hq.known.set(ids[0], { state: 'refused', details: paid({ id: ids[0] }) });
+  w.hq.known.set(ids[1], { state: 'review', details: paid({ id: ids[1] }) });
+  // Details that aren't this sign-up's are no details.
+  const stray = paid();
+  w.hq.known.set(ids[2], { state: 'claiming', details: stray });
+  // A state that isn't one of HQ's own names is never kept as it came.
+  w.hq.known.set(ids[4], { state: '<b>sold</b>', details: paid({ id: ids[4] }) });
+  await w.runner.round();
+  assert.deepEqual(w.hq.paid.at(-1), { limit: 5, want: ids.slice(0, 6) }, 'six, the longest waiting first');
+  await w.runner.round();
+  assert.deepEqual(w.hq.paid.at(-1), { limit: 5, want: [...ids.slice(6), ...ids.slice(0, 4)] }, 'then the two not asked about yet, and round again');
+  assert.deepEqual([detailsFrom(ids[0]), detailsFrom(ids[1]), detailsFrom(ids[2]), detailsFrom(ids[3]), detailsFrom(ids[4])],
+    ['hq-refused', 'hq-review', 'hq-other', 'hq-unknown', 'hq-other']);
+  assert.deepEqual([hasDetails(ids[2]), hasDetails(stray.id)], [false, false], 'nothing is kept of details sent under another sign-up’s id, under either id');
+  // Asking changed nothing at HQ, and nothing here: every one still waits, as a row.
+  assert.deepEqual([...w.hq.known.values()].map((k) => k.state), ['refused', 'review', 'claiming', '<b>sold</b>']);
+  assert.equal((await w.db.query("select count(*)::int as n from selfserve where state = 'claimed' and tries = 0 and failed_at is null")).rows[0].n, 8);
+  assert.deepEqual(w.hq.reports, []);
+  assert.deepEqual(w.hq.bad, []);
+});
+
+test('HQ’s desk: how many addresses the call reached it with and how many proxies it trusts are kept as counts; anything else, or an older HQ, is not known', async () => {
+  const w = await world({ servers: 0 });
+  await w.runner.round();
+  assert.deepEqual([runnerSaid().desk.hops, runnerSaid().desk.proxies], [1, 1]);
+  for (const [hops, proxies, want] of [
+    [2, 1, [2, 1]], [0, 1, [0, 1]], [10, 3, [10, 3]],
+    [11, 1, [null, 1]], [-1, 0, [null, null]], ['2', '1', [null, null]], [1.5, null, [null, null]], [undefined, undefined, [null, null]],
+  ]) {
+    forgetAll();
+    Object.assign(w.hq, { hops, proxies });
+    assert.equal((await w.runner.round()).pushed, 'ok');
+    assert.deepEqual([runnerSaid().desk.hops, runnerSaid().desk.proxies], want, JSON.stringify([hops, proxies]));
+  }
+  forgetAll();
+  Object.assign(w.hq, { old: true, hops: 2, proxies: 1 });
+  await w.runner.round();
+  assert.deepEqual([runnerSaid().desk.hops, runnerSaid().desk.proxies, runnerSaid().desk.stripe], [null, null, 'test'], 'an older HQ says neither');
+  assert.ok(!w.hq.seen.some((x) => /forwarded|\d+\.\d+\.\d+\.\d+/.test(x.body)), 'and no address is ever sent');
 });

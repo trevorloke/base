@@ -26,11 +26,14 @@
 // for one goes through Make it in Render's own ask and do.
 //
 // base.win's DNS (dns-api.mjs, handed in as ctx.dns): with a Cloudflare
-// token and zone set, Add its address first makes the campaign's own
-// CNAME record (<name>.base.win to its own Render host, DNS only), then
-// asks Render as before. It is the same change: the same ask, code, log
-// and limits. A name that already points somewhere else stops it, and
-// Render is asked nothing. Check Render’s answers also reads the zone.
+// token and zone set, Add its address also makes the campaign's own CNAME
+// record (<name>.base.win to its own Render host, DNS only). Render
+// first: the address is added to this campaign's own service (or seen
+// there already), and the record is made only once Render's fresh list
+// for that service shows the address. If Render refuses the address, no
+// record is made. It is the same change: the same ask, code, log and
+// limits. A name that already points somewhere else gets no record, and
+// none is ever changed. Check Render’s answers also reads the zone.
 import { randomBytes } from 'node:crypto';
 import { cfg } from './config.mjs';
 import { freshAppCode } from './auth-routes.mjs';
@@ -187,25 +190,38 @@ const run = async (what, client, t, host, setting = null, dns = null) => {
     return dep.ok ? { state: 'done' } : { state: 'done', note: 'no-deploy', status: dep.status ?? null, problem: dep.problem, step: 'deploy' };
   }
   if (what === 'domain') {
-    // The DNS record first, at this service's own Render host as Render
-    // reports it: if it can't be made, Render is asked nothing.
+    // Render first: the address on this service (added now, or there
+    // already). none: no record was asked for.
+    const before = await client.domains(t.service, { fresh: true });
+    if (!before.ok) return { state: 'failed', status: before.status ?? null, problem: before.problem, step: 'look', dns: dns ? 'none' : 'off' };
+    const listed = before.list.some((d) => d.name === host);
+    let now = before;
+    if (!listed) {
+      const added = await client.addDomain(t);
+      // Render said no (or didn't say): no record is made.
+      if (!added.ok) return { ...ended(added, 'add'), dns: dns ? 'none' : 'off' };
+      now = await client.domains(t.service, { fresh: true });
+      if (!now.ok) return { ...unread(now, 'read-back'), dns: dns ? 'none' : 'off' };
+    }
+    // The record only once Render's fresh list for this service shows the address.
+    if (!now.list.some((d) => d.name === host)) return { state: 'failed', status: null, problem: 'not-read-back', step: 'read-back', dns: dns ? 'none' : 'off' };
     let record = 'off';
     if (dns) {
+      // The DNS record, at this service's own Render host as Render reports it.
       let r;
-      // Anything thrown here is before Render is asked: said as no answer from Cloudflare.
+      // Anything thrown here is said as no answer from Cloudflare.
       try { r = await dns.client.ensureCname(dns.label, hostOf(t.url)); } catch { r = { ok: false, problem: 'unknown', unsure: true }; }
       if (!r.ok) {
         // A lookup that failed is 'unknown'; why it failed says more, when it is one of these.
         const why = r.problem === 'unknown' && ['refused', 'unreachable', 'bad-answer'].includes(r.cause) ? r.cause : r.problem;
-        return { state: r.unsure ? 'unknown' : 'failed', status: null, problem: `dns-${why}`, step: 'dns', dns: 'failed' };
+        return { state: r.unsure ? 'unknown' : 'failed', status: null, problem: `dns-${why}`, step: 'dns', dns: 'not-made' };
       }
       record = r.made ? 'made' : 'there';
     }
-    const before = await client.domains(t.service, { fresh: true });
-    if (!before.ok) return { state: 'failed', status: before.status ?? null, problem: before.problem, step: 'look', dns: record };
-    const listed = before.list.some((d) => d.name === host);
-    const r = listed ? await client.checkDomain(t) : await client.addDomain(t);
-    if (!r.ok) return { ...ended(r, listed ? 'check' : 'add'), dns: record };
+    if (!listed) return { state: 'done', dns: record };
+    // It was there already: Render is asked to check it again, now that its record is in place.
+    const r = await client.checkDomain(t);
+    if (!r.ok) return { ...ended(r, 'check'), dns: record };
     const back = await client.domains(t.service, { fresh: true });
     if (!back.ok) return { ...unread(back, 'read-back'), dns: record };
     return back.list.some((d) => d.name === host) ? { state: 'done', dns: record } : { state: 'failed', status: null, problem: 'not-read-back', step: 'read-back', dns: record };
@@ -577,7 +593,7 @@ export const renderRoutes = (app, ctx) => {
       await used('failed', 'denied');
       return refuse(got.ok ? REFUSALS.changed : wordsOf(got));
     }
-    const payload = { env, what, job: short, service: got.ok && what !== 'link' ? got.target.service : row.target, label: row.detail.label, ...(row.detail.setting ? { setting: row.detail.setting } : {}), ...(what === 'domain' ? { host, dns: dns ? 'ask' : 'off' } : {}),
+    const payload = { env, what, job: short, service: got.ok && what !== 'link' ? got.target.service : row.target, label: row.detail.label, ...(row.detail.setting ? { setting: row.detail.setting } : {}), ...(what === 'domain' ? { host, dns: dns ? 'after' : 'off' } : {}),
       ...(what === 'close-db' && row.detail.database ? { database: row.detail.database } : {}) };
 
     if (what === 'link') {

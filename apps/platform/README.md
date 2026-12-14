@@ -184,23 +184,29 @@ nothing Render answered.
 
 `base.win`’s DNS is in Cloudflare. With `CLOUDFLARE_DNS_TOKEN` and
 `CLOUDFLARE_ZONE_ID` both set on `base-platform`, **Add its address** on a
-campaign’s Render page makes that campaign’s DNS record before it asks
-Render to add the address: a CNAME named `<name>` (so `<name>.base.win`)
-pointing at that campaign’s own Render host, as Render reports it, set to
-**DNS only**. It is the same change as before: the same page, the same code
-typed for it, and the same two lines on **Log**, which say whether the
-record was made, was there already, or was off. Without both settings,
-nothing is asked of Cloudflare and the record is added by hand, as before.
+campaign’s Render page also makes that campaign’s DNS record: a CNAME
+named `<name>` (so `<name>.base.win`) pointing at that campaign’s own
+Render host, as Render reports it, set to **DNS only**. Render comes
+first: the address is added to that campaign’s own service (or is seen
+there already), and the record is made only once Render’s own list for
+that service shows the address. If Render refuses the address, no record
+is made, and the page says so. It is the same change as before: the same
+page, the same code typed for it, and the same two lines on **Log**, which
+say whether the record was made, was there already, wasn’t made, or was
+off. Without both settings, nothing is asked of Cloudflare and the record
+is added by hand, as before.
 
 The same two settings are needed for **Add addresses by themselves**, on
 the **Sign-ups** page. It ships off, and a start of the control centre
 never turns it on: an operator turns it on there, with a code typed for
 it, and can turn it off the same way. While it is on, each new sign-up
-has its address added with no press, once its first link has been sent:
-the same one DNS record, then the address in Render, then Render is asked
-to check it until it is confirmed. Every step is on **Log**. It works on
-at most 6 sign-ups a round, begins at most 6 sign-ups’ addresses an hour,
-and gives a sign-up 10 failed tries and 24 hours. After that the
+has its address added with no press, once its first link has been sent,
+in the same order: the address in Render, then the one DNS record once
+Render lists the address, then Render is asked to check it until it is
+confirmed. If Render refuses the address, no record is made and the
+sign-up’s card says its address needs you. Every step is on **Log**. It
+works on at most 6 sign-ups a round, begins at most 6 sign-ups’ addresses
+an hour, and gives a sign-up 10 failed tries and 24 hours. After that the
 sign-up’s card says its address needs you. Sales are not paused for
 that, and the customer keeps working at the temporary address. **Try the
 address again** can be pressed once for a sign-up; after that, press
@@ -210,14 +216,22 @@ new customer’s own address**.
 
 What it never does, by design, pressed or by itself: it never changes or
 removes a record. It makes a record only for a campaign’s own name, only
-where no record is, and only pointing at that campaign’s own Render host.
-If the name already has any other record, nothing is changed and Render is
-asked nothing. It never makes a record for a name base.win keeps for itself
+where no record is, only pointing at that campaign’s own Render host, and
+only for an address Render lists on that campaign’s own service. If the
+name already has any other record, no record is made or changed. It never
+makes a record for a name base.win keeps for itself
 (`www`, `mail`, `hq`, `ops`, `demo`, `staging`, `start` and the like),
 for a name under 3 or over 40 characters, or for one starting with `xn--`
 or `pool-`; those are added by hand. **Check Render’s answers** also reads
 the zone (it only reads): how many records there are, whether every record
 that points at Render is DNS only, and whether there is a wildcard.
+
+**When a campaign leaves.** Archive puts the campaign away here and
+changes nothing else. Before you delete its server in Render: remove its
+address there (the service’s **Settings → Custom Domains**), and delete
+its DNS record in Cloudflare (the CNAME named `<name>`). Then delete the
+server. The control centre never removes a record, so one stays until you
+delete it; the campaign’s page says so beside **Archive**.
 
 - **The token.** Cloudflare → **My Profile → API Tokens → Create Token →
   Edit zone DNS** (the template), with **Zone Resources** set to the

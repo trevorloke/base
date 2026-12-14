@@ -1,9 +1,11 @@
 // Add its address with base.win's DNS in Cloudflare, over the stand-ins for
-// Render and Cloudflare: off, nothing is asked of Cloudflare; on, one CNAME
-// first and then Render's add, in that order; a name that points somewhere
-// else stops it before Render is asked; our own record already there makes
-// no second one. The log says which, and holds no token. Check Render’s
-// answers reads the zone too.
+// Render and Cloudflare: off, nothing is asked of Cloudflare; on, Render's
+// add first and, only once Render's own list for that service shows the
+// address, one CNAME, in that order; an add Render refuses leaves
+// Cloudflare unasked and no record made; a name that points somewhere else
+// gets no record, and the one there is left as it was; our own record
+// already there makes no second one. The log says which, and holds no
+// token. Check Render’s answers reads the zone too.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { rig, ADDR } from './render-rig.mjs';
@@ -73,18 +75,20 @@ test('off: Add its address asks Cloudflare nothing, and says to add the record a
   noDnsEnv();
 });
 
-test('on: one CNAME first, then Render’s add; taken stops it before Render; our record already there makes no second one', async () => {
+test('on: Render’s add first, then one CNAME once Render lists the address; an add Render refuses leaves Cloudflare unasked; a taken name gets no record; our record already there makes no second one', async () => {
   const r = await twoClients();
   cf.world.reset();
   dnsEnv(cf.base);
   const order = watch(r);
+  const B_ID = B_SVC.split('/')[2];
 
-  // The page says the record is made too.
+  // The page says the record is made too, and in which order.
   let asked = await r.ask('riverton', 'domain');
   let words = asked.body.replace(/\s+/g, ' ');
   assert.ok(words.includes('base.win’s DNS is in Cloudflare, so Add its address makes the DNS record too.'));
-  assert.ok(words.includes('First a CNAME named riverton pointing at base-win-riverton.onrender.com, DNS only, unless it is there already.'));
-  assert.ok(words.includes('Then riverton.base.win is added to base-win-riverton.'));
+  assert.ok(words.includes('First riverton.base.win is added to base-win-riverton in Render. If Render refuses it, no DNS record is made.'));
+  assert.ok(words.includes('Then a CNAME named riverton pointing at base-win-riverton.onrender.com, DNS only, unless it is there already. A record is never changed or removed: if the name points somewhere else, none is made.'));
+  assert.ok(words.indexOf('First riverton.base.win is added') < words.indexOf('Then a CNAME named riverton'));
   assert.doesNotMatch(words, /where base\.win’s domain is registered/);
   assert.deepEqual(cf.world.received, [], 'asking makes no call to Cloudflare');
   // A wrong code: nothing is asked of either.
@@ -98,42 +102,103 @@ test('on: one CNAME first, then Render’s add; taken stops it before Render; ou
   res = await r.b.post('/c/riverton/render/domain', { job: asked.job, code: await r.code() });
   assert.equal(res.status, 303);
   assert.deepEqual(cf.world.posts().map((x) => x.body), [{ type: 'CNAME', name: 'riverton.base.win', content: 'base-win-riverton.onrender.com', proxied: false, ttl: 1, comment: 'base.win control centre' }]);
+  const cfFirst = order.findIndex((x) => x.startsWith('cloudflare '));
   const cfPost = order.indexOf(`cloudflare POST ${ZONE_PATH}`);
   const renderAdd = order.indexOf(`render POST ${A_SVC}/custom-domains`);
-  assert.ok(cfPost >= 0 && renderAdd > cfPost, `the record first, then Render: ${order.join(' | ')}`);
+  assert.ok(renderAdd >= 0 && cfPost > renderAdd, `Render first, then the record: ${order.join(' | ')}`);
+  // Render's own list for this service is read again after the add, and Cloudflare hears nothing of the name until it has been.
+  const listRead = order.findIndex((x, i) => i > renderAdd && x.startsWith(`render GET ${A_SVC}/custom-domains`));
+  assert.ok(listRead > renderAdd && listRead < cfFirst, `Render’s list is read after the add and before anything is asked of Cloudflare: ${order.join(' | ')}`);
   assert.deepEqual(order.filter((x) => x.startsWith('cloudflare')), [
     `cloudflare GET ${ZONE_PATH}?name=riverton.base.win&per_page=20`, `cloudflare POST ${ZONE_PATH}`, `cloudflare GET ${ZONE_PATH}?name=riverton.base.win&per_page=20`,
   ]);
+  assert.deepEqual(r.writes().map((c) => [c.method, c.path, c.body]), [['POST', `${A_SVC}/custom-domains`, { name: 'riverton.base.win' }]]);
   let start = await lastPayload(r, 'render.start');
-  assert.equal(start.dns, 'ask');
-  assert.equal(wordsFor('render.start', start), 'Asked Render to add riverton.base.win, after its DNS record in Cloudflare');
+  assert.equal(start.dns, 'after');
+  assert.equal(wordsFor('render.start', start), 'Asked Render to add riverton.base.win, then make its DNS record in Cloudflare');
+  // (A line from a release that made the record first keeps its own words.)
+  assert.equal(wordsFor('render.start', { ...start, dns: 'ask' }), 'Asked Render to add riverton.base.win, after its DNS record in Cloudflare');
   let result = await lastPayload(r, 'render.result');
   assert.deepEqual([result.ok, result.dns], [true, 'made']);
   assert.equal(wordsFor('render.result', result), 'Render did it (DNS record made in Cloudflare)');
   assert.match((await r.page('/c/riverton/render')).body, /Render did it, and the DNS record is in Cloudflare\. The address works once Render has checked it\./);
 
-  // Taken: lakeside.base.win points somewhere else. Render is asked nothing.
+  // Render refuses the add (the name is on some other service there): Cloudflare is asked nothing, and no record is made.
+  r.world.domains['srv-somewhere-else-000000'] = [{ name: 'lakeside.base.win', verificationStatus: 'unverified' }];
+  asked = await r.ask('lakeside', 'domain');
+  r.mark();
+  let seen = cf.world.received.length;
+  res = await r.b.post('/c/lakeside/render/domain', { job: asked.job, code: await r.code() });
+  assert.equal(res.status, 303);
+  assert.deepEqual(r.writes().map((c) => [c.method, c.path]), [['POST', `${B_SVC}/custom-domains`]]);
+  assert.deepEqual(cf.world.received.slice(seen).map((x) => `${x.method} ${x.path}`), [], 'Cloudflare was asked nothing: no POST, and no look at the name');
+  assert.deepEqual(cf.world.at('lakeside.base.win'), [], 'no record');
+  assert.deepEqual(r.world.domains[B_ID], [], 'not on its own service');
+  result = await lastPayload(r, 'render.result');
+  assert.deepEqual([result.ok, result.dns, result.step, result.status], [false, 'none', 'add', 409]);
+  assert.equal(wordsFor('render.result', result), 'Render didn’t do it (answer 409). No DNS record was made');
+  let page = await r.page('/c/lakeside/render');
+  assert.match(page.body, /Render didn’t do it \(answer 409\)\. No DNS record was made\./);
+  let job = (await r.jobs('lakeside')).at(-1);
+  assert.deepEqual([job.state, job.problem], ['failed', '409']);
+  r.again();
+  // No answer from Render to the add: no record on a guess either.
+  delete r.world.domains['srv-somewhere-else-000000'];
+  r.world.refuse(503, { on: /POST .*\/custom-domains$/ });
+  asked = await r.ask('lakeside', 'domain');
+  r.mark();
+  seen = cf.world.received.length;
+  res = await r.b.post('/c/lakeside/render/domain', { job: asked.job, code: await r.code() });
+  assert.equal(res.status, 303);
+  assert.equal(cf.world.received.length, seen, 'Cloudflare was asked nothing');
+  result = await lastPayload(r, 'render.result');
+  assert.deepEqual([result.ok, result.dns, result.step, result.unsure], [false, 'none', 'add', true]);
+  assert.equal(wordsFor('render.result', result), 'No answer from Render. No DNS record was made');
+  r.world.up();
+  // Render says it added it, but its list for the service doesn't show it: no record.
+  const send = r.world.send;
+  r.world.send = async (method, path, ...rest) => {
+    const out = await send(method, path, ...rest);
+    if (method === 'POST' && path === `${B_SVC}/custom-domains`) r.world.domains[B_ID].length = 0;
+    return out;
+  };
+  asked = await r.ask('lakeside', 'domain');
+  r.mark();
+  seen = cf.world.received.length;
+  res = await r.b.post('/c/lakeside/render/domain', { job: asked.job, code: await r.code() });
+  r.world.send = send;
+  assert.equal(res.status, 303);
+  assert.equal(cf.world.received.length, seen, 'Cloudflare was asked nothing');
+  result = await lastPayload(r, 'render.result');
+  assert.deepEqual([result.ok, result.dns, result.step, result.problem], [false, 'none', 'read-back', 'not-read-back']);
+  assert.equal(cf.world.posts().length, 1, 'still the one record, riverton’s');
+
+  r.again();
+  // Taken: lakeside.base.win points somewhere else. Render has the address by then; no record is made, and the one there is left as it was.
   cf.world.add('A', 'lakeside.base.win', '192.0.2.77');
   asked = await r.ask('lakeside', 'domain');
   r.mark();
   const posts = cf.world.posts().length;
   res = await r.b.post('/c/lakeside/render/domain', { job: asked.job, code: await r.code() });
   assert.equal(res.status, 303);
-  assert.deepEqual(r.writes(), [], 'nothing asked of Render');
-  assert.ok(!r.calls().some((c) => c.includes('custom-domains')), 'not even a look at its addresses');
+  assert.deepEqual(r.writes().map((c) => [c.method, c.path]), [['POST', `${B_SVC}/custom-domains`]]);
   assert.equal(cf.world.posts().length, posts, 'no record made');
   assert.deepEqual(cf.world.at('lakeside.base.win').map((x) => [x.type, x.content]), [['A', '192.0.2.77']], 'the record there is left as it was');
-  let page = await r.page('/c/lakeside/render');
-  assert.match(page.body, /lakeside\.base\.win already has a DNS record that points somewhere else\. Nothing was changed\./);
+  page = await r.page('/c/lakeside/render');
+  assert.match(page.body, /lakeside\.base\.win already has a DNS record that points somewhere else\. Render has the address; no DNS record was made\. Press Check the address again to try the record again\./);
   result = await lastPayload(r, 'render.result');
-  assert.deepEqual([result.ok, result.dns, result.step, result.problem], [false, 'failed', 'dns', 'dns-taken']);
-  assert.equal(wordsFor('render.result', result), 'Didn’t make the DNS record: the name already has a DNS record that points somewhere else. Render was asked nothing');
-  const job = (await r.jobs('lakeside')).at(-1);
+  assert.deepEqual([result.ok, result.dns, result.step, result.problem], [false, 'not-made', 'dns', 'dns-taken']);
+  assert.equal(wordsFor('render.result', result), 'Render has the address. Its DNS record wasn’t made: the name already has a DNS record that points somewhere else');
+  // (A line from a release that made the record first keeps its own words.)
+  assert.equal(wordsFor('render.result', { ...result, dns: 'failed' }), 'Didn’t make the DNS record: the name already has a DNS record that points somewhere else. Render was asked nothing');
+  job = (await r.jobs('lakeside')).at(-1);
   assert.deepEqual([job.state, job.problem], ['failed', 'dns-taken']);
 
-  // Our record already there: no second one, and Render's add goes ahead.
+  r.again();
+  // Our record already there (and the address not in Render yet): no second one, and Render's add goes ahead.
   cf.world.records = cf.world.records.filter((x) => x.name !== 'lakeside.base.win');
   cf.world.add('CNAME', 'lakeside.base.win', 'base-win-lakeside.onrender.com');
+  r.world.domains[B_ID].length = 0;
   asked = await r.ask('lakeside', 'domain');
   r.mark();
   const before = cf.world.posts().length;
@@ -145,11 +210,14 @@ test('on: one CNAME first, then Render’s add; taken stops it before Render; ou
   assert.deepEqual([result.ok, result.dns], [true, 'there']);
   assert.equal(wordsFor('render.result', result), 'Render did it (its DNS record was already in Cloudflare)');
 
-  // Check the address again: the record is looked at again first, and nothing more is made.
+  r.again();
+  // Check the address again: Render lists it, the record is looked at again, and nothing more is made.
   r.world.dnsReady = ['riverton.base.win'];
   asked = await r.ask('riverton', 'domain');
   assert.match(asked.body, /<h1>Check the address again<\/h1>/);
-  assert.ok(asked.body.replace(/\s+/g, ' ').includes('Then Render is asked to check riverton.base.win again.'));
+  words = asked.body.replace(/\s+/g, ' ');
+  assert.ok(words.includes('riverton.base.win is on base-win-riverton in Render already.'));
+  assert.ok(words.includes('Then Render is asked to check riverton.base.win again.'));
   r.mark();
   const n = cf.world.posts().length;
   res = await r.b.post('/c/riverton/render/domain', { job: asked.job, code: await r.code() });
@@ -157,7 +225,8 @@ test('on: one CNAME first, then Render’s add; taken stops it before Render; ou
   assert.equal(cf.world.posts().length, n);
   assert.equal((await lastPayload(r, 'render.result')).dns, 'there');
 
-  // Cloudflare refuses the token: Render is asked nothing.
+  r.again();
+  // Cloudflare refuses the token (Render lists lakeside's address already): no record, and Render is asked to check nothing.
   cf.world.fault('refuse', { times: Infinity });
   cf.world.records = cf.world.records.filter((x) => x.name !== 'lakeside.base.win');
   asked = await r.ask('lakeside', 'domain');
@@ -165,13 +234,14 @@ test('on: one CNAME first, then Render’s add; taken stops it before Render; ou
   res = await r.b.post('/c/lakeside/render/domain', { job: asked.job, code: await r.code() });
   assert.deepEqual(r.writes(), []);
   page = await r.page('/c/lakeside/render');
-  assert.match(page.body, /Cloudflare refused base\.win’s DNS token/);
+  assert.match(page.body, /Cloudflare refused base\.win’s DNS token: make a new one \(README, “base\.win’s DNS”\)\. Render has the address; no DNS record was made\./);
+  assert.equal((await lastPayload(r, 'render.result')).dns, 'not-made');
   cf.world.clear();
 
   // A name the control centre makes no record for (a: too short): by hand, as before.
   asked = await r.ask('a', 'domain');
   assert.ok(asked.body.replace(/\s+/g, ' ').includes('Then, where base.win’s domain is registered, add a CNAME named a pointing at base-win-a.onrender.com.'));
-  const seen = cf.world.received.length;
+  seen = cf.world.received.length;
   r.mark();
   res = await r.b.post('/c/a/render/domain', { job: asked.job, code: await r.code() });
   assert.equal(res.status, 303);

@@ -7,13 +7,17 @@
 //     (with Cloudflare set up, the press alone: it makes the record too).
 //   As it ships, the setting is off: only an operator's press, with a
 //     code, turns it on, and a start never does.
-//   On: one CNAME for <name>.base.win at the sign-up's own Render host,
-//     DNS only; then Render's add; then Render's check until it confirms.
+//   On: Render's add first; only once Render's own list for the sign-up's
+//     service shows the address, one CNAME for <name>.base.win at its own
+//     Render host, DNS only; then Render's check until it confirms.
+//   Render refuses the address (held somewhere else, say): no record is
+//     made, Cloudflare is asked nothing, and it needs you.
 //   Refused: any campaign but a self-serve one whose link went out in the
 //     last day, not connected, at a name a record may be made for.
 //   Limits: six sign-ups a round, six sign-ups' adds an hour, one step
 //     at a time.
-//   A record that points somewhere else: needs you, nothing made anywhere.
+//   A record that points somewhere else: needs you, no record made or
+//     changed.
 //   Cloudflare down: tried again, ten times, then needs you; sales aren't
 //     paused and HQ isn't told of a problem.
 //   Render lists it already: checked, not added again. A step that stopped
@@ -37,7 +41,7 @@ const { makeRunner, forgetAll, ADDRESS_TRIES, ADDRESS_WAITS_S } = await import('
 const { claim } = await import('../signup-claim.mjs');
 const { ADDRESS_LIMITS } = await import('../signup-address.mjs');
 const { createCampaign } = await import('../campaigns.mjs');
-const { sharedDns } = await import('../dns-api.mjs');
+const { sharedDns, labelOk } = await import('../dns-api.mjs');
 const { appendLog, verifyLog } = await import('../log.mjs');
 const { wordsFor, addressProblem } = await import('../words.mjs');
 const { openDb } = await import('../db.mjs');
@@ -78,6 +82,24 @@ const readyServers = async (r, n) => {
   return names;
 };
 
+// A sign-up given its server under a name the claim now turns away (one
+// base.win keeps in its DNS): the rows the claim made for it then, the
+// ready server's four values moved to the new campaign.
+const claimedBefore = async (db, { signupId, slug, orgName, kind, paidAt, readyNames }) => {
+  assert.deepEqual(await claim(db, { signupId, slug, orgName, kind, paidAt, readyNames }), { ok: false, why: 'taken' }, `the claim turns ${slug} away`);
+  return db.transaction(async (tx) => {
+    const pool = readyNames[0];
+    const env = (await tx.query("select server_url, instance, instance_at, render_service, render_db from environments where campaign = $1 and env = 'production'", [pool])).rows[0];
+    await tx.query("update environments set server_url = null, instance = null, instance_at = null, render_service = null, render_db = null where campaign = $1 and env = 'production'", [pool]);
+    await tx.query('update campaigns set archived_at = now() where name = $1', [pool]);
+    await createCampaign(tx, { name: slug, display: orgName, kind: 'client', values: {}, serverUrl: env.server_url, operatorId: null, action: 'signup.claim', payload: { slug, pool, signup_id: signupId } });
+    await tx.query("update environments set instance = $2, instance_at = $3, render_service = $4, render_db = $5 where campaign = $1 and env = 'production'", [slug, env.instance, env.instance_at, env.render_service, env.render_db]);
+    await tx.query('update campaigns set selfserve = true where name = $1', [slug]);
+    await tx.query("insert into selfserve (signup_id, campaign, pool, kind, state, paid_at) values ($1, $2, $3, $4, 'claimed', $5)", [signupId, slug, pool, kind, paidAt]);
+    return { ok: true, campaign: slug };
+  });
+};
+
 // A control centre with its operator, HQ's desk at a stand-in, and one
 // sign-up for each name: given a ready server by the real claim, its link
 // sent (in rows: the set-up itself is the runner's own tests'), its own
@@ -100,7 +122,9 @@ const start = async (t, { slugs = ['riverton'], dns = true, campaigns = ['sample
   const ups = {};
   for (const [i, slug] of slugs.entries()) {
     const signup = id();
-    const got = await claim(r.db, { signupId: signup, slug, orgName: `${slug[0].toUpperCase()}${slug.slice(1)} Example Society`, kind: 'organization', paidAt: new Date(), readyNames: [pools[i]] });
+    const given = { signupId: signup, slug, orgName: `${slug[0].toUpperCase()}${slug.slice(1)} Example Society`, kind: 'organization', paidAt: new Date(), readyNames: [pools[i]] };
+    // A name no DNS record may be made for is given no server by the claim: its rows are made as an earlier release's claim made them.
+    const got = labelOk(slug) ? await claim(r.db, given) : await claimedBefore(r.db, given);
     assert.deepEqual([got.ok, got.campaign], [true, slug]);
     await r.db.query("update selfserve set state = 'reported', bootstrapped_at = now(), reported_at = now() + make_interval(secs => $2) where signup_id = $1", [signup, i]);
     const env = await r.env(slug);
@@ -258,7 +282,7 @@ test('the setting off: nothing is asked; on or off takes a code and is on the lo
   assert.deepEqual(await w.lines(), []);
   let page = await w.quiet(() => w.page(), 'the page');
   pressAlone(page, u, 'the step by hand: with Cloudflare set up, the press makes the record too');
-  assert.ok(page.includes('Add addresses by themselves: off, so each new address is added by hand. Turned on, once a sign-up’s link is sent its DNS record is made in Cloudflare and its address is added in Render with no press: 6 an hour at most, each step on the log.'));
+  assert.ok(page.includes('Add addresses by themselves: off, so each new address is added by hand. Turned on, once a sign-up’s link is sent its address is added in Render and then its DNS record is made in Cloudflare with no press: 6 an hour at most, each step on the log.'));
   assert.match(page, /Turn it on/);
   assert.doesNotMatch(page, /Address: |Try the address again/);
 
@@ -283,50 +307,78 @@ test('the setting off: nothing is asked; on or off takes a code and is on the lo
   res = await w.r.b.post('/signups/auto-address', { auto_address: 'on', code: await w.r.code() });
   assert.equal(res.status, 409, 'on already');
   page = await w.page();
-  assert.ok(page.includes('Add addresses by themselves: on. Once a sign-up’s link is sent, its DNS record is made in Cloudflare and its address is added in Render with no press: 6 an hour at most, each step on the log.'));
+  assert.ok(page.includes('Add addresses by themselves: on. Once a sign-up’s link is sent, its address is added in Render and then its DNS record is made in Cloudflare with no press: 6 an hour at most, each step on the log.'));
   assert.match(page, /Turn it off/);
-  assert.ok(page.includes('Address: Connecting: making its DNS record'));
+  assert.ok(page.includes('Address: Connecting: adding its address in Render, then making its DNS record'));
   assert.ok(!page.includes('Its address: press'), 'the step by hand gives way to where its address has got to');
   // The other settings' own form and line are as they were.
   assert.equal((await w.db.query("select count(*)::int as n from ops_log where action = 'signup.settings'")).rows[0].n, 0);
 
-  // Turned off while Render is being asked which service is its: Cloudflare is asked nothing.
+  // Turned off while Render is being asked which service is its: nothing is asked for, of either.
   const send = w.r.world.send;
-  let turnOff = true;
-  w.r.world.send = async (...args) => { if (turnOff) await w.set({ auto_address: false }); return send(...args); };
+  // Turn it off the first time Render is asked something that matches.
+  const offDuring = (match) => {
+    let armed = true;
+    w.r.world.send = async (method, path, ...rest) => {
+      if (armed && match(method, path)) { armed = false; await w.set({ auto_address: false }); }
+      return send(method, path, ...rest);
+    };
+  };
   let n = cf.world.received.length;
   w.r.mark();
+  offDuring(() => true);
   assert.deepEqual(await w.r.app.address.add('riverton'), { ok: false, why: 'off' });
   assert.equal(cf.world.received.length, n, 'Cloudflare was asked nothing');
   assert.deepEqual(w.renderWrites(), []);
-  assert.deepEqual(await w.steps(), ['dns asked', 'dns off']);
+  assert.deepEqual(await w.steps(), [], 'nothing was about to be asked for, so no line');
+  // Turned off while Render says which addresses its service has: the add was on the log as about to be asked, and isn't.
+  await w.set({ auto_address: true });
+  await w.due();
+  offDuring((method, path) => method === 'GET' && path.includes('/custom-domains'));
+  assert.deepEqual(await w.r.app.address.add('riverton'), { ok: false, why: 'off' });
+  assert.equal(cf.world.received.length, n, 'Cloudflare was asked nothing');
+  assert.deepEqual(w.renderWrites(), [], 'Render was asked to add nothing');
+  assert.deepEqual(await w.steps(), ['render-add asked', 'render-add off']);
+  assert.equal(wordsFor('signup.address', { slug: 'riverton', step: 'render-add', result: 'off' }), 'Adding addresses by themselves was turned off. Render was asked nothing');
+  // Turned off while Render adds the address: Cloudflare is asked nothing after, and no record is made.
+  await w.set({ auto_address: true });
+  await w.due();
+  offDuring((method, path) => method === 'POST' && path.endsWith('/custom-domains'));
+  assert.deepEqual(await w.r.app.address.add('riverton'), { ok: false, why: 'off' });
   w.r.world.send = send;
-  // Turned off while Cloudflare makes the record: Render is asked nothing after.
+  assert.deepEqual(w.renderWrites(), [addOf(u)]);
+  assert.equal(cf.world.received.length, n, 'Cloudflare was asked nothing');
+  assert.deepEqual(w.posts(), [], 'no record');
+  assert.deepEqual((await w.steps()).slice(2), ['render-add asked', 'render-add added']);
+  // Off: the runner leaves it alone, whatever its row says.
+  await w.due();
+  assert.deepEqual(Object.keys(await w.quiet(() => w.runner.round(), 'off')), ROUND_KEYS);
+  // Turned off while Cloudflare makes the record (Render lists the address by now): Render is asked nothing after.
   await w.set({ auto_address: true });
   await w.due();
   cf.world.onCall = (line) => { if (line.startsWith('POST ')) cf.world.onCall = null; return line.startsWith('POST ') ? w.set({ auto_address: false }) : null; };
   // (The stand-in answers the POST before the setting's write lands or after: either way no call follows it.)
   w.r.mark();
-  n = w.r.world.calls.length;
   const got = await w.r.app.address.add('riverton');
   assert.deepEqual(got, { ok: false, why: 'off' });
   assert.deepEqual(w.posts(), [recordFor(u)]);
-  assert.deepEqual(w.renderWrites(), [], 'Render was asked to add nothing');
-  assert.equal((await w.steps()).filter((s) => s.startsWith('render-add')).length, 0);
-  // Off: the runner leaves it alone, whatever its row says.
+  assert.deepEqual(w.renderWrites(), [], 'Render was asked to add or check nothing');
+  assert.deepEqual((await w.steps()).slice(4).filter((x) => x.startsWith('render-')), []);
+  // Off: the runner leaves it alone.
   await w.due();
   assert.deepEqual(Object.keys(await w.quiet(() => w.runner.round(), 'off again')), ROUND_KEYS);
-  // On again: the record is there, so no second one; Render's add follows.
+  // On again: Render lists it and the record is there, so neither is made again; Render's check follows.
   await w.set({ auto_address: true });
   w.r.mark();
   assert.deepEqual((await w.runner.round()).address, [['riverton', 'checking']]);
   assert.deepEqual(w.posts(), [recordFor(u)], 'one record, ever');
-  assert.deepEqual(w.renderWrites(), [addOf(u)]);
-  assert.deepEqual((await w.steps()).slice(-4), ['dns asked', 'dns there', 'render-add asked', 'render-add added']);
+  assert.deepEqual(w.renderWrites(), [checkOf(u)], 'one add, ever');
+  assert.deepEqual(w.r.world.domains[u.svc].map((d) => d.name), ['riverton.base.win']);
+  assert.deepEqual((await w.steps()).slice(-3), ['dns asked', 'dns there', 'render-check waiting']);
   await noSecrets(w);
 });
 
-test('on: one CNAME for its own name at its own Render host, DNS only; then Render’s add; then Render’s check until it confirms; then the watch says connected', async (t) => {
+test('on: Render’s add first; once Render lists the address on its own service, one CNAME for its own name at its own Render host, DNS only; then Render’s check until it confirms; then the watch says connected', async (t) => {
   const w = await start(t);
   const u = w.one;
   assert.match(u.host, /^base-win-pool-[a-z0-9]{6}\.onrender\.com$/, 'its ready server’s own host');
@@ -335,9 +387,9 @@ test('on: one CNAME for its own name at its own Render host, DNS only; then Rend
   const send = w.r.world.send;
   w.r.world.send = (method, path, ...rest) => { order.push(`render ${method} ${path}`); return send(method, path, ...rest); };
   cf.world.onCall = (line) => order.push(`cloudflare ${line.split('?')[0]}`);
-  assert.ok((await w.page()).includes('Address: Connecting: making its DNS record'));
+  assert.ok((await w.page()).includes('Address: Connecting: adding its address in Render, then making its DNS record'));
 
-  // Round 1: the record, then Render's add.
+  // Round 1: Render's add, Render's list read again, and only then the record.
   let out = await w.runner.round();
   assert.deepEqual(Object.keys(out), [...ROUND_KEYS, 'address']);
   assert.deepEqual(out.address, [['riverton', 'checking']]);
@@ -347,8 +399,15 @@ test('on: one CNAME for its own name at its own Render host, DNS only; then Rend
   assert.deepEqual(cf.world.forbidden, []);
   assert.deepEqual(w.r.world.forbidden, []);
   const changes = order.filter((x) => !x.includes(' GET '));
-  assert.deepEqual(changes, [`cloudflare POST /zones/${ZONE}/dns_records`, `render ${addOf(u)}`], 'the record first, then Render’s add');
+  assert.deepEqual(changes, [`render ${addOf(u)}`, `cloudflare POST /zones/${ZONE}/dns_records`], 'Render’s add first, then the record');
   assert.ok(order.indexOf(`render GET /services/${u.svc}`) >= 0 && order.indexOf(`render GET /services/${u.svc}`) < order.indexOf(changes[0]), 'its service is read from Render first');
+  // Render's own list for this service is read before the add (is it there already?) and again after it, and
+  // Cloudflare is asked nothing at all, not even what is at the name, until that second read has shown the address.
+  const listReads = order.map((x, i) => (x.startsWith(`render GET /services/${u.svc}/custom-domains`) ? i : -1)).filter((i) => i >= 0);
+  const [addAt, firstCloudflare] = [order.indexOf(changes[0]), order.findIndex((x) => x.startsWith('cloudflare '))];
+  assert.ok(listReads.some((i) => i < addAt), 'the list is read before the add');
+  assert.ok(listReads.some((i) => i > addAt && i < firstCloudflare), 'and again after it, before Cloudflare hears of the name');
+  assert.ok(firstCloudflare > addAt, 'nothing is asked of Cloudflare before Render has the address');
   assert.ok(cf.world.received.every((x) => x.method === 'GET' || x.method === 'POST'), 'Cloudflare is never asked to change or remove');
   assert.ok(w.r.world.calls.slice(w.r.from).every((c) => ['GET', 'POST'].includes(c.method)), 'nor Render');
   assert.deepEqual(w.r.world.domains[u.svc].map((d) => d.name), ['riverton.base.win']);
@@ -357,7 +416,7 @@ test('on: one CNAME for its own name at its own Render host, DNS only; then Rend
   assert.ok(row.address_at);
   assert.ok(secondsTo(row.address_next_at) >= ADDRESS_LIMITS.everySeconds - 3 && secondsTo(row.address_next_at) <= ADDRESS_LIMITS.everySeconds, 'its next step is 30 seconds on');
   assert.ok((await w.page()).includes('Address: Connecting: DNS record made, Render checking'));
-  assert.deepEqual(await w.steps(), ['dns asked', 'dns made', 'render-add asked', 'render-add added']);
+  assert.deepEqual(await w.steps(), ['render-add asked', 'render-add added', 'dns asked', 'dns made']);
 
   // Within its 30 seconds: nothing is asked, by a round or by anyone holding the same thing.
   out = await w.quiet(() => w.runner.round(), 'a round within 30 seconds');
@@ -391,11 +450,11 @@ test('on: one CNAME for its own name at its own Render host, DNS only; then Rend
   // The log: each step, by no operator, with words; no token, record or host.
   const lines = await w.lines();
   assert.deepEqual(lines.map((l) => [l.action, l.campaign, l.operator_id, l.payload]), [
-    ['dns', 'asked'], ['dns', 'made'], ['render-add', 'asked'], ['render-add', 'added'], ['render-check', 'waiting'], ['render-check', 'verified'],
+    ['render-add', 'asked'], ['render-add', 'added'], ['dns', 'asked'], ['dns', 'made'], ['render-check', 'waiting'], ['render-check', 'verified'],
   ].map(([step, result]) => ['signup.address', 'riverton', null, { slug: 'riverton', step, result }]));
   assert.deepEqual(lines.map((l) => wordsFor(l.action, l.payload)), [
-    'Asked Cloudflare for a sign-up’s DNS record', 'Cloudflare made the sign-up’s DNS record', 'Asked Render to add the sign-up’s address',
-    'Render added the sign-up’s address', 'Asked Render to check the sign-up’s address: not confirmed yet', 'Render has confirmed the sign-up’s address',
+    'Asked Render to add the sign-up’s address', 'Render added the sign-up’s address', 'Asked Cloudflare for a sign-up’s DNS record',
+    'Cloudflare made the sign-up’s DNS record', 'Asked Render to check the sign-up’s address: not confirmed yet', 'Render has confirmed the sign-up’s address',
   ]);
   await noSecrets(w);
   assert.equal((await verifyLog(w.db)).ok, true);
@@ -497,7 +556,8 @@ test('limits: six sign-ups a round; six sign-ups’ adds an hour, counted from t
   await w.db.query('delete from selfserve where campaign = any($1::text[])', [extra]);
 
   // Five other sign-ups' adds already this hour, as the log has them (one of them tried three times).
-  for (const n of [1, 2, 3, 4, 5, 5, 5]) await w.db.transaction((tx) => appendLog(tx, { action: 'signup.address', payload: { slug: `seeded-${n}`, step: 'dns', result: 'asked' } }));
+  // (Either change's line counts: the address in Render, as a sign-up's first line is now, or the record, as it was in an earlier release.)
+  for (const n of [1, 2, 3, 4, 5, 5, 5]) await w.db.transaction((tx) => appendLog(tx, { action: 'signup.address', payload: { slug: `seeded-${n}`, step: n % 2 ? 'render-add' : 'dns', result: 'asked' } }));
   await w.due();
   const address = w.r.app.address;
   // Two at once: the sixth goes, the seventh is told the hour is full, and nothing is asked of Cloudflare for it.
@@ -521,7 +581,8 @@ test('limits: six sign-ups a round; six sign-ups’ adds an hour, counted from t
   assert.deepEqual(out.address.sort(), [[went, 'checking'], [waits, 'full']].sort());
   assert.deepEqual(w.renderWrites(), [checkOf(w.ups[went])], 'the check went; the add didn’t');
   assert.deepEqual(cf.world.received.slice(n).map((x) => `${x.method} ${x.path}`), [], 'Cloudflare was asked nothing');
-  assert.equal((await w.db.query("select count(distinct payload->>'slug')::int as n from ops_log where action = 'signup.address' and payload->>'step' = 'dns' and payload->>'result' = 'asked'")).rows[0].n, 6);
+  assert.equal((await w.db.query("select count(distinct payload->>'slug')::int as n from ops_log where action = 'signup.address' and payload->>'step' in ('render-add', 'dns') and payload->>'result' = 'asked'")).rows[0].n, 6);
+  assert.deepEqual(await w.steps(went), ['render-add asked', 'render-add added', 'dns asked', 'dns made', 'render-check waiting'], 'each of its two changes wrote its line first');
   // The count is the log's, so a restart doesn't start it again.
   w.r.again();
   forgetAll();
@@ -541,7 +602,7 @@ test('limits: six sign-ups a round; six sign-ups’ adds an hour, counted from t
   assert.equal(ADDRESS_LIMITS.addsAnHour, 6);
 });
 
-test('a record that points somewhere else: needs you, in the plan’s words, and nothing is made in Cloudflare or Render; Try the address again, once, with a code', async (t) => {
+test('a record that points somewhere else: needs you, in the plan’s words, and no record is made or changed; Try the address again, once, with a code', async (t) => {
   const w = await start(t);
   const u = w.one;
   const operatorId = (await w.db.query('select id from operators')).rows[0].id;
@@ -551,12 +612,13 @@ test('a record that points somewhere else: needs you, in the plan’s words, and
   assert.deepEqual(out.address, [['riverton', 'needs-person']]);
   assert.deepEqual(w.posts(), [], 'no record made');
   assert.equal(JSON.stringify(cf.world.records), before, 'the zone is as it was');
-  assert.deepEqual(w.renderWrites(), [], 'Render was asked to add nothing');
-  assert.deepEqual(w.r.world.domains[u.svc], []);
+  // Its address went to Render first, on its own service: that is how the name is looked at in Cloudflare at all.
+  assert.deepEqual(w.renderWrites(), [addOf(u)]);
+  assert.deepEqual(w.r.world.domains[u.svc].map((d) => d.name), ['riverton.base.win']);
   let row = await w.row();
   assert.deepEqual([row.state, row.address_problem, row.address_step, row.address_next_at, row.failed_at, row.problem], ['needs_person', 'taken', null, null, null, null]);
-  assert.deepEqual(await w.steps(), ['dns asked', 'dns taken', 'dns needs-person']);
-  assert.equal(wordsFor('signup.address', { slug: 'riverton', step: 'dns', result: 'taken' }), 'The sign-up’s name has a DNS record that points somewhere else. Nothing was changed');
+  assert.deepEqual(await w.steps(), ['render-add asked', 'render-add added', 'dns asked', 'dns taken', 'dns needs-person']);
+  assert.equal(wordsFor('signup.address', { slug: 'riverton', step: 'dns', result: 'taken' }), 'The sign-up’s name has a DNS record that points somewhere else. No record was made or changed');
   assert.equal(wordsFor('signup.address', { slug: 'riverton', step: 'dns', result: 'needs-person' }), 'A sign-up’s address needs a person');
   // Every result a DNS step can write has words that say who was asked what.
   assert.equal(wordsFor('signup.address', { slug: 'riverton', step: 'dns', result: 'bad-target' }), 'The sign-up’s Render address isn’t one a DNS record may point at. Cloudflare was asked nothing');
@@ -594,12 +656,12 @@ test('a record that points somewhere else: needs you, in the plan’s words, and
   assert.deepEqual([row.state, row.address_problem, row.address_tries, row.address_step, row.address_at, row.address_next_at, Boolean(row.address_again_at)], ['reported', null, 0, null, null, null, true]);
   assert.deepEqual((await w.lines()).at(-1), { action: 'signup.address-again', campaign: 'riverton', operator_id: operatorId, payload: { slug: 'riverton', signup_id: u.signup } });
   assert.equal(wordsFor('signup.address-again', { slug: 'riverton', signup_id: u.signup }), 'Tried a sign-up’s address again');
-  // A new day to be added in, from its first try.
+  // A new day to be added in, from its first try. Render lists its address already: the record, then Render's check.
   w.r.mark();
   out = await w.runner.round();
   assert.deepEqual(out.address, [['riverton', 'checking']]);
   assert.deepEqual(w.posts(), [recordFor(u)]);
-  assert.deepEqual(w.renderWrites(), [addOf(u)]);
+  assert.deepEqual(w.renderWrites(), [checkOf(u)], 'not added a second time');
 
   // Once: when it needs you again, the press isn't offered, and a post of it is refused.
   await w.db.query("update selfserve set address_again_at = now() - interval '25 hours' where campaign = 'riverton'");
@@ -653,7 +715,7 @@ test('Cloudflare down: tried again no sooner than 30 seconds on, each wait longe
     assert.ok(secondsTo(row.address_next_at) >= ADDRESS_WAITS_S[i - 1] - 3 && secondsTo(row.address_next_at) <= ADDRESS_WAITS_S[i - 1], `the wait after try ${i}`);
     // Rounds meanwhile (the runner's is every 15 seconds) ask nothing.
     assert.deepEqual((await w.quiet(() => w.runner.round(), 'a round within 30 seconds')).address, []);
-    if (i === 1) assert.match(await w.page(), /Address: Connecting: making its DNS record \(the last try: Cloudflare [^)]+\)/);
+    if (i === 1) assert.match(await w.page(), /Address: Connecting: adding its address in Render, then making its DNS record \(the last try: Cloudflare [^)]+\)/);
     await w.due();
   }
   const out = await w.runner.round();
@@ -667,7 +729,8 @@ test('Cloudflare down: tried again no sooner than 30 seconds on, each wait longe
   assert.ok(ADDRESS_WAITS_S.every((s, i) => s >= ADDRESS_LIMITS.everySeconds && (i === 0 || s >= ADDRESS_WAITS_S[i - 1])));
   assert.ok(ADDRESS_WAITS_S.reduce((a, s) => a + s, 0) >= 45 * 60);
   assert.deepEqual(w.posts(), [], 'no record was made');
-  assert.deepEqual(w.renderWrites(), [], 'Render was asked to add nothing');
+  assert.deepEqual(w.renderWrites(), [addOf(w.one)], 'Render was asked to add it once: every later try found it listed');
+  assert.equal((await w.steps()).filter((s) => s === 'render-add asked').length, 1);
   assert.equal((await w.steps()).filter((s) => s === 'dns asked').length, 10);
   assert.equal((await w.steps()).at(-1), 'dns needs-person');
   assert.ok((await w.page()).includes(`Address: Needs you: ${addressProblem(row.address_problem)}`));
@@ -681,13 +744,15 @@ test('Cloudflare down: tried again no sooner than 30 seconds on, each wait longe
 
   // Render down instead (another sign-up's turn): the same ten tries, and Cloudflare is asked nothing once its service can't be read.
   cf.world.clear();
+  w.r.world.domains[w.one.svc].length = 0;
   await w.db.query("update selfserve set state = 'reported', address_problem = null, address_tries = 0 where campaign = 'riverton'");
   w.r.world.down();
   let n = cf.world.received.length;
   assert.deepEqual((await w.runner.round()).address, [['riverton', 'retry']]);
   assert.equal(cf.world.received.length, n, 'no service read from Render: Cloudflare asked nothing');
   assert.deepEqual([(await w.row()).address_tries, (await w.row()).address_problem], [1, 'render-quiet']);
-  assert.deepEqual((await w.steps()).slice(-1), ['dns no-service']);
+  assert.deepEqual((await w.steps()).slice(-1), ['render-add no-service']);
+  assert.equal(wordsFor('signup.address', { slug: 'riverton', step: 'render-add', result: 'no-service' }), 'Render couldn’t confirm the sign-up’s service. Nothing was added');
   // Two sign-ups due while Render is down: the first that gets no answer ends the round's
   // address step, so a round never queues up behind a service that isn't answering.
   const other = id();
@@ -701,20 +766,140 @@ test('Cloudflare down: tried again no sooner than 30 seconds on, each wait longe
   assert.equal(downRound.address[0][1], 'retry');
   await w.db.query("delete from selfserve where campaign = 'lakeside'");
   await w.db.query("update selfserve set address_tries = 1 where campaign = 'riverton'");
-  // Render back, but its add refused: the record is made once, the add is tried again later.
+  // Render back, but its add gets no answer and nothing is listed after (answer 503), and then it is too busy (429):
+  // each is tried again later, and Cloudflare is asked nothing, not even what is at the name.
   w.r.world.up();
-  w.r.world.refuse(400, { on: /POST .*\/custom-domains$/ });
+  for (const [status, said, tries, problem] of [[503, ['render-add asked', 'render-add no-answer', 'render-add not-listed'], 2, 'render-unlisted'], [429, ['render-add asked', 'render-add refused'], 3, 'render-refused']]) {
+    // (The client asks once more after a 429: both get it.)
+    w.r.world.refuse(status, { on: /POST .*\/custom-domains$/, times: status === 429 ? 2 : 1 });
+    await w.due();
+    w.r.mark();
+    n = cf.world.received.length;
+    assert.deepEqual((await w.runner.round()).address, [['riverton', 'retry']], `answer ${status}`);
+    assert.deepEqual([...new Set(w.renderWrites())], [addOf(w.one)]);
+    assert.equal(cf.world.received.length, n, `answer ${status}: Cloudflare was asked nothing`);
+    assert.deepEqual((await w.steps()).slice(-said.length), said);
+    assert.deepEqual([(await w.row()).address_tries, (await w.row()).address_problem, (await w.row()).state], [tries, problem, 'reported']);
+  }
+  assert.equal(wordsFor('signup.address', { slug: 'riverton', step: 'render-add', result: 'not-listed' }), 'Render doesn’t list the sign-up’s address yet. No DNS record was made');
+  assert.deepEqual(w.posts(), [], 'no record yet');
+  // Render adds it: listed on its own service, so now its record.
   await w.due();
   w.r.mark();
-  assert.deepEqual((await w.runner.round()).address, [['riverton', 'retry']]);
-  assert.deepEqual(w.posts(), [recordFor(w.one)]);
-  assert.deepEqual((await w.steps()).slice(-4), ['dns asked', 'dns made', 'render-add asked', 'render-add refused']);
-  await w.due();
-  n = cf.world.posts().length;
   assert.deepEqual((await w.runner.round()).address, [['riverton', 'checking']]);
-  assert.equal(cf.world.posts().length, n, 'no second record');
-  assert.deepEqual((await w.steps()).slice(-4), ['dns asked', 'dns there', 'render-add asked', 'render-add added']);
-  assert.equal((await w.row()).address_tries, 2, 'a try that went through doesn’t set the count back: ten in all');
+  assert.deepEqual(w.posts(), [recordFor(w.one)]);
+  assert.deepEqual(w.renderWrites(), [addOf(w.one)]);
+  assert.deepEqual((await w.steps()).slice(-4), ['render-add asked', 'render-add added', 'dns asked', 'dns made']);
+  assert.equal((await w.row()).address_tries, 3, 'a try that went through doesn’t set the count back: ten in all');
+});
+
+// The order is the point: a DNS record is made only for a name Render
+// lists on this campaign's own service. A name Render won't add there (it
+// is held on some other service, say) gets no record: Cloudflare is asked
+// nothing about it, and it needs a person at once.
+test('Render refuses the address: Cloudflare is asked nothing, no record is made, and it needs you; Render’s list not showing it, or not read, makes no record either', async (t) => {
+  const w = await start(t, { slugs: ['riverton', 'lakeside'] });
+  const [u, v] = [w.ups.riverton, w.ups.lakeside];
+  await w.db.query("update selfserve set address_next_at = now() + interval '1 hour' where campaign = 'lakeside'");
+  // The name is on another service in Render already (not this campaign's): Render answers 409 to the add.
+  w.r.world.domains['srv-somewhere-else-000000'] = [{ name: 'riverton.base.win', verificationStatus: 'unverified' }];
+  const received = cf.world.received.length;
+  let out = await w.runner.round();
+  assert.deepEqual(out.address, [['riverton', 'needs-person']]);
+  assert.deepEqual(w.renderWrites(), [addOf(u)]);
+  assert.deepEqual(cf.world.received.slice(received).map((x) => `${x.method} ${x.path}`), [], 'Cloudflare was asked nothing: no POST, and no look at the name');
+  assert.deepEqual(w.posts(), [], 'no record');
+  assert.deepEqual(cf.world.at('riverton.base.win'), []);
+  assert.deepEqual(w.r.world.domains[u.svc], [], 'not on its own service');
+  assert.deepEqual(await w.steps(), ['render-add asked', 'render-add refused', 'render-add needs-person']);
+  let row = await w.row();
+  assert.deepEqual([row.state, row.address_problem, row.address_step, row.address_tries, row.address_next_at, row.failed_at, row.problem], ['needs_person', 'render-no', null, 0, null, null, null]);
+  assert.equal(addressProblem('render-no'), 'Render refused the address, so no DNS record was made for it');
+  assert.equal(wordsFor('signup.address', { slug: 'riverton', step: 'render-add', result: 'refused' }), 'Render didn’t add the sign-up’s address');
+  let page = await w.page();
+  assert.ok(page.includes('riverton Riverton Example Society · Organization Link sent: its own address isn’t connected Address: Needs you: Render refused the address, so no DNS record was made for it Paid'));
+  assert.equal(await w.againOffered(), true);
+  // Sales aren't paused for it, and HQ isn't told of a problem.
+  assert.equal((await w.db.query('select breaker_at from signup_settings')).rows[0].breaker_at, null);
+  assert.deepEqual(w.hq.reports, []);
+  // Needing a person, it is left alone: round after round asks nothing of anyone.
+  for (let i = 0; i < 3; i += 1) assert.deepEqual((await w.quiet(() => w.runner.round(), 'a round')).address, []);
+  // Any other plain no from Render (the name isn't one it takes, its key is refused): the same, asked directly.
+  for (const status of [400, 422, 401, 403, 402, 404]) {
+    await w.db.query("update selfserve set state = 'reported', address_problem = null, address_next_at = null where campaign = 'riverton'");
+    delete w.r.world.domains['srv-somewhere-else-000000'];
+    w.r.world.refuse(status, { on: /POST .*\/custom-domains$/ });
+    const n = cf.world.received.length;
+    assert.deepEqual(await w.r.app.address.add('riverton'), { ok: false, why: 'refused', problem: 'render' }, `answer ${status}`);
+    assert.equal(cf.world.received.length, n, `answer ${status}: Cloudflare was asked nothing`);
+    w.r.world.up();
+  }
+  assert.deepEqual(w.posts(), []);
+  // (Through the runner once more, so its row is as the runner leaves it.)
+  await w.db.query("update selfserve set address_next_at = null where campaign = 'riverton'");
+  w.r.world.refuse(409, { on: /POST .*\/custom-domains$/ });
+  assert.deepEqual((await w.runner.round()).address, [['riverton', 'needs-person']]);
+  w.r.world.up();
+  assert.equal((await w.row()).address_problem, 'render-no');
+
+  // Lakeside. Render says it added the address, but its list for the service doesn't show it: no record.
+  await w.db.query("update selfserve set address_next_at = null where campaign = 'lakeside'");
+  await w.db.query("update selfserve set address_next_at = now() + interval '1 hour' where campaign = 'riverton'");
+  const send = w.r.world.send;
+  w.r.world.send = async (method, path, ...rest) => {
+    const res = await send(method, path, ...rest);
+    // The add is answered as done; nothing is kept.
+    if (method === 'POST' && path === `/services/${v.svc}/custom-domains`) w.r.world.domains[v.svc].length = 0;
+    return res;
+  };
+  let n = cf.world.received.length;
+  w.r.mark();
+  out = await w.runner.round();
+  assert.deepEqual(out.address, [['lakeside', 'retry']]);
+  assert.deepEqual(w.renderWrites(), [addOf(v)]);
+  assert.equal(cf.world.received.length, n, 'not listed: Cloudflare was asked nothing');
+  assert.deepEqual(await w.steps('lakeside'), ['render-add asked', 'render-add added', 'render-add not-listed']);
+  assert.deepEqual([(await w.row('lakeside')).address_tries, (await w.row('lakeside')).address_problem], [1, 'render-unlisted']);
+  assert.equal(addressProblem('render-unlisted'), 'Render doesn’t list the address yet', 'Render answered: the card doesn’t say it didn’t');
+  assert.ok((await w.page()).includes('(the last try: Render doesn’t list the address yet)'));
+  // Render adds it, and then can't be asked which addresses the service has: no record on a guess.
+  w.r.world.send = async (method, path, ...rest) => {
+    const res = await send(method, path, ...rest);
+    if (method === 'POST' && path === `/services/${v.svc}/custom-domains`) w.r.world.refuse(503, { on: /GET .*\/custom-domains/ });
+    return res;
+  };
+  await w.db.query("update selfserve set address_next_at = now() - interval '1 second' where campaign = 'lakeside'");
+  n = cf.world.received.length;
+  w.r.mark();
+  out = await w.runner.round();
+  assert.deepEqual(out.address, [['lakeside', 'retry']]);
+  assert.equal(cf.world.received.length, n, 'not read: Cloudflare was asked nothing');
+  assert.deepEqual((await w.steps('lakeside')).slice(-3), ['render-add asked', 'render-add added', 'render-add not-read']);
+  assert.equal(wordsFor('signup.address', { slug: 'riverton', step: 'render-add', result: 'not-read' }), 'Render didn’t say which addresses the sign-up’s service has. No DNS record was made');
+  w.r.world.send = send;
+  w.r.world.up();
+  // Render answers again and lists it: now its record, and Render's check.
+  await w.db.query("update selfserve set address_next_at = now() - interval '1 second' where campaign = 'lakeside'");
+  w.r.mark();
+  out = await w.runner.round();
+  assert.deepEqual(out.address, [['lakeside', 'checking']]);
+  assert.deepEqual(w.posts(), [recordFor(v)], 'the one record made in all of this is for the address Render lists on its own service');
+  assert.deepEqual(w.renderWrites(), [checkOf(v)]);
+  await noSecrets(w);
+  assert.equal((await verifyLog(w.db)).ok, true);
+
+  // Riverton, by Try the address again once the name is free in Render: added, listed, and its record made.
+  w.r.again();
+  let res = await w.r.b.post('/signups/address-again', { id: u.signup, code: await w.r.code() });
+  assert.equal(res.status, 303);
+  await w.db.query("update selfserve set address_next_at = now() + interval '1 hour' where campaign = 'lakeside'");
+  w.r.mark();
+  out = await w.runner.round();
+  assert.deepEqual(out.address, [['riverton', 'checking']]);
+  assert.deepEqual(w.renderWrites(), [addOf(u)]);
+  assert.deepEqual(w.posts(), [recordFor(v), recordFor(u)]);
+  page = await w.page();
+  assert.ok(page.includes('Address: Connecting: DNS record made, Render checking'));
 });
 
 test('Render lists the address already: checked, never added again; an add with no answer, two at once and a restart make no record or address twice', async (t) => {
@@ -731,15 +916,16 @@ test('Render lists the address already: checked, never added again; an add with 
   assert.equal((await w.row('riverton')).address_step, 'check');
   await w.db.query("update selfserve set address_next_at = now() + interval '1 hour' where campaign = 'riverton'");
 
-  // Lakeside: Render adds it but its answer never comes.
+  // Lakeside: Render adds it but its answer never comes. Render's list decides, never the answer: it shows the address, so its record is made.
   await w.db.query("update selfserve set address_next_at = null where campaign = 'lakeside'");
   w.r.world.madeButTimedOut({ on: /POST .*\/custom-domains$/ });
   w.r.mark();
   out = await w.runner.round();
-  assert.deepEqual(out.address, [['lakeside', 'retry']]);
-  assert.deepEqual(await w.steps('lakeside'), ['dns asked', 'dns made', 'render-add asked', 'render-add no-answer']);
+  assert.deepEqual(out.address, [['lakeside', 'checking']]);
+  assert.deepEqual(await w.steps('lakeside'), ['render-add asked', 'render-add no-answer', 'dns asked', 'dns made']);
   assert.deepEqual(w.r.world.domains[v.svc].map((d) => d.name), ['lakeside.base.win'], 'it was added, though no answer came');
-  // The next try looks before it adds: the record is there, the address is listed, so neither is made again.
+  assert.deepEqual(w.renderWrites(), [addOf(v)]);
+  // The next step is Render's check: neither is made again.
   await w.db.query("update selfserve set address_next_at = now() - interval '1 second' where campaign = 'lakeside'");
   w.r.mark();
   let posts = cf.world.posts().length;
@@ -747,8 +933,16 @@ test('Render lists the address already: checked, never added again; an add with 
   assert.deepEqual(out.address, [['lakeside', 'checking']]);
   assert.equal(cf.world.posts().length, posts, 'no second record');
   assert.deepEqual(w.renderWrites(), [checkOf(v)], 'no second add');
-  assert.deepEqual((await w.steps('lakeside')).slice(-3), ['dns asked', 'dns there', 'render-check waiting']);
+  assert.deepEqual((await w.steps('lakeside')).slice(-1), ['render-check waiting']);
   assert.deepEqual(w.r.world.domains[v.svc].length, 1);
+  // And a try from the start with both there already looks before it makes either: nothing is made again.
+  await w.db.query("update selfserve set address_step = null, address_next_at = null where campaign = 'lakeside'");
+  w.r.mark();
+  out = await w.runner.round();
+  assert.deepEqual(out.address, [['lakeside', 'checking']]);
+  assert.equal(cf.world.posts().length, posts, 'no second record');
+  assert.deepEqual(w.renderWrites(), [checkOf(v)], 'no second add');
+  assert.deepEqual((await w.steps('lakeside')).slice(-3), ['dns asked', 'dns there', 'render-check waiting']);
 
   // Two asks at once for one sign-up, from the start: one step runs, the other is told it isn't due.
   cf.world.records = cf.world.records.filter((x) => x.name !== 'lakeside.base.win');
@@ -775,18 +969,22 @@ test('Render lists the address already: checked, never added again; an add with 
   w.r.world.domains[v.svc].length = 0;
   await w.db.query("update selfserve set address_step = null, address_at = null, address_next_at = null where campaign = 'lakeside'");
   await w.db.query('update signup_settings set lease_by = null, lease_until = null');
-  // It stops after Cloudflare made the record: the row is as the step's start left it.
+  // It stops after Render added the address, before its record: the row is as the step's start left it.
   const send = w.r.world.send;
   let held = null;
+  let added = false;
   w.r.world.send = async (method, path, ...rest) => {
-    if (method === 'GET' && path.includes('/custom-domains') && !held) { held = (await w.row('lakeside')).address_next_at; throw new Error('the process stopped here'); }
-    return send(method, path, ...rest);
+    if (method === 'GET' && path.includes('/custom-domains') && added && !held) { held = (await w.row('lakeside')).address_next_at; throw new Error('the process stopped here'); }
+    const res = await send(method, path, ...rest);
+    if (method === 'POST' && path.endsWith('/custom-domains')) added = true;
+    return res;
   };
   await address.add('lakeside');
   w.r.world.send = send;
   assert.ok(secondsTo(held) > ADDRESS_LIMITS.heldSeconds - 10, 'a step in hand holds its row minutes ahead');
   await w.db.query('update selfserve set address_next_at = $1 where campaign = $2', [held, 'lakeside']);
-  assert.equal(cf.world.at('lakeside.base.win').length, 1);
+  assert.deepEqual(w.r.world.domains[v.svc].map((d) => d.name), ['lakeside.base.win'], 'Render has its address');
+  assert.equal(cf.world.at('lakeside.base.win').length, 0, 'and no record was made yet');
   w.r.again();
   forgetAll();
   const restarted = makeRunner({ db: w.db, me: 'runner-three', fetcher, address: w.r.app.address });
@@ -796,9 +994,9 @@ test('Render lists the address already: checked, never added again; an add with 
   w.r.mark();
   posts = cf.world.posts().length;
   assert.deepEqual((await restarted.round()).address, [['lakeside', 'checking']]);
-  assert.equal(cf.world.posts().length, posts, 'the record was there: none made again');
+  assert.equal(cf.world.posts().length, posts + 1, 'its record, now Render’s list shows the address');
   assert.equal(cf.world.at('lakeside.base.win').length, 1);
-  assert.deepEqual(w.renderWrites(), [addOf(v)]);
+  assert.deepEqual(w.renderWrites(), [checkOf(v)], 'the address was there: checked, not added again');
   assert.deepEqual(w.r.world.domains[v.svc].map((d) => d.name), ['lakeside.base.win']);
   // In all: one record each, and never one for anything else.
   assert.deepEqual([...new Set(cf.world.posts().map((x) => x.body.name))].sort(), ['lakeside.base.win', 'riverton.base.win']);

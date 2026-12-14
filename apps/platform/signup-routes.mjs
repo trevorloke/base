@@ -1,6 +1,8 @@
 // The Sign-ups page and its changes: who can sign up at base.win/start and
 // how many, approving or refusing a sign-up HQ holds for review, Try again,
-// New link and Resume sales. Each change takes a code from the app typed
+// New link and Resume sales. Try again is refused, in words, for a sign-up
+// whose details are gone from this process's memory while HQ can't send
+// them again: nothing is changed. Each change takes a code from the app typed
 // for it (the 10-minute window opens nothing here) and is on the log, and
 // so is each change turned away. Nothing here calls Render. Two more
 // changes, each with a code and on the log: "Add addresses by themselves"
@@ -18,8 +20,8 @@ import { listCampaigns } from './campaigns.mjs';
 import { poolRow } from './pool.mjs';
 import { makeState } from './render-make.mjs';
 import { readSettings, takenSoFar, notReady, previewCode, previewLink, waitlistWhy, LIMITS, SIGNUP_ID_RE, SAID_FRESH_MS } from './signup-claim.mjs';
-import { runnerSaid, hasDetails, newLink } from './signup-runner.mjs';
-import { signupsPage, CODE_WORDS } from './pages/signups.mjs';
+import { runnerSaid, hasDetails, detailsFrom, newLink } from './signup-runner.mjs';
+import { signupsPage, CODE_WORDS, DETAILS_GONE, DETAILS_NOT_KNOWN } from './pages/signups.mjs';
 
 // Open only while HQ's desk has said, this recently, that its Stripe key is live.
 export const OPEN_NEEDS_MS = 120_000;
@@ -60,6 +62,7 @@ export const signupRoutes = (app, ctx) => {
     return out.sort((a, b) => (a.state === 'given') - (b.state === 'given') || new Date(a.madeAt) - new Date(b.madeAt));
   };
   const signups = async () => (await db.query(`select s.*, c.display, e.server_url,
+      coalesce(s.claimed_at < (select said_ok_at from signup_settings where id = 1), false) as heard,
       (s.address_next_at is not null or s.address_step is not null) as address_begun,
       (greatest(s.claimed_at, coalesce(s.address_again_at, s.claimed_at)) > now() - interval '24 hours') as address_fresh
       from selfserve s
@@ -67,7 +70,7 @@ export const signupRoutes = (app, ctx) => {
       order by s.claimed_at desc limit 50`)).rows.map((r) => ({
     signup_id: r.signup_id, slug: r.campaign, org: r.display, kind: r.kind, state: r.state, problem: r.problem, tries: r.tries, next_try_at: r.next_try_at,
     paid_at: r.paid_at, claimed_at: r.claimed_at, bootstrapped_at: r.bootstrapped_at, reported_at: r.reported_at, live_at: r.live_at,
-    host: hostOf(r.server_url), details: hasDetails(r.signup_id),
+    host: hostOf(r.server_url), details: hasDetails(r.signup_id), details_from: detailsFrom(r.signup_id), heard: r.heard === true,
     address_step: r.address_step, address_problem: r.address_problem, address_again_at: r.address_again_at,
     address_begun: r.address_begun === true, address_fresh: r.address_fresh === true,
   }));
@@ -142,10 +145,17 @@ export const signupRoutes = (app, ctx) => {
     }));
   }
 
-  // Try again: a sign-up that needs a person goes back to its set-up, from its first try.
+  // Try again: a sign-up that needs a person goes back to its set-up, from
+  // its first try. Its set-up needs its details: held here, or sent again
+  // by HQ (the runner asks). Where neither can be, it is refused in words
+  // and nothing is changed, so no sign-up is left waiting for ever.
   app.post('/signups/retry', change('retry', async (c, f, { operatorId, refuse }) => {
     const id = String(f.id || '');
-    const moved = SIGNUP_ID_RE.test(id) && await db.transaction(async (tx) => {
+    const stopped = SIGNUP_ID_RE.test(id) && (await db.query("select 1 from selfserve where signup_id = $1 and state = 'needs_person' and address_problem is null", [id])).rows.length > 0;
+    const from = stopped ? detailsFrom(id) : null;
+    if (from === 'older') return refuse('details', `${DETAILS_GONE} Nothing was changed.`);
+    if (from === 'unknown') return refuse('details', DETAILS_NOT_KNOWN);
+    const moved = stopped && await db.transaction(async (tx) => {
       const r = await tx.query(`update selfserve set state = 'claimed', tries = 0, next_try_at = null, problem = null
         where signup_id = $1 and state = 'needs_person' and address_problem is null returning campaign`, [id]);
       if (!r.rows.length) return false;

@@ -3,8 +3,9 @@
 // checks every token the way the other side does (verify-platform.mjs,
 // with the vector's public key, which is the tests' PLATFORM_SIGNING_KEY's):
 //   fakeHq()      HQ's sign-up desk: /start/api/ops/state, /paid and
-//                 /report, as its contract has them, signed bw-ops.v1. for
-//                 HQ's own address, or 401
+//                 /report, as its contract has them (as HQ answers now,
+//                 or as an older HQ did), signed bw-ops.v1. for HQ's own
+//                 address, or 401
 //   fakeServer()  a ready server's first set-up (bootstrap v2):
 //                 /api/ops/bootstrap, signed bw-boot.v1. for its own
 //                 address, or 401; a fresh link each time unless a test
@@ -47,20 +48,61 @@ export const listen = async (handler) => {
 // origins: whether it says it can seal the first sign-in link and has a
 // page allowed to send the form (undefined: an older HQ, which says
 // neither); counts: counts it answers over its own (the sign-ups part-way
-// at HQ); rows and review: what /paid answers; reportStatus: statuses
-// /report answers next. keys: base.win's public keys it takes (the
-// vector's by default).
+// at HQ); rows and review: what /paid answers (rows: as many as the limit
+// asked for, 1 when none is given); reportStatus: statuses /report answers
+// next; stateStatus: statuses /state answers next. keys: base.win's public
+// keys it takes (the vector's by default).
+//
+// It answers as HQ does now (the contract's two additions):
+//   /state  desk.hops and desk.proxies (hops, proxies: 1 and 1 unless a
+//           test says otherwise)
+//   /paid   an optional want (at most 6 ids) is answered with wanted: one
+//           { signup_id, state } for each id it knows, with details only
+//           while it still waits on a set-up ('claiming', 'problem').
+//           known holds what it knows (id → { state, details }): a row it
+//           handed out is 'claiming', and each report it took moves it
+//           ('claimed', 'live', 'problem'). A test may set known itself.
+//           Asking changes nothing in it.
+// old: true makes it an older HQ: no hops or proxies, no wanted, and a
+// body with anything but limit in it is answered 400, as its strict check does.
+// calls: every call it took, in order ('state 1', 'paid', 'report claimed').
+const ID_RE = /^[A-Za-z0-9_-]{22}$/;
+const WAITS = ['claiming', 'problem'];
 export const fakeHq = async ({ keys: taken = keys } = {}) => {
-  const hq = { stripe: 'test', seal: true, origins: true, counts: {}, rows: [], review: [], reportStatus: [], states: [], paid: [], reports: [], bad: [] };
+  const hq = {
+    stripe: 'test', seal: true, origins: true, counts: {}, rows: [], review: [], reportStatus: [], stateStatus: [], states: [], paid: [], reports: [], bad: [],
+    old: false, hops: 1, proxies: 1, known: new Map(), calls: [],
+  };
   const l = await listen((got) => {
     const check = verifyPlatform(got.headers['x-base-token'], { prefix: 'bw-ops.v1.', keys: taken, aud: hq.origin, method: got.method, path: got.path, body: got.body });
     if (!check.ok) { hq.bad.push([got.path, check.why]); return [401, { error: 'not signed by base.win' }]; }
     const body = JSON.parse(got.body);
     if (got.path === '/start/api/ops/state') {
       hq.states.push(body);
-      return [200, { ok: true, desk: { stripe: hq.stripe, turnstile: true, email: false, seal: hq.seal, origins: hq.origins }, counts: { checkout: 0, paid: hq.rows.length, review: hq.review.length, claiming: 0, claimed: 0, waitlist: 0, problem: 0, ...hq.counts } }];
+      const status = hq.stateStatus.shift() ?? 200;
+      hq.calls.push(`state ${body.capacity}${status === 200 ? '' : ' (not taken)'}`);
+      if (status !== 200) return [status, { error: 'not now' }];
+      return [200, {
+        ok: true,
+        desk: { stripe: hq.stripe, turnstile: true, email: false, seal: hq.seal, origins: hq.origins, ...(hq.old ? {} : { hops: hq.hops, proxies: hq.proxies }) },
+        counts: { checkout: 0, paid: hq.rows.length, review: hq.review.length, claiming: 0, claimed: 0, waitlist: 0, problem: 0, ...hq.counts },
+      }];
     }
-    if (got.path === '/start/api/ops/paid') { hq.paid.push(body); return [200, { rows: hq.rows, review: hq.review }]; }
+    if (got.path === '/start/api/ops/paid') {
+      hq.paid.push(body);
+      hq.calls.push('paid');
+      const extra = Object.keys(body).filter((k) => !(hq.old ? ['limit'] : ['limit', 'want']).includes(k));
+      if (extra.length) return [400, { error: `body: unrecognized key ${extra[0]}` }];
+      if (body.want !== undefined && !(Array.isArray(body.want) && body.want.length <= 6 && body.want.every((id) => typeof id === 'string' && ID_RE.test(id)))) return [400, { error: 'want: at most 6 ids' }];
+      const rows = hq.rows.slice(0, body.limit ?? 1);
+      for (const row of rows) if (row && typeof row === 'object' && ID_RE.test(String(row.id || '')) && !hq.known.has(row.id)) hq.known.set(row.id, { state: 'claiming', details: row });
+      if (hq.old) return [200, { rows, review: hq.review }];
+      const wanted = [...new Set(body.want ?? [])].filter((id) => hq.known.has(id)).map((id) => {
+        const k = hq.known.get(id);
+        return { signup_id: id, state: k.state, ...(WAITS.includes(k.state) ? { details: k.details } : {}) };
+      });
+      return [200, { ok: true, rows, review: hq.review, wanted }];
+    }
     if (got.path === '/start/api/ops/report') {
       hq.reports.push(body);
       // As HQ's own check (server/ext/start/ops.js): 'claimed' only with a
@@ -68,6 +110,8 @@ export const fakeHq = async ({ keys: taken = keys } = {}) => {
       if (body.state === 'claimed' && (!body.link || !(body.temp_origin || body.live_origin))) return [400, { error: 'link: needed when claimed' }];
       if (body.state !== 'claimed' && body.link) return [400, { error: 'link: only when claimed' }];
       const status = hq.reportStatus.shift() ?? 200;
+      hq.calls.push(`report ${body.state}${status === 200 ? '' : ' (not taken)'}`);
+      if (status === 200 && hq.known.has(body.id)) hq.known.get(body.id).state = body.state;
       return [status, status === 200 ? { ok: true } : { error: 'not now' }];
     }
     return [404, { error: 'not found' }];

@@ -11,15 +11,29 @@
 //   3. it tells HQ's sign-up desk (bw-ops.v1.): off, preview (with a hash
 //      of today's code) or open, how many, whether sales are paused, the
 //      names already taken here, and the owner's approvals and refusals;
-//   4. unless off: it asks HQ for the paid sign-ups and claims a ready
-//      server for at most one (signup-claim.mjs: rows here only);
+//   4. it asks HQ for the paid sign-ups and, unless off, claims a ready
+//      server for at most one (signup-claim.mjs: rows here only). A place
+//      just given is no longer free: HQ is told the lower number at once,
+//      and the sign-up is not set up (so HQ is not told it has its server,
+//      which is when HQ stops counting it against the number) until HQ has
+//      taken a number worked out after its claim. While off it asks for
+//      none (limit 0), at most once a minute: HQ still looks at its unpaid
+//      payment pages then, so a late payment is noticed. With the same
+//      call it asks where the sign-ups it is part-way through stand at HQ
+//      (six a round): one HQ still waits on comes back with its details,
+//      and one whose link HQ already holds is done here with no second
+//      set-up, so the link HQ emailed is not ended;
 //   5. it sets up each claimed one on its server (bw-boot.v1., the same
 //      request id every time, so a repeat carries on where it stopped) and
-//      tells HQ the one-time link, which is never kept here;
+//      tells HQ the one-time link, which is never kept here. One that waits
+//      (for its details, or for HQ's word on its link) takes none of the
+//      three set-ups a round. A set-up that stopped, which HQ hasn't been
+//      told of, is told again, whatever the mode;
 //   6. it watches https://<name>.base.win until it answers from that server;
 //   7. with Cloudflare set up here and "Add addresses by themselves" on:
 //      each sign-up whose link went out has its own address added by
-//      itself, six a round at most and last in the round, so nothing above
+//      itself (in Render first, then its DNS record, and no record for an
+//      address Render refuses), six a round at most and last in the round, so nothing above
 //      waits on it. That goes through the one thing this file is handed
 //      for it (address: add, check and labels, built in server.mjs from
 //      signup-address.mjs, which holds every limit on it). The clients for
@@ -31,8 +45,10 @@
 //      answered from its server a day on (rows here only: nobody is asked).
 // A sign-up's details, its person's name, email and phone among them, are
 // held in this process's memory only, for its set-up call, and are gone
-// after a restart. Two set-ups that fail within a day pause sales until an
-// operator resumes them on the Sign-ups page.
+// after a restart: HQ is asked for them again (step 4). An older HQ can't
+// answer that, and the Sign-ups page then says so in words. Two set-ups
+// that fail within a day pause sales until an operator resumes them on the
+// Sign-ups page.
 import { randomBytes } from 'node:crypto';
 import { cfg } from './config.mjs';
 import { appendLog } from './log.mjs';
@@ -55,6 +71,15 @@ const ELECTIONS = ['candidate', 'slate', 'nomination'];
 const HAS_PASSWORD = 'the first manager has already set a password';
 const DETAILS_MS = 8 * 24 * 3600_000;
 const HEALTH_MS = 60_000;
+// Step 4: how many sign-ups given before HQ is asked about in one call
+// (HQ takes six at most), and how many set-ups a round (step 5).
+const WANT_A_ROUND = 6;
+const SET_UPS_A_ROUND = 3;
+// HQ's own names for where a sign-up stands. It still waits on a set-up
+// (and sends the details again); it holds a sealed link already.
+const HQ_STATES = ['waitlist', 'checkout', 'paid', 'review', 'claiming', 'claimed', 'live', 'problem', 'refused', 'cancelled', 'expired'];
+const HQ_WAITS = ['claiming', 'problem'];
+const HQ_HAS_LINK = ['claimed', 'live'];
 // A sign-up's own address (step 7): six sign-ups a round; ten tries in
 // all that didn't get it listed in Render, each waiting longer than the
 // last (about an hour in all, so a short outage at Cloudflare or Render
@@ -86,11 +111,19 @@ const FRESH_SQL = "greatest(s.claimed_at, coalesce(s.address_again_at, s.claimed
 // ready: how many ready servers answered as ready on the last round that
 // asked them (what HQ was told came from that count), or null. took: the
 // last thing HQ took of what it was told (told is the last try, taken or
-// not): what its desk goes by until it takes another, or null.
-const memory = { details: new Map(), desk: null, told: null, took: null, pulled: null, review: [], health: new Map(), watched: new Map(), zone: null, ready: null };
+// not): what its desk goes by until it takes another, or null. wants:
+// whether HQ answers about sign-ups given before (true or false, from its
+// last answer; null: no answer yet). stands: HQ's own state for a sign-up
+// it sent no details for and holds no link for. askedAt: when each was
+// last asked about, so more than six take turns. noLink: the sign-ups HQ
+// said, this round, that it still waits on.
+const memory = {
+  details: new Map(), desk: null, told: null, took: null, pulled: null, review: [], health: new Map(), watched: new Map(), zone: null, ready: null,
+  wants: null, stands: new Map(), askedAt: new Map(), noLink: new Set(),
+};
 export const forgetAll = () => {
-  for (const m of [memory.details, memory.health, memory.watched]) m.clear();
-  Object.assign(memory, { desk: null, told: null, took: null, pulled: null, review: [], zone: null, ready: null });
+  for (const m of [memory.details, memory.health, memory.watched, memory.stands, memory.askedAt, memory.noLink]) m.clear();
+  Object.assign(memory, { desk: null, told: null, took: null, pulled: null, review: [], zone: null, ready: null, wants: null });
 };
 // What the Sign-ups page may show: never a sign-up's details.
 export const runnerSaid = () => ({
@@ -102,6 +135,16 @@ export const runnerSaid = () => ({
   ready: memory.ready ? { ...memory.ready } : null,
 });
 export const hasDetails = (signupId) => memory.details.has(signupId);
+// Where a sign-up's details are, for the Sign-ups page: held 'here'; or
+// not here, and HQ answers about sign-ups given before ('asking': they
+// come back by themselves), or doesn't ('older': an HQ that can't send
+// them again), or hasn't answered since this process started ('unknown');
+// or HQ's own state for one it sends no details for ('hq-refused' and the
+// like; 'hq-unknown' when HQ has no such sign-up).
+export const detailsFrom = (signupId) => (memory.details.has(signupId) ? 'here'
+  : memory.wants === false ? 'older'
+    : memory.stands.has(signupId) ? `hq-${memory.stands.get(signupId)}`
+      : memory.wants === true ? 'asking' : 'unknown');
 const remember = (row) => {
   const now = Date.now();
   for (const [id, d] of memory.details) if (now - d.at > DETAILS_MS) memory.details.delete(id);
@@ -114,6 +157,8 @@ const CONTROL = /[\u0000-\u001f\u007f]/;
 const said = (v, max) => (typeof v === 'string' && v.trim() && v.trim().length <= max && !CONTROL.test(v) ? v.trim() : null);
 // Yes or no, as HQ said it; null when it didn't say (an older HQ): not known.
 const yesNo = (v) => (v === true || v === false ? v : null);
+// A count, as HQ said it; null when it didn't, or said anything else: not known.
+const countIn = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);
 const whenOf = (v) => {
   const t = typeof v === 'string' ? Date.parse(v) : NaN;
   return Number.isFinite(t) ? new Date(t) : null;
@@ -190,14 +235,20 @@ const breaker = async (db) => {
 };
 // HQ is told a set-up stopped: the applicant's progress page says so, the
 // owner hears of it, and HQ stops handing the sign-up out. HQ's words are
-// the problem's own few words (at most 200). A report HQ didn't take is
-// made again when HQ next hands the sign-up out (pull).
-const tellProblem = async (db, signupId, why) => (await toHq(db, 'report', {
-  id: signupId, state: 'problem', problem: String(why || 'its set-up stopped').slice(0, 200),
-})).ok;
+// the problem's own few words (at most 200). The row keeps when HQ took
+// it (or answered that it takes no problem for that sign-up now, which is
+// as much as it will ever say): until then it is told again a minute on,
+// every minute, whatever the mode (the runner's retell).
+const tellProblem = async (db, signupId, why) => {
+  const r = await toHq(db, 'report', { id: signupId, state: 'problem', problem: String(why || 'its set-up stopped').slice(0, 200) });
+  await db.query(`update selfserve set problem_told_at = case when $2 then now() else null end,
+      next_try_at = case when $2 then null else now() + interval '60 seconds' end
+    where signup_id = $1 and state = 'needs_person' and address_problem is null`, [signupId, r.ok || r.status === 409]);
+  return r.ok;
+};
 const needsPerson = async (db, row, why) => {
   const moved = await db.transaction(async (tx) => {
-    const r = await tx.query(`update selfserve set state = 'needs_person', problem = $2, failed_at = now(), next_try_at = null
+    const r = await tx.query(`update selfserve set state = 'needs_person', problem = $2, failed_at = now(), next_try_at = null, problem_told_at = null
       where signup_id = $1 and state <> 'needs_person' returning signup_id`, [row.signup_id, why]);
     if (!r.rows.length) return false;
     await appendLog(tx, { action: 'signup.failed', campaign: row.campaign, payload: { slug: row.campaign, signup_id: row.signup_id, problem: why } });
@@ -239,9 +290,21 @@ const sendLink = async (db, row, s, link) => {
   return 'reported';
 };
 
+// HQ says it holds the sign-up's sealed link already (it took the report,
+// and its answer never got here): done, with no second set-up call, which
+// would end the link HQ has emailed.
+const linkHeld = (db, signupId) => db.transaction(async (tx) => {
+  const r = await tx.query(`update selfserve set state = 'reported', reported_at = now(), tries = 0, next_try_at = null, problem = null
+    where signup_id = $1 and state in ('claimed', 'bootstrapped') returning campaign`, [signupId]);
+  if (!r.rows.length) return false;
+  await appendLog(tx, { action: 'signup.sent', campaign: r.rows[0].campaign, payload: { slug: r.rows[0].campaign, signup_id: signupId, held: true } });
+  return true;
+});
+
 // Set one claimed sign-up up on its server, then tell HQ. A row whose set-up
 // is done but whose link HQ hasn't taken runs it again (the same request id
-// carries on and gives a fresh link).
+// carries on and gives a fresh link): only once HQ has said it holds no
+// link for it, where HQ can say (setUpDue).
 const setUp = async (db, row, s) => {
   const d = memory.details.get(row.signup_id);
   if (!d) return 'waiting';
@@ -333,44 +396,135 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
       // them without: something to seal the first sign-in link with, and
       // a page allowed to send it the form.
       seal: yesNo(desk.seal), origins: yesNo(desk.origins),
+      // How this call reached HQ's server (the entries in its
+      // X-Forwarded-For, 0 with none) and how many proxies that server
+      // trusts when it reads a visitor's address: two counts, never an
+      // address. Not known from an older HQ.
+      hops: countIn(desk.hops, 0, 10), proxies: countIn(desk.proxies, 1, 100),
       counts: r.json.counts && typeof r.json.counts === 'object' ? Object.fromEntries(Object.entries(r.json.counts).filter(([, n]) => Number.isInteger(n)).slice(0, 10)) : {},
     };
     return 'ok';
   };
 
-  // 4. The paid sign-ups: each one's details kept in memory; a name that
-  // can't be a short name here goes back to HQ; at most one claim a round.
-  const pull = async (capacity, ready) => {
-    const r = await toHq(db, 'paid', { limit: 5 });
+  // 4. The sign-ups this side is part-way through that it has something to
+  // ask HQ about: one whose details aren't held here, and one whose set-up
+  // is done but whose link HQ isn't known to have. Six a round, the ones
+  // asked about longest ago first.
+  const wantList = async () => {
+    const rows = (await db.query(`select signup_id, state from selfserve where state in ('claimed', 'bootstrapped')
+      order by claimed_at, signup_id limit 200`)).rows.filter((r) => SIGNUP_ID_RE.test(r.signup_id) && (r.state === 'bootstrapped' || !memory.details.has(r.signup_id)));
+    const mine = new Set(rows.map((r) => r.signup_id));
+    for (const m of [memory.askedAt, memory.stands]) for (const id of m.keys()) if (!mine.has(id)) m.delete(id);
+    return rows.map((r) => r.signup_id).sort((a, b) => (memory.askedAt.get(a) || 0) - (memory.askedAt.get(b) || 0)).slice(0, WANT_A_ROUND);
+  };
+  // What HQ said of one it was asked about. It still waits on its set-up:
+  // its details are kept again, and it has no link for it. It holds its
+  // link: done here. Anything else (or no such sign-up): kept as HQ's word,
+  // one of its own state names or 'other', never a string as it came.
+  // Details that aren't a paid row's, or carry another sign-up's id, are
+  // no details: nothing is kept of them, no set-up is run on them, and
+  // the Sign-ups page says HQ sent none.
+  const heardOf = async (signupId, entry) => {
+    const state = entry ? (HQ_STATES.includes(entry.state) ? entry.state : 'other') : 'unknown';
+    if (HQ_WAITS.includes(state)) {
+      const row = paidRow(entry.details);
+      if (!row || row.id !== signupId) { memory.stands.set(signupId, 'other'); return; }
+      remember(row);
+      memory.stands.delete(signupId);
+      memory.noLink.add(signupId);
+    } else if (HQ_HAS_LINK.includes(state)) {
+      memory.stands.delete(signupId);
+      await linkHeld(db, signupId);
+    } else memory.stands.set(signupId, state);
+  };
+
+  // HQ is asked for the paid sign-ups (none while off: limit 0, so it only
+  // looks at its unpaid payment pages, and then at most once a minute
+  // unless there is something to ask) and about the sign-ups above. Each
+  // paid one's details are kept in memory; a name that can't be a short
+  // name here goes back to HQ; at most one claim a round, never while off.
+  // → { claimed, pool } (the campaign and the ready server given, or
+  // nulls), or null when HQ wasn't asked or didn't answer.
+  const pull = async (s, capacity, ready) => {
+    const off = s.mode === 'off';
+    const want = await wantList();
+    // An HQ known not to answer about sign-ups given before isn't asked.
+    let asked = memory.wants === false ? [] : want;
+    if (off && !asked.length && memory.pulled && Date.now() - memory.pulled.at < 60_000) return null;
+    const limit = off ? 0 : 5;
+    let r = await toHq(db, 'paid', { limit, ...(asked.length ? { want: asked } : {}) });
+    // An older HQ takes nothing it doesn't know in this call (it answers
+    // 400): asked again as it always was.
+    if (!r.ok && r.status === 400 && asked.length) {
+      asked = [];
+      memory.wants = false;
+      r = await toHq(db, 'paid', { limit });
+    }
     memory.pulled = { at: Date.now(), ok: r.ok, problem: r.ok ? null : (r.problem || `http-${r.status}`) };
     if (!r.ok) return null;
+    // An HQ that answers about them always says so, asked or not.
+    memory.wants = Array.isArray(r.json.wanted);
+    if (!memory.wants) memory.stands.clear();
+    for (const id of asked) {
+      memory.askedAt.set(id, Date.now());
+      if (memory.wants) await heardOf(id, r.json.wanted.find((w) => w && typeof w === 'object' && w.signup_id === id));
+    }
     memory.review = (Array.isArray(r.json.review) ? r.json.review : []).slice(0, 50).map(reviewRow).filter(Boolean);
-    const rows = (Array.isArray(r.json.rows) ? r.json.rows : []).slice(0, 5).map(paidRow).filter(Boolean);
+    const rows = off ? [] : (Array.isArray(r.json.rows) ? r.json.rows : []).slice(0, 5).map(paidRow).filter(Boolean);
     for (const row of rows) remember(row);
-    let claimed = null;
+    const out = { claimed: null, pool: null };
     for (const row of rows) {
-      const had = (await db.query('select state, problem, address_problem from selfserve where signup_id = $1', [row.id])).rows[0];
-      // Handed out again: one that needs a person, whose problem HQ didn't take yet, is told again
-      // (never for its address alone: its set-up is done and HQ has its link).
-      if (had) { if (had.state === 'needs_person' && !had.address_problem) await tellProblem(db, row.id, had.problem); continue; }
+      // Handed out again: nothing more to claim (one that needs a person is told to HQ by the retell).
+      if ((await db.query('select 1 from selfserve where signup_id = $1', [row.id])).rows.length) continue;
       if (!(await nameFree(db, row.slug))) { await refuseName(db, row); continue; }
-      if (claimed || capacity < 1 || !(await hold())) continue;
+      if (out.claimed || capacity < 1 || !(await hold())) continue;
       const got = await claim(db, { signupId: row.id, slug: row.slug, orgName: said(row.org_name, 120), kind: row.kind, paidAt: whenOf(row.paid_at), readyNames: ready.map((x) => x.name) });
       if (got.ok) {
-        claimed = got.campaign;
+        Object.assign(out, { claimed: got.campaign, pool: got.pool });
         memory.health.delete(got.serverUrl);
       } else if (got.why === 'taken') await refuseName(db, row);
     }
-    return claimed;
+    return out;
   };
 
-  // 5. The set-ups that are due, three a round at most.
-  const setUpDue = async (s) => {
-    const rows = (await db.query(`${ROW_SQL} where s.state in ('claimed', 'bootstrapped') and (s.next_try_at is null or s.next_try_at <= now())
-      order by s.claimed_at, s.signup_id limit 3`)).rows;
-    const out = [];
+  // A set-up that stopped, which HQ hasn't taken yet: told again, a minute
+  // after the last try, three a round, whatever the mode (tellProblem
+  // keeps the row's times).
+  const retell = async () => {
+    const rows = (await db.query(`select signup_id, problem from selfserve
+      where state = 'needs_person' and address_problem is null and failed_at is not null and problem_told_at is null
+        and (next_try_at is null or next_try_at <= now())
+      order by next_try_at nulls first, failed_at, signup_id limit 3`)).rows;
     for (const row of rows) {
       if (!(await hold())) break;
+      await tellProblem(db, row.signup_id, row.problem);
+    }
+  };
+
+  // 5. The set-ups that are due, three a round at most. One waits, and
+  // takes none of the three, while:
+  //   - HQ hasn't taken a number of places worked out after its claim
+  //     (heard: both times are this database's). HQ stops counting a
+  //     sign-up against the number when it is told its server is set up,
+  //     so it must have the lower number first;
+  //   - its details aren't held here (HQ is asked for them, step 4);
+  //   - its set-up is done and HQ, which can say, hasn't said this round
+  //     that it holds no link for it: the set-up is never run a second
+  //     time on a guess.
+  const waits = (row) => !row.heard || !memory.details.has(row.signup_id)
+    || (row.state === 'bootstrapped' && memory.wants !== false && !memory.noLink.has(row.signup_id));
+  const setUpDue = async (s) => {
+    const rows = (await db.query(`select s.*, e.server_url, e.instance,
+        coalesce(s.claimed_at < (select said_ok_at from signup_settings where id = 1), false) as heard
+      from selfserve s join environments e on e.campaign = s.campaign and e.env = 'production'
+      where s.state in ('claimed', 'bootstrapped') and (s.next_try_at is null or s.next_try_at <= now())
+      order by s.claimed_at, s.signup_id limit 50`)).rows;
+    const out = [];
+    let ran = 0;
+    for (const row of rows) {
+      if (waits(row)) { out.push([row.campaign, 'waiting']); continue; }
+      if (ran >= SET_UPS_A_ROUND || !(await hold())) break;
+      ran += 1;
       out.push([row.campaign, await setUp(db, row, s)]);
     }
     return out;
@@ -437,7 +591,7 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
     const late = () => needsAddress(row, checking ? 'render-check' : 'render-add', checking ? 'unconfirmed' : 'late');
     if (!row.fresh) return late();
     let r;
-    try { r = checking ? await address.check(row.campaign) : await address.add(row.campaign); } catch { r = { ok: false, why: 'failed', step: checking ? 'render-check' : 'dns', problem: 'error' }; }
+    try { r = checking ? await address.check(row.campaign) : await address.add(row.campaign); } catch { r = { ok: false, why: 'failed', step: checking ? 'render-check' : 'render-add', problem: 'error' }; }
     // Render lists it (a check that didn't go through is tried again on
     // its time, and isn't counted): checked until Render has confirmed it.
     if (r.ok || (r.why === 'failed' && r.step === 'render-check')) {
@@ -451,6 +605,8 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
     if (r.why === 'refused') {
       if (r.problem === 'name') return needsAddress(row, 'dns', 'name');
       if (r.problem === 'late') return late();
+      // Render refused the address: no record was made for it, and it isn't asked again by itself.
+      if (r.problem === 'render') return needsAddress(row, 'render-add', 'render-no');
       // Not one whose address may be added now (its campaign archived, say): looked at again in 5 minutes.
       await db.query("update selfserve set address_next_at = now() + interval '5 minutes' where signup_id = $1 and state = 'reported'", [row.signup_id]);
       return 'skipped';
@@ -518,11 +674,23 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
     const open = s.mode !== 'off' && !s.breaker_at;
     const ready = open ? await readyNow() : [];
     memory.ready = open ? { at: Date.now(), n: ready.length } : null;
+    memory.noLink.clear();
     const capacity = capacityOf(s, ready.length, await takenSoFar(db));
     const out = { ran: true, ready: ready.map((x) => x.name), capacity, pushed: null, claimed: null, setUp: [], watched: [] };
     if (!(await hold())) return out;
     out.pushed = await push(s, capacity);
-    if (s.mode !== 'off' && (await hold())) out.claimed = await pull(capacity, ready);
+    const got = (await hold()) ? await pull(s, capacity, ready) : null;
+    if (got?.claimed) {
+      out.claimed = got.claimed;
+      // The place just given is no longer free: the number again, from the
+      // ready servers left and the rows as they are now, before the set-up
+      // below. If HQ doesn't take it, that sign-up's set-up waits (setUpDue).
+      const left = ready.filter((x) => x.name !== got.pool);
+      memory.ready = { at: Date.now(), n: left.length };
+      out.capacity = capacityOf(s, left.length, await takenSoFar(db));
+      if (await hold()) out.pushed = await push(s, out.capacity);
+    }
+    if (await hold()) await retell();
     if (await hold()) out.setUp = await setUpDue(s);
     if (await hold()) out.watched = await watch();
     // Last, so nothing above waits on Cloudflare or Render.

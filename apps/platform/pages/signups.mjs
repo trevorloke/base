@@ -4,7 +4,11 @@
 // for review, and each sign-up given a server, with its times. Every
 // change takes a code typed for it. No person's name, email or phone is
 // ever on this page: only the name they chose, their organization's name
-// and its kind. With base.win's DNS in Cloudflare: "Add addresses by
+// and its kind. A sign-up part-way through its set-up whose details this
+// control centre no longer holds (memory only: gone at a restart) says
+// what it waits on, and what to do where HQ can't send them again. HQ's
+// desk box warns when HQ reads visitors' addresses from the wrong place.
+// With base.win's DNS in Cloudflare: "Add addresses by
 // themselves" on or off, and for each sign-up where its own address has
 // got to (words.mjs has the words). In Preview or Open, at the top,
 // whenever a new sign-up would not get a place: that nobody can sign up
@@ -72,6 +76,19 @@ const WAITLIST_WORDS = {
 };
 // Nothing is wrong for a new sign-up yet, but will be if it goes on.
 const FAILING_WORDS = 'HQ didn’t take the last thing this control centre told it (HQ’s sign-up desk, below, says why). If the next tries fail too, new sign-ups go on the waitlist 2 minutes after the last thing it took; if HQ isn’t answering anyone, the form says “Sign-ups open soon”.';
+// HQ counts each visitor's tries at the form by the visitor's address,
+// which it reads from the list of addresses its proxies add to a request:
+// the entry as many from the end as it is set to trust. This control
+// centre's own call comes to HQ's server through Render, and HQ says how
+// many entries it came with (hops) and how many it trusts (proxies). One
+// line when both are known, the call came through a proxy at all, and the
+// two differ; nothing otherwise. The call goes to HQ's Render address and
+// a visitor's to hq.base.win: the two come the same way only while
+// hq.base.win has no proxy of its own in front, so the line says "may",
+// and says what to do if it has one.
+export const proxyWarning = (desk) => (Number.isInteger(desk?.hops) && Number.isInteger(desk?.proxies) && desk.hops > 0 && desk.hops !== desk.proxies
+  ? `HQ may be counting visitors by the wrong address: this control centre’s call reached it through ${num(desk.hops)} ${desk.hops === 1 ? 'proxy' : 'proxies'}, and it is set for ${num(desk.proxies)}. If so, its limit on tries at the form hits everyone at once, or nobody. Set BASE_TRUSTED_PROXIES to ${num(desk.hops)} on base-win-hq. (If hq.base.win has a proxy of its own in front of Render, visitors pass through that one too: add it to the number.)`
+  : null);
 // The lines at the top, or none when a new sign-up would get a place: that
 // nobody can sign up at all (or nobody without today's link); that new
 // sign-ups go on the waitlist (or would, once somebody can sign up); and a
@@ -108,8 +125,8 @@ const rowForm = (action, id, words, key) => html`<form method="post" action="${a
 const NO_ADDRESS = { 'no-dns': 'Cloudflare isn’t set up here', 'no-render': 'Render isn’t connected here' };
 // While it is off, what it does is said as what it would do.
 const AUTO_ADDRESS_WORDS = {
-  on: 'on. Once a sign-up’s link is sent, its DNS record is made in Cloudflare and its address is added in Render with no press: 6 an hour at most, each step on the log.',
-  off: 'off, so each new address is added by hand. Turned on, once a sign-up’s link is sent its DNS record is made in Cloudflare and its address is added in Render with no press: 6 an hour at most, each step on the log.',
+  on: 'on. Once a sign-up’s link is sent, its address is added in Render and then its DNS record is made in Cloudflare with no press: 6 an hour at most, each step on the log.',
+  off: 'off, so each new address is added by hand. Turned on, once a sign-up’s link is sent its address is added in Render and then its DNS record is made in Cloudflare with no press: 6 an hour at most, each step on the log.',
 };
 const addressBox = (s, address) => (address.why
   ? html`<p class="oc-help">Add addresses by themselves: ${NO_ADDRESS[address.why]}, so each new address is added by hand.</p>`
@@ -174,7 +191,8 @@ const deskSection = ({ desk, pulled, told }, s) => {
     <li>Email: ${desk.email ? 'on' : 'off'}</li>
   </ul>
   <p>At HQ: ${COUNT_WORDS.map(([k, words]) => `${num(counts[k])} ${words}`).join(' · ')}.</p>
-  ${DESK_NEEDS.filter(([k]) => desk[k] === false).map(([, words]) => html`<p class="oc-warn">${words}</p>`)}` : ''}
+  ${DESK_NEEDS.filter(([k]) => desk[k] === false).map(([, words]) => html`<p class="oc-warn">${words}</p>`)}${proxyWarning(desk) ? html`
+  <p class="oc-warn">${proxyWarning(desk)}</p>` : ''}` : ''}
   ${counts?.paid && (s.mode === 'off' || s.breaker_at) ? html`<p class="oc-warn">${WAITING_WORDS}</p>` : ''}
   ${problem ? html`<p class="oc-warn">${hqProblem(problem)}</p>` : ''}
 </section>`;
@@ -221,11 +239,34 @@ const STATE_WORDS = {
 };
 // Its address alone needs a person: its set-up is done and its link sent.
 const needsAddress = (r) => r.state === 'needs_person' && Boolean(r.address_problem);
+// A sign-up's set-up needs its details, which this control centre keeps in
+// memory only. After a restart HQ is asked for them again. Where HQ, as
+// it runs now, can't answer that: what the owner can do.
+export const DETAILS_GONE = 'Its details are gone since this control centre restarted, and HQ as it runs now can’t send them again, so its set-up can’t go on yet. You can refund it in Stripe’s dashboard, or wait for HQ’s next release: HQ then sends them again, and its set-up can go on.';
+// Try again, before HQ has answered this process at all.
+export const DETAILS_NOT_KNOWN = 'Its details are gone since this control centre restarted, and HQ hasn’t answered since, so it isn’t known yet whether HQ can send them again. Try again in a minute. Nothing was changed.';
+// HQ answered, and sends no details for it: its own word for where the
+// sign-up stands there (or that it has none with that id).
+const HQ_STATE_WORDS = {
+  waitlist: 'on the waitlist', checkout: 'not paid yet', paid: 'paid, and not given out yet', review: 'held for review',
+  refused: 'refused', cancelled: 'cancelled', expired: 'expired',
+};
+const heldBack = (from) => (from === 'hq-unknown' ? 'HQ says it has no sign-up with this one’s id, so it sent no details.'
+  : Object.hasOwn(HQ_STATE_WORDS, from.slice(3)) ? `HQ has this sign-up as ${HQ_STATE_WORDS[from.slice(3)]}, and sends details only for one whose set-up it still waits on.`
+    : 'HQ sent no details for this sign-up, and didn’t say why in words this control centre knows.');
+const HELD_BACK_REST = 'Its set-up waits here, and takes no turn from the ones behind it.';
+// Part-way through its set-up (or stopped, and needing its details to be
+// tried again) with no details here: 'older', "hq-…", or nothing to say.
+const noDetails = (r) => (['claimed', 'bootstrapped'].includes(r.state) || (r.state === 'needs_person' && !r.address_problem)) && !r.details ? String(r.details_from || '') : '';
 const stateLine = (r) => {
   if (needsAddress(r)) return 'Link sent: its own address isn’t connected';
   if (r.state === 'needs_person') return `Needs you: ${r.problem || 'its set-up stopped'}`;
   const parts = [STATE_WORDS[r.state]];
-  if (r.state === 'claimed' && !r.details) parts.push('waiting for its details from HQ');
+  const from = noDetails(r);
+  if (from === 'older') parts.push('its details are gone');
+  else if (from.startsWith('hq-')) parts.push('HQ sent no details for it');
+  else if (['claimed', 'bootstrapped'].includes(r.state) && !r.details) parts.push('waiting for its details from HQ');
+  else if (r.state === 'claimed' && r.heard === false) parts.push('waiting until HQ has taken the new number of places');
   if (['claimed', 'bootstrapped'].includes(r.state) && r.tries) parts.push(`try ${num(r.tries + 1)}${r.next_try_at ? ` at ${dayClock(r.next_try_at)}` : ''}${r.problem ? ` (${r.problem})` : ''}`);
   return parts.join(' · ');
 };
@@ -265,14 +306,17 @@ const TIMES = [['paid_at', 'Paid'], ['claimed_at', 'Given a server'], ['bootstra
 const signupCard = (r, address) => {
   const where = addressLine(r, address.on);
   const again = !needsAddress(r) ? null : !address.on ? 'off' : r.address_again_at ? 'used' : 'press';
+  const gone = noDetails(r);
   return html`<li class="oc-card">
     <a class="oc-name" href="/c/${r.slug}">${r.slug}</a>
     <span class="oc-line">${[r.org, KIND_WORDS[r.kind]].filter(Boolean).join(' · ')}</span>
     <span class="oc-line">${stateLine(r)}</span>${where ? html`
     <span class="oc-line">Address: ${where}</span>` : ''}
     <dl class="oc-dl">${TIMES.map(([k, words]) => html`<div><dt>${words}</dt><dd>${r[k] ? dayClock(r[k]) : '—'}</dd></div>`)}</dl>
-    ${r.state !== 'live' && r.host && !where ? html`<p class="oc-help">${byHand(r, address)}</p>` : ''}
-    ${r.state === 'needs_person' && !again ? rowForm('/signups/retry', r.signup_id, 'Try again', 'retry') : ''}${again === 'press' ? rowForm('/signups/address-again', r.signup_id, 'Try the address again', 'address-again') : ''}${again ? html`
+    ${r.state !== 'live' && r.host && !where ? html`<p class="oc-help">${byHand(r, address)}</p>` : ''}${gone === 'older' ? html`
+    <p class="oc-warn">${DETAILS_GONE}</p>` : gone.startsWith('hq-') ? html`
+    <p class="oc-warn">${heldBack(gone)} ${HELD_BACK_REST}</p>` : ''}
+    ${r.state === 'needs_person' && !again && gone !== 'older' ? rowForm('/signups/retry', r.signup_id, 'Try again', 'retry') : ''}${again === 'press' ? rowForm('/signups/address-again', r.signup_id, 'Try the address again', 'address-again') : ''}${again ? html`
     <p class="oc-help">${again === 'press' ? 'Try the address again can be pressed once. ' : `${AGAIN_WORDS[again]} `}${confirmed(r) ? confirmedWords(r) : `To add it by hand: press Add its address on ${r.slug}’s page.`}</p>` : ''}
     ${['reported', 'live'].includes(r.state) || again ? (r.details ? rowForm('/signups/link', r.signup_id, 'New link', 'link')
     : html`<p class="oc-help">A new link needs the sign-up’s details, which this control centre keeps in memory only: they are gone since it restarted.</p>`) : ''}
