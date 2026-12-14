@@ -110,6 +110,23 @@ test('off: HQ is told only that sign-ups are off, at most once a minute, and not
   assert.equal(w.hq.seen.length, 1);
 });
 
+// Off, and HQ not taking what it is told (its desk off answers 404): still
+// at most once a minute, not every round.
+test('off: a call HQ didn’t take is not sent again within the minute', async () => {
+  const w = await world({ servers: 0 });
+  const desk = await listen(() => [404, { error: 'not here' }]);
+  await w.db.query("update environments set server_url = $1 where campaign = 'hq'", [desk.origin]);
+  assert.equal((await w.runner.round()).pushed, 'failed');
+  assert.equal(runnerSaid().told.problem, 'http-404');
+  assert.equal((await w.runner.round()).pushed, 'skipped');
+  assert.equal((await w.runner.round()).pushed, 'skipped');
+  assert.equal(desk.seen.length, 1, 'one call in the minute');
+  // Preview: told at once, whatever was said while off.
+  await set(w.db, { mode: 'preview', per_day: 1, total: 1 });
+  assert.equal((await w.runner.round()).pushed, 'failed');
+  assert.equal(desk.seen.filter((s) => s.path === '/start/api/ops/state').length, 2);
+});
+
 test('preview and open: HQ is told how many may be taken now (ready servers that answer as ready, within the limits), and today’s code only as its hash', async () => {
   const w = await world({ servers: 3 });
   await set(w.db, { mode: 'preview', per_day: 2, total: 25 });

@@ -69,9 +69,21 @@ const nowSection = ({ s, n, told }) => html`<section class="card" aria-labelledb
 </section>`;
 
 // ── HQ's desk, as it last answered ──
-const deskSection = ({ desk, pulled, told }) => {
+// Its counts: the sign-ups HQ holds that have paid but have no link yet
+// (paid, or being given a server), and the ones that wait on the owner.
+// Someone who paid while sign-ups are off or sales are paused is given
+// nothing until they are on again, so the page says so.
+const COUNT_WORDS = [['paid', 'paid, without their link yet'], ['review', 'held for review'], ['problem', 'with a problem'], ['waitlist', 'on the waitlist']];
+const WAITING_WORDS = 'Someone has paid and is waiting at HQ. No server is given while sign-ups are off or sales are paused.';
+export const countsOf = (counts) => {
+  const c = counts || {};
+  const n = (k) => (Number.isInteger(c[k]) && c[k] > 0 ? c[k] : 0);
+  return { paid: n('paid') + n('claiming'), review: n('review'), problem: n('problem'), waitlist: n('waitlist') };
+};
+const deskSection = ({ desk, pulled, told }, s) => {
   const fresh = desk && Date.now() - desk.at < 120_000;
   const problem = told && !told.ok ? told.problem : pulled && !pulled.ok ? pulled.problem : null;
+  const counts = desk ? countsOf(desk.counts) : null;
   return html`<section class="card" aria-labelledby="desk">
   <h2 id="desk">HQ’s sign-up desk</h2>
   <p>${!desk ? 'It hasn’t answered since this control centre started.' : fresh ? `Answering: ${num(Math.round((Date.now() - desk.at) / 1000))} s ago.` : `Not answering: it last answered ${ago(desk.at)}.`}</p>
@@ -79,7 +91,9 @@ const deskSection = ({ desk, pulled, told }) => {
     <li>${STRIPE_WORDS[desk.stripe] || STRIPE_WORDS.missing}</li>
     <li>Turnstile: ${desk.turnstile ? 'on' : 'off'}</li>
     <li>Email: ${desk.email ? 'on' : 'off'}</li>
-  </ul>` : ''}
+  </ul>
+  <p>At HQ: ${COUNT_WORDS.map(([k, words]) => `${num(counts[k])} ${words}`).join(' · ')}.</p>` : ''}
+  ${counts?.paid && (s.mode === 'off' || s.breaker_at) ? html`<p class="oc-warn">${WAITING_WORDS}</p>` : ''}
   ${problem ? html`<p class="oc-warn">${hqProblem(problem)}</p>` : ''}
 </section>`;
 };
@@ -177,7 +191,7 @@ export const signupsPage = ({ s, n, said, preview = null, ready = [], signups = 
   body: html`<h1>Sign-ups</h1>
   ${status(message, message ? 'warn' : '')}
   ${nowSection({ s, n, told: said.told })}
-  ${deskSection(said)}
+  ${deskSection(said, s)}
   ${s.mode === 'preview' && preview ? previewSection(preview) : ''}
   ${readySection(ready)}
   ${reviewSection(said.review)}

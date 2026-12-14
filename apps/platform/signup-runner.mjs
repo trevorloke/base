@@ -1,8 +1,8 @@
 // The sign-up runner: someone who signs up and pays at base.win/start is
-// given a ready server within a minute, with no call to Render and no
-// person. It runs in this process every 15 seconds, and only while it
-// holds the lease (signup_settings.lease_by): during a deploy two
-// processes never both run it. Each round:
+// given a ready server by itself, with no call to Render and no person.
+// It runs in this process every 15 seconds, and only while it holds the
+// lease (signup_settings.lease_by): during a deploy two processes never
+// both run it. Each round:
 //   1. which ready servers may be given out, each asked afresh at its own
 //      Render address (at most once a minute);
 //   2. how many sign-ups may be taken now (capacityOf): none while off or
@@ -240,10 +240,11 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
     return out;
   };
 
-  // 3. What HQ is told. While off, at most once a minute.
+  // 3. What HQ is told. While off, at most once a minute, whether or not
+  // HQ took the last one.
   const push = async (s, capacity) => {
     const told = memory.told;
-    if (s.mode === 'off' && told?.ok && told.mode === 'off' && Date.now() - told.at < 60_000) return 'skipped';
+    if (s.mode === 'off' && told?.mode === 'off' && Date.now() - told.at < 60_000) return 'skipped';
     const acts = (await db.query('select id, signup_id, act from signup_actions where sent_at is null order by id limit 40')).rows;
     const pick = (act) => [...new Set(acts.filter((a) => a.act === act).map((a) => a.signup_id))].slice(0, 20);
     const body = {
