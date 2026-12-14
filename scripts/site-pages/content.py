@@ -233,14 +233,16 @@ def _read(name):
     return open(os.path.join(os.path.dirname(__file__), "pages", name)).read()
 
 
-# The page asks the sign-up service (apps/signup-worker) whether sign-up is
-# open; until it says yes, it shows "Sign-ups open soon" and no form.
+# The page asks the sign-up desk on hq.base.win (server/ext/start, at
+# https://hq.base.win/start/api) whether sign-up is open; until it says yes,
+# it shows "Sign-ups open soon" and no form. The progress page asks the same
+# desk, and shows the button to set a password as soon as there is one.
 page(path="/start/", nav="Start your campaign", group=P, noindex=True,
      card="Sign up and we set everything up for you.",
      title="Start your campaign | base.win",
      desc="Start your campaign on base.win: your campaign app, your web address and your own walled database, set up for you.",
      kicker="Get started", hue="mint", h1="Start your [campaign]",
-     lead="Your campaign app, your web address and your own walled database, set up for you, with a sign-in link by email.",
+     lead="Your campaign app, your web address and your own walled database, set up for you.",
      hero_buttons=False, no_cta=True,
      sections=[{"type": "raw", "html": _read("start_form.html").replace("{{BOOK}}", BOOK).replace("{{DEMO}}", DEMO)}],
      scripts=_read("start.js.html"))
@@ -249,7 +251,7 @@ page(path="/start/status/", nav="Setting up", group=None, noindex=True,
      card="", title="Setting up your campaign | base.win",
      desc="Your base.win campaign is being set up.",
      kicker="Setting up", hue="mint", h1="Setting up your [campaign]",
-     lead="Sit back. Each step ticks off as it finishes, and we'll email you when you're live.",
+     lead="Sit back. Each step ticks off as it finishes, and the button to set your password shows here as soon as it's ready.",
      hero_buttons=False, no_cta=True,
      sections=[{"type": "raw", "html": _read("status.html")}])
 

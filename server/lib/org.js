@@ -6,8 +6,11 @@
 //                          sign-up names it. Once it's set up, screens say
 //                          the campaign's own name, which a manager can
 //                          change (Settings → Campaign; routes/auth.js)
-//   BASE_JURISDICTION  bc-municipal (default) | bc-provincial | federal —
-//                          which contribution-limit rules apply
+//   BASE_JURISDICTION  bc-municipal (default) | bc-provincial | federal |
+//                          none — which contribution-limit rules apply.
+//                          none: no limit is checked (lib/cap.js), so an
+//                          organization outside a B.C. election never
+//                          gets B.C.'s by mistake
 //   BASE_TZ            the campaign's time zone (default America/Vancouver)
 //   BASE_CITY          the city addresses default to. Unset: none
 //   BASE_PROVINCE      two letters, for geocoding (default BC)
@@ -46,10 +49,14 @@ import { sandboxOver } from './demoscope.js';
 // A setting by its name, or its older name while that is the one set (shared/old-names.js); any other name as it is.
 const str = (k) => String(setting(k) || '').trim();
 
-export const JURISDICTIONS = ['bc-municipal', 'bc-provincial', 'federal'];
+// The rules a setting may name. cap_rules (db/schema.js) has no row for
+// 'none' and never gets one, so lib/cap.js finds no limit for it and checks
+// none: it never guesses a cap.
+export const JURISDICTIONS = ['bc-municipal', 'bc-provincial', 'federal', 'none'];
 export const orgName = () => sandboxOver()?.name || str('BASE_ORG_NAME') || null;
 // A sample's rules have a name of their own (sample-<place>), taken only
-// from the sample in scope: JURISDICTIONS is what a setting may say.
+// from the sample in scope: JURISDICTIONS is what a setting may say, and
+// any other value means B.C. municipal.
 export const jurisdiction = () => sandboxOver()?.jurisdiction
   || (JURISDICTIONS.includes(str('BASE_JURISDICTION')) ? str('BASE_JURISDICTION') : 'bc-municipal');
 export const DEFAULT_TZ = 'America/Vancouver';

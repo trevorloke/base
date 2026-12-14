@@ -40,8 +40,11 @@ const keyValue = () => {
 // The Render key. Only render-api.mjs may call this (a structural test
 // checks): the key goes to Render's API in one header and nowhere else.
 export const renderKey = () => keyValue();
-// Render's ids: a short prefix, a dash, letters and numbers (srv-…, dpg-…).
-export const RENDER_ID_RE = /^[a-z]{2,4}-[a-z0-9]{6,40}$/;
+// Render's ids: a short prefix, a dash, letters and numbers (srv-…, dpg-…),
+// then at most one short suffix after another dash, as Render's dashboard
+// shows a database's id (dpg-…-a). Lowercase letters, numbers and dashes
+// only: render-api.mjs builds each request's path from an id.
+export const RENDER_ID_RE = /^[a-z]{2,4}-[a-z0-9]{6,40}(?:-[a-z0-9]{1,4})?$/;
 const ownService = () => {
   const id = String(env.RENDER_SERVICE_ID || '').trim();
   return RENDER_ID_RE.test(id) ? id : '';

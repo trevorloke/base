@@ -11,13 +11,17 @@
 //     the chat's questions sent to Gemini and not stored, the list kept at
 //     hq.base.win and sent through Resend, the databases in Oregon.
 //   · It says where Google Analytics runs (base.win and hq.base.win, not
-//     campaigns' copies), that Google signals, Ads personalization, the
-//     sign-up's and the setup fee's events, hq's account id and hashed email
-//     (user-provided data, never a phone) come only after a yes, what hq
-//     counts whatever the answer, that each site keeps its own answer (no
-//     cookie another *.base.win site could write), that Google Analytics 4
-//     stores no IP address, and how to change the answer, hq's account menu
-//     included: each pinned to the scripts that do it.
+//     campaigns' copies), that Google signals, Ads personalization, the news
+//     sign-up's event, hq's account id and hashed email (user-provided data,
+//     never a phone) come only after a yes, what hq counts whatever the
+//     answer, that each site keeps its own answer (no cookie another
+//     *.base.win site could write), that Google Analytics 4 stores no IP
+//     address, and how to change the answer, hq's account menu included:
+//     each pinned to the scripts that do it. The setup fee is not counted:
+//     /start/ sends sign-ups to the sign-up desk on hq.base.win.
+//   · It says what signing up at base.win/start keeps on hq.base.win, what
+//     Stripe is given, and how long each part is kept, as the sign-up desk's
+//     clean-up does it, with what the form sends pinned to its script.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -100,8 +104,10 @@ test('Google Analytics and Google Ads: where, what only after a yes, and how to 
   assert.match(consent, /gtag\('consent', 'default', cookies\('denied'\)\)/);
   assert.match(g, /If you join our news list, Google Analytics counts that you joined, without your email address\./);
   assert.match(front, /if \(cookiesYes\(\)\) track\('event', 'generate_lead', \{ method: 'newsletter' \}\);/);
-  assert.match(g, /If you pay base\.win’s setup fee, our sign-up service tells Google Analytics the amount paid and Stripe’s reference for the payment, with the random numbers Google Analytics gave your browser and that visit, and nothing that names you\./);
-  assert.match(readFileSync(`${ROOT}apps/signup-worker/src/analytics.js`, 'utf8'), /const params = \{ currency: currency\.toUpperCase\(\), value: cents \/ 100, transaction_id: session\.id \};\n  const sid = gaSessionId\(row\.ga_session_id\);\n  if \(sid\) Object\.assign\(params, \{ session_id: sid, engagement_time_msec: 1 \}\);/);
+  // No setup fee counted: /start/ sends the sign-up to hq.base.win's desk,
+  // not to the sign-up worker that would tell Google Analytics.
+  assert.doesNotMatch(g, /setup fee/);
+  assert.doesNotMatch(readFileSync(`${FRONT}start/index.html`, 'utf8'), /\/api\/(?:signup|config)\b/);
   assert.match(g, /If you are signed in to hq\.base\.win, base\.win’s own app, Google Analytics gets your account’s internal number, never your name or email address, so your visits from different devices join up\. A hashed copy of your email address may also be shared with Google so it can match what you did to ads you saw\. Google calls this user-provided data\./);
   // user_id and user_data only after a yes; the email alone, never a phone.
   assert.match(hqWeb, /if \(!ga\(\) \|\| !who \|\| cookieChoice\(\) !== 'yes'\) return;\n  if \(idSet !== who\.id\) \{ window\.gtag\('set', \{ user_id: who\.id \}\);/);
@@ -118,6 +124,22 @@ test('Google Analytics and Google Ads: where, what only after a yes, and how to 
   assert.match(readFileSync(`${FRONT}about/index.html`, 'utf8'), /id="cookie-choice">Cookie choice</);
   // The cookie card asks for what the yes turns on.
   assert.match(front, /<p>May we use Google's cookies\? They show us how people use base\.win and which of our ads bring them here, and let Google personalize the ads you see\.<\/p>/);
+});
+
+test('signing up at base.win/start: what is kept on hq.base.win, what Stripe gets, and for how long', () => {
+  const su = /<section id="signup"[\s\S]*?<\/section>/.exec(page)?.[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') ?? '';
+  assert.match(su, /If you sign up at base\.win\/start , we keep what you give us on base\.win’s own server, hq\.base\.win: your name, email address, and phone number if you give one; your organization’s name, kind, and place, and its office and election day if it has them; the web address you chose; what you said you would do first; your time zone, which your browser tells us; and when you accepted the User Agreement\./);
+  // What the form sends, and where: the desk on hq.base.win.
+  const start = readFileSync(`${FRONT}start/index.html`, 'utf8');
+  assert.match(start, /const API = "https:\/\/hq\.base\.win\/start\/api";/);
+  assert.match(start, /name: v\("name"\), email: v\("email"\), org_name: v\("org_name"\), kind: kind\(\),\n {6}country: \$\("country"\)\.value, city: v\("city"\), slug: v\("slug"\), tz: zone\(\), first_use: picked\(\),\n {6}plan: "free", agree: \$\("agree"\)\.checked, terms_version: desk\.terms_version, website: \$\("website"\)\.value,/);
+  assert.match(start, /put\("phone", v\("phone"\)\);\n {4}put\("region", canada\(\) \? \$\("province"\)\.value : v\("region"\)\);\n {4}if \(election\(\)\) \{ put\("office", v\("office"\)\); put\("election_date", \$\("election_date"\)\.value\); \}/);
+  assert.match(su, /Stripe takes the payment\. We give it your email address and the web address you chose, and we never see your card\. From Stripe we keep the payment’s reference, when it was paid, and how risky Stripe rated it\./);
+  // How long: what the sign-up desk's clean-up does, and nothing more.
+  assert.match(su, /We remove your phone number 30 days after your workspace is live at its web address, or 30 days after a sign-up ends without a workspace\. A sign-up that is cancelled, or whose payment page expires, is deleted after 30 days, and a place on the waiting list after 180 days\. Any other sign-up’s record is kept\./);
+  const keep = /<section id="keep"[\s\S]*?<\/section>/.exec(page)?.[0] ?? '';
+  assert.match(keep, /<li>A sign-up at base\.win\/start: as <a href="#signup">Signing up for a workspace<\/a> says above\.<\/li>/);
+  assert.match(words, /Some information we hold for ourselves: what happens on this website, the demo, our email list, sign-ups for a workspace, and messages you send us\./);
 });
 
 test('every section is in the page’s own list, in order', () => {

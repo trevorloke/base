@@ -73,7 +73,7 @@
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><span aria-current="page">Start your campaign</span></li></ol></nav>
 <span class="kicker">Get started</span>
 <h1>Start your <span class="pill">campaign</span></h1>
-<p class="lead">Your campaign app, your web address and your own walled database, set up for you, with a sign-in link by email.</p>
+<p class="lead">Your campaign app, your web address and your own walled database, set up for you.</p>
 
 </div></div>
 <section class="band signup-band"><div class="narrow">
@@ -85,71 +85,94 @@
     <a class="btn" data-book href="https://calendar.app.google/UmrChmWmgmzM3AAf9" target="_blank" rel="noopener noreferrer">Book a call<span class="sr"> (opens in a new tab)</span><span aria-hidden="true">↗</span></a>
   </div>
 </div>
+<div class="card" id="back" role="status" style="margin-bottom:24px" hidden></div>
+<div class="soon" id="listed" role="status" hidden>
+  <h2 id="listed-h" tabindex="-1">You're on the list</h2>
+  <p>We'll email you when your server is ready. Nothing was charged.</p>
+</div>
 <form id="signup" class="signup-form" novalidate hidden>
+  <p class="hint" id="preview-note" hidden>Preview: only you can see this form.</p>
   <p class="form-error" id="err-form" role="alert" hidden></p>
 
   <fieldset>
     <legend><span class="num">1</span> About you</legend>
-    <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required><p class="err" id="err-name"></p></div>
-    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required><p class="hint">Your sign-in link goes here.</p><p class="err" id="err-email"></p></div>
-    <div class="field"><label for="phone">Phone <span class="opt">optional</span></label><input id="phone" name="phone" type="tel" autocomplete="tel"></div>
+    <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" maxlength="120" required><p class="err" id="err-name"></p></div>
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required><p class="hint">You'll sign in to your workspace with this email.</p><p class="err" id="err-email"></p></div>
+    <div class="field"><label for="phone">Phone <span class="opt">optional</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="40"><p class="err" id="err-phone"></p></div>
   </fieldset>
 
   <fieldset>
     <legend><span class="num">2</span> Your campaign</legend>
-    <div class="field"><label for="org_type">What are you running?</label>
-      <select id="org_type" name="org_type" required>
+    <div class="field"><label for="kind">What are you running?</label>
+      <select id="kind" required>
         <option value="">Choose one</option>
-        <option value="candidate">A candidate's campaign</option>
-        <option value="slate">A civic slate or party</option>
-        <option value="nomination">A nomination or leadership contest</option>
-        <option value="organization">A union, association, advocacy group or nonprofit</option>
-      </select><p class="err" id="err-org_type"></p></div>
-    <div class="field"><label for="org_name">Campaign or organization name</label><input id="org_name" name="org_name" placeholder="Jane Doe for Council" required><p class="err" id="err-org_name"></p></div>
-    <div class="field"><label for="office">Office or goal <span class="opt">optional</span></label><input id="office" name="office" placeholder="City council, Ward 3"></div>
+        <option value="political">Election campaign</option>
+        <option value="nonprofit">Nonprofit or advocacy group</option>
+        <option value="fundraising">Fundraising campaign</option>
+      </select><p class="err" id="err-kind"></p></div>
+    <div class="field" id="race-field" hidden><label for="race">Which kind of election campaign?</label>
+      <select id="race">
+        <option value="candidate" selected>A candidate's campaign</option>
+        <option value="slate">A slate or party</option>
+        <option value="nomination">A nomination or leadership race</option>
+      </select></div>
+    <div class="field"><label for="org_name">Campaign or organization name</label><input id="org_name" name="org_name" maxlength="120" placeholder="Jane Doe for Council" required><p class="err" id="err-org_name"></p></div>
+    <div class="field" id="office-field" hidden><label for="office">Office or race <span class="opt">optional</span></label><input id="office" name="office" maxlength="120" placeholder="City council, Ward 3"><p class="err" id="err-office"></p></div>
     <div class="row">
       <div class="field"><label for="country">Country</label>
         <select id="country" name="country" required>
-          <option value="">Choose one</option><option>Canada</option><option>United States</option><option>United Kingdom</option><option>Australia</option><option>New Zealand</option><option>Ireland</option><option>Other</option>
+          <option value="">Choose one</option><option value="CA">Canada</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="AU">Australia</option><option value="NZ">New Zealand</option><option value="IE">Ireland</option>
+          <optgroup label="Other countries" id="countries"></optgroup>
         </select><p class="err" id="err-country"></p></div>
-      <div class="field"><label for="region">Province or state</label><input id="region" name="region"></div>
-      <div class="field"><label for="city">City or district</label><input id="city" name="city"></div>
+      <div class="field">
+        <div id="province-box" hidden><label for="province">Province or territory</label>
+          <select id="province">
+            <option value="">Choose one</option><option value="AB">Alberta</option><option value="BC">British Columbia</option><option value="MB">Manitoba</option><option value="NB">New Brunswick</option><option value="NL">Newfoundland and Labrador</option><option value="NT">Northwest Territories</option><option value="NS">Nova Scotia</option><option value="NU">Nunavut</option><option value="ON">Ontario</option><option value="PE">Prince Edward Island</option><option value="QC">Quebec</option><option value="SK">Saskatchewan</option><option value="YT">Yukon</option>
+          </select></div>
+        <div id="region-box"><label for="region">Province or state <span class="opt">optional</span></label><input id="region" name="region" maxlength="80"></div>
+        <p class="err" id="err-region"></p></div>
+      <div class="field"><label for="city">City or district</label><input id="city" name="city" maxlength="80" required><p class="err" id="err-city"></p></div>
     </div>
-    <div class="field" id="date-field"><label for="election_date">Election or deadline date</label><input id="election_date" name="election_date" type="date"><p class="hint">We save it as your election day.</p><p class="err" id="err-election_date"></p></div>
+    <div class="field" id="date-field" hidden><label for="election_date">Election or vote date</label><input id="election_date" name="election_date" type="date"><p class="hint">We save it as your election day.</p><p class="err" id="err-election_date"></p></div>
+    <div role="group" aria-labelledby="first-q">
+      <p id="first-q" style="margin-bottom:8px"><strong>What will you do first?</strong> <span class="opt">(pick up to three)</span></p>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="use-people" value="people"><span>Add people</span></label>
+        <label class="check"><input type="checkbox" id="use-website" value="website"><span>Build the website</span></label>
+        <label class="check"><input type="checkbox" id="use-events" value="events"><span>Plan events</span></label>
+        <label class="check"><input type="checkbox" id="use-donations" value="donations"><span>Take donations</span></label>
+        <label class="check"><input type="checkbox" id="use-volunteers" value="volunteers"><span>Organize volunteers</span></label>
+        <label class="check"><input type="checkbox" id="use-email" value="email"><span>Send email</span></label>
+      </div>
+      <p class="err" id="err-first_use"></p>
+    </div>
   </fieldset>
 
   <fieldset>
     <legend><span class="num">3</span> Your web address</legend>
     <div class="field"><label for="slug">Your campaign's address</label>
-      <div class="slug"><input id="slug" name="slug" autocapitalize="off" spellcheck="false" required aria-describedby="slug-status"><span>.base.win</span></div>
+      <div class="slug"><input id="slug" name="slug" autocapitalize="off" spellcheck="false" maxlength="40" required aria-describedby="slug-status"><span>.base.win</span></div>
       <p class="hint" id="slug-status" aria-live="polite">Lowercase letters, numbers and hyphens.</p><p class="err" id="err-slug"></p></div>
   </fieldset>
 
-  <fieldset>
+  <fieldset id="plan-set">
     <legend><span class="num">4</span> Your plan</legend>
-    <div class="plans-pick" role="radiogroup" aria-label="Plan">
-      <label><input type="radio" name="plan" value="free" checked><span><b>Free</b> $0/mo</span></label>
-      <label><input type="radio" name="plan" value="starter"><span><b>Starter</b> $19/mo</span></label>
-      <label><input type="radio" name="plan" value="season_small"><span><b>Season pass</b> under 10,000 voters, $149</span></label>
-      <label><input type="radio" name="plan" value="season_medium"><span><b>Season pass</b> 10,000 to 100,000 voters, $349</span></label>
-      <label><input type="radio" name="plan" value="season_large"><span><b>Season pass</b> over 100,000 voters, $799</span></label>
-      <label><input type="radio" name="plan" value="season_monthly"><span><b>Season pass</b> monthly, $49/mo</span></label>
-      <label><input type="radio" name="plan" value="team"><span><b>Team</b> $199/mo</span></label>
-      <label><input type="radio" name="plan" value="organization"><span><b>Organization</b> from $299/mo, billed annually. We'll confirm your price.</span></label>
-    </div>
-    <p class="hint"><a href="/pricing/" target="_blank">Compare plans</a>. You can change plans later.</p>
-    <p class="err" id="err-plan"></p>
+    <p><strong>Free, $0/mo, with your website at yourname.base.win</strong></p>
+    <p>One-time setup fee: $19 (card)</p>
+    <p class="hint">Paid plans open in early 2027. <a href="/pricing/" target="_blank">Compare plans</a>.</p>
   </fieldset>
 
   <fieldset>
-    <legend><span class="num">5</span> Agreement and payment</legend>
+    <legend><span class="num" id="agree-num">5</span> <span id="agree-h">Agreement and payment</span></legend>
     <label class="check"><input type="checkbox" id="agree" name="agree"><span>I have read and accept the <a href="/terms/" target="_blank">base.win User Agreement</a>, including its Data Processing Terms, and I'm authorized to accept it for this campaign or organization.</span></label>
     <p class="err" id="err-agree"></p>
     <div class="cf-turnstile" id="turnstile"></div>
+    <p class="err" id="err-turnstile"></p>
     <div class="field hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-    <p class="small-print">Today you pay a one-time $19 setup fee. If your plan is billed now, its price is shown on the payment page before you pay. Donation fees: 2.99% on the Free plan, 0.99% on paid plans, plus your payment processor's fees. <a href="/pricing/#fees" target="_blank">All fees</a>. Prices in USD.</p>
+    <p class="small-print" id="pay-print">Today you pay the one-time $19 setup fee. Donation fees: 2.99% on the Free plan, 0.99% on paid plans, plus your payment processor's fees. <a href="/pricing/#fees" target="_blank">All fees</a>. Prices in USD.</p>
+    <p class="small-print" id="wait-line" hidden>We're getting more servers ready. Join the list and we'll email you when yours is ready. Nothing to pay now.</p>
     <button class="btn main" type="submit" id="submit">Continue to payment</button>
-    <p class="hint">Payments are handled securely by our payment provider. After you pay, you'll watch each step of your campaign's setup as it finishes.</p>
+    <p class="hint" id="pay-line">Payments are handled securely by our payment provider. After you pay, you'll watch each step of your campaign's setup as it finishes.</p>
   </fieldset>
 </form>
 </div></section>
@@ -170,43 +193,131 @@
 </div>
 <script>
 (() => {
+  // The sign-up desk on hq.base.win (server/ext/start), asked across sites
+  // with no cookie either way. The form, the address check and the way to the
+  // payment page all go through it.
+  const API = "https://hq.base.win/start/api";
+  const ask = (path, { body, signal } = {}) => fetch(API + path, body === undefined
+    ? { mode: "cors", credentials: "omit", signal }
+    : { method: "POST", mode: "cors", credentials: "omit", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
   const f = document.getElementById("signup");
   const $ = (id) => document.getElementById(id);
+  // Notes kept in this browser and in this tab: the sign-up (bw-start, with
+  // the key that alone can ask for the link to set a password, and bw-signup,
+  // for the progress page) and a preview code (bw-preview). A private window
+  // may refuse them, and the page works on without.
+  const LOCAL = () => localStorage, TAB = () => sessionStorage;
+  const read = (store, key) => { try { return JSON.parse(store().getItem(key)) || null; } catch { return null; } };
+  const save = (store, key, v) => { try { store().setItem(key, JSON.stringify(v)); } catch { /* not kept */ } };
+  // A preview code (?preview=, a look at the form before sign-up opens) is
+  // private: keep it in this tab. It and a sign-up's id back from the
+  // payment page (?cancelled=) leave the address before Analytics
+  // (consent.js, deferred) can see them.
+  const q = new URLSearchParams(location.search);
+  let preview = q.get("preview") || "";
+  const back = q.get("cancelled");
+  if (preview) save(TAB, "bw-preview", preview);
+  else preview = String(read(TAB, "bw-preview") || "");
+  if (q.has("preview") || q.has("cancelled")) {
+    q.delete("preview"); q.delete("cancelled");
+    history.replaceState(null, "", location.pathname + (String(q) ? "?" + q : ""));
+  }
+  let desk = null;
+  const label = () => (desk && desk.mode === "waitlist" ? "Join the waitlist" : "Continue to payment");
 
-  // The form shows only once the sign-up service says it is open and gives
-  // its Turnstile site key. No answer, or not open: "Sign-ups open soon"
-  // stays, and Turnstile is never loaded.
+  // What the desk says decides what shows. No answer, an error, or anything
+  // but open: "Sign-ups open soon" stays. Open: the form, with the check that
+  // you're a person only when the desk gives its site key.
   (async () => {
     let c = null;
     try {
       const ctl = new AbortController();
       setTimeout(() => ctl.abort(), 6000);
-      const r = await fetch("/api/config", { signal: ctl.signal, headers: { accept: "application/json" } });
+      const r = await ask("/config" + (preview ? "?preview=" + encodeURIComponent(preview) : ""), { signal: ctl.signal });
       if (r.ok) c = await r.json();
-    } catch { /* not deployed, or offline */ }
-    const key = c && c.open === true && typeof c.turnstile_site_key === "string" ? c.turnstile_site_key.trim() : "";
-    if (!key) return;
-    $("turnstile").dataset.sitekey = key;
-    const s = document.createElement("script");
-    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
-    s.async = true; s.defer = true;
-    document.head.appendChild(s);
+    } catch { /* not there yet, or offline */ }
+    if (!c || c.open !== true) return;
+    desk = c;
+    const key = typeof c.turnstile_site_key === "string" ? c.turnstile_site_key.trim() : "";
+    if (key) {
+      $("turnstile").dataset.sitekey = key;
+      const s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+      s.async = true; s.defer = true;
+      document.head.appendChild(s);
+    }
+    // No server free just now: the same form puts you on the waiting list,
+    // with no plan and nothing to pay.
+    if (c.mode === "waitlist") {
+      for (const id of ["plan-set", "pay-print", "pay-line"]) $(id).hidden = true;
+      $("wait-line").hidden = false;
+      $("agree-num").textContent = "4";
+      $("agree-h").textContent = "Agreement";
+    }
+    if (c.mode === "preview") $("preview-note").hidden = false;
+    $("submit").textContent = label();
     $("soon").hidden = true;
     f.hidden = false;
   })();
-  const slug = $("slug"), status = $("slug-status");
-  let touched = false, timer = null, lastChecked = "";
 
-  if (new URLSearchParams(location.search).has("cancelled")) {
-    $("err-form").textContent = "Payment was cancelled. Your details are below if you'd like to try again.";
-    $("err-form").hidden = false;
+  // Back from the payment page without paying (?cancelled=<id>, a sign-up
+  // this browser made): the desk closes that payment page. Only its answer
+  // says nothing was charged; a payment that went through after all goes on
+  // to its progress page, which finds the sign-up in this tab, so its token
+  // is never written into an address.
+  const mine = back ? [read(TAB, "bw-signup"), read(LOCAL, "bw-start")].find((s) => s && s.id === back && s.t) : null;
+  if (mine) (async () => {
+    try {
+      const r = await (await ask("/cancel", { body: { id: mine.id, t: mine.t } })).json();
+      if (r.state === "cancelled" || r.state === "expired") {
+        $("back").textContent = "Payment cancelled. Nothing was charged, and your address is free again.";
+        $("back").hidden = false;
+      } else if (["paid", "review", "claiming", "claimed", "live", "problem", "refused"].includes(r.state)) {
+        save(TAB, "bw-signup", { id: mine.id, t: mine.t });
+        location.assign("/start/status/");
+      }
+    } catch { /* the page stays as it is */ }
+  })();
+
+  // What are you running: the demo's three kinds (server/demo/kinds), and
+  // for an election campaign, which kind. The desk is sent one of its five.
+  const election = () => $("kind").value === "political";
+  const kind = () => ({ political: $("race").value, nonprofit: "organization", fundraising: "fundraising" })[$("kind").value] || "";
+  const showKind = () => { for (const id of ["race-field", "office-field", "date-field"]) $(id).hidden = !election(); };
+  $("kind").addEventListener("change", showKind);
+
+  // Where: a country by its two letters, and in Canada the province by its
+  // own, which says whether B.C.'s rules for election campaigns apply.
+  const canada = () => $("country").value === "CA";
+  const showPlace = () => { $("province-box").hidden = !canada(); $("region-box").hidden = canada(); };
+  $("country").addEventListener("change", showPlace);
+  const others = $("countries");
+  if (others) {
+    let name = (code) => code;
+    try { const n = new Intl.DisplayNames(["en"], { type: "region" }); name = (code) => n.of(code) || code; } catch { /* an older browser: the codes */ }
+    const codes = ("AD AE AF AG AI AL AM AO AR AS AT AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW")
+      .split(" ").map((code) => [code, name(code)]).sort((a, b) => a[1].localeCompare(b[1], "en"));
+    for (const [code, n] of codes) { const o = document.createElement("option"); o.value = code; o.textContent = n; others.appendChild(o); }
   }
+  const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Vancouver"; } catch { return "America/Vancouver"; } };
 
-  const toSlug = (s) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  // What you'll do first: up to three.
+  const USES = ["people", "website", "events", "donations", "volunteers", "email"].map((u) => $("use-" + u));
+  const picked = () => USES.filter((u) => u.checked).map((u) => u.value);
+  const capUses = () => { const full = picked().length >= 3; for (const x of USES) x.disabled = full && !x.checked; };
+  for (const u of USES) u.addEventListener("change", capUses);
+  // A browser that fills the form back in (a reload, the way back from the
+  // payment page) sets its values without these events: start from them.
+  showKind(); showPlace(); capUses();
 
+  // The address: lower case, one hyphen for each run of anything else, cut to
+  // 40 characters, then no hyphen at either end. Checked with the desk once
+  // typing stops for 400 ms.
+  const slug = $("slug"), status = $("slug-status");
+  let touched = false, timer = null;
+  const toSlug = (s) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").slice(0, 40).replace(/^-+|-+$/g, "");
   $("org_name").addEventListener("input", (e) => { if (!touched) { slug.value = toSlug(e.target.value); check(); } });
-  slug.addEventListener("input", () => { touched = true; slug.value = slug.value.toLowerCase().replace(/[^a-z0-9-]/g, ""); check(); });
-  $("org_type").addEventListener("change", (e) => { $("date-field").hidden = e.target.value === "organization"; if (e.target.value === "organization") document.querySelector('input[value="organization"]').checked = true; });
+  slug.addEventListener("input", () => { touched = true; slug.value = slug.value.toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/-{2,}/g, "-").replace(/^-+/, ""); check(); });
 
   function check() {
     clearTimeout(timer);
@@ -214,52 +325,72 @@
     if (!v) { status.textContent = "Lowercase letters, numbers and hyphens."; status.className = "hint"; return; }
     status.textContent = "Checking…"; status.className = "hint";
     timer = setTimeout(async () => {
-      lastChecked = v;
       try {
-        const r = await (await fetch("/api/check-name?slug=" + encodeURIComponent(v))).json();
+        const r = await (await ask("/check-name?slug=" + encodeURIComponent(v))).json();
         if (slug.value !== v) return;
-        status.textContent = r.free ? v + ".base.win is available" : r.reason;
-        status.className = r.free ? "hint ok" : "hint bad";
-      } catch { status.textContent = ""; }
-    }, 350);
+        const free = r.available === true;
+        status.textContent = free ? v + ".base.win is free" : String(r.problem || r.error || "That address is taken. Try another.");
+        status.className = free ? "hint ok" : "hint bad";
+      } catch { if (slug.value === v) { status.textContent = ""; status.className = "hint"; } }
+    }, 400);
   }
 
+  // The desk's words go under the field they are about; any other at the top.
   function showErrors(errors) {
     document.querySelectorAll(".err").forEach((p) => (p.textContent = ""));
-    $("err-form").hidden = true;
+    const top = $("err-form");
+    top.hidden = true;
+    const rest = [];
     let first = null;
-    for (const [k, msg] of Object.entries(errors || {})) {
-      const el = $("err-" + k);
-      if (el) { el.textContent = msg; if (k === "form") el.hidden = false; first = first || el; }
+    for (const [k, said] of Object.entries(errors || {})) {
+      const el = k === "form" ? null : $("err-" + k);
+      if (el) { el.textContent = String(said); first = first || el; } else rest.push(String(said));
     }
-    if (first) first.closest(".field, fieldset, .form-error").scrollIntoView({ behavior: "smooth", block: "center" });
+    if (rest.length) { top.textContent = rest.join(" "); top.hidden = false; first = top; }
+    if (first) first.closest(".field, fieldset, .form-error, [role=group]").scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (!desk) return;
     const btn = $("submit");
-    const data = Object.fromEntries(new FormData(f).entries());
-    data.agree = $("agree").checked;
-    data.turnstile = (document.querySelector('[name="cf-turnstile-response"]') || {}).value || "";
+    const v = (id) => $(id).value.trim();
+    const body = {
+      name: v("name"), email: v("email"), org_name: v("org_name"), kind: kind(),
+      country: $("country").value, city: v("city"), slug: v("slug"), tz: zone(), first_use: picked(),
+      plan: "free", agree: $("agree").checked, terms_version: desk.terms_version, website: $("website").value,
+    };
+    const put = (k, val) => { if (val) body[k] = val; };
+    put("phone", v("phone"));
+    put("region", canada() ? $("province").value : v("region"));
+    if (election()) { put("office", v("office")); put("election_date", $("election_date").value); }
+    put("turnstile_token", (document.querySelector('[name="cf-turnstile-response"]') || {}).value);
+    put("preview", preview);
     // Google Analytics' ids for this browser and this visit, from its _ga
     // and _ga_<stream> cookies, only after a yes to cookies (assets/consent.js),
-    // so the paid setup fee can be counted as a purchase in the visit that
-    // led to it. Never a name or an address.
+    // for counting the setup fee in the visit that led to it (the desk keeps
+    // neither yet). Never a name or an address.
     const said = (() => { try { return localStorage.getItem("bw-cookies"); } catch { return null; } })();
     const ga = /(?:^|;\s*)_ga=GA\d+\.\d+\.(\d+\.\d+)(?:;|$)/.exec(document.cookie || "");
     const visit = /(?:^|;\s*)_ga_8MMHXZZ7DT=GS(?:1\.\d+\.|2\.\d+\.s)(\d{1,20})(?:[.$;]|$)/.exec(document.cookie || "");
-    if (said === "yes" && ga) { data.ga_client_id = ga[1]; if (visit) data.ga_session_id = visit[1]; }
+    if (said === "yes" && ga) { body.ga_client_id = ga[1]; if (visit) body.ga_session_id = visit[1]; }
+    if (body.country === "CA" && !body.region) { showErrors({ region: "Choose a province or territory." }); return; }
     btn.disabled = true; btn.textContent = "One moment…";
     try {
-      const res = await fetch("/api/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
-      const r = await res.json();
-      if (r.ok && r.checkout_url) { location.href = r.checkout_url; return; }
-      showErrors(r.errors || { form: "Something went wrong. Please try again." });
-      if (window.turnstile) window.turnstile.reset();
+      const r = await (await ask("/signup", { body })).json();
+      if (r.ok && r.waitlist === true) { f.hidden = true; $("listed").hidden = false; $("listed-h").focus?.(); return; }
+      if (r.ok && r.id && r.t && /^https:\/\//.test(r.checkout_url || "")) {
+        save(LOCAL, "bw-start", { id: r.id, t: r.t, k: r.k });
+        save(TAB, "bw-signup", { id: r.id, t: r.t });
+        location.assign(r.checkout_url);
+        return;
+      }
+      showErrors(r.errors || { form: r.error || "Something went wrong. Please try again." });
+      globalThis.turnstile?.reset();
     } catch {
       showErrors({ form: "We couldn't reach base.win. Check your connection and try again." });
     }
-    btn.disabled = false; btn.textContent = "Continue to payment";
+    btn.disabled = false; btn.textContent = label();
   });
 })();
 </script>
