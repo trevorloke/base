@@ -11,7 +11,8 @@
 // given out only while it says its first set-up comes signed by base.win.
 // Why a new sign-up would not get a place (waitlistWhy): each reason on
 // its own, nobody able to sign up at all told apart from the waitlist, and
-// none may be taken exactly when capacityOf says so.
+// none may be taken exactly when capacityOf says so. How many HQ is told
+// (capacityOf) is the sum it always was, for every input.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
@@ -240,6 +241,36 @@ test('names and limits: a name is free only as a short name nobody here has; cap
     await assert.rejects(r.db.query(`update signup_settings set ${bad} where id = 1`), bad);
   }
   await assert.rejects(r.db.query('insert into signup_settings (id) values (2)'), 'one row');
+});
+
+// How many HQ is told may be taken, as it was written before it shared its
+// sum with the reasons (written out again here, on its own): the same
+// number for every input, the odd ones too.
+test('how many HQ is told: the same number as the sum it was before it shared one with the reasons, for every input', () => {
+  const before = (s, readyCount, n) => {
+    if (!s || s.mode === 'off' || s.breaker_at) return 0;
+    return Math.max(0, Math.min(readyCount, Math.min(s.per_day, 10) - n.day, Math.min(s.total, 25) - n.kept, 6 - n.hour));
+  };
+  let looked = 0;
+  for (const mode of ['off', 'preview', 'open']) for (const perDay of [0, 1, 3, 10, 50]) for (const total of [0, 1, 7, 25, 99]) for (const ready of [0, 1, 2, 5, 6, 7, 30]) {
+    for (const day of [0, 1, 2, 3, 9, 10, 12]) for (const kept of [0, 1, 6, 24, 25, 30]) for (const hour of [0, 1, 5, 6, 8]) for (const breaker of [null, new Date()]) {
+      const set = { mode, per_day: perDay, total, breaker_at: breaker };
+      const n = { day, kept, hour };
+      assert.equal(capacityOf(set, ready, n), before(set, ready, n), JSON.stringify({ set, ready, n }));
+      looked += 1;
+    }
+  }
+  assert.equal(looked, 3 * 5 * 5 * 7 * 7 * 6 * 5 * 2);
+  assert.equal(capacityOf(null, 3, { day: 0, kept: 0, hour: 0 }), 0);
+  assert.equal(capacityOf(undefined, 3, { day: 0, kept: 0, hour: 0 }), 0);
+  // A few by hand, so the sum above isn't the only word for it.
+  const s = { mode: 'open', per_day: 4, total: 9, breaker_at: null };
+  assert.equal(capacityOf(s, 5, { day: 1, kept: 2, hour: 0 }), 3, 'the day: 4 less 1');
+  assert.equal(capacityOf(s, 2, { day: 1, kept: 2, hour: 0 }), 2, 'the ready servers');
+  assert.equal(capacityOf(s, 5, { day: 0, kept: 8, hour: 0 }), 1, 'the total: 9 less 8');
+  assert.equal(capacityOf(s, 5, { day: 0, kept: 0, hour: 4 }), 2, 'the hour: 6 less 4');
+  assert.equal(capacityOf(s, 5, { day: 4, kept: 0, hour: 0 }), 0);
+  assert.equal(capacityOf(s, 5, { day: 9, kept: 0, hour: 0 }), 0, 'never below none');
 });
 
 // The Sign-ups page's lines at the top, "Nobody can sign up now" and "New
