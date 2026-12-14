@@ -75,9 +75,12 @@ export const verifyPlatformToken = (token, {
   const m = SHAPE.exec(token);
   if (!m) return no('shape');
   const [, P, S] = m;
+  let text;
   let p;
-  try { p = JSON.parse(Buffer.from(P, 'base64url').toString('utf8')); } catch { return no('payload'); }
-  if (!plain(p) || !inOrder(p) || p.v !== 1) return no('payload');
+  try { text = Buffer.from(P, 'base64url').toString('utf8'); p = JSON.parse(text); } catch { return no('payload'); }
+  // Compact JSON, each key once: the payload is exactly what it reads as,
+  // so a key said twice, or spaces between them, is refused.
+  if (!plain(p) || !inOrder(p) || p.v !== 1 || JSON.stringify(p) !== text) return no('payload');
   const pick = (keys || []).find((k) => k.kid === p.kid);
   if (!pick) return no('kid');
   let good = false;

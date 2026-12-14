@@ -163,6 +163,20 @@ test('each single change, signed again: refused with its own why', () => {
     ['a nonce as a number', resigned({ ...p, nonce: 1234567890 }), 'nonce'],
   ];
   for (const [what, token, expected] of cases) assert.equal(why(token, BOOT), expected, what);
+  // The payload's text itself, signed as it is: compact JSON with each key
+  // once, or refused (a key said twice keeps its first place but its last value).
+  const signedText = (text) => {
+    const P = Buffer.from(text, 'utf8').toString('base64url');
+    return `${BOOT_PREFIX}${P}.${sign(null, Buffer.from(BOOT_PREFIX + P, 'ascii'), privateKeyOf(KEY)).toString('base64url')}`;
+  };
+  assert.equal(verifyPlatformToken(signedText(BOOT.payloadJson), requestOf(BOOT)).ok, true, 'the vector\'s own text');
+  for (const [what, text] of [
+    ['a key said twice, the second time last', BOOT.payloadJson.replace(/}$/, ',"q":""}')],
+    ['the audience said twice', BOOT.payloadJson.replace(/}$/, `,"aud":${JSON.stringify(BOOT.aud)}}`)],
+    ['laid out with spaces', JSON.stringify(p, null, 1)],
+    ['a space after a colon', BOOT.payloadJson.replace('"v":1', '"v": 1')],
+    ['a slash written as \\/', BOOT.payloadJson.replace('"/api/ops/bootstrap"', '"\\/api\\/ops\\/bootstrap"')],
+  ]) assert.equal(why(signedText(text), BOOT), 'payload', what);
   // A life of 120 seconds is the most taken.
   assert.equal(verifyPlatformToken(resigned({ ...p, exp: p.iat + 120 }), requestOf(BOOT)).ok, true);
 });
