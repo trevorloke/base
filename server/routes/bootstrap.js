@@ -47,9 +47,12 @@
 //
 // It saves the organization's address, name and place in this server's own
 // database and takes them at once, with no restart (lib/adopted.js), then
-// makes what v1 makes. Each step is marked done in bootstrap_runs, in the
-// same write as its work, so the same request_id again carries on where it
-// stopped and skips what is done, even while the first call still runs;
+// makes what v1 makes, and for an organization or a fundraising campaign
+// what its kind starts with (lib/kindstart.js: its rating scale's words, no
+// receipts, the candidate field taken off; one that fails is left out and
+// never stops the set-up). Each step is marked done in bootstrap_runs, in
+// the same write as its work, so the same request_id again carries on where
+// it stopped and skips what is done, even while the first call still runs;
 // the link is made again each time, and the one before stops working. Once
 // the first manager has chosen a password, a repeat changes nothing (409):
 // it can never take over a live account.
@@ -68,6 +71,7 @@ import { CONTROL, PROVINCE_CODES, adoptSaved, checkAdoptable, saveAdopted } from
 import { makeLink, publicBase, resetLink } from '../ext/passwords/reset.js';
 import { ensureSite, ensureSiteTx, siteWorkspace } from '../ext/site/store.js';
 import { actions as pathToWin } from '../ext/pathtowin/actions.js';
+import { CHANGES as KIND_CHANGES, applyKindStart, kindStartOf } from '../lib/kindstart.js';
 
 export const LINK_DAYS = 7;
 export const TEMPLATES = ['candidate', 'slate', 'nomination', 'organization'];
@@ -210,6 +214,16 @@ const markOnce = async (tx, requestId, step) => {
   await mark(tx, requestId, step);
 };
 const once = (p) => p.catch((e) => { if (e instanceof Done) return null; throw e; });
+// What the kind starts with (step f) is several changes, each a write of
+// its own: steps.kind holds each by name (true: done; { skipped: why }:
+// left out), written with the run's row held. false when the change is
+// recorded already (the same call running twice), so its write is undone.
+const markKind = async (tx, requestId, change, value = true) => {
+  const kind = stepsOf((await tx.query('select steps from bootstrap_runs where request_id = $1 for update', [requestId])).rows[0]?.steps).kind || {};
+  if (kind[change]) return false;
+  await mark(tx, requestId, 'kind', { ...kind, [change]: value });
+  return true;
+};
 // The first manager, as this set-up made them, has no password yet ('none'
 // never matches one): only then may a repeat make a new link.
 const noPasswordYet = async (q, userId, { lock = false } = {}) => (await q.query(
@@ -321,8 +335,20 @@ const setUp = async (c, db, b) => {
       await markOnce(tx, requestId, 'site');
     }));
   }
-  // (f) The presets for the organization's kind go here (a later change),
-  // marked as steps.kind so a repeat never applies them twice. None yet.
+  // (f) What an organization or a fundraising campaign starts with
+  // (lib/kindstart.js), as the manager's own first changes. Each is marked
+  // in its own write, so a repeat never makes one twice; one that fails is
+  // marked skipped, with why, and the set-up goes on. Nothing for the
+  // other kinds, and no mark.
+  if (kindStartOf(b.kind)) {
+    const settled = (await stepsNow(db, requestId)).kind || {};
+    if (KIND_CHANGES.some((ch) => !settled[ch.name])) {
+      const { skipped } = await applyKindStart(db, {
+        workspaceId, userId, kind: b.kind, settled, also: (tx, change) => markKind(tx, requestId, change),
+      });
+      for (const s of skipped) await db.transaction((tx) => markKind(tx, requestId, s.change, { skipped: s.why }));
+    }
+  }
 
   // (g) The link to choose a password: the manager's earlier ones that were
   // never used end, and a new one works once, for 7 days. Checked again in

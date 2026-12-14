@@ -4,6 +4,11 @@
 // never reaches a server log; it goes to the server by POST only. Then:
 // whose link it is, the new password, and — with two-step sign-in on — the
 // code, as at sign in. Saving signs out every other device.
+//
+// A first link (the server says first: the account has never had a
+// password, as a workspace made at base.win/start begins) reads "Choose
+// your password" and "Save and continue", with a line about how long it
+// must be (shared/i18n/en/auth.js, through t()).
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,7 +18,11 @@ import { landing } from '../mode.js';
 import AuthPage from '../components/AuthPage.jsx';
 import { CodeField } from '../components/TwoStep.jsx';
 import { AUTH_BUTTON, AUTH_INPUT, signInTrouble } from './Login.jsx';
+import english from '@base-win/shared/i18n/en/auth.js';
+import { makeT } from '@base-win/shared/i18n/t.js';
 import './reset.css';
+
+const t = makeT('en', { english });
 
 const RUN_OUT = 'That link has run out or was already used.';
 const DONE = 'Password changed. You’re signed out everywhere else.';
@@ -45,6 +54,8 @@ export default function Reset({ mode = 'field' }) {
   const [error, setError] = useState(null);
   const [me, setMe] = useState(null);
   const whose = { org: setup.data?.organization || null, staging: setup.data?.org?.env === 'staging', demo: setup.data?.org?.env === 'demo' };
+  // The account's first password, never a new one.
+  const first = check.data?.first === true;
 
   const go = (who) => {
     queryClient.setQueryData(['me'], who);
@@ -134,18 +145,18 @@ export default function Reset({ mode = 'field' }) {
           <input id="reset-password" className="input" type="password" required minLength={8} maxLength={200} autoFocus
             autoComplete="new-password" aria-describedby="reset-password-hint" style={AUTH_INPUT}
             value={password} onChange={(e) => setPassword(e.target.value)} />
-          <span className="ts-hint" id="reset-password-hint">8 or more characters.</span>
+          <span className="ts-hint" id="reset-password-hint">{first ? t('auth.first.hint') : '8 or more characters.'}</span>
         </div>
         {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" className="btn btn-primary" style={AUTH_BUTTON} disabled={busy}>
-          {busy ? 'Saving…' : 'Save password'}
+          {busy ? 'Saving…' : first ? t('auth.first.save') : 'Save password'}
         </button>
       </form>
     );
   }
   return (
     <AuthPage {...whose}>
-      <h1>{step === 'code' ? 'Enter your code' : 'Choose a new password'}</h1>
+      <h1>{step === 'code' ? 'Enter your code' : first ? t('auth.first.title') : 'Choose a new password'}</h1>
       <div aria-live="polite">{body}</div>
     </AuthPage>
   );

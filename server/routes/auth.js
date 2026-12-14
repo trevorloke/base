@@ -43,6 +43,8 @@ import { sampleSignup, sampleWanted, sampleMaking } from '../lib/samplecampaign.
 import { START } from '../demo/kinds/shape.js';
 import { defaultCandidates } from '@base-win/shared/scale';
 import { doorLanding } from '../lib/demodoor.js';
+// What a workspace made at base.win/start shows for its kind (lib/kindstart.js).
+import { kindSlates } from '../lib/kindstart.js';
 
 const app = new Hono();
 
@@ -123,9 +125,17 @@ const clientWorkspace = (ws) => {
 // copy of the campaign's scale yet — the phone's own code holds no list, so
 // this one is its starting list (web components/scale.js). Worked out when
 // asked: the list is the server's settings', read each time.
+// org.slates: the server's, except for a workspace whose sign-up said
+// organization or fundraising, which is told one plain 'General'
+// (lib/kindstart.js kindSlates), so a gift asks for no slate. Only what
+// the app shows: downloads still read the server's list.
 const startCandidates = () => defaultCandidates().map((c) => ({ code: c.code, name: c.name, label: c.label }));
+const orgFor = (ctx) => {
+  const slates = kindSlates(ctx.workspace?.settings);
+  return { ...orgOut(), ...(slates ? { slates } : {}), candidates: startCandidates() };
+};
 const meOut = (ctx) => ({
-  user: ctx.user, workspace: clientWorkspace(ctx.workspace), role: ctx.role, areas: areasFor(ctx), org: { ...orgOut(), candidates: startCandidates() },
+  user: ctx.user, workspace: clientWorkspace(ctx.workspace), role: ctx.role, areas: areasFor(ctx), org: orgFor(ctx),
   two_step: twoStepOut(ctx),
   // A volunteer with a candidate's seat (ext/candidates), else null.
   candidate: candidateOut(ctx.candidate),
@@ -408,12 +418,17 @@ app.post('/forgot', async (c) => {
 
 // The Reset screen, with the token from the link's #t=: whose link it is.
 // No route takes the token in its path (it would land in logs).
+// first: true when the account has never had a password ('none', as the
+// set-up from base.win/start leaves its first manager, routes/bootstrap.js):
+// the screen then says "Choose your password". Left out otherwise.
 app.post('/reset/check', async (c) => {
   if (triesFrom(clientIp(c))) return c.json({ error: TOO_MANY }, 429);
   const { token } = (await c.req.json().catch(() => null)) || {};
-  const row = await checkLink(await getDb(), token);
+  const db = await getDb();
+  const row = await checkLink(db, token);
   if (!row) return c.json({ error: RUN_OUT }, 404);
-  return c.json({ email: row.email });
+  const first = (await db.query('select password_hash from users where id = $1', [row.user_id])).rows[0]?.password_hash === 'none';
+  return c.json({ email: row.email, ...(first ? { first: true } : {}) });
 });
 
 class RunOut extends Error {}
