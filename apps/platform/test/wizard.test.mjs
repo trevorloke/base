@@ -476,6 +476,13 @@ test('rules none: New campaign offers it in plain words, keeps it, and gives it 
   assert.equal(bad.status, 400);
   assert.match(await bad.text(), /Choose the rules\./);
   assert.equal((await db.query("select count(*)::int n from campaigns where name = 'farther'")).rows[0].n, 0);
+  // And so is a form that names no rules, or names none in other letters: never taken as none.
+  for (const rules of ['', 'None', ' none']) {
+    const unset = await b.post('/new', { ...NEW, name: 'farthest', rules, code: await codeNow(db, op.secret) });
+    assert.equal(unset.status, 400, JSON.stringify(rules));
+    assert.match(await unset.text(), /Choose the rules\./, JSON.stringify(rules));
+  }
+  assert.equal((await db.query("select count(*)::int n from campaigns where name = 'farthest'")).rows[0].n, 0);
 });
 
 // A ready server's short name starts with pool-: no campaign's may, on

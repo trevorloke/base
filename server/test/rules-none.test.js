@@ -3,14 +3,18 @@
 // it, the first sign-up takes it (or names it itself), and a gift over
 // B.C.'s limit goes in neither flagged nor refused: cap_rules has no row
 // for it, so lib/cap.js finds no rule and never guesses one. Any value the
-// list doesn't have is still B.C. municipal, as before.
+// list doesn't have is still B.C. municipal, as before, and the campaign it
+// makes is checked. A campaign keeps the rules it was made with: a B.C. one
+// already here is checked whatever the setting says later.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshDb, Client } from './helpers.js';
 import { JURISDICTIONS, jurisdiction, orgOut } from '../lib/org.js';
 import { checkCap } from '../lib/cap.js';
-import { roomFor, fits } from '../ext/payments/limits.js';
+import { roomFor, fits, overWhenLanding } from '../ext/payments/limits.js';
 import { paymentsData } from '../ext/payments/checkout.js';
+import { limitsFor } from '../ext/site/loaders.js';
+import { clubsFor } from '../ext/membership/index.js';
 import { settingNames } from '@base-win/shared/old-names';
 
 // The setting under its name today and its older one (shared/old-names.js).
@@ -117,4 +121,76 @@ test('none: a gift over B.C.’s limit goes in, never flagged, and nothing check
   // None of its gifts is flagged.
   const flagged = (await db.query('select count(*)::int as n from gifts where workspace_id = $1 and flagged', [ws.id])).rows[0].n;
   assert.equal(flagged, 0);
+});
+
+// A B.C. campaign keeps the rules it was made with: none is taken when a
+// campaign is made, and never from the setting afterwards.
+test('a B.C. campaign already here keeps its limit when the server’s setting says none later', async () => {
+  const { c, ws } = await campaignWith('bc-municipal');
+  const donor = await c.createPerson('Sam Before');
+  setRules('none');
+  try {
+    assert.equal(jurisdiction(), 'none');
+    assert.equal((await c.get('/api/auth/me')).json.workspace.jurisdiction, 'bc-municipal');
+    assert.equal((await workspaceOf(ws.id)).jurisdiction, 'bc-municipal');
+    const gift = await c.action('gift.log', { person_id: donor.id, amount_cents: OVER_BC, date: DAY, method: 'card' });
+    assert.equal(gift.status, 200, JSON.stringify(gift.json));
+    assert.equal(gift.json.gift.flagged, true);
+    assert.match(gift.json.gift.flag_reason, /over the \$1429\.70 limit/);
+    assert.equal(gift.json.compliance.checked, true);
+    assert.equal(gift.json.compliance.capCents, 142970);
+    // Online too: the limit is shown, and a gift over it doesn't fit.
+    const other = await c.createPerson('Sam Online');
+    assert.equal((await paymentsData(db, ws, { now: new Date(`${DAY}T20:00:00Z`) })).limit_cents, 142970);
+    assert.equal(fits(await roomFor(db, ws, other.id, undefined, { now: new Date(`${DAY}T20:00:00Z`) }), { cadence: 'once', amountCents: OVER_BC }).ok, false);
+    assert.deepEqual(
+      (({ over, checked }) => ({ over, checked }))(await overWhenLanding(db, ws, other.id, { date: DAY, amountCents: OVER_BC })),
+      { over: true, checked: true },
+    );
+  } finally { setRules(undefined); }
+});
+
+test('a setting typed wrong is B.C. municipal all the way: the campaign it makes is checked and flagged', async () => {
+  for (const value of ['None', 'none.', 'no-limit']) {
+    setRules(value);
+    try {
+      const { c, ws } = await campaignWith(undefined);
+      assert.equal(ws.jurisdiction, 'bc-municipal', value);
+      const donor = await c.createPerson('Lee Typed');
+      const gift = await c.action('gift.log', { person_id: donor.id, amount_cents: OVER_BC, date: DAY, method: 'card' });
+      assert.equal(gift.json.gift.flagged, true, value);
+      assert.equal(gift.json.compliance.capCents, 142970, value);
+    } finally { setRules(undefined); }
+  }
+});
+
+test('none: the website, the membership form and a payment landing find no limit, and none of them refuses or throws', async () => {
+  const { c, ws } = await campaignWith('none');
+  const donor = await c.createPerson('Dana Reader');
+  // The website's donate and join forms: no limit to show or hold an amount to.
+  assert.deepEqual(await limitsFor(db, ws), { limit_cents: null, monthly_max_cents: null });
+  // The membership form: no club amounts, since those are worked out from a limit.
+  assert.equal(await clubsFor(db, ws, 2026), null);
+  // A payment that lands is logged as it is, never over.
+  assert.deepEqual(await overWhenLanding(db, ws, donor.id, { date: DAY, amountCents: OVER_BC }), { over: false, checked: false });
+  // A monthly gift has no most-a-month either.
+  assert.deepEqual(fits(await roomFor(db, ws, donor.id), { cadence: 'monthly', amountCents: OVER_BC }), { ok: true, unchecked: true });
+  const pay = await paymentsData(db, ws);
+  assert.deepEqual([pay.limit_cents, pay.monthly_max_cents], [null, null]);
+  // The same readers in a B.C. municipal campaign do find the limit.
+  const bc = await campaignWith('bc-municipal');
+  assert.ok((await limitsFor(db, bc.ws)).limit_cents > 0);
+  assert.ok((await clubsFor(db, bc.ws, 2026)).cap_cents > 0);
+});
+
+// A limit a campaign sets for itself (settings.capCents) is one it named:
+// it is checked whatever its rules are.
+test('none: a limit the campaign sets for itself is still checked', async () => {
+  const { c, ws } = await campaignWith('none');
+  await db.query("update workspaces set settings = jsonb_set(coalesce(settings, '{}'::jsonb), '{capCents}', '50000'::jsonb) where id = $1", [ws.id]);
+  const donor = await c.createPerson('Dana Own');
+  const gift = await c.action('gift.log', { person_id: donor.id, amount_cents: 60000, date: DAY, method: 'card' });
+  assert.equal(gift.status, 200, JSON.stringify(gift.json));
+  assert.equal(gift.json.gift.flagged, true);
+  assert.equal(gift.json.compliance.capCents, 50000);
 });
