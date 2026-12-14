@@ -19,10 +19,13 @@
 //                    cancelled  the applicant left the payment page, and the
 //                               payment processor said it is closed
 //                    waitlist   signed up while no server was free: nothing
-//                               was charged and no address is held
+//                               was charged, no address is held and no
+//                               phone number is kept; one row for an email
+//                               address, and only so many in all (store.js)
 //                    refused    the owner said no (the payment is refunded by
 //                               hand)
-//                    problem    setting up stopped; a person looks at it
+//                    problem    setting up stopped; a person looks at it,
+//                               and the control centre may end it (refused)
 //                  The two tokens the applicant's browser holds are kept only
 //                  as their sha256: status_hash (t, to read the progress) and
 //                  claim_hash (k, to take the sign-in link). The link itself
@@ -37,7 +40,10 @@
 //                  take now; whether sales are paused after failures
 //                  (breaker); the preview code's sha256; the names already
 //                  in use; and when it said it (said_at). Never said: the
-//                  desk stays closed.
+//                  desk stays closed. quiet_pass_at: when the desk last
+//                  closed open payment pages because the control centre had
+//                  gone quiet (store.js closeWhenQuiet), so that it does so
+//                  once a minute at the most.
 //
 // start_signups_slug_held: one sign-up at a time holds an address, from the
 // payment page until it is live (or stuck as a problem). An expired,
@@ -97,4 +103,5 @@ create table if not exists start_state (
   taken jsonb not null default '[]',
   said_at timestamptz
 );
+alter table start_state add column if not exists quiet_pass_at timestamptz;
 `;

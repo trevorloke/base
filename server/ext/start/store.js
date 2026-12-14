@@ -1,15 +1,16 @@
 // The sign-up desk's rows and state (ext/start): whether the desk answers at
 // all, what it says to a new sign-up (the gate), taking a place, the
 // tokens, where a request came from (kept only as a keyed hash), the sealed
-// sign-in link, what became of a payment page (refresh, close), and the
-// purge. The tables are sql.js's.
+// sign-in link, what became of a payment page (refresh, close), the pages
+// closed once the control centre has gone quiet, and the purge. The tables
+// are sql.js's.
 import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { setting } from '@base-win/shared/old-names';
 import { onDemo } from '../../lib/demo.js';
 import { envName } from '../../lib/envname.js';
 import { now } from '../../lib/clock.js';
 import { formOrigins } from '../site/forms.js';
-import { tellOwner } from './mail.js';
+import { tellOwner, tellOwnerOfList } from './mail.js';
 import { reviewWhy } from './rules.js';
 import { DeskStripeError, expireCheckout, keyMode, readCheckout } from './stripe.js';
 
@@ -51,10 +52,15 @@ export const holdingCount = async (db, at = now()) => Number((await db.query(
 )).rows[0].n);
 // How long what the control centre said holds: two of its rounds and more.
 export const STATE_FRESH_MS = 120_000;
+// How long the desk goes on taking the list without hearing from the
+// control centre. Past it the desk takes nothing at all, and closes the
+// payment pages still open (closeWhenQuiet).
+export const STATE_GONE_MS = 10 * 60_000;
 
 // What a new sign-up is offered now → { mode, preview }. mode:
 //   closed     the desk is off, the control centre has never said, it said
-//              off, or it said preview and this isn't the preview's code
+//              off, what it said is over ten minutes old, or it said
+//              preview and this isn't the preview's code
 //   waitlist   preview or open, but something a paid sign-up needs isn't
 //              there: what it said is over two minutes old, sales are
 //              paused (breaker), no place is free, no payment key (or a
@@ -68,10 +74,12 @@ export const gate = async (db, code) => {
   if (!deskOn()) return closed;
   const s = await readState(db);
   if (!s || !s.said_at || (s.mode !== 'preview' && s.mode !== 'open')) return closed;
+  const quiet = now() - new Date(s.said_at).getTime();
+  if (quiet > STATE_GONE_MS) return closed;
   const preview = s.mode === 'preview';
   if (preview && !tokenMatches(code, s.preview_hash)) return closed;
   const key = keyMode();
-  const wait = now() - new Date(s.said_at).getTime() > STATE_FRESH_MS
+  const wait = quiet > STATE_FRESH_MS
     || s.breaker === true
     || !(Number(s.capacity) > await holdingCount(db))
     || !key
@@ -159,7 +167,11 @@ export const unseal = (sealed) => {
 // Where the link opens: the organization's own address once it is live,
 // its server's temporary one until then. null while there is none.
 export const linkOrigin = (row) => (row.live_at ? row.live_origin || row.temp_origin : row.temp_origin || row.live_origin) || null;
-export const linkReady = (row, at = now()) => Boolean(row.link_sealed && linkOrigin(row)
+// Whether the desk has a link to hand over: sealed here, somewhere to open
+// it, not past its time, and not handed over yet. A link goes out once
+// (routes.js /link); after that only a new link from the control centre
+// (ops.js, a claimed report with another link) gives another.
+export const linkReady = (row, at = now()) => Boolean(row.link_sealed && linkOrigin(row) && !row.link_read_at
   && (!row.link_expires_at || new Date(row.link_expires_at).getTime() > at));
 
 // ── Rows ──
@@ -194,6 +206,8 @@ export const insertSignup = async (db, row, at = now()) => {
 // → { took, preview }. took:
 //   closed     the desk no longer takes sign-ups; nothing is kept
 //   waitlist   no place is free now: kept on the list, nothing to pay
+//   full       no place is free and the list holds WAITLIST_MAX: nothing
+//              is kept
 //   too-many   this address already has OPEN_PAGES_MAX unpaid payment
 //              pages open; nothing is kept
 //   taken      another sign-up holds the address; nothing is kept
@@ -201,17 +215,31 @@ export const insertSignup = async (db, row, at = now()) => {
 const PLACE_LOCK = 7271990;
 // Unpaid payment pages open at once from one address (lineOf).
 export const OPEN_PAGES_MAX = 2;
-export const takePlace = async (db, row, { code, from = null, list = false, at = now() } = {}) => db.transaction(async (tx) => {
+// The list: one row for an email address, WAITLIST_MAX rows at the most,
+// and no phone number on any of them. The owner hears (mail.js
+// tellOwnerOfList) when the list passes WAITLIST_TELL rows and when it is
+// full.
+export const WAITLIST_MAX = 2000;
+export const WAITLIST_TELL = 10;
+const onList = async (tx, row, at) => {
+  const count = async () => Number((await tx.query(`select count(*)::int as n from start_signups where state = 'waitlist'`)).rows[0].n);
+  const before = await count();
+  // The same email again (whatever its capitals, or the address it asks
+  // for this time): its earlier place on the list goes, and only that.
+  const email = String(row.email ?? '').trim().toLowerCase();
+  const replaced = (await tx.query(`delete from start_signups where state = 'waitlist' and lower(btrim(email)) = $1`, [email])).affectedRows || 0;
+  if (before - replaced >= WAITLIST_MAX) return { took: 'full' };
+  await insertSignup(tx, { ...row, state: 'waitlist', phone: null }, at);
+  const after = before - replaced + 1;
+  const tell = before < WAITLIST_MAX && after >= WAITLIST_MAX ? 'full' : before <= WAITLIST_TELL && after > WAITLIST_TELL ? 'over' : null;
+  return { took: 'waitlist', tell };
+};
+const takePlaceNow = async (db, row, { code, from = null, list = false, at = now() } = {}) => db.transaction(async (tx) => {
   await tx.query(`select pg_advisory_xact_lock(${PLACE_LOCK})`);
   const { mode, preview } = await gate(tx, code);
   if (mode === 'closed') return { took: 'closed', preview };
   const mine = { ...row, preview };
-  // The same applicant and address again on the list: one row.
-  if (mode === 'waitlist' || list) {
-    await tx.query(`delete from start_signups where state = 'waitlist' and lower(email) = $1 and slug = $2`, [row.email, row.slug]);
-    await insertSignup(tx, { ...mine, state: 'waitlist' }, at);
-    return { took: 'waitlist', preview };
-  }
+  if (mode === 'waitlist' || list) return { ...(await onList(tx, mine, at)), preview };
   if (from) {
     const open = Number((await tx.query(`select count(*)::int as n from start_signups where state = 'checkout' and from_hash = $1`, [from])).rows[0].n);
     if (open >= OPEN_PAGES_MAX) return { took: 'too-many', preview };
@@ -220,6 +248,13 @@ export const takePlace = async (db, row, { code, from = null, list = false, at =
   await insertSignup(tx, { ...mine, state: 'checkout', from_hash: from }, at);
   return { took: 'place', preview };
 });
+// The owner's notice about the list goes once the row is kept, after the
+// answer (mail.js).
+export const takePlace = async (db, row, opts = {}) => {
+  const { tell, ...took } = await takePlaceNow(db, row, opts);
+  if (tell) tellOwnerOfList(tell, { tell: WAITLIST_TELL, max: WAITLIST_MAX, at: opts.at ?? now() });
+  return took;
+};
 
 // ── What became of a payment page ──
 // A page that never opened (the sign-up stopped part-way, before Stripe
@@ -290,9 +325,14 @@ export const refresh = async (db, row) => {
 // close it at Stripe → the row as it is now. 'cancelled', and the address
 // free, only once Stripe says the page is closed; already paid, the row
 // becomes paid. Anything else (Stripe not reached): as it was.
-export const closeCheckout = async (db, row) => {
+// calls: how many times Stripe may still be asked ({ left }), counted down
+// here: closing is one call, and asking what became of a page that
+// wouldn't close is another. With none left the row is as it was.
+export const closeCheckout = async (db, row, calls = { left: Infinity }) => {
   if (row.state !== 'checkout') return row;
   if (!row.stripe_session) return refresh(db, row);
+  if (calls.left < 1) return row;
+  calls.left -= 1;
   let closed = false;
   try {
     closed = (await expireCheckout(row.stripe_session))?.status === 'expired';
@@ -305,6 +345,8 @@ export const closeCheckout = async (db, row) => {
     );
     return r.rows[0] || rowById(db, row.id);
   }
+  if (calls.left < 1) return row;
+  calls.left -= 1;
   try {
     return await refresh(db, row);
   } catch {
@@ -312,10 +354,59 @@ export const closeCheckout = async (db, row) => {
   }
 };
 
+// ── A control centre gone quiet ──
+// Past STATE_GONE_MS without a word from the control centre, whatever it
+// last said, nobody is there to hand a paid sign-up on: the gate is closed
+// (above), and the payment pages still open are closed at Stripe, the
+// oldest first. One closed is 'cancelled' and its address free; one paid in
+// the meantime is honoured as paid, exactly as closeCheckout does it.
+// Asked for on the desk's public requests (routes.js), and bounded whatever
+// their number: one pass in QUIET_PASS_MS on every instance of this server
+// together (start_state.quiet_pass_at, taken in one statement), and Stripe
+// asked at most QUIET_CALLS_MAX times a pass. The next pass takes the next
+// pages. A pass that fails is said in the log; the request never waits.
+export const QUIET_PASS_MS = 60_000;
+export const QUIET_CALLS_MAX = 5;
+let quietAskedAt = null;
+let quietPass = null;
+export const closeWhenQuiet = (db, at = now()) => {
+  // This instance asks the database at most once in QUIET_PASS_MS.
+  if (quietPass || (quietAskedAt !== null && at - quietAskedAt < QUIET_PASS_MS)) return null;
+  quietAskedAt = at;
+  quietPass = (async () => {
+    if (!deskOn()) return;
+    const mine = (await db.query(
+      `update start_state set quiet_pass_at = $1
+        where id = 1 and said_at is not null and said_at < $2 and (quiet_pass_at is null or quiet_pass_at < $3)
+        returning id`,
+      [new Date(at), new Date(at - STATE_GONE_MS), new Date(at - QUIET_PASS_MS)],
+    )).rows.length > 0;
+    if (!mine) return;
+    const calls = { left: QUIET_CALLS_MAX };
+    const open = (await db.query(`select * from start_signups where state = 'checkout' order by created_at, id limit ${QUIET_CALLS_MAX}`)).rows;
+    for (const row of open) {
+      if (calls.left < 1) break;
+      await closeCheckout(db, row, calls);
+    }
+  })().catch((e) => {
+    console.error(`start: the open payment pages weren't closed while the control centre is quiet (${String(e?.code || e?.name || 'error').slice(0, 80)})`);
+  }).finally(() => { quietPass = null; });
+  return quietPass;
+};
+export const _quietSettledForTest = () => quietPass || Promise.resolve();
+export const _quietForgetForTest = () => { quietAskedAt = null; };
+
 // ── The purge ──
 // What an applicant gave is kept no longer than it is needed:
-//   phone          blanked 30 days after the organization is live, or
-//                  after the sign-up expired, was cancelled or refused
+//   phone          blanked 30 days after the organization is live; in any
+//                  other state, 30 days after the sign-up last changed
+//                  (updated_at), so one that expired, was cancelled or
+//                  refused, or stopped part-way and never moved again
+//                  (held for review, waiting, set up but never connected,
+//                  a problem) keeps none. One still being worked on
+//                  changes at every step (each hand-out and each report,
+//                  ops.js), and keeps its phone for the control centre.
+//                  Never kept on the list: blanked there at once
 //   sealed link    blanked an hour after it was read, or a day after live
 //                  (a new link given once live: a day after it was made,
 //                  which is 7 days before it runs out)
@@ -323,7 +414,9 @@ export const closeCheckout = async (db, row) => {
 //   expired and cancelled rows   deleted after 30 days
 //   where it came from (from_hash)   blanked the moment its payment page
 //                  is no longer open (refresh, closeCheckout): it is only
-//                  there to count open pages. Here, any that was missed
+//                  there to count open pages. Here, any that was missed,
+//                  and any on a page made STUCK_MS ago or more, which can
+//                  no longer be open whether or not anyone has asked
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 // A first sign-in link works for 7 days (routes/bootstrap.js).
@@ -331,8 +424,8 @@ const LINK_LIFE = 7 * DAY;
 export const purge = async (db, at = now()) => {
   const ago = (ms) => new Date(at - ms);
   await db.query(
-    `update start_signups set phone = null where phone is not null and state in ('live', 'expired', 'cancelled', 'refused')
-      and coalesce(live_at, updated_at) < $1`,
+    `update start_signups set phone = null where phone is not null
+      and (state = 'waitlist' or (case when state = 'live' then coalesce(live_at, updated_at) else updated_at end) < $1)`,
     [ago(30 * DAY)],
   );
   await db.query(
@@ -341,7 +434,7 @@ export const purge = async (db, at = now()) => {
         or (live_at is not null and live_at < $2 and (link_expires_at is null or link_expires_at < $3)))`,
     [ago(HOUR), ago(DAY), new Date(at + LINK_LIFE - DAY)],
   );
-  await db.query(`update start_signups set from_hash = null where from_hash is not null and state <> 'checkout'`);
+  await db.query(`update start_signups set from_hash = null where from_hash is not null and (state <> 'checkout' or created_at < $1)`, [ago(STUCK_MS)]);
   await db.query(`delete from start_signups where state = 'waitlist' and created_at < $1`, [ago(180 * DAY)]);
   await db.query(`delete from start_signups where state in ('expired', 'cancelled') and updated_at < $1`, [ago(30 * DAY)]);
 };

@@ -4,9 +4,10 @@
 //
 //   POST /start/api/ops/state    { mode, capacity, breaker, preview_hash,
 //                                taken, approve, refuse }: what the gate
-//                                reads from now on (start_state), and the
+//                                reads from now on (start_state), the
 //                                sign-ups held for review approved (paid)
-//                                or refused → { ok, desk, counts }. Said
+//                                or refused, and those stopped as a
+//                                problem refused → { ok, desk, counts }. Said
 //                                off, paused or with no place: the payment
 //                                pages still open are closed, a few a call
 //   POST /start/api/ops/paid     { limit, want }: the paid sign-ups that
@@ -153,9 +154,16 @@ ops.post('/start/api/ops/state', safely('state', async (c) => {
       [b.mode, b.capacity, b.breaker, b.preview_hash, JSON.stringify(taken), at],
     );
     // The owner's word on a sign-up held for review: one in both lists is
-    // refused. A refused payment is refunded by hand.
+    // refused. A refused payment is refunded by hand. One stopped as a
+    // problem is ended the same way: refused, so its address is free again
+    // and its phone goes on the refused timetable (store.js purge). Any
+    // link the desk still held for it goes too: a refused sign-up is
+    // handed none.
     if (b.refuse.length) {
-      await tx.query(`update start_signups set state = 'refused', updated_at = $2 where id = any($1) and state = 'review'`, [b.refuse, at]);
+      await tx.query(
+        `update start_signups set state = 'refused', link_sealed = null, updated_at = $2 where id = any($1) and state in ('review', 'problem')`,
+        [b.refuse, at],
+      );
     }
     if (b.approve.length) {
       await tx.query(`update start_signups set state = 'paid', updated_at = $2 where id = any($1) and state = 'review'`, [b.approve, at]);
@@ -348,15 +356,20 @@ ops.post('/start/api/ops/report', safely('report', async (c) => {
     if (!FROM[b.state].includes(before.state)) return { status: 409, error: W.ops.notNow(before.state, b.state) };
     const own = `https://${before.slug}.base.win`;
     if (b.live_origin && b.live_origin !== own) return { status: 400, error: W.ops.notItsAddress(before.slug) };
+    // The link the desk holds already, reported again (the answer was lost).
+    const sameLink = b.state === 'claimed' && unseal(before.link_sealed) === b.link.token;
     let r;
     if (b.state === 'claimed') {
-      // A new link has not been read: the purge counts from when it is.
+      // A new link has not been read: /link hands it over once, and the
+      // purge counts from when it does. The same link again is as read as
+      // it was: reporting it twice never hands it over twice.
       r = await tx.query(
         `update start_signups set state = case when live_at is null then 'claimed' else 'live' end,
-           link_sealed = $2, link_expires_at = $3, link_read_at = null, temp_origin = $4, live_origin = coalesce($5, live_origin),
+           link_sealed = $2, link_expires_at = $3, link_read_at = case when $7::boolean then link_read_at else null end,
+           temp_origin = $4, live_origin = coalesce($5, live_origin),
            claimed_at = coalesce(claimed_at, $6), problem = null, updated_at = $6
          where id = $1 returning *`,
-        [b.id, sealed, new Date(b.link.expires_at), b.temp_origin ?? null, b.live_origin ?? null, at],
+        [b.id, sealed, new Date(b.link.expires_at), b.temp_origin ?? null, b.live_origin ?? null, at, sameLink],
       );
     } else if (b.state === 'live') {
       r = await tx.query(
@@ -368,17 +381,17 @@ ops.post('/start/api/ops/report', safely('report', async (c) => {
     } else {
       r = await tx.query(`update start_signups set state = 'problem', problem = $2, updated_at = $3 where id = $1 returning *`, [b.id, b.problem, at]);
     }
-    return { before, after: r.rows[0] };
+    return { before, after: r.rows[0], sameLink };
   });
   if (done.error) return say(c, { error: done.error }, done.status);
-  const { before, after } = done;
+  const { before, after, sameLink } = done;
   // A link the desk didn't hold before: the applicant's email, with the
   // link as /link gives it. After the first, it says this link replaces
   // the earlier one. The same report again (its answer was lost) brings
   // the link the desk already holds, and sends nothing more. The owner's
   // notice: the first time it is set up, only.
   if (b.state === 'claimed') {
-    if (unseal(before.link_sealed) !== b.link.token) {
+    if (!sameLink) {
       sendReady(after, `${linkOrigin(after)}/reset#t=${b.link.token}`, { token: b.link.token, again: Boolean(before.claimed_at) });
     }
     if (!before.claimed_at) tellOwner(after, 'claimed', at);
