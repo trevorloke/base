@@ -79,13 +79,15 @@ const FAILING_WORDS = 'HQ didn’t take the last thing this control centre told 
 // HQ counts each visitor's tries at the form by the visitor's address,
 // which it reads from the list of addresses its proxies add to a request:
 // the entry as many from the end as it is set to trust. This control
-// centre's own call comes to HQ's server through Render, as a visitor's
-// does, and HQ says how many entries it came with (hops) and how many it
-// trusts (proxies). One
+// centre's own call comes to HQ's server through Render, and HQ says how
+// many entries it came with (hops) and how many it trusts (proxies). One
 // line when both are known, the call came through a proxy at all, and the
-// two differ; nothing otherwise.
+// two differ; nothing otherwise. The call goes to HQ's Render address and
+// a visitor's to hq.base.win: the two come the same way only while
+// hq.base.win has no proxy of its own in front, so the line says "may",
+// and says what to do if it has one.
 export const proxyWarning = (desk) => (Number.isInteger(desk?.hops) && Number.isInteger(desk?.proxies) && desk.hops > 0 && desk.hops !== desk.proxies
-  ? `HQ is counting visitors by the wrong address: this control centre’s call reached it through ${num(desk.hops)} ${desk.hops === 1 ? 'proxy' : 'proxies'}, and it is set for ${num(desk.proxies)}. Its limit on tries at the form may hit everyone at once, or nobody. Set BASE_TRUSTED_PROXIES to ${num(desk.hops)} on base-win-hq.`
+  ? `HQ may be counting visitors by the wrong address: this control centre’s call reached it through ${num(desk.hops)} ${desk.hops === 1 ? 'proxy' : 'proxies'}, and it is set for ${num(desk.proxies)}. If so, its limit on tries at the form hits everyone at once, or nobody. Set BASE_TRUSTED_PROXIES to ${num(desk.hops)} on base-win-hq. (If hq.base.win has a proxy of its own in front of Render, visitors pass through that one too: add it to the number.)`
   : null);
 // The lines at the top, or none when a new sign-up would get a place: that
 // nobody can sign up at all (or nobody without today's link); that new

@@ -555,7 +555,7 @@ test('HQ’s desk box: one warning line when HQ reads visitors’ addresses from
     Object.assign(hq, { hops: 2, proxies: 1 });
     await round();
     ({ body } = await page());
-    const TWO = 'HQ is counting visitors by the wrong address: this control centre’s call reached it through 2 proxies, and it is set for 1. Its limit on tries at the form may hit everyone at once, or nobody. Set BASE_TRUSTED_PROXIES to 2 on base-win-hq.';
+    const TWO = 'HQ may be counting visitors by the wrong address: this control centre’s call reached it through 2 proxies, and it is set for 1. If so, its limit on tries at the form hits everyone at once, or nobody. Set BASE_TRUSTED_PROXIES to 2 on base-win-hq. (If hq.base.win has a proxy of its own in front of Render, visitors pass through that one too: add it to the number.)';
     assert.ok(box(body).includes(`<p class="oc-warn">${TWO}</p>`));
     assert.equal([...body.matchAll(/BASE_TRUSTED_PROXIES/g)].length, 1, 'one line');
     assert.equal(proxyWarning({ hops: 2, proxies: 1 }), TWO);
@@ -563,7 +563,7 @@ test('HQ’s desk box: one warning line when HQ reads visitors’ addresses from
     Object.assign(hq, { hops: 1, proxies: 3 });
     await round();
     ({ body } = await page());
-    assert.ok(box(body).includes('<p class="oc-warn">HQ is counting visitors by the wrong address: this control centre’s call reached it through 1 proxy, and it is set for 3. Its limit on tries at the form may hit everyone at once, or nobody. Set BASE_TRUSTED_PROXIES to 1 on base-win-hq.</p>'));
+    assert.ok(box(body).includes('<p class="oc-warn">HQ may be counting visitors by the wrong address: this control centre’s call reached it through 1 proxy, and it is set for 3. If so, its limit on tries at the form hits everyone at once, or nobody. Set BASE_TRUSTED_PROXIES to 1 on base-win-hq. (If hq.base.win has a proxy of its own in front of Render, visitors pass through that one too: add it to the number.)</p>'));
     // Set at HQ: the line goes with its next answer.
     Object.assign(hq, { hops: 1, proxies: 1 });
     await round();
