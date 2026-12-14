@@ -27,6 +27,14 @@ const renderResult = (p) => {
   return p.status ? `Render didn’t do it (answer ${p.status})` : 'Render didn’t do it';
 };
 
+// Self-serve sign-ups (signup-runner.mjs, the Sign-ups page).
+const SIGNUP_MODES = { off: 'off', preview: 'preview (today’s link only)', open: 'open to anyone' };
+const SIGNUP_DENIED = { code: 'wrong code', values: 'values out of range', stripe: 'HQ’s Stripe key isn’t live', secret: 'no OPS_SECRET for a preview code', state: 'nothing to change' };
+const signupSettings = (p) => {
+  const a = p.after || {};
+  return `Changed sign-ups: ${SIGNUP_MODES[a.mode] || 'settings'}${Number.isInteger(a.per_day) ? `, ${a.per_day} a day` : ''}${Number.isInteger(a.total) ? `, ${a.total} in all` : ''}`;
+};
+
 export const WORDS = {
   setup: (p) => (p.reopened ? 'Set up again (new password and authenticator)' : 'Set up the control centre'),
   signin: (p) => (p.via === 'recovery' ? 'Signed in with a recovery code' : 'Signed in'),
@@ -50,6 +58,21 @@ export const WORDS = {
   'render.result': (p) => renderResult(p),
   'render.denied': (p) => `Refused a Render change: ${RENDER_DENIED[p.problem] || 'not allowed'}`,
   'render.check': (p) => `Checked Render’s answers: ${p.make ? 'New campaign can make things in Render' : 'New campaign walks you through Render by hand'}`,
+  // Self-serve sign-ups: the runner's steps (no operator), then the Sign-ups page's changes.
+  'signup.claim': (p) => `Gave a ready server${p.pool ? ` (${p.pool})` : ''} to a sign-up${p.slug ? `: ${p.slug}` : ''}`,
+  'signup.setup': () => 'Set up the sign-up’s organization on its server',
+  'signup.sent': () => 'Sent the sign-up’s first link to HQ',
+  'signup.live': () => 'The sign-up’s own address answers from its server',
+  'signup.failed': (p) => `A sign-up’s set-up needs a person${p.problem ? `: ${p.problem}` : ''}`,
+  'signup.refused': (p) => `Told HQ a sign-up can’t go ahead${p.problem ? `: ${p.problem}` : ''}`,
+  'signup.breaker': () => 'Paused sales: two set-ups failed within a day',
+  'signup.settings': (p) => signupSettings(p),
+  'signup.approve': () => 'Approved a sign-up HQ held for review',
+  'signup.refuse': () => 'Refused a sign-up HQ held for review',
+  'signup.retry': () => 'Tried a sign-up’s set-up again',
+  'signup.link': (p) => (p.ok ? 'Sent a new link for a sign-up to HQ' : 'Asked for a new link for a sign-up; none went to HQ'),
+  'signup.resume': () => 'Resumed sales',
+  'signup.denied': (p) => `Refused a sign-up change: ${SIGNUP_DENIED[p.problem] || 'not allowed'}`,
 };
 
 export const ACTIONS = Object.keys(WORDS);

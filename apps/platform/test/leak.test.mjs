@@ -15,10 +15,16 @@
 // Stage 2: the run makes a campaign in Render too, and the new database's
 // address goes to Render once, in the creating call for its own service,
 // and is nowhere here.
+// Self-serve sign-ups: a whole sign-up, from HQ's paid row to its address
+// connected, with HQ's sign-up desk and a ready server as stand-ins. The
+// person's name, email and phone, the one-time links and every token sent
+// are nowhere here either.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { baseEnv, setUp, codeNow, browser } from './helpers.mjs';
 import { fakeWorld, startFakeRender, IDS, SENTINELS as RENDER_HOLDS } from './fake-render.mjs';
+import { fakeHq, fakeServer, readyAnswer, paid, APPLICANT, closeAll } from './fake-signup.mjs';
+import { keysOf } from './verify-platform.mjs';
 
 baseEnv();
 const SENTINELS = {
@@ -35,6 +41,7 @@ world.key = SENTINELS.RENDER_API_KEY;
 const leakIds = world.addClient('leak');
 const fakeRender = await startFakeRender({ port: 0, world });
 after(() => fakeRender.close());
+after(closeAll);
 Object.assign(process.env, { RENDER_SERVICE_ID: IDS.platform, OPS_ALLOW_LOCAL: '1', OPS_RENDER_API: fakeRender.base });
 const { seedOf, publicKeyOf, currentKid } = await import('../keys.mjs');
 const { openDb } = await import('../db.mjs');
@@ -67,6 +74,7 @@ const fetcher = async (url) => {
 
 const db = await openDb(process.env.DATABASE_URL || '', { max: Number(process.env.PG_POOL_MAX) || 5 });
 if (process.env.DATABASE_URL) {
+  await db.query('delete from selfserve; delete from signup_actions');
   await db.query('delete from ops_sessions; delete from operator_setup; delete from setup_tries; delete from operators');
   await db.query('delete from render_jobs');
   await db.query("delete from checklist; delete from checks; delete from environments where campaign <> 'sample'; delete from campaigns where name <> 'sample'; update environments set server_url = null, instance = null, render_service = null, render_db = null");
@@ -80,9 +88,10 @@ const recorded = { request: async (...args) => {
   return res;
 } };
 
+let op = null;
 test('a full run leaks no secret anywhere', async () => {
   console.log('leak test: starting a full run');
-  const op = await setUp(recorded, db);
+  op = await setUp(recorded, db);
   const b = op.b;
   const totpSecret = op.secret;
   const steps = [
@@ -185,4 +194,67 @@ test('a full run leaks no secret anywhere', async () => {
   for (const code of op.codes) assert.ok(!rows.includes(code), 'recovery codes are only hashed');
   assert.ok(!rows.includes('sam@example.org'), 'the invited email is only hashed');
   assert.ok(rows.includes(leakIds.id) && rows.includes('"render.result"'), 'the rows do hold Render’s ids and the changes made');
+});
+
+// ── Self-serve sign-ups ──
+test('a sign-up leaks nothing: not the person, not its links, not a token sent, nor any secret above', async () => {
+  const { makeRunner, forgetAll } = await import('../signup-runner.mjs');
+  const { createCampaign } = await import('../campaigns.mjs');
+  // HQ and the ready server take this run's key (base.win's, from the sentinel).
+  const keys = keysOf(publicKeyOf(SENTINELS.PLATFORM_SIGNING_KEY).publicKey);
+  const hq = await fakeHq({ keys });
+  const s0 = await fakeServer({ keys });
+  // Over the wire the fresh start above took HQ's card too: back as db.sql has it.
+  await db.query("insert into campaigns (name, display, kind) values ('hq', 'base.win HQ', 'hq') on conflict (name) do nothing");
+  await db.query("insert into environments (campaign, env) values ('hq', 'production') on conflict (campaign, env) do nothing");
+  await db.query("update environments set server_url = $1 where campaign = 'hq'", [hq.origin]);
+  await db.transaction((tx) => createCampaign(tx, { name: 'pool-leaksa', display: 'Ready server', kind: 'pool', serverUrl: s0.origin }));
+  await db.query("update environments set instance = $1, instance_at = now(), render_service = 'srv-pool-leaksa-0000000000', render_db = 'dpg-pool-leaksa-0000000000' where campaign = 'pool-leaksa'", [s0.instance]);
+  const answers = new Map([[s0.origin, readyAnswer(s0)]]);
+  const signupFetcher = async (url) => {
+    const h = answers.get(new URL(url).origin);
+    if (!h) { const e = new Error('ECONNREFUSED'); e.name = 'ECONNREFUSED'; throw e; }
+    return { status: 200, ms: 3, body: JSON.stringify(h) };
+  };
+  const runner = makeRunner({ db, me: 'leak-runner', fetcher: signupFetcher });
+  const round = async () => { await db.query('update signup_settings set lease_by = null, lease_until = null'); return runner.round(); };
+  const b = browser(recorded, { ip: '203.0.113.12' });
+  assert.equal((await b.post('/signin', { email: op.email, password: op.password, code: await codeNow(db, op.secret) })).status, 303);
+  // HQ's desk says its Stripe key is live; Open, with a code.
+  hq.stripe = 'live';
+  await round();
+  assert.equal((await b.post('/signups/settings', { mode: 'open', per_day: '10', total: '25', temp_link: 'on', code: await codeNow(db, op.secret) })).status, 303);
+  // A paid sign-up: claimed, set up, its link sent.
+  const row = paid({ slug: 'leakfree' });
+  hq.rows = [row];
+  const out1 = await round();
+  assert.deepEqual([out1.claimed, out1.setUp], ['leakfree', [['leakfree', 'reported']]]);
+  for (const path of ['/signups', '/', '/c/leakfree', '/log', '/c/leakfree/render']) assert.ok((await b.get(path)).status < 500, path);
+  // A new link, and its address connected.
+  assert.equal((await b.post('/signups/link', { id: row.id, code: await codeNow(db, op.secret) })).status, 200);
+  // A minute on (each address is asked at most once a minute), it answers from its server.
+  answers.set('https://leakfree.base.win', readyAnswer(s0, { campaignMade: true }));
+  forgetAll();
+  const out2 = await round();
+  assert.deepEqual(out2.watched, [['leakfree', 'live']]);
+  for (const path of ['/signups', '/c/leakfree', '/log']) assert.equal((await b.get(path)).status, 200, path);
+  // The run did what it says.
+  assert.deepEqual(hq.bad, []);
+  assert.equal(s0.calls.length, 2);
+  assert.equal(s0.links.length, 2);
+  assert.deepEqual(hq.reports.map((r) => r.state), ['claimed', 'claimed', 'live']);
+  assert.equal(s0.calls[0].admin.email, APPLICANT.email, 'the person’s details went to their own server, in its set-up');
+
+  let rows = '';
+  for (const t of ['campaigns', 'environments', 'checks', 'ops_log', 'selfserve', 'signup_settings', 'signup_actions', 'render_jobs', 'ops_sessions']) {
+    rows += JSON.stringify((await db.query(`select * from ${t}`)).rows);
+  }
+  const tokens = [...hq.seen, ...s0.seen].map((s) => s.headers['x-base-token']);
+  assert.ok(tokens.length >= 8 && tokens.every((x) => /^bw-(ops|boot)\.v1\./.test(x)), 'every call carried its token');
+  const never = [...FORBIDDEN, APPLICANT.name, APPLICANT.email, APPLICANT.phone, ...s0.links, ...tokens];
+  const everywhere = { bodiesAndHeaders: seen.join('\n'), output: out.join(''), rows };
+  for (const [where, text] of Object.entries(everywhere)) {
+    for (const secret of never) assert.ok(!text.includes(secret), `${where} holds ${secret.slice(0, 12)}…`);
+  }
+  assert.ok(rows.includes('"signup.sent"') && rows.includes('"signup.live"'), 'the rows do hold the sign-up’s steps');
 });

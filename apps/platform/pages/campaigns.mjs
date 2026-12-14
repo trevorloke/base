@@ -28,6 +28,14 @@ export const statusLine = (v, now = Date.now()) => {
 
 const chips = (list) => (list.length ? html`<ul class="oc-chips" aria-label="Needs a look">${list.map((t) => html`<li class="chip chip-warn">${t}</li>`)}</ul>` : '');
 
+// A campaign given to someone who signed up at base.win/start
+// (signup-runner.mjs): a badge, and until its own address answers from its
+// server (its sign-up's live_at), that address is the next step, not a fault.
+const SELF_SERVE = html`<span class="chip">Self-serve</span>`;
+const NOT_CONNECTED = 'Address not connected yet';
+const selfServe = (v) => v.campaign.selfserve === true;
+const notConnected = (v) => selfServe(v) && !v.signup?.live_at;
+
 // The sample's address, set from the list (POST /sample).
 const sampleForm = ({ stale = false, value = '', message = '' }) => html`<form method="post" action="/sample" class="oc-form">
   ${field({ label: 'Its Render address', name: 'server_url', type: 'url', inputmode: 'url', value, required: true, id: 'sample-url', help: 'At the top of base-win-staging’s Render page.' })}
@@ -74,8 +82,10 @@ export const campaignsPage = ({ views, sampleStale = false, sampleValue = '', sa
       ${sample.envRow.server_url ? (sample.block ? '' : openForm(sample)) : sampleForm({ stale: sampleStale, value: sampleValue, message: sampleMessage })}
     </section>` : ''}
     ${clients.length ? html`<ul class="oc-cards">${clients.map((v) => html`<li class="card oc-card">
-        <a class="oc-name" href="/c/${v.campaign.name}">${v.campaign.display}</a>
-        <span class="oc-line">${statusLine(v)}</span>
+        <a class="oc-name" href="/c/${v.campaign.name}">${v.campaign.display}</a>${selfServe(v) ? html`
+        ${SELF_SERVE}` : ''}
+        <span class="oc-line">${statusLine(v)}</span>${notConnected(v) ? html`
+        <span class="oc-line">${NOT_CONNECTED}</span>` : ''}
         ${chips(v.chips)}
         ${v.block ? '' : openForm(v)}
       </li>`)}</ul>
@@ -139,7 +149,7 @@ const health = (v, entry) => {
     ['Two-step sign-in', twoStepWords(s)],
     ['Render address', v.envRow.server_url || 'Not saved'],
     ['base.win address', s?.address || '—'],
-    ...(isLive(v.campaign) ? [[publicHost(v.campaign.name), PUBLIC_WORDS[publicState(v)]]] : []),
+    ...(isLive(v.campaign) ? [[publicHost(v.campaign.name), notConnected(v) ? NOT_CONNECTED : PUBLIC_WORDS[publicState(v)]]] : []),
     ['Last checked', s ? dayClock(s.at) : 'Not yet'],
   ];
   return html`<dl class="oc-dl">${rows.map(([k, val]) => html`<div><dt>${k}</dt><dd>${val}</dd></div>`)}</dl>`;
@@ -167,7 +177,8 @@ export const campaignPage = ({ v, entry, logRows, names, done = new Map(), stale
   const live = isLive(c);
   return page({
     title: c.display, nav: true, here: 'campaigns',
-    body: html`<h1>${c.display}</h1>
+    body: html`<h1>${c.display}</h1>${selfServe(v) ? html`
+    <p>${SELF_SERVE}</p>` : ''}
     ${chips(v.chips)}
     ${status(message, message ? 'warn' : '')}
     ${v.block ? html`<p class="oc-block">${BLOCK_WORDS[v.block] || ''}</p>` : deskSlot(v, done)}

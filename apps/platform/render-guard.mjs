@@ -37,11 +37,14 @@ export const READ_NAMES = READABLE.flatMap(settingNames);
 // A client added as already running was set up by hand: the three settings
 // it never had are its own configuration, never "missing". HQ was set up by
 // hand too (its block in render.yaml), whatever its row holds. A ready
-// server has only what every ready server has (poolSettings below).
+// server has only what every ready server has (poolSettings below), and so
+// does a self-serve campaign (signup-runner.mjs): a ready server given to
+// someone who signed up, whose address, name and place are kept in its
+// own database, not in Render.
 const POOL_NEEDS = ['NODE_ENV', 'BASE_ENV', 'BASE_BRAND', 'BASE_CANDIDATES', 'BASE_PLATFORM_PUBKEY', 'BOOTSTRAP_FROM'];
 export const neededFor = (campaign) => {
   if (campaign.kind === 'sample') return ['BASE_ENV', 'BASE_PLATFORM_PUBKEY'];
-  if (campaign.kind === 'pool') return [...POOL_NEEDS];
+  if (campaign.kind === 'pool' || (campaign.kind === 'client' && campaign.selfserve === true)) return [...POOL_NEEDS];
   if (campaign.kind === 'hq' || !hasValues(campaign.values)) return [...READABLE.slice(0, 9), 'BASE_PLATFORM_PUBKEY'];
   return READABLE.filter((k) => !POOL_ONLY.includes(k));
 };

@@ -270,3 +270,47 @@ test('base.win HQ: its Render address and hq.base.win are both checked, and its 
   assert.deepEqual(ticks, ['answers', 'campaign-made', 'entry', 'public', 'service', 'tz']);
   process.env.OPS_PUBLIC_TEMPLATE = was;
 });
+
+// A self-serve campaign (signup-runner.mjs): a ready server given to
+// someone who signed up. Its server is checked and pinned as any other's,
+// with how its first set-up may come (health bootstrap) kept as said; its
+// own address is asked only once the runner has seen it connected.
+test('a self-serve campaign: its server checked and its bootstrap kept; https://<name>.base.win asked only once it is connected', async (t) => {
+  const was = process.env.OPS_PUBLIC_TEMPLATE;
+  delete process.env.OPS_PUBLIC_TEMPLATE;
+  const { db: d } = await freshApp();
+  t.after(async () => {
+    process.env.OPS_PUBLIC_TEMPLATE = was;
+    if (process.env.DATABASE_URL) await d.exec('delete from selfserve');
+  });
+  const U = 'https://base-win-riverton.onrender.com';
+  const asked = [];
+  let answer = health({ ownOrigin: U, campaignMade: true, bootstrap: 'signed' });
+  const fetcher = async (url) => { asked.push(url); return { status: 200, body: JSON.stringify(answer), ms: 3 }; };
+  await d.transaction((tx) => createCampaign(tx, { name: 'riverton', display: 'Riverton Example', serverUrl: U }));
+  await d.query("update campaigns set selfserve = true where name = 'riverton'");
+  await d.query("insert into selfserve (signup_id, campaign, pool, state) values ('AAAAAAAAAAAAAAAAAAAAAA', 'riverton', 'pool-abcdef', 'reported')");
+  await pollOnce(d, { fetcher });
+  assert.deepEqual(asked, [`${U}/api/health`], 'its own address isn’t asked yet');
+  assert.deepEqual((await d.query("select via, bootstrap from checks where campaign = 'riverton'")).rows, [{ via: 'server', bootstrap: 'signed' }]);
+  assert.equal((await d.query("select instance from environments where campaign = 'riverton'")).rows[0].instance, INST, 'pinned as any other');
+  // Connected (the runner saw it answer from this server): asked there too.
+  await d.query('update selfserve set live_at = now()');
+  asked.length = 0;
+  await pollOnce(d, { fetcher });
+  assert.deepEqual(asked.sort(), [`${U}/api/health`, 'https://riverton.base.win/api/health']);
+  // As said, cut to 200 characters; anything but a string is none.
+  answer = health({ ownOrigin: U, bootstrap: 'x'.repeat(500) });
+  await pollOnce(d, { fetcher });
+  assert.equal((await d.query("select bootstrap from checks where campaign = 'riverton' and via = 'server' order by id desc limit 1")).rows[0].bootstrap.length, 200);
+  for (const bootstrap of [undefined, true, 7]) {
+    answer = health({ ownOrigin: U, bootstrap });
+    await pollOnce(d, { fetcher });
+    assert.equal((await d.query("select bootstrap from checks where campaign = 'riverton' and via = 'server' order by id desc limit 1")).rows[0].bootstrap, null, String(bootstrap));
+  }
+  // Any other client is asked at its own address from the start, as before.
+  await d.transaction((tx) => createCampaign(tx, { name: 'lakeside', display: 'Lakeside Example', serverUrl: 'https://base-win-other.onrender.com' }));
+  asked.length = 0;
+  await pollOnce(d, { fetcher });
+  assert.ok(asked.includes('https://lakeside.base.win/api/health'));
+});

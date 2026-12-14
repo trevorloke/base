@@ -111,9 +111,13 @@ test('the calls Render can be asked are exactly these, and nothing destructive c
 test('Render is asked only from inside a request: not by the poller, the database, the log, the checklist or a page', () => {
   const importers = files.filter((f) => /from\s+'[^']*render-api\.mjs'/.test(f.text)).map((f) => f.path).sort();
   assert.deepEqual(importers, ['server.mjs'], 'only server.mjs imports the client');
-  for (const path of ['poller.mjs', 'safe-fetch.mjs', 'db.mjs', 'log.mjs', 'checklist.mjs', ...files.map((f) => f.path).filter((p) => p.startsWith('pages/'))]) {
+  // The sign-ups (signing, the signed calls, the runner, the claim and the
+  // page's routes) never have the client either.
+  const SIGNUPS = ['sign.mjs', 'signed-post.mjs', 'signup-runner.mjs', 'signup-claim.mjs', 'signup-routes.mjs'];
+  for (const path of ['poller.mjs', 'safe-fetch.mjs', 'db.mjs', 'log.mjs', 'checklist.mjs', ...SIGNUPS, ...files.map((f) => f.path).filter((p) => p.startsWith('pages/'))]) {
     assert.doesNotMatch(file(path), /(?:from|import)\s*\(?\s*'[^']*render-api/, `${path} imports the Render client`);
   }
+  for (const path of SIGNUPS) assert.doesNotMatch(file(path), /ctx\.render|sharedRender|makeRender/, `${path} reaches the Render client`);
   const server = file('server.mjs');
   const start = server.indexOf('export const makeApp');
   const end = server.indexOf('\n};\n', start);
@@ -121,6 +125,10 @@ test('Render is asked only from inside a request: not by the poller, the databas
   const outside = server.slice(0, start).replace(/^import .*$/gm, '') + server.slice(end);
   assert.doesNotMatch(outside, /sharedRender|makeRender/, 'server.mjs uses the client only inside makeApp');
   assert.match(server.slice(start, end), /sharedRender\(\)/);
+  // The sign-up runner starts once, once the app serves, outside makeApp,
+  // handed the database alone.
+  assert.equal([...server.matchAll(/startRunner\(/g)].length, 1);
+  assert.match(outside, /^ {2}startPoller\(db\);\n {2}startRunner\(db\);$/m);
   // The health checks still go out with no credentials of any kind.
   assert.doesNotMatch(file('safe-fetch.mjs'), /render|authorization|bearer/i);
   assert.doesNotMatch(file('poller.mjs'), /render-|ctx\.render/);
@@ -180,8 +188,13 @@ test('a ready server is made only by a press with a code: its start line first, 
     assert.equal([...live(f.text).matchAll(/startPoolMake\(/g)].length, f.path === 'render-routes.mjs' ? 1 : 0, f.path);
   }
   const importers = files.filter((f) => /from\s+'[^']*pool\.mjs'/.test(f.text)).map((f) => f.path).sort();
-  assert.deepEqual(importers, ['render-routes.mjs'], 'only the routes use ready servers');
-  for (const path of ['server.mjs', 'poller.mjs', 'db.mjs', 'log.mjs', 'checklist.mjs']) assert.doesNotMatch(file(path), /pool\.mjs|startPoolMake/, path);
+  assert.deepEqual(importers, ['render-routes.mjs', 'signup-routes.mjs'], 'only the routes use pool.mjs');
+  // The Sign-ups page shows the ready servers' rows (poolRow) and takes
+  // nothing else from it; the runner and the claim never touch it.
+  assert.deepEqual([...file('signup-routes.mjs').matchAll(/^import .*pool\.mjs';$/gm)].map((m) => m[0]), ["import { poolRow } from './pool.mjs';"]);
+  for (const path of ['server.mjs', 'poller.mjs', 'db.mjs', 'log.mjs', 'checklist.mjs', 'sign.mjs', 'signed-post.mjs', 'signup-runner.mjs', 'signup-claim.mjs']) {
+    assert.doesNotMatch(file(path), /pool\.mjs|startPoolMake/, path);
+  }
   // Nothing in pool.mjs runs by itself.
   for (const never of ['setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask', 'process.on', 'process.nextTick']) assert.ok(!pool.includes(never), `pool.mjs holds ${never}`);
   assert.doesNotMatch(pool, /^(await |[A-Za-z_$][\w$.]*\s*\()/m, 'pool.mjs calls nothing when it is loaded');
@@ -225,14 +238,20 @@ test('the settings that may be read or written are exactly these: no secret, not
   assert.deepEqual(neededFor(made), READABLE.slice(0, -1), 'a campaign made with New campaign: all but a ready server’s own');
   const pool = { name: 'pool-abcdef', kind: 'pool', values: {}, pool_plan: 'small' };
   assert.deepEqual(neededFor(pool), ['NODE_ENV', 'BASE_ENV', 'BASE_BRAND', 'BASE_CANDIDATES', 'BASE_PLATFORM_PUBKEY', 'BOOTSTRAP_FROM'], 'a ready server: generic ones and base.win’s key');
-  for (const c of [running, made, { kind: 'sample', values: {} }, pool]) assert.deepEqual(writableFor(c), ['BASE_PLATFORM_PUBKEY']);
+  // A self-serve campaign: a ready server given to someone who signed up.
+  // Its name, place and address are in its own database, not in Render, so
+  // it needs what its ready server needed, and no setting is ever missing.
+  const selfserve = { name: 'riverton', kind: 'client', values: {}, selfserve: true };
+  assert.deepEqual(neededFor(selfserve), neededFor(pool), 'a self-serve campaign: what its ready server needed');
+  assert.deepEqual(neededFor({ ...selfserve, selfserve: false }), neededFor(running), 'any other client as before');
+  for (const c of [running, made, { kind: 'sample', values: {} }, pool, selfserve]) assert.deepEqual(writableFor(c), ['BASE_PLATFORM_PUBKEY']);
   // Stage 2, with the gate open: a campaign made with New campaign may have
   // its missing settings added, each to its own value. Never the others.
   assert.deepEqual(WRITABLE_MADE, ['BASE_PLATFORM_PUBKEY', 'BASE_PUBLIC_URL', 'BASE_BRAND', 'BASE_ORG_NAME', 'BASE_CITY', 'BASE_JURISDICTION',
     'BASE_PROVINCE', 'BASE_TZ', 'BASE_SLATES', 'BASE_GEO_BOUNDS', 'BASE_CANDIDATES']);
   for (const name of [...never, 'NODE_ENV', 'BASE_ENV', 'BASE_OWN_URL', 'APP_HOSTS', 'GOOGLE_MAPS_TILES']) assert.ok(!WRITABLE_MADE.includes(name), `${name} can be written`);
   assert.deepEqual(writableFor(made, { stage2: true }), WRITABLE_MADE);
-  for (const c of [running, { kind: 'sample', values: {} }, { ...made, kind: 'sample' }, pool, { ...made, name: 'pool-abcdef', kind: 'pool' }]) assert.deepEqual(writableFor(c, { stage2: true }), ['BASE_PLATFORM_PUBKEY']);
+  for (const c of [running, { kind: 'sample', values: {} }, { ...made, kind: 'sample' }, pool, { ...made, name: 'pool-abcdef', kind: 'pool' }, selfserve]) assert.deepEqual(writableFor(c, { stage2: true }), ['BASE_PLATFORM_PUBKEY']);
 });
 
 // S6
