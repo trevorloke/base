@@ -496,7 +496,7 @@ test('with no press, only a new sign-up’s own address reaches Cloudflare or Re
     'const look = () => ask(() => client.domains(t.service, { fresh: true }));', 'let seen = await look();', 'if (!seen.ok) return await unread();',
     'const was = seen.list.some((d) => d.name === g.host);', 'if (!was) {', "if (!(await counted(g, 'render-add'))) return full();", 'client.addDomain(',
     "if (!added.ok && !added.unsure) return added.problem === 'busy' ? failed('render-add', 'render-refused') : { ok: false, why: 'refused', problem: 'render' };",
-    'seen = await look();', "if (!seen.list.some((d) => d.name === g.host)) { await line(g.label, 'render-add', 'not-listed'); return failed('render-add', 'render-quiet'); }",
+    'seen = await look();', "if (!seen.list.some((d) => d.name === g.host)) { await line(g.label, 'render-add', 'not-listed'); return failed('render-add', 'render-unlisted'); }",
     "if (!(await counted(g, 'dns'))) return full();", 'zone.ensureCname('];
   // Each is looked for after the one before it: found, it comes later in the step.
   let from = 0;

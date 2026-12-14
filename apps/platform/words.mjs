@@ -111,6 +111,7 @@ const ADDRESS_PROBLEMS = {
   'dns-bad-target': 'Its Render address isn’t one a DNS record may point at',
   'render-quiet': 'Render didn’t answer',
   'render-refused': 'Render didn’t add the address',
+  'render-unlisted': 'Render doesn’t list the address yet',
   'render-no': 'Render refused the address, so no DNS record was made for it',
   'render-missing': 'Render doesn’t list the address any more',
   error: 'The control centre couldn’t finish the step',

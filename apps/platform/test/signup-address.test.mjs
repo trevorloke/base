@@ -769,7 +769,7 @@ test('Cloudflare down: tried again no sooner than 30 seconds on, each wait longe
   // Render back, but its add gets no answer and nothing is listed after (answer 503), and then it is too busy (429):
   // each is tried again later, and Cloudflare is asked nothing, not even what is at the name.
   w.r.world.up();
-  for (const [status, said, tries, problem] of [[503, ['render-add asked', 'render-add no-answer', 'render-add not-listed'], 2, 'render-quiet'], [429, ['render-add asked', 'render-add refused'], 3, 'render-refused']]) {
+  for (const [status, said, tries, problem] of [[503, ['render-add asked', 'render-add no-answer', 'render-add not-listed'], 2, 'render-unlisted'], [429, ['render-add asked', 'render-add refused'], 3, 'render-refused']]) {
     // (The client asks once more after a 429: both get it.)
     w.r.world.refuse(status, { on: /POST .*\/custom-domains$/, times: status === 429 ? 2 : 1 });
     await w.due();
@@ -859,7 +859,9 @@ test('Render refuses the address: Cloudflare is asked nothing, no record is made
   assert.deepEqual(w.renderWrites(), [addOf(v)]);
   assert.equal(cf.world.received.length, n, 'not listed: Cloudflare was asked nothing');
   assert.deepEqual(await w.steps('lakeside'), ['render-add asked', 'render-add added', 'render-add not-listed']);
-  assert.deepEqual([(await w.row('lakeside')).address_tries, (await w.row('lakeside')).address_problem], [1, 'render-quiet']);
+  assert.deepEqual([(await w.row('lakeside')).address_tries, (await w.row('lakeside')).address_problem], [1, 'render-unlisted']);
+  assert.equal(addressProblem('render-unlisted'), 'Render doesn’t list the address yet', 'Render answered: the card doesn’t say it didn’t');
+  assert.ok((await w.page()).includes('(the last try: Render doesn’t list the address yet)'));
   // Render adds it, and then can't be asked which addresses the service has: no record on a guess.
   w.r.world.send = async (method, path, ...rest) => {
     const res = await send(method, path, ...rest);

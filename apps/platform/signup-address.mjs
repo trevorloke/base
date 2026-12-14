@@ -202,7 +202,7 @@ export const makeAddress = ({ db, render, dns, dnsName }) => {
         seen = await look();
         if (seen === OFF) return off();
         if (!seen.ok) return await unread();
-        if (!seen.list.some((d) => d.name === g.host)) { await line(g.label, 'render-add', 'not-listed'); return failed('render-add', 'render-quiet'); }
+        if (!seen.list.some((d) => d.name === g.host)) { await line(g.label, 'render-add', 'not-listed'); return failed('render-add', 'render-unlisted'); }
       }
       // Render lists it on this campaign's own service: now its record, at
       // that service's own host. Its line first, counted as the address's was.
