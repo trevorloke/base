@@ -1336,6 +1336,65 @@ app.get('/audit/verify', async (c) => {
   return c.json(await verifyChain(c.get('db'), ctx.workspaceId));
 });
 
+// ── Getting started, for a campaign made at base.win/start ──
+// Its sign-up says what kind of organization it is and what it wants to do
+// first (settings.signedUp.kind and first_use, routes/bootstrap.js v2). The
+// desk's first steps follow both: what they chose first, then the kind's
+// usual order, five at most. A campaign with no kind on its sign-up (every
+// one made any other way) keeps the two steps it always had, in the brief
+// below, and none of this is read.
+const STEP_WORDS = {
+  person: 'Add your first person',
+  import: 'Bring in your list',
+  website: 'Publish your website',
+  event: 'Plan your first event',
+  gift: 'Log your first gift',
+  team: 'Invite a teammate',
+};
+// An organization or a fundraising drive says donation, not gift.
+const DONATION_WORDS = 'Log your first donation';
+const FIRST_USE_STEP = { people: 'person', website: 'website', events: 'event', donations: 'gift', volunteers: 'team', email: 'import' };
+const ELECTION_STEPS = ['person', 'import', 'website', 'event', 'team', 'gift'];
+const KIND_STEPS = {
+  candidate: ELECTION_STEPS,
+  slate: ELECTION_STEPS,
+  nomination: ELECTION_STEPS,
+  organization: ['person', 'import', 'website', 'event', 'gift', 'team'],
+  fundraising: ['gift', 'person', 'import', 'website', 'event', 'team'],
+};
+const STEPS_SHOWN = 5;
+// The card is for a new campaign: it goes once every step is done, or the
+// campaign is this many days old.
+const STEPS_DAYS = 30;
+const signedUpKind = (settings) => {
+  const kind = settings?.signedUp?.kind;
+  return typeof kind === 'string' && Object.hasOwn(KIND_STEPS, kind) ? kind : null;
+};
+// The steps' keys in order, each once: the first choices, then the kind's.
+const stepOrder = (kind, firstUse) => {
+  const chosen = (Array.isArray(firstUse) ? firstUse : [])
+    .map((u) => (typeof u === 'string' && Object.hasOwn(FIRST_USE_STEP, u) ? FIRST_USE_STEP[u] : null))
+    .filter(Boolean);
+  return [...new Set([...chosen, ...KIND_STEPS[kind]])];
+};
+// What is done, from this campaign's own rows: a list brought in, a page
+// somebody published, an event, a teammate. The starter website's pages
+// come published in the write that makes them (ext/site/seeds), so a page
+// published at a later moment than it was made is one somebody published.
+// An event is always a shift of kind Event (ext/gatherings), with event
+// pages on or off. base.win support's account is not a teammate.
+const stepsDone = async (db, ws) => (await db.query(
+  `select exists (select 1 from imports where workspace_id = $1) as import,
+          exists (select 1 from site_pages where workspace_id = $1 and deleted_at is null
+                   and status = 'published' and published_at > created_at) as website,
+          exists (select 1 from shifts where workspace_id = $1 and deleted_at is null and kind = 'event') as event,
+          (exists (select 1 from invites where workspace_id = $1)
+            or (select count(*) from memberships m join users u on u.id = m.user_id
+                 where m.workspace_id = $1 and not ${SUPPORT_SQL}) > 1) as team,
+          coalesce((select created_at > now() - make_interval(days => $2::int) from workspaces where id = $1), false) as fresh`,
+  [ws, STEPS_DAYS],
+)).rows[0];
+
 // ── Brief: Today, composed server-side ──
 app.get('/brief', async (c) => {
   const ctx = c.get('ctx');
@@ -1422,7 +1481,24 @@ app.get('/brief', async (c) => {
   // The desk's first steps. One of them is whether a gift was ever logged,
   // so — like money — a volunteer never receives it.
   let activation = null;
-  if (desk) {
+  const kind = desk ? signedUpKind(ctx.workspace.settings) : null;
+  if (kind) {
+    // Made at base.win/start: the steps for its kind and its first choices
+    // (above), the whole list with what is done ticked (whole), shown while
+    // the campaign is new and a step is left (show). Whether a gift was
+    // logged is Donations' to know, so someone without that area has no
+    // gift step.
+    const did = await stepsDone(db, ws);
+    const done = { ...did, person: people.total > 0, gift: Number(money.gifts) > 0 };
+    const words = { ...STEP_WORDS, ...(kind === 'organization' || kind === 'fundraising' ? { gift: DONATION_WORDS } : {}) };
+    const seesGifts = areasFor(ctx).includes('money');
+    const steps = stepOrder(kind, ctx.workspace.settings.signedUp.first_use)
+      .filter((key) => key !== 'gift' || seesGifts)
+      .slice(0, STEPS_SHOWN)
+      .map((key) => ({ key, label: words[key], done: done[key] === true }));
+    const complete = steps.every((s) => s.done);
+    activation = { steps, complete, whole: true, show: !complete && did.fresh === true };
+  } else if (desk) {
     activation = {
       steps: [
         { key: 'person', label: 'Add your first person', done: people.total > 0 },

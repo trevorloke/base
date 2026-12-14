@@ -85,6 +85,12 @@ import './home.css';
 import { dayWords, useAuthorized } from '../components/Authorized.jsx';
 import SiteRow from '../components/SiteToday.jsx';
 import { demoServer, t as demoT } from '../demo.js';
+import { eventsOn } from '../events-words.js';
+import { makeT } from '@base-win/shared/i18n/t.js';
+import todayEnglish from '@base-win/shared/i18n/en/today.js';
+
+// Today's newest words (shared/i18n/en/today.js), through t().
+const todayT = makeT('en', { english: todayEnglish });
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -100,6 +106,24 @@ const STEP_ROLES = {
   person: ['manager', 'treasurer', 'staff'],
   gift: ['manager', 'treasurer', 'staff'],
 };
+// A campaign made at base.win/start is given the steps for its kind and its
+// first choices, done ones too (the brief's activation.whole,
+// server/routes/api.js). Where each is done, and the area a person needs to
+// do it; inviting is a manager's. An event is made on Events once a manager
+// has turned event pages on, and until then as a shift of kind Event (what
+// an event always is).
+const START_STEPS = {
+  person: { to: STEP_ROUTES.person, area: 'people' },
+  import: { to: '/people/import', area: 'people' },
+  website: { to: '/website', area: 'site' },
+  gift: { to: STEP_ROUTES.gift, area: 'money' },
+  team: { to: '/settings', area: 'admin' },
+};
+const startStep = (key, me) => {
+  if (key === 'event') return eventsOn(me) && hasArea(me, 'events') ? { to: '/gatherings?new=1', area: 'events' } : { to: '/shifts?new=1', area: 'shifts' };
+  return START_STEPS[key] ?? null;
+};
+const mayStart = (step, me) => hasArea(me, step.area) && (step.area !== 'admin' || me?.role === 'manager');
 
 const plural = (n, word, many = `${word}s`) => (n === 1 ? word : many);
 const num = (n) => (Number(n) || 0).toLocaleString('en-CA');
@@ -745,19 +769,25 @@ function VolunteerShiftRow({ shifts, me, turfs }) {
 }
 
 // ── Getting started: only the steps left, only while the campaign is new ──
-function GettingStarted({ steps, role, navigate }) {
+// (For a campaign made at base.win/start, `me` is given: every step it was
+// sent, the done ones marked, each going where startStep says.)
+function GettingStarted({ steps, role, navigate, me = null }) {
   return (
     <section className="card today-steps" aria-labelledby="today-steps-h">
       <h2 className="today-h" id="today-steps-h">Getting started</h2>
       <ul className="today-rows">
         {steps.map((s) => {
-          const can = (STEP_ROLES[s.key] ?? []).includes(role);
+          const start = me ? startStep(s.key, me) : null;
+          const to = me ? start?.to : STEP_ROUTES[s.key];
+          const can = me ? !!start && mayStart(start, me) : (STEP_ROLES[s.key] ?? []).includes(role);
           return (
             <li key={s.key} className="today-step">
               <span>{s.label}</span>
-              {can
-                ? <button type="button" className="btn today-tap" onClick={() => navigate(STEP_ROUTES[s.key])}>Do it</button>
-                : <span className="muted today-step-who">A manager adds this</span>}
+              {s.done
+                ? <span className="muted today-step-who">{todayT('today.steps.done')} <span aria-hidden="true">✓</span></span>
+                : can
+                  ? <button type="button" className="btn today-tap" onClick={() => navigate(to)}>Do it</button>
+                  : <span className="muted today-step-who">A manager adds this</span>}
             </li>
           );
         })}
@@ -1197,7 +1227,13 @@ function DeskToday({ b, me, nav, toast }) {
   // Only the steps left; the card goes once they're done, or the campaign
   // has five people (it's past the first day by then).
   const stepsLeft = (b.activation?.steps ?? []).filter((s) => !s.done);
-  const showSteps = !b.activation?.complete && peopleTotal < 5 && stepsLeft.length > 0;
+  // A campaign made at base.win/start: every step it was sent that this
+  // build knows, done or not, for as long as the server says to show them
+  // (a list brought in on the first day does not end it).
+  const startSteps = b.activation?.whole === true ? (b.activation.steps ?? []).filter((s) => startStep(s.key, me)) : null;
+  const showSteps = startSteps
+    ? b.activation.show === true && startSteps.some((s) => !s.done)
+    : !b.activation?.complete && peopleTotal < 5 && stepsLeft.length > 0;
 
   return (
     <div className="today today-desk">
@@ -1207,7 +1243,7 @@ function DeskToday({ b, me, nav, toast }) {
       {offerSample && <SampleCard onToast={toast.show} />}
       {b.sampleLoaded && <SampleLine desk />}
       {b.voted?.on && <GotvCard v={b.voted} />}
-      {showSteps && <GettingStarted steps={stepsLeft} role={me?.role} navigate={navigate} />}
+      {showSteps && <GettingStarted steps={startSteps ?? stepsLeft} role={me?.role} navigate={navigate} me={startSteps ? me : null} />}
       {/* Their own people to reach within the day, before the numbers. */}
       <FollowupsToday me={me} />
 
