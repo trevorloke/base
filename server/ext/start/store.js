@@ -8,6 +8,7 @@ import { onDemo } from '../../lib/demo.js';
 import { envName } from '../../lib/envname.js';
 import { now } from '../../lib/clock.js';
 import { formOrigins } from '../site/forms.js';
+import { tellOwner } from './mail.js';
 import { reviewWhy } from './rules.js';
 import { expireCheckout, keyMode, readCheckout } from './stripe.js';
 
@@ -143,7 +144,8 @@ const NEVER_OPENED_MS = 60_000;
 // Asks Stripe what became of a sign-up's payment page and saves it → the row
 // as it is now. Only a 'checkout' row changes:
 //   paid      'paid', or 'review' when rules.js reviewWhy says the owner
-//             looks first (a late payment is always honoured)
+//             looks first (a late payment is always honoured); the owner
+//             is told, once (mail.js)
 //   expired   'expired', and the address is free again
 //   open      as it was
 // The address is never let go for any other reason. Throws when Stripe
@@ -172,6 +174,8 @@ export const refresh = async (db, row) => {
         where id = $1 and state = 'checkout' returning *`,
       [row.id, why ? 'review' : 'paid', paidAt, livemode, risk, why, at],
     );
+    // Only the call that moved it tells the owner.
+    if (r.rows[0]) tellOwner(r.rows[0], r.rows[0].state, at);
     return r.rows[0] || rowById(db, row.id);
   }
   if (s.status === 'expired') {
