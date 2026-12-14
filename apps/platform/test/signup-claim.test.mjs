@@ -20,7 +20,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { rig } from './render-rig.mjs';
 import { readFileSync } from 'node:fs';
-import { claim, notReady, readyRows, nameFree, addressable, DNS_KEPT, capacityOf, noRoom, waitlistWhy, LIMITS, SAID_FRESH_MS } from '../signup-claim.mjs';
+import { claim, notReady, readyRows, nameFree, addressable, DNS_KEPT, capacityOf, noRoom, waitlistWhy, LIMITS, SAID_FRESH_MS, SAID_GONE_MS, DESK } from '../signup-claim.mjs';
 import { RESERVED } from '../campaigns.mjs';
 import { labelOk } from '../dns-api.mjs';
 import { neededFor } from '../render-guard.mjs';
@@ -338,12 +338,19 @@ test('why a new sign-up would not get a place: each reason on its own; none may 
   assert.deepEqual(why({ readyCount: 0 }), ['no-ready']);
   assert.deepEqual(why({ s: { ...s, breaker_at: new Date(now) } }), ['paused']);
   assert.deepEqual(why({ s: { ...s, per_day: 0, total: 0, breaker_at: new Date(now) }, readyCount: 0 }), ['paused', 'day-zero', 'total-zero', 'no-ready'], 'every one that holds, so one look fixes them all');
-  // Every place is held by a sign-up already under way at HQ (paying, paid, held for review, being given a server).
-  for (const k of ['checkout', 'paid', 'review', 'claiming']) {
+  // Every place is held by a sign-up that has paid at HQ (paid, held for review, being given a server).
+  for (const k of ['paid', 'review', 'claiming']) {
     assert.deepEqual(why({ desk: { ...desk, counts: { ...desk.counts, [k]: 2 } } }), ['held'], k);
     assert.deepEqual(why({ desk: { ...desk, counts: { ...desk.counts, [k]: 1 } } }), [], `${k}: one of two places is still free`);
   }
-  assert.deepEqual(why({ desk: { ...desk, counts: { checkout: 1, paid: 1 } } }), ['held']);
+  // One still on its payment page holds a place for its first ten minutes
+  // only, and HQ's count doesn't say how old each is: with them counted
+  // every place is held, without them one is free, so it is said apart.
+  assert.deepEqual(why({ desk: { ...desk, counts: { ...desk.counts, checkout: 2 } } }), ['held-paying']);
+  assert.deepEqual(why({ desk: { ...desk, counts: { ...desk.counts, checkout: 1 } } }), [], 'one of two places is free whatever its age');
+  assert.deepEqual(why({ desk: { ...desk, counts: { checkout: 1, paid: 1 } } }), ['held-paying']);
+  assert.deepEqual(why({ desk: { ...desk, counts: { checkout: 5, paid: 1, review: 1 } } }), ['held'], 'the paid ones hold every place by themselves');
+  assert.deepEqual(why({ s: { ...s, per_day: 0 }, desk: { ...desk, counts: { checkout: 5 } } }), ['day-zero'], 'none may be taken anyway: said once');
   assert.deepEqual(why({ desk: { ...desk, counts: {} } }), []);
   assert.deepEqual(why({ desk: { ...desk, counts: { checkout: 'many', paid: -3, review: 1.5 } } }), [], 'only whole numbers count');
   // What a paid sign-up needs of HQ.
@@ -358,6 +365,11 @@ test('why a new sign-up would not get a place: each reason on its own; none may 
   // HQ hasn't taken what this side said in the last two minutes: the waitlist.
   assert.deepEqual(why({ s: { ...s, said_ok_at: new Date(now - SAID_FRESH_MS + 1000) } }), []);
   assert.deepEqual(why({ s: { ...s, said_ok_at: new Date(now - SAID_FRESH_MS - 1000) } }), ['not-taken']);
+  // Nor in the last ten: its desk takes no sign-up at all, like one never told.
+  assert.equal(SAID_GONE_MS, 600_000);
+  assert.deepEqual(why({ s: { ...s, said_ok_at: new Date(now - SAID_GONE_MS + 1000) } }), ['not-taken']);
+  assert.deepEqual(why({ s: { ...s, said_ok_at: new Date(now - SAID_GONE_MS - 1000) } }), ['gone']);
+  assert.deepEqual(why({ s: { ...s, per_day: 0, said_ok_at: new Date(now - SAID_GONE_MS - 1000) }, desk: { ...desk, seal: false } }), ['day-zero', 'seal', 'gone'], 'with what would hold a sign-up back once HQ is told again');
   // It never has: its desk has nothing to go by, and offers no form at all.
   assert.deepEqual(why({ s: { ...s, said_ok_at: null } }), ['never']);
   assert.deepEqual(why({ s: { ...s, said_ok_at: 'not a time' } }), ['never']);
@@ -394,10 +406,16 @@ test('why a new sign-up would not get a place: each reason on its own; none may 
   for (const problem of ['timeout', 'ECONNREFUSED', 'ENOTFOUND', 'not-json', 'redirect', 'error', '', null]) assert.deepEqual(why({ told: bad(problem), s: stale }), ['not-answering'], String(problem));
   assert.deepEqual(why({ told: null, s: stale }), ['not-taken'], 'not known here (a restart): the next round knows');
   assert.deepEqual(why({ told: ok, s: stale }), ['not-taken']);
+  // Ten minutes on it is the same whatever the last try met: nobody can sign up.
+  const gone = { ...s, said_ok_at: new Date(now - SAID_GONE_MS - 1000) };
+  for (const problem of ['http-401', 'http-500', 'no-address', 'not-signed', 'timeout', 'ECONNREFUSED', 'not-json', '', null]) assert.deepEqual(why({ told: bad(problem), s: gone }), ['gone'], String(problem));
+  assert.deepEqual(why({ told: null, s: gone }), ['gone']);
+  assert.deepEqual(why({ told: bad('http-404'), s: gone }), ['desk-off'], 'its desk is off: that is the thing to set');
   // HQ still goes by Off, the last thing it took (the mode was changed a moment ago): no form yet.
   const off = { mode: 'off', capacity: 0, at: now - 5000 };
   assert.deepEqual(why({ took: off }), ['not-told']);
-  assert.deepEqual(why({ took: off, s: { ...s, mode: 'open' }, desk: { ...desk, counts: { checkout: 5 } } }), ['held', 'not-told']);
+  assert.deepEqual(why({ took: off, s: { ...s, mode: 'open' }, desk: { ...desk, counts: { paid: 5 } } }), ['held', 'not-told']);
+  assert.deepEqual(why({ took: off, s: { ...s, mode: 'open' }, desk: { ...desk, counts: { checkout: 5 } } }), ['held-paying', 'not-told']);
   assert.deepEqual(why({ took: off, told: bad('http-500') }), ['not-told'], 'whether or not the try after it was taken');
   assert.deepEqual(why({ took: { ...off, at: now - 10 * SAID_FRESH_MS }, s: { ...s, said_ok_at: new Date(now - 10 * SAID_FRESH_MS) } }), ['not-told'], 'however long ago: it is what HQ has');
   assert.deepEqual(why({ took: off, told: bad('http-404') }), ['desk-off']);
@@ -408,6 +426,7 @@ test('why a new sign-up would not get a place: each reason on its own; none may 
   assert.deepEqual(why({ took, s: { ...open, said_ok_at: new Date(now - 60_000) } }), [], 'HQ took something else since, from another process: not known here');
   assert.deepEqual(why({ took: { ...took, at: now - SAID_FRESH_MS - 1000 }, s: { ...open, said_ok_at: new Date(now - SAID_FRESH_MS - 1000) } }), ['still-preview', 'not-taken'], 'two minutes on: the waitlist for today’s link, no form for anyone else');
   assert.deepEqual(why({ took, s: open, told: bad('http-404') }), ['desk-off']);
+  assert.deepEqual(why({ took: { ...took, at: now - SAID_GONE_MS - 1000 }, s: { ...open, said_ok_at: new Date(now - SAID_GONE_MS - 1000) } }), ['gone'], 'ten minutes on: no form for today’s link either');
   assert.deepEqual(why({ took: { ...took, mode: 'open' }, s: open }), []);
   assert.deepEqual(why({ took: { ...took, mode: 'open' } }), [], 'Preview here and HQ still Open: a new sign-up still gets a place');
   // Preview, and no code can be made today (OPS_SECRET too short): no link opens the form.
@@ -424,9 +443,12 @@ test('why a new sign-up would not get a place: each reason on its own; none may 
   assert.deepEqual(why({ took: { ...took, capacity: 0 }, s: { ...s, per_day: 0 } }), ['day-zero'], 'none may be taken now either: the reason alone');
   assert.deepEqual(why({ took: { ...took, capacity: 0 }, s: stale }), ['not-taken'], 'two minutes on, HQ goes by nothing it took');
   // HQ goes by fewer places than there are now, and those are held.
-  assert.deepEqual(why({ took: { ...took, capacity: 1 }, desk: { ...desk, counts: { checkout: 1 } } }), ['held']);
+  assert.deepEqual(why({ took: { ...took, capacity: 1 }, desk: { ...desk, counts: { paid: 1 } } }), ['held']);
+  assert.deepEqual(why({ took: { ...took, capacity: 2 }, desk: { ...desk, counts: { paid: 1 } } }), []);
+  assert.deepEqual(why({ took: { ...took, capacity: 9 }, desk: { ...desk, counts: { paid: 2 } } }), ['held'], 'never more places than there are now');
+  assert.deepEqual(why({ took: { ...took, capacity: 1 }, desk: { ...desk, counts: { checkout: 1 } } }), ['held-paying']);
   assert.deepEqual(why({ took: { ...took, capacity: 2 }, desk: { ...desk, counts: { checkout: 1 } } }), []);
-  assert.deepEqual(why({ took: { ...took, capacity: 9 }, desk: { ...desk, counts: { checkout: 2 } } }), ['held'], 'never more places than there are now');
+  assert.deepEqual(why({ took: { ...took, capacity: 9 }, desk: { ...desk, counts: { checkout: 2 } } }), ['held-paying'], 'never more places than there are now');
 
   // One sum: with sign-ups on, a reason none may be taken exactly when capacityOf (what HQ is told) is none.
   let looked = 0;
@@ -441,4 +463,22 @@ test('why a new sign-up would not get a place: each reason on its own; none may 
     }
   }
   assert.equal(looked, 2 * 4 * 4 * 3 * 3 * 3 * 3 * 2);
+});
+
+// The Sign-ups page names numbers that are the desk's own. The desk's file
+// is read as text (nothing of the server is loaded here): each number there
+// is the one this side holds, so a change at the desk fails here until the
+// page's words are changed with it.
+test('the desk’s numbers the page names are the desk’s own: its two times without word, how long an unpaid page holds a place, pages an address, and the waitlist’s size and its day', () => {
+  const store = readFileSync(new URL('../../../server/ext/start/store.js', import.meta.url), 'utf8');
+  const desk = (name) => {
+    const m = new RegExp(`^export const ${name} = ([0-9_ *]+);$`, 'm').exec(store);
+    assert.ok(m, `${name} is no longer a number written out in the desk’s store.js`);
+    return m[1].split('*').reduce((n, part) => n * Number(part.replaceAll('_', '').trim()), 1);
+  };
+  assert.equal(SAID_FRESH_MS, desk('STATE_FRESH_MS'));
+  assert.equal(SAID_GONE_MS, desk('STATE_GONE_MS'));
+  assert.deepEqual({ ...DESK }, { holdMs: desk('HOLD_MS'), openPages: desk('OPEN_PAGES_MAX'), waitlistMax: desk('WAITLIST_MAX'), listDayMax: desk('LIST_DAY_MAX') });
+  assert.ok(Object.isFrozen(DESK));
+  for (const n of [SAID_FRESH_MS, SAID_GONE_MS, DESK.holdMs]) assert.ok(Number.isInteger(n / 60_000) && n > 0, 'said in whole minutes');
 });
