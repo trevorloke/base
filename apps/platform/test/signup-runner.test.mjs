@@ -722,6 +722,64 @@ test('the last place, and HQ doesn’t take the lower number: the sign-up’s se
   assert.equal(ss.state, 'reported');
 });
 
+// Many orderings at once: three places, five paid sign-ups, and for sixty
+// rounds HQ sometimes doesn't take what it is told, sometimes doesn't take
+// a report, a server's set-up sometimes fails, and this process sometimes
+// restarts. After every call HQ took, the number it has, less the sign-ups
+// given a server here that it still counts against that number, is never
+// more than the ready servers truly left. (HQ counts a sign-up against the
+// number from its payment until it is told the sign-up has its server, or
+// that its set-up stopped.) The same sums every run: the dice are seeded.
+test('the places, over many orderings of sale, claim, telling HQ and restart: HQ never has more to sell than the ready servers left', async () => {
+  for (const start of [1154, 1385]) {
+    let seed = start;
+    const dice = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const places = 3;
+    const w = await world({ servers: places });
+    await set(w.db, OPEN);
+    const all = ['riverton', 'lakeside', 'hillcrest', 'oakfield', 'elmwood'].map((slug) => paid({ slug, org_name: `${slug} Example` }));
+    let has = null; // the number HQ took last
+    let given = 0; // ready servers given out here
+    const counted = new Set(); // given a server here, and HQ still counts it against the number
+    let calls = 0;
+    let reports = 0;
+    for (let round = 0; round < 60; round += 1) {
+      // As HQ hands them out: every one it hasn't been told is set up or stopped, the first two at first.
+      w.hq.rows = all.filter((r) => !['claimed', 'live', 'problem'].includes(w.hq.known.get(r.id)?.state)).slice(0, round < 3 ? 2 : 5);
+      w.hq.stateStatus = [dice() < 0.3 ? 500 : 200, dice() < 0.4 ? 500 : 200];
+      w.hq.reportStatus = [0, 1, 2].map(() => (dice() < 0.3 ? 500 : 200));
+      for (const s of w.ready) if (dice() < 0.2) s.answers.push([500, { error: 'busy' }]);
+      if (dice() < 0.25) forgetAll();
+      await w.db.query("update selfserve set next_try_at = now() where next_try_at is not null and state in ('claimed', 'bootstrapped')");
+      const before = new Set((await w.db.query('select signup_id from selfserve')).rows.map((r) => r.signup_id));
+      await w.runner.round();
+      const fresh = (await w.db.query('select signup_id from selfserve')).rows.map((r) => r.signup_id).filter((id) => !before.has(id));
+      assert.ok(fresh.length <= 1, 'one claim a round at most');
+      const events = w.hq.calls.slice(calls);
+      calls = w.hq.calls.length;
+      let asked = false;
+      for (const event of events) {
+        // A claim comes right after HQ's answer about the paid sign-ups (the first such call of the round).
+        if (event === 'paid' && !asked) { asked = true; for (const id of fresh) { given += 1; counted.add(id); } }
+        const state = /^state (\d+)$/.exec(event);
+        if (state) has = Number(state[1]);
+        if (event.startsWith('report ')) {
+          const report = w.hq.reports[reports];
+          reports += 1;
+          if (!event.endsWith('(not taken)') && ['claimed', 'problem'].includes(report.state)) counted.delete(report.id);
+        }
+        if (has != null) {
+          assert.ok(has - counted.size <= places - given,
+            `seed ${start}, round ${round}, after “${event}”: HQ has ${has}, still counts ${counted.size} given a server here, and ${places - given} ready servers are left (${events.join(' → ')})`);
+        }
+      }
+    }
+    assert.equal(given, places, 'every place was given, so the orderings above were lived through');
+    assert.equal(has, 0);
+    assert.deepEqual(w.hq.bad, []);
+  }
+});
+
 // ── After a restart (forgetAll(): this process's memory is gone) ──
 // One sign-up given a server whose first set-up didn't go through: its row
 // is 'claimed', due again now (unless due is false: then in 30 seconds),
