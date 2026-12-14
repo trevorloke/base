@@ -1,14 +1,88 @@
 # Self-serve sign-up: how it works
 
-For developers. Someone fills in the form at `https://base.win/start`,
-pays the one-time setup fee on the payment page, and is given their own
-server and workspace. This page says which code does what, which settings
-turn it on, what moves a sign-up from one state to the next, and what is
-kept where. Settings are named here, never given a value.
+For the owner who runs sign-ups, and for a developer who changes them.
+Someone fills in the form at `https://base.win/start`, pays the one-time
+setup fee on the payment page, and is given their own server and
+workspace.
+
+Two sections are written for the owner: **Before you open sign-ups**, and
+**A new customer's own address**. The rest says which code does what,
+which settings turn it on, what moves a sign-up from one state to the
+next, and what is kept where. Settings are named here, never given a
+value.
 
 Everything ships off. Nothing below happens on a server until its
-settings say so, and the control centre's sign-ups start as Off with
-every limit at 0.
+settings say so. The control centre's sign-ups start as Off with every
+limit at 0, and "Add addresses by themselves" starts off.
+
+## Before you open sign-ups
+
+Do these in order. Every change on the Sign-ups page takes a code from
+your app, typed for that change.
+
+1. **Settings on `base-win-hq`** (Render → `base-win-hq` → Environment).
+   A paid sign-up needs all five:
+   - `START_DESK`: turns the sign-up desk on.
+   - `START_STRIPE_KEY`: base.win's own key for the payment page. A test
+     key is enough for Preview. Open needs a live key.
+   - `BASE_FORM_ORIGINS`: the pages that may send the form.
+   - `BASE_TWO_STEP_KEY`: seals each new customer's first link.
+   - `BASE_PLATFORM_PUBKEY`: the control centre's public key, copied
+     from **base.win’s key**.
+
+   Three more are your choice: `START_TURNSTILE_SITE_KEY` and
+   `START_TURNSTILE_SECRET`, both or neither (the check that a person
+   sent the form), and `START_NOTIFY_TO` (who is told of each sign-up).
+   Set up HQ's email too. Without it nobody is emailed: a new customer
+   gets their link on the progress page only.
+2. **Settings on `base-platform`.** `PLATFORM_SIGNING_KEY` and
+   `OPS_SECRET` (Render makes both), and `RENDER_API_KEY` (no ready
+   server can be made without it). `CLOUDFLARE_DNS_TOKEN` and
+   `CLOUDFLARE_ZONE_ID` are your choice: with both, the control centre
+   can make each new customer's DNS record.
+3. **HQ's card says the key matches.** On Campaigns, HQ's card has its
+   Render address saved and shows no warning. Open HQ's page:
+   **base.win sign-in** says **Ready**. If it says **Key in Render is
+   wrong**, copy **base.win’s key** into `BASE_PLATFORM_PUBKEY` on
+   `base-win-hq` again, then Save and deploy. With a wrong key, HQ
+   refuses every call from the control centre.
+4. **HQ's desk answers.** On **Sign-ups**, the box **HQ’s sign-up desk**
+   says "Answering", and under it **Stripe: test key** or **Stripe: live
+   key**, Turnstile and Email. A warning line in that box says what is
+   wrong: do what it says.
+5. **One ready server.** On **Render**, press **Make a ready server**
+   (it can be pressed once **Check Render’s answers** has passed with
+   Sample (staging) connected). On **Sign-ups**, wait until **Ready
+   servers** shows it as **Ready**.
+6. **Preview, with 1 a day and 1 in all.** On **Sign-ups**, choose
+   **Preview: today’s link only**, set **New sign-ups a day** to 1 and
+   **Self-serve organizations in all** to 1, and press **Save**. Preview
+   is refused while `OPS_SECRET` is not set.
+7. **A test sign-up.** Copy **Today’s preview link**, open it, and sign
+   up as a customer would: fill in the form, pay, set the password, sign
+   in. The link changes at midnight, Vancouver time.
+   - The page still says "Sign-ups open soon": the desk is off, HQ has
+     not heard from the control centre, the link is not today's, or
+     `BASE_FORM_ORIGINS` does not name the page.
+   - The button says "Join the waitlist", not "Continue to payment":
+     something a paid sign-up needs is missing. No ready server, a limit
+     reached, sales paused, no payment key, `BASE_TWO_STEP_KEY` not set,
+     or HQ last heard from the control centre over 2 minutes ago.
+   - With a test key the payment is a test, so the sign-up is held. On
+     **Sign-ups**, under **Held for review at HQ**, press **Approve**.
+     With a live key the card is really charged.
+   - Under **Sign-ups given a server**, its card goes from "Given a
+     server" to "Set up" to "Link sent". Then connect its address (see
+     **A new customer's own address**) and wait for "Connected".
+8. **Open.** The switch to Open needs one thing: HQ's desk has said, in
+   the last 2 minutes, that its Stripe key is live. The box **HQ’s
+   sign-up desk** then says **Stripe: live key**. Anything else and the
+   page says "Nothing was changed". To take a paid sign-up once open,
+   you also need a ready server that says **Ready**, and limits above
+   what is already used: the test organization counts in **In all**
+   until it is archived, and in **In the last day** for 24 hours. Choose
+   **Open to anyone**, set the two limits (at most 10 a day and 25 in
+   all), and press **Save**.
 
 ## The four parts
 
@@ -16,7 +90,7 @@ every limit at 0.
 |---|---|---|---|
 | **The form** | `https://base.win/start` (static pages) | `apps/front/start/index.html`, `apps/front/start/status/index.html` | Shows the form and the progress page. Asks the sign-up desk across sites, with no cookie either way |
 | **The sign-up desk** | base.win's own server, `hq.base.win` (`base-win-hq`) | `server/ext/start/` | Checks the form, holds the chosen address, opens the payment page, asks Stripe what became of it, keeps the applicant's details, and hands over the first sign-in link |
-| **The control centre** | `ops.base.win` (`base-platform`) | `apps/platform/pool.mjs`, `signup-runner.mjs`, `signup-claim.mjs`, `signup-routes.mjs`, `sign.mjs`, `signed-post.mjs`, `dns-api.mjs` | Makes ready servers ahead of time, gives one to each paid sign-up, sends its set-up, and watches until its own address answers |
+| **The control centre** | `ops.base.win` (`base-platform`) | `apps/platform/pool.mjs`, `signup-runner.mjs`, `signup-claim.mjs`, `signup-routes.mjs`, `signup-address.mjs`, `sign.mjs`, `signed-post.mjs`, `dns-api.mjs` | Makes ready servers ahead of time, gives one to each paid sign-up, sends its set-up, connects its own address when that is turned on, and watches until that address answers |
 | **The new server** | a ready server, then `https://<name>.base.win` | `server/routes/bootstrap.js`, `server/lib/adopted.js`, `server/lib/setup.js`, `server/lib/kindstart.js` | Takes one signed set-up: its address, name and place, the workspace, the first manager, and a link to choose a password |
 
 Who calls whom:
@@ -26,6 +100,9 @@ Who calls whom:
   server (`/api/ops/bootstrap`), each call signed.
 - The desk never calls the control centre, and no server ever does. The
   desk learns what to offer from what the control centre last told it.
+- With "Add addresses by themselves" on, the control centre also asks
+  Cloudflare and Render, for a new sign-up's own address and nothing
+  else.
 
 ```
  base.win/start       the desk (HQ)          control centre       a ready server
@@ -59,7 +136,9 @@ Who calls whom:
    now and posts it to the desk at `/start/api/ops/state`: the mode,
    the number, whether sales are paused, in Preview a hash of today's
    code, every campaign name already in use, and any approval or refusal
-   pressed on the Sign-ups page.
+   pressed on the Sign-ups page. With "Add addresses by themselves" on,
+   the names that already have a DNS record under base.win go with the
+   names in use.
 3. **The form asks what is on offer.** `GET /start/api/config`. Unless
    the answer has `open: true`, the page keeps showing "Sign-ups open
    soon".
@@ -101,12 +180,10 @@ Who calls whom:
 10. **The applicant sets a password.** The progress page shows **Set
     your password**. Pressing it posts `/start/api/link` with `id`, `t`
     and `k`; only the browser that signed up holds `k`.
-11. **Its own address.** An operator presses **Add its address** on the
-    new campaign's Render page, with a code typed for it. With
-    `CLOUDFLARE_DNS_TOKEN` and `CLOUDFLARE_ZONE_ID` both set, that press
-    first makes the campaign's CNAME record (`dns-api.mjs`
-    `ensureCname`), then asks Render to add the address. Without them,
-    the record is added by hand where base.win's domain is registered.
+11. **Its own address.** `<name>.base.win` is connected by a press
+    (**Add its address** on the new campaign's Render page) or, when an
+    operator has turned it on, by itself. Both are in **A new customer's
+    own address**, below.
 12. **Live.** The runner asks `https://<name>.base.win/api/health` once
     a minute. When it answers from the same instance, the runner posts
     `state: live`, and the progress page shows **Sign in**.
@@ -114,6 +191,147 @@ Who calls whom:
 Until step 12, the first link opens the workspace at the server's Render
 address when `signup_settings.temp_link` is true (the default), and at
 `<name>.base.win` when it is false.
+
+## A new customer's own address
+
+A new customer's server first answers at a temporary address: its Render
+address. Its own address, `<name>.base.win`, needs two things:
+
+- a DNS record in Cloudflare: a CNAME named `<name>`, pointing at that
+  server's own Render address, set to **DNS only**;
+- the address added to that server's own service in Render, which then
+  checks it and makes its certificate.
+
+There are two ways to do both. Until the address is connected, the
+customer signs in and works at the temporary address, as long as **Send
+the first link to the server’s Render address until its own address is
+connected** is ticked on the Sign-ups page. It ships ticked.
+
+### By a press: Add its address
+
+On the new campaign's Render page, press **Add its address**. The next
+page says what will happen and asks for a code from your app.
+
+- With `CLOUDFLARE_DNS_TOKEN` and `CLOUDFLARE_ZONE_ID` both set on
+  `base-platform`, the press first makes the DNS record
+  (`render-routes.mjs`, `dns-api.mjs` `ensureCname`), then asks Render to
+  add the address. If the same record is there already, it carries on.
+  If the name has any other record, nothing is changed and Render is
+  asked nothing.
+- Without them, the press asks Render to add the address, and you add
+  the DNS record in Cloudflare by hand. The sign-up's card on the
+  Sign-ups page gives the line to add: the name, CNAME, and the server's
+  Render address.
+
+Once Render lists the address, the same button says **Check the address
+again**. Like every Render change, it is two lines on **Log**, one
+change at a time on a campaign, 6 an hour on a campaign and 30 a day in
+all.
+
+### By itself: "Add addresses by themselves"
+
+It ships off, and a start of the control centre never turns it on. An
+operator turns it on: on **Sign-ups**, in the box **Now**, the line "Add
+addresses by themselves" has a code field and the button **Turn it on**.
+The same place has **Turn it off**. Each is on **Log**.
+
+It can be turned on only where it can work: `CLOUDFLARE_DNS_TOKEN` and
+`CLOUDFLARE_ZONE_ID` both set, and `RENDER_API_KEY` set. Otherwise the
+line says "Cloudflare isn’t set up here" or "Render isn’t connected
+here", and each address is added by hand.
+
+**What it does, step by step** (`signup-address.mjs`, and step 7 of a
+round in `signup-runner.mjs`). For one sign-up, once its link has been
+sent:
+
+1. It checks the control centre's own rows. The campaign is a self-serve
+   one, not archived. Its link went out and its address is not connected
+   yet. Its server was given in the last 24 hours. Its address is
+   exactly its own name at base.win, and not a name base.win keeps for
+   itself.
+2. It checks the hour's limit, before anything is asked of anyone.
+3. It reads the campaign's service from Render and checks it is this
+   campaign's, the way every Render change does.
+4. It writes "Asked Cloudflare for a sign-up’s DNS record" on the log,
+   then makes the record, only when nothing is at that name. If the
+   same record is there already, it carries on.
+5. It looks whether Render already lists the address. If not, it writes
+   "Asked Render to add the sign-up’s address" on the log and asks
+   Render to add it.
+6. It asks Render to check the address, again and again, until Render
+   has confirmed it.
+7. The runner's watch (step 12 above) sees `<name>.base.win` answer from
+   the customer's own server. The card says "Connected", and HQ is told
+   it is live.
+
+On the sign-up's card, the line **Address** says where this has got to:
+"Connecting: making its DNS record", then "Connecting: DNS record made,
+Render checking", then "Connecting: Render has confirmed it, waiting for
+it to answer", then "Connected".
+
+While it is on and sign-ups are in Preview or Open, the control centre
+also reads which names have a DNS record under base.win, and tells HQ
+those names are taken.
+
+Turned off part-way, nothing more is asked of Cloudflare or Render: the
+switch and the two Cloudflare settings are read again right before every
+call out.
+
+**Its limits.**
+
+| What | Number | Where |
+|---|---|---|
+| Sign-ups worked on in one round | 6. A round is every 15 seconds. The address step comes last in the round, and takes no new sign-up once 20 seconds have gone by or once one try has failed | `ADDRESS_A_ROUND`, `ADDRESS_ROUND_MS` in `signup-runner.mjs` |
+| Sign-ups whose address is begun in one hour | 6. A seventh waits a minute, then is looked at again. A sign-up's own later tries and Render's checks are not counted. It is counted from the log, so it holds across a restart | `ADDS_AN_HOUR`, `FULL_S` in `signup-address.mjs` |
+| Between two steps on one sign-up | at least 30 seconds, and one step at a time | `EVERY_S`, `HELD_S` |
+| Tries that fail, for one sign-up | 10 in all. The tenth needs you. A try that goes through never sets the count back | `ADDRESS_TRIES` |
+| Waits between failed tries | 30 seconds, 30 seconds, then 1, 2, 5, 10, 10, 15 and 15 minutes: about an hour in all | `ADDRESS_WAITS_S` |
+| Render asked to check an address it lists | every 30 seconds for the first 30 minutes, then every 5 minutes | `addressStep` in `signup-runner.mjs` |
+| How long it goes on | 24 hours from when the server was given. After that it needs you | `FRESH_SQL` |
+| The names with a DNS record, read again | every 10 minutes; a minute after a read that failed | `ZONE_MS` |
+
+A try fails when Cloudflare or Render did not answer or refused, when
+Render could not confirm the service, or when Render no longer lists the
+address. A check by Render that did not go through is tried again on its
+time and is not counted.
+
+**When an address "needs you".** The sign-up's card says "Link sent: its
+own address isn’t connected", and under it "Address: Needs you:" with
+the reason. It comes to that:
+
+- at once, when the name already has a DNS record that points somewhere
+  else, or is a name base.win keeps for itself;
+- after the tenth failed try;
+- 24 hours after the server was given, with the address not added, or
+  added but not confirmed by Render.
+
+Sales are **not** paused for it, and HQ is not told of a problem. The
+customer has their link and their server, and keeps working at the
+temporary address, as above. The log has one line: "A sign-up’s address
+needs a person". The address is still watched: once a person has
+connected it, the card says "Connected" here too.
+
+A sign-up given its server more than 24 hours before this was turned on
+is never begun. Its card keeps the line that says how to add its address
+by hand.
+
+**Try the address again.** The card has this button, with a code field.
+It puts the sign-up back to waiting for its address, from its first try
+and with a new 24 hours. It can be pressed once for a sign-up, and only
+while "Add addresses by themselves" is on. After that the address is
+added by hand: press **Add its address** on the campaign's Render page.
+
+**What it never does.** It never changes or deletes a record that is
+already there. Cloudflare can be asked three things and no more: two
+reads, and one new record (`DNS_CALLS` in `dns-api.mjs`). The one record
+it can make is a CNAME for a campaign's own name, pointing at that
+campaign's own Render address, DNS only, and only where nothing is at
+the name.
+
+**If a customer's server is ever deleted.** Nothing here removes a DNS
+record. So if a customer's server is ever deleted in Render, delete that
+customer's record in Cloudflare by hand: the CNAME named for them. Until
+you do, the record stays, pointing at a server that is gone.
 
 ## Switches, by name
 
@@ -125,7 +343,7 @@ made and stay empty.
 | Setting | What it does | Unset |
 |---|---|---|
 | `START_DESK` | `on` turns the desk on (`store.js` `deskOn`). Read at every request. Never on the demo, whatever it says | Every address under `/start/api` answers 404, the control centre's calls too |
-| `START_STRIPE_KEY` | base.win's own key for the payment page (`stripe.js`). Never a campaign's payment key | `keyMode()` is null: a sign-up goes on the waitlist and nothing is charged. A test key takes payments in Preview only; Open needs a live key |
+| `START_STRIPE_KEY` | base.win's own key for the payment page (`stripe.js`): a key that may make Checkout Sessions and read PaymentIntents and Charges. Never a campaign's payment key | `keyMode()` is null: a sign-up goes on the waitlist and nothing is charged. A test key takes payments in Preview only; Open needs a live key |
 | `START_TURNSTILE_SITE_KEY`, `START_TURNSTILE_SECRET` | Both set: the form shows the check that a person sent it, and the desk verifies it (`outside.js`) | Either missing: no box on the form, and nothing is asked |
 | `START_NOTIFY_TO` | Who is told when a sign-up is paid, held for review, set up or stopped (`mail.js` `tellOwner`): at most five addresses. The notice has the address, the organization's name, its kind and its state, and nothing of the applicant's | Nobody is told |
 | `BASE_FORM_ORIGINS` | The pages that may send the form and read the answer (`ext/site/forms.js` `formOrigins`). Each origin is named exactly: never `*`, never with credentials | No page can read an answer, a post gets 403, and the gate says waitlist |
@@ -153,18 +371,18 @@ change there takes a code typed for it and is on **Log**.
 | Switch | What it does | As it ships |
 |---|---|---|
 | `signup_settings.mode` | `off`, `preview` (only someone with today's link) or `open`. Open is refused unless the desk said, in the last 2 minutes, that its Stripe key is live (`OPEN_NEEDS_MS`) | `off`: the desk is told only "off", at most once a minute. No paid sign-up is asked for and no server is claimed |
-| `signup_settings.per_day`, `total` | New sign-ups a day, and self-serve organizations in all | 0 and 0 |
+| `signup_settings.per_day`, `total` | New sign-ups a day (0 to 10), and self-serve organizations in all (0 to 25) | 0 and 0 |
 | `signup_settings.temp_link` | Whether the first link opens at the server's Render address until its own address is connected | true |
+| `signup_settings.auto_address` | "Add addresses by themselves": whether a new sign-up's own address is added with no press. Changed only by **Turn it on** and **Turn it off**, each with a code | false. At each start, an "on" that the log has nobody choosing is turned off (`db.sql`) |
 | `signup_settings.breaker_at`, `resumed_at` | Sales paused, and the last **Resume sales** | Not paused |
 | `PLATFORM_SIGNING_KEY` | Signs every call (`sign.mjs`). The first value signs | No call can be signed: the page says so |
 | `OPS_SECRET` | Keys today's preview code (`signup-claim.mjs` `previewCode`) | Too short (`SETUP_CODE_MIN`): Preview is refused |
 | HQ's Render address, saved on HQ's card | Where the desk is called | The runner's calls stop at `no-address` |
-| `RENDER_API_KEY` | Needed to make a ready server and for **Add its address**. The runner never has the Render client | No Render page: ready servers cannot be made |
-| `CLOUDFLARE_DNS_TOKEN`, `CLOUDFLARE_ZONE_ID` | Both set: **Add its address** also makes the DNS record. `cfg()` never returns the token; only `dns-api.mjs` reads it | Nothing is asked of Cloudflare; the record is added by hand |
+| `RENDER_API_KEY` | Needed to make a ready server, for **Add its address**, and for "Add addresses by themselves". The runner never has the Render client | No Render page: ready servers cannot be made, and "Add addresses by themselves" cannot be turned on |
+| `CLOUDFLARE_DNS_TOKEN`, `CLOUDFLARE_ZONE_ID` | Both set: **Add its address** also makes the DNS record, and "Add addresses by themselves" can be turned on. `cfg()` never returns the token; only `dns-api.mjs` reads it | Nothing is asked of Cloudflare; each record is added by hand |
 | `OPS_ALLOW_LOCAL`, `OPS_DNS_API` | Tests only | |
 
-`signup_settings` also has `keep`, `refill` and `auto_address`. The code
-described here does not read them.
+`signup_settings` also has `keep` and `refill`. No code reads them.
 
 `base.win/start` has no settings. Its pages name the desk's address,
 `https://hq.base.win/start/api`, in their own script.
@@ -207,16 +425,17 @@ The control centre signs with the first value of
 `BASE_PLATFORM_PUBKEY`, which may hold two keys while the key is being
 changed.
 
-What `verifyPlatformToken` checks, in order: the token's shape and
-length; the prefix the route takes; that the payload is compact JSON with
-exactly the ten keys in order; that `kid` names a key this server holds;
-the signature; then `aud`, the method, the path, the query and the body
-hash against the request as it came; the times (a life of at most
-`LIFE_MAX` seconds, and `SKEW` seconds either side of the clock); and the
-nonce's shape. Then `useNonce` saves the nonce in `platform_nonces`: the
-first use is true, any later one false. A route answers every failure the
-same way, with 401. On the set-up route each one also counts toward 20
-tries from one address in 15 minutes, then 429.
+What `verifyPlatformToken` checks, in order: the token's length; the
+prefix the route takes; the token's shape; that the payload is compact
+JSON with exactly the ten keys in order; that `kid` names a key this
+server holds; the signature; then `aud`, the method, the path, the query
+and the body hash against the request as it came; the times (a life of
+at most `LIFE_MAX` seconds, and `SKEW` seconds either side of the
+clock); and the nonce's shape. Then `useNonce` saves the nonce in
+`platform_nonces`: the first use is true, any later one false. A route
+answers every failure the same way, with 401. On the set-up route each
+one also counts toward 20 tries from one address in 15 minutes, then
+429.
 
 **The test vector.** `server/test/platform-token-vector.json` holds a
 signing key made up for tests, its public key and `kid`, and three cases
@@ -307,20 +526,23 @@ A row is written only when a ready server is claimed.
 | `bootstrapped` | Set up; the link is being sent to the desk |
 | `reported` | The desk has the link; waiting for its own address |
 | `live` | Its own address answers from its server, and the desk knows |
-| `needs_person` | Its set-up stopped |
+| `needs_person` | Its set-up stopped. Or, with `address_problem` set, its set-up is done and its link sent, and only its address needs a person |
 
 | From | To | What does it |
 |---|---|---|
 | (none) | `claimed` | `signup-claim.mjs` `claim()` |
 | `claimed` | `bootstrapped` | The server answered the set-up with a link |
 | `bootstrapped` | `reported` | The desk took the `claimed` report. Or the server says its first manager has already set a password: the link reached them, and nothing is sent |
-| `reported` | `live` | `<name>.base.win/api/health` answers with the pinned instance (`live_at`), and the desk took the `live` report |
+| `reported`, or `needs_person` for its address | `live` | `<name>.base.win/api/health` answers with the pinned instance (`live_at`), and the desk took the `live` report |
 | `claimed`, `bootstrapped` | `needs_person` | The server refused the set-up (400 or 409); or a set-up or a report failed more times than `BACKOFF_S` has waits. The desk is told `problem` |
-| `needs_person` | `claimed` | **Try again** on the Sign-ups page: from its first try |
+| `reported` | `needs_person`, with `address_problem` | "Add addresses by themselves" could not add its address. The desk is told nothing |
+| `needs_person` for its set-up | `claimed` | **Try again** on the Sign-ups page: from its first try |
+| `needs_person` for its address | `reported` | **Try the address again** on the Sign-ups page: once for a sign-up |
 
 **New link** on the Sign-ups page sends the same set-up again, with the
-same request id, for a sign-up that is `reported` or `live`. It works
-only while this process still holds the sign-up's details.
+same request id, for a sign-up that is `reported` or `live`, or whose
+address alone needs a person. It works only while this process still
+holds the sign-up's details.
 
 ### A ready server's row
 
@@ -353,12 +575,16 @@ On the control centre:
 | Ready servers made in 24 hours | 3, counted apart from Make it in Render's two campaigns a day | `POOL_MAKES_A_DAY` |
 | Medians on the Sign-ups page | shown from 3 sign-ups | `medians` in `pages/signups.mjs` |
 
-**The breaker.** When two sign-ups come to need a person within 24 hours
+The limits on "Add addresses by themselves" are in **A new customer's
+own address**, above.
+
+**The breaker.** When two set-ups come to need a person within 24 hours
 (counted since the last resume), `breaker()` in `signup-runner.mjs` sets
 `signup_settings.breaker_at` and writes `signup.breaker` on the log.
 While it is set, capacity is 0 and the desk is told `breaker: true`, so
 a new sign-up goes on the waitlist. Sign-ups already claimed carry on.
 **Resume sales** on the Sign-ups page clears it and sets `resumed_at`.
+An address that needs a person is not counted, and never pauses sales.
 
 At the desk:
 
@@ -424,20 +650,27 @@ any page.
 - `environments`: the Render address, Render's two ids and the pinned
   instance, which move from the ready server's row to the client's.
 - `selfserve`: `signup_id` (the desk's id), `campaign`, `pool`, `kind`,
-  `state`, `tries`, `next_try_at`, `problem`, and its times.
+  `state`, `tries`, `next_try_at`, `problem`, and its times. For its own
+  address: `address_step`, `address_tries`, `address_at`,
+  `address_next_at`, `address_problem` (one word from a short list) and
+  `address_again_at`. Never a record, a host or an answer of Cloudflare's
+  or Render's.
 - `signup_settings`: the one row above.
 - `signup_actions`: each approve or refuse, and when it was sent.
 - `checks`: each health answer, with `bootstrap`. Deleted after 7 days
   (`poller.mjs` `SWEEP_SQL`).
 - **Log**: a `signup.*` line for each step and each change (`words.mjs`).
-  It names the address chosen, the sign-up's id and the ready server. No
-  line of the log is ever changed or removed.
+  It names the address chosen, the sign-up's id and the ready server. A
+  `signup.address` line has the name, the step and what became of it,
+  and never a token, a record or a host. No line of the log is ever
+  changed or removed.
 
 In the runner's memory only, and gone at a restart: each paid sign-up's
 row from the desk, for its set-up call, kept at most 8 days
-(`DETAILS_MS`) and at most 60 at once; the desk's last answer; and the
-list held for review, which has the address, the organization's name,
-its kind and why.
+(`DETAILS_MS`) and at most 60 at once; the desk's last answer; the list
+held for review, which has the address, the organization's name, its
+kind and why; and, with "Add addresses by themselves" on, the names that
+have a DNS record under base.win.
 
 **On the new server, in its own database** (`server/db/schema.js`):
 
@@ -454,6 +687,9 @@ its kind and why.
 
 **With Stripe.** The payment page is asked for with the applicant's
 email, the sign-up's id and the address chosen (`checkoutParams`).
+
+**In Cloudflare.** One CNAME record for each address the control centre
+added: the name, and the server's Render address it points at.
 
 ## What a new workspace starts with
 
@@ -505,10 +741,11 @@ reviewer to see.
 | Rule | The test's name | What it holds |
 |---|---|---|
 | S1 | "one file per API names its host, builds the key’s header and reads the key; cfg() has neither key" | Only `render-api.mjs` names Render's API host and reads the Render key. Only `dns-api.mjs` names Cloudflare's API host and reads its token. Neither names the other's. No other file builds an `Authorization` header: the sign-ups' token goes in `X-Base-Token` |
-| S3 | "Render is asked only from inside a request: not by the poller, the database, the log, the checklist or a page" | Only `server.mjs` imports the Render client, and uses it only inside `makeApp`. `sign.mjs`, `signed-post.mjs`, `signup-runner.mjs`, `signup-claim.mjs` and `signup-routes.mjs` never have it. The runner starts once, outside `makeApp`, handed the database alone |
+| S3 | "Render is asked only from inside a request (and by the one path S8 pins): not by the poller, the database, the log, the checklist or a page" | Only `server.mjs` imports the Render client, and uses it only inside `makeApp`. `sign.mjs`, `signed-post.mjs`, `signup-runner.mjs`, `signup-claim.mjs`, `signup-routes.mjs` and `signup-address.mjs` never import it. The runner starts once, outside `makeApp`, handed the database and the one thing S8 pins |
 | S4, for ready servers | "a ready server is made only by a press with a code: its start line first, and nothing runs on its own" | `startPoolMake` is called from one route, after the code is checked. `pool.mjs` holds no timer. The runner and the claim never touch it; the Sign-ups page takes only `poolRow` |
 | S5 | "the settings that may be read or written are exactly these: no secret, nothing of staging’s" | `READABLE` and `WRITABLE` are exactly these lists. A self-serve campaign needs what its ready server needed (`neededFor`), so no setting shows as missing |
-| S9 | "Cloudflare can be asked exactly these, and only Add its address makes a record" | `DNS_CALLS` is exactly three calls: two reads and one new record. The record is a CNAME, DNS only, built in one place. Only `render-routes.mjs` calls `ensureCname`, inside a change's `run()`. The sign-ups and the poller never have the client |
+| S8 | "with no press, only a new sign-up’s own address reaches Cloudflare or Render: one record ensured, one address added or checked" | `signup-address.mjs` is made once, inside `makeApp`, and handed to the runner as `add`, `check` and `labels` and nothing else. Every call out goes through `ask()`, which reads the switch and the Cloudflare settings again first. The campaign, the turn and the hour's limit are checked before anything is asked. Each change is on the log before it is asked for. Nothing at a start turns the switch on, and one route changes it |
+| S9 | "Cloudflare can be asked exactly these, and only Add its address and a sign-up’s own address make a record" | `DNS_CALLS` is exactly three calls: two reads and one new record. The record is a CNAME, DNS only, built in one place. `ensureCname` is called from two places, once each: `render-routes.mjs`, inside a change's `run()`, and `signup-address.mjs`. The runner, the claim, the Sign-ups page's routes and the poller never have the client |
 
 Beside them:
 
@@ -530,7 +767,7 @@ Each file's header says what it holds. One file: `node --test <file>`.
 | The token | `server/test/platform-token.test.js`, `apps/platform/test/sign.test.mjs`, `apps/platform/test/signed-post.test.mjs` |
 | The desk | `server/test/start-desk.test.js` (the form's side), `server/test/start-ops.test.js` (the control centre's calls and the emails) |
 | The new server | `server/test/ops-bootstrap.test.js`, `adopted.test.js`, `adopted-boot.test.js`, `setup.test.js`, `kind-start.test.js`, `first-minutes.test.js` |
-| The control centre | `apps/platform/test/pool.test.mjs`, `signup-claim.test.mjs`, `signup-runner.test.mjs`, `signup-routes.test.mjs`, `dns-api.test.mjs`, `render-dns.test.mjs`, and the three in the section above. `test/fake-signup.mjs` stands in for the desk and a ready server, and `test/verify-platform.mjs` checks each token by the receiving side's rules |
+| The control centre | `apps/platform/test/pool.test.mjs`, `signup-claim.test.mjs`, `signup-runner.test.mjs`, `signup-routes.test.mjs`, `signup-address.test.mjs`, `dns-api.test.mjs`, `render-dns.test.mjs`, and the three in the section above. `test/fake-signup.mjs` stands in for the desk and a ready server, and `test/verify-platform.mjs` checks each token by the receiving side's rules |
 
 Everything at once:
 
