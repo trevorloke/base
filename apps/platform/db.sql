@@ -252,7 +252,7 @@ create table if not exists signup_settings (
   total int not null default 0 check (total between 0 and 25),
   keep int not null default 0 check (keep between 0 and 5),
   refill boolean not null default false,
-  auto_address boolean not null default true,
+  auto_address boolean not null default false,
   temp_link boolean not null default true,
   breaker_at timestamptz,                -- sales paused after two set-ups failed, until an operator resumes
   resumed_at timestamptz,                -- the last resume: failures before it don't pause sales again
@@ -261,6 +261,13 @@ create table if not exists signup_settings (
   said_ok_at timestamptz                 -- HQ's desk last took what this side said
 );
 insert into signup_settings (id) values (1) on conflict (id) do nothing;
+-- "Add addresses by themselves" (signup-address.mjs) is off until an
+-- operator turns it on with a code typed for it, as every setting here is.
+-- The row was first made holding "on", before there was anything to turn
+-- on or a way to choose: so it is off until the log has someone choosing
+-- (signup.auto-address), and theirs from then on.
+update signup_settings set auto_address = false
+  where id = 1 and auto_address and not exists (select 1 from ops_log where action = 'signup.auto-address');
 
 -- One row per sign-up given a ready server.
 create table if not exists selfserve (
@@ -279,6 +286,26 @@ create table if not exists selfserve (
   live_at timestamptz,
   failed_at timestamptz                  -- when it last came to need a person
 );
+-- A sign-up's own address, added by itself (signup-address.mjs): where
+-- that has got to, in words and times only. Never a record, a host or an
+-- answer of Cloudflare's or Render's.
+-- address_step: null until Render lists the address, then 'check' (Render
+-- is asked to check it), then 'done' (Render has confirmed it).
+alter table selfserve add column if not exists address_step text check (address_step in ('check', 'done'));
+-- Tries that didn't get the address listed in Render: 10 at most in all.
+alter table selfserve add column if not exists address_tries int not null default 0;
+-- When Render first listed the address: its checks are 30 seconds apart
+-- for 30 minutes from then, and 5 minutes apart after.
+alter table selfserve add column if not exists address_at timestamptz;
+-- When its next step is due. A step in hand holds it a few minutes ahead,
+-- so no second one starts beside it.
+alter table selfserve add column if not exists address_next_at timestamptz;
+-- Why its address needs a person (with state 'needs_person'), or what its
+-- last try said: one word from a short list (words.mjs has the words for
+-- it); never a body.
+alter table selfserve add column if not exists address_problem text;
+-- When an operator pressed Try the address again: once per sign-up.
+alter table selfserve add column if not exists address_again_at timestamptz;
 
 -- Approve or refuse a sign-up HQ holds for review: sent with the next
 -- state HQ takes.

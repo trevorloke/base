@@ -2,6 +2,7 @@
 // console writes has words here (a test checks). A setting named in a line
 // sealed by an older release is said by its name today (shared/old-names.js).
 import { newNameOf } from '../../shared/old-names.js';
+import { REFUSALS } from './render-guard.mjs';
 const ENV = { production: 'production', staging: 'staging' };
 const envWord = (p) => ENV[p?.env] || 'the';
 
@@ -47,6 +48,74 @@ const signupSettings = (p) => {
   return `Changed sign-ups: ${SIGNUP_MODES[a.mode] || 'settings'}${Number.isInteger(a.per_day) ? `, ${a.per_day} a day` : ''}${Number.isInteger(a.total) ? `, ${a.total} in all` : ''}`;
 };
 
+// A sign-up's own address, added by itself (signup-address.mjs). Each
+// line of the log: which step, and what became of it.
+const ADDRESS_LINES = {
+  dns: {
+    asked: 'Asked Cloudflare for a sign-up’s DNS record',
+    made: 'Cloudflare made the sign-up’s DNS record',
+    there: 'The sign-up’s DNS record was already in Cloudflare',
+    taken: 'The sign-up’s name has a DNS record that points somewhere else. Nothing was changed',
+    'no-service': 'Render couldn’t confirm the sign-up’s service. Cloudflare was asked nothing',
+    'bad-target': 'The sign-up’s Render address isn’t one a DNS record may point at. Cloudflare was asked nothing',
+    off: 'Adding addresses by themselves was turned off. Cloudflare was asked nothing',
+  },
+  'render-add': {
+    asked: 'Asked Render to add the sign-up’s address',
+    added: 'Render added the sign-up’s address',
+    'no-answer': 'No answer from Render about adding the sign-up’s address',
+    refused: 'Render didn’t add the sign-up’s address',
+    'not-read': 'Render didn’t say which addresses the sign-up’s service has. Nothing was added',
+    off: 'Adding addresses by themselves was turned off. Render was asked nothing',
+  },
+  'render-check': {
+    verified: 'Render has confirmed the sign-up’s address',
+    waiting: 'Asked Render to check the sign-up’s address: not confirmed yet',
+    missing: 'Render doesn’t list the sign-up’s address',
+    failed: 'Render didn’t check the sign-up’s address',
+    'no-service': 'Render couldn’t confirm the sign-up’s service. Its address wasn’t checked',
+  },
+};
+const addressLine = (p) => {
+  if (p.result === 'needs-person') return 'A sign-up’s address needs a person';
+  const words = ADDRESS_LINES[p.step]?.[p.result];
+  if (words) return words;
+  if (p.step === 'dns') return `Cloudflare didn’t make the sign-up’s DNS record: ${DNS_STOPPED[`dns-${p.result}`] || 'Cloudflare didn’t do it'}`;
+  return 'A step of a sign-up’s address';
+};
+// The Sign-ups page: why a sign-up's address needs a person, or what its
+// last try said, from the word kept on its row.
+const ADDRESS_PROBLEMS = {
+  taken: 'The name has a DNS record that points somewhere else',
+  unconfirmed: 'Render has not confirmed the address',
+  late: 'Its address wasn’t added within a day of its server being given',
+  name: 'base.win keeps this name for itself, so no DNS record is made for it here',
+  'dns-refused': 'Cloudflare refused the token',
+  'dns-unreachable': 'Cloudflare didn’t answer',
+  'dns-bad-answer': 'Cloudflare’s answer couldn’t be read',
+  'dns-unknown': 'Cloudflare couldn’t say what is at the name',
+  'dns-bad-target': 'Its Render address isn’t one a DNS record may point at',
+  'render-quiet': 'Render didn’t answer',
+  'render-refused': 'Render didn’t add the address',
+  'render-missing': 'Render doesn’t list the address any more',
+  error: 'The control centre couldn’t finish the step',
+};
+export const addressProblem = (key) => {
+  const k = String(key || '');
+  if (ADDRESS_PROBLEMS[k]) return ADDRESS_PROBLEMS[k];
+  // Render's service isn't this campaign's to change: the words the Render page uses.
+  const refusal = k.startsWith('svc-') ? REFUSALS[k.slice(4)] : null;
+  return refusal ? refusal.replace(/\.$/, '') : 'its address couldn’t be added';
+};
+// The Sign-ups page: where a sign-up's address has got to.
+export const ADDRESS_WORDS = {
+  connected: 'Connected',
+  later: 'Added by itself once its link is sent',
+  dns: 'Connecting: making its DNS record',
+  check: 'Connecting: DNS record made, Render checking',
+  done: 'Connecting: Render has confirmed it, waiting for it to answer',
+};
+
 export const WORDS = {
   setup: (p) => (p.reopened ? 'Set up again (new password and authenticator)' : 'Set up the control centre'),
   signin: (p) => (p.via === 'recovery' ? 'Signed in with a recovery code' : 'Signed in'),
@@ -85,6 +154,10 @@ export const WORDS = {
   'signup.link': (p) => (p.ok ? 'Sent a new link for a sign-up to HQ' : 'Asked for a new link for a sign-up; none went to HQ'),
   'signup.resume': () => 'Resumed sales',
   'signup.denied': (p) => `Refused a sign-up change: ${SIGNUP_DENIED[p.problem] || 'not allowed'}`,
+  // A sign-up's own address, added by itself: the runner's steps (no operator), then the Sign-ups page's two changes.
+  'signup.address': (p) => addressLine(p),
+  'signup.address-again': () => 'Tried a sign-up’s address again',
+  'signup.auto-address': (p) => `Turned adding addresses by themselves ${p.on ? 'on' : 'off'}`,
 };
 
 export const ACTIONS = Object.keys(WORDS);

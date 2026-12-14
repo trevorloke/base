@@ -230,7 +230,7 @@ test('names and limits: a name is free only as a short name nobody here has; cap
   // As it ships: off, and every limit 0.
   const row = (await r.db.query('select * from signup_settings')).rows;
   assert.equal(row.length, 1);
-  assert.deepEqual([row[0].mode, row[0].per_day, row[0].total, row[0].keep, row[0].refill, row[0].auto_address, row[0].temp_link, row[0].breaker_at], ['off', 0, 0, 0, false, true, true, null]);
+  assert.deepEqual([row[0].mode, row[0].per_day, row[0].total, row[0].keep, row[0].refill, row[0].auto_address, row[0].temp_link, row[0].breaker_at], ['off', 0, 0, 0, false, false, true, null]);
   assert.equal(capacityOf(row[0], 5, none), 0);
   // The database holds the settings to the limits too.
   for (const bad of ["mode = 'everyone'", 'per_day = 11', 'total = 26', 'keep = 6', 'per_day = -1', 'id = 2']) {

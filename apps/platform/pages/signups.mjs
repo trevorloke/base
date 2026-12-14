@@ -4,9 +4,12 @@
 // for review, and each sign-up given a server, with its times. Every
 // change takes a code typed for it. No person's name, email or phone is
 // ever on this page: only the name they chose, their organization's name
-// and its kind.
+// and its kind. With base.win's DNS in Cloudflare: "Add addresses by
+// themselves" on or off, and for each sign-up where its own address has
+// got to (words.mjs has the words).
 import { html, raw, num, ago, dayClock } from './html.mjs';
 import { page, field, status } from './layout.mjs';
+import { addressProblem, ADDRESS_WORDS } from '../words.mjs';
 
 export const MODE_WORDS = {
   off: 'Sign-ups are off.',
@@ -40,8 +43,25 @@ const rowForm = (action, id, words, key) => html`<form method="post" action="${a
     <button class="btn btn-quiet" type="submit">${words}</button>
   </form>`;
 
+// "Add addresses by themselves", in the settings box: on or off with a
+// code of its own, or why it can't be here.
+const NO_ADDRESS = { 'no-dns': 'Cloudflare isn’t set up here', 'no-render': 'Render isn’t connected here' };
+// While it is off, what it does is said as what it would do.
+const AUTO_ADDRESS_WORDS = {
+  on: 'on. Once a sign-up’s link is sent, its DNS record is made in Cloudflare and its address is added in Render with no press: 6 an hour at most, each step on the log.',
+  off: 'off, so each new address is added by hand. Turned on, once a sign-up’s link is sent its DNS record is made in Cloudflare and its address is added in Render with no press: 6 an hour at most, each step on the log.',
+};
+const addressBox = (s, address) => (address.why
+  ? html`<p class="oc-help">Add addresses by themselves: ${NO_ADDRESS[address.why]}, so each new address is added by hand.</p>`
+  : html`<form method="post" action="/signups/auto-address" class="oc-form">
+    <p>Add addresses by themselves: ${AUTO_ADDRESS_WORDS[s.auto_address ? 'on' : 'off']}</p>
+    <input type="hidden" name="auto_address" value="${s.auto_address ? 'off' : 'on'}">
+    ${codeField('auto-address-code')}
+    <button class="btn btn-quiet" type="submit">${s.auto_address ? 'Turn it off' : 'Turn it on'}</button>
+  </form>`);
+
 // ── Now: the mode, the limits and the settings form ──
-const nowSection = ({ s, n, told }) => html`<section class="card" aria-labelledby="now">
+const nowSection = ({ s, n, told, address }) => html`<section class="card" aria-labelledby="now">
   <h2 id="now">Now</h2>
   <p>${MODE_WORDS[s.mode]}</p>
   ${s.breaker_at ? html`<p class="oc-warn">${PAUSED_WORDS}</p>
@@ -66,6 +86,7 @@ const nowSection = ({ s, n, told }) => html`<section class="card" aria-labelledb
     ${codeField('settings-code')}
     <button class="btn btn-primary" type="submit">Save</button>
   </form>
+  ${addressBox(s, address)}
 </section>`;
 
 // ── HQ's desk, as it last answered ──
@@ -137,24 +158,50 @@ const STATE_WORDS = {
   reported: 'Link sent: waiting for its own address',
   live: 'Connected',
 };
+// Its address alone needs a person: its set-up is done and its link sent.
+const needsAddress = (r) => r.state === 'needs_person' && Boolean(r.address_problem);
 const stateLine = (r) => {
+  if (needsAddress(r)) return 'Link sent: its own address isn’t connected';
   if (r.state === 'needs_person') return `Needs you: ${r.problem || 'its set-up stopped'}`;
   const parts = [STATE_WORDS[r.state]];
   if (r.state === 'claimed' && !r.details) parts.push('waiting for its details from HQ');
   if (['claimed', 'bootstrapped'].includes(r.state) && r.tries) parts.push(`try ${num(r.tries + 1)}${r.next_try_at ? ` at ${dayClock(r.next_try_at)}` : ''}${r.problem ? ` (${r.problem})` : ''}`);
   return parts.join(' · ');
 };
+// Where its own address has got to, while addresses are added by
+// themselves (on), or why it needs a person. Nothing (the step by hand
+// shows, as ever) while that is off, and for a sign-up given its server
+// more than a day ago whose address was never begun.
+const addressLine = (r, on) => {
+  if (needsAddress(r)) return `Needs you: ${addressProblem(r.address_problem)}`;
+  if (!on || r.state === 'needs_person') return null;
+  if (r.state === 'live' || r.live_at) return ADDRESS_WORDS.connected;
+  if (r.state !== 'reported') return ADDRESS_WORDS.later;
+  if (!r.address_begun && !r.address_fresh) return null;
+  const words = ADDRESS_WORDS[r.address_step || 'dns'];
+  return r.address_problem ? `${words} (the last try: ${addressProblem(r.address_problem)})` : words;
+};
+const AGAIN_WORDS = {
+  off: 'Addresses aren’t added by themselves now.',
+  used: 'Its address was tried again once already.',
+};
 const TIMES = [['paid_at', 'Paid'], ['claimed_at', 'Given a server'], ['bootstrapped_at', 'Set up'], ['reported_at', 'Link sent'], ['live_at', 'Connected']];
-const signupCard = (r) => html`<li class="oc-card">
+const signupCard = (r, address) => {
+  const where = addressLine(r, address.on);
+  const again = !needsAddress(r) ? null : !address.on ? 'off' : r.address_again_at ? 'used' : 'press';
+  return html`<li class="oc-card">
     <a class="oc-name" href="/c/${r.slug}">${r.slug}</a>
     <span class="oc-line">${[r.org, KIND_WORDS[r.kind]].filter(Boolean).join(' · ')}</span>
-    <span class="oc-line">${stateLine(r)}</span>
+    <span class="oc-line">${stateLine(r)}</span>${where ? html`
+    <span class="oc-line">Address: ${where}</span>` : ''}
     <dl class="oc-dl">${TIMES.map(([k, words]) => html`<div><dt>${words}</dt><dd>${r[k] ? dayClock(r[k]) : '—'}</dd></div>`)}</dl>
-    ${r.state !== 'live' && r.host ? html`<p class="oc-help">Its address: press Add its address on ${r.slug}’s page, then add a DNS record: ${r.slug} CNAME ${r.host}</p>` : ''}
-    ${r.state === 'needs_person' ? rowForm('/signups/retry', r.signup_id, 'Try again', 'retry') : ''}
-    ${['reported', 'live'].includes(r.state) ? (r.details ? rowForm('/signups/link', r.signup_id, 'New link', 'link')
+    ${r.state !== 'live' && r.host && !where ? html`<p class="oc-help">Its address: press Add its address on ${r.slug}’s page, then add a DNS record: ${r.slug} CNAME ${r.host}</p>` : ''}
+    ${r.state === 'needs_person' && !again ? rowForm('/signups/retry', r.signup_id, 'Try again', 'retry') : ''}${again === 'press' ? rowForm('/signups/address-again', r.signup_id, 'Try the address again', 'address-again') : ''}${again ? html`
+    <p class="oc-help">${again === 'press' ? 'Try the address again can be pressed once. ' : `${AGAIN_WORDS[again]} `}To add it by hand: press Add its address on ${r.slug}’s page.</p>` : ''}
+    ${['reported', 'live'].includes(r.state) || again ? (r.details ? rowForm('/signups/link', r.signup_id, 'New link', 'link')
     : html`<p class="oc-help">A new link needs the sign-up’s details, which this control centre keeps in memory only: they are gone since it restarted.</p>`) : ''}
   </li>`;
+};
 
 const minutes = (n) => `${num(n)} ${n === 1 ? 'minute' : 'minutes'}`;
 const median = (list) => {
@@ -172,7 +219,7 @@ export const medians = (rows) => {
   return { link: link == null ? null : Math.round(link), live: live == null ? null : Math.round(live) };
 };
 
-const signupsSection = (rows) => {
+const signupsSection = (rows, address) => {
   const m = medians(rows);
   return html`<section class="card" aria-labelledby="signups">
   <h2 id="signups">Sign-ups given a server</h2>
@@ -180,20 +227,22 @@ const signupsSection = (rows) => {
     <div><dt>Paid to link sent (median)</dt><dd>${m.link == null ? '—' : minutes(m.link)}</dd></div>
     <div><dt>Paid to connected (median)</dt><dd>${m.live == null ? '—' : minutes(m.live)}</dd></div>
   </dl>` : ''}
-  ${rows.length ? html`<ul class="oc-cards">${rows.map(signupCard)}</ul>` : html`<p>None yet.</p>`}
+  ${rows.length ? html`<ul class="oc-cards">${rows.map((r) => signupCard(r, address))}</ul>` : html`<p>None yet.</p>`}
 </section>`;
 };
 
 // view: { s (signup_settings), n (takenSoFar), said (runnerSaid), preview
-// (today's link, or null), ready (rows), signups (rows) }
-export const signupsPage = ({ s, n, said, preview = null, ready = [], signups = [], message = '' }) => page({
+// (today's link, or null), ready (rows), signups (rows), address ({ why:
+// why an address can't be added by itself here, or null; on: whether
+// addresses are being added by themselves now }) }
+export const signupsPage = ({ s, n, said, preview = null, ready = [], signups = [], message = '', address = { why: 'no-dns', on: false } }) => page({
   title: 'Sign-ups', nav: true, here: 'signups',
   body: html`<h1>Sign-ups</h1>
   ${status(message, message ? 'warn' : '')}
-  ${nowSection({ s, n, told: said.told })}
+  ${nowSection({ s, n, told: said.told, address })}
   ${deskSection(said, s)}
   ${s.mode === 'preview' && preview ? previewSection(preview) : ''}
   ${readySection(ready)}
   ${reviewSection(said.review)}
-  ${signupsSection(signups)}`,
+  ${signupsSection(signups, address)}`,
 });

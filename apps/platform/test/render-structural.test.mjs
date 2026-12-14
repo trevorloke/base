@@ -7,7 +7,9 @@
 // typed for it and the log; the lists of settings that may be read or
 // written are exactly these; a ready server is made only by a press with a
 // code, never on a timer or at start; and nothing under apps/platform can
-// run other code or carries a package of its own.
+// run other code or carries a package of its own. One path reaches
+// Cloudflare or Render with no press, and S8 pins all of it: a new
+// sign-up's own address (its one DNS record, its one address in Render).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -131,12 +133,13 @@ test('the calls Render can be asked are exactly these, and nothing destructive c
 });
 
 // S3
-test('Render is asked only from inside a request: not by the poller, the database, the log, the checklist or a page', () => {
+test('Render is asked only from inside a request (and by the one path S8 pins): not by the poller, the database, the log, the checklist or a page', () => {
   const importers = files.filter((f) => /from\s+'[^']*render-api\.mjs'/.test(f.text)).map((f) => f.path).sort();
   assert.deepEqual(importers, ['server.mjs'], 'only server.mjs imports the client');
-  // The sign-ups (signing, the signed calls, the runner, the claim and the
-  // page's routes) never have the client either.
-  const SIGNUPS = ['sign.mjs', 'signed-post.mjs', 'signup-runner.mjs', 'signup-claim.mjs', 'signup-routes.mjs'];
+  // The sign-ups (signing, the signed calls, the runner, the claim, the
+  // page's routes, and a sign-up's own address, which is handed how to get
+  // the client and never imports it) never have the client either.
+  const SIGNUPS = ['sign.mjs', 'signed-post.mjs', 'signup-runner.mjs', 'signup-claim.mjs', 'signup-routes.mjs', 'signup-address.mjs'];
   for (const path of ['poller.mjs', 'safe-fetch.mjs', 'db.mjs', 'log.mjs', 'checklist.mjs', ...SIGNUPS, ...files.map((f) => f.path).filter((p) => p.startsWith('pages/'))]) {
     assert.doesNotMatch(file(path), /(?:from|import)\s*\(?\s*'[^']*render-api/, `${path} imports the Render client`);
   }
@@ -149,9 +152,9 @@ test('Render is asked only from inside a request: not by the poller, the databas
   assert.doesNotMatch(outside, /sharedRender|makeRender/, 'server.mjs uses the client only inside makeApp');
   assert.match(server.slice(start, end), /sharedRender\(\)/);
   // The sign-up runner starts once, once the app serves, outside makeApp,
-  // handed the database alone.
+  // handed the database and, of the app, the one thing S8 pins.
   assert.equal([...server.matchAll(/startRunner\(/g)].length, 1);
-  assert.match(outside, /^ {2}startPoller\(db\);\n {2}startRunner\(db\);$/m);
+  assert.match(outside, /^ {2}startPoller\(db\);\n {2}startRunner\(db, \{ address: app\.address \}\);$/m);
   // The health checks still go out with no credentials of any kind.
   assert.doesNotMatch(file('safe-fetch.mjs'), /render|authorization|bearer/i);
   assert.doesNotMatch(file('poller.mjs'), /render-|ctx\.render/);
@@ -310,7 +313,7 @@ test('every create is asked for after its log line, from one place, with the gat
 // S9: base.win's DNS. Cloudflare can be asked these three things and no
 // more; the one change is a CNAME, DNS only, made in one place and called
 // from one place; and only server.mjs has the client, inside makeApp.
-test('Cloudflare can be asked exactly these, and only Add its address makes a record', () => {
+test('Cloudflare can be asked exactly these, and only Add its address and a sign-up’s own address make a record', () => {
   const dnsApi = file('dns-api.mjs');
   assert.deepEqual(DNS_CALLS, {
     records: ['GET', '/zones/{zone}/dns_records?name={name}&per_page=20'],
@@ -352,10 +355,11 @@ test('Cloudflare can be asked exactly these, and only Add its address makes a re
   const outside = server.slice(0, start).replace(/^import .*$/gm, '') + server.slice(end);
   assert.doesNotMatch(outside, /sharedDns|makeDns|labelOk/, 'server.mjs uses it only inside makeApp');
   assert.match(server.slice(start, end), /ctx\.dns = \(\) => dns \?\? \(cfg\(\)\.dns \? sharedDns\(\) : null\);/);
-  // Only render-routes.mjs makes a record (ops-signup-address will add its one pinned caller).
+  // Only Add its address (render-routes.mjs) and a sign-up's own address
+  // (signup-address.mjs, pinned in S8) make a record: one call each.
   const live = (text) => text.replace(/^\s*\/\/.*$/gm, '');
   for (const f of files.filter((x) => x.path !== 'dns-api.mjs')) {
-    assert.equal([...live(f.text).matchAll(/\.ensureCname\(/g)].length, f.path === 'render-routes.mjs' ? 1 : 0, f.path);
+    assert.equal([...live(f.text).matchAll(/\.ensureCname\(/g)].length, ['render-routes.mjs', 'signup-address.mjs'].includes(f.path) ? 1 : 0, f.path);
     if (f.path !== 'server.mjs' && f.path !== 'render-routes.mjs') assert.doesNotMatch(live(f.text), /ctx\.dns\b/, `${f.path} reaches the Cloudflare client`);
   }
   // In the routes: only inside a change's run(), after its render.start line; Check Render’s answers only reads.
@@ -369,6 +373,133 @@ test('Cloudflare can be asked exactly these, and only Add its address makes a re
   for (const path of ['poller.mjs', 'sign.mjs', 'signed-post.mjs', 'signup-runner.mjs', 'signup-claim.mjs', 'signup-routes.mjs', 'render-api.mjs', 'safe-fetch.mjs']) {
     assert.doesNotMatch(file(path), /dns-api|ensureCname|sharedDns|makeDns/, path);
   }
+});
+
+// S8: the one path that reaches Cloudflare or Render with no press: a new
+// sign-up's own address (the owner's decision of December 14). It is
+// built inside makeApp, where the two clients are, and handed to the
+// sign-up runner as add, check and labels and nothing else. It can ensure
+// that sign-up's one DNS record, add or check that one address in Render,
+// and read; every call out goes through ask(), which reads the settings
+// again first; the campaign, the turn and the hour's limit are checked
+// before anything is asked; and each change is on the log before it is
+// asked for.
+test('with no press, only a new sign-up’s own address reaches Cloudflare or Render: one record ensured, one address added or checked', () => {
+  const server = file('server.mjs');
+  const runner = file('signup-runner.mjs');
+  const address = file('signup-address.mjs');
+  const live = (text) => text.replace(/^\s*\/\/.*$/gm, '');
+  const count = (text, re) => [...text.matchAll(re)].length;
+  // Made once, inside makeApp, from how makeApp gets each client; handed to the runner and to nothing else.
+  const start = server.indexOf('export const makeApp');
+  const end = server.indexOf('\n};\n', start);
+  assert.equal(count(server, /makeAddress\(/g), 1);
+  assert.match(server.slice(start, end), /^ {2}app\.address = makeAddress\(\{ db, render: ctx\.render, dns: ctx\.dns, dnsName: ctx\.dnsName \}\);$/m);
+  assert.equal(count(live(server), /app\.address/g), 2, 'made, and handed to the runner: nothing else has it');
+  assert.deepEqual(files.filter((f) => /(?:from|import)\s*\(?\s*'[^']*signup-address/.test(f.text)).map((f) => f.path), ['server.mjs'], 'only server.mjs imports it');
+  for (const f of files.filter((x) => x.path !== 'server.mjs')) assert.doesNotMatch(live(f.text), /app\.address|ctx\.address|makeAddress\(/, `${f.path} reaches a sign-up’s address step`);
+  assert.doesNotMatch(live(server), /ctx\.address/, 'no route is handed it');
+
+  // The runner: what it calls on it is exactly these three, once each; it
+  // is passed on nowhere; and the runner asks neither client anything.
+  assert.deepEqual([...live(runner).matchAll(/\baddress\.(\w+)\(/g)].map((m) => m[1]).sort(), ['add', 'check', 'labels']);
+  assert.match(runner, /r = checking \? await address\.check\(row\.campaign\) : await address\.add\(row\.campaign\);/, 'by the campaign’s name alone');
+  assert.match(runner, /list = await address\.labels\(\);/);
+  const bare = [...live(runner).matchAll(/^.*(?<![\w.'’-])address(?![\w.'’:-]).*$/gm)].map((m) => m[0].trim());
+  assert.deepEqual(bare, [
+    "export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetcher, everyMs = EVERY_MS, address = null } = {}) => {",
+    'const addressOn = (s) => Boolean(address) && cfg().dns === true && s.auto_address === true;',
+    'export const startRunner = (db, { address = null } = {}) => makeRunner({ db, address }).start();',
+  ], 'the runner takes it, asks whether it has it, and starts with it');
+  for (const never of ['.target(', '.domains(', '.addDomain(', '.checkDomain(', '.lookup(', '.deploy(', '.restart(', '.setOne(', '.closeDatabase(', '.candidate(', '.makeTarget(', '.poolTarget(']) {
+    assert.ok(!runner.includes(never), `signup-runner.mjs holds ${never}`);
+  }
+  // The setting and Cloudflare's being set up are read before a round's address step, which comes last.
+  assert.match(runner, /^ {4}if \(await hold\(\)\) out\.watched = await watch\(\);\n {4}\/\/ Last, so nothing above waits on Cloudflare or Render\.\n {4}if \(addressOn\(s\) && \(await hold\(\)\)\) out\.address = await addresses\(s\);\n {4}return out;$/m);
+  assert.match(runner, /taken: await takenNames\(db, addressOn\(s\) \? memory\.zone\?\.list : null\)/, 'the zone’s names go to HQ only while it is on');
+  // Its limits: ten tries, six sign-ups a round, checks 30 seconds apart for 30 minutes and then 5 minutes apart.
+  assert.match(runner, /^export const ADDRESS_TRIES = 10;$/m);
+  assert.match(runner, /^const ADDRESS_A_ROUND = 6;$/m);
+  assert.match(runner, /limit \$\{ADDRESS_A_ROUND\}`/);
+  assert.match(runner, /if \(tries >= ADDRESS_TRIES\) return needsAddress\(/);
+  // A round's address step stops for the round at 20 seconds, or at the first sign-up Cloudflare or Render didn't do.
+  assert.match(runner, /^const ADDRESS_ROUND_MS = 20_000;$/m);
+  assert.match(runner, /if \(Date\.now\(\) - began > ADDRESS_ROUND_MS \|\| !\(await hold\(\)\)\) break;/);
+  assert.match(runner, /if \(did === 'retry' \|\| did === 'error'\) break;/);
+  assert.match(runner, /when address_at < now\(\) - interval '30 minutes' then now\(\) \+ interval '5 minutes'/);
+  // An address that needs a person never pauses sales and never tells HQ of a problem.
+  const needs = runner.slice(runner.indexOf('const needsAddress = '), runner.indexOf('\n  };\n', runner.indexOf('const needsAddress = ')));
+  assert.ok(needs.length > 200);
+  assert.doesNotMatch(needs, /failed_at|breaker|tellProblem|toHq/);
+
+  // signup-address.mjs. What it asks of the two clients is exactly this…
+  const code = live(address);
+  assert.deepEqual([...code.matchAll(/\b(client|zone)\.(\w+)\(/g)].map((m) => `${m[1]}.${m[2]}`).sort(),
+    ['client.addDomain', 'client.checkDomain', 'client.domains', 'client.domains', 'client.target', 'zone.ensureCname', 'zone.labels']);
+  // …each through ask(), which reads both settings again right before it.
+  for (const m of code.matchAll(/\b(client|zone)\.\w+\(/g)) assert.equal(code.slice(m.index - 'ask(() => '.length, m.index), 'ask(() => ', `${m[0]} goes through ask()`);
+  assert.match(address, /const on = async \(\) => cfg\(\)\.dns === true && \(await readSettings\(db\)\)\?\.auto_address === true;/);
+  assert.match(address, /const ask = async \(call\) => \{\n {4}if \(!\(await on\(\)\)\) return OFF;\n {4}try \{ return await call\(\); \}/);
+  // The clients come only from how makeApp gets them, and are bound to these two names alone.
+  assert.deepEqual([...code.matchAll(/^.*\b(?:render|dns)\(\).*$/gm)].map((m) => m[0].trim()), [
+    'const client = render();', 'const zone = dns();',
+    'const client = render();', 'if (!client || !dns()?.configured) return off();',
+    'const zone = dns();',
+  ]);
+  assert.doesNotMatch(code, /sharedRender|makeRender|sharedDns|makeDns|render-api|dns-api|ctx\./);
+  // The record: this sign-up's own name, at its own service's host as Render just reported it. The address: the checked target's, never typed.
+  assert.match(address, /ask\(\(\) => zone\.ensureCname\(g\.label, hostOf\(t\.url\)\)\)/);
+  assert.match(address, /ask\(\(\) => client\.addDomain\(t\)\)/);
+  assert.match(address, /ask\(\(\) => client\.checkDomain\(t\)\)/);
+  assert.match(address, /ask\(\(\) => client\.target\(g\.camp, g\.envRow, health\)\)/);
+  // The campaign: a self-serve client's, link sent, not connected, given its server (or tried again) in the last 24 hours, its own name at base.win.
+  assert.match(address, /if \(!camp \|\| camp\.kind !== 'client' \|\| camp\.selfserve !== true \|\| camp\.archived_at\) return no\('row'\);/);
+  assert.match(address, /\(greatest\(claimed_at, coalesce\(address_again_at, claimed_at\)\) > now\(\) - interval '24 hours'\) as fresh/);
+  assert.match(address, /if \(rows\.length !== 1 \|\| rows\[0\]\.state !== 'reported' \|\| rows\[0\]\.live_at\) return no\('row'\);\n {4}if \(!rows\[0\]\.fresh\) return no\('late'\);/);
+  assert.match(address, /if \(host !== `\$\{camp\.name\}\.base\.win` \|\| !dnsName\(camp\.name\)\) return no\('name'\);/);
+  // add and check: on, the campaign, the turn, in that order, before anything is asked of anyone.
+  for (const fn of ['add', 'check']) {
+    const from = address.indexOf(`const ${fn} = async (name) => {`);
+    const body = address.slice(from, address.indexOf('\n  };\n', from));
+    const at = (text) => body.indexOf(text);
+    assert.ok(from > 0 && at('if (!(await on())) return off();') > 0, fn);
+    assert.ok(at('if (!(await on())) return off();') < at('await gate(name)') && at('await gate(name)') < at('if (!g.ok) return g;'), `${fn}: the campaign is checked first`);
+    assert.ok(at('if (!g.ok) return g;') < at('await takeTurn(g.row)') && at('await takeTurn(g.row)') < at('try {'), `${fn}: its turn is taken before anything is asked`);
+    assert.equal(count(body.slice(0, at('try {')), /ask\(|service\(|verify\(/g), 0, `${fn}: nothing is asked before its turn`);
+    assert.match(body, /\} finally \{ await rest\(g\.row, /, `${fn}: its next time is set when the step ends`);
+  }
+  assert.match(address, /update selfserve set address_next_at = now\(\) \+ \$2::int \* interval '1 second'\n {6}where signup_id = \$1 and state = 'reported' and live_at is null and \(address_next_at is null or address_next_at <= now\(\)\)/);
+  // Six sign-ups' adds an hour, counted from the log with the line that says the record is about to be asked for; each change's line is written first.
+  assert.match(address, /^const ADDS_AN_HOUR = 6;$/m);
+  assert.match(address, /^const EVERY_S = 30;$/m);
+  const addFn = address.slice(address.indexOf('const add = async (name) => {'), address.indexOf('\n  };\n', address.indexOf('const add = async (name) => {')));
+  const order = ['if ((await addsThisHour(db, g.label)) >= ADDS_AN_HOUR) return full();', 'await service(g, client, ', 'if ((await addsThisHour(tx, g.label)) >= ADDS_AN_HOUR) return false;',
+    "payload: { slug: g.label, step: 'dns', result: 'asked' }", 'zone.ensureCname(', 'client.domains(', "await line(g.label, 'render-add', 'asked');", 'client.addDomain('].map((x) => addFn.indexOf(x));
+  assert.ok(order.every((n) => n > 0), `each is there: ${order}`);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), 'the hour’s count, its service, the line, the record; the look, the line, the add');
+  assert.match(address, /select count\(distinct payload->>'slug'\)::int as n from ops_log\n {6}where action = 'signup\.address' and payload->>'step' = 'dns' and payload->>'result' = 'asked'\n {8}and at > now\(\) - interval '1 hour' and payload->>'slug' <> \$1/);
+  // Every line: the name, the step and what became of it, by no operator. Nothing else is ever in one.
+  assert.equal(count(address, /appendLog\(tx, \{ action: 'signup\.address', campaign: (?:slug|g\.label), payload: \{ slug(?:: g\.label)?, step(?:: 'dns')?, result(?:: 'asked')? \} \}\)/g), count(address, /appendLog\(/g));
+  assert.equal(count(address, /appendLog\(/g), 2);
+  // It runs nothing by itself, and exports its maker and its limits alone.
+  for (const never of ['setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask', 'process.on', 'process.nextTick', 'fetch(', 'node:http', 'node:https', 'node:net']) assert.ok(!address.includes(never), `signup-address.mjs holds ${never}`);
+  assert.deepEqual([...address.matchAll(/^export (?:const|function|class) (\w+)/gm)].map((m) => m[1]).sort(), ['ADDRESS_LIMITS', 'makeAddress']);
+  assert.match(address, /return Object\.freeze\(\{ add, check, labels \}\);/);
+  // The zone's names that go on to HQ: only ones shaped like a campaign's short name.
+  assert.match(address, /^const TOLD_RE = \/\^\[a-z0-9\]\(\?:\[a-z0-9-\]\{0,61\}\[a-z0-9\]\)\?\$\/;$/m);
+  assert.match(address, /\[\.\.\.got\.labels\]\.filter\(\(l\) => typeof l === 'string' && TOLD_RE\.test\(l\)\)\.sort\(\)/);
+  // It is off until an operator turns it on, with a code and a line on the log: db.sql makes the
+  // setting off, and at each start turns off an "on" that the log has nobody choosing.
+  const sql = file('db.sql');
+  assert.match(sql, /^ {2}auto_address boolean not null default false,$/m);
+  assert.match(sql, /^update signup_settings set auto_address = false\n {2}where id = 1 and auto_address and not exists \(select 1 from ops_log where action = 'signup\.auto-address'\);$/m);
+  assert.equal(count(sql, /auto_address = true|set auto_address\b/g), 1, 'nothing at a start turns it on');
+  const routes = file('signup-routes.mjs');
+  assert.equal(count(live(routes), /set auto_address\b/g), 1, 'one place changes it: the press');
+  assert.match(routes, /const r = await tx\.query\('update signup_settings set auto_address = \$1 where id = 1 and auto_address <> \$1 returning id', \[on\]\);\n {6}if \(!r\.rows\.length\) return false;\n {6}await appendLog\(tx, \{ operatorId, action: 'signup\.auto-address', payload: \{ on \} \}\);/);
+  for (const f of files.filter((x) => !['signup-routes.mjs', 'db.sql'].includes(x.path))) assert.doesNotMatch(live(f.text), /set auto_address\b/, `${f.path} changes the setting`);
+  // The Sign-ups page's routes change rows only: the runner does the adding.
+  assert.doesNotMatch(live(file('signup-routes.mjs')), /address\.(add|check|labels)\(|ctx\.dns|ctx\.render/);
 });
 
 // S7: nothing under apps/platform (but its tests) names a client.
