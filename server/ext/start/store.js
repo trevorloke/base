@@ -220,10 +220,14 @@ export const closeCheckout = async (db, row) => {
 //   phone          blanked 30 days after the organization is live, or
 //                  after the sign-up expired, was cancelled or refused
 //   sealed link    blanked an hour after it was read, or a day after live
+//                  (a new link given once live: a day after it was made,
+//                  which is 7 days before it runs out)
 //   waitlist rows  deleted after 180 days
 //   expired and cancelled rows   deleted after 30 days
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
+// A first sign-in link works for 7 days (routes/bootstrap.js).
+const LINK_LIFE = 7 * DAY;
 export const purge = async (db, at = now()) => {
   const ago = (ms) => new Date(at - ms);
   await db.query(
@@ -233,8 +237,9 @@ export const purge = async (db, at = now()) => {
   );
   await db.query(
     `update start_signups set link_sealed = null where link_sealed is not null
-      and ((link_read_at is not null and link_read_at < $1) or (live_at is not null and live_at < $2))`,
-    [ago(HOUR), ago(DAY)],
+      and ((link_read_at is not null and link_read_at < $1)
+        or (live_at is not null and live_at < $2 and (link_expires_at is null or link_expires_at < $3)))`,
+    [ago(HOUR), ago(DAY), new Date(at + LINK_LIFE - DAY)],
   );
   await db.query(`delete from start_signups where state = 'waitlist' and created_at < $1`, [ago(180 * DAY)]);
   await db.query(`delete from start_signups where state in ('expired', 'cancelled') and updated_at < $1`, [ago(30 * DAY)]);

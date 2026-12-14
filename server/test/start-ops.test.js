@@ -557,15 +557,29 @@ test('the paid rows, as a ready server is set up from them: oldest first, each h
     for (const secret of [x.t, x.k, x.status_hash, x.claim_hash]) assert.ok(!text.includes(secret));
   }
   for (const key of ['status_hash', 'claim_hash', 'stripe_session', 'link_sealed', 'risk', 'preview', 'state']) assert.ok(!(key in r.json.rows[0]), key);
-  // Handed out again until reported (a lost answer loses nothing); one a call unless more are asked for.
+  // Handed out again until reported (a lost answer loses nothing); one a
+  // call unless more are asked for, the one handed out longest ago first.
   r = await ops('paid', {});
   assert.deepEqual(r.json.rows.map((x) => x.id), [bc.id]);
+  r = await ops('paid', {});
+  assert.deepEqual(r.json.rows.map((x) => x.id), [on.id], 'the next one, not the same one again');
   r = await ops('paid', { limit: 0 });
   assert.deepEqual([r.json.rows, r.json.review.map((x) => x.id)], [[], [held.id]]);
+  // A newer paid sign-up comes ahead of those already handed out: one the
+  // control centre is stuck on never keeps it waiting.
   const later = await rowIn('paid');
-  r = await ops('paid', { limit: 5 });
-  assert.deepEqual(r.json.rows.map((x) => x.id), [bc.id, on.id, us.id, later.id]);
+  r = await ops('paid', {});
+  assert.deepEqual(r.json.rows.map((x) => x.id), [later.id], 'a new one first');
   assert.equal(await stateOf(later.id), 'claiming');
+  const latest = await rowIn('paid');
+  r = await ops('paid', { limit: 5 });
+  assert.deepEqual(r.json.rows.map((x) => x.id), [latest.id, us.id, bc.id, on.id, later.id]);
+  assert.deepEqual(await Promise.all([bc, on, us, later, latest].map((x) => stateOf(x.id))), Array(5).fill('claiming'));
+  // Reported: never handed out again.
+  for (const x of [bc, on, us, later, latest]) {
+    assert.deepEqual((await ops('report', { id: x.id, state: 'problem', problem: 'set aside by the test' })).json, { ok: true });
+  }
+  assert.deepEqual((await ops('paid', { limit: 5 })).json.rows, []);
 });
 
 test('reports: set up, then /link gives the temporary address; live, then its own; each only from where it may come', async () => {
@@ -678,6 +692,42 @@ test('reports: set up, then /link gives the temporary address; live, then its ow
   row = await store.rowById(db, third.id);
   assert.deepEqual([row.state, row.problem], ['claimed', null]);
   assert.equal((await linkFor(third)).json.url, `${TEMP}/reset#t=${link.token}`);
+});
+
+test('a new link once live is kept for a day after it was made, not cut the hour it arrives; one said to last over 7 days is refused', async () => {
+  deskUp();
+  const at = Date.now();
+  // Live for three days, its first link long blanked; then a new link.
+  const s = await rowIn('claiming');
+  await ops('report', { id: s.id, state: 'claimed', link: newLink(), live_origin: own(s) });
+  await ops('report', { id: s.id, state: 'live' });
+  await db.query('update start_signups set live_at = $2, link_sealed = null where id = $1', [s.id, new Date(at - 3 * DAY)]);
+  const fresh = newLink();
+  assert.deepEqual((await ops('report', { id: s.id, state: 'claimed', link: fresh, live_origin: own(s) })).json, { ok: true });
+  await store.purge(db, at + 60 * MINUTE);
+  assert.equal((await linkFor(s)).json.url, `${own(s)}/reset#t=${fresh.token}`, 'an hour on: still there for the browser that paid');
+  await db.query('update start_signups set link_read_at = null where id = $1', [s.id]);
+  await store.purge(db, at + DAY - MINUTE);
+  assert.ok((await store.rowById(db, s.id)).link_sealed, 'not yet a day old');
+  await store.purge(db, at + DAY + MINUTE);
+  assert.equal((await store.rowById(db, s.id)).link_sealed, null, 'a day after it was made, unread: blanked');
+  // The first link, as before: a day after live.
+  const t = await rowIn('claiming');
+  await ops('report', { id: t.id, state: 'claimed', link: newLink(), live_origin: own(t) });
+  await ops('report', { id: t.id, state: 'live' });
+  await store.purge(db, at + DAY - MINUTE);
+  assert.ok((await store.rowById(db, t.id)).link_sealed, 'live under a day');
+  await store.purge(db, at + DAY + MINUTE);
+  assert.equal((await store.rowById(db, t.id)).link_sealed, null, 'live over a day');
+  // A link said to last longer than a first sign-in link does: refused, nothing kept.
+  const u = await rowIn('claiming');
+  const long = { token: newLink().token, expires_at: new Date(at + 8 * DAY).toISOString() };
+  const r = await ops('report', { id: u.id, state: 'claimed', link: long, live_origin: own(u) });
+  assert.equal(r.status, 400);
+  assert.deepEqual(r.json, { error: W.ops.linkTooLong });
+  assert.deepEqual([await stateOf(u.id), (await store.rowById(db, u.id)).link_sealed], ['claiming', null]);
+  const seven = { token: newLink().token, expires_at: new Date(at + 7 * DAY + 30 * MINUTE).toISOString() };
+  assert.deepEqual((await ops('report', { id: u.id, state: 'claimed', link: seven, live_origin: own(u) })).json, { ok: true }, '7 days, and the clocks a little apart');
 });
 
 test('the applicant’s email: once, when first set up, with the link /link gives, in plain words', async () => {

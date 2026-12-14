@@ -8,8 +8,10 @@
 //                                sign-ups held for review approved (paid)
 //                                or refused → { ok, desk, counts }
 //   POST /start/api/ops/paid     { limit }: the paid sign-ups that wait for
-//                                a server, oldest first, each handed out as
-//                                'claiming', and those held for review →
+//                                a server, oldest paid first, each handed
+//                                out as 'claiming' (and again, after the
+//                                new ones, until it is reported), and
+//                                those held for review →
 //                                { ok, rows, review }
 //   POST /start/api/ops/report   { id, state, link, temp_origin,
 //                                live_origin, problem } → { ok }: its
@@ -205,15 +207,23 @@ ops.post('/start/api/ops/paid', safely('paid', async (c) => {
   await sweep(db, now());
   const at = new Date(now());
   // Handed out: 'claiming' from here, and handed out again until the
-  // control centre reports it (a lost answer loses nothing).
+  // control centre reports it (a lost answer loses nothing). The ones not
+  // yet handed out come first, oldest paid first; then those handed out
+  // before, the one handed out longest ago first (updated_at, set at each
+  // hand-out). So one the control centre is still working on, or has
+  // stopped on without reporting, never keeps a newer paid sign-up waiting.
   const rows = await db.transaction(async (tx) => {
     const picked = (await tx.query(
-      `select * from start_signups where state in ('paid', 'claiming') order by paid_at nulls last, created_at, id limit $1 for update`,
+      `select * from start_signups where state in ('paid', 'claiming')
+        order by (state = 'claiming'), case when state = 'paid' then paid_at else updated_at end nulls last, created_at, id
+        limit $1 for update`,
       [limit],
     )).rows;
-    const fresh = picked.filter((r) => r.state === 'paid').map((r) => r.id);
-    if (fresh.length) {
-      await tx.query(`update start_signups set state = 'claiming', updated_at = $2 where id = any($1) and state = 'paid'`, [fresh, at]);
+    if (picked.length) {
+      await tx.query(
+        `update start_signups set state = 'claiming', updated_at = $2 where id = any($1) and state in ('paid', 'claiming')`,
+        [picked.map((r) => r.id), at],
+      );
     }
     return picked;
   });
@@ -256,6 +266,8 @@ const reportInput = z.object({
     cx.addIssue({ code: 'custom', path: ['live_origin'], message: 'temp_origin or live_origin needed when claimed' });
   }
 });
+// 7 days, and an hour for the two servers' clocks.
+const LINK_AHEAD_MAX_MS = (7 * 24 + 1) * 3_600_000;
 // Where each report may come from. Claimed again: a new link (the earlier
 // one no longer works), the state as it was if already live. Live comes
 // once its address answers. A live sign-up has no problem to report.
@@ -269,9 +281,14 @@ ops.post('/start/api/ops/report', safely('report', async (c) => {
   const parsed = reportInput.safeParse(c.get('body'));
   if (!parsed.success) return wrong(c, parsed.error);
   const b = parsed.data;
+  const at = new Date(now());
+  // A first sign-in link works for 7 days (routes/bootstrap.js): one said
+  // to last longer is not one, and the purge counts on it (store.js).
+  if (b.link && new Date(b.link.expires_at).getTime() > at.getTime() + LINK_AHEAD_MAX_MS) {
+    return say(c, { error: W.ops.linkTooLong }, 400);
+  }
   if (b.state === 'claimed' && !sealReady()) return say(c, { error: W.ops.noSeal }, 503);
   const sealed = b.link ? seal(b.link.token) : null;
-  const at = new Date(now());
   const db = await getDb();
   const done = await db.transaction(async (tx) => {
     const before = (await tx.query('select * from start_signups where id = $1 for update', [b.id])).rows[0];

@@ -73,6 +73,7 @@ export const W = {
     failed: 'something went wrong',
     notNow: (state, said) => `this sign-up is ${state}, so it can't be reported ${said}`,
     notItsAddress: (slug) => `live_origin: not https://${slug}.base.win`,
+    linkTooLong: 'link.expires_at: at most 7 days ahead',
   },
 };
 
