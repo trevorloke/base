@@ -21,6 +21,7 @@ import { campaignRoutes } from './campaign-routes.mjs';
 import { wizardRoutes } from './wizard-routes.mjs';
 import { renderRoutes } from './render-routes.mjs';
 import { sharedRender } from './render-api.mjs';
+import { sharedDns, labelOk } from './dns-api.mjs';
 import { startPoller } from './poller.mjs';
 import { signupRoutes } from './signup-routes.mjs';
 import { startRunner } from './signup-runner.mjs';
@@ -36,9 +37,10 @@ const STATIC = {
 };
 
 // fetcher: tests hand in a fake for the health checks. render: tests hand in
-// a Render client made over a stand-in for Render. waits: how long Make it
-// in Render waits between looks (tests: not at all).
-export const makeApp = ({ db, fetcher, render, waits } = {}) => {
+// a Render client made over a stand-in for Render. dns: the same for
+// Cloudflare. waits: how long Make it in Render waits between looks (tests:
+// not at all).
+export const makeApp = ({ db, fetcher, render, dns, waits } = {}) => {
   const app = new Hono();
   app.use('*', headers);
   // Any host: the platform's own health check (Render's), nothing else.
@@ -61,6 +63,11 @@ export const makeApp = ({ db, fetcher, render, waits } = {}) => {
   // The Render client, asked for on each request: none without a key, none
   // while this service doesn't know its own Render id.
   ctx.render = () => render ?? (cfg().render && cfg().ownService ? sharedRender() : null);
+  // The Cloudflare client for base.win's DNS, asked for on each request:
+  // none without a token and zone. Add its address is its one caller, for
+  // a name dnsName() says the control centre may make a record for.
+  ctx.dns = () => dns ?? (cfg().dns ? sharedDns() : null);
+  ctx.dnsName = labelOk;
   authRoutes(app, ctx);
   app.use('*', requireSession(db));
   campaignRoutes(app, ctx);

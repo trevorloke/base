@@ -11,7 +11,8 @@ const RENDER_ASKED = {
   deploy: () => 'deploy the latest version',
   restart: () => 'restart the server',
   key: () => 'set base.win’s key',
-  domain: (p) => (p.host ? `add ${p.host}` : 'add its address'),
+  // dns 'ask': base.win's DNS is in Cloudflare, so the record is made first.
+  domain: (p) => `${p.host ? `add ${p.host}` : 'add its address'}${p.dns === 'ask' ? ', after its DNS record in Cloudflare' : ''}`,
   'close-db': () => 'close the database to the internet',
   set: (p) => `add ${p.setting ? newNameOf(String(p.setting)) : 'a missing setting'}`,
   make: (p) => ({ database: `make the database${p.label ? ` ${p.label}` : ''}`, service: `make the service${p.label ? ` ${p.label}` : ''}`, domain: `add ${p.host || 'its address'}` }[p.step] || 'make the campaign'),
@@ -19,8 +20,19 @@ const RENDER_ASKED = {
   pool: (p) => `make a ready server (${SIZES[p.plan] || 'size not saved'})${p.label ? `: ${p.label}` : ''}`,
 };
 const RENDER_DENIED = { code: 'wrong code', old: 'old page', target: 'not this campaign’s service', caps: 'too many changes', busy: 'another change was still running', state: 'nothing to change', gate: 'Check Render’s answers hasn’t opened it', wait: 'wait two minutes after a make with no answer' };
+// Add its address with base.win's DNS in Cloudflare: what became of the record.
+const DNS_STOPPED = {
+  'dns-taken': 'the name already has a DNS record that points somewhere else',
+  'dns-refused': 'Cloudflare refused the token',
+  'dns-unreachable': 'Cloudflare didn’t answer',
+  'dns-bad-answer': 'Cloudflare’s answer couldn’t be read',
+  'dns-unknown': 'Cloudflare couldn’t say what is at the name',
+};
+const DNS_DONE = { made: ' (DNS record made in Cloudflare)', there: ' (its DNS record was already in Cloudflare)' };
 const renderResult = (p) => {
   if (p.found) return 'Found what Render had already made';
+  if (p.dns === 'failed') return `${p.unsure ? 'No answer from Cloudflare about the DNS record' : `Didn’t make the DNS record: ${DNS_STOPPED[p.problem] || 'Cloudflare didn’t do it'}`}. Render was asked nothing`;
+  if (p.ok && DNS_DONE[p.dns]) return `Render did it${DNS_DONE[p.dns]}`;
   if (p.what === 'pool') return p.ok ? 'Render made the ready server' : p.unsure ? 'No answer from Render' : 'Making the ready server stopped';
   if (p.ok) return 'Render did it';
   if (p.unsure) return 'No answer from Render';

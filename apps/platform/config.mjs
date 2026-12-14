@@ -21,6 +21,13 @@
 //                         elsewhere); the version line and /healthz say its first 7 characters
 //   RENDER_GIT_BRANCH     Render sets it on every service: the branch this deploy follows. `main`
 //                         is the staging copy; any other branch is released (version.mjs)
+//   CLOUDFLARE_DNS_TOKEN  optional: a Cloudflare token that may edit DNS on the base.win zone
+//                         only, pasted in Render on base-platform and nowhere else. With it (and
+//                         the zone's id) Add its address also makes the campaign's own DNS record.
+//                         cfg() never returns it: only dns-api.mjs reads it.
+//   CLOUDFLARE_ZONE_ID    base.win's zone id at Cloudflare: 32 lowercase hex characters. Not secret.
+//   OPS_DNS_API           tests only: a stand-in for Cloudflare's API on 127.0.0.1 (needs
+//                         OPS_ALLOW_LOCAL=1; ignored on Render, where RENDER is set)
 const env = process.env;
 
 // A client's public address, with {name} where its short name goes. A
@@ -50,12 +57,28 @@ const ownService = () => {
   return RENDER_ID_RE.test(id) ? id : '';
 };
 // Tests only: http://127.0.0.1:<port>[/path], and never on Render itself.
-const renderApi = () => {
+const localApi = (raw) => {
   if (env.OPS_ALLOW_LOCAL !== '1' || env.RENDER) return '';
   let u;
-  try { u = new URL(String(env.OPS_RENDER_API || '')); } catch { return ''; }
+  try { u = new URL(String(raw || '')); } catch { return ''; }
   if (u.protocol !== 'http:' || u.hostname !== '127.0.0.1' || u.username || u.password || u.search || u.hash) return '';
   return `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
+};
+const renderApi = () => localApi(env.OPS_RENDER_API);
+
+// A Cloudflare token, the same shape as a Render key: no space, 20 to 200
+// characters. Anything else counts as no token at all.
+const dnsTokenValue = () => {
+  const k = String(env.CLOUDFLARE_DNS_TOKEN || '');
+  return k.length >= 20 && k.length <= 200 && !/\s/.test(k) ? k : '';
+};
+// The Cloudflare token. Only dns-api.mjs may call this (a structural test
+// checks): the token goes to Cloudflare's API in one header and nowhere else.
+export const dnsKey = () => dnsTokenValue();
+// base.win's zone id: exactly 32 lowercase hex characters, or none.
+const dnsZoneValue = () => {
+  const z = String(env.CLOUDFLARE_ZONE_ID || '').trim();
+  return /^[0-9a-f]{32}$/.test(z) ? z : '';
 };
 
 export const cfg = () => ({
@@ -73,6 +96,9 @@ export const cfg = () => ({
   render: Boolean(keyValue()),   // a Render key is set (never the key itself)
   ownService: ownService(),
   renderApi: renderApi(),        // '' means Render's own API
+  dns: Boolean(dnsTokenValue() && dnsZoneValue()),   // a Cloudflare token and zone are set (never the token itself)
+  dnsZone: dnsZoneValue(),
+  dnsApi: localApi(env.OPS_DNS_API),   // '' means Cloudflare's own API
   gitCommit: String(env.RENDER_GIT_COMMIT || env.GIT_COMMIT || '').trim(),
   gitBranch: String(env.RENDER_GIT_BRANCH || '').trim(),
 });
