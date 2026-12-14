@@ -6,7 +6,9 @@
 // ever on this page: only the name they chose, their organization's name
 // and its kind. With base.win's DNS in Cloudflare: "Add addresses by
 // themselves" on or off, and for each sign-up where its own address has
-// got to (words.mjs has the words).
+// got to (words.mjs has the words). In Preview or Open, one line at the
+// top whenever HQ's desk would put a new sign-up on the waitlist, with why
+// and what to do about it.
 import { html, raw, num, ago, dayClock } from './html.mjs';
 import { page, field, status } from './layout.mjs';
 import { addressProblem, ADDRESS_WORDS } from '../words.mjs';
@@ -29,6 +31,35 @@ const HQ_PROBLEMS = {
   timeout: 'HQ didn’t answer in time.',
 };
 const hqProblem = (p) => HQ_PROBLEMS[p] || `The last call to HQ didn’t go through (${p}).`;
+// What every paid sign-up needs of HQ, when its desk says it doesn't have
+// it: the setting to set there, by name, and what happens until it is. An
+// HQ that doesn't say (an older one) is never shown as missing it.
+const DESK_NEEDS = [
+  ['seal', 'BASE_TWO_STEP_KEY isn’t set on base-win-hq, or is shorter than 32 characters: HQ can’t seal a new sign-up’s first sign-in link. Until it is set, every new sign-up goes on the waitlist and nobody is charged.'],
+  ['origins', 'BASE_FORM_ORIGINS isn’t set on base-win-hq, or names no https address: no page is allowed to send HQ the sign-up form. Until it is set, every new sign-up goes on the waitlist and nobody is charged.'],
+];
+// Why HQ's desk would put a new sign-up on the waitlist now (signup-claim.mjs
+// waitlistWhy has the reasons): each with what to do about it.
+const WAITLIST_WORDS = {
+  paused: () => 'sales are paused after two set-ups failed: look at the rows below, then press Resume sales under Now',
+  'day-zero': () => 'the limit for a day is 0: set it under Now',
+  'day-reached': (s, n) => `the limit for a day is reached (${num(n.day)} of ${num(s.per_day)} in the last day): raise it under Now, or wait`,
+  'total-zero': () => 'the limit in all is 0: set it under Now',
+  'total-reached': (s, n) => `the limit in all is reached (${num(n.kept)} of ${num(s.total)}): raise it under Now (25 at most)`,
+  hour: () => '6 sign-ups were given a server in the last hour, the most in an hour: the next is taken within the hour',
+  'no-ready': () => 'no ready server is Ready: make one on the Render page',
+  held: () => 'every place open now is taken by a sign-up already under way at HQ: to take more at once, make another ready server on the Render page or raise the limits under Now',
+  'stripe-missing': () => 'HQ has no Stripe key: set START_STRIPE_KEY on base-win-hq',
+  'stripe-test': () => 'HQ’s Stripe key is a test key, and Open needs the live one: set START_STRIPE_KEY on base-win-hq to the live key, or choose Preview under Now',
+  seal: () => 'HQ can’t seal the first sign-in link: set BASE_TWO_STEP_KEY on base-win-hq',
+  origins: () => 'no page is allowed to send HQ the form: set BASE_FORM_ORIGINS on base-win-hq',
+  'not-taken': () => 'HQ hasn’t taken what this control centre told it in the last 2 minutes: HQ’s sign-up desk, below, says why',
+};
+// The one line, or nothing when a new sign-up would get a place.
+const waitlistLine = (why, s, n) => {
+  const reasons = (why || []).map((k) => WAITLIST_WORDS[k]?.(s, n)).filter(Boolean);
+  return reasons.length ? `New sign-ups are going on the waitlist: ${reasons.join('; ')}. Nobody is charged.` : '';
+};
 export const CODE_WORDS = {
   missing: 'Sign-up changes take a code every time.',
   recovery: 'Use the code from your app. A recovery code signs you in; it doesn’t change sign-ups.',
@@ -113,7 +144,8 @@ const deskSection = ({ desk, pulled, told }, s) => {
     <li>Turnstile: ${desk.turnstile ? 'on' : 'off'}</li>
     <li>Email: ${desk.email ? 'on' : 'off'}</li>
   </ul>
-  <p>At HQ: ${COUNT_WORDS.map(([k, words]) => `${num(counts[k])} ${words}`).join(' · ')}.</p>` : ''}
+  <p>At HQ: ${COUNT_WORDS.map(([k, words]) => `${num(counts[k])} ${words}`).join(' · ')}.</p>
+  ${DESK_NEEDS.filter(([k]) => desk[k] === false).map(([, words]) => html`<p class="oc-warn">${words}</p>`)}` : ''}
   ${counts?.paid && (s.mode === 'off' || s.breaker_at) ? html`<p class="oc-warn">${WAITING_WORDS}</p>` : ''}
   ${problem ? html`<p class="oc-warn">${hqProblem(problem)}</p>` : ''}
 </section>`;
@@ -185,6 +217,15 @@ const AGAIN_WORDS = {
   off: 'Addresses aren’t added by themselves now.',
   used: 'Its address was tried again once already.',
 };
+// The step by hand. With base.win's DNS in Cloudflare and Render connected
+// here (the settings box's own word for it: no reason why not), the press
+// makes the DNS record too; otherwise the record is added by hand as well.
+// A name base.win keeps for itself gets no record from the press, and this
+// page can't tell which those are: the press's own page says so, with the
+// record to add, before anything is changed.
+const byHand = (r, address) => (address.why
+  ? `Its address: press Add its address on ${r.slug}’s page, then add a DNS record: ${r.slug} CNAME ${r.host}`
+  : `Its address: press Add its address on ${r.slug}’s page. That press makes its DNS record in Cloudflare too, so there is nothing to add by hand unless that page says so.`);
 const TIMES = [['paid_at', 'Paid'], ['claimed_at', 'Given a server'], ['bootstrapped_at', 'Set up'], ['reported_at', 'Link sent'], ['live_at', 'Connected']];
 const signupCard = (r, address) => {
   const where = addressLine(r, address.on);
@@ -195,7 +236,7 @@ const signupCard = (r, address) => {
     <span class="oc-line">${stateLine(r)}</span>${where ? html`
     <span class="oc-line">Address: ${where}</span>` : ''}
     <dl class="oc-dl">${TIMES.map(([k, words]) => html`<div><dt>${words}</dt><dd>${r[k] ? dayClock(r[k]) : '—'}</dd></div>`)}</dl>
-    ${r.state !== 'live' && r.host && !where ? html`<p class="oc-help">Its address: press Add its address on ${r.slug}’s page, then add a DNS record: ${r.slug} CNAME ${r.host}</p>` : ''}
+    ${r.state !== 'live' && r.host && !where ? html`<p class="oc-help">${byHand(r, address)}</p>` : ''}
     ${r.state === 'needs_person' && !again ? rowForm('/signups/retry', r.signup_id, 'Try again', 'retry') : ''}${again === 'press' ? rowForm('/signups/address-again', r.signup_id, 'Try the address again', 'address-again') : ''}${again ? html`
     <p class="oc-help">${again === 'press' ? 'Try the address again can be pressed once. ' : `${AGAIN_WORDS[again]} `}To add it by hand: press Add its address on ${r.slug}’s page.</p>` : ''}
     ${['reported', 'live'].includes(r.state) || again ? (r.details ? rowForm('/signups/link', r.signup_id, 'New link', 'link')
@@ -234,15 +275,20 @@ const signupsSection = (rows, address) => {
 // view: { s (signup_settings), n (takenSoFar), said (runnerSaid), preview
 // (today's link, or null), ready (rows), signups (rows), address ({ why:
 // why an address can't be added by itself here, or null; on: whether
-// addresses are being added by themselves now }) }
-export const signupsPage = ({ s, n, said, preview = null, ready = [], signups = [], message = '', address = { why: 'no-dns', on: false } }) => page({
-  title: 'Sign-ups', nav: true, here: 'signups',
-  body: html`<h1>Sign-ups</h1>
+// addresses are being added by themselves now }), waitlist (why a new
+// sign-up would be put on the waitlist now: waitlistWhy's keys, or none) }
+export const signupsPage = ({ s, n, said, preview = null, ready = [], signups = [], message = '', address = { why: 'no-dns', on: false }, waitlist = [] }) => {
+  const waiting = waitlistLine(waitlist, s, n);
+  return page({
+    title: 'Sign-ups', nav: true, here: 'signups',
+    body: html`<h1>Sign-ups</h1>
   ${status(message, message ? 'warn' : '')}
+  ${waiting ? html`<p class="oc-warn">${waiting}</p>` : ''}
   ${nowSection({ s, n, told: said.told, address })}
   ${deskSection(said, s)}
   ${s.mode === 'preview' && preview ? previewSection(preview) : ''}
   ${readySection(ready)}
   ${reviewSection(said.review)}
   ${signupsSection(signups, address)}`,
-});
+  });
+};

@@ -43,18 +43,22 @@ export const listen = async (handler) => {
   return { origin: `http://127.0.0.1:${server.address().port}`, seen };
 };
 
-// HQ's sign-up desk. stripe: what its desk says of its Stripe key; rows and
-// review: what /paid answers; reportStatus: statuses /report answers next.
-// keys: base.win's public keys it takes (the vector's by default).
+// HQ's sign-up desk. stripe: what its desk says of its Stripe key; seal and
+// origins: whether it says it can seal the first sign-in link and has a
+// page allowed to send the form (undefined: an older HQ, which says
+// neither); counts: counts it answers over its own (the sign-ups part-way
+// at HQ); rows and review: what /paid answers; reportStatus: statuses
+// /report answers next. keys: base.win's public keys it takes (the
+// vector's by default).
 export const fakeHq = async ({ keys: taken = keys } = {}) => {
-  const hq = { stripe: 'test', rows: [], review: [], reportStatus: [], states: [], paid: [], reports: [], bad: [] };
+  const hq = { stripe: 'test', seal: true, origins: true, counts: {}, rows: [], review: [], reportStatus: [], states: [], paid: [], reports: [], bad: [] };
   const l = await listen((got) => {
     const check = verifyPlatform(got.headers['x-base-token'], { prefix: 'bw-ops.v1.', keys: taken, aud: hq.origin, method: got.method, path: got.path, body: got.body });
     if (!check.ok) { hq.bad.push([got.path, check.why]); return [401, { error: 'not signed by base.win' }]; }
     const body = JSON.parse(got.body);
     if (got.path === '/start/api/ops/state') {
       hq.states.push(body);
-      return [200, { ok: true, desk: { stripe: hq.stripe, turnstile: true, email: false, seal: true, origins: true }, counts: { checkout: 0, paid: hq.rows.length, review: hq.review.length, claiming: 0, claimed: 0, waitlist: 0, problem: 0 } }];
+      return [200, { ok: true, desk: { stripe: hq.stripe, turnstile: true, email: false, seal: hq.seal, origins: hq.origins }, counts: { checkout: 0, paid: hq.rows.length, review: hq.review.length, claiming: 0, claimed: 0, waitlist: 0, problem: 0, ...hq.counts } }];
     }
     if (got.path === '/start/api/ops/paid') { hq.paid.push(body); return [200, { rows: hq.rows, review: hq.review }]; }
     if (got.path === '/start/api/ops/report') {

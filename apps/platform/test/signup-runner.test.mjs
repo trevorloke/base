@@ -13,6 +13,8 @@
 //   A set-up that doesn't go through is tried again, then needs a person.
 //   A link HQ didn't take: the set-up again with the same request id.
 //   The address watch: connected, and HQ told it is live.
+//   HQ's desk: what it says it is missing is kept as yes or no; an older
+//     HQ that doesn't say is not known, never "missing".
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes, createHash } from 'node:crypto';
@@ -476,4 +478,48 @@ test('HQ’s rows as they come: a name that can’t be a short name here goes ba
   assert.equal((await w.runner.round()).pushed, 'failed');
   assert.equal(runnerSaid().told.problem, 'http-404');
   assert.equal((await w.db.query('select count(*)::int as n from signup_actions where sent_at is null')).rows[0].n, 1);
+});
+
+// HQ's desk says whether it can seal the first sign-in link (seal) and
+// whether any page is allowed to send it the form (origins): without
+// either, it puts every new sign-up on the waitlist. The Sign-ups page
+// says so only when HQ said no.
+test('HQ’s desk: whether it can seal the first link and has a page allowed to send the form is kept as yes or no; an older HQ that says neither is not known, never no', async () => {
+  const w = await world({ servers: 2 });
+  await w.runner.round();
+  assert.deepEqual([runnerSaid().desk.seal, runnerSaid().desk.origins], [true, true]);
+  for (const [seal, origins, want] of [
+    [false, true, [false, true]], [true, false, [true, false]], [false, false, [false, false]],
+    // An older HQ: neither is in its answer.
+    [undefined, undefined, [null, null]],
+    // Anything but true or false is not an answer.
+    [null, null, [null, null]], ['no', 0, [null, null]], ['false', '', [null, null]], [1, 'yes', [null, null]], [{}, [], [null, null]],
+  ]) {
+    forgetAll();
+    Object.assign(w.hq, { seal, origins });
+    assert.equal((await w.runner.round()).pushed, 'ok');
+    assert.deepEqual([runnerSaid().desk.seal, runnerSaid().desk.origins], want, JSON.stringify([seal, origins]));
+    // The rest of its answer is as before.
+    assert.deepEqual([runnerSaid().desk.stripe, runnerSaid().desk.turnstile, runnerSaid().desk.email], ['test', true, false]);
+  }
+  // HQ's whole desk missing from its answer: nothing is known, and nothing is called missing but the key it always said.
+  const bare = await listen(() => [200, { ok: true }]);
+  await w.db.query("update environments set server_url = $1 where campaign = 'hq'", [bare.origin]);
+  forgetAll();
+  assert.equal((await w.runner.round()).pushed, 'ok');
+  assert.deepEqual([runnerSaid().desk.seal, runnerSaid().desk.origins, runnerSaid().desk.stripe], [null, null, 'missing']);
+  await w.db.query("update environments set server_url = $1 where campaign = 'hq'", [w.hq.origin]);
+
+  // The ready servers the last round counted (what HQ was told came from that count): none kept while off or paused.
+  assert.equal(runnerSaid().ready, null, 'off: no ready server is asked how it is');
+  await set(w.db, { mode: 'preview', per_day: 10, total: 25 });
+  let out = await w.runner.round();
+  assert.deepEqual([out.capacity, runnerSaid().ready.n, runnerSaid().told.capacity, w.hq.states.at(-1).capacity], [2, 2, 2, 2]);
+  health.delete(w.ready[1].origin);
+  forgetAll();
+  out = await w.runner.round();
+  assert.deepEqual([out.capacity, runnerSaid().ready.n, w.hq.states.at(-1).capacity], [1, 1, 1]);
+  await set(w.db, { breaker_at: new Date() });
+  out = await w.runner.round();
+  assert.deepEqual([out.capacity, runnerSaid().ready], [0, null]);
 });

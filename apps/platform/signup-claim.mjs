@@ -1,10 +1,11 @@
 // A paid sign-up and its ready server (signup-runner.mjs and the Sign-ups
 // page): the sign-ups' settings, which ready servers may be given out, how
-// many sign-ups may be taken now, today's preview code, and the claim. The
-// claim is rows in this database only, in one transaction: nothing is asked
-// of Render, and nothing of the server (its set-up call comes after, signed,
-// from the runner). It is the one place a ready server becomes a client's
-// campaign. Nothing here keeps a person's name, email or phone.
+// many sign-ups may be taken now (and why a new one would be put on HQ's
+// waitlist), today's preview code, and the claim. The claim is rows in this
+// database only, in one transaction: nothing is asked of Render, and
+// nothing of the server (its set-up call comes after, signed, from the
+// runner). It is the one place a ready server becomes a client's campaign.
+// Nothing here keeps a person's name, email or phone.
 import { createHash, createHmac } from 'node:crypto';
 import { cfg } from './config.mjs';
 import { createCampaign, entryState, NAME_RE, RESERVED } from './campaigns.mjs';
@@ -56,12 +57,69 @@ export const takenSoFar = async (q) => (await q.query(`select
     (select count(*)::int from selfserve where claimed_at > now() - interval '1 hour') as hour,
     (select count(*)::int from campaigns where selfserve is true and archived_at is null) as kept`)).rows[0];
 
+// What is left of each thing a sign-up takes one of: the ready servers
+// that answered as ready, the day's and the total's limits, and 6 an hour.
+const leftOf = (s, readyCount, n) => ({
+  ready: readyCount, day: Math.min(s.per_day, LIMITS.perDay) - n.day, total: Math.min(s.total, LIMITS.total) - n.kept, hour: LIMITS.anHour - n.hour,
+});
 // How many sign-ups may be taken now: none while off or paused; otherwise
 // no more than the ready servers, what is left of the day's and the total's
 // limits, and 6 an hour.
 export const capacityOf = (s, readyCount, n) => {
   if (!s || s.mode === 'off' || s.breaker_at) return 0;
-  return Math.max(0, Math.min(readyCount, Math.min(s.per_day, LIMITS.perDay) - n.day, Math.min(s.total, LIMITS.total) - n.kept, LIMITS.anHour - n.hour));
+  return Math.max(0, Math.min(...Object.values(leftOf(s, readyCount, n))));
+};
+// Why none may be taken now, with sign-ups on: a word for each thing that
+// holds it at none (the Sign-ups page has the words). From what is left,
+// as capacityOf's own count is: with sign-ups on, this is empty exactly
+// when capacityOf is 1 or more.
+export const noRoom = (s, readyCount, n) => {
+  const left = leftOf(s, readyCount, n);
+  return [
+    s.breaker_at ? 'paused' : null,
+    left.day < 1 ? (s.per_day < 1 ? 'day-zero' : 'day-reached') : null,
+    left.total < 1 ? (s.total < 1 ? 'total-zero' : 'total-reached') : null,
+    left.hour < 1 ? 'hour' : null,
+    left.ready < 1 ? 'no-ready' : null,
+  ].filter(Boolean);
+};
+
+// How long what this side said holds at HQ's desk: two minutes (two of the
+// runner's rounds and more). After that the desk puts every new sign-up on
+// the waitlist until it is told again.
+export const SAID_FRESH_MS = 120_000;
+// The sign-ups at HQ that each hold one of the places told to it: from the
+// payment page until a server is being given.
+const HOLDING = ['checkout', 'paid', 'review', 'claiming'];
+// Why HQ's desk would put a new sign-up on the waitlist now (nobody is
+// charged there), as a list of words' keys, or none: what the desk itself
+// checks, worked out from what this side knows, and nothing is asked of HQ.
+// Only in Preview or Open; while off, nobody can sign up at all.
+//   s           the settings; said_ok_at: when HQ last took what it was told
+//   n           takenSoFar
+//   readyCount  the ready servers that answered as ready
+//   desk        HQ's last answer about its desk (the runner's), or null
+// Its reasons: none may be taken (noRoom); every place that may be taken
+// is held by a sign-up already under way at HQ; HQ has no Stripe key (or,
+// while Open, a test key); HQ can't seal the first sign-in link; no page
+// may send it the form; or HQ hasn't taken what this side said in the last
+// two minutes. What an answer of HQ's says counts for two minutes, and
+// what it didn't say (an older HQ says less) is never a reason.
+export const waitlistWhy = ({ s, n, readyCount, desk = null, now = Date.now() }) => {
+  if (!s || !['preview', 'open'].includes(s.mode)) return [];
+  const why = noRoom(s, readyCount, n);
+  const said = desk && now - desk.at < SAID_FRESH_MS ? desk : null;
+  if (said) {
+    const held = HOLDING.reduce((sum, k) => sum + (Number.isInteger(said.counts?.[k]) && said.counts[k] > 0 ? said.counts[k] : 0), 0);
+    if (!why.length && !(capacityOf(s, readyCount, n) > held)) why.push('held');
+    if (said.stripe === 'missing') why.push('stripe-missing');
+    else if (s.mode === 'open' && said.stripe !== 'live') why.push('stripe-test');
+    if (said.seal === false) why.push('seal');
+    if (said.origins === false) why.push('origins');
+  }
+  const took = s.said_ok_at ? new Date(s.said_ok_at).getTime() : NaN;
+  if (!(now - took <= SAID_FRESH_MS)) why.push('not-taken');
+  return why;
 };
 
 // Today's preview code (the owner's day, Vancouver): the first 10 base32

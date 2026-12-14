@@ -27,7 +27,8 @@
 //      added needs a person, in words on the Sign-ups page: it doesn't
 //      pause sales and HQ isn't told of a problem, since the sign-up has
 //      its link and its server, as every sign-up did when each address
-//      was added by hand.
+//      was added by hand. So does one Render confirmed that still hasn't
+//      answered from its server a day on (rows here only: nobody is asked).
 // A sign-up's details, its person's name, email and phone among them, are
 // held in this process's memory only, for its set-up call, and are gone
 // after a restart. Two set-ups that fail within a day pause sales until an
@@ -60,7 +61,8 @@ const HEALTH_MS = 60_000;
 // is waited out), then it needs a person. Once Render
 // lists it, Render is asked to check it every 30 seconds for 30 minutes,
 // then every 5 minutes, until a day after its server was given: then it
-// needs a person. The names with a DNS record are read again 10 minutes
+// needs a person; so does one Render confirmed that hasn't answered from
+// its server by then. The names with a DNS record are read again 10 minutes
 // on (a minute on, after a read that failed). A round's address step
 // takes no new sign-up once 20 seconds have gone by, or once Cloudflare
 // or Render didn't do what one was asked: the rest wait for the next
@@ -81,10 +83,12 @@ const FRESH_SQL = "greatest(s.claimed_at, coalesce(s.address_again_at, s.claimed
 // answer about its desk. told: what HQ was told last. review: the
 // sign-ups HQ holds for the owner to look at (no person's details). zone:
 // the names with a DNS record under base.win, as last read (step 7).
-const memory = { details: new Map(), desk: null, told: null, pulled: null, review: [], health: new Map(), watched: new Map(), zone: null };
+// ready: how many ready servers answered as ready on the last round that
+// asked them (what HQ was told came from that count), or null.
+const memory = { details: new Map(), desk: null, told: null, pulled: null, review: [], health: new Map(), watched: new Map(), zone: null, ready: null };
 export const forgetAll = () => {
   for (const m of [memory.details, memory.health, memory.watched]) m.clear();
-  Object.assign(memory, { desk: null, told: null, pulled: null, review: [], zone: null });
+  Object.assign(memory, { desk: null, told: null, pulled: null, review: [], zone: null, ready: null });
 };
 // What the Sign-ups page may show: never a sign-up's details.
 export const runnerSaid = () => ({
@@ -92,6 +96,7 @@ export const runnerSaid = () => ({
   told: memory.told ? { ...memory.told } : null,
   pulled: memory.pulled ? { ...memory.pulled } : null,
   review: memory.review.map((r) => ({ ...r })),
+  ready: memory.ready ? { ...memory.ready } : null,
 });
 export const hasDetails = (signupId) => memory.details.has(signupId);
 const remember = (row) => {
@@ -104,6 +109,8 @@ const remember = (row) => {
 // ── HQ's rows, as they come ──
 const CONTROL = /[\u0000-\u001f\u007f]/;
 const said = (v, max) => (typeof v === 'string' && v.trim() && v.trim().length <= max && !CONTROL.test(v) ? v.trim() : null);
+// Yes or no, as HQ said it; null when it didn't say (an older HQ): not known.
+const yesNo = (v) => (v === true || v === false ? v : null);
 const whenOf = (v) => {
   const t = typeof v === 'string' ? Date.parse(v) : NaN;
   return Number.isFinite(t) ? new Date(t) : null;
@@ -318,6 +325,10 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
     memory.desk = {
       at: Date.now(), stripe: ['live', 'test', 'missing'].includes(desk.stripe) ? desk.stripe : 'missing',
       turnstile: desk.turnstile === true, email: desk.email === true,
+      // What every paid sign-up needs of HQ, and its desk waitlists all of
+      // them without: something to seal the first sign-in link with, and
+      // a page allowed to send it the form.
+      seal: yesNo(desk.seal), origins: yesNo(desk.origins),
       counts: r.json.counts && typeof r.json.counts === 'object' ? Object.fromEntries(Object.entries(r.json.counts).filter(([, n]) => Number.isInteger(n)).slice(0, 10)) : {},
     };
     return 'ok';
@@ -456,19 +467,33 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
     // 'off', 'not-due' or 'full': nothing was asked, and nothing is counted.
     return r.why;
   };
+  // Render confirmed it, and a day after its server was given (or after
+  // Try the address again) it still hasn't answered from its server: it
+  // needs a person. Rows here only, so nothing is asked of Cloudflare or
+  // Render; six a round at most. The watch (step 6) ran first this round,
+  // and one that has answered is never moved.
+  const silent = async () => {
+    const rows = (await db.query(`select s.signup_id, s.campaign from selfserve s
+      where s.state = 'reported' and s.live_at is null and s.address_step = 'done' and not (${FRESH_SQL})
+      order by s.reported_at, s.signup_id limit ${ADDRESS_A_ROUND}`)).rows;
+    const out = [];
+    for (const row of rows) out.push([row.campaign, await needsAddress(row, 'answer', 'silent')]);
+    return out;
+  };
   // The sign-ups whose next step is due: ones not begun first, then the
   // longest waiting. One never begun whose server was given more than a
   // day ago is left as it is, for a person.
   const addresses = async (s) => {
     const began = Date.now();
     if (s.mode !== 'off') await zoneNames();
+    const quiet = await silent();
     const rows = (await db.query(`select s.signup_id, s.campaign, s.address_step, s.address_tries, (${FRESH_SQL}) as fresh
       from selfserve s
       where s.state = 'reported' and s.live_at is null and coalesce(s.address_step, '') <> 'done'
         and (s.address_next_at is null or s.address_next_at <= now())
         and (s.address_next_at is not null or ${FRESH_SQL})
       order by s.address_next_at nulls first, s.reported_at, s.signup_id limit ${ADDRESS_A_ROUND}`)).rows;
-    const out = [];
+    const out = [...quiet];
     for (const row of rows) {
       if (Date.now() - began > ADDRESS_ROUND_MS || !(await hold())) break;
       let did;
@@ -484,6 +509,7 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
     const s = await readSettings(db);
     const open = s.mode !== 'off' && !s.breaker_at;
     const ready = open ? await readyNow() : [];
+    memory.ready = open ? { at: Date.now(), n: ready.length } : null;
     const capacity = capacityOf(s, ready.length, await takenSoFar(db));
     const out = { ran: true, ready: ready.map((x) => x.name), capacity, pushed: null, claimed: null, setUp: [], watched: [] };
     if (!(await hold())) return out;
