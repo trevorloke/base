@@ -24,6 +24,13 @@
 // page (/c/_pool/render/pool), with its size and a code typed for it; it
 // goes through this same route, after the code, to startPoolMake(). Carry on
 // for one goes through Make it in Render's own ask and do.
+//
+// base.win's DNS (dns-api.mjs, handed in as ctx.dns): with a Cloudflare
+// token and zone set, Add its address first makes the campaign's own
+// CNAME record (<name>.base.win to its own Render host, DNS only), then
+// asks Render as before. It is the same change: the same ask, code, log
+// and limits. A name that already points somewhere else stops it, and
+// Render is asked nothing. Check Render’s answers also reads the zone.
 import { randomBytes } from 'node:crypto';
 import { cfg } from './config.mjs';
 import { freshAppCode } from './auth-routes.mjs';
@@ -139,10 +146,14 @@ const buttonsFor = (v, s, { stage2 = false } = {}) => {
   return out;
 };
 
+// A service's Render host, from the address Render reported for it.
+const hostOf = (url) => { try { return new URL(url).hostname.toLowerCase(); } catch { return ''; } };
+
 // The calls a change makes, then the read-back: the setting is set, the
-// address is listed, the database is closed. t is a checked target.
-// → { state: 'done' | 'failed' | 'unknown', status, problem, step, note }
-const run = async (what, client, t, host, setting = null) => {
+// address is listed, the database is closed. t is a checked target. dns:
+// { client, label } when Add its address makes the DNS record too.
+// → { state: 'done' | 'failed' | 'unknown', status, problem, step, note, dns }
+const run = async (what, client, t, host, setting = null, dns = null) => {
   const ended = (r, step) => ({ state: r.unsure ? 'unknown' : 'failed', status: r.status ?? null, problem: r.problem, step });
   const unread = (r, step) => ({ state: 'unknown', status: r.status ?? null, problem: r.problem, step });
   if (what === 'deploy') {
@@ -176,14 +187,26 @@ const run = async (what, client, t, host, setting = null) => {
     return dep.ok ? { state: 'done' } : { state: 'done', note: 'no-deploy', status: dep.status ?? null, problem: dep.problem, step: 'deploy' };
   }
   if (what === 'domain') {
+    // The DNS record first, at this service's own Render host as Render
+    // reports it: if it can't be made, Render is asked nothing.
+    let record = 'off';
+    if (dns) {
+      const r = await dns.client.ensureCname(dns.label, hostOf(t.url));
+      if (!r.ok) {
+        // A lookup that failed is 'unknown'; why it failed says more, when it is one of these.
+        const why = r.problem === 'unknown' && ['refused', 'unreachable', 'bad-answer'].includes(r.cause) ? r.cause : r.problem;
+        return { state: r.unsure ? 'unknown' : 'failed', status: null, problem: `dns-${why}`, step: 'dns', dns: 'failed' };
+      }
+      record = r.made ? 'made' : 'there';
+    }
     const before = await client.domains(t.service, { fresh: true });
-    if (!before.ok) return { state: 'failed', status: before.status ?? null, problem: before.problem, step: 'look' };
+    if (!before.ok) return { state: 'failed', status: before.status ?? null, problem: before.problem, step: 'look', dns: record };
     const listed = before.list.some((d) => d.name === host);
     const r = listed ? await client.checkDomain(t) : await client.addDomain(t);
-    if (!r.ok) return ended(r, listed ? 'check' : 'add');
+    if (!r.ok) return { ...ended(r, listed ? 'check' : 'add'), dns: record };
     const back = await client.domains(t.service, { fresh: true });
-    if (!back.ok) return unread(back, 'read-back');
-    return back.list.some((d) => d.name === host) ? { state: 'done' } : { state: 'failed', status: null, problem: 'not-read-back', step: 'read-back' };
+    if (!back.ok) return { ...unread(back, 'read-back'), dns: record };
+    return back.list.some((d) => d.name === host) ? { state: 'done', dns: record } : { state: 'failed', status: null, problem: 'not-read-back', step: 'read-back', dns: record };
   }
   if (what === 'close-db') {
     const r = await client.closeDatabase(t);
@@ -305,6 +328,9 @@ export const renderRoutes = (app, ctx) => {
     if (!client) return notFound(c);
     const sample = (await db.query("select e.render_service, e.render_db from environments e join campaigns c on c.name = e.campaign where c.kind = 'sample'")).rows[0];
     const lines = await client.check({ service: sample?.render_service || null, database: sample?.render_db || null });
+    // base.win's DNS: read only, and only with a Cloudflare token and zone.
+    const dnsClient = ctx.dns?.() || null;
+    const dns = dnsClient?.configured ? { on: true, check: await dnsClient.check() } : { on: false };
     // Stage 2: the words making needs, in Render's own answer about
     // staging. What was seen goes on the log; the newest line opens or
     // closes Make it in Render (makeGate).
@@ -316,7 +342,7 @@ export const renderRoutes = (app, ctx) => {
       operatorId: c.get('session').operator.id, action: 'render.check',
       payload: { ok, make: ok && make.ready, shapes: make.shapes, owner: make.owner, pool: make.pool, small: ok && make.small },
     }));
-    return c.html(String(checkPage({ lines, sample: Boolean(sample?.render_service), make: { ...make, open: ok && make.ready, small: ok && make.small } })));
+    return c.html(String(checkPage({ lines, sample: Boolean(sample?.render_service), make: { ...make, open: ok && make.ready, small: ok && make.small }, dns })));
   });
 
   app.get('/c/:name/render', async (c) => {
@@ -390,6 +416,12 @@ export const renderRoutes = (app, ctx) => {
     const session = c.get('session');
     const operatorId = session.operator.id;
     const host = domainFor(camp);
+    // Add its address makes the DNS record too when base.win's DNS is in
+    // Cloudflare and this is a name the control centre may make one for
+    // (never a kept name like hq). Otherwise it is added by hand, as before.
+    const dnsClient = what === 'domain' && host ? ctx.dns?.() || null : null;
+    const label = host ? host.slice(0, -'.base.win'.length) : '';
+    const dns = dnsClient?.configured && host === `${label}.base.win` && ctx.dnsName?.(label) ? { client: dnsClient, label } : null;
     // A change turned away: one line of words, and no further question to Render.
     const refuse = (message, code = 409) => c.html(String(refusedPage({ campaign: camp, message })), code);
     // The service this change would go to, read from Render now and checked.
@@ -404,7 +436,7 @@ export const renderRoutes = (app, ctx) => {
         const d = await client.domains(svc.id, { fresh: true });
         listed = d.ok && d.list.some((x) => x.name === host);
       }
-      return { id: svc.id, target: what === 'link' ? svc.id : got.target.id, label: svc.name, url: svc.url, branch: svc.branch, database: dbName || null, host, listed };
+      return { id: svc.id, target: what === 'link' ? svc.id : got.target.id, label: svc.name, url: svc.url, branch: svc.branch, database: dbName || null, host, listed, dns: Boolean(dns) };
     };
     // Make it in Render: may this press go ahead? The words why not, or null.
     const n = makeNames(name);
@@ -479,7 +511,7 @@ export const renderRoutes = (app, ctx) => {
     if (typed !== 'ok') {
       // Nothing is asked of Render. The page comes back for another try, from what the job row kept.
       await denied('code', { service: row.target, label: row.detail.label });
-      const t = { label: row.detail.label, url: v.envRow.server_url, branch: row.detail.branch, database: row.detail.database || null, host, listed: Boolean(row.detail.listed),
+      const t = { label: row.detail.label, url: v.envRow.server_url, branch: row.detail.branch, database: row.detail.database || null, host, listed: Boolean(row.detail.listed), dns: Boolean(dns),
         carry: Boolean(row.detail.carry), ...(what === 'set' ? { setting: row.detail.setting, value: valueFor(camp, row.detail.setting, { stage2: true }) } : {}) };
       return c.html(String(confirmPage({ campaign: camp, what, job: jobId, t, message: CODE_WORDS[typed] })), 401);
     }
@@ -535,7 +567,7 @@ export const renderRoutes = (app, ctx) => {
       await used('failed', 'denied');
       return refuse(got.ok ? REFUSALS.changed : wordsOf(got));
     }
-    const payload = { env, what, job: short, service: got.ok && what !== 'link' ? got.target.service : row.target, label: row.detail.label, ...(row.detail.setting ? { setting: row.detail.setting } : {}), ...(what === 'domain' ? { host } : {}),
+    const payload = { env, what, job: short, service: got.ok && what !== 'link' ? got.target.service : row.target, label: row.detail.label, ...(row.detail.setting ? { setting: row.detail.setting } : {}), ...(what === 'domain' ? { host, dns: dns ? 'ask' : 'off' } : {}),
       ...(what === 'close-db' && row.detail.database ? { database: row.detail.database } : {}) };
 
     if (what === 'link') {
@@ -577,13 +609,13 @@ export const renderRoutes = (app, ctx) => {
       return refuse(BUSY);
     }
     let out;
-    try { out = await run(what, client, got.target, host, row.detail.setting || null); } catch { out = { state: 'unknown', status: null, problem: 'error', step: 'none' }; }
+    try { out = await run(what, client, got.target, host, row.detail.setting || null, dns); } catch { out = { state: 'unknown', status: null, problem: 'error', step: 'none', ...(what === 'domain' ? { dns: dns ? 'failed' : 'off' } : {}) }; }
     await db.transaction(async (tx) => {
       await tx.query('update render_jobs set state = $2, ended_at = now(), problem = $3, detail = detail || $4::jsonb where id = $1',
-        [jobId, out.state, out.state === 'done' ? null : String(out.status || out.problem || 'error'), JSON.stringify({ ...(out.step ? { step: out.step } : {}), ...(out.note ? { note: out.note } : {}) })]);
+        [jobId, out.state, out.state === 'done' ? null : String(out.status || out.problem || 'error'), JSON.stringify({ ...(out.step ? { step: out.step } : {}), ...(out.note ? { note: out.note } : {}), ...(out.dns ? { dns: out.dns } : {}) })]);
       await appendLog(tx, {
         operatorId, action: 'render.result', campaign: name,
-        payload: { ...payload, ok: out.state === 'done', ...(out.state === 'unknown' ? { unsure: true } : {}), ...(out.step ? { step: out.step } : {}), ...(out.status ? { status: out.status } : {}), ...(out.problem ? { problem: out.problem } : {}) },
+        payload: { ...payload, ok: out.state === 'done', ...(out.state === 'unknown' ? { unsure: true } : {}), ...(out.step ? { step: out.step } : {}), ...(out.status ? { status: out.status } : {}), ...(out.problem ? { problem: out.problem } : {}), ...(out.dns ? { dns: out.dns } : {}) },
       });
     });
     client.forget();

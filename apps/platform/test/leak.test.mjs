@@ -15,6 +15,11 @@
 // Stage 2: the run makes a campaign in Render too, and the new database's
 // address goes to Render once, in the creating call for its own service,
 // and is nowhere here.
+// base.win's DNS in Cloudflare: CLOUDFLARE_DNS_TOKEN is a sentinel too, with
+// a stand-in for Cloudflare on a real listener, so the run's Add its
+// address makes the campaign's DNS record there and Check Render’s answers
+// reads the zone. The listener did receive the token, in one header;
+// nothing else did, and nothing of Cloudflare's own words is anywhere.
 // Self-serve sign-ups: a whole sign-up, from HQ's paid row to its address
 // connected, with HQ's sign-up desk and a ready server as stand-ins. The
 // person's name, email and phone, the one-time links and every token sent
@@ -24,6 +29,7 @@ import assert from 'node:assert/strict';
 import { baseEnv, setUp, codeNow, browser } from './helpers.mjs';
 import { fakeWorld, startFakeRender, IDS, SENTINELS as RENDER_HOLDS } from './fake-render.mjs';
 import { fakeHq, fakeServer, readyAnswer, paid, APPLICANT, closeAll } from './fake-signup.mjs';
+import { startFakeCloudflare, TOKEN as DNS_TOKEN, ZONE, CF_WORDS } from './fake-cloudflare.mjs';
 import { keysOf } from './verify-platform.mjs';
 
 baseEnv();
@@ -32,6 +38,7 @@ const SENTINELS = {
   OPS_SECRET: 'SENTINEL-OPS-SECRET-1c9e4a7b3f5d2e80',
   PLATFORM_SIGNING_KEY: 'SENTINEL-SIGNING-KEY-5d2b8e4f1a7c3b90',
   RENDER_API_KEY: 'SENTINEL-RENDER-API-KEY-9e2b6d4a1c7f3e50',
+  CLOUDFLARE_DNS_TOKEN: DNS_TOKEN,
 };
 Object.assign(process.env, SENTINELS);
 // The stand-in for Render: a real listener (on a port of its own, so this
@@ -42,14 +49,17 @@ const leakIds = world.addClient('leak');
 const fakeRender = await startFakeRender({ port: 0, world });
 after(() => fakeRender.close());
 after(closeAll);
-Object.assign(process.env, { RENDER_SERVICE_ID: IDS.platform, OPS_ALLOW_LOCAL: '1', OPS_RENDER_API: fakeRender.base });
+// The stand-in for Cloudflare, taking only this token.
+const fakeDns = await startFakeCloudflare();
+after(() => fakeDns.close());
+Object.assign(process.env, { RENDER_SERVICE_ID: IDS.platform, OPS_ALLOW_LOCAL: '1', OPS_RENDER_API: fakeRender.base, CLOUDFLARE_ZONE_ID: ZONE, OPS_DNS_API: fakeDns.base });
 const { seedOf, publicKeyOf, currentKid } = await import('../keys.mjs');
 const { openDb } = await import('../db.mjs');
 const { makeApp } = await import('../server.mjs');
 
 const seed = seedOf(SENTINELS.PLATFORM_SIGNING_KEY);
 const FORBIDDEN = [...Object.values(SENTINELS), seed.toString('hex'), seed.toString('base64'), seed.toString('base64url'),
-  ...Object.values(RENDER_HOLDS), 'SENTINEL-RENDER-BODY', 'SENTINEL-COMMIT-MESSAGE', 'SENTINEL-OWNER-EMAIL'];
+  ...Object.values(RENDER_HOLDS), 'SENTINEL-RENDER-BODY', 'SENTINEL-COMMIT-MESSAGE', 'SENTINEL-OWNER-EMAIL', CF_WORDS];
 
 // Every byte that goes out: bodies and headers, and the process's own output.
 const out = [];
@@ -174,10 +184,23 @@ test('a full run leaks no secret anywhere', async () => {
     assert.ok(!JSON.stringify([r.path, r.body, rest]).includes(SENTINELS.RENDER_API_KEY), 'and only in that one header');
   }
   assert.ok(world.settingsOf(leakIds.id).BASE_PLATFORM_PUBKEY === publicKeyOf(SENTINELS.PLATFORM_SIGNING_KEY).publicKey, 'the run set base.win’s key there');
+  // Cloudflare: the run made leak.base.win's record there, and read the zone.
+  const dnsSeen = fakeDns.world.received;
+  assert.deepEqual(fakeDns.world.posts().map((x) => x.body.name), ['leak.base.win'], 'the run made the campaign’s DNS record');
+  assert.ok(dnsSeen.some((x) => /per_page=100&page=1$/.test(x.path)), 'and Check Render’s answers read the zone');
+  assert.ok(dnsSeen.every((x) => x.auth === `Bearer ${DNS_TOKEN}`), 'Cloudflare’s listener did receive the token, on every request');
+  for (const x of dnsSeen) {
+    const rest = { ...x.headers };
+    delete rest.authorization;
+    assert.ok(!JSON.stringify([x.path, x.body, rest]).includes(DNS_TOKEN), 'and only in that one header');
+  }
+  assert.ok(!world.received.some((x) => JSON.stringify(x).includes(DNS_TOKEN)), 'Render never saw it');
+  assert.deepEqual(fakeDns.world.forbidden, []);
 
   const opened = seen.join('\n');
   assert.match(opened, /Connected to Render: base\.win/, 'the run opened the Render pages');
   assert.match(opened, /Render did it/);
+  assert.match(opened, /Cloudflare: reads base\.win’s DNS/, 'the run read base.win’s DNS');
   assert.match(opened, /bw-entry\.v1\./, 'the run opened desks');
   assert.match(opened, /id="env-block"/, 'the run made a campaign and showed its block');
   assert.ok(opened.includes(publicKeyOf(SENTINELS.PLATFORM_SIGNING_KEY).publicKey), 'the public key is shown');

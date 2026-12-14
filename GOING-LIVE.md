@@ -272,6 +272,12 @@ and `base.win` were answering; `ops.base.win` was not set up yet (section
 `demo` at the registrar, pointing at `base-win-demo.onrender.com`, and it
 was answering that day.
 
+`base.win`’s DNS is in Cloudflare (since 2026-12-14), so “at the registrar”
+above means its DNS records in Cloudflare. Every record that points at
+Render is **DNS only**: Render makes the certificates, and it can’t through
+Cloudflare’s proxy. A campaign’s own `<name>.base.win` record can be made by
+the control centre (section 8, *base.win’s DNS*).
+
 Imagine Surrey's app also has an older address under `imaginesurrey.ca`,
 from before the rename; it is the one listed in `base-win`'s `APP_HOSTS`
 (Render → `base-win` → Environment). We could not reach it on 2026-11-24.
@@ -1294,6 +1300,45 @@ Render login can, from anywhere, with no line on the control centre's log.
 6. Treat each client's list as possibly copied: tell the client. Counsel
    decides what the privacy law asks.
 7. Only then make a new key.
+
+### base.win’s DNS
+
+Optional. `base.win`’s DNS is in Cloudflare. With a Cloudflare token and the
+zone’s id on `base-platform`, **Add its address** on a campaign’s Render page
+makes the campaign’s own DNS record first, then asks Render to add the
+address: a CNAME named `<name>` pointing at that campaign’s own Render host,
+**DNS only**. It is the same change, with the same code and the same lines on
+the log. The control centre only ever adds a CNAME for a campaign’s own name,
+pointing at its own Render host; it never changes or removes a record, and a
+name that already has any record stops the change before Render is asked.
+Names base.win keeps for itself are never made there
+(`apps/platform/README.md` has the list). Without the token, addresses are
+added by hand, as before.
+
+**Make the token.** Cloudflare → **My Profile → API Tokens → Create Token →
+Edit zone DNS** (the template). Under **Zone Resources**, include the
+`base.win` zone only. Name it “base.win control centre” and the month.
+Copy it; Cloudflare shows it once.
+
+**Put it in.** Render → `base-platform` → **Environment → Add**
+`CLOUDFLARE_DNS_TOKEN`, paste; add `CLOUDFLARE_ZONE_ID` with the zone’s id
+(Cloudflare → `base.win` → **Overview** → **Zone ID**; not secret). **Save
+and deploy.** Nowhere else: not a chat, an email, a note, a file, GitHub or
+the control centre itself.
+
+**Try it.** On the **Render** page press **Check Render’s answers**: under
+*base.win’s DNS* it should say Cloudflare reads base.win’s DNS, and that
+every record that points at Render is DNS only. A record that goes through
+Cloudflare’s proxy is set to **DNS only** in Cloudflare. A wildcard record
+(`*.base.win`) is shown as a warning: names are checked one by one.
+
+**Turn it off.** Delete `CLOUDFLARE_DNS_TOKEN` on `base-platform`, Save and
+deploy, then delete the token in Cloudflare.
+
+**If the token may have leaked.** Cloudflare → **My Profile → API Tokens** →
+delete it; that ends it at once. Then look at the zone’s records and its
+**Audit Log**: whatever is not on the control centre’s **Log** was not done
+by the control centre. Only then make a new token.
 
 ## 9 · Keeping watch
 
