@@ -695,6 +695,8 @@ test('what Stripe says became of a payment: paid, held for review, or expired', 
     ['the name has: gov, official, elections', { slug: `gov-${RUN}-${++n}`, org_name: 'Official Elections Office' }, {}],
     ['the name has: base-win, support', { org_name: 'Base Win Support Team' }, {}],
     ['the name has: paypal, login', { slug: `pay-pal-log-in-${RUN}` }, {}],
+    ['the name has: paypal, support', { slug: `paypalsupport${RUN}` }, {}],
+    ['the name has: apple, support', { org_name: 'AppleSupport Desk' }, {}],
     ['card risk: elevated; a test payment; the name has: bank', { org_name: 'The Food Bank Drive' }, { risk: 'elevated', livemode: false }],
   ];
   for (const [why, over, paid] of held) {
@@ -705,8 +707,16 @@ test('what Stripe says became of a payment: paid, held for review, or expired', 
     assert.deepEqual([st.state, st.step, st.message], ['review', 1, W.review], why);
     assert.equal((await store.rowById(db, s.id)).review_why, why);
   }
+  // Run together or spelled apart, the same words count; a piece of an
+  // ordinary word never does, but these four brands count anywhere.
+  assert.deepEqual(rules.reviewHits('paypalsupport', 'googlelogin2026'), ['paypal', 'support', 'google', 'login']);
+  assert.deepEqual(rules.reviewHits('mygooglesite', 'Sign In Bank', 'Microsofts', 'basewins'), ['google', 'signin', 'bank', 'microsoft', 'base-win']);
+  for (const plain of ['Governor', 'Supporters', 'Stars and Stripes', 'Applegate', 'pineapple', 'grapple', 'Secured', 'petition-signing', 'Fairbanks', 'officials']) {
+    assert.deepEqual(rules.reviewHits(plain), [], plain);
+  }
   // Ordinary words in a campaign's name are just that.
-  for (const over of [{ org_name: 'Surrey Party for the Election', slug: `party-${RUN}-${++n}` }, { org_name: 'Applegate for Governor' }, { org_name: 'Secured Futures Election Slate' }]) {
+  for (const over of [{ org_name: 'Surrey Party for the Election', slug: `party-${RUN}-${++n}` }, { org_name: 'Applegate for Governor' }, { org_name: 'Secured Futures Election Slate' },
+    { org_name: 'Supporters of the Stars and Stripes' }]) {
     const s = await signUp(over);
     stand.pay(s.session);
     await stale(s);

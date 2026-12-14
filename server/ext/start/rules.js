@@ -57,33 +57,55 @@ export const slugProblem = (slug) => {
 // ── Held for the owner ──
 // Words that hold a paid sign-up for the owner to look at before its server
 // is set up: a name that could pass for a government, an election office, a
-// bank, a sign-in page or a well-known company. A word counts when it is a
-// whole word of the address or the organization's name, or two or three
-// words next to each other read together (pay-pal, sign in, base-win), so
-// "Applegate" or "Governor" never counts. "party" and "election" aren't
-// here: they are ordinary words in the names of the slates and campaigns
-// base.win is for.
+// bank, a sign-in page or a well-known company. They count as whole words
+// of the address or the organization's name, alone or run together, with
+// or without a space or hyphen between them (bank, pay-pal, sign in,
+// applesupport), and never as a piece of an ordinary word: "Applegate",
+// "Governor" and "Supporters" don't count. Four count anywhere in a word
+// (mygooglesite), since no ordinary word has them inside: paypal, google,
+// microsoft and base-win. "party" and "election" aren't here: they are
+// ordinary words in the names of the slates and campaigns base.win is for.
 export const REVIEW_WORDS = Object.freeze([
   'government', 'gov', 'official', 'elections', 'bank', 'login', 'signin', 'verify', 'secure', 'support',
   'paypal', 'stripe', 'google', 'apple', 'microsoft', 'base-win',
 ]);
-const REVIEW_BY_LETTERS = new Map(REVIEW_WORDS.map((w) => [w.replace(/[^a-z0-9]/g, ''), w]));
+const lettersOf = (w) => w.replace(/[^a-z0-9]/g, '');
+const REVIEW_BY_LETTERS = new Map(REVIEW_WORDS.map((w) => [lettersOf(w), w]));
+const INSIDE_ANY_WORD = Object.freeze(['paypal', 'google', 'microsoft', 'base-win']);
 const plainLetters = (s) => String(s ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // A name's words: letters and numbers, split where letters meet numbers too
 // (gov2026 is gov and 2026).
 const wordsOf = (s) => plainLetters(s).split(/[^a-z0-9]+|(?<=[a-z])(?=[0-9])|(?<=[0-9])(?=[a-z])/).filter(Boolean);
+// The review words that, run together, make up all of these letters
+// (applesupport → apple, support), or none when they don't.
+const madeOf = (letters) => {
+  // upTo[i]: the review words that make up letters.slice(0, i), if any do.
+  const upTo = [[]];
+  for (let i = 1; i <= letters.length; i++) {
+    for (const [word, listed] of REVIEW_BY_LETTERS) {
+      const from = i - word.length;
+      if (from >= 0 && upTo[from] && letters.slice(from, i) === word) {
+        upTo[i] = [...upTo[from], listed];
+        break;
+      }
+    }
+  }
+  return upTo[letters.length] || [];
+};
 
-// The review words in these names, as listed above.
+// The review words in these names, as listed above, each once.
 export const reviewHits = (...names) => {
   const hits = new Set();
   for (const name of names) {
     const words = wordsOf(name);
     for (let i = 0; i < words.length; i++) {
+      // A word alone, or with the one or two after it (pay pal, sign in).
       let joined = '';
       for (let j = i; j < Math.min(words.length, i + 3); j++) {
         joined += words[j];
-        if (REVIEW_BY_LETTERS.has(joined)) hits.add(REVIEW_BY_LETTERS.get(joined));
+        for (const hit of madeOf(joined)) hits.add(hit);
       }
+      for (const brand of INSIDE_ANY_WORD) if (words[i].includes(lettersOf(brand))) hits.add(brand);
     }
   }
   return [...hits];
