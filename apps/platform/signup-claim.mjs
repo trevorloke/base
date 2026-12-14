@@ -1,0 +1,140 @@
+// A paid sign-up and its ready server (signup-runner.mjs and the Sign-ups
+// page): the sign-ups' settings, which ready servers may be given out, how
+// many sign-ups may be taken now, today's preview code, and the claim. The
+// claim is rows in this database only, in one transaction: nothing is asked
+// of Render, and nothing of the server (its set-up call comes after, signed,
+// from the runner). It is the one place a ready server becomes a client's
+// campaign. Nothing here keeps a person's name, email or phone.
+import { createHash, createHmac } from 'node:crypto';
+import { cfg } from './config.mjs';
+import { createCampaign, entryState, NAME_RE, RESERVED } from './campaigns.mjs';
+import { SETUP_CODE_MIN } from './ops-auth.mjs';
+
+// What someone may sign up as (HQ's sign-up desk, bootstrap v2's kinds).
+export const KINDS = ['candidate', 'slate', 'nomination', 'organization', 'fundraising'];
+// The limits, whatever the settings say: at most 10 new a day, 25 in all
+// (db.sql holds the settings to these too) and 6 an hour.
+export const LIMITS = { perDay: 10, total: 25, anHour: 6 };
+// HQ's id for a sign-up: 16 random bytes, base64url (22 characters); a set-up's request id.
+export const SIGNUP_ID_RE = /^[A-Za-z0-9_-]{22}$/;
+
+export const readSettings = async (q) => (await q.query('select * from signup_settings where id = 1')).rows[0];
+
+// The ready servers that may be given out, as this database has them,
+// oldest first: not archived, made (Render's two ids and its address
+// saved, no make running) and recognised (its instance pinned).
+export const readyRows = async (q) => (await q.query(`select c.name, c.created_at, e.server_url, e.instance
+    from campaigns c join environments e on e.campaign = c.name and e.env = 'production'
+    where c.kind = 'pool' and c.archived_at is null
+      and e.server_url is not null and e.instance is not null and e.render_service is not null and e.render_db is not null
+      and not exists (select 1 from render_jobs j where j.campaign = c.name and j.state = 'running')
+    order by c.created_at, c.name`)).rows;
+
+// Why a ready server can't be given out, from an answer of its health
+// check (poller.mjs's columns), or null when it can: it answers from its
+// own address as production, on the server first recognised there; its
+// database works; no organization is made there and nobody can sign up
+// there; its first set-up comes only signed by base.win (bootstrap
+// 'signed'); and base.win's sign-in is ready there with this key.
+export const notReady = (row, h) => {
+  if (!h?.answering) return 'it isn’t answering';
+  if (h.own_origin !== row.server_url || h.env_reported !== 'production') return 'it says it is somewhere else';
+  if (h.instance !== row.instance) return 'its server changed since it first answered';
+  if (h.database !== 'ok') return 'its database isn’t reachable';
+  if (h.campaign_made === true) return 'an organization is made there already';
+  if (h.campaign_made !== false) return 'it doesn’t say whether an organization is made there';
+  if (h.setup_open !== false) return 'anyone can sign up there';
+  if (h.bootstrap !== 'signed') return 'it doesn’t say it waits for base.win’s signed set-up';
+  if (entryState(h) !== 'ready') return 'base.win sign-in isn’t ready there';
+  return null;
+};
+
+// The sign-ups taken so far: in the last day, in the last hour, and the
+// self-serve campaigns that aren't archived.
+export const takenSoFar = async (q) => (await q.query(`select
+    (select count(*)::int from selfserve where claimed_at > now() - interval '24 hours') as day,
+    (select count(*)::int from selfserve where claimed_at > now() - interval '1 hour') as hour,
+    (select count(*)::int from campaigns where selfserve is true and archived_at is null) as kept`)).rows[0];
+
+// How many sign-ups may be taken now: none while off or paused; otherwise
+// no more than the ready servers, what is left of the day's and the total's
+// limits, and 6 an hour.
+export const capacityOf = (s, readyCount, n) => {
+  if (!s || s.mode === 'off' || s.breaker_at) return 0;
+  return Math.max(0, Math.min(readyCount, Math.min(s.per_day, LIMITS.perDay) - n.day, Math.min(s.total, LIMITS.total) - n.kept, LIMITS.anHour - n.hour));
+};
+
+// Today's preview code (the owner's day, Vancouver): the first 10 base32
+// letters of HMAC-SHA256(OPS_SECRET, 'base.win/start-preview/' + the date).
+// It changes at midnight. HQ is told only its SHA-256 (previewHash); the
+// link with it is shown only on the signed-in Sign-ups page. None while
+// OPS_SECRET is too short to key it.
+const LETTERS = 'abcdefghijklmnopqrstuvwxyz234567';
+const base32 = (buf) => {
+  let out = '';
+  let bits = 0;
+  let value = 0;
+  for (const byte of buf) {
+    value = ((value << 8) | byte) & 0xffff;
+    bits += 8;
+    while (bits >= 5) {
+      out += LETTERS[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  return bits ? out + LETTERS[(value << (5 - bits)) & 31] : out;
+};
+export const vancouverDay = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+export const previewCode = (now = new Date()) => {
+  if (cfg().secret.length < SETUP_CODE_MIN) return null;
+  return base32(createHmac('sha256', cfg().secret).update(`base.win/start-preview/${vancouverDay(now)}`, 'utf8').digest()).slice(0, 10);
+};
+export const previewHash = (code) => (code ? createHash('sha256').update(code, 'utf8').digest('hex') : null);
+export const previewLink = (code) => (code ? `https://base.win/start/?preview=${code}` : null);
+
+// Whether a sign-up's chosen name can be its campaign's short name: a
+// short name's rules, not a name base.win keeps, not a ready server's, and
+// no campaign here has it, archived or not.
+export const nameFree = async (q, slug) => {
+  if (typeof slug !== 'string' || !NAME_RE.test(slug) || RESERVED.includes(slug) || slug.startsWith('pool-')) return false;
+  return !(await q.query('select 1 from campaigns where name = $1', [slug])).rows.length;
+};
+
+// Give a paid sign-up a ready server, in one transaction: the oldest of
+// the ready servers named (readyNames: those that answered as ready just
+// now) that nothing else holds. Its Render address, Render's two ids and
+// its pinned instance move to a new client campaign named for the
+// sign-up; the ready server's row is archived; a selfserve row says what
+// comes next. The log line says which sign-up and which ready server,
+// nothing about anyone. Once per sign-up: the same id again finds the
+// first claim and changes nothing.
+// → { ok: true, again, campaign, pool, serverUrl } | { ok: false, why: 'taken' | 'none-ready' }
+export const claim = async (db, { signupId, slug, orgName, kind = null, paidAt = null, readyNames = [] }) => db.transaction(async (tx) => {
+  const had = (await tx.query(`select s.campaign, s.pool, e.server_url from selfserve s
+      left join environments e on e.campaign = s.campaign and e.env = 'production' where s.signup_id = $1`, [signupId])).rows[0];
+  if (had) return { ok: true, again: true, campaign: had.campaign, pool: had.pool, serverUrl: had.server_url };
+  if (!(await nameFree(tx, slug))) return { ok: false, why: 'taken' };
+  const pick = (await tx.query(`select c.name from campaigns c
+      where c.kind = 'pool' and c.archived_at is null and c.name = any($1::text[])
+        and not exists (select 1 from render_jobs j where j.campaign = c.name and j.state = 'running')
+      order by c.created_at, c.name limit 1 for update skip locked`, [readyNames])).rows[0];
+  if (!pick) return { ok: false, why: 'none-ready' };
+  const env = (await tx.query(`select server_url, instance, instance_at, render_service, render_db from environments
+      where campaign = $1 and env = 'production' for update`, [pick.name])).rows[0];
+  if (!env?.server_url || !env.instance || !env.render_service || !env.render_db) return { ok: false, why: 'none-ready' };
+  // The address, the instance and Render's ids are each held by one row at
+  // a time (db.sql's unique indexes): the ready server lets go first.
+  await tx.query(`update environments set server_url = null, instance = null, instance_at = null, render_service = null, render_db = null
+      where campaign = $1 and env = 'production'`, [pick.name]);
+  await tx.query('update campaigns set archived_at = now() where name = $1', [pick.name]);
+  await createCampaign(tx, {
+    name: slug, display: orgName, kind: 'client', values: {}, serverUrl: env.server_url, operatorId: null,
+    action: 'signup.claim', payload: { slug, pool: pick.name, signup_id: signupId },
+  });
+  await tx.query(`update environments set instance = $2, instance_at = $3, render_service = $4, render_db = $5
+      where campaign = $1 and env = 'production'`, [slug, env.instance, env.instance_at, env.render_service, env.render_db]);
+  await tx.query('update campaigns set selfserve = true where name = $1', [slug]);
+  await tx.query(`insert into selfserve (signup_id, campaign, pool, kind, state, paid_at) values ($1, $2, $3, $4, 'claimed', $5)`,
+    [signupId, slug, pick.name, KINDS.includes(kind) ? kind : null, paidAt]);
+  return { ok: true, again: false, campaign: slug, pool: pick.name, serverUrl: env.server_url };
+});

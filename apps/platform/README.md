@@ -33,7 +33,9 @@ centre is `https://ops.base.win`, and `https://base.win` is the front page.
 | `RENDER_API_KEY` | optional: a Render key, pasted in Render and nowhere else. It turns on the **Render** page. A value with a space in it, or under 20 or over 200 characters, counts as none. | `sync: false` |
 | `RENDER_SERVICE_ID` | set by Render on every service: this service’s own id there. Nothing can target it. | not listed |
 | `RENDER_GIT_COMMIT`, `RENDER_GIT_BRANCH` | set by Render on every service: the commit this deploy runs and the branch it follows. The line at the foot of every page says the version from them (branch `main` is the staging copy and says “Not yet released”; any other branch is released), and `/healthz` shows `commit`, `sha`, `startedAt`, `release` and `env`. | not listed |
-| `OPS_PUBLIC_TEMPLATE`, `OPS_INSECURE_COOKIES`, `OPS_ALLOW_LOCAL`, `OPS_RENDER_API` | tests only | not listed |
+| `CLOUDFLARE_DNS_TOKEN` | optional: a Cloudflare API token that may edit DNS on the `base.win` zone only, pasted in Render and nowhere else. With `CLOUDFLARE_ZONE_ID`, **Add its address** also makes the campaign’s own DNS record (see **base.win’s DNS**). A value with a space in it, or under 20 or over 200 characters, counts as none. | not listed (set in Render) |
+| `CLOUDFLARE_ZONE_ID` | `base.win`’s zone id at Cloudflare (32 lowercase hex characters; anything else counts as none). Not secret. | not listed (set in Render) |
+| `OPS_PUBLIC_TEMPLATE`, `OPS_INSECURE_COOKIES`, `OPS_ALLOW_LOCAL`, `OPS_RENDER_API`, `OPS_DNS_API` | tests only | not listed |
 
 ## First time
 
@@ -163,6 +165,48 @@ changes a setting that has a value, except base.win's own public key; it
 takes no typed value; and Render is never asked anything on a timer, only
 when you open one of these pages. It keeps Render's ids for a campaign's
 service and database, and nothing Render answered.
+
+### base.win’s DNS
+
+`base.win`’s DNS is in Cloudflare. With `CLOUDFLARE_DNS_TOKEN` and
+`CLOUDFLARE_ZONE_ID` both set on `base-platform`, **Add its address** on a
+campaign’s Render page makes that campaign’s DNS record before it asks
+Render to add the address: a CNAME named `<name>` (so `<name>.base.win`)
+pointing at that campaign’s own Render host, as Render reports it, set to
+**DNS only**. It is the same change as before: the same page, the same code
+typed for it, and the same two lines on **Log**, which say whether the
+record was made, was there already, or was off. Without both settings,
+nothing is asked of Cloudflare and the record is added at the registrar by
+hand, as before.
+
+What it never does, by design: it never changes or removes a record. It
+makes a record only for a campaign’s own name, only where no record is,
+and only pointing at that campaign’s own `onrender.com` host. If the name
+already has any other record, nothing is changed and Render is asked
+nothing. It never makes a record for a name base.win keeps for itself
+(`www`, `mail`, `hq`, `ops`, `demo`, `staging`, `start` and the like),
+for a name under 3 or over 40 characters, or for one starting with `xn--`
+or `pool-`; those are added by hand. **Check Render’s answers** also reads
+the zone (it only reads): how many records there are, whether every record
+that points at Render is DNS only, and whether there is a wildcard.
+
+- **The token.** Cloudflare → **My Profile → API Tokens → Create Token →
+  Edit zone DNS** (the template), with **Zone Resources** set to the
+  `base.win` zone alone, named “base.win control centre” and the month.
+  Copy it; Cloudflare shows it once. Render → `base-platform` →
+  **Environment → Add** `CLOUDFLARE_DNS_TOKEN`, paste, **Save and deploy**.
+  Nowhere else: not a chat, an email, a note, a file, GitHub or this console.
+- **The zone id.** Cloudflare → the `base.win` zone → **Overview** → **Zone
+  ID**, in Render as `CLOUDFLARE_ZONE_ID`. It is not secret.
+- **DNS only.** Every record that points at Render is **DNS only** (the grey
+  cloud): Render makes each address’s certificate, and it can’t through
+  Cloudflare’s proxy. Check Render’s answers says if one isn’t.
+- **Turn it off.** Delete `CLOUDFLARE_DNS_TOKEN` on `base-platform`, Save
+  and deploy, then delete the token in Cloudflare. Addresses go back to
+  being added by hand.
+- **If the token may have leaked.** Cloudflare → **My Profile → API Tokens**
+  → delete it. Then look at the zone’s records and its **Audit Log** for
+  anything the control centre’s **Log** doesn’t show, and make a new token.
 
 ### Making a new campaign here
 
@@ -381,6 +425,9 @@ Every Render change ends with **Save and deploy**, then wait for “Live”.
   that list empty. `test/nokey.test.mjs` holds five pages as they were
   before the key existed: when one of them changes on purpose, make the
   copies again (the command is at the top of that file).
+  base.win’s DNS runs against `test/fake-cloudflare.mjs`, a stand-in for
+  Cloudflare’s API on a real listener (`test/dns-api.test.mjs`, and
+  `test/render-dns.test.mjs` for Add its address with both stand-ins).
   `test/render-make.test.mjs` is Make it in Render: the gate, then every
   step against every failure (refused, made but said it failed, made with
   no answer, listed late, the save failing, a new console), each ending

@@ -6,7 +6,9 @@
 // named changes there, each behind a code typed for it and on the log. It
 // keeps no setting's value, reads no secret and never connects to a
 // campaign's database. Without the key it walks you through Render by hand,
-// as before. See README.md.
+// as before. Sign-ups (off until an operator opens them): someone who pays
+// at base.win/start is given a ready server by the runner, with one signed
+// call to that server and a few to HQ, and none to Render. See README.md.
 import { readFileSync } from 'node:fs';
 import { Hono } from 'hono';
 import { cfg } from './config.mjs';
@@ -19,7 +21,10 @@ import { campaignRoutes } from './campaign-routes.mjs';
 import { wizardRoutes } from './wizard-routes.mjs';
 import { renderRoutes } from './render-routes.mjs';
 import { sharedRender } from './render-api.mjs';
+import { sharedDns, labelOk } from './dns-api.mjs';
 import { startPoller } from './poller.mjs';
+import { signupRoutes } from './signup-routes.mjs';
+import { startRunner } from './signup-runner.mjs';
 import { notesHeld, opsVersion } from './version.mjs';
 import { whatsNewPage } from './pages/whatsnew.mjs';
 
@@ -32,9 +37,10 @@ const STATIC = {
 };
 
 // fetcher: tests hand in a fake for the health checks. render: tests hand in
-// a Render client made over a stand-in for Render. waits: how long Make it
-// in Render waits between looks (tests: not at all).
-export const makeApp = ({ db, fetcher, render, waits } = {}) => {
+// a Render client made over a stand-in for Render. dns: the same for
+// Cloudflare. waits: how long Make it in Render waits between looks (tests:
+// not at all).
+export const makeApp = ({ db, fetcher, render, dns, waits } = {}) => {
   const app = new Hono();
   app.use('*', headers);
   // Any host: the platform's own health check (Render's), nothing else.
@@ -57,11 +63,19 @@ export const makeApp = ({ db, fetcher, render, waits } = {}) => {
   // The Render client, asked for on each request: none without a key, none
   // while this service doesn't know its own Render id.
   ctx.render = () => render ?? (cfg().render && cfg().ownService ? sharedRender() : null);
+  // The Cloudflare client for base.win's DNS, asked for on each request:
+  // none without a token and zone. Add its address is its one caller, for
+  // a name dnsName() says the control centre may make a record for.
+  ctx.dns = () => dns ?? (cfg().dns ? sharedDns() : null);
+  ctx.dnsName = labelOk;
   authRoutes(app, ctx);
   app.use('*', requireSession(db));
   campaignRoutes(app, ctx);
   wizardRoutes(app, ctx);
   renderRoutes(app, ctx);
+  // Sign-ups at base.win/start: the page and its changes (the runner itself
+  // starts below, outside the app, and is never handed the Render client).
+  signupRoutes(app, ctx);
   // What changed, release by release: where the version line's link goes.
   app.get('/whats-new', (c) => c.html(String(whatsNewPage({ version: opsVersion(), releases: notesHeld().whatsnew?.releases || [] }))));
   app.get('/log', async (c) => {
@@ -87,4 +101,5 @@ if (isMain) {
   const app = makeApp({ db });
   serve({ fetch: app.fetch, port: cfg().port }, () => console.log(`base.win control centre on :${cfg().port} for ${cfg().host}`));
   startPoller(db);
+  startRunner(db);
 }

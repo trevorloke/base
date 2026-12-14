@@ -229,3 +229,63 @@ create table if not exists render_jobs (
 );
 create unique index if not exists render_jobs_one_running on render_jobs (campaign) where state = 'running';
 create index if not exists render_jobs_recent on render_jobs (campaign, asked_at desc);
+
+-- ── Self-serve sign-up (signup-runner.mjs, the Sign-ups page) ──
+-- Someone signs up and pays at base.win/start (HQ's sign-up desk), and
+-- the runner gives them a ready server: ids, times and states only. A
+-- person's name, email and phone stay at HQ; the runner holds them in
+-- memory only, for the one set-up call.
+-- A campaign made that way, from a ready server. False on every other row.
+alter table campaigns add column if not exists selfserve boolean default false;
+-- How the server says its first set-up may come (health bootstrap:
+-- 'signed', 'secret' or 'off'): a ready server is given out only while it
+-- says 'signed'. Null from a release too old to say, or asked anywhere but
+-- its own address.
+alter table checks add column if not exists bootstrap text;
+
+-- The sign-ups' settings: one row. Off and 0 until an operator changes
+-- them with a code typed for it.
+create table if not exists signup_settings (
+  id int primary key check (id = 1),
+  mode text not null default 'off' check (mode in ('off', 'preview', 'open')),
+  per_day int not null default 0 check (per_day between 0 and 10),
+  total int not null default 0 check (total between 0 and 25),
+  keep int not null default 0 check (keep between 0 and 5),
+  refill boolean not null default false,
+  auto_address boolean not null default true,
+  temp_link boolean not null default true,
+  breaker_at timestamptz,                -- sales paused after two set-ups failed, until an operator resumes
+  resumed_at timestamptz,                -- the last resume: failures before it don't pause sales again
+  lease_by text,                         -- the process running the sign-ups now: a random word
+  lease_until timestamptz,
+  said_ok_at timestamptz                 -- HQ's desk last took what this side said
+);
+insert into signup_settings (id) values (1) on conflict (id) do nothing;
+
+-- One row per sign-up given a ready server.
+create table if not exists selfserve (
+  signup_id text primary key,            -- HQ's id for the sign-up
+  campaign text not null references campaigns(name),
+  pool text not null,                    -- the ready server it was given (that row is archived)
+  kind text check (kind in ('candidate', 'slate', 'nomination', 'organization', 'fundraising')),
+  state text not null check (state in ('claimed', 'bootstrapped', 'reported', 'live', 'needs_person')),
+  tries int not null default 0,
+  next_try_at timestamptz,
+  problem text,                          -- why it needs a person, in a few words; never a body
+  paid_at timestamptz,
+  claimed_at timestamptz not null default now(),
+  bootstrapped_at timestamptz,
+  reported_at timestamptz,
+  live_at timestamptz,
+  failed_at timestamptz                  -- when it last came to need a person
+);
+
+-- Approve or refuse a sign-up HQ holds for review: sent with the next
+-- state HQ takes.
+create table if not exists signup_actions (
+  id bigserial primary key,
+  signup_id text not null,
+  act text not null check (act in ('approve', 'refuse')),
+  made_at timestamptz not null default now(),
+  sent_at timestamptz
+);

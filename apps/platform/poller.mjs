@@ -1,7 +1,8 @@
 // Every 5 minutes (±30 s; Check now at once): each campaign's public
 // /api/health, from the Render address saved for it, and for a client's
 // production (and HQ's) also at its public address (https://<name>.base.win, built
-// here, never taken from an answer). Only known fields are kept, each string cut
+// here, never taken from an answer; a self-serve campaign's once that address
+// is connected). Only known fields are kept, each string cut
 // to 200 characters; nothing about people is in a health check. The first
 // answer whose own address is the one saved pins the server's instance;
 // a later change is never re-pinned here (the operator confirms it).
@@ -32,6 +33,10 @@ export const fieldsOf = (h) => ({
   // Whether the campaign requires two-step sign-in for its desk roles; null
   // from a release too old to say (or asked anywhere but its own address).
   two_step_required: bool(h.twoStepRequired),
+  // How its first set-up may come: 'signed' (base.win's signed set-up, the
+  // only way a ready server is given out), 'secret' or 'off'; null from a
+  // release too old to say (or asked anywhere but its own address).
+  bootstrap: str(h.bootstrap),
 });
 
 // One request → a check's columns.
@@ -52,7 +57,7 @@ export const checkUrl = async (url, { fetcher = safeGet } = {}) => {
   }
 };
 
-const COLS = ['answering', 'status', 'ms', 'database', 'commit', 'build', 'tz_current', 'env_reported', 'own_origin', 'instance', 'address', 'entry', 'platform_kids', 'setup_open', 'campaign_made', 'store', 'two_step_required', 'problem'];
+const COLS = ['answering', 'status', 'ms', 'database', 'commit', 'build', 'tz_current', 'env_reported', 'own_origin', 'instance', 'address', 'entry', 'platform_kids', 'setup_open', 'campaign_made', 'store', 'two_step_required', 'bootstrap', 'problem'];
 const record = (db, campaign, env, via, r) => db.query(
   `insert into checks (campaign, env, via, ${COLS.join(', ')}) values ($1, $2, $3, ${COLS.map((_, i) => `$${i + 4}`).join(', ')})`,
   [campaign, env, via, ...COLS.map((k) => (k === 'platform_kids' ? (r[k] == null ? null : JSON.stringify(r[k])) : r[k] ?? null))],
@@ -84,8 +89,14 @@ const pool = async (tasks, limit) => {
 
 export const SWEEP_SQL = "delete from checks where at < now() - interval '7 days'";
 
+// A self-serve campaign (signup-runner.mjs) is asked at its own address
+// only once that address is connected (its selfserve row's live_at): until
+// then the address is the owner's next step, not a fault. Its server is
+// checked, and pinned, as any other.
 export const pollOnce = async (db, { only = null, fetcher } = {}) => {
-  const envs = (await db.query(`select e.*, c.kind from environments e join campaigns c on c.name = e.campaign
+  const envs = (await db.query(`select e.*, c.kind,
+      c.selfserve is true and not exists (select 1 from selfserve s where s.campaign = e.campaign and s.live_at is not null) as not_connected
+    from environments e join campaigns c on c.name = e.campaign
     where c.archived_at is null and e.server_url is not null and ($1::text is null or e.campaign = $1)
     order by e.campaign, e.env`, [only])).rows;
   const tasks = [];
@@ -95,7 +106,7 @@ export const pollOnce = async (db, { only = null, fetcher } = {}) => {
       await record(db, e.campaign, e.env, 'server', r);
       await maybePin(db, e, r);
     });
-    if ((e.kind === 'client' || e.kind === 'hq') && e.env === 'production') {
+    if ((e.kind === 'client' || e.kind === 'hq') && e.env === 'production' && !e.not_connected) {
       tasks.push(async () => {
         const r = await checkUrl(`${publicAddress(e.campaign)}/api/health`, { fetcher });
         await record(db, e.campaign, e.env, 'public', r);

@@ -1,7 +1,7 @@
 // The page every console screen sits in: the app's own look (app.css and
 // its variables), the console's few classes (ops.css, prefixed oc-), the
-// one script (ops.js), and when signed in a short bar: Campaigns, Log,
-// base.win’s key, Sign out (and Render, only while a Render key is set).
+// one script (ops.js), and when signed in a short bar: Campaigns, Sign-ups,
+// Log, base.win’s key, Sign out (and Render, only while a Render key is set).
 // At the foot of every page, the sign-in page too: the version this control
 // centre runs (version.mjs); its link is there only when signed in.
 import { html, raw } from './html.mjs';
@@ -31,6 +31,7 @@ export const page = ({ title, body, nav = false, here = '', refresh = 0 }) => ht
   <a class="oc-brand" href="/">base.win control centre</a>
   ${nav ? html`<nav class="oc-nav" aria-label="Control centre">
     <a href="/"${here === 'campaigns' ? raw(' aria-current="page"') : ''}>Campaigns</a>
+    <a href="/signups"${here === 'signups' ? raw(' aria-current="page"') : ''}>Sign-ups</a>
     <a href="/log"${here === 'log' ? raw(' aria-current="page"') : ''}>Log</a>
     <a href="/key"${here === 'key' ? raw(' aria-current="page"') : ''}>base.win’s key</a>${cfg().render ? html`
     <a href="/render"${here === 'render' ? raw(' aria-current="page"') : ''}>Render</a>` : ''}

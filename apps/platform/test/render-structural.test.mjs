@@ -1,5 +1,6 @@
 // The shape that keeps the Render key safe, pinned so a change to it is a
-// changed test: one file names Render's host and reads the key; that file
+// changed test: one file names Render's host and reads the key (and one
+// other, base.win's DNS in Cloudflare, its own host and token); that file
 // can make only the calls on a short list, none of which removes, stops or
 // resizes anything; Render is asked only from inside a signed-in request,
 // never by the poller or a page builder; every change goes through a code
@@ -16,6 +17,7 @@ import { baseEnv } from './helpers.mjs';
 
 baseEnv();
 const { CALLS, SHAPES } = await import('../render-api.mjs');
+const { DNS_CALLS } = await import('../dns-api.mjs');
 const { READABLE, WRITABLE, WRITABLE_MADE, neededFor, writableFor } = await import('../render-guard.mjs');
 const { WHATS } = await import('../render-routes.mjs');
 const { DENY } = await import('../snippets.mjs');
@@ -30,24 +32,45 @@ const files = sources().map((path) => ({ path: path.slice(ROOT.length), text: re
 const file = (path) => files.find((f) => f.path === path).text;
 const api = file('render-api.mjs');
 
-// S1
-test('one file names Render’s host, builds the key’s header and reads the key; cfg() has no key', () => {
-  for (const f of files.filter((x) => x.path !== 'render-api.mjs')) {
+// S1: two files each name one API host, build one header and read one key.
+test('one file per API names its host, builds the key’s header and reads the key; cfg() has neither key', () => {
+  const dnsApi = file('dns-api.mjs');
+  for (const f of files.filter((x) => !['render-api.mjs', 'dns-api.mjs'].includes(x.path))) {
     assert.doesNotMatch(f.text, /api\.render\.com/, `${f.path} names Render’s API host`);
+    assert.doesNotMatch(f.text, /api\.cloudflare\.com/, `${f.path} names Cloudflare’s API host`);
     assert.doesNotMatch(f.text, /Authorization/, `${f.path} builds an Authorization header`);
     assert.doesNotMatch(f.text, /renderKey\(/, `${f.path} reads the Render key`);
+    assert.doesNotMatch(f.text, /dnsKey\(/, `${f.path} reads the Cloudflare token`);
     assert.doesNotMatch(f.text, /Bearer /, `${f.path} builds a Bearer header`);
   }
-  assert.equal([...api.matchAll(/Authorization/g)].length, 1, 'the header is built in one place');
-  assert.equal([...api.matchAll(/api\.render\.com/g)].length, 1, 'the host is named once');
+  for (const [path, text, host, key, otherHost, otherKey] of [
+    ['render-api.mjs', api, /api\.render\.com/g, /renderKey\(/, /cloudflare/i, /dnsKey\(/],
+    ['dns-api.mjs', dnsApi, /api\.cloudflare\.com/g, /dnsKey\(/, /api\.render\.com/, /renderKey\(/]]) {
+    assert.equal([...text.matchAll(/Authorization/g)].length, 1, `${path}: the header is built in one place`);
+    assert.equal([...text.matchAll(/Bearer /g)].length, 1, `${path}: one Bearer`);
+    assert.equal([...text.matchAll(host)].length, 1, `${path}: the host is named once`);
+    assert.match(text, key, `${path} reads its own key`);
+    assert.doesNotMatch(text, otherHost, `${path} names the other API`);
+    assert.doesNotMatch(text, otherKey, `${path} reads the other key`);
+  }
   const config = file('config.mjs');
   const inCfg = /export const cfg = \(\) => \(\{([\s\S]*?)\n\}\);/.exec(config)[1];
-  assert.doesNotMatch(inCfg, /RENDER_API_KEY|renderKey|keyValue\(\)(?!\))/, 'cfg() returns no key');
+  assert.doesNotMatch(inCfg, /RENDER_API_KEY|renderKey|keyValue\(\)(?!\))/, 'cfg() returns no Render key');
+  assert.doesNotMatch(inCfg, /CLOUDFLARE_DNS_TOKEN|dnsKey|dnsTokenValue\(\)(?! &&)/, 'cfg() returns no Cloudflare token');
   assert.match(inCfg, /render: Boolean\(keyValue\(\)\)/, 'only whether one is set');
+  assert.match(inCfg, /dns: Boolean\(dnsTokenValue\(\) && dnsZoneValue\(\)\)/, 'only whether a token and a zone are set');
   assert.equal([...config.matchAll(/env\.RENDER_API_KEY/g)].length, 1, 'the key is read from the settings in one place');
+  assert.equal([...config.matchAll(/env\.CLOUDFLARE_DNS_TOKEN/g)].length, 1, 'the token is read from the settings in one place');
+  assert.equal([...config.matchAll(/dnsTokenValue\(\)/g)].length, 2, 'the token is read in dnsKey() and cfg()’s yes-or-no alone');
   process.env.RENDER_API_KEY = 'rnd_0123456789abcdefghijklmnop';
+  process.env.CLOUDFLARE_DNS_TOKEN = 'cf_0123456789abcdefghijklmnop';
+  process.env.CLOUDFLARE_ZONE_ID = '0123456789abcdef0123456789abcdef';
+  assert.equal(cfg().dns, true);
   assert.ok(!JSON.stringify(cfg()).includes('rnd_0123456789'));
+  assert.ok(!JSON.stringify(cfg()).includes('cf_0123456789'));
   delete process.env.RENDER_API_KEY;
+  delete process.env.CLOUDFLARE_DNS_TOKEN;
+  delete process.env.CLOUDFLARE_ZONE_ID;
 });
 
 // S2
@@ -111,9 +134,13 @@ test('the calls Render can be asked are exactly these, and nothing destructive c
 test('Render is asked only from inside a request: not by the poller, the database, the log, the checklist or a page', () => {
   const importers = files.filter((f) => /from\s+'[^']*render-api\.mjs'/.test(f.text)).map((f) => f.path).sort();
   assert.deepEqual(importers, ['server.mjs'], 'only server.mjs imports the client');
-  for (const path of ['poller.mjs', 'safe-fetch.mjs', 'db.mjs', 'log.mjs', 'checklist.mjs', ...files.map((f) => f.path).filter((p) => p.startsWith('pages/'))]) {
+  // The sign-ups (signing, the signed calls, the runner, the claim and the
+  // page's routes) never have the client either.
+  const SIGNUPS = ['sign.mjs', 'signed-post.mjs', 'signup-runner.mjs', 'signup-claim.mjs', 'signup-routes.mjs'];
+  for (const path of ['poller.mjs', 'safe-fetch.mjs', 'db.mjs', 'log.mjs', 'checklist.mjs', ...SIGNUPS, ...files.map((f) => f.path).filter((p) => p.startsWith('pages/'))]) {
     assert.doesNotMatch(file(path), /(?:from|import)\s*\(?\s*'[^']*render-api/, `${path} imports the Render client`);
   }
+  for (const path of SIGNUPS) assert.doesNotMatch(file(path), /ctx\.render|sharedRender|makeRender/, `${path} reaches the Render client`);
   const server = file('server.mjs');
   const start = server.indexOf('export const makeApp');
   const end = server.indexOf('\n};\n', start);
@@ -121,6 +148,10 @@ test('Render is asked only from inside a request: not by the poller, the databas
   const outside = server.slice(0, start).replace(/^import .*$/gm, '') + server.slice(end);
   assert.doesNotMatch(outside, /sharedRender|makeRender/, 'server.mjs uses the client only inside makeApp');
   assert.match(server.slice(start, end), /sharedRender\(\)/);
+  // The sign-up runner starts once, once the app serves, outside makeApp,
+  // handed the database alone.
+  assert.equal([...server.matchAll(/startRunner\(/g)].length, 1);
+  assert.match(outside, /^ {2}startPoller\(db\);\n {2}startRunner\(db\);$/m);
   // The health checks still go out with no credentials of any kind.
   assert.doesNotMatch(file('safe-fetch.mjs'), /render|authorization|bearer/i);
   assert.doesNotMatch(file('poller.mjs'), /render-|ctx\.render/);
@@ -180,8 +211,13 @@ test('a ready server is made only by a press with a code: its start line first, 
     assert.equal([...live(f.text).matchAll(/startPoolMake\(/g)].length, f.path === 'render-routes.mjs' ? 1 : 0, f.path);
   }
   const importers = files.filter((f) => /from\s+'[^']*pool\.mjs'/.test(f.text)).map((f) => f.path).sort();
-  assert.deepEqual(importers, ['render-routes.mjs'], 'only the routes use ready servers');
-  for (const path of ['server.mjs', 'poller.mjs', 'db.mjs', 'log.mjs', 'checklist.mjs']) assert.doesNotMatch(file(path), /pool\.mjs|startPoolMake/, path);
+  assert.deepEqual(importers, ['render-routes.mjs', 'signup-routes.mjs'], 'only the routes use pool.mjs');
+  // The Sign-ups page shows the ready servers' rows (poolRow) and takes
+  // nothing else from it; the runner and the claim never touch it.
+  assert.deepEqual([...file('signup-routes.mjs').matchAll(/^import .*pool\.mjs';$/gm)].map((m) => m[0]), ["import { poolRow } from './pool.mjs';"]);
+  for (const path of ['server.mjs', 'poller.mjs', 'db.mjs', 'log.mjs', 'checklist.mjs', 'sign.mjs', 'signed-post.mjs', 'signup-runner.mjs', 'signup-claim.mjs']) {
+    assert.doesNotMatch(file(path), /pool\.mjs|startPoolMake/, path);
+  }
   // Nothing in pool.mjs runs by itself.
   for (const never of ['setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask', 'process.on', 'process.nextTick']) assert.ok(!pool.includes(never), `pool.mjs holds ${never}`);
   assert.doesNotMatch(pool, /^(await |[A-Za-z_$][\w$.]*\s*\()/m, 'pool.mjs calls nothing when it is loaded');
@@ -225,14 +261,20 @@ test('the settings that may be read or written are exactly these: no secret, not
   assert.deepEqual(neededFor(made), READABLE.slice(0, -1), 'a campaign made with New campaign: all but a ready server’s own');
   const pool = { name: 'pool-abcdef', kind: 'pool', values: {}, pool_plan: 'small' };
   assert.deepEqual(neededFor(pool), ['NODE_ENV', 'BASE_ENV', 'BASE_BRAND', 'BASE_CANDIDATES', 'BASE_PLATFORM_PUBKEY', 'BOOTSTRAP_FROM'], 'a ready server: generic ones and base.win’s key');
-  for (const c of [running, made, { kind: 'sample', values: {} }, pool]) assert.deepEqual(writableFor(c), ['BASE_PLATFORM_PUBKEY']);
+  // A self-serve campaign: a ready server given to someone who signed up.
+  // Its name, place and address are in its own database, not in Render, so
+  // it needs what its ready server needed, and no setting is ever missing.
+  const selfserve = { name: 'riverton', kind: 'client', values: {}, selfserve: true };
+  assert.deepEqual(neededFor(selfserve), neededFor(pool), 'a self-serve campaign: what its ready server needed');
+  assert.deepEqual(neededFor({ ...selfserve, selfserve: false }), neededFor(running), 'any other client as before');
+  for (const c of [running, made, { kind: 'sample', values: {} }, pool, selfserve]) assert.deepEqual(writableFor(c), ['BASE_PLATFORM_PUBKEY']);
   // Stage 2, with the gate open: a campaign made with New campaign may have
   // its missing settings added, each to its own value. Never the others.
   assert.deepEqual(WRITABLE_MADE, ['BASE_PLATFORM_PUBKEY', 'BASE_PUBLIC_URL', 'BASE_BRAND', 'BASE_ORG_NAME', 'BASE_CITY', 'BASE_JURISDICTION',
     'BASE_PROVINCE', 'BASE_TZ', 'BASE_SLATES', 'BASE_GEO_BOUNDS', 'BASE_CANDIDATES']);
   for (const name of [...never, 'NODE_ENV', 'BASE_ENV', 'BASE_OWN_URL', 'APP_HOSTS', 'GOOGLE_MAPS_TILES']) assert.ok(!WRITABLE_MADE.includes(name), `${name} can be written`);
   assert.deepEqual(writableFor(made, { stage2: true }), WRITABLE_MADE);
-  for (const c of [running, { kind: 'sample', values: {} }, { ...made, kind: 'sample' }, pool, { ...made, name: 'pool-abcdef', kind: 'pool' }]) assert.deepEqual(writableFor(c, { stage2: true }), ['BASE_PLATFORM_PUBKEY']);
+  for (const c of [running, { kind: 'sample', values: {} }, { ...made, kind: 'sample' }, pool, { ...made, name: 'pool-abcdef', kind: 'pool' }, selfserve]) assert.deepEqual(writableFor(c, { stage2: true }), ['BASE_PLATFORM_PUBKEY']);
 });
 
 // S6
@@ -263,6 +305,70 @@ test('every create is asked for after its log line, from one place, with the gat
     assert.doesNotMatch(f.text, /\.make(Database|Service|Target)\(/, `${f.path} makes something in Render`);
   }
   assert.match(file('render-routes.mjs'), /makeGate\(/, 'the routes ask the gate');
+});
+
+// S9: base.win's DNS. Cloudflare can be asked these three things and no
+// more; the one change is a CNAME, DNS only, made in one place and called
+// from one place; and only server.mjs has the client, inside makeApp.
+test('Cloudflare can be asked exactly these, and only Add its address makes a record', () => {
+  const dnsApi = file('dns-api.mjs');
+  assert.deepEqual(DNS_CALLS, {
+    records: ['GET', '/zones/{zone}/dns_records?name={name}&per_page=20'],
+    page: ['GET', '/zones/{zone}/dns_records?per_page=100&page={page}'],
+    addCname: ['POST', '/zones/{zone}/dns_records'],
+  });
+  assert.ok(Object.isFrozen(DNS_CALLS));
+  for (const never of ['DELETE', 'PUT', 'PATCH', '/settings', '/purge_cache', '/workers', '/accounts', '/user', '/firewall', '/pagerules', '/ssl', '/dnssec', '/zones?',
+    'rejectUnauthorized', "redirect: 'follow'", "redirect: 'manual'"]) {
+    assert.ok(!dnsApi.includes(never), `dns-api.mjs holds ${never}`);
+  }
+  // The only quoted methods are the table's, and nothing names a method outside it.
+  const methods = [...dnsApi.matchAll(/'(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)'/g)].map((m) => m[1]);
+  assert.deepEqual(methods.filter((m) => m !== 'GET'), ['POST'], 'one write, the table’s');
+  assert.doesNotMatch(dnsApi, /method:\s*'/, 'no method outside the table');
+  assert.match(dnsApi, /redirect: 'error'/);
+  assert.match(dnsApi, /AbortSignal\.timeout\(CALL_MS\)/);
+  assert.match(dnsApi, /const CALL_MS = 15_000;/);
+  assert.match(dnsApi, /const MAX_BYTES = 1024 \* 1024;/);
+  // What it exports: the table, its root, its two name rules and the client's makers.
+  const exported = [...dnsApi.matchAll(/^export (?:const|function|class) (\w+)/gm)].map((m) => m[1]);
+  assert.deepEqual(exported.sort(), ['DNS_CALLS', 'ROOT', 'labelOk', 'makeDns', 'sharedDns', 'targetOk']);
+  // The record: built in one place, a CNAME, DNS only; asked for in one place, inside ensureCname.
+  assert.equal([...dnsApi.matchAll(/type: 'CNAME'/g)].length, 1, 'one body');
+  assert.match(dnsApi, /\{ type: 'CNAME', name: `\$\{label\}\.\$\{ROOT\}`, content: target, proxied: false, ttl: 1, comment: COMMENT \}/);
+  assert.doesNotMatch(dnsApi, /proxied: true/);
+  const calls = [...dnsApi.matchAll(/call\('addCname'/g)];
+  assert.equal(calls.length, 1, 'addCname is asked for in one place');
+  const ensure = dnsApi.slice(dnsApi.indexOf('const ensureCname = '), dnsApi.indexOf('\n  };\n', dnsApi.indexOf('const ensureCname = ')));
+  assert.match(ensure, /call\('addCname'/, 'that place is ensureCname');
+  assert.ok(ensure.indexOf('labelOk(label)') < ensure.indexOf("call('addCname'") && ensure.indexOf('targetOk(target)') < ensure.indexOf("call('addCname'"), 'the name and host are checked first');
+  // Only server.mjs imports it, and uses it only inside makeApp.
+  const importers = files.filter((f) => /from\s+'[^']*dns-api\.mjs'/.test(f.text)).map((f) => f.path).sort();
+  assert.deepEqual(importers, ['server.mjs']);
+  for (const f of files) assert.doesNotMatch(f.text, /(?:import)\s*\(\s*'[^']*dns-api/, `${f.path} loads dns-api.mjs later`);
+  const server = file('server.mjs');
+  const start = server.indexOf('export const makeApp');
+  const end = server.indexOf('\n};\n', start);
+  const outside = server.slice(0, start).replace(/^import .*$/gm, '') + server.slice(end);
+  assert.doesNotMatch(outside, /sharedDns|makeDns|labelOk/, 'server.mjs uses it only inside makeApp');
+  assert.match(server.slice(start, end), /ctx\.dns = \(\) => dns \?\? \(cfg\(\)\.dns \? sharedDns\(\) : null\);/);
+  // Only render-routes.mjs makes a record (ops-signup-address will add its one pinned caller).
+  const live = (text) => text.replace(/^\s*\/\/.*$/gm, '');
+  for (const f of files.filter((x) => x.path !== 'dns-api.mjs')) {
+    assert.equal([...live(f.text).matchAll(/\.ensureCname\(/g)].length, f.path === 'render-routes.mjs' ? 1 : 0, f.path);
+    if (f.path !== 'server.mjs' && f.path !== 'render-routes.mjs') assert.doesNotMatch(live(f.text), /ctx\.dns\b/, `${f.path} reaches the Cloudflare client`);
+  }
+  // In the routes: only inside a change's run(), after its render.start line; Check Render’s answers only reads.
+  const routes = file('render-routes.mjs');
+  const runFn = routes.slice(routes.indexOf('const run = async'), routes.indexOf('\nexport const renderRoutes'));
+  assert.match(runFn, /if \(what === 'domain'\) \{[\s\S]*?dns\.client\.ensureCname\(dns\.label, hostOf\(t\.url\)\)[\s\S]*?client\.domains\(/, 'the record first, then Render');
+  const check = routes.split(/\n(?=\s*app\.(?:get|post)\()/).find((p) => p.includes("app.post('/render/check'"));
+  assert.match(check, /dnsClient\.check\(\)/);
+  assert.doesNotMatch(check, /ensureCname|lookup\(|labels\(/, 'Check Render’s answers only reads the zone');
+  // The sign-ups and the poller never have it.
+  for (const path of ['poller.mjs', 'sign.mjs', 'signed-post.mjs', 'signup-runner.mjs', 'signup-claim.mjs', 'signup-routes.mjs', 'render-api.mjs', 'safe-fetch.mjs']) {
+    assert.doesNotMatch(file(path), /dns-api|ensureCname|sharedDns|makeDns/, path);
+  }
 });
 
 // S7: nothing under apps/platform (but its tests) names a client.

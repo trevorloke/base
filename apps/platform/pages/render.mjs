@@ -28,6 +28,24 @@ export const PROBLEM_WORDS = {
 export const problemWords = (problem) => PROBLEM_WORDS[problem] || 'Render didn’t answer. Nothing was changed.';
 const NO_ANSWER = 'Render didn’t answer. The rest of this page is as usual.';
 
+// base.win's DNS in Cloudflare (dns-api.mjs): what each problem means, in
+// words. host: the campaign's own address.
+export const DNS_ON = 'base.win’s DNS is in Cloudflare, so Add its address makes the DNS record too.';
+const DNS_WORDS = {
+  taken: (host) => `${host} already has a DNS record that points somewhere else. Nothing was changed.`,
+  'no-token': () => 'Cloudflare isn’t set up here. Nothing was changed.',
+  refused: () => 'Cloudflare refused base.win’s DNS token: make a new one (README, “base.win’s DNS”). Nothing was changed.',
+  unreachable: () => 'Cloudflare didn’t answer. Nothing was changed.',
+  'bad-answer': () => 'Cloudflare’s answer couldn’t be read. Nothing was changed.',
+  unknown: (host) => `Cloudflare couldn’t say what is at ${host} now, so no record was made. Nothing was changed.`,
+  'bad-name': (host) => `The control centre doesn’t make a DNS record for ${host}. Nothing was changed.`,
+  'bad-target': () => 'Render’s address for this service couldn’t be read, so no record was made. Nothing was changed.',
+  'not-base-win': () => 'This Cloudflare zone isn’t base.win’s alone: check CLOUDFLARE_ZONE_ID.',
+  'too-many': () => 'base.win’s DNS holds more than 1,000 records; the control centre reads at most 1,000.',
+};
+export const dnsWords = (problem, host = 'this address') => (DNS_WORDS[problem] || DNS_WORDS.unreachable)(host);
+const DNS_UNSURE = 'Cloudflare didn’t say whether the DNS record was made, and Render was asked nothing: look in Cloudflare before trying again.';
+
 // A campaign as its pages name it. Every ready server is called Ready
 // server, so its short name goes with it.
 const named = (c) => (c.kind === 'pool' ? `${c.display} ${c.name}` : c.display);
@@ -61,9 +79,13 @@ export const CHANGES = {
   },
   domain: {
     title: 'Add its address', button: 'Add its address', busy: 'Asking Render…',
-    words: (t) => (t.listed
-      ? [`Asks Render to check ${t.host} again. Where base.win’s domain is registered, the CNAME named ${t.host.split('.')[0]} should point at ${hostOf(t.url)}.`]
-      : [`Adds ${t.host} to ${t.label}. Then, where base.win’s domain is registered, add a CNAME named ${t.host.split('.')[0]} pointing at ${hostOf(t.url)}.`]),
+    // t.dns: base.win's DNS is in Cloudflare, and the record is made first.
+    words: (t) => (t.dns
+      ? [DNS_ON, `First a CNAME named ${t.host.split('.')[0]} pointing at ${hostOf(t.url)}, DNS only, unless it is there already. It is never changed or removed, and if the name points somewhere else, nothing is changed.`,
+        t.listed ? `Then Render is asked to check ${t.host} again.` : `Then ${t.host} is added to ${t.label}.`]
+      : t.listed
+        ? [`Asks Render to check ${t.host} again. Where base.win’s domain is registered, the CNAME named ${t.host.split('.')[0]} should point at ${hostOf(t.url)}.`]
+        : [`Adds ${t.host} to ${t.label}. Then, where base.win’s domain is registered, add a CNAME named ${t.host.split('.')[0]} pointing at ${hostOf(t.url)}.`]),
   },
   'close-db': {
     title: 'Close the database to the internet', button: 'Close the database to the internet', busy: 'Asking Render…',
@@ -145,6 +167,8 @@ export const jobWords = (job, campaign = null) => {
   const pool = campaign?.kind === 'pool';
   if (!job) return '';
   if (job.state === 'running') return 'Working on a change here. Wait a minute, then reload.';
+  // Add its address stopped at the DNS record: Render was asked nothing.
+  if (/^dns-/.test(job.problem || '')) return job.state === 'unknown' ? DNS_UNSURE : dnsWords(job.problem.slice(4), campaign ? publicHost(campaign.name) : undefined);
   if (job.state === 'unknown') return job.problem === 'no-answer' ? 'The last change has no answer on record: look in Render.' : 'No answer from Render: look there before trying again.';
   if (job.state === 'failed') {
     if (job.problem === 'still-open') return 'Render didn’t close it.';
@@ -158,6 +182,7 @@ export const jobWords = (job, campaign = null) => {
     if (job.what === 'link') return 'Connected. Nothing in Render was changed.';
     if (job.what === 'deploy' || job.what === 'key' || job.what === 'set') return 'Render did it. A new version takes 2 to 3 minutes to go live.';
     if (job.what === 'make') return pool ? 'Made in Render. Ready servers, on the Render page, says when it is ready.' : 'Made in Render. Its set-up page shows the first build.';
+    if (job.what === 'domain' && (job.detail?.dns === 'made' || job.detail?.dns === 'there')) return 'Render did it, and the DNS record is in Cloudflare. The address works once Render has checked it.';
     if (job.what === 'domain') return 'Render did it. The address works once its DNS record is in place and Render has checked it.';
     return 'Render did it.';
   }
@@ -359,7 +384,18 @@ const makeCheckWords = (l) => {
   if (l.problem) return `${problemWords(l.problem).replace(' Nothing was changed.', '')}${l.status ? ` (answer ${l.status})` : ''}`;
   return `Doesn’t match: ${l.fields.join(', ')}`;
 };
-export const checkPage = ({ lines, sample, make = { lines: [], open: false, small: false } }) => page({
+// base.win's DNS in Cloudflare: whether the zone reads, and how it is set.
+const dnsLines = (dns) => {
+  if (!dns?.on) return html`<p class="oc-help">Cloudflare: not set up. Addresses are added at the registrar by hand.</p>`;
+  const got = dns.check;
+  if (!got?.ok) return status(dnsWords(got?.problem).replace(' Nothing was changed.', ''), 'danger');
+  return html`${status(`Cloudflare: reads base.win’s DNS (${got.count} ${got.count === 1 ? 'record' : 'records'})`, 'ok')}
+    ${got.proxiedRender ? status(`${got.proxiedRender} ${got.proxiedRender === 1 ? 'record that points at Render goes' : 'records that point at Render go'} through Cloudflare’s proxy. Set ${got.proxiedRender === 1 ? 'it' : 'them'} to DNS only.`, 'danger')
+    : status('Every record that points at Render is DNS only', 'ok')}
+    ${got.wildcard ? status('base.win has a wildcard record (*.base.win). Names are checked one by one.', 'warn') : ''}`;
+};
+
+export const checkPage = ({ lines, sample, make = { lines: [], open: false, small: false }, dns = { on: false } }) => page({
   title: 'Check Render’s answers', nav: true, here: 'render',
   body: html`<h1>Check Render’s answers</h1>
   <p>Each question the Render page asks, and whether Render’s answer came back the way the control centre expects. Nothing was changed.</p>
@@ -375,6 +411,9 @@ export const checkPage = ({ lines, sample, make = { lines: [], open: false, smal
     ${make.open ? status(make.small ? 'A ready server, Small or Standard, can be made on the Render page (Make a ready server). Each press still asks for a code.'
     : 'A Standard ready server can be made on the Render page (Make a ready server). Small waits until base-platform-db reads with its plan. Each press still asks for a code.', 'ok') : ''}
     <p class="oc-help">Not seen by reading: how Render answers the two making calls themselves. The first campaign made here shows that; do it with made-up values.</p>
+  </section>
+  <section class="card"><h2>base.win’s DNS</h2>
+    ${dnsLines(dns)}
   </section>
   <p><a class="btn btn-quiet" href="/render">Back to Render</a></p>`,
 });

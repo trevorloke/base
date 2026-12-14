@@ -1,0 +1,240 @@
+// A paid sign-up's claim (signup-claim.mjs), over the in-memory stand-in
+// for Render with ready servers made by the real press: rows in the
+// control centre's own database, in one transaction, and nothing asked of
+// Render (its client throws if anything is). The ready server's Render
+// address, Render's two ids and its pinned instance move to a new client
+// campaign named for the sign-up, within the unique indexes that hold each
+// to one row; the ready server's row is archived; the new campaign is
+// self-serve, with nothing missing in Render, Add its address offered and
+// Make it in Render never. The same sign-up again changes nothing; two at
+// once take two ready servers, or the second finds none. A ready server is
+// given out only while it says its first set-up comes signed by base.win.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { rig } from './render-rig.mjs';
+import { claim, notReady, readyRows, nameFree, capacityOf, LIMITS } from '../signup-claim.mjs';
+import { neededFor } from '../render-guard.mjs';
+import { verifyLog } from '../log.mjs';
+
+const flat = (s) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+const id = () => randomBytes(16).toString('base64url');
+// Over the wire (npm run test:platform:pg) each file shares one database,
+// and the next test's fresh start removes every campaign: the sign-up
+// rows, which name campaigns, go first.
+const tidy = (t, db) => t.after(async () => {
+  if (process.env.DATABASE_URL) await db.exec("delete from selfserve; delete from signup_actions; update signup_settings set mode = 'off', per_day = 0, total = 0, breaker_at = null, resumed_at = null, lease_by = null, lease_until = null where id = 1");
+});
+const openGate = async (r) => {
+  if (!(await r.env('sample'))?.render_service) await r.connect('sample');
+  assert.equal((await r.b.post('/render/check', {})).status, 200);
+};
+// n ready servers made by the press, each answering as a ready server that
+// waits for base.win's signed set-up, pinned as the poller pins.
+const readyServers = async (r, n) => {
+  await openGate(r);
+  const names = [];
+  for (let i = 0; i < n; i += 1) {
+    r.again();
+    assert.equal((await r.b.post('/c/_pool/render/pool', { plan: 'small', code: await r.code() })).status, 303);
+    const name = (await r.db.query("select name from campaigns where kind = 'pool' and not (name = any($1::text[])) order by created_at desc limit 1", [names])).rows[0].name;
+    const origin = (await r.env(name)).server_url;
+    r.serve(origin, { ...r.readyAnswer(origin), bootstrap: 'signed' });
+    assert.equal((await r.b.post(`/c/${name}/check-now`, {})).status, 303);
+    assert.ok((await r.env(name)).instance, `${name} is pinned`);
+    names.push(name);
+  }
+  return names;
+};
+// From here on, anything asked of Render throws, and is counted.
+const noRender = (r) => {
+  const send = r.world.send;
+  const asked = [];
+  r.world.send = (method, path) => { asked.push(`${method} ${path}`); throw new Error('Render was asked during a claim'); };
+  return { asked, restore: () => { r.world.send = send; } };
+};
+const FOUR = (e) => [e.server_url, e.instance, e.render_service, e.render_db];
+
+test('a claim gives a ready server to a sign-up in rows only: its address, Render’s ids and its instance move, its row is archived, and Render is asked nothing', async (t) => {
+  const r = await rig({ campaigns: ['sample'] });
+  tidy(t, r.db);
+  const [pool] = await readyServers(r, 1);
+  const before = await r.env(pool);
+  assert.ok(FOUR(before).every(Boolean), 'a ready server has all four');
+  assert.deepEqual((await readyRows(r.db)).map((x) => x.name), [pool]);
+  const signup = id();
+  const stub = noRender(r);
+  const got = await claim(r.db, { signupId: signup, slug: 'riverton', orgName: 'Riverton Example Society', kind: 'organization', paidAt: new Date('2026-12-14T05:00:00Z'), readyNames: [pool] });
+  stub.restore();
+  assert.deepEqual(stub.asked, [], 'nothing was asked of Render');
+  assert.deepEqual(got, { ok: true, again: false, campaign: 'riverton', pool, serverUrl: before.server_url });
+  // The four moved, each still held by one row (db.sql's unique indexes).
+  assert.deepEqual(FOUR(await r.env('riverton')), FOUR(before));
+  assert.deepEqual(FOUR(await r.env(pool)), [null, null, null, null]);
+  assert.equal((await r.env('riverton')).instance_at?.toString(), before.instance_at?.toString(), 'pinned when it first answered');
+  for (const col of ['server_url', 'instance', 'render_service', 'render_db']) {
+    const n = (await r.db.query(`select count(*)::int as n from environments where ${col} = $1`, [before[col]])).rows[0].n;
+    assert.equal(n, 1, `${col} is held by one row`);
+  }
+  const camp = (await r.db.query("select * from campaigns where name = 'riverton'")).rows[0];
+  assert.deepEqual([camp.kind, camp.display, camp.values, camp.selfserve, camp.archived_at], ['client', 'Riverton Example Society', {}, true, null]);
+  assert.ok((await r.db.query('select archived_at from campaigns where name = $1', [pool])).rows[0].archived_at, 'the ready server’s row is archived');
+  const rows = (await r.db.query('select * from selfserve')).rows;
+  assert.deepEqual(rows.map((x) => [x.signup_id, x.campaign, x.pool, x.kind, x.state, x.tries, new Date(x.paid_at).toISOString()]),
+    [[signup, 'riverton', pool, 'organization', 'claimed', 0, '2026-12-14T05:00:00.000Z']]);
+  // One line, by no operator: which sign-up and which ready server, nothing about anyone.
+  const lines = (await r.db.query("select action, campaign, operator_id, payload from ops_log where action like 'signup.%' order by seq")).rows;
+  assert.deepEqual(lines, [{ action: 'signup.claim', campaign: 'riverton', operator_id: null, payload: { slug: 'riverton', pool, signup_id: signup } }]);
+  assert.equal((await verifyLog(r.db)).ok, true);
+  assert.deepEqual(await readyRows(r.db), [], 'none left to give');
+
+  // The same sign-up again: the first claim, and nothing changed or written.
+  const [other] = await readyServers(r, 1);
+  const seq = (await r.db.query('select max(seq)::int as n from ops_log')).rows[0].n;
+  const again = await claim(r.db, { signupId: signup, slug: 'another-name', orgName: 'Another', kind: 'candidate', readyNames: [other] });
+  assert.deepEqual(again, { ok: true, again: true, campaign: 'riverton', pool, serverUrl: before.server_url });
+  assert.equal((await r.db.query('select max(seq)::int as n from ops_log')).rows[0].n, seq);
+  assert.equal((await r.db.query('select count(*)::int as n from selfserve')).rows[0].n, 1);
+  assert.deepEqual((await readyRows(r.db)).map((x) => x.name), [other], 'the other ready server is untouched');
+  assert.equal((await r.db.query("select count(*)::int as n from campaigns where name = 'another-name'")).rows[0].n, 0);
+  // A name that can't be one here is refused before anything is touched.
+  for (const slug of ['hq', 'riverton', pool, 'pool-zzzzzz', 'Bad Name', 'ops', '']) {
+    assert.deepEqual(await claim(r.db, { signupId: id(), slug, orgName: 'X', readyNames: [other] }), { ok: false, why: 'taken' }, slug);
+  }
+  // A ready server that wasn't named as ready just now isn't given out.
+  assert.deepEqual(await claim(r.db, { signupId: id(), slug: 'lakeside', orgName: 'Lakeside', readyNames: [] }), { ok: false, why: 'none-ready' });
+  assert.deepEqual((await readyRows(r.db)).map((x) => x.name), [other]);
+});
+
+test('the new campaign’s pages: self-serve, its address not connected yet, nothing missing in Render, Add its address offered, never Make it in Render', async (t) => {
+  const r = await rig({ campaigns: ['sample'] });
+  tidy(t, r.db);
+  const [pool] = await readyServers(r, 1);
+  const origin = (await r.env(pool)).server_url;
+  assert.equal((await claim(r.db, { signupId: id(), slug: 'riverton', orgName: 'Riverton Example Society', kind: 'organization', readyNames: [pool] })).ok, true);
+  // Its server answers as it will once set up: signed set-up, an organization made.
+  r.serve(origin, { ...r.readyAnswer(origin), bootstrap: 'signed', campaignMade: true, address: 'https://riverton.base.win' });
+  r.again();
+  assert.equal((await r.b.post('/c/riverton/check-now', {})).status, 303);
+  const list = flat((await r.page('/')).body);
+  assert.match(list, /Riverton Example Society Self-serve Production · Answering · d9130ae/);
+  assert.match(list, /Address not connected yet/);
+  const one = flat((await r.page('/c/riverton')).body);
+  assert.match(one, /Riverton Example Society Self-serve/);
+  assert.match(one, /riverton\.base\.win Address not connected yet/);
+  assert.ok(!r.asked.some((u) => u.includes('riverton.base.win')), 'its own address isn’t asked for until it is connected');
+  // What it should have set in Render: what its ready server had, so nothing is missing.
+  const camp = (await r.db.query("select * from campaigns where name = 'riverton'")).rows[0];
+  assert.deepEqual(neededFor(camp), neededFor({ kind: 'pool' }));
+  r.mark();
+  const render = flat((await r.page('/c/riverton/render')).body);
+  assert.match(render, /Settings Nothing missing/);
+  assert.match(render, /Add its address/);
+  assert.doesNotMatch(render, /Make it in Render|Missing:/);
+  assert.doesNotMatch(flat((await r.page('/c/riverton/setup')).body), /Make it in Render/);
+  // A press of Make it in Render anyway: refused, and nothing made.
+  const make = await r.b.post('/c/riverton/render/make', {});
+  assert.ok(make.status >= 400, `refused: ${make.status}`);
+  assert.deepEqual(r.writes(), [], 'nothing written to Render');
+  assert.equal(r.world.service('base-win-riverton'), undefined, 'no second server for it');
+});
+
+test('two claims at once take two different ready servers, or the second finds none', async (t) => {
+  const r = await rig({ campaigns: ['sample'] });
+  tidy(t, r.db);
+  const pools = await readyServers(r, 2);
+  const stub = noRender(r);
+  const [a, b] = await Promise.all([
+    claim(r.db, { signupId: id(), slug: 'riverton', orgName: 'Riverton', readyNames: pools }),
+    claim(r.db, { signupId: id(), slug: 'lakeside', orgName: 'Lakeside', readyNames: pools }),
+  ]);
+  assert.ok(a.ok && b.ok, JSON.stringify([a, b]));
+  assert.notEqual(a.pool, b.pool, 'two different ready servers');
+  assert.deepEqual([a.pool, b.pool].sort(), [...pools].sort());
+  assert.notEqual(a.serverUrl, b.serverUrl);
+  // Both are spoken for: two more at once find none, and make nothing.
+  const [c, d] = await Promise.all([
+    claim(r.db, { signupId: id(), slug: 'hillcrest', orgName: 'Hillcrest', readyNames: pools }),
+    claim(r.db, { signupId: id(), slug: 'seaview', orgName: 'Seaview', readyNames: pools }),
+  ]);
+  stub.restore();
+  assert.deepEqual([c, d], [{ ok: false, why: 'none-ready' }, { ok: false, why: 'none-ready' }]);
+  assert.deepEqual(stub.asked, []);
+  assert.deepEqual((await r.db.query("select name from campaigns where selfserve is true order by name")).rows.map((x) => x.name), ['lakeside', 'riverton']);
+  assert.equal((await r.db.query('select count(*)::int as n from selfserve')).rows[0].n, 2);
+});
+
+test('a ready server is given out only while it answers as one, and says its first set-up comes signed by base.win', async (t) => {
+  const r = await rig({ campaigns: ['sample'] });
+  tidy(t, r.db);
+  const [pool] = await readyServers(r, 1);
+  const row = (await readyRows(r.db))[0];
+  const origin = row.server_url;
+  const check = async (change) => {
+    r.serve(origin, change === null ? null : { ...r.readyAnswer(origin), bootstrap: 'signed', ...change });
+    await r.b.post(`/c/${pool}/check-now`, {});
+    return (await r.db.query("select * from checks where campaign = $1 and via = 'server' order by at desc, id desc limit 1", [pool])).rows[0];
+  };
+  assert.equal(notReady(row, await check({})), null, 'ready');
+  const FAILS = [
+    [{ bootstrap: 'secret' }, 'it doesn’t say it waits for base.win’s signed set-up'],
+    [{ bootstrap: 'off' }, 'it doesn’t say it waits for base.win’s signed set-up'],
+    [{ bootstrap: undefined }, 'it doesn’t say it waits for base.win’s signed set-up'],
+    [{ campaignMade: true }, 'an organization is made there already'],
+    [{ campaignMade: undefined }, 'it doesn’t say whether an organization is made there'],
+    [{ setupOpen: true }, 'anyone can sign up there'],
+    [{ database: 'down' }, 'its database isn’t reachable'],
+    [{ instance: 'Z'.repeat(22) }, 'its server changed since it first answered'],
+    [{ ownOrigin: 'https://elsewhere.onrender.com' }, 'it says it is somewhere else'],
+    [{ env: 'staging' }, 'it says it is somewhere else'],
+    [{ entry: 'no-key' }, 'base.win sign-in isn’t ready there'],
+  ];
+  for (const [change, words] of FAILS) assert.equal(notReady(row, await check(change)), words, JSON.stringify(change));
+  assert.equal(notReady(row, await check(null)), 'it isn’t answering');
+  // The bootstrap field is recorded as said, and only as a short word.
+  assert.equal((await check({ bootstrap: 'signed' })).bootstrap, 'signed');
+  // Not archived, all four saved, no make running: or it isn't in the list at all.
+  await r.db.query("insert into render_jobs (id, campaign, env, what, state, asked_in) values ('0123456789abcdef0123456789abcdef', $1, 'production', 'make', 'running', 'test')", [pool]);
+  assert.deepEqual(await readyRows(r.db), [], 'a make running');
+  assert.deepEqual(await claim(r.db, { signupId: id(), slug: 'riverton', orgName: 'Riverton', readyNames: [pool] }), { ok: false, why: 'none-ready' }, 'and the claim looks again');
+  await r.db.query("update render_jobs set state = 'done' where id = '0123456789abcdef0123456789abcdef'");
+  assert.deepEqual((await readyRows(r.db)).map((x) => x.name), [pool]);
+  await r.db.query("update environments set render_db = null where campaign = $1", [pool]);
+  assert.deepEqual(await readyRows(r.db), [], 'Render’s database id not saved');
+});
+
+test('names and limits: a name is free only as a short name nobody here has; capacity is never more than the ready servers or the limits', async (t) => {
+  const r = await rig({ campaigns: ['sample'] });
+  tidy(t, r.db);
+  assert.equal(await nameFree(r.db, 'riverton'), true);
+  for (const name of ['sample', 'hq', 'ops', 'www', 'start', 'pool-abcdef', 'Riverton', 'riverton-', '-riverton', 'river_ton', 'x'.repeat(64), null]) {
+    assert.equal(await nameFree(r.db, name), false, String(name));
+  }
+  await r.db.query("insert into campaigns (name, display, kind, archived_at) values ('oldtown', 'Old Town', 'client', now())");
+  assert.equal(await nameFree(r.db, 'oldtown'), false, 'archived or not');
+  const s = { mode: 'open', per_day: 10, total: 25, breaker_at: null };
+  const none = { day: 0, hour: 0, kept: 0 };
+  assert.deepEqual(LIMITS, { perDay: 10, total: 25, anHour: 6 });
+  assert.equal(capacityOf(s, 3, none), 3, 'the ready servers');
+  assert.equal(capacityOf(s, 9, none), 6, 'six an hour');
+  assert.equal(capacityOf(s, 9, { day: 0, hour: 5, kept: 0 }), 1);
+  assert.equal(capacityOf({ ...s, per_day: 4 }, 9, { day: 3, hour: 0, kept: 3 }), 1, 'the day’s limit');
+  assert.equal(capacityOf({ ...s, total: 5 }, 9, { day: 0, hour: 0, kept: 4 }), 1, 'the total');
+  assert.equal(capacityOf({ ...s, total: 5 }, 9, { day: 0, hour: 0, kept: 7 }), 0, 'never below none');
+  assert.equal(capacityOf({ ...s, per_day: 50, total: 99 }, 50, { day: 9, hour: 0, kept: 0 }), 1, 'never past 10 a day, whatever the row says');
+  assert.equal(capacityOf({ ...s, per_day: 50, total: 99 }, 50, { day: 0, hour: 0, kept: 24 }), 1, 'never past 25 in all');
+  assert.equal(capacityOf({ ...s, mode: 'off' }, 3, none), 0, 'off');
+  assert.equal(capacityOf({ ...s, mode: 'preview' }, 3, none), 3, 'preview takes sign-ups too');
+  assert.equal(capacityOf({ ...s, breaker_at: new Date() }, 3, none), 0, 'paused');
+  assert.equal(capacityOf(null, 3, none), 0);
+  // As it ships: off, and every limit 0.
+  const row = (await r.db.query('select * from signup_settings')).rows;
+  assert.equal(row.length, 1);
+  assert.deepEqual([row[0].mode, row[0].per_day, row[0].total, row[0].keep, row[0].refill, row[0].auto_address, row[0].temp_link, row[0].breaker_at], ['off', 0, 0, 0, false, true, true, null]);
+  assert.equal(capacityOf(row[0], 5, none), 0);
+  // The database holds the settings to the limits too.
+  for (const bad of ["mode = 'everyone'", 'per_day = 11', 'total = 26', 'keep = 6', 'per_day = -1', 'id = 2']) {
+    await assert.rejects(r.db.query(`update signup_settings set ${bad} where id = 1`), bad);
+  }
+  await assert.rejects(r.db.query('insert into signup_settings (id) values (2)'), 'one row');
+});

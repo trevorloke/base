@@ -47,11 +47,14 @@ test('settings are read in config.mjs only, and only its own', () => {
   ALLOWED.push('RENDER_API_KEY', 'RENDER_SERVICE_ID', 'OPS_RENDER_API');
   // What Render says about this deploy: its commit and its branch (the version line, /healthz).
   ALLOWED.push('RENDER_GIT_COMMIT', 'GIT_COMMIT', 'RENDER_GIT_BRANCH');
+  // base.win's DNS in Cloudflare: the token, the zone's id, and the tests' stand-in (dns-api.mjs).
+  ALLOWED.push('CLOUDFLARE_DNS_TOKEN', 'CLOUDFLARE_ZONE_ID', 'OPS_DNS_API');
   for (const f of files.filter((x) => x.path !== 'config.mjs')) assert.doesNotMatch(f.text, /process\.env/, f.path);
   const config = files.find((x) => x.path === 'config.mjs').text;
   const read = [...new Set([...config.matchAll(/\benv\.([A-Z_]+)/g)].map((m) => m[1]))];
   assert.ok(read.length >= 8);
   for (const k of read) assert.ok(ALLOWED.includes(k), k);
+  assert.deepEqual([...read].sort(), [...ALLOWED].sort(), 'exactly these, each read');
   assert.equal([...config.replace(/^\s*\/\/.*$/gm, '').matchAll(/process\.env/g)].length, 1, 'one read of process.env, kept as env');
 });
 
