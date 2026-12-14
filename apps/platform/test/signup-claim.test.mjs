@@ -20,7 +20,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { rig } from './render-rig.mjs';
 import { readFileSync } from 'node:fs';
-import { claim, notReady, readyRows, nameFree, addressable, DNS_KEPT, capacityOf, noRoom, waitlistWhy, LIMITS, SAID_FRESH_MS, SAID_GONE_MS, DESK } from '../signup-claim.mjs';
+import { claim, notReady, readyRows, nameFree, addressable, DNS_KEPT, capacityOf, noRoom, waitlistWhy, olderDesk, LIMITS, SAID_FRESH_MS, SAID_GONE_MS, DESK } from '../signup-claim.mjs';
 import { RESERVED } from '../campaigns.mjs';
 import { labelOk } from '../dns-api.mjs';
 import { neededFor } from '../render-guard.mjs';
@@ -411,6 +411,25 @@ test('why a new sign-up would not get a place: each reason on its own; none may 
   for (const problem of ['http-401', 'http-500', 'no-address', 'not-signed', 'timeout', 'ECONNREFUSED', 'not-json', '', null]) assert.deepEqual(why({ told: bad(problem), s: gone }), ['gone'], String(problem));
   assert.deepEqual(why({ told: null, s: gone }), ['gone']);
   assert.deepEqual(why({ told: bad('http-404'), s: gone }), ['desk-off'], 'its desk is off: that is the thing to set');
+  // An HQ whose desk is older than this release: its answer said nothing
+  // of how the call reached it, and the runner keeps null for that. Such a
+  // desk has no ten-minute end, so it is never said to be gone, however
+  // old its last answer; and it holds a place for every payment page
+  // still open, so that is certain there, never "may".
+  const old = { ...desk, hops: null, proxies: null };
+  assert.deepEqual([olderDesk(old), olderDesk({ ...old, at: 0 }), olderDesk(null), olderDesk(undefined), olderDesk(desk), olderDesk({ ...desk, hops: 0 }), olderDesk({ ...desk, hops: 2 })], [true, true, false, false, false, false, false]);
+  assert.deepEqual(why({ desk: old }), []);
+  for (const at of [now - 5000, now - SAID_GONE_MS - 1000]) {
+    assert.deepEqual(why({ desk: { ...old, at }, s: gone }), ['not-taken'], 'the waitlist, as that desk does');
+    assert.deepEqual(why({ desk: { ...old, at }, s: gone, told: bad('timeout') }), ['not-answering']);
+    assert.deepEqual(why({ desk: { ...old, at }, s: gone, told: bad('http-404') }), ['desk-off']);
+  }
+  assert.deepEqual(why({ desk: { ...old, hops: 1 }, s: gone }), ['gone'], 'this release’s desk');
+  assert.deepEqual(why({ desk: null, s: gone }), ['gone'], 'no answer yet says nothing of which desk it is');
+  assert.deepEqual(why({ desk: { ...old, counts: { checkout: 2 } } }), ['held']);
+  assert.deepEqual(why({ desk: { ...old, counts: { checkout: 1, paid: 1 } } }), ['held']);
+  assert.deepEqual(why({ desk: { ...old, counts: { checkout: 1 } } }), [], 'one of two places is free');
+  assert.deepEqual(why({ desk: { ...old, counts: { paid: 1 } } }), []);
   // HQ still goes by Off, the last thing it took (the mode was changed a moment ago): no form yet.
   const off = { mode: 'off', capacity: 0, at: now - 5000 };
   assert.deepEqual(why({ took: off }), ['not-told']);

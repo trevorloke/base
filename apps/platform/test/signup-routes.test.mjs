@@ -317,8 +317,20 @@ test('a sign-up on the page: its times, its address step, Try again and New link
     on: 'HQ emails each new link to the person who signed up (Email: on, above). Their progress page shows it too, in the browser they paid in, unless that page handed over a link before while HQ could email: it then says the link was handed over, and the email is the only way to the new one.',
     off: 'HQ can’t send email (Email: off, above), so a new link is not emailed: it shows only on the progress page of the person who signed up, in the browser they paid in. If that page handed over a link before while HQ could email, it shows no new one, and the new link reaches nobody.',
     unknown: 'HQ hasn’t answered since this control centre started, so it isn’t known here whether HQ emails a new link.',
+    older: 'HQ as it runs now is an older release, which emails only a sign-up’s first link. A new link is not emailed: it shows only on the progress page of the person who signed up, in the browser they paid in. If that page handed over a link before while HQ could email, it shows no new one, and the new link reaches nobody.',
   });
   assert.deepEqual([newLinkWords(null), newLinkWords({ email: true }), newLinkWords({ email: false }), newLinkWords({})], [NEW_LINK_WORDS.unknown, NEW_LINK_WORDS.on, NEW_LINK_WORDS.off, NEW_LINK_WORDS.off]);
+  // An HQ from before this release (the runner keeps null for what it didn't say) emails no new link, whatever it says of its email.
+  assert.deepEqual([newLinkWords({ email: true, hops: null }), newLinkWords({ email: false, hops: null }), newLinkWords({ email: true, hops: 0 })], [NEW_LINK_WORDS.older, NEW_LINK_WORDS.older, NEW_LINK_WORDS.on]);
+  hq.old = true;
+  hq.email = true;
+  await round();
+  words = flat((await page()).body);
+  assert.match(words, /Email: on/);
+  assert.ok(words.includes(`New link: ${NEW_LINK_WORDS.older}`) && !words.includes(NEW_LINK_WORDS.on), 'an older HQ: no email is promised');
+  hq.old = false;
+  hq.email = false;
+  await round();
   assert.deepEqual((await lines(since)).map((l) => [l.action, l.operator_id, l.payload]), Array(2).fill(['signup.link', operatorId, { slug: 'riverton', signup_id: row.id, ok: true }]), 'each press on the log');
   // Its first manager has chosen a password: no new link.
   s0.answers.push([409, { error: 'the first manager has already set a password' }]);
@@ -698,7 +710,7 @@ test('one line at the top when a new sign-up would be put on the waitlist: each 
     // Every place is held by a sign-up that has paid at HQ: HQ was told 1, and one has paid.
     for (const k of ['paid', 'review', 'claiming']) {
       hq.counts = { [k]: 1 };
-      assert.deepEqual((await look()).slice(0, 2), ['every place open now is taken by a sign-up that has paid at HQ and has no server yet (paid or held for review): to take more at once, make another ready server on the Render page or raise the limits under Now', 1], k);
+      assert.deepEqual((await look()).slice(0, 2), ['every place open now is taken by a sign-up that has paid at HQ and has no link yet (paid, held for review, or being set up): to take more at once, make another ready server on the Render page or raise the limits under Now', 1], k);
     }
     // One is on its payment page instead. It holds the place for its first
     // 10 minutes only, and HQ's count doesn't say how long it has been
@@ -1073,6 +1085,23 @@ test('the step by hand: with Cloudflare set up the press makes the DNS record to
   const quiet = flat(String(signupsPage({ ...view, waitlist: ['day-zero', 'gone'] })));
   assert.ok(quiet.includes(`Nobody can sign up now: ${GONE_LINE}. The form at base.win/start says “Sign-ups open soon”. ${GONE_WORDS} Once somebody can, new sign-ups would go on the waitlist: the limit for a day is 0: set it under Now. Nobody on the waitlist is charged.`));
   assert.doesNotMatch(String(signupsPage({ ...view, waitlist: ['not-taken'] })), /A payment that still lands/, 'only once its desk has gone that long');
+  // An HQ whose desk is older than this release (its last answer said
+  // nothing of how the call reached it): that desk has no ten-minute end,
+  // no end to its waitlist, and holds a place for every payment page
+  // still open, so the page says none of what this release's desk does.
+  const olderView = { ...view, said: { ...view.said, desk: { at: Date.now(), stripe: 'live', turnstile: true, email: true, seal: null, origins: null, hops: null, proxies: null, counts: {} } } };
+  const older = (waitlist) => flat(String(signupsPage({ ...olderView, waitlist })));
+  const newer = (waitlist) => flat(String(signupsPage({ ...olderView, said: { ...olderView.said, desk: { ...olderView.said.desk, hops: 1, proxies: 1 } }, waitlist })));
+  const OLD_NOT_TAKEN = 'New sign-ups are going on the waitlist: HQ hasn’t taken what this control centre told it in the last 2 minutes (HQ’s sign-up desk, below, says why). Nobody on the waitlist is charged. ';
+  assert.ok(older(['not-taken']).includes(OLD_NOT_TAKEN));
+  assert.ok(older(['not-answering']).includes('New sign-ups are going on the waitlist: HQ hasn’t answered this control centre in the last 2 minutes (HQ’s sign-up desk, below, says why); if it isn’t answering anyone, the form says “Sign-ups open soon” instead. Nobody on the waitlist is charged. '));
+  assert.ok(older(['failing']).includes('HQ didn’t take the last thing this control centre told it (HQ’s sign-up desk, below, says why). If the next tries fail too, new sign-ups go on the waitlist 2 minutes after the last thing it took; if HQ isn’t answering anyone, the form says “Sign-ups open soon”.'));
+  assert.ok(older(['held']).includes('New sign-ups are going on the waitlist: every place open now is taken by a sign-up that is under way at HQ and has no link yet (on its payment page, paid, held for review, or being set up): to take more at once, make another ready server on the Render page or raise the limits under Now. Nobody on the waitlist is charged. '));
+  for (const waitlist of [['not-taken'], ['not-answering'], ['failing'], ['held'], ['day-zero'], ['day-zero', 'not-told']]) assert.doesNotMatch(older(waitlist), /10 minutes|2,000|500 new|holds a place|A payment that still lands/, waitlist.join());
+  // This release's desk, by the same view: every one of them is said.
+  assert.ok(newer(['not-taken']).includes(`New sign-ups are going on the waitlist: ${NOT_TAKEN_LINE}. Nobody on the waitlist is charged. The waitlist holds 2,000 and takes 500 new in a day; past either, HQ keeps nothing from someone new.`));
+  assert.ok(newer(['failing']).includes(FAILING_LINE));
+  assert.ok(newer(['held']).includes('taken by a sign-up that has paid at HQ and has no link yet (paid, held for review, or being set up)'));
   // No card offers New link (no sign-up here): nothing is said of how one arrives.
   assert.doesNotMatch(String(signupsPage({ ...view, waitlist: [] })), /New link/);
   // Render has confirmed it already (it was added by itself, then that was turned off, or Cloudflare was taken away): its

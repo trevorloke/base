@@ -2,8 +2,9 @@
 // to the contract as the desk has it now, so a test against it says
 // something of the desk: what it says of how visitors' addresses are read,
 // a sign-up's details asked for again (want, wanted), a refusal that also
-// ends a sign-up stopped as a problem, and a link reported twice that is
-// taken once. An older desk (old: true) does none of it. Where the
+// ends a sign-up stopped as a problem, a link reported twice that is
+// taken once, and a report taken only from a state the desk takes it
+// from. An older desk (old: true) does none of the first four. Where the
 // stand-in holds one of the desk's own lists, the desk's file is read as
 // text and the two must agree.
 import { test, after } from 'node:test';
@@ -11,7 +12,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { baseEnv } from './helpers.mjs';
-import { fakeHq, paid, closeAll, WANT_MAX, WAITS, REFUSE_ENDS } from './fake-signup.mjs';
+import { fakeHq, paid, closeAll, WANT_MAX, WAITS, REFUSE_ENDS, REPORT_FROM } from './fake-signup.mjs';
 
 baseEnv();
 process.env.OPS_ALLOW_LOCAL = '1';
@@ -26,7 +27,7 @@ const link = (token = randomBytes(32).toString('hex')) => ({ token, expires_at: 
 const claimed = (id, l) => ({ id, state: 'claimed', link: l, temp_origin: 'https://pool-aaaaaa.example.org' });
 const wantedOf = async (hq, ids) => (await call(hq, 'paid', { limit: 0, want: ids })).json.wanted;
 
-test('the stand-in’s lists are the desk’s own: how many ids a want may name, the states it sends details for, and the states a refuse ends', () => {
+test('the stand-in’s lists are the desk’s own: how many ids a want may name, the states it sends details for, the states a refuse ends, and the states each report is taken from', () => {
   const ops = readFileSync(new URL('../../../server/ext/start/ops.js', import.meta.url), 'utf8');
   const list = (text) => [...text.matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
   assert.equal(WANT_MAX, Number(/^export const WANT_MAX = (\d+);$/m.exec(ops)[1]));
@@ -34,6 +35,38 @@ test('the stand-in’s lists are the desk’s own: how many ids a want may name,
   const refuse = /set state = 'refused', link_sealed = null, updated_at = \$2 where id = any\(\$1\) and state in \(([^)]+)\)/.exec(ops);
   assert.ok(refuse, 'the desk’s refusal is no longer written as it was: look at it, then at the stand-in');
   assert.deepEqual(REFUSE_ENDS, list(refuse[1]));
+  // Where each report may come from: the desk's FROM, line for line.
+  const from = /^const FROM = \{\n((?: {2}[a-z]+: \[[^\]]+\],\n)+)\};$/m.exec(ops);
+  assert.ok(from, 'the desk’s FROM is no longer written as it was: look at it, then at the stand-in');
+  assert.deepEqual(REPORT_FROM, Object.fromEntries([...from[1].matchAll(/^ {2}([a-z]+): \[([^\]]+)\],$/gm)].map((m) => [m[1], list(m[2])])));
+  assert.deepEqual(Object.keys(REPORT_FROM), ['claimed', 'live', 'problem']);
+});
+
+test('/report: a sign-up it knows takes a report only from a state the desk takes it from; from any other it is 409 in the desk’s words, and nothing moves', async () => {
+  const hq = await fakeHq();
+  const STATES = ['waitlist', 'checkout', 'paid', 'review', 'claiming', 'claimed', 'live', 'problem', 'refused', 'cancelled', 'expired'];
+  const bodyOf = (id, said) => (said === 'claimed' ? claimed(id, link()) : said === 'live' ? { id, state: 'live' } : { id, state: 'problem', problem: 'its set-up stopped' });
+  for (const said of ['claimed', 'live', 'problem']) {
+    for (const state of STATES) {
+      const id = anId();
+      hq.known.set(id, { state, details: paid({ id }) });
+      const links = hq.links.length;
+      const r = await call(hq, 'report', bodyOf(id, said));
+      if (REPORT_FROM[said].includes(state)) {
+        assert.equal(r.status, 200, `${state} → ${said}`);
+        assert.equal(hq.known.get(id).state, said === 'claimed' && state === 'live' ? 'live' : said);
+        continue;
+      }
+      assert.deepEqual([r.status, r.json.error], [409, `this sign-up is ${state}, so it can't be reported ${said}`], `${state} → ${said}`);
+      assert.equal(hq.known.get(id).state, state, 'left as it was');
+      assert.equal(hq.links.length, links, 'and handed no link');
+      assert.equal(hq.calls.at(-1), `report ${said} (not taken)`);
+    }
+  }
+  // The ones the runner meets: no problem once it is live, and nothing for one only paid for or held.
+  assert.ok(!REPORT_FROM.problem.includes('live') && !REPORT_FROM.live.includes('paid') && !REPORT_FROM.claimed.includes('review'));
+  // An id it was never given is taken unchecked (the desk itself answers 404).
+  assert.equal((await call(hq, 'report', { id: anId(), state: 'live' })).status, 200);
 });
 
 test('/state: how the call reached it and how many proxies it trusts, whether it can email, and nothing of either from an older desk', async () => {
@@ -146,6 +179,7 @@ test('/report claimed: a link it doesn’t hold is a new link, the first or one 
   assert.equal(hq.links.length, 3);
   // Another sign-up's first link is its own first.
   const other = anId();
+  hq.known.set(other, { state: 'claiming', details: paid({ id: other }) });
   assert.equal((await call(hq, 'report', claimed(other, first))).status, 200);
   assert.deepEqual(hq.links.at(-1), { id: other, token: first.token, again: false });
   // As the desk's own check: a link only with 'claimed', and 'claimed' only with one.

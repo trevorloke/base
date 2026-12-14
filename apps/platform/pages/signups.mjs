@@ -17,11 +17,13 @@
 // of HQ's desk's own numbers (how long it goes without word from here,
 // how long an unpaid payment page holds a place, what the waitlist
 // holds): signup-claim.mjs has them, checked against the desk by a test.
+// An HQ whose desk is older than those numbers (signup-claim.mjs
+// olderDesk) is told of without them.
 import { html, raw, num, ago, dayClock } from './html.mjs';
 import { page, field, status } from './layout.mjs';
 import { addressProblem, ADDRESS_WORDS } from '../words.mjs';
 import { publicHost } from '../campaigns.mjs';
-import { SAID_FRESH_MS, SAID_GONE_MS, DESK } from '../signup-claim.mjs';
+import { SAID_FRESH_MS, SAID_GONE_MS, DESK, olderDesk } from '../signup-claim.mjs';
 
 // The desk's numbers, as the words say them.
 const FRESH_MIN = num(SAID_FRESH_MS / 60_000);
@@ -71,7 +73,10 @@ const SHUT_WORDS = {
 export const GONE_WORDS = `After ${GONE_MIN} minutes without word from this control centre, HQ’s desk keeps nothing sent from the form. While HQ’s server is up, it also closes the payment pages still open, a few a minute, as people visit the sign-up pages. A payment that still lands is kept as a paid sign-up.`;
 // Open here, and HQ still on Preview: today's link still works, and nobody else gets the form.
 const STILL_PREVIEW_WORDS = 'Only someone with today’s preview link can sign up yet: HQ still goes by Preview, the last thing it took from here (it is told every 15 seconds: look again in a moment). For anyone else the form at base.win/start says “Sign-ups open soon”.';
-// Then, why HQ's desk would put one on the waitlist.
+// Then, why HQ's desk would put one on the waitlist. older: HQ's last
+// answer came from a desk older than this release's (signup-claim.mjs
+// olderDesk), which has no ten-minute end and holds a place for every
+// payment page still open.
 const WAITLIST_WORDS = {
   paused: () => 'sales are paused after two set-ups failed: look at the rows below, then press Resume sales under Now',
   'day-zero': () => 'the limit for a day is 0: set it under Now',
@@ -81,20 +86,21 @@ const WAITLIST_WORDS = {
   hour: () => '6 sign-ups were given a server in the last hour, the most in an hour: the next is taken within the hour',
   'no-ready': () => 'no ready server answered as ready on the last look (Ready servers, below, says how each is): make one on the Render page',
   'not-told-room': () => 'there is room again, but HQ still goes by none, the last thing it took from here (it is told every 15 seconds: look again in a moment)',
-  held: () => 'every place open now is taken by a sign-up that has paid at HQ and has no server yet (paid or held for review): to take more at once, make another ready server on the Render page or raise the limits under Now',
+  held: (s, n, older) => `every place open now is taken by a sign-up that ${older ? 'is under way at HQ and has no link yet (on its payment page, paid, held for review, or being set up)' : 'has paid at HQ and has no link yet (paid, held for review, or being set up)'}: to take more at once, make another ready server on the Render page or raise the limits under Now`,
   'stripe-missing': () => 'HQ has no Stripe key it can use: set START_STRIPE_KEY on base-win-hq',
   'stripe-test': () => 'HQ’s Stripe key is a test key, and Open needs the live one: set START_STRIPE_KEY on base-win-hq to the live key, or choose Preview under Now',
   seal: () => 'HQ can’t seal the first sign-in link: set BASE_TWO_STEP_KEY on base-win-hq',
-  'not-taken': () => `HQ hasn’t taken what this control centre told it in the last ${FRESH_MIN} minutes (HQ’s sign-up desk, below, says why); ${GONE_MIN} minutes after the last thing it took, nobody can sign up at all`,
-  'not-answering': () => `HQ hasn’t answered this control centre in the last ${FRESH_MIN} minutes (HQ’s sign-up desk, below, says why); if it isn’t answering anyone, the form says “Sign-ups open soon” instead, and ${GONE_MIN} minutes after the last thing HQ took it says so to everyone`,
+  'not-taken': (s, n, older) => `HQ hasn’t taken what this control centre told it in the last ${FRESH_MIN} minutes (HQ’s sign-up desk, below, says why)${older ? '' : `; ${GONE_MIN} minutes after the last thing it took, nobody can sign up at all`}`,
+  'not-answering': (s, n, older) => `HQ hasn’t answered this control centre in the last ${FRESH_MIN} minutes (HQ’s sign-up desk, below, says why); if it isn’t answering anyone, the form says “Sign-ups open soon” instead${older ? '' : `, and ${GONE_MIN} minutes after the last thing HQ took it says so to everyone`}`,
 };
-// The waitlist itself has an end, so "going on the waitlist" is said with it.
+// The waitlist itself has an end, so "going on the waitlist" is said with
+// it (an older desk's has none, and nothing is said of it).
 const LIST_WORDS = `The waitlist holds ${num(DESK.waitlistMax)} and takes ${num(DESK.listDayMax)} new in a day; past either, HQ keeps nothing from someone new.`;
 // Every place is taken only if each unpaid payment page open at HQ still
 // holds one: HQ's count of them doesn't say how old each is.
 const HELD_PAYING_WORDS = `every place open now is taken if each payment page open at HQ still holds one. An unpaid payment page holds a place for its first ${HOLD_MIN} minutes; a payment made on it later is still taken. To take more at once, make another ready server on the Render page or raise the limits under Now`;
 // Nothing is wrong for a new sign-up yet, but will be if it goes on.
-const FAILING_WORDS = `HQ didn’t take the last thing this control centre told it (HQ’s sign-up desk, below, says why). If the next tries fail too, new sign-ups go on the waitlist ${FRESH_MIN} minutes after the last thing it took, and ${GONE_MIN} minutes after it nobody can sign up at all; if HQ isn’t answering anyone, the form says “Sign-ups open soon”.`;
+const failingWords = (older) => `HQ didn’t take the last thing this control centre told it (HQ’s sign-up desk, below, says why). If the next tries fail too, new sign-ups go on the waitlist ${FRESH_MIN} minutes after the last thing it took${older ? '' : `, and ${GONE_MIN} minutes after it nobody can sign up at all`}; if HQ isn’t answering anyone, the form says “Sign-ups open soon”.`;
 // HQ counts each visitor's tries at the form, and each visitor's unpaid
 // payment pages, by the visitor's address, which it reads from the list of
 // addresses its proxies add to a request:
@@ -118,18 +124,19 @@ export const proxyWarning = (desk) => (Number.isInteger(desk?.hops) && Number.is
 // payment page already can pay until HQ closes that page: it closes the
 // open ones when it is told Off, paused or no place, and by itself after
 // ten minutes without word. A payment that lands first is kept as paid.
-const waitlistLines = (why, s, n) => {
+const waitlistLines = (why, s, n, older = false) => {
   const has = (k) => (why || []).includes(k);
-  const said = (words) => (why || []).map((k) => (Object.hasOwn(words, k) ? words[k](s, n) : null)).filter(Boolean).join('; ');
+  const said = (words) => (why || []).map((k) => (Object.hasOwn(words, k) ? words[k](s, n, older) : null)).filter(Boolean).join('; ');
   const shut = said(SHUT_WORDS);
   const wait = said(WAITLIST_WORDS);
+  const list = older ? '' : ` ${LIST_WORDS}`;
   return [
     shut ? `Nobody can sign up now: ${shut}. The form at base.win/start says “Sign-ups open soon”.` : '',
     has('gone') ? GONE_WORDS : '',
     has('still-preview') ? STILL_PREVIEW_WORDS : '',
-    wait ? `${shut ? 'Once somebody can, new sign-ups would go' : 'New sign-ups are going'} on the waitlist: ${wait}. Nobody on the waitlist is charged. ${LIST_WORDS}` : '',
-    !wait && has('held-paying') ? `${shut ? 'Once somebody can, new sign-ups may go' : 'New sign-ups may be going'} on the waitlist: ${HELD_PAYING_WORDS}. Nobody on the waitlist is charged. ${LIST_WORDS}` : '',
-    has('failing') ? FAILING_WORDS : '',
+    wait ? `${shut ? 'Once somebody can, new sign-ups would go' : 'New sign-ups are going'} on the waitlist: ${wait}. Nobody on the waitlist is charged.${list}` : '',
+    !wait && has('held-paying') ? `${shut ? 'Once somebody can, new sign-ups may go' : 'New sign-ups may be going'} on the waitlist: ${HELD_PAYING_WORDS}. Nobody on the waitlist is charged.${list}` : '',
+    has('failing') ? failingWords(older) : '',
   ].filter(Boolean);
 };
 export const CODE_WORDS = {
@@ -339,8 +346,11 @@ export const NEW_LINK_WORDS = {
   on: 'HQ emails each new link to the person who signed up (Email: on, above). Their progress page shows it too, in the browser they paid in, unless that page handed over a link before while HQ could email: it then says the link was handed over, and the email is the only way to the new one.',
   off: 'HQ can’t send email (Email: off, above), so a new link is not emailed: it shows only on the progress page of the person who signed up, in the browser they paid in. If that page handed over a link before while HQ could email, it shows no new one, and the new link reaches nobody.',
   unknown: 'HQ hasn’t answered since this control centre started, so it isn’t known here whether HQ emails a new link.',
+  // An HQ from before this release emails a sign-up's first link only,
+  // whatever it says of its email.
+  older: 'HQ as it runs now is an older release, which emails only a sign-up’s first link. A new link is not emailed: it shows only on the progress page of the person who signed up, in the browser they paid in. If that page handed over a link before while HQ could email, it shows no new one, and the new link reaches nobody.',
 };
-export const newLinkWords = (desk) => NEW_LINK_WORDS[!desk ? 'unknown' : desk.email ? 'on' : 'off'];
+export const newLinkWords = (desk) => NEW_LINK_WORDS[!desk ? 'unknown' : olderDesk(desk) ? 'older' : desk.email ? 'on' : 'off'];
 // Whether its card offers New link.
 const linkOffered = (r) => (['reported', 'live'].includes(r.state) || needsAddress(r)) && Boolean(r.details);
 const signupCard = (r, address) => {
@@ -398,7 +408,7 @@ const signupsSection = (rows, address, desk) => {
 // addresses are being added by themselves now }), waitlist (why a new
 // sign-up would not get a place now: waitlistWhy's keys, or none) }
 export const signupsPage = ({ s, n, said, preview = null, ready = [], signups = [], message = '', address = { why: 'no-dns', on: false }, waitlist = [] }) => {
-  const waiting = waitlistLines(waitlist, s, n);
+  const waiting = waitlistLines(waitlist, s, n, olderDesk(said.desk));
   return page({
     title: 'Sign-ups', nav: true, here: 'signups',
     body: html`<h1>Sign-ups</h1>

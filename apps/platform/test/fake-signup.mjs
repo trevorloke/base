@@ -61,8 +61,7 @@ export const listen = async (handler) => {
 //           refuse is ended ('refused', and any link it held for it is
 //           dropped) while it is held for review or stopped as a problem;
 //           one named in approve goes from 'review' to 'paid'. Any other
-//           is left as it is. A refused one is then reported to in vain:
-//           409, in the desk's words.
+//           is left as it is.
 //   /paid   an optional want (at most 6 ids) is answered with wanted: one
 //           { signup_id, state } for each id it knows, with details only
 //           while it still waits on a set-up ('claiming', 'problem').
@@ -75,7 +74,15 @@ export const listen = async (handler) => {
 //           new link: kept in links ({ id, token, again: whether the
 //           sign-up had one before }), which is each link HQ would email
 //           where it can. The same link again changes nothing: links
-//           stays as it was.
+//           stays as it was. A report on a sign-up it knows is taken only
+//           from a state the desk takes it from (REPORT_FROM): from any
+//           other (refused, say, or 'problem' once live) it is 409, in the
+//           desk's words, and nothing moves. A report on an id that is
+//           not in known is taken unchecked, where the desk answers 404:
+//           tests report on sign-ups they never handed out through it.
+// Beyond that it does not check a body as the desk does (its limits on
+// capacity, on how many names or ids a list may hold, on how far ahead a
+// link may run out): a test of those is the server's own.
 // old: true makes it an older HQ: no hops or proxies, no wanted, a body
 // with anything but limit in it answered 400, as its strict check does,
 // and a refuse that ends only a sign-up held for review.
@@ -83,10 +90,16 @@ export const listen = async (handler) => {
 const ID_RE = /^[A-Za-z0-9_-]{22}$/;
 // As server/ext/start/ops.js has them (fake-signup.test.mjs reads that
 // file and fails when one differs): the most ids a want may name, the
-// states it sends details for, and the states a refuse ends.
+// states it sends details for, the states a refuse ends, and the states
+// each report is taken from.
 export const WANT_MAX = 6;
 export const WAITS = ['claiming', 'problem'];
 export const REFUSE_ENDS = ['review', 'problem'];
+export const REPORT_FROM = {
+  claimed: ['paid', 'claiming', 'claimed', 'live', 'problem'],
+  live: ['claiming', 'claimed', 'live', 'problem'],
+  problem: ['paid', 'claiming', 'claimed', 'problem'],
+};
 export const fakeHq = async ({ keys: taken = keys } = {}) => {
   const hq = {
     stripe: 'test', seal: true, origins: true, counts: {}, rows: [], review: [], reportStatus: [], stateStatus: [], states: [], paid: [], reports: [], bad: [],
@@ -140,9 +153,9 @@ export const fakeHq = async ({ keys: taken = keys } = {}) => {
       if (body.state === 'claimed' && (!body.link || !(body.temp_origin || body.live_origin))) return [400, { error: 'link: needed when claimed' }];
       if (body.state !== 'claimed' && body.link) return [400, { error: 'link: only when claimed' }];
       const k = hq.known.get(body.id);
-      if (k?.state === 'refused') {
+      if (k && Object.hasOwn(REPORT_FROM, body.state) && !REPORT_FROM[body.state].includes(k.state)) {
         hq.calls.push(`report ${body.state} (not taken)`);
-        return [409, { error: `this sign-up is refused, so it can't be reported ${body.state}` }];
+        return [409, { error: `this sign-up is ${k.state}, so it can't be reported ${body.state}` }];
       }
       const status = hq.reportStatus.shift() ?? 200;
       hq.calls.push(`report ${body.state}${status === 200 ? '' : ' (not taken)'}`);

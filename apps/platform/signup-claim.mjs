@@ -102,6 +102,14 @@ export const SAID_GONE_MS = 600_000;
 // two times above, are the desk's (server/ext/start/store.js): a test
 // reads that file and fails when a number here differs from it.
 export const DESK = Object.freeze({ holdMs: 600_000, openPages: 2, waitlistMax: 2000, listDayMax: 500 });
+// Whether HQ's last answer came from a desk older than those numbers. The
+// desk that has them always says how this side's call reached it (hops),
+// and the runner keeps null where an answer said nothing of it. An older
+// desk offers the waitlist two minutes after the last thing it took and
+// never stops, counts every unpaid payment page as a place however old it
+// is, has no limit on its waitlist, and emails a sign-up's first link
+// only. No answer yet (null) is not an older desk: nothing is known of it.
+export const olderDesk = (desk) => Boolean(desk) && desk.hops === null;
 // The sign-ups at HQ that each hold one of the places told to it, however
 // long they have waited: paid, until a server is being given.
 const HOLDING = ['paid', 'review', 'claiming'];
@@ -134,13 +142,17 @@ const SAME_PUSH_MS = 10_000;
 //   no-code     Preview, and no code can be made today, so no link opens it
 //   gone        HQ hasn't taken what this side said in the last 10 minutes
 //               (SAID_GONE_MS): its desk takes no sign-up at all, and
-//               closes the payment pages still open
+//               closes the payment pages still open. Never said of an
+//               older desk (olderDesk), which stays on the waitlist
 // It shows no form to anyone without today's link, though this side is Open:
 //   still-preview  HQ still goes by Preview, the last thing it took
 // The form puts a new sign-up on the waitlist:
 //   noRoom's    none may be taken
 //   not-told-room  there is room again, and HQ still goes by none
 //   held        every place is held by a sign-up that has paid at HQ
+//               and has no link yet: paid, held for review, or handed
+//               out for its set-up (at an older desk, one still on its
+//               payment page too)
 //   stripe-missing, stripe-test   no Stripe key, or a test key while Open
 //   seal        HQ can't seal the first sign-in link
 //   not-taken   HQ hasn't taken what this side said in the last 2 minutes
@@ -150,6 +162,8 @@ const SAME_PUSH_MS = 10_000;
 // The form may be putting a new sign-up on the waitlist, said apart:
 //   held-paying  every place is held only if each payment page open at HQ
 //               still holds one, which it does for its first 10 minutes
+//               (never said of an older desk: there it holds one for as
+//               long as it is open, so that is 'held')
 // Nothing wrong yet, said apart:
 //   failing     the last try wasn't taken; what HQ took before still holds
 // What an answer of HQ's says counts for two minutes, and what it didn't
@@ -168,16 +182,18 @@ export const waitlistWhy = ({ s, n, readyCount, desk = null, told = null, took =
     : !Number.isFinite(tookAt) ? 'never'
       : last?.mode === 'off' ? 'not-told'
         : now - tookAt <= SAID_FRESH_MS ? null
-          : now - tookAt > SAID_GONE_MS ? 'gone'
+          : now - tookAt > SAID_GONE_MS && !olderDesk(desk) ? 'gone'
             : failed && !/^http-\d{3}$/.test(failed) && !NOT_SENT.includes(failed) ? 'not-answering' : 'not-taken';
   if (!hq && !why.length && last && last.capacity < 1) why.push('not-told-room');
   const said = desk && now - desk.at < SAID_FRESH_MS ? desk : null;
   if (said) {
     const count = (k) => (Number.isInteger(said.counts?.[k]) && said.counts[k] > 0 ? said.counts[k] : 0);
-    const held = HOLDING.reduce((sum, k) => sum + count(k), 0);
+    // An older desk counts each one on its payment page with the rest.
+    const older = olderDesk(said);
+    const held = HOLDING.reduce((sum, k) => sum + count(k), 0) + (older ? count(PAYING) : 0);
     const room = Math.min(capacityOf(s, readyCount, n), !hq && last ? last.capacity : Infinity);
     if (!why.length && !(room > held)) why.push('held');
-    else if (!why.length && !(room > held + count(PAYING))) why.push('held-paying');
+    else if (!why.length && !older && !(room > held + count(PAYING))) why.push('held-paying');
     if (said.stripe === 'missing') why.push('stripe-missing');
     else if (s.mode === 'open' && said.stripe !== 'live') why.push('stripe-test');
     if (said.seal === false) why.push('seal');
