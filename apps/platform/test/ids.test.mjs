@@ -11,12 +11,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { baseEnv } from './helpers.mjs';
-import { fakeWorld, renderEnv, IDS, OWNER } from './fake-render.mjs';
 
 baseEnv();
-renderEnv();
 const { cfg, RENDER_ID_RE } = await import('../config.mjs');
-const { makeRender } = await import('../render-api.mjs');
+// The stand-in and the client are loaded only by the tests that use them,
+// so the pattern's own tests run whatever those two files call things.
+let stand = null;
+const standIn = async () => {
+  stand ||= { ...(await import('./fake-render.mjs')), ...(await import('../render-api.mjs')) };
+  stand.renderEnv();
+  return stand;
+};
 
 // Made up, in Render's shapes: a service, a workspace, a database with its
 // suffix, and the shortest and longest of each part.
@@ -51,7 +56,7 @@ const BAD = [
 const last = (w) => w.calls[w.calls.length - 1];
 
 // Campaign "a" as the control centre keeps it, at its address in the stand-in.
-const rowsFor = (w) => {
+const rowsFor = (w, { IDS } = stand) => {
   const url = w.service('base-win-a').serviceDetails.url;
   return {
     campaign: { name: 'a', display: 'Example A', kind: 'client', archived_at: null, values: { city: 'Exampleton', province: 'BC', rules: 'bc-municipal', tz: 'America/Vancouver', races: ['council'], bounds: '50.6,-120.5|50.8,-120.2' } },
@@ -121,6 +126,7 @@ test('over our own characters: one suffix at most, never empty, never longer tha
 });
 
 test('the control centre’s own id may carry a suffix; one that isn’t an id counts as none', async () => {
+  const before = process.env.RENDER_SERVICE_ID;
   try {
     for (const id of ['srv-d1234567890abcdefgh-a', 'srv-abc123', 'srv-abc123-a1b2']) {
       process.env.RENDER_SERVICE_ID = id;
@@ -134,8 +140,14 @@ test('the control centre’s own id may carry a suffix; one that isn’t an id c
       process.env.RENDER_SERVICE_ID = id;
       assert.equal(cfg().ownService, '', JSON.stringify(id));
     }
+  } finally {
+    if (before === undefined) delete process.env.RENDER_SERVICE_ID; else process.env.RENDER_SERVICE_ID = before;
+  }
+});
 
-    // Over the stand-in: read by that id, and still never a target.
+test('over the stand-in, the control centre’s own suffixed id is read, and is still never a target', async () => {
+  const { fakeWorld, renderEnv, makeRender, IDS, OWNER } = await standIn();
+  try {
     const own = `${IDS.platform}-a`;
     const w = fakeWorld();
     w.service('base-platform').id = own;
@@ -152,6 +164,7 @@ test('the control centre’s own id may carry a suffix; one that isn’t an id c
 });
 
 test('a database whose id has a suffix: listed, read, and as expected in Check Render’s answers', async () => {
+  const { fakeWorld, makeRender, IDS } = await standIn();
   const stagingDb = `${IDS.stagingDb}-a`;
   const w = fakeWorld();
   w.database('base-win-staging-db').id = stagingDb;
@@ -176,6 +189,7 @@ test('a database whose id has a suffix: listed, read, and as expected in Check R
 });
 
 test('a database whose id has a suffix: Connect finds it, and closing it sends its id as it is', async () => {
+  const { fakeWorld, makeRender, IDS } = await standIn();
   const aDb = `${IDS.aDb}-a`;
   const w = fakeWorld();
   w.database('base-win-a-db').id = aDb;
@@ -196,6 +210,7 @@ test('a database whose id has a suffix: Connect finds it, and closing it sends i
 });
 
 test('making: a database Render names with a suffix is kept by that id, and the service is wired to it', async () => {
+  const { fakeWorld, makeRender, OWNER } = await standIn();
   const w = fakeWorld();
   // Here Render gives each database it makes an id with a suffix, the way
   // its dashboard shows them; `suffix` is what it adds.
@@ -237,6 +252,7 @@ test('making: a database Render names with a suffix is kept by that id, and the 
 });
 
 test('an id that isn’t one never reaches the wire, and is left out of what Render lists', async () => {
+  const { fakeWorld, makeRender, IDS, OWNER } = await standIn();
   const w = fakeWorld();
   const c = makeRender({ send: w.send, cacheMs: 0 });
   const { campaign, envRow, health } = rowsFor(w);
