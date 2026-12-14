@@ -58,7 +58,11 @@ export const doorClientIp = (c) => {
   return ONE_ADDRESS.test(ip) ? ip : null;
 };
 
-export const trustedProxies = () => Math.max(1, Number(setting('BASE_TRUSTED_PROXIES')) || 1);
+// A whole number of at least 1, whatever the setting holds.
+export const trustedProxies = () => {
+  const n = Math.floor(Number(setting('BASE_TRUSTED_PROXIES')));
+  return Number.isFinite(n) && n >= 1 ? n : 1;
+};
 
 export const clientIp = (c) => {
   const door = doorClientIp(c);

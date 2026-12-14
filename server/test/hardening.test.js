@@ -40,6 +40,12 @@ test('clientIp: the proxy’s own entry wins; what the sender wrote further left
   assert.equal(clientIp(c(undefined, undefined)), 'local');
   process.env.BASE_TRUSTED_PROXIES = '2';
   assert.equal(clientIp(c('1.2.3.4, 203.0.113.9, 10.0.0.1')), '203.0.113.9', 'two proxies: the entry two from the right');
+  // A setting that isn't a whole number still reads an entry of the header,
+  // never the one address every request would share.
+  process.env.BASE_TRUSTED_PROXIES = '1.5';
+  assert.equal(clientIp(c('1.2.3.4, 203.0.113.9')), '203.0.113.9');
+  process.env.BASE_TRUSTED_PROXIES = '2.9';
+  assert.equal(clientIp(c('1.2.3.4, 203.0.113.9, 10.0.0.1')), '203.0.113.9');
   delete process.env.BASE_TRUSTED_PROXIES;
 });
 

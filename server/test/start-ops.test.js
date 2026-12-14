@@ -451,7 +451,8 @@ test('state also says how its call reached this server and how many proxies are 
   assert.deepEqual(await counts(Array.from({ length: 10 }, (_, i) => `203.0.113.${i}`).join(', ')), [10, 1]);
   assert.deepEqual(await counts(Array.from({ length: 14 }, (_, i) => `203.0.113.${i}`).join(', ')), [10, 1], 'ten at the most');
   // proxies: what this server uses when it reads a visitor's address (lib/guard.js).
-  for (const [set, proxies] of [['2', 2], ['3', 3], ['0', 1], ['', 1], ['many', 1]]) {
+  // Always a whole number, whatever the setting holds.
+  for (const [set, proxies] of [['2', 2], ['3', 3], ['0', 1], ['', 1], ['many', 1], ['2.7', 2], ['0.5', 1], ['-3', 1], ['Infinity', 1], ['1e400', 1]]) {
     process.env.BASE_TRUSTED_PROXIES = set;
     assert.deepEqual(await counts('203.0.113.7, 198.51.100.4'), [2, proxies], `BASE_TRUSTED_PROXIES=${set}`);
   }
