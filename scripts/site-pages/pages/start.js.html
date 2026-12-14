@@ -9,14 +9,23 @@
     : { method: "POST", mode: "cors", credentials: "omit", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
   const f = document.getElementById("signup");
   const $ = (id) => document.getElementById(id);
-  const q = new URLSearchParams(location.search);
-  const preview = q.get("preview") || "";
-  // This browser's note of its sign-up: in this browser (bw-start, with the
-  // key that alone can ask for the link to set a password) and in this tab
-  // (bw-signup, for the progress page). A private window may refuse both.
+  // Notes kept in this browser and in this tab: the sign-up (bw-start, with
+  // the key that alone can ask for the link to set a password, and bw-signup,
+  // for the progress page) and a preview code (bw-preview). A private window
+  // may refuse them, and the page works on without.
   const LOCAL = () => localStorage, TAB = () => sessionStorage;
   const read = (store, key) => { try { return JSON.parse(store().getItem(key)) || null; } catch { return null; } };
-  const save = (store, key, v) => { try { store().setItem(key, JSON.stringify(v)); } catch { /* not kept: the progress page still follows the sign-up from its own address */ } };
+  const save = (store, key, v) => { try { store().setItem(key, JSON.stringify(v)); } catch { /* not kept */ } };
+  // A preview code (?preview=, a look at the form before sign-up opens) is
+  // private: keep it in this tab and take it out of the address before
+  // Analytics (consent.js, deferred) can see it.
+  const q = new URLSearchParams(location.search);
+  let preview = q.get("preview") || "";
+  if (preview) {
+    save(TAB, "bw-preview", preview);
+    q.delete("preview");
+    history.replaceState(null, "", location.pathname + (String(q) ? "?" + q : ""));
+  } else preview = String(read(TAB, "bw-preview") || "");
   let desk = null;
   const label = () => (desk && desk.mode === "waitlist" ? "Join the waitlist" : "Continue to payment");
 

@@ -270,8 +270,11 @@ const startPage = async ({ search = '', config = { status: 200, body: OPEN }, an
   const local = storage({ ...(kept === null ? {} : { 'bw-cookies': kept }), ...saved });
   const session = storage(tab);
   const went = [];
-  new Function('document', 'fetch', 'location', 'AbortController', 'setTimeout', 'clearTimeout', 'localStorage', 'sessionStorage', src)(
-    doc, fetch, { search, assign: (u) => went.push(u) }, AbortController,
+  const loc = { search, pathname: '/start/', assign: (u) => went.push(u) };
+  const replaced = [];
+  const history = { replaceState: (_s, _t, url) => { replaced.push(url); loc.search = url.slice(loc.pathname.length); } };
+  new Function('document', 'fetch', 'location', 'history', 'AbortController', 'setTimeout', 'clearTimeout', 'localStorage', 'sessionStorage', src)(
+    doc, fetch, loc, history, AbortController,
     (f, ms) => timers.push({ f, ms, on: true }), (n) => { if (timers[n - 1]) timers[n - 1].on = false; }, local, session);
   await settle();
   // Fills the form as a person would, each field's own events included.
@@ -287,7 +290,7 @@ const startPage = async ({ search = '', config = { status: 200, body: OPEN }, an
   const submit = async () => { await els.signup.handlers.submit({ preventDefault() {} }); await settle(); };
   const fire = async (t) => { t.on = false; t.f(); await settle(); };
   const sent = (path) => asked.filter((a) => a.url.split('?')[0] === API + path);
-  return { els, focused, loaded, asked, sent, went, local, session, timers, pick, submit, fire };
+  return { els, focused, loaded, asked, sent, went, replaced, local, session, timers, pick, submit, fire };
 };
 
 const FORM = { name: 'Jane Doe', email: 'jane@example.org', kind: 'political', org_name: 'Jane Doe for Council', office: 'City council',
@@ -328,14 +331,24 @@ test('/start/: the desk’s waiting list asks for nothing to pay, and its previe
   const open = await startPage();
   assert.equal(open.els['wait-line'].hidden, true);
   assert.deepEqual([open.els['agree-num'].textContent, open.els['agree-h'].textContent], ['5', 'Agreement and payment']);
-  // A preview code in the address goes to the desk, which alone says whether it opens the form.
-  const preview = await startPage({ search: '?preview=a b', config: { status: 200, body: { ...OPEN, mode: 'preview' } } });
+  // A preview code in the address goes to the desk, which alone says whether
+  // it opens the form. It leaves the address before Analytics runs, and this
+  // tab keeps it, for a reload or the way back from the payment page.
+  const PREVIEW = { status: 200, body: { ...OPEN, mode: 'preview' } };
+  const preview = await startPage({ search: '?preview=a b&cancelled=ID9', config: PREVIEW });
   assert.equal(preview.asked[0].url, `${API}/config?preview=a%20b`);
+  assert.deepEqual(preview.replaced, ['/start/?cancelled=ID9']);
+  assert.equal(preview.session.kept('bw-preview'), 'a b');
   assert.equal(preview.els['preview-note'].hidden, false);
   assert.equal(preview.els['preview-note'].textContent, 'Preview: only you can see this form.');
   preview.pick(FORM);
   await preview.submit();
   assert.equal(preview.sent('/signup')[0].body.preview, 'a b');
+  const reload = await startPage({ tab: { 'bw-preview': JSON.stringify('a b') }, config: PREVIEW });
+  assert.equal(reload.asked[0].url, `${API}/config?preview=a%20b`);
+  assert.deepEqual(reload.replaced, [], 'nothing in the address to take out');
+  assert.deepEqual((await startPage()).replaced, [], 'no code: the address is left alone');
+  assert.match(html['/start/'], /<script src="\/assets\/consent\.js" defer><\/script>/, 'Analytics runs after the page’s own script');
 });
 
 test('/start/: the first question offers the demo’s three kinds, in its words and order, and the desk gets one of its five', async () => {
