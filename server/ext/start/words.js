@@ -32,6 +32,8 @@ export const W = {
   payDown: "We couldn't open the payment page. Nothing was charged. Please try again.",
   taken: 'That address is taken. Try another.',
   reserved: 'That address is reserved. Try another.',
+  // The list took all it takes in a day (store.js LIST_DAY_MAX).
+  listFull: 'The waiting list is full for today. Please try again tomorrow.',
   notFound: "We couldn't find this sign-up.",
   noLink: "Your link isn't ready yet.",
   // What the progress page says once a paid sign-up has waited a while

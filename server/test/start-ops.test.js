@@ -113,6 +113,9 @@ before(async () => {
   // from the desk's two tables empty: the lists here are of every sign-up.
   await db.query('delete from start_signups');
   await db.query('delete from start_state');
+  // More payment pages are opened here than an hour brings (start-desk.test.js
+  // has the limits on all of them together).
+  store._setCapsForTest({ pagesHour: Infinity, listDay: Infinity });
   await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
   stand.base = `http://127.0.0.1:${server.address().port}`;
   mail = await startFakeMail({ provider: 'resend' });
@@ -124,6 +127,7 @@ before(async () => {
 });
 after(async () => {
   Object.assign(console, consoleWas);
+  store._setCapsForTest();
   _setDnsForTest(null);
   server.close();
   await mail.close();

@@ -98,8 +98,12 @@ before(async () => {
   await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
   stand.base = `http://127.0.0.1:${server.address().port}`;
   _setDnsForTest(dnsNone);
+  // The tests here open far more payment pages than an hour brings; the
+  // limits on all of them together have a test of their own.
+  store._setCapsForTest({ pagesHour: Infinity, listDay: Infinity });
 });
 after(() => {
+  store._setCapsForTest();
   _setDnsForTest(null);
   _setTurnstileForTest(null);
   server.close();
@@ -742,6 +746,56 @@ test('open payment pages: two from one address at a time, counted in the databas
   await store.purge(db);
   assert.equal((await store.rowById(db, a.json.id)).from_hash, null, 'missed: blanked by the purge');
   assert.equal((await store.rowById(db, open.id)).from_hash, open.from_hash, 'open: kept');
+});
+
+test('from everyone together: so many payment pages opened in an hour, then the list; so many rows on the list in a day, then none', async () => {
+  deskUp();
+  await say();
+  assert.deepEqual([store.PAGES_HOUR_MAX, store.LIST_DAY_MAX], [60, 500]);
+  const HOUR = 60 * MINUTE;
+  const opened = async () => Number((await db.query(`select count(*)::int as n from start_signups where state <> 'waitlist' and created_at > $1`, [new Date(Date.now() - HOUR)])).rows[0].n);
+  const listed = async () => Number((await db.query(`select count(*)::int as n from start_signups where state = 'waitlist' and created_at > $1`, [new Date(Date.now() - 24 * HOUR)])).rows[0].n);
+  try {
+    // Two more pages may be opened this hour, each from another address.
+    store._setCapsForTest({ pagesHour: (await opened()) + 2, listDay: (await listed()) + 2 });
+    const a = await signUp();
+    const b = await signUp();
+    assert.ok(a.checkout_url && b.checkout_url);
+    // The next, from anywhere: the list, with nothing to pay and no address held.
+    const pages = stand.sessions.size;
+    const third = form();
+    let r = await ask('POST', '/start/api/signup', { body: third });
+    assert.deepEqual([r.status, r.json], [200, { ok: true, waitlist: true }]);
+    assert.equal(stand.sessions.size, pages, 'no page opened');
+    assert.equal(await store.slugHeld(db, third.slug), false);
+    // A page that was closed, or paid, still counts as one opened this hour.
+    assert.equal((await ask('POST', '/start/api/cancel', { body: { id: a.id, t: a.t } })).json.state, 'cancelled');
+    r = await ask('POST', '/start/api/signup', { body: form() });
+    assert.deepEqual(r.json, { ok: true, waitlist: true });
+    // One opened over an hour ago no longer counts.
+    await db.query('update start_signups set created_at = $2 where id = $1', [b.id, new Date(Date.now() - HOUR - 1000)]);
+    const c = await signUp();
+    assert.ok(c.checkout_url);
+    // The list has taken its two for the day: the next is told so, in plain
+    // words, and nothing is kept.
+    const rows = await countRows();
+    r = await ask('POST', '/start/api/signup', { body: form() });
+    assert.equal(r.status, 429);
+    assert.deepEqual(r.json, { error: W.listFull });
+    assert.equal(W.listFull, 'The waiting list is full for today. Please try again tomorrow.');
+    assert.equal(await countRows(), rows, 'nothing kept');
+    // So is one that came while the desk had no place.
+    await say({ capacity: 0 });
+    r = await ask('POST', '/start/api/signup', { body: form() });
+    assert.deepEqual([r.status, r.json], [429, { error: W.listFull }]);
+    assert.equal(await countRows(), rows);
+    // A row put on the list over a day ago no longer counts.
+    await db.query(`update start_signups set created_at = $2 where state = 'waitlist' and email = $1`, [third.email, new Date(Date.now() - 24 * HOUR - 1000)]);
+    r = await ask('POST', '/start/api/signup', { body: form() });
+    assert.deepEqual([r.status, r.json], [200, { ok: true, waitlist: true }]);
+  } finally {
+    store._setCapsForTest({ pagesHour: Infinity, listDay: Infinity });
+  }
 });
 
 test('an email or an address typed again opens nobody else’s sign-up: only the browser holding its id and token replaces its own page', async () => {
