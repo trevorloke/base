@@ -188,7 +188,7 @@ test('the setting off: nothing is asked; on or off takes a code and is on the lo
   assert.deepEqual(await w.lines(), []);
   let page = await w.quiet(() => w.page(), 'the page');
   assert.ok(page.includes(byHand(u)), 'the step by hand, as it was');
-  assert.ok(page.includes('Add addresses by themselves: off. Once a sign-up’s link is sent, its DNS record is made in Cloudflare and its address is added in Render with no press: 6 an hour at most, each step on the log.'));
+  assert.ok(page.includes('Add addresses by themselves: off, so each new address is added by hand. Turned on, once a sign-up’s link is sent its DNS record is made in Cloudflare and its address is added in Render with no press: 6 an hour at most, each step on the log.'));
   assert.match(page, /Turn it on/);
   assert.doesNotMatch(page, /Address: |Try the address again/);
 
@@ -213,7 +213,7 @@ test('the setting off: nothing is asked; on or off takes a code and is on the lo
   res = await w.r.b.post('/signups/auto-address', { auto_address: 'on', code: await w.r.code() });
   assert.equal(res.status, 409, 'on already');
   page = await w.page();
-  assert.ok(page.includes('Add addresses by themselves: on.'));
+  assert.ok(page.includes('Add addresses by themselves: on. Once a sign-up’s link is sent, its DNS record is made in Cloudflare and its address is added in Render with no press: 6 an hour at most, each step on the log.'));
   assert.match(page, /Turn it off/);
   assert.ok(page.includes('Address: Connecting: making its DNS record'));
   assert.ok(!page.includes(byHand(u)), 'the step by hand gives way to where its address has got to');

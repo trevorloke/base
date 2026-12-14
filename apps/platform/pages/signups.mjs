@@ -46,11 +46,15 @@ const rowForm = (action, id, words, key) => html`<form method="post" action="${a
 // "Add addresses by themselves", in the settings box: on or off with a
 // code of its own, or why it can't be here.
 const NO_ADDRESS = { 'no-dns': 'Cloudflare isn’t set up here', 'no-render': 'Render isn’t connected here' };
-const AUTO_ADDRESS_WORDS = 'Once a sign-up’s link is sent, its DNS record is made in Cloudflare and its address is added in Render with no press: 6 an hour at most, each step on the log.';
+// While it is off, what it does is said as what it would do.
+const AUTO_ADDRESS_WORDS = {
+  on: 'on. Once a sign-up’s link is sent, its DNS record is made in Cloudflare and its address is added in Render with no press: 6 an hour at most, each step on the log.',
+  off: 'off, so each new address is added by hand. Turned on, once a sign-up’s link is sent its DNS record is made in Cloudflare and its address is added in Render with no press: 6 an hour at most, each step on the log.',
+};
 const addressBox = (s, address) => (address.why
   ? html`<p class="oc-help">Add addresses by themselves: ${NO_ADDRESS[address.why]}, so each new address is added by hand.</p>`
   : html`<form method="post" action="/signups/auto-address" class="oc-form">
-    <p>Add addresses by themselves: ${s.auto_address ? 'on' : 'off'}. ${AUTO_ADDRESS_WORDS}</p>
+    <p>Add addresses by themselves: ${AUTO_ADDRESS_WORDS[s.auto_address ? 'on' : 'off']}</p>
     <input type="hidden" name="auto_address" value="${s.auto_address ? 'off' : 'on'}">
     ${codeField('auto-address-code')}
     <button class="btn btn-quiet" type="submit">${s.auto_address ? 'Turn it off' : 'Turn it on'}</button>
