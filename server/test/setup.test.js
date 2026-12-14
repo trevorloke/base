@@ -5,6 +5,7 @@
 // names none.)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { freshDb, Client, fromNothing } from './helpers.js';
 
 const tokenOf = (joinUrl) => joinUrl.split('/join/')[1];
@@ -95,5 +96,52 @@ test('BASE_OPEN_SIGNUP=1 opens sign-up again (tests, local dev)', async () => {
     assert.equal(r.status, 201);
   } finally {
     delete process.env.BASE_OPEN_SIGNUP;
+  }
+});
+
+// How POST /api/ops/bootstrap takes a campaign's first set-up
+// (lib/setup.js bootstrapMode): signed on a ready server the control centre
+// made (BOOTSTRAP_FROM=platform and its key), the secret on one the sign-up
+// service made, else off; never on the demo. Read from the settings given.
+test('bootstrapMode: signed, secret or off; bootstrapOn for either of the first two', async () => {
+  const { bootstrapMode, bootstrapOn } = await import('../lib/setup.js');
+  const KEY = JSON.parse(readFileSync(new URL('./platform-token-vector.json', import.meta.url), 'utf8')).publicKey;
+  const SECRET = 'f3a9c2e1b7d64058a1c3e5f7092b4d6e8f1a3c5e7b9d0f2a';
+  const cases = [
+    [{}, 'off'],
+    [{ BOOTSTRAP_SECRET: SECRET }, 'secret'],
+    [{ BOOTSTRAP_SECRET: 'short-secret' }, 'off'],
+    [{ BOOTSTRAP_FROM: 'platform', BASE_PLATFORM_PUBKEY: KEY }, 'signed'],
+    [{ BOOTSTRAP_FROM: ' platform ', BASE_PLATFORM_PUBKEY: KEY }, 'signed'],
+    [{ BOOTSTRAP_FROM: 'platform', BASE_PLATFORM_PUBKEY: KEY, BOOTSTRAP_SECRET: SECRET }, 'signed'],
+    [{ BOOTSTRAP_FROM: 'platform' }, 'off'],
+    [{ BOOTSTRAP_FROM: 'platform', BASE_PLATFORM_PUBKEY: 'junk' }, 'off'],
+    [{ BOOTSTRAP_FROM: 'platform', BOOTSTRAP_SECRET: SECRET }, 'secret'],
+    [{ BOOTSTRAP_FROM: 'PLATFORM', BASE_PLATFORM_PUBKEY: KEY }, 'off'],
+    [{ BOOTSTRAP_FROM: 'signup', BASE_PLATFORM_PUBKEY: KEY }, 'off'],
+    [{ BASE_PLATFORM_PUBKEY: KEY }, 'off'],
+  ];
+  for (const [env, mode] of cases) {
+    assert.equal(bootstrapMode(env), mode, JSON.stringify(env));
+    assert.equal(bootstrapOn(env), mode !== 'off', JSON.stringify(env));
+  }
+  // Never on the demo.
+  const was = { BASE_ENV: process.env.BASE_ENV, BASE_DEMO_EMAIL: process.env.BASE_DEMO_EMAIL };
+  Object.assign(process.env, { BASE_ENV: 'staging', BASE_DEMO_EMAIL: 'demo@example.org' });
+  try {
+    assert.equal(bootstrapMode({ BOOTSTRAP_FROM: 'platform', BASE_PLATFORM_PUBKEY: KEY }), 'off');
+    assert.equal(bootstrapMode({ BOOTSTRAP_SECRET: SECRET }), 'off');
+    assert.equal(bootstrapOn({ BOOTSTRAP_FROM: 'platform', BASE_PLATFORM_PUBKEY: KEY }), false);
+  } finally {
+    for (const [k, v] of Object.entries(was)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
+  // Without settings given, this server's own.
+  const own = { BOOTSTRAP_FROM: process.env.BOOTSTRAP_FROM, BASE_PLATFORM_PUBKEY: process.env.BASE_PLATFORM_PUBKEY };
+  Object.assign(process.env, { BOOTSTRAP_FROM: 'platform', BASE_PLATFORM_PUBKEY: KEY });
+  try {
+    assert.equal(bootstrapMode(), 'signed');
+    assert.equal(bootstrapOn(), true);
+  } finally {
+    for (const [k, v] of Object.entries(own)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
   }
 });

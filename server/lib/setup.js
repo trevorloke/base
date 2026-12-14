@@ -3,6 +3,7 @@
 // entry on a fresh server (ext/operator/enter.js). Both run createWorkspace
 // inside their own transaction, under the sign-up lock (SIGNUP_LOCK), and
 // then recordCreated as its own action.
+import { setting } from '@base-win/shared/old-names';
 import { newId, runAction } from './events.js';
 import { runHooks } from './hooks.js';
 import { openSignupForced, timeZone } from './org.js';
@@ -20,15 +21,28 @@ export const bootstrapSecret = (env = process.env) => {
   const s = String(env.BOOTSTRAP_SECRET || '').trim();
   return s.length >= SECRET_MIN ? s : null;
 };
-// POST /api/ops/bootstrap is on: the secret is set, and this isn't the demo.
-export const bootstrapOn = (env = process.env) => Boolean(bootstrapSecret(env)) && !onDemo();
+// How POST /api/ops/bootstrap takes a campaign's first set-up here:
+//   signed   a ready server the control centre made ahead of time
+//            (BOOTSTRAP_FROM=platform, and its key in BASE_PLATFORM_PUBKEY):
+//            only a set-up signed by base.win for this server's own address
+//   secret   a server the sign-up service made (BOOTSTRAP_SECRET, 32 or
+//            more characters): only with that secret
+//   off      neither, or the demo: the address answers "not found"
+export const bootstrapMode = (env = process.env) => {
+  if (onDemo()) return 'off';
+  if (String(setting('BOOTSTRAP_FROM', env) || '').trim() === 'platform' && parseKeys(env.BASE_PLATFORM_PUBKEY).length) return 'signed';
+  return bootstrapSecret(env) ? 'secret' : 'off';
+};
+// POST /api/ops/bootstrap is on, either way, and this isn't the demo.
+export const bootstrapOn = (env = process.env) => bootstrapMode(env) !== 'off';
 
 // First-run sign-up: open on a server with no campaign yet — unless it holds
 // the control centre's key (BASE_PLATFORM_PUBKEY), whose campaign is set up
 // from there, or the sign-up service's setup secret, whose campaign comes
 // from POST /api/ops/bootstrap (else a stranger who finds the new server
-// first could make its campaign). BASE_OPEN_SIGNUP=1 opens it whatever
-// (tests, a rebuild). /api/auth/setup and /api/health say the same.
+// first could make its campaign). A ready server (bootstrapMode signed)
+// holds the key, so it stays closed too. BASE_OPEN_SIGNUP=1 opens it
+// whatever (tests, a rebuild). /api/auth/setup and /api/health say the same.
 export const setupOpen = async (db) => openSignupForced() || (!parseKeys().length && !bootstrapOn() && (await noWorkspace(db)));
 
 // URL slug for the workspace's public pages (/p/:slug/…, /n/:slug, /v/:slug).
@@ -69,9 +83,12 @@ export const createWorkspace = async (tx, { userId, name, jurisdiction, candidat
 // The campaign's first entries: who created it and who holds access, and
 // what every campaign starts with (ext/fields: the standard fields).
 // entry: base.win support's visit that made it (ext/operator), on each event.
-export const recordCreated = (db, { workspaceId, userId, email, name, jurisdiction, extra = {}, entry }) =>
+// also(tx): more of the same write (the signed set-up marks its step done
+// in it, routes/bootstrap.js, so a repeat never makes these twice).
+export const recordCreated = (db, { workspaceId, userId, email, name, jurisdiction, extra = {}, entry, also }) =>
   runAction(db, { workspaceId, actorId: userId, action: 'workspace.create', entry }, async (tx, emit) => {
     emit('workspace', workspaceId, 'create', { name, jurisdiction });
     emit('membership', userId, 'create', { email, role: 'manager', ...extra });
     await runHooks('workspaceCreated', tx, { workspaceId, user: { id: userId } }, { emit });
+    if (also) await also(tx);
   });
