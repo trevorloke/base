@@ -1060,7 +1060,10 @@ test('the owner’s notices: paid, held for review, stopped and set up, once eac
   await ops('report', { id: a.id, state: 'problem', problem: 'name still taken' });
   await ops('report', { id: a.id, state: 'claimed', link: newLink(), live_origin: own(a) });
   await ops('report', { id: a.id, state: 'live' });
+  // A new link later on goes to the applicant; the owner has heard already.
+  await ops('report', { id: a.id, state: 'claimed', link: newLink(), live_origin: own(a) });
   await _mailSettledForTest();
+  assert.equal(mail.sent.filter((m) => m.to === a.email).length, 2, 'the applicant: each link');
   assert.deepEqual(subjects().filter((x) => x.includes(a.slug)), [
     `owner@example.org Sign-up paid: ${a.slug}.base.win`, `owner@example.org Sign-up set up: ${a.slug}.base.win`,
     `owner@example.org Sign-up stopped: ${a.slug}.base.win`, `second@example.org Sign-up paid: ${a.slug}.base.win`,

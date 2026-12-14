@@ -639,6 +639,20 @@ test('taking a place is one step: sign-ups that arrive together never share the 
   const took = await store.takePlace(db, { ...rules.checkSignup(late, Date.now()).data, id: store.newToken(16), status_hash: store.sha256hex('t'), claim_hash: store.sha256hex('k') }, {});
   assert.deepEqual(took, { took: 'waitlist', preview: false });
   assert.equal(await store.slugHeld(db, late.slug), false);
+  // A sign-up that heard there was no place when it came was asked nothing
+  // about its address: it goes on the list even if a place has come free.
+  await say();
+  const heard = form();
+  const asRow = (f) => ({ ...rules.checkSignup(f, Date.now()).data, id: store.newToken(16), status_hash: store.sha256hex('t'), claim_hash: store.sha256hex('k') });
+  assert.deepEqual(await store.takePlace(db, asRow(heard), { list: true }), { took: 'waitlist', preview: false });
+  assert.equal(await store.slugHeld(db, heard.slug), false);
+  assert.deepEqual((await db.query('select state from start_signups where slug = $1', [heard.slug])).rows, [{ state: 'waitlist' }]);
+  // With a place, and nothing heard before: the place, held as a payment page's.
+  const free = form();
+  assert.deepEqual(await store.takePlace(db, asRow(free), {}), { took: 'place', preview: false });
+  assert.equal(await store.slugHeld(db, free.slug), true);
+  assert.deepEqual(await store.takePlace(db, asRow(form({ slug: free.slug })), {}), { took: 'taken', preview: false }, 'its address is its own');
+  await db.query(`delete from start_signups where slug = $1`, [free.slug]);
 });
 
 test('an unpaid payment page holds a place for its first ten minutes; a payment made later is still honoured', async () => {
@@ -1176,7 +1190,7 @@ test('sign-ups from one place: five in ten minutes and twenty in a day, counting
   // A try that was turned away is not counted: the wait ends ten minutes
   // after the fifth, however often it was tried in between.
   const at = (ms) => { process.env.BASE_CLOCK_SHIFT_MS = String(ms); };
-  for (const minutes of [3, 6, 9]) {
+  for (const minutes of [3, 4, 5, 6, 7, 8, 9]) {
     at(minutes * MINUTE);
     assert.equal((await post(ip)).status, 429, `${minutes} minutes on`);
   }
