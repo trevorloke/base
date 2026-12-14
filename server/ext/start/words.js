@@ -53,11 +53,13 @@ export const W = {
   problem: "Setting up is taking longer than it should. We've been told. If you haven't heard from us, write to go@base.win.",
   expired: 'This payment page expired. Nothing was charged.',
   cancelled: 'Payment cancelled. Nothing was charged.',
-  // No email goes to the list by itself: a person writes. So the words
-  // promise none, and say what the applicant can do.
-  waitlist: "You're on the list. Nothing was charged. We use your email only to tell you when there's room. You can also try again at base.win/start any time, or write to go@base.win.",
+  // No email goes to the list by itself, and no page of the control
+  // centre shows who is on it. So the words promise no email: they say so,
+  // and what the applicant can do. An applicant reads "the waiting list"
+  // everywhere, as the privacy page says it.
+  waitlist: "You're on the waiting list. Nothing was charged. We don't email the list automatically: check base.win/start any time, or write to go@base.win to ask when there's room.",
   // The list holds as many as it takes (store.js WAITLIST_MAX): nothing was kept.
-  waitlistFull: "The waitlist is full for now, so we didn't keep your details. Write to go@base.win to ask when there's room.",
+  waitlistFull: "The waiting list is full for now, so we didn't keep your details. Write to go@base.win to ask when there's room.",
   // Beside the form's own boxes.
   field: {
     name: 'Enter your name, in at most 120 characters.',
@@ -183,7 +185,7 @@ export const listEmail = ({ kind, tell, max }) => {
         ? `The waitlist at base.win/start is full: it holds ${many} sign-ups, and takes no more. Someone who tries to join is told so, and asked to write to go@base.win. A place on the list is deleted after 180 days.`
         : `The waitlist at base.win/start now holds more than ${tell} sign-ups.`,
       '',
-      'Nothing emails the people on the list by itself.',
+      'Nothing emails the people on the list by itself, and they were told so: they check base.win/start, or write to go@base.win.',
       '',
       "The Sign-ups page of base.win's control centre shows how many are on it.",
     ].join('\n'),

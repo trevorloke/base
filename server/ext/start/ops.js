@@ -356,8 +356,13 @@ ops.post('/start/api/ops/report', safely('report', async (c) => {
     if (!FROM[b.state].includes(before.state)) return { status: 409, error: W.ops.notNow(before.state, b.state) };
     const own = `https://${before.slug}.base.win`;
     if (b.live_origin && b.live_origin !== own) return { status: 400, error: W.ops.notItsAddress(before.slug) };
-    // The link the desk holds already, reported again (the answer was lost).
-    const sameLink = b.state === 'claimed' && unseal(before.link_sealed) === b.link.token;
+    // The link the desk holds already, reported again (the answer was
+    // lost). One it handed over and has since let go of (the purge blanks a
+    // link an hour after it was read) is known by the time it runs out,
+    // which no other link of this sign-up shares.
+    const sameLink = b.state === 'claimed' && (unseal(before.link_sealed) === b.link.token
+      || (!before.link_sealed && before.link_read_at != null && before.link_expires_at != null
+        && new Date(before.link_expires_at).getTime() === new Date(b.link.expires_at).getTime()));
     let r;
     if (b.state === 'claimed') {
       // A new link has not been read: /link hands it over once, and the

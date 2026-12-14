@@ -207,10 +207,10 @@ export const insertSignup = async (db, row, at = now()) => {
 //   closed     the desk no longer takes sign-ups; nothing is kept
 //   waitlist   no place is free now, or PAGES_HOUR_MAX payment pages were
 //              opened in the last hour: kept on the list, nothing to pay
-//   list-full  for the list, but it took LIST_DAY_MAX rows in the last
-//              day; nothing is kept
 //   full       for the list, but it holds WAITLIST_MAX rows; nothing is
 //              kept
+//   list-full  for the list, which has room, but it took LIST_DAY_MAX new
+//              rows in the last day; nothing is kept
 //   too-many   this address already has OPEN_PAGES_MAX unpaid payment
 //              pages open; nothing is kept
 //   taken      another sign-up holds the address; nothing is kept
@@ -224,15 +224,25 @@ export const OPEN_PAGES_MAX = 2;
 // full.
 export const WAITLIST_MAX = 2000;
 export const WAITLIST_TELL = 10;
-const onList = async (tx, row, at) => {
-  const count = async () => Number((await tx.query(`select count(*)::int as n from start_signups where state = 'waitlist'`)).rows[0].n);
-  const before = await count();
+// dayFull: whether the list has taken all the new rows it takes in a day
+// (asked only for a new row).
+const onList = async (tx, row, at, dayFull) => {
+  const before = Number((await tx.query(`select count(*)::int as n from start_signups where state = 'waitlist'`)).rows[0].n);
   // The same email again (whatever its capitals, or the address it asks
-  // for this time): its earlier place on the list goes, and only that.
+  // for this time) takes the place of its earlier row on the list, and
+  // only of that. It is no new place: it keeps the day the first one was
+  // made, so its 180 days (the purge) run from then whoever sends it again,
+  // and it is taken however full the list or the day is.
   const email = String(row.email ?? '').trim().toLowerCase();
-  const replaced = (await tx.query(`delete from start_signups where state = 'waitlist' and lower(btrim(email)) = $1`, [email])).affectedRows || 0;
-  if (before - replaced >= WAITLIST_MAX) return { took: 'full' };
+  const sameEmail = `state = 'waitlist' and lower(btrim(email)) = $1`;
+  const earlier = (await tx.query(`select created_at from start_signups where ${sameEmail} order by created_at limit 1`, [email])).rows[0];
+  if (!earlier) {
+    if (before >= WAITLIST_MAX) return { took: 'full' };
+    if (await dayFull()) return { took: 'list-full' };
+  }
+  const replaced = earlier ? (await tx.query(`delete from start_signups where ${sameEmail}`, [email])).affectedRows || 0 : 0;
   await insertSignup(tx, { ...row, state: 'waitlist', phone: null }, at);
+  if (earlier) await tx.query('update start_signups set created_at = $2 where id = $1', [row.id, earlier.created_at]);
   const after = before - replaced + 1;
   const tell = before < WAITLIST_MAX && after >= WAITLIST_MAX ? 'full' : before <= WAITLIST_TELL && after > WAITLIST_TELL ? 'over' : null;
   return { took: 'waitlist', tell };
@@ -240,7 +250,9 @@ const onList = async (tx, row, at) => {
 // And from everyone together, whatever addresses they come from: so many
 // payment pages opened in an hour (the control centre sets up far fewer
 // servers than that in an hour; over it, the list), and so many new rows on
-// the list in a day (over it, nothing is kept).
+// the list in a day (over it, nothing is kept; onList asks only once it
+// knows the list has room, so "try again tomorrow" is never said of a list
+// that is full).
 export const PAGES_HOUR_MAX = 60;
 export const LIST_DAY_MAX = 500;
 let caps = { pagesHour: PAGES_HOUR_MAX, listDay: LIST_DAY_MAX };
@@ -255,8 +267,7 @@ const takePlaceNow = async (db, row, { code, from = null, list = false, at = now
     `select count(*)::int as n from start_signups where state ${which} 'waitlist' and created_at > $1`, [new Date(at - ms)],
   )).rows[0].n);
   if (mode === 'waitlist' || list || await madeSince('<>', HOUR) >= caps.pagesHour) {
-    if (await madeSince('=', DAY) >= caps.listDay) return { took: 'list-full', preview };
-    return { ...(await onList(tx, mine, at)), preview };
+    return { ...(await onList(tx, mine, at, async () => await madeSince('=', DAY) >= caps.listDay)), preview };
   }
   if (from) {
     const open = Number((await tx.query(`select count(*)::int as n from start_signups where state = 'checkout' and from_hash = $1`, [from])).rows[0].n);
@@ -383,9 +394,12 @@ export const closeCheckout = async (db, row, calls = { left: Infinity }) => {
 // together (start_state.quiet_pass_at, taken in one statement), and Stripe
 // asked at most QUIET_CALLS_MAX times a pass. The next pass takes the next
 // pages. A pass that fails is said in the log; the request never waits.
+// An instance that has just started makes no pass in its first
+// QUIET_PASS_MS: the control centre speaks every few seconds, so after this
+// server itself was away it is heard before anything is closed.
 export const QUIET_PASS_MS = 60_000;
 export const QUIET_CALLS_MAX = 5;
-let quietAskedAt = null;
+let quietAskedAt = now();
 let quietPass = null;
 export const closeWhenQuiet = (db, at = now()) => {
   // This instance asks the database at most once in QUIET_PASS_MS.
@@ -422,8 +436,12 @@ export const _quietForgetForTest = () => { quietAskedAt = null; };
 //                  refused, or stopped part-way and never moved again
 //                  (held for review, waiting, set up but never connected,
 //                  a problem) keeps none. One still being worked on
-//                  changes at every step (each hand-out and each report,
-//                  ops.js), and keeps its phone for the control centre.
+//                  changes at every step (each report, ops.js), and keeps
+//                  its phone for the control centre. One handed out for
+//                  set-up ('claiming') is handed out again and again until
+//                  it is reported, and each hand-out changes it: its 30
+//                  days run from its payment instead, so one that is never
+//                  reported keeps none either.
 //                  Never kept on the list: blanked there at once
 //   sealed link    blanked an hour after it was read, or a day after live
 //                  (a new link given once live: a day after it was made,
@@ -443,7 +461,8 @@ export const purge = async (db, at = now()) => {
   const ago = (ms) => new Date(at - ms);
   await db.query(
     `update start_signups set phone = null where phone is not null
-      and (state = 'waitlist' or (case when state = 'live' then coalesce(live_at, updated_at) else updated_at end) < $1)`,
+      and (state = 'waitlist' or (case when state = 'live' then coalesce(live_at, updated_at)
+        when state = 'claiming' then coalesce(paid_at, updated_at) else updated_at end) < $1)`,
     [ago(30 * DAY)],
   );
   await db.query(

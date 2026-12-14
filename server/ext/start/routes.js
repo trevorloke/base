@@ -297,13 +297,19 @@ desk.get('/start/api/status', async (c) => {
 // marks it read (one statement, so two requests together never both get
 // it) is the only one that carries it. After that, only a new link from the
 // control centre gives another, and the browser that holds both tokens
-// hears that this one has gone out.
+// hears that this one has gone out (while the sign-up is set up or live:
+// one that has since stopped or been refused has no link, like any other).
+// emailed: whether this server also emails each link (mail.js sendReady).
+// Where it does, the page lets go of its key once it has the link, and a
+// later link comes by email; where it can't, the page is the only way to a
+// later link, and keeps the key.
+const GIVEN_SAID_IN = ['claimed', 'live'];
 desk.post('/start/api/link', async (c) => {
   const b = c.get('body');
   const db = await getDb();
   const row = typeof b.id === 'string' && ID_RE.test(b.id) ? await rowById(db, b.id) : null;
   const both = Boolean(row) && tokenMatches(b.t, row.status_hash) && tokenMatches(b.k, row.claim_hash);
-  if (both && row.link_read_at) return c.json({ error: linkGiven() }, 410);
+  if (both && row.link_read_at && GIVEN_SAID_IN.includes(row.state)) return c.json({ error: linkGiven() }, 410);
   const token = both && linkReady(row) ? unseal(row.link_sealed) : null;
   if (!token) return c.json({ error: W.noLink }, 404);
   const first = (await db.query(
@@ -311,7 +317,7 @@ desk.post('/start/api/link', async (c) => {
     [row.id, new Date(now()), row.link_sealed],
   )).rows.length > 0;
   if (!first) return c.json({ error: linkGiven() }, 410);
-  return c.json({ ok: true, url: `${linkOrigin(row)}/reset#t=${token}`, temporary: !row.live_at });
+  return c.json({ ok: true, url: `${linkOrigin(row)}/reset#t=${token}`, temporary: !row.live_at, emailed: emailConfigured() });
 });
 
 // ── Back from the payment page unpaid ──

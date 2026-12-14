@@ -799,7 +799,7 @@ test('reports: set up, then /link gives the temporary address; live, then its ow
   st = await status(s);
   assert.deepEqual([st.state, st.step, st.link_ready, st.message], ['claimed', 3, true, null]);
   r = await linkFor(s);
-  assert.deepEqual(r.json, { ok: true, url: `${TEMP}/reset#t=${first.token}`, temporary: true });
+  assert.deepEqual(r.json, { ok: true, url: `${TEMP}/reset#t=${first.token}`, temporary: true, emailed: false });
   const read = (await store.rowById(db, s.id)).link_read_at;
   assert.ok(read instanceof Date);
   // Handed over once. The same report again (its answer was lost) brings
@@ -816,6 +816,16 @@ test('reports: set up, then /link gives the temporary address; live, then its ow
   assert.deepEqual((await linkFor(s)).json, { error: W.linkGivenNoEmail });
   st = await status(s);
   assert.deepEqual([st.state, st.step, st.link_ready, st.message], ['claimed', 3, false, W.linkGivenNoEmail]);
+  // The desk lets go of a link an hour after it was handed over (the
+  // purge). The same report after that is still the same link, known by
+  // the time it runs out: it stays handed over.
+  await store.purge(db, Date.now() + 2 * 60 * MINUTE);
+  assert.equal((await store.rowById(db, s.id)).link_sealed, null, 'let go of');
+  r = await ops('report', { id: s.id, state: 'claimed', link: first, temp_origin: `${TEMP}/`, live_origin: own(s) });
+  assert.deepEqual(r.json, { ok: true });
+  row = await store.rowById(db, s.id);
+  assert.equal(row.link_read_at.getTime(), read.getTime(), 'the same link, still read');
+  assert.deepEqual([(await linkFor(s)).status, (await status(s)).link_ready], [410, false], 'not handed over a second time');
   // Its own address answers. The link that went out is not handed over again.
   r = await ops('report', { id: s.id, state: 'live' });
   assert.deepEqual(r.json, { ok: true });
@@ -834,7 +844,7 @@ test('reports: set up, then /link gives the temporary address; live, then its ow
   row = await store.rowById(db, s.id);
   assert.deepEqual([row.state, row.link_read_at, row.temp_origin], ['live', null, null]);
   assert.equal((await status(s)).link_ready, true, 'a new link is there to hand over');
-  assert.deepEqual((await linkFor(s)).json, { ok: true, url: `${own(s)}/reset#t=${second.token}`, temporary: false });
+  assert.deepEqual((await linkFor(s)).json, { ok: true, url: `${own(s)}/reset#t=${second.token}`, temporary: false, emailed: false });
   assert.equal((await linkFor(s)).status, 410, 'and it, too, once');
 
   // Where each may come from.
@@ -960,8 +970,11 @@ test('the applicant’s email: when first set up, with the link /link gives, in 
   assert.match(linkMark(link.token), /^[0-9a-f]{16}$/);
   assert.ok(!m.key.includes(link.token), 'the key never holds the link');
   assert.equal(m.from, 'Desk Test <desk@example.org>');
-  const url = (await linkFor(s)).json.url;
-  assert.equal(url, `${TEMP}/reset#t=${link.token}`);
+  // The link, with the word that this server emails each link too: the
+  // page that took it then keeps no key (front-pages.test.js).
+  const handed = (await linkFor(s)).json;
+  assert.deepEqual(handed, { ok: true, url: `${TEMP}/reset#t=${link.token}`, temporary: true, emailed: true });
+  const { url } = handed;
   const { text } = m.body;
   assert.ok(text.startsWith('Hi Avery,\n'), text);
   assert.ok(text.includes('Your base.win workspace for Larkspur for Council is ready.'));
@@ -981,6 +994,13 @@ test('the applicant’s email: when first set up, with the link /link gives, in 
   assert.deepEqual((await ops('report', body)).json, { ok: true });
   await _mailSettledForTest();
   assert.equal(sends(), sent, 'the same link: nothing more');
+  // Nor once the desk has let go of the link it handed over (the purge).
+  await store.purge(db, Date.now() + 2 * 60 * MINUTE);
+  assert.equal((await store.rowById(db, s.id)).link_sealed, null);
+  assert.deepEqual((await ops('report', body)).json, { ok: true });
+  await _mailSettledForTest();
+  assert.equal(sends(), sent, 'still the same link: nothing more');
+  assert.equal((await linkFor(s)).status, 410);
   // A new link (the first no longer works): emailed, saying so.
   const link2 = newLink();
   assert.deepEqual((await ops('report', { ...body, link: link2 })).json, { ok: true });
@@ -1221,7 +1241,7 @@ test('the list: the owner is told when it passes ten sign-ups and when it is ful
   assert.equal(sent.length, 1);
   assert.equal(sent[0].subject, 'Waitlist: more than 10 sign-ups');
   assert.equal(sent[0].body.text, [
-    'The waitlist at base.win/start now holds more than 10 sign-ups.', '', 'Nothing emails the people on the list by itself.', '',
+    'The waitlist at base.win/start now holds more than 10 sign-ups.', '', 'Nothing emails the people on the list by itself, and they were told so: they check base.win/start, or write to go@base.win.', '',
     "The Sign-ups page of base.win's control centre shows how many are on it.",
   ].join('\n'));
   const today = new Date().toISOString().slice(0, 10);
@@ -1253,7 +1273,7 @@ test('the list: the owner is told when it passes ten sign-ups and when it is ful
   assert.equal(sent[0].subject, 'Waitlist full: base.win/start');
   assert.equal(sent[0].body.text, [
     'The waitlist at base.win/start is full: it holds 2,000 sign-ups, and takes no more. Someone who tries to join is told so, and asked to write to go@base.win. A place on the list is deleted after 180 days.',
-    '', 'Nothing emails the people on the list by itself.', '', "The Sign-ups page of base.win's control centre shows how many are on it.",
+    '', 'Nothing emails the people on the list by itself, and they were told so: they check base.win/start, or write to go@base.win.', '', "The Sign-ups page of base.win's control centre shows how many are on it.",
   ].join('\n'));
   assert.match(sent[0].key, new RegExp(`^start-list-full-${today}-[0-9a-f]{8}$`));
   assert.equal(await tries(), before + 1);

@@ -517,15 +517,34 @@ test('the list: one row for an email address, whatever its capitals or the addre
   assert.notEqual(rows[2].slug, first.slug, 'the address asked for this time');
   assert.deepEqual(rows.slice(0, 2).map((r) => r.id), [paying.id, paid.id], 'the sign-ups under way are as they were');
   assert.ok(rows.slice(0, 2).every((r) => r.phone), 'and keep what they hold');
+  // The place is the one first taken: sent again (by anyone who knows the
+  // email, from anywhere), it keeps the day it was first made. Its 180 days
+  // are never begun again, and the purge takes it on that day.
+  const firstDay = new Date(Date.now() - 170 * DAY);
+  await db.query('update start_signups set created_at = $2, updated_at = $2 where id = $1', [rows[2].id, firstDay]);
+  assert.deepEqual((await join({ email: paying.email.toUpperCase(), org_name: 'Sent again' })).json, { ok: true, waitlist: true });
+  let kept = (await db.query(`select id, org_name, created_at, updated_at from start_signups where state = 'waitlist' and lower(btrim(email)) = $1`, [paying.email])).rows;
+  assert.deepEqual(kept.map((r) => [r.org_name, r.created_at.getTime()]), [['Sent again', firstDay.getTime()]], 'the words are the new ones, the day is the first one');
+  assert.ok(kept[0].updated_at.getTime() > Date.now() - MINUTE, 'and it says when it was last sent');
+  await store.purge(db, Date.now() + 9 * DAY);
+  assert.equal((await mine(paying.email)).filter((r) => r.state === 'waitlist').length, 1, '179 days after the first: still there');
+  await store.purge(db, Date.now() + 11 * DAY);
+  assert.deepEqual((await mine(paying.email)).map((r) => r.state), ['checkout', 'paid'], '181 days after the first: gone, though it was sent again 11 days before');
+  assert.deepEqual((await join({ org_name: 'Second try' })).json, { ok: true, waitlist: true });
+  rows = await mine(paying.email);
   // A row kept before, with capitals in its email and others like it: all
-  // of them go for the one new place.
-  await db.query(`update start_signups set email = $2 where id = $1`, [rows[2].id, `  ${paying.email.toUpperCase()}`]);
+  // of them go for the one new place, which keeps the earliest one's day.
+  await db.query(`update start_signups set email = $2, created_at = $3 where id = $1`, [rows[2].id, `  ${paying.email.toUpperCase()}`, new Date(Date.now() - 5 * DAY)]);
   const d = rules.checkSignup(form({ email: paying.email }), Date.now()).data;
   await store.insertSignup(db, { ...d, id: store.newToken(16), state: 'waitlist', preview: false, status_hash: store.sha256hex('x'), claim_hash: store.sha256hex('x') });
   assert.equal((await mine(paying.email)).filter((r) => r.state === 'waitlist').length, 2);
   assert.deepEqual((await join({ org_name: 'Third try' })).json, { ok: true, waitlist: true });
   rows = await mine(paying.email);
-  assert.deepEqual(rows.map((r) => [r.state, r.org_name]), [['checkout', 'Avery for Council'], ['paid', 'Avery for Council'], ['waitlist', 'Third try']]);
+  assert.deepEqual(rows.filter((r) => r.state !== 'waitlist').map((r) => [r.id, r.org_name]), [[paying.id, 'Avery for Council'], [paid.id, 'Avery for Council']]);
+  const third = rows.filter((r) => r.state === 'waitlist');
+  assert.deepEqual(third.map((r) => r.org_name), ['Third try']);
+  kept = (await db.query(`select created_at from start_signups where id = $1`, [third[0].id])).rows;
+  assert.ok(Math.abs(kept[0].created_at.getTime() - (Date.now() - 5 * DAY)) < MINUTE, 'the earliest day of the rows it replaced');
   // Another email is another place.
   const before = Number((await db.query(`select count(*)::int as n from start_signups where state = 'waitlist'`)).rows[0].n);
   assert.deepEqual((await join({ email: form().email })).json, { ok: true, waitlist: true });
@@ -536,7 +555,7 @@ test('the list holds 2,000 at the most: full, nothing is kept and the answer say
   deskUp();
   await say({ capacity: 0 });
   assert.equal(store.WAITLIST_MAX, 2000);
-  assert.equal(W.waitlistFull, "The waitlist is full for now, so we didn't keep your details. Write to go@base.win to ask when there's room.");
+  assert.equal(W.waitlistFull, "The waiting list is full for now, so we didn't keep your details. Write to go@base.win to ask when there's room.");
   const listed = async () => Number((await db.query(`select count(*)::int as n from start_signups where state = 'waitlist'`)).rows[0].n);
   // Filled to one short of full, with rows of this run's own.
   const d = rules.checkSignup(form(), Date.now()).data;
@@ -568,6 +587,30 @@ test('the list holds 2,000 at the most: full, nothing is kept and the answer say
   assert.deepEqual((await ask('POST', '/start/api/signup', { body: form({ email: last.email, org_name: 'Again' }) })).json, { ok: true, waitlist: true });
   assert.equal(await listed(), store.WAITLIST_MAX);
   assert.deepEqual((await db.query(`select org_name from start_signups where email = $1`, [last.email])).rows, [{ org_name: 'Again' }]);
+  // The list full and the day's new rows all taken: the answer is the one
+  // that will still be true tomorrow, and an email already on the list
+  // still keeps its one place (it is no new row).
+  store._setCapsForTest({ pagesHour: Infinity, listDay: 0 });
+  try {
+    assert.deepEqual((await ask('POST', '/start/api/signup', { body: form() })).json, { error: W.waitlistFull });
+    assert.deepEqual((await ask('POST', '/start/api/signup', { body: form({ email: last.email, org_name: 'Once more' }) })).json, { ok: true, waitlist: true });
+    assert.deepEqual((await db.query(`select org_name from start_signups where email = $1`, [last.email])).rows, [{ org_name: 'Once more' }]);
+  } finally {
+    store._setCapsForTest({ pagesHour: Infinity, listDay: Infinity });
+  }
+  // A list holding more than it takes (a row put there by hand, or a lower
+  // limit in a later release): someone on it who signs up again is never
+  // told nothing was kept, and never loses the place they had.
+  const extra = form();
+  const dx = rules.checkSignup(extra, Date.now()).data;
+  await store.insertSignup(db, { ...dx, id: store.newToken(16), state: 'waitlist', preview: false, status_hash: store.sha256hex('x'), claim_hash: store.sha256hex('x') });
+  assert.equal(await listed(), store.WAITLIST_MAX + 1);
+  const overFull = await ask('POST', '/start/api/signup', { body: form({ email: extra.email, org_name: 'Still here' }) });
+  assert.deepEqual([overFull.status, overFull.json], [200, { ok: true, waitlist: true }]);
+  assert.deepEqual((await db.query(`select org_name, phone from start_signups where email = $1`, [extra.email])).rows, [{ org_name: 'Still here', phone: null }]);
+  assert.equal(await listed(), store.WAITLIST_MAX + 1);
+  assert.equal((await ask('POST', '/start/api/signup', { body: form() })).status, 409, 'and no one new is taken');
+  await db.query(`delete from start_signups where email = $1`, [extra.email]);
   // A place freed is a place to take.
   await db.query(`delete from start_signups where id = (select id from start_signups where org_name = $1 and state = 'waitlist' limit 1)`, [fill]);
   assert.deepEqual((await ask('POST', '/start/api/signup', { body: late })).json, { ok: true, waitlist: true });
@@ -1177,7 +1220,9 @@ test('the first sign-in link: only to the browser holding t and k; the temporary
   assert.equal((await store.rowById(db, s.id)).link_read_at, null, 'not read by any of those');
   r = await ask('POST', '/start/api/link', { body: both });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.json, { ok: true, url: `${temp}/reset#t=${token}`, temporary: true });
+  // emailed: this server sends no email here, so the page that holds the
+  // key keeps it (the page is then the only way to a later link).
+  assert.deepEqual(r.json, { ok: true, url: `${temp}/reset#t=${token}`, temporary: true, emailed: false });
   const firstRead = (await store.rowById(db, s.id)).link_read_at;
   assert.ok(firstRead instanceof Date);
   // Handed over once: asked for again, the browser that holds both tokens
@@ -1202,9 +1247,19 @@ test('the first sign-in link: only to the browser holding t and k; the temporary
   st = await poll(s);
   assert.deepEqual([st.state, st.step, st.link_ready, st.message], ['live', 4, true, null]);
   r = await ask('POST', '/start/api/link', { body: both });
-  assert.deepEqual(r.json, { ok: true, url: `https://${s.slug}.base.win/reset#t=${token}`, temporary: false });
+  assert.deepEqual(r.json, { ok: true, url: `https://${s.slug}.base.win/reset#t=${token}`, temporary: false, emailed: false });
   assert.equal((await ask('POST', '/start/api/link', { body: both })).status, 410);
   assert.equal((await poll(s)).link_ready, false);
+  // "Handed over" is said only of a sign-up that is set up or live. One
+  // that stopped or was refused after its link went out has no link, and
+  // hears what anyone with no link hears: never to use an emailed one.
+  for (const state of ['problem', 'refused']) {
+    await db.query('update start_signups set state = $2 where id = $1', [s.id, state]);
+    r = await ask('POST', '/start/api/link', { body: both });
+    assert.deepEqual([r.status, r.json], [404, { error: W.noLink }], state);
+  }
+  await db.query(`update start_signups set state = 'live' where id = $1`, [s.id]);
+  assert.equal((await ask('POST', '/start/api/link', { body: both })).status, 410);
   await db.query('update start_signups set link_read_at = null where id = $1', [s.id]);
   // Past its time, or changed: no link.
   await db.query('update start_signups set link_expires_at = $2 where id = $1', [s.id, new Date(Date.now() - 1000)]);
@@ -1282,6 +1337,12 @@ test('purge: phones, sealed links and old rows go on time', async () => {
     ...Object.fromEntries(await Promise.all(['checkout', 'paid', 'review', 'claiming', 'claimed', 'problem'].flatMap((state) => [31, 29].map(
       async (days) => [`${state}${days}`, await put(state, { updated_at: ago(days * DAY) })],
     )))),
+    // Handed out for set-up and never reported: each hand-out changes the
+    // row (ops.js), so its 30 days run from its payment. One paid 31 days
+    // ago and handed out a moment ago keeps no phone; one paid 29 days ago
+    // does, as does one with no payment time that changed 29 days ago.
+    claimingHanded31: await put('claiming', { paid_at: ago(31 * DAY), updated_at: ago(1000) }),
+    claimingHanded29: await put('claiming', { paid_at: ago(29 * DAY), updated_at: ago(1000) }),
     // Live long after it was last changed (a new link, say): the 30 days count from live.
     liveChanged: await put('live', { live_at: ago(29 * DAY), updated_at: ago(31 * DAY) }),
     // The mark of where an unpaid page was asked from: gone once the page
@@ -1299,8 +1360,9 @@ test('purge: phones, sealed links and old rows go on time', async () => {
   for (const k of ['expired29', 'cancelled29', 'waitlist179']) assert.ok(await get(k), `${k}: kept`);
   // The phone: 30 days after live, or 30 days after the sign-up last
   // changed, whatever state it rests in; and never on the list.
-  const PHONE_GONE = ['live31', 'refused31', 'paidOld', 'reviewOld', 'read61m', 'checkout31', 'paid31', 'review31', 'claiming31', 'claimed31', 'problem31', 'waitlist179', 'waitlistNew'];
-  const PHONE_KEPT = ['live29', 'refused29', 'expired29', 'cancelled29', 'checkout29', 'paid29', 'review29', 'claiming29', 'claimed29', 'problem29', 'liveChanged'];
+  const PHONE_GONE = ['live31', 'refused31', 'paidOld', 'reviewOld', 'read61m', 'checkout31', 'paid31', 'review31', 'claiming31', 'claimed31', 'problem31', 'waitlist179', 'waitlistNew',
+    'claimingHanded31'];
+  const PHONE_KEPT = ['live29', 'refused29', 'expired29', 'cancelled29', 'checkout29', 'paid29', 'review29', 'claiming29', 'claimed29', 'problem29', 'liveChanged', 'claimingHanded29'];
   for (const k of PHONE_GONE) assert.equal((await get(k)).phone, null, `${k}: no phone`);
   for (const k of PHONE_KEPT) assert.ok((await get(k)).phone, `${k}: phone kept`);
   for (const k of ['read61m', 'liveUnread25h', 'live31', 'live29']) assert.equal((await get(k)).link_sealed, null, `${k}: no link`);
@@ -1422,13 +1484,38 @@ test('a control centre gone quiet for ten minutes: nothing is taken, and the pay
   await unsay();
   await pass();
   assert.equal((await store.rowById(db, later.id)).state, 'checkout');
+  // A server that has just started (after being away itself, say) closes
+  // nothing in its first minute, whatever it finds: the control centre,
+  // which speaks every few seconds, is heard first. A copy of the desk's
+  // store loaded now is such a server.
+  await say({ ago: 11 * MINUTE });
+  await db.query('update start_state set quiet_pass_at = null');
+  const started = await import(`../ext/start/store.js?started=${Date.now()}`);
+  const loadedAt = Date.now();
+  calls = stand.calls.length;
+  assert.equal(started.closeWhenQuiet(db, loadedAt + 1000), null, 'a second after it started: no pass');
+  assert.equal(started.closeWhenQuiet(db, loadedAt + 59_000 - 1000), null, 'nor at the end of its first minute');
+  assert.deepEqual(since(calls), []);
+  assert.equal((await store.rowById(db, later.id)).state, 'checkout');
+  // Heard from in that minute: nothing is closed after it either.
+  await say();
+  await started.closeWhenQuiet(db, Date.now() + MINUTE + 1000);
+  assert.equal((await store.rowById(db, later.id)).state, 'checkout');
+  // Not heard from: a minute after it started, the pass.
+  await say({ ago: 11 * MINUTE });
+  await db.query('update start_state set quiet_pass_at = null');
+  const startedQuiet = await import(`../ext/start/store.js?started=${Date.now()}-quiet`);
+  assert.equal(startedQuiet.closeWhenQuiet(db, Date.now() + 1000), null);
+  await startedQuiet.closeWhenQuiet(db, Date.now() + MINUTE + 1000);
+  assert.equal((await store.rowById(db, later.id)).state, 'cancelled');
+  const again = await (async () => { await unsay(); await say(); return signUp(); })();
   // Off (not base.win's own server): nothing runs.
   await say({ ago: 60 * MINUTE });
   await db.query('update start_state set quiet_pass_at = null');
   delete process.env.START_DESK;
   store._quietForgetForTest();
   await store.closeWhenQuiet(db);
-  assert.equal((await store.rowById(db, later.id)).state, 'checkout');
+  assert.equal((await store.rowById(db, again.id)).state, 'checkout');
   deskUp();
   await db.query(`update start_signups set state = 'expired', from_hash = null where state = 'checkout'`);
   await unsay();
@@ -1809,8 +1896,14 @@ test('the words: plain, and never the payment processor’s name or another outs
   assert.equal(W.payDown, "We couldn't open the payment page. Nothing was charged. Please try again.");
   assert.equal(W.noLink, "Your link isn't ready yet.");
   // The list and a problem: no email is promised that only a person can
-  // send, and each says what the applicant can do.
-  assert.equal(W.waitlist, "You're on the list. Nothing was charged. We use your email only to tell you when there's room. You can also try again at base.win/start any time, or write to go@base.win.");
+  // send (nothing emails the list, and no page shows a person who is on
+  // it), and each says what the applicant can do. The list has one name
+  // wherever an applicant reads it.
+  assert.equal(W.waitlist, "You're on the waiting list. Nothing was charged. We don't email the list automatically: check base.win/start any time, or write to go@base.win to ask when there's room.");
+  for (const words of [W.waitlist, W.waitlistFull, W.listFull]) {
+    assert.match(words, /\bwaiting list\b/, words);
+    assert.doesNotMatch(words, /waitlist|to tell you|only to/i, words);
+  }
   assert.equal(W.problem, "Setting up is taking longer than it should. We've been told. If you haven't heard from us, write to go@base.win.");
   for (const words of [W.waitlist, W.waitlistFull, W.problem]) {
     assert.doesNotMatch(words, /we(?:'|’)ll (?:email|write|tell)|will email/i, words);

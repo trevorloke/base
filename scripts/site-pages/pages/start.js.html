@@ -30,7 +30,7 @@
     history.replaceState(null, "", location.pathname + (String(q) ? "?" + q : ""));
   }
   let desk = null;
-  const label = () => (desk && desk.mode === "waitlist" ? "Join the waitlist" : "Continue to payment");
+  const label = () => (desk && desk.mode === "waitlist" ? "Join the waiting list" : "Continue to payment");
 
   // What the desk says decides what shows. No answer, an error, or anything
   // but open: "Sign-ups open soon" stays. Open: the form, with the check that
@@ -54,9 +54,11 @@
       document.head.appendChild(s);
     }
     // No server free just now: the same form puts you on the waiting list,
-    // with no plan and nothing to pay.
+    // with no plan and nothing to pay. The list keeps no phone number and
+    // sends no link, so the form asks for no phone and says nothing of a
+    // link or of signing in.
     if (c.mode === "waitlist") {
-      for (const id of ["plan-set", "pay-print", "pay-line"]) $(id).hidden = true;
+      for (const id of ["plan-set", "pay-print", "pay-line", "phone-field", "email-hint", "email2-hint"]) $(id).hidden = true;
       $("wait-line").hidden = false;
       $("agree-num").textContent = "4";
       $("agree-h").textContent = "Agreement";
@@ -79,6 +81,10 @@
       if (r.state === "cancelled" || r.state === "expired") {
         $("back").textContent = "Payment cancelled. Nothing was charged, and your address is free again.";
         $("back").hidden = false;
+        // That sign-up is over: this browser's and this tab's notes of it go.
+        for (const [store, key] of [[TAB, "bw-signup"], [LOCAL, "bw-start"]]) {
+          try { if ((read(store, key) || {}).id === mine.id) store().removeItem(key); } catch { /* no storage */ }
+        }
       } else if (["paid", "review", "claiming", "claimed", "live", "problem", "refused"].includes(r.state)) {
         save(TAB, "bw-signup", { id: mine.id, t: mine.t });
         location.assign("/start/status/");
@@ -175,7 +181,8 @@
       plan: "free", agree: $("agree").checked, terms_version: desk.terms_version, website: $("website").value,
     };
     const put = (k, val) => { if (val) body[k] = val; };
-    put("phone", v("phone"));
+    // The waiting list keeps no phone number: none is sent for it.
+    if (desk.mode !== "waitlist") put("phone", v("phone"));
     put("region", canada() ? $("province").value : v("region"));
     if (election()) { put("office", v("office")); put("election_date", $("election_date").value); }
     put("turnstile_token", (document.querySelector('[name="cf-turnstile-response"]') || {}).value);

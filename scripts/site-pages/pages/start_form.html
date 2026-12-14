@@ -9,8 +9,8 @@
 </div>
 <div class="card" id="back" role="status" style="margin-bottom:24px" hidden></div>
 <div class="soon" id="listed" role="status" hidden>
-  <h2 id="listed-h" tabindex="-1">You're on the list</h2>
-  <p>Nothing was charged. We use your email only to tell you when there's room. You can also try again here any time, or write to <a href="mailto:go@base.win">go@base.win</a>.</p>
+  <h2 id="listed-h" tabindex="-1">You're on the waiting list</h2>
+  <p>Nothing was charged. We don't email the list automatically: check back here any time, or write to <a href="mailto:go@base.win">go@base.win</a> to ask when there's room.</p>
 </div>
 <form id="signup" class="signup-form" hidden>
   <p class="hint" id="preview-note" hidden>Preview: only you can see this form.</p>
@@ -19,9 +19,9 @@
   <fieldset>
     <legend><span class="num">1</span> About you</legend>
     <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" maxlength="120" required><p class="err" id="err-name"></p></div>
-    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required><p class="hint">You'll sign in to your workspace with this email.</p><p class="err" id="err-email"></p></div>
-    <div class="field"><label for="email2">Email again</label><input id="email2" name="email2" type="email" autocomplete="email" maxlength="254" required><p class="hint">We'll email your link to set a password here, so we ask twice.</p><p class="err" id="err-email2"></p></div>
-    <div class="field"><label for="phone">Phone <span class="opt">optional</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="40"><p class="err" id="err-phone"></p></div>
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required><p class="hint" id="email-hint">You'll sign in to your workspace with this email.</p><p class="err" id="err-email"></p></div>
+    <div class="field"><label for="email2">Email again</label><input id="email2" name="email2" type="email" autocomplete="email" maxlength="254" required><p class="hint" id="email2-hint">We'll email your link to set a password here, so we ask twice.</p><p class="err" id="err-email2"></p></div>
+    <div class="field" id="phone-field"><label for="phone">Phone <span class="opt">optional</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="40"><p class="err" id="err-phone"></p></div>
   </fieldset>
 
   <fieldset>
@@ -93,7 +93,7 @@
     <p class="err" id="err-turnstile"></p>
     <div class="field hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
     <p class="small-print" id="pay-print">Today you pay the one-time $19 setup fee. Donation fees: 2.99% on the Free plan, 0.99% on paid plans, plus your payment processor's fees. <a href="/pricing/#fees" target="_blank">All fees</a>. Prices in USD.</p>
-    <p class="small-print" id="wait-line" hidden>There's no room for a new workspace just now. Join the list: we use your email only to tell you when there's room. Nothing to pay now.</p>
+    <p class="small-print" id="wait-line" hidden>There's no room for a new workspace just now. You can join the waiting list, with nothing to pay. We don't email the list automatically: check back here any time, or write to <a href="mailto:go@base.win">go@base.win</a> to ask when there's room.</p>
     <button class="btn main" type="submit" id="submit">Continue to payment</button>
     <p class="hint" id="pay-line">Payments are handled securely by our payment provider. After you pay, you'll watch each step of your campaign's setup as it finishes.</p>
   </fieldset>
