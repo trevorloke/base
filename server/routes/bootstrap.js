@@ -224,6 +224,10 @@ const markKind = async (tx, requestId, change, value = true) => {
   await mark(tx, requestId, 'kind', { ...kind, [change]: value });
   return true;
 };
+// The kind the campaign's sign-up holds (settings.signedUp.kind, step c).
+const signedUpKind = async (q, workspaceId) => (await q.query(
+  "select settings->'signedUp'->>'kind' as kind from workspaces where id = $1", [workspaceId],
+)).rows[0]?.kind ?? null;
 // The first manager, as this set-up made them, has no password yet ('none'
 // never matches one): only then may a repeat make a new link.
 const noPasswordYet = async (q, userId, { lock = false } = {}) => (await q.query(
@@ -339,13 +343,17 @@ const setUp = async (c, db, b) => {
   // (lib/kindstart.js), as the manager's own first changes. Each is marked
   // in its own write, so a repeat never makes one twice; one that fails is
   // marked skipped, with why, and the set-up goes on. Nothing for the
-  // other kinds, and no mark.
+  // other kinds, and no mark. Only for the kind the campaign's sign-up
+  // holds (step c), which is the one the app reads its slate from
+  // (routes/auth.js /me): a repeat that names another kind changes nothing
+  // here, so the words, the settings and the slate are always one kind's.
   if (kindStartOf(b.kind)) {
     const settled = (await stepsNow(db, requestId)).kind || {};
-    if (KIND_CHANGES.some((ch) => !settled[ch.name])) {
+    if (KIND_CHANGES.some((ch) => !settled[ch.name]) && (await signedUpKind(db, workspaceId)) === b.kind) {
       const { skipped } = await applyKindStart(db, {
         workspaceId, userId, kind: b.kind, settled, also: (tx, change) => markKind(tx, requestId, change),
       });
+      // Why is kept in the run's row, never in the server's log.
       for (const s of skipped) await db.transaction((tx) => markKind(tx, requestId, s.change, { skipped: s.why }));
     }
   }

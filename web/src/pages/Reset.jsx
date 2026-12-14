@@ -8,7 +8,8 @@
 // A first link (the server says first: the account has never had a
 // password, as a workspace made at base.win/start begins) reads "Choose
 // your password" and "Save and continue", with a line about how long it
-// must be (shared/i18n/en/auth.js, through t()).
+// must be, and once saved "Password saved. You’re signed in."
+// (shared/i18n/en/auth.js, through t()).
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -66,8 +67,8 @@ export default function Reset({ mode = 'field' }) {
   // Signed in: the line, then on to the app.
   useEffect(() => {
     if (step !== 'done' || !me) return undefined;
-    const t = setTimeout(() => go(me), 2500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => go(me), 2500);
+    return () => clearTimeout(timer);
   }, [step, me]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async (e) => {
@@ -105,7 +106,7 @@ export default function Reset({ mode = 'field' }) {
   } else if (step === 'done') {
     body = (
       <>
-        <p className="pw-line pw-done" role="status">{DONE}</p>
+        <p className="pw-line pw-done" role="status">{first ? t('auth.first.done') : DONE}</p>
         <button type="button" className="btn btn-primary" style={AUTH_BUTTON} onClick={() => go(me)}>Continue</button>
       </>
     );

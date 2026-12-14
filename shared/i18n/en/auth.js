@@ -9,4 +9,7 @@ export default {
   'auth.first.title': 'Choose your password',
   'auth.first.save': 'Save and continue',
   'auth.first.hint': 'Use at least 8 characters. A password manager can make and keep one for you.',
+  // Once it is saved: there was no password to change, and no other
+  // device to sign out.
+  'auth.first.done': 'Password saved. You’re signed in.',
 };

@@ -15,7 +15,12 @@
 //   · a change that fails is left out and said, and the set-up still ends
 //     with a link that works;
 //   · the first link says first (/api/auth/reset/check), and a later one
-//     does not.
+//     does not; a link that has run out answers as it always has;
+//   · only a manager of the campaign makes the changes, and a repeat that
+//     names another kind changes nothing;
+//   · a campaign made with the sign-up service's secret (v1) gets none of
+//     this;
+//   · the Reset screen's words for a first password.
 // The words are held equal to the demo's samples (server/demo/kinds/).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,8 +39,10 @@ import { kindOf } from '../demo/kinds/index.js';
 import { placeOf } from '../demo/places/index.js';
 import { NO_RECEIPT_CENTS as SAMPLE_NO_RECEIPT_CENTS } from '../lib/samplecampaign.js';
 import {
-  CHANGES, GENERAL_SLATE, KIND_START, NO_RECEIPT_CENTS, NO_RECEIPT_NOTICE, applyKindStart, kindSlates, kindStartOf,
+  CHANGES, GENERAL_SLATE, KIND_START, NOT_A_MANAGER, NO_RECEIPT_CENTS, NO_RECEIPT_NOTICE, applyKindStart, kindSlates, kindStartOf,
 } from '../lib/kindstart.js';
+import { newId } from '../lib/events.js';
+import authWords from '../../shared/i18n/en/auth.js';
 import { signRequest } from './platform-token-sign.js';
 
 const PV = JSON.parse(readFileSync(new URL('./platform-token-vector.json', import.meta.url), 'utf8'));
@@ -132,6 +139,8 @@ test('the words are the demo samples’ own: an organization’s the nonprofit�
     assert.deepEqual([start.fieldOff], demo.fieldsOff, `${kind}: the field taken off`);
   }
   for (const kind of ['candidate', 'slate', 'nomination', 'political', '', null, '__proto__', 'constructor']) assert.equal(kindStartOf(kind), null, String(kind));
+  // Only plain text is a kind: nothing that merely reads as one.
+  for (const kind of [['organization'], { toString: () => 'organization' }, Object('fundraising'), 1, true]) assert.equal(kindStartOf(kind), null);
   // No receipt as the samples have none, said for an organization.
   assert.equal(NO_RECEIPT_CENTS, SAMPLE_NO_RECEIPT_CENTS);
   assert.doesNotMatch(NO_RECEIPT_NOTICE, /sample/i);
@@ -143,7 +152,11 @@ test('the words are the demo samples’ own: an organization’s the nonprofit�
   // The one slate the app is told.
   assert.deepEqual(kindSlates({ signedUp: { kind: 'organization' } }), [{ code: SLATES[0].code, label: 'General' }]);
   assert.equal(GENERAL_SLATE, 'General');
-  for (const settings of [null, {}, { signedUp: {} }, { signedUp: { kind: 'candidate' } }, { signedUp: { kind: 'slate' } }]) assert.equal(kindSlates(settings), null);
+  for (const settings of [null, {}, { signedUp: {} }, { signedUp: { kind: 'candidate' } }, { signedUp: { kind: 'slate' } },
+    // As the sign-up service's secret (v1) records an organization: a template, no kind.
+    { signedUp: { template: 'organization' } }, { signedUp: { kind: ['organization'] } }, { signedUp: 'organization' }, 'organization']) {
+    assert.equal(kindSlates(settings), null, JSON.stringify(settings));
+  }
 });
 
 for (const kind of ['organization', 'fundraising']) {
@@ -189,6 +202,15 @@ for (const kind of ['organization', 'fundraising']) {
     assert.equal((await one('select jurisdiction from workspaces where id = $1', [ws])).jurisdiction, 'none');
     assert.equal(parsed((await one('select settings from workspaces where id = $1', [ws])).settings).signedUp.kind, kind);
 
+    // A link that has run out, or is no link, answers as it always has:
+    // nothing about the account, a first one or not.
+    const RUN_OUT = { error: 'That link has run out or was already used.' };
+    await db.query("update password_resets set expires_at = now() - interval '1 minute' where user_id = $1", [manager.id]);
+    for (const token of [r.json.link.token, 'f'.repeat(64), 'nope', null]) {
+      const gone = await send('POST', '/api/auth/reset/check', { token });
+      assert.deepEqual([gone.status, gone.json], [404, RUN_OUT], String(token));
+    }
+    await db.query("update password_resets set expires_at = now() + interval '7 days' where user_id = $1", [manager.id]);
     // The first link: the account has never had a password.
     const check = await send('POST', '/api/auth/reset/check', { token: r.json.link.token });
     assert.deepEqual([check.status, check.json], [200, { email: 'sam@example.org', first: true }]);
@@ -357,4 +379,143 @@ test('applyKindStart: nothing for the other kinds; a field already off is said a
   assert.deepEqual(undone, { done: [], skipped: [] });
   assert.deepEqual(await scaleWords(ws), { ...KIND_START.organization.scale }, 'the fundraising words were undone');
   assert.equal((await verifyChain(db, ws)).ok, true);
+});
+
+test('only a manager of the campaign makes the changes: anyone else changes nothing, and nothing is on the log in their name', async () => {
+  await readyServer();
+  const r = await setUp(bodyFor('candidate'));
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  const ws = r.json.workspace_id;
+  const manager = (await one('select id from users where email = $1', ['sam@example.org'])).id;
+  // Someone with an account here and no place on the team, and a member of staff.
+  const stranger = newId();
+  const staff = newId();
+  await db.query('insert into users (id, email, name, password_hash) values ($1, $2, $3, $4)', [stranger, 'lee@example.org', 'Lee Example', 'none']);
+  await db.query('insert into users (id, email, name, password_hash) values ($1, $2, $3, $4)', [staff, 'kai@example.org', 'Kai Example', 'none']);
+  await db.query('insert into memberships (user_id, workspace_id, role) values ($1, $2, $3)', [staff, ws, 'staff']);
+  const before = await actionCounts(ws);
+  const leftOut = CHANGES.map((c) => ({ change: c.name, why: NOT_A_MANAGER }));
+  for (const [who, userId, workspaceId] of [
+    ['no place on the team', stranger, ws], ['staff', staff, ws], ['a campaign that is not here', manager, newId()],
+    ['no one', null, ws], ['not an id', 'sam@example.org', ws],
+  ]) {
+    assert.deepEqual(await applyKindStart(db, { workspaceId, userId, kind: 'organization' }), { done: [], skipped: leftOut }, who);
+  }
+  // What was settled before is not said again.
+  assert.deepEqual(
+    await applyKindStart(db, { workspaceId: ws, userId: staff, kind: 'organization', settled: { scale: true, field: { skipped: 'x' } } }),
+    { done: [], skipped: [{ change: 'receipts', why: NOT_A_MANAGER }] },
+  );
+  assert.deepEqual(await actionCounts(ws), before, 'nothing on the log');
+  assert.equal(await scaleWords(ws), undefined);
+  assert.equal(await one('select 1 as x from receipt_settings where workspace_id = $1', [ws]), undefined);
+  assert.equal((await fieldNamed(ws, CANDIDATE_FIELD)).retired_at, null);
+  assert.equal((await one('select count(*)::int as n from events where actor_id = any($1::uuid[])', [[stranger, staff]])).n, 0);
+  // The manager's own: made, and on the log as theirs.
+  assert.deepEqual(await applyKindStart(db, { workspaceId: ws, userId: manager, kind: 'organization' }), { done: ['scale', 'receipts', 'field'], skipped: [] });
+  assert.deepEqual(await kindCounts(ws), [1, 1, 1]);
+  assert.equal((await verifyChain(db, ws)).ok, true);
+});
+
+test('a repeat that names another kind changes nothing: the words, the settings and the slate stay one kind’s', async () => {
+  // A candidate's set-up, sent again as an organization's.
+  await readyServer();
+  const body = bodyFor('candidate');
+  const first = await setUp(body);
+  assert.equal(first.status, 200, JSON.stringify(first.json));
+  const ws = first.json.workspace_id;
+  const again = await setUp({ ...bodyFor('organization'), request_id: body.request_id });
+  assert.equal(again.status, 200, JSON.stringify(again.json));
+  assert.equal(again.json.resumed, true);
+  assert.deepEqual(await kindCounts(ws), [0, 0, 0]);
+  assert.equal(await scaleWords(ws), undefined);
+  assert.equal(await one('select 1 as x from receipt_settings where workspace_id = $1', [ws]), undefined);
+  assert.equal((await fieldNamed(ws, CANDIDATE_FIELD)).retired_at, null);
+  assert.ok(!('kind' in (await stepsOf(body.request_id))));
+  assert.equal(parsed((await one('select settings from workspaces where id = $1', [ws])).settings).signedUp.kind, 'candidate');
+  const { me } = await signIn(again.json.link.token);
+  assert.deepEqual(me.org.slates, SLATES);
+
+  // An organization's, stopped before its changes were made, sent again as
+  // a fundraising campaign's: none of the other kind's words.
+  await readyServer();
+  const org = bodyFor('organization');
+  const made = await setUp(org);
+  assert.equal(made.status, 200, JSON.stringify(made.json));
+  const ws2 = made.json.workspace_id;
+  await db.query("update bootstrap_runs set steps = steps - 'kind' where request_id = $1", [org.request_id]);
+  const other = await setUp({ ...bodyFor('fundraising'), request_id: org.request_id });
+  assert.equal(other.status, 200, JSON.stringify(other.json));
+  assert.deepEqual(await kindCounts(ws2), [1, 1, 1]);
+  assert.deepEqual(await scaleWords(ws2), { ...KIND_START.organization.scale });
+  assert.ok(!('kind' in (await stepsOf(org.request_id))));
+  // The same one again, as it was first sent: what is not marked is made.
+  const same = await setUp(org);
+  assert.equal(same.status, 200, JSON.stringify(same.json));
+  assert.deepEqual((await stepsOf(org.request_id)).kind, { scale: true, receipts: true, field: { skipped: `no field called “${CANDIDATE_FIELD}” on the profile` } });
+  assert.deepEqual(await scaleWords(ws2), { ...KIND_START.organization.scale });
+  assert.equal((await verifyChain(db, ws2)).ok, true);
+});
+
+test('a campaign made with the sign-up service’s secret (v1): an organization there gets none of this, and the server’s own slates', async () => {
+  await readyServer();
+  const SECRET = 'a-set-up-secret-of-32-characters-or-more';
+  const from = process.env.BOOTSTRAP_FROM;
+  let made;
+  try {
+    delete process.env.BOOTSTRAP_FROM;
+    process.env.BOOTSTRAP_SECRET = SECRET;
+    const res = await app.request('/api/ops/bootstrap', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': nextIp(), authorization: `Bearer ${SECRET}` },
+      body: JSON.stringify({
+        host: 'riverton-forward.base.win', plan: 'free', template: 'organization',
+        campaign: { name: 'Riverton Forward', type: 'organization', office: '', country: 'Canada', region: 'ON', city: 'Ottawa', election_date: '' },
+        admin: { name: 'Sam Example', email: 'sam@example.org', phone: '' },
+        terms: { version: '2026-12-04', accepted_at: '2026-12-04T18:00:00.000Z' },
+      }),
+    });
+    made = { status: res.status, json: await res.json().catch(() => null) };
+  } finally {
+    delete process.env.BOOTSTRAP_SECRET;
+    process.env.BOOTSTRAP_FROM = from;
+  }
+  assert.equal(made.status, 200, JSON.stringify(made.json));
+  assert.deepEqual(Object.keys(made.json), ['sign_in_url']);
+  const ws = (await one('select id, settings from workspaces'));
+  assert.equal(parsed(ws.settings).signedUp.template, 'organization');
+  assert.ok(!('kind' in parsed(ws.settings).signedUp));
+  // As every campaign starts.
+  assert.deepEqual(await kindCounts(ws.id), [0, 0, 0]);
+  assert.equal(await scaleWords(ws.id), undefined);
+  assert.equal(await one('select 1 as x from receipt_settings where workspace_id = $1', [ws.id]), undefined);
+  assert.equal((await fieldNamed(ws.id, CANDIDATE_FIELD)).retired_at, null);
+  assert.equal((await one('select count(*)::int as n from bootstrap_runs')).n, 0);
+  const token = made.json.sign_in_url.match(/#t=([0-9a-f]{64})$/)?.[1];
+  assert.ok(token);
+  // Its manager has never had a password either, so the screen says so.
+  const check = await send('POST', '/api/auth/reset/check', { token });
+  assert.deepEqual([check.status, check.json], [200, { email: 'sam@example.org', first: true }]);
+  const { cookie, me } = await signIn(token);
+  assert.deepEqual(me.org.slates, SLATES);
+  assert.equal(await receiptsForAGift(cookie, ws.id), 1);
+});
+
+test('the Reset screen: a first password has its own words, and a new one keeps the words it had', () => {
+  assert.deepEqual(authWords, {
+    'auth.first.title': 'Choose your password',
+    'auth.first.save': 'Save and continue',
+    'auth.first.hint': 'Use at least 8 characters. A password manager can make and keep one for you.',
+    'auth.first.done': 'Password saved. You’re signed in.',
+  });
+  const screen = readFileSync(new URL('../../web/src/pages/Reset.jsx', import.meta.url), 'utf8');
+  // First only when the server says so, and each line only then.
+  assert.ok(screen.includes('const first = check.data?.first === true;'));
+  for (const key of Object.keys(authWords)) {
+    assert.equal(screen.split(`t('${key}')`).length, 2, `${key}: used once`);
+    assert.ok(screen.includes(`first ? t('${key}') : `), `${key}: only for a first password`);
+  }
+  for (const words of ['Choose a new password', 'Save password', '8 or more characters.', 'Password changed. You’re signed out everywhere else.']) {
+    assert.ok(screen.includes(`'${words}'`), words);
+  }
 });

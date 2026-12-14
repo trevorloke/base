@@ -18,7 +18,8 @@
 // index.js), in a runAction of its own as the first manager, so the log
 // shows them as that manager's first changes and each can be put back from
 // its own screen. One that fails is left out and said (skipped); it never
-// stops the set-up.
+// stops the set-up. Asked for anyone who is not a manager of the campaign,
+// every change is left out.
 //
 // The words are written here, not read from the demo: there they sit
 // inside each kind's sample(place), with its made-up people and events.
@@ -46,7 +47,9 @@ export const KIND_START = Object.freeze({
     fieldOff: CANDIDATE_FIELD,
   }),
 });
-export const kindStartOf = (kind) => (Object.hasOwn(KIND_START, String(kind || '')) ? KIND_START[String(kind)] : null);
+// Only a kind written as plain text: a list or an object that reads as one
+// is not a kind.
+export const kindStartOf = (kind) => (typeof kind === 'string' && Object.hasOwn(KIND_START, kind) ? KIND_START[kind] : null);
 
 // The changes, in order: each names its action and makes that action's own
 // input (null: nothing here to change, with why).
@@ -77,6 +80,15 @@ export const CHANGES = Object.freeze([
 class Recorded extends Error {}
 class Nothing extends Error {}
 const whyOf = (e) => String(e?.message || 'failed').slice(0, 200);
+// Who makes the changes must be a manager of this campaign, as a press
+// from the app is checked against the team: anyone else changes nothing,
+// and nothing goes on the log in their name.
+export const NOT_A_MANAGER = 'not a manager of this campaign';
+const isManager = async (db, workspaceId, userId) => {
+  try {
+    return (await db.query('select role from memberships where workspace_id = $1 and user_id = $2', [workspaceId, userId])).rows[0]?.role === 'manager';
+  } catch { return false; }
+};
 
 // → { done: [name], skipped: [{ change, why }] }. Any other kind: both empty.
 //   settled   { [name]: … } the changes a set-up before this one already
@@ -89,6 +101,9 @@ export const applyKindStart = async (db, { workspaceId, userId, kind, settled = 
   const skipped = [];
   const start = kindStartOf(kind);
   if (!start) return { done, skipped };
+  if (!(await isManager(db, workspaceId, userId))) {
+    return { done, skipped: CHANGES.filter((c) => !settled?.[c.name]).map((c) => ({ change: c.name, why: NOT_A_MANAGER })) };
+  }
   // The registry, asked for when used (as lib/samplecampaign.js does): it
   // loads every feature.
   const { ACTIONS } = await import('../actions/index.js');
