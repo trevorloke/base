@@ -25,6 +25,9 @@ export const W = {
   json: 'Send the form as JSON.',
   tooBig: 'That is more than the form sends. Please try again.',
   tooMany: 'Too many tries. Please wait a few minutes.',
+  // Two unpaid payment pages are open from this address already (store.js
+  // OPEN_PAGES_MAX). A page stays open for about half an hour.
+  pagesOpen: 'Two sign-ups from your network are already waiting for payment. Finish one of them, or try again in half an hour.',
   closed: 'Sign-ups open soon.',
   // check-name, when the address can't be looked up just now.
   check: 'Please try the check again.',
@@ -32,6 +35,8 @@ export const W = {
   payDown: "We couldn't open the payment page. Nothing was charged. Please try again.",
   taken: 'That address is taken. Try another.',
   reserved: 'That address is reserved. Try another.',
+  // The list took all it takes in a day (store.js LIST_DAY_MAX).
+  listFull: 'The waiting list is full for today. Please try again tomorrow.',
   notFound: "We couldn't find this sign-up.",
   noLink: "Your link isn't ready yet.",
   // The link goes out once. Asked for again, and on the progress page from
@@ -109,9 +114,17 @@ export const steps = (slug) => ['Payment received', 'Your own server', 'Your wor
 // with two-step sign-in required (lib/setup.js twoStepByDefault).
 // again: this link takes the place of an earlier one (the workspace was set
 // up again, or a new link was asked for), and the email says so.
+// The applicant's own words go in only where a mail program would show them
+// as words: a first name or an organization's name written like a web
+// address (example.org, example.org/page) is left out, so the one link in
+// the email is base.win's. The address they chose is named all the same.
+const LIKE_A_LINK = /[\p{L}\p{N}-][.。][\p{L}]{2,}/u;
+const likeALink = (s) => LIKE_A_LINK.test(String(s ?? '').normalize('NFKC'));
 export const readyEmail = ({ name, orgName, slug, url, where, again = false }) => {
   const address = `${slug}.base.win`;
-  const first = String(name || '').trim().split(/\s+/)[0] || 'there';
+  const given = String(name || '').trim().split(/\s+/)[0];
+  const first = given && !likeALink(given) ? given : 'there';
+  const forOrg = orgName && !likeALink(orgName) ? ` for ${orgName}` : '';
   const signIn = `Once your password is set, you sign in at https://${address}.`;
   const after = {
     temporary: `For now, the link opens your workspace at a temporary address while ${address} is being connected. Once ${address} works, sign in at https://${address} with the same password and code.`,
@@ -123,8 +136,8 @@ export const readyEmail = ({ name, orgName, slug, url, where, again = false }) =
       `Hi ${first},`,
       '',
       ...(again
-        ? [`Here is a new link for your base.win workspace for ${orgName}. It replaces the earlier link, which no longer works.`]
-        : [`Your base.win workspace for ${orgName} is ready.`]),
+        ? [`Here is a new link for your base.win workspace${forOrg}. It replaces the earlier link, which no longer works.`]
+        : [`Your base.win workspace${forOrg} is ready.`]),
       '',
       'Set your password here. The link works once, within 7 days:',
       url,

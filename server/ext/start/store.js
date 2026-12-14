@@ -205,9 +205,12 @@ export const insertSignup = async (db, row, at = now()) => {
 //          says by now
 // → { took, preview }. took:
 //   closed     the desk no longer takes sign-ups; nothing is kept
-//   waitlist   no place is free now: kept on the list, nothing to pay
-//   full       no place is free and the list holds WAITLIST_MAX: nothing
-//              is kept
+//   waitlist   no place is free now, or PAGES_HOUR_MAX payment pages were
+//              opened in the last hour: kept on the list, nothing to pay
+//   list-full  for the list, but it took LIST_DAY_MAX rows in the last
+//              day; nothing is kept
+//   full       for the list, but it holds WAITLIST_MAX rows; nothing is
+//              kept
 //   too-many   this address already has OPEN_PAGES_MAX unpaid payment
 //              pages open; nothing is kept
 //   taken      another sign-up holds the address; nothing is kept
@@ -234,12 +237,27 @@ const onList = async (tx, row, at) => {
   const tell = before < WAITLIST_MAX && after >= WAITLIST_MAX ? 'full' : before <= WAITLIST_TELL && after > WAITLIST_TELL ? 'over' : null;
   return { took: 'waitlist', tell };
 };
+// And from everyone together, whatever addresses they come from: so many
+// payment pages opened in an hour (the control centre sets up far fewer
+// servers than that in an hour; over it, the list), and so many new rows on
+// the list in a day (over it, nothing is kept).
+export const PAGES_HOUR_MAX = 60;
+export const LIST_DAY_MAX = 500;
+let caps = { pagesHour: PAGES_HOUR_MAX, listDay: LIST_DAY_MAX };
+// Tests make more sign-ups in a minute than a day brings.
+export const _setCapsForTest = (over) => { caps = { pagesHour: PAGES_HOUR_MAX, listDay: LIST_DAY_MAX, ...over }; };
 const takePlaceNow = async (db, row, { code, from = null, list = false, at = now() } = {}) => db.transaction(async (tx) => {
   await tx.query(`select pg_advisory_xact_lock(${PLACE_LOCK})`);
   const { mode, preview } = await gate(tx, code);
   if (mode === 'closed') return { took: 'closed', preview };
   const mine = { ...row, preview };
-  if (mode === 'waitlist' || list) return { ...(await onList(tx, mine, at)), preview };
+  const madeSince = async (which, ms) => Number((await tx.query(
+    `select count(*)::int as n from start_signups where state ${which} 'waitlist' and created_at > $1`, [new Date(at - ms)],
+  )).rows[0].n);
+  if (mode === 'waitlist' || list || await madeSince('<>', HOUR) >= caps.pagesHour) {
+    if (await madeSince('=', DAY) >= caps.listDay) return { took: 'list-full', preview };
+    return { ...(await onList(tx, mine, at)), preview };
+  }
   if (from) {
     const open = Number((await tx.query(`select count(*)::int as n from start_signups where state = 'checkout' and from_hash = $1`, [from])).rows[0].n);
     if (open >= OPEN_PAGES_MAX) return { took: 'too-many', preview };

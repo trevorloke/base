@@ -37,9 +37,10 @@ import { W, steps } from './words.js';
 export const BODY_MAX = 8 * 1024;
 // Each address here, the one method it takes, and how many requests it
 // takes from one address (store.js lineOf) in how long. The clock is the
-// server's own (lib/clock.js).
+// server's own (lib/clock.js). Its keys are visitors' addresses, so its
+// table is kept to a fixed size (lib/guard.js dropOldest).
 const MINUTE = 60_000;
-const limit = (windowMs, max) => Object.assign(makeLimiter({ windowMs, max, now }), { max });
+const limit = (windowMs, max) => Object.assign(makeLimiter({ windowMs, max, now, dropOldest: true }), { max });
 const ROUTES = {
   '/start/api/config': ['GET', limit(MINUTE, 60)],
   '/start/api/check-name': ['GET', limit(MINUTE, 30)],
@@ -209,9 +210,11 @@ desk.post('/start/api/signup', async (c) => {
   if (took === 'closed') return c.json({ error: W.closed }, 403);
   // On the list, with nothing charged and no address held.
   if (took === 'waitlist') return c.json({ ok: true, waitlist: true });
-  // The list holds all it takes: nothing was kept, and the words say so.
+  // The list took all it takes in a day, or holds all it takes: nothing
+  // was kept, and the words say so.
+  if (took === 'list-full') return c.json({ error: W.listFull }, 429);
   if (took === 'full') return c.json({ error: W.waitlistFull }, 409);
-  if (took === 'too-many') return c.json({ error: W.tooMany }, 429);
+  if (took === 'too-many') return c.json({ error: W.pagesOpen }, 429);
   if (took === 'taken') return taken(c);
 
   // The place and the address are held from here.

@@ -25,7 +25,7 @@ import { startFakeMail } from './fake-mail.js';
 
 const { freshDb, runTag } = await import('./helpers.js');
 const { app } = await import('../index.js');
-const { W } = await import('../ext/start/words.js');
+const { W, readyEmail } = await import('../ext/start/words.js');
 const { TERMS_VERSION } = await import('../ext/start/rules.js');
 const store = await import('../ext/start/store.js');
 const { _setDnsForTest } = await import('../ext/start/outside.js');
@@ -114,6 +114,9 @@ before(async () => {
   // from the desk's two tables empty: the lists here are of every sign-up.
   await db.query('delete from start_signups');
   await db.query('delete from start_state');
+  // More payment pages are opened here than an hour brings (start-desk.test.js
+  // has the limits on all of them together).
+  store._setCapsForTest({ pagesHour: Infinity, listDay: Infinity });
   await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
   stand.base = `http://127.0.0.1:${server.address().port}`;
   mail = await startFakeMail({ provider: 'resend' });
@@ -125,6 +128,7 @@ before(async () => {
 });
 after(async () => {
   Object.assign(console, consoleWas);
+  store._setCapsForTest();
   _setDnsForTest(null);
   server.close();
   await mail.close();
@@ -457,7 +461,8 @@ test('state also says how its call reached this server and how many proxies are 
   assert.deepEqual(await counts(Array.from({ length: 10 }, (_, i) => `203.0.113.${i}`).join(', ')), [10, 1]);
   assert.deepEqual(await counts(Array.from({ length: 14 }, (_, i) => `203.0.113.${i}`).join(', ')), [10, 1], 'ten at the most');
   // proxies: what this server uses when it reads a visitor's address (lib/guard.js).
-  for (const [set, proxies] of [['2', 2], ['3', 3], ['0', 1], ['', 1], ['many', 1]]) {
+  // Always a whole number, whatever the setting holds.
+  for (const [set, proxies] of [['2', 2], ['3', 3], ['0', 1], ['', 1], ['many', 1], ['2.7', 2], ['0.5', 1], ['-3', 1], ['Infinity', 1], ['1e400', 1]]) {
     process.env.BASE_TRUSTED_PROXIES = set;
     assert.deepEqual(await counts('203.0.113.7, 198.51.100.4'), [2, proxies], `BASE_TRUSTED_PROXIES=${set}`);
   }
@@ -994,6 +999,26 @@ test('the applicant’s email: when first set up, with the link /link gives, in 
   assert.ok(!second.body.text.includes('is ready.'), 'not the first email again');
   assert.deepEqual(partnersIn(`${second.subject}\n${second.body.text}`), []);
   assert.doesNotMatch(second.body.text, /minute|hour|payment processor|stripe|resend/i);
+  // The applicant's own words are words, never a second link: a first name
+  // or an organization's name written like a web address is left out, and
+  // the only links are the one to set a password and the address chosen.
+  const linksIn = (t) => t.match(/[\p{L}\p{N}-]+[.。][\p{L}]{2,}[^\s]*/gu);
+  for (const again of [false, true]) {
+    const plain = readyEmail({ name: 'Avery Chen', orgName: 'Larkspur for Council', slug: 'larkspur', url: 'https://larkspur.base.win/reset#t=abc', where: 'live', again }).text;
+    for (const [name, orgName] of [['example.org/verify now', 'Confirm at example.org/login today'], ['Avery', 'Example.ORG'], ['ｅｘａｍｐｌｅ．ｏｒｇ', 'example。org'], ['Avery', 'see example.org']]) {
+      const said = readyEmail({ name, orgName, slug: 'larkspur', url: 'https://larkspur.base.win/reset#t=abc', where: 'live', again }).text;
+      assert.doesNotMatch(said, /example/i, `${name} / ${orgName}`);
+      assert.deepEqual(linksIn(said), linksIn(plain), 'no link but base.win’s own');
+      assert.ok(said.includes(again ? 'Here is a new link for your base.win workspace. It replaces' : 'Your base.win workspace is ready.'), said);
+    }
+    assert.ok(readyEmail({ name: 'example.org', orgName: 'x', slug: 'larkspur', url: 'u', where: 'live', again }).text.startsWith('Hi there,\n'));
+    // Names with a full stop in them stay as they are.
+    for (const [name, orgName] of [['J.R. Tolkien', 'Jane & Co. for Ward 3'], ['Dr. Chen', 'St. Paul’s Neighbours Assn.'], ['Avery', 'U.S. Friends of B.C. Parks']]) {
+      const said = readyEmail({ name, orgName, slug: 'larkspur', url: 'u', where: 'live', again }).text;
+      assert.ok(said.startsWith(`Hi ${name.split(' ')[0]},\n`), said);
+      assert.ok(said.includes(` for ${orgName}`), said);
+    }
+  }
   // That one again, and live: nothing more. A third link, once live: one more.
   await ops('report', { ...body, link: link2 });
   await ops('report', { id: s.id, state: 'live' });

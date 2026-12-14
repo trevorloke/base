@@ -18,11 +18,16 @@
 //   address: BASE_TRUSTED_PROXIES, at least 1.
 // makeLimiter({ windowMs, max })  → limited(key): true once `key` has done
 //   more than `max` things in the window. Old entries are swept once a
-//   window. The table never holds more than LIMITER_MAX keys (each made-up
-//   address would otherwise be one more entry): full, it is swept at most
-//   once in LIMITER_SWEEP_MS, and then each new key takes the place of the
-//   one heard from longest ago, so a call's work stays small however many
-//   addresses come. `now` is the clock (Date.now unless given).
+//   window, and once the table holds LIMITER_MAX keys, at most once in
+//   LIMITER_SWEEP_MS, so a call's work stays small however many keys come.
+//   A count inside its window is never dropped: whatever else is counted
+//   meanwhile, a key that is over its limit stays over it.
+//   dropOldest: true  for a limiter whose keys are visitors' addresses and
+//   which only spreads load: the table then never holds more than
+//   LIMITER_MAX keys (each made-up address would otherwise be one more
+//   entry), and full, each new key takes the place of the one heard from
+//   longest ago. Never for a limit on tries at a password or a code.
+//   `now` is the clock (Date.now unless given).
 // crossSiteWrite(c)  A state-changing request that can't be the app's own
 //   fetch: the browser says it came from another site, or the body isn't
 //   JSON (a plain <form> can post text/plain or form data with the cookie
@@ -53,7 +58,11 @@ export const doorClientIp = (c) => {
   return ONE_ADDRESS.test(ip) ? ip : null;
 };
 
-export const trustedProxies = () => Math.max(1, Number(setting('BASE_TRUSTED_PROXIES')) || 1);
+// A whole number of at least 1, whatever the setting holds.
+export const trustedProxies = () => {
+  const n = Math.floor(Number(setting('BASE_TRUSTED_PROXIES')));
+  return Number.isFinite(n) && n >= 1 ? n : 1;
+};
 
 export const clientIp = (c) => {
   const door = doorClientIp(c);
@@ -68,7 +77,7 @@ export const clientIp = (c) => {
   return c.req.header('x-real-ip')?.slice(0, 64) || 'local';
 };
 
-export const makeLimiter = ({ windowMs, max, now: clock = Date.now }) => {
+export const makeLimiter = ({ windowMs, max, now: clock = Date.now, dropOldest = false }) => {
   const hits = new Map();
   let sweptAt = clock();
   let sweeps = 0;
@@ -88,8 +97,8 @@ export const makeLimiter = ({ windowMs, max, now: clock = Date.now }) => {
     // Kept in the order they were last heard from, this one last.
     hits.delete(key);
     hits.set(key, arr);
-    // Full: the key heard from longest ago goes (the first to run out anyway).
-    while (hits.size > LIMITER_MAX) hits.delete(hits.keys().next().value);
+    // Full, where asked for: the key heard from longest ago goes.
+    if (dropOldest) while (hits.size > LIMITER_MAX) hits.delete(hits.keys().next().value);
     return arr.length > max;
   };
   // How many `key` has done in the window, without counting one more.
