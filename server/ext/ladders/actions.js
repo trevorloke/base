@@ -45,9 +45,9 @@ import { httpError } from '../../actions/util.js';
 import {
   triggerSchema, stepsSchema, goalSchema, runnable, parseJson, textProblem, HOOK_URL_MAX, HOOK_LABEL_MAX,
 } from './shape.js';
-import { pauseLadder, resumeLadder, endRun, appendLog } from './engine.js';
+import { pauseLadder, resumeLadder, endRun, appendLog, sendHook, sendsNothing } from './engine.js';
 import {
-  addressProblem, answerEntry, cleanAddress, lookupProblem, postHook, secretNo, secretsFor, testBody,
+  addressProblem, answerEntry, cleanAddress, lookupProblem, secretNo, secretsFor, testBody,
 } from './webhook.js';
 import { campaignOf, hasTable } from '../webdid/words.js';
 import { authorizedOf, askBeforeSending } from '../../lib/authorized.js';
@@ -368,10 +368,12 @@ export const actions = {
       label: z.string().trim().min(1).max(HOOK_LABEL_MAX),
     }),
     // The address is checked as when a step is saved: its words, then the
-    // name behind it — looked up before the write, like the secret.
+    // name behind it — looked up before the write, like the secret. On
+    // staging and the demo the test is never sent (engine.js sendHook), so
+    // there its words are checked and no name is looked up for it.
     before: async (db, ctx, input) => {
       const ready = await deskSecrets('Only the desk can send to a web address')(db, ctx);
-      const why = addressProblem(input.url) || await lookupProblem(input.url);
+      const why = addressProblem(input.url) || (sendsNothing() ? null : await lookupProblem(input.url));
       if (why) throw httpError(400, why);
       return ready;
     },
@@ -392,7 +394,8 @@ export const actions = {
       };
     },
     // Committed (only that a test went): now the one call, outside the lock.
-    after: async (db, ctx, result) => ({ result: answerEntry(await postHook(result[SEND])) }),
+    // On staging and the demo there is none, and the answer says so.
+    after: async (db, ctx, result) => ({ result: answerEntry(await sendHook(result[SEND])) }),
   },
 
   'ladder.followupDone': {
