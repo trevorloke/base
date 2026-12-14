@@ -50,9 +50,9 @@
 // makes what v1 makes. Each step is marked done in bootstrap_runs, in the
 // same write as its work, so the same request_id again carries on where it
 // stopped and skips what is done, even while the first call still runs;
-// the link is made again each time, and the one before stops working. Once the first manager has chosen a
-// password, a repeat changes nothing (409): it can never take over a live
-// account.
+// the link is made again each time, and the one before stops working. Once
+// the first manager has chosen a password, a repeat changes nothing (409):
+// it can never take over a live account.
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { createHash, timingSafeEqual } from 'node:crypto';
