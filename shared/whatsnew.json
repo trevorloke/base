@@ -1,7 +1,42 @@
 {
   "_": "Built by scripts/whatsnew-build.mjs from docs/releases/. Do not edit; run the script.",
-  "latest": "2026-12-10",
+  "latest": "2026-12-15",
   "releases": [
+    {
+      "id": "2026-12-15",
+      "release": "2026-12-15",
+      "fix": 0,
+      "items": [
+        {
+          "kind": "change",
+          "text": "Services: Check for Stripe names each thing a restricted key is not allowed to read."
+        },
+        {
+          "kind": "change",
+          "text": "Services: the Stripe row says whether the key in use is a restricted or a full one."
+        },
+        {
+          "kind": "change",
+          "text": "A ladder never sends a sample person to a web address; their log says why."
+        },
+        {
+          "kind": "change",
+          "text": "On the demo and on base.win’s test server a ladder sends nothing to a web address."
+        },
+        {
+          "kind": "change",
+          "text": "The first password page says Choose your password."
+        },
+        {
+          "kind": "change",
+          "text": "Getting started on Today follows the kind and first choices given at base.win/start."
+        },
+        {
+          "kind": "change",
+          "text": "New workspaces made at base.win/start start with words and settings for their kind."
+        }
+      ]
+    },
     {
       "id": "2026-12-10",
       "release": "2026-12-10",
