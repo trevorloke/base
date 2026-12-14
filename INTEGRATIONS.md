@@ -1090,10 +1090,15 @@ What happens:
 
 1. Stripe → the campaign's account (its business details are the financial
    agent's to give). Developers → **API keys**, in **test mode**: the secret
-   key (`sk_test_…`) — or better a **restricted key** with write access to
-   Checkout Sessions and Refunds and read access to Payment Intents,
-   Subscriptions, Invoices and Webhook Endpoints (if a test gift is refused
-   for a missing permission, add the one Stripe names).
+   key (`sk_test_…`) — or better a **restricted key** (`rk_test_…`). Either
+   kind works, and Settings → Services says which is in use. Everything
+   base.win calls with the key: it opens checkouts and makes refunds, and
+   reads the refunds back (**write** access to Checkout Sessions and
+   Refunds); and
+   it reads Payment Intents, Subscriptions, Invoices, the payments on an
+   invoice (Stripe's *invoice payments*) and Webhook Endpoints (**read**
+   access). If a test gift is refused for a missing permission, add the one
+   Stripe names.
 2. Developers → **Webhooks** → **Add endpoint**: the address **Settings →
    Services → Online payments (Stripe)** shows
    (`https://<public address>/stripe/webhook`; on the campaign's own
@@ -1108,8 +1113,9 @@ What happens:
 3. Both go in the host's environment only (Render → the service →
    **Environment**): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` — never in
    the repo, a chat or an email.
-4. **Settings → Services** says *Test mode*; **Check** reads the webhook
-   back from Stripe.
+4. **Settings → Services** says *Test mode* and which kind of key is in
+   use; **Check** reads the webhook back from Stripe and names anything a
+   restricted key may not read (*Check*, below).
 5. Give on the staging website with Stripe's test card (`4242 4242 4242
    4242`, any future date, any CVC): Donations shows the gift marked
    *online*, with its receipt. Try a monthly gift and a membership, and a
@@ -1124,7 +1130,7 @@ What happens:
 
 | Setting | | Notes |
 |---|---|---|
-| `STRIPE_SECRET_KEY` | `sk_live_…`, `sk_test_…` or a restricted `rk_…` | a test key is test mode: no real money moves, and the desk says *Test mode* |
+| `STRIPE_SECRET_KEY` | `sk_live_…`, `sk_test_…` or a restricted `rk_…` | a test key is test mode: no real money moves, and the desk says *Test mode*; Services says whether the key is a restricted or a full one |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…` | the endpoint's signing secret; a comma list while Stripe rolls it to a new one |
 | `STRIPE_API_BASE` | — | tests only: a stand-in for `api.stripe.com` |
 
@@ -1142,9 +1148,21 @@ payment is recorded (the payment's own event still being retried, say) is
 looked up in Stripe and, when it's the campaign's, kept and done in the
 same write that records the payment.
 
-**Check:** Services → Online payments reads the webhook endpoints back from
-Stripe: the key works, and one of them sends every event above to this
-address.
+**Check:** Services → Online payments makes one read from Stripe for each
+thing base.win uses there — checkout sessions, payment intents,
+subscriptions, invoices, invoice payments, refunds and webhook endpoints —
+side by side, one item each except the webhook endpoints (all of them, to
+find the one for this address): never a charge, never a write. It says the
+key works, and that one of the webhook endpoints sends every event above to
+this address. Where Stripe won't let a restricted key read one of them,
+Check names each one and the access to give the key in Stripe. A key that
+may read everything but the webhook endpoints still passes once
+`STRIPE_WEBHOOK_SECRET` is set: payments work without that read, and Check
+says to look at the webhook in Stripe. What Check cannot test is whether a
+restricted key may *open* a checkout or *make* a refund, since that would
+take doing one; it says so. A test gift on staging proves the first, and a
+test gift over the limit (it is refunded, and **Needs you** says so if the
+refund didn't go through) proves the second.
 
 ## Phone dialer — CallHub
 

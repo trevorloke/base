@@ -564,9 +564,14 @@ test('Settings → Services: Stripe set up, not set up or in test mode, the webh
     fake.endpoints([{ id: 'we_1', url: 'https://base.example.org/northshore/stripe/webhook', status: 'enabled', enabled_events: STRIPE_EVENTS }]);
     c = ok(await mgr.post('/api/connections/check', { key: 'stripe' }));
     assert.deepEqual([c.ok, c.said], [true, 'The key works (test mode) and the webhook sends every event base.win needs']);
+    // A read Stripe won't let the key make is named (payments-stripe.test.js has each one), and never the key.
+    fake.refuse(['refunds']);
+    c = ok(await mgr.post('/api/connections/check', { key: 'stripe' }));
+    fake.refuse([]);
+    assert.deepEqual(c, { key: 'stripe', ok: false, said: 'The key works (test mode), but Stripe won’t let it read refunds. In Stripe, give the key write access to refunds.' });
     process.env.STRIPE_SECRET_KEY = 'sk_live_not_real';
     s = await stripeRow();
-    assert.deepEqual([s.state, s.detail], ['ready', 'Live — gifts are real money']);
+    assert.deepEqual([s.state, s.detail], ['ready', 'Live — gifts are real money. The key in use is a full secret key.']);
     delete process.env.STRIPE_SECRET_KEY;
     s = await stripeRow();
     assert.deepEqual([s.state, s.missing], ['missing', ['STRIPE_SECRET_KEY']]);
