@@ -11,6 +11,9 @@ release (the run's summary, job **after**).
   is not new code, so it needs no staging soak.
 - Do it for each service that misbehaves: `base-win` for Imagine Surrey,
   `base-platform` if ops.base.win misbehaves, and later each client service.
+- `base-win-hq` once sign-ups have opened: first do *If the release must
+  be rolled back* in [SELF-SERVE.md](SELF-SERVE.md). A paid sign-up can
+  be under way, and the build before sign-ups has no sign-up desk.
 - The demo is the one exception. Before rolling `base-win-demo` back to a
   release from before the one that reads `BASE_ENV=demo`, or promoting a
   revert of that release (step 2), set its `BASE_ENV` back to `staging`.
