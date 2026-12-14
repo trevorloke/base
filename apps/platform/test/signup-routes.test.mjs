@@ -326,3 +326,36 @@ test('a sign-up on the page: its times, its address step, Try again and New link
   }
   assert.match(seen, /Self-serve/);
 });
+
+// Someone who paid has no link yet: HQ's counts say so, and while sign-ups
+// are off (no paid sign-up is asked for) or sales are paused, the page
+// says they wait, so a paid sign-up is never left unseen.
+test('HQ’s counts: paid sign-ups without a link show, and while off or paused the page says they wait', async () => {
+  const was = await settings();
+  const rowsWas = hq.rows;
+  try {
+    forgetAll();
+    await db.query("update signup_settings set mode = 'off', breaker_at = null where id = 1");
+    hq.rows = [paid({ slug: 'waitingname' })];
+    await round();
+    let words = flat((await page()).body);
+    assert.match(words, /At HQ: 1 paid, without their link yet · 0 held for review · 0 with a problem · 0 on the waitlist\./);
+    assert.match(words, /Someone has paid and is waiting at HQ\. No server is given while sign-ups are off or sales are paused\./);
+    // Preview, sales paused: still waiting.
+    forgetAll();
+    await db.query("update signup_settings set mode = 'preview', breaker_at = now() where id = 1");
+    await round();
+    assert.match(flat((await page()).body), /Someone has paid and is waiting at HQ\./);
+    // Preview and not paused: the runner gives them a server; no warning.
+    forgetAll();
+    await db.query("update signup_settings set breaker_at = null where id = 1");
+    hq.rows = [];
+    await round();
+    words = flat((await page()).body);
+    assert.match(words, /At HQ: 0 paid, without their link yet/);
+    assert.doesNotMatch(words, /Someone has paid/);
+  } finally {
+    hq.rows = rowsWas;
+    await db.query('update signup_settings set mode = $1, breaker_at = $2 where id = 1', [was.mode, was.breaker_at]);
+  }
+});

@@ -58,9 +58,8 @@ export const WORDS = {
   'campaign.edit': () => 'Edited the campaign',
   'campaign.archive': () => 'Archived the campaign',
   'campaign.unarchive': () => 'Brought the campaign back',
-  // A ready server's row: made by a press, or (a later release) to keep enough waiting.
+  // A ready server's row: made by an operator's press (pool.mjs).
   'pool.make': () => 'Started making a ready server',
-  'pool.refill': () => 'Started making a ready server, to keep enough waiting',
   'environment.pin': (p) => `Recognised the ${envWord(p)} server`,
   'environment.repin': (p) => `Confirmed the ${envWord(p)} server changed`,
   'checklist.tick': (p) => `Ticked “${p.words || p.item}”`,

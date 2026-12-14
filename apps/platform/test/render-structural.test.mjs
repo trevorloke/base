@@ -202,7 +202,7 @@ test('a ready server is made only by a press with a code: its start line first, 
   assert.equal(starts.length, 1, 'one press');
   assert.ok(code > 0 && code < refused && refused < starts[0].index, 'the code is checked before the press');
   assert.match(press.slice(refused, starts[0].index), /return c\.html\(String\(poolPage\(/, 'a code that isn’t right ends the request');
-  assert.match(press.slice(starts[0].index), /^startPoolMake\(db, client, \{ plan, operatorId, why: 'make',/, 'an operator’s press');
+  assert.match(press.slice(starts[0].index), /^startPoolMake\(db, client, \{ plan, operatorId, askedBy: session\.tokenHash,/, 'an operator’s press');
   assert.match(press, /const operatorId = session\.operator\.id;/);
   assert.doesNotMatch(press, /\.(deploy|restart|setOne|addDomain|checkDomain|closeDatabase|target|makeTarget|poolTarget)\(/, 'the press asks Render nothing itself');
   // Only that route calls it (comments aside); only the routes import pool.mjs.

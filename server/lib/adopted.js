@@ -97,3 +97,15 @@ export const adoptSaved = async (db) => {
 // For health: the names whose value now comes from this server's database.
 // Never a value.
 export const adoptedNames = () => ADOPTABLE.filter(ours);
+
+// A ready server reads them again every minute (index.js). While Render
+// deploys, the old process and the new one run side by side for a moment:
+// a set-up that lands on the old one is saved after the new one has read
+// the table at its start, and the new one would otherwise go on without
+// the address and place until it next starts. dbOf gives the database; a
+// read that fails is tried again next time. → a function that stops it.
+export const keepAdopting = (dbOf, { everyMs = 60_000 } = {}) => {
+  const t = setInterval(() => { Promise.resolve().then(dbOf).then((db) => adoptSaved(db)).catch(() => {}); }, everyMs);
+  t.unref?.();
+  return () => clearInterval(t);
+};

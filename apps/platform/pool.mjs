@@ -36,9 +36,6 @@ export const POOL_PLANS = ['small', 'standard'];
 // The campaign part of the press's address: no short name can be this.
 export const POOL_PRESS = '_pool';
 const POOL_DISPLAY = 'Ready server';
-// The line that makes the row: a press (an operator's), or a refill (a
-// later release's, nobody's).
-const POOL_ACTIONS = { make: 'pool.make', refill: 'pool.refill' };
 
 // Why a press can't go ahead, in one line.
 export const POOL_WORDS = {
@@ -74,12 +71,13 @@ export const poolRefusal = ({ gate, plan = null, counts, me = null }) => {
 };
 
 // One press. → { ok: true, name, state, stopped } | { ok: false, code, problem? }
-//   plan      'small' | 'standard'
-//   operatorId, why  a press is an operator's ('make'), after a code typed
-//             for it; a refill is nobody's. Anything else is refused.
-//   askedBy   the session's token hash, kept hashed with the job's id
-export const startPoolMake = async (db, client, { plan, operatorId = null, why = 'make', askedBy = '', fetcher = null, waits = WAITS } = {}) => {
-  if (!client || !POOL_PLANS.includes(plan) || !Object.hasOwn(POOL_ACTIONS, why) || (why === 'make') === (operatorId == null)) return { ok: false, code: 'not-allowed' };
+//   plan        'small' | 'standard'
+//   operatorId  the operator who pressed, after a code typed for it. There
+//               is no press without one: nothing here makes a ready server
+//               by itself.
+//   askedBy     the session's token hash, kept hashed with the job's id
+export const startPoolMake = async (db, client, { plan, operatorId = null, askedBy = '', fetcher = null, waits = WAITS } = {}) => {
+  if (!client || !POOL_PLANS.includes(plan) || operatorId == null || operatorId === '' || typeof askedBy !== 'string' || !askedBy) return { ok: false, code: 'not-allowed' };
   // The workspace Check Render’s answers saw, read before anything is written.
   const me = await client.self({ fresh: true });
   if (!me.ok) return { ok: false, code: 'render', problem: me.problem };
@@ -98,10 +96,10 @@ export const startPoolMake = async (db, client, { plan, operatorId = null, why =
       let name = newPoolName();
       for (let i = 0; i < 3 && (await getCampaign(tx, name)); i += 1) name = newPoolName();
       const n = makeNames(name);
-      await createCampaign(tx, { name, display: POOL_DISPLAY, kind: 'pool', values: {}, operatorId, action: POOL_ACTIONS[why] });
+      await createCampaign(tx, { name, display: POOL_DISPLAY, kind: 'pool', values: {}, operatorId, action: 'pool.make' });
       await tx.query('update campaigns set pool_plan = $2 where name = $1', [name, plan]);
       await tx.query(`insert into render_jobs (id, campaign, env, what, target, detail, state, asked_in, began_at)
-        values ($1, $2, 'production', 'make', null, $3, 'running', $4, now())`, [job, name, JSON.stringify({ label: n.service, database: n.database, plan }), sha256(`${askedBy || why}${job}`)]);
+        values ($1, $2, 'production', 'make', null, $3, 'running', $4, now())`, [job, name, JSON.stringify({ label: n.service, database: n.database, plan }), sha256(`${askedBy}${job}`)]);
       // "Asked Render to…" is on the log, and saved, before Render is asked.
       await appendLog(tx, { operatorId, action: 'render.start', campaign: name, payload: { env: 'production', what: 'pool', job: short, plan, label: n.service, database: n.database } });
       camp = (await tx.query('select * from campaigns where name = $1', [name])).rows[0];
