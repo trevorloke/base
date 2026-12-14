@@ -120,6 +120,8 @@ export const TABLES = {
   turfs: none(THING, 'name'),
   vote_guide: none('the campaign’s own ride line', 'ride_phone'),
   vote_place_info: none('a public place', 'city'),
+  // The sign-up desk (ext/start).
+  start_signups: none('an applicant at base.win/start, kept by base.win’s own server; never a person on file in a campaign', 'name', 'email', 'phone', 'org_name', 'city'),
   // This feature's own.
   erased_persons: keep('the ids of deleted people and nothing else, so a phone’s queued write cannot bring one back', 'person_id'),
   import_people: del(null, 'person_id'),
