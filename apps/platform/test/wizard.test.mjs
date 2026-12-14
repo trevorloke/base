@@ -14,7 +14,8 @@ import { makeApp } from '../server.mjs';
 import { RESERVED } from '../campaigns.mjs';
 import { publicKeyOf, currentKid } from '../keys.mjs';
 import { ITEMS, MANUAL } from '../checklist.mjs';
-import { tzFor, renderSnippet, envText, envLines, mapBounds, parseCorner, hasValues, JURISDICTIONS, DENY } from '../snippets.mjs';
+import { tzFor, renderSnippet, envText, envLines, mapBounds, parseCorner, hasValues, JURISDICTIONS, RULE_WORDS, DENY } from '../snippets.mjs';
+import { settingsFor } from '../render-guard.mjs';
 import { JURISDICTIONS as SERVER_RULES, geoBounds } from '../../../server/lib/org.js';
 import { parseYaml, settingProblems, explainSettings } from '../../../server/test/release-safety.js';
 import { bothNames, newNameOf } from '../../../shared/old-names.js';
@@ -450,4 +451,28 @@ test('the render.yaml block for us, pasted into render.yaml, passes the release-
   assert.equal(s.envVars.find((v) => v.key === 'BASE_CITY').sync, false);
   const problems = settingProblems(doc);
   if (problems.length) assert.fail(explainSettings(problems));
+});
+
+// The campaign server's rules 'none' (server/lib/org.js): no contribution
+// limit is checked there.
+test('rules none: New campaign offers it in plain words, keeps it, and gives it to the server; the Render check takes it', async () => {
+  assert.ok(JURISDICTIONS.includes('none') && SERVER_RULES.includes('none'));
+  assert.equal(RULE_WORDS.none, 'Contribution limits aren’t checked');
+  for (const j of JURISDICTIONS) assert.ok(RULE_WORDS[j], `words for ${j}`);
+  const form = await (await b.get('/new')).text();
+  assert.match(form, /<option value="none">Contribution limits aren’t checked<\/option>/);
+  assert.match(form, /<option value="bc-municipal" selected>B\.C\. municipal<\/option>/, 'B.C. municipal is still chosen first');
+  const res = await b.post('/new', { ...NEW, name: 'faraway', display: 'Faraway Friends', rules: 'none', code: await codeNow(db, op.secret) });
+  assert.equal(res.headers.get('location'), '/c/faraway/setup');
+  const camp = (await db.query("select * from campaigns where name = 'faraway'")).rows[0];
+  assert.equal(camp.values.rules, 'none');
+  // Its server is told none, in the .env block and in what Make it in Render would set.
+  assert.ok(envBlock(await (await b.get('/c/faraway/setup')).text()).split('\n').includes('BASE_JURISDICTION=none'));
+  assert.deepEqual(settingsFor(camp)?.find((e) => e.key === 'BASE_JURISDICTION'), { key: 'BASE_JURISDICTION', value: 'none' });
+  assert.match(await (await b.get('/c/faraway')).text(), /<dt>Rules<\/dt><dd>Contribution limits aren’t checked<\/dd>/);
+  // Rules the server doesn't know are still refused.
+  const bad = await b.post('/new', { ...NEW, name: 'farther', rules: 'moon', code: await codeNow(db, op.secret) });
+  assert.equal(bad.status, 400);
+  assert.match(await bad.text(), /Choose the rules\./);
+  assert.equal((await db.query("select count(*)::int n from campaigns where name = 'farther'")).rows[0].n, 0);
 });
