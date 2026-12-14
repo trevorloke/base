@@ -352,6 +352,30 @@ create table if not exists jobs (
 );
 create index if not exists jobs_due_idx on jobs (status, run_at);
 create unique index if not exists jobs_key_idx on jobs (workspace_id, key) where key is not null;
+-- A new organization's own server, set up by base.win's sign-up with one
+-- signed call (routes/bootstrap.js). Made on every server; empty on any
+-- other. server_settings: the six settings it keeps in its own database
+-- (lib/adopted.js), by name, and the set-up that saved each. bootstrap_runs:
+-- each set-up by its request_id, and the steps it has done, so the same
+-- call again carries on where it stopped. platform_nonces: each signed
+-- call's nonce, so a token works once (lib/platformtoken.js).
+create table if not exists server_settings (
+  setting text primary key,
+  value text not null,
+  request_id text not null,
+  saved_at timestamptz not null default now()
+);
+create table if not exists bootstrap_runs (
+  request_id text primary key,
+  steps jsonb not null default '{}'::jsonb,
+  started_at timestamptz not null default now(),
+  finished_at timestamptz
+);
+create table if not exists platform_nonces (
+  nonce text primary key,
+  kind text not null,
+  exp timestamptz not null
+);
 -- Each door's parts (server/lib/doors.js): worked out from address and unit
 -- by the server, beside them, never instead of them.
 ${doorSchemaSql()}`;

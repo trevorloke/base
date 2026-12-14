@@ -50,7 +50,8 @@ import frontChatRoutes from './routes/frontchat.js';
 import bootstrapRoutes from './routes/bootstrap.js';
 import { chatState } from './lib/frontchat/limits.js';
 import { entryReadiness, ownOrigin, parseKeys } from './lib/entry.js';
-import { setupOpen, noWorkspace } from './lib/setup.js';
+import { setupOpen, noWorkspace, bootstrapMode } from './lib/setup.js';
+import { adoptSaved, adoptedNames } from './lib/adopted.js';
 import { configuredUrl } from './lib/calendar.js';
 import { instanceOf } from './ext/operator/identity.js';
 import { start as startUsage, flush as flushUsage } from './lib/gusage.js';
@@ -149,6 +150,12 @@ const RUNNING = running();
 // (settings.twoStepRequired, lib/twostep.js) — said, as ownOrigin is, only
 // to a caller who asked at this server's own address (the control centre);
 // null when there is no campaign yet or the database can't say.
+// bootstrap and adopted: said, the same way, only to a caller who asked at
+// this server's own address. bootstrap: how its first set-up may come
+// (lib/setup.js bootstrapMode: signed, secret or off; the control centre
+// gives a ready server out only while it says signed). adopted: the names
+// of the settings this server took from its own database (lib/adopted.js),
+// never their values.
 // demo: only on the demo asked to give every visitor a sample of their own
 // (DEMO_SANDBOXES=on; lib/demoguard.js demoState): whether the lock that
 // keeps anything from leaving is on. The demo as it is today says nothing new.
@@ -189,7 +196,7 @@ app.get('/api/health', async (c) => {
     ok: database, database: database ? 'ok' : 'not reachable', service: 'base.win', env: envName(), organization: orgName(), brand: brandKey(), commit: RUNNING.commit, sha: RUNNING.sha, startedAt: RUNNING.startedAt, release: currentVersion().release?.id ?? null, build: currentBuild(), tzdataCurrent: !staleTimeZoneData(),
     ownOrigin: own, instance, address: publicAddress(), entry: entryReadiness(),
     platformKids: parseKeys().map((k) => k.kid), setupOpen: open, campaignMade: made, doorKey: doorKeySet(), store: storeOf(db),
-    ...(own ? { twoStepRequired: twoStep } : {}),
+    ...(own ? { twoStepRequired: twoStep, bootstrap: bootstrapMode(), adopted: adoptedNames() } : {}),
     ...(sandboxesAsked() ? { demo: demoState() } : {}),
     ...(frontChatAsked() ? { frontChat: frontChatSays() } : {}),
   }, database ? 200 : 503);
@@ -199,7 +206,7 @@ app.route('/api/version', versionRoutes);
 app.route('/api/auth', authRoutes);
 app.route('/api/demo', demoRoutes); // the demo's own doors; "not found" on every other server (routes/demo.js)
 app.route('/api/front-chat', frontChatRoutes); // the front page's chat; GET says { on: false } while it is off (routes/frontchat.js)
-app.route('/api/ops', bootstrapRoutes); // a new client's first campaign from the sign-up service; "not found" without BOOTSTRAP_SECRET (routes/bootstrap.js)
+app.route('/api/ops', bootstrapRoutes); // a new client's first campaign, from the sign-up service (BOOTSTRAP_SECRET) or signed by the control centre (BOOTSTRAP_FROM=platform); "not found" without either (routes/bootstrap.js)
 app.route('/', publicRoutes); // /u, /bu — no auth
 for (const e of EXTENSIONS) if (e.publicRoutes) app.route('/', e.publicRoutes);
 app.route('/api', apiRoutes);
@@ -277,6 +284,24 @@ if (isMain) {
     console.error(refused);
     process.exit(1);
   }
+  // The settings this server keeps in its own database (lib/adopted.js): a
+  // new organization's address, name, place and rules, saved by its signed
+  // set-up (routes/bootstrap.js). Taken before the start-up notes below read
+  // them, and before the first request; Render's own settings win, and each
+  // one that does is named in the log. A server with none saved, as every
+  // other one is, changes nothing. A database not answering yet is asked
+  // again every 10 s until it does. Names only, never a value.
+  const adoptAtStart = () => getDb().then((db) => adoptSaved(db)).then(
+    ({ adopted, render }) => {
+      if (adopted.length) console.log(`base.win: settings kept in this server's database, in use: ${adopted.join(', ')}`);
+      if (render.length) console.warn(`base.win: Render's own value is used for ${render.join(', ')}, not the one kept in this server's database`);
+    },
+    (e) => {
+      console.error(`base.win: the settings kept in this server's database can't be read yet (${String(e?.message || e).split('\n')[0].slice(0, 200)}); trying again in 10 s`);
+      setTimeout(adoptAtStart, 10_000).unref?.();
+    },
+  );
+  await adoptAtStart();
   for (const note of bootNotes()) console.warn(note);
   // The demo, where every visitor has a private sample of their own
   // (BASE_ENV=demo with DEMO_SANDBOXES=on; lib/demoguard.js): the database
