@@ -637,7 +637,7 @@ test('HQ’s desk off, never told, or not taking what it is told: the page says 
     assert.ok(body.includes(`<p class="oc-warn">Nobody can sign up now: ${DESK_OFF}. The form at base.win/start says “Sign-ups open soon”.</p>`));
     assert.ok(body.includes('<p class="oc-warn">HQ’s desk is off (START_DESK isn’t on at base-win-hq).</p>'), 'the desk’s box says what to set');
     assert.ok(body.indexOf('Nobody can sign up now') < body.indexOf('<h2 id="now">') && body.indexOf('START_DESK') > body.indexOf('<h2 id="desk">'));
-    assert.match(flat(body), /HQ was told Preview, 1 more now, just now, but didn’t take it Who can sign up/, 'what HQ didn’t take isn’t shown as told');
+    assert.match(flat(body), /HQ was told Preview, 1 more now, just now, but HQ didn’t take it Who can sign up/, 'what HQ didn’t take isn’t shown as told');
     assert.doesNotMatch(body, /on the waitlist:/);
     // The same from the start (HQ has never taken anything), and two minutes on: still its desk off, and only that.
     await set('said_ok_at = null');
@@ -656,7 +656,7 @@ test('HQ’s desk off, never told, or not taking what it is told: the page says 
     assert.equal((await round()).pushed, 'failed');
     ({ body } = await page());
     assert.deepEqual(top(body), [null, null, null, false]);
-    assert.match(flat(body), /HQ was told Off, just now, but didn’t take it/);
+    assert.match(flat(body), /HQ was told Off, just now, but HQ didn’t take it/);
     // Preview chosen a moment ago, the runner not round again yet: the last try (Off, not taken) already says its desk is off.
     await set("mode = 'preview'");
     assert.deepEqual(top((await page()).body), [DESK_OFF, null, null, false]);
@@ -810,6 +810,12 @@ test('the step by hand: with Cloudflare set up the press makes the DNS record to
   const view = { s: { mode: 'preview', per_day: 10, total: 25, temp_link: true, auto_address: false }, n: { day: 0, hour: 0, kept: 0 }, said: { desk: null, told: null, pulled: null, review: [], ready: null } };
   assert.ok(flat(String(signupsPage({ ...view, waitlist: ['no-code'] }))).includes('Nobody can sign up now: Preview has no link today, because OPS_SECRET here is too short to make its code: set it on this control centre, or choose Open under Now. The form at base.win/start says “Sign-ups open soon”.'));
   assert.doesNotMatch(String(signupsPage({ ...view, waitlist: [] })), /Nobody can sign up|waitlist:/);
+  // A limit that is reached says to raise it only while it can be raised (10 a day and 25 in all are the most there can be).
+  const reached = (s, n) => flat(String(signupsPage({ ...view, s: { ...view.s, ...s }, n: { ...view.n, ...n }, waitlist: ['day-reached', 'total-reached'] })));
+  assert.ok(reached({ per_day: 3, total: 8 }, { day: 3, kept: 8 }).includes('New sign-ups are going on the waitlist: the limit for a day is reached (3 of 3 in the last day): raise it under Now, or wait; the limit in all is reached (8 of 8): raise it under Now (25 at most). Nobody on the waitlist is charged.'));
+  const most = reached({ per_day: 10, total: 25 }, { day: 10, kept: 25 });
+  assert.ok(most.includes('the limit for a day is reached (10 of 10 in the last day): 10 a day is the most there can be, so wait; the limit in all is reached (25 of 25): 25 is the most there can be.'));
+  assert.doesNotMatch(most, /raise it/);
   assert.doesNotMatch(String(signupsPage({ ...view, waitlist: ['not-a-reason', 'constructor', '__proto__'] })), /Nobody can sign up|waitlist:|function|\[object/, 'only its own words');
   // Render has confirmed it already (it was added by itself, then that was turned off, or Cloudflare was taken away): its
   // page has no Add its address to press, so the card sends nobody to one, and still shows no host.

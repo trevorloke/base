@@ -57,9 +57,9 @@ const STILL_PREVIEW_WORDS = 'Only someone with today’s preview link can sign u
 const WAITLIST_WORDS = {
   paused: () => 'sales are paused after two set-ups failed: look at the rows below, then press Resume sales under Now',
   'day-zero': () => 'the limit for a day is 0: set it under Now',
-  'day-reached': (s, n) => `the limit for a day is reached (${num(n.day)} of ${num(s.per_day)} in the last day): raise it under Now, or wait`,
+  'day-reached': (s, n) => `the limit for a day is reached (${num(n.day)} of ${num(s.per_day)} in the last day): ${s.per_day >= 10 ? '10 a day is the most there can be, so wait' : 'raise it under Now, or wait'}`,
   'total-zero': () => 'the limit in all is 0: set it under Now',
-  'total-reached': (s, n) => `the limit in all is reached (${num(n.kept)} of ${num(s.total)}): raise it under Now (25 at most)`,
+  'total-reached': (s, n) => `the limit in all is reached (${num(n.kept)} of ${num(s.total)}): ${s.total >= 25 ? '25 is the most there can be' : 'raise it under Now (25 at most)'}`,
   hour: () => '6 sign-ups were given a server in the last hour, the most in an hour: the next is taken within the hour',
   'no-ready': () => 'no ready server answered as ready on the last look (Ready servers, below, says how each is): make one on the Render page',
   'not-told-room': () => 'there is room again, but HQ still goes by none, the last thing it took from here (it is told every 15 seconds: look again in a moment)',
@@ -133,7 +133,7 @@ const nowSection = ({ s, n, told, address }) => html`<section class="card" aria-
     <div><dt>In the last day</dt><dd>${num(n.day)} of ${num(s.per_day)}</dd></div>
     <div><dt>In all</dt><dd>${num(n.kept)} of ${num(s.total)}</dd></div>
     <div><dt>In the last hour</dt><dd>${num(n.hour)} of 6 at most</dd></div>
-    <div><dt>HQ was told</dt><dd>${told ? `${told.mode === 'off' ? 'Off' : `${told.mode === 'open' ? 'Open' : 'Preview'}, ${num(told.capacity)} more now`}, ${ago(told.at)}${told.ok === false ? ', but didn’t take it' : ''}` : 'Nothing yet since this control centre started'}</dd></div>
+    <div><dt>HQ was told</dt><dd>${told ? `${told.mode === 'off' ? 'Off' : `${told.mode === 'open' ? 'Open' : 'Preview'}, ${num(told.capacity)} more now`}, ${ago(told.at)}${told.ok === false ? ', but HQ didn’t take it' : ''}` : 'Nothing yet since this control centre started'}</dd></div>
   </dl>
   <form method="post" action="/signups/settings" class="oc-form">
     <fieldset class="oc-fieldset"><legend>Who can sign up</legend>
