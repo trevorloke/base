@@ -17,6 +17,10 @@ let db, mgr, ws, mgrId, staff, treasurer, vol, admin, other, otherWs;
 const PASSWORD = 'northshore2026';
 const ok = (r, msg = '') => { assert.equal(r.status, 200, `${msg} ${r.status} ${JSON.stringify(r.json)}`); return r.json; };
 const mail = (n) => `${n}+${runTag}@example.org`;
+// A test phone left behind, as 604-555-0177 or 6045550177. A bare "555-0" is
+// not looked for: a random id can hold it (…a555-0b12…), and then a record
+// that keeps only ids would read as keeping a phone.
+const PHONE = String.raw`555-0\d{3}(?![0-9a-f-])|604555\d{4}`;
 const join = async (role, name) => {
   const inv = ok(await mgr.action('member.invite', { email: own(`dp-${name}@example.org`), role }));
   const c = new Client();
@@ -201,11 +205,11 @@ test('one person: gone from the tables, History blanked with the chain intact, t
   assert.equal(rec.how, 'one');
   assert.equal(rec.people, 1);
   assert.equal(rec.removed.contacts, 1);
-  assert.ok(!/Dana|example\.org|555-0|Gone St/.test(JSON.stringify(rec)));
+  assert.ok(!new RegExp(`Dana|example\\.org|${PHONE}|Gone St`).test(JSON.stringify(rec)));
   const summary = log.find((e) => e.entity_type === 'erasure');
   assert.equal(summary.payload.people, 1);
   assert.equal(summary.payload.entries, blanked.length);
-  assert.ok(!/Dana|example\.org|555-0|Gone St/.test(JSON.stringify(summary.payload)));
+  assert.ok(!new RegExp(`Dana|example\\.org|${PHONE}|Gone St`).test(JSON.stringify(summary.payload)));
   assert.deepEqual(log.filter((e) => e.entity_type === 'person' && e.op === 'void' && e.payload.erase_id).map((e) => e.entity_id).sort(), [p.id, dupe.id].sort());
   const last = ok(await mgr.get('/api/people/delete')).last[0];
   assert.equal(last.people, 1);
@@ -315,7 +319,7 @@ test('never contacted again: each "no" on a deleted record still holds for a lat
   // What a block holds: a fingerprint, never the address or the number.
   const blocks = await rowsOf('contact_blocks', 'workspace_id = $1', [ws]);
   assert.ok(blocks.length >= 9);
-  assert.ok(!/example\.org|555-0|@/.test(JSON.stringify(blocks)));
+  assert.ok(!new RegExp(`example\\.org|${PHONE}|@`).test(JSON.stringify(blocks)));
   for (const b of blocks) assert.match(b.key_hash, /^[0-9a-f]{64}$/);
   // The export carries the blocks and never the campaign's key.
   const exp = ok(await mgr.get('/api/export'));
