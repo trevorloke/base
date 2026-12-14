@@ -84,16 +84,19 @@ const FRESH_SQL = "greatest(s.claimed_at, coalesce(s.address_again_at, s.claimed
 // sign-ups HQ holds for the owner to look at (no person's details). zone:
 // the names with a DNS record under base.win, as last read (step 7).
 // ready: how many ready servers answered as ready on the last round that
-// asked them (what HQ was told came from that count), or null.
-const memory = { details: new Map(), desk: null, told: null, pulled: null, review: [], health: new Map(), watched: new Map(), zone: null, ready: null };
+// asked them (what HQ was told came from that count), or null. took: the
+// last thing HQ took of what it was told (told is the last try, taken or
+// not): what its desk goes by until it takes another, or null.
+const memory = { details: new Map(), desk: null, told: null, took: null, pulled: null, review: [], health: new Map(), watched: new Map(), zone: null, ready: null };
 export const forgetAll = () => {
   for (const m of [memory.details, memory.health, memory.watched]) m.clear();
-  Object.assign(memory, { desk: null, told: null, pulled: null, review: [], zone: null, ready: null });
+  Object.assign(memory, { desk: null, told: null, took: null, pulled: null, review: [], zone: null, ready: null });
 };
 // What the Sign-ups page may show: never a sign-up's details.
 export const runnerSaid = () => ({
   desk: memory.desk ? { ...memory.desk } : null,
   told: memory.told ? { ...memory.told } : null,
+  took: memory.took ? { ...memory.took } : null,
   pulled: memory.pulled ? { ...memory.pulled } : null,
   review: memory.review.map((r) => ({ ...r })),
   ready: memory.ready ? { ...memory.ready } : null,
@@ -321,6 +324,7 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
     const sent = acts.filter((a) => (a.act === 'approve' ? body.approve : body.refuse).includes(a.signup_id)).map((a) => a.id);
     if (sent.length) await db.query('update signup_actions set sent_at = now() where id = any($1::bigint[]) and sent_at is null', [sent]);
     await db.query('update signup_settings set said_ok_at = now() where id = 1');
+    memory.took = { mode: s.mode, capacity, at: Date.now() };
     const desk = r.json.desk && typeof r.json.desk === 'object' ? r.json.desk : {};
     memory.desk = {
       at: Date.now(), stripe: ['live', 'test', 'missing'].includes(desk.stripe) ? desk.stripe : 'missing',

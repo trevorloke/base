@@ -7,8 +7,9 @@
 // on or off, and Try the address again for a sign-up whose address needs
 // a person (once per sign-up). The runner does the adding; this file only
 // changes rows. The page also says, in Preview or Open, when a new sign-up
-// would be put on HQ's waitlist and why (signup-claim.mjs waitlistWhy):
-// worked out here, with nothing asked of HQ.
+// would not get a place and why (signup-claim.mjs waitlistWhy: nobody can
+// sign up at all, or new sign-ups go on HQ's waitlist): worked out here
+// from what the runner already holds, with nothing asked of HQ.
 import { cfg } from './config.mjs';
 import { freshAppCode } from './auth-routes.mjs';
 import { form } from './web.mjs';
@@ -84,7 +85,7 @@ export const signupRoutes = (app, ctx) => {
       s, n, said, preview: s.mode === 'preview' ? previewLink(previewCode()) : null,
       ready, signups: await signups(), message,
       address: { why: noAddress(), on: !noAddress() && s.auto_address === true },
-      waitlist: waitlistWhy({ s, n, readyCount, desk: said.desk }),
+      waitlist: waitlistWhy({ s, n, readyCount, desk: said.desk, told: said.told, took: said.took }),
     };
     return c.html(String(signupsPage(view)), code);
   };

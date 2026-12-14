@@ -15,6 +15,8 @@
 //   The address watch: connected, and HQ told it is live.
 //   HQ's desk: what it says it is missing is kept as yes or no; an older
 //     HQ that doesn't say is not known, never "missing".
+//   The last thing HQ took is kept apart from the last try: a try HQ
+//     didn't take never changes it.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes, createHash } from 'node:crypto';
@@ -522,4 +524,38 @@ test('HQ’s desk: whether it can seal the first link and has a page allowed to 
   await set(w.db, { breaker_at: new Date() });
   out = await w.runner.round();
   assert.deepEqual([out.capacity, runnerSaid().ready], [0, null]);
+});
+
+// What HQ's desk goes by is the last thing it took, not the last thing it
+// was sent: the Sign-ups page tells the two apart (a mode chosen a moment
+// ago, a call HQ didn't take).
+test('the last thing HQ took is kept apart from the last try: a try HQ didn’t take never changes it, and it is as old as the time saved for it', async () => {
+  const w = await world({ servers: 2 });
+  assert.equal(runnerSaid().took, null, 'nothing yet');
+  assert.equal((await w.runner.round()).pushed, 'ok');
+  let said = runnerSaid();
+  assert.deepEqual([said.took.mode, said.took.capacity], ['off', 0]);
+  const saved = async () => new Date((await w.db.query('select said_ok_at from signup_settings')).rows[0].said_ok_at).getTime();
+  assert.ok(Math.abs(said.took.at - await saved()) < 5000, 'one push: its time here and the time saved for it');
+  await set(w.db, { mode: 'preview', per_day: 10, total: 25 });
+  assert.equal((await w.runner.round()).pushed, 'ok');
+  said = runnerSaid();
+  assert.deepEqual([said.took.mode, said.took.capacity, said.told.ok, said.told.capacity], ['preview', 2, true, 2]);
+  assert.ok(Math.abs(said.took.at - await saved()) < 5000);
+  // HQ's desk goes off: the try is kept as the last try, with what it answered, and what HQ took stays as it was.
+  const before = { ...said.took };
+  const wasSaved = await saved();
+  const off = await listen(() => [404, { error: 'not here' }]);
+  await w.db.query("update environments set server_url = $1 where campaign = 'hq'", [off.origin]);
+  await set(w.db, { mode: 'open' });
+  assert.equal((await w.runner.round()).pushed, 'failed');
+  said = runnerSaid();
+  assert.deepEqual([said.told.mode, said.told.ok, said.told.problem], ['open', false, 'http-404']);
+  assert.deepEqual(said.took, before);
+  assert.equal(await saved(), wasSaved, 'the time HQ last took something is not moved by a try it didn’t take');
+  // What the page is handed is a copy: nothing it does changes what is kept.
+  said.took.mode = 'open';
+  assert.equal(runnerSaid().took.mode, 'preview');
+  forgetAll();
+  assert.equal(runnerSaid().took, null);
 });

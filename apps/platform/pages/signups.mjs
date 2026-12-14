@@ -6,9 +6,10 @@
 // ever on this page: only the name they chose, their organization's name
 // and its kind. With base.win's DNS in Cloudflare: "Add addresses by
 // themselves" on or off, and for each sign-up where its own address has
-// got to (words.mjs has the words). In Preview or Open, one line at the
-// top whenever HQ's desk would put a new sign-up on the waitlist, with why
-// and what to do about it.
+// got to (words.mjs has the words). In Preview or Open, at the top,
+// whenever a new sign-up would not get a place: that nobody can sign up
+// at all (the form shows no form), or that new sign-ups go on the
+// waitlist, each with why and what to do about it.
 import { html, raw, num, ago, dayClock } from './html.mjs';
 import { page, field, status } from './layout.mjs';
 import { addressProblem, ADDRESS_WORDS } from '../words.mjs';
@@ -35,11 +36,20 @@ const hqProblem = (p) => HQ_PROBLEMS[p] || `The last call to HQ didn’t go thro
 // it: the setting to set there, by name, and what happens until it is. An
 // HQ that doesn't say (an older one) is never shown as missing it.
 const DESK_NEEDS = [
-  ['seal', 'BASE_TWO_STEP_KEY isn’t set on base-win-hq, or is shorter than 32 characters: HQ can’t seal a new sign-up’s first sign-in link. Until it is set, every new sign-up goes on the waitlist and nobody is charged.'],
-  ['origins', 'BASE_FORM_ORIGINS isn’t set on base-win-hq, or names no https address: no page is allowed to send HQ the sign-up form. Until it is set, every new sign-up goes on the waitlist and nobody is charged.'],
+  ['seal', 'BASE_TWO_STEP_KEY isn’t set on base-win-hq, or is shorter than 32 characters: HQ can’t seal a new sign-up’s first sign-in link. Until it is set, every new sign-up goes on the waitlist, where nobody is charged, and one who has already paid gets no link.'],
+  ['origins', 'BASE_FORM_ORIGINS isn’t set on base-win-hq, or names no https address: no page is allowed to send HQ the sign-up form or read its answers. Until it names the site the form is on, the form at base.win/start says “Sign-ups open soon” and nobody can sign up or join the waitlist.'],
 ];
-// Why HQ's desk would put a new sign-up on the waitlist now (signup-claim.mjs
-// waitlistWhy has the reasons): each with what to do about it.
+// Why a new sign-up would not get a place now (signup-claim.mjs waitlistWhy
+// has the reasons): each with what to do about it. First, why nobody can
+// sign up at all: HQ's desk answers nothing the form can use, so the form
+// stays as it is before sign-ups open.
+const SHUT_WORDS = {
+  'desk-off': () => 'HQ’s sign-up desk is off (HQ’s sign-up desk, below, says what to set)',
+  never: () => 'HQ has never taken what this control centre tells it (HQ’s sign-up desk, below, says why)',
+  'not-told': () => 'HQ still goes by Off, the last thing it took from here (it is told every 15 seconds: look again in a moment)',
+  origins: () => 'no page is allowed to send HQ the form or read its answers, so the form can’t reach it: set BASE_FORM_ORIGINS on base-win-hq',
+};
+// Then, why HQ's desk would put one on the waitlist.
 const WAITLIST_WORDS = {
   paused: () => 'sales are paused after two set-ups failed: look at the rows below, then press Resume sales under Now',
   'day-zero': () => 'the limit for a day is 0: set it under Now',
@@ -47,18 +57,31 @@ const WAITLIST_WORDS = {
   'total-zero': () => 'the limit in all is 0: set it under Now',
   'total-reached': (s, n) => `the limit in all is reached (${num(n.kept)} of ${num(s.total)}): raise it under Now (25 at most)`,
   hour: () => '6 sign-ups were given a server in the last hour, the most in an hour: the next is taken within the hour',
-  'no-ready': () => 'no ready server is Ready: make one on the Render page',
-  held: () => 'every place open now is taken by a sign-up already under way at HQ: to take more at once, make another ready server on the Render page or raise the limits under Now',
-  'stripe-missing': () => 'HQ has no Stripe key: set START_STRIPE_KEY on base-win-hq',
+  'no-ready': () => 'no ready server answered as ready on the last look (Ready servers, below, says how each is): make one on the Render page',
+  'not-told-room': () => 'there is room again, but HQ still goes by none, the last thing it took from here (it is told every 15 seconds: look again in a moment)',
+  held: () => 'every place open now is taken by a sign-up already under way at HQ (paying, paid or held for review): to take more at once, make another ready server on the Render page or raise the limits under Now',
+  'stripe-missing': () => 'HQ has no Stripe key it can use: set START_STRIPE_KEY on base-win-hq',
   'stripe-test': () => 'HQ’s Stripe key is a test key, and Open needs the live one: set START_STRIPE_KEY on base-win-hq to the live key, or choose Preview under Now',
   seal: () => 'HQ can’t seal the first sign-in link: set BASE_TWO_STEP_KEY on base-win-hq',
-  origins: () => 'no page is allowed to send HQ the form: set BASE_FORM_ORIGINS on base-win-hq',
-  'not-taken': () => 'HQ hasn’t taken what this control centre told it in the last 2 minutes: HQ’s sign-up desk, below, says why',
+  'not-taken': () => 'HQ hasn’t taken what this control centre told it in the last 2 minutes (HQ’s sign-up desk, below, says why)',
+  'not-answering': () => 'HQ hasn’t answered this control centre in the last 2 minutes (HQ’s sign-up desk, below, says why); if it isn’t answering anyone, the form says “Sign-ups open soon” instead',
 };
-// The one line, or nothing when a new sign-up would get a place.
-const waitlistLine = (why, s, n) => {
-  const reasons = (why || []).map((k) => WAITLIST_WORDS[k]?.(s, n)).filter(Boolean);
-  return reasons.length ? `New sign-ups are going on the waitlist: ${reasons.join('; ')}. Nobody is charged.` : '';
+// Nothing is wrong for a new sign-up yet, but will be if it goes on.
+const FAILING_WORDS = 'HQ didn’t take the last thing this control centre told it (HQ’s sign-up desk, below, says why). If the next tries fail too, new sign-ups go on the waitlist 2 minutes after the last thing it took; if HQ isn’t answering anyone, the form says “Sign-ups open soon”.';
+// The lines at the top, or none when a new sign-up would get a place: that
+// nobody can sign up at all; that new sign-ups go on the waitlist (or
+// would, once somebody can sign up); and a call to HQ that wasn't taken.
+// Only someone on the waitlist is promised no charge: one who was on the
+// payment page already can still pay.
+const waitlistLines = (why, s, n) => {
+  const said = (words) => (why || []).map((k) => words[k]?.(s, n)).filter(Boolean).join('; ');
+  const shut = said(SHUT_WORDS);
+  const wait = said(WAITLIST_WORDS);
+  return [
+    shut ? `Nobody can sign up now: ${shut}. The form at base.win/start says “Sign-ups open soon”.` : '',
+    wait ? `${shut ? 'Once somebody can, new sign-ups would go' : 'New sign-ups are going'} on the waitlist: ${wait}. Nobody on the waitlist is charged.` : '',
+    (why || []).includes('failing') ? FAILING_WORDS : '',
+  ].filter(Boolean);
 };
 export const CODE_WORDS = {
   missing: 'Sign-up changes take a code every time.',
@@ -104,7 +127,7 @@ const nowSection = ({ s, n, told, address }) => html`<section class="card" aria-
     <div><dt>In the last day</dt><dd>${num(n.day)} of ${num(s.per_day)}</dd></div>
     <div><dt>In all</dt><dd>${num(n.kept)} of ${num(s.total)}</dd></div>
     <div><dt>In the last hour</dt><dd>${num(n.hour)} of 6 at most</dd></div>
-    <div><dt>HQ was told</dt><dd>${told ? `${told.mode === 'off' ? 'Off' : `${told.mode === 'open' ? 'Open' : 'Preview'}, ${num(told.capacity)} more now`}, ${ago(told.at)}` : 'Nothing yet since this control centre started'}</dd></div>
+    <div><dt>HQ was told</dt><dd>${told ? `${told.mode === 'off' ? 'Off' : `${told.mode === 'open' ? 'Open' : 'Preview'}, ${num(told.capacity)} more now`}, ${ago(told.at)}${told.ok === false ? ', but didn’t take it' : ''}` : 'Nothing yet since this control centre started'}</dd></div>
   </dl>
   <form method="post" action="/signups/settings" class="oc-form">
     <fieldset class="oc-fieldset"><legend>Who can sign up</legend>
@@ -276,14 +299,14 @@ const signupsSection = (rows, address) => {
 // (today's link, or null), ready (rows), signups (rows), address ({ why:
 // why an address can't be added by itself here, or null; on: whether
 // addresses are being added by themselves now }), waitlist (why a new
-// sign-up would be put on the waitlist now: waitlistWhy's keys, or none) }
+// sign-up would not get a place now: waitlistWhy's keys, or none) }
 export const signupsPage = ({ s, n, said, preview = null, ready = [], signups = [], message = '', address = { why: 'no-dns', on: false }, waitlist = [] }) => {
-  const waiting = waitlistLine(waitlist, s, n);
+  const waiting = waitlistLines(waitlist, s, n);
   return page({
     title: 'Sign-ups', nav: true, here: 'signups',
     body: html`<h1>Sign-ups</h1>
   ${status(message, message ? 'warn' : '')}
-  ${waiting ? html`<p class="oc-warn">${waiting}</p>` : ''}
+  ${waiting.map((words) => html`<p class="oc-warn">${words}</p>`)}
   ${nowSection({ s, n, told: said.told, address })}
   ${deskSection(said, s)}
   ${s.mode === 'preview' && preview ? previewSection(preview) : ''}

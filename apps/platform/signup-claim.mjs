@@ -1,11 +1,12 @@
 // A paid sign-up and its ready server (signup-runner.mjs and the Sign-ups
 // page): the sign-ups' settings, which ready servers may be given out, how
-// many sign-ups may be taken now (and why a new one would be put on HQ's
-// waitlist), today's preview code, and the claim. The claim is rows in this
-// database only, in one transaction: nothing is asked of Render, and
-// nothing of the server (its set-up call comes after, signed, from the
-// runner). It is the one place a ready server becomes a client's campaign.
-// Nothing here keeps a person's name, email or phone.
+// many sign-ups may be taken now (and why a new one would not get a place:
+// nobody can sign up at all, or HQ puts it on the waitlist), today's
+// preview code, and the claim. The claim is rows in this database only, in
+// one transaction: nothing is asked of Render, and nothing of the server
+// (its set-up call comes after, signed, from the runner). It is the one
+// place a ready server becomes a client's campaign. Nothing here keeps a
+// person's name, email or phone.
 import { createHash, createHmac } from 'node:crypto';
 import { cfg } from './config.mjs';
 import { createCampaign, entryState, NAME_RE, RESERVED } from './campaigns.mjs';
@@ -91,34 +92,69 @@ export const SAID_FRESH_MS = 120_000;
 // The sign-ups at HQ that each hold one of the places told to it: from the
 // payment page until a server is being given.
 const HOLDING = ['checkout', 'paid', 'review', 'claiming'];
-// Why HQ's desk would put a new sign-up on the waitlist now (nobody is
-// charged there), as a list of words' keys, or none: what the desk itself
-// checks, worked out from what this side knows, and nothing is asked of HQ.
-// Only in Preview or Open; while off, nobody can sign up at all.
+// A call that never got to HQ, for a reason on this side: HQ itself may
+// be answering everyone else.
+const NOT_SENT = ['no-address', 'not-signed', 'bad-url', 'not-https', 'blocked-address'];
+// Two times that are one push: this process's clock when HQ took it, and
+// the database's when it was saved.
+const SAME_PUSH_MS = 10_000;
+// Why a new sign-up would not get a place now, as a list of words' keys
+// (the Sign-ups page has the words), or none: what HQ's desk itself checks
+// (its gate), worked out from what this side knows. Nothing is asked of
+// HQ. Only in Preview or Open; while off, the page says so already.
 //   s           the settings; said_ok_at: when HQ last took what it was told
 //   n           takenSoFar
 //   readyCount  the ready servers that answered as ready
 //   desk        HQ's last answer about its desk (the runner's), or null
-// Its reasons: none may be taken (noRoom); every place that may be taken
-// is held by a sign-up already under way at HQ; HQ has no Stripe key (or,
-// while Open, a test key); HQ can't seal the first sign-in link; no page
-// may send it the form; or HQ hasn't taken what this side said in the last
-// two minutes. What an answer of HQ's says counts for two minutes, and
-// what it didn't say (an older HQ says less) is never a reason.
-export const waitlistWhy = ({ s, n, readyCount, desk = null, now = Date.now() }) => {
+//   told        the runner's last try at telling HQ, taken or not, or null
+//   took        the last thing HQ took from this process, or null
+// The form at base.win/start shows no form at all ("Sign-ups open soon"):
+//   desk-off    HQ's desk is off: the last try was answered "not here"
+//   never       HQ has never taken anything from this control centre
+//   not-told    HQ still goes by Off, the last thing it took
+//   origins     no page may send HQ the form or read its answers, so the
+//               form can't reach it
+// The form puts a new sign-up on the waitlist:
+//   noRoom's    none may be taken
+//   not-told-room  there is room again, and HQ still goes by none
+//   held        every place is held by a sign-up already under way at HQ
+//   stripe-missing, stripe-test   no Stripe key, or a test key while Open
+//   seal        HQ can't seal the first sign-in link
+//   not-taken   HQ hasn't taken what this side said in the last 2 minutes
+//   not-answering  the same, and the last try got no answer from HQ at
+//               all (if it answers nobody, the form shows no form)
+// Nothing wrong yet, said apart:
+//   failing     the last try wasn't taken; what HQ took before still holds
+// What an answer of HQ's says counts for two minutes, and what it didn't
+// say (an older HQ says less) is never a reason. What this process doesn't
+// know (after a restart, or while another process tells HQ) is left out:
+// the runner's next round, 15 seconds on, knows it.
+export const waitlistWhy = ({ s, n, readyCount, desk = null, told = null, took = null, now = Date.now() }) => {
   if (!s || !['preview', 'open'].includes(s.mode)) return [];
   const why = noRoom(s, readyCount, n);
+  const tookAt = s.said_ok_at ? new Date(s.said_ok_at).getTime() : NaN;
+  // What HQ goes by now, where this process knows it: the last thing HQ
+  // took from it, unless HQ has since taken something from another process.
+  const last = took && Math.abs(tookAt - took.at) < SAME_PUSH_MS ? took : null;
+  const failed = told && told.ok === false && now - told.at < SAID_FRESH_MS ? String(told.problem || 'error') : null;
+  const hq = failed === 'http-404' ? 'desk-off'
+    : !Number.isFinite(tookAt) ? 'never'
+      : last?.mode === 'off' ? 'not-told'
+        : now - tookAt <= SAID_FRESH_MS ? null
+          : failed && !/^http-\d{3}$/.test(failed) && !NOT_SENT.includes(failed) ? 'not-answering' : 'not-taken';
+  if (!hq && !why.length && last && last.capacity < 1) why.push('not-told-room');
   const said = desk && now - desk.at < SAID_FRESH_MS ? desk : null;
   if (said) {
     const held = HOLDING.reduce((sum, k) => sum + (Number.isInteger(said.counts?.[k]) && said.counts[k] > 0 ? said.counts[k] : 0), 0);
-    if (!why.length && !(capacityOf(s, readyCount, n) > held)) why.push('held');
+    const room = Math.min(capacityOf(s, readyCount, n), !hq && last ? last.capacity : Infinity);
+    if (!why.length && !(room > held)) why.push('held');
     if (said.stripe === 'missing') why.push('stripe-missing');
     else if (s.mode === 'open' && said.stripe !== 'live') why.push('stripe-test');
     if (said.seal === false) why.push('seal');
     if (said.origins === false) why.push('origins');
   }
-  const took = s.said_ok_at ? new Date(s.said_ok_at).getTime() : NaN;
-  if (!(now - took <= SAID_FRESH_MS)) why.push('not-taken');
+  if (hq) why.push(hq);
+  else if (failed) why.push('failing');
   return why;
 };
 

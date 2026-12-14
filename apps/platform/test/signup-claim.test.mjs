@@ -9,8 +9,9 @@
 // Make it in Render never. The same sign-up again changes nothing; two at
 // once take two ready servers, or the second finds none. A ready server is
 // given out only while it says its first set-up comes signed by base.win.
-// Why a new sign-up would be put on HQ's waitlist (waitlistWhy): each
-// reason on its own, and none may be taken exactly when capacityOf says so.
+// Why a new sign-up would not get a place (waitlistWhy): each reason on
+// its own, nobody able to sign up at all told apart from the waitlist, and
+// none may be taken exactly when capacityOf says so.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
@@ -241,10 +242,11 @@ test('names and limits: a name is free only as a short name nobody here has; cap
   await assert.rejects(r.db.query('insert into signup_settings (id) values (2)'), 'one row');
 });
 
-// The Sign-ups page's one line, "New sign-ups are going on the waitlist",
-// comes from here: what HQ's desk checks before it offers a place, worked
-// out from what this side knows.
-test('why a new sign-up would be waitlisted: each reason on its own; none may be taken exactly when the capacity HQ is told is none', () => {
+// The Sign-ups page's lines at the top, "Nobody can sign up now" and "New
+// sign-ups are going on the waitlist", come from here: what HQ's desk
+// checks before it offers a place (its gate), worked out from what this
+// side knows.
+test('why a new sign-up would not get a place: each reason on its own; none may be taken exactly when the capacity HQ is told is none', () => {
   const now = Date.now();
   const s = { mode: 'preview', per_day: 10, total: 25, breaker_at: null, said_ok_at: new Date(now - 5000) };
   const none = { day: 0, hour: 0, kept: 0 };
@@ -286,17 +288,65 @@ test('why a new sign-up would be waitlisted: each reason on its own; none may be
   for (const unknown of [null, undefined]) assert.deepEqual(why({ desk: { ...desk, seal: unknown, origins: unknown } }), []);
   const { seal, origins, ...older } = desk;
   assert.deepEqual([seal, origins, why({ desk: older })], [true, true, []]);
-  // HQ hasn't taken what this side said in the last two minutes (or ever).
+  // HQ hasn't taken what this side said in the last two minutes: the waitlist.
   assert.deepEqual(why({ s: { ...s, said_ok_at: new Date(now - SAID_FRESH_MS + 1000) } }), []);
   assert.deepEqual(why({ s: { ...s, said_ok_at: new Date(now - SAID_FRESH_MS - 1000) } }), ['not-taken']);
-  assert.deepEqual(why({ s: { ...s, said_ok_at: null } }), ['not-taken']);
+  // It never has: its desk has nothing to go by, and offers no form at all.
+  assert.deepEqual(why({ s: { ...s, said_ok_at: null } }), ['never']);
+  assert.deepEqual(why({ s: { ...s, said_ok_at: 'not a time' } }), ['never']);
   assert.deepEqual(why({ s: { ...s, said_ok_at: new Date(now - 5000).toISOString() } }), [], 'a time as text is a time');
   // What HQ's desk said over two minutes ago isn't counted; with no answer at all, only what this side knows is.
   assert.deepEqual(why({ desk: { ...desk, at: now - SAID_FRESH_MS - 1000, stripe: 'missing', seal: false, origins: false, counts: { checkout: 9 } } }), []);
   assert.deepEqual(why({ desk: null }), []);
   assert.deepEqual(why({ desk: null, s: { ...s, per_day: 0 } }), ['day-zero']);
   // Several at once, in one order.
-  assert.deepEqual(why({ s: { ...s, mode: 'open', per_day: 0, said_ok_at: null }, desk: { ...desk, stripe: 'test', seal: false, origins: false } }), ['day-zero', 'stripe-test', 'seal', 'origins', 'not-taken']);
+  assert.deepEqual(why({ s: { ...s, mode: 'open', per_day: 0, said_ok_at: null }, desk: { ...desk, stripe: 'test', seal: false, origins: false } }), ['day-zero', 'stripe-test', 'seal', 'origins', 'never']);
+
+  // ── The runner's last try at telling HQ, and the last thing HQ took ──
+  const ok = { mode: 'preview', capacity: 2, breaker: false, at: now - 5000, ok: true, problem: null };
+  const took = { mode: 'preview', capacity: 2, at: now - 5000 };
+  const bad = (problem, more = {}) => ({ ...ok, ok: false, problem, ...more });
+  assert.deepEqual(why({ told: ok, took }), [], 'taken, and all as it is now');
+  // HQ's desk is off (its "not here"): said at once, not two minutes on, and whatever was taken before.
+  assert.deepEqual(why({ told: bad('http-404') }), ['desk-off']);
+  assert.deepEqual(why({ told: bad('http-404'), took }), ['desk-off']);
+  assert.deepEqual(why({ told: bad('http-404'), s: { ...s, said_ok_at: null } }), ['desk-off'], 'not also "never"');
+  assert.deepEqual(why({ told: bad('http-404'), s: { ...s, said_ok_at: new Date(now - 10 * SAID_FRESH_MS) } }), ['desk-off'], 'not also "not taken"');
+  assert.deepEqual(why({ told: bad('http-404'), s: { ...s, per_day: 0 }, desk: { ...desk, seal: false } }), ['day-zero', 'seal', 'desk-off'], 'with what else would hold a sign-up back');
+  assert.deepEqual(why({ told: bad('http-404', { at: now - SAID_FRESH_MS - 1000 }) }), [], 'a try over two minutes old (this process isn’t the one telling HQ) says nothing of now');
+  assert.deepEqual(why({ told: bad('http-404'), s: { ...s, mode: 'off' } }), [], 'off: the page says so already');
+  // Any other try that wasn't taken: nothing is wrong yet, and it is said apart; two minutes on, the waitlist.
+  for (const problem of ['http-401', 'http-400', 'http-500', 'no-address', 'not-signed', 'timeout', 'ECONNREFUSED', 'not-json']) {
+    assert.deepEqual(why({ told: bad(problem), took }), ['failing'], problem);
+    assert.deepEqual(why({ told: bad(problem), s: { ...s, per_day: 0 } }), ['day-zero', 'failing'], problem);
+  }
+  const stale = { ...s, said_ok_at: new Date(now - SAID_FRESH_MS - 1000) };
+  // HQ answered, or was never asked (a reason on this side): its desk is up, so the waitlist.
+  for (const problem of ['http-401', 'http-400', 'http-500', 'no-address', 'not-signed', 'bad-url', 'not-https', 'blocked-address']) assert.deepEqual(why({ told: bad(problem), s: stale }), ['not-taken'], problem);
+  // No answer from HQ at all: the waitlist if it answers the form, and no form if it answers nobody.
+  for (const problem of ['timeout', 'ECONNREFUSED', 'ENOTFOUND', 'not-json', 'redirect', 'error', '', null]) assert.deepEqual(why({ told: bad(problem), s: stale }), ['not-answering'], String(problem));
+  assert.deepEqual(why({ told: null, s: stale }), ['not-taken'], 'not known here (a restart): the next round knows');
+  assert.deepEqual(why({ told: ok, s: stale }), ['not-taken']);
+  // HQ still goes by Off, the last thing it took (the mode was changed a moment ago): no form yet.
+  const off = { mode: 'off', capacity: 0, at: now - 5000 };
+  assert.deepEqual(why({ took: off }), ['not-told']);
+  assert.deepEqual(why({ took: off, s: { ...s, mode: 'open' }, desk: { ...desk, counts: { checkout: 5 } } }), ['held', 'not-told']);
+  assert.deepEqual(why({ took: off, told: bad('http-500') }), ['not-told'], 'whether or not the try after it was taken');
+  assert.deepEqual(why({ took: { ...off, at: now - 10 * SAID_FRESH_MS }, s: { ...s, said_ok_at: new Date(now - 10 * SAID_FRESH_MS) } }), ['not-told'], 'however long ago: it is what HQ has');
+  assert.deepEqual(why({ took: off, told: bad('http-404') }), ['desk-off']);
+  // Another process has told HQ since (a deploy): what this one last had taken says nothing of now.
+  assert.deepEqual(why({ took: { ...off, at: now - 60_000 } }), []);
+  assert.deepEqual(why({ took: { ...took, capacity: 0, at: now - 60_000 } }), []);
+  assert.deepEqual(why({ took: off, s: { ...s, said_ok_at: null } }), ['never']);
+  // There is room again (a limit raised, a ready server back), and HQ still goes by none.
+  assert.deepEqual(why({ took: { ...took, capacity: 0 } }), ['not-told-room']);
+  assert.deepEqual(why({ took: { ...took, capacity: 0 }, desk: null }), ['not-told-room']);
+  assert.deepEqual(why({ took: { ...took, capacity: 0 }, s: { ...s, per_day: 0 } }), ['day-zero'], 'none may be taken now either: the reason alone');
+  assert.deepEqual(why({ took: { ...took, capacity: 0 }, s: stale }), ['not-taken'], 'two minutes on, HQ goes by nothing it took');
+  // HQ goes by fewer places than there are now, and those are held.
+  assert.deepEqual(why({ took: { ...took, capacity: 1 }, desk: { ...desk, counts: { checkout: 1 } } }), ['held']);
+  assert.deepEqual(why({ took: { ...took, capacity: 2 }, desk: { ...desk, counts: { checkout: 1 } } }), []);
+  assert.deepEqual(why({ took: { ...took, capacity: 9 }, desk: { ...desk, counts: { checkout: 2 } } }), ['held'], 'never more places than there are now');
 
   // One sum: with sign-ups on, a reason none may be taken exactly when capacityOf (what HQ is told) is none.
   let looked = 0;

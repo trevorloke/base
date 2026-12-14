@@ -16,12 +16,16 @@
 //   In Preview or Open, one line at the top when a new sign-up would be
 //     put on the waitlist, with each reason; nothing when one would get a
 //     place; and it agrees with how many HQ was told may be taken.
+//   When nobody can sign up at all (HQ's desk off, never told, still on
+//     Off, or no page allowed to reach it) the page says that instead, in
+//     the form's own words, and never "on the waitlist"; a call HQ didn't
+//     take is said at once.
 //   The step by hand on a sign-up's card, with and without Cloudflare.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { baseEnv, freshApp, setUp, browser, codeNow } from './helpers.mjs';
-import { fakeHq, fakeServer, readyAnswer, paid, APPLICANT, closeAll } from './fake-signup.mjs';
+import { fakeHq, fakeServer, readyAnswer, paid, APPLICANT, closeAll, listen } from './fake-signup.mjs';
 
 baseEnv();
 process.env.OPS_ALLOW_LOCAL = '1';
@@ -368,11 +372,23 @@ test('HQ’s counts: paid sign-ups without a link show, and while off or paused 
 });
 
 // ── What would strand the owner on the day sign-ups open ──
-const SEAL_WORDS = 'BASE_TWO_STEP_KEY isn’t set on base-win-hq, or is shorter than 32 characters: HQ can’t seal a new sign-up’s first sign-in link. Until it is set, every new sign-up goes on the waitlist and nobody is charged.';
-const ORIGINS_WORDS = 'BASE_FORM_ORIGINS isn’t set on base-win-hq, or names no https address: no page is allowed to send HQ the sign-up form. Until it is set, every new sign-up goes on the waitlist and nobody is charged.';
-// The one line at the top, or null.
-const WAITLIST_RE = /New sign-ups are going on the waitlist: (.*?)\. Nobody is charged\./;
+const SEAL_WORDS = 'BASE_TWO_STEP_KEY isn’t set on base-win-hq, or is shorter than 32 characters: HQ can’t seal a new sign-up’s first sign-in link. Until it is set, every new sign-up goes on the waitlist, where nobody is charged, and one who has already paid gets no link.';
+const ORIGINS_WORDS = 'BASE_FORM_ORIGINS isn’t set on base-win-hq, or names no https address: no page is allowed to send HQ the sign-up form or read its answers. Until it names the site the form is on, the form at base.win/start says “Sign-ups open soon” and nobody can sign up or join the waitlist.';
+// The line at the top that says new sign-ups go on the waitlist, or null.
+// Only someone on the waitlist is promised no charge.
+const WAITLIST_RE = /New sign-ups are going on the waitlist: (.*?)\. Nobody on the waitlist is charged\./;
 const waitlistOn = (body) => (WAITLIST_RE.exec(flat(body)) || [null, null])[1];
+// The line that says nobody can sign up at all (the form shows no form), or null.
+const SHUT_RE = /Nobody can sign up now: (.*?)\. The form at base\.win\/start says “Sign-ups open soon”\./;
+const shutOn = (body) => (SHUT_RE.exec(flat(body)) || [null, null])[1];
+// What would go on the waitlist once somebody can sign up, or null.
+const THEN_RE = /Once somebody can, new sign-ups would go on the waitlist: (.*?)\. Nobody on the waitlist is charged\./;
+const thenOn = (body) => (THEN_RE.exec(flat(body)) || [null, null])[1];
+const ORIGINS_LINE = 'no page is allowed to send HQ the form or read its answers, so the form can’t reach it: set BASE_FORM_ORIGINS on base-win-hq';
+const SEAL_LINE = 'HQ can’t seal the first sign-in link: set BASE_TWO_STEP_KEY on base-win-hq';
+const NOT_TAKEN_LINE = 'HQ hasn’t taken what this control centre told it in the last 2 minutes (HQ’s sign-up desk, below, says why)';
+const NO_READY_LINE = 'no ready server answered as ready on the last look (Ready servers, below, says how each is): make one on the Render page';
+const FAILING_LINE = 'HQ didn’t take the last thing this control centre told it (HQ’s sign-up desk, below, says why). If the next tries fail too, new sign-ups go on the waitlist 2 minutes after the last thing it took; if HQ isn’t answering anyone, the form says “Sign-ups open soon”.';
 // A world for the lines below, whatever the tests above left: no sign-up
 // taken yet, one ready server (pool-bbbbbb) that answers as ready, HQ's
 // desk with nothing missing, and one self-serve organization (harbourside,
@@ -425,25 +441,32 @@ test('HQ’s desk says what it is missing: the setting by name, the server by na
     assert.ok(body.includes(`<p class="oc-warn">${SEAL_WORDS}</p>`), 'a warning line, as the box’s others are');
     assert.ok(body.indexOf(SEAL_WORDS) > body.indexOf('<h2 id="desk">') && body.indexOf(SEAL_WORDS) < body.indexOf('<h2 id="ready">'), 'in HQ’s sign-up desk');
     assert.doesNotMatch(body, /BASE_FORM_ORIGINS/);
-    assert.equal(waitlistOn(body), 'HQ can’t seal the first sign-in link: set BASE_TWO_STEP_KEY on base-win-hq');
-    // No page is allowed to send it the form.
+    assert.equal(waitlistOn(body), SEAL_LINE);
+    assert.equal(shutOn(body), null, 'the form still shows: it offers the waitlist');
+    // No page is allowed to send it the form or read its answers: the form
+    // at base.win/start can't reach HQ at all, so it shows no form. Nobody
+    // goes on the waitlist, and the page never says they do.
     Object.assign(hq, { seal: true, origins: false });
     await round();
     ({ body } = await page());
     assert.ok(body.includes(`<p class="oc-warn">${ORIGINS_WORDS}</p>`));
     assert.doesNotMatch(body, /BASE_TWO_STEP_KEY/);
-    assert.equal(waitlistOn(body), 'no page is allowed to send HQ the form: set BASE_FORM_ORIGINS on base-win-hq');
-    // Both.
+    assert.equal(shutOn(body), ORIGINS_LINE);
+    assert.ok(body.includes(`<p class="oc-warn">Nobody can sign up now: ${ORIGINS_LINE}. The form at base.win/start says “Sign-ups open soon”.</p>`));
+    assert.ok(body.indexOf('Nobody can sign up now') > body.indexOf('<h1>Sign-ups</h1>') && body.indexOf('Nobody can sign up now') < body.indexOf('<h2 id="now">'), 'at the top');
+    assert.doesNotMatch(body, /are going on the waitlist|would go on the waitlist/);
+    // Both: nobody can sign up; and once somebody can, the waitlist.
     Object.assign(hq, { seal: false, origins: false });
     await round();
     ({ body } = await page());
     assert.ok(body.includes(SEAL_WORDS) && body.includes(ORIGINS_WORDS));
-    assert.equal(waitlistOn(body), 'HQ can’t seal the first sign-in link: set BASE_TWO_STEP_KEY on base-win-hq; no page is allowed to send HQ the form: set BASE_FORM_ORIGINS on base-win-hq');
+    assert.deepEqual([shutOn(body), thenOn(body), waitlistOn(body)], [ORIGINS_LINE, SEAL_LINE, null]);
+    assert.ok(body.indexOf('Nobody can sign up now') < body.indexOf('Once somebody can'), 'what stops everyone first');
     // While sign-ups are off the desk's box still says so (it can be set before they open); nobody is being waitlisted.
     await db.query("update signup_settings set mode = 'off' where id = 1");
     ({ body } = await page());
     assert.ok(body.includes(SEAL_WORDS) && body.includes(ORIGINS_WORDS));
-    assert.equal(waitlistOn(body), null);
+    assert.deepEqual([shutOn(body), thenOn(body), waitlistOn(body)], [null, null, null]);
     await db.query("update signup_settings set mode = 'preview' where id = 1");
     // An older HQ, whose answer has neither: nothing is said to be missing, and nobody is said to be waitlisted.
     Object.assign(hq, { seal: undefined, origins: undefined });
@@ -451,7 +474,7 @@ test('HQ’s desk says what it is missing: the setting by name, the server by na
     assert.equal((await round()).pushed, 'ok');
     ({ body } = await page());
     assert.match(flat(body), /HQ’s sign-up desk Answering: \d+ s ago\. Stripe: live key Turnstile: on Email: off At HQ: /);
-    assert.doesNotMatch(body, /BASE_TWO_STEP_KEY|BASE_FORM_ORIGINS|can’t seal|allowed to send/);
+    assert.doesNotMatch(body, /BASE_TWO_STEP_KEY|BASE_FORM_ORIGINS|can’t seal|allowed to send|Nobody can sign up/);
     assert.equal(waitlistOn(body), null);
     // Set again at HQ: the lines go with its next answer.
     Object.assign(hq, { seal: false, origins: false });
@@ -492,14 +515,16 @@ test('one line at the top when a new sign-up would be put on the waitlist: each 
     // A place is free: nothing new on the page.
     let [line, capacity, body] = await look();
     assert.deepEqual([line, capacity], [null, 1]);
-    assert.doesNotMatch(body, /waitlist:|Nobody is charged/);
+    assert.doesNotMatch(body, /waitlist:|is charged|Nobody can sign up|didn’t take/);
     // The limit for a day is 0 (as it ships).
     await set('per_day = 0');
     [line, capacity, body] = await look();
     assert.deepEqual([line, capacity], ['the limit for a day is 0: set it under Now', 0]);
     // One line, a warning, near the top: under the heading and above Now.
     assert.equal([...body.matchAll(/New sign-ups are going on the waitlist/g)].length, 1);
-    assert.ok(body.includes('<p class="oc-warn">New sign-ups are going on the waitlist: the limit for a day is 0: set it under Now. Nobody is charged.</p>'));
+    assert.ok(body.includes('<p class="oc-warn">New sign-ups are going on the waitlist: the limit for a day is 0: set it under Now. Nobody on the waitlist is charged.</p>'));
+    // Only someone on the waitlist is promised no charge: one already on the payment page can still pay.
+    assert.doesNotMatch(flat(body), /Nobody is charged|nobody is charged\./);
     assert.ok(body.indexOf('New sign-ups are going on the waitlist') > body.indexOf('<h1>Sign-ups</h1>') && body.indexOf('New sign-ups are going on the waitlist') < body.indexOf('<h2 id="now">'));
     // The limit in all is 0.
     await set('per_day = 10, total = 0');
@@ -525,7 +550,7 @@ test('one line at the top when a new sign-up would be put on the waitlist: each 
     // No ready server answers as ready.
     health.delete(s1.origin);
     forgetAll();
-    assert.deepEqual((await look()).slice(0, 2), ['no ready server is Ready: make one on the Render page', 0]);
+    assert.deepEqual((await look()).slice(0, 2), [NO_READY_LINE, 0]);
     health.set(s1.origin, readyAnswer(s1));
     forgetAll();
     assert.deepEqual((await look()).slice(0, 2), [null, 1]);
@@ -535,13 +560,13 @@ test('one line at the top when a new sign-up would be put on the waitlist: each 
     await set('breaker_at = null');
     // Every place is held by a sign-up already under way at HQ: HQ was told 1, and one is on its payment page.
     hq.counts = { checkout: 1 };
-    assert.deepEqual((await look()).slice(0, 2), ['every place open now is taken by a sign-up already under way at HQ: to take more at once, make another ready server on the Render page or raise the limits under Now', 1]);
+    assert.deepEqual((await look()).slice(0, 2), ['every place open now is taken by a sign-up already under way at HQ (paying, paid or held for review): to take more at once, make another ready server on the Render page or raise the limits under Now', 1]);
     hq.counts = { claimed: 3, waitlist: 5, problem: 1 };
     assert.deepEqual((await look()).slice(0, 2), [null, 1], 'ones with their server, on the waitlist or stopped hold no place');
     hq.counts = {};
     // HQ has no Stripe key.
     hq.stripe = 'missing';
-    assert.deepEqual((await look()).slice(0, 2), ['HQ has no Stripe key: set START_STRIPE_KEY on base-win-hq', 1]);
+    assert.deepEqual((await look()).slice(0, 2), ['HQ has no Stripe key it can use: set START_STRIPE_KEY on base-win-hq', 1]);
     // A test key: fine in Preview, not while Open.
     hq.stripe = 'test';
     assert.deepEqual((await look()).slice(0, 2), [null, 1]);
@@ -549,19 +574,22 @@ test('one line at the top when a new sign-up would be put on the waitlist: each 
     assert.deepEqual((await look()).slice(0, 2), ['HQ’s Stripe key is a test key, and Open needs the live one: set START_STRIPE_KEY on base-win-hq to the live key, or choose Preview under Now', 1]);
     hq.stripe = 'live';
     assert.deepEqual((await look()).slice(0, 2), [null, 1], 'Open, with a live key');
-    // HQ hasn't taken what this side said in the last 2 minutes, or ever.
+    // HQ hasn't taken what this side said in the last 2 minutes: its desk puts every new sign-up on the waitlist.
     await set("said_ok_at = now() - interval '100 seconds'");
     assert.equal(waitlistOn((await page()).body), null);
     await set("said_ok_at = now() - interval '130 seconds'");
-    assert.equal(waitlistOn((await page()).body), 'HQ hasn’t taken what this control centre told it in the last 2 minutes: HQ’s sign-up desk, below, says why');
+    body = (await page()).body;
+    assert.deepEqual([waitlistOn(body), shutOn(body)], [NOT_TAKEN_LINE, null]);
+    // It never has: its desk has nothing to go by, so the form shows no form, and nobody is on the waitlist.
     await set('said_ok_at = null');
-    assert.equal(waitlistOn((await page()).body), 'HQ hasn’t taken what this control centre told it in the last 2 minutes: HQ’s sign-up desk, below, says why');
+    body = (await page()).body;
+    assert.deepEqual([shutOn(body), waitlistOn(body), thenOn(body)], ['HQ has never taken what this control centre tells it (HQ’s sign-up desk, below, says why)', null, null]);
     assert.deepEqual((await look()).slice(0, 2), [null, 1], 'taken again');
     // Several at once: each said, in one line.
     await set('per_day = 0, total = 0');
     hq.seal = false;
     [line, capacity, body] = await look();
-    assert.deepEqual([line, capacity], ['the limit for a day is 0: set it under Now; the limit in all is 0: set it under Now; HQ can’t seal the first sign-in link: set BASE_TWO_STEP_KEY on base-win-hq', 0]);
+    assert.deepEqual([line, capacity], [`the limit for a day is 0: set it under Now; the limit in all is 0: set it under Now; ${SEAL_LINE}`, 0]);
     assert.equal([...body.matchAll(/New sign-ups are going on the waitlist/g)].length, 1, 'still one line');
     // Off: nobody can sign up at all, so the line is gone, whatever else is so.
     await set("mode = 'off'");
@@ -576,10 +604,148 @@ test('one line at the top when a new sign-up would be put on the waitlist: each 
     await db.query("update checks set bootstrap = 'secret' where campaign = 'pool-bbbbbb'");
     body = (await page()).body;
     assert.match(flat(body), /pool-bbbbbb Size not saved · Failed: /);
-    assert.equal(waitlistOn(body), 'no ready server is Ready: make one on the Render page');
+    assert.equal(waitlistOn(body), NO_READY_LINE);
     // No secret, id or Render host is in any of it.
     assert.doesNotMatch(flat(body).match(WAITLIST_RE)[0], /onrender\.com|srv-|dpg-|127\.0\.0\.1/);
   } finally { await closeDay(); }
+});
+
+// HQ's gate (server/ext/start/store.js) answers "closed" before it ever
+// gets to the waitlist: with its desk off, with nothing ever taken from
+// the control centre, or while what it last took was Off. The form then
+// shows "Sign-ups open soon" and no form. The page says that, never "on
+// the waitlist", and says at once when HQ didn't take a call.
+test('HQ’s desk off, never told, or not taking what it is told: the page says nobody can sign up, in the form’s own words, and at once; never that they are on the waitlist', async () => {
+  await openDay();
+  const set = (sql) => db.query(`update signup_settings set ${sql} where id = 1`);
+  const hqAt = (origin) => db.query("update environments set server_url = $1 where campaign = 'hq'", [origin]);
+  const top = (body) => [shutOn(body), waitlistOn(body), thenOn(body), flat(body).includes(FAILING_LINE)];
+  const DESK_OFF = 'HQ’s sign-up desk is off (HQ’s sign-up desk, below, says what to set)';
+  try {
+    // All well: no line.
+    assert.equal((await round()).pushed, 'ok');
+    let { body } = await page();
+    assert.deepEqual(top(body), [null, null, null, false]);
+    assert.match(flat(body), /HQ was told Preview, 1 more now, just now Who can sign up/);
+
+    // START_DESK isn't on at HQ: every call is answered "not here". Said on the very next page, not 2 minutes on.
+    const off = await listen(() => [404, { error: 'not here' }]);
+    await hqAt(off.origin);
+    assert.equal((await round()).pushed, 'failed');
+    ({ body } = await page());
+    assert.deepEqual(top(body), [DESK_OFF, null, null, false]);
+    assert.ok(body.includes(`<p class="oc-warn">Nobody can sign up now: ${DESK_OFF}. The form at base.win/start says “Sign-ups open soon”.</p>`));
+    assert.ok(body.includes('<p class="oc-warn">HQ’s desk is off (START_DESK isn’t on at base-win-hq).</p>'), 'the desk’s box says what to set');
+    assert.ok(body.indexOf('Nobody can sign up now') < body.indexOf('<h2 id="now">') && body.indexOf('START_DESK') > body.indexOf('<h2 id="desk">'));
+    assert.match(flat(body), /HQ was told Preview, 1 more now, just now, but didn’t take it Who can sign up/, 'what HQ didn’t take isn’t shown as told');
+    assert.doesNotMatch(body, /on the waitlist:/);
+    // The same from the start (HQ has never taken anything), and two minutes on: still its desk off, and only that.
+    await set('said_ok_at = null');
+    assert.deepEqual(top((await page()).body), [DESK_OFF, null, null, false]);
+    await set("said_ok_at = now() - interval '10 minutes'");
+    assert.deepEqual(top((await page()).body), [DESK_OFF, null, null, false]);
+    // With something else that would hold a sign-up back: nobody can sign up, and then the waitlist.
+    await set('per_day = 0');
+    await round();
+    ({ body } = await page());
+    assert.deepEqual(top(body), [DESK_OFF, null, 'the limit for a day is 0: set it under Now', false]);
+    await set('per_day = 10');
+    // Off: the page says sign-ups are off, and no more.
+    await set("mode = 'off'");
+    forgetAll();
+    assert.equal((await round()).pushed, 'failed');
+    ({ body } = await page());
+    assert.deepEqual(top(body), [null, null, null, false]);
+    assert.match(flat(body), /HQ was told Off, just now, but didn’t take it/);
+    // Preview chosen a moment ago, the runner not round again yet: the last try (Off, not taken) already says its desk is off.
+    await set("mode = 'preview'");
+    assert.deepEqual(top((await page()).body), [DESK_OFF, null, null, false]);
+
+    // HQ answers, but doesn't take the call (500): nothing is wrong for a new sign-up yet, and the page says what comes.
+    const broken = await listen(() => [500, { error: 'something went wrong' }]);
+    await hqAt(hq.origin);
+    assert.equal((await round()).pushed, 'ok');
+    await hqAt(broken.origin);
+    assert.equal((await round()).pushed, 'failed');
+    ({ body } = await page());
+    assert.deepEqual(top(body), [null, null, null, true]);
+    assert.ok(body.includes(`<p class="oc-warn">${FAILING_LINE}</p>`));
+    assert.ok(body.includes('The last call to HQ didn’t go through (http-500).'));
+    // Two minutes after the last thing it took: the waitlist.
+    await set("said_ok_at = now() - interval '130 seconds'");
+    assert.deepEqual(top((await page()).body), [null, NOT_TAKEN_LINE, null, false]);
+    // No answer from HQ at all (nothing listens there): the waitlist if it answers the form, and no form if it answers nobody.
+    await hqAt('http://127.0.0.1:9');
+    assert.equal((await round()).pushed, 'failed');
+    ({ body } = await page());
+    assert.deepEqual(top(body), [null, 'HQ hasn’t answered this control centre in the last 2 minutes (HQ’s sign-up desk, below, says why); if it isn’t answering anyone, the form says “Sign-ups open soon” instead', null, false]);
+
+    // HQ still goes by Off, the last thing it took: Preview was chosen a moment ago.
+    await hqAt(hq.origin);
+    await set("mode = 'off'");
+    forgetAll();
+    assert.equal((await round()).pushed, 'ok');
+    await set("mode = 'preview'");
+    ({ body } = await page());
+    assert.deepEqual(top(body), ['HQ still goes by Off, the last thing it took from here (it is told every 15 seconds: look again in a moment)', null, null, false]);
+    assert.match(flat(body), /Preview: only someone with today’s link can sign up\. .*HQ was told Off, just now Who can sign up/);
+    // Told: the line goes.
+    assert.equal((await round()).pushed, 'ok');
+    assert.deepEqual(top((await page()).body), [null, null, null, false]);
+
+    // A limit raised a moment ago: HQ still goes by none until it is told.
+    await set('per_day = 0');
+    await round();
+    assert.equal(waitlistOn((await page()).body), 'the limit for a day is 0: set it under Now');
+    await set('per_day = 5');
+    ({ body } = await page());
+    assert.deepEqual(top(body), [null, 'there is room again, but HQ still goes by none, the last thing it took from here (it is told every 15 seconds: look again in a moment)', null, false]);
+    assert.match(flat(body), /HQ was told Preview, 0 more now/);
+    await round();
+    assert.deepEqual(top((await page()).body), [null, null, null, false]);
+    // Nothing of HQ's own words, and no address, id or secret, is in any of these lines.
+    for (const words of [DESK_OFF, FAILING_LINE, NOT_TAKEN_LINE, ORIGINS_LINE]) assert.doesNotMatch(words, /onrender\.com|127\.0\.0\.1|https?:\/\/|srv-|dpg-/);
+  } finally {
+    await hqAt(hq.origin);
+    await closeDay();
+  }
+});
+
+// Whatever HQ's answer holds, the page shows only its own fixed words and
+// numbers: nothing HQ sent is put on the page as it came.
+test('a broken or hostile answer from HQ puts nothing of its own on the page: fixed words and whole numbers only', async () => {
+  await openDay();
+  const hqAt = (origin) => db.query("update environments set server_url = $1 where campaign = 'hq'", [origin]);
+  const MARK = '<script>alert(1)</script>';
+  try {
+    const hostile = await listen((got) => (got.path.endsWith('/state') ? [200, {
+      ok: true,
+      desk: { stripe: MARK, turnstile: MARK, email: MARK, seal: MARK, origins: MARK, [MARK]: MARK },
+      counts: { checkout: MARK, paid: 1.5, review: -4, claiming: '9', waitlist: 3, [MARK]: 7, problem: null },
+    }] : [200, { rows: MARK, review: [{ id: MARK, slug: MARK }, MARK, null] }]));
+    await hqAt(hostile.origin);
+    assert.equal((await round()).pushed, 'ok');
+    const { status, body } = await page();
+    assert.equal(status, 200);
+    assert.ok(!body.includes('<script>alert') && !body.includes('alert(1)'), 'nothing of its answer, as markup or as words');
+    // What it didn't say as yes or no is not known, and never a reason; a key that isn't one of the three is no key.
+    assert.doesNotMatch(body, /BASE_TWO_STEP_KEY|BASE_FORM_ORIGINS|Nobody can sign up/);
+    assert.match(flat(body), /Stripe: no key Turnstile: off Email: off At HQ: 0 paid, without their link yet · 0 held for review · 0 with a problem · 3 on the waitlist\./);
+    assert.equal(waitlistOn(body), 'HQ has no Stripe key it can use: set START_STRIPE_KEY on base-win-hq');
+    // An answer that isn't an object at all, or says its desk is an array.
+    for (const answer of [[200, { ok: true, desk: [MARK], counts: [MARK] }], [200, { ok: true, desk: MARK, counts: MARK }]]) {
+      const odd = await listen(() => answer);
+      await hqAt(odd.origin);
+      forgetAll();
+      assert.equal((await round()).pushed, 'ok');
+      const again = (await page()).body;
+      assert.ok(!again.includes('alert(1)'));
+      assert.doesNotMatch(again, /BASE_TWO_STEP_KEY|BASE_FORM_ORIGINS/);
+    }
+  } finally {
+    await hqAt(hq.origin);
+    await closeDay();
+  }
 });
 
 // A sign-up's card, built from rows alone: the step by hand says to add a
