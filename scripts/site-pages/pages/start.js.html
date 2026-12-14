@@ -17,15 +17,18 @@
   const read = (store, key) => { try { return JSON.parse(store().getItem(key)) || null; } catch { return null; } };
   const save = (store, key, v) => { try { store().setItem(key, JSON.stringify(v)); } catch { /* not kept */ } };
   // A preview code (?preview=, a look at the form before sign-up opens) is
-  // private: keep it in this tab and take it out of the address before
-  // Analytics (consent.js, deferred) can see it.
+  // private: keep it in this tab. It and a sign-up's id back from the
+  // payment page (?cancelled=) leave the address before Analytics
+  // (consent.js, deferred) can see them.
   const q = new URLSearchParams(location.search);
   let preview = q.get("preview") || "";
-  if (preview) {
-    save(TAB, "bw-preview", preview);
-    q.delete("preview");
+  const back = q.get("cancelled");
+  if (preview) save(TAB, "bw-preview", preview);
+  else preview = String(read(TAB, "bw-preview") || "");
+  if (q.has("preview") || q.has("cancelled")) {
+    q.delete("preview"); q.delete("cancelled");
     history.replaceState(null, "", location.pathname + (String(q) ? "?" + q : ""));
-  } else preview = String(read(TAB, "bw-preview") || "");
+  }
   let desk = null;
   const label = () => (desk && desk.mode === "waitlist" ? "Join the waitlist" : "Continue to payment");
 
@@ -67,8 +70,8 @@
   // Back from the payment page without paying (?cancelled=<id>, a sign-up
   // this browser made): the desk closes that payment page. Only its answer
   // says nothing was charged; a payment that went through after all goes on
-  // to its progress page.
-  const back = q.get("cancelled");
+  // to its progress page, which finds the sign-up in this tab, so its token
+  // is never written into an address.
   const mine = back ? [read(TAB, "bw-signup"), read(LOCAL, "bw-start")].find((s) => s && s.id === back && s.t) : null;
   if (mine) (async () => {
     try {
@@ -77,7 +80,8 @@
         $("back").textContent = "Payment cancelled. Nothing was charged, and your address is free again.";
         $("back").hidden = false;
       } else if (["paid", "review", "claiming", "claimed", "live", "problem", "refused"].includes(r.state)) {
-        location.assign(`/start/status/?id=${encodeURIComponent(mine.id)}&t=${encodeURIComponent(mine.t)}`);
+        save(TAB, "bw-signup", { id: mine.id, t: mine.t });
+        location.assign("/start/status/");
       }
     } catch { /* the page stays as it is */ }
   })();

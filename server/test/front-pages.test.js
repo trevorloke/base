@@ -340,7 +340,7 @@ test('/start/: the desk’s waiting list asks for nothing to pay, and its previe
   const PREVIEW = { status: 200, body: { ...OPEN, mode: 'preview' } };
   const preview = await startPage({ search: '?preview=a b&cancelled=ID9', config: PREVIEW });
   assert.equal(preview.asked[0].url, `${API}/config?preview=a%20b`);
-  assert.deepEqual(preview.replaced, ['/start/?cancelled=ID9']);
+  assert.deepEqual(preview.replaced, ['/start/']);
   assert.equal(preview.session.kept('bw-preview'), 'a b');
   assert.equal(preview.els['preview-note'].hidden, false);
   assert.equal(preview.els['preview-note'].textContent, 'Preview: only you can see this form.');
@@ -351,6 +351,9 @@ test('/start/: the desk’s waiting list asks for nothing to pay, and its previe
   assert.equal(reload.asked[0].url, `${API}/config?preview=a%20b`);
   assert.deepEqual(reload.replaced, [], 'nothing in the address to take out');
   assert.deepEqual((await startPage()).replaced, [], 'no code: the address is left alone');
+  // Nor does a sign-up's id back from the payment page reach Analytics; the
+  // rest of the address stays.
+  assert.deepEqual((await startPage({ search: '?cancelled=ID9&utm_source=x' })).replaced, ['/start/?utm_source=x']);
   assert.match(html['/start/'], /<script src="\/assets\/consent\.js" defer><\/script>/, 'Analytics runs after the page’s own script');
 });
 
@@ -361,6 +364,10 @@ test('/start/: the first question offers the demo’s three kinds, in its words 
   assert.deepEqual(kinds[0], { value: '', label: 'Choose one', selected: false }, 'nothing picked for you');
   assert.deepEqual(kinds.slice(1).map((o) => [o.value, o.label]), KINDS.map((k) => [k.key, k.label]));
   assert.match(h, /<label for="race">Which kind of election campaign\?<\/label>/);
+  // The desk takes an election campaign without an office (rules.js checkSignup),
+  // but not without its election day.
+  assert.match(h, /<label for="office">Office or race <span class="opt">optional<\/span><\/label>/);
+  assert.match(h, /<label for="election_date">Election or vote date<\/label>/);
   assert.deepEqual(optionsOf(h, 'race').map((o) => [o.value, o.label, o.selected]), [
     ['candidate', 'A candidate\'s campaign', true], ['slate', 'A slate or party', false], ['nomination', 'A nomination or leadership race', false]]);
   const wire = [];
@@ -383,6 +390,12 @@ test('/start/: the first question offers the demo’s three kinds, in its words 
   none.pick({ ...FORM, kind: '' });
   await none.submit();
   assert.equal(none.sent('/signup')[0].body.kind, '');
+  // An election campaign may leave the office out: none is sent, and the day still is.
+  const noOffice = await startPage();
+  noOffice.pick({ ...FORM, office: '  ' });
+  await noOffice.submit();
+  const sentNoOffice = noOffice.sent('/signup')[0].body;
+  assert.deepEqual(['office' in sentNoOffice, sentNoOffice.election_date, sentNoOffice.kind], [false, '2030-10-19', 'candidate']);
 });
 
 test('/start/: the sign-up goes to the desk with no cookie, on the Free plan, and only this browser keeps the key to the link', async () => {
@@ -523,8 +536,16 @@ test('/start/: back from the payment page, only the desk’s answer says nothing
     assert.deepEqual(asked.map((a) => [a.method, a.credentials, a.body]), [['POST', 'omit', { id: 'ID1', t: 'T1' }]], state);
     assert.equal(s.els.back.hidden, !says, state);
     assert.equal(s.els.back.textContent, says ? 'Payment cancelled. Nothing was charged, and your address is free again.' : '', state);
-    assert.deepEqual(s.went, goes ? ['/start/status/?id=ID1&t=T1'] : [], state);
+    // On to the progress page, which reads the sign-up from this tab: the
+    // token is never put back into an address.
+    assert.deepEqual(s.went, goes ? ['/start/status/'] : [], state);
+    assert.deepEqual(s.session.kept('bw-signup'), { id: 'ID1', t: 'T1' }, state);
+    assert.deepEqual(s.replaced, ['/start/'], `${state}: the id leaves the address`);
   }
+  // A sign-up this browser kept, in a tab that has none: the tab gets it on the way.
+  const paidAfterAll = await startPage({ search: '?cancelled=ID1', saved: { 'bw-start': JSON.stringify({ id: 'ID1', t: 'T1', k: 'K1' }) },
+    answer: () => ({ status: 200, body: { ok: true, state: 'paid' } }) });
+  assert.deepEqual([paidAfterAll.went, paidAfterAll.session.kept('bw-signup')], [['/start/status/'], { id: 'ID1', t: 'T1' }], 'never the key');
   // This browser's note serves when the tab has none; a sign-up this browser did not make, or no answer: nothing said.
   const fromNote = await startPage({ search: '?cancelled=ID1', saved: { 'bw-start': JSON.stringify({ id: 'ID1', t: 'T1', k: 'K1' }) },
     answer: () => ({ status: 200, body: { ok: true, state: 'cancelled' } }) });
@@ -685,6 +706,10 @@ test('/start/status/: the link to set a password goes only to the browser that p
   await s.click();
   assert.equal(link().length, 2);
   assert.deepEqual(s.went, [temp, live]);
+  // Live, in a browser without the key: Sign in, and the way to the link.
+  const away = await statusPage(ID, [desk('live', 4, { link_ready: true })]);
+  assert.match(text(away.els.msg.innerHTML), /^ ?Your workspace: x\.base\.win To set your password, open this page in the browser you paid with\. If you can't, write to go@base\.win \. Sign in ?$/);
+  assert.ok(!away.asked.some((a) => a.url.endsWith('/link')));
   // Live with the link already let go: Sign in alone.
   const gone = await statusPage(ID, [desk('live', 4)], { saved: PAID_HERE });
   assert.match(text(gone.els.msg.innerHTML), /^ ?Your workspace: x\.base\.win Sign in ?$/);

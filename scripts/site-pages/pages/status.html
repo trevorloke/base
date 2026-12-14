@@ -70,6 +70,7 @@
   // screen reader is not told the same thing every few seconds. What was
   // said about the link goes with what it was said beside.
   const show = (h) => { if (h !== said) { msg.innerHTML = said = h; linkSaid.hidden = true; } };
+  const ELSEWHERE = `<p>To set your password, open this page in the browser you paid with. If you can't, ${WRITE}.</p>`;
   const SET = '<button type="button" class="btn main" data-set-password>Set your password</button>';
   const btns = (inner) => (inner ? `<div class="btns" style="margin-top:20px">${inner}</div>` : "");
   async function poll() {
@@ -99,13 +100,13 @@
     const address = esc(r.address);
     if (live) {
       const home = /^[a-z0-9-]+\.base\.win$/.test(r.address || "") ? `<a class="btn" href="https://${r.address}/" rel="noreferrer">Sign in</a>` : "";
-      show(`<h2>Your workspace: ${address}</h2>${btns((mayAsk ? SET : "") + home)}`);
+      show(`<h2>Your workspace: ${address}</h2>${r.link_ready && !k ? ELSEWHERE : ""}${btns((mayAsk ? SET : "") + home)}`);
       return;
     }
     if (mayAsk) {
       show(`<h2>Your workspace is ready</h2>${r.step >= 4 ? "" : `<p>${address} is still being connected. Your workspace opens at a temporary address for now. Once ${address} works, sign in there with the same password and code.</p>`}${btns(SET)}`);
     } else if (r.link_ready && !k) {
-      show(`<p>To set your password, open this page in the browser you paid with. If you can't, ${WRITE}.</p>`);
+      show(ELSEWHERE);
     } else if (DESK_SAYS.includes(r.state)) {
       show(`<p>${esc(r.message)}</p>`);
     } else {
