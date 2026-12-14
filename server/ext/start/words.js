@@ -25,6 +25,9 @@ export const W = {
   json: 'Send the form as JSON.',
   tooBig: 'That is more than the form sends. Please try again.',
   tooMany: 'Too many tries. Please wait a few minutes.',
+  // Two unpaid payment pages are open from this address already (store.js
+  // OPEN_PAGES_MAX). A page stays open for about half an hour.
+  pagesOpen: 'Two sign-ups from your network are already waiting for payment. Finish one of them, or try again in half an hour.',
   closed: 'Sign-ups open soon.',
   // check-name, when the address can't be looked up just now.
   check: 'Please try the check again.',
@@ -32,8 +35,14 @@ export const W = {
   payDown: "We couldn't open the payment page. Nothing was charged. Please try again.",
   taken: 'That address is taken. Try another.',
   reserved: 'That address is reserved. Try another.',
+  // The list took all it takes in a day (store.js LIST_DAY_MAX).
+  listFull: 'The waiting list is full for today. Please try again tomorrow.',
   notFound: "We couldn't find this sign-up.",
   noLink: "Your link isn't ready yet.",
+  // What the progress page says once a paid sign-up has waited a while
+  // for its server (with and without a server that can send email).
+  paidWaiting: "We have your payment. Your workspace is being made; this can take a while. We'll email you when it's ready.",
+  paidWaitingNoEmail: 'We have your payment. Your workspace is being made; this can take a while. Your link will show on this page when it is ready.',
   // What the progress page says in a state that is not one of the steps.
   review: "We're checking your payment. We'll email you within one business day.",
   refused: "We couldn't set this up. We'll refund your payment and email you.",
@@ -44,7 +53,10 @@ export const W = {
   // Beside the form's own boxes.
   field: {
     name: 'Enter your name, in at most 120 characters.',
+    // A person's or an organization's name: never a web or an email address.
+    noAddress: 'Enter a name here, not a web address or an email address.',
     email: 'Enter a valid email address.',
+    email2: "The two email addresses don't match.",
     phone: 'Use at most 40 characters for the phone number.',
     org_name: "Enter your organization's name, in at most 120 characters.",
     kind: "Choose what you're running: an election campaign, a nonprofit or advocacy group, or a fundraising campaign.",
@@ -61,7 +73,6 @@ export const W = {
     agree: 'Please accept the User Agreement to continue.',
     terms: 'The User Agreement has changed. Reload the page to read it.',
     plan: 'Choose the Free plan.',
-    holds: 'You already have two sign-ups waiting for payment. Finish one of them, or try again later.',
     turnstile: "Please confirm you're a person, then try again.",
   },
   // To the control centre's own calls (ops.js). No browser reads these.
@@ -93,20 +104,32 @@ export const steps = (slug) => ['Payment received', 'Your own server', 'Your wor
 // It names no outside service and promises no time but the link's 7 days.
 // The authenticator line is true because a new organization's server starts
 // with two-step sign-in required (lib/setup.js twoStepByDefault).
-export const readyEmail = ({ name, orgName, slug, url, where }) => {
+// again: this link takes the place of an earlier one (the workspace was set
+// up again, or a new link was asked for), and the email says so.
+// The applicant's own words go in only where a mail program would show them
+// as words: a first name or an organization's name written like a web
+// address (example.org, example.org/page) is left out, so the one link in
+// the email is base.win's. The address they chose is named all the same.
+const LIKE_A_LINK = /[\p{L}\p{N}-][.。][\p{L}]{2,}/u;
+const likeALink = (s) => LIKE_A_LINK.test(String(s ?? '').normalize('NFKC'));
+export const readyEmail = ({ name, orgName, slug, url, where, again = false }) => {
   const address = `${slug}.base.win`;
-  const first = String(name || '').trim().split(/\s+/)[0] || 'there';
+  const given = String(name || '').trim().split(/\s+/)[0];
+  const first = given && !likeALink(given) ? given : 'there';
+  const forOrg = orgName && !likeALink(orgName) ? ` for ${orgName}` : '';
   const signIn = `Once your password is set, you sign in at https://${address}.`;
   const after = {
     temporary: `For now, the link opens your workspace at a temporary address while ${address} is being connected. Once ${address} works, sign in at https://${address} with the same password and code.`,
     connecting: `${address} is still being connected. If the link doesn't open yet, try it again a little later. ${signIn}`,
   }[where] || signIn;
   return {
-    subject: 'Your base.win workspace is ready',
+    subject: again ? 'A new link for your base.win workspace' : 'Your base.win workspace is ready',
     text: [
       `Hi ${first},`,
       '',
-      `Your base.win workspace for ${orgName} is ready.`,
+      ...(again
+        ? [`Here is a new link for your base.win workspace${forOrg}. It replaces the earlier link, which no longer works.`]
+        : [`Your base.win workspace${forOrg} is ready.`]),
       '',
       'Set your password here. The link works once, within 7 days:',
       url,

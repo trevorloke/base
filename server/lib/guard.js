@@ -14,10 +14,20 @@
 //   share (BASE_DOOR_KEY, 32+ characters; several, comma-separated, while
 //   moving to a new one). Anyone else who sends those headers — straight to
 //   this server's own address — is read by the rule above.
+// trustedProxies()  How many proxies this server trusts when it reads that
+//   address: BASE_TRUSTED_PROXIES, at least 1.
 // makeLimiter({ windowMs, max })  → limited(key): true once `key` has done
-//   more than `max` things in the window. Old entries are swept, and the
-//   table never grows past LIMITER_MAX keys (each spoofed address would
-//   otherwise be one more entry forever).
+//   more than `max` things in the window. Old entries are swept once a
+//   window, and once the table holds LIMITER_MAX keys, at most once in
+//   LIMITER_SWEEP_MS, so a call's work stays small however many keys come.
+//   A count inside its window is never dropped: whatever else is counted
+//   meanwhile, a key that is over its limit stays over it.
+//   dropOldest: true  for a limiter whose keys are visitors' addresses and
+//   which only spreads load: the table then never holds more than
+//   LIMITER_MAX keys (each made-up address would otherwise be one more
+//   entry), and full, each new key takes the place of the one heard from
+//   longest ago. Never for a limit on tries at a password or a code.
+//   `now` is the clock (Date.now unless given).
 // crossSiteWrite(c)  A state-changing request that can't be the app's own
 //   fetch: the browser says it came from another site, or the body isn't
 //   JSON (a plain <form> can post text/plain or form data with the cookie
@@ -26,6 +36,7 @@ import { setting } from '@base-win/shared/old-names';
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 const LIMITER_MAX = 20_000;
+const LIMITER_SWEEP_MS = 5000;
 
 export const DOOR_KEY_MIN = 32;
 const digest = (s) => createHash('sha256').update(String(s)).digest();
@@ -47,12 +58,18 @@ export const doorClientIp = (c) => {
   return ONE_ADDRESS.test(ip) ? ip : null;
 };
 
+// A whole number of at least 1, whatever the setting holds.
+export const trustedProxies = () => {
+  const n = Math.floor(Number(setting('BASE_TRUSTED_PROXIES')));
+  return Number.isFinite(n) && n >= 1 ? n : 1;
+};
+
 export const clientIp = (c) => {
   const door = doorClientIp(c);
   if (door) return door;
   const xff = c.req.header('x-forwarded-for');
   if (xff) {
-    const hops = Math.max(1, Number(setting('BASE_TRUSTED_PROXIES')) || 1);
+    const hops = trustedProxies();
     const parts = xff.split(',').map((s) => s.trim()).filter(Boolean);
     const ip = parts[Math.max(0, parts.length - hops)];
     if (ip) return ip.slice(0, 64);
@@ -60,28 +77,35 @@ export const clientIp = (c) => {
   return c.req.header('x-real-ip')?.slice(0, 64) || 'local';
 };
 
-export const makeLimiter = ({ windowMs, max }) => {
+export const makeLimiter = ({ windowMs, max, now: clock = Date.now, dropOldest = false }) => {
   const hits = new Map();
-  let sweptAt = Date.now();
+  let sweptAt = clock();
+  let sweeps = 0;
   const sweep = (now) => {
     for (const [k, arr] of hits) {
       const kept = arr.filter((t) => now - t < windowMs);
       if (kept.length) hits.set(k, kept); else hits.delete(k);
     }
     sweptAt = now;
+    sweeps += 1;
   };
   const limited = (key) => {
-    const now = Date.now();
-    if (now - sweptAt > windowMs || hits.size > LIMITER_MAX) sweep(now);
+    const now = clock();
+    if (now - sweptAt > windowMs || (hits.size >= LIMITER_MAX && now - sweptAt > LIMITER_SWEEP_MS)) sweep(now);
     const arr = (hits.get(key) || []).filter((t) => now - t < windowMs);
     arr.push(now);
+    // Kept in the order they were last heard from, this one last.
+    hits.delete(key);
     hits.set(key, arr);
+    // Full, where asked for: the key heard from longest ago goes.
+    if (dropOldest) while (hits.size > LIMITER_MAX) hits.delete(hits.keys().next().value);
     return arr.length > max;
   };
   // How many `key` has done in the window, without counting one more.
-  limited.count = (key) => { const now = Date.now(); return (hits.get(key) || []).filter((t) => now - t < windowMs).length; };
+  limited.count = (key) => { const now = clock(); return (hits.get(key) || []).filter((t) => now - t < windowMs).length; };
   limited.clear = (key) => hits.delete(key);
   limited._size = () => hits.size;
+  limited._sweeps = () => sweeps;
   return limited;
 };
 

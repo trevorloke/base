@@ -182,6 +182,11 @@
     // server's temporary address (the desk's temporary: !live_at, step 4).
     const mayAsk = Boolean(r.link_ready && k);
     const address = esc(r.address);
+    // Where the link will be emailed, while it is waited for: a mistyped
+    // address is seen in time.
+    const mailTo = typeof r.email === "string" && r.email ? `<p>We'll email your link to <strong>${esc(r.email)}</strong>. If that isn't your address, ${WRITE}.</p>` : "";
+    // The desk's own words once a paid sign-up has waited a while.
+    const waiting = typeof r.message === "string" && r.message ? esc(r.message) : "Setting up your workspace. Keep this page open: each step ticks off as it finishes.";
     if (live) {
       const home = /^[a-z0-9-]+\.base\.win$/.test(r.address || "") ? `<a class="btn" href="https://${r.address}/" rel="noreferrer">Sign in</a>` : "";
       show(`<h2>Your workspace: ${address}</h2>${r.link_ready && !k ? ELSEWHERE : ""}${btns((mayAsk ? SET : "") + home)}`);
@@ -192,9 +197,9 @@
     } else if (r.link_ready && !k) {
       show(ELSEWHERE);
     } else if (DESK_SAYS.includes(r.state)) {
-      show(`<p>${esc(r.message)}</p>`);
+      show(`<p>${esc(r.message)}</p>${mailTo}`);
     } else {
-      show(r.state === "checkout" ? "<p>Confirming your payment…</p>" : "<p>Setting up your workspace. Keep this page open: each step ticks off as it finishes.</p>");
+      show(r.state === "checkout" ? "<p>Confirming your payment…</p>" : `<p>${waiting}</p>${mailTo}`);
     }
     if (!OVER.includes(r.state)) setTimeout(poll, pause());
   }

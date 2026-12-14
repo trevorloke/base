@@ -90,7 +90,7 @@
   <h2 id="listed-h" tabindex="-1">You're on the list</h2>
   <p>We'll email you when your server is ready. Nothing was charged.</p>
 </div>
-<form id="signup" class="signup-form" novalidate hidden>
+<form id="signup" class="signup-form" hidden>
   <p class="hint" id="preview-note" hidden>Preview: only you can see this form.</p>
   <p class="form-error" id="err-form" role="alert" hidden></p>
 
@@ -98,6 +98,7 @@
     <legend><span class="num">1</span> About you</legend>
     <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" maxlength="120" required><p class="err" id="err-name"></p></div>
     <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required><p class="hint">You'll sign in to your workspace with this email.</p><p class="err" id="err-email"></p></div>
+    <div class="field"><label for="email2">Email again</label><input id="email2" name="email2" type="email" autocomplete="email" maxlength="254" required><p class="hint">We'll email your link to set a password here, so we ask twice.</p><p class="err" id="err-email2"></p></div>
     <div class="field"><label for="phone">Phone <span class="opt">optional</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="40"><p class="err" id="err-phone"></p></div>
   </fieldset>
 
@@ -164,7 +165,7 @@
 
   <fieldset>
     <legend><span class="num" id="agree-num">5</span> <span id="agree-h">Agreement and payment</span></legend>
-    <label class="check"><input type="checkbox" id="agree" name="agree"><span>I have read and accept the <a href="/terms/" target="_blank">base.win User Agreement</a>, including its Data Processing Terms, and I'm authorized to accept it for this campaign or organization.</span></label>
+    <label class="check"><input type="checkbox" id="agree" name="agree" required><span>I have read and accept the <a href="/terms/" target="_blank">base.win User Agreement</a>, including its Data Processing Terms, and I'm authorized to accept it for this campaign or organization.</span></label>
     <p class="err" id="err-agree"></p>
     <div class="cf-turnstile" id="turnstile"></div>
     <p class="err" id="err-turnstile"></p>
@@ -283,13 +284,15 @@
   // for an election campaign, which kind. The desk is sent one of its five.
   const election = () => $("kind").value === "political";
   const kind = () => ({ political: $("race").value, nonprofit: "organization", fundraising: "fundraising" })[$("kind").value] || "";
-  const showKind = () => { for (const id of ["race-field", "office-field", "date-field"]) $(id).hidden = !election(); };
+  // An election campaign gives its election day; the browser asks for it only while its box shows.
+  const showKind = () => { for (const id of ["race-field", "office-field", "date-field"]) $(id).hidden = !election(); $("election_date").required = election(); };
   $("kind").addEventListener("change", showKind);
 
   // Where: a country by its two letters, and in Canada the province by its
   // own, which says whether B.C.'s rules for election campaigns apply.
   const canada = () => $("country").value === "CA";
-  const showPlace = () => { $("province-box").hidden = !canada(); $("region-box").hidden = canada(); };
+  // The browser asks for a province only while its box shows.
+  const showPlace = () => { $("province-box").hidden = !canada(); $("region-box").hidden = canada(); $("province").required = canada(); };
   $("country").addEventListener("change", showPlace);
   const others = $("countries");
   if (others) {
@@ -350,13 +353,18 @@
     if (first) first.closest(".field, fieldset, .form-error, [role=group]").scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
+  // The browser checks the form itself before it is sent (a box left empty,
+  // an email that isn't one), so a slip costs none of the desk's tries.
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!desk) return;
+    if (typeof f.reportValidity === "function" && !f.reportValidity()) return;
     const btn = $("submit");
     const v = (id) => $(id).value.trim();
+    // The email, typed twice: the link to set a password goes there.
+    if (v("email").toLowerCase() !== v("email2").toLowerCase()) { showErrors({ email2: "The two email addresses don't match." }); return; }
     const body = {
-      name: v("name"), email: v("email"), org_name: v("org_name"), kind: kind(),
+      name: v("name"), email: v("email"), email2: v("email2"), org_name: v("org_name"), kind: kind(),
       country: $("country").value, city: v("city"), slug: v("slug"), tz: zone(), first_use: picked(),
       plan: "free", agree: $("agree").checked, terms_version: desk.terms_version, website: $("website").value,
     };
@@ -366,6 +374,11 @@
     if (election()) { put("office", v("office")); put("election_date", $("election_date").value); }
     put("turnstile_token", (document.querySelector('[name="cf-turnstile-response"]') || {}).value);
     put("preview", preview);
+    // This browser's own last sign-up (this tab's first), by its id and the
+    // token only it holds: if its payment page is still open and unpaid, the
+    // desk closes that page and opens a new one in its place.
+    const earlier = [read(TAB, "bw-signup"), read(LOCAL, "bw-start")].find((s) => s && typeof s.id === "string" && typeof s.t === "string");
+    if (earlier) body.earlier = { id: earlier.id, t: earlier.t };
     // Google Analytics' ids for this browser and this visit, from its _ga
     // and _ga_<stream> cookies, only after a yes to cookies (assets/consent.js),
     // for counting the setup fee in the visit that led to it (the desk keeps
@@ -375,10 +388,14 @@
     const visit = /(?:^|;\s*)_ga_8MMHXZZ7DT=GS(?:1\.\d+\.|2\.\d+\.s)(\d{1,20})(?:[.$;]|$)/.exec(document.cookie || "");
     if (said === "yes" && ga) { body.ga_client_id = ga[1]; if (visit) body.ga_session_id = visit[1]; }
     if (body.country === "CA" && !body.region) { showErrors({ region: "Choose a province or territory." }); return; }
+    showErrors({});
     btn.disabled = true; btn.textContent = "One moment…";
     try {
       const r = await (await ask("/signup", { body })).json();
       if (r.ok && r.waitlist === true) { f.hidden = true; $("listed").hidden = false; $("listed-h").focus?.(); return; }
+      // The earlier sign-up was paid after all: on to its progress page,
+      // which finds it in this tab.
+      if (r.ok && r.paid === true && earlier) { save(TAB, "bw-signup", { id: earlier.id, t: earlier.t }); location.assign("/start/status/"); return; }
       if (r.ok && r.id && r.t && /^https:\/\//.test(r.checkout_url || "")) {
         save(LOCAL, "bw-start", { id: r.id, t: r.t, k: r.k });
         save(TAB, "bw-signup", { id: r.id, t: r.t });

@@ -2,10 +2,13 @@
 // send email (lib/notify.js emailConfigured) and never on the demo (the
 // desk is off there, and sendEmail sends nothing there either):
 //
-//   to the applicant   once, when the control centre reports their server
-//                      set up: the link to set their password, as /link
-//                      gives it (words.js readyEmail). The sender's
-//                      idempotency key is start-ready-<id>.
+//   to the applicant   when the control centre reports their server set
+//                      up: the link to set their password, as /link
+//                      gives it (words.js readyEmail). Once for each link:
+//                      a report that brings a new link sends it, saying it
+//                      replaces the one before. The sender's idempotency
+//                      key is start-ready-<id>-<a mark of that link>, so
+//                      the same report again sends nothing more.
 //   to the owner       START_NOTIFY_TO (one address, or several with
 //                      commas), when set: a sign-up was paid, held for
 //                      review, stopped with a problem, or set up. Only its
@@ -40,14 +43,18 @@ const said = (what, slug, r) => {
 // What the link opens (words.js readyEmail), as store.js linkOrigin picks it.
 export const linkWhere = (row) => (row.live_at ? 'live' : row.temp_origin ? 'temporary' : 'connecting');
 
+// The mark of one link in the sender's key: the same link, the same key.
+export const linkMark = (token) => createHash('sha256').update(String(token)).digest('hex').slice(0, 16);
+
 // row: the sign-up as saved, its link just sealed; url: that link, as
-// /link gives it. → the send on its way, or null when this server can't
-// send email.
-export const sendReady = (row, url) => {
+// /link gives it; token: the link's own token; again: a link was sent
+// before, and this one replaces it. → the send on its way, or null when
+// this server can't send email.
+export const sendReady = (row, url, { token, again = false } = {}) => {
   if (!emailConfigured()) return null;
-  const words = readyEmail({ name: row.name, orgName: row.org_name, slug: row.slug, url, where: linkWhere(row) });
+  const words = readyEmail({ name: row.name, orgName: row.org_name, slug: row.slug, url, where: linkWhere(row), again });
   return inBackground(async () => said('ready email', row.slug, await sendEmail({
-    to: row.email, subject: words.subject, text: words.text, idempotencyKey: `start-ready-${row.id}`,
+    to: row.email, subject: words.subject, text: words.text, idempotencyKey: `start-ready-${row.id}-${linkMark(token ?? url)}`,
   })));
 };
 

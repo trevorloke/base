@@ -199,7 +199,7 @@ test('/start/: “Sign-ups open soon” with Try the demo and Book a call, and n
   assert.ok(BOOK, 'the front page’s Book a call link');
   assert.ok(soon.includes(`data-book href="${BOOK}"`), 'the front page’s Book a call link, exactly');
   assert.doesNotMatch(/<div class="soon" id="soon">/.exec(h)[0], /hidden/, 'shown by default');
-  assert.match(h, /<form id="signup" class="signup-form" novalidate hidden>/, 'the form hidden by default');
+  assert.match(h, /<form id="signup" class="signup-form" hidden>/, 'the form hidden by default');
   assert.doesNotMatch(h, /<script src="https:\/\/challenges\.cloudflare\.com/, 'Turnstile not loaded by the page itself');
   assert.doesNotMatch(h, /data-sitekey=/, 'no site key written in the page');
 });
@@ -296,7 +296,7 @@ const startPage = async ({ search = '', config = { status: 200, body: OPEN }, an
   return { els, focused, loaded, asked, sent, went, replaced, local, session, timers, pick, submit, fire };
 };
 
-const FORM = { name: 'Jane Doe', email: 'jane@example.org', kind: 'political', org_name: 'Jane Doe for Council', office: 'City council',
+const FORM = { name: 'Jane Doe', email: 'jane@example.org', email2: 'jane@example.org', kind: 'political', org_name: 'Jane Doe for Council', office: 'City council',
   country: 'CA', province: 'BC', city: 'Vancouver', election_date: '2030-10-19', 'use-people': true, 'use-website': true, agree: true };
 
 test('/start/ asks the desk on hq.base.win with no cookie; no answer, an error or “not open” leaves the form hidden and Turnstile unloaded', async () => {
@@ -406,10 +406,10 @@ test('/start/: the sign-up goes to the desk with no cookie, on the Free plan, an
   const [post, ...more] = s.sent('/signup');
   assert.equal(more.length, 0);
   assert.deepEqual([post.method, post.mode, post.credentials, post.headers], ['POST', 'cors', 'omit', { 'content-type': 'application/json' }]);
-  assert.deepEqual(Object.keys(post.body).sort(), ['agree', 'city', 'country', 'election_date', 'email', 'first_use', 'kind', 'name', 'office',
+  assert.deepEqual(Object.keys(post.body).sort(), ['agree', 'city', 'country', 'election_date', 'email', 'email2', 'first_use', 'kind', 'name', 'office',
     'org_name', 'phone', 'plan', 'region', 'slug', 'terms_version', 'turnstile_token', 'tz', 'website']);
   assert.deepEqual(post.body, {
-    name: 'Jane Doe', email: 'jane@example.org', phone: '604 555 0100', org_name: 'Jane Doe for Council', kind: 'candidate', office: 'City council',
+    name: 'Jane Doe', email: 'jane@example.org', email2: 'jane@example.org', phone: '604 555 0100', org_name: 'Jane Doe for Council', kind: 'candidate', office: 'City council',
     election_date: '2030-10-19', country: 'CA', region: 'BC', city: 'Vancouver', slug: 'jane-doe-for-council',
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone, first_use: ['people', 'website'], plan: 'free', agree: true,
     terms_version: OPEN.terms_version, website: '', turnstile_token: 'turnstile-said-yes',
@@ -439,6 +439,90 @@ test('/start/: the sign-up goes to the desk with no cookie, on the Free plan, an
   assert.ok(others.length > 200 && others.every((o) => /^[A-Z]{2}$/.test(o.value) && o.textContent), 'two letters and a name each');
   assert.equal(new Set(others.map((o) => o.value)).size, others.length);
   for (const c of ['CA', 'US', 'GB', 'AU', 'NZ', 'IE']) assert.ok(!others.some((o) => o.value === c), `${c} is listed once, at the top`);
+});
+
+test('/start/: the browser checks the form before it is sent, and the email is asked for twice', async () => {
+  const h = html['/start/'];
+  const form = /<form id="signup"[^>]*>/.exec(h)[0];
+  assert.doesNotMatch(form, /novalidate/, 'the browser’s own check is on');
+  assert.match(h, /<label for="email2">Email again<\/label><input id="email2" name="email2" type="email" autocomplete="email" maxlength="254" required>/);
+  assert.match(text(h), /We'll email your link to set a password here, so we ask twice\./);
+  assert.match(h, /<p class="err" id="err-email2"><\/p>/);
+  assert.match(h, /<input type="checkbox" id="agree" name="agree" required>/);
+  for (const id of ['name', 'email', 'org_name', 'city', 'slug']) assert.match(new RegExp(`<input id="${id}"[^>]*>`).exec(h)[0], /\srequired/, id);
+  for (const id of ['kind', 'country']) assert.match(new RegExp(`<select id="${id}"[^>]*>`).exec(h)[0], /\srequired/, id);
+  // A box that isn't showing is never asked for: the browser couldn't point at it.
+  for (const id of ['province', 'election_date', 'race', 'office', 'region', 'phone', 'website']) {
+    assert.doesNotMatch(new RegExp(`<(?:input|select) id="${id}"[^>]*>`).exec(h)[0], /\srequired/, id);
+  }
+  const s = await startPage({ answer: () => ({ status: 200, body: { ok: true, waitlist: true } }) });
+  assert.deepEqual([s.els.province.required, s.els.election_date.required], [false, false], 'nothing chosen yet');
+  s.pick(FORM);
+  assert.deepEqual([s.els.province.required, s.els.election_date.required], [true, true], 'Canada, an election campaign');
+  s.pick({ kind: 'nonprofit', country: 'US' });
+  assert.deepEqual([s.els.province.required, s.els.election_date.required], [false, false]);
+  // The two emails differ: said beside the second box, and nothing is sent.
+  s.pick({ email2: 'jame@example.org' });
+  await s.submit();
+  assert.deepEqual(s.sent('/signup'), [], 'not sent');
+  assert.equal(s.els['err-email2'].textContent, 'The two email addresses don\'t match.');
+  assert.deepEqual([s.els.submit.disabled, s.els.submit.textContent], [false, 'Continue to payment']);
+  // The browser's own check says no (a box left empty): nothing is sent.
+  s.pick({ email2: ' Jane@Example.ORG ' });
+  s.els.signup.reportValidity = () => false;
+  await s.submit();
+  assert.deepEqual(s.sent('/signup'), [], 'not sent');
+  // The same address, whatever the capitals: sent, both as typed.
+  s.els.signup.reportValidity = () => true;
+  await s.submit();
+  const [post] = s.sent('/signup');
+  assert.deepEqual([post.body.email, post.body.email2], ['jane@example.org', 'Jane@Example.ORG']);
+  assert.equal(s.els['err-email2'].textContent, '');
+});
+
+test('/start/: trying again from the same browser sends its own last sign-up’s id and token, never the key; one paid after all goes on to its progress', async () => {
+  const PAGE = { status: 200, body: { ok: true, id: 'ID2', t: 'T2', k: 'K2', checkout_url: 'https://pay.example/c/2' } };
+  const go = async (opts) => {
+    const s = await startPage({ answer: (path) => (path === '/signup' ? PAGE : { status: 200, body: { ok: true, state: 'cancelled' } }), ...opts });
+    s.pick(FORM);
+    await s.submit();
+    return s;
+  };
+  // A first try: nothing earlier to send.
+  const first = await go({});
+  assert.ok(!('earlier' in first.sent('/signup')[0].body));
+  // Back from the payment page (the browser's own way back), and sent again.
+  const back = await go({ tab: { 'bw-signup': JSON.stringify({ id: 'ID1', t: 'T1' }) }, saved: { 'bw-start': JSON.stringify({ id: 'ID1', t: 'T1', k: 'K1' }) } });
+  assert.deepEqual(back.sent('/signup')[0].body.earlier, { id: 'ID1', t: 'T1' });
+  assert.ok(!JSON.stringify(back.sent('/signup')[0].body).includes('K1'), 'never the key');
+  assert.deepEqual([back.went, back.local.kept('bw-start'), back.session.kept('bw-signup')],
+    [['https://pay.example/c/2'], { id: 'ID2', t: 'T2', k: 'K2' }, { id: 'ID2', t: 'T2' }], 'the new sign-up takes its place');
+  // A new tab in the same browser: this browser's note serves.
+  const tabless = await go({ saved: { 'bw-start': JSON.stringify({ id: 'ID1', t: 'T1', k: 'K1' }) } });
+  assert.deepEqual(tabless.sent('/signup')[0].body.earlier, { id: 'ID1', t: 'T1' });
+  // This tab's own comes first.
+  const two = await go({ tab: { 'bw-signup': JSON.stringify({ id: 'ID7', t: 'T7' }) }, saved: { 'bw-start': JSON.stringify({ id: 'ID1', t: 'T1', k: 'K1' }) } });
+  assert.deepEqual(two.sent('/signup')[0].body.earlier, { id: 'ID7', t: 'T7' });
+  // A note that isn't one: nothing sent for it.
+  for (const note of ['not json', JSON.stringify({ id: 'ID1' }), JSON.stringify({ id: 7, t: 'T1' }), JSON.stringify('ID1')]) {
+    assert.ok(!('earlier' in (await go({ tab: { 'bw-signup': note } })).sent('/signup')[0].body), note);
+  }
+  // Cancelled on the payment page, then sent again: the desk hears of the
+  // cancelled one (and leaves it be), and the new sign-up goes on.
+  const cancelled = await go({ search: '?cancelled=ID1', tab: { 'bw-signup': JSON.stringify({ id: 'ID1', t: 'T1' }) } });
+  assert.deepEqual(cancelled.sent('/cancel').map((a) => a.body), [{ id: 'ID1', t: 'T1' }]);
+  assert.equal(cancelled.els.back.hidden, false);
+  assert.deepEqual(cancelled.sent('/signup')[0].body.earlier, { id: 'ID1', t: 'T1' });
+  assert.deepEqual([cancelled.went, cancelled.session.kept('bw-signup')], [['https://pay.example/c/2'], { id: 'ID2', t: 'T2' }]);
+  // The earlier one was paid after all: no second payment page, on to its progress.
+  const paid = await go({ saved: { 'bw-start': JSON.stringify({ id: 'ID1', t: 'T1', k: 'K1' }) }, answer: () => ({ status: 200, body: { ok: true, paid: true } }) });
+  assert.deepEqual(paid.went, ['/start/status/']);
+  assert.deepEqual(paid.session.kept('bw-signup'), { id: 'ID1', t: 'T1' }, 'the progress page finds it in this tab');
+  assert.deepEqual(paid.local.kept('bw-start'), { id: 'ID1', t: 'T1', k: 'K1' }, 'and its key is still this browser’s');
+  // That answer with nothing earlier sent means nothing.
+  const odd = await go({ answer: () => ({ status: 200, body: { ok: true, paid: true } }) });
+  assert.deepEqual(odd.went, []);
+  assert.equal(odd.els['err-form'].textContent, 'Something went wrong. Please try again.');
 });
 
 test('/start/: a payment page that is not https, the desk’s refusals and no answer at all keep you on the form with the words', async () => {
@@ -760,6 +844,29 @@ test('/start/status/: the desk’s own words for a payment under review, a probl
   const gone = await statusPage('?id=abc&t=wrong', [{ status: 404, body: { error: 'not found' } }]);
   assert.equal(text(gone.els.msg.innerHTML).trim(), 'We couldn\'t find this sign-up. If you paid, write to go@base.win .');
   assert.deepEqual(gone.timers, []);
+});
+
+test('/start/status/: paid and waiting, the page shows the desk’s words once it has any, and where the link will be emailed', async () => {
+  const quiet = await statusPage(ID, [desk('paid', 1)]);
+  assert.equal(quiet.els.msg.innerHTML, '<p>Setting up your workspace. Keep this page open: each step ticks off as it finishes.</p>');
+  const said = 'We have your payment. Your workspace is being made; this can take a while. We\'ll email you when it\'s ready.';
+  for (const state of ['paid', 'claiming']) {
+    const s = await statusPage(ID, [desk(state, 1, { message: said, email: 'jane@example.org' })]);
+    assert.equal(s.els.msg.innerHTML, `<p>${said.replaceAll("'", '&#39;')}</p><p>We'll email your link to <strong>jane@example.org</strong>. If that isn't your address, write to <a href="mailto:go@base.win">go@base.win</a>.</p>`, state);
+    assert.equal(s.timers.length, 1, 'asked again');
+  }
+  // The address is shown as text, whatever it holds.
+  const odd = await statusPage(ID, [desk('paid', 1, { email: '"<b>x</b>"@example.org' })]);
+  assert.match(odd.els.msg.innerHTML, /<strong>&quot;&lt;b&gt;x&lt;\/b&gt;&quot;@example\.org<\/strong>/);
+  // Held for the owner: the desk's words, then the address.
+  const held = await statusPage(ID, [desk('review', 1, { message: 'Held.', email: 'jane@example.org' })]);
+  assert.match(held.els.msg.innerHTML, /^<p>Held\.<\/p><p>We'll email your link to <strong>jane@example\.org<\/strong>\./);
+  // No address from the desk (it can't send email, or the link is already there): no such line.
+  for (const answer of [desk('paid', 1, { email: null }), desk('paid', 1, { email: 7 }), desk('paid', 1, { email: '' }), desk('checkout', 0, { email: 'jane@example.org' })]) {
+    assert.doesNotMatch((await statusPage(ID, [answer])).els.msg.innerHTML, /email your link/);
+  }
+  const ready = await statusPage(ID, [desk('claimed', 3, { link_ready: true, email: 'jane@example.org' })], { saved: PAID_HERE });
+  assert.doesNotMatch(ready.els.msg.innerHTML, /email your link/, 'the link is here: nothing to wait for');
 });
 
 test('/start/status/: “While you wait” shows from “Payment received” on, and names no app', async () => {

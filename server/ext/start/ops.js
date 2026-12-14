@@ -6,13 +6,17 @@
 //                                taken, approve, refuse }: what the gate
 //                                reads from now on (start_state), and the
 //                                sign-ups held for review approved (paid)
-//                                or refused → { ok, desk, counts }
-//   POST /start/api/ops/paid     { limit }: the paid sign-ups that wait for
-//                                a server, oldest paid first, each handed
-//                                out as 'claiming' (and again, after the
-//                                new ones, until it is reported), and
-//                                those held for review →
-//                                { ok, rows, review }
+//                                or refused → { ok, desk, counts }. Said
+//                                off, paused or with no place: the payment
+//                                pages still open are closed, a few a call
+//   POST /start/api/ops/paid     { limit, want }: the paid sign-ups that
+//                                wait for a server, oldest paid first,
+//                                each handed out as 'claiming' (and again,
+//                                after the new ones, until it is
+//                                reported), those held for review, and
+//                                where each sign-up in want (ones handed
+//                                out before) stands now →
+//                                { ok, rows, review, wanted }
 //   POST /start/api/ops/report   { id, state, link, temp_origin,
 //                                live_origin, problem } → { ok }: its
 //                                server and workspace set up, with its
@@ -34,10 +38,11 @@ import { now } from '../../lib/clock.js';
 import { emailConfigured } from '../../lib/notify.js';
 import { OPS_PREFIX, TOKEN_HEADER, useNonce, verifyPlatformToken } from '../../lib/platformtoken.js';
 import { formOrigins } from '../site/forms.js';
+import { trustedProxies } from '../../lib/guard.js';
 import { sendReady, tellOwner } from './mail.js';
 import { turnstileOn } from './outside.js';
 import { jurisdictionOf, provinceOf } from './rules.js';
-import { ID_RE, deskOn, linkOrigin, purgeSoon, refresh, seal, sealReady } from './store.js';
+import { ID_RE, closeCheckout, deskOn, linkOrigin, purgeSoon, refresh, seal, sealReady, unseal } from './store.js';
 import { DeskStripeError, keyMode } from './stripe.js';
 import { W } from './words.js';
 
@@ -107,6 +112,32 @@ const stateInput = z.object({
 // The states counted for the control centre's page.
 const COUNTED = ['checkout', 'paid', 'review', 'claiming', 'claimed', 'waitlist', 'problem'];
 
+// How this call reached the server: the entries in its X-Forwarded-For,
+// at most 10, 0 with none. Only the count, never an address. Beside the
+// number of proxies this server trusts (lib/guard.js), it tells the
+// control centre whether visitors' addresses are read from the right place.
+const HOPS_MAX = 10;
+const hopsOf = (c) => Math.min(HOPS_MAX, String(c.req.header('x-forwarded-for') || '').split(',').filter((part) => part.trim()).length);
+
+// The desk no longer sells (off, sales paused, or no place): the payment
+// pages still open are closed at Stripe, the oldest first, CLOSE_AT_ONCE a
+// call, after the answer. One closed is 'cancelled' and its address free;
+// one paid in the meantime is honoured as paid (store.js closeCheckout).
+// One batch at a time; the control centre's next call takes the next.
+export const CLOSE_AT_ONCE = 5;
+let closing = null;
+const closeOpenPages = (db) => {
+  if (closing) return closing;
+  closing = (async () => {
+    const open = (await db.query(`select * from start_signups where state = 'checkout' order by created_at, id limit ${CLOSE_AT_ONCE}`)).rows;
+    for (const row of open) await closeCheckout(db, row);
+  })().catch((e) => {
+    console.error(`start: the open payment pages weren't closed (${kindOf(e)})`);
+  }).finally(() => { closing = null; });
+  return closing;
+};
+export const _closingSettledForTest = () => closing || Promise.resolve();
+
 ops.post('/start/api/ops/state', safely('state', async (c) => {
   const parsed = stateInput.safeParse(c.get('body'));
   if (!parsed.success) return wrong(c, parsed.error);
@@ -135,22 +166,32 @@ ops.post('/start/api/ops/state', safely('state', async (c) => {
     )).rows;
     return Object.fromEntries(COUNTED.map((s) => [s, Number(rows.find((r) => r.state === s)?.n || 0)]));
   });
+  if (b.mode === 'off' || b.breaker || b.capacity === 0) closeOpenPages(db);
   return say(c, {
     ok: true,
-    // What a paid sign-up needs here, as the gate (store.js) checks it.
+    // What a paid sign-up needs here, as the gate (store.js) checks it, and
+    // how visitors' addresses are read (hops, proxies).
     desk: {
       stripe: keyMode() || 'missing',
       turnstile: turnstileOn(),
       email: emailConfigured(),
       seal: sealReady(),
       origins: formOrigins().length > 0,
+      hops: hopsOf(c),
+      proxies: trustedProxies(),
     },
     counts,
   });
 }));
 
 // ── The paid sign-ups ──
-const paidInput = z.object({ limit: z.number().int().min(0).max(5).optional() }).strict();
+// want: sign-ups handed out before that the control centre is still
+// working on, at most WANT_MAX.
+export const WANT_MAX = 6;
+const paidInput = z.object({ limit: z.number().int().min(0).max(5).optional(), want: z.array(anId).max(WANT_MAX).optional() }).strict();
+// The states in which the control centre still has set-up to do: only
+// then does it get the sign-up's details again.
+const STILL_TO_SET_UP = ['claiming', 'problem'];
 
 // A payment page nobody has asked about for a minute (the payer may have
 // closed the tab before coming back): up to ten, the longest unasked
@@ -231,10 +272,21 @@ ops.post('/start/api/ops/paid', safely('paid', async (c) => {
     `select id, slug, org_name, kind, review_why, paid_at from start_signups where state = 'review'
       order by paid_at nulls last, created_at, id limit 50`,
   )).rows;
+  // Where each sign-up asked about stands now, in the order asked. Only
+  // read: no row changes, and none is handed out for being asked about.
+  // One the desk doesn't know is left out.
+  const want = [...new Set(parsed.data.want ?? [])];
+  const known = want.length ? (await db.query('select * from start_signups where id = any($1)', [want])).rows : [];
+  const wanted = want.map((id) => known.find((r) => r.id === id)).filter(Boolean).map((r) => ({
+    signup_id: r.id,
+    state: r.state,
+    ...(STILL_TO_SET_UP.includes(r.state) ? { details: paidRow(r) } : {}),
+  }));
   return say(c, {
     ok: true,
     rows: rows.map(paidRow),
     review: review.map((r) => ({ id: r.id, slug: r.slug, org_name: r.org_name, kind: r.kind, review_why: r.review_why, paid_at: iso(r.paid_at) })),
+    wanted,
   });
 }));
 
@@ -320,11 +372,16 @@ ops.post('/start/api/ops/report', safely('report', async (c) => {
   });
   if (done.error) return say(c, { error: done.error }, done.status);
   const { before, after } = done;
-  // The first time it is set up: the applicant's email, with the link as
-  // /link gives it, and the owner's notice.
-  if (b.state === 'claimed' && !before.claimed_at) {
-    sendReady(after, `${linkOrigin(after)}/reset#t=${b.link.token}`);
-    tellOwner(after, 'claimed', at);
+  // A link the desk didn't hold before: the applicant's email, with the
+  // link as /link gives it. After the first, it says this link replaces
+  // the earlier one. The same report again (its answer was lost) brings
+  // the link the desk already holds, and sends nothing more. The owner's
+  // notice: the first time it is set up, only.
+  if (b.state === 'claimed') {
+    if (unseal(before.link_sealed) !== b.link.token) {
+      sendReady(after, `${linkOrigin(after)}/reset#t=${b.link.token}`, { token: b.link.token, again: Boolean(before.claimed_at) });
+    }
+    if (!before.claimed_at) tellOwner(after, 'claimed', at);
   }
   if (b.state === 'problem' && before.state !== 'problem') tellOwner(after, 'problem', at);
   return say(c, { ok: true });

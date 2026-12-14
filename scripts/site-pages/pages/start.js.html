@@ -90,13 +90,15 @@
   // for an election campaign, which kind. The desk is sent one of its five.
   const election = () => $("kind").value === "political";
   const kind = () => ({ political: $("race").value, nonprofit: "organization", fundraising: "fundraising" })[$("kind").value] || "";
-  const showKind = () => { for (const id of ["race-field", "office-field", "date-field"]) $(id).hidden = !election(); };
+  // An election campaign gives its election day; the browser asks for it only while its box shows.
+  const showKind = () => { for (const id of ["race-field", "office-field", "date-field"]) $(id).hidden = !election(); $("election_date").required = election(); };
   $("kind").addEventListener("change", showKind);
 
   // Where: a country by its two letters, and in Canada the province by its
   // own, which says whether B.C.'s rules for election campaigns apply.
   const canada = () => $("country").value === "CA";
-  const showPlace = () => { $("province-box").hidden = !canada(); $("region-box").hidden = canada(); };
+  // The browser asks for a province only while its box shows.
+  const showPlace = () => { $("province-box").hidden = !canada(); $("region-box").hidden = canada(); $("province").required = canada(); };
   $("country").addEventListener("change", showPlace);
   const others = $("countries");
   if (others) {
@@ -157,13 +159,18 @@
     if (first) first.closest(".field, fieldset, .form-error, [role=group]").scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
+  // The browser checks the form itself before it is sent (a box left empty,
+  // an email that isn't one), so a slip costs none of the desk's tries.
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!desk) return;
+    if (typeof f.reportValidity === "function" && !f.reportValidity()) return;
     const btn = $("submit");
     const v = (id) => $(id).value.trim();
+    // The email, typed twice: the link to set a password goes there.
+    if (v("email").toLowerCase() !== v("email2").toLowerCase()) { showErrors({ email2: "The two email addresses don't match." }); return; }
     const body = {
-      name: v("name"), email: v("email"), org_name: v("org_name"), kind: kind(),
+      name: v("name"), email: v("email"), email2: v("email2"), org_name: v("org_name"), kind: kind(),
       country: $("country").value, city: v("city"), slug: v("slug"), tz: zone(), first_use: picked(),
       plan: "free", agree: $("agree").checked, terms_version: desk.terms_version, website: $("website").value,
     };
@@ -173,6 +180,11 @@
     if (election()) { put("office", v("office")); put("election_date", $("election_date").value); }
     put("turnstile_token", (document.querySelector('[name="cf-turnstile-response"]') || {}).value);
     put("preview", preview);
+    // This browser's own last sign-up (this tab's first), by its id and the
+    // token only it holds: if its payment page is still open and unpaid, the
+    // desk closes that page and opens a new one in its place.
+    const earlier = [read(TAB, "bw-signup"), read(LOCAL, "bw-start")].find((s) => s && typeof s.id === "string" && typeof s.t === "string");
+    if (earlier) body.earlier = { id: earlier.id, t: earlier.t };
     // Google Analytics' ids for this browser and this visit, from its _ga
     // and _ga_<stream> cookies, only after a yes to cookies (assets/consent.js),
     // for counting the setup fee in the visit that led to it (the desk keeps
@@ -182,10 +194,14 @@
     const visit = /(?:^|;\s*)_ga_8MMHXZZ7DT=GS(?:1\.\d+\.|2\.\d+\.s)(\d{1,20})(?:[.$;]|$)/.exec(document.cookie || "");
     if (said === "yes" && ga) { body.ga_client_id = ga[1]; if (visit) body.ga_session_id = visit[1]; }
     if (body.country === "CA" && !body.region) { showErrors({ region: "Choose a province or territory." }); return; }
+    showErrors({});
     btn.disabled = true; btn.textContent = "One moment…";
     try {
       const r = await (await ask("/signup", { body })).json();
       if (r.ok && r.waitlist === true) { f.hidden = true; $("listed").hidden = false; $("listed-h").focus?.(); return; }
+      // The earlier sign-up was paid after all: on to its progress page,
+      // which finds it in this tab.
+      if (r.ok && r.paid === true && earlier) { save(TAB, "bw-signup", { id: earlier.id, t: earlier.t }); location.assign("/start/status/"); return; }
       if (r.ok && r.id && r.t && /^https:\/\//.test(r.checkout_url || "")) {
         save(LOCAL, "bw-start", { id: r.id, t: r.t, k: r.k });
         save(TAB, "bw-signup", { id: r.id, t: r.t });
