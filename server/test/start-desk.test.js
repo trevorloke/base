@@ -1454,6 +1454,52 @@ test('a payment page Stripe has no record of: expired once no page could still b
   assert.equal((await poll(down)).state, 'paid');
 });
 
+test('a sign-up that has been paid is never closed or expired after the fact: every such change is made only to a row still waiting for payment', async () => {
+  deskUp();
+  await say();
+  // Each case: a copy of the row read while its page was open, the row paid
+  // meanwhile (another request saw the payment first), and then Stripe made
+  // to say the page is closed, expired or gone. The row stays paid.
+  const paidMeanwhile = async (over = {}) => {
+    const s = await signUp();
+    const copy = await store.rowById(db, s.id);
+    await db.query(`update start_signups set state = 'paid', paid_at = $2, created_at = coalesce($3, created_at) where id = $1`, [s.id, new Date(), over.made ?? null]);
+    return { ...s, copy: { ...copy, ...(over.made ? { created_at: over.made } : {}), ...(over.copy || {}) } };
+  };
+  const still = async (s, label) => {
+    const row = await store.rowById(db, s.id);
+    assert.deepEqual([row.state, row.paid_at instanceof Date], ['paid', true], label);
+    assert.equal(await store.slugHeld(db, s.slug), true, `${label}: its address stays its own`);
+  };
+  // Closing (the applicant's own cancel, a new try from the same browser,
+  // the desk no longer selling): Stripe says the page is closed.
+  const a = await paidMeanwhile();
+  assert.equal((await store.closeCheckout(db, a.copy)).state, 'paid', 'closing answers with the row as it is');
+  assert.equal(stand.sessions.get(a.session).status, 'expired', 'Stripe did say closed');
+  await still(a, 'closed at Stripe');
+  // Asking what became of it: Stripe says expired.
+  const b = await paidMeanwhile();
+  stand.expire(b.session);
+  assert.equal((await store.refresh(db, b.copy)).state, 'paid');
+  await still(b, 'expired at Stripe');
+  // Stripe has no record of it, long after it was made.
+  const c = await paidMeanwhile({ made: new Date(Date.now() - store.STUCK_MS - MINUTE) });
+  stand.sessions.delete(c.session);
+  assert.equal((await store.refresh(db, c.copy)).state, 'paid');
+  await still(c, 'gone at Stripe');
+  // A copy from before its page was opened, over a minute old.
+  const d = await paidMeanwhile({ made: new Date(Date.now() - 2 * MINUTE), copy: { stripe_session: null } });
+  assert.equal((await store.refresh(db, d.copy)).state, 'paid');
+  assert.equal((await store.closeCheckout(db, d.copy)).state, 'paid');
+  await still(d, 'never opened, by the copy');
+  // And paid twice over is paid once: a second look changes nothing.
+  const e = await paidMeanwhile();
+  const before = await store.rowById(db, e.id);
+  stand.pay(e.session);
+  assert.equal((await store.refresh(db, e.copy)).state, 'paid');
+  assert.deepEqual(await store.rowById(db, e.id), before);
+});
+
 test('paid and waiting: after a few minutes the page says it can take a while, in words that are true', async () => {
   deskUp();
   await say();
