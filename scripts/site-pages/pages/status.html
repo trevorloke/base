@@ -3,10 +3,26 @@
     <p class="setup-addr" id="addr"></p>
     <ol class="setup-steps" id="steps"></ol>
     <div class="setup-msg" id="msg"></div>
+    <p class="err" id="link-said" role="alert" hidden></p>
+  </div>
+  <div class="card" id="wait" style="margin-top:28px" hidden>
+    <h3>While you wait</h3>
+    <p>The first time you sign in, your workspace asks for a code from an authenticator app on your phone: any app that shows 6-digit codes. If you don't have one yet, install one now.</p>
   </div>
 </div></section>
 <script>
 (() => {
+  // The sign-up desk on hq.base.win (server/ext/start), asked across sites
+  // with no cookie either way.
+  const API = "https://hq.base.win/start/api";
+  const ask = (path, body) => fetch(API + path, body === undefined
+    ? { mode: "cors", credentials: "omit" }
+    : { method: "POST", mode: "cors", credentials: "omit", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  // The browser that paid keeps a note of its sign-up (bw-start, from the
+  // form). Only it holds the key the desk asks for before it hands over the
+  // link to set a password, and in a new tab it says which sign-up.
+  let mine = null;
+  try { mine = JSON.parse(localStorage.getItem("bw-start")); } catch { /* none, or no storage */ }
   // The link's token is private: keep it in this tab and take it out of the
   // address before Analytics (consent.js, deferred) or any Referer can see it.
   const q = new URLSearchParams(location.search), KEY = "bw-signup";
@@ -16,42 +32,87 @@
     history.replaceState(null, "", location.pathname);
   } else {
     try { ({ id, t } = JSON.parse(sessionStorage.getItem(KEY)) || {}); } catch { /* no saved link */ }
+    if ((!id || !t) && mine && typeof mine.id === "string" && typeof mine.t === "string") ({ id, t } = mine);
   }
-  const steps = document.getElementById("steps"), msg = document.getElementById("msg"), addr = document.getElementById("addr");
-  const MESSAGES = {
-    awaiting_payment: "<p>Confirming your payment…</p>",
-    queued_for_review: "<h2>You're in the queue</h2><p>Your payment went through. We'll finish setting up your campaign within one business day and email your sign-in link.</p>",
-    needs_attention: "<h2>Almost there</h2><p>We're finishing the last step by hand. You'll get an email within one business day, usually much sooner.</p>",
-    expired: "<h2>This sign-up has expired</h2><p>No payment was taken. <a href=\"/start/\">Start again</a>.</p>",
-  };
-  // What the service says is shown as text, never as markup.
+  const steps = document.getElementById("steps"), msg = document.getElementById("msg"), addr = document.getElementById("addr"), wait = document.getElementById("wait");
+  // What the desk says is shown as text, never as markup.
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
-  if (!id || !t) { msg.innerHTML = "<p>This link is incomplete. Check the email we sent you, or <a href=\"/start/\">start again</a>.</p>"; return; }
-  let delay = 3000, misses = 0;
+  const WRITE = "write to <a href=\"mailto:go@base.win\">go@base.win</a>";
+  if (!id || !t) { msg.innerHTML = `<p>This link is incomplete. Open this page in the browser you paid with, or ${WRITE}.</p>`; return; }
+  const k = mine && mine.id === id && typeof mine.k === "string" ? mine.k : null;
+  // A step under way; the desk's own words; nothing more to wait for.
+  const UNDER_WAY = ["checkout", "paid", "claiming", "claimed"];
+  const DESK_SAYS = ["review", "refused", "problem", "expired", "cancelled", "waitlist"];
+  const OVER = ["refused", "expired", "cancelled", "waitlist"];
+  // Asked every 3 seconds for the first 120 seconds, every 10 seconds up to
+  // 600, then every 30.
+  const began = Date.now();
+  const pause = () => { const s = (Date.now() - began) / 1000; return s < 120 ? 3000 : s < 600 ? 10000 : 30000; };
+  // The link to set your password is asked for only when you press the
+  // button, then opened from here. The desk lets a link go an hour after it
+  // first hands it over, so the page never starts that hour by itself, and
+  // the token never sits in a link on the page, where a counter of clicks on
+  // links could read it.
+  const linkSaid = document.getElementById("link-said");
+  let asking = false, misses = 0, said = "", drawn = "";
+  msg.addEventListener("click", async (e) => {
+    const b = e.target.closest && e.target.closest("[data-set-password]");
+    if (!b || !k || asking) return;
+    asking = true; b.disabled = true; linkSaid.hidden = true;
+    let a = null;
+    try { a = await (await ask("/link", { id, t, k })).json(); } catch { /* no answer */ }
+    asking = false; b.disabled = false;
+    if (a && a.ok === true && /^https:\/\//.test(a.url || "")) { location.assign(a.url); return; }
+    linkSaid.textContent = a && typeof a.error === "string" && a.error ? a.error : "We couldn't reach base.win. Please try again.";
+    linkSaid.hidden = false;
+  });
+  // Drawn again only when it changes, so a button keeps its focus and a
+  // screen reader is not told the same thing every few seconds. What was
+  // said about the link goes with what it was said beside.
+  const show = (h) => { if (h !== said) { msg.innerHTML = said = h; linkSaid.hidden = true; } };
+  const ELSEWHERE = `<p>To set your password, open this page in the browser you paid with. If you can't, ${WRITE}.</p>`;
+  const SET = '<button type="button" class="btn main" data-set-password>Set your password</button>';
+  const btns = (inner) => (inner ? `<div class="btns" style="margin-top:20px">${inner}</div>` : "");
   async function poll() {
-    let r;
-    try { r = await (await fetch(`/api/status?id=${encodeURIComponent(id)}&t=${encodeURIComponent(t)}`)).json(); }
-    catch {
-      // No answer, or not the service's (a page instead of JSON): say so after a few tries, and keep trying slowly.
-      if (++misses >= 3) msg.innerHTML = "<p>We couldn't reach base.win. Check the link in your email, or write to <a href=\"mailto:go@base.win\">go@base.win</a>.</p>";
+    let res = null, r = null;
+    try { res = await ask(`/status?id=${encodeURIComponent(id)}&t=${encodeURIComponent(t)}`); r = await res.json(); } catch { r = null; }
+    if (res && res.status === 404) { show(`<p>We couldn't find this sign-up. If you paid, ${WRITE}.</p>`); return; }
+    if (!r || r.ok !== true) {
+      // No answer, or not the desk's (a page instead of JSON): say so after a few tries, and keep trying slowly.
+      if (++misses >= 3) show(`<p>We couldn't reach base.win. This page keeps trying. If it goes on, ${WRITE}.</p>`);
       setTimeout(poll, misses >= 3 ? 30000 : 8000);
       return;
     }
     misses = 0;
-    if (!r.ok) { msg.innerHTML = "<p>We couldn't find this sign-up. Check the link in your email.</p>"; return; }
-    addr.textContent = r.address;
-    const done = r.status === "live";
-    steps.innerHTML = r.steps.map((s, i) => {
-      const state = done || i < r.step ? "done" : (i === r.step && ["paid", "provisioning"].includes(r.status) ? "now" : "todo");
+    const live = r.state === "live";
+    addr.textContent = r.address || "";
+    const list = (Array.isArray(r.steps) ? r.steps : []).map((s, i) => {
+      const state = live || i < r.step ? "done" : i === r.step && UNDER_WAY.includes(r.state) ? "now" : "todo";
       return `<li class="${state}"><span class="dot" aria-hidden="true"></span>${esc(s)}<span class="sr"> ${state === "done" ? "(done)" : state === "now" ? "(in progress)" : ""}</span></li>`;
     }).join("");
-    if (done) {
-      msg.innerHTML = `<h2>You're live</h2><p>Your campaign is ready at <strong>${esc(r.address)}</strong>. We've emailed you a link to set your password and sign in.</p><p><a class="btn main" href="https://${encodeURI(String(r.address))}">Go to ${esc(r.address)}</a></p>`;
+    if (list !== drawn) steps.innerHTML = drawn = list;
+    // From "Payment received" on.
+    wait.hidden = !(r.step >= 1) || OVER.includes(r.state);
+    // The button to set your password, the moment the link exists, in the
+    // browser that paid. Until the address is live the link opens at the
+    // server's temporary address (the desk's temporary: !live_at, step 4).
+    const mayAsk = Boolean(r.link_ready && k);
+    const address = esc(r.address);
+    if (live) {
+      const home = /^[a-z0-9-]+\.base\.win$/.test(r.address || "") ? `<a class="btn" href="https://${r.address}/" rel="noreferrer">Sign in</a>` : "";
+      show(`<h2>Your workspace: ${address}</h2>${r.link_ready && !k ? ELSEWHERE : ""}${btns((mayAsk ? SET : "") + home)}`);
       return;
     }
-    msg.innerHTML = MESSAGES[r.status] || "<p>You can close this page; we'll email you when it's ready.</p>";
-    if (["queued_for_review", "needs_attention", "expired"].includes(r.status)) delay = 60000;
-    setTimeout(poll, delay);
+    if (mayAsk) {
+      show(`<h2>Your workspace is ready</h2>${r.step >= 4 ? "" : `<p>${address} is still being connected. Your workspace opens at a temporary address for now. Once ${address} works, sign in there with the same password and code.</p>`}${btns(SET)}`);
+    } else if (r.link_ready && !k) {
+      show(ELSEWHERE);
+    } else if (DESK_SAYS.includes(r.state)) {
+      show(`<p>${esc(r.message)}</p>`);
+    } else {
+      show(r.state === "checkout" ? "<p>Confirming your payment…</p>" : "<p>Setting up your workspace. Keep this page open: each step ticks off as it finishes.</p>");
+    }
+    if (!OVER.includes(r.state)) setTimeout(poll, pause());
   }
   poll();
 })();

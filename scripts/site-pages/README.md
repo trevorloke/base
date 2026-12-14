@@ -29,8 +29,11 @@ temporary folder and fails if a page differs from the one committed.
   and is left out of the sitemap. The User Agreement (a draft awaiting legal
   review), `/start/` and `/start/status/` are noindex; the agreement has no
   `group`, so it is in no footer.
-- `/start/` shows "Sign-ups open soon" until the sign-up service
-  (`/api/config`) answers `{"open": true, "turnstile_site_key": "..."}`.
+- `/start/` shows "Sign-ups open soon" until the sign-up desk on HQ
+  (`server/ext/start`, asked at `https://hq.base.win/start/api/config`)
+  answers `{"open": true, ...}`. It loads Turnstile only when that answer
+  gives a `turnstile_site_key`. `/start/` and `/start/status/` ask the desk
+  with no cookie either way.
 - The Democratize Fund line on `/about/` is off (`FUND_PUBLISHED = False` in
   `content.py`) until the Fund is set up.
 - No dates and no version anywhere on the public site, the sitemap included
