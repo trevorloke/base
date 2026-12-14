@@ -205,6 +205,8 @@ export const listCampaigns = async (db, { pools = false } = {}) => {
   const envs = (await db.query('select * from environments')).rows;
   const checks = await latestChecks(db);
   const newest = await newestCommit(db);
+  // A self-serve campaign's sign-up: its state, and when its address was connected.
+  const signups = new Map((await db.query('select campaign, state, live_at from selfserve')).rows.map((r) => [r.campaign, r]));
   // What staging is on: the sample's newest answer.
   const sample = campaigns.find((c) => c.kind === 'sample');
   const sampleCheck = sample ? checks.get(`${sample.name}/staging/server`) : null;
@@ -216,7 +218,7 @@ export const listCampaigns = async (db, { pools = false } = {}) => {
     const server = checks.get(`${c.name}/${env}/server`) || null;
     const pub = checks.get(`${c.name}/${env}/public`) || null;
     const since = server && !server.answering ? await downSince(db, c.name, env) : null;
-    out.push({ campaign: c, env, envRow, server, pub, since, chips: chipsFor({ campaign: c, envRow, server, pub, newest, staging }), block: openBlock(c, envRow, server) });
+    out.push({ campaign: c, env, envRow, server, pub, since, chips: chipsFor({ campaign: c, envRow, server, pub, newest, staging }), block: openBlock(c, envRow, server), signup: signups.get(c.name) || null });
   }
   return out;
 };
@@ -258,11 +260,13 @@ export const saveEnv = async (tx, { name, env, display, serverUrl, operatorId })
   return { ok: true, changed };
 };
 
-// A new campaign row and its environment (the wizard and "already running" use it).
-export const createCampaign = async (tx, { name, display, kind = 'client', values = {}, serverUrl = null, operatorId = null, action = 'campaign.create' }) => {
+// A new campaign row and its environment (the wizard and "already running"
+// use it, and a sign-up's claim: signup-claim.mjs, whose line says which
+// ready server it was and not the name shown).
+export const createCampaign = async (tx, { name, display, kind = 'client', values = {}, serverUrl = null, operatorId = null, action = 'campaign.create', payload = { display } }) => {
   if (kind !== 'hq' && isHqAddress(serverUrl)) throw new Error(HQ_ADDRESS_WORDS);
   if ((kind === 'pool') !== String(name).startsWith('pool-') || (kind === 'pool' && !POOL_NAME_RE.test(name))) throw new Error(POOL_NAME_WORDS);
   await tx.query('insert into campaigns (name, display, kind, values) values ($1, $2, $3, $4)', [name, display, kind, JSON.stringify(pickValues(values))]);
   await tx.query('insert into environments (campaign, env, server_url) values ($1, $2, $3)', [name, kind === 'sample' ? 'staging' : 'production', serverUrl]);
-  await appendLog(tx, { operatorId, action, campaign: name, payload: { display } });
+  await appendLog(tx, { operatorId, action, campaign: name, payload });
 };
