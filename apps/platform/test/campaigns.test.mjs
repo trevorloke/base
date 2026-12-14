@@ -2,11 +2,14 @@
 // Edit, Archive and Confirm behind the code window (nothing saved on a
 // stale one); one address per environment; a changed address forgets the
 // pin; Check now needs no code. A client's own address is <name>.base.win.
+// Beside Archive, one line says what to remove before its server is
+// deleted in Render: nothing here removes a DNS record.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshApp, setUp, codeNow, baseEnv } from './helpers.mjs';
 import { makeApp } from '../server.mjs';
 import { createCampaign, openBlock, chipsFor, entryState, publicState } from '../campaigns.mjs';
+import { OFFBOARD_WORDS } from '../pages/campaigns.mjs';
 import { currentKid } from '../keys.mjs';
 
 baseEnv();
@@ -228,9 +231,19 @@ test('each state-changing form with a stale code shows its page with a Code fiel
   assert.deepEqual(editLog, { env: 'production', before: { display: 'Example A', server_url: A }, after: { display: 'Renamed A', server_url: A } });
   assert.equal((await pinned('a')).instance, INST, 'the same address keeps the pin');
   // Fresh now: archive and bring back without a code.
+  // Beside Archive, before it is pressed: what to remove before its server is deleted in Render, since nothing here removes a DNS record.
+  const OFFBOARD = 'Before you delete a campaign’s server in Render, remove its address there and delete its DNS record. Nothing here removes a DNS record: Archive only puts the campaign away on this page.';
+  assert.equal(OFFBOARD_WORDS, OFFBOARD);
+  const before = await (await b.get('/c/a')).text();
+  assert.match(before, /<button class="btn btn-quiet" type="submit">Archive<\/button>\s*<\/form>\s*<p class="oc-help">Before you delete a campaign’s server in Render, remove its address there and delete its DNS record\. Nothing here removes a DNS record: Archive only puts the campaign away on this page\.<\/p>/);
+  assert.equal(before.split(OFFBOARD).length, 2, 'one line');
+  const logWas = (await db.query('select count(*)::int as n from ops_log')).rows[0].n;
   assert.equal((await b.post('/c/a/archive', {})).status, 303);
   assert.ok((await db.query("select archived_at from campaigns where name = 'a'")).rows[0].archived_at);
-  assert.match(await (await b.get('/c/a')).text(), /Archived — bring it back/);
+  assert.equal((await db.query('select count(*)::int as n from ops_log')).rows[0].n, logWas + 1, 'Archive is its one line on the log, as it was: nothing new is asked of anyone');
+  const after = await (await b.get('/c/a')).text();
+  assert.match(after, /Archived — bring it back/);
+  assert.match(after, /<button class="btn btn-quiet" type="submit">Bring it back<\/button>\s*<\/form>\s*<p class="oc-help">Before you delete a campaign’s server in Render/, 'and once it is archived, when its server is most likely to be deleted');
   assert.equal((await b.post('/c/a/unarchive', {})).status, 303);
   assert.deepEqual((await db.query("select action from ops_log where action like 'campaign.%archive' order by seq")).rows.map((r) => r.action), ['campaign.archive', 'campaign.unarchive']);
 });
@@ -388,6 +401,7 @@ test('HQ: its own card above the list, never in it; its address is set from the 
   assert.match(page, /<dt>hq\.base\.win<\/dt><dd>Answering<\/dd>/);
   assert.match(page, /<h2>Checklist<\/h2>[\s\S]*Answers at hq\.base\.win<\/span>\s*<span class="oc-check-state">Done by itself/);
   assert.doesNotMatch(page, /\/c\/hq\/archive|\/c\/hq\/setup/, 'no Archive, no set-up steps');
+  assert.ok(!page.includes(OFFBOARD_WORDS), 'and no line about deleting its server: HQ is never archived');
   // Archiving it is refused, whatever is posted.
   assert.equal((await b.post('/c/hq/archive', { code: await codeNow(db, op.secret) })).status, 404);
   assert.equal((await db.query("select archived_at from campaigns where name = 'hq'")).rows[0].archived_at, null);

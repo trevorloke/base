@@ -192,11 +192,28 @@ export const previewCode = (now = new Date()) => {
 export const previewHash = (code) => (code ? createHash('sha256').update(code, 'utf8').digest('hex') : null);
 export const previewLink = (code) => (code ? `https://base.win/start/?preview=${code}` : null);
 
+// The names base.win keeps for itself in its DNS, for mail or for things
+// it may run one day: no DNS record is ever made for one, so no sign-up is
+// given a server under one. The DNS client holds the same names and the
+// same rule (only server.mjs may import it; a test holds the two lists and
+// the two rules together, name for name).
+export const DNS_KEPT = Object.freeze(['www', 'mail', 'smtp', 'imap', 'pop', 'pop3', 'mx', 'ns', 'ns1', 'ns2', 'send', 'bounce', 'bounces', 'email', 'ftp',
+  'autodiscover', 'autoconfig', 'webmail', 'hq', 'ops', 'demo', 'staging', 'api', 'app', 'admin', 'status', 'help', 'support', 'docs', 'blog',
+  'shop', 'store', 'start', 'try', 'door', 'base', 'root', 'dev', 'test', ...RESERVED]);
+// Whether a DNS record may ever be made for <name>.base.win: 3 to 40
+// letters, numbers and single dashes, no dash first or last, never xn-- or
+// pool-, never a kept name, and a name a campaign may have.
+export const addressable = (name) => typeof name === 'string'
+  && /^[a-z0-9](?:[a-z0-9]|-(?!-)){1,38}[a-z0-9]$/.test(name)
+  && !name.startsWith('xn--') && !name.startsWith('pool-')
+  && !DNS_KEPT.includes(name) && NAME_RE.test(name);
+
 // Whether a sign-up's chosen name can be its campaign's short name: a
-// short name's rules, not a name base.win keeps, not a ready server's, and
-// no campaign here has it, archived or not.
+// short name's rules, not a name base.win keeps, not a ready server's, a
+// name its own address can be made for (addressable), and no campaign
+// here has it, archived or not.
 export const nameFree = async (q, slug) => {
-  if (typeof slug !== 'string' || !NAME_RE.test(slug) || RESERVED.includes(slug) || slug.startsWith('pool-')) return false;
+  if (typeof slug !== 'string' || !NAME_RE.test(slug) || RESERVED.includes(slug) || slug.startsWith('pool-') || !addressable(slug)) return false;
   return !(await q.query('select 1 from campaigns where name = $1', [slug])).rows.length;
 };
 

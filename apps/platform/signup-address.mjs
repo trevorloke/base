@@ -1,9 +1,12 @@
 // A new customer's own address, added by itself. The rule: Cloudflare and
 // Render are asked only from inside a signed-in request, and changed only
 // by a press with a code typed for it; this is the one path that reaches
-// either with no press. Once a sign-up's link has gone out, its DNS record
-// is made in Cloudflare, its address is added to its own service in
-// Render, and Render is asked to check it. This file is that one path, and
+// either with no press. Once a sign-up's link has gone out, its address is
+// added to its own service in Render; only once Render's own list for
+// that service shows the address is its DNS record made in Cloudflare;
+// then Render is asked to check it. Never a DNS record for a name Render
+// doesn't list on this campaign's own service: if Render refuses the
+// address, no record is made and it needs a person. This file is that one path, and
 // the only thing the sign-up runner is handed for it: server.mjs builds it
 // inside makeApp, where the Render client and the Cloudflare client are,
 // and hands the runner add(), check() and labels(). The runner never has
@@ -30,11 +33,12 @@
 //     still in hand: the row's next time is moved ahead before anything is
 //     asked, so a second round, another process during a deploy or a
 //     restart finds it not due. A step that stopped half-way is safe to
-//     take again: the record is looked for before it is made, and the
-//     address is looked for in Render before it is added;
+//     take again: the address is looked for in Render before it is added,
+//     and the record is looked for before it is made;
 //   - a seventh sign-up's add in an hour (a sign-up's own later tries and
 //     its checks aren't counted), counted from the log, so the limit holds
-//     across a restart.
+//     across a restart: each of the two changes writes its line first, in
+//     one transaction with the count.
 // Every step is on the log (signup.address: the name, the step and what
 // became of it; by no operator), and each change is on the log before it
 // is asked for. Never a token, a record or a host.
@@ -72,7 +76,8 @@ const failed = (step, problem) => ({ ok: false, why: 'failed', step, problem });
 // → { add(name), check(name), labels() }
 //   add, check → { ok: true, now: 'check' | 'done' }
 //     | { ok: false, why: 'off' | 'not-due' | 'full' | 'taken' | 'missing' }
-//     | { ok: false, why: 'refused', problem: 'row' | 'late' | 'name' }
+//     | { ok: false, why: 'refused', problem: 'row' | 'late' | 'name' | 'render' }
+//       ('render': Render refused the address, and no record was made)
 //     | { ok: false, why: 'failed', step, problem }
 //   labels → the names with a record under base.win, or null
 export const makeAddress = ({ db, render, dns, dnsName }) => {
@@ -112,11 +117,20 @@ export const makeAddress = ({ db, render, dns, dnsName }) => {
       returning signup_id`, [row.signup_id, HELD_S])).rows.length === 1;
   const rest = (row, seconds) => db.query(`update selfserve set address_next_at = now() + $2::int * interval '1 second'
       where signup_id = $1 and address_next_at is not null`, [row.signup_id, seconds]);
-  // The other sign-ups an add was asked for in the last hour: each add
-  // wrote this line first. A sign-up's own tries aren't counted against it.
+  // The other sign-ups a change was asked for in the last hour: each
+  // change (the address in Render, the record) wrote its line first. A
+  // sign-up's own tries aren't counted against it.
   const addsThisHour = async (q, slug) => (await q.query(`select count(distinct payload->>'slug')::int as n from ops_log
-      where action = 'signup.address' and payload->>'step' = 'dns' and payload->>'result' = 'asked'
+      where action = 'signup.address' and payload->>'step' in ('render-add', 'dns') and payload->>'result' = 'asked'
         and at > now() - interval '1 hour' and payload->>'slug' <> $1`, [slug])).rows[0].n;
+  // The line that says a change is about to be asked for, counted with the
+  // hour's limit in one transaction. → false when the hour is full.
+  const counted = (g, step) => db.transaction(async (tx) => {
+    await tx.query('select id from signup_settings where id = 1 for update');
+    if ((await addsThisHour(tx, g.label)) >= ADDS_AN_HOUR) return false;
+    await appendLog(tx, { action: 'signup.address', campaign: g.label, payload: { slug: g.label, step, result: 'asked' } });
+    return true;
+  });
 
   // Its service, read from Render now and checked as every change's is
   // (render-guard.mjs: this campaign's, in base.win's workspace, at the
@@ -145,8 +159,9 @@ export const makeAddress = ({ db, render, dns, dnsName }) => {
     return result === 'missing' ? { ok: false, why: 'missing' } : failed('render-check', 'render-quiet');
   };
 
-  // The DNS record, then the address in Render (checked at once when
-  // Render lists it already).
+  // The address in Render first, then its DNS record, and the record only
+  // once Render's fresh list for this campaign's own service shows the
+  // address. (Checked at once when Render listed it already.)
   const add = async (name) => {
     if (!(await on())) return off();
     const g = await gate(name);
@@ -161,18 +176,37 @@ export const makeAddress = ({ db, render, dns, dnsName }) => {
     try {
       // Six sign-ups an hour: looked at before anything is asked of anyone…
       if ((await addsThisHour(db, g.label)) >= ADDS_AN_HOUR) return full();
-      const svc = await service(g, client, 'dns');
+      const svc = await service(g, client, 'render-add');
       if (svc.stop) return svc.stop;
       const t = svc.target;
-      // …and counted with the line that says the record is about to be
-      // asked for, in one transaction.
-      const counted = await db.transaction(async (tx) => {
-        await tx.query('select id from signup_settings where id = 1 for update');
-        if ((await addsThisHour(tx, g.label)) >= ADDS_AN_HOUR) return false;
-        await appendLog(tx, { action: 'signup.address', campaign: g.label, payload: { slug: g.label, step: 'dns', result: 'asked' } });
-        return true;
-      });
-      if (!counted) return full();
+      // Render: is the address on this service already? An add with no
+      // answer may have been made, so the look decides, never the memory of it.
+      const look = () => ask(() => client.domains(t.service, { fresh: true }));
+      const unread = async () => { await line(g.label, 'render-add', 'not-read'); return failed('render-add', 'render-quiet'); };
+      let seen = await look();
+      if (seen === OFF) return off();
+      if (!seen.ok) return await unread();
+      const was = seen.list.some((d) => d.name === g.host);
+      if (!was) {
+        // …and counted with the line that says the address is about to be
+        // asked for, in one transaction.
+        if (!(await counted(g, 'render-add'))) return full();
+        const added = await ask(() => client.addDomain(t));
+        if (added === OFF) { await line(g.label, 'render-add', 'off'); return off(); }
+        await line(g.label, 'render-add', added.ok ? 'added' : added.unsure ? 'no-answer' : 'refused');
+        // Render said no: no record is made. Too many calls just now is
+        // tried again on a later round; any other no needs a person.
+        if (!added.ok && !added.unsure) return added.problem === 'busy' ? failed('render-add', 'render-refused') : { ok: false, why: 'refused', problem: 'render' };
+        // Render's list again, whatever its answer was: the record is made
+        // only for an address that list shows.
+        seen = await look();
+        if (seen === OFF) return off();
+        if (!seen.ok) return await unread();
+        if (!seen.list.some((d) => d.name === g.host)) { await line(g.label, 'render-add', 'not-listed'); return failed('render-add', 'render-quiet'); }
+      }
+      // Render lists it on this campaign's own service: now its record, at
+      // that service's own host. Its line first, counted as the address's was.
+      if (!(await counted(g, 'dns'))) return full();
       const record = await ask(() => zone.ensureCname(g.label, hostOf(t.url)));
       if (record === OFF) { await line(g.label, 'dns', 'off'); return off(); }
       // A lookup that failed is 'unknown'; why it failed says more, when it is one of these.
@@ -181,17 +215,7 @@ export const makeAddress = ({ db, render, dns, dnsName }) => {
       await line(g.label, 'dns', said);
       if (said === 'taken') return { ok: false, why: 'taken' };
       if (!record.ok) return failed('dns', `dns-${said}`);
-      // Render: is the address listed there already? An add with no answer
-      // may have been made, so the look decides, never the memory of it.
-      const before = await ask(() => client.domains(t.service, { fresh: true }));
-      if (before === OFF) return off();
-      if (!before.ok) { await line(g.label, 'render-add', 'not-read'); return failed('render-add', 'render-quiet'); }
-      if (before.list.some((d) => d.name === g.host)) return await verify(g, client, t);
-      await line(g.label, 'render-add', 'asked');
-      const added = await ask(() => client.addDomain(t));
-      if (added === OFF) { await line(g.label, 'render-add', 'off'); return off(); }
-      await line(g.label, 'render-add', added.ok ? 'added' : added.unsure ? 'no-answer' : 'refused');
-      return added.ok ? { ok: true, now: 'check' } : failed('render-add', added.unsure ? 'render-quiet' : 'render-refused');
+      return was ? await verify(g, client, t) : { ok: true, now: 'check' };
     } finally { await rest(g.row, wait); }
   };
 

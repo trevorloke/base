@@ -162,25 +162,37 @@ service and database, and nothing Render answered.
 
 `base.win`’s DNS is in Cloudflare. With `CLOUDFLARE_DNS_TOKEN` and
 `CLOUDFLARE_ZONE_ID` both set on `base-platform`, **Add its address** on a
-campaign’s Render page makes that campaign’s DNS record before it asks
-Render to add the address: a CNAME named `<name>` (so `<name>.base.win`)
-pointing at that campaign’s own Render host, as Render reports it, set to
-**DNS only**. It is the same change as before: the same page, the same code
-typed for it, and the same two lines on **Log**, which say whether the
-record was made, was there already, or was off. Without both settings,
-nothing is asked of Cloudflare and the record is added at the registrar by
-hand, as before.
+campaign’s Render page also makes that campaign’s DNS record: a CNAME
+named `<name>` (so `<name>.base.win`) pointing at that campaign’s own
+Render host, as Render reports it, set to **DNS only**. Render comes
+first: the address is added to that campaign’s own service (or is seen
+there already), and the record is made only once Render’s own list for
+that service shows the address. If Render refuses the address, no record
+is made, and the page says so. It is the same change as before: the same
+page, the same code typed for it, and the same two lines on **Log**, which
+say whether the record was made, was there already, wasn’t made, or was
+off. Without both settings, nothing is asked of Cloudflare and the record
+is added at the registrar by hand, as before. A sign-up’s own address,
+added by itself, goes in the same order.
 
 What it never does, by design: it never changes or removes a record. It
 makes a record only for a campaign’s own name, only where no record is,
-and only pointing at that campaign’s own `onrender.com` host. If the name
-already has any other record, nothing is changed and Render is asked
-nothing. It never makes a record for a name base.win keeps for itself
+only pointing at that campaign’s own `onrender.com` host, and only for an
+address Render lists on that campaign’s own service. If the name already
+has any other record, no record is made or changed. It never makes a
+record for a name base.win keeps for itself
 (`www`, `mail`, `hq`, `ops`, `demo`, `staging`, `start` and the like),
 for a name under 3 or over 40 characters, or for one starting with `xn--`
 or `pool-`; those are added by hand. **Check Render’s answers** also reads
 the zone (it only reads): how many records there are, whether every record
 that points at Render is DNS only, and whether there is a wildcard.
+
+**When a campaign leaves.** Archive puts the campaign away here and
+changes nothing else. Before you delete its server in Render: remove its
+address there (the service’s **Settings → Custom Domains**), and delete
+its DNS record in Cloudflare (the CNAME named `<name>`). Then delete the
+server. The control centre never removes a record, so one stays until you
+delete it; the campaign’s page says so beside **Archive**.
 
 - **The token.** Cloudflare → **My Profile → API Tokens → Create Token →
   Edit zone DNS** (the template), with **Zone Resources** set to the

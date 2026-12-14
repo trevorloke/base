@@ -8,6 +8,10 @@ import { RULE_WORDS, RACES } from '../snippets.mjs';
 import { cfg } from '../config.mjs';
 
 const ENV_WORD = { production: 'Production', staging: 'Staging' };
+// Beside Archive. Archiving changes this campaign's row and nothing
+// else: its server, its address in Render and its DNS record are as they
+// were, and the control centre never removes a DNS record.
+export const OFFBOARD_WORDS = 'Before you delete a campaign’s server in Render, remove its address there and delete its DNS record. Nothing here removes a DNS record: Archive only puts the campaign away on this page.';
 const VALUE_WORDS = { city: 'City', province: 'Province', rules: 'Rules', tz: 'Time zone', races: 'Races', bounds: 'Map area' };
 
 // "Production · Answering · d9130ae · checked 2 min ago" (or "Not answering since 3:10 pm").
@@ -200,7 +204,8 @@ export const campaignPage = ({ v, entry, logRows, names, done = new Map(), stale
       ${c.kind === 'client' ? html`<form method="post" action="/c/${c.name}/${c.archived_at ? 'unarchive' : 'archive'}" class="oc-form">
         ${codeField(stale === 'archive')}
         <button class="btn btn-quiet" type="submit">${c.archived_at ? 'Bring it back' : 'Archive'}</button>
-      </form>` : ''}
+      </form>
+      <p class="oc-help">${OFFBOARD_WORDS}</p>` : ''}
       ${values.length ? html`<h2>Its values</h2><dl class="oc-dl">${values.map(([k, val]) => html`<div><dt>${VALUE_WORDS[k] || k}</dt><dd>${valueWords(k, val)}</dd></div>`)}</dl>` : ''}
       <h2>Its log</h2>
       ${logRows.length ? html`<ol class="oc-log">${logRows.map((r) => logLine(r, names))}</ol>` : html`<p>Nothing yet.</p>`}

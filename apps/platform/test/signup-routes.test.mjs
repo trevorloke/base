@@ -35,7 +35,8 @@ const { previewCode, previewLink } = await import('../signup-claim.mjs');
 const { createCampaign } = await import('../campaigns.mjs');
 const { makeApp } = await import('../server.mjs');
 const { OPEN_NEEDS_MS } = await import('../signup-routes.mjs');
-const { signupsPage } = await import('../pages/signups.mjs');
+const { signupsPage, proxyWarning, DETAILS_GONE, DETAILS_NOT_KNOWN } = await import('../pages/signups.mjs');
+const { wordsFor } = await import('../words.mjs');
 
 const flat = (s) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const health = new Map();
@@ -302,15 +303,61 @@ test('a sign-up on the page: its times, its address step, Try again and New link
   assert.equal(res.status, 409);
   assert.deepEqual((await lines(since)).map((l) => [l.action, l.payload]), [['signup.link', { slug: 'riverton', signup_id: row.id, ok: false, why: 'forgotten' }]]);
   again();
-  // Needs a person: Try again puts it back to its set-up, from its first try.
+  // Needs a person, and its details gone with the restart. Try again
+  // needs them. Before HQ has answered this process at all: refused in
+  // words, on the log, and nothing changed.
+  const STOPPED = { state: 'needs_person', tries: 3, problem: 'this server already has its campaign' };
+  const stoppedRow = async () => (await db.query('select state, tries, problem from selfserve where signup_id = $1', [row.id])).rows[0];
+  const refusedFor = async (wordsWanted) => {
+    since = await seqNow();
+    res = await b.post('/signups/retry', { id: row.id, code: await code() });
+    assert.equal(res.status, 409);
+    assert.ok(flat(await res.text()).includes(wordsWanted), wordsWanted);
+    assert.deepEqual(await stoppedRow(), STOPPED, 'nothing changed');
+    assert.deepEqual((await lines(since)).map((l) => [l.action, l.operator_id, l.payload]), [['signup.denied', operatorId, { what: 'retry', problem: 'details' }]]);
+    again();
+  };
   await db.query("update selfserve set state = 'needs_person', problem = 'this server already has its campaign', tries = 3 where signup_id = $1", [row.id]);
-  words = flat((await page()).body);
-  assert.match(words, /Needs you: this server already has its campaign/);
+  let body = (await page()).body;
+  assert.match(flat(body), /Needs you: this server already has its campaign/);
+  assert.match(body, /action="\/signups\/retry"/);
+  await refusedFor(DETAILS_NOT_KNOWN);
+  assert.equal(DETAILS_NOT_KNOWN, 'Its details are gone since this control centre restarted, and HQ hasn’t answered since, so it isn’t known yet whether HQ can send them again. Try again in a minute. Nothing was changed.');
+  // An older HQ, which can't send a sign-up's details again: its card says
+  // so, with what the owner can do, and has no Try again; a press all the
+  // same is refused with those words and changes nothing.
+  hq.old = true;
+  hq.rows = [];
+  const callsWere = s0.calls.length;
+  await round();
+  body = (await page()).body;
+  assert.equal(DETAILS_GONE, 'Its details are gone since this control centre restarted, and HQ as it runs now can’t send them again, so its set-up can’t go on yet. You can refund it in Stripe’s dashboard, or wait for HQ’s next release: HQ then sends them again, and its set-up can go on.');
+  assert.ok(flat(body).includes(DETAILS_GONE), 'the card says its details are gone and what to do');
+  assert.doesNotMatch(body, /action="\/signups\/retry"/, 'no Try again that could only park it');
+  await refusedFor(`${DETAILS_GONE} Nothing was changed.`);
+  assert.equal(wordsFor('signup.denied', { what: 'retry', problem: 'details' }), 'Refused a sign-up change: its details aren’t here, and HQ hasn’t sent them again');
+  // HQ as it runs now answers about sign-ups given before: Try again puts
+  // it back to its set-up, from its first try…
+  hq.old = false;
+  await round();
+  body = (await page()).body;
+  assert.ok(!flat(body).includes('Its details are gone'));
+  assert.match(body, /action="\/signups\/retry"/);
   since = await seqNow();
   res = await b.post('/signups/retry', { id: row.id, code: await code() });
   assert.equal(res.status, 303);
-  assert.deepEqual((await db.query('select state, tries, problem from selfserve where signup_id = $1', [row.id])).rows[0], { state: 'claimed', tries: 0, problem: null });
+  assert.deepEqual(await stoppedRow(), { state: 'claimed', tries: 0, problem: null });
   assert.deepEqual((await lines(since)).map((l) => [l.action, l.operator_id, l.payload]), [['signup.retry', operatorId, { slug: 'riverton', signup_id: row.id }]]);
+  assert.match(flat((await page()).body), /riverton Riverton Example Society · Organization Given a server: setting it up · waiting for its details from HQ/);
+  // …and the next round asks HQ about it. HQ holds its link already (it
+  // took it above): done, with no set-up call, so the emailed link still works.
+  since = await seqNow();
+  await round();
+  assert.deepEqual(hq.paid.at(-1).want, [row.id]);
+  assert.equal((await stoppedRow()).state, 'reported');
+  assert.equal(s0.calls.length, callsWere, 'no second set-up call');
+  assert.deepEqual((await lines(since)).map((l) => [l.action, l.payload]), [['signup.sent', { slug: 'riverton', signup_id: row.id, held: true }]]);
+  assert.equal(wordsFor('signup.sent', { held: true }), 'HQ already had the sign-up’s first link: nothing was sent again');
   // Connected: no address step.
   await db.query("update selfserve set state = 'live', live_at = now(), reported_at = now(), bootstrapped_at = now() where signup_id = $1", [row.id]);
   words = flat((await page()).body);
@@ -487,6 +534,61 @@ test('HQ’s desk says what it is missing: the setting by name, the server by na
     // No secret, id or Render host comes with either line.
     assert.doesNotMatch(SEAL_WORDS + ORIGINS_WORDS, /onrender\.com|srv-|dpg-|https?:\/\//);
   } finally { await closeDay(); }
+});
+
+// HQ limits tries at the form by each visitor's address, which it reads
+// from the addresses its proxies add to a request. It says how many came
+// with this control centre's own call and how many it is set to trust:
+// two counts, never an address.
+test('HQ’s desk box: one warning line when HQ reads visitors’ addresses from the wrong place, with what to set; nothing when the two counts match or aren’t known', async () => {
+  await openDay();
+  try {
+    const box = (body) => body.slice(body.indexOf('<h2 id="desk">'), body.indexOf('<h2 id="ready">'));
+    const NOTHING = /wrong address|BASE_TRUSTED_PROXIES|prox(y|ies)/;
+    // They match, as HQ ships: nothing.
+    Object.assign(hq, { old: false, hops: 1, proxies: 1 });
+    await round();
+    let { body } = await page();
+    assert.match(flat(box(body)), /HQ’s sign-up desk Answering: \d+ s ago\./);
+    assert.doesNotMatch(body, NOTHING);
+    // Two came with the call, and it trusts one: the line, once, in the desk's box, as its other warnings are.
+    Object.assign(hq, { hops: 2, proxies: 1 });
+    await round();
+    ({ body } = await page());
+    const TWO = 'HQ is counting visitors by the wrong address: this control centre’s call reached it through 2 proxies, and it is set for 1. Its limit on tries at the form may hit everyone at once, or nobody. Set BASE_TRUSTED_PROXIES to 2 on base-win-hq.';
+    assert.ok(box(body).includes(`<p class="oc-warn">${TWO}</p>`));
+    assert.equal([...body.matchAll(/BASE_TRUSTED_PROXIES/g)].length, 1, 'one line');
+    assert.equal(proxyWarning({ hops: 2, proxies: 1 }), TWO);
+    // The other way about: what to set is always how many came with the call.
+    Object.assign(hq, { hops: 1, proxies: 3 });
+    await round();
+    ({ body } = await page());
+    assert.ok(box(body).includes('<p class="oc-warn">HQ is counting visitors by the wrong address: this control centre’s call reached it through 1 proxy, and it is set for 3. Its limit on tries at the form may hit everyone at once, or nobody. Set BASE_TRUSTED_PROXIES to 1 on base-win-hq.</p>'));
+    // Set at HQ: the line goes with its next answer.
+    Object.assign(hq, { hops: 1, proxies: 1 });
+    await round();
+    assert.doesNotMatch((await page()).body, NOTHING);
+    // Not known: one count missing, not a whole number, or out of range; or
+    // a call that came through no proxy at all, which says nothing of how
+    // a visitor's does. Nothing is said.
+    for (const [hops, proxies] of [[undefined, undefined], [2, undefined], [undefined, 2], [11, 1], [2, 0], [2, 101], ['2', 1], [2, '1'], [2.5, 1], [-1, 1], [null, 1], [0, 1], [0, 2]]) {
+      Object.assign(hq, { hops, proxies });
+      await round();
+      assert.doesNotMatch((await page()).body, NOTHING, JSON.stringify([hops, proxies]));
+    }
+    // An older HQ says neither: nothing, and its box is as it was.
+    Object.assign(hq, { old: true, hops: 2, proxies: 1 });
+    forgetAll();
+    assert.equal((await round()).pushed, 'ok');
+    ({ body } = await page());
+    assert.match(flat(box(body)), /HQ’s sign-up desk Answering: \d+ s ago\. Stripe: live key Turnstile: on Email: off At HQ: /);
+    assert.doesNotMatch(body, NOTHING);
+    // From the view alone: only whole numbers ever reach the line.
+    for (const desk of [null, {}, { hops: 2 }, { proxies: 1 }, { hops: '3', proxies: 1 }, { hops: 3, proxies: '<b>' }, { hops: 0, proxies: 1 }, { hops: 4, proxies: 4 }]) assert.equal(proxyWarning(desk), null, JSON.stringify(desk));
+  } finally {
+    Object.assign(hq, { old: false, hops: 1, proxies: 1 });
+    await closeDay();
+  }
 });
 
 test('one line at the top when a new sign-up would be put on the waitlist: each reason with what to do, agreeing with how many HQ was told; nothing when one would get a place', async () => {
@@ -776,6 +878,75 @@ test('a broken or hostile answer from HQ puts nothing of its own on the page: fi
   }
 });
 
+// A sign-up's set-up needs its details, which the control centre keeps in
+// memory only. Its card, built from rows alone: what it waits on, what HQ
+// said of it, or that its details are gone and what the owner can do.
+test('a sign-up part-way through: its card says what it waits on, what HQ said of it, or that its details are gone and what to do; Try again only where it can go on', () => {
+  const row = { signup_id: randomBytes(16).toString('base64url'), slug: 'riverton', org: 'Riverton Example Society', kind: 'organization', state: 'claimed', host: null, details: false, details_from: 'asking', heard: true };
+  const body = (more = {}) => String(signupsPage({
+    s: { mode: 'open', per_day: 10, total: 25, temp_link: true, auto_address: false }, n: { day: 1, hour: 1, kept: 1 },
+    said: { desk: null, told: null, pulled: null, review: [], ready: null }, signups: [{ ...row, ...more }], address: { why: 'no-dns', on: false },
+  }));
+  const card = (more) => flat(body(more));
+  const HEAD = 'riverton Riverton Example Society · Organization ';
+  const REST = ' Its set-up waits here, and takes no turn from the ones behind it.';
+  // Its details are here: nothing more to say.
+  let words = card({ details: true, details_from: 'here' });
+  assert.ok(words.includes(`${HEAD}Given a server: setting it up Paid`));
+  assert.doesNotMatch(words, /waiting for|details are gone|sent no details/);
+  // HQ hasn't taken a number of places worked out after this one was given its server: its set-up waits for that.
+  assert.ok(card({ details: true, details_from: 'here', heard: false }).includes(`${HEAD}Given a server: setting it up · waiting until HQ has taken the new number of places Paid`));
+  // Not here, and HQ is being asked (or hasn't answered yet): waiting, with no warning.
+  for (const from of ['asking', 'unknown']) {
+    words = card({ details_from: from });
+    assert.ok(words.includes(`${HEAD}Given a server: setting it up · waiting for its details from HQ Paid`), from);
+    assert.doesNotMatch(body({ details_from: from }), /oc-warn">(?:Its details are gone|HQ )/, from);
+  }
+  assert.ok(card({ state: 'bootstrapped', bootstrapped_at: new Date() }).includes(`${HEAD}Set up: sending the link to HQ · waiting for its details from HQ Paid`));
+  // An HQ that can't send them again: gone, and what the owner can do.
+  for (const state of ['claimed', 'bootstrapped']) {
+    words = card({ state, details_from: 'older' });
+    assert.ok(words.includes(' · its details are gone Paid'), state);
+    assert.ok(body({ state, details_from: 'older' }).includes(`<p class="oc-warn">${DETAILS_GONE}</p>`), state);
+  }
+  // HQ answered, and sent no details: its own word for where the sign-up stands there.
+  for (const [from, said] of [
+    ['hq-refused', 'HQ has this sign-up as refused, and sends details only for one whose set-up it still waits on.'],
+    ['hq-cancelled', 'HQ has this sign-up as cancelled, and sends details only for one whose set-up it still waits on.'],
+    ['hq-expired', 'HQ has this sign-up as expired, and sends details only for one whose set-up it still waits on.'],
+    ['hq-review', 'HQ has this sign-up as held for review, and sends details only for one whose set-up it still waits on.'],
+    ['hq-paid', 'HQ has this sign-up as paid, and not given out yet, and sends details only for one whose set-up it still waits on.'],
+    ['hq-unknown', 'HQ says it has no sign-up with this one’s id, so it sent no details.'],
+    ['hq-other', 'HQ sent no details for this sign-up, and didn’t say why in words this control centre knows.'],
+    ['hq-<b>constructor</b>', 'HQ sent no details for this sign-up, and didn’t say why in words this control centre knows.'],
+  ]) {
+    words = card({ details_from: from });
+    assert.ok(words.includes(`${HEAD}Given a server: setting it up · HQ sent no details for it Paid`), from);
+    assert.ok(body({ details_from: from }).includes(`<p class="oc-warn">${said}${REST}</p>`), from);
+    assert.doesNotMatch(body({ details_from: from }), /<b>|constructor/, 'only this page’s own words');
+  }
+  // A set-up that stopped. Try again is there while it can go on; with its details gone for good, the words instead.
+  const stopped = { state: 'needs_person', problem: 'its server didn’t answer', tries: 5 };
+  for (const from of ['here', 'asking', 'unknown']) {
+    const page = body({ ...stopped, details: from === 'here', details_from: from });
+    assert.match(page, /action="\/signups\/retry"/, from);
+    assert.ok(!page.includes('Its details are gone'), from);
+  }
+  let page = body({ ...stopped, details_from: 'older' });
+  assert.doesNotMatch(page, /action="\/signups\/retry"/);
+  assert.ok(page.includes(`<p class="oc-warn">${DETAILS_GONE}</p>`));
+  assert.ok(flat(page).includes(`${HEAD}Needs you: its server didn’t answer Paid`));
+  // Its set-up done and its link sent (reported, connected, or only its address needing a person): its details aren't
+  // needed for anything but a new link, and the card says only that, as it did.
+  for (const more of [{ state: 'reported' }, { state: 'live', live_at: new Date() }, { state: 'needs_person', address_problem: 'taken' }]) {
+    page = body({ ...more, details_from: 'older' });
+    assert.ok(!page.includes(DETAILS_GONE) && !page.includes('its details are gone'), JSON.stringify(more));
+    assert.ok(flat(page).includes('A new link needs the sign-up’s details, which this control centre keeps in memory only: they are gone since it restarted.'), JSON.stringify(more));
+  }
+  // The words name no person and no id.
+  assert.doesNotMatch(DETAILS_GONE + DETAILS_NOT_KNOWN, /@|https?:\/\/|onrender|srv-|cus_|pi_/);
+});
+
 // A sign-up's card, built from rows alone: the step by hand says to add a
 // DNS record only where one has to be added by hand.
 test('the step by hand: with Cloudflare set up the press makes the DNS record too; without it, or with Render not connected, the record is added by hand', () => {
@@ -799,7 +970,7 @@ test('the step by hand: with Cloudflare set up the press makes the DNS record to
   assert.ok(words.includes(BY_PRESS) && !words.includes('CNAME'));
   // Being added by itself: where it has got to, and no step by hand.
   words = card({ why: null, on: true }, { address_begun: true, address_fresh: true });
-  assert.ok(words.includes('Address: Connecting: making its DNS record') && !words.includes('Its address: press'));
+  assert.ok(words.includes('Address: Connecting: adding its address in Render, then making its DNS record') && !words.includes('Its address: press'));
   // Render not connected here: there is no press that makes a record, so the record is still by hand.
   words = card({ why: 'no-render', on: false });
   assert.ok(words.includes(BY_HAND) && !words.includes('That press makes'));

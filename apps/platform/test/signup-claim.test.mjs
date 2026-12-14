@@ -12,12 +12,17 @@
 // Why a new sign-up would not get a place (waitlistWhy): each reason on
 // its own, nobody able to sign up at all told apart from the waitlist, and
 // none may be taken exactly when capacityOf says so. How many HQ is told
-// (capacityOf) is the sum it always was, for every input.
+// (capacityOf) is the sum it always was, for every input. A name is free
+// only when its own address can be made for it: the same names and the
+// same rule as the DNS client's, held together here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { rig } from './render-rig.mjs';
-import { claim, notReady, readyRows, nameFree, capacityOf, noRoom, waitlistWhy, LIMITS, SAID_FRESH_MS } from '../signup-claim.mjs';
+import { readFileSync } from 'node:fs';
+import { claim, notReady, readyRows, nameFree, addressable, DNS_KEPT, capacityOf, noRoom, waitlistWhy, LIMITS, SAID_FRESH_MS } from '../signup-claim.mjs';
+import { RESERVED } from '../campaigns.mjs';
+import { labelOk } from '../dns-api.mjs';
 import { neededFor } from '../render-guard.mjs';
 import { verifyLog } from '../log.mjs';
 
@@ -205,6 +210,37 @@ test('a ready server is given out only while it answers as one, and says its fir
   assert.deepEqual((await readyRows(r.db)).map((x) => x.name), [pool]);
   await r.db.query("update environments set render_db = null where campaign = $1", [pool]);
   assert.deepEqual(await readyRows(r.db), [], 'Render’s database id not saved');
+});
+
+// A sign-up is given a server only under a name its own address can be
+// made for. The DNS client (dns-api.mjs) decides which names those are;
+// signup-claim.mjs, which may not import it, holds the same names and the
+// same rule, and this test holds the two together: change one and not the
+// other, and it fails.
+test('a name whose own address could never be made is never free: the names base.win keeps in its DNS and the DNS client’s own rule, name for name', async (t) => {
+  const r = await rig({ campaigns: ['sample'] });
+  tidy(t, r.db);
+  // The DNS client's kept names, read from its own file.
+  const src = readFileSync(new URL('../dns-api.mjs', import.meta.url), 'utf8');
+  const list = src.match(/const DNS_RESERVED = new Set\(\[([^\]]+)\]\)/);
+  assert.ok(list, 'the DNS client’s kept names');
+  assert.ok(list[1].trimEnd().endsWith('...RESERVED'), 'with the control centre’s own reserved names');
+  const kept = [...list[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  assert.ok(kept.length >= 39);
+  assert.deepEqual([...new Set(DNS_KEPT)].sort(), [...new Set([...kept, ...RESERVED])].sort(), 'the same names, both ways');
+  assert.ok(Object.isFrozen(DNS_KEPT));
+  // The same rule, over every kept name and every shape a name can take.
+  const SHAPES = ['riverton', 'riverton-2', 'a-b-c', 'abc', '123', 'ab1', 'x'.repeat(40), 'ab', 'a', 'x'.repeat(41), 'x'.repeat(63), 'a--b', 'riverton--east', 'xn--abc', 'xn--riverton-abc',
+    'pool-abcdef', 'pool-x', '-ab', 'ab-', 'Abc', 'a_b', 'a.b', 'a b', 'webmail2', 'my-shop', '', ' ', null, undefined, 7, ['abc'], { name: 'abc' }];
+  for (const name of [...DNS_KEPT, ...kept, ...SHAPES]) assert.equal(addressable(name), labelOk(name), `the two rules on ${String(name)}`);
+  // Free only when its address can be made; and every one the rule turns away is turned away here.
+  for (const name of ['riverton', 'riverton-2', 'a-b-c', 'abc', 'x'.repeat(40), 'webmail2', 'my-shop']) assert.equal(await nameFree(r.db, name), true, name);
+  for (const name of [...DNS_KEPT, ...SHAPES.filter((x) => !labelOk(x))]) assert.equal(await nameFree(r.db, name), false, String(name));
+  // Ones a campaign's short name may be, which only the DNS rule turns away.
+  for (const name of ['webmail', 'autodiscover', 'autoconfig', 'shop', 'store', 'blog', 'docs', 'support', 'smtp', 'ns1', 'try', 'base', 'ab', 'a--b', 'x'.repeat(41)]) {
+    assert.equal(labelOk(name), false, name);
+    assert.equal(await nameFree(r.db, name), false, name);
+  }
 });
 
 test('names and limits: a name is free only as a short name nobody here has; capacity is never more than the ready servers or the limits', async (t) => {

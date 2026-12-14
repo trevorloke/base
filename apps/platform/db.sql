@@ -306,6 +306,10 @@ alter table selfserve add column if not exists address_next_at timestamptz;
 alter table selfserve add column if not exists address_problem text;
 -- When an operator pressed Try the address again: once per sign-up.
 alter table selfserve add column if not exists address_again_at timestamptz;
+-- When HQ took the word that its set-up stopped (state 'needs_person',
+-- no address_problem). Until then the runner tells it again, a minute
+-- apart (next_try_at), whatever the mode.
+alter table selfserve add column if not exists problem_told_at timestamptz;
 
 -- Approve or refuse a sign-up HQ holds for review: sent with the next
 -- state HQ takes.

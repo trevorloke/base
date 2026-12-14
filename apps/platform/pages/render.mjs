@@ -45,6 +45,10 @@ const DNS_WORDS = {
 };
 export const dnsWords = (problem, host = 'this address') => (DNS_WORDS[problem] || DNS_WORDS.unreachable)(host);
 const DNS_UNSURE = 'Cloudflare didn’t say whether the DNS record was made, and Render was asked nothing: look in Cloudflare before trying again.';
+// Add its address, Render first: Render has the address, and the record
+// wasn't made (or Cloudflare didn't say).
+const NO_RECORD = 'Render has the address; no DNS record was made. Press Check the address again to try the record again.';
+const RECORD_UNSURE = 'Render has the address. Cloudflare didn’t say whether its DNS record was made: look in Cloudflare before trying again.';
 
 // A campaign as its pages name it. Every ready server is called Ready
 // server, so its short name goes with it.
@@ -79,10 +83,11 @@ export const CHANGES = {
   },
   domain: {
     title: 'Add its address', button: 'Add its address', busy: 'Asking Render…',
-    // t.dns: base.win's DNS is in Cloudflare, and the record is made first.
+    // t.dns: base.win's DNS is in Cloudflare, and the record is made once Render lists the address.
     words: (t) => (t.dns
-      ? [DNS_ON, `First a CNAME named ${t.host.split('.')[0]} pointing at ${hostOf(t.url)}, DNS only, unless it is there already. It is never changed or removed, and if the name points somewhere else, nothing is changed.`,
-        t.listed ? `Then Render is asked to check ${t.host} again.` : `Then ${t.host} is added to ${t.label}.`]
+      ? [DNS_ON, t.listed ? `${t.host} is on ${t.label} in Render already.` : `First ${t.host} is added to ${t.label} in Render. If Render refuses it, no DNS record is made.`,
+        `Then a CNAME named ${t.host.split('.')[0]} pointing at ${hostOf(t.url)}, DNS only, unless it is there already. A record is never changed or removed: if the name points somewhere else, none is made.`,
+        ...(t.listed ? [`Then Render is asked to check ${t.host} again.`] : [])]
       : t.listed
         ? [`Asks Render to check ${t.host} again. Where base.win’s domain is registered, the CNAME named ${t.host.split('.')[0]} should point at ${hostOf(t.url)}.`]
         : [`Adds ${t.host} to ${t.label}. Then, where base.win’s domain is registered, add a CNAME named ${t.host.split('.')[0]} pointing at ${hostOf(t.url)}.`]),
@@ -167,7 +172,9 @@ export const jobWords = (job, campaign = null) => {
   const pool = campaign?.kind === 'pool';
   if (!job) return '';
   if (job.state === 'running') return 'Working on a change here. Wait a minute, then reload.';
-  // Add its address stopped at the DNS record: Render was asked nothing.
+  // Add its address stopped at the DNS record, with the address in Render already.
+  if (job.detail?.dns === 'not-made' && /^dns-/.test(job.problem || '')) return job.state === 'unknown' ? RECORD_UNSURE : `${dnsWords(job.problem.slice(4), campaign ? publicHost(campaign.name) : undefined).replace(' Nothing was changed.', '')} ${NO_RECORD}`;
+  // (A change from a release that made the record first: Render was asked nothing.)
   if (/^dns-/.test(job.problem || '')) return job.state === 'unknown' ? DNS_UNSURE : dnsWords(job.problem.slice(4), campaign ? publicHost(campaign.name) : undefined);
   if (job.state === 'unknown') return job.problem === 'no-answer' ? 'The last change has no answer on record: look in Render.' : 'No answer from Render: look there before trying again.';
   if (job.state === 'failed') {
@@ -175,7 +182,7 @@ export const jobWords = (job, campaign = null) => {
     if (job.problem === 'not-read-back') return 'Render took the change, but it doesn’t show there: look in Render.';
     if (job.problem === 'already-set') return 'It was already set in Render. Nothing was changed.';
     if (job.what === 'make') return pool ? 'Making it in Render stopped: Ready servers, on the Render page, says why.' : 'Making it in Render stopped: its set-up page says why.';
-    return /^\d{3}$/.test(job.problem || '') ? `Render didn’t do it (answer ${job.problem}).` : 'Render didn’t do it.';
+    return `${/^\d{3}$/.test(job.problem || '') ? `Render didn’t do it (answer ${job.problem}).` : 'Render didn’t do it.'}${job.what === 'domain' && job.detail?.dns === 'none' ? ' No DNS record was made.' : ''}`;
   }
   if (job.state === 'done') {
     if (job.detail?.note === 'no-deploy') return 'The key is set. The deploy didn’t start: press Deploy latest.';

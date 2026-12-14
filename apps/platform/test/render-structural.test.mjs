@@ -312,7 +312,9 @@ test('every create is asked for after its log line, from one place, with the gat
 
 // S9: base.win's DNS. Cloudflare can be asked these three things and no
 // more; the one change is a CNAME, DNS only, made in one place and called
-// from one place; and only server.mjs has the client, inside makeApp.
+// from one place; and only server.mjs has the client, inside makeApp. Add
+// its address asks for the record only after Render's own list for that
+// service has shown the address.
 test('Cloudflare can be asked exactly these, and only Add its address and a sign-up’s own address make a record', () => {
   const dnsApi = file('dns-api.mjs');
   assert.deepEqual(DNS_CALLS, {
@@ -365,7 +367,20 @@ test('Cloudflare can be asked exactly these, and only Add its address and a sign
   // In the routes: only inside a change's run(), after its render.start line; Check Render’s answers only reads.
   const routes = file('render-routes.mjs');
   const runFn = routes.slice(routes.indexOf('const run = async'), routes.indexOf('\nexport const renderRoutes'));
-  assert.match(runFn, /if \(what === 'domain'\) \{[\s\S]*?dns\.client\.ensureCname\(dns\.label, hostOf\(t\.url\)\)[\s\S]*?client\.domains\(/, 'the record first, then Render');
+  // Render first. The address is looked for on this service and added if it isn't there; an add that didn't go
+  // through ends the change; Render's list is read again; and only a list that shows the address lets the record be asked for.
+  const domainFn = runFn.slice(runFn.indexOf("if (what === 'domain') {"), runFn.indexOf("if (what === 'close-db') {"));
+  assert.ok(domainFn.length > 500);
+  const press = ['const before = await client.domains(t.service, { fresh: true });', 'if (!before.ok) return {', 'const listed = before.list.some((d) => d.name === host);', 'let now = before;',
+    'if (!listed) {', 'const added = await client.addDomain(t);', "if (!added.ok) return { ...ended(added, 'add'), dns: dns ? 'none' : 'off' };",
+    'now = await client.domains(t.service, { fresh: true });', "if (!now.ok) return { ...unread(now, 'read-back'), dns: dns ? 'none' : 'off' };",
+    "if (!now.list.some((d) => d.name === host)) return { state: 'failed', status: null, problem: 'not-read-back', step: 'read-back', dns: dns ? 'none' : 'off' };",
+    'if (dns) {', 'dns.client.ensureCname(dns.label, hostOf(t.url))', 'client.checkDomain(t)'].map((x) => domainFn.indexOf(x));
+  assert.ok(press.every((n) => n >= 0), `each is there: ${press}`);
+  assert.deepEqual(press, [...press].sort((a, b) => a - b), 'Render’s list, the add, the list again, and only then the record');
+  assert.equal([...domainFn.matchAll(/\bnow = /g)].length, 2, 'the list the record waits on is Render’s own, read here: nothing else is ever put in its place');
+  assert.equal([...domainFn.matchAll(/client\.addDomain\(/g)].length, 1);
+  assert.doesNotMatch(domainFn.slice(0, domainFn.indexOf('if (dns) {')), /dns\.client|ensureCname/, 'nothing is asked of Cloudflare before Render’s list has shown the address');
   const check = routes.split(/\n(?=\s*app\.(?:get|post)\()/).find((p) => p.includes("app.post('/render/check'"));
   assert.match(check, /dnsClient\.check\(\)/);
   assert.doesNotMatch(check, /ensureCname|lookup\(|labels\(/, 'Check Render’s answers only reads the zone');
@@ -382,8 +397,10 @@ test('Cloudflare can be asked exactly these, and only Add its address and a sign
 // that sign-up's one DNS record, add or check that one address in Render,
 // and read; every call out goes through ask(), which reads the settings
 // again first; the campaign, the turn and the hour's limit are checked
-// before anything is asked; and each change is on the log before it is
-// asked for.
+// before anything is asked; each change is on the log before it is
+// asked for; and the record is asked for only after Render's own list for
+// the sign-up's service has shown the address: an add Render refuses, or
+// a list that doesn't show it or can't be read, ends the step first.
 test('with no press, only a new sign-up’s own address reaches Cloudflare or Render: one record ensured, one address added or checked', () => {
   const server = file('server.mjs');
   const runner = file('signup-runner.mjs');
@@ -469,17 +486,41 @@ test('with no press, only a new sign-up’s own address reaches Cloudflare or Re
     assert.match(body, /\} finally \{ await rest\(g\.row, /, `${fn}: its next time is set when the step ends`);
   }
   assert.match(address, /update selfserve set address_next_at = now\(\) \+ \$2::int \* interval '1 second'\n {6}where signup_id = \$1 and state = 'reported' and live_at is null and \(address_next_at is null or address_next_at <= now\(\)\)/);
-  // Six sign-ups' adds an hour, counted from the log with the line that says the record is about to be asked for; each change's line is written first.
+  // Six sign-ups' adds an hour, counted from the log with the line that says a change (the address in Render, then
+  // the record) is about to be asked for; each change's line is written first. And the order: Render's list, the add,
+  // the list again, and only then the record.
   assert.match(address, /^const ADDS_AN_HOUR = 6;$/m);
   assert.match(address, /^const EVERY_S = 30;$/m);
   const addFn = address.slice(address.indexOf('const add = async (name) => {'), address.indexOf('\n  };\n', address.indexOf('const add = async (name) => {')));
-  const order = ['if ((await addsThisHour(db, g.label)) >= ADDS_AN_HOUR) return full();', 'await service(g, client, ', 'if ((await addsThisHour(tx, g.label)) >= ADDS_AN_HOUR) return false;',
-    "payload: { slug: g.label, step: 'dns', result: 'asked' }", 'zone.ensureCname(', 'client.domains(', "await line(g.label, 'render-add', 'asked');", 'client.addDomain('].map((x) => addFn.indexOf(x));
-  assert.ok(order.every((n) => n > 0), `each is there: ${order}`);
-  assert.deepEqual(order, [...order].sort((a, b) => a - b), 'the hour’s count, its service, the line, the record; the look, the line, the add');
-  assert.match(address, /select count\(distinct payload->>'slug'\)::int as n from ops_log\n {6}where action = 'signup\.address' and payload->>'step' = 'dns' and payload->>'result' = 'asked'\n {8}and at > now\(\) - interval '1 hour' and payload->>'slug' <> \$1/);
+  const order = ['if ((await addsThisHour(db, g.label)) >= ADDS_AN_HOUR) return full();', "await service(g, client, 'render-add');",
+    'const look = () => ask(() => client.domains(t.service, { fresh: true }));', 'let seen = await look();', 'if (!seen.ok) return await unread();',
+    'const was = seen.list.some((d) => d.name === g.host);', 'if (!was) {', "if (!(await counted(g, 'render-add'))) return full();", 'client.addDomain(',
+    "if (!added.ok && !added.unsure) return added.problem === 'busy' ? failed('render-add', 'render-refused') : { ok: false, why: 'refused', problem: 'render' };",
+    'seen = await look();', "if (!seen.list.some((d) => d.name === g.host)) { await line(g.label, 'render-add', 'not-listed'); return failed('render-add', 'render-quiet'); }",
+    "if (!(await counted(g, 'dns'))) return full();", 'zone.ensureCname('];
+  // Each is looked for after the one before it: found, it comes later in the step.
+  let from = 0;
+  for (const text of order) {
+    const at = addFn.indexOf(text, from);
+    assert.ok(at > 0, `in this order: the hour’s count, its service, Render’s list; the line, the add, the list again; the line, the record. Not found after the one before it: ${text}`);
+    from = at + text.length;
+  }
+  // Render's list is the only thing "seen" ever holds, and each read of it that failed ends the step.
+  assert.equal(count(addFn, /\bseen = /g), 2);
+  assert.equal(count(addFn, /seen = await look\(\);\n\s+if \(seen === OFF\) return off\(\);\n\s+if \(!seen\.ok\) return await unread\(\);/g), 2, 'a list that can’t be read never lets the record be asked for');
+  assert.equal(count(addFn, /zone\.ensureCname\(/g), 1);
+  assert.equal(count(addFn, /client\.addDomain\(/g), 1);
+  // The line before each change, counted with the hour's limit in one transaction.
+  assert.equal(count(live(address), /\bcounted\(g, '(?:render-add|dns)'\)/g), 2);
+  assert.equal(count(live(address), /\bcounted\(/g), 2, 'each change’s line, and nothing else');
+  const countedFn = address.slice(address.indexOf('const counted = (g, step) => db.transaction(async (tx) => {'), address.indexOf('\n  });\n', address.indexOf('const counted = (g, step) => db.transaction(async (tx) => {')));
+  const inOne = ["await tx.query('select id from signup_settings where id = 1 for update');", 'if ((await addsThisHour(tx, g.label)) >= ADDS_AN_HOUR) return false;',
+    "await appendLog(tx, { action: 'signup.address', campaign: g.label, payload: { slug: g.label, step, result: 'asked' } });", 'return true;'].map((x) => countedFn.indexOf(x));
+  assert.ok(inOne.every((n) => n > 0), `each is there: ${inOne}`);
+  assert.deepEqual(inOne, [...inOne].sort((a, b) => a - b), 'the lock, the count, the line');
+  assert.match(address, /select count\(distinct payload->>'slug'\)::int as n from ops_log\n {6}where action = 'signup\.address' and payload->>'step' in \('render-add', 'dns'\) and payload->>'result' = 'asked'\n {8}and at > now\(\) - interval '1 hour' and payload->>'slug' <> \$1/);
   // Every line: the name, the step and what became of it, by no operator. Nothing else is ever in one.
-  assert.equal(count(address, /appendLog\(tx, \{ action: 'signup\.address', campaign: (?:slug|g\.label), payload: \{ slug(?:: g\.label)?, step(?:: 'dns')?, result(?:: 'asked')? \} \}\)/g), count(address, /appendLog\(/g));
+  assert.equal(count(address, /appendLog\(tx, \{ action: 'signup\.address', campaign: (?:slug|g\.label), payload: \{ slug(?:: g\.label)?, step, result(?:: 'asked')? \} \}\)/g), count(address, /appendLog\(/g));
   assert.equal(count(address, /appendLog\(/g), 2);
   // It runs nothing by itself, and exports its maker and its limits alone.
   for (const never of ['setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask', 'process.on', 'process.nextTick', 'fetch(', 'node:http', 'node:https', 'node:net']) assert.ok(!address.includes(never), `signup-address.mjs holds ${never}`);
