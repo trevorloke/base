@@ -35,10 +35,13 @@ your app, typed for that change.
    sign-up, and of the waiting list). Set up HQ's email too. Without it
    nobody is emailed: a new customer gets each link on the progress page
    only, in the browser they paid in.
-2. **The check that a person sent the form.** On `base-win-hq`, set
-   `START_TURNSTILE_SITE_KEY` and `START_TURNSTILE_SECRET`: both, or
-   neither. With only one of them there is no check. Set both before
-   Open. The desk's other limits count by network address, and limits by
+2. **The check that a person sent the form.** In Cloudflare, under
+   Turnstile, add a widget for `base.win`, the site the form is on (not
+   `hq.base.win`). On `base-win-hq`, put the widget's site key in
+   `START_TURNSTILE_SITE_KEY` and its secret key in
+   `START_TURNSTILE_SECRET`, then Save and deploy: both, or neither.
+   With only one of them there is no check. Set both before Open. Most
+   of the desk's other limits count by network address, and limits by
    network address do not stop someone with many addresses. With the
    check on, a form is taken only when Cloudflare says a person sent it.
 3. **Settings on `base-platform`.** `PLATFORM_SIGNING_KEY` and
@@ -59,12 +62,14 @@ your app, typed for that change.
 6. **How HQ reads visitors' addresses.** After the release, read that
    box again. If it has a line that begins "HQ may be counting visitors
    by the wrong address", set `BASE_TRUSTED_PROXIES` on `base-win-hq` to
-   the number the line gives, then Save and deploy. Do it before Open,
-   and wait for the line to go. HQ counts each visitor's tries at the
-   form, and each visitor's unpaid payment pages, by the visitor's
-   address. Read from the wrong place, those limits fall on everyone at
-   once, or on nobody. If `hq.base.win` has a proxy of its own in front
-   of Render, the line says to add it to the number.
+   the number the line gives, then Save and deploy. Do it before Open.
+   The line goes once HQ's next answer has the two numbers the same.
+   HQ counts each visitor's tries at the form, and each visitor's unpaid
+   payment pages, by the visitor's address. Read from the wrong place,
+   those limits fall on everyone at once, or on nobody. If `hq.base.win`
+   has a proxy of its own in front of Render, the line says to add it to
+   the number: set one more than the line gives. The line then stays,
+   still giving the lower number, and that is expected.
 7. **One ready server.** On **Render**, press **Make a ready server**
    (it can be pressed once **Check Render’s answers** has passed with
    Sample (staging) connected). On **Sign-ups**, wait until **Ready
@@ -135,7 +140,8 @@ top has no such line: the box **Now** says "Sign-ups are off."
   "Join the waiting list". The reasons: sales are paused; a limit is 0
   or reached; 6 sign-ups were given a server in the last hour; no ready
   server answered as ready; HQ still goes by none; every place open now
-  is taken by a sign-up that has paid at HQ and has no server yet; HQ
+  is taken by a sign-up that has paid at HQ and has no link yet (paid,
+  held for review, or being set up); HQ
   has no Stripe key, or a test key while Open; HQ can’t seal the first
   sign-in link; or HQ hasn’t taken what the control centre told it, or
   hasn’t answered it, in the last 2 minutes. Either of those says what
@@ -151,6 +157,13 @@ top has no such line: the box **Now** says "Sign-ups are off."
   the next tries fail too: the waitlist 2 minutes after the last thing
   HQ took, and nobody able to sign up 10 minutes after it.
 
+An HQ on a release from before these numbers says nothing of how the
+control centre's call reached it, and the page can tell. For such an HQ
+the lines leave out the 10 minutes and what the waitlist holds, never
+say nobody can sign up for that reason, and count a sign-up on its
+payment page among those that take a place: that desk has no such end,
+and holds a place for as long as a payment page is open.
+
 The box **HQ’s sign-up desk** says "Answering" or "Not answering", then
 "Stripe:", "Turnstile:" and "Email:", then what HQ holds: "At HQ: … paid,
 without their link yet · … held for review · … with a problem · … on the
@@ -162,37 +175,81 @@ new link reaches the person who signed up. With "Email: on", HQ emails
 each new link, and the progress page shows it too unless that page
 handed over a link before while HQ could email: then the email is the
 only way. With "Email: off", a new link is not emailed and shows only
-on the progress page, in the browser they paid in. The same words come
-back after the press.
+on the progress page, in the browser they paid in. For an HQ on a
+release from before this one the line says so: it emails only a
+sign-up's first link, so a new link shows only on the progress page.
+The same words come back after the press.
 
 ## If the release must be rolled back
 
 For when HQ's release has to be taken back after sign-ups have opened.
-Do these in order.
+HQ is rolled back as any service is (`docs/ROLLBACK.md`, step 1). Do the
+steps here first, in order.
+
+**What HQ is like afterwards.** The release before the first one with
+sign-ups has no sign-up desk at all. While HQ runs a release that old:
+
+- The form says "Sign-ups open soon". A progress page cannot reach the
+  desk, and says so.
+- The control centre's calls to the desk are refused, and the box
+  **HQ’s sign-up desk** says so. No sign-up is given a server, and no
+  link is taken from the control centre or handed to anyone.
+- An **Approve** or **Refuse** pressed meanwhile is kept by the control
+  centre, and sent once HQ has a desk again.
+- Do not press **New link**. The customer's server makes a new link and
+  the earlier one stops working, and HQ cannot take the new one.
+- Every sign-up stays in HQ's database as it was. Nothing there is
+  removed on its usual times until HQ runs a release with the desk
+  again.
 
 1. **Off first.** On **Sign-ups**, choose **Off** and press **Save**,
-   while HQ is still on this release. Within a round the form says
-   "Sign-ups open soon" and takes nothing.
+   while HQ is still on this release. In the box **Now**, wait until
+   **HQ was told** says "Off" with no "but HQ didn’t take it" after it.
+   That comes within 15 seconds; after a try HQ did not take, the next
+   is a minute later. From then the form says "Sign-ups open soon" and
+   takes nothing. Count the 31 minutes of step 2 from then.
 2. **Leave both running, and wait 31 minutes.** While Off, the control
    centre tells HQ "off" once a minute, and each time HQ closes up to 5
    of the payment pages still open, the oldest first. No payment page
    stays open at Stripe longer than 31 minutes, closed by HQ or not. A
    payment that lands before its page is closed is kept as a paid
    sign-up: the box **HQ’s sign-up desk** counts it under "paid, without
-   their link yet" or "held for review". For one that waits unheld it
-   says "Someone has paid and is waiting at HQ. No server is given while
-   sign-ups are off or sales are paused."
-3. **Compare Stripe with the Sign-ups page.** In Stripe, list the
-   payments named "base.win setup" since sign-ups opened. Each one says
-   which address it was for. Each should be a sign-up here: a card under
-   **Sign-ups given a server**, a card under **Held for review at HQ**,
-   or one of the numbers in HQ's box ("paid, without their link yet",
-   "with a problem"). One you refused has a payment too, which you
-   refunded. Note any payment you cannot find: that person paid, and is
-   set up or refunded by hand.
-4. **Only now roll HQ back.**
-5. **Look at Stripe once more,** 31 minutes after step 1 or later, for a
-   payment that came late. Treat it as in step 3.
+   their link yet" or "held for review". While the first of those
+   numbers is not 0, the box also says "Someone has paid and is waiting
+   at HQ. No server is given while sign-ups are off or sales are
+   paused."
+3. **Let the set-ups under way finish.** A sign-up already given a
+   server goes on being set up while Off. Under **Sign-ups given a
+   server**, wait until no card says "Given a server: setting it up" or
+   "Set up: sending the link to HQ". A card that stays there says what
+   it waits on: count it in step 5.
+4. **Find every payment.** In Stripe, list the payments since sign-ups
+   opened whose payment page was for "base.win setup". Each page's line
+   says "One-time setup of `<name>`.base.win", so it names the address.
+   Find each one here by that address:
+   - a card under **Sign-ups given a server**, or under **Held for
+     review at HQ**;
+   - with no card, a notice sent to `START_NOTIFY_TO`, where that is
+     set, with the subject "Sign-up paid: `<name>`.base.win". It has
+     paid and was given no server.
+
+   The numbers in HQ's box carry no names, and they overlap the cards.
+   A sign-up being set up is counted under "paid, without their link
+   yet" and has a card. One whose set-up stopped is counted under "with
+   a problem" and has a card. One you refused has a payment too, which
+   you refunded. Note any payment you cannot find.
+5. **Decide for each one that has paid and has no link.** That is each
+   one counted under "paid, without their link yet", "held for review"
+   or "with a problem", and each payment you could not find. While HQ
+   runs a release with no desk, none of them can be given a server or a
+   link. Either refund it in Stripe, or keep its payment and set it up
+   once HQ runs a release with the desk again: its row waits in HQ's
+   database. Nothing tells the person which it is. The control centre
+   holds no email address; Stripe's payment has the one they gave.
+6. **Only now roll HQ back** (`docs/ROLLBACK.md`, step 1).
+7. **Look at Stripe once more,** 31 minutes or more after HQ took "Off"
+   in step 1, for a payment that came late. Treat it as in steps 4
+   and 5.
 
 If the control centre itself stops before step 1: HQ offers the waiting
 list from 2 minutes after the last thing it took, and shows "Sign-ups
@@ -201,11 +258,12 @@ pages still open by itself: one pass a minute, up to 5 pages a pass,
 while anyone visits the sign-up pages. An HQ server that has just
 started makes no pass in its first minute, so a control centre that is
 back is heard first. A payment that still lands is kept as a paid
-sign-up. Do step 3 once the control centre is back.
+sign-up. Do steps 4 and 5 once the control centre is back.
 
 What this does not cover: once HQ runs a release from before this one,
-none of the above happens by itself. That is why Off comes before the
-rollback, and why Stripe is looked at twice.
+none of the above happens by itself. No payment page is closed, and no
+late payment is noticed. That is why Off comes before the rollback, and
+why Stripe is looked at twice.
 
 ## The four parts
 
@@ -270,10 +328,18 @@ Who calls whom:
    the answer has `open: true`, the page keeps showing "Sign-ups open
    soon".
 4. **The form is sent.** `POST /start/api/signup`. The desk checks every
-   field (`rules.js` `checkSignup`), counts the try, asks whether a
-   person sent it where that check is on, and checks the address is free
-   (no sign-up holds it, the control centre does not list it, DNS has no
-   record for it). Then the place is taken in one locked step
+   field (`rules.js` `checkSignup`), turns the form away if this network
+   address is over its tries, asks whether a person sent it where that
+   check is on, and, where a place is on offer, checks the address is
+   free (no sign-up holds it, the control centre does not list it, DNS
+   has no record for it). Only then is the try counted. An address
+   base.win keeps for itself is refused with "That address is reserved.
+   Try another." (`rules.js` `slugProblem`): a name on its lists
+   (`RESERVED`), one that starts like a ready server's name or
+   base.win's own (`RESERVED_STARTS`), or one whose first or last word
+   names one of base.win's own servers or pages (`RESERVED_WORDS`), read
+   also with its numbers as the letters they stand for. Then the place
+   is taken in one locked step
    (`store.js` `takePlace`): one sign-up at a time, the desk looks again
    at what it offers, at how many payment pages were opened in the last
    hour, at how many unpaid ones this network address has open, and at
@@ -320,7 +386,8 @@ Who calls whom:
    `/start/api/ops/report` with `state: claimed` and the link. The desk
    seals it (`store.js` `seal`), and emails it to the applicant when
    this server can send email (`mail.js` `sendReady`). The same link
-   reported again changes nothing and sends nothing. A different link
+   reported again hands nothing over again and sends nothing. A
+   different link
    (**New link**) takes its place and is emailed too: that email's
    subject is "A new link for your base.win workspace", and it says the
    new link replaces the earlier one. The control centre keeps no link.
@@ -658,7 +725,7 @@ followed, 20 seconds in all (`TIMEOUT_MS`), and a JSON answer of at most
 | `live` | `<name>.base.win` answers | yes |
 | `problem` | Setting up stopped; a person looks at it | yes |
 | `expired` | The payment page expired unpaid | no |
-| `cancelled` | The applicant left the payment page, and Stripe says it is closed | no |
+| `cancelled` | The payment page was closed unpaid: the applicant left it, or the desk closed it. Stripe says it is closed | no |
 | `refused` | The owner said no. Any link the desk held for it is dropped | no |
 
 One sign-up at a time holds an address: the unique index
@@ -841,8 +908,10 @@ then the only way to a later link.
   keeps that row's first day.
 - `from_hash`, on a row whose payment page is open: a scrambled mark of
   the network address it came from (`store.js` `fromHash`), there only
-  to count how many unpaid pages one address has open. It is removed the
-  moment the page is no longer open. The address itself is never saved:
+  to count how many unpaid pages one address has open. It is removed
+  once the desk sees the page is no longer open, and the purge removes
+  any left 45 minutes after the page was made. The address itself is
+  never saved:
   the server holds it in memory only, to count requests and sign-up
   tries over the last day (`routes.js` `ROUTES`, `TRIES`).
 - `start_state`, one row: what the control centre last said (`mode`,
@@ -867,10 +936,11 @@ after its token ran out, at most once an hour (`useNonce`).
 
 `apps/front/privacy.html`, under "Signing up for a workspace", says the
 same to the applicant: what is kept, no phone number on the waiting
-list, the scrambled mark while a payment page is open, the phone number
-removed after 30 days, a cancelled or expired sign-up deleted after 30
-days, and a place on the waiting list after 180. Change one with the
-other.
+list, the scrambled mark while a payment page is open, Cloudflare
+running the check that a person sent the form and seeing the network
+address, the phone number removed after 30 days, a cancelled or expired
+sign-up deleted after 30 days, and a place on the waiting list after
+180. Change one with the other.
 
 `start_signups` is listed in `server/ext/deletepeople/registry.js`: an
 applicant is never a person on file in a campaign.
@@ -924,6 +994,11 @@ names that have a DNS record under base.win.
 
 **With Stripe.** The payment page is asked for with the applicant's
 email, the sign-up's id and the address chosen (`checkoutParams`).
+
+**With Cloudflare, where the check that a person sent the form is on.**
+The applicant's browser loads the check from Cloudflare, which sees its
+network address. The desk then sends Cloudflare the check's answer with
+that address (`outside.js` `personSaid`). The desk saves nothing of it.
 
 **In Cloudflare.** One CNAME record for each address the control centre
 added: the name, and the server's Render address it points at.
