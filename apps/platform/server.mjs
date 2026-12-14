@@ -68,8 +68,9 @@ export const makeApp = ({ db, fetcher, render, dns, waits } = {}) => {
   // while this service doesn't know its own Render id.
   ctx.render = () => render ?? (cfg().render && cfg().ownService ? sharedRender() : null);
   // The Cloudflare client for base.win's DNS, asked for on each request:
-  // none without a token and zone. Add its address is its one caller, for
-  // a name dnsName() says the control centre may make a record for.
+  // none without a token and zone. Add its address and a sign-up's own
+  // address (below) are its two callers, each for a name dnsName() says the
+  // control centre may make a record for.
   ctx.dns = () => dns ?? (cfg().dns ? sharedDns() : null);
   ctx.dnsName = labelOk;
   authRoutes(app, ctx);

@@ -57,6 +57,7 @@ const ADDRESS_LINES = {
     there: 'The sign-up’s DNS record was already in Cloudflare',
     taken: 'The sign-up’s name has a DNS record that points somewhere else. Nothing was changed',
     'no-service': 'Render couldn’t confirm the sign-up’s service. Cloudflare was asked nothing',
+    'bad-target': 'The sign-up’s Render address isn’t one a DNS record may point at. Cloudflare was asked nothing',
     off: 'Adding addresses by themselves was turned off. Cloudflare was asked nothing',
   },
   'render-add': {

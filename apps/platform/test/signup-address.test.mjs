@@ -488,6 +488,9 @@ test('a record that points somewhere else: needs you, in the plan’s words, and
   assert.deepEqual(await w.steps(), ['dns asked', 'dns taken', 'dns needs-person']);
   assert.equal(wordsFor('signup.address', { slug: 'riverton', step: 'dns', result: 'taken' }), 'The sign-up’s name has a DNS record that points somewhere else. Nothing was changed');
   assert.equal(wordsFor('signup.address', { slug: 'riverton', step: 'dns', result: 'needs-person' }), 'A sign-up’s address needs a person');
+  // Every result a DNS step can write has words that say who was asked what.
+  assert.equal(wordsFor('signup.address', { slug: 'riverton', step: 'dns', result: 'bad-target' }), 'The sign-up’s Render address isn’t one a DNS record may point at. Cloudflare was asked nothing');
+  for (const result of ['refused', 'unreachable', 'bad-answer', 'unknown']) assert.match(wordsFor('signup.address', { slug: 'riverton', step: 'dns', result }), /^Cloudflare didn’t make the sign-up’s DNS record: Cloudflare(?: |’s )/, result);
   // Sales aren't paused for it, and HQ isn't told of a problem: its set-up is done and its link sent.
   assert.equal((await w.db.query('select breaker_at from signup_settings')).rows[0].breaker_at, null);
   assert.deepEqual(w.hq.reports, []);
