@@ -697,6 +697,9 @@ test('what Stripe says became of a payment: paid, held for review, or expired', 
     ['the name has: paypal, login', { slug: `pay-pal-log-in-${RUN}` }, {}],
     ['the name has: paypal, support', { slug: `paypalsupport${RUN}` }, {}],
     ['the name has: apple, support', { org_name: 'AppleSupport Desk' }, {}],
+    // An election office's or a government's name run together with a place.
+    ['the name has: elections', { slug: `electionsbc${RUN}` }, {}],
+    ['the name has: gov', { slug: `bcgov${RUN}` }, {}],
     ['card risk: elevated; a test payment; the name has: bank', { org_name: 'The Food Bank Drive' }, { risk: 'elevated', livemode: false }],
   ];
   for (const [why, over, paid] of held) {
@@ -711,8 +714,18 @@ test('what Stripe says became of a payment: paid, held for review, or expired', 
   // ordinary word never does, but these four brands count anywhere.
   assert.deepEqual(rules.reviewHits('paypalsupport', 'googlelogin2026'), ['paypal', 'support', 'google', 'login']);
   assert.deepEqual(rules.reviewHits('mygooglesite', 'Sign In Bank', 'Microsofts', 'basewins'), ['google', 'signin', 'bank', 'microsoft', 'base-win']);
-  for (const plain of ['Governor', 'Supporters', 'Stars and Stripes', 'Applegate', 'pineapple', 'grapple', 'Secured', 'petition-signing', 'Fairbanks', 'officials']) {
+  for (const plain of ['Governor', 'Governance', 'Friends of Govan', 'Supporters', 'Stars and Stripes', 'Applegate', 'pineapple', 'grapple', 'Secured',
+    'petition-signing', 'Designing Futures', 'Fairbanks', 'Riverbank Neighbours', 'Nongovernmental Alliance', 'Logistics Club']) {
     assert.deepEqual(rules.reviewHits(plain), [], plain);
+  }
+  // An address is most often one word: an election office's, a
+  // government's or a sign-in page's name run together with a place still
+  // counts. These count anywhere in a word; gov, government and signin at
+  // its end.
+  for (const [name, hits] of [['electionsbc', ['elections']], ['electionscanada', ['elections']], ['surreyelections', ['elections']],
+    ['officialsurrey', ['official']], ['officials', ['official']], ['citylogin', ['login']], ['verifyaccount', ['verify']],
+    ['bcgov', ['gov']], ['surreygov2026', ['gov']], ['bcgovernment', ['government']], ['mysignin', ['signin']]]) {
+    assert.deepEqual(rules.reviewHits(name), hits, name);
   }
   // Ordinary words in a campaign's name are just that.
   for (const over of [{ org_name: 'Surrey Party for the Election', slug: `party-${RUN}-${++n}` }, { org_name: 'Applegate for Governor' }, { org_name: 'Secured Futures Election Slate' },

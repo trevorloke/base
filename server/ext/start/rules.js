@@ -61,17 +61,23 @@ export const slugProblem = (slug) => {
 // of the address or the organization's name, alone or run together, with
 // or without a space or hyphen between them (bank, pay-pal, sign in,
 // applesupport), and never as a piece of an ordinary word: "Applegate",
-// "Governor" and "Supporters" don't count. Four count anywhere in a word
-// (mygooglesite), since no ordinary word has them inside: paypal, google,
-// microsoft and base-win. "party" and "election" aren't here: they are
-// ordinary words in the names of the slates and campaigns base.win is for.
+// "Governor" and "Supporters" don't count. Some count anywhere in a word,
+// since no ordinary word has them inside and an address is most often
+// written run together with a place (electionsbc, officialsurrey,
+// citylogin): paypal, google, microsoft, base-win, elections, official,
+// login and verify. Three count at the end of a word (bcgov,
+// surreygovernment, mysignin), where no ordinary word ends with them,
+// though many start with them (Governor, signing). "party" and "election"
+// aren't here: they are ordinary words in the names of the slates and
+// campaigns base.win is for.
 export const REVIEW_WORDS = Object.freeze([
   'government', 'gov', 'official', 'elections', 'bank', 'login', 'signin', 'verify', 'secure', 'support',
   'paypal', 'stripe', 'google', 'apple', 'microsoft', 'base-win',
 ]);
 const lettersOf = (w) => w.replace(/[^a-z0-9]/g, '');
 const REVIEW_BY_LETTERS = new Map(REVIEW_WORDS.map((w) => [lettersOf(w), w]));
-const INSIDE_ANY_WORD = Object.freeze(['paypal', 'google', 'microsoft', 'base-win']);
+const INSIDE_ANY_WORD = Object.freeze(['paypal', 'google', 'microsoft', 'base-win', 'elections', 'official', 'login', 'verify']);
+const ENDS_A_WORD = Object.freeze(['gov', 'government', 'signin']);
 const plainLetters = (s) => String(s ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // A name's words: letters and numbers, split where letters meet numbers too
 // (gov2026 is gov and 2026).
@@ -106,6 +112,7 @@ export const reviewHits = (...names) => {
         for (const hit of madeOf(joined)) hits.add(hit);
       }
       for (const brand of INSIDE_ANY_WORD) if (words[i].includes(lettersOf(brand))) hits.add(brand);
+      for (const last of ENDS_A_WORD) if (words[i].endsWith(lettersOf(last))) hits.add(last);
     }
   }
   return [...hits];
