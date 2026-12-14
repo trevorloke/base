@@ -4,15 +4,20 @@
 //
 //   POST /start/api/ops/state    { mode, capacity, breaker, preview_hash,
 //                                taken, approve, refuse }: what the gate
-//                                reads from now on (start_state), and the
+//                                reads from now on (start_state), the
 //                                sign-ups held for review approved (paid)
-//                                or refused → { ok, desk, counts }
-//   POST /start/api/ops/paid     { limit }: the paid sign-ups that wait for
-//                                a server, oldest paid first, each handed
-//                                out as 'claiming' (and again, after the
-//                                new ones, until it is reported), and
-//                                those held for review →
-//                                { ok, rows, review }
+//                                or refused, and those stopped as a
+//                                problem refused → { ok, desk, counts }. Said
+//                                off, paused or with no place: the payment
+//                                pages still open are closed, a few a call
+//   POST /start/api/ops/paid     { limit, want }: the paid sign-ups that
+//                                wait for a server, oldest paid first,
+//                                each handed out as 'claiming' (and again,
+//                                after the new ones, until it is
+//                                reported), those held for review, and
+//                                where each sign-up in want (ones handed
+//                                out before) stands now →
+//                                { ok, rows, review, wanted }
 //   POST /start/api/ops/report   { id, state, link, temp_origin,
 //                                live_origin, problem } → { ok }: its
 //                                server and workspace set up, with its
@@ -34,10 +39,11 @@ import { now } from '../../lib/clock.js';
 import { emailConfigured } from '../../lib/notify.js';
 import { OPS_PREFIX, TOKEN_HEADER, useNonce, verifyPlatformToken } from '../../lib/platformtoken.js';
 import { formOrigins } from '../site/forms.js';
+import { trustedProxies } from '../../lib/guard.js';
 import { sendReady, tellOwner } from './mail.js';
 import { turnstileOn } from './outside.js';
 import { jurisdictionOf, provinceOf } from './rules.js';
-import { ID_RE, deskOn, linkOrigin, purgeSoon, refresh, seal, sealReady } from './store.js';
+import { ID_RE, closeCheckout, deskOn, linkOrigin, purgeSoon, refresh, seal, sealReady, unseal } from './store.js';
 import { DeskStripeError, keyMode } from './stripe.js';
 import { W } from './words.js';
 
@@ -107,6 +113,32 @@ const stateInput = z.object({
 // The states counted for the control centre's page.
 const COUNTED = ['checkout', 'paid', 'review', 'claiming', 'claimed', 'waitlist', 'problem'];
 
+// How this call reached the server: the entries in its X-Forwarded-For,
+// at most 10, 0 with none. Only the count, never an address. Beside the
+// number of proxies this server trusts (lib/guard.js), it tells the
+// control centre whether visitors' addresses are read from the right place.
+const HOPS_MAX = 10;
+const hopsOf = (c) => Math.min(HOPS_MAX, String(c.req.header('x-forwarded-for') || '').split(',').filter((part) => part.trim()).length);
+
+// The desk no longer sells (off, sales paused, or no place): the payment
+// pages still open are closed at Stripe, the oldest first, CLOSE_AT_ONCE a
+// call, after the answer. One closed is 'cancelled' and its address free;
+// one paid in the meantime is honoured as paid (store.js closeCheckout).
+// One batch at a time; the control centre's next call takes the next.
+export const CLOSE_AT_ONCE = 5;
+let closing = null;
+const closeOpenPages = (db) => {
+  if (closing) return closing;
+  closing = (async () => {
+    const open = (await db.query(`select * from start_signups where state = 'checkout' order by created_at, id limit ${CLOSE_AT_ONCE}`)).rows;
+    for (const row of open) await closeCheckout(db, row);
+  })().catch((e) => {
+    console.error(`start: the open payment pages weren't closed (${kindOf(e)})`);
+  }).finally(() => { closing = null; });
+  return closing;
+};
+export const _closingSettledForTest = () => closing || Promise.resolve();
+
 ops.post('/start/api/ops/state', safely('state', async (c) => {
   const parsed = stateInput.safeParse(c.get('body'));
   if (!parsed.success) return wrong(c, parsed.error);
@@ -122,9 +154,16 @@ ops.post('/start/api/ops/state', safely('state', async (c) => {
       [b.mode, b.capacity, b.breaker, b.preview_hash, JSON.stringify(taken), at],
     );
     // The owner's word on a sign-up held for review: one in both lists is
-    // refused. A refused payment is refunded by hand.
+    // refused. A refused payment is refunded by hand. One stopped as a
+    // problem is ended the same way: refused, so its address is free again
+    // and its phone goes on the refused timetable (store.js purge). Any
+    // link the desk still held for it goes too: a refused sign-up is
+    // handed none.
     if (b.refuse.length) {
-      await tx.query(`update start_signups set state = 'refused', updated_at = $2 where id = any($1) and state = 'review'`, [b.refuse, at]);
+      await tx.query(
+        `update start_signups set state = 'refused', link_sealed = null, updated_at = $2 where id = any($1) and state in ('review', 'problem')`,
+        [b.refuse, at],
+      );
     }
     if (b.approve.length) {
       await tx.query(`update start_signups set state = 'paid', updated_at = $2 where id = any($1) and state = 'review'`, [b.approve, at]);
@@ -135,22 +174,32 @@ ops.post('/start/api/ops/state', safely('state', async (c) => {
     )).rows;
     return Object.fromEntries(COUNTED.map((s) => [s, Number(rows.find((r) => r.state === s)?.n || 0)]));
   });
+  if (b.mode === 'off' || b.breaker || b.capacity === 0) closeOpenPages(db);
   return say(c, {
     ok: true,
-    // What a paid sign-up needs here, as the gate (store.js) checks it.
+    // What a paid sign-up needs here, as the gate (store.js) checks it, and
+    // how visitors' addresses are read (hops, proxies).
     desk: {
       stripe: keyMode() || 'missing',
       turnstile: turnstileOn(),
       email: emailConfigured(),
       seal: sealReady(),
       origins: formOrigins().length > 0,
+      hops: hopsOf(c),
+      proxies: trustedProxies(),
     },
     counts,
   });
 }));
 
 // ── The paid sign-ups ──
-const paidInput = z.object({ limit: z.number().int().min(0).max(5).optional() }).strict();
+// want: sign-ups handed out before that the control centre is still
+// working on, at most WANT_MAX.
+export const WANT_MAX = 6;
+const paidInput = z.object({ limit: z.number().int().min(0).max(5).optional(), want: z.array(anId).max(WANT_MAX).optional() }).strict();
+// The states in which the control centre still has set-up to do: only
+// then does it get the sign-up's details again.
+const STILL_TO_SET_UP = ['claiming', 'problem'];
 
 // A payment page nobody has asked about for a minute (the payer may have
 // closed the tab before coming back): up to ten, the longest unasked
@@ -231,10 +280,21 @@ ops.post('/start/api/ops/paid', safely('paid', async (c) => {
     `select id, slug, org_name, kind, review_why, paid_at from start_signups where state = 'review'
       order by paid_at nulls last, created_at, id limit 50`,
   )).rows;
+  // Where each sign-up asked about stands now, in the order asked. Only
+  // read: no row changes, and none is handed out for being asked about.
+  // One the desk doesn't know is left out.
+  const want = [...new Set(parsed.data.want ?? [])];
+  const known = want.length ? (await db.query('select * from start_signups where id = any($1)', [want])).rows : [];
+  const wanted = want.map((id) => known.find((r) => r.id === id)).filter(Boolean).map((r) => ({
+    signup_id: r.id,
+    state: r.state,
+    ...(STILL_TO_SET_UP.includes(r.state) ? { details: paidRow(r) } : {}),
+  }));
   return say(c, {
     ok: true,
     rows: rows.map(paidRow),
     review: review.map((r) => ({ id: r.id, slug: r.slug, org_name: r.org_name, kind: r.kind, review_why: r.review_why, paid_at: iso(r.paid_at) })),
+    wanted,
   });
 }));
 
@@ -296,15 +356,25 @@ ops.post('/start/api/ops/report', safely('report', async (c) => {
     if (!FROM[b.state].includes(before.state)) return { status: 409, error: W.ops.notNow(before.state, b.state) };
     const own = `https://${before.slug}.base.win`;
     if (b.live_origin && b.live_origin !== own) return { status: 400, error: W.ops.notItsAddress(before.slug) };
+    // The link the desk holds already, reported again (the answer was
+    // lost). One it handed over and has since let go of (the purge blanks a
+    // link an hour after it was read) is known by the time it runs out,
+    // which no other link of this sign-up shares.
+    const sameLink = b.state === 'claimed' && (unseal(before.link_sealed) === b.link.token
+      || (!before.link_sealed && before.link_read_at != null && before.link_expires_at != null
+        && new Date(before.link_expires_at).getTime() === new Date(b.link.expires_at).getTime()));
     let r;
     if (b.state === 'claimed') {
-      // A new link has not been read: the purge counts from when it is.
+      // A new link has not been read: /link hands it over once, and the
+      // purge counts from when it does. The same link again is as read as
+      // it was: reporting it twice never hands it over twice.
       r = await tx.query(
         `update start_signups set state = case when live_at is null then 'claimed' else 'live' end,
-           link_sealed = $2, link_expires_at = $3, link_read_at = null, temp_origin = $4, live_origin = coalesce($5, live_origin),
+           link_sealed = $2, link_expires_at = $3, link_read_at = case when $7::boolean then link_read_at else null end,
+           temp_origin = $4, live_origin = coalesce($5, live_origin),
            claimed_at = coalesce(claimed_at, $6), problem = null, updated_at = $6
          where id = $1 returning *`,
-        [b.id, sealed, new Date(b.link.expires_at), b.temp_origin ?? null, b.live_origin ?? null, at],
+        [b.id, sealed, new Date(b.link.expires_at), b.temp_origin ?? null, b.live_origin ?? null, at, sameLink],
       );
     } else if (b.state === 'live') {
       r = await tx.query(
@@ -316,15 +386,20 @@ ops.post('/start/api/ops/report', safely('report', async (c) => {
     } else {
       r = await tx.query(`update start_signups set state = 'problem', problem = $2, updated_at = $3 where id = $1 returning *`, [b.id, b.problem, at]);
     }
-    return { before, after: r.rows[0] };
+    return { before, after: r.rows[0], sameLink };
   });
   if (done.error) return say(c, { error: done.error }, done.status);
-  const { before, after } = done;
-  // The first time it is set up: the applicant's email, with the link as
-  // /link gives it, and the owner's notice.
-  if (b.state === 'claimed' && !before.claimed_at) {
-    sendReady(after, `${linkOrigin(after)}/reset#t=${b.link.token}`);
-    tellOwner(after, 'claimed', at);
+  const { before, after, sameLink } = done;
+  // A link the desk didn't hold before: the applicant's email, with the
+  // link as /link gives it. After the first, it says this link replaces
+  // the earlier one. The same report again (its answer was lost) brings
+  // the link the desk already holds, and sends nothing more. The owner's
+  // notice: the first time it is set up, only.
+  if (b.state === 'claimed') {
+    if (!sameLink) {
+      sendReady(after, `${linkOrigin(after)}/reset#t=${b.link.token}`, { token: b.link.token, again: Boolean(before.claimed_at) });
+    }
+    if (!before.claimed_at) tellOwner(after, 'claimed', at);
   }
   if (b.state === 'problem' && before.state !== 'problem') tellOwner(after, 'problem', at);
   return say(c, { ok: true });

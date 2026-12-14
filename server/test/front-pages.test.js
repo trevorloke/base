@@ -199,7 +199,7 @@ test('/start/: “Sign-ups open soon” with Try the demo and Book a call, and n
   assert.ok(BOOK, 'the front page’s Book a call link');
   assert.ok(soon.includes(`data-book href="${BOOK}"`), 'the front page’s Book a call link, exactly');
   assert.doesNotMatch(/<div class="soon" id="soon">/.exec(h)[0], /hidden/, 'shown by default');
-  assert.match(h, /<form id="signup" class="signup-form" novalidate hidden>/, 'the form hidden by default');
+  assert.match(h, /<form id="signup" class="signup-form" hidden>/, 'the form hidden by default');
   assert.doesNotMatch(h, /<script src="https:\/\/challenges\.cloudflare\.com/, 'Turnstile not loaded by the page itself');
   assert.doesNotMatch(h, /data-sitekey=/, 'no site key written in the page');
 });
@@ -213,7 +213,10 @@ const scriptOf = (p) => [...html[p].matchAll(/<script>([\s\S]*?)<\/script>/g)].m
 const settle = async () => { for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r)); };
 const storage = (init = {}) => {
   const m = new Map(Object.entries(init));
-  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, kept: (k) => JSON.parse(m.get(k) ?? 'null') };
+  return {
+    getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); },
+    kept: (k) => JSON.parse(m.get(k) ?? 'null'), all: () => Object.fromEntries(m),
+  };
 };
 const optionsOf = (h, id) => [...(new RegExp(`<select id="${id}"[^>]*>([\\s\\S]*?)</select>`).exec(h)?.[1] ?? '')
   .matchAll(/<option value="([^"]*)"( selected)?>([^<]*)<\/option>/g)].map(([, value, selected, label]) => ({ value, label, selected: Boolean(selected) }));
@@ -296,7 +299,7 @@ const startPage = async ({ search = '', config = { status: 200, body: OPEN }, an
   return { els, focused, loaded, asked, sent, went, replaced, local, session, timers, pick, submit, fire };
 };
 
-const FORM = { name: 'Jane Doe', email: 'jane@example.org', kind: 'political', org_name: 'Jane Doe for Council', office: 'City council',
+const FORM = { name: 'Jane Doe', email: 'jane@example.org', email2: 'jane@example.org', kind: 'political', org_name: 'Jane Doe for Council', office: 'City council',
   country: 'CA', province: 'BC', city: 'Vancouver', election_date: '2030-10-19', 'use-people': true, 'use-website': true, agree: true };
 
 test('/start/ asks the desk on hq.base.win with no cookie; no answer, an error or “not open” leaves the form hidden and Turnstile unloaded', async () => {
@@ -328,11 +331,30 @@ test('/start/: the desk’s waiting list asks for nothing to pay, and its previe
   assert.equal(wait.els.signup.hidden, false);
   for (const id of ['plan-set', 'pay-print', 'pay-line']) assert.equal(wait.els[id].hidden, true, id);
   assert.equal(wait.els['wait-line'].hidden, false);
-  assert.equal(wait.els['wait-line'].textContent, 'We\'re getting more servers ready. Join the list and we\'ll email you when yours is ready. Nothing to pay now.');
-  assert.equal(wait.els.submit.textContent, 'Join the waitlist');
+  // No email goes to the list by itself, and no page of the control centre
+  // shows who is on it: the page promises no email, says so, and says what
+  // to do. One name for the list wherever an applicant reads it.
+  const waitLine = text(/<p class="small-print" id="wait-line" hidden>([\s\S]*?)<\/p>/.exec(html['/start/'])?.[1] ?? '').replace(/\s+/g, ' ').trim();
+  assert.equal(waitLine, 'There\'s no room for a new workspace just now. You can join the waiting list, with nothing to pay. '
+    + 'We don\'t email the list automatically: check back here any time, or write to go@base.win to ask when there\'s room.');
+  const listed = text(/<div class="soon" id="listed"[^>]*>([\s\S]*?)<\/div>/.exec(html['/start/'])?.[1] ?? '').replace(/\s+/g, ' ').trim();
+  assert.equal(listed, 'You\'re on the waiting list Nothing was charged. We don\'t email the list automatically: check back here any time, or write to go@base.win to ask when there\'s room.');
+  assert.doesNotMatch(listed + waitLine, /we(?:'|’)ll (?:email|write|tell)|to tell you|waitlist|join the list/i);
+  assert.equal(wait.els.submit.textContent, 'Join the waiting list');
+  // The list keeps no phone number and sends no link: the form asks for no
+  // phone there, says nothing of a link or of signing in, and sends no
+  // phone even if the browser had filled one in.
+  for (const id of ['phone-field', 'email-hint', 'email2-hint']) assert.equal(wait.els[id].hidden, true, id);
+  assert.equal(wait.els['email2-hint'].textContent, 'We\'ll email your link to set a password here, so we ask twice.');
+  assert.equal(wait.els['email-hint'].textContent, 'You\'ll sign in to your workspace with this email.');
+  wait.pick({ ...FORM, phone: '604 555 0100' });
+  await wait.submit();
+  assert.ok(!('phone' in wait.sent('/signup')[0].body), 'no phone for the list');
+  assert.equal(wait.sent('/signup')[0].body.email, 'jane@example.org');
   assert.deepEqual([wait.els['agree-num'].textContent, wait.els['agree-h'].textContent], ['4', 'Agreement']);
   const open = await startPage();
   assert.equal(open.els['wait-line'].hidden, true);
+  for (const id of ['phone-field', 'email-hint', 'email2-hint']) assert.equal(open.els[id].hidden, false, id);
   assert.deepEqual([open.els['agree-num'].textContent, open.els['agree-h'].textContent], ['5', 'Agreement and payment']);
   // A preview code in the address goes to the desk, which alone says whether
   // it opens the form. It leaves the address before Analytics runs, and this
@@ -406,10 +428,10 @@ test('/start/: the sign-up goes to the desk with no cookie, on the Free plan, an
   const [post, ...more] = s.sent('/signup');
   assert.equal(more.length, 0);
   assert.deepEqual([post.method, post.mode, post.credentials, post.headers], ['POST', 'cors', 'omit', { 'content-type': 'application/json' }]);
-  assert.deepEqual(Object.keys(post.body).sort(), ['agree', 'city', 'country', 'election_date', 'email', 'first_use', 'kind', 'name', 'office',
+  assert.deepEqual(Object.keys(post.body).sort(), ['agree', 'city', 'country', 'election_date', 'email', 'email2', 'first_use', 'kind', 'name', 'office',
     'org_name', 'phone', 'plan', 'region', 'slug', 'terms_version', 'turnstile_token', 'tz', 'website']);
   assert.deepEqual(post.body, {
-    name: 'Jane Doe', email: 'jane@example.org', phone: '604 555 0100', org_name: 'Jane Doe for Council', kind: 'candidate', office: 'City council',
+    name: 'Jane Doe', email: 'jane@example.org', email2: 'jane@example.org', phone: '604 555 0100', org_name: 'Jane Doe for Council', kind: 'candidate', office: 'City council',
     election_date: '2030-10-19', country: 'CA', region: 'BC', city: 'Vancouver', slug: 'jane-doe-for-council',
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone, first_use: ['people', 'website'], plan: 'free', agree: true,
     terms_version: OPEN.terms_version, website: '', turnstile_token: 'turnstile-said-yes',
@@ -439,6 +461,91 @@ test('/start/: the sign-up goes to the desk with no cookie, on the Free plan, an
   assert.ok(others.length > 200 && others.every((o) => /^[A-Z]{2}$/.test(o.value) && o.textContent), 'two letters and a name each');
   assert.equal(new Set(others.map((o) => o.value)).size, others.length);
   for (const c of ['CA', 'US', 'GB', 'AU', 'NZ', 'IE']) assert.ok(!others.some((o) => o.value === c), `${c} is listed once, at the top`);
+});
+
+test('/start/: the browser checks the form before it is sent, and the email is asked for twice', async () => {
+  const h = html['/start/'];
+  const form = /<form id="signup"[^>]*>/.exec(h)[0];
+  assert.doesNotMatch(form, /novalidate/, 'the browser’s own check is on');
+  assert.match(h, /<label for="email2">Email again<\/label><input id="email2" name="email2" type="email" autocomplete="email" maxlength="254" required>/);
+  assert.match(text(h), /We'll email your link to set a password here, so we ask twice\./);
+  assert.match(h, /<p class="err" id="err-email2"><\/p>/);
+  assert.match(h, /<input type="checkbox" id="agree" name="agree" required>/);
+  for (const id of ['name', 'email', 'org_name', 'city', 'slug']) assert.match(new RegExp(`<input id="${id}"[^>]*>`).exec(h)[0], /\srequired/, id);
+  for (const id of ['kind', 'country']) assert.match(new RegExp(`<select id="${id}"[^>]*>`).exec(h)[0], /\srequired/, id);
+  // A box that isn't showing is never asked for: the browser couldn't point at it.
+  for (const id of ['province', 'election_date', 'race', 'office', 'region', 'phone', 'website']) {
+    assert.doesNotMatch(new RegExp(`<(?:input|select) id="${id}"[^>]*>`).exec(h)[0], /\srequired/, id);
+  }
+  const s = await startPage({ answer: () => ({ status: 200, body: { ok: true, waitlist: true } }) });
+  assert.deepEqual([s.els.province.required, s.els.election_date.required], [false, false], 'nothing chosen yet');
+  s.pick(FORM);
+  assert.deepEqual([s.els.province.required, s.els.election_date.required], [true, true], 'Canada, an election campaign');
+  s.pick({ kind: 'nonprofit', country: 'US' });
+  assert.deepEqual([s.els.province.required, s.els.election_date.required], [false, false]);
+  // The two emails differ: said beside the second box, and nothing is sent.
+  s.pick({ email2: 'jame@example.org' });
+  await s.submit();
+  assert.deepEqual(s.sent('/signup'), [], 'not sent');
+  assert.equal(s.els['err-email2'].textContent, 'The two email addresses don\'t match.');
+  assert.deepEqual([s.els.submit.disabled, s.els.submit.textContent], [false, 'Continue to payment']);
+  // The browser's own check says no (a box left empty): nothing is sent.
+  s.pick({ email2: ' Jane@Example.ORG ' });
+  s.els.signup.reportValidity = () => false;
+  await s.submit();
+  assert.deepEqual(s.sent('/signup'), [], 'not sent');
+  // The same address, whatever the capitals: sent, both as typed.
+  s.els.signup.reportValidity = () => true;
+  await s.submit();
+  const [post] = s.sent('/signup');
+  assert.deepEqual([post.body.email, post.body.email2], ['jane@example.org', 'Jane@Example.ORG']);
+  assert.equal(s.els['err-email2'].textContent, '');
+});
+
+test('/start/: trying again from the same browser sends its own last sign-up’s id and token, never the key; one paid after all goes on to its progress', async () => {
+  const PAGE = { status: 200, body: { ok: true, id: 'ID2', t: 'T2', k: 'K2', checkout_url: 'https://pay.example/c/2' } };
+  const go = async (opts) => {
+    const s = await startPage({ answer: (path) => (path === '/signup' ? PAGE : { status: 200, body: { ok: true, state: 'cancelled' } }), ...opts });
+    s.pick(FORM);
+    await s.submit();
+    return s;
+  };
+  // A first try: nothing earlier to send.
+  const first = await go({});
+  assert.ok(!('earlier' in first.sent('/signup')[0].body));
+  // Back from the payment page (the browser's own way back), and sent again.
+  const back = await go({ tab: { 'bw-signup': JSON.stringify({ id: 'ID1', t: 'T1' }) }, saved: { 'bw-start': JSON.stringify({ id: 'ID1', t: 'T1', k: 'K1' }) } });
+  assert.deepEqual(back.sent('/signup')[0].body.earlier, { id: 'ID1', t: 'T1' });
+  assert.ok(!JSON.stringify(back.sent('/signup')[0].body).includes('K1'), 'never the key');
+  assert.deepEqual([back.went, back.local.kept('bw-start'), back.session.kept('bw-signup')],
+    [['https://pay.example/c/2'], { id: 'ID2', t: 'T2', k: 'K2' }, { id: 'ID2', t: 'T2' }], 'the new sign-up takes its place');
+  // A new tab in the same browser: this browser's note serves.
+  const tabless = await go({ saved: { 'bw-start': JSON.stringify({ id: 'ID1', t: 'T1', k: 'K1' }) } });
+  assert.deepEqual(tabless.sent('/signup')[0].body.earlier, { id: 'ID1', t: 'T1' });
+  // This tab's own comes first.
+  const two = await go({ tab: { 'bw-signup': JSON.stringify({ id: 'ID7', t: 'T7' }) }, saved: { 'bw-start': JSON.stringify({ id: 'ID1', t: 'T1', k: 'K1' }) } });
+  assert.deepEqual(two.sent('/signup')[0].body.earlier, { id: 'ID7', t: 'T7' });
+  // A note that isn't one: nothing sent for it.
+  for (const note of ['not json', JSON.stringify({ id: 'ID1' }), JSON.stringify({ id: 7, t: 'T1' }), JSON.stringify('ID1')]) {
+    assert.ok(!('earlier' in (await go({ tab: { 'bw-signup': note } })).sent('/signup')[0].body), note);
+  }
+  // Cancelled on the payment page, then sent again: the cancelled one's
+  // notes went when the desk said so, so nothing earlier is sent, and the
+  // new sign-up goes on.
+  const cancelled = await go({ search: '?cancelled=ID1', tab: { 'bw-signup': JSON.stringify({ id: 'ID1', t: 'T1' }) } });
+  assert.deepEqual(cancelled.sent('/cancel').map((a) => a.body), [{ id: 'ID1', t: 'T1' }]);
+  assert.equal(cancelled.els.back.hidden, false);
+  assert.ok(!('earlier' in cancelled.sent('/signup')[0].body));
+  assert.deepEqual([cancelled.went, cancelled.session.kept('bw-signup')], [['https://pay.example/c/2'], { id: 'ID2', t: 'T2' }]);
+  // The earlier one was paid after all: no second payment page, on to its progress.
+  const paid = await go({ saved: { 'bw-start': JSON.stringify({ id: 'ID1', t: 'T1', k: 'K1' }) }, answer: () => ({ status: 200, body: { ok: true, paid: true } }) });
+  assert.deepEqual(paid.went, ['/start/status/']);
+  assert.deepEqual(paid.session.kept('bw-signup'), { id: 'ID1', t: 'T1' }, 'the progress page finds it in this tab');
+  assert.deepEqual(paid.local.kept('bw-start'), { id: 'ID1', t: 'T1', k: 'K1' }, 'and its key is still this browser’s');
+  // That answer with nothing earlier sent means nothing.
+  const odd = await go({ answer: () => ({ status: 200, body: { ok: true, paid: true } }) });
+  assert.deepEqual(odd.went, []);
+  assert.equal(odd.els['err-form'].textContent, 'Something went wrong. Please try again.');
 });
 
 test('/start/: a payment page that is not https, the desk’s refusals and no answer at all keep you on the form with the words', async () => {
@@ -472,6 +579,16 @@ test('/start/: a payment page that is not https, the desk’s refusals and no an
   assert.deepEqual([listed.els.signup.hidden, listed.els.listed.hidden], [true, false]);
   assert.deepEqual(listed.focused, ['listed-h']);
   assert.deepEqual([listed.went, listed.local.kept('bw-start')], [[], null]);
+  // The list is full: the desk's own words (server/ext/start/words.js), and
+  // nothing says "You're on the list".
+  const FULL = /waitlistFull: "([^"]+)"/.exec(readFileSync(join(ROOT, 'server/ext/start/words.js'), 'utf8'))?.[1];
+  assert.equal(FULL, 'The waiting list is full for now, so we didn\'t keep your details. Write to go@base.win to ask when there\'s room.');
+  const full = await startPage({ config: { status: 200, body: { ...OPEN, mode: 'waitlist' } }, answer: () => ({ status: 409, body: { error: FULL } }) });
+  full.pick(FORM);
+  await full.submit();
+  assert.deepEqual([full.els['err-form'].textContent, full.els['err-form'].hidden], [FULL, false]);
+  assert.deepEqual([full.els.listed.hidden, full.els.signup.hidden, full.els.submit.disabled, full.els.submit.textContent], [true, false, false, 'Join the waiting list']);
+  assert.deepEqual([full.went, full.local.kept('bw-start'), full.session.kept('bw-signup')], [[], null, null]);
 });
 
 test('/start/: a form the browser filled back in shows the fields that go with its answers', async () => {
@@ -539,9 +656,24 @@ test('/start/: back from the payment page, only the desk’s answer says nothing
     // On to the progress page, which reads the sign-up from this tab: the
     // token is never put back into an address.
     assert.deepEqual(s.went, goes ? ['/start/status/'] : [], state);
-    assert.deepEqual(s.session.kept('bw-signup'), { id: 'ID1', t: 'T1' }, state);
+    // Cancelled (or its page expired): that sign-up is over, and this
+    // tab's note of it goes. Any other answer: the note stays.
+    assert.deepEqual(s.session.kept('bw-signup'), says ? null : { id: 'ID1', t: 'T1' }, state);
     assert.deepEqual(s.replaced, ['/start/'], `${state}: the id leaves the address`);
   }
+  // This browser's note of it goes too, key and all; a note of another
+  // sign-up is not this one's to remove, in the browser or the tab.
+  const NOTE = { 'bw-start': JSON.stringify({ id: 'ID1', t: 'T1', k: 'K1' }) };
+  const OTHER = { 'bw-start': JSON.stringify({ id: 'ID9', t: 'T9', k: 'K9' }) };
+  const cancelledSays = () => ({ status: 200, body: { ok: true, state: 'cancelled' } });
+  const both = await startPage({ search: '?cancelled=ID1', tab, saved: NOTE, answer: cancelledSays });
+  assert.deepEqual([both.local.kept('bw-start'), both.session.kept('bw-signup')], [null, null]);
+  const others = await startPage({ search: '?cancelled=ID1', tab, saved: OTHER, answer: cancelledSays });
+  assert.deepEqual([others.local.kept('bw-start'), others.session.kept('bw-signup')], [{ id: 'ID9', t: 'T9', k: 'K9' }, null]);
+  const otherTab = await startPage({ search: '?cancelled=ID1', tab: { 'bw-signup': JSON.stringify({ id: 'ID9', t: 'T9' }) }, saved: NOTE, answer: cancelledSays });
+  assert.deepEqual([otherTab.local.kept('bw-start'), otherTab.session.kept('bw-signup')], [null, { id: 'ID9', t: 'T9' }]);
+  const stillOpen = await startPage({ search: '?cancelled=ID1', tab, saved: NOTE, answer: () => ({ status: 200, body: { ok: true, state: 'checkout' } }) });
+  assert.deepEqual([stillOpen.local.kept('bw-start'), stillOpen.session.kept('bw-signup')], [{ id: 'ID1', t: 'T1', k: 'K1' }, { id: 'ID1', t: 'T1' }], 'not closed: kept, to try again');
   // A sign-up this browser kept, in a tab that has none: the tab gets it on the way.
   const paidAfterAll = await startPage({ search: '?cancelled=ID1', saved: { 'bw-start': JSON.stringify({ id: 'ID1', t: 'T1', k: 'K1' }) },
     answer: () => ({ status: 200, body: { ok: true, state: 'paid' } }) });
@@ -644,7 +776,7 @@ const statusPage = async (search, reply, { tab = {}, saved = {}, clock = { now: 
   // Presses "Set your password" and waits for what follows.
   const button = { disabled: false };
   const click = async () => { const done = els.msg.handlers.click({ target: { closest: (sel) => (sel === '[data-set-password]' ? button : null) } }); await settle(); await done; };
-  return { els, loc, replaced, session, asked, timers, went, next, click, button };
+  return { els, loc, replaced, session, local, asked, timers, went, next, click, button };
 };
 
 const STEPS = ['Payment received', 'Your own server', 'Your workspace is set up', 'x.base.win connected'];
@@ -670,8 +802,11 @@ test('/start/status/: the private token leaves the address before Analytics runs
   // A new tab in the browser that paid finds its sign-up in the form's note.
   const back = await statusPage('', [desk('paid', 1)], { saved: PAID_HERE });
   assert.deepEqual(back.asked.map((a) => a.url), [`${API}/status?id=abc&t=secret`]);
+  // A browser with no note of any sign-up: words that are true of it,
+  // whatever brought it here, and the desk is not asked.
   const fresh = await statusPage('', []);
-  assert.equal(text(fresh.els.msg.innerHTML).trim(), 'This link is incomplete. Open this page in the browser you paid with, or write to go@base.win .', 'a fresh tab has no saved link');
+  assert.equal(text(fresh.els.msg.innerHTML).trim(), 'This page has no sign-up to show in this browser. If you paid in another browser, open this page there. If you need help, write to go@base.win .', 'a fresh tab has no saved link');
+  for (const half of ['?id=abc', '?t=secret']) assert.equal((await statusPage(half, [])).els.msg.innerHTML, fresh.els.msg.innerHTML, half);
   assert.match(fresh.els.msg.innerHTML, /<a href="mailto:go@base\.win">go@base\.win<\/a>/);
   assert.deepEqual(fresh.asked, []);
 });
@@ -679,15 +814,14 @@ test('/start/status/: the private token leaves the address before Analytics runs
 test('/start/status/: the link to set a password goes only to the browser that paid, for the temporary address and then the live one', async () => {
   const temp = 'https://pool-7.example/reset#t=tok3n';
   const live = 'https://x.base.win/reset#t=tok3n';
-  const statuses = [desk('claimed', 3, { link_ready: true }), desk('claimed', 3, { link_ready: true }), desk('live', 4, { link_ready: true })];
-  const links = [{ ok: true, url: temp, temporary: true }, { ok: true, url: live, temporary: false }];
-  const s = await statusPage(ID, (path) => (path === '/status' ? statuses.shift() : links.shift()), { saved: PAID_HERE });
+  const statuses = [desk('claimed', 3, { link_ready: true }), desk('claimed', 3, { link_ready: true })];
+  const s = await statusPage(ID, (path) => (path === '/status' ? statuses.shift() : { ok: true, url: temp, temporary: true }), { saved: PAID_HERE });
   const link = () => s.asked.filter((a) => a.url === `${API}/link`);
   assert.equal(text(s.els.msg.innerHTML).trim(), 'Your workspace is ready x.base.win is still being connected. Your workspace opens at a temporary address for now. '
     + 'Once x.base.win works, sign in there with the same password and code. Set your password');
   assert.match(s.els.msg.innerHTML, /<button type="button" class="btn main" data-set-password>Set your password<\/button>/);
-  // The desk lets a link go an hour after it first hands it over: the page
-  // asks for it only when the button is pressed, never while it waits.
+  // The desk hands a link over once: the page asks for it only when the
+  // button is pressed, never while it waits.
   assert.deepEqual(link(), [], 'not asked before the button is pressed');
   await s.next();
   assert.deepEqual(link(), [], 'nor while the address is being connected');
@@ -696,16 +830,16 @@ test('/start/status/: the link to set a password goes only to the browser that p
   assert.deepEqual(s.went, [temp]);
   assert.ok(!s.els.msg.innerHTML.includes('tok3n'), 'the token is never written into the page');
   assert.equal(s.button.disabled, false);
-  // Live: the button again, now for the live address, and nothing more to wait for.
-  await s.next();
-  assert.equal(link().length, 1);
-  assert.match(text(s.els.msg.innerHTML), /^ ?Your workspace: x\.base\.win Set your password Sign in ?$/);
-  assert.match(s.els.msg.innerHTML, /<a class="btn" href="https:\/\/x\.base\.win\/" rel="noreferrer">Sign in<\/a>/);
-  assert.deepEqual([...s.els.steps.innerHTML.matchAll(/<li class="(\w+)">/g)].map((m) => m[1]), ['done', 'done', 'done', 'done']);
-  assert.deepEqual(s.timers, [], 'no more asking');
-  await s.click();
-  assert.equal(link().length, 2);
-  assert.deepEqual(s.went, [temp, live]);
+  // Live, with a link to hand over (one not taken while the address was
+  // being connected, or a new one): the button, now for the live address,
+  // and nothing more to wait for.
+  const l = await statusPage(ID, (path) => (path === '/status' ? desk('live', 4, { link_ready: true }) : { ok: true, url: live, temporary: false }), { saved: PAID_HERE });
+  assert.match(text(l.els.msg.innerHTML), /^ ?Your workspace: x\.base\.win Set your password Sign in ?$/);
+  assert.match(l.els.msg.innerHTML, /<a class="btn" href="https:\/\/x\.base\.win\/" rel="noreferrer">Sign in<\/a>/);
+  assert.deepEqual([...l.els.steps.innerHTML.matchAll(/<li class="(\w+)">/g)].map((m) => m[1]), ['done', 'done', 'done', 'done']);
+  assert.deepEqual(l.timers, [], 'no more asking');
+  await l.click();
+  assert.deepEqual(l.went, [live]);
   // Live, in a browser without the key: Sign in, and the way to the link.
   const away = await statusPage(ID, [desk('live', 4, { link_ready: true })]);
   assert.match(text(away.els.msg.innerHTML), /^ ?Your workspace: x\.base\.win To set your password, open this page in the browser you paid with\. If you can't, write to go@base\.win \. Sign in ?$/);
@@ -717,6 +851,119 @@ test('/start/status/: the link to set a password goes only to the browser that p
   // An address that is not one of base.win's gets no Sign in link.
   const odd = await statusPage(ID, [desk('live', 4, { address: 'x.example' })]);
   assert.doesNotMatch(odd.els.msg.innerHTML, /<a\b/);
+});
+
+test('/start/status/: this browser’s notes of a sign-up go once its link is handed over, or it is refused, expired or cancelled; any other note stays', async () => {
+  const TAB = { 'bw-signup': JSON.stringify({ id: 'abc', t: 'secret' }) };
+  const OTHER = { 'bw-start': JSON.stringify({ id: 'other', t: 'x', k: 'key2' }) };
+  const OTHER_TAB = { 'bw-signup': JSON.stringify({ id: 'other', t: 'x' }) };
+  const ready = () => desk('claimed', 3, { link_ready: true });
+  // The desk's answer with the link, where it emails each link too.
+  const LINK = { ok: true, url: 'https://pool-7.example/reset#t=tok3n', temporary: true, emailed: true };
+  const notes = (s) => [s.local.kept('bw-start'), s.session.kept('bw-signup')];
+  const BOTH = [{ id: 'abc', t: 'secret', k: 'key' }, { id: 'abc', t: 'secret' }];
+  // What is kept in the notes' place: what to say here again, and nothing
+  // the desk would answer to (no id, no token, no key).
+  const GIVEN = { over: 'link', address: 'x.base.win' };
+  // Kept while the sign-up is under way, and while the link waits to be taken.
+  for (const answer of [desk('checkout', 0), desk('paid', 1), desk('review', 1, { message: 'x' }), desk('claiming', 2), desk('problem', 2, { message: 'x' }), ready(), desk('live', 4, { link_ready: true })]) {
+    const s = await statusPage('', [answer], { saved: PAID_HERE, tab: TAB });
+    assert.deepEqual(notes(s), BOTH, answer.state);
+  }
+  // The link handed over: both notes go before the link is opened.
+  const taken = await statusPage('', (path) => (path === '/status' ? ready() : LINK), { saved: PAID_HERE, tab: TAB });
+  await taken.click();
+  assert.deepEqual([taken.went, notes(taken)], [[LINK.url], [GIVEN, null]]);
+  assert.doesNotMatch(JSON.stringify(taken.local.all()) + JSON.stringify(taken.session.all()), /abc|secret|"key"|tok3n/, 'no id, token, key or link is left');
+  // Come straight from the payment page (the address said which sign-up): the same.
+  const fromPay = await statusPage(ID, (path) => (path === '/status' ? ready() : LINK), { saved: PAID_HERE });
+  assert.deepEqual(fromPay.session.kept('bw-signup'), { id: 'abc', t: 'secret' });
+  await fromPay.click();
+  assert.deepEqual(notes(fromPay), [GIVEN, null]);
+  // Where the desk can't send email (it says so, or is an older one that
+  // doesn't say), this page is the only way to a later link: the link is
+  // opened and the notes stay, so a new link can be taken here.
+  for (const emailed of [false, undefined, 'yes']) {
+    const s = await statusPage('', (path) => (path === '/status' ? ready() : { ...LINK, emailed }), { saved: PAID_HERE, tab: TAB });
+    await s.click();
+    assert.deepEqual([s.went, notes(s)], [[LINK.url], BOTH], String(emailed));
+  }
+  // Not handed over (the desk's refusal, no answer, a link that is not https): the notes stay, to try again.
+  for (const answer of [{ status: 404, body: { error: 'Your link isn\'t ready yet.' } }, new Error('offline'), { ...LINK, url: 'javascript:alert(1)' }, { ...LINK, ok: false }]) {
+    const s = await statusPage('', (path) => (path === '/status' ? ready() : answer), { saved: PAID_HERE, tab: TAB });
+    await s.click();
+    assert.deepEqual([s.went, notes(s)], [[], BOTH]);
+  }
+  // Refused, expired or cancelled: the notes go, and the desk's last words
+  // are kept to say again. On the list (never this page's sign-up): nothing to do.
+  const ended = {};
+  for (const state of ['refused', 'expired', 'cancelled']) {
+    const s = ended[state] = await statusPage('', [desk(state, 0, { message: `Words for ${state} <b>as text</b>` })], { saved: PAID_HERE, tab: TAB });
+    assert.deepEqual(notes(s), [{ over: state, said: `Words for ${state} <b>as text</b>` }, null], state);
+    assert.equal(s.els.msg.innerHTML, `<p>Words for ${state} &lt;b&gt;as text&lt;/b&gt;</p>`, 'the desk’s words still show');
+  }
+  // A note of another sign-up is not this one's to remove, in the browser or the tab.
+  const mixed = await statusPage(ID, [desk('cancelled', 0, { message: 'x' })], { saved: OTHER });
+  assert.deepEqual(notes(mixed), [{ id: 'other', t: 'x', k: 'key2' }, null]);
+  const mixedTab = await statusPage('', [desk('refused', 1, { message: 'x' })], { saved: PAID_HERE, tab: OTHER_TAB });
+  assert.deepEqual(mixedTab.asked.map((a) => a.url), [`${API}/status?id=other&t=x`], 'the tab says which sign-up');
+  assert.deepEqual(notes(mixedTab), [{ id: 'abc', t: 'secret', k: 'key' }, null]);
+  // No note in the browser (it came by its address alone): the page works on.
+  const none = await statusPage(ID, [desk('cancelled', 0, { message: 'x' })]);
+  assert.equal(none.els.msg.innerHTML, '<p>x</p>');
+  assert.deepEqual(notes(none), [{ over: 'cancelled', said: 'x' }, null]);
+
+  // The page opened again in that browser, in the same tab or a new one,
+  // with the notes gone: it never asks the desk, and what it says is true
+  // of this browser. After the link: that it was handed over here, where
+  // the same link is (the email), and where to sign in.
+  for (const tab of [taken.session.all(), {}]) {
+    const back = await statusPage('', [], { saved: taken.local.all(), tab });
+    assert.deepEqual(back.asked, [], 'the desk is not asked');
+    assert.equal(text(back.els.msg.innerHTML).replace(/\s+/g, ' ').trim(), 'Your workspace: x.base.win Your link to set a password was handed over in this browser. '
+      + 'If you still need it, use the link we emailed you. If no email came, write to go@base.win . '
+      + 'Once your password is set, you sign in at x.base.win . If that address doesn\'t open yet, try again a little later.');
+    assert.match(back.els.msg.innerHTML, /<a href="https:\/\/x\.base\.win\/" rel="noreferrer">x\.base\.win<\/a>/);
+    assert.match(back.els.msg.innerHTML, /<a href="mailto:go@base\.win">go@base\.win<\/a>/);
+    assert.doesNotMatch(back.els.msg.innerHTML, /incomplete|the browser you paid with|data-set-password/);
+    assert.deepEqual(back.local.kept('bw-start'), GIVEN, 'and it stays that way');
+  }
+  // After a refusal, an expired or a cancelled payment: the desk's own last words, as text.
+  for (const state of ['refused', 'expired', 'cancelled']) {
+    const back = await statusPage('', [], { saved: ended[state].local.all(), tab: ended[state].session.all() });
+    assert.deepEqual([back.asked, back.els.msg.innerHTML], [[], `<p>Words for ${state} &lt;b&gt;as text&lt;/b&gt;</p>`], state);
+  }
+  // What was kept is read as words, never as markup or as an address to
+  // link to; and one that says nothing gives the words of a browser with
+  // no note at all.
+  const NOTHING = 'This page has no sign-up to show in this browser. If you paid in another browser, open this page there. If you need help, write to go@base.win .';
+  const odd = await statusPage('', [], { saved: { 'bw-start': JSON.stringify({ over: 'link', address: 'x.example"><b>' }) } });
+  assert.equal(text(odd.els.msg.innerHTML).replace(/\s+/g, ' ').trim(), 'Your link to set a password was handed over in this browser. If you still need it, use the link we emailed you. If no email came, write to go@base.win .');
+  assert.doesNotMatch(odd.els.msg.innerHTML, /x\.example|<b>/);
+  for (const left of [{ over: 'refused' }, { over: 'refused', said: 7 }, { over: 7, said: 'x' }, { said: 'x' }, 'link', null]) {
+    const s = await statusPage('', [], { saved: { 'bw-start': JSON.stringify(left) } });
+    assert.equal(text(s.els.msg.innerHTML).trim(), NOTHING, JSON.stringify(left));
+  }
+  // Come again by its address (the payment page's way back, kept in the
+  // history): the desk is asked as ever, and says where things stand.
+  const again = await statusPage(ID, [desk('claimed', 3, { message: 'Your link was already handed over on this page.' })], { saved: taken.local.all() });
+  assert.equal(again.asked.length, 1);
+  assert.equal(text(again.els.msg.innerHTML).trim(), 'Your link was already handed over on this page.');
+  // The form, afterwards in the same browser and tab: with no note left it
+  // sends no earlier sign-up, and the sign-up goes through as a first one.
+  const after = await startPage({ saved: taken.local.all(), tab: taken.session.all(), answer: () => ({ status: 200, body: { ok: true, id: 'ID2', t: 'T2', k: 'K2', checkout_url: 'https://pay.example/c/2' } }) });
+  after.pick(FORM);
+  await after.submit();
+  assert.ok(!('earlier' in after.sent('/signup')[0].body));
+  assert.deepEqual([after.went, after.local.kept('bw-start')], [['https://pay.example/c/2'], { id: 'ID2', t: 'T2', k: 'K2' }]);
+  // Nor is what was kept taken for a sign-up on the way back from a payment page.
+  const backToForm = await startPage({ search: '?cancelled=abc', saved: taken.local.all(), answer: () => ({ status: 200, body: { ok: true, state: 'cancelled' } }) });
+  assert.deepEqual([backToForm.sent('/cancel'), backToForm.local.kept('bw-start')], [[], GIVEN]);
+  // And with a note still there (the link not taken yet), it sends it as before.
+  const still = await startPage({ saved: PAID_HERE, answer: () => ({ status: 200, body: { ok: true, id: 'ID2', t: 'T2', k: 'K2', checkout_url: 'https://pay.example/c/2' } }) });
+  still.pick(FORM);
+  await still.submit();
+  assert.deepEqual(still.sent('/signup')[0].body.earlier, { id: 'abc', t: 'secret' });
 });
 
 test('/start/status/: a link the desk won’t hand over, or no answer, says so beside the button, which can be pressed again', async () => {
@@ -760,6 +1007,29 @@ test('/start/status/: the desk’s own words for a payment under review, a probl
   const gone = await statusPage('?id=abc&t=wrong', [{ status: 404, body: { error: 'not found' } }]);
   assert.equal(text(gone.els.msg.innerHTML).trim(), 'We couldn\'t find this sign-up. If you paid, write to go@base.win .');
   assert.deepEqual(gone.timers, []);
+});
+
+test('/start/status/: paid and waiting, the page shows the desk’s words once it has any, and where the link will be emailed', async () => {
+  const quiet = await statusPage(ID, [desk('paid', 1)]);
+  assert.equal(quiet.els.msg.innerHTML, '<p>Setting up your workspace. Keep this page open: each step ticks off as it finishes.</p>');
+  const said = 'We have your payment. Your workspace is being made; this can take a while. We\'ll email you when it\'s ready.';
+  for (const state of ['paid', 'claiming']) {
+    const s = await statusPage(ID, [desk(state, 1, { message: said, email: 'jane@example.org' })]);
+    assert.equal(s.els.msg.innerHTML, `<p>${said.replaceAll("'", '&#39;')}</p><p>We'll email your link to <strong>jane@example.org</strong>. If that isn't your address, write to <a href="mailto:go@base.win">go@base.win</a>.</p>`, state);
+    assert.equal(s.timers.length, 1, 'asked again');
+  }
+  // The address is shown as text, whatever it holds.
+  const odd = await statusPage(ID, [desk('paid', 1, { email: '"<b>x</b>"@example.org' })]);
+  assert.match(odd.els.msg.innerHTML, /<strong>&quot;&lt;b&gt;x&lt;\/b&gt;&quot;@example\.org<\/strong>/);
+  // Held for the owner: the desk's words, then the address.
+  const held = await statusPage(ID, [desk('review', 1, { message: 'Held.', email: 'jane@example.org' })]);
+  assert.match(held.els.msg.innerHTML, /^<p>Held\.<\/p><p>We'll email your link to <strong>jane@example\.org<\/strong>\./);
+  // No address from the desk (it can't send email, or the link is already there): no such line.
+  for (const answer of [desk('paid', 1, { email: null }), desk('paid', 1, { email: 7 }), desk('paid', 1, { email: '' }), desk('checkout', 0, { email: 'jane@example.org' })]) {
+    assert.doesNotMatch((await statusPage(ID, [answer])).els.msg.innerHTML, /email your link/);
+  }
+  const ready = await statusPage(ID, [desk('claimed', 3, { link_ready: true, email: 'jane@example.org' })], { saved: PAID_HERE });
+  assert.doesNotMatch(ready.els.msg.innerHTML, /email your link/, 'the link is here: nothing to wait for');
 });
 
 test('/start/status/: “While you wait” shows from “Payment received” on, and names no app', async () => {

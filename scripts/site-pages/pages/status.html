@@ -20,7 +20,9 @@
     : { method: "POST", mode: "cors", credentials: "omit", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   // The browser that paid keeps a note of its sign-up (bw-start, from the
   // form). Only it holds the key the desk asks for before it hands over the
-  // link to set a password, and in a new tab it says which sign-up.
+  // link to set a password, and in a new tab it says which sign-up. Once the
+  // note has no more use (forget, below), what is kept in its place holds no
+  // id, token or key: only what to say if this page is opened again.
   let mine = null;
   try { mine = JSON.parse(localStorage.getItem("bw-start")); } catch { /* none, or no storage */ }
   // The link's token is private: keep it in this tab and take it out of the
@@ -38,23 +40,49 @@
   // What the desk says is shown as text, never as markup.
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
   const WRITE = "write to <a href=\"mailto:go@base.win\">go@base.win</a>";
-  if (!id || !t) { msg.innerHTML = `<p>This link is incomplete. Open this page in the browser you paid with, or ${WRITE}.</p>`; return; }
+  const OWN = /^[a-z0-9-]+\.base\.win$/;
+  if (!id || !t) {
+    // No sign-up to ask the desk about. A browser whose notes went says what
+    // it was left to say; any other, that there is nothing here to show.
+    const past = mine && typeof mine.over === "string" ? mine : null;
+    const at = past && typeof past.address === "string" && OWN.test(past.address) ? past.address : "";
+    if (past && past.over === "link") {
+      msg.innerHTML = (at ? `<h2>Your workspace: ${at}</h2>` : "")
+        + `<p>Your link to set a password was handed over in this browser. If you still need it, use the link we emailed you. If no email came, ${WRITE}.</p>`
+        + (at ? `<p>Once your password is set, you sign in at <a href="https://${at}/" rel="noreferrer">${at}</a>. If that address doesn't open yet, try again a little later.</p>` : "");
+    } else if (past && typeof past.said === "string" && past.said) {
+      msg.innerHTML = `<p>${esc(past.said)}</p>`;
+    } else {
+      msg.innerHTML = `<p>This page has no sign-up to show in this browser. If you paid in another browser, open this page there. If you need help, ${WRITE}.</p>`;
+    }
+    return;
+  }
   const k = mine && mine.id === id && typeof mine.k === "string" ? mine.k : null;
+  // Once the link has been handed over (and the desk emails links too), or
+  // the sign-up was refused or its payment page expired or was cancelled,
+  // this browser's notes of this sign-up have no more use: they go, and a
+  // note of any other sign-up stays. In their place: left (what to say here
+  // from then on), which holds nothing the desk would answer to.
+  const forget = (left) => {
+    const noteOf = (store, key) => { try { return JSON.parse(store().getItem(key)); } catch { return undefined; } };
+    try { const n = noteOf(() => sessionStorage, KEY); if (n && n.id === id) sessionStorage.removeItem(KEY); } catch { /* no storage */ }
+    try { const n = noteOf(() => localStorage, "bw-start"); if (n !== undefined && (!n || typeof n.id !== "string" || n.id === id)) localStorage.setItem("bw-start", JSON.stringify(left)); } catch { /* no storage */ }
+  };
   // A step under way; the desk's own words; nothing more to wait for.
   const UNDER_WAY = ["checkout", "paid", "claiming", "claimed"];
   const DESK_SAYS = ["review", "refused", "problem", "expired", "cancelled", "waitlist"];
   const OVER = ["refused", "expired", "cancelled", "waitlist"];
+  const FORGOTTEN = ["refused", "expired", "cancelled"];
   // Asked every 3 seconds for the first 120 seconds, every 10 seconds up to
   // 600, then every 30.
   const began = Date.now();
   const pause = () => { const s = (Date.now() - began) / 1000; return s < 120 ? 3000 : s < 600 ? 10000 : 30000; };
   // The link to set your password is asked for only when you press the
-  // button, then opened from here. The desk lets a link go an hour after it
-  // first hands it over, so the page never starts that hour by itself, and
-  // the token never sits in a link on the page, where a counter of clicks on
-  // links could read it.
+  // button, then opened from here. The desk hands a link over once, so the
+  // page never takes it by itself, and the token never sits in a link on
+  // the page, where a counter of clicks on links could read it.
   const linkSaid = document.getElementById("link-said");
-  let asking = false, misses = 0, said = "", drawn = "";
+  let asking = false, misses = 0, said = "", drawn = "", where = "";
   msg.addEventListener("click", async (e) => {
     const b = e.target.closest && e.target.closest("[data-set-password]");
     if (!b || !k || asking) return;
@@ -62,7 +90,14 @@
     let a = null;
     try { a = await (await ask("/link", { id, t, k })).json(); } catch { /* no answer */ }
     asking = false; b.disabled = false;
-    if (a && a.ok === true && /^https:\/\//.test(a.url || "")) { location.assign(a.url); return; }
+    if (a && a.ok === true && /^https:\/\//.test(a.url || "")) {
+      // The desk emails each link as well: this browser has no more use for
+      // its key. Where the desk can't send email, this page is the only way
+      // to a later link, and the notes stay.
+      if (a.emailed === true) forget({ over: "link", address: where });
+      location.assign(a.url);
+      return;
+    }
     linkSaid.textContent = a && typeof a.error === "string" && a.error ? a.error : "We couldn't reach base.win. Please try again.";
     linkSaid.hidden = false;
   });
@@ -84,8 +119,9 @@
       return;
     }
     misses = 0;
+    if (FORGOTTEN.includes(r.state)) forget({ over: r.state, said: typeof r.message === "string" ? r.message : "" });
     const live = r.state === "live";
-    addr.textContent = r.address || "";
+    addr.textContent = where = r.address || "";
     const list = (Array.isArray(r.steps) ? r.steps : []).map((s, i) => {
       const state = live || i < r.step ? "done" : i === r.step && UNDER_WAY.includes(r.state) ? "now" : "todo";
       return `<li class="${state}"><span class="dot" aria-hidden="true"></span>${esc(s)}<span class="sr"> ${state === "done" ? "(done)" : state === "now" ? "(in progress)" : ""}</span></li>`;
@@ -98,6 +134,11 @@
     // server's temporary address (the desk's temporary: !live_at, step 4).
     const mayAsk = Boolean(r.link_ready && k);
     const address = esc(r.address);
+    // Where the link will be emailed, while it is waited for: a mistyped
+    // address is seen in time.
+    const mailTo = typeof r.email === "string" && r.email ? `<p>We'll email your link to <strong>${esc(r.email)}</strong>. If that isn't your address, ${WRITE}.</p>` : "";
+    // The desk's own words once a paid sign-up has waited a while.
+    const waiting = typeof r.message === "string" && r.message ? esc(r.message) : "Setting up your workspace. Keep this page open: each step ticks off as it finishes.";
     if (live) {
       const home = /^[a-z0-9-]+\.base\.win$/.test(r.address || "") ? `<a class="btn" href="https://${r.address}/" rel="noreferrer">Sign in</a>` : "";
       show(`<h2>Your workspace: ${address}</h2>${r.link_ready && !k ? ELSEWHERE : ""}${btns((mayAsk ? SET : "") + home)}`);
@@ -108,9 +149,9 @@
     } else if (r.link_ready && !k) {
       show(ELSEWHERE);
     } else if (DESK_SAYS.includes(r.state)) {
-      show(`<p>${esc(r.message)}</p>`);
+      show(`<p>${esc(r.message)}</p>${mailTo}`);
     } else {
-      show(r.state === "checkout" ? "<p>Confirming your payment…</p>" : "<p>Setting up your workspace. Keep this page open: each step ticks off as it finishes.</p>");
+      show(r.state === "checkout" ? "<p>Confirming your payment…</p>" : `<p>${waiting}</p>${mailTo}`);
     }
     if (!OVER.includes(r.state)) setTimeout(poll, pause());
   }

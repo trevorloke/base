@@ -132,11 +132,68 @@ test('signing up at base.win/start: what is kept on hq.base.win, what Stripe get
   // What the form sends, and where: the desk on hq.base.win.
   const start = readFileSync(`${FRONT}start/index.html`, 'utf8');
   assert.match(start, /const API = "https:\/\/hq\.base\.win\/start\/api";/);
-  assert.match(start, /name: v\("name"\), email: v\("email"\), org_name: v\("org_name"\), kind: kind\(\),\n {6}country: \$\("country"\)\.value, city: v\("city"\), slug: v\("slug"\), tz: zone\(\), first_use: picked\(\),\n {6}plan: "free", agree: \$\("agree"\)\.checked, terms_version: desk\.terms_version, website: \$\("website"\)\.value,/);
-  assert.match(start, /put\("phone", v\("phone"\)\);\n {4}put\("region", canada\(\) \? \$\("province"\)\.value : v\("region"\)\);\n {4}if \(election\(\)\) \{ put\("office", v\("office"\)\); put\("election_date", \$\("election_date"\)\.value\); \}/);
+  assert.match(start, /name: v\("name"\), email: v\("email"\), email2: v\("email2"\), org_name: v\("org_name"\), kind: kind\(\),\n {6}country: \$\("country"\)\.value, city: v\("city"\), slug: v\("slug"\), tz: zone\(\), first_use: picked\(\),\n {6}plan: "free", agree: \$\("agree"\)\.checked, terms_version: desk\.terms_version, website: \$\("website"\)\.value,/);
+  assert.match(start, /if \(desk\.mode !== "waitlist"\) put\("phone", v\("phone"\)\);\n {4}put\("region", canada\(\) \? \$\("province"\)\.value : v\("region"\)\);\n {4}if \(election\(\)\) \{ put\("office", v\("office"\)\); put\("election_date", \$\("election_date"\)\.value\); \}/);
+  // Beside those: the email typed a second time, and this browser's own
+  // earlier sign-up by its id and token. Nothing else about the person.
+  assert.match(start, /if \(earlier\) body\.earlier = \{ id: earlier\.id, t: earlier\.t \};/);
   assert.match(su, /Stripe takes the payment\. We give it your email address and the web address you chose, and we never see your card\. From Stripe we keep the payment’s reference, when it was paid, and how risky Stripe rated it\./);
+  // The waiting list: what the email is kept for, with no promise that an
+  // email will come (nothing sends one, and the sign-up page says so). It
+  // keeps no phone number: the form sends none for it (above), none is
+  // saved with a place on it, and the clean-up blanks any saved before.
+  const store = readFileSync(`${ROOT}server/ext/start/store.js`, 'utf8');
+  const tables = readFileSync(`${ROOT}server/ext/start/sql.js`, 'utf8');
+  assert.match(su, /or, if you join the waiting list, so that we can write to you about a place\. On the waiting list we keep no phone number\./);
+  assert.doesNotMatch(su, /to tell you when/);
+  assert.match(start, /We don't email the list automatically: check back here any time, or write to <a href="mailto:go@base\.win">go@base\.win<\/a> to ask when there's room\./);
+  assert.match(store, /await insertSignup\(tx, \{ \.\.\.row, state: 'waitlist', phone: null \}, at\);/);
+  assert.match(store, /set phone = null where phone is not null\n\s+and \(state = 'waitlist' or /);
+  // The mark of the network address: a keyed hash of it, never the address;
+  // only on a row whose payment page is open (every change that takes a row
+  // out of 'checkout' blanks it, and the clean-up blanks any left on a page
+  // that can no longer be open); there to count open pages.
+  assert.match(su, /While your payment page is open we keep a scrambled mark of your network address, to limit how many can be open at once; it is removed after the page closes\. We never save the address itself\. Our server holds it in memory only, to count sign-up tries over the last day\. If the form asks you to confirm you are a person, Cloudflare runs that check and sees your network address\./);
+  assert.match(store, /return createHmac\('sha256', key\)\.update\(lineOf\(ip\)\)\.digest\('hex'\);/);
+  assert.match(store, /where state = 'checkout' and from_hash = \$1`, \[from\]\)\)\.rows\[0\]\.n\);\n\s+if \(open >= OPEN_PAGES_MAX\) return \{ took: 'too-many', preview \};/);
+  const leaving = [...store.matchAll(/update start_signups set state = [^`]*?where id = \$1 and state = 'checkout'/g)].map((m) => m[0]);
+  assert.equal(leaving.length, 4, 'paid or held, expired (twice) and cancelled');
+  for (const change of leaving) assert.match(change, /from_hash = null/, change.slice(0, 60));
+  assert.match(store, /set from_hash = null where from_hash is not null and \(state <> 'checkout' or created_at < \$1\)`, \[ago\(STUCK_MS\)\]/);
+  const columns = [.../create table if not exists start_signups \(([\s\S]*?)\n\);/.exec(tables)[1].matchAll(/^\s+(\w+) /gm)].map((m) => m[1]);
+  assert.ok(columns.includes('phone') && columns.length > 30, 'the sign-up’s columns');
+  for (const c of [...columns, 'from_hash']) assert.doesNotMatch(c, /^(ip|addr|address|remote|client)/, `${c}: no column holds an address`);
+  assert.deepEqual([...tables.matchAll(/alter table start_signups add column if not exists (\w+)/g)].map((m) => m[1]), ['from_hash'], 'and the one column added since is the mark');
+  // The address itself: in the server's memory only (lib/guard.js
+  // makeLimiter keeps its counts in a Map), as the key of its counts of
+  // tries, and no count looks further back than a day.
+  const routes = readFileSync(`${ROOT}server/ext/start/routes.js`, 'utf8');
+  const guard = readFileSync(`${ROOT}server/lib/guard.js`, 'utf8');
+  assert.match(routes, /const limit = \(windowMs, max\) => Object\.assign\(makeLimiter\(\{ windowMs, max, now, dropOldest: true \}\), \{ max \}\);/);
+  assert.match(guard, /export const makeLimiter = \(\{[^}]*\}\) => \{\n\s+const hits = new Map\(\);/);
+  assert.match(routes, /const MINUTE = 60_000;/);
+  assert.match(routes, /const TRIES = \[limit\(10 \* MINUTE, 5\), limit\(24 \* 60 \* MINUTE, 20\)\];/);
+  const windows = [...routes.matchAll(/\blimit\(((?:\d+ \* )*MINUTE), \d+\)/g)].map((m) => m[1].split(' * ').reduce((n, f) => n * (f === 'MINUTE' ? 1 : Number(f)), 1));
+  assert.ok(windows.length >= 8 && Math.max(...windows) === 24 * 60, 'no count by address lasts longer than a day');
+  assert.match(routes, /const key = lineOf\(ip\);/);
+  assert.match(guard, /const arr = \(hits\.get\(key\) \|\| \[\]\)\.filter\(\(t\) => now - t < windowMs\);/);
+  // The check that a person sent the form: Cloudflare's, loaded by the
+  // sign-up page only when the desk gives its key, and asked by the desk
+  // with the address. Named here, as "Who else sees it" says every service is.
+  assert.match(start, /if \(key\) \{\n\s+\$\("turnstile"\)\.dataset\.sitekey = key;\n\s+const s = document\.createElement\("script"\);\n\s+s\.src = "https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js";/);
+  const outside = readFileSync(`${ROOT}server/ext/start/outside.js`, 'utf8');
+  assert.match(outside, /if \(ip && ip !== 'local'\) body\.set\('remoteip', ip\);/);
+  assert.match(outside, /challenges\.cloudflare\.com\/turnstile\/v0\/siteverify/);
+  assert.match(words, /Who else sees it Only the services named on this page, and only for the job each one does\./);
   // How long: what the sign-up desk's clean-up does, and nothing more.
   assert.match(su, /We remove your phone number 30 days after your workspace is live at its web address, or 30 days after a sign-up ends without a workspace\. A sign-up that is cancelled, or whose payment page expires, is deleted after 30 days, and a place on the waiting list after 180 days\. Any other sign-up’s record is kept\./);
+  // The phone, in whatever state a sign-up comes to rest: 30 days after
+  // live, or 30 days after it last changed; and for one handed out for
+  // set-up again and again, 30 days after its payment
+  // (server/test/start-desk.test.js has each state).
+  assert.match(store, /\(case when state = 'live' then coalesce\(live_at, updated_at\)\n\s+when state = 'claiming' then coalesce\(paid_at, updated_at\) else updated_at end\) < \$1\)`,\n\s+\[ago\(30 \* DAY\)\]/);
+  assert.match(store, /delete from start_signups where state = 'waitlist' and created_at < \$1`, \[ago\(180 \* DAY\)\]/);
+  assert.match(store, /delete from start_signups where state in \('expired', 'cancelled'\) and updated_at < \$1`, \[ago\(30 \* DAY\)\]/);
   const keep = /<section id="keep"[\s\S]*?<\/section>/.exec(page)?.[0] ?? '';
   assert.match(keep, /<li>A sign-up at base\.win\/start: as <a href="#signup">Signing up for a workspace<\/a> says above\.<\/li>/);
   assert.match(words, /Some information we hold for ourselves: what happens on this website, the demo, our email list, sign-ups for a workspace, and messages you send us\./);
