@@ -138,8 +138,36 @@ test('signing up at base.win/start: what is kept on hq.base.win, what Stripe get
   // earlier sign-up by its id and token. Nothing else about the person.
   assert.match(start, /if \(earlier\) body\.earlier = \{ id: earlier\.id, t: earlier\.t \};/);
   assert.match(su, /Stripe takes the payment\. We give it your email address and the web address you chose, and we never see your card\. From Stripe we keep the payment’s reference, when it was paid, and how risky Stripe rated it\./);
+  // The waiting list keeps no phone number: none is saved with a place on
+  // it, and the clean-up blanks any saved before.
+  const store = readFileSync(`${ROOT}server/ext/start/store.js`, 'utf8');
+  const tables = readFileSync(`${ROOT}server/ext/start/sql.js`, 'utf8');
+  assert.match(su, /or, if you join the waiting list, to tell you when a server is ready\. On the waiting list we keep no phone number\./);
+  assert.match(store, /await insertSignup\(tx, \{ \.\.\.row, state: 'waitlist', phone: null \}, at\);/);
+  assert.match(store, /set phone = null where phone is not null\n\s+and \(state = 'waitlist' or /);
+  // The mark of the network address: a keyed hash of it, never the address;
+  // only on a row whose payment page is open (every change that takes a row
+  // out of 'checkout' blanks it, and the clean-up blanks any left on a page
+  // that can no longer be open); there to count open pages.
+  assert.match(su, /While your payment page is open we keep a scrambled mark of your network address, to limit how many can be open at once; it is removed after the page closes\. We never keep the address itself\./);
+  assert.match(store, /return createHmac\('sha256', key\)\.update\(lineOf\(ip\)\)\.digest\('hex'\);/);
+  assert.match(store, /where state = 'checkout' and from_hash = \$1`, \[from\]\)\)\.rows\[0\]\.n\);\n\s+if \(open >= OPEN_PAGES_MAX\) return \{ took: 'too-many', preview \};/);
+  const leaving = [...store.matchAll(/update start_signups set state = [^`]*?where id = \$1 and state = 'checkout'/g)].map((m) => m[0]);
+  assert.equal(leaving.length, 4, 'paid or held, expired (twice) and cancelled');
+  for (const change of leaving) assert.match(change, /from_hash = null/, change.slice(0, 60));
+  assert.match(store, /set from_hash = null where from_hash is not null and \(state <> 'checkout' or created_at < \$1\)`, \[ago\(STUCK_MS\)\]/);
+  const columns = [.../create table if not exists start_signups \(([\s\S]*?)\n\);/.exec(tables)[1].matchAll(/^\s+(\w+) /gm)].map((m) => m[1]);
+  assert.ok(columns.includes('phone') && columns.length > 30, 'the sign-up’s columns');
+  for (const c of [...columns, 'from_hash']) assert.doesNotMatch(c, /^(ip|addr|address|remote|client)/, `${c}: no column holds an address`);
+  assert.deepEqual([...tables.matchAll(/alter table start_signups add column if not exists (\w+)/g)].map((m) => m[1]), ['from_hash'], 'and the one column added since is the mark');
   // How long: what the sign-up desk's clean-up does, and nothing more.
   assert.match(su, /We remove your phone number 30 days after your workspace is live at its web address, or 30 days after a sign-up ends without a workspace\. A sign-up that is cancelled, or whose payment page expires, is deleted after 30 days, and a place on the waiting list after 180 days\. Any other sign-up’s record is kept\./);
+  // The phone, in whatever state a sign-up comes to rest: 30 days after
+  // live, or 30 days after it last changed (server/test/start-desk.test.js
+  // has each state).
+  assert.match(store, /\(case when state = 'live' then coalesce\(live_at, updated_at\) else updated_at end\) < \$1\)`,\n\s+\[ago\(30 \* DAY\)\]/);
+  assert.match(store, /delete from start_signups where state = 'waitlist' and created_at < \$1`, \[ago\(180 \* DAY\)\]/);
+  assert.match(store, /delete from start_signups where state in \('expired', 'cancelled'\) and updated_at < \$1`, \[ago\(30 \* DAY\)\]/);
   const keep = /<section id="keep"[\s\S]*?<\/section>/.exec(page)?.[0] ?? '';
   assert.match(keep, /<li>A sign-up at base\.win\/start: as <a href="#signup">Signing up for a workspace<\/a> says above\.<\/li>/);
   assert.match(words, /Some information we hold for ourselves: what happens on this website, the demo, our email list, sign-ups for a workspace, and messages you send us\./);
