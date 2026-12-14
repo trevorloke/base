@@ -6,6 +6,8 @@
 // the payment page exactly as Stripe is asked for it; the progress, what
 // Stripe says became of a payment, and closing an unpaid page; the first
 // sign-in link, sealed and handed only to the browser that paid; the purge;
+// taking a place in one step, how long an unpaid page holds one, how many
+// one address may have open, and whose page a new sign-up may replace;
 // and that no answer gives away a token, a hash, the key or the sealed link.
 // Stripe, DNS and Turnstile are stand-ins: nothing here reaches the internet.
 import { test, before, after } from 'node:test';
@@ -528,8 +530,8 @@ test('whether an address is free: held, named by the control centre, already in 
 test('a sign-up opens one payment page: exactly what Stripe is asked for, and the row as kept', async () => {
   deskUp();
   await say();
-  const f = form({ email: `Avery.Chen+${RUN}@Example.ORG`, slug: `T${RUN}-Pay`, region: 'B.C.', first_use: ['website', 'donations', 'people', 'email'] });
-  const slug = `t${RUN}-pay`;
+  const f = form({ email: `Avery.Chen+${RUN}@Example.ORG`, slug: `T${RUN}-Paid`, region: 'B.C.', first_use: ['website', 'donations', 'people', 'email'] });
+  const slug = `t${RUN}-paid`;
   const t0 = Math.floor(Date.now() / 1000);
   const r = await ask('POST', '/start/api/signup', { body: f });
   assert.equal(r.status, 200, JSON.stringify(r.json));
@@ -619,39 +621,173 @@ test('Stripe says no, or isn’t reached: nothing charged, nothing kept, none of
   }
 });
 
-test('holds: two unpaid payment pages per email; the same address again replaces its own', async () => {
+test('taking a place is one step: sign-ups that arrive together never share the last place', async () => {
+  deskUp();
+  await say({ capacity: (await store.holdingCount(db)) + 1 });
+  const pages = stand.sessions.size;
+  const forms = Array.from({ length: 5 }, () => form());
+  const all = await Promise.all(forms.map((body) => ask('POST', '/start/api/signup', { body })));
+  for (const r of all) assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(all.filter((r) => r.json.checkout_url).length, 1, 'one payment page');
+  assert.equal(all.filter((r) => r.json.waitlist === true).length, 4, 'the others on the list, with nothing to pay');
+  assert.equal(stand.sessions.size, pages + 1, 'one page opened at Stripe');
+  const states = (await db.query('select state from start_signups where email = any($1) order by state', [forms.map((f) => f.email)])).rows.map((r) => r.state);
+  assert.deepEqual(states, ['checkout', 'waitlist', 'waitlist', 'waitlist', 'waitlist']);
+  // The place is taken in the database's own one step (store.js takePlace):
+  // no place by then, the list, and nothing held.
+  const late = form();
+  const took = await store.takePlace(db, { ...rules.checkSignup(late, Date.now()).data, id: store.newToken(16), status_hash: store.sha256hex('t'), claim_hash: store.sha256hex('k') }, {});
+  assert.deepEqual(took, { took: 'waitlist', preview: false });
+  assert.equal(await store.slugHeld(db, late.slug), false);
+});
+
+test('an unpaid payment page holds a place for its first ten minutes; a payment made later is still honoured', async () => {
+  deskUp();
+  assert.equal(store.HOLD_MS, 10 * MINUTE);
+  const before = await store.holdingCount(db);
+  await say({ capacity: before + 1 });
+  const a = await signUp();
+  const mode = async () => (await ask('GET', '/start/api/config')).json.mode;
+  const made = (ms) => db.query('update start_signups set created_at = $2 where id = $1', [a.id, new Date(Date.now() - ms)]);
+  assert.equal(await store.holdingCount(db), before + 1);
+  assert.equal(await mode(), 'waitlist', 'the last place is held');
+  await made(9 * MINUTE);
+  assert.equal(await mode(), 'waitlist', 'nine minutes on: still held');
+  await made(11 * MINUTE);
+  assert.equal(await store.holdingCount(db), before, 'eleven: no longer');
+  assert.equal(await mode(), 'open');
+  assert.equal((await store.rowById(db, a.id)).state, 'checkout', 'the page itself stays open');
+  assert.equal(await store.slugHeld(db, a.slug), true, 'and its address stays its own');
+  const b = await signUp();
+  assert.ok(b.checkout_url, 'the place is someone else’s to take');
+  // Paid after all: honoured, and it waits as paid.
+  stand.pay(a.session);
+  await stale(a);
+  assert.equal((await poll(a)).state, 'paid');
+  assert.equal(await store.holdingCount(db), before + 2, 'paid, it holds a place again');
+});
+
+test('open payment pages: two from one address at a time, counted in the database by a keyed mark, never the address', async () => {
   deskUp();
   await say();
-  const email = `holds+${RUN}@example.org`;
-  const a = await signUp({ email });
-  const bForm = form({ email });
-  const b = await signUp({ email: bForm.email, slug: bForm.slug });
-  const third = await ask('POST', '/start/api/signup', { body: form({ email }) });
-  assert.equal(third.status, 400);
-  assert.deepEqual(third.json, { ok: false, errors: { email: W.field.holds } });
-  assert.equal((await ask('POST', '/start/api/signup', { body: form({ email: email.toUpperCase() }) })).status, 400, 'the same email in capitals');
-  // Another email, the same address: taken.
-  assert.deepEqual((await ask('POST', '/start/api/signup', { body: form({ slug: b.slug }) })).json, { ok: false, errors: { slug: W.taken } });
-  // The same email and address: its own page is closed at Stripe first, then replaced.
-  const again = await ask('POST', '/start/api/signup', { body: bForm });
+  const from = (ip, over) => ask('POST', '/start/api/signup', { ip, body: form(over) });
+  // An IPv6 line is its /64, whatever the rest of the address says.
+  const a = await from('2001:db8:77:1::10');
+  const b = await from('2001:db8:77:1:ffff:0:0:2');
+  assert.deepEqual([a.status, b.status], [200, 200]);
+  const pages = stand.sessions.size;
+  const rows = await countRows();
+  const third = await from('2001:db8:77:1:abcd::3');
+  assert.equal(third.status, 429);
+  assert.deepEqual(third.json, { error: W.tooMany });
+  assert.equal(stand.sessions.size, pages, 'no page opened');
+  assert.equal(await countRows(), rows, 'nothing kept');
+  assert.equal((await from('2001:db8:77:2::10')).status, 200, 'the line next door is not held back');
+  // What a row keeps of where it came from: a mark made with this server's
+  // key, the same for the whole line.
+  const row = await store.rowById(db, a.json.id);
+  assert.match(row.from_hash, /^[0-9a-f]{64}$/);
+  assert.equal(row.from_hash, store.fromHash('2001:db8:77:1::10'));
+  assert.equal(row.from_hash, (await store.rowById(db, b.json.id)).from_hash);
+  assert.notEqual(row.from_hash, store.sha256hex('2001:db8:77:1::/64'), 'keyed: not a plain hash of the address');
+  assert.notEqual(row.from_hash, store.fromHash('2001:db8:77:2::10'));
+  assert.doesNotMatch(JSON.stringify(row), /2001:db8/i, 'never the address');
+  process.env.BASE_TWO_STEP_KEY = NEW_SEAL_KEY;
+  assert.notEqual(store.fromHash('2001:db8:77:1::10'), row.from_hash, 'another key, another mark');
+  delete process.env.BASE_TWO_STEP_KEY;
+  assert.equal(store.fromHash('2001:db8:77:1::10'), null, 'no key, no mark');
+  deskUp();
+  for (const [ip, line] of [['203.0.113.9', '203.0.113.9'], ['::ffff:203.0.113.9', '203.0.113.9'], ['2001:DB8:77:1:0:0:0:1', '2001:db8:77:1::/64'],
+    ['2001:db8::1', '2001:db8:0:0::/64'], ['[2001:db8:1:2:3:4:5:6]', '2001:db8:1:2::/64'], ['fe80::1%eth0', 'fe80:0:0:0::/64'], ['local', 'local'], ['not:an:address', 'not:an:address']]) {
+    assert.equal(store.lineOf(ip), line, ip);
+  }
+  // Counted from the rows, so it holds across a restart; a page closed is no longer counted.
+  assert.equal(store.OPEN_PAGES_MAX, 2);
+  assert.equal((await ask('POST', '/start/api/cancel', { body: { id: a.json.id, t: a.json.t } })).json.state, 'cancelled');
+  const next = await from('2001:db8:77:1::99');
+  assert.equal(next.status, 200, JSON.stringify(next.json));
+  // An IPv4 address counts whole.
+  assert.equal((await from('198.51.100.20')).status, 200);
+  assert.equal((await from('198.51.100.20')).status, 200);
+  assert.equal((await from('198.51.100.20')).status, 429);
+  assert.equal((await from('198.51.100.21')).status, 200);
+  // The mark goes the moment the page is no longer open: cancelled, expired or paid.
+  assert.equal((await store.rowById(db, a.json.id)).from_hash, null, 'cancelled: blanked');
+  const sessionOf = async (r) => (await store.rowById(db, r.json.id)).stripe_session;
+  stand.pay(await sessionOf(b));
+  await stale(b.json);
+  assert.equal((await poll(b.json)).state, 'paid');
+  assert.equal((await store.rowById(db, b.json.id)).from_hash, null, 'paid: blanked');
+  stand.expire(await sessionOf(next));
+  await stale(next.json);
+  assert.equal((await poll(next.json)).state, 'expired');
+  assert.equal((await store.rowById(db, next.json.id)).from_hash, null, 'expired: blanked');
+  // And the purge blanks any that was missed, never an open page's.
+  const open = (await db.query(`select id, from_hash from start_signups where state = 'checkout' and from_hash is not null limit 1`)).rows[0];
+  await db.query('update start_signups set from_hash = $2 where id = $1', [a.json.id, row.from_hash]);
+  await store.purge(db);
+  assert.equal((await store.rowById(db, a.json.id)).from_hash, null, 'missed: blanked by the purge');
+  assert.equal((await store.rowById(db, open.id)).from_hash, open.from_hash, 'open: kept');
+});
+
+test('an email or an address typed again opens nobody else’s sign-up: only the browser holding its id and token replaces its own page', async () => {
+  deskUp();
+  await say();
+  const a = await signUp();
+  const closes = (s) => sessionCalls('POST', `/v1/checkout/sessions/${s.session}/expire`);
+  const post = (body) => ask('POST', '/start/api/signup', { body });
+  const same = () => form({ email: a.email, slug: a.slug });
+  const other = await signUp();
+  // The same email and address from anyone else: the address is taken, and
+  // the page that holds it stays open.
+  for (const [label, earlier] of [['nothing more', undefined], ['its id alone', { id: a.id }], ['its id and another sign-up’s token', { id: a.id, t: other.t }],
+    ['its id and its other token', { id: a.id, t: a.k }], ['its id and a token cut short', { id: a.id, t: a.t.slice(0, -1) }], ['not a sign-up', 'x'], ['a list', [a.id, a.t]]]) {
+    const r = await post({ ...same(), ...(earlier === undefined ? {} : { earlier }) });
+    assert.equal(r.status, 400, label);
+    assert.deepEqual(r.json, { ok: false, errors: { slug: W.taken } }, label);
+  }
+  assert.equal(closes(a), 0, 'never closed');
+  assert.equal((await store.rowById(db, a.id)).state, 'checkout');
+  // The same email on other addresses, from other places: not counted by the email.
+  for (let i = 0; i < 3; i++) assert.equal((await post(form({ email: a.email.toUpperCase() }))).status, 200, 'an email is no limit on anyone');
+  // The browser that made it sends its id and token: its page is closed at
+  // Stripe first, then replaced.
+  const again = await post({ ...same(), earlier: { id: a.id, t: a.t } });
   assert.equal(again.status, 200, JSON.stringify(again.json));
-  assert.notEqual(again.json.id, b.id);
-  assert.equal(sessionCalls('POST', `/v1/checkout/sessions/${b.session}/expire`), 1, 'closed at Stripe');
-  assert.equal((await store.rowById(db, b.id)).state, 'cancelled');
+  assert.notEqual(again.json.id, a.id);
+  assert.equal(closes(a), 1, 'closed at Stripe');
+  assert.equal((await store.rowById(db, a.id)).state, 'cancelled');
   assert.equal((await store.rowById(db, again.json.id)).state, 'checkout');
-  assert.equal((await store.rowById(db, a.id)).state, 'checkout', 'the other address is untouched');
-  const old = await poll(b);
-  assert.equal(old.state, 'cancelled');
-  assert.equal(old.message, W.cancelled);
+  assert.equal((await store.rowById(db, other.id)).state, 'checkout', 'another sign-up is untouched');
+  const old = await poll(a);
+  assert.deepEqual([old.state, old.message], ['cancelled', W.cancelled]);
+  const b = { ...again.json, session: (await store.rowById(db, again.json.id)).stripe_session };
   // If Stripe can't close it, no second page is opened.
   stand.failExpire = true;
   const pages = stand.sessions.size;
-  const stuck = await ask('POST', '/start/api/signup', { body: bForm });
+  const stuck = await post({ ...same(), earlier: { id: b.id, t: b.t } });
   stand.failExpire = false;
   assert.equal(stuck.status, 502);
   assert.deepEqual(stuck.json, { error: W.payDown });
   assert.equal(stand.sessions.size, pages);
-  assert.equal((await store.rowById(db, again.json.id)).state, 'checkout', 'the open page stands');
+  assert.equal((await store.rowById(db, b.id)).state, 'checkout', 'the open page stands');
+  // Another address this time: the earlier page is closed all the same, so
+  // one browser has one page open.
+  const moved = await post({ ...form({ email: a.email }), earlier: { id: b.id, t: b.t } });
+  assert.equal(moved.status, 200);
+  assert.equal((await store.rowById(db, b.id)).state, 'cancelled');
+  assert.equal(await store.slugHeld(db, a.slug), false, 'its first address is free again');
+  // Paid in the meantime: honoured, no second page, and the form is told to go to its progress.
+  const m = { ...moved.json, session: (await store.rowById(db, moved.json.id)).stripe_session };
+  stand.pay(m.session);
+  const count = stand.sessions.size;
+  const paid = await post({ ...form({ email: a.email }), earlier: { id: m.id, t: m.t } });
+  assert.equal(paid.status, 200);
+  assert.deepEqual(paid.json, { ok: true, paid: true });
+  assert.equal(stand.sessions.size, count, 'no second page');
+  assert.equal((await store.rowById(db, m.id)).state, 'paid');
+  // An earlier sign-up that is over changes nothing.
+  assert.equal((await post({ ...form(), earlier: { id: a.id, t: a.t } })).status, 200);
 });
 
 test('progress: only with its own t, compared whole', async () => {
@@ -664,7 +800,7 @@ test('progress: only with its own t, compared whole', async () => {
   assert.deepEqual(r.json, {
     ok: true, state: 'checkout', address: `${a.slug}.base.win`,
     steps: ['Payment received', 'Your own server', 'Your workspace is set up', `${a.slug}.base.win connected`],
-    step: 0, link_ready: false, message: null,
+    step: 0, link_ready: false, message: null, email: null,
   });
   assert.deepEqual(steps(a.slug), r.json.steps);
   const flipped = `${a.t.slice(0, -1)}${a.t.endsWith('A') ? 'B' : 'A'}`;
@@ -699,13 +835,13 @@ test('what Stripe says became of a payment: paid, held for review, or expired', 
     ['a test payment', {}, { livemode: false }],
     ['the name has: gov, official, elections', { slug: `gov-${RUN}-${++n}`, org_name: 'Official Elections Office' }, {}],
     ['the name has: base-win, support', { org_name: 'Base Win Support Team' }, {}],
-    ['the name has: paypal, login', { slug: `pay-pal-log-in-${RUN}` }, {}],
+    ['the name has: paypal, login', { slug: `my-pay-pal-log-in-${RUN}` }, {}],
     ['the name has: paypal, support', { slug: `paypalsupport${RUN}` }, {}],
     ['the name has: apple, support', { org_name: 'AppleSupport Desk' }, {}],
     // An election office's or a government's name run together with a place.
     ['the name has: elections', { slug: `electionsbc${RUN}` }, {}],
     ['the name has: gov', { slug: `bcgov${RUN}` }, {}],
-    ['card risk: elevated; a test payment; the name has: bank', { org_name: 'The Food Bank Drive' }, { risk: 'elevated', livemode: false }],
+    ['card risk: elevated; a test payment; the name has: bank', { org_name: 'Friends of the Community Bank' }, { risk: 'elevated', livemode: false }],
   ];
   for (const [why, over, paid] of held) {
     const s = await signUp(over);
@@ -993,15 +1129,82 @@ test('limits: so many requests from one place, then "too many tries"', async () 
   assert.deepEqual(over.json, { error: W.tooMany });
   assert.equal(over.headers.get('access-control-allow-origin'), 'https://base.win', 'the page can read why');
   assert.equal((await ask('GET', '/start/api/check-name?slug=abc', { ip: '10.99.0.9' })).status, 200, 'another place is not held back');
-  const ip2 = '10.99.0.2';
-  for (let i = 0; i < 5; i++) assert.equal((await ask('POST', '/start/api/signup', { ip: ip2, body: form({ agree: false }) })).status, 400);
-  assert.equal((await ask('POST', '/start/api/signup', { ip: ip2, body: form() })).status, 429, 'five sign-ups in ten minutes');
   const ip3 = '10.99.0.3';
   for (let i = 0; i < 10; i++) assert.equal((await ask('POST', '/start/api/link', { ip: ip3, body: {} })).status, 404);
   assert.equal((await ask('POST', '/start/api/link', { ip: ip3, body: {} })).status, 429);
+  // An IPv6 line counts as one place (its /64), whatever the rest of each address says.
+  for (let i = 0; i < 30; i++) assert.equal((await ask('GET', `/start/api/check-name?slug=${slugOf()}`, { ip: `2001:db8:99:1:${i.toString(16)}::1` })).status, 200);
+  assert.equal((await ask('GET', '/start/api/check-name?slug=abc', { ip: '2001:db8:99:1:ffff:ffff:ffff:ffff' })).status, 429, 'the same line');
+  assert.equal((await ask('GET', '/start/api/check-name?slug=abc', { ip: '2001:db8:99:2::1' })).status, 200, 'the line next door');
 });
 
-test('the addresses no one may choose: the first worker’s and the control centre’s lists, all here', () => {
+test('limits count only each address’s own method: anything else is 404 and costs nothing', async () => {
+  deskUp();
+  await say();
+  const ip = '10.99.1.1';
+  for (const method of ['GET', 'HEAD', 'PUT', 'DELETE', 'PATCH']) {
+    for (let i = 0; i < 12; i++) {
+      const r = await ask(method, '/start/api/signup', { ip, body: ['GET', 'HEAD'].includes(method) ? undefined : form() });
+      assert.equal(r.status, 404, method);
+      if (method !== 'HEAD') assert.deepEqual(r.json, { error: W.notHere }, method);
+    }
+  }
+  assert.equal((await ask('POST', '/start/api/signup', { ip, body: form() })).status, 200, 'sixty other requests later, a sign-up from there is taken');
+  for (let i = 0; i < 40; i++) assert.equal((await ask('POST', '/start/api/check-name?slug=abc', { ip, body: {} })).status, 404);
+  assert.equal((await ask('GET', '/start/api/check-name?slug=abc', { ip })).status, 200);
+  for (let i = 0; i < 130; i++) assert.equal((await ask('POST', `/start/api/status?id=x&t=y`, { ip, body: {} })).status, 404);
+  assert.equal((await ask('GET', '/start/api/status?id=x&t=y', { ip })).status, 404);
+  assert.deepEqual((await ask('GET', '/start/api/status?id=x&t=y', { ip })).json, { error: W.notFound }, 'still answered, not held back');
+});
+
+test('sign-ups from one place: five in ten minutes and twenty in a day, counting only a form that passed every check', async () => {
+  deskUp();
+  // No place: each one that counts is a row on the list, with no payment page.
+  await say({ capacity: 0 });
+  const post = (ip, over) => ask('POST', '/start/api/signup', { ip, body: form(over) });
+  // A mistake in the form costs nothing.
+  const ip = '10.99.2.1';
+  for (let i = 0; i < 8; i++) assert.equal((await post(ip, { agree: false })).status, 400);
+  for (let i = 0; i < 4; i++) assert.equal((await post(ip, { email: 'not-an-email' })).status, 400);
+  for (let i = 0; i < 5; i++) assert.deepEqual((await post(ip)).json, { ok: true, waitlist: true }, `the ${i + 1}th`);
+  const rows = await countRows();
+  const sixth = await post(ip);
+  assert.equal(sixth.status, 429, 'five sign-ups in ten minutes');
+  assert.deepEqual(sixth.json, { error: W.tooMany });
+  assert.equal(await countRows(), rows, 'nothing kept');
+  assert.equal((await post(ip, { agree: false })).status, 400, 'a mistake still hears what to fix');
+  // A try that was turned away is not counted: the wait ends ten minutes
+  // after the fifth, however often it was tried in between.
+  const at = (ms) => { process.env.BASE_CLOCK_SHIFT_MS = String(ms); };
+  for (const minutes of [3, 6, 9]) {
+    at(minutes * MINUTE);
+    assert.equal((await post(ip)).status, 429, `${minutes} minutes on`);
+  }
+  at(10 * MINUTE + 1000);
+  assert.deepEqual((await post(ip)).json, { ok: true, waitlist: true }, 'ten minutes after the fifth');
+  // Anything posted at all: thirty in ten minutes, before it is read.
+  const ip2 = '10.99.2.2';
+  at(0);
+  for (let i = 0; i < 30; i++) assert.equal((await post(ip2, { agree: false })).status, 400);
+  const junk = await ask('POST', '/start/api/signup', { ip: ip2, raw: '{' });
+  assert.equal(junk.status, 429, 'the thirty-first, whatever it holds');
+  assert.equal((await post(ip2)).status, 429);
+  // Twenty in a day.
+  const ip3 = '10.99.2.3';
+  for (let round = 0; round < 4; round++) {
+    at(round * 11 * MINUTE);
+    for (let i = 0; i < 5; i++) assert.equal((await post(ip3)).status, 200, `round ${round + 1}`);
+  }
+  at(44 * MINUTE);
+  assert.equal((await post(ip3)).status, 429, 'the twenty-first in a day');
+  at(23 * 60 * MINUTE);
+  assert.equal((await post(ip3)).status, 429, 'still the same day');
+  at(24 * 60 * MINUTE + 34 * MINUTE);
+  assert.equal((await post(ip3)).status, 200, 'a day after the first');
+  delete process.env.BASE_CLOCK_SHIFT_MS;
+});
+
+test('the addresses no one may choose: the first worker’s, the control centre’s and its DNS client’s lists, all here', async () => {
   const worker = readFileSync(new URL('../../apps/signup-worker/src/config.js', import.meta.url), 'utf8');
   const workerNames = [.../export const RESERVED = new Set\(\[([\s\S]*?)\]\);/.exec(worker)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   const centre = readFileSync(new URL('../../apps/platform/campaigns.mjs', import.meta.url), 'utf8');
@@ -1012,9 +1215,169 @@ test('the addresses no one may choose: the first worker’s and the control cent
   // has is checked below, so a name added there and not here still fails.
   assert.ok(centreNames.length >= 22, 'the control centre’s list read');
   for (const name of ['ops', '_ops', '_hooks', 'sample', 'staging', 'demo', 'hq']) assert.ok(centreNames.includes(name), `the control centre’s list read: ${name}`);
-  const all = new Set([...workerNames, ...centreNames, 'signup', 'pool', 'start', 'ready']);
+  // The names the control centre's DNS client keeps for base.win itself, as
+  // it exports them: an address it would never make is never sold.
+  const { DNS_RESERVED } = await import('../../apps/platform/dns-api.mjs');
+  assert.ok(DNS_RESERVED instanceof Set && DNS_RESERVED.size >= 39, 'the DNS client’s list read');
+  for (const name of ['webmail', 'autodiscover', 'autoconfig', 'send', 'bounce', 'bounces', 'ns1', 'ns2', 'imap', 'pop', 'pop3', 'ftp', 'shop', 'store', 'try', 'mx', 'ns']) {
+    assert.ok(DNS_RESERVED.has(name), `the DNS client’s list read: ${name}`);
+  }
+  for (const name of DNS_RESERVED) {
+    assert.ok(rules.RESERVED.has(name), `the DNS client keeps ${name}`);
+    if (rules.SLUG_RE.test(name) && name.length >= 3) assert.equal(rules.slugProblem(name), W.reserved, name);
+  }
+  // Names that read as a part of base.win's own service.
+  const service = ['payment', 'checkout', 'auth', 'sso', 'password', 'reset', 'invoice', 'refund', 'portal', 'dashboard', 'console', 'mta-sts',
+    'www1', 'wwww', 'ops1', 'ops-team', 'hq-ops', 'opsbase', 'sign-up', 'openpgpkey', 'wpad', 'postmaster', 'abuse', 'noreply', 'webhooks'];
+  assert.deepEqual([...rules.SERVICE_RESERVED].sort(), [...service].sort());
+  for (const name of service) assert.equal(rules.slugProblem(name), W.reserved, name);
+  const all = new Set([...workerNames, ...centreNames, ...DNS_RESERVED, ...service, 'signup', 'pool', 'start', 'ready']);
   for (const name of all) assert.ok(rules.RESERVED.has(name), name);
   assert.equal(rules.RESERVED.size, all.size, 'and no other');
+  // Nor an address whose first or last word names one of base.win's own
+  // servers or pages, with or without a number after it.
+  for (const name of ['ops-surrey', 'surrey-ops', 'team-hq', 'hq-team', 'www-jane', 'jane-www', 'www2', 'mail2', 'auth-jane', 'jane-auth', 'pay-jane', 'jane-pay',
+    'billing-desk', 'jane-billing', 'ops2-team', 'team-hq12', 'admin1', 'support2']) {
+    assert.equal(rules.slugProblem(name), W.reserved, name);
+  }
+  // Ordinary names that hold those letters are still free to choose.
+  for (const name of ['workshops', 'bishops-for-council', 'payne-for-council', 'authors-guild', 'paid-leave-now', 'equal-pay-day-rally', 'hqfoo', 'jane-doe-for-council',
+    'vote2026', 'team2026', 'ward-10-team', 'shopkeepers', 'storefront-surrey', 'trying-times', 'mailers-union', 'sender-friends']) {
+    assert.equal(rules.slugProblem(name), null, name);
+  }
+});
+
+test('held for the owner: names that read as a bank, a government office or a sign-in page; ordinary campaign names pass', () => {
+  // Held: a person looks before the server is set up. The words are the owner's.
+  for (const [name, hits] of [
+    ['scotiabank', ['bank']], ['tdbank', ['bank']], ['bankofcanada', ['bank']], ['bank-of-canada', ['bank']], ['first-community-bank', ['bank']],
+    ['royal-bank', ['bank']], ['tdbanks', ['bank']], ['governor-bank', ['bank']],
+    ['electionbc', ['election + bc']], ['election-canada', ['election + canada']], ['votebc', ['vote + bc']], ['bc-votes', ['votes + bc']],
+    ['Elections British Columbia', ['elections']], ['Election British Columbia', ['election + britishcolumbia']],
+    ['e1ections-bc', ['elections']], ['elections-bc', ['elections']],
+    ['servicecanada', ['service + canada']], ['service-ontario', ['service + ontario']], ['canada-revenue', ['canadarevenue']], ['Revenu Québec', ['revenuquebec']],
+    ['cityofsurrey', ['city of']], ['city-of-surrey', ['city of']], ['Town of Smithers', ['town of']],
+    ['interac-etransfer', ['interac']], ['interactransfer', ['interac']], ['cra-refund', ['cra']], ['amazon-prime', ['amazon']], ['amazonaccount', ['amazon']],
+    ['appleid', ['apple']],
+    ['securerbc', ['secure', 'rbc']], ['secure-pay', ['secure']], ['stripepayments', ['stripe']],
+    ['paypa1', ['paypal']], ['g00gle', ['google']], ['micros0ft', ['microsoft']], ['supp0rt-desk', ['support']], ['s1gnin-here', ['signin']],
+    ['govbc', ['gov']], ['gov-bc', ['gov']], ['bcgov', ['gov']], ['my-cibc', ['cibc']], ['bmo', ['bmo']], ['RBC Rewards', ['rbc']],
+    ['riverbanklogin', ['login']], ['fairbanksecure', ['secure']], ['support-jane', ['support']],
+    // A letter of another alphabet that looks like a Latin one, or a mark
+    // nobody sees, reads as the word it was made to look like.
+    ['Gоvernment of Canada', ['government']], ['Gov​ernment', ['government']], ['Аррӏе ID', ['apple']],
+  ]) {
+    assert.deepEqual(rules.reviewHits(name), hits, name);
+  }
+  assert.equal(rules.mixedAlphabets('Gоvernment of Canada'), true);
+  assert.match(rules.reviewWhy({ risk: 'normal', livemode: true, slug: 'abc', org_name: 'Pаrks Board' }), /^the name has: two alphabets in one word$/);
+  // Not held, and not refused: ordinary names of campaigns, nonprofits and
+  // fundraisers that hold one of those words. A food bank is one of the
+  // organizations base.win is for, and nobody takes it for a bank.
+  for (const name of ['friends-of-the-food-bank', 'The Food Bank Drive', 'foodbankdrive', 'blood-bank-volunteers', 'riverbank-neighbours', 'riverbankneighbours',
+    'fairbanks-first', 'banks-for-mayor', 'west-bank-solidarity', 'embankment-trust',
+    'smith-for-governor', 'smithforgovernor', 'Governance Matters', 'friends-of-govan', 'mcgovern-for-mayor', 'Nongovernmental Alliance',
+    'supporters-of-jane', 'janesupporters', 'secured-futures', 'housing-insecure', 'stars-and-stripes', 'applegate-for-council', 'applegateforcouncil',
+    'pineapple-express', 'apple-valley-residents', 'grapple-club', 'interactive-arts', 'youth-interact', 'amazonia-watch', 'amazonians-united',
+    'Surrey Party for the Election', 'vote-jane-2026', 'vote-on-friday', 'election-day-volunteers', 'devote', 'bc-service-workers',
+    'community-service-society', 'city-office-workers', 'state-of-the-art', 'surrey-first', 'jane-doe-for-council', 'accra-friends', 'democracy-now',
+    'timber-crafts', 'petition-signing', 'designing-futures', 'logistics-club', 'ward-10-team', 'team2026', 't12345678-12', 'o13570084-3',
+    'Café Québécois', 'Punjabi ਪੰਜਾਬੀ Society', '中華會館 Chinese Benevolent Association']) {
+    assert.deepEqual(rules.reviewHits(name), [], name);
+    assert.equal(rules.mixedAlphabets(name), false, name);
+    assert.equal(rules.reviewWhy({ risk: 'normal', livemode: true, slug: 'abc', org_name: name }), null, name);
+  }
+  for (const address of ['friends-of-the-food-bank', 'smith-for-governor', 'supporters-of-jane', 'vote-jane-2026']) assert.equal(rules.slugProblem(address), null, `${address}: free to choose`);
+});
+
+test('the email is asked for twice, and a name is a name: never a web address or an email address', async () => {
+  deskUp();
+  await say();
+  const post = (over) => ask('POST', '/start/api/signup', { body: { ...form(), ...over } });
+  // The two must match, whatever the capitals or the spaces around them.
+  const two = await post({ email: `jane+${RUN}@example.org`, email2: `jame+${RUN}@example.org` });
+  assert.equal(two.status, 400);
+  assert.deepEqual(two.json, { ok: false, errors: { email2: W.field.email2 } });
+  assert.equal(W.field.email2, "The two email addresses don't match.");
+  assert.deepEqual((await post({ email: `jane+${RUN}@example.org`, email2: '' })).json, { ok: false, errors: { email2: W.field.email2 } });
+  assert.deepEqual((await post({ email: `jane+${RUN}@example.org`, email2: 7 })).json, { ok: false, errors: { email2: W.field.email2 } });
+  assert.equal((await post({ email: `Jane+${RUN}-a@Example.org`, email2: ` jane+${RUN}-a@example.ORG ` })).status, 200, 'the same address');
+  // A page loaded before the second box was there sends one: taken as before.
+  assert.equal((await post({ email: `jane+${RUN}-b@example.org` })).status, 200);
+  // A bad address is said once, beside the first box.
+  assert.deepEqual((await post({ email: 'not-an-email', email2: 'not-an-email' })).json, { ok: false, errors: { email: W.field.email } });
+  // The person's name and the organization's go into the emails base.win sends.
+  assert.equal(W.field.noAddress, 'Enter a name here, not a web address or an email address.');
+  for (const bad of ['https://example.org/verify', 'Avery http://example.org', 'www.example.org', 'Visit WWW.example.org today', 'avery@example.org', 'Avery @ home', 'ftp://x']) {
+    assert.deepEqual((await post({ name: bad })).json, { ok: false, errors: { name: W.field.noAddress } }, `name: ${bad}`);
+    assert.deepEqual((await post({ org_name: bad })).json, { ok: false, errors: { org_name: W.field.noAddress } }, `organization: ${bad}`);
+  }
+  for (const fine of ['Avery Chen-O’Neil', 'Dr. A. Chen, Jr.', 'Awww Shucks Bakers', 'Friends of Ward 3: Surrey', 'Jane & Co. / Surrey First']) {
+    assert.equal((await post({ name: fine, org_name: fine })).status, 200, fine);
+  }
+});
+
+test('a payment page Stripe has no record of: expired once no page could still be open, and never for any other answer', async () => {
+  deskUp();
+  await say();
+  assert.equal(store.STUCK_MS, 45 * MINUTE);
+  const made = (s, ms) => db.query('update start_signups set created_at = $2, stripe_checked_at = null where id = $1', [s.id, new Date(Date.now() - ms)]);
+  // Stripe answers 404 for this one.
+  const gone = await signUp();
+  stand.sessions.delete(gone.session);
+  await made(gone, 44 * MINUTE);
+  assert.equal((await poll(gone)).state, 'checkout', '44 minutes after it was made: it could still be open');
+  assert.equal(await store.slugHeld(db, gone.slug), true);
+  // Stripe down, or not answering as itself: the address is never let go.
+  const down = await signUp();
+  await made(down, 3 * 60 * MINUTE);
+  stand.failRead = true;
+  assert.equal((await poll(down)).state, 'checkout', 'an error of Stripe’s own');
+  stand.failRead = false;
+  process.env.STRIPE_API_BASE = 'http://127.0.0.1:9';
+  await stale(down);
+  assert.equal((await poll(down)).state, 'checkout', 'not reached');
+  process.env.STRIPE_API_BASE = stand.base;
+  assert.equal(await store.slugHeld(db, down.slug), true);
+  await made(gone, 45 * MINUTE + 1000);
+  const st = await poll(gone);
+  assert.deepEqual([st.state, st.step, st.message], ['expired', 0, W.expired]);
+  assert.equal(await store.slugHeld(db, gone.slug), false, 'the address is free again');
+  assert.ok((await signUp({ slug: gone.slug })).checkout_url, 'and can be had');
+  // Paid in the end, the other one is honoured however long it took.
+  stand.pay(down.session);
+  await stale(down);
+  assert.equal((await poll(down)).state, 'paid');
+});
+
+test('paid and waiting: after a few minutes the page says it can take a while, in words that are true', async () => {
+  deskUp();
+  await say();
+  const s = await signUp();
+  stand.pay(s.session);
+  await stale(s);
+  let st = await poll(s);
+  assert.deepEqual([st.state, st.message], ['paid', null], 'just paid: the steps speak for themselves');
+  const paid = (ms) => db.query('update start_signups set paid_at = $2 where id = $1', [s.id, new Date(Date.now() - ms)]);
+  await paid(2 * MINUTE);
+  assert.equal((await poll(s)).message, null);
+  await paid(3 * MINUTE + 1000);
+  st = await poll(s);
+  // This server can't send email (nothing is set for it): the page never says it will.
+  assert.equal(st.message, 'We have your payment. Your workspace is being made; this can take a while. Your link will show on this page when it is ready.');
+  assert.equal(st.message, W.paidWaitingNoEmail);
+  assert.equal(st.email, null);
+  assert.equal(W.paidWaiting, "We have your payment. Your workspace is being made; this can take a while. We'll email you when it's ready.");
+  for (const words of [W.paidWaiting, W.paidWaitingNoEmail]) assert.doesNotMatch(words, /minute|second|moment|soon|shortly|hour/i, 'no time promised');
+  // Handed to a server, and still waiting: the same.
+  await db.query(`update start_signups set state = 'claiming' where id = $1`, [s.id]);
+  assert.equal((await poll(s)).message, W.paidWaitingNoEmail);
+  // Set up: the page has the link, and says nothing about waiting.
+  await db.query(`update start_signups set state = 'claimed', claimed_at = now() where id = $1`, [s.id]);
+  assert.equal((await poll(s)).message, null);
+  // Held for the owner: its own words, as before.
+  await db.query(`update start_signups set state = 'review' where id = $1`, [s.id]);
+  assert.equal((await poll(s)).message, W.review);
 });
 
 test('the words: plain, and never the payment processor’s name or another outside service’s', () => {

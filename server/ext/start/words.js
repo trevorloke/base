@@ -34,6 +34,10 @@ export const W = {
   reserved: 'That address is reserved. Try another.',
   notFound: "We couldn't find this sign-up.",
   noLink: "Your link isn't ready yet.",
+  // What the progress page says once a paid sign-up has waited a while
+  // for its server (with and without a server that can send email).
+  paidWaiting: "We have your payment. Your workspace is being made; this can take a while. We'll email you when it's ready.",
+  paidWaitingNoEmail: 'We have your payment. Your workspace is being made; this can take a while. Your link will show on this page when it is ready.',
   // What the progress page says in a state that is not one of the steps.
   review: "We're checking your payment. We'll email you within one business day.",
   refused: "We couldn't set this up. We'll refund your payment and email you.",
@@ -44,7 +48,10 @@ export const W = {
   // Beside the form's own boxes.
   field: {
     name: 'Enter your name, in at most 120 characters.',
+    // A person's or an organization's name: never a web or an email address.
+    noAddress: 'Enter a name here, not a web address or an email address.',
     email: 'Enter a valid email address.',
+    email2: "The two email addresses don't match.",
     phone: 'Use at most 40 characters for the phone number.',
     org_name: "Enter your organization's name, in at most 120 characters.",
     kind: "Choose what you're running: an election campaign, a nonprofit or advocacy group, or a fundraising campaign.",
@@ -61,7 +68,6 @@ export const W = {
     agree: 'Please accept the User Agreement to continue.',
     terms: 'The User Agreement has changed. Reload the page to read it.',
     plan: 'Choose the Free plan.',
-    holds: 'You already have two sign-ups waiting for payment. Finish one of them, or try again later.',
     turnstile: "Please confirm you're a person, then try again.",
   },
   // To the control centre's own calls (ops.js). No browser reads these.
@@ -93,7 +99,9 @@ export const steps = (slug) => ['Payment received', 'Your own server', 'Your wor
 // It names no outside service and promises no time but the link's 7 days.
 // The authenticator line is true because a new organization's server starts
 // with two-step sign-in required (lib/setup.js twoStepByDefault).
-export const readyEmail = ({ name, orgName, slug, url, where }) => {
+// again: this link takes the place of an earlier one (the workspace was set
+// up again, or a new link was asked for), and the email says so.
+export const readyEmail = ({ name, orgName, slug, url, where, again = false }) => {
   const address = `${slug}.base.win`;
   const first = String(name || '').trim().split(/\s+/)[0] || 'there';
   const signIn = `Once your password is set, you sign in at https://${address}.`;
@@ -102,11 +110,13 @@ export const readyEmail = ({ name, orgName, slug, url, where }) => {
     connecting: `${address} is still being connected. If the link doesn't open yet, try it again a little later. ${signIn}`,
   }[where] || signIn;
   return {
-    subject: 'Your base.win workspace is ready',
+    subject: again ? 'A new link for your base.win workspace' : 'Your base.win workspace is ready',
     text: [
       `Hi ${first},`,
       '',
-      `Your base.win workspace for ${orgName} is ready.`,
+      ...(again
+        ? [`Here is a new link for your base.win workspace for ${orgName}. It replaces the earlier link, which no longer works.`]
+        : [`Your base.win workspace for ${orgName} is ready.`]),
       '',
       'Set your password here. The link works once, within 7 days:',
       url,

@@ -132,8 +132,11 @@ test('signing up at base.win/start: what is kept on hq.base.win, what Stripe get
   // What the form sends, and where: the desk on hq.base.win.
   const start = readFileSync(`${FRONT}start/index.html`, 'utf8');
   assert.match(start, /const API = "https:\/\/hq\.base\.win\/start\/api";/);
-  assert.match(start, /name: v\("name"\), email: v\("email"\), org_name: v\("org_name"\), kind: kind\(\),\n {6}country: \$\("country"\)\.value, city: v\("city"\), slug: v\("slug"\), tz: zone\(\), first_use: picked\(\),\n {6}plan: "free", agree: \$\("agree"\)\.checked, terms_version: desk\.terms_version, website: \$\("website"\)\.value,/);
+  assert.match(start, /name: v\("name"\), email: v\("email"\), email2: v\("email2"\), org_name: v\("org_name"\), kind: kind\(\),\n {6}country: \$\("country"\)\.value, city: v\("city"\), slug: v\("slug"\), tz: zone\(\), first_use: picked\(\),\n {6}plan: "free", agree: \$\("agree"\)\.checked, terms_version: desk\.terms_version, website: \$\("website"\)\.value,/);
   assert.match(start, /put\("phone", v\("phone"\)\);\n {4}put\("region", canada\(\) \? \$\("province"\)\.value : v\("region"\)\);\n {4}if \(election\(\)\) \{ put\("office", v\("office"\)\); put\("election_date", \$\("election_date"\)\.value\); \}/);
+  // Beside those: the email typed a second time, and this browser's own
+  // earlier sign-up by its id and token. Nothing else about the person.
+  assert.match(start, /if \(earlier\) body\.earlier = \{ id: earlier\.id, t: earlier\.t \};/);
   assert.match(su, /Stripe takes the payment\. We give it your email address and the web address you chose, and we never see your card\. From Stripe we keep the payment’s reference, when it was paid, and how risky Stripe rated it\./);
   // How long: what the sign-up desk's clean-up does, and nothing more.
   assert.match(su, /We remove your phone number 30 days after your workspace is live at its web address, or 30 days after a sign-up ends without a workspace\. A sign-up that is cancelled, or whose payment page expires, is deleted after 30 days, and a place on the waiting list after 180 days\. Any other sign-up’s record is kept\./);

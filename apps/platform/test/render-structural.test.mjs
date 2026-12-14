@@ -330,9 +330,11 @@ test('Cloudflare can be asked exactly these, and only Add its address makes a re
   assert.match(dnsApi, /AbortSignal\.timeout\(CALL_MS\)/);
   assert.match(dnsApi, /const CALL_MS = 15_000;/);
   assert.match(dnsApi, /const MAX_BYTES = 1024 \* 1024;/);
-  // What it exports: the table, its root, its two name rules and the client's makers.
+  // What it exports: the table, its root, the names it keeps (the sign-up
+  // desk's own list is checked against them), its two name rules and the
+  // client's makers.
   const exported = [...dnsApi.matchAll(/^export (?:const|function|class) (\w+)/gm)].map((m) => m[1]);
-  assert.deepEqual(exported.sort(), ['DNS_CALLS', 'ROOT', 'labelOk', 'makeDns', 'sharedDns', 'targetOk']);
+  assert.deepEqual(exported.sort(), ['DNS_CALLS', 'DNS_RESERVED', 'ROOT', 'labelOk', 'makeDns', 'sharedDns', 'targetOk']);
   // The record: built in one place, a CNAME, DNS only; asked for in one place, inside ensureCname.
   assert.equal([...dnsApi.matchAll(/type: 'CNAME'/g)].length, 1, 'one body');
   assert.match(dnsApi, /\{ type: 'CNAME', name: `\$\{label\}\.\$\{ROOT\}`, content: target, proxied: false, ttl: 1, comment: COMMENT \}/);

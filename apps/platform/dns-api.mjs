@@ -42,7 +42,7 @@ export const DNS_CALLS = Object.freeze({
 // Names base.win keeps for itself, for mail, or for things it may run one
 // day: never made here, whatever a campaign is called. The control
 // centre's own reserved names (campaigns.mjs) are kept too.
-const DNS_RESERVED = new Set(['www', 'mail', 'smtp', 'imap', 'pop', 'pop3', 'mx', 'ns', 'ns1', 'ns2', 'send', 'bounce', 'bounces', 'email', 'ftp',
+export const DNS_RESERVED = new Set(['www', 'mail', 'smtp', 'imap', 'pop', 'pop3', 'mx', 'ns', 'ns1', 'ns2', 'send', 'bounce', 'bounces', 'email', 'ftp',
   'autodiscover', 'autoconfig', 'webmail', 'hq', 'ops', 'demo', 'staging', 'api', 'app', 'admin', 'status', 'help', 'support', 'docs', 'blog',
   'shop', 'store', 'start', 'try', 'door', 'base', 'root', 'dev', 'test', ...RESERVED]);
 

@@ -24,8 +24,10 @@ export const FIRST_USES = Object.freeze(['people', 'website', 'events', 'donatio
 // ── Addresses ──
 // <slug>.base.win. Addresses no one may choose: the first worker's list
 // (apps/signup-worker/src/config.js), every name the control centre keeps
-// (apps/platform/campaigns.mjs), and four more: signup, pool (the ready
-// servers are named pool-…), start and ready.
+// (apps/platform/campaigns.mjs), every name its DNS client keeps for
+// base.win itself and so never connects (apps/platform/dns-api.mjs), four
+// more (signup, pool — the ready servers are named pool-… — start and
+// ready), and names that read as a service of base.win's own.
 const WORKER_RESERVED = [
   'www', 'demo', 'ops', 'api', 'app', 'admin', 'mail', 'email', 'smtp', 'staging', 'status', 'help', 'support',
   'docs', 'blog', 'start', 'base', 'basewin', 'login', 'signin', 'signup', 'account', 'accounts', 'billing',
@@ -37,51 +39,135 @@ const CONTROL_CENTRE_RESERVED = [
   'ops', 'hub', 'api', 'admin', 'platform', '_ops', '_hooks', 'www', 'door', 'status', 'help', 'mail', 'app',
   'desk', 'field', 'site', 'login', 'assets', 'sample', 'staging', 'demo', 'hq',
 ];
-export const RESERVED = new Set([...WORKER_RESERVED, ...CONTROL_CENTRE_RESERVED, 'signup', 'pool', 'start', 'ready']);
+const DNS_RESERVED = [
+  'www', 'mail', 'smtp', 'imap', 'pop', 'pop3', 'mx', 'ns', 'ns1', 'ns2', 'send', 'bounce', 'bounces', 'email', 'ftp',
+  'autodiscover', 'autoconfig', 'webmail', 'hq', 'ops', 'demo', 'staging', 'api', 'app', 'admin', 'status', 'help', 'support', 'docs', 'blog',
+  'shop', 'store', 'start', 'try', 'door', 'base', 'root', 'dev', 'test',
+];
+export const SERVICE_RESERVED = Object.freeze([
+  'payment', 'checkout', 'auth', 'sso', 'password', 'reset', 'invoice', 'refund', 'portal', 'dashboard', 'console', 'mta-sts',
+  'www1', 'wwww', 'ops1', 'ops-team', 'hq-ops', 'opsbase', 'sign-up', 'openpgpkey', 'wpad', 'postmaster', 'abuse', 'noreply', 'webhooks',
+]);
+export const RESERVED = new Set([...WORKER_RESERVED, ...CONTROL_CENTRE_RESERVED, ...DNS_RESERVED, ...SERVICE_RESERVED, 'signup', 'pool', 'start', 'ready']);
 // Nor may an address start with one of these: the ready servers' names,
 // base.win's own name, and the prefix of a name in another alphabet.
 export const RESERVED_STARTS = Object.freeze(['pool-', 'base-win', 'xn--']);
+// Nor may its first or last word be one of these, which name base.win's
+// own servers and pages (ops-team, www-login, pay-hq).
+export const RESERVED_WORDS = Object.freeze(['ops', 'hq', 'www', 'auth', 'pay', 'billing']);
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 
 export const normalizeSlug = (s) => (typeof s === 'string' ? s.trim().toLowerCase() : '');
+
+// A name with one or two numbers after it reads as the name (www2, ops1).
+const numberless = (word) => word.replace(/\d{1,2}$/, '');
+const reserved = (slug) => {
+  const words = slug.split('-');
+  return RESERVED.has(slug) || RESERVED.has(numberless(slug)) || RESERVED_STARTS.some((p) => slug.startsWith(p))
+    || [words[0], words.at(-1)].some((w) => RESERVED_WORDS.includes(numberless(w)));
+};
 
 // What is wrong with an address, in the applicant's words, or null.
 export const slugProblem = (slug) => {
   if (slug.length < 3 || slug.length > 40) return W.field.slugLength;
   if (!SLUG_RE.test(slug)) return W.field.slugShape;
   if (slug.includes('--')) return W.field.slugHyphens;
-  if (RESERVED.has(slug) || RESERVED_STARTS.some((p) => slug.startsWith(p))) return W.reserved;
+  if (reserved(slug)) return W.reserved;
   return null;
 };
 
 // ── Held for the owner ──
 // Words that hold a paid sign-up for the owner to look at before its server
 // is set up: a name that could pass for a government, an election office, a
-// bank, a sign-in page or a well-known company. They count as whole words
-// of the address or the organization's name, alone or run together, with
-// or without a space or hyphen between them (bank, pay-pal, sign in,
-// applesupport), and never as a piece of an ordinary word: "Applegate",
-// "Governor" and "Supporters" don't count. Some count anywhere in a word,
-// since no ordinary word has them inside and an address is most often
-// written run together with a place (electionsbc, officialsurrey,
-// citylogin): paypal, google, microsoft, base-win, elections, official,
-// login and verify. Three count at the end of a word (bcgov,
-// surreygovernment, mysignin), where no ordinary word ends with them,
-// though many start with them (Governor, signing). "party" and "election"
-// aren't here: they are ordinary words in the names of the slates and
-// campaigns base.win is for.
+// tax or benefits office, a bank, a sign-in page or a well-known company.
+// The address and the organization's name are read the same way:
+//
+//   · Small letters, accents off, and letters that only look Latin (a
+//     Cyrillic о, a Greek ο) read as the letters they look like; marks no
+//     one sees are taken out. A number standing in for a letter is read as
+//     that letter too (g00gle, e1ections, paypa1).
+//   · ANYWHERE: these count anywhere in a word, since an address is most
+//     often written run together (tdbank, govbc, securelogin, appleid).
+//     Ordinary words that happen to hold one are set aside first
+//     (ORDINARY): Governor, Supporters, Riverbank, Applegate, Stripes, and
+//     a food bank, which no one takes for a bank.
+//   · Run together or spelled apart, the same words count (pay-pal,
+//     sign in, base win).
+//   · signin counts at the end of a word (mysignin), where no ordinary word
+//     ends with it, though many hold it (signing, designing).
+//   · WHOLE: short names of institutions count only as a word of their own
+//     (cra, bmo), or at the start or end of one (rbc, cibc).
+//   · JOINED: an institution's name of several words counts however it is
+//     broken up (canada-revenue, canadarevenue).
+//   · An election, a vote, a service or a revenue office next to the name
+//     of a country or province (election-bc, votecanada, service ontario).
+//   · A name that starts "City of", "Town of" and the like.
+//   · In the organization's name, a word that mixes two alphabets.
+//
+// "party" and "election" alone aren't here: they are ordinary words in the
+// names of the slates and campaigns base.win is for.
 export const REVIEW_WORDS = Object.freeze([
   'government', 'gov', 'official', 'elections', 'bank', 'login', 'signin', 'verify', 'secure', 'support',
-  'paypal', 'stripe', 'google', 'apple', 'microsoft', 'base-win',
+  'paypal', 'stripe', 'google', 'apple', 'microsoft', 'amazon', 'interac', 'base-win',
 ]);
 const lettersOf = (w) => w.replace(/[^a-z0-9]/g, '');
 const REVIEW_BY_LETTERS = new Map(REVIEW_WORDS.map((w) => [lettersOf(w), w]));
-const INSIDE_ANY_WORD = Object.freeze(['paypal', 'google', 'microsoft', 'base-win', 'elections', 'official', 'login', 'verify']);
-const ENDS_A_WORD = Object.freeze(['gov', 'government', 'signin']);
+// Longest first: where government is, gov isn't said as well.
+const ANYWHERE = REVIEW_WORDS.filter((w) => w !== 'signin').sort((a, b) => b.length - a.length);
+const ENDS_A_WORD = Object.freeze(['signin']);
+const WHOLE = Object.freeze(['cra', 'irs', 'bmo']);
+const STARTS_OR_ENDS = Object.freeze(['rbc', 'cibc', 'hsbc']);
+const JOINED = Object.freeze(['canadarevenue', 'revenuquebec', 'tdcanada', 'tdtrust']);
+// Ordinary words and names that hold a review word ("-?" where a hyphen or
+// a space may fall). Standing as words of their own they are set aside
+// before the look; run into a longer word, the review word inside them
+// isn't counted. Either way the rest of the name is still read
+// (governor-bank, riverbanklogin).
+const ORDINARY_WORDS = Object.freeze([
+  'governors?', 'governance', 'governing', 'governed', 'mcgovern', 'govan', 'non-?governmental', 'ungoverned', 'self-?governing',
+  'supporters?', 'supporting', 'supportive', 'supported',
+  'in-?secure', 'secured', 'securely',
+  'pineapples?', 'crabapples?', 'grapple[sd]?', 'dappled?', 'applegate', 'appleton', 'appleby', 'applewood', 'appleyard', 'applebaum',
+  'applewhite', 'appledale', 'appleseed', 'applesauce', 'apple-?trees?', 'apple-?valley',
+  'pinstripes?',
+  'food-?banks?', 'blood-?banks?', 'seed-?banks?', 'tool-?banks?', 'diaper-?banks?', 'time-?banks?',
+  'river-?banks?', 'fairbanks?', 'burbank', 'eubanks?', 'sand-?banks?', 'snow-?banks?', 'west-?bank', 'east-?bank', 'north-?bank', 'south-?bank',
+  'bankhead', 'bankside', 'embankments?',
+  'interact(?:ed|ing|ive|ions?)', 'amazonians?', 'amazonia',
+]);
+// These only as words of their own (tdbanks, interactransfer and
+// amazonaccount are still read).
+const ORDINARY_ALONE = Object.freeze(['banks', 'apples', 'stripes', 'striped', 'governs?', 'interacts?', 'amazonas']);
+const ORDINARY = new RegExp(`(?<![a-z0-9])(?:${[...ORDINARY_WORDS, ...ORDINARY_ALONE].join('|')})(?![a-z0-9])`, 'g');
+const ORDINARY_INSIDE = new RegExp(ORDINARY_WORDS.map((w) => w.replaceAll('-?', '')).join('|'), 'g');
+// Next to a place, these read as its office: an election or a vote on
+// either side of it, a service or a revenue office before it.
+const OFFICE_WORDS = Object.freeze(['election', 'vote', 'votes', 'voter', 'voters', 'voting', 'service', 'revenue']);
+const BEFORE_A_PLACE_ONLY = Object.freeze(['service', 'revenue']);
+const PLACES = new Set(['canada', 'bc', 'britishcolumbia', 'ab', 'alberta', 'sk', 'saskatchewan', 'mb', 'manitoba', 'ontario', 'qc', 'quebec',
+  'nb', 'newbrunswick', 'ns', 'novascotia', 'pei', 'princeedwardisland', 'nl', 'newfoundland', 'labrador', 'yt', 'yukon', 'nt', 'nwt',
+  'northwestterritories', 'nu', 'nunavut', 'usa', 'america', 'unitedstates', 'uk', 'britain', 'england', 'scotland', 'wales', 'ireland',
+  'australia', 'nz', 'newzealand']);
+// "City of Surrey", city-of-surrey, cityofsurrey.
+const STARTS_AS_A_PLACE = /^(?:(?:city|town|township|village|district|municipality|county|province)-of(?:-|$)|(?:city|town|village)of(?!f)[a-z]{3})/;
+
+// Letters of other alphabets that look like Latin ones, as the letter they
+// look like.
+const LOOKS_LIKE = new Map(Object.entries({
+  а: 'a', в: 'b', е: 'e', ё: 'e', к: 'k', м: 'm', н: 'h', о: 'o', р: 'p', с: 'c', т: 't', у: 'y', х: 'x', ѕ: 's', і: 'i', ї: 'i', ј: 'j',
+  ԁ: 'd', һ: 'h', ԛ: 'q', ԝ: 'w', ӏ: 'l', ɡ: 'g', ı: 'i',
+  α: 'a', β: 'b', ε: 'e', ι: 'i', κ: 'k', ν: 'v', ο: 'o', ρ: 'p', τ: 't', υ: 'u', χ: 'x',
+}));
 const plainLetters = (s) => String(s ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// A name as it is read here: plain letters, look-alikes as what they look
+// like, unseen marks out, and a hyphen for anything else between words.
+const readable = (s) => [...plainLetters(s).replace(/\p{Cf}/gu, '')].map((ch) => LOOKS_LIKE.get(ch) ?? ch).join('')
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+// Numbers that stand in for letters. A 1 may be an l or an i.
+const AS_LETTERS = [{ 0: 'o', 1: 'l', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b' }, { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b' }];
 // A name's words: letters and numbers, split where letters meet numbers too
 // (gov2026 is gov and 2026).
-const wordsOf = (s) => plainLetters(s).split(/[^a-z0-9]+|(?<=[a-z])(?=[0-9])|(?<=[0-9])(?=[a-z])/).filter(Boolean);
+const wordsOf = (name) => name.split(/-|(?<=[a-z])(?=[0-9])|(?<=[0-9])(?=[a-z])/).filter(Boolean);
 // The review words that, run together, make up all of these letters
 // (applesupport → apple, support), or none when they don't.
 const madeOf = (letters) => {
@@ -98,25 +184,81 @@ const madeOf = (letters) => {
   }
   return upTo[letters.length] || [];
 };
+// The review words anywhere in one word, in the order they stand, the
+// longest at each place.
+const inside = (word) => {
+  const within = (spans, at, length) => spans.some((f) => at >= f.at && at + length <= f.at + f.length);
+  const ordinary = [...word.matchAll(ORDINARY_INSIDE)].map((m) => ({ at: m.index, length: m[0].length }));
+  const found = [];
+  for (const listed of ANYWHERE) {
+    const letters = lettersOf(listed);
+    for (let at = word.indexOf(letters); at >= 0; at = word.indexOf(letters, at + 1)) {
+      if (!within(ordinary, at, letters.length) && !within(found, at, letters.length)) found.push({ at, length: letters.length, listed });
+    }
+  }
+  return found.sort((a, b) => a.at - b.at).map((f) => f.listed);
+};
+// An office word and a place run together as one word (electionbc, bcvotes) → "election + bc".
+const officeOf = (word) => {
+  for (const office of OFFICE_WORDS) {
+    if (word.startsWith(office) && PLACES.has(word.slice(office.length))) return `${office} + ${word.slice(office.length)}`;
+    if (!BEFORE_A_PLACE_ONLY.includes(office) && word.endsWith(office) && PLACES.has(word.slice(0, -office.length))) return `${office} + ${word.slice(0, -office.length)}`;
+  }
+  return null;
+};
+
+// What holds one reading of a name (readable, with or without its numbers
+// read as letters), each once, in the order it stands.
+const hitsIn = (name) => {
+  const hits = new Set();
+  const place = STARTS_AS_A_PLACE.exec(name);
+  if (place) hits.add(`${/^[a-z]+?(?=-?of)/.exec(place[0])[0]} of`);
+  const kept = name.replace(ORDINARY, '');
+  const words = wordsOf(kept);
+  for (let i = 0; i < words.length; i++) {
+    // A word alone, or with the one or two after it (pay pal, sign in).
+    let joined = '';
+    for (let j = i; j < Math.min(words.length, i + 3); j++) {
+      joined += words[j];
+      for (const hit of madeOf(joined)) hits.add(hit);
+    }
+    for (const hit of inside(words[i])) hits.add(hit);
+    for (const last of ENDS_A_WORD) if (words[i].endsWith(last)) hits.add(last);
+    if (WHOLE.includes(words[i])) hits.add(words[i]);
+    for (const code of STARTS_OR_ENDS) if (words[i].startsWith(code) || words[i].endsWith(code)) hits.add(code);
+    const office = officeOf(words[i]);
+    if (office) hits.add(office);
+    // An office word with a place before or after it, of up to three words (election british columbia).
+    if (OFFICE_WORDS.includes(words[i])) {
+      for (let k = 1; k <= 3; k++) {
+        const after = words.slice(i + 1, i + 1 + k).join('');
+        const before = BEFORE_A_PLACE_ONLY.includes(words[i]) ? '' : words.slice(Math.max(0, i - k), i).join('');
+        for (const where of [after, before]) if (PLACES.has(where)) hits.add(`${words[i]} + ${where}`);
+      }
+    }
+  }
+  const letters = lettersOf(kept);
+  for (const whole of JOINED) if (letters.includes(whole)) hits.add(whole);
+  return hits;
+};
 
 // The review words in these names, as listed above, each once.
 export const reviewHits = (...names) => {
   const hits = new Set();
   for (const name of names) {
-    const words = wordsOf(name);
-    for (let i = 0; i < words.length; i++) {
-      // A word alone, or with the one or two after it (pay pal, sign in).
-      let joined = '';
-      for (let j = i; j < Math.min(words.length, i + 3); j++) {
-        joined += words[j];
-        for (const hit of madeOf(joined)) hits.add(hit);
-      }
-      for (const brand of INSIDE_ANY_WORD) if (words[i].includes(lettersOf(brand))) hits.add(brand);
-      for (const last of ENDS_A_WORD) if (words[i].endsWith(lettersOf(last))) hits.add(last);
-    }
+    const read = readable(name);
+    const readings = [read, ...AS_LETTERS.map((as) => read.replace(/[0134578]/g, (d) => as[d]))];
+    for (const reading of new Set(readings)) for (const hit of hitsIn(reading)) hits.add(hit);
   }
   return [...hits];
 };
+
+// Whether a word of the organization's name mixes Latin letters with
+// another alphabet's: a name made to read as one it isn't.
+const LATIN = /\p{Script=Latin}/u;
+const OTHER_LETTER = /(?!\p{Script=Latin})\p{L}/u;
+export const mixedAlphabets = (name) => String(name ?? '').normalize('NFKC').split(/[^\p{L}\p{M}\p{N}]+/u)
+  .some((word) => LATIN.test(word) && OTHER_LETTER.test(word));
 
 // Why a paid sign-up waits for the owner (start_signups.review_why), or null
 // when it doesn't: the card's risk is anything but normal (or wasn't given),
@@ -127,6 +269,7 @@ export const reviewWhy = ({ risk, livemode, slug, org_name: orgName }) => {
   if (risk !== 'normal') why.push(`card risk: ${risk || 'not given'}`);
   if (livemode !== true) why.push('a test payment');
   const hits = reviewHits(slug, orgName);
+  if (mixedAlphabets(orgName)) hits.push('two alphabets in one word');
   if (hits.length) why.push(`the name has: ${hits.join(', ')}`);
   return why.length ? why.join('; ') : null;
 };
@@ -187,11 +330,14 @@ const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g;
 const TURNS = /[\u202a-\u202e\u2066-\u2069]/g;
 const text = (v) => (typeof v === 'string' ? v.replace(TURNS, '').replace(CONTROL, ' ').trim() : '');
 const emailOk = z.email().max(254);
+// A web address or an email address inside a name.
+const ADDRESS_IN = /:\/\/|www\.|@/i;
 
 // What the form sent → { ok, data, errors }. data is the row's fields, as
 // saved; errors maps each field to the words shown beside it. Fields the
 // desk doesn't keep (the honeypot, the preview code, the Turnstile answer,
-// Analytics' ids) are read elsewhere or not at all. `at` is now, in ms.
+// the email typed again, an earlier sign-up's id and token, Analytics' ids)
+// are read elsewhere or not at all. `at` is now, in ms.
 export const checkSignup = (body, at) => {
   const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
   const errors = {};
@@ -203,8 +349,13 @@ export const checkSignup = (body, at) => {
   const name = within('name', 120);
   const email = text(b.email).toLowerCase();
   if (!emailOk.safeParse(email).success) errors.email = W.field.email;
+  // Typed twice on the form, so a slip is caught before the link is sent
+  // to it. A form that asks once sends none, and is taken as before.
+  else if (b.email2 !== undefined && text(b.email2).toLowerCase() !== email) errors.email2 = W.field.email2;
   const phone = within('phone', 40, { need: false });
   const orgName = within('org_name', 120);
+  // Both names go into emails as they are: no address to follow in either.
+  for (const [k, v] of [['name', name], ['org_name', orgName]]) if (!errors[k] && ADDRESS_IN.test(v)) errors[k] = W.field.noAddress;
   const kind = KINDS.includes(b.kind) ? b.kind : null;
   if (!kind) errors.kind = W.field.kind;
   const election = ELECTION_KINDS.includes(kind);

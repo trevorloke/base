@@ -128,6 +128,45 @@ test('a limiter sweeps old entries and never keeps more than its cap of keys', (
   assert.equal(lim.count('a'), 0);
 });
 
+test('a full limiter does a small, fixed piece of work for each call: one sweep in a while, then the key heard from longest ago makes room', () => {
+  let at = 1_000_000;
+  const lim = makeLimiter({ windowMs: 60_000, max: 2, now: () => at });
+  // A key that is over its limit, and stays heard from.
+  for (let i = 0; i < 3; i++) lim('held');
+  assert.equal(lim('held'), true);
+  for (let i = 0; i < 19_999; i++) assert.equal(lim(`a${i}`), false);
+  assert.equal(lim._size(), 20_000, 'full');
+  const swept = lim._sweeps();
+  // 5,000 more keys in the same moment: the table is gone through once at
+  // the most, however many come.
+  for (let i = 0; i < 5000; i++) {
+    if (i % 500 === 0) assert.equal(lim('held'), true, 'still over its limit');
+    assert.equal(lim(`b${i}`), false);
+  }
+  assert.ok(lim._sweeps() - swept <= 1, `swept ${lim._sweeps() - swept} times for 5,000 calls`);
+  assert.equal(lim._size(), 20_000, 'never more than its cap of keys');
+  assert.equal(lim.count('held') > 2, true, 'a key that keeps coming keeps its count');
+  assert.equal(lim.count('b4999'), 1, 'the newest are kept');
+  assert.equal(lim.count('a0'), 0, 'the ones heard from longest ago made room');
+  // Seconds later it may be gone through again, once.
+  at += 6000;
+  const then = lim._sweeps();
+  for (let i = 0; i < 2000; i++) lim(`c${i}`);
+  assert.ok(lim._sweeps() - then <= 1);
+  // Under the cap, what is allowed is what it always was: max in a window,
+  // counted again once the window has passed.
+  const small = makeLimiter({ windowMs: 1000, max: 2, now: () => at });
+  assert.deepEqual([small('k'), small('k'), small('k'), small('other')], [false, false, true, false]);
+  at += 999;
+  assert.equal(small('k'), true, 'a refused try is counted, as before');
+  at += 1000;
+  assert.equal(small('k'), false, 'the window has passed');
+  assert.equal(small.count('k'), 1);
+  // With no clock given, the real one.
+  const real = makeLimiter({ windowMs: 1000, max: 1 });
+  assert.deepEqual([real('x'), real('x')], [false, true]);
+});
+
 test('a spoofed X-Forwarded-For no longer dodges the sign-in rate limit', async () => {
   // 31 sign-in tries, each claiming a different address on the left — the
   // proxy's entry on the right is the same every time.

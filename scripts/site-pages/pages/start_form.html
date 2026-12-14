@@ -12,7 +12,7 @@
   <h2 id="listed-h" tabindex="-1">You're on the list</h2>
   <p>We'll email you when your server is ready. Nothing was charged.</p>
 </div>
-<form id="signup" class="signup-form" novalidate hidden>
+<form id="signup" class="signup-form" hidden>
   <p class="hint" id="preview-note" hidden>Preview: only you can see this form.</p>
   <p class="form-error" id="err-form" role="alert" hidden></p>
 
@@ -20,6 +20,7 @@
     <legend><span class="num">1</span> About you</legend>
     <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" maxlength="120" required><p class="err" id="err-name"></p></div>
     <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required><p class="hint">You'll sign in to your workspace with this email.</p><p class="err" id="err-email"></p></div>
+    <div class="field"><label for="email2">Email again</label><input id="email2" name="email2" type="email" autocomplete="email" maxlength="254" required><p class="hint">We'll email your link to set a password here, so we ask twice.</p><p class="err" id="err-email2"></p></div>
     <div class="field"><label for="phone">Phone <span class="opt">optional</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="40"><p class="err" id="err-phone"></p></div>
   </fieldset>
 
@@ -86,7 +87,7 @@
 
   <fieldset>
     <legend><span class="num" id="agree-num">5</span> <span id="agree-h">Agreement and payment</span></legend>
-    <label class="check"><input type="checkbox" id="agree" name="agree"><span>I have read and accept the <a href="/terms/" target="_blank">base.win User Agreement</a>, including its Data Processing Terms, and I'm authorized to accept it for this campaign or organization.</span></label>
+    <label class="check"><input type="checkbox" id="agree" name="agree" required><span>I have read and accept the <a href="/terms/" target="_blank">base.win User Agreement</a>, including its Data Processing Terms, and I'm authorized to accept it for this campaign or organization.</span></label>
     <p class="err" id="err-agree"></p>
     <div class="cf-turnstile" id="turnstile"></div>
     <p class="err" id="err-turnstile"></p>

@@ -27,7 +27,11 @@
 //                  as their sha256: status_hash (t, to read the progress) and
 //                  claim_hash (k, to take the sign-in link). The link itself
 //                  is sealed (link_sealed, store.js) and blanked soon after
-//                  it is read. Rows are purged on a schedule (store.js purge).
+//                  it is read. from_hash marks where an unpaid payment page
+//                  was asked from, as a keyed hash (store.js fromHash), never
+//                  the address itself: only so that one address can't hold
+//                  many pages open, and blanked once its page is closed.
+//                  Rows are purged on a schedule (store.js purge).
 //   start_state    one row (id 1): what the control centre last said about
 //                  the desk — off, preview or open; how many sign-ups it can
 //                  take now; whether sales are paused after failures
@@ -82,6 +86,8 @@ create unique index if not exists start_signups_slug_held on start_signups (slug
   where state in ('checkout', 'paid', 'review', 'claiming', 'claimed', 'live', 'problem');
 create index if not exists start_signups_state_created on start_signups (state, created_at);
 create index if not exists start_signups_email on start_signups (lower(email));
+alter table start_signups add column if not exists from_hash text;
+create index if not exists start_signups_from_open on start_signups (from_hash) where state = 'checkout';
 create table if not exists start_state (
   id int primary key check (id = 1),
   mode text not null default 'off',

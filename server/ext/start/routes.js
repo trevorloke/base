@@ -13,36 +13,50 @@
 // readable only by a page named exactly in BASE_FORM_ORIGINS (base.win's
 // own): never "*", never with credentials, and no cookie is set or read. A
 // post must come from such a page, as JSON, of at most 8 KB. Each route
-// takes only so many requests a minute from one IP address.
+// takes only so many requests a minute from one address (store.js lineOf),
+// and counts only its own method: anything else is 404, uncounted.
 import { Hono } from 'hono';
 import { getDb } from '../../db/client.js';
 import { clientIp, makeLimiter } from '../../lib/guard.js';
 import { now } from '../../lib/clock.js';
+import { emailConfigured } from '../../lib/notify.js';
 import { formOrigins } from '../site/forms.js';
 import { FEE, KINDS, PLANS, TERMS_VERSION, checkSignup, normalizeSlug, slugProblem } from './rules.js';
 import {
-  ID_RE, TOKEN_RE, closeCheckout, deskOn, gate, insertSignup, linkOrigin, linkReady, newToken, purgeSoon, readState, refresh,
-  rowById, sha256hex, slugHeld, takenByControlCentre, tokenMatches, unseal,
+  ID_RE, TOKEN_RE, closeCheckout, deskOn, fromHash, gate, lineOf, linkOrigin, linkReady, newToken, purgeSoon, readState, refresh,
+  rowById, sha256hex, slugHeld, takePlace, takenByControlCentre, tokenMatches, unseal,
 } from './store.js';
 import { nameInDns, personSaid, turnstileOn, turnstileSiteKey } from './outside.js';
 import { openCheckout } from './stripe.js';
 import { W, steps } from './words.js';
 
 export const BODY_MAX = 8 * 1024;
-const PATHS = ['config', 'check-name', 'signup', 'status', 'link', 'cancel'].map((p) => `/start/api/${p}`);
-
-// Per IP address (lib/guard.js clientIp).
+// Each address here, the one method it takes, and how many requests it
+// takes from one address (store.js lineOf) in how long. The clock is the
+// server's own (lib/clock.js).
 const MINUTE = 60_000;
-const LIMITS = {
-  '/start/api/config': [makeLimiter({ windowMs: MINUTE, max: 60 })],
-  '/start/api/check-name': [makeLimiter({ windowMs: MINUTE, max: 30 })],
-  '/start/api/signup': [makeLimiter({ windowMs: 10 * MINUTE, max: 5 }), makeLimiter({ windowMs: 24 * 60 * MINUTE, max: 20 })],
-  '/start/api/status': [makeLimiter({ windowMs: MINUTE, max: 120 })],
-  '/start/api/link': [makeLimiter({ windowMs: MINUTE, max: 10 })],
-  '/start/api/cancel': [makeLimiter({ windowMs: MINUTE, max: 10 })],
+const limit = (windowMs, max) => Object.assign(makeLimiter({ windowMs, max, now }), { max });
+const ROUTES = {
+  '/start/api/config': ['GET', limit(MINUTE, 60)],
+  '/start/api/check-name': ['GET', limit(MINUTE, 30)],
+  // Anything posted at all, before it is read. What counts as a sign-up is
+  // counted below (TRIES).
+  '/start/api/signup': ['POST', limit(10 * MINUTE, 30)],
+  '/start/api/status': ['GET', limit(MINUTE, 120)],
+  '/start/api/link': ['POST', limit(MINUTE, 10)],
+  '/start/api/cancel': ['POST', limit(MINUTE, 10)],
 };
-// A request counts in each of its route's limits (a sign-up: ten minutes, and the day).
-const overLimit = (path, ip) => (LIMITS[path] || []).map((limited) => limited(ip)).includes(true);
+const PATHS = Object.keys(ROUTES);
+// A HEAD is its address's GET.
+const methodOf = (c) => (c.req.method === 'HEAD' ? 'GET' : c.req.method);
+// Sign-ups from one address: five in ten minutes, twenty in a day. Only a
+// form that passed every check and is about to take a place, or a row on
+// the list, is counted: a mistake in the form costs nothing, and a try
+// that is turned away for being over is not counted either, so waiting
+// always ends when the earlier ones are that old.
+const TRIES = [limit(10 * MINUTE, 5), limit(24 * 60 * MINUTE, 20)];
+const triesFull = (key) => TRIES.some((tries) => tries.count(key) >= tries.max);
+const countTry = (key) => { for (const tries of TRIES) tries(key); };
 
 // Before every answer here; after it, the headers every answer carries.
 export const desk = new Hono();
@@ -65,17 +79,19 @@ desk.on('OPTIONS', PATHS, (c) => {
   return c.body(null, 204);
 });
 
-// Every request: so many a minute from one IP address. A post: from
-// base.win's own page, as JSON, small; its body is read here, once.
+// Every request an address here takes: so many from one address. A post:
+// from base.win's own page, as JSON, small; its body is read here, once.
+// Any other method goes on to the 404 at the end, and counts nowhere.
 desk.use('/start/api/*', async (c, next) => {
-  if (!PATHS.includes(c.req.path) || c.req.method === 'OPTIONS') return next();
-  if (c.req.method === 'POST') {
+  const [method, limited] = ROUTES[c.req.path] || [];
+  if (!method || methodOf(c) !== method) return next();
+  if (method === 'POST') {
     if (!formOrigins().includes(c.req.header('origin') || '')) return c.json({ error: W.notFromBaseWin }, 403);
     if (!/^application\/json\s*(;|$)/i.test(c.req.header('content-type') || '')) return c.json({ error: W.json }, 415);
   }
-  if (overLimit(c.req.path, clientIp(c))) return c.json({ error: W.tooMany }, 429);
+  if (limited(lineOf(clientIp(c)))) return c.json({ error: W.tooMany }, 429);
   await purgeSoon(await getDb());
-  if (c.req.method !== 'POST') return next();
+  if (method !== 'POST') return next();
   if (Number(c.req.header('content-length')) > BODY_MAX) return c.json({ error: W.tooBig }, 413);
   const raw = await c.req.arrayBuffer();
   if (raw.byteLength > BODY_MAX) return c.json({ error: W.tooBig }, 413);
@@ -122,58 +138,74 @@ desk.get('/start/api/check-name', async (c) => {
 });
 
 // ── A sign-up ──
+// Everything slow is asked first (the check that it's a person, the
+// browser's own earlier payment page, the address in DNS). Then the place
+// is taken in one step (store.js takePlace), and only then is the payment
+// page opened.
+const taken = (c) => c.json({ ok: false, errors: { slug: W.taken } }, 400);
 desk.post('/start/api/signup', async (c) => {
   const b = c.get('body');
   // The box no person sees: filled in, it was a program. It hears what a
   // person would, and nothing is kept.
   if (typeof b.website === 'string' && b.website.trim()) return c.json({ ok: true, waitlist: true });
   const db = await getDb();
-  const { mode, preview } = await gate(db, b.preview);
-  if (mode === 'closed') return c.json({ error: W.closed }, 403);
+  const early = await gate(db, b.preview);
+  if (early.mode === 'closed') return c.json({ error: W.closed }, 403);
   const at = now();
   const { ok, data, errors } = checkSignup(b, at);
   if (!ok) return c.json({ ok: false, errors }, 400);
-  if (turnstileOn() && !(await personSaid(b.turnstile_token, clientIp(c)))) {
+  const ip = clientIp(c);
+  const key = lineOf(ip);
+  if (triesFull(key)) return c.json({ error: W.tooMany }, 429);
+  if (turnstileOn() && !(await personSaid(b.turnstile_token, ip))) {
     return c.json({ ok: false, errors: { turnstile: W.field.turnstile } }, 400);
   }
+  // No place free when it came: the list, and nothing more is asked.
+  const list = early.mode === 'waitlist';
+  if (!list) {
+    // This browser's own earlier sign-up, still unpaid: it sends that
+    // sign-up's id and the token only it holds. Its payment page is closed
+    // at Stripe first, then replaced; if it can't be closed, no second one
+    // is opened. An email or an address typed again proves nothing, and
+    // closes nothing. A payment that went through after all is honoured:
+    // the form goes on to its progress.
+    const e = b.earlier && typeof b.earlier === 'object' ? b.earlier : {};
+    const old = typeof e.id === 'string' && ID_RE.test(e.id) ? await rowById(db, e.id) : null;
+    if (old && tokenMatches(e.t, old.status_hash) && old.state === 'checkout') {
+      const after = await closeCheckout(db, old);
+      if (after.state === 'checkout') return c.json({ error: W.payDown }, 502);
+      if (after.state === 'paid' || after.state === 'review') return c.json({ ok: true, paid: true });
+    }
+    let problem;
+    try {
+      problem = await nameProblem(db, data.slug);
+    } catch {
+      return c.json({ error: W.tryAgain }, 503);
+    }
+    if (problem) return c.json({ ok: false, errors: { slug: problem } }, 400);
+  }
+  // Counted from here, and no further than the limit.
+  if (triesFull(key)) return c.json({ error: W.tooMany }, 429);
+  countTry(key);
+
   const t = newToken(24);
   const k = newToken(24);
-  const row = { ...data, id: newToken(16), preview, status_hash: sha256hex(t), claim_hash: sha256hex(k) };
-
-  // No place free: on the list, with nothing charged and no address held.
-  // The same applicant and address again: one row.
-  if (mode === 'waitlist') {
-    await db.query(`delete from start_signups where state = 'waitlist' and lower(email) = $1 and slug = $2`, [data.email, data.slug]);
-    await insertSignup(db, { ...row, state: 'waitlist' }, at);
-    return c.json({ ok: true, waitlist: true });
-  }
-
-  // The same applicant choosing the same address again: their own unpaid
-  // payment page is closed at Stripe first, then replaced. If it can't be
-  // closed, no second one is opened.
-  const own = (await db.query(`select * from start_signups where state = 'checkout' and lower(email) = $1 and slug = $2`, [data.email, data.slug])).rows;
-  for (const r of own) {
-    if ((await closeCheckout(db, r)).state === 'checkout') return c.json({ error: W.payDown }, 502);
-  }
-  // At most two unpaid payment pages for one email.
-  const unpaid = Number((await db.query(`select count(*)::int as n from start_signups where state = 'checkout' and lower(email) = $1`, [data.email])).rows[0].n);
-  if (unpaid >= 2) return c.json({ ok: false, errors: { email: W.field.holds } }, 400);
-  let problem;
+  const row = { ...data, id: newToken(16), status_hash: sha256hex(t), claim_hash: sha256hex(k) };
+  let took;
   try {
-    problem = await nameProblem(db, data.slug);
-  } catch {
-    return c.json({ error: W.tryAgain }, 503);
-  }
-  if (problem) return c.json({ ok: false, errors: { slug: problem } }, 400);
-
-  // Held from here (start_signups_slug_held): two at once for one address,
-  // and the second hears it is taken.
-  try {
-    await insertSignup(db, { ...row, state: 'checkout' }, at);
+    ({ took } = await takePlace(db, row, { code: b.preview, from: fromHash(ip), list, at }));
   } catch (e) {
-    if (e?.code === '23505') return c.json({ ok: false, errors: { slug: W.taken } }, 400);
+    // Held by another sign-up (start_signups_slug_held).
+    if (e?.code === '23505') return taken(c);
     throw e;
   }
+  if (took === 'closed') return c.json({ error: W.closed }, 403);
+  // On the list, with nothing charged and no address held.
+  if (took === 'waitlist') return c.json({ ok: true, waitlist: true });
+  if (took === 'too-many') return c.json({ error: W.tooMany }, 429);
+  if (took === 'taken') return taken(c);
+
+  // The place and the address are held from here.
   let page;
   try {
     page = await openCheckout({ id: row.id, t, slug: data.slug, email: data.email, at });
@@ -194,6 +226,17 @@ const stepOf = (row) => (row.live_at ? 4 : row.claimed_at ? 3 : row.paid_at ? 1 
 const MESSAGES = {
   review: W.review, refused: W.refused, problem: W.problem, expired: W.expired, cancelled: W.cancelled, waitlist: W.waitlist,
 };
+// A paid sign-up that has waited this long for its server hears that it
+// can take a while, and that nothing more is needed of it.
+const WAITING_SAID_MS = 3 * 60_000;
+const WAITS_FOR_A_SERVER = ['paid', 'claiming'];
+const waitingSaid = (row, at) => (WAITS_FOR_A_SERVER.includes(row.state) && at - new Date(row.paid_at ?? row.updated_at).getTime() >= WAITING_SAID_MS
+  ? (emailConfigured() ? W.paidWaiting : W.paidWaitingNoEmail) : null);
+// While a sign-up waits for its link, the page shows where the link will be
+// emailed, so a mistyped address is seen in time. Only to the browser that
+// holds the sign-up's token, only where this server can send email, and no
+// longer once the link is there.
+const EMAIL_SHOWN = ['paid', 'review', 'claiming', 'problem'];
 // What Stripe is asked at most once in 5 s, however often the page asks.
 const RECHECK_MS = 5000;
 desk.get('/start/api/status', async (c) => {
@@ -225,7 +268,8 @@ desk.get('/start/api/status', async (c) => {
     steps: steps(row.slug),
     step: stepOf(row),
     link_ready: linkReady(row),
-    message: MESSAGES[row.state] || null,
+    message: MESSAGES[row.state] || waitingSaid(row, now()),
+    email: EMAIL_SHOWN.includes(row.state) && emailConfigured() ? row.email : null,
   });
 });
 
