@@ -1,0 +1,47 @@
+{
+  "signingKey": "test-only-platform-signing-key-0123456789abcdef",
+  "seedHex": "1c87af676f72fb4ef0e0e164cabdb78735dffa8dcbdacb167a3940a2358ada84",
+  "publicKey": "mkRxeAO03eN7KrA3GBLERx3eKJOHcBJVSdPoSj8hKiU",
+  "kid": "cd935ce9",
+  "cases": [
+    {
+      "name": "boot",
+      "prefix": "bw-boot.v1.",
+      "aud": "https://base-win-example.onrender.com",
+      "method": "POST",
+      "path": "/api/ops/bootstrap",
+      "query": "",
+      "body": "{\"v\":2,\"request_id\":\"c2lnbnVwLXZlY3Rvci0wMQ\",\"host\":\"jane-for-council.base.win\",\"plan\":\"free\",\"kind\":\"candidate\",\"campaign\":{\"name\":\"Jane for Council — Squamish\",\"office\":\"City council\",\"country\":\"CA\",\"region\":\"BC\",\"city\":\"Squamish\",\"election_date\":\"2027-10-16\"},\"admin\":{\"name\":\"Jane Example\",\"email\":\"jane@example.org\",\"phone\":null},\"terms\":{\"version\":\"2026-12-04\",\"accepted_at\":\"2026-12-04T18:00:00.000Z\"},\"place\":{\"tz\":\"America/Vancouver\",\"province\":\"BC\",\"city\":\"Squamish\",\"jurisdiction\":\"bc-municipal\",\"public_url\":\"https://jane-for-council.base.win\"},\"first_use\":[\"people\",\"website\"]}",
+      "nowMs": 1795000000000,
+      "nonceHex": "000102030405060708090a0b0c0d0e0f",
+      "payloadJson": "{\"v\":1,\"kid\":\"cd935ce9\",\"aud\":\"https://base-win-example.onrender.com\",\"iat\":1795000000,\"exp\":1795000060,\"nonce\":\"AAECAwQFBgcICQoLDA0ODw\",\"m\":\"POST\",\"p\":\"/api/ops/bootstrap\",\"q\":\"\",\"b\":\"BpMsnKUrBXPU2HKVDaYaFhFptmvqaZDcqR2f4WnXxtg\"}",
+      "token": "bw-boot.v1.eyJ2IjoxLCJraWQiOiJjZDkzNWNlOSIsImF1ZCI6Imh0dHBzOi8vYmFzZS13aW4tZXhhbXBsZS5vbnJlbmRlci5jb20iLCJpYXQiOjE3OTUwMDAwMDAsImV4cCI6MTc5NTAwMDA2MCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwibSI6IlBPU1QiLCJwIjoiL2FwaS9vcHMvYm9vdHN0cmFwIiwicSI6IiIsImIiOiJCcE1zbktVckJYUFUySEtWRGFZYUZoRnB0bXZxYVpEY3FSMmY0V25YeHRnIn0.OYccD4A5YErGdXks31HLEb38_V6gEGOBDJQMxeRdu3IfhfcSYkBRQqhj7f7yPgBSgAIRYYBRtkygzAe7O12EAg"
+    },
+    {
+      "name": "ops",
+      "prefix": "bw-ops.v1.",
+      "aud": "https://base-win-hq.onrender.com",
+      "method": "POST",
+      "path": "/start/api/ops/state",
+      "query": "",
+      "body": "{\"mode\":\"off\",\"capacity\":0,\"breaker\":false,\"preview_hash\":null,\"taken\":[\"jane-for-council\"],\"approve\":[],\"refuse\":[]}",
+      "nowMs": 1795000060000,
+      "nonceHex": "101112131415161718191a1b1c1d1e1f",
+      "payloadJson": "{\"v\":1,\"kid\":\"cd935ce9\",\"aud\":\"https://base-win-hq.onrender.com\",\"iat\":1795000060,\"exp\":1795000120,\"nonce\":\"EBESExQVFhcYGRobHB0eHw\",\"m\":\"POST\",\"p\":\"/start/api/ops/state\",\"q\":\"\",\"b\":\"UkPD_G44MOtIpc6A9n_rrWLGJ9EV5xYdsOim8drZNPw\"}",
+      "token": "bw-ops.v1.eyJ2IjoxLCJraWQiOiJjZDkzNWNlOSIsImF1ZCI6Imh0dHBzOi8vYmFzZS13aW4taHEub25yZW5kZXIuY29tIiwiaWF0IjoxNzk1MDAwMDYwLCJleHAiOjE3OTUwMDAxMjAsIm5vbmNlIjoiRUJFU0V4UVZGaGNZR1JvYkhCMGVIdyIsIm0iOiJQT1NUIiwicCI6Ii9zdGFydC9hcGkvb3BzL3N0YXRlIiwicSI6IiIsImIiOiJVa1BEX0c0NE1PdElwYzZBOW5fcnJXTEdKOUVWNXhZZHNPaW04ZHJaTlB3In0.o60MWoYkXCY9qxp1LUs_49XRXL8U8fpAQhCRCGZMi9ssRWTatdEm0KOyiL363b7ytf1IBQ61LyWKH7HHb9gJDA"
+    },
+    {
+      "name": "ops-get",
+      "prefix": "bw-ops.v1.",
+      "aud": "https://base-win-hq.onrender.com",
+      "method": "GET",
+      "path": "/start/api/ops/state",
+      "query": "limit=5&from=caf%C3%A9",
+      "body": "",
+      "nowMs": 1795000120000,
+      "nonceHex": "202122232425262728292a2b2c2d2e2f",
+      "payloadJson": "{\"v\":1,\"kid\":\"cd935ce9\",\"aud\":\"https://base-win-hq.onrender.com\",\"iat\":1795000120,\"exp\":1795000180,\"nonce\":\"ICEiIyQlJicoKSorLC0uLw\",\"m\":\"GET\",\"p\":\"/start/api/ops/state\",\"q\":\"limit=5&from=caf%C3%A9\",\"b\":\"47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU\"}",
+      "token": "bw-ops.v1.eyJ2IjoxLCJraWQiOiJjZDkzNWNlOSIsImF1ZCI6Imh0dHBzOi8vYmFzZS13aW4taHEub25yZW5kZXIuY29tIiwiaWF0IjoxNzk1MDAwMTIwLCJleHAiOjE3OTUwMDAxODAsIm5vbmNlIjoiSUNFaUl5UWxKaWNvS1NvckxDMHVMdyIsIm0iOiJHRVQiLCJwIjoiL3N0YXJ0L2FwaS9vcHMvc3RhdGUiLCJxIjoibGltaXQ9NSZmcm9tPWNhZiVDMyVBOSIsImIiOiI0N0RFUXBqOEhCU2EtX1RJbVctNUpDZXVRZVJrbTVOTXBKV1pHM2hTdUZVIn0.Feo-AOR06FDPWq_K18dsff2oPbeSgwsPfA3UkZCl3L0rJaYwwyT0Hwy1m0mOTg_xT-GSvG2Q73ryea6HxWQrDg"
+    }
+  ]
+}

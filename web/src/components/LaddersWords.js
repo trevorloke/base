@@ -4,7 +4,12 @@
 // typed as those words is stored as the codes underneath. Plain JS (no JSX)
 // so the server's tests can check it against the server's own fill-in.
 // The words, buttons and the won't-fill-in check: FillWords.js.
+// The newest lines go through t() (shared/i18n/en/ladders.js).
+import english from '@base-win/shared/i18n/en/ladders.js';
+import { makeT } from '@base-win/shared/i18n/t.js';
 import { fillWords } from './FillWords.js';
+
+const t = makeT('en', { english });
 
 const words = fillWords([
   { key: 'first_name', word: '[first name]', button: '+ First name', typed: /\[\s*first[\s_-]*name\s*\]/gi, hint: /name/i },
@@ -104,9 +109,13 @@ export const hookSaid = (e) => {
   // Left alone while it isn't answering: no call made, no try used up.
   if (e.result === 'waiting') return `Waiting — ${HOOK_WHY.not_answering}`;
   if (e.result === 'unsure') return 'Not sure it went';
+  // A sample person is never sent (the server: ladders/engine.js isSample).
+  if (e.result === 'skipped' && e.reason === 'sample') return t('ladders.hook.skippedSample');
   if (e.result === 'skipped') return 'Skipped — do not contact';
-  // On the demo nothing is sent to a web address (server/lib/demoguard.js).
+  // On the demo nothing is sent to a web address (server/lib/demoguard.js),
+  // nor on staging (the server: ladders/engine.js sendHook).
   if (e.why === 'demo') return 'Demo: not sent';
+  if (e.why === 'staging') return t('ladders.hook.stagingNotSent');
   if (e.reason === 'redirect') return `Answered with a redirect (${e.status}) — not followed`;
   if (e.reason === 'refused') return `Not sent — ${what}`;
   if (e.reason === 'will_retry') return `Didn’t go (${what}) — trying again`;
@@ -116,11 +125,13 @@ export const hookLogLine = (e) => `${e.label || 'Web address'}: ${hookSaid(e)}`;
 
 // What a finished person's row adds when a web address never got them — it
 // didn't take the message (after its tries, or refused), answered with a
-// redirect, or wasn't sent to at all (do not contact) — or null.
+// redirect, or wasn't sent to at all (do not contact, or a sample person) —
+// or null.
 export const hookRowNote = (log) => {
   const e = (log || []).find((x) => x.kind === 'webhook' && (x.result === 'skipped' || (x.result === 'failed' && x.reason !== 'will_retry')));
   if (!e) return null;
   const to = e.label || 'the web address';
+  if (e.result === 'skipped' && e.reason === 'sample') return t('ladders.hook.rowSample', { to });
   if (e.result === 'skipped') return `not sent to ${to} (do not contact)`;
   return e.reason === 'redirect' ? `${to} answered with a redirect` : `not sent to ${to}`;
 };

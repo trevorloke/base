@@ -14,7 +14,7 @@
 //   · four more tiles under What you can do: Training, Media relations,
 //     Email and newsletters, Signs, each with a drawing; later (b15) an
 //     Events and tickets tile, a whole row of its own; then (Dec 3, 2026)
-//     a Calendar, Drive and other integrations tile beside it;
+//     a Calendar, files and other integrations tile beside it;
 //   · security wording, not "never pooled"; the block named Private and
 //     secure by design;
 //   · How you start: Book a call is the booking link, and the third step is
@@ -87,7 +87,7 @@ test('What you can do: twelve tiles, the new ones each with a line and a drawing
   const can = section('can');
   const tiles = [...can.matchAll(/<li class="tile (t\d+)">([\s\S]*?)<\/li>/g)].map((m) => ({ t: m[1], h: text(/<h3>([\s\S]*?)<\/h3>/.exec(m[2])?.[1] ?? '').replace(/\s*$/, ''), p: text(/<p>([\s\S]*?)<\/p>/.exec(m[2])?.[1] ?? ''), art: /<svg class="art"[^>]*aria-hidden="true"/.test(m[2]) }));
   assert.deepEqual(tiles.map((x) => x.t), ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 't10', 't11', 't12']);
-  assert.deepEqual(tiles.slice(6).map((x) => x.h), ['Training', 'Media relations', 'Email and newsletters', 'Signs', 'Events and tickets', 'Calendar, Drive and other integrations']);
+  assert.deepEqual(tiles.slice(6).map((x) => x.h), ['Training', 'Media relations', 'Email and newsletters', 'Signs', 'Events and tickets', 'Calendar, files and other integrations']);
   // Each line only what base.win does today (server/ext/learn, media,
   // letters, abtests; the signs table and sign.place; server/ext/gatherings:
   // ticket kinds with seats_per for tables and sponsorships, a town hall's
@@ -108,7 +108,12 @@ test('What you can do: twelve tiles, the new ones each with a line and a drawing
     // (server/ext/drive); the website key's POST /in/v1/people. Gmail, Drive,
     // Sheets and Google Calendar are each off until a manager turns them on.
     // Services built but not yet run against a real account are left out.
-    'Shifts and the campaign calendar show up in Google, Outlook or Apple Calendar. Sign in with Google, email one person from your own Gmail, attach files from Google Drive and send lists to Google Sheets. Take sign-ups from a website or form service. Gmail, Drive, Sheets and Google Calendar each stay off until a manager turns them on.',
+    // The page names none of them (front-no-partners.test.js): the calendar
+    // link is the standard kind any calendar app reads, so "your own
+    // calendar" holds; sign-in, the mailbox, the files and the spreadsheet
+    // are one provider's, so they are said of "the popular provider we
+    // connect to"; and Settings → Services in the app names each one.
+    'Shifts and the campaign calendar show up in your own calendar, by a standard calendar link. With the popular provider we connect to, sign in with the account you already have, email one person from your own mailbox, attach files from your storage and send lists to a spreadsheet. Take sign-ups from a website or form service. The mailbox, files, spreadsheets and a live calendar sync each stay off until a manager turns them on. The app names each service under Settings.',
   ]);
   // Paid tickets are described, never promised as lawful: no law named, no compliance claimed.
   assert.doesNotMatch(tiles[10].p, /\b(?:complian|legal|law|LECFA|Election Act|CASL)/i);
@@ -393,7 +398,8 @@ test('data safety: no “only the people you invite”, since base.win support c
 test('no company whose product overlaps base.win is named anywhere, nor a tool the repo never connects to', () => {
   assert.doesNotMatch(text(body), /callhub|call hub|mailchimp|\bMake\b|zapier/i);
   const a = faq('Can I connect the tools I already use?');
-  assert.match(a, /Gmail, Google Calendar, Google Drive and Sheets/);
+  assert.match(a, /connects to one popular provider's mail, calendar, file storage and spreadsheets, and to a popular email list service and a calling service\./);
+  assert.match(a, /The app names each one under Settings\./);
   assert.match(a, /send people to other tools by web address/);
   assert.match(a, /take new sign-ups from a website or form service/);
 });

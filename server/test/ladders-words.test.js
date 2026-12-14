@@ -86,6 +86,12 @@ test('"Send to a web address": the card names where it goes, never the whole add
   assert.equal(line({ result: 'failed', reason: 'refused', why: 'bad_address', tries: 1 }), 'Zapier: Not sent — the address can’t be used');
   assert.equal(line({ result: 'failed', reason: 'will_retry', why: 'unreachable', tries: 2 }), 'Zapier: Didn’t go (couldn’t connect) — trying again');
   assert.equal(line({ result: 'skipped', reason: 'do_not_contact' }), 'Zapier: Skipped — do not contact');
+  // A sample person is never sent (the server: ladders/engine.js); nor is
+  // anyone from staging or the demo, each in its own name.
+  assert.equal(line({ result: 'skipped', reason: 'sample' }), 'Zapier: Skipped — sample person');
+  assert.equal(line({ result: 'failed', reason: 'refused', why: 'demo', tries: 1 }), 'Zapier: Demo: not sent');
+  assert.equal(line({ result: 'failed', reason: 'refused', why: 'staging', tries: 1 }), 'Zapier: Staging: not sent');
+  assert.equal(W.hookSaid({ result: 'failed', reason: 'refused', why: 'staging', tries: 1 }), 'Staging: not sent', 'what "Send a test" answers there');
   assert.equal(line({ result: 'unsure' }), 'Zapier: Not sure it went');
   assert.equal(line({ result: 'sending' }), 'Zapier: Sending');
   assert.equal(W.hookLogLine({ kind: 'webhook', result: 'sent', status: 204 }), 'Web address: Sent · 204');
@@ -117,6 +123,9 @@ test('the people row says when a web address never got someone, and why', () => 
   assert.equal(W.hookRowNote([hook({ result: 'skipped', reason: 'do_not_contact' })]), 'not sent to Zapier (do not contact)');
   assert.equal(W.hookRowNote([hook({ result: 'failed', reason: 'redirect', status: 301, tries: 1 })]), 'Zapier answered with a redirect');
   assert.equal(W.hookRowNote([{ kind: 'webhook', result: 'skipped' }]), 'not sent to the web address (do not contact)');
+  assert.equal(W.hookRowNote([hook({ result: 'skipped', reason: 'sample' })]), 'not sent to Zapier (sample person)');
+  assert.equal(W.hookRowNote([{ kind: 'webhook', result: 'skipped', reason: 'sample' }]), 'not sent to the web address (sample person)');
+  assert.equal(W.hookRowNote([hook({ result: 'failed', reason: 'refused', why: 'staging', tries: 1 })]), 'not sent to Zapier');
   assert.equal(W.hookRowNote([{ kind: 'email', result: 'failed', reason: 'gave_up' }]), null);
   assert.equal(W.hookRowNote(undefined), null);
 });
