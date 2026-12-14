@@ -974,13 +974,18 @@ code names no client.
    that must stay on an older version is a second `production-<name>`
    branch for its production service — avoid it unless they ask.
 
-The sign-up form at base.win/start (apps/signup-worker/README.md) does
-step 1 by itself once it is switched on: it makes the database and the
-service through Render's API, the `<name>.base.win` record and custom
-domain, and the campaign itself (`POST /api/ops/bootstrap`, with the
-`BOOTSTRAP_SECRET` it set), then emails the manager a link to choose a
-password (one use, 7 days). It ships off: the form stays closed, and a
-paid sign-up waits for a person to approve it, until it is switched on.
+The sign-up form at base.win/start does step 1 by itself once sign-ups
+are switched on (docs/SELF-SERVE.md). Someone signs up and pays; the
+control centre gives them a ready server made ahead of time and sets up
+the campaign on it with a signed call (`POST /api/ops/bootstrap`); and
+HQ hands the manager a link to choose a password (one use, 7 days), by
+email where HQ can send email. Their own address, `<name>.base.win`, is
+then connected by a press or by itself: the address in Render first,
+then its DNS record. It ships off: the form says "Sign-ups open soon"
+until the control centre's Sign-ups page says Preview or Open. The
+owner's checklist is **Before you open sign-ups** in docs/SELF-SERVE.md.
+(The first sign-up service, apps/signup-worker, made each database and
+service through Render's API itself. The form no longer asks it.)
 
 Some short names are kept for base.win itself and can't be a client's:
 `staging`, `demo`, `hq`, `ops`, `www` and the others the control centre refuses.
