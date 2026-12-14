@@ -365,6 +365,19 @@ test('why a new sign-up would not get a place: each reason on its own; none may 
   assert.deepEqual(why({ took: off, told: bad('http-500') }), ['not-told'], 'whether or not the try after it was taken');
   assert.deepEqual(why({ took: { ...off, at: now - 10 * SAID_FRESH_MS }, s: { ...s, said_ok_at: new Date(now - 10 * SAID_FRESH_MS) } }), ['not-told'], 'however long ago: it is what HQ has');
   assert.deepEqual(why({ took: off, told: bad('http-404') }), ['desk-off']);
+  // Open chosen a moment ago, and HQ still goes by Preview: only today's link gets the form.
+  const open = { ...s, mode: 'open' };
+  assert.deepEqual(why({ took, s: open }), ['still-preview']);
+  assert.deepEqual(why({ took, s: open, told: bad('http-500') }), ['still-preview', 'failing']);
+  assert.deepEqual(why({ took, s: { ...open, said_ok_at: new Date(now - 60_000) } }), [], 'HQ took something else since, from another process: not known here');
+  assert.deepEqual(why({ took: { ...took, at: now - SAID_FRESH_MS - 1000 }, s: { ...open, said_ok_at: new Date(now - SAID_FRESH_MS - 1000) } }), ['still-preview', 'not-taken'], 'two minutes on: the waitlist for today’s link, no form for anyone else');
+  assert.deepEqual(why({ took, s: open, told: bad('http-404') }), ['desk-off']);
+  assert.deepEqual(why({ took: { ...took, mode: 'open' }, s: open }), []);
+  assert.deepEqual(why({ took: { ...took, mode: 'open' } }), [], 'Preview here and HQ still Open: a new sign-up still gets a place');
+  // Preview, and no code can be made today (OPS_SECRET too short): no link opens the form.
+  assert.deepEqual(why({ code: false }), ['no-code']);
+  assert.deepEqual(why({ code: false, s: open }), [], 'Open needs no code');
+  assert.deepEqual(why({ code: false, s: { ...s, per_day: 0 } }), ['day-zero', 'no-code']);
   // Another process has told HQ since (a deploy): what this one last had taken says nothing of now.
   assert.deepEqual(why({ took: { ...off, at: now - 60_000 } }), []);
   assert.deepEqual(why({ took: { ...took, capacity: 0, at: now - 60_000 } }), []);

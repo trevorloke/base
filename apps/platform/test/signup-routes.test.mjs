@@ -693,6 +693,20 @@ test('HQ’s desk off, never told, or not taking what it is told: the page says 
     assert.equal((await round()).pushed, 'ok');
     assert.deepEqual(top((await page()).body), [null, null, null, false]);
 
+    // Open chosen a moment ago (HQ's key is live): HQ still goes by Preview until it is told, so only today's link gets the form.
+    await set("mode = 'open'");
+    ({ body } = await page());
+    assert.deepEqual(top(body), [null, null, null, false]);
+    assert.ok(body.includes('<p class="oc-warn">Only someone with today’s preview link can sign up yet: HQ still goes by Preview, the last thing it took from here (it is told every 15 seconds: look again in a moment). For anyone else the form at base.win/start says “Sign-ups open soon”.</p>'));
+    assert.match(flat(body), /Open: anyone can sign up at base\.win\/start\. .*HQ was told Preview, 1 more now/);
+    assert.equal((await round()).pushed, 'ok');
+    ({ body } = await page());
+    assert.deepEqual(top(body), [null, null, null, false]);
+    assert.doesNotMatch(body, /today’s preview link can sign up yet/);
+    assert.match(flat(body), /HQ was told Open, 1 more now/);
+    await set("mode = 'preview'");
+    await round();
+
     // A limit raised a moment ago: HQ still goes by none until it is told.
     await set('per_day = 0');
     await round();
@@ -725,9 +739,23 @@ test('a broken or hostile answer from HQ puts nothing of its own on the page: fi
     }] : [200, { rows: MARK, review: [{ id: MARK, slug: MARK }, MARK, null] }]));
     await hqAt(hostile.origin);
     assert.equal((await round()).pushed, 'ok');
-    const { status, body } = await page();
+    let { status, body } = await page();
     assert.equal(status, 200);
     assert.ok(!body.includes('<script>alert') && !body.includes('alert(1)'), 'nothing of its answer, as markup or as words');
+    // The one place HQ's own words are shown (a sign-up it holds for review: its name, its organization, why): as text, never as markup.
+    const held = randomBytes(16).toString('base64url');
+    const wordy = await listen((got) => (got.path.endsWith('/state') ? [200, { ok: true, desk: { stripe: 'live', seal: true, origins: true }, counts: {} }]
+      : [200, { rows: [], review: [{ id: held, slug: MARK, org_name: `Riverton ${MARK}`, kind: MARK, review_why: `"><img src=x onerror=alert(2)>`, paid_at: MARK }] }]));
+    await hqAt(wordy.origin);
+    assert.equal((await round()).pushed, 'ok');
+    ({ status, body } = await page());
+    assert.equal(status, 200);
+    assert.ok(body.includes('Riverton &lt;script&gt;alert(1)&lt;/script&gt;') && body.includes('&lt;img src=x onerror=alert(2)&gt;'), 'shown as the text it is');
+    assert.ok(!body.includes('<script>alert') && !body.includes('<img src=x'), 'never as markup');
+    await hqAt(hostile.origin);
+    forgetAll();
+    assert.equal((await round()).pushed, 'ok');
+    ({ status, body } = await page());
     // What it didn't say as yes or no is not known, and never a reason; a key that isn't one of the three is no key.
     assert.doesNotMatch(body, /BASE_TWO_STEP_KEY|BASE_FORM_ORIGINS|Nobody can sign up/);
     assert.match(flat(body), /Stripe: no key Turnstile: off Email: off At HQ: 0 paid, without their link yet · 0 held for review · 0 with a problem · 3 on the waitlist\./);
@@ -778,6 +806,11 @@ test('the step by hand: with Cloudflare set up the press makes the DNS record to
   // Connected: no step at all.
   words = card({ why: null, on: false }, { state: 'live', live_at: new Date() });
   assert.ok(!words.includes('Its address: press'));
+  // (The same page, from its view alone: Preview with no code to make a link from says nobody can sign up.)
+  const view = { s: { mode: 'preview', per_day: 10, total: 25, temp_link: true, auto_address: false }, n: { day: 0, hour: 0, kept: 0 }, said: { desk: null, told: null, pulled: null, review: [], ready: null } };
+  assert.ok(flat(String(signupsPage({ ...view, waitlist: ['no-code'] }))).includes('Nobody can sign up now: Preview has no link today, because OPS_SECRET here is too short to make its code: set it on this control centre, or choose Open under Now. The form at base.win/start says “Sign-ups open soon”.'));
+  assert.doesNotMatch(String(signupsPage({ ...view, waitlist: [] })), /Nobody can sign up|waitlist:/);
+  assert.doesNotMatch(String(signupsPage({ ...view, waitlist: ['not-a-reason', 'constructor', '__proto__'] })), /Nobody can sign up|waitlist:|function|\[object/, 'only its own words');
   // Render has confirmed it already (it was added by itself, then that was turned off, or Cloudflare was taken away): its
   // page has no Add its address to press, so the card sends nobody to one, and still shows no host.
   const CONFIRMED = 'Its address: Render has its address and has confirmed it, so nothing is left to add by hand. Look at what answers at riverton.base.win, and at how its server is on riverton’s page. It shows as Connected here by itself once its address answers from its server.';

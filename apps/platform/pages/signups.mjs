@@ -49,7 +49,10 @@ const SHUT_WORDS = {
   never: () => 'HQ has never taken what this control centre tells it (HQ’s sign-up desk, below, says why)',
   'not-told': () => 'HQ still goes by Off, the last thing it took from here (it is told every 15 seconds: look again in a moment)',
   origins: () => 'no page is allowed to send HQ the form or read its answers, so the form can’t reach it: set BASE_FORM_ORIGINS on base-win-hq',
+  'no-code': () => 'Preview has no link today, because OPS_SECRET here is too short to make its code: set it on this control centre, or choose Open under Now',
 };
+// Open here, and HQ still on Preview: today's link still works, and nobody else gets the form.
+const STILL_PREVIEW_WORDS = 'Only someone with today’s preview link can sign up yet: HQ still goes by Preview, the last thing it took from here (it is told every 15 seconds: look again in a moment). For anyone else the form at base.win/start says “Sign-ups open soon”.';
 // Then, why HQ's desk would put one on the waitlist.
 const WAITLIST_WORDS = {
   paused: () => 'sales are paused after two set-ups failed: look at the rows below, then press Resume sales under Now',
@@ -70,16 +73,18 @@ const WAITLIST_WORDS = {
 // Nothing is wrong for a new sign-up yet, but will be if it goes on.
 const FAILING_WORDS = 'HQ didn’t take the last thing this control centre told it (HQ’s sign-up desk, below, says why). If the next tries fail too, new sign-ups go on the waitlist 2 minutes after the last thing it took; if HQ isn’t answering anyone, the form says “Sign-ups open soon”.';
 // The lines at the top, or none when a new sign-up would get a place: that
-// nobody can sign up at all; that new sign-ups go on the waitlist (or
-// would, once somebody can sign up); and a call to HQ that wasn't taken.
+// nobody can sign up at all (or nobody without today's link); that new
+// sign-ups go on the waitlist (or would, once somebody can sign up); and a
+// call to HQ that wasn't taken.
 // Only someone on the waitlist is promised no charge: one who was on the
 // payment page already can still pay.
 const waitlistLines = (why, s, n) => {
-  const said = (words) => (why || []).map((k) => words[k]?.(s, n)).filter(Boolean).join('; ');
+  const said = (words) => (why || []).map((k) => (Object.hasOwn(words, k) ? words[k](s, n) : null)).filter(Boolean).join('; ');
   const shut = said(SHUT_WORDS);
   const wait = said(WAITLIST_WORDS);
   return [
     shut ? `Nobody can sign up now: ${shut}. The form at base.win/start says “Sign-ups open soon”.` : '',
+    (why || []).includes('still-preview') ? STILL_PREVIEW_WORDS : '',
     wait ? `${shut ? 'Once somebody can, new sign-ups would go' : 'New sign-ups are going'} on the waitlist: ${wait}. Nobody on the waitlist is charged.` : '',
     (why || []).includes('failing') ? FAILING_WORDS : '',
   ].filter(Boolean);

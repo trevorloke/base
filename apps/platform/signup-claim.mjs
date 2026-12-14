@@ -108,12 +108,16 @@ const SAME_PUSH_MS = 10_000;
 //   desk        HQ's last answer about its desk (the runner's), or null
 //   told        the runner's last try at telling HQ, taken or not, or null
 //   took        the last thing HQ took from this process, or null
+//   code        whether there is a preview code today (previewCode)
 // The form at base.win/start shows no form at all ("Sign-ups open soon"):
 //   desk-off    HQ's desk is off: the last try was answered "not here"
 //   never       HQ has never taken anything from this control centre
 //   not-told    HQ still goes by Off, the last thing it took
 //   origins     no page may send HQ the form or read its answers, so the
 //               form can't reach it
+//   no-code     Preview, and no code can be made today, so no link opens it
+// It shows no form to anyone without today's link, though this side is Open:
+//   still-preview  HQ still goes by Preview, the last thing it took
 // The form puts a new sign-up on the waitlist:
 //   noRoom's    none may be taken
 //   not-told-room  there is room again, and HQ still goes by none
@@ -129,7 +133,7 @@ const SAME_PUSH_MS = 10_000;
 // say (an older HQ says less) is never a reason. What this process doesn't
 // know (after a restart, or while another process tells HQ) is left out:
 // the runner's next round, 15 seconds on, knows it.
-export const waitlistWhy = ({ s, n, readyCount, desk = null, told = null, took = null, now = Date.now() }) => {
+export const waitlistWhy = ({ s, n, readyCount, desk = null, told = null, took = null, code = true, now = Date.now() }) => {
   if (!s || !['preview', 'open'].includes(s.mode)) return [];
   const why = noRoom(s, readyCount, n);
   const tookAt = s.said_ok_at ? new Date(s.said_ok_at).getTime() : NaN;
@@ -153,6 +157,8 @@ export const waitlistWhy = ({ s, n, readyCount, desk = null, told = null, took =
     if (said.seal === false) why.push('seal');
     if (said.origins === false) why.push('origins');
   }
+  if (s.mode === 'preview' && !code) why.push('no-code');
+  if (s.mode === 'open' && last?.mode === 'preview' && hq !== 'desk-off') why.push('still-preview');
   if (hq) why.push(hq);
   else if (failed) why.push('failing');
   return why;

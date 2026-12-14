@@ -85,7 +85,7 @@ export const signupRoutes = (app, ctx) => {
       s, n, said, preview: s.mode === 'preview' ? previewLink(previewCode()) : null,
       ready, signups: await signups(), message,
       address: { why: noAddress(), on: !noAddress() && s.auto_address === true },
-      waitlist: waitlistWhy({ s, n, readyCount, desk: said.desk, told: said.told, took: said.took }),
+      waitlist: waitlistWhy({ s, n, readyCount, desk: said.desk, told: said.told, took: said.took, code: Boolean(previewCode()) }),
     };
     return c.html(String(signupsPage(view)), code);
   };
