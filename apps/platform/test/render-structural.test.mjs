@@ -488,6 +488,16 @@ test('with no press, only a new sign-up’s own address reaches Cloudflare or Re
   // The zone's names that go on to HQ: only ones shaped like a campaign's short name.
   assert.match(address, /^const TOLD_RE = \/\^\[a-z0-9\]\(\?:\[a-z0-9-\]\{0,61\}\[a-z0-9\]\)\?\$\/;$/m);
   assert.match(address, /\[\.\.\.got\.labels\]\.filter\(\(l\) => typeof l === 'string' && TOLD_RE\.test\(l\)\)\.sort\(\)/);
+  // It is off until an operator turns it on, with a code and a line on the log: db.sql makes the
+  // setting off, and at each start turns off an "on" that the log has nobody choosing.
+  const sql = file('db.sql');
+  assert.match(sql, /^ {2}auto_address boolean not null default false,$/m);
+  assert.match(sql, /^update signup_settings set auto_address = false\n {2}where id = 1 and auto_address and not exists \(select 1 from ops_log where action = 'signup\.auto-address'\);$/m);
+  assert.equal(count(sql, /auto_address = true|set auto_address\b/g), 1, 'nothing at a start turns it on');
+  const routes = file('signup-routes.mjs');
+  assert.equal(count(live(routes), /set auto_address\b/g), 1, 'one place changes it: the press');
+  assert.match(routes, /const r = await tx\.query\('update signup_settings set auto_address = \$1 where id = 1 and auto_address <> \$1 returning id', \[on\]\);\n {6}if \(!r\.rows\.length\) return false;\n {6}await appendLog\(tx, \{ operatorId, action: 'signup\.auto-address', payload: \{ on \} \}\);/);
+  for (const f of files.filter((x) => !['signup-routes.mjs', 'db.sql'].includes(x.path))) assert.doesNotMatch(live(f.text), /set auto_address\b/, `${f.path} changes the setting`);
   // The Sign-ups page's routes change rows only: the runner does the adding.
   assert.doesNotMatch(live(file('signup-routes.mjs')), /address\.(add|check|labels)\(|ctx\.dns|ctx\.render/);
 });

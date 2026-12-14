@@ -252,7 +252,7 @@ create table if not exists signup_settings (
   total int not null default 0 check (total between 0 and 25),
   keep int not null default 0 check (keep between 0 and 5),
   refill boolean not null default false,
-  auto_address boolean not null default true,
+  auto_address boolean not null default false,
   temp_link boolean not null default true,
   breaker_at timestamptz,                -- sales paused after two set-ups failed, until an operator resumes
   resumed_at timestamptz,                -- the last resume: failures before it don't pause sales again
@@ -261,6 +261,13 @@ create table if not exists signup_settings (
   said_ok_at timestamptz                 -- HQ's desk last took what this side said
 );
 insert into signup_settings (id) values (1) on conflict (id) do nothing;
+-- "Add addresses by themselves" (signup-address.mjs) is off until an
+-- operator turns it on with a code typed for it, as every setting here is.
+-- The row was first made holding "on", before there was anything to turn
+-- on or a way to choose: so it is off until the log has someone choosing
+-- (signup.auto-address), and theirs from then on.
+update signup_settings set auto_address = false
+  where id = 1 and auto_address and not exists (select 1 from ops_log where action = 'signup.auto-address');
 
 -- One row per sign-up given a ready server.
 create table if not exists selfserve (

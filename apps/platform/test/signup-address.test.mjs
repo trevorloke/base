@@ -4,6 +4,8 @@
 // made by the real press and given out by the real claim:
 //   No Cloudflare settings, or the setting off: nothing is asked of
 //     Cloudflare or Render, and the Sign-ups page says the step by hand.
+//   As it ships, the setting is off: only an operator's press, with a
+//     code, turns it on, and a start never does.
 //   On: one CNAME for <name>.base.win at the sign-up's own Render host,
 //     DNS only; then Render's add; then Render's check until it confirms.
 //   Refused: any campaign but a self-serve one whose link went out in the
@@ -20,6 +22,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { rig } from './render-rig.mjs';
 import { startFakeCloudflare, dnsEnv, noDnsEnv, TOKEN, ZONE, CF_WORDS } from './fake-cloudflare.mjs';
 import { fakeHq, closeAll } from './fake-signup.mjs';
@@ -34,6 +37,9 @@ const { createCampaign } = await import('../campaigns.mjs');
 const { sharedDns } = await import('../dns-api.mjs');
 const { appendLog, verifyLog } = await import('../log.mjs');
 const { wordsFor, addressProblem } = await import('../words.mjs');
+const { openDb } = await import('../db.mjs');
+// What runs at every start.
+const SCHEMA = readFileSync(new URL('../db.sql', import.meta.url), 'utf8');
 
 const flat = (s) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const id = () => randomBytes(16).toString('base64url');
@@ -41,7 +47,7 @@ const id = () => randomBytes(16).toString('base64url');
 // and the next test's fresh start removes every campaign: the sign-up
 // rows, which name campaigns, go first, and the settings go back.
 const tidy = (t, db) => t.after(async () => {
-  if (process.env.DATABASE_URL) await db.exec("delete from selfserve; delete from signup_actions; update signup_settings set mode = 'off', per_day = 0, total = 0, auto_address = true, breaker_at = null, resumed_at = null, lease_by = null, lease_until = null where id = 1");
+  if (process.env.DATABASE_URL) await db.exec("delete from selfserve; delete from signup_actions; update signup_settings set mode = 'off', per_day = 0, total = 0, auto_address = false, breaker_at = null, resumed_at = null, lease_by = null, lease_until = null where id = 1");
 });
 // The runner's health checks (a sign-up's own address, for the watch): by origin.
 const health = new Map();
@@ -82,6 +88,7 @@ const start = async (t, { slugs = ['riverton'], dns = true, campaigns = ['sample
   cf.world.reset();
   const r = await rig({ campaigns });
   tidy(t, r.db);
+  // "Add addresses by themselves" ships off: on here as if an operator had turned it on (two tests below do, by the press).
   await r.db.query("update signup_settings set mode = 'off', per_day = 0, total = 0, auto_address = true, breaker_at = null, resumed_at = null, lease_by = null, lease_until = null where id = 1");
   const pools = slugs.length ? await readyServers(r, slugs.length) : [];
   process.env.OPS_ALLOW_LOCAL = '1';
@@ -175,6 +182,56 @@ test('no Cloudflare settings: nothing is asked of Cloudflare or Render, a round 
   forgetAll();
   assert.deepEqual(Object.keys(await w.quiet(() => w.runner.round(), 'a token alone')), ROUND_KEYS);
   noDnsEnv();
+});
+
+test('as it ships, off: with Cloudflare set up and nothing pressed, nothing is asked; a start never turns it on, and never undoes an operator’s choice', async (t) => {
+  // A new database: off.
+  const fresh = await openDb('');
+  assert.equal((await fresh.query('select auto_address from signup_settings')).rows[0].auto_address, false);
+  await fresh.close();
+  // A database from before there was anything to turn on: its row holds "on", and nobody chose that.
+  const w = await start(t);
+  const u = w.one;
+  const setting = async () => (await w.db.query('select auto_address from signup_settings')).rows[0].auto_address;
+  assert.equal(await setting(), true);
+  assert.deepEqual(await w.lines(), []);
+  // The next start (db.sql runs at every start): off, though Cloudflare and Render are both set up.
+  await w.db.exec(SCHEMA);
+  assert.equal(await setting(), false);
+  for (let i = 0; i < 2; i += 1) assert.deepEqual(Object.keys(await w.quiet(() => w.runner.round(), 'a round, nothing pressed')), ROUND_KEYS);
+  assert.deepEqual(await w.quiet(() => w.r.app.address.add('riverton'), 'add'), { ok: false, why: 'off' });
+  assert.deepEqual(await w.quiet(() => w.r.app.address.check('riverton'), 'check'), { ok: false, why: 'off' });
+  assert.equal(await w.quiet(() => w.r.app.address.labels(), 'labels'), null);
+  assert.deepEqual(w.posts(), []);
+  assert.deepEqual(await w.lines(), []);
+  const row = await w.row();
+  assert.deepEqual([row.state, row.address_step, row.address_tries, row.address_next_at], ['reported', null, 0, null]);
+  let page = await w.page();
+  assert.ok(page.includes('Add addresses by themselves: off, so each new address is added by hand. Turned on, once a sign-up’s link is sent'));
+  assert.match(page, /Turn it on/);
+  assert.ok(page.includes(byHand(u)), 'the step by hand');
+  // An operator turns it on, with a code: it stays on across a start.
+  w.r.again();
+  assert.equal((await w.r.b.post('/signups/auto-address', { auto_address: 'on', code: await w.r.code() })).status, 303);
+  await w.db.exec(SCHEMA);
+  assert.equal(await setting(), true);
+  w.r.mark();
+  assert.deepEqual((await w.runner.round()).address, [['riverton', 'checking']]);
+  assert.deepEqual(w.posts(), [recordFor(u)]);
+  // And off, by the same press: it stays off across a start.
+  w.r.again();
+  assert.equal((await w.r.b.post('/signups/auto-address', { auto_address: 'off', code: await w.r.code() })).status, 303);
+  await w.db.exec(SCHEMA);
+  assert.equal(await setting(), false);
+  await w.due();
+  assert.deepEqual(Object.keys(await w.quiet(() => w.runner.round(), 'off again')), ROUND_KEYS);
+  // On again: a start leaves it on.
+  w.r.again();
+  assert.equal((await w.r.b.post('/signups/auto-address', { auto_address: 'on', code: await w.r.code() })).status, 303);
+  await w.db.exec(SCHEMA);
+  assert.equal(await setting(), true);
+  assert.deepEqual((await w.lines()).filter((l) => l.action === 'signup.auto-address').map((l) => l.payload.on), [true, false, true]);
+  assert.equal((await verifyLog(w.db)).ok, true);
 });
 
 test('the setting off: nothing is asked; on or off takes a code and is on the log; turned off part-way, nothing more is asked', async (t) => {
