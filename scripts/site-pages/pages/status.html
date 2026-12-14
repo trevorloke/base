@@ -40,19 +40,27 @@
   const WRITE = "write to <a href=\"mailto:go@base.win\">go@base.win</a>";
   if (!id || !t) { msg.innerHTML = `<p>This link is incomplete. Open this page in the browser you paid with, or ${WRITE}.</p>`; return; }
   const k = mine && mine.id === id && typeof mine.k === "string" ? mine.k : null;
+  // Once the link has been handed over, or the sign-up was refused or its
+  // payment page expired or was cancelled, this browser's notes of this
+  // sign-up have no more use: they go, and a note of any other stays.
+  const forget = () => {
+    const drop = (store, key) => { try { const n = JSON.parse(store().getItem(key)); if (n && n.id === id) store().removeItem(key); } catch { /* none, or no storage */ } };
+    drop(() => localStorage, "bw-start");
+    drop(() => sessionStorage, KEY);
+  };
   // A step under way; the desk's own words; nothing more to wait for.
   const UNDER_WAY = ["checkout", "paid", "claiming", "claimed"];
   const DESK_SAYS = ["review", "refused", "problem", "expired", "cancelled", "waitlist"];
   const OVER = ["refused", "expired", "cancelled", "waitlist"];
+  const FORGOTTEN = ["refused", "expired", "cancelled"];
   // Asked every 3 seconds for the first 120 seconds, every 10 seconds up to
   // 600, then every 30.
   const began = Date.now();
   const pause = () => { const s = (Date.now() - began) / 1000; return s < 120 ? 3000 : s < 600 ? 10000 : 30000; };
   // The link to set your password is asked for only when you press the
-  // button, then opened from here. The desk lets a link go an hour after it
-  // first hands it over, so the page never starts that hour by itself, and
-  // the token never sits in a link on the page, where a counter of clicks on
-  // links could read it.
+  // button, then opened from here. The desk hands a link over once, so the
+  // page never takes it by itself, and the token never sits in a link on
+  // the page, where a counter of clicks on links could read it.
   const linkSaid = document.getElementById("link-said");
   let asking = false, misses = 0, said = "", drawn = "";
   msg.addEventListener("click", async (e) => {
@@ -62,7 +70,7 @@
     let a = null;
     try { a = await (await ask("/link", { id, t, k })).json(); } catch { /* no answer */ }
     asking = false; b.disabled = false;
-    if (a && a.ok === true && /^https:\/\//.test(a.url || "")) { location.assign(a.url); return; }
+    if (a && a.ok === true && /^https:\/\//.test(a.url || "")) { forget(); location.assign(a.url); return; }
     linkSaid.textContent = a && typeof a.error === "string" && a.error ? a.error : "We couldn't reach base.win. Please try again.";
     linkSaid.hidden = false;
   });
@@ -84,6 +92,7 @@
       return;
     }
     misses = 0;
+    if (FORGOTTEN.includes(r.state)) forget();
     const live = r.state === "live";
     addr.textContent = r.address || "";
     const list = (Array.isArray(r.steps) ? r.steps : []).map((s, i) => {
