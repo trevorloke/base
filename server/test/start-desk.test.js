@@ -1007,7 +1007,11 @@ test('the addresses no one may choose: the first worker’s and the control cent
   const centre = readFileSync(new URL('../../apps/platform/campaigns.mjs', import.meta.url), 'utf8');
   const centreNames = [.../export const RESERVED = \[([^\]]*)\]/.exec(centre)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   assert.ok(workerNames.length > 50, 'the worker’s list read');
-  assert.equal(centreNames.length, 22, 'the control centre’s 22');
+  // Read in full: the control centre's 22 names, and any it adds later (the
+  // ready servers' change adds signup, pool, start and ready). Each one it
+  // has is checked below, so a name added there and not here still fails.
+  assert.ok(centreNames.length >= 22, 'the control centre’s list read');
+  for (const name of ['ops', '_ops', '_hooks', 'sample', 'staging', 'demo', 'hq']) assert.ok(centreNames.includes(name), `the control centre’s list read: ${name}`);
   const all = new Set([...workerNames, ...centreNames, 'signup', 'pool', 'start', 'ready']);
   for (const name of all) assert.ok(rules.RESERVED.has(name), name);
   assert.equal(rules.RESERVED.size, all.size, 'and no other');
