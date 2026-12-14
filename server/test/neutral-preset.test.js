@@ -147,7 +147,10 @@ test('only lib/preset.js imports server/presets/, and nothing but the brand’s 
     if (rel.startsWith('server/presets/')) continue;
     const src = readFileSync(f, 'utf8');
     if (/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"`][^'"`\n]*presets\//.test(src)) importing.push(rel);
-    if (!rel.startsWith('server/test/') && !rel.startsWith('scripts/') && /\bpresetFor\s*\(/.test(src)) naming.push(rel);
+    // Tests may ask by name: the app's own (server/test/) and the control
+    // centre's (apps/platform/test/, which checks that a ready server keeps
+    // base.win's look whatever name it is later given).
+    if (!rel.startsWith('server/test/') && !rel.startsWith('apps/platform/test/') && !rel.startsWith('scripts/') && /\bpresetFor\s*\(/.test(src)) naming.push(rel);
   }
   assert.deepEqual(importing, ['server/lib/preset.js']);
   // …and for the read-only report of what another campaign still holds of

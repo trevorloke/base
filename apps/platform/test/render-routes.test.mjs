@@ -609,6 +609,13 @@ test('Check Render’s answers: reads only, no code; and what the pages say when
   assert.match(body, /Some answers are not as expected\./);
   assert.ok(!body.includes('SENTINEL'));
   r.world.up();
+  // An entry of a list that can't be read, and isn't one the pages need: counted, and as expected.
+  const odd = { ...r.world.database('base-win-b-db'), id: 'dpg-odd0000000000000001', name: 'Odd Name' };
+  r.world.databases.push(odd);
+  body = (await (await r.b.post('/render/check', {})).text()).replace(/\s+/g, ' ');
+  assert.match(body, /The list of databases<\/dt><dd>As expected \(1 entry couldn’t be read\)<\/dd>/);
+  assert.match(body, /Every answer is as expected\./);
+  r.world.databases = r.world.databases.filter((d) => d !== odd);
   // Render can't read one setting alone: the page says Not read, and never lists settings.
   r.world.refuse(404, { on: /env-vars/, times: Infinity });
   body = (await r.page('/c/a/render')).body;

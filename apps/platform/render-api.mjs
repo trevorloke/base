@@ -23,12 +23,17 @@
 // routes keep that on the log and hand it to makeTarget(), which refuses
 // without it. A new database's address passes from Render to Render inside
 // makeService() and nowhere else.
+//
+// A ready server (pool.mjs) is made the same way, by the same two calls,
+// through poolTarget(): the gate must also have seen this version's words
+// for ready servers, and for a Small one, base-platform-db read with the
+// plan a Small one's database is made on.
 import http from 'node:http';
 import https from 'node:https';
 import { createHash } from 'node:crypto';
 import { cfg, renderKey, RENDER_ID_RE } from './config.mjs';
-import { normalizeOrigin } from './campaigns.mjs';
-import { READABLE, READ_NAMES, CANARY, guard, valueFor, domainFor, databaseNameFor, REFUSALS, settingsFor, makeNames, makeRefusal, madeHere } from './render-guard.mjs';
+import { normalizeOrigin, POOL_NAME_RE } from './campaigns.mjs';
+import { READABLE, READ_NAMES, CANARY, guard, valueFor, domainFor, databaseNameFor, REFUSALS, settingsFor, makeNames, makeRefusal, madeHere, poolSettings } from './render-guard.mjs';
 import { newNameOf, settingNames } from '../../shared/old-names.js';
 
 const API_HOST = 'api.render.com';
@@ -66,16 +71,20 @@ export const CALLS = Object.freeze({
 });
 
 // ── Every word of Render's this file relies on (all unverified) ──
+// What a new campaign's service and database are made as (the same words
+// as snippets.mjs renderSnippet and render.yaml's production block; a test
+// keeps the three equal). ready: a database's status once it can be used;
+// failed: the ones that mean Render couldn't make it.
+const MAKE = Object.freeze({
+  servicePlan: 'starter', databasePlan: 'basic-1gb', databasePlanApi: 'basic_1gb', region: 'oregon', postgres: '16',
+  branch: 'production', runtime: 'docker', dockerfilePath: './Dockerfile', dockerContext: '.', healthCheckPath: '/api/health', autoDeploy: 'yes',
+  ready: 'available', failed: Object.freeze(['unavailable', 'suspended', 'recovery_failed']),
+});
 export const SHAPES = Object.freeze({
-  // What a new campaign's service and database are made as (the same words
-  // as snippets.mjs renderSnippet and render.yaml's production block; a
-  // test keeps the three equal). ready: a database's status once it can be
-  // used; failed: the ones that mean Render couldn't make it.
-  make: Object.freeze({
-    servicePlan: 'starter', databasePlan: 'basic-1gb', databasePlanApi: 'basic_1gb', region: 'oregon', postgres: '16',
-    branch: 'production', runtime: 'docker', dockerfilePath: './Dockerfile', dockerContext: '.', healthCheckPath: '/api/health', autoDeploy: 'yes',
-    ready: 'available', failed: Object.freeze(['unavailable', 'suspended', 'recovery_failed']),
-  }),
+  make: MAKE,
+  // A Small ready server: the same, on the smallest database plan (the one
+  // render.yaml gives base-platform-db). A Standard one is made as above.
+  pool: Object.freeze({ ...MAKE, databasePlan: 'basic-256mb', databasePlanApi: 'basic_256mb' }),
   // The build command the control centre's own service should have.
   platformBuild: 'npm ci --omit=dev --ignore-scripts',
   platformBranch: 'production',
@@ -245,6 +254,20 @@ const madeLikeDatabase = (raw, self) => {
 const MAKE_SHAPES = createHash('sha256')
   .update(JSON.stringify([SHAPES.make, CALLS.makeDatabase, CALLS.connectionInfo, CALLS.makeService, madeLikeService.toString(), madeLikeDatabase.toString()]))
   .digest('hex').slice(0, 16);
+// A Small ready server's database is made on base-platform-db's plan:
+// Render's own answer about base-platform-db, in the list of databases,
+// must use the word the creating call sends for it. got: databases().
+const OWN_DB = 'base-platform-db';
+const madeLikeSmall = (got) => {
+  const own = got.list.filter((d) => d.name === OWN_DB);
+  if (own.length !== 1 || got.skipped.some((x) => x.name === OWN_DB || !x.named)) return ['name'];
+  return own[0].plan === SHAPES.pool.databasePlanApi ? [] : ['plan'];
+};
+// The same for ready servers: a release that changes their words, or the
+// ones above, needs Check Render’s answers again before one is made.
+const POOL_SHAPES = createHash('sha256')
+  .update(JSON.stringify([MAKE_SHAPES, SHAPES.pool, CALLS.databases, madeLikeSmall.toString()]))
+  .digest('hex').slice(0, 16);
 
 // ── Problems, by name ──
 const problemOf = (status) => {
@@ -389,21 +412,28 @@ export const makeRender = ({ key = renderKey(), base = cfg().renderApi, send, ti
     if (!value) return fail('unexpected-answer', { status: res.status, field: need[0] });
     return { ok: true, ...value, missing };
   };
-  // A wrapped list → its items, read one by one. An item that can't be read is left out and counted.
+  // A wrapped list → its items, read one by one. An item that can't be read
+  // is left out and counted: skipped keeps its id and name when each reads
+  // as one (named: its name is at least a string), and what it lacked.
   const items = (res, wrap, reader) => {
     if (res.failed) return res.failed;
     if (!Array.isArray(res.json)) return fail('unexpected-answer', { status: res.status, field: 'a list' });
     const list = [];
     const need = new Set();
+    const skipped = [];
     let last = null;
     for (const row of res.json) {
       const inner = obj(row)[wrap];
-      if (inner === undefined) { need.add(wrap); continue; }
+      if (inner === undefined) { need.add(wrap); skipped.push({ id: null, name: null, named: false, need: [wrap] }); continue; }
       const { value, need: n } = reader(inner);
-      if (value) list.push(value); else for (const f of n) need.add(f);
+      if (value) list.push(value);
+      else {
+        for (const f of n) need.add(f);
+        skipped.push({ id: T.id(obj(inner).id), name: T.name(obj(inner).name), named: typeof obj(inner).name === 'string', need: n });
+      }
       last = typeof obj(row).cursor === 'string' ? obj(row).cursor : null;
     }
-    return { ok: true, list, cursor: last, count: res.json.length, missing: [...need] };
+    return { ok: true, list, cursor: last, count: res.json.length, missing: [...need], skipped };
   };
 
   // ── Reads ──
@@ -421,16 +451,18 @@ export const makeRender = ({ key = renderKey(), base = cfg().renderApi, send, ti
     if (!me.ok) return me;
     const list = [];
     const missing = new Set();
+    const skipped = [];
     let cursor = null;
     for (let page = 0; page < MAX_PAGES; page += 1) {
       const got = items(await call(name, { owner: me.ownerId, cursor }), wrap, reader);
       if (!got.ok) return got;
       for (const x of got.list) if (x.ownerId === me.ownerId) list.push(x);
       for (const f of got.missing) missing.add(f);
+      skipped.push(...got.skipped);
       if (got.count < 100 || !got.cursor || !CURSOR_RE.test(got.cursor)) break;
       cursor = got.cursor;
     }
-    return { ok: true, list, missing: [...missing] };
+    return { ok: true, list, missing: [...missing], skipped };
   });
   const workspaces = ({ fresh = false } = {}) => cached('workspaces', fresh, async () => {
     const me = await self();
@@ -615,15 +647,39 @@ export const makeRender = ({ key = renderKey(), base = cfg().renderApi, send, ti
     about.set(t, { campaign, envRow });
     return { ok: true, target: t };
   };
-  // Every page of a list read again now, the names asked for only.
+  // A ready server's make target: the same, for a row of kind pool named
+  // pool-xxxxxx, with its size (small or standard). The gate must also have
+  // seen this version's words for ready servers, and for a Small one
+  // base-platform-db read with the plan its database is made on.
+  const poolTarget = async (campaign, envRow, gate) => {
+    if (!gate || gate.shapes !== MAKE_SHAPES || gate.pool !== POOL_SHAPES) return refused('unread');
+    const size = campaign?.pool_plan;
+    if (campaign?.kind !== 'pool' || !POOL_NAME_RE.test(campaign.name) || campaign.archived_at || makeRefusal(campaign.name) || !poolSettings(campaign)
+      || !['small', 'standard'].includes(size)) return refused('not-client');
+    if (size === 'small' && gate.small !== true) return refused('unread');
+    const me = await self({ fresh: true });
+    if (!me.ok) return me;
+    if (me.ownerId !== gate.owner) return fail('other-workspace');
+    const n = makeNames(campaign.name);
+    const t = Object.freeze({ kind: 'make', campaign: campaign.name, serviceName: n.service, dbName: n.database, ownerId: me.ownerId, repo: me.repo, size });
+    targets.add(t);
+    about.set(t, { campaign, envRow });
+    return { ok: true, target: t };
+  };
+  // What a make target is made as: a Small ready server's words, or a campaign's.
+  const shapeOf = (t) => (t.size === 'small' ? SHAPES.pool : SHAPES.make);
+  // Every page of a list read again now, the names asked for only. An entry
+  // that couldn't be read and may be under the name: nothing can be said.
   const byName = async (kind, name) => {
     const got = kind === 'service' ? await services({ fresh: true }) : await databases({ fresh: true });
-    return got.ok ? { ok: true, list: got.list.filter((x) => x.name === name) } : got;
+    if (!got.ok) return got;
+    if (got.skipped.some((x) => x.name === name || !x.named)) return fail('unexpected-answer', { field: 'name' });
+    return { ok: true, list: got.list.filter((x) => x.name === name) };
   };
   // The database: closed to the internet, made with the words above. → { ok, id }
   const makeDatabase = async (t) => {
     if (!fits(t, 'make')) return NOT_ALLOWED;
-    const m = SHAPES.make;
+    const m = shapeOf(t);
     const res = await call('makeDatabase', {}, { name: t.dbName, ownerId: t.ownerId, plan: m.databasePlanApi, region: m.region, version: m.postgres, ipAllowList: [] });
     if (res.failed) return res.failed;
     const id = T.id(obj(res.json).id);
@@ -646,14 +702,15 @@ export const makeRender = ({ key = renderKey(), base = cfg().renderApi, send, ti
     const there = await byName('service', t.serviceName);
     if (!there.ok) return there;
     if (there.list.length) return NOT_ALLOWED;
-    const settings = settingsFor(about.get(t).campaign);
+    const camp = about.get(t).campaign;
+    const settings = camp.kind === 'pool' ? poolSettings(camp) : settingsFor(camp);
     if (!settings) return NOT_ALLOWED;
     const info = await call('connectionInfo', { id: d.id });
     // Its address passes straight into the creating call; only a status leaves here.
     if (info.failed) return fail(info.failed.problem === 'not-found' ? 'not-found' : 'wire', { status: info.failed.status });
     const address = str(obj(info.json).internalConnectionString, 1000);
     if (!address || !/^postgres(ql)?:\/\//.test(address)) return fail('wire', { status: info.status });
-    const m = SHAPES.make;
+    const m = shapeOf(t);
     const res = await call('makeService', {}, {
       type: SHAPES.webService, name: t.serviceName, ownerId: t.ownerId, repo: t.repo, branch: m.branch, autoDeploy: m.autoDeploy,
       envVars: [...settings, { key: 'DATABASE_URL', value: address }],
@@ -666,7 +723,8 @@ export const makeRender = ({ key = renderKey(), base = cfg().renderApi, send, ti
 
   // What Check Render’s answers compares for making, against staging's own
   // service and database (made-up data only). Reads only: rows 4 and 9.
-  // → { ready, lines: [{ call, ok, problem, status, fields }], shapes, owner }
+  // Then, for a Small ready server, base-platform-db in the list of databases.
+  // → { ready, lines: [{ call, ok, problem, status, fields }], shapes, owner, pool, small }
   const checkMake = async ({ service: sid = null, database: did = null } = {}) => {
     const me = await self({ fresh: true });
     const lines = [];
@@ -679,7 +737,13 @@ export const makeRender = ({ key = renderKey(), base = cfg().renderApi, send, ti
     };
     for (const l of [await compare('service', sid, madeLikeService), await compare('database', did, madeLikeDatabase)]) if (l) lines.push(l);
     const ready = Boolean(me.ok && lines.length === 2 && lines.every((l) => l.ok));
-    return { ready, lines, shapes: MAKE_SHAPES, owner: me.ok ? me.ownerId : null };
+    let small = null;
+    if (me.ok) {
+      const got = await databases({ fresh: true });
+      const fields = got.ok ? madeLikeSmall(got) : [];
+      small = got.ok ? { call: 'make-small', ok: !fields.length, problem: null, status: null, fields } : { call: 'make-small', ok: false, problem: got.problem, status: got.status ?? null, fields: [] };
+    }
+    return { ready, lines: small ? [...lines, small] : lines, shapes: MAKE_SHAPES, owner: me.ok ? me.ownerId : null, pool: POOL_SHAPES, small: Boolean(ready && small?.ok) };
   };
 
   // ── Check Render’s answers: every read, and whether it came back as expected ──
@@ -694,12 +758,24 @@ export const makeRender = ({ key = renderKey(), base = cfg().renderApi, send, ti
       status: r.ok ? null : r.status,
       fields: r.ok ? [...(r.missing || []), ...extra] : (r.field ? [r.field] : []),
     });
+    // A list: as expected when every entry the pages rely on was read. An
+    // entry that couldn't be read is left out and counted; it fails the line
+    // only when it may be one of those (its id can't be read, or it is the
+    // control centre's own service, the sample's, or base-platform-db).
+    const listLine = (name, r, { ids = [], names = [] } = {}) => {
+      if (!r.ok) return line(name, r);
+      const needed = r.skipped.filter((x) => !x.id || ids.includes(x.id) || names.includes(x.name));
+      return {
+        call: name, ok: !needed.length, problem: null, status: null, fields: [...new Set(needed.flatMap((x) => x.need))],
+        ...(r.skipped.length ? { skipped: r.skipped.length } : {}),
+      };
+    };
     const out = [];
     const me = await self({ fresh: true });
     out.push(line('self', me));
     out.push(line('workspaces', await workspaces({ fresh: true })));
-    out.push(line('services', await services({ fresh: true })));
-    out.push(line('databases', await databases({ fresh: true })));
+    out.push(listLine('services', await services({ fresh: true }), { ids: [cfg().ownService, sid].filter(Boolean) }));
+    out.push(listLine('databases', await databases({ fresh: true }), { ids: [did].filter(Boolean), names: [OWN_DB] }));
     out.push(line('blueprints', await blueprints({ fresh: true })));
     if (sid && T.id(sid)) {
       out.push(line('service', await service(sid, { fresh: true })));
@@ -717,7 +793,7 @@ export const makeRender = ({ key = renderKey(), base = cfg().renderApi, send, ti
   return Object.freeze({
     self, workspaces, services, service, lastDeploy, domains, isSet, databases, database, blueprints,
     target, candidate, deploy, restart, setOne, addDomain, checkDomain, closeDatabase, check, forget,
-    makeTarget, byName, makeDatabase, makeService, checkMake, makeShapes: MAKE_SHAPES,
+    makeTarget, poolTarget, byName, makeDatabase, makeService, checkMake, makeShapes: MAKE_SHAPES, poolShapes: POOL_SHAPES,
   });
 };
 

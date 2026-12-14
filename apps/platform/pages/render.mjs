@@ -2,7 +2,8 @@
 // every campaign (/render), one campaign's service, deploys, addresses,
 // settings and database (/c/:name/render), the page that says what a change
 // will do before it is made (with the Code field every change needs), and
-// what "Check Render’s answers" found. Shown only with a key; these pages
+// what "Check Render’s answers" found, and the ready servers made ahead of
+// time with Make a ready server (pool.mjs). Shown only with a key; these pages
 // never talk to Render themselves (render-routes.mjs hands them what was read).
 import { html, raw, dayClock } from './html.mjs';
 import { page, field, status } from './layout.mjs';
@@ -27,13 +28,18 @@ export const PROBLEM_WORDS = {
 export const problemWords = (problem) => PROBLEM_WORDS[problem] || 'Render didn’t answer. Nothing was changed.';
 const NO_ANSWER = 'Render didn’t answer. The rest of this page is as usual.';
 
+// A campaign as its pages name it. Every ready server is called Ready
+// server, so its short name goes with it.
+const named = (c) => (c.kind === 'pool' ? `${c.display} ${c.name}` : c.display);
+
 // Open it in Render's own dashboard: a plain link built from the id. Check
 // the address it opens before signing in there.
 const inRender = (id, kind = 'web') => html`<a href="https://dashboard.render.com/${kind}/${id}" rel="noreferrer" target="_blank">Open in Render ↗</a>`;
 
 // ── What each change is, in words (the confirm page and its button) ──
 // t: { label, url, branch, database, host, listed } — names and addresses
-// from Render's own answer for this campaign's service, nothing else.
+// from Render's own answer for this campaign's service, nothing else. A
+// ready server has no host: it gets its address when someone signs up.
 const hostOf = (url) => { try { return new URL(url).host; } catch { return 'its onrender.com address'; } };
 export const CHANGES = {
   link: {
@@ -72,8 +78,8 @@ export const CHANGES = {
     title: 'Make it in Render', button: 'Make it in Render', busy: 'Making it in Render… this can take a minute',
     words: (t) => (t.carry
       ? ['Carries on from where it stopped. It looks first and never makes a second one.',
-        `It finishes ${t.database} and ${t.label}, then adds ${t.host}. Nothing else in Render is touched.`]
-      : [`Makes two paid things in Render: the database ${t.database} (Basic 1 GB, PostgreSQL 16, Oregon, closed to the internet) and the service ${t.label} (Starter, Docker, from the production branch). Render bills for both from today: check its prices. Then it adds ${t.host}. Nothing else in Render is touched and nothing is copied from another campaign. It takes about 5 minutes and may ask you to press Carry on once.`]),
+        `It finishes ${t.database} and ${t.label}${t.host ? `, then adds ${t.host}` : ''}. Nothing else in Render is touched.`]
+      : [`Makes two paid things in Render: the database ${t.database} (Basic 1 GB, PostgreSQL 16, Oregon, closed to the internet) and the service ${t.label} (Starter, Docker, from the production branch). Render bills for both from today: check its prices.${t.host ? ` Then it adds ${t.host}.` : ''} Nothing else in Render is touched and nothing is copied from another campaign. It takes about 5 minutes and may ask you to press Carry on once.`]),
   },
 };
 const changeTitle = (what, t) => {
@@ -98,10 +104,11 @@ export const CODE_WORDS = {
 // Says what will happen, to which service, and asks for a code typed for it.
 export const confirmPage = ({ campaign, what, job, t, message = '' }) => {
   const heading = changeTitle(what, t);
+  const back = campaign.kind === 'pool' ? '/render' : `/c/${campaign.name}/${what === 'make' ? 'setup' : 'render'}`;
   return page({
-    title: `${heading} · ${campaign.display}`, nav: true, here: 'render',
+    title: `${heading} · ${named(campaign)}`, nav: true, here: 'render',
     body: html`<section class="card oc-narrow"><h1>${heading}</h1>
-    <p class="oc-help">${campaign.display} · ${t.label} · ${what === 'make' ? t.database : t.url}</p>
+    <p class="oc-help">${named(campaign)} · ${t.label} · ${what === 'make' ? t.database : t.url}</p>
     ${CHANGES[what].words(t).map((w) => html`<p>${w}</p>`)}
     <form method="post" action="/c/${campaign.name}/render/${what}" class="oc-form" data-busy="${CHANGES[what].busy}">
       <input type="hidden" name="job" value="${job}">
@@ -109,17 +116,23 @@ export const confirmPage = ({ campaign, what, job, t, message = '' }) => {
       ${status(message, message ? 'warn' : '')}
       <button class="btn btn-primary oc-wide" type="submit">${changeButton(what, t)}</button>
     </form>
-    <p><a class="btn btn-quiet" href="/c/${campaign.name}/${what === 'make' ? 'setup' : 'render'}">Cancel</a></p></section>`,
+    <p><a class="btn btn-quiet" href="${back}">Cancel</a></p></section>`,
   });
 };
 
-// A change that was turned away: why, in one line, and the way back.
-export const refusedPage = ({ campaign, message }) => page({
-  title: `Render · ${campaign.display}`, nav: true, here: 'render',
-  body: html`<section class="card oc-narrow"><h1>Nothing was changed</h1>
-  ${status(message, 'warn')}
-  <p><a class="btn btn-quiet" href="/c/${campaign.name}/render">Back to Render · ${campaign.display}</a></p></section>`,
-});
+// A change that was turned away: why, in one line, and the way back. Make
+// a ready server names no campaign; it, and a ready server's own changes,
+// go back to the Render page.
+export const refusedPage = ({ campaign = null, message }) => {
+  const board = !campaign || campaign.kind === 'pool';
+  return page({
+    title: campaign ? `Render · ${named(campaign)}` : 'Render', nav: true, here: 'render',
+    body: html`<section class="card oc-narrow"><h1>Nothing was changed</h1>
+    ${status(message, 'warn')}
+    <p>${board ? html`<a class="btn btn-quiet" href="/render">Back to Render</a>`
+    : html`<a class="btn btn-quiet" href="/c/${campaign.name}/render">Back to Render · ${campaign.display}</a>`}</p></section>`,
+  });
+};
 
 // ── One campaign ──
 const ask = (name, what, words, { primary = false, setting = null } = {}) => html`<form method="post" action="/c/${name}/render/${what}" class="oc-inline-form" data-busy="Asking Render…">
@@ -127,7 +140,9 @@ const ask = (name, what, words, { primary = false, setting = null } = {}) => htm
 </form>`;
 
 // How the last change ended, from its row (never from anything Render said).
-export const jobWords = (job) => {
+// A ready server's making is followed under Ready servers on the Render page.
+export const jobWords = (job, campaign = null) => {
+  const pool = campaign?.kind === 'pool';
   if (!job) return '';
   if (job.state === 'running') return 'Working on a change here. Wait a minute, then reload.';
   if (job.state === 'unknown') return job.problem === 'no-answer' ? 'The last change has no answer on record: look in Render.' : 'No answer from Render: look there before trying again.';
@@ -135,14 +150,14 @@ export const jobWords = (job) => {
     if (job.problem === 'still-open') return 'Render didn’t close it.';
     if (job.problem === 'not-read-back') return 'Render took the change, but it doesn’t show there: look in Render.';
     if (job.problem === 'already-set') return 'It was already set in Render. Nothing was changed.';
-    if (job.what === 'make') return 'Making it in Render stopped: its set-up page says why.';
+    if (job.what === 'make') return pool ? 'Making it in Render stopped: Ready servers, on the Render page, says why.' : 'Making it in Render stopped: its set-up page says why.';
     return /^\d{3}$/.test(job.problem || '') ? `Render didn’t do it (answer ${job.problem}).` : 'Render didn’t do it.';
   }
   if (job.state === 'done') {
     if (job.detail?.note === 'no-deploy') return 'The key is set. The deploy didn’t start: press Deploy latest.';
     if (job.what === 'link') return 'Connected. Nothing in Render was changed.';
     if (job.what === 'deploy' || job.what === 'key' || job.what === 'set') return 'Render did it. A new version takes 2 to 3 minutes to go live.';
-    if (job.what === 'make') return 'Made in Render. Its set-up page shows the first build.';
+    if (job.what === 'make') return pool ? 'Made in Render. Ready servers, on the Render page, says when it is ready.' : 'Made in Render. Its set-up page shows the first build.';
     if (job.what === 'domain') return 'Render did it. The address works once its DNS record is in place and Render has checked it.';
     return 'Render did it.';
   }
@@ -161,16 +176,19 @@ export const campaignRenderPage = ({ v, s, message = '', kind = 'warn' }) => {
   const c = v.campaign;
   const name = c.name;
   const host = c.kind === 'client' || c.kind === 'hq' ? publicHost(name) : null;
-  const head = html`<div class="oc-head"><h1>Render · ${c.display}</h1>${s.linked ? html`<p>${inRender(v.envRow.render_service)}</p>` : ''}</div>
+  const pool = c.kind === 'pool';
+  const head = html`<div class="oc-head"><h1>Render · ${named(c)}</h1>${s.linked ? html`<p>${inRender(v.envRow.render_service)}</p>` : ''}</div>
     ${c.kind === 'sample' ? html`<p class="oc-help">Staging: made-up data only.</p>` : ''}
     ${status(message, message ? kind : '')}`;
-  const back = html`<p><a class="btn btn-quiet" href="/c/${name}">Back to ${c.display}</a></p>`;
+  const back = pool ? html`<p><a class="btn btn-quiet" href="/render">Back to Render</a></p>`
+    : html`<p><a class="btn btn-quiet" href="/c/${name}">Back to ${c.display}</a></p>`;
   if (!s.linked) {
     return page({
-      title: `Render · ${c.display}`, nav: true, here: 'render',
+      title: `Render · ${named(c)}`, nav: true, here: 'render',
       body: html`${head}
       <section class="card"><h2>Not connected</h2>
-        ${v.envRow.server_url
+        ${pool ? html`<p>Not made in Render yet: Ready servers, on the Render page, says how far it got.</p>`
+    : v.envRow.server_url
     ? html`<p>Connect finds the one service in Render at this campaign’s saved address, ${v.envRow.server_url}, and its database. It changes nothing there.</p>
           ${c.archived_at ? html`<p class="oc-block">This campaign is archived. Bring it back first.</p>` : ask(name, 'link', 'Connect', { primary: true })}`
     : html`<p class="oc-block">No Render address saved yet: add it under Edit on the campaign’s page.</p>`}
@@ -199,9 +217,9 @@ export const campaignRenderPage = ({ v, s, message = '', kind = 'warn' }) => {
     db?.ok && db.open === false && db.others ? `${db.others} other ${db.others === 1 ? 'address' : 'addresses'} may connect (set in Render).` : ''),
   ];
   return page({
-    title: `Render · ${c.display}`, nav: true, here: 'render',
+    title: `Render · ${named(c)}`, nav: true, here: 'render',
     body: html`${head}
-    ${s.job ? status(jobWords(s.job), s.job.state === 'done' ? 'ok' : 'warn') : ''}
+    ${s.job ? status(jobWords(s.job, c), s.job.state === 'done' ? 'ok' : 'warn') : ''}
     <section class="card"><dl class="oc-dl">${rows}</dl>
       ${refusal ? html`<p class="oc-block">${refusal}</p>${s.code === 'changed' ? ask(name, 'link', 'Connect again') : ''}`
     : s.buttons.length ? html`<div class="oc-actions">${s.buttons.map(([what, words, setting]) => ask(name, what, words, { setting }))}</div>
@@ -246,7 +264,50 @@ const boardLine = (r) => {
   return parts.filter(Boolean).join(' · ');
 };
 
-// b: { connected: { ok, label, problem }, warnings, rows, production, hq, staging, promote, blueprint, logRows, names }
+// ── Ready servers (pool.mjs) ──
+export const POOL_HELP = 'A ready server is a server and its own database, made ahead of time, waiting for the next person who signs up. It costs the same as any organization’s while it waits.';
+// Where the press goes: pool.mjs POOL_PRESS is the campaign part, a name no campaign can have.
+const POOL_ACTION = '/c/_pool/render/pool';
+const POOL_SIZES = [['small', 'Small (about $13 a month)'], ['standard', 'Standard (about $26 a month)']];
+const minutes = (n) => `${n} ${n === 1 ? 'minute' : 'minutes'}`;
+const poolTimes = (r) => [r.madeAt ? `Made ${dayClock(r.madeAt)}` : null, r.readyAt ? `ready ${dayClock(r.readyAt)}` : null, r.minutes != null ? minutes(r.minutes) : null].filter(Boolean).join(' · ');
+// The press: a size, and a code typed for it. Small can be chosen once
+// Check Render’s answers has read base-platform-db with its plan (small).
+const poolForm = ({ plan = '', small = false, smallWords = '', primary = false }) => {
+  const chosen = plan === 'small' && small ? 'small' : 'standard';
+  return html`<form method="post" action="${POOL_ACTION}" class="oc-form" data-busy="Making it in Render… this can take a minute">
+    <fieldset class="oc-fieldset"><legend>Size</legend>
+      ${POOL_SIZES.map(([value, words]) => html`<label class="oc-check-label"><input type="radio" name="plan" value="${value}"${value === chosen ? raw(' checked') : ''}${value === 'small' && !small ? raw(' disabled') : ''}> ${words}</label>`)}
+      <p class="oc-help">Estimates until your first Render bill.${small ? '' : ` ${smallWords}`}</p>
+    </fieldset>
+    ${field({ label: 'Code', name: 'code', id: 'pool-code', inputmode: 'numeric', autocomplete: 'one-time-code', required: true, help: 'From your app, typed for this ready server. Render changes take a code every time.' })}
+    <button class="btn ${primary ? 'btn-primary oc-wide' : 'btn-quiet'}" type="submit">Make a ready server</button>
+  </form>`;
+};
+// p: pool.mjs poolBoard(): { rows, refusal, words, small, smallWords, carry }
+const poolSection = (p) => html`<section class="card"><h2 id="ready-servers">Ready servers</h2>
+  <p class="oc-help">${POOL_HELP}</p>
+  ${p.rows.length ? html`<ul class="oc-cards">${p.rows.map((r) => html`<li class="oc-card">
+    <a class="oc-name" href="/c/${r.name}/render">${r.name}</a>
+    <span class="oc-line">${r.size} · ${r.words}</span>
+    <span class="oc-line">${poolTimes(r)}</span>
+    ${r.carry && p.carry ? ask(r.name, 'make', 'Carry on') : ''}
+  </li>`)}</ul>` : html`<p>None yet.</p>`}
+  <h3>Make a ready server</h3>
+  ${p.refusal ? html`<p class="oc-block">${p.words}</p>` : poolForm(p)}
+</section>`;
+
+// Make a ready server again, after a code that didn't work: the size kept.
+export const poolPage = ({ plan = '', small = false, smallWords = '', message = '' }) => page({
+  title: 'Make a ready server', nav: true, here: 'render',
+  body: html`<section class="card oc-narrow"><h1>Make a ready server</h1>
+  <p>${POOL_HELP}</p>
+  ${status(message, message ? 'warn' : '')}
+  ${poolForm({ plan, small, smallWords, primary: true })}
+  <p><a class="btn btn-quiet" href="/render">Cancel</a></p></section>`,
+});
+
+// b: { connected: { ok, label, problem }, warnings, rows, production, hq, staging, promote, blueprint, logRows, names, pools }
 export const renderPage = ({ b, message = '' }) => page({
   title: 'Render', nav: true, here: 'render',
   body: html`<h1>Render</h1>
@@ -268,7 +329,8 @@ export const renderPage = ({ b, message = '' }) => page({
   </li>`)}</ul>
   <p>${b.blueprint}</p>
   <form method="post" action="/render/check" class="oc-form" data-busy="Asking Render…"><button class="btn btn-quiet" type="submit">Check Render’s answers</button></form>
-  <p class="oc-help">Reads only. It asks Render each question this page relies on and says whether the answer came back as expected.</p>` : ''}
+  <p class="oc-help">Reads only. It asks Render each question this page relies on and says whether the answer came back as expected.</p>
+  ${b.pools ? poolSection(b.pools) : ''}` : ''}
   <h2>Render changes on the log</h2>
   ${b.logRows.length ? html`<ol class="oc-log">${b.logRows.map((r) => logLine(r, b.names))}</ol>` : html`<p>Nothing yet.</p>`}
   ${ownerSteps()}`,
@@ -281,19 +343,23 @@ const CALL_WORDS = {
   isSet: 'One setting read alone (BASE_ENV or its older name, set or not)', database: 'Staging’s database',
 };
 const checkWords = (l) => {
-  if (l.ok) return 'As expected';
+  if (l.ok) return l.skipped ? `As expected (${l.skipped} ${l.skipped === 1 ? 'entry' : 'entries'} couldn’t be read)` : 'As expected';
   if (l.problem) return `${problemWords(l.problem).replace(' Nothing was changed.', '')}${l.fields.length ? ` Missing: ${l.fields.join(', ')}.` : ''}${l.status ? ` (answer ${l.status})` : ''}`;
   return `Not as expected. Missing: ${l.fields.join(', ')}.`;
 };
 // Stage 2: Render's own answer about staging, set against the words a new
 // campaign's database and service are made with.
-const MAKE_CALL_WORDS = { 'make-service': 'Staging’s service, as a new one is made', 'make-database': 'Staging’s database, as a new one is made' };
+// A Small ready server's database: base-platform-db is made with its plan.
+const MAKE_CALL_WORDS = {
+  'make-service': 'Staging’s service, as a new one is made', 'make-database': 'Staging’s database, as a new one is made',
+  'make-small': 'The control centre’s database (base-platform-db), as a Small ready server’s is made',
+};
 const makeCheckWords = (l) => {
   if (l.ok) return 'Matches';
   if (l.problem) return `${problemWords(l.problem).replace(' Nothing was changed.', '')}${l.status ? ` (answer ${l.status})` : ''}`;
   return `Doesn’t match: ${l.fields.join(', ')}`;
 };
-export const checkPage = ({ lines, sample, make = { lines: [], open: false } }) => page({
+export const checkPage = ({ lines, sample, make = { lines: [], open: false, small: false } }) => page({
   title: 'Check Render’s answers', nav: true, here: 'render',
   body: html`<h1>Check Render’s answers</h1>
   <p>Each question the Render page asks, and whether Render’s answer came back the way the control centre expects. Nothing was changed.</p>
@@ -305,6 +371,9 @@ export const checkPage = ({ lines, sample, make = { lines: [], open: false } }) 
     ${make.lines.length ? html`<dl class="oc-dl">${make.lines.map((l) => row(MAKE_CALL_WORDS[l.call] || l.call, makeCheckWords(l)))}</dl>` : ''}
     ${status(make.open ? 'New campaign can make a campaign’s database and service in Render from here (Make it in Render, on its set-up page). Each press still asks for a code.'
     : 'New campaign still walks you through Render by hand. It makes things in Render from here once every answer above is as expected, with the sample connected.', make.open ? 'ok' : 'warn')}
+    ${make.lines.some((l) => l.call === 'make-small') ? html`<p class="oc-help">The control centre’s own database was made from render.yaml with the plan a Small ready server’s database is made with.</p>` : ''}
+    ${make.open ? status(make.small ? 'A ready server, Small or Standard, can be made on the Render page (Make a ready server). Each press still asks for a code.'
+    : 'A Standard ready server can be made on the Render page (Make a ready server). Small waits until base-platform-db reads with its plan. Each press still asks for a code.', 'ok') : ''}
     <p class="oc-help">Not seen by reading: how Render answers the two making calls themselves. The first campaign made here shows that; do it with made-up values.</p>
   </section>
   <p><a class="btn btn-quiet" href="/render">Back to Render</a></p>`,

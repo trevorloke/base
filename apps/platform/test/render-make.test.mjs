@@ -81,10 +81,15 @@ test('the gate: no make, no set and nothing new on the set-up page until Check R
   assert.match(body, /Staging’s service, as a new one is made Matches/);
   assert.match(body, /New campaign can make a campaign’s database and service in Render from here/);
   line = (await r.log('render.check')).at(-1);
-  assert.deepEqual(Object.keys(line.payload).sort(), ['make', 'ok', 'owner', 'shapes']);
-  assert.deepEqual([line.payload.ok, line.payload.make, line.payload.owner], [true, true, OWNER]);
+  // Ready servers' words are seen too, apart (pool.mjs): their version, and
+  // whether base-platform-db reads with a Small one's database plan.
+  assert.deepEqual(Object.keys(line.payload).sort(), ['make', 'ok', 'owner', 'pool', 'shapes', 'small']);
+  assert.deepEqual([line.payload.ok, line.payload.make, line.payload.owner, line.payload.small], [true, true, OWNER, true]);
   assert.match(line.payload.shapes, /^[0-9a-f]{16}$/);
   assert.equal(line.payload.shapes, r.render.makeShapes);
+  assert.match(line.payload.pool, /^[0-9a-f]{16}$/);
+  assert.equal(line.payload.pool, r.render.poolShapes);
+  assert.notEqual(line.payload.pool, line.payload.shapes);
   assert.equal(wordsFor('render.check', line.payload), 'Checked Render’s answers: New campaign can make things in Render');
   const card = (await r.page('/c/x/setup')).body;
   assert.match(card, /<button class="btn btn-primary[^"]*" type="submit">Make it in Render<\/button>/);
