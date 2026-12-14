@@ -6,7 +6,10 @@
 // changes, each with a code and on the log: "Add addresses by themselves"
 // on or off, and Try the address again for a sign-up whose address needs
 // a person (once per sign-up). The runner does the adding; this file only
-// changes rows.
+// changes rows. The page also says, in Preview or Open, when a new sign-up
+// would not get a place and why (signup-claim.mjs waitlistWhy: nobody can
+// sign up at all, or new sign-ups go on HQ's waitlist): worked out here
+// from what the runner already holds, with nothing asked of HQ.
 import { cfg } from './config.mjs';
 import { freshAppCode } from './auth-routes.mjs';
 import { form } from './web.mjs';
@@ -14,7 +17,7 @@ import { appendLog, log } from './log.mjs';
 import { listCampaigns } from './campaigns.mjs';
 import { poolRow } from './pool.mjs';
 import { makeState } from './render-make.mjs';
-import { readSettings, takenSoFar, notReady, previewCode, previewLink, LIMITS, SIGNUP_ID_RE } from './signup-claim.mjs';
+import { readSettings, takenSoFar, notReady, previewCode, previewLink, waitlistWhy, LIMITS, SIGNUP_ID_RE, SAID_FRESH_MS } from './signup-claim.mjs';
 import { runnerSaid, hasDetails, newLink } from './signup-runner.mjs';
 import { signupsPage, CODE_WORDS } from './pages/signups.mjs';
 
@@ -70,10 +73,19 @@ export const signupRoutes = (app, ctx) => {
   }));
   const show = async (c, { message = '', code = 200 } = {}) => {
     const s = await readSettings(db);
+    const n = await takenSoFar(db);
+    const said = runnerSaid();
+    const ready = await readyList();
+    // Would a new sign-up get a place now? From the count of ready servers
+    // the runner's last round told HQ from (so this line and what HQ was
+    // told are one sum); before its first round with sign-ups on, the
+    // ready servers this page says are Ready. Nothing is asked of HQ.
+    const readyCount = said.ready && Date.now() - said.ready.at < SAID_FRESH_MS ? said.ready.n : ready.filter((r) => r.state === 'ready').length;
     const view = {
-      s, n: await takenSoFar(db), said: runnerSaid(), preview: s.mode === 'preview' ? previewLink(previewCode()) : null,
-      ready: await readyList(), signups: await signups(), message,
+      s, n, said, preview: s.mode === 'preview' ? previewLink(previewCode()) : null,
+      ready, signups: await signups(), message,
       address: { why: noAddress(), on: !noAddress() && s.auto_address === true },
+      waitlist: waitlistWhy({ s, n, readyCount, desk: said.desk, told: said.told, took: said.took, code: Boolean(previewCode()) }),
     };
     return c.html(String(signupsPage(view)), code);
   };

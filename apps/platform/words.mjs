@@ -49,7 +49,9 @@ const signupSettings = (p) => {
 };
 
 // A sign-up's own address, added by itself (signup-address.mjs). Each
-// line of the log: which step, and what became of it.
+// line of the log: which step, and what became of it. (A fourth step,
+// 'answer', is the wait for the address to answer from its server once
+// Render has confirmed it: its one line is that it needs a person.)
 const ADDRESS_LINES = {
   dns: {
     asked: 'Asked Cloudflare for a sign-up’s DNS record',
@@ -88,6 +90,7 @@ const addressLine = (p) => {
 const ADDRESS_PROBLEMS = {
   taken: 'The name has a DNS record that points somewhere else',
   unconfirmed: 'Render has not confirmed the address',
+  silent: 'Render confirmed the address, but a day on it still hasn’t answered from its server',
   late: 'Its address wasn’t added within a day of its server being given',
   name: 'base.win keeps this name for itself, so no DNS record is made for it here',
   'dns-refused': 'Cloudflare refused the token',

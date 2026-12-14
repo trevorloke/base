@@ -3,7 +3,8 @@
 // Cloudflare, with HQ's desk a stand-in on 127.0.0.1 and ready servers
 // made by the real press and given out by the real claim:
 //   No Cloudflare settings, or the setting off: nothing is asked of
-//     Cloudflare or Render, and the Sign-ups page says the step by hand.
+//     Cloudflare or Render, and the Sign-ups page says the step by hand
+//     (with Cloudflare set up, the press alone: it makes the record too).
 //   As it ships, the setting is off: only an operator's press, with a
 //     code, turns it on, and a start never does.
 //   On: one CNAME for <name>.base.win at the sign-up's own Render host,
@@ -17,6 +18,8 @@
 //     paused and HQ isn't told of a problem.
 //   Render lists it already: checked, not added again. A step that stopped
 //     half-way, two rounds at once, a restart: no record or address twice.
+//   Render confirmed it, but it hasn't answered a day on: needs you, from
+//     rows alone; sales aren't paused and HQ isn't told of a problem.
 //   Try the address again: once, with a code, on the log.
 //   The names HQ is told are taken include the zone's own.
 import { test, after } from 'node:test';
@@ -137,7 +140,16 @@ const addOf = (u) => `POST /services/${u.svc}/custom-domains`;
 const checkOf = (u) => `POST /services/${u.svc}/custom-domains/${u.slug}.base.win/verify`;
 const recordFor = (u) => ({ type: 'CNAME', name: `${u.slug}.base.win`, content: u.host, proxied: false, ttl: 1, comment: 'base.win control centre' });
 const ROUND_KEYS = ['ran', 'ready', 'capacity', 'pushed', 'claimed', 'setUp', 'watched'];
+// The step by hand on a sign-up's card: without Cloudflare set up here, the
+// press and then a DNS record added by hand; with it, the press alone
+// (it makes the record too), and no host on the page.
 const byHand = (u) => `Its address: press Add its address on ${u.slug}’s page, then add a DNS record: ${u.slug} CNAME ${u.host}`;
+const byPress = (u) => `Its address: press Add its address on ${u.slug}’s page. That press makes its DNS record in Cloudflare too, so there is nothing to add by hand unless that page says so.`;
+// Cloudflare set up here: the press alone, and never a record to add by hand or its host.
+const pressAlone = (page, u, why) => {
+  assert.ok(page.includes(byPress(u)), why);
+  assert.ok(!page.includes('then add a DNS record') && !page.includes('CNAME') && !page.includes(u.host) && !page.includes('onrender.com'), `${why}: no record to add by hand, and no host`);
+};
 const secondsTo = (when) => Math.round((new Date(when) - Date.now()) / 1000);
 // Nothing of Cloudflare's or Render's, and no host, in any line of the log.
 const noSecrets = async (w) => {
@@ -167,6 +179,7 @@ test('no Cloudflare settings: nothing is asked of Cloudflare or Render, a round 
   // The page: the step by hand, as it was, and one line saying why.
   const page = await w.page();
   assert.ok(page.includes(byHand(u)), 'the step by hand');
+  assert.ok(!page.includes('That press makes its DNS record'), 'without Cloudflare, the record is added by hand');
   assert.ok(page.includes('riverton Riverton Example Society · Organization Link sent: waiting for its own address Paid'), 'its card has no address line');
   assert.ok(page.includes('Add addresses by themselves: Cloudflare isn’t set up here, so each new address is added by hand.'));
   assert.doesNotMatch(page, /Address: |Turn it on|Turn it off|Try the address again/);
@@ -209,7 +222,7 @@ test('as it ships, off: with Cloudflare set up and nothing pressed, nothing is a
   let page = await w.page();
   assert.ok(page.includes('Add addresses by themselves: off, so each new address is added by hand. Turned on, once a sign-up’s link is sent'));
   assert.match(page, /Turn it on/);
-  assert.ok(page.includes(byHand(u)), 'the step by hand');
+  pressAlone(page, u, 'the step by hand: the press makes the record too');
   // An operator turns it on, with a code: it stays on across a start.
   w.r.again();
   assert.equal((await w.r.b.post('/signups/auto-address', { auto_address: 'on', code: await w.r.code() })).status, 303);
@@ -244,7 +257,7 @@ test('the setting off: nothing is asked; on or off takes a code and is on the lo
   assert.equal(await w.quiet(() => w.r.app.address.labels(), 'labels'), null);
   assert.deepEqual(await w.lines(), []);
   let page = await w.quiet(() => w.page(), 'the page');
-  assert.ok(page.includes(byHand(u)), 'the step by hand, as it was');
+  pressAlone(page, u, 'the step by hand: with Cloudflare set up, the press makes the record too');
   assert.ok(page.includes('Add addresses by themselves: off, so each new address is added by hand. Turned on, once a sign-up’s link is sent its DNS record is made in Cloudflare and its address is added in Render with no press: 6 an hour at most, each step on the log.'));
   assert.match(page, /Turn it on/);
   assert.doesNotMatch(page, /Address: |Try the address again/);
@@ -273,7 +286,7 @@ test('the setting off: nothing is asked; on or off takes a code and is on the lo
   assert.ok(page.includes('Add addresses by themselves: on. Once a sign-up’s link is sent, its DNS record is made in Cloudflare and its address is added in Render with no press: 6 an hour at most, each step on the log.'));
   assert.match(page, /Turn it off/);
   assert.ok(page.includes('Address: Connecting: making its DNS record'));
-  assert.ok(!page.includes(byHand(u)), 'the step by hand gives way to where its address has got to');
+  assert.ok(!page.includes('Its address: press'), 'the step by hand gives way to where its address has got to');
   // The other settings' own form and line are as they were.
   assert.equal((await w.db.query("select count(*)::int as n from ops_log where action = 'signup.settings'")).rows[0].n, 0);
 
@@ -401,7 +414,7 @@ test('on: one CNAME for its own name at its own Render host, DNS only; then Rend
   assert.deepEqual([row.state, Boolean(row.live_at)], ['live', true]);
   const page = await w.page();
   assert.ok(page.includes('Address: Connected'));
-  assert.ok(!page.includes(byHand(u)));
+  assert.ok(!page.includes('Its address: press'));
   assert.deepEqual(await w.quiet(() => w.r.app.address.add('riverton'), 'an add once connected'), { ok: false, why: 'refused', problem: 'row' });
 });
 
@@ -446,7 +459,7 @@ test('refused, and nothing asked: any campaign but a self-serve one whose link w
   assert.deepEqual(out.address, [['blog', 'needs-person']], 'the kept name needs a person; the day-old one is left as it is');
   assert.deepEqual([(await w.row('riverton')).state, (await w.row('riverton')).address_next_at], ['reported', null]);
   let page = await w.page();
-  assert.ok(page.includes(byHand(w.ups.riverton)), 'the step by hand, for the one a day old');
+  pressAlone(page, w.ups.riverton, 'the step by hand, for the one a day old');
   assert.ok(page.includes('Address: Needs you: base.win keeps this name for itself, so no DNS record is made for it here'));
   assert.deepEqual([(await w.row('blog')).state, (await w.row('blog')).address_problem, (await w.row('blog')).failed_at], ['needs_person', 'name', null]);
   assert.deepEqual(await w.steps('blog'), ['dns needs-person']);
@@ -852,6 +865,142 @@ test('Render’s check: 30 seconds apart for 30 minutes, then 5 minutes apart; a
   assert.equal(await w.againOffered(), true);
   assert.deepEqual(w.hq.reports, []);
   for (let i = 0; i < 2; i += 1) assert.deepEqual((await w.quiet(() => w.runner.round(), 'needing a person')).address, []);
+});
+
+// Render confirmed the address (its step is 'done', and nothing more is
+// asked of anyone for it), but it never answers from its server: the watch
+// never connects it. A day after its server was given it needs you, as
+// any other address that couldn't be finished does.
+test('Render confirmed the address, but it never answers: a day after its server was given it needs you, from rows alone; sales aren’t paused and HQ isn’t told of a problem', async (t) => {
+  const w = await start(t);
+  const u = w.one;
+  const SILENT = 'Render confirmed the address, but a day on it still hasn’t answered from its server';
+  // Render has it and has confirmed it: its page has no Add its address to press, so the card never sends anyone to one.
+  const NOTHING_TO_ADD = 'Render has its address and has confirmed it, so nothing is left to add by hand. Look at what answers at riverton.base.win, and at how its server is on riverton’s page. It shows as Connected here by itself once its address answers from its server.';
+  assert.equal(addressProblem('silent'), SILENT);
+  // Added, then confirmed by Render.
+  assert.deepEqual((await w.runner.round()).address, [['riverton', 'checking']]);
+  w.r.world.dnsReady = ['riverton.base.win'];
+  await w.due();
+  assert.deepEqual((await w.runner.round()).address, [['riverton', 'confirmed']]);
+  let row = await w.row();
+  assert.deepEqual([row.state, row.address_step, row.address_next_at, row.live_at], ['reported', 'done', null, null]);
+  const stepsThen = await w.steps();
+  // Within its day, to the last minute: left as it is, and nothing asked.
+  await w.db.query("update selfserve set claimed_at = now() - interval '23 hours 59 minutes' where campaign = 'riverton'");
+  for (let i = 0; i < 2; i += 1) assert.deepEqual((await w.quiet(() => w.runner.round(), 'within its day')).address, []);
+  assert.deepEqual([(await w.row()).state, (await w.row()).address_problem], ['reported', null]);
+  assert.ok((await w.page()).includes('Address: Connecting: Render has confirmed it, waiting for it to answer'));
+  // A day on: it needs you. Neither Cloudflare nor Render is asked anything for it.
+  await w.db.query("update selfserve set claimed_at = now() - interval '24 hours 1 minute' where campaign = 'riverton'");
+  let out = await w.quiet(() => w.runner.round(), 'a day on');
+  assert.deepEqual(out.address, [['riverton', 'needs-person']]);
+  row = await w.row();
+  assert.deepEqual([row.state, row.address_problem, row.address_step, row.address_next_at, row.failed_at, row.problem], ['needs_person', 'silent', 'done', null, null, null]);
+  assert.deepEqual((await w.steps()).slice(stepsThen.length), ['answer needs-person'], 'one line on the log');
+  assert.deepEqual((await w.lines()).at(-1), { action: 'signup.address', campaign: 'riverton', operator_id: null, payload: { slug: 'riverton', step: 'answer', result: 'needs-person' } });
+  assert.equal(wordsFor('signup.address', { slug: 'riverton', step: 'answer', result: 'needs-person' }), 'A sign-up’s address needs a person');
+  // Sales aren't paused for it, and HQ isn't told of a problem: it has its link and its server.
+  assert.equal((await w.db.query('select breaker_at from signup_settings')).rows[0].breaker_at, null);
+  assert.deepEqual(w.hq.reports, []);
+  assert.ok(w.hq.states.length && w.hq.states.every((s) => s.breaker === false));
+  let page = await w.page();
+  assert.ok(page.includes(`riverton Riverton Example Society · Organization Link sent: its own address isn’t connected Address: Needs you: ${SILENT} Paid`));
+  assert.ok(page.includes(`Try the address again can be pressed once. ${NOTHING_TO_ADD}`));
+  assert.ok(!page.includes('press Add its address'), 'no press that isn’t there');
+  assert.equal(await w.againOffered(), true);
+  // Adding addresses by themselves turned off: the same words, and no press offered.
+  await w.set({ auto_address: false });
+  page = await w.quiet(() => w.page(), 'the page, off');
+  assert.ok(page.includes(`Addresses aren’t added by themselves now. ${NOTHING_TO_ADD}`));
+  assert.ok(!page.includes('press Add its address'));
+  assert.equal(await w.againOffered(), false);
+  await w.set({ auto_address: true });
+  page = await w.page();
+  assert.doesNotMatch(page, /Sales are paused/);
+  // Needing a person, it is left alone.
+  for (let i = 0; i < 2; i += 1) assert.deepEqual((await w.quiet(() => w.runner.round(), 'needing a person')).address, []);
+  assert.equal((await w.steps()).length, stepsThen.length + 1);
+
+  // Try the address again: a new day. Render lists it and confirms it again; no second record, no second add.
+  w.r.again();
+  const res = await w.r.b.post('/signups/address-again', { id: u.signup, code: await w.r.code() });
+  assert.equal(res.status, 303);
+  w.r.mark();
+  out = await w.runner.round();
+  assert.deepEqual(out.address, [['riverton', 'confirmed']]);
+  assert.deepEqual(w.posts(), [recordFor(u)], 'one record, ever');
+  assert.ok(!w.renderWrites().includes(addOf(u)), 'not added again');
+  row = await w.row();
+  assert.deepEqual([row.state, row.address_step, row.address_problem], ['reported', 'done', null]);
+  // Its new day is counted from the press, not from when its server was given.
+  assert.deepEqual((await w.quiet(() => w.runner.round(), 'within its new day')).address, []);
+  assert.equal((await w.row()).state, 'reported');
+  // That day gone too: it needs you again, and from here it is by hand.
+  await w.db.query("update selfserve set address_again_at = now() - interval '24 hours 1 minute' where campaign = 'riverton'");
+  out = await w.quiet(() => w.runner.round(), 'its second day run out');
+  assert.deepEqual(out.address, [['riverton', 'needs-person']]);
+  assert.equal((await w.row()).address_problem, 'silent');
+  page = await w.page();
+  assert.ok(page.includes(`Address: Needs you: ${SILENT}`));
+  assert.ok(page.includes(`Its address was tried again once already. ${NOTHING_TO_ADD}`));
+  assert.ok(!page.includes('press Add its address'));
+  assert.equal(await w.againOffered(), false);
+  // It answers from its server after all: the watch connects it, as any other.
+  health.set('https://riverton.base.win', { ok: true, database: 'ok', env: 'production', instance: u.instance, ownOrigin: u.origin });
+  forgetAll();
+  out = await w.runner.round();
+  assert.deepEqual(out.watched, [['riverton', 'live']]);
+  assert.deepEqual(out.address, []);
+  row = await w.row();
+  assert.deepEqual([row.state, row.address_problem, Boolean(row.live_at)], ['live', null, true]);
+  assert.deepEqual(w.hq.reports.map((x) => x.state), ['live'], 'HQ was told it is connected, and never of a problem');
+  assert.equal((await w.db.query('select breaker_at from signup_settings')).rows[0].breaker_at, null);
+  await noSecrets(w);
+  assert.equal((await verifyLog(w.db)).ok, true);
+});
+
+test('confirmed but never answering: six a round at most, only ones a day on, never one that is connected, and not while adding addresses by themselves is off', async (t) => {
+  const w = await start(t, { slugs: [] });
+  // Rows alone: eight confirmed more than a day ago, one confirmed today, one connected, one that already needs you.
+  const make = async (name, sql) => {
+    await w.db.transaction((tx) => createCampaign(tx, { name, display: `${name} Example`, kind: 'client' }));
+    await w.db.query(`insert into selfserve (signup_id, campaign, pool, kind, state, claimed_at, reported_at, address_step, live_at, address_problem)
+      values ($1, $2, 'pool-zzzzzz', 'organization', ${sql})`, [id(), name]);
+  };
+  const old = ['northside', 'eastside', 'westside', 'southside', 'hillside', 'lakeside', 'bayside', 'dockside'];
+  for (const [i, name] of old.entries()) await make(name, `'reported', now() - interval '25 hours', now() - interval '25 hours' + make_interval(secs => ${i}), 'done', null, null`);
+  await make('today', "'reported', now() - interval '2 hours', now() - interval '2 hours', 'done', null, null");
+  await make('connected', "'live', now() - interval '25 hours', now() - interval '25 hours', 'done', now() - interval '20 hours', null");
+  await make('stopped', "'needs_person', now() - interval '25 hours', now() - interval '25 hours', 'done', null, 'silent'");
+  // One the watch has seen answer, though HQ hasn't taken that it is connected yet (it doesn't here): still 'reported', and never moved.
+  await make('answered', "'reported', now() - interval '26 hours', now() - interval '26 hours', 'done', now() - interval '1 hour', null");
+  w.hq.reportStatus = [503];
+  const states = async () => Object.fromEntries((await w.db.query('select campaign, state, address_problem from selfserve')).rows.map((x) => [x.campaign, x.address_problem ? `${x.state} ${x.address_problem}` : x.state]));
+  // Off: nothing moves.
+  await w.set({ auto_address: false });
+  assert.deepEqual(Object.keys(await w.quiet(() => w.runner.round(), 'off')), ROUND_KEYS);
+  const before = await states();
+  for (const name of [...old, 'today']) assert.equal(before[name], 'reported', name);
+  assert.deepEqual(await w.lines(), []);
+  // On: the six longest waiting this round, the other two the next; nothing asked of Cloudflare or Render.
+  await w.set({ auto_address: true });
+  let out = await w.quiet(() => w.runner.round(), 'the first round');
+  assert.deepEqual(out.address, old.slice(0, 6).map((name) => [name, 'needs-person']));
+  out = await w.quiet(() => w.runner.round(), 'the second round');
+  assert.deepEqual(out.address, old.slice(6).map((name) => [name, 'needs-person']));
+  assert.deepEqual((await w.quiet(() => w.runner.round(), 'the third round')).address, []);
+  const now = await states();
+  for (const name of old) assert.equal(now[name], 'needs_person silent', name);
+  assert.deepEqual([now.today, now.connected, now.stopped, now.answered], ['reported', 'live', 'needs_person silent', 'reported']);
+  assert.deepEqual((await w.lines()).map((l) => [l.campaign, l.payload.step, l.payload.result]), old.map((name) => [name, 'answer', 'needs-person']), 'one line each, and none for the others');
+  // Sales aren't paused, whatever the number, and HQ isn't told of a problem.
+  const s = (await w.db.query('select breaker_at from signup_settings')).rows[0];
+  assert.equal(s.breaker_at, null);
+  assert.equal((await w.db.query('select count(*)::int as n from selfserve where failed_at is not null')).rows[0].n, 0);
+  assert.deepEqual(w.hq.reports.map((x) => x.state), ['live'], 'only the one that answered, as connected');
+  assert.deepEqual(w.posts(), []);
+  assert.equal((await verifyLog(w.db)).ok, true);
 });
 
 test('the names HQ is told are taken: the campaigns’, and with addresses added by themselves the zone’s first labels too, read at most every 10 minutes', async (t) => {
