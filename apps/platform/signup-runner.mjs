@@ -16,12 +16,24 @@
 //   5. it sets up each claimed one on its server (bw-boot.v1., the same
 //      request id every time, so a repeat carries on where it stopped) and
 //      tells HQ the one-time link, which is never kept here;
-//   6. it watches https://<name>.base.win until it answers from that server.
+//   6. it watches https://<name>.base.win until it answers from that server;
+//   7. with Cloudflare set up here and "Add addresses by themselves" on:
+//      each sign-up whose link went out has its own address added by
+//      itself, six a round at most and last in the round, so nothing above
+//      waits on it. That goes through the one thing this file is handed
+//      for it (address: add, check and labels, built in server.mjs from
+//      signup-address.mjs, which holds every limit on it). The clients for
+//      Render and Cloudflare are never here. An address that can't be
+//      added needs a person, in words on the Sign-ups page: it doesn't
+//      pause sales and HQ isn't told of a problem, since the sign-up has
+//      its link and its server, as every sign-up did when each address
+//      was added by hand.
 // A sign-up's details, its person's name, email and phone among them, are
 // held in this process's memory only, for its set-up call, and are gone
 // after a restart. Two set-ups that fail within a day pause sales until an
 // operator resumes them on the Sign-ups page.
 import { randomBytes } from 'node:crypto';
+import { cfg } from './config.mjs';
 import { appendLog } from './log.mjs';
 import { checkUrl } from './poller.mjs';
 import { signedCall } from './signed-post.mjs';
@@ -42,16 +54,33 @@ const ELECTIONS = ['candidate', 'slate', 'nomination'];
 const HAS_PASSWORD = 'the first manager has already set a password';
 const DETAILS_MS = 8 * 24 * 3600_000;
 const HEALTH_MS = 60_000;
+// A sign-up's own address (step 7): six sign-ups a round; ten tries in
+// all that didn't get it listed in Render, then it needs a person. Once Render
+// lists it, Render is asked to check it every 30 seconds for 30 minutes,
+// then every 5 minutes, until a day after its server was given: then it
+// needs a person. The names with a DNS record are read again 10 minutes
+// on (a minute on, after a read that failed). A round's address step
+// takes no new sign-up once 20 seconds have gone by, or once Cloudflare
+// or Render didn't do what one was asked: the rest wait for the next
+// round, so the steps above are never long behind it.
+export const ADDRESS_TRIES = 10;
+const ADDRESS_A_ROUND = 6;
+const ADDRESS_ROUND_MS = 20_000;
+const ZONE_MS = 10 * 60_000;
+// A sign-up's server was given in the last 24 hours, or an operator
+// pressed Try the address again in the last 24.
+const FRESH_SQL = "greatest(s.claimed_at, coalesce(s.address_again_at, s.claimed_at)) > now() - interval '24 hours'";
 
 // ── What this process holds in memory only ──
 // details: HQ's row for each sign-up pulled (for its set-up call), kept 8
 // days at most (a link lasts 7); never written anywhere. desk: HQ's last
 // answer about its desk. told: what HQ was told last. review: the
-// sign-ups HQ holds for the owner to look at (no person's details).
-const memory = { details: new Map(), desk: null, told: null, pulled: null, review: [], health: new Map(), watched: new Map() };
+// sign-ups HQ holds for the owner to look at (no person's details). zone:
+// the names with a DNS record under base.win, as last read (step 7).
+const memory = { details: new Map(), desk: null, told: null, pulled: null, review: [], health: new Map(), watched: new Map(), zone: null };
 export const forgetAll = () => {
   for (const m of [memory.details, memory.health, memory.watched]) m.clear();
-  Object.assign(memory, { desk: null, told: null, pulled: null, review: [] });
+  Object.assign(memory, { desk: null, told: null, pulled: null, review: [], zone: null });
 };
 // What the Sign-ups page may show: never a sign-up's details.
 export const runnerSaid = () => ({
@@ -118,8 +147,13 @@ const toHq = async (q, path, body) => {
   if (!hq) return { ok: false, status: null, json: null, problem: 'no-address' };
   return signedCall(`${hq}/start/api/ops/${path}`, { prefix: OPS, body });
 };
-// Every name HQ must not sell: each campaign's here, archived or not.
-const takenNames = async (q) => (await q.query('select name from campaigns order by name limit 1000')).rows.map((r) => r.name);
+// Every name HQ must not sell: each campaign's here, archived or not, and
+// (step 7) each name that has a DNS record under base.win, as last read.
+// 1,000 at most, as HQ takes them.
+const takenNames = async (q, zone = null) => {
+  const names = (await q.query('select name from campaigns order by name limit 1000')).rows.map((r) => r.name);
+  return zone?.length ? [...new Set([...names, ...zone])].slice(0, 1000) : names;
+};
 
 const line = (q, action, campaign, payload) => q.transaction((tx) => appendLog(tx, { action, campaign, payload }));
 // One sign-up's row with its server's address and instance.
@@ -230,9 +264,14 @@ const refuseName = async (db, row) => {
 
 // ── The runner ──
 // fetcher: tests hand in a stand-in for the health checks (as the poller's).
-export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetcher, everyMs = EVERY_MS } = {}) => {
+// address: the one thing the runner is handed for a sign-up's own address
+// ({ add, check, labels }, from server.mjs), or nothing.
+export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetcher, everyMs = EVERY_MS, address = null } = {}) => {
   let timer = null;
   let stopped = false;
+  // Is step 7 on? Handed its one way out, Cloudflare set up here, and the
+  // setting on (s: the settings as just read).
+  const addressOn = (s) => Boolean(address) && cfg().dns === true && s.auto_address === true;
   // The lease: taken when free, run out or already this process's; a
   // minute long, so it is held again before each step.
   const hold = async () => (await db.query(`update signup_settings set lease_by = $1, lease_until = now() + interval '60 seconds'
@@ -263,7 +302,7 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
     const pick = (act) => [...new Set(acts.filter((a) => a.act === act).map((a) => a.signup_id))].slice(0, 20);
     const body = {
       mode: s.mode, capacity, breaker: Boolean(s.breaker_at), preview_hash: s.mode === 'preview' ? previewHash(previewCode()) : null,
-      taken: await takenNames(db), approve: pick('approve'), refuse: pick('refuse'),
+      taken: await takenNames(db, addressOn(s) ? memory.zone?.list : null), approve: pick('approve'), refuse: pick('refuse'),
     };
     const r = await toHq(db, 'state', body);
     memory.told = { mode: s.mode, capacity, breaker: body.breaker, at: Date.now(), ok: r.ok, problem: r.ok ? null : (r.problem || `http-${r.status}`) };
@@ -291,9 +330,10 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
     for (const row of rows) remember(row);
     let claimed = null;
     for (const row of rows) {
-      const had = (await db.query('select state, problem from selfserve where signup_id = $1', [row.id])).rows[0];
-      // Handed out again: one that needs a person, whose problem HQ didn't take yet, is told again.
-      if (had) { if (had.state === 'needs_person') await tellProblem(db, row.id, had.problem); continue; }
+      const had = (await db.query('select state, problem, address_problem from selfserve where signup_id = $1', [row.id])).rows[0];
+      // Handed out again: one that needs a person, whose problem HQ didn't take yet, is told again
+      // (never for its address alone: its set-up is done and HQ has its link).
+      if (had) { if (had.state === 'needs_person' && !had.address_problem) await tellProblem(db, row.id, had.problem); continue; }
       if (!(await nameFree(db, row.slug))) { await refuseName(db, row); continue; }
       if (claimed || capacity < 1 || !(await hold())) continue;
       const got = await claim(db, { signupId: row.id, slug: row.slug, orgName: said(row.org_name, 120), kind: row.kind, paidAt: whenOf(row.paid_at), readyNames: ready.map((x) => x.name) });
@@ -318,9 +358,12 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
   };
 
   // 6. Each sign-up whose link went out, until its own address answers
-  // from its server: six a round at most, each once a minute.
+  // from its server: six a round at most, each once a minute. One whose
+  // address needs a person (step 7) is still watched: once a person has
+  // connected it, it is connected here too.
   const watch = async () => {
-    const rows = (await db.query(`${ROW_SQL} where s.state = 'reported' order by s.reported_at, s.signup_id`)).rows;
+    const rows = (await db.query(`${ROW_SQL} where s.state = 'reported' or (s.state = 'needs_person' and s.address_problem is not null)
+      order by s.reported_at, s.signup_id`)).rows;
     const out = [];
     for (const row of rows) {
       if (out.length >= 6) break;
@@ -337,8 +380,95 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
         });
       }
       const r = await toHq(db, 'report', { id: row.signup_id, state: 'live' });
-      if (r.ok) await db.query("update selfserve set state = 'live' where signup_id = $1 and state = 'reported'", [row.signup_id]);
+      if (r.ok) {
+        await db.query(`update selfserve set state = 'live', address_problem = null
+          where signup_id = $1 and (state = 'reported' or (state = 'needs_person' and address_problem is not null))`, [row.signup_id]);
+      }
       out.push([row.campaign, r.ok ? 'live' : 'connected']);
+    }
+    return out;
+  };
+
+  // 7. A sign-up's own address, added by itself.
+  // The names with a DNS record under base.win, for what HQ is told is
+  // taken: read here, at the end of a round, so telling HQ never waits on
+  // Cloudflare. A read that failed keeps the names read before.
+  const zoneNames = async () => {
+    const z = memory.zone;
+    if (z && Date.now() - z.at < (z.ok ? ZONE_MS : 60_000)) return;
+    let list = null;
+    try { list = await address.labels(); } catch { list = null; }
+    memory.zone = { at: Date.now(), ok: Array.isArray(list), list: Array.isArray(list) ? list : (z?.list || []) };
+  };
+  // Its address needs a person: the words' key is kept on its row (the
+  // Sign-ups page says them), and one line on the log. Sales aren't
+  // paused for it, and HQ isn't told of a problem.
+  const needsAddress = async (row, step, problem) => {
+    await db.transaction(async (tx) => {
+      const r = await tx.query(`update selfserve set state = 'needs_person', address_problem = $2, address_next_at = null
+        where signup_id = $1 and state = 'reported' and live_at is null returning signup_id`, [row.signup_id, problem]);
+      if (r.rows.length) await appendLog(tx, { action: 'signup.address', campaign: row.campaign, payload: { slug: row.campaign, step, result: 'needs-person' } });
+    });
+    return 'needs-person';
+  };
+  // One sign-up's next step, and what its answer means for its row.
+  const addressStep = async (row) => {
+    const checking = row.address_step === 'check';
+    // A day after its server was given: no more is asked of anyone.
+    const late = () => needsAddress(row, checking ? 'render-check' : 'render-add', checking ? 'unconfirmed' : 'late');
+    if (!row.fresh) return late();
+    let r;
+    try { r = checking ? await address.check(row.campaign) : await address.add(row.campaign); } catch { r = { ok: false, why: 'failed', step: checking ? 'render-check' : 'dns', problem: 'error' }; }
+    // Render lists it (a check that didn't go through is tried again on
+    // its time, and isn't counted): checked until Render has confirmed it.
+    if (r.ok || (r.why === 'failed' && r.step === 'render-check')) {
+      const now = r.ok && r.now === 'done' ? 'done' : 'check';
+      await db.query(`update selfserve set address_step = $2::text, address_at = coalesce(address_at, now()), address_problem = $3,
+          address_next_at = case when $2::text = 'done' then null when address_at < now() - interval '30 minutes' then now() + interval '5 minutes' else address_next_at end
+        where signup_id = $1 and state = 'reported'`, [row.signup_id, now, r.ok ? null : r.problem]);
+      return now === 'done' ? 'confirmed' : 'checking';
+    }
+    if (r.why === 'taken') return needsAddress(row, 'dns', 'taken');
+    if (r.why === 'refused') {
+      if (r.problem === 'name') return needsAddress(row, 'dns', 'name');
+      if (r.problem === 'late') return late();
+      // Not one whose address may be added now (its campaign archived, say): looked at again in 5 minutes.
+      await db.query("update selfserve set address_next_at = now() + interval '5 minutes' where signup_id = $1 and state = 'reported'", [row.signup_id]);
+      return 'skipped';
+    }
+    if (r.why === 'failed' || r.why === 'missing') {
+      // A try that didn't get it listed in Render: again on a later round.
+      // Ten in all for a sign-up: the count is never set back by a try that
+      // went through, only by Try the address again.
+      const problem = r.why === 'missing' ? 'render-missing' : r.problem;
+      const tries = Number(row.address_tries || 0) + 1;
+      if (tries >= ADDRESS_TRIES) return needsAddress(row, r.step || 'render-add', problem);
+      await db.query(`update selfserve set address_step = null, address_tries = $2, address_problem = $3
+        where signup_id = $1 and state = 'reported'`, [row.signup_id, tries, problem]);
+      return 'retry';
+    }
+    // 'off', 'not-due' or 'full': nothing was asked, and nothing is counted.
+    return r.why;
+  };
+  // The sign-ups whose next step is due: ones not begun first, then the
+  // longest waiting. One never begun whose server was given more than a
+  // day ago is left as it is, for a person.
+  const addresses = async (s) => {
+    const began = Date.now();
+    if (s.mode !== 'off') await zoneNames();
+    const rows = (await db.query(`select s.signup_id, s.campaign, s.address_step, s.address_tries, (${FRESH_SQL}) as fresh
+      from selfserve s
+      where s.state = 'reported' and s.live_at is null and coalesce(s.address_step, '') <> 'done'
+        and (s.address_next_at is null or s.address_next_at <= now())
+        and (s.address_next_at is not null or ${FRESH_SQL})
+      order by s.address_next_at nulls first, s.reported_at, s.signup_id limit ${ADDRESS_A_ROUND}`)).rows;
+    const out = [];
+    for (const row of rows) {
+      if (Date.now() - began > ADDRESS_ROUND_MS || !(await hold())) break;
+      let did;
+      try { did = await addressStep(row); } catch { did = 'error'; }
+      out.push([row.campaign, did]);
+      if (did === 'retry' || did === 'error') break;
     }
     return out;
   };
@@ -355,6 +485,8 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
     if (s.mode !== 'off' && (await hold())) out.claimed = await pull(capacity, ready);
     if (await hold()) out.setUp = await setUpDue(s);
     if (await hold()) out.watched = await watch();
+    // Last, so nothing above waits on Cloudflare or Render.
+    if (addressOn(s) && (await hold())) out.address = await addresses(s);
     return out;
   };
 
@@ -377,16 +509,18 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
   return { me, round, start, stop };
 };
 
-// From server.mjs, once the app is serving.
-export const startRunner = (db) => makeRunner({ db }).start();
+// From server.mjs, once the app is serving. address: what makeApp built
+// for a sign-up's own address, and the only thing of the app's it is handed.
+export const startRunner = (db, { address = null } = {}) => makeRunner({ db, address }).start();
 
 // New link, from the Sign-ups page: the set-up again with the same request
 // id (it carries on and gives a fresh link), then the link to HQ. Only for
 // a sign-up whose link went out, and only while this process still holds
-// its details. → { ok: true } | { ok: false, why: 'state' | 'forgotten' | 'password' | 'server' | 'hq', problem }
+// its details. One whose address alone needs a person has had its link
+// too. → { ok: true } | { ok: false, why: 'state' | 'forgotten' | 'password' | 'server' | 'hq', problem }
 export const newLink = async (db, signupId) => {
   const row = (await db.query(`${ROW_SQL} where s.signup_id = $1`, [signupId])).rows[0];
-  if (!row || !['reported', 'live'].includes(row.state)) return { ok: false, why: 'state' };
+  if (!row || !(['reported', 'live'].includes(row.state) || (row.state === 'needs_person' && row.address_problem))) return { ok: false, why: 'state' };
   const d = memory.details.get(signupId);
   if (!d) return { ok: false, why: 'forgotten' };
   const s = await readSettings(db);

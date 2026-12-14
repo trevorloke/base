@@ -2,7 +2,12 @@
 // how many, approving or refusing a sign-up HQ holds for review, Try again,
 // New link and Resume sales. Each change takes a code from the app typed
 // for it (the 10-minute window opens nothing here) and is on the log, and
-// so is each change turned away. Nothing here calls Render.
+// so is each change turned away. Nothing here calls Render. Two more
+// changes, each with a code and on the log: "Add addresses by themselves"
+// on or off, and Try the address again for a sign-up whose address needs
+// a person (once per sign-up). The runner does the adding; this file only
+// changes rows.
+import { cfg } from './config.mjs';
 import { freshAppCode } from './auth-routes.mjs';
 import { form } from './web.mjs';
 import { appendLog, log } from './log.mjs';
@@ -22,6 +27,13 @@ const LINK_WORDS = {
   forgotten: 'A new link needs the sign-up’s details, which this control centre keeps in memory only: they are gone since it restarted.',
   password: 'Its first manager has already chosen a password: no new link is needed.',
   hq: 'Its server made a new link, but HQ didn’t take it. Try again in a minute.',
+};
+// Why a sign-up's address can't be added by itself here, or null when it
+// can: base.win's DNS in Cloudflare, and Render connected.
+const noAddress = () => (!cfg().dns ? 'no-dns' : !(cfg().render && cfg().ownService) ? 'no-render' : null);
+const NO_ADDRESS_WORDS = {
+  'no-dns': 'Cloudflare isn’t set up here, so addresses are added by hand. Nothing was changed.',
+  'no-render': 'Render isn’t connected here, so addresses are added by hand. Nothing was changed.',
 };
 const intIn = (v, lo, hi) => (/^\d{1,2}$/.test(String(v ?? '').trim()) && Number(v) >= lo && Number(v) <= hi ? Number(v) : null);
 const hostOf = (url) => { try { return new URL(url).host; } catch { return null; } };
@@ -44,18 +56,24 @@ export const signupRoutes = (app, ctx) => {
     }
     return out.sort((a, b) => (a.state === 'given') - (b.state === 'given') || new Date(a.madeAt) - new Date(b.madeAt));
   };
-  const signups = async () => (await db.query(`select s.*, c.display, e.server_url from selfserve s
+  const signups = async () => (await db.query(`select s.*, c.display, e.server_url,
+      (s.address_next_at is not null or s.address_step is not null) as address_begun,
+      (greatest(s.claimed_at, coalesce(s.address_again_at, s.claimed_at)) > now() - interval '24 hours') as address_fresh
+      from selfserve s
       join campaigns c on c.name = s.campaign left join environments e on e.campaign = s.campaign and e.env = 'production'
       order by s.claimed_at desc limit 50`)).rows.map((r) => ({
     signup_id: r.signup_id, slug: r.campaign, org: r.display, kind: r.kind, state: r.state, problem: r.problem, tries: r.tries, next_try_at: r.next_try_at,
     paid_at: r.paid_at, claimed_at: r.claimed_at, bootstrapped_at: r.bootstrapped_at, reported_at: r.reported_at, live_at: r.live_at,
     host: hostOf(r.server_url), details: hasDetails(r.signup_id),
+    address_step: r.address_step, address_problem: r.address_problem, address_again_at: r.address_again_at,
+    address_begun: r.address_begun === true, address_fresh: r.address_fresh === true,
   }));
   const show = async (c, { message = '', code = 200 } = {}) => {
     const s = await readSettings(db);
     const view = {
       s, n: await takenSoFar(db), said: runnerSaid(), preview: s.mode === 'preview' ? previewLink(previewCode()) : null,
       ready: await readyList(), signups: await signups(), message,
+      address: { why: noAddress(), on: !noAddress() && s.auto_address === true },
     };
     return c.html(String(signupsPage(view)), code);
   };
@@ -117,12 +135,48 @@ export const signupRoutes = (app, ctx) => {
     const id = String(f.id || '');
     const moved = SIGNUP_ID_RE.test(id) && await db.transaction(async (tx) => {
       const r = await tx.query(`update selfserve set state = 'claimed', tries = 0, next_try_at = null, problem = null
-        where signup_id = $1 and state = 'needs_person' returning campaign`, [id]);
+        where signup_id = $1 and state = 'needs_person' and address_problem is null returning campaign`, [id]);
       if (!r.rows.length) return false;
       await appendLog(tx, { operatorId, action: 'signup.retry', campaign: r.rows[0].campaign, payload: { slug: r.rows[0].campaign, signup_id: id } });
       return true;
     });
     return moved ? done(c) : refuse('state', 'Only a sign-up that needs a person can be tried again. Nothing was changed.');
+  }));
+
+  // "Add addresses by themselves", on or off: only where a sign-up's
+  // address can be added by itself at all.
+  app.post('/signups/auto-address', change('auto-address', async (c, f, { operatorId, refuse }) => {
+    const why = noAddress();
+    if (why) return refuse('state', NO_ADDRESS_WORDS[why]);
+    if (!['on', 'off'].includes(String(f.auto_address || ''))) return refuse('values', 'Choose on or off. Nothing was changed.', 400);
+    const on = f.auto_address === 'on';
+    const changed = await db.transaction(async (tx) => {
+      const r = await tx.query('update signup_settings set auto_address = $1 where id = 1 and auto_address <> $1 returning id', [on]);
+      if (!r.rows.length) return false;
+      await appendLog(tx, { operatorId, action: 'signup.auto-address', payload: { on } });
+      return true;
+    });
+    return changed ? done(c) : refuse('state', `Adding addresses by themselves is ${on ? 'on' : 'off'} already. Nothing was changed.`);
+  }));
+
+  // Try the address again: a sign-up whose address needs a person goes
+  // back to waiting for its own address, from its first try and with a
+  // new day to be added in. Once per sign-up; after that, by hand.
+  app.post('/signups/address-again', change('address-again', async (c, f, { operatorId, refuse }) => {
+    const id = String(f.id || '');
+    const why = noAddress();
+    if (why) return refuse('state', NO_ADDRESS_WORDS[why]);
+    if (!(await readSettings(db)).auto_address) return refuse('state', 'Adding addresses by themselves is off. Nothing was changed.');
+    const moved = SIGNUP_ID_RE.test(id) && await db.transaction(async (tx) => {
+      const r = await tx.query(`update selfserve set state = 'reported', address_problem = null, address_tries = 0, address_step = null,
+          address_at = null, address_next_at = null, address_again_at = now()
+        where signup_id = $1 and state = 'needs_person' and address_problem is not null and address_again_at is null and live_at is null
+        returning campaign`, [id]);
+      if (!r.rows.length) return false;
+      await appendLog(tx, { operatorId, action: 'signup.address-again', campaign: r.rows[0].campaign, payload: { slug: r.rows[0].campaign, signup_id: id } });
+      return true;
+    });
+    return moved ? done(c) : refuse('state', 'Only a sign-up whose address needs you, and hasn’t been tried again before, can be tried again. Nothing was changed.');
   }));
 
   // New link: its set-up again (the same request id: it carries on) and the fresh link to HQ.

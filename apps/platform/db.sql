@@ -279,6 +279,26 @@ create table if not exists selfserve (
   live_at timestamptz,
   failed_at timestamptz                  -- when it last came to need a person
 );
+-- A sign-up's own address, added by itself (signup-address.mjs): where
+-- that has got to, in words and times only. Never a record, a host or an
+-- answer of Cloudflare's or Render's.
+-- address_step: null until Render lists the address, then 'check' (Render
+-- is asked to check it), then 'done' (Render has confirmed it).
+alter table selfserve add column if not exists address_step text check (address_step in ('check', 'done'));
+-- Tries that didn't get the address listed in Render: 10 at most in all.
+alter table selfserve add column if not exists address_tries int not null default 0;
+-- When Render first listed the address: its checks are 30 seconds apart
+-- for 30 minutes from then, and 5 minutes apart after.
+alter table selfserve add column if not exists address_at timestamptz;
+-- When its next step is due. A step in hand holds it a few minutes ahead,
+-- so no second one starts beside it.
+alter table selfserve add column if not exists address_next_at timestamptz;
+-- Why its address needs a person (with state 'needs_person'), or what its
+-- last try said: one word from a short list (words.mjs has the words for
+-- it); never a body.
+alter table selfserve add column if not exists address_problem text;
+-- When an operator pressed Try the address again: once per sign-up.
+alter table selfserve add column if not exists address_again_at timestamptz;
 
 -- Approve or refuse a sign-up HQ holds for review: sent with the next
 -- state HQ takes.

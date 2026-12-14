@@ -8,7 +8,10 @@
 // campaign's database. Without the key it walks you through Render by hand,
 // as before. Sign-ups (off until an operator opens them): someone who pays
 // at base.win/start is given a ready server by the runner, with one signed
-// call to that server and a few to HQ, and none to Render. See README.md.
+// call to that server and a few to HQ, and none to Render. With base.win's
+// DNS in Cloudflare and "Add addresses by themselves" on, the sign-up's own
+// address is then added by itself, through the one narrow thing the runner
+// is handed for it (signup-address.mjs). See README.md.
 import { readFileSync } from 'node:fs';
 import { Hono } from 'hono';
 import { cfg } from './config.mjs';
@@ -25,6 +28,7 @@ import { sharedDns, labelOk } from './dns-api.mjs';
 import { startPoller } from './poller.mjs';
 import { signupRoutes } from './signup-routes.mjs';
 import { startRunner } from './signup-runner.mjs';
+import { makeAddress } from './signup-address.mjs';
 import { notesHeld, opsVersion } from './version.mjs';
 import { whatsNewPage } from './pages/whatsnew.mjs';
 
@@ -76,6 +80,11 @@ export const makeApp = ({ db, fetcher, render, dns, waits } = {}) => {
   // Sign-ups at base.win/start: the page and its changes (the runner itself
   // starts below, outside the app, and is never handed the Render client).
   signupRoutes(app, ctx);
+  // A sign-up's own address, added by itself: the one thing the runner is
+  // handed that reaches Cloudflare or Render (add, check and labels, for a
+  // new self-serve campaign's own name alone; signup-address.mjs holds
+  // every limit on it). The two clients stay in here.
+  app.address = makeAddress({ db, render: ctx.render, dns: ctx.dns, dnsName: ctx.dnsName });
   // What changed, release by release: where the version line's link goes.
   app.get('/whats-new', (c) => c.html(String(whatsNewPage({ version: opsVersion(), releases: notesHeld().whatsnew?.releases || [] }))));
   app.get('/log', async (c) => {
@@ -101,5 +110,5 @@ if (isMain) {
   const app = makeApp({ db });
   serve({ fetch: app.fetch, port: cfg().port }, () => console.log(`base.win control centre on :${cfg().port} for ${cfg().host}`));
   startPoller(db);
-  startRunner(db);
+  startRunner(db, { address: app.address });
 }
