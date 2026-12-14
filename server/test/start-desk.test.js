@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { bothNames } from '../../shared/old-names.js';
+import { partnersIn } from '../../scripts/front-partner-names.mjs';
 
 const { freshDb, runTag } = await import('./helpers.js');
 const { app } = await import('../index.js');
@@ -387,6 +388,10 @@ test('the form: every field checked, with words that say what to fix', async () 
     turnstile_token: 'x', preview: 'y', ga_client_id: '1.2', ga_session_id: '3', website: '', extra: 'dropped',
   }), at).data;
   assert.equal(kept1.name, 'Avery Chen');
+  // Marks that turn the text's direction around are taken out, so a name
+  // reads on the owner's page as it is.
+  const turned = rules.checkSignup(form({ name: 'Avery \u202eneh\u202cC', org_name: '\u2067Avery\u2069 for \u202aCouncil\u202c', city: 'Sur\u202drey' }), at).data;
+  assert.deepEqual([turned.name, turned.org_name, turned.city], ['Avery nehC', 'Avery for Council', 'Surrey']);
   assert.equal(kept1.email, 'avery.chen@example.org');
   assert.equal(kept1.region, 'BC');
   assert.equal(kept1.jurisdiction, 'bc-municipal');
@@ -1017,6 +1022,8 @@ test('the words: plain, and never the payment processor’s name or another outs
   assert.ok(said.length > 40);
   for (const words of said) {
     assert.doesNotMatch(words, /stripe|turnstile|cloudflare|recaptcha|render|resend|sendgrid|mailchimp|google|gmail|paypal|apple|microsoft|postgres|amazon|\baws\b|github|twilio/i, words);
+    // And none of the names base.win's own pages never say (scripts/front-partner-names.mjs).
+    assert.deepEqual(partnersIn(words), [], words);
   }
   // The words the plan fixed, as fixed.
   assert.equal(W.closed, 'Sign-ups open soon.');
