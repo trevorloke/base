@@ -631,4 +631,21 @@ describe('v2, signed by base.win: a ready server', () => {
     assert.equal(h.campaignMade, true);
     assert.deepEqual(h.adopted, ADOPTABLE.filter((n) => n !== 'BASE_CITY'));
   });
+
+  test('the same call twice at once (a retry while the first still runs): one campaign, each step once, and one link that works', async () => {
+    await fromNothing(db);
+    for (const k of ADOPTABLE.flatMap((n) => settingNames(n))) delete process.env[k];
+    const [a, b] = await Promise.all([call2(B2), call2(B2)]);
+    assert.equal(a.status, 200, JSON.stringify(a.json));
+    assert.equal(b.status, 200, JSON.stringify(b.json));
+    assert.deepEqual([a.json.resumed, b.json.resumed].sort(), [false, true]);
+    assert.equal(a.json.workspace_id, b.json.workspace_id);
+    assert.equal(await count('workspaces'), 1);
+    assert.equal(await count('users'), 1);
+    assert.deepEqual(await actionCounts(a.json.workspace_id), logged, 'the log as when it is sent once');
+    assert.equal((await verifyChain(db, a.json.workspace_id)).ok, true);
+    const works = [];
+    for (const r of [a, b]) works.push((await post('/api/auth/reset/check', { token: r.json.link.token })).status === 200);
+    assert.deepEqual(works.sort(), [false, true], 'the link made last');
+  });
 });

@@ -49,8 +49,8 @@
 // database and takes them at once, with no restart (lib/adopted.js), then
 // makes what v1 makes. Each step is marked done in bootstrap_runs, in the
 // same write as its work, so the same request_id again carries on where it
-// stopped and skips what is done; the link is made again each time, and
-// the one before stops working. Once the first manager has chosen a
+// stopped and skips what is done, even while the first call still runs;
+// the link is made again each time, and the one before stops working. Once the first manager has chosen a
 // password, a repeat changes nothing (409): it can never take over a live
 // account.
 import { Hono } from 'hono';
@@ -199,6 +199,17 @@ const mark = (q, requestId, step, value = true) => q.query(
   'update bootstrap_runs set steps = steps || jsonb_build_object($2::text, $3::jsonb) where request_id = $1',
   [requestId, step, JSON.stringify(value)],
 );
+// The same call sent again while the first is still running (a retry after
+// a timeout): each step's mark is written last in its write, with the run's
+// row held, so of two doing one step, the second finds the first's mark and
+// its whole write is undone (Done). Each step happens once.
+class Done extends Error {}
+const markOnce = async (tx, requestId, step) => {
+  const now = stepsOf((await tx.query('select steps from bootstrap_runs where request_id = $1 for update', [requestId])).rows[0]?.steps);
+  if (now[step]) throw new Done();
+  await mark(tx, requestId, step);
+};
+const once = (p) => p.catch((e) => { if (e instanceof Done) return null; throw e; });
 // The first manager, as this set-up made them, has no password yet ('none'
 // never matches one): only then may a repeat make a new link.
 const noPasswordYet = async (q, userId, { lock = false } = {}) => (await q.query(
@@ -238,10 +249,10 @@ const setUp = async (c, db, b) => {
   // (b) The address, name and place, kept in this server's own database and
   // taken into this process at once. Render's own settings win.
   if (!steps.settings) {
-    await db.transaction(async (tx) => {
+    await once(db.transaction(async (tx) => {
       await saveAdopted(tx, keptValues(b), requestId);
-      await mark(tx, requestId, 'settings');
-    });
+      await markOnce(tx, requestId, 'settings');
+    }));
   }
   await adoptSaved(db);
 
@@ -274,10 +285,10 @@ const setUp = async (c, db, b) => {
   steps = await stepsNow(db, requestId);
   if (!steps.created) {
     const where = (await db.query('select jurisdiction from workspaces where id = $1', [workspaceId])).rows[0].jurisdiction;
-    await recordCreated(db, {
+    await once(recordCreated(db, {
       workspaceId, userId, email: b.admin.email, name: b.campaign.name, jurisdiction: where, extra: { via: 'sign-up' },
-      also: (tx) => mark(tx, requestId, 'created'),
-    });
+      also: (tx) => markOnce(tx, requestId, 'created'),
+    }));
   }
   // What they signed up for, as v1 keeps it: where v1 needs a template,
   // fundraising counts as an organization; kind keeps what was chosen.
@@ -288,27 +299,27 @@ const setUp = async (c, db, b) => {
       election_date: b.campaign.election_date, terms: { version: b.terms.version, accepted_at: b.terms.accepted_at },
       first_use: b.first_use, request_id: requestId,
     };
-    await runAction(db, { workspaceId, actorId: userId, action: 'workspace.signup' }, async (tx, emit) => {
+    await once(runAction(db, { workspaceId, actorId: userId, action: 'workspace.signup' }, async (tx, emit) => {
       await tx.query("update workspaces set settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('signedUp', $2::jsonb) where id = $1", [workspaceId, JSON.stringify(signedUp)]);
       emit('workspace', workspaceId, 'update', { signed_up: signedUp });
-      await mark(tx, requestId, 'signup');
-    });
+      await markOnce(tx, requestId, 'signup');
+    }));
   }
   // (d) Election day, where the path to win counts the days from.
   if (b.campaign.election_date && !steps.pathtowin) {
     const save = pathToWin['pathtowin.save'];
-    await runAction(db, { workspaceId, actorId: userId, action: 'pathtowin.save' }, async (tx, emit) => {
+    await once(runAction(db, { workspaceId, actorId: userId, action: 'pathtowin.save' }, async (tx, emit) => {
       await save.handler(tx, { workspaceId, user: { id: userId } }, { election_day: b.campaign.election_date }, emit);
-      await mark(tx, requestId, 'pathtowin');
-    });
+      await markOnce(tx, requestId, 'pathtowin');
+    }));
   }
   // (e) The website every new campaign starts with.
   if (!steps.site) {
     const ws = await siteWorkspace(db, workspaceId);
-    await runAction(db, { workspaceId, actorId: userId, action: 'site.seed' }, async (tx, emit) => {
+    await once(runAction(db, { workspaceId, actorId: userId, action: 'site.seed' }, async (tx, emit) => {
       await ensureSiteTx(tx, ws, emit);
-      await mark(tx, requestId, 'site');
-    });
+      await markOnce(tx, requestId, 'site');
+    }));
   }
   // (f) The presets for the organization's kind go here (a later change),
   // marked as steps.kind so a repeat never applies them twice. None yet.
