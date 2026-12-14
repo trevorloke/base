@@ -811,6 +811,9 @@ test('after a restart: a sign-up part-way through asks HQ for its details again 
   assert.deepEqual(s.calls[1].admin, APPLICANT, 'with the details HQ sent again');
   assert.equal((await rowOf(w.db, row.id)).state, 'reported');
   assert.equal(detailsFrom(row.id), 'here');
+  // The details HQ sent again are in memory only, as the first time: no row, no log line and nothing the page is shown has them.
+  const kept = (await allRows(w.db)) + JSON.stringify(runnerSaid());
+  for (const never of [APPLICANT.name, APPLICANT.email, APPLICANT.phone]) assert.ok(!kept.includes(never), 'nothing of the person is kept');
   // Nothing more to ask about.
   await w.runner.round();
   assert.deepEqual(w.hq.paid.at(-1), { limit: 5 });
