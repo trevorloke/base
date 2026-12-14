@@ -53,6 +53,10 @@ export const ADDRESS_LIMITS = Object.freeze({ addsAnHour: ADDS_AN_HOUR, everySec
 // Why Cloudflare didn't make the record, as the Sign-ups page's words have it (words.mjs).
 const DNS_PROBLEMS = ['taken', 'refused', 'unreachable', 'bad-answer', 'unknown', 'bad-target'];
 const hostOf = (url) => { try { return new URL(url).hostname.toLowerCase(); } catch { return ''; } };
+// A name HQ may be told is taken: one that could be a campaign's short
+// name (letters, numbers and dashes). HQ takes the list whole or not at
+// all, so nothing else in the zone is ever in it.
+const TOLD_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 // Nothing was asked, or nothing more: turned off, or not set up.
 const OFF = Object.freeze({ ok: false, off: true });
@@ -205,12 +209,13 @@ export const makeAddress = ({ db, render, dns, dnsName }) => {
   };
 
   // The first labels under base.win that have a DNS record, for the names
-  // HQ is told are taken. A read; the client keeps it 10 minutes.
+  // HQ is told are taken: only ones shaped like a campaign's short name.
+  // A read; the client keeps it 10 minutes.
   const labels = async () => {
     const zone = dns();
     if (!zone?.configured) return null;
     const got = await ask(() => zone.labels());
-    return got !== OFF && got.ok ? [...got.labels].filter((l) => typeof l === 'string' && l.length <= 63).sort() : null;
+    return got !== OFF && got.ok ? [...got.labels].filter((l) => typeof l === 'string' && TOLD_RE.test(l)).sort() : null;
   };
 
   return Object.freeze({ add, check, labels });

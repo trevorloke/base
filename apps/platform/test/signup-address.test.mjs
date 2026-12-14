@@ -794,6 +794,8 @@ test('the names HQ is told are taken: the campaigns’, and with addresses added
   cf.world.add('CNAME', 'oldsite.base.win', 'elsewhere.example.org');
   cf.world.add('A', 'deep.under.base.win', '192.0.2.44');
   cf.world.add('CNAME', '*.wild.base.win', 'elsewhere.example.org');
+  // Records no campaign's name could be: HQ is never told these (it takes the list whole or not at all).
+  for (const odd of ['has space', 'under_score', 'bell\u0007here', 'ünï', '-dash', 'dash-', 'a'.repeat(64), 'dot.']) cf.world.add('TXT', `${odd}.base.win`, 'v=example');
   const names = (await w.db.query('select name from campaigns order by name')).rows.map((x) => x.name);
   // The first round tells HQ before the zone is read: telling HQ never waits on Cloudflare.
   const order = [];
@@ -811,6 +813,7 @@ test('the names HQ is told are taken: the campaigns’, and with addresses added
   assert.deepEqual(told[1].taken, [...new Set([...names, ...zone])]);
   assert.ok(told[1].taken.every((x) => typeof x === 'string' && x.length <= 100) && told[1].taken.length <= 1000);
   assert.ok(!told[1].taken.some((x) => x.startsWith('_') || x.includes('*') || x.includes('.')));
+  assert.ok(told[1].taken.every((x) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(x)), 'each a name a campaign could have: letters, numbers and dashes');
   // Read again no sooner than 10 minutes on.
   const reads = cf.world.received.length;
   for (let i = 0; i < 3; i += 1) await w.runner.round();

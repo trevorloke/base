@@ -485,6 +485,9 @@ test('with no press, only a new sign-up’s own address reaches Cloudflare or Re
   for (const never of ['setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask', 'process.on', 'process.nextTick', 'fetch(', 'node:http', 'node:https', 'node:net']) assert.ok(!address.includes(never), `signup-address.mjs holds ${never}`);
   assert.deepEqual([...address.matchAll(/^export (?:const|function|class) (\w+)/gm)].map((m) => m[1]).sort(), ['ADDRESS_LIMITS', 'makeAddress']);
   assert.match(address, /return Object\.freeze\(\{ add, check, labels \}\);/);
+  // The zone's names that go on to HQ: only ones shaped like a campaign's short name.
+  assert.match(address, /^const TOLD_RE = \/\^\[a-z0-9\]\(\?:\[a-z0-9-\]\{0,61\}\[a-z0-9\]\)\?\$\/;$/m);
+  assert.match(address, /\[\.\.\.got\.labels\]\.filter\(\(l\) => typeof l === 'string' && TOLD_RE\.test\(l\)\)\.sort\(\)/);
   // The Sign-ups page's routes change rows only: the runner does the adding.
   assert.doesNotMatch(live(file('signup-routes.mjs')), /address\.(add|check|labels)\(|ctx\.dns|ctx\.render/);
 });
