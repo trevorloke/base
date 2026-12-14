@@ -1305,12 +1305,14 @@ Render login can, from anywhere, with no line on the control centre's log.
 
 Optional. `base.win`’s DNS is in Cloudflare. With a Cloudflare token and the
 zone’s id on `base-platform`, **Add its address** on a campaign’s Render page
-makes the campaign’s own DNS record first, then asks Render to add the
-address: a CNAME named `<name>` pointing at that campaign’s own Render host,
-**DNS only**. It is the same change, with the same code and the same lines on
-the log. The control centre only ever adds a CNAME for a campaign’s own name,
-pointing at its own Render host; it never changes or removes a record, and a
-name that already has any record stops the change before Render is asked.
+also makes the campaign’s own DNS record: a CNAME named `<name>` pointing at
+that campaign’s own Render host, **DNS only**. Render comes first: the
+address is added to that campaign’s own service, and the record is made only
+once Render lists the address there. If Render refuses the address, no
+record is made. It is the same change, with the same code and the same lines
+on the log. The control centre only ever adds a CNAME for a campaign’s own
+name, pointing at its own Render host; it never changes or removes a record,
+and for a name that already has any other record it makes none.
 Names base.win keeps for itself are never made there
 (`apps/platform/README.md` has the list). Without the token, addresses are
 added by hand, as before.
