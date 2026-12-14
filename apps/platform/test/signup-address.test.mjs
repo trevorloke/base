@@ -30,7 +30,7 @@ import { fakeHq, closeAll } from './fake-signup.mjs';
 process.env.OPS_ALLOW_LOCAL = '1';
 const cf = await startFakeCloudflare();
 after(async () => { noDnsEnv(); delete process.env.OPS_ALLOW_LOCAL; await closeAll(); await cf.close(); });
-const { makeRunner, forgetAll, ADDRESS_TRIES } = await import('../signup-runner.mjs');
+const { makeRunner, forgetAll, ADDRESS_TRIES, ADDRESS_WAITS_S } = await import('../signup-runner.mjs');
 const { claim } = await import('../signup-claim.mjs');
 const { ADDRESS_LIMITS } = await import('../signup-address.mjs');
 const { createCampaign } = await import('../campaigns.mjs');
@@ -624,7 +624,7 @@ test('a record that points somewhere else: needs you, in the plan’s words, and
   assert.equal((await verifyLog(w.db)).ok, true);
 });
 
-test('Cloudflare down: tried again no sooner than 30 seconds on, ten times, then needs you; the rest of the round goes on, sales aren’t paused, HQ isn’t told of a problem', async (t) => {
+test('Cloudflare down: tried again no sooner than 30 seconds on, each wait longer than the last, ten times, then needs you; the rest of the round goes on, sales aren’t paused, HQ isn’t told of a problem', async (t) => {
   const w = await start(t);
   cf.world.fault('fail', { times: Infinity });
   for (let i = 1; i < ADDRESS_TRIES; i += 1) {
@@ -636,6 +636,8 @@ test('Cloudflare down: tried again no sooner than 30 seconds on, ten times, then
     assert.deepEqual([row.state, row.address_tries, row.address_step], ['reported', i, null]);
     assert.match(row.address_problem, /^dns-(unknown|bad-answer|unreachable)$/);
     assert.ok(secondsTo(row.address_next_at) >= ADDRESS_LIMITS.everySeconds - 3, 'not again for 30 seconds');
+    // Each wait is the one written down for that try: 30 seconds at first, 15 minutes by the last.
+    assert.ok(secondsTo(row.address_next_at) >= ADDRESS_WAITS_S[i - 1] - 3 && secondsTo(row.address_next_at) <= ADDRESS_WAITS_S[i - 1], `the wait after try ${i}`);
     // Rounds meanwhile (the runner's is every 15 seconds) ask nothing.
     assert.deepEqual((await w.quiet(() => w.runner.round(), 'a round within 30 seconds')).address, []);
     if (i === 1) assert.match(await w.page(), /Address: Connecting: making its DNS record \(the last try: Cloudflare [^)]+\)/);
@@ -647,6 +649,10 @@ test('Cloudflare down: tried again no sooner than 30 seconds on, ten times, then
   assert.deepEqual([row.state, row.address_next_at, row.failed_at, row.problem], ['needs_person', null, null, null]);
   assert.match(row.address_problem, /^dns-/);
   assert.equal(ADDRESS_TRIES, 10);
+  // A wait for every try but the last, none shorter than the one before, about an hour in all.
+  assert.equal(ADDRESS_WAITS_S.length, ADDRESS_TRIES - 1);
+  assert.ok(ADDRESS_WAITS_S.every((s, i) => s >= ADDRESS_LIMITS.everySeconds && (i === 0 || s >= ADDRESS_WAITS_S[i - 1])));
+  assert.ok(ADDRESS_WAITS_S.reduce((a, s) => a + s, 0) >= 45 * 60);
   assert.deepEqual(w.posts(), [], 'no record was made');
   assert.deepEqual(w.renderWrites(), [], 'Render was asked to add nothing');
   assert.equal((await w.steps()).filter((s) => s === 'dns asked').length, 10);

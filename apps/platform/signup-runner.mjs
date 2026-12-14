@@ -55,7 +55,9 @@ const HAS_PASSWORD = 'the first manager has already set a password';
 const DETAILS_MS = 8 * 24 * 3600_000;
 const HEALTH_MS = 60_000;
 // A sign-up's own address (step 7): six sign-ups a round; ten tries in
-// all that didn't get it listed in Render, then it needs a person. Once Render
+// all that didn't get it listed in Render, each waiting longer than the
+// last (about an hour in all, so a short outage at Cloudflare or Render
+// is waited out), then it needs a person. Once Render
 // lists it, Render is asked to check it every 30 seconds for 30 minutes,
 // then every 5 minutes, until a day after its server was given: then it
 // needs a person. The names with a DNS record are read again 10 minutes
@@ -64,6 +66,8 @@ const HEALTH_MS = 60_000;
 // or Render didn't do what one was asked: the rest wait for the next
 // round, so the steps above are never long behind it.
 export const ADDRESS_TRIES = 10;
+// Seconds from each try that failed to the next.
+export const ADDRESS_WAITS_S = Object.freeze([30, 30, 60, 120, 300, 600, 600, 900, 900]);
 const ADDRESS_A_ROUND = 6;
 const ADDRESS_ROUND_MS = 20_000;
 const ZONE_MS = 10 * 60_000;
@@ -437,14 +441,16 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
       return 'skipped';
     }
     if (r.why === 'failed' || r.why === 'missing') {
-      // A try that didn't get it listed in Render: again on a later round.
+      // A try that didn't get it listed in Render: again on a later round,
+      // each wait longer than the last.
       // Ten in all for a sign-up: the count is never set back by a try that
       // went through, only by Try the address again.
       const problem = r.why === 'missing' ? 'render-missing' : r.problem;
       const tries = Number(row.address_tries || 0) + 1;
       if (tries >= ADDRESS_TRIES) return needsAddress(row, r.step || 'render-add', problem);
-      await db.query(`update selfserve set address_step = null, address_tries = $2, address_problem = $3
-        where signup_id = $1 and state = 'reported'`, [row.signup_id, tries, problem]);
+      await db.query(`update selfserve set address_step = null, address_tries = $2, address_problem = $3,
+          address_next_at = greatest(address_next_at, now() + $4::int * interval '1 second')
+        where signup_id = $1 and state = 'reported'`, [row.signup_id, tries, problem, ADDRESS_WAITS_S[tries - 1]]);
       return 'retry';
     }
     // 'off', 'not-due' or 'full': nothing was asked, and nothing is counted.
