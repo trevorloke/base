@@ -16,6 +16,8 @@
 //   GET  /v1/checkout/sessions[/:id]      list one, or read one
 //   GET  /v1/subscriptions/:id, /v1/invoices/:id
 //   GET  /v1/payment_intents/:id          a payment (a gift's carries our ids)
+//   GET  /v1/subscriptions, /v1/invoices, /v1/payment_intents   list one
+//                                         (what Settings → Services' Check reads)
 //   GET  /v1/invoice_payments?invoice=…   the invoice's payment intent — or
 //        ?payment[payment_intent]=…       the invoice a payment intent paid
 //   GET  /v1/refunds?payment_intent=…     refunds so far
@@ -39,6 +41,12 @@
 //   failRefunds(code | false)             POST /v1/refunds fails (503, or a 4xx code;
 //                                         a 4xx is replayed for that key after)
 //   endpoints(list)                       what GET /v1/webhook_endpoints lists
+//   refuse(reads)                         reads Stripe says no to, as it does to a
+//                                         restricted key: ['refunds', 'invoices',
+//                                         'checkout/sessions', …] answer 403; or
+//                                         { refunds: 403, invoices: 500 } to choose
+//                                         each answer. [] : none again
+//   slow(ms)                              every API answer waits this long
 //   calls · sessions · refunds · delivered   what happened
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
@@ -75,6 +83,8 @@ export const startFakeStripe = async ({ port = 0, secret = process.env.STRIPE_WE
   let refundsFail = false;
   const refusedKeys = new Map(); // idempotency key → the refusal Stripe keeps for it
   let webhookEndpoints = [];
+  let refusedReads = {}; // 'refunds', 'checkout/sessions', … → the status it answers
+  let slowMs = 0;
   let base = '';
 
   const post = deliver || (async (raw, headers) => {
@@ -211,6 +221,8 @@ export const startFakeStripe = async ({ port = 0, secret = process.env.STRIPE_WE
     },
     failRefunds: (v) => { refundsFail = v; },
     endpoints: (list) => { webhookEndpoints = list; },
+    refuse: (reads) => { refusedReads = Array.isArray(reads) ? Object.fromEntries(reads.map((r) => [r, 403])) : { ...reads }; },
+    slow: (ms) => { slowMs = Number(ms) || 0; },
     reset: () => { calls.length = 0; delivered.length = 0; },
   };
 
@@ -248,7 +260,7 @@ a{display:inline-block;margin-top:16px;min-height:48px;line-height:48px;color:#6
           const fn = { pay: () => api.pay(params.session), invoice: () => api.invoice(params.subscription, params), cancel: () => api.cancel(params.subscription),
             refund: () => api.refund(params.payment_intent, params.amount ?? null), dispute: () => api.dispute(params.payment_intent, params.status, { amount: params.amount ?? null }),
             expire: () => api.expire(params.session), send: () => send(params.type, params.object, params), failRefunds: () => api.failRefunds(params.fail ?? false),
-            endpoints: () => api.endpoints(params.list || []) }[name];
+            endpoints: () => api.endpoints(params.list || []), refuse: () => api.refuse(params.reads || []), slow: () => api.slow(params.ms) }[name];
           if (!fn) return notFound('control');
           return json({ ok: true, result: await fn() ?? null });
         }
@@ -257,6 +269,20 @@ a{display:inline-block;margin-top:16px;min-height:48px;line-height:48px;color:#6
         if (url.pathname.startsWith('/v1/') && (!/^Bearer (sk|rk)_(test|live)_/.test(auth) || (apiKey && auth !== `Bearer ${apiKey}`))) {
           return json({ error: { type: 'invalid_request_error', message: 'Invalid API Key provided' } }, 401);
         }
+        if (slowMs && url.pathname.startsWith('/v1/')) await new Promise((r) => { setTimeout(r, slowMs); });
+        // A read this key may not make (or one Stripe fails on). The words
+        // carry the key itself, the worst a service could do: no answer of
+        // base.win's may repeat them.
+        const read = req.method === 'GET' && Object.keys(refusedReads).find((r) => url.pathname === `/v1/${r}` || url.pathname.startsWith(`/v1/${r}/`));
+        if (read) {
+          const status = refusedReads[read];
+          const key = auth.replace(/^Bearer /, '');
+          return json(status === 403
+            ? { error: { type: 'invalid_request_error', code: 'permission_error', message: `The provided key '${key}' does not have the required permissions for this endpoint.` } }
+            : { error: { type: 'api_error', message: `Simulated outage while answering '${key}'` } }, status);
+        }
+        // One item of a list, as Check asks (limit=1).
+        const listOf = (all) => json({ object: 'list', has_more: false, data: all.slice(-(Number(url.searchParams.get('limit')) || 10)) });
 
         // ── The hosted checkout page ──
         let m = url.pathname.match(/^\/pay\/([^/]+)$/);
@@ -288,6 +314,9 @@ a{display:inline-block;margin-top:16px;min-height:48px;line-height:48px;color:#6
         if (req.method === 'GET' && url.pathname === '/v1/checkout/sessions') return json({ object: 'list', has_more: false, data: [...sessions.values()].slice(-1).map(sessionOut) });
         m = url.pathname.match(/^\/v1\/checkout\/sessions\/([^/]+)$/);
         if (m) return sessions.has(m[1]) ? json(sessionOut(sessions.get(m[1]))) : notFound('checkout.session');
+        if (req.method === 'GET' && url.pathname === '/v1/subscriptions') return listOf([...subscriptions.values()]);
+        if (req.method === 'GET' && url.pathname === '/v1/invoices') return listOf([...invoices.values()].map(({ _pi, ...out }) => out));
+        if (req.method === 'GET' && url.pathname === '/v1/payment_intents') return listOf([...paymentIntents.values()]);
         m = url.pathname.match(/^\/v1\/subscriptions\/([^/]+)$/);
         if (m) return subscriptions.has(m[1]) ? json(subscriptions.get(m[1])) : notFound('subscription');
         m = url.pathname.match(/^\/v1\/invoices\/([^/]+)$/);

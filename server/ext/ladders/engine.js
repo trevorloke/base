@@ -66,6 +66,10 @@
 // waits for the five minutes to end, with no try used up ("Waiting — the
 // address isn't answering"), and half an hour after reaching the step it
 // ends there as failed.
+// Two things never go to a web address at all. A sample person (isSample):
+// the step is skipped and the run moves on. And anything from staging or
+// the demo (sendHook): those two servers hold made-up people only, so the
+// step and "Send a test" make no call there and say so.
 //
 // An answer that comes in after the run has ended (someone taken off, or
 // their goal reached, while the email or the address was being called) is
@@ -90,6 +94,8 @@ import {
 import { sendSms, publicBase } from '../texting/twilio.js';
 import { hasTable } from '../webdid/words.js';
 import { whyNot } from '../../lib/reach.js';
+import { envName, onSampleEnv } from '../../lib/envname.js';
+import { demoOn } from '../../lib/demoguard.js';
 import {
   parseJson, tagsOf, sameTag, isDnc, fillIn, waitMs,
 } from './shape.js';
@@ -112,6 +118,53 @@ const YES_RATINGS = new Set(['1', '2']);
 
 const iso = (ms) => new Date(ms).toISOString();
 const lower = (s) => String(s || '').trim().toLowerCase();
+
+// ── Who is never sent to a web address, and where from ──
+
+// A sample person ("Load sample data", routes/data.js): one who carries the
+// sample's tag, or whose id the load wrote down in the campaign's settings.
+// The load itself never starts a ladder (QUIET_ACTIONS: its gifts carry
+// no sample mark), but a later write about one of them does: a tag
+// added by hand is a write like any other. Nothing about a made-up person
+// goes to another tool, so the step asks about the person, not about the
+// write that put them there. One a Clear kept (a record of yours hangs on
+// them) is no longer marked either way, and is sent like anyone.
+const SAMPLE_TAG = 'sample';
+export const isSample = (person, settings) => {
+  if (tagsOf(person).some((t) => sameTag(t, SAMPLE_TAG))) return true;
+  const made = settings?.sample?.ids?.persons;
+  return Array.isArray(made) && made.some((id) => lower(id) === lower(person?.id));
+};
+// A sample loaded before the load wrote its ids down (settings.sample with
+// none) is read as "Clear sample data" reads it (routes/data.js
+// legacySampleIds): the people it made carry its own instant, the same as
+// its 'sample.load' event. Asked through the person's own first event, so
+// for anyone a load didn't make the latest load is never looked for.
+const madeByOlderLoad = async (tx, ws, person, settings) => {
+  const marks = settings?.sample;
+  if (!marks || typeof marks !== 'object' || marks.ids) return false;
+  return Boolean((await tx.query(
+    `select 1 from events e
+      where e.workspace_id = $1 and e.entity_type = 'person' and e.entity_id = $2 and e.op = 'create' and e.action = 'sample.load'
+        and e.server_ts = (select server_ts from events where workspace_id = $1 and action = 'sample.load' order by seq desc limit 1)`,
+    [ws, person.id],
+  )).rows[0]);
+};
+
+// The one way a message reaches the sender (webhook.js postHook), for a
+// step and for "Send a test" alike. On staging and on the demo, by the
+// server's name (lib/envname.js), nothing is sent: no call is made, no name
+// is looked up, and the tests' stand-in receiver is not a way round it. The
+// answer is the sender's own "never will be" (final), and says which server
+// it was: the log reads "Staging: not sent" or "Demo: not sent". The demo
+// that gives every visitor a private sample is refused in the sender
+// itself, which also counts the refusal (lib/demoguard.js), so it is left
+// to it. A client's server, and a developer's machine, send as they always did.
+export const sendsNothing = () => (!demoOn() && onSampleEnv() ? envName() : null);
+export const sendHook = async (args) => {
+  const here = sendsNothing();
+  return here ? { ok: false, final: true, why: here } : postHook(args);
+};
 
 // ── Scheduling ──
 
@@ -751,6 +804,11 @@ const STEPS = {
       await record(c, { kind: 'webhook', label: s.label, result: 'skipped', reason: 'do_not_contact' });
       return next(c);
     }
+    // A sample person: made up, so nothing about them goes to another tool.
+    if (isSample(person, c.workspace.settings) || await madeByOlderLoad(tx, ws, person, c.workspace.settings)) {
+      await record(c, { kind: 'webhook', label: s.label, result: 'skipped', reason: 'sample' });
+      return next(c);
+    }
     // When they reached this step — a later try says the same, under the
     // same key.
     const when = at || new Date().toISOString();
@@ -915,9 +973,10 @@ const deliverText = async (db, ws, send) => {
 // 2 + 3 for a web address: the message claimed above goes now, outside any
 // transaction, signed with the campaign's secret; then the second write
 // says what the address answered ("Sent · 200") and moves the run on — or
-// schedules the next try.
+// schedules the next try. On staging and the demo no call is made
+// (sendHook): the second write says so, once, and the run moves on.
 const deliverHook = async (db, ws, post) => {
-  const res = await postHook({ url: post.url, body: post.body, key: post.key, secret: await signingSecret(ws, post.secretNo) });
+  const res = await sendHook({ url: post.url, body: post.body, key: post.key, secret: await signingSecret(ws, post.secretNo) });
   await act(db, ws, async (tx, emit) => {
     const run = (await tx.query(
       'select * from ladder_runs where id = $1 and workspace_id = $2 for update', [post.run_id, ws],

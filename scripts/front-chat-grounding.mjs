@@ -1,5 +1,5 @@
 // The front page chat's grounding: everything the chat may say, made from the
-// public website's own words and nothing else (server/lib/frontchat/).
+// public website's own words (server/lib/frontchat/).
 //   · the front page, apps/front/index.html: its main part and its footer,
 //     as plain text with its headings, lists and questions kept;
 //   · the links on it (Book a call, the email address, the demo, and the
@@ -7,6 +7,14 @@
 //   · the newest note in docs/releases/, what it says is new or changed,
 //     without its title, its date or its opening lines (the website never
 //     names a version or a release date: front-no-version.test.js).
+// The website does not name the outside companies and products base.win
+// connects to or runs on (front-partner-names.mjs), and neither does the chat:
+//   · the page's few disclosures by name (the cookie question says whose
+//     cookies they are) are told here by kind, with the Privacy Policy for
+//     the name: BY_KIND below;
+//   · a passage of the note that names one is left out: the note is written
+//     for campaigns, inside the app, where the names are shown;
+//   · and the build stops if a name is still there, so nothing is written.
 // The server's image holds neither apps/ nor docs/ (.dockerignore, the
 // Dockerfile), so the result is written into the server's folder and kept in
 // git: server/lib/frontchat/grounding.md. It is made the same way every time
@@ -17,6 +25,7 @@
 // server/test/front-chat.test.js fails while the file in git is out of date.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { partnersIn } from './front-partner-names.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const OUTPUT = `${ROOT}server/lib/frontchat/grounding.md`;
@@ -83,6 +92,43 @@ export const linksOf = (html) => {
   return [...seen].map(([href, words]) => `- ${words || href}: ${href.replace(/^mailto:/, '')}`);
 };
 
+// The page's disclosures by name, each as the page says it and as the chat is
+// told it: by kind, with where the name is given. server/test/
+// front-no-partners.test.js fails when the page no longer says one of these,
+// so a reworded disclosure is told again here by hand.
+export const BY_KIND = [
+  ["Without one, Google Analytics counts your visit with no cookies. With it, Google's cookies also show us return visits and which ad brought you, and let Google personalize the ads you see.",
+    'Without one, your visit is counted with no cookies. With it, cookies from our analytics and advertising provider also show us return visits and which ad brought you, and let that provider personalize the ads you see. The Privacy Policy (https://base.win/privacy.html) names the provider.'],
+];
+const byKind = (text) => BY_KIND.reduce((t, [named, kind]) => t.split(named).join(kind), text);
+
+// A note without the passages that name a partner. A passage is a paragraph
+// or one item of a list; a heading that names one takes its whole section
+// with it, and a heading left with nothing under it goes too.
+export const withoutPartners = (md) => {
+  const kept = [];
+  let skip = 0; // the depth of a heading whose section is being left out
+  for (const block of md.split(/\n{2,}/)) {
+    const depth = /^(#+) /.exec(block)?.[1].length ?? 0;
+    if (depth) {
+      if (skip && depth > skip) continue;
+      skip = partnersIn(block).length ? depth : 0;
+      if (!skip) kept.push(block);
+    } else if (!skip) {
+      const items = /^[-*] /.test(block) ? block.split(/\n(?=[-*] )/) : [block];
+      const clean = items.filter((item) => !partnersIn(item.replace(/\s*\n\s*/g, ' ')).length);
+      if (clean.length) kept.push(clean.join('\n'));
+    }
+  }
+  // A heading with no words under it: the next block is a heading no deeper, or there is none.
+  const depthOf = (b) => /^(#+) /.exec(b ?? '')?.[1].length ?? 0;
+  for (let i = kept.length - 1; i >= 0; i -= 1) {
+    const d = depthOf(kept[i]);
+    if (d && (i === kept.length - 1 || (depthOf(kept[i + 1]) && depthOf(kept[i + 1]) <= d))) kept.splice(i, 1);
+  }
+  return kept.join('\n\n');
+};
+
 // The newest note: what it says is new or changed, from its first "## "
 // section on. Its title, date line, opening paragraph and the JSON block
 // above them are left out.
@@ -94,19 +140,23 @@ export const newestNote = (dir = `${ROOT}docs/releases`) => {
   return from < 0 ? '' : md.slice(from).trim().replace(/^## /gm, '## ').replace(/^### /gm, '### ');
 };
 
-export const build = (html = readFileSync(`${ROOT}apps/front/index.html`, 'utf8'), note = newestNote()) => {
+export const build = (html = readFileSync(`${ROOT}apps/front/index.html`, 'utf8'), newest = newestNote()) => {
+  const note = withoutPartners(newest);
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? '';
   const footer = html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1] ?? '';
   const parts = [
-    '# The base.win website (https://base.win), word for word',
-    textOf(main),
+    '# The base.win website (https://base.win), in its own words',
+    byKind(textOf(main)),
     '# The website’s footer',
-    textOf(footer),
+    byKind(textOf(footer)),
     '# Links on the website',
     linksOf(html).join('\n'),
   ];
   if (note) parts.push('# Recent changes to the app, as told to campaigns that use it', note.replace(/^## /gm, '## ').replace(/^# /gm, '## '));
-  return `${parts.join('\n\n').trim()}\n`;
+  const text = `${parts.join('\n\n').trim()}\n`;
+  const named = partnersIn(text);
+  if (named.length) throw new Error(`the chat’s grounding would name ${named.join(', ')}: say what it is for instead, on the page or in BY_KIND (scripts/front-chat-grounding.mjs)`);
+  return text;
 };
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
