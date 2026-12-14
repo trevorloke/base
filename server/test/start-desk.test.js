@@ -1150,6 +1150,10 @@ test('limits: so many requests from one place, then "too many tries"', async () 
   for (let i = 0; i < 30; i++) assert.equal((await ask('GET', `/start/api/check-name?slug=${slugOf()}`, { ip: `2001:db8:99:1:${i.toString(16)}::1` })).status, 200);
   assert.equal((await ask('GET', '/start/api/check-name?slug=abc', { ip: '2001:db8:99:1:ffff:ffff:ffff:ffff' })).status, 429, 'the same line');
   assert.equal((await ask('GET', '/start/api/check-name?slug=abc', { ip: '2001:db8:99:2::1' })).status, 200, 'the line next door');
+  // Every limit here is keyed by a visitor's address, so each keeps a table
+  // of a fixed size (lib/guard.js dropOldest; hardening.test.js has the rest).
+  const made = readFileSync(new URL('../ext/start/routes.js', import.meta.url), 'utf8').match(/makeLimiter\([^)]*\)/g);
+  assert.deepEqual(made, ['makeLimiter({ windowMs, max, now, dropOldest: true })']);
 });
 
 test('limits count only each address’s own method: anything else is 404 and costs nothing', async () => {

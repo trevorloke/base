@@ -130,7 +130,7 @@ test('a limiter sweeps old entries and never keeps more than its cap of keys', (
 
 test('a full limiter does a small, fixed piece of work for each call: one sweep in a while, then the key heard from longest ago makes room', () => {
   let at = 1_000_000;
-  const lim = makeLimiter({ windowMs: 60_000, max: 2, now: () => at });
+  const lim = makeLimiter({ windowMs: 60_000, max: 2, now: () => at, dropOldest: true });
   // A key that is over its limit, and stays heard from.
   for (let i = 0; i < 3; i++) lim('held');
   assert.equal(lim('held'), true);
@@ -165,6 +165,30 @@ test('a full limiter does a small, fixed piece of work for each call: one sweep 
   // With no clock given, the real one.
   const real = makeLimiter({ windowMs: 1000, max: 1 });
   assert.deepEqual([real('x'), real('x')], [false, true]);
+});
+
+test('a limiter keeps every count inside its window, however many other keys come: only one asked to drops the oldest', () => {
+  let at = 1_000_000;
+  // As sign-in's limits are made: ten wrong tries for one email, then no more.
+  const fails = makeLimiter({ windowMs: 15 * 60_000, max: 10, now: () => at });
+  for (let i = 0; i < 10; i++) fails('email:held@example.org');
+  assert.equal(fails.count('email:held@example.org'), 10);
+  // 25,000 other keys, over the table's usual size: the count stands.
+  for (let i = 0; i < 25_000; i++) fails(`email:other${i}@example.org`);
+  assert.equal(fails.count('email:held@example.org'), 10, 'still over its limit');
+  assert.equal(fails('email:held@example.org'), true);
+  assert.equal(fails.count('email:other0@example.org'), 1, 'and so is every other count');
+  assert.ok(fails._size() > 20_000, 'nothing inside its window was dropped');
+  // Going through the table stays rare all the same: once in a while, not once a call.
+  assert.ok(fails._sweeps() <= 1, `swept ${fails._sweeps()} times`);
+  // Once the window has passed they go, as ever.
+  at += 15 * 60_000 + 1;
+  assert.equal(fails('email:held@example.org'), false);
+  assert.equal(fails._size(), 1);
+  // The same keys through a limiter asked to drop the oldest: a fixed size.
+  const spread = makeLimiter({ windowMs: 15 * 60_000, max: 10, now: () => at, dropOldest: true });
+  for (let i = 0; i < 25_000; i++) spread(`a${i}`);
+  assert.equal(spread._size(), 20_000);
 });
 
 test('a spoofed X-Forwarded-For no longer dodges the sign-in rate limit', async () => {

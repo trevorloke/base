@@ -33,9 +33,10 @@ import { W, steps } from './words.js';
 export const BODY_MAX = 8 * 1024;
 // Each address here, the one method it takes, and how many requests it
 // takes from one address (store.js lineOf) in how long. The clock is the
-// server's own (lib/clock.js).
+// server's own (lib/clock.js). Its keys are visitors' addresses, so its
+// table is kept to a fixed size (lib/guard.js dropOldest).
 const MINUTE = 60_000;
-const limit = (windowMs, max) => Object.assign(makeLimiter({ windowMs, max, now }), { max });
+const limit = (windowMs, max) => Object.assign(makeLimiter({ windowMs, max, now, dropOldest: true }), { max });
 const ROUTES = {
   '/start/api/config': ['GET', limit(MINUTE, 60)],
   '/start/api/check-name': ['GET', limit(MINUTE, 30)],
