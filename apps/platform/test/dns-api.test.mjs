@@ -173,6 +173,26 @@ test('a lookup that fails: unknown, never free, and nothing is made', async () =
   assert.equal(w.posts().length, 0);
 });
 
+test('a lookup that answers more than the one name’s page: unknown, and nothing is made', async () => {
+  dnsEnv(cf.base);
+  const json = (body) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
+  const many = Array.from({ length: 20 }, (_, k) => ({ type: 'A', name: `n${k}.base.win`, content: '192.0.2.1', proxied: false }));
+  // As if the name were not looked up alone: more pages after this one, more than a page, a page count that isn't one.
+  for (const [result, info] of [[many, { total_pages: 3 }], [[...many, ...many], { total_pages: 1 }], [[], { total_pages: 'x' }]]) {
+    const sent = [];
+    const d = makeDns({ fetchImpl: async (url, init) => {
+      sent.push(init.method);
+      if (init.method !== 'GET') throw new Error('no write expected');
+      return json({ success: true, errors: [], result, result_info: info });
+    } });
+    assert.deepEqual(keep(await d.ensureCname('riverton', TARGET)), { ok: false, problem: 'unknown', cause: 'bad-answer' }, JSON.stringify(info));
+    assert.deepEqual(sent, ['GET'], 'one look, no POST');
+  }
+  // The name's own page, empty, with no page count at all: nothing there.
+  const d = makeDns({ fetchImpl: async () => json({ success: true, errors: [], result: [] }) });
+  assert.deepEqual(keep(await d.lookup('riverton')), { ok: true, records: [] });
+});
+
 test('“already exists” from Cloudflare: the read-back decides', async () => {
   const d = on();
   // Someone made our very record a moment before: ours, so it is fine.

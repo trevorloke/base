@@ -191,7 +191,9 @@ const run = async (what, client, t, host, setting = null, dns = null) => {
     // reports it: if it can't be made, Render is asked nothing.
     let record = 'off';
     if (dns) {
-      const r = await dns.client.ensureCname(dns.label, hostOf(t.url));
+      let r;
+      // Anything thrown here is before Render is asked: said as no answer from Cloudflare.
+      try { r = await dns.client.ensureCname(dns.label, hostOf(t.url)); } catch { r = { ok: false, problem: 'unknown', unsure: true }; }
       if (!r.ok) {
         // A lookup that failed is 'unknown'; why it failed says more, when it is one of these.
         const why = r.problem === 'unknown' && ['refused', 'unreachable', 'bad-answer'].includes(r.cause) ? r.cause : r.problem;
@@ -489,7 +491,7 @@ export const renderRoutes = (app, ctx) => {
       const job = randomBytes(16).toString('hex');
       const detail = {
         label: t.label, branch: t.branch, ...(t.database ? { database: t.database } : {}), ...(what === 'key' ? { setting: KEY_SETTING } : {}), ...(setting ? { setting } : {}),
-        ...(what === 'domain' ? { host, listed: t.listed } : {}),
+        ...(what === 'domain' ? { host, listed: t.listed, dns: Boolean(dns) } : {}),
       };
       await db.query("delete from render_jobs where state = 'asked' and asked_at < now() - interval '1 hour'");
       await db.query(`insert into render_jobs (id, campaign, env, what, target, detail, state, asked_in) values ($1, $2, $3, $4, $5, $6, 'asked', $7)`,
@@ -505,6 +507,14 @@ export const renderRoutes = (app, ctx) => {
     if (row?.detail?.setting) row.detail.setting = newNameOf(String(row.detail.setting));
     if (!row || row.campaign !== name || row.what !== what || row.state !== 'asked' || !row.young || row.asked_in !== sha256(session.tokenHash + row.id)) {
       await denied('old');
+      return refuse(OLD_PAGE);
+    }
+    // Add its address: the page said whether a DNS record would be made.
+    // If that has changed since (a Cloudflare token put in or taken out),
+    // the page is out of date and nothing is asked of anyone.
+    if (what === 'domain' && Boolean(row.detail?.dns) !== Boolean(dns)) {
+      await denied('old');
+      await db.query("update render_jobs set state = 'failed', ended_at = now(), problem = 'denied' where id = $1 and state = 'asked'", [jobId]);
       return refuse(OLD_PAGE);
     }
     const typed = await freshAppCode(c, ctx, f);
@@ -609,7 +619,7 @@ export const renderRoutes = (app, ctx) => {
       return refuse(BUSY);
     }
     let out;
-    try { out = await run(what, client, got.target, host, row.detail.setting || null, dns); } catch { out = { state: 'unknown', status: null, problem: 'error', step: 'none', ...(what === 'domain' ? { dns: dns ? 'failed' : 'off' } : {}) }; }
+    try { out = await run(what, client, got.target, host, row.detail.setting || null, dns); } catch { out = { state: 'unknown', status: null, problem: 'error', step: 'none' }; }
     await db.transaction(async (tx) => {
       await tx.query('update render_jobs set state = $2, ended_at = now(), problem = $3, detail = detail || $4::jsonb where id = $1',
         [jobId, out.state, out.state === 'done' ? null : String(out.status || out.problem || 'error'), JSON.stringify({ ...(out.step ? { step: out.step } : {}), ...(out.note ? { note: out.note } : {}), ...(out.dns ? { dns: out.dns } : {}) })]);

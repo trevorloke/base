@@ -143,7 +143,9 @@ export const makeDns = ({ fetchImpl = globalThis.fetch } = {}) => {
     const name = `${label}.${ROOT}`;
     const res = await call('records', { name });
     if (res.failed) return fail('unknown', { cause: res.failed.problem });
-    if (!Array.isArray(res.json.result)) return fail('unknown', { cause: 'bad-answer' });
+    // One page, at most 20: more means the name wasn't looked up alone, so nothing is known.
+    const pages = res.json.result_info?.total_pages ?? 1;
+    if (!Array.isArray(res.json.result) || res.json.result.length > 20 || !(Number.isInteger(pages) && pages <= 1)) return fail('unknown', { cause: 'bad-answer' });
     const all = res.json.result.map(recordOf);
     if (all.some((r) => r == null)) return fail('unknown', { cause: 'bad-answer' });
     return { ok: true, records: all.filter((r) => r.name === name).map(({ type, content, proxied }) => ({ type, content, proxied })) };

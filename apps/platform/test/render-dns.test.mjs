@@ -189,6 +189,50 @@ test('on: one CNAME first, then Render’s add; taken stops it before Render; ou
   noDnsEnv();
 });
 
+test('the page said whether a record would be made: if that changed before the press, nothing is asked of anyone', async () => {
+  const r = await twoClients();
+  cf.world.reset();
+  // Asked with Cloudflare off, pressed once it is on: an old page.
+  noDnsEnv();
+  process.env.OPS_ALLOW_LOCAL = '1';
+  let asked = await r.ask('riverton', 'domain');
+  assert.doesNotMatch(asked.body, /Cloudflare/);
+  dnsEnv(cf.base);
+  r.mark();
+  let res = await r.b.post('/c/riverton/render/domain', { job: asked.job, code: await r.code() });
+  assert.equal(res.status, 409);
+  assert.match(await res.text(), /That page is old\. Start again\./);
+  assert.deepEqual(r.writes(), [], 'nothing asked of Render');
+  assert.deepEqual(cf.world.received, [], 'nothing asked of Cloudflare');
+  assert.equal((await r.log('render.denied')).at(-1).payload.problem, 'old');
+  assert.equal((await r.jobs('riverton')).at(-1).state, 'failed', 'that page can’t be pressed again');
+  // Pressed again: still old.
+  res = await r.b.post('/c/riverton/render/domain', { job: asked.job, code: await r.code() });
+  assert.equal(res.status, 409);
+  assert.deepEqual(r.writes(), []);
+  assert.deepEqual(cf.world.received, []);
+  // Asked with it on, pressed once it is off: old too, and Render isn't asked to add an address with no record.
+  asked = await r.ask('riverton', 'domain');
+  assert.match(asked.body, /base\.win’s DNS is in Cloudflare/);
+  noDnsEnv();
+  r.mark();
+  res = await r.b.post('/c/riverton/render/domain', { job: asked.job, code: await r.code() });
+  assert.equal(res.status, 409);
+  assert.deepEqual(r.writes(), []);
+  assert.deepEqual(cf.world.received, []);
+  // The same on both sides: it goes ahead as usual.
+  dnsEnv(cf.base);
+  asked = await r.ask('riverton', 'domain');
+  r.mark();
+  res = await r.b.post('/c/riverton/render/domain', { job: asked.job, code: await r.code() });
+  assert.equal(res.status, 303);
+  assert.equal(cf.world.posts().length, 1);
+  assert.equal(r.writes().length, 1);
+  // No answer at all after render.start: the log says no answer from Render, not that Render was asked nothing.
+  assert.equal(wordsFor('render.result', { what: 'domain', host: 'riverton.base.win', dns: 'ask', ok: false, unsure: true, step: 'none', problem: 'error' }), 'No answer from Render');
+  noDnsEnv();
+});
+
 test('Check Render’s answers reads base.win’s DNS: the count, records through the proxy, a wildcard, a problem', async () => {
   const r = await rig({ campaigns: ['sample'] });
   cf.world.reset();
