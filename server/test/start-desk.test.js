@@ -1309,8 +1309,17 @@ test('the addresses no one may choose: the first worker’s, the control centre�
   // Nor an address whose first or last word names one of base.win's own
   // servers or pages, with or without a number after it.
   for (const name of ['ops-surrey', 'surrey-ops', 'team-hq', 'hq-team', 'www-jane', 'jane-www', 'www2', 'mail2', 'auth-jane', 'jane-auth', 'pay-jane', 'jane-pay',
-    'billing-desk', 'jane-billing', 'ops2-team', 'team-hq12', 'admin1', 'support2']) {
+    'billing-desk', 'jane-billing', 'ops2-team', 'team-hq12', 'admin1', 'support2',
+    'admin-team', 'school-admin', 'password-help', 'jane-payments', 'payment-desk', 'login-surrey', 'jane-signin', 'signup-here', 'webmail-surrey', 'smtp-relay']) {
     assert.equal(rules.slugProblem(name), W.reserved, name);
+  }
+  // Nor one that reads as any of them once its numbers are read as the
+  // letters they stand for.
+  for (const name of ['0ps', '0ps-team', 'team-0ps', 'adm1n', '4dmin', 'he1p', 'b1lling', 'st4tus', 'd0cs', 'supp0rt', 'l0gin', 'ba5e', 'b4se-win', 'p4y-jane', 'jane-4uth']) {
+    assert.equal(rules.slugProblem(name), W.reserved, name);
+  }
+  for (const name of ['ward5', 'district-7', 'smith4mayor', 'top5-ideas', 'area-51-club', 'route-66-riders', 'administration-watch', 'accountability-now', 'paymaster-union']) {
+    assert.equal(rules.slugProblem(name), null, name);
   }
   // Ordinary names that hold those letters are still free to choose.
   for (const name of ['workshops', 'bishops-for-council', 'payne-for-council', 'authors-guild', 'paid-leave-now', 'equal-pay-day-rally', 'hqfoo', 'jane-doe-for-council',
@@ -1338,6 +1347,11 @@ test('held for the owner: names that read as a bank, a government office or a si
     // A letter of another alphabet that looks like a Latin one, or a mark
     // nobody sees, reads as the word it was made to look like.
     ['Gоvernment of Canada', ['government']], ['Gov​ernment', ['government']], ['Аррӏе ID', ['apple']],
+    // The same offices in French, an account to verify, and base.win's own
+    // name at the end of a longer word.
+    ['Gouvernement du Québec', ['gouvernement']], ['gouv-qc', ['gouv']], ['Banque Nationale', ['banque']], ['Services Canada', ['services + canada']],
+    ['account-verification', ['account', 'verification']], ['Verified Accounts', ['verified', 'accounts']], ['my-account', ['account']],
+    ['thebase-win', ['base-win']], ['the-basewin-team', ['base-win']],
   ]) {
     assert.deepEqual(rules.reviewHits(name), hits, name);
   }
@@ -1354,7 +1368,9 @@ test('held for the owner: names that read as a bank, a government office or a si
     'Surrey Party for the Election', 'vote-jane-2026', 'vote-on-friday', 'election-day-volunteers', 'devote', 'bc-service-workers',
     'community-service-society', 'city-office-workers', 'state-of-the-art', 'surrey-first', 'jane-doe-for-council', 'accra-friends', 'democracy-now',
     'timber-crafts', 'petition-signing', 'designing-futures', 'logistics-club', 'ward-10-team', 'team2026', 't12345678-12', 'o13570084-3',
-    'Café Québécois', 'Punjabi ਪੰਜਾਬੀ Society', '中華會館 Chinese Benevolent Association']) {
+    'Café Québécois', 'Punjabi ਪੰਜਾਬੀ Society', '中華會館 Chinese Benevolent Association',
+    'accountability-now', 'Bonne gouvernance Laval', 'Banque alimentaire de Laval', 'banques-alimentaires-quebec', 'services-for-seniors',
+    'home-base-winnipeg', 'Home Base Winter Shelter', 'verity-house']) {
     assert.deepEqual(rules.reviewHits(name), [], name);
     assert.equal(rules.mixedAlphabets(name), false, name);
     assert.equal(rules.reviewWhy({ risk: 'normal', livemode: true, slug: 'abc', org_name: name }), null, name);

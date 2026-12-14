@@ -53,19 +53,26 @@ export const RESERVED = new Set([...WORKER_RESERVED, ...CONTROL_CENTRE_RESERVED,
 // base.win's own name, and the prefix of a name in another alphabet.
 export const RESERVED_STARTS = Object.freeze(['pool-', 'base-win', 'xn--']);
 // Nor may its first or last word be one of these, which name base.win's
-// own servers and pages (ops-team, www-login, pay-hq).
-export const RESERVED_WORDS = Object.freeze(['ops', 'hq', 'www', 'auth', 'pay', 'billing']);
+// own servers and pages (ops-team, www-login, pay-hq, admin-team).
+export const RESERVED_WORDS = Object.freeze(['ops', 'hq', 'www', 'auth', 'pay', 'billing', 'admin', 'password', 'payment', 'payments',
+  'login', 'signin', 'signup', 'webmail', 'smtp']);
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 
 export const normalizeSlug = (s) => (typeof s === 'string' ? s.trim().toLowerCase() : '');
 
 // A name with one or two numbers after it reads as the name (www2, ops1).
 const numberless = (word) => word.replace(/\d{1,2}$/, '');
-const reserved = (slug) => {
+// Numbers that stand in for letters (0ps, adm1n, he1p). A 1 may be an l or
+// an i.
+const AS_LETTERS = [{ 0: 'o', 1: 'l', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b' }, { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b' }];
+const asLetters = (name) => AS_LETTERS.map((as) => name.replace(/[0134578]/g, (d) => as[d]));
+const reservedAsRead = (slug) => {
   const words = slug.split('-');
   return RESERVED.has(slug) || RESERVED.has(numberless(slug)) || RESERVED_STARTS.some((p) => slug.startsWith(p))
     || [words[0], words.at(-1)].some((w) => RESERVED_WORDS.includes(numberless(w)));
 };
+// As it is written, and with its numbers read as the letters they stand for.
+const reserved = (slug) => [slug, ...asLetters(slug)].some(reservedAsRead);
 
 // What is wrong with an address, in the applicant's words, or null.
 export const slugProblem = (slug) => {
@@ -109,13 +116,15 @@ export const slugProblem = (slug) => {
 export const REVIEW_WORDS = Object.freeze([
   'government', 'gov', 'official', 'elections', 'bank', 'login', 'signin', 'verify', 'secure', 'support',
   'paypal', 'stripe', 'google', 'apple', 'microsoft', 'amazon', 'interac', 'base-win',
+  // The same in French, and two more ways to say "verify".
+  'gouvernement', 'gouv', 'banque', 'verification', 'verified',
 ]);
 const lettersOf = (w) => w.replace(/[^a-z0-9]/g, '');
 const REVIEW_BY_LETTERS = new Map(REVIEW_WORDS.map((w) => [lettersOf(w), w]));
 // Longest first: where government is, gov isn't said as well.
 const ANYWHERE = REVIEW_WORDS.filter((w) => w !== 'signin').sort((a, b) => b.length - a.length);
 const ENDS_A_WORD = Object.freeze(['signin']);
-const WHOLE = Object.freeze(['cra', 'irs', 'bmo']);
+const WHOLE = Object.freeze(['cra', 'irs', 'bmo', 'account', 'accounts']);
 const STARTS_OR_ENDS = Object.freeze(['rbc', 'cibc', 'hsbc']);
 const JOINED = Object.freeze(['canadarevenue', 'revenuquebec', 'tdcanada', 'tdtrust']);
 // Ordinary words and names that hold a review word ("-?" where a hyphen or
@@ -134,6 +143,7 @@ const ORDINARY_WORDS = Object.freeze([
   'river-?banks?', 'fairbanks?', 'burbank', 'eubanks?', 'sand-?banks?', 'snow-?banks?', 'west-?bank', 'east-?bank', 'north-?bank', 'south-?bank',
   'bankhead', 'bankside', 'embankments?',
   'interact(?:ed|ing|ive|ions?)', 'amazonians?', 'amazonia',
+  'gouverneure?s?', 'gouvernance', 'banques?-?alimentaires?',
 ]);
 // These only as words of their own (tdbanks, interactransfer and
 // amazonaccount are still read).
@@ -142,8 +152,8 @@ const ORDINARY = new RegExp(`(?<![a-z0-9])(?:${[...ORDINARY_WORDS, ...ORDINARY_A
 const ORDINARY_INSIDE = new RegExp(ORDINARY_WORDS.map((w) => w.replaceAll('-?', '')).join('|'), 'g');
 // Next to a place, these read as its office: an election or a vote on
 // either side of it, a service or a revenue office before it.
-const OFFICE_WORDS = Object.freeze(['election', 'vote', 'votes', 'voter', 'voters', 'voting', 'service', 'revenue']);
-const BEFORE_A_PLACE_ONLY = Object.freeze(['service', 'revenue']);
+const OFFICE_WORDS = Object.freeze(['election', 'vote', 'votes', 'voter', 'voters', 'voting', 'services', 'service', 'revenue']);
+const BEFORE_A_PLACE_ONLY = Object.freeze(['services', 'service', 'revenue']);
 const PLACES = new Set(['canada', 'bc', 'britishcolumbia', 'ab', 'alberta', 'sk', 'saskatchewan', 'mb', 'manitoba', 'ontario', 'qc', 'quebec',
   'nb', 'newbrunswick', 'ns', 'novascotia', 'pei', 'princeedwardisland', 'nl', 'newfoundland', 'labrador', 'yt', 'yukon', 'nt', 'nwt',
   'northwestterritories', 'nu', 'nunavut', 'usa', 'america', 'unitedstates', 'uk', 'britain', 'england', 'scotland', 'wales', 'ireland',
@@ -163,8 +173,6 @@ const plainLetters = (s) => String(s ?? '').normalize('NFKD').replace(/[\u0300-\
 // like, unseen marks out, and a hyphen for anything else between words.
 const readable = (s) => [...plainLetters(s).replace(/\p{Cf}/gu, '')].map((ch) => LOOKS_LIKE.get(ch) ?? ch).join('')
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-// Numbers that stand in for letters. A 1 may be an l or an i.
-const AS_LETTERS = [{ 0: 'o', 1: 'l', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b' }, { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b' }];
 // A name's words: letters and numbers, split where letters meet numbers too
 // (gov2026 is gov and 2026).
 const wordsOf = (name) => name.split(/-|(?<=[a-z])(?=[0-9])|(?<=[0-9])(?=[a-z])/).filter(Boolean);
@@ -239,6 +247,8 @@ const hitsIn = (name) => {
   }
   const letters = lettersOf(kept);
   for (const whole of JOINED) if (letters.includes(whole)) hits.add(whole);
+  // base.win's own name at the end of a longer word (thebase-win).
+  if (/base-win(?![a-z0-9])/.test(kept)) hits.add('base-win');
   return hits;
 };
 
@@ -247,7 +257,7 @@ export const reviewHits = (...names) => {
   const hits = new Set();
   for (const name of names) {
     const read = readable(name);
-    const readings = [read, ...AS_LETTERS.map((as) => read.replace(/[0134578]/g, (d) => as[d]))];
+    const readings = [read, ...asLetters(read)];
     for (const reading of new Set(readings)) for (const hit of hitsIn(reading)) hits.add(hit);
   }
   return [...hits];
