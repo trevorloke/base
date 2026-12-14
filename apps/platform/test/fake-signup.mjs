@@ -59,6 +59,10 @@ export const fakeHq = async ({ keys: taken = keys } = {}) => {
     if (got.path === '/start/api/ops/paid') { hq.paid.push(body); return [200, { rows: hq.rows, review: hq.review }]; }
     if (got.path === '/start/api/ops/report') {
       hq.reports.push(body);
+      // As HQ's own check (server/ext/start/ops.js): 'claimed' only with a
+      // link, and only with an address for it; a link with nothing else.
+      if (body.state === 'claimed' && (!body.link || !(body.temp_origin || body.live_origin))) return [400, { error: 'link: needed when claimed' }];
+      if (body.state !== 'claimed' && body.link) return [400, { error: 'link: only when claimed' }];
       const status = hq.reportStatus.shift() ?? 200;
       return [status, status === 200 ? { ok: true } : { error: 'not now' }];
     }

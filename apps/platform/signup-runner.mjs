@@ -140,6 +140,13 @@ const breaker = async (db) => {
     return true;
   });
 };
+// HQ is told a set-up stopped: the applicant's progress page says so, the
+// owner hears of it, and HQ stops handing the sign-up out. HQ's words are
+// the problem's own few words (at most 200). A report HQ didn't take is
+// made again when HQ next hands the sign-up out (pull).
+const tellProblem = async (db, signupId, why) => (await toHq(db, 'report', {
+  id: signupId, state: 'problem', problem: String(why || 'its set-up stopped').slice(0, 200),
+})).ok;
 const needsPerson = async (db, row, why) => {
   const moved = await db.transaction(async (tx) => {
     const r = await tx.query(`update selfserve set state = 'needs_person', problem = $2, failed_at = now(), next_try_at = null
@@ -148,7 +155,10 @@ const needsPerson = async (db, row, why) => {
     await appendLog(tx, { action: 'signup.failed', campaign: row.campaign, payload: { slug: row.campaign, signup_id: row.signup_id, problem: why } });
     return true;
   });
-  if (moved) await breaker(db);
+  if (moved) {
+    await breaker(db);
+    await tellProblem(db, row.signup_id, why);
+  }
   return 'needs-person';
 };
 const failedTry = async (db, row, why) => {
@@ -159,16 +169,20 @@ const failedTry = async (db, row, why) => {
   return 'retry';
 };
 
-// Tell HQ the sign-up's server is theirs: the one-time link (none when its
-// first manager has chosen a password already), its Render address while
-// the temporary link is on, and its own address.
+// Tell HQ the sign-up's server is theirs: the one-time link, its Render
+// address while the temporary link is on, and its own address. link null:
+// its first manager has chosen a password already, so the link reached
+// them, and only HQ could have handed it on: HQ has it, and isn't asked
+// again (HQ takes 'claimed' only with a link).
 const sendLink = async (db, row, s, link) => {
-  const body = {
-    id: row.signup_id, state: 'claimed', ...(link ? { link } : {}), ...(s.temp_link ? { temp_origin: row.server_url } : {}),
-    live_origin: `https://${publicHost(row.campaign)}`,
-  };
-  const r = await toHq(db, 'report', body);
-  if (!r.ok) return failedTry(db, row, 'HQ didn’t take the link');
+  if (link) {
+    const body = {
+      id: row.signup_id, state: 'claimed', link, ...(s.temp_link ? { temp_origin: row.server_url } : {}),
+      live_origin: `https://${publicHost(row.campaign)}`,
+    };
+    const r = await toHq(db, 'report', body);
+    if (!r.ok) return failedTry(db, row, 'HQ didn’t take the link');
+  }
   await db.transaction(async (tx) => {
     await tx.query(`update selfserve set state = 'reported', reported_at = now(), tries = 0, next_try_at = null, problem = null
       where signup_id = $1 and state = 'bootstrapped'`, [row.signup_id]);
@@ -277,7 +291,9 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
     for (const row of rows) remember(row);
     let claimed = null;
     for (const row of rows) {
-      if ((await db.query('select 1 from selfserve where signup_id = $1', [row.id])).rows.length) continue;
+      const had = (await db.query('select state, problem from selfserve where signup_id = $1', [row.id])).rows[0];
+      // Handed out again: one that needs a person, whose problem HQ didn't take yet, is told again.
+      if (had) { if (had.state === 'needs_person') await tellProblem(db, row.id, had.problem); continue; }
       if (!(await nameFree(db, row.slug))) { await refuseName(db, row); continue; }
       if (claimed || capacity < 1 || !(await hold())) continue;
       const got = await claim(db, { signupId: row.id, slug: row.slug, orgName: said(row.org_name, 120), kind: row.kind, paidAt: whenOf(row.paid_at), readyNames: ready.map((x) => x.name) });

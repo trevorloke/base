@@ -273,7 +273,8 @@ test('a refusal from its server (400 or 409) needs a person, in the server’s o
   assert.deepEqual([ss.state, ss.problem, Boolean(ss.failed_at), ss.next_try_at], ['needs_person', 'this server already has its campaign', true, null]);
   assert.deepEqual((await lines(w.db)).at(-1), { action: 'signup.failed', campaign: 'riverton', operator_id: null, payload: { slug: 'riverton', signup_id: first.id, problem: 'this server already has its campaign' } });
   assert.equal((await w.db.query('select breaker_at from signup_settings')).rows[0].breaker_at, null, 'one isn’t enough to pause');
-  assert.deepEqual(w.hq.reports, [], 'nothing told HQ yet: a person looks first');
+  assert.deepEqual(w.hq.reports, [{ id: first.id, state: 'problem', problem: 'this server already has its campaign' }],
+    'HQ is told: the progress page says it stopped, the owner hears of it, and HQ stops handing it out');
   // It isn't tried again by itself.
   await w.runner.round();
   assert.equal(w.ready[0].calls.length, 1);
@@ -285,6 +286,7 @@ test('a refusal from its server (400 or 409) needs a person, in the server’s o
   assert.deepEqual(out.setUp, [['lakeside', 'needs-person']]);
   ss = await rowOf(w.db, second.id);
   assert.deepEqual([ss.state, ss.problem], ['needs_person', 'campaign.city: 1 to 80 characters']);
+  assert.deepEqual(w.hq.reports.at(-1), { id: second.id, state: 'problem', problem: 'campaign.city: 1 to 80 characters' });
   assert.ok((await w.db.query('select breaker_at from signup_settings')).rows[0].breaker_at, 'paused');
   assert.deepEqual((await lines(w.db)).at(-1), { action: 'signup.breaker', campaign: null, operator_id: null, payload: { failed: 2 } });
   // Paused: HQ is told, and nothing is claimed, whatever HQ holds.
@@ -346,7 +348,7 @@ test('a set-up that doesn’t go through is tried again after 30 s, 1, 2, 5 and 
   assert.equal((await rowOf(w2.db, other.id)).problem, 'its server’s answer had no link');
 });
 
-test('a link HQ didn’t take: the next try runs the set-up again with the same request id and sends the fresh link; once the manager has a password, HQ is told without one', async () => {
+test('a link HQ didn’t take: the next try runs the set-up again with the same request id and sends the fresh link; once the manager has a password, HQ had it and isn’t asked again', async () => {
   const w = await world();
   await set(w.db, OPEN);
   const row = paid();
@@ -374,11 +376,32 @@ test('a link HQ didn’t take: the next try runs the set-up again with the same 
   await w2.runner.round();
   await w2.db.query('update selfserve set next_try_at = now()');
   w2.ready[0].answers.push([409, { error: 'the first manager has already set a password' }]);
+  const told = w2.hq.reports.length;
   out = await w2.runner.round();
   assert.deepEqual(out.setUp, [['lakeside', 'reported']]);
-  assert.deepEqual(w2.hq.reports.at(-1), { id: other.id, state: 'claimed', temp_origin: w2.ready[0].origin, live_origin: 'https://lakeside.base.win' });
+  assert.equal(w2.hq.reports.length, told, 'HQ isn’t asked again: it had the link (it takes claimed only with one)');
   ss = await rowOf(w2.db, other.id);
-  assert.equal(ss.state, 'reported');
+  assert.deepEqual([ss.state, ss.problem, ss.next_try_at], ['reported', null, null]);
+});
+
+test('a problem HQ didn’t take is told again when HQ hands the sign-up out again, and not once HQ has it', async () => {
+  const w = await world();
+  await set(w.db, OPEN);
+  const row = paid();
+  w.hq.rows = [row];
+  w.ready[0].answers.push([409, { error: 'this server already has its campaign' }]);
+  w.hq.reportStatus = [500];
+  let out = await w.runner.round();
+  assert.deepEqual(out.setUp, [['riverton', 'needs-person']]);
+  assert.deepEqual(w.hq.reports, [{ id: row.id, state: 'problem', problem: 'this server already has its campaign' }], 'told once, not taken');
+  // HQ still hands it out ('claiming'): told again.
+  out = await w.runner.round();
+  assert.deepEqual(w.hq.reports.slice(1), [{ id: row.id, state: 'problem', problem: 'this server already has its campaign' }]);
+  assert.equal(w.ready[0].calls.length, 1, 'its server isn’t asked again');
+  // HQ has it (it no longer hands it out): nothing more.
+  w.hq.rows = [];
+  await w.runner.round();
+  assert.equal(w.hq.reports.length, 2);
 });
 
 test('the address watch: once https://<name>.base.win answers from its own server, it is connected and HQ is told it is live', async () => {
