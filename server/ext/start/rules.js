@@ -180,9 +180,12 @@ export const dayIn = (tz, at) => {
 
 // ── The form ──
 // Line breaks and other control characters out of everything typed: it goes
-// into emails and onto the owner's page.
+// into emails and onto the owner's page. So are the marks that turn the
+// direction of the text around, which could make a name read on screen as
+// something other than what it is.
 const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g;
-const text = (v) => (typeof v === 'string' ? v.replace(CONTROL, ' ').trim() : '');
+const TURNS = /[\u202a-\u202e\u2066-\u2069]/g;
+const text = (v) => (typeof v === 'string' ? v.replace(TURNS, '').replace(CONTROL, ' ').trim() : '');
 const emailOk = z.email().max(254);
 
 // What the form sent → { ok, data, errors }. data is the row's fields, as
