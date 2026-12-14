@@ -25,6 +25,9 @@ export const W = {
   json: 'Send the form as JSON.',
   tooBig: 'That is more than the form sends. Please try again.',
   tooMany: 'Too many tries. Please wait a few minutes.',
+  // Two unpaid payment pages are open from this address already (store.js
+  // OPEN_PAGES_MAX). A page stays open for about half an hour.
+  pagesOpen: 'Two sign-ups from your network are already waiting for payment. Finish one of them, or try again in half an hour.',
   closed: 'Sign-ups open soon.',
   // check-name, when the address can't be looked up just now.
   check: 'Please try the check again.',

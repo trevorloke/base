@@ -204,7 +204,7 @@ desk.post('/start/api/signup', async (c) => {
   // On the list, with nothing charged and no address held.
   if (took === 'waitlist') return c.json({ ok: true, waitlist: true });
   if (took === 'list-full') return c.json({ error: W.listFull }, 429);
-  if (took === 'too-many') return c.json({ error: W.tooMany }, 429);
+  if (took === 'too-many') return c.json({ error: W.pagesOpen }, 429);
   if (took === 'taken') return taken(c);
 
   // The place and the address are held from here.

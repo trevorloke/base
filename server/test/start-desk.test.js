@@ -697,7 +697,11 @@ test('open payment pages: two from one address at a time, counted in the databas
   const rows = await countRows();
   const third = await from('2001:db8:77:1:abcd::3');
   assert.equal(third.status, 429);
-  assert.deepEqual(third.json, { error: W.tooMany });
+  // Said as it is: these pages close in about half an hour, not in a few minutes.
+  assert.deepEqual(third.json, { error: W.pagesOpen });
+  assert.equal(W.pagesOpen, 'Two sign-ups from your network are already waiting for payment. Finish one of them, or try again in half an hour.');
+  const { PAGE_OPEN_S } = await import('../ext/start/stripe.js');
+  assert.ok(PAGE_OPEN_S * 1000 <= 35 * MINUTE, 'a page is open about half an hour');
   assert.equal(stand.sessions.size, pages, 'no page opened');
   assert.equal(await countRows(), rows, 'nothing kept');
   assert.equal((await from('2001:db8:77:2::10')).status, 200, 'the line next door is not held back');
