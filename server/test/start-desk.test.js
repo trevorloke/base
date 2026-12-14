@@ -659,6 +659,18 @@ test('taking a place is one step: sign-ups that arrive together never share the 
   await db.query(`delete from start_signups where slug = $1`, [free.slug]);
 });
 
+test('sign-ups that arrive together for one address: one takes it, the others hear it is taken, and one payment page is opened', async () => {
+  deskUp();
+  await say();
+  const slug = slugOf();
+  const pages = stand.sessions.size;
+  const all = await Promise.all(Array.from({ length: 5 }, () => ask('POST', '/start/api/signup', { body: form({ slug }) })));
+  assert.deepEqual(all.map((r) => r.status).sort(), [200, 400, 400, 400, 400]);
+  for (const r of all.filter((x) => x.status === 400)) assert.deepEqual(r.json, { ok: false, errors: { slug: W.taken } });
+  assert.equal(stand.sessions.size, pages + 1, 'one page opened');
+  assert.deepEqual((await db.query('select state from start_signups where slug = $1', [slug])).rows, [{ state: 'checkout' }], 'one row kept');
+});
+
 test('an unpaid payment page holds a place for its first ten minutes; a payment made later is still honoured', async () => {
   deskUp();
   assert.equal(store.HOLD_MS, 10 * MINUTE);
