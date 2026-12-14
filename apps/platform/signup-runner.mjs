@@ -419,12 +419,16 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
   };
   // What HQ said of one it was asked about. It still waits on its set-up:
   // its details are kept again, and it has no link for it. It holds its
-  // link: done here. Anything else (or no such sign-up): kept as HQ's word.
+  // link: done here. Anything else (or no such sign-up): kept as HQ's word,
+  // one of its own state names or 'other', never a string as it came.
+  // Details that aren't a paid row's, or carry another sign-up's id, are
+  // no details: nothing is kept of them, no set-up is run on them, and
+  // the Sign-ups page says HQ sent none.
   const heardOf = async (signupId, entry) => {
     const state = entry ? (HQ_STATES.includes(entry.state) ? entry.state : 'other') : 'unknown';
     if (HQ_WAITS.includes(state)) {
       const row = paidRow(entry.details);
-      if (!row || row.id !== signupId) return;
+      if (!row || row.id !== signupId) { memory.stands.set(signupId, 'other'); return; }
       remember(row);
       memory.stands.delete(signupId);
       memory.noLink.add(signupId);

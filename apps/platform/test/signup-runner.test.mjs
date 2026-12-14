@@ -844,6 +844,23 @@ test('a set-up that is done, and a link HQ already holds: done here with no seco
   out = await w3.runner.round();
   assert.deepEqual(out.setUp, [['oakfield', 'waiting']]);
   assert.equal(w3.ready[0].calls.length, 1);
+  // HQ says it still waits on it, but the details it sends are another sign-up's: that is no word to go on, and the set-up isn't run again.
+  const w4 = await world({ servers: 1 });
+  await set(w4.db, OPEN);
+  const fifth = paid({ slug: 'elmwood', org_name: 'Elmwood Example' });
+  w4.hq.rows = [fifth];
+  w4.hq.reportStatus = [500];
+  await w4.runner.round();
+  w4.hq.rows = [];
+  await w4.db.query('update selfserve set next_try_at = now()');
+  const other4 = paid({ slug: 'someone-else', org_name: 'Someone Else' });
+  w4.hq.known.get(fifth.id).details = other4;
+  out = await w4.runner.round();
+  assert.deepEqual(w4.hq.paid.at(-1), { limit: 5, want: [fifth.id] });
+  assert.deepEqual(out.setUp, [['elmwood', 'waiting']]);
+  assert.equal(w4.ready[0].calls.length, 1, 'no second set-up');
+  assert.equal(hasDetails(other4.id), false, 'and the other sign-up’s details aren’t kept');
+  assert.equal((await rowOf(w4.db, fifth.id)).state, 'bootstrapped');
 });
 
 test('sign-ups waiting for their details take no set-up from newer ones and pause nothing; an older HQ is asked as it always was, and the page is told their details can’t come back', async () => {
@@ -909,15 +926,19 @@ test('asking HQ about sign-ups given before: six a round, the ones asked longest
   w.hq.known.set(ids[0], { state: 'refused', details: paid({ id: ids[0] }) });
   w.hq.known.set(ids[1], { state: 'review', details: paid({ id: ids[1] }) });
   // Details that aren't this sign-up's are no details.
-  w.hq.known.set(ids[2], { state: 'claiming', details: paid() });
+  const stray = paid();
+  w.hq.known.set(ids[2], { state: 'claiming', details: stray });
+  // A state that isn't one of HQ's own names is never kept as it came.
+  w.hq.known.set(ids[4], { state: '<b>sold</b>', details: paid({ id: ids[4] }) });
   await w.runner.round();
   assert.deepEqual(w.hq.paid.at(-1), { limit: 5, want: ids.slice(0, 6) }, 'six, the longest waiting first');
   await w.runner.round();
   assert.deepEqual(w.hq.paid.at(-1), { limit: 5, want: [...ids.slice(6), ...ids.slice(0, 4)] }, 'then the two not asked about yet, and round again');
-  assert.deepEqual([detailsFrom(ids[0]), detailsFrom(ids[1]), detailsFrom(ids[2]), detailsFrom(ids[3])], ['hq-refused', 'hq-review', 'asking', 'hq-unknown']);
-  assert.equal(hasDetails(ids[2]), false);
+  assert.deepEqual([detailsFrom(ids[0]), detailsFrom(ids[1]), detailsFrom(ids[2]), detailsFrom(ids[3]), detailsFrom(ids[4])],
+    ['hq-refused', 'hq-review', 'hq-other', 'hq-unknown', 'hq-other']);
+  assert.deepEqual([hasDetails(ids[2]), hasDetails(stray.id)], [false, false], 'nothing is kept of details sent under another sign-up’s id, under either id');
   // Asking changed nothing at HQ, and nothing here: every one still waits, as a row.
-  assert.deepEqual([...w.hq.known.values()].map((k) => k.state), ['refused', 'review', 'claiming']);
+  assert.deepEqual([...w.hq.known.values()].map((k) => k.state), ['refused', 'review', 'claiming', '<b>sold</b>']);
   assert.equal((await w.db.query("select count(*)::int as n from selfserve where state = 'claimed' and tries = 0 and failed_at is null")).rows[0].n, 8);
   assert.deepEqual(w.hq.reports, []);
   assert.deepEqual(w.hq.bad, []);
