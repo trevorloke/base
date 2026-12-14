@@ -23,7 +23,9 @@ import { baseEnv } from './helpers.mjs';
 import { RESERVED, NAME_RE, POOL_NAME_RE, newPoolName, listCampaigns, createCampaign } from '../campaigns.mjs';
 import { RESERVED as DOOR_RESERVED } from '../../door/door.mjs';
 import { poolSettings, makeable, neededFor, domainFor, guard, madeHere, makeRefusal } from '../render-guard.mjs';
-import { POOL_MAX, POOL_MAKES_A_DAY } from '../pool.mjs';
+import { POOL_MAX, POOL_MAKES_A_DAY, startPoolMake } from '../pool.mjs';
+import { brandKey, brandNote, PRESET_KEYS, presetFor } from '../../../server/lib/preset.js';
+import { parseKeys } from '../../../server/lib/entry.js';
 import { appendLog, verifyLog } from '../log.mjs';
 import { wordsFor } from '../words.mjs';
 import { pubkeyValue } from '../keys.mjs';
@@ -481,4 +483,46 @@ test('a ready server’s settings, and what it should have set: generic producti
   const db = { id: 'dpg-pool0000000000000001', name: 'base-win-pool-abcdef-db', ownerId: OWNER_ID };
   assert.equal(guard({ campaign: pool, envRow, self: { ownerId: OWNER_ID, repo: REPO_URL }, svc, db, ownId: 'srv-base-platform', phase: 'use' }), null);
   assert.equal(guard({ campaign: pool, envRow, self: { ownerId: OWNER_ID, repo: REPO_URL }, svc: { ...svc, branch: 'main' }, ownId: 'srv-base-platform', phase: 'link' }), 'branch');
+});
+
+test('a ready server is made only for an operator who pressed: with no operator, or no session behind it, nothing is written and Render is asked nothing', async () => {
+  const r = await rig({ campaigns: ['sample'] });
+  await openGate(r);
+  r.mark();
+  const before = (await r.db.query('select count(*)::int as n from ops_log')).rows[0].n;
+  for (const [label, more] of [
+    ['no operator', { askedBy: 'a'.repeat(64) }],
+    ['an empty operator', { operatorId: '', askedBy: 'a'.repeat(64) }],
+    ['no session', { operatorId: (await r.db.query('select id from operators limit 1')).rows[0].id }],
+    ['a refill, asked for by nobody', { why: 'refill', askedBy: 'a'.repeat(64) }],
+  ]) {
+    const got = await startPoolMake(r.db, r.render, { plan: 'small', ...more });
+    assert.deepEqual(got, { ok: false, code: 'not-allowed' }, label);
+  }
+  assert.deepEqual([await pools(r), r.calls(), (await r.db.query('select count(*)::int as n from ops_log')).rows[0].n], [[], [], before]);
+  assert.deepEqual((await r.db.query("select * from render_jobs where what = 'make'")).rows, []);
+  // Nothing in the control centre makes one by itself: no word for it on the log either.
+  assert.equal(wordsFor('pool.refill', {}), 'pool.refill');
+  clean(r.world);
+});
+
+test('what a ready server is given is what the app needs to stay closed and take its signed set-up: base.win’s look whatever name it is given, and base.win’s key', () => {
+  baseEnv();
+  const pool = { name: 'pool-abcdef', kind: 'pool', display: 'Ready server', values: {}, pool_plan: 'standard', archived_at: null };
+  const env = Object.fromEntries(poolSettings(pool).filter((e) => !e.generateValue).map((e) => [e.key, e.value]));
+  // The look: base, even once its organization's name is saved as a preset's (BASE_ORG_NAME).
+  assert.equal(env.BASE_BRAND, 'base');
+  const names = PRESET_KEYS.flatMap((k) => presetFor(k).orgNames);
+  assert.ok(names.length >= 1, 'a preset with a name to try');
+  for (const name of names) {
+    assert.equal(brandKey({ ...env, BASE_ORG_NAME: name }), 'base', name);
+    assert.equal(brandNote({ ...env, BASE_ORG_NAME: name }), null, name);
+  }
+  // Without the setting, the same name would switch it: the reason it is given.
+  assert.notEqual(brandKey({ NODE_ENV: 'production', BASE_ENV: 'production', BASE_ORG_NAME: names[0] }), 'base');
+  // base.win's key, as the app reads it: so first-run sign-up stays closed
+  // there, and only a set-up signed by base.win is taken.
+  assert.ok(parseKeys(env.BASE_PLATFORM_PUBKEY).length >= 1);
+  assert.equal(env.BOOTSTRAP_FROM, 'platform');
+  assert.deepEqual([env.NODE_ENV, env.BASE_ENV], ['production', 'production']);
 });

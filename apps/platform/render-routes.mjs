@@ -357,7 +357,7 @@ export const renderRoutes = (app, ctx) => {
         await turnedAway('caps');
         return c.html(String(refusedPage({ message: TOO_MANY })), 429);
       }
-      const got = await startPoolMake(db, client, { plan, operatorId, why: 'make', askedBy: session.tokenHash, fetcher: ctx.fetcher, waits });
+      const got = await startPoolMake(db, client, { plan, operatorId, askedBy: session.tokenHash, fetcher: ctx.fetcher, waits });
       if (!got.ok) {
         const limit = POOL_LIMITS.includes(got.code);
         await turnedAway(limit ? 'caps' : ['gate', 'workspace', 'small'].includes(got.code) ? 'gate' : got.code === 'busy' ? 'busy' : 'state');
