@@ -14,7 +14,9 @@ import { makeApp } from '../server.mjs';
 import { RESERVED } from '../campaigns.mjs';
 import { publicKeyOf, currentKid } from '../keys.mjs';
 import { ITEMS, MANUAL } from '../checklist.mjs';
-import { tzFor, renderSnippet, envText, envLines, mapBounds, parseCorner, hasValues, JURISDICTIONS, DENY } from '../snippets.mjs';
+import { tzFor, renderSnippet, envText, envLines, mapBounds, parseCorner, hasValues, JURISDICTIONS, RULE_WORDS, DENY } from '../snippets.mjs';
+import { nameProblem } from '../wizard-routes.mjs';
+import { settingsFor } from '../render-guard.mjs';
 import { JURISDICTIONS as SERVER_RULES, geoBounds } from '../../../server/lib/org.js';
 import { parseYaml, settingProblems, explainSettings } from '../../../server/test/release-safety.js';
 import { bothNames, newNameOf } from '../../../shared/old-names.js';
@@ -450,4 +452,56 @@ test('the render.yaml block for us, pasted into render.yaml, passes the release-
   assert.equal(s.envVars.find((v) => v.key === 'BASE_CITY').sync, false);
   const problems = settingProblems(doc);
   if (problems.length) assert.fail(explainSettings(problems));
+});
+
+// The campaign server's rules 'none' (server/lib/org.js): no contribution
+// limit is checked there.
+test('rules none: New campaign offers it in plain words, keeps it, and gives it to the server; the Render check takes it', async () => {
+  assert.ok(JURISDICTIONS.includes('none') && SERVER_RULES.includes('none'));
+  assert.equal(RULE_WORDS.none, 'Contribution limits aren’t checked');
+  for (const j of JURISDICTIONS) assert.ok(RULE_WORDS[j], `words for ${j}`);
+  const form = await (await b.get('/new')).text();
+  assert.match(form, /<option value="none">Contribution limits aren’t checked<\/option>/);
+  assert.match(form, /<option value="bc-municipal" selected>B\.C\. municipal<\/option>/, 'B.C. municipal is still chosen first');
+  const res = await b.post('/new', { ...NEW, name: 'faraway', display: 'Faraway Friends', rules: 'none', code: await codeNow(db, op.secret) });
+  assert.equal(res.headers.get('location'), '/c/faraway/setup');
+  const camp = (await db.query("select * from campaigns where name = 'faraway'")).rows[0];
+  assert.equal(camp.values.rules, 'none');
+  // Its server is told none, in the .env block and in what Make it in Render would set.
+  assert.ok(envBlock(await (await b.get('/c/faraway/setup')).text()).split('\n').includes('BASE_JURISDICTION=none'));
+  assert.deepEqual(settingsFor(camp)?.find((e) => e.key === 'BASE_JURISDICTION'), { key: 'BASE_JURISDICTION', value: 'none' });
+  assert.match(await (await b.get('/c/faraway')).text(), /<dt>Rules<\/dt><dd>Contribution limits aren’t checked<\/dd>/);
+  // Rules the server doesn't know are still refused.
+  const bad = await b.post('/new', { ...NEW, name: 'farther', rules: 'moon', code: await codeNow(db, op.secret) });
+  assert.equal(bad.status, 400);
+  assert.match(await bad.text(), /Choose the rules\./);
+  assert.equal((await db.query("select count(*)::int n from campaigns where name = 'farther'")).rows[0].n, 0);
+  // And so is a form that names no rules, or names none in other letters: never taken as none.
+  for (const rules of ['', 'None', ' none']) {
+    const unset = await b.post('/new', { ...NEW, name: 'farthest', rules, code: await codeNow(db, op.secret) });
+    assert.equal(unset.status, 400, JSON.stringify(rules));
+    assert.match(await unset.text(), /Choose the rules\./, JSON.stringify(rules));
+  }
+  assert.equal((await db.query("select count(*)::int n from campaigns where name = 'farthest'")).rows[0].n, 0);
+});
+
+// A ready server's short name starts with pool-: no campaign's may, on
+// either page, and the words say why.
+test('short names that start with pool- are refused in words of their own, said under the field too; other names with pool in them are fine', async () => {
+  const SAID = /role="status" aria-live="polite">Names that start with pool- are kept for ready servers\.</;
+  for (const name of ['pool-x', 'pool-abcdef', 'pool-']) {
+    const made = await b.post('/new', { ...NEW, name, display: 'Example', code: await codeNow(db, op.secret) });
+    assert.equal(made.status, 400, `/new ${name}`);
+    assert.match(await made.text(), SAID, `/new ${name}`);
+    const added = await b.post('/existing', { name, display: 'Example', server_url: 'https://base-win-x.onrender.com', code: await codeNow(db, op.secret) });
+    assert.equal(added.status, 400, `/existing ${name}`);
+    assert.match(await added.text(), SAID, `/existing ${name}`);
+  }
+  assert.equal((await db.query("select count(*)::int n from campaigns where name like 'pool-%'")).rows[0].n, 0);
+  for (const path of ['/new', '/existing']) {
+    assert.match(await (await b.get(path)).text(), /id="name-help">Use letters, numbers and dashes\. It’s the address: &lt;name&gt;\.base\.win\. Names that start with pool- are kept for ready servers\.</, path);
+  }
+  for (const name of ['poolside', 'pools', 'carpool-x', 'my-pool-party']) assert.equal(await nameProblem(db, name), null, name);
+  // A name of the wrong shape still gets the address's own rule.
+  assert.match(await nameProblem(db, 'Pool-x'), /^Use letters, numbers and dashes\./);
 });

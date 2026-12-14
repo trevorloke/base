@@ -6,9 +6,10 @@
 import { settingNames } from '../../shared/old-names.js';
 
 // The campaign server's own rules (server/lib/org.js JURISDICTIONS; a test
-// keeps the two lists the same).
-export const JURISDICTIONS = ['bc-municipal', 'bc-provincial', 'federal'];
-export const RULE_WORDS = { 'bc-municipal': 'B.C. municipal', 'bc-provincial': 'B.C. provincial', federal: 'Federal' };
+// keeps the two lists the same). none: the server checks no contribution
+// limit, so an organization outside a B.C. election is never held to B.C.'s.
+export const JURISDICTIONS = ['bc-municipal', 'bc-provincial', 'federal', 'none'];
+export const RULE_WORDS = { 'bc-municipal': 'B.C. municipal', 'bc-provincial': 'B.C. provincial', federal: 'Federal', none: 'Contribution limits aren’t checked' };
 export const PROVINCES = [
   ['BC', 'British Columbia', 'America/Vancouver'], ['AB', 'Alberta', 'America/Edmonton'], ['SK', 'Saskatchewan', 'America/Regina'],
   ['MB', 'Manitoba', 'America/Winnipeg'], ['ON', 'Ontario', 'America/Toronto'], ['QC', 'Quebec', 'America/Toronto'],

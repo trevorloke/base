@@ -6,6 +6,12 @@ import { inviteForm, NO_KEY_WORDS } from './desk.mjs';
 import { NAME_HELP, publicHost } from '../campaigns.mjs';
 import { PROVINCES, TIME_ZONES, RACES, JURISDICTIONS, RULE_WORDS, envLines } from '../snippets.mjs';
 
+// A ready server's short name starts with pool- (it is made, never typed),
+// so no campaign's may: said under the field, and when one is typed
+// (wizard-routes.mjs nameProblem).
+export const POOL_PREFIX_WORDS = 'Names that start with pool- are kept for ready servers.';
+const SHORT_NAME_HELP = `${NAME_HELP} ${POOL_PREFIX_WORDS}`;
+
 // "America/St_Johns" reads "St. John’s"; the rest lose "America/" and "_".
 const zoneWords = (z) => (z === 'America/St_Johns' ? 'St. John’s' : z.replace('America/', '').replace(/_/g, ' '));
 const select = ({ label, name, options, value, help = '' }) => html`<div class="field">
@@ -20,7 +26,7 @@ export const newPage = ({ v = {}, stale = false, message = '' } = {}) => page({
   title: 'New campaign', nav: true, here: 'campaigns',
   body: html`<section class="card oc-narrow"><h1>New campaign</h1>
   <form method="post" action="/new" class="oc-form">
-    ${field({ label: 'Short name', name: 'name', value: v.name || '', required: true, autocomplete: 'off', help: NAME_HELP })}
+    ${field({ label: 'Short name', name: 'name', value: v.name || '', required: true, autocomplete: 'off', help: SHORT_NAME_HELP })}
     ${field({ label: 'Campaign name', name: 'display', value: v.display || '', required: true, autocomplete: 'off' })}
     ${field({ label: 'City', name: 'city', value: v.city || '', required: true, autocomplete: 'off' })}
     ${select({ label: 'Province', name: 'province', value: v.province || 'BC', options: PROVINCES.map(([code, words, tz]) => [code, words, tz]) })}
@@ -187,7 +193,7 @@ export const existingPage = ({ v = {}, stale = false, message = '' } = {}) => pa
   title: 'Add a running campaign', nav: true, here: 'campaigns',
   body: html`<section class="card oc-narrow"><h1>Add a running campaign</h1>
   <form method="post" action="/existing" class="oc-form" data-busy="Adding…">
-    ${field({ label: 'Short name', name: 'name', value: v.name || '', required: true, autocomplete: 'off', help: NAME_HELP })}
+    ${field({ label: 'Short name', name: 'name', value: v.name || '', required: true, autocomplete: 'off', help: SHORT_NAME_HELP })}
     ${field({ label: 'Campaign name', name: 'display', value: v.display || '', required: true, autocomplete: 'off' })}
     ${field({ label: 'Render address', name: 'server_url', type: 'url', inputmode: 'url', value: v.server_url || '', required: true, help: 'The address at the top of its Render page.' })}
     ${codeField(stale)}
