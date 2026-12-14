@@ -159,9 +159,12 @@ test('each step is ticked once it is done, from the campaign’s own rows; all d
   ok(await c.action('site.page.publish', { id: page.id }));
   assert.deepEqual(doneOf(await stepsOf(c)), ['person', 'import', 'website']);
 
-  // An event is a shift of kind Event; any other shift is not one.
+  // An event is a shift of kind Event; any other shift is not one, nor is
+  // one made with no kind (the long form's).
   const at = new Date(Date.now() + 7 * 86_400_000).toISOString();
   ok(await c.action('shift.create', { title: 'Saturday canvass', starts_at: at, kind: 'canvass' }));
+  ok(await c.action('shift.create', { title: 'Sorting leaflets', starts_at: at }));
+  ok(await c.action('shift.create', { title: 'Calling night', starts_at: at, role: 'phoning' }));
   assert.deepEqual(doneOf(await stepsOf(c)), ['person', 'import', 'website']);
   const ev = ok(await c.action('shift.create', { title: 'Spring open house', starts_at: at, kind: 'event' })).shift;
   a = await stepsOf(c);
@@ -184,6 +187,21 @@ test('each step is ticked once it is done, from the campaign’s own rows; all d
   assert.notEqual(other.ws, ws);
 });
 
+test('an event made with no kind counts when its role is Event hosting, as the screens show it', async () => {
+  const { c } = await campaign(signedUp('organization', ['events']));
+  const other = await campaign(signedUp('organization', ['events']));
+  assert.deepEqual(doneOf(await stepsOf(c)), []);
+  const at = new Date(Date.now() + 7 * 86_400_000).toISOString();
+  const made = ok(await c.action('shift.create', { title: 'Members’ evening', starts_at: at, role: 'event_hosting' })).shift;
+  assert.equal(made.kind ?? null, null);
+  assert.deepEqual(doneOf(await stepsOf(c)), ['event']);
+  assert.deepEqual(doneOf(await stepsOf(other.c)), [], 'not the campaign’s beside it');
+  // A role on a shift of another kind does not make it an event.
+  const two = await campaign(signedUp('organization', ['events']));
+  ok(await two.c.action('shift.create', { title: 'Hosts canvass', starts_at: at, kind: 'canvass', role: 'event_hosting' }));
+  assert.deepEqual(doneOf(await stepsOf(two.c)), []);
+});
+
 test('a teammate: someone invited, or someone who joined; never base.win support’s own account', async () => {
   const { c, ws } = await campaign(signedUp('candidate', ['volunteers']));
   assert.deepEqual(keysOf(await stepsOf(c)), ['team', 'person', 'import', 'website', 'event']);
@@ -204,23 +222,102 @@ test('a teammate: someone invited, or someone who joined; never base.win support
   assert.deepEqual(doneOf(await stepsOf(two.c)), ['team']);
 });
 
-test('a volunteer gets no steps; a desk person without Donations has no gift step', async () => {
-  const { c } = await campaign(signedUp('fundraising'));
-  assert.deepEqual(keysOf(await stepsOf(c)), ['gift', 'person', 'import', 'website', 'event']);
+test('a volunteer gets no steps; a desk person gets the steps in their own areas, and nothing of the others', async () => {
+  const { c } = await campaign(signedUp('fundraising', ['volunteers']));
+  const all = ['team', 'gift', 'person', 'import', 'website', 'event'];
+  assert.deepEqual(keysOf(await stepsOf(c)), all.slice(0, 5));
   const vol = await join(c, 'volunteer', 'vol');
   const v = ok(await vol.c.get('/api/brief'));
   assert.equal(v.activation, null);
   assert.ok(!JSON.stringify(v).includes('Log your first'));
-  // Staff see the same list as the manager…
+  // A volunteer given an area is still not the desk.
+  ok(await c.action('permission.member.set', { user_id: vol.id, grant: ['people', 'shifts'], deny: [] }));
+  assert.equal(ok(await vol.c.get('/api/brief')).activation, null);
+
+  // Staff have People, Data, Shifts and Donations to start with, not the
+  // Website; inviting is a manager's. So: four steps, none of those two.
   const staff = await join(c, 'staff', 'staff');
+  assert.deepEqual(keysOf(await stepsOf(staff.c)), ['gift', 'person', 'import', 'event']);
+  // A treasurer the same.
+  const treasurer = await join(c, 'treasurer', 'treasurer');
+  assert.deepEqual(keysOf(await stepsOf(treasurer.c)), ['gift', 'person', 'import', 'event']);
+  // Given the Website, its step comes in its place.
+  const set = async (grant, deny) => ok(await c.action('permission.member.set', { user_id: staff.id, grant, deny }));
+  await set(['site'], []);
   assert.deepEqual(keysOf(await stepsOf(staff.c)), ['gift', 'person', 'import', 'website', 'event']);
-  // …until Donations is not theirs: whether a gift was logged is not said,
-  // and the list is still five.
-  ok(await c.action('permission.member.set', { user_id: staff.id, grant: [], deny: ['money'] }));
-  const a = await stepsOf(staff.c);
-  assert.deepEqual(keysOf(a), ['person', 'import', 'website', 'event', 'team']);
+  // Given Admin too, inviting is still a manager's.
+  await set(['site', 'admin'], []);
+  assert.deepEqual(keysOf(await stepsOf(staff.c)), ['gift', 'person', 'import', 'website', 'event']);
+  // Without Donations: no gift step, and no word of it.
+  await set([], ['money']);
+  let a = await stepsOf(staff.c);
+  assert.deepEqual(keysOf(a), ['person', 'import', 'event']);
   assert.ok(!JSON.stringify(a).includes('donation'));
-  assert.deepEqual(keysOf(await stepsOf(c)), ['gift', 'person', 'import', 'website', 'event'], 'the manager’s is as it was');
+  // Without Data a list cannot be saved; without People neither step is theirs.
+  await set([], ['data']);
+  assert.deepEqual(keysOf(await stepsOf(staff.c)), ['gift', 'person', 'event']);
+  await set([], ['people']);
+  assert.deepEqual(keysOf(await stepsOf(staff.c)), ['gift', 'event']);
+
+  // What is done in an area someone does not have is not said either: an
+  // event planned, a page published, a gift logged.
+  const at = new Date(Date.now() + 7 * 86_400_000).toISOString();
+  ok(await c.action('shift.create', { title: 'Donor evening', starts_at: at, kind: 'event' }));
+  const page = ok(await c.action('site.page.create', {
+    title: `Our drive ${tag}`, modules: [{ id: 'txt1', kind: 'text', props: { title: 'What we are raising', body: 'A new roof for the hall.' } }],
+  })).page;
+  ok(await c.action('site.page.publish', { id: page.id }));
+  const p = await c.createPerson('Noor Example');
+  ok(await c.action('gift.log', { person_id: p.id, amount_cents: 2500, date: '2026-03-01' }));
+  // (The manager's five are team, gift, person, import, website: teammates
+  // were invited above, and no list was brought in.)
+  assert.deepEqual(doneOf(await stepsOf(c)), ['team', 'gift', 'person', 'website']);
+  await set([], ['shifts', 'money']);
+  a = await stepsOf(staff.c);
+  assert.deepEqual(a.steps, [
+    { key: 'person', label: WORDS.person, done: true },
+    { key: 'import', label: WORDS.import, done: false },
+  ]);
+  assert.deepEqual({ complete: a.complete, whole: a.whole, show: a.show }, { complete: false, whole: true, show: true });
+  // With no step of their own there is no card: nothing left, nothing shown.
+  await set([], ['people', 'shifts', 'money', 'data']);
+  assert.deepEqual(await stepsOf(staff.c), { steps: [], complete: true, whole: true, show: false });
+  // The manager's own list never changed.
+  assert.deepEqual(keysOf(await stepsOf(c)), all.slice(0, 5));
+});
+
+// The brief is Today itself: it never fails over this card.
+test('should what is done not be readable, Today still answers, with the two steps every campaign has', async () => {
+  const { c } = await campaign(signedUp('organization', ['website']));
+  const plain = await campaign();
+  assert.deepEqual(keysOf(await stepsOf(c)), ['website', 'person', 'import', 'event', 'gift']);
+  const real = db.query;
+  const said = console.error;
+  const errors = [];
+  let asked = 0;
+  // The one read this card adds (the only one that asks about imports and
+  // event shifts together) fails, as it would on a database missing a table.
+  db.query = function query(sql, ...rest) {
+    if (/from imports where workspace_id = \$1\) as import/.test(String(sql))) { asked += 1; return Promise.reject(new Error('relation "imports" does not exist')); }
+    return real.call(this, sql, ...rest);
+  };
+  console.error = (...words) => { errors.push(words.join(' ')); };
+  try {
+    const r = await c.get('/api/brief');
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.deepEqual(r.json.activation, AS_BEFORE);
+    assert.equal(typeof r.json.people.total, 'number', 'the rest of Today is there');
+    assert.equal(asked, 1);
+    // A campaign made any other way never asks it at all.
+    assert.deepEqual(await stepsOf(plain.c), AS_BEFORE);
+    assert.equal(asked, 1);
+  } finally {
+    db.query = real;
+    console.error = said;
+  }
+  // Said once on the server's own log, so the failed read is not silent.
+  assert.deepEqual(errors.filter((e) => e.startsWith('brief: first steps')), ['brief: first steps: relation "imports" does not exist']);
+  assert.deepEqual(keysOf(await stepsOf(c)), ['website', 'person', 'import', 'event', 'gift'], 'and it is back once the read works');
 });
 
 test('the card is for a new campaign: after 30 days it is no longer shown, done or not', async () => {
@@ -253,7 +350,15 @@ test('Today: the old card by its old rule; each new step has its place, and done
   // A place for each step: five by name, and an event by whether event pages are on.
   const places = today.slice(today.indexOf('const START_STEPS = {'), today.indexOf('const mayStart'));
   for (const key of Object.keys(WORDS).filter((k) => k !== 'event')) assert.match(places, new RegExp(`\\n  ${key}: \\{ to: [^,]+, area: '[a-z]+' \\},`), key);
-  assert.match(places, /if \(key === 'event'\) return eventsOn\(me\) && hasArea\(me, 'events'\) \? \{ to: '\/gatherings\?new=1', area: 'events' \} : \{ to: '\/shifts\?new=1', area: 'shifts' \};/);
+  // With event pages off, the week's add sheet: it asks what kind of shift,
+  // Event among them. Never the long form, which asks for no kind, so a
+  // shift made there could not tick the step.
+  assert.match(places, /if \(key === 'event'\) return eventsOn\(me\) && hasArea\(me, 'events'\) \? \{ to: '\/gatherings\?new=1', area: 'events' \} : \{ to: '\/shifts\?add=1', area: 'shifts' \};/);
+  assert.ok(!places.includes('/shifts?new=1'));
+  const read = (file) => readFileSync(new URL(`../../web/src/pages/${file}`, import.meta.url), 'utf8');
+  assert.ok(read('Shifts.jsx').includes("params.get('add')"), 'Shifts opens the week for ?add=');
+  assert.ok(read('ShiftsBoard.jsx').includes("const addParam = params.get('add');"), 'the week opens its add sheet for ?add=');
+  assert.match(read('ScheduleAdd.jsx'), /SHIFT_KINDS[\s\S]*kind: kind\.code,/, 'the add sheet makes shifts of the kind tapped');
   // Done is a word from Today's catalogue, never written into the page.
   assert.ok(today.includes("{todayT('today.steps.done')} <span aria-hidden=\"true\">✓</span>"));
 });

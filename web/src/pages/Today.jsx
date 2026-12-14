@@ -110,8 +110,9 @@ const STEP_ROLES = {
 // first choices, done ones too (the brief's activation.whole,
 // server/routes/api.js). Where each is done, and the area a person needs to
 // do it; inviting is a manager's. An event is made on Events once a manager
-// has turned event pages on, and until then as a shift of kind Event (what
-// an event always is).
+// has turned event pages on, and until then on the week's add sheet, where
+// Event is one of the kinds to tap (what an event always is: a shift of
+// that kind. The long form, /shifts?new=1, asks for no kind).
 const START_STEPS = {
   person: { to: STEP_ROUTES.person, area: 'people' },
   import: { to: '/people/import', area: 'people' },
@@ -120,7 +121,7 @@ const START_STEPS = {
   team: { to: '/settings', area: 'admin' },
 };
 const startStep = (key, me) => {
-  if (key === 'event') return eventsOn(me) && hasArea(me, 'events') ? { to: '/gatherings?new=1', area: 'events' } : { to: '/shifts?new=1', area: 'shifts' };
+  if (key === 'event') return eventsOn(me) && hasArea(me, 'events') ? { to: '/gatherings?new=1', area: 'events' } : { to: '/shifts?add=1', area: 'shifts' };
   return START_STEPS[key] ?? null;
 };
 const mayStart = (step, me) => hasArea(me, step.area) && (step.area !== 'admin' || me?.role === 'manager');
