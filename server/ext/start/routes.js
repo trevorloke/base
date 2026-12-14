@@ -14,7 +14,11 @@
 // own): never "*", never with credentials, and no cookie is set or read. A
 // post must come from such a page, as JSON, of at most 8 KB. Each route
 // takes only so many requests a minute from one address (store.js lineOf),
-// and counts only its own method: anything else is 404, uncounted.
+// and counts only its own method: anything else is 404, uncounted. Each
+// counted request also lets the desk's two housekeepers run, each on its
+// own clock however many requests come: the purge (once an hour) and, once
+// the control centre has gone quiet, the closing of open payment pages
+// (store.js closeWhenQuiet: one pass a minute, a few pages a pass).
 import { Hono } from 'hono';
 import { getDb } from '../../db/client.js';
 import { clientIp, makeLimiter } from '../../lib/guard.js';
@@ -23,8 +27,8 @@ import { emailConfigured } from '../../lib/notify.js';
 import { formOrigins } from '../site/forms.js';
 import { FEE, KINDS, PLANS, TERMS_VERSION, checkSignup, normalizeSlug, slugProblem } from './rules.js';
 import {
-  ID_RE, TOKEN_RE, closeCheckout, deskOn, fromHash, gate, lineOf, linkOrigin, linkReady, newToken, purgeSoon, readState, refresh,
-  rowById, sha256hex, slugHeld, takePlace, takenByControlCentre, tokenMatches, unseal,
+  ID_RE, TOKEN_RE, closeCheckout, closeWhenQuiet, deskOn, fromHash, gate, lineOf, linkOrigin, linkReady, newToken, purgeSoon, readState,
+  refresh, rowById, sha256hex, slugHeld, takePlace, takenByControlCentre, tokenMatches, unseal,
 } from './store.js';
 import { nameInDns, personSaid, turnstileOn, turnstileSiteKey } from './outside.js';
 import { openCheckout } from './stripe.js';
@@ -91,7 +95,10 @@ desk.use('/start/api/*', async (c, next) => {
     if (!/^application\/json\s*(;|$)/i.test(c.req.header('content-type') || '')) return c.json({ error: W.json }, 415);
   }
   if (limited(lineOf(clientIp(c)))) return c.json({ error: W.tooMany }, 429);
-  await purgeSoon(await getDb());
+  const db = await getDb();
+  await purgeSoon(db);
+  // Not waited for: it works after the answer, at its own pace.
+  closeWhenQuiet(db);
   if (method !== 'POST') return next();
   if (Number(c.req.header('content-length')) > BODY_MAX) return c.json({ error: W.tooBig }, 413);
   const raw = await c.req.arrayBuffer();
@@ -203,7 +210,10 @@ desk.post('/start/api/signup', async (c) => {
   if (took === 'closed') return c.json({ error: W.closed }, 403);
   // On the list, with nothing charged and no address held.
   if (took === 'waitlist') return c.json({ ok: true, waitlist: true });
+  // The list took all it takes in a day, or holds all it takes: nothing
+  // was kept, and the words say so.
   if (took === 'list-full') return c.json({ error: W.listFull }, 429);
+  if (took === 'full') return c.json({ error: W.waitlistFull }, 409);
   if (took === 'too-many') return c.json({ error: W.pagesOpen }, 429);
   if (took === 'taken') return taken(c);
 
@@ -234,11 +244,17 @@ const WAITING_SAID_MS = 3 * 60_000;
 const WAITS_FOR_A_SERVER = ['paid', 'claiming'];
 const waitingSaid = (row, at) => (WAITS_FOR_A_SERVER.includes(row.state) && at - new Date(row.paid_at ?? row.updated_at).getTime() >= WAITING_SAID_MS
   ? (emailConfigured() ? W.paidWaiting : W.paidWaitingNoEmail) : null);
+// A sign-up set up whose link has gone out, while its own address is still
+// being connected: the page says the link was handed over, and where to
+// turn for another.
+const linkGiven = () => (emailConfigured() ? W.linkGiven : W.linkGivenNoEmail);
+const givenSaid = (row) => (row.state === 'claimed' && row.link_read_at ? linkGiven() : null);
 // While a sign-up waits for its link, the page shows where the link will be
 // emailed, so a mistyped address is seen in time. Only to the browser that
 // holds the sign-up's token, only where this server can send email, and no
-// longer once the link is there.
-const EMAIL_SHOWN = ['paid', 'review', 'claiming', 'problem'];
+// longer once the link is there. Not for one that stopped as a problem:
+// whether a link will come is then a person's to say, not this page's.
+const EMAIL_SHOWN = ['paid', 'review', 'claiming'];
 // What Stripe is asked at most once in 5 s, however often the page asks.
 const RECHECK_MS = 5000;
 desk.get('/start/api/status', async (c) => {
@@ -270,23 +286,44 @@ desk.get('/start/api/status', async (c) => {
     steps: steps(row.slug),
     step: stepOf(row),
     link_ready: linkReady(row),
-    message: MESSAGES[row.state] || waitingSaid(row, now()),
+    message: MESSAGES[row.state] || waitingSaid(row, now()) || givenSaid(row),
     email: EMAIL_SHOWN.includes(row.state) && emailConfigured() ? row.email : null,
   });
 });
 
 // ── Its first sign-in link ──
 // Only to the browser that holds both tokens (k is sent here and nowhere
-// else), and only while the link is sealed here.
+// else), only while the link is sealed here, and once: the answer that
+// marks it read (one statement, so two requests together never both get
+// it) is the only one that carries it. After that, only a new link from the
+// control centre gives another, and the browser that holds both tokens
+// hears that this one has gone out (while the sign-up is set up or live:
+// one that has since stopped or been refused has no link, like any other).
+// emailed: whether this server also emails each link (mail.js sendReady).
+// Where it does, the page lets go of its key once it has the link, and a
+// later link comes by email; where it can't, the page is the only way to a
+// later link, and keeps the key.
+const GIVEN_SAID_IN = ['claimed', 'live'];
 desk.post('/start/api/link', async (c) => {
   const b = c.get('body');
   const db = await getDb();
   const row = typeof b.id === 'string' && ID_RE.test(b.id) ? await rowById(db, b.id) : null;
   const both = Boolean(row) && tokenMatches(b.t, row.status_hash) && tokenMatches(b.k, row.claim_hash);
+  if (both && row.link_read_at && GIVEN_SAID_IN.includes(row.state)) return c.json({ error: linkGiven() }, 410);
   const token = both && linkReady(row) ? unseal(row.link_sealed) : null;
   if (!token) return c.json({ error: W.noLink }, 404);
-  await db.query('update start_signups set link_read_at = $2 where id = $1 and link_read_at is null', [row.id, new Date(now())]);
-  return c.json({ ok: true, url: `${linkOrigin(row)}/reset#t=${token}`, temporary: !row.live_at });
+  const first = (await db.query(
+    'update start_signups set link_read_at = $2 where id = $1 and link_read_at is null and link_sealed = $3 returning id',
+    [row.id, new Date(now()), row.link_sealed],
+  )).rows.length > 0;
+  if (!first) {
+    // Not this request's to carry: another took it in the same moment
+    // (handed over), or a new link took its place between the two steps
+    // (none was handed over; asked again, the new one is).
+    const after = await rowById(db, row.id);
+    return after?.link_read_at ? c.json({ error: linkGiven() }, 410) : c.json({ error: W.noLink }, 404);
+  }
+  return c.json({ ok: true, url: `${linkOrigin(row)}/reset#t=${token}`, temporary: !row.live_at, emailed: emailConfigured() });
 });
 
 // ── Back from the payment page unpaid ──

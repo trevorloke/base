@@ -39,6 +39,10 @@ export const W = {
   listFull: 'The waiting list is full for today. Please try again tomorrow.',
   notFound: "We couldn't find this sign-up.",
   noLink: "Your link isn't ready yet.",
+  // The link goes out once. Asked for again, and on the progress page from
+  // then on (with and without a server that can send email).
+  linkGiven: 'Your link was already handed over on this page. If you still need it, use the link we emailed you, or write to go@base.win for a new one.',
+  linkGivenNoEmail: 'Your link was already handed over on this page. If you still need one, write to go@base.win for a new one.',
   // What the progress page says once a paid sign-up has waited a while
   // for its server (with and without a server that can send email).
   paidWaiting: "We have your payment. Your workspace is being made; this can take a while. We'll email you when it's ready.",
@@ -46,10 +50,16 @@ export const W = {
   // What the progress page says in a state that is not one of the steps.
   review: "We're checking your payment. We'll email you within one business day.",
   refused: "We couldn't set this up. We'll refund your payment and email you.",
-  problem: "Setting up is taking longer than it should. We've been told and will email you.",
+  problem: "Setting up is taking longer than it should. We've been told. If you haven't heard from us, write to go@base.win.",
   expired: 'This payment page expired. Nothing was charged.',
   cancelled: 'Payment cancelled. Nothing was charged.',
-  waitlist: "You're on the list. We'll email you when your server is ready. Nothing was charged.",
+  // No email goes to the list by itself, and no page of the control
+  // centre shows who is on it. So the words promise no email: they say so,
+  // and what the applicant can do. An applicant reads "the waiting list"
+  // everywhere, as the privacy page says it.
+  waitlist: "You're on the waiting list. Nothing was charged. We don't email the list automatically: check base.win/start any time, or write to go@base.win to ask when there's room.",
+  // The list holds as many as it takes (store.js WAITLIST_MAX): nothing was kept.
+  waitlistFull: "The waiting list is full for now, so we didn't keep your details. Write to go@base.win to ask when there's room.",
   // Beside the form's own boxes.
   field: {
     name: 'Enter your name, in at most 120 characters.',
@@ -160,6 +170,26 @@ export const NOTICE_STATES = Object.freeze(Object.keys(NOTICE));
 export const kindSaid = (kind) => {
   const words = KIND_WORDS[kind] || kind;
   return words === KIND_WORDS.candidate ? `${words} (${kind})` : words;
+};
+// To the owner, about the list as a whole (never anyone on it): it has
+// passed `tell` sign-ups (over), or it holds all `max` it takes (full).
+// The same words every time, so the sender sends one of a kind in a day.
+export const LIST_NOTICES = Object.freeze(['over', 'full']);
+export const listEmail = ({ kind, tell, max }) => {
+  const full = kind === 'full';
+  const many = Number(max).toLocaleString('en-US');
+  return {
+    subject: full ? 'Waitlist full: base.win/start' : `Waitlist: more than ${tell} sign-ups`,
+    text: [
+      full
+        ? `The waitlist at base.win/start is full: it holds ${many} sign-ups, and takes no more. Someone who tries to join is told so, and asked to write to go@base.win. A place on the list is deleted after 180 days.`
+        : `The waitlist at base.win/start now holds more than ${tell} sign-ups.`,
+      '',
+      'Nothing emails the people on the list by itself, and they were told so: they check base.win/start, or write to go@base.win.',
+      '',
+      "The Sign-ups page of base.win's control centre shows how many are on it.",
+    ].join('\n'),
+  };
 };
 export const noticeEmail = ({ slug, orgName, kind, state }) => {
   const [short, long] = NOTICE[state];

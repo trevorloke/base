@@ -87,8 +87,8 @@
 </div>
 <div class="card" id="back" role="status" style="margin-bottom:24px" hidden></div>
 <div class="soon" id="listed" role="status" hidden>
-  <h2 id="listed-h" tabindex="-1">You're on the list</h2>
-  <p>We'll email you when your server is ready. Nothing was charged.</p>
+  <h2 id="listed-h" tabindex="-1">You're on the waiting list</h2>
+  <p>Nothing was charged. We don't email the list automatically: check back here any time, or write to <a href="mailto:go@base.win">go@base.win</a> to ask when there's room.</p>
 </div>
 <form id="signup" class="signup-form" hidden>
   <p class="hint" id="preview-note" hidden>Preview: only you can see this form.</p>
@@ -97,9 +97,9 @@
   <fieldset>
     <legend><span class="num">1</span> About you</legend>
     <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" maxlength="120" required><p class="err" id="err-name"></p></div>
-    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required><p class="hint">You'll sign in to your workspace with this email.</p><p class="err" id="err-email"></p></div>
-    <div class="field"><label for="email2">Email again</label><input id="email2" name="email2" type="email" autocomplete="email" maxlength="254" required><p class="hint">We'll email your link to set a password here, so we ask twice.</p><p class="err" id="err-email2"></p></div>
-    <div class="field"><label for="phone">Phone <span class="opt">optional</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="40"><p class="err" id="err-phone"></p></div>
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required><p class="hint" id="email-hint">You'll sign in to your workspace with this email.</p><p class="err" id="err-email"></p></div>
+    <div class="field"><label for="email2">Email again</label><input id="email2" name="email2" type="email" autocomplete="email" maxlength="254" required><p class="hint" id="email2-hint">We'll email your link to set a password here, so we ask twice.</p><p class="err" id="err-email2"></p></div>
+    <div class="field" id="phone-field"><label for="phone">Phone <span class="opt">optional</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="40"><p class="err" id="err-phone"></p></div>
   </fieldset>
 
   <fieldset>
@@ -171,7 +171,7 @@
     <p class="err" id="err-turnstile"></p>
     <div class="field hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
     <p class="small-print" id="pay-print">Today you pay the one-time $19 setup fee. Donation fees: 2.99% on the Free plan, 0.99% on paid plans, plus your payment processor's fees. <a href="/pricing/#fees" target="_blank">All fees</a>. Prices in USD.</p>
-    <p class="small-print" id="wait-line" hidden>We're getting more servers ready. Join the list and we'll email you when yours is ready. Nothing to pay now.</p>
+    <p class="small-print" id="wait-line" hidden>There's no room for a new workspace just now. You can join the waiting list, with nothing to pay. We don't email the list automatically: check back here any time, or write to <a href="mailto:go@base.win">go@base.win</a> to ask when there's room.</p>
     <button class="btn main" type="submit" id="submit">Continue to payment</button>
     <p class="hint" id="pay-line">Payments are handled securely by our payment provider. After you pay, you'll watch each step of your campaign's setup as it finishes.</p>
   </fieldset>
@@ -224,7 +224,7 @@
     history.replaceState(null, "", location.pathname + (String(q) ? "?" + q : ""));
   }
   let desk = null;
-  const label = () => (desk && desk.mode === "waitlist" ? "Join the waitlist" : "Continue to payment");
+  const label = () => (desk && desk.mode === "waitlist" ? "Join the waiting list" : "Continue to payment");
 
   // What the desk says decides what shows. No answer, an error, or anything
   // but open: "Sign-ups open soon" stays. Open: the form, with the check that
@@ -248,9 +248,11 @@
       document.head.appendChild(s);
     }
     // No server free just now: the same form puts you on the waiting list,
-    // with no plan and nothing to pay.
+    // with no plan and nothing to pay. The list keeps no phone number and
+    // sends no link, so the form asks for no phone and says nothing of a
+    // link or of signing in.
     if (c.mode === "waitlist") {
-      for (const id of ["plan-set", "pay-print", "pay-line"]) $(id).hidden = true;
+      for (const id of ["plan-set", "pay-print", "pay-line", "phone-field", "email-hint", "email2-hint"]) $(id).hidden = true;
       $("wait-line").hidden = false;
       $("agree-num").textContent = "4";
       $("agree-h").textContent = "Agreement";
@@ -273,6 +275,10 @@
       if (r.state === "cancelled" || r.state === "expired") {
         $("back").textContent = "Payment cancelled. Nothing was charged, and your address is free again.";
         $("back").hidden = false;
+        // That sign-up is over: this browser's and this tab's notes of it go.
+        for (const [store, key] of [[TAB, "bw-signup"], [LOCAL, "bw-start"]]) {
+          try { if ((read(store, key) || {}).id === mine.id) store().removeItem(key); } catch { /* no storage */ }
+        }
       } else if (["paid", "review", "claiming", "claimed", "live", "problem", "refused"].includes(r.state)) {
         save(TAB, "bw-signup", { id: mine.id, t: mine.t });
         location.assign("/start/status/");
@@ -369,7 +375,8 @@
       plan: "free", agree: $("agree").checked, terms_version: desk.terms_version, website: $("website").value,
     };
     const put = (k, val) => { if (val) body[k] = val; };
-    put("phone", v("phone"));
+    // The waiting list keeps no phone number: none is sent for it.
+    if (desk.mode !== "waitlist") put("phone", v("phone"));
     put("region", canada() ? $("province").value : v("region"));
     if (election()) { put("office", v("office")); put("election_date", $("election_date").value); }
     put("turnstile_token", (document.querySelector('[name="cf-turnstile-response"]') || {}).value);

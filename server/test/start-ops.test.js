@@ -6,8 +6,9 @@
 // closed; the paid rows as a ready server is set up from them, and
 // claiming; the reports (set up, live, stopped) as the progress page and
 // /link then show them; where the sign-ups it asks about stand; the payment
-// pages closed once the desk stops selling; the applicant's email, once for
-// each link; the owner's notices,
+// pages closed once the desk stops selling; a sign-up stopped as a problem
+// ended like one refused; the applicant's email, once for each link; the
+// owner's notices, of a sign-up and of the list,
 // with nothing of the applicant's own; and that no answer or log line gives
 // away a link, the sealed link or an applicant's email or phone. Stripe, DNS
 // and the email sender are stand-ins: nothing here reaches the internet.
@@ -28,7 +29,7 @@ const { W, readyEmail } = await import('../ext/start/words.js');
 const { TERMS_VERSION } = await import('../ext/start/rules.js');
 const store = await import('../ext/start/store.js');
 const { _setDnsForTest } = await import('../ext/start/outside.js');
-const { _mailSettledForTest, linkMark } = await import('../ext/start/mail.js');
+const { _mailSettledForTest, linkMark, tellOwnerOfList } = await import('../ext/start/mail.js');
 const { OPS_BODY_MAX, CLOSE_AT_ONCE, WANT_MAX, _closingSettledForTest } = await import('../ext/start/ops.js');
 const { bootstrapV2Input } = await import('../routes/bootstrap.js');
 const { twoStepByDefault } = await import('../lib/setup.js');
@@ -182,6 +183,9 @@ const ask = async (method, path, body) => {
   if (body !== undefined) headers['content-type'] = 'application/json';
   const res = await app.request(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await res.text();
+  // What a request sets going after its answer (payment pages closed once
+  // the control centre is quiet) is done before the test goes on.
+  await store._quietSettledForTest();
   let json = null;
   try { json = JSON.parse(text); } catch { /* no body */ }
   return { status: res.status, json };
@@ -389,7 +393,7 @@ test('the control centre’s example call (platform-token-vector.json) is taken 
   assert.deepEqual((await store.readState(db)).taken, ['jane-for-council', 'pool-a1b2']);
 });
 
-test('state, then config: preview with its code; open with a live key; what it said over two minutes ago is a waitlist', async () => {
+test('state, then config: preview with its code; open with a live key; what it said over two minutes ago is a waitlist, over ten is closed', async () => {
   deskUp();
   const mode = async (query = '') => (await ask('GET', `/start/api/config${query}`)).json.mode;
   let r = await ops('state', stateBody({ mode: 'preview', preview_hash: store.sha256hex(PREVIEW_CODE) }));
@@ -406,7 +410,13 @@ test('state, then config: preview with its code; open with a live key; what it s
   assert.equal(await mode(), 'waitlist', 'over two minutes old');
   process.env.BASE_CLOCK_SHIFT_MS = String(2 * MINUTE - 10_000);
   assert.equal(await mode(), 'open', 'under two minutes old');
+  // Silent for ten minutes: nothing is taken at all, until it says again.
+  process.env.BASE_CLOCK_SHIFT_MS = String(10 * MINUTE - 10_000);
+  assert.equal(await mode(), 'waitlist', 'under ten minutes old');
+  process.env.BASE_CLOCK_SHIFT_MS = String(10 * MINUTE + 1000);
+  assert.equal(await mode(), 'closed', 'over ten minutes old');
   delete process.env.BASE_CLOCK_SHIFT_MS;
+  assert.equal(await mode(), 'open');
   await ops('state', stateBody({ breaker: true }));
   assert.equal(await mode(), 'waitlist', 'sales paused');
   await ops('state', stateBody({ capacity: 0 }));
@@ -526,6 +536,52 @@ test('approve and refuse: only a sign-up held for review moves; one in both list
   // Said again: nothing more moves.
   await ops('state', stateBody({ approve: [b.id], refuse: [a.id] }));
   assert.deepEqual([await stateOf(a.id), await stateOf(b.id)], ['paid', 'refused']);
+});
+
+test('refuse also ends a sign-up stopped as a problem: its address is free, no link is handed over, its phone goes on the refused timetable; nothing else moves', async () => {
+  deskUp();
+  await setAside();
+  // Stopped after it was set up (the desk still holds its link), and stopped before.
+  const p = await rowIn('problem');
+  await db.query('update start_signups set claimed_at = now(), link_sealed = $2, link_expires_at = $3, temp_origin = $4, problem = $5 where id = $1',
+    [p.id, store.seal(newLink().token), new Date(Date.now() + 7 * DAY), TEMP, 'name taken']);
+  const q = await rowIn('problem');
+  const others = [await rowIn('paid'), await rowIn('claiming'), await rowIn('claimed'), await rowIn('live'), await rowIn('checkout')];
+  assert.equal((await status(p)).link_ready, true, 'while a problem, its link is still its own');
+  assert.equal(await store.slugHeld(db, p.slug), true, 'a problem holds its address');
+  const before = (await ops('state', stateBody())).json.counts.problem;
+  // Approve never moves a problem; refuse moves a problem and nothing else under way.
+  let r = await ops('state', stateBody({ approve: [p.id, q.id], refuse: others.map((x) => x.id) }));
+  assert.equal(r.status, 200);
+  assert.deepEqual([await stateOf(p.id), await stateOf(q.id)], ['problem', 'problem']);
+  assert.deepEqual(await Promise.all(others.map((x) => stateOf(x.id))), ['paid', 'claiming', 'claimed', 'live', 'checkout']);
+  r = await ops('state', stateBody({ refuse: [p.id] }));
+  assert.deepEqual([await stateOf(p.id), await stateOf(q.id)], ['refused', 'problem']);
+  assert.equal(r.json.counts.problem, before - 1, 'counted after');
+  // Its address is anyone's again.
+  assert.equal(await store.slugHeld(db, p.slug), false);
+  assert.deepEqual((await ask('GET', `/start/api/check-name?slug=${p.slug}`)).json, { ok: true, available: true, problem: null });
+  // The progress page says what a refusal says, and no link is handed over.
+  const st = await status(p);
+  assert.deepEqual([st.state, st.message, st.link_ready, st.email], ['refused', W.refused, false, null]);
+  const row = await store.rowById(db, p.id);
+  assert.deepEqual([row.link_sealed, row.problem, row.phone], [null, 'name taken', PHONE], 'the link goes; the rest is as it was');
+  assert.deepEqual((await linkFor(p)).json, { error: W.noLink });
+  // The control centre hears it is no longer its to set up, and can report nothing on it.
+  assert.deepEqual((await ops('paid', { limit: 0, want: [p.id, q.id] })).json.wanted.map((w) => [w.signup_id, w.state, 'details' in w]),
+    [[p.id, 'refused', false], [q.id, 'problem', true]]);
+  for (const body of [{ id: p.id, state: 'claimed', link: newLink(), live_origin: own(p) }, { id: p.id, state: 'live' }, { id: p.id, state: 'problem', problem: 'x' }]) {
+    r = await ops('report', body);
+    assert.equal(r.status, 409, body.state);
+    assert.deepEqual(r.json, { error: W.ops.notNow('refused', body.state) });
+  }
+  // The phone: 30 days after it was refused, as for any refusal.
+  const refusedAt = row.updated_at.getTime();
+  await store.purge(db, refusedAt + 29 * DAY);
+  assert.equal((await store.rowById(db, p.id)).phone, PHONE, '29 days on');
+  await store.purge(db, refusedAt + 31 * DAY);
+  assert.equal((await store.rowById(db, p.id)).phone, null, '31 days on');
+  await db.query(`update start_signups set state = 'refused' where id = any($1)`, [[q.id, ...others.map((x) => x.id)]]);
 });
 
 test('the paid sweep: a payment made after the tab was closed is still seen; up to ten pages a call, each once', async () => {
@@ -743,18 +799,42 @@ test('reports: set up, then /link gives the temporary address; live, then its ow
   st = await status(s);
   assert.deepEqual([st.state, st.step, st.link_ready, st.message], ['claimed', 3, true, null]);
   r = await linkFor(s);
-  assert.deepEqual(r.json, { ok: true, url: `${TEMP}/reset#t=${first.token}`, temporary: true });
-  assert.ok((await store.rowById(db, s.id)).link_read_at instanceof Date);
-  // Its own address answers.
+  assert.deepEqual(r.json, { ok: true, url: `${TEMP}/reset#t=${first.token}`, temporary: true, emailed: false });
+  const read = (await store.rowById(db, s.id)).link_read_at;
+  assert.ok(read instanceof Date);
+  // Handed over once. The same report again (its answer was lost) brings
+  // the link the desk holds already: it is as read as it was, and is not
+  // handed over a second time.
+  r = await linkFor(s);
+  assert.equal(r.status, 410);
+  assert.deepEqual(r.json, { error: W.linkGivenNoEmail });
+  r = await ops('report', { id: s.id, state: 'claimed', link: first, temp_origin: `${TEMP}/`, live_origin: own(s) });
+  assert.deepEqual(r.json, { ok: true });
+  row = await store.rowById(db, s.id);
+  assert.equal(row.link_read_at.getTime(), read.getTime(), 'the same link, still read');
+  assert.equal(store.unseal(row.link_sealed), first.token);
+  assert.deepEqual((await linkFor(s)).json, { error: W.linkGivenNoEmail });
+  st = await status(s);
+  assert.deepEqual([st.state, st.step, st.link_ready, st.message], ['claimed', 3, false, W.linkGivenNoEmail]);
+  // The desk lets go of a link an hour after it was handed over (the
+  // purge). The same report after that is still the same link, known by
+  // the time it runs out: it stays handed over.
+  await store.purge(db, Date.now() + 2 * 60 * MINUTE);
+  assert.equal((await store.rowById(db, s.id)).link_sealed, null, 'let go of');
+  r = await ops('report', { id: s.id, state: 'claimed', link: first, temp_origin: `${TEMP}/`, live_origin: own(s) });
+  assert.deepEqual(r.json, { ok: true });
+  row = await store.rowById(db, s.id);
+  assert.equal(row.link_read_at.getTime(), read.getTime(), 'the same link, still read');
+  assert.deepEqual([(await linkFor(s)).status, (await status(s)).link_ready], [410, false], 'not handed over a second time');
+  // Its own address answers. The link that went out is not handed over again.
   r = await ops('report', { id: s.id, state: 'live' });
   assert.deepEqual(r.json, { ok: true });
   row = await store.rowById(db, s.id);
   assert.equal(row.state, 'live');
   assert.ok(row.live_at instanceof Date);
-  r = await linkFor(s);
-  assert.deepEqual(r.json, { ok: true, url: `${own(s)}/reset#t=${first.token}`, temporary: false });
+  assert.equal((await linkFor(s)).status, 410);
   st = await status(s);
-  assert.deepEqual([st.state, st.step], ['live', 4]);
+  assert.deepEqual([st.state, st.step, st.link_ready], ['live', 4, false]);
   await ops('report', { id: s.id, state: 'live', live_origin: own(s) });
   assert.equal((await store.rowById(db, s.id)).live_at.getTime(), row.live_at.getTime(), 'live once');
   // A new link once live (the first no longer works): still live, not read yet.
@@ -763,7 +843,9 @@ test('reports: set up, then /link gives the temporary address; live, then its ow
   assert.deepEqual(r.json, { ok: true });
   row = await store.rowById(db, s.id);
   assert.deepEqual([row.state, row.link_read_at, row.temp_origin], ['live', null, null]);
-  assert.equal((await linkFor(s)).json.url, `${own(s)}/reset#t=${second.token}`);
+  assert.equal((await status(s)).link_ready, true, 'a new link is there to hand over');
+  assert.deepEqual((await linkFor(s)).json, { ok: true, url: `${own(s)}/reset#t=${second.token}`, temporary: false, emailed: false });
+  assert.equal((await linkFor(s)).status, 410, 'and it, too, once');
 
   // Where each may come from.
   const waiting = await signUp();
@@ -888,8 +970,11 @@ test('the applicant’s email: when first set up, with the link /link gives, in 
   assert.match(linkMark(link.token), /^[0-9a-f]{16}$/);
   assert.ok(!m.key.includes(link.token), 'the key never holds the link');
   assert.equal(m.from, 'Desk Test <desk@example.org>');
-  const url = (await linkFor(s)).json.url;
-  assert.equal(url, `${TEMP}/reset#t=${link.token}`);
+  // The link, with the word that this server emails each link too: the
+  // page that took it then keeps no key (front-pages.test.js).
+  const handed = (await linkFor(s)).json;
+  assert.deepEqual(handed, { ok: true, url: `${TEMP}/reset#t=${link.token}`, temporary: true, emailed: true });
+  const { url } = handed;
   const { text } = m.body;
   assert.ok(text.startsWith('Hi Avery,\n'), text);
   assert.ok(text.includes('Your base.win workspace for Larkspur for Council is ready.'));
@@ -909,6 +994,13 @@ test('the applicant’s email: when first set up, with the link /link gives, in 
   assert.deepEqual((await ops('report', body)).json, { ok: true });
   await _mailSettledForTest();
   assert.equal(sends(), sent, 'the same link: nothing more');
+  // Nor once the desk has let go of the link it handed over (the purge).
+  await store.purge(db, Date.now() + 2 * 60 * MINUTE);
+  assert.equal((await store.rowById(db, s.id)).link_sealed, null);
+  assert.deepEqual((await ops('report', body)).json, { ok: true });
+  await _mailSettledForTest();
+  assert.equal(sends(), sent, 'still the same link: nothing more');
+  assert.equal((await linkFor(s)).status, 410);
   // A new link (the first no longer works): emailed, saying so.
   const link2 = newLink();
   assert.deepEqual((await ops('report', { ...body, link: link2 })).json, { ok: true });
@@ -1024,11 +1116,15 @@ test('the progress page is told where the link will be emailed: only with the si
   await db.query('update start_signups set paid_at = $2 where id = $1', [s.id, new Date(Date.now() - 4 * MINUTE)]);
   st = await status(s);
   assert.deepEqual([st.email, st.message], [s.email, "We have your payment. Your workspace is being made; this can take a while. We'll email you when it's ready."]);
-  for (const state of ['review', 'claiming', 'problem']) {
+  for (const state of ['review', 'claiming']) {
     await db.query('update start_signups set state = $2 where id = $1', [s.id, state]);
     assert.equal((await status(s)).email, s.email, state);
   }
-  // Once the link is there, and ever after: no longer.
+  // Once the link is there, and ever after: no longer. Nor for one that
+  // stopped as a problem: its page promises no email, and says how to write.
+  await db.query(`update start_signups set state = 'problem' where id = $1`, [s.id]);
+  st = await status(s);
+  assert.deepEqual([st.email, st.message], [null, "Setting up is taking longer than it should. We've been told. If you haven't heard from us, write to go@base.win."]);
   for (const state of ['claimed', 'live', 'refused']) {
     await db.query('update start_signups set state = $2 where id = $1', [s.id, state]);
     assert.equal((await status(s)).email, null, state);
@@ -1114,6 +1210,97 @@ test('the owner’s notices: paid, held for review, stopped and set up, once eac
     await _mailSettledForTest();
     assert.equal(mail.calls.length, count);
   }
+});
+
+test('the list: the owner is told when it passes ten sign-ups and when it is full, each once in a day, with nothing about anyone on it', async () => {
+  deskUp({ email: true, notify: 'Owner@Example.org' });
+  mail.reset();
+  await db.query(`delete from start_signups where state = 'waitlist'`);
+  assert.deepEqual([store.WAITLIST_TELL, store.WAITLIST_MAX], [10, 2000]);
+  // No place: every sign-up goes on the list.
+  await ops('state', stateBody({ capacity: 0 }));
+  const join = async (over = {}) => {
+    n += 1;
+    const email = over.email || `avery+${RUN}-w${n}@example.org`;
+    emails.push(email);
+    return ask('POST', '/start/api/signup', {
+      name: 'Avery Chen', email, phone: PHONE, org_name: 'Larkspur for Council', kind: 'candidate', office: 'City council', election_date: '2030-10-19',
+      country: 'CA', region: 'BC', city: 'Surrey', slug: `w${RUN}-${n}`, tz: 'America/Vancouver', agree: true, terms_version: TERMS_VERSION,
+      plan: 'free', first_use: ['people'], website: '',
+    });
+  };
+  const listed = async () => Number((await db.query(`select count(*)::int as n from start_signups where state = 'waitlist'`)).rows[0].n);
+  const notices = async () => { await _mailSettledForTest(); return mail.sent.filter((m) => m.to === 'owner@example.org'); };
+  const tries = async () => { await _mailSettledForTest(); return mail.calls.filter((c) => c.method === 'POST' && c.path === '/emails').length; };
+  for (let i = 0; i < 10; i += 1) assert.deepEqual((await join()).json, { ok: true, waitlist: true });
+  assert.deepEqual([await listed(), (await notices()).length], [10, 0], 'ten: nobody is told yet');
+  // The eleventh: told, once.
+  const eleventh = `avery+${RUN}-eleventh@example.org`;
+  assert.deepEqual((await join({ email: eleventh })).json, { ok: true, waitlist: true });
+  let sent = await notices();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].subject, 'Waitlist: more than 10 sign-ups');
+  assert.equal(sent[0].body.text, [
+    'The waitlist at base.win/start now holds more than 10 sign-ups.', '', 'Nothing emails the people on the list by itself, and they were told so: they check base.win/start, or write to go@base.win.', '',
+    "The Sign-ups page of base.win's control centre shows how many are on it.",
+  ].join('\n'));
+  const today = new Date().toISOString().slice(0, 10);
+  assert.match(sent[0].key, new RegExp(`^start-list-over-${today}-[0-9a-f]{8}$`));
+  // More of them, and the same email again: nothing more is sent, or tried.
+  await join();
+  await join({ email: eleventh });
+  assert.deepEqual([await listed(), (await notices()).length, await tries()], [12, 1, 1]);
+  // Down to ten and past it again the same day: one of a kind in a day.
+  await db.query(`delete from start_signups where id in (select id from start_signups where state = 'waitlist' and email <> $1 limit 2)`, [eleventh]);
+  await join();
+  assert.deepEqual([await listed(), (await notices()).length], [11, 1]);
+  // Another day: its own notice.
+  tellOwnerOfList('over', { tell: store.WAITLIST_TELL, max: store.WAITLIST_MAX, at: Date.now() + DAY });
+  assert.equal((await notices()).length, 2);
+  // Full: told when the last place is taken, not for each one turned away after.
+  await db.query(
+    `insert into start_signups (id, state, slug, kind, org_name, country, city, tz, jurisdiction, name, email, first_use, terms_version, terms_at, status_hash, claim_hash)
+     select 'fill-${RUN}-' || lpad(g::text, 8, '0'), 'waitlist', t.slug, t.kind, t.org_name, t.country, t.city, t.tz, t.jurisdiction, t.name, 'fill+${RUN}-' || g || '@example.org',
+            t.first_use, t.terms_version, t.terms_at, t.status_hash, t.claim_hash
+       from start_signups t, generate_series(1, $2::int) g where t.email = $1 and t.state = 'waitlist'`,
+    [eleventh, store.WAITLIST_MAX - 1 - (await listed())],
+  );
+  assert.equal(await listed(), store.WAITLIST_MAX - 1);
+  const before = await tries();
+  assert.deepEqual((await join()).json, { ok: true, waitlist: true });
+  sent = (await notices()).filter((m) => m.subject.includes('full'));
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].subject, 'Waitlist full: base.win/start');
+  assert.equal(sent[0].body.text, [
+    'The waitlist at base.win/start is full: it holds 2,000 sign-ups, and takes no more. Someone who tries to join is told so, and asked to write to go@base.win. A place on the list is deleted after 180 days.',
+    '', 'Nothing emails the people on the list by itself, and they were told so: they check base.win/start, or write to go@base.win.', '', "The Sign-ups page of base.win's control centre shows how many are on it.",
+  ].join('\n'));
+  assert.match(sent[0].key, new RegExp(`^start-list-full-${today}-[0-9a-f]{8}$`));
+  assert.equal(await tries(), before + 1);
+  const full = await join();
+  assert.equal(full.status, 409);
+  assert.deepEqual(full.json, { error: W.waitlistFull });
+  assert.deepEqual((await join({ email: eleventh })).json, { ok: true, waitlist: true }, 'one already on it keeps its place');
+  assert.deepEqual([await listed(), await tries()], [store.WAITLIST_MAX, before + 1], 'nobody is told again');
+  // What the control centre is told: the count, as before.
+  assert.equal((await ops('state', stateBody({ capacity: 0 }))).json.counts.waitlist, store.WAITLIST_MAX);
+  // Nothing about anyone on the list in any of them.
+  for (const m of await notices()) {
+    const all = JSON.stringify(m.body) + m.subject + m.key;
+    for (const secret of [eleventh, 'Avery', 'Chen', PHONE, 'Larkspur', `w${RUN}`]) assert.ok(!all.includes(secret), `${m.subject}: ${secret}`);
+    assert.deepEqual(partnersIn(m.body.text), []);
+  }
+  // Nobody to tell, or no way to tell them: nothing sent.
+  await db.query(`delete from start_signups where state = 'waitlist'`);
+  for (const set of [() => { process.env.START_NOTIFY_TO = ''; }, () => deskUp({ notify: 'owner@example.org' })]) {
+    set();
+    const count = mail.calls.length;
+    await db.query(`delete from start_signups where id in (select id from start_signups where state = 'waitlist' limit 1)`);
+    for (let i = (await listed()); i < 11; i += 1) assert.deepEqual((await join()).json, { ok: true, waitlist: true });
+    await _mailSettledForTest();
+    assert.equal(mail.calls.length, count);
+  }
+  await db.query(`delete from start_signups where state = 'waitlist'`);
 });
 
 test('no answer or log line gives away a link, the sealed link, or an applicant’s email or phone', async () => {
