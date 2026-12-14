@@ -376,9 +376,9 @@ test('Cloudflare can be asked exactly these, and only Add its address and a sign
 });
 
 // S8: the one path that reaches Cloudflare or Render with no press: a new
-// sign-up's own address (the owner's decision of December 14). It is
-// built inside makeApp, where the two clients are, and handed to the
-// sign-up runner as add, check and labels and nothing else. It can ensure
+// sign-up's own address, and nothing else. It is built inside makeApp,
+// where the two clients are, and handed to the sign-up runner as add,
+// check and labels and nothing else. It can ensure
 // that sign-up's one DNS record, add or check that one address in Render,
 // and read; every call out goes through ask(), which reads the settings
 // again first; the campaign, the turn and the hour's limit are checked

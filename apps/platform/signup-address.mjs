@@ -1,11 +1,13 @@
-// A new customer's own address, added by itself (the owner's decision of
-// December 14, 2026): once a sign-up's link has gone out, its DNS record is
-// made in Cloudflare, its address is added to its own service in Render,
-// and Render is asked to check it, with no press. This file is that one
-// path, and the only thing the sign-up runner is handed for it: server.mjs
-// builds it inside makeApp, where the Render client and the Cloudflare
-// client are, and hands the runner add(), check() and labels(). The runner
-// never has either client.
+// A new customer's own address, added by itself. The rule: Cloudflare and
+// Render are asked only from inside a signed-in request, and changed only
+// by a press with a code typed for it; this is the one path that reaches
+// either with no press. Once a sign-up's link has gone out, its DNS record
+// is made in Cloudflare, its address is added to its own service in
+// Render, and Render is asked to check it. This file is that one path, and
+// the only thing the sign-up runner is handed for it: server.mjs builds it
+// inside makeApp, where the Render client and the Cloudflare client are,
+// and hands the runner add(), check() and labels(). The runner never has
+// either client.
 //
 // What it can ask for, and no more:
 //   Cloudflare  one CNAME for <name>.base.win, at that campaign's own
