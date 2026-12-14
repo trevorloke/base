@@ -86,12 +86,14 @@
   // for an election campaign, which kind. The desk is sent one of its five.
   const election = () => $("kind").value === "political";
   const kind = () => ({ political: $("race").value, nonprofit: "organization", fundraising: "fundraising" })[$("kind").value] || "";
-  $("kind").addEventListener("change", () => { for (const id of ["race-field", "office-field", "date-field"]) $(id).hidden = !election(); });
+  const showKind = () => { for (const id of ["race-field", "office-field", "date-field"]) $(id).hidden = !election(); };
+  $("kind").addEventListener("change", showKind);
 
   // Where: a country by its two letters, and in Canada the province by its
   // own, which says whether B.C.'s rules for election campaigns apply.
   const canada = () => $("country").value === "CA";
-  $("country").addEventListener("change", () => { $("province-box").hidden = !canada(); $("region-box").hidden = canada(); });
+  const showPlace = () => { $("province-box").hidden = !canada(); $("region-box").hidden = canada(); };
+  $("country").addEventListener("change", showPlace);
   const others = $("countries");
   if (others) {
     let name = (code) => code;
@@ -105,7 +107,11 @@
   // What you'll do first: up to three.
   const USES = ["people", "website", "events", "donations", "volunteers", "email"].map((u) => $("use-" + u));
   const picked = () => USES.filter((u) => u.checked).map((u) => u.value);
-  for (const u of USES) u.addEventListener("change", () => { const full = picked().length >= 3; for (const x of USES) x.disabled = full && !x.checked; });
+  const capUses = () => { const full = picked().length >= 3; for (const x of USES) x.disabled = full && !x.checked; };
+  for (const u of USES) u.addEventListener("change", capUses);
+  // A browser that fills the form back in (a reload, the way back from the
+  // payment page) sets its values without these events: start from them.
+  showKind(); showPlace(); capUses();
 
   // The address: lower case, one hyphen for each run of anything else, cut to
   // 40 characters, then no hyphen at either end. Checked with the desk once

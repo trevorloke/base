@@ -3,6 +3,7 @@
     <p class="setup-addr" id="addr"></p>
     <ol class="setup-steps" id="steps"></ol>
     <div class="setup-msg" id="msg"></div>
+    <p class="err" id="link-said" role="alert" hidden></p>
   </div>
   <div class="card" id="wait" style="margin-top:28px" hidden>
     <h3>While you wait</h3>
@@ -47,13 +48,28 @@
   // 600, then every 30.
   const began = Date.now();
   const pause = () => { const s = (Date.now() - began) / 1000; return s < 120 ? 3000 : s < 600 ? 10000 : 30000; };
-  // The button opens the link from here: its token never sits in a link on
-  // the page, where a counter of clicks on links could read it.
-  let link = null, misses = 0, said = "", drawn = "";
-  msg.addEventListener("click", (e) => { if (link && e.target.closest && e.target.closest("[data-set-password]")) location.assign(link.url); });
+  // The link to set your password is asked for only when you press the
+  // button, then opened from here. The desk lets a link go an hour after it
+  // first hands it over, so the page never starts that hour by itself, and
+  // the token never sits in a link on the page, where a counter of clicks on
+  // links could read it.
+  const linkSaid = document.getElementById("link-said");
+  let asking = false, misses = 0, said = "", drawn = "";
+  msg.addEventListener("click", async (e) => {
+    const b = e.target.closest && e.target.closest("[data-set-password]");
+    if (!b || !k || asking) return;
+    asking = true; b.disabled = true; linkSaid.hidden = true;
+    let a = null;
+    try { a = await (await ask("/link", { id, t, k })).json(); } catch { /* no answer */ }
+    asking = false; b.disabled = false;
+    if (a && a.ok === true && /^https:\/\//.test(a.url || "")) { location.assign(a.url); return; }
+    linkSaid.textContent = a && typeof a.error === "string" && a.error ? a.error : "We couldn't reach base.win. Please try again.";
+    linkSaid.hidden = false;
+  });
   // Drawn again only when it changes, so a button keeps its focus and a
-  // screen reader is not told the same thing every few seconds.
-  const show = (h) => { if (h !== said) msg.innerHTML = said = h; };
+  // screen reader is not told the same thing every few seconds. What was
+  // said about the link goes with what it was said beside.
+  const show = (h) => { if (h !== said) { msg.innerHTML = said = h; linkSaid.hidden = true; } };
   const SET = '<button type="button" class="btn main" data-set-password>Set your password</button>';
   const btns = (inner) => (inner ? `<div class="btns" style="margin-top:20px">${inner}</div>` : "");
   async function poll() {
@@ -76,25 +92,18 @@
     if (list !== drawn) steps.innerHTML = drawn = list;
     // From "Payment received" on.
     wait.hidden = !(r.step >= 1) || OVER.includes(r.state);
-    // The link to set your password, the moment it exists, and again once
-    // the address is live, for that address.
-    const forLive = () => link && !link.temporary;
-    if (r.link_ready && k && (!link || (live && !forLive()))) {
-      try {
-        const a = await (await ask("/link", { id, t, k })).json();
-        if (a.ok && /^https:\/\//.test(a.url || "")) link = { url: a.url, temporary: a.temporary === true };
-      } catch { /* asked again next time */ }
-    }
+    // The button to set your password, the moment the link exists, in the
+    // browser that paid. Until the address is live the link opens at the
+    // server's temporary address (the desk's temporary: !live_at, step 4).
+    const mayAsk = Boolean(r.link_ready && k);
     const address = esc(r.address);
     if (live) {
       const home = /^[a-z0-9-]+\.base\.win$/.test(r.address || "") ? `<a class="btn" href="https://${r.address}/" rel="noreferrer">Sign in</a>` : "";
-      show(`<h2>Your workspace: ${address}</h2>${btns((forLive() ? SET : "") + home)}`);
-      // Asked again only while the link for this address may still come.
-      if (r.link_ready && k && !forLive()) setTimeout(poll, pause());
+      show(`<h2>Your workspace: ${address}</h2>${btns((mayAsk ? SET : "") + home)}`);
       return;
     }
-    if (link) {
-      show(`<h2>Your workspace is ready</h2>${link.temporary ? `<p>${address} is still being connected. Your workspace opens at a temporary address for now. Once ${address} works, sign in there with the same password and code.</p>` : ""}${btns(SET)}`);
+    if (mayAsk) {
+      show(`<h2>Your workspace is ready</h2>${r.step >= 4 ? "" : `<p>${address} is still being connected. Your workspace opens at a temporary address for now. Once ${address} works, sign in there with the same password and code.</p>`}${btns(SET)}`);
     } else if (r.link_ready && !k) {
       show(`<p>To set your password, open this page in the browser you paid with. If you can't, ${WRITE}.</p>`);
     } else if (DESK_SAYS.includes(r.state)) {

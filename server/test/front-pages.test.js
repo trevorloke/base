@@ -245,10 +245,13 @@ const standIn = (h) => {
 // Runs the sign-up page's script on a stand-in page, with the desk's answer
 // to /config (or a failure) and to everything else, and says what it did.
 const startPage = async ({ search = '', config = { status: 200, body: OPEN }, answer = () => ({ status: 400, body: { ok: false, errors: {} } }),
-  cookie = '', kept = null, tab = {}, saved = {}, token = null } = {}) => {
+  cookie = '', kept = null, tab = {}, saved = {}, token = null, filled = {} } = {}) => {
   const src = scriptOf('/start/');
   assert.ok(src, 'the sign-up script');
   const { els, focused, element } = standIn(html['/start/']);
+  // What a browser filled back in before the script ran (a reload, the way
+  // back), with none of the fields' events.
+  for (const [id, v] of Object.entries(filled)) { if (typeof v === 'boolean') els[id].checked = v; else els[id].value = v; }
   const loaded = [];
   const doc = {
     cookie,
@@ -458,6 +461,16 @@ test('/start/: a payment page that is not https, the desk’s refusals and no an
   assert.deepEqual([listed.went, listed.local.kept('bw-start')], [[], null]);
 });
 
+test('/start/: a form the browser filled back in shows the fields that go with its answers', async () => {
+  const s = await startPage({ filled: { kind: 'political', race: 'slate', country: 'CA', province: 'BC', 'use-people': true, 'use-events': true, 'use-email': true } });
+  for (const id of ['race-field', 'office-field', 'date-field']) assert.equal(s.els[id].hidden, false, id);
+  assert.deepEqual([s.els['province-box'].hidden, s.els['region-box'].hidden], [false, true]);
+  assert.deepEqual(['people', 'website', 'events', 'donations', 'volunteers', 'email'].map((u) => s.els[`use-${u}`].disabled), [false, true, false, true, true, false]);
+  const other = await startPage({ filled: { kind: 'fundraising', country: 'US' } });
+  for (const id of ['race-field', 'office-field', 'date-field']) assert.equal(other.els[id].hidden, true, id);
+  assert.deepEqual([other.els['province-box'].hidden, other.els['region-box'].hidden], [true, false]);
+});
+
 test('/start/: what you will do first, up to three', async () => {
   assert.deepEqual([...html['/start/'].matchAll(/<input type="checkbox" id="use-(\w+)" value="(\w+)"><span>([^<]+)<\/span>/g)].map((m) => [m[1], m[2], m[3]]), [
     ['people', 'people', 'Add people'], ['website', 'website', 'Build the website'], ['events', 'events', 'Plan events'],
@@ -607,8 +620,10 @@ const statusPage = async (search, reply, { tab = {}, saved = {}, clock = { now: 
     { getElementById: (id) => els[id] ?? null }, fetch, loc, history, session, local, (f, ms) => timers.push([f, ms]), { now: () => clock.now });
   await settle();
   const next = async () => { timers.shift()[0](); await settle(); };
-  const click = () => els.msg.handlers.click({ target: { closest: (sel) => (sel === '[data-set-password]' ? {} : null) } });
-  return { els, loc, replaced, session, asked, timers, went, next, click };
+  // Presses "Set your password" and waits for what follows.
+  const button = { disabled: false };
+  const click = async () => { const done = els.msg.handlers.click({ target: { closest: (sel) => (sel === '[data-set-password]' ? button : null) } }); await settle(); await done; };
+  return { els, loc, replaced, session, asked, timers, went, next, click, button };
 };
 
 const STEPS = ['Payment received', 'Your own server', 'Your workspace is set up', 'x.base.win connected'];
@@ -647,36 +662,58 @@ test('/start/status/: the link to set a password goes only to the browser that p
   const links = [{ ok: true, url: temp, temporary: true }, { ok: true, url: live, temporary: false }];
   const s = await statusPage(ID, (path) => (path === '/status' ? statuses.shift() : links.shift()), { saved: PAID_HERE });
   const link = () => s.asked.filter((a) => a.url === `${API}/link`);
-  assert.deepEqual(link().map((a) => [a.method, a.mode, a.credentials, a.body]), [['POST', 'cors', 'omit', { id: 'abc', t: 'secret', k: 'key' }]]);
   assert.equal(text(s.els.msg.innerHTML).trim(), 'Your workspace is ready x.base.win is still being connected. Your workspace opens at a temporary address for now. '
     + 'Once x.base.win works, sign in there with the same password and code. Set your password');
   assert.match(s.els.msg.innerHTML, /<button type="button" class="btn main" data-set-password>Set your password<\/button>/);
-  assert.ok(!s.els.msg.innerHTML.includes('tok3n'), 'the token is never written into the page');
-  s.click();
+  // The desk lets a link go an hour after it first hands it over: the page
+  // asks for it only when the button is pressed, never while it waits.
+  assert.deepEqual(link(), [], 'not asked before the button is pressed');
+  await s.next();
+  assert.deepEqual(link(), [], 'nor while the address is being connected');
+  await s.click();
+  assert.deepEqual(link().map((a) => [a.method, a.mode, a.credentials, a.body]), [['POST', 'cors', 'omit', { id: 'abc', t: 'secret', k: 'key' }]]);
   assert.deepEqual(s.went, [temp]);
-  // Not asked again while the address is being connected.
+  assert.ok(!s.els.msg.innerHTML.includes('tok3n'), 'the token is never written into the page');
+  assert.equal(s.button.disabled, false);
+  // Live: the button again, now for the live address, and nothing more to wait for.
   await s.next();
   assert.equal(link().length, 1);
-  // Live: asked once more, for the live address, and then nothing more to wait for.
-  await s.next();
-  assert.equal(link().length, 2);
   assert.match(text(s.els.msg.innerHTML), /^ ?Your workspace: x\.base\.win Set your password Sign in ?$/);
   assert.match(s.els.msg.innerHTML, /<a class="btn" href="https:\/\/x\.base\.win\/" rel="noreferrer">Sign in<\/a>/);
   assert.deepEqual([...s.els.steps.innerHTML.matchAll(/<li class="(\w+)">/g)].map((m) => m[1]), ['done', 'done', 'done', 'done']);
-  s.click();
-  assert.deepEqual(s.went, [temp, live]);
   assert.deepEqual(s.timers, [], 'no more asking');
-  // Live before the link for it came: still asked, until it does.
-  const late = [{ error: 'Your link isn\'t ready yet.' }, { ok: true, url: live, temporary: false }];
-  const l = await statusPage(ID, (path) => (path === '/status' ? desk('live', 4, { link_ready: true }) : late.shift()), { saved: PAID_HERE });
-  assert.match(text(l.els.msg.innerHTML), /^ ?Your workspace: x\.base\.win Sign in ?$/);
-  assert.equal(l.timers.length, 1);
-  await l.next();
-  assert.match(text(l.els.msg.innerHTML), /Set your password Sign in/);
-  assert.deepEqual(l.timers, []);
+  await s.click();
+  assert.equal(link().length, 2);
+  assert.deepEqual(s.went, [temp, live]);
+  // Live with the link already let go: Sign in alone.
+  const gone = await statusPage(ID, [desk('live', 4)], { saved: PAID_HERE });
+  assert.match(text(gone.els.msg.innerHTML), /^ ?Your workspace: x\.base\.win Sign in ?$/);
+  assert.deepEqual(gone.timers, []);
   // An address that is not one of base.win's gets no Sign in link.
   const odd = await statusPage(ID, [desk('live', 4, { address: 'x.example' })]);
   assert.doesNotMatch(odd.els.msg.innerHTML, /<a\b/);
+});
+
+test('/start/status/: a link the desk won’t hand over, or no answer, says so beside the button, which can be pressed again', async () => {
+  const links = [{ status: 404, body: { error: 'Your link isn\'t ready yet.' } }, new Error('offline'), { ok: true, url: 'javascript:alert(1)' },
+    { ok: true, url: 'https://pool-7.example/reset#t=tok3n', temporary: true }];
+  const s = await statusPage(ID, (path) => (path === '/status' ? desk('claimed', 3, { link_ready: true }) : links.shift()), { saved: PAID_HERE });
+  assert.equal(s.els['link-said'].hidden, true);
+  await s.click();
+  assert.deepEqual([s.els['link-said'].hidden, s.els['link-said'].textContent, s.went, s.button.disabled], [false, 'Your link isn\'t ready yet.', [], false]);
+  await s.click();
+  assert.deepEqual([s.els['link-said'].textContent, s.went], ['We couldn\'t reach base.win. Please try again.', []]);
+  await s.click();
+  assert.deepEqual(s.went, [], 'only an https link is opened');
+  await s.click();
+  assert.deepEqual([s.els['link-said'].hidden, s.went], [true, ['https://pool-7.example/reset#t=tok3n']]);
+  // What was said goes once the page moves on.
+  const moved = [desk('claimed', 3, { link_ready: true }), desk('live', 4, { link_ready: true })];
+  const m = await statusPage(ID, (path) => (path === '/status' ? moved.shift() : { status: 404, body: { error: 'Your link isn\'t ready yet.' } }), { saved: PAID_HERE });
+  await m.click();
+  assert.equal(m.els['link-said'].hidden, false);
+  await m.next();
+  assert.equal(m.els['link-said'].hidden, true);
 });
 
 test('/start/status/: in another browser, or with no key kept, no link: the way on is the browser that paid, or go@base.win', async () => {
