@@ -874,7 +874,9 @@ test('Render’s check: 30 seconds apart for 30 minutes, then 5 minutes apart; a
 test('Render confirmed the address, but it never answers: a day after its server was given it needs you, from rows alone; sales aren’t paused and HQ isn’t told of a problem', async (t) => {
   const w = await start(t);
   const u = w.one;
-  const SILENT = 'Render confirmed the address, but it has not answered in a day';
+  const SILENT = 'Render confirmed the address, but a day on it still hasn’t answered from its server';
+  // Render has it and has confirmed it: its page has no Add its address to press, so the card never sends anyone to one.
+  const NOTHING_TO_ADD = 'Render has its address and has confirmed it, so nothing is left to add by hand. Look at what answers at riverton.base.win, and at how its server is on riverton’s page. It shows as Connected here by itself once its address answers from its server.';
   assert.equal(addressProblem('silent'), SILENT);
   // Added, then confirmed by Render.
   assert.deepEqual((await w.runner.round()).address, [['riverton', 'checking']]);
@@ -904,8 +906,17 @@ test('Render confirmed the address, but it never answers: a day after its server
   assert.ok(w.hq.states.length && w.hq.states.every((s) => s.breaker === false));
   let page = await w.page();
   assert.ok(page.includes(`riverton Riverton Example Society · Organization Link sent: its own address isn’t connected Address: Needs you: ${SILENT} Paid`));
-  assert.ok(page.includes('Try the address again can be pressed once. To add it by hand: press Add its address on riverton’s page.'));
+  assert.ok(page.includes(`Try the address again can be pressed once. ${NOTHING_TO_ADD}`));
+  assert.ok(!page.includes('press Add its address'), 'no press that isn’t there');
   assert.equal(await w.againOffered(), true);
+  // Adding addresses by themselves turned off: the same words, and no press offered.
+  await w.set({ auto_address: false });
+  page = await w.quiet(() => w.page(), 'the page, off');
+  assert.ok(page.includes(`Addresses aren’t added by themselves now. ${NOTHING_TO_ADD}`));
+  assert.ok(!page.includes('press Add its address'));
+  assert.equal(await w.againOffered(), false);
+  await w.set({ auto_address: true });
+  page = await w.page();
   assert.doesNotMatch(page, /Sales are paused/);
   // Needing a person, it is left alone.
   for (let i = 0; i < 2; i += 1) assert.deepEqual((await w.quiet(() => w.runner.round(), 'needing a person')).address, []);
@@ -932,7 +943,8 @@ test('Render confirmed the address, but it never answers: a day after its server
   assert.equal((await w.row()).address_problem, 'silent');
   page = await w.page();
   assert.ok(page.includes(`Address: Needs you: ${SILENT}`));
-  assert.ok(page.includes('Its address was tried again once already. To add it by hand: press Add its address on riverton’s page.'));
+  assert.ok(page.includes(`Its address was tried again once already. ${NOTHING_TO_ADD}`));
+  assert.ok(!page.includes('press Add its address'));
   assert.equal(await w.againOffered(), false);
   // It answers from its server after all: the watch connects it, as any other.
   health.set('https://riverton.base.win', { ok: true, database: 'ok', env: 'production', instance: u.instance, ownOrigin: u.origin });
@@ -961,6 +973,9 @@ test('confirmed but never answering: six a round at most, only ones a day on, ne
   await make('today', "'reported', now() - interval '2 hours', now() - interval '2 hours', 'done', null, null");
   await make('connected', "'live', now() - interval '25 hours', now() - interval '25 hours', 'done', now() - interval '20 hours', null");
   await make('stopped', "'needs_person', now() - interval '25 hours', now() - interval '25 hours', 'done', null, 'silent'");
+  // One the watch has seen answer, though HQ hasn't taken that it is connected yet (it doesn't here): still 'reported', and never moved.
+  await make('answered', "'reported', now() - interval '26 hours', now() - interval '26 hours', 'done', now() - interval '1 hour', null");
+  w.hq.reportStatus = [503];
   const states = async () => Object.fromEntries((await w.db.query('select campaign, state, address_problem from selfserve')).rows.map((x) => [x.campaign, x.address_problem ? `${x.state} ${x.address_problem}` : x.state]));
   // Off: nothing moves.
   await w.set({ auto_address: false });
@@ -977,13 +992,13 @@ test('confirmed but never answering: six a round at most, only ones a day on, ne
   assert.deepEqual((await w.quiet(() => w.runner.round(), 'the third round')).address, []);
   const now = await states();
   for (const name of old) assert.equal(now[name], 'needs_person silent', name);
-  assert.deepEqual([now.today, now.connected, now.stopped], ['reported', 'live', 'needs_person silent']);
+  assert.deepEqual([now.today, now.connected, now.stopped, now.answered], ['reported', 'live', 'needs_person silent', 'reported']);
   assert.deepEqual((await w.lines()).map((l) => [l.campaign, l.payload.step, l.payload.result]), old.map((name) => [name, 'answer', 'needs-person']), 'one line each, and none for the others');
   // Sales aren't paused, whatever the number, and HQ isn't told of a problem.
   const s = (await w.db.query('select breaker_at from signup_settings')).rows[0];
   assert.equal(s.breaker_at, null);
   assert.equal((await w.db.query('select count(*)::int as n from selfserve where failed_at is not null')).rows[0].n, 0);
-  assert.deepEqual(w.hq.reports, []);
+  assert.deepEqual(w.hq.reports.map((x) => x.state), ['live'], 'only the one that answered, as connected');
   assert.deepEqual(w.posts(), []);
   assert.equal((await verifyLog(w.db)).ok, true);
 });

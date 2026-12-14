@@ -778,4 +778,18 @@ test('the step by hand: with Cloudflare set up the press makes the DNS record to
   // Connected: no step at all.
   words = card({ why: null, on: false }, { state: 'live', live_at: new Date() });
   assert.ok(!words.includes('Its address: press'));
+  // Render has confirmed it already (it was added by itself, then that was turned off, or Cloudflare was taken away): its
+  // page has no Add its address to press, so the card sends nobody to one, and still shows no host.
+  const CONFIRMED = 'Its address: Render has its address and has confirmed it, so nothing is left to add by hand. Look at what answers at riverton.base.win, and at how its server is on riverton’s page. It shows as Connected here by itself once its address answers from its server.';
+  for (const address of [{ why: null, on: false }, { why: 'no-dns', on: false }, { why: 'no-render', on: false }]) {
+    words = card(address, { address_step: 'done', address_begun: true, address_fresh: true });
+    assert.ok(words.includes(CONFIRMED), JSON.stringify(address));
+    assert.ok(!words.includes('press Add its address') && !words.includes('CNAME') && !words.includes(HOST) && !words.includes('onrender.com'));
+  }
+  // Render only lists it so far: the step by hand as it was.
+  words = card({ why: null, on: false }, { address_step: 'check', address_begun: true, address_fresh: true });
+  assert.ok(words.includes(BY_PRESS) && !words.includes('Render has its address'));
+  // While it is being added by itself: where it has got to, as ever.
+  words = card({ why: null, on: true }, { address_step: 'done', address_begun: true, address_fresh: true });
+  assert.ok(words.includes('Address: Connecting: Render has confirmed it, waiting for it to answer') && !words.includes('Its address:'));
 });

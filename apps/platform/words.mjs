@@ -90,7 +90,7 @@ const addressLine = (p) => {
 const ADDRESS_PROBLEMS = {
   taken: 'The name has a DNS record that points somewhere else',
   unconfirmed: 'Render has not confirmed the address',
-  silent: 'Render confirmed the address, but it has not answered in a day',
+  silent: 'Render confirmed the address, but a day on it still hasn’t answered from its server',
   late: 'Its address wasn’t added within a day of its server being given',
   name: 'base.win keeps this name for itself, so no DNS record is made for it here',
   'dns-refused': 'Cloudflare refused the token',

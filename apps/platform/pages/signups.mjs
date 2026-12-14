@@ -13,6 +13,7 @@
 import { html, raw, num, ago, dayClock } from './html.mjs';
 import { page, field, status } from './layout.mjs';
 import { addressProblem, ADDRESS_WORDS } from '../words.mjs';
+import { publicHost } from '../campaigns.mjs';
 
 export const MODE_WORDS = {
   off: 'Sign-ups are off.',
@@ -240,15 +241,21 @@ const AGAIN_WORDS = {
   off: 'Addresses aren’t added by themselves now.',
   used: 'Its address was tried again once already.',
 };
+// Render has the address and has confirmed it (its step is done, or it
+// needs a person because it never answered): there is no Add its address
+// to press on its page any more, so the page doesn't send anyone to it.
+const confirmed = (r) => r.address_step === 'done' || r.address_problem === 'silent';
+const confirmedWords = (r) => `Render has its address and has confirmed it, so nothing is left to add by hand. Look at what answers at ${publicHost(r.slug)}, and at how its server is on ${r.slug}’s page. It shows as Connected here by itself once its address answers from its server.`;
 // The step by hand. With base.win's DNS in Cloudflare and Render connected
 // here (the settings box's own word for it: no reason why not), the press
 // makes the DNS record too; otherwise the record is added by hand as well.
 // A name base.win keeps for itself gets no record from the press, and this
 // page can't tell which those are: the press's own page says so, with the
 // record to add, before anything is changed.
-const byHand = (r, address) => (address.why
-  ? `Its address: press Add its address on ${r.slug}’s page, then add a DNS record: ${r.slug} CNAME ${r.host}`
-  : `Its address: press Add its address on ${r.slug}’s page. That press makes its DNS record in Cloudflare too, so there is nothing to add by hand unless that page says so.`);
+const byHand = (r, address) => (confirmed(r) ? `Its address: ${confirmedWords(r)}`
+  : address.why
+    ? `Its address: press Add its address on ${r.slug}’s page, then add a DNS record: ${r.slug} CNAME ${r.host}`
+    : `Its address: press Add its address on ${r.slug}’s page. That press makes its DNS record in Cloudflare too, so there is nothing to add by hand unless that page says so.`);
 const TIMES = [['paid_at', 'Paid'], ['claimed_at', 'Given a server'], ['bootstrapped_at', 'Set up'], ['reported_at', 'Link sent'], ['live_at', 'Connected']];
 const signupCard = (r, address) => {
   const where = addressLine(r, address.on);
@@ -261,7 +268,7 @@ const signupCard = (r, address) => {
     <dl class="oc-dl">${TIMES.map(([k, words]) => html`<div><dt>${words}</dt><dd>${r[k] ? dayClock(r[k]) : '—'}</dd></div>`)}</dl>
     ${r.state !== 'live' && r.host && !where ? html`<p class="oc-help">${byHand(r, address)}</p>` : ''}
     ${r.state === 'needs_person' && !again ? rowForm('/signups/retry', r.signup_id, 'Try again', 'retry') : ''}${again === 'press' ? rowForm('/signups/address-again', r.signup_id, 'Try the address again', 'address-again') : ''}${again ? html`
-    <p class="oc-help">${again === 'press' ? 'Try the address again can be pressed once. ' : `${AGAIN_WORDS[again]} `}To add it by hand: press Add its address on ${r.slug}’s page.</p>` : ''}
+    <p class="oc-help">${again === 'press' ? 'Try the address again can be pressed once. ' : `${AGAIN_WORDS[again]} `}${confirmed(r) ? confirmedWords(r) : `To add it by hand: press Add its address on ${r.slug}’s page.`}</p>` : ''}
     ${['reported', 'live'].includes(r.state) || again ? (r.details ? rowForm('/signups/link', r.signup_id, 'New link', 'link')
     : html`<p class="oc-help">A new link needs the sign-up’s details, which this control centre keeps in memory only: they are gone since it restarted.</p>`) : ''}
   </li>`;

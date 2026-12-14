@@ -474,8 +474,12 @@ export const makeRunner = ({ db, me = randomBytes(9).toString('base64url'), fetc
   // Render confirmed it, and a day after its server was given (or after
   // Try the address again) it still hasn't answered from its server: it
   // needs a person. Rows here only, so nothing is asked of Cloudflare or
-  // Render; six a round at most. The watch (step 6) ran first this round,
-  // and one that has answered is never moved.
+  // Render; six a round at most. One the watch (step 6) has seen answer is
+  // never moved. One that began to answer since the watch last looked at
+  // it (a minute or so) can be: the watch still looks at it, and connects
+  // it on its next look. Only while addresses are added by themselves: off,
+  // the runner changes nothing about an address, and an address added by
+  // hand leaves no mark here that Render confirmed it.
   const silent = async () => {
     const rows = (await db.query(`select s.signup_id, s.campaign from selfserve s
       where s.state = 'reported' and s.live_at is null and s.address_step = 'done' and not (${FRESH_SQL})
