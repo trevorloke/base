@@ -11,7 +11,9 @@ address and nobody’s details, and it reads each campaign’s public
 
 With `RENDER_API_KEY` set it also reads what Render says about each
 campaign’s service and database, and makes a short list of named changes
-there, each behind a code typed for it and on the log. It keeps no setting’s
+there, each behind a code typed for it and on the log. One thing can be
+done with no press, once an operator has turned it on with a code: a new
+sign-up’s own address (see **base.win’s DNS**). It keeps no setting’s
 value, reads no secret and never connects to a campaign’s database. Without
 the key it walks you through Render by hand, as before. See **Render, from
 the control centre** below.
@@ -33,7 +35,7 @@ centre is `https://ops.base.win`, and `https://base.win` is the front page.
 | `RENDER_API_KEY` | optional: a Render key, pasted in Render and nowhere else. It turns on the **Render** page. A value with a space in it, or under 20 or over 200 characters, counts as none. | `sync: false` |
 | `RENDER_SERVICE_ID` | set by Render on every service: this service’s own id there. Nothing can target it. | not listed |
 | `RENDER_GIT_COMMIT`, `RENDER_GIT_BRANCH` | set by Render on every service: the commit this deploy runs and the branch it follows. The line at the foot of every page says the version from them (branch `main` is the staging copy and says “Not yet released”; any other branch is released), and `/healthz` shows `commit`, `sha`, `startedAt`, `release` and `env`. | not listed |
-| `CLOUDFLARE_DNS_TOKEN` | optional: a Cloudflare API token that may edit DNS on the `base.win` zone only, pasted in Render and nowhere else. With `CLOUDFLARE_ZONE_ID`, **Add its address** also makes the campaign’s own DNS record (see **base.win’s DNS**). A value with a space in it, or under 20 or over 200 characters, counts as none. | not listed (set in Render) |
+| `CLOUDFLARE_DNS_TOKEN` | optional: a Cloudflare API token that may edit DNS on the `base.win` zone only, pasted in Render and nowhere else. With `CLOUDFLARE_ZONE_ID`, **Add its address** also makes the campaign’s own DNS record, and **Add addresses by themselves** can be turned on for new sign-ups (see **base.win’s DNS**). A value with a space in it, or under 20 or over 200 characters, counts as none. | not listed (set in Render) |
 | `CLOUDFLARE_ZONE_ID` | `base.win`’s zone id at Cloudflare (32 lowercase hex characters; anything else counts as none). Not secret. | not listed (set in Render) |
 | `OPS_PUBLIC_TEMPLATE`, `OPS_INSECURE_COOKIES`, `OPS_ALLOW_LOCAL`, `OPS_RENDER_API`, `OPS_DNS_API` | tests only | not listed |
 
@@ -124,11 +126,20 @@ set-up page: its settings already live in Render, so the page shows only the
 
 ## Sign-ups at base.win/start
 
-How self-serve sign-up works, from the form at `https://base.win/start`
-to a workspace at its own address: the four parts, the settings by name,
-the signed calls, the states of a sign-up, the limits, what is kept
-where, and this control centre’s structural tests. It is all in
-[docs/SELF-SERVE.md](../../docs/SELF-SERVE.md).
+Someone fills in the form at `https://base.win/start`, pays, and is given
+a ready server and a workspace at its own address. The **Sign-ups** page
+is where you run it: Off, Preview or Open, how many a day and in all,
+today’s preview link, the ready servers, the sign-ups HQ holds for
+review, and each sign-up given a server. Every change there takes a code
+typed for it and is on **Log**. It ships Off, with both limits at 0.
+
+How it all works is in [docs/SELF-SERVE.md](../../docs/SELF-SERVE.md).
+Start with **Before you open sign-ups**, its checklist: the settings by
+name on `base-win-hq` and here, HQ’s key, one ready server, a test
+sign-up in Preview, then Open. **A new customer’s own address** there
+says how `<name>.base.win` gets connected, by a press or by itself. The
+rest is the four parts, the signed calls, the states of a sign-up, the
+limits, what is kept where, and this control centre’s structural tests.
 
 ## Render, from the control centre
 
@@ -163,8 +174,11 @@ anything; it never reads a secret (not a database address, not an email,
 texting or Google key); it never lists a service's settings; it never
 changes a setting that has a value, except base.win's own public key; it
 takes no typed value; and Render is never asked anything on a timer, only
-when you open one of these pages. It keeps Render's ids for a campaign's
-service and database, and nothing Render answered.
+when you open one of these pages. The one exception is off until an
+operator turns it on: **Add addresses by themselves**, under **base.win’s
+DNS** below, which adds a new sign-up’s own address and asks Render to
+check it. It keeps Render's ids for a campaign's service and database, and
+nothing Render answered.
 
 ### base.win’s DNS
 
@@ -176,14 +190,29 @@ pointing at that campaign’s own Render host, as Render reports it, set to
 **DNS only**. It is the same change as before: the same page, the same code
 typed for it, and the same two lines on **Log**, which say whether the
 record was made, was there already, or was off. Without both settings,
-nothing is asked of Cloudflare and the record is added at the registrar by
-hand, as before.
+nothing is asked of Cloudflare and the record is added by hand, as before.
 
-What it never does, by design: it never changes or removes a record. It
-makes a record only for a campaign’s own name, only where no record is,
-and only pointing at that campaign’s own `onrender.com` host. If the name
-already has any other record, nothing is changed and Render is asked
-nothing. It never makes a record for a name base.win keeps for itself
+The same two settings are needed for **Add addresses by themselves**, on
+the **Sign-ups** page. It ships off, and a start of the control centre
+never turns it on: an operator turns it on there, with a code typed for
+it, and can turn it off the same way. While it is on, each new sign-up
+has its address added with no press, once its first link has been sent:
+the same one DNS record, then the address in Render, then Render is asked
+to check it until it is confirmed. Every step is on **Log**. It works on
+at most 6 sign-ups a round, begins at most 6 sign-ups’ addresses an hour,
+and gives a sign-up 10 failed tries and 24 hours. After that the
+sign-up’s card says its address needs you. Sales are not paused for
+that, and the customer keeps working at the temporary address. **Try the
+address again** can be pressed once for a sign-up; after that, press
+**Add its address** on its Render page. The steps, the waits and every
+limit are in [docs/SELF-SERVE.md](../../docs/SELF-SERVE.md), under **A
+new customer’s own address**.
+
+What it never does, by design, pressed or by itself: it never changes or
+removes a record. It makes a record only for a campaign’s own name, only
+where no record is, and only pointing at that campaign’s own Render host.
+If the name already has any other record, nothing is changed and Render is
+asked nothing. It never makes a record for a name base.win keeps for itself
 (`www`, `mail`, `hq`, `ops`, `demo`, `staging`, `start` and the like),
 for a name under 3 or over 40 characters, or for one starting with `xn--`
 or `pool-`; those are added by hand. **Check Render’s answers** also reads
@@ -201,9 +230,15 @@ that points at Render is DNS only, and whether there is a wildcard.
 - **DNS only.** Every record that points at Render is **DNS only** (the grey
   cloud): Render makes each address’s certificate, and it can’t through
   Cloudflare’s proxy. Check Render’s answers says if one isn’t.
-- **Turn it off.** Delete `CLOUDFLARE_DNS_TOKEN` on `base-platform`, Save
-  and deploy, then delete the token in Cloudflare. Addresses go back to
-  being added by hand.
+- **If a customer’s server is ever deleted.** Nothing here removes a DNS
+  record. Delete that customer’s record in Cloudflare by hand: the CNAME
+  named for them. Until you do, it stays, pointing at a server that is
+  gone.
+- **Turn it off.** To stop only the adding by itself, press **Turn it
+  off** on the **Sign-ups** page. To stop everything here that asks
+  Cloudflare: delete `CLOUDFLARE_DNS_TOKEN` on `base-platform`, Save and
+  deploy, then delete the token in Cloudflare. Addresses go back to being
+  added by hand.
 - **If the token may have leaked.** Cloudflare → **My Profile → API Tokens**
   → delete it. Then look at the zone’s records and its **Audit Log** for
   anything the control centre’s **Log** doesn’t show, and make a new token.
