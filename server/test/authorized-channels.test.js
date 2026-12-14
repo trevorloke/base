@@ -194,6 +194,7 @@ const SEND_SITES = {
   'server/ext/twostep/locked.js': 2,
   'server/ext/operator/visits.js': 1,
   'server/ext/insights/jobs.js': 1, // the managers' Monday website numbers (account)
+  'server/ext/start/mail.js': 2, // the sign-up desk's first sign-in link and the owner's notices (account)
   'server/ext/voted/signin.js': 2,
   'server/routes/public.js': 2, // site-plain-own (/u, /bu), link-unknown
   'shared/site/components/form.js': 1,

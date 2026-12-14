@@ -1,0 +1,154 @@
+// Every word the sign-up desk answers with (ext/start). An applicant reads
+// them on base.win/start and its progress page, which show them as they
+// come: plain words, in the pages' own style, and never the name of the
+// payment processor or of any other outside service ("the payment page"),
+// as on every page of base.win. The emails the desk sends (mail.js) are
+// written at the end, in the same words.
+
+// The kinds of organization base.win is offered to, in the words and order
+// of the demo's chooser (server/demo/kinds/index.js). The form sends one of
+// five values; candidate, slate and nomination are the three kinds of
+// election campaign. Wherever the desk names a kind, it says it so.
+export const KIND_WORDS = Object.freeze({
+  candidate: 'Election campaign',
+  slate: 'Election campaign',
+  nomination: 'Election campaign',
+  organization: 'Nonprofit or advocacy group',
+  fundraising: 'Fundraising campaign',
+});
+
+export const W = {
+  // Every address under /start/api where the desk is off, and any it doesn't have.
+  notHere: 'not here',
+  // A post from any page but base.win's own.
+  notFromBaseWin: 'not from base.win',
+  json: 'Send the form as JSON.',
+  tooBig: 'That is more than the form sends. Please try again.',
+  tooMany: 'Too many tries. Please wait a few minutes.',
+  closed: 'Sign-ups open soon.',
+  // check-name, when the address can't be looked up just now.
+  check: 'Please try the check again.',
+  tryAgain: "We couldn't check that address just now. Try again in a minute.",
+  payDown: "We couldn't open the payment page. Nothing was charged. Please try again.",
+  taken: 'That address is taken. Try another.',
+  reserved: 'That address is reserved. Try another.',
+  notFound: "We couldn't find this sign-up.",
+  noLink: "Your link isn't ready yet.",
+  // What the progress page says in a state that is not one of the steps.
+  review: "We're checking your payment. We'll email you within one business day.",
+  refused: "We couldn't set this up. We'll refund your payment and email you.",
+  problem: "Setting up is taking longer than it should. We've been told and will email you.",
+  expired: 'This payment page expired. Nothing was charged.',
+  cancelled: 'Payment cancelled. Nothing was charged.',
+  waitlist: "You're on the list. We'll email you when your server is ready. Nothing was charged.",
+  // Beside the form's own boxes.
+  field: {
+    name: 'Enter your name, in at most 120 characters.',
+    email: 'Enter a valid email address.',
+    phone: 'Use at most 40 characters for the phone number.',
+    org_name: "Enter your organization's name, in at most 120 characters.",
+    kind: "Choose what you're running: an election campaign, a nonprofit or advocacy group, or a fundraising campaign.",
+    office: 'Use at most 120 characters for the office or race.',
+    election_date: 'Enter your election day: today or later.',
+    country: 'Choose a country.',
+    region: 'Use at most 80 characters for the province or state.',
+    province: 'Enter a Canadian province or territory, like BC.',
+    city: 'Enter your city or town, in at most 80 characters.',
+    tz: 'Choose a time zone.',
+    slugLength: 'Use 3 to 40 characters.',
+    slugShape: 'Use lowercase letters, numbers and hyphens, starting and ending with a letter or number.',
+    slugHyphens: "Don't use two hyphens in a row.",
+    agree: 'Please accept the User Agreement to continue.',
+    terms: 'The User Agreement has changed. Reload the page to read it.',
+    plan: 'Choose the Free plan.',
+    holds: 'You already have two sign-ups waiting for payment. Finish one of them, or try again later.',
+    turnstile: "Please confirm you're a person, then try again.",
+  },
+  // To the control centre's own calls (ops.js). No browser reads these.
+  ops: {
+    notSigned: 'not signed by base.win',
+    tooBig: 'request too large',
+    noSuchSignup: 'no such sign-up',
+    noSeal: 'nothing to seal the link with: BASE_TWO_STEP_KEY is not set',
+    failed: 'something went wrong',
+    notNow: (state, said) => `this sign-up is ${state}, so it can't be reported ${said}`,
+    notItsAddress: (slug) => `live_origin: not https://${slug}.base.win`,
+    linkTooLong: 'link.expires_at: at most 7 days ahead',
+  },
+};
+
+// The four steps on the progress page, in order.
+export const steps = (slug) => ['Payment received', 'Your own server', 'Your workspace is set up', `${slug}.base.win connected`];
+
+// ── The desk's emails (mail.js) ──
+
+// To the applicant, once their workspace is set up: the link to set their
+// password (url, the one /link gives), that it works once within 7 days,
+// the code their workspace asks for at the first sign-in, and the address
+// they sign in at from then on. where says what the link opens:
+//   temporary    the server's own temporary address, while <slug>.base.win
+//                is being connected
+//   connecting   <slug>.base.win, before it is connected
+//   live         <slug>.base.win, connected
+// It names no outside service and promises no time but the link's 7 days.
+// The authenticator line is true because a new organization's server starts
+// with two-step sign-in required (lib/setup.js twoStepByDefault).
+export const readyEmail = ({ name, orgName, slug, url, where }) => {
+  const address = `${slug}.base.win`;
+  const first = String(name || '').trim().split(/\s+/)[0] || 'there';
+  const signIn = `Once your password is set, you sign in at https://${address}.`;
+  const after = {
+    temporary: `For now, the link opens your workspace at a temporary address while ${address} is being connected. Once ${address} works, sign in at https://${address} with the same password and code.`,
+    connecting: `${address} is still being connected. If the link doesn't open yet, try it again a little later. ${signIn}`,
+  }[where] || signIn;
+  return {
+    subject: 'Your base.win workspace is ready',
+    text: [
+      `Hi ${first},`,
+      '',
+      `Your base.win workspace for ${orgName} is ready.`,
+      '',
+      'Set your password here. The link works once, within 7 days:',
+      url,
+      '',
+      "The first time you sign in, your workspace asks for a code from an authenticator app on your phone: any app that shows 6-digit codes. If you don't have one yet, install one now.",
+      '',
+      after,
+      '',
+      'Questions? Write to go@base.win.',
+      '',
+      'The base.win team',
+    ].join('\n'),
+  };
+};
+
+// To the owner (START_NOTIFY_TO), as a sign-up moves: its address, its
+// organization's name, its kind and its state, and nothing else. Never the
+// applicant's name, email or phone: those stay on this server.
+const NOTICE = {
+  paid: ['paid', 'Paid. It waits for a ready server.'],
+  review: ['held for review', 'Paid, and held for you to look at before its server is set up.'],
+  problem: ['stopped', 'Setting up stopped. It needs a person.'],
+  claimed: ['set up', 'Its server and workspace are set up, and its first sign-in link is ready.'],
+};
+export const NOTICE_STATES = Object.freeze(Object.keys(NOTICE));
+// The kind in the owner's three words; an election campaign also says which
+// of the three kinds it is (candidate, slate or nomination).
+export const kindSaid = (kind) => {
+  const words = KIND_WORDS[kind] || kind;
+  return words === KIND_WORDS.candidate ? `${words} (${kind})` : words;
+};
+export const noticeEmail = ({ slug, orgName, kind, state }) => {
+  const [short, long] = NOTICE[state];
+  return {
+    subject: `Sign-up ${short}: ${slug}.base.win`,
+    text: [
+      `${slug}.base.win`,
+      `Organization: ${orgName}`,
+      `Kind: ${kindSaid(kind)}`,
+      `State: ${long}`,
+      '',
+      "The Sign-ups page of base.win's control centre has the rest.",
+    ].join('\n'),
+  };
+};
