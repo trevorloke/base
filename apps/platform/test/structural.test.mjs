@@ -81,6 +81,13 @@ test('secret-like columns only in the sign-in tables, by their allowed names; a 
     }
   }
   assert.ok(seen > 50, `columns read: ${seen}`);
+  // A column added later, to a table made before, is held to the same rule.
+  const added = [...sql.matchAll(/^alter table (\w+) add column if not exists ([a-z_]+) ([a-z]+)/gm)];
+  assert.ok(added.length >= 7, `added columns read: ${added.length}`);
+  for (const [, table, name, type] of added) {
+    if (!LOOKS_SECRET.test(name) || ['boolean', 'timestamptz', 'int', 'bigint'].includes(type)) continue;
+    assert.fail(`${table}.${name} looks like a secret or a person's detail`);
+  }
   assert.deepEqual(VALUE_KEYS, ['city', 'province', 'rules', 'tz', 'races', 'bounds']);
   assert.deepEqual(pickValues({ city: 'X', tz: 'America/Toronto', token: 's', email: 'e@example.org', races: ['council'], sw: '1, 2', ne: '3, 4' }), { city: 'X', tz: 'America/Toronto', races: ['council'] });
   assert.match(files.find((x) => x.path === 'campaigns.mjs').text, /JSON\.stringify\(pickValues\(values\)\)/);
@@ -96,7 +103,7 @@ test('no line of the log is ever changed or removed', () => {
 
 test('the same kept names as the door; staging and demo are kept too', () => {
   assert.deepEqual(RESERVED, DOOR_RESERVED);
-  for (const name of ['staging', 'demo', 'ops', 'www', 'sample', 'hq']) assert.ok(RESERVED.includes(name), name);
+  for (const name of ['staging', 'demo', 'ops', 'www', 'sample', 'hq', 'signup', 'pool', 'start', 'ready']) assert.ok(RESERVED.includes(name), name);
 });
 
 // Each client is at its own address (https://<name>.base.win, a custom

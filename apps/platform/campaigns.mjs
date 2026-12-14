@@ -1,16 +1,19 @@
 // Campaigns and their environments: what is saved for each (its Render
 // address, the pinned instance), what the last checks said, the chips that
 // show what's wrong, and whether a desk may be opened.
+import { randomInt } from 'node:crypto';
 import { cfg } from './config.mjs';
 import { currentKid } from './keys.mjs';
 import { appendLog } from './log.mjs';
 import { pickValues } from './snippets.mjs';
 
 // A short name is the first part of the campaign's address (<name>.base.win):
-// letters, numbers and dashes, no dash at either end.
-export const NAME_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+// letters, numbers and dashes, no dash at either end. Never pool-…: those
+// are the ready servers' (below).
+export const NAME_RE = /^(?!pool-)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 // Names base.win keeps for itself (apps/door/door.mjs has the same list; a test checks).
-export const RESERVED = ['ops', 'hub', 'api', 'admin', 'platform', '_ops', '_hooks', 'www', 'door', 'status', 'help', 'mail', 'app', 'desk', 'field', 'site', 'login', 'assets', 'sample', 'staging', 'demo', 'hq'];
+export const RESERVED = ['ops', 'hub', 'api', 'admin', 'platform', '_ops', '_hooks', 'www', 'door', 'status', 'help', 'mail', 'app', 'desk', 'field', 'site', 'login', 'assets', 'sample', 'staging', 'demo', 'hq',
+  'signup', 'pool', 'start', 'ready'];
 export const NAME_HELP = 'Use letters, numbers and dashes. It’s the address: <name>.base.win.';
 
 // A client's own address, as the owner reads it and as the poller asks it.
@@ -33,6 +36,15 @@ export const normalizeOrigin = (x, { allowLocal = cfg().allowLocal } = {}) => {
 // check a client gets, it gets too.
 export const HQ = 'hq';
 export const isLive = (campaign) => campaign?.kind === 'client' || campaign?.kind === 'hq';
+
+// A ready server (pool.mjs): a server and its own database, made in Render
+// ahead of time for the next person who signs up. Its short name is pool-
+// and six random letters and digits, made by the press and never typed: it
+// may later show in someone's address bar, so it says nothing about anyone.
+export const POOL_NAME_RE = /^pool-[a-z2-7]{6}$/;
+const POOL_LETTERS = 'abcdefghijklmnopqrstuvwxyz234567';
+export const newPoolName = () => `pool-${Array.from({ length: 6 }, () => POOL_LETTERS[randomInt(POOL_LETTERS.length)]).join('')}`;
+const POOL_NAME_WORDS = 'A ready server’s short name is pool- and six letters or digits, and only a ready server has one.';
 
 // HQ's addresses: its Render one and hq.base.win. Only HQ's row may save
 // either, and only HQ's row pins the server behind them; otherwise HQ could
@@ -115,6 +127,8 @@ export const entryState = (server, kid = currentKid()) => {
 // server checks everything again itself).
 export const openBlock = (campaign, envRow, server, kid = currentKid()) => {
   if (campaign.archived_at) return 'archived';
+  // A ready server has no organization yet: there is no desk to open.
+  if (campaign.kind === 'pool') return 'ready-server';
   if (!envRow?.server_url) return 'no-address';
   if (!server) return 'not-checked';
   if (!server.answering) return 'not-answering';
@@ -183,9 +197,11 @@ export const chipsFor = ({ campaign, envRow, server, pub, newest, staging = null
 };
 
 // Every campaign for the list, with its environment and newest checks. HQ
-// first, then the sample, then the clients.
-export const listCampaigns = async (db) => {
-  const campaigns = (await db.query("select * from campaigns order by kind = 'hq' desc, kind = 'sample' desc, archived_at is not null, display")).rows;
+// first, then the sample, then the clients. Ready servers only when asked
+// for (the Render page's own section): never on the campaigns list.
+export const listCampaigns = async (db, { pools = false } = {}) => {
+  const campaigns = (await db.query(`select * from campaigns where ($1::boolean or kind <> 'pool')
+    order by kind = 'hq' desc, kind = 'sample' desc, archived_at is not null, display`, [pools])).rows;
   const envs = (await db.query('select * from environments')).rows;
   const checks = await latestChecks(db);
   const newest = await newestCommit(db);
@@ -208,7 +224,7 @@ export const listCampaigns = async (db) => {
 export const campaignView = async (db, name) => {
   const c = await getCampaign(db, name);
   if (!c) return null;
-  const all = await listCampaigns(db);
+  const all = await listCampaigns(db, { pools: c.kind === 'pool' });
   const v = all.find((x) => x.campaign.name === name);
   return { ...v, history: await history(db, name, v.env) };
 };
@@ -245,6 +261,7 @@ export const saveEnv = async (tx, { name, env, display, serverUrl, operatorId })
 // A new campaign row and its environment (the wizard and "already running" use it).
 export const createCampaign = async (tx, { name, display, kind = 'client', values = {}, serverUrl = null, operatorId = null, action = 'campaign.create' }) => {
   if (kind !== 'hq' && isHqAddress(serverUrl)) throw new Error(HQ_ADDRESS_WORDS);
+  if ((kind === 'pool') !== String(name).startsWith('pool-') || (kind === 'pool' && !POOL_NAME_RE.test(name))) throw new Error(POOL_NAME_WORDS);
   await tx.query('insert into campaigns (name, display, kind, values) values ($1, $2, $3, $4)', [name, display, kind, JSON.stringify(pickValues(values))]);
   await tx.query('insert into environments (campaign, env, server_url) values ($1, $2, $3)', [name, kind === 'sample' ? 'staging' : 'production', serverUrl]);
   await appendLog(tx, { operatorId, action, campaign: name, payload: { display } });

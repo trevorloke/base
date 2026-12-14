@@ -4,8 +4,9 @@
 // resizes anything; Render is asked only from inside a signed-in request,
 // never by the poller or a page builder; every change goes through a code
 // typed for it and the log; the lists of settings that may be read or
-// written are exactly these; and nothing under apps/platform can run other
-// code or carries a package of its own.
+// written are exactly these; a ready server is made only by a press with a
+// code, never on a timer or at start; and nothing under apps/platform can
+// run other code or carries a package of its own.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -14,8 +15,9 @@ import { fileURLToPath } from 'node:url';
 import { baseEnv } from './helpers.mjs';
 
 baseEnv();
-const { CALLS } = await import('../render-api.mjs');
+const { CALLS, SHAPES } = await import('../render-api.mjs');
 const { READABLE, WRITABLE, WRITABLE_MADE, neededFor, writableFor } = await import('../render-guard.mjs');
+const { WHATS } = await import('../render-routes.mjs');
 const { DENY } = await import('../snippets.mjs');
 const { cfg } = await import('../config.mjs');
 
@@ -94,6 +96,12 @@ test('the calls Render can be asked are exactly these, and nothing destructive c
   // The only quoted HTTP methods in the file are the table's.
   const methods = [...api.matchAll(/'(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)'/g)].map((m) => m[1]);
   assert.equal(methods.filter((m) => m !== 'GET').length, Object.values(CALLS).filter(([m]) => m !== 'GET').length + 0, 'every write is a row of the table');
+  // A Small ready server is made with a new campaign's words but the
+  // database plan (render.yaml's for base-platform-db); a Standard one with
+  // a new campaign's. Nothing else differs, and nothing else is made.
+  assert.deepEqual({ ...SHAPES.pool, databasePlan: null, databasePlanApi: null }, { ...SHAPES.make, databasePlan: null, databasePlanApi: null });
+  assert.deepEqual([SHAPES.pool.databasePlan, SHAPES.pool.databasePlanApi, SHAPES.make.databasePlan, SHAPES.make.databasePlanApi], ['basic-256mb', 'basic_256mb', 'basic-1gb', 'basic_1gb']);
+  assert.ok(Object.isFrozen(SHAPES.pool));
   // No request function is exported: only the client's maker, its table and its words.
   const exported = [...api.matchAll(/^export (?:const|function|class) (\w+)/gm)].map((m) => m[1]);
   assert.deepEqual(exported.sort(), ['CALLS', 'SHAPES', 'makeRender', 'sharedRender']);
@@ -143,17 +151,66 @@ test('every Render change goes through a code typed for it and the log; the 10-m
   const change = posts.find((p) => p.includes("'/c/:name/render/:what'"));
   assert.ok(change.indexOf("action: 'render.start'") > 0 && change.indexOf("action: 'render.start'") < change.indexOf('await run('), 'render.start is written before the call');
   assert.ok(change.indexOf('await run(') < change.indexOf("action: 'render.result'"), 'render.result after it');
+  assert.deepEqual(WHATS, ['link', 'deploy', 'restart', 'key', 'domain', 'close-db', 'set', 'make', 'pool']);
+});
+
+// S4 for ready servers: made only by a press on the one change route,
+// after a code typed for it; the press's own start line is committed
+// before Render is asked; and nothing calls it on a timer, at start or
+// from the poller.
+test('a ready server is made only by a press with a code: its start line first, and nothing runs on its own', () => {
+  const routes = file('render-routes.mjs');
+  const pool = file('pool.mjs');
+  // The press: the change route's own branch, the code checked before anything else is asked.
+  const change = routes.split(/\n(?=\s*app\.(?:get|post)\()/).find((p) => p.includes("'/c/:name/render/:what'"));
+  const press = change.slice(change.indexOf("if (what === 'pool')"), change.indexOf('const camp = client ? await getCampaign('));
+  assert.ok(press.length > 200, 'the press is a branch of the change route');
+  const code = press.indexOf('await freshAppCode(c, ctx, f)');
+  const refused = press.indexOf("if (typed !== 'ok')");
+  const starts = [...press.matchAll(/startPoolMake\(/g)];
+  assert.equal(starts.length, 1, 'one press');
+  assert.ok(code > 0 && code < refused && refused < starts[0].index, 'the code is checked before the press');
+  assert.match(press.slice(refused, starts[0].index), /return c\.html\(String\(poolPage\(/, 'a code that isn’t right ends the request');
+  assert.match(press.slice(starts[0].index), /^startPoolMake\(db, client, \{ plan, operatorId, askedBy: session\.tokenHash,/, 'an operator’s press');
+  assert.match(press, /const operatorId = session\.operator\.id;/);
+  assert.doesNotMatch(press, /\.(deploy|restart|setOne|addDomain|checkDomain|closeDatabase|target|makeTarget|poolTarget)\(/, 'the press asks Render nothing itself');
+  // Only that route calls it (comments aside); only the routes import pool.mjs.
+  const live = (text) => text.replace(/^\s*\/\/.*$/gm, '');
+  for (const f of files.filter((x) => x.path !== 'pool.mjs')) {
+    assert.equal([...live(f.text).matchAll(/startPoolMake\(/g)].length, f.path === 'render-routes.mjs' ? 1 : 0, f.path);
+  }
+  const importers = files.filter((f) => /from\s+'[^']*pool\.mjs'/.test(f.text)).map((f) => f.path).sort();
+  assert.deepEqual(importers, ['render-routes.mjs'], 'only the routes use ready servers');
+  for (const path of ['server.mjs', 'poller.mjs', 'db.mjs', 'log.mjs', 'checklist.mjs']) assert.doesNotMatch(file(path), /pool\.mjs|startPoolMake/, path);
+  // Nothing in pool.mjs runs by itself.
+  for (const never of ['setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask', 'process.on', 'process.nextTick']) assert.ok(!pool.includes(never), `pool.mjs holds ${never}`);
+  assert.doesNotMatch(pool, /^(await |[A-Za-z_$][\w$.]*\s*\()/m, 'pool.mjs calls nothing when it is loaded');
+  // In one transaction: its row, its job and "Asked Render to…" are saved before the make steps run.
+  const fn = pool.slice(pool.indexOf('export const startPoolMake'), pool.indexOf('\n};\n', pool.indexOf('export const startPoolMake')));
+  const start = fn.indexOf("action: 'render.start'");
+  const run = fn.indexOf('await runMake(');
+  assert.ok(start > 0 && start < run, 'render.start is written before the make steps');
+  assert.ok(fn.indexOf('await db.transaction(') < fn.indexOf('createCampaign(') && fn.indexOf('createCampaign(') < start, 'the row, then its start line, in one transaction');
+  assert.ok(fn.indexOf('poolRefusal(') < fn.indexOf('createCampaign('), 'the gate and the limits, first');
+  assert.ok(run < fn.indexOf("action: 'render.result'"), 'render.result after it');
+  assert.doesNotMatch(fn, /\.make(Database|Service)\(/, 'the make steps make each thing, not the press');
+  // Its random part is from node:crypto.
+  const camps = file('campaigns.mjs');
+  assert.match(camps, /import \{ randomInt \} from 'node:crypto';/);
+  assert.match(camps, /export const newPoolName = \(\) => `pool-\$\{Array\.from\(\{ length: 6 \}, \(\) => POOL_LETTERS\[randomInt\(POOL_LETTERS\.length\)\]\)\.join\(''\)\}`;/);
+  for (const path of ['campaigns.mjs', 'pool.mjs']) assert.doesNotMatch(file(path), /Math\.random/, path);
 });
 
 // S5
 test('the settings that may be read or written are exactly these: no secret, nothing of staging’s', () => {
+  // The last is a ready server's only: where its first campaign comes from.
   assert.deepEqual(READABLE, ['NODE_ENV', 'BASE_ENV', 'BASE_PUBLIC_URL', 'BASE_BRAND', 'BASE_ORG_NAME', 'BASE_JURISDICTION', 'BASE_TZ',
-    'BASE_CITY', 'BASE_SLATES', 'BASE_PROVINCE', 'BASE_GEO_BOUNDS', 'BASE_CANDIDATES', 'BASE_PLATFORM_PUBKEY']);
+    'BASE_CITY', 'BASE_SLATES', 'BASE_PROVINCE', 'BASE_GEO_BOUNDS', 'BASE_CANDIDATES', 'BASE_PLATFORM_PUBKEY', 'BOOTSTRAP_FROM']);
   assert.deepEqual(WRITABLE, ['BASE_PLATFORM_PUBKEY']);
   const snippets = file('snippets.mjs');
   const LATER = /const LATER = \[([\s\S]*?)\];/.exec(snippets)[1].match(/[A-Z][A-Z0-9_]+/g);
   assert.ok(LATER.length >= 10);
-  const never = ['DATABASE_URL', 'BASE_TWO_STEP_KEY', 'GOOGLE_TOKEN_KEY', 'RENDER_API_KEY', 'OPS_SECRET', 'OPS_SETUP_CODE', 'PLATFORM_SIGNING_KEY', ...DENY, ...LATER];
+  const never = ['DATABASE_URL', 'BASE_TWO_STEP_KEY', 'GOOGLE_TOKEN_KEY', 'RENDER_API_KEY', 'OPS_SECRET', 'OPS_SETUP_CODE', 'PLATFORM_SIGNING_KEY', 'BOOTSTRAP_SECRET', ...DENY, ...LATER];
   for (const name of never) {
     assert.ok(!READABLE.includes(name), `${name} can be read`);
     assert.ok(!WRITABLE.includes(name), `${name} can be written`);
@@ -165,15 +222,17 @@ test('the settings that may be read or written are exactly these: no secret, not
   assert.deepEqual(neededFor({ kind: 'sample', values: {} }), ['BASE_ENV', 'BASE_PLATFORM_PUBKEY']);
   assert.deepEqual(neededFor(running), ['NODE_ENV', 'BASE_ENV', 'BASE_PUBLIC_URL', 'BASE_BRAND', 'BASE_ORG_NAME', 'BASE_JURISDICTION', 'BASE_TZ',
     'BASE_CITY', 'BASE_SLATES', 'BASE_PLATFORM_PUBKEY'], 'a campaign added as already running: the three it never had are its own configuration');
-  assert.deepEqual(neededFor(made), READABLE);
-  for (const c of [running, made, { kind: 'sample', values: {} }]) assert.deepEqual(writableFor(c), ['BASE_PLATFORM_PUBKEY']);
+  assert.deepEqual(neededFor(made), READABLE.slice(0, -1), 'a campaign made with New campaign: all but a ready server’s own');
+  const pool = { name: 'pool-abcdef', kind: 'pool', values: {}, pool_plan: 'small' };
+  assert.deepEqual(neededFor(pool), ['NODE_ENV', 'BASE_ENV', 'BASE_BRAND', 'BASE_CANDIDATES', 'BASE_PLATFORM_PUBKEY', 'BOOTSTRAP_FROM'], 'a ready server: generic ones and base.win’s key');
+  for (const c of [running, made, { kind: 'sample', values: {} }, pool]) assert.deepEqual(writableFor(c), ['BASE_PLATFORM_PUBKEY']);
   // Stage 2, with the gate open: a campaign made with New campaign may have
   // its missing settings added, each to its own value. Never the others.
   assert.deepEqual(WRITABLE_MADE, ['BASE_PLATFORM_PUBKEY', 'BASE_PUBLIC_URL', 'BASE_BRAND', 'BASE_ORG_NAME', 'BASE_CITY', 'BASE_JURISDICTION',
     'BASE_PROVINCE', 'BASE_TZ', 'BASE_SLATES', 'BASE_GEO_BOUNDS', 'BASE_CANDIDATES']);
   for (const name of [...never, 'NODE_ENV', 'BASE_ENV', 'BASE_OWN_URL', 'APP_HOSTS', 'GOOGLE_MAPS_TILES']) assert.ok(!WRITABLE_MADE.includes(name), `${name} can be written`);
   assert.deepEqual(writableFor(made, { stage2: true }), WRITABLE_MADE);
-  for (const c of [running, { kind: 'sample', values: {} }, { ...made, kind: 'sample' }]) assert.deepEqual(writableFor(c, { stage2: true }), ['BASE_PLATFORM_PUBKEY']);
+  for (const c of [running, { kind: 'sample', values: {} }, { ...made, kind: 'sample' }, pool, { ...made, name: 'pool-abcdef', kind: 'pool' }]) assert.deepEqual(writableFor(c, { stage2: true }), ['BASE_PLATFORM_PUBKEY']);
 });
 
 // S6

@@ -648,4 +648,35 @@ describe('v2, signed by base.win: a ready server', () => {
     for (const r of [a, b]) works.push((await post('/api/auth/reset/check', { token: r.json.link.token })).status === 200);
     assert.deepEqual(works.sort(), [false, true], 'the link made last');
   });
+
+  test('two sign-ups sent to one ready server at once: one gets it, the other is 409, and nothing of the other is kept', async () => {
+    await fromNothing(db);
+    for (const k of ADOPTABLE.flatMap((n) => settingNames(n))) delete process.env[k];
+    const other = {
+      ...B2, request_id: 'another-sign-up-0009', host: 'someone-else.base.win', campaign: { ...B2.campaign, name: 'Someone Else' },
+      admin: { ...B2.admin, email: 'someone@example.org' }, place: { ...B2.place, tz: 'America/Toronto', public_url: 'https://someone-else.base.win' },
+    };
+    const [a, b] = await Promise.all([call2(B2), call2(other)]);
+    assert.deepEqual([a.status, b.status].sort(), [200, 409], JSON.stringify([a.json, b.json]));
+    const [won, lost] = a.status === 200 ? [B2, other] : [other, B2];
+    const refused = a.status === 200 ? b : a;
+    assert.ok(['this server already has its campaign', 'this server is already being set up for another sign-up'].includes(refused.json.error), refused.json.error);
+    assert.deepEqual((await db.query('select request_id from bootstrap_runs')).rows.map((r) => r.request_id), [won.request_id]);
+    assert.deepEqual((await db.query('select distinct request_id from server_settings')).rows.map((r) => r.request_id), [won.request_id]);
+    assert.deepEqual((await db.query('select email from users')).rows.map((r) => r.email), [won.admin.email]);
+    assert.deepEqual((await db.query('select name from workspaces')).rows.map((r) => r.name), [won.campaign.name]);
+    assert.equal(process.env.BASE_PUBLIC_URL, won.place.public_url);
+    assert.equal(process.env.BASE_TZ, won.place.tz);
+    // The one refused, sent again later: still 409, and the one that won is untouched.
+    assert.equal((await call2(lost)).status, 409);
+    assert.equal(process.env.BASE_PUBLIC_URL, won.place.public_url);
+    // A set-up begun but stopped before its campaign was made is still that sign-up's alone.
+    await fromNothing(db);
+    await db.query("insert into bootstrap_runs (request_id, steps) values ('begun-and-stopped-01', '{\"settings\":true}'::jsonb)");
+    const r = await call2(B2);
+    assert.equal(r.status, 409);
+    assert.deepEqual(r.json, { error: 'this server is already being set up for another sign-up' });
+    assert.equal(await count('workspaces'), 0);
+    assert.equal(await count('users'), 0);
+  });
 });

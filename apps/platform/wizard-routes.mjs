@@ -9,7 +9,7 @@ import { pubkeyValue } from './keys.mjs';
 import { NAME_RE, NAME_HELP, RESERVED, normalizeOrigin, getCampaign, campaignView, createCampaign, saveEnv, entryState, isHqAddress, HQ_ADDRESS_WORDS, oldRelease, publicState } from './campaigns.mjs';
 import { doneFor, setItem } from './checklist.mjs';
 import { PROVINCES, TIME_ZONES, JURISDICTIONS, RACES, tzFor, pickValues, hasValues, mapBounds, renderSnippet } from './snippets.mjs';
-import { newPage, setupPage, runningSetupPage, existingPage } from './pages/wizard.mjs';
+import { newPage, setupPage, runningSetupPage, existingPage, POOL_PREFIX_WORDS } from './pages/wizard.mjs';
 import { makeGate, makeState, makeLines, makeWords, byHand, finished } from './render-make.mjs';
 import { makeRefusal, makeNames } from './render-guard.mjs';
 import { cfg } from './config.mjs';
@@ -27,9 +27,12 @@ const UNREAD_LINES = ['Database ready', 'First build live'];
 const WRONG_CODE = 'That code didn’t work. Type the one your app shows now.';
 const NOT_AN_ADDRESS = 'That isn’t a Render address: it starts with https:// and has no path.';
 
-// Why a short name can't be used, or null.
+// Why a short name can't be used, or null. One that starts with pool- is a
+// ready server's, refused in words of its own; every other goes through
+// NAME_RE.
 export const nameProblem = async (db, name) => {
   if (RESERVED.includes(name)) return 'That name is kept for base.win.';
+  if (name.startsWith('pool-')) return POOL_PREFIX_WORDS;
   if (!NAME_RE.test(name)) return NAME_HELP;
   if (await getCampaign(db, name)) return 'That name is taken.';
   return null;
