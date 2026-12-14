@@ -120,6 +120,14 @@ A campaign added with **Add a campaign that’s already running** has a shorter
 set-up page: its settings already live in Render, so the page shows only the
 `BASE_PLATFORM_PUBKEY` line to add and the address step.
 
+## Sign-ups at base.win/start
+
+How self-serve sign-up works, from the form at `https://base.win/start`
+to a workspace at its own address: the four parts, the settings by name,
+the signed calls, the states of a sign-up, the limits, what is kept
+where, and this control centre’s structural tests. It is all in
+[docs/SELF-SERVE.md](../../docs/SELF-SERVE.md).
+
 ## Render, from the control centre
 
 This part is off until a Render key is set. Without one, no page here has a
