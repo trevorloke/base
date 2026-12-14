@@ -284,6 +284,24 @@ if (isMain) {
     console.error(refused);
     process.exit(1);
   }
+  // The settings this server keeps in its own database (lib/adopted.js): a
+  // new organization's address, name, place and rules, saved by its signed
+  // set-up (routes/bootstrap.js). Taken before the start-up notes below read
+  // them, and before the first request; Render's own settings win, and each
+  // one that does is named in the log. A server with none saved, as every
+  // other one is, changes nothing. A database not answering yet is asked
+  // again every 10 s until it does. Names only, never a value.
+  const adoptAtStart = () => getDb().then((db) => adoptSaved(db)).then(
+    ({ adopted, render }) => {
+      if (adopted.length) console.log(`base.win: settings kept in this server's database, in use: ${adopted.join(', ')}`);
+      if (render.length) console.warn(`base.win: Render's own value is used for ${render.join(', ')}, not the one kept in this server's database`);
+    },
+    (e) => {
+      console.error(`base.win: the settings kept in this server's database can't be read yet (${String(e?.message || e).split('\n')[0].slice(0, 200)}); trying again in 10 s`);
+      setTimeout(adoptAtStart, 10_000).unref?.();
+    },
+  );
+  await adoptAtStart();
   for (const note of bootNotes()) console.warn(note);
   // The demo, where every visitor has a private sample of their own
   // (BASE_ENV=demo with DEMO_SANDBOXES=on; lib/demoguard.js): the database
@@ -312,24 +330,6 @@ if (isMain) {
     // counts: how many, never where to.
     onEgressRefused(() => { countDemo(demoDb, {}, 'egress'); });
   }
-  // The settings this server keeps in its own database (lib/adopted.js): a
-  // new organization's address, name, place and rules, saved by its signed
-  // set-up (routes/bootstrap.js). Taken before the first request; Render's
-  // own settings win, and each one that does is named in the log. A server
-  // with none saved, as every other one is, changes nothing. A database not
-  // answering yet is asked again every 10 s until it does. Names only,
-  // never a value.
-  const adoptAtStart = () => getDb().then((db) => adoptSaved(db)).then(
-    ({ adopted, render }) => {
-      if (adopted.length) console.log(`base.win: settings kept in this server's database, in use: ${adopted.join(', ')}`);
-      if (render.length) console.warn(`base.win: Render's own value is used for ${render.join(', ')}, not the one kept in this server's database`);
-    },
-    (e) => {
-      console.error(`base.win: the settings kept in this server's database can't be read yet (${String(e?.message || e).split('\n')[0].slice(0, 200)}); trying again in 10 s`);
-      setTimeout(adoptAtStart, 10_000).unref?.();
-    },
-  );
-  await adoptAtStart();
   const port = Number(process.env.PORT) || 3200;
   // BASE_PATH=/imaginesurrey: this Ground answers under base.win/imaginesurrey
   // (lib/mount.js); unset, at the site's root.
