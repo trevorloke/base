@@ -316,7 +316,13 @@ desk.post('/start/api/link', async (c) => {
     'update start_signups set link_read_at = $2 where id = $1 and link_read_at is null and link_sealed = $3 returning id',
     [row.id, new Date(now()), row.link_sealed],
   )).rows.length > 0;
-  if (!first) return c.json({ error: linkGiven() }, 410);
+  if (!first) {
+    // Not this request's to carry: another took it in the same moment
+    // (handed over), or a new link took its place between the two steps
+    // (none was handed over; asked again, the new one is).
+    const after = await rowById(db, row.id);
+    return after?.link_read_at ? c.json({ error: linkGiven() }, 410) : c.json({ error: W.noLink }, 404);
+  }
   return c.json({ ok: true, url: `${linkOrigin(row)}/reset#t=${token}`, temporary: !row.live_at, emailed: emailConfigured() });
 });
 

@@ -1241,6 +1241,26 @@ test('the first sign-in link: only to the browser holding t and k; the temporary
   await db.query('update start_signups set link_read_at = null where id = $1', [s.id]);
   const together = await Promise.all([1, 2, 3].map(() => ask('POST', '/start/api/link', { body: both })));
   assert.deepEqual(together.map((x) => x.status).sort(), [200, 410, 410]);
+  // A new link takes the place of this one between the desk's two steps
+  // (it reads the row, then marks the link read): none was handed over, so
+  // the answer never says one was, and asked again the new link is given.
+  await db.query('update start_signups set link_read_at = null where id = $1', [s.id]);
+  const token2 = store.newToken(32);
+  const query = db.query;
+  db.query = async (sql, ...more) => {
+    if (/set link_read_at = \$2 where id = \$1 and link_read_at is null and link_sealed = \$3/.test(sql)) {
+      db.query = query;
+      await db.query('update start_signups set link_sealed = $2 where id = $1', [s.id, store.seal(token2)]);
+    }
+    return query.call(db, sql, ...more);
+  };
+  r = await ask('POST', '/start/api/link', { body: both });
+  db.query = query;
+  assert.deepEqual([r.status, r.json], [404, { error: W.noLink }], 'not "handed over": nothing was');
+  assert.equal((await store.rowById(db, s.id)).link_read_at, null);
+  r = await ask('POST', '/start/api/link', { body: both });
+  assert.deepEqual([r.status, r.json.url], [200, `${temp}/reset#t=${token2}`]);
+  await db.query('update start_signups set link_sealed = $2 where id = $1', [s.id, store.seal(token)]);
   // Live, with a link not handed over yet (a new one from the control
   // centre, which starts unread): its own address, once.
   await db.query(`update start_signups set state = 'live', live_at = $2, link_read_at = null where id = $1`, [s.id, new Date()]);
