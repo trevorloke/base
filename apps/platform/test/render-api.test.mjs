@@ -363,6 +363,102 @@ test('Check Render’s answers: each read is “as expected”, or names what is
   world.up();
 });
 
+// Ready servers make the lists longer. An entry that can't be read is left
+// out and counted; it fails a line only when it may be one the pages need
+// (its id can't be read, or it is the control centre's own service, the
+// sample's, or base-platform-db), and a look by name refuses to say
+// "nothing there" while one may be under that name.
+test('a list with an entry that can’t be read: counted, failing a line only when it may be one the pages need; a look by name can’t say “none”', async () => {
+  const c = client();
+  const ids = { service: IDS.staging, database: IDS.stagingDb };
+  const by = async () => Object.fromEntries(clean(await c.check(ids)).map((l) => [l.call, l]));
+  // A database whose name isn't one Render gives: left out and counted.
+  const odd = { ...world.database('base-win-b-db'), id: 'dpg-odd0000000000000001', name: 'Odd Name' };
+  world.databases.push(odd);
+  let l = await by();
+  assert.deepEqual([l.databases.ok, l.databases.skipped, l.databases.fields], [true, 1, []]);
+  assert.equal(l.services.skipped, undefined, 'nothing left out, nothing said');
+  // Its id can't be read: it may be any of them.
+  odd.id = 'not an id';
+  l = await by();
+  assert.deepEqual([l.databases.ok, l.databases.skipped, l.databases.fields], [false, 1, ['id', 'name']]);
+  world.databases = world.databases.filter((d) => d !== odd);
+  // The sample's own database, or base-platform-db, can't be read: the line fails.
+  const staging = world.database('base-win-staging-db');
+  staging.name = 'Base Win Staging';
+  l = await by();
+  assert.deepEqual([l.databases.ok, l.databases.fields], [false, ['name']]);
+  staging.name = 'base-win-staging-db';
+  world.ignoreOwnerFilter = true;
+  const twin = { ...world.database('base-platform-db'), id: 'dpg-odd0000000000000002', owner: {} };
+  world.databases.push(twin);
+  l = await by();
+  assert.deepEqual([l.databases.ok, l.databases.fields], [false, ['owner.id']]);
+  world.databases = world.databases.filter((d) => d !== twin);
+  world.ignoreOwnerFilter = false;
+  // A service: another campaign's, unreadable, is counted; the sample's fails the line.
+  const b = world.service('base-win-b');
+  b.type = 'odd_type';
+  l = await by();
+  assert.deepEqual([l.services.ok, l.services.skipped, l.services.fields], [true, 1, []]);
+  // A look by name: an unreadable entry under that name, or one with no name, means it can't say "none".
+  assert.deepEqual(clean(await c.byName('service', 'base-win-b')), { ok: false, status: null, problem: 'unexpected-answer', unsure: false, field: 'name' });
+  assert.deepEqual(await c.byName('service', 'base-win-zz'), { ok: true, list: [] });
+  b.type = 'web_service';
+  const staged = world.service('base-win-staging');
+  staged.type = 'odd_type';
+  l = await by();
+  assert.deepEqual([l.services.ok, l.services.fields], [false, ['type']]);
+  staged.type = 'web_service';
+  const nameless = { ...world.database('base-win-b-db'), id: 'dpg-odd0000000000000003', name: 7 };
+  world.databases.push(nameless);
+  assert.equal((await c.byName('database', 'base-win-zz-db')).problem, 'unexpected-answer');
+  world.databases = world.databases.filter((d) => d !== nameless);
+  assert.deepEqual(await c.byName('database', 'base-win-zz-db'), { ok: true, list: [] });
+  l = await by();
+  assert.ok(Object.values(l).every((x) => x.ok && x.skipped === undefined), JSON.stringify(l));
+});
+
+// A Small ready server's database is made on base-platform-db's plan
+// (render.yaml), so Check Render’s answers reads Render's word for that plan
+// there before a Small one is made. Standard needs nothing more.
+test('Check Render’s answers, for ready servers: base-platform-db read with the plan a Small one’s database is made on', async () => {
+  const c = client();
+  const ids = { service: IDS.staging, database: IDS.stagingDb };
+  const small = (got) => got.lines.find((x) => x.call === 'make-small');
+  let got = clean(await c.checkMake(ids));
+  assert.deepEqual(small(got), { call: 'make-small', ok: true, problem: null, status: null, fields: [] });
+  assert.deepEqual([got.ready, got.small, got.pool, got.shapes], [true, true, c.poolShapes, c.makeShapes]);
+  assert.match(c.poolShapes, /^[0-9a-f]{16}$/);
+  assert.notEqual(c.poolShapes, c.makeShapes);
+  const own = world.database('base-platform-db');
+  own.plan = 'basic_1gb';
+  got = await c.checkMake(ids);
+  assert.deepEqual([small(got).ok, small(got).fields, got.ready, got.small], [false, ['plan'], true, false], 'only Small waits');
+  own.plan = 'basic_256mb';
+  own.name = 'base-platform-db-2';
+  got = await c.checkMake(ids);
+  assert.deepEqual([small(got).fields, got.small], [['name'], false]);
+  own.name = 'base-platform-db';
+  // Under that name but unreadable, or a database with no name: it can't be told.
+  world.ignoreOwnerFilter = true;
+  const twin = { ...own, id: 'dpg-odd0000000000000004', owner: {} };
+  world.databases.push(twin);
+  got = await c.checkMake(ids);
+  assert.deepEqual([small(got).fields, got.small], [['name'], false]);
+  world.databases = world.databases.filter((d) => d !== twin);
+  world.ignoreOwnerFilter = false;
+  // The list not read: not as expected, with why.
+  world.refuse(503, { on: /^GET \/postgres\?/, times: 2 });
+  got = clean(await c.checkMake(ids));
+  assert.deepEqual([small(got).ok, small(got).problem, got.small], [false, 'error', false]);
+  world.up();
+  // No staging to compare with: never ready, Small or not.
+  got = await c.checkMake();
+  assert.deepEqual([got.ready, got.small, small(got).ok], [false, false, true]);
+  assert.deepEqual(world.forbidden, []);
+});
+
 test('what was read is kept a minute, cut down; a failure is not kept; a change is always checked afresh', async () => {
   const w = fakeWorld();
   const c = makeRender({ send: w.send });
@@ -410,6 +506,10 @@ test('what a new campaign is made as: the same words as the wizard’s block and
   const platform = yaml.slice(yaml.indexOf('name: base-platform\n'), yaml.indexOf('\ndatabases:'));
   assert.match(platform, new RegExp(`^    buildCommand: ${SHAPES.platformBuild}\\s*(#.*)?$`, 'm'), 'render.yaml builds the control centre the way the Render page checks for');
   assert.equal(Object.keys(CALLS).length, 19, 'stage 1’s sixteen and stage 2’s three');
+  // A Small ready server's database: base-platform-db's plan in render.yaml, by the same calls.
+  const p = SHAPES.pool;
+  assert.match(yaml.slice(yaml.indexOf('\ndatabases:')), new RegExp(`- name: base-platform-db\\n\\s+plan: ${p.databasePlan}\\b[^\\n]*\\n\\s+region: ${p.region}\\n\\s+postgresMajorVersion: "${p.postgres}"`));
+  assert.equal(p.databasePlanApi, p.databasePlan.replace('-', '_'));
 });
 
 test('a create Render answered (2xx) but whose answer can’t be read is “unsure”, never “refused”', async () => {

@@ -6,6 +6,7 @@ const ENV = { production: 'production', staging: 'staging' };
 const envWord = (p) => ENV[p?.env] || 'the';
 
 // What a Render change was, as the log says it ("Asked Render to …").
+const SIZES = { small: 'Small', standard: 'Standard' };
 const RENDER_ASKED = {
   deploy: () => 'deploy the latest version',
   restart: () => 'restart the server',
@@ -14,10 +15,13 @@ const RENDER_ASKED = {
   'close-db': () => 'close the database to the internet',
   set: (p) => `add ${p.setting ? newNameOf(String(p.setting)) : 'a missing setting'}`,
   make: (p) => ({ database: `make the database${p.label ? ` ${p.label}` : ''}`, service: `make the service${p.label ? ` ${p.label}` : ''}`, domain: `add ${p.host || 'its address'}` }[p.step] || 'make the campaign'),
+  // Make a ready server (pool.mjs): the press, before its own steps.
+  pool: (p) => `make a ready server (${SIZES[p.plan] || 'size not saved'})${p.label ? `: ${p.label}` : ''}`,
 };
 const RENDER_DENIED = { code: 'wrong code', old: 'old page', target: 'not this campaign’s service', caps: 'too many changes', busy: 'another change was still running', state: 'nothing to change', gate: 'Check Render’s answers hasn’t opened it', wait: 'wait two minutes after a make with no answer' };
 const renderResult = (p) => {
   if (p.found) return 'Found what Render had already made';
+  if (p.what === 'pool') return p.ok ? 'Render made the ready server' : p.unsure ? 'No answer from Render' : 'Making the ready server stopped';
   if (p.ok) return 'Render did it';
   if (p.unsure) return 'No answer from Render';
   return p.status ? `Render didn’t do it (answer ${p.status})` : 'Render didn’t do it';
@@ -34,6 +38,9 @@ export const WORDS = {
   'campaign.edit': () => 'Edited the campaign',
   'campaign.archive': () => 'Archived the campaign',
   'campaign.unarchive': () => 'Brought the campaign back',
+  // A ready server's row: made by a press, or (a later release) to keep enough waiting.
+  'pool.make': () => 'Started making a ready server',
+  'pool.refill': () => 'Started making a ready server, to keep enough waiting',
   'environment.pin': (p) => `Recognised the ${envWord(p)} server`,
   'environment.repin': (p) => `Confirmed the ${envWord(p)} server changed`,
   'checklist.tick': (p) => `Ticked “${p.words || p.item}”`,

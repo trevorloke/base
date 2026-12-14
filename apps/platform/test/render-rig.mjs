@@ -8,7 +8,10 @@
 //   fresh: [...]    stage 2: clients made with New campaign and nothing more
 //                   (no Render address yet), for Make it in Render
 // Each campaign's server "answers" through the injected fetcher, so its
-// instance is pinned the way the poller pins it.
+// instance is pinned the way the poller pins it. A server made here at an
+// address no campaign above has (a ready server's, say) answers only once a
+// test serves it: r.serve(origin, health), with r.readyAnswer(origin) for
+// what a ready server says.
 import { baseEnv, freshApp, setUp, browser, codeNow } from './helpers.mjs';
 import { fakeWorld, renderEnv } from './fake-render.mjs';
 import { makeApp } from '../server.mjs';
@@ -38,12 +41,22 @@ export const rig = async ({ world = fakeWorld(), campaigns = ['sample', 'a', 'b'
     ok: true, database: 'ok', env: name === 'sample' ? 'staging' : 'production', commit: 'd9130ae', tzdataCurrent: true, ownOrigin: ADDR[name],
     instance: INSTANCE[name].repeat(22), address: `https://${name}.base.win`, entry: 'ready', platformKids: [currentKid()], setupOpen: false, campaignMade: true, store: 'postgres',
   });
+  // What a server at any other address says, by its origin (null: not answering).
+  const served = {};
+  // A ready server (pool.mjs): it answers from its own address, its
+  // database works, no organization is made there yet, nobody can sign up
+  // there, and base.win's sign-in is ready with this key.
+  const readyAnswer = (origin) => ({
+    ok: true, database: 'ok', env: 'production', commit: 'd9130ae', tzdataCurrent: true, ownOrigin: origin,
+    instance: `ready${origin.replace(/[^a-z0-9]/g, '')}`.slice(-22).padStart(22, 'R'), address: null, entry: 'ready', platformKids: [currentKid()],
+    setupOpen: false, campaignMade: false, store: 'postgres',
+  });
   const asked = [];
   const fetcher = async (url) => {
     asked.push(url);
     const origin = new URL(url).origin;
     const name = Object.keys(ADDR).find((n) => ADDR[n] === origin) || /^https:\/\/([a-z0-9-]+)\.base\.win$/.exec(origin)?.[1];
-    const h = name ? health[name] : null;
+    const h = Object.hasOwn(served, origin) ? served[origin] : name ? health[name] : null;
     if (!h) { const e = new Error('ECONNREFUSED'); e.name = 'ECONNREFUSED'; throw e; }
     return { status: 200, ms: 3, body: JSON.stringify(h) };
   };
@@ -69,7 +82,8 @@ export const rig = async ({ world = fakeWorld(), campaigns = ['sample', 'a', 'b'
   }
   const startCalls = world.calls.length;
   const r = {
-    db, world, health, answer, asked, op, render,
+    db, world, health, answer, asked, op, render, readyAnswer,
+    serve: (origin, h) => { served[origin] = h; return r; },
     get app() { return app; },
     get b() { return b; },
     code: () => codeNow(db, op.secret),

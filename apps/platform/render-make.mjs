@@ -22,6 +22,9 @@
 // the next look and used, never made twice; anything else under the name
 // stops the run. After a make with no answer, Carry on waits two minutes.
 // Nothing is ever deleted to tidy up.
+//
+// A ready server (pool.mjs) is made by the same steps, but the last: it has
+// no address of its own until someone signs up for it.
 import { appendLog } from './log.mjs';
 import { pollOnce } from './poller.mjs';
 import { saveEnv, publicHost } from './campaigns.mjs';
@@ -37,12 +40,15 @@ export const MAKES_A_DAY = 2;
 const SKEW_MS = 120_000;
 
 // Is stage 2 open? From the log alone (no question to Render):
-// → { open, shapes, owner }
+// → { open, shapes, owner, pool, small }. Ready servers: open, and the
+// check saw this version's words for them too (pool); a Small one also
+// needs base-platform-db read with its plan (small).
 export const makeGate = async (db, client) => {
   if (!cfg().render || !client) return { open: false };
   const p = (await db.query("select payload from ops_log where action = 'render.check' order by seq desc limit 1")).rows[0]?.payload || {};
   const open = p.ok === true && p.make === true && p.shapes === client.makeShapes && typeof p.owner === 'string';
-  return { open, shapes: p.shapes || null, owner: p.owner || null };
+  const pool = open && typeof client.poolShapes === 'string' && p.pool === client.poolShapes;
+  return { open, shapes: p.shapes || null, owner: p.owner || null, pool: pool ? p.pool : null, small: pool && p.small === true };
 };
 
 // Where this campaign's making is, from its make jobs (newest first):
@@ -173,7 +179,7 @@ export const runMake = async ({ db, client, fetcher, camp, env, jobId, operatorI
   const adoptable = (record, x, kind) => Boolean(record?.outcome === 'unknown' && x.createdAt && Date.parse(x.createdAt) >= Date.parse(record.at) - SKEW_MS
     && (kind === 'database' || (x.type === 'web_service' && x.branch === 'production' && x.repo && x.repo === t.repo)));
 
-  const mt = await client.makeTarget(camp, await envNow(), gate);
+  const mt = camp.kind === 'pool' ? await client.poolTarget(camp, await envNow(), gate) : await client.makeTarget(camp, await envNow(), gate);
   if (!mt.ok) return stopFor(mt);
   const t = mt.target;
   let st = await makeState(db, name);
@@ -318,7 +324,8 @@ export const runMake = async ({ db, client, fetcher, camp, env, jobId, operatorI
     return null;
   };
 
-  for (const step of [stepDatabase, stepReady, stepService, stepAddress, stepDomain]) {
+  // A ready server stops at its address: <name>.base.win comes when someone signs up.
+  for (const step of camp.kind === 'pool' ? [stepDatabase, stepReady, stepService, stepAddress] : [stepDatabase, stepReady, stepService, stepAddress, stepDomain]) {
     const out = await step();
     if (out) return out;
     st = await makeState(db, name);
@@ -330,4 +337,5 @@ export const runMake = async ({ db, client, fetcher, camp, env, jobId, operatorI
 // May this campaign be made here at all (stage 2 aside)? A campaign made
 // with New campaign whose service wasn't set up by hand.
 export const byHand = (envRow, st) => !st.began && Boolean(envRow.server_url || envRow.render_service || envRow.render_db);
-export const finished = (envRow, st) => Boolean(envRow.render_db && envRow.render_service && envRow.server_url && st.domainAdded);
+// Made in Render: both ids and the address saved, and (but for a ready server) its own address added.
+export const finished = (envRow, st, camp = null) => Boolean(envRow.render_db && envRow.render_service && envRow.server_url && (st.domainAdded || camp?.kind === 'pool'));

@@ -109,6 +109,7 @@ export const BLOCK_WORDS = {
   'wrong-key': 'Key in Render is wrong: copy base.win’s key again, then Save and deploy.',
   elsewhere: 'This server says it is somewhere else — check the Render address saved here.',
   changed: 'This server has changed since it was added.',
+  'ready-server': 'A ready server waits for the next person who signs up. It has no desk to open from here.',
 };
 
 // The campaign's own address on the Health list (campaigns.mjs publicState).

@@ -230,6 +230,9 @@ test('names kept for base.win can’t be a client; ops.base.win is never sent an
   // list matches this one; the door's test imports nothing from the control
   // centre, so it runs with no packages installed.
   assert.ok(RESERVED.includes('hq'));
+  // And the words of base.win's own sign-up (base.win/start) and its ready
+  // servers: never a client's name.
+  for (const name of ['signup', 'pool', 'start', 'ready']) assert.ok(RESERVED.includes(name), name);
 });
 
 // A stream held open through the door (election day's live list,

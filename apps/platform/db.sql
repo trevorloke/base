@@ -56,7 +56,7 @@ create table if not exists ops_sessions (
 create table if not exists campaigns (
   name text primary key check (name ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'),
   display text not null,
-  kind text not null default 'client' check (kind in ('client', 'sample', 'hq')),
+  kind text not null default 'client' check (kind in ('client', 'sample', 'hq', 'pool')),
   values jsonb not null default '{}',    -- the wizard's campaign values (city, province, rules, tz, races); no secrets
   created_at timestamptz not null default now(),
   archived_at timestamptz
@@ -107,6 +107,28 @@ insert into campaigns (name, display, kind) values ('hq', 'base.win HQ', 'hq') o
 insert into environments (campaign, env) values ('hq', 'production') on conflict (campaign, env) do nothing;
 -- Only ever one HQ.
 create unique index if not exists campaigns_one_hq on campaigns ((true)) where kind = 'hq';
+
+-- Ready servers (pool.mjs): a server and its own database, made in Render
+-- ahead of time, each waiting for the next person who signs up. Each is a
+-- row of its own kind, never on the campaigns list. A database made before
+-- names only the three kinds above, and create table won't change a rule
+-- that is already there, so the rule is widened once here, the same way as
+-- for HQ (afterwards it already names 'pool').
+do $$
+declare
+  old_rule record;
+begin
+  for old_rule in select conname from pg_constraint
+      where conrelid = 'campaigns'::regclass and contype = 'c'
+        and pg_get_constraintdef(oid) like '%kind%' and pg_get_constraintdef(oid) not like '%''pool''%' loop
+    execute format('alter table campaigns drop constraint %I', old_rule.conname);
+  end loop;
+  if not exists (select 1 from pg_constraint where conrelid = 'campaigns'::regclass and conname = 'campaigns_kind_check') then
+    alter table campaigns add constraint campaigns_kind_check check (kind in ('client', 'sample', 'hq', 'pool'));
+  end if;
+end $$;
+-- A ready server's size: small or standard. Empty on every other row.
+alter table campaigns add column if not exists pool_plan text check (pool_plan in ('small', 'standard'));
 
 -- via: 'server' is the Render address saved for it; 'public' is a client's
 -- own address, https://<name>.base.win.

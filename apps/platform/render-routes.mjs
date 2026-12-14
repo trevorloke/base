@@ -19,6 +19,11 @@
 // on a campaign made with New campaign. Both are Not found until Check
 // Render’s answers has opened them (makeGate), and go through the same ask,
 // code, lease, caps and log as every change.
+//
+// Ready servers (pool.mjs): Make a ready server is one press from the Render
+// page (/c/_pool/render/pool), with its size and a code typed for it; it
+// goes through this same route, after the code, to startPoolMake(). Carry on
+// for one goes through Make it in Render's own ask and do.
 import { randomBytes } from 'node:crypto';
 import { cfg } from './config.mjs';
 import { freshAppCode } from './auth-routes.mjs';
@@ -28,13 +33,14 @@ import { appendLog } from './log.mjs';
 import { pollOnce } from './poller.mjs';
 import { campaignView, listCampaigns, getCampaign, envOf, entryState, shortCommit } from './campaigns.mjs';
 import { platformKeys } from './keys.mjs';
-import { guard, neededFor, domainFor, CANARY, REFUSALS, madeHere, makeRefusal, makeNames, WRITABLE_MADE, valueFor } from './render-guard.mjs';
+import { guard, neededFor, domainFor, CANARY, REFUSALS, madeHere, makeable, makeRefusal, makeNames, WRITABLE_MADE, valueFor } from './render-guard.mjs';
 import { makeGate, makeState, runMake, byHand, finished, MAKES_A_DAY, MAKE_WORDS, WAITS } from './render-make.mjs';
+import { startPoolMake, poolBoard, poolCounts, poolRefusal, POOL_WORDS, POOL_LIMITS, POOL_PLANS, POOL_PRESS } from './pool.mjs';
 import { NO_KEY_WORDS } from './pages/desk.mjs';
 import { newNameOf, OLD_SETTINGS } from '../../shared/old-names.js';
-import { renderPage, campaignRenderPage, confirmPage, refusedPage, checkPage, problemWords, CODE_WORDS } from './pages/render.mjs';
+import { renderPage, campaignRenderPage, confirmPage, refusedPage, checkPage, poolPage, problemWords, CODE_WORDS } from './pages/render.mjs';
 
-export const WHATS = ['link', 'deploy', 'restart', 'key', 'domain', 'close-db', 'set', 'make'];
+export const WHATS = ['link', 'deploy', 'restart', 'key', 'domain', 'close-db', 'set', 'make', 'pool'];
 export const CAPS = { perCampaignAnHour: 6, aDay: 30 };
 const KEY_SETTING = 'BASE_PLATFORM_PUBKEY';
 const OLD_PAGE = 'That page is old. Start again.';
@@ -240,8 +246,11 @@ export const renderRoutes = (app, ctx) => {
     if (me.branch !== 'production') b.warnings.push('The control centre itself isn’t running from the production branch yet. Until it is, code that hasn’t been through Promote runs beside this key: do “Before the key” below.');
     if (me.build !== 'ignore-scripts') b.warnings.push('The control centre’s build command in Render isn’t npm ci --omit=dev --ignore-scripts yet: do “Before the key” below.');
     if (ws.ok && ws.count > 1) b.warnings.push(`This key sees ${ws.count} workspaces. It should see only base.win’s.`);
-    const views = (await listCampaigns(db)).filter((v) => !v.campaign.archived_at);
-    for (const v of views) await sweep(db, v.campaign.name);
+    const listed = (await listCampaigns(db, { pools: true })).filter((v) => !v.campaign.archived_at);
+    for (const v of listed) await sweep(db, v.campaign.name);
+    // Ready servers have a section of their own, from what is saved here.
+    const views = listed.filter((v) => v.campaign.kind !== 'pool');
+    b.pools = await poolBoard(db, client, listed.filter((v) => v.campaign.kind === 'pool'), me);
     // One campaign after another, its four reads at once: never more than four requests to Render at a time.
     // Each connected campaign's settings too (names only), for the older names still set on it.
     const read = await pool(views.map((v) => async () => {
@@ -299,10 +308,15 @@ export const renderRoutes = (app, ctx) => {
     // Stage 2: the words making needs, in Render's own answer about
     // staging. What was seen goes on the log; the newest line opens or
     // closes Make it in Render (makeGate).
+    // Ready servers: the version of their words this check saw, and whether
+    // base-platform-db reads with a Small one's plan.
     const make = await client.checkMake({ service: sample?.render_service || null, database: sample?.render_db || null });
     const ok = lines.every((l) => l.ok);
-    await db.transaction((tx) => appendLog(tx, { operatorId: c.get('session').operator.id, action: 'render.check', payload: { ok, make: ok && make.ready, shapes: make.shapes, owner: make.owner } }));
-    return c.html(String(checkPage({ lines, sample: Boolean(sample?.render_service), make: { ...make, open: ok && make.ready } })));
+    await db.transaction((tx) => appendLog(tx, {
+      operatorId: c.get('session').operator.id, action: 'render.check',
+      payload: { ok, make: ok && make.ready, shapes: make.shapes, owner: make.owner, pool: make.pool, small: ok && make.small },
+    }));
+    return c.html(String(checkPage({ lines, sample: Boolean(sample?.render_service), make: { ...make, open: ok && make.ready, small: ok && make.small } })));
   });
 
   app.get('/c/:name/render', async (c) => {
@@ -320,13 +334,47 @@ export const renderRoutes = (app, ctx) => {
     const client = ctx.render();
     const name = c.req.param('name');
     const what = c.req.param('what');
+    if (what === 'pool') {
+      // ── Make a ready server: one press, its size and a code typed for it ──
+      // No row exists yet, so the address names none. Everything is checked
+      // again inside startPoolMake, in one transaction with its "Asked
+      // Render to…" line; then Make it in Render's own steps.
+      if (!client || name !== POOL_PRESS) return notFound(c);
+      const f = await form(c);
+      const plan = String(f.plan || '');
+      if (!POOL_PLANS.includes(plan)) return notFound(c);
+      const session = c.get('session');
+      const operatorId = session.operator.id;
+      const turnedAway = (problem) => db.transaction((tx) => appendLog(tx, { operatorId, action: 'render.denied', campaign: null, payload: { env: 'production', what, plan, problem } }));
+      const typed = await freshAppCode(c, ctx, f);
+      if (typed !== 'ok') {
+        // Nothing is asked of Render. The form comes back for another try.
+        await turnedAway('code');
+        return c.html(String(poolPage({ plan, small: (await makeGate(db, client)).small, smallWords: POOL_WORDS.small, message: CODE_WORDS[typed] })), 401);
+      }
+      const today = (await db.query("select count(*)::int as n from render_jobs where what <> 'link' and began_at > now() - interval '1 day'")).rows[0].n;
+      if (today >= CAPS.aDay) {
+        await turnedAway('caps');
+        return c.html(String(refusedPage({ message: TOO_MANY })), 429);
+      }
+      const got = await startPoolMake(db, client, { plan, operatorId, why: 'make', askedBy: session.tokenHash, fetcher: ctx.fetcher, waits });
+      if (!got.ok) {
+        const limit = POOL_LIMITS.includes(got.code);
+        await turnedAway(limit ? 'caps' : ['gate', 'workspace', 'small'].includes(got.code) ? 'gate' : got.code === 'busy' ? 'busy' : 'state');
+        const message = POOL_WORDS[got.code] || (got.code === 'busy' ? BUSY : problemWords(got.problem));
+        return c.html(String(refusedPage({ message })), limit ? 429 : 409);
+      }
+      await pollOnce(db, { only: got.name, fetcher: ctx.fetcher });
+      return c.redirect('/render', 303);
+    }
     const camp = client ? await getCampaign(db, name) : null;
     if (!camp || !WHATS.includes(what)) return notFound(c);
     if (what === 'domain' && !domainFor(camp)) return notFound(c);
     // Stage 2: nothing of it until Check Render’s answers has opened it, and
-    // only on a campaign made with New campaign.
+    // only on a campaign made with New campaign, or a ready server (Carry on)
+    // once it has seen this version's words for them too.
     const gate = what === 'set' || what === 'make' ? await makeGate(db, client) : null;
-    if (gate && (!gate.open || !madeHere(camp))) return notFound(c);
+    if (gate && (!gate.open || !(what === 'make' ? makeable(camp) : madeHere(camp)) || (camp.kind === 'pool' && !gate.pool))) return notFound(c);
     const f = await form(c);
     const env = envOf(camp);
     await sweep(db, name);
@@ -360,16 +408,25 @@ export const renderRoutes = (app, ctx) => {
     };
     // Make it in Render: may this press go ahead? The words why not, or null.
     const n = makeNames(name);
+    const readyServer = camp.kind === 'pool';
     // What is known here is looked at first; Render is asked last.
     const makeBlock = async () => {
       const st = await makeState(db, name);
       const envRow = (await db.query('select * from environments where campaign = $1 and env = $2', [name, env])).rows[0];
       const why = makeRefusal(name) || (camp.archived_at ? REFUSALS.archived : null) || (byHand(envRow, st) ? BY_HAND : null)
-        || (finished(envRow, st) ? ALREADY_MADE : null) || (!platformKeys().length ? NO_KEY_WORDS : null)
+        || (finished(envRow, st, camp) ? (readyServer ? POOL_WORDS.made : ALREADY_MADE) : null) || (!platformKeys().length ? NO_KEY_WORDS : null)
         || (st.unsure ? MAKE_WORDS[`unsure-${st.unsure}`]() : null);
       if (why) return { words: why, st };
-      const today = (await db.query("select count(distinct campaign)::int as n from render_jobs where what = 'make' and began_at > now() - interval '1 day' and campaign <> $1", [name])).rows[0].n;
-      if (today >= MAKES_A_DAY) return { words: TWO_A_DAY, code: 429, st };
+      if (readyServer) {
+        // A ready server's Carry on: the press's own limits (itself aside), not a campaign's.
+        const refusal = poolRefusal({ gate, plan: camp.pool_plan, counts: await poolCounts(db, name) });
+        if (refusal) return { words: POOL_WORDS[refusal], code: POOL_LIMITS.includes(refusal) ? 429 : 409, st };
+      } else {
+        // Two campaigns a day; ready servers are counted apart (pool.mjs).
+        const today = (await db.query(`select count(distinct j.campaign)::int as n from render_jobs j join campaigns k on k.name = j.campaign
+          where j.what = 'make' and j.began_at > now() - interval '1 day' and j.campaign <> $1 and k.kind <> 'pool'`, [name])).rows[0].n;
+        if (today >= MAKES_A_DAY) return { words: TWO_A_DAY, code: 429, st };
+      }
       // The workspace Check Render’s answers saw.
       const me = await client.self({ fresh: true });
       if (!me.ok) return { words: problemWords(me.problem), st };
@@ -468,7 +525,7 @@ export const renderRoutes = (app, ctx) => {
         [jobId, out.state, out.stopped?.code || null, JSON.stringify({ stopped: out.stopped })]);
       client.forget();
       await pollOnce(db, { only: name, fetcher: ctx.fetcher });
-      return c.redirect(`/c/${name}/setup`, 303);
+      return c.redirect(readyServer ? '/render' : `/c/${name}/setup`, 303);
     }
     // The service again, now: it must still be the one the page named.
     const got = await find();

@@ -46,9 +46,10 @@ export const SENTINELS = {
   newDb: 'SENTINEL-NEW-DB-PASS-6a2c9e4b1f7d3a50',
 };
 // The names the control centre may ask about one at a time (its own copy:
-// if render-guard.mjs grows a name, this fake calls it forbidden).
+// if render-guard.mjs grows a name, this fake calls it forbidden). The last
+// is a ready server's only (where its first campaign comes from).
 const READABLE = ['NODE_ENV', 'BASE_ENV', 'BASE_PUBLIC_URL', 'BASE_BRAND', 'BASE_ORG_NAME', 'BASE_JURISDICTION', 'BASE_TZ',
-  'BASE_CITY', 'BASE_SLATES', 'BASE_PROVINCE', 'BASE_GEO_BOUNDS', 'BASE_CANDIDATES', 'BASE_PLATFORM_PUBKEY'];
+  'BASE_CITY', 'BASE_SLATES', 'BASE_PROVINCE', 'BASE_GEO_BOUNDS', 'BASE_CANDIDATES', 'BASE_PLATFORM_PUBKEY', 'BOOTSTRAP_FROM'];
 // Each may also be asked about by its older name (shared/old-names.js), never written under it.
 const READ_ANY = READABLE.flatMap(settingNames);
 
@@ -212,14 +213,15 @@ export const fakeWorld = (over = {}) => {
   const internalOf = (d) => `postgres://u:${SENTINELS.newDb}-${d.id}@${d.id}-a/db`;
   const publicDb = (d) => { const { madeByApi, wired, ...rest } = d; return rest; };
   const keysAre = (o, list) => o && typeof o === 'object' && !Array.isArray(o) && JSON.stringify(Object.keys(o).sort()) === JSON.stringify([...list].sort());
-  const DB_PLANS = ['basic_1gb', 'basic-1gb'];
+  // A client's (and a Standard ready server's), or a Small ready server's.
+  const DB_PLANS = ['basic_1gb', 'basic-1gb', 'basic_256mb', 'basic-256mb'];
   const makeDatabase = (line, body) => {
     const shaped = keysAre(body, ['name', 'ownerId', 'plan', 'region', 'version', 'ipAllowList'])
       && /^base-win-[a-z0-9-]+-db$/.test(body.name) && body.ownerId === OWNER && DB_PLANS.includes(body.plan) && body.region === 'oregon'
       && body.version === '16' && Array.isArray(body.ipAllowList) && body.ipAllowList.length === 0;
     if (!shaped) return no(`${line} ${JSON.stringify(body)}`);
     madeCount += 1;
-    const d = { ...database({ id: `dpg-made${String(madeCount).padStart(15, '0')}`, name: body.name }), status: 'creating', createdAt: new Date().toISOString(), madeByApi: true, wired: false };
+    const d = { ...database({ id: `dpg-made${String(madeCount).padStart(15, '0')}`, name: body.name, plan: body.plan }), status: 'creating', createdAt: new Date().toISOString(), madeByApi: true, wired: false };
     world.databases.push(d);
     return { status: 201, json: publicDb(d) };
   };

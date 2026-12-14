@@ -14,9 +14,11 @@ import { settingNames } from '../../shared/old-names.js';
 // Settings the control centre may ask Render about, one at a time, and only
 // "is it set?": the value is dropped inside render-api.mjs. None is a secret.
 // Each is listed by its name today; Render is asked about its older name too
-// (shared/old-names.js), and it counts as set when either is.
+// (shared/old-names.js), and it counts as set when either is. The last is a
+// ready server's only (pool.mjs): where its first campaign comes from.
 export const READABLE = ['NODE_ENV', 'BASE_ENV', 'BASE_PUBLIC_URL', 'BASE_BRAND', 'BASE_ORG_NAME', 'BASE_JURISDICTION', 'BASE_TZ',
-  'BASE_CITY', 'BASE_SLATES', 'BASE_PROVINCE', 'BASE_GEO_BOUNDS', 'BASE_CANDIDATES', 'BASE_PLATFORM_PUBKEY'];
+  'BASE_CITY', 'BASE_SLATES', 'BASE_PROVINCE', 'BASE_GEO_BOUNDS', 'BASE_CANDIDATES', 'BASE_PLATFORM_PUBKEY', 'BOOTSTRAP_FROM'];
+const POOL_ONLY = ['BOOTSTRAP_FROM'];
 // Settings the control centre may set, and only to a value it works out
 // itself. Today that is base.win's public key and nothing else.
 export const WRITABLE = ['BASE_PLATFORM_PUBKEY'];
@@ -34,15 +36,21 @@ export const READ_NAMES = READABLE.flatMap(settingNames);
 // What a campaign's service should have set, by how the campaign came here.
 // A client added as already running was set up by hand: the three settings
 // it never had are its own configuration, never "missing". HQ was set up by
-// hand too (its block in render.yaml), whatever its row holds.
+// hand too (its block in render.yaml), whatever its row holds. A ready
+// server has only what every ready server has (poolSettings below).
+const POOL_NEEDS = ['NODE_ENV', 'BASE_ENV', 'BASE_BRAND', 'BASE_CANDIDATES', 'BASE_PLATFORM_PUBKEY', 'BOOTSTRAP_FROM'];
 export const neededFor = (campaign) => {
   if (campaign.kind === 'sample') return ['BASE_ENV', 'BASE_PLATFORM_PUBKEY'];
+  if (campaign.kind === 'pool') return [...POOL_NEEDS];
   if (campaign.kind === 'hq' || !hasValues(campaign.values)) return [...READABLE.slice(0, 9), 'BASE_PLATFORM_PUBKEY'];
-  return [...READABLE];
+  return READABLE.filter((k) => !POOL_ONLY.includes(k));
 };
 // A campaign made with New campaign: a client with every value kept here.
 // Never the sample, never HQ, never a campaign added as already running.
 export const madeHere = (campaign) => campaign?.kind === 'client' && hasValues(campaign.values);
+// What Make it in Render (or Carry on) may make: a campaign made with New
+// campaign, or a ready server.
+export const makeable = (campaign) => madeHere(campaign) || campaign?.kind === 'pool';
 export const writableFor = (campaign, { stage2 = false } = {}) => (stage2 && madeHere(campaign) ? [...WRITABLE_MADE] : [...WRITABLE]);
 
 const PUBKEY_VALUE_RE = /^[A-Za-z0-9_-]{43}(,[A-Za-z0-9_-]{43})*$/;
@@ -68,6 +76,7 @@ const SHAPE_OK = {
   BASE_CANDIDATES: (v) => v === 'none',
   NODE_ENV: (v) => v === 'production',
   BASE_ENV: (v) => v === 'production',
+  BOOTSTRAP_FROM: (v) => v === 'platform',
 };
 // The settings a campaign made here is given, from its own row only, each
 // checked against its shape: [{ key, value } | { key, generateValue }].
@@ -75,6 +84,24 @@ const SHAPE_OK = {
 export const settingsFor = (campaign) => {
   if (!madeHere(campaign)) return null;
   const list = serviceSettings({ name: campaign.name, display: campaign.display, values: campaign.values, publicKey: pubkeyValue() });
+  for (const e of list) {
+    if (e.generateValue) { if (!mayGenerate(e.key)) return null; continue; }
+    if (!SHAPE_OK[e.key]?.(e.value, campaign)) return null;
+  }
+  return list;
+};
+// The settings a ready server is made with: production, base.win's brand
+// and key, and BOOTSTRAP_FROM=platform (its first campaign comes from
+// base.win, signed). Nothing about anyone: no address, place, time zone or
+// name, and no bootstrap secret. Its two random keys are made by Render.
+// Null for any other row, or when base.win's key is off.
+export const poolSettings = (campaign) => {
+  if (campaign?.kind !== 'pool') return null;
+  const list = [
+    { key: 'NODE_ENV', value: 'production' }, { key: 'BASE_ENV', value: 'production' }, { key: 'BASE_BRAND', value: 'base' },
+    { key: 'BASE_CANDIDATES', value: 'none' }, { key: 'BASE_PLATFORM_PUBKEY', value: pubkeyValue() }, { key: 'BOOTSTRAP_FROM', value: 'platform' },
+    { key: 'BASE_TWO_STEP_KEY', generateValue: true }, { key: 'GOOGLE_TOKEN_KEY', generateValue: true },
+  ];
   for (const e of list) {
     if (e.generateValue) { if (!mayGenerate(e.key)) return null; continue; }
     if (!SHAPE_OK[e.key]?.(e.value, campaign)) return null;
