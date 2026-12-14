@@ -15,6 +15,7 @@ import { RESERVED } from '../campaigns.mjs';
 import { publicKeyOf, currentKid } from '../keys.mjs';
 import { ITEMS, MANUAL } from '../checklist.mjs';
 import { tzFor, renderSnippet, envText, envLines, mapBounds, parseCorner, hasValues, JURISDICTIONS, RULE_WORDS, DENY } from '../snippets.mjs';
+import { nameProblem } from '../wizard-routes.mjs';
 import { settingsFor } from '../render-guard.mjs';
 import { JURISDICTIONS as SERVER_RULES, geoBounds } from '../../../server/lib/org.js';
 import { parseYaml, settingProblems, explainSettings } from '../../../server/test/release-safety.js';
@@ -475,4 +476,25 @@ test('rules none: New campaign offers it in plain words, keeps it, and gives it 
   assert.equal(bad.status, 400);
   assert.match(await bad.text(), /Choose the rules\./);
   assert.equal((await db.query("select count(*)::int n from campaigns where name = 'farther'")).rows[0].n, 0);
+});
+
+// A ready server's short name starts with pool-: no campaign's may, on
+// either page, and the words say why.
+test('short names that start with pool- are refused in words of their own, said under the field too; other names with pool in them are fine', async () => {
+  const SAID = /role="status" aria-live="polite">Names that start with pool- are kept for ready servers\.</;
+  for (const name of ['pool-x', 'pool-abcdef', 'pool-']) {
+    const made = await b.post('/new', { ...NEW, name, display: 'Example', code: await codeNow(db, op.secret) });
+    assert.equal(made.status, 400, `/new ${name}`);
+    assert.match(await made.text(), SAID, `/new ${name}`);
+    const added = await b.post('/existing', { name, display: 'Example', server_url: 'https://base-win-x.onrender.com', code: await codeNow(db, op.secret) });
+    assert.equal(added.status, 400, `/existing ${name}`);
+    assert.match(await added.text(), SAID, `/existing ${name}`);
+  }
+  assert.equal((await db.query("select count(*)::int n from campaigns where name like 'pool-%'")).rows[0].n, 0);
+  for (const path of ['/new', '/existing']) {
+    assert.match(await (await b.get(path)).text(), /id="name-help">Use letters, numbers and dashes\. It’s the address: &lt;name&gt;\.base\.win\. Names that start with pool- are kept for ready servers\.</, path);
+  }
+  for (const name of ['poolside', 'pools', 'carpool-x', 'my-pool-party']) assert.equal(await nameProblem(db, name), null, name);
+  // A name of the wrong shape still gets the address's own rule.
+  assert.match(await nameProblem(db, 'Pool-x'), /^Use letters, numbers and dashes\./);
 });
