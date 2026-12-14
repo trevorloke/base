@@ -7,71 +7,94 @@
     <a class="btn" data-book href="{{BOOK}}" target="_blank" rel="noopener noreferrer">Book a call<span class="sr"> (opens in a new tab)</span><span aria-hidden="true">↗</span></a>
   </div>
 </div>
+<div class="card" id="back" role="status" style="margin-bottom:24px" hidden></div>
+<div class="soon" id="listed" role="status" hidden>
+  <h2 id="listed-h" tabindex="-1">You're on the list</h2>
+  <p>We'll email you when your server is ready. Nothing was charged.</p>
+</div>
 <form id="signup" class="signup-form" novalidate hidden>
+  <p class="hint" id="preview-note" hidden>Preview: only you can see this form.</p>
   <p class="form-error" id="err-form" role="alert" hidden></p>
 
   <fieldset>
     <legend><span class="num">1</span> About you</legend>
-    <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required><p class="err" id="err-name"></p></div>
-    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required><p class="hint">Your sign-in link goes here.</p><p class="err" id="err-email"></p></div>
-    <div class="field"><label for="phone">Phone <span class="opt">optional</span></label><input id="phone" name="phone" type="tel" autocomplete="tel"></div>
+    <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" maxlength="120" required><p class="err" id="err-name"></p></div>
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required><p class="hint">You'll sign in to your workspace with this email.</p><p class="err" id="err-email"></p></div>
+    <div class="field"><label for="phone">Phone <span class="opt">optional</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="40"><p class="err" id="err-phone"></p></div>
   </fieldset>
 
   <fieldset>
     <legend><span class="num">2</span> Your campaign</legend>
-    <div class="field"><label for="org_type">What are you running?</label>
-      <select id="org_type" name="org_type" required>
+    <div class="field"><label for="kind">What are you running?</label>
+      <select id="kind" required>
         <option value="">Choose one</option>
-        <option value="candidate">A candidate's campaign</option>
-        <option value="slate">A civic slate or party</option>
-        <option value="nomination">A nomination or leadership contest</option>
-        <option value="organization">A union, association, advocacy group or nonprofit</option>
-      </select><p class="err" id="err-org_type"></p></div>
-    <div class="field"><label for="org_name">Campaign or organization name</label><input id="org_name" name="org_name" placeholder="Jane Doe for Council" required><p class="err" id="err-org_name"></p></div>
-    <div class="field"><label for="office">Office or goal <span class="opt">optional</span></label><input id="office" name="office" placeholder="City council, Ward 3"></div>
+        <option value="political">Election campaign</option>
+        <option value="nonprofit">Nonprofit or advocacy group</option>
+        <option value="fundraising">Fundraising campaign</option>
+      </select><p class="err" id="err-kind"></p></div>
+    <div class="field" id="race-field" hidden><label for="race">Which kind of election campaign?</label>
+      <select id="race">
+        <option value="candidate" selected>A candidate's campaign</option>
+        <option value="slate">A slate or party</option>
+        <option value="nomination">A nomination or leadership race</option>
+      </select></div>
+    <div class="field"><label for="org_name">Campaign or organization name</label><input id="org_name" name="org_name" maxlength="120" placeholder="Jane Doe for Council" required><p class="err" id="err-org_name"></p></div>
+    <div class="field" id="office-field" hidden><label for="office">Office or race</label><input id="office" name="office" maxlength="120" placeholder="City council, Ward 3"><p class="err" id="err-office"></p></div>
     <div class="row">
       <div class="field"><label for="country">Country</label>
         <select id="country" name="country" required>
-          <option value="">Choose one</option><option>Canada</option><option>United States</option><option>United Kingdom</option><option>Australia</option><option>New Zealand</option><option>Ireland</option><option>Other</option>
+          <option value="">Choose one</option><option value="CA">Canada</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="AU">Australia</option><option value="NZ">New Zealand</option><option value="IE">Ireland</option>
+          <optgroup label="Other countries" id="countries"></optgroup>
         </select><p class="err" id="err-country"></p></div>
-      <div class="field"><label for="region">Province or state</label><input id="region" name="region"></div>
-      <div class="field"><label for="city">City or district</label><input id="city" name="city"></div>
+      <div class="field">
+        <div id="province-box" hidden><label for="province">Province or territory</label>
+          <select id="province">
+            <option value="">Choose one</option><option value="AB">Alberta</option><option value="BC">British Columbia</option><option value="MB">Manitoba</option><option value="NB">New Brunswick</option><option value="NL">Newfoundland and Labrador</option><option value="NT">Northwest Territories</option><option value="NS">Nova Scotia</option><option value="NU">Nunavut</option><option value="ON">Ontario</option><option value="PE">Prince Edward Island</option><option value="QC">Quebec</option><option value="SK">Saskatchewan</option><option value="YT">Yukon</option>
+          </select></div>
+        <div id="region-box"><label for="region">Province or state <span class="opt">optional</span></label><input id="region" name="region" maxlength="80"></div>
+        <p class="err" id="err-region"></p></div>
+      <div class="field"><label for="city">City or district</label><input id="city" name="city" maxlength="80" required><p class="err" id="err-city"></p></div>
     </div>
-    <div class="field" id="date-field"><label for="election_date">Election or deadline date</label><input id="election_date" name="election_date" type="date"><p class="hint">We save it as your election day.</p><p class="err" id="err-election_date"></p></div>
+    <div class="field" id="date-field" hidden><label for="election_date">Election or vote date</label><input id="election_date" name="election_date" type="date"><p class="hint">We save it as your election day.</p><p class="err" id="err-election_date"></p></div>
+    <div role="group" aria-labelledby="first-q">
+      <p id="first-q" style="margin-bottom:8px"><strong>What will you do first?</strong> <span class="opt">(pick up to three)</span></p>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="use-people" value="people"><span>Add people</span></label>
+        <label class="check"><input type="checkbox" id="use-website" value="website"><span>Build the website</span></label>
+        <label class="check"><input type="checkbox" id="use-events" value="events"><span>Plan events</span></label>
+        <label class="check"><input type="checkbox" id="use-donations" value="donations"><span>Take donations</span></label>
+        <label class="check"><input type="checkbox" id="use-volunteers" value="volunteers"><span>Organize volunteers</span></label>
+        <label class="check"><input type="checkbox" id="use-email" value="email"><span>Send email</span></label>
+      </div>
+      <p class="err" id="err-first_use"></p>
+    </div>
   </fieldset>
 
   <fieldset>
     <legend><span class="num">3</span> Your web address</legend>
     <div class="field"><label for="slug">Your campaign's address</label>
-      <div class="slug"><input id="slug" name="slug" autocapitalize="off" spellcheck="false" required aria-describedby="slug-status"><span>.base.win</span></div>
+      <div class="slug"><input id="slug" name="slug" autocapitalize="off" spellcheck="false" maxlength="40" required aria-describedby="slug-status"><span>.base.win</span></div>
       <p class="hint" id="slug-status" aria-live="polite">Lowercase letters, numbers and hyphens.</p><p class="err" id="err-slug"></p></div>
   </fieldset>
 
-  <fieldset>
+  <fieldset id="plan-set">
     <legend><span class="num">4</span> Your plan</legend>
-    <div class="plans-pick" role="radiogroup" aria-label="Plan">
-      <label><input type="radio" name="plan" value="free" checked><span><b>Free</b> $0/mo</span></label>
-      <label><input type="radio" name="plan" value="starter"><span><b>Starter</b> $19/mo</span></label>
-      <label><input type="radio" name="plan" value="season_small"><span><b>Season pass</b> under 10,000 voters, $149</span></label>
-      <label><input type="radio" name="plan" value="season_medium"><span><b>Season pass</b> 10,000 to 100,000 voters, $349</span></label>
-      <label><input type="radio" name="plan" value="season_large"><span><b>Season pass</b> over 100,000 voters, $799</span></label>
-      <label><input type="radio" name="plan" value="season_monthly"><span><b>Season pass</b> monthly, $49/mo</span></label>
-      <label><input type="radio" name="plan" value="team"><span><b>Team</b> $199/mo</span></label>
-      <label><input type="radio" name="plan" value="organization"><span><b>Organization</b> from $299/mo, billed annually. We'll confirm your price.</span></label>
-    </div>
-    <p class="hint"><a href="/pricing/" target="_blank">Compare plans</a>. You can change plans later.</p>
-    <p class="err" id="err-plan"></p>
+    <p><strong>Free, $0/mo, with your website at yourname.base.win</strong></p>
+    <p>One-time setup fee: $19 (card)</p>
+    <p class="hint">Paid plans open in early 2027. <a href="/pricing/" target="_blank">Compare plans</a>.</p>
   </fieldset>
 
   <fieldset>
-    <legend><span class="num">5</span> Agreement and payment</legend>
+    <legend><span class="num" id="agree-num">5</span> <span id="agree-h">Agreement and payment</span></legend>
     <label class="check"><input type="checkbox" id="agree" name="agree"><span>I have read and accept the <a href="/terms/" target="_blank">base.win User Agreement</a>, including its Data Processing Terms, and I'm authorized to accept it for this campaign or organization.</span></label>
     <p class="err" id="err-agree"></p>
     <div class="cf-turnstile" id="turnstile"></div>
+    <p class="err" id="err-turnstile"></p>
     <div class="field hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-    <p class="small-print">Today you pay a one-time $19 setup fee. If your plan is billed now, its price is shown on the payment page before you pay. Donation fees: 2.99% on the Free plan, 0.99% on paid plans, plus your payment processor's fees. <a href="/pricing/#fees" target="_blank">All fees</a>. Prices in USD.</p>
+    <p class="small-print" id="pay-print">Today you pay the one-time $19 setup fee. Donation fees: 2.99% on the Free plan, 0.99% on paid plans, plus your payment processor's fees. <a href="/pricing/#fees" target="_blank">All fees</a>. Prices in USD.</p>
+    <p class="small-print" id="wait-line" hidden>We're getting more servers ready. Join the list and we'll email you when yours is ready. Nothing to pay now.</p>
     <button class="btn main" type="submit" id="submit">Continue to payment</button>
-    <p class="hint">Payments are handled securely by our payment provider. After you pay, you'll watch each step of your campaign's setup as it finishes.</p>
+    <p class="hint" id="pay-line">Payments are handled securely by our payment provider. After you pay, you'll watch each step of your campaign's setup as it finishes.</p>
   </fieldset>
 </form>
 </div></section>

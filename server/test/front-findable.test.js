@@ -4,9 +4,10 @@
 // onrender.com addresses):
 //   · every link to another base.win host is rel="nofollow" (only the demo
 //     is linked, and the demo itself is noindex);
-//   · hq.base.win appears only as the sign-up form's action (a POST, not a
-//     link) and as plain text in the privacy notice; ops, staging and
-//     onrender.com appear nowhere;
+//   · hq.base.win appears only as the news sign-up form's action (a POST,
+//     not a link), as the sign-up desk that /start/ and its progress page
+//     (both noindex) ask from their script, and as plain text in the privacy
+//     notice; ops, staging and onrender.com appear nowhere;
 //   · robots.txt allows everything and points at the sitemap; the sitemap
 //     lists only https://base.win/ pages that exist and are indexable;
 //   · every page has a canonical https://base.win/ address for itself, and
@@ -62,13 +63,21 @@ test('the page templates write the demo links nofollow too', () => {
   }
 });
 
-test('hq shows only as the sign-up form action and as text; ops, staging and onrender.com not at all', () => {
+test('hq shows only as the sign-up form action, as the sign-up desk /start/ asks, and as text; ops, staging and onrender.com not at all', () => {
   for (const f of TEXT) {
     const s = readFileSync(f, 'utf8');
     const p = pathOf(f);
     assert.doesNotMatch(s, /ops\.base\.win|staging\.base\.win|onrender\.com/i, p);
     assert.doesNotMatch(s, /href="[^"]*hq\.base\.win/i, `${p}: no link to hq`);
     for (const m of s.matchAll(/(?:https?:)?\/\/hq\.base\.win[^\s"'<)]*/gi)) {
+      // The sign-up page and its progress page ask hq's sign-up desk
+      // (server/ext/start) from their script: an address to fetch, not a link.
+      if (p === '/start/' || p === '/start/status/') {
+        assert.equal(m[0], 'https://hq.base.win/start/api', `${p}: only the desk`);
+        assert.match(s, /\n {2}const API = "https:\/\/hq\.base\.win\/start\/api";\n/, `${p}: in the script, once`);
+        assert.equal(s.split('hq.base.win/start/api').length, 2, `${p}: named once`);
+        continue;
+      }
       assert.equal(p, '/', `${p}: ${m[0]}`);
       assert.match(s, new RegExp(`<form[^>]*\\baction="${m[0].replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}"`), `${p}: ${m[0]} is the form action`);
     }

@@ -1,42 +1,111 @@
 <script>
 (() => {
+  // The sign-up desk on hq.base.win (server/ext/start), asked across sites
+  // with no cookie either way. The form, the address check and the way to the
+  // payment page all go through it.
+  const API = "https://hq.base.win/start/api";
+  const ask = (path, { body, signal } = {}) => fetch(API + path, body === undefined
+    ? { mode: "cors", credentials: "omit", signal }
+    : { method: "POST", mode: "cors", credentials: "omit", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
   const f = document.getElementById("signup");
   const $ = (id) => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const preview = q.get("preview") || "";
+  // This browser's note of its sign-up: in this browser (bw-start, with the
+  // key that alone can ask for the link to set a password) and in this tab
+  // (bw-signup, for the progress page). A private window may refuse both.
+  const LOCAL = () => localStorage, TAB = () => sessionStorage;
+  const read = (store, key) => { try { return JSON.parse(store().getItem(key)) || null; } catch { return null; } };
+  const save = (store, key, v) => { try { store().setItem(key, JSON.stringify(v)); } catch { /* not kept: the progress page still follows the sign-up from its own address */ } };
+  let desk = null;
+  const label = () => (desk && desk.mode === "waitlist" ? "Join the waitlist" : "Continue to payment");
 
-  // The form shows only once the sign-up service says it is open and gives
-  // its Turnstile site key. No answer, or not open: "Sign-ups open soon"
-  // stays, and Turnstile is never loaded.
+  // What the desk says decides what shows. No answer, an error, or anything
+  // but open: "Sign-ups open soon" stays. Open: the form, with the check that
+  // you're a person only when the desk gives its site key.
   (async () => {
     let c = null;
     try {
       const ctl = new AbortController();
       setTimeout(() => ctl.abort(), 6000);
-      const r = await fetch("/api/config", { signal: ctl.signal, headers: { accept: "application/json" } });
+      const r = await ask("/config" + (preview ? "?preview=" + encodeURIComponent(preview) : ""), { signal: ctl.signal });
       if (r.ok) c = await r.json();
-    } catch { /* not deployed, or offline */ }
-    const key = c && c.open === true && typeof c.turnstile_site_key === "string" ? c.turnstile_site_key.trim() : "";
-    if (!key) return;
-    $("turnstile").dataset.sitekey = key;
-    const s = document.createElement("script");
-    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
-    s.async = true; s.defer = true;
-    document.head.appendChild(s);
+    } catch { /* not there yet, or offline */ }
+    if (!c || c.open !== true) return;
+    desk = c;
+    const key = typeof c.turnstile_site_key === "string" ? c.turnstile_site_key.trim() : "";
+    if (key) {
+      $("turnstile").dataset.sitekey = key;
+      const s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+      s.async = true; s.defer = true;
+      document.head.appendChild(s);
+    }
+    // No server free just now: the same form puts you on the waiting list,
+    // with no plan and nothing to pay.
+    if (c.mode === "waitlist") {
+      for (const id of ["plan-set", "pay-print", "pay-line"]) $(id).hidden = true;
+      $("wait-line").hidden = false;
+      $("agree-num").textContent = "4";
+      $("agree-h").textContent = "Agreement";
+    }
+    if (c.mode === "preview") $("preview-note").hidden = false;
+    $("submit").textContent = label();
     $("soon").hidden = true;
     f.hidden = false;
   })();
-  const slug = $("slug"), status = $("slug-status");
-  let touched = false, timer = null, lastChecked = "";
 
-  if (new URLSearchParams(location.search).has("cancelled")) {
-    $("err-form").textContent = "Payment was cancelled. Your details are below if you'd like to try again.";
-    $("err-form").hidden = false;
+  // Back from the payment page without paying (?cancelled=<id>, a sign-up
+  // this browser made): the desk closes that payment page. Only its answer
+  // says nothing was charged; a payment that went through after all goes on
+  // to its progress page.
+  const back = q.get("cancelled");
+  const mine = back ? [read(TAB, "bw-signup"), read(LOCAL, "bw-start")].find((s) => s && s.id === back && s.t) : null;
+  if (mine) (async () => {
+    try {
+      const r = await (await ask("/cancel", { body: { id: mine.id, t: mine.t } })).json();
+      if (r.state === "cancelled" || r.state === "expired") {
+        $("back").textContent = "Payment cancelled. Nothing was charged, and your address is free again.";
+        $("back").hidden = false;
+      } else if (["paid", "review", "claiming", "claimed", "live", "problem", "refused"].includes(r.state)) {
+        location.assign(`/start/status/?id=${encodeURIComponent(mine.id)}&t=${encodeURIComponent(mine.t)}`);
+      }
+    } catch { /* the page stays as it is */ }
+  })();
+
+  // What are you running: the demo's three kinds (server/demo/kinds), and
+  // for an election campaign, which kind. The desk is sent one of its five.
+  const election = () => $("kind").value === "political";
+  const kind = () => ({ political: $("race").value, nonprofit: "organization", fundraising: "fundraising" })[$("kind").value] || "";
+  $("kind").addEventListener("change", () => { for (const id of ["race-field", "office-field", "date-field"]) $(id).hidden = !election(); });
+
+  // Where: a country by its two letters, and in Canada the province by its
+  // own, which says whether B.C.'s rules for election campaigns apply.
+  const canada = () => $("country").value === "CA";
+  $("country").addEventListener("change", () => { $("province-box").hidden = !canada(); $("region-box").hidden = canada(); });
+  const others = $("countries");
+  if (others) {
+    let name = (code) => code;
+    try { const n = new Intl.DisplayNames(["en"], { type: "region" }); name = (code) => n.of(code) || code; } catch { /* an older browser: the codes */ }
+    const codes = ("AD AE AF AG AI AL AM AO AR AS AT AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW")
+      .split(" ").map((code) => [code, name(code)]).sort((a, b) => a[1].localeCompare(b[1], "en"));
+    for (const [code, n] of codes) { const o = document.createElement("option"); o.value = code; o.textContent = n; others.appendChild(o); }
   }
+  const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Vancouver"; } catch { return "America/Vancouver"; } };
 
-  const toSlug = (s) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  // What you'll do first: up to three.
+  const USES = ["people", "website", "events", "donations", "volunteers", "email"].map((u) => $("use-" + u));
+  const picked = () => USES.filter((u) => u.checked).map((u) => u.value);
+  for (const u of USES) u.addEventListener("change", () => { const full = picked().length >= 3; for (const x of USES) x.disabled = full && !x.checked; });
 
+  // The address: lower case, one hyphen for each run of anything else, cut to
+  // 40 characters, then no hyphen at either end. Checked with the desk once
+  // typing stops for 400 ms.
+  const slug = $("slug"), status = $("slug-status");
+  let touched = false, timer = null;
+  const toSlug = (s) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").slice(0, 40).replace(/^-+|-+$/g, "");
   $("org_name").addEventListener("input", (e) => { if (!touched) { slug.value = toSlug(e.target.value); check(); } });
-  slug.addEventListener("input", () => { touched = true; slug.value = slug.value.toLowerCase().replace(/[^a-z0-9-]/g, ""); check(); });
-  $("org_type").addEventListener("change", (e) => { $("date-field").hidden = e.target.value === "organization"; if (e.target.value === "organization") document.querySelector('input[value="organization"]').checked = true; });
+  slug.addEventListener("input", () => { touched = true; slug.value = slug.value.toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/-{2,}/g, "-").replace(/^-+/, ""); check(); });
 
   function check() {
     clearTimeout(timer);
@@ -44,52 +113,72 @@
     if (!v) { status.textContent = "Lowercase letters, numbers and hyphens."; status.className = "hint"; return; }
     status.textContent = "Checking…"; status.className = "hint";
     timer = setTimeout(async () => {
-      lastChecked = v;
       try {
-        const r = await (await fetch("/api/check-name?slug=" + encodeURIComponent(v))).json();
+        const r = await (await ask("/check-name?slug=" + encodeURIComponent(v))).json();
         if (slug.value !== v) return;
-        status.textContent = r.free ? v + ".base.win is available" : r.reason;
-        status.className = r.free ? "hint ok" : "hint bad";
-      } catch { status.textContent = ""; }
-    }, 350);
+        const free = r.available === true;
+        status.textContent = free ? v + ".base.win is free" : String(r.problem || r.error || "That address is taken. Try another.");
+        status.className = free ? "hint ok" : "hint bad";
+      } catch { if (slug.value === v) { status.textContent = ""; status.className = "hint"; } }
+    }, 400);
   }
 
+  // The desk's words go under the field they are about; any other at the top.
   function showErrors(errors) {
     document.querySelectorAll(".err").forEach((p) => (p.textContent = ""));
-    $("err-form").hidden = true;
+    const top = $("err-form");
+    top.hidden = true;
+    const rest = [];
     let first = null;
-    for (const [k, msg] of Object.entries(errors || {})) {
-      const el = $("err-" + k);
-      if (el) { el.textContent = msg; if (k === "form") el.hidden = false; first = first || el; }
+    for (const [k, said] of Object.entries(errors || {})) {
+      const el = k === "form" ? null : $("err-" + k);
+      if (el) { el.textContent = String(said); first = first || el; } else rest.push(String(said));
     }
-    if (first) first.closest(".field, fieldset, .form-error").scrollIntoView({ behavior: "smooth", block: "center" });
+    if (rest.length) { top.textContent = rest.join(" "); top.hidden = false; first = top; }
+    if (first) first.closest(".field, fieldset, .form-error, [role=group]").scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (!desk) return;
     const btn = $("submit");
-    const data = Object.fromEntries(new FormData(f).entries());
-    data.agree = $("agree").checked;
-    data.turnstile = (document.querySelector('[name="cf-turnstile-response"]') || {}).value || "";
+    const v = (id) => $(id).value.trim();
+    const body = {
+      name: v("name"), email: v("email"), org_name: v("org_name"), kind: kind(),
+      country: $("country").value, city: v("city"), slug: v("slug"), tz: zone(), first_use: picked(),
+      plan: "free", agree: $("agree").checked, terms_version: desk.terms_version, website: $("website").value,
+    };
+    const put = (k, val) => { if (val) body[k] = val; };
+    put("phone", v("phone"));
+    put("region", canada() ? $("province").value : v("region"));
+    if (election()) { put("office", v("office")); put("election_date", $("election_date").value); }
+    put("turnstile_token", (document.querySelector('[name="cf-turnstile-response"]') || {}).value);
+    put("preview", preview);
     // Google Analytics' ids for this browser and this visit, from its _ga
     // and _ga_<stream> cookies, only after a yes to cookies (assets/consent.js),
-    // so the paid setup fee can be counted as a purchase in the visit that
-    // led to it. Never a name or an address.
+    // for counting the setup fee in the visit that led to it (the desk keeps
+    // neither yet). Never a name or an address.
     const said = (() => { try { return localStorage.getItem("bw-cookies"); } catch { return null; } })();
     const ga = /(?:^|;\s*)_ga=GA\d+\.\d+\.(\d+\.\d+)(?:;|$)/.exec(document.cookie || "");
     const visit = /(?:^|;\s*)_ga_8MMHXZZ7DT=GS(?:1\.\d+\.|2\.\d+\.s)(\d{1,20})(?:[.$;]|$)/.exec(document.cookie || "");
-    if (said === "yes" && ga) { data.ga_client_id = ga[1]; if (visit) data.ga_session_id = visit[1]; }
+    if (said === "yes" && ga) { body.ga_client_id = ga[1]; if (visit) body.ga_session_id = visit[1]; }
+    if (body.country === "CA" && !body.region) { showErrors({ region: "Choose a province or territory." }); return; }
     btn.disabled = true; btn.textContent = "One moment…";
     try {
-      const res = await fetch("/api/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
-      const r = await res.json();
-      if (r.ok && r.checkout_url) { location.href = r.checkout_url; return; }
-      showErrors(r.errors || { form: "Something went wrong. Please try again." });
-      if (window.turnstile) window.turnstile.reset();
+      const r = await (await ask("/signup", { body })).json();
+      if (r.ok && r.waitlist === true) { f.hidden = true; $("listed").hidden = false; $("listed-h").focus?.(); return; }
+      if (r.ok && r.id && r.t && /^https:\/\//.test(r.checkout_url || "")) {
+        save(LOCAL, "bw-start", { id: r.id, t: r.t, k: r.k });
+        save(TAB, "bw-signup", { id: r.id, t: r.t });
+        location.assign(r.checkout_url);
+        return;
+      }
+      showErrors(r.errors || { form: r.error || "Something went wrong. Please try again." });
+      globalThis.turnstile?.reset();
     } catch {
       showErrors({ form: "We couldn't reach base.win. Check your connection and try again." });
     }
-    btn.disabled = false; btn.textContent = "Continue to payment";
+    btn.disabled = false; btn.textContent = label();
   });
 })();
 </script>
