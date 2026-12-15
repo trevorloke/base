@@ -133,13 +133,32 @@ today’s preview link, the ready servers, the sign-ups HQ holds for
 review, and each sign-up given a server. Every change there takes a code
 typed for it and is on **Log**. It ships Off, with both limits at 0.
 
+In Preview or Open, the top of the page says when a new sign-up would
+not get a place, and why: nobody can sign up at all (the form says
+“Sign-ups open soon”), or new sign-ups go on the waitlist, where nobody
+is charged. HQ’s desk offers the waitlist once it has taken nothing from
+here for 2 minutes, and takes no sign-up at all after 10; it then closes
+the payment pages still open. The box **HQ’s sign-up desk** says what HQ
+answered last, and warns when HQ reads visitors’ addresses from the
+wrong place (`BASE_TRUSTED_PROXIES` on `base-win-hq`). **New link** sends
+a sign-up a fresh first link; the page says whether HQ emails it.
+
+A sign-up’s details are kept in this process’s memory only. After a
+restart HQ is asked for them again, and each set-up carries on from
+where it was. While Off, HQ is still told “off” and asked for no paid
+sign-up, each at most once a minute, so a late payment is noticed.
+
 How it all works is in [docs/SELF-SERVE.md](../../docs/SELF-SERVE.md).
 Start with **Before you open sign-ups**, its checklist: the settings by
-name on `base-win-hq` and here, HQ’s key, one ready server, a test
-sign-up in Preview, then Open. **A new customer’s own address** there
-says how `<name>.base.win` gets connected, by a press or by itself. The
-rest is the four parts, the signed calls, the states of a sign-up, the
-limits, what is kept where, and this control centre’s structural tests.
+name on `base-win-hq` and here, the check that a person sent the form,
+HQ’s key, how HQ reads visitors’ addresses, one ready server, a test
+sign-up in Preview, then Open, and a look at each new sign-up’s name.
+**The top of the Sign-ups page** there has each line the page can show.
+**If the release must be rolled back** has the steps for that, Off
+first. **A new customer’s own address** says how `<name>.base.win` gets
+connected, by a press or by itself. The rest is the four parts, the
+signed calls, the states of a sign-up, the limits, what is kept where,
+and this control centre’s structural tests.
 
 ## Render, from the control centre
 
@@ -245,9 +264,10 @@ delete it; the campaign’s page says so beside **Archive**.
   cloud): Render makes each address’s certificate, and it can’t through
   Cloudflare’s proxy. Check Render’s answers says if one isn’t.
 - **If a customer’s server is ever deleted.** Nothing here removes a DNS
-  record. Delete that customer’s record in Cloudflare by hand: the CNAME
-  named for them. Until you do, it stays, pointing at a server that is
-  gone.
+  record, and Archive only puts the campaign away on this page. Remove
+  its address in Render first (**When a campaign leaves**, above), then
+  delete that customer’s record in Cloudflare by hand: the CNAME named
+  for them. Until you do, it stays.
 - **Turn it off.** To stop only the adding by itself, press **Turn it
   off** on the **Sign-ups** page. To stop everything here that asks
   Cloudflare: delete `CLOUDFLARE_DNS_TOKEN` on `base-platform`, Save and

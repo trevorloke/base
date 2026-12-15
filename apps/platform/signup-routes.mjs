@@ -21,7 +21,7 @@ import { poolRow } from './pool.mjs';
 import { makeState } from './render-make.mjs';
 import { readSettings, takenSoFar, notReady, previewCode, previewLink, waitlistWhy, LIMITS, SIGNUP_ID_RE, SAID_FRESH_MS } from './signup-claim.mjs';
 import { runnerSaid, hasDetails, detailsFrom, newLink } from './signup-runner.mjs';
-import { signupsPage, CODE_WORDS, DETAILS_GONE, DETAILS_NOT_KNOWN } from './pages/signups.mjs';
+import { signupsPage, newLinkWords, CODE_WORDS, DETAILS_GONE, DETAILS_NOT_KNOWN } from './pages/signups.mjs';
 
 // Open only while HQ's desk has said, this recently, that its Stripe key is live.
 export const OPEN_NEEDS_MS = 120_000;
@@ -208,7 +208,7 @@ export const signupRoutes = (app, ctx) => {
     if (!row) return refuse('state', LINK_WORDS.state);
     const r = await newLink(db, id);
     await log(db, { operatorId, action: 'signup.link', campaign: row.campaign, payload: { slug: row.campaign, signup_id: id, ok: r.ok, ...(r.ok ? {} : { why: r.why }) } });
-    if (r.ok) return show(c, { message: `A new link for ${row.campaign} went to HQ.` });
+    if (r.ok) return show(c, { message: `A new link for ${row.campaign} went to HQ. ${newLinkWords(runnerSaid().desk)}` });
     return show(c, { message: LINK_WORDS[r.why] || `Its server didn’t make a new link: ${r.problem}.`, code: 409 });
   }));
 

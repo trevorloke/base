@@ -34,7 +34,9 @@ it, CI is green on it and a release note is in it; it shows a report, waits
 for your approval in GitHub (the `production` environment), checks again,
 then fast-forwards the `production` branch. It never rewrites production.
 `docs/PROMOTE.md` is the checklist and the one-time set-up;
-`docs/ROLLBACK.md` says how to undo a release.
+`docs/ROLLBACK.md` says how to undo a release. Before `base-win-hq` is
+rolled back once sign-ups have opened, do **If the release must be rolled
+back** in `docs/SELF-SERVE.md` first.
 Every client's production, the demo and the control centre deploy from that
 branch, so one promote updates every client, demo.base.win and ops.base.win
 together. Only code moves this way, never data: each database stays where it
@@ -449,7 +451,7 @@ Then, as each one is ready:
 | `BASE_TILE_CARTO_KEY` | CARTO's free basemap key (§5, *The street map*) | the quiet *Clean* look; without it the map opens on OpenStreetMap's standard look |
 | `BASE_TILE_CLEAN` | `off` | never offer CARTO, key or not (the free map behind Google stays) |
 | `BASE_TILE_URL`, `BASE_TILE_ATTRIBUTION`, `BASE_TILE_MAX_ZOOM` | a tile provider the campaign has an agreement with: its `https://…/{z}/{x}/{y}.png` address, its credit line, its deepest zoom (§5, *The street map*) | the map's background, instead of the free tiles |
-| `BASE_TRUSTED_PROXIES` | leave unset on Render (one proxy). Set to the number of proxies in front if there is a CDN before Render | rate limits reading the right address |
+| `BASE_TRUSTED_PROXIES` | leave unset on Render (one proxy). Set to the number of proxies in front if there is a CDN before Render. On `base-win-hq`, the control centre's **Sign-ups** page says in the box **HQ’s sign-up desk** when this number is wrong and what to set (docs/SELF-SERVE.md, **Before you open sign-ups**) | rate limits reading the right address |
 | `BASE_PLATFORM_PUBKEY` | the control centre's key: **ops.base.win → base.win’s key → Copy**, pasted here (never in `render.yaml` or git), then **Save and deploy** | **Open desk** from the control centre (section 8); while it's set and the campaign isn't made yet, sign-up here is closed — the control centre's first visit makes it |
 | `BASE_OWN_URL` | only if Render's own address is missing: `https://<service>.onrender.com` | the address the control centre's sign-in must name (Render sets `RENDER_EXTERNAL_URL` itself) |
 | `BOOTSTRAP_SECRET` | leave unset. Only on a server base.win's sign-up service made (apps/signup-worker), which sets it to 32 or more random characters of its own | that service making the first campaign here (`POST /api/ops/bootstrap`): once, on an empty database; until then, sign-up here is closed. Unset, or under 32 characters, the address answers "not found" |
@@ -974,13 +976,18 @@ code names no client.
    that must stay on an older version is a second `production-<name>`
    branch for its production service — avoid it unless they ask.
 
-The sign-up form at base.win/start (apps/signup-worker/README.md) does
-step 1 by itself once it is switched on: it makes the database and the
-service through Render's API, the `<name>.base.win` record and custom
-domain, and the campaign itself (`POST /api/ops/bootstrap`, with the
-`BOOTSTRAP_SECRET` it set), then emails the manager a link to choose a
-password (one use, 7 days). It ships off: the form stays closed, and a
-paid sign-up waits for a person to approve it, until it is switched on.
+The sign-up form at base.win/start does step 1 by itself once sign-ups
+are switched on (docs/SELF-SERVE.md). Someone signs up and pays; the
+control centre gives them a ready server made ahead of time and sets up
+the campaign on it with a signed call (`POST /api/ops/bootstrap`); and
+HQ hands the manager a link to choose a password (one use, 7 days), by
+email where HQ can send email. Their own address, `<name>.base.win`, is
+then connected by a press or by itself: the address in Render first,
+then its DNS record. It ships off: the form says "Sign-ups open soon"
+until the control centre's Sign-ups page says Preview or Open. The
+owner's checklist is **Before you open sign-ups** in docs/SELF-SERVE.md.
+(The first sign-up service, apps/signup-worker, made each database and
+service through Render's API itself. The form no longer asks it.)
 
 Some short names are kept for base.win itself and can't be a client's:
 `staging`, `demo`, `hq`, `ops`, `www` and the others the control centre refuses.

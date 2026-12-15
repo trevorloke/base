@@ -1,8 +1,9 @@
 // A paid sign-up and its ready server (signup-runner.mjs and the Sign-ups
 // page): the sign-ups' settings, which ready servers may be given out, how
 // many sign-ups may be taken now (and why a new one would not get a place:
-// nobody can sign up at all, or HQ puts it on the waitlist), today's
-// preview code, and the claim. The claim is rows in this database only, in
+// nobody can sign up at all, or HQ puts it on the waitlist), the numbers
+// of HQ's desk that the page's words name, today's preview code, and the
+// claim. The claim is rows in this database only, in
 // one transaction: nothing is asked of Render, and nothing of the server
 // (its set-up call comes after, signed, from the runner). It is the one
 // place a ready server becomes a client's campaign. Nothing here keeps a
@@ -86,12 +87,35 @@ export const noRoom = (s, readyCount, n) => {
 };
 
 // How long what this side said holds at HQ's desk: two minutes (two of the
-// runner's rounds and more). After that the desk puts every new sign-up on
+// runner's rounds and more). After that the desk offers every new sign-up
 // the waitlist until it is told again.
 export const SAID_FRESH_MS = 120_000;
-// The sign-ups at HQ that each hold one of the places told to it: from the
-// payment page until a server is being given.
-const HOLDING = ['checkout', 'paid', 'review', 'claiming'];
+// How long the desk goes on offering the waitlist without being told: ten
+// minutes from the last thing it took. After that it takes no sign-up at
+// all (the form shows no form, and nothing is kept) and closes the payment
+// pages still open, until it is told again.
+export const SAID_GONE_MS = 600_000;
+// More of the desk's own numbers, which the Sign-ups page's words name:
+// how long an unpaid payment page holds its place, how many unpaid payment
+// pages one network address may have open at once, how many rows the
+// waitlist holds, and how many new rows it takes in a day. These, and the
+// two times above, are the desk's (server/ext/start/store.js): a test
+// reads that file and fails when a number here differs from it.
+export const DESK = Object.freeze({ holdMs: 600_000, openPages: 2, waitlistMax: 2000, listDayMax: 500 });
+// Whether HQ's last answer came from a desk older than those numbers. The
+// desk that has them always says how this side's call reached it (hops),
+// and the runner keeps null where an answer said nothing of it. An older
+// desk offers the waitlist two minutes after the last thing it took and
+// never stops, counts every unpaid payment page as a place however old it
+// is, has no limit on its waitlist, and emails a sign-up's first link
+// only. No answer yet (null) is not an older desk: nothing is known of it.
+export const olderDesk = (desk) => Boolean(desk) && desk.hops === null;
+// The sign-ups at HQ that each hold one of the places told to it, however
+// long they have waited: paid, until a server is being given.
+const HOLDING = ['paid', 'review', 'claiming'];
+// One still on its payment page holds a place for its first DESK.holdMs
+// only, and HQ's count of them doesn't say how long each has been there.
+const PAYING = 'checkout';
 // A call that never got to HQ, for a reason on this side: HQ itself may
 // be answering everyone else.
 const NOT_SENT = ['no-address', 'not-signed', 'bad-url', 'not-https', 'blocked-address'];
@@ -116,17 +140,30 @@ const SAME_PUSH_MS = 10_000;
 //   origins     no page may send HQ the form or read its answers, so the
 //               form can't reach it
 //   no-code     Preview, and no code can be made today, so no link opens it
+//   gone        HQ hasn't taken what this side said in the last 10 minutes
+//               (SAID_GONE_MS): its desk takes no sign-up at all, and
+//               closes the payment pages still open. Never said of an
+//               older desk (olderDesk), which stays on the waitlist
 // It shows no form to anyone without today's link, though this side is Open:
 //   still-preview  HQ still goes by Preview, the last thing it took
 // The form puts a new sign-up on the waitlist:
 //   noRoom's    none may be taken
 //   not-told-room  there is room again, and HQ still goes by none
-//   held        every place is held by a sign-up already under way at HQ
+//   held        every place is held by a sign-up that has paid at HQ
+//               and has no link yet: paid, held for review, or handed
+//               out for its set-up (at an older desk, one still on its
+//               payment page too)
 //   stripe-missing, stripe-test   no Stripe key, or a test key while Open
 //   seal        HQ can't seal the first sign-in link
 //   not-taken   HQ hasn't taken what this side said in the last 2 minutes
+//               (and not yet for 10: then it is gone, above)
 //   not-answering  the same, and the last try got no answer from HQ at
 //               all (if it answers nobody, the form shows no form)
+// The form may be putting a new sign-up on the waitlist, said apart:
+//   held-paying  every place is held only if each payment page open at HQ
+//               still holds one, which it does for its first 10 minutes
+//               (never said of an older desk: there it holds one for as
+//               long as it is open, so that is 'held')
 // Nothing wrong yet, said apart:
 //   failing     the last try wasn't taken; what HQ took before still holds
 // What an answer of HQ's says counts for two minutes, and what it didn't
@@ -145,20 +182,26 @@ export const waitlistWhy = ({ s, n, readyCount, desk = null, told = null, took =
     : !Number.isFinite(tookAt) ? 'never'
       : last?.mode === 'off' ? 'not-told'
         : now - tookAt <= SAID_FRESH_MS ? null
-          : failed && !/^http-\d{3}$/.test(failed) && !NOT_SENT.includes(failed) ? 'not-answering' : 'not-taken';
+          : now - tookAt > SAID_GONE_MS && !olderDesk(desk) ? 'gone'
+            : failed && !/^http-\d{3}$/.test(failed) && !NOT_SENT.includes(failed) ? 'not-answering' : 'not-taken';
   if (!hq && !why.length && last && last.capacity < 1) why.push('not-told-room');
   const said = desk && now - desk.at < SAID_FRESH_MS ? desk : null;
   if (said) {
-    const held = HOLDING.reduce((sum, k) => sum + (Number.isInteger(said.counts?.[k]) && said.counts[k] > 0 ? said.counts[k] : 0), 0);
+    const count = (k) => (Number.isInteger(said.counts?.[k]) && said.counts[k] > 0 ? said.counts[k] : 0);
+    // An older desk counts each one on its payment page with the rest.
+    const older = olderDesk(said);
+    const held = HOLDING.reduce((sum, k) => sum + count(k), 0) + (older ? count(PAYING) : 0);
     const room = Math.min(capacityOf(s, readyCount, n), !hq && last ? last.capacity : Infinity);
     if (!why.length && !(room > held)) why.push('held');
+    else if (!why.length && !older && !(room > held + count(PAYING))) why.push('held-paying');
     if (said.stripe === 'missing') why.push('stripe-missing');
     else if (s.mode === 'open' && said.stripe !== 'live') why.push('stripe-test');
     if (said.seal === false) why.push('seal');
     if (said.origins === false) why.push('origins');
   }
   if (s.mode === 'preview' && !code) why.push('no-code');
-  if (s.mode === 'open' && last?.mode === 'preview' && hq !== 'desk-off') why.push('still-preview');
+  // (Not once its desk takes no sign-up at all: today's link opens nothing then.)
+  if (s.mode === 'open' && last?.mode === 'preview' && hq !== 'desk-off' && hq !== 'gone') why.push('still-preview');
   if (hq) why.push(hq);
   else if (failed) why.push('failing');
   return why;
