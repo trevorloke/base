@@ -1,4 +1,0 @@
-[
-  { "kind": "change", "text": "Services: Check for Stripe names each thing a restricted key is not allowed to read." },
-  { "kind": "change", "text": "Services: the Stripe row says whether the key in use is a restricted or a full one." }
-]
