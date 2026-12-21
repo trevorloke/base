@@ -16,6 +16,23 @@ Sample data is not real. The demo shows how the app works. Features can be custo
 - Up and running within hours, not weeks
 - Set up in an afternoon, or let us do it for you with a launch package
 - Built by campaigners for campaigners
+## The work does itself
+Most campaigns still run on a voter file, a spreadsheet, a dialer, a texting tool, a donation page, a group chat, and a dozen logins that never talk to each other. base.win replaces that stack with one walled workspace, and makes the work itself faster: no logging doors, no dialing, no blank page.
+## Paint your city
+Your campaign, shown as its city, block by block. When a volunteer has a real conversation on a block, it lights up in the colour of the captain who owns that neighbourhood. HQ sees how much of the win is lit. Volunteers see the blocks they lit themselves.
+Every block is weighted by its voters, so a tower with 400 voters counts for more than a street of 30 houses. The map lights up only from real conversations, never from guesses.
+## Hands-free field
+The phone knows which door you're at. Say how it went, confirm with one tap, and the next door is queued with the walk to get there.
+## Conversations, not dialing
+Callers talk. The rules engine picks the fastest legal way to connect each number, and the notes write themselves.
+## Agents draft, people decide
+Texts, posts, thank-yous, and next steps arrive overnight, ready for a yes. Nothing goes out, gets spent, or gets published without one.
+## Organizing where people already are
+Captains run their own group chats with a daily share pack from base.win. Every sign-up, shift, and gift from their link is credited to them.
+## Walled data, shared learning
+Your list never helps another campaign. Only de-identified outcomes feed the Commons, so each race teaches the next one without any list leaving its wall.
+## Rules built in
+Calling, texting, consent, and voters-list limits are enforced by the product, not left to a help article.
 ## What you can do
 ## People
 Every supporter, volunteer and donor in one list you can filter.
@@ -53,24 +70,6 @@ More about Events and tickets
 ## Calendar, files and other integrations
 Shifts and the campaign calendar show up in your own calendar, by a standard calendar link. With the popular provider we connect to, sign in with the account you already have, email one person from your own mailbox, attach files from your storage and send lists to a spreadsheet. Take sign-ups from a website or form service. The mailbox, files, spreadsheets and a live calendar sync each stay off until a manager turns them on. The app names each service under Settings.
 More about Integrations
-## Where base.win is going
-Most campaigns still run on a voter file, a spreadsheet, a dialer, a texting tool, a donation page, a group chat, and a dozen logins that never talk to each other. base.win already puts that work in one place. Next, it makes the work itself faster: no logging doors, no dialing, no blank page.
-## Paint the city
-Your campaign, shown as its city, block by block. When a volunteer has a real conversation on a block, it lights up in the colour of the captain who owns that neighbourhood. HQ sees how much of the win is lit. Volunteers see the blocks they lit themselves.
-Every block is weighted by its voters, so a tower with 400 voters counts for more than a street of 30 houses. The map lights up only from real conversations, never from guesses.
-## Hands-free field
-The phone knows which door you're at. Say how it went, confirm with one tap, and the next door is queued with the walk to get there.
-## Conversations, not dialing
-Callers talk. The rules engine picks the fastest legal way to connect each number, and the notes write themselves.
-## Agents draft, people decide
-Texts, posts, thank-yous, and next steps arrive overnight, ready for a yes. Nothing goes out, gets spent, or gets published without one.
-## Organizing where people already are
-Captains run their own group chats with a daily share pack from base.win. Every sign-up, shift, and gift from their link is credited to them.
-## Walled data, shared learning
-Your list never helps another campaign. Only de-identified outcomes feed the Commons, so each race teaches the next one without any list leaving its wall.
-## Rules built in
-Calling, texting, consent, and voters-list limits are enforced by the product, not left to a help article.
-These arrive through 2027: a pilot with campaigns in June, and every campaign by September 15. Want yours in the pilot? Book a call
 ## Why base.win
 Campaigns are won by tired people on borrowed time, guarding a list that took years to build. base.win is made for the moments that decide a race, and most of what we promise comes with a number you can check.
 Instead of juggling several tools that don't talk to each other, base.win is one modern product, built for how campaigns work today.
