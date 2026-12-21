@@ -42,9 +42,9 @@ const text = (html) => html.replace(/<script>[\s\S]*?<\/script>/g, '').replace(/
 const section = (id) => new RegExp(`<section\\b[^>]*id="${id}"[^>]*>([\\s\\S]*?)</section>`).exec(page)?.[1] ?? '';
 const BOOKING = 'https://calendar.app.google/UmrChmWmgmzM3AAf9';
 
-test('the hero line is the owner’s: a hub for people, donations, signs, media, training and the rest', () => {
+test('the hero line is the owner’s: the operating system for a campaign, in one walled workspace', () => {
   const line = /<div class="pitch">\s*<p>([^<]*)<\/p>/.exec(page)?.[1];
-  assert.equal(line, 'Your hub for managing people, donations, signs, media, training and everything else your organization needs.');
+  assert.equal(line, 'The operating system for your campaign: your people, map, field, money, and message in one walled workspace.');
   assert.doesNotMatch(page, /People, doors, calls, shifts, donations and a website, in one place/);
 });
 

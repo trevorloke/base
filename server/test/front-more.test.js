@@ -237,7 +237,7 @@ test('the raised sign in the crowd has a board on its stick', () => {
 
 test('no "your website" anywhere on the page, the hero line included', () => {
   assert.doesNotMatch(text(body.replace(/<script>[\s\S]*?<\/script>/g, '')), /your website/i);
-  assert.match(page, /<p>Your hub for managing people, donations, signs, media, training and everything else your organization needs\.<\/p>/);
+  assert.match(page, /<p>The operating system for your campaign: your people, map, field, money, and message in one walled workspace\.<\/p>/);
 });
 
 test('the big <campaign>.base.win address says it is where the team signs in, not the website', () => {
@@ -281,6 +281,9 @@ test('the checkmarks are named for what they are: some are promises, not facts a
 // 2.4 KB), the links to every page in the bar and footer, a More link on each
 // tile, the plans strip and the demo's manager/volunteer toggle; the page was
 // then about 110.0 KB (112,596 bytes).
-test('the page stays light: the whole of it under 112 KB', () => {
-  assert.ok(Buffer.byteLength(page) < 112 * 1024, `${Buffer.byteLength(page)} bytes`);
+// Raised to 120 KB (an 8 KB raise) for Where base.win is going (Dec 21,
+// 2026): the 2027 product vision, its city drawing, six cards and their
+// styles come to about 6.1 KB, and the page was then about 117.8 KB.
+test('the page stays light: the whole of it under 120 KB', () => {
+  assert.ok(Buffer.byteLength(page) < 120 * 1024, `${Buffer.byteLength(page)} bytes`);
 });

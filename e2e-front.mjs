@@ -812,7 +812,7 @@ try {
       region: document.querySelector('.proof').getAttribute('aria-label'),
       your: /your website/i.test(document.body.innerText),
     }));
-    check(`${mode}: the hero says a website, the sign-in address says it is for signing in, the checkmarks are At a glance`, plain.hero === 'Your hub for managing people, donations, signs, media, training and everything else your organization needs.' && /^Team sign-in yourcampaign\.base\.win$/.test(plain.url) && plain.region === 'At a glance' && !plain.your, JSON.stringify(plain));
+    check(`${mode}: the hero says a website, the sign-in address says it is for signing in, the checkmarks are At a glance`, plain.hero === 'The operating system for your campaign: your people, map, field, money, and message in one walled workspace.' && /^Team sign-in yourcampaign\.base\.win$/.test(plain.url) && plain.region === 'At a glance' && !plain.your, JSON.stringify(plain));
     check(`${mode}: six or more checkmarks under the tape`, says.chips >= 6, String(says.chips));
     check(`${mode}: the three new questions`, ['How long does it take to get started?', 'Do you offer customized solutions?', 'Do you work worldwide?'].every((q) => says.qs.includes(q)), says.qs.join(' | '));
     // The leaf: red, on its white disc, seen on the footer, the last thing on the page.

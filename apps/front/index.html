@@ -289,6 +289,18 @@ h1>span{display:block}
 @media (min-width:640px) and (max-width:1039px){.why li:last-child:nth-child(odd){grid-column:1/-1}}
 @media (min-width:1040px){.why{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
+/* where base.win is going: the city, then six cards, and when they arrive */
+.butter{background:var(--butter)}
+.next .lede{max-width:46ch}
+.city{display:grid;gap:20px 40px;align-items:center;margin-top:clamp(28px,4vw,48px);background:var(--card);border:var(--line) solid var(--ink);border-radius:var(--r);box-shadow:var(--drop);padding:clamp(20px,3vw,36px)}
+.city h3{font:900 clamp(26px,2.4vw + 14px,44px)/1.05 var(--sans);letter-spacing:-.03em}
+.city p{margin-top:12px;max-width:44ch}
+.city svg{width:100%;max-width:360px;height:auto;justify-self:center;font-family:var(--sans)}
+.city text{font-weight:800;font-size:14px;fill:#1b1838;stroke:none;text-anchor:middle}
+@media (min-width:880px){.city{grid-template-columns:minmax(0,1fr) 360px}}
+.ahead{display:grid;gap:20px;margin-top:clamp(32px,5vw,56px)}.ahead li{background:var(--card);border:var(--line) solid var(--ink);border-radius:var(--r);box-shadow:var(--drop);padding:26px}.ahead h3{font:900 clamp(22px,1.2vw + 16px,30px)/1.05 var(--sans);letter-spacing:-.025em}.ahead p{margin-top:12px}@media (min-width:640px){.ahead{grid-template-columns:repeat(2,1fr)}}@media (min-width:1040px){.ahead{grid-template-columns:repeat(3,1fr)}}
+.when{margin-top:clamp(28px,4vw,40px);font-weight:700;max-width:52ch}
+.when a{font-weight:800}
 /* private and secure */
 .url{display:inline-block;margin-top:clamp(28px,4vw,48px);font:800 clamp(20px,5.6vw,76px)/1.1 var(--mono);letter-spacing:-.04em;
   background:var(--card);border:var(--line) solid var(--ink);border-radius:var(--r);box-shadow:8px 8px 0 var(--ink);padding:.35em .5em;max-width:100%}
@@ -443,7 +455,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
   .btn:hover,.btn:active,.tile:hover{transform:none}
 }
 @media (forced-colors:active){
-  .btn,.demo,.tile,.who,.why li,.big-art,.steps li,.url,.offer,.hl,.phonecard,.mail,.quote,.chat,.plans li,.cookies{box-shadow:none}
+  .btn,.demo,.tile,.who,.ahead li,.city,.why li,.big-art,.steps li,.url,.offer,.hl,.phonecard,.mail,.quote,.chat,.plans li,.cookies{box-shadow:none}
   .deco,.spk{display:none}
   .btn{border-color:ButtonText}
 }
@@ -489,7 +501,7 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
     <div class="top">
       <h1 id="h"><span>Campaigns </span><span><span class="hl">win</span> here<span class="spk" aria-hidden="true"><svg><use href="#spark"/></svg><svg style="--c:#b8f0d4"><use href="#spark"/></svg></span></span></h1>
       <div class="pitch">
-        <p>Your hub for managing people, donations, signs, media, training and everything else your organization needs.</p>
+        <p>The operating system for your campaign: your people, map, field, money, and message in one walled workspace.</p>
         <div class="acts">
           <a class="btn main" href="/start/">Start your campaign</a>
           <a class="btn wide-only" href="#demo">Try the demo</a>
@@ -716,6 +728,31 @@ footer .made{flex-basis:100%;display:flex;align-items:center;gap:12px;margin-top
         </svg>
       </div></li>
     </ul>
+  </div>
+</section>
+
+<section class="block butter next reveal" id="next" aria-labelledby="next-h">
+  <div class="deco" aria-hidden="true"><i style="width:360px;height:360px;right:-150px;top:-140px;background:#fff0b3"></i><i style="width:220px;height:220px;left:-100px;bottom:-60px;background:#fff0b3"></i><svg class="hi" style="--c:#ffc2e0;width:44px;height:44px;right:6%;top:64px"><use href="#spark"/></svg></div>
+  <div class="wrap">
+    <h2 id="next-h">Where base.win is going</h2>
+    <p class="lede">Most campaigns still run on a voter file, a spreadsheet, a dialer, a texting tool, a donation page, a group chat, and a dozen logins that never talk to each other. base.win already puts that work in one place. Next, it makes the work itself faster: no logging doors, no dialing, no blank page.</p>
+    <div class="city">
+      <div>
+        <h3>Paint the city</h3>
+        <p>Your campaign, shown as its city, block by block. When a volunteer has a real conversation on a block, it lights up in the colour of the captain who owns that neighbourhood. HQ sees how much of the win is lit. Volunteers see the blocks they lit themselves.</p>
+        <p>Every block is weighted by its voters, so a tower with 400 voters counts for more than a street of 30 houses. The map lights up only from real conversations, never from guesses.</p>
+      </div>
+      <svg viewBox="0 0 350 290" aria-hidden="true" fill="#fff" stroke="#1b1838" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="340" height="210" rx="14" fill="#1b1838"/><rect x="4" y="4" width="340" height="210" rx="14"/><rect x="14" y="14" width="46" height="40" rx="7" fill="#ffc2e0"/><rect x="70" y="14" width="46" height="40" rx="7" fill="#ffc2e0"/><rect x="126" y="14" width="46" height="40" rx="7" fill="#eeebf7"/><rect x="182" y="14" width="46" height="40" rx="7" fill="#b8f0d4"/><rect x="238" y="14" width="46" height="40" rx="7" fill="#b8f0d4"/><rect x="294" y="14" width="46" height="40" rx="7" fill="#eeebf7"/><rect x="14" y="64" width="46" height="40" rx="7" fill="#ffc2e0"/><rect x="70" y="64" width="46" height="40" rx="7" fill="#eeebf7"/><rect x="126" y="64" width="46" height="40" rx="7" fill="#ffc2e0"/><rect x="182" y="64" width="46" height="40" rx="7" fill="#b8f0d4"/><rect x="238" y="64" width="46" height="40" rx="7" fill="#b8f0d4"/><rect x="294" y="64" width="46" height="40" rx="7" fill="#eeebf7"/><rect x="14" y="114" width="46" height="40" rx="7" fill="#eeebf7"/><rect x="70" y="114" width="46" height="40" rx="7" fill="#bfe3ff"/><rect x="126" y="114" width="46" height="40" rx="7" fill="#eeebf7"/><rect x="182" y="114" width="46" height="40" rx="7" fill="#eeebf7"/><rect x="238" y="114" width="46" height="40" rx="7" fill="#eeebf7"/><rect x="294" y="114" width="46" height="40" rx="7" fill="#dccbff"/><rect x="14" y="164" width="46" height="40" rx="7" fill="#eeebf7"/><rect x="70" y="164" width="46" height="40" rx="7" fill="#bfe3ff"/><rect x="126" y="164" width="46" height="40" rx="7" fill="#bfe3ff"/><rect x="182" y="164" width="46" height="40" rx="7" fill="#eeebf7"/><rect x="238" y="164" width="46" height="40" rx="7" fill="#eeebf7"/><rect x="294" y="164" width="46" height="40" rx="7" fill="#dccbff"/><rect x="10" y="234" width="334" height="44" rx="22" fill="#1b1838"/><rect x="4" y="228" width="334" height="44" rx="22"/><rect x="4" y="228" width="210" height="44" rx="22" fill="#ffe680"/><text x="109" y="256">Half the win lit</text></svg>
+    </div>
+    <ul class="ahead">
+      <li><h3>Hands-free field</h3><p>The phone knows which door you're at. Say how it went, confirm with one tap, and the next door is queued with the walk to get there.</p></li>
+      <li><h3>Conversations, not dialing</h3><p>Callers talk. The rules engine picks the fastest legal way to connect each number, and the notes write themselves.</p></li>
+      <li><h3>Agents draft, people decide</h3><p>Texts, posts, thank-yous, and next steps arrive overnight, ready for a yes. Nothing goes out, gets spent, or gets published without one.</p></li>
+      <li><h3>Organizing where people already are</h3><p>Captains run their own group chats with a daily share pack from base.win. Every sign-up, shift, and gift from their link is credited to them.</p></li>
+      <li><h3>Walled data, shared learning</h3><p>Your list never helps another campaign. Only de-identified outcomes feed the Commons, so each race teaches the next one without any list leaving its wall.</p></li>
+      <li><h3>Rules built in</h3><p>Calling, texting, consent, and voters-list limits are enforced by the product, not left to a help article.</p></li>
+    </ul>
+    <p class="when">These arrive through 2027: a pilot with campaigns in June, and every campaign by September 15. Want yours in the pilot? <a data-book href="https://calendar.app.google/UmrChmWmgmzM3AAf9" target="_blank" rel="noopener noreferrer">Book a call<span class="sr"> (opens in a new tab)</span><span aria-hidden="true">&#8599;</span></a></p>
   </div>
 </section>
 
