@@ -1,4 +1,5 @@
-// Sign in: email, password, one button. With two-step sign-in on, a second
+// Sign in: email, password, one button, and "Sign in with a passkey" where
+// the browser can (components/Passkeys.jsx). With two-step sign-in on, a second
 // step: the code from the authenticator app (or a recovery code). The
 // first-run setup link shows only until the campaign is set up (after
 // that, people join by invite). Sign in with Google, under the one
@@ -17,6 +18,7 @@ import { gaEvent } from '../ga.js';
 import { at, NS } from '../base.js';
 import { landing } from '../mode.js';
 import { CodeField } from '../components/TwoStep.jsx';
+import { PasskeySignIn } from '../components/Passkeys.jsx';
 import AuthPage from '../components/AuthPage.jsx';
 import { useOnline } from '../components/NoSignal.jsx';
 import { appName, awayWords, googleHere, googleStart, googleWords, markSignin, takeSignin } from '../components/google.js';
@@ -203,6 +205,8 @@ export default function Login({ mode = 'field' }) {
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
+      {/* A passkey (components/Passkeys.jsx): no password, no code. Only where the browser can. */}
+      <PasskeySignIn onSignedIn={signedIn} style={AUTH_BUTTON} />
       {/* Forgot password (pages/Forgot.jsx): a link by email, or who to ask. */}
       <p className="pw-forgot"><Link className="pw-quiet" to="/forgot">Forgot your password?</Link></p>
       {googleOn && <GoogleSignIn mode={mode} online={online} />}

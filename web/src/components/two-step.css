@@ -69,3 +69,9 @@
 .ts-hint { font-size: 14px; color: var(--text-3); margin: 0 0 var(--s-2); }
 .ts-again { margin: var(--s-4) 0 0; }
 .ts-again .btn-link { min-height: 44px; }
+
+/* Passkeys (components/Passkeys.jsx), in the same card. */
+.pk-list { list-style: none; margin: 0 0 var(--s-3); padding: 0; display: grid; gap: var(--s-2); }
+.pk-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2) var(--s-3); }
+.pk-name { font-weight: 600; overflow-wrap: anywhere; }
+.pk-when { font-size: 13px; flex: 1 1 auto; }
