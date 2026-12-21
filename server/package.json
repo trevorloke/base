@@ -6,6 +6,7 @@
   "dependencies": {
     "@base-win/shared": "*",
     "@google/genai": "3.6.1",
+    "@simplewebauthn/server": "14.2.1",
     "opencc-js": "^1.4.2",
     "pg": "^8.16.3"
   }

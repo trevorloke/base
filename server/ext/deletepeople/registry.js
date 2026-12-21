@@ -88,6 +88,8 @@ export const TABLES = {
   candidates: none(TEAM, 'name', 'email'),
   google_grants: none(TEAM, 'email'),
   google_logins: none(TEAM, 'email'),
+  // A passkey's name is the device's ("Rae’s laptop"), chosen by its owner.
+  passkeys: none(TEAM, 'name'),
   texting_member_phones: none(TEAM, 'phone'),
   teams: none(THING, 'name'),
   workspaces: none(THING, 'name'),
