@@ -116,6 +116,7 @@ export const SUITES = [
   self('e2e-site-render', 5150, [0], { tier: 'smoke', minutes: 15 }),
   self('e2e-ops', 5600, [0, 1, 2, 3, 4, 5, 6, 8, 9], { portEnv: 'PORT_FROM', tier: 'smoke', minutes: 20 }),
   self('e2e-staging-walk', 6601, [0], { tier: 'smoke' }),
+  self('e2e-signup', 5740, range(5), { portEnv: 'PORT_FROM', tier: 'smoke', minutes: 15 }),
   self('e2e-demo-sandbox', 5710, range(5), { tier: 'smoke', minutes: 15 }),
   self('e2e-demo-web', 5730, [0], { tier: 'smoke', minutes: 15 }),
 
@@ -362,7 +363,7 @@ const TYPICAL = {
   'e2e-picklists': 2.2, 'e2e-platform': 0.6, 'e2e-quickreports': 0.9, 'e2e-quickreports:basepath': 1.0,
   'e2e-receipts': 1.1, 'e2e-relationships': 3.3, 'e2e-requests': 0.4, 'e2e-reset': 0.3, 'e2e-scale': 1.3,
   'e2e-schedule': 1.0, 'e2e-scripts': 0.2, 'e2e-search': 0.7, 'e2e-search:basepath': 0.7, 'e2e-services': 0.2,
-  'e2e-sharing': 0.4, 'e2e-shifthours': 0.2, 'e2e-shiftturfs': 0.4, 'e2e-site-admin': 1.2, 'e2e-site-fonts': 1.4,
+  'e2e-sharing': 0.4, 'e2e-shifthours': 0.2, 'e2e-shiftturfs': 0.4, 'e2e-signup': 0.4, 'e2e-site-admin': 1.2, 'e2e-site-fonts': 1.4,
   'e2e-site-insights': 1.2, 'e2e-site-render': 1.2, 'e2e-site-server:domain': 0.7, 'e2e-site-server:hosts': 0.7,
   'e2e-site-translate': 2.6, 'e2e-staging-walk': 0.5, 'e2e-surveys': 0.8, 'e2e-templates': 4.3, 'e2e-texting': 0.9,
   'e2e-units': 2.2, 'e2e-units:basepath': 0.7, 'e2e-units:big': 0.2, 'e2e-volunteers': 0.3, 'e2e-voted': 0.7,
