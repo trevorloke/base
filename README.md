@@ -1947,7 +1947,9 @@ typed table writes + event append + hash-chain advance commit together or not
 at all (one exception: an email open or click is written on its recipient's
 row without the campaign's write lock, and a job puts the first of each on
 the log within a minute). The `events` table is the sync protocol (`GET /api/events?since=`),
-the audit trail (`GET /api/audit/verify`), and the public API. `GET /api/export`
+the audit trail (`GET /api/audit/verify`; the server also replays every
+campaign's chain by itself once a day and raises the alert when an entry
+changed after it was written, `server/lib/bookcheck.js`), and the public API. `GET /api/export`
 returns every campaign table (each feature's too), event log included — never
 sign-ins or a link's secret token. Money is integer cents; donors are
 foreign keys; the cap engine sums `SUM(amount_cents)` per `person_id` per

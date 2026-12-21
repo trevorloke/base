@@ -242,6 +242,11 @@ alter table campaigns add column if not exists selfserve boolean default false;
 -- says 'signed'. Null from a release too old to say, or asked anywhere but
 -- its own address.
 alter table checks add column if not exists bootstrap text;
+-- The nightly check of the campaign's books (health books): 'ok', or
+-- 'broken' when the newest check of its event log failed. Null before the
+-- first check, from a release too old to say, or asked anywhere but its
+-- own address.
+alter table checks add column if not exists books text;
 
 -- The sign-ups' settings: one row. Off and 0 until an operator changes
 -- them with a code typed for it.
