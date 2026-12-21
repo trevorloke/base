@@ -446,7 +446,7 @@ try {
       for (const d of copy.querySelectorAll('details')) if (/cost/i.test(d.querySelector('summary').textContent) || /\$\d/.test(d.querySelector('summary').textContent)) d.remove();
       return copy.textContent.replace(/\s+/g, ' ');
     });
-    check('the price is the owner\'s words in its answer, and no other price on the page', cost === PRICE && !/[$€£¥]\s?\d|\bpric|\bfree\b|per month|\bfees?\b|\d\s?%|0\.99|tell you on the call/i.test(rest), `${cost} || ${(rest.match(/.{0,40}(?:[$€£¥]\s?\d|\bpric|\bfree\b|\bfees?\b|\d\s?%).{0,40}/i) || [''])[0]}`);
+    check('the price is the owner\'s words in its answer, and no other price on the page', cost === PRICE && !/[$€£¥]\s?\d|\bpric|(?<!hands-)\bfree\b|per month|\bfees?\b|\d\s?%|0\.99|tell you on the call/i.test(rest), `${cost} || ${(rest.match(/.{0,40}(?:[$€£¥]\s?\d|\bpric|(?<!hands-)\bfree\b|\bfees?\b|\d\s?%).{0,40}/i) || [''])[0]}`);
     check('no line about which build this is, and no date', !/(?<!white-label )version|what changed|updated|(?<!press )release|\bbuild \d|\b20\d\d-\d\d/i.test(says.text));
     check('no style sheet, and no script from anywhere else but Google’s tag at its one address, added by the page’s script', JSON.stringify(says.scripts) === JSON.stringify([GTAG]) && says.sheets === 0, JSON.stringify(says));
     check('the only outside script asked for is Google’s tag, once', JSON.stringify(scripts) === JSON.stringify([GTAG]), scripts.join(' | '));
