@@ -11,9 +11,12 @@
 // A test key is test mode: Stripe moves no real money, and the desk says so.
 import { TOLERANCE_S, signPayload, verifySignature as verifyTimed } from '../../lib/signature.js';
 import { envName } from '../../lib/envname.js';
+import { paymentKey } from '../../lib/sandbox.js';
 
 const env = (k) => String(process.env[k] || '').trim();
-export const secretKey = () => env('STRIPE_SECRET_KEY');
+// On staging and the demo only a test key is used; any other is held, and
+// read as not set (lib/sandbox.js).
+export const secretKey = () => paymentKey('STRIPE_SECRET_KEY');
 export const webhookSecrets = () => env('STRIPE_WEBHOOK_SECRET').split(',').map((s) => s.trim()).filter(Boolean);
 export const apiBase = () => (env('STRIPE_API_BASE') || 'https://api.stripe.com').replace(/\/+$/, '');
 

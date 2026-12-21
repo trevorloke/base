@@ -4,6 +4,8 @@
 // Stripe for each thing the server reads there, never a charge, never a
 // write. A restricted key may be let read some things and not others: Check
 // names each one it may not.
+import { keyHeld } from '../../lib/sandbox.js';
+import { envName } from '../../lib/envname.js';
 import { stripeMode, keyKind, secretKey, webhookSecrets, stripeRequest, StripeError, STRIPE_EVENTS } from './stripe.js';
 import { brandHas } from '../../lib/preset.js';
 
@@ -15,7 +17,13 @@ export const webhookUrl = (base) => `${String(base || '').replace(/\/+$/, '')}/s
 // key of neither kind is not given one (Check says what Stripe makes of it).
 const KIND_WORDS = { restricted: 'The key in use is a restricted key.', full: 'The key in use is a full secret key.' };
 
+// On staging and the demo a key that isn't a test key is held: set, and
+// not used (lib/sandbox.js). Said here in words, and never the key.
+const WHERE = { staging: 'staging', demo: 'the demo' };
+export const heldWords = () => `STRIPE_SECRET_KEY is set, but it isn’t a Stripe test key, and this is ${WHERE[envName()] || 'a test server'}: it is not used here. Put a test key (sk_test_…) in its place, or take it out`;
+
 export const stripeService = (base) => {
+  const held = keyHeld('STRIPE_SECRET_KEY');
   const missing = NEEDS.filter((k) => !has(k));
   const mode = stripeMode();
   const kind = KIND_WORDS[keyKind()] || '';
@@ -27,8 +35,10 @@ export const stripeService = (base) => {
     launch: false,
     missing,
     set: NEEDS.filter(has),
-    state: missing.length ? 'missing' : mode === 'test' ? 'test' : 'ready',
-    detail: missing.length
+    state: missing.length || held ? 'missing' : mode === 'test' ? 'test' : 'ready',
+    detail: held
+      ? `${heldWords()}. The website’s donate and join forms say online payments aren’t ready yet`
+      : missing.length
       ? 'Not set up: the website’s donate and join forms say online payments aren’t ready yet'
       : mode === 'test'
         ? `Test mode — no real money moves; pay with Stripe’s test cards. Live keys take real gifts. ${kind}`.trim()
@@ -96,6 +106,7 @@ const webhookFault = (endpoints, want, modeWord) => {
 };
 
 export const checkStripe = async (base, { limitMs = CHECK_LIMIT_MS } = {}) => {
+  if (keyHeld('STRIPE_SECRET_KEY')) return { ok: false, said: heldWords() };
   if (!secretKey()) return { ok: false, said: 'STRIPE_SECRET_KEY isn’t set' };
   const modeWord = stripeMode() === 'test' ? 'test mode' : 'live';
   // Side by side: seven reads take as long as the slowest one.

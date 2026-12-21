@@ -10,11 +10,13 @@
 // formEncode: STRIPE_API_BASE stands in for Stripe in tests). What Stripe
 // says when it refuses stays here: the applicant only ever hears
 // words.payDown, and no error carries the key.
-import { setting } from '@base-win/shared/old-names';
+import { paymentKey } from '../../lib/sandbox.js';
 import { apiBase, formEncode } from '../payments/stripe.js';
 import { FEE } from './rules.js';
 
-export const stripeKey = () => String(setting('START_STRIPE_KEY') || '').trim();
+// On staging only a test key is used; any other is held, and read as not
+// set (lib/sandbox.js).
+export const stripeKey = () => paymentKey('START_STRIPE_KEY');
 // 'live' | 'test' | null. A key of any other shape is no key at all.
 export const keyMode = () => {
   const k = stripeKey();
