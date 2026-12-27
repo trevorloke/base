@@ -1470,6 +1470,20 @@ address that bounced for good or reported spam (the row says so). With
 neither email nor texting connected an evening reminds nobody and marks
 nobody as reminded; with `BASE_JOBS=off` notices and reminders wait.
 
+### Drafts and approvals
+
+Nothing a draft says is sent until a manager of the campaign, signed in as
+themselves, has said yes to exactly those words (`server/ext/drafts`). The
+server refuses it, not only a screen. A draft has a kind, a title, its
+words, who gets them, and who made it: a person, or an agent and the person
+it ran for. `draft.decide` names the hash of the words the manager read, so
+a draft changed in between is refused, and a draft changed after its yes is
+waiting again. `draft.send` goes through one gate (`claimApproved`), once.
+A kind of draft is registered by the feature that owns its send; none is
+registered yet, so no draft can be made on a client's server until the
+first one ships. `server/test/drafts.test.js` holds each rule, and that one
+place in the code claims a draft and one place calls a send.
+
 ### Who may be emailed, texted or called
 
 Every place the server sends an email, a text or a call is listed in
