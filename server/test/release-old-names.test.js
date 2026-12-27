@@ -88,11 +88,12 @@ test('each setting under its new name: a fixed value unchanged, a sync: false se
 });
 
 // (Names made after the rename have no older name: BASE_FORM_ORIGINS,
-// hq's sign-up origins, server/ext/site/forms.js.)
+// hq's sign-up origins, server/ext/site/forms.js; BASE_SANDBOX_TO, who
+// staging may reach, server/lib/sandbox.js.)
 test('every new name listed is one the server reads', () => {
   for (const s of doc.services) {
     for (const { key } of s.envVars || []) {
-      if (/^BASE_/.test(key) && !['BASE_PLATFORM_PUBKEY', 'BASE_PATH', 'BASE_DOOR_KEY', 'BASE_CLIENTS', 'BASE_APEX', 'BASE_FORM_ORIGINS'].includes(key)) {
+      if (/^BASE_/.test(key) && !['BASE_PLATFORM_PUBKEY', 'BASE_PATH', 'BASE_DOOR_KEY', 'BASE_CLIENTS', 'BASE_APEX', 'BASE_FORM_ORIGINS', 'BASE_SANDBOX_TO'].includes(key)) {
         assert.ok(Object.hasOwn(OLD_SETTINGS, key), `${s.name}: ${key}`);
       }
     }
