@@ -80,6 +80,9 @@ try {
     await page.getByLabel('Read the app in').selectOption('fr');
     await page.getByRole('heading', { name: 'Clés d’accès' }).waitFor({ timeout: 10000 });
     check('the picker reads in French', await page.getByLabel('Lire l’application en').count() === 1);
+    // The frame around every screen: its tabs and its account menu.
+    const frame = await page.evaluate(() => [...document.querySelectorAll('nav.links a, nav.tabbar a, nav.tabbar button')].map((el) => el.textContent.trim()).join(' | '));
+    check('the tabs read in French', /Aujourd’hui/.test(frame) && !/\bToday\b/.test(frame), frame);
     check('<html lang="fr">, left to right', await page.evaluate(() => document.documentElement.lang === 'fr' && !document.documentElement.hasAttribute('dir')));
     await page.screenshot({ path: `${SHOTS}/${label}-3-french.png`, fullPage: true });
     await page.reload({ waitUntil: 'domcontentloaded' });
