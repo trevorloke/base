@@ -254,6 +254,70 @@
     "source_hash": "abd6a350f2707040",
     "origin": "claude"
   },
+  "common.map.title": {
+    "text": "Carte",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "common.map.show": {
+    "text": "Afficher la carte",
+    "source_hash": "c1ba02030f234ea4",
+    "origin": "claude"
+  },
+  "common.map.loading": {
+    "text": "Chargement de la carte…",
+    "source_hash": "d8cd73b23195914e",
+    "origin": "claude"
+  },
+  "common.map.lists": {
+    "text": {
+      "one": "{count} liste de porte-à-porte",
+      "many": "{count} de listes de porte-à-porte",
+      "other": "{count} listes de porte-à-porte"
+    },
+    "source_hash": "f67d74df84b9c20c",
+    "origin": "claude"
+  },
+  "common.map.asOf": {
+    "text": "{lists} · à {time}",
+    "source_hash": "a4219877361de077",
+    "origin": "claude"
+  },
+  "common.map.older": {
+    "text": "{lists} · une copie plus ancienne",
+    "source_hash": "d04095cd2e800ccd",
+    "origin": "claude"
+  },
+  "common.map.none": {
+    "text": "Pas encore de liste de porte-à-porte",
+    "source_hash": "668a6e496c7c0c9f",
+    "origin": "claude"
+  },
+  "common.unavailable": {
+    "text": "Non disponible",
+    "source_hash": "08885dd018d676bc",
+    "origin": "claude"
+  },
+  "common.again": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "common.version.ready": {
+    "text": "Une nouvelle version est prête",
+    "source_hash": "ccaeaf8cdcdec928",
+    "origin": "claude"
+  },
+  "common.reload": {
+    "text": "Recharger",
+    "source_hash": "cfb48c09dee35cc0",
+    "origin": "claude"
+  },
+  "common.screen.failed": {
+    "text": "Cet écran ne s’est pas chargé",
+    "source_hash": "83e52778e31709bb",
+    "origin": "claude"
+  },
   "common.waiting.title": {
     "text": "En attente du signal",
     "source_hash": "f1eefe32c546ffd1",

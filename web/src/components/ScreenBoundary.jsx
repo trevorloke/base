@@ -6,6 +6,7 @@
 import { Component } from 'react';
 import { useLocation } from 'react-router-dom';
 import { reloading } from '../build.js';
+import { t } from '../shell-words.js';
 import './reload.css';
 
 class Boundary extends Component {
@@ -24,11 +25,11 @@ class Boundary extends Component {
 
   render() {
     if (!this.state.failed) return this.props.children;
-    if (reloading()) return <p className="muted">Loading…</p>;
+    if (reloading()) return <p className="muted">{t('common.loading')}</p>;
     return (
       <div className="card screen-failed" role="alert">
-        <p className="screen-failed__text">This screen didn’t load</p>
-        <button type="button" className="btn btn-primary screen-failed__btn" onClick={() => window.location.reload()}>Reload</button>
+        <p className="screen-failed__text">{t('common.screen.failed')}</p>
+        <button type="button" className="btn btn-primary screen-failed__btn" onClick={() => window.location.reload()}>{t('common.reload')}</button>
       </div>
     );
   }

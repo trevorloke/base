@@ -5,6 +5,7 @@
 // link is an ordinary one (the page already here is the one that works).
 import { useEffect } from 'react';
 import { useNewVersion } from '../build.js';
+import { t } from '../shell-words.js';
 import './reload.css';
 
 // A plain tap on a link to somewhere in this app (not a new tab, not a
@@ -36,8 +37,8 @@ export default function NewVersion() {
     <div className="offline-strip new-version" role="status">
       <div className="offline-strip__inner">
         <span className="offline-strip__dot" aria-hidden="true" />
-        <span className="new-version__text">A new version is ready</span>
-        <button type="button" className="btn offline-strip__btn" onClick={() => window.location.reload()}>Reload</button>
+        <span className="new-version__text">{t('common.version.ready')}</span>
+        <button type="button" className="btn offline-strip__btn" onClick={() => window.location.reload()}>{t('common.reload')}</button>
       </div>
     </div>
   );

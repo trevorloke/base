@@ -58,6 +58,22 @@ export default {
   'common.offline.leftOut': { one: '{n} answer not saved — question changed', other: '{n} answers not saved — question changed' },
   'common.offline.leftOutWho': '{who} · {line}',
 
+  // ── The map on Today (components/MapWindow.jsx) ──
+  'common.map.title': 'Map',
+  'common.map.show': 'Show the map',
+  'common.map.loading': 'Loading the map…',
+  'common.map.lists': { one: '{count} walk list', other: '{count} walk lists' },
+  'common.map.asOf': '{lists} · as of {time}',
+  'common.map.older': '{lists} · an older copy',
+  'common.map.none': 'No walk lists yet',
+  'common.unavailable': 'Unavailable',
+  'common.again': 'Try again',
+
+  // ── A new build, and a screen that didn't load ──
+  'common.version.ready': 'A new version is ready',
+  'common.reload': 'Reload',
+  'common.screen.failed': 'This screen didn’t load',
+
   // ── No signal before the app has opened ──
   'common.waiting.title': 'Waiting for signal',
   'common.waiting.body': 'Opens by itself when you’re back online.',
