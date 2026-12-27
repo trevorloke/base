@@ -22,6 +22,7 @@ import { apiPost, apiGet, action } from '../api.js';
 import { newClientId } from '../offline.js';
 import GeocodeButton from '../components/GeocodeButton.jsx';
 import DriveImport from '../components/DriveImport.jsx';
+import { ImportUse, NO_USE, useBody, useReady } from '../components/UseLimits.jsx';
 import { RatingChip, useScale } from '../components/RatingButtons.jsx';
 import { invalidatePersonData, tagWord } from './People.jsx';
 import { FIELD_KEY, FIELDS_QUERY, fieldCell, useImportFields } from '../components/FieldsBits.jsx';
@@ -672,6 +673,8 @@ function ImportFlow() {
   }).filter(Boolean) : []), [source, mapping, custom]);
   // A Private field (Faith) is never a tag: volunteers see tags.
   const tagsField = (c) => !c.sensitive && (Object.hasOwn(fieldTagPick, c.id) ? fieldTagPick[c.id] : tagByDefault(c.kind));
+  // The limits the list came with (components/UseLimits.jsx, ext/uselimits).
+  const [use, setUse] = useState(NO_USE);
   const pastBody = past && pastOk ? { past: { year: pastY, field_tags: pastFieldCols.filter(tagsField).map((c) => c.id) } } : {};
   const [bumped, setBumped] = useState(null); // { col, key } — a column switched off by a pick
   const [tag, setTag] = useState('');
@@ -1099,7 +1102,7 @@ function ImportFlow() {
         const part = partAt(start, IMPORT_CHUNK);
         const r = await apiPost('/data/import', {
           rows: part.map((x) => x.data), tag: tagClean || undefined, otherNumber, batch: batchRef.current,
-          file_name: fileName || undefined, mapped: [...new Set(mapping.filter(Boolean))], ...pastBody, ...asWrittenBody,
+          file_name: fileName || undefined, mapped: [...new Set(mapping.filter(Boolean))], ...pastBody, ...asWrittenBody, ...useBody(use),
         });
         acc.created += r.created || 0;
         acc.merged += r.merged || 0;
@@ -1483,6 +1486,8 @@ function ImportFlow() {
               </p>
             )}
 
+            <ImportUse value={use} onChange={setUse} disabled={locked} />
+
             <section className={`imp-past${past ? ' is-on' : ''}`} aria-labelledby="imp-past-h">
               <label className="imp-past__toggle">
                 <input type="checkbox" checked={past} disabled={locked} onChange={(e) => { setPast(e.target.checked); setCheck(null); }} />
@@ -1593,7 +1598,7 @@ function ImportFlow() {
               </div>
             ) : (
               <div className="imp-actions">
-                <button type="button" className="btn btn-primary imp-tap" onClick={() => runCheck()} disabled={!hasName || !pastOk || busy || locked || listsBlocked}>
+                <button type="button" className="btn btn-primary imp-tap" onClick={() => runCheck()} disabled={!hasName || !pastOk || !useReady(use) || busy || locked || listsBlocked}>
                   Check {plural(total, 'row', 'rows')}
                 </button>
                 <span className="imp-line imp-line--inline">{fmtN(usedCount)} of {fmtN(source.headers.length)} columns</span>

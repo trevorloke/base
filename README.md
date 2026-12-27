@@ -513,6 +513,18 @@ than a week after they came off is refused. Contacts are door, phone, text or
   added up by the server; it, *Needs you* and the gift list say *Loading…*
   while a read is out and *Unavailable — Try again* when one failed — never
   a dash or a block that isn't there.
+- **A list's use limits** (People → Import, a profile's *More details*,
+  Data; the desk): a voters list comes with terms, and in BC a candidate
+  agrees in writing to use it only for the election. Tick *This list came
+  with limits on its use* on the import, say what it may be used for and,
+  where its terms name one, the day it is to be gone. The terms stay with
+  the import and show on every person it created or added to. Data lists
+  each such list, the earliest day first, and marks one past its day while
+  people it brought in are still on file. Nothing is deleted for you: a
+  manager deletes what a list created under Data → Imports. A manager can
+  say, change or clear the limits of an import already on record
+  (`import.useLimit`). A volunteer reads none of it
+  (`server/ext/uselimits`).
 - **Voter number** (a profile's *More details*, the desk): the number a list
   of electors gives each voter. People → Import fills it from a *Voter ID*
   column and matches on it first — the same number is the same person
