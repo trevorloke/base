@@ -144,3 +144,23 @@ test('the app’s page: no plugins, no foreign <base>; a framing rule left alone
   // The API's JSON carries none.
   assert.equal((await app.request('/api/health')).headers.get('Content-Security-Policy'), null);
 });
+
+// A payment key that isn't a test key, on staging or the demo: held and not
+// used (lib/sandbox.js). Health says which setting, never its value, and
+// says nothing of it anywhere else or when nothing is held.
+test('heldKeys: only on staging or the demo, only while a payment key that is not a test key is set there, and never the key', async () => {
+  const mine = ['BASE_ENV', 'STRIPE_SECRET_KEY', 'START_STRIPE_KEY'];
+  const was = Object.fromEntries(mine.map((k) => [k, process.env[k]]));
+  try {
+    Object.assign(process.env, { BASE_ENV: 'staging', STRIPE_SECRET_KEY: 'sk_live_sentinel0123456789', START_STRIPE_KEY: 'sk_test_sentinel0123456789' });
+    const held = await health();
+    assert.deepEqual(held.heldKeys, ['STRIPE_SECRET_KEY']);
+    assert.ok(!JSON.stringify(held).includes('sentinel'));
+    process.env.STRIPE_SECRET_KEY = 'rk_test_sentinel0123456789';
+    assert.equal('heldKeys' in (await health()), false, 'test keys: nothing held, nothing said');
+    Object.assign(process.env, { BASE_ENV: 'production', STRIPE_SECRET_KEY: 'sk_live_sentinel0123456789' });
+    assert.equal('heldKeys' in (await health()), false, 'a client’s server uses its live key');
+  } finally {
+    for (const k of mine) if (was[k] === undefined) delete process.env[k]; else process.env[k] = was[k];
+  }
+});

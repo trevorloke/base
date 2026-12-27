@@ -55,6 +55,7 @@ import { setupOpen, noWorkspace, bootstrapMode } from './lib/setup.js';
 import { adoptSaved, adoptedNames, keepAdopting } from './lib/adopted.js';
 import { configuredUrl } from './lib/calendar.js';
 import { instanceOf } from './ext/operator/identity.js';
+import { heldKeys } from './lib/sandbox.js';
 import { start as startUsage, flush as flushUsage } from './lib/gusage.js';
 import { startInsights, stopInsights, flushInsights } from './ext/insights/count.js';
 
@@ -160,6 +161,9 @@ const RUNNING = running();
 // gives a ready server out only while it says signed). adopted: the names
 // of the settings this server took from its own database (lib/adopted.js),
 // never their values.
+// heldKeys: only on staging or the demo, and only when a payment key that
+// isn't a test key is set there: its setting's name, never its value. The
+// key is not used (lib/sandbox.js), and the staging check fails on it.
 // demo: only on the demo asked to give every visitor a sample of their own
 // (DEMO_SANDBOXES=on; lib/demoguard.js demoState): whether the lock that
 // keeps anything from leaving is on. The demo as it is today says nothing new.
@@ -202,6 +206,7 @@ app.get('/api/health', async (c) => {
     ownOrigin: own, instance, address: publicAddress(), entry: entryReadiness(),
     platformKids: parseKeys().map((k) => k.kid), setupOpen: open, campaignMade: made, doorKey: doorKeySet(), store: storeOf(db),
     ...(own ? { twoStepRequired: twoStep, books, bootstrap: bootstrapMode(), adopted: adoptedNames() } : {}),
+    ...(heldKeys().length ? { heldKeys: heldKeys() } : {}),
     ...(sandboxesAsked() ? { demo: demoState() } : {}),
     ...(frontChatAsked() ? { frontChat: frontChatSays() } : {}),
   }, database ? 200 : 503);

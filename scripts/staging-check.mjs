@@ -254,6 +254,11 @@ if (texting.voice) live.push('a calling key (calls are on)');
 if (live.length && !testKeys) fail(`${where()} has ${live.join(', ')}: any demo visitor could email or text real people. Unset it in Render → ${service()} → Environment, or ${demo ? 'set the repository variable DEMO_TEST_KEYS to 1' : 'set STAGING_TEST_KEYS=1 in the workflow'} if they are test keys.`, 'setting');
 else if (live.length) note(`${live.join(', ')}: allowed as test keys (${keysSwitch()}=1)`);
 
+// A payment key that isn't a test key: the server holds it and does not use
+// it (server/lib/sandbox.js), and says which setting it is, never its value.
+const heldKeys = Array.isArray(health.heldKeys) ? health.heldKeys.filter((k) => /^[A-Z_]{3,40}$/.test(k)) : [];
+if (heldKeys.length) fail(`${where()} has a payment key that is not a test key (${heldKeys.join(', ')}). It is not used there, and it should not be there: take it out in Render → ${service()} → Environment, or put a Stripe test key in its place.`, 'setting');
+
 if (old) console.log(`\n${resetWord()}`);
 console.log(`\n${reads.length} reads; ${failures.length} failed, ${notes.length} noted${counts.owner ? `, ${counts.owner} owner step${counts.owner === 1 ? '' : 's'} waiting` : ''}.`);
 result();

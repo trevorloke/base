@@ -1130,7 +1130,7 @@ What happens:
 
 | Setting | | Notes |
 |---|---|---|
-| `STRIPE_SECRET_KEY` | `sk_live_…`, `sk_test_…` or a restricted `rk_…` | a test key is test mode: no real money moves, and the desk says *Test mode*; Services says whether the key is a restricted or a full one |
+| `STRIPE_SECRET_KEY` | `sk_live_…`, `sk_test_…` or a restricted `rk_…` | a test key is test mode: no real money moves, and the desk says *Test mode*; Services says whether the key is a restricted or a full one. On staging and the demo only a test key is used: any other is held, not used, and Services and the staging check say so (`server/lib/sandbox.js`) |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…` | the endpoint's signing secret; a comma list while Stripe rolls it to a new one |
 | `STRIPE_API_BASE` | — | tests only: a stand-in for `api.stripe.com` |
 
