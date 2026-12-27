@@ -1,0 +1,495 @@
+{
+  "people.title": {
+    "text": "Personnes",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "people.needsSignal": {
+    "text": "Il faut du signal",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  },
+  "people.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "people.again": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "people.tags.tooLong": {
+    "text": "Les étiquettes ont au plus {count} caractères.",
+    "source_hash": "62237a0e4519eb3a",
+    "origin": "claude"
+  },
+  "people.tags.tooMany": {
+    "text": "Au plus {count} étiquettes.",
+    "source_hash": "3771ba938ee75453",
+    "origin": "claude"
+  },
+  "people.tags.remove": {
+    "text": "Retirer l’étiquette {name}",
+    "source_hash": "31ae32c282f4ba37",
+    "origin": "claude"
+  },
+  "people.tags.add": {
+    "text": "Ajouter une étiquette",
+    "source_hash": "f83149d046426ee1",
+    "origin": "claude"
+  },
+  "people.has.phone": {
+    "text": "A un téléphone",
+    "source_hash": "4ca534a30ed4e3e1",
+    "origin": "claude"
+  },
+  "people.has.email": {
+    "text": "A un courriel",
+    "source_hash": "a646fd643006254e",
+    "origin": "claude"
+  },
+  "people.has.location": {
+    "text": "Sur la carte",
+    "source_hash": "013bbc8f4ab85146",
+    "origin": "claude"
+  },
+  "people.has.social": {
+    "text": "Un réseau social",
+    "source_hash": "f383f451f9cca106",
+    "origin": "claude"
+  },
+  "people.has.network": {
+    "text": "A {name}",
+    "source_hash": "5049e65549e2c535",
+    "origin": "claude"
+  },
+  "people.followers": {
+    "text": "{count} abonnés et plus",
+    "source_hash": "6de25aee1b14cba9",
+    "origin": "claude"
+  },
+  "people.moved.open": {
+    "text": "Adresse à trouver",
+    "source_hash": "8d2fa394afafd65c",
+    "origin": "claude"
+  },
+  "people.moved.unknown": {
+    "text": "Adresse inconnue",
+    "source_hash": "b309b4c6b0589af2",
+    "origin": "claude"
+  },
+  "people.moved.title": {
+    "text": "Déménagés",
+    "source_hash": "c38911235f7ba81a",
+    "origin": "claude"
+  },
+  "people.moved.count": {
+    "text": "{label} · {count}",
+    "source_hash": "186ae9ab05cfea36",
+    "origin": "claude"
+  },
+  "people.moved.failed": {
+    "text": "Chiffres non disponibles — {again}",
+    "source_hash": "4ef93fedb72214a1",
+    "origin": "claude"
+  },
+  "people.band.support": {
+    "text": "Appuis",
+    "source_hash": "facf91f75116f9d6",
+    "origin": "claude"
+  },
+  "people.band.undecided": {
+    "text": "Indécis",
+    "source_hash": "72d1b83c959728a1",
+    "origin": "claude"
+  },
+  "people.band.opposed": {
+    "text": "Opposés",
+    "source_hash": "93a3714ea181528b",
+    "origin": "claude"
+  },
+  "people.band.unrated": {
+    "text": "Non évalués",
+    "source_hash": "58477d319a8637b8",
+    "origin": "claude"
+  },
+  "people.rating.votingFor": {
+    "text": "Vote pour {name}",
+    "source_hash": "ff7e06f7108b6856",
+    "origin": "claude"
+  },
+  "people.rating.rated": {
+    "text": "Évalué {code} · {word}",
+    "source_hash": "65a7136046a2f25a",
+    "origin": "claude"
+  },
+  "people.filter.aria": {
+    "text": "Filtres",
+    "source_hash": "bcfd5af8a5304d54",
+    "origin": "claude"
+  },
+  "people.filter.remove": {
+    "text": "Retirer le filtre : {name}",
+    "source_hash": "5b77d7318476534d",
+    "origin": "claude"
+  },
+  "people.filter.tagName": {
+    "text": "étiquette {name}",
+    "source_hash": "ce059d7fd1145b70",
+    "origin": "claude"
+  },
+  "people.filter.searchName": {
+    "text": "recherche {name}",
+    "source_hash": "676461159db997ed",
+    "origin": "claude"
+  },
+  "people.filter.title": {
+    "text": "Filtrer",
+    "source_hash": "130c5a9b59371eb1",
+    "origin": "claude"
+  },
+  "people.filter.clear": {
+    "text": "Effacer",
+    "source_hash": "6c9d8f06dd11741c",
+    "origin": "claude"
+  },
+  "people.filter.done": {
+    "text": "Terminé",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "people.filter.rating": {
+    "text": "Évaluation",
+    "source_hash": "391bcfefe1071cf9",
+    "origin": "claude"
+  },
+  "people.filter.has": {
+    "text": "A",
+    "source_hash": "2db3826008cfff2b",
+    "origin": "claude"
+  },
+  "people.filter.phone": {
+    "text": "Téléphone",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.filter.email": {
+    "text": "Courriel",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "people.filter.pin": {
+    "text": "Repère sur la carte",
+    "source_hash": "a17de7627fb8b117",
+    "origin": "claude"
+  },
+  "people.filter.following": {
+    "text": "Abonnés",
+    "source_hash": "e0b9db95dac6fa11",
+    "origin": "claude"
+  },
+  "people.filter.tag": {
+    "text": "Étiquette",
+    "source_hash": "761f1675ba0f3fc5",
+    "origin": "claude"
+  },
+  "people.filter.more": {
+    "text": "Plus de filtres",
+    "source_hash": "bec6da59826f5e2d",
+    "origin": "claude"
+  },
+  "people.filter.votingFor": {
+    "text": "Vote pour…",
+    "source_hash": "23c82ae54ceb3b8c",
+    "origin": "claude"
+  },
+  "people.filter.role": {
+    "text": "Rôle de bénévole",
+    "source_hash": "2c73cc4cc03dc83c",
+    "origin": "claude"
+  },
+  "people.filter.social": {
+    "text": "Réseaux sociaux",
+    "source_hash": "77b2a11485d2da80",
+    "origin": "claude"
+  },
+  "people.filter.clearAll": {
+    "text": "Effacer les filtres",
+    "source_hash": "b17a9abe4bd916eb",
+    "origin": "claude"
+  },
+  "people.add.title": {
+    "text": "Ajouter une personne",
+    "source_hash": "b6858f9fc3fc49be",
+    "origin": "claude"
+  },
+  "people.add.name": {
+    "text": "Nom",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "people.add.phone": {
+    "text": "Téléphone",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.add.email": {
+    "text": "Courriel",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "people.add.found": {
+    "text": "Trouvée sur la carte à l’enregistrement",
+    "source_hash": "a5da6dc583036901",
+    "origin": "claude"
+  },
+  "people.add.more": {
+    "text": "Plus de détails",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "people.add.unit": {
+    "text": "Unité",
+    "source_hash": "dda16838aab09ac7",
+    "origin": "claude"
+  },
+  "people.add.city": {
+    "text": "Ville",
+    "source_hash": "93c9206927cf825d",
+    "origin": "claude"
+  },
+  "people.add.postal": {
+    "text": "Code postal",
+    "source_hash": "243beb7cf46212a1",
+    "origin": "claude"
+  },
+  "people.add.kind": {
+    "text": "Type",
+    "source_hash": "12a418f94c2fa59a",
+    "origin": "claude"
+  },
+  "people.add.person": {
+    "text": "Personne",
+    "source_hash": "6dcb9c8c164550ea",
+    "origin": "claude"
+  },
+  "people.add.org": {
+    "text": "Organisation",
+    "source_hash": "7ddf6742e486de4c",
+    "origin": "claude"
+  },
+  "people.add.tags": {
+    "text": "Étiquettes",
+    "source_hash": "e20b758344a9d1a6",
+    "origin": "claude"
+  },
+  "people.add.save": {
+    "text": "Enregistrer la personne",
+    "source_hash": "181f4a711f35d194",
+    "origin": "claude"
+  },
+  "people.add.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "people.add.offline": {
+    "text": "Il faut du signal pour ajouter des personnes",
+    "source_hash": "340cd05c1c95e9a8",
+    "origin": "claude"
+  },
+  "people.count": {
+    "text": {
+      "one": "{count} personne",
+      "many": "{count} de personnes",
+      "other": "{count} personnes"
+    },
+    "source_hash": "3f689c8354420b5c",
+    "origin": "claude"
+  },
+  "people.countKept": {
+    "text": {
+      "one": "{count} personne dans la liste gardée",
+      "many": "{count} de personnes dans la liste gardée",
+      "other": "{count} personnes dans la liste gardée"
+    },
+    "source_hash": "eaff1cb3ba650969",
+    "origin": "claude"
+  },
+  "people.menu.calls": {
+    "text": "Liste d’appels",
+    "source_hash": "43d5f38cee644680",
+    "origin": "claude"
+  },
+  "people.menu.texts": {
+    "text": "Liste de textos",
+    "source_hash": "1f1b2215b1c48e88",
+    "origin": "claude"
+  },
+  "people.menu.inbox": {
+    "text": "Boîte de réception",
+    "source_hash": "4f47f53f14cfb853",
+    "origin": "claude"
+  },
+  "people.menu.banks": {
+    "text": "Pools d’appels",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "people.menu.import": {
+    "text": "Importer",
+    "source_hash": "1c71dc35a1f650bf",
+    "origin": "claude"
+  },
+  "people.menu.data": {
+    "text": "Importer et exporter",
+    "source_hash": "2965411259dabb49",
+    "origin": "claude"
+  },
+  "people.menu.surveys": {
+    "text": "Sondages",
+    "source_hash": "7bd8309a2522e192",
+    "origin": "claude"
+  },
+  "people.menu.connected": {
+    "text": "Les plus connectés",
+    "source_hash": "92d2d311071cdcba",
+    "origin": "claude"
+  },
+  "people.menu.duplicates": {
+    "text": "Doublons",
+    "source_hash": "2fe488eb29967de5",
+    "origin": "claude"
+  },
+  "people.menu.membership": {
+    "text": "Saisir un formulaire d’adhésion",
+    "source_hash": "a8365a0ac4fc92da",
+    "origin": "claude"
+  },
+  "people.menu.fields": {
+    "text": "Champs de profil",
+    "source_hash": "9c92526ad1f296ab",
+    "origin": "claude"
+  },
+  "people.search.label": {
+    "text": "Chercher des personnes",
+    "source_hash": "d3d22a807aedcdad",
+    "origin": "claude"
+  },
+  "people.search.placeholder": {
+    "text": "Chercher",
+    "source_hash": "b7829ac9fa425151",
+    "origin": "claude"
+  },
+  "people.saveList": {
+    "text": "Enregistrer comme liste",
+    "source_hash": "d500342bb1a26207",
+    "origin": "claude"
+  },
+  "people.noAnswer": {
+    "text": "Pas de réponse — vérifiez votre signal · {again}",
+    "source_hash": "71b22bdf8a991872",
+    "origin": "claude"
+  },
+  "people.offline": {
+    "text": "Pas de signal — la liste se chargera à votre retour en ligne.",
+    "source_hash": "9f8c910d971acdf9",
+    "origin": "claude"
+  },
+  "people.none.kept": {
+    "text": "Personne dans la liste gardée ne correspond.",
+    "source_hash": "1582c853d27a98d4",
+    "origin": "claude"
+  },
+  "people.none.match": {
+    "text": "Personne ne correspond.",
+    "source_hash": "0989b51bd6574469",
+    "origin": "claude"
+  },
+  "people.none.yet": {
+    "text": "Aucune personne pour l’instant.",
+    "source_hash": "e5203c05865fefb9",
+    "origin": "claude"
+  },
+  "people.importList": {
+    "text": "Importer une liste",
+    "source_hash": "27bc56309ccb2e25",
+    "origin": "claude"
+  },
+  "people.tick.stop": {
+    "text": "Arrêter de cocher",
+    "source_hash": "47a89ff7ea550cc4",
+    "origin": "claude"
+  },
+  "people.tick.start": {
+    "text": "Cocher des personnes…",
+    "source_hash": "5e7eac37642d85cf",
+    "origin": "claude"
+  },
+  "people.tick.count": {
+    "text": "{count} cochées",
+    "source_hash": "629efdcf7da16262",
+    "origin": "claude"
+  },
+  "people.tick.countMax": {
+    "text": "{count} cochées (500 au plus)",
+    "source_hash": "83161b1895658551",
+    "origin": "claude"
+  },
+  "people.tick.delete": {
+    "text": "Supprimer les personnes cochées…",
+    "source_hash": "766315636a270a90",
+    "origin": "claude"
+  },
+  "people.tick.col": {
+    "text": "Cocher",
+    "source_hash": "d9f943d717caf9d7",
+    "origin": "claude"
+  },
+  "people.tick.one": {
+    "text": "Cocher {name}",
+    "source_hash": "06f2f57aef7159b6",
+    "origin": "claude"
+  },
+  "people.col.name": {
+    "text": "Nom (A à Z, par nom de famille)",
+    "source_hash": "c6ce8c04cbdb52dd",
+    "origin": "claude"
+  },
+  "people.col.rating": {
+    "text": "Évaluation",
+    "source_hash": "391bcfefe1071cf9",
+    "origin": "claude"
+  },
+  "people.col.phone": {
+    "text": "Téléphone",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.col.address": {
+    "text": "Adresse",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "people.col.followers": {
+    "text": "Abonnés",
+    "source_hash": "946b17af494393c8",
+    "origin": "claude"
+  },
+  "people.org": {
+    "text": "org.",
+    "source_hash": "57ec7c539d9cfe3b",
+    "origin": "claude"
+  },
+  "people.more": {
+    "text": "Afficher plus",
+    "source_hash": "e62ee08700121d5f",
+    "origin": "claude"
+  },
+  "people.moreOffline": {
+    "text": "Il faut du signal pour en afficher plus",
+    "source_hash": "e39503ea42f83605",
+    "origin": "claude"
+  }
+}

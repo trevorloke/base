@@ -26,6 +26,7 @@ import { queuedText, useThisDevice } from '../components/queued.js';
 import { phoneCopy, showingCopy, useKeepCopy } from '../components/OfflineCache.js';
 import { ApiError, apiGet, action, noAnswer } from '../api.js';
 import { noSignal, useOnline, NeedsSignalLine } from '../components/NoSignal.jsx';
+import { t as pt } from '../people-words.js';
 import { keptCopy, keptPartial } from '../components/KeptCopies.js';
 import { FieldFilterChip, FieldFilterGroups } from '../components/FieldsBits.jsx';
 import { ex, hasFeature } from '../brand.js';
@@ -207,7 +208,7 @@ export function useAction(onDone, { needsSignal = false } = {}) {
       setBusy(false);
     }
   };
-  return { run, busy: busy || off, error: error || (off ? 'Needs signal' : null), clearError: () => setError(null) };
+  return { run, busy: busy || off, error: error || (off ? pt('people.needsSignal') : null), clearError: () => setError(null) };
 }
 
 // Tag chips with × remove, a type-to-add input (Enter / comma), and suggested chips.
@@ -235,8 +236,8 @@ export function TagEditor({ tags = [], onChange, suggestions = SUGGESTED_TAGS, a
     for (const piece of pieces) {
       const clean = String(piece || '').trim();
       if (!clean || next.includes(clean)) continue;
-      if (clean.length > TAG_MAX_LEN) { rejected.push(clean); msg = `Tags are ${TAG_MAX_LEN} characters max.`; continue; }
-      if (next.length >= TAG_MAX_COUNT) { rejected.push(clean); msg = `${TAG_MAX_COUNT} tags max.`; continue; }
+      if (clean.length > TAG_MAX_LEN) { rejected.push(clean); msg = pt('people.tags.tooLong', { count: TAG_MAX_LEN }); continue; }
+      if (next.length >= TAG_MAX_COUNT) { rejected.push(clean); msg = pt('people.tags.tooMany', { count: TAG_MAX_COUNT }); continue; }
       next.push(clean);
     }
     setNote(msg);
@@ -263,7 +264,7 @@ export function TagEditor({ tags = [], onChange, suggestions = SUGGESTED_TAGS, a
             {tags.map((t) => (
               <span key={t} className="chip removable" title={t}>
                 {tagWord(t)}
-                <button type="button" className="chip-x" aria-label={`Remove tag ${tagWord(t)}`} disabled={disabled} onClick={() => remove(t)}>×</button>
+                <button type="button" className="chip-x" aria-label={pt('people.tags.remove', { name: tagWord(t) })} disabled={disabled} onClick={() => remove(t)}>×</button>
               </span>
             ))}
           </span>
@@ -274,7 +275,7 @@ export function TagEditor({ tags = [], onChange, suggestions = SUGGESTED_TAGS, a
           ref={inputRef}
           id={inputId}
           className="input"
-          placeholder="Add a tag"
+          placeholder={pt('people.tags.add')}
           value={draft}
           autoFocus={autoFocus}
           disabled={disabled}
@@ -282,7 +283,7 @@ export function TagEditor({ tags = [], onChange, suggestions = SUGGESTED_TAGS, a
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKey}
           onBlur={() => draft.trim() && commitDraft(false)}
-          aria-label="Add a tag"
+          aria-label={pt('people.tags.add')}
         />
         {note && <span className="hint" role="status">{note}</span>}
       </div>
@@ -357,21 +358,20 @@ export function MoreMenu({ items, label = 'More' }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // Filters: read from / write to the URL
 // ─────────────────────────────────────────────────────────────────────────────
-const HAS_LABEL = {
-  phone: 'Has phone', email: 'Has email', location: 'On map', social: 'Any social',
-  ...Object.fromEntries(SOCIAL_NETWORKS.map((p) => [p, `Has ${platformWord(p)}`])),
-};
+const HAS_WORD = { phone: 'people.has.phone', email: 'people.has.email', location: 'people.has.location', social: 'people.has.social' };
+const hasLabel = (v) => (HAS_WORD[v] ? pt(HAS_WORD[v]) : SOCIAL_NETWORKS.includes(v) ? pt('people.has.network', { name: platformWord(v) }) : null);
 // followers=1000: a following typed in on their profile (ext/socials) — the
 // desk's: for a volunteer it matches nobody.
-const FOLLOWING = [['1000', '1,000+ followers'], ['10000', '10,000+ followers']];
-const followersWord = (v) => `${Number(v).toLocaleString('en-CA')}+ followers`;
+const FOLLOWING = ['1000', '10000'];
+const followersWord = (v) => pt('people.followers', { count: Number(v).toLocaleString('en-CA') });
 // field: <field id>:<value> (profile fields); the field cuts (FieldCuts.jsx);
 // what they gave, joined, answered and came to, another list, added since
 // (AudienceBits.jsx RULE_KEYS — the desk's: for a volunteer they match nobody).
 // moved=open | unknown: "Needs an address" and "Address unknown" (ext/moves) — the desk's.
 const FILTER_KEYS = ['q', 'tag', 'rating', 'role', 'field', ...CUT_KEYS, ...RULE_KEYS, 'followers', 'moved'];
 const MORE_KEYS = [...CUT_KEYS, ...RULE_KEYS, 'followers', 'moved'];
-const MOVED = [['open', 'Needs an address'], ['unknown', 'Address unknown']];
+const MOVED = ['open', 'unknown'];
+const movedWord = (v) => (MOVED.includes(v) ? pt(`people.moved.${v}`) : v);
 // The two chips' counts (GET /api/moves/counts, the desk's).
 const useMovedCounts = (on) => useQuery({ queryKey: ['persons', 'moved-counts'], queryFn: () => apiGet('/moves/counts'), enabled: on, staleTime: 30_000 });
 const addRules = (qs, f) => { for (const k of RULE_KEYS) if (f[k]) qs.set(k, f[k]); return qs; };
@@ -383,10 +383,10 @@ const noSignalNow = () => typeof navigator !== 'undefined' && navigator.onLine =
 // Rating filter: three bands + Unrated on the first look; who an opposed
 // voter backs ("Voting for…") under More. The value goes to the server as is.
 // A band is every code of the campaign's scale in it, those off the list too.
-const BAND_LABEL = { support: 'Support', undecided: 'Undecided', opposed: 'Opposed' };
+const BANDS = ['support', 'undecided', 'opposed'];
 export const ratingBands = (scale) => [
-  ...Object.entries(BAND_LABEL).map(([band, label]) => ({ value: codesInBand(scale, band).join(','), label, band })),
-  { value: 'unrated', label: 'Unrated', band: 'none' },
+  ...BANDS.map((band) => ({ value: codesInBand(scale, band).join(','), label: pt(`people.band.${band}`), band })),
+  { value: 'unrated', label: pt('people.band.unrated'), band: 'none' },
 ];
 // A comma list of one band's codes (an older link of a band, say) is that band.
 const bandOfList = (v) => {
@@ -408,10 +408,10 @@ const ratingQuery = (scale, v) => {
 // "Support", "Voting for Brindlemoor", "Rated 2 · Lean yes" (an old one-code link).
 const ratingFilterLabel = (scale, v) => {
   const band = filterBand(scale, v);
-  if (band) return BAND_LABEL[band] || 'Unrated';
+  if (band) return BANDS.includes(band) ? pt(`people.band.${band}`) : pt('people.band.unrated');
   const r = ratingByCode(scale, v);
-  if (r?.name) return `Voting for ${r.name}${offTail(r)}`;
-  return r ? `Rated ${v} · ${r.word}` : v;
+  if (r?.name) return pt('people.rating.votingFor', { name: `${r.name}${offTail(r)}` });
+  return r ? pt('people.rating.rated', { code: v, word: r.word }) : v;
 };
 const ratingFilterBand = (v) => bandOfList(v) || 'none';
 
@@ -465,20 +465,20 @@ function FilterChips({ f, update, keys = ['rating', 'tag', 'role', 'has'], extra
       label: <><span className="pp-dot" data-band={ratingFilterBand(f.rating)} aria-hidden="true" />{ratingFilterLabel(scale, f.rating)}</>,
       name: ratingFilterLabel(scale, f.rating),
     },
-    keys.includes('tag') && f.tag && { key: 'tag', label: tagWord(f.tag), name: `tag ${tagWord(f.tag)}` },
+    keys.includes('tag') && f.tag && { key: 'tag', label: tagWord(f.tag), name: pt('people.filter.tagName', { name: tagWord(f.tag) }) },
     keys.includes('role') && f.role && { key: 'role', label: roleLabel, name: roleLabel },
-    keys.includes('has') && f.has && HAS_LABEL[f.has] && { key: 'has', label: HAS_LABEL[f.has], name: HAS_LABEL[f.has] },
+    keys.includes('has') && f.has && hasLabel(f.has) && { key: 'has', label: hasLabel(f.has), name: hasLabel(f.has) },
     keys.includes('has') && /^\d+$/.test(f.followers || '') && { key: 'followers', label: followersWord(f.followers), name: followersWord(f.followers) },
-    keys.includes('q') && f.q && { key: 'q', label: `“${f.q}”`, name: `search ${f.q}` },
-    desk && f.moved && { key: 'moved', label: MOVED.find(([v]) => v === f.moved)?.[1] || f.moved, name: MOVED.find(([v]) => v === f.moved)?.[1] || f.moved },
+    keys.includes('q') && f.q && { key: 'q', label: `“${f.q}”`, name: pt('people.filter.searchName', { name: f.q }) },
+    desk && f.moved && { key: 'moved', label: movedWord(f.moved), name: movedWord(f.moved) },
     ...cutChips(f, turfs, web).map((c) => ({ ...c, name: c.label })),
     ...ruleChips(f, lists, choices, knowsName).map((c) => ({ ...c, name: c.label })),
   ].filter(Boolean);
   if (!chips.length && !extra) return null;
   return (
-    <div className="pp-chips" aria-label="Filters">
+    <div className="pp-chips" aria-label={pt('people.filter.aria')}>
       {chips.map((c) => (
-        <button key={c.key} type="button" className="pp-fchip" aria-label={`Remove filter: ${c.name}`}
+        <button key={c.key} type="button" className="pp-fchip" aria-label={pt('people.filter.remove', { name: c.name })}
           onClick={() => update({ [c.key]: null })}>
           {c.label}<Icon name="x" size={14} />
         </button>
@@ -535,61 +535,61 @@ function FilterSheet({ f, update, tagOptions, onClose, phone, desk = true }) {
       {phone && <div className="pp-scrim" onClick={onClose} aria-hidden="true" />}
       <section ref={sheetRef} className={`pp-sheet${phone ? ' is-phone' : ''}`} role="dialog" aria-modal={phone || undefined} aria-labelledby={titleId}>
         <div className="pp-sheet__head">
-          <h2 id={titleId} ref={titleRef} tabIndex={-1}>Filter</h2>
+          <h2 id={titleId} ref={titleRef} tabIndex={-1}>{pt('people.filter.title')}</h2>
           {anyPicked && (
             <button type="button" className="btn btn-quiet pp-btn"
               onClick={() => update({ rating: null, tag: null, role: null, has: null, field: null, ...Object.fromEntries(MORE_KEYS.map((k) => [k, null])) })}>
-              Clear
+              {pt('people.filter.clear')}
             </button>
           )}
-          <button type="button" className="btn pp-btn" onClick={onClose}>Done</button>
+          <button type="button" className="btn pp-btn" onClick={onClose}>{pt('people.filter.done')}</button>
         </div>
         <div className="pp-sheet__body">
           <fieldset className="pp-group">
-            <legend className="eyebrow">Rating</legend>
+            <legend className="eyebrow">{pt('people.filter.rating')}</legend>
             <div className="pp-group__opts">
               {ratingBands(scale).map((b) => chip('rating', b.value, b.label, b.band, pickedBand === b.band))}
             </div>
           </fieldset>
           <fieldset className="pp-group">
-            <legend className="eyebrow">Has</legend>
+            <legend className="eyebrow">{pt('people.filter.has')}</legend>
             <div className="pp-group__opts">
-              {chip('has', 'phone', 'Phone')}
-              {chip('has', 'email', 'Email')}
-              {chip('has', 'location', 'Map pin')}
-              {chip('has', 'social', 'Any social')}
+              {chip('has', 'phone', pt('people.filter.phone'))}
+              {chip('has', 'email', pt('people.filter.email'))}
+              {chip('has', 'location', pt('people.filter.pin'))}
+              {chip('has', 'social', pt('people.has.social'))}
             </div>
           </fieldset>
           {desk && (
             <fieldset className="pp-group">
-              <legend className="eyebrow">Following</legend>
-              <div className="pp-group__opts">{FOLLOWING.map(([v, label]) => chip('followers', v, label))}</div>
+              <legend className="eyebrow">{pt('people.filter.following')}</legend>
+              <div className="pp-group__opts">{FOLLOWING.map((v) => chip('followers', v, followersWord(v)))}</div>
             </fieldset>
           )}
           {desk && <MovedGroup chip={chip} />}
           {tagOptions.length > 0 && (
             <fieldset className="pp-group">
-              <legend className="eyebrow">Tag</legend>
+              <legend className="eyebrow">{pt('people.filter.tag')}</legend>
               <div className="pp-group__opts">{tagOptions.map((t) => chip('tag', t, tagWord(t)))}</div>
             </fieldset>
           )}
           <button type="button" className="pp-morefilters disclose disclose--inline" aria-expanded={moreOpen} aria-controls={moreId}
             onClick={() => setMoreOpen((v) => !v)}>
-            More filters
+            {pt('people.filter.more')}
             {!moreOpen && morePicked ? <span className="pp-badge">{morePicked}</span> : null}
           </button>
           {moreOpen && (
             <div className="pp-sheet__more" id={moreId}>
               <fieldset className="pp-group">
-                <legend className="eyebrow">Voting for…</legend>
+                <legend className="eyebrow">{pt('people.filter.votingFor')}</legend>
                 <div className="pp-group__opts">{who.map((c) => chip('rating', c.code, `${c.name}${offTail(c)}`, 'opposed'))}</div>
               </fieldset>
               <fieldset className="pp-group">
-                <legend className="eyebrow">Volunteer role</legend>
+                <legend className="eyebrow">{pt('people.filter.role')}</legend>
                 <div className="pp-group__opts">{VOLUNTEER_ROLES.map((r) => chip('role', r.code, r.label))}</div>
               </fieldset>
               <fieldset className="pp-group">
-                <legend className="eyebrow">Social</legend>
+                <legend className="eyebrow">{pt('people.filter.social')}</legend>
                 <div className="pp-group__opts">{SOCIAL_NETWORKS.map((p) => chip('has', p, platformWord(p)))}</div>
               </fieldset>
               <FieldFilterGroups chip={chip} />
@@ -607,12 +607,12 @@ function FilterSheet({ f, update, tagOptions, onClose, phone, desk = true }) {
 // Address unknown, each with its count — the desk works the queue from here.
 function MovedGroup({ chip }) {
   const counts = useMovedCounts(true);
-  const n = (v) => (counts.data ? ` · ${Number(counts.data[v] || 0).toLocaleString('en-CA')}` : '');
+  const word = (v) => (counts.data ? pt('people.moved.count', { label: movedWord(v), count: Number(counts.data[v] || 0).toLocaleString('en-CA') }) : movedWord(v));
   return (
     <fieldset className="pp-group">
-      <legend className="eyebrow">Moved</legend>
-      <div className="pp-group__opts">{MOVED.map(([v, label]) => chip('moved', v, `${label}${n(v)}`))}</div>
-      {counts.isError && <p className="pf-empty">Counts unavailable — <button type="button" className="fk-link" onClick={() => counts.refetch()}>Try again</button></p>}
+      <legend className="eyebrow">{pt('people.moved.title')}</legend>
+      <div className="pp-group__opts">{MOVED.map((v) => chip('moved', v, word(v)))}</div>
+      {counts.isError && <p className="pf-empty">{pt('people.moved.failed', { again: <button key="again" type="button" className="fk-link" onClick={() => counts.refetch()}>{pt('people.again')}</button> })}</p>}
     </fieldset>
   );
 }
@@ -668,10 +668,10 @@ function AddPersonForm({ onClose, me }) {
 
   return (
     <form className="card inline-form pp-add" onSubmit={submit}>
-      <h2>Add person</h2>
+      <h2>{pt('people.add.title')}</h2>
       {form.kind === 'org' ? (
         <div className="field">
-          <label htmlFor="np-name">Name</label>
+          <label htmlFor="np-name">{pt('people.add.name')}</label>
           <input id="np-name" className="input" required autoFocus maxLength={300} value={form.name} onChange={set('name')} />
         </div>
       ) : (
@@ -679,55 +679,55 @@ function AddPersonForm({ onClose, me }) {
       )}
       <div className="form-row">
         <div className="field">
-          <label htmlFor="np-phone">Phone</label>
+          <label htmlFor="np-phone">{pt('people.add.phone')}</label>
           <input id="np-phone" className="input mono" type="tel" inputMode="tel" maxLength={40} value={form.phone} onChange={set('phone')} />
         </div>
         <div className="field">
-          <label htmlFor="np-email">Email</label>
+          <label htmlFor="np-email">{pt('people.add.email')}</label>
           <input id="np-email" className="input" type="email" maxLength={320} value={form.email} onChange={set('email')} />
         </div>
       </div>
       <AddressField id="np-address" value={form.address} placed={Boolean(pin)}
         onChange={(v) => { setForm((f) => ({ ...f, address: v })); setPin(null); }}
         onPick={(a) => { setForm((f) => ({ ...f, address: a.address, unit: a.unit || f.unit, city: a.city || f.city, postal: a.postal || f.postal })); setPin(pinOf(a)); }}
-        hint={form.address.trim() ? 'Found on the map when you save' : null} />
+        hint={form.address.trim() ? pt('people.add.found') : null} />
       <button type="button" className="pp-moredetails disclose disclose--inline" aria-expanded={more} onClick={() => setMore((v) => !v)}>
-        More details
+        {pt('people.add.more')}
       </button>
       {more && (
         <>
           <div className="form-row">
             <div className="field" style={{ flex: '0 1 90px' }}>
-              <label htmlFor="np-unit">Unit</label>
+              <label htmlFor="np-unit">{pt('people.add.unit')}</label>
               <input id="np-unit" className="input" maxLength={40} list="np-unit-words" value={form.unit} onChange={set('unit')} />
               <UnitSuggestions id="np-unit-words" />
             </div>
             <div className="field">
-              <label htmlFor="np-city">City</label>
+              <label htmlFor="np-city">{pt('people.add.city')}</label>
               <input id="np-city" className="input" maxLength={120} value={form.city} onChange={set('city')} />
             </div>
             <div className="field" style={{ flex: '0 1 120px' }}>
-              <label htmlFor="np-postal">Postal</label>
+              <label htmlFor="np-postal">{pt('people.add.postal')}</label>
               <input id="np-postal" className="input mono" maxLength={20} value={form.postal} onChange={set('postal')} placeholder={ex('postal', 'A1A 1A1')} />
             </div>
           </div>
           <div className="field" style={{ maxWidth: 220 }}>
-            <label htmlFor="np-kind">Kind</label>
+            <label htmlFor="np-kind">{pt('people.add.kind')}</label>
             <select id="np-kind" className="input" value={form.kind} onChange={set('kind')}>
-              <option value="person">Person</option>
-              <option value="org">Organization</option>
+              <option value="person">{pt('people.add.person')}</option>
+              <option value="org">{pt('people.add.org')}</option>
             </select>
           </div>
           <div className="field">
-            <label htmlFor="np-tags">Tags</label>
+            <label htmlFor="np-tags">{pt('people.add.tags')}</label>
             <TagEditor inputId="np-tags" tags={tags} onChange={setTags} />
           </div>
         </>
       )}
       {act.error && <p className="error">{act.error}</p>}
       <div className="form-actions">
-        <button type="submit" className="btn btn-primary pp-btn" disabled={act.busy}>Save person</button>
-        <button type="button" className="btn btn-quiet pp-btn" onClick={onClose}>Cancel</button>
+        <button type="submit" className="btn btn-primary pp-btn" disabled={act.busy}>{pt('people.add.save')}</button>
+        <button type="button" className="btn btn-quiet pp-btn" onClick={onClose}>{pt('people.add.cancel')}</button>
       </div>
     </form>
   );
@@ -881,13 +881,13 @@ function PeopleList() {
   useEffect(() => {
     if (total.isError && persons.isSuccess && !fromCopy && !persons.isPlaceholderData) total.refetch();
   }, [namesAt]); // eslint-disable-line react-hooks/exhaustive-deps
-  const plain = (k) => (k === 1 ? 'person' : 'people');
   // (A screen loaded with no signal at all never hears an "offline" event:
   // the browser's own word counts too.)
-  const count = total.data ? <><strong className="mono">{fmt(total.data.total)}</strong> {plain(total.data.total)}</>
+  const B = (v) => <strong key="count" className="mono">{v}</strong>;
+  const count = total.data ? pt('people.count', { n: total.data.total, count: B(fmt(total.data.total)) })
     : total.isError && !noReply(total.error) ? <Unavailable onRetry={() => total.refetch()} />
       : (noSignalNow() || total.fetchStatus === 'paused' || fromCopy) && persons.data && !stale
-        ? <><strong className="mono">{rows.length >= LIMIT ? `${fmt(LIMIT)}+` : fmt(rows.length)}</strong> {plain(rows.length)}{partial ? ' in the kept list' : ''}</>
+        ? pt(partial ? 'people.countKept' : 'people.count', { n: rows.length, count: B(rows.length >= LIMIT ? `${fmt(LIMIT)}+` : fmt(rows.length)) })
         : total.isError ? <Unavailable onRetry={() => total.refetch()} /> : LOADING;
   // No list at all (no answer, nothing kept): no count, no empty table — the error line says it.
   const failed = persons.isError && !persons.data;
@@ -899,46 +899,46 @@ function PeopleList() {
   return (
     <>
       <div className="page-head pp-head">
-        <h1>People</h1>
+        <h1>{pt('people.title')}</h1>
         <div className="head-actions">
           <MoreMenu
             items={[
-              { to: `/calls${carry(f, { channel: 'phone' })}`, label: 'Call list', icon: 'phone' },
-              { to: `/calls${carry(f, { channel: 'text' })}`, label: 'Text list', icon: 'text' },
-              { to: '/inbox', label: 'Inbox', icon: 'text', state: { from: { to: '/people', label: 'People' } } },
-              desk && { to: '/banks', label: 'Phone banks', icon: 'phone' },
-              desk && { to: '/people/import', label: 'Import', icon: 'upload' },
-              desk && { to: '/data', label: 'Import & export' },
-              desk && { to: '/surveys', label: 'Surveys' },
-              desk && { to: '/people/connected', label: 'Most connected' },
-              desk && { to: '/people/duplicates', label: 'Duplicates' },
-              desk && hasFeature(me, 'membership') && { to: '/people/membership-form', label: 'Enter a membership form' },
-              me?.role === 'manager' && { to: '/people/fields', label: 'Profile fields' },
+              { to: `/calls${carry(f, { channel: 'phone' })}`, label: pt('people.menu.calls'), icon: 'phone' },
+              { to: `/calls${carry(f, { channel: 'text' })}`, label: pt('people.menu.texts'), icon: 'text' },
+              { to: '/inbox', label: pt('people.menu.inbox'), icon: 'text', state: { from: { to: '/people', label: pt('people.title') } } },
+              desk && { to: '/banks', label: pt('people.menu.banks'), icon: 'phone' },
+              desk && { to: '/people/import', label: pt('people.menu.import'), icon: 'upload' },
+              desk && { to: '/data', label: pt('people.menu.data') },
+              desk && { to: '/surveys', label: pt('people.menu.surveys') },
+              desk && { to: '/people/connected', label: pt('people.menu.connected') },
+              desk && { to: '/people/duplicates', label: pt('people.menu.duplicates') },
+              desk && hasFeature(me, 'membership') && { to: '/people/membership-form', label: pt('people.menu.membership') },
+              me?.role === 'manager' && { to: '/people/fields', label: pt('people.menu.fields') },
             ]}
           />
           {desk && !showNew && (
             <button type="button" className="btn btn-primary pp-btn" disabled={!online} onClick={() => update({ new: '1' }, { replace: false })}>
-              Add person
+              {pt('people.add.title')}
             </button>
           )}
         </div>
       </div>
-      {desk && !showNew && !online && <NeedsSignalLine>Adding people needs signal</NeedsSignalLine>}
+      {desk && !showNew && !online && <NeedsSignalLine>{pt('people.add.offline')}</NeedsSignalLine>}
 
       {showNew && <AddPersonForm me={me} onClose={() => update({ new: null })} />}
 
       <div className="pp-bar">
         <label className="pp-search">
           <Icon name="search" />
-          <span className="pp-sr">Search people</span>
+          <span className="pp-sr">{pt('people.search.label')}</span>
           <input
-            className="input" type="search" placeholder="Search"
+            className="input" type="search" placeholder={pt('people.search.placeholder')}
             value={f.q} onChange={(e) => update({ q: e.target.value })}
           />
         </label>
         <button type="button" ref={filterBtn} className={`btn pp-btn pp-filterbtn${picked ? ' is-on' : ''}`}
           aria-expanded={filterOpen} onClick={() => setFilterOpen((v) => !v)}>
-          <Icon name="filter" /> Filter{picked ? <span className="pp-badge">{picked}</span> : null}
+          <Icon name="filter" /> {pt('people.filter.title')}{picked ? <span className="pp-badge">{picked}</span> : null}
         </button>
       </div>
 
@@ -954,7 +954,7 @@ function PeopleList() {
           {desk && anyFilter && !partial && ' '}
           {desk && anyFilter && !partial && (
             <Link className="pp-savelist" to={`/lists/new?${new URLSearchParams(asFilter)}`}>
-              Save as a list
+              {pt('people.saveList')}
             </Link>
           )}
           {desk && anyFilter && !partial && (
@@ -966,22 +966,22 @@ function PeopleList() {
       {/* A load that got no answer says so; one the server answered with an error is Unavailable. */}
       {persons.isError && !offline && (
         <p className="error" role="alert">
-          {noReply(persons.error) ? <>No answer — check your signal · <button type="button" className="btn au-retry" onClick={() => persons.refetch()}>Try again</button></>
+          {noReply(persons.error) ? pt('people.noAnswer', { again: <button key="again" type="button" className="btn au-retry" onClick={() => persons.refetch()}>{pt('people.again')}</button> })
             : <Unavailable onRetry={() => persons.refetch()} />}
         </p>
       )}
 
       {offline ? (
-        <p className="pp-offline" role="status">No signal — the list loads when you’re back online.</p>
+        <p className="pp-offline" role="status">{pt('people.offline')}</p>
       ) : failed ? null : rows.length === 0 && !persons.isLoading && !persons.isError && !stale ? (
         <div className="pp-empty">
-          <p>{partial ? 'No one in the kept list matches.' : anyFilter ? 'No one matches.' : 'No people yet.'}</p>
+          <p>{partial ? pt('people.none.kept') : anyFilter ? pt('people.none.match') : pt('people.none.yet')}</p>
           {anyFilter ? (
             <button type="button" className="btn pp-btn" onClick={() => update({ q: null, tag: null, rating: null, role: null, has: null, field: null, ...Object.fromEntries(MORE_KEYS.map((k) => [k, null])) })}>
-              Clear filters
+              {pt('people.filter.clearAll')}
             </button>
           ) : desk && !showNew ? (
-            <Link className="btn pp-btn" to="/people/import">Import a list</Link>
+            <Link className="btn pp-btn" to="/people/import">{pt('people.importList')}</Link>
           ) : null}
         </div>
       ) : phone ? (
@@ -1002,20 +1002,20 @@ function PeopleList() {
         <>
         {canDelete && (
           <div className="dp-selbar" data-testid="delete-select">
-            <button type="button" className="btn btn-quiet" aria-pressed={picking} onClick={() => { setPicking((v) => !v); setTicked(new Set()); }}>{picking ? 'Stop ticking' : 'Tick people…'}</button>
-            {picking && <span role="status">{ticked.size.toLocaleString('en-CA')} ticked{ticked.size >= 500 ? ' (500 at most)' : ''}</span>}
-            {picking && <DeleteManyButton me={me} source={{ ids: [...ticked] }} label="Delete the people ticked…" disabled={!ticked.size} onDone={() => { setTicked(new Set()); setPicking(false); }} />}
+            <button type="button" className="btn btn-quiet" aria-pressed={picking} onClick={() => { setPicking((v) => !v); setTicked(new Set()); }}>{picking ? pt('people.tick.stop') : pt('people.tick.start')}</button>
+            {picking && <span role="status">{pt(ticked.size >= 500 ? 'people.tick.countMax' : 'people.tick.count', { count: ticked.size.toLocaleString('en-CA') })}</span>}
+            {picking && <DeleteManyButton me={me} source={{ ids: [...ticked] }} label={pt('people.tick.delete')} disabled={!ticked.size} onDone={() => { setTicked(new Set()); setPicking(false); }} />}
           </div>
         )}
         <table className={`table pp-table${stale ? ' au-stale' : ''}`} aria-busy={stale || undefined}>
           <thead>
             <tr>
-              {picking && <th className="dp-tick" aria-label="Tick" />}
-              <th>Name (A–Z by last name)</th>
-              <th>Rating</th>
-              <th>Phone</th>
-              <th>Address</th>
-              {withFollowers && <th>Followers</th>}
+              {picking && <th className="dp-tick" aria-label={pt('people.tick.col')} />}
+              <th>{pt('people.col.name')}</th>
+              <th>{pt('people.col.rating')}</th>
+              <th>{pt('people.col.phone')}</th>
+              <th>{pt('people.col.address')}</th>
+              {withFollowers && <th>{pt('people.col.followers')}</th>}
             </tr>
           </thead>
           <tbody>
@@ -1025,12 +1025,12 @@ function PeopleList() {
                 <tr key={p.id} className="rowlink" onClick={() => (picking ? tick(p.id, !ticked.has(p.id)) : navigate(`/people/${p.id}`, { state: back }))}>
                   {picking && (
                     <td className="dp-tick">
-                      <input type="checkbox" aria-label={`Tick ${p.name}`} checked={ticked.has(p.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => tick(p.id, e.target.checked)} />
+                      <input type="checkbox" aria-label={pt('people.tick.one', { name: p.name })} checked={ticked.has(p.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => tick(p.id, e.target.checked)} />
                     </td>
                   )}
                   <td className="pp-table__name">
                     <Link to={`/people/${p.id}`} state={back} onClick={(e) => e.stopPropagation()}><NameAz person={p} /></Link>
-                    {p.kind === 'org' && <> <span className="chip chip-ghost">org</span></>}
+                    {p.kind === 'org' && <> <span className="chip chip-ghost">{pt('people.org')}</span></>}
                     {second && <span className="pp-table__second">{second}</span>}
                   </td>
                   <td>{p.rating && <RatingTag code={p.rating} />}</td>
@@ -1053,10 +1053,10 @@ function PeopleList() {
         <div className="pp-more">
           {rows.length > n || canAskMore ? (
             <button type="button" className="btn pp-btn" disabled={Boolean(ours?.busy)} onClick={showMore}>
-              {ours?.busy ? 'Loading…' : 'Show more'}
+              {ours?.busy ? pt('people.loading') : pt('people.more')}
             </button>
           ) : (
-            <button type="button" className="btn pp-btn" disabled>Showing more needs signal</button>
+            <button type="button" className="btn pp-btn" disabled>{pt('people.moreOffline')}</button>
           )}
           {ours?.error && <p className="error" role="alert">{ours.error}</p>}
         </div>
