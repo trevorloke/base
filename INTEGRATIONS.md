@@ -478,6 +478,7 @@ every address of the server, the campaign's website domain included:
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | — | all three, or texting and calling are off |
 | `TWILIO_VOICE` | on | `off` keeps texting and turns calls through the campaign's number off |
 | `TWILIO_WORKSPACE` | — | the workspace slug a text from an unknown number is filed under, when several campaigns share one server and number |
+| `TWILIO_API_BASE` | Twilio's | tests only: where Twilio's API is asked. `server/test/fake-twilio.js` is the stand-in new tests use |
 
 Election texting has rules of its own; confirm bulk texting with counsel
 first (TESTING.md, *Texting and calls — confirm with counsel*).
