@@ -100,20 +100,22 @@ if (one) {
   process.exit(code === 0 ? 0 : 10 + run);
 }
 // A file in a helper of its own, its output held until it ends → what
-// runFile answers, with the output. A helper that died some other way
+// runFile answers, with what it wrote (out, and err apart from it). The
+// helper starts as this process did (node's own options, such as --import). A helper that died some other way
 // (a signal, a crash before the file ran) is a failure of its first run.
 const runApart = (file, n) => new Promise((resolveRun) => {
-  const child = spawn(process.execPath, [new URL(import.meta.url).pathname, ...(twice ? ['--twice'] : []), '--one', file, '--lists', lists, '--nth', String(n)], {
+  const child = spawn(process.execPath, [...process.execArgv, new URL(import.meta.url).pathname, ...(twice ? ['--twice'] : []), '--one', file, '--lists', lists, '--nth', String(n)], {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: process.env,
   });
   const out = [];
+  const err = [];
   child.stdout.on('data', (d) => out.push(d));
-  child.stderr.on('data', (d) => out.push(d));
+  child.stderr.on('data', (d) => err.push(d));
   child.on('close', (c) => {
     const run = c === 0 ? (twice ? 2 : 1) : c === 12 ? 2 : 1;
     for (let r = 0; r < run; r += 1) failing.push(...gather(join(lists, `${n}-${r}.txt`), twice ? (r === 1 ? ' (second run)' : ' (first run)') : ''));
-    resolveRun({ code: c === 0 ? 0 : 1, run, out: Buffer.concat(out) });
+    resolveRun({ code: c === 0 ? 0 : 1, run, out: Buffer.concat(out), err: Buffer.concat(err) });
   });
 });
 const note = (file, { code, run }) => {
@@ -139,6 +141,7 @@ try {
         const file = apart[next]; next += 1;
         const result = await runApart(file, files.indexOf(file));
         process.stdout.write(result.out);
+        if (result.err.length) process.stderr.write(result.err);
         note(file, result);
       }
     };
