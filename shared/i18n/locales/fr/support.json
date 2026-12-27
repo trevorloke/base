@@ -1,0 +1,224 @@
+{
+  "support.ask.why": {
+    "text": "Cette campagne n’a pas approuvé de visite du soutien de base.win. Expliquez pourquoi vous en avez besoin, et une ou un gestionnaire de la campagne pourra l’approuver.",
+    "source_hash": "37416e1270981288",
+    "origin": "claude"
+  },
+  "support.ask.label": {
+    "text": "Pourquoi vous avez besoin d’une visite",
+    "source_hash": "d9199b35f944455c",
+    "origin": "claude"
+  },
+  "support.ask.send": {
+    "text": {
+      "text": "Demander une visite",
+      "short": "Demander"
+    },
+    "source_hash": "f609efc82502b095",
+    "origin": "claude"
+  },
+  "support.ask.sending": {
+    "text": "Demande en cours…",
+    "source_hash": "d6192e257571c7be",
+    "origin": "claude"
+  },
+  "support.ask.asked": {
+    "text": "Demande envoyée. Une ou un gestionnaire de la campagne a été invité à approuver la visite. Une fois que c’est fait, rouvrez le bureau à partir du centre de contrôle.",
+    "source_hash": "38433e7a99f25908",
+    "origin": "claude"
+  },
+  "support.visits.about": {
+    "text": "Le soutien de base.win ne peut se connecter ici que lors d’une visite approuvée par une ou un gestionnaire. Les gestionnaires reçoivent un courriel au début d’une visite. Pendant une visite, le soutien ne peut inviter personne, ni modifier les rôles ou les autorisations, ni télécharger ou exporter quoi que ce soit, ni voir ou modifier les champs privés.",
+    "source_hash": "3a0653482326ca44",
+    "origin": "claude"
+  },
+  "support.visits.lasts": {
+    "text": "Une visite dure",
+    "source_hash": "bd06be5e2ece050b",
+    "origin": "claude"
+  },
+  "support.visits.hours": {
+    "text": {
+      "one": "{n} heure",
+      "many": "{n} d’heures",
+      "other": "{n} heures"
+    },
+    "source_hash": "5ffab72b9736a6cb",
+    "origin": "claude"
+  },
+  "support.visits.none": {
+    "text": "Aucune visite pour l’instant.",
+    "source_hash": "f23c798a6677308d",
+    "origin": "claude"
+  },
+  "support.visits.list": {
+    "text": "Visites du soutien de base.win",
+    "source_hash": "9d865956ea808262",
+    "origin": "claude"
+  },
+  "support.visits.asked": {
+    "text": "demandée {when}",
+    "source_hash": "c6fa20b49ccb27b6",
+    "origin": "claude"
+  },
+  "support.visits.reason": {
+    "text": "« {reason} »",
+    "source_hash": "ff2ce27dd4c98edb",
+    "origin": "claude"
+  },
+  "support.visits.approvedBy": {
+    "text": "Approuvée par {name}.",
+    "source_hash": "ade6d57ddd3255b2",
+    "origin": "claude"
+  },
+  "support.visits.approvedFor": {
+    "text": "Approuvée par {name} pour {hours}.",
+    "source_hash": "c23a40f8d0d4518c",
+    "origin": "claude"
+  },
+  "support.visits.declinedBy": {
+    "text": "Refusée par {name}.",
+    "source_hash": "fdc0c83943160517",
+    "origin": "claude"
+  },
+  "support.visits.started": {
+    "text": "Commencée {when}.",
+    "source_hash": "0fa1964b057e6c56",
+    "origin": "claude"
+  },
+  "support.visits.ended": {
+    "text": "Terminée {when}.",
+    "source_hash": "09217a28e7748735",
+    "origin": "claude"
+  },
+  "support.visits.endedBy": {
+    "text": "Terminée {when} par {name}.",
+    "source_hash": "d541f514ab5ac813",
+    "origin": "claude"
+  },
+  "support.visits.endsBy": {
+    "text": "Se termine au plus tard {when}.",
+    "source_hash": "e68e50f789bc48a3",
+    "origin": "claude"
+  },
+  "support.visits.approve": {
+    "text": "Approuver pour {hours}",
+    "source_hash": "5238d2baf9040401",
+    "origin": "claude"
+  },
+  "support.visits.approved": {
+    "text": "Approuvée pour {hours}",
+    "source_hash": "f63743ff6a58b254",
+    "origin": "claude"
+  },
+  "support.visits.decline": {
+    "text": "Refuser",
+    "source_hash": "46f7979ae525defe",
+    "origin": "claude"
+  },
+  "support.visits.declined": {
+    "text": "Refusée",
+    "source_hash": "6fce0825f3f088ab",
+    "origin": "claude"
+  },
+  "support.visits.end": {
+    "text": "Mettre fin à la visite",
+    "source_hash": "23a91aada4d86ba3",
+    "origin": "claude"
+  },
+  "support.visits.endDone": {
+    "text": "Visite terminée",
+    "source_hash": "adfd3544bb86a42d",
+    "origin": "claude"
+  },
+  "support.visits.saved": {
+    "text": "Enregistré",
+    "source_hash": "d389ab991196f894",
+    "origin": "claude"
+  },
+  "support.visits.ownOnly": {
+    "text": "Seuls les gestionnaires de la campagne approuvent les visites ou y mettent fin.",
+    "source_hash": "526555f73c98cb79",
+    "origin": "claude"
+  },
+  "support.visits.invitedStay": {
+    "text": "Les personnes invitées par base.win restent dans l’équipe.",
+    "source_hash": "4bee5d3204f064c7",
+    "origin": "claude"
+  },
+  "support.visits.removeNote": {
+    "text": "Le retrait n’arrête pas base.win : chaque visite doit être approuvée ci-dessous par une ou un gestionnaire.",
+    "source_hash": "3f22c90cf4955b77",
+    "origin": "claude"
+  },
+  "support.state.asked": {
+    "text": "Demande de visite",
+    "source_hash": "045ac3499ed92f39",
+    "origin": "claude"
+  },
+  "support.state.lapsed": {
+    "text": "Sans réponse à temps",
+    "source_hash": "d9e06df9537838ac",
+    "origin": "claude"
+  },
+  "support.state.declined": {
+    "text": "Refusée",
+    "source_hash": "6fce0825f3f088ab",
+    "origin": "claude"
+  },
+  "support.state.approved": {
+    "text": "Approuvée, pas encore commencée",
+    "source_hash": "0d7aa11be0fc35e6",
+    "origin": "claude"
+  },
+  "support.state.on": {
+    "text": "En cours",
+    "source_hash": "6f48f5a14ede463b",
+    "origin": "claude"
+  },
+  "support.state.ended": {
+    "text": "Terminée",
+    "source_hash": "e57c7fd1cce64188",
+    "origin": "claude"
+  },
+  "support.state.over": {
+    "text": "Échue",
+    "source_hash": "5b4689531fd38b9b",
+    "origin": "claude"
+  },
+  "support.today.list": {
+    "text": "Le soutien de base.win demande une visite",
+    "source_hash": "8ea93750a87e31c0",
+    "origin": "claude"
+  },
+  "support.today.ask": {
+    "text": "Le soutien de base.win demande une visite : « {reason} » · Approuver ou refuser",
+    "source_hash": "1e540dd53eb8d596",
+    "origin": "claude"
+  },
+  "support.cookies.ask": {
+    "text": "Pouvons-nous utiliser les témoins de Google? Ils nous montrent comment les gens utilisent base.win et lesquelles de nos annonces les amènent ici, et permettent à Google de personnaliser les annonces que vous voyez. Si vous êtes connecté, un oui indique aussi à Google le numéro de votre compte, jamais votre nom, et permet à Google de le faire correspondre à votre courriel, que Google brouille avant qu’il quitte ce navigateur.",
+    "source_hash": "053137cd51f475f7",
+    "origin": "claude"
+  },
+  "support.cookies.region": {
+    "text": "Choix des témoins",
+    "source_hash": "30eac4b99bcbcd5c",
+    "origin": "claude"
+  },
+  "support.cookies.yes": {
+    "text": "Accepter",
+    "source_hash": "ff6a9366e6a2fee3",
+    "origin": "claude"
+  },
+  "support.cookies.no": {
+    "text": "Non merci",
+    "source_hash": "ea4bb8c2426d817f",
+    "origin": "claude"
+  },
+  "support.cookies.again": {
+    "text": "Choix des témoins",
+    "source_hash": "30eac4b99bcbcd5c",
+    "origin": "claude"
+  }
+}

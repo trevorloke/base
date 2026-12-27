@@ -86,11 +86,11 @@ import { dayWords, useAuthorized } from '../components/Authorized.jsx';
 import SiteRow from '../components/SiteToday.jsx';
 import { demoServer, t as demoT } from '../demo.js';
 import { eventsOn } from '../events-words.js';
-import { makeT } from '@base-win/shared/i18n/t.js';
+import { liveT } from '../lang-store.js';
 import todayEnglish from '@base-win/shared/i18n/en/today.js';
 
 // Today's newest words (shared/i18n/en/today.js), through t().
-const todayT = makeT('en', { english: todayEnglish });
+const todayT = liveT(todayEnglish);
 
 const greeting = () => {
   const h = new Date().getHours();

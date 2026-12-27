@@ -8,15 +8,14 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
-import { makeT } from '@base-win/shared/i18n/t.js';
-import { makeFormat } from '@base-win/shared/i18n/format.js';
+import { liveT, liveFormat } from '../lang-store.js';
 import english from '@base-win/shared/i18n/en/profile.js';
 import { action, apiGet, apiPost } from '../api.js';
 import { NeedsSignalLine, useOnline } from './NoSignal.jsx';
 import './two-step.css';
 
-const t = makeT('en', { english });
-const fmt = makeFormat('en');
+const t = liveT(english);
+const fmt = liveFormat();
 // The server's words, as a sentence.
 const said = (m) => { const s = String(m || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
 // The device's own "no" (the person closed its sheet, or it timed out).

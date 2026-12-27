@@ -1,0 +1,17 @@
+{
+  "ladders.hook.skippedSample": {
+    "text": "Ignoré — personne fictive",
+    "source_hash": "a995774e99445162",
+    "origin": "claude"
+  },
+  "ladders.hook.stagingNotSent": {
+    "text": "Environnement d’essai : non envoyé",
+    "source_hash": "79e3563b835cdd49",
+    "origin": "claude"
+  },
+  "ladders.hook.rowSample": {
+    "text": "non envoyé à {to} (personne fictive)",
+    "source_hash": "cdd6761d526cd6b5",
+    "origin": "claude"
+  }
+}

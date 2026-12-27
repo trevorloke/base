@@ -1,0 +1,109 @@
+// The app in another language, end to end (server/ext/langreview,
+// web/src/i18n.js). A manager signs up and finds no language to pick on
+// Your profile; under Settings → Languages reads Français beside the
+// English, approves it and switches it on; picks it on Your profile, and
+// the Passkeys card and the picker itself read in French, still in French
+// after a reload; then switches it off under Settings, and the app is
+// English again with nothing to pick. At 1440x900 and 390x844.
+//
+// It starts its own server on PORT (default 5850). Build the web app first.
+//
+//   SHOTS=/tmp/app-language [PORT=5850] node e2e-app-language.mjs
+import { launchChromium } from './scripts/e2e-browser.mjs';
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { bothNames } from './shared/old-names.js';
+
+if (bothNames('BASE_BRAND').every((k) => process.env[k] === undefined)) process.env.BASE_BRAND = 'imagine-surrey';
+const SHOTS = process.env.SHOTS || '/tmp/base-win-app-language';
+mkdirSync(SHOTS, { recursive: true });
+const PORT = Number(process.env.PORT) || 5850;
+const BASE = `http://localhost:${PORT}`;
+const tag = Date.now().toString(36);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let failed = 0;
+const check = (name, cond, detail = '') => { if (cond) console.log(`  ✓ ${name}`); else { failed += 1; console.log(`  ✗ ${name} ${detail}`); } };
+
+const child = spawn(process.execPath, ['server/index.js'], {
+  env: { ...process.env, BASE_OPEN_SIGNUP: '1', BASE_DATA: 'memory', PORT: String(PORT), BASE_PUBLIC_URL: BASE, BASE_BOOKCHECK: 'off' },
+  stdio: ['ignore', 'pipe', 'pipe'],
+});
+let log = '';
+child.stdout.on('data', (d) => { log += d; });
+child.stderr.on('data', (d) => { log += d; });
+for (let i = 0; i < 100; i += 1) {
+  if (child.exitCode !== null) break;
+  try { if ((await fetch(`${BASE}/api/health`)).status < 500) break; } catch { /* starting */ }
+  await sleep(200);
+}
+
+const browser = await launchChromium();
+try {
+  for (const [label, viewport] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+    console.log(label);
+    const ctx = await browser.newContext({ viewport });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const r = await page.request.post(`${BASE}/api/auth/signup`, {
+      headers: { origin: BASE },
+      data: { name: 'Rae Example', email: `rae.lang.${label}.${tag}@example.org`, password: 'surrey-forward-2026', workspaceName: `Languages ${label}`, jurisdiction: 'bc-municipal' },
+    });
+    check('signed up', r.ok(), String(r.status()));
+
+    await page.goto(`${BASE}/profile`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Passkeys' }).waitFor({ timeout: 15000 });
+    check('nothing to pick before the campaign approves a language', await page.getByLabel('Read the app in').count() === 0);
+
+    // Settings → Languages: read, approve, switch on.
+    await page.goto(`${BASE}/admin/settings/languages`, { waitUntil: 'domcontentloaded' });
+    const fr = page.locator('.al-lang', { hasText: 'Français' });
+    await fr.waitFor({ timeout: 15000 });
+    check('Français is listed, not approved', /Not approved/.test(await fr.innerText()), await fr.innerText());
+    check('nothing can be switched on yet', await fr.getByRole('button', { name: 'Switch on for members' }).count() === 0);
+    await fr.getByRole('button', { name: 'Read the words' }).click();
+    await fr.locator('.al-words tbody tr').first().waitFor({ timeout: 10000 });
+    const words = await fr.locator('.al-words').innerText();
+    check('the words read beside their English', /Add a passkey/.test(words) && /Ajouter une clé d’accès/.test(words));
+    const approve = fr.getByRole('button', { name: 'Approve these words' });
+    check('Approve waits for “I’ve read these words”', await approve.isDisabled());
+    await page.screenshot({ path: `${SHOTS}/${label}-1-read.png`, fullPage: true });
+    await fr.getByLabel('I’ve read these words, or someone fluent has for me').check();
+    await approve.click();
+    await fr.getByText('Approved. Switch it on when you’re ready.').waitFor({ timeout: 10000 });
+    await fr.getByRole('button', { name: 'Switch on for members' }).click();
+    await fr.getByText('Français is on.').waitFor({ timeout: 10000 });
+    await page.screenshot({ path: `${SHOTS}/${label}-2-on.png`, fullPage: true });
+
+    // Your profile: pick it; the screen is drawn again in French.
+    await page.goto(`${BASE}/profile`, { waitUntil: 'domcontentloaded' });
+    await page.getByLabel('Read the app in').selectOption('fr');
+    await page.getByRole('heading', { name: 'Clés d’accès' }).waitFor({ timeout: 10000 });
+    check('the picker reads in French', await page.getByLabel('Lire l’application en').count() === 1);
+    check('<html lang="fr">, left to right', await page.evaluate(() => document.documentElement.lang === 'fr' && !document.documentElement.hasAttribute('dir')));
+    await page.screenshot({ path: `${SHOTS}/${label}-3-french.png`, fullPage: true });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Clés d’accès' }).waitFor({ timeout: 10000 });
+    check('still French after a reload', true);
+    const asked = await page.evaluate(async () => (await fetch('/api/i18n/words?lang=fr', { credentials: 'same-origin' })).json());
+    check('the campaign’s layer names French', asked.lang === 'fr');
+
+    // Switched off: English again, nothing to pick.
+    await page.goto(`${BASE}/admin/settings/languages`, { waitUntil: 'domcontentloaded' });
+    const frOn = page.locator('.al-lang', { hasText: 'Français' });
+    await frOn.getByRole('button', { name: /Désactiver|Switch off/ }).click();
+    await page.goto(`${BASE}/profile`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Passkeys' }).waitFor({ timeout: 10000 });
+    check('switched off: English, and nothing to pick', await page.getByLabel('Read the app in').count() === 0
+      && await page.evaluate(() => document.documentElement.lang === 'en'));
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    check('no sideways scroll', !wide);
+    check('no page errors', errors.length === 0, errors.join('; '));
+    await ctx.close();
+  }
+} finally {
+  await browser.close();
+  child.kill('SIGTERM');
+}
+if (failed) { console.log(`${failed} failed\n${log.slice(-1500)}`); process.exit(1); }
+console.log('app language: all passed');

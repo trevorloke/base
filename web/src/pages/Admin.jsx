@@ -23,6 +23,8 @@ import Services from '../components/Services.jsx';
 import CampaignName from '../components/CampaignName.jsx';
 import LettersWait from '../components/LettersWait.jsx';
 import BrandSettings from '../components/BrandSettings.jsx';
+import AppLanguages from '../components/AppLanguages.jsx';
+import { t as settingsT } from '../settings-words.js';
 // The ops-* pieces these screens are built from (the head, the buttons).
 import './shifts.css';
 import './outreach.css';
@@ -30,7 +32,7 @@ import '../editor.css';
 import './admin.css';
 import { ex } from '../brand.js';
 
-const TABS = [['members', 'Members'], ['candidates', 'Candidates'], ['teams', 'Teams'], ['permissions', 'Permissions'], ['services', 'Services'], ['campaign', 'Campaign'], ['brand', 'Brand']];
+const TABS = [['members', 'Members'], ['candidates', 'Candidates'], ['teams', 'Teams'], ['permissions', 'Permissions'], ['services', 'Services'], ['campaign', 'Campaign'], ['brand', 'Brand'], ['languages', null]];
 const ROLE_WORD = { manager: 'Manager', treasurer: 'Treasurer', staff: 'Staff', volunteer: 'Volunteer', candidate: 'Candidate' };
 // The Permissions grid's columns. A candidate is a volunteer with a seat
 // (Candidates.jsx), with a column of their own.
@@ -47,7 +49,7 @@ export default function Admin() {
       <div className="ops-head"><h1>Settings</h1></div>
       <nav className="ws-tabs" aria-label="Settings">
         {TABS.map(([t, label]) => (
-          <NavLink key={t} to={t === 'members' ? '/settings' : `/settings/${t}`} end className="ws-tab">{label}</NavLink>
+          <NavLink key={t} to={t === 'members' ? '/settings' : `/settings/${t}`} end className="ws-tab">{label ?? settingsT('settings.languages.tab')}</NavLink>
         ))}
       </nav>
       {tab === 'members' && <Team embedded />}
@@ -57,6 +59,7 @@ export default function Admin() {
       {tab === 'services' && <Services />}
       {tab === 'campaign' && <><CampaignName me={me} /><LettersWait me={me} /></>}
       {tab === 'brand' && <BrandSettings me={me} />}
+      {tab === 'languages' && <AppLanguages />}
     </div>
   );
 }

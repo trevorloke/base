@@ -1,0 +1,12 @@
+{
+  "reports.books.nightlyOk": {
+    "text": "Vérifié automatiquement {when} : {entries} écritures sont conformes.",
+    "source_hash": "63f2ee74e5de57f3",
+    "origin": "claude"
+  },
+  "reports.books.nightlyBroken": {
+    "text": "La vérification de la nuit dernière a échoué à l’écriture {entry} : quelque chose a modifié le registre après son inscription. Avisez le soutien de base.win aujourd’hui et ne supprimez rien entre-temps.",
+    "source_hash": "3756fb46738e6884",
+    "origin": "claude"
+  }
+}

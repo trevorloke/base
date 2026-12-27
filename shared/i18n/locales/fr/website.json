@@ -1,0 +1,35 @@
+{
+  "website.languages.help": {
+    "text": "Votre site Web dans n’importe laquelle de {n} langues, traduit à la publication et vérifié par des personnes.",
+    "source_hash": "0b238bd5ccb92a51",
+    "origin": "claude"
+  },
+  "website.languages.add.title": {
+    "text": "Ajouter une langue",
+    "source_hash": "8136a589a0ecf066",
+    "origin": "claude"
+  },
+  "website.languages.add.find": {
+    "text": "Trouver une langue",
+    "source_hash": "9f068b333575c122",
+    "origin": "claude"
+  },
+  "website.languages.add.shown": {
+    "text": {
+      "one": "{n} langue",
+      "many": "{n} de langues",
+      "other": "{n} langues"
+    },
+    "source_hash": "b587f3606879d3fd",
+    "origin": "claude"
+  },
+  "website.languages.count": {
+    "text": {
+      "one": "{n} langue",
+      "many": "{n} de langues",
+      "other": "{n} langues"
+    },
+    "source_hash": "b587f3606879d3fd",
+    "origin": "claude"
+  }
+}
