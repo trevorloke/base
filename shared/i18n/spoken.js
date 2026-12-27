@@ -1,6 +1,8 @@
+import { LANGUAGES } from './languages.js';
+
 // Spoken languages (a person's Language field) → written languages (the
 // registry, languages.js). Matching ignores case and the space around a
-// value; anything else (Farsi, Vietnamese, Gujarati, Other, a typed name)
+// value; anything else (Other, a typed name, two languages in one value)
 // maps to no written language, and its speakers read English.
 //
 // Mandarin → Simplified and Cantonese → Traditional are guesses: the
@@ -9,7 +11,7 @@
 // Filipino and Tagalog are one language. Stored values stay as they are
 // (campaigns store either); wherever a value is shown, both read
 // "Filipino (Tagalog)". A display mapping only, never a rewrite.
-export const SPOKEN = Object.freeze([
+const FIRST = [
   { spoken: 'English', written: 'en', label: 'English' },
   { spoken: 'Spanish', written: 'es', label: 'Spanish' },
   { spoken: 'German', written: 'de', label: 'German' },
@@ -28,7 +30,14 @@ export const SPOKEN = Object.freeze([
   { spoken: 'Tagalog', written: 'tl', label: 'Filipino (Tagalog)' },
   { spoken: 'Korean', written: 'ko', label: 'Korean' },
   { spoken: 'Urdu', written: 'ur', label: 'Urdu' },
-].map(Object.freeze));
+];
+// Every other registry language by its English name, and the other names
+// people write for some of them.
+const ALSO = [['Farsi', 'fa'], ['Persian', 'fa'], ['Dari', 'fa'], ['Kurmanji', 'ku'], ['Sorani', 'ckb'], ['Twi', 'ak'], ['Akan', 'ak'],
+  ['Maori', 'mi'], ['Gaelic', 'gd'], ['Bangla', 'bn'], ['Oriya', 'or'], ['Sinhalese', 'si'], ['Myanmar', 'my'], ['Sotho', 'st'], ['Flemish', 'nl']];
+const named = new Set(FIRST.map((s) => s.written));
+const REST = LANGUAGES.filter((l) => !named.has(l.code)).map((l) => ({ spoken: l.name, written: l.code, label: l.name }));
+export const SPOKEN = Object.freeze([...FIRST, ...REST, ...ALSO.map(([spoken, written]) => ({ spoken, written, label: spoken }))].map(Object.freeze));
 
 const BY_KEY = new Map(SPOKEN.map((s) => [s.spoken.toLowerCase(), s]));
 const find = (value) => (typeof value === 'string' ? BY_KEY.get(value.trim().toLowerCase()) : undefined);

@@ -300,7 +300,7 @@ section[id],
 }
 .skip-link {
   position: absolute;
-  left: 12px;
+  inset-inline-start: 12px;
   top: -80px;
   z-index: 100;
   padding: 12px 18px;
@@ -558,7 +558,7 @@ html.js .no-js-only {
 }
 .md ul,
 .md ol {
-  padding-left: 1.3em;
+  padding-inline-start: 1.3em;
 }
 .md li {
   margin: 0.3em 0;
@@ -572,7 +572,7 @@ html.js .no-js-only {
 }
 .md blockquote {
   padding: 2px 0 2px 16px;
-  border-left: 4px solid var(--accent);
+  border-inline-start: 4px solid var(--accent);
   color: var(--soft);
 }
 .md img {
@@ -765,7 +765,7 @@ html.js .no-js-only {
   display: flex;
   align-items: center;
   gap: 8px 14px;
-  margin-left: auto;
+  margin-inline-start: auto;
   flex: none;
 }
 .nav-link {
@@ -804,7 +804,7 @@ html.js .no-js-only {
 .menu-panel {
   position: absolute;
   top: 100%;
-  right: max(0px, calc((100% - var(--wrap)) / 2));
+  inset-inline-end: max(0px, calc((100% - var(--wrap)) / 2));
   width: min(340px, 100%);
   padding: 12px 24px 20px;
   background: var(--paper);
@@ -838,8 +838,8 @@ html.js .no-js-only {
   .menu-panel {
     width: 100%;
     border-radius: 0;
-    border-left: none;
-    border-right: none;
+    border-inline-start: none;
+    border-inline-end: none;
   }
   .nav-cta {
     padding: 0 16px;
@@ -1515,7 +1515,7 @@ select.input {
 }
 .hp {
   position: absolute;
-  left: -10000px;
+  inset-inline-start: -10000px;
   width: 1px;
   height: 1px;
   overflow: hidden;
@@ -1669,14 +1669,14 @@ select.input {
 }
 .custom-amount span {
   position: absolute;
-  left: 14px;
+  inset-inline-start: 14px;
   top: 50%;
   transform: translateY(-50%);
   font-weight: 700;
   color: var(--muted);
 }
 .custom-amount .input {
-  padding-left: 30px;
+  padding-inline-start: 30px;
 }
 .amount-note {
   font-size: 15px;
@@ -1815,14 +1815,14 @@ select.input {
 .act-statement {
   margin: 0;
   padding: 4px 0 4px 20px;
-  border-left: 6px solid var(--action);
+  border-inline-start: 6px solid var(--action);
   font-size: clamp(19px, 2vw, 23px);
   font-weight: 700;
   line-height: 1.45;
   color: var(--text);
 }
 .petition--dark .statement {
-  border-left-color: var(--accent);
+  border-inline-start-color: var(--accent);
 }
 .statement p + p,
 .act-statement p + p {
@@ -1830,7 +1830,7 @@ select.input {
 }
 .act-statement {
   padding: 18px 22px;
-  border-left-color: var(--accent);
+  border-inline-start-color: var(--accent);
   background: var(--surface);
   border-radius: 0 var(--radius) var(--radius) 0;
   font-size: 18px;
@@ -1888,8 +1888,8 @@ select.input {
     margin: 0 calc(-1 * var(--gutter));
     padding: 28px var(--gutter);
     border-radius: 0;
-    border-left: 0;
-    border-right: 0;
+    border-inline-start: 0;
+    border-inline-end: 0;
   }
   .campaign-box .form-card,
   .campaign-box .success-card {
@@ -2421,7 +2421,7 @@ select.input {
 .promise-card {
   border-radius: var(--radius);
   border: 1px solid var(--line);
-  border-left: 8px solid var(--status, var(--line));
+  border-inline-start: 8px solid var(--status, var(--line));
   background: var(--paper);
   color: var(--ink);
 }
@@ -2505,8 +2505,8 @@ select.input {
   }
   .promise-detail > summary,
   .promise-body {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-inline-start: 16px;
+    padding-inline-end: 16px;
   }
 }
 
@@ -2626,8 +2626,8 @@ select.input {
 }
 .quote blockquote {
   margin: 0;
-  padding-left: 24px;
-  border-left: 6px solid var(--accent);
+  padding-inline-start: 24px;
+  border-inline-start: 6px solid var(--accent);
   font-family: var(--font-heading);
   font-size: clamp(22px, 2.6vw, 30px);
   font-weight: 700;
@@ -2635,7 +2635,7 @@ select.input {
   color: var(--heading);
 }
 .tone-accent .quote blockquote {
-  border-left-color: var(--accent-ink);
+  border-inline-start-color: var(--accent-ink);
 }
 .quote blockquote p + p {
   margin-top: 0.6em;
@@ -2644,7 +2644,7 @@ select.input {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding-left: 30px;
+  padding-inline-start: 30px;
 }
 .quote-photo {
   width: 64px;
@@ -3001,7 +3001,7 @@ select.input {
   padding: 0 8px;
 }
 .rsvp-cal a:first-of-type {
-  padding-left: 0;
+  padding-inline-start: 0;
 }
 
 /* An event's own pages (event.js): its facts, the kinds of place, the
@@ -3032,7 +3032,7 @@ select.input {
 .ev-more[open] > summary { margin-bottom: 12px; }
 .ev-one { justify-items: center; text-align: center; }
 .ev-one .ev-qr { width: min(300px, 80vw); margin: 0 auto; }
-.ev-one .ev-facts { text-align: left; }
+.ev-one .ev-facts { text-align: start; }
 .ev-table { margin: 0; font-size: 1.15em; }
 .ev-extras { border: 0; margin: 0; padding: 0; min-width: 0; }
 .ev-extras legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
@@ -3091,6 +3091,37 @@ html:lang(zh) { --heading-tracking: normal; --heading-case: none; --heading-lead
 /* Back in English inside a translated page (a sentence not translated yet). */
 :lang(pa) [lang="en"], :lang(zh) [lang="en"] { hyphens: manual; }
 
+/* ── Every other language (shared/i18n/languages.js: ownFaces, cased) ──
+   A language whose letters the shipped files lack (Polish, Vietnamese,
+   Russian, Arabic, Hindi, Thai …) is drawn whole in the reader's own
+   faces, as Chinese is, so no word mixes two typefaces; the heading
+   face's spacing gives way with it. A script with no capitals also drops
+   upper case and gets room for its marks, as Gurmukhi does. */
+html[data-faces="own"] {
+  --font-heading: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  --heading-tracking: normal; --wordmark-tracking: normal; --title-tracking: normal; --rail-tracking: normal;
+}
+html[data-case="none"] { --heading-case: none; --heading-leading: 1.35; --wordmark-case: none; }
+html[data-case="none"] .display, html[data-case="none"] .eyebrow, html[data-case="none"] .wordmark, html[data-case="none"] .date-badge .mon,
+html[data-case="none"] .rail-title, html[data-case="none"] .rail-subtitle, html[data-case="none"] .share-sheet__label,
+html[data-case="none"] .footer-heading, html[data-case="none"] .status-badge, html[data-case="none"] .campaign-title {
+  letter-spacing: normal;
+  text-transform: none;
+  hyphens: manual;
+}
+html[data-case="none"] .display, html[data-case="none"] .wordmark, html[data-case="none"] .campaign-title, html[data-case="none"] .rail-title,
+html[data-case="none"] .form-title, html[data-case="none"] .success-card__title, html[data-case="none"] .event-feature h3,
+html[data-case="none"] .footer-name, html[data-case="none"] .hero-title { line-height: 1.35; overflow: visible; }
+html[data-case="none"] .hero-word-wrap { overflow: visible; }
+html[data-faces="own"] [lang="en"] { hyphens: manual; }
+/* Right to left (Arabic, Hebrew, Urdu, Persian …): the page mirrors by
+   itself, since every side here is written as start or end. An English
+   sentence, a phone number or an address inside it keeps its own order. */
+[dir="rtl"] [lang="en"] { direction: ltr; unicode-bidi: isolate; text-align: start; }
+[dir="rtl"] input[type="tel"], [dir="rtl"] input[type="email"], [dir="rtl"] input[type="url"], [dir="rtl"] input[inputmode="numeric"], [dir="rtl"] input[inputmode="decimal"] { direction: ltr; text-align: end; }
+[dir="rtl"] .logo { object-position: right center; }
+
 /* The switch: a thin bar at the very top, the languages as one pill track,
    each in its own script; the current one filled. */
 .lang-bar {
@@ -3132,6 +3163,9 @@ html:lang(zh) { --heading-tracking: normal; --heading-case: none; --heading-lead
 }
 .lang-switch a[lang="pa"] { font-size: 17px; font-family: "Noto Sans Gurmukhi", var(--font-body); }
 .lang-switch a[lang="zh-Hans"], .lang-switch a[lang="zh-Hant"] { font-family: var(--font-body), "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+/* Many languages: the track wraps into rows, and each pill is as wide as its word. */
+.lang-switch:has(a:nth-child(6)) { flex-wrap: wrap; justify-content: flex-end; border-radius: 22px; }
+.lang-switch:has(a:nth-child(6)) a { min-width: 0; }
 .lang-switch a:hover { background: var(--paper); }
 .lang-switch a:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 .lang-switch a[aria-current="true"] {
@@ -3143,7 +3177,7 @@ html:lang(zh) { --heading-tracking: normal; --heading-case: none; --heading-lead
   max-width: var(--wrap);
   margin: 0 auto;
   padding: 0 24px 8px;
-  text-align: right;
+  text-align: end;
   font-size: 14px;
   line-height: 1.4;
   color: var(--ink);
@@ -3160,7 +3194,8 @@ html:lang(zh) { --heading-tracking: normal; --heading-case: none; --heading-lead
   .lang-globe { display: none; }
   .lang-switch { display: flex; width: 100%; }
   .lang-switch a { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 6px; }
-  .lang-note { padding: 0 16px 8px; text-align: left; }
+  .lang-switch:has(a:nth-child(6)) a { flex: 1 1 auto; padding: 0 12px; }
+  .lang-note { padding: 0 16px 8px; text-align: start; }
   /* "Read it in English" on its own line, one 48 px target. */
   .lang-note a { display: flex; align-items: center; width: fit-content; min-height: 48px; }
 }

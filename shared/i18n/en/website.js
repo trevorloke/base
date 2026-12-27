@@ -181,4 +181,11 @@ export default {
   'website.insights.today.down': 'down {pct}%',
   'website.insights.today.same': 'same as last week',
   'website.insights.today.sent': { one: '{n} form sent', other: '{n} forms sent' },
+
+  // ── Website → Languages (web/src/pages/WebsiteLanguages.jsx) ──
+  'website.languages.help': 'Your website in any of {n} languages, translated when you publish and checked by people.',
+  'website.languages.add.title': 'Add a language',
+  'website.languages.add.find': 'Find a language',
+  'website.languages.add.shown': { one: '{n} language', other: '{n} languages' },
+  'website.languages.count': { one: '{n} language', other: '{n} languages' },
 };

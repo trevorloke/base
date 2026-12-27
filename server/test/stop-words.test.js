@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { keywordOf, asksToStop } from '../ext/texting/rules.js';
 import { STOP_LISTS, foldReply, otherStart } from '../../shared/i18n/stopwords.js';
-import { CODES } from '../../shared/i18n/languages.js';
+import { APP_CODES } from '../../shared/i18n/languages.js';
 
 // server/ext/texting/rules.js at 34a4194, verbatim.
 const STOP_WORDS = new Set([
@@ -145,7 +145,9 @@ test('a stop word in single quotes, or joined by an apostrophe', () => {
 });
 
 test('every language has a list that says where it comes from', () => {
-  assert.deepEqual(Object.keys(STOP_LISTS).sort(), [...CODES].sort());
+  // Every language texts are written in. A website-only language (siteOnly)
+  // sends none; it joins the app with a reviewed list of its own, never a guess.
+  assert.deepEqual(Object.keys(STOP_LISTS).sort(), [...APP_CODES].sort());
   for (const [code, l] of Object.entries(STOP_LISTS)) {
     assert.ok(typeof l.source === 'string' && l.source.length > 20, `${code} cites its source`);
     assert.equal(typeof l.review, 'boolean', code);

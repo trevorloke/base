@@ -1216,7 +1216,11 @@ comes back, or asks if words were typed meanwhile).
   needs in each, **Translate now** — all three *On*. A volunteer given only
   "Website translations" (Admin → Permissions) sees only Languages and
   **Suggest**s; the page changes once a manager presses **Looks right**.
-  Tests: `server/test/site-words.test.js` (and `site-lang.test.js`; its
+  **Add a language** lists every other language (find one by its name,
+  in English or its own script); turn on العربية and its pages read right
+  to left. Tests: `server/test/site-lang-all.test.js` (any language, right
+  to left, older pages at a prefix),
+  `server/test/site-words.test.js` (and `site-lang.test.js`; its
   clock limits for a /pa page, cold under 150 ms and warm under 10 ms, are
   asked only on a quiet machine with `TIMING=1`); in a
   browser, `e2e-site-translate.mjs` (it runs its own server on PORT, the

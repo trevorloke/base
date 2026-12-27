@@ -26,6 +26,14 @@ import { withFallbacks } from '../../../../shared/site/components/lang.js';
 import { propsFor } from '../../../../shared/site/components/modules.js';
 import { moduleSegments } from '../../../../shared/site/segments.js';
 import { LANG_BY_CODE } from '../../../../shared/site/languages.js';
+import { ownFaces, cased } from '../../../../shared/i18n/languages.js';
+import { isRtl } from '../../../../shared/i18n/dir.js';
+
+// What a language adds to <html> (site.css reads them): dir="rtl" for a
+// right-to-left one; data-faces for one drawn in the reader's own faces;
+// data-case for one of those whose script has no capitals. English,
+// Punjabi and Chinese add nothing: their pages are as they always were.
+export const langMarks = (lang) => `${isRtl(lang) ? ' dir="rtl"' : ''}${ownFaces(lang) ? ` data-faces="own"${cased(lang) ? '' : ' data-case="none"'}` : ''}`;
 import { markSections, waInputs } from '../../../../shared/site/components/preview.js';
 import { assetUrl, islandsBuilt, previewBuilt, fileVersion } from './assets.js';
 // The campaign's own look, words and starting sections, where its set-up
@@ -156,7 +164,7 @@ export function renderSite({ kind = 'page', site, page: rawPage, post, campaign,
   const html = '<!doctype html>'
     // data-scale: a modern theme's heading sizes (site.css); a classic
     // page's markup is as it always was.
-    + `<html lang="${esc(rc.lang)}"${edit ? ' data-wa-edit=""' : ''}${counted ? ' data-insights=""' : ''}${t.scale === 'modern' ? ' data-scale="modern"' : ''} data-skin="${esc(t.skin)}" data-heading="${esc(t.fonts.heading)}" data-body="${esc(t.fonts.body)}">`
+    + `<html lang="${esc(rc.lang)}"${langMarks(rc.lang)}${edit ? ' data-wa-edit=""' : ''}${counted ? ' data-insights=""' : ''}${t.scale === 'modern' ? ' data-scale="modern"' : ''} data-skin="${esc(t.skin)}" data-heading="${esc(t.fonts.heading)}" data-body="${esc(t.fonts.body)}">`
     + '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
     + `<title>${esc(head.title)}</title>`
     // The voter guide in another website's frame: its links open in the

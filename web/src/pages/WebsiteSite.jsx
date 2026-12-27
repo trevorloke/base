@@ -14,6 +14,7 @@
 //   shown only once the address is saved, each with Copy.
 // Managers decide everything but pages and looks; the server refuses
 // anyone else, so for them those buttons aren't drawn.
+import { LANGUAGES as SITE_LANGUAGES } from '@base-win/shared/site/languages';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { action } from '../api.js';
@@ -32,7 +33,7 @@ const viewUrl = (d) => d.urls.domains[0] || d.urls.site;
 
 // "← Doug Didn't" back to the website's overview (or the list).
 // The website's languages (TR), for its waiting count.
-const LANG_LABELS = { pa: 'ਪੰਜਾਬੀ', 'zh-Hans': '简体', 'zh-Hant': '繁體' };
+const LANG_LABELS = Object.fromEntries(SITE_LANGUAGES.map((l) => [l.code, l.label]));
 
 export function SiteBack({ d, id, to }) {
   return to === 'list'

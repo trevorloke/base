@@ -239,7 +239,7 @@ try {
   }
   await go('/website/languages/pa');
   if (await page.getByRole('button', { name: 'Translate now' }).count()) await page.getByRole('button', { name: 'Translate now' }).click();
-  const allOn = await waitFor(async () => (await api('/site/languages')).json.languages.every((l) => l.offered), 90000);
+  const allOn = await waitFor(async () => (await api('/site/languages')).json.languages.filter((l) => l.on).every((l) => l.offered), 90000);
   await go('/website/languages');
   const chips = await page.locator('.lg-row .chip').allInnerTexts();
   check('2. ਪੰਜਾਬੀ, 简体 and 繁體 are On', allOn && chips.join() === 'On,On,On', chips.join());
@@ -517,6 +517,52 @@ try {
   const segs = [...en2.matchAll(/<nav class="lang-switch"[\s\S]*?<\/nav>/g)][0]?.[0] || '';
   check('10. 繁體 off: /zh-hant/about lands on /about; the switch has three segments with 中文',
     off.status === 302 && off.headers.get('location') === '/site/about' && (segs.match(/<a /g) || []).length === 3 && segs.includes('中文'), JSON.stringify({ status: off.status, loc: off.headers.get('location') }));
+
+  // ── 11. Any language: find العربية under Add a language, turn it on, and read the site right to left ──
+  await go('/website/languages');
+  const addRows = page.locator('.lg-rows--add .lg-row');
+  check('11. Add a language lists every other language', (await addRows.count()) > 100, await addRows.count());
+  await page.getByLabel('Find a language').fill('arab');
+  check('11. finding “arab” leaves العربية', (await addRows.count()) === 1 && /العربية/.test(await addRows.first().innerText()), await addRows.allInnerTexts());
+  await both('languages-add');
+  await addRows.first().getByRole('link').click();
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  await page.locator('.lg-checklist').waitFor({ timeout: 15000 });
+  await waitFor(async () => (await api('/site/languages')).json.languages.find((l) => l.code === 'ar').ready_at, 90000);
+  await go('/website/languages/ar/legal');
+  await page.getByRole('button', { name: 'Approve these words' }).click();
+  await page.getByRole('button', { name: 'Yes' }).click();
+  await page.locator('.toast', { hasText: 'Approved' }).waitFor({ timeout: 10000 }).catch(() => {});
+  const arOn = await waitFor(async () => (await api('/site/languages')).json.languages.find((l) => l.code === 'ar').offered, 90000);
+  check('11. العربية is offered once its words are approved', Boolean(arOn));
+  const ap = await pub.newPage();
+  const arErr = [];
+  ap.on('console', (m) => { if (m.type() === 'error') arErr.push(m.text()); });
+  ap.on('pageerror', (e) => arErr.push(e.message));
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    await ap.setViewportSize({ width: w, height: h });
+    await ap.goto(`${BASE}/site/ar/about`, { waitUntil: 'networkidle' });
+    await ap.evaluate(() => document.fonts.ready);
+    await ap.screenshot({ path: `${SHOTS}/about-ar-${w}.png` });
+    const rtl = await ap.evaluate(() => {
+      const box = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+      const h1 = document.querySelector('main h1, main h2');
+      return {
+        dir: document.documentElement.dir, lang: document.documentElement.lang, faces: document.documentElement.dataset.faces,
+        body: getComputedStyle(document.body).direction,
+        heading: h1 ? getComputedStyle(h1).textAlign : null,
+        upper: h1 ? getComputedStyle(h1).textTransform : null,
+        english: [...document.querySelectorAll('[lang="en"]')].filter((e) => e.closest('main, footer')).every((e) => getComputedStyle(e).direction === 'ltr'),
+        brand: box('.wordmark, .logo')?.right, nav: box('.nav-bar')?.left, wide: window.innerWidth,
+      };
+    });
+    check(`11. /ar/about at ${w}: right to left, in the reader’s own faces, no capitals forced`,
+      rtl.dir === 'rtl' && rtl.lang === 'ar' && rtl.faces === 'own' && rtl.body === 'rtl' && rtl.upper === 'none' && rtl.english, JSON.stringify(rtl));
+    check(`11. /ar/about at ${w}: the name sits on the right and the menu on the left`, rtl.brand > rtl.wide / 2 && rtl.nav < rtl.wide / 2, JSON.stringify(rtl));
+    const o = await overflow(ap);
+    check(`11. /ar/about at ${w}: no sideways scroll`, !(o > 0), o);
+  }
+  check('11. the Arabic page’s console is clean', arErr.length === 0, arErr.join(' | '));
 
   check('every desk screen: no sideways scroll, 48 px targets on a phone', phoneIssues.length === 0, JSON.stringify(phoneIssues));
   check('no page errors on the desk', errors.length === 0, errors.join(' | '));

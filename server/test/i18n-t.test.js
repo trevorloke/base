@@ -288,7 +288,7 @@ test('localeOf: X-Base-Lang only when the campaign offers that language, else en
   assert.equal(localeOf(c('pa'), []), 'en', 'not offered');
   assert.equal(localeOf(c('pa')), 'en', 'nothing offered by default');
   assert.equal(localeOf(c(undefined), ['pa']), 'en', 'an old build sends no header');
-  assert.equal(localeOf(c('fa'), ['fa']), 'en', 'not a registry language');
+  assert.equal(localeOf(c('xx'), ['xx']), 'en', 'not a registry language');
   assert.equal(localeOf(c('en-XA'), ['en-XA']), 'en', 'pseudo-locales never come from a header');
   assert.equal(localeOf({}, ['pa']), 'en');
   // What a campaign offers: switched on and still approved.
