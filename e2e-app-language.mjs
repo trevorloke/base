@@ -91,6 +91,13 @@ try {
     const asked = await page.evaluate(async () => (await fetch('/api/i18n/words?lang=fr', { credentials: 'same-origin' })).json());
     check('the campaign’s layer names French', asked.lang === 'fr');
 
+    // Today, the screen everyone opens first, in French.
+    await page.goto(`${BASE}/admin/`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'À faire' }).waitFor({ timeout: 10000 });
+    const todayText = await page.locator('.today').innerText();
+    check('Today reads in French', /À venir/.test(todayText) && /Aller à/.test(todayText) && !/Needs you|Coming up/.test(todayText), todayText.slice(0, 200));
+    await page.screenshot({ path: `${SHOTS}/${label}-4-today.png`, fullPage: true });
+
     // Switched off: English again, nothing to pick.
     await page.goto(`${BASE}/admin/settings/languages`, { waitUntil: 'domcontentloaded' });
     const frOn = page.locator('.al-lang', { hasText: 'Français' });
