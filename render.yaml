@@ -157,6 +157,8 @@ services:
         sync: false
       - key: BASE_CANDIDATES         # made-up opponents and made-up elector organizations for the sample's rating scale (server/lib/samplecast.js)
         value: "4A:Avendrel:Opposed — Lantern Quay Electors / Tamsin Avendrel;4B:Brindlemoor:Opposed — Juniper Bridge Alliance / Odell Brindlemoor;4C:Castramont:Opposed — Foghorn Civic League / Mireille Castramont"
+      - key: BASE_SANDBOX_TO         # who staging may email, text or call, and nobody else: addresses, @domains or phone numbers, comma-separated (server/lib/sandbox.js). Unset: staging reaches nobody
+        sync: false
       - key: RESEND_API_KEY          # email: newsletters, invites, shift alerts (staging is public: a test key or unset, never a client's; the daily staging check fails on a live one)
         sync: false
       - key: MAIL_FROM

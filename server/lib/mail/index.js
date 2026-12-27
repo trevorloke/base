@@ -27,6 +27,7 @@
 //   check({ domain, hookUrl, eventsSeen })   Settings → Services' Check
 //   hook               { events, where, secret }: what to set at the sender
 import { demoOn, DEMO_NOT_SENT } from '../demoguard.js';
+import { reachHeld } from '../sandbox.js';
 import resend from './resend.js';
 import sendgrid from './sendgrid.js';
 import { env, has, mailFrom, noAnswer, parseFrom } from './common.js';
@@ -72,6 +73,9 @@ export const NO_PROVIDER = 'no email provider configured (set RESEND_API_KEY)';
 export const sendEmail = async ({ from, to, subject, text, html, idempotencyKey, headers, attachments, ref }) => {
   // The demo sends nothing, whatever is set (lib/demoguard.js).
   if (demoOn()) return { sent: false, status: 'queued', detail: DEMO_NOT_SENT };
+  // Staging and the demo reach only who BASE_SANDBOX_TO names (lib/sandbox.js).
+  const held = reachHeld(to);
+  if (held) return { sent: false, status: 'queued', detail: held };
   const p = activeProvider();
   if (!p) return { sent: false, status: 'queued', detail: NO_PROVIDER };
   let res;
