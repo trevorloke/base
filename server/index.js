@@ -31,6 +31,7 @@ import { getDb, dbReachable, storeOf, storeRefusal } from './db/client.js';
 import { EXTENSIONS } from './ext.js';
 import { startJobRunner, stopJobRunner } from './lib/jobs.js';
 import { startDoorSweeper, stopDoorSweeper } from './lib/doors.js';
+import { startBookCheck, stopBookCheck, booksState } from './lib/bookcheck.js';
 import { staleTimeZoneData } from './lib/tzcheck.js';
 import { clockNote } from './lib/clock.js';
 import { envName, orgName } from './lib/org.js';
@@ -150,6 +151,9 @@ const RUNNING = running();
 // (settings.twoStepRequired, lib/twostep.js) — said, as ownOrigin is, only
 // to a caller who asked at this server's own address (the control centre);
 // null when there is no campaign yet or the database can't say.
+// books: the nightly check of the books (lib/bookcheck.js), said the same
+// way: 'ok', 'broken' (any campaign here whose newest check failed), or null
+// before the first check. Never which entry, never anything about people.
 // bootstrap and adopted: said, the same way, only to a caller who asked at
 // this server's own address. bootstrap: how its first set-up may come
 // (lib/setup.js bootstrapMode: signed, secret or off; the control centre
@@ -192,11 +196,12 @@ app.get('/api/health', async (c) => {
   const made = db ? await noWorkspace(db).then((none) => !none, () => null) : null;
   const own = askedAtOwn(c);
   const twoStep = own && db ? await twoStepRequiredHere(db).catch(() => null) : null;
+  const books = own && db ? await booksState(db).catch(() => null) : null;
   return c.json({
     ok: database, database: database ? 'ok' : 'not reachable', service: 'base.win', env: envName(), organization: orgName(), brand: brandKey(), commit: RUNNING.commit, sha: RUNNING.sha, startedAt: RUNNING.startedAt, release: currentVersion().release?.id ?? null, build: currentBuild(), tzdataCurrent: !staleTimeZoneData(),
     ownOrigin: own, instance, address: publicAddress(), entry: entryReadiness(),
     platformKids: parseKeys().map((k) => k.kid), setupOpen: open, campaignMade: made, doorKey: doorKeySet(), store: storeOf(db),
-    ...(own ? { twoStepRequired: twoStep, bootstrap: bootstrapMode(), adopted: adoptedNames() } : {}),
+    ...(own ? { twoStepRequired: twoStep, books, bootstrap: bootstrapMode(), adopted: adoptedNames() } : {}),
     ...(sandboxesAsked() ? { demo: demoState() } : {}),
     ...(frontChatAsked() ? { frontChat: frontChatSays() } : {}),
   }, database ? 200 : 503);
@@ -374,6 +379,15 @@ if (isMain) {
     () => { setTimeout(startDoors, 10_000).unref?.(); },
   );
   startDoors();
+  // The nightly check of the books (lib/bookcheck.js): hourly, it replays
+  // any campaign's event log not checked for a day. BASE_BOOKCHECK=off stops it.
+  if (setting('BASE_BOOKCHECK') !== 'off') {
+    const startBooks = () => getDb().then(
+      (db) => startBookCheck(db),
+      () => { setTimeout(startBooks, 10_000).unref?.(); },
+    );
+    startBooks();
+  }
   // Today's Google counts (lib/gusage.js), read back from the database.
   getDb().then(() => startUsage(), () => {});
   // Website numbers (ext/insights): what was counted goes to the table every minute.
@@ -385,6 +399,7 @@ if (isMain) {
     server.close();
     stopJobRunner();
     stopDoorSweeper();
+    stopBookCheck();
     await flushUsage().catch(() => {});
     stopInsights();
     await flushInsights().catch(() => {});

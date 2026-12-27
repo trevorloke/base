@@ -12,7 +12,7 @@
 //         file, for a backup or a move (/api/export).
 //   Check: "Verify the records" — the books' hash chain, end to end
 //         (/api/audit/verify; it was under Today's More).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { apiGet } from '../api.js';
 import { NeedsSignal, useOnline } from '../components/NoSignal.jsx';
@@ -21,6 +21,9 @@ import DriveSent from '../components/DriveSent.jsx';
 import './shifts.css';
 import './data.css';
 import { at } from '../base.js';
+import { makeT } from '@base-win/shared/i18n/t.js';
+import { makeFormat } from '@base-win/shared/i18n/format.js';
+import reportsEnglish from '@base-win/shared/i18n/en/reports.js';
 import { DeleteImports } from '../components/DeletePeople.jsx';
 
 export default function DataPage() {
@@ -96,10 +99,20 @@ export default function DataPage() {
   );
 }
 
+const reportsT = makeT('en', { english: reportsEnglish });
+const fmt = makeFormat('en');
+
 // Every entry in the books, checked link by link (lib/events.js verifyChain).
 function CheckRecords() {
   const [verify, setVerify] = useState(null);
+  // Last night's check, made by the server on its own (lib/bookcheck.js).
+  const [nightly, setNightly] = useState(null);
   const online = useOnline();
+  useEffect(() => {
+    let on = true;
+    apiGet('/audit/nightly').then((r) => { if (on) setNightly(r?.last || null); }, () => {});
+    return () => { on = false; };
+  }, []);
   const onVerify = async () => {
     setVerify({ busy: true });
     try {
@@ -115,6 +128,8 @@ function CheckRecords() {
         <button type="button" className="btn btn-quiet ops-tap" onClick={onVerify} disabled={!online || verify?.busy}>Verify the records</button>
         {!online && <NeedsSignal />}
       </div>
+      {nightly?.ok === true && <p className="hint">{reportsT('reports.books.nightlyOk', { when: `${fmt.date(nightly.checkedAt)}, ${fmt.time(nightly.checkedAt)}`, entries: fmt.number(nightly.entries) })}</p>}
+      {nightly?.ok === false && <p className="error" role="alert">{reportsT('reports.books.nightlyBroken', { entry: fmt.number(nightly.brokenAt) })}</p>}
       <div aria-live="polite">
         {verify?.ok && <p className="mono ok-text" role="status">✓ {Number(verify.checked).toLocaleString('en-CA')} entries check out{verify.erased > 0 ? `. ${Number(verify.erased).toLocaleString('en-CA')} had personal details removed on purpose.` : ''}</p>}
         {verify?.ok === false && <p className="error" role="alert">The books don’t check out</p>}

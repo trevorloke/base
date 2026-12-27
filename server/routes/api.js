@@ -108,6 +108,9 @@ app.use('*', async (c, next) => {
   // domain), as the site gate reads it, noted for the saves to come
   // (ext/site/store.js hostOfRequest, noteAppHost).
   ctx.host = hostOfRequest(c);
+  // The browser's own Origin header, as sent: adding a passkey ties it to
+  // that address (lib/passkeys.js originOf checks its shape).
+  ctx.origin = c.req.header('origin') || null;
   await noteAppHost(db, ctx.host);
   c.set('db', db);
   c.set('ctx', ctx);

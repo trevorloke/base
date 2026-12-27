@@ -198,6 +198,29 @@ campaign's manager can't clear — on the server's shell (Render → the service
 → Shell), `node scripts/reset-two-step.mjs their@email` does the same.
 Turning it on or off, new recovery codes, a recovery code spent at sign-in,
 a lock, a reset and the requirement are on the event log (nothing secret in it).
+
+### Passkeys
+
+A passkey signs in with the phone or laptop's own lock (a face, a
+fingerprint or the device's PIN): no password and no code, because it
+needs both the device and its unlock (build plan WP-02, "passkeys first,
+codes as backup"). Anyone adds one in **Your profile → Passkeys**, after
+typing their password again, and the newest code from their app when
+two-step sign-in is on: so a signed-in screen left open is never enough to
+add one. The sign-in page then shows **Sign in with a passkey** under
+*Sign in*, wherever the browser can use one.
+
+A passkey belongs to the address it was made at (imaginesurrey.base.win,
+say): the check at sign-in expects that address, never one a request
+names. The server keeps only the public half. *Remove* ends one at once,
+and a manager's **Reset two-step** removes all of that person's passkeys
+too (a lost phone may hold one). Adding and removing are on the event log
+with the passkey's name only, and passkeys are never in the export.
+Where the campaign requires two-step sign-in, someone who signs in with a
+passkey still sets up the app once, for its recovery codes. Code:
+`server/lib/passkeys.js`, `server/ext/passkeys`, `routes/auth.js`
+(`/api/auth/passkey/start`, `/api/auth/passkey`), and
+`web/src/components/Passkeys.jsx`; the browser check is `e2e-passkeys.mjs`.
 Keys are sealed with `BASE_TWO_STEP_KEY` (INTEGRATIONS.md); the tables
 (`server/ext/twostep`) are never in the export. The how: `server/lib/twostep.js`.
 
@@ -1947,7 +1970,9 @@ typed table writes + event append + hash-chain advance commit together or not
 at all (one exception: an email open or click is written on its recipient's
 row without the campaign's write lock, and a job puts the first of each on
 the log within a minute). The `events` table is the sync protocol (`GET /api/events?since=`),
-the audit trail (`GET /api/audit/verify`), and the public API. `GET /api/export`
+the audit trail (`GET /api/audit/verify`; the server also replays every
+campaign's chain by itself once a day and raises the alert when an entry
+changed after it was written, `server/lib/bookcheck.js`), and the public API. `GET /api/export`
 returns every campaign table (each feature's too), event log included — never
 sign-ins or a link's secret token. Money is integer cents; donors are
 foreign keys; the cap engine sums `SUM(amount_cents)` per `person_id` per

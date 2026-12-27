@@ -170,6 +170,8 @@ export const chipsFor = ({ campaign, envRow, server, pub, newest, staging = null
   // A client, or HQ: real people on a production server.
   const client = isLive(campaign);
   if (server.database !== 'ok') out.push('Database not reachable');
+  // Any campaign's server, sample included: a broken chain is never normal.
+  if (server.books === 'broken') out.push('Books don’t check out');
   if (server.store === 'embedded') out.push('Not on a real database');
   if (client && server.setup_open === true && server.campaign_made === false) out.push('Sign-up is open to anyone');
   // A client's campaign (or HQ) that doesn't require two-step sign-in of its desk

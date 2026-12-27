@@ -1,6 +1,7 @@
 // Your profile (anyone, in either app; the account menu's first item): who
 // you are here — name, email, role, campaign — and two-step sign-in, which
-// anyone can turn on for themselves (components/TwoStep.jsx), their shifts
+// anyone can turn on for themselves (components/TwoStep.jsx), passkeys
+// (components/Passkeys.jsx), their shifts
 // in any calendar (components/CalendarFeed.jsx), then the Google pieces
 // together: their shifts in their own Google Calendar (components/GcalCard.jsx,
 // when the campaign has it on) and Google (components/GoogleCard.jsx), when
@@ -11,6 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '../api.js';
 import GoogleNotice from '../components/GoogleNotice.jsx';
 import TwoStepCard from '../components/TwoStep.jsx';
+import { PasskeyCard } from '../components/Passkeys.jsx';
 import CalendarFeedCard from '../components/CalendarFeed.jsx';
 import GcalCard from '../components/GcalCard.jsx';
 import GoogleCard from '../components/GoogleCard.jsx';
@@ -32,6 +34,7 @@ export default function Profile() {
         <div><dt>Role</dt><dd>{ROLE_WORD[role] || role} · {me.workspace.name}</dd></div>
       </dl>
       <TwoStepCard me={me} />
+      <PasskeyCard me={me} />
       {/* The plain calendar link first; then the Google pieces together. */}
       <CalendarFeedCard me={me} />
       <GcalCard me={me} />

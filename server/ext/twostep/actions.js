@@ -11,7 +11,8 @@
 //                              old ones stop working
 //   twostep.reset { user_id }  managers: someone lost their phone — theirs
 //                              is cleared and they're signed out everywhere;
-//                              they sign in with their password (and set it
+//                              their passkeys are removed too; they sign
+//                              in with their password (and set it
 //                              up again, when it's required for their role).
 //                              Not for someone who belongs to another
 //                              campaign on this server too: that's the
@@ -197,11 +198,13 @@ export const actions = {
       const elsewhere = (await tx.query('select 1 from memberships where user_id = $1 and workspace_id <> $2 limit 1', [input.user_id, ctx.workspaceId])).rows[0];
       if (elsewhere) throw httpError(409, 'they belong to another campaign on this server too — it’s reset from the server’s shell (scripts/reset-two-step.mjs)');
       const n = await tx.query('delete from two_step where user_id = $1', [input.user_id]);
-      if (n.affectedRows === 0) throw httpError(404, 'they don’t use two-step sign-in');
+      // A lost phone may hold one of their passkeys too (ext/passkeys): gone with it.
+      const keys = await tx.query('delete from passkeys where user_id = $1', [input.user_id]);
+      if (n.affectedRows === 0 && keys.affectedRows === 0) throw httpError(404, 'they don’t use two-step sign-in');
       // A lost phone: signed out everywhere, and a sign-in waiting for a code ends.
       await tx.query('delete from sessions where user_id = $1', [input.user_id]);
       await tx.query('delete from two_step_pending where user_id = $1', [input.user_id]);
-      emit('two_step', input.user_id, 'void', { reset: true });
+      emit('two_step', input.user_id, 'void', { reset: true, ...(keys.affectedRows ? { passkeys_removed: keys.affectedRows } : {}) });
       return { user_id: input.user_id };
     },
   },

@@ -142,6 +142,13 @@ export const twoStepWords = (s) => {
   return s.two_step_required ? 'Required for managers, treasurers and staff' : 'Not required';
 };
 
+// The nightly check of the campaign's books (its lib/bookcheck.js); a
+// release too old to say, or none checked yet, shows a dash.
+export const booksWords = (s) => {
+  if (!s?.answering || s.books == null) return '—';
+  return s.books === 'ok' ? 'Checked last night: they check out' : 'Don’t check out: open its desk, Data → Check the records';
+};
+
 const health = (v, entry) => {
   const s = v.server;
   const rows = [
@@ -151,6 +158,7 @@ const health = (v, entry) => {
     ['Time zone data', !s?.answering || s.tz_current == null ? '—' : s.tz_current ? 'Current' : 'Old'],
     ['base.win sign-in', entry ? ENTRY_WORDS[entry] : '—'],
     ['Two-step sign-in', twoStepWords(s)],
+    ['Books', booksWords(s)],
     ['Render address', v.envRow.server_url || 'Not saved'],
     ['base.win address', s?.address || '—'],
     ...(isLive(v.campaign) ? [[publicHost(v.campaign.name), notConnected(v) ? NOT_CONNECTED : PUBLIC_WORDS[publicState(v)]]] : []),

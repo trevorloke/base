@@ -46,6 +46,26 @@ Revert on `main`. Staging is never rolled back in Render (except in the
 one rehearsal in PROMOTE.md), so that its record of what ran when stays the
 one the gate reads.
 
+## The books don’t check out
+
+The server replays every campaign's event log once a day
+(`server/lib/bookcheck.js`). When an entry changed after it was written,
+four places say so at once: the server's log (`books: ALERT`), the
+campaign managers' Today, *Data → Check the records*, and a **Books don’t
+check out** chip on the campaign in ops.base.win.
+
+This is not something a rollback fixes, and nothing repairs it by itself.
+
+- Don't roll back, restore or delete anything until the cause is known.
+  The broken entry is the evidence.
+- Note the entry number and the reason (`payload`, `chain`, `gap` or
+  `erased`) from the log line, and who had database access since the last
+  night that checked out.
+- Tell the campaign's managers what is known and what isn't, the same day.
+- If the cause is a bad release (a migration that rewrote rows), fix
+  forward as in step 2, then compare the broken entries with last night's
+  backup before anyone decides what the record should say.
+
 ## Why rolling the code back is safe for the data
 
 - A release only adds to the database. Start-up SQL may add tables and

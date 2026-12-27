@@ -23,6 +23,9 @@ import {
   recoveryHashFor, startPending, takeTry, twoStepOut, twoStepRow,
 } from '../lib/twostep.js';
 import { LOCKED_SIGN_IN, tellLocked } from '../ext/twostep/locked.js';
+// Passkeys (lib/passkeys.js, ext/passkeys).
+import { generateAuthenticationOptions, verifyAuthenticationResponse } from '@simplewebauthn/server';
+import { newTicket, originOf, peekTicket, spendTicket, toCredential } from '../lib/passkeys.js';
 import { hostOfRequest, noteAppHost } from '../ext/site/store.js';
 import { candidateOut, linkOnJoin } from '../ext/candidates/invite.js';
 // Google sign-in (ext/google, lib/google/): whether it's on here, and the
@@ -396,6 +399,51 @@ app.post('/login/code', async (c) => {
   // Google stood in for the password: the link counts as used now.
   if (pending.via === 'google') await db.query('update google_logins set last_used_at = now() where user_id = $1', [pending.user_id]);
   return c.json({ ...(await meFor(db, ctx)), ...(r.used === 'recovery' ? { recovery_left: r.left } : {}) });
+});
+
+// ── Sign in with a passkey (lib/passkeys.js, ext/passkeys) ──
+// No email first: the device offers the passkeys it holds for this address
+// and the person picks one. A passkey needs the device and its unlock, so it
+// is the password and the two-step code at once: the session comes straight
+// away. The check expects the address the passkey was made at, never one
+// this request names. Sign-in's own limit from one address counts here too.
+const NO_PASSKEY = 'That passkey isn’t one this campaign knows. Sign in with your email and password, then add it again under Your profile.';
+app.post('/passkey/start', async (c) => {
+  const db = await getDb();
+  if (triesFrom(clientIp(c))) return c.json({ error: TOO_MANY }, 429);
+  const at = originOf(c.req.header('origin'));
+  if (!at) return c.json({ error: 'Passkeys need a secure address (https).' }, 400);
+  const options = await generateAuthenticationOptions({ rpID: at.rpID, userVerification: 'required' });
+  const ticket = await newTicket(db, { kind: 'signin', challenge: options.challenge, origin: at.origin, rpID: at.rpID });
+  return c.json({ options, ticket });
+});
+app.post('/passkey', async (c) => {
+  const db = await getDb();
+  if (triesFrom(clientIp(c))) return c.json({ error: TOO_MANY }, 429);
+  const { ticket, response } = (await c.req.json().catch(() => null)) || {};
+  const t = await peekTicket(db, ticket, 'signin');
+  if (!t || !(await spendTicket(db, ticket))) return c.json({ error: 'That took too long — try again.' }, 401);
+  const id = typeof response?.id === 'string' ? response.id.slice(0, 1400) : '';
+  const key = id ? (await db.query('select * from passkeys where credential_id = $1', [id])).rows[0] : null;
+  // Made at another address than the one signing in now: not this one.
+  if (!key || key.rp_id !== t.rp_id || key.origin !== t.origin) return c.json({ error: NO_PASSKEY }, 401);
+  let v;
+  try {
+    v = await verifyAuthenticationResponse({
+      response, expectedChallenge: t.challenge, expectedOrigin: key.origin, expectedRPID: key.rp_id,
+      credential: toCredential(key), requireUserVerification: true,
+    });
+  } catch { v = null; }
+  if (!v?.verified) return c.json({ error: 'That passkey couldn’t be checked. Try again, or sign in with your email and password.' }, 401);
+  const membership = (await db.query(
+    'select workspace_id from memberships where user_id = $1 order by created_at limit 1', [key.user_id],
+  )).rows[0];
+  if (!membership) return c.json({ error: 'no workspace membership' }, 403);
+  await db.query('update passkeys set counter = $2, last_used_at = now() where id = $1', [key.id, v.authenticationInfo.newCounter]);
+  const token = await createSession(db, key.user_id, membership.workspace_id);
+  setCookie(c, SESSION_COOKIE, token, cookieOpts);
+  const ctx = await loadContext(db, token);
+  return c.json(await meFor(db, ctx));
 });
 
 // ── Forgot password (ext/passwords/reset.js) ──

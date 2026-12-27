@@ -1088,6 +1088,17 @@ Everything at once:
 - `npm run test:platform`: `apps/platform/test/*.test.mjs`.
   `npm run test:platform:pg` runs it over Postgres.
 
+The whole sign-up, with every part real: `e2e-signup.mjs` (after `npm run
+build`: `node e2e-signup.mjs`, or `node scripts/e2e-suites.mjs run
+e2e-signup`). In a browser it walks **Before you open sign-ups**, steps 7
+to 9, and then what a customer does: the form as it is in
+`apps/front/start`, HQ's desk, the control centre with its runner, and a
+ready server, each the real code, from "Sign-ups open soon" to a manager
+signed in at `<name>.base.win`. Only Stripe, DNS and the public address
+are stand-ins. It runs with the browser smoke suites on every pull
+request, so a commit whose sign-up is broken never has the green CI that
+Promote's gate asks for.
+
 These tests reach nothing outside the machine. Stripe, DNS, Turnstile,
 the email sender, Render, Cloudflare, the desk and a ready server are
 each a stand-in.

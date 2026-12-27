@@ -60,6 +60,8 @@ export class Client {
       headers: {
         'content-type': 'application/json',
         ...(this.cookie ? { cookie: this.cookie } : {}),
+        // The page's address, as a browser sends it (passkeys read it).
+        ...(this.origin ? { origin: this.origin } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
