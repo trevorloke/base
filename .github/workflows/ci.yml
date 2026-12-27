@@ -38,8 +38,13 @@ jobs:
         env:
           CI_PG_ON_PRS: ${{ vars.CI_PG_ON_PRS }}
         run: node scripts/ci-pg.mjs
+      # As many test files at a time as the runner has cores, each with a
+      # fresh database of its own (scripts/test-pg.mjs). One at a time, the
+      # 362 files took two hours.
       - name: Test over the Postgres wire protocol (DATABASE_URL adapter)
         if: steps.pg.outputs.run == 'true'
+        env:
+          TEST_PG_JOBS: auto
         run: npm run test:pg
       # The control centre (ops.base.win) deploys from main whatever changed:
       # it borrows server/lib, shared/ and web/src/app.css and the root
