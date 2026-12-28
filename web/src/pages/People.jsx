@@ -48,7 +48,7 @@ import NameAz from '../components/NameAz.jsx';
 import { UnitSuggestions, streetLine } from '../components/people.js';
 import { DeleteManyButton, useDeleteOn } from '../components/DeletePeople.jsx';
 import {
-  LOADING, RULE_KEYS, RuleGroups, SnapshotForm, Unavailable, fmt, ruleChips, rulesPicked, useAudienceChoices, useKnowsName, useListNames,
+  loading, RULE_KEYS, RuleGroups, SnapshotForm, Unavailable, fmt, ruleChips, rulesPicked, useAudienceChoices, useKnowsName, useListNames,
 } from '../components/AudienceBits.jsx';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -888,7 +888,7 @@ function PeopleList() {
     : total.isError && !noReply(total.error) ? <Unavailable onRetry={() => total.refetch()} />
       : (noSignalNow() || total.fetchStatus === 'paused' || fromCopy) && persons.data && !stale
         ? pt(partial ? 'people.countKept' : 'people.count', { n: rows.length, count: B(rows.length >= LIMIT ? `${fmt(LIMIT)}+` : fmt(rows.length)) })
-        : total.isError ? <Unavailable onRetry={() => total.refetch()} /> : LOADING;
+        : total.isError ? <Unavailable onRetry={() => total.refetch()} /> : loading();
   // No list at all (no answer, nothing kept): no count, no empty table — the error line says it.
   const failed = persons.isError && !persons.data;
   // The filter as it stands, for a list (Save as a list, or as they are now).
@@ -1546,10 +1546,10 @@ function CallsScreen() {
             : <Unavailable onRetry={() => last.refetch()} />}
         </p>
       ) : !current && (pending || more) ? (
-        <p className="muted" role="status">{LOADING}</p>
+        <p className="muted" role="status">{loading()}</p>
       ) : !current && bankMore ? (
         // Every number loaded is called; more are waiting on the server.
-        persons.isFetching ? <p className="muted" role="status">{LOADING}</p> : (
+        persons.isFetching ? <p className="muted" role="status">{loading()}</p> : (
           <p className="muted" role="status">
             {pt('people.calls.moreToCall', {
               count: <strong key="count" className="mono">{fmt(toCall)}</strong>,
@@ -1569,7 +1569,7 @@ function CallsScreen() {
           </p>
         </div>
       ) : !current && bankEnding ? (
-        <p className="muted" role="status">{LOADING}</p>
+        <p className="muted" role="status">{loading()}</p>
       ) : rows.length === 0 && !current ? (
         <div className="pp-empty">
           {/* Everyone here has a text from the campaign: replies come to the Inbox. */}
@@ -1589,7 +1589,7 @@ function CallsScreen() {
             <span>
               {toCall != null ? pt(channel === 'text' ? 'people.calls.toText' : 'people.calls.toCall', { count: <strong key="count" className="mono">{fmt(toCall)}</strong> })
                 : noSignalNow() || total.fetchStatus === 'paused' ? pt(channel === 'text' ? 'people.calls.toTextMore' : 'people.calls.toCallMore', { count: <strong key="count" className="mono">{fmt(queue.length)}</strong> })
-                  : total.isError ? <Unavailable onRetry={() => total.refetch()} /> : LOADING}
+                  : total.isError ? <Unavailable onRetry={() => total.refetch()} /> : loading()}
             </span>
             <div className="cl-bar" role="progressbar" aria-label={pt('people.calls.bankDone', { done: fmt(calledHere), total: fmt(calledHere + (toCall ?? queue.length)) })}
               aria-valuemin={0} aria-valuemax={calledHere + (toCall ?? queue.length)} aria-valuenow={calledHere}>

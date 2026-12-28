@@ -639,5 +639,523 @@
     "text": "{count} suivants",
     "source_hash": "7a7fedb93fb284f6",
     "origin": "claude"
+  },
+  "banks.ch.name": {
+    "text": "CallHub",
+    "source_hash": "3a6a99f821954079",
+    "origin": "claude"
+  },
+  "banks.ch.noAnswer": {
+    "text": "Pas de réponse — vérifiez votre signal",
+    "source_hash": "a3af22be38d56a1b",
+    "origin": "claude"
+  },
+  "banks.ch.out.contacted": {
+    "text": "Parlé",
+    "source_hash": "bd16d95aa397251a",
+    "origin": "claude"
+  },
+  "banks.ch.out.noAnswer": {
+    "text": "Pas de réponse",
+    "source_hash": "d77628c73d5a1513",
+    "origin": "claude"
+  },
+  "banks.ch.out.leftMessage": {
+    "text": "Message laissé",
+    "source_hash": "a34fb581bd25eccf",
+    "origin": "claude"
+  },
+  "banks.ch.out.inaccessible": {
+    "text": "Mauvais numéro",
+    "source_hash": "e6d545c36dbd46e5",
+    "origin": "claude"
+  },
+  "banks.ch.out.refused": {
+    "text": "Refus",
+    "source_hash": "c8c1b8775a0354f5",
+    "origin": "claude"
+  },
+  "banks.ch.out.moved": {
+    "text": "Déménagé",
+    "source_hash": "c38911235f7ba81a",
+    "origin": "claude"
+  },
+  "banks.ch.out.doNotCall": {
+    "text": "Ne pas appeler",
+    "source_hash": "d5cff24c4aefa633",
+    "origin": "claude"
+  },
+  "banks.ch.dnc": {
+    "text": "ne pas appeler",
+    "source_hash": "08e83a4c51a8e52d",
+    "origin": "claude"
+  },
+  "banks.ch.saved": {
+    "text": "Enregistré",
+    "source_hash": "d389ab991196f894",
+    "origin": "claude"
+  },
+  "banks.ch.savedChanged": {
+    "text": {
+      "one": "{count} résultat déjà reçu a été reclassé aussi",
+      "many": "{count} résultats déjà reçus ont été reclassés aussi",
+      "other": "{count} résultats déjà reçus ont été reclassés aussi"
+    },
+    "source_hash": "24cbb14ec246053f",
+    "origin": "claude"
+  },
+  "banks.ch.savedTagged": {
+    "text": {
+      "one": "{count} personne marquée « {dnc} »",
+      "many": "{count} personnes marquées « {dnc} »",
+      "other": "{count} personnes marquées « {dnc} »"
+    },
+    "source_hash": "e34a86c1b4238c1b",
+    "origin": "claude"
+  },
+  "banks.ch.savedUntagged": {
+    "text": {
+      "one": "{count} personne n’est plus marquée « {dnc} »",
+      "many": "{count} personnes ne sont plus marquées « {dnc} »",
+      "other": "{count} personnes ne sont plus marquées « {dnc} »"
+    },
+    "source_hash": "37d62330381b6af6",
+    "origin": "claude"
+  },
+  "banks.ch.savedRated": {
+    "text": {
+      "one": "{count} personne évaluée",
+      "many": "{count} personnes évaluées",
+      "other": "{count} personnes évaluées"
+    },
+    "source_hash": "f85e946145f47a38",
+    "origin": "claude"
+  },
+  "banks.ch.savedUnrated": {
+    "text": {
+      "one": "{count} évaluation retirée",
+      "many": "{count} évaluations retirées",
+      "other": "{count} évaluations retirées"
+    },
+    "source_hash": "73d252f931a99c33",
+    "origin": "claude"
+  },
+  "banks.ch.savedMore": {
+    "text": "le reste suit automatiquement",
+    "source_hash": "ccda7383e0e45fed",
+    "origin": "claude"
+  },
+  "banks.ch.savedLater": {
+    "text": {
+      "one": "{count} liste envoyée depuis suit aussi",
+      "many": "{count} listes envoyées depuis suivent aussi",
+      "other": "{count} listes envoyées depuis suivent aussi"
+    },
+    "source_hash": "88cb59a6bcc97e3e",
+    "origin": "claude"
+  },
+  "banks.ch.savedAllMoved": {
+    "text": "Enregistré · les résultats déjà reçus ont tous été reclassés",
+    "source_hash": "3f8dc9d5a2efa01f",
+    "origin": "claude"
+  },
+  "banks.ch.stayHand": {
+    "text": {
+      "one": "{count} personne reste « {dnc} », marquée à la main",
+      "many": "{count} personnes restent « {dnc} », marquées à la main",
+      "other": "{count} personnes restent « {dnc} », marquées à la main"
+    },
+    "source_hash": "34b53273a1084943",
+    "origin": "claude"
+  },
+  "banks.ch.stayCall": {
+    "text": {
+      "one": "{count} personne reste « {dnc} », un autre appel l’indique",
+      "many": "{count} personnes restent « {dnc} », un autre appel l’indique",
+      "other": "{count} personnes restent « {dnc} », un autre appel l’indique"
+    },
+    "source_hash": "cab134ffcbdbd880",
+    "origin": "claude"
+  },
+  "banks.ch.unavailable": {
+    "text": "Indisponible — {again}",
+    "source_hash": "f1539dfd8755a200",
+    "origin": "claude"
+  },
+  "banks.ch.tryAgain": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "banks.ch.andMore": {
+    "text": "et {count} de plus",
+    "source_hash": "a5a6e6b5849b3ece",
+    "origin": "claude"
+  },
+  "banks.ch.showFewer": {
+    "text": "Afficher moins",
+    "source_hash": "e5b39c20e4b8433c",
+    "origin": "claude"
+  },
+  "banks.ch.showAll": {
+    "text": "Afficher les {count}",
+    "source_hash": "5daf607dd07dbc79",
+    "origin": "claude"
+  },
+  "banks.ch.noResult": {
+    "text": "Aucun résultat indiqué",
+    "source_hash": "667541191cd77d6a",
+    "origin": "claude"
+  },
+  "banks.ch.stopDnc": {
+    "text": "Ne plus compter « {result} » comme « ne pas appeler » ? Les personnes ainsi marquées pourront être appelées de nouveau.",
+    "source_hash": "cfbbfc5959ca6128",
+    "origin": "claude"
+  },
+  "banks.ch.stopDncSince": {
+    "text": {
+      "one": "Ne plus compter « {result} » comme « ne pas appeler » ? Les personnes ainsi marquées pourront être appelées de nouveau — ici et sur la {count} liste envoyée depuis.",
+      "many": "Ne plus compter « {result} » comme « ne pas appeler » ? Les personnes ainsi marquées pourront être appelées de nouveau — ici et sur les {count} listes envoyées depuis.",
+      "other": "Ne plus compter « {result} » comme « ne pas appeler » ? Les personnes ainsi marquées pourront être appelées de nouveau — ici et sur les {count} listes envoyées depuis."
+    },
+    "source_hash": "fdf0e941ba7334e6",
+    "origin": "claude"
+  },
+  "banks.ch.tagSome": {
+    "text": {
+      "one": "Marquer « {dnc} » la {count} personne ayant « {result} » ? Elle quittera toutes les listes d’appels.",
+      "many": "Marquer « {dnc} » les {count} personnes ayant « {result} » ? Elles quitteront toutes les listes d’appels.",
+      "other": "Marquer « {dnc} » les {count} personnes ayant « {result} » ? Elles quitteront toutes les listes d’appels."
+    },
+    "source_hash": "dda7a4676b3b3a3f",
+    "origin": "claude"
+  },
+  "banks.ch.tagSomeNone": {
+    "text": {
+      "one": "Marquer « {dnc} » la {count} personne sans résultat indiqué ? Elle quittera toutes les listes d’appels.",
+      "many": "Marquer « {dnc} » les {count} personnes sans résultat indiqué ? Elles quitteront toutes les listes d’appels.",
+      "other": "Marquer « {dnc} » les {count} personnes sans résultat indiqué ? Elles quitteront toutes les listes d’appels."
+    },
+    "source_hash": "a123c397ce43e97e",
+    "origin": "claude"
+  },
+  "banks.ch.tagAll": {
+    "text": "Marquer « {dnc} » tout le monde ayant « {result} » ? Ces personnes quitteront toutes les listes d’appels.",
+    "source_hash": "259d6f136a088e16",
+    "origin": "claude"
+  },
+  "banks.ch.tagAllNone": {
+    "text": "Marquer « {dnc} » tout le monde sans résultat indiqué ? Ces personnes quitteront toutes les listes d’appels.",
+    "source_hash": "f95bc8ba8a49f895",
+    "origin": "claude"
+  },
+  "banks.ch.stopRating": {
+    "text": "Ne plus évaluer les gens à partir de cette question ? Les évaluations données par ses réponses seront retirées.",
+    "source_hash": "6528c7d4f1dc253c",
+    "origin": "claude"
+  },
+  "banks.ch.stopRatingSince": {
+    "text": {
+      "one": "Ne plus évaluer les gens à partir de cette question ? Les évaluations données par ses réponses seront retirées — ici et sur la {count} liste envoyée depuis.",
+      "many": "Ne plus évaluer les gens à partir de cette question ? Les évaluations données par ses réponses seront retirées — ici et sur les {count} listes envoyées depuis.",
+      "other": "Ne plus évaluer les gens à partir de cette question ? Les évaluations données par ses réponses seront retirées — ici et sur les {count} listes envoyées depuis."
+    },
+    "source_hash": "8ace92e5f44428bf",
+    "origin": "claude"
+  },
+  "banks.ch.rateAs": {
+    "text": "Évaluer toutes les personnes ayant répondu « {answer} » comme {rating} ?",
+    "source_hash": "6c7e7533e52b1007",
+    "origin": "claude"
+  },
+  "banks.ch.yes": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "banks.ch.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "banks.ch.supportQuestion": {
+    "text": "Question d’appui",
+    "source_hash": "f763c1b902f4bfc3",
+    "origin": "claude"
+  },
+  "banks.ch.noQuestion": {
+    "text": "Aucune — personne n’est évalué à partir d’un appel",
+    "source_hash": "0be7a1521ff5fbba",
+    "origin": "claude"
+  },
+  "banks.ch.noRating": {
+    "text": "N’évalue pas",
+    "source_hash": "c4bf710a7efce807",
+    "origin": "claude"
+  },
+  "banks.ch.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "banks.ch.moving": {
+    "text": "Reclassement des résultats déjà reçus…",
+    "source_hash": "d04551f16be15843",
+    "origin": "claude"
+  },
+  "banks.ch.changeHint": {
+    "text": "Un changement reclasse aussi les résultats déjà reçus. Le remettre comme avant l’annule.",
+    "source_hash": "c50684499cda3c18",
+    "origin": "claude"
+  },
+  "banks.ch.st.stopped": {
+    "text": "Arrêté",
+    "source_hash": "f7dce9a3e299b394",
+    "origin": "claude"
+  },
+  "banks.ch.st.sent": {
+    "text": "Envoyé",
+    "source_hash": "1671b575983d5730",
+    "origin": "claude"
+  },
+  "banks.ch.st.waiting": {
+    "text": "En attente",
+    "source_hash": "47c81becc9396d31",
+    "origin": "claude"
+  },
+  "banks.ch.st.sending": {
+    "text": "Envoi en cours",
+    "source_hash": "081f0da678ca7cd0",
+    "origin": "claude"
+  },
+  "banks.ch.stoppedLine": {
+    "text": "{state} : {note}",
+    "source_hash": "1a8ce44574aac2f4",
+    "origin": "claude"
+  },
+  "banks.ch.partWay": {
+    "text": "l’envoi s’est arrêté en cours de route",
+    "source_hash": "808fe66b847cc049",
+    "origin": "claude"
+  },
+  "banks.ch.ofSent": {
+    "text": "{sent} sur {total} envoyés",
+    "source_hash": "54b8ccd3d8e91d8a",
+    "origin": "claude"
+  },
+  "banks.ch.of": {
+    "text": "{sent} sur {total}",
+    "source_hash": "1bd2e19ec15ff4be",
+    "origin": "claude"
+  },
+  "banks.ch.numbers": {
+    "text": {
+      "one": "{count} numéro",
+      "many": "{count} numéros",
+      "other": "{count} numéros"
+    },
+    "source_hash": "c0a2c15899972108",
+    "origin": "claude"
+  },
+  "banks.ch.starting": {
+    "text": "démarrage…",
+    "source_hash": "6d0c41bcc96434f4",
+    "origin": "claude"
+  },
+  "banks.ch.workOff": {
+    "text": "le travail en arrière-plan est désactivé sur ce serveur",
+    "source_hash": "110bc0215ed86563",
+    "origin": "claude"
+  },
+  "banks.ch.carriesOn": {
+    "text": "reprend {when}",
+    "source_hash": "e5f95286a9d2c08b",
+    "origin": "claude"
+  },
+  "banks.ch.startingBtn": {
+    "text": "Démarrage…",
+    "source_hash": "91a927b7f6a380b3",
+    "origin": "claude"
+  },
+  "banks.ch.carryOn": {
+    "text": "Continuer",
+    "source_hash": "3a6a4b9156d3d55e",
+    "origin": "claude"
+  },
+  "banks.ch.sendAgainInstead": {
+    "text": "Renvoyer plutôt",
+    "source_hash": "3ff22a7956b32a0e",
+    "origin": "claude"
+  },
+  "banks.ch.book": {
+    "text": "Répertoire dans CallHub : « {name} »",
+    "source_hash": "cdea838197a0e127",
+    "origin": "claude"
+  },
+  "banks.ch.leftOut": {
+    "text": "{count} exclus",
+    "source_hash": "f2eb406fd3fde02b",
+    "origin": "claude"
+  },
+  "banks.ch.sentBy": {
+    "text": "envoyé par {who}",
+    "source_hash": "ffe7911ca0114599",
+    "origin": "claude"
+  },
+  "banks.ch.refused": {
+    "text": {
+      "one": "CallHub a refusé {count} numéro",
+      "many": "CallHub a refusé {count} numéros",
+      "other": "CallHub a refusé {count} numéros"
+    },
+    "source_hash": "db2df403c1d504a3",
+    "origin": "claude"
+  },
+  "banks.ch.refusedNote": {
+    "text": {
+      "one": "CallHub a refusé {count} numéro : « {note} »",
+      "many": "CallHub a refusé {count} numéros : « {note} »",
+      "other": "CallHub a refusé {count} numéros : « {note} »"
+    },
+    "source_hash": "6d55647687ea7b71",
+    "origin": "claude"
+  },
+  "banks.ch.resultsBack": {
+    "text": {
+      "one": "{count} résultat reçu",
+      "many": "{count} résultats reçus",
+      "other": "{count} résultats reçus"
+    },
+    "source_hash": "7aa51c4a40409c9f",
+    "origin": "claude"
+  },
+  "banks.ch.whatCounts": {
+    "text": "Ce que compte chaque résultat",
+    "source_hash": "cc2e5855cb6a8978",
+    "origin": "claude"
+  },
+  "banks.ch.next": {
+    "text": "Ensuite : lancez la campagne d’appels sur ce répertoire dans CallHub.",
+    "source_hash": "9f7d2511488814c4",
+    "origin": "claude"
+  },
+  "banks.ch.sendAgain": {
+    "text": "Renvoyer",
+    "source_hash": "19dc3255e79aaad3",
+    "origin": "claude"
+  },
+  "banks.ch.sendTo": {
+    "text": "Envoyer à CallHub",
+    "source_hash": "09beec6a8da69724",
+    "origin": "claude"
+  },
+  "banks.ch.counting": {
+    "text": "Décompte…",
+    "source_hash": "4a96ee4514dd0781",
+    "origin": "claude"
+  },
+  "banks.ch.toSend": {
+    "text": {
+      "one": "{count} numéro à envoyer",
+      "many": "{count} numéros à envoyer",
+      "other": "{count} numéros à envoyer"
+    },
+    "source_hash": "078f4cfaab42fc6b",
+    "origin": "claude"
+  },
+  "banks.ch.forPeople": {
+    "text": {
+      "one": "pour {count} personne",
+      "many": "pour {count} personnes",
+      "other": "pour {count} personnes"
+    },
+    "source_hash": "82509a07b03c8762",
+    "origin": "claude"
+  },
+  "banks.ch.leftOutWhy": {
+    "text": "{count} exclus (pas de numéro, ou ne pas appeler)",
+    "source_hash": "80f92c17756732be",
+    "origin": "claude"
+  },
+  "banks.ch.onlyNames": {
+    "text": "Seuls les noms, les numéros et les villes sont envoyés.",
+    "source_hash": "79e491496760f4ff",
+    "origin": "claude"
+  },
+  "banks.ch.days": {
+    "text": {
+      "one": "Environ {count} jour : CallHub en accepte 3 600 par jour.",
+      "many": "Environ {count} jours : CallHub en accepte 3 600 par jour.",
+      "other": "Environ {count} jours : CallHub en accepte 3 600 par jour."
+    },
+    "source_hash": "a55c64c3299dfbe1",
+    "origin": "claude"
+  },
+  "banks.ch.nobody": {
+    "text": "Personne ici n’a de numéro qu’on peut appeler.",
+    "source_hash": "7c3f7e72c8e84587",
+    "origin": "claude"
+  },
+  "banks.ch.sendingBtn": {
+    "text": "Envoi…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "banks.ch.send": {
+    "text": "Envoyer",
+    "source_hash": "16c9a0d01ce29295",
+    "origin": "claude"
+  },
+  "banks.ch.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "banks.ch.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "banks.ch.introList": {
+    "text": "Envoie cette liste au composeur de CallHub. Le résultat de chaque appel revient sur la fiche de la personne.",
+    "source_hash": "9d6bac8c14c871ca",
+    "origin": "claude"
+  },
+  "banks.ch.introBank": {
+    "text": "Envoie cette séance d’appels au composeur de CallHub. Le résultat de chaque appel revient sur la fiche de la personne.",
+    "source_hash": "63e6dcdb410d6607",
+    "origin": "claude"
+  },
+  "banks.ch.earlier": {
+    "text": "Précédents · {count}",
+    "source_hash": "27ab7c6142bd42ed",
+    "origin": "claude"
+  },
+  "banks.ch.notTaken": {
+    "text": {
+      "one": "CallHub a refusé {count} numéro « {dnc} »",
+      "many": "CallHub a refusé {count} numéros « {dnc} »",
+      "other": "CallHub a refusé {count} numéros « {dnc} »"
+    },
+    "source_hash": "0fe6590d1985e9ff",
+    "origin": "claude"
+  },
+  "banks.ch.notTakenNote": {
+    "text": {
+      "one": "CallHub a refusé {count} numéro « {dnc} » : « {note} »",
+      "many": "CallHub a refusé {count} numéros « {dnc} » : « {note} »",
+      "other": "CallHub a refusé {count} numéros « {dnc} » : « {note} »"
+    },
+    "source_hash": "793b77d8b7df4d5a",
+    "origin": "claude"
+  },
+  "banks.ch.held": {
+    "text": {
+      "one": "La liste « {dnc} » de CallHub contient encore {count} numéro que personne ici ne bloque plus. Retirez-le dans CallHub",
+      "many": "La liste « {dnc} » de CallHub contient encore {count} numéros que personne ici ne bloque plus. Retirez-les dans CallHub",
+      "other": "La liste « {dnc} » de CallHub contient encore {count} numéros que personne ici ne bloque plus. Retirez-les dans CallHub"
+    },
+    "source_hash": "7c9b747677b00b7d",
+    "origin": "claude"
   }
 }

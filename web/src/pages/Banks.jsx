@@ -15,7 +15,7 @@ import { fmtBig } from '../components/MoneyWords.js';
 import { RatingChip, useScale } from '../components/RatingButtons.jsx';
 import { useWebDid, webChoices } from '../components/FieldCuts.jsx';
 import SendToCallHub from '../components/SendToCallHub.jsx';
-import { LOADING, Unavailable, useHandOn, useListCounts, useListNames } from '../components/AudienceBits.jsx';
+import { loading, Unavailable, useHandOn, useListCounts, useListNames } from '../components/AudienceBits.jsx';
 import './dashboard.css';
 import './shifts.css'; // the ops-* pieces: a full-height button, a row of actions, a quiet line
 import './banks.css';
@@ -228,13 +228,13 @@ function NewBank() {
             <button type="button" className="btn ops-tap" aria-pressed={from === 'list'} onClick={() => setFrom('list')}>{wt('banks.new.fromList')}</button>
             <button type="button" className="btn ops-tap" aria-pressed={from === 'hand'} onClick={() => setFrom('hand')}>{wt('banks.new.pick')}</button>
           </div>
-          {from === null && <p className="bk-count" role="status">{LOADING}</p>}
+          {from === null && <p className="bk-count" role="status">{loading()}</p>}
           {from === 'list' && (
             <div className="au-from__list">
               <label htmlFor={`${id}-l`} className="ws-label">{wt('banks.new.list')}</label>
               <select id={`${id}-l`} className="input" value={listId} required onChange={(e) => setListId(e.target.value)}>
                 <option value="">{wt('banks.new.chooseList')}</option>
-                {listId && !chosen && <option value={listId}>{names.isPending ? LOADING : names.isError ? wt('banks.new.listPicked') : wt('banks.new.listGone')}</option>}
+                {listId && !chosen && <option value={listId}>{names.isPending ? loading() : names.isError ? wt('banks.new.listPicked') : wt('banks.new.listGone')}</option>}
                 {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select>
               {names.isError && <p className="error" role="alert"><Unavailable onRetry={() => names.refetch()} /></p>}
@@ -242,7 +242,7 @@ function NewBank() {
               {chosen && (
                 <p className="bk-count" role="status">
                   {listCount?.counts ? wt('banks.new.canCall', { count: <strong key="count" className="mono">{num(listCount.counts.with_call)}</strong>, total: num(listCount.counts.total) })
-                    : listCount?.isError ? <Unavailable onRetry={listCount.refetch} /> : LOADING}
+                    : listCount?.isError ? <Unavailable onRetry={listCount.refetch} /> : loading()}
                 </p>
               )}
               {chosen && refused && <p className="ops-meta" role="status">{refused}</p>}

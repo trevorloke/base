@@ -32,7 +32,7 @@ import { useAction, ratingBands } from './People.jsx';
 import { CUT_KEYS, CutFields, useTurfs } from '../components/FieldCuts.jsx';
 import SendToCallHub from '../components/SendToCallHub.jsx';
 import {
-  LOADING, RULE_KEYS, RuleFields, SnapshotForm, Unavailable, fmt, useListCounts, useListNames,
+  loading, RULE_KEYS, RuleFields, SnapshotForm, Unavailable, fmt, useListCounts, useListNames,
 } from '../components/AudienceBits.jsx';
 import './shifts.css';
 import './lists.css';
@@ -53,7 +53,7 @@ const cleanFilter = (f) => Object.fromEntries(Object.entries(f || {}).filter(([k
 function Counts({ q, kind }) {
   if (q.isError && !q.data) return <Unavailable onRetry={() => q.refetch()} />;
   const counts = q.data?.counts;
-  if (!counts) return LOADING;
+  if (!counts) return loading();
   return (
     <span className="ls-counts">
       {lt('lists.people', { n: counts.total, count: <strong key="n" className="mono">{fmt(counts.total)}</strong> })}
@@ -340,7 +340,7 @@ function RowNumbers({ c }) {
     return <span>{lt('lists.rowNumbers', { n: c.counts.total, count: fmt(c.counts.total), reach: fmt(c.counts.reachable) })}</span>;
   }
   if (c?.isError) return <Unavailable onRetry={c.refetch} />;
-  return <span>{LOADING}</span>;
+  return <span>{loading()}</span>;
 }
 
 function AllLists() {
@@ -356,7 +356,7 @@ function AllLists() {
       </div>
       <p className="ops-meta">{lt('lists.about')}</p>
       {noSignal(lists) && <NoSignal />}
-      {lists.isPending && !noSignal(lists) && <p className="muted">{LOADING}</p>}
+      {lists.isPending && !noSignal(lists) && <p className="muted">{loading()}</p>}
       {lists.isError && !noSignal(lists) && <p className="error" role="alert"><Unavailable onRetry={() => lists.refetch()} /></p>}
       {lists.isSuccess && !all.length && <p className="ops-empty">{lt('lists.none', { button: <em key="b">{lt('lists.saveAsList')}</em> })}</p>}
       <ul className="ops-rows">

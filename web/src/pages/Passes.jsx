@@ -21,7 +21,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { KINDS, WHO, TRIES_MAX, kindLabel, passLine } from '@base-win/shared/passes';
 import { action, apiGet } from '../api.js';
 import { NeedsSignalLine, NoSignal, noSignal, useOnline } from '../components/NoSignal.jsx';
-import { LOADING, Unavailable, useHandOn, useListNames } from '../components/AudienceBits.jsx';
+import { loading, Unavailable, useHandOn, useListNames } from '../components/AudienceBits.jsx';
 import './shifts.css';
 import './surveys.css';
 import './passes.css';
@@ -90,7 +90,7 @@ function StartForm({ open, busy, online, onSubmit, onCancel, list = '' }) {
         <label htmlFor={`${uid}-list`}>List to walk</label>
         <select id={`${uid}-list`} className="input" value={listId} onChange={(e) => setListId(e.target.value)}>
           <option value="">None — every door</option>
-          {listId && !lists.some((l) => l.id === listId) && <option value={listId}>{names.isPending ? LOADING : names.isError ? 'The list you picked' : 'A list that isn’t here any more'}</option>}
+          {listId && !lists.some((l) => l.id === listId) && <option value={listId}>{names.isPending ? loading() : names.isError ? 'The list you picked' : 'A list that isn’t here any more'}</option>}
           {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
         </select>
         {names.isError && <span className="error" role="alert"><Unavailable onRetry={() => names.refetch()} /></span>}

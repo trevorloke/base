@@ -1526,5 +1526,427 @@
     "text": "Historique",
     "source_hash": "03bd2114c141c17c",
     "origin": "claude"
+  },
+  "people.del.noAnswer": {
+    "text": "Pas de réponse — vérifiez votre signal",
+    "source_hash": "a3af22be38d56a1b",
+    "origin": "claude"
+  },
+  "people.del.kept.emailOne": {
+    "text": "Son adresse courriel reste sur la liste « ne pas envoyer de courriel », sans rien d’autre à son sujet.",
+    "source_hash": "cb2e422cc7d4ff35",
+    "origin": "claude"
+  },
+  "people.del.kept.emailMany": {
+    "text": "Certaines adresses courriel restent sur la liste « ne pas envoyer de courriel », sans rien d’autre à leur sujet.",
+    "source_hash": "a75a40bb0df07c76",
+    "origin": "claude"
+  },
+  "people.del.kept.textOne": {
+    "text": "Son numéro reste sur la liste « ne pas texter », sans rien d’autre à son sujet.",
+    "source_hash": "c9cca50fca56d46a",
+    "origin": "claude"
+  },
+  "people.del.kept.textMany": {
+    "text": "Certains numéros restent sur la liste « ne pas texter », sans rien d’autre à leur sujet.",
+    "source_hash": "b3a9938ad29b45a6",
+    "origin": "claude"
+  },
+  "people.del.kept.callOne": {
+    "text": "Son numéro reste sur la liste « ne pas appeler », sans rien d’autre à son sujet.",
+    "source_hash": "1e5928fec4c84c39",
+    "origin": "claude"
+  },
+  "people.del.kept.callMany": {
+    "text": "Certains numéros restent sur la liste « ne pas appeler », sans rien d’autre à leur sujet.",
+    "source_hash": "7764d534a4f1aec0",
+    "origin": "claude"
+  },
+  "people.del.kept.pressOne": {
+    "text": "Aucun communiqué de presse ne sera plus envoyé à son adresse courriel.",
+    "source_hash": "4faa68e6f12a56e9",
+    "origin": "claude"
+  },
+  "people.del.kept.pressMany": {
+    "text": "Aucun communiqué de presse ne sera plus envoyé à {count} de ces adresses.",
+    "source_hash": "fe0cf89f143c0635",
+    "origin": "claude"
+  },
+  "people.del.kept.ladderOne": {
+    "text": "Aucun parcours n’enverra plus de texto à son numéro.",
+    "source_hash": "6264f2e29480ed38",
+    "origin": "claude"
+  },
+  "people.del.kept.ladderMany": {
+    "text": "Aucun parcours n’enverra plus de texto à {count} de ces numéros.",
+    "source_hash": "ae927323c6b94b7a",
+    "origin": "claude"
+  },
+  "people.del.kept.signs": {
+    "text": {
+      "one": "{count} pancarte installée reste comme simple adresse, sans nom ni note, pour qu’une équipe puisse encore la récupérer.",
+      "many": "{count} pancartes installées restent comme simples adresses, sans nom ni note, pour qu’une équipe puisse encore les récupérer.",
+      "other": "{count} pancartes installées restent comme simples adresses, sans nom ni note, pour qu’une équipe puisse encore les récupérer."
+    },
+    "source_hash": "9c83b76e6b521d6a",
+    "origin": "claude"
+  },
+  "people.del.not.service": {
+    "text": "{service} : à retirer là-bas à la main",
+    "source_hash": "eae46720e553a97b",
+    "origin": "claude"
+  },
+  "people.del.not.serviceSent": {
+    "text": "{service} (envoyé le {day}) : à retirer là-bas à la main",
+    "source_hash": "2a274e656654e63d",
+    "origin": "claude"
+  },
+  "people.del.not.files": {
+    "text": "les fichiers déjà téléchargés ou imprimés",
+    "source_hash": "dd4171c91039a82c",
+    "origin": "claude"
+  },
+  "people.del.not.backups": {
+    "text": "les sauvegardes de l’hébergeur, jusqu’à leur expiration",
+    "source_hash": "7dd01984c98727a7",
+    "origin": "claude"
+  },
+  "people.del.not.phone": {
+    "text": "un téléphone qui n’a pas été en ligne depuis",
+    "source_hash": "434c0276e5c2503a",
+    "origin": "claude"
+  },
+  "people.del.stopped": {
+    "text": {
+      "one": "{count} personne supprimée, puis l’opération s’est arrêtée : {message}",
+      "many": "{count} personnes supprimées, puis l’opération s’est arrêtée : {message}",
+      "other": "{count} personnes supprimées, puis l’opération s’est arrêtée : {message}"
+    },
+    "source_hash": "15b4760d11cc9a6c",
+    "origin": "claude"
+  },
+  "people.del.doneTitle": {
+    "text": {
+      "one": "{count} personne supprimée",
+      "many": "{count} personnes supprimées",
+      "other": "{count} personnes supprimées"
+    },
+    "source_hash": "c7c664e16a8bc29c",
+    "origin": "claude"
+  },
+  "people.del.doneBody": {
+    "text": "Supprimé de cette campagne dans base.win.",
+    "source_hash": "27be38674de788d8",
+    "origin": "claude"
+  },
+  "people.del.doneKept": {
+    "text": {
+      "one": "{count} adresse ou numéro a été conservé comme « ne jamais contacter ».",
+      "many": "{count} adresses et numéros ont été conservés comme « ne jamais contacter ».",
+      "other": "{count} adresses et numéros ont été conservés comme « ne jamais contacter »."
+    },
+    "source_hash": "0fc6dd5bb930e7cd",
+    "origin": "claude"
+  },
+  "people.del.done": {
+    "text": "Terminé",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "people.del.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "people.del.close": {
+    "text": "Fermer",
+    "source_hash": "371129dcd055e916",
+    "origin": "claude"
+  },
+  "people.del.titleMany": {
+    "text": "Supprimer des personnes",
+    "source_hash": "6d68dbbfcaea36e6",
+    "origin": "claude"
+  },
+  "people.del.titleOne": {
+    "text": "Supprimer cette personne",
+    "source_hash": "b376c2636214cea5",
+    "origin": "claude"
+  },
+  "people.del.counting": {
+    "text": "Décompte de ce qui serait supprimé…",
+    "source_hash": "bbfd664c663e791d",
+    "origin": "claude"
+  },
+  "people.del.cant": {
+    "text": "Cette personne ne peut pas être supprimée",
+    "source_hash": "054cfa22369aa967",
+    "origin": "claude"
+  },
+  "people.del.cantMoney": {
+    "text": "Son dossier contient : {records}. Une campagne doit conserver ses registres de contributions, donc rien ici n’en retire.",
+    "source_hash": "c743a6616fc964bd",
+    "origin": "claude"
+  },
+  "people.del.askMany": {
+    "text": {
+      "one": "Supprimer {count} personne ?",
+      "many": "Supprimer {count} personnes ?",
+      "other": "Supprimer {count} personnes ?"
+    },
+    "source_hash": "99fa9bbd099ed8aa",
+    "origin": "claude"
+  },
+  "people.del.askOne": {
+    "text": "Supprimer {name} ?",
+    "source_hash": "fbda6100871e5b06",
+    "origin": "claude"
+  },
+  "people.del.removes": {
+    "text": "Cette suppression de la campagne est définitive.",
+    "source_hash": "eecfe956f2fe43ae",
+    "origin": "claude"
+  },
+  "people.del.removesList": {
+    "text": "Cette suppression de la campagne est définitive : {list}.",
+    "source_hash": "8682a7b9508bb8ac",
+    "origin": "claude"
+  },
+  "people.del.merged": {
+    "text": {
+      "one": "{count} ancien doublon fusionné avec ces dossiers est supprimé aussi.",
+      "many": "{count} anciens doublons fusionnés avec ces dossiers sont supprimés aussi.",
+      "other": "{count} anciens doublons fusionnés avec ces dossiers sont supprimés aussi."
+    },
+    "source_hash": "b66ccd4f5c5cf4ec",
+    "origin": "claude"
+  },
+  "people.del.history": {
+    "text": "Les entrées correspondantes de l’Historique restent, sans leurs détails.",
+    "source_hash": "0edf7bb7dc1c05b3",
+    "origin": "claude"
+  },
+  "people.del.leftMoney": {
+    "text": {
+      "one": "{count} personne a des registres financiers et est laissée de côté.",
+      "many": "{count} personnes ont des registres financiers et sont laissées de côté.",
+      "other": "{count} personnes ont des registres financiers et sont laissées de côté."
+    },
+    "source_hash": "af292688c160051c",
+    "origin": "claude"
+  },
+  "people.del.leftTeam": {
+    "text": {
+      "one": "{count} personne est le dossier d’un membre de l’équipe ou d’un candidat et est laissée de côté.",
+      "many": "{count} personnes sont les dossiers de membres de l’équipe ou de candidats et sont laissées de côté.",
+      "other": "{count} personnes sont les dossiers de membres de l’équipe ou de candidats et sont laissées de côté."
+    },
+    "source_hash": "d1fda45cca8a3b15",
+    "origin": "claude"
+  },
+  "people.del.leftNotFound": {
+    "text": {
+      "one": "{count} personne est introuvable.",
+      "many": "{count} personnes sont introuvables.",
+      "other": "{count} personnes sont introuvables."
+    },
+    "source_hash": "27698fe66352d25c",
+    "origin": "claude"
+  },
+  "people.del.alsoRecords": {
+    "text": {
+      "one": "Supprimer aussi {count} personne sur laquelle la campagne a ses propres données ({kinds})",
+      "many": "Supprimer aussi {count} personnes sur lesquelles la campagne a ses propres données ({kinds})",
+      "other": "Supprimer aussi {count} personnes sur lesquelles la campagne a ses propres données ({kinds})"
+    },
+    "source_hash": "b7a22d92072a5c55",
+    "origin": "claude"
+  },
+  "people.del.keptLabel": {
+    "text": "Conservé :",
+    "source_hash": "b64e5b4bb50c42d1",
+    "origin": "claude"
+  },
+  "people.del.record": {
+    "text": {
+      "one": "Une mention indiquant que {count} personne a été supprimée, par vous, aujourd’hui, avec des décomptes et sans noms.",
+      "many": "Une mention indiquant que {count} personnes ont été supprimées, par vous, aujourd’hui, avec des décomptes et sans noms.",
+      "other": "Une mention indiquant que {count} personnes ont été supprimées, par vous, aujourd’hui, avec des décomptes et sans noms."
+    },
+    "source_hash": "dc031f302ea340b9",
+    "origin": "claude"
+  },
+  "people.del.alsoBlockMany": {
+    "text": "Aussi, ne plus jamais contacter ces adresses et ces numéros",
+    "source_hash": "4db4362796a4dc40",
+    "origin": "claude"
+  },
+  "people.del.alsoBlockOne": {
+    "text": "Aussi, ne plus jamais contacter cette adresse et ce numéro",
+    "source_hash": "0de586ebec382202",
+    "origin": "claude"
+  },
+  "people.del.notLabel": {
+    "text": "Hors de portée :",
+    "source_hash": "c1ae6ccf1484141f",
+    "origin": "claude"
+  },
+  "people.del.noUndo": {
+    "text": "Cette action est irréversible.",
+    "source_hash": "47ad03630f080797",
+    "origin": "claude"
+  },
+  "people.del.nobody": {
+    "text": "Personne ici ne peut être supprimé.",
+    "source_hash": "d8e18f2975d04155",
+    "origin": "claude"
+  },
+  "people.del.typeMany": {
+    "text": "Tapez {want}, le nombre de personnes, pour supprimer.",
+    "source_hash": "34262c3943c5a219",
+    "origin": "claude"
+  },
+  "people.del.typeOne": {
+    "text": "Tapez {want} pour supprimer.",
+    "source_hash": "9f5f7be20a29d2e4",
+    "origin": "claude"
+  },
+  "people.del.password": {
+    "text": "Votre mot de passe",
+    "source_hash": "49e2a9c577c90739",
+    "origin": "claude"
+  },
+  "people.del.progress": {
+    "text": "Suppression… {done} sur {total}",
+    "source_hash": "48c2049db92e1df0",
+    "origin": "claude"
+  },
+  "people.del.goMany": {
+    "text": {
+      "one": "Supprimer {count} personne",
+      "many": "Supprimer {count} personnes",
+      "other": "Supprimer {count} personnes"
+    },
+    "source_hash": "357ef235642515dd",
+    "origin": "claude"
+  },
+  "people.del.goOne": {
+    "text": "Supprimer définitivement",
+    "source_hash": "05e7ceb6d1c2ac1b",
+    "origin": "claude"
+  },
+  "people.del.thisPerson": {
+    "text": "Supprimer cette personne…",
+    "source_hash": "05c07ec1de14253e",
+    "origin": "claude"
+  },
+  "people.del.these": {
+    "text": "Supprimer ces personnes…",
+    "source_hash": "745fab26e7758f5e",
+    "origin": "claude"
+  },
+  "people.del.sw.title": {
+    "text": "Suppression de personnes",
+    "source_hash": "ef77fd48a8d38d69",
+    "origin": "claude"
+  },
+  "people.del.sw.operator": {
+    "text": "Seuls les gestionnaires de la campagne modifient ce réglage, et eux seuls suppriment des personnes.",
+    "source_hash": "0a4804d4a1e331b0",
+    "origin": "claude"
+  },
+  "people.del.sw.label": {
+    "text": "Les gestionnaires peuvent supprimer des personnes",
+    "source_hash": "79e961a240f17ea3",
+    "origin": "claude"
+  },
+  "people.del.sw.hint": {
+    "text": "Une personne supprimée est retirée de cette campagne pour de bon : son dossier, ce qui a été consigné à son sujet et les détails dans l’Historique. C’est irréversible. Les personnes ayant des registres financiers ne sont jamais supprimées. Seul un gestionnaire peut le faire ; le soutien de base.win ne le peut pas.",
+    "source_hash": "a45729c42b7ddce1",
+    "origin": "claude"
+  },
+  "people.del.sw.aManager": {
+    "text": "Un gestionnaire",
+    "source_hash": "63de1d43e8256a69",
+    "origin": "claude"
+  },
+  "people.del.sw.lastOne": {
+    "text": {
+      "one": "{day} : {who} a supprimé {count} personne",
+      "many": "{day} : {who} a supprimé {count} personnes",
+      "other": "{day} : {who} a supprimé {count} personnes"
+    },
+    "source_hash": "6e94578dc0815c4f",
+    "origin": "claude"
+  },
+  "people.del.sw.lastList": {
+    "text": {
+      "one": "{day} : {who} a supprimé {count} personne (d’une liste)",
+      "many": "{day} : {who} a supprimé {count} personnes (d’une liste)",
+      "other": "{day} : {who} a supprimé {count} personnes (d’une liste)"
+    },
+    "source_hash": "8426813a06bfe2ba",
+    "origin": "claude"
+  },
+  "people.del.sw.lastSelection": {
+    "text": {
+      "one": "{day} : {who} a supprimé {count} personne (une sélection)",
+      "many": "{day} : {who} a supprimé {count} personnes (une sélection)",
+      "other": "{day} : {who} a supprimé {count} personnes (une sélection)"
+    },
+    "source_hash": "81c0aaa777dca96c",
+    "origin": "claude"
+  },
+  "people.del.sw.lastImport": {
+    "text": {
+      "one": "{day} : {who} a supprimé {count} personne (d’une importation)",
+      "many": "{day} : {who} a supprimé {count} personnes (d’une importation)",
+      "other": "{day} : {who} a supprimé {count} personnes (d’une importation)"
+    },
+    "source_hash": "3914e27eaeee3382",
+    "origin": "claude"
+  },
+  "people.del.imp.title": {
+    "text": "Importations",
+    "source_hash": "994aa329f716e06e",
+    "origin": "claude"
+  },
+  "people.del.imp.hint": {
+    "text": "Supprimer une importation supprime les personnes qu’elle a créées. Les détails qu’elle a ajoutés à des personnes déjà au dossier restent : les retirer est un travail distinct.",
+    "source_hash": "156997d4cdd16d01",
+    "origin": "claude"
+  },
+  "people.del.imp.aManager": {
+    "text": "un gestionnaire",
+    "source_hash": "ab60eb53e0acf405",
+    "origin": "claude"
+  },
+  "people.del.imp.line": {
+    "text": {
+      "one": "{day} par {who} : {count} personne créée",
+      "many": "{day} par {who} : {count} personnes créées",
+      "other": "{day} par {who} : {count} personnes créées"
+    },
+    "source_hash": "675aba59de2027d8",
+    "origin": "claude"
+  },
+  "people.del.imp.filled": {
+    "text": "{count} complétées",
+    "source_hash": "d0191fff63bbd732",
+    "origin": "claude"
+  },
+  "people.del.imp.still": {
+    "text": "{count} encore au dossier",
+    "source_hash": "0d387867dd4258f4",
+    "origin": "claude"
+  },
+  "people.del.imp.delete": {
+    "text": {
+      "one": "Supprimer la {count} personne qu’elle a créée…",
+      "many": "Supprimer les {count} personnes qu’elle a créées…",
+      "other": "Supprimer les {count} personnes qu’elle a créées…"
+    },
+    "source_hash": "cba6e6e5272c9f3a",
+    "origin": "claude"
   }
 }

@@ -24,7 +24,7 @@ import LaddersLink from '../components/LaddersLink.jsx';
 import { useTextingStatus } from '../components/TextingStatus.js';
 import { NeedsSignal, useOnline } from '../components/NoSignal.jsx';
 import { useDriveAttach } from '../components/DriveAttach.jsx';
-import { LOADING, Unavailable, fmt, useListCounts, useListNames } from '../components/AudienceBits.jsx';
+import { loading, Unavailable, fmt, useListCounts, useListNames } from '../components/AudienceBits.jsx';
 import { MarkdownField, toDataUrl, uploadImage } from '../components/MarkdownField.jsx';
 import SharingTab from './SharingTab.jsx';
 import SenderPick, { fromChoices, useSenders } from '../components/SenderPick.jsx';
@@ -232,7 +232,7 @@ export function More({ label = 'More', defaultOpen = false, children }) {
 // `word`: the label already in the reader's language (its plural picked by the caller).
 export function Big({ n, one, many, word, q = null }) {
   if (n == null) {
-    return <p className="ot-big"><span className="lbl" role="status">{q?.isError ? <Unavailable onRetry={() => q.refetch()} /> : LOADING}</span></p>;
+    return <p className="ot-big"><span className="lbl" role="status">{q?.isError ? <Unavailable onRetry={() => q.refetch()} /> : loading()}</span></p>;
   }
   return (
     <p className="ot-big">
@@ -1132,7 +1132,7 @@ function ListBlastTab({ kind, me, canWrite, creating, onClose }) {
   const quiet = texting.data?.quiet;
   const howMany = (l) => {
     const c = counts.get(l.id);
-    return c?.counts ? wt('outreach.who', { count: fmt(c.counts[reach]), noun: wt(noun.key, { n: c.counts[reach] }) }) : c?.isError ? wt('outreach.unavailable') : LOADING;
+    return c?.counts ? wt('outreach.who', { count: fmt(c.counts[reach]), noun: wt(noun.key, { n: c.counts[reach] }) }) : c?.isError ? wt('outreach.unavailable') : loading();
   };
 
   return (
@@ -1142,7 +1142,7 @@ function ListBlastTab({ kind, me, canWrite, creating, onClose }) {
           <div className="field">
             <label htmlFor={`${kind}-list`}>{wt('outreach.to.label')}</label>
             <select id={`${kind}-list`} className="input" value={listId} onChange={(e) => setListId(e.target.value)}>
-              <option value="">{lists.isPending ? LOADING : wt('outreach.to.choose')}</option>
+              <option value="">{lists.isPending ? loading() : wt('outreach.to.choose')}</option>
               {all.map((l) => <option key={l.id} value={l.id}>{l.name} — {howMany(l)}</option>)}
             </select>
             {lists.isError && <span className="error" role="alert"><Unavailable onRetry={() => lists.refetch()} /></span>}
@@ -1222,7 +1222,7 @@ function EmailTab({ me, canWrite, creating, onClose, toast }) {
   const count = isNews ? emailable : chosen ? (counts.get(chosen.id)?.counts?.with_email ?? null) : null;
   const howMany = (l) => {
     const c = counts.get(l.id);
-    return c?.counts ? wt('outreach.who', { count: fmt(c.counts.with_email), noun: wt('outreach.noun.eblast', { n: c.counts.with_email }) }) : c?.isError ? wt('outreach.unavailable') : LOADING;
+    return c?.counts ? wt('outreach.who', { count: fmt(c.counts.with_email), noun: wt('outreach.noun.eblast', { n: c.counts.with_email }) }) : c?.isError ? wt('outreach.unavailable') : loading();
   };
 
   return (
@@ -1232,7 +1232,7 @@ function EmailTab({ me, canWrite, creating, onClose, toast }) {
           <div className="field">
             <label htmlFor="em-to">{wt('outreach.to.label')}</label>
             <select id="em-to" className="input" value={to} onChange={(e) => setTo(e.target.value)}>
-              <option value="newsletter">{wt('outreach.to.newsletter', { count: emailable != null ? fmt(emailable) : subs.isError ? wt('outreach.unavailable') : LOADING })}</option>
+              <option value="newsletter">{wt('outreach.to.newsletter', { count: emailable != null ? fmt(emailable) : subs.isError ? wt('outreach.unavailable') : loading() })}</option>
               {all.map((l) => <option key={l.id} value={l.id}>{l.name} — {howMany(l)}</option>)}
             </select>
             {/* Where the senders' rules differ (server lib/reach.js), said where the choice is made. */}
@@ -1266,7 +1266,7 @@ function EmailTab({ me, canWrite, creating, onClose, toast }) {
         <>
           <Big n={subscribed} q={subs} word={wt('outreach.noun.newsletter', { n: subscribed || 0 })} />
           <ul className="ot-list">
-            <li className="ot-item"><Link className="ot-row" to="/lists"><span className="ot-row__main"><span className="ot-row__name">{wt('outreach.lists')}</span><span className="ot-row__sub"><span>{wt('outreach.lists.whoElse', { count: lists.data ? wt('outreach.who', { count: fmt(all.length), noun: wt('outreach.listsWord', { n: all.length }) }) : lists.isError ? wt('outreach.unavailable') : LOADING })}</span></span></span></Link></li>
+            <li className="ot-item"><Link className="ot-row" to="/lists"><span className="ot-row__main"><span className="ot-row__name">{wt('outreach.lists')}</span><span className="ot-row__sub"><span>{wt('outreach.lists.whoElse', { count: lists.data ? wt('outreach.who', { count: fmt(all.length), noun: wt('outreach.listsWord', { n: all.length }) }) : lists.isError ? wt('outreach.unavailable') : loading() })}</span></span></span></Link></li>
             <TemplatesRow />
           </ul>
           <UnsentList blasts={blasts.data?.blasts} kind={EMAIL_KINDS} emailConfigured={emailConfigured} canWrite={canWrite} onResent={setResult} />
@@ -1325,7 +1325,7 @@ function Subscribers({ subs, canWrite, toast }) {
 
   return (
         <section className="ot-sec" aria-label={wt('outreach.subs.title')}>
-          <h2 className="ot-sec-h">{wt('outreach.subs.title')} <span className="ot-count">{subs.isPending ? LOADING : subscribed == null ? '' : fmt(subscribed)}{stopped > 0 && ` · ${wt('outreach.subs.cantEmailCount', { count: fmt(stopped) })}`}{unsubscribed > 0 && ` · ${wt('outreach.subs.unsubscribedCount', { count: fmt(unsubscribed) })}`}</span></h2>
+          <h2 className="ot-sec-h">{wt('outreach.subs.title')} <span className="ot-count">{subs.isPending ? loading() : subscribed == null ? '' : fmt(subscribed)}{stopped > 0 && ` · ${wt('outreach.subs.cantEmailCount', { count: fmt(stopped) })}`}{unsubscribed > 0 && ` · ${wt('outreach.subs.unsubscribedCount', { count: fmt(unsubscribed) })}`}</span></h2>
           {subs.isError && <p className="error" role="alert"><Unavailable onRetry={() => subs.refetch()} /></p>}
           {list.length === 0 && subs.isSuccess && <p className="ot-empty">{wt('outreach.subs.none')}</p>}
           {list.length > 0 && (
