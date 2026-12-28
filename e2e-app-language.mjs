@@ -215,6 +215,12 @@ try {
     const lgOne = await page.locator('.lg-page').innerText();
     check('One website language reads in French', /← Langues/.test(lgOne) && /Noms gardés tels quels/.test(lgOne) && /Les mots exigés par la loi/.test(lgOne) && !/Names kept as written|Words the law needs/.test(lgOne), lgOne.replace(/\n/g, ' / ').slice(0, 400));
 
+    // Settings → Members (the team): inviting, the members list and the two-step line read in French.
+    await page.goto(`${BASE}/admin/settings`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Membres').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const teamText = await page.locator('.ot-page').innerText();
+    check('The team reads in French', /Membres/.test(teamText) && /\(vous\)/.test(teamText) && /depuis le/.test(teamText) && /Connexion en deux étapes/.test(teamText) && /Rôles/.test(teamText) && !/\(you\)|Two-step sign-in|Get invite link|Send invite/.test(teamText), teamText.replace(/\n/g, ' / ').slice(0, 400));
+
     // A person's profile: its header, its sections and the contact card read in French.
     const made = await page.request.post(`${BASE}/api/actions/person.create`, { headers: { origin: BASE }, data: { name: 'Ada Example', phone: '604-555-0142' } });
     const adaId = (await made.json().catch(() => ({})))?.person?.id;
