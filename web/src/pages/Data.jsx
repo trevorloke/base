@@ -24,6 +24,7 @@ import { at } from '../base.js';
 import { liveT, liveFormat } from '../lang-store.js';
 import reportsEnglish from '@base-win/shared/i18n/en/reports.js';
 import { DeleteImports } from '../components/DeletePeople.jsx';
+import { UseLimitsList } from '../components/UseLimits.jsx';
 
 export default function DataPage() {
   const { me } = useOutletContext() ?? {};
@@ -93,6 +94,8 @@ export default function DataPage() {
 
       <CheckRecords />
       {/* A manager, with the campaign's switch on: the imports on record (components/DeletePeople.jsx). */}
+      {/* Lists a manager said came with terms (components/UseLimits.jsx), above the imports that delete them. */}
+      <UseLimitsList me={me} />
       <DeleteImports me={me} />
     </div>
   );

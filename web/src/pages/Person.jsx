@@ -45,6 +45,7 @@ import {
 import { IKnowThem, KnowMeChip, KnowsNudge, PersonKnows, ProfileKeyTies, usePersonKnows } from '../components/RelationshipsBits.jsx';
 import NameFields from '../components/NameFields.jsx';
 import VoterNumber from '../components/VoterNumber.jsx';
+import { PersonSources } from '../components/UseLimits.jsx';
 import { VotedRow, useVotedMode } from '../components/Voted.jsx';
 import './gotv.css';
 import SocialsBlock, { SocialsTyped } from '../components/SocialsBlock.jsx';
@@ -1071,6 +1072,7 @@ export default function Person() {
             The desk always has it: the voter number lives here (ext/voternumber). */}
         {(desk || fields.data?.fields?.length > 0 || noSignal(fields)) && (
           <Section title="More details" count={filledCount(fields) || ''} open={!!open.more} onToggle={toggle('more')}>
+            {desk && <PersonSources key={`sources-${person.id}`} personId={person.id} />}
             {desk && <VoterNumber key={`voter-${person.id}`} personId={person.id} />}
             {desk && <SocialsTyped person={person} />}
             {(!desk || fields.data?.fields?.length !== 0) && <PersonFields key={person.id} query={fields} personId={person.id} manager={me?.role === 'manager'} tags={desk ? tags : []} />}
