@@ -1,0 +1,732 @@
+{
+  "door.sign.lawn": {
+    "text": "草坪標牌",
+    "source_hash": "7e9281012e44c9d8",
+    "origin": "claude"
+  },
+  "door.sign.large": {
+    "text": "大型標牌",
+    "source_hash": "81049f4caf70371d",
+    "origin": "claude"
+  },
+  "door.sign.billboard": {
+    "text": "廣告牌",
+    "source_hash": "ddd32d95827faf8a",
+    "origin": "claude"
+  },
+  "door.sign.window": {
+    "text": "窗户",
+    "source_hash": "03d259441be09db5",
+    "origin": "claude"
+  },
+  "door.signKind.billboard": {
+    "text": "廣告牌 (4×8)",
+    "source_hash": "496b0c8594251ced",
+    "origin": "claude"
+  },
+  "door.signKind.large": {
+    "text": "大型標牌 (4×4)",
+    "source_hash": "5d63536161525e02",
+    "origin": "claude"
+  },
+  "door.signKind.lawn": {
+    "text": "草坪標牌",
+    "source_hash": "7e9281012e44c9d8",
+    "origin": "claude"
+  },
+  "door.signKind.window": {
+    "text": "窗户標牌",
+    "source_hash": "72ec53c590a05104",
+    "origin": "claude"
+  },
+  "door.signKind.other": {
+    "text": "標牌",
+    "source_hash": "8ea33a82a1a24648",
+    "origin": "claude"
+  },
+  "door.signStatus.requested": {
+    "text": "待安裝",
+    "source_hash": "0ce5c899d2e13b5b",
+    "origin": "claude"
+  },
+  "door.signStatus.installed": {
+    "text": "已安裝",
+    "source_hash": "0eb7a9f0aa317f81",
+    "origin": "claude"
+  },
+  "door.signStatus.removed": {
+    "text": "已拆除",
+    "source_hash": "35f15fe95d50a383",
+    "origin": "claude"
+  },
+  "door.channel.door": {
+    "text": "上門",
+    "source_hash": "c642824f9a3ae9e8",
+    "origin": "claude"
+  },
+  "door.channel.phone": {
+    "text": "電話",
+    "source_hash": "6567b4ca3e7a5910",
+    "origin": "claude"
+  },
+  "door.channel.text": {
+    "text": "短訊",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "door.chip.phone": {
+    "text": "通過電話",
+    "source_hash": "b172b0240d844c4f",
+    "origin": "claude"
+  },
+  "door.chip.text": {
+    "text": "通過短訊",
+    "source_hash": "a838a6cfc4f01234",
+    "origin": "claude"
+  },
+  "door.error.offline": {
+    "text": "需要訊號 — 請重試",
+    "source_hash": "b6060af9ef1c3571",
+    "origin": "claude"
+  },
+  "door.error.signedOut": {
+    "text": "已登出 — 請登入後重試",
+    "source_hash": "41ddacd6535e3fcb",
+    "origin": "claude"
+  },
+  "door.unaddressed": {
+    "text": "無地址的圖釘",
+    "source_hash": "d80b37c282de2b3d",
+    "origin": "claude"
+  },
+  "door.form.first": {
+    "text": "名",
+    "source_hash": "4652147320160325",
+    "origin": "claude"
+  },
+  "door.form.last": {
+    "text": "姓",
+    "source_hash": "a2ba412eed8e4b94",
+    "origin": "claude"
+  },
+  "door.form.phone": {
+    "text": "電話",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "door.sign.wants": {
+    "text": "想要標牌嗎？",
+    "source_hash": "64fab8f2038ccff1",
+    "origin": "claude"
+  },
+  "door.sign.signs": {
+    "text": "標牌",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "door.waiting": {
+    "text": "尚未發送",
+    "source_hash": "65d3590a4e19dd6f",
+    "origin": "claude"
+  },
+  "door.sign.request": {
+    "text": "申請{sign}",
+    "source_hash": "bfd5aab64461f2c4",
+    "origin": "claude"
+  },
+  "door.form.needName": {
+    "text": "請填寫姓名",
+    "source_hash": "92b7d1d86e29a0ea",
+    "origin": "claude"
+  },
+  "door.error.notSaved": {
+    "text": "未保存 — 請重試",
+    "source_hash": "418f1b5d6f182bb2",
+    "origin": "claude"
+  },
+  "door.add.aria": {
+    "text": "在此門戶添加人員",
+    "source_hash": "52801a9c4d96bb51",
+    "origin": "claude"
+  },
+  "door.add.save": {
+    "text": "保存人員",
+    "source_hash": "181f4a711f35d194",
+    "origin": "claude"
+  },
+  "door.cancel": {
+    "text": "取消",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "door.new.tapMap": {
+    "text": "在地圖上找不到這個門戶 — 請點按地圖上它所在的位置",
+    "source_hash": "30954a9350d82c75",
+    "origin": "claude"
+  },
+  "door.new.need": {
+    "text": "請填寫姓名和地址",
+    "source_hash": "a15686b851d6e324",
+    "origin": "claude"
+  },
+  "door.new.notFound": {
+    "text": "找不到該地址 — 請從列表中選擇，或點按地圖上門戶所在的位置",
+    "source_hash": "36c5c3ffc5df1b62",
+    "origin": "claude"
+  },
+  "door.new.offline": {
+    "text": "無訊號 — 請點按地圖上門戶所在的位置",
+    "source_hash": "b6fb117f0d497b25",
+    "origin": "claude"
+  },
+  "door.new.title": {
+    "text": "新門戶",
+    "source_hash": "168098a0303867c8",
+    "origin": "claude"
+  },
+  "door.new.pinned": {
+    "text": "已釘在地圖上 — 點按地圖可移動",
+    "source_hash": "30965e1d857e7bbe",
+    "origin": "claude"
+  },
+  "door.new.hint": {
+    "text": "請從列表中選擇，或點按地圖上它所在的位置",
+    "source_hash": "baa6ab4f2b58efe6",
+    "origin": "claude"
+  },
+  "door.new.hintOffline": {
+    "text": "請點按地圖上門戶所在的位置",
+    "source_hash": "31d21651652257f6",
+    "origin": "claude"
+  },
+  "door.new.unit": {
+    "text": "單元",
+    "source_hash": "dda16838aab09ac7",
+    "origin": "claude"
+  },
+  "door.new.add": {
+    "text": "添加門戶",
+    "source_hash": "6276dc9f7d5cbade",
+    "origin": "claude"
+  },
+  "door.directions.aria": {
+    "text": "在 Google 地圖中查看前往{place}的路線",
+    "source_hash": "a47c65b772657738",
+    "origin": "claude"
+  },
+  "door.directions": {
+    "text": "路線",
+    "source_hash": "9394c5a69d830e0b",
+    "origin": "claude"
+  },
+  "door.directions.here": {
+    "text": "此處",
+    "source_hash": "d8c3160a164c78ea",
+    "origin": "claude"
+  },
+  "door.note": {
+    "text": "備註",
+    "source_hash": "3899ce91fa3a44e8",
+    "origin": "claude"
+  },
+  "door.toast.note": {
+    "text": "備註已保存",
+    "source_hash": "2506da84f01496b5",
+    "origin": "claude"
+  },
+  "door.error.note": {
+    "text": "備註未保存 — 請重試",
+    "source_hash": "c417707c10a2bfe3",
+    "origin": "claude"
+  },
+  "door.toast.rated": {
+    "text": "已評分：{rating}",
+    "source_hash": "a53b3651474b86f5",
+    "origin": "claude"
+  },
+  "door.toast.call": {
+    "text": "通話已記錄",
+    "source_hash": "f7f677ee652595e3",
+    "origin": "claude"
+  },
+  "door.toast.text": {
+    "text": "短訊已記錄",
+    "source_hash": "018f98ae6d704486",
+    "origin": "claude"
+  },
+  "door.undo": {
+    "text": "撤銷",
+    "source_hash": "a1baab7fdbeab822",
+    "origin": "claude"
+  },
+  "door.toast.requested": {
+    "text": "已申請{sign}",
+    "source_hash": "fdcfc1aa95136481",
+    "origin": "claude"
+  },
+  "door.toast.cancelled": {
+    "text": "{sign}已取消",
+    "source_hash": "5118c5bbdb1ec6a6",
+    "origin": "claude"
+  },
+  "door.toast.alreadyCancelled": {
+    "text": "{sign}此前已取消",
+    "source_hash": "04e42580ac06a805",
+    "origin": "claude"
+  },
+  "door.error.notUndone": {
+    "text": "未能撤銷 — 請重試",
+    "source_hash": "f60450789dba9e07",
+    "origin": "claude"
+  },
+  "door.toast.alreadySent": {
+    "text": "{sign}已發送",
+    "source_hash": "904259f4f1e56665",
+    "origin": "claude"
+  },
+  "door.dnc": {
+    "text": "請勿聯繫",
+    "source_hash": "5634a97dcefafc1e",
+    "origin": "claude"
+  },
+  "door.close": {
+    "text": "關閉門戶卡片",
+    "source_hash": "73f5daa9f81d1f54",
+    "origin": "claude"
+  },
+  "door.channel.back": {
+    "text": "改為上門",
+    "source_hash": "53332cd014b00524",
+    "origin": "claude"
+  },
+  "door.moving": {
+    "text": "正在搬遷 — 即將發送",
+    "source_hash": "105d7cf0a0a5ac3f",
+    "origin": "claude"
+  },
+  "door.note.save": {
+    "text": "保存備註",
+    "source_hash": "57fce0b4fa144188",
+    "origin": "claude"
+  },
+  "door.call": {
+    "text": "撥打",
+    "source_hash": "c507526a798d2e53",
+    "origin": "claude"
+  },
+  "door.noPhone": {
+    "text": "沒有電話",
+    "source_hash": "bf6158dc4f881995",
+    "origin": "claude"
+  },
+  "door.log.call": {
+    "text": "記錄這次通話",
+    "source_hash": "9b5cf24beec56e7b",
+    "origin": "claude"
+  },
+  "door.log.text": {
+    "text": "記錄這條短訊",
+    "source_hash": "d90b95e31ce98b37",
+    "origin": "claude"
+  },
+  "door.log.reached": {
+    "text": "已聯繫上",
+    "source_hash": "04b3ee17b11a5a25",
+    "origin": "claude"
+  },
+  "door.log.noAnswer": {
+    "text": "無人應答",
+    "source_hash": "d77628c73d5a1513",
+    "origin": "claude"
+  },
+  "door.log.skip": {
+    "text": "跳過",
+    "source_hash": "0a3da02c89ba018d",
+    "origin": "claude"
+  },
+  "door.add.button": {
+    "text": "+ 此門戶的人員",
+    "source_hash": "dc0fd7ef9e0e27e8",
+    "origin": "claude"
+  },
+  "door.channel.how": {
+    "text": "您的聯繫方式",
+    "source_hash": "8284eaefc6cc51ff",
+    "origin": "claude"
+  },
+  "door.profile": {
+    "text": "個人資料",
+    "source_hash": "a9151de551075157",
+    "origin": "claude"
+  },
+  "door.ratedOn": {
+    "text": "評分日期：{date}",
+    "source_hash": "ed894060e777c6df",
+    "origin": "claude"
+  },
+  "door.next.unitsDone": {
+    "text": "所有單元都已完成",
+    "source_hash": "7f7dd01e4ae2ee2b",
+    "origin": "claude"
+  },
+  "door.next.next": {
+    "text": "下一個：{door}",
+    "source_hash": "65567a636b12f5de",
+    "origin": "claude"
+  },
+  "door.next.houseDone": {
+    "text": "這棟房子的所有門戶都已完成",
+    "source_hash": "6503a628b611d9c7",
+    "origin": "claude"
+  },
+  "door.walk.leftLit": {
+    "text": "已留傳單",
+    "source_hash": "c97008c53d31c1bd",
+    "origin": "claude"
+  },
+  "door.walk.noAddress": {
+    "text": "無地址的門戶",
+    "source_hash": "7a875646a1a05eb9",
+    "origin": "claude"
+  },
+  "door.walk.walkList": {
+    "text": "走訪名單",
+    "source_hash": "eac2559c61ada7c6",
+    "origin": "claude"
+  },
+  "door.walk.copy": {
+    "text": "離線副本",
+    "source_hash": "297fcb76343afffc",
+    "origin": "claude"
+  },
+  "door.walk.copyOn": {
+    "text": "{device}上的副本",
+    "source_hash": "41bb1fdbb0d42834",
+    "origin": "claude"
+  },
+  "door.walk.doorsDone": {
+    "text": "已完成的門戶",
+    "source_hash": "77fa24bf43fcbb92",
+    "origin": "claude"
+  },
+  "door.walk.turfs": {
+    "text": "片區",
+    "source_hash": "d5577ae944e62c43",
+    "origin": "claude"
+  },
+  "door.walk.mine": {
+    "text": "我的走訪名單",
+    "source_hash": "56ef82103e774445",
+    "origin": "claude"
+  },
+  "door.walk.drawPlus": {
+    "text": "+ 繪製片區",
+    "source_hash": "951c845cf14242a0",
+    "origin": "claude"
+  },
+  "door.walk.offline": {
+    "text": "離線 — 有訊號時載入",
+    "source_hash": "71c4d2ddefe4ad48",
+    "origin": "claude"
+  },
+  "door.loading": {
+    "text": "載入中…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "door.walk.turfsFailed": {
+    "text": "無法載入片區 — 請檢查訊號",
+    "source_hash": "b87992aecb99d989",
+    "origin": "claude"
+  },
+  "door.walk.none": {
+    "text": "還沒有片區",
+    "source_hash": "c38e5b1a9dab0beb",
+    "origin": "claude"
+  },
+  "door.walk.draw": {
+    "text": "繪製片區",
+    "source_hash": "1618179e2bc03db8",
+    "origin": "claude"
+  },
+  "door.walk.noneAsk": {
+    "text": "還沒有片區 — 請詢問您的組織者",
+    "source_hash": "82692a08c1372d6b",
+    "origin": "claude"
+  },
+  "door.walk.left": {
+    "text": {
+      "other": "還剩 {count} 户"
+    },
+    "source_hash": "e4415d3c293504d8",
+    "origin": "claude"
+  },
+  "door.walk.leftAgain": {
+    "text": {
+      "other": "還剩 {count} 户 · {again} 户需再試"
+    },
+    "source_hash": "90079cdfc3b4b983",
+    "origin": "claude"
+  },
+  "door.walk.noDoors": {
+    "text": "沒有門戶",
+    "source_hash": "382f0385f2028553",
+    "origin": "claude"
+  },
+  "door.walk.allDone": {
+    "text": "全部完成",
+    "source_hash": "e7d34a95fcc6ead2",
+    "origin": "claude"
+  },
+  "door.walk.doorsDoneOf": {
+    "text": "{name}：已完成的門戶",
+    "source_hash": "454eea607f553a43",
+    "origin": "claude"
+  },
+  "door.walk.noCanvassers": {
+    "text": "沒有走訪員",
+    "source_hash": "03db9de2fb87a68b",
+    "origin": "claude"
+  },
+  "door.walk.noteFailed": {
+    "text": "備註未保存 — {error}",
+    "source_hash": "f963b29441223b4e",
+    "origin": "claude"
+  },
+  "door.walk.notSaved": {
+    "text": "未保存 — {error}",
+    "source_hash": "ec63bbf45d2a2f20",
+    "origin": "claude"
+  },
+  "door.walk.knocksFailed": {
+    "text": {
+      "other": "{count} 次敲門未保存 — 請重試"
+    },
+    "source_hash": "a88fba913e2819f9",
+    "origin": "claude"
+  },
+  "door.walk.notUndone": {
+    "text": "未能撤銷 — {error}",
+    "source_hash": "739400be2dda61e5",
+    "origin": "claude"
+  },
+  "door.walk.backTurfs": {
+    "text": "← 片區",
+    "source_hash": "0b73c73271d764fb",
+    "origin": "claude"
+  },
+  "door.walk.backLists": {
+    "text": "← 走訪名單",
+    "source_hash": "ef07761804f64c3b",
+    "origin": "claude"
+  },
+  "door.walk.notYours": {
+    "text": "這不是您的片區 — 請詢問您的組織者",
+    "source_hash": "97ff46e611009561",
+    "origin": "claude"
+  },
+  "door.walk.notFound": {
+    "text": "找不到片區",
+    "source_hash": "5ca7e30f9c2458aa",
+    "origin": "claude"
+  },
+  "door.walk.openOnce": {
+    "text": "離線 — 請在有訊號時先打開一次此名單",
+    "source_hash": "7ecc9cc24c5dbd08",
+    "origin": "claude"
+  },
+  "door.walk.failed": {
+    "text": "無法載入 — 請檢查訊號",
+    "source_hash": "b48cbaeef1fe5dd2",
+    "origin": "claude"
+  },
+  "door.walk.again": {
+    "text": "重試",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "door.walk.next": {
+    "text": "下一户",
+    "source_hash": "aebfbf63fc9721e6",
+    "origin": "claude"
+  },
+  "door.walk.skipTo": {
+    "text": "跳到{door}",
+    "source_hash": "40182c1822f0bafd",
+    "origin": "claude"
+  },
+  "door.walk.nextAria": {
+    "text": "下一户：{door}",
+    "source_hash": "31ec068d739b3d70",
+    "origin": "claude"
+  },
+  "door.walk.mapAria": {
+    "text": "此片區的地圖",
+    "source_hash": "0804c02c9c2a0331",
+    "origin": "claude"
+  },
+  "door.walk.map": {
+    "text": "地圖",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "door.walk.printAria": {
+    "text": "列印此片區的走訪名單",
+    "source_hash": "f8a6baf6dd60e6a5",
+    "origin": "claude"
+  },
+  "door.walk.print": {
+    "text": "列印",
+    "source_hash": "27a788db312317ca",
+    "origin": "claude"
+  },
+  "door.walk.calls": {
+    "text": "撥打電話",
+    "source_hash": "0ebe6bbfa1370cdd",
+    "origin": "claude"
+  },
+  "door.walk.statLeft": {
+    "text": "剩餘",
+    "source_hash": "48bbee82a794adc8",
+    "origin": "claude"
+  },
+  "door.walk.statPeople": {
+    "text": "人數",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "door.walk.statRated": {
+    "text": "已評分",
+    "source_hash": "25db2592f45e89ad",
+    "origin": "claude"
+  },
+  "door.walk.statPass": {
+    "text": "輪次",
+    "source_hash": "83a8d4f2f8a2fff3",
+    "origin": "claude"
+  },
+  "door.walk.noPass": {
+    "text": "無",
+    "source_hash": "507e123185589c9b",
+    "origin": "claude"
+  },
+  "door.walk.pending": {
+    "text": "{count} 條尚未發送",
+    "source_hash": "4a4273848e496909",
+    "origin": "claude"
+  },
+  "door.walk.sending": {
+    "text": "正在發送…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "door.walk.sendNow": {
+    "text": "立即發送",
+    "source_hash": "7f43ad19df9d95e9",
+    "origin": "claude"
+  },
+  "door.walk.voted": {
+    "text": {
+      "other": "{count} 户已從您的名單中移除 — 他們已投票"
+    },
+    "source_hash": "2f759343c878881c",
+    "origin": "claude"
+  },
+  "door.walk.empty": {
+    "text": "此片區還沒有門戶",
+    "source_hash": "9911c1492eae236d",
+    "origin": "claude"
+  },
+  "door.walk.checkMap": {
+    "text": "查看地圖",
+    "source_hash": "1dacfd0b9d3d537b",
+    "origin": "claude"
+  },
+  "door.walk.ask": {
+    "text": "請詢問您的組織者",
+    "source_hash": "13e00d5a39107e31",
+    "origin": "claude"
+  },
+  "door.walk.units": {
+    "text": {
+      "other": "{count} 個單元"
+    },
+    "source_hash": "9308c80b8126ceef",
+    "origin": "claude"
+  },
+  "door.walk.building": {
+    "text": "樓宇",
+    "source_hash": "f7997a6d015e06a4",
+    "origin": "claude"
+  },
+  "door.walk.leftHere": {
+    "text": "剩餘 {count}",
+    "source_hash": "b210b1c28d6282f6",
+    "origin": "claude"
+  },
+  "door.walk.subOpen": {
+    "text": "未敲門",
+    "source_hash": "5877fc06f2aa6fe7",
+    "origin": "claude"
+  },
+  "door.walk.subDone": {
+    "text": "完成 ✓",
+    "source_hash": "d143f144ecf4e306",
+    "origin": "claude"
+  },
+  "door.walk.knocked": {
+    "text": "已敲門",
+    "source_hash": "244236f004814298",
+    "origin": "claude"
+  },
+  "door.walk.notYet": {
+    "text": "尚未敲門",
+    "source_hash": "67a7e16663006830",
+    "origin": "claude"
+  },
+  "door.walk.notSent": {
+    "text": "未發送",
+    "source_hash": "c6d6d2d824ccd381",
+    "origin": "claude"
+  },
+  "door.walk.rated": {
+    "text": "{count} 人已評分",
+    "source_hash": "e7659fb21f4d6e7b",
+    "origin": "claude"
+  },
+  "door.walk.srCalled": {
+    "text": "已致電，未敲門",
+    "source_hash": "d82eefa370ceb9e5",
+    "origin": "claude"
+  },
+  "door.walk.srDone": {
+    "text": "完成",
+    "source_hash": "f031764a8b972a7e",
+    "origin": "claude"
+  },
+  "door.walk.srAgain": {
+    "text": "再試，第 {tries} 次，共 {max} 次",
+    "source_hash": "1425f9a1e7b23e6b",
+    "origin": "claude"
+  },
+  "door.walk.srOpen": {
+    "text": "尚未敲門",
+    "source_hash": "80b0c3d5ec8d3243",
+    "origin": "claude"
+  },
+  "door.walk.srNext": {
+    "text": "下一户",
+    "source_hash": "bbca26b2ee0c2a04",
+    "origin": "claude"
+  },
+  "door.walk.skipName": {
+    "text": "跳過{name}",
+    "source_hash": "0422e908b0bf128a",
+    "origin": "claude"
+  },
+  "door.walk.noAnswerOnly": {
+    "text": "無人應答 · 僅{name}",
+    "source_hash": "f6c621571c119c6a",
+    "origin": "claude"
+  }
+}

@@ -1,0 +1,325 @@
+{
+  "common.nav.today": {
+    "text": "ਅੱਜ",
+    "source_hash": "c7861d749321c9e1",
+    "origin": "claude"
+  },
+  "common.nav.map": {
+    "text": "ਨਕਸ਼ਾ",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "common.nav.people": {
+    "text": "ਲੋਕ",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "common.nav.shifts": {
+    "text": "ਸ਼ਿਫਟਾਂ",
+    "source_hash": "7720fd270ec36609",
+    "origin": "claude"
+  },
+  "common.nav.money": {
+    "text": "ਦਾਨ",
+    "source_hash": "9b5e097ff92e1771",
+    "origin": "claude"
+  },
+  "common.nav.signs": {
+    "text": "ਸਾਈਨ",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "common.nav.outreach": {
+    "text": "ਸੰਪਰਕ ਮੁਹਿੰਮ",
+    "source_hash": "124bee214a115029",
+    "origin": "claude"
+  },
+  "common.nav.media": {
+    "text": "ਮੀਡੀਆ",
+    "source_hash": "b56421ff211f12e3",
+    "origin": "claude"
+  },
+  "common.nav.website": {
+    "text": "ਵੈੱਬਸਾਈਟ",
+    "source_hash": "cd84bd4e01cfb8f1",
+    "origin": "claude"
+  },
+  "common.nav.translations": {
+    "text": "ਅਨੁਵਾਦ",
+    "source_hash": "c0095e21a6acdceb",
+    "origin": "claude"
+  },
+  "common.nav.calls": {
+    "text": "ਕਾਲਾਂ",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "common.nav.more": {
+    "text": "ਹੋਰ",
+    "source_hash": "09cd4791b12bb022",
+    "origin": "claude"
+  },
+  "common.nav.morePlaces": {
+    "text": "ਹੋਰ ਥਾਵਾਂ",
+    "source_hash": "dd212287dd9b87f5",
+    "origin": "claude"
+  },
+  "common.nav.main": {
+    "text": "ਮੁੱਖ",
+    "source_hash": "060119f5fc6dbb9f",
+    "origin": "claude"
+  },
+  "common.nav.mainMobile": {
+    "text": "ਮੁੱਖ (ਮੋਬਾਈਲ)",
+    "source_hash": "0588143c6a60284a",
+    "origin": "claude"
+  },
+  "common.nav.newReplies": {
+    "text": {
+      "one": "{n} ਨਵਾਂ ਜਵਾਬ",
+      "other": "{n} ਨਵੇਂ ਜਵਾਬ"
+    },
+    "source_hash": "365f189795b39e2b",
+    "origin": "claude"
+  },
+  "common.loading": {
+    "text": "ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "common.account.name": {
+    "text": "ਖਾਤਾ — {name}",
+    "source_hash": "6537ab8bb134a44a",
+    "origin": "claude"
+  },
+  "common.account.candidate": {
+    "text": "ਉਮੀਦਵਾਰ",
+    "source_hash": "bdc4c07ea6ccdebe",
+    "origin": "claude"
+  },
+  "common.account.field": {
+    "text": "{role} · ਫੀਲਡ",
+    "source_hash": "6500a765ab7d3283",
+    "origin": "claude"
+  },
+  "common.account.profile": {
+    "text": "ਤੁਹਾਡੀ ਪ੍ਰੋਫਾਈਲ",
+    "source_hash": "371fda9dacbc26d1",
+    "origin": "claude"
+  },
+  "common.account.admin": {
+    "text": "ਐਡਮਿਨ ↗",
+    "source_hash": "e71b8436939c3771",
+    "origin": "claude"
+  },
+  "common.account.fieldApp": {
+    "text": "ਫੀਲਡ ਐਪ ↗",
+    "source_hash": "d85b7460fc1c5e07",
+    "origin": "claude"
+  },
+  "common.account.settings": {
+    "text": "ਸੈਟਿੰਗਾਂ",
+    "source_hash": "3c3ebb9e731af521",
+    "origin": "claude"
+  },
+  "common.account.scale": {
+    "text": "ਰੇਟਿੰਗ ਪੈਮਾਨਾ",
+    "source_hash": "95704c0319504943",
+    "origin": "claude"
+  },
+  "common.account.signOut": {
+    "text": "ਸਾਈਨ ਆਊਟ",
+    "source_hash": "7ef4243fa79d3d87",
+    "origin": "claude"
+  },
+  "common.account.signingOut": {
+    "text": "ਸਾਈਨ ਆਊਟ ਹੋ ਰਿਹਾ ਹੈ…",
+    "source_hash": "85f3343e6196eca6",
+    "origin": "claude"
+  },
+  "common.account.stay": {
+    "text": "ਇੱਥੇ ਰਹੋ",
+    "source_hash": "b26edcf1c0fcfb63",
+    "origin": "claude"
+  },
+  "common.left.unsent": {
+    "text": "{n} ਅਜੇ ਭੇਜੇ ਨਹੀਂ ਗਏ",
+    "source_hash": "8502487aee2c1512",
+    "origin": "claude"
+  },
+  "common.left.letters": {
+    "text": {
+      "one": "{n} ਚਿੱਠੀ ਨਹੀਂ ਭੇਜੀ ਗਈ",
+      "other": "{n} ਚਿੱਠੀਆਂ ਨਹੀਂ ਭੇਜੀਆਂ ਗਈਆਂ"
+    },
+    "source_hash": "0cbd254d8f6f50d3",
+    "origin": "claude"
+  },
+  "common.left.names": {
+    "text": {
+      "one": "{n} ਨਾਂ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ",
+      "other": "{n} ਨਾਂ ਨਹੀਂ ਭੇਜੇ ਗਏ"
+    },
+    "source_hash": "f37c1f587c4c37cd",
+    "origin": "claude"
+  },
+  "common.left.deleteAsk": {
+    "text": {
+      "one": "ਸਾਈਨ ਆਊਟ ਕਰ ਕੇ ਇਸਨੂੰ ਮਿਟਾਉਣਾ ਹੈ?",
+      "other": "ਸਾਈਨ ਆਊਟ ਕਰ ਕੇ ਇਹਨਾਂ ਨੂੰ ਮਿਟਾਉਣਾ ਹੈ?"
+    },
+    "source_hash": "d0cf38a46123c431",
+    "origin": "claude"
+  },
+  "common.left.anyway": {
+    "text": "ਫਿਰ ਵੀ ਸਾਈਨ ਆਊਟ ਕਰਨਾ ਹੈ?",
+    "source_hash": "1056f4bde08ce654",
+    "origin": "claude"
+  },
+  "common.signOut.needsSignal": {
+    "text": "ਸਾਈਨ ਆਊਟ ਲਈ ਸਿਗਨਲ ਚਾਹੀਦਾ ਹੈ — ਆਨਲਾਈਨ ਹੋਣ 'ਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+    "source_hash": "903780876fa5d3ff",
+    "origin": "claude"
+  },
+  "common.signOut.failed": {
+    "text": "ਸਾਈਨ ਆਊਟ ਨਹੀਂ ਹੋ ਸਕਿਆ — ਆਪਣਾ ਸਿਗਨਲ ਦੇਖੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+    "source_hash": "4059d8ce9af59505",
+    "origin": "claude"
+  },
+  "common.offline.word": {
+    "text": "ਆਫਲਾਈਨ",
+    "source_hash": "ce58727669017189",
+    "origin": "claude"
+  },
+  "common.offline.saves": {
+    "text": "ਆਫਲਾਈਨ — ਫੀਲਡ ਦਾ ਕੰਮ {device} 'ਤੇ ਸੰਭਲਦਾ ਹੈ",
+    "source_hash": "c5a161cd31afdbde",
+    "origin": "claude"
+  },
+  "common.offline.kept": {
+    "text": "{why} · {time} ਤੋਂ",
+    "source_hash": "def2290ba067237f",
+    "origin": "claude"
+  },
+  "common.offline.sent": {
+    "text": "✓ {n} ਭੇਜੇ ਗਏ",
+    "source_hash": "99c50973cd05f965",
+    "origin": "claude"
+  },
+  "common.offline.saved": {
+    "text": "{n} {device} 'ਤੇ ਸੰਭਾਲੇ ਗਏ",
+    "source_hash": "89acb8b188608c0c",
+    "origin": "claude"
+  },
+  "common.offline.refused": {
+    "text": "{n} ਰੱਦ ਹੋਏ",
+    "source_hash": "5aad04e5b7a3e786",
+    "origin": "claude"
+  },
+  "common.offline.later": {
+    "text": "ਆਨਲਾਈਨ ਹੋਣ 'ਤੇ ਭੇਜਿਆ ਜਾਵੇਗਾ",
+    "source_hash": "399838a8bf8503a0",
+    "origin": "claude"
+  },
+  "common.offline.sending": {
+    "text": "ਭੇਜਿਆ ਜਾ ਰਿਹਾ ਹੈ…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "common.offline.sendNow": {
+    "text": "ਹੁਣੇ ਭੇਜੋ",
+    "source_hash": "7f43ad19df9d95e9",
+    "origin": "claude"
+  },
+  "common.offline.dismiss": {
+    "text": "ਹਟਾਓ",
+    "source_hash": "725fa410a6607258",
+    "origin": "claude"
+  },
+  "common.offline.leftOut": {
+    "text": {
+      "one": "{n} ਜਵਾਬ ਨਹੀਂ ਸੰਭਲਿਆ — ਸਵਾਲ ਬਦਲ ਗਿਆ",
+      "other": "{n} ਜਵਾਬ ਨਹੀਂ ਸੰਭਲੇ — ਸਵਾਲ ਬਦਲ ਗਿਆ"
+    },
+    "source_hash": "005a3e5cded786a9",
+    "origin": "claude"
+  },
+  "common.offline.leftOutWho": {
+    "text": "{who} · {line}",
+    "source_hash": "abd6a350f2707040",
+    "origin": "claude"
+  },
+  "common.map.title": {
+    "text": "ਨਕਸ਼ਾ",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "common.map.show": {
+    "text": "ਨਕਸ਼ਾ ਦਿਖਾਓ",
+    "source_hash": "c1ba02030f234ea4",
+    "origin": "claude"
+  },
+  "common.map.loading": {
+    "text": "ਨਕਸ਼ਾ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…",
+    "source_hash": "d8cd73b23195914e",
+    "origin": "claude"
+  },
+  "common.map.lists": {
+    "text": {
+      "one": "{count} ਘਰ-ਘਰ ਸੂਚੀ",
+      "other": "{count} ਘਰ-ਘਰ ਸੂਚੀਆਂ"
+    },
+    "source_hash": "f67d74df84b9c20c",
+    "origin": "claude"
+  },
+  "common.map.asOf": {
+    "text": "{lists} · {time} ਤੱਕ",
+    "source_hash": "a4219877361de077",
+    "origin": "claude"
+  },
+  "common.map.older": {
+    "text": "{lists} · ਪੁਰਾਣੀ ਕਾਪੀ",
+    "source_hash": "d04095cd2e800ccd",
+    "origin": "claude"
+  },
+  "common.map.none": {
+    "text": "ਅਜੇ ਕੋਈ ਘਰ-ਘਰ ਸੂਚੀ ਨਹੀਂ",
+    "source_hash": "668a6e496c7c0c9f",
+    "origin": "claude"
+  },
+  "common.unavailable": {
+    "text": "ਉਪਲਬਧ ਨਹੀਂ",
+    "source_hash": "08885dd018d676bc",
+    "origin": "claude"
+  },
+  "common.again": {
+    "text": "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "common.version.ready": {
+    "text": "ਨਵਾਂ ਵਰਜਨ ਤਿਆਰ ਹੈ",
+    "source_hash": "ccaeaf8cdcdec928",
+    "origin": "claude"
+  },
+  "common.reload": {
+    "text": "ਮੁੜ ਲੋਡ ਕਰੋ",
+    "source_hash": "cfb48c09dee35cc0",
+    "origin": "claude"
+  },
+  "common.screen.failed": {
+    "text": "ਇਹ ਸਕਰੀਨ ਲੋਡ ਨਹੀਂ ਹੋਈ",
+    "source_hash": "83e52778e31709bb",
+    "origin": "claude"
+  },
+  "common.waiting.title": {
+    "text": "ਸਿਗਨਲ ਦੀ ਉਡੀਕ",
+    "source_hash": "f1eefe32c546ffd1",
+    "origin": "claude"
+  },
+  "common.waiting.body": {
+    "text": "ਆਨਲਾਈਨ ਹੋਣ 'ਤੇ ਆਪਣੇ ਆਪ ਖੁੱਲ੍ਹ ਜਾਵੇਗੀ।",
+    "source_hash": "7519c67ef6c31ad6",
+    "origin": "claude"
+  }
+}
