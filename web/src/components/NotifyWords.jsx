@@ -12,35 +12,18 @@
 //   <NotifyChip channel status />
 //   NOTIFIED_WORD            "Notified" · "Tried" · "Saved" beside a time
 //   people(n)                "1 person" · "3 people"
+import { t as st } from '../shifts-words.js';
+
 const NOTIFY_CHIP = { sent: 'chip-ok', queued: 'chip-warn', failed: 'chip-danger', skipped: '', opted_out: '', quiet: 'chip-warn', suppressed: 'chip-warn' };
 // What happened to one message, in plain words ("Email not sent"). 'queued'
 // means the server sent nothing because that channel isn't connected, and
 // nothing sends it later: connect it, then Notify again.
-const NOTIFY_WORDS = {
-  email: {
-    sent: 'Email sent', queued: 'Email not sent', failed: 'Email didn’t send', skipped: 'No email on file',
-    // A week's notice and the evening reminders leave out do-not-email (ext/schedule).
-    opted_out: 'Opted out of email',
-    // …and an address on the email service's suppression list (ext/mail).
-    suppressed: 'Email left off — the address bounced',
-  },
-  text: {
-    sent: 'Text sent', queued: 'Text not sent', failed: 'Text didn’t send', skipped: 'No phone on file',
-    // The texting rules hold a notice back too (server/ext/texting).
-    opted_out: 'Opted out of texts', quiet: 'Text not sent — quiet hours',
-  },
-};
-const NOTIFY_TITLE = {
-  email: {
-    queued: 'Not sent — email isn’t connected', failed: 'Try again, or reach them another way',
-    opted_out: 'They are marked do not email or do not contact',
-    suppressed: 'An earlier email to this address bounced for good or was reported as spam',
-  },
-  text: {
-    queued: 'Not sent — texting isn’t connected', failed: 'Try again, or reach them another way',
-    opted_out: 'They replied STOP or are marked do not text', quiet: 'Texts go out only in the campaign’s hours',
-  },
-};
+const KEY = { opted_out: 'optedOut' };
+const keyOf = (status) => KEY[status] || status;
+const NOTIFY_WORDS = { email: ['sent', 'queued', 'failed', 'skipped', 'opted_out', 'suppressed'], text: ['sent', 'queued', 'failed', 'skipped', 'opted_out', 'quiet'] };
+const NOTIFY_TITLE = { email: ['queued', 'failed', 'opted_out', 'suppressed'], text: ['queued', 'failed', 'opted_out', 'quiet'] };
+const wordOf = (channel, status) => (NOTIFY_WORDS[channel]?.includes(status) ? st(`shifts.told.${channel}.${keyOf(status)}`) : undefined);
+const titleOf = (channel, status) => (NOTIFY_TITLE[channel]?.includes(status) ? st(`shifts.told.why.${channel}.${keyOf(status)}`) : undefined);
 
 // One person's outcome across both channels:
 //   reached — at least one message went out
@@ -57,7 +40,7 @@ export const outcomeOf = (email, text) => {
   if (text === 'opted_out') return 'optedout';
   return 'skipped';
 };
-export const people = (n) => `${n} ${n === 1 ? 'person' : 'people'}`;
+export const people = (n) => st('shifts.told.people', { n, count: n });
 
 // The result of one Notify, counted per person, in one line:
 //   "✓ Sent to 2 people"
@@ -79,34 +62,38 @@ export function notifySummary(results) {
       if (r.text === 'queued') offText = true;
     }
   }
-  const connect = offEmail && offText ? 'email and text' : offEmail ? 'email' : 'text';
+  const connect = offEmail && offText ? 'both' : offEmail ? 'email' : 'text';
   const parts = [];
-  if (n.reached) parts.push(n.reached === total ? `✓ Sent to ${people(total)}` : `✓ Sent to ${n.reached} of ${total}`);
+  if (n.reached) parts.push(n.reached === total ? st('shifts.told.sentAll', { people: people(total) }) : st('shifts.told.sentSome', { reached: n.reached, total }));
   // The first part leads ("Not sent · 2 people …"); later ones are counts.
   const say = (lead, count) => parts.push(parts.length === 0 ? lead : count);
-  if (n.failed) say(`Not reached · ${people(n.failed)} — see Details`, `${n.failed} not reached — see Details`);
+  if (n.failed) say(st('shifts.told.failed.lead', { people: people(n.failed) }), st('shifts.told.failed.count', { count: n.failed }));
   if (n.offline) {
-    const next = `connect ${connect}, then Notify again`;
-    say(`Not sent · ${people(n.offline)} — ${next}`, `${n.offline} not sent — ${next}`);
+    const next = st(`shifts.told.connect.${connect}`);
+    say(st('shifts.told.offline.lead', { people: people(n.offline), next }), st('shifts.told.offline.count', { count: n.offline, next }));
   }
   if (quietTexts.length) {
     // "Quiet hours — sending opens at 9 am" (the server's words).
-    const note = quietTexts.find((r) => r.text_note)?.text_note || 'Quiet hours';
+    const note = quietTexts.find((r) => r.text_note)?.text_note || st('shifts.told.quiet.note');
     const k = quietTexts.length;
-    say(`${note} · ${k} ${k === 1 ? 'text' : 'texts'} not sent`, `${k} ${k === 1 ? 'text' : 'texts'} not sent — ${note.toLowerCase()}`);
+    say(st('shifts.told.quiet.lead', { n: k, count: k, note }), st('shifts.told.quiet.count', { n: k, count: k, note: note.toLowerCase() }));
   }
-  if (n.optedout) say(`Opted out of texts · ${people(n.optedout)}`, `${n.optedout} opted out of texts`);
-  if (n.skipped) say(`No email or phone on file · ${people(n.skipped)}`, `${n.skipped} with no email or phone`);
+  if (n.optedout) say(st('shifts.told.opted.lead', { people: people(n.optedout) }), st('shifts.told.opted.count', { count: n.optedout }));
+  if (n.skipped) say(st('shifts.told.skipped.lead', { people: people(n.skipped) }), st('shifts.told.skipped.count', { count: n.skipped }));
   return { text: parts.join(' · '), ok: total > 0 && n.reached === total && quietTexts.length === 0 };
 }
 
 export function NotifyChip({ channel, status }) {
   if (!status) return null;
   return (
-    <span className={`chip ${NOTIFY_CHIP[status] ?? ''}`.trim()} title={NOTIFY_TITLE[channel]?.[status]}>
-      {NOTIFY_WORDS[channel]?.[status] ?? `${channel} ${status}`}
+    <span className={`chip ${NOTIFY_CHIP[status] ?? ''}`.trim()} title={titleOf(channel, status)}>
+      {wordOf(channel, status) ?? `${channel} ${status}`}
     </span>
   );
 }
 
-export const NOTIFIED_WORD = { reached: 'Notified', failed: 'Tried', offline: 'Saved', quiet: 'Saved', optedout: 'Saved', skipped: 'Saved' };
+const NOTIFIED_KEY = { reached: 'notified', failed: 'tried', offline: 'saved', quiet: 'saved', optedout: 'saved', skipped: 'saved' };
+// Read at render, so it follows the member's language.
+export const NOTIFIED_WORD = Object.defineProperties({}, Object.fromEntries(
+  Object.entries(NOTIFIED_KEY).map(([k, w]) => [k, { enumerable: true, get: () => st(`shifts.told.word.${w}`) }]),
+));

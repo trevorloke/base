@@ -16,6 +16,8 @@ export default {
   // ── Who a send goes to: "3 subscribers" ──
   'outreach.noun.newsletter': { one: 'subscriber', other: 'subscribers' },
   'outreach.noun.press': { one: 'media contact', other: 'media contacts' },
+  'outreach.noun.influencer': { one: 'influencer', other: 'influencers' },
+  'outreach.noun.contact': { one: 'contact', other: 'contacts' },
   'outreach.noun.eblast': { one: 'person', other: 'people' },
   'outreach.noun.text': { one: 'number', other: 'numbers' },
   'outreach.noun.other': { one: 'recipient', other: 'recipients' },

@@ -762,5 +762,217 @@
     "text": "Personne pour l’instant.",
     "source_hash": "c89a669a9d7cf083",
     "origin": "claude"
+  },
+  "shifts.told.people": {
+    "text": {
+      "one": "{count} personne",
+      "many": "{count} de personnes",
+      "other": "{count} personnes"
+    },
+    "source_hash": "3f689c8354420b5c",
+    "origin": "claude"
+  },
+  "shifts.told.email.sent": {
+    "text": "Courriel envoyé",
+    "source_hash": "224f25d0fa010a23",
+    "origin": "claude"
+  },
+  "shifts.told.email.queued": {
+    "text": "Courriel non envoyé",
+    "source_hash": "3775fee6795021d4",
+    "origin": "claude"
+  },
+  "shifts.told.email.failed": {
+    "text": "Le courriel n’est pas parti",
+    "source_hash": "afd9c2455aa2418f",
+    "origin": "claude"
+  },
+  "shifts.told.email.skipped": {
+    "text": "Aucun courriel au dossier",
+    "source_hash": "edcc2c574e16c656",
+    "origin": "claude"
+  },
+  "shifts.told.email.optedOut": {
+    "text": "Désabonné des courriels",
+    "source_hash": "adb5dfec2b006c1c",
+    "origin": "claude"
+  },
+  "shifts.told.email.suppressed": {
+    "text": "Courriel écarté — l’adresse a été rejetée",
+    "source_hash": "83dd91526daccb39",
+    "origin": "claude"
+  },
+  "shifts.told.text.sent": {
+    "text": "Texto envoyé",
+    "source_hash": "c6841183b95efaf3",
+    "origin": "claude"
+  },
+  "shifts.told.text.queued": {
+    "text": "Texto non envoyé",
+    "source_hash": "e90590cf6e9af1e6",
+    "origin": "claude"
+  },
+  "shifts.told.text.failed": {
+    "text": "Le texto n’est pas parti",
+    "source_hash": "a95d263dbdef9591",
+    "origin": "claude"
+  },
+  "shifts.told.text.skipped": {
+    "text": "Aucun téléphone au dossier",
+    "source_hash": "fe81cc6c3556313e",
+    "origin": "claude"
+  },
+  "shifts.told.text.optedOut": {
+    "text": "Désabonné des textos",
+    "source_hash": "ca109c88ab53d586",
+    "origin": "claude"
+  },
+  "shifts.told.text.quiet": {
+    "text": "Texto non envoyé — heures de silence",
+    "source_hash": "f3b7b0cd781a9ba1",
+    "origin": "claude"
+  },
+  "shifts.told.why.email.queued": {
+    "text": "Non envoyé — le courriel n’est pas connecté",
+    "source_hash": "1fd29024a302ffb0",
+    "origin": "claude"
+  },
+  "shifts.told.why.email.failed": {
+    "text": "Réessayez, ou joignez cette personne autrement",
+    "source_hash": "266794f3af864e9a",
+    "origin": "claude"
+  },
+  "shifts.told.why.email.optedOut": {
+    "text": "Cette personne est marquée « ne pas envoyer de courriels » ou « ne pas contacter »",
+    "source_hash": "3a30787ba35e3ddd",
+    "origin": "claude"
+  },
+  "shifts.told.why.email.suppressed": {
+    "text": "Un courriel précédent à cette adresse a été rejeté pour de bon ou signalé comme pourriel",
+    "source_hash": "e0c1b1e5b2f2ca31",
+    "origin": "claude"
+  },
+  "shifts.told.why.text.queued": {
+    "text": "Non envoyé — les textos ne sont pas connectés",
+    "source_hash": "db75aba13def6f1f",
+    "origin": "claude"
+  },
+  "shifts.told.why.text.failed": {
+    "text": "Réessayez, ou joignez cette personne autrement",
+    "source_hash": "266794f3af864e9a",
+    "origin": "claude"
+  },
+  "shifts.told.why.text.optedOut": {
+    "text": "Cette personne a répondu STOP ou est marquée « ne pas envoyer de textos »",
+    "source_hash": "e3339ba997f19e1f",
+    "origin": "claude"
+  },
+  "shifts.told.why.text.quiet": {
+    "text": "Les textos ne partent que pendant les heures de la campagne",
+    "source_hash": "b0c6a707ccb3bc27",
+    "origin": "claude"
+  },
+  "shifts.told.sentAll": {
+    "text": "✓ Envoyé à {people}",
+    "source_hash": "31640713288506af",
+    "origin": "claude"
+  },
+  "shifts.told.sentSome": {
+    "text": "✓ Envoyé à {reached} sur {total}",
+    "source_hash": "2d24d17782fd5f9e",
+    "origin": "claude"
+  },
+  "shifts.told.failed.lead": {
+    "text": "Non joints · {people} — voir Détails",
+    "source_hash": "bce2ad8ce4f21722",
+    "origin": "claude"
+  },
+  "shifts.told.failed.count": {
+    "text": "{count} non joints — voir Détails",
+    "source_hash": "908c2f40bbb3fa84",
+    "origin": "claude"
+  },
+  "shifts.told.connect.both": {
+    "text": "connectez le courriel et les textos, puis avisez de nouveau",
+    "source_hash": "fedfef296da8bcf8",
+    "origin": "claude"
+  },
+  "shifts.told.connect.email": {
+    "text": "connectez le courriel, puis avisez de nouveau",
+    "source_hash": "0f3084d2d74e8063",
+    "origin": "claude"
+  },
+  "shifts.told.connect.text": {
+    "text": "connectez les textos, puis avisez de nouveau",
+    "source_hash": "dd579a9dc0cbe913",
+    "origin": "claude"
+  },
+  "shifts.told.offline.lead": {
+    "text": "Non envoyé · {people} — {next}",
+    "source_hash": "331c8bd48fef7be6",
+    "origin": "claude"
+  },
+  "shifts.told.offline.count": {
+    "text": "{count} non envoyés — {next}",
+    "source_hash": "54934f50f19ed521",
+    "origin": "claude"
+  },
+  "shifts.told.quiet.note": {
+    "text": "Heures de silence",
+    "source_hash": "d10c251f28ec9841",
+    "origin": "claude"
+  },
+  "shifts.told.quiet.lead": {
+    "text": {
+      "one": "{note} · {count} texto non envoyé",
+      "many": "{note} · {count} de textos non envoyés",
+      "other": "{note} · {count} textos non envoyés"
+    },
+    "source_hash": "3ca03a66474fba46",
+    "origin": "claude"
+  },
+  "shifts.told.quiet.count": {
+    "text": {
+      "one": "{count} texto non envoyé — {note}",
+      "many": "{count} de textos non envoyés — {note}",
+      "other": "{count} textos non envoyés — {note}"
+    },
+    "source_hash": "770d833e757d7c53",
+    "origin": "claude"
+  },
+  "shifts.told.opted.lead": {
+    "text": "Désabonnés des textos · {people}",
+    "source_hash": "596157f178ad145b",
+    "origin": "claude"
+  },
+  "shifts.told.opted.count": {
+    "text": "{count} désabonnés des textos",
+    "source_hash": "a5c519ce040289e4",
+    "origin": "claude"
+  },
+  "shifts.told.skipped.lead": {
+    "text": "Aucun courriel ni téléphone au dossier · {people}",
+    "source_hash": "ee94ca63cda01560",
+    "origin": "claude"
+  },
+  "shifts.told.skipped.count": {
+    "text": "{count} sans courriel ni téléphone",
+    "source_hash": "c9913de41e934fc6",
+    "origin": "claude"
+  },
+  "shifts.told.word.notified": {
+    "text": "Avisé",
+    "source_hash": "70a581f5352006ea",
+    "origin": "claude"
+  },
+  "shifts.told.word.tried": {
+    "text": "Tenté",
+    "source_hash": "e7e765da16b12139",
+    "origin": "claude"
+  },
+  "shifts.told.word.saved": {
+    "text": "Enregistré",
+    "source_hash": "d389ab991196f894",
+    "origin": "claude"
   }
 }
