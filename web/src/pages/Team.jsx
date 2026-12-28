@@ -24,13 +24,11 @@ import { OPS_INVITE } from './Enter.jsx';
 import { clockText, zoneOf } from '../components/shiftTime.js';
 import { fmtIn } from '@base-win/shared/dayparts';
 import { t, stateWord, hoursWord } from '../support-words.js';
+import { t as tt } from '../team-words.js';
 
-const ROLES = [
-  { code: 'volunteer', label: 'Volunteer', hint: 'Map, doors, calls, texts, signs' },
-  { code: 'staff',     label: 'Staff',     hint: 'Everything but the team' },
-  { code: 'treasurer', label: 'Treasurer', hint: 'Staff, plus receipt settings and exports' },
-  { code: 'manager',   label: 'Manager',   hint: 'Everything, including the team' },
-];
+// The list holds codes; a role's name and hint are read at render, in the member's language.
+const role = (code) => ({ code, get label() { return tt(`team.role.${code}`); }, get hint() { return tt(`team.hint.${code}`); } });
+const ROLES = [role('volunteer'), role('staff'), role('treasurer'), role('manager')];
 const roleLabel = (code) => ROLES.find((r) => r.code === code)?.label || code;
 // Manager-only on the server; "Cancel" appears on an invite only when
 // GET /api/actions lists it (input { id }).
@@ -76,13 +74,13 @@ function useCopy(text) {
 // shown), or the link to pass on with Copy.
 function PasswordLinkSaid({ made }) {
   const { copied, copy, ref } = useCopy(made.link || '');
-  if (made.emailed) return <p className="muted" role="status">Emailed a password link to {made.name} · it works for {made.hours} hours</p>;
+  if (made.emailed) return <p className="muted" role="status">{tt('team.pw.emailed', { name: made.name, hours: made.hours })}</p>;
   return (
     <div role="status">
-      <p className="muted pw-line">Password link for {made.name} · works for {made.hours} hours</p>
+      <p className="muted pw-line">{tt('team.pw.made', { name: made.name, hours: made.hours })}</p>
       <div className="pw-link">
         <code ref={ref} data-testid="password-link">{made.link}</code>
-        <button type="button" className="btn ot-btn-tap" onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
+        <button type="button" className="btn ot-btn-tap" onClick={copy}>{copied ? tt('team.copied') : tt('team.copyLink')}</button>
       </div>
     </div>
   );
@@ -112,13 +110,13 @@ export function JoinLink({ sent, testId }) {
     <div className="ot-result" data-status="sent" role="status">
       <div className="ot-result-head">
         <span className="ot-status-dot" data-status="sent" aria-hidden="true" />
-        <strong>{sent.emailStatus === 'sent' ? `Emailed ${sent.email}` : `Send ${sent.email} this link`}</strong>
+        <strong>{sent.emailStatus === 'sent' ? tt('team.join.emailed', { email: sent.email }) : tt('team.join.send', { email: sent.email })}</strong>
         <button type="button" className="btn ot-btn-tap ot-copy" data-copied={copied ? 'true' : 'false'} onClick={copy}>
-          {copied ? 'Copied' : 'Copy link'}
+          {copied ? tt('team.copied') : tt('team.copyLink')}
         </button>
       </div>
       <code ref={linkRef} className="ot-joinlink" data-testid={testId}>{sent.joinUrl}</code>
-      {sent.replaced && <div className="provider">The old link no longer works.</div>}
+      {sent.replaced && <div className="provider">{tt('team.join.replaced')}</div>}
     </div>
   );
 }
@@ -177,8 +175,8 @@ function InvitedRow({ inv, ids, canCancel, onChanged, onLinkGone, online = true 
         <span className="ot-row__main">
           <span className="ot-row__name ot-email"><Email value={inv.email} /></span>
           <span className="ot-row__sub">
-            <span>{inv.candidate_id ? `Candidate${inv.candidate_office ? ` · ${inv.candidate_office}` : ''}` : roleLabel(inv.role)}</span>
-            <span>until {fmtDay(inv.expires_at)}</span>
+            <span>{inv.candidate_id ? (inv.candidate_office ? tt('team.candidateOffice', { office: inv.candidate_office }) : tt('team.candidate')) : roleLabel(inv.role)}</span>
+            <span>{tt('team.until', { day: fmtDay(inv.expires_at) })}</span>
           </span>
         </span>
         {!confirming && (
@@ -186,15 +184,15 @@ function InvitedRow({ inv, ids, canCancel, onChanged, onLinkGone, online = true 
             {/* A seat's invite is made again under Candidates: a plain New link
                 here would drop the seat (the server refuses it too). */}
             {inv.candidate_id ? (
-              <Link className="btn ot-btn-tap" to="/settings/candidates">New link in Candidates</Link>
+              <Link className="btn ot-btn-tap" to="/settings/candidates">{tt('team.newLinkCandidates')}</Link>
             ) : (
               <button type="button" className="btn ot-btn-tap" disabled={busy || !online} onClick={newLink}>
-                {busy ? 'Making…' : 'New link'}
+                {busy ? tt('team.making') : tt('team.newLink')}
               </button>
             )}
             {canCancel && (
               <button type="button" className="btn btn-quiet ot-btn-tap" disabled={busy || !online}
-                onClick={() => { setConfirming(true); setSent(null); }}>Cancel</button>
+                onClick={() => { setConfirming(true); setSent(null); }}>{tt('team.cancel')}</button>
             )}
           </span>
         )}
@@ -202,12 +200,12 @@ function InvitedRow({ inv, ids, canCancel, onChanged, onLinkGone, online = true 
       {(confirming || live || error) && (
         <div className="ot-body">
           {confirming && (
-            <div className="ot-confirm ot-confirm-danger" role="group" aria-label="Cancel invite">
-              <span>Cancel this invite?</span>
+            <div className="ot-confirm ot-confirm-danger" role="group" aria-label={tt('team.cancelInvite')}>
+              <span>{tt('team.cancelInviteAsk')}</span>
               <button type="button" className="btn ot-btn-tap ot-btn-danger" disabled={busy} onClick={cancel}>
-                {busy ? 'Cancelling…' : 'Yes'}
+                {busy ? tt('team.cancelling') : tt('team.yes')}
               </button>
-              <button type="button" className="btn btn-quiet ot-btn-tap" disabled={busy} onClick={() => setConfirming(false)}>No</button>
+              <button type="button" className="btn btn-quiet ot-btn-tap" disabled={busy} onClick={() => setConfirming(false)}>{tt('team.no')}</button>
             </div>
           )}
           {live && <JoinLink sent={sent} />}
@@ -237,7 +235,7 @@ function MemberRow({ m, isMe, online, onRole, onChanged, twoStep = null, onTwoSt
     try {
       await action('twostep.reset', { user_id: m.id });
       setResetting(false);
-      setSaid(`Two-step sign-in reset — ${m.name} is signed out.`);
+      setSaid(tt('team.twoStepReset', { name: m.name }));
       onTwoStep?.();
     } catch (err) {
       setError(err.message);
@@ -252,7 +250,7 @@ function MemberRow({ m, isMe, online, onRole, onChanged, twoStep = null, onTwoSt
     try {
       await action('google.unlinkMember', { user_id: m.id });
       setUnlinking(false);
-      setSaid(`Google unlinked — ${m.name} is signed out.`);
+      setSaid(tt('team.googleUnlinked', { name: m.name }));
       onGoogle?.();
     } catch (err) {
       setError(err.message);
@@ -286,23 +284,23 @@ function MemberRow({ m, isMe, online, onRole, onChanged, twoStep = null, onTwoSt
     <li className="ot-item">
       <div className="ot-row ot-row--static ot-row--wrap">
         <span className="ot-row__main">
-          <span className="ot-row__name">{m.name}{isMe ? <span className="muted"> (you)</span> : null}</span>
+          <span className="ot-row__name">{m.name}{isMe ? <span className="muted"> {tt('team.you')}</span> : null}</span>
           <span className="ot-row__sub ot-row__sub--stack">
             <span className="ot-email">{m.email ? <Email value={m.email} /> : '—'}</span>
-            <span>since {fmtDay(m.created_at)}{twoStep?.on && (twoStep.locked
-              ? <span className="chip chip-warn tm-2step" title="Too many wrong codes in a row: codes from their app are locked until they use a recovery code or you reset it">Two-step locked</span>
-              : <span className="chip chip-ok tm-2step">Two-step on</span>)}
+            <span>{tt('team.since', { day: fmtDay(m.created_at) })}{twoStep?.on && (twoStep.locked
+              ? <span className="chip chip-warn tm-2step" title={tt('team.twoStepLockedWhy')}>{tt('team.twoStepLocked')}</span>
+              : <span className="chip chip-ok tm-2step">{tt('team.twoStepOn')}</span>)}
             {google && <span className="chip tm-google">Google</span>}
-            {m.support && <span className="chip op-chip">base.win support</span>}</span>
+            {m.support && <span className="chip op-chip">{tt('team.supportChip')}</span>}</span>
             {m.support && <span className="op-row-note">{t('support.visits.removeNote')}</span>}
           </span>
         </span>
         <span className="ot-actions ot-row__acts">
           {/* A candidate's seat (Settings → Candidates): their role stays volunteer until they're unlinked there. */}
           {m.candidate ? (
-            <span className="ot-role tm-candidate">Candidate{m.candidate_office ? ` · ${m.candidate_office}` : ''}</span>
+            <span className="ot-role tm-candidate">{m.candidate_office ? tt('team.candidateOffice', { office: m.candidate_office }) : tt('team.candidate')}</span>
           ) : (
-            <select className="input ot-role" aria-label={`Role for ${m.name}`} value={m.role}
+            <select className="input ot-role" aria-label={tt('team.roleFor', { name: m.name })} value={m.role}
               disabled={isMe || !online || busy} onChange={(e) => onRole(m.id, e.target.value)}>
               {ROLES.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
             </select>
@@ -310,33 +308,33 @@ function MemberRow({ m, isMe, online, onRole, onChanged, twoStep = null, onTwoSt
           {/* In another campaign here too: that's reset from the server's shell. */}
           {!isMe && twoStep?.on && !twoStep.elsewhere && !confirming && !resetting && (
             <button type="button" className="btn btn-quiet ot-btn-tap" disabled={busy || !online}
-              onClick={() => { setResetting(true); setSaid(null); }}>Reset two-step</button>
+              onClick={() => { setResetting(true); setSaid(null); }}>{tt('team.resetTwoStep')}</button>
           )}
           {/* In another campaign here too: they unlink it themselves on Your profile. */}
           {!isMe && google && !google.elsewhere && !confirming && !resetting && !unlinking && (
             <button type="button" className="btn btn-quiet ot-btn-tap tm-unlink-google" disabled={busy || !online}
-              onClick={() => { setUnlinking(true); setSaid(null); setError(null); }}>Unlink Google</button>
+              onClick={() => { setUnlinking(true); setSaid(null); setError(null); }}>{tt('team.unlinkGoogle')}</button>
           )}
           {/* Not for yourself or a manager (they use Forgot password); Team says when. */}
           {pwLink && !confirming && !resetting && !unlinking && !linking && (
             <button type="button" className="btn btn-quiet ot-btn-tap tm-pw-link" disabled={busy || !online}
-              onClick={() => { setLinking(true); setMade(null); setSaid(null); setError(null); }}>Password link</button>
+              onClick={() => { setLinking(true); setMade(null); setSaid(null); setError(null); }}>{tt('team.passwordLink')}</button>
           )}
           {!isMe && !confirming && !resetting && !unlinking && !linking && (
             <button type="button" className="btn btn-quiet ot-btn-tap" disabled={busy || !online}
-              onClick={() => setConfirming(true)}>Remove</button>
+              onClick={() => setConfirming(true)}>{tt('team.remove')}</button>
           )}
         </span>
       </div>
       {(linking || made) && (
         <div className="ot-body">
           {linking && (
-            <div className="ot-confirm" role="group" aria-label={`Make a password link for ${m.name}`}>
-              <span>Make a password link for {m.name}?</span>
+            <div className="ot-confirm" role="group" aria-label={tt('team.pwAskLabel', { name: m.name })}>
+              <span>{tt('team.pwAsk', { name: m.name })}</span>
               <button type="button" className="btn ot-btn-tap" disabled={busy} onClick={makeLink}>
-                {busy ? 'Making…' : 'Yes'}
+                {busy ? tt('team.making') : tt('team.yes')}
               </button>
-              <button type="button" className="btn btn-quiet ot-btn-tap" disabled={busy} onClick={() => { setLinking(false); setError(null); }}>No</button>
+              <button type="button" className="btn btn-quiet ot-btn-tap" disabled={busy} onClick={() => { setLinking(false); setError(null); }}>{tt('team.no')}</button>
             </div>
           )}
           {made && <PasswordLinkSaid made={made} />}
@@ -345,21 +343,21 @@ function MemberRow({ m, isMe, online, onRole, onChanged, twoStep = null, onTwoSt
       {(resetting || unlinking || said) && (
         <div className="ot-body">
           {unlinking && (
-            <div className="ot-confirm ot-confirm-danger" role="group" aria-label={`Unlink Google for ${m.name}`}>
-              <span>Unlink Google for {m.name}? They’re signed out and sign in with their password.</span>
+            <div className="ot-confirm ot-confirm-danger" role="group" aria-label={tt('team.unlinkLabel', { name: m.name })}>
+              <span>{tt('team.unlinkAsk', { name: m.name })}</span>
               <button type="button" className="btn ot-btn-tap ot-btn-danger" disabled={busy} onClick={unlinkGoogle}>
-                {busy ? 'Unlinking…' : 'Unlink'}
+                {busy ? tt('team.unlinking') : tt('team.unlink')}
               </button>
-              <button type="button" className="btn btn-quiet ot-btn-tap" disabled={busy} onClick={() => { setUnlinking(false); setError(null); }}>Cancel</button>
+              <button type="button" className="btn btn-quiet ot-btn-tap" disabled={busy} onClick={() => { setUnlinking(false); setError(null); }}>{tt('team.cancel')}</button>
             </div>
           )}
           {resetting && (
-            <div className="ot-confirm ot-confirm-danger" role="group" aria-label={`Reset two-step sign-in for ${m.name}`}>
-              <span>Reset {m.name}’s two-step sign-in? They’re signed out and sign in with their password.</span>
+            <div className="ot-confirm ot-confirm-danger" role="group" aria-label={tt('team.resetLabel', { name: m.name })}>
+              <span>{tt('team.resetAsk', { name: m.name })}</span>
               <button type="button" className="btn ot-btn-tap ot-btn-danger" disabled={busy} onClick={reset}>
-                {busy ? 'Resetting…' : 'Yes, reset'}
+                {busy ? tt('team.resetting') : tt('team.yesReset')}
               </button>
-              <button type="button" className="btn btn-quiet ot-btn-tap" disabled={busy} onClick={() => { setResetting(false); setError(null); }}>No</button>
+              <button type="button" className="btn btn-quiet ot-btn-tap" disabled={busy} onClick={() => { setResetting(false); setError(null); }}>{tt('team.no')}</button>
             </div>
           )}
           {said && <p className="muted" role="status">{said}</p>}
@@ -368,12 +366,12 @@ function MemberRow({ m, isMe, online, onRole, onChanged, twoStep = null, onTwoSt
       {(confirming || error) && (
         <div className="ot-body">
           {confirming && (
-            <div className="ot-confirm ot-confirm-danger" role="group" aria-label={`Remove ${m.name}`}>
-              <span>Remove {m.name} from the team? They are signed out at once and would need a new invite.</span>
+            <div className="ot-confirm ot-confirm-danger" role="group" aria-label={tt('team.removeLabel', { name: m.name })}>
+              <span>{tt('team.removeAsk', { name: m.name })}</span>
               <button type="button" className="btn ot-btn-tap ot-btn-danger" disabled={busy} onClick={remove}>
-                {busy ? 'Removing…' : 'Yes, remove'}
+                {busy ? tt('team.removing') : tt('team.yesRemove')}
               </button>
-              <button type="button" className="btn btn-quiet ot-btn-tap" disabled={busy} onClick={() => setConfirming(false)}>No</button>
+              <button type="button" className="btn btn-quiet ot-btn-tap" disabled={busy} onClick={() => setConfirming(false)}>{tt('team.no')}</button>
             </div>
           )}
           {error && <p className="error">{error}</p>}
@@ -400,16 +398,16 @@ function TwoStepRequirement({ data, online, onChanged }) {
   };
   return (
     <section className="tm-2step-sec" aria-labelledby="tm-2step-h">
-      <h2 className="ot-sec-h" id="tm-2step-h">Two-step sign-in</h2>
+      <h2 className="ot-sec-h" id="tm-2step-h">{tt('team.twoStep.title')}</h2>
       <label className="ot-check">
         <input type="checkbox" checked={required} disabled={busy || !online || (!required && !data.you)}
           aria-describedby={hintId} onChange={(e) => toggle(e.target.checked)} />
-        <span>Require two-step sign-in for managers, treasurers and staff</span>
+        <span>{tt('team.twoStep.require')}</span>
       </label>
       <p className="muted tm-2step-hint" id={hintId}>
         {!required && !data.you
-          ? <>Turn yours on first, in <Link to="/profile">Your profile</Link>.</>
-          : 'When ticked, managers, treasurers, staff and anyone given an area set it up at their next sign-in, before anything else: a code from an app on their phone, and ten recovery codes to keep.'}
+          ? tt('team.twoStep.yoursFirst', { link: <Link key="link" to="/profile">{tt('team.twoStep.profile')}</Link> })
+          : tt('team.twoStep.about')}
       </p>
       {error && <p className="error" role="alert">{error}</p>}
     </section>
@@ -437,14 +435,14 @@ function SupportVisits({ me, online }) {
   const [said, setSaid] = useState(null);
   const hoursId = useId();
   if (op.data?.demo) return null;
-  const heading = <h2 className="ot-sec-h" id="op-sec-h">base.win support</h2>;
+  const heading = <h2 className="ot-sec-h" id="op-sec-h">{tt('team.supportChip')}</h2>;
   if (!op.data) {
     return (
       <section className="op-sec" aria-labelledby="op-sec-h">
         {heading}
         {op.isError
-          ? <p className="error">Unavailable — <button type="button" className="btn-link" onClick={() => op.refetch()}>Try again</button></p>
-          : <p className="muted">Loading…</p>}
+          ? <p className="error">{tt('team.unavailable')} <button type="button" className="btn-link" onClick={() => op.refetch()}>{tt('team.tryAgain')}</button></p>
+          : <p className="muted">{tt('team.loading')}</p>}
       </section>
     );
   }
@@ -534,7 +532,7 @@ function RolesHelp() {
   return (
     <div className="ot-more-wrap">
       <button type="button" className="ot-more disclose" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
-        Roles
+        {tt('team.roles')}
       </button>
       {open && (
         <ul id={id} className="ot-roles ot-more-body">
@@ -630,33 +628,33 @@ export default function Team({ embedded = false }) {
 
   return (
     <div className="ot-page">
-      {!embedded && <div className="ot-top"><h1>Team</h1></div>}
+      {!embedded && <div className="ot-top"><h1>{tt('team.title')}</h1></div>}
 
       <form className="ot-invite" onSubmit={invite}>
-        <label htmlFor="team-email" className="ot-sr">Email</label>
+        <label htmlFor="team-email" className="ot-sr">{tt('team.email')}</label>
         <input id="team-email" className="input ot-invite__email" type="email" required maxLength={320}
-          autoCapitalize="off" spellCheck={false} placeholder="Email"
+          autoCapitalize="off" spellCheck={false} placeholder={tt('team.email')}
           value={email} onChange={(e) => setEmail(e.target.value)} />
-        <label htmlFor="team-role" className="ot-sr">Role</label>
+        <label htmlFor="team-role" className="ot-sr">{tt('team.role')}</label>
         <select id="team-role" className="input ot-role" value={role} onChange={(e) => setRole(e.target.value)}>
           {ROLES.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
         </select>
         <button type="submit" className="btn btn-primary ot-btn-tap" disabled={busy || !online}>
-          {busy ? 'Inviting…' : emailOn ? 'Send invite' : 'Get invite link'}
+          {busy ? tt('team.inviting') : emailOn ? tt('team.sendInvite') : tt('team.getLink')}
         </button>
       </form>
-      {!online && <NeedsSignalLine>Inviting, changing roles and removing need signal</NeedsSignalLine>}
+      {!online && <NeedsSignalLine>{tt('team.needSignal')}</NeedsSignalLine>}
       {error && <p className="error">{error}</p>}
       {sent?.joinUrl && <JoinLink sent={sent} testId="join-url" />}
-      {sent?.done && <p className="muted" role="status">{sent.email} is already on the team.</p>}
-      {sent?.error && <p className="error" role="alert">Couldn’t invite {sent.email}: {sent.error}</p>}
+      {sent?.done && <p className="muted" role="status">{tt('team.already', { email: sent.email })}</p>}
+      {sent?.error && <p className="error" role="alert">{tt('team.inviteFail', { email: sent.email, error: sent.error })}</p>}
 
       {/* Not loaded (no signal): say so, never "Members 0". */}
       {!team.data ? (
-        noSignal(team) ? <NoSignal /> : team.isError ? <p className="error">{team.error.message}</p> : <p className="muted">Loading…</p>
+        noSignal(team) ? <NoSignal /> : team.isError ? <p className="error">{team.error.message}</p> : <p className="muted">{tt('team.loading')}</p>
       ) : (
       <>
-      <h2 className="ot-sec-h">Members <span className="ot-count">{members.length}</span></h2>
+      <h2 className="ot-sec-h">{tt('team.members')} <span className="ot-count">{members.length}</span></h2>
       <ul className="ot-list">
         {members.map((m) => (
           <MemberRow key={m.id} m={m} isMe={m.id === me.user.id} online={online} onRole={setMemberRole} onChanged={refresh}
@@ -665,12 +663,12 @@ export default function Team({ embedded = false }) {
         ))}
       </ul>
       {pwLinks.data?.on && pwLinks.data?.address === false && (
-        <p className="muted">Password links need this campaign’s web address setting (BASE_PUBLIC_URL).</p>
+        <p className="muted">{tt('team.pwNeedsAddress')}</p>
       )}
 
       {invites.length > 0 && (
         <>
-          <h2 className="ot-sec-h">Invited <span className="ot-count">{invites.length}</span></h2>
+          <h2 className="ot-sec-h">{tt('team.invited')} <span className="ot-count">{invites.length}</span></h2>
           <ul className="ot-list">
             {invites.map(({ inv, ids }) => (
               <InvitedRow key={String(inv.email).toLowerCase()} inv={inv} ids={ids} canCancel={canCancel}

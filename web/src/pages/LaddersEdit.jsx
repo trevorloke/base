@@ -36,12 +36,13 @@ import { action, apiGet } from '../api.js';
 import { LANGUAGES as SITE_LANGUAGES } from '@base-win/shared/site/languages';
 import { NeedsSignal, NoSignal, noSignal, useOnline } from '../components/NoSignal.jsx';
 import {
-  CONNECT_TO, GOAL_HINT, GoalPicker, LadBack, OTHER_STEPS, STEP_KINDS, TriggerPicker, countsLine, fmtWhen, goalOf, logLine,
+  CONNECT_TO, GoalPicker, LadBack, STEP_KINDS, TriggerPicker, countsLine, fmtWhen, goalHint, goalOf, logLine, otherSteps,
   stepLine, triggerLine, triggerMissing, whereLine,
 } from '../components/LaddersBits.jsx';
 import {
   FILLS, KNOWN_STEPS, cleanStep, emailWho, hookMissing, hookSaid, hookWho, textNamesCampaign, textWho, toCodes, toWords, unfilled,
 } from '../components/LaddersWords.js';
+import { t as wt } from '../ladders-words.js';
 import './shifts.css';
 import './ladders.css';
 import './ladders-webhook.css';
@@ -63,20 +64,20 @@ const TEXT_MAX = 900;
 // What a step needs before it can be saved. campaign: its name, which a
 // text must say (or carry [campaign]).
 const missing = (s, campaign) => {
-  if (s.kind === 'wait' && !(Number(s.n) >= 1)) return 'How long?';
-  if (s.kind === 'email' && !s.subject.trim()) return 'Add a subject';
-  if (s.kind === 'email' && !s.body.trim()) return 'Add a message';
+  if (s.kind === 'wait' && !(Number(s.n) >= 1)) return wt('ladders.edit.need.howLong');
+  if (s.kind === 'email' && !s.subject.trim()) return wt('ladders.edit.need.subject');
+  if (s.kind === 'email' && !s.body.trim()) return wt('ladders.edit.need.message');
   if (s.kind === 'email') { const u = unfilled(s.subject) || unfilled(s.body); if (u) return u; }
   // The codes stored are a little longer than the words in the field.
-  if (s.kind === 'email' && s.subject.trim().length > 200) return 'Shorten the subject';
-  if (s.kind === 'email' && s.body.trim().length > 20000) return 'Shorten the message';
-  if (s.kind === 'text' && !s.body.trim()) return 'Write the text';
+  if (s.kind === 'email' && s.subject.trim().length > 200) return wt('ladders.edit.need.shortSubject');
+  if (s.kind === 'email' && s.body.trim().length > 20000) return wt('ladders.edit.need.shortMessage');
+  if (s.kind === 'text' && !s.body.trim()) return wt('ladders.edit.need.text');
   if (s.kind === 'text') { const u = unfilled(s.body); if (u) return u; }
-  if (s.kind === 'text' && s.body.trim().length > TEXT_MAX) return 'Shorten the text';
-  if (s.kind === 'text' && !textNamesCampaign(s.body, campaign)) return `Say it’s ${campaign || 'the campaign'} — + Campaign puts the name in`;
-  if ((s.kind === 'tag' || s.kind === 'untag') && !s.tag.trim()) return 'Add a tag';
-  if (s.kind === 'followup' && !s.text.trim()) return 'Say what to do';
-  if (s.kind === 'followup' && s.text.trim().length > 300) return 'Shorten the follow-up';
+  if (s.kind === 'text' && s.body.trim().length > TEXT_MAX) return wt('ladders.edit.need.shortText');
+  if (s.kind === 'text' && !textNamesCampaign(s.body, campaign)) return wt('ladders.edit.need.sayWho', { campaign: campaign || wt('ladders.edit.theCampaign') });
+  if ((s.kind === 'tag' || s.kind === 'untag') && !s.tag.trim()) return wt('ladders.edit.need.tag');
+  if (s.kind === 'followup' && !s.text.trim()) return wt('ladders.edit.need.followup');
+  if (s.kind === 'followup' && s.text.trim().length > 300) return wt('ladders.edit.need.shortFollowup');
   if (s.kind === 'webhook') return hookMissing(s);
   return null;
 };
@@ -101,24 +102,24 @@ function EmailFields({ s, set, idp }) {
   return (
     <>
       <div className="field">
-        <label htmlFor={`${idp}-subj`}>Subject</label>
+        <label htmlFor={`${idp}-subj`}>{wt('ladders.edit.subject')}</label>
         <input id={`${idp}-subj`} ref={subject} className="input lad-input" maxLength={200} autoComplete="off"
-          placeholder="Thanks for signing" value={toWords(s.subject)}
+          placeholder={wt('ladders.edit.subjectExample')} value={toWords(s.subject)}
           onFocus={() => { last.current = 'subject'; }} onChange={(e) => set({ ...s, subject: toCodes(e.target.value) })} />
       </div>
       <div className="field">
-        <label htmlFor={`${idp}-body`}>Message</label>
+        <label htmlFor={`${idp}-body`}>{wt('ladders.edit.message')}</label>
         <textarea id={`${idp}-body`} ref={body} className="input lad-input lad-body" rows={6} maxLength={20000}
-          placeholder="Thank you for signing." value={toWords(s.body)}
+          placeholder={wt('ladders.edit.messageExample')} value={toWords(s.body)}
           onFocus={() => { last.current = 'body'; }} onChange={(e) => set({ ...s, body: toCodes(e.target.value) })} />
       </div>
-      <div className="lad-tokens" role="group" aria-label="Fill in">
+      <div className="lad-tokens" role="group" aria-label={wt('ladders.edit.fillIn')}>
         {FILLS.map((f) => (
           <button key={f.code} type="button" className="btn btn-quiet ops-tap lad-token"
             onMouseDown={(e) => e.preventDefault()} onClick={() => insert(f.word)}>{f.button}</button>
         ))}
       </div>
-      <p className="lad-hint">An unsubscribe link is added.</p>
+      <p className="lad-hint">{wt('ladders.edit.unsubscribeAdded')}</p>
     </>
   );
 }
@@ -145,18 +146,18 @@ function TextFields({ s, set, idp }) {
   return (
     <>
       <div className="field">
-        <label htmlFor={`${idp}-text`}>Text</label>
+        <label htmlFor={`${idp}-text`}>{wt('ladders.edit.text')}</label>
         <textarea id={`${idp}-text`} ref={box} className="input lad-input lad-body lad-text" rows={4} maxLength={TEXT_MAX}
-          aria-describedby={`${idp}-text-hint`} placeholder="Hi [first name], thanks for signing up! — [campaign]"
+          aria-describedby={`${idp}-text-hint`} placeholder={wt('ladders.edit.textExample')}
           value={toWords(s.body)} onChange={(e) => set({ ...s, body: toCodes(e.target.value) })} />
       </div>
-      <div className="lad-tokens" role="group" aria-label="Fill in">
+      <div className="lad-tokens" role="group" aria-label={wt('ladders.edit.fillIn')}>
         {FILLS.map((f) => (
           <button key={f.code} type="button" className="btn btn-quiet ops-tap lad-token"
             onMouseDown={(e) => e.preventDefault()} onClick={() => insert(f.word)}>{f.button}</button>
         ))}
       </div>
-      <p className="lad-hint" id={`${idp}-text-hint`}>Say who it’s from. {auth ? <>“{auth}” and “Reply STOP to opt out” are added.</> : '“Reply STOP to opt out” is added.'} <span className="mono">{n}/{TEXT_MAX}</span></p>
+      <p className="lad-hint" id={`${idp}-text-hint`}>{auth ? wt('ladders.edit.textAddsBoth', { line: auth }) : wt('ladders.edit.textAdds')} <span className="mono">{n}/{TEXT_MAX}</span></p>
     </>
   );
 }
@@ -199,11 +200,11 @@ function SendTest({ s }) {
   };
   return (
     <div className="lad-hook-more">
-      <span className="lad-hook-more__name">Send a test</span>
-      <p className="lad-hint">One message about a made-up person, Sam Example.</p>
+      <span className="lad-hook-more__name">{wt('ladders.edit.sendTest')}</span>
+      <p className="lad-hint">{wt('ladders.edit.sendTestHint')}</p>
       <div className="ops-actions">
-        <button type="button" className="btn ops-tap" disabled={!online} aria-busy={busy} onClick={send}>{busy ? 'Sending…' : 'Send a test'}</button>
-        {!online && <NeedsSignal>Needs signal</NeedsSignal>}
+        <button type="button" className="btn ops-tap" disabled={!online} aria-busy={busy} onClick={send}>{busy ? wt('ladders.edit.sending') : wt('ladders.edit.sendTest')}</button>
+        {!online && <NeedsSignal>{wt('ladders.edit.needsSignal')}</NeedsSignal>}
       </div>
       {said && <p className={said.ok ? 'ops-done lad-hook-said' : 'error lad-hook-said'} role={said.ok ? 'status' : 'alert'}>{said.words}</p>}
     </div>
@@ -246,35 +247,35 @@ function SigningSecret() {
   const hide = () => { focusOn(() => showBtn.current); setSecret(null); setCopied(false); setConfirm(false); setMade(false); setError(null); };
   return (
     <div className="lad-hook-more lad-hook-secret">
-      <span className="lad-hook-more__name">Signing secret</span>
-      <p className="lad-hint">For whoever runs the other tool: it proves a message came from base.win.</p>
+      <span className="lad-hook-more__name">{wt('ladders.edit.secret')}</span>
+      <p className="lad-hint">{wt('ladders.edit.secretHint')}</p>
       {secret ? (
         <>
           <code className="lad-hook-secret__code">{secret}</code>
-          {made && <p className="ops-done lad-hook-said">New secret — the old one no longer works.</p>}
+          {made && <p className="ops-done lad-hook-said">{wt('ladders.edit.secretNew')}</p>}
           {confirm ? (
             <div className="ops-confirm">
-              <span>Make a new secret? The old one stops working.</span>
-              <button type="button" className="btn ops-danger ops-tap" disabled={!online} aria-busy={busy} onClick={() => ask('ladder.newSigningSecret')}>Yes</button>
-              <button ref={noBtn} type="button" className="btn btn-quiet ops-tap" onClick={() => { focusOn(() => newBtn.current); setConfirm(false); }}>No</button>
-              {!online && <NeedsSignal>Needs signal</NeedsSignal>}
+              <span>{wt('ladders.edit.secretAsk')}</span>
+              <button type="button" className="btn ops-danger ops-tap" disabled={!online} aria-busy={busy} onClick={() => ask('ladder.newSigningSecret')}>{wt('ladders.edit.yes')}</button>
+              <button ref={noBtn} type="button" className="btn btn-quiet ops-tap" onClick={() => { focusOn(() => newBtn.current); setConfirm(false); }}>{wt('ladders.edit.no')}</button>
+              {!online && <NeedsSignal>{wt('ladders.edit.needsSignal')}</NeedsSignal>}
             </div>
           ) : (
             <div className="ops-actions">
-              <button ref={copyBtn} type="button" className="btn ops-tap" onClick={copy}>{copied ? '✓ Copied' : 'Copy'}</button>
-              <button type="button" className="btn btn-quiet ops-tap" onClick={hide}>Hide</button>
-              <button ref={newBtn} type="button" className="btn btn-quiet ops-tap" onClick={() => { focusOn(() => noBtn.current); setConfirm(true); }}>Make a new secret</button>
+              <button ref={copyBtn} type="button" className="btn ops-tap" onClick={copy}>{copied ? wt('ladders.edit.copied') : wt('ladders.edit.copy')}</button>
+              <button type="button" className="btn btn-quiet ops-tap" onClick={hide}>{wt('ladders.edit.hide')}</button>
+              <button ref={newBtn} type="button" className="btn btn-quiet ops-tap" onClick={() => { focusOn(() => noBtn.current); setConfirm(true); }}>{wt('ladders.edit.secretMake')}</button>
             </div>
           )}
         </>
       ) : (
         <div className="ops-actions">
-          <button ref={showBtn} type="button" className="btn ops-tap" disabled={!online} aria-busy={busy} onClick={() => ask('ladder.signingSecret')}>Show secret</button>
-          {!online && <NeedsSignal>Needs signal</NeedsSignal>}
+          <button ref={showBtn} type="button" className="btn ops-tap" disabled={!online} aria-busy={busy} onClick={() => ask('ladder.signingSecret')}>{wt('ladders.edit.secretShow')}</button>
+          {!online && <NeedsSignal>{wt('ladders.edit.needsSignal')}</NeedsSignal>}
         </div>
       )}
       {error && <p className="error lad-hook-said" role="alert">{error}</p>}
-      <span className="lad-sr" role="status">{copied ? 'Copied' : made ? 'New secret shown' : secret ? 'Secret shown' : ''}</span>
+      <span className="lad-sr" role="status">{copied ? wt('ladders.edit.saidCopied') : made ? wt('ladders.edit.saidNewSecret') : secret ? wt('ladders.edit.saidSecret') : ''}</span>
     </div>
   );
 }
@@ -287,20 +288,20 @@ function HookFields({ s, set, idp }) {
   return (
     <div className="lad-hook">
       <div className="field">
-        <label htmlFor={`${idp}-url`}>Web address</label>
+        <label htmlFor={`${idp}-url`}>{wt('ladders.edit.webAddress')}</label>
         <input id={`${idp}-url`} className="input lad-input" inputMode="url" maxLength={500} autoComplete="off"
           autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-describedby={`${idp}-url-hint`}
           placeholder="https://hooks.zapier.com/…" value={s.url} onChange={(e) => set({ ...s, url: e.target.value })} />
       </div>
       <div className="field">
-        <label htmlFor={`${idp}-label`}>Label — what to call the other tool</label>
+        <label htmlFor={`${idp}-label`}>{wt('ladders.edit.hookLabel')}</label>
         <input id={`${idp}-label`} className="input lad-input" maxLength={40} autoComplete="off"
           placeholder="Zapier" value={s.label} onChange={(e) => set({ ...s, label: e.target.value })} />
       </div>
-      <p className="lad-hint" id={`${idp}-url-hint`}>Sends their name, postal code and tags. Email only if they said yes; mobile never after STOP.</p>
+      <p className="lad-hint" id={`${idp}-url-hint`}>{wt('ladders.edit.hookSends')}</p>
       <button type="button" className="ops-more disclose disclose--inline" aria-expanded={more} aria-controls={`${idp}-more`}
         onClick={() => setMore((v) => !v)}>
-        More details
+        {wt('ladders.edit.moreDetails')}
       </button>
       {more && (
         <div id={`${idp}-more`} className="ops-more-body lad-hook-mores">
@@ -317,13 +318,13 @@ function StepFields({ s, set, idp, tags }) {
     return (
       <div className="lad-wait">
         <div className="field">
-          <label htmlFor={`${idp}-n`}>Wait</label>
+          <label htmlFor={`${idp}-n`}>{wt('ladders.edit.wait')}</label>
           <input id={`${idp}-n`} className="input lad-input lad-num" type="number" inputMode="numeric" min={1} max={365}
             value={s.n} onChange={(e) => set({ ...s, n: e.target.value })} />
         </div>
-        <div className="ops-seg lad-seg" role="group" aria-label="Hours or days">
+        <div className="ops-seg lad-seg" role="group" aria-label={wt('ladders.edit.hoursOrDays')}>
           {['hours', 'days'].map((u) => (
-            <button key={u} type="button" aria-pressed={s.unit === u} onClick={() => set({ ...s, unit: u })}>{u === 'hours' ? 'Hours' : 'Days'}</button>
+            <button key={u} type="button" aria-pressed={s.unit === u} onClick={() => set({ ...s, unit: u })}>{u === 'hours' ? wt('ladders.edit.hours') : wt('ladders.edit.days')}</button>
           ))}
         </div>
       </div>
@@ -334,9 +335,9 @@ function StepFields({ s, set, idp, tags }) {
   if (s.kind === 'tag' || s.kind === 'untag') {
     return (
       <div className="field">
-        <label htmlFor={`${idp}-tag`}>{s.kind === 'tag' ? 'Add tag' : 'Remove tag'}</label>
+        <label htmlFor={`${idp}-tag`}>{s.kind === 'tag' ? wt('ladders.edit.addTag') : wt('ladders.edit.removeTag')}</label>
         <input id={`${idp}-tag`} className="input lad-input" list={`${idp}-tags`} maxLength={40} autoComplete="off"
-          placeholder="thanked" value={s.tag} onChange={(e) => set({ ...s, tag: e.target.value })} />
+          placeholder={wt('ladders.edit.tagExample')} value={s.tag} onChange={(e) => set({ ...s, tag: e.target.value })} />
         <datalist id={`${idp}-tags`}>{(tags || []).map((t) => <option key={t} value={t} />)}</datalist>
       </div>
     );
@@ -345,18 +346,18 @@ function StepFields({ s, set, idp, tags }) {
   if (s.kind === 'followup') {
     return (
       <div className="field">
-        <label htmlFor={`${idp}-fu`}>Follow-up for staff</label>
+        <label htmlFor={`${idp}-fu`}>{wt('ladders.edit.followup')}</label>
         <input id={`${idp}-fu`} className="input lad-input" maxLength={300} autoComplete="off"
-          placeholder="Call [first name] to say thanks" value={toWords(s.text)}
+          placeholder={wt('ladders.edit.followupExample')} value={toWords(s.text)}
           onChange={(e) => set({ ...s, text: toCodes(e.target.value) })} />
       </div>
     );
   }
-  if (s.kind === 'stop') return <p className="lad-hint">The ladder ends here for them.</p>;
+  if (s.kind === 'stop') return <p className="lad-hint">{wt('ladders.edit.endsHere')}</p>;
   // A kind this page has no fields for (LaddersWords.js UNKNOWN_STEP): it
   // can be moved here, and saving hands it back as it is; to take it away
   // the server asks for a reload first (KNOWN_STEPS).
-  return <p className="lad-hint">Reload the page to see and change this step.</p>;
+  return <p className="lad-hint">{wt('ladders.edit.reload')}</p>;
 }
 
 // problem: why the server wouldn't save this step ({ message }: LaddersEdit's
@@ -382,7 +383,7 @@ function StepEditor({ initial, saveLabel, onSave, onCancel, busy, tags, extra, c
       {(error || refused) && <p className="error" role="alert">{error || refused}</p>}
       <div className="ops-actions">
         <button type="submit" className="btn ops-solid ops-tap" disabled={busy}>{saveLabel}</button>
-        <button type="button" className="btn btn-quiet ops-tap" onClick={onCancel}>Cancel</button>
+        <button type="button" className="btn btn-quiet ops-tap" onClick={onCancel}>{wt('ladders.edit.cancel')}</button>
         {extra}
       </div>
     </form>
@@ -410,19 +411,19 @@ function StepCard({ step, index, count, open, onToggle, onSave, onRemove, onMove
       </button>
       {open && (
         <div className="ops-body">
-          <StepEditor initial={step} saveLabel="Save step" onSave={onSave} onCancel={onToggle} busy={busy} tags={tags} campaign={campaign} problem={problem}
+          <StepEditor initial={step} saveLabel={wt('ladders.edit.saveStep')} onSave={onSave} onCancel={onToggle} busy={busy} tags={tags} campaign={campaign} problem={problem}
             extra={<>
-              {index > 0 && <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => onMove(-1)} aria-label="Move up">↑</button>}
-              {index < count - 1 && <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => onMove(1)} aria-label="Move down">↓</button>}
+              {index > 0 && <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => onMove(-1)} aria-label={wt('ladders.edit.moveUp')}>↑</button>}
+              {index < count - 1 && <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => onMove(1)} aria-label={wt('ladders.edit.moveDown')}>↓</button>}
             </>} />
           {confirm ? (
             <div className="ops-confirm">
-              <span>Remove this step?</span>
-              <button type="button" className="btn ops-danger ops-tap" disabled={busy} onClick={onRemove}>Yes</button>
-              <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(false)}>No</button>
+              <span>{wt('ladders.edit.removeStepAsk')}</span>
+              <button type="button" className="btn ops-danger ops-tap" disabled={busy} onClick={onRemove}>{wt('ladders.edit.yes')}</button>
+              <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(false)}>{wt('ladders.edit.no')}</button>
             </div>
           ) : (
-            <button type="button" className="btn btn-quiet ops-tap lad-remove" onClick={() => setConfirm(true)}>Remove step</button>
+            <button type="button" className="btn btn-quiet ops-tap lad-remove" onClick={() => setConfirm(true)}>{wt('ladders.edit.removeStep')}</button>
           )}
         </div>
       )}
@@ -441,8 +442,8 @@ function AddStep({ onAdd, busy, tags, campaign, problem }) {
   if (kind) {
     return (
       <div className="card lad-new-step">
-        <span className="eyebrow" ref={head} tabIndex={-1}>New step · {STEP_KINDS.find((k) => k.kind === kind).label}</span>
-        <StepEditor initial={BLANK[kind]} saveLabel="Add step" busy={busy} tags={tags} campaign={campaign} problem={problem}
+        <span className="eyebrow" ref={head} tabIndex={-1}>{wt('ladders.edit.newStep', { kind: STEP_KINDS.find((k) => k.kind === kind).label })}</span>
+        <StepEditor initial={BLANK[kind]} saveLabel={wt('ladders.edit.addStep')} busy={busy} tags={tags} campaign={campaign} problem={problem}
           onSave={async (s) => { if (await onAdd(s)) close(kind); }} onCancel={() => close(kind)} />
       </div>
     );
@@ -459,14 +460,14 @@ function AddStep({ onAdd, busy, tags, campaign, problem }) {
   // The other steps open as a row of their own: "Send to a web address" is
   // long, and "Stop" would be left alone on a line.
   return (
-    <div className="lad-add" role="group" aria-label="Add a step" ref={row}>
+    <div className="lad-add" role="group" aria-label={wt('ladders.edit.addAStep')} ref={row}>
       {STEP_KINDS.filter((k) => !k.more).map(add)}
       {more
         ? <div className="lad-add lad-add--other">{STEP_KINDS.filter((k) => k.more).map(add)}</div>
         : (
           <button type="button" className="btn btn-quiet ops-tap"
             onClick={() => { focusOn(() => row.current?.querySelector('.lad-add--other button')); setMore(true); }}>
-            {OTHER_STEPS}
+            {otherSteps()}
           </button>
         )}
     </div>
@@ -475,7 +476,7 @@ function AddStep({ onAdd, busy, tags, campaign, problem }) {
 
 // Every language a website can be read in, each in its own script; past the
 // first four (as they always read), with its English name beside it.
-const TRIGGER_LANGS = [['', 'Any'], ...SITE_LANGUAGES.map((l) => [l.code, ['en', 'pa', 'zh-Hans', 'zh-Hant'].includes(l.code) || l.label === l.name ? l.label : `${l.label} · ${l.name}`])];
+const TRIGGER_LANGS = [['', null], ...SITE_LANGUAGES.map((l) => [l.code, ['en', 'pa', 'zh-Hans', 'zh-Hant'].includes(l.code) || l.label === l.name ? l.label : `${l.label} · ${l.name}`])];
 
 function TriggerLine({ ladder, options, onSave, busy }) {
   const [editing, setEditing] = useState(false);
@@ -486,10 +487,10 @@ function TriggerLine({ ladder, options, onSave, busy }) {
     return (
       <div className="lad-trigger">
         <span className="ops-row__main">
-          <span className="lad-label">Starts when</span>
+          <span className="lad-label">{wt('ladders.edit.startsWhen')}</span>
           <span className="lad-trigger__line">{triggerLine(ladder.trigger)}</span>
         </span>
-        <button type="button" className="btn btn-quiet ops-tap" onClick={() => setEditing(true)}>Change</button>
+        <button type="button" className="btn btn-quiet ops-tap" onClick={() => setEditing(true)}>{wt('ladders.edit.change')}</button>
       </div>
     );
   }
@@ -501,21 +502,21 @@ function TriggerLine({ ladder, options, onSave, busy }) {
     if (ok) setEditing(false);
   };
   return (
-    <form className="card lad-form" onSubmit={submit} aria-label="Starts when">
+    <form className="card lad-form" onSubmit={submit} aria-label={wt('ladders.edit.startsWhen')}>
       <TriggerPicker value={t} onChange={setT} options={options} idp="lad-trig" disabled={busy} />
       {t.kind === 'web' && (
         // The website language they used (TR): a hand-written Punjabi step, say, for Punjabi sign-ups only.
         <label className="field" htmlFor="lad-trig-lang">
-          <span>Language</span>
+          <span>{wt('ladders.edit.language')}</span>
           <select id="lad-trig-lang" className="input" value={t.lang || ''} disabled={busy} onChange={(e) => setT({ ...t, lang: e.target.value })}>
-            {TRIGGER_LANGS.map(([v, l]) => <option key={v || 'any'} value={v}>{l}</option>)}
+            {TRIGGER_LANGS.map(([v, l]) => <option key={v || 'any'} value={v}>{l ?? wt('ladders.edit.any')}</option>)}
           </select>
         </label>
       )}
       {error && <p className="error" role="alert">{error}</p>}
       <div className="ops-actions">
-        <button type="submit" className="btn ops-solid ops-tap" disabled={busy}>Save</button>
-        <button type="button" className="btn btn-quiet ops-tap" onClick={() => setEditing(false)}>Cancel</button>
+        <button type="submit" className="btn ops-solid ops-tap" disabled={busy}>{wt('ladders.edit.save')}</button>
+        <button type="button" className="btn btn-quiet ops-tap" onClick={() => setEditing(false)}>{wt('ladders.edit.cancel')}</button>
       </div>
     </form>
   );
@@ -531,11 +532,11 @@ function GoalLine({ ladder, onSave, busy }) {
     return (
       <div className="lad-trigger lad-goal">
         <span className="ops-row__main">
-          <span className="lad-label">Goal</span>
-          <span className="lad-trigger__line">{goal ? goal.until : 'No goal — they go through every step'}</span>
-          {goal && <span className="lad-hint">{GOAL_HINT}</span>}
+          <span className="lad-label">{wt('ladders.edit.goal')}</span>
+          <span className="lad-trigger__line">{goal ? goal.until : wt('ladders.edit.noGoal')}</span>
+          {goal && <span className="lad-hint">{goalHint()}</span>}
         </span>
-        <button type="button" className="btn btn-quiet ops-tap" onClick={() => setEditing(true)}>{goal ? 'Change' : 'Add a goal'}</button>
+        <button type="button" className="btn btn-quiet ops-tap" onClick={() => setEditing(true)}>{goal ? wt('ladders.edit.change') : wt('ladders.edit.addGoal')}</button>
       </div>
     );
   }
@@ -544,11 +545,11 @@ function GoalLine({ ladder, onSave, busy }) {
     if (await onSave(g || null)) setEditing(false);
   };
   return (
-    <form className="card lad-form" onSubmit={submit} aria-label="Goal">
+    <form className="card lad-form" onSubmit={submit} aria-label={wt('ladders.edit.goal')}>
       <GoalPicker value={g} onChange={setG} idp="lad-goal" disabled={busy} />
       <div className="ops-actions">
-        <button type="submit" className="btn ops-solid ops-tap" disabled={busy}>Save</button>
-        <button type="button" className="btn btn-quiet ops-tap" onClick={() => setEditing(false)}>Cancel</button>
+        <button type="submit" className="btn ops-solid ops-tap" disabled={busy}>{wt('ladders.edit.save')}</button>
+        <button type="button" className="btn btn-quiet ops-tap" onClick={() => setEditing(false)}>{wt('ladders.edit.cancel')}</button>
       </div>
     </form>
   );
@@ -572,17 +573,17 @@ function PersonRow({ r, open, onToggle, emailConfigured, textConfigured, onTakeO
                 <li key={i}><span>{logLine(e)}</span> <span className="lad-log__when mono">{fmtWhen(e.at)}</span></li>
               ))}
             </ol>
-          ) : <p className="lad-hint">Starting — the first step runs shortly.</p>}
+          ) : <p className="lad-hint">{wt('ladders.edit.starting')}</p>}
           <div className="ops-actions">
-            <Link className="btn ops-tap" to={`/people/${r.person.id}`}>Profile</Link>
+            <Link className="btn ops-tap" to={`/people/${r.person.id}`}>{wt('ladders.edit.profile')}</Link>
             {r.status !== 'done' && (confirm ? (
               <span className="ops-confirm">
-                <span>Take {r.person.name.split(/\s+/)[0]} off?</span>
-                <button type="button" className="btn ops-danger ops-tap" disabled={busy} onClick={() => onTakeOff(r)}>Yes</button>
-                <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(false)}>No</button>
+                <span>{wt('ladders.edit.takeOffAsk', { name: r.person.name.split(/\s+/)[0] })}</span>
+                <button type="button" className="btn ops-danger ops-tap" disabled={busy} onClick={() => onTakeOff(r)}>{wt('ladders.edit.yes')}</button>
+                <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(false)}>{wt('ladders.edit.no')}</button>
               </span>
             ) : (
-              <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(true)}>Take off</button>
+              <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(true)}>{wt('ladders.edit.takeOff')}</button>
             ))}
           </div>
         </div>
@@ -602,14 +603,14 @@ function People({ people, emailConfigured, textConfigured, onTakeOff, busy }) {
   );
   return (
     <section className="lad-sec" aria-labelledby="lad-people-h">
-      <h2 className="lad-h" id="lad-people-h">People <span className="lad-count mono">{people.length}</span></h2>
-      {people.length === 0 && <p className="ops-empty">No one yet.</p>}
+      <h2 className="lad-h" id="lad-people-h">{wt('ladders.edit.people')} <span className="lad-count mono">{people.length}</span></h2>
+      {people.length === 0 && <p className="ops-empty">{wt('ladders.edit.noOne')}</p>}
       {live.length > 0 && <ul className="ops-rows">{live.map(row)}</ul>}
       {done.length > 0 && (
         <>
           <button type="button" className="ops-more disclose" aria-expanded={showDone} aria-controls="lad-done"
             onClick={() => setShowDone((v) => !v)}>
-            Finished · {done.length}
+            {wt('ladders.edit.finished', { count: done.length })}
           </button>
           {showDone && <ul id="lad-done" className="ops-rows ops-more-body">{done.map(row)}</ul>}
         </>
@@ -634,30 +635,30 @@ function LadderMore({ ladder, run, busy }) {
   return (
     <div className="ops-foot">
       <button type="button" className="ops-more disclose" aria-expanded={open} aria-controls="lad-more" onClick={() => setOpen((v) => !v)}>
-        More
+        {wt('ladders.edit.more')}
       </button>
       {open && (
         <div id="lad-more" className="ops-more-body lad-more">
           <form className="lad-rename" onSubmit={rename}>
             <div className="field">
-              <label htmlFor="lad-name">Name</label>
+              <label htmlFor="lad-name">{wt('ladders.edit.name')}</label>
               <input id="lad-name" className="input lad-input" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
             </div>
-            <button type="submit" className="btn ops-tap" disabled={busy || !name.trim() || name.trim() === ladder.name}>Rename</button>
+            <button type="submit" className="btn ops-tap" disabled={busy || !name.trim() || name.trim() === ladder.name}>{wt('ladders.edit.rename')}</button>
           </form>
           <label className="lad-check">
             <input type="checkbox" checked={ladder.reentry} disabled={busy}
               onChange={(e) => run('ladder.update', { id: ladder.id, reentry: e.target.checked })} />
-            <span>Let people go through again</span>
+            <span>{wt('ladders.edit.again')}</span>
           </label>
           {confirm ? (
             <div className="ops-confirm">
-              <span>Delete this ladder?</span>
-              <button type="button" className="btn ops-danger ops-tap" disabled={busy} onClick={remove}>Yes</button>
-              <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(false)}>No</button>
+              <span>{wt('ladders.edit.deleteAsk')}</span>
+              <button type="button" className="btn ops-danger ops-tap" disabled={busy} onClick={remove}>{wt('ladders.edit.yes')}</button>
+              <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(false)}>{wt('ladders.edit.no')}</button>
             </div>
           ) : (
-            <button type="button" className="btn ops-danger ops-tap" onClick={() => setConfirm(true)}>Delete ladder</button>
+            <button type="button" className="btn ops-danger ops-tap" onClick={() => setConfirm(true)}>{wt('ladders.edit.delete')}</button>
           )}
         </div>
       )}
@@ -713,12 +714,12 @@ export default function LaddersEdit() {
       </div>
     );
   }
-  if (q.isPending) return <p className="muted">Loading…</p>;
+  if (q.isPending) return <p className="muted">{wt('ladders.edit.loading')}</p>;
   if (q.isError) {
     return (
       <div className="ops-page lad-page">
         <LadBack />
-        <p className="error" role="alert">{q.error.status === 404 ? 'This ladder isn’t here — it may have been deleted.' : q.error.message}</p>
+        <p className="error" role="alert">{q.error.status === 404 ? wt('ladders.edit.gone') : q.error.message}</p>
       </div>
     );
   }
@@ -737,9 +738,9 @@ export default function LaddersEdit() {
   // sending, and Today counts each one that went without it.
   const ask = (hasEmail || hasText) && needsAsk(auth);
   const turnOn = () => run('ladder.setActive', { id: l.id, active: true, ...(ask ? { withoutAuthorized: true } : {}) },
-    (r) => (r.resumed ? `On · ${r.resumed} picked up where they were` : null));
+    (r) => (r.resumed ? wt('ladders.edit.onPicked', { count: r.resumed }) : null));
   const turnOff = () => run('ladder.setActive', { id: l.id, active: false },
-    (r) => (r.paused ? `Off · ${r.paused} paused in place` : null));
+    (r) => (r.paused ? wt('ladders.edit.offPaused', { count: r.paused }) : null));
 
   return (
     <div className="ops-page lad-page">
@@ -747,23 +748,23 @@ export default function LaddersEdit() {
       <div className="ops-head">
         <h1>{l.name}</h1>
         {!l.active && (
-          <button type="button" className="btn btn-primary ops-tap" disabled={busy || !ready} onClick={turnOn}>{ask ? 'Turn on without it' : 'Turn on'}</button>
+          <button type="button" className="btn btn-primary ops-tap" disabled={busy || !ready} onClick={turnOn}>{ask ? wt('ladders.edit.turnOnWithout') : wt('ladders.edit.turnOn')}</button>
         )}
       </div>
 
       <div className="lad-status">
-        <span className={`chip ${l.active ? 'chip-ok' : 'ops-chip-muted'}`}>{l.active ? 'On' : 'Off'}</span>
+        <span className={`chip ${l.active ? 'chip-ok' : 'ops-chip-muted'}`}>{l.active ? wt('ladders.edit.on') : wt('ladders.edit.off')}</span>
         <span className="mono lad-status__n">{countsLine(l)}</span>
-        {l.active && <button type="button" className="btn btn-quiet ops-tap lad-off" disabled={busy} onClick={turnOff}>Turn off</button>}
+        {l.active && <button type="button" className="btn btn-quiet ops-tap lad-off" disabled={busy} onClick={turnOff}>{wt('ladders.edit.turnOff')}</button>}
       </div>
-      {!l.active && <p className="lad-hint">{ready ? 'Only people who start it from now on.' : 'Add a step, then turn it on.'}</p>}
+      {!l.active && <p className="lad-hint">{ready ? wt('ladders.edit.fromNowOn') : wt('ladders.edit.addThenOn')}</p>}
       {said && <p className="ops-done" role="status">{said}</p>}
       {(hasEmail || hasText) && <AuthorizedBanner a={auth} mayFix={mayWebsite} />}
       {hasEmail && !emailConfigured && (
-        <p className="lad-note" role="status">Email isn’t connected — email steps wait. <Link to={CONNECT_TO}>Connect</Link></p>
+        <p className="lad-note" role="status">{wt('ladders.edit.noEmail')} <Link to={CONNECT_TO}>{wt('ladders.edit.connect')}</Link></p>
       )}
       {hasText && !textConfigured && (
-        <p className="lad-note" role="status">Texting isn’t connected — text steps wait. <Link to={CONNECT_TO}>Connect</Link></p>
+        <p className="lad-note" role="status">{wt('ladders.edit.noTexting')} <Link to={CONNECT_TO}>{wt('ladders.edit.connect')}</Link></p>
       )}
       {error && <p className="error" role="alert">{error}</p>}
 
@@ -772,8 +773,8 @@ export default function LaddersEdit() {
       <GoalLine ladder={l} busy={busy} onSave={(goal) => run('ladder.update', { id: l.id, goal })} />
 
       <section className="lad-sec" aria-labelledby="lad-steps-h">
-        <h2 className="lad-h" id="lad-steps-h">Steps</h2>
-        {steps.length === 0 && <p className="ops-empty">No steps yet.</p>}
+        <h2 className="lad-h" id="lad-steps-h">{wt('ladders.edit.steps')}</h2>
+        {steps.length === 0 && <p className="ops-empty">{wt('ladders.edit.noSteps')}</p>}
         {steps.length > 0 && (
           <ol className="ops-rows lad-steps">
             {steps.map((s, i) => (
@@ -795,7 +796,7 @@ export default function LaddersEdit() {
       </section>
 
       <People people={people} emailConfigured={emailConfigured} textConfigured={textConfigured} busy={busy}
-        onTakeOff={(r) => run('ladder.stopRun', { id: r.id }, () => `${r.person.name} taken off`)} />
+        onTakeOff={(r) => run('ladder.stopRun', { id: r.id }, () => wt('ladders.edit.takenOff', { name: r.person.name }))} />
 
       <LadderMore ladder={l} run={run} busy={busy} />
     </div>

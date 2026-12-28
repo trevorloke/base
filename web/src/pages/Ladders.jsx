@@ -14,7 +14,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { action, apiGet } from '../api.js';
 import { NoSignal, noSignal, useOnline } from '../components/NoSignal.jsx';
-import { CONNECT_TO, LEVEL_HINT, TriggerPicker, countsLine, goalOf, plural, triggerLine, triggerMissing } from '../components/LaddersBits.jsx';
+import { CONNECT_TO, TriggerPicker, countsLine, goalOf, levelHint, triggerLine, triggerMissing } from '../components/LaddersBits.jsx';
+import { t as wt } from '../ladders-words.js';
 import './shifts.css';
 import './ladders.css';
 
@@ -27,7 +28,7 @@ function NewLadder({ options, onClose }) {
   const [error, setError] = useState(null);
   const submit = async (e) => {
     e.preventDefault();
-    if (!name.trim()) { setError('Add a name'); return; }
+    if (!name.trim()) { setError(wt('ladders.list.needName')); return; }
     const why = triggerMissing(trigger);
     if (why) { setError(why); return; }
     setBusy(true);
@@ -44,17 +45,17 @@ function NewLadder({ options, onClose }) {
     }
   };
   return (
-    <form className="card ops-form lad-form" onSubmit={submit} aria-label="New ladder">
+    <form className="card ops-form lad-form" onSubmit={submit} aria-label={wt('ladders.list.new')}>
       <div className="field">
-        <label htmlFor="lad-new-name">Name</label>
+        <label htmlFor="lad-new-name">{wt('ladders.edit.name')}</label>
         <input id="lad-new-name" className="input lad-input" required autoFocus maxLength={120} autoComplete="off"
-          placeholder="Welcome new subscribers" value={name} onChange={(e) => setName(e.target.value)} />
+          placeholder={wt('ladders.list.nameExample')} value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <TriggerPicker value={trigger} onChange={setTrigger} options={options} idp="lad-new" disabled={busy} />
       {error && <p className="error" role="alert">{error}</p>}
       <div className="ops-actions">
-        <button type="submit" className="btn btn-primary ops-tap" disabled={busy}>{busy ? 'Saving…' : 'Create ladder'}</button>
-        <button type="button" className="btn btn-quiet ops-tap" onClick={onClose}>Cancel</button>
+        <button type="submit" className="btn btn-primary ops-tap" disabled={busy}>{busy ? wt('ladders.list.saving') : wt('ladders.list.create')}</button>
+        <button type="button" className="btn btn-quiet ops-tap" onClick={onClose}>{wt('ladders.edit.cancel')}</button>
       </div>
     </form>
   );
@@ -70,7 +71,7 @@ function LadderRow({ l }) {
           <span className="ops-row__sub">{countsLine(l)}</span>
         </span>
         <span className="ops-row__end">
-          <span className={`chip ${l.active ? 'chip-ok' : 'ops-chip-muted'}`}>{l.active ? 'On' : 'Off'}</span>
+          <span className={`chip ${l.active ? 'chip-ok' : 'ops-chip-muted'}`}>{l.active ? wt('ladders.edit.on') : wt('ladders.edit.off')}</span>
         </span>
       </Link>
     </li>
@@ -81,7 +82,7 @@ function LadderRow({ l }) {
 export function Levels({ levels }) {
   const max = Math.max(1, ...levels.map((l) => l.n));
   return (
-    <ul className="lad-levels" aria-label={LEVEL_HINT}>
+    <ul className="lad-levels" aria-label={levelHint()}>
       {levels.map((l) => (
         <li key={l.code} className="lad-levels__row">
           <span className="lad-levels__label">{l.label}</span>
@@ -110,47 +111,47 @@ export default function Ladders() {
     <div className="ops-page lad-page">
       <div className="ops-head">
         <div className="lad-title">
-          <h1>Ladders</h1>
-          <p className="lad-sub">Automatic emails, texts &amp; follow-ups</p>
+          <h1>{wt('ladders.list.title')}</h1>
+          <p className="lad-sub">{wt('ladders.list.sub')}</p>
         </div>
         {!showNew && online && (
-          <button type="button" className="btn btn-primary ops-tap" onClick={() => setParams({ new: '1' })}>New ladder</button>
+          <button type="button" className="btn btn-primary ops-tap" onClick={() => setParams({ new: '1' })}>{wt('ladders.list.new')}</button>
         )}
       </div>
 
       {showNew && d && <NewLadder options={d.options} onClose={() => setParams({})} />}
 
       {offline && <NoSignal />}
-      {q.isPending && !offline && <p className="muted">Loading…</p>}
+      {q.isPending && !offline && <p className="muted">{wt('ladders.edit.loading')}</p>}
       {q.isError && !offline && <p className="error" role="alert">{q.error.message}</p>}
       {emailWaits && (
-        <p className="lad-note" role="status">Email isn’t connected — email steps wait. <Link to={CONNECT_TO}>Connect</Link></p>
+        <p className="lad-note" role="status">{wt('ladders.edit.noEmail')} <Link to={CONNECT_TO}>{wt('ladders.edit.connect')}</Link></p>
       )}
       {textWaits && (
-        <p className="lad-note" role="status">Texting isn’t connected — text steps wait. <Link to={CONNECT_TO}>Connect</Link></p>
+        <p className="lad-note" role="status">{wt('ladders.edit.noTexting')} <Link to={CONNECT_TO}>{wt('ladders.edit.connect')}</Link></p>
       )}
       {followups > 0 && (
         <Link className="lad-fu-link" to="/follow-ups">
-          <span><strong className="mono">{followups}</strong> {followups === 1 ? 'follow-up' : 'follow-ups'} to do</span>
+          <span>{wt('ladders.list.followups', { n: followups, count: <strong key="n" className="mono">{followups}</strong> })}</span>
           <span className="lad-chev" aria-hidden="true">›</span>
         </Link>
       )}
-      {q.isSuccess && ladders.length === 0 && !showNew && <p className="ops-empty">No ladders yet.</p>}
+      {q.isSuccess && ladders.length === 0 && !showNew && <p className="ops-empty">{wt('ladders.list.none')}</p>}
       {ladders.length > 0 && <ul className="ops-rows">{ladders.map((l) => <LadderRow key={l.id} l={l} />)}</ul>}
 
       {d && (
         <div className="ops-foot">
           <button type="button" className="ops-more disclose" aria-expanded={showLevels} aria-controls="lad-levels"
             onClick={() => setShowLevels((v) => !v)}>
-            How involved people are
+            {wt('ladders.list.howInvolved')}
           </button>
           {showLevels && (
             <div id="lad-levels" className="ops-more-body">
               <Levels levels={d.levels} />
-              <p className="lad-hint">{plural(d.levels.reduce((s, l) => s + l.n, 0), 'person', 'people')}, each at the highest level they reached.</p>
+              <p className="lad-hint">{wt('ladders.list.levelsOf', { n: d.levels.reduce((s, l) => s + l.n, 0), count: d.levels.reduce((s, l) => s + l.n, 0) })}</p>
             </div>
           )}
-          {followups === 0 && <Link className="lad-link-row" to="/follow-ups">Follow-ups <span className="lad-chev" aria-hidden="true">›</span></Link>}
+          {followups === 0 && <Link className="lad-link-row" to="/follow-ups">{wt('ladders.list.followupsLink')} <span className="lad-chev" aria-hidden="true">›</span></Link>}
         </div>
       )}
     </div>

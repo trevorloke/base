@@ -185,6 +185,42 @@ try {
     check('Training reads in French', /Progression/.test(trainText) && /Ajouter un cours/.test(trainText) && /Terminer les modifications/.test(trainText) && !/Add a course|Done editing|\bProgress\b/.test(trainText), trainText.slice(0, 300));
     await page.screenshot({ path: `${SHOTS}/${label}-6l-training.png`, fullPage: true });
 
+    // One ladder's page: its lines, buttons and empty states read in French.
+    const lad = await page.request.post(`${BASE}/api/actions/ladder.create`, { headers: { origin: BASE }, data: { name: 'Thank new signers', trigger: { kind: 'tag', ref: 'signer' } } });
+    const ladId = (await lad.json().catch(() => ({})))?.ladder?.id;
+    check('a ladder to open', lad.ok() && Boolean(ladId), `${lad.status()} ${(await lad.text().catch(() => '')).slice(0, 200)}`);
+    await page.goto(`${BASE}/admin/ladders/${ladId}`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Commence quand').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const ladText = await page.locator('.lad-page').innerText();
+    check('A ladder reads in French', /Commence quand/.test(ladText) && /A reçu une étiquette/.test(ladText) && /← Parcours/.test(ladText) && /0 en pause · 0 terminés/.test(ladText) && /Objectif/.test(ladText) && /Aucune étape/.test(ladText) && /Activer/.test(ladText) && !/Starts when|\bGoal\b|No steps yet|Turn on/.test(ladText), ladText.replace(/\n/g, ' / ').slice(0, 500));
+    await page.screenshot({ path: `${SHOTS}/${label}-6m-ladder.png`, fullPage: true });
+
+    // The ladders list and Follow-ups read in French.
+    await page.goto(`${BASE}/admin/ladders`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Parcours', level: 1 }).waitFor({ timeout: 15000 }).catch(() => {});
+    const ladsText = await page.locator('.lad-page').innerText();
+    check('The ladders list reads in French', /Parcours/.test(ladsText) && /Nouveau parcours/.test(ladsText) && /Le niveau d’engagement/.test(ladsText) && !/New ladder|How involved/.test(ladsText), ladsText.slice(0, 300));
+    await page.goto(`${BASE}/admin/follow-ups`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Suivis', level: 1 }).waitFor({ timeout: 15000 }).catch(() => {});
+    const fuText = await page.locator('.lad-page').innerText();
+    check('Follow-ups read in French', /Suivis/.test(fuText) && /à faire/.test(fuText) && /Aucun suivi à faire/.test(fuText) && !/Follow-ups|Nothing to follow up/.test(fuText), fuText.slice(0, 300));
+
+    // Website → Languages: the list and one language's page read in French.
+    await page.goto(`${BASE}/admin/website/languages`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Ce mois-ci').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const lgText = await page.locator('.lg-page').innerText();
+    check('Website languages read in French', /Langues/.test(lgText) && /Ce mois-ci : .* caractères sur/.test(lgText) && !/This month|Change the limit/.test(lgText), lgText.replace(/\n/g, ' / ').slice(0, 400));
+    await page.goto(`${BASE}/admin/website/languages/es`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Noms gardés tels quels').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const lgOne = await page.locator('.lg-page').innerText();
+    check('One website language reads in French', /← Langues/.test(lgOne) && /Noms gardés tels quels/.test(lgOne) && /Les mots exigés par la loi/.test(lgOne) && !/Names kept as written|Words the law needs/.test(lgOne), lgOne.replace(/\n/g, ' / ').slice(0, 400));
+
+    // Settings → Members (the team): inviting, the members list and the two-step line read in French.
+    await page.goto(`${BASE}/admin/settings`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Membres').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const teamText = await page.locator('.ot-page').innerText();
+    check('The team reads in French', /Membres/.test(teamText) && /\(vous\)/.test(teamText) && /depuis le/.test(teamText) && /Connexion en deux étapes/.test(teamText) && /Rôles/.test(teamText) && !/\(you\)|Two-step sign-in|Get invite link|Send invite/.test(teamText), teamText.replace(/\n/g, ' / ').slice(0, 400));
+
     // A person's profile: its header, its sections and the contact card read in French.
     const made = await page.request.post(`${BASE}/api/actions/person.create`, { headers: { origin: BASE }, data: { name: 'Ada Example', phone: '604-555-0142' } });
     const adaId = (await made.json().catch(() => ({})))?.person?.id;
