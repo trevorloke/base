@@ -2,14 +2,14 @@
 // billed by use, and what that costs it (server/ext/usage). Only the
 // campaign's own figure is ever sent here.
 import { useQuery } from '@tanstack/react-query';
-import { makeT } from '@base-win/shared/i18n/t.js';
+import { liveT } from '../lang-store.js';
 import { makeFormat } from '@base-win/shared/i18n/format.js';
 import english from '@base-win/shared/i18n/en/usage.js';
 import { apiGet, fmtMoney } from '../api.js';
 import { NoSignal, noSignal } from './NoSignal.jsx';
 import './agents-settings.css';
 
-export const usageT = makeT('en', { english });
+export const usageT = liveT(english);
 const t = usageT;
 const fmt = makeFormat('en');
 const KIND = { received: 'usage.kind.received', essential: 'usage.kind.essential', notice: 'usage.kind.notice', person: 'usage.kind.toPerson', caller: 'usage.kind.toCaller' };

@@ -5,14 +5,14 @@
 // may do, and the last runs with what each cost the campaign.
 import { useId, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { makeT } from '@base-win/shared/i18n/t.js';
+import { liveT } from '../lang-store.js';
 import { makeFormat } from '@base-win/shared/i18n/format.js';
 import english from '@base-win/shared/i18n/en/agents.js';
 import { action, apiGet, dollarsToCents, fmtMoney, noAnswer } from '../api.js';
 import { NoSignal, noSignal } from './NoSignal.jsx';
 import './agents-settings.css';
 
-export const agentsT = makeT('en', { english });
+export const agentsT = liveT(english);
 const t = agentsT;
 const fmt = makeFormat('en');
 const whenWords = (iso) => fmt.date(iso, { opts: { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } });
