@@ -1460,6 +1460,14 @@ nobody as reminded; with `BASE_JOBS=off` notices and reminders wait.
 
 ### Who may be emailed, texted or called
 
+Every place the server sends an email, a text or a call is listed in
+`server/test/send-sites.test.js`, each with how it settles this: it asks
+the rules below, or it is one text or one call from one person (its own
+checks: the do-not tags, STOP and a number that asked never to be reached
+again), or it is not a message to someone on the campaign's file about the
+campaign (a receipt, a sign-in link, a notice to the team), and the reason
+is written there. A new send site fails that test until someone says which.
+
 One place decides (`server/lib/reach.js`), and everything asks it: an email
 or a text to a list, the newsletter, a press release, a ladder's steps, a
 shift's email and text, the calendar link someone asks for, a phone bank, and a list's own numbers (can be emailed · texted · called ·
