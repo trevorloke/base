@@ -250,6 +250,12 @@ try {
     const homeText = await page.locator('.wb-page').first().innerText().catch(() => '');
     check('The website’s home reads in French', /Votre site (est|n’est pas encore) en ligne/.test(homeText) && /Inscriptions cette semaine/.test(homeText) && /Dons en ligne/.test(homeText) && /Modifier les pages/.test(homeText) && !/Sign-ups this week|Online giving|Edit pages/.test(homeText), homeText.slice(0, 300));
 
+    // The website's Look reads in French.
+    await page.goto(`${BASE}/admin/website/theme`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Changer les détails').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const lookText = await page.locator('.wb-page').first().innerText().catch(() => '');
+    check('The website’s Look reads in French', /Utiliser cette apparence/.test(lookText) && /Changer les détails/.test(lookText) && /Tout le monde peut-il le lire/.test(lookText) && /Changer les polices/.test(lookText) && !/Use this look|Change the details|Can everyone read it/.test(lookText), lookText.slice(0, 300));
+
     // The list of other websites reads in French.
     await page.goto(`${BASE}/admin/website/sites`, { waitUntil: 'domcontentloaded' });
     await page.getByText('Aucun autre site Web').first().waitFor({ timeout: 15000 }).catch(() => {});
