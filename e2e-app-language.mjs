@@ -220,6 +220,11 @@ try {
     await page.getByText('Membres').first().waitFor({ timeout: 15000 }).catch(() => {});
     const teamText = await page.locator('.ot-page').innerText();
     check('The team reads in French', /Membres/.test(teamText) && /\(vous\)/.test(teamText) && /depuis le/.test(teamText) && /Connexion en deux étapes/.test(teamText) && /Rôles/.test(teamText) && !/\(you\)|Two-step sign-in|Get invite link|Send invite/.test(teamText), teamText.replace(/\n/g, ' / ').slice(0, 400));
+    // The switch for deleting people, on the same screen, reads in French.
+    const delSwitch = page.locator('[data-testid="delete-switch"]');
+    await delSwitch.getByText('Suppression de personnes').waitFor({ timeout: 15000 }).catch(() => {});
+    const delText = await delSwitch.innerText().catch(() => '');
+    check('The delete switch reads in French', /Suppression de personnes/.test(delText) && /Les gestionnaires peuvent supprimer des personnes/.test(delText) && !/Managers may delete people|It cannot be undone/.test(delText), delText.replace(/\n/g, ' / ').slice(0, 400));
 
     // Lists: the list of lists and the new-list form read in French.
     await page.goto(`${BASE}/admin/lists`, { waitUntil: 'domcontentloaded' });
