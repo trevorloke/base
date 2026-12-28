@@ -491,5 +491,298 @@
     "text": "Il faut du signal pour en afficher plus",
     "source_hash": "e39503ea42f83605",
     "origin": "claude"
+  },
+  "people.calls.title": {
+    "text": "Appels",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "people.calls.titleTexts": {
+    "text": "Textos",
+    "source_hash": "3ec7c7b1f0bcfffe",
+    "origin": "claude"
+  },
+  "people.calls.toggle": {
+    "text": "Appeler ou texter",
+    "source_hash": "6536df531faf1993",
+    "origin": "claude"
+  },
+  "people.calls.phone": {
+    "text": "Téléphone",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.calls.text": {
+    "text": "Texto",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "people.calls.noAnswer": {
+    "text": "Pas de réponse",
+    "source_hash": "d77628c73d5a1513",
+    "origin": "claude"
+  },
+  "people.calls.noReply": {
+    "text": "Pas de réponse",
+    "source_hash": "4bf61f4e7f7c92a3",
+    "origin": "claude"
+  },
+  "people.calls.refused": {
+    "text": "Refus",
+    "source_hash": "c8c1b8775a0354f5",
+    "origin": "claude"
+  },
+  "people.calls.leftMessage": {
+    "text": "Message laissé",
+    "source_hash": "a34fb581bd25eccf",
+    "origin": "claude"
+  },
+  "people.calls.tomorrow": {
+    "text": "demain à {time}",
+    "source_hash": "24f8737f698c9036",
+    "origin": "claude"
+  },
+  "people.calls.onDay": {
+    "text": "{day} à {time}",
+    "source_hash": "626deb49c7eaec4c",
+    "origin": "claude"
+  },
+  "people.calls.inHour": {
+    "text": "Dans une heure",
+    "source_hash": "45b49d2476be8d69",
+    "origin": "claude"
+  },
+  "people.calls.evening": {
+    "text": "Ce soir",
+    "source_hash": "add97fed746af087",
+    "origin": "claude"
+  },
+  "people.calls.morning": {
+    "text": "Demain matin",
+    "source_hash": "5b2bb74b9107d110",
+    "origin": "claude"
+  },
+  "people.calls.callBack": {
+    "text": "Rappeler…",
+    "source_hash": "f78b97bf39527aa7",
+    "origin": "claude"
+  },
+  "people.calls.callBackAria": {
+    "text": "Rappeler",
+    "source_hash": "e60b8ab94e779c15",
+    "origin": "claude"
+  },
+  "people.calls.yourLists": {
+    "text": "Vos listes d’appels",
+    "source_hash": "65bf03e0288ef890",
+    "origin": "claude"
+  },
+  "people.calls.yourListsCount": {
+    "text": "Vos listes d’appels {count}",
+    "source_hash": "3a1b194c278fe710",
+    "origin": "claude"
+  },
+  "people.calls.banks": {
+    "text": "Pools d’appels",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "people.calls.rated": {
+    "text": "Évalué {rating}",
+    "source_hash": "a53b3651474b86f5",
+    "origin": "claude"
+  },
+  "people.calls.backAfter": {
+    "text": "{outcome} — de retour sur votre liste {when}",
+    "source_hash": "846a53293e88db54",
+    "origin": "claude"
+  },
+  "people.calls.backToast": {
+    "text": "{name} · de retour sur votre liste {when}",
+    "source_hash": "63079bb7b8c803f8",
+    "origin": "claude"
+  },
+  "people.calls.bankDone": {
+    "text": "{done} faits sur {total}",
+    "source_hash": "edc3fbccd7bce02f",
+    "origin": "claude"
+  },
+  "people.calls.later": {
+    "text": "{count} à rappeler",
+    "source_hash": "3539827bfe9d3df3",
+    "origin": "claude"
+  },
+  "people.calls.laterNext": {
+    "text": "{count} à rappeler (prochain : {when})",
+    "source_hash": "276fcffe8895017a",
+    "origin": "claude"
+  },
+  "people.calls.script": {
+    "text": "Texte d’appel",
+    "source_hash": "629fe9d383d17e31",
+    "origin": "claude"
+  },
+  "people.calls.copy": {
+    "text": "Copie hors ligne",
+    "source_hash": "297fcb76343afffc",
+    "origin": "claude"
+  },
+  "people.calls.noAnswerLine": {
+    "text": "Pas de réponse — vérifiez votre signal",
+    "source_hash": "a3af22be38d56a1b",
+    "origin": "claude"
+  },
+  "people.calls.offline": {
+    "text": "Pas de signal — votre liste se chargera à votre retour en ligne.",
+    "source_hash": "9d737d73947c2444",
+    "origin": "claude"
+  },
+  "people.calls.restNoSignal": {
+    "text": "Pas de signal — le reste de votre liste se chargera à votre retour en ligne · {again}",
+    "source_hash": "142e979757fa704d",
+    "origin": "claude"
+  },
+  "people.calls.restNoAnswer": {
+    "text": "Pas de réponse — le reste de votre liste se chargera à votre retour en ligne · {again}",
+    "source_hash": "06487ac27571e694",
+    "origin": "claude"
+  },
+  "people.calls.moreToCall": {
+    "text": "Encore {count} à appeler · {load}",
+    "source_hash": "b737c93de4c2a463",
+    "origin": "claude"
+  },
+  "people.calls.load": {
+    "text": "Les charger",
+    "source_hash": "012de657494cf100",
+    "origin": "claude"
+  },
+  "people.calls.done": {
+    "text": "{count} faits",
+    "source_hash": "4b18c2d90ab7a116",
+    "origin": "claude"
+  },
+  "people.calls.waitSent": {
+    "text": {
+      "one": "{count} appel gardé sur {device} — votre liste se terminera une fois l’appel envoyé.",
+      "many": "{count} d’appels gardés sur {device} — votre liste se terminera une fois les appels envoyés.",
+      "other": "{count} appels gardés sur {device} — votre liste se terminera une fois les appels envoyés."
+    },
+    "source_hash": "a6d3338d822d1317",
+    "origin": "claude"
+  },
+  "people.calls.waitOnline": {
+    "text": {
+      "one": "{count} appel gardé sur {device} — votre liste se terminera à votre retour en ligne.",
+      "many": "{count} d’appels gardés sur {device} — votre liste se terminera à votre retour en ligne.",
+      "other": "{count} appels gardés sur {device} — votre liste se terminera à votre retour en ligne."
+    },
+    "source_hash": "b18cd32bb0861dad",
+    "origin": "claude"
+  },
+  "people.calls.waitNoneSent": {
+    "text": "Pas de signal — votre liste se terminera une fois les appels envoyés.",
+    "source_hash": "49a269fe32fe4d26",
+    "origin": "claude"
+  },
+  "people.calls.waitNoneOnline": {
+    "text": "Pas de signal — votre liste se terminera à votre retour en ligne.",
+    "source_hash": "c4b8b179803c4082",
+    "origin": "claude"
+  },
+  "people.calls.allDone": {
+    "text": "Terminé — tous les numéros de votre liste ont été appelés.",
+    "source_hash": "0364f0b119b12bcb",
+    "origin": "claude"
+  },
+  "people.calls.noNumbers": {
+    "text": "Aucun numéro sur votre liste.",
+    "source_hash": "be139840df0565d6",
+    "origin": "claude"
+  },
+  "people.calls.noneLeftCall": {
+    "text": "Plus personne à appeler.",
+    "source_hash": "05a80dae4a683fac",
+    "origin": "claude"
+  },
+  "people.calls.noneLeftText": {
+    "text": "Plus personne à texter.",
+    "source_hash": "14db5e33cb205b4d",
+    "origin": "claude"
+  },
+  "people.calls.noneYetCall": {
+    "text": "Personne à appeler pour l’instant.",
+    "source_hash": "3146164ed5080290",
+    "origin": "claude"
+  },
+  "people.calls.noneYetText": {
+    "text": "Personne à texter pour l’instant.",
+    "source_hash": "33b90c4756f3abe1",
+    "origin": "claude"
+  },
+  "people.calls.goPeople": {
+    "text": "Aller à Personnes",
+    "source_hash": "acead6aaca309930",
+    "origin": "claude"
+  },
+  "people.calls.startOver": {
+    "text": "Recommencer",
+    "source_hash": "fa96760a611d204e",
+    "origin": "claude"
+  },
+  "people.calls.toCall": {
+    "text": "{count} à appeler",
+    "source_hash": "3e43b57fa9c07edf",
+    "origin": "claude"
+  },
+  "people.calls.toText": {
+    "text": "{count} à texter",
+    "source_hash": "9ed038768c066f44",
+    "origin": "claude"
+  },
+  "people.calls.toCallMore": {
+    "text": "{count} à appeler · d’autres à votre retour en ligne",
+    "source_hash": "81f0406b0634d590",
+    "origin": "claude"
+  },
+  "people.calls.toTextMore": {
+    "text": "{count} à texter · d’autres à votre retour en ligne",
+    "source_hash": "ea337b319e7fbb62",
+    "origin": "claude"
+  },
+  "people.calls.voted": {
+    "text": "A voté — passer",
+    "source_hash": "a5da509a1e5f8a11",
+    "origin": "claude"
+  },
+  "people.calls.last": {
+    "text": "La dernière fois : {what}",
+    "source_hash": "b3a2c7aa36b96ffd",
+    "origin": "claude"
+  },
+  "people.calls.note": {
+    "text": "Sa note :",
+    "source_hash": "931d62a6a87fd9a7",
+    "origin": "claude"
+  },
+  "people.calls.textName": {
+    "text": "Texter {name}",
+    "source_hash": "2091545c2975f9a5",
+    "origin": "claude"
+  },
+  "people.calls.callName": {
+    "text": "Appeler {name}",
+    "source_hash": "31aa24c138d758a0",
+    "origin": "claude"
+  },
+  "people.calls.skip": {
+    "text": "Passer",
+    "source_hash": "0a3da02c89ba018d",
+    "origin": "claude"
+  },
+  "people.calls.upNext": {
+    "text": "À suivre",
+    "source_hash": "48b8214f9d703232",
+    "origin": "claude"
   }
 }

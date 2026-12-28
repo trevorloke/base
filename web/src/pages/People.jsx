@@ -1092,21 +1092,21 @@ const readChannel = (me) => {
 const saveChannel = (me, c) => {
   try { localStorage.setItem(channelKey(me), c); } catch { /* private mode: not remembered */ }
 };
-const OUTCOME_WORD = { no_answer: 'No answer', refused: 'Refused', left_message: 'Left message' };
-const outcomeWord = (outcome, channel) => (outcome === 'no_answer' && channel === 'text' ? 'No reply' : OUTCOME_WORD[outcome] || outcome);
+const OUTCOME_WORD = { no_answer: 'people.calls.noAnswer', refused: 'people.calls.refused', left_message: 'people.calls.leftMessage' };
+const outcomeWord = (outcome, channel) => (outcome === 'no_answer' && channel === 'text' ? pt('people.calls.noReply') : OUTCOME_WORD[outcome] ? pt(OUTCOME_WORD[outcome]) : outcome);
 // When a phone bank's number comes back: "6:00 p.m.", "tomorrow 10:00 a.m.", "Fri 10:00 a.m.".
 const backWord = (iso) => {
   const d = new Date(iso);
   const time = d.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
   const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const days = Math.round((day(d) - day(new Date())) / 86_400_000);
-  return days <= 0 ? time : days === 1 ? `tomorrow ${time}` : `${d.toLocaleDateString('en-CA', { weekday: 'short' })} ${time}`;
+  return days <= 0 ? time : days === 1 ? pt('people.calls.tomorrow', { time }) : pt('people.calls.onDay', { day: d.toLocaleDateString('en-CA', { weekday: 'short' }), time });
 };
 // "Call back…": in an hour, this evening at 6, tomorrow at 10 — on the caller's phone's clock.
 const CALLBACKS = [
-  ['In an hour', () => new Date(Date.now() + 3600_000)],
-  ['This evening', () => { const d = new Date(); if (d.getHours() >= 17) d.setDate(d.getDate() + 1); d.setHours(18, 0, 0, 0); return d; }],
-  ['Tomorrow morning', () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); return d; }],
+  ['people.calls.inHour', () => new Date(Date.now() + 3600_000)],
+  ['people.calls.evening', () => { const d = new Date(); if (d.getHours() >= 17) d.setDate(d.getDate() + 1); d.setHours(18, 0, 0, 0); return d; }],
+  ['people.calls.morning', () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); return d; }],
 ];
 
 // Who comes up first: never rated, then rated longest ago, so anyone rated
@@ -1136,8 +1136,8 @@ function CallListsLink({ desk }) {
   if (!n && !desk) return null;
   return (
     <p className="cl-lists">
-      <Link to="/banks">{n ? <>Your call lists <strong className="mono">{n}</strong></> : 'Phone banks'}</Link>
-      {n > 0 && desk && <> · <Link to="/banks">Phone banks</Link></>}
+      <Link to="/banks">{n ? pt('people.calls.yourListsCount', { count: <strong key="count" className="mono">{n}</strong> }) : pt('people.calls.banks')}</Link>
+      {n > 0 && desk && <> · <Link to="/banks">{pt('people.calls.banks')}</Link></>}
     </p>
   );
 }
@@ -1156,7 +1156,6 @@ function CallsScreen() {
   const asked = params.get('channel');
   const channel = asked === 'text' ? 'text' : asked === 'phone' ? 'phone' : readChannel(me);
   useEffect(() => { if (asked === 'text' || asked === 'phone') saveChannel(me, asked); }, [asked, me]);
-  const noun = channel === 'text' ? 'text' : 'call';
   // Texts through the campaign's number: the Text list leaves out whoever
   // someone else is texting, and whoever you texted until they reply (or a
   // day goes by); whoever replied to you comes first.
@@ -1429,9 +1428,9 @@ function CallsScreen() {
     if (rating) setPicked((m) => ({ ...m, [p.id]: rating }));
     setHeld(null);
     setCurrentId(next?.id ?? null);
-    const what = rating ? `Rated ${ratingText(scale, rating)}${answersTail(answers, res.result)}`
+    const what = rating ? `${pt('people.calls.rated', { rating: ratingText(scale, rating) })}${answersTail(answers, res.result)}`
       : answers.length ? answersSaid(answers, res.result)
-        : `${outcomeWord(outcome, channel)}${back ? ` — back on your list ${backWord(back)}` : ''}`;
+        : back ? pt('people.calls.backAfter', { outcome: outcomeWord(outcome, channel), when: backWord(back) }) : outcomeWord(outcome, channel);
     if (back) queryClient.invalidateQueries({ queryKey: ['banks', bankId, 'mine'] });
     // Not reached yet: the same words as the door card ("Saved on this phone — sends soon").
     showToast(`${firstName(p.name)} · ${what}${res.queued ? ` · ${queuedText(res)}` : ''}`, p);
@@ -1448,7 +1447,7 @@ function CallsScreen() {
     const next = after(at);
     setCurrentId(next?.id ?? null);
     queryClient.invalidateQueries({ queryKey: ['banks', bankId, 'mine'] });
-    showToast(`${firstName(p.name)} · back on your list ${backWord(res.back_at ?? res.result?.back_at)}`, p);
+    showToast(pt('people.calls.backToast', { name: firstName(p.name), when: backWord(res.back_at ?? res.result?.back_at) }), p);
   };
   // Sent from the card: it says so and offers Next; they leave the list
   // until they reply.
@@ -1496,13 +1495,13 @@ function CallsScreen() {
   return (
     <div className="cl-page">
       <div className="page-head cl-head">
-        <h1>{bank ? bank.name : channel === 'text' ? 'Texts' : 'Calls'}</h1>
-        {!bankId && <div className="cl-toggle" role="group" aria-label="Call or text">
+        <h1>{bank ? bank.name : channel === 'text' ? pt('people.calls.titleTexts') : pt('people.calls.title')}</h1>
+        {!bankId && <div className="cl-toggle" role="group" aria-label={pt('people.calls.toggle')}>
           <button type="button" aria-pressed={channel === 'phone'} onClick={() => setChannel('phone')}>
-            <Icon name="phone" size={18} /> Phone
+            <Icon name="phone" size={18} /> {pt('people.calls.phone')}
           </button>
           <button type="button" aria-pressed={channel === 'text'} onClick={() => setChannel('text')}>
-            <Icon name="text" size={18} /> Text
+            <Icon name="text" size={18} /> {pt('people.calls.text')}
           </button>
         </div>}
       </div>
@@ -1510,13 +1509,13 @@ function CallsScreen() {
       {bankId ? (
         <div className="cl-bank">
           <p className="cl-bank__line">
-            <Link to={desk ? '/banks' : '/banks'}>← {desk ? 'Phone banks' : 'Your call lists'}</Link>
-            {bank && <span className="muted"> · {fmt(bank.done + (persons.isPlaceholderData ? 0 : doneSince))} of {fmt(bank.total)} done</span>}
-            {bank?.later > 0 && <span className="muted"> · {fmt(bank.later)} to call back{bank.next_at ? ` (next ${backWord(bank.next_at)})` : ''}</span>}
+            <Link to={desk ? '/banks' : '/banks'}>← {desk ? pt('people.calls.banks') : pt('people.calls.yourLists')}</Link>
+            {bank && <span className="muted"> · {pt('people.calls.bankDone', { done: fmt(bank.done + (persons.isPlaceholderData ? 0 : doneSince)), total: fmt(bank.total) })}</span>}
+            {bank?.later > 0 && <span className="muted"> · {bank.next_at ? pt('people.calls.laterNext', { count: fmt(bank.later), when: backWord(bank.next_at) }) : pt('people.calls.later', { count: fmt(bank.later) })}</span>}
           </p>
           {bank?.script && (
             <>
-              <button type="button" className="btn btn-quiet disclose disclose--inline" aria-expanded={scriptOpen} onClick={() => setScriptOpen((v) => !v)}>Script</button>
+              <button type="button" className="btn btn-quiet disclose disclose--inline" aria-expanded={scriptOpen} onClick={() => setScriptOpen((v) => !v)}>{pt('people.calls.script')}</button>
               {scriptOpen && <pre className="cl-bank__script">{bank.script}</pre>}
             </>
           )}
@@ -1530,20 +1529,20 @@ function CallsScreen() {
         </>
       )}
 
-      {listCopy && !offline && <p className="cl-copy"><span className="chip obx-copy">Offline copy</span></p>}
+      {listCopy && !offline && <p className="cl-copy"><span className="chip obx-copy">{pt('people.calls.copy')}</span></p>}
       {/* GOTV: is this list live? ("Live", "Updated 3 min ago"). */}
       {liveChip && !listCopy && <p className="cl-copy"><span className={`chip gv-live${liveChip.live ? ' is-live' : ''}`}>{liveChip.text}</span></p>}
-      {persons.isError && !offline && !listCopy && <p className="error">{noAnswer(persons.error) ? 'No answer — check your signal' : persons.error.message}</p>}
+      {persons.isError && !offline && !listCopy && <p className="error">{noAnswer(persons.error) ? pt('people.calls.noAnswerLine') : persons.error.message}</p>}
 
       {offline ? (
-        <p className="pp-offline" role="status">No signal — your list loads when you’re back online.</p>
+        <p className="pp-offline" role="status">{pt('people.calls.offline')}</p>
       ) : persons.isLoading || (channel === 'text' && texting.isLoading) || (smsOn && textQueue.isLoading) ? (
-        <p className="muted">Loading…</p>
+        <p className="muted">{pt('people.loading')}</p>
       ) : persons.isError && !list && !current ? null : !current && pending && (last?.isError || last?.fetchStatus === 'paused') ? (
         // The next part didn't come: say so, and offer it again.
         <p className="error" role="alert">
           {noReply(last.error)
-            ? <>{noSignalNow() ? 'No signal' : 'No answer'} — the rest of your list loads when you’re back online · <button type="button" className="btn au-retry" onClick={() => last.refetch()}>Try again</button></>
+            ? pt(noSignalNow() ? 'people.calls.restNoSignal' : 'people.calls.restNoAnswer', { again: <button key="again" type="button" className="btn au-retry" onClick={() => last.refetch()}>{pt('people.again')}</button> })
             : <Unavailable onRetry={() => last.refetch()} />}
         </p>
       ) : !current && (pending || more) ? (
@@ -1552,17 +1551,21 @@ function CallsScreen() {
         // Every number loaded is called; more are waiting on the server.
         persons.isFetching ? <p className="muted" role="status">{LOADING}</p> : (
           <p className="muted" role="status">
-            <strong className="mono">{fmt(toCall)}</strong> more to call · <button type="button" className="btn au-retry" onClick={() => persons.refetch()}>Load them</button>
+            {pt('people.calls.moreToCall', {
+              count: <strong key="count" className="mono">{fmt(toCall)}</strong>,
+              load: <button key="load" type="button" className="btn au-retry" onClick={() => persons.refetch()}>{pt('people.calls.load')}</button>,
+            })}
           </p>
         )
       ) : !current && bankWaiting ? (
         // The last calls are on this phone, or the bank can't be read yet:
         // what is done, and what the list is waiting for — never "Start over".
         <div className="pp-empty cl-alldone">
-          <p className="cl-big"><strong className="mono">{fmt(calledHere)}</strong> done</p>
+          <p className="cl-big">{pt('people.calls.done', { count: <strong key="count" className="mono">{fmt(calledHere)}</strong> })}</p>
           <p className="muted" role="status">
-            {unsent > 0 && <>{fmt(unsent)} {unsent === 1 ? 'call' : 'calls'} saved on {device} — </>}
-            {unsent > 0 ? 'your' : 'No signal — your'} list finishes {online ? `once ${unsent === 1 ? 'it’s' : 'they’re'} sent` : 'when you’re back online'}.
+            {unsent > 0
+              ? pt(online ? 'people.calls.waitSent' : 'people.calls.waitOnline', { n: unsent, count: fmt(unsent), device })
+              : pt(online ? 'people.calls.waitNoneSent' : 'people.calls.waitNoneOnline')}
           </p>
         </div>
       ) : !current && bankEnding ? (
@@ -1570,23 +1573,25 @@ function CallsScreen() {
       ) : rows.length === 0 && !current ? (
         <div className="pp-empty">
           {/* Everyone here has a text from the campaign: replies come to the Inbox. */}
-          <p>{bankId ? (bank?.total ? 'All done — every number on your list is called.' : 'No numbers on your list.') : reachable.length > 0 ? `No one left to ${noun}.` : `No one to ${noun} yet.`}</p>
-          {bankId ? <Link className="btn pp-btn" to="/banks">{desk ? 'Phone banks' : 'Your call lists'}</Link> : desk && <Link className="btn pp-btn" to="/people">Go to People</Link>}
+          <p>{bankId ? (bank?.total ? pt('people.calls.allDone') : pt('people.calls.noNumbers'))
+            : reachable.length > 0 ? pt(channel === 'text' ? 'people.calls.noneLeftText' : 'people.calls.noneLeftCall')
+              : pt(channel === 'text' ? 'people.calls.noneYetText' : 'people.calls.noneYetCall')}</p>
+          {bankId ? <Link className="btn pp-btn" to="/banks">{desk ? pt('people.calls.banks') : pt('people.calls.yourLists')}</Link> : desk && <Link className="btn pp-btn" to="/people">{pt('people.calls.goPeople')}</Link>}
         </div>
       ) : !current ? (
         <div className="pp-empty cl-alldone">
-          <p className="cl-big"><strong className="mono">{fmt(calledHere)}</strong> done</p>
-          <button type="button" className="btn pp-btn" onClick={startOver}>Start over</button>
+          <p className="cl-big">{pt('people.calls.done', { count: <strong key="count" className="mono">{fmt(calledHere)}</strong> })}</p>
+          <button type="button" className="btn pp-btn" onClick={startOver}>{pt('people.calls.startOver')}</button>
         </div>
       ) : (
         <>
           <div className="cl-progress">
             <span>
-              {toCall != null ? <><strong className="mono">{fmt(toCall)}</strong> to {noun}</>
-                : noSignalNow() || total.fetchStatus === 'paused' ? <><strong className="mono">{fmt(queue.length)}</strong> to {noun} · more when you’re back online</>
+              {toCall != null ? pt(channel === 'text' ? 'people.calls.toText' : 'people.calls.toCall', { count: <strong key="count" className="mono">{fmt(toCall)}</strong> })
+                : noSignalNow() || total.fetchStatus === 'paused' ? pt(channel === 'text' ? 'people.calls.toTextMore' : 'people.calls.toCallMore', { count: <strong key="count" className="mono">{fmt(queue.length)}</strong> })
                   : total.isError ? <Unavailable onRetry={() => total.refetch()} /> : LOADING}
             </span>
-            <div className="cl-bar" role="progressbar" aria-label={`${fmt(calledHere)} of ${fmt(calledHere + (toCall ?? queue.length))} done`}
+            <div className="cl-bar" role="progressbar" aria-label={pt('people.calls.bankDone', { done: fmt(calledHere), total: fmt(calledHere + (toCall ?? queue.length)) })}
               aria-valuemin={0} aria-valuemax={calledHere + (toCall ?? queue.length)} aria-valuenow={calledHere}>
               <div className="cl-bar__fill" style={{ width: `${calledHere + (toCall ?? queue.length) ? Math.round((calledHere / (calledHere + (toCall ?? queue.length))) * 100) : 0}%` }} />
             </div>
@@ -1597,16 +1602,16 @@ function CallsScreen() {
             <div className="cl-who">
               <div className="cl-who__main">
                 <Link className="cl-name" to={`/people/${current.id}`}
-                  state={{ from: { to: `${location.pathname}${location.search}`, label: channel === 'text' ? 'Texts' : 'Calls' } }}>
+                  state={{ from: { to: `${location.pathname}${location.search}`, label: channel === 'text' ? pt('people.calls.titleTexts') : pt('people.calls.title') } }}>
                   {current.name}
                 </Link>
                 {/* Marked voted elsewhere while this card was open (the live list). */}
-                {votedNow(current) && <span className="chip gv-live is-live">Voted — skip</span>}
+                {votedNow(current) && <span className="chip gv-live is-live">{pt('people.calls.voted')}</span>}
                 <span className="cl-phone mono">{current.phone}</span>
                 {streetLine(current) && <span className="cl-addr">{streetLine(current)}</span>}
                 {current.rating && !mine && (
                   <span className="cl-last">
-                    Last time: {ratingLine(scale, current.rating)}{current.rated_at ? ` · ${fmtShort(current.rated_at)}` : ''}
+                    {pt('people.calls.last', { what: `${ratingLine(scale, current.rating)}${current.rated_at ? ` · ${fmtShort(current.rated_at)}` : ''}` })}
                   </span>
                 )}
                 <KnowMeChip person={current} me={me} />
@@ -1617,7 +1622,7 @@ function CallsScreen() {
                 ))}
                 {theirNote && (
                   <span className="cl-note" title={theirNote}>
-                    <span className="pp-sr">Their note: </span>“{theirNote.split('\n')[0]}”
+                    <span className="pp-sr">{pt('people.calls.note')}{' '}</span>“{theirNote.split('\n')[0]}”
                   </span>
                 )}
                 <QuickDetails key={`qd-${current.id}`} person={current} me={me} toast={(m) => showToast(m, current)}
@@ -1635,11 +1640,11 @@ function CallsScreen() {
             <TextingCallButton person={current} me={me} channel={channel} onSent={onSent} onNext={onNext}>
               {channel === 'text' ? (
                 <a className="btn cl-call" href={smsHref(current.phone, textBody(current, me))}>
-                  <Icon name="text" size={22} /> Text {firstName(current.name)}
+                  <Icon name="text" size={22} /> {pt('people.calls.textName', { name: firstName(current.name) })}
                 </a>
               ) : (
                 <a className="btn cl-call" href={telHref(current.phone)}>
-                  <Icon name="phone" size={22} /> Call {firstName(current.name)}
+                  <Icon name="phone" size={22} /> {pt('people.calls.callName', { name: firstName(current.name) })}
                 </a>
               )}
             </TextingCallButton>
@@ -1657,24 +1662,24 @@ function CallsScreen() {
                 <div className="cl-outcomes">
                   {showNoReply && (
                     <button type="button" className="cl-out" disabled={act.busy} onClick={() => log('no_answer')}>
-                      {channel === 'text' ? 'No reply' : 'No answer'}
+                      {channel === 'text' ? pt('people.calls.noReply') : pt('people.calls.noAnswer')}
                     </button>
                   )}
                   {channel === 'phone' && (
-                    <button type="button" className="cl-out" disabled={act.busy} onClick={() => log('left_message')}>Left message</button>
+                    <button type="button" className="cl-out" disabled={act.busy} onClick={() => log('left_message')}>{pt('people.calls.leftMessage')}</button>
                   )}
-                  <button type="button" className="cl-out" disabled={act.busy} onClick={() => log('refused')}>Refused</button>
+                  <button type="button" className="cl-out" disabled={act.busy} onClick={() => log('refused')}>{pt('people.calls.refused')}</button>
                   {bankId && channel === 'phone' && (
-                    <button type="button" className="cl-out" aria-expanded={callbackOpen} disabled={act.busy} onClick={() => setCallbackOpen((v) => !v)}>Call back…</button>
+                    <button type="button" className="cl-out" aria-expanded={callbackOpen} disabled={act.busy} onClick={() => setCallbackOpen((v) => !v)}>{pt('people.calls.callBack')}</button>
                   )}
                   <button type="button" className="cl-out cl-skip" disabled={act.busy || !after(at)} onClick={skip}>
-                    Skip <Icon name="next" size={18} />
+                    {pt('people.calls.skip')} <Icon name="next" size={18} />
                   </button>
                 </div>
                 {callbackOpen && bankId && (
-                  <div className="cl-callback" role="group" aria-label="Call back">
+                  <div className="cl-callback" role="group" aria-label={pt('people.calls.callBackAria')}>
                     {CALLBACKS.map(([label, when]) => (
-                      <button key={label} type="button" className="btn ops-tap" disabled={act.busy} onClick={() => callBack(when)}>{label}</button>
+                      <button key={label} type="button" className="btn ops-tap" disabled={act.busy} onClick={() => callBack(when)}>{pt(label)}</button>
                     ))}
                   </div>
                 )}
@@ -1687,7 +1692,7 @@ function CallsScreen() {
           {upNext.length > 0 && (
             <div className="cl-next">
               <button type="button" className="cl-next__btn disclose" aria-expanded={listOpen} onClick={() => setListOpen((v) => !v)}>
-                Up next
+                {pt('people.calls.upNext')}
               </button>
               {listOpen && (
                 <ul className="cl-next__list">
