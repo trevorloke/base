@@ -1,0 +1,792 @@
+{
+  "win.back": {
+    "text": "← Aujourd’hui",
+    "source_hash": "6ef49ad3ec418370",
+    "origin": "claude"
+  },
+  "win.title": {
+    "text": "Chemin vers la victoire",
+    "source_hash": "5bd922ef0646b35e",
+    "origin": "claude"
+  },
+  "win.counting": {
+    "text": "Calcul en cours…",
+    "source_hash": "4a96ee4514dd0781",
+    "origin": "claude"
+  },
+  "win.counted": {
+    "text": "Calculé à {time}",
+    "source_hash": "6f5a63162d7e4c1e",
+    "origin": "claude"
+  },
+  "win.countAgain": {
+    "text": "Recalculer",
+    "source_hash": "b8380352d2f3812f",
+    "origin": "claude"
+  },
+  "win.gotvDays": {
+    "text": "Sortie du vote et jours de vote",
+    "source_hash": "4cacc4d0fc9a98f7",
+    "origin": "claude"
+  },
+  "win.found.title": {
+    "text": "Sympathisants trouvés",
+    "source_hash": "bb2854d5eb36dd1b",
+    "origin": "claude"
+  },
+  "win.none.line": {
+    "text": "Pas encore de nombre gagnant : combien de votes il faut pour chaque course.",
+    "source_hash": "910d6dc976eaf1de",
+    "origin": "claude"
+  },
+  "win.none.manager": {
+    "text": "Un gestionnaire le fixe.",
+    "source_hash": "8b22c43271b52926",
+    "origin": "claude"
+  },
+  "win.none.set": {
+    "text": "Fixer le nombre gagnant",
+    "source_hash": "7c638f8b4cbcee99",
+    "origin": "claude"
+  },
+  "win.when.none": {
+    "text": "Pas encore de jour d’élection — fixez-le ci-dessous pour voir le rythme par semaine.",
+    "source_hash": "c4802acec3a91b75",
+    "origin": "claude"
+  },
+  "win.when.weeks": {
+    "text": {
+      "one": "encore {count} semaine",
+      "many": "encore {count} de semaines",
+      "other": "encore {count} semaines"
+    },
+    "source_hash": "65b76dd9491a09de",
+    "origin": "claude"
+  },
+  "win.when.days": {
+    "text": {
+      "one": "encore {count} jour",
+      "many": "encore {count} de jours",
+      "other": "encore {count} jours"
+    },
+    "source_hash": "6b83e5caa5af981b",
+    "origin": "claude"
+  },
+  "win.when.today": {
+    "text": "c’est aujourd’hui",
+    "source_hash": "4b8912bf64c0891f",
+    "origin": "claude"
+  },
+  "win.when.passed": {
+    "text": "il est passé",
+    "source_hash": "ce880898034f2657",
+    "origin": "claude"
+  },
+  "win.when.line": {
+    "text": "Jour de l’élection : {day} · {when}",
+    "source_hash": "c9a1ee5161d19d7f",
+    "origin": "claude"
+  },
+  "win.when.from": {
+    "text": "· selon {link}",
+    "source_hash": "8cee97aeb548038e",
+    "origin": "claude"
+  },
+  "win.how.worked": {
+    "text": {
+      "one": "{eligible} électeurs admissibles × {turnout} % de participation × {share} % des voix = {count} vote",
+      "many": "{eligible} électeurs admissibles × {turnout} % de participation × {share} % des voix = {count} de votes",
+      "other": "{eligible} électeurs admissibles × {turnout} % de participation × {share} % des voix = {count} votes"
+    },
+    "source_hash": "ad88140c4df66b73",
+    "origin": "claude"
+  },
+  "win.how.typed": {
+    "text": {
+      "one": "{count} vote pour gagner, saisi à la main",
+      "many": "{count} de votes pour gagner, saisis à la main",
+      "other": "{count} votes pour gagner, saisis à la main"
+    },
+    "source_hash": "7a5cd989f1fa1c5b",
+    "origin": "claude"
+  },
+  "win.race.none": {
+    "text": "Pas encore de nombre gagnant.",
+    "source_hash": "c02369dc801d630b",
+    "origin": "claude"
+  },
+  "win.race.set": {
+    "text": "Le fixer",
+    "source_hash": "98e2d8ab7a5048ec",
+    "origin": "claude"
+  },
+  "win.race.big": {
+    "text": {
+      "one": "{found} sur {count} sympathisant",
+      "many": "{found} sur {count} de sympathisants",
+      "other": "{found} sur {count} sympathisants"
+    },
+    "source_hash": "91c6823ee777a125",
+    "origin": "claude"
+  },
+  "win.race.meter": {
+    "text": "{label} : sympathisants trouvés",
+    "source_hash": "c82788dfcfe11b4f",
+    "origin": "claude"
+  },
+  "win.race.meterText": {
+    "text": "{found} sur {needed} ({pct} %)",
+    "source_hash": "cb261b35828cb3c3",
+    "origin": "claude"
+  },
+  "win.race.enough": {
+    "text": "Assez de sympathisants trouvés",
+    "source_hash": "6370dbd19c91028c",
+    "origin": "claude"
+  },
+  "win.race.still": {
+    "text": "Encore à trouver",
+    "source_hash": "acf051ebadee3ec2",
+    "origin": "claude"
+  },
+  "win.race.neededWeek": {
+    "text": "Nécessaires par semaine",
+    "source_hash": "3b8ba125b3701fbc",
+    "origin": "claude"
+  },
+  "win.race.foundWeek": {
+    "text": "Trouvés par semaine",
+    "source_hash": "89fe2850578b93c6",
+    "origin": "claude"
+  },
+  "win.race.lastFour": {
+    "text": "4 dernières semaines",
+    "source_hash": "2c9b8606dc412359",
+    "origin": "claude"
+  },
+  "win.race.onPace": {
+    "text": "Dans les temps",
+    "source_hash": "aae27d630265ffda",
+    "origin": "claude"
+  },
+  "win.race.behind": {
+    "text": {
+      "one": "En retard : {count} sympathisant de plus par semaine",
+      "many": "En retard : {count} de sympathisants de plus par semaine",
+      "other": "En retard : {count} sympathisants de plus par semaine"
+    },
+    "source_hash": "659239c211f5e113",
+    "origin": "claude"
+  },
+  "win.race.projected": {
+    "text": "Au rythme des 4 dernières semaines : {count} d’ici le jour de l’élection",
+    "source_hash": "c36cad87efb6c9a3",
+    "origin": "claude"
+  },
+  "win.race.setDay": {
+    "text": "Fixez le jour de l’élection pour voir le rythme par semaine.",
+    "source_hash": "820ec159eb7d42db",
+    "origin": "claude"
+  },
+  "win.race.voteRate": {
+    "text": {
+      "one": "· {rate} % des sympathisants votent → {count} sympathisant",
+      "many": "· {rate} % des sympathisants votent → {count} de sympathisants",
+      "other": "· {rate} % des sympathisants votent → {count} sympathisants"
+    },
+    "source_hash": "52c1a07e01cfa176",
+    "origin": "claude"
+  },
+  "win.stand.title": {
+    "text": "Où nous en sommes",
+    "source_hash": "660a30ab15e0df5e",
+    "origin": "claude"
+  },
+  "win.stand.supporters": {
+    "text": "Sympathisants",
+    "source_hash": "56af89af8f59c84f",
+    "origin": "claude"
+  },
+  "win.stand.strongLean": {
+    "text": "{strong} oui fermes · {lean} oui probables",
+    "source_hash": "6cb43b79872db84d",
+    "origin": "claude"
+  },
+  "win.stand.persuadables": {
+    "text": "À convaincre",
+    "source_hash": "648daba385093819",
+    "origin": "claude"
+  },
+  "win.stand.persuadablesSub": {
+    "text": "évalués 3, indécis",
+    "source_hash": "28e4d4ed3126b99a",
+    "origin": "claude"
+  },
+  "win.stand.opposed": {
+    "text": "Opposés",
+    "source_hash": "93a3714ea181528b",
+    "origin": "claude"
+  },
+  "win.stand.opposedSub": {
+    "text": "évalués 4",
+    "source_hash": "177394250f28da5a",
+    "origin": "claude"
+  },
+  "win.stand.unrated": {
+    "text": "Pas encore évalués",
+    "source_hash": "de4eae259593986a",
+    "origin": "claude"
+  },
+  "win.stand.ofPeople": {
+    "text": {
+      "one": "sur {count} personne",
+      "many": "sur {count} de personnes",
+      "other": "sur {count} personnes"
+    },
+    "source_hash": "2d63262d3601b42d",
+    "origin": "claude"
+  },
+  "win.trend.title": {
+    "text": "Semaine après semaine",
+    "source_hash": "408c93b71b92ceee",
+    "origin": "claude"
+  },
+  "win.trend.line": {
+    "text": "4 dernières semaines : {gained} sympathisants, {pace} par semaine",
+    "source_hash": "d0da545c738766ba",
+    "origin": "claude"
+  },
+  "win.trend.twelve": {
+    "text": "· 12 semaines : {gained}",
+    "source_hash": "0f0604eeb2291d9a",
+    "origin": "claude"
+  },
+  "win.trend.showAs": {
+    "text": "Afficher en",
+    "source_hash": "f1c5e06bd29f4bff",
+    "origin": "claude"
+  },
+  "win.trend.chart": {
+    "text": "Graphique",
+    "source_hash": "f286a42696e83a1a",
+    "origin": "claude"
+  },
+  "win.trend.table": {
+    "text": "Tableau",
+    "source_hash": "f5d218e9b231d0b0",
+    "origin": "claude"
+  },
+  "win.trend.caption": {
+    "text": "Sympathisants trouvés chaque semaine, les 12 dernières semaines",
+    "source_hash": "1ab08daf5f2c0b51",
+    "origin": "claude"
+  },
+  "win.trend.week": {
+    "text": "Semaine",
+    "source_hash": "f26adcc0a30f88df",
+    "origin": "claude"
+  },
+  "win.trend.newSupporters": {
+    "text": "Nouveaux sympathisants",
+    "source_hash": "94e5d9041b16a486",
+    "origin": "claude"
+  },
+  "win.trend.aria": {
+    "text": "Nouveaux sympathisants chaque semaine pendant 12 semaines ; le tableau donne les chiffres",
+    "source_hash": "a97cf5385946ba0b",
+    "origin": "claude"
+  },
+  "win.trend.ariaPace": {
+    "text": "Nouveaux sympathisants chaque semaine pendant 12 semaines, par rapport au rythme nécessaire ({paces}) ; le tableau donne les chiffres",
+    "source_hash": "5eb833a185871b3c",
+    "origin": "claude"
+  },
+  "win.trend.paceOf": {
+    "text": "{label} {count} par semaine",
+    "source_hash": "7b190203d6060fe4",
+    "origin": "claude"
+  },
+  "win.trend.weekAria": {
+    "text": "Du {start} au {end} : {gained} sympathisants, {total} en tout",
+    "source_hash": "e54adc43e9d01203",
+    "origin": "claude"
+  },
+  "win.trend.need": {
+    "text": "{label} : {count} par semaine",
+    "source_hash": "4b6008ddb92ad5fa",
+    "origin": "claude"
+  },
+  "win.trend.tipNew": {
+    "text": "{gained} nouveaux sympathisants",
+    "source_hash": "b5c528227fd12ebf",
+    "origin": "claude"
+  },
+  "win.trend.tipBy": {
+    "text": "{count} sympathisants à cette date",
+    "source_hash": "a73a8395c7c8f915",
+    "origin": "claude"
+  },
+  "win.trend.note": {
+    "text": "Un sympathisant est une personne évaluée 1 ou 2 ; une personne réévaluée compte là où elle se trouve maintenant.",
+    "source_hash": "2aab1ef03b10a3f6",
+    "origin": "claude"
+  },
+  "win.turfs.title": {
+    "text": "Où travailler ensuite",
+    "source_hash": "22e69afeb6427046",
+    "origin": "claude"
+  },
+  "win.turfs.none": {
+    "text": "Aucun secteur tracé pour l’instant — {link}.",
+    "source_hash": "4f3457dde3516952",
+    "origin": "claude"
+  },
+  "win.turfs.draw": {
+    "text": "tracez-en un sur la carte",
+    "source_hash": "1eea7e3d051470c2",
+    "origin": "claude"
+  },
+  "win.band.next": {
+    "text": "À faire d’abord",
+    "source_hash": "43de5ac64701638e",
+    "origin": "claude"
+  },
+  "win.band.soon": {
+    "text": "Bientôt",
+    "source_hash": "ed3b125a7c75d1a4",
+    "origin": "claude"
+  },
+  "win.band.later": {
+    "text": "Plus tard",
+    "source_hash": "f0d19af075a28ce5",
+    "origin": "claude"
+  },
+  "win.band.done": {
+    "text": "Plus rien à faire",
+    "source_hash": "02e0edf1f3b55eb7",
+    "origin": "claude"
+  },
+  "win.band.nextWords": {
+    "text": "{points} points ou plus",
+    "source_hash": "8f07f0bf2fc3cab3",
+    "origin": "claude"
+  },
+  "win.band.soonWords": {
+    "text": "{from}–{to} points",
+    "source_hash": "a50f536dd2c94232",
+    "origin": "claude"
+  },
+  "win.band.laterWords": {
+    "text": "moins de {points} points",
+    "source_hash": "fa7c0ad4f24e1e4c",
+    "origin": "claude"
+  },
+  "win.band.doneWords": {
+    "text": "toutes les portes faites, personne à convaincre",
+    "source_hash": "c6edd7c456973c43",
+    "origin": "claude"
+  },
+  "win.map.tip": {
+    "text": "{rank} · {name} · {score} points · {band}",
+    "source_hash": "150b152c30e8b64f",
+    "origin": "claude"
+  },
+  "win.map.aria": {
+    "text": "Secteurs sur une carte, colorés selon la priorité — les mêmes secteurs sont énumérés ci-dessous, avec des liens vers la carte principale",
+    "source_hash": "74ad29e6bcc296bc",
+    "origin": "claude"
+  },
+  "win.legend.aria": {
+    "text": "Priorité",
+    "source_hash": "d73931f7ee80de0e",
+    "origin": "claude"
+  },
+  "win.legend.turfs": {
+    "text": {
+      "one": "{count} secteur",
+      "many": "{count} de secteurs",
+      "other": "{count} secteurs"
+    },
+    "source_hash": "a1df4838a98ebf2e",
+    "origin": "claude"
+  },
+  "win.last.never": {
+    "text": "Jamais",
+    "source_hash": "32ffbbd36c943b10",
+    "origin": "claude"
+  },
+  "win.last.today": {
+    "text": "Aujourd’hui",
+    "source_hash": "c7861d749321c9e1",
+    "origin": "claude"
+  },
+  "win.last.ago": {
+    "text": {
+      "one": "il y a {count} jour",
+      "many": "il y a {count} de jours",
+      "other": "il y a {count} jours"
+    },
+    "source_hash": "48b0e1f3d798bbb6",
+    "origin": "claude"
+  },
+  "win.find.nobody": {
+    "text": "Personne sur la carte ici pour l’instant",
+    "source_hash": "1b8961799a14e96f",
+    "origin": "claude"
+  },
+  "win.find.allKnocked": {
+    "text": "toutes les portes faites",
+    "source_hash": "07a1f5fde5ed4aa8",
+    "origin": "claude"
+  },
+  "win.find.notKnocked": {
+    "text": {
+      "one": "{count} porte pas encore faite",
+      "many": "{count} de portes pas encore faites",
+      "other": "{count} portes pas encore faites"
+    },
+    "source_hash": "085afb68c3c6b670",
+    "origin": "claude"
+  },
+  "win.find.left": {
+    "text": "{doors} portes restantes × {rate} par 100",
+    "source_hash": "3f5930f94d1da7ca",
+    "origin": "claude"
+  },
+  "win.find.leftAverage": {
+    "text": "{doors} portes restantes × {rate} par 100 (moyenne)",
+    "source_hash": "6d1cf9bede06d17f",
+    "origin": "claude"
+  },
+  "win.points": {
+    "text": "{count} points",
+    "source_hash": "bc47a91b3e3d4831",
+    "origin": "claude"
+  },
+  "win.pointsWord": {
+    "text": "points",
+    "source_hash": "a6720538782120a1",
+    "origin": "claude"
+  },
+  "win.list.aria": {
+    "text": "Secteurs, le meilleur d’abord",
+    "source_hash": "3f2fae5dbc052f1b",
+    "origin": "claude"
+  },
+  "win.list.open": {
+    "text": "Ouvrir sur la carte",
+    "source_hash": "c2b00297dad96a75",
+    "origin": "claude"
+  },
+  "win.table.caption": {
+    "text": "Secteurs classés par priorité, avec les points que donne chaque partie de la note",
+    "source_hash": "f64528720587b15b",
+    "origin": "claude"
+  },
+  "win.table.turf": {
+    "text": "Secteur",
+    "source_hash": "88b72020584b5e64",
+    "origin": "claude"
+  },
+  "win.table.score": {
+    "text": "Note",
+    "source_hash": "b9128ed8a1f994a8",
+    "origin": "claude"
+  },
+  "win.table.find": {
+    "text": "Sympathisants à trouver",
+    "source_hash": "b4f4a2f085b0b7cf",
+    "origin": "claude"
+  },
+  "win.table.upTo": {
+    "text": "jusqu’à {count}",
+    "source_hash": "32cce55eff96e9ce",
+    "origin": "claude"
+  },
+  "win.table.persuadablesLeft": {
+    "text": "Personnes à convaincre restantes",
+    "source_hash": "2b7a728477c3b5a9",
+    "origin": "claude"
+  },
+  "win.table.lastKnocked": {
+    "text": "Dernier passage",
+    "source_hash": "aeeb6a0bcb574cf1",
+    "origin": "claude"
+  },
+  "win.table.doors": {
+    "text": {
+      "one": "{count} porte",
+      "many": "{count} de portes",
+      "other": "{count} portes"
+    },
+    "source_hash": "9a0c4a2a637da39f",
+    "origin": "claude"
+  },
+  "win.table.people": {
+    "text": {
+      "one": "{count} personne",
+      "many": "{count} de personnes",
+      "other": "{count} personnes"
+    },
+    "source_hash": "3f689c8354420b5c",
+    "origin": "claude"
+  },
+  "win.table.ratedThree": {
+    "text": "évalués 3",
+    "source_hash": "69f55a994c614e83",
+    "origin": "claude"
+  },
+  "win.table.knocked": {
+    "text": {
+      "one": "{count} porte faite",
+      "many": "{count} de portes faites",
+      "other": "{count} portes faites"
+    },
+    "source_hash": "33b4aae5b70b23b4",
+    "origin": "claude"
+  },
+  "win.table.noKnocked": {
+    "text": "aucune porte faite",
+    "source_hash": "c24af00740f17384",
+    "origin": "claude"
+  },
+  "win.table.avg": {
+    "text": "Moyenne de vos secteurs : {rate} sympathisants par 100 portes faites.",
+    "source_hash": "1580317348f08a31",
+    "origin": "claude"
+  },
+  "win.score.title": {
+    "text": "Comment la note est calculée",
+    "source_hash": "7d9912a02b738423",
+    "origin": "claude"
+  },
+  "win.score.intro": {
+    "text": "Chaque secteur reçoit jusqu’à 100 points, par comparaison avec vos autres secteurs :",
+    "source_hash": "768083690acceed9",
+    "origin": "claude"
+  },
+  "win.score.upTo": {
+    "text": "Jusqu’à {points}",
+    "source_hash": "8e18b13068136b6c",
+    "origin": "claude"
+  },
+  "win.score.find": {
+    "text": "{upto} pour les sympathisants encore à trouver : portes pas encore faites × sympathisants par 100 portes faites. Le secteur qui en a le plus reçoit les {points}.",
+    "source_hash": "ae7946bd1b55a1a9",
+    "origin": "claude"
+  },
+  "win.score.persuade": {
+    "text": "{upto} pour les personnes à convaincre restantes — celles évaluées 3. Le secteur qui en a le plus reçoit les {points}.",
+    "source_hash": "6c1724c780e2ec7b",
+    "origin": "claude"
+  },
+  "win.score.rest": {
+    "text": "{upto} pour le temps écoulé depuis le dernier passage : {days} jours ou plus (ou jamais) donne les {points}.",
+    "source_hash": "3c50a7a078dbd6c3",
+    "origin": "claude"
+  },
+  "win.score.under": {
+    "text": "Un secteur de moins de {count} portes faites utilise la moyenne de vos secteurs jusqu’à ce qu’il ait la sienne.",
+    "source_hash": "0ec491ca11a6c6ff",
+    "origin": "claude"
+  },
+  "win.score.underAvg": {
+    "text": "Un secteur de moins de {count} portes faites utilise la moyenne de vos secteurs ({rate} par 100) jusqu’à ce qu’il ait la sienne.",
+    "source_hash": "466b73b0afd831c4",
+    "origin": "claude"
+  },
+  "win.score.bands": {
+    "text": "À faire d’abord : {next} points ou plus · Bientôt : {from}–{to} · Plus tard : moins de {soon}.",
+    "source_hash": "f8cbf11e249f56a4",
+    "origin": "claude"
+  },
+  "win.numbers.title": {
+    "text": "Les chiffres",
+    "source_hash": "7b0c4d8f06da3ac5",
+    "origin": "claude"
+  },
+  "win.said.rate": {
+    "text": "· {rate} % des sympathisants votent",
+    "source_hash": "f3b31802d8f82ee5",
+    "origin": "claude"
+  },
+  "win.said.needed": {
+    "text": {
+      "one": "→ {count} sympathisant nécessaire",
+      "many": "→ {count} de sympathisants nécessaires",
+      "other": "→ {count} sympathisants nécessaires"
+    },
+    "source_hash": "ae2f980bcc12999f",
+    "origin": "claude"
+  },
+  "win.said.notSet": {
+    "text": "non fixé",
+    "source_hash": "05fad6166aba7a95",
+    "origin": "claude"
+  },
+  "win.said.electionDay": {
+    "text": "Jour de l’élection :",
+    "source_hash": "dbfaa27becd5ee8a",
+    "origin": "claude"
+  },
+  "win.said.fromGotv": {
+    "text": "(selon Sortie du vote et jours de vote)",
+    "source_hash": "162bc0e41a338970",
+    "origin": "claude"
+  },
+  "win.said.change": {
+    "text": "Modifier les chiffres",
+    "source_hash": "e54fbec20e3781bf",
+    "origin": "claude"
+  },
+  "win.said.manager": {
+    "text": "Un gestionnaire les modifie.",
+    "source_hash": "f6eef6eb66ed308f",
+    "origin": "claude"
+  },
+  "win.field.turnout": {
+    "text": "Participation",
+    "source_hash": "4bb7b09977b4b215",
+    "origin": "claude"
+  },
+  "win.field.share": {
+    "text": "Part des voix nécessaire",
+    "source_hash": "4e87f2a3a42e28ef",
+    "origin": "claude"
+  },
+  "win.field.voteRate": {
+    "text": "Sympathisants qui votent",
+    "source_hash": "ca50a83faa975ee1",
+    "origin": "claude"
+  },
+  "win.err.pct": {
+    "text": "{field} : un pourcentage de 0,1 à 100",
+    "source_hash": "b1cbe7d1407630c7",
+    "origin": "claude"
+  },
+  "win.err.votes": {
+    "text": "Votes nécessaires : un nombre entier",
+    "source_hash": "379f1f5b4a6db89a",
+    "origin": "claude"
+  },
+  "win.err.eligible": {
+    "text": "Électeurs admissibles : un nombre entier",
+    "source_hash": "138ef695c12ffb2a",
+    "origin": "claude"
+  },
+  "win.err.turnout": {
+    "text": "Participation : un pourcentage",
+    "source_hash": "de1d6e6c08cf5892",
+    "origin": "claude"
+  },
+  "win.err.share": {
+    "text": "Part des voix nécessaire : un pourcentage",
+    "source_hash": "e2e3122b48130e6a",
+    "origin": "claude"
+  },
+  "win.form.fromGotv": {
+    "text": "Jour de l’élection : {day} — selon {link} (modifiez-le là-bas).",
+    "source_hash": "c63143278029a5eb",
+    "origin": "claude"
+  },
+  "win.form.electionDay": {
+    "text": "Jour de l’élection",
+    "source_hash": "98d195750de6e6f0",
+    "origin": "claude"
+  },
+  "win.form.dayHint": {
+    "text": "Le rythme par semaine est calculé jusqu’à ce jour.",
+    "source_hash": "be289b71ee9a9f82",
+    "origin": "claude"
+  },
+  "win.form.check": {
+    "text": "Vérifiez les cases signalées ci-dessus.",
+    "source_hash": "69b3d341f5123715",
+    "origin": "claude"
+  },
+  "win.form.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "win.form.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "win.form.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "win.form.howAria": {
+    "text": "{label} : les votes nécessaires",
+    "source_hash": "3b9093e607fdee55",
+    "origin": "claude"
+  },
+  "win.form.direct": {
+    "text": "Je connais le nombre de votes nécessaires",
+    "source_hash": "494d151d8f53ac5d",
+    "origin": "claude"
+  },
+  "win.form.worked": {
+    "text": "Le calculer",
+    "source_hash": "cfc4f74aec83b3cf",
+    "origin": "claude"
+  },
+  "win.form.votes": {
+    "text": "Votes nécessaires pour gagner",
+    "source_hash": "72737dc2fa23270c",
+    "origin": "claude"
+  },
+  "win.form.votesHint": {
+    "text": "Les votes dont votre candidat a besoin pour remporter un siège dans cette course.",
+    "source_hash": "c6426d85595be4ee",
+    "origin": "claude"
+  },
+  "win.form.eligible": {
+    "text": "Électeurs admissibles",
+    "source_hash": "05c6cde0e36e8501",
+    "origin": "claude"
+  },
+  "win.form.eligibleHint": {
+    "text": "Toutes les personnes qui peuvent voter dans cette course.",
+    "source_hash": "08ed32a4fc77d056",
+    "origin": "claude"
+  },
+  "win.form.turnoutHint": {
+    "text": "Parmi elles, combien devraient voter selon vous.",
+    "source_hash": "3d88c166483f92f5",
+    "origin": "claude"
+  },
+  "win.form.shareHint": {
+    "text": "Parmi celles qui votent, combien doivent voter pour vous pour gagner.",
+    "source_hash": "fd6665ef291e6e97",
+    "origin": "claude"
+  },
+  "win.form.voteRate": {
+    "text": "Sympathisants qui votent (facultatif)",
+    "source_hash": "a82f532597e2f1db",
+    "origin": "claude"
+  },
+  "win.form.voteRateHint": {
+    "text": "Parmi les sympathisants que vous trouvez, combien devraient voter selon vous. Vide : tous.",
+    "source_hash": "2a7a78b503df6bf7",
+    "origin": "claude"
+  },
+  "win.form.preview": {
+    "text": "{votes} votes nécessaires → {supporters} sympathisants à trouver",
+    "source_hash": "01199f9c75df778d",
+    "origin": "claude"
+  },
+  "win.form.notSet": {
+    "text": "Non fixé — laissez vide pour ne pas suivre cette course.",
+    "source_hash": "c6cef20050de792e",
+    "origin": "claude"
+  },
+  "win.form.fill": {
+    "text": "Remplissez les cases pour voir les chiffres.",
+    "source_hash": "2b340b259b71966a",
+    "origin": "claude"
+  }
+}

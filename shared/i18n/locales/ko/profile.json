@@ -1,0 +1,112 @@
+{
+  "profile.passkey.signIn": {
+    "text": "패스키로 로그인",
+    "source_hash": "220b749fc3baac5f",
+    "origin": "claude"
+  },
+  "profile.passkey.signingIn": {
+    "text": "기기를 기다리는 중…",
+    "source_hash": "69d5f4129386501c",
+    "origin": "claude"
+  },
+  "profile.passkey.cancelled": {
+    "text": "패스키가 사용되지 않았습니다. 다시 시도하거나 이메일과 비밀번호로 로그인하세요.",
+    "source_hash": "84cc9663f4d68087",
+    "origin": "claude"
+  },
+  "profile.passkey.title": {
+    "text": "패스키",
+    "source_hash": "e85119d0dbc0c22a",
+    "origin": "claude"
+  },
+  "profile.passkey.what": {
+    "text": "휴대폰이나 노트북의 자체 잠금(얼굴, 지문 또는 PIN)으로 로그인합니다. 비밀번호도 코드도 필요 없습니다.",
+    "source_hash": "0aea65a965ba7d21",
+    "origin": "claude"
+  },
+  "profile.passkey.none": {
+    "text": "아직 패스키가 없습니다.",
+    "source_hash": "48e32708717cfc5f",
+    "origin": "claude"
+  },
+  "profile.passkey.added": {
+    "text": "{when} 추가됨",
+    "source_hash": "0df369f93a7b4732",
+    "origin": "claude"
+  },
+  "profile.passkey.used": {
+    "text": "마지막 사용 {when}",
+    "source_hash": "377c2c91cf433751",
+    "origin": "claude"
+  },
+  "profile.passkey.add": {
+    "text": "패스키 추가",
+    "source_hash": "9c22147ad36eae92",
+    "origin": "claude"
+  },
+  "profile.passkey.adding": {
+    "text": "기기를 기다리는 중…",
+    "source_hash": "69d5f4129386501c",
+    "origin": "claude"
+  },
+  "profile.passkey.confirm": {
+    "text": "추가하려면 비밀번호를 다시 입력하세요.",
+    "source_hash": "997810c6674423a8",
+    "origin": "claude"
+  },
+  "profile.passkey.confirmCode": {
+    "text": "추가하려면 비밀번호와 인증 앱의 최신 코드를 입력하세요.",
+    "source_hash": "30d7552720f1a683",
+    "origin": "claude"
+  },
+  "profile.passkey.password": {
+    "text": "비밀번호",
+    "source_hash": "c5809e9795fc20af",
+    "origin": "claude"
+  },
+  "profile.passkey.code": {
+    "text": "앱의 코드",
+    "source_hash": "8bf62462dfba4c2f",
+    "origin": "claude"
+  },
+  "profile.passkey.name": {
+    "text": "이름 붙이기 (어떤 기기인지 알 수 있게)",
+    "source_hash": "d1229f5723ef697e",
+    "origin": "claude"
+  },
+  "profile.passkey.defaultName": {
+    "text": "패스키",
+    "source_hash": "aa7239b7ffa674a8",
+    "origin": "claude"
+  },
+  "profile.passkey.cancel": {
+    "text": "취소",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "profile.passkey.remove": {
+    "text": "삭제",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "profile.passkey.removeLabel": {
+    "text": "{name} 삭제",
+    "source_hash": "ac1b9fa16c537633",
+    "origin": "claude"
+  },
+  "profile.passkey.removed": {
+    "text": "삭제했습니다. 그 기기는 더 이상 이 패스키로 로그인할 수 없습니다.",
+    "source_hash": "e1b78651073ed4c6",
+    "origin": "claude"
+  },
+  "profile.passkey.done": {
+    "text": "패스키를 추가했습니다. 다음에는 “패스키로 로그인”을 선택하세요.",
+    "source_hash": "f39acdcba7e19556",
+    "origin": "claude"
+  },
+  "profile.passkey.needsSignal": {
+    "text": "패스키는 신호가 필요합니다",
+    "source_hash": "337537c219283c7c",
+    "origin": "claude"
+  }
+}

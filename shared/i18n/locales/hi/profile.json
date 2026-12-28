@@ -1,0 +1,112 @@
+{
+  "profile.passkey.signIn": {
+    "text": "पासकी से साइन इन करें",
+    "source_hash": "220b749fc3baac5f",
+    "origin": "claude"
+  },
+  "profile.passkey.signingIn": {
+    "text": "आपके डिवाइस का इंतज़ार है…",
+    "source_hash": "69d5f4129386501c",
+    "origin": "claude"
+  },
+  "profile.passkey.cancelled": {
+    "text": "कोई पासकी इस्तेमाल नहीं हुई। फिर कोशिश करें, या अपने ईमेल और पासवर्ड से साइन इन करें।",
+    "source_hash": "84cc9663f4d68087",
+    "origin": "claude"
+  },
+  "profile.passkey.title": {
+    "text": "पासकी",
+    "source_hash": "e85119d0dbc0c22a",
+    "origin": "claude"
+  },
+  "profile.passkey.what": {
+    "text": "अपने फ़ोन या लैपटॉप के अपने लॉक (चेहरा, फ़िंगरप्रिंट या पिन) से साइन इन करें। न पासवर्ड, न कोड।",
+    "source_hash": "0aea65a965ba7d21",
+    "origin": "claude"
+  },
+  "profile.passkey.none": {
+    "text": "अभी कोई पासकी नहीं।",
+    "source_hash": "48e32708717cfc5f",
+    "origin": "claude"
+  },
+  "profile.passkey.added": {
+    "text": "{when} जोड़ी गई",
+    "source_hash": "0df369f93a7b4732",
+    "origin": "claude"
+  },
+  "profile.passkey.used": {
+    "text": "पिछली बार इस्तेमाल {when}",
+    "source_hash": "377c2c91cf433751",
+    "origin": "claude"
+  },
+  "profile.passkey.add": {
+    "text": "पासकी जोड़ें",
+    "source_hash": "9c22147ad36eae92",
+    "origin": "claude"
+  },
+  "profile.passkey.adding": {
+    "text": "आपके डिवाइस का इंतज़ार है…",
+    "source_hash": "69d5f4129386501c",
+    "origin": "claude"
+  },
+  "profile.passkey.confirm": {
+    "text": "जोड़ने के लिए अपना पासवर्ड फिर से लिखें।",
+    "source_hash": "997810c6674423a8",
+    "origin": "claude"
+  },
+  "profile.passkey.confirmCode": {
+    "text": "जोड़ने के लिए अपना पासवर्ड और ऑथेंटिकेटर ऐप का सबसे नया कोड लिखें।",
+    "source_hash": "30d7552720f1a683",
+    "origin": "claude"
+  },
+  "profile.passkey.password": {
+    "text": "पासवर्ड",
+    "source_hash": "c5809e9795fc20af",
+    "origin": "claude"
+  },
+  "profile.passkey.code": {
+    "text": "आपके ऐप का कोड",
+    "source_hash": "8bf62462dfba4c2f",
+    "origin": "claude"
+  },
+  "profile.passkey.name": {
+    "text": "इसे नाम दें (ताकि पता रहे यह कौन-सा डिवाइस है)",
+    "source_hash": "d1229f5723ef697e",
+    "origin": "claude"
+  },
+  "profile.passkey.defaultName": {
+    "text": "पासकी",
+    "source_hash": "aa7239b7ffa674a8",
+    "origin": "claude"
+  },
+  "profile.passkey.cancel": {
+    "text": "रद्द करें",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "profile.passkey.remove": {
+    "text": "हटाएँ",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "profile.passkey.removeLabel": {
+    "text": "{name} हटाएँ",
+    "source_hash": "ac1b9fa16c537633",
+    "origin": "claude"
+  },
+  "profile.passkey.removed": {
+    "text": "हटा दी गई। वह डिवाइस अब इससे साइन इन नहीं कर सकता।",
+    "source_hash": "e1b78651073ed4c6",
+    "origin": "claude"
+  },
+  "profile.passkey.done": {
+    "text": "पासकी जुड़ गई। अगली बार “पासकी से साइन इन करें” चुनें।",
+    "source_hash": "f39acdcba7e19556",
+    "origin": "claude"
+  },
+  "profile.passkey.needsSignal": {
+    "text": "पासकी के लिए सिग्नल चाहिए",
+    "source_hash": "337537c219283c7c",
+    "origin": "claude"
+  }
+}

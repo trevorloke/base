@@ -8,14 +8,12 @@
 // Nothing here deletes anyone: a list past its day is marked, and the
 // deleting is a manager's own act under Data → Imports.
 import { useQuery } from '@tanstack/react-query';
-import { makeT } from '@base-win/shared/i18n/t.js';
 import { makeFormat } from '@base-win/shared/i18n/format.js';
-import english from '@base-win/shared/i18n/en/people.js';
+import { t } from '../people-words.js';
 import { apiGet } from '../api.js';
 import { noSignal } from './NoSignal.jsx';
 import './use-limits.css';
 
-const t = makeT('en', { english });
 const fmt = makeFormat('en');
 const KINDS = ['voters_list', 'other'];
 // A kind's words; one this screen does not know reads as the general one.

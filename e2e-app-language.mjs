@@ -119,6 +119,56 @@ try {
     check('the Map reads in French', /Afficher\s*:\s*Tous/.test(pill), pill);
     await page.screenshot({ path: `${SHOTS}/${label}-6-map.png`, fullPage: true });
 
+    // Import people: the three steps, a pasted list's columns and the check button read in French.
+    await page.goto(`${BASE}/admin/people/import`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Importer des personnes', level: 1 }).waitFor({ timeout: 15000 });
+    const impStart = await page.locator('.imp-page').innerText();
+    check('Import people reads in French', /Choisir un fichier/.test(impStart) && /Coller du texte/.test(impStart) && /Étape 1/.test(impStart) && !/Choose a file|Paste text/.test(impStart), impStart.slice(0, 200));
+    await page.getByRole('button', { name: 'Coller du texte' }).click();
+    await page.getByLabel('Une personne par ligne').fill('Name,Email\nAda Example,ada@example.com\nBo Example,bo@example.com');
+    await page.getByRole('button', { name: 'Utiliser ce texte' }).click();
+    await page.getByRole('button', { name: 'Vérifier 2 lignes' }).waitFor({ timeout: 15000 });
+    const impCols = await page.locator('.imp-page').innerText();
+    check('its columns and counts read in French', /Texte collé/.test(impCols) && /2 lignes/.test(impCols) && /Nom complet/.test(impCols) && /2 colonnes sur 2/.test(impCols) && !/Match columns|Don’t import/.test(impCols), impCols.slice(0, 300));
+    await page.screenshot({ path: `${SHOTS}/${label}-6b-import.png`, fullPage: true });
+
+    // Import donations: a pasted file is read, checked and counted in French.
+    await page.goto(`${BASE}/admin/money/import`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Importer des dons', level: 1 }).waitFor({ timeout: 15000 });
+    await page.getByRole('button', { name: 'Coller du texte' }).click();
+    await page.getByLabel('Un don par ligne').fill('Name,Email,Amount,Date\nAna Example,ana@example.org,50.00,2026-03-01\nBen Example,ben@example.org,20.00,2026-03-02');
+    await page.getByRole('button', { name: 'Utiliser ce texte' }).click();
+    await page.getByRole('button', { name: 'Vérifier 2 lignes' }).click();
+    await page.getByRole('button', { name: 'Importer 2 dons' }).waitFor({ timeout: 15000 });
+    const giftText = await page.locator('.imp-page').innerText();
+    check('Import donations reads in French', /Donateurs trouvés/i.test(giftText) && /Déjà ici/i.test(giftText) && !/Donors found|Already here|Import 2 gifts/i.test(giftText), giftText.slice(0, 300));
+    await page.screenshot({ path: `${SHOTS}/${label}-6d-gifts.png`, fullPage: true });
+
+    // Get out the vote (the desk): the switch, the numbers and the tabs read in French.
+    await page.goto(`${BASE}/admin/voted`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Faire sortir le vote', level: 1 }).waitFor({ timeout: 15000 });
+    await page.getByRole('tab', { name: 'Réglages' }).click();
+    await page.getByRole('heading', { name: 'Jours de vote' }).waitFor({ timeout: 15000 });
+    const voteText = await page.locator('.gv-desk').innerText();
+    check('Get out the vote reads in French', /Participation/.test(voteText) && /Lieux de vote/.test(voteText) && /À vérifier/.test(voteText) && /Heures de fermeture/.test(voteText) && !/Turnout|Voting places|To check|Closing times|Voting days/.test(voteText), voteText.slice(0, 300));
+    await page.screenshot({ path: `${SHOTS}/${label}-6e-vote.png`, fullPage: true });
+
+    // Path to win: the headings, the standing and the numbers read in French.
+    await page.goto(`${BASE}/admin/path-to-win`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Chemin vers la victoire', level: 1 }).waitFor({ timeout: 15000 });
+    const winText = await page.locator('.ptw-page').innerText();
+    check('Path to win reads in French', /Sympathisants trouvés/.test(winText) && /Où nous en sommes/.test(winText) && /Semaine après semaine/.test(winText) && /Les chiffres/.test(winText) && !/Supporters found|Where we stand|Week by week|The numbers|Count again/.test(winText), winText.slice(0, 300));
+    await page.screenshot({ path: `${SHOTS}/${label}-6f-win.png`, fullPage: true });
+
+    // Outreach: its tabs, its one yellow button and the compose form read in French.
+    await page.goto(`${BASE}/admin/outreach/email`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Communications', level: 1 }).waitFor({ timeout: 15000 });
+    await page.getByRole('button', { name: 'Écrire un courriel' }).click();
+    await page.getByLabel('Objet').waitFor({ timeout: 15000 });
+    const outText = await page.locator('.ot-page').innerText();
+    check('Outreach reads in French', /Textos/.test(outText) && /Abonnés à l’infolettre/.test(outText) && /Joindre un fichier/.test(outText) && /Annuler/.test(outText) && !/Write an email|Attach a file|Newsletter subscribers/.test(outText), outText.slice(0, 300));
+    await page.screenshot({ path: `${SHOTS}/${label}-6c-outreach.png`, fullPage: true });
+
     // Switched off: English again, nothing to pick.
     await page.goto(`${BASE}/admin/settings/languages`, { waitUntil: 'domcontentloaded' });
     const frOn = page.locator('.al-lang', { hasText: 'Français' });
@@ -129,6 +179,29 @@ try {
       && await page.evaluate(() => document.documentElement.lang === 'en'));
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     check('no sideways scroll', !wide);
+
+    // A second language, written right to left: the same gate, then the page turns around.
+    await page.goto(`${BASE}/admin/settings/languages`, { waitUntil: 'domcontentloaded' });
+    const ar = page.locator('.al-lang', { hasText: 'العربية' });
+    await ar.waitFor({ timeout: 15000 });
+    await ar.getByRole('button', { name: 'Read the words' }).click();
+    await ar.locator('.al-words tbody tr').first().waitFor({ timeout: 10000 });
+    await ar.getByLabel('I’ve read these words, or someone fluent has for me').check();
+    await ar.getByRole('button', { name: 'Approve these words' }).click();
+    await ar.getByText('Approved. Switch it on when you’re ready.').waitFor({ timeout: 10000 });
+    await ar.getByRole('button', { name: 'Switch on for members' }).click();
+    await page.goto(`${BASE}/profile`, { waitUntil: 'domcontentloaded' });
+    await page.getByLabel('Read the app in').selectOption('ar');
+    await page.waitForFunction(() => document.documentElement.lang === 'ar', null, { timeout: 10000 });
+    check('<html lang="ar" dir="rtl">', await page.evaluate(() => document.documentElement.dir === 'rtl'));
+    const arFrame = await page.evaluate(() => [...document.querySelectorAll('nav.links a, nav.tabbar a, nav.tabbar button')].map((el) => el.textContent.trim()).join(' | '));
+    check('the tabs read in Arabic', /اليوم/.test(arFrame) && /الخريطة/.test(arFrame) && !/\bToday\b/.test(arFrame), arFrame);
+    await page.goto(`${BASE}/admin/`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'بحاجة إليك' }).waitFor({ timeout: 10000 });
+    const arToday = await page.locator('.today').innerText();
+    check('Today reads in Arabic', /انتقل إلى/.test(arToday) && !/Needs you|Coming up/.test(arToday), arToday.slice(0, 200));
+    await page.screenshot({ path: `${SHOTS}/${label}-7-arabic.png`, fullPage: true });
+    check('no sideways scroll, right to left', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
     check('no page errors', errors.length === 0, errors.join('; '));
     await ctx.close();
   }
