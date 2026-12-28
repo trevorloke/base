@@ -648,5 +648,695 @@
     "text": "Fichiers : {names}",
     "source_hash": "54cae1fe74b303d3",
     "origin": "claude"
+  },
+  "media.lt.show": {
+    "text": "Afficher",
+    "source_hash": "977c6a135cc002f9",
+    "origin": "claude"
+  },
+  "media.lt.filter.todo": {
+    "text": "À faire",
+    "source_hash": "563b7824f2311463",
+    "origin": "claude"
+  },
+  "media.lt.filter.ready": {
+    "text": "Prêtes",
+    "source_hash": "9915074f09848540",
+    "origin": "claude"
+  },
+  "media.lt.filter.sent": {
+    "text": "Envoyées",
+    "source_hash": "1671b575983d5730",
+    "origin": "claude"
+  },
+  "media.lt.filter.published": {
+    "text": "Publiées",
+    "source_hash": "2ca239f3f398e9a7",
+    "origin": "claude"
+  },
+  "media.lt.filter.declined": {
+    "text": "Refusées",
+    "source_hash": "6fce0825f3f088ab",
+    "origin": "claude"
+  },
+  "media.lt.filter.withdrawn": {
+    "text": "Retirées",
+    "source_hash": "a1f6d71c1c02205f",
+    "origin": "claude"
+  },
+  "media.lt.flag.notPrinted": {
+    "text": "Non publiée par {paper}",
+    "source_hash": "00ba40a1ea7e8f0b",
+    "origin": "claude"
+  },
+  "media.lt.flag.whileOutAt": {
+    "text": "Envoyée alors qu’elle était chez {paper}",
+    "source_hash": "59604cb0c3bdff3d",
+    "origin": "claude"
+  },
+  "media.lt.flag.whileOut": {
+    "text": "Envoyée alors qu’elle était ailleurs",
+    "source_hash": "680adaf33b350ccd",
+    "origin": "claude"
+  },
+  "media.lt.flag.mostly": {
+    "text": "Surtout les mots de la campagne",
+    "source_hash": "e0e48c3943f48849",
+    "origin": "claude"
+  },
+  "media.lt.empty.todo": {
+    "text": "Aucune lettre à traiter. Les bénévoles les écrivent dans l’application de terrain.",
+    "source_hash": "037d04eafc0cf130",
+    "origin": "claude"
+  },
+  "media.lt.empty.none": {
+    "text": "Rien ici.",
+    "source_hash": "9756186371cd0e91",
+    "origin": "claude"
+  },
+  "media.lt.th.letter": {
+    "text": "Lettre",
+    "source_hash": "c9f19182f6e1a286",
+    "origin": "claude"
+  },
+  "media.lt.th.writer": {
+    "text": "Auteur",
+    "source_hash": "c8f04c562bc7b4e6",
+    "origin": "claude"
+  },
+  "media.lt.th.kind": {
+    "text": "Type",
+    "source_hash": "12a418f94c2fa59a",
+    "origin": "claude"
+  },
+  "media.lt.th.paper": {
+    "text": "Journal",
+    "source_hash": "24c67da4bd721252",
+    "origin": "claude"
+  },
+  "media.lt.th.words": {
+    "text": "Mots",
+    "source_hash": "b7de72b5018a72cb",
+    "origin": "claude"
+  },
+  "media.lt.th.onIt": {
+    "text": "Responsable",
+    "source_hash": "ff0c9437d28e03d1",
+    "origin": "claude"
+  },
+  "media.lt.th.last": {
+    "text": "Dernière activité",
+    "source_hash": "3822ce400e8a1108",
+    "origin": "claude"
+  },
+  "media.lt.waiting": {
+    "text": "En attente",
+    "source_hash": "47c81becc9396d31",
+    "origin": "claude"
+  },
+  "media.lt.waitingForYou": {
+    "text": "Vous attend",
+    "source_hash": "d31c4db9b837572e",
+    "origin": "claude"
+  },
+  "media.lt.withdrawnLetters": {
+    "text": "Lettres retirées",
+    "source_hash": "e8869bfc920d683a",
+    "origin": "claude"
+  },
+  "media.lt.points.label": {
+    "text": "Idées pour les auteurs",
+    "source_hash": "75c93849eb4808ac",
+    "origin": "claude"
+  },
+  "media.lt.points.example": {
+    "text": "Des faits et des liens — jamais une lettre à copier",
+    "source_hash": "5f34d9de68345d62",
+    "origin": "claude"
+  },
+  "media.lt.points.hint": {
+    "text": "Les auteurs les voient et sont avertis lorsqu’ils les reprennent mot pour mot.",
+    "source_hash": "6d82948730bc5f59",
+    "origin": "claude"
+  },
+  "media.lt.gone": {
+    "text": "Cette lettre n’est pas ici.",
+    "source_hash": "e8844f5593f33701",
+    "origin": "claude"
+  },
+  "media.lt.theWriter": {
+    "text": "l’auteur",
+    "source_hash": "690ee742e0d6e8ad",
+    "origin": "claude"
+  },
+  "media.lt.aWriter": {
+    "text": "Un auteur",
+    "source_hash": "99998dde5889af8e",
+    "origin": "claude"
+  },
+  "media.lt.waitingFor": {
+    "text": "En attente de l’envoi par {name}.",
+    "source_hash": "b5bd6cd288e8b469",
+    "origin": "claude"
+  },
+  "media.lt.declinedNote": {
+    "text": "Refusée : {note}",
+    "source_hash": "f64aed1c4c970e2e",
+    "origin": "claude"
+  },
+  "media.lt.their": {
+    "text": "Sa lettre",
+    "source_hash": "850f912ebb7f6b7f",
+    "origin": "claude"
+  },
+  "media.lt.theirWith": {
+    "text": "Sa lettre, avec votre suggestion",
+    "source_hash": "5491dc3e48e1428d",
+    "origin": "claude"
+  },
+  "media.lt.share": {
+    "text": "Environ {percent} % de ces mots sont ceux de la campagne",
+    "source_hash": "036472008e868172",
+    "origin": "claude"
+  },
+  "media.lt.repeats.points": {
+    "text": "Reprend les points de discussion : {words}",
+    "source_hash": "ffabcbe4cedda16e",
+    "origin": "claude"
+  },
+  "media.lt.repeats.release": {
+    "text": "Reprend le communiqué du {day} : {words}",
+    "source_hash": "0eff6acaf95d3f05",
+    "origin": "claude"
+  },
+  "media.lt.shares": {
+    "text": "Partage une formulation avec {link} : {words}",
+    "source_hash": "0710b85d6938faf5",
+    "origin": "claude"
+  },
+  "media.lt.sharesMore": {
+    "text": "Partage une formulation avec {link} {more} : {words}",
+    "source_hash": "75fc2ad86ea82855",
+    "origin": "claude"
+  },
+  "media.lt.shares.named": {
+    "text": "la lettre de {name}",
+    "source_hash": "c592fb1c707cb364",
+    "origin": "claude"
+  },
+  "media.lt.shares.other": {
+    "text": "la lettre d’un autre auteur",
+    "source_hash": "0d67e3256236f0e1",
+    "origin": "claude"
+  },
+  "media.lt.shares.to": {
+    "text": "à {paper}",
+    "source_hash": "b41ae30e659be0b2",
+    "origin": "claude"
+  },
+  "media.lt.shares.newsroom": {
+    "text": "(même salle de rédaction)",
+    "source_hash": "b523fa2752a6d7ec",
+    "origin": "claude"
+  },
+  "media.lt.suggest": {
+    "text": "Suggérer une modification",
+    "source_hash": "a6b85cc25b3bc223",
+    "origin": "claude"
+  },
+  "media.lt.rulesChecked": {
+    "text": "Règles vérifiées {day}",
+    "source_hash": "b965d9a3c2bcaf42",
+    "origin": "claude"
+  },
+  "media.lt.rulesCheckedBy": {
+    "text": "Règles vérifiées {day} par {name}",
+    "source_hash": "5953f3667c8a55e5",
+    "origin": "claude"
+  },
+  "media.lt.rulesNot": {
+    "text": "Règles non vérifiées",
+    "source_hash": "bfaa04134c0d5645",
+    "origin": "claude"
+  },
+  "media.lt.editors": {
+    "text": "Rédacteurs ici : {list}",
+    "source_hash": "74dd88bf0f8e1250",
+    "origin": "claude"
+  },
+  "media.lt.dropped": {
+    "text": "Ne fait plus partie de vos médias : {names}.",
+    "source_hash": "a7849ffa26a887a2",
+    "origin": "claude"
+  },
+  "media.lt.onePaper": {
+    "text": "un journal",
+    "source_hash": "c3ad8042222b1213",
+    "origin": "claude"
+  },
+  "media.lt.forPaper": {
+    "text": "Pour la vérification du journal",
+    "source_hash": "16cd04ba339f1205",
+    "origin": "claude"
+  },
+  "media.lt.city": {
+    "text": "Ville",
+    "source_hash": "93c9206927cf825d",
+    "origin": "claude"
+  },
+  "media.lt.address": {
+    "text": "Adresse",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "media.lt.openProfile": {
+    "text": "Ouvrir son profil",
+    "source_hash": "2d571004c32051f5",
+    "origin": "claude"
+  },
+  "media.lt.earlier": {
+    "text": "Versions précédentes",
+    "source_hash": "2bfc25410ae63522",
+    "origin": "claude"
+  },
+  "media.lt.draftLine": {
+    "text": "Version {number} · {who} · {day}",
+    "source_hash": "3ebdb4e1915b6d3a",
+    "origin": "claude"
+  },
+  "media.lt.campaign": {
+    "text": "Campagne",
+    "source_hash": "fd5abba06ae539a9",
+    "origin": "claude"
+  },
+  "media.lt.suggestionSent": {
+    "text": "Suggestion envoyée",
+    "source_hash": "6382a9bc1fc2e258",
+    "origin": "claude"
+  },
+  "media.lt.suggestHint": {
+    "text": "Ne changez que ce qui aide — c’est sa lettre.",
+    "source_hash": "4815481d316ba592",
+    "origin": "claude"
+  },
+  "media.lt.yourSuggestion": {
+    "text": "Votre suggestion",
+    "source_hash": "510311189d0462d2",
+    "origin": "claude"
+  },
+  "media.lt.noteLabel": {
+    "text": "Une note {optional}",
+    "source_hash": "2297a3eb45d1b152",
+    "origin": "claude"
+  },
+  "media.lt.optional": {
+    "text": "(facultatif)",
+    "source_hash": "c8298c7508be2c7c",
+    "origin": "claude"
+  },
+  "media.lt.sending": {
+    "text": "Envoi…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "media.lt.sendSuggestion": {
+    "text": "Envoyer la suggestion",
+    "source_hash": "dd9c54942c82457c",
+    "origin": "claude"
+  },
+  "media.lt.notes": {
+    "text": "Notes",
+    "source_hash": "cda36719829fc19f",
+    "origin": "claude"
+  },
+  "media.lt.noteTo": {
+    "text": "Une note à l’auteur",
+    "source_hash": "1b5bf9fcb7efa94e",
+    "origin": "claude"
+  },
+  "media.lt.moreFor": {
+    "text": "Plus pour cette lettre",
+    "source_hash": "2d53f9c003829333",
+    "origin": "claude"
+  },
+  "media.lt.markedWorking": {
+    "text": "Marquée en cours",
+    "source_hash": "af5170de7e9a3d61",
+    "origin": "claude"
+  },
+  "media.lt.markWorking": {
+    "text": "Marquer en cours",
+    "source_hash": "e9c947ebbd125f59",
+    "origin": "claude"
+  },
+  "media.lt.assign": {
+    "text": "Attribuer à…",
+    "source_hash": "2ad41309a79d8e2a",
+    "origin": "claude"
+  },
+  "media.lt.decline": {
+    "text": "Refuser",
+    "source_hash": "46f7979ae525defe",
+    "origin": "claude"
+  },
+  "media.lt.backWorking": {
+    "text": "De nouveau en cours",
+    "source_hash": "cc5974d055da31ba",
+    "origin": "claude"
+  },
+  "media.lt.workAgain": {
+    "text": "Y retravailler",
+    "source_hash": "57ce06440a10b2e6",
+    "origin": "claude"
+  },
+  "media.lt.told": {
+    "text": "L’auteur nous a dit l’avoir envoyée",
+    "source_hash": "eb73b555bbb5fb28",
+    "origin": "claude"
+  },
+  "media.lt.publishedPaste": {
+    "text": "Publiée : collez le lien",
+    "source_hash": "0e3aec7dcb38cf51",
+    "origin": "claude"
+  },
+  "media.lt.notPublishedBack": {
+    "text": "Non publiée — de retour à Prêtes",
+    "source_hash": "50b8c629054e83ca",
+    "origin": "claude"
+  },
+  "media.lt.notPublished": {
+    "text": "Non publiée",
+    "source_hash": "84da791de04f8b33",
+    "origin": "claude"
+  },
+  "media.lt.assignTo": {
+    "text": "Attribuer à",
+    "source_hash": "15c8490843ccb442",
+    "origin": "claude"
+  },
+  "media.lt.whoOn": {
+    "text": "Qui s’en occupe",
+    "source_hash": "593f4271c7b67556",
+    "origin": "claude"
+  },
+  "media.lt.noOne": {
+    "text": "Personne",
+    "source_hash": "cdeec5f13f1da93a",
+    "origin": "claude"
+  },
+  "media.lt.assigned": {
+    "text": "Attribuée",
+    "source_hash": "3635cc21fae0ba77",
+    "origin": "claude"
+  },
+  "media.lt.whyLabel": {
+    "text": "Pourquoi (l’auteur voit ceci)",
+    "source_hash": "34fcb57bb89644ac",
+    "origin": "claude"
+  },
+  "media.lt.whyExample": {
+    "text": "Pourquoi — l’auteur voit ceci",
+    "source_hash": "e6a6e5cc1a35dd5e",
+    "origin": "claude"
+  },
+  "media.lt.whichPaper": {
+    "text": "Quel journal ?",
+    "source_hash": "13e6da681a5e195d",
+    "origin": "claude"
+  },
+  "media.lt.othersDown": {
+    "text": "Autres journaux indisponibles — {retry}",
+    "source_hash": "ec55c8cb325e143e",
+    "origin": "claude"
+  },
+  "media.lt.tryAgain": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "media.lt.notedSent": {
+    "text": "Notée comme envoyée",
+    "source_hash": "55154d0e607ac4ca",
+    "origin": "claude"
+  },
+  "media.lt.link": {
+    "text": "Lien",
+    "source_hash": "2758f021b8e61db7",
+    "origin": "claude"
+  },
+  "media.lt.date": {
+    "text": "Date",
+    "source_hash": "21a31fbd138dedee",
+    "origin": "claude"
+  },
+  "media.out.kind.paper": {
+    "text": "Journal",
+    "source_hash": "24c67da4bd721252",
+    "origin": "claude"
+  },
+  "media.out.kind.online": {
+    "text": "En ligne",
+    "source_hash": "d0f69b716f7f2cbd",
+    "origin": "claude"
+  },
+  "media.out.kind.radio": {
+    "text": "Radio",
+    "source_hash": "c7c1616757fb186e",
+    "origin": "claude"
+  },
+  "media.out.kind.tv": {
+    "text": "Télé",
+    "source_hash": "e913c00eb23eb660",
+    "origin": "claude"
+  },
+  "media.out.kind.podcast": {
+    "text": "Balado",
+    "source_hash": "2b0ac006419377c9",
+    "origin": "claude"
+  },
+  "media.out.kind.other": {
+    "text": "Autre",
+    "source_hash": "f77f6d351a581f0d",
+    "origin": "claude"
+  },
+  "media.out.limit.letters": {
+    "text": "Lettres ≤{count}",
+    "source_hash": "3d899953d8b0a80a",
+    "origin": "claude"
+  },
+  "media.out.limit.lettersChars": {
+    "text": "Lettres ≤{count} caractères",
+    "source_hash": "414972722cace6f0",
+    "origin": "claude"
+  },
+  "media.out.limit.opEds": {
+    "text": "Tribunes ≤{count}",
+    "source_hash": "9e3ba4b03618bb31",
+    "origin": "claude"
+  },
+  "media.out.limit.opEdsChars": {
+    "text": "Tribunes ≤{count} caractères",
+    "source_hash": "71032169cdfcebbe",
+    "origin": "claude"
+  },
+  "media.out.opEds": {
+    "text": "Tribunes",
+    "source_hash": "621e0ec302d72932",
+    "origin": "claude"
+  },
+  "media.out.empty": {
+    "text": "Ajoutez les journaux auxquels vos bénévoles écrivent.",
+    "source_hash": "8a6bfb989181f016",
+    "origin": "claude"
+  },
+  "media.out.switch.exclusive": {
+    "text": "Veut l’exclusivité",
+    "source_hash": "b79d7572c46cc253",
+    "origin": "claude"
+  },
+  "media.out.switch.localOnly": {
+    "text": "Ne publie que des auteurs locaux",
+    "source_hash": "a861dada037d36f3",
+    "origin": "claude"
+  },
+  "media.out.switch.noCandidates": {
+    "text": "Ne publie pas les candidats",
+    "source_hash": "5d9f2a22dece5c6f",
+    "origin": "claude"
+  },
+  "media.out.switch.disclose": {
+    "text": "Demande aux auteurs de dire s’ils travaillent avec une campagne",
+    "source_hash": "63c67fae05a064ec",
+    "origin": "claude"
+  },
+  "media.out.checkedToday": {
+    "text": "{name} : règles vérifiées aujourd’hui",
+    "source_hash": "91495f69db89f6bb",
+    "origin": "claude"
+  },
+  "media.out.added": {
+    "text": "{name} ajouté",
+    "source_hash": "435613c275426608",
+    "origin": "claude"
+  },
+  "media.out.off": {
+    "text": "{name} ne fait plus partie de vos médias",
+    "source_hash": "f5b37d168997cbab",
+    "origin": "claude"
+  },
+  "media.out.asks.phone": {
+    "text": "téléphone",
+    "source_hash": "32d32c86dbe1f810",
+    "origin": "claude"
+  },
+  "media.out.asks.address": {
+    "text": "adresse",
+    "source_hash": "d3796995d5e6a9b7",
+    "origin": "claude"
+  },
+  "media.out.limit": {
+    "text": "Limite",
+    "source_hash": "991f363197284b99",
+    "origin": "claude"
+  },
+  "media.out.asksFor": {
+    "text": "Demande",
+    "source_hash": "3d99cb463d730f1c",
+    "origin": "claude"
+  },
+  "media.out.rules": {
+    "text": "Règles",
+    "source_hash": "386a5d0fe1f5676b",
+    "origin": "claude"
+  },
+  "media.out.add": {
+    "text": "Ajouter un média",
+    "source_hash": "f45b3aebfc1c486e",
+    "origin": "claude"
+  },
+  "media.out.lettersEmail": {
+    "text": "Courriel pour les lettres",
+    "source_hash": "9e2d8b9db56d2e55",
+    "origin": "claude"
+  },
+  "media.out.lettersForm": {
+    "text": "Ou son formulaire pour les lettres",
+    "source_hash": "35f81947f1b671b3",
+    "origin": "claude"
+  },
+  "media.out.lettersLimit.words": {
+    "text": "Limite des lettres (mots)",
+    "source_hash": "8a0c850d5382fd62",
+    "origin": "claude"
+  },
+  "media.out.lettersLimit.characters": {
+    "text": "Limite des lettres (caractères)",
+    "source_hash": "2b1167d1c3ac64fa",
+    "origin": "claude"
+  },
+  "media.out.rulesSee": {
+    "text": "Règles que voient les auteurs",
+    "source_hash": "ac3eed6916515930",
+    "origin": "claude"
+  },
+  "media.out.rulesExample": {
+    "text": "Nom et ville publiés; téléphone pour vérification",
+    "source_hash": "0f095123679b0e4e",
+    "origin": "claude"
+  },
+  "media.out.moreDetails": {
+    "text": "Plus de détails",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "media.out.opEdEmail": {
+    "text": "Courriel pour les tribunes",
+    "source_hash": "9d5af3d117608836",
+    "origin": "claude"
+  },
+  "media.out.opEdForm": {
+    "text": "Ou son formulaire pour les tribunes",
+    "source_hash": "c277e434b44e35eb",
+    "origin": "claude"
+  },
+  "media.out.opEdLimit.words": {
+    "text": "Limite des tribunes (mots)",
+    "source_hash": "0eb98a8af602b6e6",
+    "origin": "claude"
+  },
+  "media.out.opEdLimit.characters": {
+    "text": "Limite des tribunes (caractères)",
+    "source_hash": "6e820bef20cb54b2",
+    "origin": "claude"
+  },
+  "media.out.limitIn": {
+    "text": "Limite en",
+    "source_hash": "f9373ad14179e0b0",
+    "origin": "claude"
+  },
+  "media.out.unit.words": {
+    "text": "Mots",
+    "source_hash": "b7de72b5018a72cb",
+    "origin": "claude"
+  },
+  "media.out.unit.characters": {
+    "text": "Caractères",
+    "source_hash": "93f62c46ee337d35",
+    "origin": "claude"
+  },
+  "media.out.newsroom": {
+    "text": "Salle de rédaction",
+    "source_hash": "15c50372fd5d5f9c",
+    "origin": "claude"
+  },
+  "media.out.newsroomExample": {
+    "text": "Journaux qui en partagent une : le même nom",
+    "source_hash": "2f8eed3e6e7ec31c",
+    "origin": "claude"
+  },
+  "media.out.language": {
+    "text": "Langue",
+    "source_hash": "0e4fdce6f89d1296",
+    "origin": "claude"
+  },
+  "media.out.website": {
+    "text": "Site Web",
+    "source_hash": "cd84bd4e01cfb8f1",
+    "origin": "claude"
+  },
+  "media.out.subjectAsk": {
+    "text": "Objet demandé",
+    "source_hash": "80b52bb0dfbecfd5",
+    "origin": "claude"
+  },
+  "media.out.subjectExample": {
+    "text": "Lettres",
+    "source_hash": "31d950038ba37e09",
+    "origin": "claude"
+  },
+  "media.out.checkedButton": {
+    "text": "J’ai vérifié ces règles aujourd’hui",
+    "source_hash": "1210797d751fce8b",
+    "origin": "claude"
+  },
+  "media.out.remove": {
+    "text": "Retirer",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "media.out.confirmRemove": {
+    "text": "Confirmer le retrait",
+    "source_hash": "3d4d2d93f8d3a7ef",
+    "origin": "claude"
+  },
+  "media.out.removeAsk": {
+    "text": "Retirer {name} de vos médias ? Les lettres qui lui sont destinées gardent son nom.",
+    "source_hash": "ab6dc4619d9feef9",
+    "origin": "claude"
+  },
+  "media.out.yesRemove": {
+    "text": "Oui, retirer",
+    "source_hash": "fdfd26a7fcf4e236",
+    "origin": "claude"
   }
 }

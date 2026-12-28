@@ -177,6 +177,13 @@ try {
     check('Media reads in French', /Communiqués/.test(mediaText) && /Influenceur/.test(mediaText) && /Animateurs d’émissions/.test(mediaText) && !/Releases|Add a contact|Show hosts|Influencer\b/.test(mediaText), mediaText.slice(0, 300));
     await page.screenshot({ path: `${SHOTS}/${label}-6h-media.png`, fullPage: true });
 
+    // Outlets: the add-an-outlet form reads in French.
+    await page.goto(`${BASE}/admin/media/outlets?new=1`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Ajouter un média', level: 2 }).waitFor({ timeout: 15000 });
+    const outletText = await page.locator('.lt-outlet-sheet').innerText();
+    check('Outlets read in French', /Courriel pour les lettres/.test(outletText) && /Règles que voient les auteurs/.test(outletText) && /Plus de détails/.test(outletText) && !/Letters email|Asks for|Rules writers see|More details/.test(outletText), outletText.slice(0, 300));
+    await page.screenshot({ path: `${SHOTS}/${label}-6i-outlets.png`, fullPage: true });
+
     // Outreach: its tabs, its one yellow button and the compose form read in French.
     await page.goto(`${BASE}/admin/outreach/email`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Communications', level: 1 }).waitFor({ timeout: 15000 });
