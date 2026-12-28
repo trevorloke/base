@@ -18,8 +18,9 @@ import { NeedsSignalLine, useOnline } from '../components/NoSignal.jsx';
 import { clearDraft, copyText, readDraft, writeDraft } from '../components/letterDrafts.js';
 import { queuedText } from '../components/queued.js';
 import {
-  CampaignWords, Count, KIND_WORDS, LOADING, More, STATUS_WORDS, Unavailable, dayWords, firstWords, rulesLine, useLetterOutlets,
+  CampaignWords, Count, KIND_WORDS, loading, More, STATUS_WORDS, Unavailable, dayWords, firstWords, rulesLine, useLetterOutlets,
 } from '../components/LetterBits.jsx';
+import { t as lt } from '../letters-words.js';
 
 const OUT = ['sent', 'published', 'withdrawn'];
 const pct = (x) => Math.round(x * 100);
@@ -57,9 +58,9 @@ export default function LetterPage({ me, id }) {
     if (name.startsWith('myletter.') && input?.id === id) refresh();
   }), [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (q.isPending) return <Page><p className="ops-meta" role="status">{LOADING}</p></Page>;
+  if (q.isPending) return <Page><p className="ops-meta" role="status">{loading()}</p></Page>;
   if (q.isError) {
-    return <Page><p className="error" role="alert">{q.error?.status === 404 ? 'This letter isn’t here.' : <Unavailable onRetry={() => q.refetch()} />}</p></Page>;
+    return <Page><p className="error" role="alert">{q.error?.status === 404 ? lt('letters.gone') : <Unavailable onRetry={() => q.refetch()} />}</p></Page>;
   }
   return <Letter me={me} l={l} outletsQ={outletsQ} said={said} setSaid={setSaid} refresh={refresh} />;
 }
@@ -67,7 +68,7 @@ export default function LetterPage({ me, id }) {
 function Page({ children }) {
   return (
     <div className="ops-page lt-page">
-      <Link to="/letters" className="ops-back">← Letters</Link>
+      <Link to="/letters" className="ops-back">{lt('letters.back.letters')}</Link>
       {children}
     </div>
   );
@@ -92,7 +93,7 @@ function Letter({ me, l, outletsQ, said, setSaid, refresh }) {
   const kept = readDraft(`edit:${l.id}`);
   const [editing, setEditing] = useState(() => (kept ? { body: kept.body || '', from_version: kept.from_version || null, queued: kept.queued || null } : null));
   const [sending, setSending] = useState(false);
-  const chip = notPrinted ? `Not printed at ${notPrinted.outlet_name || 'the paper'}` : STATUS_WORDS[l.status];
+  const chip = notPrinted ? lt('letters.notPrintedAt', { paper: notPrinted.outlet_name || lt('letters.thePaper') }) : STATUS_WORDS[l.status];
   const editable = !OUT.includes(l.status) && l.status !== 'declined';
   const canAgree = Boolean(mineNow && newest?.side === 'writer' && !l.agreed_version && editable && !editing);
 
@@ -115,8 +116,8 @@ function Letter({ me, l, outletsQ, said, setSaid, refresh }) {
       ) : mineNow && (
         <section className="lt-sec" aria-labelledby="lt-yours">
           <div className="lt-sec__head">
-            <h2 className="lt-sub" id="lt-yours">Your letter</h2>
-            {editable && <button type="button" className="btn btn-quiet ops-tap" onClick={() => setEditing({ body: mineNow.body, from_version: null })}>Edit</button>}
+            <h2 className="lt-sub" id="lt-yours">{lt('letters.yourLetter')}</h2>
+            {editable && <button type="button" className="btn btn-quiet ops-tap" onClick={() => setEditing({ body: mineNow.body, from_version: null })}>{lt('letters.edit')}</button>}
           </div>
           <div className="lt-text">{(agreed || mineNow).body}</div>
           {(l.campaign_words || []).slice(0, 1).map((w) => <CampaignWords key={w.source} run={w.run} />)}
@@ -127,7 +128,7 @@ function Letter({ me, l, outletsQ, said, setSaid, refresh }) {
 
       {l.status === 'ready' && agreed && !sending && (
         <div className="ops-actions lt-now">
-          <button type="button" className="btn btn-primary ops-tap ops-wide" onClick={() => setSending(true)}>Send it</button>
+          <button type="button" className="btn btn-primary ops-tap ops-wide" onClick={() => setSending(true)}>{lt('letters.sendIt')}</button>
         </div>
       )}
       {['ready', 'sent'].includes(l.status) && agreed && sending && (
@@ -136,12 +137,14 @@ function Letter({ me, l, outletsQ, said, setSaid, refresh }) {
       )}
       {l.status === 'sent' && openSend && !sending && <SentLine l={l} send={openSend} onAnother={() => setSending(true)} onDone={(m) => { setSaid(m); refresh(); }} />}
       {published && (
-        <p className="lt-pub">Published in {published.outlet_name || 'the paper'}{published.published_on ? ` · ${dayWords(published.published_on)}` : ''}
-          {published.url && <> · <a href={published.url} target="_blank" rel="noopener noreferrer">Read it</a></>}</p>
+        <p className="lt-pub">{published.published_on
+          ? lt('letters.publishedInOn', { paper: published.outlet_name || lt('letters.thePaper'), day: dayWords(published.published_on) })
+          : lt('letters.publishedIn', { paper: published.outlet_name || lt('letters.thePaper') })}
+          {published.url && <> · <a href={published.url} target="_blank" rel="noopener noreferrer">{lt('letters.readIt')}</a></>}</p>
       )}
       {l.status === 'declined' && (
-        <section className="lt-sec" aria-label="The campaign’s answer">
-          <p className="lt-note-campaign">{l.declined_note || 'The campaign won’t work on this one.'}</p>
+        <section className="lt-sec" aria-label={lt('letters.answer')}>
+          <p className="lt-note-campaign">{l.declined_note || lt('letters.wontWork')}</p>
         </section>
       )}
 
@@ -164,39 +167,39 @@ function Suggestion({ l, mine, theirs, onEdit, onSaid }) {
     setBusy(true);
     try {
       const r = await queueAction('myletter.revise', { id: l.id, body: mine.body, client_id: newClientId() });
-      onSaid(r.queued ? queuedText(r, 'Kept yours —') : 'Kept your text');
+      onSaid(r.queued ? queuedText(r, 'Kept yours —') : lt('letters.keptText'));
     } catch (err) { onSaid(err.message); } finally { setBusy(false); }
   };
   return (
     <section className="lt-sec lt-sugg" aria-labelledby="lt-sugg-h">
-      <h2 className="lt-sub" id="lt-sugg-h">A suggestion from the campaign</h2>
-      <p className="ops-meta">{changes.length} {changes.length === 1 ? 'change' : 'changes'} · Take the ones you like</p>
+      <h2 className="lt-sub" id="lt-sugg-h">{lt('letters.sugg.title')}</h2>
+      <p className="ops-meta">{lt('letters.sugg.count', { n: changes.length, count: changes.length })}</p>
       <div className="lt-text lt-diff">
         {hunks.map((h, k) => (h.kind === 'same' ? <span key={k}>{textOf(h.from)}</span> : (
           <span key={k} className={`lt-change${taken.has(k) ? ' is-taken' : ''}`}>
             {textOf(h.from).trim() && <del>{textOf(h.from)}</del>}
             {textOf(h.to).trim() && <ins>{textOf(h.to)}</ins>}
-            <span className="lt-take" role="radiogroup" aria-label={`Change ${changes.indexOf(k) + 1}`}>
-              <button type="button" role="radio" aria-checked={taken.has(k)} className={`chip lt-chip${taken.has(k) ? ' is-on' : ''}`} onClick={() => flip(k, true)}>Take</button>
-              <button type="button" role="radio" aria-checked={!taken.has(k)} className={`chip lt-chip${!taken.has(k) ? ' is-on' : ''}`} onClick={() => flip(k, false)}>Leave</button>
+            <span className="lt-take" role="radiogroup" aria-label={lt('letters.sugg.change', { number: changes.indexOf(k) + 1 })}>
+              <button type="button" role="radio" aria-checked={taken.has(k)} className={`chip lt-chip${taken.has(k) ? ' is-on' : ''}`} onClick={() => flip(k, true)}>{lt('letters.sugg.take')}</button>
+              <button type="button" role="radio" aria-checked={!taken.has(k)} className={`chip lt-chip${!taken.has(k) ? ' is-on' : ''}`} onClick={() => flip(k, false)}>{lt('letters.sugg.leave')}</button>
             </span>
           </span>
         )))}
       </div>
       <div className="ops-actions">
-        <button type="button" className="btn btn-primary ops-tap" onClick={() => onEdit({ body: applyHunks(mine.body, theirs.body, taken), from_version: taken.size ? theirs.id : null })}>Save my letter</button>
+        <button type="button" className="btn btn-primary ops-tap" onClick={() => onEdit({ body: applyHunks(mine.body, theirs.body, taken), from_version: taken.size ? theirs.id : null })}>{lt('letters.sugg.saveMine')}</button>
       </div>
-      <More label="More choices">
+      <More label={lt('letters.sugg.moreChoices')}>
         {!all ? (
           <div className="ops-actions">
-            <button type="button" className="btn ops-tap" onClick={() => setAll(true)}>Take all</button>
-            <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={keepMine}>Keep mine</button>
+            <button type="button" className="btn ops-tap" onClick={() => setAll(true)}>{lt('letters.sugg.takeAll')}</button>
+            <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={keepMine}>{lt('letters.sugg.keepMine')}</button>
           </div>
         ) : (
-          <div className="lt-confirm" role="group" aria-label="Take all">
-            <span>Use all of the campaign’s changes?</span>
-            <button type="button" className="btn ops-tap" onClick={() => onEdit({ body: theirs.body, from_version: theirs.id })}>Yes</button>
-            <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAll(false)}>No</button>
+          <div className="lt-confirm" role="group" aria-label={lt('letters.sugg.takeAll')}>
+            <span>{lt('letters.sugg.useAll')}</span>
+            <button type="button" className="btn ops-tap" onClick={() => onEdit({ body: theirs.body, from_version: theirs.id })}>{lt('letters.yes')}</button>
+            <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAll(false)}>{lt('letters.no')}</button>
           </div>
         )}
       </More>
@@ -217,7 +220,7 @@ function EditBox({ l, editing, setEditing, onSaid }) {
   }), [editing.queued, name, setEditing]);
   const save = async (e) => {
     e.preventDefault();
-    if (!editing.body.trim()) { setError('Your letter is empty'); return; }
+    if (!editing.body.trim()) { setError(lt('letters.err.empty')); return; }
     const cid = newClientId();
     const held = { ...editing, queued: cid };
     writeDraft(name, held);
@@ -225,23 +228,23 @@ function EditBox({ l, editing, setEditing, onSaid }) {
     setBusy(true); setError(null);
     try {
       const r = await queueAction('myletter.revise', { id: l.id, body: editing.body, client_id: cid, ...(editing.from_version ? { from_version: editing.from_version } : {}) });
-      if (!r.queued) { clearDraft(name); setEditing(null); onSaid('Saved'); } else onSaid(queuedText(r, 'Your edit is'));
+      if (!r.queued) { clearDraft(name); setEditing(null); onSaid(lt('letters.saved')); } else onSaid(queuedText(r, 'Your edit is'));
     } catch (err) {
       const back = { body: editing.body, from_version: editing.from_version };
       writeDraft(name, back); setEditing(back); setError(err.message);
     } finally { setBusy(false); }
   };
   return (
-    <form className="lt-sec" onSubmit={save} aria-label="Your letter">
-      <label className="lt-sub" htmlFor="lt-edit">Your letter</label>
+    <form className="lt-sec" onSubmit={save} aria-label={lt('letters.yourLetter')}>
+      <label className="lt-sub" htmlFor="lt-edit">{lt('letters.yourLetter')}</label>
       <textarea id="lt-edit" className="input lt-body" rows={12} maxLength={20000} readOnly={queued} value={editing.body}
         onChange={(e) => setEditing({ ...editing, body: e.target.value })} />
       <Count text={editing.body} outlet={l.outlets[0]} />
       {error && <p className="error" role="alert">{error}</p>}
-      {queued ? <p className="ops-done ops-done--wait" role="status">Waiting to send</p> : (
+      {queued ? <p className="ops-done ops-done--wait" role="status">{lt('letters.draft.waiting')}</p> : (
         <div className="ops-actions">
-          <button type="submit" className="btn btn-primary ops-tap" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
-          <button type="button" className="btn btn-quiet ops-tap" onClick={() => { clearDraft(name); setEditing(null); }}>Cancel</button>
+          <button type="submit" className="btn btn-primary ops-tap" disabled={busy}>{busy ? lt('letters.saving') : lt('letters.save')}</button>
+          <button type="button" className="btn btn-quiet ops-tap" onClick={() => { clearDraft(name); setEditing(null); }}>{lt('letters.cancel')}</button>
         </div>
       )}
     </form>
@@ -259,31 +262,31 @@ function FinalText({ l, mine, first, drafts, onDone }) {
     setBusy(true); setError(null);
     try {
       await action('myletter.agree', { id: l.id, version_id: mine.id });
-      onDone('Ready to send');
+      onDone(lt('letters.status.ready'));
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   };
   return (
-    <section className="lt-now" aria-label="Final text">
-      {share >= 0.2 && <p className="lt-share">About {pct(share)}% of these words are the campaign’s — still yours to send?</p>}
+    <section className="lt-now" aria-label={lt('letters.final.label')}>
+      {share >= 0.2 && <p className="lt-share">{lt('letters.final.share', { percent: pct(share) })}</p>}
       {!asking ? (
         <div className="ops-actions">
-          <button type="button" className="btn btn-primary ops-tap ops-wide" onClick={() => setAsking(true)}>This is my final text</button>
+          <button type="button" className="btn btn-primary ops-tap ops-wide" onClick={() => setAsking(true)}>{lt('letters.final.button')}</button>
         </div>
       ) : (
-        <div className="lt-confirm" role="group" aria-label="Confirm final text">
-          <span>Send this exact text, in your name, to the paper?</span>
-          <button type="button" className="btn ops-tap" disabled={busy || !online} onClick={agree}>{busy ? 'Saving…' : 'Yes'}</button>
-          <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsking(false)}>Not yet</button>
+        <div className="lt-confirm" role="group" aria-label={lt('letters.final.confirm')}>
+          <span>{lt('letters.final.ask')}</span>
+          <button type="button" className="btn ops-tap" disabled={busy || !online} onClick={agree}>{busy ? lt('letters.saving') : lt('letters.yes')}</button>
+          <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsking(false)}>{lt('letters.final.notYet')}</button>
         </div>
       )}
-      {asking && !online && <NeedsSignalLine>Needs signal — your agreement is to the text the campaign has now.</NeedsSignalLine>}
+      {asking && !online && <NeedsSignalLine>{lt('letters.final.signal')}</NeedsSignalLine>}
       {error && <p className="error" role="alert">{error}</p>}
     </section>
   );
 }
 
 // ── Send it ──
-const SIGN_LINES = [['name', 'Name'], ['city', 'City'], ['phone', 'Phone'], ['address', 'Address']];
+const SIGN_LINES = [['name', 'letters.sign.name'], ['city', 'letters.sign.city'], ['phone', 'letters.sign.phone'], ['address', 'letters.sign.address']];
 function SendSheet({ me, l, agreed, outletsQ, onClose, onSent }) {
   const online = useOnline();
   const data = outletsQ.data;
@@ -319,10 +322,10 @@ function SendSheet({ me, l, agreed, outletsQ, onClose, onSent }) {
   const whole = `${agreed.body.trim()}\n\n${signoff}`;
   const link = o?.email ? mailtoFor({ to: o.email, subject, body: agreed.body, signoff, max: mailtoMax() }) : null;
   const need = () => {
-    if (!String(sign.name || '').trim()) return 'Add your name — the paper prints it';
-    if (!String(sign.city || '').trim()) return 'Add your city — the paper prints it';
-    if (o?.asks_phone && !String(sign.phone || '').trim()) return 'Add your phone — the paper calls to check';
-    if (o?.asks_address && !String(sign.address || '').trim()) return 'Add your address — the paper asks for it';
+    if (!String(sign.name || '').trim()) return lt('letters.need.name');
+    if (!String(sign.city || '').trim()) return lt('letters.need.city');
+    if (o?.asks_phone && !String(sign.phone || '').trim()) return lt('letters.need.phone');
+    if (o?.asks_address && !String(sign.address || '').trim()) return lt('letters.need.address');
     return null;
   };
   const keepSign = () => {
@@ -344,45 +347,45 @@ function SendSheet({ me, l, agreed, outletsQ, onClose, onSent }) {
     if (m) { e.preventDefault(); setMissing(m); return; }
     setMissing(null);
     keepSign();
-    copyFirst().then((ok) => setSaid(!link.bodyInLink ? (ok ? 'Text copied — paste it into the email' : 'Copy the text below and paste it into the email')
-      : (ok ? 'Text also copied — paste if it’s missing' : null)));
+    copyFirst().then((ok) => setSaid(!link.bodyInLink ? (ok ? lt('letters.copy.pasteEmail') : lt('letters.copy.belowEmail'))
+      : (ok ? lt('letters.copy.also') : null)));
   };
   const copyLetter = async () => {
     const m = need();
     if (m) { setMissing(m); return; }
     setMissing(null);
     keepSign();
-    setSaid(await copyFirst() ? 'Copied — paste it into the paper’s form' : 'Copy the text below');
+    setSaid(await copyFirst() ? lt('letters.copy.pasteForm') : lt('letters.copy.below'));
   };
   const sent = async () => {
     setBusy(true);
     try {
       const r = await queueAction('myletter.sent', { id: l.id, outlet_id: o.id, how: o.email ? 'email' : 'form', client_id: newClientId() });
-      onSent(r.queued ? queuedText(r, 'Sent —') : `Sent to ${o.name}`);
+      onSent(r.queued ? queuedText(r, 'Sent —') : lt('letters.sentTo', { paper: o.name }));
     } catch (err) { setSaid(err.message); } finally { setBusy(false); }
   };
   const notOut = async (b) => {
     const s = [...l.sends].reverse().find((x) => !x.outcome && x.outlet_name === b.by);
     if (!s) return;
     const r = await queueAction('myletter.not_published', { id: l.id, send_id: s.id, client_id: newClientId() }).catch((err) => ({ error: err.message }));
-    onSent(r.error || (r.queued ? queuedText(r, 'Not published —') : `Not published at ${b.by}`));
+    onSent(r.error || (r.queued ? queuedText(r, 'Not published —') : lt('letters.notPublishedAt', { paper: b.by })));
   };
 
   return (
     <section className="card lt-sheet" aria-labelledby="lt-send-h">
       <div className="lt-sec__head">
-        <h2 className="lt-sub" id="lt-send-h">Send it</h2>
-        <button type="button" className="btn btn-quiet ops-tap" onClick={onClose}>Close</button>
+        <h2 className="lt-sub" id="lt-send-h">{lt('letters.sendIt')}</h2>
+        <button type="button" className="btn btn-quiet ops-tap" onClick={onClose}>{lt('letters.close')}</button>
       </div>
       {choices.length === 0 && (
         <p className="ops-meta" role="status">
-          {all.length > 0 ? 'Every paper has it now — wait to hear back.'
-            : outletsQ.isPending && !data ? LOADING
+          {all.length > 0 ? lt('letters.everyPaper')
+            : outletsQ.isPending && !data ? loading()
               : outletsQ.isError && !data ? <Unavailable onRetry={() => outletsQ.refetch()} />
-                : 'The campaign hasn’t added papers yet.'}
+                : lt('letters.noPapers')}
         </p>
       )}
-      <div className="lt-chips" role="radiogroup" aria-label="Paper">
+      <div className="lt-chips" role="radiogroup" aria-label={lt('letters.paper')}>
         {choices.map((x) => {
           const b = blockedOf(x);
           return (
@@ -393,8 +396,8 @@ function SendSheet({ me, l, agreed, outletsQ, onClose, onSent }) {
       </div>
       {o && blocked && (
         <div className="lt-remind">
-          <p>Still out at {blocked.by} until {dayWords(blocked.until)}. Wait for them, or say they didn’t print it.</p>
-          <button type="button" className="btn ops-tap" onClick={() => notOut(blocked)}>They didn’t print it</button>
+          <p>{lt('letters.stillOut', { paper: blocked.by, day: dayWords(blocked.until) })}</p>
+          <button type="button" className="btn ops-tap" onClick={() => notOut(blocked)}>{lt('letters.didntPrint')}</button>
         </div>
       )}
       {o && !blocked && (
@@ -402,38 +405,38 @@ function SendSheet({ me, l, agreed, outletsQ, onClose, onSent }) {
           <p className="lt-rules">{rulesLine(o) && <span>{rulesLine(o)}</span>}{o.rules && <span className="lt-rules__line">{o.rules}</span>}</p>
           <Count text={agreed.body} outlet={o} />
           <div className="field">
-            <label htmlFor="lt-subject">Subject</label>
+            <label htmlFor="lt-subject">{lt('letters.subject')}</label>
             <input id="lt-subject" className="input" maxLength={200} value={subject} onChange={(e) => setSubject(e.target.value)} />
           </div>
           <div className="lt-text lt-agreed">{agreed.body}</div>
           <div className="lt-signoff">
             {SIGN_LINES.filter(([k]) => k === 'name' || k === 'city' || (k === 'phone' && o.asks_phone) || (k === 'address' && o.asks_address)).map(([k, label]) => (
               <div key={k} className="field">
-                <label htmlFor={`lt-so-${k}`}>{label}</label>
+                <label htmlFor={`lt-so-${k}`}>{lt(label)}</label>
                 <input id={`lt-so-${k}`} className="input" type={k === 'phone' ? 'tel' : 'text'} maxLength={k === 'address' ? 300 : 120} value={sign[k] || ''}
                   onChange={(e) => { setSign({ ...sign, [k]: e.target.value }); setChanged({ ...changed, [k]: true }); setMissing(null); }} />
               </div>
             ))}
             {(o.disclose || discl) && (
               <label className="lt-check"><input type="checkbox" checked={discl} onChange={(e) => { setDiscl(e.target.checked); setChanged({ ...changed, disclose: true }); }} />
-                <span>Add a line: I volunteer with {campaign}</span></label>
+                <span>{lt('letters.addLine', { line: `I volunteer with ${campaign}` })}</span></label>
             )}
           </div>
           {missing && <p className="lt-remind" role="alert">{missing}</p>}
           <div className="ops-actions">
             {o.email ? (
-              <a className="btn btn-primary ops-tap" href={link.href} onClick={openEmail}>Open my email</a>
+              <a className="btn btn-primary ops-tap" href={link.href} onClick={openEmail}>{lt('letters.openEmail')}</a>
             ) : (
               <>
-                <button type="button" className="btn btn-primary ops-tap" onClick={copyLetter}>Copy my letter</button>
-                {o.form && <a className="btn ops-tap" href={o.form} target="_blank" rel="noopener noreferrer">Open the paper’s form</a>}
+                <button type="button" className="btn btn-primary ops-tap" onClick={copyLetter}>{lt('letters.copyLetter')}</button>
+                {o.form && <a className="btn ops-tap" href={o.form} target="_blank" rel="noopener noreferrer">{lt('letters.openForm')}</a>}
               </>
             )}
           </div>
           {said && <p className="ops-meta" role="status">{said}</p>}
-          {shown && <textarea className="input lt-body" readOnly rows={8} value={shown} ref={(t) => t?.select()} aria-label="Your letter, to copy" />}
+          {shown && <textarea className="input lt-body" readOnly rows={8} value={shown} ref={(t) => t?.select()} aria-label={lt('letters.toCopy')} />}
           <div className="ops-actions lt-sent">
-            <button type="button" className="btn ops-tap" disabled={busy} onClick={sent}>I sent it</button>
+            <button type="button" className="btn ops-tap" disabled={busy} onClick={sent}>{lt('letters.iSent')}</button>
           </div>
         </>
       )}
@@ -455,23 +458,23 @@ function SentLine({ l, send, onAnother, onDone }) {
     } catch (err) { setError(err.message); }
   };
   return (
-    <section className="lt-sec" aria-label="Sent">
-      <p>Sent to {send.outlet_name || 'the paper'} · {dayWords(send.sent_at)}</p>
+    <section className="lt-sec" aria-label={lt('letters.status.sent')}>
+      <p>{lt('letters.sentToOn', { paper: send.outlet_name || lt('letters.thePaper'), day: dayWords(send.sent_at) })}</p>
       {!pub ? (
         <div className="ops-actions">
-          <button type="button" className="btn btn-quiet ops-tap" onClick={() => setPub(true)}>It was published</button>
-          <button type="button" className="btn btn-quiet ops-tap" onClick={() => run('myletter.not_published', {}, 'Not published')}>Not published</button>
-          <button type="button" className="btn btn-quiet ops-tap" onClick={onAnother}>Send to another paper</button>
+          <button type="button" className="btn btn-quiet ops-tap" onClick={() => setPub(true)}>{lt('letters.wasPublished')}</button>
+          <button type="button" className="btn btn-quiet ops-tap" onClick={() => run('myletter.not_published', {}, lt('letters.notPublished'))}>{lt('letters.notPublished')}</button>
+          <button type="button" className="btn btn-quiet ops-tap" onClick={onAnother}>{lt('letters.another')}</button>
         </div>
       ) : (
-        <form className="lt-pubform" onSubmit={(e) => { e.preventDefault(); run('myletter.published', { url: url.trim(), ...(on ? { on } : {}) }, 'Published'); }}>
-          <div className="field"><label htmlFor="lt-url">Link to it</label>
+        <form className="lt-pubform" onSubmit={(e) => { e.preventDefault(); run('myletter.published', { url: url.trim(), ...(on ? { on } : {}) }, lt('letters.status.published')); }}>
+          <div className="field"><label htmlFor="lt-url">{lt('letters.linkTo')}</label>
             <input id="lt-url" className="input" type="url" inputMode="url" required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" /></div>
-          <div className="field"><label htmlFor="lt-on">Date <span className="muted">(optional)</span></label>
+          <div className="field"><label htmlFor="lt-on">{lt('letters.dateLabel', { optional: <span key="optional" className="muted">{lt('letters.optional')}</span> })}</label>
             <input id="lt-on" className="input" type="date" value={on} onChange={(e) => setOn(e.target.value)} /></div>
           <div className="ops-actions">
-            <button type="submit" className="btn ops-tap">Save</button>
-            <button type="button" className="btn btn-quiet ops-tap" onClick={() => setPub(false)}>Cancel</button>
+            <button type="submit" className="btn ops-tap">{lt('letters.save')}</button>
+            <button type="button" className="btn btn-quiet ops-tap" onClick={() => setPub(false)}>{lt('letters.cancel')}</button>
           </div>
         </form>
       )}
@@ -498,26 +501,26 @@ function Notes({ l, onSaid }) {
       const r = await queueAction('myletter.note', { id: l.id, body: note.trim(), client_id: cid });
       setNote('');
       if (!r.queued) clearDraft(name);
-      onSaid(r.queued ? queuedText(r, 'Your note is') : 'Note sent');
+      onSaid(r.queued ? queuedText(r, 'Your note is') : lt('letters.noteSent'));
     } catch (err) { writeDraft(name, { body: note }); setError(err.message); } finally { setBusy(false); }
   };
   return (
     <section className="lt-sec" aria-labelledby="lt-notes-h">
-      <h2 className="lt-sub" id="lt-notes-h">Notes</h2>
+      <h2 className="lt-sub" id="lt-notes-h">{lt('letters.notes')}</h2>
       {(l.notes || []).length > 0 && (
         <ul className="lt-notes">
           {l.notes.map((n) => (
             <li key={n.id} className={n.side === 'campaign' ? 'is-campaign' : ''}>
-              <span className="ops-meta">{n.side === 'campaign' ? `Campaign${n.by ? ` · ${n.by}` : ''}` : 'You'} · {dayWords(n.created_at)}</span>
+              <span className="ops-meta">{n.side === 'campaign' ? `${lt('letters.campaign')}${n.by ? ` · ${n.by}` : ''}` : lt('letters.you')} · {dayWords(n.created_at)}</span>
               <span className="lt-note__body">{n.body}</span>
             </li>
           ))}
         </ul>
       )}
       <form className="lt-noteform" onSubmit={send}>
-        <label className="ops-sr" htmlFor="lt-note">A note to the campaign</label>
-        <textarea id="lt-note" className="input" rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="A note to the campaign" />
-        <button type="submit" className="btn ops-tap" disabled={busy || !note.trim()}>Send</button>
+        <label className="ops-sr" htmlFor="lt-note">{lt('letters.noteTo')}</label>
+        <textarea id="lt-note" className="input" rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} placeholder={lt('letters.noteTo')} />
+        <button type="submit" className="btn ops-tap" disabled={busy || !note.trim()}>{lt('letters.send')}</button>
       </form>
       {error && <p className="error" role="alert">{error}</p>}
     </section>
@@ -533,25 +536,25 @@ function PickAgain({ l, dropped, outletsQ, onDone }) {
   const outlets = outletsQ.data?.outlets || [];
   const save = async () => {
     setError(null);
-    try { await action('myletter.details', { id: l.id, outlet_ids: ids }); setOpen(false); onDone('Saved'); } catch (err) { setError(err.message); }
+    try { await action('myletter.details', { id: l.id, outlet_ids: ids }); setOpen(false); onDone(lt('letters.saved')); } catch (err) { setError(err.message); }
   };
   return (
     <div className="lt-remind">
-      <p>{dropped.length ? `${dropped.map((d) => d.name).filter(Boolean).join(', ') || 'A paper you picked'} isn’t on the campaign’s list any more.` : 'No paper picked yet.'}</p>
-      {!open ? <button type="button" className="btn ops-tap" onClick={() => { setOpen(true); outletsQ.refetch(); }}>{dropped.length ? 'Pick a paper again' : 'Pick a paper'}</button> : (
+      <p>{dropped.length ? lt('letters.pick.gone', { names: dropped.map((d) => d.name).filter(Boolean).join(', ') || lt('letters.pick.aPaper') }) : lt('letters.pick.none')}</p>
+      {!open ? <button type="button" className="btn ops-tap" onClick={() => { setOpen(true); outletsQ.refetch(); }}>{dropped.length ? lt('letters.pick.again') : lt('letters.pick.one')}</button> : (
         <>
-          {outlets.length === 0 && <p className="ops-meta">The campaign hasn’t added papers yet.</p>}
-          <div className="lt-chips" role="group" aria-label="Paper">
+          {outlets.length === 0 && <p className="ops-meta">{lt('letters.noPapers')}</p>}
+          <div className="lt-chips" role="group" aria-label={lt('letters.paper')}>
             {outlets.map((o) => (
               <button key={o.id} type="button" aria-pressed={ids.includes(o.id)} className={`chip lt-chip${ids.includes(o.id) ? ' is-on' : ''}`}
                 onClick={() => setIds(ids.includes(o.id) ? ids.filter((x) => x !== o.id) : ids.length >= 3 ? ids : [...ids, o.id])}>{o.name}</button>
             ))}
           </div>
           <div className="ops-actions">
-            <button type="button" className="btn ops-tap" disabled={!online} onClick={save}>Save</button>
-            <button type="button" className="btn btn-quiet ops-tap" onClick={() => setOpen(false)}>Cancel</button>
+            <button type="button" className="btn ops-tap" disabled={!online} onClick={save}>{lt('letters.save')}</button>
+            <button type="button" className="btn btn-quiet ops-tap" onClick={() => setOpen(false)}>{lt('letters.cancel')}</button>
           </div>
-          {!online && <NeedsSignalLine>Needs signal — nothing saved</NeedsSignalLine>}
+          {!online && <NeedsSignalLine>{lt('letters.signal.saved')}</NeedsSignalLine>}
         </>
       )}
       {error && <p className="error" role="alert">{error}</p>}
@@ -575,7 +578,7 @@ function LetterMore({ l, onDone }) {
     try {
       await action('myletter.details', { id: l.id, email_me: on });
       qc.invalidateQueries({ queryKey: ['letters', 'mine', l.id] });
-      onDone(on ? 'We’ll email you when the campaign replies' : 'No more emails about this letter');
+      onDone(on ? lt('letters.email.on') : lt('letters.email.off'));
     } catch (err) { setEmailMe(!on); setError(err.message); } finally { setEmailBusy(false); }
   };
   const go = async (what) => {
@@ -583,29 +586,29 @@ function LetterMore({ l, onDone }) {
     try {
       await action(what === 'delete' ? 'myletter.delete' : 'myletter.withdraw', { id: l.id });
       qc.invalidateQueries({ queryKey: ['letters'] });
-      if (what === 'delete') navigate('/letters', { replace: true }); else { setAsking(null); onDone('Withdrawn'); }
+      if (what === 'delete') navigate('/letters', { replace: true }); else { setAsking(null); onDone(lt('letters.status.withdrawn')); }
     } catch (err) { setError(err.message); }
   };
-  const words = { withdraw: 'Withdraw this letter? The campaign stops working on it.', delete: 'Delete this letter and its drafts?' };
+  const words = { withdraw: lt('letters.ask.withdraw'), delete: lt('letters.ask.delete') };
   return (
     <More>
       <label className="lt-check lt-emailme">
         <input type="checkbox" checked={emailMe} disabled={emailBusy || !online} onChange={(e) => flipEmail(e.target.checked)} />
-        <span>Email me when the campaign replies</span>
+        <span>{lt('letters.emailMe')}</span>
       </label>
       {!asking ? (canWithdraw || canDelete) && (
         <div className="ops-actions">
-          {canWithdraw && <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsking('withdraw')}>Withdraw</button>}
-          {canDelete && <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsking('delete')}>Delete</button>}
+          {canWithdraw && <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsking('withdraw')}>{lt('letters.withdraw')}</button>}
+          {canDelete && <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsking('delete')}>{lt('letters.delete')}</button>}
         </div>
       ) : (
-        <div className="lt-confirm" role="group" aria-label={asking === 'delete' ? 'Delete' : 'Withdraw'}>
+        <div className="lt-confirm" role="group" aria-label={asking === 'delete' ? lt('letters.delete') : lt('letters.withdraw')}>
           <span>{words[asking]}</span>
-          <button type="button" className="btn ops-tap" disabled={!online} onClick={() => go(asking)}>Yes</button>
-          <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsking(null)}>No</button>
+          <button type="button" className="btn ops-tap" disabled={!online} onClick={() => go(asking)}>{lt('letters.yes')}</button>
+          <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAsking(null)}>{lt('letters.no')}</button>
         </div>
       )}
-      {asking && !online && <NeedsSignalLine>Needs signal — nothing changed</NeedsSignalLine>}
+      {asking && !online && <NeedsSignalLine>{lt('letters.signal.changed')}</NeedsSignalLine>}
       {error && <p className="error" role="alert">{error}</p>}
     </More>
   );

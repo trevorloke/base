@@ -72,6 +72,24 @@
     "source_hash": "ca78efbecd0bae80",
     "origin": "claude"
   },
+  "outreach.noun.influencer": {
+    "text": {
+      "one": "influenceur",
+      "many": "influenceurs",
+      "other": "influenceurs"
+    },
+    "source_hash": "774d96c937dece50",
+    "origin": "claude"
+  },
+  "outreach.noun.contact": {
+    "text": {
+      "one": "contact",
+      "many": "contacts",
+      "other": "contacts"
+    },
+    "source_hash": "f6b76df0e4f00222",
+    "origin": "claude"
+  },
   "outreach.noun.eblast": {
     "text": {
       "one": "personne",

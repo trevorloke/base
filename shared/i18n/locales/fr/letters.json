@@ -1,0 +1,716 @@
+{
+  "letters.title": {
+    "text": "Lettres",
+    "source_hash": "31d950038ba37e09",
+    "origin": "claude"
+  },
+  "letters.status.new": {
+    "text": "Nouvelle",
+    "source_hash": "b011f6ab9ef0b844",
+    "origin": "claude"
+  },
+  "letters.status.working": {
+    "text": "En cours",
+    "source_hash": "e0531101210d60e1",
+    "origin": "claude"
+  },
+  "letters.status.ready": {
+    "text": "Prête à envoyer",
+    "source_hash": "4e4ef46d2ed4435f",
+    "origin": "claude"
+  },
+  "letters.status.sent": {
+    "text": "Envoyée",
+    "source_hash": "1671b575983d5730",
+    "origin": "claude"
+  },
+  "letters.status.published": {
+    "text": "Publiée",
+    "source_hash": "2ca239f3f398e9a7",
+    "origin": "claude"
+  },
+  "letters.status.declined": {
+    "text": "Refusée",
+    "source_hash": "6fce0825f3f088ab",
+    "origin": "claude"
+  },
+  "letters.status.withdrawn": {
+    "text": "Retirée",
+    "source_hash": "a1f6d71c1c02205f",
+    "origin": "claude"
+  },
+  "letters.kind.letter": {
+    "text": "Lettre",
+    "source_hash": "c9f19182f6e1a286",
+    "origin": "claude"
+  },
+  "letters.kind.opEd": {
+    "text": "Tribune libre",
+    "source_hash": "38653fe47cac0498",
+    "origin": "claude"
+  },
+  "letters.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "letters.unavailable": {
+    "text": "Indisponible — {retry}",
+    "source_hash": "282ed6384229c172",
+    "origin": "claude"
+  },
+  "letters.tryAgain": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "letters.more": {
+    "text": "Plus",
+    "source_hash": "09cd4791b12bb022",
+    "origin": "claude"
+  },
+  "letters.rules.words": {
+    "text": "≤ {count} mots",
+    "source_hash": "4f3538626bb9386e",
+    "origin": "claude"
+  },
+  "letters.rules.characters": {
+    "text": "≤ {count} caractères",
+    "source_hash": "ce23a031eb537b70",
+    "origin": "claude"
+  },
+  "letters.rules.exclusive": {
+    "text": "en exclusivité",
+    "source_hash": "84d853e33b6c2882",
+    "origin": "claude"
+  },
+  "letters.rules.local": {
+    "text": "auteurs locaux",
+    "source_hash": "8206bc5d68b4b7d1",
+    "origin": "claude"
+  },
+  "letters.rules.language": {
+    "text": "en {language}",
+    "source_hash": "6b33499d6f992523",
+    "origin": "claude"
+  },
+  "letters.unit.words": {
+    "text": "mots",
+    "source_hash": "f3a89ec64a79a2c3",
+    "origin": "claude"
+  },
+  "letters.unit.characters": {
+    "text": "caractères",
+    "source_hash": "8795e1a3bc845fd3",
+    "origin": "claude"
+  },
+  "letters.over": {
+    "text": "{count} de trop",
+    "source_hash": "e4c6354ac05d3105",
+    "origin": "claude"
+  },
+  "letters.campaignWords": {
+    "text": "Ces mots sont ceux de la campagne — dites-le à votre façon : {words}",
+    "source_hash": "7f4dbff95b3ee487",
+    "origin": "claude"
+  },
+  "letters.notPrintedAt": {
+    "text": "Non publiée par {paper}",
+    "source_hash": "00ba40a1ea7e8f0b",
+    "origin": "claude"
+  },
+  "letters.thePaper": {
+    "text": "le journal",
+    "source_hash": "8259355c27369ceb",
+    "origin": "claude"
+  },
+  "letters.write": {
+    "text": "Écrire une lettre",
+    "source_hash": "272752e3877dbfac",
+    "origin": "claude"
+  },
+  "letters.back.today": {
+    "text": "← Aujourd’hui",
+    "source_hash": "6ef49ad3ec418370",
+    "origin": "claude"
+  },
+  "letters.back.letters": {
+    "text": "← Lettres",
+    "source_hash": "6c712a3caedcf438",
+    "origin": "claude"
+  },
+  "letters.draft.waiting": {
+    "text": "En attente d’envoi",
+    "source_hash": "0ffe6d4b2a070065",
+    "origin": "claude"
+  },
+  "letters.draft.notSent": {
+    "text": "Pas encore envoyée",
+    "source_hash": "65d3590a4e19dd6f",
+    "origin": "claude"
+  },
+  "letters.empty": {
+    "text": "Écrivez au journal dans vos propres mots.",
+    "source_hash": "eee0185e69d5fc7d",
+    "origin": "claude"
+  },
+  "letters.yours": {
+    "text": "Vos lettres",
+    "source_hash": "695fb709b870163c",
+    "origin": "claude"
+  },
+  "letters.reply": {
+    "text": "Réponse",
+    "source_hash": "6418e09bee3c71b5",
+    "origin": "claude"
+  },
+  "letters.sign.name": {
+    "text": "Nom",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "letters.sign.city": {
+    "text": "Ville",
+    "source_hash": "93c9206927cf825d",
+    "origin": "claude"
+  },
+  "letters.sign.phone": {
+    "text": "Téléphone",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "letters.sign.address": {
+    "text": "Adresse",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "letters.err.writeFirst": {
+    "text": "Écrivez d’abord votre lettre",
+    "source_hash": "981226dbc8e7ed6b",
+    "origin": "claude"
+  },
+  "letters.err.notSent": {
+    "text": "Non envoyée — réessayez",
+    "source_hash": "a03e5a33811d2f4a",
+    "origin": "claude"
+  },
+  "letters.err.empty": {
+    "text": "Votre lettre est vide",
+    "source_hash": "d7785e32b33fb122",
+    "origin": "claude"
+  },
+  "letters.noSignal": {
+    "text": "Pas de signal — votre lettre est conservée ici et partira à votre retour en ligne.",
+    "source_hash": "bec77cb0f5349d15",
+    "origin": "claude"
+  },
+  "letters.yourLetter": {
+    "text": "Votre lettre",
+    "source_hash": "5ccb193093e748d4",
+    "origin": "claude"
+  },
+  "letters.yourOpEd": {
+    "text": "Votre tribune libre",
+    "source_hash": "a5e1540664fce575",
+    "origin": "claude"
+  },
+  "letters.kindLabel": {
+    "text": "Type",
+    "source_hash": "12a418f94c2fa59a",
+    "origin": "claude"
+  },
+  "letters.paper": {
+    "text": "Journal",
+    "source_hash": "24c67da4bd721252",
+    "origin": "claude"
+  },
+  "letters.noPapersAnyway": {
+    "text": "La campagne n’a pas encore ajouté de journaux — envoyez-la quand même.",
+    "source_hash": "62468d17693b9bfb",
+    "origin": "claude"
+  },
+  "letters.noPapers": {
+    "text": "La campagne n’a pas encore ajouté de journaux.",
+    "source_hash": "fab2f09b161c8ff1",
+    "origin": "claude"
+  },
+  "letters.noCandidates": {
+    "text": "Ce journal ne publie pas de textes de candidats.",
+    "source_hash": "92699d1b0141a11f",
+    "origin": "claude"
+  },
+  "letters.asksDisclose": {
+    "text": "Ce journal vous demande de dire si vous travaillez avec une campagne.",
+    "source_hash": "0363245144defa55",
+    "origin": "claude"
+  },
+  "letters.addLine": {
+    "text": "Ajouter une ligne : {line}",
+    "source_hash": "6d1e6e2e99aea8db",
+    "origin": "claude"
+  },
+  "letters.bodyExample": {
+    "text": "Écrivez-la ou collez-la ici",
+    "source_hash": "e5c72269c0d21364",
+    "origin": "claude"
+  },
+  "letters.most": {
+    "text": "C’est le maximum qu’une lettre peut contenir",
+    "source_hash": "3bcbc94df1f04798",
+    "origin": "claude"
+  },
+  "letters.headline": {
+    "text": "Idée de titre {optional}",
+    "source_hash": "6976684799a4a678",
+    "origin": "claude"
+  },
+  "letters.optional": {
+    "text": "(facultatif)",
+    "source_hash": "c8298c7508be2c7c",
+    "origin": "claude"
+  },
+  "letters.moreDetails": {
+    "text": "Plus de détails",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "letters.checkYou": {
+    "text": "Pour que le journal vérifie que c’est vous",
+    "source_hash": "3581375e1fb1777a",
+    "origin": "claude"
+  },
+  "letters.printOnly": {
+    "text": "Les journaux ne publient que votre nom et votre ville.",
+    "source_hash": "eea204e4c5472098",
+    "origin": "claude"
+  },
+  "letters.emailMe": {
+    "text": "M’écrire par courriel quand la campagne répond",
+    "source_hash": "b60abf4ee461826a",
+    "origin": "claude"
+  },
+  "letters.ideas": {
+    "text": "Idées de la campagne",
+    "source_hash": "b6c9236f0eefbef1",
+    "origin": "claude"
+  },
+  "letters.ideasHint": {
+    "text": "Dites-le à votre façon — les journaux refusent les textes copiés.",
+    "source_hash": "0319b1f3b1bd4738",
+    "origin": "claude"
+  },
+  "letters.refused": {
+    "text": "Non acceptée — ouvrez la boîte d’envoi : Retour au brouillon ou Copier le texte.",
+    "source_hash": "3108fda4fea23708",
+    "origin": "claude"
+  },
+  "letters.waitingOnline": {
+    "text": "En attente d’envoi — elle partira vers la campagne à votre retour en ligne.",
+    "source_hash": "0d122c75082fcbdf",
+    "origin": "claude"
+  },
+  "letters.sending": {
+    "text": "Envoi…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "letters.sendCampaign": {
+    "text": "Envoyer à la campagne",
+    "source_hash": "9bac6a5361301594",
+    "origin": "claude"
+  },
+  "letters.gone": {
+    "text": "Cette lettre n’est pas ici.",
+    "source_hash": "e8844f5593f33701",
+    "origin": "claude"
+  },
+  "letters.edit": {
+    "text": "Modifier",
+    "source_hash": "8443f6f1c070621f",
+    "origin": "claude"
+  },
+  "letters.sendIt": {
+    "text": "L’envoyer",
+    "source_hash": "7e9b3c474abf2a63",
+    "origin": "claude"
+  },
+  "letters.publishedIn": {
+    "text": "Publiée dans {paper}",
+    "source_hash": "0fc5aa306bba6bbe",
+    "origin": "claude"
+  },
+  "letters.publishedInOn": {
+    "text": "Publiée dans {paper} · {day}",
+    "source_hash": "19b5bd6f1662ea74",
+    "origin": "claude"
+  },
+  "letters.readIt": {
+    "text": "La lire",
+    "source_hash": "b55822d044ad8f5e",
+    "origin": "claude"
+  },
+  "letters.answer": {
+    "text": "La réponse de la campagne",
+    "source_hash": "07fc672a768a1ec9",
+    "origin": "claude"
+  },
+  "letters.wontWork": {
+    "text": "La campagne ne travaillera pas sur celle-ci.",
+    "source_hash": "14453d6db25ee2cd",
+    "origin": "claude"
+  },
+  "letters.keptText": {
+    "text": "Votre texte est conservé",
+    "source_hash": "27ac102488af003d",
+    "origin": "claude"
+  },
+  "letters.sugg.title": {
+    "text": "Une suggestion de la campagne",
+    "source_hash": "d90dbd4d9c704adb",
+    "origin": "claude"
+  },
+  "letters.sugg.count": {
+    "text": {
+      "one": "{count} changement · Prenez ceux qui vous plaisent",
+      "many": "{count} de changements · Prenez ceux qui vous plaisent",
+      "other": "{count} changements · Prenez ceux qui vous plaisent"
+    },
+    "source_hash": "7b5d57571b7a64d5",
+    "origin": "claude"
+  },
+  "letters.sugg.change": {
+    "text": "Changement {number}",
+    "source_hash": "314d897004e07ec7",
+    "origin": "claude"
+  },
+  "letters.sugg.take": {
+    "text": "Prendre",
+    "source_hash": "7ccf32e5ca62ef64",
+    "origin": "claude"
+  },
+  "letters.sugg.leave": {
+    "text": "Laisser",
+    "source_hash": "6c004b36aa8a6c30",
+    "origin": "claude"
+  },
+  "letters.sugg.saveMine": {
+    "text": "Enregistrer ma lettre",
+    "source_hash": "32c1be6fe4363df6",
+    "origin": "claude"
+  },
+  "letters.sugg.moreChoices": {
+    "text": "Plus de choix",
+    "source_hash": "b576c47c2c316938",
+    "origin": "claude"
+  },
+  "letters.sugg.takeAll": {
+    "text": "Tout prendre",
+    "source_hash": "cca97945b8ef2c20",
+    "origin": "claude"
+  },
+  "letters.sugg.keepMine": {
+    "text": "Garder la mienne",
+    "source_hash": "c0be9b58e54373a5",
+    "origin": "claude"
+  },
+  "letters.sugg.useAll": {
+    "text": "Utiliser tous les changements de la campagne ?",
+    "source_hash": "a51492b8c154961d",
+    "origin": "claude"
+  },
+  "letters.yes": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "letters.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "letters.saved": {
+    "text": "Enregistré",
+    "source_hash": "d389ab991196f894",
+    "origin": "claude"
+  },
+  "letters.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "letters.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "letters.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "letters.close": {
+    "text": "Fermer",
+    "source_hash": "371129dcd055e916",
+    "origin": "claude"
+  },
+  "letters.final.label": {
+    "text": "Texte final",
+    "source_hash": "7acc39bbc42466a3",
+    "origin": "claude"
+  },
+  "letters.final.share": {
+    "text": "Environ {percent} % de ces mots sont ceux de la campagne — est-ce toujours votre lettre ?",
+    "source_hash": "88f75f96778804b2",
+    "origin": "claude"
+  },
+  "letters.final.button": {
+    "text": "C’est mon texte final",
+    "source_hash": "e41e730b6913a7d6",
+    "origin": "claude"
+  },
+  "letters.final.confirm": {
+    "text": "Confirmer le texte final",
+    "source_hash": "abbf28e8f8c888de",
+    "origin": "claude"
+  },
+  "letters.final.ask": {
+    "text": "Envoyer ce texte exact, en votre nom, au journal ?",
+    "source_hash": "501f430a36296572",
+    "origin": "claude"
+  },
+  "letters.final.notYet": {
+    "text": "Pas encore",
+    "source_hash": "20f3bfea8135adb5",
+    "origin": "claude"
+  },
+  "letters.final.signal": {
+    "text": "Signal requis — votre accord porte sur le texte que la campagne a maintenant.",
+    "source_hash": "49645a74cfd3982a",
+    "origin": "claude"
+  },
+  "letters.need.name": {
+    "text": "Ajoutez votre nom — le journal le publie",
+    "source_hash": "9c76a7dd019de6a3",
+    "origin": "claude"
+  },
+  "letters.need.city": {
+    "text": "Ajoutez votre ville — le journal la publie",
+    "source_hash": "ce0a8c6c07f3b938",
+    "origin": "claude"
+  },
+  "letters.need.phone": {
+    "text": "Ajoutez votre téléphone — le journal appelle pour vérifier",
+    "source_hash": "f37f0ebb2035b50d",
+    "origin": "claude"
+  },
+  "letters.need.address": {
+    "text": "Ajoutez votre adresse — le journal la demande",
+    "source_hash": "74ab8774882cb437",
+    "origin": "claude"
+  },
+  "letters.copy.pasteEmail": {
+    "text": "Texte copié — collez-le dans le courriel",
+    "source_hash": "ce288a73b93d2872",
+    "origin": "claude"
+  },
+  "letters.copy.belowEmail": {
+    "text": "Copiez le texte ci-dessous et collez-le dans le courriel",
+    "source_hash": "d662aa093a555ccb",
+    "origin": "claude"
+  },
+  "letters.copy.also": {
+    "text": "Texte aussi copié — collez-le s’il manque",
+    "source_hash": "71ef16d20e085f21",
+    "origin": "claude"
+  },
+  "letters.copy.pasteForm": {
+    "text": "Copié — collez-le dans le formulaire du journal",
+    "source_hash": "73c79fe2201033c0",
+    "origin": "claude"
+  },
+  "letters.copy.below": {
+    "text": "Copiez le texte ci-dessous",
+    "source_hash": "4f2784708ad01329",
+    "origin": "claude"
+  },
+  "letters.sentTo": {
+    "text": "Envoyée à {paper}",
+    "source_hash": "92b6518cfe5b08fb",
+    "origin": "claude"
+  },
+  "letters.sentToOn": {
+    "text": "Envoyée à {paper} · {day}",
+    "source_hash": "73ae50c93be1d7b0",
+    "origin": "claude"
+  },
+  "letters.notPublishedAt": {
+    "text": "Non publiée par {paper}",
+    "source_hash": "6508cf6c2deddb83",
+    "origin": "claude"
+  },
+  "letters.everyPaper": {
+    "text": "Tous les journaux l’ont maintenant — attendez leur réponse.",
+    "source_hash": "49986016ce62a3c8",
+    "origin": "claude"
+  },
+  "letters.stillOut": {
+    "text": "Toujours chez {paper} jusqu’au {day}. Attendez leur réponse, ou dites qu’ils ne l’ont pas publiée.",
+    "source_hash": "2ce637d2c490b9bc",
+    "origin": "claude"
+  },
+  "letters.didntPrint": {
+    "text": "Ils ne l’ont pas publiée",
+    "source_hash": "1229d72d6f54a09a",
+    "origin": "claude"
+  },
+  "letters.subject": {
+    "text": "Objet",
+    "source_hash": "5c1df6bc4031642f",
+    "origin": "claude"
+  },
+  "letters.openEmail": {
+    "text": "Ouvrir mon courriel",
+    "source_hash": "e2af9c5e278e19a7",
+    "origin": "claude"
+  },
+  "letters.copyLetter": {
+    "text": "Copier ma lettre",
+    "source_hash": "7ffc538d9c09d19a",
+    "origin": "claude"
+  },
+  "letters.openForm": {
+    "text": "Ouvrir le formulaire du journal",
+    "source_hash": "beb7549e45f20d7b",
+    "origin": "claude"
+  },
+  "letters.toCopy": {
+    "text": "Votre lettre, à copier",
+    "source_hash": "3054ffdbbd21eae8",
+    "origin": "claude"
+  },
+  "letters.iSent": {
+    "text": "Je l’ai envoyée",
+    "source_hash": "71964e3530dc06ac",
+    "origin": "claude"
+  },
+  "letters.wasPublished": {
+    "text": "Elle a été publiée",
+    "source_hash": "18d36106294221d3",
+    "origin": "claude"
+  },
+  "letters.notPublished": {
+    "text": "Non publiée",
+    "source_hash": "84da791de04f8b33",
+    "origin": "claude"
+  },
+  "letters.another": {
+    "text": "Envoyer à un autre journal",
+    "source_hash": "3a32c233799ecae1",
+    "origin": "claude"
+  },
+  "letters.linkTo": {
+    "text": "Lien vers la lettre",
+    "source_hash": "74b87dbaea5152fb",
+    "origin": "claude"
+  },
+  "letters.dateLabel": {
+    "text": "Date {optional}",
+    "source_hash": "1730102e442f76b5",
+    "origin": "claude"
+  },
+  "letters.notes": {
+    "text": "Notes",
+    "source_hash": "cda36719829fc19f",
+    "origin": "claude"
+  },
+  "letters.campaign": {
+    "text": "Campagne",
+    "source_hash": "fd5abba06ae539a9",
+    "origin": "claude"
+  },
+  "letters.you": {
+    "text": "Vous",
+    "source_hash": "e6ca0751f88866c4",
+    "origin": "claude"
+  },
+  "letters.noteTo": {
+    "text": "Une note à la campagne",
+    "source_hash": "1a6a1f5d4adc7f35",
+    "origin": "claude"
+  },
+  "letters.send": {
+    "text": "Envoyer",
+    "source_hash": "16c9a0d01ce29295",
+    "origin": "claude"
+  },
+  "letters.noteSent": {
+    "text": "Note envoyée",
+    "source_hash": "92f0b584ab2fda58",
+    "origin": "claude"
+  },
+  "letters.pick.gone": {
+    "text": "{names} ne figure plus sur la liste de la campagne.",
+    "source_hash": "7bebef527ccb17b5",
+    "origin": "claude"
+  },
+  "letters.pick.aPaper": {
+    "text": "Un journal que vous aviez choisi",
+    "source_hash": "59f1b45f14b14554",
+    "origin": "claude"
+  },
+  "letters.pick.none": {
+    "text": "Aucun journal choisi pour l’instant.",
+    "source_hash": "6e2bd68189307166",
+    "origin": "claude"
+  },
+  "letters.pick.again": {
+    "text": "Choisir de nouveau un journal",
+    "source_hash": "0be14d498ee6e290",
+    "origin": "claude"
+  },
+  "letters.pick.one": {
+    "text": "Choisir un journal",
+    "source_hash": "d83c35f44a77c816",
+    "origin": "claude"
+  },
+  "letters.signal.saved": {
+    "text": "Signal requis — rien n’a été enregistré",
+    "source_hash": "ce453b711f83f984",
+    "origin": "claude"
+  },
+  "letters.signal.changed": {
+    "text": "Signal requis — rien n’a changé",
+    "source_hash": "9b038bd9c8036da1",
+    "origin": "claude"
+  },
+  "letters.email.on": {
+    "text": "Nous vous écrirons quand la campagne répondra",
+    "source_hash": "a6939c5cd6e453db",
+    "origin": "claude"
+  },
+  "letters.email.off": {
+    "text": "Plus de courriels au sujet de cette lettre",
+    "source_hash": "3b3696df483e8741",
+    "origin": "claude"
+  },
+  "letters.ask.withdraw": {
+    "text": "Retirer cette lettre ? La campagne cesse d’y travailler.",
+    "source_hash": "6c76993999387986",
+    "origin": "claude"
+  },
+  "letters.ask.delete": {
+    "text": "Supprimer cette lettre et ses versions ?",
+    "source_hash": "ed30b3df8ed71527",
+    "origin": "claude"
+  },
+  "letters.withdraw": {
+    "text": "Retirer",
+    "source_hash": "a37b45685d0d7667",
+    "origin": "claude"
+  },
+  "letters.delete": {
+    "text": "Supprimer",
+    "source_hash": "06a9920f0fc41c12",
+    "origin": "claude"
+  }
+}
