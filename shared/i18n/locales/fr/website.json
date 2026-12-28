@@ -2394,5 +2394,129 @@
     "text": "Ouvrir https://{host}",
     "source_hash": "409ed4f8d7234dbd",
     "origin": "claude"
+  },
+  "website.ml.title": {
+    "text": "Autres sites Web",
+    "source_hash": "66a89d62e2814952",
+    "origin": "claude"
+  },
+  "website.ml.new": {
+    "text": "Nouveau site Web",
+    "source_hash": "6a79faa35e3c061f",
+    "origin": "claude"
+  },
+  "website.ml.help": {
+    "text": "De petits sites sur leur propre domaine — une pétition, un site de contraste. Chaque inscription arrive dans Personnes.",
+    "source_hash": "e18cccbce13446e1",
+    "origin": "claude"
+  },
+  "website.ml.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.ml.unavailable": {
+    "text": "Indisponible —",
+    "source_hash": "c65f2fdf72dbce85",
+    "origin": "claude"
+  },
+  "website.ml.tryAgain": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "website.ml.none": {
+    "text": "Aucun autre site Web pour l’instant.",
+    "source_hash": "dbd170c1efe1d014",
+    "origin": "claude"
+  },
+  "website.ml.full": {
+    "text": "Cinq autres sites Web, c’est le maximum — supprimez-en un d’abord.",
+    "source_hash": "a9552d5286fe177e",
+    "origin": "claude"
+  },
+  "website.ml.noDomain": {
+    "text": "Aucun domaine pour l’instant",
+    "source_hash": "86d479e527e0b0f6",
+    "origin": "claude"
+  },
+  "website.ml.week": {
+    "text": {
+      "one": "{count} inscription cette semaine",
+      "many": "{count} inscriptions cette semaine",
+      "other": "{count} inscriptions cette semaine"
+    },
+    "source_hash": "ab6803d49f7617dc",
+    "origin": "claude"
+  },
+  "website.ml.closed": {
+    "text": "Sites Web fermés",
+    "source_hash": "d69344904ee84ac8",
+    "origin": "claude"
+  },
+  "website.ml.says": {
+    "text": "{host} affiche « Ce site Web a fermé »",
+    "source_hash": "4bc597fbe56c7a92",
+    "origin": "claude"
+  },
+  "website.ml.chip.deleted": {
+    "text": "Supprimé",
+    "source_hash": "9ab5ddb9a04f98db",
+    "origin": "claude"
+  },
+  "website.ml.chip.live": {
+    "text": "En ligne",
+    "source_hash": "f04f1447795c1104",
+    "origin": "claude"
+  },
+  "website.ml.chip.draft": {
+    "text": "Brouillon",
+    "source_hash": "a8d33036c986e58c",
+    "origin": "claude"
+  },
+  "website.ml.name": {
+    "text": "Nom",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "website.ml.address": {
+    "text": "Adresse Web (facultatif)",
+    "source_hash": "bc7b40718c9c6285",
+    "origin": "claude"
+  },
+  "website.ml.likeThis": {
+    "text": "Une adresse Web, comme yourcampaign.ca",
+    "source_hash": "1e9164a11eb70975",
+    "origin": "claude"
+  },
+  "website.ml.answers": {
+    "text": "Il répond à {host} et à www.{host}.",
+    "source_hash": "7e5575b1a1f4a3ff",
+    "origin": "claude"
+  },
+  "website.ml.later": {
+    "text": "Vous pourrez l’ajouter plus tard.",
+    "source_hash": "0cb05f9b10a09018",
+    "origin": "claude"
+  },
+  "website.ml.giveName": {
+    "text": "Donnez-lui un nom",
+    "source_hash": "ff83534ceb46e4ee",
+    "origin": "claude"
+  },
+  "website.ml.making": {
+    "text": "Création…",
+    "source_hash": "f745b9b379407c53",
+    "origin": "claude"
+  },
+  "website.ml.make": {
+    "text": "Créer",
+    "source_hash": "f0ec12d15843b729",
+    "origin": "claude"
+  },
+  "website.ml.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
   }
 }
