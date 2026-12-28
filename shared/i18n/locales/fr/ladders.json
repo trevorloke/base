@@ -13,5 +13,515 @@
     "text": "non envoyé à {to} (personne fictive)",
     "source_hash": "cdd6761d526cd6b5",
     "origin": "claude"
+  },
+  "ladders.edit.need.howLong": {
+    "text": "Combien de temps ?",
+    "source_hash": "ac84d22a1fbc82b1",
+    "origin": "claude"
+  },
+  "ladders.edit.need.subject": {
+    "text": "Ajoutez un objet",
+    "source_hash": "0b330d9ebe47a36e",
+    "origin": "claude"
+  },
+  "ladders.edit.need.message": {
+    "text": "Ajoutez un message",
+    "source_hash": "b71e44e6c94c25be",
+    "origin": "claude"
+  },
+  "ladders.edit.need.shortSubject": {
+    "text": "Raccourcissez l’objet",
+    "source_hash": "e3be4b5271b28c4c",
+    "origin": "claude"
+  },
+  "ladders.edit.need.shortMessage": {
+    "text": "Raccourcissez le message",
+    "source_hash": "3807aa664a6eac13",
+    "origin": "claude"
+  },
+  "ladders.edit.need.text": {
+    "text": "Écrivez le texto",
+    "source_hash": "33c65c4a0681a967",
+    "origin": "claude"
+  },
+  "ladders.edit.need.shortText": {
+    "text": "Raccourcissez le texto",
+    "source_hash": "234e4c325441de0b",
+    "origin": "claude"
+  },
+  "ladders.edit.need.sayWho": {
+    "text": "Dites que c’est {campaign} — + Campaign insère le nom",
+    "source_hash": "27fc06f877388d18",
+    "origin": "claude"
+  },
+  "ladders.edit.theCampaign": {
+    "text": "la campagne",
+    "source_hash": "aa8099ff38cf8883",
+    "origin": "claude"
+  },
+  "ladders.edit.need.tag": {
+    "text": "Ajoutez une étiquette",
+    "source_hash": "f83149d046426ee1",
+    "origin": "claude"
+  },
+  "ladders.edit.need.followup": {
+    "text": "Dites quoi faire",
+    "source_hash": "f1097f34d00679fe",
+    "origin": "claude"
+  },
+  "ladders.edit.need.shortFollowup": {
+    "text": "Raccourcissez le suivi",
+    "source_hash": "eccd0be1f05185c0",
+    "origin": "claude"
+  },
+  "ladders.edit.subject": {
+    "text": "Objet",
+    "source_hash": "5c1df6bc4031642f",
+    "origin": "claude"
+  },
+  "ladders.edit.subjectExample": {
+    "text": "Merci d’avoir signé",
+    "source_hash": "976be49def09e20b",
+    "origin": "claude"
+  },
+  "ladders.edit.message": {
+    "text": "Message",
+    "source_hash": "07fa749f0ed6782e",
+    "origin": "claude"
+  },
+  "ladders.edit.messageExample": {
+    "text": "Merci d’avoir signé.",
+    "source_hash": "2795d96f3386209e",
+    "origin": "claude"
+  },
+  "ladders.edit.fillIn": {
+    "text": "Insérer",
+    "source_hash": "1402324649870b13",
+    "origin": "claude"
+  },
+  "ladders.edit.unsubscribeAdded": {
+    "text": "Un lien de désabonnement est ajouté.",
+    "source_hash": "72940b82afdb6768",
+    "origin": "claude"
+  },
+  "ladders.edit.text": {
+    "text": "Texto",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "ladders.edit.textExample": {
+    "text": "Bonjour [first name], merci de votre inscription ! — [campaign]",
+    "source_hash": "8ff1559e8c3c1e16",
+    "origin": "claude"
+  },
+  "ladders.edit.textAddsBoth": {
+    "text": "Dites de qui il vient. « {line} » et « Reply STOP to opt out » sont ajoutés.",
+    "source_hash": "fa20c68b765513f1",
+    "origin": "claude"
+  },
+  "ladders.edit.textAdds": {
+    "text": "Dites de qui il vient. « Reply STOP to opt out » est ajouté.",
+    "source_hash": "4137a23dd72852bc",
+    "origin": "claude"
+  },
+  "ladders.edit.sendTest": {
+    "text": "Envoyer un test",
+    "source_hash": "73cd8ab10c7f82d3",
+    "origin": "claude"
+  },
+  "ladders.edit.sendTestHint": {
+    "text": "Un message au sujet d’une personne fictive, Sam Example.",
+    "source_hash": "e39531c601c56092",
+    "origin": "claude"
+  },
+  "ladders.edit.sending": {
+    "text": "Envoi…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "ladders.edit.needsSignal": {
+    "text": "Signal requis",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  },
+  "ladders.edit.secret": {
+    "text": "Secret de signature",
+    "source_hash": "e3a67b764488865a",
+    "origin": "claude"
+  },
+  "ladders.edit.secretHint": {
+    "text": "Pour la personne qui gère l’autre outil : il prouve qu’un message vient de base.win.",
+    "source_hash": "9ba015e2a815caa5",
+    "origin": "claude"
+  },
+  "ladders.edit.secretNew": {
+    "text": "Nouveau secret — l’ancien ne fonctionne plus.",
+    "source_hash": "b8062677df627e56",
+    "origin": "claude"
+  },
+  "ladders.edit.secretAsk": {
+    "text": "Créer un nouveau secret ? L’ancien cessera de fonctionner.",
+    "source_hash": "63c3b108ac6cd72a",
+    "origin": "claude"
+  },
+  "ladders.edit.yes": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "ladders.edit.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "ladders.edit.copied": {
+    "text": "✓ Copié",
+    "source_hash": "af5800f13df75853",
+    "origin": "claude"
+  },
+  "ladders.edit.copy": {
+    "text": "Copier",
+    "source_hash": "605aae39f44a94a1",
+    "origin": "claude"
+  },
+  "ladders.edit.hide": {
+    "text": "Masquer",
+    "source_hash": "51aa3ede06bd0448",
+    "origin": "claude"
+  },
+  "ladders.edit.secretMake": {
+    "text": "Créer un nouveau secret",
+    "source_hash": "c5eb243e3de3b6b4",
+    "origin": "claude"
+  },
+  "ladders.edit.secretShow": {
+    "text": "Afficher le secret",
+    "source_hash": "cf4ac217c07d891b",
+    "origin": "claude"
+  },
+  "ladders.edit.saidCopied": {
+    "text": "Copié",
+    "source_hash": "e308876b4950deaf",
+    "origin": "claude"
+  },
+  "ladders.edit.saidNewSecret": {
+    "text": "Nouveau secret affiché",
+    "source_hash": "46832157c97aaf0f",
+    "origin": "claude"
+  },
+  "ladders.edit.saidSecret": {
+    "text": "Secret affiché",
+    "source_hash": "7dceadc53744f3e3",
+    "origin": "claude"
+  },
+  "ladders.edit.webAddress": {
+    "text": "Adresse Web",
+    "source_hash": "7e5394352ac16255",
+    "origin": "claude"
+  },
+  "ladders.edit.hookLabel": {
+    "text": "Libellé — le nom à donner à l’autre outil",
+    "source_hash": "d21f96eb1c257463",
+    "origin": "claude"
+  },
+  "ladders.edit.hookSends": {
+    "text": "Envoie leur nom, leur code postal et leurs étiquettes. Le courriel seulement s’ils ont dit oui ; le cellulaire jamais après STOP.",
+    "source_hash": "89b66ebd0b96efb9",
+    "origin": "claude"
+  },
+  "ladders.edit.moreDetails": {
+    "text": "Plus de détails",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "ladders.edit.wait": {
+    "text": "Attendre",
+    "source_hash": "46460c7bf3ccdfbd",
+    "origin": "claude"
+  },
+  "ladders.edit.hoursOrDays": {
+    "text": "Heures ou jours",
+    "source_hash": "b75a6dff6ca8419d",
+    "origin": "claude"
+  },
+  "ladders.edit.hours": {
+    "text": "Heures",
+    "source_hash": "53de5d5842254f32",
+    "origin": "claude"
+  },
+  "ladders.edit.days": {
+    "text": "Jours",
+    "source_hash": "94ff1c8a38c4fe80",
+    "origin": "claude"
+  },
+  "ladders.edit.addTag": {
+    "text": "Ajouter l’étiquette",
+    "source_hash": "95ab89eaf1d3b0e1",
+    "origin": "claude"
+  },
+  "ladders.edit.removeTag": {
+    "text": "Retirer l’étiquette",
+    "source_hash": "bda018dfe9177f8f",
+    "origin": "claude"
+  },
+  "ladders.edit.tagExample": {
+    "text": "remercié",
+    "source_hash": "330fcac6aa8b294e",
+    "origin": "claude"
+  },
+  "ladders.edit.followup": {
+    "text": "Suivi pour l’équipe",
+    "source_hash": "6efc5565293ef270",
+    "origin": "claude"
+  },
+  "ladders.edit.followupExample": {
+    "text": "Appeler [first name] pour dire merci",
+    "source_hash": "1c8a54f24b52e932",
+    "origin": "claude"
+  },
+  "ladders.edit.endsHere": {
+    "text": "Le parcours se termine ici pour eux.",
+    "source_hash": "ebda9f3f776963e3",
+    "origin": "claude"
+  },
+  "ladders.edit.reload": {
+    "text": "Rechargez la page pour voir et modifier cette étape.",
+    "source_hash": "d8fd497798bbd1c9",
+    "origin": "claude"
+  },
+  "ladders.edit.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "ladders.edit.saveStep": {
+    "text": "Enregistrer l’étape",
+    "source_hash": "fd7486470ff4a133",
+    "origin": "claude"
+  },
+  "ladders.edit.moveUp": {
+    "text": "Monter",
+    "source_hash": "1709994f7465d011",
+    "origin": "claude"
+  },
+  "ladders.edit.moveDown": {
+    "text": "Descendre",
+    "source_hash": "2ef2b34c63e93a66",
+    "origin": "claude"
+  },
+  "ladders.edit.removeStepAsk": {
+    "text": "Retirer cette étape ?",
+    "source_hash": "38a3c873325ca425",
+    "origin": "claude"
+  },
+  "ladders.edit.removeStep": {
+    "text": "Retirer l’étape",
+    "source_hash": "6ef76ad9a6c511cc",
+    "origin": "claude"
+  },
+  "ladders.edit.newStep": {
+    "text": "Nouvelle étape · {kind}",
+    "source_hash": "abfa5d510695ad63",
+    "origin": "claude"
+  },
+  "ladders.edit.addStep": {
+    "text": "Ajouter l’étape",
+    "source_hash": "7a3222408d3575aa",
+    "origin": "claude"
+  },
+  "ladders.edit.addAStep": {
+    "text": "Ajouter une étape",
+    "source_hash": "8487ebf6c4ed7654",
+    "origin": "claude"
+  },
+  "ladders.edit.any": {
+    "text": "Toutes",
+    "source_hash": "52d75ed60ed08648",
+    "origin": "claude"
+  },
+  "ladders.edit.startsWhen": {
+    "text": "Commence quand",
+    "source_hash": "bebb6294e280e4be",
+    "origin": "claude"
+  },
+  "ladders.edit.change": {
+    "text": "Modifier",
+    "source_hash": "5dc7aafb477732a2",
+    "origin": "claude"
+  },
+  "ladders.edit.language": {
+    "text": "Langue",
+    "source_hash": "0e4fdce6f89d1296",
+    "origin": "claude"
+  },
+  "ladders.edit.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "ladders.edit.goal": {
+    "text": "Objectif",
+    "source_hash": "a62a7ea795e430e8",
+    "origin": "claude"
+  },
+  "ladders.edit.noGoal": {
+    "text": "Aucun objectif — ils passent par chaque étape",
+    "source_hash": "53adbd4b6e0feb7f",
+    "origin": "claude"
+  },
+  "ladders.edit.addGoal": {
+    "text": "Ajouter un objectif",
+    "source_hash": "910b821bf88b68b5",
+    "origin": "claude"
+  },
+  "ladders.edit.starting": {
+    "text": "Démarrage — la première étape s’exécute sous peu.",
+    "source_hash": "14d387f056835fcb",
+    "origin": "claude"
+  },
+  "ladders.edit.profile": {
+    "text": "Profil",
+    "source_hash": "a9151de551075157",
+    "origin": "claude"
+  },
+  "ladders.edit.takeOffAsk": {
+    "text": "Retirer {name} du parcours ?",
+    "source_hash": "fd7e2949b781a730",
+    "origin": "claude"
+  },
+  "ladders.edit.takeOff": {
+    "text": "Retirer du parcours",
+    "source_hash": "d5656c1355688d6a",
+    "origin": "claude"
+  },
+  "ladders.edit.people": {
+    "text": "Personnes",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "ladders.edit.noOne": {
+    "text": "Personne pour l’instant.",
+    "source_hash": "9452236890bc1821",
+    "origin": "claude"
+  },
+  "ladders.edit.finished": {
+    "text": "Terminé · {count}",
+    "source_hash": "37b7df1138da670e",
+    "origin": "claude"
+  },
+  "ladders.edit.more": {
+    "text": "Plus",
+    "source_hash": "09cd4791b12bb022",
+    "origin": "claude"
+  },
+  "ladders.edit.name": {
+    "text": "Nom",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "ladders.edit.rename": {
+    "text": "Renommer",
+    "source_hash": "f1f2d0ef17fa1ba5",
+    "origin": "claude"
+  },
+  "ladders.edit.again": {
+    "text": "Permettre de refaire le parcours",
+    "source_hash": "ea5f6480b130bb3b",
+    "origin": "claude"
+  },
+  "ladders.edit.deleteAsk": {
+    "text": "Supprimer ce parcours ?",
+    "source_hash": "52449f4ad01eaa44",
+    "origin": "claude"
+  },
+  "ladders.edit.delete": {
+    "text": "Supprimer le parcours",
+    "source_hash": "0eb44c2de2d08655",
+    "origin": "claude"
+  },
+  "ladders.edit.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "ladders.edit.gone": {
+    "text": "Ce parcours n’est pas ici — il a peut-être été supprimé.",
+    "source_hash": "684df3b7de3749a1",
+    "origin": "claude"
+  },
+  "ladders.edit.onPicked": {
+    "text": "Activé · {count} ont repris là où ils étaient",
+    "source_hash": "bfe0e2bfb9ac7cbc",
+    "origin": "claude"
+  },
+  "ladders.edit.offPaused": {
+    "text": "Désactivé · {count} en pause sur place",
+    "source_hash": "112ee4467afc9028",
+    "origin": "claude"
+  },
+  "ladders.edit.turnOnWithout": {
+    "text": "Activer sans elle",
+    "source_hash": "ffd669d22fb8f02b",
+    "origin": "claude"
+  },
+  "ladders.edit.turnOn": {
+    "text": "Activer",
+    "source_hash": "8adc5066620d045e",
+    "origin": "claude"
+  },
+  "ladders.edit.on": {
+    "text": "Activé",
+    "source_hash": "2fb39880e61b35cc",
+    "origin": "claude"
+  },
+  "ladders.edit.off": {
+    "text": "Désactivé",
+    "source_hash": "426df38c97ce81ae",
+    "origin": "claude"
+  },
+  "ladders.edit.turnOff": {
+    "text": "Désactiver",
+    "source_hash": "b7f49190d29579b3",
+    "origin": "claude"
+  },
+  "ladders.edit.fromNowOn": {
+    "text": "Seulement les personnes qui le commencent à partir de maintenant.",
+    "source_hash": "728d1571c214bf13",
+    "origin": "claude"
+  },
+  "ladders.edit.addThenOn": {
+    "text": "Ajoutez une étape, puis activez-le.",
+    "source_hash": "b57c95727174d628",
+    "origin": "claude"
+  },
+  "ladders.edit.noEmail": {
+    "text": "Le courriel n’est pas connecté — les étapes de courriel attendent.",
+    "source_hash": "77e6ca28443b60a1",
+    "origin": "claude"
+  },
+  "ladders.edit.noTexting": {
+    "text": "Les textos ne sont pas connectés — les étapes de texto attendent.",
+    "source_hash": "02a9923d6dd7f9e3",
+    "origin": "claude"
+  },
+  "ladders.edit.connect": {
+    "text": "Connecter",
+    "source_hash": "ebeaf9395f2619b7",
+    "origin": "claude"
+  },
+  "ladders.edit.steps": {
+    "text": "Étapes",
+    "source_hash": "e235fcab0d8992d8",
+    "origin": "claude"
+  },
+  "ladders.edit.noSteps": {
+    "text": "Aucune étape pour l’instant.",
+    "source_hash": "1214a6c88d4f3bb2",
+    "origin": "claude"
+  },
+  "ladders.edit.takenOff": {
+    "text": "{name} retiré du parcours",
+    "source_hash": "9a7e2794586ae2fc",
+    "origin": "claude"
   }
 }

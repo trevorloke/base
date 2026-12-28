@@ -185,6 +185,16 @@ try {
     check('Training reads in French', /Progression/.test(trainText) && /Ajouter un cours/.test(trainText) && /Terminer les modifications/.test(trainText) && !/Add a course|Done editing|\bProgress\b/.test(trainText), trainText.slice(0, 300));
     await page.screenshot({ path: `${SHOTS}/${label}-6l-training.png`, fullPage: true });
 
+    // One ladder's page: its lines, buttons and empty states read in French.
+    const lad = await page.request.post(`${BASE}/api/actions/ladder.create`, { headers: { origin: BASE }, data: { name: 'Thank new signers', trigger: { kind: 'tag', ref: 'signer' } } });
+    const ladId = (await lad.json().catch(() => ({})))?.ladder?.id;
+    check('a ladder to open', lad.ok() && Boolean(ladId), `${lad.status()} ${(await lad.text().catch(() => '')).slice(0, 200)}`);
+    await page.goto(`${BASE}/admin/ladders/${ladId}`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Commence quand').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const ladText = await page.locator('.lad-page').innerText();
+    check('A ladder reads in French', /Commence quand/.test(ladText) && /Objectif/.test(ladText) && /Aucune étape/.test(ladText) && /Activer/.test(ladText) && !/Starts when|\bGoal\b|No steps yet|Turn on/.test(ladText), ladText.slice(0, 300));
+    await page.screenshot({ path: `${SHOTS}/${label}-6m-ladder.png`, fullPage: true });
+
     // A person's profile: its header, its sections and the contact card read in French.
     const made = await page.request.post(`${BASE}/api/actions/person.create`, { headers: { origin: BASE }, data: { name: 'Ada Example', phone: '604-555-0142' } });
     const adaId = (await made.json().catch(() => ({})))?.person?.id;
