@@ -37,17 +37,18 @@ import { useSendScope } from '../components/SendScope.js';
 import { AUTHORIZED_KEY, AuthorizedBanner, authLine, needsAsk, useAuthorized } from '../components/Authorized.jsx';
 import './outreach.css';
 import { BRAND } from '../brand.js';
+import { t as wt } from '../outreach-words.js';
 
 const TABS = [
-  { key: 'email',   label: 'Email' },
-  { key: 'texting', label: 'Texting' },
-  { key: 'sharing', label: 'Sharing' },
+  { key: 'email',   get label() { return wt('outreach.tab.email'); } },
+  { key: 'texting', get label() { return wt('outreach.tab.texting'); } },
+  { key: 'sharing', get label() { return wt('outreach.tab.sharing'); } },
 ];
 // The one yellow button in the header, per module.
 const PRIMARY = {
-  email: 'Write an email',
-  texting: 'Write a text',
-  sharing: 'New post to share',
+  get email() { return wt('outreach.primary.email'); },
+  get texting() { return wt('outreach.primary.texting'); },
+  get sharing() { return wt('outreach.primary.sharing'); },
 };
 // Older addresses → the module that has them now.
 const MOVED = { newsletter: 'email', eblast: 'email', press: '/media', texts: 'texting' };
@@ -113,10 +114,11 @@ const slugInput = (v) =>
 // Where a subscriber came from, in plain words.
 const sourceLabel = (s) => {
   if (!s) return null;
-  if (s === 'signup-page') return 'signup page';
+  if (s === 'signup-page') return wt('outreach.source.signupPage');
   return s.replace(/[-_:]+/g, ' ');
 };
-const KIND_LABEL = { newsletter: 'Newsletter', press: 'Press release', eblast: 'Email blast', text: 'Text' };
+const KINDS = ['newsletter', 'press', 'eblast', 'text'];
+const kindLabel = (kind) => (KINDS.includes(kind) ? wt(`outreach.kind.${kind}`) : kind);
 // The texting rules a blast follows (server: ext/texting/rules.js).
 const TEXT_MAX = 1000;
 const TEXT_FOOTER = 'Reply STOP to opt out';
@@ -264,6 +266,7 @@ export function StatusChip({ status, label }) {
 const noProviderNote = (note) => /no (email|SMS) provider/i.test(note || '');
 // What a send goes by: texts by texting, everything else by email.
 const wayOf = (b) => (b?.kind === 'text' ? 'texting' : 'email');
+const wayWord = (b) => wt(`outreach.way.${wayOf(b)}`);
 const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const countsOf = (b) => {
   if (!b) return null;
@@ -321,34 +324,33 @@ export const useBlastList = () => {
 const retryCount = (c) => (c && c.sent != null ? (c.retry ?? c.failed + c.queued) : 0);
 // Trying again may send some a second copy: said beside the button and
 // again where the person says yes.
-const repeatWords = (c) => (c?.repeat > 0 ? `${c.repeat === 1 ? 'One' : c.repeat} may get a second copy.` : null);
+const repeatWords = (c) => (c?.repeat > 0 ? wt('outreach.repeat', { n: c.repeat, count: c.repeat }) : null);
 // What isn't settled, in a few words: "1 failed · 2 not sent · 1 not sure".
 const restWords = (c) => [
-  c.failed ? `${c.failed} failed` : null, c.queued ? `${c.queued} not sent` : null, c.sending ? `${c.sending} not sure` : null,
+  c.failed ? wt('outreach.rest.failed', { count: c.failed }) : null, c.queued ? wt('outreach.rest.queued', { count: c.queued }) : null, c.sending ? wt('outreach.rest.sending', { count: c.sending }) : null,
 ].filter(Boolean).join(' · ');
 // A/B: the rest a test holds for its winner, or that its winner is sending
 // now — neither is "not sent", and neither is tried again.
 const heldOf = (ab, fallback = 0) => (ab?.status === 'testing' ? (ab.rest?.held ?? fallback) : (ab?.rest?.going || 0));
 // Why some didn't go out, in plain words — never the provider's raw reply.
 const plainReason = (note) => {
-  const t = String(note || '');
-  if (/no SMS provider/i.test(t)) return 'Texting isn’t connected.';
-  if (noProviderNote(t)) return 'Email isn’t connected.';
-  if (/quiet hours/i.test(t)) return t;
-  if (/unsubscribed|no one left/i.test(t)) return 'No one left on it can be emailed.';
-  const code = Number((/provider (\d{3})/i.exec(t) || [])[1]) || 0;
-  if (code === 429) return 'The email service was busy.';
-  if (code === 401 || code === 403) return 'The email service refused the connection.';
-  if (code >= 500) return 'The email service was down.';
-  if (code >= 400) return 'The email service turned them down.';
-  return 'The email service couldn’t be reached.';
+  const said = String(note || '');
+  if (/no SMS provider/i.test(said)) return wt('outreach.why.noTexting');
+  if (noProviderNote(said)) return wt('outreach.why.noEmail');
+  if (/quiet hours/i.test(said)) return said;
+  if (/unsubscribed|no one left/i.test(said)) return wt('outreach.why.noOneLeft');
+  const code = Number((/provider (\d{3})/i.exec(said) || [])[1]) || 0;
+  if (code === 429) return wt('outreach.why.busy');
+  if (code === 401 || code === 403) return wt('outreach.why.refused');
+  if (code >= 500) return wt('outreach.why.down');
+  if (code >= 400) return wt('outreach.why.turnedDown');
+  return wt('outreach.why.unreachable');
 };
-const KIND_NOUN = { newsletter: ['subscriber', 'subscribers'], press: ['media contact', 'media contacts'], eblast: ['person', 'people'], text: ['number', 'numbers'] };
-const nounFor = (kind, n) => plural(n, ...(KIND_NOUN[kind] || ['recipient', 'recipients']));
-const audienceWords = (kind, n) => `${n} ${nounFor(kind, n)}`;
+const nounFor = (kind, n) => wt(`outreach.noun.${KINDS.includes(kind) ? kind : 'other'}`, { n });
+const audienceWords = (kind, n) => wt('outreach.who', { count: n, noun: nounFor(kind, n) });
 // Where "Connect" goes: the Links tab, with its More open on Email & texting.
 const CONNECT_TO = '/outreach/connect?connect=1';
-const ConnectLink = () => <Link className="ot-connect" to={CONNECT_TO}>Connect</Link>;
+const ConnectLink = () => <Link className="ot-connect" to={CONNECT_TO}>{wt('outreach.connect')}</Link>;
 // A send's result as an object the screen can show: the blast plus its
 // counts (and `resent` after a Send now / Try again: { sent, failed, skipped }).
 const resultOf = (res) => (res?.blast ? { ...res.blast, counts: res.counts, resent: res.resent } : null);
@@ -376,12 +378,12 @@ export function ResendButton({ b, n, label, ask, onDone, plainLabel = false }) {
           {plainLabel ? label : `${label} · ${n}`}
         </button>
       ) : (
-        <div className="ot-confirm" role="group" aria-label="Confirm send">
-          <span>{ask || <>Send to <strong>{n}</strong> {nounFor(b.kind, n)} now?</>}</span>
+        <div className="ot-confirm" role="group" aria-label={wt('outreach.resend.aria')}>
+          <span>{ask || wt('outreach.resend.ask', { count: <strong key="count">{n}</strong>, noun: nounFor(b.kind, n) })}</span>
           <button type="button" className="btn ot-solid ot-btn-tap" disabled={act.busy || !online} onClick={go}>
-            {act.busy ? 'Sending…' : 'Yes, send'}
+            {act.busy ? wt('outreach.resend.sending') : wt('outreach.resend.yes')}
           </button>
-          <button type="button" className="btn btn-quiet ot-btn-tap" disabled={act.busy} onClick={() => setConfirming(false)}>No</button>
+          <button type="button" className="btn btn-quiet ot-btn-tap" disabled={act.busy} onClick={() => setConfirming(false)}>{wt('outreach.no')}</button>
           {!online && <NeedsSignal className="ot-confirm-note" />}
         </div>
       )}
@@ -409,16 +411,16 @@ export function BlastResult({ blast: answered, emailConfigured, canWrite, onDism
   const stopped = blast.resent?.suppressed || 0;
   let line;
   let tone;
-  if (c.total === 0) { line = 'Not sent — no one left on it can be emailed.'; tone = 'failed'; }
-  else if (c.sent == null) { line = `Partly sent to ${who(c.total)}.`; tone = 'queued'; }
-  else if (c.sent === c.total) { line = `Sent to ${who(c.total)}.`; tone = 'sent'; }
+  if (c.total === 0) { line = wt('outreach.result.noOneLeft'); tone = 'failed'; }
+  else if (c.sent == null) { line = wt('outreach.result.partly', { who: who(c.total) }); tone = 'queued'; }
+  else if (c.sent === c.total) { line = wt('outreach.result.sent', { who: who(c.total) }); tone = 'sent'; }
   else if (c.sent > 0) {
     const rest = restWords(c);
-    line = `Sent to ${c.sent} of ${who(c.total)}${rest ? ` — ${rest}` : ''}.`;
+    line = rest ? wt('outreach.result.sentOfRest', { sent: c.sent, who: who(c.total), rest }) : wt('outreach.result.sentOf', { sent: c.sent, who: who(c.total) });
     tone = 'queued';
-  } else if (c.failed > 0) { line = `Failed — ${who(c.failed)} not reached.`; tone = 'failed'; }
-  else if (c.sending > 0) { line = `Not sure it went — ${who(c.sending)}.`; tone = 'queued'; }
-  else { line = `Saved for ${who(c.total)} — not sent.`; tone = 'queued'; }
+  } else if (c.failed > 0) { line = wt('outreach.result.failed', { who: who(c.failed) }); tone = 'failed'; }
+  else if (c.sending > 0) { line = wt('outreach.result.notSure', { who: who(c.sending) }); tone = 'queued'; }
+  else { line = wt('outreach.result.saved', { who: who(c.total) }); tone = 'queued'; }
   // A/B (components/AbTests.jsx): a started test says where it stands; the
   // rest it holds for the winner are not "not sent" and not retried.
   const ab = stat?.ab || blast.ab || null;
@@ -427,7 +429,7 @@ export function BlastResult({ blast: answered, emailConfigured, canWrite, onDism
   const held = heldOf(stat?.ab || ab, Math.max(0, c.queued - c.going));
   // On its way (the rest of a big list): how many have gone so far.
   const going = c.going > 0;
-  if (going) { line = `Sending · ${c.sent} of ${who(c.total - (ab?.status === 'testing' ? held : 0))}.`; tone = 'queued'; }
+  if (going) { line = wt('outreach.result.going', { sent: c.sent, who: who(c.total - (ab?.status === 'testing' ? held : 0)) }); tone = 'queued'; }
   const unsent = c.total > 0 && c.sent === 0 && c.failed === 0 && !c.sending && !going;
   const saved = ab?.status === 'saved';
   const retry = retryCount(c) - held;
@@ -438,26 +440,26 @@ export function BlastResult({ blast: answered, emailConfigured, canWrite, onDism
         <span className="ot-status-dot" data-status={tone} aria-hidden="true" />
         <strong>
           {line}
-          {gone > 0 && c.total > 0 && <span className="ot-result-next"> {gone} unsubscribed first.</span>}
-          {stopped > 0 && c.total > 0 && <span className="ot-result-next"> {stopped} left off (bounced or reported spam).</span>}
+          {gone > 0 && c.total > 0 && <span className="ot-result-next"> {wt('outreach.result.unsubscribedFirst', { count: gone })}</span>}
+          {stopped > 0 && c.total > 0 && <span className="ot-result-next"> {wt('outreach.result.leftOff', { count: stopped })}</span>}
           {unsent && emailConfigured !== true && (
-            <span className="ot-result-next"> <Link to={CONNECT_TO}>Connect {wayOf(blast)}</Link>, then {saved ? 'Start test' : 'Send now'}.</span>
+            <span className="ot-result-next"> {wt(saved ? 'outreach.result.connectThenTest' : 'outreach.result.connectThenSend', { link: <Link key="link" to={CONNECT_TO}>{wt('outreach.connectWay', { way: wayWord(blast) })}</Link> })}</span>
           )}
         </strong>
-        {onDismiss && <button type="button" className="btn btn-quiet ot-btn-tap" onClick={onDismiss}>OK</button>}
+        {onDismiss && <button type="button" className="btn btn-quiet ot-btn-tap" onClick={onDismiss}>{wt('outreach.ok')}</button>}
       </div>
-      {ab?.status === 'testing' && !going && <div className="ot-result-why">A and B went to {c.sent} of {who(c.total)}.</div>}
+      {ab?.status === 'testing' && !going && <div className="ot-result-why">{wt('outreach.result.abWent', { sent: c.sent, who: who(c.total) })}</div>}
       {saved && <div className="ot-result-why">{abPlanLine(abPlan(c.total, ab.pct), ab.wait_hours)}</div>}
-      {c.sending > 0 && !going && <div className="ot-result-why">We don’t know if {c.sending} got it.</div>}
+      {c.sending > 0 && !going && <div className="ot-result-why">{wt('outreach.result.dontKnow', { count: c.sending })}</div>}
       {!unsent && !going && (c.failed > 0 || c.sent == null) && c.total > 0 && (
         <div className="ot-result-why">
           {plainReason(blast.provider_note)}
-          {emailConfigured === false && <> <Link to={CONNECT_TO}>Connect {wayOf(blast)}</Link>, then try again.</>}
+          {emailConfigured === false && <> {wt('outreach.result.connectRetry', { link: <Link key="link" to={CONNECT_TO}>{wt('outreach.connectWay', { way: wayWord(blast) })}</Link> })}</>}
         </div>
       )}
       {canRetry && (
         <div className="ot-result-acts">
-          <ResendButton b={blast} n={retry} label="Try again" onDone={onRetried} />
+          <ResendButton b={blast} n={retry} label={wt('outreach.tryAgain')} onDone={onRetried} />
         </div>
       )}
     </div>
@@ -919,7 +921,7 @@ function PastRow({ b, showKind, emailConfigured, canWrite, linkTo }) {
         <span className="ot-row__main">
           <span className="ot-row__name">{linkTo ? <Link to={linkTo(b)}>{b.subject}</Link> : b.subject}</span>
           <span className="ot-row__sub">
-            {showKind && <span>{KIND_LABEL[b.kind] || b.kind}</span>}
+            {showKind && <span>{kindLabel(b.kind)}</span>}
             <span>{reach}</span>
             <span>{fmtWhen(b.sent_at || b.created_at)}</span>
             {b.attachments?.length > 0 && (
@@ -944,7 +946,7 @@ function PastRow({ b, showKind, emailConfigured, canWrite, linkTo }) {
       {(canRetry || result) && (
         <div className="ot-body">
           {canRetry && (
-            <ResendButton b={b} n={retry} label="Try again" onDone={setResult}
+            <ResendButton b={b} n={retry} label={wt('outreach.tryAgain')} onDone={setResult}
               ask={repeatWords(c) ? <>Send to <strong>{retry}</strong> {nounFor(b.kind, retry)} now? {repeatWords(c)}</> : undefined} />
           )}
           {result && (

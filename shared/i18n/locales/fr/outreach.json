@@ -1,0 +1,306 @@
+{
+  "outreach.tab.email": {
+    "text": "Courriel",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "outreach.tab.texting": {
+    "text": "Textos",
+    "source_hash": "3cc465f429f27081",
+    "origin": "claude"
+  },
+  "outreach.tab.sharing": {
+    "text": "Partage",
+    "source_hash": "9de5f49e35c65777",
+    "origin": "claude"
+  },
+  "outreach.primary.email": {
+    "text": "Écrire un courriel",
+    "source_hash": "f725002fec53357d",
+    "origin": "claude"
+  },
+  "outreach.primary.texting": {
+    "text": "Écrire un texto",
+    "source_hash": "cfcc82097ccbc776",
+    "origin": "claude"
+  },
+  "outreach.primary.sharing": {
+    "text": "Nouvelle publication à partager",
+    "source_hash": "3a0549e766e36d2d",
+    "origin": "claude"
+  },
+  "outreach.source.signupPage": {
+    "text": "page d’inscription",
+    "source_hash": "1f27a4bf970c87b5",
+    "origin": "claude"
+  },
+  "outreach.kind.newsletter": {
+    "text": "Infolettre",
+    "source_hash": "7f0502bf3c11d9bc",
+    "origin": "claude"
+  },
+  "outreach.kind.press": {
+    "text": "Communiqué de presse",
+    "source_hash": "55d88040c0a12a63",
+    "origin": "claude"
+  },
+  "outreach.kind.eblast": {
+    "text": "Envoi par courriel",
+    "source_hash": "c6562d48a0166c15",
+    "origin": "claude"
+  },
+  "outreach.kind.text": {
+    "text": "Texto",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "outreach.noun.newsletter": {
+    "text": {
+      "one": "abonné",
+      "many": "d’abonnés",
+      "other": "abonnés"
+    },
+    "source_hash": "82aaef3c911063a6",
+    "origin": "claude"
+  },
+  "outreach.noun.press": {
+    "text": {
+      "one": "contact média",
+      "many": "de contacts médias",
+      "other": "contacts médias"
+    },
+    "source_hash": "ca78efbecd0bae80",
+    "origin": "claude"
+  },
+  "outreach.noun.eblast": {
+    "text": {
+      "one": "personne",
+      "many": "de personnes",
+      "other": "personnes"
+    },
+    "source_hash": "d211bdf10d5405ed",
+    "origin": "claude"
+  },
+  "outreach.noun.text": {
+    "text": {
+      "one": "numéro",
+      "many": "de numéros",
+      "other": "numéros"
+    },
+    "source_hash": "33fb466ca91b15d9",
+    "origin": "claude"
+  },
+  "outreach.noun.other": {
+    "text": {
+      "one": "destinataire",
+      "many": "de destinataires",
+      "other": "destinataires"
+    },
+    "source_hash": "9ae3e1b9a6b9eb92",
+    "origin": "claude"
+  },
+  "outreach.who": {
+    "text": "{count} {noun}",
+    "source_hash": "943ca8b6da633e5e",
+    "origin": "claude"
+  },
+  "outreach.way.email": {
+    "text": "le courriel",
+    "source_hash": "738ec8e16d320ddd",
+    "origin": "claude"
+  },
+  "outreach.way.texting": {
+    "text": "les textos",
+    "source_hash": "577c13666a232fa6",
+    "origin": "claude"
+  },
+  "outreach.repeat": {
+    "text": {
+      "one": "Une personne pourrait recevoir une deuxième copie.",
+      "many": "{count} de personnes pourraient recevoir une deuxième copie.",
+      "other": "{count} personnes pourraient recevoir une deuxième copie."
+    },
+    "source_hash": "7acc1e2894d108d8",
+    "origin": "claude"
+  },
+  "outreach.rest.failed": {
+    "text": "{count} en échec",
+    "source_hash": "ed5ac9aac6df2e0c",
+    "origin": "claude"
+  },
+  "outreach.rest.queued": {
+    "text": "{count} non envoyés",
+    "source_hash": "dcff46e4d66d69fa",
+    "origin": "claude"
+  },
+  "outreach.rest.sending": {
+    "text": "{count} incertains",
+    "source_hash": "74784693d8254948",
+    "origin": "claude"
+  },
+  "outreach.why.noTexting": {
+    "text": "Les textos ne sont pas connectés.",
+    "source_hash": "d1f35a515196abb7",
+    "origin": "claude"
+  },
+  "outreach.why.noEmail": {
+    "text": "Le courriel n’est pas connecté.",
+    "source_hash": "cdc9230b6541b840",
+    "origin": "claude"
+  },
+  "outreach.why.noOneLeft": {
+    "text": "Plus personne sur cette liste ne peut recevoir de courriel.",
+    "source_hash": "88eacc213d27e715",
+    "origin": "claude"
+  },
+  "outreach.why.busy": {
+    "text": "Le service de courriel était occupé.",
+    "source_hash": "51f496a6dd813d5e",
+    "origin": "claude"
+  },
+  "outreach.why.refused": {
+    "text": "Le service de courriel a refusé la connexion.",
+    "source_hash": "55c44b04293243d9",
+    "origin": "claude"
+  },
+  "outreach.why.down": {
+    "text": "Le service de courriel était en panne.",
+    "source_hash": "32389ff84c6f9384",
+    "origin": "claude"
+  },
+  "outreach.why.turnedDown": {
+    "text": "Le service de courriel les a refusés.",
+    "source_hash": "d0625bc4242fe0f0",
+    "origin": "claude"
+  },
+  "outreach.why.unreachable": {
+    "text": "Impossible de joindre le service de courriel.",
+    "source_hash": "4a9cf74dfef25cd7",
+    "origin": "claude"
+  },
+  "outreach.connect": {
+    "text": "Connecter",
+    "source_hash": "ebeaf9395f2619b7",
+    "origin": "claude"
+  },
+  "outreach.connectWay": {
+    "text": "Connectez {way}",
+    "source_hash": "83352ff15cb57354",
+    "origin": "claude"
+  },
+  "outreach.resend.aria": {
+    "text": "Confirmer l’envoi",
+    "source_hash": "ad21574b4be3fb4d",
+    "origin": "claude"
+  },
+  "outreach.resend.ask": {
+    "text": "Envoyer à {count} {noun} maintenant ?",
+    "source_hash": "9f5556b74ae0e7bb",
+    "origin": "claude"
+  },
+  "outreach.resend.sending": {
+    "text": "Envoi…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "outreach.resend.yes": {
+    "text": "Oui, envoyer",
+    "source_hash": "e26d03d5e86fb2fd",
+    "origin": "claude"
+  },
+  "outreach.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "outreach.ok": {
+    "text": "OK",
+    "source_hash": "33a9fbc62c74685c",
+    "origin": "claude"
+  },
+  "outreach.tryAgain": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "outreach.result.noOneLeft": {
+    "text": "Non envoyé — plus personne sur cette liste ne peut recevoir de courriel.",
+    "source_hash": "74381c4e75857770",
+    "origin": "claude"
+  },
+  "outreach.result.partly": {
+    "text": "Envoyé en partie à {who}.",
+    "source_hash": "ebdf8c4da75c45e4",
+    "origin": "claude"
+  },
+  "outreach.result.sent": {
+    "text": "Envoyé à {who}.",
+    "source_hash": "8d8c8cb2364174e0",
+    "origin": "claude"
+  },
+  "outreach.result.sentOf": {
+    "text": "Envoyé à {sent} sur {who}.",
+    "source_hash": "5448eebd74080c06",
+    "origin": "claude"
+  },
+  "outreach.result.sentOfRest": {
+    "text": "Envoyé à {sent} sur {who} — {rest}.",
+    "source_hash": "0622c928e8cc5736",
+    "origin": "claude"
+  },
+  "outreach.result.failed": {
+    "text": "Échec — {who} non joints.",
+    "source_hash": "d3bee3bb128aed98",
+    "origin": "claude"
+  },
+  "outreach.result.notSure": {
+    "text": "Envoi incertain — {who}.",
+    "source_hash": "7ed77fb956c6e63c",
+    "origin": "claude"
+  },
+  "outreach.result.saved": {
+    "text": "Enregistré pour {who} — non envoyé.",
+    "source_hash": "8d490f5c57f86d87",
+    "origin": "claude"
+  },
+  "outreach.result.going": {
+    "text": "Envoi en cours · {sent} sur {who}.",
+    "source_hash": "9032be1a8b26f197",
+    "origin": "claude"
+  },
+  "outreach.result.unsubscribedFirst": {
+    "text": "{count} se sont désabonnés avant l’envoi.",
+    "source_hash": "a27dd17543ddccf7",
+    "origin": "claude"
+  },
+  "outreach.result.leftOff": {
+    "text": "{count} laissés de côté (rebond ou signalement de pourriel).",
+    "source_hash": "cea664eeb6735206",
+    "origin": "claude"
+  },
+  "outreach.result.connectThenTest": {
+    "text": "{link}, puis touchez Lancer le test.",
+    "source_hash": "53a5641b1cab0353",
+    "origin": "claude"
+  },
+  "outreach.result.connectThenSend": {
+    "text": "{link}, puis touchez Envoyer maintenant.",
+    "source_hash": "ce129ac8f4ad6b2c",
+    "origin": "claude"
+  },
+  "outreach.result.connectRetry": {
+    "text": "{link}, puis réessayez.",
+    "source_hash": "95da4b6ff5971066",
+    "origin": "claude"
+  },
+  "outreach.result.abWent": {
+    "text": "A et B sont partis à {sent} sur {who}.",
+    "source_hash": "8f6fcdab2f0225dd",
+    "origin": "claude"
+  },
+  "outreach.result.dontKnow": {
+    "text": "Nous ne savons pas si {count} l’ont reçu.",
+    "source_hash": "234055ff2c2cf625",
+    "origin": "claude"
+  }
+}
