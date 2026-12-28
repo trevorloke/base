@@ -16,6 +16,39 @@
 //
 // So the meter can be checked by hand: count the lit blocks per
 // neighbourhood, cap each at its need, add them up.
+// ── What the map covers ──
+// A campaign is not always a city. The same model holds at every size:
+// units, each in a group, and a unit lights when the campaign has really
+// talked with the people in it.
+//
+//   scope      units      groups            a unit lights when…
+//   city       blocks     neighbourhoods    anyone on it has been reached
+//   riding     blocks     neighbourhoods    anyone on it has been reached
+//   province   ridings    regions           a share of its people have been
+//   country    ridings    provinces         a share of its people have been
+//
+// A riding (an electoral district, provincial or federal) is worked block
+// by block, as a city is. A province-wide or country-wide campaign counts
+// whole ridings, where one conversation says nothing: there a riding
+// lights once lit_percent of the people on file who live in it have been
+// reached (1 in 100 unless the campaign sets its own), and never on fewer
+// than one. At 0 the rule is the block's: anyone at all.
+export const SCOPES = Object.freeze({
+  city: Object.freeze({ unit: 'block', group: 'neighbourhood', lit_percent: 0 }),
+  riding: Object.freeze({ unit: 'block', group: 'neighbourhood', lit_percent: 0 }),
+  province: Object.freeze({ unit: 'riding', group: 'region', lit_percent: 1 }),
+  country: Object.freeze({ unit: 'riding', group: 'province', lit_percent: 1 }),
+});
+export const SCOPE_NAMES = Object.freeze(Object.keys(SCOPES));
+// Where a campaign starts before a manager says: a provincial or federal
+// campaign is one riding; anything else is a city.
+export const scopeFor = (jurisdiction) => (['bc-provincial', 'federal'].includes(jurisdiction) ? 'riding' : 'city');
+// How many of a unit's people must have been reached for it to light.
+export const litAt = (people, percent) => Math.max(1, Math.ceil((Number(people) || 0) * (Number(percent) || 0) / 100 - 1e-9));
+export const isLit = (r, percent = 0) => r.talked > 0 && r.talked >= litAt(r.people, percent);
+// A row's own answer when it carries one (index.js sets it by the campaign's rule); else the block's rule.
+const litOf = (r) => (r.lit === undefined ? r.talked > 0 : Boolean(r.lit));
+
 export const shareOf = (supportersNeeded, people) => {
   const s = Number(supportersNeeded);
   const p = Number(people);
@@ -30,7 +63,7 @@ export const tally = (rows, share) => {
     const n = by.get(k) || { name: k, blocks: 0, with_people: 0, lit: 0 };
     n.blocks += 1;
     if (r.people > 0) n.with_people += 1;
-    if (r.talked > 0) n.lit += 1;
+    if (litOf(r)) n.lit += 1;
     by.set(k, n);
   }
   return [...by.values()].sort((a, b) => a.name.localeCompare(b.name)).map((n) => {
@@ -67,7 +100,7 @@ export const ownersOf = (rows, turfs, inside) => {
     owners.set(r.id, hit.t.id);
     const c = count.get(hit.t.id);
     c.blocks += 1;
-    if (r.talked > 0) c.lit += 1;
+    if (litOf(r)) c.lit += 1;
   }
   return { owners, turfs: rings.map(({ t }) => ({ id: t.id, name: t.name, color: t.color || null, crew: t.crew || [], ...count.get(t.id) })) };
 };

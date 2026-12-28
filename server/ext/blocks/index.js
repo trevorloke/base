@@ -36,7 +36,7 @@ import { winNumber } from '../pathtowin/rules.js';
 import { blocksFrom, shapeOf, MAX_BLOCKS } from './geojson.js';
 import { pointInPolygon } from '../../lib/geo.js';
 import { blockRows, turfCrews, myBlocks, lastShiftOf, myTalks } from './numbers.js';
-import { shareOf, tally, meterOf, ownersOf, mineOf } from './rules.js';
+import { shareOf, tally, meterOf, ownersOf, mineOf, SCOPES, SCOPE_NAMES, scopeFor, isLit, litAt } from './rules.js';
 
 export const sql = `
 create table if not exists blocks (
@@ -54,6 +54,13 @@ create table if not exists blocks (
   created_at timestamptz not null default now()
 );
 create index if not exists blocks_ws_idx on blocks (workspace_id, neighbourhood);
+-- What the campaign's map covers, once a manager has said (rules.js SCOPES).
+create table if not exists map_scopes (
+  workspace_id uuid primary key references workspaces(id) on delete cascade,
+  scope text not null check (scope in ('city', 'riding', 'province', 'country')),
+  lit_percent int not null default 0 check (lit_percent >= 0 and lit_percent <= 100),
+  updated_at timestamptz not null default now()
+);
 `;
 
 const KEEP_MS = 60_000;
@@ -62,12 +69,24 @@ const RECOUNT_MS = 10_000;
 const kept = new Map();
 export const forget = (ws) => { const k = kept.get(ws); if (k) k.stale = true; };
 export const _forgetBlocksForTest = () => kept.clear();
+// What this campaign's map covers: what a manager chose, else what its
+// kind of election suggests (rules.js scopeFor).
+export const scopeOf = async (db, ws) => {
+  const row = (await db.query('select scope, lit_percent from map_scopes where workspace_id = $1', [ws])).rows[0];
+  const scope = row && SCOPES[row.scope] ? row.scope
+    : scopeFor((await db.query('select jurisdiction from workspaces where id = $1', [ws])).rows[0]?.jurisdiction);
+  return { scope, unit: SCOPES[scope].unit, group: SCOPES[scope].group, lit_percent: row ? Number(row.lit_percent) : SCOPES[scope].lit_percent, chosen: Boolean(row) };
+};
 const rowsFor = (db, ws, fresh) => {
   const k = kept.get(ws);
   const age = k ? Date.now() - k.at : Infinity;
   if (k && !fresh && (age < RECOUNT_MS || (!k.stale && age < KEEP_MS))) return k.promise;
-  const next = { at: Date.now(), stale: false, promise: Promise.all([blockRows(db, ws), turfCrews(db, ws)])
-      .then(([rows, turfs]) => ({ rows, ...ownersOf(rows, turfs, pointInPolygon), at: new Date().toISOString() })),
+  const next = { at: Date.now(), stale: false, promise: Promise.all([blockRows(db, ws), turfCrews(db, ws), scopeOf(db, ws)])
+      .then(([counted, turfs, scope]) => {
+        // Each row says whether it is lit, by this campaign's rule.
+        const rows = counted.map((r) => ({ ...r, lit: isLit(r, scope.lit_percent) }));
+        return { rows, scope, ...ownersOf(rows, turfs, pointInPolygon), at: new Date().toISOString() };
+      }),
   };
   next.promise.catch(() => { if (kept.get(ws) === next) kept.delete(ws); });
   kept.set(ws, next);
@@ -86,7 +105,9 @@ export const actions = {
       source: z.string().trim().max(200).optional(),
     }),
     handler: async (tx, ctx, input, emit) => {
+      const { unit } = await scopeOf(tx, ctx.workspaceId);
       const { blocks, skipped } = blocksFrom(input.geojson, {
+        unit,
         nameField: input.name_field, neighbourhoodField: input.neighbourhood_field,
         neighbourhoods: input.neighbourhoods, neighbourhoodsField: input.neighbourhoods_field,
       });
@@ -111,6 +132,24 @@ export const actions = {
       const neighbourhoods = new Set(blocks.map((b) => b.neighbourhood).filter(Boolean)).size;
       emit('block', ctx.workspaceId, 'create', { blocks: blocks.length, neighbourhoods, skipped, source: input.source || null });
       return { blocks: blocks.length, neighbourhoods, skipped };
+    },
+  },
+  // What the map covers, and when a unit lights. A manager's call: it
+  // changes what every count on the screen means.
+  'blocks.scope': {
+    roles: ['manager'],
+    input: z.object({ scope: z.enum(SCOPE_NAMES), lit_percent: z.number().int().min(0).max(100).optional() }),
+    handler: async (tx, ctx, input, emit) => {
+      const before = await scopeOf(tx, ctx.workspaceId);
+      // A new scope starts at its own rule; the same scope keeps the campaign's.
+      const pct = input.lit_percent ?? (before.scope === input.scope ? before.lit_percent : SCOPES[input.scope].lit_percent);
+      await tx.query(
+        `insert into map_scopes (workspace_id, scope, lit_percent) values ($1, $2, $3)
+         on conflict (workspace_id) do update set scope = excluded.scope, lit_percent = excluded.lit_percent, updated_at = now()`,
+        [ctx.workspaceId, input.scope, pct],
+      );
+      emit('block', ctx.workspaceId, 'update', { scope: input.scope, lit_percent: pct });
+      return { scope: input.scope, unit: SCOPES[input.scope].unit, group: SCOPES[input.scope].group, lit_percent: pct, chosen: true };
     },
   },
   'blocks.clear': {
@@ -139,24 +178,26 @@ const raceOf = async (db, ws) => {
 // The city in numbers, with no shapes: for readers on the server that want
 // the same count the City screen shows (Ask base.win's city tool).
 export const cityNumbers = async (db, ws) => {
-  const [{ rows }, race] = await Promise.all([rowsFor(db, ws, false), raceOf(db, ws)]);
+  const [{ rows, scope }, race] = await Promise.all([rowsFor(db, ws, false), raceOf(db, ws)]);
   const people = rows.reduce((x, r) => x + r.people, 0);
   const neighbourhoods = tally(rows, race ? shareOf(race.supporters_needed, people) : null);
-  return { blocks: rows.length, lit: rows.filter((r) => r.talked > 0).length, people_on_blocks: people, race, meter: meterOf(neighbourhoods), neighbourhoods };
+  return { blocks: rows.length, lit: rows.filter((r) => r.lit).length, people_on_blocks: people, scope: scope.scope, unit: scope.unit, group: scope.group, race, meter: meterOf(neighbourhoods), neighbourhoods };
 };
 
 export const api = new Hono();
 api.get('/blocks', async (c) => {
   const db = c.get('db');
   const ws = c.get('ctx').workspaceId;
-  const [{ rows, owners, turfs, at }, race] = await Promise.all([rowsFor(db, ws, c.req.query('fresh') === '1'), raceOf(db, ws)]);
+  const [{ rows, owners, turfs, scope, at }, race] = await Promise.all([rowsFor(db, ws, c.req.query('fresh') === '1'), raceOf(db, ws)]);
   const people = rows.reduce((a, r) => a + r.people, 0);
   const neighbourhoods = tally(rows, race ? shareOf(race.supporters_needed, people) : null);
   const shapes = c.req.query('shapes') !== '0';
   return c.json({
-    blocks: rows.map(({ polygon, ...r }) => ({ ...r, lit: r.talked > 0, turf_id: owners.get(r.id) || null, ...(shapes ? { polygon } : {}) })),
+    // lit_at: how many of its people must be reached for it to light (1 under the block's rule).
+    blocks: rows.map(({ polygon, ...r }) => ({ ...r, lit_at: litAt(r.people, scope.lit_percent), turf_id: owners.get(r.id) || null, ...(shapes ? { polygon } : {}) })),
+    scope,
     turfs,
-    neighbourhoods, people, lit: rows.filter((r) => r.talked > 0).length,
+    neighbourhoods, people, lit: rows.filter((r) => r.lit).length,
     race, meter: meterOf(neighbourhoods), computed_at: at,
   });
 });
@@ -168,8 +209,9 @@ api.get('/blocks/mine', async (c) => {
   const db = c.get('db');
   const ctx = c.get('ctx');
   const ws = ctx.workspaceId;
-  const { rows } = await rowsFor(db, ws, false);
-  if (!rows.length) return c.json({ loaded: false, blocks: [], lit: 0, first: 0, neighbourhoods: [] });
+  const { rows, scope } = await rowsFor(db, ws, false);
+  // One person's conversations light blocks, not ridings: nothing to show on a province's map.
+  if (!rows.length || scope.unit !== 'block') return c.json({ loaded: false, blocks: [], lit: 0, first: 0, neighbourhoods: [] });
   return c.json({ loaded: true, ...mineOf(rows, await myBlocks(db, ws, ctx.user.id)) });
 });
 
@@ -187,11 +229,11 @@ api.get('/blocks/wrap', async (c) => {
   if (!shift) return c.json({ shift: null });
   const from = new Date(new Date(shift.starts_at).getTime() - EARLY_MS).toISOString();
   const to = new Date(new Date(shift.ends_at).getTime() + LATE_MS).toISOString();
-  const [talks, { rows }] = await Promise.all([myTalks(db, ws, ctx.user.id, from, to), rowsFor(db, ws, false)]);
-  const mine = rows.length ? mineOf(rows, await myBlocks(db, ws, ctx.user.id, from, to)) : null;
+  const [talks, { rows, scope }] = await Promise.all([myTalks(db, ws, ctx.user.id, from, to), rowsFor(db, ws, false)]);
+  const mine = rows.length && scope.unit === 'block' ? mineOf(rows, await myBlocks(db, ws, ctx.user.id, from, to)) : null;
   return c.json({
     shift: { id: shift.id, title: shift.title, starts_at: shift.starts_at, ends_at: shift.ends_at },
-    ...talks, loaded: rows.length > 0, blocks: mine?.lit ?? 0, first: mine?.first ?? 0,
+    ...talks, loaded: rows.length > 0 && scope.unit === 'block', blocks: mine?.lit ?? 0, first: mine?.first ?? 0,
   });
 });
 
@@ -207,4 +249,4 @@ export const hooks = {
 // A city's file of blocks is far bigger than a form.
 export const bodyMax = { '/api/actions/blocks.load': 16 * 1024 * 1024 };
 export const deskOnlyReads = ['/blocks'];
-export const exportTables = ['blocks'];
+export const exportTables = ['blocks', 'map_scopes'];

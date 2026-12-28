@@ -108,7 +108,7 @@ export default {
   'search.go.ask': 'Ask base.win',
   'search.words.ask': 'question answer numbers how many ai',
   'search.words.crews': 'seats short shifts ask volunteers who is out',
-  'search.words.city': 'blocks lit map neighbourhoods win meter',
+  'search.words.city': 'blocks lit map neighbourhoods win meter riding ridings province regions country electoral district',
   'search.words.pathToWin': 'win number supporters needed pace goal race',
   'search.go.activity': 'Activity',
   'search.words.activity': 'dashboard out now chart teams latest contacts trail',
