@@ -20,6 +20,7 @@ export const AREAS = Object.freeze({
   audience: 'app',
   activity: 'app',
   city: 'app',
+  crews: 'app',
   email: 'messages', messages: 'messages',
   site: 'site',
 });

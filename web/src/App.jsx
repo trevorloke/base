@@ -99,6 +99,7 @@ const WebsiteLanguage = lazy(() => import('./pages/WebsiteLanguages.jsx').then((
 const WebsiteLanguageLegal = lazy(() => import('./pages/WebsiteLanguageLegal.jsx'));
 const PathToWin = lazy(() => import('./pages/PathToWin.jsx'));
 const City = lazy(() => import('./pages/City.jsx'));
+const Crews = lazy(() => import('./pages/Crews.jsx'));
 // The voter guide (VG): "Where to vote" for every role, and its desk screen.
 const VoteInfo = lazy(() => import('./pages/VoteInfo.jsx'));
 // Live GOTV: Who voted, a scrutineer's or runner's screen (and the desk's Enter a sheet).
@@ -192,7 +193,7 @@ function NotForYou({ me }) {
 
 // A desk address typed into the field app (an old bookmark, a link in an
 // email): the admin has it. Volunteers go home, as before.
-const DESK_PATHS = /^\/(people(\/(import|fields|connected|duplicates|membership-form))?|shifts\/volunteers|money|lists|reports|data|city|outreach|media|ladders|follow-ups|surveys|scripts|rating-scale|settings|team|admin|inbox\/settings|passes|voted|requests|decide|field-report|banks\/new|website|activity|path-to-win|gatherings)(\/|$)/;
+const DESK_PATHS = /^\/(people(\/(import|fields|connected|duplicates|membership-form))?|shifts\/volunteers|money|lists|reports|data|city|crews|outreach|media|ladders|follow-ups|surveys|scripts|rating-scale|settings|team|admin|inbox\/settings|passes|voted|requests|decide|field-report|banks\/new|website|activity|path-to-win|gatherings)(\/|$)/;
 function FieldFallback() {
   const ctx = useOutletContext();
   const { pathname, search } = useLocation();
@@ -226,6 +227,7 @@ const ROUTE_AREA = [
   [/^\/gatherings(\/|$)/, 'events'],
   [/^\/path-to-win/, 'data'],
   [/^\/city/, 'data'],
+  [/^\/crews/, 'shifts'],
   // Managers only, as GET /api/dashboard.
   [/^\/activity(\/|$)/, 'admin'],
 ];
@@ -446,6 +448,7 @@ export default function App({ mode = 'field' }) {
           <Route path="/website/sites/:siteId/domain" element={<WebsiteSiteDomain />} />
           <Route path="/path-to-win" element={<PathToWin />} />
           <Route path="/city" element={<City />} />
+          <Route path="/crews" element={<Crews />} />
           <Route path="/activity" element={<Activity />} />
         </Route>
       </Route>

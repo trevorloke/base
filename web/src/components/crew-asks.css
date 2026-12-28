@@ -1,0 +1,9 @@
+/* The asks waiting on me (components/CrewAsks.jsx), on Today. */
+.crew-asks { margin-bottom: var(--s-4); }
+.crew-asks__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.crew-ask { padding: var(--s-4); background: var(--paper-0); border: var(--border); border-radius: var(--r-card); }
+.crew-ask__what { margin: 0; font-weight: 600; font-size: 17px; overflow-wrap: anywhere; }
+.crew-ask__where { margin: var(--s-1) 0 0; color: var(--text-2); overflow-wrap: anywhere; }
+.crew-ask__acts { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-3); }
+.crew-ask__acts .btn { min-height: var(--ctl); padding: 0 16px; }
+.crew-asks__said { margin: 0 0 var(--s-2); font-weight: 600; color: var(--ok); }

@@ -1678,6 +1678,18 @@ manager's loader for the city's file. It reads again every half minute.
 the turfs and the meter. The counts are kept a minute and dropped when a conversation
 is logged, so a new conversation lights its block on the next read.
 
+## Crews: seats, and who to ask
+
+`/crews` (desk) shows the shifts of the next 14 days as seats: how many are
+filled, and which are short. A short shift offers the volunteers who are free
+then and have a sign-in, nearest first, measured from the middle of the
+shift's turfs. Each can be asked once for a shift (`shift_asks`, unique on
+shift and person). An ask sends no text and no email: it waits on the
+volunteer's Today, where yes takes the seat exactly as "Count me in" does and
+no leaves it. Code: `server/ext/crews`, `web/src/pages/Crews.jsx`,
+`web/src/components/CrewAsks.jsx`. Tests: `server/test/crews.test.js`,
+`e2e-crews.mjs`.
+
 ## Map tiles and offline field mode
 
 The map draws OpenStreetMap tiles unless these say otherwise (read on each
