@@ -36,7 +36,7 @@ import { action, apiGet } from '../api.js';
 import { LANGUAGES as SITE_LANGUAGES } from '@base-win/shared/site/languages';
 import { NeedsSignal, NoSignal, noSignal, useOnline } from '../components/NoSignal.jsx';
 import {
-  CONNECT_TO, GOAL_HINT, GoalPicker, LadBack, OTHER_STEPS, STEP_KINDS, TriggerPicker, countsLine, fmtWhen, goalOf, logLine,
+  CONNECT_TO, GoalPicker, LadBack, STEP_KINDS, TriggerPicker, countsLine, fmtWhen, goalHint, goalOf, logLine, otherSteps,
   stepLine, triggerLine, triggerMissing, whereLine,
 } from '../components/LaddersBits.jsx';
 import {
@@ -467,7 +467,7 @@ function AddStep({ onAdd, busy, tags, campaign, problem }) {
         : (
           <button type="button" className="btn btn-quiet ops-tap"
             onClick={() => { focusOn(() => row.current?.querySelector('.lad-add--other button')); setMore(true); }}>
-            {OTHER_STEPS}
+            {otherSteps()}
           </button>
         )}
     </div>
@@ -534,7 +534,7 @@ function GoalLine({ ladder, onSave, busy }) {
         <span className="ops-row__main">
           <span className="lad-label">{wt('ladders.edit.goal')}</span>
           <span className="lad-trigger__line">{goal ? goal.until : wt('ladders.edit.noGoal')}</span>
-          {goal && <span className="lad-hint">{GOAL_HINT}</span>}
+          {goal && <span className="lad-hint">{goalHint()}</span>}
         </span>
         <button type="button" className="btn btn-quiet ops-tap" onClick={() => setEditing(true)}>{goal ? wt('ladders.edit.change') : wt('ladders.edit.addGoal')}</button>
       </div>

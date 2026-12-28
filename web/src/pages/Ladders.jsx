@@ -14,7 +14,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { action, apiGet } from '../api.js';
 import { NoSignal, noSignal, useOnline } from '../components/NoSignal.jsx';
-import { CONNECT_TO, LEVEL_HINT, TriggerPicker, countsLine, goalOf, triggerLine, triggerMissing } from '../components/LaddersBits.jsx';
+import { CONNECT_TO, TriggerPicker, countsLine, goalOf, levelHint, triggerLine, triggerMissing } from '../components/LaddersBits.jsx';
 import { t as wt } from '../ladders-words.js';
 import './shifts.css';
 import './ladders.css';
@@ -82,7 +82,7 @@ function LadderRow({ l }) {
 export function Levels({ levels }) {
   const max = Math.max(1, ...levels.map((l) => l.n));
   return (
-    <ul className="lad-levels" aria-label={LEVEL_HINT}>
+    <ul className="lad-levels" aria-label={levelHint()}>
       {levels.map((l) => (
         <li key={l.code} className="lad-levels__row">
           <span className="lad-levels__label">{l.label}</span>

@@ -771,5 +771,510 @@
     "text": "Annuler",
     "source_hash": "a1baab7fdbeab822",
     "origin": "claude"
+  },
+  "ladders.bits.trig.web": {
+    "text": "A fait quelque chose sur le site Web",
+    "source_hash": "b59febf61ef987e5",
+    "origin": "claude"
+  },
+  "ladders.bits.trig.newsletter": {
+    "text": "S’est abonné à l’infolettre",
+    "source_hash": "c7bfd9b6882e3b7a",
+    "origin": "claude"
+  },
+  "ladders.bits.trig.tag": {
+    "text": "A reçu une étiquette",
+    "source_hash": "033e992c888b9882",
+    "origin": "claude"
+  },
+  "ladders.bits.trig.rating": {
+    "text": "Évalué 1 ou 2",
+    "source_hash": "52262d3c4dd63170",
+    "origin": "claude"
+  },
+  "ladders.bits.trig.survey": {
+    "text": "A répondu à un sondage",
+    "source_hash": "fc462a4fb996999a",
+    "origin": "claude"
+  },
+  "ladders.bits.trig.shiftBooked": {
+    "text": "A réservé un quart",
+    "source_hash": "738a558d7d91b0fe",
+    "origin": "claude"
+  },
+  "ladders.bits.trig.shiftAttended": {
+    "text": "Est venu à un quart",
+    "source_hash": "c12c5a1ebccb551f",
+    "origin": "claude"
+  },
+  "ladders.bits.trig.shiftNoShow": {
+    "text": "Ne s’est pas présenté à un quart",
+    "source_hash": "95b4bc0523744342",
+    "origin": "claude"
+  },
+  "ladders.bits.trig.donation": {
+    "text": "Premier don",
+    "source_hash": "35047b1c7a2e0668",
+    "origin": "claude"
+  },
+  "ladders.bits.trig.gift": {
+    "text": "A donné (tout don)",
+    "source_hash": "c8b5e0a09bb5a963",
+    "origin": "claude"
+  },
+  "ladders.bits.trig.member": {
+    "text": "Est devenu membre (ou a renouvelé)",
+    "source_hash": "3422aaa10fec362f",
+    "origin": "claude"
+  },
+  "ladders.bits.group.site": {
+    "text": "Sur le site Web",
+    "source_hash": "247a6a49e73400ec",
+    "origin": "claude"
+  },
+  "ladders.bits.group.people": {
+    "text": "Personnes",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "ladders.bits.group.shifts": {
+    "text": "Quarts",
+    "source_hash": "7720fd270ec36609",
+    "origin": "claude"
+  },
+  "ladders.bits.group.money": {
+    "text": "Argent",
+    "source_hash": "a0ef35bd0edee8a3",
+    "origin": "claude"
+  },
+  "ladders.bits.group.moneyMembers": {
+    "text": "Argent et membres",
+    "source_hash": "102ccdf3da2442be",
+    "origin": "claude"
+  },
+  "ladders.bits.inLanguage": {
+    "text": "{line} · en {language}",
+    "source_hash": "b5e3d56bdc9b6fc3",
+    "origin": "claude"
+  },
+  "ladders.bits.goal.shiftAttended": {
+    "text": "Est venu à un quart",
+    "source_hash": "c12c5a1ebccb551f",
+    "origin": "claude"
+  },
+  "ladders.bits.goal.gift": {
+    "text": "A donné",
+    "source_hash": "8060db00538b40f1",
+    "origin": "claude"
+  },
+  "ladders.bits.goal.member": {
+    "text": "Est devenu membre",
+    "source_hash": "09f161517b4480a8",
+    "origin": "claude"
+  },
+  "ladders.bits.goal.voted": {
+    "text": "A voté",
+    "source_hash": "bc6258eae9e969c1",
+    "origin": "claude"
+  },
+  "ladders.bits.until.shiftAttended": {
+    "text": "Jusqu’à ce qu’ils viennent à un quart",
+    "source_hash": "aa583b6ac5f1e8dd",
+    "origin": "claude"
+  },
+  "ladders.bits.until.gift": {
+    "text": "Jusqu’à ce qu’ils donnent",
+    "source_hash": "fceea0c5f6c1e058",
+    "origin": "claude"
+  },
+  "ladders.bits.until.member": {
+    "text": "Jusqu’à ce qu’ils deviennent membres",
+    "source_hash": "b30e522b14aeec79",
+    "origin": "claude"
+  },
+  "ladders.bits.until.voted": {
+    "text": "Jusqu’à ce qu’ils votent",
+    "source_hash": "e4183195907558fb",
+    "origin": "claude"
+  },
+  "ladders.bits.goalHint": {
+    "text": "Ils quittent le parcours dès qu’ils le font, peu importe l’étape.",
+    "source_hash": "b98d67d4fc1c2e15",
+    "origin": "claude"
+  },
+  "ladders.bits.step.wait": {
+    "text": "Attente",
+    "source_hash": "46460c7bf3ccdfbd",
+    "origin": "claude"
+  },
+  "ladders.bits.step.email": {
+    "text": "Courriel",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "ladders.bits.step.text": {
+    "text": "Texto",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "ladders.bits.step.tag": {
+    "text": "Étiquette",
+    "source_hash": "761f1675ba0f3fc5",
+    "origin": "claude"
+  },
+  "ladders.bits.step.followup": {
+    "text": "Suivi",
+    "source_hash": "65f5957fbc099b47",
+    "origin": "claude"
+  },
+  "ladders.bits.step.untag": {
+    "text": "Retirer une étiquette",
+    "source_hash": "efa6a7f6b4a75fff",
+    "origin": "claude"
+  },
+  "ladders.bits.step.untagWord": {
+    "text": "Retirer l’étiquette",
+    "source_hash": "bda018dfe9177f8f",
+    "origin": "claude"
+  },
+  "ladders.bits.step.stop": {
+    "text": "Arrêt",
+    "source_hash": "4ee9d286c71e2834",
+    "origin": "claude"
+  },
+  "ladders.bits.otherSteps": {
+    "text": "Autres étapes",
+    "source_hash": "4212298a75efdb51",
+    "origin": "claude"
+  },
+  "ladders.bits.reason.noEmail": {
+    "text": "aucun courriel",
+    "source_hash": "d312bb2e88e35435",
+    "origin": "claude"
+  },
+  "ladders.bits.reason.unsubscribed": {
+    "text": "désabonné",
+    "source_hash": "affa1983c2cfd101",
+    "origin": "claude"
+  },
+  "ladders.bits.reason.doNotContact": {
+    "text": "ne pas contacter",
+    "source_hash": "16fecf99766f13bb",
+    "origin": "claude"
+  },
+  "ladders.bits.reason.doNotEmail": {
+    "text": "ne pas envoyer de courriel",
+    "source_hash": "f50cb39b808ba85c",
+    "origin": "claude"
+  },
+  "ladders.bits.reason.noConsent": {
+    "text": "n’a pas demandé de courriel",
+    "source_hash": "29c45d65650b1405",
+    "origin": "claude"
+  },
+  "ladders.bits.reason.suppressed": {
+    "text": "l’adresse a rebondi ou a signalé un pourriel",
+    "source_hash": "aa3c5c3ea532391e",
+    "origin": "claude"
+  },
+  "ladders.bits.reason.noPhone": {
+    "text": "aucun numéro de cellulaire",
+    "source_hash": "e7f42a380d0ab949",
+    "origin": "claude"
+  },
+  "ladders.bits.reason.badNumber": {
+    "text": "un numéro qui ne reçoit pas de textos",
+    "source_hash": "30fd29bc0cd545f2",
+    "origin": "claude"
+  },
+  "ladders.bits.reason.doNotText": {
+    "text": "ne pas envoyer de texto",
+    "source_hash": "9fd03934749c705a",
+    "origin": "claude"
+  },
+  "ladders.bits.reason.optedOut": {
+    "text": "a répondu STOP",
+    "source_hash": "bd3ffbf85502c707",
+    "origin": "claude"
+  },
+  "ladders.bits.reason.askedToStop": {
+    "text": "a demandé d’arrêter dans une réponse",
+    "source_hash": "7af4ce61e163a26d",
+    "origin": "claude"
+  },
+  "ladders.bits.reason.noTextConsent": {
+    "text": "a dit non aux textos",
+    "source_hash": "1ee58443b3c9327b",
+    "origin": "claude"
+  },
+  "ladders.bits.reason.inConversation": {
+    "text": "un membre de l’équipe lui écrit par texto",
+    "source_hash": "dbd198db7b2d90a8",
+    "origin": "claude"
+  },
+  "ladders.bits.reason.blocked": {
+    "text": "conservé comme « ne jamais contacter » lors de la suppression d’un dossier",
+    "source_hash": "07b92618f4d02a27",
+    "origin": "claude"
+  },
+  "ladders.bits.end.finished": {
+    "text": "Terminé",
+    "source_hash": "fa2686ec24978fe4",
+    "origin": "claude"
+  },
+  "ladders.bits.end.stopped": {
+    "text": "Arrêté",
+    "source_hash": "f7dce9a3e299b394",
+    "origin": "claude"
+  },
+  "ladders.bits.end.takenOff": {
+    "text": "Retiré",
+    "source_hash": "d29d25667d6d7dba",
+    "origin": "claude"
+  },
+  "ladders.bits.end.goal": {
+    "text": "Objectif atteint",
+    "source_hash": "2c958c69b413b6c2",
+    "origin": "claude"
+  },
+  "ladders.bits.where.emailSkipped": {
+    "text": "{end} · courriel sauté ({reason})",
+    "source_hash": "4dccd1e48d50a436",
+    "origin": "claude"
+  },
+  "ladders.bits.where.textSkipped": {
+    "text": "{end} · texto sauté ({reason})",
+    "source_hash": "3914637f6f3b1432",
+    "origin": "claude"
+  },
+  "ladders.bits.where.paused": {
+    "text": "En pause · étape {step} sur {steps}",
+    "source_hash": "0def03fa9311fa70",
+    "origin": "claude"
+  },
+  "ladders.bits.where.emailSoon": {
+    "text": "Courriel connecté — envoi dans l’heure",
+    "source_hash": "e9ca3195c791fa4c",
+    "origin": "claude"
+  },
+  "ladders.bits.where.emailWaits": {
+    "text": "En attente — le courriel n’est pas connecté",
+    "source_hash": "a989f275ee258912",
+    "origin": "claude"
+  },
+  "ladders.bits.where.textSoon": {
+    "text": "Textos connectés — envoi dans l’heure",
+    "source_hash": "69205a55d65ab94a",
+    "origin": "claude"
+  },
+  "ladders.bits.where.textWaits": {
+    "text": "En attente — les textos ne sont pas connectés",
+    "source_hash": "11cf6ed31dc783c3",
+    "origin": "claude"
+  },
+  "ladders.bits.where.hookQuiet": {
+    "text": "En attente — l’adresse Web ne répond pas",
+    "source_hash": "7766c2389a467d1c",
+    "origin": "claude"
+  },
+  "ladders.bits.where.quietUntil": {
+    "text": "En attente des heures de textos · {when}",
+    "source_hash": "1a158de75a8ecc0e",
+    "origin": "claude"
+  },
+  "ladders.bits.where.quiet": {
+    "text": "En attente des heures de textos",
+    "source_hash": "2be7e962b830ee65",
+    "origin": "claude"
+  },
+  "ladders.bits.where.hookRetry": {
+    "text": "L’adresse Web ne l’a pas accepté — nouvel essai",
+    "source_hash": "4aa86ff4c6b63470",
+    "origin": "claude"
+  },
+  "ladders.bits.where.emailRetry": {
+    "text": "Le courriel n’est pas parti — nouvel essai",
+    "source_hash": "d5bbbd96f792e64a",
+    "origin": "claude"
+  },
+  "ladders.bits.where.sendingText": {
+    "text": "Envoi du texto",
+    "source_hash": "9cc7222aa2f1e461",
+    "origin": "claude"
+  },
+  "ladders.bits.where.sendingHook": {
+    "text": "Envoi à l’adresse Web",
+    "source_hash": "bcbc36bc2c67b544",
+    "origin": "claude"
+  },
+  "ladders.bits.where.sendingEmail": {
+    "text": "Envoi du courriel",
+    "source_hash": "de87a64bb860cce6",
+    "origin": "claude"
+  },
+  "ladders.bits.where.until": {
+    "text": "En attente jusqu’à {when}",
+    "source_hash": "d43a9d2657a0cb9a",
+    "origin": "claude"
+  },
+  "ladders.bits.where.step": {
+    "text": "Étape {step} sur {steps}",
+    "source_hash": "e04e24faf17e5c27",
+    "origin": "claude"
+  },
+  "ladders.bits.where.stepKind": {
+    "text": "Étape {step} sur {steps} · {kind}",
+    "source_hash": "6bdef7007f8ec694",
+    "origin": "claude"
+  },
+  "ladders.bits.counts.active": {
+    "text": "{count} en cours · {finished} terminés",
+    "source_hash": "769e524f4f5a4d7c",
+    "origin": "claude"
+  },
+  "ladders.bits.counts.paused": {
+    "text": "{count} en pause · {finished} terminés",
+    "source_hash": "2e886fa5aa207097",
+    "origin": "claude"
+  },
+  "ladders.bits.counts.reached": {
+    "text": "{line} ({count} ont atteint l’objectif)",
+    "source_hash": "2c8d15c27bfcb9df",
+    "origin": "claude"
+  },
+  "ladders.bits.log.waitedUntil": {
+    "text": "Attente jusqu’à {when}",
+    "source_hash": "96018e43da9030d9",
+    "origin": "claude"
+  },
+  "ladders.bits.log.skipped": {
+    "text": "{step} sauté — {reason}",
+    "source_hash": "f9ad3cdcefc1220e",
+    "origin": "claude"
+  },
+  "ladders.bits.log.emailSent": {
+    "text": "Courriel envoyé",
+    "source_hash": "224f25d0fa010a23",
+    "origin": "claude"
+  },
+  "ladders.bits.log.emailUnsure": {
+    "text": "Courriel — envoi incertain",
+    "source_hash": "70b956b71304c1a0",
+    "origin": "claude"
+  },
+  "ladders.bits.log.emailWaiting": {
+    "text": "Courriel en attente — non connecté",
+    "source_hash": "504305ddcaea5934",
+    "origin": "claude"
+  },
+  "ladders.bits.log.emailFailed": {
+    "text": "Échec du courriel",
+    "source_hash": "9ed9b40cf7e11f66",
+    "origin": "claude"
+  },
+  "ladders.bits.log.textSent": {
+    "text": "Texto envoyé",
+    "source_hash": "c6841183b95efaf3",
+    "origin": "claude"
+  },
+  "ladders.bits.log.textUnsure": {
+    "text": "Texto — envoi incertain",
+    "source_hash": "71636a09802da580",
+    "origin": "claude"
+  },
+  "ladders.bits.log.textQuiet": {
+    "text": "Texto en attente des heures de textos",
+    "source_hash": "68530d763d7d5361",
+    "origin": "claude"
+  },
+  "ladders.bits.log.textWaiting": {
+    "text": "Texto en attente — non connecté",
+    "source_hash": "fd4dd2f55faace83",
+    "origin": "claude"
+  },
+  "ladders.bits.log.textFailed": {
+    "text": "Le texto n’est pas parti",
+    "source_hash": "1f73ded96ee773b0",
+    "origin": "claude"
+  },
+  "ladders.bits.log.followupAdded": {
+    "text": "Suivi ajouté",
+    "source_hash": "ee0e85e0626ac49a",
+    "origin": "claude"
+  },
+  "ladders.bits.back": {
+    "text": "Retour",
+    "source_hash": "fb4b38b1b01cc015",
+    "origin": "claude"
+  },
+  "ladders.bits.backTo": {
+    "text": "← {label}",
+    "source_hash": "575c539f59b4bac1",
+    "origin": "claude"
+  },
+  "ladders.bits.whichTag": {
+    "text": "Quelle étiquette",
+    "source_hash": "15cbbc63c8a1b439",
+    "origin": "claude"
+  },
+  "ladders.bits.tagExample": {
+    "text": "hôte",
+    "source_hash": "e57ee220ee2cec7c",
+    "origin": "claude"
+  },
+  "ladders.bits.whatTheyDid": {
+    "text": "Ce qu’ils ont fait",
+    "source_hash": "594561059116e199",
+    "origin": "claude"
+  },
+  "ladders.bits.pickOne": {
+    "text": "Choisir",
+    "source_hash": "751304adef09e4a2",
+    "origin": "claude"
+  },
+  "ladders.bits.onePetition": {
+    "text": "Une pétition ou un engagement",
+    "source_hash": "e08e1f7492032db6",
+    "origin": "claude"
+  },
+  "ladders.bits.whichSurvey": {
+    "text": "Quel sondage",
+    "source_hash": "29b29468b1c996e8",
+    "origin": "claude"
+  },
+  "ladders.bits.anySurvey": {
+    "text": "Tout sondage",
+    "source_hash": "ddc6af221380f722",
+    "origin": "claude"
+  },
+  "ladders.bits.needTag": {
+    "text": "Choisissez une étiquette",
+    "source_hash": "82924fe69222ef2a",
+    "origin": "claude"
+  },
+  "ladders.bits.needWeb": {
+    "text": "Choisissez ce qu’ils ont fait sur le site Web",
+    "source_hash": "52e045866c7b6b55",
+    "origin": "claude"
+  },
+  "ladders.bits.levelHint": {
+    "text": "Contact → Sympathisant → Signataire → Donateur ou bénévole → Leader",
+    "source_hash": "1a59eb2485491ec5",
+    "origin": "claude"
+  },
+  "ladders.bits.levelOf": {
+    "text": "Niveau {step} sur {of} : {hint}",
+    "source_hash": "274ed55aac9f99c8",
+    "origin": "claude"
+  },
+  "ladders.bits.onNone": {
+    "text": "Dans aucun parcours.",
+    "source_hash": "7b7677c6cc89dc63",
+    "origin": "claude"
+  },
+  "ladders.bits.ladderOff": {
+    "text": "Le parcours est désactivé",
+    "source_hash": "bd50c34e44017962",
+    "origin": "claude"
   }
 }

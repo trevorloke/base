@@ -192,7 +192,7 @@ try {
     await page.goto(`${BASE}/admin/ladders/${ladId}`, { waitUntil: 'domcontentloaded' });
     await page.getByText('Commence quand').first().waitFor({ timeout: 15000 }).catch(() => {});
     const ladText = await page.locator('.lad-page').innerText();
-    check('A ladder reads in French', /Commence quand/.test(ladText) && /Objectif/.test(ladText) && /Aucune étape/.test(ladText) && /Activer/.test(ladText) && !/Starts when|\bGoal\b|No steps yet|Turn on/.test(ladText), ladText.slice(0, 300));
+    check('A ladder reads in French', /Commence quand/.test(ladText) && /A reçu une étiquette/.test(ladText) && /← Parcours/.test(ladText) && /0 en pause · 0 terminés/.test(ladText) && /Objectif/.test(ladText) && /Aucune étape/.test(ladText) && /Activer/.test(ladText) && !/Starts when|\bGoal\b|No steps yet|Turn on/.test(ladText), ladText.replace(/\n/g, ' / ').slice(0, 500));
     await page.screenshot({ path: `${SHOTS}/${label}-6m-ladder.png`, fullPage: true });
 
     // The ladders list and Follow-ups read in French.

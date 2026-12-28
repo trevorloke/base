@@ -11,28 +11,32 @@ import { apiGet, action } from '../api.js';
 import { HOOK_STEP, UNKNOWN_STEP, hookLogLine, hookRowNote } from './LaddersWords.js';
 import { hasFeature } from '../brand.js';
 import { eventsOn, t as et } from '../events-words.js';
+import { t as wt } from '../ladders-words.js';
 import '../pages/ladders.css';
 
 // What starts a ladder, grouped as the picker shows them (server:
 // ext/ladders/shape.js TRIGGERS). ref: what the second picker names — a tag
 // (typed), what was done on the website (required), a survey (optional).
+// Lists hold keys; `label` and `group` read their words when asked, so they
+// follow the member's language.
+const trig = (kind, key, group, more = {}) => ({ kind, group, ...more, get label() { return wt(key); } });
+const evTrig = (kind, key) => ({ kind, group: 'events', events: true, get label() { return et(key); } });
 export const TRIGGERS = [
-  { kind: 'web', label: 'Did something on the website', ref: 'web', group: 'On the website' },
-  { kind: 'newsletter', label: 'Joined the newsletter', group: 'People' },
-  { kind: 'tag', label: 'Got a tag', ref: 'tag', group: 'People' },
-  { kind: 'rating', label: 'Rated 1 or 2', group: 'People' },
-  { kind: 'survey', label: 'Answered a survey', ref: 'survey', group: 'People' },
-  { kind: 'shift_booked', label: 'Booked a shift', group: 'Shifts' },
-  { kind: 'shift_attended', label: 'Came to a shift', group: 'Shifts' },
-  { kind: 'shift_no_show', label: 'Didn’t show up for a shift', group: 'Shifts' },
-  { kind: 'donation', label: 'First donation', group: 'Money and members' },
-  { kind: 'gift', label: 'Gave (any gift)', group: 'Money and members' },
-  { kind: 'member', label: 'Became a member (or renewed)', group: 'Money and members' },
-  // Events (ext/gatherings): offered only while Events are on.
-  { kind: 'event_registered', label: et('events.ladder.registered'), group: et('events.nav'), events: true },
-  { kind: 'event_attended', label: et('events.ladder.attended'), group: et('events.nav'), events: true },
-  { kind: 'event_no_show', label: et('events.ladder.noShow'), group: et('events.nav'), events: true },
-  { kind: 'event_bought', label: et('events.paid.ladderBought'), group: et('events.nav'), events: true },
+  trig('web', 'ladders.bits.trig.web', 'site', { ref: 'web' }),
+  trig('newsletter', 'ladders.bits.trig.newsletter', 'people'),
+  trig('tag', 'ladders.bits.trig.tag', 'people', { ref: 'tag' }),
+  trig('rating', 'ladders.bits.trig.rating', 'people'),
+  trig('survey', 'ladders.bits.trig.survey', 'people', { ref: 'survey' }),
+  trig('shift_booked', 'ladders.bits.trig.shiftBooked', 'shifts'),
+  trig('shift_attended', 'ladders.bits.trig.shiftAttended', 'shifts'),
+  trig('shift_no_show', 'ladders.bits.trig.shiftNoShow', 'shifts'),
+  trig('donation', 'ladders.bits.trig.donation', 'money'),
+  trig('gift', 'ladders.bits.trig.gift', 'money'),
+  trig('member', 'ladders.bits.trig.member', 'money'),
+  evTrig('event_registered', 'events.ladder.registered'),
+  evTrig('event_attended', 'events.ladder.attended'),
+  evTrig('event_no_show', 'events.ladder.noShow'),
+  evTrig('event_bought', 'events.paid.ladderBought'),
 ];
 const TRIGGER_GROUPS = [...new Set(TRIGGERS.map((t) => t.group))];
 // A membership starts or ends a ladder only for a campaign that has one (its
@@ -41,43 +45,32 @@ const TRIGGER_GROUPS = [...new Set(TRIGGERS.map((t) => t.group))];
 const useMembership = () => hasFeature(useOutletContext()?.me, 'membership');
 const offered = (list, membership, held, events = false) => list.filter((x) => (x.kind !== 'member' || membership || held === 'member')
   && (!x.events || events || held === x.kind));
-const groupWord = (g, membership) => (g === 'Money and members' && !membership ? 'Money' : g);
+const groupWord = (g, membership) => (g === 'events' ? et('events.nav') : g === 'money' ? wt(membership ? 'ladders.bits.group.moneyMembers' : 'ladders.bits.group.money') : wt(`ladders.bits.group.${g}`));
 export const triggerLabel = (kind) => TRIGGERS.find((t) => t.kind === kind)?.label || kind;
 // "Got a tag · host", "Did something on the website · Signed: SkyTrain to Langley".
 const LANG_WORDS = { en: 'English', pa: 'ਪੰਜਾਬੀ', 'zh-Hans': '简体', 'zh-Hant': '繁體' };
 export const triggerLine = (t) => {
   if (!t) return '';
-  const label = t.label || triggerLabel(t.kind);
+  // The app's own words for a kind it knows (they follow the language); the
+  // server's label only for a kind this page doesn't know yet.
+  const label = TRIGGERS.find((x) => x.kind === t.kind)?.label || t.label || t.kind;
   const line = t.what ? `${label} · ${t.what}` : label;
-  return t.lang && LANG_WORDS[t.lang] ? `${line} · in ${LANG_WORDS[t.lang]}` : line;
+  return t.lang && LANG_WORDS[t.lang] ? wt('ladders.bits.inLanguage', { line, language: LANG_WORDS[t.lang] }) : line;
 };
 
 // A goal: they come off the ladder as soon as they do it (shape.js GOALS).
-export const GOALS = [
-  { kind: 'shift_attended', label: 'Came to a shift', until: 'Until they come to a shift' },
-  { kind: 'gift', label: 'Gave', until: 'Until they give' },
-  { kind: 'member', label: 'Became a member', until: 'Until they become a member' },
-  { kind: 'voted', label: 'Voted', until: 'Until they vote' },
-];
+const goal = (kind, name) => ({ kind, get label() { return wt(`ladders.bits.goal.${name}`); }, get until() { return wt(`ladders.bits.until.${name}`); } });
+export const GOALS = [goal('shift_attended', 'shiftAttended'), goal('gift', 'gift'), goal('member', 'member'), goal('voted', 'voted')];
 export const goalOf = (kind) => GOALS.find((g) => g.kind === kind) || null;
-export const GOAL_HINT = 'They come off the ladder as soon as they do it, whatever step they’re on.';
+export const goalHint = () => wt('ladders.bits.goalHint');
 
-export const STEP_KINDS = [
-  { kind: 'wait', label: 'Wait' },
-  { kind: 'email', label: 'Email' },
-  { kind: 'text', label: 'Text' },
-  { kind: 'tag', label: 'Tag' },
-  { kind: 'followup', label: 'Follow-up' },
-  { kind: 'webhook', label: HOOK_STEP, more: true },
-  { kind: 'untag', label: 'Remove a tag', more: true },
-  { kind: 'stop', label: 'Stop', more: true },
-];
-// The step button that shows the rest (not "More": the page has its own).
-export const OTHER_STEPS = 'Other steps';
-export const STEP_WORD = { wait: 'Wait', email: 'Email', text: 'Text', tag: 'Tag', untag: 'Remove tag', followup: 'Follow-up', stop: 'Stop', webhook: HOOK_STEP };
+const step = (kind, more) => ({ kind, ...(more ? { more: true } : {}), get label() { return kind === 'webhook' ? HOOK_STEP : wt(`ladders.bits.step.${kind}`); } });
+export const STEP_KINDS = [step('wait'), step('email'), step('text'), step('tag'), step('followup'), step('webhook', true), step('untag', true), step('stop', true)];
+export const otherSteps = () => wt('ladders.bits.otherSteps');
+const STEP_KEYS = { wait: 'wait', email: 'email', text: 'text', tag: 'tag', untag: 'untagWord', followup: 'followup', stop: 'stop' };
+// A step's one word ("Email"); nothing for a kind this page doesn't know.
+const stepWord = (kind) => (kind === 'webhook' ? HOOK_STEP : STEP_KEYS[kind] ? wt(`ladders.bits.step.${STEP_KEYS[kind]}`) : '');
 
-// One step as one line ("Email · Thanks, [first name]") and the rest of the
-// words a step is shown in: LaddersWords.js (plain JS, tested on the server).
 export { plural, stepLine } from './LaddersWords.js';
 
 export const fmtWhen = (ts) => new Date(ts).toLocaleString('en-CA', {
@@ -85,76 +78,69 @@ export const fmtWhen = (ts) => new Date(ts).toLocaleString('en-CA', {
 });
 
 const REASON = {
-  no_email: 'no email', unsubscribed: 'unsubscribed', do_not_contact: 'do not contact',
-  do_not_email: 'do not email', no_consent: 'didn’t ask for email', suppressed: 'the address bounced or reported spam',
-  // A text step's (ext/ladders engine textSkip).
-  no_phone: 'no mobile number', bad_number: 'a number that can’t be texted', do_not_text: 'do not text',
-  opted_out: 'replied STOP', asked_to_stop: 'asked to stop in a reply', no_text_consent: 'said no to texts',
-  in_conversation: 'a teammate is texting them',
-  blocked: 'kept as never contact when a record was deleted',
+  no_email: 'noEmail', unsubscribed: 'unsubscribed', do_not_contact: 'doNotContact', do_not_email: 'doNotEmail',
+  no_consent: 'noConsent', suppressed: 'suppressed', no_phone: 'noPhone', bad_number: 'badNumber', do_not_text: 'doNotText',
+  opted_out: 'optedOut', asked_to_stop: 'askedToStop', no_text_consent: 'noTextConsent', in_conversation: 'inConversation',
+  blocked: 'blocked',
 };
-const END = { finished: 'Finished', stopped: 'Stopped', taken_off: 'Taken off', person_removed: 'Finished', goal: 'Reached the goal' };
+const reasonWord = (r) => (REASON[r] ? wt(`ladders.bits.reason.${REASON[r]}`) : r);
+const END = { finished: 'finished', stopped: 'stopped', taken_off: 'takenOff', person_removed: 'finished', goal: 'goal' };
+const endWord = (r) => wt(`ladders.bits.end.${END[r] || 'finished'}`);
 
-// Where a person is on a ladder, in a few words. Literally what the server
-// knows: a waiting email or text says whether it's connected right now.
-// Over: how it ended (run.last — the server's word, even when an answer
-// came in after), and what never reached them or another tool.
+// Where a person is on a ladder, in one line.
 export const whereLine = (run, emailConfigured, textConfigured) => {
   if (!run) return '';
   if (run.status === 'done') {
-    const end = END[run.last?.kind === 'end' ? run.last.result : 'finished'] || 'Finished';
+    const end = endWord(run.last?.kind === 'end' ? run.last.result : 'finished');
     const skip = (run.skipped || []).find((s) => s.kind === 'email' || s.kind === 'text');
-    if (skip) return `${end} · ${STEP_WORD[skip.kind].toLowerCase()} skipped (${REASON[skip.reason] || skip.reason})`;
-    // A web address that never got them ("not sent to Zapier").
+    if (skip) return wt(skip.kind === 'email' ? 'ladders.bits.where.emailSkipped' : 'ladders.bits.where.textSkipped', { end, reason: reasonWord(skip.reason) });
     const missed = hookRowNote(run.log);
     return missed ? `${end} · ${missed}` : end;
   }
-  if (run.status === 'paused') return `Paused · step ${run.step + 1} of ${run.steps}`;
-  if (run.wait === 'email') return emailConfigured ? 'Email connected — sends within the hour' : 'Waiting — email isn’t connected';
-  if (run.wait === 'text') return textConfigured ? 'Texting connected — sends within the hour' : 'Waiting — texting isn’t connected';
-  // Held until it may go: a web address that has stopped answering, or a text outside texting hours.
-  if (run.wait === 'quiet' && run.stepKind === 'webhook') return 'Waiting — the web address isn’t answering';
-  if (run.wait === 'quiet') return run.next_at ? `Waiting for texting hours · ${fmtWhen(run.next_at)}` : 'Waiting for texting hours';
-  if (run.wait === 'retry') return run.stepKind === 'webhook' ? 'The web address didn’t take it — trying again' : 'Email didn’t go — trying again';
-  if (run.wait === 'sending') return run.stepKind === 'text' ? 'Sending text' : run.stepKind === 'webhook' ? 'Sending to the web address' : 'Sending email';
-  if (run.wait === 'time' && run.next_at) return `Waiting until ${fmtWhen(run.next_at)}`;
-  return `Step ${Math.min(run.step + 1, run.steps)} of ${run.steps}${STEP_WORD[run.stepKind] ? ` · ${STEP_WORD[run.stepKind]}` : ''}`;
+  if (run.status === 'paused') return wt('ladders.bits.where.paused', { step: run.step + 1, steps: run.steps });
+  if (run.wait === 'email') return wt(emailConfigured ? 'ladders.bits.where.emailSoon' : 'ladders.bits.where.emailWaits');
+  if (run.wait === 'text') return wt(textConfigured ? 'ladders.bits.where.textSoon' : 'ladders.bits.where.textWaits');
+  if (run.wait === 'quiet' && run.stepKind === 'webhook') return wt('ladders.bits.where.hookQuiet');
+  if (run.wait === 'quiet') return run.next_at ? wt('ladders.bits.where.quietUntil', { when: fmtWhen(run.next_at) }) : wt('ladders.bits.where.quiet');
+  if (run.wait === 'retry') return wt(run.stepKind === 'webhook' ? 'ladders.bits.where.hookRetry' : 'ladders.bits.where.emailRetry');
+  if (run.wait === 'sending') return wt(run.stepKind === 'text' ? 'ladders.bits.where.sendingText' : run.stepKind === 'webhook' ? 'ladders.bits.where.sendingHook' : 'ladders.bits.where.sendingEmail');
+  if (run.wait === 'time' && run.next_at) return wt('ladders.bits.where.until', { when: fmtWhen(run.next_at) });
+  const at = { step: Math.min(run.step + 1, run.steps), steps: run.steps };
+  return stepWord(run.stepKind) ? wt('ladders.bits.where.stepKind', { ...at, kind: stepWord(run.stepKind) }) : wt('ladders.bits.where.step', at);
 };
 
-// "3 in progress · 12 finished (5 reached the goal)" — while a ladder is
-// off its people are paused.
-export const countsLine = (l) => `${l.inProgress} ${l.active ? 'in progress' : 'paused'} · ${l.finished} finished${
-  l.reached ? ` (${l.reached} reached the goal)` : ''}`;
+export const countsLine = (l) => {
+  const line = wt(l.active ? 'ladders.bits.counts.active' : 'ladders.bits.counts.paused', { count: l.inProgress, finished: l.finished });
+  return l.reached ? wt('ladders.bits.counts.reached', { line, count: l.reached }) : line;
+};
 
-// What one log entry says ("Email sent", "Text skipped — replied STOP",
-// "Zapier: Sent · 200").
+// One line of a person's log on a ladder.
 export const logLine = (e) => {
-  const what = STEP_WORD[e.kind] || '';
-  if (e.kind === 'end') return END[e.result] || 'Finished';
+  const what = stepWord(e.kind);
+  if (e.kind === 'end') return endWord(e.result);
   if (!what) return UNKNOWN_STEP;
-  if (e.kind === 'wait') return e.until ? `Waited until ${fmtWhen(e.until)}` : 'Wait';
+  if (e.kind === 'wait') return e.until ? wt('ladders.bits.log.waitedUntil', { when: fmtWhen(e.until) }) : what;
   if (e.kind === 'webhook') return hookLogLine(e);
-  if (e.result === 'skipped') return `${what} skipped — ${REASON[e.reason] || e.reason}`;
+  if (e.result === 'skipped') return wt('ladders.bits.log.skipped', { step: what, reason: reasonWord(e.reason) });
   if (e.kind === 'email') {
-    if (e.result === 'sent') return 'Email sent';
-    if (e.result === 'sending') return 'Sending email';
-    if (e.result === 'unsure') return 'Email — not sure it went';
-    if (e.result === 'waiting') return 'Email waiting — not connected';
-    if (e.result === 'failed') return e.reason === 'gave_up' ? 'Email failed' : 'Email didn’t go — trying again';
+    if (e.result === 'sent') return wt('ladders.bits.log.emailSent');
+    if (e.result === 'sending') return wt('ladders.bits.where.sendingEmail');
+    if (e.result === 'unsure') return wt('ladders.bits.log.emailUnsure');
+    if (e.result === 'waiting') return wt('ladders.bits.log.emailWaiting');
+    if (e.result === 'failed') return wt(e.reason === 'gave_up' ? 'ladders.bits.log.emailFailed' : 'ladders.bits.where.emailRetry');
   }
   if (e.kind === 'text') {
-    if (e.result === 'sent') return 'Text sent';
-    if (e.result === 'sending') return 'Sending text';
-    if (e.result === 'unsure') return 'Text — not sure it went';
-    if (e.result === 'waiting') return e.reason === 'quiet_hours' ? 'Text waiting for texting hours' : 'Text waiting — not connected';
-    if (e.result === 'failed') return 'Text didn’t go';
+    if (e.result === 'sent') return wt('ladders.bits.log.textSent');
+    if (e.result === 'sending') return wt('ladders.bits.where.sendingText');
+    if (e.result === 'unsure') return wt('ladders.bits.log.textUnsure');
+    if (e.result === 'waiting') return wt(e.reason === 'quiet_hours' ? 'ladders.bits.log.textQuiet' : 'ladders.bits.log.textWaiting');
+    if (e.result === 'failed') return wt('ladders.bits.log.textFailed');
   }
   if (e.kind === 'tag' || e.kind === 'untag') return `${what} · ${e.tag}`;
-  if (e.kind === 'followup') return 'Follow-up added';
+  if (e.kind === 'followup') return wt('ladders.bits.log.followupAdded');
   return what;
 };
 
-// Where the screens send "Connect" (Outreach's Connections tab, Email & texting open).
 export const CONNECT_TO = '/outreach/connect?connect=1';
 
 // "← Ladders", or back to the screen that opened this one when it said who
@@ -162,8 +148,8 @@ export const CONNECT_TO = '/outreach/connect?connect=1';
 export function LadBack() {
   const from = useLocation().state?.from;
   return from?.to
-    ? <Link className="ops-back" to={from.to}>← {from.label || 'Back'}</Link>
-    : <Link className="ops-back" to="/ladders">← Ladders</Link>;
+    ? <Link className="ops-back" to={from.to}>{wt('ladders.bits.backTo', { label: from.label || wt('ladders.bits.back') })}</Link>
+    : <Link className="ops-back" to="/ladders">{wt('ladders.bits.backTo', { label: wt('ladders.list.title') })}</Link>;
 }
 
 // ── Starts when: the trigger, and which tag / what on the website / survey ──
@@ -182,7 +168,7 @@ export function TriggerPicker({ value, onChange, options, idp, disabled }) {
   return (
     <>
       <div className="field">
-        <label htmlFor={`${idp}-kind`}>Starts when</label>
+        <label htmlFor={`${idp}-kind`}>{wt('ladders.edit.startsWhen')}</label>
         <select id={`${idp}-kind`} className="input lad-select" value={t.kind} disabled={disabled}
           onChange={(e) => onChange({ kind: e.target.value, ref: '' })}>
           {TRIGGER_GROUPS.filter((g) => triggers.some((x) => x.group === g)).map((g) => (
@@ -194,22 +180,22 @@ export function TriggerPicker({ value, onChange, options, idp, disabled }) {
       </div>
       {t.ref === 'tag' && (
         <div className="field">
-          <label htmlFor={`${idp}-ref`}>Which tag</label>
+          <label htmlFor={`${idp}-ref`}>{wt('ladders.bits.whichTag')}</label>
           <input id={`${idp}-ref`} className="input lad-input" list={`${idp}-tags`} required maxLength={40}
-            autoComplete="off" placeholder="host" value={value.ref || ''} disabled={disabled}
+            autoComplete="off" placeholder={wt('ladders.bits.tagExample')} value={value.ref || ''} disabled={disabled}
             onChange={(e) => onChange({ ...value, ref: e.target.value })} />
           <datalist id={`${idp}-tags`}>{tags.map((x) => <option key={x} value={x} />)}</datalist>
         </div>
       )}
       {t.ref === 'web' && (
         <div className="field">
-          <label htmlFor={`${idp}-ref`}>What they did</label>
+          <label htmlFor={`${idp}-ref`}>{wt('ladders.bits.whatTheyDid')}</label>
           <select id={`${idp}-ref`} className="input lad-select" value={value.ref || ''} disabled={disabled}
             onChange={(e) => onChange({ ...value, ref: e.target.value })}>
-            <option value="" disabled>Pick one</option>
+            <option value="" disabled>{wt('ladders.bits.pickOne')}</option>
             {kinds.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             {campaigns.length > 0 && (
-              <optgroup label="One petition or pledge">
+              <optgroup label={wt('ladders.bits.onePetition')}>
                 {campaigns.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </optgroup>
             )}
@@ -218,10 +204,10 @@ export function TriggerPicker({ value, onChange, options, idp, disabled }) {
       )}
       {t.ref === 'survey' && (
         <div className="field">
-          <label htmlFor={`${idp}-ref`}>Which survey</label>
+          <label htmlFor={`${idp}-ref`}>{wt('ladders.bits.whichSurvey')}</label>
           <select id={`${idp}-ref`} className="input lad-select" value={value.ref || ''} disabled={disabled}
             onChange={(e) => onChange({ ...value, ref: e.target.value })}>
-            <option value="">Any survey</option>
+            <option value="">{wt('ladders.bits.anySurvey')}</option>
             {surveys.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         </div>
@@ -232,8 +218,8 @@ export function TriggerPicker({ value, onChange, options, idp, disabled }) {
 
 // What a trigger still needs before it can be saved, or null.
 export const triggerMissing = (t) => {
-  if (t.kind === 'tag' && !String(t.ref || '').trim()) return 'Pick a tag';
-  if (t.kind === 'web' && !t.ref) return 'Pick what they did on the website';
+  if (t.kind === 'tag' && !String(t.ref || '').trim()) return wt('ladders.bits.needTag');
+  if (t.kind === 'web' && !t.ref) return wt('ladders.bits.needWeb');
   return null;
 };
 
@@ -242,23 +228,23 @@ export function GoalPicker({ value, onChange, idp, disabled }) {
   const goals = offered(GOALS, useMembership(), value);
   return (
     <div className="field">
-      <label htmlFor={`${idp}-goal`}>Goal</label>
+      <label htmlFor={`${idp}-goal`}>{wt('ladders.edit.goal')}</label>
       <select id={`${idp}-goal`} className="input lad-select" value={value || ''} disabled={disabled}
         aria-describedby={`${idp}-goal-hint`} onChange={(e) => onChange(e.target.value || null)}>
-        <option value="">No goal — they go through every step</option>
+        <option value="">{wt('ladders.edit.noGoal')}</option>
         {goals.map((g) => <option key={g.kind} value={g.kind}>{g.label}</option>)}
       </select>
-      <p className="lad-hint" id={`${idp}-goal-hint`}>{GOAL_HINT}</p>
+      <p className="lad-hint" id={`${idp}-goal-hint`}>{goalHint()}</p>
     </div>
   );
 }
 
 // ── Engagement ──
-export const LEVEL_HINT = 'Contact → Supporter → Signer → Donor or volunteer → Leader';
+export const levelHint = () => wt('ladders.bits.levelHint');
 export function EngagementChip({ level }) {
   if (!level) return null;
   return (
-    <span className="chip lad-level" data-level={level.code} title={`Level ${level.step} of ${level.of}: ${LEVEL_HINT}`}>
+    <span className="chip lad-level" data-level={level.code} title={wt('ladders.bits.levelOf', { step: level.step, of: level.of, hint: levelHint() })}>
       {level.label}
     </span>
   );
@@ -274,7 +260,7 @@ export const usePersonLadders = (id, desk) => useQuery({
 export function PersonLadders({ data, name }) {
   const location = useLocation();
   // A ladder opened from here comes back here ("← Ana Souza").
-  const from = { to: `${location.pathname}${location.search}`, label: name || 'Back' };
+  const from = { to: `${location.pathname}${location.search}`, label: name || wt('ladders.bits.back') };
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -301,19 +287,19 @@ export function PersonLadders({ data, name }) {
         <ul className="list-plain lad-pf-fu">
           {followups.map((f) => (
             <li key={f.id}>
-              <span>{f.text}{f.assigned_name && <span className="lad-where"> · {f.assigned_name} has it</span>}</span>
-              <button type="button" className="btn ops-tap lad-done-btn" disabled={busy} onClick={() => done(f)}>Done</button>
+              <span>{f.text}{f.assigned_name && <span className="lad-where"> · {wt('ladders.fu.hasIt', { name: f.assigned_name })}</span>}</span>
+              <button type="button" className="btn ops-tap lad-done-btn" disabled={busy} onClick={() => done(f)}>{wt('ladders.fu.done')}</button>
             </li>
           ))}
         </ul>
       )}
       {error && <p className="error" role="alert">{error}</p>}
-      {runs.length === 0 ? <p className="pf-empty">On no ladders.</p> : (
+      {runs.length === 0 ? <p className="pf-empty">{wt('ladders.bits.onNone')}</p> : (
         <ul className="list-plain lad-pf-runs">
           {runs.map((r) => (
             <li key={r.id}>
               <Link to={`/ladders/${r.ladder.id}`} state={{ from }}>{r.ladder.name}</Link>
-              <span className="lad-where">{r.ladder.active || r.status === 'done' ? whereLine(r, data.emailConfigured, data.textConfigured) : 'Ladder is off'}</span>
+              <span className="lad-where">{r.ladder.active || r.status === 'done' ? whereLine(r, data.emailConfigured, data.textConfigured) : wt('ladders.bits.ladderOff')}</span>
             </li>
           ))}
         </ul>
