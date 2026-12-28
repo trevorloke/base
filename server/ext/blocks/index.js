@@ -14,7 +14,11 @@
 //   blocks.clear  a manager takes them away
 //   GET /blocks   the desk: every block with its people, its conversations
 //                 and whether it is lit; the neighbourhoods with what each
-//                 needs; the win meter. ?shapes=0 leaves the corners out.
+//                 needs; the win meter; the turfs, each with its crew and
+//                 its blocks. ?shapes=0 leaves the corners out.
+//
+// A block belongs to the turf its middle falls in, and a lit block is shown
+// in that turf's colour: the turf's people are its crew (turf.assign).
 //
 // No conversation is copied onto a block: a conversation is a contact with
 // a person, the person has a place, and the place falls on a block. So a
@@ -30,8 +34,9 @@ import { httpError } from '../../actions/util.js';
 import { readSettings } from '../pathtowin/actions.js';
 import { winNumber } from '../pathtowin/rules.js';
 import { blocksFrom, shapeOf, MAX_BLOCKS } from './geojson.js';
-import { blockRows } from './numbers.js';
-import { shareOf, tally, meterOf } from './rules.js';
+import { pointInPolygon } from '../../lib/geo.js';
+import { blockRows, turfCrews } from './numbers.js';
+import { shareOf, tally, meterOf, ownersOf } from './rules.js';
 
 export const sql = `
 create table if not exists blocks (
@@ -61,7 +66,9 @@ const rowsFor = (db, ws, fresh) => {
   const k = kept.get(ws);
   const age = k ? Date.now() - k.at : Infinity;
   if (k && !fresh && (age < RECOUNT_MS || (!k.stale && age < KEEP_MS))) return k.promise;
-  const next = { at: Date.now(), stale: false, promise: blockRows(db, ws).then((rows) => ({ rows, at: new Date().toISOString() })) };
+  const next = { at: Date.now(), stale: false, promise: Promise.all([blockRows(db, ws), turfCrews(db, ws)])
+      .then(([rows, turfs]) => ({ rows, ...ownersOf(rows, turfs, pointInPolygon), at: new Date().toISOString() })),
+  };
   next.promise.catch(() => { if (kept.get(ws) === next) kept.delete(ws); });
   kept.set(ws, next);
   return next.promise;
@@ -133,12 +140,13 @@ export const api = new Hono();
 api.get('/blocks', async (c) => {
   const db = c.get('db');
   const ws = c.get('ctx').workspaceId;
-  const [{ rows, at }, race] = await Promise.all([rowsFor(db, ws, c.req.query('fresh') === '1'), raceOf(db, ws)]);
+  const [{ rows, owners, turfs, at }, race] = await Promise.all([rowsFor(db, ws, c.req.query('fresh') === '1'), raceOf(db, ws)]);
   const people = rows.reduce((a, r) => a + r.people, 0);
   const neighbourhoods = tally(rows, race ? shareOf(race.supporters_needed, people) : null);
   const shapes = c.req.query('shapes') !== '0';
   return c.json({
-    blocks: rows.map(({ polygon, ...r }) => ({ ...r, lit: r.talked > 0, ...(shapes ? { polygon } : {}) })),
+    blocks: rows.map(({ polygon, ...r }) => ({ ...r, lit: r.talked > 0, turf_id: owners.get(r.id) || null, ...(shapes ? { polygon } : {}) })),
+    turfs,
     neighbourhoods, people, lit: rows.filter((r) => r.talked > 0).length,
     race, meter: meterOf(neighbourhoods), computed_at: at,
   });
@@ -149,7 +157,7 @@ api.get('/blocks', async (c) => {
 const MOVES = /^(import\.|sample\.)/;
 export const hooks = {
   events: async (_tx, meta, events) => {
-    if (MOVES.test(String(meta.action || '')) || events.some((e) => ['contact', 'person', 'block'].includes(e.entityType))) forget(meta.workspaceId);
+    if (MOVES.test(String(meta.action || '')) || events.some((e) => ['contact', 'person', 'block', 'turf'].includes(e.entityType))) forget(meta.workspaceId);
   },
 };
 

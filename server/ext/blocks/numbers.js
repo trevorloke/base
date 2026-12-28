@@ -32,3 +32,17 @@ export const blockRows = async (db, ws) => (await db.query(
     order by b.neighbourhood, b.name, b.id`,
   [ws],
 )).rows.map((r) => ({ ...r, polygon: typeof r.polygon === 'string' ? JSON.parse(r.polygon) : r.polygon }));
+
+// The campaign's turfs, each with the people it is given to (its crew).
+export const turfCrews = async (db, ws) => (await db.query(
+  `select t.id, t.name, t.color, t.polygon,
+          coalesce((select jsonb_agg(u.name order by u.name) from turf_members m join users u on u.id = m.user_id
+                     where m.turf_id = t.id and m.workspace_id = t.workspace_id), '[]'::jsonb) as crew
+     from turfs t where t.workspace_id = $1 and t.deleted_at is null
+    order by t.created_at, t.id`,
+  [ws],
+)).rows.map((r) => ({
+  ...r,
+  polygon: typeof r.polygon === 'string' ? JSON.parse(r.polygon) : r.polygon,
+  crew: typeof r.crew === 'string' ? JSON.parse(r.crew) : r.crew,
+}));
