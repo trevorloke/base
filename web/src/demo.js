@@ -15,11 +15,11 @@
 //   withoutAreasOff(nav, me)  the nav less the kind's hidden areas
 //   versionHidden(v) the version line is never shown on the demo
 import english from '@base-win/shared/i18n/en/demo.js';
-import { makeT } from '@base-win/shared/i18n/t.js';
+import { liveT } from './lang-store.js';
 import { apiPost, DEMO_ENDED_PATH } from './api.js';
 import { at } from './base.js';
 
-export const t = makeT('en', { english });
+export const t = liveT(english);
 
 // The owner's (DEMO.md, decided Dec 1 2026). Not words: the same in every language.
 export const BOOK_URL = 'https://calendar.app.google/UmrChmWmgmzM3AAf9';

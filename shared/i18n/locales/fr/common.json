@@ -1,0 +1,331 @@
+{
+  "common.nav.today": {
+    "text": "Aujourd’hui",
+    "source_hash": "c7861d749321c9e1",
+    "origin": "claude"
+  },
+  "common.nav.map": {
+    "text": "Carte",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "common.nav.people": {
+    "text": "Personnes",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "common.nav.shifts": {
+    "text": "Quarts",
+    "source_hash": "7720fd270ec36609",
+    "origin": "claude"
+  },
+  "common.nav.money": {
+    "text": "Dons",
+    "source_hash": "9b5e097ff92e1771",
+    "origin": "claude"
+  },
+  "common.nav.signs": {
+    "text": "Pancartes",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "common.nav.outreach": {
+    "text": "Communications",
+    "source_hash": "124bee214a115029",
+    "origin": "claude"
+  },
+  "common.nav.media": {
+    "text": "Médias",
+    "source_hash": "b56421ff211f12e3",
+    "origin": "claude"
+  },
+  "common.nav.website": {
+    "text": "Site Web",
+    "source_hash": "cd84bd4e01cfb8f1",
+    "origin": "claude"
+  },
+  "common.nav.translations": {
+    "text": "Traductions",
+    "source_hash": "c0095e21a6acdceb",
+    "origin": "claude"
+  },
+  "common.nav.calls": {
+    "text": "Appels",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "common.nav.more": {
+    "text": "Plus",
+    "source_hash": "09cd4791b12bb022",
+    "origin": "claude"
+  },
+  "common.nav.morePlaces": {
+    "text": "Plus d’endroits",
+    "source_hash": "dd212287dd9b87f5",
+    "origin": "claude"
+  },
+  "common.nav.main": {
+    "text": "Navigation principale",
+    "source_hash": "060119f5fc6dbb9f",
+    "origin": "claude"
+  },
+  "common.nav.mainMobile": {
+    "text": "Navigation principale (mobile)",
+    "source_hash": "0588143c6a60284a",
+    "origin": "claude"
+  },
+  "common.nav.newReplies": {
+    "text": {
+      "one": "{n} nouvelle réponse",
+      "many": "{n} de nouvelles réponses",
+      "other": "{n} nouvelles réponses"
+    },
+    "source_hash": "365f189795b39e2b",
+    "origin": "claude"
+  },
+  "common.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "common.account.name": {
+    "text": "Compte — {name}",
+    "source_hash": "6537ab8bb134a44a",
+    "origin": "claude"
+  },
+  "common.account.candidate": {
+    "text": "Candidate ou candidat",
+    "source_hash": "bdc4c07ea6ccdebe",
+    "origin": "claude"
+  },
+  "common.account.field": {
+    "text": "{role} · terrain",
+    "source_hash": "6500a765ab7d3283",
+    "origin": "claude"
+  },
+  "common.account.profile": {
+    "text": "Votre profil",
+    "source_hash": "371fda9dacbc26d1",
+    "origin": "claude"
+  },
+  "common.account.admin": {
+    "text": "Administration ↗",
+    "source_hash": "e71b8436939c3771",
+    "origin": "claude"
+  },
+  "common.account.fieldApp": {
+    "text": "Appli de terrain ↗",
+    "source_hash": "d85b7460fc1c5e07",
+    "origin": "claude"
+  },
+  "common.account.settings": {
+    "text": "Paramètres",
+    "source_hash": "3c3ebb9e731af521",
+    "origin": "claude"
+  },
+  "common.account.scale": {
+    "text": "Échelle d’évaluation",
+    "source_hash": "95704c0319504943",
+    "origin": "claude"
+  },
+  "common.account.signOut": {
+    "text": "Se déconnecter",
+    "source_hash": "7ef4243fa79d3d87",
+    "origin": "claude"
+  },
+  "common.account.signingOut": {
+    "text": "Déconnexion…",
+    "source_hash": "85f3343e6196eca6",
+    "origin": "claude"
+  },
+  "common.account.stay": {
+    "text": "Rester",
+    "source_hash": "b26edcf1c0fcfb63",
+    "origin": "claude"
+  },
+  "common.left.unsent": {
+    "text": "{n} pas encore envoyés",
+    "source_hash": "8502487aee2c1512",
+    "origin": "claude"
+  },
+  "common.left.letters": {
+    "text": {
+      "one": "{n} lettre non envoyée",
+      "many": "{n} de lettres non envoyées",
+      "other": "{n} lettres non envoyées"
+    },
+    "source_hash": "0cbd254d8f6f50d3",
+    "origin": "claude"
+  },
+  "common.left.names": {
+    "text": {
+      "one": "{n} nom non envoyé",
+      "many": "{n} de noms non envoyés",
+      "other": "{n} noms non envoyés"
+    },
+    "source_hash": "f37c1f587c4c37cd",
+    "origin": "claude"
+  },
+  "common.left.deleteAsk": {
+    "text": {
+      "one": "Se déconnecter et le supprimer?",
+      "many": "Se déconnecter et les supprimer?",
+      "other": "Se déconnecter et les supprimer?"
+    },
+    "source_hash": "d0cf38a46123c431",
+    "origin": "claude"
+  },
+  "common.left.anyway": {
+    "text": "Se déconnecter quand même?",
+    "source_hash": "1056f4bde08ce654",
+    "origin": "claude"
+  },
+  "common.signOut.needsSignal": {
+    "text": "Il faut du signal pour se déconnecter — réessayez quand vous serez de nouveau en ligne",
+    "source_hash": "903780876fa5d3ff",
+    "origin": "claude"
+  },
+  "common.signOut.failed": {
+    "text": "Déconnexion impossible — vérifiez votre signal et réessayez",
+    "source_hash": "4059d8ce9af59505",
+    "origin": "claude"
+  },
+  "common.offline.word": {
+    "text": "Hors ligne",
+    "source_hash": "ce58727669017189",
+    "origin": "claude"
+  },
+  "common.offline.saves": {
+    "text": "Hors ligne — le travail de terrain est gardé sur {device}",
+    "source_hash": "c5a161cd31afdbde",
+    "origin": "claude"
+  },
+  "common.offline.kept": {
+    "text": "{why} · depuis {time}",
+    "source_hash": "def2290ba067237f",
+    "origin": "claude"
+  },
+  "common.offline.sent": {
+    "text": "✓ {n} envoyés",
+    "source_hash": "99c50973cd05f965",
+    "origin": "claude"
+  },
+  "common.offline.saved": {
+    "text": "{n} gardés sur {device}",
+    "source_hash": "89acb8b188608c0c",
+    "origin": "claude"
+  },
+  "common.offline.refused": {
+    "text": "{n} refusés",
+    "source_hash": "5aad04e5b7a3e786",
+    "origin": "claude"
+  },
+  "common.offline.later": {
+    "text": "Envoi dès votre retour en ligne",
+    "source_hash": "399838a8bf8503a0",
+    "origin": "claude"
+  },
+  "common.offline.sending": {
+    "text": "Envoi…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "common.offline.sendNow": {
+    "text": "Envoyer maintenant",
+    "source_hash": "7f43ad19df9d95e9",
+    "origin": "claude"
+  },
+  "common.offline.dismiss": {
+    "text": "Fermer",
+    "source_hash": "725fa410a6607258",
+    "origin": "claude"
+  },
+  "common.offline.leftOut": {
+    "text": {
+      "one": "{n} réponse non enregistrée — la question a changé",
+      "many": "{n} de réponses non enregistrées — la question a changé",
+      "other": "{n} réponses non enregistrées — la question a changé"
+    },
+    "source_hash": "005a3e5cded786a9",
+    "origin": "claude"
+  },
+  "common.offline.leftOutWho": {
+    "text": "{who} · {line}",
+    "source_hash": "abd6a350f2707040",
+    "origin": "claude"
+  },
+  "common.map.title": {
+    "text": "Carte",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "common.map.show": {
+    "text": "Afficher la carte",
+    "source_hash": "c1ba02030f234ea4",
+    "origin": "claude"
+  },
+  "common.map.loading": {
+    "text": "Chargement de la carte…",
+    "source_hash": "d8cd73b23195914e",
+    "origin": "claude"
+  },
+  "common.map.lists": {
+    "text": {
+      "one": "{count} liste de porte-à-porte",
+      "many": "{count} de listes de porte-à-porte",
+      "other": "{count} listes de porte-à-porte"
+    },
+    "source_hash": "f67d74df84b9c20c",
+    "origin": "claude"
+  },
+  "common.map.asOf": {
+    "text": "{lists} · à {time}",
+    "source_hash": "a4219877361de077",
+    "origin": "claude"
+  },
+  "common.map.older": {
+    "text": "{lists} · une copie plus ancienne",
+    "source_hash": "d04095cd2e800ccd",
+    "origin": "claude"
+  },
+  "common.map.none": {
+    "text": "Pas encore de liste de porte-à-porte",
+    "source_hash": "668a6e496c7c0c9f",
+    "origin": "claude"
+  },
+  "common.unavailable": {
+    "text": "Non disponible",
+    "source_hash": "08885dd018d676bc",
+    "origin": "claude"
+  },
+  "common.again": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "common.version.ready": {
+    "text": "Une nouvelle version est prête",
+    "source_hash": "ccaeaf8cdcdec928",
+    "origin": "claude"
+  },
+  "common.reload": {
+    "text": "Recharger",
+    "source_hash": "cfb48c09dee35cc0",
+    "origin": "claude"
+  },
+  "common.screen.failed": {
+    "text": "Cet écran ne s’est pas chargé",
+    "source_hash": "83e52778e31709bb",
+    "origin": "claude"
+  },
+  "common.waiting.title": {
+    "text": "En attente du signal",
+    "source_hash": "f1eefe32c546ffd1",
+    "origin": "claude"
+  },
+  "common.waiting.body": {
+    "text": "S’ouvre tout seul dès votre retour en ligne.",
+    "source_hash": "7519c67ef6c31ad6",
+    "origin": "claude"
+  }
+}

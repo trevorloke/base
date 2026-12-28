@@ -8,9 +8,9 @@
 //   goingWords(g)        "12 going" or "12 of 80 going"
 //   isManager(me)        cancelling and removing are a manager's
 import english from '@base-win/shared/i18n/en/events.js';
-import { makeT } from '@base-win/shared/i18n/t.js';
+import { liveT } from './lang-store.js';
 
-export const t = makeT('en', { english });
+export const t = liveT(english);
 
 export const eventsOn = (me) => me?.workspace?.settings?.gatherings === true;
 export const isManager = (me) => me?.role === 'manager';

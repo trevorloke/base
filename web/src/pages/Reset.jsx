@@ -20,10 +20,10 @@ import AuthPage from '../components/AuthPage.jsx';
 import { CodeField } from '../components/TwoStep.jsx';
 import { AUTH_BUTTON, AUTH_INPUT, signInTrouble } from './Login.jsx';
 import english from '@base-win/shared/i18n/en/auth.js';
-import { makeT } from '@base-win/shared/i18n/t.js';
+import { liveT } from '../lang-store.js';
 import './reset.css';
 
-const t = makeT('en', { english });
+const t = liveT(english);
 
 const RUN_OUT = 'That link has run out or was already used.';
 const DONE = 'Password changed. You’re signed out everywhere else.';

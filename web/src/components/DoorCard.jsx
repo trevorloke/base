@@ -65,39 +65,37 @@ import { BuildingBar } from './BuildingSheet.jsx';
 import DoorSwitch from './DoorSwitch.jsx';
 import { doorLine, doorParts, unitWords } from '@base-win/shared/units';
 import { UnitSuggestions } from './people.js';
+import { t as dt } from '../door-words.js';
 
 // "Wants a sign?" — one tap files a request (Undo is on the toast). A kind
 // this door already has (requested or up) isn't offered again.
 const SIGN_BUTTONS = [
-  { code: 'lawn', label: 'Lawn sign' },
-  { code: 'large', label: 'Large sign' },
-  { code: 'billboard', label: 'Billboard' },
-  { code: 'window', label: 'Window' },
+  { code: 'lawn' }, { code: 'large' }, { code: 'billboard' }, { code: 'window' },
 ];
 export const SIGN_LABEL = Object.fromEntries(SIGN_KINDS.map((s) => [s.code, s.label]));
+// A sign kind's name in the reader's language (SIGN_LABEL: the English, for screens not yet moved).
+export const signLabel = (kind) => (SIGN_LABEL[kind] ? dt(`door.signKind.${kind}`) : undefined);
 // "To put up" is a neutral ochre chip (fk-wait), never the brand yellow.
 const SIGN_CHIP = { installed: 'chip-ok', requested: 'fk-wait' };
 // The Signs screen's words, everywhere a sign shows.
-const SIGN_STATUS = { requested: 'To put up', installed: 'Up', removed: 'Taken down' };
+const SIGN_STATUS = { requested: 'door.signStatus.requested', installed: 'door.signStatus.installed', removed: 'door.signStatus.removed' };
 // Channel for the rating + outcome taps. Door by default on the map; tapping
 // Call / Text switches it so the rating that follows is logged as that call.
 // "How you reached them: At the door · Phone call · Text" at the bottom of
 // More sets it by hand (kept away from the Call / Text buttons, which dial).
 const CHANNEL_BUTTONS = [
-  { code: 'door', label: 'At the door' },
-  { code: 'phone', label: 'Phone call' },
-  { code: 'text', label: 'Text' },
+  { code: 'door' }, { code: 'phone' }, { code: 'text' },
 ];
-const CHANNEL_CHIP = { phone: 'By phone', text: 'By text' };
+const CHANNEL_CHIP = { phone: 'door.chip.phone', text: 'door.chip.text' };
 
-export const OFFLINE_MSG = 'Needs signal — try again';
-const SIGNED_OUT_MSG = 'Signed out — sign in, then try again';
+export const offlineMsg = () => dt('door.error.offline');
+const signedOutMsg = () => dt('door.error.signedOut');
 // fetch() rejects with a TypeError (not an ApiError) when there's no network.
 const offlineError = (err) => isOffline() || !(err instanceof ApiError);
 // What to tell the canvasser when the server says no.
 const refusalMsg = (err, fallback) => {
-  if (offlineError(err)) return OFFLINE_MSG;
-  if (err.status === 401) return SIGNED_OUT_MSG;
+  if (offlineError(err)) return offlineMsg();
+  if (err.status === 401) return signedOutMsg();
   return err.message || fallback;
 };
 
@@ -126,7 +124,7 @@ const isDnc = (p) => Array.isArray(p?.tags) && p.tags.some((t) => String(t).toLo
 // address alone: one way on every screen (shared/units.js doorLine). place:
 // 'house' | 'building' | 'door' (the caller knows it; else the door's own).
 export function doorTitle(door, place) {
-  if (!door?.address) return 'Unaddressed pin';
+  if (!door?.address) return dt('door.unaddressed');
   return doorLine(door, place);
 }
 // The header's two parts: the door's words and its address, as People,
@@ -189,21 +187,21 @@ function PersonFields({ idPrefix, form, set, focusName = true }) {
     <>
       <div className="form-row door-names">
         <div className="field">
-          <label htmlFor={`${idPrefix}-first`}>First name</label>
+          <label htmlFor={`${idPrefix}-first`}>{dt('door.form.first')}</label>
           <input id={`${idPrefix}-first`} className="input" autoFocus={focusName} maxLength={150} autoComplete="off" value={form.first} onChange={set('first')} />
         </div>
         <div className="field">
-          <label htmlFor={`${idPrefix}-last`}>Last name</label>
+          <label htmlFor={`${idPrefix}-last`}>{dt('door.form.last')}</label>
           <input id={`${idPrefix}-last`} className="input" maxLength={150} autoComplete="off" value={form.last} onChange={set('last')} />
         </div>
       </div>
       {more || form.phone ? (
         <div className="field">
-          <label htmlFor={`${idPrefix}-phone`}>Phone</label>
+          <label htmlFor={`${idPrefix}-phone`}>{dt('door.form.phone')}</label>
           <input id={`${idPrefix}-phone`} className="input" type="tel" inputMode="tel" maxLength={40} autoComplete="off" autoFocus={more && !form.phone} value={form.phone} onChange={set('phone')} />
         </div>
       ) : (
-        <button type="button" className="door-form__more disclose disclose--inline" aria-expanded={false} onClick={() => setMore(true)}>Phone</button>
+        <button type="button" className="door-form__more disclose disclose--inline" aria-expanded={false} onClick={() => setMore(true)}>{dt('door.form.phone')}</button>
       )}
     </>
   );
@@ -217,12 +215,12 @@ export function SignAsk({ signs = [], disabled = false, onAsk, idPrefix = 'door'
   const labelId = `${idPrefix}-sign-label`;
   return (
     <div className="door-more__sec">
-      <span className="door-more__label" id={labelId}>{offer.length ? 'Wants a sign?' : 'Signs'}</span>
+      <span className="door-more__label" id={labelId}>{offer.length ? dt('door.sign.wants') : dt('door.sign.signs')}</span>
       {signs.length > 0 && (
         <div className="door-signs-have">
           {signs.map((s) => (
-            <span key={s.id} className={`chip ${s.pending ? 'fk-wait' : SIGN_CHIP[s.status] || ''}`} title={SIGN_LABEL[s.kind]}>
-              {SIGN_LABEL[s.kind]} · {s.pending ? 'Not sent yet' : SIGN_STATUS[s.status] || s.status}
+            <span key={s.id} className={`chip ${s.pending ? 'fk-wait' : SIGN_CHIP[s.status] || ''}`} title={signLabel(s.kind)}>
+              {signLabel(s.kind)} · {s.pending ? dt('door.waiting') : SIGN_STATUS[s.status] ? dt(SIGN_STATUS[s.status]) : s.status}
             </span>
           ))}
         </div>
@@ -232,11 +230,11 @@ export function SignAsk({ signs = [], disabled = false, onAsk, idPrefix = 'door'
           {offer.map((s) => (
             <button
               key={s.code} type="button" className="btn door-act" disabled={disabled}
-              title={`Request a ${SIGN_LABEL[s.code].toLowerCase()}`}
-              aria-label={`Request a ${SIGN_LABEL[s.code].toLowerCase()}`}
+              title={dt('door.sign.request', { sign: signLabel(s.code).toLowerCase() })}
+              aria-label={dt('door.sign.request', { sign: signLabel(s.code).toLowerCase() })}
               onClick={() => onAsk(s.code)}
             >
-              {s.label}
+              {dt(`door.sign.${s.code}`)}
             </button>
           ))}
         </div>
@@ -260,7 +258,7 @@ export function AddPersonInline({ door, onDone, onCancel, toast, toastQueued = t
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!joinName(form)) { setError('Add a name'); return; }
+    if (!joinName(form)) { setError(dt('door.form.needName')); return; }
     setBusy(true);
     setError(null);
     try {
@@ -285,7 +283,7 @@ export function AddPersonInline({ door, onDone, onCancel, toast, toastQueued = t
       refresh();
       onDone(res.person.id, res.person);
     } catch (err) {
-      const msg = refusalMsg(err, 'Not saved — try again');
+      const msg = refusalMsg(err, dt('door.error.notSaved'));
       setError(msg);
       if (offlineError(err)) toast(msg);
       setBusy(false);
@@ -293,12 +291,12 @@ export function AddPersonInline({ door, onDone, onCancel, toast, toastQueued = t
   };
 
   return (
-    <form className="door-form door-form--inline" onSubmit={submit} aria-label="Add a person at this door">
+    <form className="door-form door-form--inline" onSubmit={submit} aria-label={dt('door.add.aria')}>
       <PersonFields idPrefix="dp" form={form} set={set} />
       {error && <p className="error">{error}</p>}
       <div className="door-form__actions">
-        <button type="submit" className="btn door-act" disabled={busy}>Save person</button>
-        <button type="button" className="btn btn-quiet door-act" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="btn door-act" disabled={busy}>{dt('door.add.save')}</button>
+        <button type="button" className="btn btn-quiet door-act" onClick={onCancel}>{dt('door.cancel')}</button>
       </div>
     </form>
   );
@@ -309,7 +307,7 @@ export function AddPersonInline({ door, onDone, onCancel, toast, toastQueued = t
 // goes to it (onPlace); a tap on the map drops or moves the pin by hand
 // (latlng). A typed address nobody picked is looked up when it's saved;
 // with no signal, the pin is a tap.
-const TAP_MAP = 'Couldn’t find that door on the map — tap the map where it is';
+const tapMap = () => dt('door.new.tapMap');
 export function AddDoorForm({ latlng, onPlace, onDone, onCancel, toast, allowGoogle = false }) {
   const queryClient = useQueryClient();
   const refresh = useRefresh();
@@ -321,8 +319,8 @@ export function AddDoorForm({ latlng, onPlace, onDone, onCancel, toast, allowGoo
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   // A tap on the map answers "tap the map" (and a pin already there means
   // it's never asked).
-  useEffect(() => { if (latlng) setError((e) => (e === TAP_MAP ? null : e)); }, [latlng]);
-  const shownError = error === TAP_MAP && latlng ? null : error;
+  useEffect(() => { if (latlng) setError((e) => (e === tapMap() ? null : e)); }, [latlng]);
+  const shownError = error === tapMap() && latlng ? null : error;
   const typeAddress = (v) => {
     setForm((f) => ({ ...f, address: v, city: '', postal: '' }));
     // The pin came from the address they're now changing: it goes with it.
@@ -333,7 +331,7 @@ export function AddDoorForm({ latlng, onPlace, onDone, onCancel, toast, allowGoo
     // Google's words the B.C. service couldn't place: the door needs a tap
     // (unless it has one already).
     if (!Number.isFinite(s.lat) || !Number.isFinite(s.lng)) {
-      if (!latlng) setError(TAP_MAP);
+      if (!latlng) setError(tapMap());
       return;
     }
     setPinFrom('address');
@@ -345,7 +343,7 @@ export function AddDoorForm({ latlng, onPlace, onDone, onCancel, toast, allowGoo
     e.preventDefault();
     // Whitespace passes `required`; the server trims names (→ 400) and a
     // blank address would make an unaddressed pin, not a door.
-    if (!joinName(form) || !form.address.trim()) { setError('Add a name and address'); return; }
+    if (!joinName(form) || !form.address.trim()) { setError(dt('door.new.need')); return; }
     setBusy(true);
     setError(null);
     let at = latlng;
@@ -353,7 +351,7 @@ export function AddDoorForm({ latlng, onPlace, onDone, onCancel, toast, allowGoo
     if (!at) {
       const found = online ? await lookupAddress(form.address) : null;
       if (!found) {
-        setError(online ? 'Couldn’t find that address — pick one from the list, or tap the map where the door is' : 'No signal — tap the map where the door is');
+        setError(online ? dt('door.new.notFound') : dt('door.new.offline'));
         setBusy(false);
         return;
       }
@@ -386,7 +384,7 @@ export function AddDoorForm({ latlng, onPlace, onDone, onCancel, toast, allowGoo
       refresh();
       onDone(res.person.id);
     } catch (err) {
-      const msg = refusalMsg(err, 'Not saved — try again');
+      const msg = refusalMsg(err, dt('door.error.notSaved'));
       setError(msg);
       if (offlineError(err)) toast(msg);
       setBusy(false);
@@ -394,9 +392,9 @@ export function AddDoorForm({ latlng, onPlace, onDone, onCancel, toast, allowGoo
   };
 
   return (
-    <form className="door-card door-form" onSubmit={submit} aria-label="New door">
+    <form className="door-card door-form" onSubmit={submit} aria-label={dt('door.new.title')}>
       <header className="mapsheet-head">
-        <h2 className="mapsheet-title">New door</h2>
+        <h2 className="mapsheet-title">{dt('door.new.title')}</h2>
         <button type="button" className="btn btn-quiet mapsheet-close" onClick={onCancel} aria-label="Close">✕</button>
       </header>
       <div className="door-form__body">
@@ -404,11 +402,11 @@ export function AddDoorForm({ latlng, onPlace, onDone, onCancel, toast, allowGoo
           <div style={{ flex: '3 1 200px' }}>
             <AddressField id="nd-address" value={form.address} onChange={typeAddress} onPick={picked} placed={Boolean(latlng)} required autoFocus
               allowGoogle={allowGoogle}
-              placedText="Pinned on the map — tap the map to move it"
-              hint={online ? 'Pick it from the list, or tap the map where it is' : 'tap the map where the door is'} />
+              placedText={dt('door.new.pinned')}
+              hint={online ? dt('door.new.hint') : dt('door.new.hintOffline')} />
           </div>
           <div className="field" style={{ flex: '1 1 80px' }}>
-            <label htmlFor="nd-unit">Unit</label>
+            <label htmlFor="nd-unit">{dt('door.new.unit')}</label>
             <input id="nd-unit" className="input" maxLength={40} autoComplete="off" list="nd-unit-words" value={form.unit} onChange={set('unit')} />
             <UnitSuggestions id="nd-unit-words" />
           </div>
@@ -416,8 +414,8 @@ export function AddDoorForm({ latlng, onPlace, onDone, onCancel, toast, allowGoo
         <PersonFields idPrefix="nd" form={form} set={set} focusName={false} />
         {shownError && <p className="error">{shownError}</p>}
         <div className="door-form__actions">
-          <button type="submit" className="btn btn-primary door-act" disabled={busy}>Add door</button>
-          <button type="button" className="btn btn-quiet door-act" onClick={onCancel}>Cancel</button>
+          <button type="submit" className="btn btn-primary door-act" disabled={busy}>{dt('door.new.add')}</button>
+          <button type="button" className="btn btn-quiet door-act" onClick={onCancel}>{dt('door.cancel')}</button>
         </div>
       </div>
     </form>
@@ -431,7 +429,7 @@ export function Directions({ to, words, mode, className = 'btn btn-quiet door-ac
   if (!href) return null;
   return (
     <a className={`${className} directions`} href={href} target="_blank" rel="noopener noreferrer"
-      aria-label={`Directions to ${words || to.address || 'this place'} in Google Maps`}>Directions</a>
+      aria-label={dt('door.directions.aria', { place: words || to.address || dt('door.directions.here') })}>{dt('door.directions')}</a>
   );
 }
 
@@ -482,7 +480,7 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
   const outbox = useOutbox();
   const movesWaiting = pendingMoves(outbox.items);
   const knockWaiting = Boolean(sel) && outbox.items.some((i) => i.state === 'pending' && i.name === 'contact.log' && i.input?.person_id === sel.id);
-  const waitChip = sel?.pending ? 'Not sent yet' : knockWaiting ? queuedChip() : null;
+  const waitChip = sel?.pending ? dt('door.waiting') : knockWaiting ? queuedChip() : null;
   const ratingOf = (p) => (p.id in local ? local[p.id] : p.rating);
   const noteText = note.trim();
   const multi = persons.length > 1;
@@ -504,10 +502,10 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
     try {
       const r = await logContact({ person_id: person.id, channel: via, outcome: 'contacted', note: text, visit_of: visitOf }, { who: person.name });
       asked?.logged(r, { channel: via, outcome: 'contacted', visitOf });
-      say(r.queued ? `${who}${queuedText(r, 'Note')}` : `${who}Note saved`);
+      say(r.queued ? `${who}${queuedText(r, dt('door.note'))}` : `${who}${dt('door.toast.note')}`);
       if (!r.queued) reload();
     } catch (err) {
-      say(refusalMsg(err, 'Note not saved — try again'));
+      say(refusalMsg(err, dt('door.error.note')));
     }
   };
   // Card closed with a note still in the box: send it on its own. Sign-out
@@ -579,7 +577,7 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
       if (r.queued) {
         // Keep the optimistic rating; Shell refreshes everything once the
         // outbox sends. Refetching now would only pause (offline) or fail.
-        const saidQ = rating ? `Rated ${ratingText(scale, rating)}`
+        const saidQ = rating ? dt('door.toast.rated', { rating: ratingText(scale, rating) })
           : outcome !== 'contacted' ? OUTCOME_LABEL[outcome]
             : sentNote ? 'Note' : ({ phone: 'Call', text: 'Text' })[via] || null;
         toast(`${multi ? `${firstName(person.name)} · ` : ''}${queuedSaid(r, saidQ, answers.length ? answersWord(answers.length) : null)}`, change);
@@ -588,9 +586,9 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
       }
       const who = multi ? `${firstName(person.name)} · ` : '';
       const what = rating
-        ? `Rated ${ratingText(scale, rating)}`
+        ? dt('door.toast.rated', { rating: ratingText(scale, rating) })
         : outcome === 'contacted'
-          ? (via === 'door' ? 'Note saved' : via === 'phone' ? 'Call logged' : 'Text logged')
+          ? (via === 'door' ? dt('door.toast.note') : via === 'phone' ? dt('door.toast.call') : dt('door.toast.text'))
           : `${OUTCOME_LABEL[outcome]}${via !== 'door' ? ` (${via})` : ''}`;
       const only = answers.length && !rating && !sentNote && via === 'door';
       toast(`${who}${only ? answersSaid(answers, r.result) : `${what}${answersTail(answers, r.result)}`}`, change);
@@ -602,7 +600,7 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
       survey.restore(answers);
       if (rating) setRating(person, prev.code, prev.at);
       if (sentNote && !noteRef.current) setNote(sentNote);
-      toast(refusalMsg(err, 'Not saved — try again'));
+      toast(refusalMsg(err, dt('door.error.notSaved')));
     } finally {
       setBusy(false);
     }
@@ -622,7 +620,7 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
       }, { who: sel.name });
       if (r.queued) {
         // The map shows it from the outbox ("Not sent yet"); Undo takes it back.
-        toast(queuedText(r, SIGN_LABEL[kind]), { label: 'Undo', onClick: () => undoQueuedSign(r.client_id, kind) });
+        toast(queuedText(r, signLabel(kind)), { label: dt('door.undo'), onClick: () => undoQueuedSign(r.client_id, kind) });
         return;
       }
       const res = r.result;
@@ -630,7 +628,7 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
       // Undo only where the server can truly take it back; never by filing
       // the request as "taken down".
       const canCancel = await signCancelOffered(queryClient);
-      toast(`${SIGN_LABEL[kind]} requested`, sign?.id && canCancel ? { label: 'Undo', onClick: () => undoSign(sign) } : null);
+      toast(dt('door.toast.requested', { sign: signLabel(kind) }), sign?.id && canCancel ? { label: dt('door.undo'), onClick: () => undoSign(sign) } : null);
       if (sign?.id) {
         patchDoors(queryClient, (d) => ({
           ...d,
@@ -639,7 +637,7 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
       }
       refresh();
     } catch (err) {
-      toast(refusalMsg(err, 'Not saved — try again'));
+      toast(refusalMsg(err, dt('door.error.notSaved')));
     } finally {
       setBusy(false);
     }
@@ -649,35 +647,35 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
   // the sign crew's list, Today and every count. A sign already put up is
   // refused (409) and the toast says so. Runs after the card closed too.
   const undoSign = async (sign) => {
-    const label = SIGN_LABEL[sign.kind] || 'Sign';
+    const label = signLabel(sign.kind) || dt('door.signKind.other');
     const drop = () => patchDoors(queryClient, (d) => ({ ...d, signs: (d.signs || []).filter((s) => s.id !== sign.id) }));
     try {
       // No signal: the cancel waits on the phone (the map hides the sign meanwhile).
       const r = await queueAction('sign.cancel', { id: sign.id }, { who: sel?.name });
-      if (r.queued) { toast(queuedText(r, 'Undo')); return; }
+      if (r.queued) { toast(queuedText(r, dt('door.undo'))); return; }
       drop();
-      toast(`${label} cancelled`);
+      toast(dt('door.toast.cancelled', { sign: label }));
       refresh();
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
         // Already gone (a second Undo, or cancelled elsewhere).
         drop();
-        toast(`${label} already cancelled`);
+        toast(dt('door.toast.alreadyCancelled', { sign: label }));
         refresh();
         return;
       }
-      toast(refusalMsg(err, 'Not undone — try again'));
+      toast(refusalMsg(err, dt('door.error.notUndone')));
     }
   };
   // Undo on a request still on the phone: take it off the phone, or — if it
   // may already have gone — send its cancel after it.
   const undoQueuedSign = (cid, kind) => {
-    const label = SIGN_LABEL[kind] || 'Sign';
+    const label = signLabel(kind) || dt('door.signKind.other');
     const u = undoQueued(cid);
-    if (u === 'removed') toast(`${label} cancelled`);
-    else if (u === 'queued') toast(queuedText({}, 'Undo'));
+    if (u === 'removed') toast(dt('door.toast.cancelled', { sign: label }));
+    else if (u === 'queued') toast(queuedText({}, dt('door.undo')));
     else if (u?.sent?.sign?.id) undoSign(u.sent.sign);
-    else toast(`${label} already sent`);
+    else toast(dt('door.toast.alreadySent', { sign: label }));
   };
 
   const smsBody = (p) =>
@@ -694,7 +692,7 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
         <div className="door-head">
           <h2 className="mapsheet-title door-head__name">
             {multi ? doorTitle(door) : sel?.name}
-            {!multi && dnc && <span className="chip chip-danger door-dnc">Do not contact</span>}
+            {!multi && dnc && <span className="chip chip-danger door-dnc">{dt('door.dnc')}</span>}
             {!multi && waitChip && <span className="chip fk-wait door-dnc">{waitChip}</span>}
           </h2>
           {/* "Basement suite · 10388 134 St": the door's words in ink, never muted grey. */}
@@ -705,20 +703,20 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
             </span>
           )}
         </div>
-        <button type="button" className="btn btn-quiet mapsheet-close" onClick={onClose} aria-label="Close door card">✕</button>
+        <button type="button" className="btn btn-quiet mapsheet-close" onClick={onClose} aria-label={dt('door.close')}>✕</button>
       </header>
       {house && <DoorSwitch doors={house.doors} value={door.key} onPick={house.onPick} />}
 
       {sel && (
         <section className="door-rate" ref={rateRef} aria-label={`Rate ${sel.name}`}>
           <PersonTabs persons={persons} value={sel.id} onPick={pickPerson} ratingOf={ratingOf} />
-          {multi && dnc && <p className="door-dnc-line"><span className="chip chip-danger">Do not contact</span> {firstName(sel.name)}</p>}
+          {multi && dnc && <p className="door-dnc-line"><span className="chip chip-danger">{dt('door.dnc')}</span> {firstName(sel.name)}</p>}
           {multi && waitChip && <p className="door-dnc-line"><span className="chip fk-wait">{waitChip}</span> {firstName(sel.name)}</p>}
           <KnowMeChip person={sel} me={me} />
           {channel !== 'door' && (
             <p className="door-via">
-              <span className="chip fk-wait">{CHANNEL_CHIP[channel]}</span>
-              <button type="button" className="fk-link" onClick={backToDoor}>At the door instead</button>
+              <span className="chip fk-wait">{dt(CHANNEL_CHIP[channel])}</span>
+              <button type="button" className="fk-link" onClick={backToDoor}>{dt('door.channel.back')}</button>
             </p>
           )}
           {!dnc && <ScriptLine context={channel === 'door' ? 'door' : 'phone'} person={sel} />}
@@ -739,7 +737,7 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
               onClose={({ sent }) => { const m = moving; setMoving(null); if (sent || !m.queued) refresh(); }} />
           )}
           {!moving && persons.some((p) => movesWaiting[p.id]) && (
-            <p className="door-dnc-line"><span className="chip fk-wait">Moving — sends soon</span> {persons.filter((p) => movesWaiting[p.id]).map((p) => firstName(p.name)).join(', ')}</p>
+            <p className="door-dnc-line"><span className="chip fk-wait">{dt('door.moving')}</span> {persons.filter((p) => movesWaiting[p.id]).map((p) => firstName(p.name)).join(', ')}</p>
           )}
           <SurveyQuestions key={`questions-${sel.id}`} survey={survey} disabled={busy} onSave={() => log(sel, channel, 'contacted')} />
         </section>
@@ -748,7 +746,7 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
       {sel && (
         <More id={moreId} open={more} onToggle={() => setMore((m) => !m)}>
           <div className="field door-note">
-            <label htmlFor="door-note" className="fk-sr">Note</label>
+            <label htmlFor="door-note" className="fk-sr">{dt('door.note')}</label>
             <textarea
               id="door-note"
               className="input"
@@ -757,11 +755,11 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
               value={note}
               onChange={(e) => setNote(e.target.value)}
               onFocus={() => toast(null)}
-              placeholder="Note"
+              placeholder={dt('door.note')}
             />
             {noteText && (
               <button type="button" className="btn door-act door-note__only" disabled={busy} onClick={() => log(sel, channel, 'contacted')}>
-                Save note
+                {dt('door.note.save')}
               </button>
             )}
           </div>
@@ -770,16 +768,16 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
             {sel.phone ? (
               <>
                 {noCalls(sel) ? <span className="chip chip-danger">{noCallsWord(sel)}</span> : on.voice === false
-                  ? <a className="btn door-act" href={telHref(sel.phone)} onClick={() => startReach(sel, 'phone')}>Call</a>
-                  : <Link className="btn door-act" to={callsCard(sel, 'phone')}>Call</Link>}
+                  ? <a className="btn door-act" href={telHref(sel.phone)} onClick={() => startReach(sel, 'phone')}>{dt('door.call')}</a>
+                  : <Link className="btn door-act" to={callsCard(sel, 'phone')}>{dt('door.call')}</Link>}
                 {!noTexts(sel) && (on.sms === false
-                  ? <a className="btn door-act" href={smsHref(sel.phone, smsBody(sel))} onClick={() => startReach(sel, 'text')}>Text</a>
-                  : <Link className="btn door-act" to={callsCard(sel, 'text')}>Text</Link>)}
+                  ? <a className="btn door-act" href={smsHref(sel.phone, smsBody(sel))} onClick={() => startReach(sel, 'text')}>{dt('door.channel.text')}</a>
+                  : <Link className="btn door-act" to={callsCard(sel, 'text')}>{dt('door.channel.text')}</Link>)}
               </>
             ) : null}
             {/* One look with Call and Text, in the same row. */}
             <Directions to={{ lat: door.lat, lng: door.lng, address: door.address, city: sel.city }} words={doorTitle(door)} mode="walking" className="btn door-act" />
-            {sel.phone ? <span className="door-more__phone mono">{sel.phone}</span> : <span className="muted door-more__phone">No phone</span>}
+            {sel.phone ? <span className="door-more__phone mono">{sel.phone}</span> : <span className="muted door-more__phone">{dt('door.noPhone')}</span>}
           </div>
           <div className="door-more__row">
             <WhereToVote door={door} person={sel} at={doorTitle(door)} />
@@ -793,11 +791,11 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
           )}
           {!sel.pending && <RequestAsk person={sel} toast={toast} />}
           {pending?.id === sel.id && (
-            <div className="door-loglink" role="group" aria-label={`Log this ${pending.channel === 'phone' ? 'call' : 'text'}`}>
-              <span className="door-loglink__label">Log this {pending.channel === 'phone' ? 'call' : 'text'}</span>
-              <button type="button" className="btn door-act" disabled={busy} onClick={() => log(sel, pending.channel, 'contacted')}>Reached</button>
-              <button type="button" className="btn door-act" disabled={busy} onClick={() => log(sel, pending.channel, 'no_answer')}>No answer</button>
-              <button type="button" className="btn btn-quiet door-act" onClick={backToDoor}>Skip</button>
+            <div className="door-loglink" role="group" aria-label={dt(pending.channel === 'phone' ? 'door.log.call' : 'door.log.text')}>
+              <span className="door-loglink__label">{dt(pending.channel === 'phone' ? 'door.log.call' : 'door.log.text')}</span>
+              <button type="button" className="btn door-act" disabled={busy} onClick={() => log(sel, pending.channel, 'contacted')}>{dt('door.log.reached')}</button>
+              <button type="button" className="btn door-act" disabled={busy} onClick={() => log(sel, pending.channel, 'no_answer')}>{dt('door.log.noAnswer')}</button>
+              <button type="button" className="btn btn-quiet door-act" onClick={backToDoor}>{dt('door.log.skip')}</button>
             </div>
           )}
 
@@ -813,13 +811,13 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
               />
             ) : (
               <button type="button" className="btn door-act door-add-btn" onClick={() => setAdding(true)}>
-                + Person at this door
+                {dt('door.add.button')}
               </button>
             )
           )}
 
           <div className="door-more__sec">
-            <span className="door-more__label" id="door-channel-label">How you reached them</span>
+            <span className="door-more__label" id="door-channel-label">{dt('door.channel.how')}</span>
             <div className="door-channel" role="radiogroup" aria-labelledby="door-channel-label">
               {CHANNEL_BUTTONS.map((c) => (
                 <button
@@ -830,7 +828,7 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
                   className={`door-channel__btn${channel === c.code ? ' is-on' : ''}`}
                   onClick={() => setChannel(c.code)}
                 >
-                  {c.label}
+                  {dt(`door.channel.${c.code}`)}
                 </button>
               ))}
             </div>
@@ -839,8 +837,8 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
           <IKnowThem key={`know-${sel.id}`} person={sel} me={me} />
 
           <div className="door-more__foot">
-            {!sel.pending && <Link className="btn btn-quiet door-act" to={`/people/${sel.id}`} state={fromHere}>Profile</Link>}
-            {sel.rated_at && <span className="muted mono door-more__when">Rated {localDate(sel.rated_at)}</span>}
+            {!sel.pending && <Link className="btn btn-quiet door-act" to={`/people/${sel.id}`} state={fromHere}>{dt('door.profile')}</Link>}
+            {sel.rated_at && <span className="muted mono door-more__when">{dt('door.ratedOn', { date: localDate(sel.rated_at) })}</span>}
           </div>
         </More>
       )}
@@ -849,14 +847,14 @@ export default function DoorCard({ door, selectedId, onSelect, onClose, toast, m
         <div className="bldg-dock">
           {building.nextLabel ? (
             <button type="button" className="btn btn-primary bldg-next" onClick={building.onNext}>{building.nextLabel}</button>
-          ) : <p className="bldg-line" role="status">Every unit is done</p>}
+          ) : <p className="bldg-line" role="status">{dt('door.next.unitsDone')}</p>}
         </div>
       )}
       {house && !building && knocked && (
         <div className="bldg-dock">
           {house.next ? (
-            <button type="button" className="btn btn-primary bldg-next" onClick={house.onNext}>Next: {house.next.words}</button>
-          ) : <p className="bldg-line" role="status">Every door at this house is done</p>}
+            <button type="button" className="btn btn-primary bldg-next" onClick={house.onNext}>{dt('door.next.next', { door: house.next.words })}</button>
+          ) : <p className="bldg-line" role="status">{dt('door.next.houseDone')}</p>}
         </div>
       )}
     </aside>

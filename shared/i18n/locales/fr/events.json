@@ -1,0 +1,2098 @@
+{
+  "events.nav": {
+    "text": "Événements",
+    "source_hash": "2a41db4e4ceb1c52",
+    "origin": "claude"
+  },
+  "events.switch.title": {
+    "text": "Événements",
+    "source_hash": "2a41db4e4ceb1c52",
+    "origin": "claude"
+  },
+  "events.switch.label": {
+    "text": "Pages d’événement et réponses aux invitations",
+    "source_hash": "f6d7b5cc46c10587",
+    "origin": "claude"
+  },
+  "events.switch.hint": {
+    "text": "Désactivé jusqu’à ce qu’une ou un gestionnaire l’active. Une page d’événement reçoit les réponses sur votre site Web, compte les places et tient la liste des invités.",
+    "source_hash": "dd7e049f44305a2b",
+    "origin": "claude"
+  },
+  "events.switch.operator": {
+    "text": "Seuls les gestionnaires de la campagne peuvent l’activer.",
+    "source_hash": "64694f7b86c9aa45",
+    "origin": "claude"
+  },
+  "events.ladder.registered": {
+    "text": "A réservé une place à un événement",
+    "source_hash": "cbea90988b3e1587",
+    "origin": "claude"
+  },
+  "events.ladder.attended": {
+    "text": "Est venu à un événement",
+    "source_hash": "963c02ac296f61aa",
+    "origin": "claude"
+  },
+  "events.ladder.noShow": {
+    "text": "N’est pas venu à un événement",
+    "source_hash": "dd50c6f06e03de30",
+    "origin": "claude"
+  },
+  "events.paid.ladderBought": {
+    "text": "A acheté des billets pour un événement",
+    "source_hash": "08a3347b64ca2209",
+    "origin": "claude"
+  },
+  "events.gala.title": {
+    "text": "Options de gala",
+    "source_hash": "8ab6ff0cb908c932",
+    "origin": "claude"
+  },
+  "events.gala.seating": {
+    "text": "Placer les invités à des tables",
+    "source_hash": "0bf9a2ccd4ac9aef",
+    "origin": "claude"
+  },
+  "events.gala.seatingHint": {
+    "text": "Une réservation de table prend une table libre qui lui convient. Vous placez tous les autres dans l’onglet Plan de salle.",
+    "source_hash": "b7562598372e3e44",
+    "origin": "claude"
+  },
+  "events.gala.waitlist": {
+    "text": "Tenir une liste d’attente une fois complet",
+    "source_hash": "6257875c9b23b9b8",
+    "origin": "claude"
+  },
+  "events.gala.offerHours": {
+    "text": "Heures pour réclamer une place libérée",
+    "source_hash": "9da54cb54a37911c",
+    "origin": "claude"
+  },
+  "events.gala.offerHoursHint": {
+    "text": "Quand une place se libère, la personne suivante reçoit un lien par courriel. Après ce nombre d’heures, la place passe à la personne d’après.",
+    "source_hash": "a1748a0535bd40ae",
+    "origin": "claude"
+  },
+  "events.gala.texts": {
+    "text": "Envoyer aussi le rappel de la veille par texto",
+    "source_hash": "ff84361fb90c6ee5",
+    "origin": "claude"
+  },
+  "events.gala.textsHint": {
+    "text": "Seulement aux personnes qui n’ont pas demandé l’arrêt, et jamais pendant les heures de repos.",
+    "source_hash": "9c8b981cd4d595e6",
+    "origin": "claude"
+  },
+  "events.gala.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "events.memberPrice": {
+    "text": "Prix pour les membres ($)",
+    "source_hash": "e300ec223d140018",
+    "origin": "claude"
+  },
+  "events.memberPriceHint": {
+    "text": "Affiché avec « avec le code de membre ». Laissez vide s’il n’y a pas de prix pour les membres.",
+    "source_hash": "0323f2613d908fd2",
+    "origin": "claude"
+  },
+  "events.extras.title": {
+    "text": "Suppléments",
+    "source_hash": "c30f7d44d5e02d39",
+    "origin": "claude"
+  },
+  "events.extras.hint": {
+    "text": "Ce que les gens peuvent ajouter à une réservation, comme le stationnement ou le vestiaire.",
+    "source_hash": "64fba5f5fab54264",
+    "origin": "claude"
+  },
+  "events.extras.none": {
+    "text": "Aucun supplément pour l’instant.",
+    "source_hash": "90ab973618246b40",
+    "origin": "claude"
+  },
+  "events.extras.name": {
+    "text": "Ce que c’est",
+    "source_hash": "777098601da5c796",
+    "origin": "claude"
+  },
+  "events.extras.price": {
+    "text": "Prix ($, 0 si gratuit)",
+    "source_hash": "42da9b60c2e62196",
+    "origin": "claude"
+  },
+  "events.extras.howMany": {
+    "text": "Combien en tout (vide pour aucune limite)",
+    "source_hash": "b4b83b44759261a2",
+    "origin": "claude"
+  },
+  "events.extras.max": {
+    "text": "Maximum par réservation",
+    "source_hash": "3e25b815b0b94f43",
+    "origin": "claude"
+  },
+  "events.extras.add": {
+    "text": "Ajouter un supplément",
+    "source_hash": "ce0aa85f85b5eaa9",
+    "origin": "claude"
+  },
+  "events.extras.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "events.extras.stop": {
+    "text": "Ne plus offrir",
+    "source_hash": "7710e3e42c030493",
+    "origin": "claude"
+  },
+  "events.extras.stopped": {
+    "text": "Arrêté",
+    "source_hash": "f7dce9a3e299b394",
+    "origin": "claude"
+  },
+  "events.extras.taken": {
+    "text": "{n} pris",
+    "source_hash": "7d732ca3de47d0f5",
+    "origin": "claude"
+  },
+  "events.codes.title": {
+    "text": "Codes",
+    "source_hash": "b6d428f951a7cd1d",
+    "origin": "claude"
+  },
+  "events.codes.hint": {
+    "text": "Un code réduit le prix des places payantes. Le code de membre donne aux membres en règle leur prix de membre.",
+    "source_hash": "cdff7080e2b9032d",
+    "origin": "claude"
+  },
+  "events.codes.none": {
+    "text": "Aucun code pour l’instant.",
+    "source_hash": "be77024c4449e2d6",
+    "origin": "claude"
+  },
+  "events.codes.code": {
+    "text": "Code",
+    "source_hash": "a0ec33854e7c1c2c",
+    "origin": "claude"
+  },
+  "events.codes.kind": {
+    "text": "Ce qu’il fait",
+    "source_hash": "0824d5cd199513e8",
+    "origin": "claude"
+  },
+  "events.codes.percent": {
+    "text": "Pourcentage de rabais",
+    "source_hash": "4e2a00e6e37fe0b1",
+    "origin": "claude"
+  },
+  "events.codes.amount": {
+    "text": "Dollars de rabais par place",
+    "source_hash": "07ef22bc1dc80cf2",
+    "origin": "claude"
+  },
+  "events.codes.members": {
+    "text": "Prix pour les membres (membres seulement)",
+    "source_hash": "0ecb9048a94b1d43",
+    "origin": "claude"
+  },
+  "events.codes.value": {
+    "text": "Combien",
+    "source_hash": "71e6d9d1e45ac4f3",
+    "origin": "claude"
+  },
+  "events.codes.maxUses": {
+    "text": "Nombre maximal d’utilisations (vide pour aucune limite)",
+    "source_hash": "217f82ff228f3cb7",
+    "origin": "claude"
+  },
+  "events.codes.add": {
+    "text": "Ajouter le code",
+    "source_hash": "1b8031b8a1e5b341",
+    "origin": "claude"
+  },
+  "events.codes.stop": {
+    "text": "Arrêter",
+    "source_hash": "4ee9d286c71e2834",
+    "origin": "claude"
+  },
+  "events.codes.stopped": {
+    "text": "Arrêté",
+    "source_hash": "f7dce9a3e299b394",
+    "origin": "claude"
+  },
+  "events.codes.uses": {
+    "text": "Utilisé {n} fois",
+    "source_hash": "4569fb23fbbd9b0e",
+    "origin": "claude"
+  },
+  "events.codes.usesOf": {
+    "text": "Utilisé {n} fois sur {max}",
+    "source_hash": "176a6fc2010740ac",
+    "origin": "claude"
+  },
+  "events.codes.percentOff": {
+    "text": "{n} % de rabais",
+    "source_hash": "14adffb1164debf4",
+    "origin": "claude"
+  },
+  "events.codes.amountOff": {
+    "text": "{amount} de rabais",
+    "source_hash": "f66419a34ec2fd42",
+    "origin": "claude"
+  },
+  "events.codes.memberCode": {
+    "text": "Prix pour les membres",
+    "source_hash": "bbdf86fab97fdda4",
+    "origin": "claude"
+  },
+  "events.wait.title": {
+    "text": "Liste d’attente",
+    "source_hash": "407c560c49ae5217",
+    "origin": "claude"
+  },
+  "events.wait.none": {
+    "text": "Personne n’attend.",
+    "source_hash": "afd7c679b6253581",
+    "origin": "claude"
+  },
+  "events.wait.count": {
+    "text": "{n} en attente",
+    "source_hash": "10da0c01d007103e",
+    "origin": "claude"
+  },
+  "events.wait.offerNow": {
+    "text": "Offrir maintenant les places libérées",
+    "source_hash": "d0c945b0c91432a8",
+    "origin": "claude"
+  },
+  "events.wait.remove": {
+    "text": "Retirer",
+    "source_hash": "d5656c1355688d6a",
+    "origin": "claude"
+  },
+  "events.wait.places": {
+    "text": "{n} × {kind}",
+    "source_hash": "f3f1ba4a213336ec",
+    "origin": "claude"
+  },
+  "events.wait.status.waiting": {
+    "text": "En attente",
+    "source_hash": "47c81becc9396d31",
+    "origin": "claude"
+  },
+  "events.wait.status.offered": {
+    "text": "Offert jusqu’à {when}",
+    "source_hash": "7014e2cbf9e4b32d",
+    "origin": "claude"
+  },
+  "events.wait.status.claimed": {
+    "text": "Réclamé",
+    "source_hash": "2bf0e1699032d3f7",
+    "origin": "claude"
+  },
+  "events.wait.status.expired": {
+    "text": "N’a pas réclamé à temps",
+    "source_hash": "170f1d046f1dafd7",
+    "origin": "claude"
+  },
+  "events.wait.status.left": {
+    "text": "A cédé sa place",
+    "source_hash": "3552e3e74c970ad1",
+    "origin": "claude"
+  },
+  "events.host.title": {
+    "text": "Hôte",
+    "source_hash": "c329dcd34315801b",
+    "origin": "claude"
+  },
+  "events.host.hint": {
+    "text": "L’hôte reçoit un lien vers sa propre liste d’invités. Il peut ajouter des invités, en retirer et noter leur arrivée. Il ne voit jamais les adresses courriel ni les numéros de téléphone.",
+    "source_hash": "ac376222bd5686d9",
+    "origin": "claude"
+  },
+  "events.host.none": {
+    "text": "Aucun hôte pour l’instant.",
+    "source_hash": "c78c8d52906d5802",
+    "origin": "claude"
+  },
+  "events.host.pick": {
+    "text": "Choisir l’hôte",
+    "source_hash": "41c9578171c57192",
+    "origin": "claude"
+  },
+  "events.host.change": {
+    "text": "Changer d’hôte",
+    "source_hash": "9a85c4e3c715969d",
+    "origin": "claude"
+  },
+  "events.host.remove": {
+    "text": "Aucun hôte",
+    "source_hash": "35c592ad407888f0",
+    "origin": "claude"
+  },
+  "events.host.send": {
+    "text": "Envoyer son lien à l’hôte par courriel",
+    "source_hash": "30514dfce048bb0d",
+    "origin": "claude"
+  },
+  "events.host.sendAgain": {
+    "text": "Envoyer un nouveau lien",
+    "source_hash": "6de2cffc9301c743",
+    "origin": "claude"
+  },
+  "events.host.sendHint": {
+    "text": "Un nouveau lien désactive l’ancien.",
+    "source_hash": "04324d5a251be180",
+    "origin": "claude"
+  },
+  "events.host.sent": {
+    "text": "Envoyé. Vous pouvez aussi lui transmettre ce lien :",
+    "source_hash": "883c07c58aae28ec",
+    "origin": "claude"
+  },
+  "events.host.noEmail": {
+    "text": "Aucune adresse courriel au dossier. Copiez le lien et envoyez-le autrement.",
+    "source_hash": "d7cbf8c9a97d5f7d",
+    "origin": "claude"
+  },
+  "events.follow.title": {
+    "text": "Après l’événement",
+    "source_hash": "82be2c3c41a2146c",
+    "origin": "claude"
+  },
+  "events.follow.hint": {
+    "text": "Un merci à toutes les personnes venues, et un mot différent à celles qui ne sont pas venues. Il part une seule fois, et seulement aux personnes qui ont accepté vos courriels, jusqu’à ce que votre agent financier ou votre avocat confirme qu’il peut aller à tout le monde.",
+    "source_hash": "81ee71edcaa75238",
+    "origin": "claude"
+  },
+  "events.follow.thanks": {
+    "text": "Aux personnes venues",
+    "source_hash": "3eebf751156c2f1f",
+    "origin": "claude"
+  },
+  "events.follow.thanksDefault": {
+    "text": "Merci d’être venu. Votre présence comptait beaucoup pour nous.",
+    "source_hash": "f47ef70dcf26b228",
+    "origin": "claude"
+  },
+  "events.follow.missed": {
+    "text": "Aux personnes qui ne sont pas venues",
+    "source_hash": "bed175546feb8511",
+    "origin": "claude"
+  },
+  "events.follow.missedDefault": {
+    "text": "Désolés de vous avoir manqué. Nous espérons vous voir au prochain.",
+    "source_hash": "d2bf35eae9e3506d",
+    "origin": "claude"
+  },
+  "events.follow.send": {
+    "text": "Envoyer le suivi",
+    "source_hash": "8242d359e063d0d9",
+    "origin": "claude"
+  },
+  "events.follow.sent": {
+    "text": "En route vers les personnes qui ont accepté vos courriels : {thanked} remerciements, {missed} mots « désolés de vous avoir manqué ».",
+    "source_hash": "4b40f582787e6f16",
+    "origin": "claude"
+  },
+  "events.follow.held": {
+    "text": {
+      "one": "{n} personne n’a pas accepté vos courriels et n’en recevra donc pas.",
+      "many": "{n} de personnes n’ont pas accepté vos courriels et n’en recevront donc pas.",
+      "other": "{n} personnes n’ont pas accepté vos courriels et n’en recevront donc pas."
+    },
+    "source_hash": "5de94ef6ccd9f2f9",
+    "origin": "claude"
+  },
+  "events.follow.done": {
+    "text": "Le suivi est parti le {day}.",
+    "source_hash": "2a2f7a12c772b6fe",
+    "origin": "claude"
+  },
+  "events.follow.notOver": {
+    "text": "Vous pourrez l’envoyer une fois l’événement terminé.",
+    "source_hash": "81b7cd3209fa1978",
+    "origin": "claude"
+  },
+  "events.one.tabSeating": {
+    "text": "Plan de salle",
+    "source_hash": "5011574ab91d17a9",
+    "origin": "claude"
+  },
+  "events.one.tabDashboard": {
+    "text": "Tableau de bord",
+    "source_hash": "9a358e8ce5a49bc9",
+    "origin": "claude"
+  },
+  "events.door.atTable": {
+    "text": "Table : {table}",
+    "source_hash": "776f935c80c624ca",
+    "origin": "claude"
+  },
+  "events.seat.tables": {
+    "text": "Tables",
+    "source_hash": "9ecd61326d49b76f",
+    "origin": "claude"
+  },
+  "events.seat.noTables": {
+    "text": "Aucune table pour l’instant. Ajoutez-en ci-dessous.",
+    "source_hash": "3e878299231ea9d1",
+    "origin": "claude"
+  },
+  "events.seat.addMany": {
+    "text": "Ajouter des tables",
+    "source_hash": "41d666cf47e4ae3b",
+    "origin": "claude"
+  },
+  "events.seat.count": {
+    "text": "Combien",
+    "source_hash": "8331aa31f755c9c7",
+    "origin": "claude"
+  },
+  "events.seat.seats": {
+    "text": "Places par table",
+    "source_hash": "ef2102cd6ba3ed67",
+    "origin": "claude"
+  },
+  "events.seat.add": {
+    "text": "Ajouter",
+    "source_hash": "7ace4e742cf0f3dc",
+    "origin": "claude"
+  },
+  "events.seat.taken": {
+    "text": "{taken} sur {seats}",
+    "source_hash": "3fafcddbfb9e684a",
+    "origin": "claude"
+  },
+  "events.seat.rename": {
+    "text": "Renommer la table",
+    "source_hash": "87d2df7365b2228b",
+    "origin": "claude"
+  },
+  "events.seat.newName": {
+    "text": "Nom de la table",
+    "source_hash": "0ae412af5998bedd",
+    "origin": "claude"
+  },
+  "events.seat.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "events.seat.removeTable": {
+    "text": "Retirer la table",
+    "source_hash": "1f2523d2367bc772",
+    "origin": "claude"
+  },
+  "events.seat.unseated": {
+    "text": "Pas encore placés",
+    "source_hash": "5d1b7b0204e91262",
+    "origin": "claude"
+  },
+  "events.seat.allSeated": {
+    "text": "Tout le monde a une place.",
+    "source_hash": "3d069ce5ed7ae111",
+    "origin": "claude"
+  },
+  "events.seat.auto": {
+    "text": "Placer tous les autres",
+    "source_hash": "55ffa25d995f6a79",
+    "origin": "claude"
+  },
+  "events.seat.autoDone": {
+    "text": {
+      "one": "{seated} placés. {n} a encore besoin d’une table.",
+      "many": "{seated} placés. {n} de personnes ont encore besoin d’une table.",
+      "other": "{seated} placés. {n} ont encore besoin d’une table."
+    },
+    "source_hash": "2f400f6cfa896ad8",
+    "origin": "claude"
+  },
+  "events.seat.autoDoneAll": {
+    "text": "{seated} placés. Tout le monde a une place.",
+    "source_hash": "5ff213e320d6b642",
+    "origin": "claude"
+  },
+  "events.seat.party": {
+    "text": "Groupe de {n}",
+    "source_hash": "325b3d9fccb4b563",
+    "origin": "claude"
+  },
+  "events.seat.moveTo": {
+    "text": "Déplacer à",
+    "source_hash": "9899c6c6c09052df",
+    "origin": "claude"
+  },
+  "events.seat.pickTable": {
+    "text": "Choisir une table",
+    "source_hash": "5f7317f55550f424",
+    "origin": "claude"
+  },
+  "events.seat.unseat": {
+    "text": "Retirer de la table",
+    "source_hash": "842234f57689185a",
+    "origin": "claude"
+  },
+  "events.seat.dragHint": {
+    "text": "Choisissez une table pour chaque groupe, ou faites glisser un groupe sur une table.",
+    "source_hash": "7747839dffa31f27",
+    "origin": "claude"
+  },
+  "events.seat.print": {
+    "text": "Imprimer",
+    "source_hash": "27a788db312317ca",
+    "origin": "claude"
+  },
+  "events.seat.printTables": {
+    "text": "Liste des tables",
+    "source_hash": "e977c7f07ee44659",
+    "origin": "claude"
+  },
+  "events.seat.printCards": {
+    "text": "Cartons de table",
+    "source_hash": "d92d8b25b249f181",
+    "origin": "claude"
+  },
+  "events.seat.printBadges": {
+    "text": "Porte-noms",
+    "source_hash": "6d78170a6e6fb77a",
+    "origin": "claude"
+  },
+  "events.seat.printNow": {
+    "text": "Imprimer cette page",
+    "source_hash": "3369a814209ee548",
+    "origin": "claude"
+  },
+  "events.seat.back": {
+    "text": "Retour au plan de salle",
+    "source_hash": "40ec6a2b408e93cf",
+    "origin": "claude"
+  },
+  "events.seat.noTable": {
+    "text": "Aucune table",
+    "source_hash": "6e7962e58802f68b",
+    "origin": "claude"
+  },
+  "events.dash.places": {
+    "text": "Places réservées",
+    "source_hash": "ec7ee51388002274",
+    "origin": "claude"
+  },
+  "events.dash.left": {
+    "text": "Places restantes",
+    "source_hash": "9cfa8d9642d48d4e",
+    "origin": "claude"
+  },
+  "events.dash.came": {
+    "text": "Venus",
+    "source_hash": "f501fb673e52ca87",
+    "origin": "claude"
+  },
+  "events.dash.missed": {
+    "text": "Absents",
+    "source_hash": "bcc95cb9366bfd47",
+    "origin": "claude"
+  },
+  "events.dash.held": {
+    "text": "Paiement en cours",
+    "source_hash": "f8d1cb35e11b58e9",
+    "origin": "claude"
+  },
+  "events.dash.waiting": {
+    "text": "En attente",
+    "source_hash": "47c81becc9396d31",
+    "origin": "claude"
+  },
+  "events.dash.byKind": {
+    "text": "Par type",
+    "source_hash": "50be46af8a6b4263",
+    "origin": "claude"
+  },
+  "events.dash.kind": {
+    "text": "Type",
+    "source_hash": "12a418f94c2fa59a",
+    "origin": "claude"
+  },
+  "events.dash.orders": {
+    "text": "Réservations",
+    "source_hash": "7c2dcdb2f0a96bc1",
+    "origin": "claude"
+  },
+  "events.dash.checkins": {
+    "text": "Arrivées au fil du temps",
+    "source_hash": "867840d1f90e2124",
+    "origin": "claude"
+  },
+  "events.dash.noCheckins": {
+    "text": "Aucune arrivée notée pour l’instant.",
+    "source_hash": "45733bf34fadf935",
+    "origin": "claude"
+  },
+  "events.dash.checkinsAt": {
+    "text": "{n} à {time}",
+    "source_hash": "1db7a72160054dda",
+    "origin": "claude"
+  },
+  "events.dash.money": {
+    "text": "Argent",
+    "source_hash": "a0ef35bd0edee8a3",
+    "origin": "claude"
+  },
+  "events.dash.taken": {
+    "text": "Encaissé",
+    "source_hash": "3b5aea4e82da5a3a",
+    "origin": "claude"
+  },
+  "events.dash.fmv": {
+    "text": "Juste valeur marchande",
+    "source_hash": "9ad2a06c1184db63",
+    "origin": "claude"
+  },
+  "events.dash.contribution": {
+    "text": "Contributions",
+    "source_hash": "78d2672269ffe511",
+    "origin": "claude"
+  },
+  "events.dash.refunded": {
+    "text": "Remboursé",
+    "source_hash": "7c7060d048de0c7f",
+    "origin": "claude"
+  },
+  "events.dash.revenue": {
+    "text": "Encaissé",
+    "source_hash": "3b5aea4e82da5a3a",
+    "origin": "claude"
+  },
+  "events.list.title": {
+    "text": "Événements",
+    "source_hash": "2a41db4e4ceb1c52",
+    "origin": "claude"
+  },
+  "events.list.upcoming": {
+    "text": "À venir",
+    "source_hash": "ea14a216eb4c640a",
+    "origin": "claude"
+  },
+  "events.list.past": {
+    "text": "Passés",
+    "source_hash": "cdb09e078579aec2",
+    "origin": "claude"
+  },
+  "events.list.none": {
+    "text": "Aucun événement pour l’instant. Créez-en un ici, ou à partir d’un événement dans Quarts.",
+    "source_hash": "e1c93076e92835da",
+    "origin": "claude"
+  },
+  "events.list.nonePast": {
+    "text": "Rien de passé pour l’instant.",
+    "source_hash": "97f86387ec1d92f9",
+    "origin": "claude"
+  },
+  "events.list.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "events.list.unavailable": {
+    "text": "Les événements ne se sont pas chargés. Réessayez.",
+    "source_hash": "078827d2841f6497",
+    "origin": "claude"
+  },
+  "events.list.retry": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "events.list.going": {
+    "text": {
+      "one": "{n} participant",
+      "many": "{n} de participants",
+      "other": "{n} participants"
+    },
+    "source_hash": "bd3055754a37c86a",
+    "origin": "claude"
+  },
+  "events.list.goingOf": {
+    "text": "{n} participants sur {cap}",
+    "source_hash": "24ccaf8fd1f23cb4",
+    "origin": "claude"
+  },
+  "events.list.onSite": {
+    "text": "Sur le site Web",
+    "source_hash": "247a6a49e73400ec",
+    "origin": "claude"
+  },
+  "events.list.draft": {
+    "text": "Pas sur le site Web",
+    "source_hash": "e1d19e854aa375d0",
+    "origin": "claude"
+  },
+  "events.list.cancelled": {
+    "text": "Annulé",
+    "source_hash": "8ed5963f2097094d",
+    "origin": "claude"
+  },
+  "events.new.open": {
+    "text": "Nouvel événement",
+    "source_hash": "54c772580c2c25d2",
+    "origin": "claude"
+  },
+  "events.new.searchWords": {
+    "text": "événement gala collecte de fonds invitation assemblée publique fête à la maison event rsvp",
+    "source_hash": "6602033c5fcf69b0",
+    "origin": "claude"
+  },
+  "events.new.title": {
+    "text": "Nouvel événement",
+    "source_hash": "54c772580c2c25d2",
+    "origin": "claude"
+  },
+  "events.new.name": {
+    "text": "Nom",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "events.new.starts": {
+    "text": "Début",
+    "source_hash": "3d66aa55175f9201",
+    "origin": "claude"
+  },
+  "events.new.ends": {
+    "text": "Fin",
+    "source_hash": "add1df196174b0c1",
+    "origin": "claude"
+  },
+  "events.new.where": {
+    "text": "Lieu",
+    "source_hash": "8f21334d30829754",
+    "origin": "claude"
+  },
+  "events.new.room": {
+    "text": "Nombre de places",
+    "source_hash": "a916ef6f8ae6a4c7",
+    "origin": "claude"
+  },
+  "events.new.roomHint": {
+    "text": "Laissez vide pour aucune limite.",
+    "source_hash": "7cc2e20716a5619d",
+    "origin": "claude"
+  },
+  "events.new.kind": {
+    "text": "Type d’événement",
+    "source_hash": "042ad599e26c9e9f",
+    "origin": "claude"
+  },
+  "events.new.save": {
+    "text": "Créer l’événement",
+    "source_hash": "c54abac29b282e64",
+    "origin": "claude"
+  },
+  "events.new.cancel": {
+    "text": "Annuler",
+    "source_hash": "23e5036ec7158c95",
+    "origin": "claude"
+  },
+  "events.new.needName": {
+    "text": "Donnez-lui un nom",
+    "source_hash": "ff83534ceb46e4ee",
+    "origin": "claude"
+  },
+  "events.new.needStart": {
+    "text": "Choisissez l’heure du début",
+    "source_hash": "a5b21bee9e310266",
+    "origin": "claude"
+  },
+  "events.new.endAfter": {
+    "text": "La fin doit venir après le début",
+    "source_hash": "8ce36ca5566e5d26",
+    "origin": "claude"
+  },
+  "events.kind.gala": {
+    "text": "Gala",
+    "source_hash": "7fc3d60de8f77063",
+    "origin": "claude"
+  },
+  "events.kind.fundraiser": {
+    "text": "Collecte de fonds",
+    "source_hash": "d6db07aa546c3629",
+    "origin": "claude"
+  },
+  "events.kind.town-hall": {
+    "text": "Assemblée publique",
+    "source_hash": "e6d0b1f90ce22e8f",
+    "origin": "claude"
+  },
+  "events.kind.rally": {
+    "text": "Rassemblement",
+    "source_hash": "7207b1afb7d11a96",
+    "origin": "claude"
+  },
+  "events.kind.house-party": {
+    "text": "Fête à la maison",
+    "source_hash": "b60c0ccc4d35a365",
+    "origin": "claude"
+  },
+  "events.kind.training": {
+    "text": "Formation",
+    "source_hash": "8335808f7d1811df",
+    "origin": "claude"
+  },
+  "events.kind.kickoff": {
+    "text": "Lancement",
+    "source_hash": "4e04d4d4848b1a37",
+    "origin": "claude"
+  },
+  "events.kind.online": {
+    "text": "En ligne",
+    "source_hash": "d0f69b716f7f2cbd",
+    "origin": "claude"
+  },
+  "events.kind.other": {
+    "text": "Autre",
+    "source_hash": "f77f6d351a581f0d",
+    "origin": "claude"
+  },
+  "events.one.back": {
+    "text": "← Événements",
+    "source_hash": "9615e2f2d53e5a6a",
+    "origin": "claude"
+  },
+  "events.one.tabDetails": {
+    "text": "Détails",
+    "source_hash": "aaa148cb3fd861d6",
+    "origin": "claude"
+  },
+  "events.one.tabGuests": {
+    "text": "Invités",
+    "source_hash": "ae8a4dafcc4d0c0e",
+    "origin": "claude"
+  },
+  "events.one.notFound": {
+    "text": "Cet événement n’est plus ici.",
+    "source_hash": "65d4ce937411f5df",
+    "origin": "claude"
+  },
+  "events.one.shift": {
+    "text": "L’heure, le lieu et le nombre de places sont dans son quart",
+    "source_hash": "af7f33f2b828fef4",
+    "origin": "claude"
+  },
+  "events.one.openShift": {
+    "text": "Ouvrir le quart",
+    "source_hash": "9347c196d0edab51",
+    "origin": "claude"
+  },
+  "events.one.going": {
+    "text": "{n} participants",
+    "source_hash": "f387d9f82ee4afc1",
+    "origin": "claude"
+  },
+  "events.one.goingOf": {
+    "text": "{n} participants sur {cap}",
+    "source_hash": "24ccaf8fd1f23cb4",
+    "origin": "claude"
+  },
+  "events.one.cancelledOn": {
+    "text": "Annulé le {day}",
+    "source_hash": "507654e2d4508e1b",
+    "origin": "claude"
+  },
+  "events.one.website": {
+    "text": "Sur le site Web",
+    "source_hash": "247a6a49e73400ec",
+    "origin": "claude"
+  },
+  "events.one.publish": {
+    "text": "L’inscrire parmi les événements du site Web",
+    "source_hash": "e290f6e977eed75c",
+    "origin": "claude"
+  },
+  "events.one.unpublish": {
+    "text": "Le retirer des événements du site Web",
+    "source_hash": "300bcececcf4daef",
+    "origin": "claude"
+  },
+  "events.one.websiteHint": {
+    "text": "Il paraît avec les autres événements du site Web et a sa propre page, où les gens réservent leurs places. Chaque réservation reçoit un courriel avec ses places et ses codes pour l’entrée.",
+    "source_hash": "98bda863a3e5450e",
+    "origin": "claude"
+  },
+  "events.one.openPage": {
+    "text": "Ouvrir sa page sur le site Web",
+    "source_hash": "7bc306cbf901c3fd",
+    "origin": "claude"
+  },
+  "events.one.slug": {
+    "text": "Son adresse",
+    "source_hash": "2dba9d8d03c45f55",
+    "origin": "claude"
+  },
+  "events.one.slugHint": {
+    "text": "La page est à /events/{slug}. Lettres minuscules, chiffres et tirets.",
+    "source_hash": "6d89d3f1002cf791",
+    "origin": "claude"
+  },
+  "events.one.slugExample": {
+    "text": "gala-du-printemps",
+    "source_hash": "b3e08c21dd1ee54a",
+    "origin": "claude"
+  },
+  "events.one.settings": {
+    "text": "Paramètres",
+    "source_hash": "3c3ebb9e731af521",
+    "origin": "claude"
+  },
+  "events.one.kind": {
+    "text": "Type d’événement",
+    "source_hash": "042ad599e26c9e9f",
+    "origin": "claude"
+  },
+  "events.one.summary": {
+    "text": "Une ligne à son sujet",
+    "source_hash": "17088ea619eec7ab",
+    "origin": "claude"
+  },
+  "events.one.description": {
+    "text": "Plus de détails",
+    "source_hash": "5a9c5b68f16ee7e0",
+    "origin": "claude"
+  },
+  "events.one.online": {
+    "text": "Lien en ligne",
+    "source_hash": "e7af88a4430aed36",
+    "origin": "claude"
+  },
+  "events.one.onlineHint": {
+    "text": "Dans le courriel aux personnes qui réservent sur le site Web, et à tous les participants la veille.",
+    "source_hash": "06cb950907fe1e1f",
+    "origin": "claude"
+  },
+  "events.one.guests": {
+    "text": "Invités que chaque personne peut amener",
+    "source_hash": "2dc722919c58d965",
+    "origin": "claude"
+  },
+  "events.one.askNeeds": {
+    "text": "Demander les besoins alimentaires et d’accessibilité",
+    "source_hash": "e30bed879d23ad67",
+    "origin": "claude"
+  },
+  "events.one.keepNeeds": {
+    "text": "Effacer les besoins après ce nombre de jours",
+    "source_hash": "fc17f18e99f74b44",
+    "origin": "claude"
+  },
+  "events.one.addressAfter": {
+    "text": "Montrer l’adresse seulement aux personnes qui répondent",
+    "source_hash": "60960f75f89d3eb5",
+    "origin": "claude"
+  },
+  "events.one.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "events.one.saved": {
+    "text": "✓ Enregistré",
+    "source_hash": "9931344d702e3355",
+    "origin": "claude"
+  },
+  "events.one.types": {
+    "text": "Ce que les gens réservent",
+    "source_hash": "c2e429905ca65a94",
+    "origin": "claude"
+  },
+  "events.one.typeName": {
+    "text": "Nom",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "events.one.typeHowMany": {
+    "text": "Combien",
+    "source_hash": "8331aa31f755c9c7",
+    "origin": "claude"
+  },
+  "events.one.typeHowManyHint": {
+    "text": "Pour une table, le nombre de tables. Laissez vide pour laisser la salle décider.",
+    "source_hash": "0e54b3aae13fca10",
+    "origin": "claude"
+  },
+  "events.one.typeSeats": {
+    "text": "Places chacune",
+    "source_hash": "b6a61dc5ce141642",
+    "origin": "claude"
+  },
+  "events.one.typeSeatsHint": {
+    "text": "Plus de 1 pour une table.",
+    "source_hash": "e8444bddaf823d1d",
+    "origin": "claude"
+  },
+  "events.one.typeFrom": {
+    "text": "Ouverture des réservations",
+    "source_hash": "fdd91bd80e4f9e59",
+    "origin": "claude"
+  },
+  "events.one.typeUntil": {
+    "text": "Fermeture des réservations",
+    "source_hash": "66ae5ca57398ac99",
+    "origin": "claude"
+  },
+  "events.one.typeMax": {
+    "text": "Maximum à la fois",
+    "source_hash": "4b70cdd2aaefab0e",
+    "origin": "claude"
+  },
+  "events.one.typeAdd": {
+    "text": "Ajouter",
+    "source_hash": "35941f4fb6107c4c",
+    "origin": "claude"
+  },
+  "events.one.typeAddOpen": {
+    "text": "Ajouter un autre type de réservation",
+    "source_hash": "b7d10f0658ae5968",
+    "origin": "claude"
+  },
+  "events.one.typeNew": {
+    "text": "Un autre type de réservation",
+    "source_hash": "2c1de0f63a7bd236",
+    "origin": "claude"
+  },
+  "events.one.typeAddCancel": {
+    "text": "Annuler",
+    "source_hash": "23e5036ec7158c95",
+    "origin": "claude"
+  },
+  "events.one.typeSave": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "events.one.typeStop": {
+    "text": "Arrêter",
+    "source_hash": "4ee9d286c71e2834",
+    "origin": "claude"
+  },
+  "events.one.typeStopped": {
+    "text": "Arrêté",
+    "source_hash": "f7dce9a3e299b394",
+    "origin": "claude"
+  },
+  "events.one.typeWalkIn": {
+    "text": "À la porte",
+    "source_hash": "c642824f9a3ae9e8",
+    "origin": "claude"
+  },
+  "events.one.typeTaken": {
+    "text": "{n} pris",
+    "source_hash": "7d732ca3de47d0f5",
+    "origin": "claude"
+  },
+  "events.one.typeFree": {
+    "text": "Gratuit",
+    "source_hash": "35635646abaa8ec7",
+    "origin": "claude"
+  },
+  "events.one.tell": {
+    "text": "Aviser tous les participants",
+    "source_hash": "e5891f0af3da0ef9",
+    "origin": "claude"
+  },
+  "events.one.tellNote": {
+    "text": "Quoi dire",
+    "source_hash": "40c21922e9e29392",
+    "origin": "claude"
+  },
+  "events.one.tellSend": {
+    "text": "Envoyer",
+    "source_hash": "16c9a0d01ce29295",
+    "origin": "claude"
+  },
+  "events.one.tellSent": {
+    "text": {
+      "one": "✓ En route vers {n} personne",
+      "many": "✓ En route vers {n} de personnes",
+      "other": "✓ En route vers {n} personnes"
+    },
+    "source_hash": "70c4d01b62d59c01",
+    "origin": "claude"
+  },
+  "events.one.tellAsk": {
+    "text": "L’heure ou le lieu a changé. Aviser tous les participants?",
+    "source_hash": "0639ad1c2f20edc0",
+    "origin": "claude"
+  },
+  "events.one.crew": {
+    "text": "Quarts de l’équipe",
+    "source_hash": "3f84b597deaeff03",
+    "origin": "claude"
+  },
+  "events.one.crewNone": {
+    "text": "Aucun quart d’équipe lié.",
+    "source_hash": "da8dd3628b1aafb5",
+    "origin": "claude"
+  },
+  "events.one.crewAdd": {
+    "text": "Lier un quart",
+    "source_hash": "f6e4edfaeb56ef1d",
+    "origin": "claude"
+  },
+  "events.one.crewRemove": {
+    "text": "Délier",
+    "source_hash": "882111f4204cdeaf",
+    "origin": "claude"
+  },
+  "events.one.crewBooked": {
+    "text": "{n} inscrits",
+    "source_hash": "e263a9db84bcb0a4",
+    "origin": "claude"
+  },
+  "events.one.cancel": {
+    "text": "Annuler l’événement",
+    "source_hash": "da881a929afce45d",
+    "origin": "claude"
+  },
+  "events.one.cancelNote": {
+    "text": "Quoi dire à tous les participants",
+    "source_hash": "24256f1337d72be6",
+    "origin": "claude"
+  },
+  "events.one.cancelAsk": {
+    "text": "L’annuler? Tous les participants sont avisés, et les réponses s’arrêtent.",
+    "source_hash": "0c233fe0087ce030",
+    "origin": "claude"
+  },
+  "events.one.cancelYes": {
+    "text": "Oui, l’annuler",
+    "source_hash": "563a36c260d1a928",
+    "origin": "claude"
+  },
+  "events.one.cancelPaid": {
+    "text": {
+      "one": "{n} commande a été payée. Rembourser l’argent?",
+      "many": "{n} de commandes ont été payées. Rembourser l’argent?",
+      "other": "{n} commandes ont été payées. Rembourser l’argent?"
+    },
+    "source_hash": "a183642de9b2faa0",
+    "origin": "claude"
+  },
+  "events.one.cancelRefund": {
+    "text": "Rembourser tout le monde",
+    "source_hash": "7604da4fea8d3c9b",
+    "origin": "claude"
+  },
+  "events.one.cancelKeep": {
+    "text": "Garder l’argent pour l’instant",
+    "source_hash": "9d25a78aab9ff71d",
+    "origin": "claude"
+  },
+  "events.one.cancelKeepHint": {
+    "text": "Vous pourrez rembourser chaque commande plus tard, dans l’onglet Argent.",
+    "source_hash": "819d21ed1bbc2a6a",
+    "origin": "claude"
+  },
+  "events.one.cancelRefunding": {
+    "text": {
+      "one": "{n} remboursement est en route.",
+      "many": "{n} de remboursements sont en route.",
+      "other": "{n} remboursements sont en route."
+    },
+    "source_hash": "38c213d811e0aa9d",
+    "origin": "claude"
+  },
+  "events.one.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "events.one.cancelDone": {
+    "text": {
+      "one": "✓ Annulé. {n} personne est avisée.",
+      "many": "✓ Annulé. {n} de personnes sont avisées.",
+      "other": "✓ Annulé. {n} personnes sont avisées."
+    },
+    "source_hash": "0c886275ec983b44",
+    "origin": "claude"
+  },
+  "events.one.remove": {
+    "text": "Retirer la page de l’événement",
+    "source_hash": "9567c448e2f4ba3c",
+    "origin": "claude"
+  },
+  "events.one.removeAsk": {
+    "text": "Retirer la page de l’événement? Le quart reste.",
+    "source_hash": "6a4b1373dc3922f7",
+    "origin": "claude"
+  },
+  "events.one.removeYes": {
+    "text": "Oui, la retirer",
+    "source_hash": "fa511a03c0de64c9",
+    "origin": "claude"
+  },
+  "events.one.managersOnly": {
+    "text": "Seuls les gestionnaires annulent ou retirent un événement.",
+    "source_hash": "4fafc9f98629eb19",
+    "origin": "claude"
+  },
+  "events.guests.none": {
+    "text": "Personne pour l’instant.",
+    "source_hash": "c89a669a9d7cf083",
+    "origin": "claude"
+  },
+  "events.guests.colName": {
+    "text": "Nom",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "events.guests.colType": {
+    "text": "Réservé",
+    "source_hash": "9de7282fe7368d93",
+    "origin": "claude"
+  },
+  "events.guests.colStatus": {
+    "text": "État",
+    "source_hash": "0be94bdccecf113a",
+    "origin": "claude"
+  },
+  "events.guests.colNeeds": {
+    "text": "Besoins",
+    "source_hash": "7a40c993f32e5018",
+    "origin": "claude"
+  },
+  "events.guests.guestOf": {
+    "text": "Invité de {name}",
+    "source_hash": "5bbfbb19735ab6e3",
+    "origin": "claude"
+  },
+  "events.guests.guestOfGuest": {
+    "text": "Invité d’un invité",
+    "source_hash": "bf14890a870e5b5e",
+    "origin": "claude"
+  },
+  "events.guests.status.issued": {
+    "text": "Participe",
+    "source_hash": "9de62a420c267aba",
+    "origin": "claude"
+  },
+  "events.guests.status.checked-in": {
+    "text": "Arrivé",
+    "source_hash": "e361090cf8746528",
+    "origin": "claude"
+  },
+  "events.guests.status.cancelled": {
+    "text": "Annulé",
+    "source_hash": "8ed5963f2097094d",
+    "origin": "claude"
+  },
+  "events.guests.status.held": {
+    "text": "Retenu",
+    "source_hash": "410b95a12d3607e7",
+    "origin": "claude"
+  },
+  "events.guests.status.refunded": {
+    "text": "Remboursé",
+    "source_hash": "7c7060d048de0c7f",
+    "origin": "claude"
+  },
+  "events.guests.status.released": {
+    "text": "Libéré",
+    "source_hash": "b11f5c50d5d001bd",
+    "origin": "claude"
+  },
+  "events.guests.status.pending": {
+    "text": "Pas encore confirmé",
+    "source_hash": "fb035f949e1a50f5",
+    "origin": "claude"
+  },
+  "events.guests.status.no-show": {
+    "text": "Absent",
+    "source_hash": "bcc95cb9366bfd47",
+    "origin": "claude"
+  },
+  "events.guests.add": {
+    "text": "Ajouter un invité",
+    "source_hash": "48e8faa02cbf7bcf",
+    "origin": "claude"
+  },
+  "events.guests.addPerson": {
+    "text": "Une personne au dossier",
+    "source_hash": "279fae7551509aa5",
+    "origin": "claude"
+  },
+  "events.guests.addName": {
+    "text": "Ou tapez un nom",
+    "source_hash": "49f809f87e40d5dc",
+    "origin": "claude"
+  },
+  "events.guests.addEmail": {
+    "text": "Courriel (facultatif)",
+    "source_hash": "4799543412ac1387",
+    "origin": "claude"
+  },
+  "events.guests.addEmailHint": {
+    "text": "Conservé pour la liste. Aucun courriel ne lui est envoyé.",
+    "source_hash": "9b0519aaf78687bb",
+    "origin": "claude"
+  },
+  "events.guests.addNeeds": {
+    "text": "Besoins (facultatif)",
+    "source_hash": "407e8f7403693ce8",
+    "origin": "claude"
+  },
+  "events.guests.addPlaces": {
+    "text": "Places",
+    "source_hash": "2016956e186855c3",
+    "origin": "claude"
+  },
+  "events.guests.addSave": {
+    "text": "Ajouter",
+    "source_hash": "7ace4e742cf0f3dc",
+    "origin": "claude"
+  },
+  "events.guests.added": {
+    "text": "✓ Ajouté",
+    "source_hash": "1dc66e864c853371",
+    "origin": "claude"
+  },
+  "events.guests.sendPlaces": {
+    "text": "Lui envoyer ses places par courriel",
+    "source_hash": "f2161a1b0392b757",
+    "origin": "claude"
+  },
+  "events.guests.sendPlacesHint": {
+    "text": "Ses codes QR et un lien pour nommer ses invités.",
+    "source_hash": "6b148011151ae300",
+    "origin": "claude"
+  },
+  "events.guests.send": {
+    "text": "Envoyer ses places",
+    "source_hash": "5ff17f98e7bbb594",
+    "origin": "claude"
+  },
+  "events.guests.sendAsk": {
+    "text": "Renvoyer ses places par courriel? Les liens déjà reçus cesseront de fonctionner.",
+    "source_hash": "9837d9471b76d473",
+    "origin": "claude"
+  },
+  "events.guests.sent": {
+    "text": "✓ En route",
+    "source_hash": "2d31fbd77075565b",
+    "origin": "claude"
+  },
+  "events.guests.notSent.no-email": {
+    "text": "Ses places n’ont pas été envoyées : aucune adresse courriel au dossier. Ajoutez-en une à sa fiche, puis utilisez Envoyer ses places.",
+    "source_hash": "e585655bf44ae637",
+    "origin": "claude"
+  },
+  "events.guests.notSent.no-site-address": {
+    "text": "Ses places n’ont pas été envoyées : le site Web n’a pas encore d’adresse. Ajoutez-en une sous Site Web → Paramètres, puis utilisez Envoyer ses places.",
+    "source_hash": "79111b5832620325",
+    "origin": "claude"
+  },
+  "events.guests.sendNeedsEmail": {
+    "text": "Aucune adresse courriel au dossier : ses places ne peuvent donc pas être envoyées.",
+    "source_hash": "ff0e364f8fd0740e",
+    "origin": "claude"
+  },
+  "events.guests.rename": {
+    "text": "Renommer",
+    "source_hash": "f1f2d0ef17fa1ba5",
+    "origin": "claude"
+  },
+  "events.guests.renameTo": {
+    "text": "Nouveau nom",
+    "source_hash": "70b48fd73c3bbc9f",
+    "origin": "claude"
+  },
+  "events.guests.renameSave": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "events.guests.backToBuyer": {
+    "text": "Retour à {name}",
+    "source_hash": "96c6b4ab01475fc7",
+    "origin": "claude"
+  },
+  "events.guests.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "events.guests.cancelAsk": {
+    "text": "Annuler cette place?",
+    "source_hash": "383c3549cc5bb45a",
+    "origin": "claude"
+  },
+  "events.guests.yes": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "events.guests.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "events.guests.download": {
+    "text": "Télécharger la liste",
+    "source_hash": "4e1cd2f96b863eee",
+    "origin": "claude"
+  },
+  "events.guests.downloadNeeds": {
+    "text": "Avec les besoins",
+    "source_hash": "caac749c33ddae43",
+    "origin": "claude"
+  },
+  "events.guests.downloadContacts": {
+    "text": "Avec courriel et téléphone",
+    "source_hash": "9cdc02f9b7011f4d",
+    "origin": "claude"
+  },
+  "events.guests.fromWebsite": {
+    "text": "Site Web",
+    "source_hash": "cd84bd4e01cfb8f1",
+    "origin": "claude"
+  },
+  "events.guests.fromDesk": {
+    "text": "Ajouté ici",
+    "source_hash": "8f724486d04742b5",
+    "origin": "claude"
+  },
+  "events.guests.fromShift": {
+    "text": "Du quart",
+    "source_hash": "1630186de2b0e92b",
+    "origin": "claude"
+  },
+  "events.shift.make": {
+    "text": "En faire une page d’événement",
+    "source_hash": "d5102f26d20b0932",
+    "origin": "claude"
+  },
+  "events.shift.open": {
+    "text": "Ouvrir sa page d’événement",
+    "source_hash": "4292468799eed9ab",
+    "origin": "claude"
+  },
+  "events.shift.crew": {
+    "text": "Ouvrir l’événement auquel il sert",
+    "source_hash": "377428a6c50b6cdd",
+    "origin": "claude"
+  },
+  "events.door.open": {
+    "text": "Ouvrir l’accueil",
+    "source_hash": "9c5e58f7d9864b3a",
+    "origin": "claude"
+  },
+  "events.door.heading": {
+    "text": "À la porte",
+    "source_hash": "c642824f9a3ae9e8",
+    "origin": "claude"
+  },
+  "events.door.count": {
+    "text": "{n} arrivés sur {of}",
+    "source_hash": "f21622d45aa29eb9",
+    "origin": "claude"
+  },
+  "events.door.walkinsIn": {
+    "text": {
+      "one": "dont {n} personne sans réservation",
+      "many": "dont {n} de personnes sans réservation",
+      "other": "dont {n} personnes sans réservation"
+    },
+    "source_hash": "be1105ac9c096b48",
+    "origin": "claude"
+  },
+  "events.door.loading": {
+    "text": "Chargement de la liste des invités…",
+    "source_hash": "41601154b87abd72",
+    "origin": "claude"
+  },
+  "events.door.offline": {
+    "text": "Pas de signal. Les arrivées sont gardées sur ce téléphone et envoyées au retour du signal.",
+    "source_hash": "68f2f95b466731b6",
+    "origin": "claude"
+  },
+  "events.door.copyFrom": {
+    "text": "Liste des invités de {time}",
+    "source_hash": "e5b3b3610a2e6c02",
+    "origin": "claude"
+  },
+  "events.door.notYours": {
+    "text": "Cet accueil ne vous est pas ouvert. Demandez à la personne qui dirige l’événement.",
+    "source_hash": "8eca2fbb3169926e",
+    "origin": "claude"
+  },
+  "events.door.cancelled": {
+    "text": "Cet événement est annulé.",
+    "source_hash": "0c1f613e726991c9",
+    "origin": "claude"
+  },
+  "events.door.scan": {
+    "text": "Lire un code",
+    "source_hash": "12b79aee8e8efce7",
+    "origin": "claude"
+  },
+  "events.door.scanStop": {
+    "text": "Arrêter la caméra",
+    "source_hash": "b08488ea74c101e7",
+    "origin": "claude"
+  },
+  "events.door.scanHint": {
+    "text": "Tenez le code dans le carré.",
+    "source_hash": "15f1eaa2d8a6ac7b",
+    "origin": "claude"
+  },
+  "events.door.noCamera": {
+    "text": "La caméra n’est pas disponible ici. Tapez plutôt le code.",
+    "source_hash": "0c00dc144ec5fb41",
+    "origin": "claude"
+  },
+  "events.door.typeLabel": {
+    "text": "Ou tapez le code",
+    "source_hash": "30203a9e305b64ed",
+    "origin": "claude"
+  },
+  "events.door.typeHint": {
+    "text": "6 lettres et chiffres, sous le code QR",
+    "source_hash": "13f1d348bfdfaa7e",
+    "origin": "claude"
+  },
+  "events.door.typeGo": {
+    "text": "Noter l’arrivée",
+    "source_hash": "5255234a0726c23f",
+    "origin": "claude"
+  },
+  "events.door.findLabel": {
+    "text": "Ou trouvez un nom",
+    "source_hash": "7495f188ee21565f",
+    "origin": "claude"
+  },
+  "events.door.findGo": {
+    "text": "Trouver",
+    "source_hash": "ef4e86e068b29ba9",
+    "origin": "claude"
+  },
+  "events.door.findNone": {
+    "text": "Personne de ce nom.",
+    "source_hash": "a5416fed1d3a5162",
+    "origin": "claude"
+  },
+  "events.door.findShort": {
+    "text": "Tapez au moins 2 lettres.",
+    "source_hash": "ff6eacc63cf26d7a",
+    "origin": "claude"
+  },
+  "events.door.findOffline": {
+    "text": "Il faut du signal pour trouver un nom. Lisez ou tapez le code.",
+    "source_hash": "576ef18b4e9668f5",
+    "origin": "claude"
+  },
+  "events.door.findMore": {
+    "text": "D’autres noms correspondent. Tapez-en davantage.",
+    "source_hash": "ce2d790e4ada8657",
+    "origin": "claude"
+  },
+  "events.door.checkIn": {
+    "text": "Noter l’arrivée",
+    "source_hash": "5255234a0726c23f",
+    "origin": "claude"
+  },
+  "events.door.isIn": {
+    "text": "Arrivé",
+    "source_hash": "2258ee7602408346",
+    "origin": "claude"
+  },
+  "events.door.guest": {
+    "text": "invité",
+    "source_hash": "78d8bd7cd7b25869",
+    "origin": "claude"
+  },
+  "events.door.hasNote": {
+    "text": "a une note pour le bureau",
+    "source_hash": "6a876b6a35971a1d",
+    "origin": "claude"
+  },
+  "events.door.in": {
+    "text": "Arrivée notée : {name}",
+    "source_hash": "67a904efb00d1dbd",
+    "origin": "claude"
+  },
+  "events.door.inNoName": {
+    "text": "Arrivée notée",
+    "source_hash": "e361090cf8746528",
+    "origin": "claude"
+  },
+  "events.door.already": {
+    "text": "Déjà arrivé à {time}",
+    "source_hash": "193dce1addab3e9b",
+    "origin": "claude"
+  },
+  "events.door.alreadyName": {
+    "text": "{name} est déjà arrivé, à {time}",
+    "source_hash": "d297bf0673de46a3",
+    "origin": "claude"
+  },
+  "events.door.conflict": {
+    "text": "Voir le bureau",
+    "source_hash": "0ca9ad75853acac8",
+    "origin": "claude"
+  },
+  "events.door.conflictHint": {
+    "text": "Cette place ne peut pas servir ({status}). Dirigez la personne vers le bureau.",
+    "source_hash": "ea25f47a51dc4f70",
+    "origin": "claude"
+  },
+  "events.door.notFound": {
+    "text": "Aucune place avec ce code.",
+    "source_hash": "0aab06b18b94d0bd",
+    "origin": "claude"
+  },
+  "events.door.badCode": {
+    "text": "Ce n’est pas un code. Les codes ont 6 lettres et chiffres.",
+    "source_hash": "7b544bc62709195d",
+    "origin": "claude"
+  },
+  "events.door.saved": {
+    "text": "Gardé sur ce téléphone. Envoyé dès qu’il y a du signal.",
+    "source_hash": "58b7234165cf2f91",
+    "origin": "claude"
+  },
+  "events.door.undo": {
+    "text": "Annuler",
+    "source_hash": "a1baab7fdbeab822",
+    "origin": "claude"
+  },
+  "events.door.undone": {
+    "text": "Annulé.",
+    "source_hash": "c9a7b9bf5b59bcca",
+    "origin": "claude"
+  },
+  "events.door.walkin": {
+    "text": "Une personne sans place",
+    "source_hash": "60e822328c6c4f7c",
+    "origin": "claude"
+  },
+  "events.door.walkinName": {
+    "text": "Son nom",
+    "source_hash": "309038b78309b8c1",
+    "origin": "claude"
+  },
+  "events.door.walkinEmail": {
+    "text": "Courriel (facultatif)",
+    "source_hash": "4799543412ac1387",
+    "origin": "claude"
+  },
+  "events.door.walkinPhone": {
+    "text": "Téléphone (facultatif)",
+    "source_hash": "18db8814223e8375",
+    "origin": "claude"
+  },
+  "events.door.walkinSave": {
+    "text": "Ajouter et noter l’arrivée",
+    "source_hash": "33991680ff7fa7e2",
+    "origin": "claude"
+  },
+  "events.door.walkinIn": {
+    "text": "Ajouté, arrivée notée : {name}",
+    "source_hash": "6395b0fd75025367",
+    "origin": "claude"
+  },
+  "events.door.walkinNoted": {
+    "text": "Noté pour le bureau. Envoyé dès qu’il y a du signal.",
+    "source_hash": "b6b369df27762b0f",
+    "origin": "claude"
+  },
+  "events.door.mine": {
+    "text": "À diriger vers le bureau",
+    "source_hash": "e2c08b959ad80990",
+    "origin": "claude"
+  },
+  "events.door.mineHint": {
+    "text": "Places présentées sur ce téléphone qui ne peuvent pas servir.",
+    "source_hash": "d3c796bd674b4ea4",
+    "origin": "claude"
+  },
+  "events.door.byType": {
+    "text": "Arrivées, par type de place",
+    "source_hash": "145b4194d321d60d",
+    "origin": "claude"
+  },
+  "events.door.typeRow": {
+    "text": "{name} : {in} sur {of}",
+    "source_hash": "a323c5a92bdb720e",
+    "origin": "claude"
+  },
+  "events.door.conflicts": {
+    "text": "Voir le bureau",
+    "source_hash": "0ca9ad75853acac8",
+    "origin": "claude"
+  },
+  "events.door.conflictsHint": {
+    "text": "Places présentées à la porte qui ne peuvent pas servir.",
+    "source_hash": "52858c918581e4b9",
+    "origin": "claude"
+  },
+  "events.door.conflictRow": {
+    "text": "{name} · {status} · {time}",
+    "source_hash": "3115f1def49e9f8e",
+    "origin": "claude"
+  },
+  "events.door.conflictBy": {
+    "text": "présentée à {name}",
+    "source_hash": "7be0e36023b017d8",
+    "origin": "claude"
+  },
+  "events.door.dealt": {
+    "text": "Réglé",
+    "source_hash": "abd7f53316082ebd",
+    "origin": "claude"
+  },
+  "events.door.walkins": {
+    "text": "Personnes sans réservation à ajouter",
+    "source_hash": "ee42ed3ef1f25ca9",
+    "origin": "claude"
+  },
+  "events.door.walkinsHint": {
+    "text": "Notées à la porte sans signal. Ajoutez chacune à la liste, ou écartez un doublon.",
+    "source_hash": "91ecc0c04a41e9db",
+    "origin": "claude"
+  },
+  "events.door.walkinAt": {
+    "text": "noté à {time}",
+    "source_hash": "d1d9b8a277e6b908",
+    "origin": "claude"
+  },
+  "events.door.walkinAdd": {
+    "text": "Ajouter à la liste",
+    "source_hash": "1308dd5fdec3b583",
+    "origin": "claude"
+  },
+  "events.door.walkinDrop": {
+    "text": "Même personne en double",
+    "source_hash": "2478690ff4560461",
+    "origin": "claude"
+  },
+  "events.paid.title": {
+    "text": "Billets payants",
+    "source_hash": "c126171dd7f419cd",
+    "origin": "claude"
+  },
+  "events.paid.label": {
+    "text": "Vendre des billets payants sur les pages d’événement",
+    "source_hash": "85c96694628a0c09",
+    "origin": "claude"
+  },
+  "events.paid.hint": {
+    "text": "Désactivé jusqu’à ce qu’une ou un gestionnaire l’active, et seulement après l’accord de votre agent financier. La répartition du prix d’un billet entre la juste valeur marchande et la contribution attend la confirmation de votre agent financier.",
+    "source_hash": "13227e237c3fe136",
+    "origin": "claude"
+  },
+  "events.paid.operator": {
+    "text": "Seuls les gestionnaires de la campagne peuvent l’activer.",
+    "source_hash": "64694f7b86c9aa45",
+    "origin": "claude"
+  },
+  "events.paid.blocked.events-off": {
+    "text": "Activez d’abord Événements.",
+    "source_hash": "569a45ffb9887d10",
+    "origin": "claude"
+  },
+  "events.paid.blocked.payments": {
+    "text": "Les paiements en ligne ne sont pas encore configurés (Paramètres → Services).",
+    "source_hash": "686768c66bb37de5",
+    "origin": "claude"
+  },
+  "events.paid.blocked.declaration": {
+    "text": "En attente de la confirmation, par l’agent financier, de la déclaration de l’acheteur. Rien à faire ici pour l’instant.",
+    "source_hash": "8b31358106d6a33b",
+    "origin": "claude"
+  },
+  "events.paid.price": {
+    "text": "Prix par billet ($)",
+    "source_hash": "a089093b916ff21e",
+    "origin": "claude"
+  },
+  "events.paid.priceHint": {
+    "text": "Laissez à 0 si gratuit. Sinon, au moins 1,00 $.",
+    "source_hash": "b6cbb7d95f445567",
+    "origin": "claude"
+  },
+  "events.paid.fmv": {
+    "text": "Juste valeur marchande par billet ($)",
+    "source_hash": "548bc5cebbeb2482",
+    "origin": "claude"
+  },
+  "events.paid.fmvHint": {
+    "text": "Ce que l’acheteur reçoit en échange : le repas, les boissons. Votre agent financier confirme le traitement du reste du prix.",
+    "source_hash": "09c503aafd6e5bed",
+    "origin": "claude"
+  },
+  "events.paid.fmvNote": {
+    "text": "Comment vous avez établi la juste valeur marchande",
+    "source_hash": "0855c754f4ec2e20",
+    "origin": "claude"
+  },
+  "events.paid.fmvNoteHint": {
+    "text": "Pour l’agent financier : la soumission du traiteur, le coût de la salle par personne.",
+    "source_hash": "36139a7242b04ecc",
+    "origin": "claude"
+  },
+  "events.paid.fmvMoneyOnly": {
+    "text": "La trésorière, le trésorier ou une ou un gestionnaire entre la juste valeur marchande.",
+    "source_hash": "aed557ce8c585984",
+    "origin": "claude"
+  },
+  "events.paid.chip": {
+    "text": "{price} le billet",
+    "source_hash": "2ba9c527c804d735",
+    "origin": "claude"
+  },
+  "events.paid.part": {
+    "text": "dont {gift} en contribution",
+    "source_hash": "60ccc432e281a372",
+    "origin": "claude"
+  },
+  "events.paid.slate": {
+    "text": "Les contributions vont à",
+    "source_hash": "a985908a207c2cc8",
+    "origin": "claude"
+  },
+  "events.paid.slateHint": {
+    "text": "Fixé dès qu’un billet est payé.",
+    "source_hash": "5ff84ca2e1668f97",
+    "origin": "claude"
+  },
+  "events.money.tab": {
+    "text": "Argent",
+    "source_hash": "a0ef35bd0edee8a3",
+    "origin": "claude"
+  },
+  "events.money.title": {
+    "text": "Argent des billets",
+    "source_hash": "e7345768d3634f81",
+    "origin": "claude"
+  },
+  "events.money.gross": {
+    "text": "Encaissé",
+    "source_hash": "3b5aea4e82da5a3a",
+    "origin": "claude"
+  },
+  "events.money.contribution": {
+    "text": "Contributions",
+    "source_hash": "78d2672269ffe511",
+    "origin": "claude"
+  },
+  "events.money.fmv": {
+    "text": "Juste valeur marchande",
+    "source_hash": "9ad2a06c1184db63",
+    "origin": "claude"
+  },
+  "events.money.refunded": {
+    "text": "Remboursé",
+    "source_hash": "7c7060d048de0c7f",
+    "origin": "claude"
+  },
+  "events.money.overLimit": {
+    "text": {
+      "one": "{n} commande au-delà de la limite, remboursée",
+      "many": "{n} de commandes au-delà de la limite, remboursées",
+      "other": "{n} commandes au-delà de la limite, remboursées"
+    },
+    "source_hash": "78f06f30b247dee9",
+    "origin": "claude"
+  },
+  "events.money.none": {
+    "text": "Aucune commande payée pour l’instant.",
+    "source_hash": "6a92c52aac36ad29",
+    "origin": "claude"
+  },
+  "events.money.download": {
+    "text": "Télécharger contributions.csv",
+    "source_hash": "d138d66047b3ae6f",
+    "origin": "claude"
+  },
+  "events.money.downloadHint": {
+    "text": "Pour l’agent financier : chaque commande payée, avec la part de contribution, le reçu et la déclaration.",
+    "source_hash": "13bedc814c04f3e7",
+    "origin": "claude"
+  },
+  "events.money.row": {
+    "text": "{buyer} · {tickets} · {total}",
+    "source_hash": "ae718b937cb1361a",
+    "origin": "claude"
+  },
+  "events.money.rowParts": {
+    "text": "{contribution} en contribution · {fmv} en juste valeur · {method}",
+    "source_hash": "90cecadb5a2c2fbd",
+    "origin": "claude"
+  },
+  "events.money.refund": {
+    "text": "Rembourser toute la commande",
+    "source_hash": "b11d95ec931068d9",
+    "origin": "claude"
+  },
+  "events.money.refundAsk": {
+    "text": "Tout rembourser et annuler ses billets?",
+    "source_hash": "fa10de00610e7d10",
+    "origin": "claude"
+  },
+  "events.money.refundYes": {
+    "text": "Oui, rembourser",
+    "source_hash": "83dbbabd54fd22b6",
+    "origin": "claude"
+  },
+  "events.money.refundAsked": {
+    "text": "Remboursement en route.",
+    "source_hash": "a7fdfa12d72c6fd5",
+    "origin": "claude"
+  },
+  "events.money.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "events.money.record": {
+    "text": "Consigner un paiement",
+    "source_hash": "f9854b5405171e42",
+    "origin": "claude"
+  },
+  "events.money.recordHint": {
+    "text": "Un chèque ou un virement électronique pour des billets, ou de l’argent comptant quand il n’y a pas de part de contribution. Il est inscrit au jour du paiement, sur la liste de cet événement.",
+    "source_hash": "1b72d11bb201d46a",
+    "origin": "claude"
+  },
+  "events.money.who": {
+    "text": "Qui a payé",
+    "source_hash": "587f7710603b90fb",
+    "origin": "claude"
+  },
+  "events.money.how": {
+    "text": "Mode de paiement",
+    "source_hash": "5318a45428b592da",
+    "origin": "claude"
+  },
+  "events.money.day": {
+    "text": "Jour du paiement",
+    "source_hash": "7cd97a49ebeee612",
+    "origin": "claude"
+  },
+  "events.money.qty": {
+    "text": "Combien : {name} ({price})",
+    "source_hash": "ff671c6620e3ccfe",
+    "origin": "claude"
+  },
+  "events.money.save": {
+    "text": "Consigner",
+    "source_hash": "ce18e3ba7680478a",
+    "origin": "claude"
+  },
+  "events.money.saved": {
+    "text": "Consigné : {total}, dont {contribution} en contribution.",
+    "source_hash": "8f16772fddad7a78",
+    "origin": "claude"
+  },
+  "events.money.cancel": {
+    "text": "Annuler",
+    "source_hash": "23e5036ec7158c95",
+    "origin": "claude"
+  },
+  "events.money.method.card": {
+    "text": "Carte",
+    "source_hash": "da57ecf2afa5e638",
+    "origin": "claude"
+  },
+  "events.money.method.cheque": {
+    "text": "Chèque",
+    "source_hash": "9440122dcd7bba1e",
+    "origin": "claude"
+  },
+  "events.money.method.etransfer": {
+    "text": "Virement électronique",
+    "source_hash": "a0daacd7d7b6c693",
+    "origin": "claude"
+  },
+  "events.money.method.cash": {
+    "text": "Comptant",
+    "source_hash": "d797760b75cc9a03",
+    "origin": "claude"
+  },
+  "events.money.status.paid": {
+    "text": "Payé",
+    "source_hash": "5f97db069fe944c8",
+    "origin": "claude"
+  },
+  "events.money.status.partly-refunded": {
+    "text": "Remboursé en partie",
+    "source_hash": "81094266619512af",
+    "origin": "claude"
+  },
+  "events.money.status.refunded": {
+    "text": "Remboursé",
+    "source_hash": "7c7060d048de0c7f",
+    "origin": "claude"
+  },
+  "events.money.status.over-limit": {
+    "text": "Au-delà de la limite",
+    "source_hash": "cfbd069bce160d52",
+    "origin": "claude"
+  },
+  "events.money.status.held": {
+    "text": "Paiement en cours",
+    "source_hash": "c85d9ea1d2a8a71c",
+    "origin": "claude"
+  },
+  "events.money.status.released": {
+    "text": "Non payé",
+    "source_hash": "8940dde2b6c61fb1",
+    "origin": "claude"
+  },
+  "events.money.status.cancelled": {
+    "text": "Annulé",
+    "source_hash": "8ed5963f2097094d",
+    "origin": "claude"
+  },
+  "events.money.flag.amount-differs": {
+    "text": "Le paiement ne correspond pas à la commande : à vérifier",
+    "source_hash": "95a5682d5666af43",
+    "origin": "claude"
+  },
+  "events.money.flag.disputed": {
+    "text": "Contesté auprès de l’émetteur de la carte",
+    "source_hash": "f7a3d7d93c3cd03e",
+    "origin": "claude"
+  },
+  "events.money.flag.dispute-lost": {
+    "text": "Contestation perdue",
+    "source_hash": "7c0201f9cc8a4acc",
+    "origin": "claude"
+  },
+  "events.money.flag.partly-refunded": {
+    "text": "Remboursé en partie dans Stripe",
+    "source_hash": "5729d2950984d929",
+    "origin": "claude"
+  },
+  "events.money.flag.no-donor": {
+    "text": "Personne au dossier ne correspond au paiement : aucune contribution inscrite",
+    "source_hash": "dcf124488b4a38b2",
+    "origin": "claude"
+  },
+  "events.money.flag.over-limit": {
+    "text": "Au-delà de la limite de l’année : remboursé",
+    "source_hash": "3459cd5bf0d3c1a6",
+    "origin": "claude"
+  },
+  "events.money.flag.refund-failed": {
+    "text": "Le remboursement n’a pas abouti",
+    "source_hash": "9c93b5476d6171cf",
+    "origin": "claude"
+  },
+  "events.money.refundAgain": {
+    "text": "Réessayer le remboursement",
+    "source_hash": "855c0d83435c185b",
+    "origin": "claude"
+  }
+}

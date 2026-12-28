@@ -1,0 +1,165 @@
+{
+  "settings.language.title": {
+    "text": "Langue",
+    "source_hash": "0e4fdce6f89d1296",
+    "origin": "claude"
+  },
+  "settings.language.what": {
+    "text": "Lisez base.win dans une autre langue. Les mots qui ne sont pas encore traduits restent en anglais.",
+    "source_hash": "0b73028cb9d575a8",
+    "origin": "claude"
+  },
+  "settings.language.label": {
+    "text": "Lire l’application en",
+    "source_hash": "0e3c0fdf41e52e12",
+    "origin": "claude"
+  },
+  "settings.language.switching": {
+    "text": "Changement en cours…",
+    "source_hash": "11b9ee38612a2a6d",
+    "origin": "claude"
+  },
+  "settings.language.failed": {
+    "text": "Cette langue n’a pas pu être chargée. L’application est toujours en anglais.",
+    "source_hash": "7ba38f87ff0e1107",
+    "origin": "claude"
+  },
+  "settings.languages.tab": {
+    "text": "Langues",
+    "source_hash": "abc963c3cad4285c",
+    "origin": "claude"
+  },
+  "settings.languages.help": {
+    "text": "base.win rédige les mots de l’application dans d’autres langues. Personne dans votre campagne ne les voit avant qu’une ou un gestionnaire les ait lus et approuvés. Activez ensuite la langue, et chaque membre la choisit dans son profil.",
+    "source_hash": "d9d642a660901a5f",
+    "origin": "claude"
+  },
+  "settings.languages.none": {
+    "text": "Aucune autre langue n’a encore de mots.",
+    "source_hash": "4cb06cf340a03272",
+    "origin": "claude"
+  },
+  "settings.languages.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "settings.languages.failed": {
+    "text": "Les langues n’ont pas pu être chargées. Réessayez.",
+    "source_hash": "ae250b69485befa7",
+    "origin": "claude"
+  },
+  "settings.languages.words": {
+    "text": {
+      "one": "{n} mot traduit sur {total}",
+      "many": "{n} de mots traduits sur {total}",
+      "other": "{n} mots traduits sur {total}"
+    },
+    "source_hash": "c64792b353f50996",
+    "origin": "claude"
+  },
+  "settings.languages.notApproved": {
+    "text": "Non approuvée",
+    "source_hash": "dbbd00f1cb27e424",
+    "origin": "claude"
+  },
+  "settings.languages.approved": {
+    "text": "Approuvée",
+    "source_hash": "a8555587a070514d",
+    "origin": "claude"
+  },
+  "settings.languages.waiting": {
+    "text": {
+      "one": "{n} mot a changé depuis votre approbation",
+      "many": "{n} de mots ont changé depuis votre approbation",
+      "other": "{n} mots ont changé depuis votre approbation"
+    },
+    "source_hash": "fadfc3563dc0edaa",
+    "origin": "claude"
+  },
+  "settings.languages.on": {
+    "text": "Activée",
+    "source_hash": "2fb39880e61b35cc",
+    "origin": "claude"
+  },
+  "settings.languages.off": {
+    "text": "Désactivée",
+    "source_hash": "426df38c97ce81ae",
+    "origin": "claude"
+  },
+  "settings.languages.read": {
+    "text": "Lire les mots",
+    "source_hash": "2dce4ab1483577f6",
+    "origin": "claude"
+  },
+  "settings.languages.hide": {
+    "text": "Masquer les mots",
+    "source_hash": "19bede564b91ec7c",
+    "origin": "claude"
+  },
+  "settings.languages.approve": {
+    "text": "Approuver ces mots",
+    "source_hash": "7190a1eb8dcb2b0a",
+    "origin": "claude"
+  },
+  "settings.languages.approveAgain": {
+    "text": "Approuver les mots modifiés",
+    "source_hash": "303b6c1a0a2e2ad2",
+    "origin": "claude"
+  },
+  "settings.languages.confirm": {
+    "text": "J’ai lu ces mots, ou une personne qui maîtrise la langue l’a fait pour moi",
+    "source_hash": "d5007d9fd15fad2e",
+    "origin": "claude"
+  },
+  "settings.languages.switchOn": {
+    "text": "Activer pour les membres",
+    "source_hash": "0b463917b3b08913",
+    "origin": "claude"
+  },
+  "settings.languages.switchOff": {
+    "text": "Désactiver",
+    "source_hash": "225d734e2b0c4f2a",
+    "origin": "claude"
+  },
+  "settings.languages.withdraw": {
+    "text": "Retirer l’approbation",
+    "source_hash": "0628bd7c38de291c",
+    "origin": "claude"
+  },
+  "settings.languages.saidApproved": {
+    "text": "Approuvée. Activez-la quand vous serez prêt.",
+    "source_hash": "32ee356aa14e5c9e",
+    "origin": "claude"
+  },
+  "settings.languages.saidOn": {
+    "text": "{language} est activée. Les membres la choisissent dans leur profil.",
+    "source_hash": "06856b59c048128b",
+    "origin": "claude"
+  },
+  "settings.languages.saidOff": {
+    "text": "{language} est désactivée. Tout le monde lit en anglais.",
+    "source_hash": "5adc00259b1b3364",
+    "origin": "claude"
+  },
+  "settings.languages.saidWithdrawn": {
+    "text": "Approbation retirée. Tout le monde lit en anglais.",
+    "source_hash": "7c8a12345a5020f4",
+    "origin": "claude"
+  },
+  "settings.languages.english": {
+    "text": "Anglais",
+    "source_hash": "ccfaf0cefd76f508",
+    "origin": "claude"
+  },
+  "settings.languages.theirs": {
+    "text": "En {language}",
+    "source_hash": "a919b417bdd311b6",
+    "origin": "claude"
+  },
+  "settings.languages.rtl": {
+    "text": "S’écrit de droite à gauche",
+    "source_hash": "71b0ba153e9f14be",
+    "origin": "claude"
+  }
+}

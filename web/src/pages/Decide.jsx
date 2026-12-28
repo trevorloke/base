@@ -14,8 +14,8 @@
 import { useId, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { makeT } from '@base-win/shared/i18n/t.js';
 import { makeFormat } from '@base-win/shared/i18n/format.js';
+import { liveT } from '../lang-store.js';
 import english from '@base-win/shared/i18n/en/decide.js';
 import { action, apiGet, fmtMoney, noAnswer } from '../api.js';
 import { NoSignal, noSignal } from '../components/NoSignal.jsx';
@@ -23,7 +23,7 @@ import './shifts.css';
 import './requests.css';
 import './decide.css';
 
-const t = makeT('en', { english });
+const t = liveT(english);
 const fmt = makeFormat('en');
 export const DRAFTS_KEY = ['drafts'];
 const TABS = ['pending', 'approved', 'done'];

@@ -362,9 +362,9 @@ test('Today: the old card by its old rule; each new step has its place, and done
   // Done is a word from Today's catalogue, never written into the page.
   assert.ok(today.includes("{todayT('today.steps.done')} <span aria-hidden=\"true\">✓</span>"));
 });
-test('Today’s new word is in its catalogue', async () => {
+test('Today’s Done word is in its catalogue, with the rest of Today’s words', async () => {
   const { default: words } = await import('../../shared/i18n/en/today.js');
-  assert.deepEqual(words, { 'today.steps.done': 'Done' });
+  assert.equal(words['today.steps.done'], 'Done');
 });
 
 // ── The real way in: a ready server, set up by a signed call ──

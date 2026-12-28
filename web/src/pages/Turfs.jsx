@@ -35,7 +35,7 @@ import { logContact, pendingKnocks, pendingMoves, pendingPeopleIn, queueAction, 
 import MovePanel from '../components/MovePanel.jsx';
 import { queuedChip, queuedSaid, queuedText, thisDevice } from '../components/queued.js';
 import { useOnline } from '../components/NoSignal.jsx';
-import { AddPersonInline, Directions, SIGN_LABEL, SignAsk, signCancelOffered, doorTitle } from '../components/DoorCard.jsx';
+import { AddPersonInline, Directions, signLabel, SignAsk, signCancelOffered, doorTitle } from '../components/DoorCard.jsx';
 import RatingButtons, {
   More, OutcomeButtons, OUTCOMES, OUTCOME_LABEL, PersonTabs, RatingChip, focusRating, ratingText, reveal, useScale,
 } from '../components/RatingButtons.jsx';
@@ -58,6 +58,7 @@ import './turfs.css';
 import './quick.css'; // the desk's Print beside Map
 import ScriptLine, { useScripts } from '../components/ScriptLine.jsx';
 import { NS } from '../base.js';
+import { t as dt } from '../door-words.js';
 
 const DESK_ROLES = ['manager', 'treasurer', 'staff'];
 const TURF_COLORS = ['#2b6cb0', '#7b3fa0', '#b5651d', '#1f7a6d', '#a0306a', '#4c5a8a'];
@@ -68,12 +69,11 @@ const TURF_COLORS = ['#2b6cb0', '#7b3fa0', '#b5651d', '#1f7a6d', '#a0306a', '#4c
 // talked to) is for everyone at the door too, so it sits beside it.
 const NOBODY = 'nobody_home';
 const LIT_DOOR = 'lit_door';
-const DOOR_OUTCOMES = [{ code: NOBODY, label: OUTCOME_LABEL.no_answer }, { code: LIT_DOOR, label: 'Left lit' }, ...OUTCOMES.filter((o) => o.code !== 'no_answer')];
+const DOOR_OUTCOMES = [{ code: NOBODY, label: OUTCOME_LABEL.no_answer }, { code: LIT_DOOR, get label() { return dt('door.walk.leftLit'); } }, ...OUTCOMES.filter((o) => o.code !== 'no_answer')];
 // Everything a knock changes: this walk list, turf progress, map pins,
 // profiles and lists (ratings), the contact feed, Today.
 const KNOCK_KEYS = ['turfs', 'doors', 'person', 'persons', 'contacts', 'brief'];
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // A door's key on this list: the one door key (shared/units.js: "Main" and
 // blank are one door, the main door and a suite are two); a door with no
 // address: its person.
@@ -84,7 +84,7 @@ const isColor = (c) => typeof c === 'string' && c.length <= 20 && typeof CSS !==
 const turfColor = (t) => (isColor(t?.color) ? t.color : TURF_COLORS[hashIndex(t?.id || t?.name || '', TURF_COLORS.length)]);
 // "Basement suite · 10388 134 St", "Unit 202 · 13450 104 Ave": one way on
 // every screen (the door's place comes with the list).
-const doorLabel = (d) => (d.address ? doorLine(d, d.place) : 'Door with no address');
+const doorLabel = (d) => (d.address ? doorLine(d, d.place) : dt('door.walk.noAddress'));
 const isDnc = (p) => Array.isArray(p.tags) && p.tags.includes('do-not-contact');
 const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || '';
 const dialable = (phone) => String(phone || '').replace(/\s*(?:ext\.?|x|#).*$/i, '').replace(/[^\d+]/g, '');
@@ -135,7 +135,7 @@ export function cachedWalkLists(me) {
   const out = [];
   for (const k of keys) {
     const v = readCache(k);
-    if (v) out.push({ id: k.slice(base.length), name: v.data?.turf?.name || 'Walk list', at: v.at });
+    if (v) out.push({ id: k.slice(base.length), name: v.data?.turf?.name || dt('door.walk.walkList'), at: v.at });
   }
   return out.sort((a, b) => b.at - a.at);
 }
@@ -143,7 +143,7 @@ export function cachedWalkLists(me) {
 // The list on screen is the phone's copy: "Offline copy" with no signal,
 // "Copy on this phone" ("this device" off a phone) when there's signal but
 // the server didn't answer.
-const copyChip = (q) => (q.fetchStatus === 'paused' || !onlineNow() ? 'Offline copy' : `Copy on ${thisDevice()}`);
+const copyChip = (q) => (q.fetchStatus === 'paused' || !onlineNow() ? dt('door.walk.copy') : dt('door.walk.copyOn', { device: thisDevice() }));
 
 // navigator.onLine as state (the walk list hides its outbox row offline —
 // the shell's strip already says it — and the map's no-signal card).
@@ -187,7 +187,7 @@ const fmtWhen = (iso) => {
     : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
 };
 
-function ProgressBar({ done, total, label = 'Doors done' }) {
+function ProgressBar({ done, total, label = dt('door.walk.doorsDone') }) {
   const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
   return (
     <span
@@ -245,8 +245,8 @@ function TurfList() {
   return (
     <div className="turfs-page">
       <header className="page-head turfs-head">
-        <h1>{desk ? 'Turfs' : 'My walk lists'}</h1>
-        {desk && turfs.length > 0 && <Link className="btn turfs-draw" to="/map?draw=1">+ Draw turf</Link>}
+        <h1>{desk ? dt('door.walk.turfs') : dt('door.walk.mine')}</h1>
+        {desk && turfs.length > 0 && <Link className="btn turfs-draw" to="/map?draw=1">{dt('door.walk.drawPlus')}</Link>}
       </header>
       <PassChip pass={q.data?.pass} desk={desk} />
       {offlineCopy && <p className="walk-stale"><span className="chip">{copyChip(q)}</span></p>}
@@ -254,21 +254,21 @@ function TurfList() {
       {/* Offline with nothing cached, react-query pauses the fetch: isLoading
           stays false, so test isPending and say why nothing is showing. */}
       {q.isPending && (
-        <p className="muted" role="status">{q.fetchStatus === 'paused' ? 'Offline — loads with signal' : 'Loading…'}</p>
+        <p className="muted" role="status">{q.fetchStatus === 'paused' ? dt('door.walk.offline') : dt('door.loading')}</p>
       )}
       {q.isError && !q.data && (
-        <p className="error" role="alert">Couldn’t load turfs — check your signal</p>
+        <p className="error" role="alert">{dt('door.walk.turfsFailed')}</p>
       )}
 
       {q.data && turfs.length === 0 && (
         <div className="turfs-empty">
           {desk ? (
             <>
-              <p>No turfs yet</p>
-              <Link className="btn btn-primary turfs-act" to="/map?draw=1">Draw a turf</Link>
+              <p>{dt('door.walk.none')}</p>
+              <Link className="btn btn-primary turfs-act" to="/map?draw=1">{dt('door.walk.draw')}</Link>
             </>
           ) : (
-            <p>No turf yet — ask your organizer</p>
+            <p>{dt('door.walk.noneAsk')}</p>
           )}
         </div>
       )}
@@ -283,11 +283,11 @@ function TurfList() {
                   <span className="turfs-row__top">
                     <span className="turfs-row__name">{t.name}</span>
                     <span className={`turfs-row__left mono${left === 0 && t.doors ? ' is-done' : ''}`}>
-                      {t.doors === 0 ? 'No doors' : left === 0 ? <>All done <span aria-hidden="true">✓</span></> : `${plural(left, 'door', 'doors')} left${t.doorsAgain > 0 ? ` · ${t.doorsAgain} to try again` : ''}`}
+                      {t.doors === 0 ? dt('door.walk.noDoors') : left === 0 ? <>{dt('door.walk.allDone')} <span aria-hidden="true">✓</span></> : t.doorsAgain > 0 ? dt('door.walk.leftAgain', { n: left, count: left, again: t.doorsAgain }) : dt('door.walk.left', { n: left, count: left })}
                     </span>
                   </span>
-                  <ProgressBar done={t.doorsDone} total={t.doors} label={`${t.name}: doors done`} />
-                  {desk && t.members.length === 0 && <span className="chip fk-wait turfs-row__flag">No canvassers</span>}
+                  <ProgressBar done={t.doorsDone} total={t.doors} label={dt('door.walk.doorsDoneOf', { name: t.name })} />
+                  {desk && t.members.length === 0 && <span className="chip fk-wait turfs-row__flag">{dt('door.walk.noCanvassers')}</span>}
                 </Link>
               </li>
             );
@@ -641,11 +641,11 @@ function WalkList({ id }) {
         [person.id]: { rating: l[person.id]?.rating || null, outcome: 'contacted', at: new Date().toISOString(), queued: r.queued },
       }));
       const who = multi ? `${firstName(person.name)} · ` : '';
-      toast(r.queued ? `${who}${queuedText(r, 'Note')}` : `${who}Note saved`, { tone: r.queued ? 'queued' : 'ok' });
+      toast(r.queued ? `${who}${queuedText(r, dt('door.note'))}` : `${who}${dt('door.toast.note')}`, { tone: r.queued ? 'queued' : 'ok' });
     } catch (err) {
       if (!alive.current) return;
       if (!notesRef.current[person.id]) setNote(person.id, text);
-      toast(`Note not saved — ${err.message}`, { tone: 'error' });
+      toast(dt('door.walk.noteFailed', { error: err.message }), { tone: 'error' });
     }
   };
   const flushNotes = (persons) => {
@@ -739,11 +739,11 @@ function WalkList({ id }) {
         }
         const who = multi ? `${firstName(person.name)} · ` : '';
         const what = rating
-          ? `Rated ${ratingText(scale, rating)}`
-          : outcome === 'contacted' ? 'Note saved' : OUTCOME_LABEL[outcome];
+          ? dt('door.toast.rated', { rating: ratingText(scale, rating) })
+          : outcome === 'contacted' ? dt('door.toast.note') : OUTCOME_LABEL[outcome];
         const said = answers?.length && !rating && !note ? answersSaid(answers, r.result) : `${what}${answersTail(answers, r.result)}`;
         // On the phone: what was saved, then where ("Rated 1 · Strong yes · 3 answers · Saved offline").
-        const onPhone = () => queuedSaid(r, rating || outcome !== 'contacted' ? what : note ? 'Note' : null,
+        const onPhone = () => queuedSaid(r, rating || outcome !== 'contacted' ? what : note ? dt('door.note') : null,
           answers?.length ? answersWord(answers.length) : null);
         toast(r.queued ? `${who}${onPhone()}` : `${who}${said}`, { tone: r.queued ? 'queued' : 'ok', act });
       }
@@ -751,7 +751,7 @@ function WalkList({ id }) {
       return { ok: true, queued: r.queued, signedOut: r.signedOut, client_id: r.client_id, result: r.result };
     } catch (err) {
       if (note && !notesRef.current[person.id]) setNote(person.id, note);
-      toast(`Not saved — ${err.message}`, { tone: 'error' });
+      toast(dt('door.walk.notSaved', { error: err.message }), { tone: 'error' });
       return { ok: false };
     } finally {
       setBusyKey(person.id, false);
@@ -810,7 +810,7 @@ function WalkList({ id }) {
     if (sent) refresh(); // once for the door, not once per person
     setBusyKey(door.key, false);
     const change = { label: 'Change', onClick: () => reopen(door.key) };
-    if (failed) toast(`${plural(failed, 'knock', 'knocks')} not saved — try again`, { tone: 'error' });
+    if (failed) toast(dt('door.walk.knocksFailed', { n: failed, count: failed }), { tone: 'error' });
     else {
       toast(queued ? queuedSaid(queued, OUTCOME_LABEL.no_answer) : OUTCOME_LABEL.no_answer, { tone: queued ? 'queued' : 'ok', act: change });
       if (openRef.current === door.key) advanceFrom(door.key);
@@ -833,9 +833,9 @@ function WalkList({ id }) {
     if (sent) refresh(); // once for the door, not once per person
     setBusyKey(door.key, false);
     const change = { label: 'Change', onClick: () => reopen(door.key) };
-    if (failed) toast(`${plural(failed, 'knock', 'knocks')} not saved — try again`, { tone: 'error' });
+    if (failed) toast(dt('door.walk.knocksFailed', { n: failed, count: failed }), { tone: 'error' });
     else {
-      toast(queued ? queuedSaid(queued, 'Left lit') : 'Left lit', { tone: queued ? 'queued' : 'ok', act: change });
+      toast(queued ? queuedSaid(queued, dt('door.walk.leftLit')) : dt('door.walk.leftLit'), { tone: queued ? 'queued' : 'ok', act: change });
       if (openRef.current === door.key) advanceFrom(door.key);
     }
   };
@@ -852,7 +852,7 @@ function WalkList({ id }) {
   // only where the server can truly take it back (sign.cancel) — never by
   // filing the request as "taken down": it never went up.
   const askSign = async (door, person, kind) => {
-    const label = SIGN_LABEL[kind] || 'Sign';
+    const label = signLabel(kind) || dt('door.signKind.other');
     const busyKey = `sign:${door.key}`;
     setBusyKey(busyKey, true);
     try {
@@ -874,13 +874,13 @@ function WalkList({ id }) {
       toast(`${label} requested`, { act: canCancel ? { label: 'Undo', onClick: () => undoSign(sign, person) } : null });
       signsChanged();
     } catch (err) {
-      toast(`Not saved — ${err.message}`, { tone: 'error' });
+      toast(dt('door.walk.notSaved', { error: err.message }), { tone: 'error' });
     } finally {
       setBusyKey(busyKey, false);
     }
   };
   const undoSign = async (sign, person) => {
-    const label = SIGN_LABEL[sign.kind] || 'Sign';
+    const label = signLabel(sign.kind) || dt('door.signKind.other');
     const drop = () => patchWalk((d) => ({ ...d, signs: (d.signs || []).filter((s) => s.id !== sign.id) }));
     try {
       const r = await queueAction('sign.cancel', { id: sign.id }, { who: person?.name });
@@ -891,22 +891,22 @@ function WalkList({ id }) {
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
         drop();
-        toast(`${label} already cancelled`);
+        toast(dt('door.toast.alreadyCancelled', { sign: label }));
         signsChanged();
         return;
       }
-      toast(`Not undone — ${err.message}`, { tone: 'error' });
+      toast(dt('door.walk.notUndone', { error: err.message }), { tone: 'error' });
     }
   };
   // Undo on a request still on the phone: take it off the phone, or — if it
   // may already have gone — send its cancel after it.
   const undoQueuedSign = (cid, kind, person) => {
-    const label = SIGN_LABEL[kind] || 'Sign';
+    const label = signLabel(kind) || dt('door.signKind.other');
     const u = undoQueued(cid);
     if (u === 'removed') toast(`${label} cancelled`);
     else if (u === 'queued') toast(queuedText({}, 'Undo'), { tone: 'queued' });
     else if (u?.sent?.sign?.id) undoSign(u.sent.sign, person);
-    else toast(`${label} already sent`);
+    else toast(dt('door.toast.alreadySent', { sign: label }));
   };
   // A new housemate the server has: on the list at once (one still on the
   // phone is laid over it from the outbox).
@@ -930,7 +930,7 @@ function WalkList({ id }) {
   // A paused fetch (offline, nothing cached) is pending but not loading.
   const paused = q.isPending && q.fetchStatus === 'paused';
   if (q.isPending && !paused) {
-    return <div className="walk" ref={rootRef}><p className="muted">Loading…</p></div>;
+    return <div className="walk" ref={rootRef}><p className="muted">{dt('door.loading')}</p></div>;
   }
   // Not yours any more / deleted: say so even over a list cached earlier.
   const gone = q.error?.status === 403 || q.error?.status === 404;
@@ -938,19 +938,19 @@ function WalkList({ id }) {
     const err = q.error;
     return (
       <div className="walk" ref={rootRef}>
-        <Link className="btn btn-quiet walk-back" to="/turfs">{desk ? '← Turfs' : '← Walk lists'}</Link>
+        <Link className="btn btn-quiet walk-back" to="/turfs">{desk ? dt('door.walk.backTurfs') : dt('door.walk.backLists')}</Link>
         <div className="walk-gone" role="alert">
           <p>
             {err?.status === 403
-              ? 'Not your turf — ask your organizer'
+              ? dt('door.walk.notYours')
               : err?.status === 404
-                ? 'Turf not found'
+                ? dt('door.walk.notFound')
                 : paused
-                  ? 'Offline — open this list once with signal'
-                  : 'Couldn’t load — check your signal'}
+                  ? dt('door.walk.openOnce')
+                  : dt('door.walk.failed')}
           </p>
           {!gone && !paused && (
-            <button type="button" className="btn walk-act" onClick={() => q.refetch()}>Try again</button>
+            <button type="button" className="btn walk-act" onClick={() => q.refetch()}>{dt('door.walk.again')}</button>
           )}
         </div>
       </div>
@@ -961,26 +961,26 @@ function WalkList({ id }) {
   const offlineCopy = q.isError || q.fetchStatus === 'paused' || !online;
   const nextLabel = target && (skipping ? (
     <>
-      <span className="walk-next__label">Skip</span>
+      <span className="walk-next__label">{dt('door.log.skip')}</span>
       <span className="walk-next__addr">→ {doorLabel(target)}</span>
     </>
   ) : (
     <>
-      <span className="walk-next__label">Next door</span>
+      <span className="walk-next__label">{dt('door.walk.next')}</span>
       <span className="walk-next__addr">{doorLabel(target)}</span>
     </>
   ));
   // The panel's Save or Done is the screen's one primary button while it's open.
   const nextCls = `btn walk-next__btn ${skipping || moving ? 'walk-next__btn--skip' : 'btn-primary'}`;
-  const nextAria = target ? `${skipping ? 'Skip to' : 'Next door:'} ${doorLabel(target)}` : undefined;
+  const nextAria = target ? dt(skipping ? 'door.walk.skipTo' : 'door.walk.nextAria', { door: doorLabel(target) }) : undefined;
 
   return (
     <div className={`walk${target ? ' has-next' : ''}${openIdx >= 0 ? ' has-open' : ''}`} ref={rootRef} style={{ '--turf': turfColor(turf) }}>
       <div className="walk-nav">
-        <Link className="btn btn-quiet walk-back" to="/turfs">{desk ? '← Turfs' : '← Walk lists'}</Link>
-        <Link className="btn btn-quiet walk-act walk-map" to={`/map?turf=${turf.id}`} aria-label="Map of this turf">Map</Link>
+        <Link className="btn btn-quiet walk-back" to="/turfs">{desk ? dt('door.walk.backTurfs') : dt('door.walk.backLists')}</Link>
+        <Link className="btn btn-quiet walk-act walk-map" to={`/map?turf=${turf.id}`} aria-label={dt('door.walk.mapAria')}>{dt('door.walk.map')}</Link>
         {/* The desk prints a sheet for a canvasser with no phone (WalkSheet.jsx); never in the field app. */}
-        {desk && <Link className="btn btn-quiet walk-act walk-print" to={`/reports/walk?turf=${turf.id}`} aria-label="Print this turf’s walking list">Print</Link>}
+        {desk && <Link className="btn btn-quiet walk-act walk-print" to={`/reports/walk?turf=${turf.id}`} aria-label={dt('door.walk.printAria')}>{dt('door.walk.print')}</Link>}
       </div>
 
       <header className="walk-head">
@@ -989,9 +989,9 @@ function WalkList({ id }) {
         {total > 0 && (
           <div className="walk-progress">
             {allDone ? (
-              <span className="walk-progress__text walk-progress__done mono" role="status">All done <span aria-hidden="true">✓</span></span>
+              <span className="walk-progress__text walk-progress__done mono" role="status">{dt('door.walk.allDone')} <span aria-hidden="true">✓</span></span>
             ) : (
-              <span className="walk-progress__text mono"><strong>{left}</strong> {left === 1 ? 'door' : 'doors'} left{pass && againCount > 0 ? ` · ${againCount} to try again` : ''}</span>
+              <span className="walk-progress__text mono">{pass && againCount > 0 ? dt('door.walk.leftAgain', { n: left, count: <strong key="count">{left}</strong>, again: againCount }) : dt('door.walk.left', { n: left, count: <strong key="count">{left}</strong> })}</span>
             )}
             <ProgressBar done={doneCount} total={total} />
           </div>
@@ -1000,16 +1000,16 @@ function WalkList({ id }) {
         {target ? (
           <button type="button" ref={nextRef} className={nextCls} aria-label={nextAria} onClick={goNext}>{nextLabel}</button>
         ) : allDone ? (
-          <Link className="walk-calls" to="/calls">Make calls <span aria-hidden="true">→</span></Link>
+          <Link className="walk-calls" to="/calls">{dt('door.walk.calls')} <span aria-hidden="true">→</span></Link>
         ) : null}
         {total > 0 && (
           <More id="walk-info" label={turf.notes ? 'Notes' : 'More'} open={infoOpen} onToggle={() => setInfoOpen((o) => !o)}>
             {turf.notes && <p className="walk-notes">{turf.notes}</p>}
             <dl className="walk-stats">
-              <div><dt>Left</dt><dd>{left}</dd></div>
-              <div><dt>People</dt><dd>{people}</dd></div>
-              <div><dt>Rated</dt><dd>{rated}</dd></div>
-              <div><dt>Pass</dt><dd>{pass ? pass.name : 'None'}</dd></div>
+              <div><dt>{dt('door.walk.statLeft')}</dt><dd>{left}</dd></div>
+              <div><dt>{dt('door.walk.statPeople')}</dt><dd>{people}</dd></div>
+              <div><dt>{dt('door.walk.statRated')}</dt><dd>{rated}</dd></div>
+              <div><dt>{dt('door.walk.statPass')}</dt><dd>{pass ? pass.name : dt('door.walk.noPass')}</dd></div>
             </dl>
           </More>
         )}
@@ -1019,10 +1019,10 @@ function WalkList({ id }) {
           row here, and no "Send now" that can't send. */}
       {online && outbox.pending > 0 && (
         <div className="walk-outbox" role="status">
-          <span className="chip fk-wait">{outbox.pending} not sent yet</span>
+          <span className="chip fk-wait">{dt('door.walk.pending', { count: outbox.pending })}</span>
           {outbox.lastError && <span className="walk-outbox__err">{outbox.lastError}</span>}
           <button type="button" className="btn walk-act" onClick={sendNow} disabled={outbox.flushing}>
-            {outbox.flushing ? 'Sending…' : 'Send now'}
+            {outbox.flushing ? dt('door.walk.sending') : dt('door.walk.sendNow')}
           </button>
         </div>
       )}
@@ -1031,13 +1031,13 @@ function WalkList({ id }) {
       {/* GOTV: is this list live? ("Live", "Updated 3 min ago"); the phone copy's chip says Offline. */}
       {live && !offlineCopy && <p className="walk-stale"><span className={`chip gv-live${live.live ? ' is-live' : ''}`}>{live.text}</span></p>}
       <p className="gv-left" role="status" aria-live="polite">
-        {leftNote > 0 ? `${leftNote} ${leftNote === 1 ? 'door' : 'doors'} left your list — they voted` : ''}
+        {leftNote > 0 ? dt('door.walk.voted', { n: leftNote, count: leftNote }) : ''}
       </p>
 
       {total === 0 ? (
         <div className="walk-empty">
-          <p>No doors in this turf yet</p>
-          {desk ? <Link className="btn walk-act" to={`/map?turf=${turf.id}`}>Check the map</Link> : <p className="muted">Ask your organizer</p>}
+          <p>{dt('door.walk.empty')}</p>
+          {desk ? <Link className="btn walk-act" to={`/map?turf=${turf.id}`}>{dt('door.walk.checkMap')}</Link> : <p className="muted">{dt('door.walk.ask')}</p>}
         </div>
       ) : (
         <ol className="walk-doors">
@@ -1107,7 +1107,7 @@ function WalkList({ id }) {
               <li key={`head:${b.key}:${b.doors[0].key}`} className="walk-block">
                 <div className="walk-group walk-group--building">
                   <h2 className="walk-group__addr">{b.address}</h2>
-                  <p className="walk-group__line">Building · {plural(b.units, 'unit', 'units')} · {leftHere ? `${leftHere} left` : 'Every unit is done'}</p>
+                  <p className="walk-group__line">{dt('door.walk.building')} · {dt('door.walk.units', { n: b.units, count: b.units })} · {leftHere ? dt('door.walk.leftHere', { count: leftHere }) : dt('door.next.unitsDone')}</p>
                 </div>
                 <ol className="walk-block__doors">{rows}</ol>
               </li>,
@@ -1149,7 +1149,7 @@ function NearChip({ door }) {
 }
 
 // The state of a door at a house or in a building, on its own row.
-const SUB_STATE = { open: 'Not knocked', done: 'Done ✓' };
+const SUB_STATE = { open: 'door.walk.subOpen', done: 'door.walk.subDone' };
 
 // sub: a door of a house or a building, on a row under its address
 // ({ words: "Basement suite" | "Unit 201", place, address }): its words in
@@ -1185,7 +1185,7 @@ function Door({
   // Profile: the profile's back link reads `from` ("← Walk list"), and this
   // list's own history entry remembers the door, so coming back opens it again.
   const here = `${location.pathname}${location.search}`;
-  const fromHere = { from: { to: here, label: 'Walk list' } };
+  const fromHere = { from: { to: here, label: dt('door.walk.walkList') } };
   const markDoor = () => navigate(here, { replace: true, state: { door: door.key, person: sel?.id } });
   const doorBusy = Boolean(busy[door.key]) || door.persons.some((p) => busy[p.id]);
   const queued = door.persons.some((p) => p.queued);
@@ -1196,8 +1196,8 @@ function Door({
   const note = notes[sel?.id] || '';
   const dnc = sel && isDnc(sel);
   const last = sel?.last_contact_at
-    ? `${OUTCOME_LABEL[sel.last_outcome] || 'Knocked'} · ${fmtWhen(sel.last_contact_at)}`
-    : 'Not knocked yet';
+    ? `${OUTCOME_LABEL[sel.last_outcome] || dt('door.walk.knocked')} · ${fmtWhen(sel.last_contact_at)}`
+    : dt('door.walk.notYet');
   // Opening a door from its row: bring the whole door (buttons included)
   // into view — clear of the docked Next door bar and the tab bar.
   const toggle = () => {
@@ -1231,18 +1231,18 @@ function Door({
           </span>
           {/* One line: a household says "2 rated" (whose is whose is inside). */}
           <span className="walk-door__chips">
-            {sub && SUB_STATE[door.state] && <span className={`chip walk-state${door.state === 'done' ? ' chip-ok' : ''}`}>{SUB_STATE[door.state]}</span>}
+            {sub && SUB_STATE[door.state] && <span className={`chip walk-state${door.state === 'done' ? ' chip-ok' : ''}`}>{dt(SUB_STATE[door.state])}</span>}
             {door.state === 'again' && <TryAgainChip tries={door.tries} max={pass.tries} />}
-            {(queued || added) && <span className="chip fk-wait">{added ? 'Not sent' : queuedChip(true)}</span>}
-            {door.persons.some((p) => p.moving) && <span className="chip fk-wait">Moving — sends soon</span>}
+            {(queued || added) && <span className="chip fk-wait">{added ? dt('door.walk.notSent') : queuedChip(true)}</span>}
+            {door.persons.some((p) => p.moving) && <span className="chip fk-wait">{dt('door.moving')}</span>}
             {multi
-              ? rated.length > 0 && <span className="chip walk-rated">{rated.length} rated</span>
+              ? rated.length > 0 && <span className="chip walk-rated">{dt('door.walk.rated', { count: rated.length })}</span>
               : rated.map((p) => <RatingChip key={p.id} code={p.rating} who brief />)}
             <VotedChip persons={door.persons} />
             <NearChip door={door} />
           </span>
           <span className="walk-sr">
-            {door.done ? (phoneOnly ? ' — called, not knocked' : ' — done') : door.state === 'again' ? ` — try again, ${door.tries} of ${pass?.tries}` : ' — not knocked yet'}{isNext ? ', next door' : ''}
+            {' — '}{door.done ? (phoneOnly ? dt('door.walk.srCalled') : dt('door.walk.srDone')) : door.state === 'again' ? dt('door.walk.srAgain', { tries: door.tries, max: pass?.tries }) : dt('door.walk.srOpen')}{isNext ? `, ${dt('door.walk.srNext')}` : ''}
           </span>
         </button>
       </Heading>
@@ -1251,7 +1251,7 @@ function Door({
         <div className="walk-panel" id={panelId}>
           <PersonTabs persons={door.persons} value={sel.id} onPick={onPick} />
           <KnowMeChip person={sel} />
-          {dnc && <p className="walk-dnc"><span className="chip chip-danger">Do not contact</span> Skip {firstName(sel.name)}</p>}
+          {dnc && <p className="walk-dnc"><span className="chip chip-danger">{dt('door.dnc')}</span> {dt('door.walk.skipName', { name: firstName(sel.name) })}</p>}
           {!dnc && <ScriptLine context="door" person={sel} />}
           <VotedRow person={sel} source="door" toast={toast} onMarked={onVoted} />
           <RatingButtons key={sel.id} value={sel.rating} disabled={Boolean(busy[sel.id] || busy[door.key])} onPick={(code) => talk(sel, code)} />
@@ -1266,36 +1266,36 @@ function Door({
               toast={(text, tone) => toast(text, { tone: tone === 'error' ? 'error' : tone === 'queued' ? 'queued' : 'ok' })}
               onClose={onMoveClose} />
           )}
-          {!moving && sel.moving && <p className="walk-dnc"><span className="chip fk-wait">Moving — sends soon</span> {firstName(sel.name)}</p>}
+          {!moving && sel.moving && <p className="walk-dnc"><span className="chip fk-wait">{dt('door.moving')}</span> {firstName(sel.name)}</p>}
           <SurveyQuestions key={`questions-${sel.id}`} survey={survey} disabled={Boolean(busy[sel.id] || busy[door.key])} onSave={() => talk(sel)} />
           <More id={`walk-more-${index}`} open={more} onToggle={() => setMore((m) => !m)}>
             <p className="walk-last mono">
               {multi && <strong>{firstName(sel.name)} · </strong>}{last}
               {sel.queued && <span className="chip fk-wait"> {queuedChip()}</span>}
-              {sel.pending && <span className="chip fk-wait"> Not sent yet</span>}
+              {sel.pending && <span className="chip fk-wait"> {dt('door.waiting')}</span>}
             </p>
             <div className="field walk-note">
-              <label htmlFor={`walk-note-${sel.id}`} className="walk-sr">Note</label>
+              <label htmlFor={`walk-note-${sel.id}`} className="walk-sr">{dt('door.note')}</label>
               <textarea
                 id={`walk-note-${sel.id}`} className="input" rows={2} maxLength={2000}
                 value={note} onChange={(e) => setNote(sel.id, e.target.value)}
                 onFocus={onNoteFocus}
-                placeholder="Note"
+                placeholder={dt('door.note')}
               />
             </div>
             <div className="walk-panel__links">
               {note.trim() && (
                 <button type="button" className="btn walk-act" disabled={Boolean(busy[sel.id])} onClick={() => talk(sel)}>
-                  Save note
+                  {dt('door.note.save')}
                 </button>
               )}
               {multi && (
                 <button type="button" className="btn walk-act" disabled={Boolean(busy[sel.id])} onClick={() => tap(sel, 'no_answer')}>
-                  No answer · {firstName(sel.name)} only
+                  {dt('door.walk.noAnswerOnly', { name: firstName(sel.name) })}
                 </button>
               )}
-              {sel.phone && !noCalls(sel) && <a className="btn walk-act" href={`tel:${dialable(sel.phone)}`}>Call</a>}
-              {!sel.pending && <Link className="btn btn-quiet walk-act" to={`/people/${sel.id}`} state={fromHere} onClick={markDoor}>Profile</Link>}
+              {sel.phone && !noCalls(sel) && <a className="btn walk-act" href={`tel:${dialable(sel.phone)}`}>{dt('door.call')}</a>}
+              {!sel.pending && <Link className="btn btn-quiet walk-act" to={`/people/${sel.id}`} state={fromHere} onClick={markDoor}>{dt('door.profile')}</Link>}
               <Directions to={{ lat: door.lat, lng: door.lng, address: door.address, city: sel.city }} words={door.address ? doorTitle(door) : null} mode="walking" className="btn btn-quiet walk-act" />
               <WhereToVote door={door} person={sel} at={door.address ? doorTitle(door) : null} className="btn btn-quiet walk-act" />
               {!sel.pending && <RequestAsk person={sel} toast={(t, o) => toast(t, o)} />}
@@ -1317,7 +1317,7 @@ function Door({
               />
             ) : (
               <button type="button" className="btn walk-act door-add-btn" onClick={() => setAdding(true)}>
-                + Person at this door
+                {dt('door.add.button')}
               </button>
             ))}
           </More>

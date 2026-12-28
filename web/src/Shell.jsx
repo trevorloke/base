@@ -54,6 +54,7 @@ import DemoBar from './components/DemoBar.jsx';
 import { demoOf, demoServer, markDemoPage, withoutAreasOff, t as demoT } from './demo.js';
 import { eventsOn, t as eventsT } from './events-words.js';
 import { insightsOn, t as insightsT } from './insights-words.js';
+import { t } from './shell-words.js';
 
 // Staff, treasurers and managers. App.jsx guards the desk-only routes with it.
 export const isDesk = (me) => Boolean(me?.role) && me.role !== 'volunteer';
@@ -87,33 +88,37 @@ const Icon = ({ name }) => (
 // Each desk tab is an area (lib/perms.js); a person sees the tabs of the
 // areas they have (me.areas), whatever their role.
 const NAV_DESK = [
-  { to: '/',         label: 'Today',    end: true, icon: 'today' },
-  { to: '/map',      label: 'Map',      icon: 'map', area: 'map' },
-  { to: '/people',   label: 'People',   icon: 'people', area: 'people' },
-  { to: '/shifts',   label: 'Shifts',   icon: 'shifts', area: 'shifts' },
-  { to: '/money',    label: 'Donations', icon: 'money', area: 'money' },
-  { to: '/signs',    label: 'Signs',    icon: 'signs', area: 'signs' },
-  { to: '/outreach', label: 'Outreach', icon: 'outreach', area: 'outreach' },
-  { to: '/media',    label: 'Media',    icon: 'media', area: 'media' },
+  { to: '/',         label: 'Today', key: 'common.nav.today',    end: true, icon: 'today' },
+  { to: '/map',      label: 'Map', key: 'common.nav.map',      icon: 'map', area: 'map' },
+  { to: '/people',   label: 'People', key: 'common.nav.people',   icon: 'people', area: 'people' },
+  { to: '/shifts',   label: 'Shifts', key: 'common.nav.shifts',   icon: 'shifts', area: 'shifts' },
+  { to: '/money',    label: 'Donations', key: 'common.nav.money', icon: 'money', area: 'money' },
+  { to: '/signs',    label: 'Signs', key: 'common.nav.signs',    icon: 'signs', area: 'signs' },
+  { to: '/outreach', label: 'Outreach', key: 'common.nav.outreach', icon: 'outreach', area: 'outreach' },
+  { to: '/media',    label: 'Media', key: 'common.nav.media',    icon: 'media', area: 'media' },
   // Events (server/ext/gatherings): only once a manager has turned them on.
-  { to: '/gatherings', label: eventsT('events.nav'), icon: 'events', area: 'events', when: eventsOn },
+  { to: '/gatherings', word: () => eventsT('events.nav'), icon: 'events', area: 'events', when: eventsOn },
   { to: '/training', label: BRAND.learn, icon: 'learn', area: 'learn' },
-  { to: '/website',  label: 'Website',  icon: 'website', area: 'site' },
+  { to: '/website',  label: 'Website', key: 'common.nav.website',  icon: 'website', area: 'site' },
   // Website translations alone (TR): straight to its one screen.
   // Its words are the search's "Website languages" (commands.js), which this tab stands in for.
-  { to: '/website/languages', label: 'Translations', icon: 'website', area: 'site_words', unless: 'site', words: 'website languages translate punjabi chinese language' },
+  { to: '/website/languages', label: 'Translations', key: 'common.nav.translations', icon: 'website', area: 'site_words', unless: 'site', words: 'website languages translate punjabi chinese language' },
   // Website numbers alone (staff by default, while a manager has it on): straight to its screen.
-  { to: '/website/insights', label: insightsT('website.insights.nav'), icon: 'website', area: 'site_stats', unless: 'site', when: insightsOn },
+  { to: '/website/insights', word: () => insightsT('website.insights.nav'), icon: 'website', area: 'site_stats', unless: 'site', when: insightsOn },
 ];
 // The areas a person has: what the server said, else their role's usual ones.
 export const areasOf = (me) => (Array.isArray(me?.areas) ? me.areas : (isDesk(me) ? ['people', 'map', 'shifts', 'money', 'signs', 'outreach', 'data', 'media'] : []));
 export const hasArea = (me, area) => !area || areasOf(me).includes(area) || (me?.role === 'manager');
 // Volunteers request signs at the door card, so Signs isn't a tab for them.
+// A tab's label in the app's language, read when the frame is drawn: `key`
+// is its word in shared/i18n/en/common.js (the English beside it is what
+// other files read), `word` a label another area's words give.
+const worded = (n) => ({ ...n, label: n.word ? n.word() : n.key ? t(n.key) : n.label });
 const NAV_VOLUNTEER = [
-  { to: '/',       label: 'Today',  end: true, icon: 'today' },
-  { to: '/map',    label: 'Map',    icon: 'map' },
-  { to: '/calls',  label: 'Calls',  icon: 'calls' },
-  { to: '/shifts', label: 'Shifts', icon: 'shifts' },
+  { to: '/',       label: 'Today', key: 'common.nav.today',  end: true, icon: 'today' },
+  { to: '/map',    label: 'Map', key: 'common.nav.map',    icon: 'map' },
+  { to: '/calls',  label: 'Calls', key: 'common.nav.calls',  icon: 'calls' },
+  { to: '/shifts', label: 'Shifts', key: 'common.nav.shifts', icon: 'shifts' },
   { to: '/training', label: BRAND.learn, icon: 'learn' },
 ];
 
@@ -145,10 +150,10 @@ function MoreTab({ items, badge }) {
   return (
     <div className="tab-more" ref={wrapRef}
       onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); btnRef.current?.focus(); } }}>
-      <button type="button" ref={btnRef} className={`tab-more__btn${here ? ' active' : ''}`} aria-label="More places" aria-expanded={open} aria-controls={panelId}
+      <button type="button" ref={btnRef} className={`tab-more__btn${here ? ' active' : ''}`} aria-label={t('common.nav.morePlaces')} aria-expanded={open} aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}>
         <span className="tab-iconwrap"><Icon name="more" /></span>
-        <span className="tab-label">More</span>
+        <span className="tab-label">{t('common.nav.more')}</span>
       </button>
       <div className="tab-more__panel" id={panelId} hidden={!open}>
         {items.map((n) => <NavLink key={n.to} to={n.to} end={n.end}><Icon name={n.icon} />{n.label}{badge(n)}</NavLink>)}
@@ -181,7 +186,9 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // "Ali Hassan · 1 answer not saved — question changed" (the field toasts' words).
 const leftOutLine = (who, result) => {
   const n = result?.answers_skipped?.length || 0;
-  return n ? `${who ? `${who} · ` : ''}${n} ${n === 1 ? 'answer' : 'answers'} not saved — question changed` : null;
+  if (!n) return null;
+  const line = t('common.offline.leftOut', { n });
+  return who ? t('common.offline.leftOutWho', { who, line }) : line;
 };
 
 // kept: the screen shows what this sign-in loaded before ("No signal · from
@@ -210,22 +217,22 @@ function OfflineBanner({ online, outbox, onSend, onRetry, nameOf, notice, onDism
     <div className={`offline-strip${online && !showKept ? '' : ' is-offline'}${online && !pending && refused ? ' is-refused' : ''}${justSent && !pending ? ' is-sent' : ''}`} role="status" aria-live="polite">
       <div className="offline-strip__inner">
         <span className="offline-strip__dot" aria-hidden="true" />
-        {showKept && <span className="chip obx-copy offline-strip__kept">{kept.why} · from {clockText(kept.at)}</span>}
-        {!online && !showKept && <span className="offline-strip__text">{items ? 'Offline' : `Offline — field work saves on ${device}`}</span>}
-        {justSent && <span className="offline-strip__text offline-strip__sent">✓ {sent} sent</span>}
+        {showKept && <span className="chip obx-copy offline-strip__kept">{t('common.offline.kept', { why: kept.why, time: clockText(kept.at) })}</span>}
+        {!online && !showKept && <span className="offline-strip__text">{items ? t('common.offline.word') : t('common.offline.saves', { device })}</span>}
+        {justSent && <span className="offline-strip__text offline-strip__sent">{t('common.offline.sent', { n: sent })}</span>}
         {items > 0 && (
           <button type="button" ref={chipRef} className="offline-strip__chip" aria-haspopup="dialog" aria-expanded={open}
             onClick={() => (open ? close() : setOpen(true))}>
-            {pending > 0 && <span>{pending} saved on {device}</span>}
+            {pending > 0 && <span>{t('common.offline.saved', { n: pending, device })}</span>}
             {pending > 0 && refused > 0 && <span aria-hidden="true">·</span>}
-            {refused > 0 && <span className="is-refused">{refused} refused</span>}
+            {refused > 0 && <span className="is-refused">{t('common.offline.refused', { n: refused })}</span>}
           </button>
         )}
-        {!online && pending > 0 && !open && <span className="offline-strip__hint">Sends when you’re back online</span>}
+        {!online && pending > 0 && !open && <span className="offline-strip__hint">{t('common.offline.later')}</span>}
         {/* Not yellow: the screen under the strip keeps its one primary button. */}
         {online && pending > 0 && (
           <button type="button" className="btn offline-strip__btn" onClick={onSend} disabled={flushing}>
-            {flushing ? 'Sending…' : 'Send now'}
+            {flushing ? t('common.offline.sending') : t('common.offline.sendNow')}
           </button>
         )}
         {stuck && pending > 0 && <span className="offline-strip__error">{stuck}</span>}
@@ -233,7 +240,7 @@ function OfflineBanner({ online, outbox, onSend, onRetry, nameOf, notice, onDism
           <span className="offline-strip__error">
             {notice}
             <button type="button" className="btn btn-quiet offline-strip__btn" onClick={onDismissNotice}>
-              Dismiss
+              {t('common.offline.dismiss')}
             </button>
           </span>
         )}
@@ -255,10 +262,10 @@ function WaitingForSignal() {
   const device = useThisDevice();
   return (
     <main className="page offline-gate">
-      <span className="eyebrow">Offline</span>
-      <h1 className="offline-gate__title">Waiting for signal</h1>
-      <p>Opens by itself when you&rsquo;re back online.</p>
-      {pending + refused > 0 && <p className="offline-gate__saved">{pending + refused} saved on {device}</p>}
+      <span className="eyebrow">{t('common.offline.word')}</span>
+      <h1 className="offline-gate__title">{t('common.waiting.title')}</h1>
+      <p>{t('common.waiting.body')}</p>
+      {pending + refused > 0 && <p className="offline-gate__saved">{t('common.offline.saved', { n: pending + refused, device })}</p>}
     </main>
   );
 }
@@ -298,12 +305,12 @@ function AccountMenu({ me, mode, signingOut, confirmLeft, onSignOut, onCancelSig
     <div className="acct" ref={wrapRef}
       onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); close(true); } }}>
       <button type="button" ref={btnRef} className="acct-btn" aria-expanded={open} aria-controls={panelId}
-        aria-label={`Account — ${me.user.name}`} onClick={() => (open ? close(false) : setOpen(true))}>
+        aria-label={t('common.account.name', { name: me.user.name })} onClick={() => (open ? close(false) : setOpen(true))}>
         <span className="avatar" aria-hidden="true">{initials(me.user.name)}</span>
         {/* Name and role beside the avatar in the desktop sidebar (hidden on phones). */}
         <span className="acct-btn__who" aria-hidden="true">
           <span className="acct-btn__name">{me.user.name}</span>
-          <span className="acct-btn__role">{me.candidate ? 'Candidate' : me.admin_role ? `${me.admin_role} · field` : me.role}</span>
+          <span className="acct-btn__role">{me.candidate ? t('common.account.candidate') : me.admin_role ? t('common.account.field', { role: me.admin_role }) : me.role}</span>
         </span>
       </button>
       <div className="acct-panel" id={panelId} hidden={!open}>
@@ -311,30 +318,30 @@ function AccountMenu({ me, mode, signingOut, confirmLeft, onSignOut, onCancelSig
           <span className="acct-name">{me.user.name}</span>
           <span className="acct-ws">{me.workspace.name}</span>
         </div>
-        <NavLink to="/profile" ref={firstRef} className="acct-item">Your profile</NavLink>
+        <NavLink to="/profile" ref={firstRef} className="acct-item">{t('common.account.profile')}</NavLink>
         {mode === 'field' && mayAdmin({ ...me, role: me.admin_role || me.role, areas: me.admin_areas || me.areas }) && (
-          <a href={adminHref('/')} className="acct-item">Admin ↗</a>
+          <a href={adminHref('/')} className="acct-item">{t('common.account.admin')}</a>
         )}
-        {mode === 'admin' && <a href={fieldHref('/')} className="acct-item">Field app ↗</a>}
-        {mode === 'admin' && me.role === 'manager' && <NavLink to="/settings" className="acct-item">Settings</NavLink>}
-        {mode === 'admin' && me.role === 'manager' && <NavLink to="/rating-scale" className="acct-item">Rating scale</NavLink>}
+        {mode === 'admin' && <a href={fieldHref('/')} className="acct-item">{t('common.account.fieldApp')}</a>}
+        {mode === 'admin' && me.role === 'manager' && <NavLink to="/settings" className="acct-item">{t('common.account.settings')}</NavLink>}
+        {mode === 'admin' && me.role === 'manager' && <NavLink to="/rating-scale" className="acct-item">{t('common.account.scale')}</NavLink>}
         {/* Google Analytics' cookie choice: base.win's own CRM only (ga.js). */}
         {gaOn() && <button type="button" className="acct-item" onClick={() => { close(false); askCookieChoice(); }}>{cookieWords('support.cookies.again')}</button>}
         {confirmLeft?.length ? (
-          <div className="acct-confirm" role="group" aria-label="Sign out">
-            <p>{confirmLeft.map((l) => `${l.words}.`).join(' ')} {confirmLeft.length === 1 && confirmLeft[0].words.endsWith('not sent yet')
-              ? `Sign out and delete ${confirmLeft[0].count === 1 ? 'it' : 'them'}?` : 'Sign out anyway?'}</p>
+          <div className="acct-confirm" role="group" aria-label={t('common.account.signOut')}>
+            <p>{confirmLeft.map((l) => `${l.words}.`).join(' ')} {confirmLeft.length === 1 && confirmLeft[0].unsent
+              ? t('common.left.deleteAsk', { n: confirmLeft[0].count }) : t('common.left.anyway')}</p>
             <div className="acct-confirm__row">
               <button type="button" className="btn acct-danger" onClick={() => onSignOut(true)} disabled={signingOut}>
-                {signingOut ? 'Signing out…' : 'Sign out'}
+                {signingOut ? t('common.account.signingOut') : t('common.account.signOut')}
               </button>
-              <button type="button" ref={stayRef} className="btn btn-quiet" onClick={() => close(true)} disabled={signingOut}>Stay</button>
+              <button type="button" ref={stayRef} className="btn btn-quiet" onClick={() => close(true)} disabled={signingOut}>{t('common.account.stay')}</button>
             </div>
           </div>
         ) : (
           <button type="button" className="acct-item"
             onClick={() => onSignOut(false)} disabled={signingOut}>
-            {signingOut ? 'Signing out…' : 'Sign out'}
+            {signingOut ? t('common.account.signingOut') : t('common.account.signOut')}
           </button>
         )}
         {/* The version line, here too: the map's screen has no foot. */}
@@ -371,11 +378,11 @@ function SignedInShell({ who, mode }) {
   // The admin: the tabs of the areas they have. The field app: a volunteer's five.
   // A volunteer given an area (Website translations, say) keeps Today, where
   // they land, beside its tabs: never a nav without the screen they're on.
-  const granted = desk ? [] : NAV_DESK.filter((t) => t.area && areasOf(me).includes(t.area) && !(t.unless && areasOf(me).includes(t.unless)));
+  const granted = desk ? [] : NAV_DESK.filter((n) => n.area && areasOf(me).includes(n.area) && !(n.unless && areasOf(me).includes(n.unless)));
   // On the demo, a kind's hidden areas are left out (web/src/demo.js); elsewhere the same list.
   const nav = withoutAreasOff((mode === 'admin'
-    ? (desk ? NAV_DESK.filter((t) => hasArea(me, t.area) && !(t.unless && hasArea(me, t.unless))) : granted.length ? [NAV_DESK[0], ...granted] : granted)
-    : NAV_VOLUNTEER).filter((n) => !n.when || n.when(who)), who);
+    ? (desk ? NAV_DESK.filter((n) => hasArea(me, n.area) && !(n.unless && hasArea(me, n.unless))) : granted.length ? [NAV_DESK[0], ...granted] : granted)
+    : NAV_VOLUNTEER).filter((n) => !n.when || n.when(who)), who).map(worded);
   // A visitor's sample on the demo: its bar above the nav, and no version line (demo.js).
   const demo = demoOf(who);
   if (demoServer(who)) markDemoPage();
@@ -389,7 +396,7 @@ function SignedInShell({ who, mode }) {
   // GOTV is active for this person.
   useGotvLive(useVotedMode().status, me);
   const badge = (n) => (n.to === '/calls' && unread > 0
-    ? <span className="tab-badge mono"><span aria-hidden="true">{unread}</span><span className="tab-sr">{` · ${unread} new ${unread === 1 ? 'reply' : 'replies'}`}</span></span>
+    ? <span className="tab-badge mono"><span aria-hidden="true">{unread}</span><span className="tab-sr">{` · ${t('common.nav.newReplies', { n: unread })}`}</span></span>
     : null);
   // The phone's tab bar: everything when it fits five, else four and "More".
   const tabs = nav.length > TAB_MAX ? nav.slice(0, TAB_MAX - 1) : nav;
@@ -419,8 +426,8 @@ function SignedInShell({ who, mode }) {
   const [sentNote, setSentNote] = useState(0);
   useEffect(() => {
     if (!sentNote) return undefined;
-    const t = setTimeout(() => setSentNote(0), 4000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setSentNote(0), 4000);
+    return () => clearTimeout(timer);
   }, [sentNote]);
   // A knock sent later from the phone whose answer the server left out (its
   // question changed meanwhile): said once, until dismissed.
@@ -492,7 +499,7 @@ function SignedInShell({ who, mode }) {
   const signOut = async (force) => {
     if (signingOut) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      setNotice('Sign out needs signal — try again when you’re back online');
+      setNotice(t('common.signOut.needsSignal'));
       return;
     }
     setNotice(null);
@@ -510,9 +517,9 @@ function SignedInShell({ who, mode }) {
       // One confirm, one line per kind of thing not sent (a feature with
       // its own unsent things adds a line here, never a second dialog).
       const lines = [
-        { count: left, words: `${left} not sent yet` },
-        { count: letterDraftCount(), words: `${letterDraftCount()} ${letterDraftCount() === 1 ? 'letter' : 'letters'} not sent` },
-        { count: gotvNoteCount(me), words: `${gotvNoteCount(me)} ${gotvNoteCount(me) === 1 ? 'name' : 'names'} not sent` },
+        { count: left, words: t('common.left.unsent', { n: left }), unsent: true },
+        { count: letterDraftCount(), words: t('common.left.letters', { n: letterDraftCount() }) },
+        { count: gotvNoteCount(me), words: t('common.left.names', { n: gotvNoteCount(me) }) },
       ].filter((l) => l.count > 0);
       if (lines.length && !force) {
         setConfirmLeft(lines);
@@ -528,7 +535,7 @@ function SignedInShell({ who, mode }) {
       setConfirmLeft(null);
       navigate('/login');
     } catch {
-      setNotice('Couldn’t sign out — check your signal and try again');
+      setNotice(t('common.signOut.failed'));
     } finally {
       setSigningOut(false);
     }
@@ -574,7 +581,7 @@ function SignedInShell({ who, mode }) {
             </span>
           </NavLink>
           {mode === 'admin' && <CommandBar me={me} nav={nav} />}
-          <nav className="links" aria-label="Main">
+          <nav className="links" aria-label={t('common.nav.main')}>
             {nav.map((n) => <NavLink key={n.to} to={n.to} end={n.end}><Icon name={n.icon} />{n.label}{badge(n)}</NavLink>)}
           </nav>
           <span className="spacer" />
@@ -598,7 +605,7 @@ function SignedInShell({ who, mode }) {
       <main className={pageClass}>
         {/* A screen that fails to load says so (with Reload); the nav stays. */}
         <ScreenBoundary>
-          <Suspense fallback={<p className="muted">Loading…</p>}>
+          <Suspense fallback={<p className="muted">{t('common.loading')}</p>}>
             <Outlet context={{ me, nav }} />
           </Suspense>
         </ScreenBoundary>
@@ -606,7 +613,7 @@ function SignedInShell({ who, mode }) {
             every screen but the map, which fills its own (the account menu has it too). */}
         {!pageClass.includes('page--map') && <Fineprint />}
       </main>
-      <nav className="tabbar" aria-label="Main (mobile)" data-count={tabCount}
+      <nav className="tabbar" aria-label={t('common.nav.mainMobile')} data-count={tabCount}
         style={{ gridTemplateColumns: `repeat(${tabCount}, minmax(min-content, 1fr))` }}>
         {tabs.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end}>
