@@ -2518,5 +2518,359 @@
     "text": "Annuler",
     "source_hash": "cdeb8cd9b3017135",
     "origin": "claude"
+  },
+  "website.home.live": {
+    "text": "Votre site est en ligne",
+    "source_hash": "facf671b3e3ab759",
+    "origin": "claude"
+  },
+  "website.home.notLive": {
+    "text": "Votre site n’est pas encore en ligne",
+    "source_hash": "a313dfa515adc635",
+    "origin": "claude"
+  },
+  "website.home.at.domain": {
+    "text": "Tout le monde peut le voir à {link}, son propre domaine.",
+    "source_hash": "6acfcf491febd0cd",
+    "origin": "claude"
+  },
+  "website.home.at.own": {
+    "text": "Tout le monde peut le voir à {link} — l’adresse que base.win lui donne.",
+    "source_hash": "2deca354a018d2c7",
+    "origin": "claude"
+  },
+  "website.home.at.plain": {
+    "text": "Tout le monde peut le voir à {link}.",
+    "source_hash": "0eee00ff25b73418",
+    "origin": "claude"
+  },
+  "website.home.soon.domain": {
+    "text": "Une fois sa page d’accueil publiée, il s’affichera à {link}, son propre domaine.",
+    "source_hash": "4a9dfddaccb271db",
+    "origin": "claude"
+  },
+  "website.home.soon.own": {
+    "text": "Une fois sa page d’accueil publiée, il s’affichera à {link} — l’adresse que base.win lui donne.",
+    "source_hash": "5d4127583fc1f976",
+    "origin": "claude"
+  },
+  "website.home.soon.plain": {
+    "text": "Une fois sa page d’accueil publiée, il s’affichera à {link}.",
+    "source_hash": "11e405a5a2dd8c90",
+    "origin": "claude"
+  },
+  "website.home.ownDomain": {
+    "text": "Votre propre domaine : {links} — dès que son DNS pointe vers ce serveur, le site y répond.",
+    "source_hash": "f1e3de6834243bbb",
+    "origin": "claude"
+  },
+  "website.home.useOwn": {
+    "text": "Vous utilisez votre propre domaine (comme yourcampaign.ca) ? Ajoutez-le dans {link}.",
+    "source_hash": "a99a19d6271b41e4",
+    "origin": "claude"
+  },
+  "website.home.settings": {
+    "text": "Paramètres",
+    "source_hash": "3c3ebb9e731af521",
+    "origin": "claude"
+  },
+  "website.home.waiting": {
+    "text": {
+      "one": "{count} page a des changements qui ne sont pas encore sur le site : {pages}.",
+      "many": "{count} pages ont des changements qui ne sont pas encore sur le site : {pages}.",
+      "other": "{count} pages ont des changements qui ne sont pas encore sur le site : {pages}."
+    },
+    "source_hash": "c208721c9fc620c1",
+    "origin": "claude"
+  },
+  "website.home.todo.title": {
+    "text": "Avant de partager le site",
+    "source_hash": "c8e95f03d8c51e27",
+    "origin": "claude"
+  },
+  "website.home.todo.note": {
+    "text": "Une fois ces éléments remplis, base.win les place sur chaque page du site.",
+    "source_hash": "7835476828f39d14",
+    "origin": "claude"
+  },
+  "website.home.todo.authDueMissing": {
+    "text": "La mention « Autorisé par » est requise à compter du {day} et n’est pas remplie",
+    "source_hash": "909a50bc14bc77dd",
+    "origin": "claude"
+  },
+  "website.home.todo.authDueReach": {
+    "text": "La mention « Autorisé par » est requise à compter du {day} et n’indique aucun moyen de joindre votre agent financier",
+    "source_hash": "3bb139fd4bb278db",
+    "origin": "claude"
+  },
+  "website.home.todo.authNone": {
+    "text": "Personne n’est encore nommé dans la mention « Autorisé par »",
+    "source_hash": "ba9cc34545dba17d",
+    "origin": "claude"
+  },
+  "website.home.todo.authFix": {
+    "text": "Ajouter qui a autorisé le site",
+    "source_hash": "75691ab39fbab07b",
+    "origin": "claude"
+  },
+  "website.home.todo.privacy": {
+    "text": "Aucun lien vers une politique de confidentialité pour l’instant",
+    "source_hash": "8a3eaf2978ab2898",
+    "origin": "claude"
+  },
+  "website.home.todo.privacyFix": {
+    "text": "Ajouter le lien",
+    "source_hash": "3f98174f69b06b7f",
+    "origin": "claude"
+  },
+  "website.home.look.brand": {
+    "text": "L’image de marque de la campagne",
+    "source_hash": "057407a1304e356b",
+    "origin": "claude"
+  },
+  "website.home.look.own": {
+    "text": "La sienne",
+    "source_hash": "19835c6307e87f0f",
+    "origin": "claude"
+  },
+  "website.home.row.look": {
+    "text": "Apparence",
+    "source_hash": "5a89063ebd5ecdc9",
+    "origin": "claude"
+  },
+  "website.home.row.sites": {
+    "text": "Autres sites Web",
+    "source_hash": "66a89d62e2814952",
+    "origin": "claude"
+  },
+  "website.home.row.languages": {
+    "text": "Langues",
+    "source_hash": "abc963c3cad4285c",
+    "origin": "claude"
+  },
+  "website.home.row.guide": {
+    "text": "Guide de l’électeur",
+    "source_hash": "aba5ced00b23f73d",
+    "origin": "claude"
+  },
+  "website.home.sitesLive": {
+    "text": "{count} en ligne",
+    "source_hash": "fc590de5493a8da5",
+    "origin": "claude"
+  },
+  "website.home.drafts": {
+    "text": {
+      "one": "{count} brouillon",
+      "many": "{count} brouillons",
+      "other": "{count} brouillons"
+    },
+    "source_hash": "f187d85a3f31fbd6",
+    "origin": "claude"
+  },
+  "website.home.noneYet": {
+    "text": "Aucun pour l’instant",
+    "source_hash": "40301fb7d4c1a88a",
+    "origin": "claude"
+  },
+  "website.home.langsOn": {
+    "text": "{names} : activées",
+    "source_hash": "e8ea73f67ba2b233",
+    "origin": "claude"
+  },
+  "website.home.englishOnly": {
+    "text": "Anglais seulement",
+    "source_hash": "7c93846d718cc4ef",
+    "origin": "claude"
+  },
+  "website.home.unavailable": {
+    "text": "Indisponible",
+    "source_hash": "08885dd018d676bc",
+    "origin": "claude"
+  },
+  "website.home.kind.petition": {
+    "text": {
+      "one": "{count} signature de pétition",
+      "many": "{count} signatures de pétition",
+      "other": "{count} signatures de pétition"
+    },
+    "source_hash": "a0c15463c665c1df",
+    "origin": "claude"
+  },
+  "website.home.kind.pledge": {
+    "text": {
+      "one": "{count} engagement",
+      "many": "{count} engagements",
+      "other": "{count} engagements"
+    },
+    "source_hash": "b0ba6f9969a6849e",
+    "origin": "claude"
+  },
+  "website.home.kind.newsletter": {
+    "text": {
+      "one": "{count} inscription à l’infolettre",
+      "many": "{count} inscriptions à l’infolettre",
+      "other": "{count} inscriptions à l’infolettre"
+    },
+    "source_hash": "b0577d644f77266b",
+    "origin": "claude"
+  },
+  "website.home.kind.volunteer": {
+    "text": {
+      "one": "{count} offre de bénévolat",
+      "many": "{count} offres de bénévolat",
+      "other": "{count} offres de bénévolat"
+    },
+    "source_hash": "e850128c843661d5",
+    "origin": "claude"
+  },
+  "website.home.kind.rsvp": {
+    "text": {
+      "one": "{count} réponse à une invitation",
+      "many": "{count} réponses à une invitation",
+      "other": "{count} réponses à une invitation"
+    },
+    "source_hash": "5798b6d14fcc53f3",
+    "origin": "claude"
+  },
+  "website.home.kind.contact": {
+    "text": {
+      "one": "{count} message",
+      "many": "{count} messages",
+      "other": "{count} messages"
+    },
+    "source_hash": "0a4d8edd86d66eb6",
+    "origin": "claude"
+  },
+  "website.home.kind.join": {
+    "text": {
+      "one": "{count} formulaire d’adhésion",
+      "many": "{count} formulaires d’adhésion",
+      "other": "{count} formulaires d’adhésion"
+    },
+    "source_hash": "dd3191e98daa3cf9",
+    "origin": "claude"
+  },
+  "website.home.kind.donate": {
+    "text": {
+      "one": "{count} formulaire de don",
+      "many": "{count} formulaires de don",
+      "other": "{count} formulaires de don"
+    },
+    "source_hash": "d95df99608a3bd02",
+    "origin": "claude"
+  },
+  "website.home.week.title": {
+    "text": "Inscriptions cette semaine",
+    "source_hash": "4867c3845f1c09e1",
+    "origin": "claude"
+  },
+  "website.home.week.none": {
+    "text": "Rien n’est venu du site au cours des 7 derniers jours.",
+    "source_hash": "6014a8316929a321",
+    "origin": "claude"
+  },
+  "website.home.week.all": {
+    "text": {
+      "one": "{count} inscription venue du site en tout.",
+      "many": "{count} inscriptions venues du site en tout.",
+      "other": "{count} inscriptions venues du site en tout."
+    },
+    "source_hash": "5163228cafad3d7f",
+    "origin": "claude"
+  },
+  "website.home.pages.title": {
+    "text": "Pages",
+    "source_hash": "f71c22cafb18cb19",
+    "origin": "claude"
+  },
+  "website.home.pages.onSite": {
+    "text": "{count} sur le site",
+    "source_hash": "6dfee728ef6e960f",
+    "origin": "claude"
+  },
+  "website.home.pages.editHome": {
+    "text": "Modifier la page d’accueil",
+    "source_hash": "160850259f6e78fa",
+    "origin": "claude"
+  },
+  "website.home.pages.edit": {
+    "text": "Modifier les pages",
+    "source_hash": "f5e26af6321d8204",
+    "origin": "claude"
+  },
+  "website.home.news.title": {
+    "text": "Nouvelles",
+    "source_hash": "6438790cffa7ab7b",
+    "origin": "claude"
+  },
+  "website.home.news.published": {
+    "text": "{count} publiées",
+    "source_hash": "359fc80609499f9b",
+    "origin": "claude"
+  },
+  "website.home.news.none": {
+    "text": "Aucun article pour l’instant",
+    "source_hash": "31b308d401e75392",
+    "origin": "claude"
+  },
+  "website.home.news.write": {
+    "text": "Rédiger une nouvelle",
+    "source_hash": "37947bd98b85c4b2",
+    "origin": "claude"
+  },
+  "website.home.act.title": {
+    "text": "Pétitions et engagements",
+    "source_hash": "ca150c145ebfa064",
+    "origin": "claude"
+  },
+  "website.home.act.open": {
+    "text": "{count} ouvertes aux signatures",
+    "source_hash": "48d9a2be4983c662",
+    "origin": "claude"
+  },
+  "website.home.act.see": {
+    "text": "Les voir",
+    "source_hash": "fdb8bcb6ac171dc8",
+    "origin": "claude"
+  },
+  "website.home.pay.title": {
+    "text": "Dons en ligne",
+    "source_hash": "5c5ae4a3adfe9340",
+    "origin": "claude"
+  },
+  "website.home.pay.ready": {
+    "text": "Configurés",
+    "source_hash": "c4a9243734c085fb",
+    "origin": "claude"
+  },
+  "website.home.pay.notReady": {
+    "text": "Pas encore configurés",
+    "source_hash": "877e5fc09a6d37ad",
+    "origin": "claude"
+  },
+  "website.home.pay.bothReady": {
+    "text": "Les dons et les adhésions faits sur le site sont payés par carte, puis arrivent dans Dons.",
+    "source_hash": "af52c49e03146bbd",
+    "origin": "claude"
+  },
+  "website.home.pay.bothNot": {
+    "text": "Les formulaires Faire un don et Devenir membre du site indiquent que les dons en ligne ne sont pas prêts tant qu’ils ne le sont pas.",
+    "source_hash": "54eb6d6f0b58cefc",
+    "origin": "claude"
+  },
+  "website.home.pay.giveReady": {
+    "text": "Les dons faits sur le site sont payés par carte, puis arrivent dans Dons.",
+    "source_hash": "e9ef274b36a49b88",
+    "origin": "claude"
+  },
+  "website.home.pay.giveNot": {
+    "text": "Le formulaire Faire un don du site indique que les dons en ligne ne sont pas prêts tant qu’ils ne le sont pas.",
+    "source_hash": "d57fad587045a00c",
+    "origin": "claude"
+  },
+  "website.home.pay.services": {
+    "text": "Paramètres → Services",
+    "source_hash": "d9f37eeb9d5e5839",
+    "origin": "claude"
   }
 }
