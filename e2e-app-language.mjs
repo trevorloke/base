@@ -232,6 +232,12 @@ try {
     const actText = await page.locator('.dash-page').innerText().catch(() => '');
     check('Activity reads in French', /Activité/.test(actText) && /Interactions dans le temps/.test(actText) && /Personnes jointes/.test(actText) && /Sur le terrain/.test(actText) && /Derniers contacts/.test(actText) && !/Interactions over time|People reached|In the field|Latest|All time/.test(actText), actText.replace(/\n/g, ' / ').slice(0, 500));
 
+    // Signs: the desk's list and the add form read in French.
+    await page.goto(`${BASE}/admin/signs?new=1`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Ajouter une pancarte').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const signsText = await page.locator('.ops-page').first().innerText().catch(() => '');
+    check('Signs read in French', /Pancartes/.test(signsText) && /Ajouter une pancarte/.test(signsText) && /Pancarte de pelouse/.test(signsText) && /À installer/.test(signsText) && /Plus de détails/.test(signsText) && !/Add a sign|Lawn sign|To put up|More details/.test(signsText), signsText.replace(/\n/g, ' / ').slice(0, 500));
+
     // Lists: the list of lists and the new-list form read in French.
     await page.goto(`${BASE}/admin/lists`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Listes', level: 1 }).waitFor({ timeout: 15000 }).catch(() => {});

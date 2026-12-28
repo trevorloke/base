@@ -1,0 +1,327 @@
+{
+  "signs.kind.lawn": {
+    "text": "Pancarte de pelouse",
+    "source_hash": "7e9281012e44c9d8",
+    "origin": "claude"
+  },
+  "signs.kind.window": {
+    "text": "Affiche de fenêtre",
+    "source_hash": "72ec53c590a05104",
+    "origin": "claude"
+  },
+  "signs.kind.large": {
+    "text": "Grande pancarte",
+    "source_hash": "81049f4caf70371d",
+    "origin": "claude"
+  },
+  "signs.kind.billboard": {
+    "text": "Panneau d’affichage",
+    "source_hash": "ddd32d95827faf8a",
+    "origin": "claude"
+  },
+  "signs.status.requested": {
+    "text": "À installer",
+    "source_hash": "0ce5c899d2e13b5b",
+    "origin": "claude"
+  },
+  "signs.status.installed": {
+    "text": "Installée",
+    "source_hash": "0eb7a9f0aa317f81",
+    "origin": "claude"
+  },
+  "signs.status.removed": {
+    "text": "Retirée",
+    "source_hash": "35f15fe95d50a383",
+    "origin": "claude"
+  },
+  "signs.done.requested": {
+    "text": "À installer",
+    "source_hash": "0ce5c899d2e13b5b",
+    "origin": "claude"
+  },
+  "signs.done.installed": {
+    "text": "Installée",
+    "source_hash": "2a1fa67cd57f0e05",
+    "origin": "claude"
+  },
+  "signs.done.removed": {
+    "text": "Retirée",
+    "source_hash": "35f15fe95d50a383",
+    "origin": "claude"
+  },
+  "signs.thisLocation": {
+    "text": "cet endroit",
+    "source_hash": "658aa90a6f35479d",
+    "origin": "claude"
+  },
+  "signs.note": {
+    "text": "Note",
+    "source_hash": "3899ce91fa3a44e8",
+    "origin": "claude"
+  },
+  "signs.noteSaved": {
+    "text": "✓ enregistré",
+    "source_hash": "1566c55f17a7f807",
+    "origin": "claude"
+  },
+  "signs.addNote": {
+    "text": "Ajouter une note",
+    "source_hash": "467cb201fe5eef42",
+    "origin": "claude"
+  },
+  "signs.supporter": {
+    "text": "Sympathisant",
+    "source_hash": "95253f7bdf3bc0f1",
+    "origin": "claude"
+  },
+  "signs.directionsTo": {
+    "text": "Itinéraire vers {where} dans Google Maps",
+    "source_hash": "b1788a95403a7c38",
+    "origin": "claude"
+  },
+  "signs.directions": {
+    "text": "Itinéraire",
+    "source_hash": "9394c5a69d830e0b",
+    "origin": "claude"
+  },
+  "signs.statusFor": {
+    "text": "État de la pancarte au {where}",
+    "source_hash": "810b37a4cf7f8a67",
+    "origin": "claude"
+  },
+  "signs.cancelRequest": {
+    "text": "Annuler la demande",
+    "source_hash": "20f449313f4b11b9",
+    "origin": "claude"
+  },
+  "signs.cancelThis": {
+    "text": "Annuler cette demande",
+    "source_hash": "99cb0b98d5c3418a",
+    "origin": "claude"
+  },
+  "signs.cancelAsk": {
+    "text": "Annuler cette demande ?",
+    "source_hash": "018ae85e7dca090c",
+    "origin": "claude"
+  },
+  "signs.yesCancel": {
+    "text": "Oui, annuler",
+    "source_hash": "440d0ae3f53cf8cf",
+    "origin": "claude"
+  },
+  "signs.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "signs.putUpAt": {
+    "text": "Installer la pancarte au {where}",
+    "source_hash": "a526ec52c9de3139",
+    "origin": "claude"
+  },
+  "signs.putUp": {
+    "text": "Installée ✓",
+    "source_hash": "d47da3a9db22a706",
+    "origin": "claude"
+  },
+  "signs.form.pickSupporter": {
+    "text": "Choisissez le sympathisant",
+    "source_hash": "85c91131a2c2c1d7",
+    "origin": "claude"
+  },
+  "signs.form.enterAddress": {
+    "text": "Entrez l’adresse",
+    "source_hash": "6b1bf37ca8b6f358",
+    "origin": "claude"
+  },
+  "signs.add": {
+    "text": "Ajouter une pancarte",
+    "source_hash": "449ca380eb0d370f",
+    "origin": "claude"
+  },
+  "signs.form.kind": {
+    "text": "Type",
+    "source_hash": "12a418f94c2fa59a",
+    "origin": "claude"
+  },
+  "signs.form.where": {
+    "text": "Où",
+    "source_hash": "8f21334d30829754",
+    "origin": "claude"
+  },
+  "signs.form.address": {
+    "text": "Adresse",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "signs.form.noAddress": {
+    "text": "Aucune adresse au dossier",
+    "source_hash": "680af9d7d1420566",
+    "origin": "claude"
+  },
+  "signs.form.change": {
+    "text": "Changer",
+    "source_hash": "5dc7aafb477732a2",
+    "origin": "claude"
+  },
+  "signs.form.supporterName": {
+    "text": "Nom du sympathisant",
+    "source_hash": "6d5a864ea1f9de45",
+    "origin": "claude"
+  },
+  "signs.form.different": {
+    "text": "Une autre adresse ?",
+    "source_hash": "a0e60ab5eb04515c",
+    "origin": "claude"
+  },
+  "signs.form.corner": {
+    "text": "rue Main et 1re Avenue",
+    "source_hash": "85a22384ed17bf6d",
+    "origin": "claude"
+  },
+  "signs.form.street": {
+    "text": "Adresse municipale",
+    "source_hash": "bcbd05ddf30019ea",
+    "origin": "claude"
+  },
+  "signs.form.pinHint": {
+    "text": "Choisissez-la dans la liste pour la situer — une intersection peut rester telle que tapée",
+    "source_hash": "2c8127e0c3c7c5f1",
+    "origin": "claude"
+  },
+  "signs.form.addHere": {
+    "text": "Aucune adresse au dossier — ajoutez-en une ici.",
+    "source_hash": "864597e3153b1e8f",
+    "origin": "claude"
+  },
+  "signs.form.more": {
+    "text": "Plus de détails",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "signs.form.status": {
+    "text": "État",
+    "source_hash": "0be94bdccecf113a",
+    "origin": "claude"
+  },
+  "signs.form.notePlaceholder": {
+    "text": "Terrain de coin, face à la rue",
+    "source_hash": "67177e93898018ca",
+    "origin": "claude"
+  },
+  "signs.form.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "signs.form.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "signs.toast.added": {
+    "text": "✓ {kind} ajoutée",
+    "source_hash": "1ebec8dc9dbb38f6",
+    "origin": "claude"
+  },
+  "signs.toast.addedAt": {
+    "text": "✓ {kind} ajoutée · {address}",
+    "source_hash": "28e980665354b800",
+    "origin": "claude"
+  },
+  "signs.toast.changed": {
+    "text": "✓ {done} · {where}",
+    "source_hash": "df9a013cee07deeb",
+    "origin": "claude"
+  },
+  "signs.toast.cancelled": {
+    "text": "✓ Demande annulée · {where}",
+    "source_hash": "57d8cbfef6a8d352",
+    "origin": "claude"
+  },
+  "signs.undo": {
+    "text": "Annuler",
+    "source_hash": "a1baab7fdbeab822",
+    "origin": "claude"
+  },
+  "signs.backToday": {
+    "text": "← Aujourd’hui",
+    "source_hash": "6ef49ad3ec418370",
+    "origin": "claude"
+  },
+  "signs.toPutUp": {
+    "text": "Pancartes à installer",
+    "source_hash": "cf1ce6a418f975de",
+    "origin": "claude"
+  },
+  "signs.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "signs.putUpNeedsSignal": {
+    "text": "Il faut du signal pour installer des pancartes",
+    "source_hash": "4fe5e0e44ce0f601",
+    "origin": "claude"
+  },
+  "signs.nothing": {
+    "text": "Rien à installer pour l’instant.",
+    "source_hash": "9b945dce1b41eb98",
+    "origin": "claude"
+  },
+  "signs.more": {
+    "text": "Plus",
+    "source_hash": "09cd4791b12bb022",
+    "origin": "claude"
+  },
+  "signs.moreKind": {
+    "text": "Plus · {kind}",
+    "source_hash": "4554b96620f1c291",
+    "origin": "claude"
+  },
+  "signs.allSigns": {
+    "text": "Toutes les pancartes · {count}",
+    "source_hash": "306005c3ad78090f",
+    "origin": "claude"
+  },
+  "signs.backToPutUp": {
+    "text": "← Pancartes à installer",
+    "source_hash": "f75fd0c95adb873c",
+    "origin": "claude"
+  },
+  "signs.title": {
+    "text": "Pancartes",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "signs.changeNeedsSignal": {
+    "text": "Il faut du signal pour ajouter ou modifier une pancarte",
+    "source_hash": "85bcab27f53483fe",
+    "origin": "claude"
+  },
+  "signs.byStatus": {
+    "text": "Afficher les pancartes par état",
+    "source_hash": "4dad06439d43b469",
+    "origin": "claude"
+  },
+  "signs.kindOf": {
+    "text": "Type de pancarte",
+    "source_hash": "bc7a6ea9eef9edb7",
+    "origin": "claude"
+  },
+  "signs.all": {
+    "text": "Toutes",
+    "source_hash": "8af5178f0d2f3d45",
+    "origin": "claude"
+  },
+  "signs.none": {
+    "text": "Aucune pancarte pour l’instant.",
+    "source_hash": "76039a337c30f0ba",
+    "origin": "claude"
+  },
+  "signs.noneHere": {
+    "text": "Aucune ici.",
+    "source_hash": "9756186371cd0e91",
+    "origin": "claude"
+  }
+}

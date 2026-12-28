@@ -27,6 +27,7 @@ import './shifts.css';
 import './signs.css';
 import AddressField, { lookupAddress, pinOf } from '../components/AddressField.jsx';
 import { ex } from '../brand.js';
+import { t as wt } from '../signs-words.js';
 import { unitKey, unitKind, unitWords } from '@base-win/shared/units';
 
 // A picked door as the sign's address, in a form every screen reads back as
@@ -47,13 +48,13 @@ const kindSize = (code) => SIGN_KINDS.find((k) => k.code === code)?.label ?? cod
 const KIND_ORDER = ['lawn', 'window', 'large', 'billboard'];
 const KINDS = [...SIGN_KINDS].sort((a, b) => KIND_ORDER.indexOf(a.code) - KIND_ORDER.indexOf(b.code));
 // The same words in the chip, the toggle and the form.
-const KIND_WORD = { lawn: 'Lawn sign', window: 'Window sign', large: 'Large sign', billboard: 'Billboard' };
-const kindWord = (code) => KIND_WORD[code] ?? kindSize(code);
+const KIND_WORD = { lawn: 'signs.kind.lawn', window: 'signs.kind.window', large: 'signs.kind.large', billboard: 'signs.kind.billboard' };
+const kindWord = (code) => (KIND_WORD[code] ? wt(KIND_WORD[code]) : kindSize(code));
 // The sign crew's words, everywhere.
-const STATUS_LABEL = { requested: 'To put up', installed: 'Up', removed: 'Taken down' };
-const statusLabel = (s) => STATUS_LABEL[s] ?? s;
+const STATUS_LABEL = { requested: 'signs.status.requested', installed: 'signs.status.installed', removed: 'signs.status.removed' };
+const statusLabel = (s) => (STATUS_LABEL[s] ? wt(STATUS_LABEL[s]) : s);
 // What a status change says in the toast.
-const DONE_WORD = { requested: 'To put up', installed: 'Put up', removed: 'Taken down' };
+const DONE_WORD = { requested: 'signs.done.requested', installed: 'signs.done.installed', removed: 'signs.done.removed' };
 // The sample dataset tags every note "sample"; Today already says so.
 const shownNote = (n) => (n && n.trim().toLowerCase() !== 'sample' ? n : null);
 // Directions to where the sign goes, by car, in the phone's Google Maps.
@@ -62,7 +63,7 @@ const mapsHref = (s) => directionsUrl({ lat: s.lat, lng: s.lng, address: s.addre
 const STATUS_CHIP = { requested: 'ops-chip-amber', installed: 'chip-ok', removed: 'ops-chip-muted' };
 // GET /api/persons/:id 500s on a malformed uuid, so ?person=junk is ignored.
 const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
-const where = (s) => s.address || s.person_name || 'this location';
+const where = (s) => s.address || s.person_name || wt('signs.thisLocation');
 
 const invalidateSigns = (queryClient, personId) => {
   for (const key of ['signs', 'brief', 'doors']) queryClient.invalidateQueries({ queryKey: [key] });
@@ -86,11 +87,11 @@ function NoteField({ sign, onSave }) {
 
   return (
     <div className="field">
-      <label htmlFor={id}>Note {state === 'saved' && <span className="ok-text" aria-live="polite">✓ saved</span>}</label>
+      <label htmlFor={id}>{wt('signs.note')} {state === 'saved' && <span className="ok-text" aria-live="polite">{wt('signs.noteSaved')}</span>}</label>
       <input
         id={id}
         className="input ops-note-input"
-        placeholder="Add a note"
+        placeholder={wt('signs.addNote')}
         value={value}
         onChange={(e) => { setValue(e.target.value); setState(null); }}
         onBlur={save}
@@ -121,14 +122,14 @@ function SignRow({ s, open, onToggle, busy, onUpdate, onCancel }) {
         <div className="ops-body" id={bodyId}>
           {(s.person_id || mapsHref(s)) && (
             <p className="ops-chips sg-links">
-              {s.person_id && <Link className="sg-person" to={`/people/${s.person_id}`}>{s.person_name || 'Supporter'}</Link>}
+              {s.person_id && <Link className="sg-person" to={`/people/${s.person_id}`}>{s.person_name || wt('signs.supporter')}</Link>}
               {mapsHref(s) && (
                 <a className="btn ops-tap directions" href={mapsHref(s)} target="_blank" rel="noopener noreferrer"
-                  aria-label={`Directions to ${where(s)} in Google Maps`}>Directions</a>
+                  aria-label={wt('signs.directionsTo', { where: where(s) })}>{wt('signs.directions')}</a>
               )}
             </p>
           )}
-          <div className="ops-seg" role="group" aria-label={`Status for the sign at ${where(s)}`}>
+          <div className="ops-seg" role="group" aria-label={wt('signs.statusFor', { where: where(s) })}>
             {choices.map((st) => (
               <button key={st} type="button" aria-pressed={s.status === st} disabled={busy}
                 onClick={() => { if (s.status !== st) onUpdate({ status: st }); }}>
@@ -136,15 +137,15 @@ function SignRow({ s, open, onToggle, busy, onUpdate, onCancel }) {
               </button>
             ))}
             {choices !== SIGN_STATUSES && !confirming && (
-              <button type="button" disabled={busy} onClick={() => setConfirming(true)}>Cancel request</button>
+              <button type="button" disabled={busy} onClick={() => setConfirming(true)}>{wt('signs.cancelRequest')}</button>
             )}
           </div>
           {confirming && (
-            <p className="ops-confirm" role="group" aria-label="Cancel this request">
-              <span>Cancel this request?</span>
+            <p className="ops-confirm" role="group" aria-label={wt('signs.cancelThis')}>
+              <span>{wt('signs.cancelAsk')}</span>
               <button type="button" className="btn ops-tap" disabled={busy}
-                onClick={async () => { if (await onCancel()) setConfirming(false); }}>Yes, cancel</button>
-              <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => setConfirming(false)}>No</button>
+                onClick={async () => { if (await onCancel()) setConfirming(false); }}>{wt('signs.yesCancel')}</button>
+              <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => setConfirming(false)}>{wt('signs.no')}</button>
             </p>
           )}
           <NoteField sign={s} onSave={(note) => onUpdate({ note })} />
@@ -168,13 +169,13 @@ function PutUpRow({ s, busy, onPutUp }) {
           {/* The word, as everywhere: "Directions" opens Google Maps. */}
           {mapsHref(s) && (
             <a className="btn ops-tap directions sg-dir" href={mapsHref(s)} target="_blank" rel="noopener noreferrer"
-              aria-label={`Directions to ${where(s)} in Google Maps`}>Directions</a>
+              aria-label={wt('signs.directionsTo', { where: where(s) })}>{wt('signs.directions')}</a>
           )}
         </span>
         <span className="ops-row__end">
           <button type="button" className="btn ops-solid ops-tap ops-putup" disabled={busy}
-            aria-label={`Put up the sign at ${where(s)}`} onClick={onPutUp}>
-            Put up ✓
+            aria-label={wt('signs.putUpAt', { where: where(s) })} onClick={onPutUp}>
+            {wt('signs.putUp')}
           </button>
         </span>
       </div>
@@ -208,8 +209,8 @@ function PlaceSignForm({ presetPersonId, canCreatePerson, onSaved, onClose }) {
     e.preventDefault();
     setError(null);
     const addr = address.trim();
-    if (mode === 'person' && !person) { setError('Pick the supporter'); return; }
-    if (mode === 'address' && !addr) { setError('Enter the address'); return; }
+    if (mode === 'person' && !person) { setError(wt('signs.form.pickSupporter')); return; }
+    if (mode === 'address' && !addr) { setError(wt('signs.form.enterAddress')); return; }
     setBusy(true);
     // A typed civic address nobody picked: its pin, if the service knows it
     // (a corner like "104 Ave & King George Blvd" stays words for the crew).
@@ -235,9 +236,9 @@ function PlaceSignForm({ presetPersonId, canCreatePerson, onSaved, onClose }) {
   };
 
   return (
-    <form className="card ops-form" onSubmit={submit} aria-label="Add a sign">
+    <form className="card ops-form" onSubmit={submit} aria-label={wt('signs.add')}>
       <div className="field">
-        <label id="sign-kind-label">Kind</label>
+        <label id="sign-kind-label">{wt('signs.form.kind')}</label>
         <div className="ops-seg" role="group" aria-labelledby="sign-kind-label">
           {KINDS.map((k) => (
             <button key={k.code} type="button" aria-pressed={kind === k.code} title={k.label} onClick={() => setKind(k.code)}>
@@ -248,26 +249,26 @@ function PlaceSignForm({ presetPersonId, canCreatePerson, onSaved, onClose }) {
       </div>
 
       <div className="field">
-        <label id="sign-where-label">Where</label>
+        <label id="sign-where-label">{wt('signs.form.where')}</label>
         <div className="ops-seg" role="group" aria-labelledby="sign-where-label">
-          <button type="button" aria-pressed={mode === 'person'} onClick={() => setMode('person')}>Supporter</button>
-          <button type="button" aria-pressed={mode === 'address'} onClick={() => setMode('address')}>Address</button>
+          <button type="button" aria-pressed={mode === 'person'} onClick={() => setMode('person')}>{wt('signs.supporter')}</button>
+          <button type="button" aria-pressed={mode === 'address'} onClick={() => setMode('address')}>{wt('signs.form.address')}</button>
         </div>
       </div>
 
       {mode === 'person' && (
         <div className="field">
-          <label htmlFor="sign-person">Supporter</label>
+          <label htmlFor="sign-person">{wt('signs.supporter')}</label>
           {person ? (
             <div className="ops-picked">
               <span className="chip ops-chip-lg">{person.name}</span>
-              <span className="ops-meta">{person.address || 'No address on file'}</span>
-              <button type="button" className="btn btn-quiet ops-tap" onClick={() => setPerson(null)}>Change</button>
+              <span className="ops-meta">{person.address || wt('signs.form.noAddress')}</span>
+              <button type="button" className="btn btn-quiet ops-tap" onClick={() => setPerson(null)}>{wt('signs.form.change')}</button>
             </div>
           ) : (
             <PersonPicker
               id="sign-person"
-              placeholder="Supporter’s name"
+              placeholder={wt('signs.form.supporterName')}
               allowCreate={canCreatePerson}
               onPick={(p) => setPerson(p)}
             />
@@ -279,36 +280,36 @@ function PlaceSignForm({ presetPersonId, canCreatePerson, onSaved, onClose }) {
         <div>
           <AddressField
             id="sign-address"
-            label={mode === 'address' ? 'Address' : 'Different address?'}
+            label={mode === 'address' ? wt('signs.form.address') : wt('signs.form.different')}
             required={mode === 'address'}
-            placeholder={mode === 'address' ? ex('sign.corner', 'Main St & 1st Ave') : person?.address || 'Street address'}
+            placeholder={mode === 'address' ? ex('sign.corner', wt('signs.form.corner')) : person?.address || wt('signs.form.street')}
             value={address}
             placed={Boolean(pin)}
             onChange={(v) => { setAddress(v); setPin(null); }}
             onPick={(a) => { setAddress(signAddress(a)); setPin(pinOf(a)); }}
-            hint={address.trim() ? 'Pick it from the list to pin it — a corner is fine as typed' : null}
+            hint={address.trim() ? wt('signs.form.pinHint') : null}
           />
           {mode === 'person' && person && !person.address && !address.trim() && (
-            <span className="ops-meta">No address on file — add one here.</span>
+            <span className="ops-meta">{wt('signs.form.addHere')}</span>
           )}
         </div>
       )}
 
       <button type="button" className="ops-more disclose disclose--inline" aria-expanded={more} aria-controls="sign-more"
         onClick={() => setMore((v) => !v)}>
-        More details
+        {wt('signs.form.more')}
       </button>
       {more && (
         <div id="sign-more" className="ops-more-body">
           <div className="field">
-            <label htmlFor="sign-status">Status</label>
+            <label htmlFor="sign-status">{wt('signs.form.status')}</label>
             <select id="sign-status" className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
               {SIGN_STATUSES.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
             </select>
           </div>
           <div className="field">
-            <label htmlFor="sign-note">Note</label>
-            <input id="sign-note" className="input" placeholder="Corner lot, facing the road"
+            <label htmlFor="sign-note">{wt('signs.note')}</label>
+            <input id="sign-note" className="input" placeholder={wt('signs.form.notePlaceholder')}
               value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
         </div>
@@ -316,8 +317,8 @@ function PlaceSignForm({ presetPersonId, canCreatePerson, onSaved, onClose }) {
 
       {error && <p className="error" role="alert">{error}</p>}
       <div className="ops-actions">
-        <button type="submit" className="btn btn-primary ops-tap" disabled={busy}>{busy ? 'Saving…' : 'Add a sign'}</button>
-        <button type="button" className="btn btn-quiet ops-tap" onClick={onClose}>Cancel</button>
+        <button type="submit" className="btn btn-primary ops-tap" disabled={busy}>{busy ? wt('signs.form.saving') : wt('signs.add')}</button>
+        <button type="button" className="btn btn-quiet ops-tap" onClick={onClose}>{wt('signs.form.cancel')}</button>
       </div>
     </form>
   );
@@ -407,7 +408,7 @@ export default function Signs() {
   };
   const onSaved = (sign, personId) => {
     invalidateSigns(queryClient, personId);
-    showToast({ text: `✓ ${kindWord(sign.kind)} added${sign.address ? ` · ${sign.address}` : ''}` });
+    showToast({ text: sign.address ? wt('signs.toast.addedAt', { kind: kindWord(sign.kind), address: sign.address }) : wt('signs.toast.added', { kind: kindWord(sign.kind) }) });
     closeForm();
   };
   // Every status change says what happened and where, with Undo — on a
@@ -415,7 +416,7 @@ export default function Signs() {
   const changeStatus = async (sign, status) => {
     const prev = sign.status;
     const ok = await update(sign, { status });
-    if (ok) showToast({ sign, prev, text: `✓ ${DONE_WORD[status] ?? statusLabel(status)} · ${where(sign)}` });
+    if (ok) showToast({ sign, prev, text: wt('signs.toast.changed', { done: DONE_WORD[status] ? wt(DONE_WORD[status]) : statusLabel(status), where: where(sign) }) });
   };
   const putUp = (sign) => changeStatus(sign, 'installed');
   // Taking back a request that never went up: it leaves every list and count.
@@ -425,7 +426,7 @@ export default function Signs() {
     try {
       await action('sign.cancel', { id: sign.id });
       queryClient.setQueryData(['signs'], (cur) => cur && ({ ...cur, signs: cur.signs.filter((x) => x.id !== sign.id) }));
-      showToast({ text: `✓ Request cancelled · ${where(sign)}` });
+      showToast({ text: wt('signs.toast.cancelled', { where: where(sign) }) });
       setOpenId(null);
       return true;
     } catch (e) {
@@ -447,7 +448,7 @@ export default function Signs() {
   const toastEl = toast && (
     <div className="toast ops-toast" role="status">
       <span>{toast.text}</span>
-      {toast.sign && <button type="button" className="btn ops-tap" onClick={undo}>Undo</button>}
+      {toast.sign && <button type="button" className="btn ops-tap" onClick={undo}>{wt('signs.undo')}</button>}
     </div>
   );
 
@@ -456,8 +457,8 @@ export default function Signs() {
     const empty = signsQ.isSuccess && toPutUp.length === 0;
     return (
       <div className="ops-page">
-        <Link to="/" className="ops-back">← Today</Link>
-        <div className="ops-head"><h1>Signs to put up</h1></div>
+        <Link to="/" className="ops-back">{wt('signs.backToday')}</Link>
+        <div className="ops-head"><h1>{wt('signs.toPutUp')}</h1></div>
 
         {showNew && (
           <PlaceSignForm
@@ -470,13 +471,13 @@ export default function Signs() {
         )}
         {error && <p className="error" role="alert">{error}</p>}
         {offline && <NoSignal />}
-        {signsQ.isPending && !offline && <p className="muted">Loading…</p>}
+        {signsQ.isPending && !offline && <p className="muted">{wt('signs.loading')}</p>}
         {signsQ.isError && !offline && <p className="error">{signsQ.error.message}</p>}
-        {!online && toPutUp.length > 0 && <NeedsSignalLine>Putting signs up needs signal</NeedsSignalLine>}
+        {!online && toPutUp.length > 0 && <NeedsSignalLine>{wt('signs.putUpNeedsSignal')}</NeedsSignalLine>}
         {empty && (
           <div className="ops-empty-block">
-            <p className="ops-empty">Nothing to put up right now.</p>
-            {!showNew && <button type="button" className="btn btn-primary ops-tap" disabled={!online} onClick={openForm}>Add a sign</button>}
+            <p className="ops-empty">{wt('signs.nothing')}</p>
+            {!showNew && <button type="button" className="btn btn-primary ops-tap" disabled={!online} onClick={openForm}>{wt('signs.add')}</button>}
           </div>
         )}
 
@@ -491,13 +492,13 @@ export default function Signs() {
         <div className="ops-foot">
           <button type="button" className="ops-more disclose" aria-expanded={more} aria-controls="signs-more"
             onClick={() => setMore((v) => !v)}>
-            More
+            {wt('signs.more')}
           </button>
           {more && (
             <div id="signs-more" className="ops-more-body ops-actions">
-              {!showNew && !empty && <button type="button" className="btn ops-tap" disabled={!online} onClick={openForm}>Add a sign</button>}
+              {!showNew && !empty && <button type="button" className="btn ops-tap" disabled={!online} onClick={openForm}>{wt('signs.add')}</button>}
               <button type="button" className="btn btn-quiet ops-tap" onClick={() => { const next = new URLSearchParams(params); next.set('all', '1'); setParams(next); }}>
-                All signs · {all.length}
+                {wt('signs.allSigns', { count: all.length })}
               </button>
             </div>
           )}
@@ -511,15 +512,15 @@ export default function Signs() {
   return (
     <div className="ops-page">
       {me?.role === 'volunteer' && (
-        <Link to="/signs" className="ops-back">← Signs to put up</Link>
+        <Link to="/signs" className="ops-back">{wt('signs.backToPutUp')}</Link>
       )}
       <div className="ops-head">
-        <h1>Signs</h1>
+        <h1>{wt('signs.title')}</h1>
         {!showNew && (
-          <button type="button" className="btn btn-primary ops-tap" disabled={!online} onClick={openForm}>Add a sign</button>
+          <button type="button" className="btn btn-primary ops-tap" disabled={!online} onClick={openForm}>{wt('signs.add')}</button>
         )}
       </div>
-      {!online && <NeedsSignalLine>Adding or changing a sign needs signal</NeedsSignalLine>}
+      {!online && <NeedsSignalLine>{wt('signs.changeNeedsSignal')}</NeedsSignalLine>}
 
       {showNew && (
         <PlaceSignForm
@@ -530,7 +531,7 @@ export default function Signs() {
           onClose={closeForm}
         />
       )}
-      <div className="ops-counters" role="group" aria-label="Show signs by status">
+      <div className="ops-counters" role="group" aria-label={wt('signs.byStatus')}>
         {SIGN_STATUSES.map((s) => (
           <button key={s} type="button" className="ops-counter" data-status={s} aria-pressed={statusFilter === s}
             onClick={() => setFilter('status', statusFilter === s ? 'all' : s)}>
@@ -542,11 +543,11 @@ export default function Signs() {
 
       <button type="button" className="ops-more ops-more--tight disclose" aria-expanded={kindsOpen} aria-controls="signs-kinds"
         onClick={() => setKindsOpen((v) => !v)}>
-        More{kindFilter ? ` · ${kindWord(kindFilter)}` : ''}
+        {kindFilter ? wt('signs.moreKind', { kind: kindWord(kindFilter) }) : wt('signs.more')}
       </button>
       {kindsOpen && (
-        <div id="signs-kinds" className="ops-seg ops-filter" role="group" aria-label="Kind of sign">
-          <button type="button" aria-pressed={!kindFilter} onClick={() => setFilter('kind', null)}>All</button>
+        <div id="signs-kinds" className="ops-seg ops-filter" role="group" aria-label={wt('signs.kindOf')}>
+          <button type="button" aria-pressed={!kindFilter} onClick={() => setFilter('kind', null)}>{wt('signs.all')}</button>
           {KINDS.map((k) => (
             <button key={k.code} type="button" aria-pressed={kindFilter === k.code} title={k.label}
               onClick={() => setFilter('kind', kindFilter === k.code ? null : k.code)}>
@@ -558,11 +559,11 @@ export default function Signs() {
 
       {error && <p className="error">{error}</p>}
       {offline && <NoSignal />}
-      {signsQ.isPending && !offline && <p className="muted">Loading…</p>}
+      {signsQ.isPending && !offline && <p className="muted">{wt('signs.loading')}</p>}
       {signsQ.isError && !offline && <p className="error">{signsQ.error.message}</p>}
 
-      {signsQ.isSuccess && all.length === 0 && <p className="ops-empty">No signs yet.</p>}
-      {signsQ.isSuccess && all.length > 0 && rows.length === 0 && <p className="ops-empty">None here.</p>}
+      {signsQ.isSuccess && all.length === 0 && <p className="ops-empty">{wt('signs.none')}</p>}
+      {signsQ.isSuccess && all.length > 0 && rows.length === 0 && <p className="ops-empty">{wt('signs.noneHere')}</p>}
 
       {rows.length > 0 && (
         <ul className="ops-rows">
