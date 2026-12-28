@@ -160,7 +160,7 @@ test('the plans strip, above the questions: Free $0/mo, Starter $19/mo, See all 
   // Said as "a month": the /mo is drawn, the words are heard.
   assert.equal(plans.split('<small aria-hidden="true">/mo</small><span class="sr"> a month</span>').length, 3);
   assert.match(plans, /<li class="all"><a class="btn" href="\/pricing\/">See all plans<\/a><\/li>/);
-  assert.match(plans, /<p class="fees"><a href="\/pricing\/#fees">Setup, donation and usage fees apply<\/a><\/p>/);
+  assert.match(plans, /<p class="fees"><a href="\/pricing\/#fees">Setup and donation fees apply<\/a><\/p>/);
   // Not open yet: said above the cards, and a heading for screen readers' lists.
   assert.match(plans, /<h2 class="sr" id="plans-h">Plans<\/h2>\s*<p class="fees soon">These plans open to new campaigns in early 2027\.<\/p>\s*<ul class="plans">/);
 });

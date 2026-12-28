@@ -89,7 +89,7 @@ test('the grounding in git is the website’s words as they are now (node script
 test('the grounding is the public website only: no build, date, version, staging or price beyond the page’s', () => {
   // The website's prices (Dec 4, 2026): plans from $0 a month, Starter at $19,
   // and always when they open, so the chat never offers them as live.
-  assert.match(GROUNDING, /Plans open in early 2027 and start at \$0 a month\. See all plans, with setup, donation and usage fees in the small print\./);
+  assert.match(GROUNDING, /Plans open in early 2027 and start at \$0 a month\. See all plans, with setup and donation fees in the small print\./);
   assert.match(GROUNDING, /These plans open to new campaigns in early 2027\./);
   // The site's own pages, written out so the chat can give them; no stray space where a link ended.
   assert.match(GROUNDING, /^- Pricing: https:\/\/base\.win\/pricing\/$/m);

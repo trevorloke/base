@@ -427,7 +427,7 @@ try {
     check('one h1: Campaigns win here', says.h1.length === 1 && says.h1[0] === 'Campaigns win here', says.h1.join(' | '));
     check('every Book a call is the booking page, in a new tab that cannot reach back', says.book.length >= 4 && says.book.every((b) => b === `${BOOKING} _blank noopener noreferrer`), says.book.join(' | '));
     check('the address is a mail link, shown as itself', says.mail.length >= 2 && says.mail.every((m) => m === 'mailto:go@base.win go@base.win'), says.mail.join(' | '));
-    const PRICE = 'Plans open in early 2027 and start at $0 a month. See all plans, with setup, donation and usage fees in the small print.';
+    const PRICE = 'Plans open in early 2027 and start at $0 a month. See all plans, with setup and donation fees in the small print.';
     const cost = await page.evaluate(() => [...document.querySelectorAll('details')].find((d) => /cost/i.test(d.querySelector('summary').textContent)).querySelector('p').textContent);
     // The price's other places: its card under Why base.win, in the answer's words, and the plans strip.
     const WHY_PRICE = `Every dollar you raise should go to the race, not to software. ${PRICE}`;
@@ -437,7 +437,7 @@ try {
       const strip = document.querySelector('section[aria-labelledby="plans-h"]');
       return { cards: [...strip.querySelectorAll('li:not(.all)')].map((li) => li.innerText.replace(/\s+/g, ' ').trim()), all: strip.querySelector('.all a')?.getAttribute('href'), fees: [strip.querySelector('.fees a')?.getAttribute('href'), strip.querySelector('.fees a')?.textContent], before: !!(strip.compareDocumentPosition(document.getElementById('questions')) & Node.DOCUMENT_POSITION_FOLLOWING) };
     });
-    check('the plans strip above the questions: Free $0/mo, Starter $19/mo, See all plans, and the fees in small print', JSON.stringify(plans) === JSON.stringify({ cards: ['Free $0/mo a month Any candidate starting out.', 'Starter $19/mo a month Campaigns that want the basics, with lower fees.'], all: '/pricing/', fees: ['/pricing/#fees', 'Setup, donation and usage fees apply'], before: true }), JSON.stringify(plans));
+    check('the plans strip above the questions: Free $0/mo, Starter $19/mo, See all plans, and the fees in small print', JSON.stringify(plans) === JSON.stringify({ cards: ['Free $0/mo a month Any candidate starting out.', 'Starter $19/mo a month Campaigns that want the basics, with lower fees.'], all: '/pricing/', fees: ['/pricing/#fees', 'Setup and donation fees apply'], before: true }), JSON.stringify(plans));
     // Everywhere else, no price: the page's words without the answer, the card, the strip and the links named Pricing.
     const rest = await page.evaluate(() => {
       const copy = document.body.cloneNode(true);

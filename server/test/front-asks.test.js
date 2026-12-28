@@ -309,7 +309,7 @@ test('Why base.win: $0/mo to start, as the cost answer says, with every plan and
   assert.equal(price.num, '$0/mo');
   // Said as "zero dollars a month": the /mo is kept from screen readers, the words are not.
   assert.equal(price.spoken, '$0<small aria-hidden="true">/mo</small><span class="sr"> a month</span>');
-  const said = 'Plans open in early 2027 and start at $0 a month. See all plans, with setup, donation and usage fees in the small print.';
+  const said = 'Plans open in early 2027 and start at $0 a month. See all plans, with setup and donation fees in the small print.';
   // (Words only: a link's edge leaves a space before the comma and the stop.)
   const words = (t) => t.replace(/ ([,.])/g, '$1');
   assert.equal(words(faq('What does it cost?')), said);

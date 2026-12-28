@@ -88,7 +88,7 @@ The night before voting day, something on the list changes and you need to know 
 ## 2,900+ use cases tested
 Voting day is the worst day for software to break. So every change to base.win is tested against more than 2,900 use cases.
 ## $0 a month to start, from early 2027
-Every dollar you raise should go to the race, not to software. Plans open in early 2027 and start at $0 a month. See all plans, with setup, donation and usage fees in the small print.
+Every dollar you raise should go to the race, not to software. Plans open in early 2027 and start at $0 a month. See all plans, with setup and donation fees in the small print.
 ## Hours to go live, not weeks
 Election day won't move, and you can't lose weeks to setup. Set up in an afternoon, or let us do it for you with a launch package.
 ## Private and secure by design
@@ -123,7 +123,7 @@ Any candidate starting out.
 $19 a month
 Campaigns that want the basics, with lower fees.
 - See all plans
-Setup, donation and usage fees apply
+Setup and donation fees apply
 ## Questions
 Book a call
 ### Is the demo real?
@@ -131,7 +131,7 @@ Yes. It is the real base.win app, running a sample campaign. The sample data is 
 ### Is my data safe and private?
 Every campaign's data sits in its own walled database, never pooled with anyone else's. Only your team signs in, each seeing what their role allows. If base.win support ever opens your account to help, the visit shows in your history, and your managers can turn that off. Passkeys, two-step sign-in, and a tamper-evident history of every change your team makes protect your list. That history checks itself every night, and tells your managers if an entry was changed after it was written. Your data is stored in the United States, in Oregon.
 ### What does it cost?
-Plans open in early 2027 and start at $0 a month. See all plans, with setup, donation and usage fees in the small print.
+Plans open in early 2027 and start at $0 a month. See all plans, with setup and donation fees in the small print.
 ### How long does it take to get started?
 Set up in an afternoon, or let us do it for you with a launch package.
 ### Can I bring my existing list, and take it with me?
