@@ -1,4 +1,4 @@
-// Settings (managers, in the admin): Members · Candidates · Teams · Permissions · Services · Campaign · Brand.
+// Settings (managers, in the admin): Members · Candidates · Teams · Permissions · Services · Campaign · Brand · Agents · Usage.
 //   Members      invite, roles, remove — the Team screen (Team.jsx), as it was
 //   Candidates   the slate's seats: add, invite, unlink, remove (Candidates.jsx)
 //   Teams        groups of members (a neighbourhood crew, the phone bank):
@@ -12,6 +12,10 @@
 //   Campaign     the campaign's name (components/CampaignName.jsx)
 //   Brand        its logo, colours and shape, on every screen
 //                (components/BrandSettings.jsx)
+//   Agents       off until a manager turns them on, the daily limit on what
+//                they cost, and the last runs (components/AgentsSettings.jsx)
+//   Usage        what the campaign used of the services billed by use, and
+//                what that costs it (components/UsageSettings.jsx)
 import { useMemo, useState } from 'react';
 import { NavLink, Navigate, useOutletContext, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -25,6 +29,8 @@ import LettersWait from '../components/LettersWait.jsx';
 import BrandSettings from '../components/BrandSettings.jsx';
 import AppLanguages from '../components/AppLanguages.jsx';
 import { t as settingsT } from '../settings-words.js';
+import AgentsSettings, { agentsT } from '../components/AgentsSettings.jsx';
+import UsageSettings, { usageT } from '../components/UsageSettings.jsx';
 // The ops-* pieces these screens are built from (the head, the buttons).
 import './shifts.css';
 import './outreach.css';
@@ -32,7 +38,8 @@ import '../editor.css';
 import './admin.css';
 import { ex } from '../brand.js';
 
-const TABS = [['members', 'Members'], ['candidates', 'Candidates'], ['teams', 'Teams'], ['permissions', 'Permissions'], ['services', 'Services'], ['languages', null], ['campaign', 'Campaign'], ['brand', 'Brand']];
+// A tab's name: its English, or a function for words that follow the app's language.
+const TABS = [['members', 'Members'], ['candidates', 'Candidates'], ['teams', 'Teams'], ['permissions', 'Permissions'], ['services', 'Services'], ['languages', () => settingsT('settings.languages.tab')], ['campaign', 'Campaign'], ['brand', 'Brand'], ['agents', () => agentsT('agents.tab')], ['usage', () => usageT('usage.tab')]];
 const ROLE_WORD = { manager: 'Manager', treasurer: 'Treasurer', staff: 'Staff', volunteer: 'Volunteer', candidate: 'Candidate' };
 // The Permissions grid's columns. A candidate is a volunteer with a seat
 // (Candidates.jsx), with a column of their own.
@@ -49,7 +56,7 @@ export default function Admin() {
       <div className="ops-head"><h1>Settings</h1></div>
       <nav className="ws-tabs" aria-label="Settings">
         {TABS.map(([t, label]) => (
-          <NavLink key={t} to={t === 'members' ? '/settings' : `/settings/${t}`} end className="ws-tab">{label ?? settingsT('settings.languages.tab')}</NavLink>
+          <NavLink key={t} to={t === 'members' ? '/settings' : `/settings/${t}`} end className="ws-tab">{typeof label === 'function' ? label() : label}</NavLink>
         ))}
       </nav>
       {tab === 'members' && <Team embedded />}
@@ -60,6 +67,8 @@ export default function Admin() {
       {tab === 'campaign' && <><CampaignName me={me} /><LettersWait me={me} /></>}
       {tab === 'brand' && <BrandSettings me={me} />}
       {tab === 'languages' && <AppLanguages />}
+      {tab === 'agents' && <AgentsSettings />}
+      {tab === 'usage' && <UsageSettings />}
     </div>
   );
 }

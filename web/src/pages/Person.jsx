@@ -47,6 +47,7 @@ import NameFields from '../components/NameFields.jsx';
 import VoterNumber from '../components/VoterNumber.jsx';
 import { PersonSources } from '../components/UseLimits.jsx';
 import { VotedRow, useVotedMode } from '../components/Voted.jsx';
+import AgentFirstText from '../components/AgentFirstText.jsx';
 import './gotv.css';
 import SocialsBlock, { SocialsTyped } from '../components/SocialsBlock.jsx';
 import { PersonTimeline, timelineCount, usePersonTimeline } from '../components/PersonTimeline.jsx';
@@ -1127,6 +1128,8 @@ export default function Person() {
         )}
         {/* Texts through the campaign's number with this person (desk). */}
         {desk && <TextingPersonLink personId={person.id} />}
+        {/* The first agent drafts a first text; a manager decides (Settings → Agents). */}
+        {desk && !noTexts(person) && <AgentFirstText person={person} />}
       </div>
       {/* A manager, with the campaign's switch on (components/DeletePeople.jsx). */}
       <DeletePersonLine me={me} person={person} />

@@ -35,6 +35,8 @@
 import { googleTrouble } from './googleerr.js';
 import { geoBox } from './org.js';
 import { count } from './gusage.js';
+import { meter } from './usage.js';
+import { serviceOffNow } from './services.js';
 import { demoMapOn, mapTilesFetch } from './demoguard.js';
 import './democaps.js'; // the demo's daily map limits, which the lock asks
 
@@ -55,7 +57,8 @@ export const googleTilesSetting = (env = process.env) => {
   if (['0', 'false', 'no', 'off'].includes(v)) return 'off';
   return 'unknown';
 };
-export const googleTilesOn = (env = process.env) => googleTilesSetting(env) === 'on' && Boolean(googleKey(env));
+// Off for the campaign (lib/services.js): the free map, as with no key.
+export const googleTilesOn = (env = process.env) => googleTilesSetting(env) === 'on' && Boolean(googleKey(env)) && !(env === process.env && serviceOffNow('map'));
 // "Google Maps" in words where the map has no room for Google's logo (its
 // tile policy allows the text where space is limited); the live credit for
 // the view on screen is creditFor(), below.
@@ -175,6 +178,8 @@ export const fetchTile = async (z, x, y, look = standardLook()) => {
   trouble = null;
   lastOkAt = Date.now();
   count('tiles');
+  // Each tile Google served is billed (lib/usage.js). The demo's map is base.win's own.
+  if (!demoMapOn()) meter('map', 1, { kind: 'tiles' });
   const cacheControl = String(res.headers.get('cache-control') || '').trim().slice(0, 200) || null;
   return { status: 200, body: await res.arrayBuffer(), type: res.headers.get('content-type') || 'image/png', cacheControl };
 };

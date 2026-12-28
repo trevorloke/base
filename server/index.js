@@ -30,6 +30,8 @@ import publicRoutes from './routes/public.js';
 import { getDb, dbReachable, storeOf, storeRefusal } from './db/client.js';
 import { EXTENSIONS } from './ext.js';
 import { startJobRunner, stopJobRunner } from './lib/jobs.js';
+import { startUsageFlush } from './lib/usage.js';
+import { loadSwitches } from './lib/services.js';
 import { startDoorSweeper, stopDoorSweeper } from './lib/doors.js';
 import { startBookCheck, stopBookCheck, booksState } from './lib/bookcheck.js';
 import { staleTimeZoneData } from './lib/tzcheck.js';
@@ -372,7 +374,7 @@ if (isMain) {
   if (setting('BASE_JOBS') !== 'off') {
     // A database still starting (or restarting) is tried again, not a crash.
     const startJobs = () => getDb().then(
-      (db) => startJobRunner(db, { everyMs: Number(setting('BASE_JOBS_EVERY_MS')) || 30_000 }),
+      (db) => { startUsageFlush(db); loadSwitches(db).catch(() => {}); return startJobRunner(db, { everyMs: Number(setting('BASE_JOBS_EVERY_MS')) || 30_000 }); },
       (e) => { console.error(`database not reachable yet (${e.message}); trying again in 10 s`); setTimeout(startJobs, 10_000).unref?.(); },
     );
     startJobs();

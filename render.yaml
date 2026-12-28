@@ -161,6 +161,8 @@ services:
         sync: false
       - key: RESEND_API_KEY          # email: newsletters, invites, shift alerts (staging is public: a test key or unset, never a client's; the daily staging check fails on a live one)
         sync: false
+      - key: ANTHROPIC_API_KEY       # agents (server/ext/agents): a key with a monthly spend limit set in the Anthropic Console. Unset: no agent runs
+        sync: false
       - key: MAIL_FROM
         sync: false
       - key: TWILIO_ACCOUNT_SID      # texting and calls (staging is public: test credentials or unset, never a client's; the daily staging check fails on live ones)

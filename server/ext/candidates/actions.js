@@ -35,7 +35,7 @@ export const loadCandidate = async (tx, ws, id, { lock = false } = {}) => {
 const sendInvite = async (db, ctx, result) => {
   if (!result.mail) return { result };
   const { mail, ...rest } = result;
-  const sent = await sendEmail({
+  const sent = await sendEmail({ essential: true,
     to: mail.to,
     subject: `Join ${ctx.workspace.name} on base.win`,
     text: `${ctx.user.name} invited you to ${ctx.workspace.name}’s app as a candidate.\n\nSet your password and get started: ${rest.joinUrl}\n\nThis link expires in 14 days.`,

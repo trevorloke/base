@@ -11,6 +11,7 @@ import { freshDb, Client } from './helpers.js';
 import { getDb } from '../db/client.js';
 import { app } from '../index.js';
 import { verifyChain } from '../lib/events.js';
+import { flushUsage } from '../lib/usage.js';
 import { twilioSignature } from '../ext/texting/twilio.js';
 import { _setClockForTest, keywordOf, asksToStop, quietNow, e164 } from '../ext/texting/rules.js';
 import { randomUUID } from 'node:crypto';
@@ -294,6 +295,9 @@ test('STOP opts the number out at once and for good; START opts it back in', asy
   assert.equal((await send()).status, 200);
   const n = texts().length;
   assert.equal((await inbound('+16045550132', 'Stop')).status, 200);
+  // A received text is counted for the campaign's Usage (lib/usage.js).
+  await flushUsage(await getDb());
+  assert.ok(Number((await (await getDb()).query(`select coalesce(sum(units), 0) as n from service_usage where service = 'text' and kind = 'received'`)).rows[0].n) >= 1);
   let maya = (await desk.get(`/api/persons/${P.maya.id}`)).json.person;
   assert.ok(maya.tags.includes('do-not-text'), 'tagged do-not-text');
   let r = await send('One more?');
