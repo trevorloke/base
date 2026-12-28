@@ -179,4 +179,5 @@ export default {
   'map.tiles.offCarto': 'CARTO needs a key now — the CARTO key setting (BASE_TILE_CARTO_KEY)',
   'map.tiles.lineOff': 'Map tiles: {source} — {off}',
   'map.tiles.line': 'Map tiles: {source}',
+  'map.sign.sign': 'Sign',
 };

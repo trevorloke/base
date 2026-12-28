@@ -917,5 +917,10 @@
     "text": "Tuiles de carte : {source}",
     "source_hash": "fed645b255dc721a",
     "origin": "claude"
+  },
+  "map.sign.sign": {
+    "text": "Pancarte",
+    "source_hash": "8ea33a82a1a24648",
+    "origin": "claude"
   }
 }

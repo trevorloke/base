@@ -41,7 +41,7 @@ import { phoneCopy, showingCopy, useKeepCopy } from '../components/OfflineCache.
 import { queuedText } from '../components/queued.js';
 import { bandOf, offTail, ratingByCode } from '@base-win/shared/scale';
 import { SIGN_KINDS } from '@base-win/shared/canvass';
-import DoorCard, { AddDoorForm, SIGN_LABEL, doorTitle, patchDoors } from '../components/DoorCard.jsx';
+import DoorCard, { AddDoorForm, signLabel, doorTitle, patchDoors } from '../components/DoorCard.jsx';
 import GoogleNotice from '../components/GoogleNotice.jsx';
 import { More, useScale } from '../components/RatingButtons.jsx';
 import GeocodeButton from '../components/GeocodeButton.jsx';
@@ -919,7 +919,7 @@ function SignSheet({ sign, desk, onClose }) {
     <aside className="map-sheet sign-sheet" aria-label="Sign">
       <header className="mapsheet-head">
         <div className="door-head">
-          <h2 className="mapsheet-title door-head__name">{SIGN_LABEL[sign.kind] || 'Sign'}</h2>
+          <h2 className="mapsheet-title door-head__name">{signLabel(sign.kind) || mt('map.sign.sign')}</h2>
           {sign.address && <span className="door-head__addr">{sign.address}</span>}
         </div>
         <button type="button" className="btn btn-quiet mapsheet-close" onClick={onClose} aria-label={mt('map.sign.close')}>✕</button>
@@ -2788,7 +2788,7 @@ export default function MapPage() {
       for (const s of orphanSigns.filter(signOk)) {
         L.marker([Number(s.lat), Number(s.lng)], {
           icon: signIcon(s.status, s.kind),
-          title: `${SIGN_LABEL[s.kind] || s.kind} · ${SIGN_STATUS[s.status] || s.status}${s.address ? ` · ${s.address}` : ''}`,
+          title: `${signLabel(s.kind) || s.kind} · ${SIGN_STATUS[s.status] || s.status}${s.address ? ` · ${s.address}` : ''}`,
           zIndexOffset: 500,
         })
           .on('click', () => onSignClickRef.current?.(s))

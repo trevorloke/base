@@ -35,7 +35,7 @@
     "web/src/components/CommandBar.jsx": 2,
     "web/src/components/DeletePeople.jsx": 75,
     "web/src/components/DeletedWrites.jsx": 7,
-    "web/src/components/DoorCard.jsx": 75,
+    "web/src/components/DoorCard.jsx": 2,
     "web/src/components/DoorSwitch.jsx": 5,
     "web/src/components/DriveAttach.jsx": 14,
     "web/src/components/DriveBits.jsx": 7,

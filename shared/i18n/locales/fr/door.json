@@ -1,0 +1,382 @@
+{
+  "door.sign.lawn": {
+    "text": "Pancarte de pelouse",
+    "source_hash": "7e9281012e44c9d8",
+    "origin": "claude"
+  },
+  "door.sign.large": {
+    "text": "Grande pancarte",
+    "source_hash": "81049f4caf70371d",
+    "origin": "claude"
+  },
+  "door.sign.billboard": {
+    "text": "Panneau",
+    "source_hash": "ddd32d95827faf8a",
+    "origin": "claude"
+  },
+  "door.sign.window": {
+    "text": "Fenêtre",
+    "source_hash": "03d259441be09db5",
+    "origin": "claude"
+  },
+  "door.signKind.billboard": {
+    "text": "Panneau (4×8)",
+    "source_hash": "496b0c8594251ced",
+    "origin": "claude"
+  },
+  "door.signKind.large": {
+    "text": "Grande pancarte (4×4)",
+    "source_hash": "5d63536161525e02",
+    "origin": "claude"
+  },
+  "door.signKind.lawn": {
+    "text": "Pancarte de pelouse",
+    "source_hash": "7e9281012e44c9d8",
+    "origin": "claude"
+  },
+  "door.signKind.window": {
+    "text": "Affiche de fenêtre",
+    "source_hash": "72ec53c590a05104",
+    "origin": "claude"
+  },
+  "door.signKind.other": {
+    "text": "Pancarte",
+    "source_hash": "8ea33a82a1a24648",
+    "origin": "claude"
+  },
+  "door.signStatus.requested": {
+    "text": "À installer",
+    "source_hash": "0ce5c899d2e13b5b",
+    "origin": "claude"
+  },
+  "door.signStatus.installed": {
+    "text": "Installée",
+    "source_hash": "0eb7a9f0aa317f81",
+    "origin": "claude"
+  },
+  "door.signStatus.removed": {
+    "text": "Retirée",
+    "source_hash": "35f15fe95d50a383",
+    "origin": "claude"
+  },
+  "door.channel.door": {
+    "text": "À la porte",
+    "source_hash": "c642824f9a3ae9e8",
+    "origin": "claude"
+  },
+  "door.channel.phone": {
+    "text": "Appel téléphonique",
+    "source_hash": "6567b4ca3e7a5910",
+    "origin": "claude"
+  },
+  "door.channel.text": {
+    "text": "Texto",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "door.chip.phone": {
+    "text": "Par téléphone",
+    "source_hash": "b172b0240d844c4f",
+    "origin": "claude"
+  },
+  "door.chip.text": {
+    "text": "Par texto",
+    "source_hash": "a838a6cfc4f01234",
+    "origin": "claude"
+  },
+  "door.error.offline": {
+    "text": "Il faut du signal — réessayez",
+    "source_hash": "b6060af9ef1c3571",
+    "origin": "claude"
+  },
+  "door.error.signedOut": {
+    "text": "Déconnecté — connectez-vous, puis réessayez",
+    "source_hash": "41ddacd6535e3fcb",
+    "origin": "claude"
+  },
+  "door.unaddressed": {
+    "text": "Épingle sans adresse",
+    "source_hash": "d80b37c282de2b3d",
+    "origin": "claude"
+  },
+  "door.form.first": {
+    "text": "Prénom",
+    "source_hash": "4652147320160325",
+    "origin": "claude"
+  },
+  "door.form.last": {
+    "text": "Nom de famille",
+    "source_hash": "a2ba412eed8e4b94",
+    "origin": "claude"
+  },
+  "door.form.phone": {
+    "text": "Téléphone",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "door.sign.wants": {
+    "text": "Veut une pancarte?",
+    "source_hash": "64fab8f2038ccff1",
+    "origin": "claude"
+  },
+  "door.sign.signs": {
+    "text": "Pancartes",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "door.waiting": {
+    "text": "Pas encore envoyé",
+    "source_hash": "65d3590a4e19dd6f",
+    "origin": "claude"
+  },
+  "door.sign.request": {
+    "text": "Demander : {sign}",
+    "source_hash": "bfd5aab64461f2c4",
+    "origin": "claude"
+  },
+  "door.form.needName": {
+    "text": "Ajoutez un nom",
+    "source_hash": "92b7d1d86e29a0ea",
+    "origin": "claude"
+  },
+  "door.error.notSaved": {
+    "text": "Non enregistré — réessayez",
+    "source_hash": "418f1b5d6f182bb2",
+    "origin": "claude"
+  },
+  "door.add.aria": {
+    "text": "Ajouter une personne à cette porte",
+    "source_hash": "52801a9c4d96bb51",
+    "origin": "claude"
+  },
+  "door.add.save": {
+    "text": "Enregistrer la personne",
+    "source_hash": "181f4a711f35d194",
+    "origin": "claude"
+  },
+  "door.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "door.new.tapMap": {
+    "text": "Cette porte est introuvable sur la carte — touchez la carte à son emplacement",
+    "source_hash": "30954a9350d82c75",
+    "origin": "claude"
+  },
+  "door.new.need": {
+    "text": "Ajoutez un nom et une adresse",
+    "source_hash": "a15686b851d6e324",
+    "origin": "claude"
+  },
+  "door.new.notFound": {
+    "text": "Adresse introuvable — choisissez-en une dans la liste, ou touchez la carte à l’emplacement de la porte",
+    "source_hash": "36c5c3ffc5df1b62",
+    "origin": "claude"
+  },
+  "door.new.offline": {
+    "text": "Pas de signal — touchez la carte à l’emplacement de la porte",
+    "source_hash": "b6fb117f0d497b25",
+    "origin": "claude"
+  },
+  "door.new.title": {
+    "text": "Nouvelle porte",
+    "source_hash": "168098a0303867c8",
+    "origin": "claude"
+  },
+  "door.new.pinned": {
+    "text": "Épinglée sur la carte — touchez la carte pour la déplacer",
+    "source_hash": "30965e1d857e7bbe",
+    "origin": "claude"
+  },
+  "door.new.hint": {
+    "text": "Choisissez-la dans la liste, ou touchez la carte à son emplacement",
+    "source_hash": "baa6ab4f2b58efe6",
+    "origin": "claude"
+  },
+  "door.new.hintOffline": {
+    "text": "touchez la carte à l’emplacement de la porte",
+    "source_hash": "31d21651652257f6",
+    "origin": "claude"
+  },
+  "door.new.unit": {
+    "text": "Logement",
+    "source_hash": "dda16838aab09ac7",
+    "origin": "claude"
+  },
+  "door.new.add": {
+    "text": "Ajouter la porte",
+    "source_hash": "6276dc9f7d5cbade",
+    "origin": "claude"
+  },
+  "door.directions.aria": {
+    "text": "Itinéraire vers {place} dans Google Maps",
+    "source_hash": "a47c65b772657738",
+    "origin": "claude"
+  },
+  "door.directions": {
+    "text": "Itinéraire",
+    "source_hash": "9394c5a69d830e0b",
+    "origin": "claude"
+  },
+  "door.directions.here": {
+    "text": "cet endroit",
+    "source_hash": "d8c3160a164c78ea",
+    "origin": "claude"
+  },
+  "door.note": {
+    "text": "Note",
+    "source_hash": "3899ce91fa3a44e8",
+    "origin": "claude"
+  },
+  "door.toast.note": {
+    "text": "Note enregistrée",
+    "source_hash": "2506da84f01496b5",
+    "origin": "claude"
+  },
+  "door.error.note": {
+    "text": "Note non enregistrée — réessayez",
+    "source_hash": "c417707c10a2bfe3",
+    "origin": "claude"
+  },
+  "door.toast.rated": {
+    "text": "Évaluation : {rating}",
+    "source_hash": "a53b3651474b86f5",
+    "origin": "claude"
+  },
+  "door.toast.call": {
+    "text": "Appel consigné",
+    "source_hash": "f7f677ee652595e3",
+    "origin": "claude"
+  },
+  "door.toast.text": {
+    "text": "Texto consigné",
+    "source_hash": "018f98ae6d704486",
+    "origin": "claude"
+  },
+  "door.undo": {
+    "text": "Annuler",
+    "source_hash": "a1baab7fdbeab822",
+    "origin": "claude"
+  },
+  "door.toast.requested": {
+    "text": "{sign} : demande envoyée",
+    "source_hash": "fdcfc1aa95136481",
+    "origin": "claude"
+  },
+  "door.toast.cancelled": {
+    "text": "{sign} : annulée",
+    "source_hash": "5118c5bbdb1ec6a6",
+    "origin": "claude"
+  },
+  "door.toast.alreadyCancelled": {
+    "text": "{sign} : déjà annulée",
+    "source_hash": "04e42580ac06a805",
+    "origin": "claude"
+  },
+  "door.error.notUndone": {
+    "text": "Non annulé — réessayez",
+    "source_hash": "f60450789dba9e07",
+    "origin": "claude"
+  },
+  "door.toast.alreadySent": {
+    "text": "{sign} : déjà envoyée",
+    "source_hash": "904259f4f1e56665",
+    "origin": "claude"
+  },
+  "door.dnc": {
+    "text": "Ne pas contacter",
+    "source_hash": "5634a97dcefafc1e",
+    "origin": "claude"
+  },
+  "door.close": {
+    "text": "Fermer la fiche de la porte",
+    "source_hash": "73f5daa9f81d1f54",
+    "origin": "claude"
+  },
+  "door.channel.back": {
+    "text": "Plutôt à la porte",
+    "source_hash": "53332cd014b00524",
+    "origin": "claude"
+  },
+  "door.moving": {
+    "text": "Déménagement — envoi sous peu",
+    "source_hash": "105d7cf0a0a5ac3f",
+    "origin": "claude"
+  },
+  "door.note.save": {
+    "text": "Enregistrer la note",
+    "source_hash": "57fce0b4fa144188",
+    "origin": "claude"
+  },
+  "door.call": {
+    "text": "Appeler",
+    "source_hash": "c507526a798d2e53",
+    "origin": "claude"
+  },
+  "door.noPhone": {
+    "text": "Pas de téléphone",
+    "source_hash": "bf6158dc4f881995",
+    "origin": "claude"
+  },
+  "door.log.call": {
+    "text": "Consigner cet appel",
+    "source_hash": "9b5cf24beec56e7b",
+    "origin": "claude"
+  },
+  "door.log.text": {
+    "text": "Consigner ce texto",
+    "source_hash": "d90b95e31ce98b37",
+    "origin": "claude"
+  },
+  "door.log.reached": {
+    "text": "Joint",
+    "source_hash": "04b3ee17b11a5a25",
+    "origin": "claude"
+  },
+  "door.log.noAnswer": {
+    "text": "Pas de réponse",
+    "source_hash": "d77628c73d5a1513",
+    "origin": "claude"
+  },
+  "door.log.skip": {
+    "text": "Passer",
+    "source_hash": "0a3da02c89ba018d",
+    "origin": "claude"
+  },
+  "door.add.button": {
+    "text": "+ Personne à cette porte",
+    "source_hash": "dc0fd7ef9e0e27e8",
+    "origin": "claude"
+  },
+  "door.channel.how": {
+    "text": "Comment vous l’avez joint",
+    "source_hash": "8284eaefc6cc51ff",
+    "origin": "claude"
+  },
+  "door.profile": {
+    "text": "Profil",
+    "source_hash": "a9151de551075157",
+    "origin": "claude"
+  },
+  "door.ratedOn": {
+    "text": "Évalué le {date}",
+    "source_hash": "ed894060e777c6df",
+    "origin": "claude"
+  },
+  "door.next.unitsDone": {
+    "text": "Tous les logements sont faits",
+    "source_hash": "7f7dd01e4ae2ee2b",
+    "origin": "claude"
+  },
+  "door.next.next": {
+    "text": "Suivant : {door}",
+    "source_hash": "65567a636b12f5de",
+    "origin": "claude"
+  },
+  "door.next.houseDone": {
+    "text": "Toutes les portes de cette maison sont faites",
+    "source_hash": "6503a628b611d9c7",
+    "origin": "claude"
+  }
+}
