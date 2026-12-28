@@ -226,6 +226,12 @@ try {
     const delText = await delSwitch.innerText().catch(() => '');
     check('The delete switch reads in French', /Suppression de personnes/.test(delText) && /Les gestionnaires peuvent supprimer des personnes/.test(delText) && !/Managers may delete people|It cannot be undone/.test(delText), delText.replace(/\n/g, ' / ').slice(0, 400));
 
+    // Activity, the managers' dashboard: its figures, chart, field list and latest contacts read in French.
+    await page.goto(`${BASE}/admin/activity`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Interactions dans le temps').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const actText = await page.locator('.dash-page').innerText().catch(() => '');
+    check('Activity reads in French', /Activité/.test(actText) && /Interactions dans le temps/.test(actText) && /Personnes jointes/.test(actText) && /Sur le terrain/.test(actText) && /Derniers contacts/.test(actText) && !/Interactions over time|People reached|In the field|Latest|All time/.test(actText), actText.replace(/\n/g, ' / ').slice(0, 500));
+
     // Lists: the list of lists and the new-list form read in French.
     await page.goto(`${BASE}/admin/lists`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Listes', level: 1 }).waitFor({ timeout: 15000 }).catch(() => {});

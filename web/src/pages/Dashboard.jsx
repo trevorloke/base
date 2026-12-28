@@ -36,6 +36,7 @@ import { NoSignal, noSignal } from '../components/NoSignal.jsx';
 import { frameOf } from './dashFrame.js';
 import { isGoogleUrl } from './mapView.js';
 import { OUTCOME_LABEL } from '../components/RatingButtons.jsx';
+import { t as at } from '../activity-words.js';
 import './dashboard.css';
 import { adminHref } from '../mode.js';
 import { NS } from '../base.js';
@@ -46,37 +47,43 @@ import { brandInk } from '../brand.js';
 // light and the dark surface (Left lit's sage was picked to stay apart from
 // the other five under each colour-vision simulation; Left message's plum
 // keeps every pair as far apart as before it came).
+const OUT_KEY = {
+  contacted: 'activity.out.contacted', no_answer: 'activity.out.noAnswer', refused: 'activity.out.refused', moved: 'activity.out.moved',
+  inaccessible: 'activity.out.inaccessible', left_lit: 'activity.out.leftLit', left_message: 'activity.out.leftMessage',
+};
+// An outcome in the member's language; one this screen has no word for is said as the app says it elsewhere.
+const outcomeWord = (code) => (OUT_KEY[code] ? at(OUT_KEY[code]) : OUTCOME_LABEL[code] || code);
+const outcomeSeries = (key, color) => ({ key, color, get label() { return outcomeWord(key); } });
 export const OUTCOME_SERIES = [
-  { key: 'contacted', label: OUTCOME_LABEL.contacted, color: '#2a9d8f' },
-  { key: 'no_answer', label: OUTCOME_LABEL.no_answer, color: '#7b61ff' },
-  { key: 'refused', label: OUTCOME_LABEL.refused, color: '#b91c1c' },
-  { key: 'moved', label: OUTCOME_LABEL.moved, color: '#b97a00' },
-  { key: 'inaccessible', label: OUTCOME_LABEL.inaccessible, color: '#1f5fa8' },
-  { key: 'left_lit', label: OUTCOME_LABEL.left_lit, color: '#809860' },
-  { key: 'left_message', label: OUTCOME_LABEL.left_message, color: '#a0457a' },
+  outcomeSeries('contacted', '#2a9d8f'),
+  outcomeSeries('no_answer', '#7b61ff'),
+  outcomeSeries('refused', '#b91c1c'),
+  outcomeSeries('moved', '#b97a00'),
+  outcomeSeries('inaccessible', '#1f5fa8'),
+  outcomeSeries('left_lit', '#809860'),
+  outcomeSeries('left_message', '#a0457a'),
 ];
 const COLOR = Object.fromEntries(OUTCOME_SERIES.map((o) => [o.key, o.color]));
-const PERIODS = [
-  { key: 'today', label: 'Today' }, { key: '7d', label: '7 days' }, { key: '30d', label: '30 days' }, { key: 'all', label: 'All time' },
-];
-const PERIOD_WORD = { today: 'today', '7d': 'in the last 7 days', '30d': 'in the last 30 days', all: 'in all' };
+// A period's key in the words (activity.count.week, activity.in.month…).
+const PK = { today: 'today', '7d': 'week', '30d': 'month', all: 'all' };
+const PERIODS = [{ key: 'today' }, { key: '7d' }, { key: '30d' }, { key: 'all' }];
+const inPeriod = (stem, period, slots) => at(`${stem}.${PK[period] || 'all'}`, slots);
 const PERIOD_PREF = `${NS}dash:period`;
 const readPeriod = () => { try { return PERIODS.some((p) => p.key === localStorage.getItem(PERIOD_PREF)) ? localStorage.getItem(PERIOD_PREF) : '30d'; } catch { return '30d'; } };
 const num = (n) => (Number(n) || 0).toLocaleString('en-CA');
-const plural = (n, w, many = `${w}s`) => (n === 1 ? w : many);
 
 export const timeAgo = (iso, now = Date.now()) => {
-  if (!iso) return 'never';
+  if (!iso) return at('activity.ago.never');
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
-  if (s < 90) return 'just now';
+  if (s < 90) return at('activity.ago.now');
   const m = Math.round(s / 60);
-  if (m < 60) return `${m} min ago`;
+  if (m < 60) return at('activity.ago.min', { count: m });
   const h = Math.round(m / 60);
-  if (h < 36) return `${h} ${plural(h, 'hour')} ago`;
+  if (h < 36) return at('activity.ago.hours', { n: h, count: h });
   const d = Math.round(h / 24);
-  if (d < 60) return `${d} ${plural(d, 'day')} ago`;
+  if (d < 60) return at('activity.ago.days', { n: d, count: d });
   const mo = Math.round(d / 30);
-  return `${mo} ${plural(mo, 'month')} ago`;
+  return at('activity.ago.months', { n: mo, count: mo });
 };
 const dayLabel = (ymd, long = false) => {
   const d = new Date(`${ymd}T12:00:00`);
@@ -105,21 +112,21 @@ export default function Dashboard() {
   return (
     <div className="ops-page dash-page">
       <div className="ops-head">
-        <h1>Activity</h1>
-        <div className="dash-periods" role="radiogroup" aria-label="Period">
+        <h1>{at('activity.title')}</h1>
+        <div className="dash-periods" role="radiogroup" aria-label={at('activity.periodLabel')}>
           {PERIODS.map((p) => (
             <button key={p.key} type="button" role="radio" aria-checked={period === p.key}
-              className={`dash-period${period === p.key ? ' is-on' : ''}`} onClick={() => setPeriod(p.key)}>{p.label}</button>
+              className={`dash-period${period === p.key ? ' is-on' : ''}`} onClick={() => setPeriod(p.key)}>{inPeriod('activity.period', p.key)}</button>
           ))}
         </div>
       </div>
-      <section className="dash" aria-label="Activity" data-testid="dashboard">
+      <section className="dash" aria-label={at('activity.title')} data-testid="dashboard">
       {!d && (noSignal(q) ? <NoSignal /> : q.isError ? (
         <p className="dash-unavail" role="alert">
-          <span className="muted">Unavailable</span>
-          <button type="button" className="btn ops-tap" onClick={() => q.refetch()} disabled={q.isFetching}>Try again</button>
+          <span className="muted">{at('activity.unavailable')}</span>
+          <button type="button" className="btn ops-tap" onClick={() => q.refetch()} disabled={q.isFetching}>{at('activity.tryAgain')}</button>
         </p>
-      ) : <p className="muted">Loading…</p>)}
+      ) : <p className="muted">{at('activity.loading')}</p>)}
       {d && (
         <div className={q.isFetching && q.data?.period !== period ? 'dash-stale' : undefined}>
           <Overview d={d} period={period} />
@@ -138,29 +145,29 @@ export default function Dashboard() {
 function Overview({ d, period }) {
   const o = d.overview;
   const figs = [
-    { key: 'contacts', label: 'Contacts', get: (x) => x.contacts },
-    { key: 'doors', label: 'Doors', get: (x) => x.doors },
-    { key: 'callstexts', label: 'Calls & texts', get: (x) => x.calls + x.texts },
-    { key: 'people', label: 'People reached', get: (x) => x.people },
-    { key: 'support', label: 'Support', get: (x) => x.support },
-    { key: 'who', label: 'Canvassers', get: (x) => x.who },
+    { key: 'contacts', get: (x) => x.contacts },
+    { key: 'doors', get: (x) => x.doors },
+    { key: 'callstexts', get: (x) => x.calls + x.texts },
+    { key: 'people', get: (x) => x.people },
+    { key: 'support', get: (x) => x.support },
+    { key: 'who', get: (x) => x.who },
   ];
   return (
-    <div className="dash-figs" role="list" aria-label={`Interactions ${PERIOD_WORD[period]}`}>
+    <div className="dash-figs" role="list" aria-label={inPeriod('activity.figs', period)}>
       {figs.map((f) => (
         <div className="dash-fig" role="listitem" key={f.key}>
           <span className="dash-fig__n">{num(f.get(o.period))}</span>
-          <span className="dash-fig__label">{f.label}</span>
+          <span className="dash-fig__label">{at(`activity.fig.${f.key}`)}</span>
           <span className="dash-fig__sub mono">
-            {period !== 'today' && <>Today {num(f.get(o.today))} · </>}{period !== 'all' && <>All {num(f.get(o.all))}</>}
-            {period === 'all' && <>Today {num(f.get(o.today))}</>}
+            {period !== 'today' && <>{at('activity.sub.today', { count: num(f.get(o.today)) })} · </>}{period !== 'all' && <>{at('activity.sub.all', { count: num(f.get(o.all)) })}</>}
+            {period === 'all' && <>{at('activity.sub.today', { count: num(f.get(o.today)) })}</>}
           </span>
         </div>
       ))}
       <div className="dash-fig dash-fig--live" role="listitem">
         <span className="dash-fig__n">{num(d.out_now)}</span>
-        <span className="dash-fig__label">Out now</span>
-        <span className="dash-fig__sub mono">{d.out_now ? 'sharing location' : 'nobody sharing'}</span>
+        <span className="dash-fig__label">{at('activity.outNow')}</span>
+        <span className="dash-fig__sub mono">{d.out_now ? at('activity.sharing') : at('activity.nobodySharing')}</span>
       </div>
     </div>
   );
@@ -221,14 +228,14 @@ function OverTime({ d, period }) {
   return (
     <section className="dash-sec" aria-labelledby={`${tipId}-h`}>
       <header className="dash-sec__head">
-        <h3 className="dash-sec__h" id={`${tipId}-h`}>Interactions over time <span className="muted">· {grand ? `${num(grand)} ${PERIOD_WORD[period]}` : `none ${PERIOD_WORD[period]}`}</span></h3>
-        <div className="dash-seg" role="group" aria-label="Chart">
-          <button type="button" className={`dash-seg__b${mode === 'stacked' && !table ? ' is-on' : ''}`} aria-pressed={mode === 'stacked' && !table} onClick={() => { setMode('stacked'); setTable(false); }}>Stacked</button>
-          <button type="button" className={`dash-seg__b${mode === 'grouped' && !table ? ' is-on' : ''}`} aria-pressed={mode === 'grouped' && !table} onClick={() => { setMode('grouped'); setTable(false); }}>Grouped</button>
-          <button type="button" className={`dash-seg__b${table ? ' is-on' : ''}`} aria-pressed={table} onClick={() => setTable(true)}>Table</button>
+        <h3 className="dash-sec__h" id={`${tipId}-h`}>{at('activity.time.title')} <span className="muted">· {grand ? inPeriod('activity.count', period, { count: num(grand) }) : inPeriod('activity.none', period)}</span></h3>
+        <div className="dash-seg" role="group" aria-label={at('activity.time.chart')}>
+          <button type="button" className={`dash-seg__b${mode === 'stacked' && !table ? ' is-on' : ''}`} aria-pressed={mode === 'stacked' && !table} onClick={() => { setMode('stacked'); setTable(false); }}>{at('activity.time.stacked')}</button>
+          <button type="button" className={`dash-seg__b${mode === 'grouped' && !table ? ' is-on' : ''}`} aria-pressed={mode === 'grouped' && !table} onClick={() => { setMode('grouped'); setTable(false); }}>{at('activity.time.grouped')}</button>
+          <button type="button" className={`dash-seg__b${table ? ' is-on' : ''}`} aria-pressed={table} onClick={() => setTable(true)}>{at('activity.time.table')}</button>
         </div>
       </header>
-      <ul className="dash-legend" aria-label="Outcomes">
+      <ul className="dash-legend" aria-label={at('activity.time.outcomes')}>
         {OUTCOME_SERIES.map((o) => (
           <li key={o.key} className="dash-legend__i"><span className="dash-swatch" style={{ background: o.color }} aria-hidden="true" />{o.label} <span className="mono muted">{num(sumBy[o.key])}</span></li>
         ))}
@@ -236,7 +243,7 @@ function OverTime({ d, period }) {
       {table ? (
         <div className="dash-tablewrap">
           <table className="dash-table">
-            <thead><tr><th scope="col">{weekly ? 'Week of' : 'Day'}</th>{OUTCOME_SERIES.map((o) => <th scope="col" key={o.key}>{o.label}</th>)}<th scope="col">All</th></tr></thead>
+            <thead><tr><th scope="col">{weekly ? at('activity.time.weekOf') : at('activity.time.day')}</th>{OUTCOME_SERIES.map((o) => <th scope="col" key={o.key}>{o.label}</th>)}<th scope="col">{at('activity.time.all')}</th></tr></thead>
             <tbody>
               {series.map((r, i) => (
                 <tr key={r.day}><th scope="row">{dayLabel(r.day, !weekly)}</th>{OUTCOME_SERIES.map((o) => <td key={o.key} className="mono">{num(r[o.key])}</td>)}<td className="mono">{num(totals[i])}</td></tr>
@@ -246,11 +253,11 @@ function OverTime({ d, period }) {
         </div>
       ) : (
         <div className="dash-chart" ref={boxRef}>
-          <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Contacts per ${weekly ? 'week' : 'day'} by outcome; see the table for the numbers`}>
-            {ticks.map((t) => (
-              <g key={t}>
-                <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} className="dash-grid" />
-                <text x={padL - 6} y={y(t) + 4} textAnchor="end" className="dash-axis">{num(t)}</text>
+          <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={weekly ? at('activity.time.perWeek') : at('activity.time.perDay')}>
+            {ticks.map((tick) => (
+              <g key={tick}>
+                <line x1={padL} x2={W - padR} y1={y(tick)} y2={y(tick)} className="dash-grid" />
+                <text x={padL - 6} y={y(tick) + 4} textAnchor="end" className="dash-axis">{num(tick)}</text>
               </g>
             ))}
             {series.map((r, i) => {
@@ -288,7 +295,7 @@ function OverTime({ d, period }) {
                   {show && <text x={x0 + slot / 2} y={H - 6} textAnchor="middle" className="dash-axis">{dayLabel(r.day)}</text>}
                   <rect
                     x={x0} y={padT} width={slot} height={innerH} className={`dash-hit${hover === i ? ' is-on' : ''}`}
-                    tabIndex={0} aria-label={`${dayLabel(r.day, true)}: ${totals[i]} ${plural(totals[i], 'contact')}`}
+                    tabIndex={0} aria-label={at('activity.time.dayContacts', { n: totals[i], count: totals[i], day: dayLabel(r.day, true) })}
                     aria-describedby={hover === i ? tipId : undefined}
                     onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)}
                   />
@@ -300,8 +307,8 @@ function OverTime({ d, period }) {
           {hover !== null && series[hover] && (
             <div className="dash-tip" id={tipId} role="tooltip" ref={ttRef}
               style={{ left: Math.min(Math.max(padL + hover * slot + slot / 2, 90), W - 90) }}>
-              <strong>{weekly ? `Week of ${dayLabel(series[hover].day)}` : dayLabel(series[hover].day, true)}</strong>
-              <span className="mono">{num(totals[hover])} {plural(totals[hover], 'contact')}</span>
+              <strong>{weekly ? at('activity.time.weekOfDay', { day: dayLabel(series[hover].day) }) : dayLabel(series[hover].day, true)}</strong>
+              <span className="mono">{at('activity.contacts', { n: totals[hover], count: num(totals[hover]) })}</span>
               {OUTCOME_SERIES.filter((o) => series[hover][o.key] > 0).map((o) => (
                 <span key={o.key}><span className="dash-swatch" style={{ background: o.color }} aria-hidden="true" />{o.label} <span className="mono">{num(series[hover][o.key])}</span></span>
               ))}
@@ -391,18 +398,18 @@ function Field({ d, tiles, sel, onSel, period }) {
       if (!Array.isArray(t.polygon) || t.polygon.length < 3) continue;
       const poly = L.polygon(t.polygon.map(([a, b]) => [Number(a), Number(b)]), { color: t.color || brandInk(), weight: 1.5, fillOpacity: 0.05 }).addTo(ly.turfs);
       poly.bindTooltip(t.name, { sticky: true, className: 'dash-tt' });
-      poly.bindPopup(`<div class="dash-pop"><strong>${esc(t.name)}</strong><br><a href="${adminHref(`/map?turf=${esc(t.id)}`)}">Open on the map ›</a></div>`);
+      poly.bindPopup(`<div class="dash-pop"><strong>${esc(t.name)}</strong><br><a href="${adminHref(`/map?turf=${esc(t.id)}`)}">${esc(at('activity.pop.openMap'))}</a></div>`);
     }
     const pins = sel ? d.pins.filter((p) => p.user_id === sel) : d.pins;
     for (const p of pins) {
       const dot = L.circleMarker([p.lat, p.lng], { radius: 5, color: '#fff', weight: 1, fillColor: COLOR[p.outcome] || '#5b6472', fillOpacity: 0.9, bubblingMouseEvents: false }).addTo(ly.pins);
-      const label = OUTCOME_LABEL[p.outcome] || p.outcome;
+      const label = outcomeWord(p.outcome);
       dot.bindTooltip(`${p.name} · ${label}`, { direction: 'top', offset: [0, -6], className: 'dash-tt' });
       dot.bindPopup(`<div class="dash-pop">
         <strong>${esc(p.name)}</strong>${p.address ? `<br><span class="dash-pop__sub">${esc(p.address)}</span>` : ''}
-        <br><span class="dash-pop__dot" style="background:${COLOR[p.outcome] || '#5b6472'}"></span> ${esc(label)}${p.rating ? ` · rated ${esc(p.rating)}` : ''}${p.channel !== 'door' ? ` · by ${esc(p.channel)}` : ''}
-        <br><span class="dash-pop__sub">${esc(nameOf.get(p.user_id) || 'someone')} · ${esc(new Date(p.at).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</span>
-        <br><a href="${adminHref(`/people/${esc(p.person_id)}`)}">Profile ›</a> · <a href="${adminHref(`/map?person=${esc(p.person_id)}`)}">On the map ›</a>
+        <br><span class="dash-pop__dot" style="background:${COLOR[p.outcome] || '#5b6472'}"></span> ${esc(label)}${p.rating ? ` · ${esc(at('activity.pop.rated', { rating: p.rating }))}` : ''}${p.channel !== 'door' ? ` · ${esc(at('activity.pop.by', { channel: p.channel }))}` : ''}
+        <br><span class="dash-pop__sub">${esc(nameOf.get(p.user_id) || at('activity.someone'))} · ${esc(new Date(p.at).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</span>
+        <br><a href="${adminHref(`/people/${esc(p.person_id)}`)}">${esc(at('activity.pop.profile'))}</a> · <a href="${adminHref(`/map?person=${esc(p.person_id)}`)}">${esc(at('activity.pop.onMap'))}</a>
       </div>`);
     }
     if (selected?.trail?.length > 1) {
@@ -413,12 +420,12 @@ function Field({ d, tiles, sel, onSel, period }) {
       const ll = [p.where.lat, p.where.lng];
       if (p.out_now && p.where.accuracy) L.circle(ll, { radius: p.where.accuracy, className: 'dash-acc', interactive: false }).addTo(ly.people);
       const m = L.marker(ll, { icon: personIcon(p, p.id === sel), keyboard: false, zIndexOffset: p.out_now ? 2000 : 1000 }).addTo(ly.people);
-      m.bindTooltip(`${p.name}${p.out_now ? ' · out now' : ''}`, { direction: 'top', offset: [0, -18], className: 'dash-tt' });
+      m.bindTooltip(p.out_now ? at('activity.pop.outNowTip', { name: p.name }) : p.name, { direction: 'top', offset: [0, -18], className: 'dash-tt' });
       m.bindPopup(`<div class="dash-pop">
         <strong>${esc(p.name)}</strong> <span class="dash-pop__sub">${esc(p.teams.length ? p.teams.join(', ') : p.role)}</span>
-        <br>${p.out_now ? `<span class="dash-pop__live">Out now</span> · last fix ${esc(clock(p.where.at))}` : `Last ${esc(p.where.from === 'position' ? 'seen' : 'knocked')} ${esc(timeAgo(p.where.at))}`}
-        <br>${num(p.contacts)} ${num(p.contacts) === '1' ? 'contact' : 'contacts'} ${esc(PERIOD_WORD[period])}
-        <br><button type="button" class="dash-pop__btn" data-sel="${esc(p.id)}">${p.id === sel ? 'Show everyone' : 'Only their contacts'}</button>
+        <br>${p.out_now ? `<span class="dash-pop__live">${esc(at('activity.outNow'))}</span> · ${esc(at('activity.pop.lastFix', { time: clock(p.where.at) }))}` : esc(at(p.where.from === 'position' ? 'activity.pop.lastSeen' : 'activity.pop.lastKnocked', { ago: timeAgo(p.where.at) }))}
+        <br>${esc(inPeriod('activity.pop.contacts', period, { n: Number(p.contacts) || 0, count: num(p.contacts) }))}
+        <br><button type="button" class="dash-pop__btn" data-sel="${esc(p.id)}">${esc(p.id === sel ? at('activity.showEveryone') : at('activity.pop.onlyTheirs'))}</button>
       </div>`);
       m.on('popupopen', (e) => {
         const btn = e.popup.getElement()?.querySelector('[data-sel]');
@@ -441,24 +448,24 @@ function Field({ d, tiles, sel, onSel, period }) {
   return (
     <section className="dash-sec" aria-labelledby={headId}>
       <header className="dash-sec__head">
-        <h3 className="dash-sec__h" id={headId}>In the field <span className="muted">· {d.out_now ? `${num(d.out_now)} out now` : 'nobody out now'}</span></h3>
+        <h3 className="dash-sec__h" id={headId}>{at('activity.field.title')} <span className="muted">· {d.out_now ? at('activity.field.outNow', { count: num(d.out_now) }) : at('activity.field.nobodyOut')}</span></h3>
         <span className="dash-sec__links">
-          {sel && <button type="button" className="btn btn-quiet dash-sec__btn" onClick={() => onSel(null)}>Show everyone</button>}
-          <Link className="dash-sec__link" to="/map">The map ›</Link>
+          {sel && <button type="button" className="btn btn-quiet dash-sec__btn" onClick={() => onSel(null)}>{at('activity.showEveryone')}</button>}
+          <Link className="dash-sec__link" to="/map">{at('activity.field.map')}</Link>
         </span>
       </header>
       <div className="dash-field">
-        <div className="dash-map" ref={boxRef} role="region" aria-label="Where everyone is" />
+        <div className="dash-map" ref={boxRef} role="region" aria-label={at('activity.field.where')} />
         <div className="dash-people">
-          {d.people.length === 0 && <p className="today-empty">Nobody has logged a contact yet. Volunteers appear here as they canvass, and live while they share their location from the map.</p>}
+          {d.people.length === 0 && <p className="today-empty">{at('activity.field.empty')}</p>}
           <ul className="dash-plist">
             {d.people.map((p) => (
               <li key={p.id}>
                 <button type="button" className={`dash-prow${p.id === sel ? ' is-on' : ''}`} aria-pressed={p.id === sel} onClick={() => onSel(p.id === sel ? null : p.id)}>
                   <span className={`dash-who dash-prow__av${p.out_now ? ' is-out' : ''}${p.sharing ? '' : ' is-stale'}`} aria-hidden="true">{initials(p.name)}</span>
                   <span className="dash-prow__main">
-                    <span className="dash-prow__name">{p.name}{p.out_now && <span className="chip chip-ok dash-live">out now</span>}</span>
-                    <span className="dash-prow__sub">{p.teams.length ? p.teams.join(', ') : p.role}{p.contacts > 0 && <> · {num(p.contacts)} {PERIOD_WORD[period]}</>}</span>
+                    <span className="dash-prow__name">{p.name}{p.out_now && <span className="chip chip-ok dash-live">{at('activity.field.outChip')}</span>}</span>
+                    <span className="dash-prow__sub">{p.teams.length ? p.teams.join(', ') : p.role}{p.contacts > 0 && <> · {inPeriod('activity.count', period, { count: num(p.contacts) })}</>}</span>
                   </span>
                   <span className="dash-prow__when mono">{p.out_now ? clock(p.last_seen_at) : timeAgo(p.last_seen_at, now)}</span>
                   <span className="today-chev" aria-hidden="true">›</span>
@@ -466,15 +473,15 @@ function Field({ d, tiles, sel, onSel, period }) {
                 {p.id === sel && (
                   <div className="dash-pdetail">
                     <p className="dash-pdetail__line">
-                      {p.sharing ? (p.out_now ? `Sharing their location — last fix at ${clock(p.where.at)}, on the map.` : `Shared their location, last ${timeAgo(p.where.at, now)}.`)
-                        : p.where ? `Not sharing their location; shown at their last door (${timeAgo(p.where.at, now)}).` : 'No location yet.'}
-                      {p.trail.length > 1 && <> Today’s trail is on the map.</>}
+                      {p.sharing ? (p.out_now ? at('activity.field.sharingNow', { time: clock(p.where.at) }) : at('activity.field.shared', { ago: timeAgo(p.where.at, now) }))
+                        : p.where ? at('activity.field.lastDoor', { ago: timeAgo(p.where.at, now) }) : at('activity.field.noLocation')}
+                      {p.trail.length > 1 && <> {at('activity.field.trail')}</>}
                     </p>
                     <ul className="dash-legend dash-pdetail__by">
                       {OUTCOME_SERIES.filter((o) => p.by_outcome[o.key] > 0).map((o) => (
                         <li key={o.key} className="dash-legend__i"><span className="dash-swatch" style={{ background: o.color }} aria-hidden="true" />{o.label} <span className="mono">{num(p.by_outcome[o.key])}</span></li>
                       ))}
-                      {p.contacts === 0 && <li className="dash-legend__i muted">No contacts {PERIOD_WORD[period]} · {num(p.contacts_all)} in all</li>}
+                      {p.contacts === 0 && <li className="dash-legend__i muted">{inPeriod('activity.noContacts', period)} · {at('activity.inAll', { count: num(p.contacts_all) })}</li>}
                     </ul>
                   </div>
                 )}
@@ -483,7 +490,7 @@ function Field({ d, tiles, sel, onSel, period }) {
           </ul>
         </div>
       </div>
-      <p className="dash-note">Dots: the period’s contacts · Initials: who canvassed, a ring while they share their location</p>
+      <p className="dash-note">{at('activity.field.note')}</p>
     </section>
   );
 }
@@ -494,21 +501,21 @@ function Teams({ d, period }) {
   if (!d.teams.length) {
     return (
       <section className="dash-sec" aria-labelledby={headId}>
-        <h3 className="dash-sec__h" id={headId}>By team</h3>
-        <p className="today-empty">No teams yet — <Link to="/settings/teams">make one under Settings</Link> and put people on it.</p>
+        <h3 className="dash-sec__h" id={headId}>{at('activity.team.title')}</h3>
+        <p className="today-empty">{at('activity.team.none', { link: <Link key="link" to="/settings/teams">{at('activity.team.make')}</Link> })}</p>
       </section>
     );
   }
   return (
     <section className="dash-sec" aria-labelledby={headId}>
       <header className="dash-sec__head">
-        <h3 className="dash-sec__h" id={headId}>By team <span className="muted">· {PERIOD_WORD[period]}</span></h3>
-        <Link className="dash-sec__link" to="/settings/teams">Teams ›</Link>
+        <h3 className="dash-sec__h" id={headId}>{at('activity.team.title')} <span className="muted">· {inPeriod('activity.in', period)}</span></h3>
+        <Link className="dash-sec__link" to="/settings/teams">{at('activity.team.link')}</Link>
       </header>
       <div className="dash-tablewrap dash-teamtable">
         <table className="dash-table">
           <thead>
-            <tr><th scope="col">Team</th><th scope="col">Members</th><th scope="col">Out now</th><th scope="col">Contacts</th>{OUTCOME_SERIES.map((o) => <th scope="col" key={o.key}>{o.label}</th>)}</tr>
+            <tr><th scope="col">{at('activity.team.team')}</th><th scope="col">{at('activity.team.members')}</th><th scope="col">{at('activity.outNow')}</th><th scope="col">{at('activity.team.contacts')}</th>{OUTCOME_SERIES.map((o) => <th scope="col" key={o.key}>{o.label}</th>)}</tr>
           </thead>
           <tbody>
             {d.teams.map((t) => (
@@ -532,11 +539,11 @@ function Teams({ d, period }) {
             <li key={t.id || 'none'} className="dash-teamcard">
               <span className="dash-teamcard__name">{t.name}</span>
               <span className="dash-teamcard__line mono">
-                {num(t.members)} {Number(t.members) === 1 ? 'member' : 'members'} · {num(t.contacts)} {Number(t.contacts) === 1 ? 'contact' : 'contacts'}
-                {Number(t.out) > 0 && <> · <span className="chip chip-ok">{num(t.out)} out now</span></>}
+                {at('activity.team.memberCount', { n: Number(t.members) || 0, count: num(t.members) })} · {at('activity.contacts', { n: Number(t.contacts) || 0, count: num(t.contacts) })}
+                {Number(t.out) > 0 && <> · <span className="chip chip-ok">{at('activity.field.outNow', { count: num(t.out) })}</span></>}
               </span>
               <span className="dash-teamcard__line muted">
-                {outs.length ? outs.map((o) => `${o.label} ${num(t[o.key])}`).join(' · ') : 'No contacts yet'}
+                {outs.length ? outs.map((o) => `${o.label} ${num(t[o.key])}`).join(' · ') : at('activity.team.noContacts')}
               </span>
             </li>
           );
@@ -552,8 +559,8 @@ function Latest({ d }) {
   const now = Date.now();
   return (
     <section className="dash-sec" aria-labelledby={headId}>
-      <h3 className="dash-sec__h" id={headId}>Latest</h3>
-      {d.recent.length === 0 ? <p className="today-empty">No contacts logged yet.</p> : (
+      <h3 className="dash-sec__h" id={headId}>{at('activity.latest.title')}</h3>
+      {d.recent.length === 0 ? <p className="today-empty">{at('activity.latest.none')}</p> : (
         <ul className="dash-recent">
           {d.recent.map((r) => (
             <li key={r.id} className="dash-recent__i">
@@ -562,7 +569,7 @@ function Latest({ d }) {
                 <span className="dash-swatch" style={{ background: COLOR[r.outcome] || '#5b6472' }} aria-hidden="true" />
                 <span className="dash-recent__main">
                   <span className="dash-recent__name">{r.person}</span>
-                  <span className="muted"> · {OUTCOME_LABEL[r.outcome] || r.outcome}{r.channel !== 'door' && ` by ${r.channel}`} · {r.who || 'someone'}</span>
+                  <span className="muted"> · {outcomeWord(r.outcome)}{r.channel !== 'door' && ` ${at('activity.pop.by', { channel: r.channel })}`} · {r.who || at('activity.someone')}</span>
                 </span>
                 <span className="dash-recent__when mono">{timeAgo(r.at, now)}</span>
               </Link>

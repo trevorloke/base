@@ -1,0 +1,582 @@
+{
+  "activity.title": {
+    "text": "Activité",
+    "source_hash": "20b1278b3da3b515",
+    "origin": "claude"
+  },
+  "activity.periodLabel": {
+    "text": "Période",
+    "source_hash": "6b6ed0b6a3d47030",
+    "origin": "claude"
+  },
+  "activity.period.today": {
+    "text": "Aujourd’hui",
+    "source_hash": "c7861d749321c9e1",
+    "origin": "claude"
+  },
+  "activity.period.week": {
+    "text": "7 jours",
+    "source_hash": "313f7376ea5efcb0",
+    "origin": "claude"
+  },
+  "activity.period.month": {
+    "text": "30 jours",
+    "source_hash": "e6194b345fdc0bf3",
+    "origin": "claude"
+  },
+  "activity.period.all": {
+    "text": "Depuis le début",
+    "source_hash": "6f79eaafc5cc477f",
+    "origin": "claude"
+  },
+  "activity.in.today": {
+    "text": "aujourd’hui",
+    "source_hash": "a29dc7292d27b03d",
+    "origin": "claude"
+  },
+  "activity.in.week": {
+    "text": "dans les 7 derniers jours",
+    "source_hash": "30a9671da6049553",
+    "origin": "claude"
+  },
+  "activity.in.month": {
+    "text": "dans les 30 derniers jours",
+    "source_hash": "b584ed40033eed96",
+    "origin": "claude"
+  },
+  "activity.in.all": {
+    "text": "au total",
+    "source_hash": "b5b44511e350322d",
+    "origin": "claude"
+  },
+  "activity.figs.today": {
+    "text": "Interactions aujourd’hui",
+    "source_hash": "d5b225f9651f42e8",
+    "origin": "claude"
+  },
+  "activity.figs.week": {
+    "text": "Interactions dans les 7 derniers jours",
+    "source_hash": "1f57b9aa2a1f537c",
+    "origin": "claude"
+  },
+  "activity.figs.month": {
+    "text": "Interactions dans les 30 derniers jours",
+    "source_hash": "0202dc82c8fc5475",
+    "origin": "claude"
+  },
+  "activity.figs.all": {
+    "text": "Interactions au total",
+    "source_hash": "c238122f84d0d275",
+    "origin": "claude"
+  },
+  "activity.count.today": {
+    "text": "{count} aujourd’hui",
+    "source_hash": "1beea3aa190a6f21",
+    "origin": "claude"
+  },
+  "activity.count.week": {
+    "text": "{count} dans les 7 derniers jours",
+    "source_hash": "d9653aea3840401d",
+    "origin": "claude"
+  },
+  "activity.count.month": {
+    "text": "{count} dans les 30 derniers jours",
+    "source_hash": "baf4433844cfa02c",
+    "origin": "claude"
+  },
+  "activity.count.all": {
+    "text": "{count} au total",
+    "source_hash": "06ba88abf6da20f1",
+    "origin": "claude"
+  },
+  "activity.none.today": {
+    "text": "aucune aujourd’hui",
+    "source_hash": "b4640abb9f7d5f26",
+    "origin": "claude"
+  },
+  "activity.none.week": {
+    "text": "aucune dans les 7 derniers jours",
+    "source_hash": "9231beaf91366044",
+    "origin": "claude"
+  },
+  "activity.none.month": {
+    "text": "aucune dans les 30 derniers jours",
+    "source_hash": "9584aca33c13a5fc",
+    "origin": "claude"
+  },
+  "activity.none.all": {
+    "text": "aucune au total",
+    "source_hash": "6c431ae7c1bdf7bf",
+    "origin": "claude"
+  },
+  "activity.noContacts.today": {
+    "text": "Aucun contact aujourd’hui",
+    "source_hash": "29b6246f4ff374bb",
+    "origin": "claude"
+  },
+  "activity.noContacts.week": {
+    "text": "Aucun contact dans les 7 derniers jours",
+    "source_hash": "1f8ea6b881f952ce",
+    "origin": "claude"
+  },
+  "activity.noContacts.month": {
+    "text": "Aucun contact dans les 30 derniers jours",
+    "source_hash": "d987caf9c83336d4",
+    "origin": "claude"
+  },
+  "activity.noContacts.all": {
+    "text": "Aucun contact au total",
+    "source_hash": "fc2f2b66bb91d998",
+    "origin": "claude"
+  },
+  "activity.pop.contacts.today": {
+    "text": {
+      "one": "{count} contact aujourd’hui",
+      "many": "{count} contacts aujourd’hui",
+      "other": "{count} contacts aujourd’hui"
+    },
+    "source_hash": "8db53c6b072b98a1",
+    "origin": "claude"
+  },
+  "activity.pop.contacts.week": {
+    "text": {
+      "one": "{count} contact dans les 7 derniers jours",
+      "many": "{count} contacts dans les 7 derniers jours",
+      "other": "{count} contacts dans les 7 derniers jours"
+    },
+    "source_hash": "c7a51c2e058df94c",
+    "origin": "claude"
+  },
+  "activity.pop.contacts.month": {
+    "text": {
+      "one": "{count} contact dans les 30 derniers jours",
+      "many": "{count} contacts dans les 30 derniers jours",
+      "other": "{count} contacts dans les 30 derniers jours"
+    },
+    "source_hash": "a67e6d731ae7b3e5",
+    "origin": "claude"
+  },
+  "activity.pop.contacts.all": {
+    "text": {
+      "one": "{count} contact au total",
+      "many": "{count} contacts au total",
+      "other": "{count} contacts au total"
+    },
+    "source_hash": "86aea764c5203ca9",
+    "origin": "claude"
+  },
+  "activity.ago.never": {
+    "text": "jamais",
+    "source_hash": "6b241d9065c5ef7a",
+    "origin": "claude"
+  },
+  "activity.ago.now": {
+    "text": "à l’instant",
+    "source_hash": "ee435e7d9c05cab7",
+    "origin": "claude"
+  },
+  "activity.ago.min": {
+    "text": "il y a {count} min",
+    "source_hash": "5266a5891360e1bd",
+    "origin": "claude"
+  },
+  "activity.ago.hours": {
+    "text": {
+      "one": "il y a {count} heure",
+      "many": "il y a {count} heures",
+      "other": "il y a {count} heures"
+    },
+    "source_hash": "39fb21b6134d2123",
+    "origin": "claude"
+  },
+  "activity.ago.days": {
+    "text": {
+      "one": "il y a {count} jour",
+      "many": "il y a {count} jours",
+      "other": "il y a {count} jours"
+    },
+    "source_hash": "48b0e1f3d798bbb6",
+    "origin": "claude"
+  },
+  "activity.ago.months": {
+    "text": {
+      "one": "il y a {count} mois",
+      "many": "il y a {count} mois",
+      "other": "il y a {count} mois"
+    },
+    "source_hash": "b370b92964e25af2",
+    "origin": "claude"
+  },
+  "activity.unavailable": {
+    "text": "Indisponible",
+    "source_hash": "08885dd018d676bc",
+    "origin": "claude"
+  },
+  "activity.tryAgain": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "activity.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "activity.out.contacted": {
+    "text": "Parlé",
+    "source_hash": "bd16d95aa397251a",
+    "origin": "claude"
+  },
+  "activity.out.noAnswer": {
+    "text": "Pas de réponse",
+    "source_hash": "d77628c73d5a1513",
+    "origin": "claude"
+  },
+  "activity.out.refused": {
+    "text": "Refus",
+    "source_hash": "c8c1b8775a0354f5",
+    "origin": "claude"
+  },
+  "activity.out.moved": {
+    "text": "Déménagé",
+    "source_hash": "c38911235f7ba81a",
+    "origin": "claude"
+  },
+  "activity.out.inaccessible": {
+    "text": "Pas d’accès",
+    "source_hash": "d4b559868042d410",
+    "origin": "claude"
+  },
+  "activity.out.leftLit": {
+    "text": "Dépliant laissé",
+    "source_hash": "c97008c53d31c1bd",
+    "origin": "claude"
+  },
+  "activity.out.leftMessage": {
+    "text": "Message laissé",
+    "source_hash": "a34fb581bd25eccf",
+    "origin": "claude"
+  },
+  "activity.fig.contacts": {
+    "text": "Contacts",
+    "source_hash": "7ffa04a77baf2601",
+    "origin": "claude"
+  },
+  "activity.fig.doors": {
+    "text": "Portes",
+    "source_hash": "5deda324b4eb798f",
+    "origin": "claude"
+  },
+  "activity.fig.callstexts": {
+    "text": "Appels et textos",
+    "source_hash": "075658db14699680",
+    "origin": "claude"
+  },
+  "activity.fig.people": {
+    "text": "Personnes jointes",
+    "source_hash": "32eec4377b32e0a5",
+    "origin": "claude"
+  },
+  "activity.fig.support": {
+    "text": "Appuis",
+    "source_hash": "facf91f75116f9d6",
+    "origin": "claude"
+  },
+  "activity.fig.who": {
+    "text": "Solliciteurs",
+    "source_hash": "693dc7c1b449a494",
+    "origin": "claude"
+  },
+  "activity.sub.today": {
+    "text": "Aujourd’hui {count}",
+    "source_hash": "9ff42bdd1733f47e",
+    "origin": "claude"
+  },
+  "activity.sub.all": {
+    "text": "Total {count}",
+    "source_hash": "00612ff9dcd9e1ed",
+    "origin": "claude"
+  },
+  "activity.outNow": {
+    "text": "Sur le terrain",
+    "source_hash": "d5eef47a74e416ff",
+    "origin": "claude"
+  },
+  "activity.sharing": {
+    "text": "partagent leur position",
+    "source_hash": "dbe7caf9f90841d0",
+    "origin": "claude"
+  },
+  "activity.nobodySharing": {
+    "text": "personne ne partage",
+    "source_hash": "ad02adc8c7b6e827",
+    "origin": "claude"
+  },
+  "activity.time.title": {
+    "text": "Interactions dans le temps",
+    "source_hash": "eeb3196a7b5e0093",
+    "origin": "claude"
+  },
+  "activity.time.chart": {
+    "text": "Graphique",
+    "source_hash": "f286a42696e83a1a",
+    "origin": "claude"
+  },
+  "activity.time.stacked": {
+    "text": "Empilé",
+    "source_hash": "56294c0597db3bcf",
+    "origin": "claude"
+  },
+  "activity.time.grouped": {
+    "text": "Groupé",
+    "source_hash": "e6a1e524979c96c9",
+    "origin": "claude"
+  },
+  "activity.time.table": {
+    "text": "Tableau",
+    "source_hash": "f5d218e9b231d0b0",
+    "origin": "claude"
+  },
+  "activity.time.outcomes": {
+    "text": "Résultats",
+    "source_hash": "32af62f69ec69a2c",
+    "origin": "claude"
+  },
+  "activity.time.weekOf": {
+    "text": "Semaine du",
+    "source_hash": "82fa83f6cf1eff8c",
+    "origin": "claude"
+  },
+  "activity.time.day": {
+    "text": "Jour",
+    "source_hash": "22d6475b46b96420",
+    "origin": "claude"
+  },
+  "activity.time.all": {
+    "text": "Total",
+    "source_hash": "8af5178f0d2f3d45",
+    "origin": "claude"
+  },
+  "activity.time.perWeek": {
+    "text": "Contacts par semaine selon le résultat ; voir le tableau pour les chiffres",
+    "source_hash": "05e64b7d8f6a8192",
+    "origin": "claude"
+  },
+  "activity.time.perDay": {
+    "text": "Contacts par jour selon le résultat ; voir le tableau pour les chiffres",
+    "source_hash": "6b085607de5e2511",
+    "origin": "claude"
+  },
+  "activity.time.dayContacts": {
+    "text": {
+      "one": "{day} : {count} contact",
+      "many": "{day} : {count} contacts",
+      "other": "{day} : {count} contacts"
+    },
+    "source_hash": "aaf5fb43661ca107",
+    "origin": "claude"
+  },
+  "activity.time.weekOfDay": {
+    "text": "Semaine du {day}",
+    "source_hash": "70404d3117be7f28",
+    "origin": "claude"
+  },
+  "activity.contacts": {
+    "text": {
+      "one": "{count} contact",
+      "many": "{count} contacts",
+      "other": "{count} contacts"
+    },
+    "source_hash": "5d1e518bdb5d5578",
+    "origin": "claude"
+  },
+  "activity.pop.openMap": {
+    "text": "Ouvrir sur la carte ›",
+    "source_hash": "98cd6503af1bd51b",
+    "origin": "claude"
+  },
+  "activity.pop.rated": {
+    "text": "évaluation : {rating}",
+    "source_hash": "8d487e68eb85330c",
+    "origin": "claude"
+  },
+  "activity.pop.by": {
+    "text": "par {channel}",
+    "source_hash": "97dbc27ee39ed211",
+    "origin": "claude"
+  },
+  "activity.someone": {
+    "text": "quelqu’un",
+    "source_hash": "c4e4de55678f5710",
+    "origin": "claude"
+  },
+  "activity.pop.profile": {
+    "text": "Profil ›",
+    "source_hash": "2ffbfd8442ea4e96",
+    "origin": "claude"
+  },
+  "activity.pop.onMap": {
+    "text": "Sur la carte ›",
+    "source_hash": "f2e64a9174fe8f88",
+    "origin": "claude"
+  },
+  "activity.pop.outNowTip": {
+    "text": "{name} · sur le terrain",
+    "source_hash": "3d6a75f01b0500cb",
+    "origin": "claude"
+  },
+  "activity.pop.lastFix": {
+    "text": "dernière position à {time}",
+    "source_hash": "4e96fe4d9e6071a5",
+    "origin": "claude"
+  },
+  "activity.pop.lastSeen": {
+    "text": "Vu pour la dernière fois {ago}",
+    "source_hash": "bedae6002fef567f",
+    "origin": "claude"
+  },
+  "activity.pop.lastKnocked": {
+    "text": "Dernière porte {ago}",
+    "source_hash": "d1978a504e06e5b5",
+    "origin": "claude"
+  },
+  "activity.showEveryone": {
+    "text": "Afficher tout le monde",
+    "source_hash": "b6e290f17755615f",
+    "origin": "claude"
+  },
+  "activity.pop.onlyTheirs": {
+    "text": "Seulement ses contacts",
+    "source_hash": "796ec1b546fca0d7",
+    "origin": "claude"
+  },
+  "activity.field.title": {
+    "text": "Sur le terrain",
+    "source_hash": "906731a5de88292e",
+    "origin": "claude"
+  },
+  "activity.field.outNow": {
+    "text": "{count} sur le terrain",
+    "source_hash": "798e6cb90d7381ca",
+    "origin": "claude"
+  },
+  "activity.field.nobodyOut": {
+    "text": "personne sur le terrain",
+    "source_hash": "65370e8fbd07e6d0",
+    "origin": "claude"
+  },
+  "activity.field.map": {
+    "text": "La carte ›",
+    "source_hash": "f50c5c4b272e67f0",
+    "origin": "claude"
+  },
+  "activity.field.where": {
+    "text": "Où se trouve tout le monde",
+    "source_hash": "de9c12eddba5fb45",
+    "origin": "claude"
+  },
+  "activity.field.empty": {
+    "text": "Personne n’a encore consigné de contact. Les bénévoles apparaissent ici quand ils font du porte-à-porte, et en direct tant qu’ils partagent leur position à partir de la carte.",
+    "source_hash": "cd20ff1d04b07840",
+    "origin": "claude"
+  },
+  "activity.field.outChip": {
+    "text": "sur le terrain",
+    "source_hash": "b7b0514b324b8d1f",
+    "origin": "claude"
+  },
+  "activity.field.sharingNow": {
+    "text": "Partage sa position — dernière position à {time}, sur la carte.",
+    "source_hash": "ed929933d41660a5",
+    "origin": "claude"
+  },
+  "activity.field.shared": {
+    "text": "A partagé sa position, la dernière fois {ago}.",
+    "source_hash": "1e01cfab2fa0bf1c",
+    "origin": "claude"
+  },
+  "activity.field.lastDoor": {
+    "text": "Ne partage pas sa position ; affiché à sa dernière porte ({ago}).",
+    "source_hash": "be69759b7e4d4b83",
+    "origin": "claude"
+  },
+  "activity.field.noLocation": {
+    "text": "Pas encore de position.",
+    "source_hash": "4a9aacec1ec23aba",
+    "origin": "claude"
+  },
+  "activity.field.trail": {
+    "text": "Le trajet d’aujourd’hui est sur la carte.",
+    "source_hash": "9b7255002511e630",
+    "origin": "claude"
+  },
+  "activity.inAll": {
+    "text": "{count} au total",
+    "source_hash": "06ba88abf6da20f1",
+    "origin": "claude"
+  },
+  "activity.field.note": {
+    "text": "Points : les contacts de la période · Initiales : qui a fait du porte-à-porte, avec un anneau tant que la position est partagée",
+    "source_hash": "9a2c028326ada3e9",
+    "origin": "claude"
+  },
+  "activity.team.title": {
+    "text": "Par équipe",
+    "source_hash": "73ef9f1776ec7774",
+    "origin": "claude"
+  },
+  "activity.team.none": {
+    "text": "Pas encore d’équipes — {link} et ajoutez-y des gens.",
+    "source_hash": "2c65f8e88dea233c",
+    "origin": "claude"
+  },
+  "activity.team.make": {
+    "text": "créez-en une dans les Paramètres",
+    "source_hash": "786d7589990d263e",
+    "origin": "claude"
+  },
+  "activity.team.link": {
+    "text": "Équipes ›",
+    "source_hash": "75f76d9feca5d658",
+    "origin": "claude"
+  },
+  "activity.team.team": {
+    "text": "Équipe",
+    "source_hash": "fd06fb0fd7f590fe",
+    "origin": "claude"
+  },
+  "activity.team.members": {
+    "text": "Membres",
+    "source_hash": "1b4365197d3050e6",
+    "origin": "claude"
+  },
+  "activity.team.contacts": {
+    "text": "Contacts",
+    "source_hash": "7ffa04a77baf2601",
+    "origin": "claude"
+  },
+  "activity.team.memberCount": {
+    "text": {
+      "one": "{count} membre",
+      "many": "{count} membres",
+      "other": "{count} membres"
+    },
+    "source_hash": "c888da6171fa32ec",
+    "origin": "claude"
+  },
+  "activity.team.noContacts": {
+    "text": "Pas encore de contacts",
+    "source_hash": "8db6491243b21c39",
+    "origin": "claude"
+  },
+  "activity.latest.title": {
+    "text": "Derniers contacts",
+    "source_hash": "f8c9b53bad112e27",
+    "origin": "claude"
+  },
+  "activity.latest.none": {
+    "text": "Aucun contact consigné pour l’instant.",
+    "source_hash": "65264b7427113c46",
+    "origin": "claude"
+  }
+}
