@@ -1,0 +1,954 @@
+{
+  "today.steps.done": {
+    "text": "ہو گیا",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "today.steps.title": {
+    "text": "شروعات",
+    "source_hash": "257a7e9186df0dc1",
+    "origin": "claude"
+  },
+  "today.steps.do": {
+    "text": "کریں",
+    "source_hash": "1bbc63953df05fdd",
+    "origin": "claude"
+  },
+  "today.steps.manager": {
+    "text": "یہ مینیجر شامل کرتا ہے",
+    "source_hash": "7cfc616a6477f878",
+    "origin": "claude"
+  },
+  "today.greeting.morning": {
+    "text": "صبح بخیر",
+    "source_hash": "4bee53095a3f49d1",
+    "origin": "claude"
+  },
+  "today.greeting.afternoon": {
+    "text": "السلام علیکم",
+    "source_hash": "4447546c6c69675c",
+    "origin": "claude"
+  },
+  "today.greeting.evening": {
+    "text": "شام بخیر",
+    "source_hash": "f0bda25a0af1c4ba",
+    "origin": "claude"
+  },
+  "today.greeting.named": {
+    "text": "{greeting}، {name}",
+    "source_hash": "0301935fcb6d7014",
+    "origin": "claude"
+  },
+  "today.back": {
+    "text": "آج",
+    "source_hash": "c7861d749321c9e1",
+    "origin": "claude"
+  },
+  "today.loading": {
+    "text": "لوڈ ہو رہا ہے…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "today.again": {
+    "text": "دوبارہ کوشش کریں",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "today.failed": {
+    "text": "آج لوڈ نہیں ہو سکا — {why}",
+    "source_hash": "2719f65c2dbd56a3",
+    "origin": "claude"
+  },
+  "today.ok": {
+    "text": "ٹھیک ہے",
+    "source_hash": "33a9fbc62c74685c",
+    "origin": "claude"
+  },
+  "today.more": {
+    "text": "مزید",
+    "source_hash": "09cd4791b12bb022",
+    "origin": "claude"
+  },
+  "today.needsSignal": {
+    "text": "سگنل درکار ہے",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  },
+  "today.offline.walk": {
+    "text": "سگنل نہیں — آپ کی گھر گھر فہرست پھر بھی کام کرتی ہے۔",
+    "source_hash": "88ea114942a56481",
+    "origin": "claude"
+  },
+  "today.offline.later": {
+    "text": "سگنل نہیں — آن لائن واپس آنے پر یہ بھر جائے گا۔",
+    "source_hash": "9ce6f6346c088c6d",
+    "origin": "claude"
+  },
+  "today.sample.aria": {
+    "text": "نمونہ ڈیٹا",
+    "source_hash": "154f6512902e957b",
+    "origin": "claude"
+  },
+  "today.sample.loaded": {
+    "text": "نمونہ ڈیٹا لوڈ ہو گیا — {people} لوگ، {signs} سائن بورڈ، {gifts} عطیات",
+    "source_hash": "e1d5d244584d69f6",
+    "origin": "claude"
+  },
+  "today.sample.loadFailed": {
+    "text": "نمونہ ڈیٹا لوڈ نہیں ہو سکا — {why}",
+    "source_hash": "8958d50572530f9f",
+    "origin": "claude"
+  },
+  "today.sample.load": {
+    "text": "نمونہ ڈیٹا لوڈ کریں",
+    "source_hash": "64d4d0c405f36779",
+    "origin": "claude"
+  },
+  "today.sample.import": {
+    "text": "اپنی فہرست درآمد کریں",
+    "source_hash": "3c03b5660e1c6c23",
+    "origin": "claude"
+  },
+  "today.sample.already": {
+    "text": "نمونے کے لوگ پہلے سے موجود ہیں۔ پہلے انہیں ہٹائیں۔",
+    "source_hash": "c70b37a3aae746fe",
+    "origin": "claude"
+  },
+  "today.sample.lineDesk": {
+    "text": "نمونہ ڈیٹا لوڈ ہے",
+    "source_hash": "69e0df6a3694ae84",
+    "origin": "claude"
+  },
+  "today.sample.lineField": {
+    "text": "نمونہ ڈیٹا · فرضی ووٹر",
+    "source_hash": "81f49b19673f7ed0",
+    "origin": "claude"
+  },
+  "today.sample.cleared": {
+    "text": "نمونہ ڈیٹا ہٹا دیا گیا",
+    "source_hash": "d3865fe27ab756e6",
+    "origin": "claude"
+  },
+  "today.sample.clearedPeople": {
+    "text": "نمونہ ڈیٹا ہٹا دیا گیا — {count} لوگ ہٹائے گئے",
+    "source_hash": "e69423eb59bd256f",
+    "origin": "claude"
+  },
+  "today.sample.clearFailed": {
+    "text": "نمونہ ڈیٹا ہٹایا نہیں جا سکا — {why}",
+    "source_hash": "ee3688a678a012bf",
+    "origin": "claude"
+  },
+  "today.sample.clear": {
+    "text": "نمونہ ڈیٹا ہٹائیں",
+    "source_hash": "060a05783916a049",
+    "origin": "claude"
+  },
+  "today.sample.ask": {
+    "text": "تمام نمونہ ڈیٹا ہٹائیں؟ آپ کے اپنے ریکارڈ برقرار رہیں گے۔",
+    "source_hash": "add8bd98ccb67262",
+    "origin": "claude"
+  },
+  "today.sample.clearing": {
+    "text": "ہٹایا جا رہا ہے…",
+    "source_hash": "83af0d2549b432b1",
+    "origin": "claude"
+  },
+  "today.sample.clearIt": {
+    "text": "ہٹائیں",
+    "source_hash": "14f72efae53abcec",
+    "origin": "claude"
+  },
+  "today.sample.keepIt": {
+    "text": "رہنے دیں",
+    "source_hash": "4589a52d2501fd22",
+    "origin": "claude"
+  },
+  "today.band.support": {
+    "text": "حمایت",
+    "source_hash": "facf91f75116f9d6",
+    "origin": "claude"
+  },
+  "today.band.undecided": {
+    "text": "غیر فیصلہ کن",
+    "source_hash": "72d1b83c959728a1",
+    "origin": "claude"
+  },
+  "today.band.opposed": {
+    "text": "مخالف",
+    "source_hash": "93a3714ea181528b",
+    "origin": "claude"
+  },
+  "today.support.item": {
+    "text": "{label} {count} ({pct}%)",
+    "source_hash": "6e254a8eed16a48b",
+    "origin": "claude"
+  },
+  "today.support.aria": {
+    "text": "حمایت کی تفصیل",
+    "source_hash": "3a2a2b2f4b470366",
+    "origin": "claude"
+  },
+  "today.support.none": {
+    "text": "ابھی کوئی درجہ بندی نہیں — ہر دروازہ اسے بھرتا ہے۔",
+    "source_hash": "97d9ef3a0fb26f89",
+    "origin": "claude"
+  },
+  "today.support.variants": {
+    "text": "مخالف، وہ کسے ووٹ دیتے ہیں اس کے لحاظ سے",
+    "source_hash": "ce57efd91182f0ad",
+    "origin": "claude"
+  },
+  "today.support.rated": {
+    "text": "{count} کی درجہ بندی ہوئی",
+    "source_hash": "e7659fb21f4d6e7b",
+    "origin": "claude"
+  },
+  "today.support.map": {
+    "text": "نقشہ کھولیں",
+    "source_hash": "a2d3ae78f7df0000",
+    "origin": "claude"
+  },
+  "today.support.path": {
+    "text": "جیت کا راستہ",
+    "source_hash": "5bd922ef0646b35e",
+    "origin": "claude"
+  },
+  "today.goal.unavailable": {
+    "text": "جیت کا راستہ: دستیاب نہیں",
+    "source_hash": "6ee17df565a63c87",
+    "origin": "claude"
+  },
+  "today.goal.none": {
+    "text": "ابھی جیت کا ہدف مقرر نہیں · {link}",
+    "source_hash": "4d837f41d86d36f7",
+    "origin": "claude"
+  },
+  "today.goal.setLink": {
+    "text": "اسے جیت کا راستہ میں مقرر کریں",
+    "source_hash": "1e94bfb7bb309db2",
+    "origin": "claude"
+  },
+  "today.goal.label": {
+    "text": "{label}:",
+    "source_hash": "acfc988fef62fef6",
+    "origin": "claude"
+  },
+  "today.goal.line": {
+    "text": "{label} {needed} میں سے {supporters} حامی · {rest}",
+    "source_hash": "8d1dc9622aade80f",
+    "origin": "claude"
+  },
+  "today.goal.toGo": {
+    "text": "{count} باقی",
+    "source_hash": "6223f5e985e0dddd",
+    "origin": "claude"
+  },
+  "today.goal.reached": {
+    "text": "جیت کا ہدف پورا ✓",
+    "source_hash": "77737189e2373fee",
+    "origin": "claude"
+  },
+  "today.goal.days": {
+    "text": {
+      "one": "{count} دن باقی",
+      "other": "{count} دن باقی"
+    },
+    "source_hash": "81299c8f51763b4c",
+    "origin": "claude"
+  },
+  "today.goal.daysWeek": {
+    "text": {
+      "one": "{count} دن باقی · پہنچنے کے لیے ہر ہفتے تقریباً {week}",
+      "other": "{count} دن باقی · پہنچنے کے لیے ہر ہفتے تقریباً {week}"
+    },
+    "source_hash": "2065e0ec54bbe1d7",
+    "origin": "claude"
+  },
+  "today.goal.others": {
+    "text": {
+      "one": "جیت کا راستہ میں {count} اور مقابلہ",
+      "other": "جیت کا راستہ میں {count} اور مقابلے"
+    },
+    "source_hash": "6ea7822ccd4bf66c",
+    "origin": "claude"
+  },
+  "today.nums.doors": {
+    "text": "اس ہفتے کے دروازے",
+    "source_hash": "56ef709805cc2355",
+    "origin": "claude"
+  },
+  "today.nums.supporters": {
+    "text": "حامی",
+    "source_hash": "56af89af8f59c84f",
+    "origin": "claude"
+  },
+  "today.nums.supportersAria": {
+    "text": "حامی {count}",
+    "source_hash": "6e757c186ec8c941",
+    "origin": "claude"
+  },
+  "today.nums.supportersOf": {
+    "text": "حامی {count}، ضرورت {needed}",
+    "source_hash": "f974b5ebaa0ca801",
+    "origin": "claude"
+  },
+  "today.nums.supportersNone": {
+    "text": "حامی — ابھی کوئی درجہ بندی نہیں",
+    "source_hash": "3d8296c898bb5515",
+    "origin": "claude"
+  },
+  "today.nums.ofNeeded": {
+    "text": "ضرورت {needed}",
+    "source_hash": "6276a2b017414c68",
+    "origin": "claude"
+  },
+  "today.nums.raised": {
+    "text": "کل جمع شدہ رقم",
+    "source_hash": "0bb14f699ef99932",
+    "origin": "claude"
+  },
+  "today.nums.raisedAria": {
+    "text": "کل جمع شدہ رقم {amount}",
+    "source_hash": "ff63d793a21f0b08",
+    "origin": "claude"
+  },
+  "today.vote.where": {
+    "text": "ووٹ کہاں ڈالیں",
+    "source_hash": "2e8681103e1b8274",
+    "origin": "claude"
+  },
+  "today.gotv.aria": {
+    "text": "ووٹ ڈلوائیں",
+    "source_hash": "7e30f0eb723ad8bd",
+    "origin": "claude"
+  },
+  "today.gotv.eyebrow": {
+    "text": "ووٹ ڈلوائیں · {day}",
+    "source_hash": "0ca262dd0ff68a80",
+    "origin": "claude"
+  },
+  "today.gotv.election": {
+    "text": "انتخاب کا دن",
+    "source_hash": "98d195750de6e6f0",
+    "origin": "claude"
+  },
+  "today.gotv.advance": {
+    "text": "پیشگی ووٹنگ",
+    "source_hash": "e1215088e7f1750d",
+    "origin": "claude"
+  },
+  "today.gotv.plain": {
+    "text": "ووٹ مہم",
+    "source_hash": "cad7325a759c6a9e",
+    "origin": "claude"
+  },
+  "today.gotv.practice": {
+    "text": "مشق",
+    "source_hash": "71519ca809c93969",
+    "origin": "claude"
+  },
+  "today.gotv.noList": {
+    "text": "آپ کی فہرست میں ابھی کوئی نہیں — دفتر سے علاقہ یا کالیں مانگیں۔",
+    "source_hash": "3e4ff93623156a9b",
+    "origin": "claude"
+  },
+  "today.gotv.voted": {
+    "text": "{supporters} میں سے {voted} حامیوں نے ووٹ ڈال دیا ہے",
+    "source_hash": "5e31f47fbb5b79f5",
+    "origin": "claude"
+  },
+  "today.gotv.votedLeft": {
+    "text": "{supporters} میں سے {voted} حامیوں نے ووٹ ڈال دیا ہے · {left} باقی",
+    "source_hash": "9fc90b3c4c36a034",
+    "origin": "claude"
+  },
+  "today.gotv.call": {
+    "text": "جنہوں نے ووٹ نہیں ڈالا انہیں کال کریں",
+    "source_hash": "4bb42c6993aece6e",
+    "origin": "claude"
+  },
+  "today.gotv.map": {
+    "text": "نقشہ: کس نے ووٹ نہیں ڈالا",
+    "source_hash": "f969ae6afbb45714",
+    "origin": "claude"
+  },
+  "today.needs.title": {
+    "text": "آپ کی توجہ درکار ہے",
+    "source_hash": "00d89eba8cd4e505",
+    "origin": "claude"
+  },
+  "today.needs.caught": {
+    "text": "سب نمٹ گیا۔",
+    "source_hash": "b5f2b38bea67a3d7",
+    "origin": "claude"
+  },
+  "today.needs.overLimit": {
+    "text": "حد سے زیادہ",
+    "source_hash": "421f50a6c72fbe00",
+    "origin": "claude"
+  },
+  "today.needs.moreGifts": {
+    "text": {
+      "one": "{count} اور عطیہ",
+      "other": "{count} اور عطیات"
+    },
+    "source_hash": "e516e9b403605c4e",
+    "origin": "claude"
+  },
+  "today.needs.volunteers": {
+    "text": {
+      "one": "{count} نیا رضاکار",
+      "other": "{count} نئے رضاکار"
+    },
+    "source_hash": "a39a42884ecc08a5",
+    "origin": "claude"
+  },
+  "today.needs.shortOne": {
+    "text": "{need} میں سے {filled} — ایک اور چاہیے",
+    "source_hash": "b3ce0f58edb2d9ed",
+    "origin": "claude"
+  },
+  "today.needs.short": {
+    "text": "{need} میں سے {filled} — {short} اور چاہییں",
+    "source_hash": "31e4ce1d0aca7a73",
+    "origin": "claude"
+  },
+  "today.needs.signs": {
+    "text": {
+      "one": "{count} سائن بورڈ لگانا ہے",
+      "other": "{count} سائن بورڈ لگانے ہیں"
+    },
+    "source_hash": "3e33926051b00362",
+    "origin": "claude"
+  },
+  "today.needs.followups": {
+    "text": {
+      "one": "{count} فالو اپ",
+      "other": "{count} فالو اپ"
+    },
+    "source_hash": "8074f8f92fe18b7d",
+    "origin": "claude"
+  },
+  "today.needs.overdue": {
+    "text": "{count} کی مدت گزر گئی",
+    "source_hash": "e855af0eb8ed96bd",
+    "origin": "claude"
+  },
+  "today.needs.letters": {
+    "text": {
+      "one": "{count} خط",
+      "other": "{count} خطوط"
+    },
+    "source_hash": "c7ecc70daefbd83e",
+    "origin": "claude"
+  },
+  "today.needs.replies": {
+    "text": {
+      "one": "آپ کے خطوط کا {count} جواب",
+      "other": "آپ کے خطوط کے {count} جوابات"
+    },
+    "source_hash": "1648865d68fc6d23",
+    "origin": "claude"
+  },
+  "today.needs.requests": {
+    "text": {
+      "one": "دروازوں سے {count} درخواست",
+      "other": "دروازوں سے {count} درخواستیں"
+    },
+    "source_hash": "e4293213530192d6",
+    "origin": "claude"
+  },
+  "today.needs.texts": {
+    "text": {
+      "one": "{count} نیا پیغام",
+      "other": "{count} نئے پیغامات"
+    },
+    "source_hash": "4fbead8e9e957806",
+    "origin": "claude"
+  },
+  "today.needs.moved": {
+    "text": {
+      "one": "{count} منتقل ہو گیا — پتہ درکار ہے",
+      "other": "{count} منتقل ہو گئے — پتہ درکار ہے"
+    },
+    "source_hash": "90cf645bdc5fa93d",
+    "origin": "claude"
+  },
+  "today.needs.email": {
+    "text": "ای میل جوڑیں",
+    "source_hash": "1063de117942f411",
+    "origin": "claude"
+  },
+  "today.needs.authMissing": {
+    "text": "”مجاز کردہ“ سطر {day} سے لازمی ہے",
+    "source_hash": "d822bb7f3a9854b0",
+    "origin": "claude"
+  },
+  "today.needs.authReach": {
+    "text": "”مجاز کردہ“ سطر کے لیے {day} تک آپ کے مالیاتی ایجنٹ سے رابطے کا طریقہ درکار ہے",
+    "source_hash": "960d4a80032f7792",
+    "origin": "claude"
+  },
+  "today.needs.chipMissing": {
+    "text": "موجود نہیں",
+    "source_hash": "aa683e500a2c6905",
+    "origin": "claude"
+  },
+  "today.needs.chipNotComplete": {
+    "text": "نامکمل",
+    "source_hash": "d7be439d376f6a8c",
+    "origin": "claude"
+  },
+  "today.needs.chipAdd": {
+    "text": "شامل کریں",
+    "source_hash": "35941f4fb6107c4c",
+    "origin": "claude"
+  },
+  "today.needs.autoMissing": {
+    "text": {
+      "one": "{day} سے {count} خودکار ای میل یا پیغام اس سطر کے بغیر گیا",
+      "other": "{day} سے {count} خودکار ای میلز اور پیغامات اس سطر کے بغیر گئے"
+    },
+    "source_hash": "709b50c02ab04a36",
+    "origin": "claude"
+  },
+  "today.needs.testsMissing": {
+    "text": {
+      "one": "{day} سے {count} آزمائشی ای میل اس سطر کے بغیر گئی",
+      "other": "{day} سے {count} آزمائشی ای میلز اس سطر کے بغیر گئیں"
+    },
+    "source_hash": "070e989ba24e6302",
+    "origin": "claude"
+  },
+  "today.needs.visits": {
+    "text": "base.win سپورٹ کے دورے",
+    "source_hash": "9d865956ea808262",
+    "origin": "claude"
+  },
+  "today.needs.visit": {
+    "text": "base.win سپورٹ نے سائن ان کیا · {day} {time}",
+    "source_hash": "11adfdac690e8da1",
+    "origin": "claude"
+  },
+  "today.spots": {
+    "text": {
+      "one": "{count} جگہ باقی",
+      "other": "{count} جگہیں باقی"
+    },
+    "source_hash": "9b8d7f4c1a27a2d5",
+    "origin": "claude"
+  },
+  "today.coming": {
+    "text": "آنے والا",
+    "source_hash": "ea14a216eb4c640a",
+    "origin": "claude"
+  },
+  "today.shift.none": {
+    "text": "کوئی شفٹ طے نہیں",
+    "source_hash": "056c66deb6d7a6e9",
+    "origin": "claude"
+  },
+  "today.shift.plan": {
+    "text": "ایک طے کریں",
+    "source_hash": "9bd7237fb9361232",
+    "origin": "claude"
+  },
+  "today.shift.next": {
+    "text": "اگلی شفٹ",
+    "source_hash": "fac78795da2aadd3",
+    "origin": "claude"
+  },
+  "today.shift.yours": {
+    "text": "آپ کی اگلی شفٹ",
+    "source_hash": "dce63379c57dbc89",
+    "origin": "claude"
+  },
+  "today.shift.noOpen": {
+    "text": "کوئی کھلی شفٹ نہیں",
+    "source_hash": "5dbea6d7a3897f53",
+    "origin": "claude"
+  },
+  "today.shift.open": {
+    "text": "کھلی شفٹ",
+    "source_hash": "bf17b161133a4df8",
+    "origin": "claude"
+  },
+  "today.turf.noDoors": {
+    "text": "ابھی کوئی دروازہ نہیں",
+    "source_hash": "77c5f3e8016ef8b7",
+    "origin": "claude"
+  },
+  "today.turf.done": {
+    "text": "سب مکمل",
+    "source_hash": "e7d34a95fcc6ead2",
+    "origin": "claude"
+  },
+  "today.turf.left": {
+    "text": {
+      "one": "{count} دروازہ باقی",
+      "other": "{count} دروازے باقی"
+    },
+    "source_hash": "e4415d3c293504d8",
+    "origin": "claude"
+  },
+  "today.turf.again": {
+    "text": "{left} · {count} پر دوبارہ کوشش کرنی ہے",
+    "source_hash": "3ffc1ae5194f0ab5",
+    "origin": "claude"
+  },
+  "today.lists.one": {
+    "text": "آپ کی گھر گھر فہرست",
+    "source_hash": "96b12bfa39f55083",
+    "origin": "claude"
+  },
+  "today.lists.yours": {
+    "text": "آپ کی گھر گھر فہرستیں",
+    "source_hash": "b91a6731abbad33e",
+    "origin": "claude"
+  },
+  "today.lists.others": {
+    "text": "آپ کی دوسری گھر گھر فہرستیں",
+    "source_hash": "c2384dedca8a4b07",
+    "origin": "claude"
+  },
+  "today.lists.count": {
+    "text": "{count} گھر گھر فہرستیں",
+    "source_hash": "89baf09aa444f2d4",
+    "origin": "claude"
+  },
+  "today.lists.done": {
+    "text": "— سب مکمل",
+    "source_hash": "7d85cf8e50f1bb0c",
+    "origin": "claude"
+  },
+  "today.row.calendar": {
+    "text": "کیلنڈر",
+    "source_hash": "2dbdfe3237647aed",
+    "origin": "claude"
+  },
+  "today.row.signs": {
+    "text": "سائن بورڈ",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "today.row.calls": {
+    "text": "کالیں",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "today.row.mainstreet": {
+    "text": "بازار میں ملاقات",
+    "source_hash": "6b77b2ff8866a851",
+    "origin": "claude"
+  },
+  "today.row.myPeople": {
+    "text": "میرے لوگ",
+    "source_hash": "86d130eaf3325947",
+    "origin": "claude"
+  },
+  "today.row.myPeopleCount": {
+    "text": "میرے لوگ · {count}",
+    "source_hash": "41e66740bdd210b4",
+    "origin": "claude"
+  },
+  "today.row.replies": {
+    "text": {
+      "one": "{count} جواب",
+      "other": "{count} جوابات"
+    },
+    "source_hash": "d33446e0fe17faf3",
+    "origin": "claude"
+  },
+  "today.row.share": {
+    "text": {
+      "one": "شیئر کریں · {count} پوسٹ",
+      "other": "شیئر کریں · {count} پوسٹس"
+    },
+    "source_hash": "aec7bacb5d811f8a",
+    "origin": "claude"
+  },
+  "today.letters.row": {
+    "text": "مدیر کے نام خطوط",
+    "source_hash": "2114e097b5be67f8",
+    "origin": "claude"
+  },
+  "today.letters.replies": {
+    "text": {
+      "one": "آپ کے خطوط · {count} جواب",
+      "other": "آپ کے خطوط · {count} جوابات"
+    },
+    "source_hash": "c9746b5302662b95",
+    "origin": "claude"
+  },
+  "today.canvass.aria": {
+    "text": "گھر گھر مہم",
+    "source_hash": "2e1b6401b2ddb363",
+    "origin": "claude"
+  },
+  "today.canvass.start": {
+    "text": "گھر گھر مہم شروع کریں",
+    "source_hash": "7affd0357f883ea4",
+    "origin": "claude"
+  },
+  "today.canvass.gotv": {
+    "text": "ووٹ ڈلوائیں",
+    "source_hash": "7e30f0eb723ad8bd",
+    "origin": "claude"
+  },
+  "today.canvass.none": {
+    "text": "ابھی کوئی گھر گھر فہرست نہیں — نقشے پر ایک دروازہ چنیں۔",
+    "source_hash": "61b681a150315be8",
+    "origin": "claude"
+  },
+  "today.calls.aria": {
+    "text": "کالیں",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "today.calls.make": {
+    "text": "کالیں کریں",
+    "source_hash": "0ebe6bbfa1370cdd",
+    "origin": "claude"
+  },
+  "today.duty.aria": {
+    "text": "کس نے ووٹ ڈالا",
+    "source_hash": "054d403cc0b30e77",
+    "origin": "claude"
+  },
+  "today.duty.enter": {
+    "text": "درج کریں کس نے ووٹ ڈالا",
+    "source_hash": "aeb6cb06af049e91",
+    "origin": "claude"
+  },
+  "today.duty.pick": {
+    "text": "ہر شیٹ پر پولنگ کی جگہ چنیں",
+    "source_hash": "b358c5a3731204af",
+    "origin": "claude"
+  },
+  "today.duty.unsent": {
+    "text": {
+      "one": "آپ کا {count} نام نہیں بھیجا گیا",
+      "other": "آپ کے {count} نام نہیں بھیجے گئے"
+    },
+    "source_hash": "a50cfd4cfe091222",
+    "origin": "claude"
+  },
+  "today.duty.turf": {
+    "text": "آپ کا علاقہ: {name}",
+    "source_hash": "78115efdbf43b8ad",
+    "origin": "claude"
+  },
+  "today.duty.turfDoors": {
+    "text": {
+      "one": "آپ کا علاقہ: {name} · {count} دروازہ",
+      "other": "آپ کا علاقہ: {name} · {count} دروازے"
+    },
+    "source_hash": "18989f3e3975154e",
+    "origin": "claude"
+  },
+  "today.mine.you": {
+    "text": "آپ",
+    "source_hash": "e6ca0751f88866c4",
+    "origin": "claude"
+  },
+  "today.mine.team": {
+    "text": "ٹیم",
+    "source_hash": "fd06fb0fd7f590fe",
+    "origin": "claude"
+  },
+  "today.mine.door": {
+    "text": {
+      "one": "دروازہ اس ہفتے",
+      "other": "دروازے اس ہفتے"
+    },
+    "source_hash": "1b6c1976e918883f",
+    "origin": "claude"
+  },
+  "today.mine.call": {
+    "text": {
+      "one": "کال اس ہفتے",
+      "other": "کالیں اس ہفتے"
+    },
+    "source_hash": "e167ba657fd54a3c",
+    "origin": "claude"
+  },
+  "today.mine.text": {
+    "text": {
+      "one": "پیغام اس ہفتے",
+      "other": "پیغامات اس ہفتے"
+    },
+    "source_hash": "be1169217b34a025",
+    "origin": "claude"
+  },
+  "today.mine.talk": {
+    "text": {
+      "one": "بالمشافہ گفتگو اس ہفتے",
+      "other": "بالمشافہ گفتگوئیں اس ہفتے"
+    },
+    "source_hash": "9b6868003ca021b7",
+    "origin": "claude"
+  },
+  "today.mine.lit": {
+    "text": {
+      "one": "دروازے پر پرچہ اس ہفتے",
+      "other": "دروازوں پر پرچے اس ہفتے"
+    },
+    "source_hash": "c24ccd4bb5c0e433",
+    "origin": "claude"
+  },
+  "today.cand.title": {
+    "text": "آپ کا دن",
+    "source_hash": "525635714b9fe192",
+    "origin": "claude"
+  },
+  "today.cand.loadingAria": {
+    "text": "لوڈ ہو رہا ہے",
+    "source_hash": "0a6d56e5c6561448",
+    "origin": "claude"
+  },
+  "today.cand.callTime": {
+    "text": "کالوں کا وقت",
+    "source_hash": "19f3c5189d84144b",
+    "origin": "claude"
+  },
+  "today.cand.start": {
+    "text": "کالوں کا وقت شروع کریں",
+    "source_hash": "1f42d8832985ce43",
+    "origin": "claude"
+  },
+  "today.cand.toCall": {
+    "text": "{count} کو کال کرنی ہے",
+    "source_hash": "3e43b57fa9c07edf",
+    "origin": "claude"
+  },
+  "today.cand.lists": {
+    "text": "{count} فہرستیں",
+    "source_hash": "965b557a99bd2f4a",
+    "origin": "claude"
+  },
+  "today.cand.pledged": {
+    "text": "اس ہفتے {amount} کا وعدہ",
+    "source_hash": "0f934ff8e6a03b03",
+    "origin": "claude"
+  },
+  "today.cand.met": {
+    "text": "کسی سے ملاقات ہوئی",
+    "source_hash": "b50e23e41abd1e1e",
+    "origin": "claude"
+  },
+  "today.cand.callUnavailable": {
+    "text": "کالوں کا وقت: دستیاب نہیں",
+    "source_hash": "3abf2fee145b47b0",
+    "origin": "claude"
+  },
+  "today.cand.week": {
+    "text": "آپ کا ہفتہ · {count}",
+    "source_hash": "f81434aa1117f54c",
+    "origin": "claude"
+  },
+  "today.cand.calendar": {
+    "text": "آپ کا کیلنڈر",
+    "source_hash": "d95beb8214e669d5",
+    "origin": "claude"
+  },
+  "today.race.noSignal": {
+    "text": "آپ کا مقابلہ: سگنل نہیں",
+    "source_hash": "2d0a628b48a654a8",
+    "origin": "claude"
+  },
+  "today.race.unavailable": {
+    "text": "آپ کا مقابلہ: دستیاب نہیں",
+    "source_hash": "4fa016b9383bd8b7",
+    "origin": "claude"
+  },
+  "today.race.supporters": {
+    "text": "حامی",
+    "source_hash": "56af89af8f59c84f",
+    "origin": "claude"
+  },
+  "today.race.needed": {
+    "text": "ضرورت",
+    "source_hash": "51993f4783bc4878",
+    "origin": "claude"
+  },
+  "today.race.days": {
+    "text": "باقی دن",
+    "source_hash": "e1bb060f4fed2c9e",
+    "origin": "claude"
+  },
+  "today.race.aria": {
+    "text": "آپ کا مقابلہ: {label}",
+    "source_hash": "ff70ee72008edb1c",
+    "origin": "claude"
+  },
+  "today.race.cap": {
+    "text": "آپ کا مقابلہ · {label}",
+    "source_hash": "c4600fd33cfb4978",
+    "origin": "claude"
+  },
+  "today.desk.activity": {
+    "text": "سرگرمی",
+    "source_hash": "20b1278b3da3b515",
+    "origin": "claude"
+  },
+  "today.goto.title": {
+    "text": "یہاں جائیں",
+    "source_hash": "6e9e59f0d44899f3",
+    "origin": "claude"
+  },
+  "today.goto.all": {
+    "text": "تمام جگہیں اور لوگ",
+    "source_hash": "94ad36af66b075a1",
+    "origin": "claude"
+  },
+  "today.week.lead": {
+    "text": "اس ہفتے: {list}",
+    "source_hash": "8070afed184787cb",
+    "origin": "claude"
+  },
+  "today.week.calls": {
+    "text": {
+      "one": "{count} کال",
+      "other": "{count} کالیں"
+    },
+    "source_hash": "bd11c565be7deaf6",
+    "origin": "claude"
+  },
+  "today.week.texts": {
+    "text": {
+      "one": "{count} پیغام",
+      "other": "{count} پیغامات"
+    },
+    "source_hash": "f8fa5ce5521a93fc",
+    "origin": "claude"
+  },
+  "today.week.inPerson": {
+    "text": "{count} بالمشافہ",
+    "source_hash": "d23dc08eec5c68ce",
+    "origin": "claude"
+  },
+  "today.week.raised": {
+    "text": "{amount} جمع ہوئے",
+    "source_hash": "b487fb3b599a8665",
+    "origin": "claude"
+  },
+  "today.all.lead": {
+    "text": "مجموعی طور پر: {list}",
+    "source_hash": "58ccd2fdb71390c6",
+    "origin": "claude"
+  },
+  "today.all.people": {
+    "text": "{count} لوگ",
+    "source_hash": "087f93660086165f",
+    "origin": "claude"
+  },
+  "today.all.gifts": {
+    "text": {
+      "one": "{count} عطیہ",
+      "other": "{count} عطیات"
+    },
+    "source_hash": "1a7d2322e9acbf69",
+    "origin": "claude"
+  }
+}

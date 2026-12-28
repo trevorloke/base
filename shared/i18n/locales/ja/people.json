@@ -1,0 +1,780 @@
+{
+  "people.title": {
+    "text": "人",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "people.needsSignal": {
+    "text": "電波が必要です",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  },
+  "people.loading": {
+    "text": "読み込み中…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "people.again": {
+    "text": "再試行",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "people.tags.tooLong": {
+    "text": "タグは最大{count}文字です。",
+    "source_hash": "62237a0e4519eb3a",
+    "origin": "claude"
+  },
+  "people.tags.tooMany": {
+    "text": "タグは最大{count}個です。",
+    "source_hash": "3771ba938ee75453",
+    "origin": "claude"
+  },
+  "people.tags.remove": {
+    "text": "タグ「{name}」を外す",
+    "source_hash": "31ae32c282f4ba37",
+    "origin": "claude"
+  },
+  "people.tags.add": {
+    "text": "タグを追加",
+    "source_hash": "f83149d046426ee1",
+    "origin": "claude"
+  },
+  "people.has.phone": {
+    "text": "電話あり",
+    "source_hash": "4ca534a30ed4e3e1",
+    "origin": "claude"
+  },
+  "people.has.email": {
+    "text": "メールあり",
+    "source_hash": "a646fd643006254e",
+    "origin": "claude"
+  },
+  "people.has.location": {
+    "text": "地図上",
+    "source_hash": "013bbc8f4ab85146",
+    "origin": "claude"
+  },
+  "people.has.social": {
+    "text": "SNSあり",
+    "source_hash": "f383f451f9cca106",
+    "origin": "claude"
+  },
+  "people.has.network": {
+    "text": "{name}あり",
+    "source_hash": "5049e65549e2c535",
+    "origin": "claude"
+  },
+  "people.followers": {
+    "text": "フォロワー{count}人以上",
+    "source_hash": "6de25aee1b14cba9",
+    "origin": "claude"
+  },
+  "people.moved.open": {
+    "text": "住所が必要",
+    "source_hash": "8d2fa394afafd65c",
+    "origin": "claude"
+  },
+  "people.moved.unknown": {
+    "text": "住所不明",
+    "source_hash": "b309b4c6b0589af2",
+    "origin": "claude"
+  },
+  "people.moved.title": {
+    "text": "転居",
+    "source_hash": "c38911235f7ba81a",
+    "origin": "claude"
+  },
+  "people.moved.count": {
+    "text": "{label} · {count}",
+    "source_hash": "186ae9ab05cfea36",
+    "origin": "claude"
+  },
+  "people.moved.failed": {
+    "text": "件数を表示できません — {again}",
+    "source_hash": "4ef93fedb72214a1",
+    "origin": "claude"
+  },
+  "people.band.support": {
+    "text": "支持",
+    "source_hash": "facf91f75116f9d6",
+    "origin": "claude"
+  },
+  "people.band.undecided": {
+    "text": "未定",
+    "source_hash": "72d1b83c959728a1",
+    "origin": "claude"
+  },
+  "people.band.opposed": {
+    "text": "反対",
+    "source_hash": "93a3714ea181528b",
+    "origin": "claude"
+  },
+  "people.band.unrated": {
+    "text": "未評価",
+    "source_hash": "58477d319a8637b8",
+    "origin": "claude"
+  },
+  "people.rating.votingFor": {
+    "text": "{name}に投票",
+    "source_hash": "ff7e06f7108b6856",
+    "origin": "claude"
+  },
+  "people.rating.rated": {
+    "text": "評価 {code} · {word}",
+    "source_hash": "65a7136046a2f25a",
+    "origin": "claude"
+  },
+  "people.filter.aria": {
+    "text": "絞り込み",
+    "source_hash": "bcfd5af8a5304d54",
+    "origin": "claude"
+  },
+  "people.filter.remove": {
+    "text": "絞り込みを外す：{name}",
+    "source_hash": "5b77d7318476534d",
+    "origin": "claude"
+  },
+  "people.filter.tagName": {
+    "text": "タグ {name}",
+    "source_hash": "ce059d7fd1145b70",
+    "origin": "claude"
+  },
+  "people.filter.searchName": {
+    "text": "検索 {name}",
+    "source_hash": "676461159db997ed",
+    "origin": "claude"
+  },
+  "people.filter.title": {
+    "text": "絞り込む",
+    "source_hash": "130c5a9b59371eb1",
+    "origin": "claude"
+  },
+  "people.filter.clear": {
+    "text": "クリア",
+    "source_hash": "6c9d8f06dd11741c",
+    "origin": "claude"
+  },
+  "people.filter.done": {
+    "text": "完了",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "people.filter.rating": {
+    "text": "評価",
+    "source_hash": "391bcfefe1071cf9",
+    "origin": "claude"
+  },
+  "people.filter.has": {
+    "text": "あり",
+    "source_hash": "2db3826008cfff2b",
+    "origin": "claude"
+  },
+  "people.filter.phone": {
+    "text": "電話",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.filter.email": {
+    "text": "メール",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "people.filter.pin": {
+    "text": "地図のピン",
+    "source_hash": "a17de7627fb8b117",
+    "origin": "claude"
+  },
+  "people.filter.following": {
+    "text": "フォロワー数",
+    "source_hash": "e0b9db95dac6fa11",
+    "origin": "claude"
+  },
+  "people.filter.tag": {
+    "text": "タグ",
+    "source_hash": "761f1675ba0f3fc5",
+    "origin": "claude"
+  },
+  "people.filter.more": {
+    "text": "その他の絞り込み",
+    "source_hash": "bec6da59826f5e2d",
+    "origin": "claude"
+  },
+  "people.filter.votingFor": {
+    "text": "投票先…",
+    "source_hash": "23c82ae54ceb3b8c",
+    "origin": "claude"
+  },
+  "people.filter.role": {
+    "text": "ボランティアの役割",
+    "source_hash": "2c73cc4cc03dc83c",
+    "origin": "claude"
+  },
+  "people.filter.social": {
+    "text": "SNS",
+    "source_hash": "77b2a11485d2da80",
+    "origin": "claude"
+  },
+  "people.filter.clearAll": {
+    "text": "絞り込みをクリア",
+    "source_hash": "b17a9abe4bd916eb",
+    "origin": "claude"
+  },
+  "people.add.title": {
+    "text": "人を追加",
+    "source_hash": "b6858f9fc3fc49be",
+    "origin": "claude"
+  },
+  "people.add.name": {
+    "text": "名前",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "people.add.phone": {
+    "text": "電話",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.add.email": {
+    "text": "メール",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "people.add.found": {
+    "text": "保存すると地図上で検索されます",
+    "source_hash": "a5da6dc583036901",
+    "origin": "claude"
+  },
+  "people.add.more": {
+    "text": "詳細を追加",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "people.add.unit": {
+    "text": "部屋番号",
+    "source_hash": "dda16838aab09ac7",
+    "origin": "claude"
+  },
+  "people.add.city": {
+    "text": "市区町村",
+    "source_hash": "93c9206927cf825d",
+    "origin": "claude"
+  },
+  "people.add.postal": {
+    "text": "郵便番号",
+    "source_hash": "243beb7cf46212a1",
+    "origin": "claude"
+  },
+  "people.add.kind": {
+    "text": "種類",
+    "source_hash": "12a418f94c2fa59a",
+    "origin": "claude"
+  },
+  "people.add.person": {
+    "text": "個人",
+    "source_hash": "6dcb9c8c164550ea",
+    "origin": "claude"
+  },
+  "people.add.org": {
+    "text": "団体",
+    "source_hash": "7ddf6742e486de4c",
+    "origin": "claude"
+  },
+  "people.add.tags": {
+    "text": "タグ",
+    "source_hash": "e20b758344a9d1a6",
+    "origin": "claude"
+  },
+  "people.add.save": {
+    "text": "人を保存",
+    "source_hash": "181f4a711f35d194",
+    "origin": "claude"
+  },
+  "people.add.cancel": {
+    "text": "キャンセル",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "people.add.offline": {
+    "text": "人の追加には電波が必要です",
+    "source_hash": "340cd05c1c95e9a8",
+    "origin": "claude"
+  },
+  "people.count": {
+    "text": {
+      "other": "{count}人"
+    },
+    "source_hash": "3f689c8354420b5c",
+    "origin": "claude"
+  },
+  "people.countKept": {
+    "text": {
+      "other": "保存リストに{count}人"
+    },
+    "source_hash": "eaff1cb3ba650969",
+    "origin": "claude"
+  },
+  "people.menu.calls": {
+    "text": "電話リスト",
+    "source_hash": "43d5f38cee644680",
+    "origin": "claude"
+  },
+  "people.menu.texts": {
+    "text": "メッセージリスト",
+    "source_hash": "1f1b2215b1c48e88",
+    "origin": "claude"
+  },
+  "people.menu.inbox": {
+    "text": "受信箱",
+    "source_hash": "4f47f53f14cfb853",
+    "origin": "claude"
+  },
+  "people.menu.banks": {
+    "text": "電話作戦",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "people.menu.import": {
+    "text": "インポート",
+    "source_hash": "1c71dc35a1f650bf",
+    "origin": "claude"
+  },
+  "people.menu.data": {
+    "text": "インポートとエクスポート",
+    "source_hash": "2965411259dabb49",
+    "origin": "claude"
+  },
+  "people.menu.surveys": {
+    "text": "アンケート",
+    "source_hash": "7bd8309a2522e192",
+    "origin": "claude"
+  },
+  "people.menu.connected": {
+    "text": "つながりの多い人",
+    "source_hash": "92d2d311071cdcba",
+    "origin": "claude"
+  },
+  "people.menu.duplicates": {
+    "text": "重複",
+    "source_hash": "2fe488eb29967de5",
+    "origin": "claude"
+  },
+  "people.menu.membership": {
+    "text": "入会申込書を入力",
+    "source_hash": "a8365a0ac4fc92da",
+    "origin": "claude"
+  },
+  "people.menu.fields": {
+    "text": "プロフィール項目",
+    "source_hash": "9c92526ad1f296ab",
+    "origin": "claude"
+  },
+  "people.search.label": {
+    "text": "人を検索",
+    "source_hash": "d3d22a807aedcdad",
+    "origin": "claude"
+  },
+  "people.search.placeholder": {
+    "text": "検索",
+    "source_hash": "b7829ac9fa425151",
+    "origin": "claude"
+  },
+  "people.saveList": {
+    "text": "リストとして保存",
+    "source_hash": "d500342bb1a26207",
+    "origin": "claude"
+  },
+  "people.noAnswer": {
+    "text": "応答がありません — 電波を確認してください · {again}",
+    "source_hash": "71b22bdf8a991872",
+    "origin": "claude"
+  },
+  "people.offline": {
+    "text": "電波がありません — オンラインに戻るとリストを読み込みます。",
+    "source_hash": "9f8c910d971acdf9",
+    "origin": "claude"
+  },
+  "people.none.kept": {
+    "text": "保存リストに一致する人はいません。",
+    "source_hash": "1582c853d27a98d4",
+    "origin": "claude"
+  },
+  "people.none.match": {
+    "text": "一致する人はいません。",
+    "source_hash": "0989b51bd6574469",
+    "origin": "claude"
+  },
+  "people.none.yet": {
+    "text": "まだ誰もいません。",
+    "source_hash": "e5203c05865fefb9",
+    "origin": "claude"
+  },
+  "people.importList": {
+    "text": "リストをインポート",
+    "source_hash": "27bc56309ccb2e25",
+    "origin": "claude"
+  },
+  "people.tick.stop": {
+    "text": "選択をやめる",
+    "source_hash": "47a89ff7ea550cc4",
+    "origin": "claude"
+  },
+  "people.tick.start": {
+    "text": "人を選択…",
+    "source_hash": "5e7eac37642d85cf",
+    "origin": "claude"
+  },
+  "people.tick.count": {
+    "text": "{count}人を選択中",
+    "source_hash": "629efdcf7da16262",
+    "origin": "claude"
+  },
+  "people.tick.countMax": {
+    "text": "{count}人を選択中（最大500）",
+    "source_hash": "83161b1895658551",
+    "origin": "claude"
+  },
+  "people.tick.delete": {
+    "text": "選択した人を削除…",
+    "source_hash": "766315636a270a90",
+    "origin": "claude"
+  },
+  "people.tick.col": {
+    "text": "選択",
+    "source_hash": "d9f943d717caf9d7",
+    "origin": "claude"
+  },
+  "people.tick.one": {
+    "text": "{name}を選択",
+    "source_hash": "06f2f57aef7159b6",
+    "origin": "claude"
+  },
+  "people.col.name": {
+    "text": "名前（姓のA–Z順）",
+    "source_hash": "c6ce8c04cbdb52dd",
+    "origin": "claude"
+  },
+  "people.col.rating": {
+    "text": "評価",
+    "source_hash": "391bcfefe1071cf9",
+    "origin": "claude"
+  },
+  "people.col.phone": {
+    "text": "電話",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.col.address": {
+    "text": "住所",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "people.col.followers": {
+    "text": "フォロワー",
+    "source_hash": "946b17af494393c8",
+    "origin": "claude"
+  },
+  "people.org": {
+    "text": "団体",
+    "source_hash": "57ec7c539d9cfe3b",
+    "origin": "claude"
+  },
+  "people.more": {
+    "text": "さらに表示",
+    "source_hash": "e62ee08700121d5f",
+    "origin": "claude"
+  },
+  "people.moreOffline": {
+    "text": "さらに表示するには電波が必要です",
+    "source_hash": "e39503ea42f83605",
+    "origin": "claude"
+  },
+  "people.calls.title": {
+    "text": "電話",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "people.calls.titleTexts": {
+    "text": "メッセージ",
+    "source_hash": "3ec7c7b1f0bcfffe",
+    "origin": "claude"
+  },
+  "people.calls.toggle": {
+    "text": "電話かメッセージ",
+    "source_hash": "6536df531faf1993",
+    "origin": "claude"
+  },
+  "people.calls.phone": {
+    "text": "電話",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.calls.text": {
+    "text": "メッセージ",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "people.calls.noAnswer": {
+    "text": "応答なし",
+    "source_hash": "d77628c73d5a1513",
+    "origin": "claude"
+  },
+  "people.calls.noReply": {
+    "text": "返信なし",
+    "source_hash": "4bf61f4e7f7c92a3",
+    "origin": "claude"
+  },
+  "people.calls.refused": {
+    "text": "拒否",
+    "source_hash": "c8c1b8775a0354f5",
+    "origin": "claude"
+  },
+  "people.calls.leftMessage": {
+    "text": "伝言を残した",
+    "source_hash": "a34fb581bd25eccf",
+    "origin": "claude"
+  },
+  "people.calls.tomorrow": {
+    "text": "明日 {time}",
+    "source_hash": "24f8737f698c9036",
+    "origin": "claude"
+  },
+  "people.calls.onDay": {
+    "text": "{day} {time}",
+    "source_hash": "626deb49c7eaec4c",
+    "origin": "claude"
+  },
+  "people.calls.inHour": {
+    "text": "1時間後",
+    "source_hash": "45b49d2476be8d69",
+    "origin": "claude"
+  },
+  "people.calls.evening": {
+    "text": "今晩",
+    "source_hash": "add97fed746af087",
+    "origin": "claude"
+  },
+  "people.calls.morning": {
+    "text": "明日の朝",
+    "source_hash": "5b2bb74b9107d110",
+    "origin": "claude"
+  },
+  "people.calls.callBack": {
+    "text": "かけ直す…",
+    "source_hash": "f78b97bf39527aa7",
+    "origin": "claude"
+  },
+  "people.calls.callBackAria": {
+    "text": "かけ直す",
+    "source_hash": "e60b8ab94e779c15",
+    "origin": "claude"
+  },
+  "people.calls.yourLists": {
+    "text": "あなたの電話リスト",
+    "source_hash": "65bf03e0288ef890",
+    "origin": "claude"
+  },
+  "people.calls.yourListsCount": {
+    "text": "あなたの電話リスト {count}",
+    "source_hash": "3a1b194c278fe710",
+    "origin": "claude"
+  },
+  "people.calls.banks": {
+    "text": "電話作戦",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "people.calls.rated": {
+    "text": "評価 {rating}",
+    "source_hash": "a53b3651474b86f5",
+    "origin": "claude"
+  },
+  "people.calls.backAfter": {
+    "text": "{outcome} — {when}にリストへ戻ります",
+    "source_hash": "846a53293e88db54",
+    "origin": "claude"
+  },
+  "people.calls.backToast": {
+    "text": "{name} · {when}にリストへ戻ります",
+    "source_hash": "63079bb7b8c803f8",
+    "origin": "claude"
+  },
+  "people.calls.bankDone": {
+    "text": "{total}件中{done}件完了",
+    "source_hash": "edc3fbccd7bce02f",
+    "origin": "claude"
+  },
+  "people.calls.later": {
+    "text": "かけ直し{count}件",
+    "source_hash": "3539827bfe9d3df3",
+    "origin": "claude"
+  },
+  "people.calls.laterNext": {
+    "text": "かけ直し{count}件（次は{when}）",
+    "source_hash": "276fcffe8895017a",
+    "origin": "claude"
+  },
+  "people.calls.script": {
+    "text": "台本",
+    "source_hash": "629fe9d383d17e31",
+    "origin": "claude"
+  },
+  "people.calls.copy": {
+    "text": "オフラインコピー",
+    "source_hash": "297fcb76343afffc",
+    "origin": "claude"
+  },
+  "people.calls.noAnswerLine": {
+    "text": "応答がありません — 電波を確認してください",
+    "source_hash": "a3af22be38d56a1b",
+    "origin": "claude"
+  },
+  "people.calls.offline": {
+    "text": "電波がありません — オンラインに戻るとリストを読み込みます。",
+    "source_hash": "9d737d73947c2444",
+    "origin": "claude"
+  },
+  "people.calls.restNoSignal": {
+    "text": "電波がありません — オンラインに戻ると残りを読み込みます · {again}",
+    "source_hash": "142e979757fa704d",
+    "origin": "claude"
+  },
+  "people.calls.restNoAnswer": {
+    "text": "応答がありません — オンラインに戻ると残りを読み込みます · {again}",
+    "source_hash": "06487ac27571e694",
+    "origin": "claude"
+  },
+  "people.calls.moreToCall": {
+    "text": "あと{count}件の電話 · {load}",
+    "source_hash": "b737c93de4c2a463",
+    "origin": "claude"
+  },
+  "people.calls.load": {
+    "text": "読み込む",
+    "source_hash": "012de657494cf100",
+    "origin": "claude"
+  },
+  "people.calls.done": {
+    "text": "{count}件完了",
+    "source_hash": "4b18c2d90ab7a116",
+    "origin": "claude"
+  },
+  "people.calls.waitSent": {
+    "text": {
+      "other": "{count}件の電話を{device}に保存しました — 送信されるとリストが完了します。"
+    },
+    "source_hash": "a6d3338d822d1317",
+    "origin": "claude"
+  },
+  "people.calls.waitOnline": {
+    "text": {
+      "other": "{count}件の電話を{device}に保存しました — オンラインに戻るとリストが完了します。"
+    },
+    "source_hash": "b18cd32bb0861dad",
+    "origin": "claude"
+  },
+  "people.calls.waitNoneSent": {
+    "text": "電波がありません — 送信されるとリストが完了します。",
+    "source_hash": "49a269fe32fe4d26",
+    "origin": "claude"
+  },
+  "people.calls.waitNoneOnline": {
+    "text": "電波がありません — オンラインに戻るとリストが完了します。",
+    "source_hash": "c4b8b179803c4082",
+    "origin": "claude"
+  },
+  "people.calls.allDone": {
+    "text": "すべて完了 — リストの全員に電話しました。",
+    "source_hash": "0364f0b119b12bcb",
+    "origin": "claude"
+  },
+  "people.calls.noNumbers": {
+    "text": "リストに番号がありません。",
+    "source_hash": "be139840df0565d6",
+    "origin": "claude"
+  },
+  "people.calls.noneLeftCall": {
+    "text": "電話する相手はもういません。",
+    "source_hash": "05a80dae4a683fac",
+    "origin": "claude"
+  },
+  "people.calls.noneLeftText": {
+    "text": "メッセージを送る相手はもういません。",
+    "source_hash": "14db5e33cb205b4d",
+    "origin": "claude"
+  },
+  "people.calls.noneYetCall": {
+    "text": "電話する相手はまだいません。",
+    "source_hash": "3146164ed5080290",
+    "origin": "claude"
+  },
+  "people.calls.noneYetText": {
+    "text": "メッセージを送る相手はまだいません。",
+    "source_hash": "33b90c4756f3abe1",
+    "origin": "claude"
+  },
+  "people.calls.goPeople": {
+    "text": "「人」へ移動",
+    "source_hash": "acead6aaca309930",
+    "origin": "claude"
+  },
+  "people.calls.startOver": {
+    "text": "最初からやり直す",
+    "source_hash": "fa96760a611d204e",
+    "origin": "claude"
+  },
+  "people.calls.toCall": {
+    "text": "電話する相手{count}人",
+    "source_hash": "3e43b57fa9c07edf",
+    "origin": "claude"
+  },
+  "people.calls.toText": {
+    "text": "メッセージを送る相手{count}人",
+    "source_hash": "9ed038768c066f44",
+    "origin": "claude"
+  },
+  "people.calls.toCallMore": {
+    "text": "電話する相手{count}人 · オンラインに戻るとさらに表示",
+    "source_hash": "81f0406b0634d590",
+    "origin": "claude"
+  },
+  "people.calls.toTextMore": {
+    "text": "メッセージを送る相手{count}人 · オンラインに戻るとさらに表示",
+    "source_hash": "ea337b319e7fbb62",
+    "origin": "claude"
+  },
+  "people.calls.voted": {
+    "text": "投票済み — スキップ",
+    "source_hash": "a5da509a1e5f8a11",
+    "origin": "claude"
+  },
+  "people.calls.last": {
+    "text": "前回：{what}",
+    "source_hash": "b3a2c7aa36b96ffd",
+    "origin": "claude"
+  },
+  "people.calls.note": {
+    "text": "相手のメモ：",
+    "source_hash": "931d62a6a87fd9a7",
+    "origin": "claude"
+  },
+  "people.calls.textName": {
+    "text": "{name}にメッセージ",
+    "source_hash": "2091545c2975f9a5",
+    "origin": "claude"
+  },
+  "people.calls.callName": {
+    "text": "{name}に電話",
+    "source_hash": "31aa24c138d758a0",
+    "origin": "claude"
+  },
+  "people.calls.skip": {
+    "text": "スキップ",
+    "source_hash": "0a3da02c89ba018d",
+    "origin": "claude"
+  },
+  "people.calls.upNext": {
+    "text": "次の人",
+    "source_hash": "48b8214f9d703232",
+    "origin": "claude"
+  }
+}

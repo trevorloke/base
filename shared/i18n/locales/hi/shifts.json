@@ -1,0 +1,765 @@
+{
+  "shifts.title": {
+    "text": "शिफ्ट",
+    "source_hash": "7720fd270ec36609",
+    "origin": "claude"
+  },
+  "shifts.loading": {
+    "text": "लोड हो रहा है…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "shifts.saving": {
+    "text": "सहेजा जा रहा है…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "shifts.cancel": {
+    "text": "रद्द करें",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "shifts.yes": {
+    "text": "हाँ",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "shifts.no": {
+    "text": "नहीं",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "shifts.status.assigned": {
+    "text": "सौंपी गई",
+    "source_hash": "3635cc21fae0ba77",
+    "origin": "claude"
+  },
+  "shifts.status.confirmed": {
+    "text": "पक्का",
+    "source_hash": "f3d1d058302e8e4a",
+    "origin": "claude"
+  },
+  "shifts.status.declined": {
+    "text": "नहीं आ सकते",
+    "source_hash": "57b466e777473e1c",
+    "origin": "claude"
+  },
+  "shifts.status.noShow": {
+    "text": "नहीं आए",
+    "source_hash": "032b0f0f6763a4b4",
+    "origin": "claude"
+  },
+  "shifts.status.completed": {
+    "text": "हो गया",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "shifts.fill.openAria": {
+    "text": "{count} ने नाम लिखाया, कोई सीमा नहीं",
+    "source_hash": "bb5adb3ce6a07891",
+    "origin": "claude"
+  },
+  "shifts.fill.open": {
+    "text": "{count} ने नाम लिखाया",
+    "source_hash": "48fa41eb6a65e3de",
+    "origin": "claude"
+  },
+  "shifts.fill.aria": {
+    "text": "{capacity} में से {count} जगहें भरीं",
+    "source_hash": "ce8081d0669ac0d6",
+    "origin": "claude"
+  },
+  "shifts.room.nobody": {
+    "text": "अभी कोई नहीं",
+    "source_hash": "7f0b6c51168876c4",
+    "origin": "claude"
+  },
+  "shifts.room.shortOne": {
+    "text": "{need} में से {count} — एक और चाहिए",
+    "source_hash": "d99f46c34592240f",
+    "origin": "claude"
+  },
+  "shifts.room.short": {
+    "text": "{need} में से {count} — {short} और चाहिए",
+    "source_hash": "6ad894462afed265",
+    "origin": "claude"
+  },
+  "shifts.room.going": {
+    "text": "{count} आ रहे हैं",
+    "source_hash": "4929a6a9bd614dd7",
+    "origin": "claude"
+  },
+  "shifts.form.needName": {
+    "text": "शिफ्ट को नाम दें",
+    "source_hash": "f92cd1198ff9a788",
+    "origin": "claude"
+  },
+  "shifts.form.needStart": {
+    "text": "चुनें यह कब शुरू होगी",
+    "source_hash": "a5b21bee9e310266",
+    "origin": "claude"
+  },
+  "shifts.form.endAfter": {
+    "text": "अंत शुरुआत के बाद होना चाहिए",
+    "source_hash": "8ce36ca5566e5d26",
+    "origin": "claude"
+  },
+  "shifts.form.badLimit": {
+    "text": "नाम लिखाने की सीमा: पूर्ण संख्या, 1 या ज़्यादा",
+    "source_hash": "a8158c7598f73ef6",
+    "origin": "claude"
+  },
+  "shifts.form.new": {
+    "text": "नई शिफ्ट",
+    "source_hash": "a84ea0084d19bc57",
+    "origin": "claude"
+  },
+  "shifts.form.options": {
+    "text": "और विकल्प",
+    "source_hash": "d70329d96f7377c5",
+    "origin": "claude"
+  },
+  "shifts.form.what": {
+    "text": "क्या",
+    "source_hash": "0d53e19b62f77959",
+    "origin": "claude"
+  },
+  "shifts.form.whatExample": {
+    "text": "शनिवार का घर-घर प्रचार — पूर्वी हिस्सा",
+    "source_hash": "8dfc26b81335a4e0",
+    "origin": "claude"
+  },
+  "shifts.form.when": {
+    "text": "कब",
+    "source_hash": "6fd4f7fc2f802ac1",
+    "origin": "claude"
+  },
+  "shifts.form.where": {
+    "text": "कहाँ",
+    "source_hash": "8f21334d30829754",
+    "origin": "claude"
+  },
+  "shifts.form.whereExample": {
+    "text": "अभियान कार्यालय",
+    "source_hash": "0ecf86cb0013f92e",
+    "origin": "claude"
+  },
+  "shifts.form.more": {
+    "text": "और जानकारी",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "shifts.form.role": {
+    "text": "भूमिका",
+    "source_hash": "d45722141200d980",
+    "origin": "claude"
+  },
+  "shifts.form.anyRole": {
+    "text": "कोई भी भूमिका",
+    "source_hash": "85a47b930910c933",
+    "origin": "claude"
+  },
+  "shifts.form.ends": {
+    "text": "समाप्त",
+    "source_hash": "add1df196174b0c1",
+    "origin": "claude"
+  },
+  "shifts.form.instructions": {
+    "text": "निर्देश",
+    "source_hash": "47fbf2d1d96c4744",
+    "origin": "claude"
+  },
+  "shifts.form.instructionsExample": {
+    "text": "क्या लाना है, किससे मिलना है, पार्किंग…",
+    "source_hash": "0f3e9f638308f49e",
+    "origin": "claude"
+  },
+  "shifts.form.link": {
+    "text": "लिंक",
+    "source_hash": "2758f021b8e61db7",
+    "origin": "claude"
+  },
+  "shifts.form.linkExample": {
+    "text": "क्षेत्र का नक्शा, नाम लिखाने का दस्तावेज़, कॉल स्क्रिप्ट",
+    "source_hash": "a6d005ecc1d02b66",
+    "origin": "claude"
+  },
+  "shifts.form.turfs": {
+    "text": "क्षेत्र",
+    "source_hash": "d5577ae944e62c43",
+    "origin": "claude"
+  },
+  "shifts.form.turfsHint": {
+    "text": "जो भी शामिल होता है उसे ये घर-घर सूचियाँ मिलती हैं",
+    "source_hash": "77ca577d2ce069b4",
+    "origin": "claude"
+  },
+  "shifts.form.limit": {
+    "text": "नाम लिखाने की सीमा",
+    "source_hash": "6fb0d72b237c18cf",
+    "origin": "claude"
+  },
+  "shifts.form.noLimit": {
+    "text": "कोई सीमा नहीं",
+    "source_hash": "0a086e96e05e4427",
+    "origin": "claude"
+  },
+  "shifts.form.create": {
+    "text": "शिफ्ट बनाएँ",
+    "source_hash": "d127b1e83da31f39",
+    "origin": "claude"
+  },
+  "shifts.form.edit": {
+    "text": "शिफ्ट बदलें",
+    "source_hash": "97ebef2166cf7af0",
+    "origin": "claude"
+  },
+  "shifts.form.booked": {
+    "text": "{people} बुक",
+    "source_hash": "ff8e90a181745fd8",
+    "origin": "claude"
+  },
+  "shifts.form.public": {
+    "text": "वेबसाइट पर दिखाएँ",
+    "source_hash": "f8157418426d66c3",
+    "origin": "claude"
+  },
+  "shifts.form.publicHint": {
+    "text": "कोई भी इसे साइट के कार्यक्रमों में देख सकता है और नाम लिखा सकता है",
+    "source_hash": "0a737f32b4a2f5e7",
+    "origin": "claude"
+  },
+  "shifts.form.save": {
+    "text": "सहेजें",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "shifts.row.now": {
+    "text": "अभी · {time} तक",
+    "source_hash": "198a9ddc68192a63",
+    "origin": "claude"
+  },
+  "shifts.row.dropIn": {
+    "text": "कभी भी आएँ · {hours}",
+    "source_hash": "6c8ed5f748d664ee",
+    "origin": "claude"
+  },
+  "shifts.row.waiting": {
+    "text": "अभी भेजा नहीं गया",
+    "source_hash": "65d3590a4e19dd6f",
+    "origin": "claude"
+  },
+  "shifts.row.on": {
+    "text": "आप शामिल हैं ✓",
+    "source_hash": "9e7d72783e171c61",
+    "origin": "claude"
+  },
+  "shifts.row.onHours": {
+    "text": "आप शामिल हैं ✓ · {hours}",
+    "source_hash": "d73b0b334f716a54",
+    "origin": "claude"
+  },
+  "shifts.row.joinAria": {
+    "text": "मुझे गिनें: {title}, {day}, {hours}",
+    "source_hash": "a976aca560fdd072",
+    "origin": "claude"
+  },
+  "shifts.row.join": {
+    "text": "मुझे गिनें",
+    "source_hash": "0908a55b2057792b",
+    "origin": "claude"
+  },
+  "shifts.clash.aria": {
+    "text": "उस समय पहले से एक शिफ्ट है",
+    "source_hash": "aab86fb0ee67e7fb",
+    "origin": "claude"
+  },
+  "shifts.clash.ask": {
+    "text": "उस समय आप {title} ({hours}) में हैं। फिर भी शामिल हों?",
+    "source_hash": "d0de3a2b6b26ede9",
+    "origin": "claude"
+  },
+  "shifts.past.title": {
+    "text": "पिछली शिफ्टें",
+    "source_hash": "728fc6c6cc810599",
+    "origin": "claude"
+  },
+  "shifts.past.offline": {
+    "text": "पिछली शिफ्टें सिग्नल मिलने पर लोड होती हैं",
+    "source_hash": "d8b12083c3088095",
+    "origin": "claude"
+  },
+  "shifts.past.none": {
+    "text": "कोई पिछली शिफ्ट नहीं।",
+    "source_hash": "389aa564466420f7",
+    "origin": "claude"
+  },
+  "shifts.past.older": {
+    "text": "और पुरानी दिखाएँ",
+    "source_hash": "f24d873782401e49",
+    "origin": "claude"
+  },
+  "shifts.join.queued": {
+    "text": "{title}: इस फ़ोन में सहेजा गया — सिग्नल लौटने पर भेजा जाएगा",
+    "source_hash": "5a407964bdd2f964",
+    "origin": "claude"
+  },
+  "shifts.join.done": {
+    "text": "आप {title} में हैं",
+    "source_hash": "db7e5cd7d2f50c51",
+    "origin": "claude"
+  },
+  "shifts.list.new": {
+    "text": "नई शिफ्ट",
+    "source_hash": "a84ea0084d19bc57",
+    "origin": "claude"
+  },
+  "shifts.list.newOffline": {
+    "text": "नई शिफ्ट के लिए सिग्नल चाहिए",
+    "source_hash": "015292567384f7c7",
+    "origin": "claude"
+  },
+  "shifts.list.show": {
+    "text": "दिखाएँ",
+    "source_hash": "977c6a135cc002f9",
+    "origin": "claude"
+  },
+  "shifts.list.week": {
+    "text": "हफ़्ता",
+    "source_hash": "f26adcc0a30f88df",
+    "origin": "claude"
+  },
+  "shifts.list.weekOffline": {
+    "text": "हफ़्ते के बोर्ड के लिए सिग्नल चाहिए",
+    "source_hash": "58632ba94025eb7b",
+    "origin": "claude"
+  },
+  "shifts.list.list": {
+    "text": "सूची",
+    "source_hash": "d57dc7506dd3dd29",
+    "origin": "claude"
+  },
+  "shifts.list.volunteers": {
+    "text": "स्वयंसेवक",
+    "source_hash": "8a097ccf50ee80b8",
+    "origin": "claude"
+  },
+  "shifts.list.volunteersOffline": {
+    "text": "स्वयंसेवकों की सूची के लिए सिग्नल चाहिए",
+    "source_hash": "498ad8f150e444de",
+    "origin": "claude"
+  },
+  "shifts.list.copy": {
+    "text": "ऑफ़लाइन कॉपी",
+    "source_hash": "297fcb76343afffc",
+    "origin": "claude"
+  },
+  "shifts.list.offline": {
+    "text": "ऑफ़लाइन — सिग्नल मिलने पर लोड होगा",
+    "source_hash": "71c4d2ddefe4ad48",
+    "origin": "claude"
+  },
+  "shifts.list.none": {
+    "text": "आगे कोई शिफ्ट नहीं।",
+    "source_hash": "d35d4f591fb5203d",
+    "origin": "claude"
+  },
+  "shifts.list.later": {
+    "text": "बाद की शिफ्टें दिखाएँ",
+    "source_hash": "fe78cd9d4dd3f804",
+    "origin": "claude"
+  },
+  "shifts.list.calendar": {
+    "text": "मेरी शिफ्टें मेरे कैलेंडर में डालें",
+    "source_hash": "cb9205b06206066c",
+    "origin": "claude"
+  },
+  "shifts.vol.noSignIn": {
+    "text": "ऐप साइन-इन नहीं — इन्हें नक्शे पर क्षेत्र में जोड़ें",
+    "source_hash": "c8b7124f3aff4b21",
+    "origin": "claude"
+  },
+  "shifts.vol.status": {
+    "text": "स्थिति",
+    "source_hash": "0be94bdccecf113a",
+    "origin": "claude"
+  },
+  "shifts.vol.hours": {
+    "text": "घंटे",
+    "source_hash": "53de5d5842254f32",
+    "origin": "claude"
+  },
+  "shifts.vol.saveHours": {
+    "text": "घंटे सहेजें",
+    "source_hash": "3e88e7adb600d3de",
+    "origin": "claude"
+  },
+  "shifts.vol.noSignal": {
+    "text": "सिग्नल नहीं — कुछ सहेजा नहीं गया",
+    "source_hash": "661750c146360c40",
+    "origin": "claude"
+  },
+  "shifts.vol.profile": {
+    "text": "प्रोफ़ाइल",
+    "source_hash": "a9151de551075157",
+    "origin": "claude"
+  },
+  "shifts.vol.removeAria": {
+    "text": "{name} को इस शिफ्ट से हटाएँ",
+    "source_hash": "b8caaf922f31c69e",
+    "origin": "claude"
+  },
+  "shifts.vol.remove": {
+    "text": "हटाएँ",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "shifts.vol.removeName": {
+    "text": "{name} को हटाएँ",
+    "source_hash": "ac1b9fa16c537633",
+    "origin": "claude"
+  },
+  "shifts.vol.removeAsk": {
+    "text": "{name} को हटाएँ?",
+    "source_hash": "5e543f307ef1d7be",
+    "origin": "claude"
+  },
+  "shifts.vol.you": {
+    "text": "आप",
+    "source_hash": "e6ca0751f88866c4",
+    "origin": "claude"
+  },
+  "shifts.page.turfsNotSaved": {
+    "text": "क्षेत्र सहेजे नहीं गए: {error}",
+    "source_hash": "89e46e698dad661c",
+    "origin": "claude"
+  },
+  "shifts.page.back": {
+    "text": "← शिफ्ट",
+    "source_hash": "b79b64a87034b0f4",
+    "origin": "claude"
+  },
+  "shifts.page.gone": {
+    "text": "वह शिफ्ट अब नहीं है।",
+    "source_hash": "39397edc8fa94cbd",
+    "origin": "claude"
+  },
+  "shifts.page.offline": {
+    "text": "ऑफ़लाइन — सिग्नल मिलने पर यह शिफ्ट एक बार खोलें।",
+    "source_hash": "9445cee4d40e92f5",
+    "origin": "claude"
+  },
+  "shifts.notify.noBoth": {
+    "text": "ईमेल और संदेश जुड़े नहीं हैं।",
+    "source_hash": "8162b52670084b58",
+    "origin": "claude"
+  },
+  "shifts.notify.noEmail": {
+    "text": "ईमेल जुड़ा नहीं है — कोई ईमेल नहीं भेजा जाएगा।",
+    "source_hash": "f4220e8329d17e2c",
+    "origin": "claude"
+  },
+  "shifts.notify.noText": {
+    "text": "संदेश सेवा जुड़ी नहीं है — कोई संदेश नहीं भेजा जाएगा।",
+    "source_hash": "ad2767eef8351cdb",
+    "origin": "claude"
+  },
+  "shifts.walk.onPhoneOne": {
+    "text": "यह आपके फ़ोन में है",
+    "source_hash": "bf228700fa88cd7e",
+    "origin": "claude"
+  },
+  "shifts.walk.onPhone": {
+    "text": "ये आपके फ़ोन में हैं",
+    "source_hash": "abbba517aecec68e",
+    "origin": "claude"
+  },
+  "shifts.walk.joinOne": {
+    "text": "मुझे गिनें दबाने पर यह आपके फ़ोन में आ जाती है",
+    "source_hash": "024635889610751b",
+    "origin": "claude"
+  },
+  "shifts.walk.join": {
+    "text": "मुझे गिनें दबाने पर ये आपके फ़ोन में आ जाती हैं",
+    "source_hash": "66059f7486c79dbf",
+    "origin": "claude"
+  },
+  "shifts.hours.aria": {
+    "text": "आपके घंटे",
+    "source_hash": "adda1e5f0db59557",
+    "origin": "claude"
+  },
+  "shifts.hours.anyTime": {
+    "text": "{hours} के बीच कभी भी",
+    "source_hash": "e439c87dd6af97b2",
+    "origin": "claude"
+  },
+  "shifts.hours.whole": {
+    "text": "पूरे समय",
+    "source_hash": "64c533d0f46f5f18",
+    "origin": "claude"
+  },
+  "shifts.hours.tell": {
+    "text": "बताएँ आप कब आएँगे",
+    "source_hash": "4377f3e38a89369f",
+    "origin": "claude"
+  },
+  "shifts.hours.change": {
+    "text": "मेरे घंटे बदलें",
+    "source_hash": "ade8a92f5c26f3c8",
+    "origin": "claude"
+  },
+  "shifts.hours.save": {
+    "text": "मेरे घंटे सहेजें",
+    "source_hash": "9315d7f5a6a2fa8a",
+    "origin": "claude"
+  },
+  "shifts.add.button": {
+    "text": "+ स्वयंसेवक जोड़ें",
+    "source_hash": "e1427b570c03807f",
+    "origin": "claude"
+  },
+  "shifts.needsSignal": {
+    "text": "सिग्नल चाहिए",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  },
+  "shifts.add.title": {
+    "text": "स्वयंसेवक जोड़ें",
+    "source_hash": "1560c5f1ed82586e",
+    "origin": "claude"
+  },
+  "shifts.add.exclude": {
+    "text": "इस शिफ्ट में",
+    "source_hash": "37ffb57166061fa0",
+    "origin": "claude"
+  },
+  "shifts.add.placeholder": {
+    "text": "नाम, ईमेल या फ़ोन…",
+    "source_hash": "648dbc1b0f60899b",
+    "origin": "claude"
+  },
+  "shifts.add.full": {
+    "text": "भर गई। जगह खाली करने के लिए किसी को “नहीं आ सकते” करें।",
+    "source_hash": "98e8ab5ef647e62b",
+    "origin": "claude"
+  },
+  "shifts.add.done": {
+    "text": "हो गया",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "shifts.add.added": {
+    "text": "✓ {name} जुड़ गए",
+    "source_hash": "badc3a130047d673",
+    "origin": "claude"
+  },
+  "shifts.notify.aria": {
+    "text": "स्वयंसेवकों को सूचित करें",
+    "source_hash": "1a9076c76929c782",
+    "origin": "claude"
+  },
+  "shifts.notify.again": {
+    "text": "फिर सूचित करें",
+    "source_hash": "5e177472a427aa75",
+    "origin": "claude"
+  },
+  "shifts.notify.everyone": {
+    "text": "सभी को सूचित करें",
+    "source_hash": "91be35a9ecd1c7b8",
+    "origin": "claude"
+  },
+  "shifts.notify.sendAria": {
+    "text": "सूचना भेजें",
+    "source_hash": "13b8cd8e378059f0",
+    "origin": "claude"
+  },
+  "shifts.notify.ask": {
+    "text": "{people} को ईमेल और संदेश भेजें?",
+    "source_hash": "c8d6622a46dd733a",
+    "origin": "claude"
+  },
+  "shifts.notify.sending": {
+    "text": "भेजा जा रहा है…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "shifts.notify.saveOnly": {
+    "text": "सहेजें — कुछ नहीं भेजा जाएगा",
+    "source_hash": "556d5f010d759eaa",
+    "origin": "claude"
+  },
+  "shifts.notify.send": {
+    "text": "भेजें",
+    "source_hash": "16c9a0d01ce29295",
+    "origin": "claude"
+  },
+  "shifts.notify.connect": {
+    "text": "जोड़ें",
+    "source_hash": "ebeaf9395f2619b7",
+    "origin": "claude"
+  },
+  "shifts.notify.nobody": {
+    "text": "सूचित करने के लिए कोई नहीं।",
+    "source_hash": "2fc38c3e490cae34",
+    "origin": "claude"
+  },
+  "shifts.notify.details": {
+    "text": "विवरण",
+    "source_hash": "aaa148cb3fd861d6",
+    "origin": "claude"
+  },
+  "shifts.notify.results": {
+    "text": "सूचना के नतीजे",
+    "source_hash": "c102cba04dc6a25b",
+    "origin": "claude"
+  },
+  "shifts.page.edit": {
+    "text": "बदलें",
+    "source_hash": "8443f6f1c070621f",
+    "origin": "claude"
+  },
+  "shifts.off.button": {
+    "text": "रद्द करें",
+    "source_hash": "7acb5a7c75c02e56",
+    "origin": "claude"
+  },
+  "shifts.off.aria": {
+    "text": "यह शिफ्ट रद्द करें",
+    "source_hash": "14b3f2892459b803",
+    "origin": "claude"
+  },
+  "shifts.off.ask": {
+    "text": "यह शिफ्ट रद्द करें?",
+    "source_hash": "ac6054f0778a9cda",
+    "origin": "claude"
+  },
+  "shifts.off.untold": {
+    "text": "बुक किए {people} को नहीं बताया जाएगा — अगर उन्हें पता होना चाहिए तो पहले सूचित करें।",
+    "source_hash": "956e91452857097f",
+    "origin": "claude"
+  },
+  "shifts.off.busy": {
+    "text": "रद्द की जा रही है…",
+    "source_hash": "9afaef5d4279f9f8",
+    "origin": "claude"
+  },
+  "shifts.off.yes": {
+    "text": "रद्द कर दें",
+    "source_hash": "53486a27eb40f375",
+    "origin": "claude"
+  },
+  "shifts.off.keep": {
+    "text": "रहने दें",
+    "source_hash": "4589a52d2501fd22",
+    "origin": "claude"
+  },
+  "shifts.saved": {
+    "text": "✓ सहेजा गया",
+    "source_hash": "9931344d702e3355",
+    "origin": "claude"
+  },
+  "shifts.page.moved": {
+    "text": {
+      "one": "✓ सहेजा गया। यह बदल गई — बुक किए {people} के पास पुराना समय या जगह है।",
+      "other": "✓ सहेजा गया। यह बदल गई — बुक किए {people} के पास पुराना समय या जगह है।"
+    },
+    "source_hash": "d7479464765ac31d",
+    "origin": "claude"
+  },
+  "shifts.page.tell": {
+    "text": "उन्हें बताएँ",
+    "source_hash": "775ac45e31374c07",
+    "origin": "claude"
+  },
+  "shifts.page.public": {
+    "text": "वेबसाइट पर",
+    "source_hash": "247a6a49e73400ec",
+    "origin": "claude"
+  },
+  "shifts.page.directionsAria": {
+    "text": "Google Maps में {place} का रास्ता",
+    "source_hash": "a47c65b772657738",
+    "origin": "claude"
+  },
+  "shifts.page.directions": {
+    "text": "रास्ता",
+    "source_hash": "9394c5a69d830e0b",
+    "origin": "claude"
+  },
+  "shifts.walk.one": {
+    "text": "घर-घर सूची",
+    "source_hash": "eac2559c61ada7c6",
+    "origin": "claude"
+  },
+  "shifts.walk.many": {
+    "text": "घर-घर सूचियाँ",
+    "source_hash": "04ee6520700e42a2",
+    "origin": "claude"
+  },
+  "shifts.walk.change": {
+    "text": "क्षेत्र बदलें",
+    "source_hash": "ab50d45729a4a918",
+    "origin": "claude"
+  },
+  "shifts.walk.add": {
+    "text": "क्षेत्र जोड़ें",
+    "source_hash": "b3cdc471877485a1",
+    "origin": "claude"
+  },
+  "shifts.spot.aria": {
+    "text": "आपकी जगह",
+    "source_hash": "57cf2a495e9125ff",
+    "origin": "claude"
+  },
+  "shifts.spot.takenBack": {
+    "text": "वापस ली गई",
+    "source_hash": "4b7745d835a445b1",
+    "origin": "claude"
+  },
+  "shifts.spot.takeBack": {
+    "text": "वापस लें",
+    "source_hash": "4b1c9bf12d76d1fd",
+    "origin": "claude"
+  },
+  "shifts.spot.on": {
+    "text": "आप इस शिफ्ट में हैं",
+    "source_hash": "815c2c45fc6f6d27",
+    "origin": "claude"
+  },
+  "shifts.spot.leaveAsk": {
+    "text": "नहीं आ सकते?",
+    "source_hash": "914ff7a9d1099988",
+    "origin": "claude"
+  },
+  "shifts.spot.ask": {
+    "text": "अपने आयोजक से कहें कि आपको जोड़ दें।",
+    "source_hash": "320dd5b94fb734dc",
+    "origin": "claude"
+  },
+  "shifts.page.mainstreet": {
+    "text": "बाज़ार में मुलाक़ात शुरू करें",
+    "source_hash": "0c9810c7de0d3103",
+    "origin": "claude"
+  },
+  "shifts.page.crewOffline": {
+    "text": "दल के बोर्ड के लिए सिग्नल चाहिए",
+    "source_hash": "27e9607ca2281a24",
+    "origin": "claude"
+  },
+  "shifts.page.roster": {
+    "text": "स्थिति और संपर्क · {count}",
+    "source_hash": "de5f5e9e34f00ae1",
+    "origin": "claude"
+  },
+  "shifts.page.onShift": {
+    "text": "इस शिफ्ट में · {count}",
+    "source_hash": "ad5634ff3e8753c6",
+    "origin": "claude"
+  },
+  "shifts.page.nobody": {
+    "text": "अभी कोई नहीं।",
+    "source_hash": "c89a669a9d7cf083",
+    "origin": "claude"
+  }
+}

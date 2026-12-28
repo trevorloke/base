@@ -1,0 +1,780 @@
+{
+  "people.title": {
+    "text": "人員",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "people.needsSignal": {
+    "text": "需要訊號",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  },
+  "people.loading": {
+    "text": "載入中…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "people.again": {
+    "text": "重試",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "people.tags.tooLong": {
+    "text": "標籤最多 {count} 個字符。",
+    "source_hash": "62237a0e4519eb3a",
+    "origin": "claude"
+  },
+  "people.tags.tooMany": {
+    "text": "最多 {count} 個標籤。",
+    "source_hash": "3771ba938ee75453",
+    "origin": "claude"
+  },
+  "people.tags.remove": {
+    "text": "移除標籤 {name}",
+    "source_hash": "31ae32c282f4ba37",
+    "origin": "claude"
+  },
+  "people.tags.add": {
+    "text": "添加標籤",
+    "source_hash": "f83149d046426ee1",
+    "origin": "claude"
+  },
+  "people.has.phone": {
+    "text": "有電話",
+    "source_hash": "4ca534a30ed4e3e1",
+    "origin": "claude"
+  },
+  "people.has.email": {
+    "text": "有電郵",
+    "source_hash": "a646fd643006254e",
+    "origin": "claude"
+  },
+  "people.has.location": {
+    "text": "在地圖上",
+    "source_hash": "013bbc8f4ab85146",
+    "origin": "claude"
+  },
+  "people.has.social": {
+    "text": "任何社交帳號",
+    "source_hash": "f383f451f9cca106",
+    "origin": "claude"
+  },
+  "people.has.network": {
+    "text": "有 {name}",
+    "source_hash": "5049e65549e2c535",
+    "origin": "claude"
+  },
+  "people.followers": {
+    "text": "{count}+ 粉絲",
+    "source_hash": "6de25aee1b14cba9",
+    "origin": "claude"
+  },
+  "people.moved.open": {
+    "text": "需要地址",
+    "source_hash": "8d2fa394afafd65c",
+    "origin": "claude"
+  },
+  "people.moved.unknown": {
+    "text": "地址不詳",
+    "source_hash": "b309b4c6b0589af2",
+    "origin": "claude"
+  },
+  "people.moved.title": {
+    "text": "已搬家",
+    "source_hash": "c38911235f7ba81a",
+    "origin": "claude"
+  },
+  "people.moved.count": {
+    "text": "{label} · {count}",
+    "source_hash": "186ae9ab05cfea36",
+    "origin": "claude"
+  },
+  "people.moved.failed": {
+    "text": "數量不可用 — {again}",
+    "source_hash": "4ef93fedb72214a1",
+    "origin": "claude"
+  },
+  "people.band.support": {
+    "text": "支持",
+    "source_hash": "facf91f75116f9d6",
+    "origin": "claude"
+  },
+  "people.band.undecided": {
+    "text": "未決定",
+    "source_hash": "72d1b83c959728a1",
+    "origin": "claude"
+  },
+  "people.band.opposed": {
+    "text": "反對",
+    "source_hash": "93a3714ea181528b",
+    "origin": "claude"
+  },
+  "people.band.unrated": {
+    "text": "未評分",
+    "source_hash": "58477d319a8637b8",
+    "origin": "claude"
+  },
+  "people.rating.votingFor": {
+    "text": "投票給 {name}",
+    "source_hash": "ff7e06f7108b6856",
+    "origin": "claude"
+  },
+  "people.rating.rated": {
+    "text": "評分 {code} · {word}",
+    "source_hash": "65a7136046a2f25a",
+    "origin": "claude"
+  },
+  "people.filter.aria": {
+    "text": "篩選條件",
+    "source_hash": "bcfd5af8a5304d54",
+    "origin": "claude"
+  },
+  "people.filter.remove": {
+    "text": "移除篩選：{name}",
+    "source_hash": "5b77d7318476534d",
+    "origin": "claude"
+  },
+  "people.filter.tagName": {
+    "text": "標籤 {name}",
+    "source_hash": "ce059d7fd1145b70",
+    "origin": "claude"
+  },
+  "people.filter.searchName": {
+    "text": "搜索 {name}",
+    "source_hash": "676461159db997ed",
+    "origin": "claude"
+  },
+  "people.filter.title": {
+    "text": "篩選",
+    "source_hash": "130c5a9b59371eb1",
+    "origin": "claude"
+  },
+  "people.filter.clear": {
+    "text": "清除",
+    "source_hash": "6c9d8f06dd11741c",
+    "origin": "claude"
+  },
+  "people.filter.done": {
+    "text": "完成",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "people.filter.rating": {
+    "text": "評分",
+    "source_hash": "391bcfefe1071cf9",
+    "origin": "claude"
+  },
+  "people.filter.has": {
+    "text": "有",
+    "source_hash": "2db3826008cfff2b",
+    "origin": "claude"
+  },
+  "people.filter.phone": {
+    "text": "電話",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.filter.email": {
+    "text": "電郵",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "people.filter.pin": {
+    "text": "地圖圖釘",
+    "source_hash": "a17de7627fb8b117",
+    "origin": "claude"
+  },
+  "people.filter.following": {
+    "text": "粉絲數",
+    "source_hash": "e0b9db95dac6fa11",
+    "origin": "claude"
+  },
+  "people.filter.tag": {
+    "text": "標籤",
+    "source_hash": "761f1675ba0f3fc5",
+    "origin": "claude"
+  },
+  "people.filter.more": {
+    "text": "更多篩選",
+    "source_hash": "bec6da59826f5e2d",
+    "origin": "claude"
+  },
+  "people.filter.votingFor": {
+    "text": "投票給…",
+    "source_hash": "23c82ae54ceb3b8c",
+    "origin": "claude"
+  },
+  "people.filter.role": {
+    "text": "義工角色",
+    "source_hash": "2c73cc4cc03dc83c",
+    "origin": "claude"
+  },
+  "people.filter.social": {
+    "text": "社交媒體",
+    "source_hash": "77b2a11485d2da80",
+    "origin": "claude"
+  },
+  "people.filter.clearAll": {
+    "text": "清除篩選",
+    "source_hash": "b17a9abe4bd916eb",
+    "origin": "claude"
+  },
+  "people.add.title": {
+    "text": "添加人員",
+    "source_hash": "b6858f9fc3fc49be",
+    "origin": "claude"
+  },
+  "people.add.name": {
+    "text": "姓名",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "people.add.phone": {
+    "text": "電話",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.add.email": {
+    "text": "電郵",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "people.add.found": {
+    "text": "保存時會在地圖上定位",
+    "source_hash": "a5da6dc583036901",
+    "origin": "claude"
+  },
+  "people.add.more": {
+    "text": "更多詳情",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "people.add.unit": {
+    "text": "單元",
+    "source_hash": "dda16838aab09ac7",
+    "origin": "claude"
+  },
+  "people.add.city": {
+    "text": "城市",
+    "source_hash": "93c9206927cf825d",
+    "origin": "claude"
+  },
+  "people.add.postal": {
+    "text": "郵編",
+    "source_hash": "243beb7cf46212a1",
+    "origin": "claude"
+  },
+  "people.add.kind": {
+    "text": "類型",
+    "source_hash": "12a418f94c2fa59a",
+    "origin": "claude"
+  },
+  "people.add.person": {
+    "text": "個人",
+    "source_hash": "6dcb9c8c164550ea",
+    "origin": "claude"
+  },
+  "people.add.org": {
+    "text": "組織",
+    "source_hash": "7ddf6742e486de4c",
+    "origin": "claude"
+  },
+  "people.add.tags": {
+    "text": "標籤",
+    "source_hash": "e20b758344a9d1a6",
+    "origin": "claude"
+  },
+  "people.add.save": {
+    "text": "保存人員",
+    "source_hash": "181f4a711f35d194",
+    "origin": "claude"
+  },
+  "people.add.cancel": {
+    "text": "取消",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "people.add.offline": {
+    "text": "添加人員需要訊號",
+    "source_hash": "340cd05c1c95e9a8",
+    "origin": "claude"
+  },
+  "people.count": {
+    "text": {
+      "other": "{count} 人"
+    },
+    "source_hash": "3f689c8354420b5c",
+    "origin": "claude"
+  },
+  "people.countKept": {
+    "text": {
+      "other": "保留名單中有 {count} 人"
+    },
+    "source_hash": "eaff1cb3ba650969",
+    "origin": "claude"
+  },
+  "people.menu.calls": {
+    "text": "電話名單",
+    "source_hash": "43d5f38cee644680",
+    "origin": "claude"
+  },
+  "people.menu.texts": {
+    "text": "短訊名單",
+    "source_hash": "1f1b2215b1c48e88",
+    "origin": "claude"
+  },
+  "people.menu.inbox": {
+    "text": "收件箱",
+    "source_hash": "4f47f53f14cfb853",
+    "origin": "claude"
+  },
+  "people.menu.banks": {
+    "text": "電話拉票",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "people.menu.import": {
+    "text": "導入",
+    "source_hash": "1c71dc35a1f650bf",
+    "origin": "claude"
+  },
+  "people.menu.data": {
+    "text": "導入和導出",
+    "source_hash": "2965411259dabb49",
+    "origin": "claude"
+  },
+  "people.menu.surveys": {
+    "text": "問卷",
+    "source_hash": "7bd8309a2522e192",
+    "origin": "claude"
+  },
+  "people.menu.connected": {
+    "text": "人脈最廣",
+    "source_hash": "92d2d311071cdcba",
+    "origin": "claude"
+  },
+  "people.menu.duplicates": {
+    "text": "重複記錄",
+    "source_hash": "2fe488eb29967de5",
+    "origin": "claude"
+  },
+  "people.menu.membership": {
+    "text": "錄入入會表",
+    "source_hash": "a8365a0ac4fc92da",
+    "origin": "claude"
+  },
+  "people.menu.fields": {
+    "text": "資料字段",
+    "source_hash": "9c92526ad1f296ab",
+    "origin": "claude"
+  },
+  "people.search.label": {
+    "text": "搜索人員",
+    "source_hash": "d3d22a807aedcdad",
+    "origin": "claude"
+  },
+  "people.search.placeholder": {
+    "text": "搜索",
+    "source_hash": "b7829ac9fa425151",
+    "origin": "claude"
+  },
+  "people.saveList": {
+    "text": "保存為名單",
+    "source_hash": "d500342bb1a26207",
+    "origin": "claude"
+  },
+  "people.noAnswer": {
+    "text": "沒有響應 — 請檢查訊號 · {again}",
+    "source_hash": "71b22bdf8a991872",
+    "origin": "claude"
+  },
+  "people.offline": {
+    "text": "沒有訊號 — 恢復連線後載入名單。",
+    "source_hash": "9f8c910d971acdf9",
+    "origin": "claude"
+  },
+  "people.none.kept": {
+    "text": "保留名單中沒有匹配的人。",
+    "source_hash": "1582c853d27a98d4",
+    "origin": "claude"
+  },
+  "people.none.match": {
+    "text": "沒有匹配的人。",
+    "source_hash": "0989b51bd6574469",
+    "origin": "claude"
+  },
+  "people.none.yet": {
+    "text": "還沒有人員。",
+    "source_hash": "e5203c05865fefb9",
+    "origin": "claude"
+  },
+  "people.importList": {
+    "text": "導入名單",
+    "source_hash": "27bc56309ccb2e25",
+    "origin": "claude"
+  },
+  "people.tick.stop": {
+    "text": "停止勾選",
+    "source_hash": "47a89ff7ea550cc4",
+    "origin": "claude"
+  },
+  "people.tick.start": {
+    "text": "勾選人員…",
+    "source_hash": "5e7eac37642d85cf",
+    "origin": "claude"
+  },
+  "people.tick.count": {
+    "text": "已勾選 {count} 人",
+    "source_hash": "629efdcf7da16262",
+    "origin": "claude"
+  },
+  "people.tick.countMax": {
+    "text": "已勾選 {count} 人（最多 500）",
+    "source_hash": "83161b1895658551",
+    "origin": "claude"
+  },
+  "people.tick.delete": {
+    "text": "刪除已勾選的人…",
+    "source_hash": "766315636a270a90",
+    "origin": "claude"
+  },
+  "people.tick.col": {
+    "text": "勾選",
+    "source_hash": "d9f943d717caf9d7",
+    "origin": "claude"
+  },
+  "people.tick.one": {
+    "text": "勾選 {name}",
+    "source_hash": "06f2f57aef7159b6",
+    "origin": "claude"
+  },
+  "people.col.name": {
+    "text": "姓名（按姓氏 A–Z）",
+    "source_hash": "c6ce8c04cbdb52dd",
+    "origin": "claude"
+  },
+  "people.col.rating": {
+    "text": "評分",
+    "source_hash": "391bcfefe1071cf9",
+    "origin": "claude"
+  },
+  "people.col.phone": {
+    "text": "電話",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.col.address": {
+    "text": "地址",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "people.col.followers": {
+    "text": "粉絲",
+    "source_hash": "946b17af494393c8",
+    "origin": "claude"
+  },
+  "people.org": {
+    "text": "組織",
+    "source_hash": "57ec7c539d9cfe3b",
+    "origin": "claude"
+  },
+  "people.more": {
+    "text": "顯示更多",
+    "source_hash": "e62ee08700121d5f",
+    "origin": "claude"
+  },
+  "people.moreOffline": {
+    "text": "顯示更多需要訊號",
+    "source_hash": "e39503ea42f83605",
+    "origin": "claude"
+  },
+  "people.calls.title": {
+    "text": "電話",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "people.calls.titleTexts": {
+    "text": "短訊",
+    "source_hash": "3ec7c7b1f0bcfffe",
+    "origin": "claude"
+  },
+  "people.calls.toggle": {
+    "text": "打電話或發短訊",
+    "source_hash": "6536df531faf1993",
+    "origin": "claude"
+  },
+  "people.calls.phone": {
+    "text": "電話",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.calls.text": {
+    "text": "短訊",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "people.calls.noAnswer": {
+    "text": "無人接聽",
+    "source_hash": "d77628c73d5a1513",
+    "origin": "claude"
+  },
+  "people.calls.noReply": {
+    "text": "沒有回覆",
+    "source_hash": "4bf61f4e7f7c92a3",
+    "origin": "claude"
+  },
+  "people.calls.refused": {
+    "text": "拒絕",
+    "source_hash": "c8c1b8775a0354f5",
+    "origin": "claude"
+  },
+  "people.calls.leftMessage": {
+    "text": "已留言",
+    "source_hash": "a34fb581bd25eccf",
+    "origin": "claude"
+  },
+  "people.calls.tomorrow": {
+    "text": "明天 {time}",
+    "source_hash": "24f8737f698c9036",
+    "origin": "claude"
+  },
+  "people.calls.onDay": {
+    "text": "{day} {time}",
+    "source_hash": "626deb49c7eaec4c",
+    "origin": "claude"
+  },
+  "people.calls.inHour": {
+    "text": "一小時後",
+    "source_hash": "45b49d2476be8d69",
+    "origin": "claude"
+  },
+  "people.calls.evening": {
+    "text": "今晚",
+    "source_hash": "add97fed746af087",
+    "origin": "claude"
+  },
+  "people.calls.morning": {
+    "text": "明天上午",
+    "source_hash": "5b2bb74b9107d110",
+    "origin": "claude"
+  },
+  "people.calls.callBack": {
+    "text": "稍後回電…",
+    "source_hash": "f78b97bf39527aa7",
+    "origin": "claude"
+  },
+  "people.calls.callBackAria": {
+    "text": "回電",
+    "source_hash": "e60b8ab94e779c15",
+    "origin": "claude"
+  },
+  "people.calls.yourLists": {
+    "text": "您的電話名單",
+    "source_hash": "65bf03e0288ef890",
+    "origin": "claude"
+  },
+  "people.calls.yourListsCount": {
+    "text": "您的電話名單 {count}",
+    "source_hash": "3a1b194c278fe710",
+    "origin": "claude"
+  },
+  "people.calls.banks": {
+    "text": "電話拉票",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "people.calls.rated": {
+    "text": "評分 {rating}",
+    "source_hash": "a53b3651474b86f5",
+    "origin": "claude"
+  },
+  "people.calls.backAfter": {
+    "text": "{outcome} — {when}回到您的名單",
+    "source_hash": "846a53293e88db54",
+    "origin": "claude"
+  },
+  "people.calls.backToast": {
+    "text": "{name} · {when}回到您的名單",
+    "source_hash": "63079bb7b8c803f8",
+    "origin": "claude"
+  },
+  "people.calls.bankDone": {
+    "text": "已完成 {done} / {total}",
+    "source_hash": "edc3fbccd7bce02f",
+    "origin": "claude"
+  },
+  "people.calls.later": {
+    "text": "{count} 人待回電",
+    "source_hash": "3539827bfe9d3df3",
+    "origin": "claude"
+  },
+  "people.calls.laterNext": {
+    "text": "{count} 人待回電（下一個 {when}）",
+    "source_hash": "276fcffe8895017a",
+    "origin": "claude"
+  },
+  "people.calls.script": {
+    "text": "話術",
+    "source_hash": "629fe9d383d17e31",
+    "origin": "claude"
+  },
+  "people.calls.copy": {
+    "text": "離線副本",
+    "source_hash": "297fcb76343afffc",
+    "origin": "claude"
+  },
+  "people.calls.noAnswerLine": {
+    "text": "沒有響應 — 請檢查訊號",
+    "source_hash": "a3af22be38d56a1b",
+    "origin": "claude"
+  },
+  "people.calls.offline": {
+    "text": "沒有訊號 — 恢復連線後載入您的名單。",
+    "source_hash": "9d737d73947c2444",
+    "origin": "claude"
+  },
+  "people.calls.restNoSignal": {
+    "text": "沒有訊號 — 恢復連線後載入名單的其餘部分 · {again}",
+    "source_hash": "142e979757fa704d",
+    "origin": "claude"
+  },
+  "people.calls.restNoAnswer": {
+    "text": "沒有響應 — 恢復連線後載入名單的其餘部分 · {again}",
+    "source_hash": "06487ac27571e694",
+    "origin": "claude"
+  },
+  "people.calls.moreToCall": {
+    "text": "還有 {count} 人待致電 · {load}",
+    "source_hash": "b737c93de4c2a463",
+    "origin": "claude"
+  },
+  "people.calls.load": {
+    "text": "載入",
+    "source_hash": "012de657494cf100",
+    "origin": "claude"
+  },
+  "people.calls.done": {
+    "text": "已完成 {count}",
+    "source_hash": "4b18c2d90ab7a116",
+    "origin": "claude"
+  },
+  "people.calls.waitSent": {
+    "text": {
+      "other": "{count} 通電話已保存在{device} — 發送後名單即完成。"
+    },
+    "source_hash": "a6d3338d822d1317",
+    "origin": "claude"
+  },
+  "people.calls.waitOnline": {
+    "text": {
+      "other": "{count} 通電話已保存在{device} — 恢復連線後名單即完成。"
+    },
+    "source_hash": "b18cd32bb0861dad",
+    "origin": "claude"
+  },
+  "people.calls.waitNoneSent": {
+    "text": "沒有訊號 — 發送後名單即完成。",
+    "source_hash": "49a269fe32fe4d26",
+    "origin": "claude"
+  },
+  "people.calls.waitNoneOnline": {
+    "text": "沒有訊號 — 恢復連線後名單即完成。",
+    "source_hash": "c4b8b179803c4082",
+    "origin": "claude"
+  },
+  "people.calls.allDone": {
+    "text": "全部完成 — 名單上的每個號碼都已致電。",
+    "source_hash": "0364f0b119b12bcb",
+    "origin": "claude"
+  },
+  "people.calls.noNumbers": {
+    "text": "您的名單上沒有號碼。",
+    "source_hash": "be139840df0565d6",
+    "origin": "claude"
+  },
+  "people.calls.noneLeftCall": {
+    "text": "沒有人需要致電了。",
+    "source_hash": "05a80dae4a683fac",
+    "origin": "claude"
+  },
+  "people.calls.noneLeftText": {
+    "text": "沒有人需要發短訊了。",
+    "source_hash": "14db5e33cb205b4d",
+    "origin": "claude"
+  },
+  "people.calls.noneYetCall": {
+    "text": "還沒有人需要致電。",
+    "source_hash": "3146164ed5080290",
+    "origin": "claude"
+  },
+  "people.calls.noneYetText": {
+    "text": "還沒有人需要發短訊。",
+    "source_hash": "33b90c4756f3abe1",
+    "origin": "claude"
+  },
+  "people.calls.goPeople": {
+    "text": "前往人員",
+    "source_hash": "acead6aaca309930",
+    "origin": "claude"
+  },
+  "people.calls.startOver": {
+    "text": "重新開始",
+    "source_hash": "fa96760a611d204e",
+    "origin": "claude"
+  },
+  "people.calls.toCall": {
+    "text": "{count} 人待致電",
+    "source_hash": "3e43b57fa9c07edf",
+    "origin": "claude"
+  },
+  "people.calls.toText": {
+    "text": "{count} 人待發短訊",
+    "source_hash": "9ed038768c066f44",
+    "origin": "claude"
+  },
+  "people.calls.toCallMore": {
+    "text": "{count} 人待致電 · 恢復連線後還有更多",
+    "source_hash": "81f0406b0634d590",
+    "origin": "claude"
+  },
+  "people.calls.toTextMore": {
+    "text": "{count} 人待發短訊 · 恢復連線後還有更多",
+    "source_hash": "ea337b319e7fbb62",
+    "origin": "claude"
+  },
+  "people.calls.voted": {
+    "text": "已投票 — 跳過",
+    "source_hash": "a5da509a1e5f8a11",
+    "origin": "claude"
+  },
+  "people.calls.last": {
+    "text": "上次：{what}",
+    "source_hash": "b3a2c7aa36b96ffd",
+    "origin": "claude"
+  },
+  "people.calls.note": {
+    "text": "對方的備註：",
+    "source_hash": "931d62a6a87fd9a7",
+    "origin": "claude"
+  },
+  "people.calls.textName": {
+    "text": "給 {name} 發短訊",
+    "source_hash": "2091545c2975f9a5",
+    "origin": "claude"
+  },
+  "people.calls.callName": {
+    "text": "致電 {name}",
+    "source_hash": "31aa24c138d758a0",
+    "origin": "claude"
+  },
+  "people.calls.skip": {
+    "text": "跳過",
+    "source_hash": "0a3da02c89ba018d",
+    "origin": "claude"
+  },
+  "people.calls.upNext": {
+    "text": "下一位",
+    "source_hash": "48b8214f9d703232",
+    "origin": "claude"
+  }
+}

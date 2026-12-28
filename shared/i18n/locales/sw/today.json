@@ -1,0 +1,954 @@
+{
+  "today.steps.done": {
+    "text": "Imekamilika",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "today.steps.title": {
+    "text": "Kuanza",
+    "source_hash": "257a7e9186df0dc1",
+    "origin": "claude"
+  },
+  "today.steps.do": {
+    "text": "Fanya",
+    "source_hash": "1bbc63953df05fdd",
+    "origin": "claude"
+  },
+  "today.steps.manager": {
+    "text": "Meneja huongeza hili",
+    "source_hash": "7cfc616a6477f878",
+    "origin": "claude"
+  },
+  "today.greeting.morning": {
+    "text": "Habari ya asubuhi",
+    "source_hash": "4bee53095a3f49d1",
+    "origin": "claude"
+  },
+  "today.greeting.afternoon": {
+    "text": "Habari ya mchana",
+    "source_hash": "4447546c6c69675c",
+    "origin": "claude"
+  },
+  "today.greeting.evening": {
+    "text": "Habari ya jioni",
+    "source_hash": "f0bda25a0af1c4ba",
+    "origin": "claude"
+  },
+  "today.greeting.named": {
+    "text": "{greeting}, {name}",
+    "source_hash": "0301935fcb6d7014",
+    "origin": "claude"
+  },
+  "today.back": {
+    "text": "Leo",
+    "source_hash": "c7861d749321c9e1",
+    "origin": "claude"
+  },
+  "today.loading": {
+    "text": "Inapakia…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "today.again": {
+    "text": "Jaribu tena",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "today.failed": {
+    "text": "Imeshindikana kupakia Leo — {why}",
+    "source_hash": "2719f65c2dbd56a3",
+    "origin": "claude"
+  },
+  "today.ok": {
+    "text": "Sawa",
+    "source_hash": "33a9fbc62c74685c",
+    "origin": "claude"
+  },
+  "today.more": {
+    "text": "Zaidi",
+    "source_hash": "09cd4791b12bb022",
+    "origin": "claude"
+  },
+  "today.needsSignal": {
+    "text": "Inahitaji mtandao",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  },
+  "today.offline.walk": {
+    "text": "Hakuna mtandao — orodha yako ya nyumba kwa nyumba bado inafanya kazi.",
+    "source_hash": "88ea114942a56481",
+    "origin": "claude"
+  },
+  "today.offline.later": {
+    "text": "Hakuna mtandao — hii itajazwa ukirudi mtandaoni.",
+    "source_hash": "9ce6f6346c088c6d",
+    "origin": "claude"
+  },
+  "today.sample.aria": {
+    "text": "Data ya mfano",
+    "source_hash": "154f6512902e957b",
+    "origin": "claude"
+  },
+  "today.sample.loaded": {
+    "text": "Data ya mfano imepakiwa — watu {people}, mabango {signs}, michango {gifts}",
+    "source_hash": "e1d5d244584d69f6",
+    "origin": "claude"
+  },
+  "today.sample.loadFailed": {
+    "text": "Imeshindikana kupakia data ya mfano — {why}",
+    "source_hash": "8958d50572530f9f",
+    "origin": "claude"
+  },
+  "today.sample.load": {
+    "text": "Pakia data ya mfano",
+    "source_hash": "64d4d0c405f36779",
+    "origin": "claude"
+  },
+  "today.sample.import": {
+    "text": "Ingiza orodha yako",
+    "source_hash": "3c03b5660e1c6c23",
+    "origin": "claude"
+  },
+  "today.sample.already": {
+    "text": "Watu wa mfano tayari wapo. Wafute kwanza.",
+    "source_hash": "c70b37a3aae746fe",
+    "origin": "claude"
+  },
+  "today.sample.lineDesk": {
+    "text": "Data ya mfano imepakiwa",
+    "source_hash": "69e0df6a3694ae84",
+    "origin": "claude"
+  },
+  "today.sample.lineField": {
+    "text": "Data ya mfano · wapiga kura wa kubuni",
+    "source_hash": "81f49b19673f7ed0",
+    "origin": "claude"
+  },
+  "today.sample.cleared": {
+    "text": "Data ya mfano imefutwa",
+    "source_hash": "d3865fe27ab756e6",
+    "origin": "claude"
+  },
+  "today.sample.clearedPeople": {
+    "text": "Data ya mfano imefutwa — watu {count} wameondolewa",
+    "source_hash": "e69423eb59bd256f",
+    "origin": "claude"
+  },
+  "today.sample.clearFailed": {
+    "text": "Imeshindikana kufuta data ya mfano — {why}",
+    "source_hash": "ee3688a678a012bf",
+    "origin": "claude"
+  },
+  "today.sample.clear": {
+    "text": "Futa data ya mfano",
+    "source_hash": "060a05783916a049",
+    "origin": "claude"
+  },
+  "today.sample.ask": {
+    "text": "Uondoe data yote ya mfano? Rekodi zako mwenyewe zitabaki.",
+    "source_hash": "add8bd98ccb67262",
+    "origin": "claude"
+  },
+  "today.sample.clearing": {
+    "text": "Inafuta…",
+    "source_hash": "83af0d2549b432b1",
+    "origin": "claude"
+  },
+  "today.sample.clearIt": {
+    "text": "Ifute",
+    "source_hash": "14f72efae53abcec",
+    "origin": "claude"
+  },
+  "today.sample.keepIt": {
+    "text": "Ibaki",
+    "source_hash": "4589a52d2501fd22",
+    "origin": "claude"
+  },
+  "today.band.support": {
+    "text": "Wanaunga mkono",
+    "source_hash": "facf91f75116f9d6",
+    "origin": "claude"
+  },
+  "today.band.undecided": {
+    "text": "Hawajaamua",
+    "source_hash": "72d1b83c959728a1",
+    "origin": "claude"
+  },
+  "today.band.opposed": {
+    "text": "Wanapinga",
+    "source_hash": "93a3714ea181528b",
+    "origin": "claude"
+  },
+  "today.support.item": {
+    "text": "{label} {count} ({pct}%)",
+    "source_hash": "6e254a8eed16a48b",
+    "origin": "claude"
+  },
+  "today.support.aria": {
+    "text": "Mchanganuo wa uungwaji mkono",
+    "source_hash": "3a2a2b2f4b470366",
+    "origin": "claude"
+  },
+  "today.support.none": {
+    "text": "Bado hakuna ukadiriaji — kila mlango hujaza hapa.",
+    "source_hash": "97d9ef3a0fb26f89",
+    "origin": "claude"
+  },
+  "today.support.variants": {
+    "text": "Wanaopinga, kwa wanayempigia kura",
+    "source_hash": "ce57efd91182f0ad",
+    "origin": "claude"
+  },
+  "today.support.rated": {
+    "text": "{count} wamekadiriwa",
+    "source_hash": "e7659fb21f4d6e7b",
+    "origin": "claude"
+  },
+  "today.support.map": {
+    "text": "Fungua ramani",
+    "source_hash": "a2d3ae78f7df0000",
+    "origin": "claude"
+  },
+  "today.support.path": {
+    "text": "Njia ya ushindi",
+    "source_hash": "5bd922ef0646b35e",
+    "origin": "claude"
+  },
+  "today.goal.unavailable": {
+    "text": "Njia ya ushindi: Haipatikani",
+    "source_hash": "6ee17df565a63c87",
+    "origin": "claude"
+  },
+  "today.goal.none": {
+    "text": "Bado hakuna idadi ya ushindi · {link}",
+    "source_hash": "4d837f41d86d36f7",
+    "origin": "claude"
+  },
+  "today.goal.setLink": {
+    "text": "Iweke kwenye Njia ya ushindi ›",
+    "source_hash": "1e94bfb7bb309db2",
+    "origin": "claude"
+  },
+  "today.goal.label": {
+    "text": "{label}:",
+    "source_hash": "acfc988fef62fef6",
+    "origin": "claude"
+  },
+  "today.goal.line": {
+    "text": "{label} wafuasi {supporters} kati ya {needed} · {rest}",
+    "source_hash": "8d1dc9622aade80f",
+    "origin": "claude"
+  },
+  "today.goal.toGo": {
+    "text": "Zimebaki {count}",
+    "source_hash": "6223f5e985e0dddd",
+    "origin": "claude"
+  },
+  "today.goal.reached": {
+    "text": "Idadi ya ushindi imefikiwa ✓",
+    "source_hash": "77737189e2373fee",
+    "origin": "claude"
+  },
+  "today.goal.days": {
+    "text": {
+      "one": "Imebaki siku {count}",
+      "other": "Zimebaki siku {count}"
+    },
+    "source_hash": "81299c8f51763b4c",
+    "origin": "claude"
+  },
+  "today.goal.daysWeek": {
+    "text": {
+      "one": "Imebaki siku {count} · takriban {week} kwa wiki ili kufika",
+      "other": "Zimebaki siku {count} · takriban {week} kwa wiki ili kufika"
+    },
+    "source_hash": "2065e0ec54bbe1d7",
+    "origin": "claude"
+  },
+  "today.goal.others": {
+    "text": {
+      "one": "+ kinyang’anyiro {count} zaidi kwenye Njia ya ushindi",
+      "other": "+ vinyang’anyiro {count} zaidi kwenye Njia ya ushindi"
+    },
+    "source_hash": "6ea7822ccd4bf66c",
+    "origin": "claude"
+  },
+  "today.nums.doors": {
+    "text": "Milango wiki hii",
+    "source_hash": "56ef709805cc2355",
+    "origin": "claude"
+  },
+  "today.nums.supporters": {
+    "text": "Wafuasi",
+    "source_hash": "56af89af8f59c84f",
+    "origin": "claude"
+  },
+  "today.nums.supportersAria": {
+    "text": "Wafuasi {count}",
+    "source_hash": "6e757c186ec8c941",
+    "origin": "claude"
+  },
+  "today.nums.supportersOf": {
+    "text": "Wafuasi {count} kati ya {needed} wanaohitajika",
+    "source_hash": "f974b5ebaa0ca801",
+    "origin": "claude"
+  },
+  "today.nums.supportersNone": {
+    "text": "Wafuasi — bado hakuna ukadiriaji",
+    "source_hash": "3d8296c898bb5515",
+    "origin": "claude"
+  },
+  "today.nums.ofNeeded": {
+    "text": "kati ya {needed} wanaohitajika",
+    "source_hash": "6276a2b017414c68",
+    "origin": "claude"
+  },
+  "today.nums.raised": {
+    "text": "Jumla iliyochangwa",
+    "source_hash": "0bb14f699ef99932",
+    "origin": "claude"
+  },
+  "today.nums.raisedAria": {
+    "text": "Jumla iliyochangwa {amount}",
+    "source_hash": "ff63d793a21f0b08",
+    "origin": "claude"
+  },
+  "today.vote.where": {
+    "text": "Mahali pa kupiga kura",
+    "source_hash": "2e8681103e1b8274",
+    "origin": "claude"
+  },
+  "today.gotv.aria": {
+    "text": "Hamasisha upigaji kura",
+    "source_hash": "7e30f0eb723ad8bd",
+    "origin": "claude"
+  },
+  "today.gotv.eyebrow": {
+    "text": "Hamasisha upigaji kura · {day}",
+    "source_hash": "0ca262dd0ff68a80",
+    "origin": "claude"
+  },
+  "today.gotv.election": {
+    "text": "Siku ya uchaguzi",
+    "source_hash": "98d195750de6e6f0",
+    "origin": "claude"
+  },
+  "today.gotv.advance": {
+    "text": "Upigaji kura wa mapema",
+    "source_hash": "e1215088e7f1750d",
+    "origin": "claude"
+  },
+  "today.gotv.plain": {
+    "text": "Uhamasishaji wa kura",
+    "source_hash": "cad7325a759c6a9e",
+    "origin": "claude"
+  },
+  "today.gotv.practice": {
+    "text": "Mazoezi",
+    "source_hash": "71519ca809c93969",
+    "origin": "claude"
+  },
+  "today.gotv.noList": {
+    "text": "Bado hakuna mtu kwenye orodha yako — omba ofisi ikupe eneo au simu.",
+    "source_hash": "3e4ff93623156a9b",
+    "origin": "claude"
+  },
+  "today.gotv.voted": {
+    "text": "Wafuasi {voted} kati ya {supporters} wamepiga kura",
+    "source_hash": "5e31f47fbb5b79f5",
+    "origin": "claude"
+  },
+  "today.gotv.votedLeft": {
+    "text": "Wafuasi {voted} kati ya {supporters} wamepiga kura · wamebaki {left}",
+    "source_hash": "9fc90b3c4c36a034",
+    "origin": "claude"
+  },
+  "today.gotv.call": {
+    "text": "Wapigie simu ambao hawajapiga kura",
+    "source_hash": "4bb42c6993aece6e",
+    "origin": "claude"
+  },
+  "today.gotv.map": {
+    "text": "Ramani: ambao hawajapiga kura",
+    "source_hash": "f969ae6afbb45714",
+    "origin": "claude"
+  },
+  "today.needs.title": {
+    "text": "Yanakuhitaji",
+    "source_hash": "00d89eba8cd4e505",
+    "origin": "claude"
+  },
+  "today.needs.caught": {
+    "text": "Hakuna kilichobaki.",
+    "source_hash": "b5f2b38bea67a3d7",
+    "origin": "claude"
+  },
+  "today.needs.overLimit": {
+    "text": "Imezidi kikomo",
+    "source_hash": "421f50a6c72fbe00",
+    "origin": "claude"
+  },
+  "today.needs.moreGifts": {
+    "text": {
+      "one": "Mchango {count} zaidi",
+      "other": "Michango {count} zaidi"
+    },
+    "source_hash": "e516e9b403605c4e",
+    "origin": "claude"
+  },
+  "today.needs.volunteers": {
+    "text": {
+      "one": "Mfanyakazi wa kujitolea {count} mpya",
+      "other": "Wafanyakazi wa kujitolea {count} wapya"
+    },
+    "source_hash": "a39a42884ecc08a5",
+    "origin": "claude"
+  },
+  "today.needs.shortOne": {
+    "text": "{filled} kati ya {need} — mmoja zaidi",
+    "source_hash": "b3ce0f58edb2d9ed",
+    "origin": "claude"
+  },
+  "today.needs.short": {
+    "text": "{filled} kati ya {need} — {short} zaidi",
+    "source_hash": "31e4ce1d0aca7a73",
+    "origin": "claude"
+  },
+  "today.needs.signs": {
+    "text": {
+      "one": "Bango {count} la kuwekwa",
+      "other": "Mabango {count} ya kuwekwa"
+    },
+    "source_hash": "3e33926051b00362",
+    "origin": "claude"
+  },
+  "today.needs.followups": {
+    "text": {
+      "one": "Ufuatiliaji {count}",
+      "other": "Ufuatiliaji {count}"
+    },
+    "source_hash": "8074f8f92fe18b7d",
+    "origin": "claude"
+  },
+  "today.needs.overdue": {
+    "text": "{count} zimepita muda",
+    "source_hash": "e855af0eb8ed96bd",
+    "origin": "claude"
+  },
+  "today.needs.letters": {
+    "text": {
+      "one": "Barua {count}",
+      "other": "Barua {count}"
+    },
+    "source_hash": "c7ecc70daefbd83e",
+    "origin": "claude"
+  },
+  "today.needs.replies": {
+    "text": {
+      "one": "Jibu {count} kwa barua zako",
+      "other": "Majibu {count} kwa barua zako"
+    },
+    "source_hash": "1648865d68fc6d23",
+    "origin": "claude"
+  },
+  "today.needs.requests": {
+    "text": {
+      "one": "Ombi {count} kutoka milangoni",
+      "other": "Maombi {count} kutoka milangoni"
+    },
+    "source_hash": "e4293213530192d6",
+    "origin": "claude"
+  },
+  "today.needs.texts": {
+    "text": {
+      "one": "Ujumbe {count} mpya",
+      "other": "Jumbe {count} mpya"
+    },
+    "source_hash": "4fbead8e9e957806",
+    "origin": "claude"
+  },
+  "today.needs.moved": {
+    "text": {
+      "one": "{count} amehama — anahitaji anwani",
+      "other": "{count} wamehama — wanahitaji anwani"
+    },
+    "source_hash": "90cf645bdc5fa93d",
+    "origin": "claude"
+  },
+  "today.needs.email": {
+    "text": "Unganisha barua pepe",
+    "source_hash": "1063de117942f411",
+    "origin": "claude"
+  },
+  "today.needs.authMissing": {
+    "text": "Mstari wa “Imeidhinishwa na” unahitajika kuanzia {day}",
+    "source_hash": "d822bb7f3a9854b0",
+    "origin": "claude"
+  },
+  "today.needs.authReach": {
+    "text": "Mstari wa “Imeidhinishwa na” unahitaji njia ya kumfikia wakala wako wa fedha kufikia {day}",
+    "source_hash": "960d4a80032f7792",
+    "origin": "claude"
+  },
+  "today.needs.chipMissing": {
+    "text": "Haipo",
+    "source_hash": "aa683e500a2c6905",
+    "origin": "claude"
+  },
+  "today.needs.chipNotComplete": {
+    "text": "Haijakamilika",
+    "source_hash": "d7be439d376f6a8c",
+    "origin": "claude"
+  },
+  "today.needs.chipAdd": {
+    "text": "Iongeze",
+    "source_hash": "35941f4fb6107c4c",
+    "origin": "claude"
+  },
+  "today.needs.autoMissing": {
+    "text": {
+      "one": "Barua pepe au ujumbe {count} wa kiotomatiki umetumwa bila mstari huo tangu {day}",
+      "other": "Barua pepe na jumbe {count} za kiotomatiki zimetumwa bila mstari huo tangu {day}"
+    },
+    "source_hash": "709b50c02ab04a36",
+    "origin": "claude"
+  },
+  "today.needs.testsMissing": {
+    "text": {
+      "one": "Barua pepe {count} ya majaribio imetumwa bila mstari huo tangu {day}",
+      "other": "Barua pepe {count} za majaribio zimetumwa bila mstari huo tangu {day}"
+    },
+    "source_hash": "070e989ba24e6302",
+    "origin": "claude"
+  },
+  "today.needs.visits": {
+    "text": "Ziara za usaidizi wa base.win",
+    "source_hash": "9d865956ea808262",
+    "origin": "claude"
+  },
+  "today.needs.visit": {
+    "text": "Usaidizi wa base.win umeingia · {day} {time}",
+    "source_hash": "11adfdac690e8da1",
+    "origin": "claude"
+  },
+  "today.spots": {
+    "text": {
+      "one": "Imebaki nafasi {count}",
+      "other": "Zimebaki nafasi {count}"
+    },
+    "source_hash": "9b8d7f4c1a27a2d5",
+    "origin": "claude"
+  },
+  "today.coming": {
+    "text": "Yanayokuja",
+    "source_hash": "ea14a216eb4c640a",
+    "origin": "claude"
+  },
+  "today.shift.none": {
+    "text": "Hakuna zamu zilizopangwa",
+    "source_hash": "056c66deb6d7a6e9",
+    "origin": "claude"
+  },
+  "today.shift.plan": {
+    "text": "Panga moja",
+    "source_hash": "9bd7237fb9361232",
+    "origin": "claude"
+  },
+  "today.shift.next": {
+    "text": "Zamu inayofuata",
+    "source_hash": "fac78795da2aadd3",
+    "origin": "claude"
+  },
+  "today.shift.yours": {
+    "text": "Zamu yako inayofuata",
+    "source_hash": "dce63379c57dbc89",
+    "origin": "claude"
+  },
+  "today.shift.noOpen": {
+    "text": "Hakuna zamu zilizo wazi",
+    "source_hash": "5dbea6d7a3897f53",
+    "origin": "claude"
+  },
+  "today.shift.open": {
+    "text": "Zamu iliyo wazi",
+    "source_hash": "bf17b161133a4df8",
+    "origin": "claude"
+  },
+  "today.turf.noDoors": {
+    "text": "Bado hakuna milango",
+    "source_hash": "77c5f3e8016ef8b7",
+    "origin": "claude"
+  },
+  "today.turf.done": {
+    "text": "Yote yamekamilika",
+    "source_hash": "e7d34a95fcc6ead2",
+    "origin": "claude"
+  },
+  "today.turf.left": {
+    "text": {
+      "one": "Mlango {count} umebaki",
+      "other": "Milango {count} imebaki"
+    },
+    "source_hash": "e4415d3c293504d8",
+    "origin": "claude"
+  },
+  "today.turf.again": {
+    "text": "{left} · {count} ya kujaribu tena",
+    "source_hash": "3ffc1ae5194f0ab5",
+    "origin": "claude"
+  },
+  "today.lists.one": {
+    "text": "Orodha yako ya nyumba kwa nyumba",
+    "source_hash": "96b12bfa39f55083",
+    "origin": "claude"
+  },
+  "today.lists.yours": {
+    "text": "Orodha zako za nyumba kwa nyumba",
+    "source_hash": "b91a6731abbad33e",
+    "origin": "claude"
+  },
+  "today.lists.others": {
+    "text": "Orodha zako nyingine za nyumba kwa nyumba",
+    "source_hash": "c2384dedca8a4b07",
+    "origin": "claude"
+  },
+  "today.lists.count": {
+    "text": "Orodha {count} za nyumba kwa nyumba",
+    "source_hash": "89baf09aa444f2d4",
+    "origin": "claude"
+  },
+  "today.lists.done": {
+    "text": "— Yote yamekamilika",
+    "source_hash": "7d85cf8e50f1bb0c",
+    "origin": "claude"
+  },
+  "today.row.calendar": {
+    "text": "Kalenda",
+    "source_hash": "2dbdfe3237647aed",
+    "origin": "claude"
+  },
+  "today.row.signs": {
+    "text": "Mabango",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "today.row.calls": {
+    "text": "Simu",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "today.row.mainstreet": {
+    "text": "Ziara ya maduka",
+    "source_hash": "6b77b2ff8866a851",
+    "origin": "claude"
+  },
+  "today.row.myPeople": {
+    "text": "Watu wangu",
+    "source_hash": "86d130eaf3325947",
+    "origin": "claude"
+  },
+  "today.row.myPeopleCount": {
+    "text": "Watu wangu · {count}",
+    "source_hash": "41e66740bdd210b4",
+    "origin": "claude"
+  },
+  "today.row.replies": {
+    "text": {
+      "one": "Jibu {count}",
+      "other": "Majibu {count}"
+    },
+    "source_hash": "d33446e0fe17faf3",
+    "origin": "claude"
+  },
+  "today.row.share": {
+    "text": {
+      "one": "Shiriki · chapisho {count}",
+      "other": "Shiriki · machapisho {count}"
+    },
+    "source_hash": "aec7bacb5d811f8a",
+    "origin": "claude"
+  },
+  "today.letters.row": {
+    "text": "Barua kwa mhariri",
+    "source_hash": "2114e097b5be67f8",
+    "origin": "claude"
+  },
+  "today.letters.replies": {
+    "text": {
+      "one": "Barua zako · jibu {count}",
+      "other": "Barua zako · majibu {count}"
+    },
+    "source_hash": "c9746b5302662b95",
+    "origin": "claude"
+  },
+  "today.canvass.aria": {
+    "text": "Nyumba kwa nyumba",
+    "source_hash": "2e1b6401b2ddb363",
+    "origin": "claude"
+  },
+  "today.canvass.start": {
+    "text": "Anza nyumba kwa nyumba",
+    "source_hash": "7affd0357f883ea4",
+    "origin": "claude"
+  },
+  "today.canvass.gotv": {
+    "text": "Hamasisha upigaji kura",
+    "source_hash": "7e30f0eb723ad8bd",
+    "origin": "claude"
+  },
+  "today.canvass.none": {
+    "text": "Bado hakuna orodha ya nyumba kwa nyumba — chagua mlango kwenye ramani.",
+    "source_hash": "61b681a150315be8",
+    "origin": "claude"
+  },
+  "today.calls.aria": {
+    "text": "Simu",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "today.calls.make": {
+    "text": "Piga simu",
+    "source_hash": "0ebe6bbfa1370cdd",
+    "origin": "claude"
+  },
+  "today.duty.aria": {
+    "text": "Waliopiga kura",
+    "source_hash": "054d403cc0b30e77",
+    "origin": "claude"
+  },
+  "today.duty.enter": {
+    "text": "Weka waliopiga kura",
+    "source_hash": "aeb6cb06af049e91",
+    "origin": "claude"
+  },
+  "today.duty.pick": {
+    "text": "Chagua kituo cha kupigia kura kwenye kila karatasi",
+    "source_hash": "b358c5a3731204af",
+    "origin": "claude"
+  },
+  "today.duty.unsent": {
+    "text": {
+      "one": "Una jina {count} ambalo halijatumwa",
+      "other": "Una majina {count} ambayo hayajatumwa"
+    },
+    "source_hash": "a50cfd4cfe091222",
+    "origin": "claude"
+  },
+  "today.duty.turf": {
+    "text": "Eneo lako: {name}",
+    "source_hash": "78115efdbf43b8ad",
+    "origin": "claude"
+  },
+  "today.duty.turfDoors": {
+    "text": {
+      "one": "Eneo lako: {name} · mlango {count}",
+      "other": "Eneo lako: {name} · milango {count}"
+    },
+    "source_hash": "18989f3e3975154e",
+    "origin": "claude"
+  },
+  "today.mine.you": {
+    "text": "Wewe",
+    "source_hash": "e6ca0751f88866c4",
+    "origin": "claude"
+  },
+  "today.mine.team": {
+    "text": "Timu",
+    "source_hash": "fd06fb0fd7f590fe",
+    "origin": "claude"
+  },
+  "today.mine.door": {
+    "text": {
+      "one": "mlango wiki hii",
+      "other": "milango wiki hii"
+    },
+    "source_hash": "1b6c1976e918883f",
+    "origin": "claude"
+  },
+  "today.mine.call": {
+    "text": {
+      "one": "simu wiki hii",
+      "other": "simu wiki hii"
+    },
+    "source_hash": "e167ba657fd54a3c",
+    "origin": "claude"
+  },
+  "today.mine.text": {
+    "text": {
+      "one": "ujumbe wiki hii",
+      "other": "jumbe wiki hii"
+    },
+    "source_hash": "be1169217b34a025",
+    "origin": "claude"
+  },
+  "today.mine.talk": {
+    "text": {
+      "one": "mazungumzo ya ana kwa ana wiki hii",
+      "other": "mazungumzo ya ana kwa ana wiki hii"
+    },
+    "source_hash": "9b6868003ca021b7",
+    "origin": "claude"
+  },
+  "today.mine.lit": {
+    "text": {
+      "one": "mlango uliopewa kipeperushi wiki hii",
+      "other": "milango iliyopewa vipeperushi wiki hii"
+    },
+    "source_hash": "c24ccd4bb5c0e433",
+    "origin": "claude"
+  },
+  "today.cand.title": {
+    "text": "Siku yako",
+    "source_hash": "525635714b9fe192",
+    "origin": "claude"
+  },
+  "today.cand.loadingAria": {
+    "text": "Inapakia",
+    "source_hash": "0a6d56e5c6561448",
+    "origin": "claude"
+  },
+  "today.cand.callTime": {
+    "text": "Muda wa simu",
+    "source_hash": "19f3c5189d84144b",
+    "origin": "claude"
+  },
+  "today.cand.start": {
+    "text": "Anza muda wa simu",
+    "source_hash": "1f42d8832985ce43",
+    "origin": "claude"
+  },
+  "today.cand.toCall": {
+    "text": "{count} wa kupigiwa simu",
+    "source_hash": "3e43b57fa9c07edf",
+    "origin": "claude"
+  },
+  "today.cand.lists": {
+    "text": "Orodha {count}",
+    "source_hash": "965b557a99bd2f4a",
+    "origin": "claude"
+  },
+  "today.cand.pledged": {
+    "text": "{amount} zimeahidiwa wiki hii",
+    "source_hash": "0f934ff8e6a03b03",
+    "origin": "claude"
+  },
+  "today.cand.met": {
+    "text": "Nimekutana na mtu",
+    "source_hash": "b50e23e41abd1e1e",
+    "origin": "claude"
+  },
+  "today.cand.callUnavailable": {
+    "text": "Muda wa simu: Haipatikani",
+    "source_hash": "3abf2fee145b47b0",
+    "origin": "claude"
+  },
+  "today.cand.week": {
+    "text": "Wiki yako · {count}",
+    "source_hash": "f81434aa1117f54c",
+    "origin": "claude"
+  },
+  "today.cand.calendar": {
+    "text": "Kalenda yako",
+    "source_hash": "d95beb8214e669d5",
+    "origin": "claude"
+  },
+  "today.race.noSignal": {
+    "text": "Kinyang’anyiro chako: Hakuna mtandao",
+    "source_hash": "2d0a628b48a654a8",
+    "origin": "claude"
+  },
+  "today.race.unavailable": {
+    "text": "Kinyang’anyiro chako: Haipatikani",
+    "source_hash": "4fa016b9383bd8b7",
+    "origin": "claude"
+  },
+  "today.race.supporters": {
+    "text": "Wafuasi",
+    "source_hash": "56af89af8f59c84f",
+    "origin": "claude"
+  },
+  "today.race.needed": {
+    "text": "Wanaohitajika",
+    "source_hash": "51993f4783bc4878",
+    "origin": "claude"
+  },
+  "today.race.days": {
+    "text": "Siku zilizobaki",
+    "source_hash": "e1bb060f4fed2c9e",
+    "origin": "claude"
+  },
+  "today.race.aria": {
+    "text": "Kinyang’anyiro chako: {label}",
+    "source_hash": "ff70ee72008edb1c",
+    "origin": "claude"
+  },
+  "today.race.cap": {
+    "text": "Kinyang’anyiro chako · {label}",
+    "source_hash": "c4600fd33cfb4978",
+    "origin": "claude"
+  },
+  "today.desk.activity": {
+    "text": "Shughuli",
+    "source_hash": "20b1278b3da3b515",
+    "origin": "claude"
+  },
+  "today.goto.title": {
+    "text": "Nenda kwenye",
+    "source_hash": "6e9e59f0d44899f3",
+    "origin": "claude"
+  },
+  "today.goto.all": {
+    "text": "Sehemu zote na watu wote",
+    "source_hash": "94ad36af66b075a1",
+    "origin": "claude"
+  },
+  "today.week.lead": {
+    "text": "Wiki hii: {list}",
+    "source_hash": "8070afed184787cb",
+    "origin": "claude"
+  },
+  "today.week.calls": {
+    "text": {
+      "one": "Simu {count}",
+      "other": "Simu {count}"
+    },
+    "source_hash": "bd11c565be7deaf6",
+    "origin": "claude"
+  },
+  "today.week.texts": {
+    "text": {
+      "one": "Ujumbe {count}",
+      "other": "Jumbe {count}"
+    },
+    "source_hash": "f8fa5ce5521a93fc",
+    "origin": "claude"
+  },
+  "today.week.inPerson": {
+    "text": "{count} ana kwa ana",
+    "source_hash": "d23dc08eec5c68ce",
+    "origin": "claude"
+  },
+  "today.week.raised": {
+    "text": "{amount} zimechangwa",
+    "source_hash": "b487fb3b599a8665",
+    "origin": "claude"
+  },
+  "today.all.lead": {
+    "text": "Kwa jumla: {list}",
+    "source_hash": "58ccd2fdb71390c6",
+    "origin": "claude"
+  },
+  "today.all.people": {
+    "text": "Watu {count}",
+    "source_hash": "087f93660086165f",
+    "origin": "claude"
+  },
+  "today.all.gifts": {
+    "text": {
+      "one": "Mchango {count}",
+      "other": "Michango {count}"
+    },
+    "source_hash": "1a7d2322e9acbf69",
+    "origin": "claude"
+  }
+}

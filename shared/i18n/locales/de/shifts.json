@@ -1,0 +1,765 @@
+{
+  "shifts.title": {
+    "text": "Schichten",
+    "source_hash": "7720fd270ec36609",
+    "origin": "claude"
+  },
+  "shifts.loading": {
+    "text": "Lädt…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "shifts.saving": {
+    "text": "Speichert…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "shifts.cancel": {
+    "text": "Abbrechen",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "shifts.yes": {
+    "text": "Ja",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "shifts.no": {
+    "text": "Nein",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "shifts.status.assigned": {
+    "text": "Zugeteilt",
+    "source_hash": "3635cc21fae0ba77",
+    "origin": "claude"
+  },
+  "shifts.status.confirmed": {
+    "text": "Bestätigt",
+    "source_hash": "f3d1d058302e8e4a",
+    "origin": "claude"
+  },
+  "shifts.status.declined": {
+    "text": "Kann nicht",
+    "source_hash": "57b466e777473e1c",
+    "origin": "claude"
+  },
+  "shifts.status.noShow": {
+    "text": "Nicht erschienen",
+    "source_hash": "032b0f0f6763a4b4",
+    "origin": "claude"
+  },
+  "shifts.status.completed": {
+    "text": "Erledigt",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "shifts.fill.openAria": {
+    "text": "{count} angemeldet, keine Obergrenze",
+    "source_hash": "bb5adb3ce6a07891",
+    "origin": "claude"
+  },
+  "shifts.fill.open": {
+    "text": "{count} angemeldet",
+    "source_hash": "48fa41eb6a65e3de",
+    "origin": "claude"
+  },
+  "shifts.fill.aria": {
+    "text": "{count} von {capacity} Plätzen besetzt",
+    "source_hash": "ce8081d0669ac0d6",
+    "origin": "claude"
+  },
+  "shifts.room.nobody": {
+    "text": "Noch niemand",
+    "source_hash": "7f0b6c51168876c4",
+    "origin": "claude"
+  },
+  "shifts.room.shortOne": {
+    "text": "{count} von {need} — noch eine Person",
+    "source_hash": "d99f46c34592240f",
+    "origin": "claude"
+  },
+  "shifts.room.short": {
+    "text": "{count} von {need} — noch {short}",
+    "source_hash": "6ad894462afed265",
+    "origin": "claude"
+  },
+  "shifts.room.going": {
+    "text": "{count} kommen",
+    "source_hash": "4929a6a9bd614dd7",
+    "origin": "claude"
+  },
+  "shifts.form.needName": {
+    "text": "Gib der Schicht einen Namen",
+    "source_hash": "f92cd1198ff9a788",
+    "origin": "claude"
+  },
+  "shifts.form.needStart": {
+    "text": "Wähle, wann sie beginnt",
+    "source_hash": "a5b21bee9e310266",
+    "origin": "claude"
+  },
+  "shifts.form.endAfter": {
+    "text": "Das Ende muss nach dem Beginn liegen",
+    "source_hash": "8ce36ca5566e5d26",
+    "origin": "claude"
+  },
+  "shifts.form.badLimit": {
+    "text": "Anmeldungen begrenzen auf: eine ganze Zahl, 1 oder mehr",
+    "source_hash": "a8158c7598f73ef6",
+    "origin": "claude"
+  },
+  "shifts.form.new": {
+    "text": "Neue Schicht",
+    "source_hash": "a84ea0084d19bc57",
+    "origin": "claude"
+  },
+  "shifts.form.options": {
+    "text": "Mehr Optionen",
+    "source_hash": "d70329d96f7377c5",
+    "origin": "claude"
+  },
+  "shifts.form.what": {
+    "text": "Was",
+    "source_hash": "0d53e19b62f77959",
+    "origin": "claude"
+  },
+  "shifts.form.whatExample": {
+    "text": "Haustürrunde am Samstag — Ostseite",
+    "source_hash": "8dfc26b81335a4e0",
+    "origin": "claude"
+  },
+  "shifts.form.when": {
+    "text": "Wann",
+    "source_hash": "6fd4f7fc2f802ac1",
+    "origin": "claude"
+  },
+  "shifts.form.where": {
+    "text": "Wo",
+    "source_hash": "8f21334d30829754",
+    "origin": "claude"
+  },
+  "shifts.form.whereExample": {
+    "text": "Kampagnenbüro",
+    "source_hash": "0ecf86cb0013f92e",
+    "origin": "claude"
+  },
+  "shifts.form.more": {
+    "text": "Mehr Details",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "shifts.form.role": {
+    "text": "Rolle",
+    "source_hash": "d45722141200d980",
+    "origin": "claude"
+  },
+  "shifts.form.anyRole": {
+    "text": "Jede Rolle",
+    "source_hash": "85a47b930910c933",
+    "origin": "claude"
+  },
+  "shifts.form.ends": {
+    "text": "Endet",
+    "source_hash": "add1df196174b0c1",
+    "origin": "claude"
+  },
+  "shifts.form.instructions": {
+    "text": "Hinweise",
+    "source_hash": "47fbf2d1d96c4744",
+    "origin": "claude"
+  },
+  "shifts.form.instructionsExample": {
+    "text": "Was mitbringen, nach wem fragen, Parken…",
+    "source_hash": "0f3e9f638308f49e",
+    "origin": "claude"
+  },
+  "shifts.form.link": {
+    "text": "Link",
+    "source_hash": "2758f021b8e61db7",
+    "origin": "claude"
+  },
+  "shifts.form.linkExample": {
+    "text": "Gebietskarte, Anmeldedokument, Anrufskript",
+    "source_hash": "a6d005ecc1d02b66",
+    "origin": "claude"
+  },
+  "shifts.form.turfs": {
+    "text": "Gebiete",
+    "source_hash": "d5577ae944e62c43",
+    "origin": "claude"
+  },
+  "shifts.form.turfsHint": {
+    "text": "Wer sich einträgt, bekommt diese Lauflisten",
+    "source_hash": "77ca577d2ce069b4",
+    "origin": "claude"
+  },
+  "shifts.form.limit": {
+    "text": "Anmeldungen begrenzen auf",
+    "source_hash": "6fb0d72b237c18cf",
+    "origin": "claude"
+  },
+  "shifts.form.noLimit": {
+    "text": "Keine Begrenzung",
+    "source_hash": "0a086e96e05e4427",
+    "origin": "claude"
+  },
+  "shifts.form.create": {
+    "text": "Schicht erstellen",
+    "source_hash": "d127b1e83da31f39",
+    "origin": "claude"
+  },
+  "shifts.form.edit": {
+    "text": "Schicht bearbeiten",
+    "source_hash": "97ebef2166cf7af0",
+    "origin": "claude"
+  },
+  "shifts.form.booked": {
+    "text": "{people} eingetragen",
+    "source_hash": "ff8e90a181745fd8",
+    "origin": "claude"
+  },
+  "shifts.form.public": {
+    "text": "Auf der Website zeigen",
+    "source_hash": "f8157418426d66c3",
+    "origin": "claude"
+  },
+  "shifts.form.publicHint": {
+    "text": "Alle können sie unter den Terminen der Website sehen und sich anmelden",
+    "source_hash": "0a737f32b4a2f5e7",
+    "origin": "claude"
+  },
+  "shifts.form.save": {
+    "text": "Speichern",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "shifts.row.now": {
+    "text": "Jetzt · bis {time}",
+    "source_hash": "198a9ddc68192a63",
+    "origin": "claude"
+  },
+  "shifts.row.dropIn": {
+    "text": "Komm vorbei · {hours}",
+    "source_hash": "6c8ed5f748d664ee",
+    "origin": "claude"
+  },
+  "shifts.row.waiting": {
+    "text": "Noch nicht gesendet",
+    "source_hash": "65d3590a4e19dd6f",
+    "origin": "claude"
+  },
+  "shifts.row.on": {
+    "text": "Du bist dabei ✓",
+    "source_hash": "9e7d72783e171c61",
+    "origin": "claude"
+  },
+  "shifts.row.onHours": {
+    "text": "Du bist dabei ✓ · {hours}",
+    "source_hash": "d73b0b334f716a54",
+    "origin": "claude"
+  },
+  "shifts.row.joinAria": {
+    "text": "Ich bin dabei: {title}, {day}, {hours}",
+    "source_hash": "a976aca560fdd072",
+    "origin": "claude"
+  },
+  "shifts.row.join": {
+    "text": "Ich bin dabei",
+    "source_hash": "0908a55b2057792b",
+    "origin": "claude"
+  },
+  "shifts.clash.aria": {
+    "text": "Zu der Zeit hast du schon eine Schicht",
+    "source_hash": "aab86fb0ee67e7fb",
+    "origin": "claude"
+  },
+  "shifts.clash.ask": {
+    "text": "Du bist dann bei {title} ({hours}). Trotzdem eintragen?",
+    "source_hash": "d0de3a2b6b26ede9",
+    "origin": "claude"
+  },
+  "shifts.past.title": {
+    "text": "Vergangene Schichten",
+    "source_hash": "728fc6c6cc810599",
+    "origin": "claude"
+  },
+  "shifts.past.offline": {
+    "text": "Vergangene Schichten laden mit Empfang",
+    "source_hash": "d8b12083c3088095",
+    "origin": "claude"
+  },
+  "shifts.past.none": {
+    "text": "Keine vergangenen Schichten.",
+    "source_hash": "389aa564466420f7",
+    "origin": "claude"
+  },
+  "shifts.past.older": {
+    "text": "Ältere zeigen",
+    "source_hash": "f24d873782401e49",
+    "origin": "claude"
+  },
+  "shifts.join.queued": {
+    "text": "{title}: auf diesem Handy gespeichert — wird gesendet, sobald wieder Empfang da ist",
+    "source_hash": "5a407964bdd2f964",
+    "origin": "claude"
+  },
+  "shifts.join.done": {
+    "text": "Du bist bei {title}",
+    "source_hash": "db7e5cd7d2f50c51",
+    "origin": "claude"
+  },
+  "shifts.list.new": {
+    "text": "Neue Schicht",
+    "source_hash": "a84ea0084d19bc57",
+    "origin": "claude"
+  },
+  "shifts.list.newOffline": {
+    "text": "Neue Schichten brauchen Empfang",
+    "source_hash": "015292567384f7c7",
+    "origin": "claude"
+  },
+  "shifts.list.show": {
+    "text": "Anzeigen",
+    "source_hash": "977c6a135cc002f9",
+    "origin": "claude"
+  },
+  "shifts.list.week": {
+    "text": "Woche",
+    "source_hash": "f26adcc0a30f88df",
+    "origin": "claude"
+  },
+  "shifts.list.weekOffline": {
+    "text": "Die Wochenübersicht braucht Empfang",
+    "source_hash": "58632ba94025eb7b",
+    "origin": "claude"
+  },
+  "shifts.list.list": {
+    "text": "Liste",
+    "source_hash": "d57dc7506dd3dd29",
+    "origin": "claude"
+  },
+  "shifts.list.volunteers": {
+    "text": "Freiwillige",
+    "source_hash": "8a097ccf50ee80b8",
+    "origin": "claude"
+  },
+  "shifts.list.volunteersOffline": {
+    "text": "Die Freiwilligenliste braucht Empfang",
+    "source_hash": "498ad8f150e444de",
+    "origin": "claude"
+  },
+  "shifts.list.copy": {
+    "text": "Offline-Kopie",
+    "source_hash": "297fcb76343afffc",
+    "origin": "claude"
+  },
+  "shifts.list.offline": {
+    "text": "Offline — lädt mit Empfang",
+    "source_hash": "71c4d2ddefe4ad48",
+    "origin": "claude"
+  },
+  "shifts.list.none": {
+    "text": "Keine anstehenden Schichten.",
+    "source_hash": "d35d4f591fb5203d",
+    "origin": "claude"
+  },
+  "shifts.list.later": {
+    "text": "Spätere Schichten zeigen",
+    "source_hash": "fe78cd9d4dd3f804",
+    "origin": "claude"
+  },
+  "shifts.list.calendar": {
+    "text": "Meine Schichten in meinen Kalender eintragen",
+    "source_hash": "cb9205b06206066c",
+    "origin": "claude"
+  },
+  "shifts.vol.noSignIn": {
+    "text": "Keine App-Anmeldung — füge sie auf der Karte zum Gebiet hinzu",
+    "source_hash": "c8b7124f3aff4b21",
+    "origin": "claude"
+  },
+  "shifts.vol.status": {
+    "text": "Status",
+    "source_hash": "0be94bdccecf113a",
+    "origin": "claude"
+  },
+  "shifts.vol.hours": {
+    "text": "Stunden",
+    "source_hash": "53de5d5842254f32",
+    "origin": "claude"
+  },
+  "shifts.vol.saveHours": {
+    "text": "Stunden speichern",
+    "source_hash": "3e88e7adb600d3de",
+    "origin": "claude"
+  },
+  "shifts.vol.noSignal": {
+    "text": "Kein Empfang — nichts gespeichert",
+    "source_hash": "661750c146360c40",
+    "origin": "claude"
+  },
+  "shifts.vol.profile": {
+    "text": "Profil",
+    "source_hash": "a9151de551075157",
+    "origin": "claude"
+  },
+  "shifts.vol.removeAria": {
+    "text": "{name} aus dieser Schicht entfernen",
+    "source_hash": "b8caaf922f31c69e",
+    "origin": "claude"
+  },
+  "shifts.vol.remove": {
+    "text": "Entfernen",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "shifts.vol.removeName": {
+    "text": "{name} entfernen",
+    "source_hash": "ac1b9fa16c537633",
+    "origin": "claude"
+  },
+  "shifts.vol.removeAsk": {
+    "text": "{name} entfernen?",
+    "source_hash": "5e543f307ef1d7be",
+    "origin": "claude"
+  },
+  "shifts.vol.you": {
+    "text": "Du",
+    "source_hash": "e6ca0751f88866c4",
+    "origin": "claude"
+  },
+  "shifts.page.turfsNotSaved": {
+    "text": "Gebiete nicht gespeichert: {error}",
+    "source_hash": "89e46e698dad661c",
+    "origin": "claude"
+  },
+  "shifts.page.back": {
+    "text": "← Schichten",
+    "source_hash": "b79b64a87034b0f4",
+    "origin": "claude"
+  },
+  "shifts.page.gone": {
+    "text": "Diese Schicht gibt es nicht mehr.",
+    "source_hash": "39397edc8fa94cbd",
+    "origin": "claude"
+  },
+  "shifts.page.offline": {
+    "text": "Offline — öffne diese Schicht einmal mit Empfang.",
+    "source_hash": "9445cee4d40e92f5",
+    "origin": "claude"
+  },
+  "shifts.notify.noBoth": {
+    "text": "E-Mail und SMS sind nicht verbunden.",
+    "source_hash": "8162b52670084b58",
+    "origin": "claude"
+  },
+  "shifts.notify.noEmail": {
+    "text": "E-Mail ist nicht verbunden — es werden keine E-Mails gesendet.",
+    "source_hash": "f4220e8329d17e2c",
+    "origin": "claude"
+  },
+  "shifts.notify.noText": {
+    "text": "SMS ist nicht verbunden — es werden keine SMS gesendet.",
+    "source_hash": "ad2767eef8351cdb",
+    "origin": "claude"
+  },
+  "shifts.walk.onPhoneOne": {
+    "text": "sie ist auf deinem Handy",
+    "source_hash": "bf228700fa88cd7e",
+    "origin": "claude"
+  },
+  "shifts.walk.onPhone": {
+    "text": "sie sind auf deinem Handy",
+    "source_hash": "abbba517aecec68e",
+    "origin": "claude"
+  },
+  "shifts.walk.joinOne": {
+    "text": "Ich bin dabei legt sie auf dein Handy",
+    "source_hash": "024635889610751b",
+    "origin": "claude"
+  },
+  "shifts.walk.join": {
+    "text": "Ich bin dabei legt sie auf dein Handy",
+    "source_hash": "66059f7486c79dbf",
+    "origin": "claude"
+  },
+  "shifts.hours.aria": {
+    "text": "Deine Stunden",
+    "source_hash": "adda1e5f0db59557",
+    "origin": "claude"
+  },
+  "shifts.hours.anyTime": {
+    "text": "Jederzeit {hours}",
+    "source_hash": "e439c87dd6af97b2",
+    "origin": "claude"
+  },
+  "shifts.hours.whole": {
+    "text": "Die ganze Zeit",
+    "source_hash": "64c533d0f46f5f18",
+    "origin": "claude"
+  },
+  "shifts.hours.tell": {
+    "text": "Sag uns, wann du kommst",
+    "source_hash": "4377f3e38a89369f",
+    "origin": "claude"
+  },
+  "shifts.hours.change": {
+    "text": "Meine Stunden ändern",
+    "source_hash": "ade8a92f5c26f3c8",
+    "origin": "claude"
+  },
+  "shifts.hours.save": {
+    "text": "Meine Stunden speichern",
+    "source_hash": "9315d7f5a6a2fa8a",
+    "origin": "claude"
+  },
+  "shifts.add.button": {
+    "text": "+ Freiwillige hinzufügen",
+    "source_hash": "e1427b570c03807f",
+    "origin": "claude"
+  },
+  "shifts.needsSignal": {
+    "text": "Braucht Empfang",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  },
+  "shifts.add.title": {
+    "text": "Freiwillige hinzufügen",
+    "source_hash": "1560c5f1ed82586e",
+    "origin": "claude"
+  },
+  "shifts.add.exclude": {
+    "text": "in dieser Schicht",
+    "source_hash": "37ffb57166061fa0",
+    "origin": "claude"
+  },
+  "shifts.add.placeholder": {
+    "text": "Name, E-Mail oder Telefon…",
+    "source_hash": "648dbc1b0f60899b",
+    "origin": "claude"
+  },
+  "shifts.add.full": {
+    "text": "Voll. Setze jemanden auf „Kann nicht“, um einen Platz freizugeben.",
+    "source_hash": "98e8ab5ef647e62b",
+    "origin": "claude"
+  },
+  "shifts.add.done": {
+    "text": "Fertig",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "shifts.add.added": {
+    "text": "✓ {name} hinzugefügt",
+    "source_hash": "badc3a130047d673",
+    "origin": "claude"
+  },
+  "shifts.notify.aria": {
+    "text": "Freiwillige benachrichtigen",
+    "source_hash": "1a9076c76929c782",
+    "origin": "claude"
+  },
+  "shifts.notify.again": {
+    "text": "Erneut benachrichtigen",
+    "source_hash": "5e177472a427aa75",
+    "origin": "claude"
+  },
+  "shifts.notify.everyone": {
+    "text": "Alle benachrichtigen",
+    "source_hash": "91be35a9ecd1c7b8",
+    "origin": "claude"
+  },
+  "shifts.notify.sendAria": {
+    "text": "Benachrichtigung senden",
+    "source_hash": "13b8cd8e378059f0",
+    "origin": "claude"
+  },
+  "shifts.notify.ask": {
+    "text": "E-Mail und SMS an {people}?",
+    "source_hash": "c8d6622a46dd733a",
+    "origin": "claude"
+  },
+  "shifts.notify.sending": {
+    "text": "Sendet…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "shifts.notify.saveOnly": {
+    "text": "Speichern — es wird nichts gesendet",
+    "source_hash": "556d5f010d759eaa",
+    "origin": "claude"
+  },
+  "shifts.notify.send": {
+    "text": "Senden",
+    "source_hash": "16c9a0d01ce29295",
+    "origin": "claude"
+  },
+  "shifts.notify.connect": {
+    "text": "Verbinden",
+    "source_hash": "ebeaf9395f2619b7",
+    "origin": "claude"
+  },
+  "shifts.notify.nobody": {
+    "text": "Niemand zu benachrichtigen.",
+    "source_hash": "2fc38c3e490cae34",
+    "origin": "claude"
+  },
+  "shifts.notify.details": {
+    "text": "Details",
+    "source_hash": "aaa148cb3fd861d6",
+    "origin": "claude"
+  },
+  "shifts.notify.results": {
+    "text": "Ergebnisse der Benachrichtigung",
+    "source_hash": "c102cba04dc6a25b",
+    "origin": "claude"
+  },
+  "shifts.page.edit": {
+    "text": "Bearbeiten",
+    "source_hash": "8443f6f1c070621f",
+    "origin": "claude"
+  },
+  "shifts.off.button": {
+    "text": "Absagen",
+    "source_hash": "7acb5a7c75c02e56",
+    "origin": "claude"
+  },
+  "shifts.off.aria": {
+    "text": "Diese Schicht absagen",
+    "source_hash": "14b3f2892459b803",
+    "origin": "claude"
+  },
+  "shifts.off.ask": {
+    "text": "Diese Schicht absagen?",
+    "source_hash": "ac6054f0778a9cda",
+    "origin": "claude"
+  },
+  "shifts.off.untold": {
+    "text": "{people} eingetragen erfahren nichts — benachrichtige sie zuerst, wenn sie es wissen sollen.",
+    "source_hash": "956e91452857097f",
+    "origin": "claude"
+  },
+  "shifts.off.busy": {
+    "text": "Wird abgesagt…",
+    "source_hash": "9afaef5d4279f9f8",
+    "origin": "claude"
+  },
+  "shifts.off.yes": {
+    "text": "Absagen",
+    "source_hash": "53486a27eb40f375",
+    "origin": "claude"
+  },
+  "shifts.off.keep": {
+    "text": "Behalten",
+    "source_hash": "4589a52d2501fd22",
+    "origin": "claude"
+  },
+  "shifts.saved": {
+    "text": "✓ Gespeichert",
+    "source_hash": "9931344d702e3355",
+    "origin": "claude"
+  },
+  "shifts.page.moved": {
+    "text": {
+      "one": "✓ Gespeichert. Verschoben — {people} eingetragen hat noch die alte Zeit oder den alten Ort.",
+      "other": "✓ Gespeichert. Verschoben — {people} eingetragen haben noch die alte Zeit oder den alten Ort."
+    },
+    "source_hash": "d7479464765ac31d",
+    "origin": "claude"
+  },
+  "shifts.page.tell": {
+    "text": "Bescheid geben",
+    "source_hash": "775ac45e31374c07",
+    "origin": "claude"
+  },
+  "shifts.page.public": {
+    "text": "Auf der Website",
+    "source_hash": "247a6a49e73400ec",
+    "origin": "claude"
+  },
+  "shifts.page.directionsAria": {
+    "text": "Route nach {place} in Google Maps",
+    "source_hash": "a47c65b772657738",
+    "origin": "claude"
+  },
+  "shifts.page.directions": {
+    "text": "Route",
+    "source_hash": "9394c5a69d830e0b",
+    "origin": "claude"
+  },
+  "shifts.walk.one": {
+    "text": "Laufliste",
+    "source_hash": "eac2559c61ada7c6",
+    "origin": "claude"
+  },
+  "shifts.walk.many": {
+    "text": "Lauflisten",
+    "source_hash": "04ee6520700e42a2",
+    "origin": "claude"
+  },
+  "shifts.walk.change": {
+    "text": "Gebiete ändern",
+    "source_hash": "ab50d45729a4a918",
+    "origin": "claude"
+  },
+  "shifts.walk.add": {
+    "text": "Gebiete hinzufügen",
+    "source_hash": "b3cdc471877485a1",
+    "origin": "claude"
+  },
+  "shifts.spot.aria": {
+    "text": "Dein Platz",
+    "source_hash": "57cf2a495e9125ff",
+    "origin": "claude"
+  },
+  "shifts.spot.takenBack": {
+    "text": "Zurückgegeben",
+    "source_hash": "4b7745d835a445b1",
+    "origin": "claude"
+  },
+  "shifts.spot.takeBack": {
+    "text": "Zurückgeben",
+    "source_hash": "4b1c9bf12d76d1fd",
+    "origin": "claude"
+  },
+  "shifts.spot.on": {
+    "text": "Du bist in dieser Schicht",
+    "source_hash": "815c2c45fc6f6d27",
+    "origin": "claude"
+  },
+  "shifts.spot.leaveAsk": {
+    "text": "Kannst du nicht?",
+    "source_hash": "914ff7a9d1099988",
+    "origin": "claude"
+  },
+  "shifts.spot.ask": {
+    "text": "Bitte deine Organisatorin oder deinen Organisator, dich hinzuzufügen.",
+    "source_hash": "320dd5b94fb734dc",
+    "origin": "claude"
+  },
+  "shifts.page.mainstreet": {
+    "text": "Geschäftsstraßen-Runde starten",
+    "source_hash": "0c9810c7de0d3103",
+    "origin": "claude"
+  },
+  "shifts.page.crewOffline": {
+    "text": "Die Teamübersicht braucht Empfang",
+    "source_hash": "27e9607ca2281a24",
+    "origin": "claude"
+  },
+  "shifts.page.roster": {
+    "text": "Status und Kontakt · {count}",
+    "source_hash": "de5f5e9e34f00ae1",
+    "origin": "claude"
+  },
+  "shifts.page.onShift": {
+    "text": "In dieser Schicht · {count}",
+    "source_hash": "ad5634ff3e8753c6",
+    "origin": "claude"
+  },
+  "shifts.page.nobody": {
+    "text": "Noch niemand.",
+    "source_hash": "c89a669a9d7cf083",
+    "origin": "claude"
+  }
+}

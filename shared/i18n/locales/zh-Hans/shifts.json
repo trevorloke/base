@@ -1,0 +1,764 @@
+{
+  "shifts.title": {
+    "text": "班次",
+    "source_hash": "7720fd270ec36609",
+    "origin": "claude"
+  },
+  "shifts.loading": {
+    "text": "加载中…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "shifts.saving": {
+    "text": "正在保存…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "shifts.cancel": {
+    "text": "取消",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "shifts.yes": {
+    "text": "是",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "shifts.no": {
+    "text": "否",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "shifts.status.assigned": {
+    "text": "已分配",
+    "source_hash": "3635cc21fae0ba77",
+    "origin": "claude"
+  },
+  "shifts.status.confirmed": {
+    "text": "已确认",
+    "source_hash": "f3d1d058302e8e4a",
+    "origin": "claude"
+  },
+  "shifts.status.declined": {
+    "text": "来不了",
+    "source_hash": "57b466e777473e1c",
+    "origin": "claude"
+  },
+  "shifts.status.noShow": {
+    "text": "未到场",
+    "source_hash": "032b0f0f6763a4b4",
+    "origin": "claude"
+  },
+  "shifts.status.completed": {
+    "text": "完成",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "shifts.fill.openAria": {
+    "text": "{count} 人已报名，不限人数",
+    "source_hash": "bb5adb3ce6a07891",
+    "origin": "claude"
+  },
+  "shifts.fill.open": {
+    "text": "{count} 人已报名",
+    "source_hash": "48fa41eb6a65e3de",
+    "origin": "claude"
+  },
+  "shifts.fill.aria": {
+    "text": "{capacity} 个名额已满 {count} 个",
+    "source_hash": "ce8081d0669ac0d6",
+    "origin": "claude"
+  },
+  "shifts.room.nobody": {
+    "text": "还没有人",
+    "source_hash": "7f0b6c51168876c4",
+    "origin": "claude"
+  },
+  "shifts.room.shortOne": {
+    "text": "{count} / {need} — 还差一人",
+    "source_hash": "d99f46c34592240f",
+    "origin": "claude"
+  },
+  "shifts.room.short": {
+    "text": "{count} / {need} — 还差 {short} 人",
+    "source_hash": "6ad894462afed265",
+    "origin": "claude"
+  },
+  "shifts.room.going": {
+    "text": "{count} 人参加",
+    "source_hash": "4929a6a9bd614dd7",
+    "origin": "claude"
+  },
+  "shifts.form.needName": {
+    "text": "给班次起个名字",
+    "source_hash": "f92cd1198ff9a788",
+    "origin": "claude"
+  },
+  "shifts.form.needStart": {
+    "text": "选择开始时间",
+    "source_hash": "a5b21bee9e310266",
+    "origin": "claude"
+  },
+  "shifts.form.endAfter": {
+    "text": "结束时间必须在开始时间之后",
+    "source_hash": "8ce36ca5566e5d26",
+    "origin": "claude"
+  },
+  "shifts.form.badLimit": {
+    "text": "报名人数上限：整数，1 或以上",
+    "source_hash": "a8158c7598f73ef6",
+    "origin": "claude"
+  },
+  "shifts.form.new": {
+    "text": "新建班次",
+    "source_hash": "a84ea0084d19bc57",
+    "origin": "claude"
+  },
+  "shifts.form.options": {
+    "text": "更多选项",
+    "source_hash": "d70329d96f7377c5",
+    "origin": "claude"
+  },
+  "shifts.form.what": {
+    "text": "内容",
+    "source_hash": "0d53e19b62f77959",
+    "origin": "claude"
+  },
+  "shifts.form.whatExample": {
+    "text": "周六上门走访 — 东区",
+    "source_hash": "8dfc26b81335a4e0",
+    "origin": "claude"
+  },
+  "shifts.form.when": {
+    "text": "时间",
+    "source_hash": "6fd4f7fc2f802ac1",
+    "origin": "claude"
+  },
+  "shifts.form.where": {
+    "text": "地点",
+    "source_hash": "8f21334d30829754",
+    "origin": "claude"
+  },
+  "shifts.form.whereExample": {
+    "text": "竞选办公室",
+    "source_hash": "0ecf86cb0013f92e",
+    "origin": "claude"
+  },
+  "shifts.form.more": {
+    "text": "更多详情",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "shifts.form.role": {
+    "text": "角色",
+    "source_hash": "d45722141200d980",
+    "origin": "claude"
+  },
+  "shifts.form.anyRole": {
+    "text": "任何角色",
+    "source_hash": "85a47b930910c933",
+    "origin": "claude"
+  },
+  "shifts.form.ends": {
+    "text": "结束",
+    "source_hash": "add1df196174b0c1",
+    "origin": "claude"
+  },
+  "shifts.form.instructions": {
+    "text": "说明",
+    "source_hash": "47fbf2d1d96c4744",
+    "origin": "claude"
+  },
+  "shifts.form.instructionsExample": {
+    "text": "带什么、找谁、停车…",
+    "source_hash": "0f3e9f638308f49e",
+    "origin": "claude"
+  },
+  "shifts.form.link": {
+    "text": "链接",
+    "source_hash": "2758f021b8e61db7",
+    "origin": "claude"
+  },
+  "shifts.form.linkExample": {
+    "text": "片区地图、报名文档、电话话术",
+    "source_hash": "a6d005ecc1d02b66",
+    "origin": "claude"
+  },
+  "shifts.form.turfs": {
+    "text": "片区",
+    "source_hash": "d5577ae944e62c43",
+    "origin": "claude"
+  },
+  "shifts.form.turfsHint": {
+    "text": "报名参加的人都会收到这些走访名单",
+    "source_hash": "77ca577d2ce069b4",
+    "origin": "claude"
+  },
+  "shifts.form.limit": {
+    "text": "报名人数上限",
+    "source_hash": "6fb0d72b237c18cf",
+    "origin": "claude"
+  },
+  "shifts.form.noLimit": {
+    "text": "不限",
+    "source_hash": "0a086e96e05e4427",
+    "origin": "claude"
+  },
+  "shifts.form.create": {
+    "text": "创建班次",
+    "source_hash": "d127b1e83da31f39",
+    "origin": "claude"
+  },
+  "shifts.form.edit": {
+    "text": "编辑班次",
+    "source_hash": "97ebef2166cf7af0",
+    "origin": "claude"
+  },
+  "shifts.form.booked": {
+    "text": "{people}已预约",
+    "source_hash": "ff8e90a181745fd8",
+    "origin": "claude"
+  },
+  "shifts.form.public": {
+    "text": "在网站上显示",
+    "source_hash": "f8157418426d66c3",
+    "origin": "claude"
+  },
+  "shifts.form.publicHint": {
+    "text": "任何人都能在网站的活动中看到并报名",
+    "source_hash": "0a737f32b4a2f5e7",
+    "origin": "claude"
+  },
+  "shifts.form.save": {
+    "text": "保存",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "shifts.row.now": {
+    "text": "进行中 · 至 {time}",
+    "source_hash": "198a9ddc68192a63",
+    "origin": "claude"
+  },
+  "shifts.row.dropIn": {
+    "text": "随时可来 · {hours}",
+    "source_hash": "6c8ed5f748d664ee",
+    "origin": "claude"
+  },
+  "shifts.row.waiting": {
+    "text": "尚未发送",
+    "source_hash": "65d3590a4e19dd6f",
+    "origin": "claude"
+  },
+  "shifts.row.on": {
+    "text": "您已参加 ✓",
+    "source_hash": "9e7d72783e171c61",
+    "origin": "claude"
+  },
+  "shifts.row.onHours": {
+    "text": "您已参加 ✓ · {hours}",
+    "source_hash": "d73b0b334f716a54",
+    "origin": "claude"
+  },
+  "shifts.row.joinAria": {
+    "text": "算我一个：{title}，{day}，{hours}",
+    "source_hash": "a976aca560fdd072",
+    "origin": "claude"
+  },
+  "shifts.row.join": {
+    "text": "算我一个",
+    "source_hash": "0908a55b2057792b",
+    "origin": "claude"
+  },
+  "shifts.clash.aria": {
+    "text": "那个时间已有班次",
+    "source_hash": "aab86fb0ee67e7fb",
+    "origin": "claude"
+  },
+  "shifts.clash.ask": {
+    "text": "那时您在 {title}（{hours}）。仍然报名吗？",
+    "source_hash": "d0de3a2b6b26ede9",
+    "origin": "claude"
+  },
+  "shifts.past.title": {
+    "text": "过去的班次",
+    "source_hash": "728fc6c6cc810599",
+    "origin": "claude"
+  },
+  "shifts.past.offline": {
+    "text": "过去的班次需要信号才能加载",
+    "source_hash": "d8b12083c3088095",
+    "origin": "claude"
+  },
+  "shifts.past.none": {
+    "text": "没有过去的班次。",
+    "source_hash": "389aa564466420f7",
+    "origin": "claude"
+  },
+  "shifts.past.older": {
+    "text": "显示更早的",
+    "source_hash": "f24d873782401e49",
+    "origin": "claude"
+  },
+  "shifts.join.queued": {
+    "text": "{title}：已保存在这部手机上 — 恢复信号后发送",
+    "source_hash": "5a407964bdd2f964",
+    "origin": "claude"
+  },
+  "shifts.join.done": {
+    "text": "您已参加 {title}",
+    "source_hash": "db7e5cd7d2f50c51",
+    "origin": "claude"
+  },
+  "shifts.list.new": {
+    "text": "新建班次",
+    "source_hash": "a84ea0084d19bc57",
+    "origin": "claude"
+  },
+  "shifts.list.newOffline": {
+    "text": "新建班次需要信号",
+    "source_hash": "015292567384f7c7",
+    "origin": "claude"
+  },
+  "shifts.list.show": {
+    "text": "显示",
+    "source_hash": "977c6a135cc002f9",
+    "origin": "claude"
+  },
+  "shifts.list.week": {
+    "text": "周",
+    "source_hash": "f26adcc0a30f88df",
+    "origin": "claude"
+  },
+  "shifts.list.weekOffline": {
+    "text": "周视图需要信号",
+    "source_hash": "58632ba94025eb7b",
+    "origin": "claude"
+  },
+  "shifts.list.list": {
+    "text": "列表",
+    "source_hash": "d57dc7506dd3dd29",
+    "origin": "claude"
+  },
+  "shifts.list.volunteers": {
+    "text": "志愿者",
+    "source_hash": "8a097ccf50ee80b8",
+    "origin": "claude"
+  },
+  "shifts.list.volunteersOffline": {
+    "text": "志愿者名单需要信号",
+    "source_hash": "498ad8f150e444de",
+    "origin": "claude"
+  },
+  "shifts.list.copy": {
+    "text": "离线副本",
+    "source_hash": "297fcb76343afffc",
+    "origin": "claude"
+  },
+  "shifts.list.offline": {
+    "text": "离线 — 有信号时加载",
+    "source_hash": "71c4d2ddefe4ad48",
+    "origin": "claude"
+  },
+  "shifts.list.none": {
+    "text": "没有即将到来的班次。",
+    "source_hash": "d35d4f591fb5203d",
+    "origin": "claude"
+  },
+  "shifts.list.later": {
+    "text": "显示之后的班次",
+    "source_hash": "fe78cd9d4dd3f804",
+    "origin": "claude"
+  },
+  "shifts.list.calendar": {
+    "text": "把我的班次放进我的日历",
+    "source_hash": "cb9205b06206066c",
+    "origin": "claude"
+  },
+  "shifts.vol.noSignIn": {
+    "text": "没有应用登录 — 请在地图上把他们加到片区",
+    "source_hash": "c8b7124f3aff4b21",
+    "origin": "claude"
+  },
+  "shifts.vol.status": {
+    "text": "状态",
+    "source_hash": "0be94bdccecf113a",
+    "origin": "claude"
+  },
+  "shifts.vol.hours": {
+    "text": "时段",
+    "source_hash": "53de5d5842254f32",
+    "origin": "claude"
+  },
+  "shifts.vol.saveHours": {
+    "text": "保存时段",
+    "source_hash": "3e88e7adb600d3de",
+    "origin": "claude"
+  },
+  "shifts.vol.noSignal": {
+    "text": "没有信号 — 未保存",
+    "source_hash": "661750c146360c40",
+    "origin": "claude"
+  },
+  "shifts.vol.profile": {
+    "text": "个人资料",
+    "source_hash": "a9151de551075157",
+    "origin": "claude"
+  },
+  "shifts.vol.removeAria": {
+    "text": "把 {name} 从这个班次移除",
+    "source_hash": "b8caaf922f31c69e",
+    "origin": "claude"
+  },
+  "shifts.vol.remove": {
+    "text": "移除",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "shifts.vol.removeName": {
+    "text": "移除 {name}",
+    "source_hash": "ac1b9fa16c537633",
+    "origin": "claude"
+  },
+  "shifts.vol.removeAsk": {
+    "text": "移除 {name}？",
+    "source_hash": "5e543f307ef1d7be",
+    "origin": "claude"
+  },
+  "shifts.vol.you": {
+    "text": "您",
+    "source_hash": "e6ca0751f88866c4",
+    "origin": "claude"
+  },
+  "shifts.page.turfsNotSaved": {
+    "text": "片区未保存：{error}",
+    "source_hash": "89e46e698dad661c",
+    "origin": "claude"
+  },
+  "shifts.page.back": {
+    "text": "← 班次",
+    "source_hash": "b79b64a87034b0f4",
+    "origin": "claude"
+  },
+  "shifts.page.gone": {
+    "text": "该班次已不存在。",
+    "source_hash": "39397edc8fa94cbd",
+    "origin": "claude"
+  },
+  "shifts.page.offline": {
+    "text": "离线 — 请在有信号时打开一次这个班次。",
+    "source_hash": "9445cee4d40e92f5",
+    "origin": "claude"
+  },
+  "shifts.notify.noBoth": {
+    "text": "电子邮件和短信尚未连接。",
+    "source_hash": "8162b52670084b58",
+    "origin": "claude"
+  },
+  "shifts.notify.noEmail": {
+    "text": "电子邮件尚未连接 — 不会发送邮件。",
+    "source_hash": "f4220e8329d17e2c",
+    "origin": "claude"
+  },
+  "shifts.notify.noText": {
+    "text": "短信尚未连接 — 不会发送短信。",
+    "source_hash": "ad2767eef8351cdb",
+    "origin": "claude"
+  },
+  "shifts.walk.onPhoneOne": {
+    "text": "已在您的手机上",
+    "source_hash": "bf228700fa88cd7e",
+    "origin": "claude"
+  },
+  "shifts.walk.onPhone": {
+    "text": "已在您的手机上",
+    "source_hash": "abbba517aecec68e",
+    "origin": "claude"
+  },
+  "shifts.walk.joinOne": {
+    "text": "点“算我一个”会把它放到您的手机上",
+    "source_hash": "024635889610751b",
+    "origin": "claude"
+  },
+  "shifts.walk.join": {
+    "text": "点“算我一个”会把它们放到您的手机上",
+    "source_hash": "66059f7486c79dbf",
+    "origin": "claude"
+  },
+  "shifts.hours.aria": {
+    "text": "您的时段",
+    "source_hash": "adda1e5f0db59557",
+    "origin": "claude"
+  },
+  "shifts.hours.anyTime": {
+    "text": "{hours} 内任何时间",
+    "source_hash": "e439c87dd6af97b2",
+    "origin": "claude"
+  },
+  "shifts.hours.whole": {
+    "text": "全程",
+    "source_hash": "64c533d0f46f5f18",
+    "origin": "claude"
+  },
+  "shifts.hours.tell": {
+    "text": "告诉我们您什么时候来",
+    "source_hash": "4377f3e38a89369f",
+    "origin": "claude"
+  },
+  "shifts.hours.change": {
+    "text": "更改我的时段",
+    "source_hash": "ade8a92f5c26f3c8",
+    "origin": "claude"
+  },
+  "shifts.hours.save": {
+    "text": "保存我的时段",
+    "source_hash": "9315d7f5a6a2fa8a",
+    "origin": "claude"
+  },
+  "shifts.add.button": {
+    "text": "+ 添加志愿者",
+    "source_hash": "e1427b570c03807f",
+    "origin": "claude"
+  },
+  "shifts.needsSignal": {
+    "text": "需要信号",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  },
+  "shifts.add.title": {
+    "text": "添加志愿者",
+    "source_hash": "1560c5f1ed82586e",
+    "origin": "claude"
+  },
+  "shifts.add.exclude": {
+    "text": "在这个班次",
+    "source_hash": "37ffb57166061fa0",
+    "origin": "claude"
+  },
+  "shifts.add.placeholder": {
+    "text": "姓名、电子邮件或电话…",
+    "source_hash": "648dbc1b0f60899b",
+    "origin": "claude"
+  },
+  "shifts.add.full": {
+    "text": "已满。把某人设为“来不了”可腾出名额。",
+    "source_hash": "98e8ab5ef647e62b",
+    "origin": "claude"
+  },
+  "shifts.add.done": {
+    "text": "完成",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "shifts.add.added": {
+    "text": "✓ 已添加 {name}",
+    "source_hash": "badc3a130047d673",
+    "origin": "claude"
+  },
+  "shifts.notify.aria": {
+    "text": "通知志愿者",
+    "source_hash": "1a9076c76929c782",
+    "origin": "claude"
+  },
+  "shifts.notify.again": {
+    "text": "再次通知",
+    "source_hash": "5e177472a427aa75",
+    "origin": "claude"
+  },
+  "shifts.notify.everyone": {
+    "text": "通知所有人",
+    "source_hash": "91be35a9ecd1c7b8",
+    "origin": "claude"
+  },
+  "shifts.notify.sendAria": {
+    "text": "发送通知",
+    "source_hash": "13b8cd8e378059f0",
+    "origin": "claude"
+  },
+  "shifts.notify.ask": {
+    "text": "给{people}发电子邮件和短信？",
+    "source_hash": "c8d6622a46dd733a",
+    "origin": "claude"
+  },
+  "shifts.notify.sending": {
+    "text": "正在发送…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "shifts.notify.saveOnly": {
+    "text": "保存 — 不发送任何内容",
+    "source_hash": "556d5f010d759eaa",
+    "origin": "claude"
+  },
+  "shifts.notify.send": {
+    "text": "发送",
+    "source_hash": "16c9a0d01ce29295",
+    "origin": "claude"
+  },
+  "shifts.notify.connect": {
+    "text": "连接",
+    "source_hash": "ebeaf9395f2619b7",
+    "origin": "claude"
+  },
+  "shifts.notify.nobody": {
+    "text": "没有人需要通知。",
+    "source_hash": "2fc38c3e490cae34",
+    "origin": "claude"
+  },
+  "shifts.notify.details": {
+    "text": "详情",
+    "source_hash": "aaa148cb3fd861d6",
+    "origin": "claude"
+  },
+  "shifts.notify.results": {
+    "text": "通知结果",
+    "source_hash": "c102cba04dc6a25b",
+    "origin": "claude"
+  },
+  "shifts.page.edit": {
+    "text": "编辑",
+    "source_hash": "8443f6f1c070621f",
+    "origin": "claude"
+  },
+  "shifts.off.button": {
+    "text": "取消班次",
+    "source_hash": "7acb5a7c75c02e56",
+    "origin": "claude"
+  },
+  "shifts.off.aria": {
+    "text": "取消这个班次",
+    "source_hash": "14b3f2892459b803",
+    "origin": "claude"
+  },
+  "shifts.off.ask": {
+    "text": "取消这个班次？",
+    "source_hash": "ac6054f0778a9cda",
+    "origin": "claude"
+  },
+  "shifts.off.untold": {
+    "text": "已预约的{people}不会收到通知 — 如需告知，请先通知他们。",
+    "source_hash": "956e91452857097f",
+    "origin": "claude"
+  },
+  "shifts.off.busy": {
+    "text": "正在取消…",
+    "source_hash": "9afaef5d4279f9f8",
+    "origin": "claude"
+  },
+  "shifts.off.yes": {
+    "text": "取消班次",
+    "source_hash": "53486a27eb40f375",
+    "origin": "claude"
+  },
+  "shifts.off.keep": {
+    "text": "保留",
+    "source_hash": "4589a52d2501fd22",
+    "origin": "claude"
+  },
+  "shifts.saved": {
+    "text": "✓ 已保存",
+    "source_hash": "9931344d702e3355",
+    "origin": "claude"
+  },
+  "shifts.page.moved": {
+    "text": {
+      "other": "✓ 已保存。时间或地点有变 — 已预约的{people}看到的仍是旧信息。"
+    },
+    "source_hash": "d7479464765ac31d",
+    "origin": "claude"
+  },
+  "shifts.page.tell": {
+    "text": "告诉他们",
+    "source_hash": "775ac45e31374c07",
+    "origin": "claude"
+  },
+  "shifts.page.public": {
+    "text": "在网站上",
+    "source_hash": "247a6a49e73400ec",
+    "origin": "claude"
+  },
+  "shifts.page.directionsAria": {
+    "text": "在 Google 地图中导航到 {place}",
+    "source_hash": "a47c65b772657738",
+    "origin": "claude"
+  },
+  "shifts.page.directions": {
+    "text": "路线",
+    "source_hash": "9394c5a69d830e0b",
+    "origin": "claude"
+  },
+  "shifts.walk.one": {
+    "text": "走访名单",
+    "source_hash": "eac2559c61ada7c6",
+    "origin": "claude"
+  },
+  "shifts.walk.many": {
+    "text": "走访名单",
+    "source_hash": "04ee6520700e42a2",
+    "origin": "claude"
+  },
+  "shifts.walk.change": {
+    "text": "更改片区",
+    "source_hash": "ab50d45729a4a918",
+    "origin": "claude"
+  },
+  "shifts.walk.add": {
+    "text": "添加片区",
+    "source_hash": "b3cdc471877485a1",
+    "origin": "claude"
+  },
+  "shifts.spot.aria": {
+    "text": "您的名额",
+    "source_hash": "57cf2a495e9125ff",
+    "origin": "claude"
+  },
+  "shifts.spot.takenBack": {
+    "text": "已退回",
+    "source_hash": "4b7745d835a445b1",
+    "origin": "claude"
+  },
+  "shifts.spot.takeBack": {
+    "text": "退回",
+    "source_hash": "4b1c9bf12d76d1fd",
+    "origin": "claude"
+  },
+  "shifts.spot.on": {
+    "text": "您在这个班次",
+    "source_hash": "815c2c45fc6f6d27",
+    "origin": "claude"
+  },
+  "shifts.spot.leaveAsk": {
+    "text": "来不了？",
+    "source_hash": "914ff7a9d1099988",
+    "origin": "claude"
+  },
+  "shifts.spot.ask": {
+    "text": "请让您的组织者把您加进来。",
+    "source_hash": "320dd5b94fb734dc",
+    "origin": "claude"
+  },
+  "shifts.page.mainstreet": {
+    "text": "开始商街走访",
+    "source_hash": "0c9810c7de0d3103",
+    "origin": "claude"
+  },
+  "shifts.page.crewOffline": {
+    "text": "小组看板需要信号",
+    "source_hash": "27e9607ca2281a24",
+    "origin": "claude"
+  },
+  "shifts.page.roster": {
+    "text": "状态和联系方式 · {count}",
+    "source_hash": "de5f5e9e34f00ae1",
+    "origin": "claude"
+  },
+  "shifts.page.onShift": {
+    "text": "这个班次 · {count}",
+    "source_hash": "ad5634ff3e8753c6",
+    "origin": "claude"
+  },
+  "shifts.page.nobody": {
+    "text": "还没有人。",
+    "source_hash": "c89a669a9d7cf083",
+    "origin": "claude"
+  }
+}

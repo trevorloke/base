@@ -1,0 +1,765 @@
+{
+  "shifts.title": {
+    "text": "Mga shift",
+    "source_hash": "7720fd270ec36609",
+    "origin": "claude"
+  },
+  "shifts.loading": {
+    "text": "Naglo-load…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "shifts.saving": {
+    "text": "Sine-save…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "shifts.cancel": {
+    "text": "Kanselahin",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "shifts.yes": {
+    "text": "Oo",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "shifts.no": {
+    "text": "Hindi",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "shifts.status.assigned": {
+    "text": "Itinalaga",
+    "source_hash": "3635cc21fae0ba77",
+    "origin": "claude"
+  },
+  "shifts.status.confirmed": {
+    "text": "Kumpirmado",
+    "source_hash": "f3d1d058302e8e4a",
+    "origin": "claude"
+  },
+  "shifts.status.declined": {
+    "text": "Hindi makakarating",
+    "source_hash": "57b466e777473e1c",
+    "origin": "claude"
+  },
+  "shifts.status.noShow": {
+    "text": "Hindi sumipot",
+    "source_hash": "032b0f0f6763a4b4",
+    "origin": "claude"
+  },
+  "shifts.status.completed": {
+    "text": "Tapos na",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "shifts.fill.openAria": {
+    "text": "{count} ang nag-sign up, walang limitasyon",
+    "source_hash": "bb5adb3ce6a07891",
+    "origin": "claude"
+  },
+  "shifts.fill.open": {
+    "text": "{count} ang nag-sign up",
+    "source_hash": "48fa41eb6a65e3de",
+    "origin": "claude"
+  },
+  "shifts.fill.aria": {
+    "text": "{count} sa {capacity} puwesto ang napuno",
+    "source_hash": "ce8081d0669ac0d6",
+    "origin": "claude"
+  },
+  "shifts.room.nobody": {
+    "text": "Wala pa",
+    "source_hash": "7f0b6c51168876c4",
+    "origin": "claude"
+  },
+  "shifts.room.shortOne": {
+    "text": "{count} sa {need} — isa pa",
+    "source_hash": "d99f46c34592240f",
+    "origin": "claude"
+  },
+  "shifts.room.short": {
+    "text": "{count} sa {need} — {short} pa",
+    "source_hash": "6ad894462afed265",
+    "origin": "claude"
+  },
+  "shifts.room.going": {
+    "text": "{count} ang pupunta",
+    "source_hash": "4929a6a9bd614dd7",
+    "origin": "claude"
+  },
+  "shifts.form.needName": {
+    "text": "Bigyan ng pangalan ang shift",
+    "source_hash": "f92cd1198ff9a788",
+    "origin": "claude"
+  },
+  "shifts.form.needStart": {
+    "text": "Piliin kung kailan ito magsisimula",
+    "source_hash": "a5b21bee9e310266",
+    "origin": "claude"
+  },
+  "shifts.form.endAfter": {
+    "text": "Dapat pagkatapos ng simula ang wakas",
+    "source_hash": "8ce36ca5566e5d26",
+    "origin": "claude"
+  },
+  "shifts.form.badLimit": {
+    "text": "Limitahan ang sign-up sa: buong bilang, 1 o higit pa",
+    "source_hash": "a8158c7598f73ef6",
+    "origin": "claude"
+  },
+  "shifts.form.new": {
+    "text": "Bagong shift",
+    "source_hash": "a84ea0084d19bc57",
+    "origin": "claude"
+  },
+  "shifts.form.options": {
+    "text": "Higit pang opsyon",
+    "source_hash": "d70329d96f7377c5",
+    "origin": "claude"
+  },
+  "shifts.form.what": {
+    "text": "Ano",
+    "source_hash": "0d53e19b62f77959",
+    "origin": "claude"
+  },
+  "shifts.form.whatExample": {
+    "text": "Bahay-bahay sa Sabado — silangang bahagi",
+    "source_hash": "8dfc26b81335a4e0",
+    "origin": "claude"
+  },
+  "shifts.form.when": {
+    "text": "Kailan",
+    "source_hash": "6fd4f7fc2f802ac1",
+    "origin": "claude"
+  },
+  "shifts.form.where": {
+    "text": "Saan",
+    "source_hash": "8f21334d30829754",
+    "origin": "claude"
+  },
+  "shifts.form.whereExample": {
+    "text": "Opisina ng kampanya",
+    "source_hash": "0ecf86cb0013f92e",
+    "origin": "claude"
+  },
+  "shifts.form.more": {
+    "text": "Higit pang detalye",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "shifts.form.role": {
+    "text": "Tungkulin",
+    "source_hash": "d45722141200d980",
+    "origin": "claude"
+  },
+  "shifts.form.anyRole": {
+    "text": "Kahit anong tungkulin",
+    "source_hash": "85a47b930910c933",
+    "origin": "claude"
+  },
+  "shifts.form.ends": {
+    "text": "Matatapos",
+    "source_hash": "add1df196174b0c1",
+    "origin": "claude"
+  },
+  "shifts.form.instructions": {
+    "text": "Mga tagubilin",
+    "source_hash": "47fbf2d1d96c4744",
+    "origin": "claude"
+  },
+  "shifts.form.instructionsExample": {
+    "text": "Ano ang dadalhin, sino ang hahanapin, paradahan…",
+    "source_hash": "0f3e9f638308f49e",
+    "origin": "claude"
+  },
+  "shifts.form.link": {
+    "text": "Link",
+    "source_hash": "2758f021b8e61db7",
+    "origin": "claude"
+  },
+  "shifts.form.linkExample": {
+    "text": "Mapa ng sakop, dokumento ng sign-up, script ng tawag",
+    "source_hash": "a6d005ecc1d02b66",
+    "origin": "claude"
+  },
+  "shifts.form.turfs": {
+    "text": "Mga sakop",
+    "source_hash": "d5577ae944e62c43",
+    "origin": "claude"
+  },
+  "shifts.form.turfsHint": {
+    "text": "Makukuha ng sinumang sasali ang mga listahang ito ng bahay-bahay",
+    "source_hash": "77ca577d2ce069b4",
+    "origin": "claude"
+  },
+  "shifts.form.limit": {
+    "text": "Limitahan ang sign-up sa",
+    "source_hash": "6fb0d72b237c18cf",
+    "origin": "claude"
+  },
+  "shifts.form.noLimit": {
+    "text": "Walang limitasyon",
+    "source_hash": "0a086e96e05e4427",
+    "origin": "claude"
+  },
+  "shifts.form.create": {
+    "text": "Gumawa ng shift",
+    "source_hash": "d127b1e83da31f39",
+    "origin": "claude"
+  },
+  "shifts.form.edit": {
+    "text": "I-edit ang shift",
+    "source_hash": "97ebef2166cf7af0",
+    "origin": "claude"
+  },
+  "shifts.form.booked": {
+    "text": "{people} ang naka-book",
+    "source_hash": "ff8e90a181745fd8",
+    "origin": "claude"
+  },
+  "shifts.form.public": {
+    "text": "Ipakita sa website",
+    "source_hash": "f8157418426d66c3",
+    "origin": "claude"
+  },
+  "shifts.form.publicHint": {
+    "text": "Makikita ito ng sinuman sa mga event ng site at makakapag-sign up",
+    "source_hash": "0a737f32b4a2f5e7",
+    "origin": "claude"
+  },
+  "shifts.form.save": {
+    "text": "I-save",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "shifts.row.now": {
+    "text": "Ngayon · hanggang {time}",
+    "source_hash": "198a9ddc68192a63",
+    "origin": "claude"
+  },
+  "shifts.row.dropIn": {
+    "text": "Dumaan kahit kailan · {hours}",
+    "source_hash": "6c8ed5f748d664ee",
+    "origin": "claude"
+  },
+  "shifts.row.waiting": {
+    "text": "Hindi pa naipapadala",
+    "source_hash": "65d3590a4e19dd6f",
+    "origin": "claude"
+  },
+  "shifts.row.on": {
+    "text": "Kasali ka ✓",
+    "source_hash": "9e7d72783e171c61",
+    "origin": "claude"
+  },
+  "shifts.row.onHours": {
+    "text": "Kasali ka ✓ · {hours}",
+    "source_hash": "d73b0b334f716a54",
+    "origin": "claude"
+  },
+  "shifts.row.joinAria": {
+    "text": "Isali ako: {title}, {day}, {hours}",
+    "source_hash": "a976aca560fdd072",
+    "origin": "claude"
+  },
+  "shifts.row.join": {
+    "text": "Isali ako",
+    "source_hash": "0908a55b2057792b",
+    "origin": "claude"
+  },
+  "shifts.clash.aria": {
+    "text": "May shift ka na sa oras na iyon",
+    "source_hash": "aab86fb0ee67e7fb",
+    "origin": "claude"
+  },
+  "shifts.clash.ask": {
+    "text": "Nasa {title} ka sa oras na iyon ({hours}). Isali ka pa rin?",
+    "source_hash": "d0de3a2b6b26ede9",
+    "origin": "claude"
+  },
+  "shifts.past.title": {
+    "text": "Mga nakaraang shift",
+    "source_hash": "728fc6c6cc810599",
+    "origin": "claude"
+  },
+  "shifts.past.offline": {
+    "text": "Naglo-load ang mga nakaraang shift kapag may signal",
+    "source_hash": "d8b12083c3088095",
+    "origin": "claude"
+  },
+  "shifts.past.none": {
+    "text": "Walang nakaraang shift.",
+    "source_hash": "389aa564466420f7",
+    "origin": "claude"
+  },
+  "shifts.past.older": {
+    "text": "Ipakita ang mas luma",
+    "source_hash": "f24d873782401e49",
+    "origin": "claude"
+  },
+  "shifts.join.queued": {
+    "text": "{title}: naka-save sa teleponong ito — ipapadala pagbalik ng signal",
+    "source_hash": "5a407964bdd2f964",
+    "origin": "claude"
+  },
+  "shifts.join.done": {
+    "text": "Kasali ka sa {title}",
+    "source_hash": "db7e5cd7d2f50c51",
+    "origin": "claude"
+  },
+  "shifts.list.new": {
+    "text": "Bagong shift",
+    "source_hash": "a84ea0084d19bc57",
+    "origin": "claude"
+  },
+  "shifts.list.newOffline": {
+    "text": "Kailangan ng signal ang mga bagong shift",
+    "source_hash": "015292567384f7c7",
+    "origin": "claude"
+  },
+  "shifts.list.show": {
+    "text": "Ipakita",
+    "source_hash": "977c6a135cc002f9",
+    "origin": "claude"
+  },
+  "shifts.list.week": {
+    "text": "Linggo",
+    "source_hash": "f26adcc0a30f88df",
+    "origin": "claude"
+  },
+  "shifts.list.weekOffline": {
+    "text": "Kailangan ng signal ang board ng linggo",
+    "source_hash": "58632ba94025eb7b",
+    "origin": "claude"
+  },
+  "shifts.list.list": {
+    "text": "Listahan",
+    "source_hash": "d57dc7506dd3dd29",
+    "origin": "claude"
+  },
+  "shifts.list.volunteers": {
+    "text": "Mga boluntaryo",
+    "source_hash": "8a097ccf50ee80b8",
+    "origin": "claude"
+  },
+  "shifts.list.volunteersOffline": {
+    "text": "Kailangan ng signal ang listahan ng boluntaryo",
+    "source_hash": "498ad8f150e444de",
+    "origin": "claude"
+  },
+  "shifts.list.copy": {
+    "text": "Offline na kopya",
+    "source_hash": "297fcb76343afffc",
+    "origin": "claude"
+  },
+  "shifts.list.offline": {
+    "text": "Offline — maglo-load kapag may signal",
+    "source_hash": "71c4d2ddefe4ad48",
+    "origin": "claude"
+  },
+  "shifts.list.none": {
+    "text": "Walang paparating na shift.",
+    "source_hash": "d35d4f591fb5203d",
+    "origin": "claude"
+  },
+  "shifts.list.later": {
+    "text": "Ipakita ang mga susunod na shift",
+    "source_hash": "fe78cd9d4dd3f804",
+    "origin": "claude"
+  },
+  "shifts.list.calendar": {
+    "text": "Ilagay ang mga shift ko sa kalendaryo ko",
+    "source_hash": "cb9205b06206066c",
+    "origin": "claude"
+  },
+  "shifts.vol.noSignIn": {
+    "text": "Walang sign-in sa app — idagdag sila sa sakop sa mapa",
+    "source_hash": "c8b7124f3aff4b21",
+    "origin": "claude"
+  },
+  "shifts.vol.status": {
+    "text": "Kalagayan",
+    "source_hash": "0be94bdccecf113a",
+    "origin": "claude"
+  },
+  "shifts.vol.hours": {
+    "text": "Mga oras",
+    "source_hash": "53de5d5842254f32",
+    "origin": "claude"
+  },
+  "shifts.vol.saveHours": {
+    "text": "I-save ang mga oras",
+    "source_hash": "3e88e7adb600d3de",
+    "origin": "claude"
+  },
+  "shifts.vol.noSignal": {
+    "text": "Walang signal — walang na-save",
+    "source_hash": "661750c146360c40",
+    "origin": "claude"
+  },
+  "shifts.vol.profile": {
+    "text": "Profile",
+    "source_hash": "a9151de551075157",
+    "origin": "claude"
+  },
+  "shifts.vol.removeAria": {
+    "text": "Alisin si {name} sa shift na ito",
+    "source_hash": "b8caaf922f31c69e",
+    "origin": "claude"
+  },
+  "shifts.vol.remove": {
+    "text": "Alisin",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "shifts.vol.removeName": {
+    "text": "Alisin si {name}",
+    "source_hash": "ac1b9fa16c537633",
+    "origin": "claude"
+  },
+  "shifts.vol.removeAsk": {
+    "text": "Alisin si {name}?",
+    "source_hash": "5e543f307ef1d7be",
+    "origin": "claude"
+  },
+  "shifts.vol.you": {
+    "text": "Ikaw",
+    "source_hash": "e6ca0751f88866c4",
+    "origin": "claude"
+  },
+  "shifts.page.turfsNotSaved": {
+    "text": "Hindi na-save ang mga sakop: {error}",
+    "source_hash": "89e46e698dad661c",
+    "origin": "claude"
+  },
+  "shifts.page.back": {
+    "text": "← Mga shift",
+    "source_hash": "b79b64a87034b0f4",
+    "origin": "claude"
+  },
+  "shifts.page.gone": {
+    "text": "Wala na ang shift na iyon.",
+    "source_hash": "39397edc8fa94cbd",
+    "origin": "claude"
+  },
+  "shifts.page.offline": {
+    "text": "Offline — buksan ang shift na ito nang isang beses na may signal.",
+    "source_hash": "9445cee4d40e92f5",
+    "origin": "claude"
+  },
+  "shifts.notify.noBoth": {
+    "text": "Hindi nakakonekta ang email at text.",
+    "source_hash": "8162b52670084b58",
+    "origin": "claude"
+  },
+  "shifts.notify.noEmail": {
+    "text": "Hindi nakakonekta ang email — walang email na ipapadala.",
+    "source_hash": "f4220e8329d17e2c",
+    "origin": "claude"
+  },
+  "shifts.notify.noText": {
+    "text": "Hindi nakakonekta ang pag-text — walang text na ipapadala.",
+    "source_hash": "ad2767eef8351cdb",
+    "origin": "claude"
+  },
+  "shifts.walk.onPhoneOne": {
+    "text": "nasa telepono mo ito",
+    "source_hash": "bf228700fa88cd7e",
+    "origin": "claude"
+  },
+  "shifts.walk.onPhone": {
+    "text": "nasa telepono mo ang mga ito",
+    "source_hash": "abbba517aecec68e",
+    "origin": "claude"
+  },
+  "shifts.walk.joinOne": {
+    "text": "Ilalagay ito ng Isali ako sa telepono mo",
+    "source_hash": "024635889610751b",
+    "origin": "claude"
+  },
+  "shifts.walk.join": {
+    "text": "Ilalagay ang mga ito ng Isali ako sa telepono mo",
+    "source_hash": "66059f7486c79dbf",
+    "origin": "claude"
+  },
+  "shifts.hours.aria": {
+    "text": "Ang mga oras mo",
+    "source_hash": "adda1e5f0db59557",
+    "origin": "claude"
+  },
+  "shifts.hours.anyTime": {
+    "text": "Kahit anong oras {hours}",
+    "source_hash": "e439c87dd6af97b2",
+    "origin": "claude"
+  },
+  "shifts.hours.whole": {
+    "text": "Buong oras",
+    "source_hash": "64c533d0f46f5f18",
+    "origin": "claude"
+  },
+  "shifts.hours.tell": {
+    "text": "Sabihin sa amin kung kailan ka darating",
+    "source_hash": "4377f3e38a89369f",
+    "origin": "claude"
+  },
+  "shifts.hours.change": {
+    "text": "Palitan ang mga oras ko",
+    "source_hash": "ade8a92f5c26f3c8",
+    "origin": "claude"
+  },
+  "shifts.hours.save": {
+    "text": "I-save ang mga oras ko",
+    "source_hash": "9315d7f5a6a2fa8a",
+    "origin": "claude"
+  },
+  "shifts.add.button": {
+    "text": "+ Magdagdag ng boluntaryo",
+    "source_hash": "e1427b570c03807f",
+    "origin": "claude"
+  },
+  "shifts.needsSignal": {
+    "text": "Kailangan ng signal",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  },
+  "shifts.add.title": {
+    "text": "Magdagdag ng boluntaryo",
+    "source_hash": "1560c5f1ed82586e",
+    "origin": "claude"
+  },
+  "shifts.add.exclude": {
+    "text": "sa shift na ito",
+    "source_hash": "37ffb57166061fa0",
+    "origin": "claude"
+  },
+  "shifts.add.placeholder": {
+    "text": "Pangalan, email o telepono…",
+    "source_hash": "648dbc1b0f60899b",
+    "origin": "claude"
+  },
+  "shifts.add.full": {
+    "text": "Puno na. Itakda ang isang tao sa “Hindi makakarating” para magbakante ng puwesto.",
+    "source_hash": "98e8ab5ef647e62b",
+    "origin": "claude"
+  },
+  "shifts.add.done": {
+    "text": "Tapos",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "shifts.add.added": {
+    "text": "✓ Naidagdag si {name}",
+    "source_hash": "badc3a130047d673",
+    "origin": "claude"
+  },
+  "shifts.notify.aria": {
+    "text": "Abisuhan ang mga boluntaryo",
+    "source_hash": "1a9076c76929c782",
+    "origin": "claude"
+  },
+  "shifts.notify.again": {
+    "text": "Abisuhan muli",
+    "source_hash": "5e177472a427aa75",
+    "origin": "claude"
+  },
+  "shifts.notify.everyone": {
+    "text": "Abisuhan ang lahat",
+    "source_hash": "91be35a9ecd1c7b8",
+    "origin": "claude"
+  },
+  "shifts.notify.sendAria": {
+    "text": "Ipadala ang abiso",
+    "source_hash": "13b8cd8e378059f0",
+    "origin": "claude"
+  },
+  "shifts.notify.ask": {
+    "text": "Mag-email at mag-text sa {people}?",
+    "source_hash": "c8d6622a46dd733a",
+    "origin": "claude"
+  },
+  "shifts.notify.sending": {
+    "text": "Ipinapadala…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "shifts.notify.saveOnly": {
+    "text": "I-save — walang ipapadala",
+    "source_hash": "556d5f010d759eaa",
+    "origin": "claude"
+  },
+  "shifts.notify.send": {
+    "text": "Ipadala",
+    "source_hash": "16c9a0d01ce29295",
+    "origin": "claude"
+  },
+  "shifts.notify.connect": {
+    "text": "Ikonekta",
+    "source_hash": "ebeaf9395f2619b7",
+    "origin": "claude"
+  },
+  "shifts.notify.nobody": {
+    "text": "Walang aabisuhan.",
+    "source_hash": "2fc38c3e490cae34",
+    "origin": "claude"
+  },
+  "shifts.notify.details": {
+    "text": "Mga detalye",
+    "source_hash": "aaa148cb3fd861d6",
+    "origin": "claude"
+  },
+  "shifts.notify.results": {
+    "text": "Mga resulta ng abiso",
+    "source_hash": "c102cba04dc6a25b",
+    "origin": "claude"
+  },
+  "shifts.page.edit": {
+    "text": "I-edit",
+    "source_hash": "8443f6f1c070621f",
+    "origin": "claude"
+  },
+  "shifts.off.button": {
+    "text": "Ikansela ang shift",
+    "source_hash": "7acb5a7c75c02e56",
+    "origin": "claude"
+  },
+  "shifts.off.aria": {
+    "text": "Ikansela ang shift na ito",
+    "source_hash": "14b3f2892459b803",
+    "origin": "claude"
+  },
+  "shifts.off.ask": {
+    "text": "Ikansela ang shift na ito?",
+    "source_hash": "ac6054f0778a9cda",
+    "origin": "claude"
+  },
+  "shifts.off.untold": {
+    "text": "Hindi sasabihan ang {people} na naka-book — abisuhan muna sila kung dapat nilang malaman.",
+    "source_hash": "956e91452857097f",
+    "origin": "claude"
+  },
+  "shifts.off.busy": {
+    "text": "Kinakansela…",
+    "source_hash": "9afaef5d4279f9f8",
+    "origin": "claude"
+  },
+  "shifts.off.yes": {
+    "text": "Ikansela ito",
+    "source_hash": "53486a27eb40f375",
+    "origin": "claude"
+  },
+  "shifts.off.keep": {
+    "text": "Ituloy ito",
+    "source_hash": "4589a52d2501fd22",
+    "origin": "claude"
+  },
+  "shifts.saved": {
+    "text": "✓ Na-save",
+    "source_hash": "9931344d702e3355",
+    "origin": "claude"
+  },
+  "shifts.page.moved": {
+    "text": {
+      "one": "✓ Na-save. Nalipat ito — nasa {people} na naka-book ang lumang oras o lugar.",
+      "other": "✓ Na-save. Nalipat ito — nasa {people} na naka-book ang lumang oras o lugar."
+    },
+    "source_hash": "d7479464765ac31d",
+    "origin": "claude"
+  },
+  "shifts.page.tell": {
+    "text": "Ipaalam sa kanila",
+    "source_hash": "775ac45e31374c07",
+    "origin": "claude"
+  },
+  "shifts.page.public": {
+    "text": "Nasa website",
+    "source_hash": "247a6a49e73400ec",
+    "origin": "claude"
+  },
+  "shifts.page.directionsAria": {
+    "text": "Direksyon papunta sa {place} sa Google Maps",
+    "source_hash": "a47c65b772657738",
+    "origin": "claude"
+  },
+  "shifts.page.directions": {
+    "text": "Direksyon",
+    "source_hash": "9394c5a69d830e0b",
+    "origin": "claude"
+  },
+  "shifts.walk.one": {
+    "text": "Listahan ng bahay-bahay",
+    "source_hash": "eac2559c61ada7c6",
+    "origin": "claude"
+  },
+  "shifts.walk.many": {
+    "text": "Mga listahan ng bahay-bahay",
+    "source_hash": "04ee6520700e42a2",
+    "origin": "claude"
+  },
+  "shifts.walk.change": {
+    "text": "Palitan ang mga sakop",
+    "source_hash": "ab50d45729a4a918",
+    "origin": "claude"
+  },
+  "shifts.walk.add": {
+    "text": "Magdagdag ng mga sakop",
+    "source_hash": "b3cdc471877485a1",
+    "origin": "claude"
+  },
+  "shifts.spot.aria": {
+    "text": "Ang puwesto mo",
+    "source_hash": "57cf2a495e9125ff",
+    "origin": "claude"
+  },
+  "shifts.spot.takenBack": {
+    "text": "Ibinalik",
+    "source_hash": "4b7745d835a445b1",
+    "origin": "claude"
+  },
+  "shifts.spot.takeBack": {
+    "text": "Ibalik",
+    "source_hash": "4b1c9bf12d76d1fd",
+    "origin": "claude"
+  },
+  "shifts.spot.on": {
+    "text": "Kasali ka sa shift na ito",
+    "source_hash": "815c2c45fc6f6d27",
+    "origin": "claude"
+  },
+  "shifts.spot.leaveAsk": {
+    "text": "Hindi makakarating?",
+    "source_hash": "914ff7a9d1099988",
+    "origin": "claude"
+  },
+  "shifts.spot.ask": {
+    "text": "Hilingin sa organizer mo na idagdag ka.",
+    "source_hash": "320dd5b94fb734dc",
+    "origin": "claude"
+  },
+  "shifts.page.mainstreet": {
+    "text": "Simulan ang pag-ikot sa mga tindahan",
+    "source_hash": "0c9810c7de0d3103",
+    "origin": "claude"
+  },
+  "shifts.page.crewOffline": {
+    "text": "Kailangan ng signal ang board ng grupo",
+    "source_hash": "27e9607ca2281a24",
+    "origin": "claude"
+  },
+  "shifts.page.roster": {
+    "text": "Kalagayan at contact · {count}",
+    "source_hash": "de5f5e9e34f00ae1",
+    "origin": "claude"
+  },
+  "shifts.page.onShift": {
+    "text": "Sa shift na ito · {count}",
+    "source_hash": "ad5634ff3e8753c6",
+    "origin": "claude"
+  },
+  "shifts.page.nobody": {
+    "text": "Wala pa.",
+    "source_hash": "c89a669a9d7cf083",
+    "origin": "claude"
+  }
+}

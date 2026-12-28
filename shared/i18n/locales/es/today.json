@@ -1,0 +1,983 @@
+{
+  "today.steps.done": {
+    "text": "Hecho",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "today.steps.title": {
+    "text": "Primeros pasos",
+    "source_hash": "257a7e9186df0dc1",
+    "origin": "claude"
+  },
+  "today.steps.do": {
+    "text": "Hacerlo",
+    "source_hash": "1bbc63953df05fdd",
+    "origin": "claude"
+  },
+  "today.steps.manager": {
+    "text": "Lo agrega un responsable",
+    "source_hash": "7cfc616a6477f878",
+    "origin": "claude"
+  },
+  "today.greeting.morning": {
+    "text": "Buenos días",
+    "source_hash": "4bee53095a3f49d1",
+    "origin": "claude"
+  },
+  "today.greeting.afternoon": {
+    "text": "Buenas tardes",
+    "source_hash": "4447546c6c69675c",
+    "origin": "claude"
+  },
+  "today.greeting.evening": {
+    "text": "Buenas noches",
+    "source_hash": "f0bda25a0af1c4ba",
+    "origin": "claude"
+  },
+  "today.greeting.named": {
+    "text": "{greeting}, {name}",
+    "source_hash": "0301935fcb6d7014",
+    "origin": "claude"
+  },
+  "today.back": {
+    "text": "Hoy",
+    "source_hash": "c7861d749321c9e1",
+    "origin": "claude"
+  },
+  "today.loading": {
+    "text": "Cargando…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "today.again": {
+    "text": "Reintentar",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "today.failed": {
+    "text": "No se pudo cargar Hoy — {why}",
+    "source_hash": "2719f65c2dbd56a3",
+    "origin": "claude"
+  },
+  "today.ok": {
+    "text": "OK",
+    "source_hash": "33a9fbc62c74685c",
+    "origin": "claude"
+  },
+  "today.more": {
+    "text": "Más",
+    "source_hash": "09cd4791b12bb022",
+    "origin": "claude"
+  },
+  "today.needsSignal": {
+    "text": "Necesita señal",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  },
+  "today.offline.walk": {
+    "text": "Sin señal — tu lista de recorrido sigue funcionando.",
+    "source_hash": "88ea114942a56481",
+    "origin": "claude"
+  },
+  "today.offline.later": {
+    "text": "Sin señal — esto se completa cuando vuelvas a tener conexión.",
+    "source_hash": "9ce6f6346c088c6d",
+    "origin": "claude"
+  },
+  "today.sample.aria": {
+    "text": "Datos de muestra",
+    "source_hash": "154f6512902e957b",
+    "origin": "claude"
+  },
+  "today.sample.loaded": {
+    "text": "Datos de muestra cargados — {people} personas, {signs} carteles, {gifts} donaciones",
+    "source_hash": "e1d5d244584d69f6",
+    "origin": "claude"
+  },
+  "today.sample.loadFailed": {
+    "text": "No se pudieron cargar los datos de muestra — {why}",
+    "source_hash": "8958d50572530f9f",
+    "origin": "claude"
+  },
+  "today.sample.load": {
+    "text": "Cargar datos de muestra",
+    "source_hash": "64d4d0c405f36779",
+    "origin": "claude"
+  },
+  "today.sample.import": {
+    "text": "Importa tu lista",
+    "source_hash": "3c03b5660e1c6c23",
+    "origin": "claude"
+  },
+  "today.sample.already": {
+    "text": "Ya hay personas de muestra. Bórralas primero.",
+    "source_hash": "c70b37a3aae746fe",
+    "origin": "claude"
+  },
+  "today.sample.lineDesk": {
+    "text": "Los datos de muestra están cargados",
+    "source_hash": "69e0df6a3694ae84",
+    "origin": "claude"
+  },
+  "today.sample.lineField": {
+    "text": "Datos de muestra · votantes inventados",
+    "source_hash": "81f49b19673f7ed0",
+    "origin": "claude"
+  },
+  "today.sample.cleared": {
+    "text": "Datos de muestra borrados",
+    "source_hash": "d3865fe27ab756e6",
+    "origin": "claude"
+  },
+  "today.sample.clearedPeople": {
+    "text": "Datos de muestra borrados — {count} personas eliminadas",
+    "source_hash": "e69423eb59bd256f",
+    "origin": "claude"
+  },
+  "today.sample.clearFailed": {
+    "text": "No se pudieron borrar los datos de muestra — {why}",
+    "source_hash": "ee3688a678a012bf",
+    "origin": "claude"
+  },
+  "today.sample.clear": {
+    "text": "Borrar datos de muestra",
+    "source_hash": "060a05783916a049",
+    "origin": "claude"
+  },
+  "today.sample.ask": {
+    "text": "¿Eliminar todos los datos de muestra? Tus propios registros se quedan.",
+    "source_hash": "add8bd98ccb67262",
+    "origin": "claude"
+  },
+  "today.sample.clearing": {
+    "text": "Borrando…",
+    "source_hash": "83af0d2549b432b1",
+    "origin": "claude"
+  },
+  "today.sample.clearIt": {
+    "text": "Borrar",
+    "source_hash": "14f72efae53abcec",
+    "origin": "claude"
+  },
+  "today.sample.keepIt": {
+    "text": "Conservar",
+    "source_hash": "4589a52d2501fd22",
+    "origin": "claude"
+  },
+  "today.band.support": {
+    "text": "A favor",
+    "source_hash": "facf91f75116f9d6",
+    "origin": "claude"
+  },
+  "today.band.undecided": {
+    "text": "Indecisos",
+    "source_hash": "72d1b83c959728a1",
+    "origin": "claude"
+  },
+  "today.band.opposed": {
+    "text": "En contra",
+    "source_hash": "93a3714ea181528b",
+    "origin": "claude"
+  },
+  "today.support.item": {
+    "text": "{label} {count} ({pct} %)",
+    "source_hash": "6e254a8eed16a48b",
+    "origin": "claude"
+  },
+  "today.support.aria": {
+    "text": "Desglose del apoyo",
+    "source_hash": "3a2a2b2f4b470366",
+    "origin": "claude"
+  },
+  "today.support.none": {
+    "text": "Aún no hay valoraciones — cada puerta va llenando esto.",
+    "source_hash": "97d9ef3a0fb26f89",
+    "origin": "claude"
+  },
+  "today.support.variants": {
+    "text": "En contra, según a quién votan",
+    "source_hash": "ce57efd91182f0ad",
+    "origin": "claude"
+  },
+  "today.support.rated": {
+    "text": "{count} valoradas",
+    "source_hash": "e7659fb21f4d6e7b",
+    "origin": "claude"
+  },
+  "today.support.map": {
+    "text": "Abrir el mapa",
+    "source_hash": "a2d3ae78f7df0000",
+    "origin": "claude"
+  },
+  "today.support.path": {
+    "text": "Camino a la victoria",
+    "source_hash": "5bd922ef0646b35e",
+    "origin": "claude"
+  },
+  "today.goal.unavailable": {
+    "text": "Camino a la victoria: no disponible",
+    "source_hash": "6ee17df565a63c87",
+    "origin": "claude"
+  },
+  "today.goal.none": {
+    "text": "Aún no hay número para ganar · {link}",
+    "source_hash": "4d837f41d86d36f7",
+    "origin": "claude"
+  },
+  "today.goal.setLink": {
+    "text": "Defínelo en Camino a la victoria ›",
+    "source_hash": "1e94bfb7bb309db2",
+    "origin": "claude"
+  },
+  "today.goal.label": {
+    "text": "{label}:",
+    "source_hash": "acfc988fef62fef6",
+    "origin": "claude"
+  },
+  "today.goal.line": {
+    "text": "{label} {supporters} de {needed} simpatizantes · {rest}",
+    "source_hash": "8d1dc9622aade80f",
+    "origin": "claude"
+  },
+  "today.goal.toGo": {
+    "text": "Faltan {count}",
+    "source_hash": "6223f5e985e0dddd",
+    "origin": "claude"
+  },
+  "today.goal.reached": {
+    "text": "Número para ganar alcanzado ✓",
+    "source_hash": "77737189e2373fee",
+    "origin": "claude"
+  },
+  "today.goal.days": {
+    "text": {
+      "one": "Queda {count} día",
+      "many": "Quedan {count} días",
+      "other": "Quedan {count} días"
+    },
+    "source_hash": "81299c8f51763b4c",
+    "origin": "claude"
+  },
+  "today.goal.daysWeek": {
+    "text": {
+      "one": "Queda {count} día · unos {week} por semana para llegar",
+      "many": "Quedan {count} días · unos {week} por semana para llegar",
+      "other": "Quedan {count} días · unos {week} por semana para llegar"
+    },
+    "source_hash": "2065e0ec54bbe1d7",
+    "origin": "claude"
+  },
+  "today.goal.others": {
+    "text": {
+      "one": "+ {count} contienda más en Camino a la victoria",
+      "many": "+ {count} contiendas más en Camino a la victoria",
+      "other": "+ {count} contiendas más en Camino a la victoria"
+    },
+    "source_hash": "6ea7822ccd4bf66c",
+    "origin": "claude"
+  },
+  "today.nums.doors": {
+    "text": "Puertas esta semana",
+    "source_hash": "56ef709805cc2355",
+    "origin": "claude"
+  },
+  "today.nums.supporters": {
+    "text": "Simpatizantes",
+    "source_hash": "56af89af8f59c84f",
+    "origin": "claude"
+  },
+  "today.nums.supportersAria": {
+    "text": "Simpatizantes {count}",
+    "source_hash": "6e757c186ec8c941",
+    "origin": "claude"
+  },
+  "today.nums.supportersOf": {
+    "text": "Simpatizantes {count} de {needed} necesarios",
+    "source_hash": "f974b5ebaa0ca801",
+    "origin": "claude"
+  },
+  "today.nums.supportersNone": {
+    "text": "Simpatizantes — aún sin valoraciones",
+    "source_hash": "3d8296c898bb5515",
+    "origin": "claude"
+  },
+  "today.nums.ofNeeded": {
+    "text": "de {needed} necesarios",
+    "source_hash": "6276a2b017414c68",
+    "origin": "claude"
+  },
+  "today.nums.raised": {
+    "text": "Total recaudado",
+    "source_hash": "0bb14f699ef99932",
+    "origin": "claude"
+  },
+  "today.nums.raisedAria": {
+    "text": "Total recaudado {amount}",
+    "source_hash": "ff63d793a21f0b08",
+    "origin": "claude"
+  },
+  "today.vote.where": {
+    "text": "Dónde votar",
+    "source_hash": "2e8681103e1b8274",
+    "origin": "claude"
+  },
+  "today.gotv.aria": {
+    "text": "Movilizar el voto",
+    "source_hash": "7e30f0eb723ad8bd",
+    "origin": "claude"
+  },
+  "today.gotv.eyebrow": {
+    "text": "Movilizar el voto · {day}",
+    "source_hash": "0ca262dd0ff68a80",
+    "origin": "claude"
+  },
+  "today.gotv.election": {
+    "text": "Día de las elecciones",
+    "source_hash": "98d195750de6e6f0",
+    "origin": "claude"
+  },
+  "today.gotv.advance": {
+    "text": "Voto anticipado",
+    "source_hash": "e1215088e7f1750d",
+    "origin": "claude"
+  },
+  "today.gotv.plain": {
+    "text": "Movilización",
+    "source_hash": "cad7325a759c6a9e",
+    "origin": "claude"
+  },
+  "today.gotv.practice": {
+    "text": "Práctica",
+    "source_hash": "71519ca809c93969",
+    "origin": "claude"
+  },
+  "today.gotv.noList": {
+    "text": "Aún no hay nadie en tu lista — pide a la oficina una zona o llamadas.",
+    "source_hash": "3e4ff93623156a9b",
+    "origin": "claude"
+  },
+  "today.gotv.voted": {
+    "text": "{voted} de {supporters} simpatizantes han votado",
+    "source_hash": "5e31f47fbb5b79f5",
+    "origin": "claude"
+  },
+  "today.gotv.votedLeft": {
+    "text": "{voted} de {supporters} simpatizantes han votado · faltan {left}",
+    "source_hash": "9fc90b3c4c36a034",
+    "origin": "claude"
+  },
+  "today.gotv.call": {
+    "text": "Llamar a quienes no han votado",
+    "source_hash": "4bb42c6993aece6e",
+    "origin": "claude"
+  },
+  "today.gotv.map": {
+    "text": "Mapa: quiénes no han votado",
+    "source_hash": "f969ae6afbb45714",
+    "origin": "claude"
+  },
+  "today.needs.title": {
+    "text": "Te necesita",
+    "source_hash": "00d89eba8cd4e505",
+    "origin": "claude"
+  },
+  "today.needs.caught": {
+    "text": "Todo al día.",
+    "source_hash": "b5f2b38bea67a3d7",
+    "origin": "claude"
+  },
+  "today.needs.overLimit": {
+    "text": "Por encima del límite",
+    "source_hash": "421f50a6c72fbe00",
+    "origin": "claude"
+  },
+  "today.needs.moreGifts": {
+    "text": {
+      "one": "{count} donación más",
+      "many": "{count} donaciones más",
+      "other": "{count} donaciones más"
+    },
+    "source_hash": "e516e9b403605c4e",
+    "origin": "claude"
+  },
+  "today.needs.volunteers": {
+    "text": {
+      "one": "{count} voluntario nuevo",
+      "many": "{count} voluntarios nuevos",
+      "other": "{count} voluntarios nuevos"
+    },
+    "source_hash": "a39a42884ecc08a5",
+    "origin": "claude"
+  },
+  "today.needs.shortOne": {
+    "text": "{filled} de {need} — falta uno",
+    "source_hash": "b3ce0f58edb2d9ed",
+    "origin": "claude"
+  },
+  "today.needs.short": {
+    "text": "{filled} de {need} — faltan {short}",
+    "source_hash": "31e4ce1d0aca7a73",
+    "origin": "claude"
+  },
+  "today.needs.signs": {
+    "text": {
+      "one": "{count} cartel por colocar",
+      "many": "{count} carteles por colocar",
+      "other": "{count} carteles por colocar"
+    },
+    "source_hash": "3e33926051b00362",
+    "origin": "claude"
+  },
+  "today.needs.followups": {
+    "text": {
+      "one": "{count} seguimiento",
+      "many": "{count} seguimientos",
+      "other": "{count} seguimientos"
+    },
+    "source_hash": "8074f8f92fe18b7d",
+    "origin": "claude"
+  },
+  "today.needs.overdue": {
+    "text": "{count} atrasados",
+    "source_hash": "e855af0eb8ed96bd",
+    "origin": "claude"
+  },
+  "today.needs.letters": {
+    "text": {
+      "one": "{count} carta",
+      "many": "{count} cartas",
+      "other": "{count} cartas"
+    },
+    "source_hash": "c7ecc70daefbd83e",
+    "origin": "claude"
+  },
+  "today.needs.replies": {
+    "text": {
+      "one": "{count} respuesta a tus cartas",
+      "many": "{count} respuestas a tus cartas",
+      "other": "{count} respuestas a tus cartas"
+    },
+    "source_hash": "1648865d68fc6d23",
+    "origin": "claude"
+  },
+  "today.needs.requests": {
+    "text": {
+      "one": "{count} pedido desde las puertas",
+      "many": "{count} pedidos desde las puertas",
+      "other": "{count} pedidos desde las puertas"
+    },
+    "source_hash": "e4293213530192d6",
+    "origin": "claude"
+  },
+  "today.needs.texts": {
+    "text": {
+      "one": "{count} mensaje nuevo",
+      "many": "{count} mensajes nuevos",
+      "other": "{count} mensajes nuevos"
+    },
+    "source_hash": "4fbead8e9e957806",
+    "origin": "claude"
+  },
+  "today.needs.moved": {
+    "text": {
+      "one": "{count} se mudó — necesita una dirección",
+      "many": "{count} se mudaron — necesitan una dirección",
+      "other": "{count} se mudaron — necesitan una dirección"
+    },
+    "source_hash": "90cf645bdc5fa93d",
+    "origin": "claude"
+  },
+  "today.needs.email": {
+    "text": "Conectar el correo",
+    "source_hash": "1063de117942f411",
+    "origin": "claude"
+  },
+  "today.needs.authMissing": {
+    "text": "La línea «Autorizado por» es obligatoria desde el {day}",
+    "source_hash": "d822bb7f3a9854b0",
+    "origin": "claude"
+  },
+  "today.needs.authReach": {
+    "text": "La línea «Autorizado por» necesita una forma de contactar a tu agente financiero antes del {day}",
+    "source_hash": "960d4a80032f7792",
+    "origin": "claude"
+  },
+  "today.needs.chipMissing": {
+    "text": "Falta",
+    "source_hash": "aa683e500a2c6905",
+    "origin": "claude"
+  },
+  "today.needs.chipNotComplete": {
+    "text": "Incompleto",
+    "source_hash": "d7be439d376f6a8c",
+    "origin": "claude"
+  },
+  "today.needs.chipAdd": {
+    "text": "Agregarlo",
+    "source_hash": "35941f4fb6107c4c",
+    "origin": "claude"
+  },
+  "today.needs.autoMissing": {
+    "text": {
+      "one": "{count} correo o mensaje automático salió sin la línea desde el {day}",
+      "many": "{count} correos y mensajes automáticos salieron sin la línea desde el {day}",
+      "other": "{count} correos y mensajes automáticos salieron sin la línea desde el {day}"
+    },
+    "source_hash": "709b50c02ab04a36",
+    "origin": "claude"
+  },
+  "today.needs.testsMissing": {
+    "text": {
+      "one": "{count} correo de prueba salió sin la línea desde el {day}",
+      "many": "{count} correos de prueba salieron sin la línea desde el {day}",
+      "other": "{count} correos de prueba salieron sin la línea desde el {day}"
+    },
+    "source_hash": "070e989ba24e6302",
+    "origin": "claude"
+  },
+  "today.needs.visits": {
+    "text": "Visitas del soporte de base.win",
+    "source_hash": "9d865956ea808262",
+    "origin": "claude"
+  },
+  "today.needs.visit": {
+    "text": "El soporte de base.win inició sesión · {day} {time}",
+    "source_hash": "11adfdac690e8da1",
+    "origin": "claude"
+  },
+  "today.spots": {
+    "text": {
+      "one": "Queda {count} lugar",
+      "many": "Quedan {count} lugares",
+      "other": "Quedan {count} lugares"
+    },
+    "source_hash": "9b8d7f4c1a27a2d5",
+    "origin": "claude"
+  },
+  "today.coming": {
+    "text": "Próximamente",
+    "source_hash": "ea14a216eb4c640a",
+    "origin": "claude"
+  },
+  "today.shift.none": {
+    "text": "No hay turnos planificados",
+    "source_hash": "056c66deb6d7a6e9",
+    "origin": "claude"
+  },
+  "today.shift.plan": {
+    "text": "Planificar uno",
+    "source_hash": "9bd7237fb9361232",
+    "origin": "claude"
+  },
+  "today.shift.next": {
+    "text": "Próximo turno",
+    "source_hash": "fac78795da2aadd3",
+    "origin": "claude"
+  },
+  "today.shift.yours": {
+    "text": "Tu próximo turno",
+    "source_hash": "dce63379c57dbc89",
+    "origin": "claude"
+  },
+  "today.shift.noOpen": {
+    "text": "No hay turnos abiertos",
+    "source_hash": "5dbea6d7a3897f53",
+    "origin": "claude"
+  },
+  "today.shift.open": {
+    "text": "Turno abierto",
+    "source_hash": "bf17b161133a4df8",
+    "origin": "claude"
+  },
+  "today.turf.noDoors": {
+    "text": "Aún no hay puertas",
+    "source_hash": "77c5f3e8016ef8b7",
+    "origin": "claude"
+  },
+  "today.turf.done": {
+    "text": "Todo hecho",
+    "source_hash": "e7d34a95fcc6ead2",
+    "origin": "claude"
+  },
+  "today.turf.left": {
+    "text": {
+      "one": "Queda {count} puerta",
+      "many": "Quedan {count} puertas",
+      "other": "Quedan {count} puertas"
+    },
+    "source_hash": "e4415d3c293504d8",
+    "origin": "claude"
+  },
+  "today.turf.again": {
+    "text": "{left} · {count} para reintentar",
+    "source_hash": "3ffc1ae5194f0ab5",
+    "origin": "claude"
+  },
+  "today.lists.one": {
+    "text": "Tu lista de recorrido",
+    "source_hash": "96b12bfa39f55083",
+    "origin": "claude"
+  },
+  "today.lists.yours": {
+    "text": "Tus listas de recorrido",
+    "source_hash": "b91a6731abbad33e",
+    "origin": "claude"
+  },
+  "today.lists.others": {
+    "text": "Tus otras listas de recorrido",
+    "source_hash": "c2384dedca8a4b07",
+    "origin": "claude"
+  },
+  "today.lists.count": {
+    "text": "{count} listas de recorrido",
+    "source_hash": "89baf09aa444f2d4",
+    "origin": "claude"
+  },
+  "today.lists.done": {
+    "text": "— Todo hecho",
+    "source_hash": "7d85cf8e50f1bb0c",
+    "origin": "claude"
+  },
+  "today.row.calendar": {
+    "text": "Calendario",
+    "source_hash": "2dbdfe3237647aed",
+    "origin": "claude"
+  },
+  "today.row.signs": {
+    "text": "Carteles",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "today.row.calls": {
+    "text": "Llamadas",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "today.row.mainstreet": {
+    "text": "Recorrido comercial",
+    "source_hash": "6b77b2ff8866a851",
+    "origin": "claude"
+  },
+  "today.row.myPeople": {
+    "text": "Mi gente",
+    "source_hash": "86d130eaf3325947",
+    "origin": "claude"
+  },
+  "today.row.myPeopleCount": {
+    "text": "Mi gente · {count}",
+    "source_hash": "41e66740bdd210b4",
+    "origin": "claude"
+  },
+  "today.row.replies": {
+    "text": {
+      "one": "{count} respuesta",
+      "many": "{count} respuestas",
+      "other": "{count} respuestas"
+    },
+    "source_hash": "d33446e0fe17faf3",
+    "origin": "claude"
+  },
+  "today.row.share": {
+    "text": {
+      "one": "Compartir · {count} publicación",
+      "many": "Compartir · {count} publicaciones",
+      "other": "Compartir · {count} publicaciones"
+    },
+    "source_hash": "aec7bacb5d811f8a",
+    "origin": "claude"
+  },
+  "today.letters.row": {
+    "text": "Cartas al director",
+    "source_hash": "2114e097b5be67f8",
+    "origin": "claude"
+  },
+  "today.letters.replies": {
+    "text": {
+      "one": "Tus cartas · {count} respuesta",
+      "many": "Tus cartas · {count} respuestas",
+      "other": "Tus cartas · {count} respuestas"
+    },
+    "source_hash": "c9746b5302662b95",
+    "origin": "claude"
+  },
+  "today.canvass.aria": {
+    "text": "Puerta a puerta",
+    "source_hash": "2e1b6401b2ddb363",
+    "origin": "claude"
+  },
+  "today.canvass.start": {
+    "text": "Empezar el puerta a puerta",
+    "source_hash": "7affd0357f883ea4",
+    "origin": "claude"
+  },
+  "today.canvass.gotv": {
+    "text": "Movilizar el voto",
+    "source_hash": "7e30f0eb723ad8bd",
+    "origin": "claude"
+  },
+  "today.canvass.none": {
+    "text": "Aún no hay lista de recorrido — elige una puerta en el mapa.",
+    "source_hash": "61b681a150315be8",
+    "origin": "claude"
+  },
+  "today.calls.aria": {
+    "text": "Llamadas",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "today.calls.make": {
+    "text": "Hacer llamadas",
+    "source_hash": "0ebe6bbfa1370cdd",
+    "origin": "claude"
+  },
+  "today.duty.aria": {
+    "text": "Quién votó",
+    "source_hash": "054d403cc0b30e77",
+    "origin": "claude"
+  },
+  "today.duty.enter": {
+    "text": "Registrar quién votó",
+    "source_hash": "aeb6cb06af049e91",
+    "origin": "claude"
+  },
+  "today.duty.pick": {
+    "text": "Elige el lugar de votación en cada hoja",
+    "source_hash": "b358c5a3731204af",
+    "origin": "claude"
+  },
+  "today.duty.unsent": {
+    "text": {
+      "one": "Tienes {count} nombre sin enviar",
+      "many": "Tienes {count} nombres sin enviar",
+      "other": "Tienes {count} nombres sin enviar"
+    },
+    "source_hash": "a50cfd4cfe091222",
+    "origin": "claude"
+  },
+  "today.duty.turf": {
+    "text": "Tu zona: {name}",
+    "source_hash": "78115efdbf43b8ad",
+    "origin": "claude"
+  },
+  "today.duty.turfDoors": {
+    "text": {
+      "one": "Tu zona: {name} · {count} puerta",
+      "many": "Tu zona: {name} · {count} puertas",
+      "other": "Tu zona: {name} · {count} puertas"
+    },
+    "source_hash": "18989f3e3975154e",
+    "origin": "claude"
+  },
+  "today.mine.you": {
+    "text": "Tú",
+    "source_hash": "e6ca0751f88866c4",
+    "origin": "claude"
+  },
+  "today.mine.team": {
+    "text": "Equipo",
+    "source_hash": "fd06fb0fd7f590fe",
+    "origin": "claude"
+  },
+  "today.mine.door": {
+    "text": {
+      "one": "puerta esta semana",
+      "many": "puertas esta semana",
+      "other": "puertas esta semana"
+    },
+    "source_hash": "1b6c1976e918883f",
+    "origin": "claude"
+  },
+  "today.mine.call": {
+    "text": {
+      "one": "llamada esta semana",
+      "many": "llamadas esta semana",
+      "other": "llamadas esta semana"
+    },
+    "source_hash": "e167ba657fd54a3c",
+    "origin": "claude"
+  },
+  "today.mine.text": {
+    "text": {
+      "one": "mensaje esta semana",
+      "many": "mensajes esta semana",
+      "other": "mensajes esta semana"
+    },
+    "source_hash": "be1169217b34a025",
+    "origin": "claude"
+  },
+  "today.mine.talk": {
+    "text": {
+      "one": "conversación en persona esta semana",
+      "many": "conversaciones en persona esta semana",
+      "other": "conversaciones en persona esta semana"
+    },
+    "source_hash": "9b6868003ca021b7",
+    "origin": "claude"
+  },
+  "today.mine.lit": {
+    "text": {
+      "one": "puerta con folleto esta semana",
+      "many": "puertas con folleto esta semana",
+      "other": "puertas con folleto esta semana"
+    },
+    "source_hash": "c24ccd4bb5c0e433",
+    "origin": "claude"
+  },
+  "today.cand.title": {
+    "text": "Tu día",
+    "source_hash": "525635714b9fe192",
+    "origin": "claude"
+  },
+  "today.cand.loadingAria": {
+    "text": "Cargando",
+    "source_hash": "0a6d56e5c6561448",
+    "origin": "claude"
+  },
+  "today.cand.callTime": {
+    "text": "Hora de llamadas",
+    "source_hash": "19f3c5189d84144b",
+    "origin": "claude"
+  },
+  "today.cand.start": {
+    "text": "Empezar la hora de llamadas",
+    "source_hash": "1f42d8832985ce43",
+    "origin": "claude"
+  },
+  "today.cand.toCall": {
+    "text": "{count} por llamar",
+    "source_hash": "3e43b57fa9c07edf",
+    "origin": "claude"
+  },
+  "today.cand.lists": {
+    "text": "{count} listas",
+    "source_hash": "965b557a99bd2f4a",
+    "origin": "claude"
+  },
+  "today.cand.pledged": {
+    "text": "{amount} comprometidos esta semana",
+    "source_hash": "0f934ff8e6a03b03",
+    "origin": "claude"
+  },
+  "today.cand.met": {
+    "text": "Conocí a alguien",
+    "source_hash": "b50e23e41abd1e1e",
+    "origin": "claude"
+  },
+  "today.cand.callUnavailable": {
+    "text": "Hora de llamadas: no disponible",
+    "source_hash": "3abf2fee145b47b0",
+    "origin": "claude"
+  },
+  "today.cand.week": {
+    "text": "Tu semana · {count}",
+    "source_hash": "f81434aa1117f54c",
+    "origin": "claude"
+  },
+  "today.cand.calendar": {
+    "text": "Tu calendario",
+    "source_hash": "d95beb8214e669d5",
+    "origin": "claude"
+  },
+  "today.race.noSignal": {
+    "text": "Tu contienda: sin señal",
+    "source_hash": "2d0a628b48a654a8",
+    "origin": "claude"
+  },
+  "today.race.unavailable": {
+    "text": "Tu contienda: no disponible",
+    "source_hash": "4fa016b9383bd8b7",
+    "origin": "claude"
+  },
+  "today.race.supporters": {
+    "text": "Simpatizantes",
+    "source_hash": "56af89af8f59c84f",
+    "origin": "claude"
+  },
+  "today.race.needed": {
+    "text": "Necesarios",
+    "source_hash": "51993f4783bc4878",
+    "origin": "claude"
+  },
+  "today.race.days": {
+    "text": "Días restantes",
+    "source_hash": "e1bb060f4fed2c9e",
+    "origin": "claude"
+  },
+  "today.race.aria": {
+    "text": "Tu contienda: {label}",
+    "source_hash": "ff70ee72008edb1c",
+    "origin": "claude"
+  },
+  "today.race.cap": {
+    "text": "Tu contienda · {label}",
+    "source_hash": "c4600fd33cfb4978",
+    "origin": "claude"
+  },
+  "today.desk.activity": {
+    "text": "Actividad",
+    "source_hash": "20b1278b3da3b515",
+    "origin": "claude"
+  },
+  "today.goto.title": {
+    "text": "Ir a",
+    "source_hash": "6e9e59f0d44899f3",
+    "origin": "claude"
+  },
+  "today.goto.all": {
+    "text": "Todos los lugares y personas",
+    "source_hash": "94ad36af66b075a1",
+    "origin": "claude"
+  },
+  "today.week.lead": {
+    "text": "Esta semana: {list}",
+    "source_hash": "8070afed184787cb",
+    "origin": "claude"
+  },
+  "today.week.calls": {
+    "text": {
+      "one": "{count} llamada",
+      "many": "{count} llamadas",
+      "other": "{count} llamadas"
+    },
+    "source_hash": "bd11c565be7deaf6",
+    "origin": "claude"
+  },
+  "today.week.texts": {
+    "text": {
+      "one": "{count} mensaje",
+      "many": "{count} mensajes",
+      "other": "{count} mensajes"
+    },
+    "source_hash": "f8fa5ce5521a93fc",
+    "origin": "claude"
+  },
+  "today.week.inPerson": {
+    "text": "{count} en persona",
+    "source_hash": "d23dc08eec5c68ce",
+    "origin": "claude"
+  },
+  "today.week.raised": {
+    "text": "{amount} recaudados",
+    "source_hash": "b487fb3b599a8665",
+    "origin": "claude"
+  },
+  "today.all.lead": {
+    "text": "En total: {list}",
+    "source_hash": "58ccd2fdb71390c6",
+    "origin": "claude"
+  },
+  "today.all.people": {
+    "text": "{count} personas",
+    "source_hash": "087f93660086165f",
+    "origin": "claude"
+  },
+  "today.all.gifts": {
+    "text": {
+      "one": "{count} donación",
+      "many": "{count} donaciones",
+      "other": "{count} donaciones"
+    },
+    "source_hash": "1a7d2322e9acbf69",
+    "origin": "claude"
+  }
+}

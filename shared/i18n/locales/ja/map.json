@@ -1,0 +1,914 @@
+{
+  "map.place.aria": {
+    "text": "まだ地図にない人",
+    "source_hash": "16beb518530b6950",
+    "origin": "claude"
+  },
+  "map.place.title": {
+    "text": "手動でピンを置く · {count}",
+    "source_hash": "c9d05de78c151db5",
+    "origin": "claude"
+  },
+  "map.place.search": {
+    "text": "検索",
+    "source_hash": "b7829ac9fa425151",
+    "origin": "claude"
+  },
+  "map.place.placeholder": {
+    "text": "名前か通りを検索",
+    "source_hash": "a29c20eddf8f1926",
+    "origin": "claude"
+  },
+  "map.place.partial": {
+    "text": "{count}件中{shown}件 · 検索でさらに表示",
+    "source_hash": "9bbba5b64fa2e868",
+    "origin": "claude"
+  },
+  "map.place.offline": {
+    "text": "オフライン — 電波があると読み込みます",
+    "source_hash": "71c4d2ddefe4ad48",
+    "origin": "claude"
+  },
+  "map.place.noMatch": {
+    "text": "一致なし",
+    "source_hash": "a3f3e314de2877c8",
+    "origin": "claude"
+  },
+  "map.place.all": {
+    "text": "全員が地図にあります",
+    "source_hash": "017397671f8cb230",
+    "origin": "claude"
+  },
+  "map.turf.doorsDone": {
+    "text": "完了した訪問先",
+    "source_hash": "77fa24bf43fcbb92",
+    "origin": "claude"
+  },
+  "map.turf.notSaved": {
+    "text": "保存できませんでした — もう一度お試しください",
+    "source_hash": "418f1b5d6f182bb2",
+    "origin": "claude"
+  },
+  "map.turf.teamAdded": {
+    "text": "{name}を追加しました",
+    "source_hash": "91fda7d01279a22d",
+    "origin": "claude"
+  },
+  "map.turf.theTeam": {
+    "text": "チーム",
+    "source_hash": "ed4a4e12090d7139",
+    "origin": "claude"
+  },
+  "map.turf.notDeleted": {
+    "text": "削除できませんでした — もう一度お試しください",
+    "source_hash": "66ecb4c455d74917",
+    "origin": "claude"
+  },
+  "map.turf.close": {
+    "text": "担当区域を閉じる",
+    "source_hash": "09588effb4c28274",
+    "origin": "claude"
+  },
+  "map.turf.left": {
+    "text": {
+      "other": "残り {count}軒"
+    },
+    "source_hash": "e4415d3c293504d8",
+    "origin": "claude"
+  },
+  "map.turf.noDoors": {
+    "text": "訪問先なし",
+    "source_hash": "382f0385f2028553",
+    "origin": "claude"
+  },
+  "map.turf.allDone": {
+    "text": "すべて完了",
+    "source_hash": "e7d34a95fcc6ead2",
+    "origin": "claude"
+  },
+  "map.turf.retry": {
+    "text": "利用できません — 再試行",
+    "source_hash": "782acf8fd0f33064",
+    "origin": "claude"
+  },
+  "map.turf.countsOffline": {
+    "text": "電波がありません — 戻ると件数を読み込みます",
+    "source_hash": "c8ffacee72b7f713",
+    "origin": "claude"
+  },
+  "map.loading": {
+    "text": "読み込み中…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "map.turf.open": {
+    "text": "訪問リストを開く",
+    "source_hash": "363548ffee3c1cac",
+    "origin": "claude"
+  },
+  "map.turf.noOne": {
+    "text": "まだ誰もいません",
+    "source_hash": "2928cbdf6bce132d",
+    "origin": "claude"
+  },
+  "map.turf.you": {
+    "text": "（あなた）",
+    "source_hash": "41993a523aaf66c8",
+    "origin": "claude"
+  },
+  "map.turf.takeOffName": {
+    "text": "{name}をこの担当区域から外す",
+    "source_hash": "8631509a999ab68d",
+    "origin": "claude"
+  },
+  "map.turf.takeOff": {
+    "text": "この担当区域から外す",
+    "source_hash": "a6240192325b49bc",
+    "origin": "claude"
+  },
+  "map.turf.everyone": {
+    "text": "全員が入っています",
+    "source_hash": "5cc25cd6e2ac67b3",
+    "origin": "claude"
+  },
+  "map.turf.invite": {
+    "text": "誰かを招待",
+    "source_hash": "e3ead725dc76247a",
+    "origin": "claude"
+  },
+  "map.turf.addLabel": {
+    "text": "訪問ボランティアを追加",
+    "source_hash": "bbecb6fcfd0ad997",
+    "origin": "claude"
+  },
+  "map.offline": {
+    "text": "オフライン",
+    "source_hash": "ce58727669017189",
+    "origin": "claude"
+  },
+  "map.turf.teamFailed": {
+    "text": "チームを読み込めませんでした",
+    "source_hash": "be24f458a1966619",
+    "origin": "claude"
+  },
+  "map.turf.addPick": {
+    "text": "訪問ボランティアを追加…",
+    "source_hash": "4c63775a382067b5",
+    "origin": "claude"
+  },
+  "map.turf.add": {
+    "text": "追加",
+    "source_hash": "7ace4e742cf0f3dc",
+    "origin": "claude"
+  },
+  "map.turf.statLeft": {
+    "text": "残り",
+    "source_hash": "48bbee82a794adc8",
+    "origin": "claude"
+  },
+  "map.turf.statPeople": {
+    "text": "人数",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "map.turf.statRated": {
+    "text": "評価済み",
+    "source_hash": "25db2592f45e89ad",
+    "origin": "claude"
+  },
+  "map.turf.confirmDelete": {
+    "text": "削除の確認",
+    "source_hash": "ff0e76f0698edc79",
+    "origin": "claude"
+  },
+  "map.turf.deleteAsk": {
+    "text": "この担当区域を削除しますか？訪問記録は残ります。",
+    "source_hash": "9c41e0c1db399d8f",
+    "origin": "claude"
+  },
+  "map.turf.deleting": {
+    "text": "削除中…",
+    "source_hash": "f31e1aa586f199fb",
+    "origin": "claude"
+  },
+  "map.turf.deleteYes": {
+    "text": "はい、削除",
+    "source_hash": "1e8033d3ad93fab0",
+    "origin": "claude"
+  },
+  "map.no": {
+    "text": "いいえ",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "map.turf.delete": {
+    "text": "担当区域を削除",
+    "source_hash": "84f699e4004b15da",
+    "origin": "claude"
+  },
+  "map.turf.all": {
+    "text": "すべての担当区域",
+    "source_hash": "e77f8b7929fb4fb2",
+    "origin": "claude"
+  },
+  "map.sign.close": {
+    "text": "看板を閉じる",
+    "source_hash": "19a66b2a6d6836cc",
+    "origin": "claude"
+  },
+  "map.sign.all": {
+    "text": "すべての看板",
+    "source_hash": "b9ab95fefc7c5d57",
+    "origin": "claude"
+  },
+  "map.name.needed": {
+    "text": "名前を追加してください",
+    "source_hash": "92b7d1d86e29a0ea",
+    "origin": "claude"
+  },
+  "map.name.title": {
+    "text": "この担当区域に名前を付ける",
+    "source_hash": "f62f7fa29630e8a2",
+    "origin": "claude"
+  },
+  "map.name.discardAria": {
+    "text": "この担当区域を破棄",
+    "source_hash": "7c8b1a87ec4ec381",
+    "origin": "claude"
+  },
+  "map.name.label": {
+    "text": "担当区域の名前",
+    "source_hash": "950861c412f445d4",
+    "origin": "claude"
+  },
+  "map.saving": {
+    "text": "保存中…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "map.name.save": {
+    "text": "担当区域を保存",
+    "source_hash": "6566803c06fdf757",
+    "origin": "claude"
+  },
+  "map.name.keep": {
+    "text": "描き続ける",
+    "source_hash": "5ebca52d4b38ebc3",
+    "origin": "claude"
+  },
+  "map.name.discard": {
+    "text": "破棄",
+    "source_hash": "611e36c205d16f8e",
+    "origin": "claude"
+  },
+  "map.show.signs": {
+    "text": "看板",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "map.show.signsStatus": {
+    "text": "状況別の看板",
+    "source_hash": "7edb8edabf0164e1",
+    "origin": "claude"
+  },
+  "map.show.signsKind": {
+    "text": "種類別の看板",
+    "source_hash": "bef12dc89e2bfd87",
+    "origin": "claude"
+  },
+  "map.show.aria": {
+    "text": "地図に表示",
+    "source_hash": "0cc8f05b8e80cfe5",
+    "origin": "claude"
+  },
+  "map.show.title": {
+    "text": "表示",
+    "source_hash": "977c6a135cc002f9",
+    "origin": "claude"
+  },
+  "map.show.votingFor": {
+    "text": "投票先",
+    "source_hash": "3224a0545ef9ab7f",
+    "origin": "claude"
+  },
+  "map.show.map": {
+    "text": "地図",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "map.show.onMap": {
+    "text": "地図上",
+    "source_hash": "2e407ccb8669cfe8",
+    "origin": "claude"
+  },
+  "map.show.turfs": {
+    "text": "担当区域",
+    "source_hash": "d5577ae944e62c43",
+    "origin": "claude"
+  },
+  "map.show.you": {
+    "text": "あなた",
+    "source_hash": "e6ca0751f88866c4",
+    "origin": "claude"
+  },
+  "map.show.share": {
+    "text": "外出中に現在地を共有",
+    "source_hash": "3e0b699e222004a7",
+    "origin": "claude"
+  },
+  "map.show.shareOn": {
+    "text": "オンの間、管理者のダッシュボードにあなたの現在地が約1分ごとに表示されます。終わったらオフにしてください。",
+    "source_hash": "d0e628aa5a86365e",
+    "origin": "claude"
+  },
+  "map.show.shareOff": {
+    "text": "オフです。戸別訪問中にオンにすると、管理者のダッシュボードに現在地が表示されます。",
+    "source_hash": "a999bf75123889a1",
+    "origin": "claude"
+  },
+  "map.walkLists": {
+    "text": "訪問リスト",
+    "source_hash": "04ee6520700e42a2",
+    "origin": "claude"
+  },
+  "map.draw": {
+    "text": "担当区域を描く",
+    "source_hash": "2751f59b0d856ec6",
+    "origin": "claude"
+  },
+  "map.show.place": {
+    "text": "{count}人を地図に配置",
+    "source_hash": "b06d95f71f282d32",
+    "origin": "claude"
+  },
+  "map.show.check": {
+    "text": "地図の確認",
+    "source_hash": "17fbe7ea1471d257",
+    "origin": "claude"
+  },
+  "map.key.aria": {
+    "text": "色の意味",
+    "source_hash": "6fdbbc6211855b5d",
+    "origin": "claude"
+  },
+  "map.walkList": {
+    "text": "訪問リスト",
+    "source_hash": "eac2559c61ada7c6",
+    "origin": "claude"
+  },
+  "map.draw.max": {
+    "text": "最大{count}点 — 「完了」をタップ",
+    "source_hash": "5b3c30f5b5f9a1d5",
+    "origin": "claude"
+  },
+  "map.toast.notPlaced": {
+    "text": "配置できませんでした — もう一度お試しください",
+    "source_hash": "55da7deef256555a",
+    "origin": "claude"
+  },
+  "map.toast.building": {
+    "text": "その建物を開けませんでした — もう一度お試しください",
+    "source_hash": "6c6834bf66090113",
+    "origin": "claude"
+  },
+  "map.toast.door": {
+    "text": "その訪問先を開けませんでした — もう一度お試しください",
+    "source_hash": "4ae5bfb08ecf8ec1",
+    "origin": "claude"
+  },
+  "map.toast.noLocation": {
+    "text": "このデバイスには位置情報がありません",
+    "source_hash": "392caf18a8eff915",
+    "origin": "claude"
+  },
+  "map.toast.blocked": {
+    "text": "位置情報がブロックされています",
+    "source_hash": "a322d7f05c7f4b15",
+    "origin": "claude"
+  },
+  "map.toast.notFound": {
+    "text": "現在地が見つかりませんでした",
+    "source_hash": "bfc0537f4411350c",
+    "origin": "claude"
+  },
+  "map.add.newDoor": {
+    "text": "新しい訪問先",
+    "source_hash": "368c7a2f3cfc316c",
+    "origin": "claude"
+  },
+  "map.toast.staffOnly": {
+    "text": "訪問先を追加できるのはスタッフだけです",
+    "source_hash": "9cf2eb9cfe4c63d0",
+    "origin": "claude"
+  },
+  "map.draw.closeHere": {
+    "text": "ここで担当区域を閉じる",
+    "source_hash": "273a3664619558f6",
+    "origin": "claude"
+  },
+  "map.canvas": {
+    "text": "戸別訪問マップ",
+    "source_hash": "1bd64455eed62c5e",
+    "origin": "claude"
+  },
+  "map.draw.corners": {
+    "text": {
+      "other": "角{count}点"
+    },
+    "source_hash": "d35ae3fb3fa9401f",
+    "origin": "claude"
+  },
+  "map.draw.tap": {
+    "text": "角をタップ",
+    "source_hash": "8228685377b52577",
+    "origin": "claude"
+  },
+  "map.draw.undo": {
+    "text": "元に戻す",
+    "source_hash": "a1baab7fdbeab822",
+    "origin": "claude"
+  },
+  "map.draw.finish": {
+    "text": "完了",
+    "source_hash": "75e5c8071ac48827",
+    "origin": "claude"
+  },
+  "map.draw.cancelAria": {
+    "text": "描画をキャンセル",
+    "source_hash": "6c7397c56c352485",
+    "origin": "claude"
+  },
+  "map.cancel": {
+    "text": "キャンセル",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "map.place.tapWhere": {
+    "text": "{name}さんの住まいをタップ",
+    "source_hash": "740eee7a69c82ab7",
+    "origin": "claude"
+  },
+  "map.add.move": {
+    "text": "地図をタップしてピンを移動",
+    "source_hash": "f10daaaad69a8b1c",
+    "origin": "claude"
+  },
+  "map.add.type": {
+    "text": "住所を入力するか、新しい訪問先をタップ",
+    "source_hash": "a5b20d84a1c507ad",
+    "origin": "claude"
+  },
+  "map.place.missing": {
+    "text": "{name}さんは地図にありません",
+    "source_hash": "51e6081e017d4fe2",
+    "origin": "claude"
+  },
+  "map.place.place": {
+    "text": "配置",
+    "source_hash": "db5da4c037cd8f84",
+    "origin": "claude"
+  },
+  "map.place.noPerson": {
+    "text": "人が見つかりません",
+    "source_hash": "db7d7f47a44e8875",
+    "origin": "claude"
+  },
+  "map.turf.notFound": {
+    "text": "担当区域が見つかりません",
+    "source_hash": "5ca7e30f9c2458aa",
+    "origin": "claude"
+  },
+  "map.turf.notYours": {
+    "text": "あなたの担当区域ではありません — オーガナイザーに聞いてください",
+    "source_hash": "97ff46e611009561",
+    "origin": "claude"
+  },
+  "map.show.label": {
+    "text": "表示：",
+    "source_hash": "6b5d7fd88cc13e2e",
+    "origin": "claude"
+  },
+  "map.draw.aria": {
+    "text": "担当区域を描く",
+    "source_hash": "1618179e2bc03db8",
+    "origin": "claude"
+  },
+  "map.place.notOn": {
+    "text": "地図にない",
+    "source_hash": "37c3127044c34d69",
+    "origin": "claude"
+  },
+  "map.placing.paused": {
+    "text": "住所の配置は一時停止中です",
+    "source_hash": "95a154fb1a5af0bf",
+    "origin": "claude"
+  },
+  "map.placing.running": {
+    "text": "住所を地図に配置しています",
+    "source_hash": "d1190edc76dffdc5",
+    "origin": "claude"
+  },
+  "map.place.byHand": {
+    "text": "手動でピンを置く",
+    "source_hash": "bfe4d7ee38a816a7",
+    "origin": "claude"
+  },
+  "map.copy": {
+    "text": "オフラインコピー",
+    "source_hash": "297fcb76343afffc",
+    "origin": "claude"
+  },
+  "map.hint": {
+    "text": "家をタップして始める",
+    "source_hash": "2d0013609f7ccf69",
+    "origin": "claude"
+  },
+  "map.tiles.noStreets": {
+    "text": "地図に道路が表示されていません",
+    "source_hash": "f976cc33001f24d8",
+    "origin": "claude"
+  },
+  "map.tiles.notLoading": {
+    "text": "地図を読み込めません",
+    "source_hash": "425035803067d4fb",
+    "origin": "claude"
+  },
+  "map.tiles.tryLook": {
+    "text": "{look}を試す",
+    "source_hash": "41a18872c1835f3c",
+    "origin": "claude"
+  },
+  "map.tiles.again": {
+    "text": "再試行",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "map.tiles.why": {
+    "text": "なぜ？",
+    "source_hash": "6d6d48d9a23594e1",
+    "origin": "claude"
+  },
+  "map.tiles.offline": {
+    "text": "電波がありません — 戻ると地図も戻ります。訪問先はすべてここにあります。",
+    "source_hash": "31c690a759f5074f",
+    "origin": "claude"
+  },
+  "map.tiles.googleDown": {
+    "text": "Google マップを読み込めません — 無料の地図を表示しています",
+    "source_hash": "9256dabd27a7cf03",
+    "origin": "claude"
+  },
+  "map.tiles.switchedStreets": {
+    "text": "地図に道路が表示されなかったため、{look}に切り替えました",
+    "source_hash": "462e2cecd338d198",
+    "origin": "claude"
+  },
+  "map.tiles.switched": {
+    "text": "地図を読み込めなかったため、{look}に切り替えました",
+    "source_hash": "fc0940ce7b143b79",
+    "origin": "claude"
+  },
+  "map.filter.mine": {
+    "text": "自分の担当区域",
+    "source_hash": "466e877b1e3d7e08",
+    "origin": "claude"
+  },
+  "map.wholeList": {
+    "text": "リスト全体",
+    "source_hash": "c83f076d026d8275",
+    "origin": "claude"
+  },
+  "map.locate": {
+    "text": "現在地を表示",
+    "source_hash": "0f90e9d39cc47995",
+    "origin": "claude"
+  },
+  "map.add.title": {
+    "text": "訪問先を追加（または地図を長押し）",
+    "source_hash": "afd2541bbfe7e90a",
+    "origin": "claude"
+  },
+  "map.add.aria": {
+    "text": "訪問先を追加",
+    "source_hash": "50a98b2b6c2b9e88",
+    "origin": "claude"
+  },
+  "map.add.door": {
+    "text": "訪問先",
+    "source_hash": "ae0003c8ca0afcac",
+    "origin": "claude"
+  },
+  "map.empty.offlineWalk": {
+    "text": "電波がありません — 訪問リストはそのまま使えます",
+    "source_hash": "2209d47ec3193449",
+    "origin": "claude"
+  },
+  "map.empty.offline": {
+    "text": "電波がありません — 戻ると訪問先を読み込みます",
+    "source_hash": "89374c8822ddc15f",
+    "origin": "claude"
+  },
+  "map.error.offline": {
+    "text": "電波がありません — 読み込み済みの訪問先を表示しています",
+    "source_hash": "ab5a587afbdad851",
+    "origin": "claude"
+  },
+  "map.error.turfs": {
+    "text": "担当区域を読み込めませんでした",
+    "source_hash": "f274399d36b95e35",
+    "origin": "claude"
+  },
+  "map.empty.area": {
+    "text": "地図があなたの街で開くよう、base.win に地図の範囲の設定を依頼してください。",
+    "source_hash": "49eee7d480182b82",
+    "origin": "claude"
+  },
+  "map.empty.nobody": {
+    "text": "ここには登録された人がいません",
+    "source_hash": "ac0ec822abd373fc",
+    "origin": "claude"
+  },
+  "map.empty.back": {
+    "text": "リストに戻る",
+    "source_hash": "5ee4b8f30c2e9133",
+    "origin": "claude"
+  },
+  "map.empty.noTurf": {
+    "text": "まだ担当区域がありません — オーガナイザーが割り当てると、その訪問先がここに表示されます",
+    "source_hash": "9acedc91b614e6ee",
+    "origin": "claude"
+  },
+  "map.empty.noDoorsTurf": {
+    "text": "担当区域にまだ訪問先がありません — オーガナイザーに聞いてください",
+    "source_hash": "00cd3163b546922b",
+    "origin": "claude"
+  },
+  "map.empty.noDoors": {
+    "text": "まだ訪問先がありません",
+    "source_hash": "77c5f3e8016ef8b7",
+    "origin": "claude"
+  },
+  "map.add.button": {
+    "text": "+ 訪問先を追加",
+    "source_hash": "e27ec68078fc7842",
+    "origin": "claude"
+  },
+  "map.empty.noDoorsAsk": {
+    "text": "まだ訪問先がありません — オーガナイザーに聞いてください",
+    "source_hash": "b0643b72f6eda60f",
+    "origin": "claude"
+  },
+  "map.check.close": {
+    "text": "地図の確認を閉じる",
+    "source_hash": "9a8f8e39b7f80a6b",
+    "origin": "claude"
+  },
+  "map.filter.all": {
+    "text": "すべて",
+    "source_hash": "8af5178f0d2f3d45",
+    "origin": "claude"
+  },
+  "map.filter.support": {
+    "text": "支持（1–2）",
+    "source_hash": "8fdc5977c4e800d3",
+    "origin": "claude"
+  },
+  "map.filter.undecided": {
+    "text": "未定",
+    "source_hash": "72d1b83c959728a1",
+    "origin": "claude"
+  },
+  "map.filter.opposed": {
+    "text": "反対",
+    "source_hash": "93a3714ea181528b",
+    "origin": "claude"
+  },
+  "map.filter.unrated": {
+    "text": "未評価",
+    "source_hash": "58477d319a8637b8",
+    "origin": "claude"
+  },
+  "map.filter.signs": {
+    "text": "看板あり",
+    "source_hash": "7131cf99b103421f",
+    "origin": "claude"
+  },
+  "map.filter.gotv": {
+    "text": "支持、未投票",
+    "source_hash": "d18e5b6b5ff3342f",
+    "origin": "claude"
+  },
+  "map.filter.voted": {
+    "text": "投票済み",
+    "source_hash": "bc6258eae9e969c1",
+    "origin": "claude"
+  },
+  "map.zoom.signs": {
+    "text": "看板",
+    "source_hash": "e742d511e81a6d91",
+    "origin": "claude"
+  },
+  "map.zoom.voted": {
+    "text": "投票済みの人",
+    "source_hash": "d9382b6b4c0ebd3a",
+    "origin": "claude"
+  },
+  "map.zoom.gotv": {
+    "text": "まだ投票していない支持者",
+    "source_hash": "f01a0b64ebf11dfd",
+    "origin": "claude"
+  },
+  "map.zoom.each": {
+    "text": "拡大すると一軒ずつ表示されます",
+    "source_hash": "9d5a6b8460e5cf5b",
+    "origin": "claude"
+  },
+  "map.zoom.see": {
+    "text": "拡大すると{what}が表示されます",
+    "source_hash": "daf0afa45457a5e0",
+    "origin": "claude"
+  },
+  "map.filter.voting": {
+    "text": "{name}に投票",
+    "source_hash": "d8c17c49382a4db2",
+    "origin": "claude"
+  },
+  "map.key.unrated": {
+    "text": "まだ聞いていません",
+    "source_hash": "c17431fe194da8e4",
+    "origin": "claude"
+  },
+  "map.key.support": {
+    "text": "支持",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "map.key.undecided": {
+    "text": "未定",
+    "source_hash": "72d1b83c959728a1",
+    "origin": "claude"
+  },
+  "map.key.opposed": {
+    "text": "反対",
+    "source_hash": "93a3714ea181528b",
+    "origin": "claude"
+  },
+  "map.count.units": {
+    "text": {
+      "other": "{count}戸"
+    },
+    "source_hash": "9308c80b8126ceef",
+    "origin": "claude"
+  },
+  "map.count.doors": {
+    "text": {
+      "other": "{count}軒"
+    },
+    "source_hash": "9a0c4a2a637da39f",
+    "origin": "claude"
+  },
+  "map.count.people": {
+    "text": {
+      "other": "{count}人"
+    },
+    "source_hash": "3f689c8354420b5c",
+    "origin": "claude"
+  },
+  "map.bldg.label": {
+    "text": "{address}、建物、{units}",
+    "source_hash": "ceeda918f8b922d3",
+    "origin": "claude"
+  },
+  "map.bldg.tag": {
+    "text": "建物",
+    "source_hash": "f7997a6d015e06a4",
+    "origin": "claude"
+  },
+  "map.house.label": {
+    "text": "{address}、玄関が{count}ある家：{doors}",
+    "source_hash": "c0d680ce11455884",
+    "origin": "claude"
+  },
+  "map.cluster.title": {
+    "text": "{doors} — タップで拡大",
+    "source_hash": "fe139701c881da6a",
+    "origin": "claude"
+  },
+  "map.key.blocks": {
+    "text": "四角は1ブロックです — 拡大すると訪問先が表示されます",
+    "source_hash": "799becd8255df3c0",
+    "origin": "claude"
+  },
+  "map.key.dotsSquares": {
+    "text": "点は訪問先、四角は建物です",
+    "source_hash": "2c922d9aec882e5d",
+    "origin": "claude"
+  },
+  "map.key.dots": {
+    "text": "点は訪問先です",
+    "source_hash": "7a9abb1dee1818cb",
+    "origin": "claude"
+  },
+  "map.show.pillLoading": {
+    "text": "読み込み中",
+    "source_hash": "d116c90de94e58be",
+    "origin": "claude"
+  },
+  "map.show.pillZoom": {
+    "text": "拡大すると数えます",
+    "source_hash": "617d281fd5321099",
+    "origin": "claude"
+  },
+  "map.show.inView": {
+    "text": "表示範囲に{count}",
+    "source_hash": "a73d9bd172b3cec8",
+    "origin": "claude"
+  },
+  "map.show.pillAria": {
+    "text": "表示：{filter}、{count}",
+    "source_hash": "0a5ca6fd346bd531",
+    "origin": "claude"
+  },
+  "map.place.notOnAria": {
+    "text": "{people}が地図にありません",
+    "source_hash": "9a5ff4116cbba05c",
+    "origin": "claude"
+  },
+  "map.empty.needPin": {
+    "text": {
+      "other": "{count}人にピンが必要です"
+    },
+    "source_hash": "eb4aa1f461b068d8",
+    "origin": "claude"
+  },
+  "map.placing.words": {
+    "text": "住所を配置中 · {total}件中{done}件",
+    "source_hash": "1ee9f9f003f16dfe",
+    "origin": "claude"
+  },
+  "map.placing.wordsPaused": {
+    "text": "住所の配置を一時停止中 · {total}件中{done}件",
+    "source_hash": "f2a7e956942249e5",
+    "origin": "claude"
+  },
+  "map.counts.peopleAnd": {
+    "text": "表示範囲の人を評価別に表示 — 拡大すると訪問先と{what}が見えます。",
+    "source_hash": "50988e26226b9888",
+    "origin": "claude"
+  },
+  "map.counts.people": {
+    "text": "表示範囲の人を評価別に表示 — 拡大すると訪問先が見えます。",
+    "source_hash": "899ec345bef52ef9",
+    "origin": "claude"
+  },
+  "map.counts.doors": {
+    "text": "表示範囲の訪問先。",
+    "source_hash": "c8e45d85caf40612",
+    "origin": "claude"
+  },
+  "map.unit.next": {
+    "text": "次の部屋 · {unit}",
+    "source_hash": "e865066cda49ab70",
+    "origin": "claude"
+  },
+  "map.tiles.offGoogle": {
+    "text": "Google マップの設定を無視しました",
+    "source_hash": "fba9badfc7e10523",
+    "origin": "claude"
+  },
+  "map.tiles.offProvider": {
+    "text": "プロバイダー名を無視しました",
+    "source_hash": "a52cf203f0edc444",
+    "origin": "claude"
+  },
+  "map.tiles.offUrl": {
+    "text": "カスタムアドレスを無視しました",
+    "source_hash": "1d83ddb3a52943ed",
+    "origin": "claude"
+  },
+  "map.tiles.offZoom": {
+    "text": "最大ズームを無視しました",
+    "source_hash": "6b6150ebbc2a9c16",
+    "origin": "claude"
+  },
+  "map.tiles.offCarto": {
+    "text": "CARTO にキーが必要になりました — CARTO キーの設定（BASE_TILE_CARTO_KEY）",
+    "source_hash": "dbaf692786743deb",
+    "origin": "claude"
+  },
+  "map.tiles.lineOff": {
+    "text": "地図タイル：{source} — {off}",
+    "source_hash": "a22753a31d3d13b3",
+    "origin": "claude"
+  },
+  "map.tiles.line": {
+    "text": "地図タイル：{source}",
+    "source_hash": "fed645b255dc721a",
+    "origin": "claude"
+  },
+  "map.sign.sign": {
+    "text": "看板",
+    "source_hash": "8ea33a82a1a24648",
+    "origin": "claude"
+  }
+}

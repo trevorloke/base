@@ -1,0 +1,1070 @@
+{
+  "today.steps.done": {
+    "text": "تم",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "today.steps.title": {
+    "text": "البدء",
+    "source_hash": "257a7e9186df0dc1",
+    "origin": "claude"
+  },
+  "today.steps.do": {
+    "text": "نفِّذ",
+    "source_hash": "1bbc63953df05fdd",
+    "origin": "claude"
+  },
+  "today.steps.manager": {
+    "text": "يضيف هذا أحد المديرين",
+    "source_hash": "7cfc616a6477f878",
+    "origin": "claude"
+  },
+  "today.greeting.morning": {
+    "text": "صباح الخير",
+    "source_hash": "4bee53095a3f49d1",
+    "origin": "claude"
+  },
+  "today.greeting.afternoon": {
+    "text": "مساء الخير",
+    "source_hash": "4447546c6c69675c",
+    "origin": "claude"
+  },
+  "today.greeting.evening": {
+    "text": "مساء الخير",
+    "source_hash": "f0bda25a0af1c4ba",
+    "origin": "claude"
+  },
+  "today.greeting.named": {
+    "text": "{greeting}، {name}",
+    "source_hash": "0301935fcb6d7014",
+    "origin": "claude"
+  },
+  "today.back": {
+    "text": "اليوم",
+    "source_hash": "c7861d749321c9e1",
+    "origin": "claude"
+  },
+  "today.loading": {
+    "text": "جارٍ التحميل…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "today.again": {
+    "text": "حاول مجددًا",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "today.failed": {
+    "text": "تعذّر تحميل اليوم — {why}",
+    "source_hash": "2719f65c2dbd56a3",
+    "origin": "claude"
+  },
+  "today.ok": {
+    "text": "حسنًا",
+    "source_hash": "33a9fbc62c74685c",
+    "origin": "claude"
+  },
+  "today.more": {
+    "text": "المزيد",
+    "source_hash": "09cd4791b12bb022",
+    "origin": "claude"
+  },
+  "today.needsSignal": {
+    "text": "يحتاج إلى إشارة",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  },
+  "today.offline.walk": {
+    "text": "لا توجد إشارة — قائمة جولتك ما زالت تعمل.",
+    "source_hash": "88ea114942a56481",
+    "origin": "claude"
+  },
+  "today.offline.later": {
+    "text": "لا توجد إشارة — يكتمل هذا عند عودتك إلى الاتصال.",
+    "source_hash": "9ce6f6346c088c6d",
+    "origin": "claude"
+  },
+  "today.sample.aria": {
+    "text": "بيانات تجريبية",
+    "source_hash": "154f6512902e957b",
+    "origin": "claude"
+  },
+  "today.sample.loaded": {
+    "text": "تم تحميل البيانات التجريبية — {people} شخصًا، {signs} لافتة، {gifts} تبرعًا",
+    "source_hash": "e1d5d244584d69f6",
+    "origin": "claude"
+  },
+  "today.sample.loadFailed": {
+    "text": "تعذّر تحميل البيانات التجريبية — {why}",
+    "source_hash": "8958d50572530f9f",
+    "origin": "claude"
+  },
+  "today.sample.load": {
+    "text": "تحميل بيانات تجريبية",
+    "source_hash": "64d4d0c405f36779",
+    "origin": "claude"
+  },
+  "today.sample.import": {
+    "text": "استورد قائمتك",
+    "source_hash": "3c03b5660e1c6c23",
+    "origin": "claude"
+  },
+  "today.sample.already": {
+    "text": "يوجد أشخاص تجريبيون بالفعل. امسحهم أولًا.",
+    "source_hash": "c70b37a3aae746fe",
+    "origin": "claude"
+  },
+  "today.sample.lineDesk": {
+    "text": "البيانات التجريبية محمّلة",
+    "source_hash": "69e0df6a3694ae84",
+    "origin": "claude"
+  },
+  "today.sample.lineField": {
+    "text": "بيانات تجريبية · ناخبون وهميون",
+    "source_hash": "81f49b19673f7ed0",
+    "origin": "claude"
+  },
+  "today.sample.cleared": {
+    "text": "تم مسح البيانات التجريبية",
+    "source_hash": "d3865fe27ab756e6",
+    "origin": "claude"
+  },
+  "today.sample.clearedPeople": {
+    "text": "تم مسح البيانات التجريبية — أُزيل {count} شخصًا",
+    "source_hash": "e69423eb59bd256f",
+    "origin": "claude"
+  },
+  "today.sample.clearFailed": {
+    "text": "تعذّر مسح البيانات التجريبية — {why}",
+    "source_hash": "ee3688a678a012bf",
+    "origin": "claude"
+  },
+  "today.sample.clear": {
+    "text": "مسح البيانات التجريبية",
+    "source_hash": "060a05783916a049",
+    "origin": "claude"
+  },
+  "today.sample.ask": {
+    "text": "إزالة كل البيانات التجريبية؟ سجلاتك الخاصة تبقى.",
+    "source_hash": "add8bd98ccb67262",
+    "origin": "claude"
+  },
+  "today.sample.clearing": {
+    "text": "جارٍ المسح…",
+    "source_hash": "83af0d2549b432b1",
+    "origin": "claude"
+  },
+  "today.sample.clearIt": {
+    "text": "امسحها",
+    "source_hash": "14f72efae53abcec",
+    "origin": "claude"
+  },
+  "today.sample.keepIt": {
+    "text": "أبقِها",
+    "source_hash": "4589a52d2501fd22",
+    "origin": "claude"
+  },
+  "today.band.support": {
+    "text": "مؤيد",
+    "source_hash": "facf91f75116f9d6",
+    "origin": "claude"
+  },
+  "today.band.undecided": {
+    "text": "متردد",
+    "source_hash": "72d1b83c959728a1",
+    "origin": "claude"
+  },
+  "today.band.opposed": {
+    "text": "معارض",
+    "source_hash": "93a3714ea181528b",
+    "origin": "claude"
+  },
+  "today.support.item": {
+    "text": "{label} {count} ({pct}%)",
+    "source_hash": "6e254a8eed16a48b",
+    "origin": "claude"
+  },
+  "today.support.aria": {
+    "text": "تفصيل التأييد",
+    "source_hash": "3a2a2b2f4b470366",
+    "origin": "claude"
+  },
+  "today.support.none": {
+    "text": "لا توجد تقييمات بعد — كل باب يملأ هذا.",
+    "source_hash": "97d9ef3a0fb26f89",
+    "origin": "claude"
+  },
+  "today.support.variants": {
+    "text": "المعارضون، بحسب من يصوّتون له",
+    "source_hash": "ce57efd91182f0ad",
+    "origin": "claude"
+  },
+  "today.support.rated": {
+    "text": "تم تقييم {count}",
+    "source_hash": "e7659fb21f4d6e7b",
+    "origin": "claude"
+  },
+  "today.support.map": {
+    "text": "افتح الخريطة",
+    "source_hash": "a2d3ae78f7df0000",
+    "origin": "claude"
+  },
+  "today.support.path": {
+    "text": "الطريق إلى الفوز",
+    "source_hash": "5bd922ef0646b35e",
+    "origin": "claude"
+  },
+  "today.goal.unavailable": {
+    "text": "الطريق إلى الفوز: غير متاح",
+    "source_hash": "6ee17df565a63c87",
+    "origin": "claude"
+  },
+  "today.goal.none": {
+    "text": "لا يوجد رقم للفوز بعد · {link}",
+    "source_hash": "4d837f41d86d36f7",
+    "origin": "claude"
+  },
+  "today.goal.setLink": {
+    "text": "حدِّده في الطريق إلى الفوز",
+    "source_hash": "1e94bfb7bb309db2",
+    "origin": "claude"
+  },
+  "today.goal.label": {
+    "text": "{label}:",
+    "source_hash": "acfc988fef62fef6",
+    "origin": "claude"
+  },
+  "today.goal.line": {
+    "text": "{label} {supporters} من {needed} مؤيد · {rest}",
+    "source_hash": "8d1dc9622aade80f",
+    "origin": "claude"
+  },
+  "today.goal.toGo": {
+    "text": "بقي {count}",
+    "source_hash": "6223f5e985e0dddd",
+    "origin": "claude"
+  },
+  "today.goal.reached": {
+    "text": "تم بلوغ رقم الفوز ✓",
+    "source_hash": "77737189e2373fee",
+    "origin": "claude"
+  },
+  "today.goal.days": {
+    "text": {
+      "zero": "لم يبقَ أي يوم",
+      "one": "بقي يوم واحد",
+      "two": "بقي يومان",
+      "few": "بقيت {count} أيام",
+      "many": "بقي {count} يومًا",
+      "other": "بقي {count} يومًا"
+    },
+    "source_hash": "81299c8f51763b4c",
+    "origin": "claude"
+  },
+  "today.goal.daysWeek": {
+    "text": {
+      "zero": "بقي {count} يومًا · نحو {week} في الأسبوع للوصول",
+      "one": "بقي يوم واحد · نحو {week} في الأسبوع للوصول",
+      "two": "بقي يومان · نحو {week} في الأسبوع للوصول",
+      "few": "بقيت {count} أيام · نحو {week} في الأسبوع للوصول",
+      "many": "بقي {count} يومًا · نحو {week} في الأسبوع للوصول",
+      "other": "بقي {count} يومًا · نحو {week} في الأسبوع للوصول"
+    },
+    "source_hash": "2065e0ec54bbe1d7",
+    "origin": "claude"
+  },
+  "today.goal.others": {
+    "text": {
+      "zero": "+ {count} سباقًا آخر في الطريق إلى الفوز",
+      "one": "+ سباق آخر في الطريق إلى الفوز",
+      "two": "+ سباقان آخران في الطريق إلى الفوز",
+      "few": "+ {count} سباقات أخرى في الطريق إلى الفوز",
+      "many": "+ {count} سباقًا آخر في الطريق إلى الفوز",
+      "other": "+ {count} سباقًا آخر في الطريق إلى الفوز"
+    },
+    "source_hash": "6ea7822ccd4bf66c",
+    "origin": "claude"
+  },
+  "today.nums.doors": {
+    "text": "أبواب هذا الأسبوع",
+    "source_hash": "56ef709805cc2355",
+    "origin": "claude"
+  },
+  "today.nums.supporters": {
+    "text": "المؤيدون",
+    "source_hash": "56af89af8f59c84f",
+    "origin": "claude"
+  },
+  "today.nums.supportersAria": {
+    "text": "المؤيدون {count}",
+    "source_hash": "6e757c186ec8c941",
+    "origin": "claude"
+  },
+  "today.nums.supportersOf": {
+    "text": "المؤيدون {count} من {needed} مطلوبين",
+    "source_hash": "f974b5ebaa0ca801",
+    "origin": "claude"
+  },
+  "today.nums.supportersNone": {
+    "text": "المؤيدون — لا توجد تقييمات بعد",
+    "source_hash": "3d8296c898bb5515",
+    "origin": "claude"
+  },
+  "today.nums.ofNeeded": {
+    "text": "من {needed} مطلوبين",
+    "source_hash": "6276a2b017414c68",
+    "origin": "claude"
+  },
+  "today.nums.raised": {
+    "text": "إجمالي التبرعات",
+    "source_hash": "0bb14f699ef99932",
+    "origin": "claude"
+  },
+  "today.nums.raisedAria": {
+    "text": "إجمالي التبرعات {amount}",
+    "source_hash": "ff63d793a21f0b08",
+    "origin": "claude"
+  },
+  "today.vote.where": {
+    "text": "أين تصوّت",
+    "source_hash": "2e8681103e1b8274",
+    "origin": "claude"
+  },
+  "today.gotv.aria": {
+    "text": "حشد الأصوات",
+    "source_hash": "7e30f0eb723ad8bd",
+    "origin": "claude"
+  },
+  "today.gotv.eyebrow": {
+    "text": "حشد الأصوات · {day}",
+    "source_hash": "0ca262dd0ff68a80",
+    "origin": "claude"
+  },
+  "today.gotv.election": {
+    "text": "يوم الانتخابات",
+    "source_hash": "98d195750de6e6f0",
+    "origin": "claude"
+  },
+  "today.gotv.advance": {
+    "text": "التصويت المبكر",
+    "source_hash": "e1215088e7f1750d",
+    "origin": "claude"
+  },
+  "today.gotv.plain": {
+    "text": "حشد الأصوات",
+    "source_hash": "cad7325a759c6a9e",
+    "origin": "claude"
+  },
+  "today.gotv.practice": {
+    "text": "تدريب",
+    "source_hash": "71519ca809c93969",
+    "origin": "claude"
+  },
+  "today.gotv.noList": {
+    "text": "لا أحد في قائمتك بعد — اطلب من المكتب منطقة أو مكالمات.",
+    "source_hash": "3e4ff93623156a9b",
+    "origin": "claude"
+  },
+  "today.gotv.voted": {
+    "text": "صوّت {voted} من {supporters} مؤيد",
+    "source_hash": "5e31f47fbb5b79f5",
+    "origin": "claude"
+  },
+  "today.gotv.votedLeft": {
+    "text": "صوّت {voted} من {supporters} مؤيد · بقي {left}",
+    "source_hash": "9fc90b3c4c36a034",
+    "origin": "claude"
+  },
+  "today.gotv.call": {
+    "text": "اتصل بمن لم يصوّت",
+    "source_hash": "4bb42c6993aece6e",
+    "origin": "claude"
+  },
+  "today.gotv.map": {
+    "text": "الخريطة: من لم يصوّت",
+    "source_hash": "f969ae6afbb45714",
+    "origin": "claude"
+  },
+  "today.needs.title": {
+    "text": "بحاجة إليك",
+    "source_hash": "00d89eba8cd4e505",
+    "origin": "claude"
+  },
+  "today.needs.caught": {
+    "text": "لا شيء معلّق.",
+    "source_hash": "b5f2b38bea67a3d7",
+    "origin": "claude"
+  },
+  "today.needs.overLimit": {
+    "text": "فوق الحد",
+    "source_hash": "421f50a6c72fbe00",
+    "origin": "claude"
+  },
+  "today.needs.moreGifts": {
+    "text": {
+      "zero": "{count} تبرعًا آخر",
+      "one": "تبرع آخر",
+      "two": "تبرعان آخران",
+      "few": "{count} تبرعات أخرى",
+      "many": "{count} تبرعًا آخر",
+      "other": "{count} تبرعًا آخر"
+    },
+    "source_hash": "e516e9b403605c4e",
+    "origin": "claude"
+  },
+  "today.needs.volunteers": {
+    "text": {
+      "zero": "{count} متطوعًا جديدًا",
+      "one": "متطوع جديد واحد",
+      "two": "متطوعان جديدان",
+      "few": "{count} متطوعين جدد",
+      "many": "{count} متطوعًا جديدًا",
+      "other": "{count} متطوعًا جديدًا"
+    },
+    "source_hash": "a39a42884ecc08a5",
+    "origin": "claude"
+  },
+  "today.needs.shortOne": {
+    "text": "{filled} من {need} — واحد إضافي",
+    "source_hash": "b3ce0f58edb2d9ed",
+    "origin": "claude"
+  },
+  "today.needs.short": {
+    "text": "{filled} من {need} — {short} إضافيين",
+    "source_hash": "31e4ce1d0aca7a73",
+    "origin": "claude"
+  },
+  "today.needs.signs": {
+    "text": {
+      "zero": "{count} لافتة للتركيب",
+      "one": "لافتة واحدة للتركيب",
+      "two": "لافتتان للتركيب",
+      "few": "{count} لافتات للتركيب",
+      "many": "{count} لافتة للتركيب",
+      "other": "{count} لافتة للتركيب"
+    },
+    "source_hash": "3e33926051b00362",
+    "origin": "claude"
+  },
+  "today.needs.followups": {
+    "text": {
+      "zero": "{count} متابعة",
+      "one": "متابعة واحدة",
+      "two": "متابعتان",
+      "few": "{count} متابعات",
+      "many": "{count} متابعة",
+      "other": "{count} متابعة"
+    },
+    "source_hash": "8074f8f92fe18b7d",
+    "origin": "claude"
+  },
+  "today.needs.overdue": {
+    "text": "{count} متأخرة",
+    "source_hash": "e855af0eb8ed96bd",
+    "origin": "claude"
+  },
+  "today.needs.letters": {
+    "text": {
+      "zero": "{count} رسالة",
+      "one": "رسالة واحدة",
+      "two": "رسالتان",
+      "few": "{count} رسائل",
+      "many": "{count} رسالة",
+      "other": "{count} رسالة"
+    },
+    "source_hash": "c7ecc70daefbd83e",
+    "origin": "claude"
+  },
+  "today.needs.replies": {
+    "text": {
+      "zero": "{count} ردًّا على رسائلك",
+      "one": "رد واحد على رسائلك",
+      "two": "ردّان على رسائلك",
+      "few": "{count} ردود على رسائلك",
+      "many": "{count} ردًّا على رسائلك",
+      "other": "{count} ردًّا على رسائلك"
+    },
+    "source_hash": "1648865d68fc6d23",
+    "origin": "claude"
+  },
+  "today.needs.requests": {
+    "text": {
+      "zero": "{count} طلبًا من الأبواب",
+      "one": "طلب واحد من الأبواب",
+      "two": "طلبان من الأبواب",
+      "few": "{count} طلبات من الأبواب",
+      "many": "{count} طلبًا من الأبواب",
+      "other": "{count} طلبًا من الأبواب"
+    },
+    "source_hash": "e4293213530192d6",
+    "origin": "claude"
+  },
+  "today.needs.texts": {
+    "text": {
+      "zero": "{count} رسالة نصية جديدة",
+      "one": "رسالة نصية جديدة",
+      "two": "رسالتان نصيتان جديدتان",
+      "few": "{count} رسائل نصية جديدة",
+      "many": "{count} رسالة نصية جديدة",
+      "other": "{count} رسالة نصية جديدة"
+    },
+    "source_hash": "4fbead8e9e957806",
+    "origin": "claude"
+  },
+  "today.needs.moved": {
+    "text": {
+      "zero": "انتقل {count} شخصًا — يحتاجون إلى عنوان",
+      "one": "انتقل شخص واحد — يحتاج إلى عنوان",
+      "two": "انتقل شخصان — يحتاجان إلى عنوان",
+      "few": "انتقل {count} أشخاص — يحتاجون إلى عنوان",
+      "many": "انتقل {count} شخصًا — يحتاجون إلى عنوان",
+      "other": "انتقل {count} شخصًا — يحتاجون إلى عنوان"
+    },
+    "source_hash": "90cf645bdc5fa93d",
+    "origin": "claude"
+  },
+  "today.needs.email": {
+    "text": "ربط البريد الإلكتروني",
+    "source_hash": "1063de117942f411",
+    "origin": "claude"
+  },
+  "today.needs.authMissing": {
+    "text": "سطر «مصرَّح به من» مطلوب ابتداءً من {day}",
+    "source_hash": "d822bb7f3a9854b0",
+    "origin": "claude"
+  },
+  "today.needs.authReach": {
+    "text": "سطر «مصرَّح به من» يحتاج إلى وسيلة للتواصل مع وكيلك المالي قبل {day}",
+    "source_hash": "960d4a80032f7792",
+    "origin": "claude"
+  },
+  "today.needs.chipMissing": {
+    "text": "مفقود",
+    "source_hash": "aa683e500a2c6905",
+    "origin": "claude"
+  },
+  "today.needs.chipNotComplete": {
+    "text": "غير مكتمل",
+    "source_hash": "d7be439d376f6a8c",
+    "origin": "claude"
+  },
+  "today.needs.chipAdd": {
+    "text": "أضِفه",
+    "source_hash": "35941f4fb6107c4c",
+    "origin": "claude"
+  },
+  "today.needs.autoMissing": {
+    "text": {
+      "zero": "خرجت {count} رسالة آلية بلا السطر منذ {day}",
+      "one": "خرجت رسالة آلية واحدة بلا السطر منذ {day}",
+      "two": "خرجت رسالتان آليتان بلا السطر منذ {day}",
+      "few": "خرجت {count} رسائل آلية بلا السطر منذ {day}",
+      "many": "خرجت {count} رسالة آلية بلا السطر منذ {day}",
+      "other": "خرجت {count} رسالة آلية بلا السطر منذ {day}"
+    },
+    "source_hash": "709b50c02ab04a36",
+    "origin": "claude"
+  },
+  "today.needs.testsMissing": {
+    "text": {
+      "zero": "خرجت {count} رسالة بريد تجريبية بلا السطر منذ {day}",
+      "one": "خرج بريد تجريبي واحد بلا السطر منذ {day}",
+      "two": "خرج بريدان تجريبيان بلا السطر منذ {day}",
+      "few": "خرجت {count} رسائل بريد تجريبية بلا السطر منذ {day}",
+      "many": "خرجت {count} رسالة بريد تجريبية بلا السطر منذ {day}",
+      "other": "خرجت {count} رسالة بريد تجريبية بلا السطر منذ {day}"
+    },
+    "source_hash": "070e989ba24e6302",
+    "origin": "claude"
+  },
+  "today.needs.visits": {
+    "text": "زيارات دعم base.win",
+    "source_hash": "9d865956ea808262",
+    "origin": "claude"
+  },
+  "today.needs.visit": {
+    "text": "سجّل دعم base.win الدخول · {day} {time}",
+    "source_hash": "11adfdac690e8da1",
+    "origin": "claude"
+  },
+  "today.spots": {
+    "text": {
+      "zero": "بقي {count} مكانًا",
+      "one": "بقي مكان واحد",
+      "two": "بقي مكانان",
+      "few": "بقيت {count} أماكن",
+      "many": "بقي {count} مكانًا",
+      "other": "بقي {count} مكانًا"
+    },
+    "source_hash": "9b8d7f4c1a27a2d5",
+    "origin": "claude"
+  },
+  "today.coming": {
+    "text": "قادم",
+    "source_hash": "ea14a216eb4c640a",
+    "origin": "claude"
+  },
+  "today.shift.none": {
+    "text": "لا مناوبات مخطَّطة",
+    "source_hash": "056c66deb6d7a6e9",
+    "origin": "claude"
+  },
+  "today.shift.plan": {
+    "text": "خطِّط لواحدة",
+    "source_hash": "9bd7237fb9361232",
+    "origin": "claude"
+  },
+  "today.shift.next": {
+    "text": "المناوبة التالية",
+    "source_hash": "fac78795da2aadd3",
+    "origin": "claude"
+  },
+  "today.shift.yours": {
+    "text": "مناوبتك التالية",
+    "source_hash": "dce63379c57dbc89",
+    "origin": "claude"
+  },
+  "today.shift.noOpen": {
+    "text": "لا مناوبات مفتوحة",
+    "source_hash": "5dbea6d7a3897f53",
+    "origin": "claude"
+  },
+  "today.shift.open": {
+    "text": "مناوبة مفتوحة",
+    "source_hash": "bf17b161133a4df8",
+    "origin": "claude"
+  },
+  "today.turf.noDoors": {
+    "text": "لا أبواب بعد",
+    "source_hash": "77c5f3e8016ef8b7",
+    "origin": "claude"
+  },
+  "today.turf.done": {
+    "text": "اكتمل الكل",
+    "source_hash": "e7d34a95fcc6ead2",
+    "origin": "claude"
+  },
+  "today.turf.left": {
+    "text": {
+      "zero": "بقي {count} بابًا",
+      "one": "بقي باب واحد",
+      "two": "بقي بابان",
+      "few": "بقيت {count} أبواب",
+      "many": "بقي {count} بابًا",
+      "other": "بقي {count} بابًا"
+    },
+    "source_hash": "e4415d3c293504d8",
+    "origin": "claude"
+  },
+  "today.turf.again": {
+    "text": "{left} · {count} للمحاولة مجددًا",
+    "source_hash": "3ffc1ae5194f0ab5",
+    "origin": "claude"
+  },
+  "today.lists.one": {
+    "text": "قائمة جولتك",
+    "source_hash": "96b12bfa39f55083",
+    "origin": "claude"
+  },
+  "today.lists.yours": {
+    "text": "قوائم جولاتك",
+    "source_hash": "b91a6731abbad33e",
+    "origin": "claude"
+  },
+  "today.lists.others": {
+    "text": "قوائم جولاتك الأخرى",
+    "source_hash": "c2384dedca8a4b07",
+    "origin": "claude"
+  },
+  "today.lists.count": {
+    "text": "{count} قوائم جولات",
+    "source_hash": "89baf09aa444f2d4",
+    "origin": "claude"
+  },
+  "today.lists.done": {
+    "text": "— اكتمل الكل",
+    "source_hash": "7d85cf8e50f1bb0c",
+    "origin": "claude"
+  },
+  "today.row.calendar": {
+    "text": "التقويم",
+    "source_hash": "2dbdfe3237647aed",
+    "origin": "claude"
+  },
+  "today.row.signs": {
+    "text": "اللافتات",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "today.row.calls": {
+    "text": "المكالمات",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "today.row.mainstreet": {
+    "text": "جولة المحال التجارية",
+    "source_hash": "6b77b2ff8866a851",
+    "origin": "claude"
+  },
+  "today.row.myPeople": {
+    "text": "أشخاصي",
+    "source_hash": "86d130eaf3325947",
+    "origin": "claude"
+  },
+  "today.row.myPeopleCount": {
+    "text": "أشخاصي · {count}",
+    "source_hash": "41e66740bdd210b4",
+    "origin": "claude"
+  },
+  "today.row.replies": {
+    "text": {
+      "zero": "{count} ردًّا",
+      "one": "رد واحد",
+      "two": "ردّان",
+      "few": "{count} ردود",
+      "many": "{count} ردًّا",
+      "other": "{count} ردًّا"
+    },
+    "source_hash": "d33446e0fe17faf3",
+    "origin": "claude"
+  },
+  "today.row.share": {
+    "text": {
+      "zero": "مشاركة · {count} منشورًا",
+      "one": "مشاركة · منشور واحد",
+      "two": "مشاركة · منشوران",
+      "few": "مشاركة · {count} منشورات",
+      "many": "مشاركة · {count} منشورًا",
+      "other": "مشاركة · {count} منشورًا"
+    },
+    "source_hash": "aec7bacb5d811f8a",
+    "origin": "claude"
+  },
+  "today.letters.row": {
+    "text": "رسائل إلى المحرر",
+    "source_hash": "2114e097b5be67f8",
+    "origin": "claude"
+  },
+  "today.letters.replies": {
+    "text": {
+      "zero": "رسائلك · {count} ردًّا",
+      "one": "رسائلك · رد واحد",
+      "two": "رسائلك · ردّان",
+      "few": "رسائلك · {count} ردود",
+      "many": "رسائلك · {count} ردًّا",
+      "other": "رسائلك · {count} ردًّا"
+    },
+    "source_hash": "c9746b5302662b95",
+    "origin": "claude"
+  },
+  "today.canvass.aria": {
+    "text": "طرق الأبواب",
+    "source_hash": "2e1b6401b2ddb363",
+    "origin": "claude"
+  },
+  "today.canvass.start": {
+    "text": "ابدأ طرق الأبواب",
+    "source_hash": "7affd0357f883ea4",
+    "origin": "claude"
+  },
+  "today.canvass.gotv": {
+    "text": "حشد الأصوات",
+    "source_hash": "7e30f0eb723ad8bd",
+    "origin": "claude"
+  },
+  "today.canvass.none": {
+    "text": "لا قائمة جولة بعد — اختر بابًا على الخريطة.",
+    "source_hash": "61b681a150315be8",
+    "origin": "claude"
+  },
+  "today.calls.aria": {
+    "text": "المكالمات",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "today.calls.make": {
+    "text": "إجراء مكالمات",
+    "source_hash": "0ebe6bbfa1370cdd",
+    "origin": "claude"
+  },
+  "today.duty.aria": {
+    "text": "من صوّت",
+    "source_hash": "054d403cc0b30e77",
+    "origin": "claude"
+  },
+  "today.duty.enter": {
+    "text": "أدخِل من صوّت",
+    "source_hash": "aeb6cb06af049e91",
+    "origin": "claude"
+  },
+  "today.duty.pick": {
+    "text": "اختر مركز الاقتراع في كل ورقة",
+    "source_hash": "b358c5a3731204af",
+    "origin": "claude"
+  },
+  "today.duty.unsent": {
+    "text": {
+      "zero": "لديك {count} اسمًا لم يُرسل",
+      "one": "لديك اسم واحد لم يُرسل",
+      "two": "لديك اسمان لم يُرسلا",
+      "few": "لديك {count} أسماء لم تُرسل",
+      "many": "لديك {count} اسمًا لم يُرسل",
+      "other": "لديك {count} اسمًا لم يُرسل"
+    },
+    "source_hash": "a50cfd4cfe091222",
+    "origin": "claude"
+  },
+  "today.duty.turf": {
+    "text": "منطقتك: {name}",
+    "source_hash": "78115efdbf43b8ad",
+    "origin": "claude"
+  },
+  "today.duty.turfDoors": {
+    "text": {
+      "zero": "منطقتك: {name} · {count} بابًا",
+      "one": "منطقتك: {name} · باب واحد",
+      "two": "منطقتك: {name} · بابان",
+      "few": "منطقتك: {name} · {count} أبواب",
+      "many": "منطقتك: {name} · {count} بابًا",
+      "other": "منطقتك: {name} · {count} بابًا"
+    },
+    "source_hash": "18989f3e3975154e",
+    "origin": "claude"
+  },
+  "today.mine.you": {
+    "text": "أنت",
+    "source_hash": "e6ca0751f88866c4",
+    "origin": "claude"
+  },
+  "today.mine.team": {
+    "text": "الفريق",
+    "source_hash": "fd06fb0fd7f590fe",
+    "origin": "claude"
+  },
+  "today.mine.door": {
+    "text": {
+      "zero": "أبواب هذا الأسبوع",
+      "one": "باب هذا الأسبوع",
+      "two": "أبواب هذا الأسبوع",
+      "few": "أبواب هذا الأسبوع",
+      "many": "أبواب هذا الأسبوع",
+      "other": "أبواب هذا الأسبوع"
+    },
+    "source_hash": "1b6c1976e918883f",
+    "origin": "claude"
+  },
+  "today.mine.call": {
+    "text": {
+      "zero": "مكالمات هذا الأسبوع",
+      "one": "مكالمة هذا الأسبوع",
+      "two": "مكالمات هذا الأسبوع",
+      "few": "مكالمات هذا الأسبوع",
+      "many": "مكالمات هذا الأسبوع",
+      "other": "مكالمات هذا الأسبوع"
+    },
+    "source_hash": "e167ba657fd54a3c",
+    "origin": "claude"
+  },
+  "today.mine.text": {
+    "text": {
+      "zero": "رسائل نصية هذا الأسبوع",
+      "one": "رسالة نصية هذا الأسبوع",
+      "two": "رسائل نصية هذا الأسبوع",
+      "few": "رسائل نصية هذا الأسبوع",
+      "many": "رسائل نصية هذا الأسبوع",
+      "other": "رسائل نصية هذا الأسبوع"
+    },
+    "source_hash": "be1169217b34a025",
+    "origin": "claude"
+  },
+  "today.mine.talk": {
+    "text": {
+      "zero": "أحاديث وجهًا لوجه هذا الأسبوع",
+      "one": "حديث وجهًا لوجه هذا الأسبوع",
+      "two": "أحاديث وجهًا لوجه هذا الأسبوع",
+      "few": "أحاديث وجهًا لوجه هذا الأسبوع",
+      "many": "أحاديث وجهًا لوجه هذا الأسبوع",
+      "other": "أحاديث وجهًا لوجه هذا الأسبوع"
+    },
+    "source_hash": "9b6868003ca021b7",
+    "origin": "claude"
+  },
+  "today.mine.lit": {
+    "text": {
+      "zero": "أبواب وُزِّعت عليها منشورات هذا الأسبوع",
+      "one": "باب وُزِّع عليه منشور هذا الأسبوع",
+      "two": "أبواب وُزِّعت عليها منشورات هذا الأسبوع",
+      "few": "أبواب وُزِّعت عليها منشورات هذا الأسبوع",
+      "many": "أبواب وُزِّعت عليها منشورات هذا الأسبوع",
+      "other": "أبواب وُزِّعت عليها منشورات هذا الأسبوع"
+    },
+    "source_hash": "c24ccd4bb5c0e433",
+    "origin": "claude"
+  },
+  "today.cand.title": {
+    "text": "يومك",
+    "source_hash": "525635714b9fe192",
+    "origin": "claude"
+  },
+  "today.cand.loadingAria": {
+    "text": "جارٍ التحميل",
+    "source_hash": "0a6d56e5c6561448",
+    "origin": "claude"
+  },
+  "today.cand.callTime": {
+    "text": "وقت المكالمات",
+    "source_hash": "19f3c5189d84144b",
+    "origin": "claude"
+  },
+  "today.cand.start": {
+    "text": "ابدأ وقت المكالمات",
+    "source_hash": "1f42d8832985ce43",
+    "origin": "claude"
+  },
+  "today.cand.toCall": {
+    "text": "{count} للاتصال بهم",
+    "source_hash": "3e43b57fa9c07edf",
+    "origin": "claude"
+  },
+  "today.cand.lists": {
+    "text": "{count} قوائم",
+    "source_hash": "965b557a99bd2f4a",
+    "origin": "claude"
+  },
+  "today.cand.pledged": {
+    "text": "{amount} تعهدات هذا الأسبوع",
+    "source_hash": "0f934ff8e6a03b03",
+    "origin": "claude"
+  },
+  "today.cand.met": {
+    "text": "قابلت شخصًا",
+    "source_hash": "b50e23e41abd1e1e",
+    "origin": "claude"
+  },
+  "today.cand.callUnavailable": {
+    "text": "وقت المكالمات: غير متاح",
+    "source_hash": "3abf2fee145b47b0",
+    "origin": "claude"
+  },
+  "today.cand.week": {
+    "text": "أسبوعك · {count}",
+    "source_hash": "f81434aa1117f54c",
+    "origin": "claude"
+  },
+  "today.cand.calendar": {
+    "text": "تقويمك",
+    "source_hash": "d95beb8214e669d5",
+    "origin": "claude"
+  },
+  "today.race.noSignal": {
+    "text": "سباقك: لا توجد إشارة",
+    "source_hash": "2d0a628b48a654a8",
+    "origin": "claude"
+  },
+  "today.race.unavailable": {
+    "text": "سباقك: غير متاح",
+    "source_hash": "4fa016b9383bd8b7",
+    "origin": "claude"
+  },
+  "today.race.supporters": {
+    "text": "المؤيدون",
+    "source_hash": "56af89af8f59c84f",
+    "origin": "claude"
+  },
+  "today.race.needed": {
+    "text": "المطلوب",
+    "source_hash": "51993f4783bc4878",
+    "origin": "claude"
+  },
+  "today.race.days": {
+    "text": "الأيام المتبقية",
+    "source_hash": "e1bb060f4fed2c9e",
+    "origin": "claude"
+  },
+  "today.race.aria": {
+    "text": "سباقك: {label}",
+    "source_hash": "ff70ee72008edb1c",
+    "origin": "claude"
+  },
+  "today.race.cap": {
+    "text": "سباقك · {label}",
+    "source_hash": "c4600fd33cfb4978",
+    "origin": "claude"
+  },
+  "today.desk.activity": {
+    "text": "النشاط",
+    "source_hash": "20b1278b3da3b515",
+    "origin": "claude"
+  },
+  "today.goto.title": {
+    "text": "انتقل إلى",
+    "source_hash": "6e9e59f0d44899f3",
+    "origin": "claude"
+  },
+  "today.goto.all": {
+    "text": "كل الأماكن والأشخاص",
+    "source_hash": "94ad36af66b075a1",
+    "origin": "claude"
+  },
+  "today.week.lead": {
+    "text": "هذا الأسبوع: {list}",
+    "source_hash": "8070afed184787cb",
+    "origin": "claude"
+  },
+  "today.week.calls": {
+    "text": {
+      "zero": "{count} مكالمة",
+      "one": "مكالمة واحدة",
+      "two": "مكالمتان",
+      "few": "{count} مكالمات",
+      "many": "{count} مكالمة",
+      "other": "{count} مكالمة"
+    },
+    "source_hash": "bd11c565be7deaf6",
+    "origin": "claude"
+  },
+  "today.week.texts": {
+    "text": {
+      "zero": "{count} رسالة نصية",
+      "one": "رسالة نصية واحدة",
+      "two": "رسالتان نصيتان",
+      "few": "{count} رسائل نصية",
+      "many": "{count} رسالة نصية",
+      "other": "{count} رسالة نصية"
+    },
+    "source_hash": "f8fa5ce5521a93fc",
+    "origin": "claude"
+  },
+  "today.week.inPerson": {
+    "text": "{count} وجهًا لوجه",
+    "source_hash": "d23dc08eec5c68ce",
+    "origin": "claude"
+  },
+  "today.week.raised": {
+    "text": "جُمع {amount}",
+    "source_hash": "b487fb3b599a8665",
+    "origin": "claude"
+  },
+  "today.all.lead": {
+    "text": "الإجمالي: {list}",
+    "source_hash": "58ccd2fdb71390c6",
+    "origin": "claude"
+  },
+  "today.all.people": {
+    "text": "{count} شخصًا",
+    "source_hash": "087f93660086165f",
+    "origin": "claude"
+  },
+  "today.all.gifts": {
+    "text": {
+      "zero": "{count} تبرعًا",
+      "one": "تبرع واحد",
+      "two": "تبرعان",
+      "few": "{count} تبرعات",
+      "many": "{count} تبرعًا",
+      "other": "{count} تبرعًا"
+    },
+    "source_hash": "1a7d2322e9acbf69",
+    "origin": "claude"
+  }
+}

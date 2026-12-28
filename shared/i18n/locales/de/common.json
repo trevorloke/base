@@ -1,0 +1,325 @@
+{
+  "common.nav.today": {
+    "text": "Heute",
+    "source_hash": "c7861d749321c9e1",
+    "origin": "claude"
+  },
+  "common.nav.map": {
+    "text": "Karte",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "common.nav.people": {
+    "text": "Personen",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "common.nav.shifts": {
+    "text": "Schichten",
+    "source_hash": "7720fd270ec36609",
+    "origin": "claude"
+  },
+  "common.nav.money": {
+    "text": "Spenden",
+    "source_hash": "9b5e097ff92e1771",
+    "origin": "claude"
+  },
+  "common.nav.signs": {
+    "text": "Schilder",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "common.nav.outreach": {
+    "text": "Ansprache",
+    "source_hash": "124bee214a115029",
+    "origin": "claude"
+  },
+  "common.nav.media": {
+    "text": "Medien",
+    "source_hash": "b56421ff211f12e3",
+    "origin": "claude"
+  },
+  "common.nav.website": {
+    "text": "Website",
+    "source_hash": "cd84bd4e01cfb8f1",
+    "origin": "claude"
+  },
+  "common.nav.translations": {
+    "text": "Übersetzungen",
+    "source_hash": "c0095e21a6acdceb",
+    "origin": "claude"
+  },
+  "common.nav.calls": {
+    "text": "Anrufe",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "common.nav.more": {
+    "text": "Mehr",
+    "source_hash": "09cd4791b12bb022",
+    "origin": "claude"
+  },
+  "common.nav.morePlaces": {
+    "text": "Weitere Bereiche",
+    "source_hash": "dd212287dd9b87f5",
+    "origin": "claude"
+  },
+  "common.nav.main": {
+    "text": "Hauptmenü",
+    "source_hash": "060119f5fc6dbb9f",
+    "origin": "claude"
+  },
+  "common.nav.mainMobile": {
+    "text": "Hauptmenü (mobil)",
+    "source_hash": "0588143c6a60284a",
+    "origin": "claude"
+  },
+  "common.nav.newReplies": {
+    "text": {
+      "one": "{n} neue Antwort",
+      "other": "{n} neue Antworten"
+    },
+    "source_hash": "365f189795b39e2b",
+    "origin": "claude"
+  },
+  "common.loading": {
+    "text": "Lädt…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "common.account.name": {
+    "text": "Konto — {name}",
+    "source_hash": "6537ab8bb134a44a",
+    "origin": "claude"
+  },
+  "common.account.candidate": {
+    "text": "Kandidat",
+    "source_hash": "bdc4c07ea6ccdebe",
+    "origin": "claude"
+  },
+  "common.account.field": {
+    "text": "{role} · Außendienst",
+    "source_hash": "6500a765ab7d3283",
+    "origin": "claude"
+  },
+  "common.account.profile": {
+    "text": "Dein Profil",
+    "source_hash": "371fda9dacbc26d1",
+    "origin": "claude"
+  },
+  "common.account.admin": {
+    "text": "Verwaltung ↗",
+    "source_hash": "e71b8436939c3771",
+    "origin": "claude"
+  },
+  "common.account.fieldApp": {
+    "text": "Außendienst-App ↗",
+    "source_hash": "d85b7460fc1c5e07",
+    "origin": "claude"
+  },
+  "common.account.settings": {
+    "text": "Einstellungen",
+    "source_hash": "3c3ebb9e731af521",
+    "origin": "claude"
+  },
+  "common.account.scale": {
+    "text": "Bewertungsskala",
+    "source_hash": "95704c0319504943",
+    "origin": "claude"
+  },
+  "common.account.signOut": {
+    "text": "Abmelden",
+    "source_hash": "7ef4243fa79d3d87",
+    "origin": "claude"
+  },
+  "common.account.signingOut": {
+    "text": "Abmeldung läuft…",
+    "source_hash": "85f3343e6196eca6",
+    "origin": "claude"
+  },
+  "common.account.stay": {
+    "text": "Bleiben",
+    "source_hash": "b26edcf1c0fcfb63",
+    "origin": "claude"
+  },
+  "common.left.unsent": {
+    "text": "{n} noch nicht gesendet",
+    "source_hash": "8502487aee2c1512",
+    "origin": "claude"
+  },
+  "common.left.letters": {
+    "text": {
+      "one": "{n} Brief nicht gesendet",
+      "other": "{n} Briefe nicht gesendet"
+    },
+    "source_hash": "0cbd254d8f6f50d3",
+    "origin": "claude"
+  },
+  "common.left.names": {
+    "text": {
+      "one": "{n} Name nicht gesendet",
+      "other": "{n} Namen nicht gesendet"
+    },
+    "source_hash": "f37c1f587c4c37cd",
+    "origin": "claude"
+  },
+  "common.left.deleteAsk": {
+    "text": {
+      "one": "Abmelden und löschen?",
+      "other": "Abmelden und alle löschen?"
+    },
+    "source_hash": "d0cf38a46123c431",
+    "origin": "claude"
+  },
+  "common.left.anyway": {
+    "text": "Trotzdem abmelden?",
+    "source_hash": "1056f4bde08ce654",
+    "origin": "claude"
+  },
+  "common.signOut.needsSignal": {
+    "text": "Abmelden braucht Empfang — versuch es erneut, wenn du wieder online bist",
+    "source_hash": "903780876fa5d3ff",
+    "origin": "claude"
+  },
+  "common.signOut.failed": {
+    "text": "Abmelden fehlgeschlagen — prüfe deinen Empfang und versuch es erneut",
+    "source_hash": "4059d8ce9af59505",
+    "origin": "claude"
+  },
+  "common.offline.word": {
+    "text": "Offline",
+    "source_hash": "ce58727669017189",
+    "origin": "claude"
+  },
+  "common.offline.saves": {
+    "text": "Offline — Außendienstarbeit wird auf {device} gespeichert",
+    "source_hash": "c5a161cd31afdbde",
+    "origin": "claude"
+  },
+  "common.offline.kept": {
+    "text": "{why} · seit {time}",
+    "source_hash": "def2290ba067237f",
+    "origin": "claude"
+  },
+  "common.offline.sent": {
+    "text": "✓ {n} gesendet",
+    "source_hash": "99c50973cd05f965",
+    "origin": "claude"
+  },
+  "common.offline.saved": {
+    "text": "{n} auf {device} gespeichert",
+    "source_hash": "89acb8b188608c0c",
+    "origin": "claude"
+  },
+  "common.offline.refused": {
+    "text": "{n} abgelehnt",
+    "source_hash": "5aad04e5b7a3e786",
+    "origin": "claude"
+  },
+  "common.offline.later": {
+    "text": "Wird gesendet, sobald du wieder online bist",
+    "source_hash": "399838a8bf8503a0",
+    "origin": "claude"
+  },
+  "common.offline.sending": {
+    "text": "Wird gesendet…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "common.offline.sendNow": {
+    "text": "Jetzt senden",
+    "source_hash": "7f43ad19df9d95e9",
+    "origin": "claude"
+  },
+  "common.offline.dismiss": {
+    "text": "Schließen",
+    "source_hash": "725fa410a6607258",
+    "origin": "claude"
+  },
+  "common.offline.leftOut": {
+    "text": {
+      "one": "{n} Antwort nicht gespeichert — Frage wurde geändert",
+      "other": "{n} Antworten nicht gespeichert — Frage wurde geändert"
+    },
+    "source_hash": "005a3e5cded786a9",
+    "origin": "claude"
+  },
+  "common.offline.leftOutWho": {
+    "text": "{who} · {line}",
+    "source_hash": "abd6a350f2707040",
+    "origin": "claude"
+  },
+  "common.map.title": {
+    "text": "Karte",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "common.map.show": {
+    "text": "Karte anzeigen",
+    "source_hash": "c1ba02030f234ea4",
+    "origin": "claude"
+  },
+  "common.map.loading": {
+    "text": "Karte wird geladen…",
+    "source_hash": "d8cd73b23195914e",
+    "origin": "claude"
+  },
+  "common.map.lists": {
+    "text": {
+      "one": "{count} Laufliste",
+      "other": "{count} Lauflisten"
+    },
+    "source_hash": "f67d74df84b9c20c",
+    "origin": "claude"
+  },
+  "common.map.asOf": {
+    "text": "{lists} · Stand {time}",
+    "source_hash": "a4219877361de077",
+    "origin": "claude"
+  },
+  "common.map.older": {
+    "text": "{lists} · eine ältere Kopie",
+    "source_hash": "d04095cd2e800ccd",
+    "origin": "claude"
+  },
+  "common.map.none": {
+    "text": "Noch keine Lauflisten",
+    "source_hash": "668a6e496c7c0c9f",
+    "origin": "claude"
+  },
+  "common.unavailable": {
+    "text": "Nicht verfügbar",
+    "source_hash": "08885dd018d676bc",
+    "origin": "claude"
+  },
+  "common.again": {
+    "text": "Erneut versuchen",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "common.version.ready": {
+    "text": "Eine neue Version ist bereit",
+    "source_hash": "ccaeaf8cdcdec928",
+    "origin": "claude"
+  },
+  "common.reload": {
+    "text": "Neu laden",
+    "source_hash": "cfb48c09dee35cc0",
+    "origin": "claude"
+  },
+  "common.screen.failed": {
+    "text": "Dieser Bildschirm wurde nicht geladen",
+    "source_hash": "83e52778e31709bb",
+    "origin": "claude"
+  },
+  "common.waiting.title": {
+    "text": "Warte auf Empfang",
+    "source_hash": "f1eefe32c546ffd1",
+    "origin": "claude"
+  },
+  "common.waiting.body": {
+    "text": "Öffnet sich von selbst, sobald du wieder online bist.",
+    "source_hash": "7519c67ef6c31ad6",
+    "origin": "claude"
+  }
+}

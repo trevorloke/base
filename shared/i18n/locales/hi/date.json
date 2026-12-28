@@ -1,0 +1,223 @@
+{
+  "date.today": {
+    "text": "आज",
+    "source_hash": "a29dc7292d27b03d",
+    "origin": "claude"
+  },
+  "date.tomorrow": {
+    "text": "कल",
+    "source_hash": "66d1d376e3177768",
+    "origin": "claude"
+  },
+  "date.yesterday": {
+    "text": "बीता कल",
+    "source_hash": "ea6ce2c12e1a37d4",
+    "origin": "claude"
+  },
+  "date.inDays": {
+    "text": {
+      "one": "{n} दिन में",
+      "other": "{n} दिनों में"
+    },
+    "source_hash": "985c946f55b29f5f",
+    "origin": "claude"
+  },
+  "date.daysAgo": {
+    "text": {
+      "one": "{n} दिन पहले",
+      "other": "{n} दिन पहले"
+    },
+    "source_hash": "eb8655be405909c6",
+    "origin": "claude"
+  },
+  "date.month.1": {
+    "text": "जनवरी",
+    "source_hash": "9d94204c3830fa01",
+    "origin": "claude"
+  },
+  "date.month.2": {
+    "text": "फ़रवरी",
+    "source_hash": "7dfbf03300d07e4c",
+    "origin": "claude"
+  },
+  "date.month.3": {
+    "text": "मार्च",
+    "source_hash": "23f65cd1845d9532",
+    "origin": "claude"
+  },
+  "date.month.4": {
+    "text": "अप्रैल",
+    "source_hash": "7496886710aa525f",
+    "origin": "claude"
+  },
+  "date.month.5": {
+    "text": "मई",
+    "source_hash": "4d1694f4ff0aa839",
+    "origin": "claude"
+  },
+  "date.month.6": {
+    "text": "जून",
+    "source_hash": "c00782eed2467f6f",
+    "origin": "claude"
+  },
+  "date.month.7": {
+    "text": "जुलाई",
+    "source_hash": "314e051329645c60",
+    "origin": "claude"
+  },
+  "date.month.8": {
+    "text": "अगस्त",
+    "source_hash": "52ef265eb2120c6a",
+    "origin": "claude"
+  },
+  "date.month.9": {
+    "text": "सितंबर",
+    "source_hash": "7c360a6d9f09a96b",
+    "origin": "claude"
+  },
+  "date.month.10": {
+    "text": "अक्टूबर",
+    "source_hash": "e26fed7c411a1d02",
+    "origin": "claude"
+  },
+  "date.month.11": {
+    "text": "नवंबर",
+    "source_hash": "298be5ef2741cf05",
+    "origin": "claude"
+  },
+  "date.month.12": {
+    "text": "दिसंबर",
+    "source_hash": "a925ac315cf5d2e3",
+    "origin": "claude"
+  },
+  "date.monthShort.1": {
+    "text": "जन॰",
+    "source_hash": "717c8f049660faa9",
+    "origin": "claude"
+  },
+  "date.monthShort.2": {
+    "text": "फ़र॰",
+    "source_hash": "d827ed434b7a2b03",
+    "origin": "claude"
+  },
+  "date.monthShort.3": {
+    "text": "मार्च",
+    "source_hash": "29580ad461bfbca8",
+    "origin": "claude"
+  },
+  "date.monthShort.4": {
+    "text": "अप्रैल",
+    "source_hash": "bef28fb117cedd16",
+    "origin": "claude"
+  },
+  "date.monthShort.5": {
+    "text": "मई",
+    "source_hash": "4d1694f4ff0aa839",
+    "origin": "claude"
+  },
+  "date.monthShort.6": {
+    "text": "जून",
+    "source_hash": "e5b77e350426d5a2",
+    "origin": "claude"
+  },
+  "date.monthShort.7": {
+    "text": "जुल॰",
+    "source_hash": "1b86c1c62fd67072",
+    "origin": "claude"
+  },
+  "date.monthShort.8": {
+    "text": "अग॰",
+    "source_hash": "3aeab6bdb1bf861f",
+    "origin": "claude"
+  },
+  "date.monthShort.9": {
+    "text": "सित॰",
+    "source_hash": "09a09c2c5e89678c",
+    "origin": "claude"
+  },
+  "date.monthShort.10": {
+    "text": "अक्टू॰",
+    "source_hash": "cd2245822af9c413",
+    "origin": "claude"
+  },
+  "date.monthShort.11": {
+    "text": "नव॰",
+    "source_hash": "2d8d0af4ba95ec77",
+    "origin": "claude"
+  },
+  "date.monthShort.12": {
+    "text": "दिस॰",
+    "source_hash": "32f071d02e5213fd",
+    "origin": "claude"
+  },
+  "date.weekday.0": {
+    "text": "रविवार",
+    "source_hash": "809c2497689ea438",
+    "origin": "claude"
+  },
+  "date.weekday.1": {
+    "text": "सोमवार",
+    "source_hash": "650434e0e0fbc48a",
+    "origin": "claude"
+  },
+  "date.weekday.2": {
+    "text": "मंगलवार",
+    "source_hash": "0c6aca6811b7d7df",
+    "origin": "claude"
+  },
+  "date.weekday.3": {
+    "text": "बुधवार",
+    "source_hash": "8a5e8d6f50569fac",
+    "origin": "claude"
+  },
+  "date.weekday.4": {
+    "text": "गुरुवार",
+    "source_hash": "8c849ed848a89e19",
+    "origin": "claude"
+  },
+  "date.weekday.5": {
+    "text": "शुक्रवार",
+    "source_hash": "6e7697176c5f62da",
+    "origin": "claude"
+  },
+  "date.weekday.6": {
+    "text": "शनिवार",
+    "source_hash": "a0e5e44ac1aa1491",
+    "origin": "claude"
+  },
+  "date.weekdayShort.0": {
+    "text": "रवि",
+    "source_hash": "a14333e5b47d54cf",
+    "origin": "claude"
+  },
+  "date.weekdayShort.1": {
+    "text": "सोम",
+    "source_hash": "114e70037bf44d75",
+    "origin": "claude"
+  },
+  "date.weekdayShort.2": {
+    "text": "मंगल",
+    "source_hash": "5b79a9d60d8e7a66",
+    "origin": "claude"
+  },
+  "date.weekdayShort.3": {
+    "text": "बुध",
+    "source_hash": "8c3192c74187c3a0",
+    "origin": "claude"
+  },
+  "date.weekdayShort.4": {
+    "text": "गुरु",
+    "source_hash": "6e9fe663f1f12070",
+    "origin": "claude"
+  },
+  "date.weekdayShort.5": {
+    "text": "शुक्र",
+    "source_hash": "1676d4cfa426b9dd",
+    "origin": "claude"
+  },
+  "date.weekdayShort.6": {
+    "text": "शनि",
+    "source_hash": "5ba6a3f6d640ecef",
+    "origin": "claude"
+  }
+}

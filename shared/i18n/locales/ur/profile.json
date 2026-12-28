@@ -1,0 +1,112 @@
+{
+  "profile.passkey.signIn": {
+    "text": "پاس کی سے سائن ان کریں",
+    "source_hash": "220b749fc3baac5f",
+    "origin": "claude"
+  },
+  "profile.passkey.signingIn": {
+    "text": "آپ کے ڈیوائس کا انتظار ہے…",
+    "source_hash": "69d5f4129386501c",
+    "origin": "claude"
+  },
+  "profile.passkey.cancelled": {
+    "text": "کوئی پاس کی استعمال نہیں ہوئی۔ دوبارہ کوشش کریں، یا اپنے ای میل اور پاس ورڈ سے سائن ان کریں۔",
+    "source_hash": "84cc9663f4d68087",
+    "origin": "claude"
+  },
+  "profile.passkey.title": {
+    "text": "پاس کیز",
+    "source_hash": "e85119d0dbc0c22a",
+    "origin": "claude"
+  },
+  "profile.passkey.what": {
+    "text": "اپنے فون یا لیپ ٹاپ کے اپنے لاک (چہرہ، فنگر پرنٹ یا پن) سے سائن ان کریں۔ نہ پاس ورڈ، نہ کوڈ۔",
+    "source_hash": "0aea65a965ba7d21",
+    "origin": "claude"
+  },
+  "profile.passkey.none": {
+    "text": "ابھی کوئی پاس کی نہیں۔",
+    "source_hash": "48e32708717cfc5f",
+    "origin": "claude"
+  },
+  "profile.passkey.added": {
+    "text": "{when} شامل کی گئی",
+    "source_hash": "0df369f93a7b4732",
+    "origin": "claude"
+  },
+  "profile.passkey.used": {
+    "text": "آخری بار استعمال {when}",
+    "source_hash": "377c2c91cf433751",
+    "origin": "claude"
+  },
+  "profile.passkey.add": {
+    "text": "پاس کی شامل کریں",
+    "source_hash": "9c22147ad36eae92",
+    "origin": "claude"
+  },
+  "profile.passkey.adding": {
+    "text": "آپ کے ڈیوائس کا انتظار ہے…",
+    "source_hash": "69d5f4129386501c",
+    "origin": "claude"
+  },
+  "profile.passkey.confirm": {
+    "text": "شامل کرنے کے لیے اپنا پاس ورڈ دوبارہ لکھیں۔",
+    "source_hash": "997810c6674423a8",
+    "origin": "claude"
+  },
+  "profile.passkey.confirmCode": {
+    "text": "شامل کرنے کے لیے اپنا پاس ورڈ اور تصدیقی ایپ کا تازہ ترین کوڈ لکھیں۔",
+    "source_hash": "30d7552720f1a683",
+    "origin": "claude"
+  },
+  "profile.passkey.password": {
+    "text": "پاس ورڈ",
+    "source_hash": "c5809e9795fc20af",
+    "origin": "claude"
+  },
+  "profile.passkey.code": {
+    "text": "آپ کی ایپ کا کوڈ",
+    "source_hash": "8bf62462dfba4c2f",
+    "origin": "claude"
+  },
+  "profile.passkey.name": {
+    "text": "اسے نام دیں (تاکہ معلوم رہے یہ کون سا ڈیوائس ہے)",
+    "source_hash": "d1229f5723ef697e",
+    "origin": "claude"
+  },
+  "profile.passkey.defaultName": {
+    "text": "پاس کی",
+    "source_hash": "aa7239b7ffa674a8",
+    "origin": "claude"
+  },
+  "profile.passkey.cancel": {
+    "text": "منسوخ کریں",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "profile.passkey.remove": {
+    "text": "ہٹائیں",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "profile.passkey.removeLabel": {
+    "text": "{name} ہٹائیں",
+    "source_hash": "ac1b9fa16c537633",
+    "origin": "claude"
+  },
+  "profile.passkey.removed": {
+    "text": "ہٹا دی گئی۔ وہ ڈیوائس اب اس سے سائن ان نہیں کر سکتا۔",
+    "source_hash": "e1b78651073ed4c6",
+    "origin": "claude"
+  },
+  "profile.passkey.done": {
+    "text": "پاس کی شامل ہو گئی۔ اگلی بار ”پاس کی سے سائن ان کریں“ چنیں۔",
+    "source_hash": "f39acdcba7e19556",
+    "origin": "claude"
+  },
+  "profile.passkey.needsSignal": {
+    "text": "پاس کیز کے لیے سگنل درکار ہے",
+    "source_hash": "337537c219283c7c",
+    "origin": "claude"
+  }
+}

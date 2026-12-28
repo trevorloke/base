@@ -1,0 +1,737 @@
+{
+  "door.sign.lawn": {
+    "text": "ਲਾਅਨ ਸਾਈਨ",
+    "source_hash": "7e9281012e44c9d8",
+    "origin": "claude"
+  },
+  "door.sign.large": {
+    "text": "ਵੱਡਾ ਸਾਈਨ",
+    "source_hash": "81049f4caf70371d",
+    "origin": "claude"
+  },
+  "door.sign.billboard": {
+    "text": "ਬਿਲਬੋਰਡ",
+    "source_hash": "ddd32d95827faf8a",
+    "origin": "claude"
+  },
+  "door.sign.window": {
+    "text": "ਖਿੜਕੀ",
+    "source_hash": "03d259441be09db5",
+    "origin": "claude"
+  },
+  "door.signKind.billboard": {
+    "text": "ਬਿਲਬੋਰਡ (4×8)",
+    "source_hash": "496b0c8594251ced",
+    "origin": "claude"
+  },
+  "door.signKind.large": {
+    "text": "ਵੱਡਾ ਸਾਈਨ (4×4)",
+    "source_hash": "5d63536161525e02",
+    "origin": "claude"
+  },
+  "door.signKind.lawn": {
+    "text": "ਲਾਅਨ ਸਾਈਨ",
+    "source_hash": "7e9281012e44c9d8",
+    "origin": "claude"
+  },
+  "door.signKind.window": {
+    "text": "ਖਿੜਕੀ ਵਾਲਾ ਸਾਈਨ",
+    "source_hash": "72ec53c590a05104",
+    "origin": "claude"
+  },
+  "door.signKind.other": {
+    "text": "ਸਾਈਨ",
+    "source_hash": "8ea33a82a1a24648",
+    "origin": "claude"
+  },
+  "door.signStatus.requested": {
+    "text": "ਲਗਾਉਣਾ ਹੈ",
+    "source_hash": "0ce5c899d2e13b5b",
+    "origin": "claude"
+  },
+  "door.signStatus.installed": {
+    "text": "ਲੱਗਾ ਹੋਇਆ",
+    "source_hash": "0eb7a9f0aa317f81",
+    "origin": "claude"
+  },
+  "door.signStatus.removed": {
+    "text": "ਉਤਾਰਿਆ ਗਿਆ",
+    "source_hash": "35f15fe95d50a383",
+    "origin": "claude"
+  },
+  "door.channel.door": {
+    "text": "ਦਰਵਾਜ਼ੇ 'ਤੇ",
+    "source_hash": "c642824f9a3ae9e8",
+    "origin": "claude"
+  },
+  "door.channel.phone": {
+    "text": "ਫ਼ੋਨ ਕਾਲ",
+    "source_hash": "6567b4ca3e7a5910",
+    "origin": "claude"
+  },
+  "door.channel.text": {
+    "text": "ਟੈਕਸਟ",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "door.chip.phone": {
+    "text": "ਫ਼ੋਨ ਰਾਹੀਂ",
+    "source_hash": "b172b0240d844c4f",
+    "origin": "claude"
+  },
+  "door.chip.text": {
+    "text": "ਟੈਕਸਟ ਰਾਹੀਂ",
+    "source_hash": "a838a6cfc4f01234",
+    "origin": "claude"
+  },
+  "door.error.offline": {
+    "text": "ਸਿਗਨਲ ਚਾਹੀਦਾ ਹੈ — ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+    "source_hash": "b6060af9ef1c3571",
+    "origin": "claude"
+  },
+  "door.error.signedOut": {
+    "text": "ਸਾਈਨ ਆਊਟ ਹੋ ਗਏ — ਸਾਈਨ ਇਨ ਕਰੋ, ਫਿਰ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+    "source_hash": "41ddacd6535e3fcb",
+    "origin": "claude"
+  },
+  "door.unaddressed": {
+    "text": "ਬਿਨਾਂ ਪਤੇ ਵਾਲਾ ਪਿੰਨ",
+    "source_hash": "d80b37c282de2b3d",
+    "origin": "claude"
+  },
+  "door.form.first": {
+    "text": "ਪਹਿਲਾ ਨਾਂ",
+    "source_hash": "4652147320160325",
+    "origin": "claude"
+  },
+  "door.form.last": {
+    "text": "ਆਖਰੀ ਨਾਂ",
+    "source_hash": "a2ba412eed8e4b94",
+    "origin": "claude"
+  },
+  "door.form.phone": {
+    "text": "ਫ਼ੋਨ",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "door.sign.wants": {
+    "text": "ਸਾਈਨ ਚਾਹੀਦਾ ਹੈ?",
+    "source_hash": "64fab8f2038ccff1",
+    "origin": "claude"
+  },
+  "door.sign.signs": {
+    "text": "ਸਾਈਨ",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "door.waiting": {
+    "text": "ਅਜੇ ਨਹੀਂ ਭੇਜਿਆ",
+    "source_hash": "65d3590a4e19dd6f",
+    "origin": "claude"
+  },
+  "door.sign.request": {
+    "text": "{sign} ਦੀ ਮੰਗ ਕਰੋ",
+    "source_hash": "bfd5aab64461f2c4",
+    "origin": "claude"
+  },
+  "door.form.needName": {
+    "text": "ਨਾਂ ਪਾਓ",
+    "source_hash": "92b7d1d86e29a0ea",
+    "origin": "claude"
+  },
+  "door.error.notSaved": {
+    "text": "ਨਹੀਂ ਸੰਭਲਿਆ — ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+    "source_hash": "418f1b5d6f182bb2",
+    "origin": "claude"
+  },
+  "door.add.aria": {
+    "text": "ਇਸ ਦਰਵਾਜ਼ੇ 'ਤੇ ਵਿਅਕਤੀ ਜੋੜੋ",
+    "source_hash": "52801a9c4d96bb51",
+    "origin": "claude"
+  },
+  "door.add.save": {
+    "text": "ਵਿਅਕਤੀ ਸੰਭਾਲੋ",
+    "source_hash": "181f4a711f35d194",
+    "origin": "claude"
+  },
+  "door.cancel": {
+    "text": "ਰੱਦ ਕਰੋ",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "door.new.tapMap": {
+    "text": "ਉਹ ਦਰਵਾਜ਼ਾ ਨਕਸ਼ੇ 'ਤੇ ਨਹੀਂ ਮਿਲਿਆ — ਨਕਸ਼ੇ 'ਤੇ ਉਸ ਥਾਂ ਟੈਪ ਕਰੋ ਜਿੱਥੇ ਉਹ ਹੈ",
+    "source_hash": "30954a9350d82c75",
+    "origin": "claude"
+  },
+  "door.new.need": {
+    "text": "ਨਾਂ ਅਤੇ ਪਤਾ ਪਾਓ",
+    "source_hash": "a15686b851d6e324",
+    "origin": "claude"
+  },
+  "door.new.notFound": {
+    "text": "ਉਹ ਪਤਾ ਨਹੀਂ ਮਿਲਿਆ — ਸੂਚੀ ਵਿੱਚੋਂ ਚੁਣੋ, ਜਾਂ ਨਕਸ਼ੇ 'ਤੇ ਉਸ ਥਾਂ ਟੈਪ ਕਰੋ ਜਿੱਥੇ ਦਰਵਾਜ਼ਾ ਹੈ",
+    "source_hash": "36c5c3ffc5df1b62",
+    "origin": "claude"
+  },
+  "door.new.offline": {
+    "text": "ਸਿਗਨਲ ਨਹੀਂ — ਨਕਸ਼ੇ 'ਤੇ ਉਸ ਥਾਂ ਟੈਪ ਕਰੋ ਜਿੱਥੇ ਦਰਵਾਜ਼ਾ ਹੈ",
+    "source_hash": "b6fb117f0d497b25",
+    "origin": "claude"
+  },
+  "door.new.title": {
+    "text": "ਨਵਾਂ ਦਰਵਾਜ਼ਾ",
+    "source_hash": "168098a0303867c8",
+    "origin": "claude"
+  },
+  "door.new.pinned": {
+    "text": "ਨਕਸ਼ੇ 'ਤੇ ਪਿੰਨ ਲੱਗ ਗਿਆ — ਹਿਲਾਉਣ ਲਈ ਨਕਸ਼ੇ 'ਤੇ ਟੈਪ ਕਰੋ",
+    "source_hash": "30965e1d857e7bbe",
+    "origin": "claude"
+  },
+  "door.new.hint": {
+    "text": "ਸੂਚੀ ਵਿੱਚੋਂ ਚੁਣੋ, ਜਾਂ ਨਕਸ਼ੇ 'ਤੇ ਉਸ ਥਾਂ ਟੈਪ ਕਰੋ ਜਿੱਥੇ ਇਹ ਹੈ",
+    "source_hash": "baa6ab4f2b58efe6",
+    "origin": "claude"
+  },
+  "door.new.hintOffline": {
+    "text": "ਨਕਸ਼ੇ 'ਤੇ ਉਸ ਥਾਂ ਟੈਪ ਕਰੋ ਜਿੱਥੇ ਦਰਵਾਜ਼ਾ ਹੈ",
+    "source_hash": "31d21651652257f6",
+    "origin": "claude"
+  },
+  "door.new.unit": {
+    "text": "ਯੂਨਿਟ",
+    "source_hash": "dda16838aab09ac7",
+    "origin": "claude"
+  },
+  "door.new.add": {
+    "text": "ਦਰਵਾਜ਼ਾ ਜੋੜੋ",
+    "source_hash": "6276dc9f7d5cbade",
+    "origin": "claude"
+  },
+  "door.directions.aria": {
+    "text": "Google Maps ਵਿੱਚ {place} ਦਾ ਰਸਤਾ",
+    "source_hash": "a47c65b772657738",
+    "origin": "claude"
+  },
+  "door.directions": {
+    "text": "ਰਸਤਾ",
+    "source_hash": "9394c5a69d830e0b",
+    "origin": "claude"
+  },
+  "door.directions.here": {
+    "text": "ਇਹ ਥਾਂ",
+    "source_hash": "d8c3160a164c78ea",
+    "origin": "claude"
+  },
+  "door.note": {
+    "text": "ਨੋਟ",
+    "source_hash": "3899ce91fa3a44e8",
+    "origin": "claude"
+  },
+  "door.toast.note": {
+    "text": "ਨੋਟ ਸੰਭਾਲਿਆ ਗਿਆ",
+    "source_hash": "2506da84f01496b5",
+    "origin": "claude"
+  },
+  "door.error.note": {
+    "text": "ਨੋਟ ਨਹੀਂ ਸੰਭਲਿਆ — ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+    "source_hash": "c417707c10a2bfe3",
+    "origin": "claude"
+  },
+  "door.toast.rated": {
+    "text": "ਰੇਟਿੰਗ: {rating}",
+    "source_hash": "a53b3651474b86f5",
+    "origin": "claude"
+  },
+  "door.toast.call": {
+    "text": "ਕਾਲ ਦਰਜ ਹੋਈ",
+    "source_hash": "f7f677ee652595e3",
+    "origin": "claude"
+  },
+  "door.toast.text": {
+    "text": "ਟੈਕਸਟ ਦਰਜ ਹੋਇਆ",
+    "source_hash": "018f98ae6d704486",
+    "origin": "claude"
+  },
+  "door.undo": {
+    "text": "ਵਾਪਸ ਲਓ",
+    "source_hash": "a1baab7fdbeab822",
+    "origin": "claude"
+  },
+  "door.toast.requested": {
+    "text": "{sign} ਦੀ ਮੰਗ ਕੀਤੀ ਗਈ",
+    "source_hash": "fdcfc1aa95136481",
+    "origin": "claude"
+  },
+  "door.toast.cancelled": {
+    "text": "{sign} ਰੱਦ ਕੀਤਾ ਗਿਆ",
+    "source_hash": "5118c5bbdb1ec6a6",
+    "origin": "claude"
+  },
+  "door.toast.alreadyCancelled": {
+    "text": "{sign} ਪਹਿਲਾਂ ਹੀ ਰੱਦ ਹੈ",
+    "source_hash": "04e42580ac06a805",
+    "origin": "claude"
+  },
+  "door.error.notUndone": {
+    "text": "ਵਾਪਸ ਨਹੀਂ ਹੋਇਆ — ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+    "source_hash": "f60450789dba9e07",
+    "origin": "claude"
+  },
+  "door.toast.alreadySent": {
+    "text": "{sign} ਪਹਿਲਾਂ ਹੀ ਭੇਜਿਆ ਜਾ ਚੁੱਕਾ ਹੈ",
+    "source_hash": "904259f4f1e56665",
+    "origin": "claude"
+  },
+  "door.dnc": {
+    "text": "ਸੰਪਰਕ ਨਾ ਕਰੋ",
+    "source_hash": "5634a97dcefafc1e",
+    "origin": "claude"
+  },
+  "door.close": {
+    "text": "ਦਰਵਾਜ਼ੇ ਦਾ ਕਾਰਡ ਬੰਦ ਕਰੋ",
+    "source_hash": "73f5daa9f81d1f54",
+    "origin": "claude"
+  },
+  "door.channel.back": {
+    "text": "ਇਸਦੀ ਥਾਂ ਦਰਵਾਜ਼ੇ 'ਤੇ",
+    "source_hash": "53332cd014b00524",
+    "origin": "claude"
+  },
+  "door.moving": {
+    "text": "ਘਰ ਬਦਲ ਰਿਹਾ ਹੈ — ਜਲਦੀ ਭੇਜਿਆ ਜਾਵੇਗਾ",
+    "source_hash": "105d7cf0a0a5ac3f",
+    "origin": "claude"
+  },
+  "door.note.save": {
+    "text": "ਨੋਟ ਸੰਭਾਲੋ",
+    "source_hash": "57fce0b4fa144188",
+    "origin": "claude"
+  },
+  "door.call": {
+    "text": "ਕਾਲ ਕਰੋ",
+    "source_hash": "c507526a798d2e53",
+    "origin": "claude"
+  },
+  "door.noPhone": {
+    "text": "ਫ਼ੋਨ ਨਹੀਂ ਹੈ",
+    "source_hash": "bf6158dc4f881995",
+    "origin": "claude"
+  },
+  "door.log.call": {
+    "text": "ਇਹ ਕਾਲ ਦਰਜ ਕਰੋ",
+    "source_hash": "9b5cf24beec56e7b",
+    "origin": "claude"
+  },
+  "door.log.text": {
+    "text": "ਇਹ ਟੈਕਸਟ ਦਰਜ ਕਰੋ",
+    "source_hash": "d90b95e31ce98b37",
+    "origin": "claude"
+  },
+  "door.log.reached": {
+    "text": "ਗੱਲ ਹੋਈ",
+    "source_hash": "04b3ee17b11a5a25",
+    "origin": "claude"
+  },
+  "door.log.noAnswer": {
+    "text": "ਕੋਈ ਜਵਾਬ ਨਹੀਂ",
+    "source_hash": "d77628c73d5a1513",
+    "origin": "claude"
+  },
+  "door.log.skip": {
+    "text": "ਛੱਡੋ",
+    "source_hash": "0a3da02c89ba018d",
+    "origin": "claude"
+  },
+  "door.add.button": {
+    "text": "+ ਇਸ ਦਰਵਾਜ਼ੇ 'ਤੇ ਵਿਅਕਤੀ",
+    "source_hash": "dc0fd7ef9e0e27e8",
+    "origin": "claude"
+  },
+  "door.channel.how": {
+    "text": "ਤੁਸੀਂ ਉਹਨਾਂ ਨਾਲ ਕਿਵੇਂ ਸੰਪਰਕ ਕੀਤਾ",
+    "source_hash": "8284eaefc6cc51ff",
+    "origin": "claude"
+  },
+  "door.profile": {
+    "text": "ਪ੍ਰੋਫਾਈਲ",
+    "source_hash": "a9151de551075157",
+    "origin": "claude"
+  },
+  "door.ratedOn": {
+    "text": "ਰੇਟਿੰਗ ਦੀ ਤਾਰੀਖ਼: {date}",
+    "source_hash": "ed894060e777c6df",
+    "origin": "claude"
+  },
+  "door.next.unitsDone": {
+    "text": "ਹਰ ਯੂਨਿਟ ਹੋ ਗਿਆ",
+    "source_hash": "7f7dd01e4ae2ee2b",
+    "origin": "claude"
+  },
+  "door.next.next": {
+    "text": "ਅਗਲਾ: {door}",
+    "source_hash": "65567a636b12f5de",
+    "origin": "claude"
+  },
+  "door.next.houseDone": {
+    "text": "ਇਸ ਘਰ ਦਾ ਹਰ ਦਰਵਾਜ਼ਾ ਹੋ ਗਿਆ",
+    "source_hash": "6503a628b611d9c7",
+    "origin": "claude"
+  },
+  "door.walk.leftLit": {
+    "text": "ਪਰਚਾ ਛੱਡਿਆ",
+    "source_hash": "c97008c53d31c1bd",
+    "origin": "claude"
+  },
+  "door.walk.noAddress": {
+    "text": "ਬਿਨਾਂ ਪਤੇ ਵਾਲਾ ਦਰਵਾਜ਼ਾ",
+    "source_hash": "7a875646a1a05eb9",
+    "origin": "claude"
+  },
+  "door.walk.walkList": {
+    "text": "ਘਰ-ਘਰ ਸੂਚੀ",
+    "source_hash": "eac2559c61ada7c6",
+    "origin": "claude"
+  },
+  "door.walk.copy": {
+    "text": "ਆਫਲਾਈਨ ਕਾਪੀ",
+    "source_hash": "297fcb76343afffc",
+    "origin": "claude"
+  },
+  "door.walk.copyOn": {
+    "text": "{device} 'ਤੇ ਕਾਪੀ",
+    "source_hash": "41bb1fdbb0d42834",
+    "origin": "claude"
+  },
+  "door.walk.doorsDone": {
+    "text": "ਦਰਵਾਜ਼ੇ ਹੋ ਗਏ",
+    "source_hash": "77fa24bf43fcbb92",
+    "origin": "claude"
+  },
+  "door.walk.turfs": {
+    "text": "ਖੇਤਰ",
+    "source_hash": "d5577ae944e62c43",
+    "origin": "claude"
+  },
+  "door.walk.mine": {
+    "text": "ਮੇਰੀਆਂ ਘਰ-ਘਰ ਸੂਚੀਆਂ",
+    "source_hash": "56ef82103e774445",
+    "origin": "claude"
+  },
+  "door.walk.drawPlus": {
+    "text": "+ ਖੇਤਰ ਬਣਾਓ",
+    "source_hash": "951c845cf14242a0",
+    "origin": "claude"
+  },
+  "door.walk.offline": {
+    "text": "ਆਫਲਾਈਨ — ਸਿਗਨਲ ਆਉਣ 'ਤੇ ਲੋਡ ਹੋਵੇਗਾ",
+    "source_hash": "71c4d2ddefe4ad48",
+    "origin": "claude"
+  },
+  "door.loading": {
+    "text": "ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "door.walk.turfsFailed": {
+    "text": "ਖੇਤਰ ਲੋਡ ਨਹੀਂ ਹੋਏ — ਆਪਣਾ ਸਿਗਨਲ ਦੇਖੋ",
+    "source_hash": "b87992aecb99d989",
+    "origin": "claude"
+  },
+  "door.walk.none": {
+    "text": "ਅਜੇ ਕੋਈ ਖੇਤਰ ਨਹੀਂ",
+    "source_hash": "c38e5b1a9dab0beb",
+    "origin": "claude"
+  },
+  "door.walk.draw": {
+    "text": "ਖੇਤਰ ਬਣਾਓ",
+    "source_hash": "1618179e2bc03db8",
+    "origin": "claude"
+  },
+  "door.walk.noneAsk": {
+    "text": "ਅਜੇ ਕੋਈ ਖੇਤਰ ਨਹੀਂ — ਆਪਣੇ ਆਰਗੇਨਾਈਜ਼ਰ ਨੂੰ ਪੁੱਛੋ",
+    "source_hash": "82692a08c1372d6b",
+    "origin": "claude"
+  },
+  "door.walk.left": {
+    "text": {
+      "one": "{count} ਦਰਵਾਜ਼ਾ ਬਾਕੀ",
+      "other": "{count} ਦਰਵਾਜ਼ੇ ਬਾਕੀ"
+    },
+    "source_hash": "e4415d3c293504d8",
+    "origin": "claude"
+  },
+  "door.walk.leftAgain": {
+    "text": {
+      "one": "{count} ਦਰਵਾਜ਼ਾ ਬਾਕੀ · {again} ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਲਈ",
+      "other": "{count} ਦਰਵਾਜ਼ੇ ਬਾਕੀ · {again} ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਲਈ"
+    },
+    "source_hash": "90079cdfc3b4b983",
+    "origin": "claude"
+  },
+  "door.walk.noDoors": {
+    "text": "ਕੋਈ ਦਰਵਾਜ਼ਾ ਨਹੀਂ",
+    "source_hash": "382f0385f2028553",
+    "origin": "claude"
+  },
+  "door.walk.allDone": {
+    "text": "ਸਭ ਹੋ ਗਿਆ",
+    "source_hash": "e7d34a95fcc6ead2",
+    "origin": "claude"
+  },
+  "door.walk.doorsDoneOf": {
+    "text": "{name}: ਦਰਵਾਜ਼ੇ ਹੋ ਗਏ",
+    "source_hash": "454eea607f553a43",
+    "origin": "claude"
+  },
+  "door.walk.noCanvassers": {
+    "text": "ਕੋਈ ਪ੍ਰਚਾਰਕ ਨਹੀਂ",
+    "source_hash": "03db9de2fb87a68b",
+    "origin": "claude"
+  },
+  "door.walk.noteFailed": {
+    "text": "ਨੋਟ ਨਹੀਂ ਸੰਭਲਿਆ — {error}",
+    "source_hash": "f963b29441223b4e",
+    "origin": "claude"
+  },
+  "door.walk.notSaved": {
+    "text": "ਨਹੀਂ ਸੰਭਲਿਆ — {error}",
+    "source_hash": "ec63bbf45d2a2f20",
+    "origin": "claude"
+  },
+  "door.walk.knocksFailed": {
+    "text": {
+      "one": "{count} ਦਸਤਕ ਨਹੀਂ ਸੰਭਲੀ — ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+      "other": "{count} ਦਸਤਕਾਂ ਨਹੀਂ ਸੰਭਲੀਆਂ — ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ"
+    },
+    "source_hash": "a88fba913e2819f9",
+    "origin": "claude"
+  },
+  "door.walk.notUndone": {
+    "text": "ਵਾਪਸ ਨਹੀਂ ਹੋਇਆ — {error}",
+    "source_hash": "739400be2dda61e5",
+    "origin": "claude"
+  },
+  "door.walk.backTurfs": {
+    "text": "← ਖੇਤਰ",
+    "source_hash": "0b73c73271d764fb",
+    "origin": "claude"
+  },
+  "door.walk.backLists": {
+    "text": "← ਘਰ-ਘਰ ਸੂਚੀਆਂ",
+    "source_hash": "ef07761804f64c3b",
+    "origin": "claude"
+  },
+  "door.walk.notYours": {
+    "text": "ਇਹ ਤੁਹਾਡਾ ਖੇਤਰ ਨਹੀਂ — ਆਪਣੇ ਆਰਗੇਨਾਈਜ਼ਰ ਨੂੰ ਪੁੱਛੋ",
+    "source_hash": "97ff46e611009561",
+    "origin": "claude"
+  },
+  "door.walk.notFound": {
+    "text": "ਖੇਤਰ ਨਹੀਂ ਮਿਲਿਆ",
+    "source_hash": "5ca7e30f9c2458aa",
+    "origin": "claude"
+  },
+  "door.walk.openOnce": {
+    "text": "ਆਫਲਾਈਨ — ਇਹ ਸੂਚੀ ਇੱਕ ਵਾਰ ਸਿਗਨਲ ਨਾਲ ਖੋਲ੍ਹੋ",
+    "source_hash": "7ecc9cc24c5dbd08",
+    "origin": "claude"
+  },
+  "door.walk.failed": {
+    "text": "ਲੋਡ ਨਹੀਂ ਹੋਇਆ — ਆਪਣਾ ਸਿਗਨਲ ਦੇਖੋ",
+    "source_hash": "b48cbaeef1fe5dd2",
+    "origin": "claude"
+  },
+  "door.walk.again": {
+    "text": "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "door.walk.next": {
+    "text": "ਅਗਲਾ ਦਰਵਾਜ਼ਾ",
+    "source_hash": "aebfbf63fc9721e6",
+    "origin": "claude"
+  },
+  "door.walk.skipTo": {
+    "text": "{door} 'ਤੇ ਜਾਓ",
+    "source_hash": "40182c1822f0bafd",
+    "origin": "claude"
+  },
+  "door.walk.nextAria": {
+    "text": "ਅਗਲਾ ਦਰਵਾਜ਼ਾ: {door}",
+    "source_hash": "31ec068d739b3d70",
+    "origin": "claude"
+  },
+  "door.walk.mapAria": {
+    "text": "ਇਸ ਖੇਤਰ ਦਾ ਨਕਸ਼ਾ",
+    "source_hash": "0804c02c9c2a0331",
+    "origin": "claude"
+  },
+  "door.walk.map": {
+    "text": "ਨਕਸ਼ਾ",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "door.walk.printAria": {
+    "text": "ਇਸ ਖੇਤਰ ਦੀ ਘਰ-ਘਰ ਸੂਚੀ ਛਾਪੋ",
+    "source_hash": "f8a6baf6dd60e6a5",
+    "origin": "claude"
+  },
+  "door.walk.print": {
+    "text": "ਛਾਪੋ",
+    "source_hash": "27a788db312317ca",
+    "origin": "claude"
+  },
+  "door.walk.calls": {
+    "text": "ਕਾਲਾਂ ਕਰੋ",
+    "source_hash": "0ebe6bbfa1370cdd",
+    "origin": "claude"
+  },
+  "door.walk.statLeft": {
+    "text": "ਬਾਕੀ",
+    "source_hash": "48bbee82a794adc8",
+    "origin": "claude"
+  },
+  "door.walk.statPeople": {
+    "text": "ਲੋਕ",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "door.walk.statRated": {
+    "text": "ਰੇਟ ਕੀਤੇ",
+    "source_hash": "25db2592f45e89ad",
+    "origin": "claude"
+  },
+  "door.walk.statPass": {
+    "text": "ਗੇੜਾ",
+    "source_hash": "83a8d4f2f8a2fff3",
+    "origin": "claude"
+  },
+  "door.walk.noPass": {
+    "text": "ਕੋਈ ਨਹੀਂ",
+    "source_hash": "507e123185589c9b",
+    "origin": "claude"
+  },
+  "door.walk.pending": {
+    "text": "{count} ਅਜੇ ਨਹੀਂ ਭੇਜੇ ਗਏ",
+    "source_hash": "4a4273848e496909",
+    "origin": "claude"
+  },
+  "door.walk.sending": {
+    "text": "ਭੇਜਿਆ ਜਾ ਰਿਹਾ ਹੈ…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "door.walk.sendNow": {
+    "text": "ਹੁਣੇ ਭੇਜੋ",
+    "source_hash": "7f43ad19df9d95e9",
+    "origin": "claude"
+  },
+  "door.walk.voted": {
+    "text": {
+      "one": "{count} ਦਰਵਾਜ਼ਾ ਤੁਹਾਡੀ ਸੂਚੀ ਵਿੱਚੋਂ ਹਟਿਆ — ਵੋਟ ਪੈ ਗਈ",
+      "other": "{count} ਦਰਵਾਜ਼ੇ ਤੁਹਾਡੀ ਸੂਚੀ ਵਿੱਚੋਂ ਹਟੇ — ਵੋਟ ਪੈ ਗਈ"
+    },
+    "source_hash": "2f759343c878881c",
+    "origin": "claude"
+  },
+  "door.walk.empty": {
+    "text": "ਇਸ ਖੇਤਰ ਵਿੱਚ ਅਜੇ ਕੋਈ ਦਰਵਾਜ਼ਾ ਨਹੀਂ",
+    "source_hash": "9911c1492eae236d",
+    "origin": "claude"
+  },
+  "door.walk.checkMap": {
+    "text": "ਨਕਸ਼ਾ ਦੇਖੋ",
+    "source_hash": "1dacfd0b9d3d537b",
+    "origin": "claude"
+  },
+  "door.walk.ask": {
+    "text": "ਆਪਣੇ ਆਰਗੇਨਾਈਜ਼ਰ ਨੂੰ ਪੁੱਛੋ",
+    "source_hash": "13e00d5a39107e31",
+    "origin": "claude"
+  },
+  "door.walk.units": {
+    "text": {
+      "one": "{count} ਯੂਨਿਟ",
+      "other": "{count} ਯੂਨਿਟ"
+    },
+    "source_hash": "9308c80b8126ceef",
+    "origin": "claude"
+  },
+  "door.walk.building": {
+    "text": "ਇਮਾਰਤ",
+    "source_hash": "f7997a6d015e06a4",
+    "origin": "claude"
+  },
+  "door.walk.leftHere": {
+    "text": "{count} ਬਾਕੀ",
+    "source_hash": "b210b1c28d6282f6",
+    "origin": "claude"
+  },
+  "door.walk.subOpen": {
+    "text": "ਦਸਤਕ ਨਹੀਂ ਦਿੱਤੀ",
+    "source_hash": "5877fc06f2aa6fe7",
+    "origin": "claude"
+  },
+  "door.walk.subDone": {
+    "text": "ਹੋ ਗਿਆ ✓",
+    "source_hash": "d143f144ecf4e306",
+    "origin": "claude"
+  },
+  "door.walk.knocked": {
+    "text": "ਦਸਤਕ ਦਿੱਤੀ",
+    "source_hash": "244236f004814298",
+    "origin": "claude"
+  },
+  "door.walk.notYet": {
+    "text": "ਅਜੇ ਦਸਤਕ ਨਹੀਂ ਦਿੱਤੀ",
+    "source_hash": "67a7e16663006830",
+    "origin": "claude"
+  },
+  "door.walk.notSent": {
+    "text": "ਨਹੀਂ ਭੇਜਿਆ",
+    "source_hash": "c6d6d2d824ccd381",
+    "origin": "claude"
+  },
+  "door.walk.rated": {
+    "text": "{count} ਰੇਟ ਕੀਤੇ",
+    "source_hash": "e7659fb21f4d6e7b",
+    "origin": "claude"
+  },
+  "door.walk.srCalled": {
+    "text": "ਕਾਲ ਕੀਤੀ, ਦਸਤਕ ਨਹੀਂ ਦਿੱਤੀ",
+    "source_hash": "d82eefa370ceb9e5",
+    "origin": "claude"
+  },
+  "door.walk.srDone": {
+    "text": "ਹੋ ਗਿਆ",
+    "source_hash": "f031764a8b972a7e",
+    "origin": "claude"
+  },
+  "door.walk.srAgain": {
+    "text": "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼, {max} ਵਿੱਚੋਂ {tries}",
+    "source_hash": "1425f9a1e7b23e6b",
+    "origin": "claude"
+  },
+  "door.walk.srOpen": {
+    "text": "ਅਜੇ ਦਸਤਕ ਨਹੀਂ ਦਿੱਤੀ",
+    "source_hash": "80b0c3d5ec8d3243",
+    "origin": "claude"
+  },
+  "door.walk.srNext": {
+    "text": "ਅਗਲਾ ਦਰਵਾਜ਼ਾ",
+    "source_hash": "bbca26b2ee0c2a04",
+    "origin": "claude"
+  },
+  "door.walk.skipName": {
+    "text": "{name} ਨੂੰ ਛੱਡੋ",
+    "source_hash": "0422e908b0bf128a",
+    "origin": "claude"
+  },
+  "door.walk.noAnswerOnly": {
+    "text": "ਕੋਈ ਜਵਾਬ ਨਹੀਂ · ਸਿਰਫ਼ {name}",
+    "source_hash": "f6c621571c119c6a",
+    "origin": "claude"
+  }
+}
