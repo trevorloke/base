@@ -71,3 +71,25 @@ export const ownersOf = (rows, turfs, inside) => {
   }
   return { owners, turfs: rings.map(({ t }) => ({ id: t.id, name: t.name, color: t.color || null, crew: t.crew || [], ...count.get(t.id) })) };
 };
+
+// What one member sees of their own work (GET /blocks/mine). rows are the
+// campaign's blocks as counted for the desk; mine is [{ id, at }], the
+// blocks this member has had a conversation on.
+//   first   they were the one who lit it: nobody reached anyone there sooner
+//   neighbourhoods   only the ones they have worked in, with how many of
+//             its blocks that have anyone on file are lit. Never the number
+//             a neighbourhood needs: that comes from the win number, which
+//             is the desk's.
+export const mineOf = (rows, mine) => {
+  const at = new Map(mine.map((m) => [m.id, new Date(m.at).getTime()]));
+  const blocks = rows.filter((r) => at.has(r.id)).map((r) => ({
+    id: r.id, name: r.name, neighbourhood: r.neighbourhood || '',
+    at: new Date(at.get(r.id)).toISOString(),
+    // A count kept from a moment ago may not know of their conversation yet.
+    first: r.first_at == null || at.get(r.id) <= new Date(r.first_at).getTime(),
+  })).sort((a, b) => b.at.localeCompare(a.at));
+  const worked = new Set(blocks.map((b) => b.neighbourhood));
+  const neighbourhoods = tally(rows.filter((r) => worked.has(r.neighbourhood || '')), null)
+    .map((n) => ({ name: n.name, blocks: n.with_people, lit: n.lit, mine: blocks.filter((b) => b.neighbourhood === n.name).length }));
+  return { blocks, lit: blocks.length, first: blocks.filter((b) => b.first).length, neighbourhoods };
+};

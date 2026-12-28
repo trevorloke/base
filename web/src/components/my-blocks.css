@@ -1,0 +1,13 @@
+/* A member's own blocks (components/MyBlocks.jsx), on Today. */
+.my-blocks { margin: var(--s-4) 0; padding: var(--s-4); background: var(--paper-0); border: var(--border); border-radius: var(--r-card); }
+.my-blocks .today-h { margin-top: 0; }
+.my-blocks__line { margin: 0; overflow-wrap: anywhere; }
+.my-blocks__hoods { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; gap: var(--s-3); }
+.my-blocks__hood { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s-3); align-items: baseline; }
+.my-blocks__name { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.my-blocks__count { color: var(--text-2); font-size: 14px; white-space: nowrap; }
+.my-blocks__bar { grid-column: 1 / -1; display: block; height: 8px; border-radius: 999px; background: var(--paper-2, #e8e8e4); overflow: hidden; }
+.my-blocks__bar > span { display: block; height: 100%; border-radius: 999px; background: var(--ok); }
+.my-blocks--wrap { border-inline-start: 4px solid var(--ok); }
+.my-blocks__nums { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0 0 var(--s-2); font-size: 20px; }
+.my-blocks__thanks { margin: var(--s-2) 0 0; color: var(--text-2); }

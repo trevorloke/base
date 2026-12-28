@@ -105,6 +105,8 @@ export default {
   'search.go.pathToWin': 'Path to win',
   'search.go.city': 'City',
   'search.go.crews': 'Crews',
+  'search.go.ask': 'Ask base.win',
+  'search.words.ask': 'question answer numbers how many ai',
   'search.words.crews': 'seats short shifts ask volunteers who is out',
   'search.words.city': 'blocks lit map neighbourhoods win meter',
   'search.words.pathToWin': 'win number supporters needed pace goal race',

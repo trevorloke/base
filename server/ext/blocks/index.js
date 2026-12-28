@@ -35,8 +35,8 @@ import { readSettings } from '../pathtowin/actions.js';
 import { winNumber } from '../pathtowin/rules.js';
 import { blocksFrom, shapeOf, MAX_BLOCKS } from './geojson.js';
 import { pointInPolygon } from '../../lib/geo.js';
-import { blockRows, turfCrews } from './numbers.js';
-import { shareOf, tally, meterOf, ownersOf } from './rules.js';
+import { blockRows, turfCrews, myBlocks, lastShiftOf, myTalks } from './numbers.js';
+import { shareOf, tally, meterOf, ownersOf, mineOf } from './rules.js';
 
 export const sql = `
 create table if not exists blocks (
@@ -136,6 +136,15 @@ const raceOf = async (db, ws) => {
   return null;
 };
 
+// The city in numbers, with no shapes: for readers on the server that want
+// the same count the City screen shows (Ask base.win's city tool).
+export const cityNumbers = async (db, ws) => {
+  const [{ rows }, race] = await Promise.all([rowsFor(db, ws, false), raceOf(db, ws)]);
+  const people = rows.reduce((x, r) => x + r.people, 0);
+  const neighbourhoods = tally(rows, race ? shareOf(race.supporters_needed, people) : null);
+  return { blocks: rows.length, lit: rows.filter((r) => r.talked > 0).length, people_on_blocks: people, race, meter: meterOf(neighbourhoods), neighbourhoods };
+};
+
 export const api = new Hono();
 api.get('/blocks', async (c) => {
   const db = c.get('db');
@@ -149,6 +158,40 @@ api.get('/blocks', async (c) => {
     turfs,
     neighbourhoods, people, lit: rows.filter((r) => r.talked > 0).length,
     race, meter: meterOf(neighbourhoods), computed_at: at,
+  });
+});
+
+// A member's own blocks: the ones they have had a conversation on, and how
+// the neighbourhoods they worked in are doing. For anyone signed in: it
+// carries block names and counts only, no person and no win number.
+api.get('/blocks/mine', async (c) => {
+  const db = c.get('db');
+  const ctx = c.get('ctx');
+  const ws = ctx.workspaceId;
+  const { rows } = await rowsFor(db, ws, false);
+  if (!rows.length) return c.json({ loaded: false, blocks: [], lit: 0, first: 0, neighbourhoods: [] });
+  return c.json({ loaded: true, ...mineOf(rows, await myBlocks(db, ws, ctx.user.id)) });
+});
+
+// The shift wrap: the shift a member just finished, with what they logged
+// on it and the blocks they talked on and lit. From half an hour before it
+// began to an hour after it ended, since people start early and log late.
+// Works before any blocks are loaded: then it is doors and conversations.
+const EARLY_MS = 30 * 60_000;
+const LATE_MS = 60 * 60_000;
+api.get('/blocks/wrap', async (c) => {
+  const db = c.get('db');
+  const ctx = c.get('ctx');
+  const ws = ctx.workspaceId;
+  const shift = await lastShiftOf(db, ws, ctx.user.email);
+  if (!shift) return c.json({ shift: null });
+  const from = new Date(new Date(shift.starts_at).getTime() - EARLY_MS).toISOString();
+  const to = new Date(new Date(shift.ends_at).getTime() + LATE_MS).toISOString();
+  const [talks, { rows }] = await Promise.all([myTalks(db, ws, ctx.user.id, from, to), rowsFor(db, ws, false)]);
+  const mine = rows.length ? mineOf(rows, await myBlocks(db, ws, ctx.user.id, from, to)) : null;
+  return c.json({
+    shift: { id: shift.id, title: shift.title, starts_at: shift.starts_at, ends_at: shift.ends_at },
+    ...talks, loaded: rows.length > 0, blocks: mine?.lit ?? 0, first: mine?.first ?? 0,
   });
 });
 

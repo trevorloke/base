@@ -88,6 +88,8 @@ import { demoServer, t as demoT } from '../demo.js';
 import { eventsOn } from '../events-words.js';
 import { liveT } from '../lang-store.js';
 import CrewAsks from '../components/CrewAsks.jsx';
+import MyBlocks, { ShiftWrap } from '../components/MyBlocks.jsx';
+import Echo from '../components/Echo.jsx';
 import todayEnglish from '@base-win/shared/i18n/en/today.js';
 import decideEnglish from '@base-win/shared/i18n/en/decide.js';
 
@@ -1040,6 +1042,10 @@ function VolunteerToday({ b, me }) {
 
       {/* The desk asked whether they can take a seat on a short shift (ext/crews). */}
       <CrewAsks me={me} />
+      {/* What they logged, since done by someone else (ext/echo). */}
+      <Echo me={me} />
+      {/* The shift they just finished: what they logged on it (ext/blocks). */}
+      <ShiftWrap />
 
       <ul className="today-rows today-next">
         <VoteInfoRow b={b} />
@@ -1065,6 +1071,9 @@ function VolunteerToday({ b, me }) {
       </ul>
 
       <MineLine you={mine.doors} team={f.doors} what="door" />
+
+      {/* The blocks they have had a conversation on (ext/blocks), once the city's blocks are loaded. */}
+      <MyBlocks />
 
       <More>
         <MineLine you={mine.calls} team={f.calls} what="call" small />
@@ -1292,6 +1301,7 @@ function DeskToday({ b, me, nav, toast }) {
       )}
 
       <CrewAsks me={me} />
+      <Echo me={me} />
       <NeedsYou b={b} me={me} />
 
       {/* Always something under it: the Calendar row, then the next shift and the filing dates. */}

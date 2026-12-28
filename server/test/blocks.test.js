@@ -149,6 +149,45 @@ test('a conversation lights its block; the desk reads the meter; managers load',
   assert.equal((await vol.get('/api/blocks')).status, 403);
   assert.equal((await vol.action('blocks.clear', {})).status, 403);
 
+  // Their own blocks, for anyone signed in: the manager lit E1, E2 and W1.
+  let mine = ok(await mgr.get('/api/blocks/mine'));
+  assert.deepEqual([mine.loaded, mine.lit, mine.first, mine.blocks.map((b) => b.name).sort()], [true, 3, 3, ['E1', 'E2', 'W1']]);
+  assert.deepEqual(mine.neighbourhoods, [{ name: 'East', blocks: 2, lit: 2, mine: 2 }, { name: 'West', blocks: 1, lit: 1, mine: 1 }]);
+  // A volunteer who has talked to nobody has none, and sees no neighbourhood.
+  mine = ok(await vol.get('/api/blocks/mine'));
+  assert.deepEqual(mine, { loaded: true, blocks: [], lit: 0, first: 0, neighbourhoods: [] });
+  // They talk to someone on E1, lit already, and to someone new on W2, which they light.
+  const volUser = ok(await vol.get('/api/auth/me')).user;
+  ids.w2 = newId();
+  await db.query('insert into persons (id, workspace_id, name, address, lat, lng) values ($1, $2, $3, $4, $5, $6)', [ids.w2, ws, 'Person w2', 'w2 St', LAT + 0.0005, LNG + 0.0065]);
+  for (const k of ['e1a', 'w2', 'off']) {
+    await db.query("insert into contacts (id, workspace_id, person_id, channel, outcome, created_by) values ($1, $2, $3, 'door', 'contacted', $4)", [newId(), ws, ids[k], volUser.id]);
+  }
+  await db.query("insert into contacts (id, workspace_id, person_id, channel, outcome, created_by) values ($1, $2, $3, 'door', 'no_answer', $4)", [newId(), ws, ids.e2, volUser.id]);
+  ok(await mgr.get('/api/blocks?fresh=1'));
+  mine = ok(await vol.get('/api/blocks/mine'));
+  assert.deepEqual(mine.blocks.map((b) => [b.name, b.neighbourhood, b.first]).sort(), [['E1', 'East', false], ['W2', 'West', true]]);
+  assert.deepEqual([mine.lit, mine.first], [2, 1]);
+  assert.deepEqual(mine.neighbourhoods, [{ name: 'East', blocks: 2, lit: 2, mine: 1 }, { name: 'West', blocks: 2, lit: 2, mine: 1 }]);
+  assert.equal(JSON.stringify(mine).includes('needed'), false, 'never what a neighbourhood needs');
+  assert.equal(JSON.stringify(mine).includes('Person'), false, 'and nobody by name');
+
+  // The shift wrap. No shift lately: nothing. Then a shift Vi held a place on, ended ten minutes ago.
+  assert.deepEqual(ok(await vol.get('/api/blocks/wrap')), { shift: null });
+  const viPerson = newId();
+  await db.query('insert into persons (id, workspace_id, name, email) values ($1, $2, $3, $4)', [viPerson, ws, 'Vi Example', volUser.email]);
+  const shiftId = newId();
+  const ago = (min) => new Date(Date.now() - min * 60_000).toISOString();
+  await db.query('insert into shifts (id, workspace_id, title, starts_at, ends_at) values ($1, $2, $3, $4, $5)', [shiftId, ws, 'Evening canvass', ago(190), ago(10)]);
+  await db.query("insert into shift_assignments (id, workspace_id, shift_id, person_id, status) values ($1, $2, $3, $4, 'confirmed')", [newId(), ws, shiftId, viPerson]);
+  // Her four contacts were logged just now, inside the hour after it ended: 4 doors, 3 conversations,
+  // 2 on blocks (E1, lit before by the manager; W2, lit by her). One from yesterday does not count.
+  await db.query("insert into contacts (id, workspace_id, person_id, channel, outcome, created_by, created_at) values ($1, $2, $3, 'door', 'contacted', $4, $5)", [newId(), ws, ids.w1, volUser.id, ago(60 * 26)]);
+  const wrap = ok(await vol.get('/api/blocks/wrap'));
+  assert.deepEqual([wrap.shift.id, wrap.shift.title, wrap.doors, wrap.conversations, wrap.loaded, wrap.blocks, wrap.first],
+    [shiftId, 'Evening canvass', 4, 3, true, 2, 1]);
+  assert.deepEqual(ok(await mgr.get('/api/blocks/wrap')), { shift: null }, 'only the one who was on it');
+
   // Loading again replaces; clearing empties; the event log holds.
   assert.equal(ok(await mgr.action('blocks.load', { geojson: { type: 'FeatureCollection', features: file.features.slice(0, 2) } })).blocks, 2);
   assert.equal(ok(await mgr.get('/api/blocks?fresh=1')).blocks.length, 2);

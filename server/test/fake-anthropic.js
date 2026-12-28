@@ -6,6 +6,7 @@
 //   fake.script([toolUse('person__read', {...}), text('Done')]);
 //   fake.requests   every body it was sent, in order
 import { createServer } from 'node:http';
+import { pathToFileURL } from 'node:url';
 
 let n = 0;
 const usage = (u = {}) => ({ input_tokens: 1000, output_tokens: 200, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, ...u });
@@ -17,7 +18,7 @@ export const toolUses = (calls, extra) => message(calls.map(([name, input]) => (
 export const text = (words, extra) => message([{ type: 'text', text: words }], 'end_turn', extra);
 export const refusal = (extra) => message([], 'refusal', extra);
 
-export const startFakeAnthropic = async ({ key = 'sk-ant-test-key' } = {}) => {
+export const startFakeAnthropic = async ({ key = 'sk-ant-test-key', port = 0 } = {}) => {
   const requests = [];
   const headers = [];
   let answers = [];
@@ -27,6 +28,9 @@ export const startFakeAnthropic = async ({ key = 'sk-ant-test-key' } = {}) => {
     req.on('data', (c) => { raw += c; });
     req.on('end', () => {
       const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
+      // A browser suite, in another process, sets the script over HTTP.
+      if (req.method === 'POST' && req.url === '/__script') { answers = JSON.parse(raw || '[]'); requests.length = 0; return send(200, { ok: true }); }
+      if (req.method === 'GET' && req.url === '/__requests') return send(200, { requests });
       if (req.method !== 'POST' || !req.url.startsWith('/v1/messages')) return send(404, { type: 'error', error: { type: 'not_found_error', message: 'not found' } });
       // The SDK sends the key as a bearer token; older ones as x-api-key.
       if (req.headers['x-api-key'] !== key && req.headers.authorization !== `Bearer ${key}`) return send(401, { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } });
@@ -38,7 +42,7 @@ export const startFakeAnthropic = async ({ key = 'sk-ant-test-key' } = {}) => {
       return send(200, next);
     });
   });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  await new Promise((r) => server.listen(port, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}`;
   return {
     url, requests, headers,
@@ -49,3 +53,9 @@ export const startFakeAnthropic = async ({ key = 'sk-ant-test-key' } = {}) => {
     close: () => new Promise((r) => server.close(r)),
   };
 };
+
+// On its own: a browser suite runs it next to a server (scripts/e2e-suites.mjs).
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  const fake = await startFakeAnthropic({ port: Number(process.env.PORT) || 5022 });
+  console.log(`fake Anthropic API on ${fake.url}`);
+}

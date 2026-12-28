@@ -1678,6 +1678,18 @@ manager's loader for the city's file. It reads again every half minute.
 the turfs and the meter. The counts are kept a minute and dropped when a conversation
 is logged, so a new conversation lights its block on the next read.
 
+A member's own blocks are at `GET /api/blocks/mine`, for anyone signed in: the
+blocks they have had a conversation on, which of those they lit first, and how
+many blocks are lit in the neighbourhoods they worked in. It carries no person
+and never what a neighbourhood needs, which comes from the win number and stays
+with the desk. A volunteer's Today shows it as "Your blocks"
+(`web/src/components/MyBlocks.jsx`) once the city's blocks are loaded.
+
+The shift wrap is `GET /api/blocks/wrap`: for 18 hours after a shift a member
+held a place on has ended, the doors and conversations they logged on it and
+the blocks they talked on, counted from half an hour before it began to an
+hour after it ended. It works before any blocks are loaded.
+
 ## Crews: seats, and who to ask
 
 `/crews` (desk) shows the shifts of the next 14 days as seats: how many are
@@ -1689,6 +1701,31 @@ volunteer's Today, where yes takes the seat exactly as "Count me in" does and
 no leaves it. Code: `server/ext/crews`, `web/src/pages/Crews.jsx`,
 `web/src/components/CrewAsks.jsx`. Tests: `server/test/crews.test.js`,
 `e2e-crews.mjs`.
+
+## The Echo: a volunteer hears when it's done
+
+When a volunteer logs a sign request and someone else later marks the sign as
+installed, the volunteer's Today says so once: "The sign you asked for at
+12 Main St is up." It is read off the event log (who logged the request, who
+put it up) and the sign itself. The only thing stored is when each member
+last looked (`echo_seen`). Ninety days back, twenty lines at most. Code:
+`server/ext/echo`, `web/src/components/Echo.jsx`. Tests:
+`server/test/echo.test.js`, `e2e-echo.mjs`.
+
+## Ask base.win
+
+`/ask` (desk) answers one question about the campaign from its own numbers.
+It is an agent like any other (`server/ext/agents`): off until a manager
+turns agents on, counted against the daily cap, charged by use, and logged.
+Its tools (`server/ext/ask/tools.js`) only read, and only counts and shift
+titles of the asking campaign: people on file, doors, calls and texts logged,
+shifts ahead, signs, and city blocks. They never return a person. An answer
+names its sources, and a source shows only if the run really read it. An
+answer may carry one button, which is a link to a screen and does nothing
+until pressed. Questions and answers are kept for the person who asked
+(`ask_answers`) and stay out of the event log. Tests:
+`server/test/ask.test.js` and `e2e-ask.mjs`, both against the stand-in API
+(`server/test/fake-anthropic.js`); no real model is called in tests.
 
 ## Map tiles and offline field mode
 
