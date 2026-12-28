@@ -107,6 +107,7 @@ export const SCREENS = [
   { key: 'search.go.calendar', to: '/calendar' },
   { key: 'search.go.shiftsInGoogleCalendar', to: '/profile#gcal', gcal: true },
   { key: 'search.go.pathToWin', to: '/path-to-win', area: 'data' },
+  { key: 'search.go.city', to: '/city', area: 'data' },
   { key: 'search.go.activity', to: '/activity', manager: true },
   { key: 'search.go.mainstreeting', to: '/mainstreet', area: 'people', desk: true },
   // The writer's own letters and the campaign's replies (Letters.jsx), for anyone.

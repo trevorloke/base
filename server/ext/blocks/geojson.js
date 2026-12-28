@@ -9,13 +9,15 @@
 // A MultiPolygon gives its largest outline; holes are left out. A block's
 // name comes from nameField, else the first usual property that has one,
 // else "Block 12" by its place in the file. Its neighbourhood comes from
-// neighbourhoodField, else from a second file of neighbourhood shapes
+// neighbourhoodField, else a usual property (neighbourhood, district,
+// ward…), else from a second file of neighbourhood shapes
 // (many cities publish blocks with no names at all): the shape its middle
 // falls in.
 import { pointInPolygon } from '../../lib/geo.js';
 
 export const MAX_BLOCKS = 20_000;
 export const MAX_CORNERS = 400;
+const HOODS = ['neighbourhood', 'neighborhood', 'NEIGHBOURHOOD', 'NEIGHBORHOOD', 'hood', 'local_area', 'geo_local_area', 'district', 'DISTRICT', 'ward', 'WARD'];
 const NAMES = ['name', 'NAME', 'Name', 'block', 'BLOCK', 'block_id', 'BLOCK_ID', 'label', 'id', 'ID', 'OBJECTID', 'objectid'];
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -51,9 +53,9 @@ const outlineOf = (geometry) => {
 const featuresOf = (g) => (g?.type === 'FeatureCollection' && Array.isArray(g.features) ? g.features
   : g?.type === 'Feature' ? [g] : Array.isArray(g) ? g : []);
 const text = (v) => (v == null ? '' : String(v).trim().slice(0, 120));
-const named = (props, field) => {
+const named = (props, field, usual = NAMES) => {
   if (field) return text(props?.[field]);
-  for (const k of NAMES) if (text(props?.[k])) return text(props[k]);
+  for (const k of usual) if (text(props?.[k])) return text(props[k]);
   return '';
 };
 export const middleOf = (ring) => [
@@ -69,7 +71,7 @@ export const blocksFrom = (geojson, { nameField = '', neighbourhoodField = '', n
   for (const [i, f] of featuresOf(geojson).entries()) {
     const polygon = outlineOf(f?.geometry);
     if (!polygon) { skipped += 1; continue; }
-    let neighbourhood = neighbourhoodField ? text(f?.properties?.[neighbourhoodField]) : '';
+    let neighbourhood = named(f?.properties, neighbourhoodField, HOODS);
     if (!neighbourhood && areas.length) {
       const [lat, lng] = middleOf(polygon);
       neighbourhood = areas.find((a) => pointInPolygon(lat, lng, a.ring))?.name || '';

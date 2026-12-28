@@ -45,6 +45,8 @@ test('blocks out of open data: names, neighbourhoods from a second file, odd sha
   // A block drawn with thousands of corners is thinned, not refused.
   const round = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [Array.from({ length: 3000 }, (_, i) => [LNG + Math.cos(i / 477) / 1000, LAT + Math.sin(i / 477) / 1000])] } };
   assert.equal(blocksFrom(round).blocks[0].polygon.length, MAX_CORNERS);
+  // A usual property is found with no field named.
+  assert.equal(blocksFrom(square(LAT, LNG, { neighbourhood: 'Kitsilano' })).blocks[0].neighbourhood, 'Kitsilano');
 });
 
 test('the win meter is a count a person can make by hand', () => {

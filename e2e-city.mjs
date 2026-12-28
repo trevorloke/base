@@ -1,0 +1,140 @@
+// City (web/src/pages/City.jsx, server/ext/blocks): a fresh in-memory
+// campaign.
+//
+// With no blocks, a manager is offered the loader. Picking a made-up city's
+// GeoJSON file (four blocks, two of them placed in a neighbourhood by a
+// second file of shapes) draws four blocks, none lit, and says where to set
+// a win number. A conversation logged with someone living on a block lights
+// it; a knock nobody answered does not. With a number in Path to win the
+// meter reads as the count made by hand. Staff see the city and no loader.
+// Measured at 1360 and 390: nothing runs off the side of the screen.
+//
+//   BASE_BRAND=imagine-surrey BASE_OPEN_SIGNUP=1 BASE_DATA=memory PORT=5753 node server/index.js &
+//   BASE=http://127.0.0.1:5753 SHOTS=/tmp/city node e2e-city.mjs
+import { launchChromium } from './scripts/e2e-browser.mjs';
+import { mkdirSync } from 'node:fs';
+
+const BASE = process.env.BASE || 'http://localhost:3200';
+const ADMIN = `${BASE}/admin`;
+const SHOTS = process.env.SHOTS || '/tmp/base-win-city';
+mkdirSync(SHOTS, { recursive: true });
+const results = [];
+const check = (name, ok, extra = '') => {
+  results.push(!!ok);
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + String(extra).slice(0, 260) : ''}`);
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const tag = Math.random().toString(36).slice(2, 8);
+const browser = await launchChromium();
+const errors = [];
+const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });
+const page = await ctx.newPage();
+page.on('pageerror', (e) => errors.push(e.message));
+const apiOf = (c) => async (path, body) => {
+  const r = body === undefined ? await c.request.get(`${BASE}/api${path}`) : await c.request.post(`${BASE}/api${path}`, { data: body });
+  return { status: r.status(), json: await r.json().catch(() => null) };
+};
+const api = apiOf(ctx);
+const fits = async () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+
+const LAT = 49.19; const LNG = -122.85; const D = 0.001;
+const square = (lat, lng, props = {}, size = D) => ({
+  type: 'Feature', properties: props,
+  geometry: { type: 'Polygon', coordinates: [[[lng, lat], [lng + size, lat], [lng + size, lat + size], [lng, lat + size], [lng, lat]]] },
+});
+const blocksFile = { type: 'FeatureCollection', features: [
+  square(LAT, LNG, { name: 'E1 <b>', hood: 'East' }), square(LAT, LNG + 0.002, { name: 'E2', hood: 'East' }),
+  square(LAT, LNG + 0.004, { name: 'W1' }), square(LAT, LNG + 0.006, { name: 'W2' }),
+  { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [LNG, LAT] } },
+] };
+const hoodsFile = { type: 'FeatureCollection', features: [square(LAT - D, LNG + 0.0035, { name: 'West' }, 0.004)] };
+const asFile = (name, obj) => ({ name, mimeType: 'application/geo+json', buffer: Buffer.from(JSON.stringify(obj)) });
+
+await page.goto(`${BASE}/signup`);
+await page.fill('#su-name', 'Marco Manager');
+if (await page.locator('#su-org').count()) await page.fill('#su-org', 'Imagine Surrey');
+await page.fill('#su-email', `marco+${tag}@city.example`);
+await page.fill('#su-password', 'surrey-forward-2026');
+await page.click('button[type="submit"]');
+await page.waitForURL(/\/admin\/?$/, { timeout: 15000 });
+
+// ── No blocks: the loader ──
+await page.goto(`${ADMIN}/city`, { waitUntil: 'domcontentloaded' });
+await page.waitForSelector('.city-empty', { timeout: 15000 });
+const go = page.locator('.city-load button[type="submit"]');
+check('with no blocks a manager is offered the loader, and can’t load nothing', /No blocks yet/.test(await page.locator('.city-empty').innerText()) && await go.isDisabled());
+await page.screenshot({ path: `${SHOTS}/01-empty-1360.png` });
+const files = page.locator('.city-load input[type="file"]');
+await files.nth(0).setInputFiles({ name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('not json at all') });
+await go.click();
+await page.waitForSelector('.city-load [role="alert"]', { timeout: 10000 });
+check('a file that isn’t GeoJSON is refused in plain words', /isn’t GeoJSON/.test(await page.locator('.city-load [role="alert"]').innerText()));
+await files.nth(0).setInputFiles(asFile('blocks.geojson', blocksFile));
+await files.nth(1).setInputFiles(asFile('neighbourhoods.geojson', hoodsFile));
+await go.click();
+await page.waitForSelector('.city-map path.city-block', { state: 'attached', timeout: 15000 });
+await sleep(400);
+check('four blocks are drawn, none lit', await page.locator('.city-map path.city-block').count() === 4 && await page.locator('.city-map path.city-block--lit').count() === 0);
+check('the count says so', /0 blocks lit of 4/.test(await page.locator('[data-testid="city-lit"]').innerText()), await page.locator('[data-testid="city-lit"]').innerText());
+check('with no win number the screen says where to set one', /Set a win number in Path to win/.test(await page.locator('.city-meter').innerText()) && await page.locator('.city-meter a[href$="/path-to-win"]').count() === 1);
+const table = () => page.locator('.city-table tbody tr').allInnerTexts().then((r) => r.map((x) => x.replace(/\s+/g, ' ').trim()));
+check('the neighbourhoods: two blocks placed by the file, two by the shapes', JSON.stringify(await table()) === JSON.stringify(['East 0 2', 'West 0 2']), JSON.stringify(await table()));
+
+// ── People on the blocks, and conversations ──
+const person = async (name, lat, lng) => (await api('/actions/person.create', { name, lat, lng })).json.person;
+const e1a = await person('Ana Example', LAT + 0.0005, LNG + 0.0005);
+const e1b = await person('Ben Example', LAT + 0.0002, LNG + 0.0008);
+const e2 = await person('Cara Example', LAT + 0.0005, LNG + 0.0025);
+const w1 = await person('Dev Example', LAT + 0.0005, LNG + 0.0045);
+await api('/actions/contact.log', { person_id: e1a.id, channel: 'door', outcome: 'no_answer' });
+await api('/actions/contact.log', { person_id: e1b.id, channel: 'door', outcome: 'contacted' });
+await api('/actions/contact.log', { person_id: e2.id, channel: 'phone', outcome: 'contacted' });
+check('the win number is saved', (await api('/actions/pathtowin.save', { races: { council: { how: 'direct', votes: 2 } } })).status === 200);
+await api('/blocks?fresh=1');
+await page.reload({ waitUntil: 'domcontentloaded' });
+await page.waitForSelector('.city-map path.city-block--lit', { timeout: 15000 });
+await sleep(400);
+check('two blocks are lit: a knock nobody answered lit nothing', await page.locator('.city-map path.city-block--lit').count() === 2 && await page.locator('.city-map path.city-block--empty').count() === 1);
+const meter = await page.locator('.city-meter').innerText();
+// 2 supporters needed of 4 people is half. East needs 1 of 2 and has 2 lit (counts 1); West needs 1 of its 1 block with anyone and has none.
+check('the meter is the count made by hand: 1 of 2 blocks, 50%', /50%/.test(meter) && /1 of 2 blocks/.test(meter) && /2 supporters needed of 4 people/.test(meter), meter);
+const bar = page.locator('.city-meter [role="progressbar"]');
+check('the meter says its numbers to a screen reader', await bar.getAttribute('aria-valuenow') === '1' && await bar.getAttribute('aria-valuemax') === '2' && /1 of 2 blocks, 50%/.test(await bar.getAttribute('aria-valuetext')));
+check('the neighbourhoods show lit against needed', JSON.stringify(await table()) === JSON.stringify(['East 2 1 2', 'West 0 1 2']), JSON.stringify(await table()));
+await page.locator('.city-map path.city-block--lit').first().hover();
+await sleep(300);
+const tip = await page.locator('.ptw-tt').first().innerHTML().catch(() => '');
+check('a block’s name from the file is shown as text, never as markup', /E1 &lt;b&gt;|E2/.test(tip) && !/<b>/.test(tip), tip);
+await page.screenshot({ path: `${SHOTS}/02-lit-1360.png` });
+check('1360: City fits', await fits());
+await page.setViewportSize({ width: 390, height: 844 });
+await sleep(400);
+check('390: City fits', await fits());
+await page.screenshot({ path: `${SHOTS}/03-lit-390.png`, fullPage: true });
+await page.setViewportSize({ width: 1360, height: 900 });
+
+// ── The last block needed lights the meter to 100% without a reload ──
+await api('/actions/contact.log', { person_id: w1.id, channel: 'text', outcome: 'contacted' });
+await api('/blocks?fresh=1');
+await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+await page.waitForFunction(() => /100%/.test(document.querySelector('.city-meter')?.innerText || ''), null, { timeout: 45000 }).catch(() => {});
+check('a new conversation lights its block on this screen without a reload', /100%/.test(await page.locator('.city-meter').innerText()) && await page.locator('.city-map path.city-block--lit').count() === 3,
+  await page.locator('.city-meter').innerText());
+
+// ── Staff: the city, no loader ──
+const inv = (await api('/actions/member.invite', { email: `sam+${tag}@city.example`, role: 'staff' })).json;
+const sctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });
+const spage = await sctx.newPage();
+spage.on('pageerror', (e) => errors.push(e.message));
+const sapi = apiOf(sctx);
+await sapi('/auth/join', { token: inv.joinUrl.split('/join/')[1], name: 'Sam Staff', password: 'join-pass-123' });
+await spage.goto(`${ADMIN}/city`, { waitUntil: 'domcontentloaded' });
+await spage.waitForSelector('.city-map path.city-block', { timeout: 15000 });
+check('staff see the city and are offered no loader', await spage.locator('.city-load').count() === 0 && await spage.locator('.city-again').count() === 0);
+check('the server refuses a staff load too', (await sapi('/actions/blocks.load', { geojson: blocksFile })).status === 403);
+
+check('no page errors', errors.length === 0, errors.join(' | '));
+await browser.close();
+const failed = results.filter((r) => !r).length;
+console.log(`\n${results.length - failed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);
