@@ -82,6 +82,7 @@ const PeopleConnected = lazy(() => import('./pages/PeopleConnected.jsx'));
 const Passes = lazy(() => import('./pages/Passes.jsx'));
 const Voted = lazy(() => import('./pages/Voted.jsx'));
 const Requests = lazy(() => import('./pages/Requests.jsx'));
+const Decide = lazy(() => import('./pages/Decide.jsx'));
 const FieldReport = lazy(() => import('./pages/FieldReport.jsx'));
 const WebsiteHome = lazy(() => import('./pages/WebsiteHome.jsx'));
 const WebsitePages = lazy(() => import('./pages/WebsitePages.jsx'));
@@ -190,7 +191,7 @@ function NotForYou({ me }) {
 
 // A desk address typed into the field app (an old bookmark, a link in an
 // email): the admin has it. Volunteers go home, as before.
-const DESK_PATHS = /^\/(people(\/(import|fields|connected|duplicates|membership-form))?|shifts\/volunteers|money|lists|reports|data|outreach|media|ladders|follow-ups|surveys|scripts|rating-scale|settings|team|admin|inbox\/settings|passes|voted|requests|field-report|banks\/new|website|activity|path-to-win|gatherings)(\/|$)/;
+const DESK_PATHS = /^\/(people(\/(import|fields|connected|duplicates|membership-form))?|shifts\/volunteers|money|lists|reports|data|outreach|media|ladders|follow-ups|surveys|scripts|rating-scale|settings|team|admin|inbox\/settings|passes|voted|requests|decide|field-report|banks\/new|website|activity|path-to-win|gatherings)(\/|$)/;
 function FieldFallback() {
   const ctx = useOutletContext();
   const { pathname, search } = useLocation();
@@ -415,6 +416,8 @@ export default function App({ mode = 'field' }) {
           <Route path="/voted" element={<Voted />} />
           <Route path="/gotv" element={<WhoVoted />} />
           <Route path="/requests" element={<Requests />} />
+          {/* Drafts waiting for a manager's yes, and what was approved (ext/drafts). */}
+          <Route path="/decide" element={<Decide />} />
           <Route path="/field-report" element={<FieldReport />} />
           {/* Website (the 'site' area): the campaign's public site. */}
           <Route path="/website" element={<WebsiteHome />} />

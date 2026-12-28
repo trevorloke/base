@@ -28,6 +28,8 @@
 //   hook               { events, where, secret }: what to set at the sender
 import { demoOn, DEMO_NOT_SENT } from '../demoguard.js';
 import { reachHeld } from '../sandbox.js';
+import { meter } from '../usage.js';
+import { serviceOff } from '../services.js';
 import resend from './resend.js';
 import sendgrid from './sendgrid.js';
 import { env, has, mailFrom, noAnswer, parseFrom } from './common.js';
@@ -70,7 +72,9 @@ export const NO_PROVIDER = 'no email provider configured (set RESEND_API_KEY)';
 //   'queued': no sender is set up — nothing was sent and nothing sends by
 //   itself. unknown: the sender never answered — it may or may not have
 //   sent it. id: the sender's own id for the email.
-export const sendEmail = async ({ from, to, subject, text, html, idempotencyKey, headers, attachments, ref }) => {
+// `essential`: email the product can't work without (sign-in, security,
+// receipts, an invitation to join). It is counted, never billed (lib/usage.js).
+export const sendEmail = async ({ from, to, subject, text, html, idempotencyKey, headers, attachments, ref, essential = false }) => {
   // The demo sends nothing, whatever is set (lib/demoguard.js).
   if (demoOn()) return { sent: false, status: 'queued', detail: DEMO_NOT_SENT };
   // Staging and the demo reach only who BASE_SANDBOX_TO names (lib/sandbox.js).
@@ -78,12 +82,16 @@ export const sendEmail = async ({ from, to, subject, text, html, idempotencyKey,
   if (held) return { sent: false, status: 'queued', detail: held };
   const p = activeProvider();
   if (!p) return { sent: false, status: 'queued', detail: NO_PROVIDER };
+  // The campaign's own switch (lib/services.js). Essential email never asks.
+  const off = essential ? null : serviceOff('email');
+  if (off) return { sent: false, status: 'queued', detail: off };
   let res;
   try {
     res = await p.send({ from: from ? parseFrom(from) : mailFrom(), to, subject, text, html, idempotencyKey, headers, attachments, ref });
   } catch (e) {
     res = noAnswer(e);
   }
+  if (res?.sent) meter('email', Array.isArray(to) ? to.length : 1, { kind: essential ? 'essential' : 'campaign', billable: !essential });
   return { ...res, provider: p.key };
 };
 

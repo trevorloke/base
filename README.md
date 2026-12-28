@@ -1470,6 +1470,58 @@ address that bounced for good or reported spam (the row says so). With
 neither email nor texting connected an evening reminds nobody and marks
 nobody as reminded; with `BASE_JOBS=off` notices and reminders wait.
 
+### Drafts and approvals
+
+Nothing a draft says is sent until a manager of the campaign, signed in as
+themselves, has said yes to exactly those words (`server/ext/drafts`). The
+server refuses it, not only a screen. A draft has a kind, a title, its
+words, who gets them, and who made it: a person, or an agent and the person
+it ran for. `draft.decide` names the hash of the words the manager read, so
+a draft changed in between is refused, and a draft changed after its yes is
+waiting again. `draft.send` goes through one gate (`claimApproved`), once.
+A kind of draft is registered by the feature that owns its send. The first
+is one text to one person (`text.one`, `server/ext/texting/draft.js`): its
+send is `text.send` itself, run when Send is pressed, so the do-not tags,
+STOP, a never-contact block, quiet hours and the first text's rules all
+hold as they stand at that moment, and a rule that refuses it makes a
+failed draft that says why.
+
+Decide (`/decide`, `web/src/pages/Decide.jsx`) is the desk screen for it:
+Waiting, Approved and Done. A manager's Today says how many drafts are
+waiting. Approve names the hash of the words on screen, so a draft that
+changed in the meantime is refused and shown again. `e2e-decide.mjs` walks
+it in a browser.
+
+### Agents
+
+Agents draft, people approve. `server/ext/agents` is the runtime: an agent
+is registered with its instructions and an allow list of tools, and a run
+(`runAgent`) asks a model, runs only the tools on that list, and keeps the
+whole run in `agent_runs`: what was asked, each tool and whether it was
+let, what came back, the model and the cost. A run stops at the agent's
+step limit, its cost limit, or the campaign's daily cap (`agent.cap`, 500
+cents until a manager sets it). The tools read one person and write a
+draft; none sends. `runEvals` counts an agent's eval cases the way a
+release is judged: every guardrail case, nine in ten quality cases.
+
+Two rules are the platform's, not any agent's (`rules.js`, run where a
+draft is kept): a draft an agent made that names an opponent the campaign
+listed is refused, and every draft an agent helped write ends with the AI
+disclosure line the campaign chose (`agent.rules`, Settings → Agents). A
+person's later change to that draft is held to both.
+
+The model is Claude (`claude.js`, `ANTHROPIC_API_KEY`; without the key no
+agent runs). Each run keeps two figures: `cost_cents`, what base.win is
+billed from the run's token usage, and `charge_cents`, what the campaign
+pays, three times that. A campaign's agents are off until one of its
+managers turns them on (`agent.switch`). The daily cap counts what the campaign pays, and
+the campaign's screens, History and export carry only what it pays.
+
+The first agent is `first-text` (`server/ext/texting/agent.js`): started
+from the desk with `agent.start`, it reads one person and writes one first
+text as a draft, which waits in Decide for a manager. `server/test/drafts.test.js` holds each rule, and that one
+place in the code claims a draft and one place calls a send.
+
 ### Who may be emailed, texted or called
 
 Every place the server sends an email, a text or a call is listed in

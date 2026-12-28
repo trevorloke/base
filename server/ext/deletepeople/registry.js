@@ -38,6 +38,10 @@ export const TABLES = {
   relationships: { ...del(['relationship', 'relationships'], 'person_a', 'person_b'), nulls: ['from_person', 'brought_in'] },
   person_not_dupes: del(['duplicates ruling', 'duplicates rulings'], 'a', 'b'),
   call_bank_numbers: del(['place in a phone bank', 'places in phone banks'], 'person_id'),
+  // A draft about one person (ext/drafts): its words can name them, so it goes with them.
+  drafts: del(['draft', 'drafts'], 'person_id'),
+  // An agent's run about one person (ext/agents): what it was asked and what it wrote can name them.
+  agent_runs: del(['agent run', 'agent runs'], 'person_id'),
   calltime_results: del(['call time result', 'call time results'], 'person_id'),
   callhub_contacts: del(['CallHub contact', 'CallHub contacts'], 'person_id'),
   callhub_results: { ...del(['CallHub result', 'CallHub results'], 'person_id'), phone: 'phone' },
