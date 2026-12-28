@@ -98,6 +98,20 @@ try {
     check('Today reads in French', /À venir/.test(todayText) && /Aller à/.test(todayText) && !/Needs you|Coming up/.test(todayText), todayText.slice(0, 200));
     await page.screenshot({ path: `${SHOTS}/${label}-4-today.png`, fullPage: true });
 
+    // Search finds places by their French names and French words, and Shifts opens in French.
+    await page.locator('.cmd-btn').click();
+    const box = page.getByRole('combobox', { name: 'Chercher des personnes, des écrans et des tâches' });
+    await box.fill('horaire');
+    await page.getByRole('option', { name: /Nouveau quart/ }).waitFor({ timeout: 10000 });
+    await box.fill('Quarts');
+    const first = await page.locator('.cmd-opt').first().innerText();
+    check('search reads in French', /^Quarts/.test(first), first);
+    await box.press('Enter');
+    await page.getByRole('heading', { name: 'Quarts', level: 1 }).waitFor({ timeout: 10000 });
+    const shiftsText = await page.locator('.ops-page, main').first().innerText();
+    check('Shifts reads in French', /Semaine|Liste|Aucun quart à venir|Nouveau quart/.test(shiftsText) && !/No shifts coming up|New shift/.test(shiftsText), shiftsText.slice(0, 200));
+    await page.screenshot({ path: `${SHOTS}/${label}-5-shifts.png`, fullPage: true });
+
     // Switched off: English again, nothing to pick.
     await page.goto(`${BASE}/admin/settings/languages`, { waitUntil: 'domcontentloaded' });
     const frOn = page.locator('.al-lang', { hasText: 'Français' });

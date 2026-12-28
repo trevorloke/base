@@ -7,6 +7,7 @@
 //   quickFor(me, nav, brief) → Today's "Go to": at most six everyday places
 import { hasFeature } from '../brand.js';
 import { eventsOn, t as eventsT } from '../events-words.js';
+import { t as st } from '../search-words.js';
 
 // The same rule as Shell's hasArea: the areas the server gave, else a desk
 // role's usual ones; managers have every area. A screen a role may not open
@@ -32,80 +33,89 @@ export const allowed = (me, item) => {
   return need.every((a) => me?.role === 'manager' || areasOf(me).includes(a));
 };
 
+// An entry's words, read when asked for (never when this file loads), so
+// they follow the language: its label under key, its search words under
+// the same name in search.words. word() / wordsOf(): another area's words.
+export const worded = (i) => ({
+  ...i,
+  label: i.word ? i.word() : st(i.key),
+  words: i.wordsOf ? i.wordsOf() : st(i.key.replace('search.go.', 'search.words.')),
+});
+
 // Jobs, in the words of the buttons they press.
 export const ACTIONS = [
-  { label: 'Add person', to: '/people?new=1', area: 'people', desk: true, words: 'new person contact supporter voter' },
-  { label: 'Log a gift', to: '/money?new=1', area: 'money', words: 'donation donate money cheque' },
-  { label: 'Enter a membership form', to: '/people/membership-form', area: 'money', desk: true, feature: 'membership', words: 'member paper join' },
-  { label: 'Draw a turf', to: '/map?draw=1', area: 'map', desk: true, words: 'cut turf walk list map area polygon' },
-  { label: 'New shift', to: '/shifts?add=1', area: 'shifts', desk: true, words: 'schedule event canvass shift' },
-  { label: 'Write an email', to: '/outreach/email?new=1', area: 'outreach', desk: true, words: 'email newsletter blast send' },
-  { label: 'Write a text', to: '/outreach/texting?new=1', area: 'outreach', desk: true, words: 'text sms blast message' },
-  { label: 'Write a letter', to: '/letters/new', desk: true, words: 'letter to the editor op-ed oped newspaper paper opinion' },
-  { label: eventsT('events.new.open'), to: '/gatherings?new=1', area: 'events', desk: true, events: true, words: eventsT('events.new.searchWords') },
-  { label: 'Link Google account', to: '/profile', google: true, words: 'google sign in link' },
+  { key: 'search.go.addPerson', to: '/people?new=1', area: 'people', desk: true },
+  { key: 'search.go.logAGift', to: '/money?new=1', area: 'money' },
+  { key: 'search.go.enterAMembershipForm', to: '/people/membership-form', area: 'money', desk: true, feature: 'membership' },
+  { key: 'search.go.drawATurf', to: '/map?draw=1', area: 'map', desk: true },
+  { key: 'search.go.newShift', to: '/shifts?add=1', area: 'shifts', desk: true },
+  { key: 'search.go.writeAnEmail', to: '/outreach/email?new=1', area: 'outreach', desk: true },
+  { key: 'search.go.writeAText', to: '/outreach/texting?new=1', area: 'outreach', desk: true },
+  { key: 'search.go.writeALetter', to: '/letters/new', desk: true },
+  { word: () => eventsT('events.new.open'), to: '/gatherings?new=1', area: 'events', desk: true, events: true, wordsOf: () => eventsT('events.new.searchWords') },
+  { key: 'search.go.linkGoogleAccount', to: '/profile', google: true },
 ];
 
 // Screens past the tab bar (the tabs themselves come from the Shell's nav,
 // so a new tab — the Website — is offered by itself).
 export const SCREENS = [
-  { label: 'Calls', to: '/calls', words: 'phone call list dial' },
+  { key: 'search.go.calls', to: '/calls' },
   // Gated as their screens' data is (/api/turfs: Map; /api/banks: People).
-  { label: 'Turfs and walk lists', to: '/turfs', area: 'map', words: 'walk list turf canvass doors' },
-  { label: 'Text inbox', to: '/inbox', words: 'texts replies messages sms' },
-  { label: 'Phone banks', to: '/banks', area: 'people', desk: true, words: 'call lists phone bank' },
-  { label: 'My people', to: '/my-people', words: 'relational friends know' },
-  { label: 'Volunteers', to: '/shifts/volunteers', desk: true, words: 'roster volunteer roles' },
-  { label: 'Import people', to: '/people/import', area: 'people', desk: true, words: 'upload csv spreadsheet excel voter file list' },
-  { label: 'Import & export', to: '/data', area: 'data', words: 'download backup spreadsheet export data' },
-  { label: 'Lists', to: '/lists', area: 'people', words: 'saved list audience filter' },
-  { label: 'Reports', to: '/reports', area: 'data', words: 'numbers csv report' },
+  { key: 'search.go.turfsAndWalkLists', to: '/turfs', area: 'map' },
+  { key: 'search.go.textInbox', to: '/inbox' },
+  { key: 'search.go.phoneBanks', to: '/banks', area: 'people', desk: true },
+  { key: 'search.go.myPeople', to: '/my-people' },
+  { key: 'search.go.volunteers', to: '/shifts/volunteers', desk: true },
+  { key: 'search.go.importPeople', to: '/people/import', area: 'people', desk: true },
+  { key: 'search.go.importExport', to: '/data', area: 'data' },
+  { key: 'search.go.lists', to: '/lists', area: 'people' },
+  { key: 'search.go.reports', to: '/reports', area: 'data' },
   // Quick reports (Reports.jsx): the sheet needs Map alone; the others Data and their own area, as the server asks.
-  { label: 'Print a walking list', to: '/reports/walk', area: 'map', desk: true, words: 'walk list print paper sheet canvass turf' },
-  { label: 'Donors report', to: '/reports/quick/donors', areas: ['data', 'money'], desk: true, words: 'donors donations givers report call time' },
-  { label: 'Interested in being a candidate', to: '/reports/quick/running', areas: ['data', 'people'], desk: true, words: 'candidates run running interested report' },
-  { label: 'Field, by turf', to: '/field-report', area: 'data', words: 'field report coverage turf canvassers' },
-  { label: 'Duplicates', to: '/people/duplicates', desk: true, words: 'merge same person double' },
-  { label: 'Most connected', to: '/people/connected', area: 'people', words: 'relationships connectors who knows' },
-  { label: 'Letters and op-eds', to: '/media/letters', area: 'media', desk: true, words: 'letters to the editor op-ed oped queue writers papers' },
-  { label: 'Outlets', to: '/media/outlets', area: 'media', desk: true, words: 'papers newspapers stations shows letters rules editors' },
-  { label: 'Requests from the doors', to: '/requests', area: 'people', words: 'needs you ask the office requests' },
-  { label: 'Get out the vote', to: '/voted', area: 'people', words: 'gotv voted election day voting' },
-  { label: 'Passes', to: '/passes', area: 'map', words: 'sweep pass universe' },
-  { label: 'Receipts', to: '/money/receipts', area: 'money', words: 'tax receipt donation' },
+  { key: 'search.go.printAWalkingList', to: '/reports/walk', area: 'map', desk: true },
+  { key: 'search.go.donorsReport', to: '/reports/quick/donors', areas: ['data', 'money'], desk: true },
+  { key: 'search.go.interestedInBeingACandidate', to: '/reports/quick/running', areas: ['data', 'people'], desk: true },
+  { key: 'search.go.fieldByTurf', to: '/field-report', area: 'data' },
+  { key: 'search.go.duplicates', to: '/people/duplicates', desk: true },
+  { key: 'search.go.mostConnected', to: '/people/connected', area: 'people' },
+  { key: 'search.go.lettersAndOpEds', to: '/media/letters', area: 'media', desk: true },
+  { key: 'search.go.outlets', to: '/media/outlets', area: 'media', desk: true },
+  { key: 'search.go.requestsFromTheDoors', to: '/requests', area: 'people' },
+  { key: 'search.go.getOutTheVote', to: '/voted', area: 'people' },
+  { key: 'search.go.passes', to: '/passes', area: 'map' },
+  { key: 'search.go.receipts', to: '/money/receipts', area: 'money' },
   // Never the word "gift" here: typed, the bar lists screens before jobs, and "gift" + Enter must stay Log a gift.
   // The financial agent's people bring a file in (Donations → More offers it to them alone).
-  { label: 'Import donations', to: '/money/import', area: 'money', roles: ['manager', 'treasurer'], words: 'file csv spreadsheet excel another tool upload' },
-  { label: 'Stewardship', to: '/money/stewardship', area: 'money', words: 'thank donors lapsed top donors' },
-  { label: 'Ladders', to: '/ladders', area: 'outreach', words: 'automatic emails automation engagement' },
+  { key: 'search.go.importDonations', to: '/money/import', area: 'money', roles: ['manager', 'treasurer'] },
+  { key: 'search.go.stewardship', to: '/money/stewardship', area: 'money' },
+  { key: 'search.go.ladders', to: '/ladders', area: 'outreach' },
   // Never "email" or "newsletter" here: typed, the bar lists screens before jobs, and "newsletter" + Enter must stay Write an email.
-  { label: 'Templates', to: '/outreach/templates', area: 'outreach', desk: true, words: 'template starter saved' },
-  { label: 'Follow-ups', to: '/follow-ups', area: 'outreach', words: 'follow up ladder' },
-  { label: 'Surveys', to: '/surveys', area: 'outreach', words: 'questions survey' },
-  { label: 'Scripts', to: '/scripts', area: 'outreach', words: 'door phone what to say script' },
-  { label: 'Texting settings', to: '/inbox/settings', area: 'outreach', words: 'quiet hours texting number' },
-  { label: 'Members', to: '/settings', hint: 'Settings', area: 'admin', manager: true, words: 'settings invite team roles remove two-step' },
-  { label: 'Teams', to: '/settings/teams', hint: 'Settings', area: 'admin', manager: true, words: 'settings crews groups' },
-  { label: 'Permissions', to: '/settings/permissions', hint: 'Settings', area: 'admin', manager: true, words: 'settings areas access' },
-  { label: 'Services', to: '/settings/services', hint: 'Settings', area: 'admin', manager: true, words: 'settings email texting keys integrations google' },
-  { label: 'Campaign name', to: '/settings/campaign', hint: 'Settings', area: 'admin', manager: true, words: 'settings rename' },
-  { label: 'Brand', to: '/settings/brand', hint: 'Settings', area: 'admin', manager: true, words: 'settings logo colour color look theme icon' },
-  { label: 'Profile fields', to: '/people/fields', area: 'admin', manager: true, words: 'custom fields profile' },
-  { label: 'Rating scale', to: '/rating-scale', area: 'admin', manager: true, words: 'support scale voting for candidates' },
-  { label: 'Your profile', to: '/profile', words: 'account two-step sign-in authenticator me' },
+  { key: 'search.go.templates', to: '/outreach/templates', area: 'outreach', desk: true },
+  { key: 'search.go.followUps', to: '/follow-ups', area: 'outreach' },
+  { key: 'search.go.surveys', to: '/surveys', area: 'outreach' },
+  { key: 'search.go.scripts', to: '/scripts', area: 'outreach' },
+  { key: 'search.go.textingSettings', to: '/inbox/settings', area: 'outreach' },
+  { key: 'search.go.members', to: '/settings', hint: 'Settings', area: 'admin', manager: true },
+  { key: 'search.go.teams', to: '/settings/teams', hint: 'Settings', area: 'admin', manager: true },
+  { key: 'search.go.permissions', to: '/settings/permissions', hint: 'Settings', area: 'admin', manager: true },
+  { key: 'search.go.services', to: '/settings/services', hint: 'Settings', area: 'admin', manager: true },
+  { key: 'search.go.campaignName', to: '/settings/campaign', hint: 'Settings', area: 'admin', manager: true },
+  { key: 'search.go.brand', to: '/settings/brand', hint: 'Settings', area: 'admin', manager: true },
+  { key: 'search.go.profileFields', to: '/people/fields', area: 'admin', manager: true },
+  { key: 'search.go.ratingScale', to: '/rating-scale', area: 'admin', manager: true },
+  { key: 'search.go.yourProfile', to: '/profile' },
   // The group calendar (pages/Calendar.jsx), everyone's own.
-  { label: 'Calendar', to: '/calendar', words: 'dates events schedule google month what’s on' },
-  { label: 'Shifts in Google Calendar', to: '/profile#gcal', gcal: true, words: 'google calendar shifts' },
-  { label: 'Path to win', to: '/path-to-win', area: 'data', words: 'win number supporters needed pace goal race' },
-  { label: 'Activity', to: '/activity', manager: true, words: 'dashboard out now chart teams latest contacts trail' },
-  { label: 'Mainstreeting', to: '/mainstreet', area: 'people', desk: true, words: 'events bus loop met someone' },
+  { key: 'search.go.calendar', to: '/calendar' },
+  { key: 'search.go.shiftsInGoogleCalendar', to: '/profile#gcal', gcal: true },
+  { key: 'search.go.pathToWin', to: '/path-to-win', area: 'data' },
+  { key: 'search.go.activity', to: '/activity', manager: true },
+  { key: 'search.go.mainstreeting', to: '/mainstreet', area: 'people', desk: true },
   // The writer's own letters and the campaign's replies (Letters.jsx), for anyone.
-  { label: 'Your letters', to: '/letters', words: 'my letters op-ed oped replies mine sent' },
+  { key: 'search.go.yourLetters', to: '/letters' },
   // The website in Punjabi and Chinese (Website → Languages): Website
   // translations' (site_words), which whoever has the Website has too. For
   // someone with that area alone it is their Translations tab (Shell.jsx).
-  { label: 'Website languages', to: '/website/languages', area: 'site_words', words: 'translations translate punjabi chinese language' },
-  { label: 'Voter guide', to: '/website/guide', area: 'site', desk: true, words: 'voting places where to vote election day advance polls ballot polling place polling station vote' },
+  { key: 'search.go.websiteLanguages', to: '/website/languages', area: 'site_words' },
+  { key: 'search.go.voterGuide', to: '/website/guide', area: 'site', desk: true },
 ];
 
 // Today's "Go to" (desk): the places used every day, in this order, each
@@ -119,7 +129,7 @@ export const QUICK = [
   { to: '/banks' },
   { to: '/path-to-win' },
   { to: '/voted' },
-  { to: '/letters', label: 'Your letters', when: (b) => Boolean(b?.letters?.has) },
+  { to: '/letters', key: 'search.go.yourLetters', when: (b) => Boolean(b?.letters?.has) },
 ];
 export const QUICK_MAX = 6;
 
@@ -132,8 +142,8 @@ export function quickFor(me, nav = [], brief = {}) {
   const pass = [];
   for (const q of QUICK) {
     const screen = SCREENS.find((s) => s.to === q.to);
-    const item = screen ? { ...screen, ...q, label: q.label || screen.label } : q;
-    if (!item.label || !allowed(me, item) || tabs.has(item.to)) continue;
+    const item = screen ? { ...screen, ...q, key: q.key || screen.key } : q;
+    if (!item.key || !allowed(me, item) || tabs.has(item.to)) continue;
     if (item.when && !item.when(brief || {})) continue;
     pass.push(item);
   }
@@ -142,7 +152,7 @@ export function quickFor(me, nav = [], brief = {}) {
   return pass
     .filter((i) => i.when || everyday++ < kept)
     .slice(0, QUICK_MAX)
-    .map((i) => ({ label: i.label, to: i.to }));
+    .map((i) => ({ label: st(i.key), to: i.to }));
 }
 
 // What this person may open and do. nav: the tabs the Shell shows them
@@ -150,9 +160,9 @@ export function quickFor(me, nav = [], brief = {}) {
 export function commandsFor(me, nav = []) {
   const tabs = nav.map((n) => ({ label: n.label, to: n.to, words: n.words || '' }));
   const seen = new Set(tabs.map((t) => t.to));
-  const screens = [...tabs, ...SCREENS.filter((s) => allowed(me, s) && !seen.has(s.to))]
+  const screens = [...tabs, ...SCREENS.filter((s) => allowed(me, s) && !seen.has(s.to)).map(worded)]
     .map((s) => ({ ...s, kind: 'screen', key: `screen:${s.to}` }));
-  const actions = ACTIONS.filter((a) => allowed(me, a)).map((a) => ({ ...a, kind: 'action', key: `action:${a.to}` }));
+  const actions = ACTIONS.filter((a) => allowed(me, a)).map(worded).map((a) => ({ ...a, kind: 'action', key: `action:${a.to}` }));
   return { actions, screens };
 }
 

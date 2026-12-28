@@ -16,6 +16,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '../api.js';
 import { allowed, commandsFor, fold, rank, scoreItem } from './commands.js';
+import { t as st } from '../search-words.js';
 import './command-bar.css';
 
 
@@ -96,13 +97,13 @@ function Dialog({ me, nav, onClose }) {
     const found = people.q === q ? people.list
       : people.q && q.startsWith(people.q) ? people.list.filter((p) => stillFits(p, q)) : [];
     const peopleGroup = found.length ? {
-      id: 'people', label: 'People',
+      id: 'people', label: st('search.bar.people'),
       items: [
         ...found.map((p) => ({ kind: 'person', key: `person:${p.id}`, label: p.name, hint: personHint(p), to: `/people/${p.id}` })),
         // Never six and no way on: People with the same words in its box
         // (A–Z, pages past 300). Only with the answer for what's typed now.
         ...(people.more && people.q === q ? [{
-          kind: 'all', key: 'people:all', label: `See all people matching “${q}”`, to: `/people?${new URLSearchParams({ q })}`,
+          kind: 'all', key: 'people:all', label: st('search.bar.seeAll', { q }), to: `/people?${new URLSearchParams({ q })}`,
         }] : []),
       ],
     } : null;
@@ -110,12 +111,12 @@ function Dialog({ me, nav, onClose }) {
       // A name that's in no screen's or job's own words: the people first.
       const named = [...goTo, ...doThese].some((it) => scoreItem({ label: it.label }, q) > 0);
       if (peopleGroup && !named) out.push(peopleGroup);
-      if (goTo.length) out.push({ id: 'go', label: 'Go to', items: goTo.slice(0, 8) });
-      if (doThese.length) out.push({ id: 'do', label: 'Do', items: doThese });
+      if (goTo.length) out.push({ id: 'go', label: st('search.bar.goTo'), items: goTo.slice(0, 8) });
+      if (doThese.length) out.push({ id: 'do', label: st('search.bar.do'), items: doThese });
       if (peopleGroup && named) out.push(peopleGroup);
     } else {
-      if (doThese.length) out.push({ id: 'do', label: 'Do', items: doThese });
-      out.push({ id: 'go', label: 'Go to', items: goTo });
+      if (doThese.length) out.push({ id: 'do', label: st('search.bar.do'), items: doThese });
+      out.push({ id: 'go', label: st('search.bar.goTo'), items: goTo });
     }
     return out;
   }, [actions, screens, q, people]);
@@ -169,27 +170,27 @@ function Dialog({ me, nav, onClose }) {
   // that people are still being looked up.
   const count = flat.filter((it) => it.kind !== 'all').length;
   const status = !q ? ''
-    : people.busy && q.length >= 2 ? 'Searching…'
+    : people.busy && q.length >= 2 ? st('search.bar.searching')
       // More people than shown: never a count that reads as the total.
-      : people.more && people.q === q ? `Showing ${count} — see all below`
-        : count ? `${count} ${count === 1 ? 'result' : 'results'}` : 'Nothing found';
+      : people.more && people.q === q ? st('search.bar.showing', { count })
+        : count ? st('search.bar.results', { n: count, count }) : st('search.bar.nothing');
 
   return (
     <div className="cmd-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(true); }}>
-      <div className="cmd" role="dialog" aria-modal="true" aria-label="Search and go" onKeyDown={onDialogKeyDown}>
+      <div className="cmd" role="dialog" aria-modal="true" aria-label={st('search.bar.title')} onKeyDown={onDialogKeyDown}>
         <div className="cmd-bar">
           <SearchIcon />
           <input ref={inputRef} className="cmd-input" type="text" role="combobox" aria-expanded="true" aria-autocomplete="list"
             aria-controls={`${baseId}-list`} aria-activedescendant={active ? optionId(active) : undefined}
-            aria-label="Search people, screens and jobs" aria-describedby={`${baseId}-status`}
-            placeholder={canPeople ? 'Search people, screens, jobs…' : 'Search screens and jobs…'}
+            aria-label={st('search.bar.inputAria')} aria-describedby={`${baseId}-status`}
+            placeholder={canPeople ? st('search.bar.placeholderPeople') : st('search.bar.placeholder')}
             autoComplete="off" autoCapitalize="off" spellCheck={false}
             value={query} onChange={(e) => { setQuery(e.target.value); setActiveKey(null); }} onKeyDown={onKeyDown} />
-          <button type="button" className="cmd-close" aria-label="Close" onClick={() => onClose(true)}>
-            <span className="cmd-close__esc" aria-hidden="true">Esc</span><span className="cmd-close__word" aria-hidden="true">Close</span>
+          <button type="button" className="cmd-close" aria-label={st('search.bar.close')} onClick={() => onClose(true)}>
+            <span className="cmd-close__esc" aria-hidden="true">{st('search.bar.esc')}</span><span className="cmd-close__word" aria-hidden="true">{st('search.bar.close')}</span>
           </button>
         </div>
-        <div className="cmd-list" id={`${baseId}-list`} role="listbox" aria-label="Results">
+        <div className="cmd-list" id={`${baseId}-list`} role="listbox" aria-label={st('search.bar.resultsAria')}>
           {groups.map((g) => (
             <div key={g.id} role="group" aria-label={g.label} className="cmd-group">
               <div className="cmd-group__h" aria-hidden="true">{g.label}</div>
@@ -206,12 +207,12 @@ function Dialog({ me, nav, onClose }) {
             </div>
           ))}
           {q && !count && !people.busy && (
-            <p className="cmd-empty">{people.error ? people.error : `Nothing for “${q}”`}</p>
+            <p className="cmd-empty">{people.error ? people.error : st('search.bar.nothingFor', { q })}</p>
           )}
         </div>
         <div className="cmd-foot">
           <span id={`${baseId}-status`} role="status" aria-live="polite" className="cmd-status">{status}</span>
-          <span className="cmd-keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>Enter</kbd> open · <kbd>Esc</kbd> close</span>
+          <span className="cmd-keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> {st('search.bar.move')} · <kbd>{st('search.bar.enter')}</kbd> {st('search.bar.open')} · <kbd>{st('search.bar.esc')}</kbd> {st('search.bar.closeKey')}</span>
         </div>
       </div>
     </div>
@@ -252,7 +253,7 @@ export default function CommandBar({ me, nav }) {
       <button type="button" ref={btnRef} className="cmd-btn" aria-haspopup="dialog" aria-expanded={open}
         aria-keyshortcuts="Control+K Meta+K" onClick={() => show(btnRef.current)}>
         <SearchIcon />
-        <span className="cmd-btn__label">Search</span>
+        <span className="cmd-btn__label">{st('search.bar.button')}</span>
         <kbd className="cmd-btn__kbd" aria-hidden="true">{shortcutLabel()}</kbd>
       </button>
       {open && <Dialog me={me} nav={nav} onClose={close} />}
