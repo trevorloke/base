@@ -143,13 +143,18 @@ test('no key, a volunteer, someone not on file and the daily cap: nothing starts
   assert.deepEqual([off.on, off.daily_cents], [false, 500]);
   assert.deepEqual([ok(await mgr.get('/api/agents')).on, ok(await mgr.get('/api/agents')).connected], [false, true]);
   assert.equal((await start()).json.error, 'Agents are off for this campaign. A manager can turn them on');
+  // The desk's button asks one thing, and gets no figures; a volunteer gets nothing.
+  assert.deepEqual(ok(await staff.get('/api/agents/ready')), { ready: false });
+  assert.equal((await vol.get('/api/agents/ready')).status, 403);
   assert.equal((await start(mgr)).status, 409);
   ok(await mgr.action('agent.switch', { on: true }));
+  assert.deepEqual(ok(await staff.get('/api/agents/ready')), { ready: true });
   const key = process.env.ANTHROPIC_API_KEY;
   delete process.env.ANTHROPIC_API_KEY;
   try {
     const r = await start();
     assert.deepEqual([r.status, r.json.error], [409, 'AI isn’t connected on this server']);
+    assert.deepEqual(ok(await staff.get('/api/agents/ready')), { ready: false });
   } finally { process.env.ANTHROPIC_API_KEY = key; }
   assert.equal(fake.requests.length, 0);
 });

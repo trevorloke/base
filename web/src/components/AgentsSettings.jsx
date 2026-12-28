@@ -105,7 +105,7 @@ export default function AgentsSettings() {
             <li key={r.id} className="ag__run" data-status={r.status}>
               <span className="ag__run-main">
                 {a.agents.find((x) => x.name === r.agent)?.label || r.agent}
-                {r.for_name ? <> · {t('agents.run.for', { name: r.for_name })}</> : null}
+                {r.for_name ? <> · {t('agents.run.by', { name: r.for_name })}</> : null}
               </span>
               <span className="ag__run-meta">
                 {t(`agents.status.${r.status}`)}{r.stop_reason ? <> · {r.stop_reason}</> : null} · {whenWords(r.created_at)} · {t('agents.run.cost', { amount: fmtMoney(r.charge_cents) })}

@@ -88,6 +88,16 @@ check('390: Agents fits', await fits());
 await page.screenshot({ path: `${SHOTS}/03-on-390.png` });
 await page.setViewportSize({ width: 1360, height: 900 });
 
+// ── A profile offers no agent while AI isn't connected here ──
+const ana = (await api('/actions/person.create', { name: 'Ana Example', phone: '604-555-0161' })).json.person;
+check('the desk is told agents aren’t ready', (await api('/agents/ready')).json.ready === false);
+await page.goto(`${ADMIN}/people/${ana.id}`, { waitUntil: 'domcontentloaded' });
+await page.waitForSelector('h1', { timeout: 15000 });
+await sleep(1200);
+check('a profile shows no Draft a first text', await page.locator('[data-testid="agent-first-text"]').count() === 0);
+await page.goto(`${ADMIN}/settings/agents`, { waitUntil: 'domcontentloaded' });
+await box.waitFor({ timeout: 15000 });
+
 // ── Off again in one press ──
 await box.locator('button:has-text("Turn agents off")').click();
 await box.locator('button:has-text("Turn agents on")').waitFor({ timeout: 15000 });

@@ -152,6 +152,8 @@ api.get('/agents', async (c) => {
   const db = c.get('db');
   return c.json({ agents: agents(), on: await agentsOn(db, ws), connected: claudeReady(), daily_cents: await dailyCap(db, ws), spent_cents: await spentToday(db, ws) });
 });
+// The desk's one question before it shows a button that starts an agent.
+api.get('/agents/ready', async (c) => c.json({ ready: claudeReady() && await agentsOn(c.get('db'), c.get('ctx').workspaceId) }));
 api.get('/agents/runs', async (c) => {
   const no = managerOnly(c); if (no) return no;
   const rows = (await c.get('db').query(
@@ -170,6 +172,6 @@ api.get('/agents/runs/:id', async (c) => {
   return c.json({ run: theirs });
 });
 
-export const deskOnlyReads = ['/agents', '/agents/runs', '/agents/runs/:id'];
+export const deskOnlyReads = ['/agents', '/agents/ready', '/agents/runs', '/agents/runs/:id'];
 // base.win's own cost stays base.win's: the campaign's export carries what it pays.
 export const exportTables = [{ table: 'agent_runs', omit: ['cost_cents'] }, 'agent_caps'];
