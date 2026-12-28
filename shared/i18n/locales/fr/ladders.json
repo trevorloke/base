@@ -523,5 +523,253 @@
     "text": "{name} retiré du parcours",
     "source_hash": "9a7e2794586ae2fc",
     "origin": "claude"
+  },
+  "ladders.list.title": {
+    "text": "Parcours",
+    "source_hash": "f6d3905fbca5d467",
+    "origin": "claude"
+  },
+  "ladders.list.sub": {
+    "text": "Courriels, textos et suivis automatiques",
+    "source_hash": "f3af02d8d34a66df",
+    "origin": "claude"
+  },
+  "ladders.list.new": {
+    "text": "Nouveau parcours",
+    "source_hash": "280b46e0508389a2",
+    "origin": "claude"
+  },
+  "ladders.list.needName": {
+    "text": "Ajoutez un nom",
+    "source_hash": "92b7d1d86e29a0ea",
+    "origin": "claude"
+  },
+  "ladders.list.nameExample": {
+    "text": "Accueil des nouveaux abonnés",
+    "source_hash": "45e63b3195aa16ea",
+    "origin": "claude"
+  },
+  "ladders.list.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "ladders.list.create": {
+    "text": "Créer le parcours",
+    "source_hash": "0642f17cf4ed7b9f",
+    "origin": "claude"
+  },
+  "ladders.list.followups": {
+    "text": {
+      "one": "{count} suivi à faire",
+      "many": "{count} suivis à faire",
+      "other": "{count} suivis à faire"
+    },
+    "source_hash": "79dd58ebd7d3d835",
+    "origin": "claude"
+  },
+  "ladders.list.none": {
+    "text": "Aucun parcours pour l’instant.",
+    "source_hash": "98857fb034f799b9",
+    "origin": "claude"
+  },
+  "ladders.list.howInvolved": {
+    "text": "Le niveau d’engagement des gens",
+    "source_hash": "3664032149403f7e",
+    "origin": "claude"
+  },
+  "ladders.list.levelsOf": {
+    "text": {
+      "one": "{count} personne, au plus haut niveau atteint.",
+      "many": "{count} personnes, chacune au plus haut niveau atteint.",
+      "other": "{count} personnes, chacune au plus haut niveau atteint."
+    },
+    "source_hash": "46e58c1cdb793472",
+    "origin": "claude"
+  },
+  "ladders.list.followupsLink": {
+    "text": "Suivis",
+    "source_hash": "26576f529bf90eb7",
+    "origin": "claude"
+  },
+  "ladders.fu.title": {
+    "text": "Suivis",
+    "source_hash": "26576f529bf90eb7",
+    "origin": "claude"
+  },
+  "ladders.fu.min": {
+    "text": "{count} min",
+    "source_hash": "ff59202155ca7a61",
+    "origin": "claude"
+  },
+  "ladders.fu.h": {
+    "text": "{count} h",
+    "source_hash": "c9d361b0a004b53a",
+    "origin": "claude"
+  },
+  "ladders.fu.paceFirst": {
+    "text": "Premier contact en {time}, en général",
+    "source_hash": "d1cbb2eeedb7fd0e",
+    "origin": "claude"
+  },
+  "ladders.fu.paceDay": {
+    "text": "{count} sur {reached} en moins d’une journée",
+    "source_hash": "84fa757c06a294ec",
+    "origin": "claude"
+  },
+  "ladders.fu.paceNone": {
+    "text": "Personne n’a encore été joint",
+    "source_hash": "466b42a18c00e65c",
+    "origin": "claude"
+  },
+  "ladders.fu.paceWaiting": {
+    "text": "{count} en attente",
+    "source_hash": "d5c07448eb23fe0d",
+    "origin": "claude"
+  },
+  "ladders.fu.lastDays": {
+    "text": "Les {count} derniers jours",
+    "source_hash": "10796654f42792b5",
+    "origin": "claude"
+  },
+  "ladders.fu.handToMore": {
+    "text": "Confier à…",
+    "source_hash": "d927cdacd5cb3ecd",
+    "origin": "claude"
+  },
+  "ladders.fu.handTo": {
+    "text": "Confier à",
+    "source_hash": "f25b8df874142f1d",
+    "origin": "claude"
+  },
+  "ladders.fu.pick": {
+    "text": "Choisir quelqu’un",
+    "source_hash": "1791b05cc6c63aea",
+    "origin": "claude"
+  },
+  "ladders.fu.handOver": {
+    "text": "Confier",
+    "source_hash": "40d7a0072c036df1",
+    "origin": "claude"
+  },
+  "ladders.fu.why.broughtIn": {
+    "text": "l’a recruté",
+    "source_hash": "32b36c9a60f0d538",
+    "origin": "claude"
+  },
+  "ladders.fu.why.knows": {
+    "text": "le connaît",
+    "source_hash": "f63c0ed6588c0e90",
+    "origin": "claude"
+  },
+  "ladders.fu.why.turf": {
+    "text": "dans son secteur",
+    "source_hash": "6c6baebbeedb3d07",
+    "origin": "claude"
+  },
+  "ladders.fu.why.office": {
+    "text": "le bureau",
+    "source_hash": "8bf3d11150a76671",
+    "origin": "claude"
+  },
+  "ladders.fu.why.desk": {
+    "text": "confié",
+    "source_hash": "a05c250d9e657c44",
+    "origin": "claude"
+  },
+  "ladders.fu.hasIt": {
+    "text": "{name} s’en occupe",
+    "source_hash": "3ce1bd04cd9355e5",
+    "origin": "claude"
+  },
+  "ladders.fu.hasItWhy": {
+    "text": "{name} s’en occupe ({why})",
+    "source_hash": "e341a00245938c03",
+    "origin": "claude"
+  },
+  "ladders.fu.notHanded": {
+    "text": "Confié à personne",
+    "source_hash": "187f03c2ac3e884b",
+    "origin": "claude"
+  },
+  "ladders.fu.reached": {
+    "text": "Joint",
+    "source_hash": "04b3ee17b11a5a25",
+    "origin": "claude"
+  },
+  "ladders.fu.reachedBy": {
+    "text": "Joint par {name}",
+    "source_hash": "305593c95b32621a",
+    "origin": "claude"
+  },
+  "ladders.fu.done": {
+    "text": "Terminé",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "ladders.fu.doneBy": {
+    "text": "Terminé par {name}",
+    "source_hash": "213251f7a605efb2",
+    "origin": "claude"
+  },
+  "ladders.fu.call": {
+    "text": "Appeler",
+    "source_hash": "c507526a798d2e53",
+    "origin": "claude"
+  },
+  "ladders.fu.notDone": {
+    "text": "Pas terminé",
+    "source_hash": "ee90c90a1576614f",
+    "origin": "claude"
+  },
+  "ladders.fu.toastDone": {
+    "text": "Terminé · {name}",
+    "source_hash": "90a4327a9820eac9",
+    "origin": "claude"
+  },
+  "ladders.fu.toastHand": {
+    "text": "{name} · {who} s’en occupe",
+    "source_hash": "a7dd20345c94bb15",
+    "origin": "claude"
+  },
+  "ladders.fu.toDo": {
+    "text": "à faire",
+    "source_hash": "7f88408607551ab1",
+    "origin": "claude"
+  },
+  "ladders.fu.overdue": {
+    "text": "{count} en retard",
+    "source_hash": "e855af0eb8ed96bd",
+    "origin": "claude"
+  },
+  "ladders.fu.whoHas": {
+    "text": "Qui s’en occupe",
+    "source_hash": "f8be8edf672191c7",
+    "origin": "claude"
+  },
+  "ladders.fu.showOf": {
+    "text": "Afficher les suivis de",
+    "source_hash": "e08826003cdb11bf",
+    "origin": "claude"
+  },
+  "ladders.fu.everyone": {
+    "text": "Tout le monde",
+    "source_hash": "a410fafdb4e3f9f6",
+    "origin": "claude"
+  },
+  "ladders.fu.nothing": {
+    "text": "Aucun suivi à faire.",
+    "source_hash": "e5245ecd77c473c6",
+    "origin": "claude"
+  },
+  "ladders.fu.doneCount": {
+    "text": "Terminé · {count}",
+    "source_hash": "34bce50a4d1ba205",
+    "origin": "claude"
+  },
+  "ladders.fu.undo": {
+    "text": "Annuler",
+    "source_hash": "a1baab7fdbeab822",
+    "origin": "claude"
   }
 }

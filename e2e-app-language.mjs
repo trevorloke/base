@@ -195,6 +195,16 @@ try {
     check('A ladder reads in French', /Commence quand/.test(ladText) && /Objectif/.test(ladText) && /Aucune étape/.test(ladText) && /Activer/.test(ladText) && !/Starts when|\bGoal\b|No steps yet|Turn on/.test(ladText), ladText.slice(0, 300));
     await page.screenshot({ path: `${SHOTS}/${label}-6m-ladder.png`, fullPage: true });
 
+    // The ladders list and Follow-ups read in French.
+    await page.goto(`${BASE}/admin/ladders`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Parcours', level: 1 }).waitFor({ timeout: 15000 }).catch(() => {});
+    const ladsText = await page.locator('.lad-page').innerText();
+    check('The ladders list reads in French', /Parcours/.test(ladsText) && /Nouveau parcours/.test(ladsText) && /Le niveau d’engagement/.test(ladsText) && !/New ladder|How involved/.test(ladsText), ladsText.slice(0, 300));
+    await page.goto(`${BASE}/admin/follow-ups`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Suivis', level: 1 }).waitFor({ timeout: 15000 }).catch(() => {});
+    const fuText = await page.locator('.lad-page').innerText();
+    check('Follow-ups read in French', /Suivis/.test(fuText) && /à faire/.test(fuText) && /Aucun suivi à faire/.test(fuText) && !/Follow-ups|Nothing to follow up/.test(fuText), fuText.slice(0, 300));
+
     // A person's profile: its header, its sections and the contact card read in French.
     const made = await page.request.post(`${BASE}/api/actions/person.create`, { headers: { origin: BASE }, data: { name: 'Ada Example', phone: '604-555-0142' } });
     const adaId = (await made.json().catch(() => ({})))?.person?.id;
