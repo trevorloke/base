@@ -103,6 +103,8 @@ export default {
   'search.go.shiftsInGoogleCalendar': 'Shifts in Google Calendar',
   'search.words.shiftsInGoogleCalendar': 'google calendar shifts',
   'search.go.pathToWin': 'Path to win',
+  'search.go.city': 'City',
+  'search.words.city': 'blocks lit map neighbourhoods win meter',
   'search.words.pathToWin': 'win number supporters needed pace goal race',
   'search.go.activity': 'Activity',
   'search.words.activity': 'dashboard out now chart teams latest contacts trail',

@@ -133,6 +133,7 @@ export const SUITES = [
   served('e2e-candidates', 5170),
   served('e2e-cuts', 4130),
   served('e2e-data', 4135),
+  served('e2e-city', 5753),
   served('e2e-decide', 5751),
   served('e2e-delete-person', 4137),
   self('e2e-events', 5167),
@@ -354,7 +355,7 @@ export function planPorts(s, within = null) {
 const TYPICAL = {
   'e2e': 1.0, 'e2e-abtests': 0.6, 'e2e-addresses': 0.4, 'e2e-banks': 0.5, 'e2e-base': 0.1, 'e2e-basepath': 0.5,
   'e2e-brand': 0.8, 'e2e-calendar': 0.3, 'e2e-callhub': 1.2, 'e2e-candidates': 0.4, 'e2e-consent': 0.7,
-  'e2e-agents': 0.2, 'e2e-core': 0.4, 'e2e-cuts': 0.2, 'e2e-data': 0.9, 'e2e-decide': 0.3, 'e2e-delete-person': 0.2, 'e2e-demo': 0.6, 'e2e-demo-env': 0.6,
+  'e2e-agents': 0.2, 'e2e-core': 0.4, 'e2e-cuts': 0.2, 'e2e-data': 0.9, 'e2e-city': 0.3, 'e2e-decide': 0.3, 'e2e-delete-person': 0.2, 'e2e-demo': 0.6, 'e2e-demo-env': 0.6,
   'e2e-demo-sandbox': 0.8, 'e2e-demo-web': 3.9, 'e2e-deploy': 0.9, 'e2e-desk-offline': 3.4, 'e2e-drive': 1.7,
   'e2e-duplicates': 0.1, 'e2e-engagement': 0.3, 'e2e-entry': 0.1, 'e2e-events': 0.2, 'e2e-events-door': 0.1,
   'e2e-events-gala': 0.2, 'e2e-events-money': 0.7, 'e2e-fieldreport': 0.3, 'e2e-fields': 1.3, 'e2e-fineprint': 0.8,

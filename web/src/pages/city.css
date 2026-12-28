@@ -1,0 +1,25 @@
+/* City (pages/City.jsx): the city's blocks, lit or not, and the win meter. */
+.city-page { max-width: 960px; }
+.city-about { margin: 0 0 var(--s-4); font-size: 15px; color: var(--text-2); }
+.city-meter { padding: var(--s-4); background: var(--paper-0); border: var(--border); border-radius: var(--r-card); margin-bottom: var(--s-4); }
+.city-meter h2 { margin: 0 0 var(--s-2); font-size: 17px; }
+.city-meter__big { margin: 0 0 var(--s-2); display: flex; align-items: baseline; gap: var(--s-3); flex-wrap: wrap; }
+.city-meter__big strong { font-size: 34px; line-height: 1.1; }
+.city-meter__how, .city-meter__none { margin: var(--s-2) 0 0; font-size: 14px; color: var(--text-2); }
+.city-lit { margin: 0 0 var(--s-2); font-weight: 600; }
+.city-map { height: min(62vh, 560px); min-height: 320px; border: var(--border); border-radius: var(--r-card); overflow: hidden; margin-bottom: var(--s-5); }
+.city-table-wrap { overflow-x: auto; }
+.city-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.city-table th, .city-table td { padding: 8px 10px; border-bottom: var(--border); text-align: start; }
+.city-table .num { text-align: end; white-space: nowrap; }
+.city-table tbody th { font-weight: 500; overflow-wrap: anywhere; }
+.city-table tr[data-done='yes'] td:nth-child(2) { color: var(--ok); font-weight: 600; }
+.city-empty { padding: var(--s-4); background: var(--paper-0); border: var(--border); border-radius: var(--r-card); }
+.city-empty h2 { margin: 0 0 var(--s-2); font-size: 17px; }
+.city-load { display: grid; gap: var(--s-2); margin-top: var(--s-3); max-width: 520px; }
+.city-load label { font-weight: 600; font-size: 14px; }
+.city-load input[type='file'] { max-width: 100%; min-height: var(--ctl); }
+.city-load__hint { margin: 0; font-size: 14px; color: var(--text-2); }
+.city-load__acts .btn { min-height: var(--ctl); padding: 0 16px; }
+.city-again { margin-top: var(--s-5); }
+.city-again > summary { cursor: pointer; min-height: var(--ctl); display: flex; align-items: center; color: var(--text-2); }

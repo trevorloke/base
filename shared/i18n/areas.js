@@ -14,6 +14,7 @@ export const AREAS = Object.freeze({
   people: 'app', money: 'app', texting: 'app', ladders: 'app', website: 'app', reports: 'app',
   settings: 'app', review: 'app', search: 'app', demo: 'app', events: 'app', support: 'app',
   imports: 'app', outreach: 'app', win: 'app', banks: 'app', media: 'app', letters: 'app', decide: 'app', agents: 'app', usage: 'app',
+  city: 'app',
   email: 'messages', messages: 'messages',
   site: 'site',
 });
