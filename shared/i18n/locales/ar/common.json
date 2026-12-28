@@ -1,0 +1,349 @@
+{
+  "common.nav.today": {
+    "text": "اليوم",
+    "source_hash": "c7861d749321c9e1",
+    "origin": "claude"
+  },
+  "common.nav.map": {
+    "text": "الخريطة",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "common.nav.people": {
+    "text": "الأشخاص",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "common.nav.shifts": {
+    "text": "المناوبات",
+    "source_hash": "7720fd270ec36609",
+    "origin": "claude"
+  },
+  "common.nav.money": {
+    "text": "التبرعات",
+    "source_hash": "9b5e097ff92e1771",
+    "origin": "claude"
+  },
+  "common.nav.signs": {
+    "text": "اللافتات",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "common.nav.outreach": {
+    "text": "التواصل",
+    "source_hash": "124bee214a115029",
+    "origin": "claude"
+  },
+  "common.nav.media": {
+    "text": "الإعلام",
+    "source_hash": "b56421ff211f12e3",
+    "origin": "claude"
+  },
+  "common.nav.website": {
+    "text": "الموقع",
+    "source_hash": "cd84bd4e01cfb8f1",
+    "origin": "claude"
+  },
+  "common.nav.translations": {
+    "text": "الترجمات",
+    "source_hash": "c0095e21a6acdceb",
+    "origin": "claude"
+  },
+  "common.nav.calls": {
+    "text": "المكالمات",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "common.nav.more": {
+    "text": "المزيد",
+    "source_hash": "09cd4791b12bb022",
+    "origin": "claude"
+  },
+  "common.nav.morePlaces": {
+    "text": "أماكن أخرى",
+    "source_hash": "dd212287dd9b87f5",
+    "origin": "claude"
+  },
+  "common.nav.main": {
+    "text": "الرئيسية",
+    "source_hash": "060119f5fc6dbb9f",
+    "origin": "claude"
+  },
+  "common.nav.mainMobile": {
+    "text": "الرئيسية (الجوال)",
+    "source_hash": "0588143c6a60284a",
+    "origin": "claude"
+  },
+  "common.nav.newReplies": {
+    "text": {
+      "zero": "{n} رد جديد",
+      "one": "رد جديد واحد",
+      "two": "ردّان جديدان",
+      "few": "{n} ردود جديدة",
+      "many": "{n} رد جديد",
+      "other": "{n} رد جديد"
+    },
+    "source_hash": "365f189795b39e2b",
+    "origin": "claude"
+  },
+  "common.loading": {
+    "text": "جارٍ التحميل…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "common.account.name": {
+    "text": "الحساب — {name}",
+    "source_hash": "6537ab8bb134a44a",
+    "origin": "claude"
+  },
+  "common.account.candidate": {
+    "text": "المرشح",
+    "source_hash": "bdc4c07ea6ccdebe",
+    "origin": "claude"
+  },
+  "common.account.field": {
+    "text": "{role} · ميداني",
+    "source_hash": "6500a765ab7d3283",
+    "origin": "claude"
+  },
+  "common.account.profile": {
+    "text": "ملفك الشخصي",
+    "source_hash": "371fda9dacbc26d1",
+    "origin": "claude"
+  },
+  "common.account.admin": {
+    "text": "الإدارة ↗",
+    "source_hash": "e71b8436939c3771",
+    "origin": "claude"
+  },
+  "common.account.fieldApp": {
+    "text": "التطبيق الميداني ↗",
+    "source_hash": "d85b7460fc1c5e07",
+    "origin": "claude"
+  },
+  "common.account.settings": {
+    "text": "الإعدادات",
+    "source_hash": "3c3ebb9e731af521",
+    "origin": "claude"
+  },
+  "common.account.scale": {
+    "text": "مقياس التقييم",
+    "source_hash": "95704c0319504943",
+    "origin": "claude"
+  },
+  "common.account.signOut": {
+    "text": "تسجيل الخروج",
+    "source_hash": "7ef4243fa79d3d87",
+    "origin": "claude"
+  },
+  "common.account.signingOut": {
+    "text": "جارٍ تسجيل الخروج…",
+    "source_hash": "85f3343e6196eca6",
+    "origin": "claude"
+  },
+  "common.account.stay": {
+    "text": "البقاء",
+    "source_hash": "b26edcf1c0fcfb63",
+    "origin": "claude"
+  },
+  "common.left.unsent": {
+    "text": "{n} لم تُرسل بعد",
+    "source_hash": "8502487aee2c1512",
+    "origin": "claude"
+  },
+  "common.left.letters": {
+    "text": {
+      "zero": "{n} رسالة لم تُرسل",
+      "one": "رسالة واحدة لم تُرسل",
+      "two": "رسالتان لم تُرسلا",
+      "few": "{n} رسائل لم تُرسل",
+      "many": "{n} رسالة لم تُرسل",
+      "other": "{n} رسالة لم تُرسل"
+    },
+    "source_hash": "0cbd254d8f6f50d3",
+    "origin": "claude"
+  },
+  "common.left.names": {
+    "text": {
+      "zero": "{n} اسم لم يُرسل",
+      "one": "اسم واحد لم يُرسل",
+      "two": "اسمان لم يُرسلا",
+      "few": "{n} أسماء لم تُرسل",
+      "many": "{n} اسم لم يُرسل",
+      "other": "{n} اسم لم يُرسل"
+    },
+    "source_hash": "f37c1f587c4c37cd",
+    "origin": "claude"
+  },
+  "common.left.deleteAsk": {
+    "text": {
+      "zero": "تسجيل الخروج وحذفها؟",
+      "one": "تسجيل الخروج وحذفه؟",
+      "two": "تسجيل الخروج وحذفها؟",
+      "few": "تسجيل الخروج وحذفها؟",
+      "many": "تسجيل الخروج وحذفها؟",
+      "other": "تسجيل الخروج وحذفها؟"
+    },
+    "source_hash": "d0cf38a46123c431",
+    "origin": "claude"
+  },
+  "common.left.anyway": {
+    "text": "تسجيل الخروج على أي حال؟",
+    "source_hash": "1056f4bde08ce654",
+    "origin": "claude"
+  },
+  "common.signOut.needsSignal": {
+    "text": "تسجيل الخروج يحتاج إلى إشارة — حاول مجددًا عند عودة الاتصال",
+    "source_hash": "903780876fa5d3ff",
+    "origin": "claude"
+  },
+  "common.signOut.failed": {
+    "text": "تعذّر تسجيل الخروج — تحقق من الإشارة وحاول مجددًا",
+    "source_hash": "4059d8ce9af59505",
+    "origin": "claude"
+  },
+  "common.offline.word": {
+    "text": "غير متصل",
+    "source_hash": "ce58727669017189",
+    "origin": "claude"
+  },
+  "common.offline.saves": {
+    "text": "غير متصل — العمل الميداني يُحفظ على {device}",
+    "source_hash": "c5a161cd31afdbde",
+    "origin": "claude"
+  },
+  "common.offline.kept": {
+    "text": "{why} · منذ {time}",
+    "source_hash": "def2290ba067237f",
+    "origin": "claude"
+  },
+  "common.offline.sent": {
+    "text": "✓ أُرسل {n}",
+    "source_hash": "99c50973cd05f965",
+    "origin": "claude"
+  },
+  "common.offline.saved": {
+    "text": "{n} محفوظة على {device}",
+    "source_hash": "89acb8b188608c0c",
+    "origin": "claude"
+  },
+  "common.offline.refused": {
+    "text": "{n} مرفوضة",
+    "source_hash": "5aad04e5b7a3e786",
+    "origin": "claude"
+  },
+  "common.offline.later": {
+    "text": "يُرسل عند عودة الاتصال",
+    "source_hash": "399838a8bf8503a0",
+    "origin": "claude"
+  },
+  "common.offline.sending": {
+    "text": "جارٍ الإرسال…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "common.offline.sendNow": {
+    "text": "أرسل الآن",
+    "source_hash": "7f43ad19df9d95e9",
+    "origin": "claude"
+  },
+  "common.offline.dismiss": {
+    "text": "إخفاء",
+    "source_hash": "725fa410a6607258",
+    "origin": "claude"
+  },
+  "common.offline.leftOut": {
+    "text": {
+      "zero": "{n} إجابة لم تُحفظ — تغيّر السؤال",
+      "one": "إجابة واحدة لم تُحفظ — تغيّر السؤال",
+      "two": "إجابتان لم تُحفظا — تغيّر السؤال",
+      "few": "{n} إجابات لم تُحفظ — تغيّر السؤال",
+      "many": "{n} إجابة لم تُحفظ — تغيّر السؤال",
+      "other": "{n} إجابة لم تُحفظ — تغيّر السؤال"
+    },
+    "source_hash": "005a3e5cded786a9",
+    "origin": "claude"
+  },
+  "common.offline.leftOutWho": {
+    "text": "{who} · {line}",
+    "source_hash": "abd6a350f2707040",
+    "origin": "claude"
+  },
+  "common.map.title": {
+    "text": "الخريطة",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "common.map.show": {
+    "text": "إظهار الخريطة",
+    "source_hash": "c1ba02030f234ea4",
+    "origin": "claude"
+  },
+  "common.map.loading": {
+    "text": "جارٍ تحميل الخريطة…",
+    "source_hash": "d8cd73b23195914e",
+    "origin": "claude"
+  },
+  "common.map.lists": {
+    "text": {
+      "zero": "{count} قائمة جولة",
+      "one": "قائمة جولة واحدة",
+      "two": "قائمتا جولة",
+      "few": "{count} قوائم جولة",
+      "many": "{count} قائمة جولة",
+      "other": "{count} قائمة جولة"
+    },
+    "source_hash": "f67d74df84b9c20c",
+    "origin": "claude"
+  },
+  "common.map.asOf": {
+    "text": "{lists} · حتى {time}",
+    "source_hash": "a4219877361de077",
+    "origin": "claude"
+  },
+  "common.map.older": {
+    "text": "{lists} · نسخة أقدم",
+    "source_hash": "d04095cd2e800ccd",
+    "origin": "claude"
+  },
+  "common.map.none": {
+    "text": "لا توجد قوائم جولة بعد",
+    "source_hash": "668a6e496c7c0c9f",
+    "origin": "claude"
+  },
+  "common.unavailable": {
+    "text": "غير متاح",
+    "source_hash": "08885dd018d676bc",
+    "origin": "claude"
+  },
+  "common.again": {
+    "text": "حاول مجددًا",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "common.version.ready": {
+    "text": "إصدار جديد جاهز",
+    "source_hash": "ccaeaf8cdcdec928",
+    "origin": "claude"
+  },
+  "common.reload": {
+    "text": "إعادة التحميل",
+    "source_hash": "cfb48c09dee35cc0",
+    "origin": "claude"
+  },
+  "common.screen.failed": {
+    "text": "لم تُحمَّل هذه الشاشة",
+    "source_hash": "83e52778e31709bb",
+    "origin": "claude"
+  },
+  "common.waiting.title": {
+    "text": "بانتظار الإشارة",
+    "source_hash": "f1eefe32c546ffd1",
+    "origin": "claude"
+  },
+  "common.waiting.body": {
+    "text": "تُفتح تلقائيًا عند عودة الاتصال.",
+    "source_hash": "7519c67ef6c31ad6",
+    "origin": "claude"
+  }
+}
