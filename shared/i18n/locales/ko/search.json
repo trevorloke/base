@@ -1,0 +1,669 @@
+{
+  "search.go.addPerson": {
+    "text": "사람 추가",
+    "source_hash": "b6858f9fc3fc49be",
+    "origin": "claude"
+  },
+  "search.words.addPerson": {
+    "text": "새 사람 연락처 지지자 유권자",
+    "source_hash": "14615c55358e9d6e",
+    "origin": "claude"
+  },
+  "search.go.logAGift": {
+    "text": "후원금 기록",
+    "source_hash": "20e5efefe1fb58f3",
+    "origin": "claude"
+  },
+  "search.words.logAGift": {
+    "text": "후원 기부 돈 수표",
+    "source_hash": "149d416595b0280f",
+    "origin": "claude"
+  },
+  "search.go.enterAMembershipForm": {
+    "text": "가입 신청서 입력",
+    "source_hash": "a8365a0ac4fc92da",
+    "origin": "claude"
+  },
+  "search.words.enterAMembershipForm": {
+    "text": "회원 종이 가입",
+    "source_hash": "d7002c93179a7fee",
+    "origin": "claude"
+  },
+  "search.go.drawATurf": {
+    "text": "구역 그리기",
+    "source_hash": "1618179e2bc03db8",
+    "origin": "claude"
+  },
+  "search.words.drawATurf": {
+    "text": "구역 나누기 방문 목록 지도 영역 다각형",
+    "source_hash": "9d5c8bd77b80377a",
+    "origin": "claude"
+  },
+  "search.go.newShift": {
+    "text": "새 근무",
+    "source_hash": "a84ea0084d19bc57",
+    "origin": "claude"
+  },
+  "search.words.newShift": {
+    "text": "일정 행사 호별 방문 근무",
+    "source_hash": "7b510a4688249a3b",
+    "origin": "claude"
+  },
+  "search.go.writeAnEmail": {
+    "text": "이메일 쓰기",
+    "source_hash": "f725002fec53357d",
+    "origin": "claude"
+  },
+  "search.words.writeAnEmail": {
+    "text": "이메일 뉴스레터 단체 발송 보내기",
+    "source_hash": "d35a20e38faae384",
+    "origin": "claude"
+  },
+  "search.go.writeAText": {
+    "text": "문자 쓰기",
+    "source_hash": "cfcc82097ccbc776",
+    "origin": "claude"
+  },
+  "search.words.writeAText": {
+    "text": "문자 sms 단체 발송 메시지",
+    "source_hash": "d10393f82a03291b",
+    "origin": "claude"
+  },
+  "search.go.writeALetter": {
+    "text": "편지 쓰기",
+    "source_hash": "272752e3877dbfac",
+    "origin": "claude"
+  },
+  "search.words.writeALetter": {
+    "text": "독자 투고 기고 신문 의견",
+    "source_hash": "84e047f49441ed40",
+    "origin": "claude"
+  },
+  "search.go.linkGoogleAccount": {
+    "text": "Google 계정 연결",
+    "source_hash": "f916039d09406438",
+    "origin": "claude"
+  },
+  "search.words.linkGoogleAccount": {
+    "text": "구글 google 로그인 연결",
+    "source_hash": "32978499e5c30c66",
+    "origin": "claude"
+  },
+  "search.go.calls": {
+    "text": "전화",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "search.words.calls": {
+    "text": "전화 통화 명단 걸기",
+    "source_hash": "06ca0cd770df90d2",
+    "origin": "claude"
+  },
+  "search.go.turfsAndWalkLists": {
+    "text": "구역과 방문 목록",
+    "source_hash": "83b8157eb61789dd",
+    "origin": "claude"
+  },
+  "search.words.turfsAndWalkLists": {
+    "text": "방문 목록 구역 호별 방문 집",
+    "source_hash": "3d872bb3c2d300ad",
+    "origin": "claude"
+  },
+  "search.go.textInbox": {
+    "text": "문자 수신함",
+    "source_hash": "82ddda67833150ad",
+    "origin": "claude"
+  },
+  "search.words.textInbox": {
+    "text": "문자 답장 메시지 sms",
+    "source_hash": "bab9821d833e42fd",
+    "origin": "claude"
+  },
+  "search.go.phoneBanks": {
+    "text": "전화 캠페인",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "search.words.phoneBanks": {
+    "text": "전화 명단 전화 캠페인",
+    "source_hash": "4225f8d286577d6f",
+    "origin": "claude"
+  },
+  "search.go.myPeople": {
+    "text": "내 사람들",
+    "source_hash": "86d130eaf3325947",
+    "origin": "claude"
+  },
+  "search.words.myPeople": {
+    "text": "인맥 친구 지인",
+    "source_hash": "88168ce294f050e0",
+    "origin": "claude"
+  },
+  "search.go.volunteers": {
+    "text": "자원봉사자",
+    "source_hash": "8a097ccf50ee80b8",
+    "origin": "claude"
+  },
+  "search.words.volunteers": {
+    "text": "명단 자원봉사자 역할",
+    "source_hash": "c67b873bd57bf3d6",
+    "origin": "claude"
+  },
+  "search.go.importPeople": {
+    "text": "사람 가져오기",
+    "source_hash": "6696dac54e11c604",
+    "origin": "claude"
+  },
+  "search.words.importPeople": {
+    "text": "업로드 csv 스프레드시트 엑셀 유권자 명부 명단",
+    "source_hash": "9aa2b44da1a16bca",
+    "origin": "claude"
+  },
+  "search.go.importExport": {
+    "text": "가져오기와 내보내기",
+    "source_hash": "2965411259dabb49",
+    "origin": "claude"
+  },
+  "search.words.importExport": {
+    "text": "다운로드 백업 스프레드시트 내보내기 데이터",
+    "source_hash": "4a208127b3f6e81d",
+    "origin": "claude"
+  },
+  "search.go.lists": {
+    "text": "명단",
+    "source_hash": "48dfe991358cee2f",
+    "origin": "claude"
+  },
+  "search.words.lists": {
+    "text": "저장된 명단 대상 필터",
+    "source_hash": "3f1e9b9ccb64970c",
+    "origin": "claude"
+  },
+  "search.go.reports": {
+    "text": "보고서",
+    "source_hash": "9066b3afa359f871",
+    "origin": "claude"
+  },
+  "search.words.reports": {
+    "text": "숫자 csv 보고서",
+    "source_hash": "9d0d6930e3bfaf44",
+    "origin": "claude"
+  },
+  "search.go.printAWalkingList": {
+    "text": "방문 목록 인쇄",
+    "source_hash": "3cd06f36fbeec9fd",
+    "origin": "claude"
+  },
+  "search.words.printAWalkingList": {
+    "text": "방문 목록 인쇄 종이 용지 호별 방문 구역",
+    "source_hash": "824d0e17fef17ac8",
+    "origin": "claude"
+  },
+  "search.go.donorsReport": {
+    "text": "후원자 보고서",
+    "source_hash": "a16386db0a88175f",
+    "origin": "claude"
+  },
+  "search.words.donorsReport": {
+    "text": "후원자 후원금 보고서 전화 시간",
+    "source_hash": "ff49d8e0578e840a",
+    "origin": "claude"
+  },
+  "search.go.interestedInBeingACandidate": {
+    "text": "출마에 관심 있는 사람",
+    "source_hash": "179f9f3a372acfc3",
+    "origin": "claude"
+  },
+  "search.words.interestedInBeingACandidate": {
+    "text": "후보 출마 관심 보고서",
+    "source_hash": "4d0b9c491722b7a8",
+    "origin": "claude"
+  },
+  "search.go.fieldByTurf": {
+    "text": "현장, 구역별",
+    "source_hash": "bae0ea40a7e4e275",
+    "origin": "claude"
+  },
+  "search.words.fieldByTurf": {
+    "text": "현장 보고서 범위 구역 방문 봉사자",
+    "source_hash": "cce152286dd86b14",
+    "origin": "claude"
+  },
+  "search.go.duplicates": {
+    "text": "중복",
+    "source_hash": "2fe488eb29967de5",
+    "origin": "claude"
+  },
+  "search.words.duplicates": {
+    "text": "병합 같은 사람 중복",
+    "source_hash": "af013e9e2011d007",
+    "origin": "claude"
+  },
+  "search.go.mostConnected": {
+    "text": "인맥이 넓은 사람",
+    "source_hash": "92d2d311071cdcba",
+    "origin": "claude"
+  },
+  "search.words.mostConnected": {
+    "text": "관계 연결자 누가 아는지",
+    "source_hash": "3a80753b2ad0331f",
+    "origin": "claude"
+  },
+  "search.go.lettersAndOpEds": {
+    "text": "독자 투고와 기고",
+    "source_hash": "29dac5b85f07d5f7",
+    "origin": "claude"
+  },
+  "search.words.lettersAndOpEds": {
+    "text": "독자 투고 기고 대기열 필자 신문",
+    "source_hash": "d6ac29dff0de3c9e",
+    "origin": "claude"
+  },
+  "search.go.outlets": {
+    "text": "매체",
+    "source_hash": "316df1cae5873aa1",
+    "origin": "claude"
+  },
+  "search.words.outlets": {
+    "text": "신문 방송국 프로그램 투고 규칙 편집자",
+    "source_hash": "6ffcdb2446216922",
+    "origin": "claude"
+  },
+  "search.go.requestsFromTheDoors": {
+    "text": "방문 현장의 요청",
+    "source_hash": "24236837381dc803",
+    "origin": "claude"
+  },
+  "search.words.requestsFromTheDoors": {
+    "text": "확인 필요 사무실에 묻기 요청",
+    "source_hash": "010b847df1d0624e",
+    "origin": "claude"
+  },
+  "search.go.getOutTheVote": {
+    "text": "투표 독려",
+    "source_hash": "7e30f0eb723ad8bd",
+    "origin": "claude"
+  },
+  "search.words.getOutTheVote": {
+    "text": "투표 독려 투표함 선거일 투표",
+    "source_hash": "a8c0fccda3c358b4",
+    "origin": "claude"
+  },
+  "search.go.passes": {
+    "text": "회차",
+    "source_hash": "1307df43805920e0",
+    "origin": "claude"
+  },
+  "search.words.passes": {
+    "text": "순회 회차 대상",
+    "source_hash": "49431b98455929bf",
+    "origin": "claude"
+  },
+  "search.go.receipts": {
+    "text": "영수증",
+    "source_hash": "6ef86b62e82c0392",
+    "origin": "claude"
+  },
+  "search.words.receipts": {
+    "text": "세금 영수증 후원금",
+    "source_hash": "9b043724cff535a3",
+    "origin": "claude"
+  },
+  "search.go.importDonations": {
+    "text": "후원금 가져오기",
+    "source_hash": "79bc00bb172013df",
+    "origin": "claude"
+  },
+  "search.words.importDonations": {
+    "text": "파일 csv 스프레드시트 엑셀 다른 도구 업로드",
+    "source_hash": "eae20a98389b7d04",
+    "origin": "claude"
+  },
+  "search.go.stewardship": {
+    "text": "후원자 관리",
+    "source_hash": "ceab0b4c7e8db0a5",
+    "origin": "claude"
+  },
+  "search.words.stewardship": {
+    "text": "감사 후원자 휴면 고액 후원자",
+    "source_hash": "754f8d9f1a743a0c",
+    "origin": "claude"
+  },
+  "search.go.ladders": {
+    "text": "단계",
+    "source_hash": "f6d3905fbca5d467",
+    "origin": "claude"
+  },
+  "search.words.ladders": {
+    "text": "자동 이메일 자동화 참여",
+    "source_hash": "3200f3438af75fc3",
+    "origin": "claude"
+  },
+  "search.go.templates": {
+    "text": "템플릿",
+    "source_hash": "65603e1db051d245",
+    "origin": "claude"
+  },
+  "search.words.templates": {
+    "text": "템플릿 기본 저장됨",
+    "source_hash": "6cfde64ac0031e65",
+    "origin": "claude"
+  },
+  "search.go.followUps": {
+    "text": "후속 연락",
+    "source_hash": "26576f529bf90eb7",
+    "origin": "claude"
+  },
+  "search.words.followUps": {
+    "text": "후속 연락 단계",
+    "source_hash": "7d928b66a3329a58",
+    "origin": "claude"
+  },
+  "search.go.surveys": {
+    "text": "설문",
+    "source_hash": "7bd8309a2522e192",
+    "origin": "claude"
+  },
+  "search.words.surveys": {
+    "text": "질문 설문",
+    "source_hash": "0604064754a29201",
+    "origin": "claude"
+  },
+  "search.go.scripts": {
+    "text": "대본",
+    "source_hash": "465c472fb186ed68",
+    "origin": "claude"
+  },
+  "search.words.scripts": {
+    "text": "방문 전화 할 말 대본 스크립트",
+    "source_hash": "8d416f8343a29442",
+    "origin": "claude"
+  },
+  "search.go.textingSettings": {
+    "text": "문자 설정",
+    "source_hash": "8d2b09422fce0a6e",
+    "origin": "claude"
+  },
+  "search.words.textingSettings": {
+    "text": "발송 금지 시간 문자 번호",
+    "source_hash": "88b2d14614089698",
+    "origin": "claude"
+  },
+  "search.go.members": {
+    "text": "구성원",
+    "source_hash": "1b4365197d3050e6",
+    "origin": "claude"
+  },
+  "search.words.members": {
+    "text": "설정 초대 팀 역할 삭제 2단계",
+    "source_hash": "b5235594ee8d0141",
+    "origin": "claude"
+  },
+  "search.go.teams": {
+    "text": "팀",
+    "source_hash": "fe4ce5be23664a7e",
+    "origin": "claude"
+  },
+  "search.words.teams": {
+    "text": "설정 조 그룹",
+    "source_hash": "bf4421d45a42938b",
+    "origin": "claude"
+  },
+  "search.go.permissions": {
+    "text": "권한",
+    "source_hash": "ffb121a6f4a71769",
+    "origin": "claude"
+  },
+  "search.words.permissions": {
+    "text": "설정 영역 접근",
+    "source_hash": "0c37e7b54ce40083",
+    "origin": "claude"
+  },
+  "search.go.services": {
+    "text": "서비스",
+    "source_hash": "396037155c2185ec",
+    "origin": "claude"
+  },
+  "search.words.services": {
+    "text": "설정 이메일 문자 키 연동 google 구글",
+    "source_hash": "83c8ad6005af7c28",
+    "origin": "claude"
+  },
+  "search.go.campaignName": {
+    "text": "캠페인 이름",
+    "source_hash": "7d34fe7aa241cc26",
+    "origin": "claude"
+  },
+  "search.words.campaignName": {
+    "text": "설정 이름 바꾸기",
+    "source_hash": "f2ab91d816c21aae",
+    "origin": "claude"
+  },
+  "search.go.brand": {
+    "text": "브랜드",
+    "source_hash": "33301376d3372c99",
+    "origin": "claude"
+  },
+  "search.words.brand": {
+    "text": "설정 로고 색 모양 테마 아이콘",
+    "source_hash": "53009a1f5f750f35",
+    "origin": "claude"
+  },
+  "search.go.profileFields": {
+    "text": "프로필 항목",
+    "source_hash": "9c92526ad1f296ab",
+    "origin": "claude"
+  },
+  "search.words.profileFields": {
+    "text": "사용자 항목 프로필",
+    "source_hash": "7848c89671205be6",
+    "origin": "claude"
+  },
+  "search.go.ratingScale": {
+    "text": "평가 척도",
+    "source_hash": "95704c0319504943",
+    "origin": "claude"
+  },
+  "search.words.ratingScale": {
+    "text": "지지 척도 투표 후보",
+    "source_hash": "effaf804acba37fe",
+    "origin": "claude"
+  },
+  "search.go.yourProfile": {
+    "text": "내 프로필",
+    "source_hash": "371fda9dacbc26d1",
+    "origin": "claude"
+  },
+  "search.words.yourProfile": {
+    "text": "계정 2단계 로그인 인증 앱 나",
+    "source_hash": "5dc6e7e234c20d72",
+    "origin": "claude"
+  },
+  "search.go.calendar": {
+    "text": "캘린더",
+    "source_hash": "2dbdfe3237647aed",
+    "origin": "claude"
+  },
+  "search.words.calendar": {
+    "text": "날짜 행사 일정 google 월 예정",
+    "source_hash": "59cb0f5513c0948d",
+    "origin": "claude"
+  },
+  "search.go.shiftsInGoogleCalendar": {
+    "text": "Google 캘린더의 근무",
+    "source_hash": "98487e14eb3481ac",
+    "origin": "claude"
+  },
+  "search.words.shiftsInGoogleCalendar": {
+    "text": "google 캘린더 근무",
+    "source_hash": "b29c04db3bb286f6",
+    "origin": "claude"
+  },
+  "search.go.pathToWin": {
+    "text": "승리로 가는 길",
+    "source_hash": "5bd922ef0646b35e",
+    "origin": "claude"
+  },
+  "search.words.pathToWin": {
+    "text": "승리 득표수 지지자 필요 속도 목표 선거",
+    "source_hash": "0edada7f12c8e4a3",
+    "origin": "claude"
+  },
+  "search.go.activity": {
+    "text": "활동",
+    "source_hash": "20b1278b3da3b515",
+    "origin": "claude"
+  },
+  "search.words.activity": {
+    "text": "대시보드 활동 중 차트 팀 최신 접촉 기록",
+    "source_hash": "f13e12978b378d44",
+    "origin": "claude"
+  },
+  "search.go.mainstreeting": {
+    "text": "상가 방문",
+    "source_hash": "6b77b2ff8866a851",
+    "origin": "claude"
+  },
+  "search.words.mainstreeting": {
+    "text": "행사 버스 순회 누군가를 만났어요",
+    "source_hash": "882cd933ba3c58e4",
+    "origin": "claude"
+  },
+  "search.go.yourLetters": {
+    "text": "내 편지",
+    "source_hash": "695fb709b870163c",
+    "origin": "claude"
+  },
+  "search.words.yourLetters": {
+    "text": "내 편지 기고 답장 보낸",
+    "source_hash": "07803990d310caf9",
+    "origin": "claude"
+  },
+  "search.go.websiteLanguages": {
+    "text": "웹사이트 언어",
+    "source_hash": "8430e74a16ff1180",
+    "origin": "claude"
+  },
+  "search.words.websiteLanguages": {
+    "text": "번역 펀자브어 중국어 언어",
+    "source_hash": "c422747d1fdffcc3",
+    "origin": "claude"
+  },
+  "search.go.voterGuide": {
+    "text": "유권자 안내",
+    "source_hash": "aba5ced00b23f73d",
+    "origin": "claude"
+  },
+  "search.words.voterGuide": {
+    "text": "투표 장소 어디서 투표 선거일 사전투표 투표용지 투표소 투표",
+    "source_hash": "d646f9d2b3fde3b4",
+    "origin": "claude"
+  },
+  "search.bar.seeAll": {
+    "text": "“{q}”와 일치하는 사람 모두 보기",
+    "source_hash": "cb4d6b75641ce7cc",
+    "origin": "claude"
+  },
+  "search.bar.people": {
+    "text": "사람",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "search.bar.goTo": {
+    "text": "바로 가기",
+    "source_hash": "6e9e59f0d44899f3",
+    "origin": "claude"
+  },
+  "search.bar.do": {
+    "text": "실행",
+    "source_hash": "88458a770a89ac7a",
+    "origin": "claude"
+  },
+  "search.bar.searching": {
+    "text": "검색 중…",
+    "source_hash": "7e8ffccaddd40438",
+    "origin": "claude"
+  },
+  "search.bar.showing": {
+    "text": "{count}개 표시 — 전체는 아래에",
+    "source_hash": "e2b13109eebe575f",
+    "origin": "claude"
+  },
+  "search.bar.results": {
+    "text": {
+      "other": "결과 {count}개"
+    },
+    "source_hash": "37bed18253cb5a04",
+    "origin": "claude"
+  },
+  "search.bar.nothing": {
+    "text": "찾지 못했습니다",
+    "source_hash": "d0cf8f64d536ba5b",
+    "origin": "claude"
+  },
+  "search.bar.title": {
+    "text": "검색하고 이동",
+    "source_hash": "e5be8a1d119fc70d",
+    "origin": "claude"
+  },
+  "search.bar.inputAria": {
+    "text": "사람, 화면, 작업 검색",
+    "source_hash": "4a5dedb81bc61938",
+    "origin": "claude"
+  },
+  "search.bar.placeholderPeople": {
+    "text": "사람, 화면, 작업 검색…",
+    "source_hash": "8132339d2d6de788",
+    "origin": "claude"
+  },
+  "search.bar.placeholder": {
+    "text": "화면과 작업 검색…",
+    "source_hash": "bc3c2f0384cd171a",
+    "origin": "claude"
+  },
+  "search.bar.close": {
+    "text": "닫기",
+    "source_hash": "371129dcd055e916",
+    "origin": "claude"
+  },
+  "search.bar.resultsAria": {
+    "text": "결과",
+    "source_hash": "6805bacb6a53a36c",
+    "origin": "claude"
+  },
+  "search.bar.nothingFor": {
+    "text": "“{q}”에 대한 결과 없음",
+    "source_hash": "8b258855af2bd758",
+    "origin": "claude"
+  },
+  "search.bar.move": {
+    "text": "이동",
+    "source_hash": "af01bf7272b3a3b8",
+    "origin": "claude"
+  },
+  "search.bar.enter": {
+    "text": "Enter",
+    "source_hash": "1d3f316b304ad3b3",
+    "origin": "claude"
+  },
+  "search.bar.open": {
+    "text": "열기",
+    "source_hash": "9132799f5a41ccc5",
+    "origin": "claude"
+  },
+  "search.bar.esc": {
+    "text": "Esc",
+    "source_hash": "dccbf4e6ed9186ae",
+    "origin": "claude"
+  },
+  "search.bar.closeKey": {
+    "text": "닫기",
+    "source_hash": "abc637a5f8b1e9cc",
+    "origin": "claude"
+  },
+  "search.bar.button": {
+    "text": "검색",
+    "source_hash": "b7829ac9fa425151",
+    "origin": "claude"
+  }
+}

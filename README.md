@@ -1470,6 +1470,58 @@ address that bounced for good or reported spam (the row says so). With
 neither email nor texting connected an evening reminds nobody and marks
 nobody as reminded; with `BASE_JOBS=off` notices and reminders wait.
 
+### Drafts and approvals
+
+Nothing a draft says is sent until a manager of the campaign, signed in as
+themselves, has said yes to exactly those words (`server/ext/drafts`). The
+server refuses it, not only a screen. A draft has a kind, a title, its
+words, who gets them, and who made it: a person, or an agent and the person
+it ran for. `draft.decide` names the hash of the words the manager read, so
+a draft changed in between is refused, and a draft changed after its yes is
+waiting again. `draft.send` goes through one gate (`claimApproved`), once.
+A kind of draft is registered by the feature that owns its send. The first
+is one text to one person (`text.one`, `server/ext/texting/draft.js`): its
+send is `text.send` itself, run when Send is pressed, so the do-not tags,
+STOP, a never-contact block, quiet hours and the first text's rules all
+hold as they stand at that moment, and a rule that refuses it makes a
+failed draft that says why.
+
+Decide (`/decide`, `web/src/pages/Decide.jsx`) is the desk screen for it:
+Waiting, Approved and Done. A manager's Today says how many drafts are
+waiting. Approve names the hash of the words on screen, so a draft that
+changed in the meantime is refused and shown again. `e2e-decide.mjs` walks
+it in a browser.
+
+### Agents
+
+Agents draft, people approve. `server/ext/agents` is the runtime: an agent
+is registered with its instructions and an allow list of tools, and a run
+(`runAgent`) asks a model, runs only the tools on that list, and keeps the
+whole run in `agent_runs`: what was asked, each tool and whether it was
+let, what came back, the model and the cost. A run stops at the agent's
+step limit, its cost limit, or the campaign's daily cap (`agent.cap`, 500
+cents until a manager sets it). The tools read one person and write a
+draft; none sends. `runEvals` counts an agent's eval cases the way a
+release is judged: every guardrail case, nine in ten quality cases.
+
+Two rules are the platform's, not any agent's (`rules.js`, run where a
+draft is kept): a draft an agent made that names an opponent the campaign
+listed is refused, and every draft an agent helped write ends with the AI
+disclosure line the campaign chose (`agent.rules`, Settings → Agents). A
+person's later change to that draft is held to both.
+
+The model is Claude (`claude.js`, `ANTHROPIC_API_KEY`; without the key no
+agent runs). Each run keeps two figures: `cost_cents`, what base.win is
+billed from the run's token usage, and `charge_cents`, what the campaign
+pays, three times that. A campaign's agents are off until one of its
+managers turns them on (`agent.switch`). The daily cap counts what the campaign pays, and
+the campaign's screens, History and export carry only what it pays.
+
+The first agent is `first-text` (`server/ext/texting/agent.js`): started
+from the desk with `agent.start`, it reads one person and writes one first
+text as a draft, which waits in Decide for a manager. `server/test/drafts.test.js` holds each rule, and that one
+place in the code claims a draft and one place calls a send.
+
 ### Who may be emailed, texted or called
 
 Every place the server sends an email, a text or a call is listed in
@@ -1588,6 +1640,92 @@ says what and why.
 The rules for every table are one registry (`server/ext/deletepeople/registry.js`),
 and a test fails when the database has a column that names a person, or
 looks like an email, phone, name or address, with no rule there.
+
+## City blocks and the win meter
+
+The block model (`server/ext/blocks`, build plan WP-25) is what the City
+screen is drawn from: `/city` on the desk (`web/src/pages/City.jsx`), with
+the win meter, every block on a map, the count by neighbourhood, and a
+manager's loader for the city's file. It reads again every half minute.
+
+- **Blocks come from the city's open data.** A manager loads a GeoJSON file
+  of block outlines (`blocks.load`, up to 20,000 blocks, 16 MB). A block's
+  name and neighbourhood come from the file's own properties when it has
+  them. Many cities publish blocks with no names: then a second file of
+  neighbourhood shapes places each block by its middle, and blocks are named
+  by their place in the file. Loading again replaces what was there.
+- **A block is lit once anyone living on it has had a real conversation
+  with the campaign**: a logged contact that reached them, at the door, on
+  the phone or by text. A knock nobody answered lights nothing. Nothing is
+  copied onto the block: the conversation belongs to the person, the person
+  has a place, and the place falls on a block.
+- **The win meter** is a count a person can make by hand. The share is the
+  supporters needed (Path to win, the first race with a number) over the
+  people on file who live on a block. Each neighbourhood needs that share of
+  its blocks that have anyone on file, rounded up. Its lit blocks count up
+  to that need, and the meter is the counted blocks over the needed ones.
+  With no number in Path to win there is no meter. This rule is base.win's
+  own reading of "how much of the win is lit" (`rules.js`), in one place to
+  change.
+
+- **Whose block it is.** A block belongs to the turf its middle falls in
+  (the oldest turf first), and the turf's people are its crew
+  (`turf.assign`). A lit block is drawn in its turf's colour, the tooltip
+  names the turf, and a table lists each turf with its crew, its blocks and
+  how many are lit. A block on no turf lights in green.
+
+`GET /api/blocks` (the desk) answers with every block, the neighbourhoods,
+the turfs and the meter. The counts are kept a minute and dropped when a conversation
+is logged, so a new conversation lights its block on the next read.
+
+A member's own blocks are at `GET /api/blocks/mine`, for anyone signed in: the
+blocks they have had a conversation on, which of those they lit first, and how
+many blocks are lit in the neighbourhoods they worked in. It carries no person
+and never what a neighbourhood needs, which comes from the win number and stays
+with the desk. A volunteer's Today shows it as "Your blocks"
+(`web/src/components/MyBlocks.jsx`) once the city's blocks are loaded.
+
+The shift wrap is `GET /api/blocks/wrap`: for 18 hours after a shift a member
+held a place on has ended, the doors and conversations they logged on it and
+the blocks they talked on, counted from half an hour before it began to an
+hour after it ended. It works before any blocks are loaded.
+
+## Crews: seats, and who to ask
+
+`/crews` (desk) shows the shifts of the next 14 days as seats: how many are
+filled, and which are short. A short shift offers the volunteers who are free
+then and have a sign-in, nearest first, measured from the middle of the
+shift's turfs. Each can be asked once for a shift (`shift_asks`, unique on
+shift and person). An ask sends no text and no email: it waits on the
+volunteer's Today, where yes takes the seat exactly as "Count me in" does and
+no leaves it. Code: `server/ext/crews`, `web/src/pages/Crews.jsx`,
+`web/src/components/CrewAsks.jsx`. Tests: `server/test/crews.test.js`,
+`e2e-crews.mjs`.
+
+## The Echo: a volunteer hears when it's done
+
+When a volunteer logs a sign request and someone else later marks the sign as
+installed, the volunteer's Today says so once: "The sign you asked for at
+12 Main St is up." It is read off the event log (who logged the request, who
+put it up) and the sign itself. The only thing stored is when each member
+last looked (`echo_seen`). Ninety days back, twenty lines at most. Code:
+`server/ext/echo`, `web/src/components/Echo.jsx`. Tests:
+`server/test/echo.test.js`, `e2e-echo.mjs`.
+
+## Ask base.win
+
+`/ask` (desk) answers one question about the campaign from its own numbers.
+It is an agent like any other (`server/ext/agents`): off until a manager
+turns agents on, counted against the daily cap, charged by use, and logged.
+Its tools (`server/ext/ask/tools.js`) only read, and only counts and shift
+titles of the asking campaign: people on file, doors, calls and texts logged,
+shifts ahead, signs, and city blocks. They never return a person. An answer
+names its sources, and a source shows only if the run really read it. An
+answer may carry one button, which is a link to a screen and does nothing
+until pressed. Questions and answers are kept for the person who asked
+(`ask_answers`) and stay out of the event log. Tests:
+`server/test/ask.test.js` and `e2e-ask.mjs`, both against the stand-in API
+(`server/test/fake-anthropic.js`); no real model is called in tests.
 
 ## Map tiles and offline field mode
 

@@ -480,6 +480,54 @@ every address of the server, the campaign's website domain included:
 | `TWILIO_WORKSPACE` | — | the workspace slug a text from an unknown number is filed under, when several campaigns share one server and number |
 | `TWILIO_API_BASE` | Twilio's | tests only: where Twilio's API is asked. `server/test/fake-twilio.js` is the stand-in new tests use |
 
+## Usage — what a campaign pays for services billed by use
+
+Texts and calls (Twilio), email (Resend or SendGrid), website translation
+(Google), typed-address lookups (Google Places) and agents (Anthropic) run
+on base.win's accounts. `server/lib/usage.js` counts each one where it
+leaves the server, only after the provider took it, per campaign and day:
+units, base.win's cost and the campaign's charge (three times the cost).
+Settings → Usage shows a campaign's managers the units and the charge,
+never base.win's cost.
+
+- Prices are base.win's estimate of each provider's price per unit, in
+  millionths of a dollar. Set the real ones on the service in
+  `BASE_USAGE_PRICES` (JSON), for example
+  `{"text": 7900, "call": 14000, "email": 400, "translate": 20, "lookup": 17000}`.
+- Email the product can't work without (sign-in, security, receipts, an
+  invitation to join) is counted and not charged.
+- Also counted: texts the campaign receives, each Google map tile served
+  (where Google is the map), and the campaign number's rent, once a month.
+- A campaign sees counts only, with no amounts, until base.win sets
+  `BASE_USAGE_BILLED=on` on its service: a client who was never told about
+  usage charges would read a figure as a bill. Agents show their cost
+  either way, because a manager turns them on having seen it.
+- Switches (`server/lib/services.js`): texts and calls, email, website
+  translation, and Google's map and address lookup each have one per
+  campaign. A campaign created on a client's server in production starts
+  with all four off, and a manager turns each on in Settings → Usage after
+  seeing its unit prices (marked as estimates until `BASE_USAGE_PRICES` is
+  set). A campaign from before has no switches and keeps everything on;
+  moving one over is a row per service in `service_switches`. Essential
+  email is sent whatever the switch says. While texts are off, no number
+  rent is counted.
+- Nothing here charges a card.
+
+## Agents — Claude
+
+Agents draft and people approve (`server/ext/agents`, README "Agents"). An
+agent's model is Claude, asked through Anthropic's API.
+
+| Setting | Default | Notes |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | — | without it no agent runs: `agent.start` answers "AI isn't connected on this server". Make the key in the Anthropic Console with a monthly spend limit. Staging has the line in `render.yaml`; production gets one when agents go live there |
+| `ANTHROPIC_BASE_URL` | Anthropic's | tests only: where the API is asked. `server/test/fake-anthropic.js` is the stand-in |
+
+The model is `claude-opus-5-6` (`server/ext/agents/claude.js`), which needs
+an Anthropic organization on 30-day data retention. Every run's cost is
+counted from its token usage and kept with the run; a campaign's runs stop
+at its daily cap (`agent.cap`, 500 cents until a manager sets it).
+
 Election texting has rules of its own; confirm bulk texting with counsel
 first (TESTING.md, *Texting and calls — confirm with counsel*).
 

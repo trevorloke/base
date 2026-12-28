@@ -41,7 +41,7 @@ export async function tellLocked(db, userId) {
   const key = (to) => `two-step-locked-${userId}-${new Date(lockedAt || Date.now()).getTime()}-${to}`;
   const names = campaigns.map((w) => w.name).join(', ') || 'your campaign';
   const sent = new Set([String(user.email).toLowerCase()]);
-  await sendEmail({
+  await sendEmail({ essential: true,
     to: user.email,
     subject: 'Your two-step sign-in is locked',
     idempotencyKey: key(user.email),
@@ -61,7 +61,7 @@ export async function tellLocked(db, userId) {
       const to = String(m.email || '').toLowerCase();
       if (!to || sent.has(to)) continue;
       sent.add(to);
-      await sendEmail({
+      await sendEmail({ essential: true,
         to: m.email,
         subject: `${user.name}’s two-step sign-in is locked`,
         idempotencyKey: key(to),

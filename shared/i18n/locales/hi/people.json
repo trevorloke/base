@@ -1,0 +1,784 @@
+{
+  "people.title": {
+    "text": "लोग",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "people.needsSignal": {
+    "text": "सिग्नल चाहिए",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  },
+  "people.loading": {
+    "text": "लोड हो रहा है…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "people.again": {
+    "text": "फिर कोशिश करें",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "people.tags.tooLong": {
+    "text": "टैग ज़्यादा से ज़्यादा {count} अक्षरों के हो सकते हैं।",
+    "source_hash": "62237a0e4519eb3a",
+    "origin": "claude"
+  },
+  "people.tags.tooMany": {
+    "text": "ज़्यादा से ज़्यादा {count} टैग।",
+    "source_hash": "3771ba938ee75453",
+    "origin": "claude"
+  },
+  "people.tags.remove": {
+    "text": "टैग {name} हटाएँ",
+    "source_hash": "31ae32c282f4ba37",
+    "origin": "claude"
+  },
+  "people.tags.add": {
+    "text": "टैग जोड़ें",
+    "source_hash": "f83149d046426ee1",
+    "origin": "claude"
+  },
+  "people.has.phone": {
+    "text": "फ़ोन है",
+    "source_hash": "4ca534a30ed4e3e1",
+    "origin": "claude"
+  },
+  "people.has.email": {
+    "text": "ईमेल है",
+    "source_hash": "a646fd643006254e",
+    "origin": "claude"
+  },
+  "people.has.location": {
+    "text": "नक्शे पर है",
+    "source_hash": "013bbc8f4ab85146",
+    "origin": "claude"
+  },
+  "people.has.social": {
+    "text": "कोई भी सोशल खाता",
+    "source_hash": "f383f451f9cca106",
+    "origin": "claude"
+  },
+  "people.has.network": {
+    "text": "{name} है",
+    "source_hash": "5049e65549e2c535",
+    "origin": "claude"
+  },
+  "people.followers": {
+    "text": "{count}+ फ़ॉलोअर",
+    "source_hash": "6de25aee1b14cba9",
+    "origin": "claude"
+  },
+  "people.moved.open": {
+    "text": "पता चाहिए",
+    "source_hash": "8d2fa394afafd65c",
+    "origin": "claude"
+  },
+  "people.moved.unknown": {
+    "text": "पता मालूम नहीं",
+    "source_hash": "b309b4c6b0589af2",
+    "origin": "claude"
+  },
+  "people.moved.title": {
+    "text": "घर बदल लिया",
+    "source_hash": "c38911235f7ba81a",
+    "origin": "claude"
+  },
+  "people.moved.count": {
+    "text": "{label} · {count}",
+    "source_hash": "186ae9ab05cfea36",
+    "origin": "claude"
+  },
+  "people.moved.failed": {
+    "text": "गिनती उपलब्ध नहीं — {again}",
+    "source_hash": "4ef93fedb72214a1",
+    "origin": "claude"
+  },
+  "people.band.support": {
+    "text": "समर्थन में",
+    "source_hash": "facf91f75116f9d6",
+    "origin": "claude"
+  },
+  "people.band.undecided": {
+    "text": "अनिर्णीत",
+    "source_hash": "72d1b83c959728a1",
+    "origin": "claude"
+  },
+  "people.band.opposed": {
+    "text": "विरोध में",
+    "source_hash": "93a3714ea181528b",
+    "origin": "claude"
+  },
+  "people.band.unrated": {
+    "text": "रेटिंग नहीं",
+    "source_hash": "58477d319a8637b8",
+    "origin": "claude"
+  },
+  "people.rating.votingFor": {
+    "text": "{name} को वोट देंगे",
+    "source_hash": "ff7e06f7108b6856",
+    "origin": "claude"
+  },
+  "people.rating.rated": {
+    "text": "रेटिंग {code} · {word}",
+    "source_hash": "65a7136046a2f25a",
+    "origin": "claude"
+  },
+  "people.filter.aria": {
+    "text": "फ़िल्टर",
+    "source_hash": "bcfd5af8a5304d54",
+    "origin": "claude"
+  },
+  "people.filter.remove": {
+    "text": "फ़िल्टर हटाएँ: {name}",
+    "source_hash": "5b77d7318476534d",
+    "origin": "claude"
+  },
+  "people.filter.tagName": {
+    "text": "टैग {name}",
+    "source_hash": "ce059d7fd1145b70",
+    "origin": "claude"
+  },
+  "people.filter.searchName": {
+    "text": "खोज {name}",
+    "source_hash": "676461159db997ed",
+    "origin": "claude"
+  },
+  "people.filter.title": {
+    "text": "फ़िल्टर करें",
+    "source_hash": "130c5a9b59371eb1",
+    "origin": "claude"
+  },
+  "people.filter.clear": {
+    "text": "साफ़ करें",
+    "source_hash": "6c9d8f06dd11741c",
+    "origin": "claude"
+  },
+  "people.filter.done": {
+    "text": "हो गया",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "people.filter.rating": {
+    "text": "रेटिंग",
+    "source_hash": "391bcfefe1071cf9",
+    "origin": "claude"
+  },
+  "people.filter.has": {
+    "text": "मौजूद है",
+    "source_hash": "2db3826008cfff2b",
+    "origin": "claude"
+  },
+  "people.filter.phone": {
+    "text": "फ़ोन",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.filter.email": {
+    "text": "ईमेल",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "people.filter.pin": {
+    "text": "नक्शे का पिन",
+    "source_hash": "a17de7627fb8b117",
+    "origin": "claude"
+  },
+  "people.filter.following": {
+    "text": "फ़ॉलोअर संख्या",
+    "source_hash": "e0b9db95dac6fa11",
+    "origin": "claude"
+  },
+  "people.filter.tag": {
+    "text": "टैग",
+    "source_hash": "761f1675ba0f3fc5",
+    "origin": "claude"
+  },
+  "people.filter.more": {
+    "text": "और फ़िल्टर",
+    "source_hash": "bec6da59826f5e2d",
+    "origin": "claude"
+  },
+  "people.filter.votingFor": {
+    "text": "किसे वोट देंगे…",
+    "source_hash": "23c82ae54ceb3b8c",
+    "origin": "claude"
+  },
+  "people.filter.role": {
+    "text": "स्वयंसेवक की भूमिका",
+    "source_hash": "2c73cc4cc03dc83c",
+    "origin": "claude"
+  },
+  "people.filter.social": {
+    "text": "सोशल",
+    "source_hash": "77b2a11485d2da80",
+    "origin": "claude"
+  },
+  "people.filter.clearAll": {
+    "text": "फ़िल्टर साफ़ करें",
+    "source_hash": "b17a9abe4bd916eb",
+    "origin": "claude"
+  },
+  "people.add.title": {
+    "text": "व्यक्ति जोड़ें",
+    "source_hash": "b6858f9fc3fc49be",
+    "origin": "claude"
+  },
+  "people.add.name": {
+    "text": "नाम",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "people.add.phone": {
+    "text": "फ़ोन",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.add.email": {
+    "text": "ईमेल",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "people.add.found": {
+    "text": "सहेजने पर नक्शे पर ढूँढा जाएगा",
+    "source_hash": "a5da6dc583036901",
+    "origin": "claude"
+  },
+  "people.add.more": {
+    "text": "और जानकारी",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "people.add.unit": {
+    "text": "यूनिट",
+    "source_hash": "dda16838aab09ac7",
+    "origin": "claude"
+  },
+  "people.add.city": {
+    "text": "शहर",
+    "source_hash": "93c9206927cf825d",
+    "origin": "claude"
+  },
+  "people.add.postal": {
+    "text": "पिन कोड",
+    "source_hash": "243beb7cf46212a1",
+    "origin": "claude"
+  },
+  "people.add.kind": {
+    "text": "प्रकार",
+    "source_hash": "12a418f94c2fa59a",
+    "origin": "claude"
+  },
+  "people.add.person": {
+    "text": "व्यक्ति",
+    "source_hash": "6dcb9c8c164550ea",
+    "origin": "claude"
+  },
+  "people.add.org": {
+    "text": "संगठन",
+    "source_hash": "7ddf6742e486de4c",
+    "origin": "claude"
+  },
+  "people.add.tags": {
+    "text": "टैग",
+    "source_hash": "e20b758344a9d1a6",
+    "origin": "claude"
+  },
+  "people.add.save": {
+    "text": "व्यक्ति सहेजें",
+    "source_hash": "181f4a711f35d194",
+    "origin": "claude"
+  },
+  "people.add.cancel": {
+    "text": "रद्द करें",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "people.add.offline": {
+    "text": "लोग जोड़ने के लिए सिग्नल चाहिए",
+    "source_hash": "340cd05c1c95e9a8",
+    "origin": "claude"
+  },
+  "people.count": {
+    "text": {
+      "one": "{count} व्यक्ति",
+      "other": "{count} लोग"
+    },
+    "source_hash": "3f689c8354420b5c",
+    "origin": "claude"
+  },
+  "people.countKept": {
+    "text": {
+      "one": "सहेजी गई सूची में {count} व्यक्ति",
+      "other": "सहेजी गई सूची में {count} लोग"
+    },
+    "source_hash": "eaff1cb3ba650969",
+    "origin": "claude"
+  },
+  "people.menu.calls": {
+    "text": "कॉल सूची",
+    "source_hash": "43d5f38cee644680",
+    "origin": "claude"
+  },
+  "people.menu.texts": {
+    "text": "संदेश सूची",
+    "source_hash": "1f1b2215b1c48e88",
+    "origin": "claude"
+  },
+  "people.menu.inbox": {
+    "text": "इनबॉक्स",
+    "source_hash": "4f47f53f14cfb853",
+    "origin": "claude"
+  },
+  "people.menu.banks": {
+    "text": "फ़ोन बैंक",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "people.menu.import": {
+    "text": "आयात करें",
+    "source_hash": "1c71dc35a1f650bf",
+    "origin": "claude"
+  },
+  "people.menu.data": {
+    "text": "आयात और निर्यात",
+    "source_hash": "2965411259dabb49",
+    "origin": "claude"
+  },
+  "people.menu.surveys": {
+    "text": "सर्वे",
+    "source_hash": "7bd8309a2522e192",
+    "origin": "claude"
+  },
+  "people.menu.connected": {
+    "text": "सबसे ज़्यादा जुड़े लोग",
+    "source_hash": "92d2d311071cdcba",
+    "origin": "claude"
+  },
+  "people.menu.duplicates": {
+    "text": "दोहरे रिकॉर्ड",
+    "source_hash": "2fe488eb29967de5",
+    "origin": "claude"
+  },
+  "people.menu.membership": {
+    "text": "सदस्यता फ़ॉर्म दर्ज करें",
+    "source_hash": "a8365a0ac4fc92da",
+    "origin": "claude"
+  },
+  "people.menu.fields": {
+    "text": "प्रोफ़ाइल फ़ील्ड",
+    "source_hash": "9c92526ad1f296ab",
+    "origin": "claude"
+  },
+  "people.search.label": {
+    "text": "लोग खोजें",
+    "source_hash": "d3d22a807aedcdad",
+    "origin": "claude"
+  },
+  "people.search.placeholder": {
+    "text": "खोजें",
+    "source_hash": "b7829ac9fa425151",
+    "origin": "claude"
+  },
+  "people.saveList": {
+    "text": "सूची के रूप में सहेजें",
+    "source_hash": "d500342bb1a26207",
+    "origin": "claude"
+  },
+  "people.noAnswer": {
+    "text": "कोई जवाब नहीं — अपना सिग्नल देखें · {again}",
+    "source_hash": "71b22bdf8a991872",
+    "origin": "claude"
+  },
+  "people.offline": {
+    "text": "सिग्नल नहीं — दोबारा ऑनलाइन होने पर सूची लोड होगी।",
+    "source_hash": "9f8c910d971acdf9",
+    "origin": "claude"
+  },
+  "people.none.kept": {
+    "text": "सहेजी गई सूची में कोई मेल नहीं खाता।",
+    "source_hash": "1582c853d27a98d4",
+    "origin": "claude"
+  },
+  "people.none.match": {
+    "text": "कोई मेल नहीं खाता।",
+    "source_hash": "0989b51bd6574469",
+    "origin": "claude"
+  },
+  "people.none.yet": {
+    "text": "अभी कोई व्यक्ति नहीं।",
+    "source_hash": "e5203c05865fefb9",
+    "origin": "claude"
+  },
+  "people.importList": {
+    "text": "सूची आयात करें",
+    "source_hash": "27bc56309ccb2e25",
+    "origin": "claude"
+  },
+  "people.tick.stop": {
+    "text": "चुनना बंद करें",
+    "source_hash": "47a89ff7ea550cc4",
+    "origin": "claude"
+  },
+  "people.tick.start": {
+    "text": "लोग चुनें…",
+    "source_hash": "5e7eac37642d85cf",
+    "origin": "claude"
+  },
+  "people.tick.count": {
+    "text": "{count} चुने गए",
+    "source_hash": "629efdcf7da16262",
+    "origin": "claude"
+  },
+  "people.tick.countMax": {
+    "text": "{count} चुने गए (ज़्यादा से ज़्यादा 500)",
+    "source_hash": "83161b1895658551",
+    "origin": "claude"
+  },
+  "people.tick.delete": {
+    "text": "चुने गए लोगों को हटाएँ…",
+    "source_hash": "766315636a270a90",
+    "origin": "claude"
+  },
+  "people.tick.col": {
+    "text": "चुनें",
+    "source_hash": "d9f943d717caf9d7",
+    "origin": "claude"
+  },
+  "people.tick.one": {
+    "text": "{name} को चुनें",
+    "source_hash": "06f2f57aef7159b6",
+    "origin": "claude"
+  },
+  "people.col.name": {
+    "text": "नाम (उपनाम के अनुसार A–Z)",
+    "source_hash": "c6ce8c04cbdb52dd",
+    "origin": "claude"
+  },
+  "people.col.rating": {
+    "text": "रेटिंग",
+    "source_hash": "391bcfefe1071cf9",
+    "origin": "claude"
+  },
+  "people.col.phone": {
+    "text": "फ़ोन",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.col.address": {
+    "text": "पता",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "people.col.followers": {
+    "text": "फ़ॉलोअर",
+    "source_hash": "946b17af494393c8",
+    "origin": "claude"
+  },
+  "people.org": {
+    "text": "संगठन",
+    "source_hash": "57ec7c539d9cfe3b",
+    "origin": "claude"
+  },
+  "people.more": {
+    "text": "और दिखाएँ",
+    "source_hash": "e62ee08700121d5f",
+    "origin": "claude"
+  },
+  "people.moreOffline": {
+    "text": "और दिखाने के लिए सिग्नल चाहिए",
+    "source_hash": "e39503ea42f83605",
+    "origin": "claude"
+  },
+  "people.calls.title": {
+    "text": "कॉल",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "people.calls.titleTexts": {
+    "text": "संदेश",
+    "source_hash": "3ec7c7b1f0bcfffe",
+    "origin": "claude"
+  },
+  "people.calls.toggle": {
+    "text": "कॉल करें या संदेश भेजें",
+    "source_hash": "6536df531faf1993",
+    "origin": "claude"
+  },
+  "people.calls.phone": {
+    "text": "फ़ोन",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.calls.text": {
+    "text": "संदेश",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "people.calls.noAnswer": {
+    "text": "फ़ोन नहीं उठाया",
+    "source_hash": "d77628c73d5a1513",
+    "origin": "claude"
+  },
+  "people.calls.noReply": {
+    "text": "कोई जवाब नहीं",
+    "source_hash": "4bf61f4e7f7c92a3",
+    "origin": "claude"
+  },
+  "people.calls.refused": {
+    "text": "मना किया",
+    "source_hash": "c8c1b8775a0354f5",
+    "origin": "claude"
+  },
+  "people.calls.leftMessage": {
+    "text": "संदेश छोड़ा",
+    "source_hash": "a34fb581bd25eccf",
+    "origin": "claude"
+  },
+  "people.calls.tomorrow": {
+    "text": "कल {time}",
+    "source_hash": "24f8737f698c9036",
+    "origin": "claude"
+  },
+  "people.calls.onDay": {
+    "text": "{day} {time}",
+    "source_hash": "626deb49c7eaec4c",
+    "origin": "claude"
+  },
+  "people.calls.inHour": {
+    "text": "एक घंटे में",
+    "source_hash": "45b49d2476be8d69",
+    "origin": "claude"
+  },
+  "people.calls.evening": {
+    "text": "आज शाम",
+    "source_hash": "add97fed746af087",
+    "origin": "claude"
+  },
+  "people.calls.morning": {
+    "text": "कल सुबह",
+    "source_hash": "5b2bb74b9107d110",
+    "origin": "claude"
+  },
+  "people.calls.callBack": {
+    "text": "वापस कॉल करें…",
+    "source_hash": "f78b97bf39527aa7",
+    "origin": "claude"
+  },
+  "people.calls.callBackAria": {
+    "text": "वापस कॉल करें",
+    "source_hash": "e60b8ab94e779c15",
+    "origin": "claude"
+  },
+  "people.calls.yourLists": {
+    "text": "आपकी कॉल सूचियाँ",
+    "source_hash": "65bf03e0288ef890",
+    "origin": "claude"
+  },
+  "people.calls.yourListsCount": {
+    "text": "आपकी कॉल सूचियाँ {count}",
+    "source_hash": "3a1b194c278fe710",
+    "origin": "claude"
+  },
+  "people.calls.banks": {
+    "text": "फ़ोन बैंक",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "people.calls.rated": {
+    "text": "रेटिंग {rating}",
+    "source_hash": "a53b3651474b86f5",
+    "origin": "claude"
+  },
+  "people.calls.backAfter": {
+    "text": "{outcome} — {when} आपकी सूची में वापस",
+    "source_hash": "846a53293e88db54",
+    "origin": "claude"
+  },
+  "people.calls.backToast": {
+    "text": "{name} · {when} आपकी सूची में वापस",
+    "source_hash": "63079bb7b8c803f8",
+    "origin": "claude"
+  },
+  "people.calls.bankDone": {
+    "text": "{total} में से {done} पूरे",
+    "source_hash": "edc3fbccd7bce02f",
+    "origin": "claude"
+  },
+  "people.calls.later": {
+    "text": "{count} को वापस कॉल करना है",
+    "source_hash": "3539827bfe9d3df3",
+    "origin": "claude"
+  },
+  "people.calls.laterNext": {
+    "text": "{count} को वापस कॉल करना है (अगला {when})",
+    "source_hash": "276fcffe8895017a",
+    "origin": "claude"
+  },
+  "people.calls.script": {
+    "text": "स्क्रिप्ट",
+    "source_hash": "629fe9d383d17e31",
+    "origin": "claude"
+  },
+  "people.calls.copy": {
+    "text": "ऑफ़लाइन कॉपी",
+    "source_hash": "297fcb76343afffc",
+    "origin": "claude"
+  },
+  "people.calls.noAnswerLine": {
+    "text": "कोई जवाब नहीं — अपना सिग्नल देखें",
+    "source_hash": "a3af22be38d56a1b",
+    "origin": "claude"
+  },
+  "people.calls.offline": {
+    "text": "सिग्नल नहीं — दोबारा ऑनलाइन होने पर आपकी सूची लोड होगी।",
+    "source_hash": "9d737d73947c2444",
+    "origin": "claude"
+  },
+  "people.calls.restNoSignal": {
+    "text": "सिग्नल नहीं — दोबारा ऑनलाइन होने पर बाकी सूची लोड होगी · {again}",
+    "source_hash": "142e979757fa704d",
+    "origin": "claude"
+  },
+  "people.calls.restNoAnswer": {
+    "text": "कोई जवाब नहीं — दोबारा ऑनलाइन होने पर बाकी सूची लोड होगी · {again}",
+    "source_hash": "06487ac27571e694",
+    "origin": "claude"
+  },
+  "people.calls.moreToCall": {
+    "text": "{count} और को कॉल करना है · {load}",
+    "source_hash": "b737c93de4c2a463",
+    "origin": "claude"
+  },
+  "people.calls.load": {
+    "text": "लोड करें",
+    "source_hash": "012de657494cf100",
+    "origin": "claude"
+  },
+  "people.calls.done": {
+    "text": "{count} पूरे",
+    "source_hash": "4b18c2d90ab7a116",
+    "origin": "claude"
+  },
+  "people.calls.waitSent": {
+    "text": {
+      "one": "{count} कॉल {device} पर सहेजी गई — भेजे जाते ही आपकी सूची पूरी हो जाएगी।",
+      "other": "{count} कॉल {device} पर सहेजी गईं — भेजे जाते ही आपकी सूची पूरी हो जाएगी।"
+    },
+    "source_hash": "a6d3338d822d1317",
+    "origin": "claude"
+  },
+  "people.calls.waitOnline": {
+    "text": {
+      "one": "{count} कॉल {device} पर सहेजी गई — दोबारा ऑनलाइन होने पर आपकी सूची पूरी हो जाएगी।",
+      "other": "{count} कॉल {device} पर सहेजी गईं — दोबारा ऑनलाइन होने पर आपकी सूची पूरी हो जाएगी।"
+    },
+    "source_hash": "b18cd32bb0861dad",
+    "origin": "claude"
+  },
+  "people.calls.waitNoneSent": {
+    "text": "सिग्नल नहीं — भेजे जाते ही आपकी सूची पूरी हो जाएगी।",
+    "source_hash": "49a269fe32fe4d26",
+    "origin": "claude"
+  },
+  "people.calls.waitNoneOnline": {
+    "text": "सिग्नल नहीं — दोबारा ऑनलाइन होने पर आपकी सूची पूरी हो जाएगी।",
+    "source_hash": "c4b8b179803c4082",
+    "origin": "claude"
+  },
+  "people.calls.allDone": {
+    "text": "सब पूरा — आपकी सूची के हर नंबर पर कॉल हो चुकी है।",
+    "source_hash": "0364f0b119b12bcb",
+    "origin": "claude"
+  },
+  "people.calls.noNumbers": {
+    "text": "आपकी सूची में कोई नंबर नहीं।",
+    "source_hash": "be139840df0565d6",
+    "origin": "claude"
+  },
+  "people.calls.noneLeftCall": {
+    "text": "कॉल करने के लिए कोई नहीं बचा।",
+    "source_hash": "05a80dae4a683fac",
+    "origin": "claude"
+  },
+  "people.calls.noneLeftText": {
+    "text": "संदेश भेजने के लिए कोई नहीं बचा।",
+    "source_hash": "14db5e33cb205b4d",
+    "origin": "claude"
+  },
+  "people.calls.noneYetCall": {
+    "text": "अभी कॉल करने के लिए कोई नहीं।",
+    "source_hash": "3146164ed5080290",
+    "origin": "claude"
+  },
+  "people.calls.noneYetText": {
+    "text": "अभी संदेश भेजने के लिए कोई नहीं।",
+    "source_hash": "33b90c4756f3abe1",
+    "origin": "claude"
+  },
+  "people.calls.goPeople": {
+    "text": "लोग पर जाएँ",
+    "source_hash": "acead6aaca309930",
+    "origin": "claude"
+  },
+  "people.calls.startOver": {
+    "text": "फिर से शुरू करें",
+    "source_hash": "fa96760a611d204e",
+    "origin": "claude"
+  },
+  "people.calls.toCall": {
+    "text": "{count} को कॉल करना है",
+    "source_hash": "3e43b57fa9c07edf",
+    "origin": "claude"
+  },
+  "people.calls.toText": {
+    "text": "{count} को संदेश भेजना है",
+    "source_hash": "9ed038768c066f44",
+    "origin": "claude"
+  },
+  "people.calls.toCallMore": {
+    "text": "{count} को कॉल करना है · दोबारा ऑनलाइन होने पर और",
+    "source_hash": "81f0406b0634d590",
+    "origin": "claude"
+  },
+  "people.calls.toTextMore": {
+    "text": "{count} को संदेश भेजना है · दोबारा ऑनलाइन होने पर और",
+    "source_hash": "ea337b319e7fbb62",
+    "origin": "claude"
+  },
+  "people.calls.voted": {
+    "text": "वोट दे चुके — छोड़ें",
+    "source_hash": "a5da509a1e5f8a11",
+    "origin": "claude"
+  },
+  "people.calls.last": {
+    "text": "पिछली बार: {what}",
+    "source_hash": "b3a2c7aa36b96ffd",
+    "origin": "claude"
+  },
+  "people.calls.note": {
+    "text": "उनका नोट:",
+    "source_hash": "931d62a6a87fd9a7",
+    "origin": "claude"
+  },
+  "people.calls.textName": {
+    "text": "{name} को संदेश भेजें",
+    "source_hash": "2091545c2975f9a5",
+    "origin": "claude"
+  },
+  "people.calls.callName": {
+    "text": "{name} को कॉल करें",
+    "source_hash": "31aa24c138d758a0",
+    "origin": "claude"
+  },
+  "people.calls.skip": {
+    "text": "छोड़ें",
+    "source_hash": "0a3da02c89ba018d",
+    "origin": "claude"
+  },
+  "people.calls.upNext": {
+    "text": "अगला",
+    "source_hash": "48b8214f9d703232",
+    "origin": "claude"
+  }
+}

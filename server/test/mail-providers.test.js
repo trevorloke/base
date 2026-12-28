@@ -124,6 +124,9 @@ test('Resend: a refusal is failed; no answer is "not sure"; the same key with ot
   assert.deepEqual([lost.sent, lost.status, lost.unknown], [false, 'failed', true]);
   assert.match(lost.detail, /didn't answer in/);
   fakeResend.hang(false);
+  // The short limit was for the send that never answers. These two must be
+  // answered: beside other test files on a busy machine, 250 ms is not always enough.
+  delete process.env.BASE_EMAIL_TIMEOUT_MS;
   assert.equal((await sendEmail({ to: 'ana@example.org', subject: 'S', text: 'First words', idempotencyKey: 'k-409' })).sent, true);
   const clash = await sendEmail({ to: 'ana@example.org', subject: 'S', text: 'Other words', idempotencyKey: 'k-409' });
   assert.deepEqual([clash.sent, clash.status, clash.unknown], [false, 'failed', true], 'Resend has seen this key: the first try reached it');

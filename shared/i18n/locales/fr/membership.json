@@ -1,0 +1,464 @@
+{
+  "membership.back": {
+    "text": "← Personnes",
+    "source_hash": "eb0462e376847a35",
+    "origin": "claude"
+  },
+  "membership.title": {
+    "text": "Saisir un formulaire d’adhésion",
+    "source_hash": "a8365a0ac4fc92da",
+    "origin": "claude"
+  },
+  "membership.loadFail": {
+    "text": "Impossible de charger le formulaire — {error}",
+    "source_hash": "172c58f22d3de05c",
+    "origin": "claude"
+  },
+  "membership.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "membership.onFile": {
+    "text": "la personne au dossier",
+    "source_hash": "93a6c9377e9a7e16",
+    "origin": "claude"
+  },
+  "membership.sign.lawn": {
+    "text": "Pelouse",
+    "source_hash": "00d5dccd8b5f44d7",
+    "origin": "claude"
+  },
+  "membership.sign.window": {
+    "text": "Fenêtre",
+    "source_hash": "03d259441be09db5",
+    "origin": "claude"
+  },
+  "membership.sign.large": {
+    "text": "Grande 4×4",
+    "source_hash": "68d5636f5cc11f28",
+    "origin": "claude"
+  },
+  "membership.sign.billboard": {
+    "text": "Panneau 8×4",
+    "source_hash": "2352e71324140219",
+    "origin": "claude"
+  },
+  "membership.signWord.lawn": {
+    "text": "de pelouse",
+    "source_hash": "b46809d61b63ae6a",
+    "origin": "claude"
+  },
+  "membership.signWord.window": {
+    "text": "de fenêtre",
+    "source_hash": "2b43791604ed089e",
+    "origin": "claude"
+  },
+  "membership.signWord.large": {
+    "text": "grand format",
+    "source_hash": "ae8601900b79a9d0",
+    "origin": "claude"
+  },
+  "membership.signWord.billboard": {
+    "text": "panneau",
+    "source_hash": "b062c9cc8efa1dfc",
+    "origin": "claude"
+  },
+  "membership.method.cash": {
+    "text": "Comptant",
+    "source_hash": "d797760b75cc9a03",
+    "origin": "claude"
+  },
+  "membership.method.cheque": {
+    "text": "Chèque",
+    "source_hash": "9440122dcd7bba1e",
+    "origin": "claude"
+  },
+  "membership.method.card": {
+    "text": "Carte de crédit",
+    "source_hash": "3a4ea7d071583bbc",
+    "origin": "claude"
+  },
+  "membership.method.etransfer": {
+    "text": "Virement électronique",
+    "source_hash": "a0daacd7d7b6c693",
+    "origin": "claude"
+  },
+  "membership.method.pad": {
+    "text": "Débit préautorisé",
+    "source_hash": "83f83040749357fe",
+    "origin": "claude"
+  },
+  "membership.done.saved": {
+    "text": "✓ Enregistré — {name}",
+    "source_hash": "ac0f7f3d3c258bbb",
+    "origin": "claude"
+  },
+  "membership.done.member": {
+    "text": {
+      "one": "Membre du {from} au {to} — {count} an",
+      "many": "Membre du {from} au {to} — {count} ans",
+      "other": "Membre du {from} au {to} — {count} ans"
+    },
+    "source_hash": "0c3da87557697c58",
+    "origin": "claude"
+  },
+  "membership.done.memberYouth": {
+    "text": {
+      "one": "Membre ({low} à {high} ans) du {from} au {to} — {count} an",
+      "many": "Membre ({low} à {high} ans) du {from} au {to} — {count} ans",
+      "other": "Membre ({low} à {high} ans) du {from} au {to} — {count} ans"
+    },
+    "source_hash": "cdeda7949e8fca96",
+    "origin": "claude"
+  },
+  "membership.done.giftOnceCouncil": {
+    "text": "{amount} une fois à l’équipe du conseil municipal",
+    "source_hash": "010d7dcd119d3ed0",
+    "origin": "claude"
+  },
+  "membership.done.giftOnceBoard": {
+    "text": "{amount} une fois à l’équipe du conseil scolaire",
+    "source_hash": "bdae1cfb62c38387",
+    "origin": "claude"
+  },
+  "membership.done.giftMonthlyCouncil": {
+    "text": "{amount} ce mois-ci (mensuel) à l’équipe du conseil municipal",
+    "source_hash": "6f9f3a5b8ef044ec",
+    "origin": "claude"
+  },
+  "membership.done.giftMonthlyBoard": {
+    "text": "{amount} ce mois-ci (mensuel) à l’équipe du conseil scolaire",
+    "source_hash": "e699f66f1a92e54e",
+    "origin": "claude"
+  },
+  "membership.done.pledge": {
+    "text": "Promesse mensuelle au dossier — inscrivez chaque mois dans Dons à mesure qu’il arrive",
+    "source_hash": "a6df785690cc4a0b",
+    "origin": "claude"
+  },
+  "membership.done.sign": {
+    "text": "Une pancarte {kind} à installer",
+    "source_hash": "b97857cef5b4c1d2",
+    "origin": "claude"
+  },
+  "membership.done.check": {
+    "text": "À vérifier :",
+    "source_hash": "6520bb4c47c71066",
+    "origin": "claude"
+  },
+  "membership.done.office": {
+    "text": "Usage du bureau : saisi dans base.win par {name} le {day} — cochez la case sur le formulaire papier.",
+    "source_hash": "ea071c4657945e2c",
+    "origin": "claude"
+  },
+  "membership.done.another": {
+    "text": "Saisir un autre formulaire",
+    "source_hash": "14e2065e3514445d",
+    "origin": "claude"
+  },
+  "membership.intro": {
+    "text": "Saisissez-le tel qu’il est écrit sur le formulaire. Les numéros de carte ne sont jamais saisis ici.",
+    "source_hash": "39821469b2a52557",
+    "origin": "claude"
+  },
+  "membership.form": {
+    "text": "Formulaire d’adhésion",
+    "source_hash": "aceca594bb6cd548",
+    "origin": "claude"
+  },
+  "membership.basic": {
+    "text": "Renseignements de base",
+    "source_hash": "656b8d6edeefbf6d",
+    "origin": "claude"
+  },
+  "membership.first": {
+    "text": "Prénom",
+    "source_hash": "4652147320160325",
+    "origin": "claude"
+  },
+  "membership.last": {
+    "text": "Nom de famille",
+    "source_hash": "a2ba412eed8e4b94",
+    "origin": "claude"
+  },
+  "membership.gender": {
+    "text": "Genre",
+    "source_hash": "0dcd1ef013df5ff1",
+    "origin": "claude"
+  },
+  "membership.birth": {
+    "text": "Date de naissance",
+    "source_hash": "f1ba996c336e0a96",
+    "origin": "claude"
+  },
+  "membership.email": {
+    "text": "Courriel",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "membership.mobile": {
+    "text": "Cellulaire",
+    "source_hash": "b2e25e69e78300d3",
+    "origin": "claude"
+  },
+  "membership.age": {
+    "text": "{age} ans le jour de la signature",
+    "source_hash": "acd12c8d9140c440",
+    "origin": "claude"
+  },
+  "membership.ageYouth": {
+    "text": "{age} ans le jour de la signature — le tarif jeunesse de {rate} s’applique ({low} à {high} ans)",
+    "source_hash": "f293441936eb068c",
+    "origin": "claude"
+  },
+  "membership.ageTooYoung": {
+    "text": "{age} ans le jour de la signature — les membres ont {min} ans ou plus",
+    "source_hash": "61ccd8470c1a8197",
+    "origin": "claude"
+  },
+  "membership.address": {
+    "text": "Adresse résidentielle",
+    "source_hash": "bebbb73a704fbcd0",
+    "origin": "claude"
+  },
+  "membership.city": {
+    "text": "Ville",
+    "source_hash": "93c9206927cf825d",
+    "origin": "claude"
+  },
+  "membership.postal": {
+    "text": "Code postal",
+    "source_hash": "000cdd407d8963df",
+    "origin": "claude"
+  },
+  "membership.updating": {
+    "text": "Mise à jour du dossier de {name}.",
+    "source_hash": "37f5e66fe9a2819d",
+    "origin": "claude"
+  },
+  "membership.someoneNew": {
+    "text": "Non — une nouvelle personne",
+    "source_hash": "16087512b8e86113",
+    "origin": "claude"
+  },
+  "membership.alreadyAsk": {
+    "text": "Déjà au dossier ?",
+    "source_hash": "eb74c02207df3f80",
+    "origin": "claude"
+  },
+  "membership.thatsThem": {
+    "text": "C’est cette personne",
+    "source_hash": "97cc2039f20c6672",
+    "origin": "claude"
+  },
+  "membership.notThem": {
+    "text": "Ce n’est pas elle",
+    "source_hash": "868d17da717c6817",
+    "origin": "claude"
+  },
+  "membership.iAm": {
+    "text": "Je suis",
+    "source_hash": "ec0550b10ba34220",
+    "origin": "claude"
+  },
+  "membership.citizen": {
+    "text": "Citoyen canadien",
+    "source_hash": "1b38637bd8b0990b",
+    "origin": "claude"
+  },
+  "membership.pr": {
+    "text": "Résident permanent",
+    "source_hash": "a85c2e775e16719e",
+    "origin": "claude"
+  },
+  "membership.union": {
+    "text": "Membre d’un syndicat",
+    "source_hash": "9ab77b5063dd4a1f",
+    "origin": "claude"
+  },
+  "membership.local": {
+    "text": "section locale",
+    "source_hash": "6021112afa3504d4",
+    "origin": "claude"
+  },
+  "membership.unionLocal": {
+    "text": "Section locale du syndicat",
+    "source_hash": "773a438fdf6b34ea",
+    "origin": "claude"
+  },
+  "membership.campusInvolved": {
+    "text": "Campus · S’impliquer",
+    "source_hash": "bdd34ad9685fb29d",
+    "origin": "claude"
+  },
+  "membership.campus": {
+    "text": "Campus",
+    "source_hash": "1db43f2dcb30b36e",
+    "origin": "claude"
+  },
+  "membership.anotherCampus": {
+    "text": "Un autre campus",
+    "source_hash": "425542582f332d67",
+    "origin": "claude"
+  },
+  "membership.clear": {
+    "text": "Effacer",
+    "source_hash": "6c9d8f06dd11741c",
+    "origin": "claude"
+  },
+  "membership.involved": {
+    "text": "S’impliquer",
+    "source_hash": "13931137da0e52f5",
+    "origin": "claude"
+  },
+  "membership.volunteer": {
+    "text": "J’aimerais faire du bénévolat",
+    "source_hash": "27e6c1600e16e81f",
+    "origin": "claude"
+  },
+  "membership.candidate": {
+    "text": "Intéressé à être candidat",
+    "source_hash": "179f9f3a372acfc3",
+    "origin": "claude"
+  },
+  "membership.aSign": {
+    "text": "Une pancarte",
+    "source_hash": "0c5716284b186297",
+    "origin": "claude"
+  },
+  "membership.whichSign": {
+    "text": "Quelle pancarte",
+    "source_hash": "c1c590f4e378c86d",
+    "origin": "claude"
+  },
+  "membership.langsInterests": {
+    "text": "Langues · Intérêts",
+    "source_hash": "806ded113cdaece9",
+    "origin": "claude"
+  },
+  "membership.other": {
+    "text": "Autre :",
+    "source_hash": "4cc92e181a4f500f",
+    "origin": "claude"
+  },
+  "membership.otherLanguage": {
+    "text": "Autre langue",
+    "source_hash": "95278c403e847be3",
+    "origin": "claude"
+  },
+  "membership.contribution": {
+    "text": "Contribution d’adhésion",
+    "source_hash": "68886b0c2b20a58f",
+    "origin": "claude"
+  },
+  "membership.membership": {
+    "text": "Adhésion",
+    "source_hash": "298b8169addd92dc",
+    "origin": "claude"
+  },
+  "membership.years": {
+    "text": {
+      "one": "{count} an",
+      "many": "{count} ans",
+      "other": "{count} ans"
+    },
+    "source_hash": "1b0f7c0ab3299627",
+    "origin": "claude"
+  },
+  "membership.atLeast": {
+    "text": "Au moins {minimum} ({rate} par année)",
+    "source_hash": "610074d2926ce344",
+    "origin": "claude"
+  },
+  "membership.atLeastYouth": {
+    "text": "Au moins {minimum} ({rate} par année, {low} à {high} ans)",
+    "source_hash": "9fbbde75ebaf4898",
+    "origin": "claude"
+  },
+  "membership.giveOnce": {
+    "text": "Donner une fois",
+    "source_hash": "52fe3b5f7c2ba8f6",
+    "origin": "claude"
+  },
+  "membership.giveMonthly": {
+    "text": "Donner chaque mois",
+    "source_hash": "c47a3f9b034a8c84",
+    "origin": "claude"
+  },
+  "membership.otherAmount": {
+    "text": "{title} : autre montant",
+    "source_hash": "ca31557e8cede80f",
+    "origin": "claude"
+  },
+  "membership.aMonth": {
+    "text": "par mois",
+    "source_hash": "89d0e5f59b928021",
+    "origin": "claude"
+  },
+  "membership.noLimit": {
+    "text": "Aucune limite de contribution n’est au dossier pour cette année, donc les montants des clubs ne peuvent pas être affichés — utilisez Autre.",
+    "source_hash": "360fb3e5891c05f6",
+    "origin": "claude"
+  },
+  "membership.howPaid": {
+    "text": "Mode de paiement",
+    "source_hash": "5318a45428b592da",
+    "origin": "claude"
+  },
+  "membership.paidBy": {
+    "text": "Payé par",
+    "source_hash": "4be877977cd72c1f",
+    "origin": "claude"
+  },
+  "membership.cardNote": {
+    "text": "Passez la carte au terminal, puis noircissez le numéro de carte, la date d’expiration et le CVV sur le formulaire papier. Ils ne sont jamais saisis ici.",
+    "source_hash": "6d8046d50914679c",
+    "origin": "claude"
+  },
+  "membership.padNote": {
+    "text": "Gardez le chèque annulé avec le trésorier ; les coordonnées bancaires ne sont pas saisies ici.",
+    "source_hash": "532d64420d50fe50",
+    "origin": "claude"
+  },
+  "membership.declaration": {
+    "text": "Déclaration",
+    "source_hash": "06dc61054d76dd1a",
+    "origin": "claude"
+  },
+  "membership.signed": {
+    "text": "Signé",
+    "source_hash": "8a138d5bf8a4e0a7",
+    "origin": "claude"
+  },
+  "membership.date": {
+    "text": "Date",
+    "source_hash": "21a31fbd138dedee",
+    "origin": "claude"
+  },
+  "membership.optIn": {
+    "text": "Courriels et textos — l’adhésion les y inscrit (décochez s’ils l’ont rayé)",
+    "source_hash": "4fd5724b13ea719d",
+    "origin": "claude"
+  },
+  "membership.needsSigned": {
+    "text": "Une adhésion ou un don exige la déclaration signée.",
+    "source_hash": "f31c7c5fc33e7dbb",
+    "origin": "claude"
+  },
+  "membership.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "membership.save": {
+    "text": "Enregistrer le formulaire",
+    "source_hash": "0030922f840401d4",
+    "origin": "claude"
+  },
+  "membership.needsSignal": {
+    "text": "Signal requis",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  }
+}

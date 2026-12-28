@@ -1,0 +1,669 @@
+{
+  "search.go.addPerson": {
+    "text": "添加人員",
+    "source_hash": "b6858f9fc3fc49be",
+    "origin": "claude"
+  },
+  "search.words.addPerson": {
+    "text": "新 人員 聯繫人 支持者 選民",
+    "source_hash": "14615c55358e9d6e",
+    "origin": "claude"
+  },
+  "search.go.logAGift": {
+    "text": "登記捐款",
+    "source_hash": "20e5efefe1fb58f3",
+    "origin": "claude"
+  },
+  "search.words.logAGift": {
+    "text": "捐款 捐贈 錢 支票",
+    "source_hash": "149d416595b0280f",
+    "origin": "claude"
+  },
+  "search.go.enterAMembershipForm": {
+    "text": "錄入入會表",
+    "source_hash": "a8365a0ac4fc92da",
+    "origin": "claude"
+  },
+  "search.words.enterAMembershipForm": {
+    "text": "會員 紙質 加入 入會",
+    "source_hash": "d7002c93179a7fee",
+    "origin": "claude"
+  },
+  "search.go.drawATurf": {
+    "text": "劃定片區",
+    "source_hash": "1618179e2bc03db8",
+    "origin": "claude"
+  },
+  "search.words.drawATurf": {
+    "text": "劃分 片區 走訪名單 地圖 區域 多邊形",
+    "source_hash": "9d5c8bd77b80377a",
+    "origin": "claude"
+  },
+  "search.go.newShift": {
+    "text": "新建班次",
+    "source_hash": "a84ea0084d19bc57",
+    "origin": "claude"
+  },
+  "search.words.newShift": {
+    "text": "日程 活動 上門走訪 班次",
+    "source_hash": "7b510a4688249a3b",
+    "origin": "claude"
+  },
+  "search.go.writeAnEmail": {
+    "text": "寫電郵",
+    "source_hash": "f725002fec53357d",
+    "origin": "claude"
+  },
+  "search.words.writeAnEmail": {
+    "text": "電郵 電郵 通訊 羣發 發送",
+    "source_hash": "d35a20e38faae384",
+    "origin": "claude"
+  },
+  "search.go.writeAText": {
+    "text": "寫短訊",
+    "source_hash": "cfcc82097ccbc776",
+    "origin": "claude"
+  },
+  "search.words.writeAText": {
+    "text": "短訊 羣發 信息",
+    "source_hash": "d10393f82a03291b",
+    "origin": "claude"
+  },
+  "search.go.writeALetter": {
+    "text": "寫信",
+    "source_hash": "272752e3877dbfac",
+    "origin": "claude"
+  },
+  "search.words.writeALetter": {
+    "text": "致編輯的信 評論文章 報紙 觀點 投稿",
+    "source_hash": "84e047f49441ed40",
+    "origin": "claude"
+  },
+  "search.go.linkGoogleAccount": {
+    "text": "關聯 Google 帳號",
+    "source_hash": "f916039d09406438",
+    "origin": "claude"
+  },
+  "search.words.linkGoogleAccount": {
+    "text": "谷歌 google 登入 關聯",
+    "source_hash": "32978499e5c30c66",
+    "origin": "claude"
+  },
+  "search.go.calls": {
+    "text": "電話",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "search.words.calls": {
+    "text": "電話 通話 名單 撥號",
+    "source_hash": "06ca0cd770df90d2",
+    "origin": "claude"
+  },
+  "search.go.turfsAndWalkLists": {
+    "text": "片區和走訪名單",
+    "source_hash": "83b8157eb61789dd",
+    "origin": "claude"
+  },
+  "search.words.turfsAndWalkLists": {
+    "text": "走訪名單 片區 上門 敲門",
+    "source_hash": "3d872bb3c2d300ad",
+    "origin": "claude"
+  },
+  "search.go.textInbox": {
+    "text": "短訊收件箱",
+    "source_hash": "82ddda67833150ad",
+    "origin": "claude"
+  },
+  "search.words.textInbox": {
+    "text": "短訊 回覆 信息",
+    "source_hash": "bab9821d833e42fd",
+    "origin": "claude"
+  },
+  "search.go.phoneBanks": {
+    "text": "電話拉票",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "search.words.phoneBanks": {
+    "text": "電話名單 電話拉票",
+    "source_hash": "4225f8d286577d6f",
+    "origin": "claude"
+  },
+  "search.go.myPeople": {
+    "text": "我的聯繫人",
+    "source_hash": "86d130eaf3325947",
+    "origin": "claude"
+  },
+  "search.words.myPeople": {
+    "text": "關係 朋友 認識",
+    "source_hash": "88168ce294f050e0",
+    "origin": "claude"
+  },
+  "search.go.volunteers": {
+    "text": "義工",
+    "source_hash": "8a097ccf50ee80b8",
+    "origin": "claude"
+  },
+  "search.words.volunteers": {
+    "text": "名冊 義工 角色",
+    "source_hash": "c67b873bd57bf3d6",
+    "origin": "claude"
+  },
+  "search.go.importPeople": {
+    "text": "導入人員",
+    "source_hash": "6696dac54e11c604",
+    "origin": "claude"
+  },
+  "search.words.importPeople": {
+    "text": "上傳 csv 表格 excel 選民名冊 名單",
+    "source_hash": "9aa2b44da1a16bca",
+    "origin": "claude"
+  },
+  "search.go.importExport": {
+    "text": "導入和導出",
+    "source_hash": "2965411259dabb49",
+    "origin": "claude"
+  },
+  "search.words.importExport": {
+    "text": "下載 備份 表格 導出 數據",
+    "source_hash": "4a208127b3f6e81d",
+    "origin": "claude"
+  },
+  "search.go.lists": {
+    "text": "名單",
+    "source_hash": "48dfe991358cee2f",
+    "origin": "claude"
+  },
+  "search.words.lists": {
+    "text": "已存名單 受眾 篩選",
+    "source_hash": "3f1e9b9ccb64970c",
+    "origin": "claude"
+  },
+  "search.go.reports": {
+    "text": "報告",
+    "source_hash": "9066b3afa359f871",
+    "origin": "claude"
+  },
+  "search.words.reports": {
+    "text": "數字 csv 報告",
+    "source_hash": "9d0d6930e3bfaf44",
+    "origin": "claude"
+  },
+  "search.go.printAWalkingList": {
+    "text": "列印走訪名單",
+    "source_hash": "3cd06f36fbeec9fd",
+    "origin": "claude"
+  },
+  "search.words.printAWalkingList": {
+    "text": "走訪名單 列印 紙 表 上門 片區",
+    "source_hash": "824d0e17fef17ac8",
+    "origin": "claude"
+  },
+  "search.go.donorsReport": {
+    "text": "捐款人報告",
+    "source_hash": "a16386db0a88175f",
+    "origin": "claude"
+  },
+  "search.words.donorsReport": {
+    "text": "捐款人 捐款 報告 電話時間",
+    "source_hash": "ff49d8e0578e840a",
+    "origin": "claude"
+  },
+  "search.go.interestedInBeingACandidate": {
+    "text": "有意參選的人",
+    "source_hash": "179f9f3a372acfc3",
+    "origin": "claude"
+  },
+  "search.words.interestedInBeingACandidate": {
+    "text": "候選人 參選 有意 報告",
+    "source_hash": "4d0b9c491722b7a8",
+    "origin": "claude"
+  },
+  "search.go.fieldByTurf": {
+    "text": "外勤，按片區",
+    "source_hash": "bae0ea40a7e4e275",
+    "origin": "claude"
+  },
+  "search.words.fieldByTurf": {
+    "text": "外勤報告 覆蓋 片區 走訪員",
+    "source_hash": "cce152286dd86b14",
+    "origin": "claude"
+  },
+  "search.go.duplicates": {
+    "text": "重複記錄",
+    "source_hash": "2fe488eb29967de5",
+    "origin": "claude"
+  },
+  "search.words.duplicates": {
+    "text": "合併 同一人 重複",
+    "source_hash": "af013e9e2011d007",
+    "origin": "claude"
+  },
+  "search.go.mostConnected": {
+    "text": "人脈最廣",
+    "source_hash": "92d2d311071cdcba",
+    "origin": "claude"
+  },
+  "search.words.mostConnected": {
+    "text": "關係 聯絡人 誰認識誰",
+    "source_hash": "3a80753b2ad0331f",
+    "origin": "claude"
+  },
+  "search.go.lettersAndOpEds": {
+    "text": "讀者來信和評論文章",
+    "source_hash": "29dac5b85f07d5f7",
+    "origin": "claude"
+  },
+  "search.words.lettersAndOpEds": {
+    "text": "致編輯的信 評論文章 隊列 作者 報紙",
+    "source_hash": "d6ac29dff0de3c9e",
+    "origin": "claude"
+  },
+  "search.go.outlets": {
+    "text": "媒體",
+    "source_hash": "316df1cae5873aa1",
+    "origin": "claude"
+  },
+  "search.words.outlets": {
+    "text": "報紙 電台 節目 來信 規則 編輯",
+    "source_hash": "6ffcdb2446216922",
+    "origin": "claude"
+  },
+  "search.go.requestsFromTheDoors": {
+    "text": "來自上門走訪的請求",
+    "source_hash": "24236837381dc803",
+    "origin": "claude"
+  },
+  "search.words.requestsFromTheDoors": {
+    "text": "需要您處理 詢問辦公室 請求",
+    "source_hash": "010b847df1d0624e",
+    "origin": "claude"
+  },
+  "search.go.getOutTheVote": {
+    "text": "催票",
+    "source_hash": "7e30f0eb723ad8bd",
+    "origin": "claude"
+  },
+  "search.words.getOutTheVote": {
+    "text": "催票 已投票 選舉日 投票",
+    "source_hash": "a8c0fccda3c358b4",
+    "origin": "claude"
+  },
+  "search.go.passes": {
+    "text": "輪次",
+    "source_hash": "1307df43805920e0",
+    "origin": "claude"
+  },
+  "search.words.passes": {
+    "text": "掃街 輪次 範圍",
+    "source_hash": "49431b98455929bf",
+    "origin": "claude"
+  },
+  "search.go.receipts": {
+    "text": "收據",
+    "source_hash": "6ef86b62e82c0392",
+    "origin": "claude"
+  },
+  "search.words.receipts": {
+    "text": "税務收據 捐款",
+    "source_hash": "9b043724cff535a3",
+    "origin": "claude"
+  },
+  "search.go.importDonations": {
+    "text": "導入捐款",
+    "source_hash": "79bc00bb172013df",
+    "origin": "claude"
+  },
+  "search.words.importDonations": {
+    "text": "文件 csv 表格 excel 其他工具 上傳",
+    "source_hash": "eae20a98389b7d04",
+    "origin": "claude"
+  },
+  "search.go.stewardship": {
+    "text": "捐款人維護",
+    "source_hash": "ceab0b4c7e8db0a5",
+    "origin": "claude"
+  },
+  "search.words.stewardship": {
+    "text": "感謝 捐款人 流失 大額捐款人",
+    "source_hash": "754f8d9f1a743a0c",
+    "origin": "claude"
+  },
+  "search.go.ladders": {
+    "text": "階梯",
+    "source_hash": "f6d3905fbca5d467",
+    "origin": "claude"
+  },
+  "search.words.ladders": {
+    "text": "自動電郵 自動化 參與",
+    "source_hash": "3200f3438af75fc3",
+    "origin": "claude"
+  },
+  "search.go.templates": {
+    "text": "模板",
+    "source_hash": "65603e1db051d245",
+    "origin": "claude"
+  },
+  "search.words.templates": {
+    "text": "模板 範本 已存",
+    "source_hash": "6cfde64ac0031e65",
+    "origin": "claude"
+  },
+  "search.go.followUps": {
+    "text": "跟進",
+    "source_hash": "26576f529bf90eb7",
+    "origin": "claude"
+  },
+  "search.words.followUps": {
+    "text": "跟進 階梯",
+    "source_hash": "7d928b66a3329a58",
+    "origin": "claude"
+  },
+  "search.go.surveys": {
+    "text": "問卷",
+    "source_hash": "7bd8309a2522e192",
+    "origin": "claude"
+  },
+  "search.words.surveys": {
+    "text": "問題 問卷 調查",
+    "source_hash": "0604064754a29201",
+    "origin": "claude"
+  },
+  "search.go.scripts": {
+    "text": "話術",
+    "source_hash": "465c472fb186ed68",
+    "origin": "claude"
+  },
+  "search.words.scripts": {
+    "text": "上門 電話 説什麼 話術 腳本",
+    "source_hash": "8d416f8343a29442",
+    "origin": "claude"
+  },
+  "search.go.textingSettings": {
+    "text": "短訊設定",
+    "source_hash": "8d2b09422fce0a6e",
+    "origin": "claude"
+  },
+  "search.words.textingSettings": {
+    "text": "免打擾時間 短訊號碼",
+    "source_hash": "88b2d14614089698",
+    "origin": "claude"
+  },
+  "search.go.members": {
+    "text": "成員",
+    "source_hash": "1b4365197d3050e6",
+    "origin": "claude"
+  },
+  "search.words.members": {
+    "text": "設定 邀請 團隊 角色 移除 兩步驗證",
+    "source_hash": "b5235594ee8d0141",
+    "origin": "claude"
+  },
+  "search.go.teams": {
+    "text": "團隊",
+    "source_hash": "fe4ce5be23664a7e",
+    "origin": "claude"
+  },
+  "search.words.teams": {
+    "text": "設定 小組 羣組",
+    "source_hash": "bf4421d45a42938b",
+    "origin": "claude"
+  },
+  "search.go.permissions": {
+    "text": "權限",
+    "source_hash": "ffb121a6f4a71769",
+    "origin": "claude"
+  },
+  "search.words.permissions": {
+    "text": "設定 區域 訪問",
+    "source_hash": "0c37e7b54ce40083",
+    "origin": "claude"
+  },
+  "search.go.services": {
+    "text": "服務",
+    "source_hash": "396037155c2185ec",
+    "origin": "claude"
+  },
+  "search.words.services": {
+    "text": "設定 電郵 短訊 密鑰 集成 google 谷歌",
+    "source_hash": "83c8ad6005af7c28",
+    "origin": "claude"
+  },
+  "search.go.campaignName": {
+    "text": "競選名稱",
+    "source_hash": "7d34fe7aa241cc26",
+    "origin": "claude"
+  },
+  "search.words.campaignName": {
+    "text": "設定 重命名",
+    "source_hash": "f2ab91d816c21aae",
+    "origin": "claude"
+  },
+  "search.go.brand": {
+    "text": "品牌",
+    "source_hash": "33301376d3372c99",
+    "origin": "claude"
+  },
+  "search.words.brand": {
+    "text": "設定 標誌 顏色 外觀 主題 圖標",
+    "source_hash": "53009a1f5f750f35",
+    "origin": "claude"
+  },
+  "search.go.profileFields": {
+    "text": "資料字段",
+    "source_hash": "9c92526ad1f296ab",
+    "origin": "claude"
+  },
+  "search.words.profileFields": {
+    "text": "自定義字段 資料",
+    "source_hash": "7848c89671205be6",
+    "origin": "claude"
+  },
+  "search.go.ratingScale": {
+    "text": "評分等級",
+    "source_hash": "95704c0319504943",
+    "origin": "claude"
+  },
+  "search.words.ratingScale": {
+    "text": "支持 等級 投票 候選人",
+    "source_hash": "effaf804acba37fe",
+    "origin": "claude"
+  },
+  "search.go.yourProfile": {
+    "text": "您的個人資料",
+    "source_hash": "371fda9dacbc26d1",
+    "origin": "claude"
+  },
+  "search.words.yourProfile": {
+    "text": "帳號 兩步驗證 登入 驗證器 我",
+    "source_hash": "5dc6e7e234c20d72",
+    "origin": "claude"
+  },
+  "search.go.calendar": {
+    "text": "日曆",
+    "source_hash": "2dbdfe3237647aed",
+    "origin": "claude"
+  },
+  "search.words.calendar": {
+    "text": "日期 活動 日程 google 月 安排",
+    "source_hash": "59cb0f5513c0948d",
+    "origin": "claude"
+  },
+  "search.go.shiftsInGoogleCalendar": {
+    "text": "Google 日曆中的班次",
+    "source_hash": "98487e14eb3481ac",
+    "origin": "claude"
+  },
+  "search.words.shiftsInGoogleCalendar": {
+    "text": "google 日曆 班次",
+    "source_hash": "b29c04db3bb286f6",
+    "origin": "claude"
+  },
+  "search.go.pathToWin": {
+    "text": "勝選之路",
+    "source_hash": "5bd922ef0646b35e",
+    "origin": "claude"
+  },
+  "search.words.pathToWin": {
+    "text": "勝選票數 支持者 需要 進度 目標 選舉",
+    "source_hash": "0edada7f12c8e4a3",
+    "origin": "claude"
+  },
+  "search.go.activity": {
+    "text": "動態",
+    "source_hash": "20b1278b3da3b515",
+    "origin": "claude"
+  },
+  "search.words.activity": {
+    "text": "總覽 外出中 圖表 團隊 最新 聯繫 記錄",
+    "source_hash": "f13e12978b378d44",
+    "origin": "claude"
+  },
+  "search.go.mainstreeting": {
+    "text": "商街走訪",
+    "source_hash": "6b77b2ff8866a851",
+    "origin": "claude"
+  },
+  "search.words.mainstreeting": {
+    "text": "活動 巴士 巡迴 遇到了一個人",
+    "source_hash": "882cd933ba3c58e4",
+    "origin": "claude"
+  },
+  "search.go.yourLetters": {
+    "text": "您的信",
+    "source_hash": "695fb709b870163c",
+    "origin": "claude"
+  },
+  "search.words.yourLetters": {
+    "text": "我的信 評論文章 回覆 已發送",
+    "source_hash": "07803990d310caf9",
+    "origin": "claude"
+  },
+  "search.go.websiteLanguages": {
+    "text": "網站語言",
+    "source_hash": "8430e74a16ff1180",
+    "origin": "claude"
+  },
+  "search.words.websiteLanguages": {
+    "text": "翻譯 旁遮普語 中文 語言",
+    "source_hash": "c422747d1fdffcc3",
+    "origin": "claude"
+  },
+  "search.go.voterGuide": {
+    "text": "選民指南",
+    "source_hash": "aba5ced00b23f73d",
+    "origin": "claude"
+  },
+  "search.words.voterGuide": {
+    "text": "投票地點 哪裏投票 選舉日 提前投票 選票 投票站 投票",
+    "source_hash": "d646f9d2b3fde3b4",
+    "origin": "claude"
+  },
+  "search.bar.seeAll": {
+    "text": "查看所有符合“{q}”的人",
+    "source_hash": "cb4d6b75641ce7cc",
+    "origin": "claude"
+  },
+  "search.bar.people": {
+    "text": "人員",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "search.bar.goTo": {
+    "text": "前往",
+    "source_hash": "6e9e59f0d44899f3",
+    "origin": "claude"
+  },
+  "search.bar.do": {
+    "text": "操作",
+    "source_hash": "88458a770a89ac7a",
+    "origin": "claude"
+  },
+  "search.bar.searching": {
+    "text": "正在搜索…",
+    "source_hash": "7e8ffccaddd40438",
+    "origin": "claude"
+  },
+  "search.bar.showing": {
+    "text": "顯示 {count} 個 — 全部見下方",
+    "source_hash": "e2b13109eebe575f",
+    "origin": "claude"
+  },
+  "search.bar.results": {
+    "text": {
+      "other": "{count} 個結果"
+    },
+    "source_hash": "37bed18253cb5a04",
+    "origin": "claude"
+  },
+  "search.bar.nothing": {
+    "text": "沒有找到",
+    "source_hash": "d0cf8f64d536ba5b",
+    "origin": "claude"
+  },
+  "search.bar.title": {
+    "text": "搜索並前往",
+    "source_hash": "e5be8a1d119fc70d",
+    "origin": "claude"
+  },
+  "search.bar.inputAria": {
+    "text": "搜索人員、頁面和任務",
+    "source_hash": "4a5dedb81bc61938",
+    "origin": "claude"
+  },
+  "search.bar.placeholderPeople": {
+    "text": "搜索人員、頁面、任務…",
+    "source_hash": "8132339d2d6de788",
+    "origin": "claude"
+  },
+  "search.bar.placeholder": {
+    "text": "搜索頁面和任務…",
+    "source_hash": "bc3c2f0384cd171a",
+    "origin": "claude"
+  },
+  "search.bar.close": {
+    "text": "關閉",
+    "source_hash": "371129dcd055e916",
+    "origin": "claude"
+  },
+  "search.bar.resultsAria": {
+    "text": "結果",
+    "source_hash": "6805bacb6a53a36c",
+    "origin": "claude"
+  },
+  "search.bar.nothingFor": {
+    "text": "沒有“{q}”的結果",
+    "source_hash": "8b258855af2bd758",
+    "origin": "claude"
+  },
+  "search.bar.move": {
+    "text": "移動",
+    "source_hash": "af01bf7272b3a3b8",
+    "origin": "claude"
+  },
+  "search.bar.enter": {
+    "text": "回車",
+    "source_hash": "1d3f316b304ad3b3",
+    "origin": "claude"
+  },
+  "search.bar.open": {
+    "text": "打開",
+    "source_hash": "9132799f5a41ccc5",
+    "origin": "claude"
+  },
+  "search.bar.esc": {
+    "text": "Esc",
+    "source_hash": "dccbf4e6ed9186ae",
+    "origin": "claude"
+  },
+  "search.bar.closeKey": {
+    "text": "關閉",
+    "source_hash": "abc637a5f8b1e9cc",
+    "origin": "claude"
+  },
+  "search.bar.button": {
+    "text": "搜索",
+    "source_hash": "b7829ac9fa425151",
+    "origin": "claude"
+  }
+}

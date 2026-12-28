@@ -20,10 +20,11 @@ import { action, apiGet } from '../api.js';
 import { useFieldsList } from '../components/FieldsBits.jsx';
 import { NoSignal, noSignal, useOnline } from '../components/NoSignal.jsx';
 import './shifts.css'; // the ops-* pieces (the page column, the back link)
+import { t as mt } from '../membership-words.js';
 import './membership.css';
 
-const SIGNS = [['lawn', 'Lawn'], ['window', 'Window'], ['large', 'Large 4×4'], ['billboard', 'Billboard 8×4']];
-const METHODS = [['cash', 'Cash'], ['cheque', 'Cheque'], ['card', 'Credit card'], ['etransfer', 'E-transfer'], ['pad', 'Pre-authorized debit']];
+const SIGNS = ['lawn', 'window', 'large', 'billboard'];
+const METHODS = ['cash', 'cheque', 'card', 'etransfer', 'pad'];
 const today = () => new Date().toISOString().slice(0, 10);
 const dollars = (c) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const cents = (s) => { const n = Number(String(s).replace(/[$,\s]/g, '')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
@@ -46,8 +47,8 @@ const Radio = ({ name, value, on, onPick, children }) => (
 const formQuery = (day) => ({ queryKey: ['membership', 'form', day], queryFn: () => apiGet(`/membership/form?date=${day || today()}`) });
 const Head = () => (
   <>
-    <Link to="/people" className="ops-back">← People</Link>
-    <h1>Enter a membership form</h1>
+    <Link to="/people" className="ops-back">{mt('membership.back')}</Link>
+    <h1>{mt('membership.title')}</h1>
   </>
 );
 
@@ -61,8 +62,8 @@ export default function MembershipForm() {
       <div className="ops-page mf-page">
         <Head />
         {noSignal(first) ? <NoSignal />
-          : first.isError ? <p className="error" role="alert">Couldn’t load the form — {first.error.message}</p>
-            : <p className="muted" role="status">Loading…</p>}
+          : first.isError ? <p className="error" role="alert">{mt('membership.loadFail', { error: first.error.message })}</p>
+            : <p className="muted" role="status">{mt('membership.loading')}</p>}
       </div>
     );
   }
@@ -109,7 +110,7 @@ function FormScreen({ first }) {
   }, [f.email, f.phone, f.first, f.last]);
   const match = useQuery({ queryKey: ['membership', 'match', lookup], queryFn: () => apiGet(`/membership/match?${lookup}`), enabled: Boolean(lookup) && !personId });
   const maybe = (match.data?.people || []).filter((p) => !notThem.has(p.id));
-  const picked = personId ? (match.data?.people || []).find((p) => p.id === personId) || { id: personId, name: 'the person on file' } : null;
+  const picked = personId ? (match.data?.people || []).find((p) => p.id === personId) || { id: personId, name: mt('membership.onFile') } : null;
 
   const age = useMemo(() => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(f.birth)) return null;
@@ -164,18 +165,18 @@ function FormScreen({ first }) {
       <div className="ops-page mf-page">
         {head}
         <section className="card mf-done" aria-live="polite">
-          <h2>✓ Saved — <Link to={`/people/${done.person.id}`}>{done.person.name}</Link></h2>
+          <h2>{mt('membership.done.saved', { name: <Link key="who" to={`/people/${done.person.id}`}>{done.person.name}</Link> })}</h2>
           <ul>
-            {m && <li>Member {m.youth ? `(aged ${youthFrom} to ${youthTo}) ` : ''}from {m.starts_on} to {m.ends_on} — {m.term_years} year{m.term_years > 1 ? 's' : ''}</li>}
-            {done.gifts.map((g) => <li key={g.id}>{dollars(g.amount_cents)} {g.cadence === 'monthly' ? 'this month (monthly)' : 'once'} to the {g.slate === 'school_board' ? 'school board' : 'council'} slate</li>)}
-            {done.pledges.length > 0 && <li>Monthly pledge on file — log each month at Donations as it comes in</li>}
-            {done.sign && <li>A {done.sign.kind} sign to put up</li>}
+            {m && <li>{mt(m.youth ? 'membership.done.memberYouth' : 'membership.done.member', { n: m.term_years, count: m.term_years, from: m.starts_on, to: m.ends_on, low: youthFrom, high: youthTo })}</li>}
+            {done.gifts.map((g) => <li key={g.id}>{mt(`membership.done.gift${g.cadence === 'monthly' ? 'Monthly' : 'Once'}${g.slate === 'school_board' ? 'Board' : 'Council'}`, { amount: dollars(g.amount_cents) })}</li>)}
+            {done.pledges.length > 0 && <li>{mt('membership.done.pledge')}</li>}
+            {done.sign && <li>{mt('membership.done.sign', { kind: SIGNS.includes(done.sign.kind) ? mt(`membership.signWord.${done.sign.kind}`) : done.sign.kind })}</li>}
           </ul>
           {done.warnings.length > 0 && (
-            <div className="mf-warn" role="alert"><strong>Check:</strong><ul>{done.warnings.map((w) => <li key={w}>{w}</li>)}</ul></div>
+            <div className="mf-warn" role="alert"><strong>{mt('membership.done.check')}</strong><ul>{done.warnings.map((w) => <li key={w}>{w}</li>)}</ul></div>
           )}
-          <p className="mf-office">Office use: entered in base.win by <strong>{done.entered.by || me?.user?.name}</strong> on {done.entered.on} — tick the box on the paper form.</p>
-          <button type="button" className="btn btn-primary" onClick={another}>Enter another form</button>
+          <p className="mf-office">{mt('membership.done.office', { name: <strong key="by">{done.entered.by || me?.user?.name}</strong>, day: done.entered.on })}</p>
+          <button type="button" className="btn btn-primary" onClick={another}>{mt('membership.done.another')}</button>
         </section>
       </div>
     );
@@ -184,76 +185,76 @@ function FormScreen({ first }) {
   return (
     <div className="ops-page mf-page">
       {head}
-      <p className="muted">Type it as it’s written on the form. Card numbers are never entered here.</p>
-      <form className="mf-form" onSubmit={save} aria-label="Membership form">
+      <p className="muted">{mt('membership.intro')}</p>
+      <form className="mf-form" onSubmit={save} aria-label={mt('membership.form')}>
         <fieldset className="card mf-sec">
-          <legend>Basic information</legend>
+          <legend>{mt('membership.basic')}</legend>
           <div className="mf-row">
-            <label className="field">First name<input className="input" value={f.first} onChange={set('first')} maxLength={150} autoFocus /></label>
-            <label className="field">Last name<input className="input" value={f.last} onChange={set('last')} maxLength={150} /></label>
-            <label className="field mf-narrow">Gender<input className="input" value={f.gender} onChange={set('gender')} maxLength={60} /></label>
+            <label className="field">{mt('membership.first')}<input className="input" value={f.first} onChange={set('first')} maxLength={150} autoFocus /></label>
+            <label className="field">{mt('membership.last')}<input className="input" value={f.last} onChange={set('last')} maxLength={150} /></label>
+            <label className="field mf-narrow">{mt('membership.gender')}<input className="input" value={f.gender} onChange={set('gender')} maxLength={60} /></label>
           </div>
           <div className="mf-row">
-            <label className="field mf-narrow">Birth date<input className="input" type="date" value={f.birth} onChange={set('birth')} max={today()} /></label>
-            <label className="field">Email<input className="input" type="email" value={f.email} onChange={set('email')} maxLength={320} /></label>
-            <label className="field mf-narrow">Mobile phone<input className="input" type="tel" value={f.phone} onChange={set('phone')} maxLength={40} /></label>
+            <label className="field mf-narrow">{mt('membership.birth')}<input className="input" type="date" value={f.birth} onChange={set('birth')} max={today()} /></label>
+            <label className="field">{mt('membership.email')}<input className="input" type="email" value={f.email} onChange={set('email')} maxLength={320} /></label>
+            <label className="field mf-narrow">{mt('membership.mobile')}<input className="input" type="tel" value={f.phone} onChange={set('phone')} maxLength={40} /></label>
           </div>
-          {age != null && <p className="mf-hint">{age} on the day signed{youth ? ` — the ${dollars(dues.youth_cents)} youth rate applies (${youthFrom} to ${youthTo})` : age < dues.min_age ? ` — members are ${dues.min_age} or older` : ''}</p>}
+          {age != null && <p className="mf-hint">{youth ? mt('membership.ageYouth', { age, rate: dollars(dues.youth_cents), low: youthFrom, high: youthTo }) : age < dues.min_age ? mt('membership.ageTooYoung', { age, min: dues.min_age }) : mt('membership.age', { age })}</p>}
           <div className="mf-row">
-            <label className="field">Residential address<input className="input" value={f.address} onChange={set('address')} maxLength={400} /></label>
-            <label className="field mf-narrow">City<input className="input" value={f.city} onChange={set('city')} maxLength={120} /></label>
-            <label className="field mf-narrow">Postal code<input className="input" value={f.postal} onChange={set('postal')} maxLength={20} /></label>
+            <label className="field">{mt('membership.address')}<input className="input" value={f.address} onChange={set('address')} maxLength={400} /></label>
+            <label className="field mf-narrow">{mt('membership.city')}<input className="input" value={f.city} onChange={set('city')} maxLength={120} /></label>
+            <label className="field mf-narrow">{mt('membership.postal')}<input className="input" value={f.postal} onChange={set('postal')} maxLength={20} /></label>
           </div>
           {picked ? (
-            <p className="mf-match is-picked">Updating <strong>{picked.name}</strong>’s record. <button type="button" className="btn-link" onClick={() => setPersonId(null)}>No — someone new</button></p>
+            <p className="mf-match is-picked">{mt('membership.updating', { name: <strong key="who">{picked.name}</strong> })} <button type="button" className="btn-link" onClick={() => setPersonId(null)}>{mt('membership.someoneNew')}</button></p>
           ) : maybe.length > 0 && (
             <div className="mf-match" role="status">
-              <p>Already on file?</p>
+              <p>{mt('membership.alreadyAsk')}</p>
               <ul>{maybe.map((p) => (
                 <li key={p.id}>
                   <span><strong>{p.name}</strong> {[p.email, p.phone, p.address].filter(Boolean).join(' · ')}</span>
-                  <button type="button" className="btn" onClick={() => setPersonId(p.id)}>That’s them</button>
-                  <button type="button" className="btn-link" onClick={() => setNotThem((s) => new Set([...s, p.id]))}>Not them</button>
+                  <button type="button" className="btn" onClick={() => setPersonId(p.id)}>{mt('membership.thatsThem')}</button>
+                  <button type="button" className="btn-link" onClick={() => setNotThem((s) => new Set([...s, p.id]))}>{mt('membership.notThem')}</button>
                 </li>
               ))}</ul>
             </div>
           )}
-          <div className="mf-line" role="radiogroup" aria-label="I’m a">
-            <span className="mf-label">I’m a</span>
-            <Radio name="cit" value="citizen" on={f.citizenship === 'citizen'} onPick={set('citizenship')}>Canadian citizen</Radio>
-            <Radio name="cit" value="pr" on={f.citizenship === 'pr'} onPick={set('citizenship')}>Permanent resident</Radio>
-            <Check on={f.union} onChange={set('union')}>Union member</Check>
-            {f.union && <input className="input mf-inline" placeholder="local" aria-label="Union local" value={f.local} onChange={set('local')} maxLength={120} />}
+          <div className="mf-line" role="radiogroup" aria-label={mt('membership.iAm')}>
+            <span className="mf-label">{mt('membership.iAm')}</span>
+            <Radio name="cit" value="citizen" on={f.citizenship === 'citizen'} onPick={set('citizenship')}>{mt('membership.citizen')}</Radio>
+            <Radio name="cit" value="pr" on={f.citizenship === 'pr'} onPick={set('citizenship')}>{mt('membership.pr')}</Radio>
+            <Check on={f.union} onChange={set('union')}>{mt('membership.union')}</Check>
+            {f.union && <input className="input mf-inline" placeholder={mt('membership.local')} aria-label={mt('membership.unionLocal')} value={f.local} onChange={set('local')} maxLength={120} />}
           </div>
         </fieldset>
 
         <fieldset className="card mf-sec">
-          <legend>Campus · Get involved</legend>
-          <div className="mf-line mf-campus" role="radiogroup" aria-label="Campus">
-            <span className="mf-label">Campus</span>
+          <legend>{mt('membership.campusInvolved')}</legend>
+          <div className="mf-line mf-campus" role="radiogroup" aria-label={mt('membership.campus')}>
+            <span className="mf-label">{mt('membership.campus')}</span>
             {campuses.map((c) => <Radio key={c} name="campus" value={c} on={f.campus === c} onPick={set('campus')}>{c}</Radio>)}
-            <Radio name="campus" value={OTHER_CAMPUS} on={f.campus === OTHER_CAMPUS} onPick={set('campus')}>Another campus</Radio>
-            {f.campus === OTHER_CAMPUS && <input className="input mf-inline" aria-label="Another campus" value={f.campusOther} onChange={set('campusOther')} maxLength={120} />}
-            {f.campus && <button type="button" className="btn btn-quiet ops-tap" onClick={() => setF((x) => ({ ...x, campus: '', campusOther: '' }))}>Clear</button>}
+            <Radio name="campus" value={OTHER_CAMPUS} on={f.campus === OTHER_CAMPUS} onPick={set('campus')}>{mt('membership.anotherCampus')}</Radio>
+            {f.campus === OTHER_CAMPUS && <input className="input mf-inline" aria-label={mt('membership.anotherCampus')} value={f.campusOther} onChange={set('campusOther')} maxLength={120} />}
+            {f.campus && <button type="button" className="btn btn-quiet ops-tap" onClick={() => setF((x) => ({ ...x, campus: '', campusOther: '' }))}>{mt('membership.clear')}</button>}
           </div>
           <div className="mf-line">
-            <span className="mf-label">Get involved</span>
-            <Check on={f.volunteer} onChange={set('volunteer')}>I’d like to volunteer</Check>
-            <Check on={f.candidate} onChange={set('candidate')}>Interested in being a candidate</Check>
-            <Check on={Boolean(f.sign)} onChange={(on) => set('sign')(on ? 'lawn' : '')}>A sign</Check>
+            <span className="mf-label">{mt('membership.involved')}</span>
+            <Check on={f.volunteer} onChange={set('volunteer')}>{mt('membership.volunteer')}</Check>
+            <Check on={f.candidate} onChange={set('candidate')}>{mt('membership.candidate')}</Check>
+            <Check on={Boolean(f.sign)} onChange={(on) => set('sign')(on ? 'lawn' : '')}>{mt('membership.aSign')}</Check>
             {f.sign && (
-              <select className="input mf-inline" aria-label="Which sign" value={f.sign} onChange={set('sign')}>
-                {SIGNS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              <select className="input mf-inline" aria-label={mt('membership.whichSign')} value={f.sign} onChange={set('sign')}>
+                {SIGNS.map((k) => <option key={k} value={k}>{mt(`membership.sign.${k}`)}</option>)}
               </select>
             )}
           </div>
         </fieldset>
 
         <fieldset className="card mf-sec">
-          <legend>Languages · Interests</legend>
+          <legend>{mt('membership.langsInterests')}</legend>
           <div className="mf-grid">
             {langs.map((l) => <Check key={l} on={f.languages.includes(l)} onChange={flip('languages', l)}>{l}</Check>)}
-            <label className="mf-check mf-other">Other: <input className="input mf-inline" aria-label="Other language" value={f.otherLang} onChange={set('otherLang')} maxLength={80} /></label>
+            <label className="mf-check mf-other">{mt('membership.other')} <input className="input mf-inline" aria-label={mt('membership.otherLanguage')} value={f.otherLang} onChange={set('otherLang')} maxLength={80} /></label>
           </div>
           <div className="mf-grid mf-grid--wide">
             {interests.map((i) => <Check key={i} on={f.interests.includes(i)} onChange={flip('interests', i)}>{i}</Check>)}
@@ -261,15 +262,15 @@ function FormScreen({ first }) {
         </fieldset>
 
         <fieldset className="card mf-sec">
-          <legend>Membership contribution</legend>
-          <div className="mf-line" role="radiogroup" aria-label="Membership">
-            <span className="mf-label">Membership</span>
-            {form.terms.map((t) => <Radio key={t} name="term" value={String(t)} on={f.term === String(t)} onPick={set('term')}>{t} year{t > 1 ? 's' : ''}</Radio>)}
-            {f.term && <button type="button" className="btn-link" onClick={() => set('term')('')}>Clear</button>}
-            {f.term && <span className="mf-hint">At least {dollars(minimum)} ({dollars(rate)} a year{youth ? `, aged ${youthFrom} to ${youthTo}` : ''})</span>}
+          <legend>{mt('membership.contribution')}</legend>
+          <div className="mf-line" role="radiogroup" aria-label={mt('membership.membership')}>
+            <span className="mf-label">{mt('membership.membership')}</span>
+            {form.terms.map((t) => <Radio key={t} name="term" value={String(t)} on={f.term === String(t)} onPick={set('term')}>{mt('membership.years', { n: t, count: t })}</Radio>)}
+            {f.term && <button type="button" className="btn-link" onClick={() => set('term')('')}>{mt('membership.clear')}</button>}
+            {f.term && <span className="mf-hint">{mt(youth ? 'membership.atLeastYouth' : 'membership.atLeast', { minimum: dollars(minimum), rate: dollars(rate), low: youthFrom, high: youthTo })}</span>}
           </div>
           <div className="mf-give">
-            {[['once', 'Give once', form.once, 'onceOther'], ['monthly', 'Give monthly', form.monthly, 'monthlyOther']].map(([k, title, amounts, other]) => (
+            {[['once', mt('membership.giveOnce'), form.once, 'onceOther'], ['monthly', mt('membership.giveMonthly'), form.monthly, 'monthlyOther']].map(([k, title, amounts, other]) => (
               <div key={k} className="mf-col" role="radiogroup" aria-label={title}>
                 <h3>{title}</h3>
                 {/* A club has an amount only when the year's limit is known. */}
@@ -277,36 +278,36 @@ function FormScreen({ first }) {
                   <Radio key={c.key} name={k} value={c.key} on={f[k] === c.key} onPick={set(k)}>{c.label} {dollars(c[`${k}_cents`])}</Radio>
                 ))}
                 <div className="mf-amounts">{amounts.map((a) => <Radio key={a} name={k} value={String(a)} on={f[k] === String(a)} onPick={set(k)}>{dollars(a)}</Radio>)}</div>
-                <label className="mf-check mf-other"><input type="radio" name={k} checked={f[k] === 'other'} onChange={() => set(k)('other')} /> Other: $
-                  <input className="input mf-inline mf-money" inputMode="decimal" aria-label={`${title}: other amount`} value={f[other]} onFocus={() => set(k)('other')} onChange={set(other)} />{k === 'monthly' ? ' a month' : ''}</label>
-                {f[k] && <button type="button" className="btn-link" onClick={() => set(k)('')}>Clear</button>}
+                <label className="mf-check mf-other"><input type="radio" name={k} checked={f[k] === 'other'} onChange={() => set(k)('other')} /> {mt('membership.other')} $
+                  <input className="input mf-inline mf-money" inputMode="decimal" aria-label={mt('membership.otherAmount', { title })} value={f[other]} onFocus={() => set(k)('other')} onChange={set(other)} />{k === 'monthly' ? ` ${mt('membership.aMonth')}` : ''}</label>
+                {f[k] && <button type="button" className="btn-link" onClick={() => set(k)('')}>{mt('membership.clear')}</button>}
               </div>
             ))}
           </div>
           {(clubOf(f.once)?.schoolBoard || clubOf(f.monthly)?.schoolBoard) && <Check on={f.schoolBoard} onChange={set('schoolBoard')}>{form.schoolBoardLine}</Check>}
-          {clubs.length > 0 && !asked.data?.clubs && asked.isSuccess && <p className="mf-hint">No contribution limit is on file for this year, so the club amounts can’t be shown — use Other.</p>}
-          <div className="mf-line" role="radiogroup" aria-label="How they paid">
-            <span className="mf-label">Paid by</span>
-            {METHODS.map(([k, l]) => <Radio key={k} name="method" value={k} on={f.method === k} onPick={set('method')}>{l}</Radio>)}
+          {clubs.length > 0 && !asked.data?.clubs && asked.isSuccess && <p className="mf-hint">{mt('membership.noLimit')}</p>}
+          <div className="mf-line" role="radiogroup" aria-label={mt('membership.howPaid')}>
+            <span className="mf-label">{mt('membership.paidBy')}</span>
+            {METHODS.map((k) => <Radio key={k} name="method" value={k} on={f.method === k} onPick={set('method')}>{mt(`membership.method.${k}`)}</Radio>)}
           </div>
-          {f.method === 'card' && <p className="mf-note">Run the card on the terminal, then black out the card number, expiry and CVV on the paper form. They’re never typed here.</p>}
-          {f.method === 'pad' && <p className="mf-note">Keep the void cheque with the treasurer; the bank details aren’t typed here.</p>}
+          {f.method === 'card' && <p className="mf-note">{mt('membership.cardNote')}</p>}
+          {f.method === 'pad' && <p className="mf-note">{mt('membership.padNote')}</p>}
         </fieldset>
 
         <fieldset className="card mf-sec">
-          <legend>Declaration</legend>
+          <legend>{mt('membership.declaration')}</legend>
           <div className="mf-line">
-            <Check on={f.signed} onChange={set('signed')}>Signed</Check>
-            <label className="field mf-narrow">Date<input className="input" type="date" value={f.signedOn} max={today()} onChange={set('signedOn')} /></label>
+            <Check on={f.signed} onChange={set('signed')}>{mt('membership.signed')}</Check>
+            <label className="field mf-narrow">{mt('membership.date')}<input className="input" type="date" value={f.signedOn} max={today()} onChange={set('signedOn')} /></label>
           </div>
-          <Check on={f.optIn} onChange={set('optIn')}>Emails and texts — joining opts them in (untick if they crossed it out)</Check>
-          {(f.term || f.once || f.monthly) && !f.signed && <p className="mf-hint is-warn">A membership or a gift needs the declaration signed.</p>}
+          <Check on={f.optIn} onChange={set('optIn')}>{mt('membership.optIn')}</Check>
+          {(f.term || f.once || f.monthly) && !f.signed && <p className="mf-hint is-warn">{mt('membership.needsSigned')}</p>}
         </fieldset>
 
         {error && <p className="error" role="alert">{error}</p>}
         <div className="mf-foot">
-          <button type="submit" className="btn btn-primary" disabled={busy || !online || (!personId && !f.first.trim() && !f.last.trim())}>{busy ? 'Saving…' : 'Save the form'}</button>
-          {!online && <span className="muted">Needs signal</span>}
+          <button type="submit" className="btn btn-primary" disabled={busy || !online || (!personId && !f.first.trim() && !f.last.trim())}>{busy ? mt('membership.saving') : mt('membership.save')}</button>
+          {!online && <span className="muted">{mt('membership.needsSignal')}</span>}
         </div>
       </form>
     </div>

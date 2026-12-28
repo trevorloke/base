@@ -784,5 +784,1169 @@
     "text": "À suivre",
     "source_hash": "48b8214f9d703232",
     "origin": "claude"
+  },
+  "people.use.toggle": {
+    "text": "Cette liste est assortie de limites d’utilisation",
+    "source_hash": "6a45130c9a1963d1",
+    "origin": "claude"
+  },
+  "people.use.hint": {
+    "text": "Une liste électorale, ou toute liste que vous avez accepté d’utiliser d’une seule façon ? Cochez ceci et ses conditions suivent chaque personne qu’elle apporte.",
+    "source_hash": "7b3511c453eae84b",
+    "origin": "claude"
+  },
+  "people.use.hintOn": {
+    "text": "Conservées avec cette importation et affichées sur chaque personne qu’elle crée ou complète. Rien n’est supprimé à votre place : le jour venu, Données nomme la liste et un gestionnaire supprime ce qu’elle a créé.",
+    "source_hash": "575153b6066df6fd",
+    "origin": "claude"
+  },
+  "people.use.kind": {
+    "text": "Quel genre de liste",
+    "source_hash": "448838727a99c011",
+    "origin": "claude"
+  },
+  "people.use.kind.votersList": {
+    "text": "Une liste électorale",
+    "source_hash": "4f8c97f49619bcfb",
+    "origin": "claude"
+  },
+  "people.use.kind.other": {
+    "text": "Une autre liste avec conditions",
+    "source_hash": "d8dc40288118fe9c",
+    "origin": "claude"
+  },
+  "people.use.limit": {
+    "text": "À quoi elle peut servir",
+    "source_hash": "c0ff6c6ba4459566",
+    "origin": "claude"
+  },
+  "people.use.limitExample": {
+    "text": "Seulement pour l’élection générale locale de 2026",
+    "source_hash": "7791c595f488612b",
+    "origin": "claude"
+  },
+  "people.use.until": {
+    "text": "À supprimer au plus tard le (si ses conditions fixent un jour)",
+    "source_hash": "f1e1188b3ddaa988",
+    "origin": "claude"
+  },
+  "people.use.needLimit": {
+    "text": "Indiquez à quoi la liste peut servir, ou décochez la case.",
+    "source_hash": "87703253902bdd28",
+    "origin": "claude"
+  },
+  "people.use.from": {
+    "text": "Provenant d’une liste avec limites",
+    "source_hash": "2195bf762150a917",
+    "origin": "claude"
+  },
+  "people.use.loading": {
+    "text": "Listes avec limites : Chargement…",
+    "source_hash": "4399bb90045ac1dd",
+    "origin": "claude"
+  },
+  "people.use.noSignal": {
+    "text": "Listes avec limites : pas de signal",
+    "source_hash": "17b61f0a4ac89817",
+    "origin": "claude"
+  },
+  "people.use.down": {
+    "text": "Listes avec limites : indisponible",
+    "source_hash": "c5f02b64af45908c",
+    "origin": "claude"
+  },
+  "people.use.retry": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "people.use.unnamed": {
+    "text": "Une liste importée le {when}",
+    "source_hash": "69c3a56f0105e412",
+    "origin": "claude"
+  },
+  "people.use.created": {
+    "text": "Créée par cette liste",
+    "source_hash": "0676b7c556d9a548",
+    "origin": "claude"
+  },
+  "people.use.filled": {
+    "text": "Détails ajoutés par cette liste",
+    "source_hash": "2fd56d8016ada087",
+    "origin": "claude"
+  },
+  "people.use.only": {
+    "text": "Utilisation : {limit}",
+    "source_hash": "330c180294b30df1",
+    "origin": "claude"
+  },
+  "people.use.by": {
+    "text": "À supprimer au plus tard le {when}",
+    "source_hash": "dc924c4714595ae7",
+    "origin": "claude"
+  },
+  "people.use.pastDue": {
+    "text": "Date dépassée : {when}",
+    "source_hash": "50d27ec5d0052bfd",
+    "origin": "claude"
+  },
+  "people.use.title": {
+    "text": "Listes assorties de limites d’utilisation",
+    "source_hash": "52847774ed5fb0c4",
+    "origin": "claude"
+  },
+  "people.use.what": {
+    "text": "Chaque liste qu’un gestionnaire a déclarée assortie de conditions, la date la plus proche d’abord. Une liste dont la date est dépassée est signalée : supprimez ce qu’elle a créé sous Importations, ci-dessous.",
+    "source_hash": "ee724b6173f19755",
+    "origin": "claude"
+  },
+  "people.use.still": {
+    "text": {
+      "one": "{n} personne qu’elle a créée est encore au dossier",
+      "many": "{n} de personnes qu’elle a créées sont encore au dossier",
+      "other": "{n} personnes qu’elle a créées sont encore au dossier"
+    },
+    "source_hash": "60b996ab2765c493",
+    "origin": "claude"
+  },
+  "people.use.stillFilled": {
+    "text": {
+      "one": "{n} personne dont elle a complété les détails",
+      "many": "{n} de personnes dont elle a complété les détails",
+      "other": "{n} personnes dont elle a complété les détails"
+    },
+    "source_hash": "b8c1476c1e647c60",
+    "origin": "claude"
+  },
+  "people.use.gone": {
+    "text": "Toutes les personnes qu’elle a créées ont été supprimées",
+    "source_hash": "d2f0e4c7e5b28da8",
+    "origin": "claude"
+  },
+  "people.use.duePill": {
+    "text": "Date dépassée",
+    "source_hash": "d1b4b41b2f513f66",
+    "origin": "claude"
+  },
+  "people.pf.tier.monthly": {
+    "text": "Donateur mensuel",
+    "source_hash": "d1aa1a22799c9c14",
+    "origin": "claude"
+  },
+  "people.pf.tier.oneTime": {
+    "text": "Donateur",
+    "source_hash": "19b9e5a4a56ea39d",
+    "origin": "claude"
+  },
+  "people.pf.outcome.contacted": {
+    "text": "Parlé",
+    "source_hash": "bd16d95aa397251a",
+    "origin": "claude"
+  },
+  "people.pf.outcome.noAnswer": {
+    "text": "Pas de réponse",
+    "source_hash": "d77628c73d5a1513",
+    "origin": "claude"
+  },
+  "people.pf.outcome.refused": {
+    "text": "Refus",
+    "source_hash": "c8c1b8775a0354f5",
+    "origin": "claude"
+  },
+  "people.pf.outcome.moved": {
+    "text": "Déménagé",
+    "source_hash": "c38911235f7ba81a",
+    "origin": "claude"
+  },
+  "people.pf.outcome.inaccessible": {
+    "text": "Pas d’accès",
+    "source_hash": "d4b559868042d410",
+    "origin": "claude"
+  },
+  "people.pf.outcome.leftLit": {
+    "text": "Dépliant laissé",
+    "source_hash": "c97008c53d31c1bd",
+    "origin": "claude"
+  },
+  "people.pf.outcome.leftMessage": {
+    "text": "Message laissé",
+    "source_hash": "a34fb581bd25eccf",
+    "origin": "claude"
+  },
+  "people.pf.channel.door": {
+    "text": "Porte",
+    "source_hash": "ae0003c8ca0afcac",
+    "origin": "claude"
+  },
+  "people.pf.channel.phone": {
+    "text": "Téléphone",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.pf.channel.text": {
+    "text": "Texto",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "people.pf.channel.inPerson": {
+    "text": "En personne",
+    "source_hash": "0a22abed3ded6dbb",
+    "origin": "claude"
+  },
+  "people.pf.channel.mainstreet": {
+    "text": "Rue principale",
+    "source_hash": "6b77b2ff8866a851",
+    "origin": "claude"
+  },
+  "people.pf.channel.email": {
+    "text": "Courriel",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "people.pf.sign.requested": {
+    "text": "À installer",
+    "source_hash": "0ce5c899d2e13b5b",
+    "origin": "claude"
+  },
+  "people.pf.sign.installed": {
+    "text": "Installée",
+    "source_hash": "0eb7a9f0aa317f81",
+    "origin": "claude"
+  },
+  "people.pf.sign.removed": {
+    "text": "Retirée",
+    "source_hash": "35f15fe95d50a383",
+    "origin": "claude"
+  },
+  "people.pf.signShort.lawn": {
+    "text": "Pelouse",
+    "source_hash": "00d5dccd8b5f44d7",
+    "origin": "claude"
+  },
+  "people.pf.signShort.window": {
+    "text": "Fenêtre",
+    "source_hash": "03d259441be09db5",
+    "origin": "claude"
+  },
+  "people.pf.signShort.large": {
+    "text": "Grande",
+    "source_hash": "059bdeb719c57f0f",
+    "origin": "claude"
+  },
+  "people.pf.signShort.billboard": {
+    "text": "Panneau",
+    "source_hash": "ddd32d95827faf8a",
+    "origin": "claude"
+  },
+  "people.pf.back.named": {
+    "text": "← {label}",
+    "source_hash": "575c539f59b4bac1",
+    "origin": "claude"
+  },
+  "people.pf.back.back": {
+    "text": "← Retour",
+    "source_hash": "20d616249f03e1e7",
+    "origin": "claude"
+  },
+  "people.pf.back.people": {
+    "text": "← Personnes",
+    "source_hash": "eb0462e376847a35",
+    "origin": "claude"
+  },
+  "people.pf.back.today": {
+    "text": "← Aujourd’hui",
+    "source_hash": "6ef49ad3ec418370",
+    "origin": "claude"
+  },
+  "people.pf.org": {
+    "text": "org.",
+    "source_hash": "57ec7c539d9cfe3b",
+    "origin": "claude"
+  },
+  "people.pf.edit": {
+    "text": "Modifier",
+    "source_hash": "8443f6f1c070621f",
+    "origin": "claude"
+  },
+  "people.pf.notRated": {
+    "text": "Non évalué",
+    "source_hash": "f00a218cd82dfa3d",
+    "origin": "claude"
+  },
+  "people.pf.dnc": {
+    "text": "Ne pas contacter",
+    "source_hash": "5634a97dcefafc1e",
+    "origin": "claude"
+  },
+  "people.pf.noCall": {
+    "text": "Ne pas appeler",
+    "source_hash": "d5cff24c4aefa633",
+    "origin": "claude"
+  },
+  "people.pf.noEmail": {
+    "text": "Ne pas envoyer de courriels",
+    "source_hash": "58b5f2fdf8227345",
+    "origin": "claude"
+  },
+  "people.pf.bounced": {
+    "text": "Courriel rejeté",
+    "source_hash": "892378699465ed16",
+    "origin": "claude"
+  },
+  "people.pf.bouncedWhy": {
+    "text": "L’adresse a été rejetée ou a signalé un pourriel — corrigez-la sous Modifier",
+    "source_hash": "d16f6b28c358e09b",
+    "origin": "claude"
+  },
+  "people.pf.yearGiven": {
+    "text": "{amount} cette année",
+    "source_hash": "288bf5aee625b44b",
+    "origin": "claude"
+  },
+  "people.pf.yearGivenMonthly": {
+    "text": "{amount} cette année · {monthly}/mois",
+    "source_hash": "ebf41f64dc9bfde6",
+    "origin": "claude"
+  },
+  "people.pf.act.call": {
+    "text": "Appeler",
+    "source_hash": "c507526a798d2e53",
+    "origin": "claude"
+  },
+  "people.pf.act.text": {
+    "text": "Texto",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "people.pf.act.email": {
+    "text": "Courriel",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "people.pf.act.map": {
+    "text": "Carte",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "people.pf.onTheMap": {
+    "text": "Sur la carte",
+    "source_hash": "2e407ccb8669cfe8",
+    "origin": "claude"
+  },
+  "people.pf.placeOnMap": {
+    "text": "Placer sur la carte",
+    "source_hash": "9891dc6f40bbc219",
+    "origin": "claude"
+  },
+  "people.pf.noPin": {
+    "text": "Pas encore d’épingle — placez-en une sur la carte",
+    "source_hash": "eb10439da27c3d3b",
+    "origin": "claude"
+  },
+  "people.pf.sheet": {
+    "text": "Cela vient de la feuille d’un représentant ou d’un coureur ? Utilisez {link} : ces entrées attendent la fermeture des bureaux de vote.",
+    "source_hash": "0cfb1278b46692c8",
+    "origin": "claude"
+  },
+  "people.pf.sheetLink": {
+    "text": "Saisir une feuille",
+    "source_hash": "13dc9146a0c0b63d",
+    "origin": "claude"
+  },
+  "people.pf.movedAsk": {
+    "text": "✓ Déménagé · le bureau demandera où",
+    "source_hash": "b2d92c3de58a5660",
+    "origin": "claude"
+  },
+  "people.pf.note.label": {
+    "text": "Note — enregistrée à votre prochain toucher",
+    "source_hash": "a590ef0e341aeba8",
+    "origin": "claude"
+  },
+  "people.pf.note.example": {
+    "text": "Veut une pancarte de pelouse",
+    "source_hash": "26209cab3c376bc2",
+    "origin": "claude"
+  },
+  "people.pf.note.add": {
+    "text": "+ Ajouter une note",
+    "source_hash": "c2ee3fcae75c2beb",
+    "origin": "claude"
+  },
+  "people.pf.reachedBy": {
+    "text": "Joint par",
+    "source_hash": "0f0060b809253376",
+    "origin": "claude"
+  },
+  "people.pf.change": {
+    "text": "Changer",
+    "source_hash": "5dc7aafb477732a2",
+    "origin": "claude"
+  },
+  "people.pf.saved": {
+    "text": "Enregistré",
+    "source_hash": "d389ab991196f894",
+    "origin": "claude"
+  },
+  "people.pf.savedFinding": {
+    "text": "Enregistré — recherche de la nouvelle adresse sur la carte",
+    "source_hash": "af045fa85b728667",
+    "origin": "claude"
+  },
+  "people.pf.hint.noAddress": {
+    "text": "Sans adresse : l’épingle est retirée de la carte",
+    "source_hash": "88b282037385e82a",
+    "origin": "claude"
+  },
+  "people.pf.hint.moves": {
+    "text": "L’épingle passe à la nouvelle adresse à l’enregistrement",
+    "source_hash": "62f6c8a2bccc89d3",
+    "origin": "claude"
+  },
+  "people.pf.hint.found": {
+    "text": "Repérée sur la carte à l’enregistrement",
+    "source_hash": "a5da6dc583036901",
+    "origin": "claude"
+  },
+  "people.pf.kind": {
+    "text": "Type",
+    "source_hash": "12a418f94c2fa59a",
+    "origin": "claude"
+  },
+  "people.pf.kind.person": {
+    "text": "Personne",
+    "source_hash": "6dcb9c8c164550ea",
+    "origin": "claude"
+  },
+  "people.pf.kind.org": {
+    "text": "Organisation",
+    "source_hash": "7ddf6742e486de4c",
+    "origin": "claude"
+  },
+  "people.pf.editDetails": {
+    "text": "Modifier les détails",
+    "source_hash": "018ae7e0653efa40",
+    "origin": "claude"
+  },
+  "people.pf.name": {
+    "text": "Nom",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "people.pf.phone": {
+    "text": "Téléphone",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.pf.email": {
+    "text": "Courriel",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "people.pf.unit": {
+    "text": "Unité",
+    "source_hash": "dda16838aab09ac7",
+    "origin": "claude"
+  },
+  "people.pf.city": {
+    "text": "Ville",
+    "source_hash": "93c9206927cf825d",
+    "origin": "claude"
+  },
+  "people.pf.postal": {
+    "text": "Code postal",
+    "source_hash": "243beb7cf46212a1",
+    "origin": "claude"
+  },
+  "people.pf.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "people.pf.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "people.pf.address": {
+    "text": "Adresse",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "people.pf.onMap": {
+    "text": "Sur la carte",
+    "source_hash": "013bbc8f4ab85146",
+    "origin": "claude"
+  },
+  "people.pf.placePin": {
+    "text": "Placer l’épingle",
+    "source_hash": "e48544076aa71586",
+    "origin": "claude"
+  },
+  "people.pf.theirNote": {
+    "text": "Sa note",
+    "source_hash": "7b430d7ea315d5e3",
+    "origin": "claude"
+  },
+  "people.pf.sameAddress": {
+    "text": "Même adresse",
+    "source_hash": "4b1cd716f0cd8985",
+    "origin": "claude"
+  },
+  "people.pf.noOneElse": {
+    "text": "Personne d’autre.",
+    "source_hash": "871a26379d116327",
+    "origin": "claude"
+  },
+  "people.pf.alsoHere": {
+    "text": "Aussi à cette maison :",
+    "source_hash": "5bda53f78433e4d2",
+    "origin": "claude"
+  },
+  "people.pf.unitPeople": {
+    "text": {
+      "one": "{unit} ({count} personne)",
+      "many": "{unit} ({count} de personnes)",
+      "other": "{unit} ({count} personnes)"
+    },
+    "source_hash": "de5939e7d6c9cca3",
+    "origin": "claude"
+  },
+  "people.pf.unitNobody": {
+    "text": "{unit} (personne au dossier)",
+    "source_hash": "e90c2547180b74e1",
+    "origin": "claude"
+  },
+  "people.pf.done": {
+    "text": "Terminé",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "people.pf.noTags": {
+    "text": "Aucune étiquette.",
+    "source_hash": "0bfd048f8d259dd3",
+    "origin": "claude"
+  },
+  "people.pf.editTags": {
+    "text": "Modifier les étiquettes",
+    "source_hash": "b8b6cf6d21c6d611",
+    "origin": "claude"
+  },
+  "people.pf.noneYet": {
+    "text": "Aucun pour l’instant.",
+    "source_hash": "f15bc7b144403a60",
+    "origin": "claude"
+  },
+  "people.pf.removeRole": {
+    "text": "Retirer {role}",
+    "source_hash": "1d24b7931715864f",
+    "origin": "claude"
+  },
+  "people.pf.addRole": {
+    "text": "Ajouter un rôle",
+    "source_hash": "f3eaa1c0838aa790",
+    "origin": "claude"
+  },
+  "people.pf.add": {
+    "text": "Ajouter",
+    "source_hash": "7ace4e742cf0f3dc",
+    "origin": "claude"
+  },
+  "people.pf.noSigns": {
+    "text": "Aucune pancarte pour l’instant.",
+    "source_hash": "76039a337c30f0ba",
+    "origin": "claude"
+  },
+  "people.pf.signStatus": {
+    "text": "État de la pancarte",
+    "source_hash": "6c0d247aa46050ba",
+    "origin": "claude"
+  },
+  "people.pf.cancelRequest": {
+    "text": "Annuler la demande",
+    "source_hash": "20f449313f4b11b9",
+    "origin": "claude"
+  },
+  "people.pf.requestSign": {
+    "text": "Demander une pancarte",
+    "source_hash": "d073425c39a29b03",
+    "origin": "claude"
+  },
+  "people.pf.noAddressDesk": {
+    "text": "Pas d’adresse — ajoutez-en une sous Détails d’abord.",
+    "source_hash": "b84679f6916bd400",
+    "origin": "claude"
+  },
+  "people.pf.noAddressVolunteer": {
+    "text": "Pas d’adresse au dossier — demandez à votre organisateur.",
+    "source_hash": "723d796c315713be",
+    "origin": "claude"
+  },
+  "people.pf.noShifts": {
+    "text": "Aucun. {link}",
+    "source_hash": "8b722c6f3803ff49",
+    "origin": "claude"
+  },
+  "people.pf.seeShifts": {
+    "text": "Voir les quarts",
+    "source_hash": "fe260ac119386a83",
+    "origin": "claude"
+  },
+  "people.pf.noGifts": {
+    "text": "Aucun don pour l’instant.",
+    "source_hash": "a39e81e644fe8e50",
+    "origin": "claude"
+  },
+  "people.pf.gift.monthly": {
+    "text": "mensuel",
+    "source_hash": "05af3486328538a9",
+    "origin": "claude"
+  },
+  "people.pf.gift.oneTime": {
+    "text": "ponctuel",
+    "source_hash": "879c32ea3eba071e",
+    "origin": "claude"
+  },
+  "people.pf.gift.slate": {
+    "text": "L’équipe à laquelle va cette contribution",
+    "source_hash": "a54f7c08270de780",
+    "origin": "claude"
+  },
+  "people.pf.gift.flagged": {
+    "text": "signalé",
+    "source_hash": "8a8ee807bf6ef043",
+    "origin": "claude"
+  },
+  "people.pf.gift.importedWhy": {
+    "text": "Provient du fichier d’un autre outil",
+    "source_hash": "0b214720bc8a7d78",
+    "origin": "claude"
+  },
+  "people.pf.gift.imported": {
+    "text": "Importé",
+    "source_hash": "ba432e622b9bc59c",
+    "origin": "claude"
+  },
+  "people.pf.logGift": {
+    "text": "Consigner un don",
+    "source_hash": "20e5efefe1fb58f3",
+    "origin": "claude"
+  },
+  "people.pf.sentGmail": {
+    "text": "Envoyé de votre Gmail",
+    "source_hash": "bacabb6db6d73248",
+    "origin": "claude"
+  },
+  "people.pf.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "people.pf.noSignal": {
+    "text": "Pas de signal — ce profil se chargera à votre retour en ligne.",
+    "source_hash": "300fa65d05c3fcff",
+    "origin": "claude"
+  },
+  "people.pf.deleted": {
+    "text": "Cette personne a été supprimée.",
+    "source_hash": "317c420996f34904",
+    "origin": "claude"
+  },
+  "people.pf.gone": {
+    "text": "Personne ici — la fiche a peut-être été retirée.",
+    "source_hash": "716c70c6e9840879",
+    "origin": "claude"
+  },
+  "people.pf.noAnswerSignal": {
+    "text": "Pas de réponse — vérifiez votre signal",
+    "source_hash": "a3af22be38d56a1b",
+    "origin": "claude"
+  },
+  "people.pf.merged": {
+    "text": "Fusionnée — ouvrir sa fiche",
+    "source_hash": "45495e6acf4a83a9",
+    "origin": "claude"
+  },
+  "people.pf.lastContact": {
+    "text": "Dernier contact : {what}",
+    "source_hash": "17547900688f91f6",
+    "origin": "claude"
+  },
+  "people.pf.sec.details": {
+    "text": "Détails",
+    "source_hash": "aaa148cb3fd861d6",
+    "origin": "claude"
+  },
+  "people.pf.sec.more": {
+    "text": "Plus de détails",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "people.pf.sec.knows": {
+    "text": "Connaît",
+    "source_hash": "5e80396308d3d38b",
+    "origin": "claude"
+  },
+  "people.pf.sec.tags": {
+    "text": "Étiquettes",
+    "source_hash": "e20b758344a9d1a6",
+    "origin": "claude"
+  },
+  "people.pf.sec.roles": {
+    "text": "Rôles bénévoles",
+    "source_hash": "d114df09e07da9da",
+    "origin": "claude"
+  },
+  "people.pf.sec.signs": {
+    "text": "Pancartes",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "people.pf.sec.shifts": {
+    "text": "Quarts",
+    "source_hash": "7720fd270ec36609",
+    "origin": "claude"
+  },
+  "people.pf.sec.gifts": {
+    "text": "Dons",
+    "source_hash": "2fe1284c46fea3cf",
+    "origin": "claude"
+  },
+  "people.pf.sec.ladders": {
+    "text": "Parcours",
+    "source_hash": "f6d3905fbca5d467",
+    "origin": "claude"
+  },
+  "people.pf.sec.answers": {
+    "text": "Réponses",
+    "source_hash": "ef846fd749e6af87",
+    "origin": "claude"
+  },
+  "people.pf.sec.history": {
+    "text": "Historique",
+    "source_hash": "03bd2114c141c17c",
+    "origin": "claude"
+  },
+  "people.del.noAnswer": {
+    "text": "Pas de réponse — vérifiez votre signal",
+    "source_hash": "a3af22be38d56a1b",
+    "origin": "claude"
+  },
+  "people.del.kept.emailOne": {
+    "text": "Son adresse courriel reste sur la liste « ne pas envoyer de courriel », sans rien d’autre à son sujet.",
+    "source_hash": "cb2e422cc7d4ff35",
+    "origin": "claude"
+  },
+  "people.del.kept.emailMany": {
+    "text": "Certaines adresses courriel restent sur la liste « ne pas envoyer de courriel », sans rien d’autre à leur sujet.",
+    "source_hash": "a75a40bb0df07c76",
+    "origin": "claude"
+  },
+  "people.del.kept.textOne": {
+    "text": "Son numéro reste sur la liste « ne pas texter », sans rien d’autre à son sujet.",
+    "source_hash": "c9cca50fca56d46a",
+    "origin": "claude"
+  },
+  "people.del.kept.textMany": {
+    "text": "Certains numéros restent sur la liste « ne pas texter », sans rien d’autre à leur sujet.",
+    "source_hash": "b3a9938ad29b45a6",
+    "origin": "claude"
+  },
+  "people.del.kept.callOne": {
+    "text": "Son numéro reste sur la liste « ne pas appeler », sans rien d’autre à son sujet.",
+    "source_hash": "1e5928fec4c84c39",
+    "origin": "claude"
+  },
+  "people.del.kept.callMany": {
+    "text": "Certains numéros restent sur la liste « ne pas appeler », sans rien d’autre à leur sujet.",
+    "source_hash": "7764d534a4f1aec0",
+    "origin": "claude"
+  },
+  "people.del.kept.pressOne": {
+    "text": "Aucun communiqué de presse ne sera plus envoyé à son adresse courriel.",
+    "source_hash": "4faa68e6f12a56e9",
+    "origin": "claude"
+  },
+  "people.del.kept.pressMany": {
+    "text": "Aucun communiqué de presse ne sera plus envoyé à {count} de ces adresses.",
+    "source_hash": "fe0cf89f143c0635",
+    "origin": "claude"
+  },
+  "people.del.kept.ladderOne": {
+    "text": "Aucun parcours n’enverra plus de texto à son numéro.",
+    "source_hash": "6264f2e29480ed38",
+    "origin": "claude"
+  },
+  "people.del.kept.ladderMany": {
+    "text": "Aucun parcours n’enverra plus de texto à {count} de ces numéros.",
+    "source_hash": "ae927323c6b94b7a",
+    "origin": "claude"
+  },
+  "people.del.kept.signs": {
+    "text": {
+      "one": "{count} pancarte installée reste comme simple adresse, sans nom ni note, pour qu’une équipe puisse encore la récupérer.",
+      "many": "{count} pancartes installées restent comme simples adresses, sans nom ni note, pour qu’une équipe puisse encore les récupérer.",
+      "other": "{count} pancartes installées restent comme simples adresses, sans nom ni note, pour qu’une équipe puisse encore les récupérer."
+    },
+    "source_hash": "9c83b76e6b521d6a",
+    "origin": "claude"
+  },
+  "people.del.not.service": {
+    "text": "{service} : à retirer là-bas à la main",
+    "source_hash": "eae46720e553a97b",
+    "origin": "claude"
+  },
+  "people.del.not.serviceSent": {
+    "text": "{service} (envoyé le {day}) : à retirer là-bas à la main",
+    "source_hash": "2a274e656654e63d",
+    "origin": "claude"
+  },
+  "people.del.not.files": {
+    "text": "les fichiers déjà téléchargés ou imprimés",
+    "source_hash": "dd4171c91039a82c",
+    "origin": "claude"
+  },
+  "people.del.not.backups": {
+    "text": "les sauvegardes de l’hébergeur, jusqu’à leur expiration",
+    "source_hash": "7dd01984c98727a7",
+    "origin": "claude"
+  },
+  "people.del.not.phone": {
+    "text": "un téléphone qui n’a pas été en ligne depuis",
+    "source_hash": "434c0276e5c2503a",
+    "origin": "claude"
+  },
+  "people.del.stopped": {
+    "text": {
+      "one": "{count} personne supprimée, puis l’opération s’est arrêtée : {message}",
+      "many": "{count} personnes supprimées, puis l’opération s’est arrêtée : {message}",
+      "other": "{count} personnes supprimées, puis l’opération s’est arrêtée : {message}"
+    },
+    "source_hash": "15b4760d11cc9a6c",
+    "origin": "claude"
+  },
+  "people.del.doneTitle": {
+    "text": {
+      "one": "{count} personne supprimée",
+      "many": "{count} personnes supprimées",
+      "other": "{count} personnes supprimées"
+    },
+    "source_hash": "c7c664e16a8bc29c",
+    "origin": "claude"
+  },
+  "people.del.doneBody": {
+    "text": "Supprimé de cette campagne dans base.win.",
+    "source_hash": "27be38674de788d8",
+    "origin": "claude"
+  },
+  "people.del.doneKept": {
+    "text": {
+      "one": "{count} adresse ou numéro a été conservé comme « ne jamais contacter ».",
+      "many": "{count} adresses et numéros ont été conservés comme « ne jamais contacter ».",
+      "other": "{count} adresses et numéros ont été conservés comme « ne jamais contacter »."
+    },
+    "source_hash": "0fc6dd5bb930e7cd",
+    "origin": "claude"
+  },
+  "people.del.done": {
+    "text": "Terminé",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "people.del.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "people.del.close": {
+    "text": "Fermer",
+    "source_hash": "371129dcd055e916",
+    "origin": "claude"
+  },
+  "people.del.titleMany": {
+    "text": "Supprimer des personnes",
+    "source_hash": "6d68dbbfcaea36e6",
+    "origin": "claude"
+  },
+  "people.del.titleOne": {
+    "text": "Supprimer cette personne",
+    "source_hash": "b376c2636214cea5",
+    "origin": "claude"
+  },
+  "people.del.counting": {
+    "text": "Décompte de ce qui serait supprimé…",
+    "source_hash": "bbfd664c663e791d",
+    "origin": "claude"
+  },
+  "people.del.cant": {
+    "text": "Cette personne ne peut pas être supprimée",
+    "source_hash": "054cfa22369aa967",
+    "origin": "claude"
+  },
+  "people.del.cantMoney": {
+    "text": "Son dossier contient : {records}. Une campagne doit conserver ses registres de contributions, donc rien ici n’en retire.",
+    "source_hash": "c743a6616fc964bd",
+    "origin": "claude"
+  },
+  "people.del.askMany": {
+    "text": {
+      "one": "Supprimer {count} personne ?",
+      "many": "Supprimer {count} personnes ?",
+      "other": "Supprimer {count} personnes ?"
+    },
+    "source_hash": "99fa9bbd099ed8aa",
+    "origin": "claude"
+  },
+  "people.del.askOne": {
+    "text": "Supprimer {name} ?",
+    "source_hash": "fbda6100871e5b06",
+    "origin": "claude"
+  },
+  "people.del.removes": {
+    "text": "Cette suppression de la campagne est définitive.",
+    "source_hash": "eecfe956f2fe43ae",
+    "origin": "claude"
+  },
+  "people.del.removesList": {
+    "text": "Cette suppression de la campagne est définitive : {list}.",
+    "source_hash": "8682a7b9508bb8ac",
+    "origin": "claude"
+  },
+  "people.del.merged": {
+    "text": {
+      "one": "{count} ancien doublon fusionné avec ces dossiers est supprimé aussi.",
+      "many": "{count} anciens doublons fusionnés avec ces dossiers sont supprimés aussi.",
+      "other": "{count} anciens doublons fusionnés avec ces dossiers sont supprimés aussi."
+    },
+    "source_hash": "b66ccd4f5c5cf4ec",
+    "origin": "claude"
+  },
+  "people.del.history": {
+    "text": "Les entrées correspondantes de l’Historique restent, sans leurs détails.",
+    "source_hash": "0edf7bb7dc1c05b3",
+    "origin": "claude"
+  },
+  "people.del.leftMoney": {
+    "text": {
+      "one": "{count} personne a des registres financiers et est laissée de côté.",
+      "many": "{count} personnes ont des registres financiers et sont laissées de côté.",
+      "other": "{count} personnes ont des registres financiers et sont laissées de côté."
+    },
+    "source_hash": "af292688c160051c",
+    "origin": "claude"
+  },
+  "people.del.leftTeam": {
+    "text": {
+      "one": "{count} personne est le dossier d’un membre de l’équipe ou d’un candidat et est laissée de côté.",
+      "many": "{count} personnes sont les dossiers de membres de l’équipe ou de candidats et sont laissées de côté.",
+      "other": "{count} personnes sont les dossiers de membres de l’équipe ou de candidats et sont laissées de côté."
+    },
+    "source_hash": "d1fda45cca8a3b15",
+    "origin": "claude"
+  },
+  "people.del.leftNotFound": {
+    "text": {
+      "one": "{count} personne est introuvable.",
+      "many": "{count} personnes sont introuvables.",
+      "other": "{count} personnes sont introuvables."
+    },
+    "source_hash": "27698fe66352d25c",
+    "origin": "claude"
+  },
+  "people.del.alsoRecords": {
+    "text": {
+      "one": "Supprimer aussi {count} personne sur laquelle la campagne a ses propres données ({kinds})",
+      "many": "Supprimer aussi {count} personnes sur lesquelles la campagne a ses propres données ({kinds})",
+      "other": "Supprimer aussi {count} personnes sur lesquelles la campagne a ses propres données ({kinds})"
+    },
+    "source_hash": "b7a22d92072a5c55",
+    "origin": "claude"
+  },
+  "people.del.keptLabel": {
+    "text": "Conservé :",
+    "source_hash": "b64e5b4bb50c42d1",
+    "origin": "claude"
+  },
+  "people.del.record": {
+    "text": {
+      "one": "Une mention indiquant que {count} personne a été supprimée, par vous, aujourd’hui, avec des décomptes et sans noms.",
+      "many": "Une mention indiquant que {count} personnes ont été supprimées, par vous, aujourd’hui, avec des décomptes et sans noms.",
+      "other": "Une mention indiquant que {count} personnes ont été supprimées, par vous, aujourd’hui, avec des décomptes et sans noms."
+    },
+    "source_hash": "dc031f302ea340b9",
+    "origin": "claude"
+  },
+  "people.del.alsoBlockMany": {
+    "text": "Aussi, ne plus jamais contacter ces adresses et ces numéros",
+    "source_hash": "4db4362796a4dc40",
+    "origin": "claude"
+  },
+  "people.del.alsoBlockOne": {
+    "text": "Aussi, ne plus jamais contacter cette adresse et ce numéro",
+    "source_hash": "0de586ebec382202",
+    "origin": "claude"
+  },
+  "people.del.notLabel": {
+    "text": "Hors de portée :",
+    "source_hash": "c1ae6ccf1484141f",
+    "origin": "claude"
+  },
+  "people.del.noUndo": {
+    "text": "Cette action est irréversible.",
+    "source_hash": "47ad03630f080797",
+    "origin": "claude"
+  },
+  "people.del.nobody": {
+    "text": "Personne ici ne peut être supprimé.",
+    "source_hash": "d8e18f2975d04155",
+    "origin": "claude"
+  },
+  "people.del.typeMany": {
+    "text": "Tapez {want}, le nombre de personnes, pour supprimer.",
+    "source_hash": "34262c3943c5a219",
+    "origin": "claude"
+  },
+  "people.del.typeOne": {
+    "text": "Tapez {want} pour supprimer.",
+    "source_hash": "9f5f7be20a29d2e4",
+    "origin": "claude"
+  },
+  "people.del.password": {
+    "text": "Votre mot de passe",
+    "source_hash": "49e2a9c577c90739",
+    "origin": "claude"
+  },
+  "people.del.progress": {
+    "text": "Suppression… {done} sur {total}",
+    "source_hash": "48c2049db92e1df0",
+    "origin": "claude"
+  },
+  "people.del.goMany": {
+    "text": {
+      "one": "Supprimer {count} personne",
+      "many": "Supprimer {count} personnes",
+      "other": "Supprimer {count} personnes"
+    },
+    "source_hash": "357ef235642515dd",
+    "origin": "claude"
+  },
+  "people.del.goOne": {
+    "text": "Supprimer définitivement",
+    "source_hash": "05e7ceb6d1c2ac1b",
+    "origin": "claude"
+  },
+  "people.del.thisPerson": {
+    "text": "Supprimer cette personne…",
+    "source_hash": "05c07ec1de14253e",
+    "origin": "claude"
+  },
+  "people.del.these": {
+    "text": "Supprimer ces personnes…",
+    "source_hash": "745fab26e7758f5e",
+    "origin": "claude"
+  },
+  "people.del.sw.title": {
+    "text": "Suppression de personnes",
+    "source_hash": "ef77fd48a8d38d69",
+    "origin": "claude"
+  },
+  "people.del.sw.operator": {
+    "text": "Seuls les gestionnaires de la campagne modifient ce réglage, et eux seuls suppriment des personnes.",
+    "source_hash": "0a4804d4a1e331b0",
+    "origin": "claude"
+  },
+  "people.del.sw.label": {
+    "text": "Les gestionnaires peuvent supprimer des personnes",
+    "source_hash": "79e961a240f17ea3",
+    "origin": "claude"
+  },
+  "people.del.sw.hint": {
+    "text": "Une personne supprimée est retirée de cette campagne pour de bon : son dossier, ce qui a été consigné à son sujet et les détails dans l’Historique. C’est irréversible. Les personnes ayant des registres financiers ne sont jamais supprimées. Seul un gestionnaire peut le faire ; le soutien de base.win ne le peut pas.",
+    "source_hash": "a45729c42b7ddce1",
+    "origin": "claude"
+  },
+  "people.del.sw.aManager": {
+    "text": "Un gestionnaire",
+    "source_hash": "63de1d43e8256a69",
+    "origin": "claude"
+  },
+  "people.del.sw.lastOne": {
+    "text": {
+      "one": "{day} : {who} a supprimé {count} personne",
+      "many": "{day} : {who} a supprimé {count} personnes",
+      "other": "{day} : {who} a supprimé {count} personnes"
+    },
+    "source_hash": "6e94578dc0815c4f",
+    "origin": "claude"
+  },
+  "people.del.sw.lastList": {
+    "text": {
+      "one": "{day} : {who} a supprimé {count} personne (d’une liste)",
+      "many": "{day} : {who} a supprimé {count} personnes (d’une liste)",
+      "other": "{day} : {who} a supprimé {count} personnes (d’une liste)"
+    },
+    "source_hash": "8426813a06bfe2ba",
+    "origin": "claude"
+  },
+  "people.del.sw.lastSelection": {
+    "text": {
+      "one": "{day} : {who} a supprimé {count} personne (une sélection)",
+      "many": "{day} : {who} a supprimé {count} personnes (une sélection)",
+      "other": "{day} : {who} a supprimé {count} personnes (une sélection)"
+    },
+    "source_hash": "81c0aaa777dca96c",
+    "origin": "claude"
+  },
+  "people.del.sw.lastImport": {
+    "text": {
+      "one": "{day} : {who} a supprimé {count} personne (d’une importation)",
+      "many": "{day} : {who} a supprimé {count} personnes (d’une importation)",
+      "other": "{day} : {who} a supprimé {count} personnes (d’une importation)"
+    },
+    "source_hash": "3914e27eaeee3382",
+    "origin": "claude"
+  },
+  "people.del.imp.title": {
+    "text": "Importations",
+    "source_hash": "994aa329f716e06e",
+    "origin": "claude"
+  },
+  "people.del.imp.hint": {
+    "text": "Supprimer une importation supprime les personnes qu’elle a créées. Les détails qu’elle a ajoutés à des personnes déjà au dossier restent : les retirer est un travail distinct.",
+    "source_hash": "156997d4cdd16d01",
+    "origin": "claude"
+  },
+  "people.del.imp.aManager": {
+    "text": "un gestionnaire",
+    "source_hash": "ab60eb53e0acf405",
+    "origin": "claude"
+  },
+  "people.del.imp.line": {
+    "text": {
+      "one": "{day} par {who} : {count} personne créée",
+      "many": "{day} par {who} : {count} personnes créées",
+      "other": "{day} par {who} : {count} personnes créées"
+    },
+    "source_hash": "675aba59de2027d8",
+    "origin": "claude"
+  },
+  "people.del.imp.filled": {
+    "text": "{count} complétées",
+    "source_hash": "d0191fff63bbd732",
+    "origin": "claude"
+  },
+  "people.del.imp.still": {
+    "text": "{count} encore au dossier",
+    "source_hash": "0d387867dd4258f4",
+    "origin": "claude"
+  },
+  "people.del.imp.delete": {
+    "text": {
+      "one": "Supprimer la {count} personne qu’elle a créée…",
+      "many": "Supprimer les {count} personnes qu’elle a créées…",
+      "other": "Supprimer les {count} personnes qu’elle a créées…"
+    },
+    "source_hash": "cba6e6e5272c9f3a",
+    "origin": "claude"
   }
 }

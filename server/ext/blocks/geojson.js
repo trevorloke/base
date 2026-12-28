@@ -1,0 +1,90 @@
+// City blocks out of a city's open data (pure). Open data portals hand out
+// GeoJSON: a FeatureCollection of Polygon or MultiPolygon features, corners
+// as [lng, lat]. A block here is one ring of [lat, lng] corners, as a turf
+// is (server/lib/geo.js).
+//
+//   blocksFrom(geojson, { nameField, neighbourhoodField, neighbourhoods })
+//     → { blocks: [{ name, neighbourhood, polygon }], skipped }
+//
+// A MultiPolygon gives its largest outline; holes are left out. A block's
+// name comes from nameField, else the first usual property that has one,
+// else "Block 12" by its place in the file. Its neighbourhood comes from
+// neighbourhoodField, else a usual property (neighbourhood, district,
+// ward…), else from a second file of neighbourhood shapes
+// (many cities publish blocks with no names at all): the shape its middle
+// falls in.
+import { pointInPolygon } from '../../lib/geo.js';
+
+export const MAX_BLOCKS = 20_000;
+export const MAX_CORNERS = 400;
+const HOODS = ['neighbourhood', 'neighborhood', 'NEIGHBOURHOOD', 'NEIGHBORHOOD', 'hood', 'local_area', 'geo_local_area', 'district', 'DISTRICT', 'ward', 'WARD'];
+const NAMES = ['name', 'NAME', 'Name', 'block', 'BLOCK', 'block_id', 'BLOCK_ID', 'label', 'id', 'ID', 'OBJECTID', 'objectid'];
+
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const ringOf = (coords) => {
+  if (!Array.isArray(coords)) return null;
+  const out = [];
+  for (const c of coords) {
+    const lng = num(c?.[0]);
+    const lat = num(c?.[1]);
+    if (lat == null || lng == null || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    out.push([lat, lng]);
+  }
+  // GeoJSON closes a ring by repeating its first corner.
+  if (out.length > 1 && out[0][0] === out.at(-1)[0] && out[0][1] === out.at(-1)[1]) out.pop();
+  if (out.length < 3) return null;
+  if (out.length <= MAX_CORNERS) return out;
+  // A coastline of a block: keep every nth corner.
+  const step = out.length / MAX_CORNERS;
+  return Array.from({ length: MAX_CORNERS }, (_, i) => out[Math.floor(i * step)]);
+};
+const area = (ring) => Math.abs(ring.reduce((a, [y, x], i) => {
+  const [y2, x2] = ring[(i + 1) % ring.length];
+  return a + x * y2 - x2 * y;
+}, 0)) / 2;
+const outlineOf = (geometry) => {
+  if (geometry?.type === 'Polygon') return ringOf(geometry.coordinates?.[0]);
+  if (geometry?.type === 'MultiPolygon' && Array.isArray(geometry.coordinates)) {
+    const rings = geometry.coordinates.map((p) => ringOf(p?.[0])).filter(Boolean);
+    return rings.sort((a, b) => area(b) - area(a))[0] || null;
+  }
+  return null;
+};
+const featuresOf = (g) => (g?.type === 'FeatureCollection' && Array.isArray(g.features) ? g.features
+  : g?.type === 'Feature' ? [g] : Array.isArray(g) ? g : []);
+const text = (v) => (v == null ? '' : String(v).trim().slice(0, 120));
+const named = (props, field, usual = NAMES) => {
+  if (field) return text(props?.[field]);
+  for (const k of usual) if (text(props?.[k])) return text(props[k]);
+  return '';
+};
+export const middleOf = (ring) => [
+  ring.reduce((a, c) => a + c[0], 0) / ring.length,
+  ring.reduce((a, c) => a + c[1], 0) / ring.length,
+];
+
+export const blocksFrom = (geojson, { nameField = '', neighbourhoodField = '', neighbourhoods = null, neighbourhoodsField = '' } = {}) => {
+  const areas = featuresOf(neighbourhoods).map((f) => ({ name: named(f?.properties, neighbourhoodsField), ring: outlineOf(f?.geometry) }))
+    .filter((a) => a.name && a.ring);
+  const blocks = [];
+  let skipped = 0;
+  for (const [i, f] of featuresOf(geojson).entries()) {
+    const polygon = outlineOf(f?.geometry);
+    if (!polygon) { skipped += 1; continue; }
+    let neighbourhood = named(f?.properties, neighbourhoodField, HOODS);
+    if (!neighbourhood && areas.length) {
+      const [lat, lng] = middleOf(polygon);
+      neighbourhood = areas.find((a) => pointInPolygon(lat, lng, a.ring))?.name || '';
+    }
+    blocks.push({ name: named(f?.properties, nameField) || `Block ${i + 1}`, neighbourhood, polygon });
+  }
+  return { blocks, skipped };
+};
+
+// What the table keeps beside the corners: their bounds, and the corners as
+// Postgres reads a polygon (x is the longitude).
+export const shapeOf = (polygon) => ({
+  s: Math.min(...polygon.map((c) => c[0])), n: Math.max(...polygon.map((c) => c[0])),
+  w: Math.min(...polygon.map((c) => c[1])), e: Math.max(...polygon.map((c) => c[1])),
+  pts: polygon.map(([lat, lng]) => `(${lng},${lat})`).join(','),
+});

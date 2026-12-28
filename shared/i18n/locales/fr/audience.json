@@ -1,0 +1,327 @@
+{
+  "audience.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "audience.unavailable": {
+    "text": "Indisponible",
+    "source_hash": "08885dd018d676bc",
+    "origin": "claude"
+  },
+  "audience.unavailableLine": {
+    "text": "{what} — {again}",
+    "source_hash": "3696f9ece11b8bbe",
+    "origin": "claude"
+  },
+  "audience.tryAgain": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "audience.knows.supporter": {
+    "text": "Connaît un sympathisant",
+    "source_hash": "8dc130c752760646",
+    "origin": "claude"
+  },
+  "audience.knows.donor": {
+    "text": "Connaît un donateur",
+    "source_hash": "83f8cd0806cf1869",
+    "origin": "claude"
+  },
+  "audience.knows.volunteer": {
+    "text": "Connaît un bénévole",
+    "source_hash": "15b1d8ccf1f03517",
+    "origin": "claude"
+  },
+  "audience.knows.any": {
+    "text": "Connaît quelqu’un au dossier",
+    "source_hash": "0bc253023ce2a618",
+    "origin": "claude"
+  },
+  "audience.knows.person": {
+    "text": "Connaît {name}",
+    "source_hash": "0a075ee0da5dd150",
+    "origin": "claude"
+  },
+  "audience.knows.someone": {
+    "text": "Connaît quelqu’un",
+    "source_hash": "2cc4ef6dc8946cdf",
+    "origin": "claude"
+  },
+  "audience.gave.year": {
+    "text": "A donné cette année",
+    "source_hash": "c9f8da1bac91144b",
+    "origin": "claude"
+  },
+  "audience.gave.lapsed": {
+    "text": "A déjà donné, pas cette année",
+    "source_hash": "7d1e426c0d83573c",
+    "origin": "claude"
+  },
+  "audience.gave.never": {
+    "text": "N’a jamais donné",
+    "source_hash": "49399643024bea3c",
+    "origin": "claude"
+  },
+  "audience.gave.min": {
+    "text": "A donné {amount} $ ou plus en un an",
+    "source_hash": "26b985ec77197ff5",
+    "origin": "claude"
+  },
+  "audience.gave.word": {
+    "text": "A donné",
+    "source_hash": "8060db00538b40f1",
+    "origin": "claude"
+  },
+  "audience.member.now": {
+    "text": "Membre actuel",
+    "source_hash": "6fdba171bbb211f6",
+    "origin": "claude"
+  },
+  "audience.member.lapsed": {
+    "text": "Adhésion échue",
+    "source_hash": "a5f1f3ac377238d6",
+    "origin": "claude"
+  },
+  "audience.member.word": {
+    "text": "Membre",
+    "source_hash": "f0a386f4f8fb382b",
+    "origin": "claude"
+  },
+  "audience.shift.cameThirty": {
+    "text": "Venu à un quart · 30 jours",
+    "source_hash": "7e82255d77c17c8c",
+    "origin": "claude"
+  },
+  "audience.shift.cameNinety": {
+    "text": "Venu à un quart · 90 jours",
+    "source_hash": "664b63687f133b0e",
+    "origin": "claude"
+  },
+  "audience.shift.missedThirty": {
+    "text": "A manqué un quart · 30 jours",
+    "source_hash": "d3a5db470c5500da",
+    "origin": "claude"
+  },
+  "audience.shift.missedNinety": {
+    "text": "A manqué un quart · 90 jours",
+    "source_hash": "0417f4b31c036889",
+    "origin": "claude"
+  },
+  "audience.shift.cameDays": {
+    "text": "Venu à un quart · {days} jours",
+    "source_hash": "2ef63159a79d66f0",
+    "origin": "claude"
+  },
+  "audience.shift.missedDays": {
+    "text": "A manqué un quart · {days} jours",
+    "source_hash": "ef7cb2fa62991bed",
+    "origin": "claude"
+  },
+  "audience.shift.word": {
+    "text": "Un quart",
+    "source_hash": "ed3a31582b34abc0",
+    "origin": "claude"
+  },
+  "audience.answer.yes": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "audience.answer.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "audience.answer.anyLower": {
+    "text": "n’importe quelle réponse",
+    "source_hash": "404fcb5cb8e3920a",
+    "origin": "claude"
+  },
+  "audience.answer.of": {
+    "text": "{question} : {said}",
+    "source_hash": "44af88b0b219ef2a",
+    "origin": "claude"
+  },
+  "audience.answer.survey": {
+    "text": "Une réponse au sondage : {said}",
+    "source_hash": "035ccefc215b1c4f",
+    "origin": "claude"
+  },
+  "audience.chip.on": {
+    "text": "Sur « {name} »",
+    "source_hash": "a11f343091cef051",
+    "origin": "claude"
+  },
+  "audience.chip.notOn": {
+    "text": "Pas sur « {name} »",
+    "source_hash": "13d1647a8d64e12c",
+    "origin": "claude"
+  },
+  "audience.chip.aList": {
+    "text": "une liste",
+    "source_hash": "625b37d14c3f383b",
+    "origin": "claude"
+  },
+  "audience.chip.since": {
+    "text": "Ajouté depuis le {day}",
+    "source_hash": "96006d9f3162eb90",
+    "origin": "claude"
+  },
+  "audience.group.gave": {
+    "text": "Dons",
+    "source_hash": "8060db00538b40f1",
+    "origin": "claude"
+  },
+  "audience.group.gaveMin": {
+    "text": "A donné au moins, en un an ($)",
+    "source_hash": "841ea8c16391a40a",
+    "origin": "claude"
+  },
+  "audience.group.membership": {
+    "text": "Adhésion",
+    "source_hash": "298b8169addd92dc",
+    "origin": "claude"
+  },
+  "audience.group.shifts": {
+    "text": "Quarts",
+    "source_hash": "7720fd270ec36609",
+    "origin": "claude"
+  },
+  "audience.group.knows": {
+    "text": "Connaît",
+    "source_hash": "5e80396308d3d38b",
+    "origin": "claude"
+  },
+  "audience.group.answer": {
+    "text": "Réponse au sondage",
+    "source_hash": "dab48a61a400bc1e",
+    "origin": "claude"
+  },
+  "audience.group.question": {
+    "text": "Question",
+    "source_hash": "a178fa6265b571a8",
+    "origin": "claude"
+  },
+  "audience.group.anyQuestion": {
+    "text": "N’importe quelle question",
+    "source_hash": "901eb729959a4fd2",
+    "origin": "claude"
+  },
+  "audience.group.latest": {
+    "text": "Sa dernière réponse",
+    "source_hash": "40855bd45cdb9c41",
+    "origin": "claude"
+  },
+  "audience.group.anyAnswer": {
+    "text": "N’importe quelle réponse",
+    "source_hash": "de1f5ba92a6e8289",
+    "origin": "claude"
+  },
+  "audience.group.lists": {
+    "text": "Listes",
+    "source_hash": "48dfe991358cee2f",
+    "origin": "claude"
+  },
+  "audience.group.onList": {
+    "text": "Sur la liste",
+    "source_hash": "b20fba935308bff9",
+    "origin": "claude"
+  },
+  "audience.group.notOnList": {
+    "text": "Pas sur la liste",
+    "source_hash": "61042cc2f82d8472",
+    "origin": "claude"
+  },
+  "audience.group.since": {
+    "text": "Ajouté depuis",
+    "source_hash": "3ffd95a656b852b1",
+    "origin": "claude"
+  },
+  "audience.list.any": {
+    "text": "N’importe quelle liste",
+    "source_hash": "7fb34ffa18eeb5db",
+    "origin": "claude"
+  },
+  "audience.list.one": {
+    "text": "Une liste",
+    "source_hash": "4da00aa6407003e2",
+    "origin": "claude"
+  },
+  "audience.rules.more": {
+    "text": "Plus de règles",
+    "source_hash": "c449f642cb018377",
+    "origin": "claude"
+  },
+  "audience.rules.anyone": {
+    "text": "Tout le monde",
+    "source_hash": "4166309da61fb3e9",
+    "origin": "claude"
+  },
+  "audience.rules.atLeast": {
+    "text": "Au moins, en un an…",
+    "source_hash": "685f434c5cd5cd38",
+    "origin": "claude"
+  },
+  "audience.rules.atLeastAmount": {
+    "text": "Au moins ($)",
+    "source_hash": "66690939281517c3",
+    "origin": "claude"
+  },
+  "audience.rules.question": {
+    "text": "Question de sondage",
+    "source_hash": "167aa63f1e906040",
+    "origin": "claude"
+  },
+  "audience.rules.onOther": {
+    "text": "Sur une autre liste",
+    "source_hash": "ad14a678f8f380d8",
+    "origin": "claude"
+  },
+  "audience.rules.notOnOther": {
+    "text": "Pas sur une autre liste",
+    "source_hash": "7b300fe816ab0e5d",
+    "origin": "claude"
+  },
+  "audience.snap.people": {
+    "text": "Personnes",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "audience.snap.open": {
+    "text": "Enregistrer ces personnes telles qu’elles sont maintenant",
+    "source_hash": "b09cd534c4a91ddd",
+    "origin": "claude"
+  },
+  "audience.snap.name": {
+    "text": "Nom de la nouvelle liste",
+    "source_hash": "ce8da817291ce212",
+    "origin": "claude"
+  },
+  "audience.snap.keepsCount": {
+    "text": "Conserve exactement ces {count} personnes — la liste ne changera pas quand elles changeront.",
+    "source_hash": "1d55db50a30406c2",
+    "origin": "claude"
+  },
+  "audience.snap.keeps": {
+    "text": "Conserve exactement ces personnes — la liste ne changera pas quand elles changeront.",
+    "source_hash": "55a924dc446f9e8f",
+    "origin": "claude"
+  },
+  "audience.snap.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "audience.snap.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "audience.snap.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  }
+}

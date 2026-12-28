@@ -328,7 +328,7 @@ export const sendKey = (r) => `receipt-${r.id}-${Number(r.sent_count || 0) + 1}`
 export const deliver = async (tx, meta, receipt, { email, base }) => {
   const r = await refreshDonor(tx, meta, receipt);
   const msg = await composeReceipt(tx, meta.workspaceId, r, base);
-  const res = await sendEmail({ to: email, ...msg, idempotencyKey: sendKey(r) });
+  const res = await sendEmail({ essential: true, to: email, ...msg, idempotencyKey: sendKey(r) });
   const status = res.status === 'sent' ? 'sent' : res.status === 'failed' ? 'failed' : null;
   await tx.query(
     `update receipts set email_status = $3, email_note = $4,
@@ -365,7 +365,7 @@ export const voidText = (doc, link) => [
 export const deliverVoid = async (tx, meta, r, { email, base }) => {
   const settings = await loadSettings(tx, meta.workspaceId);
   const doc = docOf(r, settings, await campaignName(tx, meta.workspaceId));
-  const res = await sendEmail({
+  const res = await sendEmail({ essential: true,
     to: email,
     subject: `Receipt ${doc.number} from ${doc.campaign} is void`,
     text: voidText(doc, linkFor(base, r.token)),

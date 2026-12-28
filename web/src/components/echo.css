@@ -1,0 +1,7 @@
+/* The Echo (components/Echo.jsx), on Today. */
+.echo { margin-bottom: var(--s-4); padding: var(--s-4); background: var(--paper-0); border: var(--border); border-inline-start: 4px solid var(--ok); border-radius: var(--r-card); }
+.echo .today-h { margin-top: 0; }
+.echo__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.echo__what { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.echo__when { margin: 2px 0 0; color: var(--text-2); font-size: 14px; }
+.btn.echo__got { margin-top: var(--s-3); min-height: var(--ctl); padding: 0 16px; }

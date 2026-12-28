@@ -87,10 +87,15 @@ import SiteRow from '../components/SiteToday.jsx';
 import { demoServer, t as demoT } from '../demo.js';
 import { eventsOn } from '../events-words.js';
 import { liveT } from '../lang-store.js';
+import CrewAsks from '../components/CrewAsks.jsx';
+import MyBlocks, { ShiftWrap } from '../components/MyBlocks.jsx';
+import Echo from '../components/Echo.jsx';
 import todayEnglish from '@base-win/shared/i18n/en/today.js';
+import decideEnglish from '@base-win/shared/i18n/en/decide.js';
 
 // Today's words (shared/i18n/en/today.js), through t().
 const todayT = liveT(todayEnglish);
+const decideT = liveT(decideEnglish);
 // A count in bold inside a sentence: the {count} slot.
 const B = (v) => <strong key="count" className="mono">{v}</strong>;
 
@@ -554,6 +559,13 @@ function NeedsYou({ b, me }) {
     queryFn: () => apiGet(`/persons?tag=${PROSPECT_TAG}&limit=${PROSPECT_MAX}`),
   });
   const newVols = prospects.data?.persons?.length ?? 0;
+  // Drafts waiting for a manager's yes (ext/drafts, the Decide screen).
+  // Under ['drafts'], so a decision made there refreshes the count.
+  const toDecide = useQuery({
+    queryKey: ['drafts', 'pending', 'count'],
+    queryFn: () => apiGet('/drafts?status=pending'),
+    enabled: me?.role === 'manager',
+  }).data?.drafts?.length ?? 0;
   const followups = useFollowupCount(); // ladder follow-ups for staff
   const requests = useRequestsCount(); // asked for at the doors (ext/requests)
   // Letters and op-eds volunteers sent in (ext/letters): the desk's, with Media.
@@ -597,7 +609,7 @@ function NeedsYou({ b, me }) {
   const autoMissing = authWarn?.level === 'due' ? Number(auth.automaticMissing) || 0 : 0;
   const testsMissing = authWarn?.level === 'due' ? Number(auth.testsMissing) || 0 : 0;
   const empty = !flagged.length && !newVols && !shortShifts.length && !signs && !followups.n && !newTexts && !requests.n && !letters.n
-    && !connectEmail && !demoOff && !moved && !replies && !authWarn;
+    && !connectEmail && !demoOff && !moved && !replies && !authWarn && !toDecide;
 
   return (
     <section className="today-section" aria-labelledby="today-needs-h">
@@ -615,6 +627,9 @@ function NeedsYou({ b, me }) {
           {moreFlags > 0 && (
             <LinkRow to="/money" main={todayT('today.needs.moreGifts', { n: moreFlags, count: B(moreFlags) })}
               chip={overLimit()} chipCls="chip chip-warn" />
+          )}
+          {toDecide > 0 && (
+            <LinkRow to="/decide" main={<><strong className="mono">{num(toDecide)}</strong> {decideT('decide.today', { n: toDecide })}</>} />
           )}
           {newVols > 0 && (
             <LinkRow to={`/people?tag=${PROSPECT_TAG}`}
@@ -1025,6 +1040,13 @@ function VolunteerToday({ b, me }) {
       {/* Their walk list on a map that folds away (only with doors left). */}
       {firstOpen && !done && <MapWindow me={me} turfId={firstOpen.id} />}
 
+      {/* The desk asked whether they can take a seat on a short shift (ext/crews). */}
+      <CrewAsks me={me} />
+      {/* What they logged, since done by someone else (ext/echo). */}
+      <Echo me={me} />
+      {/* The shift they just finished: what they logged on it (ext/blocks). */}
+      <ShiftWrap />
+
       <ul className="today-rows today-next">
         <VoteInfoRow b={b} />
         <VolunteerShiftRow shifts={b.shifts ?? []} me={me} turfs={b.shiftTurfs} />
@@ -1049,6 +1071,9 @@ function VolunteerToday({ b, me }) {
       </ul>
 
       <MineLine you={mine.doors} team={f.doors} what="door" />
+
+      {/* The blocks they have had a conversation on (ext/blocks), once the city's blocks are loaded. */}
+      <MyBlocks />
 
       <More>
         <MineLine you={mine.calls} team={f.calls} what="call" small />
@@ -1275,6 +1300,8 @@ function DeskToday({ b, me, nav, toast }) {
         </p>
       )}
 
+      <CrewAsks me={me} />
+      <Echo me={me} />
       <NeedsYou b={b} me={me} />
 
       {/* Always something under it: the Calendar row, then the next shift and the filing dates. */}

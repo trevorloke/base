@@ -23,16 +23,21 @@ import { useGuide } from '../components/guide.js';
 import { useLiveChip } from '../components/GotvLive.js';
 import { PersonPicker } from '../components/PersonPicker.jsx';
 import { hasArea } from '../Shell.jsx';
+import { t as wt } from '../vote-words.js';
 import '../components/voted.css';
 import './shifts.css';
 import './surveys.css';
 import './gotv.css';
 
 const num = (n) => (Number(n) || 0).toLocaleString('en-CA');
-const plural = (n, one, many = `${one}s`) => `${num(n)} ${Number(n) === 1 ? one : many}`;
-const BANDS = [['support', 'Support'], ['undecided', 'Undecided'], ['opposed', 'Opposed'], ['unrated', 'Unrated']];
-const TABS = [['turnout', 'Turnout'], ['places', 'Voting places'], ['scrutineers', 'Scrutineers'], ['check', 'To check'], ['settings', 'Settings']];
+// Each holds its key, so the word follows the member's language.
+const BANDS = [['support', 'vote.band.support'], ['undecided', 'vote.band.undecided'], ['opposed', 'vote.band.opposed'], ['unrated', 'vote.band.unrated']];
+const TABS = [['turnout', 'vote.tab.turnout'], ['places', 'vote.tab.places'], ['scrutineers', 'vote.tab.scrutineers'], ['check', 'vote.toCheck'], ['settings', 'vote.tab.settings']];
 const SILENT_MS = 45 * 60_000;
+// The Ready list's lines by the server's key; a line this screen doesn't
+// know yet shows the server's own words.
+const READY_KEYS = { ceo: 'ceo', days: 'days', hours: 'hours', places: 'places', appointed: 'appointed', signed_in: 'signedIn', practice_run: 'practiceRun', briefed: 'briefed', no_deploys: 'noDeploys' };
+const readyWord = (r) => (Object.hasOwn(READY_KEYS, r.key) ? wt(`vote.ready.item.${READY_KEYS[r.key]}`) : r.label);
 const clock = (iso, tz) => (iso ? new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: tz }) : '');
 const hmWord = (hm) => {
   if (!/^\d{2}:\d{2}$/.test(hm || '')) return '';
@@ -40,7 +45,7 @@ const hmWord = (hm) => {
   return `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'a.m.' : 'p.m.'}`;
 };
 const dayWord = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' });
-const agoWord = (ms) => { const m = Math.max(1, Math.round((Date.now() - ms) / 60_000)); return `Updated ${m} min ago`; };
+const agoWord = (ms) => { const m = Math.max(1, Math.round((Date.now() - ms) / 60_000)); return wt('vote.turnout.updated', { count: m }); };
 
 export default function Voted() {
   const { me } = useOutletContext() ?? {};
@@ -84,12 +89,12 @@ export default function Voted() {
     }
   };
 
-  const head = <h1>Get out the vote</h1>;
+  const head = <h1>{wt('vote.title')}</h1>;
   if (noSignal(q) || noSignal(status)) return <div className="gv-desk">{head}<NoSignal /></div>;
   if (status.isError || q.isError) {
-    return <div className="gv-desk">{head}<p className="error" role="alert">Unavailable — {(status.error || q.error).message} <button type="button" className="btn" onClick={refresh}>Try again</button></p></div>;
+    return <div className="gv-desk">{head}<p className="error" role="alert">{wt('vote.unavailable', { message: (status.error || q.error).message })} <button type="button" className="btn" onClick={refresh}>{wt('vote.tryAgain')}</button></p></div>;
   }
-  if (!status.data || !q.data) return <div className="gv-desk">{head}<p className="muted">Loading…</p></div>;
+  if (!status.data || !q.data) return <div className="gv-desk">{head}<p className="muted">{wt('vote.loading')}</p></div>;
   const s = status.data;
   const sum = q.data;
   const mode = s.practice ? 'practice' : s.manual ? 'on' : s.on ? 'auto' : 'off';
@@ -99,10 +104,10 @@ export default function Voted() {
       <Header ctx={ctx} mode={mode} />
       {error && <p className="error" role="alert">{error}</p>}
       <Numbers ctx={ctx} />
-      <div className="gv-tabs" role="tablist" aria-label="Get out the vote">
+      <div className="gv-tabs" role="tablist" aria-label={wt('vote.title')}>
         {TABS.map(([k, label]) => (
           <button key={k} type="button" role="tab" id={`gv-tab-${k}`} aria-selected={tab === k} aria-controls="gv-panel" onClick={() => setTab(k)}>
-            {label}{k === 'check' && checks.data?.checks?.length ? ` · ${num(checks.data.checks.length)}` : ''}
+            {wt(label)}{k === 'check' && checks.data?.checks?.length ? ` · ${num(checks.data.checks.length)}` : ''}
           </button>
         ))}
       </div>
@@ -123,16 +128,16 @@ function Header({ ctx, mode }) {
   const [ask, setAsk] = useState(null); // 'on' | 'off' | 'end'
   const [picking, setPicking] = useState(false);
   const group = (setup.data?.posts || 0) + (setup.data?.practice_users?.length || 0);
-  const chip = mode === 'on' ? <span className="chip">On</span>
-    : mode === 'auto' ? <span className="chip">On by itself today</span>
-      : mode === 'practice' ? <span className="chip gv-warnchip">Practice · {plural(group, 'person', 'people')}</span>
-        : <span className="chip">Off</span>;
+  const chip = mode === 'on' ? <span className="chip">{wt('vote.chip.on')}</span>
+    : mode === 'auto' ? <span className="chip">{wt('vote.chip.auto')}</span>
+      : mode === 'practice' ? <span className="chip gv-warnchip">{wt('vote.chip.practice', { n: group, count: num(group) })}</span>
+        : <span className="chip">{wt('vote.chip.off')}</span>;
   const days = (s.advance_days?.length || 0) + (s.election_day ? 1 : 0);
   const ready = setup.data?.ready || [];
   const readyDone = ready.filter((r) => r.done).length;
   const line = mode === 'practice'
-    ? `Practice — only the ${plural(group, 'person', 'people')} practising see this. Marks are wiped when practice ends.`
-    : mode === 'off' ? (days ? 'Turns on by itself on your voting days.' : 'Add your voting days in Settings.')
+    ? wt('vote.line.practice', { n: group, count: num(group) })
+    : mode === 'off' ? (days ? wt('vote.line.auto') : wt('vote.line.addDays'))
       : null;
   const value = mode === 'auto' ? 'on' : mode;
   // A voting day with "turn on by itself": Off must stop that too, or it stays on.
@@ -150,21 +155,19 @@ function Header({ ctx, mode }) {
     await run('vote.settings', { mode: m, ...(ask === 'off' && autoToday ? { auto: false } : {}) });
   };
   const words = {
-    on: 'Turn GOTV on for every volunteer?',
-    off: autoToday
-      ? 'Turn GOTV off? The Voted ✓ buttons go away, and it stops turning on by itself on your voting days.'
-      : 'Turn GOTV off? The Voted ✓ buttons go away.',
-    end: 'End practice and wipe practice marks on every phone?',
+    on: wt('vote.ask.on'),
+    off: autoToday ? wt('vote.ask.offAuto') : wt('vote.ask.off'),
+    end: wt('vote.ask.end'),
   };
   return (
     <header>
       <div className="gv-desk__top">
         <div>
           <div className="gv-desk__title">
-            <h1>Get out the vote</h1>
+            <h1>{wt('vote.title')}</h1>
             {chip}
             {mode === 'off' && ready.length > 0 && (
-              <button type="button" className="chip" onClick={() => setTab('settings')}>Ready {readyDone} of {ready.length}</button>
+              <button type="button" className="chip" onClick={() => setTab('settings')}>{wt('vote.chip.ready', { done: readyDone, total: ready.length })}</button>
             )}
           </div>
           {line && <p className="gv-under">{line}</p>}
@@ -175,21 +178,21 @@ function Header({ ctx, mode }) {
           )}
         </div>
         <div>
-          <div className="gv-switch" role="radiogroup" aria-label="GOTV">
-            {[['off', 'Off'], ['practice', 'Practice'], ['on', 'On']].map(([v, label]) => (
+          <div className="gv-switch" role="radiogroup" aria-label={wt('vote.switch.aria')}>
+            {[['off', wt('vote.chip.off')], ['practice', wt('vote.practice')], ['on', wt('vote.chip.on')]].map(([v, label]) => (
               <button key={v} type="button" role="radio" aria-checked={value === v} disabled={!isManager || busy || !online}
                 onClick={() => pick(v)}>{label}</button>
             ))}
           </div>
-          {!online && <p className="gv-under">Needs signal</p>}
-          {!isManager && <p className="gv-under">A manager turns this on.</p>}
+          {!online && <p className="gv-under">{wt('vote.needsSignal')}</p>}
+          {!isManager && <p className="gv-under">{wt('vote.managerOnly')}</p>}
         </div>
       </div>
       {ask && (
         <div className="gv-ask" role="alertdialog" aria-label={words[ask]}>
           <span>{words[ask]}</span>
-          <button type="button" className="btn" onClick={confirm} disabled={busy}>Yes</button>
-          <button type="button" className="btn btn-quiet" onClick={() => setAsk(null)}>No</button>
+          <button type="button" className="btn" onClick={confirm} disabled={busy}>{wt('vote.yes')}</button>
+          <button type="button" className="btn btn-quiet" onClick={() => setAsk(null)}>{wt('vote.no')}</button>
         </div>
       )}
       {picking && <PracticeSheet ctx={ctx} onClose={() => setPicking(false)} />}
@@ -213,10 +216,10 @@ function PracticeSheet({ ctx, onClose }) {
   };
   return (
     <section className="gv-sheet" aria-labelledby="gv-practice-h">
-      <h2 id="gv-practice-h">Who’s practising</h2>
+      <h2 id="gv-practice-h">{wt('vote.practise.title')}</h2>
       <ul className="gv-pick-list">
         {posted.map((p) => (
-          <li key={p.id}><label className="gv-check"><input type="checkbox" checked disabled /> {p.name} <span className="muted">· {p.role === 'runner' ? 'Runner' : 'Scrutineer'}</span></label></li>
+          <li key={p.id}><label className="gv-check"><input type="checkbox" checked disabled /> {p.name} <span className="muted">· {p.role === 'runner' ? wt('vote.role.runner') : wt('vote.role.scrutineer')}</span></label></li>
         ))}
         {shown.map((m) => (
           <li key={m.id}><label className="gv-check">
@@ -225,12 +228,12 @@ function PracticeSheet({ ctx, onClose }) {
         ))}
       </ul>
       <div className="gv-field">
-        <label htmlFor="gv-practice-find">Add someone</label>
-        <input id="gv-practice-find" className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="A name" autoComplete="off" />
+        <label htmlFor="gv-practice-find">{wt('vote.practise.add')}</label>
+        <input id="gv-practice-find" className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder={wt('vote.practise.name')} autoComplete="off" />
       </div>
       <div className="gv-sheet__acts">
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={start}>Start practice</button>
-        <button type="button" className="btn btn-quiet" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={start}>{wt('vote.practise.start')}</button>
+        <button type="button" className="btn btn-quiet" onClick={onClose}>{wt('vote.cancel')}</button>
       </div>
     </section>
   );
@@ -242,25 +245,25 @@ function Numbers({ ctx }) {
   const pct = sum.supporters ? Math.min(100, Math.round((sum.supporters_voted / sum.supporters) * 100)) : 0;
   const list = posts.data?.posts;
   const onDuty = (sum.by_place || []).reduce((n, p) => n + (p.scrutineers_on_duty || 0), 0);
-  const practiceChip = s.practice ? <span className="chip gv-warnchip">Practice</span> : null;
+  const practiceChip = s.practice ? <span className="chip gv-warnchip">{wt('vote.practice')}</span> : null;
   return (
     <div className="gv-nums">
       <div className="gv-num">
-        <span className="gv-num__big mono">{num(sum.supporters_voted)} <span className="gv-num__label">of {num(sum.supporters)}</span></span>
-        <span className="gv-num__label">supporters voted {practiceChip}</span>
-        <span className="gv-bar" role="progressbar" aria-label="Supporters voted" aria-valuemin={0} aria-valuemax={sum.supporters || 0} aria-valuenow={Math.min(sum.supporters_voted || 0, sum.supporters || 0)}><span style={{ width: `${pct}%` }} /></span>
+        <span className="gv-num__big mono">{num(sum.supporters_voted)} <span className="gv-num__label">{wt('vote.nums.of', { total: num(sum.supporters) })}</span></span>
+        <span className="gv-num__label">{wt('vote.nums.supportersVoted')} {practiceChip}</span>
+        <span className="gv-bar" role="progressbar" aria-label={wt('vote.nums.supportersVotedAria')} aria-valuemin={0} aria-valuemax={sum.supporters || 0} aria-valuenow={Math.min(sum.supporters_voted || 0, sum.supporters || 0)}><span style={{ width: `${pct}%` }} /></span>
       </div>
       <div className="gv-num">
         <span className="gv-num__big mono">{num(sum.marked_hour)}</span>
-        <span className="gv-num__label">marked in the last hour {practiceChip}</span>
+        <span className="gv-num__label">{wt('vote.nums.markedHour')} {practiceChip}</span>
       </div>
       <div className="gv-num">
-        <span className="gv-num__big mono">{list ? `${num(onDuty)} of ${num(list.filter((p) => p.role === 'scrutineer').length)}` : posts.isError ? 'Unavailable' : 'Loading…'}</span>
-        <span className="gv-num__label">scrutineers on duty</span>
+        <span className="gv-num__big mono">{list ? wt('vote.nums.onDutyOf', { count: num(onDuty), total: num(list.filter((p) => p.role === 'scrutineer').length) }) : posts.isError ? wt('vote.unavailableShort') : wt('vote.loading')}</span>
+        <span className="gv-num__label">{wt('vote.nums.onDuty')}</span>
       </div>
       <div className="gv-num">
-        <span className="gv-num__big mono">{checks.data ? num(checks.data.checks.length) : checks.isError ? 'Unavailable' : 'Loading…'}</span>
-        <button type="button" className="btn btn-quiet gv-num__label" onClick={() => setTab('check')}>To check</button>
+        <span className="gv-num__big mono">{checks.data ? num(checks.data.checks.length) : checks.isError ? wt('vote.unavailableShort') : wt('vote.loading')}</span>
+        <button type="button" className="btn btn-quiet gv-num__label" onClick={() => setTab('check')}>{wt('vote.toCheck')}</button>
       </div>
     </div>
   );
@@ -273,35 +276,35 @@ function Turnout({ ctx }) {
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30_000); return () => clearInterval(t); }, []);
   const rows = [...(sum.by_turf || [])].map((t) => ({ ...t, left: Math.max(0, t.supporters - t.voted) })).sort((a, b) => b.left - a.left || a.name.localeCompare(b.name));
-  const chip = live?.live ? 'Live' : agoWord(ctx.summaryAt || Date.now());
+  const chip = live?.live ? wt('vote.turnout.live') : agoWord(ctx.summaryAt || Date.now());
   return (
-    <section aria-label="Turnout">
+    <section aria-label={wt('vote.tab.turnout')}>
       <div className="gv-tablehead">
-        <ul className="vt-bands" aria-label="Voted, by rating">
-          {BANDS.map(([key, label]) => <li key={key}><span className="chip">{label} · {num(sum.by_band?.[key])}</span></li>)}
+        <ul className="vt-bands" aria-label={wt('vote.turnout.byRating')}>
+          {BANDS.map(([key, label]) => <li key={key}><span className="chip">{wt(label)} · {num(sum.by_band?.[key])}</span></li>)}
         </ul>
         <span className={`chip gv-live${live?.live ? ' is-live' : ''}`}>{chip}</span>
       </div>
       {rows.length ? (
         <table className="gv-table">
-          <thead><tr><th>Turf</th><th className="num">Supporters</th><th className="num">Voted</th><th className="num">Not marked yet</th><th className="num">%</th><th><span className="gv-sr">Walk list</span></th></tr></thead>
+          <thead><tr><th>{wt('vote.col.turf')}</th><th className="num">{wt('vote.col.supporters')}</th><th className="num">{wt('vote.col.voted')}</th><th className="num">{wt('vote.col.notMarked')}</th><th className="num">%</th><th><span className="gv-sr">{wt('vote.col.walkList')}</span></th></tr></thead>
           <tbody>
             {rows.map((t) => {
               const pct = t.supporters ? Math.round((t.voted / t.supporters) * 100) : 0;
               return (
                 <tr key={t.turf_id}>
-                  <td><strong>{t.name}</strong><span className="gv-rowsub gv-phone-only">{num(t.left)} not marked yet · {pct}%</span></td>
+                  <td><strong>{t.name}</strong><span className="gv-rowsub gv-phone-only">{wt('vote.turnout.left', { count: num(t.left), pct })}</span></td>
                   <td className="num gv-hide-phone">{num(t.supporters)}</td>
                   <td className="num gv-hide-phone">{num(t.voted)}</td>
                   <td className="num gv-hide-phone">{num(t.left)}</td>
                   <td className="num gv-hide-phone">{pct}%</td>
-                  <td className="gv-acts"><Link className="btn" to={`/turfs/${t.turf_id}`}>Walk list</Link></td>
+                  <td className="gv-acts"><Link className="btn" to={`/turfs/${t.turf_id}`}>{wt('vote.col.walkList')}</Link></td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-      ) : <p className="vt-empty">No turfs yet — draw one on the map to see this by turf.</p>}
+      ) : <p className="vt-empty">{wt('vote.turnout.none')}</p>}
     </section>
   );
 }
@@ -313,31 +316,31 @@ function Places({ ctx }) {
   const held = s.send === 'after_close' && !s.send_open && (s.voting_day || s.on);
   if (!places.length) {
     return (
-      <section aria-label="Voting places">
-        <p className="vt-empty">No voting places yet.</p>
+      <section aria-label={wt('vote.tab.places')}>
+        <p className="vt-empty">{wt('vote.places.none')}</p>
         {hasArea(me, 'site')
-          ? <Link className="btn" to="/website/guide">Add voting places</Link>
-          : <p className="gv-under">Ask whoever runs the website to add the voting places in the voter guide.</p>}
+          ? <Link className="btn" to="/website/guide">{wt('vote.places.add')}</Link>
+          : <p className="gv-under">{wt('vote.places.ask')}</p>}
       </section>
     );
   }
   return (
-    <section aria-label="Voting places">
-      {held && <p className="gv-under">Names arrive after polls close.</p>}
+    <section aria-label={wt('vote.tab.places')}>
+      {held && <p className="gv-under">{wt('vote.places.held')}</p>}
       <table className="gv-table">
-        <thead><tr><th>Place</th><th>Closes</th><th className="num">Scrutineers</th><th className="num">Names today</th><th>Last name at</th><th><span className="gv-sr">More</span></th></tr></thead>
+        <thead><tr><th>{wt('vote.col.place')}</th><th>{wt('vote.col.closes')}</th><th className="num">{wt('vote.col.scrutineers')}</th><th className="num">{wt('vote.col.namesToday')}</th><th>{wt('vote.col.lastAt')}</th><th><span className="gv-sr">{wt('vote.col.more')}</span></th></tr></thead>
         <tbody>
           {places.map((p) => {
             const open = p.open_today !== false && (s.send === 'live' || (p.closes_at && Date.now() >= Date.parse(p.closes_at)) || s.send_open);
             const silent = open && p.scrutineers_on_duty > 0 && (!p.last_at || Date.now() - Date.parse(p.last_at) > SILENT_MS);
             return (
               <tr key={p.place_id}>
-                <td><strong>{p.name}</strong>{silent && <span className="chip gv-warnchip gv-rowsub">No names for 45 min</span>}</td>
-                <td>{p.open_today === false ? <span className="chip">Not open today</span> : p.closes_hm ? hmWord(p.closes_hm) : p.closes_at ? clock(p.closes_at, tz) : 'Not entered'}</td>
+                <td><strong>{p.name}</strong>{silent && <span className="chip gv-warnchip gv-rowsub">{wt('vote.places.silent')}</span>}</td>
+                <td>{p.open_today === false ? <span className="chip">{wt('vote.places.notOpen')}</span> : p.closes_hm ? hmWord(p.closes_hm) : p.closes_at ? clock(p.closes_at, tz) : wt('vote.places.notEntered')}</td>
                 <td className="num">{num(p.scrutineers_on_duty)}</td>
                 <td className="num">{num(p.marks_today)}</td>
                 <td>{p.last_at ? clock(p.last_at, tz) : '—'}</td>
-                <td className="gv-acts"><Link className="btn" to={`/gotv?place=${p.place_id}`}>Enter a sheet</Link></td>
+                <td className="gv-acts"><Link className="btn" to={`/gotv?place=${p.place_id}`}>{wt('vote.places.enter')}</Link></td>
               </tr>
             );
           })}
@@ -353,62 +356,62 @@ function Scrutineers({ ctx }) {
   const [adding, setAdding] = useState(null); // null | {} | post (Change)
   const [code, setCode] = useState(null); // { name, url, qr_svg }
   const [more, setMore] = useState(null);
-  if (posts.isError) return <p className="error" role="alert">Unavailable — {posts.error.message}</p>;
-  if (!posts.data) return <p className="muted">Loading…</p>;
+  if (posts.isError) return <p className="error" role="alert">{wt('vote.unavailable', { message: posts.error.message })}</p>;
+  if (!posts.data) return <p className="muted">{wt('vote.loading')}</p>;
   const list = posts.data.posts;
   const signinCode = async (p) => {
     const r = await run('gotv.signin.code', { user_id: p.user_id });
     if (r) setCode({ name: p.name, ...r });
   };
   return (
-    <section aria-label="Scrutineers">
+    <section aria-label={wt('vote.tab.scrutineers')}>
       <div className="gv-tablehead">
-        <p className="gv-under">{plural(list.length, 'scrutineer or runner', 'scrutineers and runners')}</p>
-        {isManager && <button type="button" className="btn" onClick={() => setAdding({})}>Add a scrutineer</button>}
+        <p className="gv-under">{wt('vote.posts.count', { n: list.length, count: num(list.length) })}</p>
+        {isManager && <button type="button" className="btn" onClick={() => setAdding({})}>{wt('vote.posts.add')}</button>}
       </div>
       {adding && <PostSheet ctx={ctx} post={adding} onClose={() => setAdding(null)} />}
       {code && (
         <section className="gv-sheet" aria-labelledby="gv-code-h">
-          <h2 id="gv-code-h">Sign-in code for {code.name}</h2>
-          <div className="gv-qr" aria-label="QR code" dangerouslySetInnerHTML={{ __html: code.qr_svg }} />
+          <h2 id="gv-code-h">{wt('vote.posts.codeFor', { name: code.name })}</h2>
+          <div className="gv-qr" aria-label={wt('vote.posts.qr')} dangerouslySetInnerHTML={{ __html: code.qr_svg }} />
           <p className="gv-url mono">{code.url}</p>
-          <p className="gv-under">Works once, for 15 minutes. Show the QR on your screen; a link sent by text or chat may be opened by the app’s preview.</p>
-          <button type="button" className="btn btn-quiet" onClick={() => setCode(null)}>Done</button>
+          <p className="gv-under">{wt('vote.posts.codeHint')}</p>
+          <button type="button" className="btn btn-quiet" onClick={() => setCode(null)}>{wt('vote.done')}</button>
         </section>
       )}
       {list.length ? (
         <table className="gv-table">
-          <thead><tr><th>Name</th><th>Role</th><th>Place</th><th>Days</th><th>Status</th><th><span className="gv-sr">More</span></th></tr></thead>
+          <thead><tr><th>{wt('vote.col.name')}</th><th>{wt('vote.col.role')}</th><th>{wt('vote.col.place')}</th><th>{wt('vote.col.days')}</th><th>{wt('vote.col.status')}</th><th><span className="gv-sr">{wt('vote.col.more')}</span></th></tr></thead>
           <tbody>
             {list.map((p) => (
               <tr key={p.id}>
                 <td><strong>{p.name}</strong></td>
-                <td>{p.role === 'runner' ? 'Runner' : 'Scrutineer'}</td>
-                <td>{p.place?.name || 'Any voting place'}</td>
-                <td>{p.days?.length ? p.days.map(dayWord).join(', ') : 'All voting days'}
-                  {p.not_open?.length > 0 && <span className="gv-rowsub gv-flag">Not open on {p.not_open.map(dayWord).join(', ')}</span>}</td>
+                <td>{p.role === 'runner' ? wt('vote.role.runner') : wt('vote.role.scrutineer')}</td>
+                <td>{p.place?.name || wt('vote.posts.anyPlace')}</td>
+                <td>{p.days?.length ? p.days.map(dayWord).join(', ') : wt('vote.posts.allDays')}
+                  {p.not_open?.length > 0 && <span className="gv-rowsub gv-flag">{wt('vote.posts.notOpenOn', { days: p.not_open.map(dayWord).join(', ') })}</span>}</td>
                 <td>
                   <span className="gv-chips">
-                    <span className="chip">{p.signed_in ? 'Signed in' : 'Not signed in yet'}</span>
-                    <span className="chip">{p.appointed ? 'Appointed' : 'Not appointed'}</span>
-                    {p.limit_reached && <span className="chip gv-warnchip">{p.name.split(' ')[0]} reached today’s look-up limit</span>}
+                    <span className="chip">{p.signed_in ? wt('vote.posts.signedIn') : wt('vote.posts.notSignedIn')}</span>
+                    <span className="chip">{p.appointed ? wt('vote.posts.appointed') : wt('vote.posts.notAppointed')}</span>
+                    {p.limit_reached && <span className="chip gv-warnchip">{wt('vote.posts.limit', { name: p.name.split(' ')[0] })}</span>}
                   </span>
-                  {p.limit_reached && isManager && <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => run('gotv.find.allow', { user_id: p.user_id })}>Allow 2,000 more today</button>}
+                  {p.limit_reached && isManager && <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => run('gotv.find.allow', { user_id: p.user_id })}>{wt('vote.posts.allowMore')}</button>}
                 </td>
                 <td className="gv-acts">
                   {isManager && (more === p.id ? (
                     <>
-                      <button type="button" className="btn" disabled={busy} onClick={() => signinCode(p)}>Sign-in code</button>
-                      <button type="button" className="btn" onClick={() => { setAdding(p); setMore(null); }}>Change</button>
-                      <button type="button" className="btn" disabled={busy} onClick={() => run('gotv.post.end', { id: p.id })}>End</button>
+                      <button type="button" className="btn" disabled={busy} onClick={() => signinCode(p)}>{wt('vote.posts.signinCode')}</button>
+                      <button type="button" className="btn" onClick={() => { setAdding(p); setMore(null); }}>{wt('vote.posts.change')}</button>
+                      <button type="button" className="btn" disabled={busy} onClick={() => run('gotv.post.end', { id: p.id })}>{wt('vote.posts.end')}</button>
                     </>
-                  ) : <button type="button" className="btn btn-quiet" aria-expanded={false} onClick={() => setMore(p.id)}>More</button>)}
+                  ) : <button type="button" className="btn btn-quiet" aria-expanded={false} onClick={() => setMore(p.id)}>{wt('vote.col.more')}</button>)}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-      ) : <p className="vt-empty">No scrutineers yet.</p>}
+      ) : <p className="vt-empty">{wt('vote.posts.none')}</p>}
     </section>
   );
 }
@@ -431,38 +434,38 @@ function PostSheet({ ctx, post, onClose }) {
   };
   return (
     <section className="gv-sheet" aria-labelledby="gv-post-h">
-      <h2 id="gv-post-h">{post.id ? `Change ${post.name}’s post` : 'Add a scrutineer'}</h2>
+      <h2 id="gv-post-h">{post.id ? wt('vote.posts.changePost', { name: post.name }) : wt('vote.posts.add')}</h2>
       <div className="gv-field">
-        <label htmlFor="gv-who">Who</label>
+        <label htmlFor="gv-who">{wt('vote.posts.who')}</label>
         <select id="gv-who" className="input" value={who} disabled={Boolean(post.id)} onChange={(e) => setWho(e.target.value)}>
-          <option value="">Pick a volunteer</option>
+          <option value="">{wt('vote.posts.pickVolunteer')}</option>
           {vols.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
       </div>
       <fieldset className="gv-field gv-radio">
-        <legend className="gv-under">Scrutineer or runner</legend>
-        <label><input type="radio" name="gv-role" checked={role === 'scrutineer'} onChange={() => setRole('scrutineer')} /> Scrutineer (at one voting place)</label>
-        <label><input type="radio" name="gv-role" checked={role === 'runner'} onChange={() => setRole('runner')} /> Runner (carries any place’s sheets)</label>
+        <legend className="gv-under">{wt('vote.posts.roleLegend')}</legend>
+        <label><input type="radio" name="gv-role" checked={role === 'scrutineer'} onChange={() => setRole('scrutineer')} /> {wt('vote.posts.roleScrutineer')}</label>
+        <label><input type="radio" name="gv-role" checked={role === 'runner'} onChange={() => setRole('runner')} /> {wt('vote.posts.roleRunner')}</label>
       </fieldset>
       <div className="gv-field">
-        <label htmlFor="gv-place">Voting place</label>
+        <label htmlFor="gv-place">{wt('vote.posts.place')}</label>
         <select id="gv-place" className="input" value={place} onChange={(e) => setPlace(e.target.value)}>
-          <option value="">{role === 'runner' ? 'Any voting place' : 'Pick a voting place'}</option>
+          <option value="">{role === 'runner' ? wt('vote.posts.anyPlace') : wt('vote.posts.pickPlace')}</option>
           {(places.data?.places || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </div>
       <fieldset className="gv-field gv-radio">
-        <legend className="gv-under">Days</legend>
-        <label><input type="radio" name="gv-days" checked={allDays} onChange={() => setAllDays(true)} /> All voting days</label>
-        <label><input type="radio" name="gv-days" checked={!allDays} onChange={() => setAllDays(false)} /> Pick days</label>
+        <legend className="gv-under">{wt('vote.col.days')}</legend>
+        <label><input type="radio" name="gv-days" checked={allDays} onChange={() => setAllDays(true)} /> {wt('vote.posts.allDays')}</label>
+        <label><input type="radio" name="gv-days" checked={!allDays} onChange={() => setAllDays(false)} /> {wt('vote.posts.pickDays')}</label>
         {!allDays && voting.map((d) => (
           <label key={d} className="gv-check"><input type="checkbox" checked={days.includes(d)} onChange={(e) => setDays((l) => (e.target.checked ? [...l, d].sort() : l.filter((x) => x !== d)))} /> {dayWord(d)}</label>
         ))}
       </fieldset>
-      <label className="gv-check"><input type="checkbox" checked={appointed} onChange={(e) => setAppointed(e.target.checked)} /> Appointment sent to the Chief Election Officer</label>
+      <label className="gv-check"><input type="checkbox" checked={appointed} onChange={(e) => setAppointed(e.target.checked)} /> {wt('vote.posts.appointedSent')}</label>
       <div className="gv-sheet__acts">
-        <button type="button" className="btn btn-primary" disabled={busy || !who || (role === 'scrutineer' && !place)} onClick={save}>Save</button>
-        <button type="button" className="btn btn-quiet" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-primary" disabled={busy || !who || (role === 'scrutineer' && !place)} onClick={save}>{wt('vote.save')}</button>
+        <button type="button" className="btn btn-quiet" onClick={onClose}>{wt('vote.cancel')}</button>
       </div>
     </section>
   );
@@ -472,21 +475,21 @@ function PostSheet({ ctx, post, onClose }) {
 function ToCheck({ ctx }) {
   const { checks, run, busy, tz } = ctx;
   const [finding, setFinding] = useState(null);
-  if (checks.isError) return <p className="error" role="alert">Unavailable — {checks.error.message}</p>;
-  if (!checks.data) return <p className="muted">Loading…</p>;
+  if (checks.isError) return <p className="error" role="alert">{wt('vote.unavailable', { message: checks.error.message })}</p>;
+  if (!checks.data) return <p className="muted">{wt('vote.loading')}</p>;
   const list = checks.data.checks;
-  if (!list.length) return <p className="vt-empty">Nothing to check.</p>;
+  if (!list.length) return <p className="vt-empty">{wt('vote.check.none')}</p>;
   return (
-    <section aria-label="To check">
+    <section aria-label={wt('vote.toCheck')}>
       <table className="gv-table">
-        <thead><tr><th>Typed</th><th>Place</th><th>Written</th><th>By</th><th><span className="gv-sr">Actions</span></th></tr></thead>
+        <thead><tr><th>{wt('vote.col.typed')}</th><th>{wt('vote.col.place')}</th><th>{wt('vote.col.written')}</th><th>{wt('vote.col.by')}</th><th><span className="gv-sr">{wt('vote.col.actions')}</span></th></tr></thead>
         <tbody>
           {list.map((k) => (
             <tr key={k.id}>
               <td><strong>{k.typed}</strong>
                 {finding === k.id && (
                   <div className="gv-sheet">
-                    <PersonPicker id={`gv-find-${k.id}`} allowCreate={false} autoFocus placeholder="Find who they meant"
+                    <PersonPicker id={`gv-find-${k.id}`} allowCreate={false} autoFocus placeholder={wt('vote.check.findWho')}
                       onPick={async (p) => { const r = await run('gotv.check.resolve', { id: k.id, person_id: p.id, outcome: 'marked' }); if (r) setFinding(null); }} />
                   </div>
                 )}
@@ -495,8 +498,8 @@ function ToCheck({ ctx }) {
               <td>{clock(k.written_at, tz)}</td>
               <td>{k.by_name || '—'}</td>
               <td className="gv-acts">
-                <button type="button" className="btn" onClick={() => setFinding(finding === k.id ? null : k.id)}>Find</button>
-                <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => run('gotv.check.resolve', { id: k.id, outcome: 'not_ours' })}>Not ours</button>
+                <button type="button" className="btn" onClick={() => setFinding(finding === k.id ? null : k.id)}>{wt('vote.check.find')}</button>
+                <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => run('gotv.check.resolve', { id: k.id, outcome: 'not_ours' })}>{wt('vote.check.notOurs')}</button>
               </td>
             </tr>
           ))}
@@ -511,25 +514,25 @@ function Settings({ ctx }) {
   const { setup, isManager, run, busy, online } = ctx;
   const [ceo, setCeo] = useState(null); // { allows_live, note } while recording
   const [times, setTimes] = useState({});
-  if (setup.isError) return <p className="error" role="alert">Unavailable — {setup.error.message}</p>;
-  if (!setup.data) return <p className="muted">Loading…</p>;
+  if (setup.isError) return <p className="error" role="alert">{wt('vote.unavailable', { message: setup.error.message })}</p>;
+  if (!setup.data) return <p className="muted">{wt('vote.loading')}</p>;
   const st = setup.data;
   const allows = Boolean(st.ceo_answer?.allows_live);
   const off = !isManager || busy || !online;
   return (
-    <section aria-label="Settings">
+    <section aria-label={wt('vote.tab.settings')}>
       <VotingDays ctx={ctx} />
 
       <div className="gv-sec">
-        <h2>Closing times</h2>
+        <h2>{wt('vote.closes.title')}</h2>
         {st.days.length ? (
           <ul className="gv-closes">
             {st.days.map((d) => (
               <li key={d.day}>
                 <span className="gv-closes__day">{dayWord(d.day)}</span>
-                <span>{d.guide_close ? `From the voter guide: ${hmWord(d.guide_close)}` : 'Not in the voter guide'}</span>
+                <span>{d.guide_close ? wt('vote.closes.fromGuide', { time: hmWord(d.guide_close) }) : wt('vote.closes.notInGuide')}</span>
                 <label className="gv-field">
-                  <span>Closing time</span>
+                  <span>{wt('vote.closes.time')}</span>
                   <input className="input gv-time" placeholder="HH:MM" inputMode="numeric" disabled={off} value={times[d.day] ?? d.override ?? ''}
                     onChange={(e) => setTimes((t) => ({ ...t, [d.day]: e.target.value }))}
                     onBlur={() => {
@@ -538,81 +541,81 @@ function Settings({ ctx }) {
                       run('vote.settings', { close_override: { [d.day]: v || null } });
                     }} />
                 </label>
-                {d.places_differ > 0 && <span className="gv-rowsub">{plural(d.places_differ, 'place closes', 'places close')} at a different time</span>}
+                {d.places_differ > 0 && <span className="gv-rowsub">{wt('vote.closes.differ', { n: d.places_differ, count: num(d.places_differ) })}</span>}
               </li>
             ))}
           </ul>
-        ) : <p className="gv-under">Add your voting days first.</p>}
-        <p className="gv-under">Only if the voter guide doesn’t have it. From the elections office’s published hours.</p>
+        ) : <p className="gv-under">{wt('vote.closes.addDaysFirst')}</p>}
+        <p className="gv-under">{wt('vote.closes.hint')}</p>
       </div>
 
       <div className="gv-sec">
-        <h2>Scrutineers send names</h2>
-        <div className="gv-radio" role="radiogroup" aria-label="Scrutineers send names">
-          <label><input type="radio" name="gv-send" checked={st.send === 'after_close'} disabled={off} onChange={() => run('vote.settings', { send: 'after_close' })} /> After polls close</label>
-          <label className={allows ? '' : 'is-off'}><input type="radio" name="gv-send" checked={st.send === 'live'} disabled={off || !allows} onChange={() => run('vote.settings', { send: 'live' })} /> As soon as entered</label>
+        <h2>{wt('vote.send.title')}</h2>
+        <div className="gv-radio" role="radiogroup" aria-label={wt('vote.send.title')}>
+          <label><input type="radio" name="gv-send" checked={st.send === 'after_close'} disabled={off} onChange={() => run('vote.settings', { send: 'after_close' })} /> {wt('vote.send.afterClose')}</label>
+          <label className={allows ? '' : 'is-off'}><input type="radio" name="gv-send" checked={st.send === 'live'} disabled={off || !allows} onChange={() => run('vote.settings', { send: 'live' })} /> {wt('vote.send.live')}</label>
         </div>
-        {!allows && <p className="gv-under">Record the Chief Election Officer’s answer first.</p>}
+        {!allows && <p className="gv-under">{wt('vote.send.recordFirst')}</p>}
         {isManager && st.voting_day && st.held_today && (
-          <button type="button" className="btn" disabled={off} onClick={() => run('vote.settings', { release: true })}>Polls are closed — send names now</button>
+          <button type="button" className="btn" disabled={off} onClick={() => run('vote.settings', { release: true })}>{wt('vote.send.release')}</button>
         )}
       </div>
 
       <div className="gv-sec">
-        <h2>Volunteers see who voted</h2>
-        <div className="gv-radio" role="radiogroup" aria-label="Volunteers see who voted">
-          <label><input type="radio" name="gv-scope" checked={st.scope === 'turfs'} disabled={off} onChange={() => run('vote.settings', { scope: 'turfs' })} /> In their turfs and phone banks</label>
-          <label><input type="radio" name="gv-scope" checked={st.scope === 'campaign'} disabled={off} onChange={() => run('vote.settings', { scope: 'campaign' })} /> Anywhere in the city</label>
+        <h2>{wt('vote.scope.title')}</h2>
+        <div className="gv-radio" role="radiogroup" aria-label={wt('vote.scope.title')}>
+          <label><input type="radio" name="gv-scope" checked={st.scope === 'turfs'} disabled={off} onChange={() => run('vote.settings', { scope: 'turfs' })} /> {wt('vote.scope.turfs')}</label>
+          <label><input type="radio" name="gv-scope" checked={st.scope === 'campaign'} disabled={off} onChange={() => run('vote.settings', { scope: 'campaign' })} /> {wt('vote.scope.campaign')}</label>
         </div>
-        {st.scope === 'campaign' && <p className="gv-under">Every volunteer can see who voted anywhere in the city.</p>}
+        {st.scope === 'campaign' && <p className="gv-under">{wt('vote.scope.campaignNote')}</p>}
       </div>
 
       <div className="gv-sec">
-        <h2>A voted file</h2>
+        <h2>{wt('vote.file.title')}</h2>
         <p className="gv-under">
-          A voted file: <Link to="/people/import">People → Import</Link> with a Voted column (1/0 or a date). A file marks people; it never un-marks anyone.
-          {st.voting_day && st.send === 'after_close' && ' On a voting day, Voted lists from voting places go in after polls close.'}
+          {wt('vote.file.line', { link: <Link key="link" to="/people/import">{wt('vote.file.link')}</Link> })}
+          {st.voting_day && st.send === 'after_close' && <>{' '}{wt('vote.file.votingDay')}</>}
         </p>
       </div>
 
       <div className="gv-sec" id="gv-ready">
-        <h2>Ready</h2>
+        <h2>{wt('vote.ready.title')}</h2>
         <ul className="gv-ready">
           {st.ready.map((r) => (
             <li key={r.key} className={r.done ? 'is-done' : ''}>
               <span className="gv-ready__mark" aria-hidden="true">{r.done ? '✓' : '○'}</span>
               <div className="gv-ready__body">
-                <span>{r.label}</span>
-                <span className="gv-sr">{r.done ? ' — done' : ' — not yet'}</span>
-                {r.key === 'ceo' && r.answer && <span className="gv-rowsub">{r.answer.allows_live ? 'Yes: names may leave during voting' : 'No: names wait until polls close'}{r.answer.note ? ` · ${r.answer.note}` : ''}</span>}
+                <span>{readyWord(r)}</span>
+                <span className="gv-sr">{' '}{r.done ? wt('vote.ready.done') : wt('vote.ready.notYet')}</span>
+                {r.key === 'ceo' && r.answer && <span className="gv-rowsub">{r.answer.allows_live ? wt('vote.ceo.yes') : wt('vote.ceo.no')}{r.answer.note ? ` · ${r.answer.note}` : ''}</span>}
                 {r.key === 'ceo' && isManager && (ceo ? (
                   <div className="gv-sheet">
-                    <div className="gv-radio" role="radiogroup" aria-label="Their answer">
-                      <label><input type="radio" name="gv-ceo" checked={ceo.allows_live === true} onChange={() => setCeo((c) => ({ ...c, allows_live: true }))} /> Yes — names may leave the voting place during voting</label>
-                      <label><input type="radio" name="gv-ceo" checked={ceo.allows_live === false} onChange={() => setCeo((c) => ({ ...c, allows_live: false }))} /> No — only after it closes</label>
+                    <div className="gv-radio" role="radiogroup" aria-label={wt('vote.ceo.aria')}>
+                      <label><input type="radio" name="gv-ceo" checked={ceo.allows_live === true} onChange={() => setCeo((c) => ({ ...c, allows_live: true }))} /> {wt('vote.ceo.optYes')}</label>
+                      <label><input type="radio" name="gv-ceo" checked={ceo.allows_live === false} onChange={() => setCeo((c) => ({ ...c, allows_live: false }))} /> {wt('vote.ceo.optNo')}</label>
                     </div>
                     <div className="gv-field">
-                      <label htmlFor="gv-ceo-note">Note (who answered, when)</label>
+                      <label htmlFor="gv-ceo-note">{wt('vote.ceo.note')}</label>
                       <input id="gv-ceo-note" className="input" maxLength={300} value={ceo.note} onChange={(e) => setCeo((c) => ({ ...c, note: e.target.value }))} />
                     </div>
                     <div className="gv-sheet__acts">
-                      <button type="button" className="btn" disabled={off || ceo.allows_live == null} onClick={async () => { const r = await run('vote.settings', { ceo_answer: ceo }); if (r) setCeo(null); }}>Save the answer</button>
-                      <button type="button" className="btn btn-quiet" onClick={() => setCeo(null)}>Cancel</button>
+                      <button type="button" className="btn" disabled={off || ceo.allows_live == null} onClick={async () => { const r = await run('vote.settings', { ceo_answer: ceo }); if (r) setCeo(null); }}>{wt('vote.ceo.save')}</button>
+                      <button type="button" className="btn btn-quiet" onClick={() => setCeo(null)}>{wt('vote.cancel')}</button>
                     </div>
                   </div>
                 ) : (
-                  <div className="gv-ready__acts"><button type="button" className="btn btn-quiet" disabled={off} onClick={() => setCeo({ allows_live: r.answer ? r.answer.allows_live : null, note: r.answer?.note || '' })}>Record their answer</button></div>
+                  <div className="gv-ready__acts"><button type="button" className="btn btn-quiet" disabled={off} onClick={() => setCeo({ allows_live: r.answer ? r.answer.allows_live : null, note: r.answer?.note || '' })}>{wt('vote.ceo.record')}</button></div>
                 ))}
                 {r.tick && isManager && (
                   <div className="gv-ready__acts">
-                    <label className="gv-check"><input type="checkbox" checked={r.done} disabled={off} onChange={(e) => run('vote.settings', { ready: { key: r.key, done: e.target.checked } })} /> Done</label>
+                    <label className="gv-check"><input type="checkbox" checked={r.done} disabled={off} onChange={(e) => run('vote.settings', { ready: { key: r.key, done: e.target.checked } })} /> {wt('vote.done')}</label>
                   </div>
                 )}
               </div>
             </li>
           ))}
         </ul>
-        <p className="gv-under">An unticked line never stops GOTV from turning on.</p>
+        <p className="gv-under">{wt('vote.ready.hint')}</p>
       </div>
     </section>
   );
@@ -636,7 +639,7 @@ function VotingDays({ ctx }) {
     patch({ advance_days: [...new Set([...cur.advance_days, newDay])].sort() });
     setNewDay('');
   };
-  const done = () => { setDraft(null); setSaid('Saved'); clearTimeout(timer.current); timer.current = setTimeout(() => setSaid(null), 4000); };
+  const done = () => { setDraft(null); setSaid(true); clearTimeout(timer.current); timer.current = setTimeout(() => setSaid(null), 4000); };
   const save = async () => { if (await run('vote.settings', { election_day: cur.election_day || null, advance_days: cur.advance_days, auto: cur.auto })) done(); };
   const gDays = guide?.status !== 'not_out' ? (guide?.days || []) : [];
   const gAdvance = gDays.filter((d) => d.kind === 'advance').map((d) => d.day).sort();
@@ -647,52 +650,52 @@ function VotingDays({ ctx }) {
   const today = dayOf(new Date(), zoneOf(me));
   const nextDay = savedDays.find((d) => d >= today);
   const nextEvent = nextDay ? dayEvent({
-    uid: `vote-${nextDay}@base.win`, title: nextDay === s.election_day ? 'Election day' : 'Advance voting', day: nextDay, details: me?.workspace?.name || null,
+    uid: `vote-${nextDay}@base.win`, title: nextDay === s.election_day ? wt('vote.days.election') : wt('vote.days.advanceVoting'), day: nextDay, details: me?.workspace?.name || null,
   }) : null;
   const off = !isManager || busy;
   return (
     <div className="gv-sec">
-      <h2>Voting days</h2>
+      <h2>{wt('vote.days.title')}</h2>
       {guideDiffers && (
         <p className="vt-line vt-guide" role="status">
-          The voter guide has other days.{' '}
-          {isManager && <button type="button" className="btn vt-tap" disabled={busy || !online} onClick={takeGuideDays}>Use the guide’s days</button>}
+          {wt('vote.days.guideOther')}{' '}
+          {isManager && <button type="button" className="btn vt-tap" disabled={busy || !online} onClick={takeGuideDays}>{wt('vote.days.useGuide')}</button>}
         </p>
       )}
       <div className="field">
-        <label htmlFor="vt-date">Election day</label>
+        <label htmlFor="vt-date">{wt('vote.days.election')}</label>
         <input id="vt-date" type="date" className="input vt-date" value={cur.election_day || ''} disabled={off} onChange={(e) => patch({ election_day: e.target.value })} />
       </div>
       <div className="field">
-        <span className="vt-label" id="vt-adv-l">Advance-voting days</span>
+        <span className="vt-label" id="vt-adv-l">{wt('vote.days.advance')}</span>
         {cur.advance_days.length > 0 ? (
           <ul className="vt-days" aria-labelledby="vt-adv-l">
             {cur.advance_days.map((d) => (
               <li key={d} className="chip vt-day">
                 <span className="mono">{dayWord(d)}</span>
-                {isManager && <button type="button" className="vt-day__x" aria-label={`Take ${dayWord(d)} off`} disabled={busy} onClick={() => patch({ advance_days: cur.advance_days.filter((x) => x !== d) })}>✕</button>}
+                {isManager && <button type="button" className="vt-day__x" aria-label={wt('vote.days.takeOff', { day: dayWord(d) })} disabled={busy} onClick={() => patch({ advance_days: cur.advance_days.filter((x) => x !== d) })}>✕</button>}
               </li>
             ))}
           </ul>
-        ) : <p className="ops-meta">None yet.</p>}
+        ) : <p className="ops-meta">{wt('vote.days.noneYet')}</p>}
         {isManager && (
           <div className="vt-addday">
-            <input id="vt-newday" type="date" className="input vt-date" aria-label="An advance-voting day" value={newDay} disabled={busy} onChange={(e) => setNewDay(e.target.value)} />
-            <button type="button" className="btn vt-tap" disabled={busy || !newDay} onClick={addDay}>Add day</button>
+            <input id="vt-newday" type="date" className="input vt-date" aria-label={wt('vote.days.newDay')} value={newDay} disabled={busy} onChange={(e) => setNewDay(e.target.value)} />
+            <button type="button" className="btn vt-tap" disabled={busy || !newDay} onClick={addDay}>{wt('vote.days.addDay')}</button>
           </div>
         )}
       </div>
       <label className="ot-check vt-auto">
         <input type="checkbox" checked={cur.auto} disabled={off} onChange={(e) => patch({ auto: e.target.checked })} />
-        <span>Turn on by itself on these days (in the campaign’s time)</span>
+        <span>{wt('vote.days.auto')}</span>
       </label>
       {isManager && (
         <div className="vt-save">
-          <button type="button" className="btn vt-tap" disabled={busy || !changed || !online} onClick={save}>Save days</button>
-          {said && <span className="mono ok-text" role="status">✓ {said}</span>}
+          <button type="button" className="btn vt-tap" disabled={busy || !changed || !online} onClick={save}>{wt('vote.days.save')}</button>
+          {said && <span className="mono ok-text" role="status">✓ {wt('vote.days.saved')}</span>}
         </div>
       )}
-      {changed ? <p className="ops-meta">Save first to add these days to a calendar</p>
+      {changed ? <p className="ops-meta">{wt('vote.days.saveFirst')}</p>
         : savedDays.length > 0 && <AddToCalendar kind="vote" id="all" event={nextEvent} />}
     </div>
   );

@@ -1,0 +1,848 @@
+{
+  "vote.title": {
+    "text": "Faire sortir le vote",
+    "source_hash": "7e30f0eb723ad8bd",
+    "origin": "claude"
+  },
+  "vote.unavailable": {
+    "text": "Indisponible — {message}",
+    "source_hash": "77fbcf6782acaa85",
+    "origin": "claude"
+  },
+  "vote.unavailableShort": {
+    "text": "Indisponible",
+    "source_hash": "08885dd018d676bc",
+    "origin": "claude"
+  },
+  "vote.tryAgain": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "vote.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "vote.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "vote.done": {
+    "text": "Terminé",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "vote.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "vote.yes": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "vote.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "vote.practice": {
+    "text": "Exercice",
+    "source_hash": "71519ca809c93969",
+    "origin": "claude"
+  },
+  "vote.toCheck": {
+    "text": "À vérifier",
+    "source_hash": "252fd30c264b2b14",
+    "origin": "claude"
+  },
+  "vote.needsSignal": {
+    "text": "Il faut du signal",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  },
+  "vote.managerOnly": {
+    "text": "Un gestionnaire l’active.",
+    "source_hash": "33bd7fbde8b0d92f",
+    "origin": "claude"
+  },
+  "vote.tab.turnout": {
+    "text": "Participation",
+    "source_hash": "4bb7b09977b4b215",
+    "origin": "claude"
+  },
+  "vote.tab.places": {
+    "text": "Lieux de vote",
+    "source_hash": "44dab8d7f14d73fa",
+    "origin": "claude"
+  },
+  "vote.tab.scrutineers": {
+    "text": "Représentants",
+    "source_hash": "95a42f2b97e7974c",
+    "origin": "claude"
+  },
+  "vote.tab.settings": {
+    "text": "Réglages",
+    "source_hash": "3c3ebb9e731af521",
+    "origin": "claude"
+  },
+  "vote.band.support": {
+    "text": "Appui",
+    "source_hash": "facf91f75116f9d6",
+    "origin": "claude"
+  },
+  "vote.band.undecided": {
+    "text": "Indécis",
+    "source_hash": "72d1b83c959728a1",
+    "origin": "claude"
+  },
+  "vote.band.opposed": {
+    "text": "Opposés",
+    "source_hash": "93a3714ea181528b",
+    "origin": "claude"
+  },
+  "vote.band.unrated": {
+    "text": "Non évalués",
+    "source_hash": "58477d319a8637b8",
+    "origin": "claude"
+  },
+  "vote.chip.on": {
+    "text": "Activé",
+    "source_hash": "2fb39880e61b35cc",
+    "origin": "claude"
+  },
+  "vote.chip.auto": {
+    "text": "Activé automatiquement aujourd’hui",
+    "source_hash": "7d5be7fa564de7e7",
+    "origin": "claude"
+  },
+  "vote.chip.practice": {
+    "text": {
+      "one": "Exercice · {count} personne",
+      "many": "Exercice · {count} de personnes",
+      "other": "Exercice · {count} personnes"
+    },
+    "source_hash": "545d968f03706f0f",
+    "origin": "claude"
+  },
+  "vote.chip.off": {
+    "text": "Désactivé",
+    "source_hash": "426df38c97ce81ae",
+    "origin": "claude"
+  },
+  "vote.chip.ready": {
+    "text": "Prêt : {done} sur {total}",
+    "source_hash": "dacaaa84532a5d31",
+    "origin": "claude"
+  },
+  "vote.line.practice": {
+    "text": {
+      "one": "Exercice — seule la personne qui s’exerce ({count}) voit ceci. Les marques sont effacées à la fin de l’exercice.",
+      "many": "Exercice — seules les {count} de personnes qui s’exercent voient ceci. Les marques sont effacées à la fin de l’exercice.",
+      "other": "Exercice — seules les {count} personnes qui s’exercent voient ceci. Les marques sont effacées à la fin de l’exercice."
+    },
+    "source_hash": "fc62d87ef76a1169",
+    "origin": "claude"
+  },
+  "vote.line.auto": {
+    "text": "S’active automatiquement lors de vos jours de vote.",
+    "source_hash": "d263740109cd0e96",
+    "origin": "claude"
+  },
+  "vote.line.addDays": {
+    "text": "Ajoutez vos jours de vote dans les Réglages.",
+    "source_hash": "0d0fa98cdf6c3473",
+    "origin": "claude"
+  },
+  "vote.switch.aria": {
+    "text": "Sortie du vote",
+    "source_hash": "cad7325a759c6a9e",
+    "origin": "claude"
+  },
+  "vote.ask.on": {
+    "text": "Activer la sortie du vote pour tous les bénévoles ?",
+    "source_hash": "f94754548edf1d6d",
+    "origin": "claude"
+  },
+  "vote.ask.offAuto": {
+    "text": "Désactiver la sortie du vote ? Les boutons « A voté ✓ » disparaissent, et elle ne s’activera plus automatiquement lors de vos jours de vote.",
+    "source_hash": "35cf1b39799fcd0d",
+    "origin": "claude"
+  },
+  "vote.ask.off": {
+    "text": "Désactiver la sortie du vote ? Les boutons « A voté ✓ » disparaissent.",
+    "source_hash": "e38c84b3a4333d3d",
+    "origin": "claude"
+  },
+  "vote.ask.end": {
+    "text": "Terminer l’exercice et effacer les marques d’exercice sur tous les téléphones ?",
+    "source_hash": "fa9706120d1c800e",
+    "origin": "claude"
+  },
+  "vote.practise.title": {
+    "text": "Qui s’exerce",
+    "source_hash": "da178323673d4d54",
+    "origin": "claude"
+  },
+  "vote.practise.add": {
+    "text": "Ajouter quelqu’un",
+    "source_hash": "8bf6bd649bd8e5f9",
+    "origin": "claude"
+  },
+  "vote.practise.name": {
+    "text": "Un nom",
+    "source_hash": "81236fe7279f15e2",
+    "origin": "claude"
+  },
+  "vote.practise.start": {
+    "text": "Commencer l’exercice",
+    "source_hash": "8830798742135a4b",
+    "origin": "claude"
+  },
+  "vote.role.runner": {
+    "text": "Coureur",
+    "source_hash": "e84279d4a510ded2",
+    "origin": "claude"
+  },
+  "vote.role.scrutineer": {
+    "text": "Représentant",
+    "source_hash": "866ac95cb1714f07",
+    "origin": "claude"
+  },
+  "vote.nums.of": {
+    "text": "sur {total}",
+    "source_hash": "57963af6ed97c8c5",
+    "origin": "claude"
+  },
+  "vote.nums.supportersVoted": {
+    "text": "sympathisants ont voté",
+    "source_hash": "f0e8fa282183715f",
+    "origin": "claude"
+  },
+  "vote.nums.supportersVotedAria": {
+    "text": "Sympathisants qui ont voté",
+    "source_hash": "de0463250a2e6845",
+    "origin": "claude"
+  },
+  "vote.nums.markedHour": {
+    "text": "marqués dans la dernière heure",
+    "source_hash": "4e3a5165da0344b0",
+    "origin": "claude"
+  },
+  "vote.nums.onDutyOf": {
+    "text": "{count} sur {total}",
+    "source_hash": "1f1902075be22729",
+    "origin": "claude"
+  },
+  "vote.nums.onDuty": {
+    "text": "représentants en poste",
+    "source_hash": "347d8088a00cfb62",
+    "origin": "claude"
+  },
+  "vote.turnout.byRating": {
+    "text": "Ont voté, par évaluation",
+    "source_hash": "924ccf3481a767a9",
+    "origin": "claude"
+  },
+  "vote.turnout.live": {
+    "text": "En direct",
+    "source_hash": "f04f1447795c1104",
+    "origin": "claude"
+  },
+  "vote.turnout.updated": {
+    "text": "Mis à jour il y a {count} min",
+    "source_hash": "864a9135b8a38e24",
+    "origin": "claude"
+  },
+  "vote.turnout.left": {
+    "text": "{count} pas encore marqués · {pct} %",
+    "source_hash": "1199d80f3e0676f7",
+    "origin": "claude"
+  },
+  "vote.turnout.none": {
+    "text": "Aucun secteur pour l’instant — tracez-en un sur la carte pour voir ceci par secteur.",
+    "source_hash": "38c45408daf340a2",
+    "origin": "claude"
+  },
+  "vote.col.turf": {
+    "text": "Secteur",
+    "source_hash": "88b72020584b5e64",
+    "origin": "claude"
+  },
+  "vote.col.supporters": {
+    "text": "Sympathisants",
+    "source_hash": "56af89af8f59c84f",
+    "origin": "claude"
+  },
+  "vote.col.voted": {
+    "text": "Ont voté",
+    "source_hash": "bc6258eae9e969c1",
+    "origin": "claude"
+  },
+  "vote.col.notMarked": {
+    "text": "Pas encore marqués",
+    "source_hash": "7ff865ab02903160",
+    "origin": "claude"
+  },
+  "vote.col.walkList": {
+    "text": "Liste de porte-à-porte",
+    "source_hash": "eac2559c61ada7c6",
+    "origin": "claude"
+  },
+  "vote.col.place": {
+    "text": "Lieu",
+    "source_hash": "db5da4c037cd8f84",
+    "origin": "claude"
+  },
+  "vote.col.closes": {
+    "text": "Fermeture",
+    "source_hash": "504879e6534f8a52",
+    "origin": "claude"
+  },
+  "vote.col.scrutineers": {
+    "text": "Représentants",
+    "source_hash": "95a42f2b97e7974c",
+    "origin": "claude"
+  },
+  "vote.col.namesToday": {
+    "text": "Noms aujourd’hui",
+    "source_hash": "617d4acf1f194e96",
+    "origin": "claude"
+  },
+  "vote.col.lastAt": {
+    "text": "Dernier nom à",
+    "source_hash": "aebd617250c942ae",
+    "origin": "claude"
+  },
+  "vote.col.more": {
+    "text": "Plus",
+    "source_hash": "09cd4791b12bb022",
+    "origin": "claude"
+  },
+  "vote.col.name": {
+    "text": "Nom",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "vote.col.role": {
+    "text": "Rôle",
+    "source_hash": "d45722141200d980",
+    "origin": "claude"
+  },
+  "vote.col.days": {
+    "text": "Jours",
+    "source_hash": "94ff1c8a38c4fe80",
+    "origin": "claude"
+  },
+  "vote.col.status": {
+    "text": "État",
+    "source_hash": "0be94bdccecf113a",
+    "origin": "claude"
+  },
+  "vote.col.typed": {
+    "text": "Saisi",
+    "source_hash": "8310232563d7f2d3",
+    "origin": "claude"
+  },
+  "vote.col.written": {
+    "text": "Noté à",
+    "source_hash": "966be875e6ea2029",
+    "origin": "claude"
+  },
+  "vote.col.by": {
+    "text": "Par",
+    "source_hash": "517da6838296ce13",
+    "origin": "claude"
+  },
+  "vote.col.actions": {
+    "text": "Actions",
+    "source_hash": "57854a44a586dc19",
+    "origin": "claude"
+  },
+  "vote.places.none": {
+    "text": "Aucun lieu de vote pour l’instant.",
+    "source_hash": "c95bb0142a31ba76",
+    "origin": "claude"
+  },
+  "vote.places.add": {
+    "text": "Ajouter des lieux de vote",
+    "source_hash": "3bf0c3dd76e3ca8f",
+    "origin": "claude"
+  },
+  "vote.places.ask": {
+    "text": "Demandez à la personne qui s’occupe du site Web d’ajouter les lieux de vote dans le guide de l’électeur.",
+    "source_hash": "3de579c0550e0b51",
+    "origin": "claude"
+  },
+  "vote.places.held": {
+    "text": "Les noms arrivent après la fermeture des bureaux.",
+    "source_hash": "44f7688d328a784a",
+    "origin": "claude"
+  },
+  "vote.places.silent": {
+    "text": "Aucun nom depuis 45 min",
+    "source_hash": "be2b5d78cf1d4998",
+    "origin": "claude"
+  },
+  "vote.places.notOpen": {
+    "text": "Fermé aujourd’hui",
+    "source_hash": "bfd5e5757a787161",
+    "origin": "claude"
+  },
+  "vote.places.notEntered": {
+    "text": "Non saisie",
+    "source_hash": "72225fcf30e17c4e",
+    "origin": "claude"
+  },
+  "vote.places.enter": {
+    "text": "Saisir une feuille",
+    "source_hash": "13dc9146a0c0b63d",
+    "origin": "claude"
+  },
+  "vote.posts.count": {
+    "text": {
+      "one": "{count} représentant ou coureur",
+      "many": "{count} de représentants et coureurs",
+      "other": "{count} représentants et coureurs"
+    },
+    "source_hash": "18f974b59951cab6",
+    "origin": "claude"
+  },
+  "vote.posts.add": {
+    "text": "Ajouter un représentant",
+    "source_hash": "2d74e85ff5ff78ef",
+    "origin": "claude"
+  },
+  "vote.posts.codeFor": {
+    "text": "Code de connexion pour {name}",
+    "source_hash": "d867c7c0597978ee",
+    "origin": "claude"
+  },
+  "vote.posts.qr": {
+    "text": "Code QR",
+    "source_hash": "ea8a693ac80443b0",
+    "origin": "claude"
+  },
+  "vote.posts.codeHint": {
+    "text": "Valable une seule fois, pendant 15 minutes. Montrez le code QR sur votre écran ; un lien envoyé par texto ou clavardage risque d’être ouvert par l’aperçu de l’application.",
+    "source_hash": "3746570fa08c2573",
+    "origin": "claude"
+  },
+  "vote.posts.anyPlace": {
+    "text": "N’importe quel lieu de vote",
+    "source_hash": "3ebd13c703a5638f",
+    "origin": "claude"
+  },
+  "vote.posts.allDays": {
+    "text": "Tous les jours de vote",
+    "source_hash": "0a8f5e6372ea9868",
+    "origin": "claude"
+  },
+  "vote.posts.notOpenOn": {
+    "text": "Fermé le {days}",
+    "source_hash": "30aeab59f8540710",
+    "origin": "claude"
+  },
+  "vote.posts.signedIn": {
+    "text": "Connecté",
+    "source_hash": "e570d3fb2437b1bd",
+    "origin": "claude"
+  },
+  "vote.posts.notSignedIn": {
+    "text": "Pas encore connecté",
+    "source_hash": "ea42eecd4d291c78",
+    "origin": "claude"
+  },
+  "vote.posts.appointed": {
+    "text": "Nommé",
+    "source_hash": "243bfd28d1363307",
+    "origin": "claude"
+  },
+  "vote.posts.notAppointed": {
+    "text": "Non nommé",
+    "source_hash": "edb9fb03e13b552b",
+    "origin": "claude"
+  },
+  "vote.posts.limit": {
+    "text": "{name} a atteint la limite de recherches du jour",
+    "source_hash": "86b7d8257242fa9c",
+    "origin": "claude"
+  },
+  "vote.posts.allowMore": {
+    "text": "En permettre 2 000 de plus aujourd’hui",
+    "source_hash": "ba2007b70c374dc3",
+    "origin": "claude"
+  },
+  "vote.posts.signinCode": {
+    "text": "Code de connexion",
+    "source_hash": "ad6de7f98783c954",
+    "origin": "claude"
+  },
+  "vote.posts.change": {
+    "text": "Modifier",
+    "source_hash": "5dc7aafb477732a2",
+    "origin": "claude"
+  },
+  "vote.posts.end": {
+    "text": "Mettre fin",
+    "source_hash": "e62ba0f4b3611240",
+    "origin": "claude"
+  },
+  "vote.posts.none": {
+    "text": "Aucun représentant pour l’instant.",
+    "source_hash": "634f4ac5f70574b4",
+    "origin": "claude"
+  },
+  "vote.posts.changePost": {
+    "text": "Modifier le poste de {name}",
+    "source_hash": "f5e0f7fd86e9f912",
+    "origin": "claude"
+  },
+  "vote.posts.who": {
+    "text": "Qui",
+    "source_hash": "2fd4629cf1226f58",
+    "origin": "claude"
+  },
+  "vote.posts.pickVolunteer": {
+    "text": "Choisir un bénévole",
+    "source_hash": "4c01808da175b7eb",
+    "origin": "claude"
+  },
+  "vote.posts.roleLegend": {
+    "text": "Représentant ou coureur",
+    "source_hash": "7f42079fdb0da051",
+    "origin": "claude"
+  },
+  "vote.posts.roleScrutineer": {
+    "text": "Représentant (à un seul lieu de vote)",
+    "source_hash": "33e61d49089a7ee0",
+    "origin": "claude"
+  },
+  "vote.posts.roleRunner": {
+    "text": "Coureur (transporte les feuilles de n’importe quel lieu)",
+    "source_hash": "1947f5cad45d390b",
+    "origin": "claude"
+  },
+  "vote.posts.place": {
+    "text": "Lieu de vote",
+    "source_hash": "722562b9645c672c",
+    "origin": "claude"
+  },
+  "vote.posts.pickPlace": {
+    "text": "Choisir un lieu de vote",
+    "source_hash": "0897a66417e8dbbb",
+    "origin": "claude"
+  },
+  "vote.posts.pickDays": {
+    "text": "Choisir des jours",
+    "source_hash": "35a3c39a0dedc4e9",
+    "origin": "claude"
+  },
+  "vote.posts.appointedSent": {
+    "text": "Nomination envoyée au directeur général des élections",
+    "source_hash": "cc90df07ef36c526",
+    "origin": "claude"
+  },
+  "vote.check.none": {
+    "text": "Rien à vérifier.",
+    "source_hash": "79bde364be61c3c0",
+    "origin": "claude"
+  },
+  "vote.check.findWho": {
+    "text": "Trouver la personne visée",
+    "source_hash": "dbedee5532a43ed2",
+    "origin": "claude"
+  },
+  "vote.check.find": {
+    "text": "Trouver",
+    "source_hash": "ef4e86e068b29ba9",
+    "origin": "claude"
+  },
+  "vote.check.notOurs": {
+    "text": "Pas des nôtres",
+    "source_hash": "d9dec368b0aa7055",
+    "origin": "claude"
+  },
+  "vote.closes.title": {
+    "text": "Heures de fermeture",
+    "source_hash": "c181798ec76c5c6f",
+    "origin": "claude"
+  },
+  "vote.closes.fromGuide": {
+    "text": "Selon le guide de l’électeur : {time}",
+    "source_hash": "7f304da901f54470",
+    "origin": "claude"
+  },
+  "vote.closes.notInGuide": {
+    "text": "Absente du guide de l’électeur",
+    "source_hash": "98887ab5bd5cd4d8",
+    "origin": "claude"
+  },
+  "vote.closes.time": {
+    "text": "Heure de fermeture",
+    "source_hash": "a7a60ce7e4ad885e",
+    "origin": "claude"
+  },
+  "vote.closes.differ": {
+    "text": {
+      "one": "{count} lieu ferme à une autre heure",
+      "many": "{count} de lieux ferment à une autre heure",
+      "other": "{count} lieux ferment à une autre heure"
+    },
+    "source_hash": "e43e30de9b376a9e",
+    "origin": "claude"
+  },
+  "vote.closes.addDaysFirst": {
+    "text": "Ajoutez d’abord vos jours de vote.",
+    "source_hash": "462b18da12b86699",
+    "origin": "claude"
+  },
+  "vote.closes.hint": {
+    "text": "Seulement si le guide de l’électeur ne l’indique pas. D’après les heures publiées par le bureau des élections.",
+    "source_hash": "1584555828bb7694",
+    "origin": "claude"
+  },
+  "vote.send.title": {
+    "text": "Les représentants envoient les noms",
+    "source_hash": "ddc138ed13a7873c",
+    "origin": "claude"
+  },
+  "vote.send.afterClose": {
+    "text": "Après la fermeture des bureaux",
+    "source_hash": "69eeec4e4421d0ca",
+    "origin": "claude"
+  },
+  "vote.send.live": {
+    "text": "Dès la saisie",
+    "source_hash": "04be947d71381d53",
+    "origin": "claude"
+  },
+  "vote.send.recordFirst": {
+    "text": "Consignez d’abord la réponse du directeur général des élections.",
+    "source_hash": "3c0f0cb0d1532be1",
+    "origin": "claude"
+  },
+  "vote.send.release": {
+    "text": "Les bureaux sont fermés — envoyer les noms maintenant",
+    "source_hash": "5a48ddc01820ba22",
+    "origin": "claude"
+  },
+  "vote.scope.title": {
+    "text": "Les bénévoles voient qui a voté",
+    "source_hash": "0a3ab6f8d85add80",
+    "origin": "claude"
+  },
+  "vote.scope.turfs": {
+    "text": "Dans leurs secteurs et leurs séances d’appels",
+    "source_hash": "c2ed781f544f8a2e",
+    "origin": "claude"
+  },
+  "vote.scope.campaign": {
+    "text": "Partout dans la ville",
+    "source_hash": "c5c9fb417169f716",
+    "origin": "claude"
+  },
+  "vote.scope.campaignNote": {
+    "text": "Chaque bénévole peut voir qui a voté partout dans la ville.",
+    "source_hash": "9732a405c38c55e1",
+    "origin": "claude"
+  },
+  "vote.file.title": {
+    "text": "Un fichier des votants",
+    "source_hash": "f8afa60531eaa76f",
+    "origin": "claude"
+  },
+  "vote.file.line": {
+    "text": "Un fichier des votants : {link} avec une colonne Voted (1/0 ou une date). Un fichier marque des personnes ; il ne retire jamais une marque.",
+    "source_hash": "3091c2a050789e60",
+    "origin": "claude"
+  },
+  "vote.file.link": {
+    "text": "Personnes → Importer",
+    "source_hash": "ed8686cbd7107fa7",
+    "origin": "claude"
+  },
+  "vote.file.votingDay": {
+    "text": "Un jour de vote, les listes de votants des lieux de vote entrent après la fermeture des bureaux.",
+    "source_hash": "076424980a389095",
+    "origin": "claude"
+  },
+  "vote.ready.title": {
+    "text": "Prêt",
+    "source_hash": "9915074f09848540",
+    "origin": "claude"
+  },
+  "vote.ready.done": {
+    "text": "— fait",
+    "source_hash": "f028e87edfd4463b",
+    "origin": "claude"
+  },
+  "vote.ready.notYet": {
+    "text": "— pas encore",
+    "source_hash": "f160445d55067cc1",
+    "origin": "claude"
+  },
+  "vote.ready.item.ceo": {
+    "text": "Question posée au directeur général des élections : quand les représentants peuvent-ils consulter le registre du scrutin et noter des noms, et ces noms peuvent-ils quitter le lieu de vote avant sa fermeture ?",
+    "source_hash": "38b61b50dd3ecc37",
+    "origin": "claude"
+  },
+  "vote.ready.item.days": {
+    "text": "Jours de vote saisis",
+    "source_hash": "c1d4d8d3a0fb6636",
+    "origin": "claude"
+  },
+  "vote.ready.item.hours": {
+    "text": "Heures de vote saisies (guide de l’électeur ou heure saisie ici)",
+    "source_hash": "81a67d139efd99df",
+    "origin": "claude"
+  },
+  "vote.ready.item.places": {
+    "text": "Lieux de vote ajoutés dans le guide de l’électeur",
+    "source_hash": "ff15b2f73bcf7efb",
+    "origin": "claude"
+  },
+  "vote.ready.item.appointed": {
+    "text": "Chaque représentant nommé par écrit",
+    "source_hash": "78b4964719e1bb91",
+    "origin": "claude"
+  },
+  "vote.ready.item.signedIn": {
+    "text": "Chaque représentant connecté avant le jour du vote",
+    "source_hash": "639bbf7122c4770c",
+    "origin": "claude"
+  },
+  "vote.ready.item.practiceRun": {
+    "text": "Exercice fait",
+    "source_hash": "623895c10b1e008d",
+    "origin": "claude"
+  },
+  "vote.ready.item.briefed": {
+    "text": "Coureurs et représentants informés : les feuilles ne quittent le lieu de vote qu’après sa fermeture, jusqu’à avis contraire du directeur général des élections ; téléphones rangés à l’intérieur ; aucune sollicitation à moins de 100 m (à vérifier)",
+    "source_hash": "da69acb0124911ca",
+    "origin": "claude"
+  },
+  "vote.ready.item.noDeploys": {
+    "text": "Aucun déploiement les jours de vote : la personne qui déploie est avisée",
+    "source_hash": "d0ef7ec501657c92",
+    "origin": "claude"
+  },
+  "vote.ready.hint": {
+    "text": "Une ligne non cochée n’empêche jamais la sortie du vote de s’activer.",
+    "source_hash": "2382995018ba375c",
+    "origin": "claude"
+  },
+  "vote.ceo.yes": {
+    "text": "Oui : les noms peuvent sortir pendant le vote",
+    "source_hash": "c43139d5c40f982d",
+    "origin": "claude"
+  },
+  "vote.ceo.no": {
+    "text": "Non : les noms attendent la fermeture des bureaux",
+    "source_hash": "c85992f5821d2fed",
+    "origin": "claude"
+  },
+  "vote.ceo.aria": {
+    "text": "Sa réponse",
+    "source_hash": "c53dc4fecaa19dfa",
+    "origin": "claude"
+  },
+  "vote.ceo.optYes": {
+    "text": "Oui — les noms peuvent quitter le lieu de vote pendant le vote",
+    "source_hash": "695ebaa872c1487b",
+    "origin": "claude"
+  },
+  "vote.ceo.optNo": {
+    "text": "Non — seulement après la fermeture",
+    "source_hash": "59ddf0efd50fb760",
+    "origin": "claude"
+  },
+  "vote.ceo.note": {
+    "text": "Note (qui a répondu, quand)",
+    "source_hash": "49cce6b387a8cd0f",
+    "origin": "claude"
+  },
+  "vote.ceo.save": {
+    "text": "Enregistrer la réponse",
+    "source_hash": "9b41c0228f60e937",
+    "origin": "claude"
+  },
+  "vote.ceo.record": {
+    "text": "Consigner sa réponse",
+    "source_hash": "339e805facba21ad",
+    "origin": "claude"
+  },
+  "vote.days.title": {
+    "text": "Jours de vote",
+    "source_hash": "07b9548ad960881d",
+    "origin": "claude"
+  },
+  "vote.days.saved": {
+    "text": "Enregistré",
+    "source_hash": "d389ab991196f894",
+    "origin": "claude"
+  },
+  "vote.days.guideOther": {
+    "text": "Le guide de l’électeur indique d’autres jours.",
+    "source_hash": "2fb3fad9b10bbf7a",
+    "origin": "claude"
+  },
+  "vote.days.useGuide": {
+    "text": "Utiliser les jours du guide",
+    "source_hash": "f35847327cbb950a",
+    "origin": "claude"
+  },
+  "vote.days.election": {
+    "text": "Jour de l’élection",
+    "source_hash": "98d195750de6e6f0",
+    "origin": "claude"
+  },
+  "vote.days.advanceVoting": {
+    "text": "Vote par anticipation",
+    "source_hash": "e1215088e7f1750d",
+    "origin": "claude"
+  },
+  "vote.days.advance": {
+    "text": "Jours de vote par anticipation",
+    "source_hash": "b7834b2ba1de2549",
+    "origin": "claude"
+  },
+  "vote.days.takeOff": {
+    "text": "Retirer le {day}",
+    "source_hash": "3b665f3229d5191d",
+    "origin": "claude"
+  },
+  "vote.days.noneYet": {
+    "text": "Aucun pour l’instant.",
+    "source_hash": "f15bc7b144403a60",
+    "origin": "claude"
+  },
+  "vote.days.newDay": {
+    "text": "Un jour de vote par anticipation",
+    "source_hash": "168d4baca9b6a904",
+    "origin": "claude"
+  },
+  "vote.days.addDay": {
+    "text": "Ajouter le jour",
+    "source_hash": "db90a0a23eae8779",
+    "origin": "claude"
+  },
+  "vote.days.auto": {
+    "text": "Activer automatiquement ces jours-là (à l’heure de la campagne)",
+    "source_hash": "d100f841bb4076d0",
+    "origin": "claude"
+  },
+  "vote.days.save": {
+    "text": "Enregistrer les jours",
+    "source_hash": "cd1a6d4794def569",
+    "origin": "claude"
+  },
+  "vote.days.saveFirst": {
+    "text": "Enregistrez d’abord pour ajouter ces jours à un calendrier",
+    "source_hash": "fbb842d11801affd",
+    "origin": "claude"
+  }
+}

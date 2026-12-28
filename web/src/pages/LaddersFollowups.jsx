@@ -20,24 +20,23 @@ import { action, apiGet } from '../api.js';
 import { NoSignal, noSignal } from '../components/NoSignal.jsx';
 import { LadBack, fmtWhen } from '../components/LaddersBits.jsx';
 import { clockOf } from '../components/FollowupsToday.jsx';
+import { t as wt } from '../ladders-words.js';
 import './shifts.css';
 import './ladders.css';
 
 const dialable = (phone) => String(phone || '').replace(/\s*(?:ext\.?|x|#).*$/i, '').replace(/[^\d+]/g, '');
-const ROUTED = {
-  brought_in: 'brought them in', knows: 'knows them', turf: 'on their turf', office: 'the office', desk: 'handed over',
-};
-const hoursWords = (h) => (h == null ? null : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : `${Math.round(h)} h`);
+const ROUTED = { brought_in: 'ladders.fu.why.broughtIn', knows: 'ladders.fu.why.knows', turf: 'ladders.fu.why.turf', office: 'ladders.fu.why.office', desk: 'ladders.fu.why.desk' };
+const hoursWords = (h) => (h == null ? null : h < 1 ? wt('ladders.fu.min', { count: Math.max(1, Math.round(h * 60)) }) : wt('ladders.fu.h', { count: Math.round(h) }));
 
 // "First reached in 3 h, typically · 9 of 10 within a day · 2 waiting".
 function Pace({ stats }) {
   if (!stats?.made) return null;
   const bits = [
-    stats.median_hours != null ? `First reached in ${hoursWords(stats.median_hours)}, typically` : null,
-    stats.reached ? `${stats.in_a_day} of ${stats.reached} within a day` : 'Nobody reached yet',
-    stats.waiting ? `${stats.waiting} waiting` : null,
+    stats.median_hours != null ? wt('ladders.fu.paceFirst', { time: hoursWords(stats.median_hours) }) : null,
+    stats.reached ? wt('ladders.fu.paceDay', { count: stats.in_a_day, reached: stats.reached }) : wt('ladders.fu.paceNone'),
+    stats.waiting ? wt('ladders.fu.paceWaiting', { count: stats.waiting }) : null,
   ].filter(Boolean);
-  return <p className="lad-pace"><span className="lad-label">Last {stats.days} days</span>{bits.join(' · ')}</p>;
+  return <p className="lad-pace"><span className="lad-label">{wt('ladders.fu.lastDays', { count: stats.days })}</span>{bits.join(' · ')}</p>;
 }
 
 function HandTo({ f, members, onHand, busy }) {
@@ -46,16 +45,16 @@ function HandTo({ f, members, onHand, busy }) {
   const id = useId();
   // A ladder's own task can be about money: it stays with the desk.
   const who = members.filter((m) => m.id !== f.assigned?.id && (f.kind !== 'ladder' || m.role !== 'volunteer'));
-  if (!open) return <button type="button" className="btn btn-quiet ops-tap" onClick={() => setOpen(true)}>Hand to…</button>;
+  if (!open) return <button type="button" className="btn btn-quiet ops-tap" onClick={() => setOpen(true)}>{wt('ladders.fu.handToMore')}</button>;
   return (
     <form className="lad-hand" onSubmit={async (e) => { e.preventDefault(); if (to && await onHand(f, to)) setOpen(false); }}>
-      <label className="lad-label" htmlFor={id}>Hand to</label>
+      <label className="lad-label" htmlFor={id}>{wt('ladders.fu.handTo')}</label>
       <select id={id} className="input lad-select" value={to} onChange={(e) => setTo(e.target.value)} required>
-        <option value="" disabled>Pick someone</option>
+        <option value="" disabled>{wt('ladders.fu.pick')}</option>
         {who.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
       </select>
-      <button type="submit" className="btn ops-solid ops-tap" disabled={busy || !to}>Hand over</button>
-      <button type="button" className="btn btn-quiet ops-tap" onClick={() => setOpen(false)}>Cancel</button>
+      <button type="submit" className="btn ops-solid ops-tap" disabled={busy || !to}>{wt('ladders.fu.handOver')}</button>
+      <button type="button" className="btn btn-quiet ops-tap" onClick={() => setOpen(false)}>{wt('ladders.edit.cancel')}</button>
     </form>
   );
 }
@@ -77,9 +76,9 @@ function Row({ f, onDone, onHand, busy, members, now }) {
           <span className="ops-row__sub">
             {lead ? <span>{f.text}</span> : <Link to={`/people/${f.person.id}`}>{f.person.name}</Link>}
             {f.ladder && <span>{f.ladder.name}</span>}
-            {open && f.assigned && <span>{f.assigned.name} has it{ROUTED[f.routed] ? ` (${ROUTED[f.routed]})` : ''}</span>}
-            {open && !f.assigned && <span>Not handed to anyone</span>}
-            {!open && <span>{f.contacted_at ? 'Reached' : 'Done'}{f.done_by_name ? ` by ${f.done_by_name}` : ''} · {fmtWhen(f.done_at)}</span>}
+            {open && f.assigned && <span>{ROUTED[f.routed] ? wt('ladders.fu.hasItWhy', { name: f.assigned.name, why: wt(ROUTED[f.routed]) }) : wt('ladders.fu.hasIt', { name: f.assigned.name })}</span>}
+            {open && !f.assigned && <span>{wt('ladders.fu.notHanded')}</span>}
+            {!open && <span>{f.done_by_name ? wt(f.contacted_at ? 'ladders.fu.reachedBy' : 'ladders.fu.doneBy', { name: f.done_by_name }) : wt(f.contacted_at ? 'ladders.fu.reached' : 'ladders.fu.done')} · {fmtWhen(f.done_at)}</span>}
             {open && !clock && <span>{fmtWhen(f.created_at)}</span>}
           </span>
         </span>
@@ -90,10 +89,10 @@ function Row({ f, onDone, onHand, busy, members, now }) {
         )}
       </div>
       <div className="lad-fu__acts">
-        {open && f.person.phone && !noCalls(f.person) && <a className="btn ops-tap" href={`tel:${dialable(f.person.phone)}`}>Call</a>}
+        {open && f.person.phone && !noCalls(f.person) && <a className="btn ops-tap" href={`tel:${dialable(f.person.phone)}`}>{wt('ladders.fu.call')}</a>}
         {open
-          ? <button type="button" className="btn ops-solid ops-tap" disabled={busy} onClick={() => onDone(f, true)}>Done</button>
-          : <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => onDone(f, false)}>Not done</button>}
+          ? <button type="button" className="btn ops-solid ops-tap" disabled={busy} onClick={() => onDone(f, true)}>{wt('ladders.fu.done')}</button>
+          : <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => onDone(f, false)}>{wt('ladders.fu.notDone')}</button>}
         {open && members.length > 1 && <HandTo f={f} members={members} onHand={onHand} busy={busy} />}
       </div>
     </li>
@@ -131,7 +130,7 @@ export default function LaddersFollowups() {
       await action('ladder.followupDone', { id: f.id, done });
       await refresh();
       clearTimeout(timer.current);
-      setToast(done ? { text: `Done · ${f.person.name}`, f } : null);
+      setToast(done ? { text: wt('ladders.fu.toastDone', { name: f.person.name }), f } : null);
       if (done) timer.current = setTimeout(() => setToast(null), 7000);
     } catch (e) {
       setError(e.message);
@@ -146,7 +145,7 @@ export default function LaddersFollowups() {
       const r = await action('ladder.followupAssign', { id: f.id, user_id: userId });
       await refresh();
       clearTimeout(timer.current);
-      setToast({ text: `${f.person.name} · ${r.assigned_to?.name || 'handed over'} has it` });
+      setToast({ text: wt('ladders.fu.toastHand', { name: f.person.name, who: r.assigned_to?.name || wt('ladders.fu.why.desk') }) });
       timer.current = setTimeout(() => setToast(null), 7000);
       return true;
     } catch (e) {
@@ -171,39 +170,39 @@ export default function LaddersFollowups() {
   return (
     <div className="ops-page lad-page">
       <LadBack />
-      <div className="ops-head"><h1>Follow-ups</h1></div>
+      <div className="ops-head"><h1>{wt('ladders.fu.title')}</h1></div>
       {noSignal(q) ? <NoSignal /> : (
         <>
-          {q.isPending && <p className="muted">Loading…</p>}
+          {q.isPending && <p className="muted">{wt('ladders.edit.loading')}</p>}
           {q.isError && <p className="error" role="alert">{q.error.message}</p>}
         </>
       )}
       {q.isSuccess && (
         <p className="ops-hero">
-          <span className="n">{total}</span><span className="sub">to do</span>
-          {late > 0 && <span className="lad-late">{late} overdue</span>}
+          <span className="n">{total}</span><span className="sub">{wt('ladders.fu.toDo')}</span>
+          {late > 0 && <span className="lad-late">{wt('ladders.fu.overdue', { count: late })}</span>}
         </p>
       )}
       {q.isSuccess && <Pace stats={q.data.stats} />}
       {by.length > 0 && (
         <section className="lad-by" aria-labelledby="lad-by-h">
-          <h2 className="lad-h" id="lad-by-h">Who has them</h2>
-          <div className="lad-by__list" role="group" aria-label="Show the follow-ups of">
+          <h2 className="lad-h" id="lad-by-h">{wt('ladders.fu.whoHas')}</h2>
+          <div className="lad-by__list" role="group" aria-label={wt('ladders.fu.showOf')}>
             <button type="button" className="lad-by__pick" aria-pressed={!who} onClick={() => pick('')}>
-              Everyone <span className="mono">{total}</span>
+              {wt('ladders.fu.everyone')} <span className="mono">{total}</span>
             </button>
             {by.map((b) => (
               <button key={b.id || 'none'} type="button" className="lad-by__pick" aria-pressed={who === (b.id || 'none')}
                 onClick={() => pick(b.id || 'none')}>
-                {b.name || 'Not handed to anyone'} <span className="mono">{b.open}</span>
-                {b.overdue > 0 && <span className="lad-by__late"> · {b.overdue} overdue</span>}
+                {b.name || wt('ladders.fu.notHanded')} <span className="mono">{b.open}</span>
+                {b.overdue > 0 && <span className="lad-by__late"> · {wt('ladders.fu.overdue', { count: b.overdue })}</span>}
               </button>
             ))}
           </div>
         </section>
       )}
       {error && <p className="error" role="alert">{error}</p>}
-      {q.isSuccess && open.length === 0 && <p className="ops-empty">Nothing to follow up.</p>}
+      {q.isSuccess && open.length === 0 && <p className="ops-empty">{wt('ladders.fu.nothing')}</p>}
       {open.length > 0 && (
         <ul className="ops-rows">
           {open.map((f) => <Row key={f.id} f={f} onDone={mark} onHand={hand} busy={busy} members={members} now={now} />)}
@@ -213,7 +212,7 @@ export default function LaddersFollowups() {
         <div className="ops-foot">
           <button type="button" className="ops-more disclose" aria-expanded={showDone} aria-controls="lad-fu-done"
             onClick={() => setShowDone((v) => !v)}>
-            Done · {done.length}
+            {wt('ladders.fu.doneCount', { count: done.length })}
           </button>
           {showDone && <ul id="lad-fu-done" className="ops-rows ops-more-body">{done.map((f) => <Row key={f.id} f={f} onDone={mark} onHand={hand} busy={busy} members={members} now={now} />)}</ul>}
         </div>
@@ -221,7 +220,7 @@ export default function LaddersFollowups() {
       {toast && (
         <div className="toast ops-toast" role="status">
           <span>{toast.text}</span>
-          {toast.f && <button type="button" className="btn" disabled={busy} onClick={() => mark(toast.f, false)}>Undo</button>}
+          {toast.f && <button type="button" className="btn" disabled={busy} onClick={() => mark(toast.f, false)}>{wt('ladders.fu.undo')}</button>}
         </div>
       )}
     </div>

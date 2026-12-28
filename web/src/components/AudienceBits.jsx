@@ -21,23 +21,28 @@
 //   <RuleFields value onChange exclude />  a list's rule builder, under More rules
 //   <SnapshotForm input count defaultName />  "Save these people as they are
 //                         now": a name, then one action (list.snapshot)
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { action, apiGet } from '../api.js';
 import { useOnline } from './NoSignal.jsx';
 import { hasArea } from '../Shell.jsx';
 import { hasFeature } from '../brand.js';
+import { t } from '../audience-words.js';
 import '../pages/shifts.css';
 import './audience.css';
 
 export const fmt = (n) => (Number(n) || 0).toLocaleString('en-CA');
-export const LOADING = 'Loading…';
+// "Loading…" in the member's language: read at render, so it follows a change.
+export const loading = () => t('audience.loading');
 
-export function Unavailable({ onRetry, children = 'Unavailable' }) {
+export function Unavailable({ onRetry, children }) {
   return (
     <span className="au-off">
-      {children} — <button type="button" className="btn au-retry" onClick={() => onRetry?.()}>Try again</button>
+      {t('audience.unavailableLine', {
+        what: <Fragment key="what">{children ?? t('audience.unavailable')}</Fragment>,
+        again: <button key="again" type="button" className="btn au-retry" onClick={() => onRetry?.()}>{t('audience.tryAgain')}</button>,
+      })}
     </span>
   );
 }
@@ -115,10 +120,12 @@ export const useAudienceChoices = (enabled = true) => useQuery({
 export const RULE_KEYS = ['gave', 'member', 'shift', 'answer', 'list', 'notlist', 'since', 'knows'];
 // Who they know (ext/relationships). "Knows a donor" only for someone with
 // Donations: the server's own money rule matches nobody for anyone else.
-const KNOWS = [['supporter', 'Knows a supporter'], ['donor', 'Knows a donor'], ['volunteer', 'Knows a volunteer'], ['any', 'Knows anyone']];
+// Each list holds [value, key]: its words are read at render (worded()), so they follow the language.
+const KNOWS = [['supporter', 'audience.knows.supporter'], ['donor', 'audience.knows.donor'], ['volunteer', 'audience.knows.volunteer'], ['any', 'audience.knows.any']];
+const worded = (list) => list.map(([k, key]) => [k, t(key)]);
 const useKnowsChoices = () => {
   const me = useOutletContext()?.me;
-  return hasArea(me, 'money') ? KNOWS : KNOWS.filter(([k]) => k !== 'donor');
+  return worded(hasArea(me, 'money') ? KNOWS : KNOWS.filter(([k]) => k !== 'donor'));
 };
 const knowsPerson = (v) => /^person:([0-9a-f-]{36})$/i.exec(v || '')?.[1] || null;
 // knows=person:<id> in words: their name from the profile read (kept, or asked
@@ -128,28 +135,28 @@ export function useKnowsName(v) {
   const q = useQuery({ queryKey: ['person', id], queryFn: () => apiGet(`/persons/${id}`), enabled: Boolean(id), staleTime: 60_000, retry: false });
   return id ? q.data?.person?.name || null : null;
 }
-const knowsWord = (v, name) => (knowsPerson(v) ? (name ? `Knows ${name}` : 'Knows someone') : KNOWS.find(([k]) => k === v)?.[1] || 'Knows someone');
-const GAVE = [['year', 'Gave this year'], ['lapsed', 'Gave before, not this year'], ['never', 'Never gave']];
-const MEMBER = [['now', 'Member now'], ['lapsed', 'Lapsed member']];
+const knowsWord = (v, name) => (knowsPerson(v) ? (name ? t('audience.knows.person', { name }) : t('audience.knows.someone')) : worded(KNOWS).find(([k]) => k === v)?.[1] || t('audience.knows.someone'));
+const GAVE = [['year', 'audience.gave.year'], ['lapsed', 'audience.gave.lapsed'], ['never', 'audience.gave.never']];
+const MEMBER = [['now', 'audience.member.now'], ['lapsed', 'audience.member.lapsed']];
 // The Membership rule is there only for a campaign that has a membership:
 // its sign-in says so, and so do the choices (membership: false).
 const useMembership = (choices) => {
   const me = useOutletContext()?.me;
   return hasFeature(me, 'membership') && choices?.membership !== false;
 };
-const SHIFTS = [['came:30', 'Came to a shift · 30 days'], ['came:90', 'Came to a shift · 90 days'], ['missed:30', 'Missed a shift · 30 days'], ['missed:90', 'Missed a shift · 90 days']];
+const SHIFTS = [['came:30', 'audience.shift.cameThirty'], ['came:90', 'audience.shift.cameNinety'], ['missed:30', 'audience.shift.missedThirty'], ['missed:90', 'audience.shift.missedNinety']];
 // gave=min:500 is "gave at least $500 in one calendar year" (whole dollars).
 const minOf = (v) => /^min:(\d+)$/.exec(v || '')?.[1] || '';
 const dollars = (typed) => Math.round(Number(String(typed).replace(/[$,\s]/g, '')) || 0);
 const gaveWord = (v) => {
   const min = minOf(v);
-  if (min) return `Gave $${fmt(min)}+ in a year`;
-  return GAVE.find(([k]) => k === v)?.[1] || 'Gave';
+  if (min) return t('audience.gave.min', { amount: fmt(min) });
+  return worded(GAVE).find(([k]) => k === v)?.[1] || t('audience.gave.word');
 };
 const shiftWord = (v) => {
   const m = /^(came|missed):(\d+)$/.exec(v || '');
-  if (!m) return 'A shift';
-  return SHIFTS.find(([k]) => k === v)?.[1] || `${m[1] === 'came' ? 'Came to' : 'Missed'} a shift · ${m[2]} days`;
+  if (!m) return t('audience.shift.word');
+  return worded(SHIFTS).find(([k]) => k === v)?.[1] || t(m[1] === 'came' ? 'audience.shift.cameDays' : 'audience.shift.missedDays', { days: m[2] });
 };
 const dayWord = (ymd) => {
   const d = new Date(`${ymd}T12:00:00`);
@@ -158,7 +165,7 @@ const dayWord = (ymd) => {
 // A survey question's answers, as the rule takes them ([value, words]).
 const answersOf = (q) => {
   if (!q) return [];
-  if (q.kind === 'yesno') return [['yes', 'Yes'], ['no', 'No']];
+  if (q.kind === 'yesno') return [['yes', t('audience.answer.yes')], ['no', t('audience.answer.no')]];
   if (q.kind === 'scale') return ['1', '2', '3', '4', '5'].map((n) => [n, n]);
   if (q.kind === 'choice' || q.kind === 'choices') return (q.options || []).map((o) => [o, o]);
   return [];
@@ -172,19 +179,19 @@ const short = (s, n = 40) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const answerWord = (v, questions) => {
   const [id, want] = splitAnswer(v);
   const q = (questions || []).find((x) => x.id === id);
-  const said = want === 'any' ? 'any answer' : (answersOf(q).find(([k]) => k === want)?.[1] || want);
-  return q ? `${short(q.text)}: ${said}` : `A survey answer: ${said}`;
+  const said = want === 'any' ? t('audience.answer.anyLower') : (answersOf(q).find(([k]) => k === want)?.[1] || want);
+  return q ? t('audience.answer.of', { question: short(q.text), said }) : t('audience.answer.survey', { said });
 };
 const listName = (id, lists) => (lists || []).find((l) => l.id === id)?.name;
 
 export const ruleChips = (f, lists = [], choices = null, knowsName = null) => [
   f.gave && { key: 'gave', label: gaveWord(f.gave) },
-  f.member && choices?.membership !== false && { key: 'member', label: MEMBER.find(([k]) => k === f.member)?.[1] || 'Member' },
+  f.member && choices?.membership !== false && { key: 'member', label: worded(MEMBER).find(([k]) => k === f.member)?.[1] || t('audience.member.word') },
   f.shift && { key: 'shift', label: shiftWord(f.shift) },
   f.answer && { key: 'answer', label: answerWord(f.answer, choices?.questions) },
-  f.list && { key: 'list', label: `On “${listName(f.list, lists) || 'a list'}”` },
-  f.notlist && { key: 'notlist', label: `Not on “${listName(f.notlist, lists) || 'a list'}”` },
-  f.since && { key: 'since', label: `Added since ${dayWord(f.since)}` },
+  f.list && { key: 'list', label: t('audience.chip.on', { name: listName(f.list, lists) || t('audience.chip.aList') }) },
+  f.notlist && { key: 'notlist', label: t('audience.chip.notOn', { name: listName(f.notlist, lists) || t('audience.chip.aList') }) },
+  f.since && { key: 'since', label: t('audience.chip.since', { day: dayWord(f.since) }) },
   f.knows && { key: 'knows', label: knowsWord(f.knows, knowsName) },
 ].filter(Boolean);
 export const rulesPicked = (f) => RULE_KEYS.filter((k) => f[k]).length;
@@ -206,36 +213,36 @@ export function RuleGroups({ chip, f, update }) {
   return (
     <>
       <fieldset className="pp-group">
-        <legend className="eyebrow">Gave</legend>
-        <div className="pp-group__opts">{GAVE.map(([k, l]) => chip('gave', k, l))}</div>
+        <legend className="eyebrow">{t('audience.group.gave')}</legend>
+        <div className="pp-group__opts">{worded(GAVE).map(([k, l]) => chip('gave', k, l))}</div>
         <div className="field au-inline">
-          <label htmlFor={`${id}-min`}>Gave at least, in one year ($)</label>
+          <label htmlFor={`${id}-min`}>{t('audience.group.gaveMin')}</label>
           <input id={`${id}-min`} className="input mono" inputMode="numeric" autoComplete="off" placeholder="500"
             value={shownMin} onChange={(e) => setGaveMin(e.target.value)} />
         </div>
       </fieldset>
       {membership && (
         <fieldset className="pp-group">
-          <legend className="eyebrow">Membership</legend>
-          <div className="pp-group__opts">{MEMBER.map(([k, l]) => chip('member', k, l))}</div>
+          <legend className="eyebrow">{t('audience.group.membership')}</legend>
+          <div className="pp-group__opts">{worded(MEMBER).map(([k, l]) => chip('member', k, l))}</div>
         </fieldset>
       )}
       <fieldset className="pp-group">
-        <legend className="eyebrow">Shifts</legend>
-        <div className="pp-group__opts">{SHIFTS.map(([k, l]) => chip('shift', k, l))}</div>
+        <legend className="eyebrow">{t('audience.group.shifts')}</legend>
+        <div className="pp-group__opts">{worded(SHIFTS).map(([k, l]) => chip('shift', k, l))}</div>
       </fieldset>
       <fieldset className="pp-group">
-        <legend className="eyebrow">Knows</legend>
+        <legend className="eyebrow">{t('audience.group.knows')}</legend>
         <div className="pp-group__opts">{knows.map(([k, l]) => chip('knows', k, l))}</div>
       </fieldset>
       {(questions.length > 0 || f.answer) && (
         <fieldset className="pp-group">
-          <legend className="eyebrow">Survey answer</legend>
+          <legend className="eyebrow">{t('audience.group.answer')}</legend>
           <div className="form-row">
             <div className="field">
-              <label htmlFor={`${id}-q`}>Question</label>
+              <label htmlFor={`${id}-q`}>{t('audience.group.question')}</label>
               <select id={`${id}-q`} className="input" value={f.answer ? qid : ''} onChange={(e) => update({ answer: e.target.value ? `${e.target.value}:any` : null })}>
-                <option value="">Any question</option>
+                <option value="">{t('audience.group.anyQuestion')}</option>
                 {/* A rule whose question hasn't loaded (or is gone) still shows as picked. */}
                 {f.answer && !q && <option value={qid}>{answerWord(f.answer, questions)}</option>}
                 {questions.map((x) => <option key={x.id} value={x.id}>{short(x.text, 60)}</option>)}
@@ -243,9 +250,9 @@ export function RuleGroups({ chip, f, update }) {
             </div>
             {q && (
               <div className="field">
-                <label htmlFor={`${id}-a`}>Their latest answer</label>
+                <label htmlFor={`${id}-a`}>{t('audience.group.latest')}</label>
                 <select id={`${id}-a`} className="input" value={want || 'any'} onChange={(e) => update({ answer: `${qid}:${e.target.value}` })}>
-                  <option value="any">Any answer</option>
+                  <option value="any">{t('audience.group.anyAnswer')}</option>
                   {answersOf(q).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                 </select>
               </div>
@@ -255,15 +262,15 @@ export function RuleGroups({ chip, f, update }) {
       )}
       {(lists.length > 0 || f.list || f.notlist) && (
         <fieldset className="pp-group">
-          <legend className="eyebrow">Lists</legend>
+          <legend className="eyebrow">{t('audience.group.lists')}</legend>
           <div className="form-row">
-            <ListSelect id={`${id}-on`} label="On the list" value={f.list} lists={lists} onChange={(v) => update({ list: v || null })} />
-            <ListSelect id={`${id}-off`} label="Not on the list" value={f.notlist} lists={lists} onChange={(v) => update({ notlist: v || null })} />
+            <ListSelect id={`${id}-on`} label={t('audience.group.onList')} value={f.list} lists={lists} onChange={(v) => update({ list: v || null })} />
+            <ListSelect id={`${id}-off`} label={t('audience.group.notOnList')} value={f.notlist} lists={lists} onChange={(v) => update({ notlist: v || null })} />
           </div>
         </fieldset>
       )}
       <div className="field au-inline">
-        <label htmlFor={`${id}-since`}>Added since</label>
+        <label htmlFor={`${id}-since`}>{t('audience.group.since')}</label>
         <input id={`${id}-since`} className="input" type="date" value={f.since || ''} onChange={(e) => update({ since: e.target.value || null })} />
       </div>
     </>
@@ -276,8 +283,8 @@ function ListSelect({ id, label, value, lists, onChange, exclude = null }) {
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <select id={id} className="input" value={value || ''} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Any list</option>
-        {value && !shown.some((l) => l.id === value) && <option value={value}>A list</option>}
+        <option value="">{t('audience.list.any')}</option>
+        {value && !shown.some((l) => l.id === value) && <option value={value}>{t('audience.list.one')}</option>}
         {shown.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
       </select>
     </div>
@@ -312,47 +319,47 @@ export function RuleFields({ value, onChange, exclude = null }) {
   return (
     <div className="au-rules">
       <button type="button" className="disclose disclose--inline au-rules__toggle" aria-expanded={open} aria-controls={`${id}-more`} onClick={() => setOpen((o) => !o)}>
-        More rules{!open && picked ? <span className="pp-badge">{picked}</span> : null}
+        {t('audience.rules.more')}{!open && picked ? <span className="pp-badge">{picked}</span> : null}
       </button>
       {open && (
         <div id={`${id}-more`} className="form-row au-rules__body">
           <div className="field">
-            <label htmlFor={`${id}-gave`}>Gave</label>
+            <label htmlFor={`${id}-gave`}>{t('audience.group.gave')}</label>
             <select id={`${id}-gave`} className="input" value={gaveKind} onChange={(e) => pickGave(e.target.value)}>
-              <option value="">Anyone</option>
-              {GAVE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-              <option value="min">At least, in one year…</option>
+              <option value="">{t('audience.rules.anyone')}</option>
+              {worded(GAVE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              <option value="min">{t('audience.rules.atLeast')}</option>
             </select>
           </div>
           {gaveKind === 'min' && (
             <div className="field">
-              <label htmlFor={`${id}-min`}>At least ($)</label>
+              <label htmlFor={`${id}-min`}>{t('audience.rules.atLeastAmount')}</label>
               <input id={`${id}-min`} className="input mono" inputMode="numeric" autoComplete="off" placeholder="500" value={min} onChange={(e) => typeMin(e.target.value)} />
             </div>
           )}
           {membership && (
             <div className="field">
-              <label htmlFor={`${id}-member`}>Membership</label>
+              <label htmlFor={`${id}-member`}>{t('audience.group.membership')}</label>
               <select id={`${id}-member`} className="input" value={value.member || ''} onChange={(e) => set('member')(e.target.value)}>
-                <option value="">Anyone</option>
-                {MEMBER.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                <option value="">{t('audience.rules.anyone')}</option>
+                {worded(MEMBER).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
             </div>
           )}
           <div className="field">
-            <label htmlFor={`${id}-shift`}>Shifts</label>
+            <label htmlFor={`${id}-shift`}>{t('audience.group.shifts')}</label>
             <select id={`${id}-shift`} className="input" value={value.shift || ''} onChange={(e) => set('shift')(e.target.value)}>
-              <option value="">Anyone</option>
+              <option value="">{t('audience.rules.anyone')}</option>
               {value.shift && !SHIFTS.some(([k]) => k === value.shift) && <option value={value.shift}>{shiftWord(value.shift)}</option>}
-              {SHIFTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              {worded(SHIFTS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </div>
           {(questions.length > 0 || value.answer) && (
             <>
               <div className="field">
-                <label htmlFor={`${id}-q`}>Survey question</label>
+                <label htmlFor={`${id}-q`}>{t('audience.rules.question')}</label>
                 <select id={`${id}-q`} className="input" value={value.answer ? qid : ''} onChange={(e) => set('answer')(e.target.value ? `${e.target.value}:any` : '')}>
-                  <option value="">Any question</option>
+                  <option value="">{t('audience.group.anyQuestion')}</option>
                   {/* A rule whose question hasn't loaded (or is gone) still shows as picked. */}
                   {value.answer && !q && <option value={qid}>{answerWord(value.answer, questions)}</option>}
                   {questions.map((x) => <option key={x.id} value={x.id}>{short(x.text, 60)}</option>)}
@@ -360,9 +367,9 @@ export function RuleFields({ value, onChange, exclude = null }) {
               </div>
               {q && (
                 <div className="field">
-                  <label htmlFor={`${id}-a`}>Their latest answer</label>
+                  <label htmlFor={`${id}-a`}>{t('audience.group.latest')}</label>
                   <select id={`${id}-a`} className="input" value={want || 'any'} onChange={(e) => set('answer')(`${qid}:${e.target.value}`)}>
-                    <option value="any">Any answer</option>
+                    <option value="any">{t('audience.group.anyAnswer')}</option>
                     {answersOf(q).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                   </select>
                 </div>
@@ -370,18 +377,18 @@ export function RuleFields({ value, onChange, exclude = null }) {
             </>
           )}
           <div className="field">
-            <label htmlFor={`${id}-knows`}>Knows</label>
+            <label htmlFor={`${id}-knows`}>{t('audience.group.knows')}</label>
             <select id={`${id}-knows`} className="input" value={value.knows || ''} onChange={(e) => set('knows')(e.target.value)}>
-              <option value="">Anyone</option>
+              <option value="">{t('audience.rules.anyone')}</option>
               {/* "Priya Nair’s circle", or a rule this viewer can't pick, still shows as picked. */}
               {value.knows && !knows.some(([k]) => k === value.knows) && <option value={value.knows}>{knowsWord(value.knows, knowsName)}</option>}
               {knows.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </div>
-          <ListSelect id={`${id}-on`} label="On another list" value={value.list} lists={lists} exclude={exclude} onChange={set('list')} />
-          <ListSelect id={`${id}-off`} label="Not on another list" value={value.notlist} lists={lists} exclude={exclude} onChange={set('notlist')} />
+          <ListSelect id={`${id}-on`} label={t('audience.rules.onOther')} value={value.list} lists={lists} exclude={exclude} onChange={set('list')} />
+          <ListSelect id={`${id}-off`} label={t('audience.rules.notOnOther')} value={value.notlist} lists={lists} exclude={exclude} onChange={set('notlist')} />
           <div className="field">
-            <label htmlFor={`${id}-since`}>Added since</label>
+            <label htmlFor={`${id}-since`}>{t('audience.group.since')}</label>
             <input id={`${id}-since`} className="input" type="date" value={value.since || ''} onChange={(e) => set('since')(e.target.value)} />
           </div>
         </div>
@@ -395,7 +402,7 @@ export function RuleFields({ value, onChange, exclude = null }) {
 // names this moment, as a hand-picked list (up to the whole file).
 const today = () => new Date().toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
 // link: the opener reads as a link beside "Save as a list" (People's count line).
-export function SnapshotForm({ input, count = null, defaultName = 'People', className = '', link = false }) {
+export function SnapshotForm({ input, count = null, defaultName, className = '', link = false }) {
   const id = useId();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -427,24 +434,24 @@ export function SnapshotForm({ input, count = null, defaultName = 'People', clas
   if (!open) {
     return (
       <button type="button" ref={opener} className={`${link ? 'au-snap__link' : 'btn btn-quiet ops-tap'} ${className}`} disabled={!online}
-        onClick={() => { setName(`${defaultName} — ${today()}`); setOpen(true); }}>
-        Save these people as they are now
+        onClick={() => { setName(`${defaultName ?? t('audience.snap.people')} — ${today()}`); setOpen(true); }}>
+        {t('audience.snap.open')}
       </button>
     );
   }
   return (
-    <form className={`au-snap ${className}`} onSubmit={save} aria-label="Save these people as they are now">
+    <form className={`au-snap ${className}`} onSubmit={save} aria-label={t('audience.snap.open')}>
       <div className="field au-snap__name">
-        <label htmlFor={`${id}-n`}>Name of the new list</label>
+        <label htmlFor={`${id}-n`}>{t('audience.snap.name')}</label>
         <input id={`${id}-n`} className="input" required maxLength={120} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <p className="ops-meta au-snap__note">
-        {count != null ? `Keeps exactly these ${fmt(count)}` : 'Keeps exactly these people'} — the list won’t change as they do.
+        {count != null ? t('audience.snap.keepsCount', { count: fmt(count) }) : t('audience.snap.keeps')}
       </p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="ops-actions">
-        <button type="submit" className="btn ops-tap" disabled={busy || !online || !name.trim()}>{busy ? 'Saving…' : 'Save'}</button>
-        <button type="button" className="btn btn-quiet ops-tap" onClick={() => { setOpen(false); setClosed(true); }}>Cancel</button>
+        <button type="submit" className="btn ops-tap" disabled={busy || !online || !name.trim()}>{busy ? t('audience.snap.saving') : t('audience.snap.save')}</button>
+        <button type="button" className="btn btn-quiet ops-tap" onClick={() => { setOpen(false); setClosed(true); }}>{t('audience.snap.cancel')}</button>
       </div>
     </form>
   );

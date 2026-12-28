@@ -301,7 +301,8 @@ test('the loaders read the English areas and the locale files', async () => {
   const english = await loadEnglish();
   assert.equal(typeof english.words['date.today'], 'string');
   assert.equal(english.areaOf['date.today'], 'date');
-  // No locale files are shipped yet: an empty layer, never an error.
-  assert.deepEqual(loadShipped('pa', english.words), {});
+  // A language with locale files gives its layer; one with none, an empty
+  // layer, never an error.
+  assert.equal(typeof loadShipped('pa', english.words)['date.today']?.text, 'string');
   assert.deepEqual(loadShipped('nope', english.words), {});
 });

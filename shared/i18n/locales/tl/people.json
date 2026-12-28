@@ -1,0 +1,784 @@
+{
+  "people.title": {
+    "text": "Mga Tao",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "people.needsSignal": {
+    "text": "Kailangan ng signal",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  },
+  "people.loading": {
+    "text": "Naglo-load…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "people.again": {
+    "text": "Subukan ulit",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "people.tags.tooLong": {
+    "text": "Hanggang {count} character lang ang tag.",
+    "source_hash": "62237a0e4519eb3a",
+    "origin": "claude"
+  },
+  "people.tags.tooMany": {
+    "text": "Hanggang {count} tag lang.",
+    "source_hash": "3771ba938ee75453",
+    "origin": "claude"
+  },
+  "people.tags.remove": {
+    "text": "Alisin ang tag na {name}",
+    "source_hash": "31ae32c282f4ba37",
+    "origin": "claude"
+  },
+  "people.tags.add": {
+    "text": "Magdagdag ng tag",
+    "source_hash": "f83149d046426ee1",
+    "origin": "claude"
+  },
+  "people.has.phone": {
+    "text": "May telepono",
+    "source_hash": "4ca534a30ed4e3e1",
+    "origin": "claude"
+  },
+  "people.has.email": {
+    "text": "May email",
+    "source_hash": "a646fd643006254e",
+    "origin": "claude"
+  },
+  "people.has.location": {
+    "text": "Nasa mapa",
+    "source_hash": "013bbc8f4ab85146",
+    "origin": "claude"
+  },
+  "people.has.social": {
+    "text": "May social account",
+    "source_hash": "f383f451f9cca106",
+    "origin": "claude"
+  },
+  "people.has.network": {
+    "text": "May {name}",
+    "source_hash": "5049e65549e2c535",
+    "origin": "claude"
+  },
+  "people.followers": {
+    "text": "{count}+ follower",
+    "source_hash": "6de25aee1b14cba9",
+    "origin": "claude"
+  },
+  "people.moved.open": {
+    "text": "Kailangan ng address",
+    "source_hash": "8d2fa394afafd65c",
+    "origin": "claude"
+  },
+  "people.moved.unknown": {
+    "text": "Hindi alam ang address",
+    "source_hash": "b309b4c6b0589af2",
+    "origin": "claude"
+  },
+  "people.moved.title": {
+    "text": "Lumipat na",
+    "source_hash": "c38911235f7ba81a",
+    "origin": "claude"
+  },
+  "people.moved.count": {
+    "text": "{label} · {count}",
+    "source_hash": "186ae9ab05cfea36",
+    "origin": "claude"
+  },
+  "people.moved.failed": {
+    "text": "Hindi makuha ang bilang — {again}",
+    "source_hash": "4ef93fedb72214a1",
+    "origin": "claude"
+  },
+  "people.band.support": {
+    "text": "Sumusuporta",
+    "source_hash": "facf91f75116f9d6",
+    "origin": "claude"
+  },
+  "people.band.undecided": {
+    "text": "Hindi pa desidido",
+    "source_hash": "72d1b83c959728a1",
+    "origin": "claude"
+  },
+  "people.band.opposed": {
+    "text": "Tutol",
+    "source_hash": "93a3714ea181528b",
+    "origin": "claude"
+  },
+  "people.band.unrated": {
+    "text": "Walang rating",
+    "source_hash": "58477d319a8637b8",
+    "origin": "claude"
+  },
+  "people.rating.votingFor": {
+    "text": "Boboto kay {name}",
+    "source_hash": "ff7e06f7108b6856",
+    "origin": "claude"
+  },
+  "people.rating.rated": {
+    "text": "Rating {code} · {word}",
+    "source_hash": "65a7136046a2f25a",
+    "origin": "claude"
+  },
+  "people.filter.aria": {
+    "text": "Mga filter",
+    "source_hash": "bcfd5af8a5304d54",
+    "origin": "claude"
+  },
+  "people.filter.remove": {
+    "text": "Alisin ang filter: {name}",
+    "source_hash": "5b77d7318476534d",
+    "origin": "claude"
+  },
+  "people.filter.tagName": {
+    "text": "tag {name}",
+    "source_hash": "ce059d7fd1145b70",
+    "origin": "claude"
+  },
+  "people.filter.searchName": {
+    "text": "hanap {name}",
+    "source_hash": "676461159db997ed",
+    "origin": "claude"
+  },
+  "people.filter.title": {
+    "text": "I-filter",
+    "source_hash": "130c5a9b59371eb1",
+    "origin": "claude"
+  },
+  "people.filter.clear": {
+    "text": "I-clear",
+    "source_hash": "6c9d8f06dd11741c",
+    "origin": "claude"
+  },
+  "people.filter.done": {
+    "text": "Tapos",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "people.filter.rating": {
+    "text": "Rating",
+    "source_hash": "391bcfefe1071cf9",
+    "origin": "claude"
+  },
+  "people.filter.has": {
+    "text": "Mayroon",
+    "source_hash": "2db3826008cfff2b",
+    "origin": "claude"
+  },
+  "people.filter.phone": {
+    "text": "Telepono",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.filter.email": {
+    "text": "Email",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "people.filter.pin": {
+    "text": "Pin sa mapa",
+    "source_hash": "a17de7627fb8b117",
+    "origin": "claude"
+  },
+  "people.filter.following": {
+    "text": "Dami ng follower",
+    "source_hash": "e0b9db95dac6fa11",
+    "origin": "claude"
+  },
+  "people.filter.tag": {
+    "text": "Tag",
+    "source_hash": "761f1675ba0f3fc5",
+    "origin": "claude"
+  },
+  "people.filter.more": {
+    "text": "Iba pang filter",
+    "source_hash": "bec6da59826f5e2d",
+    "origin": "claude"
+  },
+  "people.filter.votingFor": {
+    "text": "Boboto kay…",
+    "source_hash": "23c82ae54ceb3b8c",
+    "origin": "claude"
+  },
+  "people.filter.role": {
+    "text": "Tungkulin ng boluntaryo",
+    "source_hash": "2c73cc4cc03dc83c",
+    "origin": "claude"
+  },
+  "people.filter.social": {
+    "text": "Social",
+    "source_hash": "77b2a11485d2da80",
+    "origin": "claude"
+  },
+  "people.filter.clearAll": {
+    "text": "I-clear ang mga filter",
+    "source_hash": "b17a9abe4bd916eb",
+    "origin": "claude"
+  },
+  "people.add.title": {
+    "text": "Magdagdag ng tao",
+    "source_hash": "b6858f9fc3fc49be",
+    "origin": "claude"
+  },
+  "people.add.name": {
+    "text": "Pangalan",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "people.add.phone": {
+    "text": "Telepono",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.add.email": {
+    "text": "Email",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "people.add.found": {
+    "text": "Hahanapin sa mapa kapag na-save",
+    "source_hash": "a5da6dc583036901",
+    "origin": "claude"
+  },
+  "people.add.more": {
+    "text": "Iba pang detalye",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "people.add.unit": {
+    "text": "Unit",
+    "source_hash": "dda16838aab09ac7",
+    "origin": "claude"
+  },
+  "people.add.city": {
+    "text": "Lungsod",
+    "source_hash": "93c9206927cf825d",
+    "origin": "claude"
+  },
+  "people.add.postal": {
+    "text": "Postal code",
+    "source_hash": "243beb7cf46212a1",
+    "origin": "claude"
+  },
+  "people.add.kind": {
+    "text": "Uri",
+    "source_hash": "12a418f94c2fa59a",
+    "origin": "claude"
+  },
+  "people.add.person": {
+    "text": "Tao",
+    "source_hash": "6dcb9c8c164550ea",
+    "origin": "claude"
+  },
+  "people.add.org": {
+    "text": "Organisasyon",
+    "source_hash": "7ddf6742e486de4c",
+    "origin": "claude"
+  },
+  "people.add.tags": {
+    "text": "Mga tag",
+    "source_hash": "e20b758344a9d1a6",
+    "origin": "claude"
+  },
+  "people.add.save": {
+    "text": "I-save ang tao",
+    "source_hash": "181f4a711f35d194",
+    "origin": "claude"
+  },
+  "people.add.cancel": {
+    "text": "Kanselahin",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "people.add.offline": {
+    "text": "Kailangan ng signal para magdagdag ng tao",
+    "source_hash": "340cd05c1c95e9a8",
+    "origin": "claude"
+  },
+  "people.count": {
+    "text": {
+      "one": "{count} tao",
+      "other": "{count} tao"
+    },
+    "source_hash": "3f689c8354420b5c",
+    "origin": "claude"
+  },
+  "people.countKept": {
+    "text": {
+      "one": "{count} tao sa naka-save na listahan",
+      "other": "{count} tao sa naka-save na listahan"
+    },
+    "source_hash": "eaff1cb3ba650969",
+    "origin": "claude"
+  },
+  "people.menu.calls": {
+    "text": "Listahan ng tatawagan",
+    "source_hash": "43d5f38cee644680",
+    "origin": "claude"
+  },
+  "people.menu.texts": {
+    "text": "Listahan ng ite-text",
+    "source_hash": "1f1b2215b1c48e88",
+    "origin": "claude"
+  },
+  "people.menu.inbox": {
+    "text": "Inbox",
+    "source_hash": "4f47f53f14cfb853",
+    "origin": "claude"
+  },
+  "people.menu.banks": {
+    "text": "Mga phone bank",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "people.menu.import": {
+    "text": "Mag-import",
+    "source_hash": "1c71dc35a1f650bf",
+    "origin": "claude"
+  },
+  "people.menu.data": {
+    "text": "Import at export",
+    "source_hash": "2965411259dabb49",
+    "origin": "claude"
+  },
+  "people.menu.surveys": {
+    "text": "Mga survey",
+    "source_hash": "7bd8309a2522e192",
+    "origin": "claude"
+  },
+  "people.menu.connected": {
+    "text": "Pinakamaraming koneksyon",
+    "source_hash": "92d2d311071cdcba",
+    "origin": "claude"
+  },
+  "people.menu.duplicates": {
+    "text": "Mga doble",
+    "source_hash": "2fe488eb29967de5",
+    "origin": "claude"
+  },
+  "people.menu.membership": {
+    "text": "Ilagay ang membership form",
+    "source_hash": "a8365a0ac4fc92da",
+    "origin": "claude"
+  },
+  "people.menu.fields": {
+    "text": "Mga field ng profile",
+    "source_hash": "9c92526ad1f296ab",
+    "origin": "claude"
+  },
+  "people.search.label": {
+    "text": "Maghanap ng tao",
+    "source_hash": "d3d22a807aedcdad",
+    "origin": "claude"
+  },
+  "people.search.placeholder": {
+    "text": "Hanapin",
+    "source_hash": "b7829ac9fa425151",
+    "origin": "claude"
+  },
+  "people.saveList": {
+    "text": "I-save bilang listahan",
+    "source_hash": "d500342bb1a26207",
+    "origin": "claude"
+  },
+  "people.noAnswer": {
+    "text": "Walang tugon — tingnan ang signal mo · {again}",
+    "source_hash": "71b22bdf8a991872",
+    "origin": "claude"
+  },
+  "people.offline": {
+    "text": "Walang signal — maglo-load ang listahan kapag online ka na ulit.",
+    "source_hash": "9f8c910d971acdf9",
+    "origin": "claude"
+  },
+  "people.none.kept": {
+    "text": "Walang tumutugma sa naka-save na listahan.",
+    "source_hash": "1582c853d27a98d4",
+    "origin": "claude"
+  },
+  "people.none.match": {
+    "text": "Walang tumutugma.",
+    "source_hash": "0989b51bd6574469",
+    "origin": "claude"
+  },
+  "people.none.yet": {
+    "text": "Wala pang tao.",
+    "source_hash": "e5203c05865fefb9",
+    "origin": "claude"
+  },
+  "people.importList": {
+    "text": "Mag-import ng listahan",
+    "source_hash": "27bc56309ccb2e25",
+    "origin": "claude"
+  },
+  "people.tick.stop": {
+    "text": "Itigil ang pagpili",
+    "source_hash": "47a89ff7ea550cc4",
+    "origin": "claude"
+  },
+  "people.tick.start": {
+    "text": "Pumili ng mga tao…",
+    "source_hash": "5e7eac37642d85cf",
+    "origin": "claude"
+  },
+  "people.tick.count": {
+    "text": "{count} ang napili",
+    "source_hash": "629efdcf7da16262",
+    "origin": "claude"
+  },
+  "people.tick.countMax": {
+    "text": "{count} ang napili (hanggang 500)",
+    "source_hash": "83161b1895658551",
+    "origin": "claude"
+  },
+  "people.tick.delete": {
+    "text": "Burahin ang mga napiling tao…",
+    "source_hash": "766315636a270a90",
+    "origin": "claude"
+  },
+  "people.tick.col": {
+    "text": "Piliin",
+    "source_hash": "d9f943d717caf9d7",
+    "origin": "claude"
+  },
+  "people.tick.one": {
+    "text": "Piliin si {name}",
+    "source_hash": "06f2f57aef7159b6",
+    "origin": "claude"
+  },
+  "people.col.name": {
+    "text": "Pangalan (A–Z ayon sa apelyido)",
+    "source_hash": "c6ce8c04cbdb52dd",
+    "origin": "claude"
+  },
+  "people.col.rating": {
+    "text": "Rating",
+    "source_hash": "391bcfefe1071cf9",
+    "origin": "claude"
+  },
+  "people.col.phone": {
+    "text": "Telepono",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.col.address": {
+    "text": "Address",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "people.col.followers": {
+    "text": "Mga follower",
+    "source_hash": "946b17af494393c8",
+    "origin": "claude"
+  },
+  "people.org": {
+    "text": "org.",
+    "source_hash": "57ec7c539d9cfe3b",
+    "origin": "claude"
+  },
+  "people.more": {
+    "text": "Magpakita pa",
+    "source_hash": "e62ee08700121d5f",
+    "origin": "claude"
+  },
+  "people.moreOffline": {
+    "text": "Kailangan ng signal para magpakita pa",
+    "source_hash": "e39503ea42f83605",
+    "origin": "claude"
+  },
+  "people.calls.title": {
+    "text": "Mga tawag",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "people.calls.titleTexts": {
+    "text": "Mga text",
+    "source_hash": "3ec7c7b1f0bcfffe",
+    "origin": "claude"
+  },
+  "people.calls.toggle": {
+    "text": "Tumawag o mag-text",
+    "source_hash": "6536df531faf1993",
+    "origin": "claude"
+  },
+  "people.calls.phone": {
+    "text": "Telepono",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.calls.text": {
+    "text": "Text",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "people.calls.noAnswer": {
+    "text": "Hindi sumagot",
+    "source_hash": "d77628c73d5a1513",
+    "origin": "claude"
+  },
+  "people.calls.noReply": {
+    "text": "Walang sagot",
+    "source_hash": "4bf61f4e7f7c92a3",
+    "origin": "claude"
+  },
+  "people.calls.refused": {
+    "text": "Tumanggi",
+    "source_hash": "c8c1b8775a0354f5",
+    "origin": "claude"
+  },
+  "people.calls.leftMessage": {
+    "text": "Nag-iwan ng mensahe",
+    "source_hash": "a34fb581bd25eccf",
+    "origin": "claude"
+  },
+  "people.calls.tomorrow": {
+    "text": "bukas {time}",
+    "source_hash": "24f8737f698c9036",
+    "origin": "claude"
+  },
+  "people.calls.onDay": {
+    "text": "{day} {time}",
+    "source_hash": "626deb49c7eaec4c",
+    "origin": "claude"
+  },
+  "people.calls.inHour": {
+    "text": "Makalipas ang isang oras",
+    "source_hash": "45b49d2476be8d69",
+    "origin": "claude"
+  },
+  "people.calls.evening": {
+    "text": "Mamayang gabi",
+    "source_hash": "add97fed746af087",
+    "origin": "claude"
+  },
+  "people.calls.morning": {
+    "text": "Bukas ng umaga",
+    "source_hash": "5b2bb74b9107d110",
+    "origin": "claude"
+  },
+  "people.calls.callBack": {
+    "text": "Tawagan ulit…",
+    "source_hash": "f78b97bf39527aa7",
+    "origin": "claude"
+  },
+  "people.calls.callBackAria": {
+    "text": "Tawagan ulit",
+    "source_hash": "e60b8ab94e779c15",
+    "origin": "claude"
+  },
+  "people.calls.yourLists": {
+    "text": "Mga listahan mo ng tatawagan",
+    "source_hash": "65bf03e0288ef890",
+    "origin": "claude"
+  },
+  "people.calls.yourListsCount": {
+    "text": "Mga listahan mo ng tatawagan {count}",
+    "source_hash": "3a1b194c278fe710",
+    "origin": "claude"
+  },
+  "people.calls.banks": {
+    "text": "Mga phone bank",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "people.calls.rated": {
+    "text": "Rating {rating}",
+    "source_hash": "a53b3651474b86f5",
+    "origin": "claude"
+  },
+  "people.calls.backAfter": {
+    "text": "{outcome} — babalik sa listahan mo {when}",
+    "source_hash": "846a53293e88db54",
+    "origin": "claude"
+  },
+  "people.calls.backToast": {
+    "text": "{name} · babalik sa listahan mo {when}",
+    "source_hash": "63079bb7b8c803f8",
+    "origin": "claude"
+  },
+  "people.calls.bankDone": {
+    "text": "{done} sa {total} ang tapos",
+    "source_hash": "edc3fbccd7bce02f",
+    "origin": "claude"
+  },
+  "people.calls.later": {
+    "text": "{count} ang tatawagan ulit",
+    "source_hash": "3539827bfe9d3df3",
+    "origin": "claude"
+  },
+  "people.calls.laterNext": {
+    "text": "{count} ang tatawagan ulit (susunod {when})",
+    "source_hash": "276fcffe8895017a",
+    "origin": "claude"
+  },
+  "people.calls.script": {
+    "text": "Script",
+    "source_hash": "629fe9d383d17e31",
+    "origin": "claude"
+  },
+  "people.calls.copy": {
+    "text": "Offline na kopya",
+    "source_hash": "297fcb76343afffc",
+    "origin": "claude"
+  },
+  "people.calls.noAnswerLine": {
+    "text": "Walang tugon — tingnan ang signal mo",
+    "source_hash": "a3af22be38d56a1b",
+    "origin": "claude"
+  },
+  "people.calls.offline": {
+    "text": "Walang signal — maglo-load ang listahan mo kapag online ka na ulit.",
+    "source_hash": "9d737d73947c2444",
+    "origin": "claude"
+  },
+  "people.calls.restNoSignal": {
+    "text": "Walang signal — maglo-load ang natitira sa listahan mo kapag online ka na ulit · {again}",
+    "source_hash": "142e979757fa704d",
+    "origin": "claude"
+  },
+  "people.calls.restNoAnswer": {
+    "text": "Walang tugon — maglo-load ang natitira sa listahan mo kapag online ka na ulit · {again}",
+    "source_hash": "06487ac27571e694",
+    "origin": "claude"
+  },
+  "people.calls.moreToCall": {
+    "text": "{count} pa ang tatawagan · {load}",
+    "source_hash": "b737c93de4c2a463",
+    "origin": "claude"
+  },
+  "people.calls.load": {
+    "text": "I-load",
+    "source_hash": "012de657494cf100",
+    "origin": "claude"
+  },
+  "people.calls.done": {
+    "text": "{count} ang tapos",
+    "source_hash": "4b18c2d90ab7a116",
+    "origin": "claude"
+  },
+  "people.calls.waitSent": {
+    "text": {
+      "one": "{count} tawag ang naka-save sa {device} — matatapos ang listahan mo kapag naipadala na ito.",
+      "other": "{count} tawag ang naka-save sa {device} — matatapos ang listahan mo kapag naipadala na ang mga ito."
+    },
+    "source_hash": "a6d3338d822d1317",
+    "origin": "claude"
+  },
+  "people.calls.waitOnline": {
+    "text": {
+      "one": "{count} tawag ang naka-save sa {device} — matatapos ang listahan mo kapag online ka na ulit.",
+      "other": "{count} tawag ang naka-save sa {device} — matatapos ang listahan mo kapag online ka na ulit."
+    },
+    "source_hash": "b18cd32bb0861dad",
+    "origin": "claude"
+  },
+  "people.calls.waitNoneSent": {
+    "text": "Walang signal — matatapos ang listahan mo kapag naipadala na ang mga ito.",
+    "source_hash": "49a269fe32fe4d26",
+    "origin": "claude"
+  },
+  "people.calls.waitNoneOnline": {
+    "text": "Walang signal — matatapos ang listahan mo kapag online ka na ulit.",
+    "source_hash": "c4b8b179803c4082",
+    "origin": "claude"
+  },
+  "people.calls.allDone": {
+    "text": "Tapos na lahat — natawagan na ang bawat numero sa listahan mo.",
+    "source_hash": "0364f0b119b12bcb",
+    "origin": "claude"
+  },
+  "people.calls.noNumbers": {
+    "text": "Walang numero sa listahan mo.",
+    "source_hash": "be139840df0565d6",
+    "origin": "claude"
+  },
+  "people.calls.noneLeftCall": {
+    "text": "Wala nang tatawagan.",
+    "source_hash": "05a80dae4a683fac",
+    "origin": "claude"
+  },
+  "people.calls.noneLeftText": {
+    "text": "Wala nang ite-text.",
+    "source_hash": "14db5e33cb205b4d",
+    "origin": "claude"
+  },
+  "people.calls.noneYetCall": {
+    "text": "Wala pang tatawagan.",
+    "source_hash": "3146164ed5080290",
+    "origin": "claude"
+  },
+  "people.calls.noneYetText": {
+    "text": "Wala pang ite-text.",
+    "source_hash": "33b90c4756f3abe1",
+    "origin": "claude"
+  },
+  "people.calls.goPeople": {
+    "text": "Pumunta sa Mga Tao",
+    "source_hash": "acead6aaca309930",
+    "origin": "claude"
+  },
+  "people.calls.startOver": {
+    "text": "Magsimula ulit",
+    "source_hash": "fa96760a611d204e",
+    "origin": "claude"
+  },
+  "people.calls.toCall": {
+    "text": "{count} ang tatawagan",
+    "source_hash": "3e43b57fa9c07edf",
+    "origin": "claude"
+  },
+  "people.calls.toText": {
+    "text": "{count} ang ite-text",
+    "source_hash": "9ed038768c066f44",
+    "origin": "claude"
+  },
+  "people.calls.toCallMore": {
+    "text": "{count} ang tatawagan · may iba pa kapag online ka na ulit",
+    "source_hash": "81f0406b0634d590",
+    "origin": "claude"
+  },
+  "people.calls.toTextMore": {
+    "text": "{count} ang ite-text · may iba pa kapag online ka na ulit",
+    "source_hash": "ea337b319e7fbb62",
+    "origin": "claude"
+  },
+  "people.calls.voted": {
+    "text": "Bumoto na — laktawan",
+    "source_hash": "a5da509a1e5f8a11",
+    "origin": "claude"
+  },
+  "people.calls.last": {
+    "text": "Noong huli: {what}",
+    "source_hash": "b3a2c7aa36b96ffd",
+    "origin": "claude"
+  },
+  "people.calls.note": {
+    "text": "Tala niya:",
+    "source_hash": "931d62a6a87fd9a7",
+    "origin": "claude"
+  },
+  "people.calls.textName": {
+    "text": "I-text si {name}",
+    "source_hash": "2091545c2975f9a5",
+    "origin": "claude"
+  },
+  "people.calls.callName": {
+    "text": "Tawagan si {name}",
+    "source_hash": "31aa24c138d758a0",
+    "origin": "claude"
+  },
+  "people.calls.skip": {
+    "text": "Laktawan",
+    "source_hash": "0a3da02c89ba018d",
+    "origin": "claude"
+  },
+  "people.calls.upNext": {
+    "text": "Susunod",
+    "source_hash": "48b8214f9d703232",
+    "origin": "claude"
+  }
+}

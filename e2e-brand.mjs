@@ -237,13 +237,13 @@ const BASE = await start(PORT, { BASE_BRAND: 'base', BASE_ENV: 'staging', BASE_O
   await page.goto(`${BASE}/admin/settings/brand`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.bs', { timeout: 8000 });
   const opens = await page.evaluate(() => ({
-    tabs: [...document.querySelectorAll('.ws-tabs a')].map((a) => a.innerText.trim()).slice(-2).join(' · '),
+    tabs: [...document.querySelectorAll('.ws-tabs a')].map((a) => a.innerText.trim()).join(' · '),
     primaries: [...document.querySelectorAll('.btn-primary')].filter((b) => b.offsetParent).map((b) => b.innerText.trim()),
     colour: document.querySelector('#bs-color').value, wells: [...document.querySelectorAll('.bs-pic__well')].map((w) => w.innerText.trim()).join(','),
     frames: document.querySelectorAll('.bs-sample .bs-s').length, back: /Back to/.test(document.querySelector('.bs-acts').innerText),
   }));
   check('Settings → Brand sits beside Campaign: the look it started in, no pictures yet, a sample of desk and phone in light and dark, and Save the one primary',
-    opens.tabs === 'Campaign · Brand' && opens.primaries.join() === 'Save' && opens.colour === '#4f46e5' && opens.wells === 'None,None,None' && opens.frames === 4 && !opens.back, JSON.stringify(opens));
+    opens.tabs.includes('Campaign · Brand') && opens.primaries.join() === 'Save' && opens.colour === '#4f46e5' && opens.wells === 'None,None,None' && opens.frames === 4 && !opens.back, JSON.stringify(opens));
 
   // Leaving by a link inside the app keeps what was changed: it is there on coming back, said once.
   await page.fill('#bs-color', '#123456');

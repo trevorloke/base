@@ -1,0 +1,732 @@
+{
+  "door.sign.lawn": {
+    "text": "庭用看板",
+    "source_hash": "7e9281012e44c9d8",
+    "origin": "claude"
+  },
+  "door.sign.large": {
+    "text": "大型看板",
+    "source_hash": "81049f4caf70371d",
+    "origin": "claude"
+  },
+  "door.sign.billboard": {
+    "text": "ビルボード",
+    "source_hash": "ddd32d95827faf8a",
+    "origin": "claude"
+  },
+  "door.sign.window": {
+    "text": "窓",
+    "source_hash": "03d259441be09db5",
+    "origin": "claude"
+  },
+  "door.signKind.billboard": {
+    "text": "ビルボード (4×8)",
+    "source_hash": "496b0c8594251ced",
+    "origin": "claude"
+  },
+  "door.signKind.large": {
+    "text": "大型看板 (4×4)",
+    "source_hash": "5d63536161525e02",
+    "origin": "claude"
+  },
+  "door.signKind.lawn": {
+    "text": "庭用看板",
+    "source_hash": "7e9281012e44c9d8",
+    "origin": "claude"
+  },
+  "door.signKind.window": {
+    "text": "窓用看板",
+    "source_hash": "72ec53c590a05104",
+    "origin": "claude"
+  },
+  "door.signKind.other": {
+    "text": "看板",
+    "source_hash": "8ea33a82a1a24648",
+    "origin": "claude"
+  },
+  "door.signStatus.requested": {
+    "text": "設置予定",
+    "source_hash": "0ce5c899d2e13b5b",
+    "origin": "claude"
+  },
+  "door.signStatus.installed": {
+    "text": "設置済み",
+    "source_hash": "0eb7a9f0aa317f81",
+    "origin": "claude"
+  },
+  "door.signStatus.removed": {
+    "text": "撤去済み",
+    "source_hash": "35f15fe95d50a383",
+    "origin": "claude"
+  },
+  "door.channel.door": {
+    "text": "戸別訪問",
+    "source_hash": "c642824f9a3ae9e8",
+    "origin": "claude"
+  },
+  "door.channel.phone": {
+    "text": "電話",
+    "source_hash": "6567b4ca3e7a5910",
+    "origin": "claude"
+  },
+  "door.channel.text": {
+    "text": "テキスト",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "door.chip.phone": {
+    "text": "電話で",
+    "source_hash": "b172b0240d844c4f",
+    "origin": "claude"
+  },
+  "door.chip.text": {
+    "text": "テキストで",
+    "source_hash": "a838a6cfc4f01234",
+    "origin": "claude"
+  },
+  "door.error.offline": {
+    "text": "電波が必要です — もう一度お試しください",
+    "source_hash": "b6060af9ef1c3571",
+    "origin": "claude"
+  },
+  "door.error.signedOut": {
+    "text": "ログアウトされました — ログインしてからもう一度お試しください",
+    "source_hash": "41ddacd6535e3fcb",
+    "origin": "claude"
+  },
+  "door.unaddressed": {
+    "text": "住所のないピン",
+    "source_hash": "d80b37c282de2b3d",
+    "origin": "claude"
+  },
+  "door.form.first": {
+    "text": "名",
+    "source_hash": "4652147320160325",
+    "origin": "claude"
+  },
+  "door.form.last": {
+    "text": "姓",
+    "source_hash": "a2ba412eed8e4b94",
+    "origin": "claude"
+  },
+  "door.form.phone": {
+    "text": "電話",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "door.sign.wants": {
+    "text": "看板を希望しますか？",
+    "source_hash": "64fab8f2038ccff1",
+    "origin": "claude"
+  },
+  "door.sign.signs": {
+    "text": "看板",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "door.waiting": {
+    "text": "未送信",
+    "source_hash": "65d3590a4e19dd6f",
+    "origin": "claude"
+  },
+  "door.sign.request": {
+    "text": "{sign}を依頼",
+    "source_hash": "bfd5aab64461f2c4",
+    "origin": "claude"
+  },
+  "door.form.needName": {
+    "text": "名前を入力してください",
+    "source_hash": "92b7d1d86e29a0ea",
+    "origin": "claude"
+  },
+  "door.error.notSaved": {
+    "text": "保存できませんでした — もう一度お試しください",
+    "source_hash": "418f1b5d6f182bb2",
+    "origin": "claude"
+  },
+  "door.add.aria": {
+    "text": "このドアに人を追加",
+    "source_hash": "52801a9c4d96bb51",
+    "origin": "claude"
+  },
+  "door.add.save": {
+    "text": "人を保存",
+    "source_hash": "181f4a711f35d194",
+    "origin": "claude"
+  },
+  "door.cancel": {
+    "text": "キャンセル",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "door.new.tapMap": {
+    "text": "そのドアが地図上に見つかりません — 地図上でその場所をタップしてください",
+    "source_hash": "30954a9350d82c75",
+    "origin": "claude"
+  },
+  "door.new.need": {
+    "text": "名前と住所を入力してください",
+    "source_hash": "a15686b851d6e324",
+    "origin": "claude"
+  },
+  "door.new.notFound": {
+    "text": "その住所が見つかりません — リストから選ぶか、地図上でドアの場所をタップしてください",
+    "source_hash": "36c5c3ffc5df1b62",
+    "origin": "claude"
+  },
+  "door.new.offline": {
+    "text": "電波がありません — 地図上でドアの場所をタップしてください",
+    "source_hash": "b6fb117f0d497b25",
+    "origin": "claude"
+  },
+  "door.new.title": {
+    "text": "新しいドア",
+    "source_hash": "168098a0303867c8",
+    "origin": "claude"
+  },
+  "door.new.pinned": {
+    "text": "地図にピン留めしました — 動かすには地図をタップ",
+    "source_hash": "30965e1d857e7bbe",
+    "origin": "claude"
+  },
+  "door.new.hint": {
+    "text": "リストから選ぶか、地図上でその場所をタップしてください",
+    "source_hash": "baa6ab4f2b58efe6",
+    "origin": "claude"
+  },
+  "door.new.hintOffline": {
+    "text": "地図上でドアの場所をタップしてください",
+    "source_hash": "31d21651652257f6",
+    "origin": "claude"
+  },
+  "door.new.unit": {
+    "text": "部屋",
+    "source_hash": "dda16838aab09ac7",
+    "origin": "claude"
+  },
+  "door.new.add": {
+    "text": "ドアを追加",
+    "source_hash": "6276dc9f7d5cbade",
+    "origin": "claude"
+  },
+  "door.directions.aria": {
+    "text": "Google マップで{place}への経路を表示",
+    "source_hash": "a47c65b772657738",
+    "origin": "claude"
+  },
+  "door.directions": {
+    "text": "経路",
+    "source_hash": "9394c5a69d830e0b",
+    "origin": "claude"
+  },
+  "door.directions.here": {
+    "text": "この場所",
+    "source_hash": "d8c3160a164c78ea",
+    "origin": "claude"
+  },
+  "door.note": {
+    "text": "メモ",
+    "source_hash": "3899ce91fa3a44e8",
+    "origin": "claude"
+  },
+  "door.toast.note": {
+    "text": "メモを保存しました",
+    "source_hash": "2506da84f01496b5",
+    "origin": "claude"
+  },
+  "door.error.note": {
+    "text": "メモを保存できませんでした — もう一度お試しください",
+    "source_hash": "c417707c10a2bfe3",
+    "origin": "claude"
+  },
+  "door.toast.rated": {
+    "text": "評価：{rating}",
+    "source_hash": "a53b3651474b86f5",
+    "origin": "claude"
+  },
+  "door.toast.call": {
+    "text": "通話を記録しました",
+    "source_hash": "f7f677ee652595e3",
+    "origin": "claude"
+  },
+  "door.toast.text": {
+    "text": "テキストを記録しました",
+    "source_hash": "018f98ae6d704486",
+    "origin": "claude"
+  },
+  "door.undo": {
+    "text": "元に戻す",
+    "source_hash": "a1baab7fdbeab822",
+    "origin": "claude"
+  },
+  "door.toast.requested": {
+    "text": "{sign}を依頼しました",
+    "source_hash": "fdcfc1aa95136481",
+    "origin": "claude"
+  },
+  "door.toast.cancelled": {
+    "text": "{sign}を取り消しました",
+    "source_hash": "5118c5bbdb1ec6a6",
+    "origin": "claude"
+  },
+  "door.toast.alreadyCancelled": {
+    "text": "{sign}はすでに取り消されています",
+    "source_hash": "04e42580ac06a805",
+    "origin": "claude"
+  },
+  "door.error.notUndone": {
+    "text": "元に戻せませんでした — もう一度お試しください",
+    "source_hash": "f60450789dba9e07",
+    "origin": "claude"
+  },
+  "door.toast.alreadySent": {
+    "text": "{sign}はすでに送信済みです",
+    "source_hash": "904259f4f1e56665",
+    "origin": "claude"
+  },
+  "door.dnc": {
+    "text": "連絡不可",
+    "source_hash": "5634a97dcefafc1e",
+    "origin": "claude"
+  },
+  "door.close": {
+    "text": "ドアカードを閉じる",
+    "source_hash": "73f5daa9f81d1f54",
+    "origin": "claude"
+  },
+  "door.channel.back": {
+    "text": "戸別訪問に切り替える",
+    "source_hash": "53332cd014b00524",
+    "origin": "claude"
+  },
+  "door.moving": {
+    "text": "転居中 — まもなく送信されます",
+    "source_hash": "105d7cf0a0a5ac3f",
+    "origin": "claude"
+  },
+  "door.note.save": {
+    "text": "メモを保存",
+    "source_hash": "57fce0b4fa144188",
+    "origin": "claude"
+  },
+  "door.call": {
+    "text": "電話する",
+    "source_hash": "c507526a798d2e53",
+    "origin": "claude"
+  },
+  "door.noPhone": {
+    "text": "電話番号なし",
+    "source_hash": "bf6158dc4f881995",
+    "origin": "claude"
+  },
+  "door.log.call": {
+    "text": "この通話を記録",
+    "source_hash": "9b5cf24beec56e7b",
+    "origin": "claude"
+  },
+  "door.log.text": {
+    "text": "このテキストを記録",
+    "source_hash": "d90b95e31ce98b37",
+    "origin": "claude"
+  },
+  "door.log.reached": {
+    "text": "話せた",
+    "source_hash": "04b3ee17b11a5a25",
+    "origin": "claude"
+  },
+  "door.log.noAnswer": {
+    "text": "応答なし",
+    "source_hash": "d77628c73d5a1513",
+    "origin": "claude"
+  },
+  "door.log.skip": {
+    "text": "スキップ",
+    "source_hash": "0a3da02c89ba018d",
+    "origin": "claude"
+  },
+  "door.add.button": {
+    "text": "+ このドアの人",
+    "source_hash": "dc0fd7ef9e0e27e8",
+    "origin": "claude"
+  },
+  "door.channel.how": {
+    "text": "連絡方法",
+    "source_hash": "8284eaefc6cc51ff",
+    "origin": "claude"
+  },
+  "door.profile": {
+    "text": "プロフィール",
+    "source_hash": "a9151de551075157",
+    "origin": "claude"
+  },
+  "door.ratedOn": {
+    "text": "評価日：{date}",
+    "source_hash": "ed894060e777c6df",
+    "origin": "claude"
+  },
+  "door.next.unitsDone": {
+    "text": "すべての部屋が完了しました",
+    "source_hash": "7f7dd01e4ae2ee2b",
+    "origin": "claude"
+  },
+  "door.next.next": {
+    "text": "次へ：{door}",
+    "source_hash": "65567a636b12f5de",
+    "origin": "claude"
+  },
+  "door.next.houseDone": {
+    "text": "この家のすべてのドアが完了しました",
+    "source_hash": "6503a628b611d9c7",
+    "origin": "claude"
+  },
+  "door.walk.leftLit": {
+    "text": "チラシを置いた",
+    "source_hash": "c97008c53d31c1bd",
+    "origin": "claude"
+  },
+  "door.walk.noAddress": {
+    "text": "住所のないドア",
+    "source_hash": "7a875646a1a05eb9",
+    "origin": "claude"
+  },
+  "door.walk.walkList": {
+    "text": "訪問リスト",
+    "source_hash": "eac2559c61ada7c6",
+    "origin": "claude"
+  },
+  "door.walk.copy": {
+    "text": "オフラインコピー",
+    "source_hash": "297fcb76343afffc",
+    "origin": "claude"
+  },
+  "door.walk.copyOn": {
+    "text": "{device}上のコピー",
+    "source_hash": "41bb1fdbb0d42834",
+    "origin": "claude"
+  },
+  "door.walk.doorsDone": {
+    "text": "完了したドア",
+    "source_hash": "77fa24bf43fcbb92",
+    "origin": "claude"
+  },
+  "door.walk.turfs": {
+    "text": "担当区域",
+    "source_hash": "d5577ae944e62c43",
+    "origin": "claude"
+  },
+  "door.walk.mine": {
+    "text": "自分の訪問リスト",
+    "source_hash": "56ef82103e774445",
+    "origin": "claude"
+  },
+  "door.walk.drawPlus": {
+    "text": "+ 区域を描く",
+    "source_hash": "951c845cf14242a0",
+    "origin": "claude"
+  },
+  "door.walk.offline": {
+    "text": "オフライン — 電波が入ると読み込みます",
+    "source_hash": "71c4d2ddefe4ad48",
+    "origin": "claude"
+  },
+  "door.loading": {
+    "text": "読み込み中…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "door.walk.turfsFailed": {
+    "text": "区域を読み込めませんでした — 電波を確認してください",
+    "source_hash": "b87992aecb99d989",
+    "origin": "claude"
+  },
+  "door.walk.none": {
+    "text": "区域はまだありません",
+    "source_hash": "c38e5b1a9dab0beb",
+    "origin": "claude"
+  },
+  "door.walk.draw": {
+    "text": "区域を描く",
+    "source_hash": "1618179e2bc03db8",
+    "origin": "claude"
+  },
+  "door.walk.noneAsk": {
+    "text": "区域はまだありません — オーガナイザーに聞いてください",
+    "source_hash": "82692a08c1372d6b",
+    "origin": "claude"
+  },
+  "door.walk.left": {
+    "text": {
+      "other": "残り {count}軒"
+    },
+    "source_hash": "e4415d3c293504d8",
+    "origin": "claude"
+  },
+  "door.walk.leftAgain": {
+    "text": {
+      "other": "残り {count}軒 · 再訪問 {again}軒"
+    },
+    "source_hash": "90079cdfc3b4b983",
+    "origin": "claude"
+  },
+  "door.walk.noDoors": {
+    "text": "ドアなし",
+    "source_hash": "382f0385f2028553",
+    "origin": "claude"
+  },
+  "door.walk.allDone": {
+    "text": "すべて完了",
+    "source_hash": "e7d34a95fcc6ead2",
+    "origin": "claude"
+  },
+  "door.walk.doorsDoneOf": {
+    "text": "{name}：完了したドア",
+    "source_hash": "454eea607f553a43",
+    "origin": "claude"
+  },
+  "door.walk.noCanvassers": {
+    "text": "担当者なし",
+    "source_hash": "03db9de2fb87a68b",
+    "origin": "claude"
+  },
+  "door.walk.noteFailed": {
+    "text": "メモを保存できませんでした — {error}",
+    "source_hash": "f963b29441223b4e",
+    "origin": "claude"
+  },
+  "door.walk.notSaved": {
+    "text": "保存できませんでした — {error}",
+    "source_hash": "ec63bbf45d2a2f20",
+    "origin": "claude"
+  },
+  "door.walk.knocksFailed": {
+    "text": {
+      "other": "訪問 {count}件を保存できませんでした — もう一度お試しください"
+    },
+    "source_hash": "a88fba913e2819f9",
+    "origin": "claude"
+  },
+  "door.walk.notUndone": {
+    "text": "元に戻せませんでした — {error}",
+    "source_hash": "739400be2dda61e5",
+    "origin": "claude"
+  },
+  "door.walk.backTurfs": {
+    "text": "← 担当区域",
+    "source_hash": "0b73c73271d764fb",
+    "origin": "claude"
+  },
+  "door.walk.backLists": {
+    "text": "← 訪問リスト",
+    "source_hash": "ef07761804f64c3b",
+    "origin": "claude"
+  },
+  "door.walk.notYours": {
+    "text": "あなたの区域ではありません — オーガナイザーに聞いてください",
+    "source_hash": "97ff46e611009561",
+    "origin": "claude"
+  },
+  "door.walk.notFound": {
+    "text": "区域が見つかりません",
+    "source_hash": "5ca7e30f9c2458aa",
+    "origin": "claude"
+  },
+  "door.walk.openOnce": {
+    "text": "オフライン — 電波のあるときに一度このリストを開いてください",
+    "source_hash": "7ecc9cc24c5dbd08",
+    "origin": "claude"
+  },
+  "door.walk.failed": {
+    "text": "読み込めませんでした — 電波を確認してください",
+    "source_hash": "b48cbaeef1fe5dd2",
+    "origin": "claude"
+  },
+  "door.walk.again": {
+    "text": "再試行",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "door.walk.next": {
+    "text": "次のドア",
+    "source_hash": "aebfbf63fc9721e6",
+    "origin": "claude"
+  },
+  "door.walk.skipTo": {
+    "text": "{door}へスキップ",
+    "source_hash": "40182c1822f0bafd",
+    "origin": "claude"
+  },
+  "door.walk.nextAria": {
+    "text": "次のドア：{door}",
+    "source_hash": "31ec068d739b3d70",
+    "origin": "claude"
+  },
+  "door.walk.mapAria": {
+    "text": "この区域の地図",
+    "source_hash": "0804c02c9c2a0331",
+    "origin": "claude"
+  },
+  "door.walk.map": {
+    "text": "地図",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "door.walk.printAria": {
+    "text": "この区域の訪問リストを印刷",
+    "source_hash": "f8a6baf6dd60e6a5",
+    "origin": "claude"
+  },
+  "door.walk.print": {
+    "text": "印刷",
+    "source_hash": "27a788db312317ca",
+    "origin": "claude"
+  },
+  "door.walk.calls": {
+    "text": "電話をかける",
+    "source_hash": "0ebe6bbfa1370cdd",
+    "origin": "claude"
+  },
+  "door.walk.statLeft": {
+    "text": "残り",
+    "source_hash": "48bbee82a794adc8",
+    "origin": "claude"
+  },
+  "door.walk.statPeople": {
+    "text": "人数",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "door.walk.statRated": {
+    "text": "評価済み",
+    "source_hash": "25db2592f45e89ad",
+    "origin": "claude"
+  },
+  "door.walk.statPass": {
+    "text": "巡回",
+    "source_hash": "83a8d4f2f8a2fff3",
+    "origin": "claude"
+  },
+  "door.walk.noPass": {
+    "text": "なし",
+    "source_hash": "507e123185589c9b",
+    "origin": "claude"
+  },
+  "door.walk.pending": {
+    "text": "{count}件が未送信",
+    "source_hash": "4a4273848e496909",
+    "origin": "claude"
+  },
+  "door.walk.sending": {
+    "text": "送信中…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "door.walk.sendNow": {
+    "text": "今すぐ送信",
+    "source_hash": "7f43ad19df9d95e9",
+    "origin": "claude"
+  },
+  "door.walk.voted": {
+    "text": {
+      "other": "{count}軒がリストから外れました — 投票済みです"
+    },
+    "source_hash": "2f759343c878881c",
+    "origin": "claude"
+  },
+  "door.walk.empty": {
+    "text": "この区域にはまだドアがありません",
+    "source_hash": "9911c1492eae236d",
+    "origin": "claude"
+  },
+  "door.walk.checkMap": {
+    "text": "地図を確認",
+    "source_hash": "1dacfd0b9d3d537b",
+    "origin": "claude"
+  },
+  "door.walk.ask": {
+    "text": "オーガナイザーに聞いてください",
+    "source_hash": "13e00d5a39107e31",
+    "origin": "claude"
+  },
+  "door.walk.units": {
+    "text": {
+      "other": "{count}部屋"
+    },
+    "source_hash": "9308c80b8126ceef",
+    "origin": "claude"
+  },
+  "door.walk.building": {
+    "text": "建物",
+    "source_hash": "f7997a6d015e06a4",
+    "origin": "claude"
+  },
+  "door.walk.leftHere": {
+    "text": "残り {count}",
+    "source_hash": "b210b1c28d6282f6",
+    "origin": "claude"
+  },
+  "door.walk.subOpen": {
+    "text": "未訪問",
+    "source_hash": "5877fc06f2aa6fe7",
+    "origin": "claude"
+  },
+  "door.walk.subDone": {
+    "text": "完了 ✓",
+    "source_hash": "d143f144ecf4e306",
+    "origin": "claude"
+  },
+  "door.walk.knocked": {
+    "text": "訪問済み",
+    "source_hash": "244236f004814298",
+    "origin": "claude"
+  },
+  "door.walk.notYet": {
+    "text": "まだ訪問していません",
+    "source_hash": "67a7e16663006830",
+    "origin": "claude"
+  },
+  "door.walk.notSent": {
+    "text": "未送信",
+    "source_hash": "c6d6d2d824ccd381",
+    "origin": "claude"
+  },
+  "door.walk.rated": {
+    "text": "{count}人を評価済み",
+    "source_hash": "e7659fb21f4d6e7b",
+    "origin": "claude"
+  },
+  "door.walk.srCalled": {
+    "text": "電話済み、未訪問",
+    "source_hash": "d82eefa370ceb9e5",
+    "origin": "claude"
+  },
+  "door.walk.srDone": {
+    "text": "完了",
+    "source_hash": "f031764a8b972a7e",
+    "origin": "claude"
+  },
+  "door.walk.srAgain": {
+    "text": "再訪問、{max}回中{tries}回目",
+    "source_hash": "1425f9a1e7b23e6b",
+    "origin": "claude"
+  },
+  "door.walk.srOpen": {
+    "text": "まだ訪問していません",
+    "source_hash": "80b0c3d5ec8d3243",
+    "origin": "claude"
+  },
+  "door.walk.srNext": {
+    "text": "次のドア",
+    "source_hash": "bbca26b2ee0c2a04",
+    "origin": "claude"
+  },
+  "door.walk.skipName": {
+    "text": "{name}をスキップ",
+    "source_hash": "0422e908b0bf128a",
+    "origin": "claude"
+  },
+  "door.walk.noAnswerOnly": {
+    "text": "応答なし · {name}のみ",
+    "source_hash": "f6c621571c119c6a",
+    "origin": "claude"
+  }
+}

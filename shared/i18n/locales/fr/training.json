@@ -1,0 +1,545 @@
+{
+  "training.eyebrow": {
+    "text": "Formation",
+    "source_hash": "8335808f7d1811df",
+    "origin": "claude"
+  },
+  "training.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "training.loadFail": {
+    "text": "Impossible de charger {name} — {error}",
+    "source_hash": "93cccf2818207dc9",
+    "origin": "claude"
+  },
+  "training.noSignal": {
+    "text": "Pas de signal — réessayez",
+    "source_hash": "3f10a4c6ab729758",
+    "origin": "claude"
+  },
+  "training.readFail": {
+    "text": "Impossible de lire le fichier",
+    "source_hash": "ba1a5b21d44eb51a",
+    "origin": "claude"
+  },
+  "training.uploadFail": {
+    "text": "Téléversement impossible — vérifiez votre signal",
+    "source_hash": "69ffd75340c0ec96",
+    "origin": "claude"
+  },
+  "training.tooBig": {
+    "text": "Ce fichier dépasse 12 Mo. Pour une longue vidéo, mettez plutôt un lien YouTube ou Vimeo.",
+    "source_hash": "ebb282e627b6bb21",
+    "origin": "claude"
+  },
+  "training.kind.note": {
+    "text": "Note",
+    "source_hash": "3899ce91fa3a44e8",
+    "origin": "claude"
+  },
+  "training.kind.document": {
+    "text": "Document",
+    "source_hash": "3feba61eb5dc02fa",
+    "origin": "claude"
+  },
+  "training.kind.video": {
+    "text": "Vidéo",
+    "source_hash": "b147d86c11775d8b",
+    "origin": "claude"
+  },
+  "training.kind.audio": {
+    "text": "Audio",
+    "source_hash": "1b6e5921d8e70505",
+    "origin": "claude"
+  },
+  "training.kind.picture": {
+    "text": "Image",
+    "source_hash": "8b4e97713841a8e1",
+    "origin": "claude"
+  },
+  "training.kind.contacts": {
+    "text": "Contacts",
+    "source_hash": "7ffa04a77baf2601",
+    "origin": "claude"
+  },
+  "training.kind.procedure": {
+    "text": "Marche à suivre",
+    "source_hash": "661d32bea7998819",
+    "origin": "claude"
+  },
+  "training.kind.link": {
+    "text": "Lien",
+    "source_hash": "2758f021b8e61db7",
+    "origin": "claude"
+  },
+  "training.what.note": {
+    "text": "des mots — ce qu’il faut savoir",
+    "source_hash": "c6c9cd707a5cc595",
+    "origin": "claude"
+  },
+  "training.what.document": {
+    "text": "un fichier PDF, Word, PowerPoint ou Excel",
+    "source_hash": "2a02a6dcece69c87",
+    "origin": "claude"
+  },
+  "training.what.video": {
+    "text": "un lien YouTube ou Vimeo, ou un court MP4",
+    "source_hash": "dd39749cc630a415",
+    "origin": "claude"
+  },
+  "training.what.audio": {
+    "text": "un enregistrement — MP3, M4A, WAV",
+    "source_hash": "815d38311788f00b",
+    "origin": "claude"
+  },
+  "training.what.picture": {
+    "text": "une carte, une affiche, une photo",
+    "source_hash": "64cb681c77fe2ed5",
+    "origin": "claude"
+  },
+  "training.what.contacts": {
+    "text": "qui appeler, et quand",
+    "source_hash": "1d244d4badc91c10",
+    "origin": "claude"
+  },
+  "training.what.procedure": {
+    "text": "les étapes, dans l’ordre",
+    "source_hash": "ad1df23de124ce51",
+    "origin": "claude"
+  },
+  "training.what.partLink": {
+    "text": "une page à ouvrir",
+    "source_hash": "0fb3368aee87f86e",
+    "origin": "claude"
+  },
+  "training.what.partNote": {
+    "text": "d’autres mots",
+    "source_hash": "688f20b5cf5b0ec5",
+    "origin": "claude"
+  },
+  "training.audience.everyone": {
+    "text": "Toute personne connectée",
+    "source_hash": "c4e2e0d4e81d4e90",
+    "origin": "claude"
+  },
+  "training.audience.desk": {
+    "text": "Le bureau seulement",
+    "source_hash": "32cef8391bf51949",
+    "origin": "claude"
+  },
+  "training.audience.public": {
+    "text": "Public — une page que tout le monde peut ouvrir",
+    "source_hash": "b59e9fbd2fb45749",
+    "origin": "claude"
+  },
+  "training.progress": {
+    "text": "Progression",
+    "source_hash": "8cbc2529a5157c49",
+    "origin": "claude"
+  },
+  "training.edit": {
+    "text": "Modifier",
+    "source_hash": "8443f6f1c070621f",
+    "origin": "claude"
+  },
+  "training.doneEditing": {
+    "text": "Terminer les modifications",
+    "source_hash": "f96d6d15b9ab58fa",
+    "origin": "claude"
+  },
+  "training.youDone": {
+    "text": {
+      "one": "Vous avez terminé {done} module sur {count}",
+      "many": "Vous avez terminé {done} modules sur {count}",
+      "other": "Vous avez terminé {done} modules sur {count}"
+    },
+    "source_hash": "1aa02778e646735d",
+    "origin": "claude"
+  },
+  "training.members": {
+    "text": "{count} dans la campagne",
+    "source_hash": "fc348f4a47008d18",
+    "origin": "claude"
+  },
+  "training.empty.desk": {
+    "text": "Rien ici pour l’instant. Touchez Modifier pour ajouter le premier cours et ses modules — chaque module peut réunir une note, des documents, une vidéo, de l’audio.",
+    "source_hash": "c395ac840b3509e9",
+    "origin": "claude"
+  },
+  "training.empty.volunteer": {
+    "text": "Rien ici pour l’instant — la campagne prépare sa formation.",
+    "source_hash": "2dbce74221842c42",
+    "origin": "claude"
+  },
+  "training.more": {
+    "text": "Plus",
+    "source_hash": "09cd4791b12bb022",
+    "origin": "claude"
+  },
+  "training.modules": {
+    "text": "Modules",
+    "source_hash": "d50810c033edefdd",
+    "origin": "claude"
+  },
+  "training.notInCourse": {
+    "text": "Hors cours",
+    "source_hash": "241da6ff875329be",
+    "origin": "claude"
+  },
+  "training.courseDone": {
+    "text": {
+      "one": "{done} module terminé sur {count}",
+      "many": "{done} modules terminés sur {count}",
+      "other": "{done} modules terminés sur {count}"
+    },
+    "source_hash": "8cbe1bda20451826",
+    "origin": "claude"
+  },
+  "training.chip.draft": {
+    "text": "Brouillon",
+    "source_hash": "a8d33036c986e58c",
+    "origin": "claude"
+  },
+  "training.chip.desk": {
+    "text": "Bureau",
+    "source_hash": "7d41998362125185",
+    "origin": "claude"
+  },
+  "training.chip.public": {
+    "text": "Public",
+    "source_hash": "b9214051386eff15",
+    "origin": "claude"
+  },
+  "training.doneBy": {
+    "text": "Combien l’ont terminé",
+    "source_hash": "0f87d93569254502",
+    "origin": "claude"
+  },
+  "training.addModule": {
+    "text": "+ Ajouter un module",
+    "source_hash": "650e9ce02f7ba441",
+    "origin": "claude"
+  },
+  "training.addModuleTo": {
+    "text": "+ Ajouter un module à {course}",
+    "source_hash": "6ef9f7928d8c36b2",
+    "origin": "claude"
+  },
+  "training.addCourse": {
+    "text": "+ Ajouter un cours",
+    "source_hash": "75d97811053c5759",
+    "origin": "claude"
+  },
+  "training.publicAt": {
+    "text": "Les modules publics sont à {link}.",
+    "source_hash": "ac9e20574d3af7ee",
+    "origin": "claude"
+  },
+  "training.course": {
+    "text": "Cours",
+    "source_hash": "8661148e560066fa",
+    "origin": "claude"
+  },
+  "training.courseExample": {
+    "text": "Porte-à-porte 101",
+    "source_hash": "342f584f1e60f6ce",
+    "origin": "claude"
+  },
+  "training.courseLine": {
+    "text": "Une ligne à son sujet (facultatif)",
+    "source_hash": "eb082a96519a8856",
+    "origin": "claude"
+  },
+  "training.courseLineExample": {
+    "text": "Votre première heure dans la campagne",
+    "source_hash": "ae8d99060fe0e506",
+    "origin": "claude"
+  },
+  "training.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "training.addCourseButton": {
+    "text": "Ajouter le cours",
+    "source_hash": "b8ef4814494f30f7",
+    "origin": "claude"
+  },
+  "training.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "training.rename": {
+    "text": "Renommer",
+    "source_hash": "f1f2d0ef17fa1ba5",
+    "origin": "claude"
+  },
+  "training.removeCourseAsk": {
+    "text": "Retirer le cours ? Ses modules restent, hors cours.",
+    "source_hash": "ad48aeeaf32c262f",
+    "origin": "claude"
+  },
+  "training.yes": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "training.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "training.remove": {
+    "text": "Retirer",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "training.material": {
+    "text": "Matériel {number}",
+    "source_hash": "18957219f6adb6cb",
+    "origin": "claude"
+  },
+  "training.titleOptional": {
+    "text": "Titre (facultatif)",
+    "source_hash": "be94ba36233ffffc",
+    "origin": "claude"
+  },
+  "training.removeFile": {
+    "text": "Retirer le fichier",
+    "source_hash": "550d8c61da21464f",
+    "origin": "claude"
+  },
+  "training.uploading": {
+    "text": "Téléversement…",
+    "source_hash": "d39543e96a89fc0a",
+    "origin": "claude"
+  },
+  "training.replaceFile": {
+    "text": "Remplacer le fichier",
+    "source_hash": "57125860b90eaccf",
+    "origin": "claude"
+  },
+  "training.uploadFile": {
+    "text": "Téléverser un fichier",
+    "source_hash": "254d5e7385278661",
+    "origin": "claude"
+  },
+  "training.orVideoLink": {
+    "text": "Ou un lien vidéo (YouTube, Vimeo)",
+    "source_hash": "a76e4e991f645841",
+    "origin": "claude"
+  },
+  "training.link": {
+    "text": "Lien",
+    "source_hash": "2758f021b8e61db7",
+    "origin": "claude"
+  },
+  "training.orLink": {
+    "text": "Ou un lien",
+    "source_hash": "935c224798841db7",
+    "origin": "claude"
+  },
+  "training.words": {
+    "text": "Texte",
+    "source_hash": "b7de72b5018a72cb",
+    "origin": "claude"
+  },
+  "training.fewWords": {
+    "text": "Quelques mots d’accompagnement (facultatif)",
+    "source_hash": "3650a06aa45f1fcb",
+    "origin": "claude"
+  },
+  "training.moveUp": {
+    "text": "Monter le matériel {number}",
+    "source_hash": "feddc3ed7c417e6f",
+    "origin": "claude"
+  },
+  "training.moveDown": {
+    "text": "Descendre le matériel {number}",
+    "source_hash": "c81b4ce382f8670d",
+    "origin": "claude"
+  },
+  "training.takeOut": {
+    "text": "Enlever",
+    "source_hash": "de1fcf553dc91e47",
+    "origin": "claude"
+  },
+  "training.title": {
+    "text": "Titre",
+    "source_hash": "6f6d29cc8eed3585",
+    "origin": "claude"
+  },
+  "training.titleExample": {
+    "text": "À la porte",
+    "source_hash": "c642824f9a3ae9e8",
+    "origin": "claude"
+  },
+  "training.opensWith": {
+    "text": "Il commence par",
+    "source_hash": "6d3260c2a52c2d7e",
+    "origin": "claude"
+  },
+  "training.fileKinds": {
+    "text": "PDF, Word, PowerPoint, Excel, images, MP3, M4A, WAV, court MP4 — 12 Mo au plus.",
+    "source_hash": "6e7c0964aa3829f5",
+    "origin": "claude"
+  },
+  "training.videoLink": {
+    "text": "Lien vidéo (YouTube, Vimeo)",
+    "source_hash": "705cdc4dc7fbc639",
+    "origin": "claude"
+  },
+  "training.linkOptional": {
+    "text": "Lien (facultatif)",
+    "source_hash": "1b67d828388583f9",
+    "origin": "claude"
+  },
+  "training.steps": {
+    "text": "Les étapes (une par ligne, numérotées)",
+    "source_hash": "86d3ea57cd40ac78",
+    "origin": "claude"
+  },
+  "training.whoToCall": {
+    "text": "Qui appeler (un par ligne)",
+    "source_hash": "ed7c879d7d9d7b8a",
+    "origin": "claude"
+  },
+  "training.preview": {
+    "text": "Aperçu",
+    "source_hash": "2f8e429d1ae0f2dd",
+    "origin": "claude"
+  },
+  "training.nothingYet": {
+    "text": "Rien pour l’instant.",
+    "source_hash": "3c02c78e0d21a2ff",
+    "origin": "claude"
+  },
+  "training.example.procedure": {
+    "text": "1. Comptez les feuilles\n2. Remettez-les à la direction du terrain",
+    "source_hash": "24540099585314c5",
+    "origin": "claude"
+  },
+  "training.example.contacts": {
+    "text": "- Direction du terrain — Priya, {phone}\n- Le bureau — {other}, 9 h à 17 h",
+    "source_hash": "7656a2bb05080bb5",
+    "origin": "claude"
+  },
+  "training.example.words": {
+    "text": "Titres avec #, listes avec -, **gras**.",
+    "source_hash": "cc1be82e564739aa",
+    "origin": "claude"
+  },
+  "training.moreMaterials": {
+    "text": "Autre matériel",
+    "source_hash": "46a812e40567433a",
+    "origin": "claude"
+  },
+  "training.addMaterial": {
+    "text": "Ajouter du matériel",
+    "source_hash": "b321197a4ba9f67c",
+    "origin": "claude"
+  },
+  "training.addKind": {
+    "text": "+ {kind}",
+    "source_hash": "6d0c0b8aab40520c",
+    "origin": "claude"
+  },
+  "training.whoSees": {
+    "text": "Qui le voit",
+    "source_hash": "32120936475952bd",
+    "origin": "claude"
+  },
+  "training.published": {
+    "text": "Publié",
+    "source_hash": "2ca239f3f398e9a7",
+    "origin": "claude"
+  },
+  "training.addModuleButton": {
+    "text": "Ajouter le module",
+    "source_hash": "6a4c8e83ab68bd6e",
+    "origin": "claude"
+  },
+  "training.removeModuleAsk": {
+    "text": "Retirer ce module ?",
+    "source_hash": "a45c9573df7cc146",
+    "origin": "claude"
+  },
+  "training.gone": {
+    "text": "Ce module n’est pas ici.",
+    "source_hash": "c5c0d8e188aae49a",
+    "origin": "claude"
+  },
+  "training.backTo": {
+    "text": "← {name}",
+    "source_hash": "3fbef9d1e6d8b5af",
+    "origin": "claude"
+  },
+  "training.module": {
+    "text": "Module",
+    "source_hash": "bb8c92346f307d80",
+    "origin": "claude"
+  },
+  "training.partN": {
+    "text": "{kind} {number}",
+    "source_hash": "4dd5c9421ccf7b83",
+    "origin": "claude"
+  },
+  "training.nothingHere": {
+    "text": "Rien ici pour l’instant.",
+    "source_hash": "46fdd247f356af3a",
+    "origin": "claude"
+  },
+  "training.doneUndo": {
+    "text": "✓ Module terminé — annuler",
+    "source_hash": "c725c80bbf2f772d",
+    "origin": "claude"
+  },
+  "training.markDone": {
+    "text": "Marquer ce module comme terminé",
+    "source_hash": "2b650d0152c00dc8",
+    "origin": "claude"
+  },
+  "training.publicPage": {
+    "text": "Page publique",
+    "source_hash": "4bc571e0fc9ea036",
+    "origin": "claude"
+  },
+  "training.downloadName": {
+    "text": "Télécharger {name}",
+    "source_hash": "3489fb7006beab1e",
+    "origin": "claude"
+  },
+  "training.openPdf": {
+    "text": "Ouvrir le PDF",
+    "source_hash": "ee35c2af8c45622d",
+    "origin": "claude"
+  },
+  "training.download": {
+    "text": "Télécharger",
+    "source_hash": "8a23accc1458d2ce",
+    "origin": "claude"
+  },
+  "training.open.video": {
+    "text": "Ouvrir la vidéo",
+    "source_hash": "9ba65953ae0df80d",
+    "origin": "claude"
+  },
+  "training.open.audio": {
+    "text": "Ouvrir l’enregistrement",
+    "source_hash": "44157918f26992da",
+    "origin": "claude"
+  },
+  "training.open.link": {
+    "text": "Ouvrir le lien",
+    "source_hash": "1bce4882ffe80ef4",
+    "origin": "claude"
+  },
+  "training.noModules": {
+    "text": "Aucun module pour l’instant.",
+    "source_hash": "978375f874dfc3cb",
+    "origin": "claude"
+  }
+}

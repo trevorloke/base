@@ -1,0 +1,377 @@
+{
+  "team.title": {
+    "text": "Équipe",
+    "source_hash": "fd06fb0fd7f590fe",
+    "origin": "claude"
+  },
+  "team.role.volunteer": {
+    "text": "Bénévole",
+    "source_hash": "dd8a8a2f86a3a7e4",
+    "origin": "claude"
+  },
+  "team.role.staff": {
+    "text": "Personnel",
+    "source_hash": "46b6f5c80cdac104",
+    "origin": "claude"
+  },
+  "team.role.treasurer": {
+    "text": "Trésorier",
+    "source_hash": "8c73f5a902addf6e",
+    "origin": "claude"
+  },
+  "team.role.manager": {
+    "text": "Gestionnaire",
+    "source_hash": "c327c559f71b1874",
+    "origin": "claude"
+  },
+  "team.hint.volunteer": {
+    "text": "Carte, portes, appels, textos, pancartes",
+    "source_hash": "c334b95e2eebe0f7",
+    "origin": "claude"
+  },
+  "team.hint.staff": {
+    "text": "Tout sauf l’équipe",
+    "source_hash": "0cf864f2e2669b02",
+    "origin": "claude"
+  },
+  "team.hint.treasurer": {
+    "text": "Personnel, plus les paramètres de reçus et les exportations",
+    "source_hash": "45b4167b555d35b7",
+    "origin": "claude"
+  },
+  "team.hint.manager": {
+    "text": "Tout, y compris l’équipe",
+    "source_hash": "ec7c36fd00eae447",
+    "origin": "claude"
+  },
+  "team.roles": {
+    "text": "Rôles",
+    "source_hash": "e9d9688f13dacf90",
+    "origin": "claude"
+  },
+  "team.pw.emailed": {
+    "text": "Lien de mot de passe envoyé par courriel à {name} · valide {hours} heures",
+    "source_hash": "906a5a5e9f1b9916",
+    "origin": "claude"
+  },
+  "team.pw.made": {
+    "text": "Lien de mot de passe pour {name} · valide {hours} heures",
+    "source_hash": "8288038bbfe75c9c",
+    "origin": "claude"
+  },
+  "team.copied": {
+    "text": "Copié",
+    "source_hash": "e308876b4950deaf",
+    "origin": "claude"
+  },
+  "team.copyLink": {
+    "text": "Copier le lien",
+    "source_hash": "78d4ecb9876faf3e",
+    "origin": "claude"
+  },
+  "team.join.emailed": {
+    "text": "Courriel envoyé à {email}",
+    "source_hash": "47105ac1d8f61892",
+    "origin": "claude"
+  },
+  "team.join.send": {
+    "text": "Envoyez ce lien à {email}",
+    "source_hash": "118ffb5b9ea940a3",
+    "origin": "claude"
+  },
+  "team.join.replaced": {
+    "text": "L’ancien lien ne fonctionne plus.",
+    "source_hash": "55b156c22064cf57",
+    "origin": "claude"
+  },
+  "team.candidate": {
+    "text": "Candidat",
+    "source_hash": "bdc4c07ea6ccdebe",
+    "origin": "claude"
+  },
+  "team.candidateOffice": {
+    "text": "Candidat · {office}",
+    "source_hash": "df802bda698a378d",
+    "origin": "claude"
+  },
+  "team.until": {
+    "text": "jusqu’au {day}",
+    "source_hash": "772f0955ee25992f",
+    "origin": "claude"
+  },
+  "team.newLinkCandidates": {
+    "text": "Nouveau lien dans Candidats",
+    "source_hash": "37ea2bebd797f1f4",
+    "origin": "claude"
+  },
+  "team.making": {
+    "text": "Création…",
+    "source_hash": "4e245b06d3107560",
+    "origin": "claude"
+  },
+  "team.newLink": {
+    "text": "Nouveau lien",
+    "source_hash": "c36d7dbe61772401",
+    "origin": "claude"
+  },
+  "team.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "team.cancelInvite": {
+    "text": "Annuler l’invitation",
+    "source_hash": "8bff441381331703",
+    "origin": "claude"
+  },
+  "team.cancelInviteAsk": {
+    "text": "Annuler cette invitation ?",
+    "source_hash": "4e83fc66fc2baa4f",
+    "origin": "claude"
+  },
+  "team.cancelling": {
+    "text": "Annulation…",
+    "source_hash": "b3f25cf91308aa41",
+    "origin": "claude"
+  },
+  "team.yes": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "team.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "team.twoStepReset": {
+    "text": "Connexion en deux étapes réinitialisée — {name} est déconnecté.",
+    "source_hash": "6f8f7de3c790144a",
+    "origin": "claude"
+  },
+  "team.googleUnlinked": {
+    "text": "Google dissocié — {name} est déconnecté.",
+    "source_hash": "3ce866d1b6ac7dca",
+    "origin": "claude"
+  },
+  "team.you": {
+    "text": "(vous)",
+    "source_hash": "41993a523aaf66c8",
+    "origin": "claude"
+  },
+  "team.since": {
+    "text": "depuis le {day}",
+    "source_hash": "08d8a2b0beca75ec",
+    "origin": "claude"
+  },
+  "team.twoStepLockedWhy": {
+    "text": "Trop de codes erronés de suite : les codes de leur application sont bloqués jusqu’à ce qu’ils utilisent un code de récupération ou que vous réinitialisiez",
+    "source_hash": "794e429520a14fd4",
+    "origin": "claude"
+  },
+  "team.twoStepLocked": {
+    "text": "Deux étapes bloquée",
+    "source_hash": "2a9909d6ed3cee59",
+    "origin": "claude"
+  },
+  "team.twoStepOn": {
+    "text": "Deux étapes activée",
+    "source_hash": "860fe34f101e4c3d",
+    "origin": "claude"
+  },
+  "team.supportChip": {
+    "text": "soutien base.win",
+    "source_hash": "b92620d6f9dde77f",
+    "origin": "claude"
+  },
+  "team.roleFor": {
+    "text": "Rôle de {name}",
+    "source_hash": "899d080e70d875db",
+    "origin": "claude"
+  },
+  "team.resetTwoStep": {
+    "text": "Réinitialiser les deux étapes",
+    "source_hash": "787fe2b83c0db7fb",
+    "origin": "claude"
+  },
+  "team.unlinkGoogle": {
+    "text": "Dissocier Google",
+    "source_hash": "08e6c19d5b69599c",
+    "origin": "claude"
+  },
+  "team.passwordLink": {
+    "text": "Lien de mot de passe",
+    "source_hash": "595fc057b01f81df",
+    "origin": "claude"
+  },
+  "team.remove": {
+    "text": "Retirer",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "team.pwAsk": {
+    "text": "Créer un lien de mot de passe pour {name} ?",
+    "source_hash": "3a64d879d22c72f0",
+    "origin": "claude"
+  },
+  "team.pwAskLabel": {
+    "text": "Créer un lien de mot de passe pour {name}",
+    "source_hash": "2c6eb541ebeda41a",
+    "origin": "claude"
+  },
+  "team.unlinkLabel": {
+    "text": "Dissocier Google pour {name}",
+    "source_hash": "57b27c75d5670b52",
+    "origin": "claude"
+  },
+  "team.unlinkAsk": {
+    "text": "Dissocier Google pour {name} ? Cette personne est déconnectée et se connecte avec son mot de passe.",
+    "source_hash": "19d8f491591e7225",
+    "origin": "claude"
+  },
+  "team.unlinking": {
+    "text": "Dissociation…",
+    "source_hash": "dd6e35f707d227c7",
+    "origin": "claude"
+  },
+  "team.unlink": {
+    "text": "Dissocier",
+    "source_hash": "882111f4204cdeaf",
+    "origin": "claude"
+  },
+  "team.resetLabel": {
+    "text": "Réinitialiser la connexion en deux étapes de {name}",
+    "source_hash": "37890d77cc4815de",
+    "origin": "claude"
+  },
+  "team.resetAsk": {
+    "text": "Réinitialiser la connexion en deux étapes de {name} ? Cette personne est déconnectée et se connecte avec son mot de passe.",
+    "source_hash": "12ddc421f6fc6d93",
+    "origin": "claude"
+  },
+  "team.resetting": {
+    "text": "Réinitialisation…",
+    "source_hash": "778192db241b675a",
+    "origin": "claude"
+  },
+  "team.yesReset": {
+    "text": "Oui, réinitialiser",
+    "source_hash": "35ac8777a5311712",
+    "origin": "claude"
+  },
+  "team.removeLabel": {
+    "text": "Retirer {name}",
+    "source_hash": "ac1b9fa16c537633",
+    "origin": "claude"
+  },
+  "team.removeAsk": {
+    "text": "Retirer {name} de l’équipe ? Cette personne est déconnectée sur-le-champ et aurait besoin d’une nouvelle invitation.",
+    "source_hash": "014b6da625557e99",
+    "origin": "claude"
+  },
+  "team.removing": {
+    "text": "Retrait…",
+    "source_hash": "7b84f9b72462b24c",
+    "origin": "claude"
+  },
+  "team.yesRemove": {
+    "text": "Oui, retirer",
+    "source_hash": "fdfd26a7fcf4e236",
+    "origin": "claude"
+  },
+  "team.twoStep.title": {
+    "text": "Connexion en deux étapes",
+    "source_hash": "db3c8da4cdd37b79",
+    "origin": "claude"
+  },
+  "team.twoStep.require": {
+    "text": "Exiger la connexion en deux étapes pour les gestionnaires, les trésoriers et le personnel",
+    "source_hash": "75c8abf498186789",
+    "origin": "claude"
+  },
+  "team.twoStep.yoursFirst": {
+    "text": "Activez d’abord la vôtre, dans {link}.",
+    "source_hash": "b1d637d9345ff025",
+    "origin": "claude"
+  },
+  "team.twoStep.profile": {
+    "text": "Votre profil",
+    "source_hash": "371fda9dacbc26d1",
+    "origin": "claude"
+  },
+  "team.twoStep.about": {
+    "text": "Une fois cochée, les gestionnaires, les trésoriers, le personnel et toute personne à qui un secteur est confié la configurent à leur prochaine connexion, avant toute autre chose : un code d’une application sur leur téléphone, et dix codes de récupération à conserver.",
+    "source_hash": "5f1a4a47c918d4f8",
+    "origin": "claude"
+  },
+  "team.unavailable": {
+    "text": "Non disponible —",
+    "source_hash": "c65f2fdf72dbce85",
+    "origin": "claude"
+  },
+  "team.tryAgain": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "team.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "team.email": {
+    "text": "Courriel",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "team.role": {
+    "text": "Rôle",
+    "source_hash": "d45722141200d980",
+    "origin": "claude"
+  },
+  "team.inviting": {
+    "text": "Invitation…",
+    "source_hash": "701b83f69dfbb5db",
+    "origin": "claude"
+  },
+  "team.sendInvite": {
+    "text": "Envoyer l’invitation",
+    "source_hash": "fdf9c7b9e167bf6f",
+    "origin": "claude"
+  },
+  "team.getLink": {
+    "text": "Obtenir le lien d’invitation",
+    "source_hash": "d25afad6677d7a46",
+    "origin": "claude"
+  },
+  "team.needSignal": {
+    "text": "Inviter, changer les rôles et retirer exigent du signal",
+    "source_hash": "707e7cee82e65f43",
+    "origin": "claude"
+  },
+  "team.already": {
+    "text": "{email} fait déjà partie de l’équipe.",
+    "source_hash": "d10612457187e140",
+    "origin": "claude"
+  },
+  "team.inviteFail": {
+    "text": "Impossible d’inviter {email} : {error}",
+    "source_hash": "bd15cd38c0add2dc",
+    "origin": "claude"
+  },
+  "team.members": {
+    "text": "Membres",
+    "source_hash": "1b4365197d3050e6",
+    "origin": "claude"
+  },
+  "team.pwNeedsAddress": {
+    "text": "Les liens de mot de passe exigent le paramètre d’adresse Web de cette campagne (BASE_PUBLIC_URL).",
+    "source_hash": "48d93b3598414355",
+    "origin": "claude"
+  },
+  "team.invited": {
+    "text": "Invités",
+    "source_hash": "40cc4125f8cb56c2",
+    "origin": "claude"
+  }
+}

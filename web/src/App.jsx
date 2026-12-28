@@ -82,6 +82,7 @@ const PeopleConnected = lazy(() => import('./pages/PeopleConnected.jsx'));
 const Passes = lazy(() => import('./pages/Passes.jsx'));
 const Voted = lazy(() => import('./pages/Voted.jsx'));
 const Requests = lazy(() => import('./pages/Requests.jsx'));
+const Decide = lazy(() => import('./pages/Decide.jsx'));
 const FieldReport = lazy(() => import('./pages/FieldReport.jsx'));
 const WebsiteHome = lazy(() => import('./pages/WebsiteHome.jsx'));
 const WebsitePages = lazy(() => import('./pages/WebsitePages.jsx'));
@@ -97,6 +98,9 @@ const WebsiteLanguages = lazy(() => import('./pages/WebsiteLanguages.jsx'));
 const WebsiteLanguage = lazy(() => import('./pages/WebsiteLanguages.jsx').then((m) => ({ default: m.WebsiteLanguage })));
 const WebsiteLanguageLegal = lazy(() => import('./pages/WebsiteLanguageLegal.jsx'));
 const PathToWin = lazy(() => import('./pages/PathToWin.jsx'));
+const City = lazy(() => import('./pages/City.jsx'));
+const Crews = lazy(() => import('./pages/Crews.jsx'));
+const Ask = lazy(() => import('./pages/Ask.jsx'));
 // The voter guide (VG): "Where to vote" for every role, and its desk screen.
 const VoteInfo = lazy(() => import('./pages/VoteInfo.jsx'));
 // Live GOTV: Who voted, a scrutineer's or runner's screen (and the desk's Enter a sheet).
@@ -190,7 +194,7 @@ function NotForYou({ me }) {
 
 // A desk address typed into the field app (an old bookmark, a link in an
 // email): the admin has it. Volunteers go home, as before.
-const DESK_PATHS = /^\/(people(\/(import|fields|connected|duplicates|membership-form))?|shifts\/volunteers|money|lists|reports|data|outreach|media|ladders|follow-ups|surveys|scripts|rating-scale|settings|team|admin|inbox\/settings|passes|voted|requests|field-report|banks\/new|website|activity|path-to-win|gatherings)(\/|$)/;
+const DESK_PATHS = /^\/(people(\/(import|fields|connected|duplicates|membership-form))?|shifts\/volunteers|money|lists|reports|data|city|crews|ask|outreach|media|ladders|follow-ups|surveys|scripts|rating-scale|settings|team|admin|inbox\/settings|passes|voted|requests|decide|field-report|banks\/new|website|activity|path-to-win|gatherings)(\/|$)/;
 function FieldFallback() {
   const ctx = useOutletContext();
   const { pathname, search } = useLocation();
@@ -223,6 +227,9 @@ const ROUTE_AREA = [
   // Events (server/ext/gatherings): the pages say "not found" while the switch is off.
   [/^\/gatherings(\/|$)/, 'events'],
   [/^\/path-to-win/, 'data'],
+  [/^\/city/, 'data'],
+  [/^\/crews/, 'shifts'],
+  [/^\/ask/, 'data'],
   // Managers only, as GET /api/dashboard.
   [/^\/activity(\/|$)/, 'admin'],
 ];
@@ -415,6 +422,8 @@ export default function App({ mode = 'field' }) {
           <Route path="/voted" element={<Voted />} />
           <Route path="/gotv" element={<WhoVoted />} />
           <Route path="/requests" element={<Requests />} />
+          {/* Drafts waiting for a manager's yes, and what was approved (ext/drafts). */}
+          <Route path="/decide" element={<Decide />} />
           <Route path="/field-report" element={<FieldReport />} />
           {/* Website (the 'site' area): the campaign's public site. */}
           <Route path="/website" element={<WebsiteHome />} />
@@ -440,6 +449,9 @@ export default function App({ mode = 'field' }) {
           <Route path="/website/sites/:siteId/look" element={<WebsiteTheme />} />
           <Route path="/website/sites/:siteId/domain" element={<WebsiteSiteDomain />} />
           <Route path="/path-to-win" element={<PathToWin />} />
+          <Route path="/city" element={<City />} />
+          <Route path="/crews" element={<Crews />} />
+          <Route path="/ask" element={<Ask />} />
           <Route path="/activity" element={<Activity />} />
         </Route>
       </Route>

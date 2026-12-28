@@ -21,10 +21,11 @@ import { apiGet } from '../api.js';
 import { newClientId, onOutboxSent, queueAction, useOutbox } from '../offline.js';
 import { showingCopy } from '../components/OfflineCache.js';
 import {
-  BODY_MAX, CampaignWords, Count, KIND_WORDS, LOADING, More, STATUS_WORDS, Unavailable, firstWords, rulesLine, useLetterOutlets,
+  BODY_MAX, CampaignWords, Count, KIND_WORDS, loading, More, STATUS_WORDS, Unavailable, firstWords, rulesLine, useLetterOutlets,
 } from '../components/LetterBits.jsx';
 import { clearDraft, readDraft, writeDraft } from '../components/letterDrafts.js';
 import { queuedText } from '../components/queued.js';
+import { t as lt } from '../letters-words.js';
 import LetterPage from './LetterPage.jsx';
 import './shifts.css';
 import './letters.css';
@@ -40,37 +41,37 @@ export default function Letters({ view }) {
 }
 
 // ── Your letters ──
-const chipOf = (l) => (l.status === 'ready' && l.not_printed_at ? `Not printed at ${l.not_printed_at}` : STATUS_WORDS[l.status] || l.status);
+const chipOf = (l) => (l.status === 'ready' && l.not_printed_at ? lt('letters.notPrintedAt', { paper: l.not_printed_at }) : STATUS_WORDS[l.status] || l.status);
 function LettersList({ me }) {
   const q = useQuery({ queryKey: ['letters', 'mine'], queryFn: () => apiGet('/letters/mine') });
   const draft = readDraft('draft');
   const letters = q.data?.letters || [];
-  const write = <Link className="btn btn-primary ops-tap" to="/letters/new">Write a letter</Link>;
+  const write = <Link className="btn btn-primary ops-tap" to="/letters/new">{lt('letters.write')}</Link>;
   return (
     <div className="ops-page lt-page">
-      <Link to="/" className="ops-back">← Today</Link>
+      <Link to="/" className="ops-back">{lt('letters.back.today')}</Link>
       <div className="lt-head">
-        <h1>Letters</h1>
+        <h1>{lt('letters.title')}</h1>
         {letters.length > 0 && write}
       </div>
       {draft && String(draft.body || '').trim() && (
         <ul className="ops-rows">
           <li><Link className="ops-row lt-row" to="/letters/new">
             <span className="ops-row__main"><span className="ops-row__name">{draft.title || firstWords(draft.body)}</span></span>
-            <span className="chip">{draft.queued ? 'Waiting to send' : 'Not sent yet'}</span>
+            <span className="chip">{draft.queued ? lt('letters.draft.waiting') : lt('letters.draft.notSent')}</span>
           </Link></li>
         </ul>
       )}
-      {q.isPending && !q.data && <p className="ops-meta" role="status">{me ? LOADING : ''}</p>}
+      {q.isPending && !q.data && <p className="ops-meta" role="status">{me ? loading() : ''}</p>}
       {q.isError && !q.data && <p className="error" role="alert"><Unavailable onRetry={() => q.refetch()} /></p>}
       {q.isSuccess && letters.length === 0 && (
         <div className="lt-empty">
-          <p>Write to the paper in your own words.</p>
+          <p>{lt('letters.empty')}</p>
           {write}
         </div>
       )}
       {letters.length > 0 && (
-        <ul className="ops-rows" aria-label="Your letters">
+        <ul className="ops-rows" aria-label={lt('letters.yours')}>
           {letters.map((l) => (
             <li key={l.id}>
               <Link className="ops-row lt-row" to={`/letters/${l.id}`}>
@@ -78,7 +79,7 @@ function LettersList({ me }) {
                   <span className="ops-row__name">{l.title || firstWords(l.first_words) || KIND_WORDS[l.kind]}</span>
                   {l.outlets.length > 0 && <span className="ops-row__sub">{l.outlets.map((o) => o.name).join(' · ')}</span>}
                 </span>
-                {l.unseen && <span className="lt-reply"><span className="lt-dot" aria-hidden="true" />Reply</span>}
+                {l.unseen && <span className="lt-reply"><span className="lt-dot" aria-hidden="true" />{lt('letters.reply')}</span>}
                 <span className={`chip${l.not_printed_at ? ' chip-warn' : ''}`}>{chipOf(l)}</span>
               </Link>
             </li>
@@ -91,7 +92,7 @@ function LettersList({ me }) {
 
 // ── Write a letter ──
 const BLANK = { kind: 'letter', title: '', body: '', outlet_ids: [], sign: {}, disclose_line: undefined, email_me: true };
-const SIGN_FIELDS = [['name', 'Name', 120], ['city', 'City', 80], ['phone', 'Phone', 40], ['address', 'Address', 300]];
+const SIGN_FIELDS = [['name', 'letters.sign.name', 120], ['city', 'letters.sign.city', 80], ['phone', 'letters.sign.phone', 40], ['address', 'letters.sign.address', 300]];
 
 function WriteLetter({ me }) {
   const navigate = useNavigate();
@@ -147,7 +148,7 @@ function WriteLetter({ me }) {
     e.preventDefault();
     if (queued || busy) return;
     setError(null); setSaid(null);
-    if (!f.body.trim()) { setError('Write your letter first'); return; }
+    if (!f.body.trim()) { setError(lt('letters.err.writeFirst')); return; }
     const cid = newClientId();
     const sign = Object.fromEntries(Object.entries(f.sign).map(([k, v]) => [k, String(v).trim()]));
     const input = {
@@ -175,7 +176,7 @@ function WriteLetter({ me }) {
       delete back.queued;
       writeDraft('draft', back);
       setF(back);
-      setError(err.message || 'Not sent — try again');
+      setError(err.message || lt('letters.err.notSent'));
     } finally {
       setBusy(false);
     }
@@ -183,12 +184,12 @@ function WriteLetter({ me }) {
 
   return (
     <div className="ops-page lt-page">
-      <Link to="/letters" className="ops-back">← Letters</Link>
-      <h1>Write a letter</h1>
-      {showingCopy(outletsQ) && <p className="ops-meta">No signal — your letter is kept here and sends when you’re back online.</p>}
-      <form className="card lt-form" onSubmit={submit} aria-label="Your letter">
+      <Link to="/letters" className="ops-back">{lt('letters.back.letters')}</Link>
+      <h1>{lt('letters.write')}</h1>
+      {showingCopy(outletsQ) && <p className="ops-meta">{lt('letters.noSignal')}</p>}
+      <form className="card lt-form" onSubmit={submit} aria-label={lt('letters.yourLetter')}>
         <fieldset className="lt-fs" disabled={queued}>
-          <div className="lt-chips" role="radiogroup" aria-label="Kind">
+          <div className="lt-chips" role="radiogroup" aria-label={lt('letters.kindLabel')}>
             {Object.entries(KIND_WORDS).map(([k, w]) => (
               <button key={k} type="button" role="radio" aria-checked={f.kind === k} className={`chip lt-chip${f.kind === k ? ' is-on' : ''}`}
                 onClick={() => f.kind !== k && set({ kind: k, outlet_ids: [] })}>{w}</button>
@@ -196,10 +197,10 @@ function WriteLetter({ me }) {
           </div>
 
           <div className="field">
-            <span className="lt-label" id="lt-papers">Paper</span>
-            {outletsQ.isPending && !data && <p className="ops-meta" role="status">{LOADING}</p>}
+            <span className="lt-label" id="lt-papers">{lt('letters.paper')}</span>
+            {outletsQ.isPending && !data && <p className="ops-meta" role="status">{loading()}</p>}
             {outletsQ.isError && !data && <p className="ops-meta" role="status"><Unavailable onRetry={() => outletsQ.refetch()} /></p>}
-            {data && outlets.length === 0 && <p className="ops-meta">The campaign hasn’t added papers yet — send it anyway.</p>}
+            {data && outlets.length === 0 && <p className="ops-meta">{lt('letters.noPapersAnyway')}</p>}
             {outlets.length > 0 && (
               <div className="lt-chips" role="group" aria-labelledby="lt-papers">
                 {outlets.map((o) => {
@@ -220,47 +221,47 @@ function WriteLetter({ me }) {
             )}
           </div>
 
-          {picked.some((o) => o.no_candidates) && you.candidate && <p className="lt-remind">This paper doesn’t print pieces by candidates.</p>}
+          {picked.some((o) => o.no_candidates) && you.candidate && <p className="lt-remind">{lt('letters.noCandidates')}</p>}
           {picked.some((o) => o.disclose) && (
             <div className="lt-remind">
-              <p>This paper asks you to say if you work with a campaign.</p>
+              <p>{lt('letters.asksDisclose')}</p>
               <label className="lt-check"><input type="checkbox" checked={disclose} onChange={(e) => set({ disclose_line: e.target.checked })} />
-                <span>Add a line: I volunteer with {data?.campaign_name || 'the campaign'}</span></label>
+                <span>{lt('letters.addLine', { line: `I volunteer with ${data?.campaign_name || 'the campaign'}` })}</span></label>
             </div>
           )}
 
           <div className="field">
-            <label htmlFor="lt-body">{f.kind === 'op_ed' ? 'Your op-ed' : 'Your letter'}</label>
+            <label htmlFor="lt-body">{f.kind === 'op_ed' ? lt('letters.yourOpEd') : lt('letters.yourLetter')}</label>
             <textarea id="lt-body" className="input lt-body" rows={12} maxLength={BODY_MAX} value={f.body}
-              onChange={(e) => set({ body: e.target.value })} placeholder="Write it, or paste it here" />
+              onChange={(e) => set({ body: e.target.value })} placeholder={lt('letters.bodyExample')} />
             <Count text={f.body} outlet={top} />
-            {f.body.length >= BODY_MAX && <p className="ops-meta" role="status">That’s the most one letter can hold</p>}
+            {f.body.length >= BODY_MAX && <p className="ops-meta" role="status">{lt('letters.most')}</p>}
             <CampaignWords run={run} />
           </div>
 
           <div className="field">
-            <label htmlFor="lt-title">Headline idea <span className="muted">(optional)</span></label>
+            <label htmlFor="lt-title">{lt('letters.headline', { optional: <span key="optional" className="muted">{lt('letters.optional')}</span> })}</label>
             <input id="lt-title" className="input" maxLength={200} value={f.title} onChange={(e) => set({ title: e.target.value })} />
           </div>
 
-          <More label="More details">
-            <h2 className="lt-sub">For the paper to check it’s you</h2>
-            <p className="ops-meta">Papers print your name and city only.</p>
+          <More label={lt('letters.moreDetails')}>
+            <h2 className="lt-sub">{lt('letters.checkYou')}</h2>
+            <p className="ops-meta">{lt('letters.printOnly')}</p>
             <div className="form-row">
               {SIGN_FIELDS.filter(([k]) => k !== 'address' || asksAddress).map(([k, label, max]) => (
                 <div key={k} className="field">
-                  <label htmlFor={`lt-s-${k}`}>{label}</label>
+                  <label htmlFor={`lt-s-${k}`}>{lt(label)}</label>
                   <input id={`lt-s-${k}`} className="input" maxLength={max} type={k === 'phone' ? 'tel' : 'text'} value={signVal(k)}
                     onChange={(e) => set({ sign: { ...f.sign, [k]: e.target.value } })} />
                 </div>
               ))}
             </div>
             <label className="lt-check"><input type="checkbox" checked={f.email_me} onChange={(e) => set({ email_me: e.target.checked })} />
-              <span>Email me when the campaign replies</span></label>
+              <span>{lt('letters.emailMe')}</span></label>
             {data?.points && (
               <>
-                <h2 className="lt-sub">Ideas from the campaign</h2>
-                <p className="ops-meta">Say it your way — papers turn away copied words.</p>
+                <h2 className="lt-sub">{lt('letters.ideas')}</h2>
+                <p className="ops-meta">{lt('letters.ideasHint')}</p>
                 <p className="lt-points">{data.points}</p>
               </>
             )}
@@ -269,11 +270,11 @@ function WriteLetter({ me }) {
 
         {error && <p className="error" role="alert">{error}</p>}
         {queued ? (
-          refused ? <p className="error" role="alert">Not taken — open the outbox: Back to draft or Copy text.</p>
-            : <p className="ops-done ops-done--wait" role="status">{said || 'Waiting to send — it goes to the campaign when you’re back online.'}</p>
+          refused ? <p className="error" role="alert">{lt('letters.refused')}</p>
+            : <p className="ops-done ops-done--wait" role="status">{said || lt('letters.waitingOnline')}</p>
         ) : (
           <div className="ops-actions">
-            <button type="submit" className="btn btn-primary ops-tap ops-wide" disabled={busy}>{busy ? 'Sending…' : 'Send to the campaign'}</button>
+            <button type="submit" className="btn btn-primary ops-tap ops-wide" disabled={busy}>{busy ? lt('letters.sending') : lt('letters.sendCampaign')}</button>
           </div>
         )}
       </form>

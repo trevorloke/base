@@ -110,7 +110,7 @@ export const runEmailJob = async (db, job) => {
   if (!claim || claim.skipped) return;
 
   // 2. Send — outside any transaction.
-  const res = await sendEmail({ to: claim.email, subject: claim.subject, text: claim.text, idempotencyKey: claim.key });
+  const res = await sendEmail({ essential: true, to: claim.email, subject: claim.subject, text: claim.text, idempotencyKey: claim.key });
   const retry = res.status === 'failed' && job.attempts < EMAIL_TRIES;
 
   // 3. Record what the provider said. If this step fails the job's retry

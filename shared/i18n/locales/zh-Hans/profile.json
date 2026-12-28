@@ -1,0 +1,112 @@
+{
+  "profile.passkey.signIn": {
+    "text": "使用通行密钥登录",
+    "source_hash": "220b749fc3baac5f",
+    "origin": "claude"
+  },
+  "profile.passkey.signingIn": {
+    "text": "正在等待您的设备…",
+    "source_hash": "69d5f4129386501c",
+    "origin": "claude"
+  },
+  "profile.passkey.cancelled": {
+    "text": "未使用通行密钥。请重试，或用电子邮件和密码登录。",
+    "source_hash": "84cc9663f4d68087",
+    "origin": "claude"
+  },
+  "profile.passkey.title": {
+    "text": "通行密钥",
+    "source_hash": "e85119d0dbc0c22a",
+    "origin": "claude"
+  },
+  "profile.passkey.what": {
+    "text": "用手机或电脑自带的锁（面容、指纹或 PIN）登录。无需密码，无需验证码。",
+    "source_hash": "0aea65a965ba7d21",
+    "origin": "claude"
+  },
+  "profile.passkey.none": {
+    "text": "还没有通行密钥。",
+    "source_hash": "48e32708717cfc5f",
+    "origin": "claude"
+  },
+  "profile.passkey.added": {
+    "text": "添加于 {when}",
+    "source_hash": "0df369f93a7b4732",
+    "origin": "claude"
+  },
+  "profile.passkey.used": {
+    "text": "上次使用 {when}",
+    "source_hash": "377c2c91cf433751",
+    "origin": "claude"
+  },
+  "profile.passkey.add": {
+    "text": "添加通行密钥",
+    "source_hash": "9c22147ad36eae92",
+    "origin": "claude"
+  },
+  "profile.passkey.adding": {
+    "text": "正在等待您的设备…",
+    "source_hash": "69d5f4129386501c",
+    "origin": "claude"
+  },
+  "profile.passkey.confirm": {
+    "text": "要添加，请再次输入密码。",
+    "source_hash": "997810c6674423a8",
+    "origin": "claude"
+  },
+  "profile.passkey.confirmCode": {
+    "text": "要添加，请输入密码和身份验证器应用中的最新验证码。",
+    "source_hash": "30d7552720f1a683",
+    "origin": "claude"
+  },
+  "profile.passkey.password": {
+    "text": "密码",
+    "source_hash": "c5809e9795fc20af",
+    "origin": "claude"
+  },
+  "profile.passkey.code": {
+    "text": "应用中的验证码",
+    "source_hash": "8bf62462dfba4c2f",
+    "origin": "claude"
+  },
+  "profile.passkey.name": {
+    "text": "起个名字（方便您分辨是哪台设备）",
+    "source_hash": "d1229f5723ef697e",
+    "origin": "claude"
+  },
+  "profile.passkey.defaultName": {
+    "text": "通行密钥",
+    "source_hash": "aa7239b7ffa674a8",
+    "origin": "claude"
+  },
+  "profile.passkey.cancel": {
+    "text": "取消",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "profile.passkey.remove": {
+    "text": "移除",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "profile.passkey.removeLabel": {
+    "text": "移除 {name}",
+    "source_hash": "ac1b9fa16c537633",
+    "origin": "claude"
+  },
+  "profile.passkey.removed": {
+    "text": "已移除。该设备不能再用它登录。",
+    "source_hash": "e1b78651073ed4c6",
+    "origin": "claude"
+  },
+  "profile.passkey.done": {
+    "text": "通行密钥已添加。下次请选择“使用通行密钥登录”。",
+    "source_hash": "f39acdcba7e19556",
+    "origin": "claude"
+  },
+  "profile.passkey.needsSignal": {
+    "text": "通行密钥需要信号",
+    "source_hash": "337537c219283c7c",
+    "origin": "claude"
+  }
+}
