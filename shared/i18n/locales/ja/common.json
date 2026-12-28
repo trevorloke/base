@@ -1,0 +1,319 @@
+{
+  "common.nav.today": {
+    "text": "今日",
+    "source_hash": "c7861d749321c9e1",
+    "origin": "claude"
+  },
+  "common.nav.map": {
+    "text": "地図",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "common.nav.people": {
+    "text": "人",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "common.nav.shifts": {
+    "text": "シフト",
+    "source_hash": "7720fd270ec36609",
+    "origin": "claude"
+  },
+  "common.nav.money": {
+    "text": "寄付",
+    "source_hash": "9b5e097ff92e1771",
+    "origin": "claude"
+  },
+  "common.nav.signs": {
+    "text": "看板",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "common.nav.outreach": {
+    "text": "アウトリーチ",
+    "source_hash": "124bee214a115029",
+    "origin": "claude"
+  },
+  "common.nav.media": {
+    "text": "メディア",
+    "source_hash": "b56421ff211f12e3",
+    "origin": "claude"
+  },
+  "common.nav.website": {
+    "text": "ウェブサイト",
+    "source_hash": "cd84bd4e01cfb8f1",
+    "origin": "claude"
+  },
+  "common.nav.translations": {
+    "text": "翻訳",
+    "source_hash": "c0095e21a6acdceb",
+    "origin": "claude"
+  },
+  "common.nav.calls": {
+    "text": "電話",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "common.nav.more": {
+    "text": "その他",
+    "source_hash": "09cd4791b12bb022",
+    "origin": "claude"
+  },
+  "common.nav.morePlaces": {
+    "text": "その他の画面",
+    "source_hash": "dd212287dd9b87f5",
+    "origin": "claude"
+  },
+  "common.nav.main": {
+    "text": "メイン",
+    "source_hash": "060119f5fc6dbb9f",
+    "origin": "claude"
+  },
+  "common.nav.mainMobile": {
+    "text": "メイン（モバイル）",
+    "source_hash": "0588143c6a60284a",
+    "origin": "claude"
+  },
+  "common.nav.newReplies": {
+    "text": {
+      "other": "新しい返信 {n}件"
+    },
+    "source_hash": "365f189795b39e2b",
+    "origin": "claude"
+  },
+  "common.loading": {
+    "text": "読み込み中…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "common.account.name": {
+    "text": "アカウント — {name}",
+    "source_hash": "6537ab8bb134a44a",
+    "origin": "claude"
+  },
+  "common.account.candidate": {
+    "text": "候補者",
+    "source_hash": "bdc4c07ea6ccdebe",
+    "origin": "claude"
+  },
+  "common.account.field": {
+    "text": "{role} · 現場",
+    "source_hash": "6500a765ab7d3283",
+    "origin": "claude"
+  },
+  "common.account.profile": {
+    "text": "プロフィール",
+    "source_hash": "371fda9dacbc26d1",
+    "origin": "claude"
+  },
+  "common.account.admin": {
+    "text": "管理画面 ↗",
+    "source_hash": "e71b8436939c3771",
+    "origin": "claude"
+  },
+  "common.account.fieldApp": {
+    "text": "現場アプリ ↗",
+    "source_hash": "d85b7460fc1c5e07",
+    "origin": "claude"
+  },
+  "common.account.settings": {
+    "text": "設定",
+    "source_hash": "3c3ebb9e731af521",
+    "origin": "claude"
+  },
+  "common.account.scale": {
+    "text": "評価スケール",
+    "source_hash": "95704c0319504943",
+    "origin": "claude"
+  },
+  "common.account.signOut": {
+    "text": "ログアウト",
+    "source_hash": "7ef4243fa79d3d87",
+    "origin": "claude"
+  },
+  "common.account.signingOut": {
+    "text": "ログアウト中…",
+    "source_hash": "85f3343e6196eca6",
+    "origin": "claude"
+  },
+  "common.account.stay": {
+    "text": "このまま続ける",
+    "source_hash": "b26edcf1c0fcfb63",
+    "origin": "claude"
+  },
+  "common.left.unsent": {
+    "text": "{n}件が未送信",
+    "source_hash": "8502487aee2c1512",
+    "origin": "claude"
+  },
+  "common.left.letters": {
+    "text": {
+      "other": "手紙 {n}通が未送信"
+    },
+    "source_hash": "0cbd254d8f6f50d3",
+    "origin": "claude"
+  },
+  "common.left.names": {
+    "text": {
+      "other": "名前 {n}件が未送信"
+    },
+    "source_hash": "f37c1f587c4c37cd",
+    "origin": "claude"
+  },
+  "common.left.deleteAsk": {
+    "text": {
+      "other": "ログアウトして削除しますか？"
+    },
+    "source_hash": "d0cf38a46123c431",
+    "origin": "claude"
+  },
+  "common.left.anyway": {
+    "text": "それでもログアウトしますか？",
+    "source_hash": "1056f4bde08ce654",
+    "origin": "claude"
+  },
+  "common.signOut.needsSignal": {
+    "text": "ログアウトには電波が必要です — オンラインに戻ったらもう一度お試しください",
+    "source_hash": "903780876fa5d3ff",
+    "origin": "claude"
+  },
+  "common.signOut.failed": {
+    "text": "ログアウトできませんでした — 電波を確認してもう一度お試しください",
+    "source_hash": "4059d8ce9af59505",
+    "origin": "claude"
+  },
+  "common.offline.word": {
+    "text": "オフライン",
+    "source_hash": "ce58727669017189",
+    "origin": "claude"
+  },
+  "common.offline.saves": {
+    "text": "オフライン — 現場の記録は{device}に保存されます",
+    "source_hash": "c5a161cd31afdbde",
+    "origin": "claude"
+  },
+  "common.offline.kept": {
+    "text": "{why} · {time}から",
+    "source_hash": "def2290ba067237f",
+    "origin": "claude"
+  },
+  "common.offline.sent": {
+    "text": "✓ {n}件を送信",
+    "source_hash": "99c50973cd05f965",
+    "origin": "claude"
+  },
+  "common.offline.saved": {
+    "text": "{n}件を{device}に保存",
+    "source_hash": "89acb8b188608c0c",
+    "origin": "claude"
+  },
+  "common.offline.refused": {
+    "text": "{n}件が拒否されました",
+    "source_hash": "5aad04e5b7a3e786",
+    "origin": "claude"
+  },
+  "common.offline.later": {
+    "text": "オンラインに戻ると送信されます",
+    "source_hash": "399838a8bf8503a0",
+    "origin": "claude"
+  },
+  "common.offline.sending": {
+    "text": "送信中…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "common.offline.sendNow": {
+    "text": "今すぐ送信",
+    "source_hash": "7f43ad19df9d95e9",
+    "origin": "claude"
+  },
+  "common.offline.dismiss": {
+    "text": "閉じる",
+    "source_hash": "725fa410a6607258",
+    "origin": "claude"
+  },
+  "common.offline.leftOut": {
+    "text": {
+      "other": "回答 {n}件を保存できませんでした — 質問が変更されました"
+    },
+    "source_hash": "005a3e5cded786a9",
+    "origin": "claude"
+  },
+  "common.offline.leftOutWho": {
+    "text": "{who} · {line}",
+    "source_hash": "abd6a350f2707040",
+    "origin": "claude"
+  },
+  "common.map.title": {
+    "text": "地図",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "common.map.show": {
+    "text": "地図を表示",
+    "source_hash": "c1ba02030f234ea4",
+    "origin": "claude"
+  },
+  "common.map.loading": {
+    "text": "地図を読み込み中…",
+    "source_hash": "d8cd73b23195914e",
+    "origin": "claude"
+  },
+  "common.map.lists": {
+    "text": {
+      "other": "訪問リスト {count}件"
+    },
+    "source_hash": "f67d74df84b9c20c",
+    "origin": "claude"
+  },
+  "common.map.asOf": {
+    "text": "{lists} · {time}時点",
+    "source_hash": "a4219877361de077",
+    "origin": "claude"
+  },
+  "common.map.older": {
+    "text": "{lists} · 以前のコピー",
+    "source_hash": "d04095cd2e800ccd",
+    "origin": "claude"
+  },
+  "common.map.none": {
+    "text": "訪問リストはまだありません",
+    "source_hash": "668a6e496c7c0c9f",
+    "origin": "claude"
+  },
+  "common.unavailable": {
+    "text": "利用できません",
+    "source_hash": "08885dd018d676bc",
+    "origin": "claude"
+  },
+  "common.again": {
+    "text": "再試行",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "common.version.ready": {
+    "text": "新しいバージョンがあります",
+    "source_hash": "ccaeaf8cdcdec928",
+    "origin": "claude"
+  },
+  "common.reload": {
+    "text": "再読み込み",
+    "source_hash": "cfb48c09dee35cc0",
+    "origin": "claude"
+  },
+  "common.screen.failed": {
+    "text": "この画面を読み込めませんでした",
+    "source_hash": "83e52778e31709bb",
+    "origin": "claude"
+  },
+  "common.waiting.title": {
+    "text": "電波を待っています",
+    "source_hash": "f1eefe32c546ffd1",
+    "origin": "claude"
+  },
+  "common.waiting.body": {
+    "text": "オンラインに戻ると自動的に開きます。",
+    "source_hash": "7519c67ef6c31ad6",
+    "origin": "claude"
+  }
+}
