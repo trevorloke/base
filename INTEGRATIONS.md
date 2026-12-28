@@ -498,6 +498,10 @@ never base.win's cost.
   invitation to join) is counted and not charged.
 - Not counted yet: texts a campaign receives, a Twilio number's monthly
   rent, and Google's map background where a Google key is set.
+- A campaign sees counts only, with no amounts, until base.win sets
+  `BASE_USAGE_BILLED=on` on its service: a client who was never told about
+  usage charges would read a figure as a bill. Agents show their cost
+  either way, because a manager turns them on having seen it.
 - Nothing here charges a card, and nothing is switched off by it.
 
 ## Agents — Claude

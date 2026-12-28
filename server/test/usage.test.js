@@ -15,7 +15,7 @@ import { sendEmail, sendText } from '../lib/notify.js';
 import { sendSms } from '../ext/texting/twilio.js';
 import { startFakeTwilio } from './fake-twilio.js';
 
-const ENV = ['RESEND_API_KEY', 'SENDGRID_API_KEY', 'MAIL_PROVIDER', 'BASE_USAGE_PRICES', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM', 'TWILIO_API_BASE'];
+const ENV = ['RESEND_API_KEY', 'SENDGRID_API_KEY', 'MAIL_PROVIDER', 'BASE_USAGE_PRICES', 'BASE_USAGE_BILLED', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM', 'TWILIO_API_BASE'];
 const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
 let db, mgr, staff, other, ws;
 const ok = (r) => { assert.equal(r.status, 200, `${r.status} ${JSON.stringify(r.json)}`); return r.json; };
@@ -51,6 +51,11 @@ test('the campaign pays three times base.win’s price, and sees only its own fi
   meter('translate', 12_000, { kind: 'website', workspaceId: ws });
   meter('nonsense', 5, { workspaceId: ws });
   meter('text', 0, { workspaceId: ws });
+  // A campaign that was never told about usage charges sees counts, no amounts.
+  const quiet = ok(await mgr.get('/api/usage'));
+  assert.deepEqual([quiet.priced, quiet.rows.length, 'total_cents' in quiet], [false, 3, false]);
+  assert.ok(!/cents|cost|charge/.test(JSON.stringify(quiet)), JSON.stringify(quiet));
+  process.env.BASE_USAGE_BILLED = 'on';
   const u = ok(await mgr.get('/api/usage'));
   const text = row(u.rows, 'text', 'campaign');
   assert.deepEqual([text.units, text.unit], [5, 'segment']);
@@ -65,6 +70,7 @@ test('the campaign pays three times base.win’s price, and sees only its own fi
   // Not theirs to see.
   assert.equal((await staff.get('/api/usage')).status, 403);
   assert.deepEqual(ok(await other.get('/api/usage')).rows, []);
+  delete process.env.BASE_USAGE_BILLED;
 });
 
 test('usage with no campaign named belongs to nobody’s screen on a server with several', async () => {

@@ -19,15 +19,18 @@ export default function UsageSettings() {
   if (noSignal(q)) return <NoSignal />;
   if (q.isError) return <p className="error" role="alert">{t('usage.failed')}</p>;
   if (!q.data) return null;
-  const { rows, days, total_cents: total } = q.data;
+  // No amounts until base.win bills this campaign for use (server/ext/usage).
+  const { rows, days, priced, total_cents: total } = q.data;
+  const cost = (r) => (r.kind === 'essential' ? t('usage.noCharge') : r.charge_cents == null ? '' : fmtMoney(r.charge_cents));
+  const amounts = priced || rows.some((r) => r.charge_cents != null);
   return (
     <section className="ag" aria-labelledby="us-h" data-testid="usage-settings">
       <h2 id="us-h" className="ag__h">{t('usage.title')}</h2>
-      <p className="ag__p">{t('usage.about', { days })}</p>
+      <p className="ag__p">{t(priced ? 'usage.about' : 'usage.aboutCounts', { days })}</p>
       {rows.length === 0 ? <p className="ag__p ag__p--quiet">{t('usage.none')}</p> : (
         <table className="us__table">
           <thead>
-            <tr><th scope="col">{t('usage.col.what')}</th><th scope="col">{t('usage.col.used')}</th><th scope="col" className="us__num">{t('usage.col.cost')}</th></tr>
+            <tr><th scope="col">{t('usage.col.what')}</th><th scope="col">{t('usage.col.used')}</th>{amounts && <th scope="col" className="us__num">{t('usage.col.cost')}</th>}</tr>
           </thead>
           <tbody>
             {rows.map((r) => (
@@ -37,13 +40,13 @@ export default function UsageSettings() {
                   {KIND[r.kind] ? <span className="us__kind"> · {t(KIND[r.kind])}</span> : null}
                 </th>
                 <td>{t(`usage.unit.${r.unit}`, { n: fmt.number(r.units) })}</td>
-                <td className="us__num">{r.kind === 'essential' ? t('usage.noCharge') : fmtMoney(r.charge_cents)}</td>
+                {amounts && <td className="us__num">{cost(r)}</td>}
               </tr>
             ))}
           </tbody>
-          <tfoot>
+          {priced && <tfoot>
             <tr><th scope="row">{t('usage.total')}</th><td /><td className="us__num">{fmtMoney(total)}</td></tr>
-          </tfoot>
+          </tfoot>}
         </table>
       )}
     </section>

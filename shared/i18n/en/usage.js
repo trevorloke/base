@@ -5,6 +5,7 @@ export default {
   'usage.tab': 'Usage',
   'usage.title': 'Usage',
   'usage.about': 'Texts, calls, email, website translation, address lookups and agents are billed by use. This is what the campaign has used in the last {days} days and what it costs.',
+  'usage.aboutCounts': 'This is what the campaign has used in the last {days} days: texts, calls, email, website translation, address lookups and agents.',
   'usage.none': 'Nothing used yet.',
   'usage.col.what': 'Service',
   'usage.col.used': 'Used',
