@@ -1641,6 +1641,35 @@ The rules for every table are one registry (`server/ext/deletepeople/registry.js
 and a test fails when the database has a column that names a person, or
 looks like an email, phone, name or address, with no rule there.
 
+## City blocks and the win meter
+
+The block model (`server/ext/blocks`, build plan WP-25) is what the City
+screen is drawn from. There is no screen for it yet.
+
+- **Blocks come from the city's open data.** A manager loads a GeoJSON file
+  of block outlines (`blocks.load`, up to 20,000 blocks, 16 MB). A block's
+  name and neighbourhood come from the file's own properties when it has
+  them. Many cities publish blocks with no names: then a second file of
+  neighbourhood shapes places each block by its middle, and blocks are named
+  by their place in the file. Loading again replaces what was there.
+- **A block is lit once anyone living on it has had a real conversation
+  with the campaign**: a logged contact that reached them, at the door, on
+  the phone or by text. A knock nobody answered lights nothing. Nothing is
+  copied onto the block: the conversation belongs to the person, the person
+  has a place, and the place falls on a block.
+- **The win meter** is a count a person can make by hand. The share is the
+  supporters needed (Path to win, the first race with a number) over the
+  people on file who live on a block. Each neighbourhood needs that share of
+  its blocks that have anyone on file, rounded up. Its lit blocks count up
+  to that need, and the meter is the counted blocks over the needed ones.
+  With no number in Path to win there is no meter. This rule is base.win's
+  own reading of "how much of the win is lit" (`rules.js`), in one place to
+  change.
+
+`GET /api/blocks` (the desk) answers with every block, the neighbourhoods
+and the meter. The counts are kept a minute and dropped when a conversation
+is logged, so a new conversation lights its block on the next read.
+
 ## Map tiles and offline field mode
 
 The map draws OpenStreetMap tiles unless these say otherwise (read on each

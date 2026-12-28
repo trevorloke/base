@@ -124,6 +124,7 @@ export const TABLES = {
   site_keys: none(THING, 'name'),
   surveys: none(THING, 'name'),
   turfs: none(THING, 'name'),
+  blocks: none('a city block from the city’s open data, not a person on file', 'name'),
   vote_guide: none('the campaign’s own ride line', 'ride_phone'),
   vote_place_info: none('a public place', 'city'),
   // The sign-up desk (ext/start).
