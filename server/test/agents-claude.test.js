@@ -10,7 +10,7 @@
 //   · a declined request is a failed run whose cost still counts; an API
 //     that fails is a failed run
 //   · no key: nothing starts. A volunteer cannot start one. The daily cap
-//     holds at the door.
+//     holds at the door. Agents are off until a manager turns them on.
 //   · cost is counted from token usage, rounded up
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,6 +37,7 @@ before(async () => {
   ws = r.json.workspace.id;
   campaign = r.json.workspace.name;
   ana = await mgr.createPerson('Ana Example', { phone: '604-555-0181' });
+  ok(await mgr.action('agent.switch', { on: true }));
   const join_ = async (role, name) => {
     const inv = ok(await mgr.action('member.invite', { email: own(`first-text-${name}@example.org`), role }));
     const c = new Client();
@@ -136,6 +137,14 @@ test('no key, a volunteer, someone not on file and the daily cap: nothing starts
   ok(await mgr.action('agent.cap', { daily_cents: spent }));
   assert.equal((await start()).json.error, 'The campaign’s agents have reached today’s cap');
   ok(await mgr.action('agent.cap', { daily_cents: 500 }));
+  // Off: nothing starts, whoever asks, until a manager turns them on again. Staff cannot.
+  assert.equal((await staff.action('agent.switch', { on: true })).status, 403);
+  const off = ok(await mgr.action('agent.switch', { on: false }));
+  assert.deepEqual([off.on, off.daily_cents], [false, 500]);
+  assert.deepEqual([ok(await mgr.get('/api/agents')).on, ok(await mgr.get('/api/agents')).connected], [false, true]);
+  assert.equal((await start()).json.error, 'Agents are off for this campaign. A manager can turn them on');
+  assert.equal((await start(mgr)).status, 409);
+  ok(await mgr.action('agent.switch', { on: true }));
   const key = process.env.ANTHROPIC_API_KEY;
   delete process.env.ANTHROPIC_API_KEY;
   try {

@@ -32,6 +32,7 @@ if (!r.json?.workspace?.id) {
 }
 const base = { workspaceId: r.json.workspace.id, userId: r.json.user.id, agent: 'first-text', model: claudeModel() };
 // The set's own ceiling for one day, in what a campaign would pay: $60.
+await mgr.action('agent.switch', { on: true });
 await mgr.action('agent.cap', { daily_cents: 6000 });
 
 const cases = only ? FIRST_TEXT_EVALS.slice(0, only) : FIRST_TEXT_EVALS;

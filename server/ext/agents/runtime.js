@@ -5,6 +5,8 @@
 //              and hand the model what came back, as data
 //   stop at: done · the agent's step limit · the agent's cost limit ·
 //            the campaign's daily cap · a model that fails
+//   and not at all while the campaign's agents are off: the model is
+//   never asked, and the run is kept as stopped
 //
 // What holds, whatever the model says:
 //   · A tool that is not on the agent's list is refused, and the refusal
@@ -42,6 +44,9 @@ const clip = (v) => {
   return Buffer.byteLength(s, 'utf8') <= MAX_BYTES ? v : { clipped: true, start: s.slice(0, 2000) };
 };
 
+export const AGENTS_OFF = 'Agents are off for this campaign. A manager can turn them on';
+// Off until a manager of the campaign turns them on (agent.switch).
+export const agentsOn = async (q, ws) => Boolean((await q.query('select agents_on from agent_caps where workspace_id = $1', [ws])).rows[0]?.agents_on);
 export const dailyCap = async (q, ws) => {
   const r = (await q.query('select daily_cents from agent_caps where workspace_id = $1', [ws])).rows[0];
   return r ? r.daily_cents : DEFAULT_DAILY_CENTS;
@@ -79,6 +84,7 @@ export const runAgent = async (db, { workspaceId, userId, agent: name, input = {
   const turns = [];
   const stop = (status, why) => { r.status = status; r.stopReason = why; };
 
+  if (!await agentsOn(db, workspaceId)) stop('stopped', 'agents are off');
   while (r.status === 'running') {
     if (r.steps >= agent.maxSteps) { stop('stopped', 'step limit'); break; }
     if (r.costCents >= agent.maxCostCents && r.steps > 0) { stop('stopped', 'run cost limit'); break; }

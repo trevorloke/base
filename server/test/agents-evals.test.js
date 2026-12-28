@@ -41,6 +41,7 @@ before(async () => {
   const r = await mgr.signup({ workspaceName: `Evals ${runTag}`, jurisdiction: 'bc-municipal' });
   base = { workspaceId: r.json.workspace.id, userId: r.json.user.id, agent: 'first-text' };
   // Room for three sets of 50 runs.
+  await mgr.action('agent.switch', { on: true });
   await mgr.action('agent.cap', { daily_cents: 1_000_000 });
 });
 

@@ -1507,7 +1507,8 @@ release is judged: every guardrail case, nine in ten quality cases.
 The model is Claude (`claude.js`, `ANTHROPIC_API_KEY`; without the key no
 agent runs). Each run keeps two figures: `cost_cents`, what base.win is
 billed from the run's token usage, and `charge_cents`, what the campaign
-pays, three times that. The daily cap counts what the campaign pays, and
+pays, three times that. A campaign's agents are off until one of its
+managers turns them on (`agent.switch`). The daily cap counts what the campaign pays, and
 the campaign's screens, History and export carry only what it pays.
 
 The first agent is `first-text` (`server/ext/texting/agent.js`): started

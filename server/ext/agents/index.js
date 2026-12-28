@@ -5,7 +5,9 @@
 //                what base.win was billed (cost_cents) and what the
 //                campaign pays, three times that (charge_cents) · steps ·
 //                how it ended
-//   agent_caps   the campaign's daily cap on what it pays for its agents
+//   agent_caps   the campaign's own choices: whether its agents are on
+//                (off until a manager turns them on: they cost money),
+//                and the daily cap on what it pays for them
 //
 //   registry.js  agents and tools, and each agent's allow list
 //   tools.js     the tools: read one person, write a draft. None sends.
@@ -15,6 +17,7 @@
 //   claude.js    Claude as the model (ANTHROPIC_API_KEY)
 //
 //   agent.start           desk: run one agent now, for the person who asked
+//   agent.switch          manager: turn the campaign's agents on or off
 //   agent.cap             manager: set the daily cap, in cents
 //   GET /agents           manager → the agents here, the cap, what was spent
 //   GET /agents/runs      manager → the last runs, without their words
@@ -30,7 +33,7 @@ import { z } from 'zod';
 import './tools.js';
 import { httpError } from '../../actions/util.js';
 import { agentOf, agents } from './registry.js';
-import { dailyCap, spentToday, loadRun, runAgent } from './runtime.js';
+import { agentsOn, dailyCap, spentToday, loadRun, runAgent, AGENTS_OFF, DEFAULT_DAILY_CENTS } from './runtime.js';
 import { claudeModel, claudeReady } from './claude.js';
 
 export { registerAgent, registerAgentTool } from './registry.js';
@@ -64,6 +67,7 @@ create index if not exists agent_runs_person_idx on agent_runs (person_id) where
 create table if not exists agent_caps (
   workspace_id uuid primary key references workspaces(id) on delete cascade,
   daily_cents int not null check (daily_cents >= 0),
+  agents_on boolean not null default false,
   updated_at timestamptz not null default now()
 );
 `;
@@ -88,6 +92,7 @@ export const actions = {
       const agent = agentOf(input.agent);
       if (!agent) throw httpError(404, 'no such agent');
       if (!claudeReady()) throw httpError(409, 'AI isn’t connected on this server');
+      if (!await agentsOn(tx, ctx.workspaceId)) throw httpError(409, AGENTS_OFF);
       if (agent.needsPerson) {
         if (!input.person_id) throw httpError(400, 'Say who it is for');
         const p = (await tx.query('select 1 from persons where id = $1 and workspace_id = $2 and deleted_at is null', [input.person_id, ctx.workspaceId])).rows[0];
@@ -106,6 +111,22 @@ export const actions = {
     },
   },
 
+  // Agents cost the campaign money, so they are off until one of its own
+  // managers turns them on. Not base.win support on a visit.
+  'agent.switch': {
+    roles: ['manager'],
+    input: z.object({ on: z.boolean() }),
+    handler: async (tx, ctx, input, emit) => {
+      if (ctx.entry) throw httpError(403, 'base.win support can’t turn agents on: a manager of the campaign does');
+      await tx.query(
+        `insert into agent_caps (workspace_id, daily_cents, agents_on) values ($1, $2, $3)
+         on conflict (workspace_id) do update set agents_on = excluded.agents_on, updated_at = now()`,
+        [ctx.workspaceId, DEFAULT_DAILY_CENTS, input.on],
+      );
+      emit('agent_cap', ctx.workspaceId, 'update', { agents_on: input.on });
+      return { on: input.on, daily_cents: await dailyCap(tx, ctx.workspaceId) };
+    },
+  },
   'agent.cap': {
     roles: ['manager'],
     input: z.object({ daily_cents: z.number().int().min(0).max(1_000_000) }),
@@ -128,7 +149,8 @@ export const api = new Hono();
 api.get('/agents', async (c) => {
   const no = managerOnly(c); if (no) return no;
   const ws = c.get('ctx').workspaceId;
-  return c.json({ agents: agents(), daily_cents: await dailyCap(c.get('db'), ws), spent_cents: await spentToday(c.get('db'), ws) });
+  const db = c.get('db');
+  return c.json({ agents: agents(), on: await agentsOn(db, ws), connected: claudeReady(), daily_cents: await dailyCap(db, ws), spent_cents: await spentToday(db, ws) });
 });
 api.get('/agents/runs', async (c) => {
   const no = managerOnly(c); if (no) return no;

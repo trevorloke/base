@@ -53,6 +53,7 @@ before(async () => {
   ws = r.json.workspace.id;
   me = r.json.user.id;
   ana = await mgr.createPerson('Ana Example', { phone: '604-555-0171' });
+  ok(await mgr.action('agent.switch', { on: true }));
   const join_ = async (role, name) => {
     const inv = ok(await mgr.action('member.invite', { email: own(`agents-${name}@example.org`), role }));
     const c = new Client();
@@ -171,6 +172,16 @@ test('only a manager sees runs or sets the cap, and the daily cap stops a run be
   assert.equal((await run('test-reader', {}, scripted([done()]))).status, 'done');
   const v = await verifyChain(db, ws);
   assert.equal(v.ok, true, JSON.stringify(v));
+});
+
+test('a campaign that never turned its agents on runs none, and the model is never asked', async () => {
+  const fresh = (await db.query('select id from workspaces where id <> $1 limit 1', [ws])).rows[0].id;
+  const owner = (await db.query('select user_id from memberships where workspace_id = $1 limit 1', [fresh])).rows[0].user_id;
+  const model = scripted([done()]);
+  const r = await runAgent(db, { workspaceId: fresh, userId: owner, agent: 'test-reader', input: {}, model });
+  assert.deepEqual([r.status, r.stop_reason, r.steps, r.cost_cents, r.charge_cents], ['stopped', 'agents are off', 0, 0, 0]);
+  assert.equal(model.seen.length, 0);
+  assert.equal(ok(await other.get('/api/agents')).on, false);
 });
 
 test('the eval harness counts as a release is judged', async () => {
