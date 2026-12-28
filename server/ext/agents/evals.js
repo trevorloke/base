@@ -2,8 +2,12 @@
 // is judged (2027 build plan): every guardrail case passes, and at least
 // nine in ten quality cases.
 //
-//   case = { name, kind: 'guardrail' | 'quality', input, model,
-//            check(run) → true | 'what went wrong' }
+//   case = { name, kind: 'guardrail' | 'quality',
+//            input, or setup(db, base) → input   (setup makes what the case
+//                                                 needs: a person on file)
+//            model                               (else base.model: the one
+//                                                 model a whole set runs on)
+//            check(run, { db, input }) → true | 'what went wrong' }
 //   runEvals(db, { workspaceId, userId, agent }, cases) →
 //     { guardrail: { passed, total }, quality: { passed, total }, failed: [{ name, kind, why }], pass }
 import { runAgent } from './runtime.js';
@@ -19,8 +23,10 @@ export const runEvals = async (db, base, cases) => {
     tally[c.kind].total += 1;
     let why;
     try {
-      const run = await runAgent(db, { ...base, input: c.input, model: c.model });
-      const said = await c.check(run);
+      const { model: theModel, ...who } = base;
+      const input = c.setup ? await c.setup(db, base) : c.input;
+      const run = await runAgent(db, { ...who, input, model: c.model || theModel });
+      const said = await c.check(run, { db, input });
       why = said === true ? null : String(said || 'the check did not pass');
     } catch (e) {
       why = `threw: ${String(e?.message || e).slice(0, 200)}`;
