@@ -1,0 +1,670 @@
+{
+  "search.go.addPerson": {
+    "text": "Magdagdag ng tao",
+    "source_hash": "b6858f9fc3fc49be",
+    "origin": "claude"
+  },
+  "search.words.addPerson": {
+    "text": "bagong tao contact tagasuporta botante",
+    "source_hash": "14615c55358e9d6e",
+    "origin": "claude"
+  },
+  "search.go.logAGift": {
+    "text": "Magtala ng donasyon",
+    "source_hash": "20e5efefe1fb58f3",
+    "origin": "claude"
+  },
+  "search.words.logAGift": {
+    "text": "donasyon mag-donate pera tseke",
+    "source_hash": "149d416595b0280f",
+    "origin": "claude"
+  },
+  "search.go.enterAMembershipForm": {
+    "text": "Maglagay ng form ng pagsapi",
+    "source_hash": "a8365a0ac4fc92da",
+    "origin": "claude"
+  },
+  "search.words.enterAMembershipForm": {
+    "text": "miyembro papel sumali",
+    "source_hash": "d7002c93179a7fee",
+    "origin": "claude"
+  },
+  "search.go.drawATurf": {
+    "text": "Gumuhit ng sakop",
+    "source_hash": "1618179e2bc03db8",
+    "origin": "claude"
+  },
+  "search.words.drawATurf": {
+    "text": "hatiin sakop listahan ng bahay-bahay mapa lugar polygon",
+    "source_hash": "9d5c8bd77b80377a",
+    "origin": "claude"
+  },
+  "search.go.newShift": {
+    "text": "Bagong shift",
+    "source_hash": "a84ea0084d19bc57",
+    "origin": "claude"
+  },
+  "search.words.newShift": {
+    "text": "iskedyul event bahay-bahay shift",
+    "source_hash": "7b510a4688249a3b",
+    "origin": "claude"
+  },
+  "search.go.writeAnEmail": {
+    "text": "Sumulat ng email",
+    "source_hash": "f725002fec53357d",
+    "origin": "claude"
+  },
+  "search.words.writeAnEmail": {
+    "text": "email newsletter maramihan ipadala",
+    "source_hash": "d35a20e38faae384",
+    "origin": "claude"
+  },
+  "search.go.writeAText": {
+    "text": "Sumulat ng text",
+    "source_hash": "cfcc82097ccbc776",
+    "origin": "claude"
+  },
+  "search.words.writeAText": {
+    "text": "text sms maramihan mensahe",
+    "source_hash": "d10393f82a03291b",
+    "origin": "claude"
+  },
+  "search.go.writeALetter": {
+    "text": "Sumulat ng liham",
+    "source_hash": "272752e3877dbfac",
+    "origin": "claude"
+  },
+  "search.words.writeALetter": {
+    "text": "liham sa patnugot op-ed pahayagan diyaryo opinyon",
+    "source_hash": "84e047f49441ed40",
+    "origin": "claude"
+  },
+  "search.go.linkGoogleAccount": {
+    "text": "I-link ang Google account",
+    "source_hash": "f916039d09406438",
+    "origin": "claude"
+  },
+  "search.words.linkGoogleAccount": {
+    "text": "google sign in i-link",
+    "source_hash": "32978499e5c30c66",
+    "origin": "claude"
+  },
+  "search.go.calls": {
+    "text": "Mga tawag",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "search.words.calls": {
+    "text": "telepono listahan ng tawag i-dial",
+    "source_hash": "06ca0cd770df90d2",
+    "origin": "claude"
+  },
+  "search.go.turfsAndWalkLists": {
+    "text": "Mga sakop at listahan ng bahay-bahay",
+    "source_hash": "83b8157eb61789dd",
+    "origin": "claude"
+  },
+  "search.words.turfsAndWalkLists": {
+    "text": "listahan ng bahay-bahay sakop mga pinto",
+    "source_hash": "3d872bb3c2d300ad",
+    "origin": "claude"
+  },
+  "search.go.textInbox": {
+    "text": "Inbox ng text",
+    "source_hash": "82ddda67833150ad",
+    "origin": "claude"
+  },
+  "search.words.textInbox": {
+    "text": "mga text sagot mensahe sms",
+    "source_hash": "bab9821d833e42fd",
+    "origin": "claude"
+  },
+  "search.go.phoneBanks": {
+    "text": "Mga phone bank",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "search.words.phoneBanks": {
+    "text": "listahan ng tawag phone bank",
+    "source_hash": "4225f8d286577d6f",
+    "origin": "claude"
+  },
+  "search.go.myPeople": {
+    "text": "Mga tao ko",
+    "source_hash": "86d130eaf3325947",
+    "origin": "claude"
+  },
+  "search.words.myPeople": {
+    "text": "kakilala kaibigan kilala",
+    "source_hash": "88168ce294f050e0",
+    "origin": "claude"
+  },
+  "search.go.volunteers": {
+    "text": "Mga boluntaryo",
+    "source_hash": "8a097ccf50ee80b8",
+    "origin": "claude"
+  },
+  "search.words.volunteers": {
+    "text": "talaan boluntaryo mga tungkulin",
+    "source_hash": "c67b873bd57bf3d6",
+    "origin": "claude"
+  },
+  "search.go.importPeople": {
+    "text": "Mag-import ng mga tao",
+    "source_hash": "6696dac54e11c604",
+    "origin": "claude"
+  },
+  "search.words.importPeople": {
+    "text": "i-upload csv spreadsheet excel listahan ng botante",
+    "source_hash": "9aa2b44da1a16bca",
+    "origin": "claude"
+  },
+  "search.go.importExport": {
+    "text": "Import at export",
+    "source_hash": "2965411259dabb49",
+    "origin": "claude"
+  },
+  "search.words.importExport": {
+    "text": "i-download backup spreadsheet export data",
+    "source_hash": "4a208127b3f6e81d",
+    "origin": "claude"
+  },
+  "search.go.lists": {
+    "text": "Mga listahan",
+    "source_hash": "48dfe991358cee2f",
+    "origin": "claude"
+  },
+  "search.words.lists": {
+    "text": "naka-save na listahan audience filter",
+    "source_hash": "3f1e9b9ccb64970c",
+    "origin": "claude"
+  },
+  "search.go.reports": {
+    "text": "Mga ulat",
+    "source_hash": "9066b3afa359f871",
+    "origin": "claude"
+  },
+  "search.words.reports": {
+    "text": "mga numero csv ulat",
+    "source_hash": "9d0d6930e3bfaf44",
+    "origin": "claude"
+  },
+  "search.go.printAWalkingList": {
+    "text": "Mag-print ng listahan ng bahay-bahay",
+    "source_hash": "3cd06f36fbeec9fd",
+    "origin": "claude"
+  },
+  "search.words.printAWalkingList": {
+    "text": "listahan ng bahay-bahay i-print papel sheet sakop",
+    "source_hash": "824d0e17fef17ac8",
+    "origin": "claude"
+  },
+  "search.go.donorsReport": {
+    "text": "Ulat ng mga donor",
+    "source_hash": "a16386db0a88175f",
+    "origin": "claude"
+  },
+  "search.words.donorsReport": {
+    "text": "donor donasyon nagbigay ulat oras ng tawag",
+    "source_hash": "ff49d8e0578e840a",
+    "origin": "claude"
+  },
+  "search.go.interestedInBeingACandidate": {
+    "text": "Interesadong maging kandidato",
+    "source_hash": "179f9f3a372acfc3",
+    "origin": "claude"
+  },
+  "search.words.interestedInBeingACandidate": {
+    "text": "kandidato tumakbo interesado ulat",
+    "source_hash": "4d0b9c491722b7a8",
+    "origin": "claude"
+  },
+  "search.go.fieldByTurf": {
+    "text": "Field, ayon sa sakop",
+    "source_hash": "bae0ea40a7e4e275",
+    "origin": "claude"
+  },
+  "search.words.fieldByTurf": {
+    "text": "ulat sa field saklaw sakop mga nagbabahay-bahay",
+    "source_hash": "cce152286dd86b14",
+    "origin": "claude"
+  },
+  "search.go.duplicates": {
+    "text": "Mga duplicate",
+    "source_hash": "2fe488eb29967de5",
+    "origin": "claude"
+  },
+  "search.words.duplicates": {
+    "text": "pagsamahin parehong tao doble",
+    "source_hash": "af013e9e2011d007",
+    "origin": "claude"
+  },
+  "search.go.mostConnected": {
+    "text": "Pinakamaraming koneksyon",
+    "source_hash": "92d2d311071cdcba",
+    "origin": "claude"
+  },
+  "search.words.mostConnected": {
+    "text": "ugnayan tagapag-ugnay sino ang kakilala",
+    "source_hash": "3a80753b2ad0331f",
+    "origin": "claude"
+  },
+  "search.go.lettersAndOpEds": {
+    "text": "Mga liham at op-ed",
+    "source_hash": "29dac5b85f07d5f7",
+    "origin": "claude"
+  },
+  "search.words.lettersAndOpEds": {
+    "text": "liham sa patnugot op-ed pila manunulat pahayagan",
+    "source_hash": "d6ac29dff0de3c9e",
+    "origin": "claude"
+  },
+  "search.go.outlets": {
+    "text": "Mga outlet",
+    "source_hash": "316df1cae5873aa1",
+    "origin": "claude"
+  },
+  "search.words.outlets": {
+    "text": "pahayagan diyaryo istasyon programa liham patakaran patnugot",
+    "source_hash": "6ffcdb2446216922",
+    "origin": "claude"
+  },
+  "search.go.requestsFromTheDoors": {
+    "text": "Mga hiling mula sa mga pinto",
+    "source_hash": "24236837381dc803",
+    "origin": "claude"
+  },
+  "search.words.requestsFromTheDoors": {
+    "text": "kailangan ka itanong sa opisina mga hiling",
+    "source_hash": "010b847df1d0624e",
+    "origin": "claude"
+  },
+  "search.go.getOutTheVote": {
+    "text": "Pagpapaboto",
+    "source_hash": "7e30f0eb723ad8bd",
+    "origin": "claude"
+  },
+  "search.words.getOutTheVote": {
+    "text": "gotv bumoto araw ng halalan pagboto",
+    "source_hash": "a8c0fccda3c358b4",
+    "origin": "claude"
+  },
+  "search.go.passes": {
+    "text": "Mga ikot",
+    "source_hash": "1307df43805920e0",
+    "origin": "claude"
+  },
+  "search.words.passes": {
+    "text": "suyod ikot saklaw",
+    "source_hash": "49431b98455929bf",
+    "origin": "claude"
+  },
+  "search.go.receipts": {
+    "text": "Mga resibo",
+    "source_hash": "6ef86b62e82c0392",
+    "origin": "claude"
+  },
+  "search.words.receipts": {
+    "text": "resibo sa buwis donasyon",
+    "source_hash": "9b043724cff535a3",
+    "origin": "claude"
+  },
+  "search.go.importDonations": {
+    "text": "Mag-import ng mga donasyon",
+    "source_hash": "79bc00bb172013df",
+    "origin": "claude"
+  },
+  "search.words.importDonations": {
+    "text": "file csv spreadsheet excel ibang tool i-upload",
+    "source_hash": "eae20a98389b7d04",
+    "origin": "claude"
+  },
+  "search.go.stewardship": {
+    "text": "Pag-aalaga sa donor",
+    "source_hash": "ceab0b4c7e8db0a5",
+    "origin": "claude"
+  },
+  "search.words.stewardship": {
+    "text": "pasalamatan donor hindi na aktibo nangungunang donor",
+    "source_hash": "754f8d9f1a743a0c",
+    "origin": "claude"
+  },
+  "search.go.ladders": {
+    "text": "Mga hagdan",
+    "source_hash": "f6d3905fbca5d467",
+    "origin": "claude"
+  },
+  "search.words.ladders": {
+    "text": "awtomatikong email automation pakikilahok",
+    "source_hash": "3200f3438af75fc3",
+    "origin": "claude"
+  },
+  "search.go.templates": {
+    "text": "Mga template",
+    "source_hash": "65603e1db051d245",
+    "origin": "claude"
+  },
+  "search.words.templates": {
+    "text": "template panimula naka-save",
+    "source_hash": "6cfde64ac0031e65",
+    "origin": "claude"
+  },
+  "search.go.followUps": {
+    "text": "Mga follow-up",
+    "source_hash": "26576f529bf90eb7",
+    "origin": "claude"
+  },
+  "search.words.followUps": {
+    "text": "follow up hagdan",
+    "source_hash": "7d928b66a3329a58",
+    "origin": "claude"
+  },
+  "search.go.surveys": {
+    "text": "Mga survey",
+    "source_hash": "7bd8309a2522e192",
+    "origin": "claude"
+  },
+  "search.words.surveys": {
+    "text": "mga tanong survey",
+    "source_hash": "0604064754a29201",
+    "origin": "claude"
+  },
+  "search.go.scripts": {
+    "text": "Mga script",
+    "source_hash": "465c472fb186ed68",
+    "origin": "claude"
+  },
+  "search.words.scripts": {
+    "text": "pinto telepono ano ang sasabihin script",
+    "source_hash": "8d416f8343a29442",
+    "origin": "claude"
+  },
+  "search.go.textingSettings": {
+    "text": "Mga setting ng pag-text",
+    "source_hash": "8d2b09422fce0a6e",
+    "origin": "claude"
+  },
+  "search.words.textingSettings": {
+    "text": "tahimik na oras numero ng pag-text",
+    "source_hash": "88b2d14614089698",
+    "origin": "claude"
+  },
+  "search.go.members": {
+    "text": "Mga miyembro",
+    "source_hash": "1b4365197d3050e6",
+    "origin": "claude"
+  },
+  "search.words.members": {
+    "text": "setting imbitahan team tungkulin alisin dalawang hakbang",
+    "source_hash": "b5235594ee8d0141",
+    "origin": "claude"
+  },
+  "search.go.teams": {
+    "text": "Mga team",
+    "source_hash": "fe4ce5be23664a7e",
+    "origin": "claude"
+  },
+  "search.words.teams": {
+    "text": "setting grupo pangkat",
+    "source_hash": "bf4421d45a42938b",
+    "origin": "claude"
+  },
+  "search.go.permissions": {
+    "text": "Mga pahintulot",
+    "source_hash": "ffb121a6f4a71769",
+    "origin": "claude"
+  },
+  "search.words.permissions": {
+    "text": "setting bahagi access",
+    "source_hash": "0c37e7b54ce40083",
+    "origin": "claude"
+  },
+  "search.go.services": {
+    "text": "Mga serbisyo",
+    "source_hash": "396037155c2185ec",
+    "origin": "claude"
+  },
+  "search.words.services": {
+    "text": "setting email pag-text key integration google",
+    "source_hash": "83c8ad6005af7c28",
+    "origin": "claude"
+  },
+  "search.go.campaignName": {
+    "text": "Pangalan ng kampanya",
+    "source_hash": "7d34fe7aa241cc26",
+    "origin": "claude"
+  },
+  "search.words.campaignName": {
+    "text": "setting palitan ang pangalan",
+    "source_hash": "f2ab91d816c21aae",
+    "origin": "claude"
+  },
+  "search.go.brand": {
+    "text": "Brand",
+    "source_hash": "33301376d3372c99",
+    "origin": "claude"
+  },
+  "search.words.brand": {
+    "text": "setting logo kulay itsura tema icon",
+    "source_hash": "53009a1f5f750f35",
+    "origin": "claude"
+  },
+  "search.go.profileFields": {
+    "text": "Mga field ng profile",
+    "source_hash": "9c92526ad1f296ab",
+    "origin": "claude"
+  },
+  "search.words.profileFields": {
+    "text": "custom na field profile",
+    "source_hash": "7848c89671205be6",
+    "origin": "claude"
+  },
+  "search.go.ratingScale": {
+    "text": "Iskala ng rating",
+    "source_hash": "95704c0319504943",
+    "origin": "claude"
+  },
+  "search.words.ratingScale": {
+    "text": "suporta iskala boto kandidato",
+    "source_hash": "effaf804acba37fe",
+    "origin": "claude"
+  },
+  "search.go.yourProfile": {
+    "text": "Ang profile mo",
+    "source_hash": "371fda9dacbc26d1",
+    "origin": "claude"
+  },
+  "search.words.yourProfile": {
+    "text": "account dalawang hakbang sign-in authenticator ako",
+    "source_hash": "5dc6e7e234c20d72",
+    "origin": "claude"
+  },
+  "search.go.calendar": {
+    "text": "Kalendaryo",
+    "source_hash": "2dbdfe3237647aed",
+    "origin": "claude"
+  },
+  "search.words.calendar": {
+    "text": "petsa event iskedyul google buwan ano ang mayroon",
+    "source_hash": "59cb0f5513c0948d",
+    "origin": "claude"
+  },
+  "search.go.shiftsInGoogleCalendar": {
+    "text": "Mga shift sa Google Calendar",
+    "source_hash": "98487e14eb3481ac",
+    "origin": "claude"
+  },
+  "search.words.shiftsInGoogleCalendar": {
+    "text": "google calendar mga shift",
+    "source_hash": "b29c04db3bb286f6",
+    "origin": "claude"
+  },
+  "search.go.pathToWin": {
+    "text": "Daan sa panalo",
+    "source_hash": "5bd922ef0646b35e",
+    "origin": "claude"
+  },
+  "search.words.pathToWin": {
+    "text": "bilang para manalo tagasuporta kailangan bilis layunin labanan",
+    "source_hash": "0edada7f12c8e4a3",
+    "origin": "claude"
+  },
+  "search.go.activity": {
+    "text": "Aktibidad",
+    "source_hash": "20b1278b3da3b515",
+    "origin": "claude"
+  },
+  "search.words.activity": {
+    "text": "dashboard nasa labas tsart team pinakabago contact bakas",
+    "source_hash": "f13e12978b378d44",
+    "origin": "claude"
+  },
+  "search.go.mainstreeting": {
+    "text": "Pag-ikot sa mga tindahan",
+    "source_hash": "6b77b2ff8866a851",
+    "origin": "claude"
+  },
+  "search.words.mainstreeting": {
+    "text": "event bus ikot may nakilala",
+    "source_hash": "882cd933ba3c58e4",
+    "origin": "claude"
+  },
+  "search.go.yourLetters": {
+    "text": "Mga liham mo",
+    "source_hash": "695fb709b870163c",
+    "origin": "claude"
+  },
+  "search.words.yourLetters": {
+    "text": "mga liham ko op-ed sagot akin naipadala",
+    "source_hash": "07803990d310caf9",
+    "origin": "claude"
+  },
+  "search.go.websiteLanguages": {
+    "text": "Mga wika ng website",
+    "source_hash": "8430e74a16ff1180",
+    "origin": "claude"
+  },
+  "search.words.websiteLanguages": {
+    "text": "salin isalin punjabi tsino wika",
+    "source_hash": "c422747d1fdffcc3",
+    "origin": "claude"
+  },
+  "search.go.voterGuide": {
+    "text": "Gabay ng botante",
+    "source_hash": "aba5ced00b23f73d",
+    "origin": "claude"
+  },
+  "search.words.voterGuide": {
+    "text": "lugar ng botohan saan boboto araw ng halalan maagang pagboto balota presinto bumoto",
+    "source_hash": "d646f9d2b3fde3b4",
+    "origin": "claude"
+  },
+  "search.bar.seeAll": {
+    "text": "Tingnan ang lahat ng taong tumutugma sa “{q}”",
+    "source_hash": "cb4d6b75641ce7cc",
+    "origin": "claude"
+  },
+  "search.bar.people": {
+    "text": "Mga tao",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "search.bar.goTo": {
+    "text": "Pumunta sa",
+    "source_hash": "6e9e59f0d44899f3",
+    "origin": "claude"
+  },
+  "search.bar.do": {
+    "text": "Gawin",
+    "source_hash": "88458a770a89ac7a",
+    "origin": "claude"
+  },
+  "search.bar.searching": {
+    "text": "Naghahanap…",
+    "source_hash": "7e8ffccaddd40438",
+    "origin": "claude"
+  },
+  "search.bar.showing": {
+    "text": "Ipinapakita ang {count} — tingnan lahat sa ibaba",
+    "source_hash": "e2b13109eebe575f",
+    "origin": "claude"
+  },
+  "search.bar.results": {
+    "text": {
+      "one": "{count} resulta",
+      "other": "{count} resulta"
+    },
+    "source_hash": "37bed18253cb5a04",
+    "origin": "claude"
+  },
+  "search.bar.nothing": {
+    "text": "Walang nahanap",
+    "source_hash": "d0cf8f64d536ba5b",
+    "origin": "claude"
+  },
+  "search.bar.title": {
+    "text": "Maghanap at pumunta",
+    "source_hash": "e5be8a1d119fc70d",
+    "origin": "claude"
+  },
+  "search.bar.inputAria": {
+    "text": "Maghanap ng tao, screen at gawain",
+    "source_hash": "4a5dedb81bc61938",
+    "origin": "claude"
+  },
+  "search.bar.placeholderPeople": {
+    "text": "Maghanap ng tao, screen, gawain…",
+    "source_hash": "8132339d2d6de788",
+    "origin": "claude"
+  },
+  "search.bar.placeholder": {
+    "text": "Maghanap ng screen at gawain…",
+    "source_hash": "bc3c2f0384cd171a",
+    "origin": "claude"
+  },
+  "search.bar.close": {
+    "text": "Isara",
+    "source_hash": "371129dcd055e916",
+    "origin": "claude"
+  },
+  "search.bar.resultsAria": {
+    "text": "Mga resulta",
+    "source_hash": "6805bacb6a53a36c",
+    "origin": "claude"
+  },
+  "search.bar.nothingFor": {
+    "text": "Wala para sa “{q}”",
+    "source_hash": "8b258855af2bd758",
+    "origin": "claude"
+  },
+  "search.bar.move": {
+    "text": "gumalaw",
+    "source_hash": "af01bf7272b3a3b8",
+    "origin": "claude"
+  },
+  "search.bar.enter": {
+    "text": "Enter",
+    "source_hash": "1d3f316b304ad3b3",
+    "origin": "claude"
+  },
+  "search.bar.open": {
+    "text": "buksan",
+    "source_hash": "9132799f5a41ccc5",
+    "origin": "claude"
+  },
+  "search.bar.esc": {
+    "text": "Esc",
+    "source_hash": "dccbf4e6ed9186ae",
+    "origin": "claude"
+  },
+  "search.bar.closeKey": {
+    "text": "isara",
+    "source_hash": "abc637a5f8b1e9cc",
+    "origin": "claude"
+  },
+  "search.bar.button": {
+    "text": "Maghanap",
+    "source_hash": "b7829ac9fa425151",
+    "origin": "claude"
+  }
+}

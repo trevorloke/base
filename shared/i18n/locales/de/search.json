@@ -1,0 +1,670 @@
+{
+  "search.go.addPerson": {
+    "text": "Person hinzufügen",
+    "source_hash": "b6858f9fc3fc49be",
+    "origin": "claude"
+  },
+  "search.words.addPerson": {
+    "text": "neue person kontakt unterstützer wähler",
+    "source_hash": "14615c55358e9d6e",
+    "origin": "claude"
+  },
+  "search.go.logAGift": {
+    "text": "Spende erfassen",
+    "source_hash": "20e5efefe1fb58f3",
+    "origin": "claude"
+  },
+  "search.words.logAGift": {
+    "text": "spende spenden geld scheck",
+    "source_hash": "149d416595b0280f",
+    "origin": "claude"
+  },
+  "search.go.enterAMembershipForm": {
+    "text": "Mitgliedsformular eingeben",
+    "source_hash": "a8365a0ac4fc92da",
+    "origin": "claude"
+  },
+  "search.words.enterAMembershipForm": {
+    "text": "mitglied papier beitreten",
+    "source_hash": "d7002c93179a7fee",
+    "origin": "claude"
+  },
+  "search.go.drawATurf": {
+    "text": "Gebiet zeichnen",
+    "source_hash": "1618179e2bc03db8",
+    "origin": "claude"
+  },
+  "search.words.drawATurf": {
+    "text": "gebiet schneiden laufliste karte bereich polygon",
+    "source_hash": "9d5c8bd77b80377a",
+    "origin": "claude"
+  },
+  "search.go.newShift": {
+    "text": "Neue Schicht",
+    "source_hash": "a84ea0084d19bc57",
+    "origin": "claude"
+  },
+  "search.words.newShift": {
+    "text": "zeitplan termin haustür schicht",
+    "source_hash": "7b510a4688249a3b",
+    "origin": "claude"
+  },
+  "search.go.writeAnEmail": {
+    "text": "E-Mail schreiben",
+    "source_hash": "f725002fec53357d",
+    "origin": "claude"
+  },
+  "search.words.writeAnEmail": {
+    "text": "e-mail newsletter rundmail senden",
+    "source_hash": "d35a20e38faae384",
+    "origin": "claude"
+  },
+  "search.go.writeAText": {
+    "text": "SMS schreiben",
+    "source_hash": "cfcc82097ccbc776",
+    "origin": "claude"
+  },
+  "search.words.writeAText": {
+    "text": "sms text rundnachricht nachricht",
+    "source_hash": "d10393f82a03291b",
+    "origin": "claude"
+  },
+  "search.go.writeALetter": {
+    "text": "Brief schreiben",
+    "source_hash": "272752e3877dbfac",
+    "origin": "claude"
+  },
+  "search.words.writeALetter": {
+    "text": "leserbrief gastbeitrag zeitung meinung",
+    "source_hash": "84e047f49441ed40",
+    "origin": "claude"
+  },
+  "search.go.linkGoogleAccount": {
+    "text": "Google-Konto verknüpfen",
+    "source_hash": "f916039d09406438",
+    "origin": "claude"
+  },
+  "search.words.linkGoogleAccount": {
+    "text": "google anmelden verknüpfen",
+    "source_hash": "32978499e5c30c66",
+    "origin": "claude"
+  },
+  "search.go.calls": {
+    "text": "Anrufe",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "search.words.calls": {
+    "text": "telefon anrufliste wählen",
+    "source_hash": "06ca0cd770df90d2",
+    "origin": "claude"
+  },
+  "search.go.turfsAndWalkLists": {
+    "text": "Gebiete und Lauflisten",
+    "source_hash": "83b8157eb61789dd",
+    "origin": "claude"
+  },
+  "search.words.turfsAndWalkLists": {
+    "text": "laufliste gebiet haustür türen",
+    "source_hash": "3d872bb3c2d300ad",
+    "origin": "claude"
+  },
+  "search.go.textInbox": {
+    "text": "SMS-Eingang",
+    "source_hash": "82ddda67833150ad",
+    "origin": "claude"
+  },
+  "search.words.textInbox": {
+    "text": "sms antworten nachrichten texte",
+    "source_hash": "bab9821d833e42fd",
+    "origin": "claude"
+  },
+  "search.go.phoneBanks": {
+    "text": "Telefonaktionen",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "search.words.phoneBanks": {
+    "text": "anruflisten telefonaktion",
+    "source_hash": "4225f8d286577d6f",
+    "origin": "claude"
+  },
+  "search.go.myPeople": {
+    "text": "Meine Leute",
+    "source_hash": "86d130eaf3325947",
+    "origin": "claude"
+  },
+  "search.words.myPeople": {
+    "text": "beziehungen freunde bekannte",
+    "source_hash": "88168ce294f050e0",
+    "origin": "claude"
+  },
+  "search.go.volunteers": {
+    "text": "Freiwillige",
+    "source_hash": "8a097ccf50ee80b8",
+    "origin": "claude"
+  },
+  "search.words.volunteers": {
+    "text": "liste freiwillige rollen",
+    "source_hash": "c67b873bd57bf3d6",
+    "origin": "claude"
+  },
+  "search.go.importPeople": {
+    "text": "Personen importieren",
+    "source_hash": "6696dac54e11c604",
+    "origin": "claude"
+  },
+  "search.words.importPeople": {
+    "text": "hochladen csv tabelle excel wählerdatei liste",
+    "source_hash": "9aa2b44da1a16bca",
+    "origin": "claude"
+  },
+  "search.go.importExport": {
+    "text": "Import und Export",
+    "source_hash": "2965411259dabb49",
+    "origin": "claude"
+  },
+  "search.words.importExport": {
+    "text": "herunterladen sicherung tabelle exportieren daten",
+    "source_hash": "4a208127b3f6e81d",
+    "origin": "claude"
+  },
+  "search.go.lists": {
+    "text": "Listen",
+    "source_hash": "48dfe991358cee2f",
+    "origin": "claude"
+  },
+  "search.words.lists": {
+    "text": "gespeicherte liste zielgruppe filter",
+    "source_hash": "3f1e9b9ccb64970c",
+    "origin": "claude"
+  },
+  "search.go.reports": {
+    "text": "Berichte",
+    "source_hash": "9066b3afa359f871",
+    "origin": "claude"
+  },
+  "search.words.reports": {
+    "text": "zahlen csv bericht",
+    "source_hash": "9d0d6930e3bfaf44",
+    "origin": "claude"
+  },
+  "search.go.printAWalkingList": {
+    "text": "Laufliste drucken",
+    "source_hash": "3cd06f36fbeec9fd",
+    "origin": "claude"
+  },
+  "search.words.printAWalkingList": {
+    "text": "laufliste drucken papier blatt haustür gebiet",
+    "source_hash": "824d0e17fef17ac8",
+    "origin": "claude"
+  },
+  "search.go.donorsReport": {
+    "text": "Spenderbericht",
+    "source_hash": "a16386db0a88175f",
+    "origin": "claude"
+  },
+  "search.words.donorsReport": {
+    "text": "spender spenden bericht anrufzeit",
+    "source_hash": "ff49d8e0578e840a",
+    "origin": "claude"
+  },
+  "search.go.interestedInBeingACandidate": {
+    "text": "An einer Kandidatur interessiert",
+    "source_hash": "179f9f3a372acfc3",
+    "origin": "claude"
+  },
+  "search.words.interestedInBeingACandidate": {
+    "text": "kandidaten kandidieren interessiert bericht",
+    "source_hash": "4d0b9c491722b7a8",
+    "origin": "claude"
+  },
+  "search.go.fieldByTurf": {
+    "text": "Feldarbeit, nach Gebiet",
+    "source_hash": "bae0ea40a7e4e275",
+    "origin": "claude"
+  },
+  "search.words.fieldByTurf": {
+    "text": "feldbericht abdeckung gebiet haustürteams",
+    "source_hash": "cce152286dd86b14",
+    "origin": "claude"
+  },
+  "search.go.duplicates": {
+    "text": "Dubletten",
+    "source_hash": "2fe488eb29967de5",
+    "origin": "claude"
+  },
+  "search.words.duplicates": {
+    "text": "zusammenführen gleiche person doppelt",
+    "source_hash": "af013e9e2011d007",
+    "origin": "claude"
+  },
+  "search.go.mostConnected": {
+    "text": "Am besten vernetzt",
+    "source_hash": "92d2d311071cdcba",
+    "origin": "claude"
+  },
+  "search.words.mostConnected": {
+    "text": "beziehungen vernetzer wer kennt wen",
+    "source_hash": "3a80753b2ad0331f",
+    "origin": "claude"
+  },
+  "search.go.lettersAndOpEds": {
+    "text": "Leserbriefe und Gastbeiträge",
+    "source_hash": "29dac5b85f07d5f7",
+    "origin": "claude"
+  },
+  "search.words.lettersAndOpEds": {
+    "text": "leserbriefe gastbeitrag warteschlange autoren zeitungen",
+    "source_hash": "d6ac29dff0de3c9e",
+    "origin": "claude"
+  },
+  "search.go.outlets": {
+    "text": "Medien",
+    "source_hash": "316df1cae5873aa1",
+    "origin": "claude"
+  },
+  "search.words.outlets": {
+    "text": "zeitungen sender sendungen briefe regeln redaktionen",
+    "source_hash": "6ffcdb2446216922",
+    "origin": "claude"
+  },
+  "search.go.requestsFromTheDoors": {
+    "text": "Anfragen von den Türen",
+    "source_hash": "24236837381dc803",
+    "origin": "claude"
+  },
+  "search.words.requestsFromTheDoors": {
+    "text": "braucht dich büro fragen anfragen",
+    "source_hash": "010b847df1d0624e",
+    "origin": "claude"
+  },
+  "search.go.getOutTheVote": {
+    "text": "Wahlmobilisierung",
+    "source_hash": "7e30f0eb723ad8bd",
+    "origin": "claude"
+  },
+  "search.words.getOutTheVote": {
+    "text": "mobilisierung gewählt wahltag wählen",
+    "source_hash": "a8c0fccda3c358b4",
+    "origin": "claude"
+  },
+  "search.go.passes": {
+    "text": "Durchgänge",
+    "source_hash": "1307df43805920e0",
+    "origin": "claude"
+  },
+  "search.words.passes": {
+    "text": "durchgang runde zielgruppe",
+    "source_hash": "49431b98455929bf",
+    "origin": "claude"
+  },
+  "search.go.receipts": {
+    "text": "Quittungen",
+    "source_hash": "6ef86b62e82c0392",
+    "origin": "claude"
+  },
+  "search.words.receipts": {
+    "text": "spendenquittung steuer spende",
+    "source_hash": "9b043724cff535a3",
+    "origin": "claude"
+  },
+  "search.go.importDonations": {
+    "text": "Spenden importieren",
+    "source_hash": "79bc00bb172013df",
+    "origin": "claude"
+  },
+  "search.words.importDonations": {
+    "text": "datei csv tabelle excel anderes werkzeug hochladen",
+    "source_hash": "eae20a98389b7d04",
+    "origin": "claude"
+  },
+  "search.go.stewardship": {
+    "text": "Spenderpflege",
+    "source_hash": "ceab0b4c7e8db0a5",
+    "origin": "claude"
+  },
+  "search.words.stewardship": {
+    "text": "danken spender ehemalige top-spender",
+    "source_hash": "754f8d9f1a743a0c",
+    "origin": "claude"
+  },
+  "search.go.ladders": {
+    "text": "Abfolgen",
+    "source_hash": "f6d3905fbca5d467",
+    "origin": "claude"
+  },
+  "search.words.ladders": {
+    "text": "automatische e-mails automatisierung einbindung",
+    "source_hash": "3200f3438af75fc3",
+    "origin": "claude"
+  },
+  "search.go.templates": {
+    "text": "Vorlagen",
+    "source_hash": "65603e1db051d245",
+    "origin": "claude"
+  },
+  "search.words.templates": {
+    "text": "vorlage muster gespeichert",
+    "source_hash": "6cfde64ac0031e65",
+    "origin": "claude"
+  },
+  "search.go.followUps": {
+    "text": "Nachfassaktionen",
+    "source_hash": "26576f529bf90eb7",
+    "origin": "claude"
+  },
+  "search.words.followUps": {
+    "text": "nachfassen abfolge",
+    "source_hash": "7d928b66a3329a58",
+    "origin": "claude"
+  },
+  "search.go.surveys": {
+    "text": "Umfragen",
+    "source_hash": "7bd8309a2522e192",
+    "origin": "claude"
+  },
+  "search.words.surveys": {
+    "text": "fragen umfrage",
+    "source_hash": "0604064754a29201",
+    "origin": "claude"
+  },
+  "search.go.scripts": {
+    "text": "Skripte",
+    "source_hash": "465c472fb186ed68",
+    "origin": "claude"
+  },
+  "search.words.scripts": {
+    "text": "tür telefon was sagen skript",
+    "source_hash": "8d416f8343a29442",
+    "origin": "claude"
+  },
+  "search.go.textingSettings": {
+    "text": "SMS-Einstellungen",
+    "source_hash": "8d2b09422fce0a6e",
+    "origin": "claude"
+  },
+  "search.words.textingSettings": {
+    "text": "ruhezeiten sms nummer",
+    "source_hash": "88b2d14614089698",
+    "origin": "claude"
+  },
+  "search.go.members": {
+    "text": "Mitglieder",
+    "source_hash": "1b4365197d3050e6",
+    "origin": "claude"
+  },
+  "search.words.members": {
+    "text": "einstellungen einladen team rollen entfernen zwei-schritt",
+    "source_hash": "b5235594ee8d0141",
+    "origin": "claude"
+  },
+  "search.go.teams": {
+    "text": "Teams",
+    "source_hash": "fe4ce5be23664a7e",
+    "origin": "claude"
+  },
+  "search.words.teams": {
+    "text": "einstellungen trupps gruppen",
+    "source_hash": "bf4421d45a42938b",
+    "origin": "claude"
+  },
+  "search.go.permissions": {
+    "text": "Berechtigungen",
+    "source_hash": "ffb121a6f4a71769",
+    "origin": "claude"
+  },
+  "search.words.permissions": {
+    "text": "einstellungen bereiche zugriff",
+    "source_hash": "0c37e7b54ce40083",
+    "origin": "claude"
+  },
+  "search.go.services": {
+    "text": "Dienste",
+    "source_hash": "396037155c2185ec",
+    "origin": "claude"
+  },
+  "search.words.services": {
+    "text": "einstellungen e-mail sms schlüssel integrationen google",
+    "source_hash": "83c8ad6005af7c28",
+    "origin": "claude"
+  },
+  "search.go.campaignName": {
+    "text": "Kampagnenname",
+    "source_hash": "7d34fe7aa241cc26",
+    "origin": "claude"
+  },
+  "search.words.campaignName": {
+    "text": "einstellungen umbenennen",
+    "source_hash": "f2ab91d816c21aae",
+    "origin": "claude"
+  },
+  "search.go.brand": {
+    "text": "Marke",
+    "source_hash": "33301376d3372c99",
+    "origin": "claude"
+  },
+  "search.words.brand": {
+    "text": "einstellungen logo farbe aussehen design symbol",
+    "source_hash": "53009a1f5f750f35",
+    "origin": "claude"
+  },
+  "search.go.profileFields": {
+    "text": "Profilfelder",
+    "source_hash": "9c92526ad1f296ab",
+    "origin": "claude"
+  },
+  "search.words.profileFields": {
+    "text": "eigene felder profil",
+    "source_hash": "7848c89671205be6",
+    "origin": "claude"
+  },
+  "search.go.ratingScale": {
+    "text": "Bewertungsskala",
+    "source_hash": "95704c0319504943",
+    "origin": "claude"
+  },
+  "search.words.ratingScale": {
+    "text": "unterstützung skala wahl kandidaten",
+    "source_hash": "effaf804acba37fe",
+    "origin": "claude"
+  },
+  "search.go.yourProfile": {
+    "text": "Dein Profil",
+    "source_hash": "371fda9dacbc26d1",
+    "origin": "claude"
+  },
+  "search.words.yourProfile": {
+    "text": "konto zwei-schritt anmeldung authenticator ich",
+    "source_hash": "5dc6e7e234c20d72",
+    "origin": "claude"
+  },
+  "search.go.calendar": {
+    "text": "Kalender",
+    "source_hash": "2dbdfe3237647aed",
+    "origin": "claude"
+  },
+  "search.words.calendar": {
+    "text": "termine veranstaltungen zeitplan google monat was läuft",
+    "source_hash": "59cb0f5513c0948d",
+    "origin": "claude"
+  },
+  "search.go.shiftsInGoogleCalendar": {
+    "text": "Schichten im Google Kalender",
+    "source_hash": "98487e14eb3481ac",
+    "origin": "claude"
+  },
+  "search.words.shiftsInGoogleCalendar": {
+    "text": "google kalender schichten",
+    "source_hash": "b29c04db3bb286f6",
+    "origin": "claude"
+  },
+  "search.go.pathToWin": {
+    "text": "Weg zum Sieg",
+    "source_hash": "5bd922ef0646b35e",
+    "origin": "claude"
+  },
+  "search.words.pathToWin": {
+    "text": "siegzahl unterstützende benötigt tempo ziel rennen",
+    "source_hash": "0edada7f12c8e4a3",
+    "origin": "claude"
+  },
+  "search.go.activity": {
+    "text": "Aktivität",
+    "source_hash": "20b1278b3da3b515",
+    "origin": "claude"
+  },
+  "search.words.activity": {
+    "text": "übersicht unterwegs diagramm teams neueste kontakte verlauf",
+    "source_hash": "f13e12978b378d44",
+    "origin": "claude"
+  },
+  "search.go.mainstreeting": {
+    "text": "Geschäftsstraßen-Runde",
+    "source_hash": "6b77b2ff8866a851",
+    "origin": "claude"
+  },
+  "search.words.mainstreeting": {
+    "text": "veranstaltungen bus runde jemanden getroffen",
+    "source_hash": "882cd933ba3c58e4",
+    "origin": "claude"
+  },
+  "search.go.yourLetters": {
+    "text": "Deine Briefe",
+    "source_hash": "695fb709b870163c",
+    "origin": "claude"
+  },
+  "search.words.yourLetters": {
+    "text": "meine briefe gastbeitrag antworten gesendet",
+    "source_hash": "07803990d310caf9",
+    "origin": "claude"
+  },
+  "search.go.websiteLanguages": {
+    "text": "Website-Sprachen",
+    "source_hash": "8430e74a16ff1180",
+    "origin": "claude"
+  },
+  "search.words.websiteLanguages": {
+    "text": "übersetzungen übersetzen punjabi chinesisch sprache",
+    "source_hash": "c422747d1fdffcc3",
+    "origin": "claude"
+  },
+  "search.go.voterGuide": {
+    "text": "Wahlhilfe",
+    "source_hash": "aba5ced00b23f73d",
+    "origin": "claude"
+  },
+  "search.words.voterGuide": {
+    "text": "wahllokale wo wählen wahltag vorzeitige stimmabgabe stimmzettel wahllokal wählen",
+    "source_hash": "d646f9d2b3fde3b4",
+    "origin": "claude"
+  },
+  "search.bar.seeAll": {
+    "text": "Alle Personen zu „{q}“ ansehen",
+    "source_hash": "cb4d6b75641ce7cc",
+    "origin": "claude"
+  },
+  "search.bar.people": {
+    "text": "Personen",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "search.bar.goTo": {
+    "text": "Gehe zu",
+    "source_hash": "6e9e59f0d44899f3",
+    "origin": "claude"
+  },
+  "search.bar.do": {
+    "text": "Tun",
+    "source_hash": "88458a770a89ac7a",
+    "origin": "claude"
+  },
+  "search.bar.searching": {
+    "text": "Suche läuft…",
+    "source_hash": "7e8ffccaddd40438",
+    "origin": "claude"
+  },
+  "search.bar.showing": {
+    "text": "{count} angezeigt — alle unten ansehen",
+    "source_hash": "e2b13109eebe575f",
+    "origin": "claude"
+  },
+  "search.bar.results": {
+    "text": {
+      "one": "{count} Ergebnis",
+      "other": "{count} Ergebnisse"
+    },
+    "source_hash": "37bed18253cb5a04",
+    "origin": "claude"
+  },
+  "search.bar.nothing": {
+    "text": "Nichts gefunden",
+    "source_hash": "d0cf8f64d536ba5b",
+    "origin": "claude"
+  },
+  "search.bar.title": {
+    "text": "Suchen und los",
+    "source_hash": "e5be8a1d119fc70d",
+    "origin": "claude"
+  },
+  "search.bar.inputAria": {
+    "text": "Personen, Bildschirme und Aufgaben suchen",
+    "source_hash": "4a5dedb81bc61938",
+    "origin": "claude"
+  },
+  "search.bar.placeholderPeople": {
+    "text": "Personen, Bildschirme, Aufgaben suchen…",
+    "source_hash": "8132339d2d6de788",
+    "origin": "claude"
+  },
+  "search.bar.placeholder": {
+    "text": "Bildschirme und Aufgaben suchen…",
+    "source_hash": "bc3c2f0384cd171a",
+    "origin": "claude"
+  },
+  "search.bar.close": {
+    "text": "Schließen",
+    "source_hash": "371129dcd055e916",
+    "origin": "claude"
+  },
+  "search.bar.resultsAria": {
+    "text": "Ergebnisse",
+    "source_hash": "6805bacb6a53a36c",
+    "origin": "claude"
+  },
+  "search.bar.nothingFor": {
+    "text": "Nichts zu „{q}“",
+    "source_hash": "8b258855af2bd758",
+    "origin": "claude"
+  },
+  "search.bar.move": {
+    "text": "bewegen",
+    "source_hash": "af01bf7272b3a3b8",
+    "origin": "claude"
+  },
+  "search.bar.enter": {
+    "text": "Enter",
+    "source_hash": "1d3f316b304ad3b3",
+    "origin": "claude"
+  },
+  "search.bar.open": {
+    "text": "öffnen",
+    "source_hash": "9132799f5a41ccc5",
+    "origin": "claude"
+  },
+  "search.bar.esc": {
+    "text": "Esc",
+    "source_hash": "dccbf4e6ed9186ae",
+    "origin": "claude"
+  },
+  "search.bar.closeKey": {
+    "text": "schließen",
+    "source_hash": "abc637a5f8b1e9cc",
+    "origin": "claude"
+  },
+  "search.bar.button": {
+    "text": "Suchen",
+    "source_hash": "b7829ac9fa425151",
+    "origin": "claude"
+  }
+}

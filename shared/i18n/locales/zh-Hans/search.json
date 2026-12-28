@@ -1,0 +1,669 @@
+{
+  "search.go.addPerson": {
+    "text": "添加人员",
+    "source_hash": "b6858f9fc3fc49be",
+    "origin": "claude"
+  },
+  "search.words.addPerson": {
+    "text": "新 人员 联系人 支持者 选民",
+    "source_hash": "14615c55358e9d6e",
+    "origin": "claude"
+  },
+  "search.go.logAGift": {
+    "text": "登记捐款",
+    "source_hash": "20e5efefe1fb58f3",
+    "origin": "claude"
+  },
+  "search.words.logAGift": {
+    "text": "捐款 捐赠 钱 支票",
+    "source_hash": "149d416595b0280f",
+    "origin": "claude"
+  },
+  "search.go.enterAMembershipForm": {
+    "text": "录入入会表",
+    "source_hash": "a8365a0ac4fc92da",
+    "origin": "claude"
+  },
+  "search.words.enterAMembershipForm": {
+    "text": "会员 纸质 加入 入会",
+    "source_hash": "d7002c93179a7fee",
+    "origin": "claude"
+  },
+  "search.go.drawATurf": {
+    "text": "划定片区",
+    "source_hash": "1618179e2bc03db8",
+    "origin": "claude"
+  },
+  "search.words.drawATurf": {
+    "text": "划分 片区 走访名单 地图 区域 多边形",
+    "source_hash": "9d5c8bd77b80377a",
+    "origin": "claude"
+  },
+  "search.go.newShift": {
+    "text": "新建班次",
+    "source_hash": "a84ea0084d19bc57",
+    "origin": "claude"
+  },
+  "search.words.newShift": {
+    "text": "日程 活动 上门走访 班次",
+    "source_hash": "7b510a4688249a3b",
+    "origin": "claude"
+  },
+  "search.go.writeAnEmail": {
+    "text": "写电子邮件",
+    "source_hash": "f725002fec53357d",
+    "origin": "claude"
+  },
+  "search.words.writeAnEmail": {
+    "text": "邮件 电子邮件 通讯 群发 发送",
+    "source_hash": "d35a20e38faae384",
+    "origin": "claude"
+  },
+  "search.go.writeAText": {
+    "text": "写短信",
+    "source_hash": "cfcc82097ccbc776",
+    "origin": "claude"
+  },
+  "search.words.writeAText": {
+    "text": "短信 群发 信息",
+    "source_hash": "d10393f82a03291b",
+    "origin": "claude"
+  },
+  "search.go.writeALetter": {
+    "text": "写信",
+    "source_hash": "272752e3877dbfac",
+    "origin": "claude"
+  },
+  "search.words.writeALetter": {
+    "text": "致编辑的信 评论文章 报纸 观点 投稿",
+    "source_hash": "84e047f49441ed40",
+    "origin": "claude"
+  },
+  "search.go.linkGoogleAccount": {
+    "text": "关联 Google 帐号",
+    "source_hash": "f916039d09406438",
+    "origin": "claude"
+  },
+  "search.words.linkGoogleAccount": {
+    "text": "谷歌 google 登录 关联",
+    "source_hash": "32978499e5c30c66",
+    "origin": "claude"
+  },
+  "search.go.calls": {
+    "text": "电话",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "search.words.calls": {
+    "text": "电话 通话 名单 拨号",
+    "source_hash": "06ca0cd770df90d2",
+    "origin": "claude"
+  },
+  "search.go.turfsAndWalkLists": {
+    "text": "片区和走访名单",
+    "source_hash": "83b8157eb61789dd",
+    "origin": "claude"
+  },
+  "search.words.turfsAndWalkLists": {
+    "text": "走访名单 片区 上门 敲门",
+    "source_hash": "3d872bb3c2d300ad",
+    "origin": "claude"
+  },
+  "search.go.textInbox": {
+    "text": "短信收件箱",
+    "source_hash": "82ddda67833150ad",
+    "origin": "claude"
+  },
+  "search.words.textInbox": {
+    "text": "短信 回复 信息",
+    "source_hash": "bab9821d833e42fd",
+    "origin": "claude"
+  },
+  "search.go.phoneBanks": {
+    "text": "电话拉票",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "search.words.phoneBanks": {
+    "text": "电话名单 电话拉票",
+    "source_hash": "4225f8d286577d6f",
+    "origin": "claude"
+  },
+  "search.go.myPeople": {
+    "text": "我的联系人",
+    "source_hash": "86d130eaf3325947",
+    "origin": "claude"
+  },
+  "search.words.myPeople": {
+    "text": "关系 朋友 认识",
+    "source_hash": "88168ce294f050e0",
+    "origin": "claude"
+  },
+  "search.go.volunteers": {
+    "text": "志愿者",
+    "source_hash": "8a097ccf50ee80b8",
+    "origin": "claude"
+  },
+  "search.words.volunteers": {
+    "text": "名册 志愿者 角色",
+    "source_hash": "c67b873bd57bf3d6",
+    "origin": "claude"
+  },
+  "search.go.importPeople": {
+    "text": "导入人员",
+    "source_hash": "6696dac54e11c604",
+    "origin": "claude"
+  },
+  "search.words.importPeople": {
+    "text": "上传 csv 表格 excel 选民名册 名单",
+    "source_hash": "9aa2b44da1a16bca",
+    "origin": "claude"
+  },
+  "search.go.importExport": {
+    "text": "导入和导出",
+    "source_hash": "2965411259dabb49",
+    "origin": "claude"
+  },
+  "search.words.importExport": {
+    "text": "下载 备份 表格 导出 数据",
+    "source_hash": "4a208127b3f6e81d",
+    "origin": "claude"
+  },
+  "search.go.lists": {
+    "text": "名单",
+    "source_hash": "48dfe991358cee2f",
+    "origin": "claude"
+  },
+  "search.words.lists": {
+    "text": "已存名单 受众 筛选",
+    "source_hash": "3f1e9b9ccb64970c",
+    "origin": "claude"
+  },
+  "search.go.reports": {
+    "text": "报告",
+    "source_hash": "9066b3afa359f871",
+    "origin": "claude"
+  },
+  "search.words.reports": {
+    "text": "数字 csv 报告",
+    "source_hash": "9d0d6930e3bfaf44",
+    "origin": "claude"
+  },
+  "search.go.printAWalkingList": {
+    "text": "打印走访名单",
+    "source_hash": "3cd06f36fbeec9fd",
+    "origin": "claude"
+  },
+  "search.words.printAWalkingList": {
+    "text": "走访名单 打印 纸 表 上门 片区",
+    "source_hash": "824d0e17fef17ac8",
+    "origin": "claude"
+  },
+  "search.go.donorsReport": {
+    "text": "捐款人报告",
+    "source_hash": "a16386db0a88175f",
+    "origin": "claude"
+  },
+  "search.words.donorsReport": {
+    "text": "捐款人 捐款 报告 电话时间",
+    "source_hash": "ff49d8e0578e840a",
+    "origin": "claude"
+  },
+  "search.go.interestedInBeingACandidate": {
+    "text": "有意参选的人",
+    "source_hash": "179f9f3a372acfc3",
+    "origin": "claude"
+  },
+  "search.words.interestedInBeingACandidate": {
+    "text": "候选人 参选 有意 报告",
+    "source_hash": "4d0b9c491722b7a8",
+    "origin": "claude"
+  },
+  "search.go.fieldByTurf": {
+    "text": "外勤，按片区",
+    "source_hash": "bae0ea40a7e4e275",
+    "origin": "claude"
+  },
+  "search.words.fieldByTurf": {
+    "text": "外勤报告 覆盖 片区 走访员",
+    "source_hash": "cce152286dd86b14",
+    "origin": "claude"
+  },
+  "search.go.duplicates": {
+    "text": "重复记录",
+    "source_hash": "2fe488eb29967de5",
+    "origin": "claude"
+  },
+  "search.words.duplicates": {
+    "text": "合并 同一人 重复",
+    "source_hash": "af013e9e2011d007",
+    "origin": "claude"
+  },
+  "search.go.mostConnected": {
+    "text": "人脉最广",
+    "source_hash": "92d2d311071cdcba",
+    "origin": "claude"
+  },
+  "search.words.mostConnected": {
+    "text": "关系 联络人 谁认识谁",
+    "source_hash": "3a80753b2ad0331f",
+    "origin": "claude"
+  },
+  "search.go.lettersAndOpEds": {
+    "text": "读者来信和评论文章",
+    "source_hash": "29dac5b85f07d5f7",
+    "origin": "claude"
+  },
+  "search.words.lettersAndOpEds": {
+    "text": "致编辑的信 评论文章 队列 作者 报纸",
+    "source_hash": "d6ac29dff0de3c9e",
+    "origin": "claude"
+  },
+  "search.go.outlets": {
+    "text": "媒体",
+    "source_hash": "316df1cae5873aa1",
+    "origin": "claude"
+  },
+  "search.words.outlets": {
+    "text": "报纸 电台 节目 来信 规则 编辑",
+    "source_hash": "6ffcdb2446216922",
+    "origin": "claude"
+  },
+  "search.go.requestsFromTheDoors": {
+    "text": "来自上门走访的请求",
+    "source_hash": "24236837381dc803",
+    "origin": "claude"
+  },
+  "search.words.requestsFromTheDoors": {
+    "text": "需要您处理 询问办公室 请求",
+    "source_hash": "010b847df1d0624e",
+    "origin": "claude"
+  },
+  "search.go.getOutTheVote": {
+    "text": "催票",
+    "source_hash": "7e30f0eb723ad8bd",
+    "origin": "claude"
+  },
+  "search.words.getOutTheVote": {
+    "text": "催票 已投票 选举日 投票",
+    "source_hash": "a8c0fccda3c358b4",
+    "origin": "claude"
+  },
+  "search.go.passes": {
+    "text": "轮次",
+    "source_hash": "1307df43805920e0",
+    "origin": "claude"
+  },
+  "search.words.passes": {
+    "text": "扫街 轮次 范围",
+    "source_hash": "49431b98455929bf",
+    "origin": "claude"
+  },
+  "search.go.receipts": {
+    "text": "收据",
+    "source_hash": "6ef86b62e82c0392",
+    "origin": "claude"
+  },
+  "search.words.receipts": {
+    "text": "税务收据 捐款",
+    "source_hash": "9b043724cff535a3",
+    "origin": "claude"
+  },
+  "search.go.importDonations": {
+    "text": "导入捐款",
+    "source_hash": "79bc00bb172013df",
+    "origin": "claude"
+  },
+  "search.words.importDonations": {
+    "text": "文件 csv 表格 excel 其他工具 上传",
+    "source_hash": "eae20a98389b7d04",
+    "origin": "claude"
+  },
+  "search.go.stewardship": {
+    "text": "捐款人维护",
+    "source_hash": "ceab0b4c7e8db0a5",
+    "origin": "claude"
+  },
+  "search.words.stewardship": {
+    "text": "感谢 捐款人 流失 大额捐款人",
+    "source_hash": "754f8d9f1a743a0c",
+    "origin": "claude"
+  },
+  "search.go.ladders": {
+    "text": "阶梯",
+    "source_hash": "f6d3905fbca5d467",
+    "origin": "claude"
+  },
+  "search.words.ladders": {
+    "text": "自动邮件 自动化 参与",
+    "source_hash": "3200f3438af75fc3",
+    "origin": "claude"
+  },
+  "search.go.templates": {
+    "text": "模板",
+    "source_hash": "65603e1db051d245",
+    "origin": "claude"
+  },
+  "search.words.templates": {
+    "text": "模板 范本 已存",
+    "source_hash": "6cfde64ac0031e65",
+    "origin": "claude"
+  },
+  "search.go.followUps": {
+    "text": "跟进",
+    "source_hash": "26576f529bf90eb7",
+    "origin": "claude"
+  },
+  "search.words.followUps": {
+    "text": "跟进 阶梯",
+    "source_hash": "7d928b66a3329a58",
+    "origin": "claude"
+  },
+  "search.go.surveys": {
+    "text": "问卷",
+    "source_hash": "7bd8309a2522e192",
+    "origin": "claude"
+  },
+  "search.words.surveys": {
+    "text": "问题 问卷 调查",
+    "source_hash": "0604064754a29201",
+    "origin": "claude"
+  },
+  "search.go.scripts": {
+    "text": "话术",
+    "source_hash": "465c472fb186ed68",
+    "origin": "claude"
+  },
+  "search.words.scripts": {
+    "text": "上门 电话 说什么 话术 脚本",
+    "source_hash": "8d416f8343a29442",
+    "origin": "claude"
+  },
+  "search.go.textingSettings": {
+    "text": "短信设置",
+    "source_hash": "8d2b09422fce0a6e",
+    "origin": "claude"
+  },
+  "search.words.textingSettings": {
+    "text": "免打扰时间 短信号码",
+    "source_hash": "88b2d14614089698",
+    "origin": "claude"
+  },
+  "search.go.members": {
+    "text": "成员",
+    "source_hash": "1b4365197d3050e6",
+    "origin": "claude"
+  },
+  "search.words.members": {
+    "text": "设置 邀请 团队 角色 移除 两步验证",
+    "source_hash": "b5235594ee8d0141",
+    "origin": "claude"
+  },
+  "search.go.teams": {
+    "text": "团队",
+    "source_hash": "fe4ce5be23664a7e",
+    "origin": "claude"
+  },
+  "search.words.teams": {
+    "text": "设置 小组 群组",
+    "source_hash": "bf4421d45a42938b",
+    "origin": "claude"
+  },
+  "search.go.permissions": {
+    "text": "权限",
+    "source_hash": "ffb121a6f4a71769",
+    "origin": "claude"
+  },
+  "search.words.permissions": {
+    "text": "设置 区域 访问",
+    "source_hash": "0c37e7b54ce40083",
+    "origin": "claude"
+  },
+  "search.go.services": {
+    "text": "服务",
+    "source_hash": "396037155c2185ec",
+    "origin": "claude"
+  },
+  "search.words.services": {
+    "text": "设置 邮件 短信 密钥 集成 google 谷歌",
+    "source_hash": "83c8ad6005af7c28",
+    "origin": "claude"
+  },
+  "search.go.campaignName": {
+    "text": "竞选名称",
+    "source_hash": "7d34fe7aa241cc26",
+    "origin": "claude"
+  },
+  "search.words.campaignName": {
+    "text": "设置 重命名",
+    "source_hash": "f2ab91d816c21aae",
+    "origin": "claude"
+  },
+  "search.go.brand": {
+    "text": "品牌",
+    "source_hash": "33301376d3372c99",
+    "origin": "claude"
+  },
+  "search.words.brand": {
+    "text": "设置 标志 颜色 外观 主题 图标",
+    "source_hash": "53009a1f5f750f35",
+    "origin": "claude"
+  },
+  "search.go.profileFields": {
+    "text": "资料字段",
+    "source_hash": "9c92526ad1f296ab",
+    "origin": "claude"
+  },
+  "search.words.profileFields": {
+    "text": "自定义字段 资料",
+    "source_hash": "7848c89671205be6",
+    "origin": "claude"
+  },
+  "search.go.ratingScale": {
+    "text": "评分等级",
+    "source_hash": "95704c0319504943",
+    "origin": "claude"
+  },
+  "search.words.ratingScale": {
+    "text": "支持 等级 投票 候选人",
+    "source_hash": "effaf804acba37fe",
+    "origin": "claude"
+  },
+  "search.go.yourProfile": {
+    "text": "您的个人资料",
+    "source_hash": "371fda9dacbc26d1",
+    "origin": "claude"
+  },
+  "search.words.yourProfile": {
+    "text": "帐号 两步验证 登录 验证器 我",
+    "source_hash": "5dc6e7e234c20d72",
+    "origin": "claude"
+  },
+  "search.go.calendar": {
+    "text": "日历",
+    "source_hash": "2dbdfe3237647aed",
+    "origin": "claude"
+  },
+  "search.words.calendar": {
+    "text": "日期 活动 日程 google 月 安排",
+    "source_hash": "59cb0f5513c0948d",
+    "origin": "claude"
+  },
+  "search.go.shiftsInGoogleCalendar": {
+    "text": "Google 日历中的班次",
+    "source_hash": "98487e14eb3481ac",
+    "origin": "claude"
+  },
+  "search.words.shiftsInGoogleCalendar": {
+    "text": "google 日历 班次",
+    "source_hash": "b29c04db3bb286f6",
+    "origin": "claude"
+  },
+  "search.go.pathToWin": {
+    "text": "胜选之路",
+    "source_hash": "5bd922ef0646b35e",
+    "origin": "claude"
+  },
+  "search.words.pathToWin": {
+    "text": "胜选票数 支持者 需要 进度 目标 选举",
+    "source_hash": "0edada7f12c8e4a3",
+    "origin": "claude"
+  },
+  "search.go.activity": {
+    "text": "动态",
+    "source_hash": "20b1278b3da3b515",
+    "origin": "claude"
+  },
+  "search.words.activity": {
+    "text": "总览 外出中 图表 团队 最新 联系 记录",
+    "source_hash": "f13e12978b378d44",
+    "origin": "claude"
+  },
+  "search.go.mainstreeting": {
+    "text": "商街走访",
+    "source_hash": "6b77b2ff8866a851",
+    "origin": "claude"
+  },
+  "search.words.mainstreeting": {
+    "text": "活动 巴士 巡回 遇到了一个人",
+    "source_hash": "882cd933ba3c58e4",
+    "origin": "claude"
+  },
+  "search.go.yourLetters": {
+    "text": "您的信",
+    "source_hash": "695fb709b870163c",
+    "origin": "claude"
+  },
+  "search.words.yourLetters": {
+    "text": "我的信 评论文章 回复 已发送",
+    "source_hash": "07803990d310caf9",
+    "origin": "claude"
+  },
+  "search.go.websiteLanguages": {
+    "text": "网站语言",
+    "source_hash": "8430e74a16ff1180",
+    "origin": "claude"
+  },
+  "search.words.websiteLanguages": {
+    "text": "翻译 旁遮普语 中文 语言",
+    "source_hash": "c422747d1fdffcc3",
+    "origin": "claude"
+  },
+  "search.go.voterGuide": {
+    "text": "选民指南",
+    "source_hash": "aba5ced00b23f73d",
+    "origin": "claude"
+  },
+  "search.words.voterGuide": {
+    "text": "投票地点 哪里投票 选举日 提前投票 选票 投票站 投票",
+    "source_hash": "d646f9d2b3fde3b4",
+    "origin": "claude"
+  },
+  "search.bar.seeAll": {
+    "text": "查看所有符合“{q}”的人",
+    "source_hash": "cb4d6b75641ce7cc",
+    "origin": "claude"
+  },
+  "search.bar.people": {
+    "text": "人员",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "search.bar.goTo": {
+    "text": "前往",
+    "source_hash": "6e9e59f0d44899f3",
+    "origin": "claude"
+  },
+  "search.bar.do": {
+    "text": "操作",
+    "source_hash": "88458a770a89ac7a",
+    "origin": "claude"
+  },
+  "search.bar.searching": {
+    "text": "正在搜索…",
+    "source_hash": "7e8ffccaddd40438",
+    "origin": "claude"
+  },
+  "search.bar.showing": {
+    "text": "显示 {count} 个 — 全部见下方",
+    "source_hash": "e2b13109eebe575f",
+    "origin": "claude"
+  },
+  "search.bar.results": {
+    "text": {
+      "other": "{count} 个结果"
+    },
+    "source_hash": "37bed18253cb5a04",
+    "origin": "claude"
+  },
+  "search.bar.nothing": {
+    "text": "没有找到",
+    "source_hash": "d0cf8f64d536ba5b",
+    "origin": "claude"
+  },
+  "search.bar.title": {
+    "text": "搜索并前往",
+    "source_hash": "e5be8a1d119fc70d",
+    "origin": "claude"
+  },
+  "search.bar.inputAria": {
+    "text": "搜索人员、页面和任务",
+    "source_hash": "4a5dedb81bc61938",
+    "origin": "claude"
+  },
+  "search.bar.placeholderPeople": {
+    "text": "搜索人员、页面、任务…",
+    "source_hash": "8132339d2d6de788",
+    "origin": "claude"
+  },
+  "search.bar.placeholder": {
+    "text": "搜索页面和任务…",
+    "source_hash": "bc3c2f0384cd171a",
+    "origin": "claude"
+  },
+  "search.bar.close": {
+    "text": "关闭",
+    "source_hash": "371129dcd055e916",
+    "origin": "claude"
+  },
+  "search.bar.resultsAria": {
+    "text": "结果",
+    "source_hash": "6805bacb6a53a36c",
+    "origin": "claude"
+  },
+  "search.bar.nothingFor": {
+    "text": "没有“{q}”的结果",
+    "source_hash": "8b258855af2bd758",
+    "origin": "claude"
+  },
+  "search.bar.move": {
+    "text": "移动",
+    "source_hash": "af01bf7272b3a3b8",
+    "origin": "claude"
+  },
+  "search.bar.enter": {
+    "text": "回车",
+    "source_hash": "1d3f316b304ad3b3",
+    "origin": "claude"
+  },
+  "search.bar.open": {
+    "text": "打开",
+    "source_hash": "9132799f5a41ccc5",
+    "origin": "claude"
+  },
+  "search.bar.esc": {
+    "text": "Esc",
+    "source_hash": "dccbf4e6ed9186ae",
+    "origin": "claude"
+  },
+  "search.bar.closeKey": {
+    "text": "关闭",
+    "source_hash": "abc637a5f8b1e9cc",
+    "origin": "claude"
+  },
+  "search.bar.button": {
+    "text": "搜索",
+    "source_hash": "b7829ac9fa425151",
+    "origin": "claude"
+  }
+}

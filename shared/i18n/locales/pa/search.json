@@ -1,0 +1,670 @@
+{
+  "search.go.addPerson": {
+    "text": "ਵਿਅਕਤੀ ਜੋੜੋ",
+    "source_hash": "b6858f9fc3fc49be",
+    "origin": "claude"
+  },
+  "search.words.addPerson": {
+    "text": "ਨਵਾਂ ਵਿਅਕਤੀ ਸੰਪਰਕ ਸਮਰਥਕ ਵੋਟਰ",
+    "source_hash": "14615c55358e9d6e",
+    "origin": "claude"
+  },
+  "search.go.logAGift": {
+    "text": "ਦਾਨ ਦਰਜ ਕਰੋ",
+    "source_hash": "20e5efefe1fb58f3",
+    "origin": "claude"
+  },
+  "search.words.logAGift": {
+    "text": "ਦਾਨ ਚੰਦਾ ਪੈਸਾ ਚੈੱਕ",
+    "source_hash": "149d416595b0280f",
+    "origin": "claude"
+  },
+  "search.go.enterAMembershipForm": {
+    "text": "ਮੈਂਬਰਸ਼ਿਪ ਫਾਰਮ ਦਰਜ ਕਰੋ",
+    "source_hash": "a8365a0ac4fc92da",
+    "origin": "claude"
+  },
+  "search.words.enterAMembershipForm": {
+    "text": "ਮੈਂਬਰ ਕਾਗਜ਼ ਜੁੜੋ",
+    "source_hash": "d7002c93179a7fee",
+    "origin": "claude"
+  },
+  "search.go.drawATurf": {
+    "text": "ਖੇਤਰ ਬਣਾਓ",
+    "source_hash": "1618179e2bc03db8",
+    "origin": "claude"
+  },
+  "search.words.drawATurf": {
+    "text": "ਖੇਤਰ ਕੱਟੋ ਘਰ-ਘਰ ਸੂਚੀ ਨਕਸ਼ਾ ਇਲਾਕਾ ਬਹੁਭੁਜ",
+    "source_hash": "9d5c8bd77b80377a",
+    "origin": "claude"
+  },
+  "search.go.newShift": {
+    "text": "ਨਵੀਂ ਸ਼ਿਫਟ",
+    "source_hash": "a84ea0084d19bc57",
+    "origin": "claude"
+  },
+  "search.words.newShift": {
+    "text": "ਸਮਾਂ-ਸਾਰਣੀ ਸਮਾਗਮ ਘਰ-ਘਰ ਪ੍ਰਚਾਰ ਸ਼ਿਫਟ",
+    "source_hash": "7b510a4688249a3b",
+    "origin": "claude"
+  },
+  "search.go.writeAnEmail": {
+    "text": "ਈਮੇਲ ਲਿਖੋ",
+    "source_hash": "f725002fec53357d",
+    "origin": "claude"
+  },
+  "search.words.writeAnEmail": {
+    "text": "ਈਮੇਲ ਨਿਊਜ਼ਲੈਟਰ ਸਮੂਹਿਕ ਭੇਜੋ",
+    "source_hash": "d35a20e38faae384",
+    "origin": "claude"
+  },
+  "search.go.writeAText": {
+    "text": "ਸੁਨੇਹਾ ਲਿਖੋ",
+    "source_hash": "cfcc82097ccbc776",
+    "origin": "claude"
+  },
+  "search.words.writeAText": {
+    "text": "ਟੈਕਸਟ ਐੱਸਐੱਮਐੱਸ ਸਮੂਹਿਕ ਸੁਨੇਹਾ",
+    "source_hash": "d10393f82a03291b",
+    "origin": "claude"
+  },
+  "search.go.writeALetter": {
+    "text": "ਚਿੱਠੀ ਲਿਖੋ",
+    "source_hash": "272752e3877dbfac",
+    "origin": "claude"
+  },
+  "search.words.writeALetter": {
+    "text": "ਸੰਪਾਦਕ ਦੇ ਨਾਂ ਚਿੱਠੀ ਲੇਖ ਅਖ਼ਬਾਰ ਰਾਏ",
+    "source_hash": "84e047f49441ed40",
+    "origin": "claude"
+  },
+  "search.go.linkGoogleAccount": {
+    "text": "Google ਖਾਤਾ ਜੋੜੋ",
+    "source_hash": "f916039d09406438",
+    "origin": "claude"
+  },
+  "search.words.linkGoogleAccount": {
+    "text": "ਗੂਗਲ google ਸਾਈਨ ਇਨ ਜੋੜੋ",
+    "source_hash": "32978499e5c30c66",
+    "origin": "claude"
+  },
+  "search.go.calls": {
+    "text": "ਕਾਲਾਂ",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "search.words.calls": {
+    "text": "ਫ਼ੋਨ ਕਾਲ ਸੂਚੀ ਡਾਇਲ",
+    "source_hash": "06ca0cd770df90d2",
+    "origin": "claude"
+  },
+  "search.go.turfsAndWalkLists": {
+    "text": "ਖੇਤਰ ਅਤੇ ਘਰ-ਘਰ ਸੂਚੀਆਂ",
+    "source_hash": "83b8157eb61789dd",
+    "origin": "claude"
+  },
+  "search.words.turfsAndWalkLists": {
+    "text": "ਘਰ-ਘਰ ਸੂਚੀ ਖੇਤਰ ਪ੍ਰਚਾਰ ਦਰਵਾਜ਼ੇ",
+    "source_hash": "3d872bb3c2d300ad",
+    "origin": "claude"
+  },
+  "search.go.textInbox": {
+    "text": "ਸੁਨੇਹਾ ਇਨਬਾਕਸ",
+    "source_hash": "82ddda67833150ad",
+    "origin": "claude"
+  },
+  "search.words.textInbox": {
+    "text": "ਸੁਨੇਹੇ ਜਵਾਬ ਐੱਸਐੱਮਐੱਸ ਟੈਕਸਟ",
+    "source_hash": "bab9821d833e42fd",
+    "origin": "claude"
+  },
+  "search.go.phoneBanks": {
+    "text": "ਫ਼ੋਨ ਬੈਂਕ",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "search.words.phoneBanks": {
+    "text": "ਕਾਲ ਸੂਚੀਆਂ ਫ਼ੋਨ ਬੈਂਕ",
+    "source_hash": "4225f8d286577d6f",
+    "origin": "claude"
+  },
+  "search.go.myPeople": {
+    "text": "ਮੇਰੇ ਲੋਕ",
+    "source_hash": "86d130eaf3325947",
+    "origin": "claude"
+  },
+  "search.words.myPeople": {
+    "text": "ਜਾਣ-ਪਛਾਣ ਦੋਸਤ ਜਾਣੂ",
+    "source_hash": "88168ce294f050e0",
+    "origin": "claude"
+  },
+  "search.go.volunteers": {
+    "text": "ਵਲੰਟੀਅਰ",
+    "source_hash": "8a097ccf50ee80b8",
+    "origin": "claude"
+  },
+  "search.words.volunteers": {
+    "text": "ਸੂਚੀ ਵਲੰਟੀਅਰ ਭੂਮਿਕਾਵਾਂ",
+    "source_hash": "c67b873bd57bf3d6",
+    "origin": "claude"
+  },
+  "search.go.importPeople": {
+    "text": "ਲੋਕ ਇੰਪੋਰਟ ਕਰੋ",
+    "source_hash": "6696dac54e11c604",
+    "origin": "claude"
+  },
+  "search.words.importPeople": {
+    "text": "ਅੱਪਲੋਡ csv ਸਪ੍ਰੈੱਡਸ਼ੀਟ ਐਕਸਲ ਵੋਟਰ ਸੂਚੀ",
+    "source_hash": "9aa2b44da1a16bca",
+    "origin": "claude"
+  },
+  "search.go.importExport": {
+    "text": "ਇੰਪੋਰਟ ਅਤੇ ਐਕਸਪੋਰਟ",
+    "source_hash": "2965411259dabb49",
+    "origin": "claude"
+  },
+  "search.words.importExport": {
+    "text": "ਡਾਊਨਲੋਡ ਬੈਕਅੱਪ ਸਪ੍ਰੈੱਡਸ਼ੀਟ ਐਕਸਪੋਰਟ ਡੇਟਾ",
+    "source_hash": "4a208127b3f6e81d",
+    "origin": "claude"
+  },
+  "search.go.lists": {
+    "text": "ਸੂਚੀਆਂ",
+    "source_hash": "48dfe991358cee2f",
+    "origin": "claude"
+  },
+  "search.words.lists": {
+    "text": "ਸੰਭਾਲੀ ਸੂਚੀ ਦਰਸ਼ਕ ਫਿਲਟਰ",
+    "source_hash": "3f1e9b9ccb64970c",
+    "origin": "claude"
+  },
+  "search.go.reports": {
+    "text": "ਰਿਪੋਰਟਾਂ",
+    "source_hash": "9066b3afa359f871",
+    "origin": "claude"
+  },
+  "search.words.reports": {
+    "text": "ਅੰਕੜੇ csv ਰਿਪੋਰਟ",
+    "source_hash": "9d0d6930e3bfaf44",
+    "origin": "claude"
+  },
+  "search.go.printAWalkingList": {
+    "text": "ਘਰ-ਘਰ ਸੂਚੀ ਪ੍ਰਿੰਟ ਕਰੋ",
+    "source_hash": "3cd06f36fbeec9fd",
+    "origin": "claude"
+  },
+  "search.words.printAWalkingList": {
+    "text": "ਘਰ-ਘਰ ਸੂਚੀ ਪ੍ਰਿੰਟ ਕਾਗਜ਼ ਸ਼ੀਟ ਪ੍ਰਚਾਰ ਖੇਤਰ",
+    "source_hash": "824d0e17fef17ac8",
+    "origin": "claude"
+  },
+  "search.go.donorsReport": {
+    "text": "ਦਾਨੀਆਂ ਦੀ ਰਿਪੋਰਟ",
+    "source_hash": "a16386db0a88175f",
+    "origin": "claude"
+  },
+  "search.words.donorsReport": {
+    "text": "ਦਾਨੀ ਦਾਨ ਰਿਪੋਰਟ ਕਾਲਾਂ ਦਾ ਸਮਾਂ",
+    "source_hash": "ff49d8e0578e840a",
+    "origin": "claude"
+  },
+  "search.go.interestedInBeingACandidate": {
+    "text": "ਉਮੀਦਵਾਰ ਬਣਨ ਦੇ ਚਾਹਵਾਨ",
+    "source_hash": "179f9f3a372acfc3",
+    "origin": "claude"
+  },
+  "search.words.interestedInBeingACandidate": {
+    "text": "ਉਮੀਦਵਾਰ ਚੋਣ ਲੜਨਾ ਚਾਹਵਾਨ ਰਿਪੋਰਟ",
+    "source_hash": "4d0b9c491722b7a8",
+    "origin": "claude"
+  },
+  "search.go.fieldByTurf": {
+    "text": "ਜ਼ਮੀਨੀ ਕੰਮ, ਖੇਤਰ ਅਨੁਸਾਰ",
+    "source_hash": "bae0ea40a7e4e275",
+    "origin": "claude"
+  },
+  "search.words.fieldByTurf": {
+    "text": "ਜ਼ਮੀਨੀ ਰਿਪੋਰਟ ਕਵਰੇਜ ਖੇਤਰ ਪ੍ਰਚਾਰਕ",
+    "source_hash": "cce152286dd86b14",
+    "origin": "claude"
+  },
+  "search.go.duplicates": {
+    "text": "ਦੁਹਰਾਅ",
+    "source_hash": "2fe488eb29967de5",
+    "origin": "claude"
+  },
+  "search.words.duplicates": {
+    "text": "ਮਿਲਾਓ ਉਹੀ ਵਿਅਕਤੀ ਦੋਹਰਾ",
+    "source_hash": "af013e9e2011d007",
+    "origin": "claude"
+  },
+  "search.go.mostConnected": {
+    "text": "ਸਭ ਤੋਂ ਵੱਧ ਜੁੜੇ ਲੋਕ",
+    "source_hash": "92d2d311071cdcba",
+    "origin": "claude"
+  },
+  "search.words.mostConnected": {
+    "text": "ਰਿਸ਼ਤੇ ਜੋੜਨ ਵਾਲੇ ਕੌਣ ਜਾਣਦਾ ਹੈ",
+    "source_hash": "3a80753b2ad0331f",
+    "origin": "claude"
+  },
+  "search.go.lettersAndOpEds": {
+    "text": "ਚਿੱਠੀਆਂ ਅਤੇ ਲੇਖ",
+    "source_hash": "29dac5b85f07d5f7",
+    "origin": "claude"
+  },
+  "search.words.lettersAndOpEds": {
+    "text": "ਸੰਪਾਦਕ ਦੇ ਨਾਂ ਚਿੱਠੀਆਂ ਲੇਖ ਕਤਾਰ ਲੇਖਕ ਅਖ਼ਬਾਰ",
+    "source_hash": "d6ac29dff0de3c9e",
+    "origin": "claude"
+  },
+  "search.go.outlets": {
+    "text": "ਮੀਡੀਆ ਅਦਾਰੇ",
+    "source_hash": "316df1cae5873aa1",
+    "origin": "claude"
+  },
+  "search.words.outlets": {
+    "text": "ਅਖ਼ਬਾਰ ਸਟੇਸ਼ਨ ਪ੍ਰੋਗਰਾਮ ਚਿੱਠੀਆਂ ਨਿਯਮ ਸੰਪਾਦਕ",
+    "source_hash": "6ffcdb2446216922",
+    "origin": "claude"
+  },
+  "search.go.requestsFromTheDoors": {
+    "text": "ਦਰਵਾਜ਼ਿਆਂ ਤੋਂ ਬੇਨਤੀਆਂ",
+    "source_hash": "24236837381dc803",
+    "origin": "claude"
+  },
+  "search.words.requestsFromTheDoors": {
+    "text": "ਤੁਹਾਡੀ ਲੋੜ ਹੈ ਦਫ਼ਤਰ ਨੂੰ ਪੁੱਛੋ ਬੇਨਤੀਆਂ",
+    "source_hash": "010b847df1d0624e",
+    "origin": "claude"
+  },
+  "search.go.getOutTheVote": {
+    "text": "ਵੋਟਾਂ ਪੁਆਓ",
+    "source_hash": "7e30f0eb723ad8bd",
+    "origin": "claude"
+  },
+  "search.words.getOutTheVote": {
+    "text": "ਵੋਟ ਮੁਹਿੰਮ ਵੋਟ ਪਾਈ ਚੋਣ ਦਾ ਦਿਨ ਵੋਟਿੰਗ",
+    "source_hash": "a8c0fccda3c358b4",
+    "origin": "claude"
+  },
+  "search.go.passes": {
+    "text": "ਗੇੜ",
+    "source_hash": "1307df43805920e0",
+    "origin": "claude"
+  },
+  "search.words.passes": {
+    "text": "ਗੇੜਾ ਗੇੜ ਦਾਇਰਾ",
+    "source_hash": "49431b98455929bf",
+    "origin": "claude"
+  },
+  "search.go.receipts": {
+    "text": "ਰਸੀਦਾਂ",
+    "source_hash": "6ef86b62e82c0392",
+    "origin": "claude"
+  },
+  "search.words.receipts": {
+    "text": "ਟੈਕਸ ਰਸੀਦ ਦਾਨ",
+    "source_hash": "9b043724cff535a3",
+    "origin": "claude"
+  },
+  "search.go.importDonations": {
+    "text": "ਦਾਨ ਇੰਪੋਰਟ ਕਰੋ",
+    "source_hash": "79bc00bb172013df",
+    "origin": "claude"
+  },
+  "search.words.importDonations": {
+    "text": "ਫਾਈਲ csv ਸਪ੍ਰੈੱਡਸ਼ੀਟ ਐਕਸਲ ਹੋਰ ਟੂਲ ਅੱਪਲੋਡ",
+    "source_hash": "eae20a98389b7d04",
+    "origin": "claude"
+  },
+  "search.go.stewardship": {
+    "text": "ਦਾਨੀਆਂ ਦੀ ਸੰਭਾਲ",
+    "source_hash": "ceab0b4c7e8db0a5",
+    "origin": "claude"
+  },
+  "search.words.stewardship": {
+    "text": "ਧੰਨਵਾਦ ਦਾਨੀ ਗ਼ੈਰ-ਸਰਗਰਮ ਚੋਟੀ ਦੇ ਦਾਨੀ",
+    "source_hash": "754f8d9f1a743a0c",
+    "origin": "claude"
+  },
+  "search.go.ladders": {
+    "text": "ਪੌੜੀਆਂ",
+    "source_hash": "f6d3905fbca5d467",
+    "origin": "claude"
+  },
+  "search.words.ladders": {
+    "text": "ਆਟੋਮੈਟਿਕ ਈਮੇਲਾਂ ਆਟੋਮੇਸ਼ਨ ਸ਼ਮੂਲੀਅਤ",
+    "source_hash": "3200f3438af75fc3",
+    "origin": "claude"
+  },
+  "search.go.templates": {
+    "text": "ਟੈਂਪਲੇਟ",
+    "source_hash": "65603e1db051d245",
+    "origin": "claude"
+  },
+  "search.words.templates": {
+    "text": "ਟੈਂਪਲੇਟ ਨਮੂਨਾ ਸੰਭਾਲਿਆ",
+    "source_hash": "6cfde64ac0031e65",
+    "origin": "claude"
+  },
+  "search.go.followUps": {
+    "text": "ਫਾਲੋ-ਅੱਪ",
+    "source_hash": "26576f529bf90eb7",
+    "origin": "claude"
+  },
+  "search.words.followUps": {
+    "text": "ਫਾਲੋ ਅੱਪ ਪੌੜੀ",
+    "source_hash": "7d928b66a3329a58",
+    "origin": "claude"
+  },
+  "search.go.surveys": {
+    "text": "ਸਰਵੇਖਣ",
+    "source_hash": "7bd8309a2522e192",
+    "origin": "claude"
+  },
+  "search.words.surveys": {
+    "text": "ਸਵਾਲ ਸਰਵੇਖਣ",
+    "source_hash": "0604064754a29201",
+    "origin": "claude"
+  },
+  "search.go.scripts": {
+    "text": "ਸਕ੍ਰਿਪਟਾਂ",
+    "source_hash": "465c472fb186ed68",
+    "origin": "claude"
+  },
+  "search.words.scripts": {
+    "text": "ਦਰਵਾਜ਼ਾ ਫ਼ੋਨ ਕੀ ਕਹਿਣਾ ਹੈ ਸਕ੍ਰਿਪਟ",
+    "source_hash": "8d416f8343a29442",
+    "origin": "claude"
+  },
+  "search.go.textingSettings": {
+    "text": "ਸੁਨੇਹਾ ਸੈਟਿੰਗਾਂ",
+    "source_hash": "8d2b09422fce0a6e",
+    "origin": "claude"
+  },
+  "search.words.textingSettings": {
+    "text": "ਸ਼ਾਂਤ ਘੰਟੇ ਸੁਨੇਹਾ ਨੰਬਰ",
+    "source_hash": "88b2d14614089698",
+    "origin": "claude"
+  },
+  "search.go.members": {
+    "text": "ਮੈਂਬਰ",
+    "source_hash": "1b4365197d3050e6",
+    "origin": "claude"
+  },
+  "search.words.members": {
+    "text": "ਸੈਟਿੰਗਾਂ ਸੱਦਾ ਟੀਮ ਭੂਮਿਕਾਵਾਂ ਹਟਾਓ ਦੋ-ਪੜਾਅ",
+    "source_hash": "b5235594ee8d0141",
+    "origin": "claude"
+  },
+  "search.go.teams": {
+    "text": "ਟੀਮਾਂ",
+    "source_hash": "fe4ce5be23664a7e",
+    "origin": "claude"
+  },
+  "search.words.teams": {
+    "text": "ਸੈਟਿੰਗਾਂ ਟੋਲੀਆਂ ਗਰੁੱਪ",
+    "source_hash": "bf4421d45a42938b",
+    "origin": "claude"
+  },
+  "search.go.permissions": {
+    "text": "ਇਜਾਜ਼ਤਾਂ",
+    "source_hash": "ffb121a6f4a71769",
+    "origin": "claude"
+  },
+  "search.words.permissions": {
+    "text": "ਸੈਟਿੰਗਾਂ ਖੇਤਰ ਪਹੁੰਚ",
+    "source_hash": "0c37e7b54ce40083",
+    "origin": "claude"
+  },
+  "search.go.services": {
+    "text": "ਸੇਵਾਵਾਂ",
+    "source_hash": "396037155c2185ec",
+    "origin": "claude"
+  },
+  "search.words.services": {
+    "text": "ਸੈਟਿੰਗਾਂ ਈਮੇਲ ਸੁਨੇਹੇ ਕੁੰਜੀਆਂ ਇੰਟੀਗ੍ਰੇਸ਼ਨ google ਗੂਗਲ",
+    "source_hash": "83c8ad6005af7c28",
+    "origin": "claude"
+  },
+  "search.go.campaignName": {
+    "text": "ਮੁਹਿੰਮ ਦਾ ਨਾਂ",
+    "source_hash": "7d34fe7aa241cc26",
+    "origin": "claude"
+  },
+  "search.words.campaignName": {
+    "text": "ਸੈਟਿੰਗਾਂ ਨਾਂ ਬਦਲੋ",
+    "source_hash": "f2ab91d816c21aae",
+    "origin": "claude"
+  },
+  "search.go.brand": {
+    "text": "ਬ੍ਰਾਂਡ",
+    "source_hash": "33301376d3372c99",
+    "origin": "claude"
+  },
+  "search.words.brand": {
+    "text": "ਸੈਟਿੰਗਾਂ ਲੋਗੋ ਰੰਗ ਦਿੱਖ ਥੀਮ ਆਈਕਨ",
+    "source_hash": "53009a1f5f750f35",
+    "origin": "claude"
+  },
+  "search.go.profileFields": {
+    "text": "ਪ੍ਰੋਫਾਈਲ ਖਾਨੇ",
+    "source_hash": "9c92526ad1f296ab",
+    "origin": "claude"
+  },
+  "search.words.profileFields": {
+    "text": "ਕਸਟਮ ਖਾਨੇ ਪ੍ਰੋਫਾਈਲ",
+    "source_hash": "7848c89671205be6",
+    "origin": "claude"
+  },
+  "search.go.ratingScale": {
+    "text": "ਰੇਟਿੰਗ ਪੈਮਾਨਾ",
+    "source_hash": "95704c0319504943",
+    "origin": "claude"
+  },
+  "search.words.ratingScale": {
+    "text": "ਸਮਰਥਨ ਪੈਮਾਨਾ ਵੋਟ ਉਮੀਦਵਾਰ",
+    "source_hash": "effaf804acba37fe",
+    "origin": "claude"
+  },
+  "search.go.yourProfile": {
+    "text": "ਤੁਹਾਡੀ ਪ੍ਰੋਫਾਈਲ",
+    "source_hash": "371fda9dacbc26d1",
+    "origin": "claude"
+  },
+  "search.words.yourProfile": {
+    "text": "ਖਾਤਾ ਦੋ-ਪੜਾਅ ਸਾਈਨ-ਇਨ ਔਥੈਂਟੀਕੇਟਰ ਮੈਂ",
+    "source_hash": "5dc6e7e234c20d72",
+    "origin": "claude"
+  },
+  "search.go.calendar": {
+    "text": "ਕੈਲੰਡਰ",
+    "source_hash": "2dbdfe3237647aed",
+    "origin": "claude"
+  },
+  "search.words.calendar": {
+    "text": "ਤਾਰੀਖਾਂ ਸਮਾਗਮ ਸਮਾਂ-ਸਾਰਣੀ google ਮਹੀਨਾ ਕੀ ਚੱਲ ਰਿਹਾ ਹੈ",
+    "source_hash": "59cb0f5513c0948d",
+    "origin": "claude"
+  },
+  "search.go.shiftsInGoogleCalendar": {
+    "text": "Google Calendar ਵਿੱਚ ਸ਼ਿਫਟਾਂ",
+    "source_hash": "98487e14eb3481ac",
+    "origin": "claude"
+  },
+  "search.words.shiftsInGoogleCalendar": {
+    "text": "google ਕੈਲੰਡਰ ਸ਼ਿਫਟਾਂ",
+    "source_hash": "b29c04db3bb286f6",
+    "origin": "claude"
+  },
+  "search.go.pathToWin": {
+    "text": "ਜਿੱਤ ਦਾ ਰਾਹ",
+    "source_hash": "5bd922ef0646b35e",
+    "origin": "claude"
+  },
+  "search.words.pathToWin": {
+    "text": "ਜਿੱਤ ਦਾ ਅੰਕੜਾ ਸਮਰਥਕ ਲੋੜ ਰਫ਼ਤਾਰ ਟੀਚਾ ਚੋਣ",
+    "source_hash": "0edada7f12c8e4a3",
+    "origin": "claude"
+  },
+  "search.go.activity": {
+    "text": "ਸਰਗਰਮੀ",
+    "source_hash": "20b1278b3da3b515",
+    "origin": "claude"
+  },
+  "search.words.activity": {
+    "text": "ਡੈਸ਼ਬੋਰਡ ਹੁਣ ਬਾਹਰ ਚਾਰਟ ਟੀਮਾਂ ਤਾਜ਼ਾ ਸੰਪਰਕ ਨਿਸ਼ਾਨ",
+    "source_hash": "f13e12978b378d44",
+    "origin": "claude"
+  },
+  "search.go.mainstreeting": {
+    "text": "ਬਾਜ਼ਾਰ ਵਿੱਚ ਮਿਲਣੀ",
+    "source_hash": "6b77b2ff8866a851",
+    "origin": "claude"
+  },
+  "search.words.mainstreeting": {
+    "text": "ਸਮਾਗਮ ਬੱਸ ਗੇੜਾ ਕਿਸੇ ਨੂੰ ਮਿਲੇ",
+    "source_hash": "882cd933ba3c58e4",
+    "origin": "claude"
+  },
+  "search.go.yourLetters": {
+    "text": "ਤੁਹਾਡੀਆਂ ਚਿੱਠੀਆਂ",
+    "source_hash": "695fb709b870163c",
+    "origin": "claude"
+  },
+  "search.words.yourLetters": {
+    "text": "ਮੇਰੀਆਂ ਚਿੱਠੀਆਂ ਲੇਖ ਜਵਾਬ ਭੇਜੀਆਂ",
+    "source_hash": "07803990d310caf9",
+    "origin": "claude"
+  },
+  "search.go.websiteLanguages": {
+    "text": "ਵੈੱਬਸਾਈਟ ਦੀਆਂ ਭਾਸ਼ਾਵਾਂ",
+    "source_hash": "8430e74a16ff1180",
+    "origin": "claude"
+  },
+  "search.words.websiteLanguages": {
+    "text": "ਅਨੁਵਾਦ ਪੰਜਾਬੀ ਚੀਨੀ ਭਾਸ਼ਾ",
+    "source_hash": "c422747d1fdffcc3",
+    "origin": "claude"
+  },
+  "search.go.voterGuide": {
+    "text": "ਵੋਟਰ ਗਾਈਡ",
+    "source_hash": "aba5ced00b23f73d",
+    "origin": "claude"
+  },
+  "search.words.voterGuide": {
+    "text": "ਵੋਟਿੰਗ ਦੀਆਂ ਥਾਵਾਂ ਕਿੱਥੇ ਵੋਟ ਪਾਉਣੀ ਚੋਣ ਦਾ ਦਿਨ ਅਗਾਊਂ ਵੋਟਿੰਗ ਬੈਲਟ ਪੋਲਿੰਗ ਸਟੇਸ਼ਨ ਵੋਟ",
+    "source_hash": "d646f9d2b3fde3b4",
+    "origin": "claude"
+  },
+  "search.bar.seeAll": {
+    "text": "“{q}” ਨਾਲ ਮੇਲ ਖਾਂਦੇ ਸਾਰੇ ਲੋਕ ਵੇਖੋ",
+    "source_hash": "cb4d6b75641ce7cc",
+    "origin": "claude"
+  },
+  "search.bar.people": {
+    "text": "ਲੋਕ",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "search.bar.goTo": {
+    "text": "ਇੱਥੇ ਜਾਓ",
+    "source_hash": "6e9e59f0d44899f3",
+    "origin": "claude"
+  },
+  "search.bar.do": {
+    "text": "ਕਰੋ",
+    "source_hash": "88458a770a89ac7a",
+    "origin": "claude"
+  },
+  "search.bar.searching": {
+    "text": "ਖੋਜ ਰਹੇ ਹਾਂ…",
+    "source_hash": "7e8ffccaddd40438",
+    "origin": "claude"
+  },
+  "search.bar.showing": {
+    "text": "{count} ਦਿਖ ਰਹੇ ਹਨ — ਸਾਰੇ ਹੇਠਾਂ ਵੇਖੋ",
+    "source_hash": "e2b13109eebe575f",
+    "origin": "claude"
+  },
+  "search.bar.results": {
+    "text": {
+      "one": "{count} ਨਤੀਜਾ",
+      "other": "{count} ਨਤੀਜੇ"
+    },
+    "source_hash": "37bed18253cb5a04",
+    "origin": "claude"
+  },
+  "search.bar.nothing": {
+    "text": "ਕੁਝ ਨਹੀਂ ਮਿਲਿਆ",
+    "source_hash": "d0cf8f64d536ba5b",
+    "origin": "claude"
+  },
+  "search.bar.title": {
+    "text": "ਖੋਜੋ ਅਤੇ ਜਾਓ",
+    "source_hash": "e5be8a1d119fc70d",
+    "origin": "claude"
+  },
+  "search.bar.inputAria": {
+    "text": "ਲੋਕ, ਸਕ੍ਰੀਨਾਂ ਅਤੇ ਕੰਮ ਖੋਜੋ",
+    "source_hash": "4a5dedb81bc61938",
+    "origin": "claude"
+  },
+  "search.bar.placeholderPeople": {
+    "text": "ਲੋਕ, ਸਕ੍ਰੀਨਾਂ, ਕੰਮ ਖੋਜੋ…",
+    "source_hash": "8132339d2d6de788",
+    "origin": "claude"
+  },
+  "search.bar.placeholder": {
+    "text": "ਸਕ੍ਰੀਨਾਂ ਅਤੇ ਕੰਮ ਖੋਜੋ…",
+    "source_hash": "bc3c2f0384cd171a",
+    "origin": "claude"
+  },
+  "search.bar.close": {
+    "text": "ਬੰਦ ਕਰੋ",
+    "source_hash": "371129dcd055e916",
+    "origin": "claude"
+  },
+  "search.bar.resultsAria": {
+    "text": "ਨਤੀਜੇ",
+    "source_hash": "6805bacb6a53a36c",
+    "origin": "claude"
+  },
+  "search.bar.nothingFor": {
+    "text": "“{q}” ਲਈ ਕੁਝ ਨਹੀਂ",
+    "source_hash": "8b258855af2bd758",
+    "origin": "claude"
+  },
+  "search.bar.move": {
+    "text": "ਹਿਲਾਓ",
+    "source_hash": "af01bf7272b3a3b8",
+    "origin": "claude"
+  },
+  "search.bar.enter": {
+    "text": "Enter",
+    "source_hash": "1d3f316b304ad3b3",
+    "origin": "claude"
+  },
+  "search.bar.open": {
+    "text": "ਖੋਲ੍ਹੋ",
+    "source_hash": "9132799f5a41ccc5",
+    "origin": "claude"
+  },
+  "search.bar.esc": {
+    "text": "Esc",
+    "source_hash": "dccbf4e6ed9186ae",
+    "origin": "claude"
+  },
+  "search.bar.closeKey": {
+    "text": "ਬੰਦ ਕਰੋ",
+    "source_hash": "abc637a5f8b1e9cc",
+    "origin": "claude"
+  },
+  "search.bar.button": {
+    "text": "ਖੋਜੋ",
+    "source_hash": "b7829ac9fa425151",
+    "origin": "claude"
+  }
+}

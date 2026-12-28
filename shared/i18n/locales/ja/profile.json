@@ -1,0 +1,112 @@
+{
+  "profile.passkey.signIn": {
+    "text": "パスキーでログイン",
+    "source_hash": "220b749fc3baac5f",
+    "origin": "claude"
+  },
+  "profile.passkey.signingIn": {
+    "text": "デバイスを待っています…",
+    "source_hash": "69d5f4129386501c",
+    "origin": "claude"
+  },
+  "profile.passkey.cancelled": {
+    "text": "パスキーは使われませんでした。もう一度試すか、メールアドレスとパスワードでログインしてください。",
+    "source_hash": "84cc9663f4d68087",
+    "origin": "claude"
+  },
+  "profile.passkey.title": {
+    "text": "パスキー",
+    "source_hash": "e85119d0dbc0c22a",
+    "origin": "claude"
+  },
+  "profile.passkey.what": {
+    "text": "スマートフォンやパソコンのロック（顔、指紋、PIN）でログインします。パスワードもコードも不要です。",
+    "source_hash": "0aea65a965ba7d21",
+    "origin": "claude"
+  },
+  "profile.passkey.none": {
+    "text": "パスキーはまだありません。",
+    "source_hash": "48e32708717cfc5f",
+    "origin": "claude"
+  },
+  "profile.passkey.added": {
+    "text": "{when}に追加",
+    "source_hash": "0df369f93a7b4732",
+    "origin": "claude"
+  },
+  "profile.passkey.used": {
+    "text": "最終使用 {when}",
+    "source_hash": "377c2c91cf433751",
+    "origin": "claude"
+  },
+  "profile.passkey.add": {
+    "text": "パスキーを追加",
+    "source_hash": "9c22147ad36eae92",
+    "origin": "claude"
+  },
+  "profile.passkey.adding": {
+    "text": "デバイスを待っています…",
+    "source_hash": "69d5f4129386501c",
+    "origin": "claude"
+  },
+  "profile.passkey.confirm": {
+    "text": "追加するには、パスワードをもう一度入力してください。",
+    "source_hash": "997810c6674423a8",
+    "origin": "claude"
+  },
+  "profile.passkey.confirmCode": {
+    "text": "追加するには、パスワードと認証アプリの最新コードを入力してください。",
+    "source_hash": "30d7552720f1a683",
+    "origin": "claude"
+  },
+  "profile.passkey.password": {
+    "text": "パスワード",
+    "source_hash": "c5809e9795fc20af",
+    "origin": "claude"
+  },
+  "profile.passkey.code": {
+    "text": "アプリのコード",
+    "source_hash": "8bf62462dfba4c2f",
+    "origin": "claude"
+  },
+  "profile.passkey.name": {
+    "text": "名前を付ける（どのデバイスか分かるように）",
+    "source_hash": "d1229f5723ef697e",
+    "origin": "claude"
+  },
+  "profile.passkey.defaultName": {
+    "text": "パスキー",
+    "source_hash": "aa7239b7ffa674a8",
+    "origin": "claude"
+  },
+  "profile.passkey.cancel": {
+    "text": "キャンセル",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "profile.passkey.remove": {
+    "text": "削除",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "profile.passkey.removeLabel": {
+    "text": "{name}を削除",
+    "source_hash": "ac1b9fa16c537633",
+    "origin": "claude"
+  },
+  "profile.passkey.removed": {
+    "text": "削除しました。そのデバイスはこのパスキーでログインできなくなります。",
+    "source_hash": "e1b78651073ed4c6",
+    "origin": "claude"
+  },
+  "profile.passkey.done": {
+    "text": "パスキーを追加しました。次回は「パスキーでログイン」を選んでください。",
+    "source_hash": "f39acdcba7e19556",
+    "origin": "claude"
+  },
+  "profile.passkey.needsSignal": {
+    "text": "パスキーには電波が必要です",
+    "source_hash": "337537c219283c7c",
+    "origin": "claude"
+  }
+}
