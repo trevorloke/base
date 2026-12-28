@@ -1644,7 +1644,9 @@ looks like an email, phone, name or address, with no rule there.
 ## City blocks and the win meter
 
 The block model (`server/ext/blocks`, build plan WP-25) is what the City
-screen is drawn from. There is no screen for it yet.
+screen is drawn from: `/city` on the desk (`web/src/pages/City.jsx`), with
+the win meter, every block on a map, the count by neighbourhood, and a
+manager's loader for the city's file. It reads again every half minute.
 
 - **Blocks come from the city's open data.** A manager loads a GeoJSON file
   of block outlines (`blocks.load`, up to 20,000 blocks, 16 MB). A block's
