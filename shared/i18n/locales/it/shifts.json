@@ -1,0 +1,766 @@
+{
+  "shifts.title": {
+    "text": "Turni",
+    "source_hash": "7720fd270ec36609",
+    "origin": "claude"
+  },
+  "shifts.loading": {
+    "text": "Caricamento…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "shifts.saving": {
+    "text": "Salvataggio…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "shifts.cancel": {
+    "text": "Annulla",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "shifts.yes": {
+    "text": "Sì",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "shifts.no": {
+    "text": "No",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "shifts.status.assigned": {
+    "text": "Assegnato",
+    "source_hash": "3635cc21fae0ba77",
+    "origin": "claude"
+  },
+  "shifts.status.confirmed": {
+    "text": "Confermato",
+    "source_hash": "f3d1d058302e8e4a",
+    "origin": "claude"
+  },
+  "shifts.status.declined": {
+    "text": "Non può venire",
+    "source_hash": "57b466e777473e1c",
+    "origin": "claude"
+  },
+  "shifts.status.noShow": {
+    "text": "Assente",
+    "source_hash": "032b0f0f6763a4b4",
+    "origin": "claude"
+  },
+  "shifts.status.completed": {
+    "text": "Fatto",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "shifts.fill.openAria": {
+    "text": "{count} iscritti, senza limite",
+    "source_hash": "bb5adb3ce6a07891",
+    "origin": "claude"
+  },
+  "shifts.fill.open": {
+    "text": "{count} iscritti",
+    "source_hash": "48fa41eb6a65e3de",
+    "origin": "claude"
+  },
+  "shifts.fill.aria": {
+    "text": "{count} posti occupati su {capacity}",
+    "source_hash": "ce8081d0669ac0d6",
+    "origin": "claude"
+  },
+  "shifts.room.nobody": {
+    "text": "Ancora nessuno",
+    "source_hash": "7f0b6c51168876c4",
+    "origin": "claude"
+  },
+  "shifts.room.shortOne": {
+    "text": "{count} su {need} — ne manca uno",
+    "source_hash": "d99f46c34592240f",
+    "origin": "claude"
+  },
+  "shifts.room.short": {
+    "text": "{count} su {need} — ne mancano {short}",
+    "source_hash": "6ad894462afed265",
+    "origin": "claude"
+  },
+  "shifts.room.going": {
+    "text": "{count} partecipano",
+    "source_hash": "4929a6a9bd614dd7",
+    "origin": "claude"
+  },
+  "shifts.form.needName": {
+    "text": "Dai un nome al turno",
+    "source_hash": "f92cd1198ff9a788",
+    "origin": "claude"
+  },
+  "shifts.form.needStart": {
+    "text": "Scegli quando inizia",
+    "source_hash": "a5b21bee9e310266",
+    "origin": "claude"
+  },
+  "shifts.form.endAfter": {
+    "text": "La fine deve essere dopo l’inizio",
+    "source_hash": "8ce36ca5566e5d26",
+    "origin": "claude"
+  },
+  "shifts.form.badLimit": {
+    "text": "Limita le iscrizioni a: un numero intero, 1 o più",
+    "source_hash": "a8158c7598f73ef6",
+    "origin": "claude"
+  },
+  "shifts.form.new": {
+    "text": "Nuovo turno",
+    "source_hash": "a84ea0084d19bc57",
+    "origin": "claude"
+  },
+  "shifts.form.options": {
+    "text": "Altre opzioni",
+    "source_hash": "d70329d96f7377c5",
+    "origin": "claude"
+  },
+  "shifts.form.what": {
+    "text": "Cosa",
+    "source_hash": "0d53e19b62f77959",
+    "origin": "claude"
+  },
+  "shifts.form.whatExample": {
+    "text": "Porta a porta del sabato — zona est",
+    "source_hash": "8dfc26b81335a4e0",
+    "origin": "claude"
+  },
+  "shifts.form.when": {
+    "text": "Quando",
+    "source_hash": "6fd4f7fc2f802ac1",
+    "origin": "claude"
+  },
+  "shifts.form.where": {
+    "text": "Dove",
+    "source_hash": "8f21334d30829754",
+    "origin": "claude"
+  },
+  "shifts.form.whereExample": {
+    "text": "Ufficio della campagna",
+    "source_hash": "0ecf86cb0013f92e",
+    "origin": "claude"
+  },
+  "shifts.form.more": {
+    "text": "Altri dettagli",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "shifts.form.role": {
+    "text": "Ruolo",
+    "source_hash": "d45722141200d980",
+    "origin": "claude"
+  },
+  "shifts.form.anyRole": {
+    "text": "Qualsiasi ruolo",
+    "source_hash": "85a47b930910c933",
+    "origin": "claude"
+  },
+  "shifts.form.ends": {
+    "text": "Fine",
+    "source_hash": "add1df196174b0c1",
+    "origin": "claude"
+  },
+  "shifts.form.instructions": {
+    "text": "Istruzioni",
+    "source_hash": "47fbf2d1d96c4744",
+    "origin": "claude"
+  },
+  "shifts.form.instructionsExample": {
+    "text": "Cosa portare, di chi chiedere, parcheggio…",
+    "source_hash": "0f3e9f638308f49e",
+    "origin": "claude"
+  },
+  "shifts.form.link": {
+    "text": "Link",
+    "source_hash": "2758f021b8e61db7",
+    "origin": "claude"
+  },
+  "shifts.form.linkExample": {
+    "text": "Mappa della zona, documento per le iscrizioni, copione delle chiamate",
+    "source_hash": "a6d005ecc1d02b66",
+    "origin": "claude"
+  },
+  "shifts.form.turfs": {
+    "text": "Zone",
+    "source_hash": "d5577ae944e62c43",
+    "origin": "claude"
+  },
+  "shifts.form.turfsHint": {
+    "text": "Chi si iscrive riceve queste liste porta a porta",
+    "source_hash": "77ca577d2ce069b4",
+    "origin": "claude"
+  },
+  "shifts.form.limit": {
+    "text": "Limita le iscrizioni a",
+    "source_hash": "6fb0d72b237c18cf",
+    "origin": "claude"
+  },
+  "shifts.form.noLimit": {
+    "text": "Nessun limite",
+    "source_hash": "0a086e96e05e4427",
+    "origin": "claude"
+  },
+  "shifts.form.create": {
+    "text": "Crea turno",
+    "source_hash": "d127b1e83da31f39",
+    "origin": "claude"
+  },
+  "shifts.form.edit": {
+    "text": "Modifica turno",
+    "source_hash": "97ebef2166cf7af0",
+    "origin": "claude"
+  },
+  "shifts.form.booked": {
+    "text": "{people} prenotati",
+    "source_hash": "ff8e90a181745fd8",
+    "origin": "claude"
+  },
+  "shifts.form.public": {
+    "text": "Mostra sul sito web",
+    "source_hash": "f8157418426d66c3",
+    "origin": "claude"
+  },
+  "shifts.form.publicHint": {
+    "text": "Chiunque può vederlo tra gli eventi del sito e iscriversi",
+    "source_hash": "0a737f32b4a2f5e7",
+    "origin": "claude"
+  },
+  "shifts.form.save": {
+    "text": "Salva",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "shifts.row.now": {
+    "text": "Adesso · fino alle {time}",
+    "source_hash": "198a9ddc68192a63",
+    "origin": "claude"
+  },
+  "shifts.row.dropIn": {
+    "text": "Passa quando puoi · {hours}",
+    "source_hash": "6c8ed5f748d664ee",
+    "origin": "claude"
+  },
+  "shifts.row.waiting": {
+    "text": "Non ancora inviato",
+    "source_hash": "65d3590a4e19dd6f",
+    "origin": "claude"
+  },
+  "shifts.row.on": {
+    "text": "Ci sei ✓",
+    "source_hash": "9e7d72783e171c61",
+    "origin": "claude"
+  },
+  "shifts.row.onHours": {
+    "text": "Ci sei ✓ · {hours}",
+    "source_hash": "d73b0b334f716a54",
+    "origin": "claude"
+  },
+  "shifts.row.joinAria": {
+    "text": "Contate su di me: {title}, {day}, {hours}",
+    "source_hash": "a976aca560fdd072",
+    "origin": "claude"
+  },
+  "shifts.row.join": {
+    "text": "Contate su di me",
+    "source_hash": "0908a55b2057792b",
+    "origin": "claude"
+  },
+  "shifts.clash.aria": {
+    "text": "Hai già un turno a quell’ora",
+    "source_hash": "aab86fb0ee67e7fb",
+    "origin": "claude"
+  },
+  "shifts.clash.ask": {
+    "text": "A quell’ora sei in {title} ({hours}). Ti iscrivi lo stesso?",
+    "source_hash": "d0de3a2b6b26ede9",
+    "origin": "claude"
+  },
+  "shifts.past.title": {
+    "text": "Turni passati",
+    "source_hash": "728fc6c6cc810599",
+    "origin": "claude"
+  },
+  "shifts.past.offline": {
+    "text": "I turni passati si caricano con il segnale",
+    "source_hash": "d8b12083c3088095",
+    "origin": "claude"
+  },
+  "shifts.past.none": {
+    "text": "Nessun turno passato.",
+    "source_hash": "389aa564466420f7",
+    "origin": "claude"
+  },
+  "shifts.past.older": {
+    "text": "Mostra precedenti",
+    "source_hash": "f24d873782401e49",
+    "origin": "claude"
+  },
+  "shifts.join.queued": {
+    "text": "{title}: salvato su questo telefono — viene inviato quando torna il segnale",
+    "source_hash": "5a407964bdd2f964",
+    "origin": "claude"
+  },
+  "shifts.join.done": {
+    "text": "Sei in {title}",
+    "source_hash": "db7e5cd7d2f50c51",
+    "origin": "claude"
+  },
+  "shifts.list.new": {
+    "text": "Nuovo turno",
+    "source_hash": "a84ea0084d19bc57",
+    "origin": "claude"
+  },
+  "shifts.list.newOffline": {
+    "text": "Per i nuovi turni serve segnale",
+    "source_hash": "015292567384f7c7",
+    "origin": "claude"
+  },
+  "shifts.list.show": {
+    "text": "Mostra",
+    "source_hash": "977c6a135cc002f9",
+    "origin": "claude"
+  },
+  "shifts.list.week": {
+    "text": "Settimana",
+    "source_hash": "f26adcc0a30f88df",
+    "origin": "claude"
+  },
+  "shifts.list.weekOffline": {
+    "text": "Per il tabellone settimanale serve segnale",
+    "source_hash": "58632ba94025eb7b",
+    "origin": "claude"
+  },
+  "shifts.list.list": {
+    "text": "Elenco",
+    "source_hash": "d57dc7506dd3dd29",
+    "origin": "claude"
+  },
+  "shifts.list.volunteers": {
+    "text": "Volontari",
+    "source_hash": "8a097ccf50ee80b8",
+    "origin": "claude"
+  },
+  "shifts.list.volunteersOffline": {
+    "text": "Per l’elenco dei volontari serve segnale",
+    "source_hash": "498ad8f150e444de",
+    "origin": "claude"
+  },
+  "shifts.list.copy": {
+    "text": "Copia offline",
+    "source_hash": "297fcb76343afffc",
+    "origin": "claude"
+  },
+  "shifts.list.offline": {
+    "text": "Offline — si carica con il segnale",
+    "source_hash": "71c4d2ddefe4ad48",
+    "origin": "claude"
+  },
+  "shifts.list.none": {
+    "text": "Nessun turno in arrivo.",
+    "source_hash": "d35d4f591fb5203d",
+    "origin": "claude"
+  },
+  "shifts.list.later": {
+    "text": "Mostra turni successivi",
+    "source_hash": "fe78cd9d4dd3f804",
+    "origin": "claude"
+  },
+  "shifts.list.calendar": {
+    "text": "Metti i miei turni nel mio calendario",
+    "source_hash": "cb9205b06206066c",
+    "origin": "claude"
+  },
+  "shifts.vol.noSignIn": {
+    "text": "Nessun accesso all’app — aggiungili alla zona sulla mappa",
+    "source_hash": "c8b7124f3aff4b21",
+    "origin": "claude"
+  },
+  "shifts.vol.status": {
+    "text": "Stato",
+    "source_hash": "0be94bdccecf113a",
+    "origin": "claude"
+  },
+  "shifts.vol.hours": {
+    "text": "Ore",
+    "source_hash": "53de5d5842254f32",
+    "origin": "claude"
+  },
+  "shifts.vol.saveHours": {
+    "text": "Salva ore",
+    "source_hash": "3e88e7adb600d3de",
+    "origin": "claude"
+  },
+  "shifts.vol.noSignal": {
+    "text": "Nessun segnale — niente salvato",
+    "source_hash": "661750c146360c40",
+    "origin": "claude"
+  },
+  "shifts.vol.profile": {
+    "text": "Profilo",
+    "source_hash": "a9151de551075157",
+    "origin": "claude"
+  },
+  "shifts.vol.removeAria": {
+    "text": "Rimuovi {name} da questo turno",
+    "source_hash": "b8caaf922f31c69e",
+    "origin": "claude"
+  },
+  "shifts.vol.remove": {
+    "text": "Rimuovi",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "shifts.vol.removeName": {
+    "text": "Rimuovi {name}",
+    "source_hash": "ac1b9fa16c537633",
+    "origin": "claude"
+  },
+  "shifts.vol.removeAsk": {
+    "text": "Rimuovere {name}?",
+    "source_hash": "5e543f307ef1d7be",
+    "origin": "claude"
+  },
+  "shifts.vol.you": {
+    "text": "Tu",
+    "source_hash": "e6ca0751f88866c4",
+    "origin": "claude"
+  },
+  "shifts.page.turfsNotSaved": {
+    "text": "Zone non salvate: {error}",
+    "source_hash": "89e46e698dad661c",
+    "origin": "claude"
+  },
+  "shifts.page.back": {
+    "text": "← Turni",
+    "source_hash": "b79b64a87034b0f4",
+    "origin": "claude"
+  },
+  "shifts.page.gone": {
+    "text": "Quel turno non c’è più.",
+    "source_hash": "39397edc8fa94cbd",
+    "origin": "claude"
+  },
+  "shifts.page.offline": {
+    "text": "Offline — apri questo turno una volta con il segnale.",
+    "source_hash": "9445cee4d40e92f5",
+    "origin": "claude"
+  },
+  "shifts.notify.noBoth": {
+    "text": "Email e SMS non sono collegati.",
+    "source_hash": "8162b52670084b58",
+    "origin": "claude"
+  },
+  "shifts.notify.noEmail": {
+    "text": "L’email non è collegata — non verrà inviata nessuna email.",
+    "source_hash": "f4220e8329d17e2c",
+    "origin": "claude"
+  },
+  "shifts.notify.noText": {
+    "text": "Gli SMS non sono collegati — non verrà inviato nessun SMS.",
+    "source_hash": "ad2767eef8351cdb",
+    "origin": "claude"
+  },
+  "shifts.walk.onPhoneOne": {
+    "text": "è sul tuo telefono",
+    "source_hash": "bf228700fa88cd7e",
+    "origin": "claude"
+  },
+  "shifts.walk.onPhone": {
+    "text": "sono sul tuo telefono",
+    "source_hash": "abbba517aecec68e",
+    "origin": "claude"
+  },
+  "shifts.walk.joinOne": {
+    "text": "Contate su di me la mette sul tuo telefono",
+    "source_hash": "024635889610751b",
+    "origin": "claude"
+  },
+  "shifts.walk.join": {
+    "text": "Contate su di me le mette sul tuo telefono",
+    "source_hash": "66059f7486c79dbf",
+    "origin": "claude"
+  },
+  "shifts.hours.aria": {
+    "text": "Le tue ore",
+    "source_hash": "adda1e5f0db59557",
+    "origin": "claude"
+  },
+  "shifts.hours.anyTime": {
+    "text": "A qualsiasi ora {hours}",
+    "source_hash": "e439c87dd6af97b2",
+    "origin": "claude"
+  },
+  "shifts.hours.whole": {
+    "text": "Tutto il tempo",
+    "source_hash": "64c533d0f46f5f18",
+    "origin": "claude"
+  },
+  "shifts.hours.tell": {
+    "text": "Dicci quando verrai",
+    "source_hash": "4377f3e38a89369f",
+    "origin": "claude"
+  },
+  "shifts.hours.change": {
+    "text": "Cambia le mie ore",
+    "source_hash": "ade8a92f5c26f3c8",
+    "origin": "claude"
+  },
+  "shifts.hours.save": {
+    "text": "Salva le mie ore",
+    "source_hash": "9315d7f5a6a2fa8a",
+    "origin": "claude"
+  },
+  "shifts.add.button": {
+    "text": "+ Aggiungi volontario",
+    "source_hash": "e1427b570c03807f",
+    "origin": "claude"
+  },
+  "shifts.needsSignal": {
+    "text": "Serve segnale",
+    "source_hash": "e34111c163d6ebc0",
+    "origin": "claude"
+  },
+  "shifts.add.title": {
+    "text": "Aggiungi volontario",
+    "source_hash": "1560c5f1ed82586e",
+    "origin": "claude"
+  },
+  "shifts.add.exclude": {
+    "text": "in questo turno",
+    "source_hash": "37ffb57166061fa0",
+    "origin": "claude"
+  },
+  "shifts.add.placeholder": {
+    "text": "Nome, email o telefono…",
+    "source_hash": "648dbc1b0f60899b",
+    "origin": "claude"
+  },
+  "shifts.add.full": {
+    "text": "Al completo. Imposta qualcuno su «Non può venire» per liberare un posto.",
+    "source_hash": "98e8ab5ef647e62b",
+    "origin": "claude"
+  },
+  "shifts.add.done": {
+    "text": "Fine",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "shifts.add.added": {
+    "text": "✓ {name} aggiunto",
+    "source_hash": "badc3a130047d673",
+    "origin": "claude"
+  },
+  "shifts.notify.aria": {
+    "text": "Avvisa i volontari",
+    "source_hash": "1a9076c76929c782",
+    "origin": "claude"
+  },
+  "shifts.notify.again": {
+    "text": "Avvisa di nuovo",
+    "source_hash": "5e177472a427aa75",
+    "origin": "claude"
+  },
+  "shifts.notify.everyone": {
+    "text": "Avvisa tutti",
+    "source_hash": "91be35a9ecd1c7b8",
+    "origin": "claude"
+  },
+  "shifts.notify.sendAria": {
+    "text": "Invia avviso",
+    "source_hash": "13b8cd8e378059f0",
+    "origin": "claude"
+  },
+  "shifts.notify.ask": {
+    "text": "Inviare email e SMS a {people}?",
+    "source_hash": "c8d6622a46dd733a",
+    "origin": "claude"
+  },
+  "shifts.notify.sending": {
+    "text": "Invio in corso…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "shifts.notify.saveOnly": {
+    "text": "Salva — non parte nulla",
+    "source_hash": "556d5f010d759eaa",
+    "origin": "claude"
+  },
+  "shifts.notify.send": {
+    "text": "Invia",
+    "source_hash": "16c9a0d01ce29295",
+    "origin": "claude"
+  },
+  "shifts.notify.connect": {
+    "text": "Collega",
+    "source_hash": "ebeaf9395f2619b7",
+    "origin": "claude"
+  },
+  "shifts.notify.nobody": {
+    "text": "Nessuno da avvisare.",
+    "source_hash": "2fc38c3e490cae34",
+    "origin": "claude"
+  },
+  "shifts.notify.details": {
+    "text": "Dettagli",
+    "source_hash": "aaa148cb3fd861d6",
+    "origin": "claude"
+  },
+  "shifts.notify.results": {
+    "text": "Esiti dell’avviso",
+    "source_hash": "c102cba04dc6a25b",
+    "origin": "claude"
+  },
+  "shifts.page.edit": {
+    "text": "Modifica",
+    "source_hash": "8443f6f1c070621f",
+    "origin": "claude"
+  },
+  "shifts.off.button": {
+    "text": "Annulla turno",
+    "source_hash": "7acb5a7c75c02e56",
+    "origin": "claude"
+  },
+  "shifts.off.aria": {
+    "text": "Annulla questo turno",
+    "source_hash": "14b3f2892459b803",
+    "origin": "claude"
+  },
+  "shifts.off.ask": {
+    "text": "Annullare questo turno?",
+    "source_hash": "ac6054f0778a9cda",
+    "origin": "claude"
+  },
+  "shifts.off.untold": {
+    "text": "{people} prenotati non saranno avvisati — avvisali prima, se devono saperlo.",
+    "source_hash": "956e91452857097f",
+    "origin": "claude"
+  },
+  "shifts.off.busy": {
+    "text": "Annullamento…",
+    "source_hash": "9afaef5d4279f9f8",
+    "origin": "claude"
+  },
+  "shifts.off.yes": {
+    "text": "Annullalo",
+    "source_hash": "53486a27eb40f375",
+    "origin": "claude"
+  },
+  "shifts.off.keep": {
+    "text": "Tienilo",
+    "source_hash": "4589a52d2501fd22",
+    "origin": "claude"
+  },
+  "shifts.saved": {
+    "text": "✓ Salvato",
+    "source_hash": "9931344d702e3355",
+    "origin": "claude"
+  },
+  "shifts.page.moved": {
+    "text": {
+      "one": "✓ Salvato. È cambiato — {people} prenotato ha il vecchio orario o luogo.",
+      "many": "✓ Salvato. È cambiato — {people} prenotati hanno il vecchio orario o luogo.",
+      "other": "✓ Salvato. È cambiato — {people} prenotati hanno il vecchio orario o luogo."
+    },
+    "source_hash": "d7479464765ac31d",
+    "origin": "claude"
+  },
+  "shifts.page.tell": {
+    "text": "Avvisali",
+    "source_hash": "775ac45e31374c07",
+    "origin": "claude"
+  },
+  "shifts.page.public": {
+    "text": "Sul sito web",
+    "source_hash": "247a6a49e73400ec",
+    "origin": "claude"
+  },
+  "shifts.page.directionsAria": {
+    "text": "Indicazioni per {place} in Google Maps",
+    "source_hash": "a47c65b772657738",
+    "origin": "claude"
+  },
+  "shifts.page.directions": {
+    "text": "Indicazioni",
+    "source_hash": "9394c5a69d830e0b",
+    "origin": "claude"
+  },
+  "shifts.walk.one": {
+    "text": "Lista porta a porta",
+    "source_hash": "eac2559c61ada7c6",
+    "origin": "claude"
+  },
+  "shifts.walk.many": {
+    "text": "Liste porta a porta",
+    "source_hash": "04ee6520700e42a2",
+    "origin": "claude"
+  },
+  "shifts.walk.change": {
+    "text": "Cambia zone",
+    "source_hash": "ab50d45729a4a918",
+    "origin": "claude"
+  },
+  "shifts.walk.add": {
+    "text": "Aggiungi zone",
+    "source_hash": "b3cdc471877485a1",
+    "origin": "claude"
+  },
+  "shifts.spot.aria": {
+    "text": "Il tuo posto",
+    "source_hash": "57cf2a495e9125ff",
+    "origin": "claude"
+  },
+  "shifts.spot.takenBack": {
+    "text": "Restituita",
+    "source_hash": "4b7745d835a445b1",
+    "origin": "claude"
+  },
+  "shifts.spot.takeBack": {
+    "text": "Restituisci",
+    "source_hash": "4b1c9bf12d76d1fd",
+    "origin": "claude"
+  },
+  "shifts.spot.on": {
+    "text": "Sei in questo turno",
+    "source_hash": "815c2c45fc6f6d27",
+    "origin": "claude"
+  },
+  "shifts.spot.leaveAsk": {
+    "text": "Non puoi venire?",
+    "source_hash": "914ff7a9d1099988",
+    "origin": "claude"
+  },
+  "shifts.spot.ask": {
+    "text": "Chiedi al tuo organizzatore di aggiungerti.",
+    "source_hash": "320dd5b94fb734dc",
+    "origin": "claude"
+  },
+  "shifts.page.mainstreet": {
+    "text": "Inizia il giro dei negozi",
+    "source_hash": "0c9810c7de0d3103",
+    "origin": "claude"
+  },
+  "shifts.page.crewOffline": {
+    "text": "Per il tabellone della squadra serve segnale",
+    "source_hash": "27e9607ca2281a24",
+    "origin": "claude"
+  },
+  "shifts.page.roster": {
+    "text": "Stato e contatto · {count}",
+    "source_hash": "de5f5e9e34f00ae1",
+    "origin": "claude"
+  },
+  "shifts.page.onShift": {
+    "text": "In questo turno · {count}",
+    "source_hash": "ad5634ff3e8753c6",
+    "origin": "claude"
+  },
+  "shifts.page.nobody": {
+    "text": "Ancora nessuno.",
+    "source_hash": "c89a669a9d7cf083",
+    "origin": "claude"
+  }
+}
