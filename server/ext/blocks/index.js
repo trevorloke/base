@@ -35,8 +35,8 @@ import { readSettings } from '../pathtowin/actions.js';
 import { winNumber } from '../pathtowin/rules.js';
 import { blocksFrom, shapeOf, MAX_BLOCKS } from './geojson.js';
 import { pointInPolygon } from '../../lib/geo.js';
-import { blockRows, turfCrews } from './numbers.js';
-import { shareOf, tally, meterOf, ownersOf } from './rules.js';
+import { blockRows, turfCrews, myBlocks } from './numbers.js';
+import { shareOf, tally, meterOf, ownersOf, mineOf } from './rules.js';
 
 export const sql = `
 create table if not exists blocks (
@@ -150,6 +150,18 @@ api.get('/blocks', async (c) => {
     neighbourhoods, people, lit: rows.filter((r) => r.talked > 0).length,
     race, meter: meterOf(neighbourhoods), computed_at: at,
   });
+});
+
+// A member's own blocks: the ones they have had a conversation on, and how
+// the neighbourhoods they worked in are doing. For anyone signed in: it
+// carries block names and counts only, no person and no win number.
+api.get('/blocks/mine', async (c) => {
+  const db = c.get('db');
+  const ctx = c.get('ctx');
+  const ws = ctx.workspaceId;
+  const { rows } = await rowsFor(db, ws, false);
+  if (!rows.length) return c.json({ loaded: false, blocks: [], lit: 0, first: 0, neighbourhoods: [] });
+  return c.json({ loaded: true, ...mineOf(rows, await myBlocks(db, ws, ctx.user.id)) });
 });
 
 // A logged conversation, an import, the sample, a person moved or removed:

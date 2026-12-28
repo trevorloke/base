@@ -46,3 +46,25 @@ export const turfCrews = async (db, ws) => (await db.query(
   polygon: typeof r.polygon === 'string' ? JSON.parse(r.polygon) : r.polygon,
   crew: typeof r.crew === 'string' ? JSON.parse(r.crew) : r.crew,
 }));
+
+// The blocks one member has had a real conversation on: block id → when
+// their first one there was. Counted from the contacts they logged
+// themselves, the same way a block is lit.
+export const myBlocks = async (db, ws, userId) => (await db.query(
+  `with b as materialized (
+     select id, s, w, n, e, ('(' || pts || ')')::polygon as poly from blocks where workspace_id = $1
+   )
+   select b.id, per.at
+     from b
+     cross join lateral (
+       select min(c.created_at) as at
+         from contacts c
+         join persons p on p.id = c.person_id and p.workspace_id = c.workspace_id
+        where c.workspace_id = $1 and c.created_by = $2 and c.outcome = 'contacted'
+          and p.deleted_at is null and p.lat is not null
+          and p.lat >= b.s and p.lat <= b.n and p.lng >= b.w and p.lng <= b.e
+          and point(p.lng, p.lat) <@ b.poly
+     ) per
+    where per.at is not null`,
+  [ws, userId],
+)).rows;

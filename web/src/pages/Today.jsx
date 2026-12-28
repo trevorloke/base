@@ -88,6 +88,7 @@ import { demoServer, t as demoT } from '../demo.js';
 import { eventsOn } from '../events-words.js';
 import { liveT } from '../lang-store.js';
 import CrewAsks from '../components/CrewAsks.jsx';
+import MyBlocks from '../components/MyBlocks.jsx';
 import todayEnglish from '@base-win/shared/i18n/en/today.js';
 import decideEnglish from '@base-win/shared/i18n/en/decide.js';
 
@@ -1065,6 +1066,9 @@ function VolunteerToday({ b, me }) {
       </ul>
 
       <MineLine you={mine.doors} team={f.doors} what="door" />
+
+      {/* The blocks they have had a conversation on (ext/blocks), once the city's blocks are loaded. */}
+      <MyBlocks />
 
       <More>
         <MineLine you={mine.calls} team={f.calls} what="call" small />

@@ -156,6 +156,30 @@ await spage.waitForSelector('.city-map path.city-block', { timeout: 15000 });
 check('staff see the city and are offered no loader', await spage.locator('.city-load').count() === 0 && await spage.locator('.city-again').count() === 0);
 check('the server refuses a staff load too', (await sapi('/actions/blocks.load', { geojson: blocksFile })).status === 403);
 
+// ── A volunteer's own blocks, on their phone ──
+const vinv = (await api('/actions/member.invite', { email: `vi+${tag}@city.example`, role: 'volunteer' })).json;
+const vctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/Vancouver' });
+const vpage = await vctx.newPage();
+vpage.on('pageerror', (e) => errors.push(e.message));
+const vapi = apiOf(vctx);
+await vapi('/auth/join', { token: vinv.joinUrl.split('/join/')[1], name: 'Vi Volunteer', password: 'join-pass-123' });
+await vpage.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+await vpage.waitForSelector('[data-testid="my-blocks"]', { timeout: 15000 });
+const mineText = async () => (await vpage.locator('[data-testid="my-blocks"]').innerText()).replace(/\s+/g, ' ');
+check('a volunteer who has talked to nobody is told what lights a block', /Your blocks/.test(await mineText()) && /first real conversation lights a block/.test(await mineText()), await mineText());
+check('the city itself stays with the desk', (await vapi('/blocks')).status === 403);
+const w2 = await person('Eli Example', LAT + 0.0005, LNG + 0.0065);
+const logged = await vapi('/actions/contact.log', { person_id: w2.id, channel: 'door', outcome: 'contacted' });
+check('the volunteer logs a conversation on a dark block', logged.status === 200, JSON.stringify(logged.json).slice(0, 200));
+await api('/blocks?fresh=1');
+await vpage.reload({ waitUntil: 'domcontentloaded' });
+await vpage.waitForSelector('.my-blocks__hood', { timeout: 15000 });
+check('their Today says they lit it, and how the neighbourhood is doing', /conversation on 1 block/.test(await mineText()) && /first to light it/.test(await mineText()) && /West 2 of 2 blocks lit/.test(await mineText()), await mineText());
+check('no win number and nobody by name', !/needed|Example/.test(await mineText()));
+check('390: Today with the card fits', await vpage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+await vpage.locator('[data-testid="my-blocks"]').scrollIntoViewIfNeeded();
+await vpage.screenshot({ path: `${SHOTS}/05-my-blocks-390.png` });
+
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();
 const failed = results.filter((r) => !r).length;

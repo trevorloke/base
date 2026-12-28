@@ -1678,6 +1678,13 @@ manager's loader for the city's file. It reads again every half minute.
 the turfs and the meter. The counts are kept a minute and dropped when a conversation
 is logged, so a new conversation lights its block on the next read.
 
+A member's own blocks are at `GET /api/blocks/mine`, for anyone signed in: the
+blocks they have had a conversation on, which of those they lit first, and how
+many blocks are lit in the neighbourhoods they worked in. It carries no person
+and never what a neighbourhood needs, which comes from the win number and stays
+with the desk. A volunteer's Today shows it as "Your blocks"
+(`web/src/components/MyBlocks.jsx`) once the city's blocks are loaded.
+
 ## Crews: seats, and who to ask
 
 `/crews` (desk) shows the shifts of the next 14 days as seats: how many are
