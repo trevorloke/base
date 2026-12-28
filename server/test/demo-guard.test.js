@@ -36,7 +36,7 @@ const { registerJob, enqueueJob, runDueJobs } = await import('../lib/jobs.js');
 const { hookSaid } = await import('../../web/src/components/LaddersWords.js');
 
 const SETTINGS = ['BASE_ENV', 'NODE_ENV', 'RENDER', 'DEMO_SANDBOXES', 'DEMO_EGRESS', 'BASE_SAMPLE', 'BASE_DEMO_EMAIL', 'BASE_FRAME_HOSTS', 'BASE_BRAND', 'LADDER_WEBHOOK_API_BASE',
-  'TWILIO_API_BASE', ...DEMO_KEYS.flatMap(bothNames), ...DEMO_MAP_KEYS];
+  'TWILIO_API_BASE', 'BASE_SANDBOX_TO', ...DEMO_KEYS.flatMap(bothNames), ...DEMO_MAP_KEYS];
 let kept; let db;
 const realFetch = globalThis.fetch;
 // fetch as the server finds it: a stand-in that writes down what reached it.
@@ -241,7 +241,7 @@ test('on the demo the mail DNS check looks nothing up: not checked, never "not f
   assert.equal(asked, Object.keys(ELSEWHERE).length);
 });
 
-test('email and texts: "Demo: not sent" on the demo; off it, what they said before', async () => {
+test('email and texts: "Demo: not sent" on the demo; off it, what they said before, to who staging and the shared demo may reach', async () => {
   const mail = { to: 'someone@example.org', subject: 'Hello', text: 'Hi' };
   await lock();
   assert.deepEqual(await sendEmail(mail), { sent: false, status: 'queued', detail: 'Demo: not sent' });
@@ -249,6 +249,14 @@ test('email and texts: "Demo: not sent" on the demo; off it, what they said befo
   assert.deepEqual(reached, []);
   for (const name of Object.keys(ELSEWHERE)) {
     await elsewhere(name);
+    // Staging and the shared demo reach only who BASE_SANDBOX_TO names
+    // (lib/sandbox.js): to anyone else the send is held, sender or none.
+    const held = { staging: 'Staging: not sent', demo: 'Demo: not sent' }[ELSEWHERE[name].BASE_ENV];
+    if (held) {
+      assert.deepEqual(await sendEmail(mail), { sent: false, status: 'queued', detail: held }, name);
+      assert.deepEqual(await sendText({ to: '+16045550100', body: 'Hi' }), { sent: false, status: 'queued', detail: held }, name);
+      process.env.BASE_SANDBOX_TO = 'someone@example.org, +16045550100';
+    }
     assert.deepEqual(await sendEmail(mail), { sent: false, status: 'queued', detail: NO_PROVIDER }, name);
     assert.deepEqual(await sendText({ to: '+16045550100', body: 'Hi' }),
       { sent: false, status: 'queued', detail: 'no SMS provider configured (set TWILIO_ACCOUNT_SID/AUTH_TOKEN/FROM)' }, name);

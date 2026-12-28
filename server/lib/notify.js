@@ -12,6 +12,7 @@
 
 import { DEFAULT_TZ } from './org.js';
 import { demoOn, DEMO_NOT_SENT } from './demoguard.js';
+import { reachHeld } from './sandbox.js';
 import { fmtIn } from '@base-win/shared/dayparts';
 import { whereWords } from '@base-win/shared/shiftkinds';
 import { hoursOf } from '@base-win/shared/shifthours';
@@ -24,6 +25,9 @@ export const textConfigured = () =>
 export const sendText = async ({ to, body }) => {
   // The demo sends nothing, whatever is set (lib/demoguard.js).
   if (demoOn()) return { sent: false, status: 'queued', detail: DEMO_NOT_SENT };
+  // Staging and the demo reach only who BASE_SANDBOX_TO names (lib/sandbox.js).
+  const held = reachHeld(to);
+  if (held) return { sent: false, status: 'queued', detail: held };
   if (!textConfigured()) {
     return { sent: false, status: 'queued', detail: 'no SMS provider configured (set TWILIO_ACCOUNT_SID/AUTH_TOKEN/FROM)' };
   }

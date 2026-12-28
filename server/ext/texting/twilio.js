@@ -14,6 +14,7 @@
 import { setting } from '@base-win/shared/old-names';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { textConfigured } from '../../lib/notify.js';
+import { reachHeld } from '../../lib/sandbox.js';
 
 export const smsReady = () => textConfigured();
 export const publicBase = () => String(setting('BASE_PUBLIC_URL') || '').trim().replace(/\/$/, '');
@@ -24,6 +25,10 @@ const apiBase = () => String(process.env.TWILIO_API_BASE || 'https://api.twilio.
 // POST a form to /2010-04-01/Accounts/{sid}/{resource}.json →
 // { ok, sid, code, detail }. Never throws: a network failure is { ok: false }.
 const twilioPost = async (resource, params) => {
+  // Staging and the demo reach only who BASE_SANDBOX_TO names (lib/sandbox.js):
+  // a text or a call to anyone else is not asked of Twilio at all.
+  const held = reachHeld(params.To);
+  if (held) return { ok: false, code: null, detail: held };
   const sid = process.env.TWILIO_ACCOUNT_SID;
   const auth = Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64');
   const form = new URLSearchParams();

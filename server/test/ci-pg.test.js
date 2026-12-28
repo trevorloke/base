@@ -84,7 +84,8 @@ test('ci.yml: base-win decides with the script and runs test:pg only on its word
   const job = ci.slice(ci.indexOf('\n  base-win:'), ci.indexOf('\n  browser-smoke:'));
   assert.match(job, /fetch-depth: 2/);
   assert.match(job, /id: pg\n\s+env:\n\s+CI_PG_ON_PRS: \$\{\{ vars\.CI_PG_ON_PRS \}\}\n\s+run: node scripts\/ci-pg\.mjs\n/);
-  assert.match(job, /if: steps\.pg\.outputs\.run == 'true'\n\s+run: npm run test:pg\n/);
+  // …several files at a time (scripts/test-pg.mjs), still only on the script's word.
+  assert.match(job, /if: steps\.pg\.outputs\.run == 'true'\n\s+env:\n\s+TEST_PG_JOBS: auto\n\s+run: npm run test:pg\n/);
   assert.equal(job.match(/npm run test:pg/g).length, 1, 'test:pg is in base-win once');
   // The other steps keep running on every pull request.
   for (const step of ['npm test', 'npm run test:platform', 'npm run build', 'npm run test:bundle']) {
