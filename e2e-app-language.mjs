@@ -112,6 +112,13 @@ try {
     check('Shifts reads in French', /Semaine|Liste|Aucun quart à venir|Nouveau quart/.test(shiftsText) && !/No shifts coming up|New shift/.test(shiftsText), shiftsText.slice(0, 200));
     await page.screenshot({ path: `${SHOTS}/${label}-5-shifts.png`, fullPage: true });
 
+    // The Map: its Show pill and its canvas name read in French.
+    await page.goto(`${BASE}/admin/map`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('application', { name: 'Carte de porte-à-porte' }).waitFor({ timeout: 15000 });
+    const pill = await page.locator('.map-filter-btn__label').first().innerText().catch(() => '');
+    check('the Map reads in French', /Afficher\s*:\s*Tous/.test(pill), pill);
+    await page.screenshot({ path: `${SHOTS}/${label}-6-map.png`, fullPage: true });
+
     // Switched off: English again, nothing to pick.
     await page.goto(`${BASE}/admin/settings/languages`, { waitUntil: 'domcontentloaded' });
     const frOn = page.locator('.al-lang', { hasText: 'Français' });

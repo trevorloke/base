@@ -1,0 +1,921 @@
+{
+  "map.place.aria": {
+    "text": "Personnes pas encore sur la carte",
+    "source_hash": "16beb518530b6950",
+    "origin": "claude"
+  },
+  "map.place.title": {
+    "text": "Placer des épingles à la main · {count}",
+    "source_hash": "c9d05de78c151db5",
+    "origin": "claude"
+  },
+  "map.place.search": {
+    "text": "Chercher",
+    "source_hash": "b7829ac9fa425151",
+    "origin": "claude"
+  },
+  "map.place.placeholder": {
+    "text": "Chercher un nom ou une rue",
+    "source_hash": "a29c20eddf8f1926",
+    "origin": "claude"
+  },
+  "map.place.partial": {
+    "text": "{shown} sur {count} · cherchez pour en voir plus",
+    "source_hash": "9bbba5b64fa2e868",
+    "origin": "claude"
+  },
+  "map.place.offline": {
+    "text": "Hors ligne — se charge avec du signal",
+    "source_hash": "71c4d2ddefe4ad48",
+    "origin": "claude"
+  },
+  "map.place.noMatch": {
+    "text": "Aucun résultat",
+    "source_hash": "a3f3e314de2877c8",
+    "origin": "claude"
+  },
+  "map.place.all": {
+    "text": "Tout le monde est sur la carte",
+    "source_hash": "017397671f8cb230",
+    "origin": "claude"
+  },
+  "map.turf.doorsDone": {
+    "text": "Portes faites",
+    "source_hash": "77fa24bf43fcbb92",
+    "origin": "claude"
+  },
+  "map.turf.notSaved": {
+    "text": "Non enregistré — réessayez",
+    "source_hash": "418f1b5d6f182bb2",
+    "origin": "claude"
+  },
+  "map.turf.teamAdded": {
+    "text": "{name} ajouté",
+    "source_hash": "91fda7d01279a22d",
+    "origin": "claude"
+  },
+  "map.turf.theTeam": {
+    "text": "L’équipe",
+    "source_hash": "ed4a4e12090d7139",
+    "origin": "claude"
+  },
+  "map.turf.notDeleted": {
+    "text": "Non supprimé — réessayez",
+    "source_hash": "66ecb4c455d74917",
+    "origin": "claude"
+  },
+  "map.turf.close": {
+    "text": "Fermer le secteur",
+    "source_hash": "09588effb4c28274",
+    "origin": "claude"
+  },
+  "map.turf.left": {
+    "text": {
+      "one": "{count} porte à faire",
+      "many": "{count} portes à faire",
+      "other": "{count} portes à faire"
+    },
+    "source_hash": "e4415d3c293504d8",
+    "origin": "claude"
+  },
+  "map.turf.noDoors": {
+    "text": "Aucune porte",
+    "source_hash": "382f0385f2028553",
+    "origin": "claude"
+  },
+  "map.turf.allDone": {
+    "text": "Tout est fait",
+    "source_hash": "e7d34a95fcc6ead2",
+    "origin": "claude"
+  },
+  "map.turf.retry": {
+    "text": "Indisponible — Réessayer",
+    "source_hash": "782acf8fd0f33064",
+    "origin": "claude"
+  },
+  "map.turf.countsOffline": {
+    "text": "Pas de signal — ses chiffres se chargent à votre retour",
+    "source_hash": "c8ffacee72b7f713",
+    "origin": "claude"
+  },
+  "map.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "map.turf.open": {
+    "text": "Ouvrir la liste de porte-à-porte",
+    "source_hash": "363548ffee3c1cac",
+    "origin": "claude"
+  },
+  "map.turf.noOne": {
+    "text": "Personne pour l’instant",
+    "source_hash": "2928cbdf6bce132d",
+    "origin": "claude"
+  },
+  "map.turf.you": {
+    "text": "(vous)",
+    "source_hash": "41993a523aaf66c8",
+    "origin": "claude"
+  },
+  "map.turf.takeOffName": {
+    "text": "Retirer {name} de ce secteur",
+    "source_hash": "8631509a999ab68d",
+    "origin": "claude"
+  },
+  "map.turf.takeOff": {
+    "text": "Retirer de ce secteur",
+    "source_hash": "a6240192325b49bc",
+    "origin": "claude"
+  },
+  "map.turf.everyone": {
+    "text": "Tout le monde y est",
+    "source_hash": "5cc25cd6e2ac67b3",
+    "origin": "claude"
+  },
+  "map.turf.invite": {
+    "text": "Inviter quelqu’un",
+    "source_hash": "e3ead725dc76247a",
+    "origin": "claude"
+  },
+  "map.turf.addLabel": {
+    "text": "Ajouter un solliciteur",
+    "source_hash": "bbecb6fcfd0ad997",
+    "origin": "claude"
+  },
+  "map.offline": {
+    "text": "Hors ligne",
+    "source_hash": "ce58727669017189",
+    "origin": "claude"
+  },
+  "map.turf.teamFailed": {
+    "text": "L’équipe n’a pas pu être chargée",
+    "source_hash": "be24f458a1966619",
+    "origin": "claude"
+  },
+  "map.turf.addPick": {
+    "text": "Ajouter un solliciteur…",
+    "source_hash": "4c63775a382067b5",
+    "origin": "claude"
+  },
+  "map.turf.add": {
+    "text": "Ajouter",
+    "source_hash": "7ace4e742cf0f3dc",
+    "origin": "claude"
+  },
+  "map.turf.statLeft": {
+    "text": "À faire",
+    "source_hash": "48bbee82a794adc8",
+    "origin": "claude"
+  },
+  "map.turf.statPeople": {
+    "text": "Personnes",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "map.turf.statRated": {
+    "text": "Évaluées",
+    "source_hash": "25db2592f45e89ad",
+    "origin": "claude"
+  },
+  "map.turf.confirmDelete": {
+    "text": "Confirmer la suppression",
+    "source_hash": "ff0e76f0698edc79",
+    "origin": "claude"
+  },
+  "map.turf.deleteAsk": {
+    "text": "Supprimer ce secteur? Les visites restent.",
+    "source_hash": "9c41e0c1db399d8f",
+    "origin": "claude"
+  },
+  "map.turf.deleting": {
+    "text": "Suppression…",
+    "source_hash": "f31e1aa586f199fb",
+    "origin": "claude"
+  },
+  "map.turf.deleteYes": {
+    "text": "Oui, supprimer",
+    "source_hash": "1e8033d3ad93fab0",
+    "origin": "claude"
+  },
+  "map.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "map.turf.delete": {
+    "text": "Supprimer le secteur",
+    "source_hash": "84f699e4004b15da",
+    "origin": "claude"
+  },
+  "map.turf.all": {
+    "text": "Tous les secteurs",
+    "source_hash": "e77f8b7929fb4fb2",
+    "origin": "claude"
+  },
+  "map.sign.close": {
+    "text": "Fermer la pancarte",
+    "source_hash": "19a66b2a6d6836cc",
+    "origin": "claude"
+  },
+  "map.sign.all": {
+    "text": "Toutes les pancartes",
+    "source_hash": "b9ab95fefc7c5d57",
+    "origin": "claude"
+  },
+  "map.name.needed": {
+    "text": "Ajoutez un nom",
+    "source_hash": "92b7d1d86e29a0ea",
+    "origin": "claude"
+  },
+  "map.name.title": {
+    "text": "Nommer ce secteur",
+    "source_hash": "f62f7fa29630e8a2",
+    "origin": "claude"
+  },
+  "map.name.discardAria": {
+    "text": "Abandonner ce secteur",
+    "source_hash": "7c8b1a87ec4ec381",
+    "origin": "claude"
+  },
+  "map.name.label": {
+    "text": "Nom du secteur",
+    "source_hash": "950861c412f445d4",
+    "origin": "claude"
+  },
+  "map.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "map.name.save": {
+    "text": "Enregistrer le secteur",
+    "source_hash": "6566803c06fdf757",
+    "origin": "claude"
+  },
+  "map.name.keep": {
+    "text": "Continuer le tracé",
+    "source_hash": "5ebca52d4b38ebc3",
+    "origin": "claude"
+  },
+  "map.name.discard": {
+    "text": "Abandonner",
+    "source_hash": "611e36c205d16f8e",
+    "origin": "claude"
+  },
+  "map.show.signs": {
+    "text": "Pancartes",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "map.show.signsStatus": {
+    "text": "Pancartes par statut",
+    "source_hash": "7edb8edabf0164e1",
+    "origin": "claude"
+  },
+  "map.show.signsKind": {
+    "text": "Pancartes par type",
+    "source_hash": "bef12dc89e2bfd87",
+    "origin": "claude"
+  },
+  "map.show.aria": {
+    "text": "Afficher sur la carte",
+    "source_hash": "0cc8f05b8e80cfe5",
+    "origin": "claude"
+  },
+  "map.show.title": {
+    "text": "Afficher",
+    "source_hash": "977c6a135cc002f9",
+    "origin": "claude"
+  },
+  "map.show.votingFor": {
+    "text": "Vote pour",
+    "source_hash": "3224a0545ef9ab7f",
+    "origin": "claude"
+  },
+  "map.show.map": {
+    "text": "Carte",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "map.show.onMap": {
+    "text": "Sur la carte",
+    "source_hash": "2e407ccb8669cfe8",
+    "origin": "claude"
+  },
+  "map.show.turfs": {
+    "text": "Secteurs",
+    "source_hash": "d5577ae944e62c43",
+    "origin": "claude"
+  },
+  "map.show.you": {
+    "text": "Vous",
+    "source_hash": "e6ca0751f88866c4",
+    "origin": "claude"
+  },
+  "map.show.share": {
+    "text": "Partager ma position pendant que je suis sur le terrain",
+    "source_hash": "3e0b699e222004a7",
+    "origin": "claude"
+  },
+  "map.show.shareOn": {
+    "text": "Les responsables voient où vous êtes sur leur tableau de bord, environ une fois par minute, tant que c’est activé. Désactivez-le quand vous avez terminé.",
+    "source_hash": "d0e628aa5a86365e",
+    "origin": "claude"
+  },
+  "map.show.shareOff": {
+    "text": "Désactivé. Activez-le pendant votre porte-à-porte et les responsables verront où vous êtes sur leur tableau de bord.",
+    "source_hash": "a999bf75123889a1",
+    "origin": "claude"
+  },
+  "map.walkLists": {
+    "text": "Listes de porte-à-porte",
+    "source_hash": "04ee6520700e42a2",
+    "origin": "claude"
+  },
+  "map.draw": {
+    "text": "Tracer un secteur",
+    "source_hash": "2751f59b0d856ec6",
+    "origin": "claude"
+  },
+  "map.show.place": {
+    "text": "Placer {count} sur la carte",
+    "source_hash": "b06d95f71f282d32",
+    "origin": "claude"
+  },
+  "map.show.check": {
+    "text": "Vérification de la carte",
+    "source_hash": "17fbe7ea1471d257",
+    "origin": "claude"
+  },
+  "map.key.aria": {
+    "text": "Ce que veulent dire les couleurs",
+    "source_hash": "6fdbbc6211855b5d",
+    "origin": "claude"
+  },
+  "map.walkList": {
+    "text": "Liste de porte-à-porte",
+    "source_hash": "eac2559c61ada7c6",
+    "origin": "claude"
+  },
+  "map.draw.max": {
+    "text": "{count} points au maximum — touchez Terminer",
+    "source_hash": "5b3c30f5b5f9a1d5",
+    "origin": "claude"
+  },
+  "map.toast.notPlaced": {
+    "text": "Non placé — réessayez",
+    "source_hash": "55da7deef256555a",
+    "origin": "claude"
+  },
+  "map.toast.building": {
+    "text": "Cet immeuble ne s’est pas ouvert — réessayez",
+    "source_hash": "6c6834bf66090113",
+    "origin": "claude"
+  },
+  "map.toast.door": {
+    "text": "Cette porte ne s’est pas ouverte — réessayez",
+    "source_hash": "4ae5bfb08ecf8ec1",
+    "origin": "claude"
+  },
+  "map.toast.noLocation": {
+    "text": "Pas de localisation sur cet appareil",
+    "source_hash": "392caf18a8eff915",
+    "origin": "claude"
+  },
+  "map.toast.blocked": {
+    "text": "La localisation est bloquée",
+    "source_hash": "a322d7f05c7f4b15",
+    "origin": "claude"
+  },
+  "map.toast.notFound": {
+    "text": "Impossible de vous trouver",
+    "source_hash": "bfc0537f4411350c",
+    "origin": "claude"
+  },
+  "map.add.newDoor": {
+    "text": "La nouvelle porte",
+    "source_hash": "368c7a2f3cfc316c",
+    "origin": "claude"
+  },
+  "map.toast.staffOnly": {
+    "text": "Seul le personnel peut ajouter des portes",
+    "source_hash": "9cf2eb9cfe4c63d0",
+    "origin": "claude"
+  },
+  "map.draw.closeHere": {
+    "text": "Fermer le secteur ici",
+    "source_hash": "273a3664619558f6",
+    "origin": "claude"
+  },
+  "map.canvas": {
+    "text": "Carte de porte-à-porte",
+    "source_hash": "1bd64455eed62c5e",
+    "origin": "claude"
+  },
+  "map.draw.corners": {
+    "text": {
+      "one": "{count} coin",
+      "many": "{count} coins",
+      "other": "{count} coins"
+    },
+    "source_hash": "d35ae3fb3fa9401f",
+    "origin": "claude"
+  },
+  "map.draw.tap": {
+    "text": "Touchez un coin",
+    "source_hash": "8228685377b52577",
+    "origin": "claude"
+  },
+  "map.draw.undo": {
+    "text": "Annuler le dernier",
+    "source_hash": "a1baab7fdbeab822",
+    "origin": "claude"
+  },
+  "map.draw.finish": {
+    "text": "Terminer",
+    "source_hash": "75e5c8071ac48827",
+    "origin": "claude"
+  },
+  "map.draw.cancelAria": {
+    "text": "Annuler le tracé",
+    "source_hash": "6c7397c56c352485",
+    "origin": "claude"
+  },
+  "map.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "map.place.tapWhere": {
+    "text": "Touchez l’endroit où {name} habite",
+    "source_hash": "740eee7a69c82ab7",
+    "origin": "claude"
+  },
+  "map.add.move": {
+    "text": "Touchez la carte pour déplacer l’épingle",
+    "source_hash": "f10daaaad69a8b1c",
+    "origin": "claude"
+  },
+  "map.add.type": {
+    "text": "Tapez l’adresse, ou touchez la nouvelle porte",
+    "source_hash": "a5b20d84a1c507ad",
+    "origin": "claude"
+  },
+  "map.place.missing": {
+    "text": "{name} n’est pas sur la carte",
+    "source_hash": "51e6081e017d4fe2",
+    "origin": "claude"
+  },
+  "map.place.place": {
+    "text": "Placer",
+    "source_hash": "db5da4c037cd8f84",
+    "origin": "claude"
+  },
+  "map.place.noPerson": {
+    "text": "Personne introuvable",
+    "source_hash": "db7d7f47a44e8875",
+    "origin": "claude"
+  },
+  "map.turf.notFound": {
+    "text": "Secteur introuvable",
+    "source_hash": "5ca7e30f9c2458aa",
+    "origin": "claude"
+  },
+  "map.turf.notYours": {
+    "text": "Ce n’est pas votre secteur — demandez à votre organisateur",
+    "source_hash": "97ff46e611009561",
+    "origin": "claude"
+  },
+  "map.show.label": {
+    "text": "Afficher :",
+    "source_hash": "6b5d7fd88cc13e2e",
+    "origin": "claude"
+  },
+  "map.draw.aria": {
+    "text": "Tracer un secteur",
+    "source_hash": "1618179e2bc03db8",
+    "origin": "claude"
+  },
+  "map.place.notOn": {
+    "text": "Pas sur la carte",
+    "source_hash": "37c3127044c34d69",
+    "origin": "claude"
+  },
+  "map.placing.paused": {
+    "text": "Le placement des adresses est en pause",
+    "source_hash": "95a154fb1a5af0bf",
+    "origin": "claude"
+  },
+  "map.placing.running": {
+    "text": "Placement des adresses sur la carte",
+    "source_hash": "d1190edc76dffdc5",
+    "origin": "claude"
+  },
+  "map.place.byHand": {
+    "text": "Placer des épingles à la main",
+    "source_hash": "bfe4d7ee38a816a7",
+    "origin": "claude"
+  },
+  "map.copy": {
+    "text": "Copie hors ligne",
+    "source_hash": "297fcb76343afffc",
+    "origin": "claude"
+  },
+  "map.hint": {
+    "text": "Touchez une maison pour commencer",
+    "source_hash": "2d0013609f7ccf69",
+    "origin": "claude"
+  },
+  "map.tiles.noStreets": {
+    "text": "La carte des rues n’affiche pas les rues",
+    "source_hash": "f976cc33001f24d8",
+    "origin": "claude"
+  },
+  "map.tiles.notLoading": {
+    "text": "La carte des rues ne se charge pas",
+    "source_hash": "425035803067d4fb",
+    "origin": "claude"
+  },
+  "map.tiles.tryLook": {
+    "text": "Essayer {look}",
+    "source_hash": "41a18872c1835f3c",
+    "origin": "claude"
+  },
+  "map.tiles.again": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "map.tiles.why": {
+    "text": "Pourquoi?",
+    "source_hash": "6d6d48d9a23594e1",
+    "origin": "claude"
+  },
+  "map.tiles.offline": {
+    "text": "Pas de signal — la carte des rues revient avec lui. Vos portes sont toutes ici.",
+    "source_hash": "31c690a759f5074f",
+    "origin": "claude"
+  },
+  "map.tiles.googleDown": {
+    "text": "Google Maps ne se charge pas — voici la carte gratuite",
+    "source_hash": "9256dabd27a7cf03",
+    "origin": "claude"
+  },
+  "map.tiles.switchedStreets": {
+    "text": "La carte des rues n’affichait pas les rues — passage à {look}",
+    "source_hash": "462e2cecd338d198",
+    "origin": "claude"
+  },
+  "map.tiles.switched": {
+    "text": "La carte des rues ne se chargeait pas — passage à {look}",
+    "source_hash": "fc0940ce7b143b79",
+    "origin": "claude"
+  },
+  "map.filter.mine": {
+    "text": "Mon secteur",
+    "source_hash": "466e877b1e3d7e08",
+    "origin": "claude"
+  },
+  "map.wholeList": {
+    "text": "Toute la liste",
+    "source_hash": "c83f076d026d8275",
+    "origin": "claude"
+  },
+  "map.locate": {
+    "text": "Me localiser",
+    "source_hash": "0f90e9d39cc47995",
+    "origin": "claude"
+  },
+  "map.add.title": {
+    "text": "Ajouter une porte (ou appui long sur la carte)",
+    "source_hash": "afd2541bbfe7e90a",
+    "origin": "claude"
+  },
+  "map.add.aria": {
+    "text": "Ajouter une porte",
+    "source_hash": "50a98b2b6c2b9e88",
+    "origin": "claude"
+  },
+  "map.add.door": {
+    "text": "Porte",
+    "source_hash": "ae0003c8ca0afcac",
+    "origin": "claude"
+  },
+  "map.empty.offlineWalk": {
+    "text": "Pas de signal — votre liste de porte-à-porte fonctionne toujours",
+    "source_hash": "2209d47ec3193449",
+    "origin": "claude"
+  },
+  "map.empty.offline": {
+    "text": "Pas de signal — les portes se chargent à votre retour",
+    "source_hash": "89374c8822ddc15f",
+    "origin": "claude"
+  },
+  "map.error.offline": {
+    "text": "Pas de signal — voici les portes déjà chargées",
+    "source_hash": "ab5a587afbdad851",
+    "origin": "claude"
+  },
+  "map.error.turfs": {
+    "text": "Les secteurs ne se sont pas chargés",
+    "source_hash": "f274399d36b95e35",
+    "origin": "claude"
+  },
+  "map.empty.area": {
+    "text": "Demandez à base.win de définir votre territoire, pour que la carte s’ouvre sur votre ville.",
+    "source_hash": "49eee7d480182b82",
+    "origin": "claude"
+  },
+  "map.empty.nobody": {
+    "text": "Personne au dossier ici",
+    "source_hash": "ac0ec822abd373fc",
+    "origin": "claude"
+  },
+  "map.empty.back": {
+    "text": "Retour à votre liste",
+    "source_hash": "5ee4b8f30c2e9133",
+    "origin": "claude"
+  },
+  "map.empty.noTurf": {
+    "text": "Pas encore de secteur — votre organisateur vous en donne un, et ses portes s’affichent ici",
+    "source_hash": "9acedc91b614e6ee",
+    "origin": "claude"
+  },
+  "map.empty.noDoorsTurf": {
+    "text": "Pas encore de portes dans vos secteurs — demandez à votre organisateur",
+    "source_hash": "00cd3163b546922b",
+    "origin": "claude"
+  },
+  "map.empty.noDoors": {
+    "text": "Pas encore de portes",
+    "source_hash": "77c5f3e8016ef8b7",
+    "origin": "claude"
+  },
+  "map.add.button": {
+    "text": "+ Ajouter une porte",
+    "source_hash": "e27ec68078fc7842",
+    "origin": "claude"
+  },
+  "map.empty.noDoorsAsk": {
+    "text": "Pas encore de portes — demandez à votre organisateur",
+    "source_hash": "b0643b72f6eda60f",
+    "origin": "claude"
+  },
+  "map.check.close": {
+    "text": "Fermer la vérification de la carte",
+    "source_hash": "9a8f8e39b7f80a6b",
+    "origin": "claude"
+  },
+  "map.filter.all": {
+    "text": "Tous",
+    "source_hash": "8af5178f0d2f3d45",
+    "origin": "claude"
+  },
+  "map.filter.support": {
+    "text": "Oui (1–2)",
+    "source_hash": "8fdc5977c4e800d3",
+    "origin": "claude"
+  },
+  "map.filter.undecided": {
+    "text": "Indécis",
+    "source_hash": "72d1b83c959728a1",
+    "origin": "claude"
+  },
+  "map.filter.opposed": {
+    "text": "Opposés",
+    "source_hash": "93a3714ea181528b",
+    "origin": "claude"
+  },
+  "map.filter.unrated": {
+    "text": "Non évalués",
+    "source_hash": "58477d319a8637b8",
+    "origin": "claude"
+  },
+  "map.filter.signs": {
+    "text": "A une pancarte",
+    "source_hash": "7131cf99b103421f",
+    "origin": "claude"
+  },
+  "map.filter.gotv": {
+    "text": "Oui, n’a pas voté",
+    "source_hash": "d18e5b6b5ff3342f",
+    "origin": "claude"
+  },
+  "map.filter.voted": {
+    "text": "A voté",
+    "source_hash": "bc6258eae9e969c1",
+    "origin": "claude"
+  },
+  "map.zoom.signs": {
+    "text": "les pancartes",
+    "source_hash": "e742d511e81a6d91",
+    "origin": "claude"
+  },
+  "map.zoom.voted": {
+    "text": "qui a voté",
+    "source_hash": "d9382b6b4c0ebd3a",
+    "origin": "claude"
+  },
+  "map.zoom.gotv": {
+    "text": "les sympathisants qui n’ont pas voté",
+    "source_hash": "f01a0b64ebf11dfd",
+    "origin": "claude"
+  },
+  "map.zoom.each": {
+    "text": "Zoomez pour voir chaque porte",
+    "source_hash": "9d5a6b8460e5cf5b",
+    "origin": "claude"
+  },
+  "map.zoom.see": {
+    "text": "Zoomez pour voir {what}",
+    "source_hash": "daf0afa45457a5e0",
+    "origin": "claude"
+  },
+  "map.filter.voting": {
+    "text": "Vote {name}",
+    "source_hash": "d8c17c49382a4db2",
+    "origin": "claude"
+  },
+  "map.key.unrated": {
+    "text": "Pas encore demandé",
+    "source_hash": "c17431fe194da8e4",
+    "origin": "claude"
+  },
+  "map.key.support": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "map.key.undecided": {
+    "text": "Indécis",
+    "source_hash": "72d1b83c959728a1",
+    "origin": "claude"
+  },
+  "map.key.opposed": {
+    "text": "Opposé",
+    "source_hash": "93a3714ea181528b",
+    "origin": "claude"
+  },
+  "map.count.units": {
+    "text": {
+      "one": "{count} logement",
+      "many": "{count} logements",
+      "other": "{count} logements"
+    },
+    "source_hash": "9308c80b8126ceef",
+    "origin": "claude"
+  },
+  "map.count.doors": {
+    "text": {
+      "one": "{count} porte",
+      "many": "{count} portes",
+      "other": "{count} portes"
+    },
+    "source_hash": "9a0c4a2a637da39f",
+    "origin": "claude"
+  },
+  "map.count.people": {
+    "text": {
+      "one": "{count} personne",
+      "many": "{count} personnes",
+      "other": "{count} personnes"
+    },
+    "source_hash": "3f689c8354420b5c",
+    "origin": "claude"
+  },
+  "map.bldg.label": {
+    "text": "{address}, immeuble, {units}",
+    "source_hash": "ceeda918f8b922d3",
+    "origin": "claude"
+  },
+  "map.bldg.tag": {
+    "text": "Immeuble",
+    "source_hash": "f7997a6d015e06a4",
+    "origin": "claude"
+  },
+  "map.house.label": {
+    "text": "{address}, maison de {count} portes : {doors}",
+    "source_hash": "c0d680ce11455884",
+    "origin": "claude"
+  },
+  "map.cluster.title": {
+    "text": "{doors} — touchez pour zoomer",
+    "source_hash": "fe139701c881da6a",
+    "origin": "claude"
+  },
+  "map.key.blocks": {
+    "text": "Chaque carré est un pâté de maisons — zoomez pour voir les portes",
+    "source_hash": "799becd8255df3c0",
+    "origin": "claude"
+  },
+  "map.key.dotsSquares": {
+    "text": "Chaque point est une porte, chaque carré un immeuble",
+    "source_hash": "2c922d9aec882e5d",
+    "origin": "claude"
+  },
+  "map.key.dots": {
+    "text": "Chaque point est une porte",
+    "source_hash": "7a9abb1dee1818cb",
+    "origin": "claude"
+  },
+  "map.show.pillLoading": {
+    "text": "chargement",
+    "source_hash": "d116c90de94e58be",
+    "origin": "claude"
+  },
+  "map.show.pillZoom": {
+    "text": "zoomez pour compter",
+    "source_hash": "617d281fd5321099",
+    "origin": "claude"
+  },
+  "map.show.inView": {
+    "text": "{count} à l’écran",
+    "source_hash": "a73d9bd172b3cec8",
+    "origin": "claude"
+  },
+  "map.show.pillAria": {
+    "text": "Afficher : {filter}, {count}",
+    "source_hash": "0a5ca6fd346bd531",
+    "origin": "claude"
+  },
+  "map.place.notOnAria": {
+    "text": "{people} pas sur la carte",
+    "source_hash": "9a5ff4116cbba05c",
+    "origin": "claude"
+  },
+  "map.empty.needPin": {
+    "text": {
+      "one": "{count} personne a besoin d’une épingle",
+      "many": "{count} personnes ont besoin d’une épingle",
+      "other": "{count} personnes ont besoin d’une épingle"
+    },
+    "source_hash": "eb4aa1f461b068d8",
+    "origin": "claude"
+  },
+  "map.placing.words": {
+    "text": "Placement des adresses · {done} sur {total}",
+    "source_hash": "1ee9f9f003f16dfe",
+    "origin": "claude"
+  },
+  "map.placing.wordsPaused": {
+    "text": "Placement des adresses en pause · {done} sur {total}",
+    "source_hash": "f2a7e956942249e5",
+    "origin": "claude"
+  },
+  "map.counts.peopleAnd": {
+    "text": "Personnes à l’écran, selon leur évaluation — zoomez pour voir les portes, et {what}.",
+    "source_hash": "50988e26226b9888",
+    "origin": "claude"
+  },
+  "map.counts.people": {
+    "text": "Personnes à l’écran, selon leur évaluation — zoomez pour voir les portes.",
+    "source_hash": "899ec345bef52ef9",
+    "origin": "claude"
+  },
+  "map.counts.doors": {
+    "text": "Portes à l’écran.",
+    "source_hash": "c8e45d85caf40612",
+    "origin": "claude"
+  },
+  "map.unit.next": {
+    "text": "Logement suivant · {unit}",
+    "source_hash": "e865066cda49ab70",
+    "origin": "claude"
+  },
+  "map.tiles.offGoogle": {
+    "text": "réglage Google Maps ignoré",
+    "source_hash": "fba9badfc7e10523",
+    "origin": "claude"
+  },
+  "map.tiles.offProvider": {
+    "text": "nom du fournisseur ignoré",
+    "source_hash": "a52cf203f0edc444",
+    "origin": "claude"
+  },
+  "map.tiles.offUrl": {
+    "text": "adresse personnalisée ignorée",
+    "source_hash": "1d83ddb3a52943ed",
+    "origin": "claude"
+  },
+  "map.tiles.offZoom": {
+    "text": "zoom maximal ignoré",
+    "source_hash": "6b6150ebbc2a9c16",
+    "origin": "claude"
+  },
+  "map.tiles.offCarto": {
+    "text": "CARTO exige maintenant une clé — le réglage de la clé CARTO (BASE_TILE_CARTO_KEY)",
+    "source_hash": "dbaf692786743deb",
+    "origin": "claude"
+  },
+  "map.tiles.lineOff": {
+    "text": "Tuiles de carte : {source} — {off}",
+    "source_hash": "a22753a31d3d13b3",
+    "origin": "claude"
+  },
+  "map.tiles.line": {
+    "text": "Tuiles de carte : {source}",
+    "source_hash": "fed645b255dc721a",
+    "origin": "claude"
+  }
+}
