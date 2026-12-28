@@ -927,5 +927,604 @@
     "text": "Date dépassée",
     "source_hash": "d1b4b41b2f513f66",
     "origin": "claude"
+  },
+  "people.pf.tier.monthly": {
+    "text": "Donateur mensuel",
+    "source_hash": "d1aa1a22799c9c14",
+    "origin": "claude"
+  },
+  "people.pf.tier.oneTime": {
+    "text": "Donateur",
+    "source_hash": "19b9e5a4a56ea39d",
+    "origin": "claude"
+  },
+  "people.pf.outcome.contacted": {
+    "text": "Parlé",
+    "source_hash": "bd16d95aa397251a",
+    "origin": "claude"
+  },
+  "people.pf.outcome.noAnswer": {
+    "text": "Pas de réponse",
+    "source_hash": "d77628c73d5a1513",
+    "origin": "claude"
+  },
+  "people.pf.outcome.refused": {
+    "text": "Refus",
+    "source_hash": "c8c1b8775a0354f5",
+    "origin": "claude"
+  },
+  "people.pf.outcome.moved": {
+    "text": "Déménagé",
+    "source_hash": "c38911235f7ba81a",
+    "origin": "claude"
+  },
+  "people.pf.outcome.inaccessible": {
+    "text": "Pas d’accès",
+    "source_hash": "d4b559868042d410",
+    "origin": "claude"
+  },
+  "people.pf.outcome.leftLit": {
+    "text": "Dépliant laissé",
+    "source_hash": "c97008c53d31c1bd",
+    "origin": "claude"
+  },
+  "people.pf.outcome.leftMessage": {
+    "text": "Message laissé",
+    "source_hash": "a34fb581bd25eccf",
+    "origin": "claude"
+  },
+  "people.pf.channel.door": {
+    "text": "Porte",
+    "source_hash": "ae0003c8ca0afcac",
+    "origin": "claude"
+  },
+  "people.pf.channel.phone": {
+    "text": "Téléphone",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.pf.channel.text": {
+    "text": "Texto",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "people.pf.channel.inPerson": {
+    "text": "En personne",
+    "source_hash": "0a22abed3ded6dbb",
+    "origin": "claude"
+  },
+  "people.pf.channel.mainstreet": {
+    "text": "Rue principale",
+    "source_hash": "6b77b2ff8866a851",
+    "origin": "claude"
+  },
+  "people.pf.channel.email": {
+    "text": "Courriel",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "people.pf.sign.requested": {
+    "text": "À installer",
+    "source_hash": "0ce5c899d2e13b5b",
+    "origin": "claude"
+  },
+  "people.pf.sign.installed": {
+    "text": "Installée",
+    "source_hash": "0eb7a9f0aa317f81",
+    "origin": "claude"
+  },
+  "people.pf.sign.removed": {
+    "text": "Retirée",
+    "source_hash": "35f15fe95d50a383",
+    "origin": "claude"
+  },
+  "people.pf.signShort.lawn": {
+    "text": "Pelouse",
+    "source_hash": "00d5dccd8b5f44d7",
+    "origin": "claude"
+  },
+  "people.pf.signShort.window": {
+    "text": "Fenêtre",
+    "source_hash": "03d259441be09db5",
+    "origin": "claude"
+  },
+  "people.pf.signShort.large": {
+    "text": "Grande",
+    "source_hash": "059bdeb719c57f0f",
+    "origin": "claude"
+  },
+  "people.pf.signShort.billboard": {
+    "text": "Panneau",
+    "source_hash": "ddd32d95827faf8a",
+    "origin": "claude"
+  },
+  "people.pf.back.named": {
+    "text": "← {label}",
+    "source_hash": "575c539f59b4bac1",
+    "origin": "claude"
+  },
+  "people.pf.back.back": {
+    "text": "← Retour",
+    "source_hash": "20d616249f03e1e7",
+    "origin": "claude"
+  },
+  "people.pf.back.people": {
+    "text": "← Personnes",
+    "source_hash": "eb0462e376847a35",
+    "origin": "claude"
+  },
+  "people.pf.back.today": {
+    "text": "← Aujourd’hui",
+    "source_hash": "6ef49ad3ec418370",
+    "origin": "claude"
+  },
+  "people.pf.org": {
+    "text": "org.",
+    "source_hash": "57ec7c539d9cfe3b",
+    "origin": "claude"
+  },
+  "people.pf.edit": {
+    "text": "Modifier",
+    "source_hash": "8443f6f1c070621f",
+    "origin": "claude"
+  },
+  "people.pf.notRated": {
+    "text": "Non évalué",
+    "source_hash": "f00a218cd82dfa3d",
+    "origin": "claude"
+  },
+  "people.pf.dnc": {
+    "text": "Ne pas contacter",
+    "source_hash": "5634a97dcefafc1e",
+    "origin": "claude"
+  },
+  "people.pf.noCall": {
+    "text": "Ne pas appeler",
+    "source_hash": "d5cff24c4aefa633",
+    "origin": "claude"
+  },
+  "people.pf.noEmail": {
+    "text": "Ne pas envoyer de courriels",
+    "source_hash": "58b5f2fdf8227345",
+    "origin": "claude"
+  },
+  "people.pf.bounced": {
+    "text": "Courriel rejeté",
+    "source_hash": "892378699465ed16",
+    "origin": "claude"
+  },
+  "people.pf.bouncedWhy": {
+    "text": "L’adresse a été rejetée ou a signalé un pourriel — corrigez-la sous Modifier",
+    "source_hash": "d16f6b28c358e09b",
+    "origin": "claude"
+  },
+  "people.pf.yearGiven": {
+    "text": "{amount} cette année",
+    "source_hash": "288bf5aee625b44b",
+    "origin": "claude"
+  },
+  "people.pf.yearGivenMonthly": {
+    "text": "{amount} cette année · {monthly}/mois",
+    "source_hash": "ebf41f64dc9bfde6",
+    "origin": "claude"
+  },
+  "people.pf.act.call": {
+    "text": "Appeler",
+    "source_hash": "c507526a798d2e53",
+    "origin": "claude"
+  },
+  "people.pf.act.text": {
+    "text": "Texto",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "people.pf.act.email": {
+    "text": "Courriel",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "people.pf.act.map": {
+    "text": "Carte",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "people.pf.onTheMap": {
+    "text": "Sur la carte",
+    "source_hash": "2e407ccb8669cfe8",
+    "origin": "claude"
+  },
+  "people.pf.placeOnMap": {
+    "text": "Placer sur la carte",
+    "source_hash": "9891dc6f40bbc219",
+    "origin": "claude"
+  },
+  "people.pf.noPin": {
+    "text": "Pas encore d’épingle — placez-en une sur la carte",
+    "source_hash": "eb10439da27c3d3b",
+    "origin": "claude"
+  },
+  "people.pf.sheet": {
+    "text": "Cela vient de la feuille d’un représentant ou d’un coureur ? Utilisez {link} : ces entrées attendent la fermeture des bureaux de vote.",
+    "source_hash": "0cfb1278b46692c8",
+    "origin": "claude"
+  },
+  "people.pf.sheetLink": {
+    "text": "Saisir une feuille",
+    "source_hash": "13dc9146a0c0b63d",
+    "origin": "claude"
+  },
+  "people.pf.movedAsk": {
+    "text": "✓ Déménagé · le bureau demandera où",
+    "source_hash": "b2d92c3de58a5660",
+    "origin": "claude"
+  },
+  "people.pf.note.label": {
+    "text": "Note — enregistrée à votre prochain toucher",
+    "source_hash": "a590ef0e341aeba8",
+    "origin": "claude"
+  },
+  "people.pf.note.example": {
+    "text": "Veut une pancarte de pelouse",
+    "source_hash": "26209cab3c376bc2",
+    "origin": "claude"
+  },
+  "people.pf.note.add": {
+    "text": "+ Ajouter une note",
+    "source_hash": "c2ee3fcae75c2beb",
+    "origin": "claude"
+  },
+  "people.pf.reachedBy": {
+    "text": "Joint par",
+    "source_hash": "0f0060b809253376",
+    "origin": "claude"
+  },
+  "people.pf.change": {
+    "text": "Changer",
+    "source_hash": "5dc7aafb477732a2",
+    "origin": "claude"
+  },
+  "people.pf.saved": {
+    "text": "Enregistré",
+    "source_hash": "d389ab991196f894",
+    "origin": "claude"
+  },
+  "people.pf.savedFinding": {
+    "text": "Enregistré — recherche de la nouvelle adresse sur la carte",
+    "source_hash": "af045fa85b728667",
+    "origin": "claude"
+  },
+  "people.pf.hint.noAddress": {
+    "text": "Sans adresse : l’épingle est retirée de la carte",
+    "source_hash": "88b282037385e82a",
+    "origin": "claude"
+  },
+  "people.pf.hint.moves": {
+    "text": "L’épingle passe à la nouvelle adresse à l’enregistrement",
+    "source_hash": "62f6c8a2bccc89d3",
+    "origin": "claude"
+  },
+  "people.pf.hint.found": {
+    "text": "Repérée sur la carte à l’enregistrement",
+    "source_hash": "a5da6dc583036901",
+    "origin": "claude"
+  },
+  "people.pf.kind": {
+    "text": "Type",
+    "source_hash": "12a418f94c2fa59a",
+    "origin": "claude"
+  },
+  "people.pf.kind.person": {
+    "text": "Personne",
+    "source_hash": "6dcb9c8c164550ea",
+    "origin": "claude"
+  },
+  "people.pf.kind.org": {
+    "text": "Organisation",
+    "source_hash": "7ddf6742e486de4c",
+    "origin": "claude"
+  },
+  "people.pf.editDetails": {
+    "text": "Modifier les détails",
+    "source_hash": "018ae7e0653efa40",
+    "origin": "claude"
+  },
+  "people.pf.name": {
+    "text": "Nom",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "people.pf.phone": {
+    "text": "Téléphone",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "people.pf.email": {
+    "text": "Courriel",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "people.pf.unit": {
+    "text": "Unité",
+    "source_hash": "dda16838aab09ac7",
+    "origin": "claude"
+  },
+  "people.pf.city": {
+    "text": "Ville",
+    "source_hash": "93c9206927cf825d",
+    "origin": "claude"
+  },
+  "people.pf.postal": {
+    "text": "Code postal",
+    "source_hash": "243beb7cf46212a1",
+    "origin": "claude"
+  },
+  "people.pf.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "people.pf.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "people.pf.address": {
+    "text": "Adresse",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "people.pf.onMap": {
+    "text": "Sur la carte",
+    "source_hash": "013bbc8f4ab85146",
+    "origin": "claude"
+  },
+  "people.pf.placePin": {
+    "text": "Placer l’épingle",
+    "source_hash": "e48544076aa71586",
+    "origin": "claude"
+  },
+  "people.pf.theirNote": {
+    "text": "Sa note",
+    "source_hash": "7b430d7ea315d5e3",
+    "origin": "claude"
+  },
+  "people.pf.sameAddress": {
+    "text": "Même adresse",
+    "source_hash": "4b1cd716f0cd8985",
+    "origin": "claude"
+  },
+  "people.pf.noOneElse": {
+    "text": "Personne d’autre.",
+    "source_hash": "871a26379d116327",
+    "origin": "claude"
+  },
+  "people.pf.alsoHere": {
+    "text": "Aussi à cette maison :",
+    "source_hash": "5bda53f78433e4d2",
+    "origin": "claude"
+  },
+  "people.pf.unitPeople": {
+    "text": {
+      "one": "{unit} ({count} personne)",
+      "many": "{unit} ({count} de personnes)",
+      "other": "{unit} ({count} personnes)"
+    },
+    "source_hash": "de5939e7d6c9cca3",
+    "origin": "claude"
+  },
+  "people.pf.unitNobody": {
+    "text": "{unit} (personne au dossier)",
+    "source_hash": "e90c2547180b74e1",
+    "origin": "claude"
+  },
+  "people.pf.done": {
+    "text": "Terminé",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "people.pf.noTags": {
+    "text": "Aucune étiquette.",
+    "source_hash": "0bfd048f8d259dd3",
+    "origin": "claude"
+  },
+  "people.pf.editTags": {
+    "text": "Modifier les étiquettes",
+    "source_hash": "b8b6cf6d21c6d611",
+    "origin": "claude"
+  },
+  "people.pf.noneYet": {
+    "text": "Aucun pour l’instant.",
+    "source_hash": "f15bc7b144403a60",
+    "origin": "claude"
+  },
+  "people.pf.removeRole": {
+    "text": "Retirer {role}",
+    "source_hash": "1d24b7931715864f",
+    "origin": "claude"
+  },
+  "people.pf.addRole": {
+    "text": "Ajouter un rôle",
+    "source_hash": "f3eaa1c0838aa790",
+    "origin": "claude"
+  },
+  "people.pf.add": {
+    "text": "Ajouter",
+    "source_hash": "7ace4e742cf0f3dc",
+    "origin": "claude"
+  },
+  "people.pf.noSigns": {
+    "text": "Aucune pancarte pour l’instant.",
+    "source_hash": "76039a337c30f0ba",
+    "origin": "claude"
+  },
+  "people.pf.signStatus": {
+    "text": "État de la pancarte",
+    "source_hash": "6c0d247aa46050ba",
+    "origin": "claude"
+  },
+  "people.pf.cancelRequest": {
+    "text": "Annuler la demande",
+    "source_hash": "20f449313f4b11b9",
+    "origin": "claude"
+  },
+  "people.pf.requestSign": {
+    "text": "Demander une pancarte",
+    "source_hash": "d073425c39a29b03",
+    "origin": "claude"
+  },
+  "people.pf.noAddressDesk": {
+    "text": "Pas d’adresse — ajoutez-en une sous Détails d’abord.",
+    "source_hash": "b84679f6916bd400",
+    "origin": "claude"
+  },
+  "people.pf.noAddressVolunteer": {
+    "text": "Pas d’adresse au dossier — demandez à votre organisateur.",
+    "source_hash": "723d796c315713be",
+    "origin": "claude"
+  },
+  "people.pf.noShifts": {
+    "text": "Aucun. {link}",
+    "source_hash": "8b722c6f3803ff49",
+    "origin": "claude"
+  },
+  "people.pf.seeShifts": {
+    "text": "Voir les quarts",
+    "source_hash": "fe260ac119386a83",
+    "origin": "claude"
+  },
+  "people.pf.noGifts": {
+    "text": "Aucun don pour l’instant.",
+    "source_hash": "a39e81e644fe8e50",
+    "origin": "claude"
+  },
+  "people.pf.gift.monthly": {
+    "text": "mensuel",
+    "source_hash": "05af3486328538a9",
+    "origin": "claude"
+  },
+  "people.pf.gift.oneTime": {
+    "text": "ponctuel",
+    "source_hash": "879c32ea3eba071e",
+    "origin": "claude"
+  },
+  "people.pf.gift.slate": {
+    "text": "L’équipe à laquelle va cette contribution",
+    "source_hash": "a54f7c08270de780",
+    "origin": "claude"
+  },
+  "people.pf.gift.flagged": {
+    "text": "signalé",
+    "source_hash": "8a8ee807bf6ef043",
+    "origin": "claude"
+  },
+  "people.pf.gift.importedWhy": {
+    "text": "Provient du fichier d’un autre outil",
+    "source_hash": "0b214720bc8a7d78",
+    "origin": "claude"
+  },
+  "people.pf.gift.imported": {
+    "text": "Importé",
+    "source_hash": "ba432e622b9bc59c",
+    "origin": "claude"
+  },
+  "people.pf.logGift": {
+    "text": "Consigner un don",
+    "source_hash": "20e5efefe1fb58f3",
+    "origin": "claude"
+  },
+  "people.pf.sentGmail": {
+    "text": "Envoyé de votre Gmail",
+    "source_hash": "bacabb6db6d73248",
+    "origin": "claude"
+  },
+  "people.pf.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "people.pf.noSignal": {
+    "text": "Pas de signal — ce profil se chargera à votre retour en ligne.",
+    "source_hash": "300fa65d05c3fcff",
+    "origin": "claude"
+  },
+  "people.pf.deleted": {
+    "text": "Cette personne a été supprimée.",
+    "source_hash": "317c420996f34904",
+    "origin": "claude"
+  },
+  "people.pf.gone": {
+    "text": "Personne ici — la fiche a peut-être été retirée.",
+    "source_hash": "716c70c6e9840879",
+    "origin": "claude"
+  },
+  "people.pf.noAnswerSignal": {
+    "text": "Pas de réponse — vérifiez votre signal",
+    "source_hash": "a3af22be38d56a1b",
+    "origin": "claude"
+  },
+  "people.pf.merged": {
+    "text": "Fusionnée — ouvrir sa fiche",
+    "source_hash": "45495e6acf4a83a9",
+    "origin": "claude"
+  },
+  "people.pf.lastContact": {
+    "text": "Dernier contact : {what}",
+    "source_hash": "17547900688f91f6",
+    "origin": "claude"
+  },
+  "people.pf.sec.details": {
+    "text": "Détails",
+    "source_hash": "aaa148cb3fd861d6",
+    "origin": "claude"
+  },
+  "people.pf.sec.more": {
+    "text": "Plus de détails",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "people.pf.sec.knows": {
+    "text": "Connaît",
+    "source_hash": "5e80396308d3d38b",
+    "origin": "claude"
+  },
+  "people.pf.sec.tags": {
+    "text": "Étiquettes",
+    "source_hash": "e20b758344a9d1a6",
+    "origin": "claude"
+  },
+  "people.pf.sec.roles": {
+    "text": "Rôles bénévoles",
+    "source_hash": "d114df09e07da9da",
+    "origin": "claude"
+  },
+  "people.pf.sec.signs": {
+    "text": "Pancartes",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "people.pf.sec.shifts": {
+    "text": "Quarts",
+    "source_hash": "7720fd270ec36609",
+    "origin": "claude"
+  },
+  "people.pf.sec.gifts": {
+    "text": "Dons",
+    "source_hash": "2fe1284c46fea3cf",
+    "origin": "claude"
+  },
+  "people.pf.sec.ladders": {
+    "text": "Parcours",
+    "source_hash": "f6d3905fbca5d467",
+    "origin": "claude"
+  },
+  "people.pf.sec.answers": {
+    "text": "Réponses",
+    "source_hash": "ef846fd749e6af87",
+    "origin": "claude"
+  },
+  "people.pf.sec.history": {
+    "text": "Historique",
+    "source_hash": "03bd2114c141c17c",
+    "origin": "claude"
   }
 }

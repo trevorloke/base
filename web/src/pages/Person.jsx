@@ -39,6 +39,7 @@ import QuickDetails from '../components/QuickDetails.jsx';
 import { UnitSuggestions } from '../components/people.js';
 import { doorLine } from '@base-win/shared/units';
 import './people.css';
+import { t as pt } from '../people-words.js';
 import {
   TextingPersonLink, callsCard, noTexts, textingOn, useTextingPerson, useTextingStatus,
 } from '../components/TextingCard.jsx';
@@ -62,22 +63,23 @@ import { DeletePersonLine } from '../components/DeletePeople.jsx';
 // own is a campaign's, and comes from its server with its label and its rank
 // (donor.label, donor.rank: 0 the highest). A page kept from before the
 // server sent them has a tier with no label: no chip until it is read again.
-const TIER_LABEL = {
-  monthly: 'Monthly donor',
-  'one-time': 'Donor',
-};
+// Word lists read at render, so they follow the member's language.
+const words = (prefix, map) => Object.defineProperties({}, Object.fromEntries(
+  Object.entries(map).map(([k, w]) => [k, { enumerable: true, get: () => pt(`${prefix}.${w}`) }]),
+));
+const TIER_LABEL = words('people.pf.tier', { monthly: 'monthly', 'one-time': 'oneTime' });
 const tierWord = (donor) => (donor?.tier ? TIER_LABEL[donor.tier] || donor.label || null : null);
 // Ink, not yellow: the brand yellow is only ever the screen's one primary
 // button. A named tier: the highest filled, any other outlined.
 const TIER_CLASS = { monthly: 'chip chip-ok', 'one-time': 'chip' };
 const tierClass = (donor) => TIER_CLASS[donor.tier] || (donor.rank === 0 ? 'chip pf-tier pf-tier--super' : 'chip pf-tier');
 
-const OUTCOME_LABEL = {
-  contacted: 'Talked', no_answer: 'No answer', refused: 'Refused', moved: 'Moved', inaccessible: 'No access',
-  left_lit: 'Left lit',
-  left_message: 'Left message',
-};
-const CHANNEL_LABEL = { door: 'Door', phone: 'Phone', text: 'Text', in_person: 'In person', mainstreet: 'Mainstreeting', email: 'Email' };
+const OUTCOME_LABEL = words('people.pf.outcome', {
+  contacted: 'contacted', no_answer: 'noAnswer', refused: 'refused', moved: 'moved', inaccessible: 'inaccessible',
+  left_lit: 'leftLit',
+  left_message: 'leftMessage',
+});
+const CHANNEL_LABEL = words('people.pf.channel', { door: 'door', phone: 'phone', text: 'text', in_person: 'inPerson', mainstreet: 'mainstreet', email: 'email' });
 // Email is logged at the desk only, and only as Talked, No answer or Refused
 // (an email reaches no door: Moved and No access aren't its to say).
 const EMAIL_OUTCOMES = OUTCOMES.filter((o) => o.code === 'no_answer' || o.code === 'refused');
@@ -109,22 +111,22 @@ const STATUS_CHIP = {
   requested: 'chip chip-warn', installed: 'chip chip-ok', removed: 'chip chip-ghost',
 };
 // The Signs screen's words, for the chip and the switch.
-const SIGN_STATUS_WORD = { requested: 'To put up', installed: 'Up', removed: 'Taken down' };
+const SIGN_STATUS_WORD = words('people.pf.sign', { requested: 'requested', installed: 'installed', removed: 'removed' });
 // A request that never went up is taken back (sign.cancel), not "taken down".
 const SIGN_CANCEL = 'cancel';
 // Most-asked first, like the door card.
 const SIGN_ORDER = ['lawn', 'window', 'large', 'billboard'];
-const SIGN_SHORT = { lawn: 'Lawn', window: 'Window', large: 'Large', billboard: 'Billboard' };
+const SIGN_SHORT = words('people.pf.signShort', { lawn: 'lawn', window: 'window', large: 'large', billboard: 'billboard' });
 const SIGN_BUTTONS = [...SIGN_KINDS].sort((a, b) => SIGN_ORDER.indexOf(a.code) - SIGN_ORDER.indexOf(b.code));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // A section that opens on a tap. Closed sections aren't rendered at all.
 // ─────────────────────────────────────────────────────────────────────────────
-function Section({ title, count, open, onToggle, children }) {
+function Section({ name, title, count, open, onToggle, children }) {
   const id = useId();
   // Its own address on the page ("pf-gifts"): History's entries lead here.
   return (
-    <section className="pf-sec" id={`pf-${String(title).toLowerCase().replace(/[^a-z]+/g, '-')}`}>
+    <section className="pf-sec" id={`pf-${String(name).toLowerCase().replace(/[^a-z]+/g, '-')}`}>
       <h2 style={{ margin: 0, fontSize: 'inherit' }}>
         <button type="button" className="pf-sec__btn disclose" aria-expanded={open} aria-controls={id} onClick={onToggle}>
           <span className="pf-sec__title">{title}</span>
@@ -148,13 +150,13 @@ function BackLink({ desk, className = 'eyebrow pf-back' }) {
   const inApp = location.key !== 'default'; // opened from another base.win screen
   if (from?.to) {
     return inApp
-      ? <button type="button" className={className} onClick={() => navigate(-1)}>← {from.label || 'Back'}</button>
-      : <Link to={from.to} className={className}>← {from.label || 'Back'}</Link>;
+      ? <button type="button" className={className} onClick={() => navigate(-1)}>{from.label ? pt('people.pf.back.named', { label: from.label }) : pt('people.pf.back.back')}</button>
+      : <Link to={from.to} className={className}>{from.label ? pt('people.pf.back.named', { label: from.label }) : pt('people.pf.back.back')}</Link>;
   }
-  if (desk) return <Link to="/people" className={className}>← People</Link>;
+  if (desk) return <Link to="/people" className={className}>{pt('people.pf.back.people')}</Link>;
   return inApp
-    ? <button type="button" className={className} onClick={() => navigate(-1)}>← Back</button>
-    : <Link to="/" className={className}>← Today</Link>;
+    ? <button type="button" className={className} onClick={() => navigate(-1)}>{pt('people.pf.back.back')}</button>
+    : <Link to="/" className={className}>{pt('people.pf.back.today')}</Link>;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -197,29 +199,29 @@ function Header({ person, donor, me, desk, onLog, onEmail, emailing = false, con
       <div className="pf-title">
         <h1>
           {person.name}
-          {person.kind === 'org' && <> <span className="chip chip-ghost">org</span></>}
+          {person.kind === 'org' && <> <span className="chip chip-ghost">{pt('people.pf.org')}</span></>}
         </h1>
-        {desk && <button type="button" className="btn btn-quiet pp-btn pf-edit" onClick={onEdit}>Edit</button>}
+        {desk && <button type="button" className="btn btn-quiet pp-btn pf-edit" onClick={onEdit}>{pt('people.pf.edit')}</button>}
       </div>
       <div className="pf-meta">
         {r && <RatingChip code={person.rating} who />}
         {(!r || !named || when) && (
           <span className="pf-word">
-            {r ? <>{!named && ratingSay(scale, person.rating)}{when && <span className="pf-when">{named ? '' : ' · '}{when}</span>}</> : 'Not rated'}
+            {r ? <>{!named && ratingSay(scale, person.rating)}{when && <span className="pf-when">{named ? '' : ' · '}{when}</span>}</> : pt('people.pf.notRated')}
           </span>
         )}
-        {dnc && <span className="chip chip-danger">Do not contact</span>}
-        {!dnc && noCalls(person) && <span className="chip chip-danger">Do not call</span>}
-        {!dnc && emailWhy === 'do_not_email' && <span className="chip chip-danger">Do not email</span>}
+        {dnc && <span className="chip chip-danger">{pt('people.pf.dnc')}</span>}
+        {!dnc && noCalls(person) && <span className="chip chip-danger">{pt('people.pf.noCall')}</span>}
+        {!dnc && emailWhy === 'do_not_email' && <span className="chip chip-danger">{pt('people.pf.noEmail')}</span>}
         {!dnc && emailWhy === 'suppressed' && (
-          <span className="chip chip-warn" title="The address bounced or reported spam — fix it under Edit">Email bounced</span>
+          <span className="chip chip-warn" title={pt('people.pf.bouncedWhy')}>{pt('people.pf.bounced')}</span>
         )}
         {desk && shownLevel?.label && <EngagementChip level={shownLevel} />}
         {/* In your own circle (My people on this phone): every role. */}
         <KnowMeChip person={person} me={me} />
         {/* donor is null for volunteers (the server hides money from them) */}
         {tierShown && (
-          <span className={tierClass(donor)} title={`${fmtMoney(donor.yearCents)} this year${Number(donor.monthlyCents) ? ` · ${fmtMoney(donor.monthlyCents)}/mo` : ''}`}>
+          <span className={tierClass(donor)} title={Number(donor.monthlyCents) ? pt('people.pf.yearGivenMonthly', { amount: fmtMoney(donor.yearCents), monthly: fmtMoney(donor.monthlyCents) }) : pt('people.pf.yearGiven', { amount: fmtMoney(donor.yearCents) })}>
             {tierWord(donor)}
           </span>
         )}
@@ -230,29 +232,29 @@ function Header({ person, donor, me, desk, onLog, onEmail, emailing = false, con
         <div className={`pf-acts${tiles ? '' : ' pf-acts--quiet'}`}>
           {person.phone && !noCalls(person) && (on.voice === false ? (
             <a className="btn pf-act" href={telHref(person.phone)} onClick={() => onLog('phone')}>
-              <Icon name="phone" /> Call
+              <Icon name="phone" /> {pt('people.pf.act.call')}
             </a>
           ) : (
             <Link className="btn pf-act" to={callsCard(person, 'phone')}>
-              <Icon name="phone" /> Call
+              <Icon name="phone" /> {pt('people.pf.act.call')}
             </Link>
           ))}
           {canText && (on.sms === false ? (
             <a className="btn pf-act" href={smsHref(person.phone, textBody(person, me))} onClick={() => onLog('text')}>
-              <Icon name="text" /> Text
+              <Icon name="text" /> {pt('people.pf.act.text')}
             </a>
           ) : (
             <Link className="btn pf-act" to={callsCard(person, 'text')}>
-              <Icon name="text" /> Text
+              <Icon name="text" /> {pt('people.pf.act.text')}
             </Link>
           ))}
           {emailTile && (viaGmail ? (
             <button type="button" className="btn pf-act" onClick={onEmail}>
-              <Icon name="email" /> Email
+              <Icon name="email" /> {pt('people.pf.act.email')}
             </button>
           ) : (
             <a className="btn pf-act" href={`mailto:${person.email}`} onClick={() => onLog('email')}>
-              <Icon name="email" /> Email
+              <Icon name="email" /> {pt('people.pf.act.email')}
             </a>
           ))}
           {person.address && (
@@ -260,8 +262,8 @@ function Header({ person, donor, me, desk, onLog, onEmail, emailing = false, con
             // (person.locate is open to volunteers too). With no Call or Text
             // it's a quiet link, so the rating card stays the first big thing.
             <Link className={tiles ? 'btn pf-act' : 'btn btn-quiet pp-btn pf-maplink'} to={`/map?person=${person.id}`}
-              title={located ? 'On the map' : 'No pin yet — place one on the map'}>
-              <Icon name="map" /> {tiles ? 'Map' : located ? 'On the map' : 'Place on map'}
+              title={located ? pt('people.pf.onTheMap') : pt('people.pf.noPin')}>
+              <Icon name="map" /> {tiles ? pt('people.pf.act.map') : located ? pt('people.pf.onTheMap') : pt('people.pf.placeOnMap')}
             </Link>
           )}
         </div>
@@ -291,7 +293,7 @@ function SheetLine() {
   if (!mode.on || mode.practice || st?.send !== 'after_close' || st.send_open) return null;
   return (
     <p className="gv-sheetline">
-      From a scrutineer’s or runner’s sheet? Use <Link to="/voted?tab=places">Enter a sheet</Link>: those wait until polls close.
+      {pt('people.pf.sheet', { link: <Link key="link" to="/voted?tab=places">{pt('people.pf.sheetLink')}</Link> })}
     </p>
   );
 }
@@ -346,8 +348,8 @@ function RatingCard({ person, refresh, channel, setChannel, cardRef, canMove = f
   // The active survey's questions (door, or calls when reached by phone/text).
   const survey = useSurvey({ context: channel === 'door' ? 'door' : 'calls', personId: person.id, lat: person.lat, lng: person.lng });
   // Logged all the same (it happened), with the reason they shouldn't have been emailed in view.
-  const emailWarn = person.email_why === 'do_not_contact' || isDnc(person) ? 'Do not contact'
-    : person.email_why === 'do_not_email' ? 'Do not email' : null;
+  const emailWarn = person.email_why === 'do_not_contact' || isDnc(person) ? pt('people.pf.dnc')
+    : person.email_why === 'do_not_email' ? pt('people.pf.noEmail') : null;
 
   const log = async (outcome, rating) => {
     const answers = outcome === 'contacted' ? survey.take() : [];
@@ -367,7 +369,7 @@ function RatingCard({ person, refresh, channel, setChannel, cardRef, canMove = f
       // Not reached yet: the door card's words ("Saved on this phone — sends soon").
       const what = `${CHANNEL_LABEL[channel]} · ${contactWord(scale, { rating, outcome })}${answersTail(answers, res.result)}`;
       if (outcome === 'moved' && !canMove) {
-        setSaid({ text: res.queued ? `${queuedText(res)} · Moved · the office will ask where` : '✓ Moved · the office will ask where', what, queued: Boolean(res.queued) });
+        setSaid({ text: res.queued ? `${queuedText(res)} · Moved · the office will ask where` : pt('people.pf.movedAsk'), what, queued: Boolean(res.queued) });
         return;
       }
       setSaid({ text: res.queued ? `${queuedText(res)} · ${what}` : `✓ ${what}`, what, queued: Boolean(res.queued) });
@@ -393,15 +395,15 @@ function RatingCard({ person, refresh, channel, setChannel, cardRef, canMove = f
       <div className="pf-rate__foot">
         {noteOpen ? (
           <div className="field pf-note">
-            <label htmlFor="contact-note">Note — saved with your next tap</label>
+            <label htmlFor="contact-note">{pt('people.pf.note.label')}</label>
             <input id="contact-note" className="input" autoFocus maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)}
-              placeholder="Wants a lawn sign" />
+              placeholder={pt('people.pf.note.example')} />
           </div>
         ) : (
-          <button type="button" className="btn btn-quiet pp-btn pf-note-btn" onClick={() => setNoteOpen(true)}>+ Add a note</button>
+          <button type="button" className="btn btn-quiet pp-btn pf-note-btn" onClick={() => setNoteOpen(true)}>{pt('people.pf.note.add')}</button>
         )}
         <div className="pf-reach">
-          <span className="eyebrow" id={reachId}>Reached by</span>
+          <span className="eyebrow" id={reachId}>{pt('people.pf.reachedBy')}</span>
           <div className="channel-toggle pf-channel" role="group" aria-labelledby={reachId}>
             {(desk ? ['door', 'phone', 'text', 'email'] : ['door', 'phone', 'text']).map((c) => (
               <button key={c} type="button" aria-pressed={channel === c} onClick={() => setChannel(c)}>{CHANNEL_LABEL[c]}</button>
@@ -412,7 +414,7 @@ function RatingCard({ person, refresh, channel, setChannel, cardRef, canMove = f
       {act.error ? <p className="error" role="alert">{act.error}</p> : (
         <div className="pf-status-row">
           <p className="pf-status" role="status">{status}</p>
-          {status && <button type="button" className="btn btn-quiet pp-btn pf-change" onClick={change}>Change</button>}
+          {status && <button type="button" className="btn btn-quiet pp-btn pf-change" onClick={change}>{pt('people.pf.change')}</button>}
         </div>
       )}
     </section>
@@ -480,28 +482,28 @@ function EditDetailsForm({ person, refresh, onClose, focus = 'name' }) {
     if (at) Object.assign(patch, { lat: at.lat, lng: at.lng });
     const res = await act.run('person.update', { id: person.id, ...patch });
     if (!res) return;
-    onClose(moved && patch.address && !at ? 'Saved — finding the new address on the map' : 'Saved');
+    onClose(moved && patch.address && !at ? pt('people.pf.savedFinding') : pt('people.pf.saved'));
   };
 
   const addrHint = !moved ? null
-    : !form.address.trim() ? 'No address: the pin comes off the map'
-      : located ? 'The pin moves to the new address when you save' : 'Found on the map when you save';
+    : !form.address.trim() ? pt('people.pf.hint.noAddress')
+      : located ? pt('people.pf.hint.moves') : pt('people.pf.hint.found');
 
   const kindField = (
     <div className="field" style={{ flex: '0 1 150px' }}>
-      <label htmlFor="ed-kind">Kind</label>
+      <label htmlFor="ed-kind">{pt('people.pf.kind')}</label>
       <select id="ed-kind" className="input" value={form.kind} onChange={set('kind')}>
-        <option value="person">Person</option>
-        <option value="org">Organization</option>
+        <option value="person">{pt('people.pf.kind.person')}</option>
+        <option value="org">{pt('people.pf.kind.org')}</option>
       </select>
     </div>
   );
   return (
-    <form className="inline-form pf-edit-form" onSubmit={submit} ref={formRef} aria-label="Edit details">
+    <form className="inline-form pf-edit-form" onSubmit={submit} ref={formRef} aria-label={pt('people.pf.editDetails')}>
       {form.kind === 'org' ? (
         <div className="form-row">
           <div className="field">
-            <label htmlFor="ed-name">Name</label>
+            <label htmlFor="ed-name">{pt('people.pf.name')}</label>
             <input id="ed-name" className="input" required maxLength={300} autoFocus={focus === 'name'} value={form.name} onChange={set('name')} />
           </div>
           {kindField}
@@ -514,11 +516,11 @@ function EditDetailsForm({ person, refresh, onClose, focus = 'name' }) {
       )}
       <div className="form-row">
         <div className="field">
-          <label htmlFor="ed-phone">Phone</label>
+          <label htmlFor="ed-phone">{pt('people.pf.phone')}</label>
           <input id="ed-phone" className="input mono" type="tel" inputMode="tel" maxLength={40} autoFocus={focus === 'phone'} value={form.phone} onChange={set('phone')} />
         </div>
         <div className="field">
-          <label htmlFor="ed-email">Email</label>
+          <label htmlFor="ed-email">{pt('people.pf.email')}</label>
           <input id="ed-email" className="input" type="email" maxLength={320} autoFocus={focus === 'email'} value={form.email} onChange={set('email')} />
         </div>
       </div>
@@ -530,25 +532,25 @@ function EditDetailsForm({ person, refresh, onClose, focus = 'name' }) {
             hint={addrHint} />
         </div>
         <div className="field" style={{ flex: '0 1 90px' }}>
-          <label htmlFor="ed-unit">Unit</label>
+          <label htmlFor="ed-unit">{pt('people.pf.unit')}</label>
           <input id="ed-unit" className="input" maxLength={40} list="ed-unit-words" value={form.unit} onChange={set('unit')} />
           <UnitSuggestions id="ed-unit-words" />
         </div>
       </div>
       <div className="form-row">
         <div className="field">
-          <label htmlFor="ed-city">City</label>
+          <label htmlFor="ed-city">{pt('people.pf.city')}</label>
           <input id="ed-city" className="input" maxLength={120} value={form.city} onChange={set('city')} />
         </div>
         <div className="field" style={{ flex: '0 1 120px' }}>
-          <label htmlFor="ed-postal">Postal</label>
+          <label htmlFor="ed-postal">{pt('people.pf.postal')}</label>
           <input id="ed-postal" className="input mono" maxLength={20} value={form.postal} onChange={set('postal')} />
         </div>
       </div>
       {act.error && <p className="error">{act.error}</p>}
       <div className="form-actions">
-        <button type="submit" className="btn btn-primary pp-btn" disabled={act.busy}>Save</button>
-        <button type="button" className="btn btn-quiet pp-btn" onClick={() => onClose()}>Cancel</button>
+        <button type="submit" className="btn btn-primary pp-btn" disabled={act.busy}>{pt('people.pf.save')}</button>
+        <button type="button" className="btn btn-quiet pp-btn" onClick={() => onClose()}>{pt('people.pf.cancel')}</button>
       </div>
     </form>
   );
@@ -575,14 +577,14 @@ function Details({ person, household, atHouse = [], refresh, desk, me, editing, 
     <>
       <ul className="contact-lines">
         <li>
-          <span className="k">Phone</span>
+          <span className="k">{pt('people.pf.phone')}</span>
           <span className="v">{person.phone
             ? (ownDialler && !noCalls(person) ? <a className="mono" href={telHref(person.phone)}>{person.phone}</a> : <span className="mono">{person.phone}</span>)
             : none}</span>
         </li>
         {desk && (
           <li>
-            <span className="k">Email</span>
+            <span className="k">{pt('people.pf.email')}</span>
             <span className="v">{person.email ? (person.email_why ? person.email : <a href={`mailto:${person.email}`}>{person.email}</a>) : none}</span>
           </li>
         )}
@@ -595,12 +597,12 @@ function Details({ person, household, atHouse = [], refresh, desk, me, editing, 
           </li>
         )}
         <li>
-          <span className="k">Address</span>
+          <span className="k">{pt('people.pf.address')}</span>
           <span className="v addr-lines">{addressWords(person, move, desk) || (addr.length ? addr.map((l, i) => <div key={i}>{l}</div>) : none)}</span>
           {person.address && (
             <span className="act">
               <Link className="btn btn-quiet pp-btn" to={`/map?person=${person.id}`}>
-                {person.lat != null && person.lng != null ? 'On map' : 'Place pin'}
+                {person.lat != null && person.lng != null ? pt('people.pf.onMap') : pt('people.pf.placePin')}
               </Link>
             </span>
           )}
@@ -609,7 +611,7 @@ function Details({ person, household, atHouse = [], refresh, desk, me, editing, 
 
       {person.note && (
         <div className="pf-their-note">
-          <span className="eyebrow">Their note</span>
+          <span className="eyebrow">{pt('people.pf.theirNote')}</span>
           <p>{person.note}</p>
         </div>
       )}
@@ -618,9 +620,9 @@ function Details({ person, household, atHouse = [], refresh, desk, me, editing, 
 
       {person.address && (desk || household.length > 0) && (
         <>
-          <div className="card-head pf-sub"><span className="eyebrow">Same address</span></div>
+          <div className="card-head pf-sub"><span className="eyebrow">{pt('people.pf.sameAddress')}</span></div>
           {household.length === 0
-            ? <p className="pf-empty">No one else.</p>
+            ? <p className="pf-empty">{pt('people.pf.noOneElse')}</p>
             : (
               <ul className="list-plain">
                 {household.map((h) => (
@@ -637,13 +639,13 @@ function Details({ person, household, atHouse = [], refresh, desk, me, editing, 
           its own door, its first person one tap away. */}
       {person.address && atHouse.length > 0 && (
         <p className="pf-athouse">
-          Also at this house:{' '}
+          {pt('people.pf.alsoHere')}{' '}
           {atHouse.map((h, i) => (
             <span key={`${h.unit}:${h.first_id || i}`}>
               {i > 0 && ' · '}
               {h.first_id
-                ? <Link to={`/people/${h.first_id}`}>{h.unit_words} ({h.people} {h.people === 1 ? 'person' : 'people'})</Link>
-                : <span>{h.unit_words} (nobody on file)</span>}
+                ? <Link to={`/people/${h.first_id}`}>{pt('people.pf.unitPeople', { n: h.people, count: h.people, unit: h.unit_words })}</Link>
+                : <span>{pt('people.pf.unitNobody', { unit: h.unit_words })}</span>}
             </span>
           ))}
         </p>
@@ -655,7 +657,7 @@ function Details({ person, household, atHouse = [], refresh, desk, me, editing, 
       {desk && (
         <div className="pf-row-acts">
           {saved && <span className="pf-saved" role="status">✓ {saved}</span>}
-          <button type="button" className="btn pp-btn" onClick={() => setEditing('name')}>Edit details</button>
+          <button type="button" className="btn pp-btn" onClick={() => setEditing('name')}>{pt('people.pf.editDetails')}</button>
         </div>
       )}
     </>
@@ -688,7 +690,7 @@ function Tags({ person, refresh, desk }) {
         />
         {act.error && <p className="error">{act.error}</p>}
         <div className="pf-row-acts">
-          <button type="button" className="btn pp-btn" onClick={() => setEditing(false)}>Done</button>
+          <button type="button" className="btn pp-btn" onClick={() => setEditing(false)}>{pt('people.pf.done')}</button>
         </div>
       </>
     );
@@ -696,7 +698,7 @@ function Tags({ person, refresh, desk }) {
   return (
     <>
       {tags.length === 0
-        ? <p className="pf-empty">No tags.</p>
+        ? <p className="pf-empty">{pt('people.pf.noTags')}</p>
         : (
           <div className="tag-chips">
             {tags.map((t) => (
@@ -706,7 +708,7 @@ function Tags({ person, refresh, desk }) {
         )}
       {desk && (
         <div className="pf-row-acts">
-          <button type="button" className="btn pp-btn" onClick={() => setEditing(true)}>Edit tags</button>
+          <button type="button" className="btn pp-btn" onClick={() => setEditing(true)}>{pt('people.pf.editTags')}</button>
         </div>
       )}
     </>
@@ -733,14 +735,14 @@ function Roles({ person, roles, refresh, desk }) {
   return (
     <>
       {roles.length === 0
-        ? <p className="pf-empty">None yet.</p>
+        ? <p className="pf-empty">{pt('people.pf.noneYet')}</p>
         : (
           <div className="role-chips">
             {roles.map((r) => (
               <span key={r.id} className="chip removable">
                 {label(r.role)}{r.detail ? <span className="d"> · {r.detail}</span> : null}
                 {desk && (
-                  <button type="button" className="chip-x" aria-label={`Remove ${label(r.role)}`} disabled={act.busy}
+                  <button type="button" className="chip-x" aria-label={pt('people.pf.removeRole', { role: label(r.role) })} disabled={act.busy}
                     onClick={() => act.run('volunteer.unassign', { id: r.id })}>×</button>
                 )}
               </span>
@@ -750,7 +752,7 @@ function Roles({ person, roles, refresh, desk }) {
       {desk && (
         <form className="role-add" onSubmit={add}>
           <div className="field">
-            <label htmlFor="role-pick">Add a role</label>
+            <label htmlFor="role-pick">{pt('people.pf.addRole')}</label>
             <select id="role-pick" className="input" value={role} onChange={(e) => { setRole(e.target.value); setDetail(''); }}>
               <option value="">—</option>
               {VOLUNTEER_ROLES.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
@@ -762,7 +764,7 @@ function Roles({ person, roles, refresh, desk }) {
               <input id="role-detail" className="input" maxLength={200} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder={hint} />
             </div>
           )}
-          <button type="submit" className="btn pp-btn" disabled={!role || act.busy}>Add</button>
+          <button type="submit" className="btn pp-btn" disabled={!role || act.busy}>{pt('people.pf.add')}</button>
         </form>
       )}
       {act.error && <p className="error">{act.error}</p>}
@@ -784,7 +786,7 @@ function Signs({ person, signs, refresh, desk }) {
     : act.run('sign.update', { id: s.id, status: v }));
   return (
     <>
-      {signs.length === 0 && <p className="pf-empty">No signs yet.</p>}
+      {signs.length === 0 && <p className="pf-empty">{pt('people.pf.noSigns')}</p>}
       {signs.map((s) => {
         const cancelable = canCancel && s.status === 'requested';
         const options = cancelable ? ['requested', 'installed', SIGN_CANCEL] : SIGN_STATUSES;
@@ -796,17 +798,17 @@ function Signs({ person, signs, refresh, desk }) {
             </span>
             <span className="head-actions">
               <span className={STATUS_CHIP[s.status] || 'chip'}>{SIGN_STATUS_WORD[s.status] || s.status}</span>
-              <select className="input" aria-label="Sign status" value={s.status} disabled={act.busy}
+              <select className="input" aria-label={pt('people.pf.signStatus')} value={s.status} disabled={act.busy}
                 onChange={(e) => setStatus(s, e.target.value)}>
                 {options.map((st) => (
-                  <option key={st} value={st}>{st === SIGN_CANCEL ? 'Cancel request' : SIGN_STATUS_WORD[st] || st}</option>
+                  <option key={st} value={st}>{st === SIGN_CANCEL ? pt('people.pf.cancelRequest') : SIGN_STATUS_WORD[st] || st}</option>
                 ))}
               </select>
             </span>
           </div>
         );
       })}
-      <div className="card-head pf-sub"><span className="eyebrow">Request a sign</span></div>
+      <div className="card-head pf-sub"><span className="eyebrow">{pt('people.pf.requestSign')}</span></div>
       <div className="pf-row-acts" style={{ marginTop: 0 }}>
         {SIGN_BUTTONS.map((k) => (
           <button key={k.code} type="button" className="btn pp-btn" disabled={act.busy || noAddress} title={k.label}
@@ -817,7 +819,7 @@ function Signs({ person, signs, refresh, desk }) {
       </div>
       {noAddress && (
         <p className="hint" style={{ marginTop: 'var(--s-2)' }}>
-          {desk ? 'No address — add one under Details first.' : 'No address on file — ask your organizer.'}
+          {desk ? pt('people.pf.noAddressDesk') : pt('people.pf.noAddressVolunteer')}
         </p>
       )}
       {act.error && <p className="error">{act.error}</p>}
@@ -828,7 +830,7 @@ function Signs({ person, signs, refresh, desk }) {
 // A shift's time on the campaign's clock (tz), as every shift screen says it.
 function Shifts({ shifts, tz }) {
   if (shifts.length === 0) {
-    return <p className="pf-empty">None. <Link to="/shifts">See shifts</Link></p>;
+    return <p className="pf-empty">{pt('people.pf.noShifts', { link: <Link key="link" to="/shifts">{pt('people.pf.seeShifts')}</Link> })}</p>;
   }
   return (
     <ul className="list-plain">
@@ -861,7 +863,7 @@ function Gifts({ person, gifts, totals, slates = FALLBACK_SLATES }) {
         </div>
       )}
       {gifts.length === 0
-        ? <p className="pf-empty">No gifts yet.</p>
+        ? <p className="pf-empty">{pt('people.pf.noGifts')}</p>
         : (
           <ul className="pf-gifts">
             {gifts.map((g) => (
@@ -870,18 +872,18 @@ function Gifts({ person, gifts, totals, slates = FALLBACK_SLATES }) {
                 <span className="when">{fmtDate(g.date)}</span>
                 {g.method && <span className="chip">{g.method}</span>}
                 {g.cadence === 'monthly'
-                  ? <span className="chip chip-ok">monthly</span>
-                  : <span className="chip chip-ghost">one-time</span>}
-                {slates.length > 1 && g.slate && g.slate !== slates[0].code && <span className="chip" title="The slate this contribution is to">{slateLabel(g.slate, slates)}</span>}
-                {g.flagged && <span className="chip chip-warn" title={g.flag_reason || ''}>flagged</span>}
-                {g.source === 'import' && <span className="chip" title="Brought in from another tool’s file">Imported</span>}
+                  ? <span className="chip chip-ok">{pt('people.pf.gift.monthly')}</span>
+                  : <span className="chip chip-ghost">{pt('people.pf.gift.oneTime')}</span>}
+                {slates.length > 1 && g.slate && g.slate !== slates[0].code && <span className="chip" title={pt('people.pf.gift.slate')}>{slateLabel(g.slate, slates)}</span>}
+                {g.flagged && <span className="chip chip-warn" title={g.flag_reason || ''}>{pt('people.pf.gift.flagged')}</span>}
+                {g.source === 'import' && <span className="chip" title={pt('people.pf.gift.importedWhy')}>{pt('people.pf.gift.imported')}</span>}
                 {g.note && <span className="note">{g.note}</span>}
               </li>
             ))}
           </ul>
         )}
       <div className="pf-row-acts">
-        <Link className="btn pp-btn" to={`/money?new=1&person=${person.id}`}>Log a gift</Link>
+        <Link className="btn pp-btn" to={`/money?new=1&person=${person.id}`}>{pt('people.pf.logGift')}</Link>
       </div>
     </>
   );
@@ -971,7 +973,7 @@ export default function Person() {
   // The sheet closed: sent from Gmail, or handed to the mail app ('mailto').
   const emailDone = (how) => {
     setEmailing(null);
-    if (how === 'sent') toast.show('Sent from your Gmail');
+    if (how === 'sent') toast.show(pt('people.pf.sentGmail'));
     if (how) onLog('email');
   };
   // An entry in History that leads to a section here ("#gifts"): open it,
@@ -988,13 +990,13 @@ export default function Person() {
     if (loaded && desk && location.hash === '#knows') document.getElementById('pf-knows')?.scrollIntoView({ block: 'start' });
   }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (profile.isLoading) return <p className="muted">Loading…</p>;
+  if (profile.isLoading) return <p className="muted">{pt('people.pf.loading')}</p>;
   // No signal and never opened here: they're there, it just can't load yet.
   if (noSignal(profile)) {
     return (
       <div className="pf-page">
         <BackLink desk={desk} />
-        <p className="pp-offline" role="status">No signal — this profile loads when you’re back online.</p>
+        <p className="pp-offline" role="status">{pt('people.pf.noSignal')}</p>
       </div>
     );
   }
@@ -1003,9 +1005,9 @@ export default function Person() {
     const gone = profile.error?.status === 404 || (!profile.isError && !profile.data?.person);
     return (
       <div className="pp-empty">
-        <p>{profile.error?.status === 410 ? 'This person was deleted.' : gone ? 'No one here — they may have been removed.' : noAnswer(profile.error) ? 'No answer — check your signal' : profile.error.message}</p>
+        <p>{profile.error?.status === 410 ? pt('people.pf.deleted') : gone ? pt('people.pf.gone') : noAnswer(profile.error) ? pt('people.pf.noAnswerSignal') : profile.error.message}</p>
         {profile.error?.body?.merged_into && (
-          <Link className="btn btn-primary pp-btn" to={`/people/${profile.error.body.merged_into}`} replace>Merged — open their record</Link>
+          <Link className="btn btn-primary pp-btn" to={`/people/${profile.error.body.merged_into}`} replace>{pt('people.pf.merged')}</Link>
         )}
         <BackLink desk={desk} className="btn pp-btn" />
       </div>
@@ -1060,19 +1062,19 @@ export default function Person() {
       {/* Volunteers get one line instead of the full history. */}
       {!desk && last && (
         <p className="pf-last">
-          Last contact: {fmtShort(last.created_at)} · {CHANNEL_LABEL[last.channel] || last.channel}{lastWhat ? ` · ${lastWhat}` : ''}
+          {pt('people.pf.lastContact', { what: `${fmtShort(last.created_at)} · ${CHANNEL_LABEL[last.channel] || last.channel}${lastWhat ? ` · ${lastWhat}` : ''}` })}
         </p>
       )}
 
       <div className="pf-sections">
-        <Section title="Details" open={!!open.details} onToggle={toggle('details')}>
+        <Section name="Details" title={pt('people.pf.sec.details')} open={!!open.details} onToggle={toggle('details')}>
           <Details person={person} household={household} atHouse={profile.data.at_house || []} refresh={refresh} desk={desk} me={me} editing={editing} setEditing={setEditing}
             move={profile.data.latest_move || null} />
         </Section>
         {/* The campaign's own fields (People → More → Profile fields); with no signal and no copy, it says so.
             The desk always has it: the voter number lives here (ext/voternumber). */}
         {(desk || fields.data?.fields?.length > 0 || noSignal(fields)) && (
-          <Section title="More details" count={filledCount(fields) || ''} open={!!open.more} onToggle={toggle('more')}>
+          <Section name="More details" title={pt('people.pf.sec.more')} count={filledCount(fields) || ''} open={!!open.more} onToggle={toggle('more')}>
             {desk && <PersonSources key={`sources-${person.id}`} personId={person.id} />}
             {desk && <VoterNumber key={`voter-${person.id}`} personId={person.id} />}
             {desk && <SocialsTyped person={person} />}
@@ -1080,48 +1082,48 @@ export default function Person() {
           </Section>
         )}
         {desk && (
-          <Section title="Knows" count={knows.data?.knows?.length || ''} open={!!open.knows} onToggle={toggle('knows')}>
+          <Section name="Knows" title={pt('people.pf.sec.knows')} count={knows.data?.knows?.length || ''} open={!!open.knows} onToggle={toggle('knows')}>
             <PersonKnows person={person} query={knows} me={me} />
           </Section>
         )}
         {/* Tags and roles are desk work: volunteers can't change them (person.update / volunteer.* are desk-only). */}
         {desk && (
-          <Section title="Tags" count={tags.length || ''} open={!!open.tags} onToggle={toggle('tags')}>
+          <Section name="Tags" title={pt('people.pf.sec.tags')} count={tags.length || ''} open={!!open.tags} onToggle={toggle('tags')}>
             <Tags person={person} refresh={refresh} desk={desk} />
           </Section>
         )}
         {desk && (
-          <Section title="Volunteer roles" count={roles.length || ''} open={!!open.roles} onToggle={toggle('roles')}>
+          <Section name="Volunteer roles" title={pt('people.pf.sec.roles')} count={roles.length || ''} open={!!open.roles} onToggle={toggle('roles')}>
             <Roles person={person} roles={roles} refresh={refresh} desk={desk} />
           </Section>
         )}
-        <Section title="Signs" count={signs.length || ''} open={!!open.signs} onToggle={toggle('signs')}>
+        <Section name="Signs" title={pt('people.pf.sec.signs')} count={signs.length || ''} open={!!open.signs} onToggle={toggle('signs')}>
           <Signs person={person} signs={signs} refresh={refresh} desk={desk} />
         </Section>
         {/* Shifts and the full history are desk views; volunteers have Shifts and the line above. */}
         {desk && (
-          <Section title="Shifts" count={shifts.length || ''} open={!!open.shifts} onToggle={toggle('shifts')}>
+          <Section name="Shifts" title={pt('people.pf.sec.shifts')} count={shifts.length || ''} open={!!open.shifts} onToggle={toggle('shifts')}>
             <Shifts shifts={shifts} tz={zoneOf(me)} />
           </Section>
         )}
         {desk && (
-          <Section title="Gifts" count={thisYear ? fmtMoney(Number(thisYear.total_cents)) : gifts.length || ''}
+          <Section name="Gifts" title={pt('people.pf.sec.gifts')} count={thisYear ? fmtMoney(Number(thisYear.total_cents)) : gifts.length || ''}
             open={!!open.gifts} onToggle={toggle('gifts')}>
             <Gifts slates={slatesOf(me)} person={person} gifts={gifts} totals={totals} />
           </Section>
         )}
         {showLadders && (
-          <Section title="Ladders" count={ladders.data.runs.filter((r) => r.status !== 'done').length || ''} open={!!open.ladders} onToggle={toggle('ladders')}>
+          <Section name="Ladders" title={pt('people.pf.sec.ladders')} count={ladders.data.runs.filter((r) => r.status !== 'done').length || ''} open={!!open.ladders} onToggle={toggle('ladders')}>
             <PersonLadders data={ladders.data} name={person.name} />
           </Section>
         )}
         {showAnswers && (
-          <Section title="Answers" count={answers.data.answers.length} open={!!open.answers} onToggle={toggle('answers')}>
+          <Section name="Answers" title={pt('people.pf.sec.answers')} count={answers.data.answers.length} open={!!open.answers} onToggle={toggle('answers')}>
             <PersonAnswers query={answers} />
           </Section>
         )}
         {desk && (
-          <Section title="History" count={timelineCount(history, notSent.length)} open={!!open.history} onToggle={toggle('history')}>
+          <Section name="History" title={pt('people.pf.sec.history')} count={timelineCount(history, notSent.length)} open={!!open.history} onToggle={toggle('history')}>
             <PersonTimeline key={person.id} personId={person.id} name={person.name} all={history} pending={notSent}
               sections={linkedSections} onSection={openSection} />
           </Section>

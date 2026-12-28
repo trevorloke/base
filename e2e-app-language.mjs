@@ -177,6 +177,18 @@ try {
     check('Media reads in French', /Communiqués/.test(mediaText) && /Influenceur/.test(mediaText) && /Animateurs d’émissions/.test(mediaText) && !/Releases|Add a contact|Show hosts|Influencer\b/.test(mediaText), mediaText.slice(0, 300));
     await page.screenshot({ path: `${SHOTS}/${label}-6h-media.png`, fullPage: true });
 
+    // A person's profile: its header, its sections and the contact card read in French.
+    const made = await page.request.post(`${BASE}/api/actions/person.create`, { headers: { origin: BASE }, data: { name: 'Ada Example', phone: '604-555-0142' } });
+    const adaId = (await made.json().catch(() => ({})))?.person?.id;
+    check('a person to open', made.ok() && Boolean(adaId), String(made.status()));
+    await page.goto(`${BASE}/admin/people/${adaId}`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Ada Example', level: 1 }).waitFor({ timeout: 15000 });
+    // The name is the same in every language: wait for a French word, which comes once the words load.
+    await page.getByText('Non évalué').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const profileText = await page.locator('.pf-page').innerText();
+    check('A profile reads in French', /Non évalué/.test(profileText) && /Joint par/.test(profileText) && /Détails/.test(profileText) && /Pancartes/.test(profileText) && !/Not rated|Reached by|\bDetails\b|\bSigns\b/.test(profileText), profileText.slice(0, 400));
+    await page.screenshot({ path: `${SHOTS}/${label}-6k-profile.png`, fullPage: true });
+
     // A volunteer's own letters: the write screen reads in French.
     await page.goto(`${BASE}/letters/new`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Écrire une lettre', level: 1 }).waitFor({ timeout: 15000 });
