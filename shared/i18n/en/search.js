@@ -104,6 +104,8 @@ export default {
   'search.words.shiftsInGoogleCalendar': 'google calendar shifts',
   'search.go.pathToWin': 'Path to win',
   'search.go.city': 'City',
+  'search.go.crews': 'Crews',
+  'search.words.crews': 'seats short shifts ask volunteers who is out',
   'search.words.city': 'blocks lit map neighbourhoods win meter',
   'search.words.pathToWin': 'win number supporters needed pace goal race',
   'search.go.activity': 'Activity',

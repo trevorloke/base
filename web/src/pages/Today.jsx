@@ -87,6 +87,7 @@ import SiteRow from '../components/SiteToday.jsx';
 import { demoServer, t as demoT } from '../demo.js';
 import { eventsOn } from '../events-words.js';
 import { liveT } from '../lang-store.js';
+import CrewAsks from '../components/CrewAsks.jsx';
 import todayEnglish from '@base-win/shared/i18n/en/today.js';
 import decideEnglish from '@base-win/shared/i18n/en/decide.js';
 
@@ -1037,6 +1038,9 @@ function VolunteerToday({ b, me }) {
       {/* Their walk list on a map that folds away (only with doors left). */}
       {firstOpen && !done && <MapWindow me={me} turfId={firstOpen.id} />}
 
+      {/* The desk asked whether they can take a seat on a short shift (ext/crews). */}
+      <CrewAsks me={me} />
+
       <ul className="today-rows today-next">
         <VoteInfoRow b={b} />
         <VolunteerShiftRow shifts={b.shifts ?? []} me={me} turfs={b.shiftTurfs} />
@@ -1287,6 +1291,7 @@ function DeskToday({ b, me, nav, toast }) {
         </p>
       )}
 
+      <CrewAsks me={me} />
       <NeedsYou b={b} me={me} />
 
       {/* Always something under it: the Calendar row, then the next shift and the filing dates. */}

@@ -34,6 +34,7 @@ export const TABLES = {
   survey_responses: del(['survey answer', 'survey answers'], 'person_id'),
   volunteer_roles: del(['volunteer role', 'volunteer roles'], 'person_id'),
   shift_assignments: del(['shift', 'shifts'], 'person_id'),
+  shift_asks: del(['ask to fill a shift', 'asks to fill shifts'], 'person_id'),
   shift_notices: del(['shift notice', 'shift notices'], 'person_id'),
   relationships: { ...del(['relationship', 'relationships'], 'person_a', 'person_b'), nulls: ['from_person', 'brought_in'] },
   person_not_dupes: del(['duplicates ruling', 'duplicates rulings'], 'a', 'b'),
