@@ -1,6 +1,7 @@
 // One meter for every outside service that base.win pays for by use and
 // bills on to the campaign: texts, calls, email, website translation and
-// Google address lookups. (Agents keep their own per-run record,
+// Google address lookups and map tiles, and the campaign number's monthly
+// rent. (Agents keep their own per-run record,
 // ext/agents; the Usage screen adds them in.)
 //
 //   meter(service, units, { kind, billable, workspaceId })
@@ -35,8 +36,10 @@ export const SERVICES = {
   email: { unit: 'email' },
   translate: { unit: 'character' },
   lookup: { unit: 'lookup' },
+  map: { unit: 'tile' },
+  number: { unit: 'month' },
 };
-const PRICES = { text: 8300, call: 14000, email: 900, translate: 20, lookup: 17000 };
+const PRICES = { text: 8300, call: 14000, email: 900, translate: 20, lookup: 17000, map: 600, number: 1_150_000 };
 
 export const priceOf = (service) => {
   let own = null;
@@ -107,7 +110,23 @@ export const flushUsage = (db) => {
   });
   return flushing;
 };
-export const startUsageFlush = (db, everyMs = 30_000) => setInterval(() => { flushUsage(db); }, everyMs).unref?.();
+// The campaign's phone number is rented by the month: one row a month on a
+// server that has a number, written once (the first of the month is its day).
+export const rentNumber = async (db) => {
+  if (!String(process.env.TWILIO_ACCOUNT_SID || '').trim() || !String(process.env.TWILIO_FROM || '').trim()) return false;
+  const cost = priceOf('number');
+  const r = await db.query(
+    `insert into service_usage (workspace_id, day, service, kind, units, cost_micros, charge_micros)
+     values (null, date_trunc('month', current_date)::date, 'number', '', 1, $1, $2)
+     on conflict ((coalesce(workspace_id, '00000000-0000-0000-0000-000000000000'::uuid)), day, service, kind) do nothing`,
+    [cost, cost * USAGE_MARKUP],
+  );
+  return (r.affectedRows ?? r.rowCount ?? 0) > 0;
+};
+export const startUsageFlush = (db, everyMs = 30_000) => setInterval(() => {
+  flushUsage(db);
+  rentNumber(db).catch((e) => console.error(`number rent not counted (${String(e.message).slice(0, 120)})`));
+}, everyMs).unref?.();
 export const _forgetUsageForTest = () => held.clear();
 
 // What a campaign pays. base.win's own cost never leaves this file's table.

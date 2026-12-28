@@ -10,7 +10,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshDb, Client, own, runTag } from './helpers.js';
-import { meter, flushUsage, textSegments, priceOf, usageOf, USAGE_MARKUP, _forgetUsageForTest } from '../lib/usage.js';
+import { meter, flushUsage, textSegments, priceOf, usageOf, rentNumber, USAGE_MARKUP, _forgetUsageForTest } from '../lib/usage.js';
 import { sendEmail, sendText } from '../lib/notify.js';
 import { sendSms } from '../ext/texting/twilio.js';
 import { startFakeTwilio } from './fake-twilio.js';
@@ -117,4 +117,15 @@ test('a text Twilio took is counted where it leaves the server; one it refused i
     for (const k of ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM', 'TWILIO_API_BASE']) delete process.env[k];
     await fake.close();
   }
+});
+
+test('the campaign number’s rent is counted once a month, only where there is a number', async () => {
+  assert.equal(await rentNumber(db), false);
+  Object.assign(process.env, { TWILIO_ACCOUNT_SID: 'ACtest', TWILIO_FROM: '+16045550100' });
+  try {
+    assert.equal(await rentNumber(db), true);
+    assert.equal(await rentNumber(db), false);
+    const rows = (await db.query(`select units, cost_micros, charge_micros, to_char(day, 'DD') as dd from service_usage where service = 'number'`)).rows;
+    assert.deepEqual(rows.map((r) => [Number(r.units), Number(r.cost_micros), Number(r.charge_micros), r.dd]), [[1, priceOf('number'), priceOf('number') * 3, '01']]);
+  } finally { delete process.env.TWILIO_ACCOUNT_SID; delete process.env.TWILIO_FROM; }
 });

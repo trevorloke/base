@@ -12,7 +12,7 @@ import './agents-settings.css';
 export const usageT = makeT('en', { english });
 const t = usageT;
 const fmt = makeFormat('en');
-const KIND = { essential: 'usage.kind.essential', notice: 'usage.kind.notice', person: 'usage.kind.toPerson', caller: 'usage.kind.toCaller' };
+const KIND = { received: 'usage.kind.received', essential: 'usage.kind.essential', notice: 'usage.kind.notice', person: 'usage.kind.toPerson', caller: 'usage.kind.toCaller' };
 
 export default function UsageSettings() {
   const q = useQuery({ queryKey: ['usage'], queryFn: () => apiGet('/usage') });

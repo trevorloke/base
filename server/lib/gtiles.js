@@ -35,6 +35,7 @@
 import { googleTrouble } from './googleerr.js';
 import { geoBox } from './org.js';
 import { count } from './gusage.js';
+import { meter } from './usage.js';
 import { demoMapOn, mapTilesFetch } from './demoguard.js';
 import './democaps.js'; // the demo's daily map limits, which the lock asks
 
@@ -175,6 +176,8 @@ export const fetchTile = async (z, x, y, look = standardLook()) => {
   trouble = null;
   lastOkAt = Date.now();
   count('tiles');
+  // Each tile Google served is billed (lib/usage.js). The demo's map is base.win's own.
+  if (!demoMapOn()) meter('map', 1, { kind: 'tiles' });
   const cacheControl = String(res.headers.get('cache-control') || '').trim().slice(0, 200) || null;
   return { status: 200, body: await res.arrayBuffer(), type: res.headers.get('content-type') || 'image/png', cacheControl };
 };

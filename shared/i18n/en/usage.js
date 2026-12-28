@@ -4,8 +4,8 @@
 export default {
   'usage.tab': 'Usage',
   'usage.title': 'Usage',
-  'usage.about': 'Texts, calls, email, website translation, address lookups and agents are billed by use. This is what the campaign has used in the last {days} days and what it costs.',
-  'usage.aboutCounts': 'This is what the campaign has used in the last {days} days: texts, calls, email, website translation, address lookups and agents.',
+  'usage.about': 'Texts, calls, email, website translation, Google’s map and address lookups, and agents are billed by use. This is what the campaign has used in the last {days} days and what it costs.',
+  'usage.aboutCounts': 'This is what the campaign has used in the last {days} days: texts, calls, email, website translation, Google’s map and address lookups, and agents.',
   'usage.none': 'Nothing used yet.',
   'usage.col.what': 'Service',
   'usage.col.used': 'Used',
@@ -19,6 +19,9 @@ export default {
   'usage.service.translate': 'Website translation',
   'usage.service.lookup': 'Address lookups',
   'usage.service.agents': 'Agents',
+  'usage.service.map': 'Google map',
+  'usage.service.number': 'Campaign phone number',
+  'usage.kind.received': 'received',
   'usage.kind.essential': 'sign-in, security and receipts',
   'usage.kind.notice': 'shift notices',
   'usage.kind.toPerson': 'to the person',
@@ -28,5 +31,7 @@ export default {
   'usage.unit.email': { one: '{n} email', other: '{n} emails' },
   'usage.unit.character': { one: '{n} character', other: '{n} characters' },
   'usage.unit.lookup': { one: '{n} lookup', other: '{n} lookups' },
+  'usage.unit.tile': { one: '{n} map tile', other: '{n} map tiles' },
+  'usage.unit.month': { one: '{n} month', other: '{n} months' },
   'usage.unit.run': { one: '{n} run', other: '{n} runs' },
 };

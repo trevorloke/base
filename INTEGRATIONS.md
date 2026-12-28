@@ -496,8 +496,8 @@ never base.win's cost.
   `{"text": 7900, "call": 14000, "email": 400, "translate": 20, "lookup": 17000}`.
 - Email the product can't work without (sign-in, security, receipts, an
   invitation to join) is counted and not charged.
-- Not counted yet: texts a campaign receives, a Twilio number's monthly
-  rent, and Google's map background where a Google key is set.
+- Also counted: texts the campaign receives, each Google map tile served
+  (where Google is the map), and the campaign number's rent, once a month.
 - A campaign sees counts only, with no amounts, until base.win sets
   `BASE_USAGE_BILLED=on` on its service: a client who was never told about
   usage charges would read a figure as a bill. Agents show their cost
