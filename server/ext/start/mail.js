@@ -56,7 +56,7 @@ export const linkMark = (token) => createHash('sha256').update(String(token)).di
 export const sendReady = (row, url, { token, again = false } = {}) => {
   if (!emailConfigured()) return null;
   const words = readyEmail({ name: row.name, orgName: row.org_name, slug: row.slug, url, where: linkWhere(row), again });
-  return inBackground(async () => said('ready email', row.slug, await sendEmail({
+  return inBackground(async () => said('ready email', row.slug, await sendEmail({ essential: true,
     to: row.email, subject: words.subject, text: words.text, idempotencyKey: `start-ready-${row.id}-${linkMark(token ?? url)}`,
   })));
 };
@@ -75,7 +75,7 @@ export const tellOwner = (row, state, at = Date.now()) => {
   if (!NOTICE_STATES.includes(state) || !to.length || !emailConfigured()) return null;
   const words = noticeEmail({ slug: row.slug, orgName: row.org_name, kind: row.kind, state });
   const when = new Date(at).getTime();
-  return inBackground(() => Promise.all(to.map(async (address) => said(`${state} notice`, row.slug, await sendEmail({
+  return inBackground(() => Promise.all(to.map(async (address) => said(`${state} notice`, row.slug, await sendEmail({ essential: true,
     to: address, subject: words.subject, text: words.text,
     // One send per address for this move: a sender that saw it once never sends it twice.
     idempotencyKey: `start-notice-${row.id}-${state}-${when}-${createHash('sha256').update(address).digest('hex').slice(0, 8)}`,
@@ -94,7 +94,7 @@ export const tellOwnerOfList = (kind, { tell, max, at = Date.now() }) => {
   const words = listEmail({ kind, tell, max });
   const day = new Date(at).toISOString().slice(0, 10);
   return inBackground(() => Promise.all(to.map(async (address) => {
-    const r = await sendEmail({
+    const r = await sendEmail({ essential: true,
       to: address, subject: words.subject, text: words.text,
       idempotencyKey: `start-list-${kind}-${day}-${createHash('sha256').update(address).digest('hex').slice(0, 8)}`,
     });

@@ -15,6 +15,8 @@ import { setting } from '@base-win/shared/old-names';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { textConfigured } from '../../lib/notify.js';
 import { reachHeld } from '../../lib/sandbox.js';
+import { meter, textSegments } from '../../lib/usage.js';
+import { serviceOff } from '../../lib/services.js';
 
 export const smsReady = () => textConfigured();
 export const publicBase = () => String(setting('BASE_PUBLIC_URL') || '').trim().replace(/\/$/, '');
@@ -29,6 +31,9 @@ const twilioPost = async (resource, params) => {
   // a text or a call to anyone else is not asked of Twilio at all.
   const held = reachHeld(params.To);
   if (held) return { ok: false, code: null, detail: held };
+  // The campaign's own switch for texts and calls (lib/services.js).
+  const off = serviceOff('text');
+  if (off) return { ok: false, code: null, detail: off };
   const sid = process.env.TWILIO_ACCOUNT_SID;
   const auth = Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64');
   const form = new URLSearchParams();
@@ -44,6 +49,8 @@ const twilioPost = async (resource, params) => {
     if (!res.ok) {
       return { ok: false, code: json?.code ?? null, detail: `Twilio ${res.status}${json?.message ? `: ${String(json.message).slice(0, 200)}` : ''}` };
     }
+    // A text Twilio took is counted here, the one way out (lib/usage.js). A call is counted when its length is known (public.js).
+    if (resource === 'Messages') meter('text', textSegments(params.Body), { kind: 'campaign' });
     return { ok: true, sid: json?.sid || null };
   } catch (e) {
     return { ok: false, code: null, detail: `Twilio unreachable: ${String(e?.message || e).slice(0, 160)}` };

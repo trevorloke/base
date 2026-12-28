@@ -1,0 +1,26 @@
+/* Decide (pages/Decide.jsx): drafts waiting for a yes, approved, and done. */
+.dc-page { max-width: 760px; }
+.dc-about { margin: 0 0 var(--s-4); font-size: 15px; color: var(--text-2); }
+.dc-tabs { margin-bottom: var(--s-4); }
+.dc-tabs > .rq-pill { min-width: 96px; padding: 4px 16px; }
+.dc-empty { color: var(--text-2); }
+.dc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+.dc-draft { padding: var(--s-4); background: var(--paper-0); border: var(--border); border-radius: var(--r-card); min-width: 0; }
+.dc-draft__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+.dc-draft__title { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.dc-draft__meta { margin: var(--s-1) 0 var(--s-3); font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+.dc-words { padding: var(--s-3); background: var(--paper-1); border-radius: var(--r-ctrl); }
+.dc-words__body { margin: 0; font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dc-words__parts { margin: 0; display: grid; gap: var(--s-2); }
+.dc-words__parts dt { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.dc-words__parts dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dc-checks { margin: var(--s-3) 0 0; padding-inline-start: var(--s-4); font-size: 14px; color: var(--text-2); }
+.dc-draft__line { margin: var(--s-2) 0 0; font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+.dc-draft__line--warn { color: var(--danger); font-weight: 600; }
+.dc-acts { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-3); }
+.dc-acts .btn { min-height: var(--ctl); display: inline-flex; align-items: center; justify-content: center; padding: 0 16px; }
+.dc-acts__note { font-size: 14px; color: var(--text-2); }
+.btn.dc-quiet { margin-inline-start: auto; background: transparent; border-color: transparent; color: var(--text-2); text-decoration: underline; }
+.dc-decline { margin-top: var(--s-3); display: grid; gap: var(--s-2); }
+.dc-pill { padding: 1px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text-2); border: 1px solid currentColor; white-space: nowrap; }
+.dc-pill[data-status='failed'] { color: var(--danger); }

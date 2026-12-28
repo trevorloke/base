@@ -132,7 +132,7 @@ const emailDonor = async (db, wsId, p, { last }) => {
   else {
     const campaign = (await db.query('select name from workspaces where id = $1', [wsId])).rows[0]?.name || 'The campaign';
     const firstName = String(who?.first_name || '').trim() || String(who?.name || '').trim().split(/\s+/)[0] || '';
-    res = await sendEmail({ to, ...overLimitEmail({ campaign, firstName, amountCents: p.amount_cents, paidOn: p.paid_on, kind: p.kind, cadence: p.cadence }), idempotencyKey: `base-over-limit-email-${p.id}` });
+    res = await sendEmail({ essential: true, to, ...overLimitEmail({ campaign, firstName, amountCents: p.amount_cents, paidOn: p.paid_on, kind: p.kind, cadence: p.cadence }), idempotencyKey: `base-over-limit-email-${p.id}` });
   }
   // A refusal the provider may get over: tried again with the job.
   if (res.status === 'failed' && !last) throw new Error(res.detail || 'email failed');
@@ -230,7 +230,7 @@ const emailBuyer = async (db, wsId, p, reason, { last }) => {
       'select s.title from ticket_orders o join gatherings g on g.id = o.gathering_id join shifts s on s.id = g.shift_id where o.id = $1 and o.workspace_id = $2', [p.order_id, wsId],
     )).rows[0]?.title : null;
     const firstName = String(who?.first_name || '').trim() || String(who?.name || '').trim().split(/\s+/)[0] || '';
-    res = await sendEmail({ to, ...ticketRefundEmail({ campaign, firstName, amountCents: p.amount_cents, reason, event }), idempotencyKey: `base-refund-email-${reason}-${p.id}` });
+    res = await sendEmail({ essential: true, to, ...ticketRefundEmail({ campaign, firstName, amountCents: p.amount_cents, reason, event }), idempotencyKey: `base-refund-email-${reason}-${p.id}` });
   }
   if (res.status === 'failed' && !last) throw new Error(res.detail || 'email failed');
   await act(db, wsId, 'stripe.refund', async (tx, emit) => {

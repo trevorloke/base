@@ -33,6 +33,7 @@ import { e164, keywordOf, asksToStop, ASKS_STOP_KEYWORD } from './rules.js';
 import { verifyTwilio, twiml, xmlEsc, publicBase, campaignNumber } from './twilio.js';
 import { applyOptOut, personByPhone, replyTarget } from './store.js';
 import { hashToken } from './actions.js';
+import { meter, textSegments } from '../../lib/usage.js';
 
 export const publicRoutes = new Hono();
 
@@ -112,6 +113,8 @@ publicRoutes.post('/api/public/twilio/sms', async (c) => {
     await tx.query('update texting_conversations set last_at = now() where id = $1', [convId]);
     emit('texting_message', id, 'create', { conversation_id: convId, direction: 'in', status: 'received', body, keyword: flag });
     if (keyword) await applyOptOut(tx, emit, route.workspaceId, from, { out: keyword === 'stop', keyword: body.trim().toUpperCase().slice(0, 40) });
+    // A text the campaign received is billed too, by the part (lib/usage.js).
+    meter('text', Math.max(1, Math.floor(Number(params.get('NumSegments')) || 0) || textSegments(body)), { kind: 'received', workspaceId: route.workspaceId });
     return { id };
   });
 
@@ -222,6 +225,8 @@ publicRoutes.post('/api/public/twilio/voice-dial/:id', async (c) => {
           [id, next, talk],
         );
         if (n.affectedRows) emit('texting_call', id, 'update', { status: next, talk_s: talk });
+        // The leg to the person, billed by the started minute (lib/usage.js).
+        if (n.affectedRows && talk > 0) meter('call', Math.ceil(talk / 60), { kind: 'person', workspaceId: call.workspace_id });
       });
     }
   }
@@ -242,7 +247,9 @@ publicRoutes.post('/api/public/twilio/voice-status/:id', async (c) => {
   const call = (await db.query('select id, workspace_id, provider_sid from texting_calls where id = $1', [id])).rows[0];
   if (!call || !sameCall(call, params)) return c.body(null, 204);
   await runAction(db, { workspaceId: call.workspace_id, actorId: null, action: 'twilio.call_status' }, async (tx, emit) => {
-    const cur = (await tx.query('select status from texting_calls where id = $1 for update', [id])).rows[0];
+    const cur = (await tx.query('select status, call_s from texting_calls where id = $1 for update', [id])).rows[0];
+    // The caller's own leg, once: Twilio can say a call ended more than once.
+    if (cur.call_s == null && secs > 0) meter('call', Math.ceil(secs / 60), { kind: 'caller', workspaceId: call.workspace_id });
     const next = cur.status === 'calling_you' ? (MISSED.has(status) ? 'missed' : 'failed')
       : cur.status === 'connecting' ? 'ended' : cur.status;
     await tx.query(
