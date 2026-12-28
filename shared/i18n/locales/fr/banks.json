@@ -1,0 +1,643 @@
+{
+  "banks.calls": {
+    "text": "Appels",
+    "source_hash": "a54dccfe12e5a615",
+    "origin": "claude"
+  },
+  "banks.title": {
+    "text": "Séances d’appels",
+    "source_hash": "cc43f0bbdf1c5257",
+    "origin": "claude"
+  },
+  "banks.back": {
+    "text": "← Séances d’appels",
+    "source_hash": "c75228cd5fc07e25",
+    "origin": "claude"
+  },
+  "banks.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "banks.noSignal": {
+    "text": "Pas de signal — réessayez",
+    "source_hash": "3f10a4c6ab729758",
+    "origin": "claude"
+  },
+  "banks.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "banks.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "banks.yes": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "banks.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "banks.mine.title": {
+    "text": "Vos listes d’appels",
+    "source_hash": "65bf03e0288ef890",
+    "origin": "claude"
+  },
+  "banks.mine.none": {
+    "text": "Aucun numéro ne vous est confié pour l’instant. {link} contient toutes les personnes que vous pouvez appeler.",
+    "source_hash": "d73b6d57986ed35d",
+    "origin": "claude"
+  },
+  "banks.mine.left": {
+    "text": "{count} à appeler",
+    "source_hash": "3e43b57fa9c07edf",
+    "origin": "claude"
+  },
+  "banks.mine.allDone": {
+    "text": "Tout est fait",
+    "source_hash": "e7d34a95fcc6ead2",
+    "origin": "claude"
+  },
+  "banks.mine.progress": {
+    "text": "{done} sur {total} faits",
+    "source_hash": "edc3fbccd7bce02f",
+    "origin": "claude"
+  },
+  "banks.list.new": {
+    "text": "Nouvelle séance d’appels",
+    "source_hash": "440ce8b9e43a05af",
+    "origin": "claude"
+  },
+  "banks.list.none": {
+    "text": "Aucune séance d’appels pour l’instant. Créez-en une à partir des personnes à appeler, puis distribuez les numéros.",
+    "source_hash": "38282b43242b9322",
+    "origin": "claude"
+  },
+  "banks.list.callTime": {
+    "text": "Appels du candidat · {name}",
+    "source_hash": "2a6d926b6d62e05f",
+    "origin": "claude"
+  },
+  "banks.list.closed": {
+    "text": "Fermée",
+    "source_hash": "c7164f966532fbbe",
+    "origin": "claude"
+  },
+  "banks.list.sub": {
+    "text": {
+      "one": "{count} numéro · {done} faits · {open} non distribués",
+      "many": "{count} de numéros · {done} faits · {open} non distribués",
+      "other": "{count} numéros · {done} faits · {open} non distribués"
+    },
+    "source_hash": "9c5763e5c48ca5f6",
+    "origin": "claude"
+  },
+  "banks.list.from": {
+    "text": "· de la liste {list}",
+    "source_hash": "979066117b4d5b36",
+    "origin": "claude"
+  },
+  "banks.band.any": {
+    "text": "Toute évaluation",
+    "source_hash": "6804a12ae67f8846",
+    "origin": "claude"
+  },
+  "banks.band.support": {
+    "text": "Appui",
+    "source_hash": "facf91f75116f9d6",
+    "origin": "claude"
+  },
+  "banks.band.undecided": {
+    "text": "Indécis",
+    "source_hash": "72d1b83c959728a1",
+    "origin": "claude"
+  },
+  "banks.band.opposed": {
+    "text": "Opposés",
+    "source_hash": "93a3714ea181528b",
+    "origin": "claude"
+  },
+  "banks.band.unrated": {
+    "text": "Non évalués",
+    "source_hash": "58477d319a8637b8",
+    "origin": "claude"
+  },
+  "banks.retry.label": {
+    "text": "Pas de réponse : rappeler",
+    "source_hash": "af1babe00900f910",
+    "origin": "claude"
+  },
+  "banks.retry.never": {
+    "text": "Jamais — rayer le numéro",
+    "source_hash": "7af3fd7d38401d96",
+    "origin": "claude"
+  },
+  "banks.retry.hour": {
+    "text": "Après une heure",
+    "source_hash": "aad1411e2fc1575e",
+    "origin": "claude"
+  },
+  "banks.retry.hours": {
+    "text": "Après {count} heures",
+    "source_hash": "bde5283f13c7c62f",
+    "origin": "claude"
+  },
+  "banks.retry.nextDay": {
+    "text": "Le lendemain",
+    "source_hash": "a629e08288179558",
+    "origin": "claude"
+  },
+  "banks.retry.upTo": {
+    "text": "Jusqu’à",
+    "source_hash": "0ee5493806ed8e72",
+    "origin": "claude"
+  },
+  "banks.retry.calls": {
+    "text": "{count} appels",
+    "source_hash": "133e71acaf68b23d",
+    "origin": "claude"
+  },
+  "banks.new.name": {
+    "text": "Nom",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "banks.new.whoCalls": {
+    "text": "Qui appelle",
+    "source_hash": "5aadf5588090f4af",
+    "origin": "claude"
+  },
+  "banks.new.volunteers": {
+    "text": "Bénévoles",
+    "source_hash": "8a097ccf50ee80b8",
+    "origin": "claude"
+  },
+  "banks.new.callTime": {
+    "text": "Appels du candidat : {name}",
+    "source_hash": "cf1ecc6caec54766",
+    "origin": "claude"
+  },
+  "banks.new.ask": {
+    "text": "Demande ($, facultatif)",
+    "source_hash": "99227e8a09e094b7",
+    "origin": "claude"
+  },
+  "banks.new.askHint": {
+    "text": "Tous les numéros lui sont confiés. Cette personne voit ce que chaque donateur a donné et peut encore donner.",
+    "source_hash": "d7a82e2a928f3a30",
+    "origin": "claude"
+  },
+  "banks.new.who": {
+    "text": "Qui appeler",
+    "source_hash": "207d7f19d66f608e",
+    "origin": "claude"
+  },
+  "banks.new.fromList": {
+    "text": "À partir d’une liste",
+    "source_hash": "f82fb1904864fd56",
+    "origin": "claude"
+  },
+  "banks.new.pick": {
+    "text": "Choisir des personnes",
+    "source_hash": "6fcd8fd931846270",
+    "origin": "claude"
+  },
+  "banks.new.list": {
+    "text": "Liste",
+    "source_hash": "d57dc7506dd3dd29",
+    "origin": "claude"
+  },
+  "banks.new.chooseList": {
+    "text": "Choisir une liste…",
+    "source_hash": "b1ba610f64a0f349",
+    "origin": "claude"
+  },
+  "banks.new.listPicked": {
+    "text": "La liste que vous avez choisie",
+    "source_hash": "8be04e17f28d4320",
+    "origin": "claude"
+  },
+  "banks.new.listGone": {
+    "text": "Une liste qui n’existe plus",
+    "source_hash": "af5af2c2f4f8ed3d",
+    "origin": "claude"
+  },
+  "banks.new.noLists": {
+    "text": "Aucune liste pour l’instant — {link}, ou choisissez des personnes.",
+    "source_hash": "4cbef560d94adbb4",
+    "origin": "claude"
+  },
+  "banks.new.makeOne": {
+    "text": "créez-en une",
+    "source_hash": "ace93f353f9723f7",
+    "origin": "claude"
+  },
+  "banks.new.canCall": {
+    "text": "{count} sur {total} personnes de la liste peuvent être appelées",
+    "source_hash": "3f8da040d9f66715",
+    "origin": "claude"
+  },
+  "banks.new.leaves": {
+    "text": "Quiconque quitte la liste quitte aussi les appels pas encore faits. Ou {link}.",
+    "source_hash": "2e17f7edb4ea6b9b",
+    "origin": "claude"
+  },
+  "banks.new.callYourself": {
+    "text": "appelez-les vous-même",
+    "source_hash": "7a06ff1f9fca1168",
+    "origin": "claude"
+  },
+  "banks.new.rating": {
+    "text": "Évaluation",
+    "source_hash": "391bcfefe1071cf9",
+    "origin": "claude"
+  },
+  "banks.new.tag": {
+    "text": "Étiquette",
+    "source_hash": "761f1675ba0f3fc5",
+    "origin": "claude"
+  },
+  "banks.new.web": {
+    "text": "A fait sur le site Web",
+    "source_hash": "0f3fa056ed2cf9a1",
+    "origin": "claude"
+  },
+  "banks.new.anyone": {
+    "text": "Tout le monde",
+    "source_hash": "4166309da61fb3e9",
+    "origin": "claude"
+  },
+  "banks.new.search": {
+    "text": "Recherche (nom, rue, téléphone)",
+    "source_hash": "6adbf6b2e2f619b7",
+    "origin": "claude"
+  },
+  "banks.new.counting": {
+    "text": "Calcul en cours…",
+    "source_hash": "4a96ee4514dd0781",
+    "origin": "claude"
+  },
+  "banks.new.withPhone": {
+    "text": {
+      "one": "{count} personne avec un téléphone",
+      "many": "{count} de personnes avec un téléphone",
+      "other": "{count} personnes avec un téléphone"
+    },
+    "source_hash": "97d021aba2bbe273",
+    "origin": "claude"
+  },
+  "banks.new.firstTwoThousand": {
+    "text": "(les 2 000 premières)",
+    "source_hash": "c1ab47ecf9da1bf2",
+    "origin": "claude"
+  },
+  "banks.new.leftOut": {
+    "text": "— {count} exclues (ne pas contacter ou ne pas appeler)",
+    "source_hash": "29b5841dd94dde93",
+    "origin": "claude"
+  },
+  "banks.new.more": {
+    "text": "…et {count} de plus",
+    "source_hash": "0cd656bdfc42d934",
+    "origin": "claude"
+  },
+  "banks.new.script": {
+    "text": "Texte d’appel (ce que les appelants voient pendant l’appel)",
+    "source_hash": "403aed9aaad7c8c0",
+    "origin": "claude"
+  },
+  "banks.new.scriptExample": {
+    "text": "Bonjour, ici ___ de la campagne. Nous appelons les voisins au sujet de l’élection du…",
+    "source_hash": "9a23ae05fac9bc0c",
+    "origin": "claude"
+  },
+  "banks.new.make": {
+    "text": "Créer la séance",
+    "source_hash": "55fb2e338223ebc6",
+    "origin": "claude"
+  },
+  "banks.new.makeWith": {
+    "text": {
+      "one": "Créer la séance avec {count} numéro",
+      "many": "Créer la séance avec {count} de numéros",
+      "other": "Créer la séance avec {count} numéros"
+    },
+    "source_hash": "3f24bd872626be7a",
+    "origin": "claude"
+  },
+  "banks.bank.notHere": {
+    "text": "Cette séance d’appels n’existe pas ici.",
+    "source_hash": "3edf64191eb07d80",
+    "origin": "claude"
+  },
+  "banks.bank.topped": {
+    "text": "✓ {count} de plus à appeler — sur la liste depuis",
+    "source_hash": "2e815b155a0df14e",
+    "origin": "claude"
+  },
+  "banks.bank.toppedNone": {
+    "text": "✓ Personne de nouveau sur la liste",
+    "source_hash": "9a2ae23dd99ceb76",
+    "origin": "claude"
+  },
+  "banks.bank.callTime": {
+    "text": "Appels du candidat · {name}",
+    "source_hash": "2a6d926b6d62e05f",
+    "origin": "claude"
+  },
+  "banks.bank.aCandidate": {
+    "text": "un candidat",
+    "source_hash": "eef5b4b96cf344bd",
+    "origin": "claude"
+  },
+  "banks.bank.kind": {
+    "text": "Séance d’appels",
+    "source_hash": "7b0cc77dd2fc2e81",
+    "origin": "claude"
+  },
+  "banks.bank.closedMark": {
+    "text": "· Fermée",
+    "source_hash": "9371bffb3100af5e",
+    "origin": "claude"
+  },
+  "banks.bank.reopen": {
+    "text": "Rouvrir",
+    "source_hash": "eba44c2e332a596d",
+    "origin": "claude"
+  },
+  "banks.bank.close": {
+    "text": "Fermer",
+    "source_hash": "371129dcd055e916",
+    "origin": "claude"
+  },
+  "banks.bank.askRemove": {
+    "text": "Supprimer la séance ?",
+    "source_hash": "29fa6fc473c95385",
+    "origin": "claude"
+  },
+  "banks.bank.remove": {
+    "text": "Supprimer",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "banks.bank.fromList": {
+    "text": "De la liste {link}",
+    "source_hash": "571fac01a9a0ee53",
+    "origin": "claude"
+  },
+  "banks.bank.listDeletedShut": {
+    "text": "D’une liste qui a été supprimée — les numéros restent, et la séance reste fermée",
+    "source_hash": "6b6df93309567a53",
+    "origin": "claude"
+  },
+  "banks.bank.listDeleted": {
+    "text": "D’une liste qui a été supprimée — les numéros restent",
+    "source_hash": "740d7eeb769f3be2",
+    "origin": "claude"
+  },
+  "banks.bank.gone": {
+    "text": "{count} ont quitté la liste ou ne peuvent plus être appelés",
+    "source_hash": "5971f505846788e5",
+    "origin": "claude"
+  },
+  "banks.bank.topUp": {
+    "text": "Ajouter les nouveaux venus",
+    "source_hash": "2367a778a310f390",
+    "origin": "claude"
+  },
+  "banks.fig.numbers": {
+    "text": "Numéros",
+    "source_hash": "b55e3d51e38cf1f3",
+    "origin": "claude"
+  },
+  "banks.fig.handedOut": {
+    "text": "Distribués",
+    "source_hash": "e474795dbec1373b",
+    "origin": "claude"
+  },
+  "banks.fig.done": {
+    "text": "Faits",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "banks.fig.notHandedOut": {
+    "text": "Non distribués",
+    "source_hash": "dc9b01df440f9716",
+    "origin": "claude"
+  },
+  "banks.bank.theCandidate": {
+    "text": "Cette personne",
+    "source_hash": "84ceb33436bb38a3",
+    "origin": "claude"
+  },
+  "banks.bank.theCandidateLower": {
+    "text": "le candidat",
+    "source_hash": "c1d654f50db1fb1b",
+    "origin": "claude"
+  },
+  "banks.bank.noLonger": {
+    "text": "{name} n’est plus candidat — la séance reste fermée.",
+    "source_hash": "b23bbb4e160a11b1",
+    "origin": "claude"
+  },
+  "banks.bank.theirs": {
+    "text": "Tous les numéros sont confiés à {name}.",
+    "source_hash": "c15ef6ddd7a16705",
+    "origin": "claude"
+  },
+  "banks.bank.theirsAsk": {
+    "text": "Tous les numéros sont confiés à {name} · demande {amount}.",
+    "source_hash": "bc3a324f31982e3d",
+    "origin": "claude"
+  },
+  "banks.hand.title": {
+    "text": "Distribuer les numéros",
+    "source_hash": "f5405a013abdc350",
+    "origin": "claude"
+  },
+  "banks.hand.closed": {
+    "text": "La séance est fermée.",
+    "source_hash": "4344b59edbaed884",
+    "origin": "claude"
+  },
+  "banks.hand.closedReopen": {
+    "text": "La séance est fermée — rouvrez-la pour distribuer des numéros.",
+    "source_hash": "afc77afec4917cf0",
+    "origin": "claude"
+  },
+  "banks.hand.none": {
+    "text": "Tous les numéros sont distribués ou faits.",
+    "source_hash": "844e2eb5d5858c28",
+    "origin": "claude"
+  },
+  "banks.hand.to": {
+    "text": "À",
+    "source_hash": "5c3d64f465623adf",
+    "origin": "claude"
+  },
+  "banks.hand.pick": {
+    "text": "Choisir un appelant ou une équipe…",
+    "source_hash": "9bbeff811f7487ec",
+    "origin": "claude"
+  },
+  "banks.hand.teams": {
+    "text": "Équipes (répartis également)",
+    "source_hash": "2ba7f93e2e50141b",
+    "origin": "claude"
+  },
+  "banks.hand.people": {
+    "text": "Personnes",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "banks.hand.howMany": {
+    "text": "Combien",
+    "source_hash": "8331aa31f755c9c7",
+    "origin": "claude"
+  },
+  "banks.hand.all": {
+    "text": "les {count}",
+    "source_hash": "93eb0e41bdb86097",
+    "origin": "claude"
+  },
+  "banks.hand.go": {
+    "text": "Distribuer",
+    "source_hash": "fece4882e2644fc2",
+    "origin": "claude"
+  },
+  "banks.callers.title": {
+    "text": "Appelants",
+    "source_hash": "db45187bc180f460",
+    "origin": "claude"
+  },
+  "banks.callers.takeBack": {
+    "text": "Reprendre {count}",
+    "source_hash": "860929a768cfa53c",
+    "origin": "claude"
+  },
+  "banks.noAnswer": {
+    "text": "Pas de réponse",
+    "source_hash": "d77628c73d5a1513",
+    "origin": "claude"
+  },
+  "banks.script.title": {
+    "text": "Texte d’appel",
+    "source_hash": "629fe9d383d17e31",
+    "origin": "claude"
+  },
+  "banks.script.edit": {
+    "text": "Modifier",
+    "source_hash": "8443f6f1c070621f",
+    "origin": "claude"
+  },
+  "banks.script.add": {
+    "text": "Ajouter un texte d’appel",
+    "source_hash": "62f65eb87bdea1d8",
+    "origin": "claude"
+  },
+  "banks.script.none": {
+    "text": "Pas encore de texte d’appel — les appelants le voient ici et sur leur fiche d’appel.",
+    "source_hash": "5db0aec3aec2d204",
+    "origin": "claude"
+  },
+  "banks.col.who": {
+    "text": "Qui",
+    "source_hash": "2fd4629cf1226f58",
+    "origin": "claude"
+  },
+  "banks.col.phone": {
+    "text": "Téléphone",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "banks.col.caller": {
+    "text": "Appelant",
+    "source_hash": "beb0830db9dbb523",
+    "origin": "claude"
+  },
+  "banks.col.status": {
+    "text": "État",
+    "source_hash": "0be94bdccecf113a",
+    "origin": "claude"
+  },
+  "banks.col.actions": {
+    "text": "Actions",
+    "source_hash": "57854a44a586dc19",
+    "origin": "claude"
+  },
+  "banks.status.done": {
+    "text": "fait",
+    "source_hash": "f031764a8b972a7e",
+    "origin": "claude"
+  },
+  "banks.status.goneList": {
+    "text": "a quitté la liste ou ne peut plus être appelé",
+    "source_hash": "5fb174308c36f3e6",
+    "origin": "claude"
+  },
+  "banks.status.gone": {
+    "text": "ne peut plus être appelé",
+    "source_hash": "cb5b304a6bcd7e24",
+    "origin": "claude"
+  },
+  "banks.status.callBack": {
+    "text": "rappeler {when}",
+    "source_hash": "0d10cd4d1169e5f0",
+    "origin": "claude"
+  },
+  "banks.status.callBackTries": {
+    "text": {
+      "one": "rappeler {when} · {count} essai",
+      "many": "rappeler {when} · {count} d’essais",
+      "other": "rappeler {when} · {count} essais"
+    },
+    "source_hash": "c490985bbc4cbcb7",
+    "origin": "claude"
+  },
+  "banks.status.toCall": {
+    "text": "à appeler",
+    "source_hash": "fa811eea80a27ac9",
+    "origin": "claude"
+  },
+  "banks.status.notHandedOut": {
+    "text": "non distribué",
+    "source_hash": "faf67c2d7bcd3496",
+    "origin": "claude"
+  },
+  "banks.takeBack": {
+    "text": "Reprendre",
+    "source_hash": "4b1c9bf12d76d1fd",
+    "origin": "claude"
+  },
+  "banks.skip": {
+    "text": "Passer",
+    "source_hash": "0a3da02c89ba018d",
+    "origin": "claude"
+  },
+  "banks.showAll": {
+    "text": "Afficher les {count}",
+    "source_hash": "5daf607dd07dbc79",
+    "origin": "claude"
+  },
+  "banks.pager.range": {
+    "text": "{from}–{to} sur {total}",
+    "source_hash": "4f30582d4f494cbb",
+    "origin": "claude"
+  },
+  "banks.pager.previous": {
+    "text": "{count} précédents",
+    "source_hash": "231fbba988473e77",
+    "origin": "claude"
+  },
+  "banks.pager.next": {
+    "text": "{count} suivants",
+    "source_hash": "7a7fedb93fb284f6",
+    "origin": "claude"
+  }
+}

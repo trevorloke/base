@@ -160,6 +160,15 @@ try {
     check('Path to win reads in French', /Sympathisants trouvés/.test(winText) && /Où nous en sommes/.test(winText) && /Semaine après semaine/.test(winText) && /Les chiffres/.test(winText) && !/Supporters found|Where we stand|Week by week|The numbers|Count again/.test(winText), winText.slice(0, 300));
     await page.screenshot({ path: `${SHOTS}/${label}-6f-win.png`, fullPage: true });
 
+    // Phone banks: the list and the new-bank form read in French.
+    await page.goto(`${BASE}/admin/banks/new`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Nouvelle séance d’appels', level: 1 }).waitFor({ timeout: 15000 });
+    await page.getByRole('button', { name: 'Choisir des personnes' }).click();
+    await page.getByLabel('Étiquette').waitFor({ timeout: 15000 });
+    const bankText = await page.locator('.bk').innerText();
+    check('Phone banks read in French', /Qui appeler/.test(bankText) && /Pas de réponse : rappeler/.test(bankText) && /Créer la séance/.test(bankText) && !/Who to call|Pick people|Make the bank|No answer/.test(bankText), bankText.slice(0, 300));
+    await page.screenshot({ path: `${SHOTS}/${label}-6g-banks.png`, fullPage: true });
+
     // Outreach: its tabs, its one yellow button and the compose form read in French.
     await page.goto(`${BASE}/admin/outreach/email`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Communications', level: 1 }).waitFor({ timeout: 15000 });
