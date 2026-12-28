@@ -66,7 +66,7 @@ test('go@base.win is a mail link wherever it is shown, and it is shown as itself
 });
 
 test('prices only where the owner put them: the cost answer, its card under Why base.win and the plans strip', () => {
-  const PRICE = 'Plans open in early 2027 and start at $0 a month. <a href="/pricing/">See all plans</a>, with setup and donation fees in the <a href="/pricing/#fees">small print</a>.';
+  const PRICE = 'Plans open in early 2027 and start at $0 a month. <a href="/pricing/">See all plans</a>, with setup, donation and usage fees in the <a href="/pricing/#fees">small print</a>.';
   const cost = /<details><summary>What does it cost\?<\/summary><p>([\s\S]*?)<\/p><\/details>/.exec(page)?.[1];
   assert.equal(cost, PRICE);
   // (The demo's caption is the owner's own words: features can be customized

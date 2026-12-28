@@ -28,7 +28,7 @@ FEES_HTML = """<section class="band fees" id="fees"><div class="wrap">
 <div><dt>Setup</dt><dd>A one-time $19 fee for every new account. It covers setting up your web address and launching your campaign.</dd></div>
 <div><dt>Donations</dt><dd>2.99% of each donation on the Free plan. 0.99% on every paid plan. Your payment processor's own fees also apply.</dd></div>
 <div><dt>Online giving</dt><dd>Opens to campaigns in early 2027.</dd></div>
-<div><dt>AI features</dt><dd>Billed by what you use, on top of your plan. No plan's monthly price includes them. As AI features arrive, each one shows its cost before you turn it on.</dd></div>
+<div><dt>Usage</dt><dd>Texts, calls, email, website translation, maps and address lookup, and AI features are billed by what you use, on top of your plan. No plan's monthly price includes them. Each one stays off until you turn it on, and shows its cost before you do.</dd></div>
 <div><dt>Currency</dt><dd>All prices are in US dollars. Every fee is shown before you pay.</dd></div>
 </dl>
 </div></section>"""
@@ -125,7 +125,7 @@ page(path="/pricing/", nav="Pricing", group=P,
              {"name": "Hibernate", "price": "$19<small>/mo</small>",
               "for": "Keep everything safe between elections.",
               "includes": ["Your list, website address and history, kept ready for the next run"]},
-         ], "note": "Setup and donation fees apply. <a href=\"#fees\">See all fees</a>."},
+         ], "note": "Setup, donation and usage fees apply. <a href=\"#fees\">See all fees</a>."},
          {"type": "cards", "h": "Want it done for you?", "items": [
              ("Launch package: $500 to $2,000, once", "We import your list, cut your turf, build your website and train your volunteer captain."),
          ]},
@@ -133,7 +133,7 @@ page(path="/pricing/", nav="Pricing", group=P,
              ("How do I start?", "<a href=\"" + BOOK + "\" data-book target=\"_blank\" rel=\"noopener noreferrer\">Book a call</a> and we'll set it up with you, or <a href=\"" + DEMO + "\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">try the demo</a> first. Online sign-up, one form that sets everything up, opens soon."),
              ("Why is there a free plan?", "So cost is never the reason someone doesn't run. The Free plan is offered on the same public terms to every candidate."),
              ("When does a paid plan make sense?", "When the lower donation fee covers it. See the fees below."),
-             ("Is AI included in my plan?", "No. As AI features arrive in base.win, they're billed by what you use, on top of your plan, and you see the cost before you turn one on. See the fees below."),
+             ("What isn't included in my plan?", "Anything that costs us each time you use it: texts, calls, email, website translation, maps and address lookup, and AI features. Each is billed by what you use, on top of your plan. Nothing is switched on for you: you turn each one on yourself, and you see the cost first. See the fees below."),
              ("What happens after election day?", "Move to Hibernate for $19 a month to keep your list, website address and history ready for next time, or export everything and close your account."),
              ("Can I leave and take my data?", "Yes. Export it as spreadsheets, or all of it in one file, whenever you like."),
          ]},
