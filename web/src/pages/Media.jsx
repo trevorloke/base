@@ -29,7 +29,7 @@ import { renderMarkdown } from '@base-win/shared/markdown';
 import { action, apiGet } from '../api.js';
 import { OpensNote, TestingList, fmtTime } from '../components/AbTests.jsx';
 import { NeedsSignal, useOnline } from '../components/NoSignal.jsx';
-import { LOADING, Unavailable, fmt } from '../components/AudienceBits.jsx';
+import { loading, Unavailable, fmt } from '../components/AudienceBits.jsx';
 import { MEDIA_SCOPE, SendScope } from '../components/SendScope.js';
 import { useSenders } from '../components/SenderPick.jsx';
 import {
@@ -199,7 +199,7 @@ function ReleasesTab({ creating, onClose }) {
       {!creating && (
         <>
           <Counts contacts={contacts} />
-          {list.isPending && <p className="ot-note" role="status">{LOADING}</p>}
+          {list.isPending && <p className="ot-note" role="status">{loading()}</p>}
           {list.isError && <p className="error" role="alert"><Unavailable onRetry={() => list.refetch()} /></p>}
           {list.isSuccess && !(releases || []).length && <p className="ot-empty">{wt('media.releases.none')}</p>}
           <FailedList blasts={releases} kind="press" emailConfigured={emailConfigured} canWrite skip={result?.id}
@@ -479,7 +479,7 @@ function ContactsTab({ desk, adding, onCloseAdd, toast }) {
     <>
       {adding && desk && <AddContact onClose={onCloseAdd} onAdded={(line) => { toast(line); onCloseAdd(); }} />}
       {current && <Sheet key={current.person.id} c={current} desk={desk} onClose={() => setOpen(null)} onChanged={toast} />}
-      {contacts.isPending && <p className="ot-note" role="status">{LOADING}</p>}
+      {contacts.isPending && <p className="ot-note" role="status">{loading()}</p>}
       {contacts.isError && <p className="error" role="alert"><Unavailable onRetry={() => contacts.refetch()} /></p>}
       {contacts.isSuccess && all.length === 0 && <p className="ot-empty">{wt('media.contacts.none')}</p>}
       {all.length > 0 && (
@@ -604,7 +604,7 @@ function ReleasePage({ id }) {
   const q = useQuery({ queryKey: ['media', 'release', id], queryFn: () => apiGet(`/media/releases/${id}`) });
   const senders = useSenders();
   const [said, setSaid] = useState(null);
-  if (q.isPending) return <p className="ot-note" role="status">{LOADING}</p>;
+  if (q.isPending) return <p className="ot-note" role="status">{loading()}</p>;
   if (q.isError) return <p className="error" role="alert"><Unavailable onRetry={() => q.refetch()} /></p>;
   const b = q.data.release;
   const rows = q.data.recipients || [];

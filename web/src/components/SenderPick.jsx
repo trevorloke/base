@@ -9,7 +9,7 @@
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '../api.js';
-import { LOADING, Unavailable } from './AudienceBits.jsx';
+import { loading, Unavailable } from './AudienceBits.jsx';
 import './senders.css';
 
 export const SENDERS_KEY = ['senders'];
@@ -32,7 +32,7 @@ export default function SenderPick({ use, value, onChange }) {
   const q = useSenders();
   const [open, setOpen] = useState(false);
   const id = useId();
-  if (q.isPending) return <p className="sp-line" role="status">From: {LOADING}</p>;
+  if (q.isPending) return <p className="sp-line" role="status">From: {loading()}</p>;
   if (q.isError) return <p className="sp-line" role="status">From: <Unavailable onRetry={() => q.refetch()} /></p>;
   const { current, choices } = fromChoices(q.data, use);
   // value: undefined is the default; null the campaign's own address.

@@ -17,7 +17,7 @@ import { onlineManager, useQuery, useQueryClient } from '@tanstack/react-query';
 import { EMAIL_FILLS, toCodes, toWords } from '@base-win/shared/email/words';
 import { renderMarkdown } from '@base-win/shared/markdown';
 import { ApiError, action, apiGet } from '../api.js';
-import { LOADING, Unavailable, fmt } from './AudienceBits.jsx';
+import { loading, Unavailable, fmt } from './AudienceBits.jsx';
 import { NeedsSignal, useOnline } from './NoSignal.jsx';
 import { MarkdownField, uploadImage } from './MarkdownField.jsx';
 import { monthDay, zoneOf } from './shiftTime.js';
@@ -68,7 +68,7 @@ export function TemplatesRow() {
   const q = useTemplates('email');
   const sub = q.data
     ? `${fmt(shownStarters(q.data).length)} ready-made · ${fmt(q.data.mine.length)} of your own`
-    : q.isError ? 'Unavailable' : LOADING;
+    : q.isError ? 'Unavailable' : loading();
   return (
     <li className="ot-item">
       <Link className="ot-row" to="/outreach/templates">
@@ -92,7 +92,7 @@ export function StartFrom({ kind, value, onChange }) {
     <div className="field tp-start">
       <label htmlFor={id}>Start from</label>
       <select id={id} className="input" value={off ? '' : value} disabled={off} onChange={(e) => onChange(e.target.value)}>
-        {q.isPending && <option value="">{LOADING}</option>}
+        {q.isPending && <option value="">{loading()}</option>}
         {q.isError && !q.data && <option value="">Templates unavailable</option>}
         {q.data && <option value="">{WORDS[use].blank}</option>}
         {q.data?.mine.length > 0 && (
@@ -276,7 +276,7 @@ function Opened({ use, refKey, data, mine, onDone, toast }) {
   const [asking, setAsking] = useState(false);
   const [said, setSaid] = useState(null);
   const one = useQuery({ queryKey: oneKey(refKey), queryFn: () => apiGet(`/templates/${encodeURIComponent(refKey)}`), staleTime: 0 });
-  if (one.isPending) return <p className="ot-note" role="status">{LOADING}</p>;
+  if (one.isPending) return <p className="ot-note" role="status">{loading()}</p>;
   if (one.isError) return <p className="error" role="alert"><Unavailable onRetry={() => one.refetch()} /></p>;
   const t = one.data;
   const write = () => navigate(composeFrom(use, refKey));
@@ -401,7 +401,7 @@ export function TemplatesScreen({ use }) {
         {data?.canSave && !busy && !online && <NeedsSignal />}
       </div>
       <p className="ot-note"><Link className="tp-back" to={w.back[0]}>{w.back[1]}</Link></p>
-      {q.isPending && <p className="ot-note" role="status">{LOADING}</p>}
+      {q.isPending && <p className="ot-note" role="status">{loading()}</p>}
       {q.isError && !data && <p className="error" role="alert"><Unavailable onRetry={() => q.refetch()} /></p>}
       {making && (
         <section className="card tp-new" aria-label="New template">

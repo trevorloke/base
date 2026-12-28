@@ -235,6 +235,11 @@ try {
     await page.getByText('Type de liste').first().waitFor({ timeout: 15000 }).catch(() => {});
     const newListText = await page.locator('.ls-page').innerText();
     check('A new list reads in French', /← Listes/.test(newListText) && /Un filtre enregistré/.test(newListText) && /Choisie à la main/.test(newListText) && /Enregistrer la liste/.test(newListText) && !/Hand-picked|Save list|Volunteer role/.test(newListText), newListText.replace(/\n/g, ' / ').slice(0, 500));
+    // The audience rules under "More rules" read in French too (shared with People, Outreach and phone banks).
+    await page.getByRole('button', { name: /Plus de règles/ }).first().click({ timeout: 15000 }).catch(() => {});
+    await page.getByText('Sur une autre liste').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const rulesText = await page.locator('.au-rules').first().innerText().catch(() => '');
+    check('The audience rules read in French', /Plus de règles/.test(rulesText) && /Sur une autre liste/.test(rulesText) && /Ajouté depuis/.test(rulesText) && /Quarts/.test(rulesText) && !/More rules|On another list|Added since|Anyone/.test(rulesText), rulesText.replace(/\n/g, ' / ').slice(0, 500));
 
     // A person's profile: its header, its sections and the contact card read in French.
     const made = await page.request.post(`${BASE}/api/actions/person.create`, { headers: { origin: BASE }, data: { name: 'Ada Example', phone: '604-555-0142' } });

@@ -10,7 +10,7 @@
 import { useId, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { action } from '../api.js';
-import { LOADING, Unavailable } from './AudienceBits.jsx';
+import { loading, Unavailable } from './AudienceBits.jsx';
 import { NeedsSignal } from './NoSignal.jsx';
 import { SENDERS_KEY, useSenders } from './SenderPick.jsx';
 import './senders.css';
@@ -90,7 +90,7 @@ export default function SenderAddresses({ online = true }) {
       {body}
     </section>
   );
-  if (q.isPending) return head(<p className="sa-help" role="status">{LOADING}</p>);
+  if (q.isPending) return head(<p className="sa-help" role="status">{loading()}</p>);
   if (q.isError) return head(<p className="sa-help" role="status"><Unavailable onRetry={() => q.refetch()} /></p>);
   const d = q.data;
   if (!d.domain) return head(<p className="sa-help">Set MAIL_FROM to an address on your own domain first.</p>);
