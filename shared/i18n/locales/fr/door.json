@@ -378,5 +378,365 @@
     "text": "Toutes les portes de cette maison sont faites",
     "source_hash": "6503a628b611d9c7",
     "origin": "claude"
+  },
+  "door.walk.leftLit": {
+    "text": "Dépliant laissé",
+    "source_hash": "c97008c53d31c1bd",
+    "origin": "claude"
+  },
+  "door.walk.noAddress": {
+    "text": "Porte sans adresse",
+    "source_hash": "7a875646a1a05eb9",
+    "origin": "claude"
+  },
+  "door.walk.walkList": {
+    "text": "Liste de porte-à-porte",
+    "source_hash": "eac2559c61ada7c6",
+    "origin": "claude"
+  },
+  "door.walk.copy": {
+    "text": "Copie hors ligne",
+    "source_hash": "297fcb76343afffc",
+    "origin": "claude"
+  },
+  "door.walk.copyOn": {
+    "text": "Copie sur {device}",
+    "source_hash": "41bb1fdbb0d42834",
+    "origin": "claude"
+  },
+  "door.walk.doorsDone": {
+    "text": "Portes faites",
+    "source_hash": "77fa24bf43fcbb92",
+    "origin": "claude"
+  },
+  "door.walk.turfs": {
+    "text": "Secteurs",
+    "source_hash": "d5577ae944e62c43",
+    "origin": "claude"
+  },
+  "door.walk.mine": {
+    "text": "Mes listes de porte-à-porte",
+    "source_hash": "56ef82103e774445",
+    "origin": "claude"
+  },
+  "door.walk.drawPlus": {
+    "text": "+ Tracer un secteur",
+    "source_hash": "951c845cf14242a0",
+    "origin": "claude"
+  },
+  "door.walk.offline": {
+    "text": "Hors ligne — se charge avec du signal",
+    "source_hash": "71c4d2ddefe4ad48",
+    "origin": "claude"
+  },
+  "door.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "door.walk.turfsFailed": {
+    "text": "Les secteurs n’ont pas pu être chargés — vérifiez votre signal",
+    "source_hash": "b87992aecb99d989",
+    "origin": "claude"
+  },
+  "door.walk.none": {
+    "text": "Pas encore de secteurs",
+    "source_hash": "c38e5b1a9dab0beb",
+    "origin": "claude"
+  },
+  "door.walk.draw": {
+    "text": "Tracer un secteur",
+    "source_hash": "1618179e2bc03db8",
+    "origin": "claude"
+  },
+  "door.walk.noneAsk": {
+    "text": "Pas encore de secteur — demandez à votre organisateur",
+    "source_hash": "82692a08c1372d6b",
+    "origin": "claude"
+  },
+  "door.walk.left": {
+    "text": {
+      "one": "{count} porte à faire",
+      "many": "{count} portes à faire",
+      "other": "{count} portes à faire"
+    },
+    "source_hash": "e4415d3c293504d8",
+    "origin": "claude"
+  },
+  "door.walk.leftAgain": {
+    "text": {
+      "one": "{count} porte à faire · {again} à réessayer",
+      "many": "{count} portes à faire · {again} à réessayer",
+      "other": "{count} portes à faire · {again} à réessayer"
+    },
+    "source_hash": "90079cdfc3b4b983",
+    "origin": "claude"
+  },
+  "door.walk.noDoors": {
+    "text": "Aucune porte",
+    "source_hash": "382f0385f2028553",
+    "origin": "claude"
+  },
+  "door.walk.allDone": {
+    "text": "Tout est fait",
+    "source_hash": "e7d34a95fcc6ead2",
+    "origin": "claude"
+  },
+  "door.walk.doorsDoneOf": {
+    "text": "{name} : portes faites",
+    "source_hash": "454eea607f553a43",
+    "origin": "claude"
+  },
+  "door.walk.noCanvassers": {
+    "text": "Aucun solliciteur",
+    "source_hash": "03db9de2fb87a68b",
+    "origin": "claude"
+  },
+  "door.walk.noteFailed": {
+    "text": "Note non enregistrée — {error}",
+    "source_hash": "f963b29441223b4e",
+    "origin": "claude"
+  },
+  "door.walk.notSaved": {
+    "text": "Non enregistré — {error}",
+    "source_hash": "ec63bbf45d2a2f20",
+    "origin": "claude"
+  },
+  "door.walk.knocksFailed": {
+    "text": {
+      "one": "{count} visite non enregistrée — réessayez",
+      "many": "{count} visites non enregistrées — réessayez",
+      "other": "{count} visites non enregistrées — réessayez"
+    },
+    "source_hash": "a88fba913e2819f9",
+    "origin": "claude"
+  },
+  "door.walk.notUndone": {
+    "text": "Non annulé — {error}",
+    "source_hash": "739400be2dda61e5",
+    "origin": "claude"
+  },
+  "door.walk.backTurfs": {
+    "text": "← Secteurs",
+    "source_hash": "0b73c73271d764fb",
+    "origin": "claude"
+  },
+  "door.walk.backLists": {
+    "text": "← Listes de porte-à-porte",
+    "source_hash": "ef07761804f64c3b",
+    "origin": "claude"
+  },
+  "door.walk.notYours": {
+    "text": "Ce n’est pas votre secteur — demandez à votre organisateur",
+    "source_hash": "97ff46e611009561",
+    "origin": "claude"
+  },
+  "door.walk.notFound": {
+    "text": "Secteur introuvable",
+    "source_hash": "5ca7e30f9c2458aa",
+    "origin": "claude"
+  },
+  "door.walk.openOnce": {
+    "text": "Hors ligne — ouvrez cette liste une fois avec du signal",
+    "source_hash": "7ecc9cc24c5dbd08",
+    "origin": "claude"
+  },
+  "door.walk.failed": {
+    "text": "Chargement impossible — vérifiez votre signal",
+    "source_hash": "b48cbaeef1fe5dd2",
+    "origin": "claude"
+  },
+  "door.walk.again": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "door.walk.next": {
+    "text": "Porte suivante",
+    "source_hash": "aebfbf63fc9721e6",
+    "origin": "claude"
+  },
+  "door.walk.skipTo": {
+    "text": "Passer à {door}",
+    "source_hash": "40182c1822f0bafd",
+    "origin": "claude"
+  },
+  "door.walk.nextAria": {
+    "text": "Porte suivante : {door}",
+    "source_hash": "31ec068d739b3d70",
+    "origin": "claude"
+  },
+  "door.walk.mapAria": {
+    "text": "Carte de ce secteur",
+    "source_hash": "0804c02c9c2a0331",
+    "origin": "claude"
+  },
+  "door.walk.map": {
+    "text": "Carte",
+    "source_hash": "5b5cadbcaf40c87a",
+    "origin": "claude"
+  },
+  "door.walk.printAria": {
+    "text": "Imprimer la liste de porte-à-porte de ce secteur",
+    "source_hash": "f8a6baf6dd60e6a5",
+    "origin": "claude"
+  },
+  "door.walk.print": {
+    "text": "Imprimer",
+    "source_hash": "27a788db312317ca",
+    "origin": "claude"
+  },
+  "door.walk.calls": {
+    "text": "Faire des appels",
+    "source_hash": "0ebe6bbfa1370cdd",
+    "origin": "claude"
+  },
+  "door.walk.statLeft": {
+    "text": "À faire",
+    "source_hash": "48bbee82a794adc8",
+    "origin": "claude"
+  },
+  "door.walk.statPeople": {
+    "text": "Personnes",
+    "source_hash": "e62dcb0378be34da",
+    "origin": "claude"
+  },
+  "door.walk.statRated": {
+    "text": "Évaluées",
+    "source_hash": "25db2592f45e89ad",
+    "origin": "claude"
+  },
+  "door.walk.statPass": {
+    "text": "Passage",
+    "source_hash": "83a8d4f2f8a2fff3",
+    "origin": "claude"
+  },
+  "door.walk.noPass": {
+    "text": "Aucun",
+    "source_hash": "507e123185589c9b",
+    "origin": "claude"
+  },
+  "door.walk.pending": {
+    "text": "{count} pas encore envoyés",
+    "source_hash": "4a4273848e496909",
+    "origin": "claude"
+  },
+  "door.walk.sending": {
+    "text": "Envoi…",
+    "source_hash": "489374682ab156fd",
+    "origin": "claude"
+  },
+  "door.walk.sendNow": {
+    "text": "Envoyer maintenant",
+    "source_hash": "7f43ad19df9d95e9",
+    "origin": "claude"
+  },
+  "door.walk.voted": {
+    "text": {
+      "one": "{count} porte a quitté votre liste — vote fait",
+      "many": "{count} portes ont quitté votre liste — vote fait",
+      "other": "{count} portes ont quitté votre liste — vote fait"
+    },
+    "source_hash": "2f759343c878881c",
+    "origin": "claude"
+  },
+  "door.walk.empty": {
+    "text": "Pas encore de portes dans ce secteur",
+    "source_hash": "9911c1492eae236d",
+    "origin": "claude"
+  },
+  "door.walk.checkMap": {
+    "text": "Vérifier la carte",
+    "source_hash": "1dacfd0b9d3d537b",
+    "origin": "claude"
+  },
+  "door.walk.ask": {
+    "text": "Demandez à votre organisateur",
+    "source_hash": "13e00d5a39107e31",
+    "origin": "claude"
+  },
+  "door.walk.units": {
+    "text": {
+      "one": "{count} logement",
+      "many": "{count} logements",
+      "other": "{count} logements"
+    },
+    "source_hash": "9308c80b8126ceef",
+    "origin": "claude"
+  },
+  "door.walk.building": {
+    "text": "Immeuble",
+    "source_hash": "f7997a6d015e06a4",
+    "origin": "claude"
+  },
+  "door.walk.leftHere": {
+    "text": "{count} à faire",
+    "source_hash": "b210b1c28d6282f6",
+    "origin": "claude"
+  },
+  "door.walk.subOpen": {
+    "text": "Pas encore visité",
+    "source_hash": "5877fc06f2aa6fe7",
+    "origin": "claude"
+  },
+  "door.walk.subDone": {
+    "text": "Fait ✓",
+    "source_hash": "d143f144ecf4e306",
+    "origin": "claude"
+  },
+  "door.walk.knocked": {
+    "text": "Visité",
+    "source_hash": "244236f004814298",
+    "origin": "claude"
+  },
+  "door.walk.notYet": {
+    "text": "Pas encore visité",
+    "source_hash": "67a7e16663006830",
+    "origin": "claude"
+  },
+  "door.walk.notSent": {
+    "text": "Pas envoyé",
+    "source_hash": "c6d6d2d824ccd381",
+    "origin": "claude"
+  },
+  "door.walk.rated": {
+    "text": "{count} évalués",
+    "source_hash": "e7659fb21f4d6e7b",
+    "origin": "claude"
+  },
+  "door.walk.srCalled": {
+    "text": "appelé, pas visité",
+    "source_hash": "d82eefa370ceb9e5",
+    "origin": "claude"
+  },
+  "door.walk.srDone": {
+    "text": "fait",
+    "source_hash": "f031764a8b972a7e",
+    "origin": "claude"
+  },
+  "door.walk.srAgain": {
+    "text": "à réessayer, {tries} sur {max}",
+    "source_hash": "1425f9a1e7b23e6b",
+    "origin": "claude"
+  },
+  "door.walk.srOpen": {
+    "text": "pas encore visité",
+    "source_hash": "80b0c3d5ec8d3243",
+    "origin": "claude"
+  },
+  "door.walk.srNext": {
+    "text": "porte suivante",
+    "source_hash": "bbca26b2ee0c2a04",
+    "origin": "claude"
+  },
+  "door.walk.skipName": {
+    "text": "Passez {name}",
+    "source_hash": "0422e908b0bf128a",
+    "origin": "claude"
+  },
+  "door.walk.noAnswerOnly": {
+    "text": "Pas de réponse · {name} seulement",
+    "source_hash": "f6c621571c119c6a",
+    "origin": "claude"
   }
 }
