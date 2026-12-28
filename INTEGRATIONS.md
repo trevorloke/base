@@ -502,7 +502,16 @@ never base.win's cost.
   `BASE_USAGE_BILLED=on` on its service: a client who was never told about
   usage charges would read a figure as a bill. Agents show their cost
   either way, because a manager turns them on having seen it.
-- Nothing here charges a card, and nothing is switched off by it.
+- Switches (`server/lib/services.js`): texts and calls, email, website
+  translation, and Google's map and address lookup each have one per
+  campaign. A campaign created on a client's server in production starts
+  with all four off, and a manager turns each on in Settings → Usage after
+  seeing its unit prices (marked as estimates until `BASE_USAGE_PRICES` is
+  set). A campaign from before has no switches and keeps everything on;
+  moving one over is a row per service in `service_switches`. Essential
+  email is sent whatever the switch says. While texts are off, no number
+  rent is counted.
+- Nothing here charges a card.
 
 ## Agents — Claude
 

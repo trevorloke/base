@@ -29,6 +29,8 @@
 // the one campaign the server holds. On a server with several (staging,
 // the demo), those rows belong to nobody's screen.
 
+import { serviceOff } from './services.js';
+
 export const USAGE_MARKUP = 3;
 export const SERVICES = {
   text: { unit: 'segment' },
@@ -114,6 +116,8 @@ export const flushUsage = (db) => {
 // server that has a number, written once (the first of the month is its day).
 export const rentNumber = async (db) => {
   if (!String(process.env.TWILIO_ACCOUNT_SID || '').trim() || !String(process.env.TWILIO_FROM || '').trim()) return false;
+  // No rent is passed on while the campaign has texts and calls off.
+  if (serviceOff('number')) return false;
   const cost = priceOf('number');
   const r = await db.query(
     `insert into service_usage (workspace_id, day, service, kind, units, cost_micros, charge_micros)

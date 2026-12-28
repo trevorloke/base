@@ -31,6 +31,7 @@ import { geoBox } from './org.js';
 import { civic } from './address.js';
 import { count, placesLeft, personLeft } from './gusage.js';
 import { meter } from './usage.js';
+import { serviceOff } from './services.js';
 
 const api = () => String(process.env.GOOGLE_PLACES_URL || 'https://places.googleapis.com/v1').trim().replace(/\/$/, '');
 const AUTOCOMPLETE_MS = 3000;
@@ -153,7 +154,7 @@ const rowsOf = (body, limit) => (body?.suggestions || [])
 
 export const placesSuggest = async (q, { session, limit = 5, signal, user = null } = {}) => {
   if (!isSession(session)) return { error: SESSION_WORDS, status: 400 };
-  if (pausedFor()) return { error: 'places: paused', paused: true };
+  if (pausedFor() || serviceOff('lookup')) return { error: 'places: paused', paused: true };
   count('autocomplete', 1, user);
   try {
     const res = await autocomplete(String(q).trim().slice(0, 200), session, signal || AbortSignal.timeout(AUTOCOMPLETE_MS));
@@ -175,7 +176,7 @@ const part = (comps, type, short = false) => {
 };
 export const placeDetails = async (id, { session, user = null, signal } = {}) => {
   if (!isSession(session) || !isPlaceId(id)) return { error: SESSION_WORDS, status: 400 };
-  if (pausedFor()) return { error: 'places: paused', paused: true };
+  if (pausedFor() || serviceOff('lookup')) return { error: 'places: paused', paused: true };
   count('details', 1, user);
   try {
     const q = new URLSearchParams({ sessionToken: session, languageCode: 'en-CA', regionCode: 'ca' });

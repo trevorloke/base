@@ -29,6 +29,7 @@
 import { demoOn, DEMO_NOT_SENT } from '../demoguard.js';
 import { reachHeld } from '../sandbox.js';
 import { meter } from '../usage.js';
+import { serviceOff } from '../services.js';
 import resend from './resend.js';
 import sendgrid from './sendgrid.js';
 import { env, has, mailFrom, noAnswer, parseFrom } from './common.js';
@@ -81,6 +82,9 @@ export const sendEmail = async ({ from, to, subject, text, html, idempotencyKey,
   if (held) return { sent: false, status: 'queued', detail: held };
   const p = activeProvider();
   if (!p) return { sent: false, status: 'queued', detail: NO_PROVIDER };
+  // The campaign's own switch (lib/services.js). Essential email never asks.
+  const off = essential ? null : serviceOff('email');
+  if (off) return { sent: false, status: 'queued', detail: off };
   let res;
   try {
     res = await p.send({ from: from ? parseFrom(from) : mailFrom(), to, subject, text, html, idempotencyKey, headers, attachments, ref });

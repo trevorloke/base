@@ -16,6 +16,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { textConfigured } from '../../lib/notify.js';
 import { reachHeld } from '../../lib/sandbox.js';
 import { meter, textSegments } from '../../lib/usage.js';
+import { serviceOff } from '../../lib/services.js';
 
 export const smsReady = () => textConfigured();
 export const publicBase = () => String(setting('BASE_PUBLIC_URL') || '').trim().replace(/\/$/, '');
@@ -30,6 +31,9 @@ const twilioPost = async (resource, params) => {
   // a text or a call to anyone else is not asked of Twilio at all.
   const held = reachHeld(params.To);
   if (held) return { ok: false, code: null, detail: held };
+  // The campaign's own switch for texts and calls (lib/services.js).
+  const off = serviceOff('text');
+  if (off) return { ok: false, code: null, detail: off };
   const sid = process.env.TWILIO_ACCOUNT_SID;
   const auth = Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64');
   const form = new URLSearchParams();
