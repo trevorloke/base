@@ -244,6 +244,12 @@ try {
     const wsetText = await page.locator('.wb-page').first().innerText().catch(() => '');
     check('Website settings read in French', /Paramètres du site Web/.test(wsetText) && /Barre de titre/.test(wsetText) && /Qui est derrière le site/.test(wsetText) && /Votre propre domaine/.test(wsetText) && !/Website settings|Title bar|Announcement bar|Your own domain|No button/.test(wsetText), wsetText.replace(/\n/g, ' / ').slice(0, 500));
 
+    // The website's home reads in French.
+    await page.goto(`${BASE}/admin/website`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Inscriptions cette semaine').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const homeText = await page.locator('.wb-page').first().innerText().catch(() => '');
+    check('The website’s home reads in French', /Votre site (est|n’est pas encore) en ligne/.test(homeText) && /Inscriptions cette semaine/.test(homeText) && /Dons en ligne/.test(homeText) && /Modifier les pages/.test(homeText) && !/Sign-ups this week|Online giving|Edit pages/.test(homeText), homeText.slice(0, 300));
+
     // The list of other websites reads in French.
     await page.goto(`${BASE}/admin/website/sites`, { waitUntil: 'domcontentloaded' });
     await page.getByText('Aucun autre site Web').first().waitFor({ timeout: 15000 }).catch(() => {});
