@@ -25,7 +25,8 @@ const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
 let db, fake, mgr, staff, vol, ws, campaign, ana;
 const ok = (r, msg = '') => { assert.equal(r.status, 200, `${msg} ${r.status} ${JSON.stringify(r.json)}`); return r.json; };
 const start = (c = staff, who = ana) => c.action('agent.start', { agent: 'first-text', person_id: who.id });
-const draftsOf = async () => (await db.query('select * from drafts where workspace_id = $1 order by created_at', [ws])).rows;
+const draftsOf = async () => (await db.query('select * from drafts where workspace_id = $1 order by created_at', [ws])).rows
+  .map((d) => ({ ...d, content: typeof d.content === 'string' ? JSON.parse(d.content) : d.content }));
 
 before(async () => {
   db = await freshDb();
@@ -71,7 +72,7 @@ test('started from the desk, it writes one text as a draft that waits for a mana
 
   const d = (await draftsOf()).at(-1);
   assert.deepEqual([d.kind, d.status, d.maker_kind, d.agent, d.person_id], ['text.one', 'pending', 'agent', 'first-text', ana.id]);
-  assert.equal((typeof d.content === 'string' ? JSON.parse(d.content) : d.content).body, words);
+  assert.equal((typeof d.content === 'string' ? JSON.parse(d.content) : d.content).body, `${words} Written with help from AI.`);
   assert.equal((await db.query('select count(*)::int as n from texting_messages where workspace_id = $1', [ws])).rows[0].n, 0);
   // Staff cannot say yes to it; a manager can, and it is the manager's yes on record.
   assert.equal((await staff.action('draft.decide', { id: d.id, decision: 'approve', hash: d.content_hash })).status, 403);
@@ -166,4 +167,50 @@ test('cost is counted from token usage at the answering model’s price, rounded
   assert.equal(costCentsOf('a-model-not-listed', { input_tokens: 100_000, output_tokens: 10_000 }), 75);
   assert.equal(costCentsOf('claude-opus-5-6', { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 1_000_000, cache_creation_input_tokens: 1_000_000 }), 540);
   assert.equal(costCentsOf('claude-opus-5-6', {}), 0);
+});
+
+test('an agent’s draft carries the campaign’s AI line, and one that names an opponent is refused', async () => {
+  // The line: the default until the campaign chooses its own, in the words the manager approves.
+  const words = `Hi Ana, it's Sam with ${campaign}. Will you join us Saturday?`;
+  const script = (body) => fake.script([
+    toolUse('draft__make', { kind: 'text.one', title: 'A first text to Ana', person_id: ana.id, content: { body } }),
+    text('Done.'),
+  ]);
+  script(words);
+  ok(await start());
+  assert.equal((await draftsOf()).at(-1).content.body, `${words} Written with help from AI.`);
+  const rules = ok(await mgr.action('agent.rules', { disclosure: 'AI helped write this.', opponents: ['  Jordan   Lée ', 'jordan lee', 'Okafor', ''] }));
+  assert.deepEqual([rules.opponents, rules.disclosure], [['jordan lee', 'Okafor'], 'AI helped write this.']);
+  assert.equal((await staff.action('agent.rules', { opponents: [] })).status, 403);
+  assert.equal((await mgr.action('agent.rules', { disclosure: ' ' })).status, 400);
+  script(`${words} AI helped write this.`);
+  ok(await start());
+  const kept = (await draftsOf()).at(-1);
+  assert.equal(kept.content.body, `${words} AI helped write this.`, 'never twice');
+  // A person's change to an agent's draft keeps the line.
+  const edited = ok(await staff.action('draft.edit', { id: kept.id, content: { body: 'Hi Ana, see you Saturday?' } })).draft;
+  assert.equal(edited.content.body, 'Hi Ana, see you Saturday? AI helped write this.');
+  // A person's own draft carries no line and is not held to the list.
+  const own_ = ok(await staff.action('draft.create', { kind: 'text.one', title: 'Mine', person_id: ana.id, content: { body: 'Unlike Okafor, we will fix the roads.' } })).draft;
+  assert.equal(own_.content.body, 'Unlike Okafor, we will fix the roads.');
+
+  // Opponents: whole words, any case or accents; refused where it is kept, and the agent is told why.
+  const before_ = (await draftsOf()).length;
+  fake.script([
+    toolUse('draft__make', { kind: 'text.one', title: 'A first text to Ana', person_id: ana.id, content: { body: `Hi Ana, JORDAN LEE won't fix the roads. We will.` } }),
+    toolUse('draft__make', { kind: 'text.one', title: 'About okafor', person_id: ana.id, content: { body: 'Hi Ana, it is Sam. Can we count on you?' } }),
+    toolUse('draft__make', { kind: 'text.one', title: 'A first text to Ana', person_id: ana.id, content: { body: `Hi Ana, it's Sam with ${campaign}. The Okaforth bridge needs fixing. Agree?` } }),
+    text('Done.'),
+  ]);
+  const run = ok(await start()).run;
+  assert.deepEqual(run.tools_used.map((t) => [t.tool, t.ok]), [['draft.make', false], ['draft.make', true], ['draft.make', true]]);
+  assert.equal((await draftsOf()).length, before_ + 2, 'a title is not the message; Okaforth is not Okafor');
+  const told = JSON.stringify(fake.requests.at(-1).messages);
+  assert.match(told, /This draft names jordan lee\. Agents don’t write about opponents/);
+  // And a person can't put the name into an agent's draft afterwards.
+  const r = await staff.action('draft.edit', { id: kept.id, content: { body: 'Okafor is wrong about the roads.' } });
+  assert.deepEqual([r.status, r.json.error], [400, 'This draft names Okafor. Agents don’t write about opponents']);
+  const seen = ok(await mgr.get('/api/agents'));
+  assert.deepEqual([seen.opponents, seen.disclosure], [['jordan lee', 'Okafor'], 'AI helped write this.']);
+  ok(await mgr.action('agent.rules', { opponents: [], disclosure: 'Written with help from AI.' }));
 });

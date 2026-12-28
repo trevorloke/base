@@ -27,6 +27,11 @@ registerDraftKind(TEXT_ONE, {
     if (hasBlanks(body)) return 'Fill in the {{…}} parts first';
     return null;
   },
+  // The campaign's AI disclosure line, as the text's last words (ext/agents/rules.js).
+  disclose: (content, line) => {
+    const body = String(content?.body || '').trim();
+    return body.toLowerCase().endsWith(line.toLowerCase()) ? content : { ...content, body: `${body} ${line}` };
+  },
   send: async (db, ctx, draft) => {
     try {
       const out = await runAction(db, { workspaceId: ctx.workspaceId, actorId: ctx.user.id, action: 'text.send' }, (tx, emit) =>

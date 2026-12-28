@@ -11,8 +11,28 @@
 //     send(db, ctx, draft) → { ok, detail? }   called from ONE place: the
 //                           after-step of draft.send (actions.js), and only
 //                           for a draft claimApproved has just claimed
+//     disclose(content, line) → content   optional: the same content
+//                           carrying the campaign's AI disclosure line
+//                           (see guards below); it must not add it twice
 //   })
+//
+// Guards: rules every draft an agent helped write must pass, whoever
+// changes it later. They run where a draft is kept (makeDraft and
+// draft.edit, actions.js), so no agent and no screen can skip them.
+//   registerDraftGuard(async (q, ws, { kind, content, def }) →
+//     { wrong: 'why not' } | { content } | null)
 const KINDS = new Map();
+const GUARDS = [];
+export const registerDraftGuard = (fn) => { GUARDS.push(fn); };
+export const guardAgentDraft = async (q, ws, kind, content) => {
+  let cur = content;
+  for (const g of GUARDS) {
+    const r = await g(q, ws, { kind, content: cur, def: KINDS.get(kind) || null });
+    if (r?.wrong) return { wrong: String(r.wrong) };
+    if (r?.content) cur = r.content;
+  }
+  return { content: cur };
+};
 const KIND_RE = /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)*$/;
 
 export const registerDraftKind = (kind, def) => {

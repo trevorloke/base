@@ -25,3 +25,5 @@
 .us__table tfoot th, .us__table tfoot td { font-weight: 600; border-bottom: 0; }
 .us__table .us__num { text-align: end; padding-inline-end: 0; white-space: nowrap; }
 .us__kind { color: var(--text-2); }
+.ag__hint { margin-top: var(--s-2); }
+.ag__names { width: 100%; min-height: 96px; resize: vertical; }

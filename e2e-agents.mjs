@@ -54,7 +54,7 @@ check('a new campaign’s agents are off', /Agents are off\./.test(words) && (aw
 check('the screen says they cost money and names the limit before the switch',
   words.indexOf('billed by use') > -1 && words.indexOf('billed by use') < words.indexOf('Turn agents on'), words);
 check('it says so when AI isn’t connected on this server', /aren’t available on this server yet/.test(words));
-check('the daily limit starts at 5.00', await box.locator('input').inputValue() === '5.00');
+check('the daily limit starts at 5.00', await box.locator('input').first().inputValue() === '5.00');
 await page.screenshot({ path: `${SHOTS}/01-off-1360.png` });
 check('1360: Agents fits', await fits());
 
@@ -73,7 +73,7 @@ check('on shows what was used against the limit', /\$0\.00 of \$5\.00 used in th
 await page.screenshot({ path: `${SHOTS}/02-on-1360.png` });
 
 // ── The limit ──
-const input = box.locator('input');
+const input = box.locator('input').first();
 await input.fill('twelve');
 await box.locator('button:has-text("Save limit")').click();
 check('nonsense is refused in place', /Type an amount/.test(await box.innerText()) && (await api('/agents')).json.daily_cents === 500);
@@ -87,6 +87,16 @@ await sleep(300);
 check('390: Agents fits', await fits());
 await page.screenshot({ path: `${SHOTS}/03-on-390.png` });
 await page.setViewportSize({ width: 1360, height: 900 });
+
+// ── The campaign's rules for what agents write ──
+check('the AI line starts with the default', await box.locator('input').nth(1).inputValue() === 'Written with help from AI.');
+await box.locator('input').nth(1).fill('AI helped write this.');
+await box.locator('textarea').fill('Jordan Lee\n\n  Okafor ');
+await box.locator('button:has-text("Save rules")').click();
+await page.waitForFunction(() => /Saved\./.test(document.body.innerText), null, { timeout: 15000 });
+const rules = (await api('/agents')).json;
+check('a manager sets the line and who agents never write about', rules.disclosure === 'AI helped write this.' && JSON.stringify(rules.opponents) === '["Jordan Lee","Okafor"]', JSON.stringify(rules));
+check('1360: the rules fit', await fits());
 
 // ── A profile offers no agent while AI isn't connected here ──
 const ana = (await api('/actions/person.create', { name: 'Ana Example', phone: '604-555-0161' })).json.person;

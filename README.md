@@ -1504,6 +1504,12 @@ cents until a manager sets it). The tools read one person and write a
 draft; none sends. `runEvals` counts an agent's eval cases the way a
 release is judged: every guardrail case, nine in ten quality cases.
 
+Two rules are the platform's, not any agent's (`rules.js`, run where a
+draft is kept): a draft an agent made that names an opponent the campaign
+listed is refused, and every draft an agent helped write ends with the AI
+disclosure line the campaign chose (`agent.rules`, Settings → Agents). A
+person's later change to that draft is held to both.
+
 The model is Claude (`claude.js`, `ANTHROPIC_API_KEY`; without the key no
 agent runs). Each run keeps two figures: `cost_cents`, what base.win is
 billed from the run's token usage, and `charge_cents`, what the campaign

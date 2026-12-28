@@ -205,15 +205,18 @@ test('the eval harness counts as a release is judged', async () => {
 test('the code itself: this folder reaches no sender and cannot approve or send a draft', () => {
   const dir = fileURLToPath(new URL('../ext/agents/', import.meta.url));
   const files = readdirSync(dir).filter((f) => f.endsWith('.js'));
-  assert.deepEqual(files.sort(), ['claude.js', 'evals.js', 'index.js', 'registry.js', 'runtime.js', 'tools.js']);
+  assert.deepEqual(files.sort(), ['claude.js', 'evals.js', 'index.js', 'registry.js', 'rules.js', 'runtime.js', 'tools.js']);
   for (const f of files) {
     const code = readFileSync(join(dir, f), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
     const imports = [...code.matchAll(/from\s+'([^']+)'|import\s+'([^']+)'/g)].map((m) => m[1] || m[2]);
     for (const i of imports) {
-      assert.ok(/^(hono|zod|@anthropic-ai\/sdk|\.\/(registry|tools|runtime|evals|claude)\.js|\.\.\/\.\.\/lib\/events\.js|\.\.\/\.\.\/actions\/util\.js|\.\.\/drafts\/actions\.js)$/.test(i), `${f} imports ${i}`);
+      assert.ok(/^(hono|zod|@anthropic-ai\/sdk|\.\/(registry|tools|runtime|evals|claude|rules)\.js|\.\.\/drafts\/kinds\.js|\.\.\/\.\.\/lib\/events\.js|\.\.\/\.\.\/actions\/util\.js|\.\.\/drafts\/actions\.js)$/.test(i), `${f} imports ${i}`);
     }
     assert.ok(!/claimApproved|draft\.send|draft\.decide|sendSms|sendEmail|sendText|ringCaller|twilio|fetch\(/i.test(code), `${f} names a sender or an approval`);
   }
+  // From the kinds it takes only the hook for a guard (rules.js): it can add a rule, never lift one.
+  const rules = readFileSync(join(dir, 'rules.js'), 'utf8');
+  assert.deepEqual([...rules.matchAll(/import \{([^}]+)\} from '\.\.\/drafts\/kinds\.js'/g)].map((m) => m[1].trim()), ['registerDraftGuard']);
   // The one thing it takes from drafts is the maker.
   const tools = readFileSync(join(dir, 'tools.js'), 'utf8');
   assert.deepEqual([...tools.matchAll(/import \{([^}]+)\} from '\.\.\/drafts\/actions\.js'/g)].map((m) => m[1].trim()), ['makeDraft']);

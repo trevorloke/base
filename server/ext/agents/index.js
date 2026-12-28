@@ -7,7 +7,9 @@
 //                how it ended
 //   agent_caps   the campaign's own choices: whether its agents are on
 //                (off until a manager turns them on: they cost money),
-//                and the daily cap on what it pays for them
+//                and the daily cap on what it pays for them, the
+//                opponents its agents never write about and its AI
+//                disclosure line (rules.js)
 //
 //   registry.js  agents and tools, and each agent's allow list
 //   tools.js     the tools: read one person, write a draft. None sends.
@@ -35,6 +37,7 @@ import { httpError } from '../../actions/util.js';
 import { agentOf, agents } from './registry.js';
 import { agentsOn, dailyCap, spentToday, loadRun, runAgent, AGENTS_OFF, DEFAULT_DAILY_CENTS } from './runtime.js';
 import { claudeModel, claudeReady } from './claude.js';
+import { rulesOf, cleanOpponents, MAX_OPPONENTS } from './rules.js';
 
 export { registerAgent, registerAgentTool } from './registry.js';
 export { runAgent } from './runtime.js';
@@ -68,6 +71,8 @@ create table if not exists agent_caps (
   workspace_id uuid primary key references workspaces(id) on delete cascade,
   daily_cents int not null check (daily_cents >= 0),
   agents_on boolean not null default false,
+  opponents jsonb not null default '[]'::jsonb,
+  disclosure text,
   updated_at timestamptz not null default now()
 );
 `;
@@ -127,6 +132,26 @@ export const actions = {
       return { on: input.on, daily_cents: await dailyCap(tx, ctx.workspaceId) };
     },
   },
+  // What the campaign's agents never write about, and the line that says AI helped.
+  'agent.rules': {
+    roles: ['manager'],
+    input: z.object({
+      opponents: z.array(z.string().max(80)).max(MAX_OPPONENTS).optional(),
+      disclosure: z.string().trim().min(3).max(120).optional(),
+    }),
+    handler: async (tx, ctx, input, emit) => {
+      const cur = await rulesOf(tx, ctx.workspaceId);
+      const next = { opponents: input.opponents ? cleanOpponents(input.opponents) : cur.opponents, disclosure: input.disclosure ?? cur.disclosure };
+      await tx.query(
+        `insert into agent_caps (workspace_id, daily_cents, opponents, disclosure) values ($1, $2, $3::jsonb, $4)
+         on conflict (workspace_id) do update set opponents = excluded.opponents, disclosure = excluded.disclosure, updated_at = now()`,
+        [ctx.workspaceId, DEFAULT_DAILY_CENTS, JSON.stringify(next.opponents), next.disclosure],
+      );
+      // The log says the rules changed and how many names, never the names.
+      emit('agent_cap', ctx.workspaceId, 'update', { opponents: next.opponents.length, disclosure: next.disclosure });
+      return next;
+    },
+  },
   'agent.cap': {
     roles: ['manager'],
     input: z.object({ daily_cents: z.number().int().min(0).max(1_000_000) }),
@@ -150,7 +175,7 @@ api.get('/agents', async (c) => {
   const no = managerOnly(c); if (no) return no;
   const ws = c.get('ctx').workspaceId;
   const db = c.get('db');
-  return c.json({ agents: agents(), on: await agentsOn(db, ws), connected: claudeReady(), daily_cents: await dailyCap(db, ws), spent_cents: await spentToday(db, ws) });
+  return c.json({ agents: agents(), on: await agentsOn(db, ws), connected: claudeReady(), daily_cents: await dailyCap(db, ws), spent_cents: await spentToday(db, ws), ...await rulesOf(db, ws) });
 });
 // The desk's one question before it shows a button that starts an agent.
 api.get('/agents/ready', async (c) => c.json({ ready: claudeReady() && await agentsOn(c.get('db'), c.get('ctx').workspaceId) }));

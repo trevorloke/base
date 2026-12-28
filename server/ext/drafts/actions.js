@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { newId, runAction } from '../../lib/events.js';
 import { httpError } from '../../actions/util.js';
-import { draftKind } from './kinds.js';
+import { draftKind, guardAgentDraft } from './kinds.js';
 import { claimApproved, hashOf, loadDraft, shown } from './store.js';
 
 const DESK = ['manager', 'treasurer', 'staff'];
@@ -19,6 +19,12 @@ const fits = (v) => Buffer.byteLength(JSON.stringify(v ?? null), 'utf8') <= MAX_
 export const makeDraft = async (tx, emit, ws, { kind, title: t, content, audience = {}, personId = null, checks = [], costCents = 0, by, agent = null }) => {
   const k = draftKind(kind);
   if (!k) throw httpError(400, 'That kind of draft can’t be made here yet');
+  // What an agent helped write passes the platform's guards first (kinds.js).
+  if (agent) {
+    const g = await guardAgentDraft(tx, ws, kind, content);
+    if (g.wrong) throw httpError(400, g.wrong);
+    content = g.content;
+  }
   if (!fits(content) || !fits(audience) || !fits(checks)) throw httpError(413, 'That draft is too long');
   const wrong = await k.check(content, audience);
   if (wrong) throw httpError(400, String(wrong));
@@ -62,6 +68,12 @@ export const actions = {
       if (!d) throw httpError(404, 'draft not found');
       if (!OPEN.includes(d.status)) throw httpError(409, 'This draft can’t be changed any more');
       const next = { ...d, title: input.title ?? d.title, content: input.content ?? d.content, audience: input.audience ?? d.audience };
+      // An agent's draft keeps its guards through every later change.
+      if (d.agent) {
+        const g = await guardAgentDraft(tx, ctx.workspaceId, d.kind, next.content);
+        if (g.wrong) throw httpError(400, g.wrong);
+        next.content = g.content;
+      }
       if (!fits(next.content) || !fits(next.audience)) throw httpError(413, 'That draft is too long');
       const wrong = await draftKind(d.kind)?.check(next.content, next.audience);
       if (wrong) throw httpError(400, String(wrong));

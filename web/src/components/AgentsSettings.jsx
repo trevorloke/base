@@ -24,16 +24,23 @@ export default function AgentsSettings() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [cap, setCap] = useState(null); // typed, else the saved one
+  const [line, setLine] = useState(null);
+  const [names, setNames] = useState(null);
+  const [saved, setSaved] = useState(false);
+  const lineId = useId();
+  const namesId = useId();
   const q = useQuery({ queryKey: ['agents'], queryFn: () => apiGet('/agents') });
   const runs = useQuery({ queryKey: ['agents', 'runs'], queryFn: () => apiGet('/agents/runs') });
 
   const run = async (name, input) => {
     setBusy(true);
     setError(null);
+    setSaved(false);
     try {
       await action(name, input);
       setAsking(false);
       setCap(null);
+      if (name === 'agent.rules') { setLine(null); setNames(null); setSaved(true); }
     } catch (e) {
       setError(noAnswer(e) ? t('agents.failed') : e.message);
     } finally {
@@ -89,6 +96,25 @@ export default function AgentsSettings() {
         <p className="ag__p ag__p--quiet">{t('agents.capHint')}</p>
       </form>
       {error && <p className="error" role="alert">{error}</p>}
+
+      <form className="ag__cap" onSubmit={(e) => {
+        e.preventDefault();
+        run('agent.rules', { disclosure: (line ?? a.disclosure).trim(), opponents: (names ?? a.opponents.join('\n')).split('\n').map((x) => x.trim()).filter(Boolean) });
+      }}>
+        <h3 className="ag__h3">{t('agents.rules')}</h3>
+        <label className="label" htmlFor={lineId}>{t('agents.line')}</label>
+        <input id={lineId} className="input" maxLength={120} minLength={3} required value={line ?? a.disclosure}
+          onChange={(e) => { setLine(e.target.value); setSaved(false); }} />
+        <p className="ag__p ag__p--quiet ag__hint">{t('agents.lineHint')}</p>
+        <label className="label" htmlFor={namesId}>{t('agents.opponents')}</label>
+        <textarea id={namesId} className="input ag__names" rows={4} value={names ?? a.opponents.join('\n')}
+          onChange={(e) => { setNames(e.target.value); setSaved(false); }} />
+        <p className="ag__p ag__p--quiet ag__hint">{t('agents.opponentsHint')}</p>
+        <div className="ag__acts">
+          <button type="submit" className="btn" disabled={busy || (line === null && names === null)}>{t('agents.rulesSave')}</button>
+          {saved && <span className="ag__p--quiet" role="status">{t('agents.rulesSaved')}</span>}
+        </div>
+      </form>
 
       {a.agents.length > 0 && (
         <>
