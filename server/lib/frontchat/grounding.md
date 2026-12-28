@@ -210,61 +210,62 @@ Or write to go@base.win
 
 # Recent changes to the app, as told to campaigns that use it
 
-## The fix
+## The field
 
-### One text and one call honour "never contact this number again"
+### City
 
-When someone asks never to be contacted on a number, that block outlives
-the record it was said on. Texts to a list and phone banks have always
-read it. One text sent from a person's page, and a click-to-call, did not:
-they checked the do-not tags and STOP only. So a blocked number that came
-back on a new record, after a re-import or on a line a household shares,
-could be texted or called one at a time.
+A new screen at /city. A manager loads the city's file of block outlines
+(open data, GeoJSON). A block lights when someone living on it has had a
+real conversation with the campaign: a door, a call or a text marked
+contacted. The win meter counts lit blocks against what each neighbourhood
+needs, worked out from Path to win. Each lit block takes its turf's colour,
+and each turf shows its crew.
 
-## Changes
+### Crews
 
-### Sign in with a passkey
+A new screen at /crews. It shows which shifts are short and, for each one,
+the nearest volunteers who are free then. A manager asks them in the app;
+the volunteer answers on Today. An ask sends no text and no email.
 
-A passkey is your phone or laptop's own unlock: a face, a fingerprint or
-the device's PIN. It needs both the device and its unlock, so it stands in
-for the password and the two-step code together.
+### For volunteers
 
-- **Add one:** Your profile → Passkeys → Add a passkey. You type your
-  password again, and the newest app code if two-step sign-in is on.
-- **Sign in:** Sign in with a passkey, under Sign in, wherever the browser
-  supports passkeys. You don't type an email first.
-- **Remove one:** Remove ends it at once. A manager's Reset two-step also
-  removes that person's passkeys, since a lost phone may hold one.
+Today shows a volunteer the blocks they lit and how their neighbourhood is
+doing, a wrap-up after each shift with what they logged, and a note when a
+sign they asked for has gone up.
 
-Passwords and codes work exactly as before. The server keeps only the
-passkey's public half, and passkeys are never in an export.
+## Drafts, agents and usage
 
-### Your websites in any of 116 languages
+### Decide
 
-A campaign's websites could be read in English, Punjabi and Chinese. A
-manager can now turn on any of 116 languages at Website → Languages → Add
-a language. Nine of them are written right to left, and their pages mirror
-by themselves.
+Anything drafted for the campaign waits on Decide. A manager reads it
+and approves or refuses it. Nothing a draft says is sent without
+that approval.
 
-Every language goes through the same gate as before: nothing reaches a
-visitor until a manager approves the words the law needs in that language.
-English, Punjabi and Chinese pages are unchanged. The app, emails and
-texts stay in the languages they had.
+### Agents and Ask base.win
 
-Each language spends the campaign's monthly translation limit, so a
-campaign that turns on many will need a higher one.
+Settings → Agents and the Ask base.win screen are in the app. AI is not
+connected to client servers yet, so no agent runs and no question is
+answered: Settings → Agents says "Agents aren't available on this server
+yet." When AI is connected, agents stay off for every campaign until one of
+its managers turns them on, having seen the cost. A daily limit caps what a campaign's agents can spend.
 
-### The records check themselves every night
+### Usage
 
-Data → Check the records has always replayed the campaign's log when asked.
-The server now does it by itself once a day, and the page shows the newest
-answer under the button. If an entry changed after it was written, every
-manager's Today says so, names the entry and says not to delete anything.
-What is kept is counts and an entry number, nothing about people.
+A campaign created from now on starts with those four services off. A
+manager turns each one on in Settings → Usage after seeing its prices,
+which are marked as estimates. Sign-in, security, receipt and invitation
+email is always sent.
 
-## The demo and base.win's test server (your campaign is not affected)
+## Languages
 
-Both are open to anyone and hold only made-up people. They now email, text
-and call only the addresses and numbers base.win names, and they never use
-a payment key that is not a test key. A client's own server sends and
-takes payments exactly as before.
+A campaign's manager can approve the app in any of 16 languages for
+volunteers, and each member picks their own. Most desk screens now have a
+French draft. The drafts are machine-written: have a fluent reader check
+them before a campaign turns French on.
+
+## Voters lists
+
+A voters list comes with terms. People → Import now takes those terms with
+the file: what the list may be used for, and the day it is to be gone. They
+are kept with the import, shown on each person it brought in, and listed on
+Data, where a list past its day is marked. Nothing is deleted for anyone.
