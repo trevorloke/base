@@ -33,6 +33,7 @@ import { useCaret } from '../components/useCaret.js';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { action, apiGet } from '../api.js';
+import { LANGUAGES as SITE_LANGUAGES } from '@base-win/shared/site/languages';
 import { NeedsSignal, NoSignal, noSignal, useOnline } from '../components/NoSignal.jsx';
 import {
   CONNECT_TO, GOAL_HINT, GoalPicker, LadBack, OTHER_STEPS, STEP_KINDS, TriggerPicker, countsLine, fmtWhen, goalOf, logLine,
@@ -472,7 +473,9 @@ function AddStep({ onAdd, busy, tags, campaign, problem }) {
   );
 }
 
-const TRIGGER_LANGS = [['', 'Any'], ['en', 'English'], ['pa', 'ਪੰਜਾਬੀ'], ['zh-Hans', '简体'], ['zh-Hant', '繁體']];
+// Every language a website can be read in, each in its own script; past the
+// first four (as they always read), with its English name beside it.
+const TRIGGER_LANGS = [['', 'Any'], ...SITE_LANGUAGES.map((l) => [l.code, ['en', 'pa', 'zh-Hans', 'zh-Hant'].includes(l.code) || l.label === l.name ? l.label : `${l.label} · ${l.name}`])];
 
 function TriggerLine({ ladder, options, onSave, busy }) {
   const [editing, setEditing] = useState(false);

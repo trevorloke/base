@@ -21,13 +21,16 @@ import { NoSignal, noSignal, useOnline } from '../components/NoSignal.jsx';
 import { MoreMenu, Toast, WebsiteTabs, useToast } from '../components/site/Bits.jsx';
 import { day, plural } from '../components/site/useSite.js';
 import { hasArea } from '../Shell.jsx';
+import { LANGUAGES as SITE_LANGUAGES } from '@base-win/shared/site/languages';
+import { t } from '../insights-words.js';
 import { Unavailable } from './WebsiteSites.jsx';
 import './shifts.css';
 import '../editor.css';
 import './website.css';
 import './website-languages.css';
 
-export const LANGS = { pa: { label: 'ਪੰਜਾਬੀ', name: 'Punjabi', path: '/pa' }, 'zh-Hans': { label: '简体', name: 'Chinese (Simplified)', path: '/zh' }, 'zh-Hant': { label: '繁體', name: 'Chinese (Traditional)', path: '/zh-hant' } };
+// Every language a website can be read in (the registry's, shared/i18n/languages.js).
+export const LANGS = Object.fromEntries(SITE_LANGUAGES.filter((l) => l.code !== 'en').map((l) => [l.code, { label: l.label, name: l.name, path: l.path }]));
 const n = (x) => Number(x || 0).toLocaleString('en-CA');
 export const useLanguages = () => useQuery({ queryKey: ['site-languages'], queryFn: () => apiGet('/site/languages') });
 const useRefresh = () => {
@@ -100,6 +103,41 @@ function Limit({ d, manager }) {
   );
 }
 
+// A language the campaign has turned on, or has words in from before.
+const started = (l) => l.on || Boolean(l.counts);
+const fold = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// Every other language, found by its English name, its own name or its code.
+function AddLanguage({ languages }) {
+  const [find, setFind] = useState('');
+  const id = useId();
+  if (!languages.length) return null;
+  const want = fold(find.trim());
+  const shown = want ? languages.filter((l) => [l.name, l.label, l.code].some((w) => fold(w).includes(want))) : languages;
+  return (
+    <section className="lg-add" aria-labelledby={`${id}-h`}>
+      <h2 id={`${id}-h`} className="wb-card-h">{t('website.languages.add.title')}</h2>
+      <label className="field" htmlFor={`${id}-find`}>
+        <span>{t('website.languages.add.find')}</span>
+        <input id={`${id}-find`} className="input" type="search" value={find} onChange={(e) => setFind(e.target.value)} autoComplete="off" />
+      </label>
+      <p className="wb-row__sub" role="status">{t('website.languages.add.shown', { n: shown.length })}</p>
+      <ul className="wb-rows lg-rows lg-rows--add" aria-labelledby={`${id}-h`}>
+        {shown.map((l) => (
+          <li key={l.code} className="wb-row lg-row">
+            <Link className="lg-row__link" to={`/website/languages/${l.code}`}>
+              <span className="lg-row__top">
+                <span className="lg-row__label" lang={l.code}>{l.label}</span>
+                <span className="lg-row__name">{l.name}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function WebsiteLanguages() {
   const { me } = useOutletContext() || {};
   const manager = me?.role === 'manager';
@@ -109,7 +147,7 @@ export default function WebsiteLanguages() {
     <div className="wb-page lg-page">
       <div className="ops-head"><h1>Languages</h1></div>
       <WebsiteTabs />
-      <p className="wb-help">The website in ਪੰਜਾਬੀ and 中文, translated when you publish and checked by people.</p>
+      <p className="wb-help">{t('website.languages.help', { n: Object.keys(LANGS).length })}</p>
       {noSignal(q) && <NoSignal />}
       {q.isPending && !noSignal(q) && <p className="muted">Loading…</p>}
       {q.isError && !noSignal(q) && <Unavailable q={q} />}
@@ -117,7 +155,7 @@ export default function WebsiteLanguages() {
         <>
           <KeyNote d={d} manager={manager} />
           <ul className="wb-rows lg-rows" aria-label="Languages">
-            {d.languages.map((l) => (
+            {d.languages.filter(started).map((l) => (
               <li key={l.code} className="wb-row lg-row">
                 <Link className="lg-row__link" to={`/website/languages/${l.code}`}>
                   <span className="lg-row__top">
@@ -130,6 +168,7 @@ export default function WebsiteLanguages() {
               </li>
             ))}
           </ul>
+          <AddLanguage languages={d.languages.filter((l) => !started(l))} />
           <Limit d={d} manager={manager} />
         </>
       )}

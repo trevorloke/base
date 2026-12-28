@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { isWebValue } from '../webdid/words.js';
 import { brandHas } from '../../lib/preset.js';
+import { OTHER_CODES } from '../../../shared/site/languages.js';
 
 // What starts a ladder. `ref` narrows one of them: a tag (required); what
 // was done on the website (required: a kind — "petition" — or one petition
@@ -98,7 +99,7 @@ export const stepsSchema = z.array(stepSchema).max(MAX_STEPS);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // lang (a 'web' trigger only): the website language the action was taken in
 // (TR) — a ladder for Punjabi sign-ups only, say; null for any.
-export const TRIGGER_LANGS = ['en', 'pa', 'zh-Hans', 'zh-Hant'];
+export const TRIGGER_LANGS = ['en', ...OTHER_CODES];
 export const triggerSchema = z.object({
   kind: z.enum(TRIGGER_KINDS),
   ref: z.string().trim().max(120).nullish(),

@@ -728,16 +728,42 @@ treatment below is the build's; the financial agent / lawyer to confirm it.
 
 ## Languages (`server/ext/site/translate.js`, `shared/site/languages.js`)
 
-Every page of every website can be read in **English · ਪੰਜਾਬੀ · 简体 · 繁體**:
+Every page of every website can be read in any of the registry's 116
+languages (`shared/i18n/languages.js`: English · ਪੰਜਾਬੀ · 简体 · 繁體 ·
+Français · Español · العربية · हिन्दी · Tiếng Việt · فارسی · Русский …),
+each turned on by a manager:
 a switch at the very top (after the skip link) links the same page in each
 offered language. A language lives under its own prefix — `/pa/…`, `/zh/…`,
-`/zh-hant/…` on a site's domain, `/site/pa/…` and `/site/sites/<key>/pa/…`
+`/zh-hant/…`, `/fr/…`, `/ar/…` on a site's domain, `/site/pa/…` and
+`/site/sites/<key>/pa/…`
 on the app's address — and every link and form on its pages stays under it.
+
+- **Any language.** A language is a row of the registry: its code, its
+  name in its own script, its direction, its Intl locale, what Google calls
+  it, Stripe's and Open Graph's locales, its prefix, its plural categories
+  (`plurals.js`) and how money reads in it (`money.js`,
+  `scripts/money-data.mjs`). The list is every language Google translates
+  that Node's ICU formats dates and plurals for. Every row is machine
+  translated; none shows before a manager approves its legal words.
+- **Right to left** (Arabic, Hebrew, Urdu, Persian, Pashto, Sorani, Sindhi,
+  Uyghur, Yiddish): the page says `dir="rtl"` and mirrors by itself,
+  because `site.css` writes every side as start or end, never left or right
+  (`server/test/site-lang-all.test.js` holds it to that). English left
+  inside such a page, and phone, email and number fields, keep their order.
+- **Type.** base.win ships Latin and Gurmukhi files and names the reader's
+  Chinese faces. Any other language (`ownFaces`: Polish, Vietnamese,
+  Russian, Arabic, Hindi, Thai …) is drawn whole in the reader's own faces
+  (`<html data-faces="own">`), so no word mixes two typefaces; a script
+  with no capitals also drops upper case and letter-spacing
+  (`data-case="none"`). English, Punjabi and Chinese pages are unchanged.
+- **Prefixes are kept** (`RESERVED_SLUGS`): no new page may be called `fr`
+  or `it`. A page made before its address became a prefix still opens
+  there until that language is offered on the site.
 `robots.txt`, `sitemap.xml`, `/preferences`, `/unsubscribe` and previews
 answer the 404 under a prefix.
 
-- **Offered** when all hold: `languages.on` has it (a manager's choice;
-  Chinese turns on both scripts); the agent's name is set; its
+- **Offered** when all hold: `languages.on` has it (a manager's choice,
+  from Website → Languages → Add a language; Chinese turns on both scripts); the agent's name is set; its
   "Authorized by" is approved by a manager and still the code's English;
   its first essential translation is done (`site_language_state.ready_at`).
   A language not offered sends its pages to English (302, no-store) and
@@ -747,7 +773,10 @@ answer the 404 under a prefix.
   per campaign at a time, sends only new English segments (a heading, a
   paragraph, a Markdown block — `shared/site/segments.js`) to Google Cloud
   Translation in batches outside any transaction, and writes each answer by
-  an action (`site.translations.machine`, one event per batch). Traditional
+  an action (`site.translations.machine`, one event per batch). Every
+  language that is on is sent (`sentLanguages`), its essential words first;
+  each one spends the month's characters, so a campaign with many
+  languages raises its limit. Traditional
   is converted from Simplified on the server (opencc, Taiwan character
   forms; its dictionary loads the first time Traditional is made, never
   at start-up). A segment that won't come back whole is tried again after an hour

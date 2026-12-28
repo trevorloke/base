@@ -51,11 +51,13 @@ after(async () => {
   for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
 });
 
-test('the Languages screen before anything is on: the key, three languages off, the month', async () => {
+test('the Languages screen before anything is on: the key, every language off, the month', async () => {
   const r = ok(await mgr.get('/api/site/languages'));
   assert.equal(r.key, true);
   assert.equal(r.agent, true);
-  assert.deepEqual(r.languages.map((l) => [l.code, l.on, l.offered, l.legal.state]), [['pa', false, false, 'missing'], ['zh-Hans', false, false, 'missing'], ['zh-Hant', false, false, 'missing']]);
+  assert.equal(r.languages.length, 115, 'every language but English');
+  assert.ok(r.languages.every((l) => !l.on && !l.offered && l.legal.state === 'missing' && l.counts === null && l.label && l.name));
+  assert.deepEqual(r.languages.filter((l) => ['pa', 'zh-Hans', 'zh-Hant'].includes(l.code)).map((l) => l.code), ['pa', 'zh-Hans', 'zh-Hant']);
   assert.equal(r.usage.chars, 0);
   assert.equal(r.usage.limit, 450000);
   assert.ok(r.names.kept.includes('Riverside Example League'));

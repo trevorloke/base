@@ -52,13 +52,13 @@ export const convertToTraditional = async (text) => {
   return toTraditional(String(text ?? ''));
 };
 
-// The languages Google is asked for: Punjabi, and Simplified whenever
-// either Chinese is on (Traditional is made from it).
-const sentLanguages = (on) => {
-  const out = [];
-  if (on.includes('pa')) out.push('pa');
-  if (on.includes('zh-Hans') || on.includes('zh-Hant')) out.push('zh-Hans');
-  return out;
+// The languages Google is asked for, in the switch's order: each one that
+// is on and that Google translates, and the language a converted one is
+// made from (Simplified whenever either Chinese is on: Traditional is made
+// from it).
+export const sentLanguages = (on) => {
+  const want = new Set(on.map((c) => LANG_BY_CODE[c]).filter(Boolean).map((l) => (l.google ? l.code : l.from)));
+  return OTHER_CODES.filter((c) => want.has(c));
 };
 
 // ── Which languages a visitor sees ──
@@ -490,7 +490,7 @@ export const runSweep = async (db, workspaceId, sweepId, { clock = Date.now } = 
     const month = usageMonth(settings);
     const limit = settings.languages.monthlyChars;
     const langs = sentLanguages(on);
-    // Punjabi's essential set, then Simplified's, then the rest of each.
+    // Each language's essential set, then the rest of each.
     const order = [];
     for (const lang of langs) order.push([lang, segs.filter((g) => g.essential)]);
     for (const lang of langs) order.push([lang, segs.filter((g) => !g.essential)]);

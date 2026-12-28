@@ -12,6 +12,7 @@
 //   and a row for the look it wears ("Look · Evergreen"), to Theme.
 // The 'site' area (managers by default; App.jsx guards the route, the
 // server refuses everyone else).
+import { LANGUAGES as SITE_LANGUAGES } from '@base-win/shared/site/languages';
 import { Link, useOutletContext } from 'react-router-dom';
 import { hasFeature } from '../brand.js';
 import { NoSignal, noSignal } from '../components/NoSignal.jsx';
@@ -46,7 +47,7 @@ const kindLine = (byKind = {}, membership = false) => Object.entries(byKind)
 const hostOf = (u) => String(u).replace(/^https?:\/\//, '').replace(/\/$/, '');
 
 // The website in other languages (TR): "Languages · ਪੰਜਾਬੀ 简体 繁體 on".
-const LANG_LABELS = { pa: 'ਪੰਜਾਬੀ', 'zh-Hans': '简体', 'zh-Hant': '繁體' };
+const LANG_LABELS = Object.fromEntries(SITE_LANGUAGES.map((l) => [l.code, l.label]));
 
 export default function WebsiteHome() {
   const { me } = useOutletContext() || {};

@@ -8,7 +8,7 @@ import { consentName, consentWords } from '../wording.js';
 import { authorizedLine } from '../authorized.js';
 import { digestWords } from '../legal-words.js';
 import { renderMarkdown, blocksOf, drawBlocks } from '../../markdown.js';
-import { LANG_BY_CODE, isOther } from '../languages.js';
+import { LANG_BY_CODE, dateLocale, isOther } from '../languages.js';
 import { fillWords, layWords, wordsFor, ownWordsFor } from '../ui-words.js';
 import { blockText, normSeg } from '../segments.js';
 import { arr, obj, str, cleanRef, cleanSource, DEFAULT_TIME_ZONE } from './util.js';
@@ -217,7 +217,7 @@ export function renderContext({ kind = 'page', site, page, post, campaign, data,
   const rc = {
     kind,
     lang,
-    locale: lang === 'en' ? 'en-CA' : LANG_BY_CODE[lang].locale,
+    locale: lang === 'en' ? 'en-CA' : dateLocale(lang),
     enShown,
     get englishPage() { return english; },
     setEnglishPage: (v) => { english = Boolean(v); },

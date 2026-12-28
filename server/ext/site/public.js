@@ -61,6 +61,7 @@ import { KIT_CODE_RE, goodPath } from '../socials/share.js';
 import { withSource } from '../../../shared/site/components/util.js';
 import { KINDS, consentWording } from './shape.js';
 import { LANG_BY_CODE, LANG_BY_PREFIX, isOther, labelFor } from '../../../shared/site/languages.js';
+import { isRtl } from '../../../shared/i18n/dir.js';
 import { fillWords } from '../../../shared/site/ui-words.js';
 import { siteWords, ownAsset } from './from-preset.js';
 import { languagesFor, translatorFor } from './translate.js';
@@ -421,6 +422,9 @@ const livePage = (site, slug) => remember(site.db, `page|${site.ws.id}|${site.mi
 // A page's share picture ({ url, alt }), or null: the renderer's og:image
 // for the page, before the site's own (seo.shareImage) and the hero's.
 const shareOf = (content) => (content?.image?.url ? { url: String(content.image.url), alt: String(content.image.alt || '') } : null);
+// The live page whose own address is this language's prefix (/it, /my), when
+// the address asked for is exactly that: made before the prefix was kept.
+const ownPageAt = async (site, rel) => (rel === '/' ? livePage(site, LANG_BY_CODE[site.lang].path.slice(1)) : null);
 // A live page as the renderer gets it: a hidden module's words never reach
 // the public page at all.
 const pageFor = (row) => {
@@ -451,7 +455,7 @@ const plainPage = (site, settings, { title, body, status = 200, closed = false, 
     channel: channel === 'site-plain-public' ? 'site-plain-public' : 'site-plain-own',
     lang: pl?.lang || 'en', legal: pl ? { [pl.lang]: digestOf(pl.row) } : {}, tz: site.ws.settings?.tz,
   });
-  const html = `<!doctype html><html lang="${pl ? esc(pl.lang) : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  const html = `<!doctype html><html lang="${pl ? esc(pl.lang) : 'en'}"${pl && isRtl(pl.lang) ? ' dir="rtl"' : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>${esc(title)} · ${esc(org)}</title>
 <style>${themeCss(s.theme)}
 *{box-sizing:border-box}
@@ -698,6 +702,9 @@ export const makeSiteApp = (at) => {
       const settings = await settingsOf(site);
       site.langs = await languagesFor(site.db, site.ws, settings);
       if (!site.langs.offered.includes(site.lang)) {
+        // A page made before this language's prefix was kept for it (/it,
+        // /my, /so …) is still that page, until the language is offered.
+        if ((c.req.method === 'GET' || c.req.method === 'HEAD') && at.plain && await ownPageAt(site, rel)) return at.plain().fetch(c.req.raw, c.env);
         if (c.req.method === 'GET' || c.req.method === 'HEAD') {
           // Always on this site, as the trailing-slash redirect above: on
           // the campaign's own domain home is '', so '/pa//other.host' must
@@ -1118,7 +1125,9 @@ export const makeSiteApp = (at) => {
 
 // A language's prefix: /pa/… is the same site in Punjabi (TR decision 4).
 // The language app's root has the prefix; its home is the root without it.
-const langAt = (at, lang) => (lang ? { ...at, root: `${at.root}${LANG_BY_CODE[lang].path}`, home: at.root, lang } : at);
+// plain: the same site's English app, for an address that turns out to be a
+// page of its own (ownPageAt).
+const langAt = (at, lang, plain = null) => (lang ? { ...at, root: `${at.root}${LANG_BY_CODE[lang].path}`, home: at.root, lang, plain } : at);
 // The first segment of a path after a root, when it is a language's prefix.
 const langOfPath = (path, root) => {
   const seg = path.slice(root.length).split('/')[1] || '';
@@ -1128,7 +1137,7 @@ const langOfPath = (path, root) => {
 // The site at /site/… on the app's own address (and its files at /site-assets/).
 const atSiteApps = new Map(); // lang ('' English) → app
 const atSite = (lang = null) => {
-  if (!atSiteApps.has(lang || '')) atSiteApps.set(lang || '', makeSiteApp(langAt({ root: '/site', workspaceId: null }, lang)));
+  if (!atSiteApps.has(lang || '')) atSiteApps.set(lang || '', makeSiteApp(langAt({ root: '/site', workspaceId: null }, lang, () => atSite())));
   return atSiteApps.get(lang || '');
 };
 // Another website of the campaign at /site/sites/<key>/… on the app's address.
@@ -1138,7 +1147,7 @@ const atKey = (key, lang = null) => {
   const k = `${key}|${lang || ''}`;
   if (!atKeys.has(k)) {
     if (atKeys.size >= 200) atKeys.clear();
-    atKeys.set(k, makeSiteApp(langAt({ root: `/site/sites/${key}`, workspaceId: null, siteKey: key }, lang)));
+    atKeys.set(k, makeSiteApp(langAt({ root: `/site/sites/${key}`, workspaceId: null, siteKey: key }, lang, () => atKey(key))));
   }
   return atKeys.get(k);
 };
@@ -1181,7 +1190,7 @@ publicRoutes.all('/site/*', siteAtApp);
 const sites = new Map(); // "<workspace id ('' for the default)>|<website id ('' the main)>|<lang>" → app at /
 const atRootFor = (workspaceId, siteId = null, lang = null) => {
   const k = `${workspaceId || ''}|${siteId || ''}|${lang || ''}`;
-  if (!sites.has(k)) sites.set(k, makeSiteApp(langAt({ root: '', workspaceId, siteId }, lang)));
+  if (!sites.has(k)) sites.set(k, makeSiteApp(langAt({ root: '', workspaceId, siteId }, lang, () => atRootFor(workspaceId, siteId))));
   return sites.get(k);
 };
 // Shared: pictures, and what services and emails already sent call back

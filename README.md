@@ -1587,7 +1587,7 @@ election week should switch to a paid provider.
 | `BASE_TILE_CLEAN` | `off`: never offer CARTO, key or not (the free map behind Google stays, OpenStreetMap's) | — |
 | `GOOGLE_MAPS_SERVER_KEY` | Google's key (Map Tiles API, Places API (New)). Alone it does not change the map. **Tell us Google or the free map for canvassing.** | — |
 | `GOOGLE_MAPS_TILES` | `on` (or `1`) makes Google the map, with the key set. Phones don't keep Google's map for no-signal areas | unset: the free map |
-| `GOOGLE_TRANSLATE_KEY` | Google Cloud Translation, a key restricted to it alone: the campaign's website in Punjabi and Chinese, translated ahead of time (SITE.md "Languages") | no language can be turned on; languages already on keep their words, new wording stays English |
+| `GOOGLE_TRANSLATE_KEY` | Google Cloud Translation, a key restricted to it alone: the campaign's website in any of 116 languages, translated ahead of time (SITE.md "Languages") | no language can be turned on; languages already on keep their words, new wording stays English |
 | `GOOGLE_TRANSLATE_API_BASE` | tests only: the fake Google Translation (`server/test/fake-translate.js`) | Google's own |
 | `GOOGLE_TILES_DAILY_MAX` | Google tiles a day (the campaign's day); then the free map until midnight | none |
 | `ADDRESS_SUGGEST` | `google` (only after counsel's written yes and with Google's logo in the build), `bc`, `nominatim`, `off` | unset: `GEOCODER`'s suggester, never Google |

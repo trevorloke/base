@@ -1,6 +1,7 @@
-// The languages a campaign's websites can be read in (TR). The list is code,
-// not data: adding one later is a row here, a font check and the legal words
-// approved in it. English is the site's own language and the official
+// The languages a campaign's websites can be read in (TR): every language
+// of the registry. The list is code, not data: adding one is a row in the
+// registry; a campaign shows it once a manager has turned it on and
+// approved the legal words in it. English is the site's own language and the official
 // version; the others are made from it ahead of time (server/ext/site
 // translate.js) and shown at their own addresses under a prefix.
 //
@@ -18,7 +19,7 @@
 //
 // The rows are the registry's (shared/i18n/languages.js), the ones marked
 // `site`, with these fields in this order.
-import { SITE_LANGUAGES, siteRow } from '../i18n/languages.js';
+import { SITE_LANGUAGES, intlLocale, siteRow } from '../i18n/languages.js';
 
 export const LANGUAGES = SITE_LANGUAGES.map(siteRow);
 export const LANG_BY_CODE = Object.fromEntries(LANGUAGES.map((l) => [l.code, l]));
@@ -36,5 +37,11 @@ export const labelFor = (code, offered = []) => {
   if ((code === 'zh-Hans' || code === 'zh-Hant') && !both) return '中文';
   return LANG_BY_CODE[code]?.label || code;
 };
+// How a page's dates read: the language's Intl locale with the Gregorian
+// calendar and Latin digits pinned, as the app pins them (D10). Left to
+// itself Intl writes a Persian or Pashto date in the Solar Hijri calendar,
+// a Thai year as 2570 and Bengali, Marathi or Burmese dates in their own
+// digits; a campaign's event is on one day for every reader.
+export const dateLocale = (code) => intlLocale(code);
 // "in ਪੰਜਾਬੀ" for the desk's History and the gift's declaration.
 export const langWord = (code) => LANG_BY_CODE[code]?.label || code;
