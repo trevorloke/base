@@ -81,14 +81,15 @@ test('prices only where the owner put them: the cost answer, its card under Why 
   // The plans strip (front-v4.test.js has its words).
   const plans = /<section class="plain q2" aria-labelledby="plans-h">[\s\S]*?<\/section>/.exec(page)?.[0] ?? '';
   assert.ok(plans, 'the plans strip');
-  // Everywhere else: no price, and nothing that says otherwise; the links to
+  // Everywhere else: no price, and nothing that says otherwise (hands-free
+  // is how a volunteer walks, not a price); the links to
   // /pricing/ in the bar and the footer are named Pricing.
   const rest = page.replace(card, ' ').replace(PRICE, ' ').replace(CAPTION, ' ').replace(plans, ' ')
     .replace(/<a href="\/pricing\/">Pricing<\/a>/g, ' ');
   const text = words(rest);
   for (const [what, re] of [
     ['a currency and an amount', /[$€£¥]\s?\d|\d\s?(?:\$|€|£|CAD|USD|EUR|GBP)\b|\b(?:CAD|USD|EUR|GBP)\s?\d|\d\s?%/i],
-    ['a price word', /\bpric(?:e|es|ing)\b|\bper (?:month|year|user|seat)\b|\/\s?(?:mo|month|yr|year)\b|\bfree\b|\bdiscount|\btrial\b|\bfees?\b|\bplans?\b/i],
+    ['a price word', /\bpric(?:e|es|ing)\b|\bper (?:month|year|user|seat)\b|\/\s?(?:mo|month|yr|year)\b|(?<!hands-)\bfree\b|\bdiscount|\btrial\b|\bfees?\b|\bplans?\b/i],
     ['a starting price', /\bfrom \d|\bstarting at\b|\bstarts at\b/i],
     ['the old price', /0\.99|\$19\/mo|tell you on the call/i],
   ]) assert.doesNotMatch(text, re, `the page names ${what} outside the price`);

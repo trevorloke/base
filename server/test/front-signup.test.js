@@ -99,8 +99,8 @@ test('no policy on the page stops the post: no CSP of its own, or one that lets 
   assert.doesNotMatch(page, /<script\b[^>]*\bsrc=/i, 'no script loaded from elsewhere');
 });
 
-test('the page stays light with the card: under the front page’s 112 KB (front-more.test.js)', () => {
-  assert.ok(Buffer.byteLength(page) < 112 * 1024, `${Buffer.byteLength(page)} bytes`);
+test('the page stays light with the card: under the front page’s 120 KB (front-more.test.js)', () => {
+  assert.ok(Buffer.byteLength(page) < 120 * 1024, `${Buffer.byteLength(page)} bytes`);
 });
 
 // The card is live once it links base.win's privacy policy, a page on

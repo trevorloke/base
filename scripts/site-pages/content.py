@@ -51,7 +51,21 @@ page(path="/features/", nav="Features", group=P,
      h1="The whole campaign on [one] record",
      lead="A volunteer signs up on your website, gets a turf, logs a door and gives, all on one contact. Here is everything base.win does.",
      sections=[
-         {"type": "features", "items": [
+         {"type": "features", "h": "The work does itself", "intro": "Most campaigns run on a dozen tools that never talk to each other. base.win replaces the stack and makes the work itself faster: no logging doors, no dialing, no blank page.", "items": [
+             {"id": "city", "title": "City", "text": "Your campaign as its city, block by block. A real conversation lights its block in the colour of the captain who owns that neighbourhood.",
+              "bullets": ["A win meter that weights each block by its voters", "Crews in their colours, and the blocks they lit today", "Tap a dark neighbourhood to send a crew"]},
+             {"id": "decide", "title": "Decide", "text": "Every draft waiting for a yes, one card at a time. Each card says what happens if you say yes, what it costs, and when it expires.",
+              "bullets": ["Texts, posts, and thank-yous drafted overnight", "Nothing goes out without a person's yes", "Clear the morning in under 5 minutes"]},
+             {"id": "hands-free", "title": "Hands-free doors", "text": "The phone knows the door, shows the opener for that household, and turns a spoken debrief into notes and tags.",
+              "bullets": ["Confirm with one tap, and the next door is queued", "Turf downloaded for walking without signal"]},
+             {"id": "conversations", "title": "Conversations, not dialing", "text": "Callers talk. The rules engine picks the fastest legal way to connect each number.",
+              "bullets": ["Coaching cards with what the voter said before", "Notes and follow-ups written for you"]},
+             {"id": "circles", "title": "Circles and share packs", "text": "Captains grow a circle of neighbours in their own group chats, with the day's message, image, and tracked link ready to copy.",
+              "bullets": ["Sign-ups, shifts, and gifts credited to the captain", "Volunteers post from their own accounts"]},
+             {"id": "rules", "title": "Rules built in", "text": "Calling, texting, consent, and voters-list limits are enforced by the product, not left to a help article.",
+              "bullets": ["The lawful path is the easy one", "Contribution limits checked before the receipt goes out"]},
+         ]},
+         {"type": "features", "h": "Everything in one place", "items": [
              {"id": "people", "title": "People", "text": "Every supporter, volunteer and donor in one list you can filter.",
               "bullets": ["Tags and support ratings on every person", "Import from a spreadsheet, a voter file or another tool's export; nothing is saved until you check it", "Export everything, any time"]},
              {"id": "doors", "title": "Doors and map", "text": "Draw turfs on the map, hand out walk lists and log each door.",
@@ -218,7 +232,9 @@ page(path="/about/", nav="About", group=CO,
      kicker="About", hue="pink", h1="Make everyone an [organizer]",
      lead="A world where anyone can organize, and everyone does. base.win gives people the tools and support they need to run, and to win.",
      sections=[
-         {"type": "prose", "h": "Why base.win exists", "html": "<p>Campaigns are won by tired people on borrowed time, guarding a list that took years to build. base.win is made for the moments that decide a race, and most of what we promise comes with a number you can check.</p><p>Our purpose is to make taking part in democracy easy, fair and trusted. base.win is made and run from Vancouver, Canada.</p>"},
+         {"type": "prose", "h": "Why base.win exists", "html": "<p>Campaigns are won by tired people on borrowed time, guarding a list that took years to build. base.win is made for the moments that decide a race, and most of what we promise comes with a number you can check.</p><p>Most campaigns still run on a voter file, a spreadsheet, a dialer, a texting tool, a donation page, a group chat, and a dozen logins that never talk to each other. That stack should be one walled workspace, and the work inside it should get faster: no logging doors, no dialing, no blank page.</p><p>Our purpose is to make taking part in democracy easy, fair, and trusted. base.win is made and run from Vancouver, Canada.</p>"},
+         {"type": "prose", "h": "Who we build for first", "html": "<p>Local electoral organizations: municipal slates, candidates for mayor and council, school board races, and the riding associations behind provincial and federal candidates. Their races are short, their teams are mostly volunteers, and almost nobody builds for them well. We'd rather win that ground completely before we widen.</p>"},
+         {"type": "prose", "h": "How we build", "html": "<p>Every screen and every feature is held to the same rules. One that breaks a rule doesn't ship.</p><ul><li>Start from the win number. Every screen ties back to the votes you need and the gap left.</li><li>Agents draft, people decide. Nothing goes out, gets spent, or gets published without a person's yes.</li><li>The work does itself. If a volunteer has to type it, dial it, or log it, the feature isn't finished.</li><li>Legal by default. The lawful path is the easy one.</li><li>Your data, walled. One campaign's data never helps another, except as de-identified outcomes.</li><li>Fun enough to come back. Nothing shames the people who did less.</li></ul>"},
      ] + ([{"type": "raw", "html": FOUNDER_HTML}] if FOUNDER_HTML else []) + ([
          {"type": "prose", "h": "10% to democracy", "html": "<p>10% of base.win's profits go to the Democratize Fund, which supports nonpartisan work to protect and expand democracy: election integrity, independent local news, civic education and access to the vote. It never funds parties, candidates or campaigns.</p>"},
      ] if FUND_PUBLISHED else []) + [
