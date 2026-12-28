@@ -177,6 +177,13 @@ try {
     check('Media reads in French', /Communiqués/.test(mediaText) && /Influenceur/.test(mediaText) && /Animateurs d’émissions/.test(mediaText) && !/Releases|Add a contact|Show hosts|Influencer\b/.test(mediaText), mediaText.slice(0, 300));
     await page.screenshot({ path: `${SHOTS}/${label}-6h-media.png`, fullPage: true });
 
+    // A volunteer's own letters: the write screen reads in French.
+    await page.goto(`${BASE}/letters/new`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Écrire une lettre', level: 1 }).waitFor({ timeout: 15000 });
+    const writeText = await page.locator('.lt-page').innerText();
+    check('Write a letter reads in French', /Envoyer à la campagne/.test(writeText) && /Tribune libre/.test(writeText) && /Idée de titre/.test(writeText) && !/Send to the campaign|Op-ed|Headline idea|More details/.test(writeText), writeText.slice(0, 300));
+    await page.screenshot({ path: `${SHOTS}/${label}-6j-letters.png`, fullPage: true });
+
     // Outlets: the add-an-outlet form reads in French.
     await page.goto(`${BASE}/admin/media/outlets?new=1`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Ajouter un média', level: 2 }).waitFor({ timeout: 15000 });

@@ -22,7 +22,7 @@ import { wordDiff } from '@base-win/shared/letters';
 import { action, apiGet } from '../api.js';
 import { NeedsSignal, useOnline } from '../components/NoSignal.jsx';
 import {
-  Count, KIND_WORDS, LOADING, More, STATUS_WORDS, Unavailable, dayWords, firstWords, fmt,
+  Count, KIND_WORDS, loading, More, STATUS_WORDS, Unavailable, dayWords, firstWords, fmt,
 } from '../components/LetterBits.jsx';
 import { t as wt } from '../media-words.js';
 import './letters.css';
@@ -94,7 +94,7 @@ export function LettersTab({ me }) {
         {FILTERS.map(chip)}
         {filter === 'withdrawn' && chip(['withdrawn', 'media.lt.filter.withdrawn'])}
       </div>
-      {q.isPending && <p className="ot-note" role="status">{LOADING}</p>}
+      {q.isPending && <p className="ot-note" role="status">{loading()}</p>}
       {q.isError && <p className="error" role="alert"><Unavailable onRetry={() => q.refetch()} /></p>}
       {q.isSuccess && letters.length === 0 && <p className="ot-empty">{filter === 'todo' ? wt('media.lt.empty.todo') : wt('media.lt.empty.none')}</p>}
       {letters.length > 0 && (wide ? (
@@ -178,7 +178,7 @@ export function DeskLetter({ id }) {
   const loaded = Boolean(q.data);
   // Read is seen (desk_seen_at): the queue's and Today's counts follow.
   useEffect(() => { if (loaded) { qc.invalidateQueries({ queryKey: ['letters', 'count'] }); qc.invalidateQueries({ queryKey: ['letters', 'queue'] }); } }, [loaded, id, qc]);
-  if (q.isPending) return <p className="ot-note" role="status">{LOADING}</p>;
+  if (q.isPending) return <p className="ot-note" role="status">{loading()}</p>;
   if (q.isError) return <p className="error" role="alert">{q.error?.status === 404 ? wt('media.lt.gone') : <Unavailable onRetry={() => q.refetch()} />}</p>;
   return <DeskLetterBody key={id} l={q.data.letter} />;
 }
@@ -397,7 +397,7 @@ function DeskActions({ l, openSend, go, act, online }) {
       )}
       {mode === 'assign' && (
         <div className="ot-confirm" role="group" aria-label={wt('media.lt.assignTo')}>
-          {members.isPending && <span>{LOADING}</span>}
+          {members.isPending && <span>{loading()}</span>}
           <select className="input" aria-label={wt('media.lt.whoOn')} value={text} onChange={(e) => setText(e.target.value)}>
             <option value="">{wt('media.lt.noOne')}</option>
             {desk.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -420,7 +420,7 @@ function DeskActions({ l, openSend, go, act, online }) {
           <div className="md-chips" role="radiogroup" aria-label={wt('media.lt.th.paper')}>
             {toldOutlets.map((o) => <button key={o.id} type="button" role="radio" aria-checked={toldId === o.id} className={`chip md-chip${toldId === o.id ? ' is-on' : ''}`} onClick={() => setToldId(o.id)}>{o.name}</button>)}
           </div>
-          {all.isPending && <span>{LOADING}</span>}
+          {all.isPending && <span>{loading()}</span>}
           {all.isError && <span>{wt('media.lt.othersDown', { retry: <button key="retry" type="button" className="btn btn-quiet" onClick={() => all.refetch()}>{wt('media.lt.tryAgain')}</button> })}</span>}
           <button type="button" className="btn ot-btn-tap" disabled={act.busy || !online || !toldId} onClick={async () => { if (await go('letter.told_sent', { id: l.id, outlet_id: toldId }, wt('media.lt.notedSent'))) done(); }}>{wt('media.save')}</button>
           <button type="button" className="btn btn-quiet ot-btn-tap" onClick={done}>{wt('media.cancel')}</button>
@@ -461,7 +461,7 @@ export function OutletsScreen({ desk, adding, onCloseAdd, toast }) {
     <>
       {adding && desk && <OutletSheet key="new" onClose={onCloseAdd} onSaved={(w) => { toast(w); onCloseAdd(); }} />}
       {current && <OutletSheet key={current.id} o={current} desk={desk} onClose={() => setOpen(null)} onSaved={(w) => { toast(w); }} />}
-      {q.isPending && <p className="ot-note" role="status">{LOADING}</p>}
+      {q.isPending && <p className="ot-note" role="status">{loading()}</p>}
       {q.isError && <p className="error" role="alert"><Unavailable onRetry={() => q.refetch()} /></p>}
       {q.isSuccess && outlets.length === 0 && !adding && <p className="ot-empty">{wt('media.out.empty')}</p>}
       {outlets.length > 0 && (
