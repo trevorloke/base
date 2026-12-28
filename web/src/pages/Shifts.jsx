@@ -93,6 +93,7 @@ import { shiftEvent } from '@base-win/shared/ics';
 import AddToCalendar from '../components/AddToCalendar.jsx';
 import ShiftEvent, { DoorLink } from '../components/ShiftEvent.jsx';
 import { ex } from '../brand.js';
+import { t as st } from '../shifts-words.js';
 
 // The desk's last choice of List or Week, on this device only.
 const VIEW_KEY = `${NS}shifts-view`;
@@ -115,9 +116,9 @@ const myHours = (s, booking) => ({ ...s, ...hoursOf(s, booking ?? s) });
 const roleLabel = (code) => VOLUNTEER_ROLES.find((r) => r.code === code)?.label ?? code;
 // One set of words for a volunteer's spot (select, chip, hints).
 const STATUS_WORDS = {
-  assigned: 'Assigned', confirmed: 'Confirmed', declined: 'Can’t make it', no_show: 'No-show', completed: 'Done',
+  assigned: 'shifts.status.assigned', confirmed: 'shifts.status.confirmed', declined: 'shifts.status.declined', no_show: 'shifts.status.noShow', completed: 'shifts.status.completed',
 };
-const statusLabel = (s) => STATUS_WORDS[s] ?? String(s || '').replace(/_/g, ' ');
+const statusLabel = (s) => (STATUS_WORDS[s] ? st(STATUS_WORDS[s]) : String(s || '').replace(/_/g, ' '));
 
 // ── Time: the campaign's clock (components/shiftTime.js) ──
 const isLive = (s, now) => new Date(s.starts_at) <= now && now < new Date(s.ends_at || s.starts_at);
@@ -158,15 +159,15 @@ export function FillBar({ filled = 0, capacity }) {
   const n = Number(filled) || 0;
   if (!capacity) {
     return (
-      <span className="ops-fill" aria-label={`${n} signed up, no cap`}>
-        <span className="ops-fill-num mono">{n} signed up</span>
+      <span className="ops-fill" aria-label={st('shifts.fill.openAria', { count: n })}>
+        <span className="ops-fill-num mono">{st('shifts.fill.open', { count: n })}</span>
       </span>
     );
   }
   const pct = Math.min(100, Math.round((n / capacity) * 100));
   const full = n >= capacity;
   return (
-    <span className="ops-fill" data-full={full ? '' : undefined} aria-label={`${n} of ${capacity} spots filled`}>
+    <span className="ops-fill" data-full={full ? '' : undefined} aria-label={st('shifts.fill.aria', { count: n, capacity })}>
       <span className="ops-fill-track" aria-hidden="true">
         <span className="ops-fill-bar" style={{ width: `${pct}%` }} />
       </span>
@@ -199,13 +200,13 @@ function ShiftForm({ tz, onClose }) {
     setError(null);
     const starts_at = fromInput(f.starts, tz);
     const ends_at = fromInput(f.ends, tz);
-    if (!f.title.trim()) { setError('Give the shift a name'); return; }
-    if (!starts_at) { setError('Pick when it starts'); return; }
-    if (ends_at && new Date(ends_at) <= new Date(starts_at)) { setMore(true); setError('The end has to be after the start'); return; }
+    if (!f.title.trim()) { setError(st('shifts.form.needName')); return; }
+    if (!starts_at) { setError(st('shifts.form.needStart')); return; }
+    if (ends_at && new Date(ends_at) <= new Date(starts_at)) { setMore(true); setError(st('shifts.form.endAfter')); return; }
     let capacity;
     if (f.capacity.trim()) {
       capacity = Number(f.capacity);
-      if (!Number.isInteger(capacity) || capacity < 1) { setMore(true); setError('Limit sign-ups to: a whole number, 1 or more'); return; }
+      if (!Number.isInteger(capacity) || capacity < 1) { setMore(true); setError(st('shifts.form.badLimit')); return; }
     }
     setBusy(true);
     try {
@@ -240,72 +241,72 @@ function ShiftForm({ tz, onClose }) {
   };
 
   return (
-    <form className="card ops-form" onSubmit={submit} aria-label="New shift">
-      <h2 className="sch-formtitle">More options</h2>
+    <form className="card ops-form" onSubmit={submit} aria-label={st('shifts.form.new')}>
+      <h2 className="sch-formtitle">{st('shifts.form.options')}</h2>
       <div className="field">
-        <label htmlFor="shift-title">What</label>
-        <input id="shift-title" className="input" required autoFocus placeholder={ex('shift.title', 'Saturday doorknock — east side')}
+        <label htmlFor="shift-title">{st('shifts.form.what')}</label>
+        <input id="shift-title" className="input" required autoFocus placeholder={ex('shift.title', st('shifts.form.whatExample'))}
           value={f.title} onChange={set('title')} />
       </div>
       <div className="field">
-        <label htmlFor="shift-starts">When</label>
+        <label htmlFor="shift-starts">{st('shifts.form.when')}</label>
         <input id="shift-starts" className="input mono" type="datetime-local" required
           value={f.starts} onChange={set('starts')} />
       </div>
       <div className="field">
-        <label htmlFor="shift-location">Where</label>
-        <input id="shift-location" className="input" placeholder="Campaign office"
+        <label htmlFor="shift-location">{st('shifts.form.where')}</label>
+        <input id="shift-location" className="input" placeholder={st('shifts.form.whereExample')}
           value={f.location} onChange={set('location')} />
       </div>
 
       <button type="button" className="ops-more disclose disclose--inline" aria-expanded={more} aria-controls="shift-more"
         onClick={() => setMore((v) => !v)}>
-        More details
+        {st('shifts.form.more')}
       </button>
       {more && (
         <div id="shift-more" className="ops-more-body">
           <div className="field">
-            <label htmlFor="shift-role">Role</label>
+            <label htmlFor="shift-role">{st('shifts.form.role')}</label>
             <select id="shift-role" className="input" value={f.role} onChange={set('role')}>
-              <option value="">Any role</option>
+              <option value="">{st('shifts.form.anyRole')}</option>
               {VOLUNTEER_ROLES.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
             </select>
           </div>
           <div className="field">
-            <label htmlFor="shift-ends">Ends</label>
+            <label htmlFor="shift-ends">{st('shifts.form.ends')}</label>
             <input id="shift-ends" className="input mono" type="datetime-local" min={f.starts || undefined}
               value={f.ends} onChange={set('ends')} />
           </div>
           <div className="field">
-            <label htmlFor="shift-instructions">Instructions</label>
+            <label htmlFor="shift-instructions">{st('shifts.form.instructions')}</label>
             <textarea id="shift-instructions" className="input" rows={3}
-              placeholder="What to bring, who to ask for, parking…"
+              placeholder={st('shifts.form.instructionsExample')}
               value={f.instructions} onChange={set('instructions')} />
           </div>
           <div className="field">
-            <label htmlFor="shift-link">Link</label>
+            <label htmlFor="shift-link">{st('shifts.form.link')}</label>
             {/* type=text + inputMode=url: native type=url would refuse a bare "bit.ly/turf". */}
             <input id="shift-link" className="input" type="text" inputMode="url" autoCapitalize="none"
-              autoCorrect="off" spellCheck={false} placeholder="Turf map, sign-up doc, call script"
+              autoCorrect="off" spellCheck={false} placeholder={st('shifts.form.linkExample')}
               value={f.link} onChange={set('link')} />
           </div>
           <div className="field">
-            <label htmlFor="shift-turfs">Turfs</label>
+            <label htmlFor="shift-turfs">{st('shifts.form.turfs')}</label>
             <TurfPicker id="shift-turfs" value={turfIds} onChange={setTurfIds} disabled={busy} />
-            <span className="ops-meta">Anyone who counts themselves in gets these walk lists</span>
+            <span className="ops-meta">{st('shifts.form.turfsHint')}</span>
           </div>
           <div className="field">
-            <label htmlFor="shift-capacity">Limit sign-ups to</label>
+            <label htmlFor="shift-capacity">{st('shifts.form.limit')}</label>
             <input id="shift-capacity" className="input mono" type="number" min="1" step="1" inputMode="numeric"
-              placeholder="No limit" value={f.capacity} onChange={set('capacity')} />
+              placeholder={st('shifts.form.noLimit')} value={f.capacity} onChange={set('capacity')} />
           </div>
         </div>
       )}
 
       {error && <p className="error" role="alert">{error}</p>}
       <div className="ops-actions">
-        <button type="submit" className="btn btn-primary ops-tap" disabled={busy}>{busy ? 'Saving…' : 'Create shift'}</button>
-        <button type="button" className="btn btn-quiet ops-tap" onClick={onClose}>Cancel</button>
+        <button type="submit" className="btn btn-primary ops-tap" disabled={busy}>{busy ? st('shifts.saving') : st('shifts.form.create')}</button>
+        <button type="button" className="btn btn-quiet ops-tap" onClick={onClose}>{st('shifts.cancel')}</button>
       </div>
     </form>
   );
@@ -332,13 +333,13 @@ function EditShiftForm({ shift, booked, tz, onClose, onSaved }) {
     setError(null);
     const starts_at = fromInput(f.starts, tz);
     const ends_at = fromInput(f.ends, tz);
-    if (!f.title.trim()) { setError('Give the shift a name'); return; }
-    if (!starts_at) { setError('Pick when it starts'); return; }
-    if (ends_at && new Date(ends_at) <= new Date(starts_at)) { setError('The end has to be after the start'); return; }
+    if (!f.title.trim()) { setError(st('shifts.form.needName')); return; }
+    if (!starts_at) { setError(st('shifts.form.needStart')); return; }
+    if (ends_at && new Date(ends_at) <= new Date(starts_at)) { setError(st('shifts.form.endAfter')); return; }
     let capacity = null;
     if (f.capacity.trim()) {
       capacity = Number(f.capacity);
-      if (!Number.isInteger(capacity) || capacity < 1) { setError('Limit sign-ups to: a whole number, 1 or more'); return; }
+      if (!Number.isInteger(capacity) || capacity < 1) { setError(st('shifts.form.badLimit')); return; }
     }
     const patch = {};
     if (f.title.trim() !== shift.title) patch.title = f.title.trim();
@@ -368,54 +369,54 @@ function EditShiftForm({ shift, booked, tz, onClose, onSaved }) {
   };
 
   return (
-    <form className="card ops-form" onSubmit={submit} aria-label="Edit shift">
+    <form className="card ops-form" onSubmit={submit} aria-label={st('shifts.form.edit')}>
       <div className="field">
-        <label htmlFor="edit-shift-title">What</label>
+        <label htmlFor="edit-shift-title">{st('shifts.form.what')}</label>
         <input id="edit-shift-title" className="input" required autoFocus value={f.title} onChange={set('title')} />
       </div>
       <div className="field">
-        <label htmlFor="edit-shift-starts">When</label>
+        <label htmlFor="edit-shift-starts">{st('shifts.form.when')}</label>
         <input id="edit-shift-starts" className="input mono" type="datetime-local" required value={f.starts} onChange={set('starts')} />
       </div>
       <div className="field">
-        <label htmlFor="edit-shift-ends">Ends</label>
+        <label htmlFor="edit-shift-ends">{st('shifts.form.ends')}</label>
         <input id="edit-shift-ends" className="input mono" type="datetime-local" min={f.starts || undefined}
           value={f.ends} onChange={set('ends')} />
       </div>
       <div className="field">
-        <label htmlFor="edit-shift-location">Where</label>
+        <label htmlFor="edit-shift-location">{st('shifts.form.where')}</label>
         <input id="edit-shift-location" className="input" value={f.location} onChange={set('location')} />
       </div>
       <div className="field">
-        <label htmlFor="edit-shift-role">Role</label>
+        <label htmlFor="edit-shift-role">{st('shifts.form.role')}</label>
         <select id="edit-shift-role" className="input" value={f.role} onChange={set('role')}>
-          <option value="">Any role</option>
+          <option value="">{st('shifts.form.anyRole')}</option>
           {VOLUNTEER_ROLES.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
         </select>
       </div>
       <div className="field">
-        <label htmlFor="edit-shift-instructions">Instructions</label>
+        <label htmlFor="edit-shift-instructions">{st('shifts.form.instructions')}</label>
         <textarea id="edit-shift-instructions" className="input" rows={3} value={f.instructions} onChange={set('instructions')} />
       </div>
       <div className="field">
-        <label htmlFor="edit-shift-link">Link</label>
+        <label htmlFor="edit-shift-link">{st('shifts.form.link')}</label>
         <input id="edit-shift-link" className="input" type="text" inputMode="url" autoCapitalize="none"
           autoCorrect="off" spellCheck={false} value={f.link} onChange={set('link')} />
       </div>
       <div className="field">
-        <label htmlFor="edit-shift-capacity">Limit sign-ups to</label>
+        <label htmlFor="edit-shift-capacity">{st('shifts.form.limit')}</label>
         <input id="edit-shift-capacity" className="input mono" type="number" min={Math.max(1, booked)} step="1" inputMode="numeric"
-          placeholder="No limit" value={f.capacity} onChange={set('capacity')} />
-        {booked > 0 && <span className="ops-meta">{people(booked)} booked</span>}
+          placeholder={st('shifts.form.noLimit')} value={f.capacity} onChange={set('capacity')} />
+        {booked > 0 && <span className="ops-meta">{st('shifts.form.booked', { people: people(booked) })}</span>}
       </div>
       <label className="ops-check">
         <input type="checkbox" checked={f.public} onChange={(e) => setF((cur) => ({ ...cur, public: e.target.checked }))} />
-        <span><b>Show on the website</b><span className="ops-meta">Anyone can see it on the site’s events and sign up for it</span></span>
+        <span><b>{st('shifts.form.public')}</b><span className="ops-meta">{st('shifts.form.publicHint')}</span></span>
       </label>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="ops-actions">
-        <button type="submit" className="btn btn-primary ops-tap" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
-        <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={onClose}>Cancel</button>
+        <button type="submit" className="btn btn-primary ops-tap" disabled={busy}>{busy ? st('shifts.saving') : st('shifts.form.save')}</button>
+        <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={onClose}>{st('shifts.cancel')}</button>
       </div>
     </form>
   );
@@ -450,13 +451,13 @@ function useLegacyMyShifts(me, enabled) {
 // How a shift stands for people: "5 spots left" / "Full" against a limit;
 // "3 of 4 — one more" against its target (which never turns anyone away);
 // else who is going — "3 going", "Nobody yet". No number unless one was set.
-const NOBODY = 'Nobody yet';
+const nobody = () => st('shifts.room.nobody');
 const roomText = (s, filled = s.filled) => {
   const n = Number(filled) || 0;
   if (s.capacity) return spotsText(n, s.capacity);
   const short = shortBy({ ...s, filled: n });
-  if (short) return `${n} of ${s.need} — ${short === 1 ? 'one' : short} more`;
-  return n ? `${n} going` : NOBODY;
+  if (short) return st(short === 1 ? 'shifts.room.shortOne' : 'shifts.room.short', { count: n, need: s.need, short });
+  return n ? st('shifts.room.going', { count: n }) : nobody();
 };
 
 // A shift on the list: its kind's mark, what it is, the hours and where
@@ -470,12 +471,12 @@ function ShiftRow({ s, tz, now, past = false, mine = false, waiting = false, own
   // A turf that is the place is said once, beside the name.
   const place = words.place && !turfIsPlace(words.place, turfs) ? words.place : null;
   const span = timeRange(s.starts_at, s.ends_at, tz);
-  const hours = isLive(s, now) && s.ends_at ? `Now · until ${clockText(s.ends_at, tz)}` : s.drop_in ? `Drop in · ${span}` : span;
+  const hours = isLive(s, now) && s.ends_at ? st('shifts.row.now', { time: clockText(s.ends_at, tz) }) : s.drop_in ? st('shifts.row.dropIn', { hours: span }) : span;
   const join = !past && !mine && !waiting && !full && onJoin;
   // Nobody on it and no number set: the row has nothing to count.
   const bare = !s.capacity && !s.need && !(Number(s.filled) > 0);
-  const state = waiting ? <span className="chip obx-chip ops-chip-lg">Not sent yet</span>
-    : mine ? <span className="chip chip-ok ops-chip-lg">{own ? `You’re on ✓ · ${own}` : 'You’re on ✓'}</span>
+  const state = waiting ? <span className="chip obx-chip ops-chip-lg">{st('shifts.row.waiting')}</span>
+    : mine ? <span className="chip chip-ok ops-chip-lg">{own ? st('shifts.row.onHours', { hours: own }) : st('shifts.row.on')}</span>
       : join || bare ? null : <span className={`chip ops-chip-lg${full ? ' chip-ok' : ''}`}>{roomText(s)}</span>;
   return (
     <li className="ops-item sch-vrow" style={kindVars(words.kind)} data-tone={past ? 'past' : undefined} data-shift={s.id} data-kind={words.kind.code}>
@@ -492,17 +493,17 @@ function ShiftRow({ s, tz, now, past = false, mine = false, waiting = false, own
           {state && <span className="ops-row__end">{state}</span>}
         </Link>
         {join && (
-          <button type="button" className="btn ops-tap sch-vrow__join" disabled={busy} aria-label={`Count me in: ${s.title}, ${dayName(s.starts_at, tz)}, ${hours}`}
+          <button type="button" className="btn ops-tap sch-vrow__join" disabled={busy} aria-label={st('shifts.row.joinAria', { title: s.title, day: dayName(s.starts_at, tz), hours })}
             onClick={() => (clash ? onAsk(true) : onJoin())}>
-            {busy ? 'Saving…' : 'Count me in'}
+            {busy ? st('shifts.saving') : st('shifts.row.join')}
           </button>
         )}
       </div>
       {join && asking && clash && (
-        <div className="ops-confirm sch-vrow__ask" role="group" aria-label="Already on a shift then">
-          <span>You’re on {clash.title} then ({timeRange(clash.starts_at, clash.ends_at, tz)}). Count me in anyway?</span>
-          <button type="button" className="btn ops-solid ops-tap" disabled={busy} onClick={onJoin}>Yes</button>
-          <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => onAsk(false)}>No</button>
+        <div className="ops-confirm sch-vrow__ask" role="group" aria-label={st('shifts.clash.aria')}>
+          <span>{st('shifts.clash.ask', { title: clash.title, hours: timeRange(clash.starts_at, clash.ends_at, tz) })}</span>
+          <button type="button" className="btn ops-solid ops-tap" disabled={busy} onClick={onJoin}>{st('shifts.yes')}</button>
+          <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => onAsk(false)}>{st('shifts.no')}</button>
         </div>
       )}
       {error && <p className="error sch-vrow__error" role="alert">{error}</p>}
@@ -535,7 +536,7 @@ function PastShifts({ earlier, tz, now, isMine, byShift }) {
   return (
     <div className="ops-foot">
       <button type="button" className="ops-more disclose" aria-expanded={open} aria-controls="ops-past" onClick={() => setOpen((v) => !v)}>
-        Past shifts
+        {st('shifts.past.title')}
       </button>
       {open && (
         <div id="ops-past" className="ops-more-body">
@@ -544,12 +545,12 @@ function PastShifts({ earlier, tz, now, isMine, byShift }) {
               {rows.map((s) => <ShiftRow key={s.id} s={s} tz={tz} now={now} past day mine={isMine(s)} turfs={byShift[s.id]} />)}
             </ul>
           )}
-          {first.isPending && <p className="muted sch-state" role="status">{first.fetchStatus === 'paused' ? 'Past shifts load with signal' : 'Loading…'}</p>}
-          {first.isError && <Unavailable what="Past shifts" onRetry={() => first.refetch()} />}
-          {first.isSuccess && rows.length === 0 && <p className="ops-empty">No past shifts.</p>}
+          {first.isPending && <p className="muted sch-state" role="status">{first.fetchStatus === 'paused' ? st('shifts.past.offline') : st('shifts.loading')}</p>}
+          {first.isError && <Unavailable what={st('shifts.past.title')} onRetry={() => first.refetch()} />}
+          {first.isSuccess && rows.length === 0 && <p className="ops-empty">{st('shifts.past.none')}</p>}
           {more.error && <p className="error" role="alert">{more.error}</p>}
           {first.isSuccess && next && (
-            <button type="button" className="btn ops-tap sch-older" disabled={more.busy} onClick={loadMore}>{more.busy ? 'Loading…' : 'Show older'}</button>
+            <button type="button" className="btn ops-tap sch-older" disabled={more.busy} onClick={loadMore}>{more.busy ? st('shifts.loading') : st('shifts.past.older')}</button>
           )}
         </div>
       )}
@@ -660,8 +661,8 @@ function ShiftList({ canDesk, me }) {
     setJoining(s.id);
     try {
       const r = await queueAction('shift.join', { shift_id: s.id }, { who: s.title });
-      if (r.queued) { setSaid(`${s.title}: saved on this phone — it sends when the signal is back`); return; }
-      setSaid(`You’re on ${s.title}`);
+      if (r.queued) { setSaid(st('shifts.join.queued', { title: s.title })); return; }
+      setSaid(st('shifts.join.done', { title: s.title }));
       for (const k of ['shifts', 'brief', 'person', 'persons', 'shiftturfs', 'turfs']) queryClient.invalidateQueries({ queryKey: [k] });
       queryClient.invalidateQueries({ queryKey: ['shift', s.id] });
     } catch (e) {
@@ -674,33 +675,33 @@ function ShiftList({ canDesk, me }) {
   return (
     <div className="ops-page">
       <div className="ops-head">
-        <h1>Shifts</h1>
+        <h1>{st('shifts.title')}</h1>
         {canDesk && !showNew && (
           <button type="button" className={`btn ops-tap${week && sheetOpen ? '' : ' btn-primary'}`} disabled={!online} onClick={newShift}>
-            New shift
+            {st('shifts.list.new')}
           </button>
         )}
       </div>
-      {canDesk && !showNew && !online && <NeedsSignalLine>New shifts need signal</NeedsSignalLine>}
+      {canDesk && !showNew && !online && <NeedsSignalLine>{st('shifts.list.newOffline')}</NeedsSignalLine>}
 
       {showNew && <ShiftForm tz={tz} onClose={() => setParams({})} />}
 
       {canDesk && !showNew && (
-        <div className="ops-seg ops-filter sb-views" role="group" aria-label="Show">
+        <div className="ops-seg ops-filter sb-views" role="group" aria-label={st('shifts.list.show')}>
           <button type="button" aria-pressed={week} onClick={() => pickView('week')} disabled={!online}
-            title={online ? undefined : 'The week board needs signal'}>Week</button>
-          <button type="button" aria-pressed={!week} onClick={() => pickView('list')}>List</button>
+            title={online ? undefined : st('shifts.list.weekOffline')}>{st('shifts.list.week')}</button>
+          <button type="button" aria-pressed={!week} onClick={() => pickView('list')}>{st('shifts.list.list')}</button>
           <button type="button" aria-pressed={false} onClick={() => navigate('/shifts/volunteers')} disabled={!online}
-            title={online ? undefined : 'The volunteer list needs signal'}>Volunteers</button>
+            title={online ? undefined : st('shifts.list.volunteersOffline')}>{st('shifts.list.volunteers')}</button>
         </div>
       )}
       {week ? <ShiftsBoard me={me} onSheet={setSheetOpen} /> : (
       <>
 
-      {listCopy && <p className="ops-copy"><span className="chip obx-copy">Offline copy</span></p>}
-      {shifts.isPending && <p className="muted">{shifts.fetchStatus === 'paused' ? 'Offline — loads with signal' : 'Loading…'}</p>}
+      {listCopy && <p className="ops-copy"><span className="chip obx-copy">{st('shifts.list.copy')}</span></p>}
+      {shifts.isPending && <p className="muted">{shifts.fetchStatus === 'paused' ? st('shifts.list.offline') : st('shifts.loading')}</p>}
       {shifts.isError && !listCopy && <p className="error">{shifts.error.message}</p>}
-      {shifts.isSuccess && upcoming.length === 0 && <p className="ops-empty">No shifts coming up.</p>}
+      {shifts.isSuccess && upcoming.length === 0 && <p className="ops-empty">{st('shifts.list.none')}</p>}
 
       <span className="ops-sr" role="status" aria-live="polite">{said}</span>
       {days.map((g) => (
@@ -719,7 +720,7 @@ function ShiftList({ canDesk, me }) {
       {later.error && <p className="error" role="alert">{later.error}</p>}
       {shifts.isSuccess && laterNext && (
         <button type="button" className="btn ops-tap sch-older" disabled={later.busy || !online} onClick={loadLater}>
-          {later.busy ? 'Loading…' : 'Show later shifts'}
+          {later.busy ? st('shifts.loading') : st('shifts.list.later')}
         </button>
       )}
       {shifts.data && <PastShifts earlier={earlier} tz={tz} now={now} isMine={isMineShift} byShift={byShift} />}
@@ -727,7 +728,7 @@ function ShiftList({ canDesk, me }) {
       )}
       {/* A person's own shifts, kept in their calendar (Your profile): under
           the list, and under the desk's week board (its first view). */}
-      {!showNew && <p className="cal-way"><Link to="/profile#calendar">Put my shifts in my calendar</Link></p>}
+      {!showNew && <p className="cal-way"><Link to="/profile#calendar">{st('shifts.list.calendar')}</Link></p>}
     </div>
   );
 }
@@ -753,7 +754,7 @@ function AssigneeRow({ a, shift, tz, open, onToggle, canDesk, busy, onStatus, on
           <span className="ops-row__name">{a.name}</span>
           {own && <span className="ops-row__sub shh-own">{own}</span>}
           {/* The shift's walk lists reach a phone through an app sign-in. */}
-          {noSignIn && <span className="ops-row__sub st-signin">No app sign-in — add them to the turf on the map</span>}
+          {noSignIn && <span className="ops-row__sub st-signin">{st('shifts.vol.noSignIn')}</span>}
         </span>
         <span className="ops-row__end">
           <span className={`chip${tone ? ` chip-${tone}` : ''}`}>{statusLabel(a.status)}</span>
@@ -769,7 +770,7 @@ function AssigneeRow({ a, shift, tz, open, onToggle, canDesk, busy, onStatus, on
           )}
           {canDesk && (
             <div className="field">
-              <label htmlFor={`${bodyId}-status`}>Status</label>
+              <label htmlFor={`${bodyId}-status`}>{st('shifts.vol.status')}</label>
               <select id={`${bodyId}-status`} className="ops-status" value={a.status} disabled={busy}
                 onChange={(e) => onStatus(e.target.value)}>
                 {SHIFT_STATUSES.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
@@ -777,14 +778,14 @@ function AssigneeRow({ a, shift, tz, open, onToggle, canDesk, busy, onStatus, on
             </div>
           )}
           {pickHours && (
-            <section className="sch-sec" aria-label="Hours">
-              <h3 className="sch-label">Hours</h3>
+            <section className="sch-sec" aria-label={st('shifts.vol.hours')}>
+              <h3 className="sch-label">{st('shifts.vol.hours')}</h3>
               <HoursPicker shift={shift} tz={tz} value={hours} onChange={setHours} disabled={busy} />
               <div className="shh-pick__foot">
                 <button type="button" className="btn btn-quiet ops-tap" disabled={busy || !online || !hoursMoved} onClick={() => onHours(hours)}>
-                  Save hours
+                  {st('shifts.vol.saveHours')}
                 </button>
-                {!online && <NeedsSignal>No signal — nothing saved</NeedsSignal>}
+                {!online && <NeedsSignal>{st('shifts.vol.noSignal')}</NeedsSignal>}
               </div>
             </section>
           )}
@@ -801,19 +802,19 @@ function AssigneeRow({ a, shift, tz, open, onToggle, canDesk, busy, onStatus, on
             </div>
           )}
           <div className="ops-actions">
-            <Link className="btn btn-quiet ops-tap ops-link" to={`/people/${a.id}`}>Profile</Link>
+            <Link className="btn btn-quiet ops-tap ops-link" to={`/people/${a.id}`}>{st('shifts.vol.profile')}</Link>
             {canDesk && !confirm && (
-              <button type="button" className="btn btn-quiet ops-tap" aria-label={`Remove ${a.name} from this shift`}
+              <button type="button" className="btn btn-quiet ops-tap" aria-label={st('shifts.vol.removeAria', { name: a.name })}
                 disabled={busy} onClick={() => setConfirm(true)}>
-                Remove
+                {st('shifts.vol.remove')}
               </button>
             )}
           </div>
           {canDesk && confirm && (
-            <div className="ops-confirm" role="group" aria-label={`Remove ${a.name}`}>
-              <span>Remove {a.name}?</span>
-              <button type="button" className="btn ops-danger ops-tap" disabled={busy} onClick={onRemove}>Yes</button>
-              <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => setConfirm(false)}>No</button>
+            <div className="ops-confirm" role="group" aria-label={st('shifts.vol.removeName', { name: a.name })}>
+              <span>{st('shifts.vol.removeAsk', { name: a.name })}</span>
+              <button type="button" className="btn ops-danger ops-tap" disabled={busy} onClick={onRemove}>{st('shifts.yes')}</button>
+              <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={() => setConfirm(false)}>{st('shifts.no')}</button>
             </div>
           )}
         </div>
@@ -828,7 +829,7 @@ function NameRow({ a, isMe }) {
   return (
     <li className="ops-plain">
       <span className="ops-plain__name">{a.name}</span>
-      {isMe && <span className="chip chip-ok">You</span>}
+      {isMe && <span className="chip chip-ok">{st('shifts.vol.you')}</span>}
     </li>
   );
 }
@@ -909,7 +910,7 @@ function ShiftDetail({ id, canDesk, me }) {
   const backTo = /^\d{4}-\d{2}-\d{2}$/.test(String(handed?.week || '')) ? `/shifts?week=${handed.week}` : '/shifts';
   const [editTurfs, setEditTurfs] = useState(() => (Array.isArray(handed?.turfIds) ? handed.turfIds : null));
   const [turfBusy, setTurfBusy] = useState(false);
-  const [turfError, setTurfError] = useState(() => (handed?.turfError ? `Turfs not saved: ${handed.turfError}` : null));
+  const [turfError, setTurfError] = useState(() => (handed?.turfError ? st('shifts.page.turfsNotSaved', { error: handed.turfError }) : null));
   const [turfSaved, setTurfSaved] = useState(false);
   // Read once: a reload doesn't bring it back.
   useEffect(() => {
@@ -960,9 +961,9 @@ function ShiftDetail({ id, canDesk, me }) {
   if (!validId || (shiftQ.isError && (!shiftQ.data || shiftQ.error?.status))) {
     return (
       <div className="ops-page">
-        <Link to={backTo} className="ops-back">← Shifts</Link>
+        <Link to={backTo} className="ops-back">{st('shifts.page.back')}</Link>
         <p className="ops-empty">
-          {!validId || shiftQ.error.status === 404 ? 'That shift is gone.' : shiftQ.error.message}
+          {!validId || shiftQ.error.status === 404 ? st('shifts.page.gone') : shiftQ.error.message}
         </p>
       </div>
     );
@@ -972,10 +973,10 @@ function ShiftDetail({ id, canDesk, me }) {
   if (shiftQ.isPending) {
     return shiftQ.fetchStatus === 'paused' ? (
       <div className="ops-page">
-        <Link to={backTo} className="ops-back">← Shifts</Link>
-        <p className="ops-empty">Offline — open this shift once with signal.</p>
+        <Link to={backTo} className="ops-back">{st('shifts.page.back')}</Link>
+        <p className="ops-empty">{st('shifts.page.offline')}</p>
       </div>
-    ) : <p className="muted">Loading…</p>;
+    ) : <p className="muted">{st('shifts.loading')}</p>;
   }
 
   const { shift, assignees } = shiftQ.data;
@@ -1022,9 +1023,9 @@ function ShiftDetail({ id, canDesk, me }) {
   // Said before Send, and literally true: a channel that isn't connected
   // sends nothing, now or later.
   let providerNote = null;
-  if (nothingSends) providerNote = 'Email and text aren’t connected.';
-  else if (missingEmail) providerNote = 'Email isn’t connected — no emails will be sent.';
-  else if (missingText) providerNote = 'Texting isn’t connected — no texts will be sent.';
+  if (nothingSends) providerNote = st('shifts.notify.noBoth');
+  else if (missingEmail) providerNote = st('shifts.notify.noEmail');
+  else if (missingText) providerNote = st('shifts.notify.noText');
   // Desk: the yellow button is the job at hand. Open spots → fill them
   // ("Add volunteer"); full → tell the crew ("Notify everyone").
   const primary = over ? null : full ? 'notify' : 'add';
@@ -1045,10 +1046,10 @@ function ShiftDetail({ id, canDesk, me }) {
     }
   };
   // One or many: "Walk list: Newton block" / "Walk lists: Newton block, 72 Ave east".
-  const them = turfs.length === 1 ? 'it' : 'them';
+  const oneList = turfs.length === 1;
   const walkHint = canDesk || over ? null
-    : onIt ? `${turfs.length === 1 ? 'it’s' : 'they’re'} on your phone`
-      : !full && canJoin ? `Count me in puts ${them} on your phone` : null;
+    : onIt ? st(oneList ? 'shifts.walk.onPhoneOne' : 'shifts.walk.onPhone')
+      : !full && canJoin ? st(oneList ? 'shifts.walk.joinOne' : 'shifts.walk.join') : null;
 
   // The desk sets someone's own hours (shift.setHours) — needs signal.
   const saveHoursFor = async (a, h) => {
@@ -1098,14 +1099,14 @@ function ShiftDetail({ id, canDesk, me }) {
     }
   };
   const hoursBlock = showHours && (
-    <div className="shh-hours" role="group" aria-label="Your hours">
+    <div className="shh-hours" role="group" aria-label={st('shifts.hours.aria')}>
       {!hoursOpen ? (
         <p className="shh-line">
-          <span>{mineWords ?? (anyTime ? `Any time ${timeRange(shift.starts_at, shift.ends_at, tz)}` : 'The whole time')}</span>
-          {hoursWaiting && <span className="chip obx-chip">Not sent yet</span>}
+          <span>{mineWords ?? (anyTime ? st('shifts.hours.anyTime', { hours: timeRange(shift.starts_at, shift.ends_at, tz) }) : st('shifts.hours.whole'))}</span>
+          {hoursWaiting && <span className="chip obx-chip">{st('shifts.row.waiting')}</span>}
           <span aria-hidden="true">·</span>
           <button type="button" className="btn btn-quiet ops-tap" onClick={openHours}>
-            {anyTime ? 'Tell us when you’ll come' : 'Change my hours'}
+            {anyTime ? st('shifts.hours.tell') : st('shifts.hours.change')}
           </button>
         </p>
       ) : (
@@ -1115,9 +1116,9 @@ function ShiftDetail({ id, canDesk, me }) {
             onChange={(v) => { setHoursDraft(v); requestAnimationFrame(() => hoursFoot.current?.scrollIntoView({ block: 'nearest' })); }} />
           <div className="shh-pick__foot" ref={hoursFoot}>
             <button type="button" className="btn btn-primary ops-tap" disabled={hoursBusy} onClick={saveHours}>
-              {hoursBusy ? 'Saving…' : 'Save my hours'}
+              {hoursBusy ? st('shifts.saving') : st('shifts.hours.save')}
             </button>
-            <button type="button" className="btn btn-quiet ops-tap" disabled={hoursBusy} onClick={() => setHoursOpen(false)}>Cancel</button>
+            <button type="button" className="btn btn-quiet ops-tap" disabled={hoursBusy} onClick={() => setHoursOpen(false)}>{st('shifts.cancel')}</button>
           </div>
         </>
       )}
@@ -1195,30 +1196,30 @@ function ShiftDetail({ id, canDesk, me }) {
         <>
           <button type="button" className={`btn ops-tap${isPrimary ? ' ops-wide' : ''}${isPrimary && !confirming ? ' btn-primary' : ''}`}
             disabled={!online} onClick={() => { setAdding(true); setAdded(null); setAddError(null); }}>
-            + Add volunteer
+            {st('shifts.add.button')}
           </button>
-          {!online && <NeedsSignal>Needs signal</NeedsSignal>}
+          {!online && <NeedsSignal>{st('shifts.needsSignal')}</NeedsSignal>}
         </>
       ) : (
         <>
-          <label htmlFor="shift-add-person" className="eyebrow">Add volunteer</label>
+          <label htmlFor="shift-add-person" className="eyebrow">{st('shifts.add.title')}</label>
           <PersonPicker
             id="shift-add-person"
             autoFocus
             roleHint={shift.role || null}
             excludeIds={assignees.map((a) => a.id)}
-            excludeLabel="on this shift"
-            placeholder="Name, email or phone…"
+            excludeLabel={st('shifts.add.exclude')}
+            placeholder={st('shifts.add.placeholder')}
             onPick={assign}
           />
-          {full && <span className="ops-meta">Full. Set someone to “Can’t make it” to free a spot.</span>}
+          {full && <span className="ops-meta">{st('shifts.add.full')}</span>}
           <div className="ops-actions">
-            <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAdding(false)}>Done</button>
+            <button type="button" className="btn btn-quiet ops-tap" onClick={() => setAdding(false)}>{st('shifts.add.done')}</button>
           </div>
         </>
       )}
       {addError && <p className="error">{addError}</p>}
-      {added && <p className="ops-done" role="status">✓ {added} added</p>}
+      {added && <p className="ops-done" role="status">{st('shifts.add.added', { name: added })}</p>}
     </div>
   );
 
@@ -1232,32 +1233,32 @@ function ShiftDetail({ id, canDesk, me }) {
     || assignees.some((a) => outcomeOf(a.notify_email, a.notify_text) === 'reached' && !!a.notified_at);
   const summary = results?.length ? notifySummary(results) : null;
   const notifyBlock = (isPrimary) => showNotify && (
-    <section className="ops-notify" aria-label="Notify volunteers">
+    <section className="ops-notify" data-notify="" aria-label={st('shifts.notify.aria')}>
       {!confirming ? (
         <button type="button" className={`btn ops-tap${isPrimary ? ' btn-primary ops-wide' : ''}`}
           disabled={active.length === 0 || !online}
           onClick={() => { setConfirming(true); setResults(null); setNotifyError(null); }}>
-          {notifiedBefore ? 'Notify again' : 'Notify everyone'}
+          {notifiedBefore ? st('shifts.notify.again') : st('shifts.notify.everyone')}
         </button>
       ) : (
-        <div className="ops-confirm" role="group" aria-label="Send notification">
-          <span>Email + text {people(active.length)}?</span>
+        <div className="ops-confirm" role="group" aria-label={st('shifts.notify.sendAria')}>
+          <span>{st('shifts.notify.ask', { people: people(active.length) })}</span>
           <button type="button" className="btn btn-primary ops-tap"
             onClick={notify} disabled={sending || !online}>
-            {sending ? (nothingSends ? 'Saving…' : 'Sending…') : (nothingSends ? 'Save — nothing sends' : 'Send')}
+            {sending ? (nothingSends ? st('shifts.saving') : st('shifts.notify.sending')) : (nothingSends ? st('shifts.notify.saveOnly') : st('shifts.notify.send'))}
           </button>
           <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirming(false)} disabled={sending}>
-            Cancel
+            {st('shifts.cancel')}
           </button>
         </div>
       )}
       {!online && active.length > 0 && <NeedsSignal />}
       {confirming && providerNote && (
-        <span className="ops-meta">{providerNote} <Link to="/outreach/connect?connect=1">Connect</Link></span>
+        <span className="ops-meta">{providerNote} <Link to="/outreach/connect?connect=1">{st('shifts.notify.connect')}</Link></span>
       )}
       {notifyError && <p className="error">{notifyError}</p>}
       {results && (results.length === 0 ? (
-        <span className="ops-meta" role="status">Nobody to notify.</span>
+        <span className="ops-meta" role="status">{st('shifts.notify.nobody')}</span>
       ) : (
         <>
           {/* Say "Sent" only for people a message actually reached. Without a
@@ -1266,10 +1267,10 @@ function ShiftDetail({ id, canDesk, me }) {
           <p className={summary.ok ? 'ops-done' : 'ops-done ops-done--wait'} role="status">{summary.text}</p>
           <button type="button" className="ops-more disclose" aria-expanded={showResults} aria-controls="notify-results"
             onClick={() => setShowResults((v) => !v)}>
-            Details
+            {st('shifts.notify.details')}
           </button>
           {showResults && (
-          <ul className="ops-results" id="notify-results" aria-label="Notification results">
+          <ul className="ops-results" id="notify-results" aria-label={st('shifts.notify.results')}>
             {results.map((r) => (
               <li key={r.person_id}>
                 <span>{r.name}</span>
@@ -1305,8 +1306,8 @@ function ShiftDetail({ id, canDesk, me }) {
   if (canDesk && editing) {
     return (
       <div className="ops-page">
-        <Link to={backTo} className="ops-back">← Shifts</Link>
-        <h1>Edit shift</h1>
+        <Link to={backTo} className="ops-back">{st('shifts.page.back')}</Link>
+        <h1>{st('shifts.form.edit')}</h1>
         <EditShiftForm shift={shift} booked={active.length} tz={tz} onClose={() => setEditing(false)}
           onSaved={(r) => { setEditing(false); setEdited(r); refresh(); }} />
       </div>
@@ -1315,7 +1316,7 @@ function ShiftDetail({ id, canDesk, me }) {
 
   return (
     <div className="ops-page">
-      <Link to={backTo} className="ops-back">← Shifts</Link>
+      <Link to={backTo} className="ops-back">{st('shifts.page.back')}</Link>
       <h1>{shift.title}</h1>
       {/* Events (server/ext/gatherings): its event page, or "Make this an event page". */}
       {canDesk && <ShiftEvent shift={shift} me={me} moved={Boolean(edited?.tellTickets)} />}
@@ -1324,41 +1325,41 @@ function ShiftDetail({ id, canDesk, me }) {
         <div className="ops-actions ops-shift-tools">
           <button type="button" className="btn btn-quiet ops-tap" disabled={!online || offBusy}
             onClick={() => { setEditing(true); setEdited(null); setCallingOff(false); }}>
-            Edit
+            {st('shifts.page.edit')}
           </button>
           {!callingOff ? (
             <button type="button" className="btn btn-quiet ops-tap" disabled={!online}
               onClick={() => { setCallingOff(true); setOffError(null); }}>
-              Call off
+              {st('shifts.off.button')}
             </button>
           ) : (
-            <div className="ops-confirm" role="group" aria-label="Call off this shift">
+            <div className="ops-confirm" role="group" aria-label={st('shifts.off.aria')}>
               <span>
-                Call off this shift?
-                {active.length > 0 && ` ${people(active.length)} booked won’t be told — Notify them first if they should know.`}
+                {st('shifts.off.ask')}
+                {active.length > 0 && ` ${st('shifts.off.untold', { people: people(active.length) })}`}
               </span>
               <button type="button" className="btn ops-danger ops-tap" disabled={offBusy || !online} onClick={callOff}>
-                {offBusy ? 'Calling off…' : 'Call it off'}
+                {offBusy ? st('shifts.off.busy') : st('shifts.off.yes')}
               </button>
               <button type="button" className="btn btn-quiet ops-tap" disabled={offBusy} onClick={() => setCallingOff(false)}>
-                Keep it
+                {st('shifts.off.keep')}
               </button>
             </div>
           )}
-          {!online && <NeedsSignal>Needs signal</NeedsSignal>}
-          {edited && !edited.moved && <span className="ops-done" role="status">✓ Saved</span>}
+          {!online && <NeedsSignal>{st('shifts.needsSignal')}</NeedsSignal>}
+          {edited && !edited.moved && <span className="ops-done" role="status">{st('shifts.saved')}</span>}
         </div>
       )}
       {offError && <p className="error" role="alert">{offError}</p>}
       {canDesk && edited?.moved && !confirming && (
         <div className="ops-moved" role="status">
-          <span>✓ Saved. It moved — {people(active.length)} booked {active.length === 1 ? 'has' : 'have'} the old time or place.</span>
+          <span>{st('shifts.page.moved', { n: active.length, people: people(active.length) })}</span>
           <button type="button" className="btn btn-primary ops-tap"
             onClick={() => {
               setConfirming(true); setResults(null); setNotifyError(null); setEdited(null);
-              requestAnimationFrame(() => document.querySelector('.ops-notify[aria-label="Notify volunteers"]')?.scrollIntoView({ block: 'center' }));
+              requestAnimationFrame(() => document.querySelector('.ops-notify[data-notify]')?.scrollIntoView({ block: 'center' }));
             }}>
-            Let them know
+            {st('shifts.page.tell')}
           </button>
         </div>
       )}
@@ -1367,15 +1368,15 @@ function ShiftDetail({ id, canDesk, me }) {
           <span className="ops-chips">
             {shift.kind && <span className="chip sch-kindchip" style={kindVars(kind)}><KindIcon kind={kind} />{kind.label}</span>}
             {shift.role && <span className="chip">{roleLabel(shift.role)}</span>}
-            {canDesk && shift.public && <span className="chip">On the website</span>}
+            {canDesk && shift.public && <span className="chip">{st('shifts.page.public')}</span>}
           </span>
         )}
         {/* "Drop in" for everyone, before booking too: the same words as the list's row. */}
-        <span className="when">{shift.drop_in ? 'Drop in · ' : ''}{longDay(shift.starts_at, tz)} · {timeRange(shift.starts_at, shift.ends_at, tz)}</span>
+        <span className="when">{shift.drop_in ? st('shifts.row.dropIn', { hours: `${longDay(shift.starts_at, tz)} · ${timeRange(shift.starts_at, shift.ends_at, tz)}` }) : `${longDay(shift.starts_at, tz)} · ${timeRange(shift.starts_at, shift.ends_at, tz)}`}</span>
         {shift.location && <span>{pin ? placeLabel(shift.location) : shift.location}</span>}
         {directions && (
           <a className="sch-maplink" href={directions} target="_blank" rel="noopener noreferrer"
-            aria-label={`Directions to ${pin ? placeLabel(shift.location) : shift.location} in Google Maps`}>Directions</a>
+            aria-label={st('shifts.page.directionsAria', { place: pin ? placeLabel(shift.location) : shift.location })}>{st('shifts.page.directions')}</a>
         )}
         {canDesk && unnamed && shift.place_id && !over && (
           <NameIt bare key={shift.place_id} place={{ id: shift.place_id, name: shift.location }} onNamed={refresh} />
@@ -1388,10 +1389,10 @@ function ShiftDetail({ id, canDesk, me }) {
       {(canDesk || (!onIt && waiting?.name !== 'shift.join')) && addToCal()}
 
       {(turfs.length > 0 || canDesk) && (
-        <section className="st-walk" aria-label="Walk lists">
+        <section className="st-walk" aria-label={st('shifts.walk.many')}>
           {turfs.length > 0 && (
             <p className="st-walk__line">
-              <strong>{turfs.length === 1 ? 'Walk list' : 'Walk lists'}:</strong> {turfNames(turfs)}
+              <strong>{st(oneList ? 'shifts.walk.one' : 'shifts.walk.many')}:</strong> {turfNames(turfs)}
               {walkHint && <span className="st-walk__hint"> — {walkHint}</span>}
             </p>
           )}
@@ -1399,99 +1400,99 @@ function ShiftDetail({ id, canDesk, me }) {
             <div className="ops-actions">
               <button type="button" className="btn btn-quiet ops-tap" disabled={!online}
                 onClick={() => { setEditTurfs(turfs.map((t) => t.id)); setTurfSaved(false); setTurfError(null); }}>
-                {turfs.length ? 'Change turfs' : 'Add turfs'}
+                {turfs.length ? st('shifts.walk.change') : st('shifts.walk.add')}
               </button>
-              {!online && <NeedsSignal>Needs signal</NeedsSignal>}
-              {turfSaved && <span className="ops-done" role="status">✓ Saved</span>}
+              {!online && <NeedsSignal>{st('shifts.needsSignal')}</NeedsSignal>}
+              {turfSaved && <span className="ops-done" role="status">{st('shifts.saved')}</span>}
             </div>
           ) : (
             <div className="st-walk__edit">
               <TurfPicker id="shift-turfs-edit" value={editTurfs} onChange={setEditTurfs} disabled={turfBusy} />
-              <span className="ops-meta">Anyone who counts themselves in gets these walk lists</span>
+              <span className="ops-meta">{st('shifts.form.turfsHint')}</span>
               <div className="ops-actions">
                 <button type="button" className="btn ops-solid ops-tap" disabled={turfBusy || !online} onClick={saveTurfs}>
-                  {turfBusy ? 'Saving…' : 'Save'}
+                  {turfBusy ? st('shifts.saving') : st('shifts.form.save')}
                 </button>
                 <button type="button" className="btn btn-quiet ops-tap" disabled={turfBusy}
                   onClick={() => { setEditTurfs(null); setTurfError(null); }}>
-                  Cancel
+                  {st('shifts.cancel')}
                 </button>
               </div>
-              {!online && <NeedsSignal>Needs signal</NeedsSignal>}
+              {!online && <NeedsSignal>{st('shifts.needsSignal')}</NeedsSignal>}
             </div>
           ))}
           {turfError && <p className="error" role="alert">{turfError}</p>}
         </section>
       )}
 
-      <div className="ops-spots" aria-label={shift.capacity ? `${active.length} of ${shift.capacity} spots filled` : room}>
+      <div className="ops-spots" aria-label={shift.capacity ? st('shifts.fill.aria', { count: active.length, capacity: shift.capacity }) : room}>
         {/* "Nobody yet" is said, not shouted: the big figure is for a count. */}
-        <span className="n" data-none={room === NOBODY ? '' : undefined}>{room}</span>
+        <span className="n" data-none={room === nobody() ? '' : undefined}>{room}</span>
         <SpotsBar filled={active.length} capacity={shift.capacity} />
       </div>
 
-      {showingCopy(shiftQ) && <p className="ops-copy"><span className="chip obx-copy">Offline copy</span></p>}
+      {showingCopy(shiftQ) && <p className="ops-copy"><span className="chip obx-copy">{st('shifts.list.copy')}</span></p>}
 
       {!canDesk && (
-        <section className="ops-notify" aria-label="Your spot">
+        <section className="ops-notify" aria-label={st('shifts.spot.aria')}>
           {waiting?.name === 'shift.join' && waiting.undo ? (
-            <p className="ops-pending" role="status">Taken back <span className="chip obx-chip">Not sent yet</span></p>
+            <p className="ops-pending" role="status">{st('shifts.spot.takenBack')} <span className="chip obx-chip">{st('shifts.row.waiting')}</span></p>
           ) : waiting?.name === 'shift.join' && !onIt ? (
             <div className="ops-confirm">
-              <p className="ops-pending" role="status">Count me in <span className="chip obx-chip">Not sent yet</span></p>
-              <button type="button" className="btn btn-quiet ops-tap" disabled={joining} onClick={takeBack}>Take back</button>
+              <p className="ops-pending" role="status">{st('shifts.row.join')} <span className="chip obx-chip">{st('shifts.row.waiting')}</span></p>
+              <button type="button" className="btn btn-quiet ops-tap" disabled={joining} onClick={takeBack}>{st('shifts.spot.takeBack')}</button>
             </div>
           ) : null}
           {joinWaiting && !waiting.undo ? hoursBlock : null}
           {joinWaiting ? addToCal(true) : null}
           {waiting?.name === 'shift.join' && (waiting.undo || !onIt) ? null : onIt ? (
             <>
-              <span className="ops-onit" role="status"><span aria-hidden="true">✓</span> You’re on this shift</span>
+              <span className="ops-onit" role="status"><span aria-hidden="true">✓</span> {st('shifts.spot.on')}</span>
               {hoursBlock}
               {addToCal()}
               {waiting?.name === 'shift.leave' ? (
-                <p className="ops-pending" role="status">Can’t make it <span className="chip obx-chip">Not sent yet</span></p>
+                <p className="ops-pending" role="status">{st('shifts.status.declined')} <span className="chip obx-chip">{st('shifts.row.waiting')}</span></p>
               ) : canLeave && !over && !checkedIn && (!leaving ? (
                 <button type="button" className="btn btn-quiet ops-tap" disabled={joining}
                   onClick={() => { setLeaving(true); setJoinError(null); }}>
-                  Can’t make it
+                  {st('shifts.status.declined')}
                 </button>
               ) : (
-                <div className="ops-confirm" role="group" aria-label="Can’t make it">
-                  <span>Can’t make it?</span>
+                <div className="ops-confirm" role="group" aria-label={st('shifts.status.declined')}>
+                  <span>{st('shifts.spot.leaveAsk')}</span>
                   <button type="button" className="btn ops-danger ops-tap" disabled={joining}
                     onClick={() => selfAction('shift.leave')}>
-                    {joining ? 'Saving…' : 'Yes'}
+                    {joining ? st('shifts.saving') : st('shifts.yes')}
                   </button>
                   <button type="button" className="btn btn-quiet ops-tap" disabled={joining}
                     onClick={() => setLeaving(false)}>
-                    No
+                    {st('shifts.no')}
                   </button>
                 </div>
               ))}
             </>
           ) : over || full ? null : canJoin && clashAsk && clash ? (
-            <div className="ops-confirm" role="group" aria-label="Already on a shift then">
-              <span>You’re on {clash.title} then ({timeRange(clash.starts_at, clash.ends_at, tz)}). Count me in anyway?</span>
+            <div className="ops-confirm" role="group" aria-label={st('shifts.clash.aria')}>
+              <span>{st('shifts.clash.ask', { title: clash.title, hours: timeRange(clash.starts_at, clash.ends_at, tz) })}</span>
               <button type="button" className="btn btn-primary ops-tap" disabled={joining} onClick={() => selfAction('shift.join')}>
-                {joining ? 'Saving…' : 'Yes'}
+                {joining ? st('shifts.saving') : st('shifts.yes')}
               </button>
-              <button type="button" className="btn btn-quiet ops-tap" disabled={joining} onClick={() => setClashAsk(false)}>No</button>
+              <button type="button" className="btn btn-quiet ops-tap" disabled={joining} onClick={() => setClashAsk(false)}>{st('shifts.no')}</button>
             </div>
           ) : over || full ? null : canJoin ? (
             <button type="button" className="btn btn-primary ops-tap ops-wide" disabled={joining}
               onClick={() => (clash ? setClashAsk(true) : selfAction('shift.join'))}>
-              {joining ? 'Saving…' : 'Count me in'}
+              {joining ? st('shifts.saving') : st('shifts.row.join')}
             </button>
           ) : !allowed.isPending ? (
-            <p className="ops-empty">Ask your organizer to add you.</p>
+            <p className="ops-empty">{st('shifts.spot.ask')}</p>
           ) : null}
           {joinError && <p className="error" role="alert">{joinError}</p>}
-          {onIt && mainstreet && <Link className={`btn ops-tap ops-wide${hoursOpen ? '' : ' btn-primary'}`} to={mainstreet}>Start mainstreeting</Link>}
+          {onIt && mainstreet && <Link className={`btn ops-tap ops-wide${hoursOpen ? '' : ' btn-primary'}`} to={mainstreet}>{st('shifts.page.mainstreet')}</Link>}
         </section>
       )}
       {canDesk && mainstreet && (
-        <div className="ops-actions sch-daytool"><Link className="btn ops-tap" to={mainstreet}>Start mainstreeting</Link></div>
+        <div className="ops-actions sch-daytool"><Link className="btn ops-tap" to={mainstreet}>{st('shifts.page.mainstreet')}</Link></div>
       )}
 
       {canDesk && primary === 'add' && addBlock(true)}
@@ -1500,19 +1501,19 @@ function ShiftDetail({ id, canDesk, me }) {
       {/* The crew board: drag people on, and onto its turfs (ShiftCrew.jsx). */}
       {canDesk && (online
         ? <ShiftCrew shiftId={shift.id} tz={tz} canMap={(me?.areas ?? []).includes('map')} onChanged={refresh} />
-        : <NeedsSignalLine>The crew board needs signal</NeedsSignalLine>)}
+        : <NeedsSignalLine>{st('shifts.page.crewOffline')}</NeedsSignalLine>)}
 
       {canDesk && online && assignees.length > 0 ? (
         <button type="button" className="ops-more disclose st-roster-toggle" aria-expanded={rosterOpen} aria-controls="shift-roster"
           onClick={() => setRosterOpen((v) => !v)}>
-          Status and contact · {assignees.length}
+          {st('shifts.page.roster', { count: assignees.length })}
         </button>
       ) : (
-        <span className="eyebrow ops-label">On this shift · {canDesk ? assignees.length : active.length}</span>
+        <span className="eyebrow ops-label">{st('shifts.page.onShift', { count: canDesk ? assignees.length : active.length })}</span>
       )}
       {error && <p className="error">{error}</p>}
       {canDesk && online && assignees.length > 0 && !rosterOpen ? null : (canDesk ? assignees : active).length === 0 ? (
-        <p className="ops-empty">Nobody yet.</p>
+        <p className="ops-empty">{st('shifts.page.nobody')}</p>
       ) : !canDesk ? (
         <ul className="ops-plain-list">
           {active.map((a) => <NameRow key={a.assignment_id} a={a} isMe={isMine(a)} />)}
