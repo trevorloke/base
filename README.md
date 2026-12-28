@@ -1712,6 +1712,21 @@ last looked (`echo_seen`). Ninety days back, twenty lines at most. Code:
 `server/ext/echo`, `web/src/components/Echo.jsx`. Tests:
 `server/test/echo.test.js`, `e2e-echo.mjs`.
 
+## Ask base.win
+
+`/ask` (desk) answers one question about the campaign from its own numbers.
+It is an agent like any other (`server/ext/agents`): off until a manager
+turns agents on, counted against the daily cap, charged by use, and logged.
+Its tools (`server/ext/ask/tools.js`) only read, and only counts and shift
+titles of the asking campaign: people on file, doors, calls and texts logged,
+shifts ahead, signs, and city blocks. They never return a person. An answer
+names its sources, and a source shows only if the run really read it. An
+answer may carry one button, which is a link to a screen and does nothing
+until pressed. Questions and answers are kept for the person who asked
+(`ask_answers`) and stay out of the event log. Tests:
+`server/test/ask.test.js` and `e2e-ask.mjs`, both against the stand-in API
+(`server/test/fake-anthropic.js`); no real model is called in tests.
+
 ## Map tiles and offline field mode
 
 The map draws OpenStreetMap tiles unless these say otherwise (read on each

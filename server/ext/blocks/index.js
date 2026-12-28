@@ -136,6 +136,15 @@ const raceOf = async (db, ws) => {
   return null;
 };
 
+// The city in numbers, with no shapes: for readers on the server that want
+// the same count the City screen shows (Ask base.win's city tool).
+export const cityNumbers = async (db, ws) => {
+  const [{ rows }, race] = await Promise.all([rowsFor(db, ws, false), raceOf(db, ws)]);
+  const people = rows.reduce((x, r) => x + r.people, 0);
+  const neighbourhoods = tally(rows, race ? shareOf(race.supporters_needed, people) : null);
+  return { blocks: rows.length, lit: rows.filter((r) => r.talked > 0).length, people_on_blocks: people, race, meter: meterOf(neighbourhoods), neighbourhoods };
+};
+
 export const api = new Hono();
 api.get('/blocks', async (c) => {
   const db = c.get('db');

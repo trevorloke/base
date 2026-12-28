@@ -1,0 +1,23 @@
+// English words for Ask base.win (area `ask`): web/src/pages/Ask.jsx,
+// server/ext/ask. Not translated yet.
+export default {
+  'ask.title': 'Ask base.win',
+  'ask.back': '← Today',
+  'ask.about': 'Ask about your campaign’s own numbers: people, doors, calls and texts, shifts, signs and city blocks. Every answer shows where its numbers came from.',
+  'ask.off': 'Ask uses the campaign’s AI agents, and they’re off. A manager turns them on in Settings.',
+  'ask.offLink': 'Open Settings, Agents',
+  'ask.label': 'Your question',
+  'ask.placeholder': 'Which shifts are short this week?',
+  'ask.go': 'Ask',
+  'ask.thinking': 'Reading your numbers…',
+  'ask.billed': 'Each question is billed by use, like every agent, and counts toward the daily limit.',
+  'ask.failed': 'That didn’t go through. Try again.',
+  'ask.youAsked': 'You asked',
+  'ask.from': 'From',
+  'ask.noSources': 'This answer used none of your numbers.',
+  'ask.earlier': 'Earlier',
+  'ask.try.h': 'Try',
+  'ask.try.shifts': 'Which shifts are short this week?',
+  'ask.try.doors': 'How many conversations did we have at doors in the last 7 days?',
+  'ask.try.city': 'Which neighbourhoods are furthest from what they need?',
+};

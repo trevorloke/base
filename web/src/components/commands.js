@@ -109,6 +109,7 @@ export const SCREENS = [
   { key: 'search.go.pathToWin', to: '/path-to-win', area: 'data' },
   { key: 'search.go.city', to: '/city', area: 'data' },
   { key: 'search.go.crews', to: '/crews', area: 'shifts', desk: true },
+  { key: 'search.go.ask', to: '/ask', area: 'data', desk: true },
   { key: 'search.go.activity', to: '/activity', manager: true },
   { key: 'search.go.mainstreeting', to: '/mainstreet', area: 'people', desk: true },
   // The writer's own letters and the campaign's replies (Letters.jsx), for anyone.
