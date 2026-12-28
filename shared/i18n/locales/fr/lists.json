@@ -1,0 +1,419 @@
+{
+  "lists.title": {
+    "text": "Listes",
+    "source_hash": "48dfe991358cee2f",
+    "origin": "claude"
+  },
+  "lists.back": {
+    "text": "← Listes",
+    "source_hash": "3fdb44fccda5c0f9",
+    "origin": "claude"
+  },
+  "lists.new": {
+    "text": "Nouvelle liste",
+    "source_hash": "e7e36ad395eeec2a",
+    "origin": "claude"
+  },
+  "lists.about": {
+    "text": "Un filtre enregistré réunit ceux qui y correspondent aujourd’hui ; une liste choisie à la main, ceux que vous y mettez.",
+    "source_hash": "5247d55cbc1d159a",
+    "origin": "claude"
+  },
+  "lists.none": {
+    "text": "Aucune liste pour l’instant. Filtrez Personnes et touchez {button}, ou commencez-en une ici.",
+    "source_hash": "adfcd9f0c6f8eaa5",
+    "origin": "claude"
+  },
+  "lists.saveAsList": {
+    "text": "Enregistrer comme liste",
+    "source_hash": "d500342bb1a26207",
+    "origin": "claude"
+  },
+  "lists.savedFilter": {
+    "text": "Filtre enregistré",
+    "source_hash": "d13891e5e0e36788",
+    "origin": "claude"
+  },
+  "lists.handPicked": {
+    "text": "Choisie à la main",
+    "source_hash": "06216a1f5c9c5ac2",
+    "origin": "claude"
+  },
+  "lists.people": {
+    "text": {
+      "one": "{count} personne",
+      "many": "{count} personnes",
+      "other": "{count} personnes"
+    },
+    "source_hash": "3f689c8354420b5c",
+    "origin": "claude"
+  },
+  "lists.peopleWord": {
+    "text": {
+      "one": "personne",
+      "many": "personnes",
+      "other": "personnes"
+    },
+    "source_hash": "d211bdf10d5405ed",
+    "origin": "claude"
+  },
+  "lists.countsRest": {
+    "text": "· {email} joignables par courriel · {text} par texto · {call} par téléphone",
+    "source_hash": "245c5cd6e087600d",
+    "origin": "claude"
+  },
+  "lists.matchesToday": {
+    "text": "· correspondent aujourd’hui",
+    "source_hash": "11f10e5480744f05",
+    "origin": "claude"
+  },
+  "lists.rowNumbers": {
+    "text": {
+      "one": "{count} personne · {reach} joignables",
+      "many": "{count} personnes · {reach} joignables",
+      "other": "{count} personnes · {reach} joignables"
+    },
+    "source_hash": "73603308c77cbd14",
+    "origin": "claude"
+  },
+  "lists.way.email": {
+    "text": "Courriel",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "lists.way.text": {
+    "text": "Texto",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "lists.way.call": {
+    "text": "Appel",
+    "source_hash": "c507526a798d2e53",
+    "origin": "claude"
+  },
+  "lists.way.walk": {
+    "text": "Porte-à-porte",
+    "source_hash": "c180ad30f90e6103",
+    "origin": "claude"
+  },
+  "lists.wayThis.email": {
+    "text": "Écrire à cette liste",
+    "source_hash": "0d72080ac63bdef8",
+    "origin": "claude"
+  },
+  "lists.wayThis.text": {
+    "text": "Envoyer un texto à cette liste",
+    "source_hash": "e1c51293650de5e4",
+    "origin": "claude"
+  },
+  "lists.wayThis.call": {
+    "text": "Appeler cette liste",
+    "source_hash": "454b1e8894f8843d",
+    "origin": "claude"
+  },
+  "lists.wayThis.walk": {
+    "text": "Faire le porte-à-porte de cette liste",
+    "source_hash": "54fc553c591fdc32",
+    "origin": "claude"
+  },
+  "lists.reach": {
+    "text": "Joindre {name}",
+    "source_hash": "8db998d4179fefa8",
+    "origin": "claude"
+  },
+  "lists.wayName": {
+    "text": "{way} : {name}",
+    "source_hash": "e41057277d98ea22",
+    "origin": "claude"
+  },
+  "lists.wayNameCount.email": {
+    "text": "{way} : {name} — {count} joignables par courriel",
+    "source_hash": "18b9c68798b3843e",
+    "origin": "claude"
+  },
+  "lists.wayNameCount.text": {
+    "text": "{way} : {name} — {count} joignables par texto",
+    "source_hash": "4bf516bf92c38fcd",
+    "origin": "claude"
+  },
+  "lists.wayNameCount.call": {
+    "text": "{way} : {name} — {count} joignables par téléphone",
+    "source_hash": "d43e6e2d749b2db5",
+    "origin": "claude"
+  },
+  "lists.fig.email": {
+    "text": "joignables par courriel",
+    "source_hash": "30613263e038952a",
+    "origin": "claude"
+  },
+  "lists.fig.text": {
+    "text": "joignables par texto",
+    "source_hash": "c3130548427701aa",
+    "origin": "claude"
+  },
+  "lists.fig.call": {
+    "text": "joignables par téléphone",
+    "source_hash": "359645d8c7c68ef1",
+    "origin": "claude"
+  },
+  "lists.fig.reach": {
+    "text": "joignables",
+    "source_hash": "953e527355f040f4",
+    "origin": "claude"
+  },
+  "lists.howMany": {
+    "text": "Combien",
+    "source_hash": "8331aa31f755c9c7",
+    "origin": "claude"
+  },
+  "lists.has.anyone": {
+    "text": "Tout le monde",
+    "source_hash": "4166309da61fb3e9",
+    "origin": "claude"
+  },
+  "lists.has.email": {
+    "text": "Une adresse courriel",
+    "source_hash": "4c9ff9b467bf8e69",
+    "origin": "claude"
+  },
+  "lists.has.phone": {
+    "text": "Un numéro de téléphone",
+    "source_hash": "d36d4991048b14c8",
+    "origin": "claude"
+  },
+  "lists.has.location": {
+    "text": "Une épingle sur la carte",
+    "source_hash": "d4a594b6a0e388e6",
+    "origin": "claude"
+  },
+  "lists.f.tag": {
+    "text": "Étiquette",
+    "source_hash": "761f1675ba0f3fc5",
+    "origin": "claude"
+  },
+  "lists.f.tagHint": {
+    "text": "(ou plusieurs, séparées par des virgules)",
+    "source_hash": "61fbb2ae4a0e24ef",
+    "origin": "claude"
+  },
+  "lists.f.tagExample": {
+    "text": "membre, bénévole…",
+    "source_hash": "5fd29e019a8af873",
+    "origin": "claude"
+  },
+  "lists.f.rating": {
+    "text": "Évaluation",
+    "source_hash": "391bcfefe1071cf9",
+    "origin": "claude"
+  },
+  "lists.f.any": {
+    "text": "Toutes",
+    "source_hash": "52d75ed60ed08648",
+    "origin": "claude"
+  },
+  "lists.f.role": {
+    "text": "Rôle de bénévole",
+    "source_hash": "2c73cc4cc03dc83c",
+    "origin": "claude"
+  },
+  "lists.f.has": {
+    "text": "A",
+    "source_hash": "2db3826008cfff2b",
+    "origin": "claude"
+  },
+  "lists.f.words": {
+    "text": "Mots",
+    "source_hash": "b7de72b5018a72cb",
+    "origin": "claude"
+  },
+  "lists.f.wordsHint": {
+    "text": "(nom, rue, téléphone, courriel)",
+    "source_hash": "93f306dec58420cc",
+    "origin": "claude"
+  },
+  "lists.add.title": {
+    "text": "Ajouter des personnes",
+    "source_hash": "1981d661d593e400",
+    "origin": "claude"
+  },
+  "lists.add.find": {
+    "text": "Nom, téléphone ou courriel",
+    "source_hash": "7c167c72cd646a46",
+    "origin": "claude"
+  },
+  "lists.add.taken": {
+    "text": "Déjà sur la liste",
+    "source_hash": "9e113bec7b2bae15",
+    "origin": "claude"
+  },
+  "lists.add.offline": {
+    "text": "L’ajout de personnes exige du signal",
+    "source_hash": "340cd05c1c95e9a8",
+    "origin": "claude"
+  },
+  "lists.name": {
+    "text": "Nom",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "lists.nameExample": {
+    "text": "Membres du secteur nord",
+    "source_hash": "21a59ed97ddbe084",
+    "origin": "claude"
+  },
+  "lists.kind": {
+    "text": "Type de liste",
+    "source_hash": "d1ce27a7c9f50e20",
+    "origin": "claude"
+  },
+  "lists.kind.filter": {
+    "text": "Un filtre enregistré",
+    "source_hash": "401196a48741243f",
+    "origin": "claude"
+  },
+  "lists.kind.filterHint": {
+    "text": "Ceux qui y correspondent, aujourd’hui et à mesure que les gens changent.",
+    "source_hash": "a42284fe4a399675",
+    "origin": "claude"
+  },
+  "lists.kind.peopleHint": {
+    "text": "Les personnes que vous y mettez.",
+    "source_hash": "b6fb8fb31be8ac29",
+    "origin": "claude"
+  },
+  "lists.saveThenAdd": {
+    "text": "Enregistrez-la, puis ajoutez des personnes par leur nom.",
+    "source_hash": "be025ee76014fa0b",
+    "origin": "claude"
+  },
+  "lists.save": {
+    "text": "Enregistrer la liste",
+    "source_hash": "21751714ca234678",
+    "origin": "claude"
+  },
+  "lists.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "lists.gone": {
+    "text": "Cette liste n’existe plus.",
+    "source_hash": "2851c75ba0f6a1c8",
+    "origin": "claude"
+  },
+  "lists.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "lists.privateField": {
+    "text": "un champ privé",
+    "source_hash": "aebe2eda6435a78e",
+    "origin": "claude"
+  },
+  "lists.is.people": {
+    "text": "Choisie à la main : les personnes qu’on y a mises.",
+    "source_hash": "1f52eeed1b6e993f",
+    "origin": "claude"
+  },
+  "lists.is.volunteerFilter": {
+    "text": "Filtre enregistré d’un bénévole : ceux qui y correspondent aujourd’hui, selon ce qu’un bénévole peut voir.",
+    "source_hash": "05c72e6b9de87868",
+    "origin": "claude"
+  },
+  "lists.is.filter": {
+    "text": "Filtre enregistré : ceux qui y correspondent aujourd’hui.",
+    "source_hash": "2558d085e8ff9f77",
+    "origin": "claude"
+  },
+  "lists.office.manager": {
+    "text": "Reste au bureau : elle choisit les personnes selon {field}, donc impossible d’en faire du porte-à-porte, des appels, un envoi à CallHub, des courriels, des textos ou une copie.",
+    "source_hash": "34ef3522ddce899d",
+    "origin": "claude"
+  },
+  "lists.office.other": {
+    "text": "Reste au bureau : elle choisit les personnes selon {field}, donc impossible d’en faire du porte-à-porte, des appels, un envoi à CallHub, des courriels, des textos, une copie ou un téléchargement.",
+    "source_hash": "00216e0202792cb4",
+    "origin": "claude"
+  },
+  "lists.csv": {
+    "text": "Télécharger le CSV",
+    "source_hash": "2ef821cc64054d80",
+    "origin": "claude"
+  },
+  "lists.sheetsNever": {
+    "text": "Google Sheets ne reçoit jamais les champs privés",
+    "source_hash": "a327e3d9fb0cac5f",
+    "origin": "claude"
+  },
+  "lists.close": {
+    "text": "Fermer",
+    "source_hash": "371129dcd055e916",
+    "origin": "claude"
+  },
+  "lists.editFilter": {
+    "text": "Modifier le filtre",
+    "source_hash": "857e56796bb42adf",
+    "origin": "claude"
+  },
+  "lists.deleteAsk": {
+    "text": "Supprimer cette liste ?",
+    "source_hash": "3a899dcaa4eed641",
+    "origin": "claude"
+  },
+  "lists.yes": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "lists.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "lists.delete": {
+    "text": "Supprimer",
+    "source_hash": "06a9920f0fc41c12",
+    "origin": "claude"
+  },
+  "lists.deletePeople": {
+    "text": "Supprimer les personnes de cette liste…",
+    "source_hash": "70334c8c9a28ffcf",
+    "origin": "claude"
+  },
+  "lists.saveFilter": {
+    "text": "Enregistrer le filtre",
+    "source_hash": "1f8f38b9e39bd9b2",
+    "origin": "claude"
+  },
+  "lists.search": {
+    "text": "Chercher dans cette liste",
+    "source_hash": "4db07abf63d56ec5",
+    "origin": "claude"
+  },
+  "lists.empty.name": {
+    "text": "Personne de ce nom.",
+    "source_hash": "a5416fed1d3a5162",
+    "origin": "claude"
+  },
+  "lists.empty.people": {
+    "text": "Personne sur cette liste pour l’instant.",
+    "source_hash": "9b90d8aa00220c4e",
+    "origin": "claude"
+  },
+  "lists.empty.filter": {
+    "text": "Personne ne correspond à ce filtre pour l’instant.",
+    "source_hash": "06d9d800e8167f4a",
+    "origin": "claude"
+  },
+  "lists.remove": {
+    "text": "Retirer",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "lists.showing": {
+    "text": "{shown} sur {total} affichées. Téléchargez le CSV pour tout le monde.",
+    "source_hash": "ba4280e6f19aa87b",
+    "origin": "claude"
+  }
+}

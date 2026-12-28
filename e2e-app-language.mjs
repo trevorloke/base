@@ -221,6 +221,16 @@ try {
     const teamText = await page.locator('.ot-page').innerText();
     check('The team reads in French', /Membres/.test(teamText) && /\(vous\)/.test(teamText) && /depuis le/.test(teamText) && /Connexion en deux étapes/.test(teamText) && /Rôles/.test(teamText) && !/\(you\)|Two-step sign-in|Get invite link|Send invite/.test(teamText), teamText.replace(/\n/g, ' / ').slice(0, 400));
 
+    // Lists: the list of lists and the new-list form read in French.
+    await page.goto(`${BASE}/admin/lists`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Listes', level: 1 }).waitFor({ timeout: 15000 }).catch(() => {});
+    const listsText = await page.locator('.ls-page').innerText();
+    check('Lists read in French', /Listes/.test(listsText) && /Nouvelle liste/.test(listsText) && /Un filtre enregistré réunit/.test(listsText) && !/New list|A saved filter/.test(listsText), listsText.replace(/\n/g, ' / ').slice(0, 400));
+    await page.goto(`${BASE}/admin/lists/new`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Type de liste').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const newListText = await page.locator('.ls-page').innerText();
+    check('A new list reads in French', /← Listes/.test(newListText) && /Un filtre enregistré/.test(newListText) && /Choisie à la main/.test(newListText) && /Enregistrer la liste/.test(newListText) && !/Hand-picked|Save list|Volunteer role/.test(newListText), newListText.replace(/\n/g, ' / ').slice(0, 500));
+
     // A person's profile: its header, its sections and the contact card read in French.
     const made = await page.request.post(`${BASE}/api/actions/person.create`, { headers: { origin: BASE }, data: { name: 'Ada Example', phone: '604-555-0142' } });
     const adaId = (await made.json().catch(() => ({})))?.person?.id;
