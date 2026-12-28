@@ -39,11 +39,13 @@ const MAX_FILE = 15 * 1024 * 1024;
 const CANVAS_FROM = 1500;
 const FIT = { padding: [16, 16], maxZoom: 17, animate: false };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// A turf's colour as the map may use it: a plain hex colour, or none.
+const hexOf = (c) => (/^#[0-9a-f]{6}$/i.test(String(c || '')) ? c : null);
 const stateOf = (b) => (b.lit ? 'lit' : b.people > 0 ? 'dark' : 'empty');
 const tipOf = (b) => (b.lit ? t('city.map.tipLit', { n: b.talked, name: b.name, people: num(b.people) })
   : b.people > 0 ? t('city.map.tipDark', { name: b.name, people: num(b.people) }) : t('city.map.tipEmpty', { name: b.name }));
 
-function BlockMap({ blocks, tiles }) {
+function BlockMap({ blocks, turfs, tiles }) {
   const boxRef = useRef(null);
   const mapRef = useRef(null);
   const groupRef = useRef(null);
@@ -83,20 +85,24 @@ function BlockMap({ blocks, tiles }) {
     const css = getComputedStyle(boxRef.current);
     const colour = { lit: css.getPropertyValue('--ok').trim() || '#1a7f37', dark: css.getPropertyValue('--text-2').trim() || '#57606a' };
     const renderer = blocks.length >= CANVAS_FROM ? L.canvas({ padding: 0.3 }) : undefined;
+    const turfOf = new Map((turfs || []).map((x) => [x.id, x]));
     const bounds = [];
     // Lit last, so a lit block's edge is never under a neighbour's.
     for (const b of [...blocks].sort((x, y) => Number(x.lit) - Number(y.lit))) {
       const ring = (b.polygon || []).map(([a, c]) => [Number(a), Number(c)]).filter(([a, c]) => Number.isFinite(a) && Number.isFinite(c));
       if (ring.length < 3) continue;
       const state = stateOf(b);
+      const turf = turfOf.get(b.turf_id);
+      // A lit block in its turf's colour; on no turf, the page's green.
+      const lit = hexOf(turf?.color) || colour.lit;
       const poly = L.polygon(ring, {
         renderer, className: ['city-block', `city-block--${state}`].join(' '),
-        color: state === 'lit' ? colour.lit : colour.dark, weight: state === 'lit' ? 2 : 1,
-        fillColor: state === 'lit' ? colour.lit : colour.dark, fillOpacity: state === 'lit' ? 0.6 : state === 'dark' ? 0.12 : 0.03,
+        color: state === 'lit' ? lit : colour.dark, weight: state === 'lit' ? 2 : 1,
+        fillColor: state === 'lit' ? lit : colour.dark, fillOpacity: state === 'lit' ? 0.6 : state === 'dark' ? 0.12 : 0.03,
         dashArray: state === 'empty' ? [3, 4] : null,
       }).addTo(group);
       // A tooltip is HTML: the block's name comes from a file and is escaped.
-      poly.bindTooltip(esc(tipOf(b)), { sticky: true, className: 'ptw-tt' });
+      poly.bindTooltip(esc(turf ? t('city.map.tipTurf', { tip: tipOf(b), turf: turf.name }) : tipOf(b)), { sticky: true, className: 'ptw-tt' });
       bounds.push(...ring);
     }
     // Fitted to the blocks once: a later count must not move a map someone is reading.
@@ -105,7 +111,7 @@ function BlockMap({ blocks, tiles }) {
       boundsRef.current = bounds;
       map.fitBounds(bounds, FIT);
     }
-  }, [blocks]);
+  }, [blocks, turfs]);
   return <div ref={boxRef} className="city-map" role="img" aria-label={t('city.map.label')} />;
 }
 
@@ -159,6 +165,48 @@ function LoadBlocks({ onDone }) {
         </p>
       )}
     </form>
+  );
+}
+
+function Turfs({ turfs }) {
+  return (
+    <section aria-labelledby="city-turfs-h" className="city-turfs">
+      <h2 id="city-turfs-h">{t('city.turfs.h')}</h2>
+      {turfs.length === 0 ? (
+        <p className="city-turfs__about">
+          {t('city.turfs.noneAbout', { link: <Link key="link" to="/map">{t('city.turfs.noneLink')}</Link> })}
+        </p>
+      ) : (
+        <>
+          <p className="city-turfs__about">{t('city.turfs.about')}</p>
+          <div className="city-table-wrap">
+            <table className="city-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t('city.turfs.name')}</th>
+                  <th scope="col">{t('city.turfs.crew')}</th>
+                  <th scope="col" className="num">{t('city.turfs.lit')}</th>
+                  <th scope="col" className="num">{t('city.turfs.blocks')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {turfs.map((x) => (
+                  <tr key={x.id} data-testid="city-turf">
+                    <th scope="row">
+                      <span className="city-swatch" aria-hidden="true" style={{ background: hexOf(x.color) || undefined }} />
+                      {x.name}
+                    </th>
+                    <td>{x.crew.length ? fmt.list(x.crew) : t('city.turfs.noCrew')}</td>
+                    <td className="num mono">{num(x.lit)}</td>
+                    <td className="num mono">{num(x.blocks)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -220,7 +268,8 @@ export default function City() {
         <>
           <Meter data={data} />
           <p className="city-lit" data-testid="city-lit">{t('city.lit', { n: data.lit, total: num(data.blocks.length) })}</p>
-          <BlockMap blocks={data.blocks} tiles={tiles} />
+          <BlockMap blocks={data.blocks} turfs={data.turfs} tiles={tiles} />
+          <Turfs turfs={data.turfs || []} />
           <section aria-labelledby="city-hoods-h">
             <h2 id="city-hoods-h">{t('city.hoods.h')}</h2>
             <div className="city-table-wrap">
