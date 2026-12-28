@@ -1,0 +1,26 @@
+/* Crews (pages/Crews.jsx): the shifts ahead as seats, and who to ask. */
+.crews-page { max-width: 760px; }
+.crews-about { margin: 0 0 var(--s-3); font-size: 15px; color: var(--text-2); }
+.crews-total { margin: 0 0 var(--s-4); font-weight: 600; }
+.crews-day h2 { margin: var(--s-4) 0 var(--s-2); font-size: 17px; }
+.crews-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.crew-seat { padding: var(--s-4); background: var(--paper-0); border: var(--border); border-radius: var(--r-card); min-width: 0; }
+.crew-seat[data-short='yes'] { border-inline-start: 4px solid var(--danger); }
+.crew-seat__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+.crew-seat__title { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.crew-seat__when, .crew-seat__where, .crew-seat__seats, .crew-seat__asks, .crew-seat__note { margin: var(--s-1) 0 0; overflow-wrap: anywhere; }
+.crew-seat__where, .crew-seat__asks { color: var(--text-2); }
+.crew-seat__note { font-weight: 600; color: var(--ok); }
+.crew-chip { padding: 1px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--ok); border: 1px solid currentColor; white-space: nowrap; }
+.crew-chip[data-short='yes'] { color: var(--danger); }
+.btn.crew-seat__find { margin-top: var(--s-3); min-height: var(--ctl); padding: 0 16px; }
+.crew-pick { margin: var(--s-3) 0 0; padding: var(--s-3); border: var(--border); border-radius: var(--r-ctrl); min-width: 0; }
+.crew-pick legend { padding: 0 6px; font-weight: 600; }
+.crew-pick ul { list-style: none; margin: 0; padding: 0; }
+.crew-pick label { display: flex; align-items: center; gap: var(--s-2); min-height: var(--ctl); cursor: pointer; }
+.crew-pick input { width: 20px; height: 20px; flex: none; }
+.crew-pick__name { overflow-wrap: anywhere; }
+.crew-pick__km { margin-inline-start: auto; color: var(--text-2); font-size: 14px; white-space: nowrap; }
+.crew-pick__note { margin: var(--s-2) 0 0; font-size: 14px; color: var(--text-2); }
+.crew-pick__acts { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-3); }
+.crew-pick__acts .btn { min-height: var(--ctl); padding: 0 16px; }
