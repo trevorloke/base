@@ -89,6 +89,7 @@ import { eventsOn } from '../events-words.js';
 import { liveT } from '../lang-store.js';
 import CrewAsks from '../components/CrewAsks.jsx';
 import MyBlocks from '../components/MyBlocks.jsx';
+import Echo from '../components/Echo.jsx';
 import todayEnglish from '@base-win/shared/i18n/en/today.js';
 import decideEnglish from '@base-win/shared/i18n/en/decide.js';
 
@@ -1041,6 +1042,8 @@ function VolunteerToday({ b, me }) {
 
       {/* The desk asked whether they can take a seat on a short shift (ext/crews). */}
       <CrewAsks me={me} />
+      {/* What they logged, since done by someone else (ext/echo). */}
+      <Echo me={me} />
 
       <ul className="today-rows today-next">
         <VoteInfoRow b={b} />
@@ -1296,6 +1299,7 @@ function DeskToday({ b, me, nav, toast }) {
       )}
 
       <CrewAsks me={me} />
+      <Echo me={me} />
       <NeedsYou b={b} me={me} />
 
       {/* Always something under it: the Calendar row, then the next shift and the filing dates. */}

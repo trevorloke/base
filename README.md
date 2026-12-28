@@ -1697,6 +1697,16 @@ no leaves it. Code: `server/ext/crews`, `web/src/pages/Crews.jsx`,
 `web/src/components/CrewAsks.jsx`. Tests: `server/test/crews.test.js`,
 `e2e-crews.mjs`.
 
+## The Echo: a volunteer hears when it's done
+
+When a volunteer logs a sign request and someone else later marks the sign as
+installed, the volunteer's Today says so once: "The sign you asked for at
+12 Main St is up." It is read off the event log (who logged the request, who
+put it up) and the sign itself. The only thing stored is when each member
+last looked (`echo_seen`). Ninety days back, twenty lines at most. Code:
+`server/ext/echo`, `web/src/components/Echo.jsx`. Tests:
+`server/test/echo.test.js`, `e2e-echo.mjs`.
+
 ## Map tiles and offline field mode
 
 The map draws OpenStreetMap tiles unless these say otherwise (read on each
