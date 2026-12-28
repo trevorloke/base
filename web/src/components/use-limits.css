@@ -1,0 +1,20 @@
+/* A list's use limits (components/UseLimits.jsx): the import screen's box, a profile's lines, Data's list. */
+.ul-box { margin: 0 0 var(--s-4); padding: var(--s-3); background: var(--paper-0); border: var(--border); border-radius: var(--r-card); }
+.ul-box.is-on { border-color: var(--text-2); }
+.ul-box__toggle { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; font-size: 15px; }
+.ul-box__fields { display: grid; align-items: end; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); gap: var(--s-3); margin-top: var(--s-3); }
+.ul-box__fields .field { margin-bottom: 0; min-width: 0; }
+.ul-box__hint { margin: var(--s-2) 0 0; font-size: 14px; color: var(--text-2); }
+@media (max-width: 720px) { .ul-box__fields { grid-template-columns: minmax(0, 1fr); } }
+
+.ul-person { margin: 0 0 var(--s-4); padding-bottom: var(--s-4); border-bottom: 1px solid var(--rule); }
+.ul-person:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+.ul-person__head { margin: 0 0 var(--s-2); font-size: 15px; font-weight: 600; color: var(--text-1); }
+.ul-person__list, .ul-data__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.ul-item { font-size: 15px; color: var(--text-1); overflow-wrap: anywhere; }
+.ul-item__meta { display: block; font-size: 14px; color: var(--text-2); }
+.ul-item.is-due .ul-item__day { color: var(--danger); font-weight: 600; }
+.ul-line { margin: 0 0 var(--s-3); }
+.ul-down { display: flex; align-items: center; gap: var(--s-2) var(--s-3); flex-wrap: wrap; font-size: 15px; color: var(--text-2); }
+.ul-pill { display: inline-block; margin-inline-start: var(--s-2); padding: 1px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--danger); border: 1px solid currentColor; }
+.ul-data { margin-top: var(--s-5); }

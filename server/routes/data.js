@@ -19,6 +19,7 @@ import { logGift } from '../lib/gifts.js';
 import { runHooks } from '../lib/hooks.js';
 import { readVoted } from '../ext/voted/import.js';
 import { voterNumber } from '../ext/voternumber/index.js';
+import { useInput, useKept } from '../ext/uselimits/index.js';
 import { parseSocial } from '@base-win/shared/socials';
 import { doorKey, doorParts } from '../../shared/units.js';
 import { FRESH } from '../lib/doors.js';
@@ -150,6 +151,11 @@ const importInput = z.object({
   // row's cell under fields["as_written:<list id>"] goes to "<list> as
   // written", made here first if there isn't one.
   as_written: z.array(z.uuid()).max(40).default([]),
+  // The limits the list came with (ext/uselimits): what it may be used for
+  // and, where its terms name one, the day what it brought in is to be gone.
+  // Kept with the import as its first part says them. One that does not
+  // read refuses the part: limits are never dropped in silence.
+  use: useInput.nullish(),
 });
 export const AS_WRITTEN_KEY = 'as_written:';
 // A file's name as it is kept: without control characters (a line break, a
@@ -683,14 +689,16 @@ app.post('/import', async (c) => {
     });
     const made = [...touched.values()].filter((w) => w === 'created').length;
     const mapped = mappedKept(parsed.data.mapped);
+    const use = useKept(parsed.data.use);
     await tx.query(
-      `insert into imports (id, workspace_id, by_user, rows, created, filled, file_name, tag, mapped, voter_numbers)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10)
+      `insert into imports (id, workspace_id, by_user, rows, created, filled, file_name, tag, mapped, voter_numbers, use_kind, use_limit, use_until)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12, $13::date)
        on conflict (id) do update set rows = imports.rows + excluded.rows, created = imports.created + excluded.created, filled = imports.filled + excluded.filled,
            voter_numbers = case when excluded.voter_numbers then true else imports.voter_numbers end
          where imports.workspace_id = excluded.workspace_id`,
       [batch, ctx.workspaceId, ctx.user.id, clean.length, made, touched.size - made,
-       fileNameKept(parsed.data.file_name), tagKept(tag), mapped ? JSON.stringify(mapped) : null, clean.some((r) => !!r.voter_number)],
+       fileNameKept(parsed.data.file_name), tagKept(tag), mapped ? JSON.stringify(mapped) : null, clean.some((r) => !!r.voter_number),
+       use?.kind ?? null, use?.limit ?? null, use?.until ?? null],
     );
     if (touched.size) {
       await tx.query(

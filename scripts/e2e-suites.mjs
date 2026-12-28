@@ -204,6 +204,7 @@ export const SUITES = [
   self('e2e-texting', 4105),
   served('e2e-units:big', 5525, { serverEnv: { BASE_MAP_ALL: '20', BASE_MAP_VIEW: '20', BASE_MAP_DOTS: '200' }, env: { BIG: '1' } }),
   served('e2e-units:basepath', 5526, { serverEnv: { BASE_PATH: BP }, env: { BP, ONLY: '2,3,4' } }),
+  served('e2e-use-limits', 5750),
   served('e2e-volunteers', 4511),
   served('e2e-voted', 4420),
   self('e2e-voteguide', 5510, [0, 2, 3, 4]),
@@ -366,7 +367,7 @@ const TYPICAL = {
   'e2e-sharing': 0.4, 'e2e-shifthours': 0.2, 'e2e-shiftturfs': 0.4, 'e2e-signup': 0.4, 'e2e-site-admin': 1.2, 'e2e-site-fonts': 1.4,
   'e2e-site-insights': 1.2, 'e2e-site-render': 1.2, 'e2e-site-server:domain': 0.7, 'e2e-site-server:hosts': 0.7,
   'e2e-site-translate': 2.6, 'e2e-staging-walk': 0.5, 'e2e-surveys': 0.8, 'e2e-templates': 4.3, 'e2e-texting': 0.9,
-  'e2e-units': 2.2, 'e2e-units:basepath': 0.7, 'e2e-units:big': 0.2, 'e2e-volunteers': 0.3, 'e2e-voted': 0.7,
+  'e2e-units': 2.2, 'e2e-units:basepath': 0.7, 'e2e-units:big': 0.2, 'e2e-use-limits': 0.3, 'e2e-volunteers': 0.3, 'e2e-voted': 0.7,
   'e2e-voteguide': 2.4, 'e2e-voteguide:basepath': 2.5,
 };
 export const minutesOf = (id) => TYPICAL[id] ?? 2;
