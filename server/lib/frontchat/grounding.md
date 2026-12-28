@@ -210,23 +210,61 @@ Or write to go@base.win
 
 # Recent changes to the app, as told to campaigns that use it
 
+## The fix
+
+### One text and one call honour "never contact this number again"
+
+When someone asks never to be contacted on a number, that block outlives
+the record it was said on. Texts to a list and phone banks have always
+read it. One text sent from a person's page, and a click-to-call, did not:
+they checked the do-not tags and STOP only. So a blocked number that came
+back on a new record, after a re-import or on a line a household shares,
+could be texted or called one at a time.
+
 ## Changes
 
-### A ladder never sends a sample person to a web address
+### Sign in with a passkey
 
-On the demo and on base.win's test server, the step sends nothing at all
-and says so. Your campaign's server sends exactly as before.
+A passkey is your phone or laptop's own unlock: a face, a fingerprint or
+the device's PIN. It needs both the device and its unlock, so it stands in
+for the password and the two-step code together.
 
-### Choosing a password for the first time
+- **Add one:** Your profile → Passkeys → Add a passkey. You type your
+  password again, and the newest app code if two-step sign-in is on.
+- **Sign in:** Sign in with a passkey, under Sign in, wherever the browser
+  supports passkeys. You don't type an email first.
+- **Remove one:** Remove ends it at once. A manager's Reset two-step also
+  removes that person's passkeys, since a lost phone may hold one.
 
-When someone chooses a password for an account that has never had one,
-the page now says "Choose your password" and "Save and continue". An
-ordinary password reset reads exactly as before.
+Passwords and codes work exactly as before. The server keeps only the
+passkey's public half, and passkeys are never in an export.
 
-## New organizations at base.win/start (your campaign is not affected)
+### Your websites in any of 116 languages
 
-base.win's own sign-up page is in this release. It stays closed until
-base.win opens it. A workspace made there starts with words and settings
-for the kind of organization it is, and Today's Getting started card
-follows the kind and the first things it chose. Existing workspaces keep
-the same Getting started card as before.
+A campaign's websites could be read in English, Punjabi and Chinese. A
+manager can now turn on any of 116 languages at Website → Languages → Add
+a language. Nine of them are written right to left, and their pages mirror
+by themselves.
+
+Every language goes through the same gate as before: nothing reaches a
+visitor until a manager approves the words the law needs in that language.
+English, Punjabi and Chinese pages are unchanged. The app, emails and
+texts stay in the languages they had.
+
+Each language spends the campaign's monthly translation limit, so a
+campaign that turns on many will need a higher one.
+
+### The records check themselves every night
+
+Data → Check the records has always replayed the campaign's log when asked.
+The server now does it by itself once a day, and the page shows the newest
+answer under the button. If an entry changed after it was written, every
+manager's Today says so, names the entry and says not to delete anything.
+What is kept is counts and an entry number, nothing about people.
+
+## The demo and base.win's test server (your campaign is not affected)
+
+Both are open to anyone and hold only made-up people. They now email, text
+and call only the addresses and numbers base.win names, and they never use
+a payment key that is not a test key. A client's own server sends and
+takes payments exactly as before.

@@ -1,7 +1,50 @@
 {
   "_": "Built by scripts/whatsnew-build.mjs from docs/releases/. Do not edit; run the script.",
-  "latest": "2026-12-15",
+  "latest": "2026-12-27",
   "releases": [
+    {
+      "id": "2026-12-27",
+      "release": "2026-12-27",
+      "fix": 0,
+      "items": [
+        {
+          "kind": "fix",
+          "text": "One text or one call no longer reaches a number that asked never to be contacted."
+        },
+        {
+          "kind": "change",
+          "text": "Sign in with a passkey: your phone or laptop's own unlock, no password and no code."
+        },
+        {
+          "kind": "change",
+          "text": "Your profile → Passkeys: add or remove one; a two-step reset removes them too."
+        },
+        {
+          "kind": "change",
+          "text": "Websites: a manager can turn on any of 116 languages, nine written right to left."
+        },
+        {
+          "kind": "change",
+          "text": "Website → Languages: Add a language finds one by its name, its own name or its code."
+        },
+        {
+          "kind": "change",
+          "text": "The server checks each campaign's records every night; Data shows the newest answer."
+        },
+        {
+          "kind": "change",
+          "text": "Today warns managers when an entry in the records changed after it was written."
+        },
+        {
+          "kind": "change",
+          "text": "The demo and base.win's test server email, text and call only people base.win names."
+        },
+        {
+          "kind": "change",
+          "text": "The demo and base.win's test server never use a live payment key."
+        }
+      ]
+    },
     {
       "id": "2026-12-15",
       "release": "2026-12-15",
