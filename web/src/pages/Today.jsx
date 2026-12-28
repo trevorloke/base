@@ -88,9 +88,11 @@ import { demoServer, t as demoT } from '../demo.js';
 import { eventsOn } from '../events-words.js';
 import { makeT } from '@base-win/shared/i18n/t.js';
 import todayEnglish from '@base-win/shared/i18n/en/today.js';
+import decideEnglish from '@base-win/shared/i18n/en/decide.js';
 
 // Today's newest words (shared/i18n/en/today.js), through t().
 const todayT = makeT('en', { english: todayEnglish });
+const decideT = makeT('en', { english: decideEnglish });
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -543,6 +545,13 @@ function NeedsYou({ b, me }) {
     queryFn: () => apiGet(`/persons?tag=${PROSPECT_TAG}&limit=${PROSPECT_MAX}`),
   });
   const newVols = prospects.data?.persons?.length ?? 0;
+  // Drafts waiting for a manager's yes (ext/drafts, the Decide screen).
+  // Under ['drafts'], so a decision made there refreshes the count.
+  const toDecide = useQuery({
+    queryKey: ['drafts', 'pending', 'count'],
+    queryFn: () => apiGet('/drafts?status=pending'),
+    enabled: me?.role === 'manager',
+  }).data?.drafts?.length ?? 0;
   const followups = useFollowupCount(); // ladder follow-ups for staff
   const requests = useRequestsCount(); // asked for at the doors (ext/requests)
   // Letters and op-eds volunteers sent in (ext/letters): the desk's, with Media.
@@ -586,7 +595,7 @@ function NeedsYou({ b, me }) {
   const autoMissing = authWarn?.level === 'due' ? Number(auth.automaticMissing) || 0 : 0;
   const testsMissing = authWarn?.level === 'due' ? Number(auth.testsMissing) || 0 : 0;
   const empty = !flagged.length && !newVols && !shortShifts.length && !signs && !followups.n && !newTexts && !requests.n && !letters.n
-    && !connectEmail && !demoOff && !moved && !replies && !authWarn;
+    && !connectEmail && !demoOff && !moved && !replies && !authWarn && !toDecide;
 
   return (
     <section className="today-section" aria-labelledby="today-needs-h">
@@ -604,6 +613,9 @@ function NeedsYou({ b, me }) {
           {moreFlags > 0 && (
             <LinkRow to="/money" main={<><strong className="mono">{moreFlags}</strong> more {plural(moreFlags, 'gift')}</>}
               chip={OVER_LIMIT} chipCls="chip chip-warn" />
+          )}
+          {toDecide > 0 && (
+            <LinkRow to="/decide" main={<><strong className="mono">{num(toDecide)}</strong> {decideT('decide.today', { n: toDecide })}</>} />
           )}
           {newVols > 0 && (
             <LinkRow to={`/people?tag=${PROSPECT_TAG}`}

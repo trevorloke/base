@@ -19,13 +19,15 @@ export const shown = (r) => {
 };
 
 export const loadDraft = async (q, ws, id, { lock = false } = {}) => shaped((await q.query(
-  `select d.*, m.name as made_by_name, a.name as decided_by_name
+  `select d.*, m.name as made_by_name, a.name as decided_by_name, p.name as person_name
      from drafts d left join users m on m.id = d.made_by left join users a on a.id = d.decided_by
+     left join persons p on p.id = d.person_id and p.workspace_id = d.workspace_id and p.deleted_at is null
     where d.id = $1 and d.workspace_id = $2${lock ? ' for update of d' : ''}`, [id, ws],
 )).rows[0]);
 export const listDrafts = async (q, ws, status) => (await q.query(
-  `select d.*, m.name as made_by_name, a.name as decided_by_name
+  `select d.*, m.name as made_by_name, a.name as decided_by_name, p.name as person_name
      from drafts d left join users m on m.id = d.made_by left join users a on a.id = d.decided_by
+     left join persons p on p.id = d.person_id and p.workspace_id = d.workspace_id and p.deleted_at is null
     where d.workspace_id = $1 and d.status = $2
     order by d.created_at ${status === 'pending' ? 'asc' : 'desc'} limit 200`, [ws, status],
 )).rows;

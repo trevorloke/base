@@ -1484,7 +1484,13 @@ is one text to one person (`text.one`, `server/ext/texting/draft.js`): its
 send is `text.send` itself, run when Send is pressed, so the do-not tags,
 STOP, a never-contact block, quiet hours and the first text's rules all
 hold as they stand at that moment, and a rule that refuses it makes a
-failed draft that says why. `server/test/drafts.test.js` holds each rule, and that one
+failed draft that says why.
+
+Decide (`/decide`, `web/src/pages/Decide.jsx`) is the desk screen for it:
+Waiting, Approved and Done. A manager's Today says how many drafts are
+waiting. Approve names the hash of the words on screen, so a draft that
+changed in the meantime is refused and shown again. `e2e-decide.mjs` walks
+it in a browser. `server/test/drafts.test.js` holds each rule, and that one
 place in the code claims a draft and one place calls a send.
 
 ### Who may be emailed, texted or called
