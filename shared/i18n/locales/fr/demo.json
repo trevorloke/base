@@ -1,0 +1,368 @@
+{
+  "demo.kind.political": {
+    "text": "Campagne électorale",
+    "source_hash": "f4dcedbe68a0ac5b",
+    "origin": "claude"
+  },
+  "demo.kind.nonprofit": {
+    "text": "Organisme sans but lucratif ou groupe de défense d’intérêts",
+    "source_hash": "a196e0a4a9fd5c7e",
+    "origin": "claude"
+  },
+  "demo.kind.fundraising": {
+    "text": "Campagne de financement",
+    "source_hash": "ff77b92fb544ff2d",
+    "origin": "claude"
+  },
+  "demo.kind.union": {
+    "text": "Syndicat",
+    "source_hash": "ac1381d644a6f677",
+    "origin": "claude"
+  },
+  "demo.kind.community": {
+    "text": "Organisme communautaire",
+    "source_hash": "b81392a5a820bdeb",
+    "origin": "claude"
+  },
+  "demo.place.vancouver": {
+    "text": "Vancouver",
+    "source_hash": "bd37c419bfc340dd",
+    "origin": "claude"
+  },
+  "demo.place.new-york": {
+    "text": "New York",
+    "source_hash": "b725bc969c559163",
+    "origin": "claude"
+  },
+  "demo.place.london": {
+    "text": "Londres",
+    "source_hash": "8be0ada2782b3a51",
+    "origin": "claude"
+  },
+  "demo.place.paris": {
+    "text": "Paris",
+    "source_hash": "61ce1964ed410722",
+    "origin": "claude"
+  },
+  "demo.place.berlin": {
+    "text": "Berlin",
+    "source_hash": "0f453b256e1d7823",
+    "origin": "claude"
+  },
+  "demo.place.tokyo": {
+    "text": "Tokyo",
+    "source_hash": "e6237b3493d2978b",
+    "origin": "claude"
+  },
+  "demo.place.mumbai": {
+    "text": "Mumbai",
+    "source_hash": "a6250cf71e0ba525",
+    "origin": "claude"
+  },
+  "demo.place.cape-town": {
+    "text": "Le Cap",
+    "source_hash": "4096b5fef3505fe5",
+    "origin": "claude"
+  },
+  "demo.place.brisbane": {
+    "text": "Brisbane",
+    "source_hash": "3c6961d9a40b026d",
+    "origin": "claude"
+  },
+  "demo.place.auckland": {
+    "text": "Auckland",
+    "source_hash": "4e8ec23d83784123",
+    "origin": "claude"
+  },
+  "demo.place.rio-de-janeiro": {
+    "text": "Rio de Janeiro",
+    "source_hash": "48c751ce619e7922",
+    "origin": "claude"
+  },
+  "demo.try.title": {
+    "text": "Voyez base.win avec un exemple",
+    "source_hash": "0cfd5388722c6b88",
+    "origin": "claude"
+  },
+  "demo.try.lead": {
+    "text": "Choisissez un type d’organisation et une ville. Vous obtenez un exemple privé à parcourir : d’abord qui connaît qui, puis le reste du bureau et ce que voient les bénévoles.",
+    "source_hash": "c7d5587472a1fd27",
+    "origin": "claude"
+  },
+  "demo.try.kindQuestion": {
+    "text": "1. Quel type d’organisation?",
+    "source_hash": "22f62735b55e24a4",
+    "origin": "claude"
+  },
+  "demo.try.placeQuestion": {
+    "text": "2. Où?",
+    "source_hash": "17deeed5ea63726a",
+    "origin": "claude"
+  },
+  "demo.try.earlyLook": {
+    "text": "Aperçu",
+    "source_hash": "a368e5077f45eab0",
+    "origin": "claude"
+  },
+  "demo.try.earlyLookNote": {
+    "text": "Un aperçu : les comptes clients ne l’ont pas encore.",
+    "source_hash": "d3edba9bc427af0c",
+    "origin": "claude"
+  },
+  "demo.try.comingSoon": {
+    "text": "Bientôt",
+    "source_hash": "32e2422289f00235",
+    "origin": "claude"
+  },
+  "demo.try.readyNow": {
+    "text": "Prêt maintenant : {list}.",
+    "source_hash": "e1f764766e0ef21a",
+    "origin": "claude"
+  },
+  "demo.try.kindsSoon": {
+    "text": {
+      "one": "Un autre type arrive bientôt.",
+      "many": "{n} d’autres types arrivent bientôt.",
+      "other": "{n} autres types arrivent bientôt."
+    },
+    "source_hash": "c7f62b638f5efe2a",
+    "origin": "claude"
+  },
+  "demo.try.placesSoon": {
+    "text": {
+      "one": "Une autre ville arrive bientôt.",
+      "many": "{n} d’autres villes arrivent bientôt.",
+      "other": "{n} autres villes arrivent bientôt."
+    },
+    "source_hash": "3869ad661bcc4039",
+    "origin": "claude"
+  },
+  "demo.try.open": {
+    "text": "Ouvrir mon exemple",
+    "source_hash": "7b6b225a2f99e344",
+    "origin": "claude"
+  },
+  "demo.try.opening": {
+    "text": "Préparation de votre exemple : {kind}, {place}…",
+    "source_hash": "2367fd52b2e269ae",
+    "origin": "claude"
+  },
+  "demo.try.held": {
+    "text": "Vous avez un exemple ouvert. En ouvrir un nouveau le supprime.",
+    "source_hash": "d382b9ea57f098d9",
+    "origin": "claude"
+  },
+  "demo.try.confirm": {
+    "text": "Cela supprime votre exemple ouvert.",
+    "source_hash": "601cde92746a4290",
+    "origin": "claude"
+  },
+  "demo.try.confirmOpen": {
+    "text": "En ouvrir un nouveau",
+    "source_hash": "d27e7df09c43cae0",
+    "origin": "claude"
+  },
+  "demo.try.confirmKeep": {
+    "text": "Garder le mien",
+    "source_hash": "c0be9b58e54373a5",
+    "origin": "claude"
+  },
+  "demo.try.backToMine": {
+    "text": "Retour à mon exemple",
+    "source_hash": "57e2ef75f1c65900",
+    "origin": "claude"
+  },
+  "demo.try.ended": {
+    "text": "Votre exemple est terminé. En commencer un nouveau?",
+    "source_hash": "0c3dea1a243fbb64",
+    "origin": "claude"
+  },
+  "demo.try.startNew": {
+    "text": "En commencer un nouveau",
+    "source_hash": "5039a85bbfa243a2",
+    "origin": "claude"
+  },
+  "demo.try.endedTitle": {
+    "text": "Votre exemple est terminé · base.win",
+    "source_hash": "3247697fe508be99",
+    "origin": "claude"
+  },
+  "demo.try.notice": {
+    "text": "Tout ici est inventé, et vous seul voyez vos changements. Tout est supprimé 24 heures après le début. N’entrez pas de renseignements sur de vraies personnes. Rien n’est jamais envoyé à partir de la démo.",
+    "source_hash": "4ea8811c5919fdd9",
+    "origin": "claude"
+  },
+  "demo.try.noDemo": {
+    "text": "Il n’y a pas de démo sur ce serveur.",
+    "source_hash": "6db55377f0b214a6",
+    "origin": "claude"
+  },
+  "demo.try.signIn": {
+    "text": "Aller à la connexion",
+    "source_hash": "7b6b78f431e0566e",
+    "origin": "claude"
+  },
+  "demo.try.loadFailed": {
+    "text": "Les choix ne se sont pas chargés.",
+    "source_hash": "f6bba070f24a105d",
+    "origin": "claude"
+  },
+  "demo.try.again": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "demo.try.failed": {
+    "text": "Cela n’a pas fonctionné. Réessayer?",
+    "source_hash": "20037f9eff40a4d1",
+    "origin": "claude"
+  },
+  "demo.try.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "demo.try.talk": {
+    "text": "Des questions? Écrivez à {email}.",
+    "source_hash": "35b7fc263e1e1597",
+    "origin": "claude"
+  },
+  "demo.label": {
+    "text": "Démo · données inventées",
+    "source_hash": "ac88b9b91c1b7ef9",
+    "origin": "claude"
+  },
+  "demo.services.off": {
+    "text": "Les connexions sont désactivées dans la démo : rien n’est envoyé d’ici, et aucun service externe n’est connecté.",
+    "source_hash": "26ca54ba4066eaae",
+    "origin": "claude"
+  },
+  "demo.services.offShort": {
+    "text": "Les courriels et les textos sont désactivés dans la démo",
+    "source_hash": "b1dfb6b49ce9a167",
+    "origin": "claude"
+  },
+  "demo.giving.state": {
+    "text": "désactivé dans la démo",
+    "source_hash": "653868abe7236a58",
+    "origin": "claude"
+  },
+  "demo.giving.tile": {
+    "text": "Désactivé dans la démo",
+    "source_hash": "c0d6d02965844286",
+    "origin": "claude"
+  },
+  "demo.giving.note": {
+    "text": "Ceci est la démo : les dons en ligne n’y sont pas connectés. Le formulaire de don du site Web d’exemple le dit et n’accepte aucun paiement.",
+    "source_hash": "0778f20e52f0658a",
+    "origin": "claude"
+  },
+  "demo.bar.name": {
+    "text": "Démo",
+    "source_hash": "ce87313daa73299c",
+    "origin": "claude"
+  },
+  "demo.bar.label": {
+    "text": "Exemple · {kind} · {place} (inventé)",
+    "source_hash": "64bebc39945e0e45",
+    "origin": "claude"
+  },
+  "demo.bar.endsHours": {
+    "text": {
+      "one": "Se termine dans {n} heure",
+      "many": "Se termine dans {n} d’heures",
+      "other": "Se termine dans {n} heures"
+    },
+    "source_hash": "b266a935b1c95bf3",
+    "origin": "claude"
+  },
+  "demo.bar.endsMinutes": {
+    "text": {
+      "one": "Se termine dans {n} minute",
+      "many": "Se termine dans {n} de minutes",
+      "other": "Se termine dans {n} minutes"
+    },
+    "source_hash": "ab6c43d910191665",
+    "origin": "claude"
+  },
+  "demo.bar.ended": {
+    "text": "Terminé",
+    "source_hash": "e57c7fd1cce64188",
+    "origin": "claude"
+  },
+  "demo.bar.asVolunteer": {
+    "text": "Voir ce que voient les bénévoles",
+    "source_hash": "0598eb5999bd1ee4",
+    "origin": "claude"
+  },
+  "demo.bar.asManager": {
+    "text": "Retour à la vue des gestionnaires",
+    "source_hash": "9aa9623a8b670032",
+    "origin": "claude"
+  },
+  "demo.bar.switching": {
+    "text": "Ouverture…",
+    "source_hash": "4c349f6537a8e46b",
+    "origin": "claude"
+  },
+  "demo.bar.change": {
+    "text": "Changer",
+    "source_hash": "5dc7aafb477732a2",
+    "origin": "claude"
+  },
+  "demo.bar.book": {
+    "text": "Réserver un appel",
+    "source_hash": "9770088466ca5dcd",
+    "origin": "claude"
+  },
+  "demo.bar.bookName": {
+    "text": "Réserver un appel (s’ouvre dans un nouvel onglet)",
+    "source_hash": "9d12a2328dd36866",
+    "origin": "claude"
+  },
+  "demo.bar.tryThis": {
+    "text": "Essayez ceci",
+    "source_hash": "db35530bd4a73cf6",
+    "origin": "claude"
+  },
+  "demo.bar.failed": {
+    "text": "Cela n’a pas fonctionné. Réessayer?",
+    "source_hash": "20037f9eff40a4d1",
+    "origin": "claude"
+  },
+  "demo.invite.title": {
+    "text": "Envie de le voir avec votre propre organisation?",
+    "source_hash": "fab0907ad336d4e0",
+    "origin": "claude"
+  },
+  "demo.invite.body": {
+    "text": "Réservez un appel et nous vous montrerons comment base.win fonctionnerait pour vous.",
+    "source_hash": "73463564ef1962e3",
+    "origin": "claude"
+  },
+  "demo.invite.book": {
+    "text": "Réserver un appel",
+    "source_hash": "9770088466ca5dcd",
+    "origin": "claude"
+  },
+  "demo.invite.later": {
+    "text": "Pas maintenant",
+    "source_hash": "02ff1dd2d08b3923",
+    "origin": "claude"
+  },
+  "demo.map.note": {
+    "text": "Rues d’exemple, inventées",
+    "source_hash": "05153772cfe5802a",
+    "origin": "claude"
+  },
+  "demo.map.noteGoogle": {
+    "text": "Personnes et numéros de maison d’exemple, inventés",
+    "source_hash": "4ac1b8830c863ecc",
+    "origin": "claude"
+  },
+  "demo.map.googleDown": {
+    "text": "La carte de Google ne se charge pas — voici les rues de l’exemple",
+    "source_hash": "5a3c400ccb9d0cc6",
+    "origin": "claude"
+  }
+}

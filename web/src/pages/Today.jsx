@@ -86,17 +86,19 @@ import { dayWords, useAuthorized } from '../components/Authorized.jsx';
 import SiteRow from '../components/SiteToday.jsx';
 import { demoServer, t as demoT } from '../demo.js';
 import { eventsOn } from '../events-words.js';
-import { makeT } from '@base-win/shared/i18n/t.js';
+import { liveT } from '../lang-store.js';
 import todayEnglish from '@base-win/shared/i18n/en/today.js';
 
-// Today's newest words (shared/i18n/en/today.js), through t().
-const todayT = makeT('en', { english: todayEnglish });
+// Today's words (shared/i18n/en/today.js), through t().
+const todayT = liveT(todayEnglish);
+// A count in bold inside a sentence: the {count} slot.
+const B = (v) => <strong key="count" className="mono">{v}</strong>;
 
 const greeting = () => {
   const h = new Date().getHours();
-  if (h < 12) return 'Good morning';
-  if (h < 18) return 'Good afternoon';
-  return 'Good evening';
+  if (h < 12) return todayT('today.greeting.morning');
+  if (h < 18) return todayT('today.greeting.afternoon');
+  return todayT('today.greeting.evening');
 };
 
 const STEP_ROUTES = { person: '/people?new=1', gift: '/money?new=1' };
@@ -126,7 +128,6 @@ const startStep = (key, me) => {
 };
 const mayStart = (step, me) => hasArea(me, step.area) && (step.area !== 'admin' || me?.role === 'manager');
 
-const plural = (n, word, many = `${word}s`) => (n === 1 ? word : many);
 const num = (n) => (Number(n) || 0).toLocaleString('en-CA');
 const DAY = 86_400_000;
 const withinDays = (iso, days) => new Date(iso).getTime() - Date.now() < days * DAY;
@@ -180,7 +181,7 @@ function SampleCard({ onToast }) {
     try {
       const r = await apiPost('/data/sample');
       await queryClient.invalidateQueries();
-      onToast(`Sample data loaded — ${r.people ?? 0} people, ${r.signs ?? 0} signs, ${r.gifts ?? 0} gifts`);
+      onToast(todayT('today.sample.loaded', { people: r.people ?? 0, signs: r.signs ?? 0, gifts: r.gifts ?? 0 }));
     } catch (e) {
       if (e.status === 409) {
         // The server found sample-tagged people. Refresh; if the brief still
@@ -188,7 +189,7 @@ function SampleCard({ onToast }) {
         await queryClient.invalidateQueries();
         setAlready(true);
       } else {
-        setError(`Couldn’t load sample data — ${e.message}`);
+        setError(todayT('today.sample.loadFailed', { why: e.message }));
       }
     } finally {
       setBusy(false);
@@ -196,19 +197,19 @@ function SampleCard({ onToast }) {
   };
 
   return (
-    <section className="card today-sample" aria-label="Sample data">
+    <section className="card today-sample" aria-label={todayT('today.sample.aria')}>
       <p className="today-sample-lede">{BRAND.sampleLede}</p>
       <div className="today-actions">
         <button type="button" className="btn btn-primary today-tap" onClick={load} disabled={busy || !online}>
-          {busy ? 'Loading…' : 'Load sample data'}
+          {busy ? todayT('today.loading') : todayT('today.sample.load')}
         </button>
-        <Link to="/people/import" className="btn btn-quiet today-tap">Import your list</Link>
+        <Link to="/people/import" className="btn btn-quiet today-tap">{todayT('today.sample.import')}</Link>
       </div>
-      {!online && <NeedsSignal>Needs signal</NeedsSignal>}
+      {!online && <NeedsSignal>{todayT('today.needsSignal')}</NeedsSignal>}
       {error && <p className="error" role="alert">{error}</p>}
       {already && (
         <>
-          <p className="error" role="alert">Sample people are already here. Clear them first.</p>
+          <p className="error" role="alert">{todayT('today.sample.already')}</p>
           <SampleClear onToast={onToast} onCleared={() => setAlready(false)} />
         </>
       )}
@@ -219,7 +220,7 @@ function SampleCard({ onToast }) {
 // The quiet line at the top while the sample is in. Clearing it lives under
 // "More" (managers).
 function SampleLine({ desk }) {
-  return <p className="today-sample-line">{desk ? 'Sample data is loaded' : 'Sample data · made-up voters'}</p>;
+  return <p className="today-sample-line">{desk ? todayT('today.sample.lineDesk') : todayT('today.sample.lineField')}</p>;
 }
 
 // "Clear sample data" → "Remove all sample data? · Clear it · Keep it", in place.
@@ -250,9 +251,9 @@ function SampleClear({ onToast, onCleared }) {
       onCleared?.();
       // The server says exactly what went and what stayed (and why): verbatim.
       const said = typeof r?.message === 'string' && r.message.trim() ? r.message.trim() : null;
-      onToast(said || `Sample data cleared${r.cleared ? ` — ${r.cleared} people removed` : ''}`);
+      onToast(said || (r.cleared ? todayT('today.sample.clearedPeople', { count: r.cleared }) : todayT('today.sample.cleared')));
     } catch (e) {
-      setError(`Couldn’t clear sample data — ${e.message}`);
+      setError(todayT('today.sample.clearFailed', { why: e.message }));
     } finally {
       setBusy(false);
     }
@@ -262,25 +263,25 @@ function SampleClear({ onToast, onCleared }) {
     return (
       <div className="today-actions today-sample-clear">
         <button type="button" ref={openRef} className="btn today-tap" onClick={() => setConfirming(true)} disabled={!online}>
-          Clear sample data
+          {todayT('today.sample.clear')}
         </button>
-        {!online && <NeedsSignal>Needs signal</NeedsSignal>}
+        {!online && <NeedsSignal>{todayT('today.needsSignal')}</NeedsSignal>}
       </div>
     );
   }
   return (
-    <div className="today-confirm" role="group" aria-label="Clear sample data"
+    <div className="today-confirm" role="group" aria-label={todayT('today.sample.clear')}
       onKeyDown={(e) => { if (e.key === 'Escape' && !busy) setConfirming(false); }}>
-      <p>Remove all sample data? Your own records stay.</p>
+      <p>{todayT('today.sample.ask')}</p>
       <div className="today-actions">
         <button type="button" className="btn today-tap today-danger" onClick={clear} disabled={busy || !online}>
-          {busy ? 'Clearing…' : 'Clear it'}
+          {busy ? todayT('today.sample.clearing') : todayT('today.sample.clearIt')}
         </button>
         <button type="button" ref={keepRef} className="btn btn-quiet today-tap" onClick={() => setConfirming(false)} disabled={busy}>
-          Keep it
+          {todayT('today.sample.keepIt')}
         </button>
       </div>
-      {!online && <NeedsSignal>Needs signal</NeedsSignal>}
+      {!online && <NeedsSignal>{todayT('today.needsSignal')}</NeedsSignal>}
       {error && <p className="error" role="alert">{error}</p>}
     </div>
   );
@@ -288,9 +289,9 @@ function SampleClear({ onToast, onCleared }) {
 
 // ── Support picture: bands from the doorstep scale ──
 const BANDS = [
-  { band: 'support', label: 'Support' },
-  { band: 'undecided', label: 'Undecided' },
-  { band: 'opposed', label: 'Opposed' },
+  { band: 'support', word: 'today.band.support' },
+  { band: 'undecided', word: 'today.band.undecided' },
+  { band: 'opposed', word: 'today.band.opposed' },
 ];
 
 // The campaign's scale (its words and "Voting for?" list): every code it
@@ -316,7 +317,7 @@ function supportPicture(scale, ratings) {
 function SupportBar({ pic, size }) {
   const { counts, total, pct } = pic;
   if (!total) return null;
-  const summary = BANDS.map((b) => `${b.label} ${counts[b.band]} (${pct(counts[b.band])}%)`).join(', ');
+  const summary = BANDS.map((b) => todayT('today.support.item', { label: todayT(b.word), count: counts[b.band], pct: pct(counts[b.band]) })).join(', ');
   return (
     <span className={`today-bar${size === 'small' ? ' is-small' : ''}`} role="img" aria-label={summary}>
       {BANDS.filter((b) => counts[b.band] > 0).map((b) => (
@@ -330,22 +331,29 @@ function SupportBar({ pic, size }) {
 // numbers): above the support picture, for whoever may open Path to win.
 function GoalLines({ goal }) {
   if (!goal) return null;
-  if (goal.unavailable) return <p className="today-goal">Path to win: Unavailable</p>;
+  if (goal.unavailable) return <p className="today-goal">{todayT('today.goal.unavailable')}</p>;
   if (!goal.set) {
     return goal.can_set ? (
-      <p className="today-goal">No win number yet · <Link to="/path-to-win" className="today-goal__set">Set it on Path to win ›</Link></p>
+      <p className="today-goal">{todayT('today.goal.none', { link: <Link key="link" to="/path-to-win" className="today-goal__set">{todayT('today.goal.setLink')}</Link> })}</p>
     ) : null;
   }
   const days = Number(goal.days_left) || 0;
   return (
     <div className="today-goal">
       <p>
-        <strong>{goal.label}:</strong> {num(goal.supporters)} of {num(goal.needed)} supporters · {goal.still > 0 ? `${num(goal.still)} to go` : 'Win number reached ✓'}
+        {todayT('today.goal.line', {
+          label: <strong key="label">{todayT('today.goal.label', { label: goal.label })}</strong>,
+          supporters: num(goal.supporters),
+          needed: num(goal.needed),
+          rest: goal.still > 0 ? todayT('today.goal.toGo', { count: num(goal.still) }) : todayT('today.goal.reached'),
+        })}
       </p>
       {days > 0 && (
-        <p>{num(days)} {plural(days, 'day')} left{goal.still > 0 && goal.per_week_needed != null && <> · about {num(goal.per_week_needed)} a week to get there</>}</p>
+        <p>{goal.still > 0 && goal.per_week_needed != null
+          ? todayT('today.goal.daysWeek', { n: days, count: num(days), week: num(goal.per_week_needed) })
+          : todayT('today.goal.days', { n: days, count: num(days) })}</p>
       )}
-      {goal.others > 0 && <p className="muted">+ {num(goal.others)} more {plural(goal.others, 'race')} on Path to win</p>}
+      {goal.others > 0 && <p className="muted">{todayT('today.goal.others', { n: Number(goal.others), count: num(goal.others) })}</p>}
     </div>
   );
 }
@@ -354,10 +362,10 @@ function SupportDetail({ pic, id, goal, map }) {
   const { counts, variants, total, pct } = pic;
   const showVariants = variants.some((v) => v.code !== '4');
   return (
-    <section className="card today-support" id={id} aria-label="Support breakdown">
+    <section className="card today-support" id={id} aria-label={todayT('today.support.aria')}>
       <GoalLines goal={goal} />
       {total === 0 ? (
-        <p className="today-empty">No ratings yet — every door fills this in.</p>
+        <p className="today-empty">{todayT('today.support.none')}</p>
       ) : (
         <>
           <SupportBar pic={pic} />
@@ -365,13 +373,13 @@ function SupportDetail({ pic, id, goal, map }) {
             {BANDS.map((b) => (
               <li key={b.band}>
                 <span className="sw" data-band={b.band} aria-hidden="true" />
-                {b.label} <span className="mono">{num(counts[b.band])}</span>
+                {todayT(b.word)} <span className="mono">{num(counts[b.band])}</span>
                 <span className="mono pct">{pct(counts[b.band])}%</span>
               </li>
             ))}
           </ul>
           {showVariants && (
-            <ul className="today-variants" aria-label="Opposed, by who they vote for">
+            <ul className="today-variants" aria-label={todayT('today.support.variants')}>
               {variants.map((v) => (
                 <li key={v.code} title={v.label}>{v.who} <span className="mono">{num(v.n)}</span></li>
               ))}
@@ -380,10 +388,10 @@ function SupportDetail({ pic, id, goal, map }) {
         </>
       )}
       <div className="today-support-foot">
-        <span className="mono muted">{num(total)} rated</span>
+        <span className="mono muted">{todayT('today.support.rated', { count: num(total) })}</span>
         <span className="today-support-links">
-          {map && <Link to="/map" className="today-more-link">Open the map <Chevron /></Link>}
-          {goal && <Link to="/path-to-win" className="today-more-link">Path to win <Chevron /></Link>}
+          {map && <Link to="/map" className="today-more-link">{todayT('today.support.map')} <Chevron /></Link>}
+          {goal && <Link to="/path-to-win" className="today-more-link">{todayT('today.support.path')} <Chevron /></Link>}
         </span>
       </div>
     </section>
@@ -406,8 +414,8 @@ function Numbers({ b, pic, me }) {
   const supporters = (Number(b.ratings?.['1']) || 0) + (Number(b.ratings?.['2']) || 0);
   const goal = b.goal?.set ? b.goal : null;
   const big = goal || pic.total ? num(goal ? goal.supporters : supporters) : '—';
-  const label = goal ? `Supporters ${big} of ${num(goal.needed)} needed`
-    : pic.total ? `Supporters ${big}` : 'Supporters — no ratings yet';
+  const label = goal ? todayT('today.nums.supportersOf', { count: big, needed: num(goal.needed) })
+    : pic.total ? todayT('today.nums.supportersAria', { count: big }) : todayT('today.nums.supportersNone');
   return (
     <>
       {/* Same shape as the rows: › goes to a screen, + opens here. */}
@@ -416,12 +424,12 @@ function Numbers({ b, pic, me }) {
         {hasArea(me, 'map') ? (
           <Link to="/map" className="today-num">
             <span className="today-num__n">{num(doors)}</span>
-            <span className="today-num__label">Doors this week<span className="today-num__go" aria-hidden="true">›</span></span>
+            <span className="today-num__label">{todayT('today.nums.doors')}<span className="today-num__go" aria-hidden="true">›</span></span>
           </Link>
         ) : (
           <div className="today-num today-num--plain">
             <span className="today-num__n">{num(doors)}</span>
-            <span className="today-num__label">Doors this week</span>
+            <span className="today-num__label">{todayT('today.nums.doors')}</span>
           </div>
         )}
         <button type="button" className="today-num" aria-expanded={open} aria-controls={detailId} onClick={toggle} aria-label={label}>
@@ -429,15 +437,15 @@ function Numbers({ b, pic, me }) {
           {goal && (
             <>
               <span className="today-progress today-num__bar" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.max(0, Number(goal.pct) || 0))}%` }} /></span>
-              <span className="today-num__sub">of {num(goal.needed)} needed</span>
+              <span className="today-num__sub">{todayT('today.nums.ofNeeded', { needed: num(goal.needed) })}</span>
             </>
           )}
-          <span className="today-num__label">Supporters<span className="today-num__plus" aria-hidden="true" /></span>
+          <span className="today-num__label">{todayT('today.nums.supporters')}<span className="today-num__plus" aria-hidden="true" /></span>
         </button>
         {b.money && hasArea(me, 'money') && (
-          <Link to="/money" className="today-num" aria-label={`Total raised ${fmtMoney(b.money.totalCents)}`}>
+          <Link to="/money" className="today-num" aria-label={todayT('today.nums.raisedAria', { amount: fmtMoney(b.money.totalCents) })}>
             <span className="today-num__n">{fmtBigMoney(b.money.totalCents)}</span>
-            <span className="today-num__label">Total raised<span className="today-num__go" aria-hidden="true">›</span></span>
+            <span className="today-num__label">{todayT('today.nums.raised')}<span className="today-num__go" aria-hidden="true">›</span></span>
           </Link>
         )}
       </div>
@@ -451,7 +459,7 @@ function Numbers({ b, pic, me }) {
 // in place). Name first, the amount on the right — as on Money. The only
 // reason a gift is flagged is the contribution limit (server/lib/gifts.js),
 // so it says so in plain words — the same label as Money.
-const OVER_LIMIT = 'Over limit';
+const overLimit = () => todayT('today.needs.overLimit');
 // People who signed up on the public volunteer form (/v/…) carry this tag
 // until someone follows up (server/routes/public.js).
 const PROSPECT_TAG = 'volunteer-prospect';
@@ -471,13 +479,13 @@ function LinkRow({ to, state, main, chip, chipCls = 'chip', end, title }) {
 }
 
 // A screen opened from here says so on its back link ("← Today").
-const FROM_TODAY = { from: { to: '/', label: 'Today' } };
+const fromToday = () => ({ from: { to: '/', label: todayT('today.back') } });
 
 // Letters to the editor (ext/letters): always there for a writer, with
 // the campaign's replies they haven't read (brief.letters).
 function LettersRow({ b }) {
   const n = Number(b.letters?.unseen) || 0;
-  return <LinkRow to="/letters" main={n > 0 ? <>Your letters · <strong className="mono">{n}</strong> {n === 1 ? 'reply' : 'replies'}</> : 'Letters to the editor'} />;
+  return <LinkRow to="/letters" main={n > 0 ? todayT('today.letters.replies', { n, count: B(n) }) : todayT('today.letters.row')} />;
 }
 
 // "Where to vote" (VG): the first row while the voter guide is published
@@ -495,11 +503,11 @@ function VoteInfoRow({ b }) {
   const out = useGuideOut();
   if (!out) return null;
   if (!b.voted?.on && !guideSoon(out.g, out.now)) return null;
-  return <LinkRow to="/vote-info" state={FROM_TODAY} main="Where to vote" />;
+  return <LinkRow to="/vote-info" state={fromToday()} main={todayT('today.vote.where')} />;
 }
 // On a voting day the same tap sits in the GOTV card, above the map.
 function GotvVoteLink() {
-  return useGuideOut() ? <Link to="/vote-info" state={FROM_TODAY} className="btn today-gotv__btn">Where to vote</Link> : null;
+  return useGuideOut() ? <Link to="/vote-info" state={fromToday()} className="btn today-gotv__btn">{todayT('today.vote.where')}</Link> : null;
 }
 
 // ── GOTV mode (ext/voted): on by hand, or by itself on an advance-voting day
@@ -510,22 +518,25 @@ function GotvCard({ v }) {
   const mode = useVotedMode();
   const left = Math.max(0, (Number(v.supporters) || 0) - (Number(v.supporters_voted) || 0));
   const pct = v.supporters ? Math.min(100, Math.round((v.supporters_voted / v.supporters) * 100)) : 0;
-  const day = v.voting_day === 'election' ? 'Election day' : v.voting_day === 'advance' ? 'Advance voting' : 'GOTV';
+  const day = v.voting_day === 'election' ? todayT('today.gotv.election') : v.voting_day === 'advance' ? todayT('today.gotv.advance') : todayT('today.gotv.plain');
   // Kept to their own turfs and phone bank, with neither (ext/voted scope).
   const noList = mode?.status?.has_list === false;
   return (
-    <section className="today-gotv" aria-label="Get out the vote">
-      <span className="eyebrow">Get out the vote · {day}</span>
-      {mode?.practice && <span className="chip gv-practice">Practice</span>}
-      {noList && <p className="today-gotv__n">No one on your list yet — ask the office for a turf or calls.</p>}
+    <section className="today-gotv" aria-label={todayT('today.gotv.aria')}>
+      <span className="eyebrow">{todayT('today.gotv.eyebrow', { day })}</span>
+      {mode?.practice && <span className="chip gv-practice">{todayT('today.gotv.practice')}</span>}
+      {noList && <p className="today-gotv__n">{todayT('today.gotv.noList')}</p>}
       <p className="today-gotv__n">
-        <strong className="mono">{num(v.supporters_voted)}</strong> of {num(v.supporters)} supporters have voted
-        {left > 0 && <> · <strong className="mono">{num(left)}</strong> to go</>}
+        {todayT(left > 0 ? 'today.gotv.votedLeft' : 'today.gotv.voted', {
+          voted: <strong key="voted" className="mono">{num(v.supporters_voted)}</strong>,
+          supporters: num(v.supporters),
+          left: <strong key="left" className="mono">{num(left)}</strong>,
+        })}
       </p>
       <span className="today-progress today-gotv__bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
       <div className="today-gotv__acts">
-        <Link to={GOTV_CALLS} className="btn today-gotv__btn">Call who hasn’t voted <span aria-hidden="true">→</span></Link>
-        <Link to="/map?show=gotv" className="btn today-gotv__btn">Map: who hasn’t voted</Link>
+        <Link to={GOTV_CALLS} className="btn today-gotv__btn">{todayT('today.gotv.call')} <span aria-hidden="true">→</span></Link>
+        <Link to="/map?show=gotv" className="btn today-gotv__btn">{todayT('today.gotv.map')}</Link>
         <GotvVoteLink />
       </div>
     </section>
@@ -533,7 +544,7 @@ function GotvCard({ v }) {
 }
 
 // "5 spots left" — the same words as the Shifts screen.
-const spotsLeft = (n) => `${n} ${plural(n, 'spot')} left`;
+const spotsLeft = (n) => todayT('today.spots', { n, count: n });
 
 function NeedsYou({ b, me }) {
   // New volunteers from the public form. Under ['persons'], so the People
@@ -590,70 +601,70 @@ function NeedsYou({ b, me }) {
 
   return (
     <section className="today-section" aria-labelledby="today-needs-h">
-      <h2 className="today-h" id="today-needs-h">Needs you</h2>
+      <h2 className="today-h" id="today-needs-h">{todayT('today.needs.title')}</h2>
       {(b.serverWarnings ?? []).map((w) => <p key={w} className="banner today-warning" role="alert">{w}</p>)}
       {empty ? (
         // Don't say "All caught up" before the volunteer count is in.
-        prospects.isPending || followups.pending || requests.pending || letters.pending ? <p className="today-empty" aria-hidden="true">&nbsp;</p> : <p className="today-empty">All caught up.</p>
+        prospects.isPending || followups.pending || requests.pending || letters.pending ? <p className="today-empty" aria-hidden="true">&nbsp;</p> : <p className="today-empty">{todayT('today.needs.caught')}</p>
       ) : (
         <ul className="today-rows">
           {shownFlags.map((g) => (
             <LinkRow key={g.id} to={`/money?gift=${encodeURIComponent(g.id)}`} title={g.flag_reason || undefined}
-              main={g.donor} chip={OVER_LIMIT} chipCls="chip chip-warn" end={fmtMoney(g.amount_cents)} />
+              main={g.donor} chip={overLimit()} chipCls="chip chip-warn" end={fmtMoney(g.amount_cents)} />
           ))}
           {moreFlags > 0 && (
-            <LinkRow to="/money" main={<><strong className="mono">{moreFlags}</strong> more {plural(moreFlags, 'gift')}</>}
-              chip={OVER_LIMIT} chipCls="chip chip-warn" />
+            <LinkRow to="/money" main={todayT('today.needs.moreGifts', { n: moreFlags, count: B(moreFlags) })}
+              chip={overLimit()} chipCls="chip chip-warn" />
           )}
           {newVols > 0 && (
             <LinkRow to={`/people?tag=${PROSPECT_TAG}`}
-              main={<><strong className="mono">{newVols >= PROSPECT_MAX ? `${PROSPECT_MAX}+` : newVols}</strong> new {plural(newVols, 'volunteer')}</>} />
+              main={todayT('today.needs.volunteers', { n: newVols, count: B(newVols >= PROSPECT_MAX ? `${PROSPECT_MAX}+` : newVols) })} />
           )}
           {shortShifts.map((s) => (
             <WhenRow key={s.id} to={`/shifts/${s.id}`} title={s.title} when={s.starts_at} tz={tz} warn
-              extra={s.need ? `${Number(s.filled) || 0} of ${s.need} — ${s.short === 1 ? 'one' : s.short} more` : spotsLeft(s.short)} />
+              extra={s.need ? todayT(s.short === 1 ? 'today.needs.shortOne' : 'today.needs.short', { filled: Number(s.filled) || 0, need: s.need, short: s.short }) : spotsLeft(s.short)} />
           ))}
           {signs > 0 && (
-            <LinkRow to="/signs" main={<><strong className="mono">{signs}</strong> {plural(signs, 'sign')} to put up</>} />
+            <LinkRow to="/signs" main={todayT('today.needs.signs', { n: signs, count: B(signs) })} />
           )}
           {followups.n > 0 && (
-            <LinkRow to="/follow-ups" state={FROM_TODAY} main={<><strong className="mono">{followups.n}</strong> {plural(followups.n, 'follow-up')}</>}
-              chip={followups.overdue > 0 ? `${followups.overdue} overdue` : null} chipCls="chip chip-danger" />
+            <LinkRow to="/follow-ups" state={fromToday()} main={todayT('today.needs.followups', { n: followups.n, count: B(followups.n) })}
+              chip={followups.overdue > 0 ? todayT('today.needs.overdue', { count: followups.overdue }) : null} chipCls="chip chip-danger" />
           )}
           {letters.n > 0 && (
-            <LinkRow to="/media/letters" state={FROM_TODAY} main={<><strong className="mono">{letters.n}</strong> {plural(letters.n, 'letter')}</>} />
+            <LinkRow to="/media/letters" state={fromToday()} main={todayT('today.needs.letters', { n: letters.n, count: B(letters.n) })} />
           )}
           {replies > 0 && (
-            <LinkRow to="/letters" main={<><strong className="mono">{num(replies)}</strong> {plural(replies, 'reply', 'replies')} to your letters</>} />
+            <LinkRow to="/letters" main={todayT('today.needs.replies', { n: replies, count: B(num(replies)) })} />
           )}
           {requests.n > 0 && (
-            <LinkRow to="/requests" state={FROM_TODAY} main={<><strong className="mono">{requests.n}</strong> {plural(requests.n, 'request')} from the doors</>} />
+            <LinkRow to="/requests" state={fromToday()} main={todayT('today.needs.requests', { n: requests.n, count: B(requests.n) })} />
           )}
           {newTexts > 0 && (
-            <LinkRow to="/inbox" state={FROM_TODAY} main={<><strong className="mono">{newTexts}</strong> new {plural(newTexts, 'text')}</>} />
+            <LinkRow to="/inbox" state={fromToday()} main={todayT('today.needs.texts', { n: newTexts, count: B(newTexts) })} />
           )}
           {moved > 0 && (
-            <LinkRow to="/people?moved=open" main={<><strong className="mono">{num(moved)}</strong> moved — {moved === 1 ? 'needs' : 'need'} an address</>} />
+            <LinkRow to="/people?moved=open" main={todayT('today.needs.moved', { n: moved, count: B(num(moved)) })} />
           )}
-          {connectEmail && <LinkRow to="/settings/services" main="Connect email" />}
+          {connectEmail && <LinkRow to="/settings/services" main={todayT('today.needs.email')} />}
           {demoOff && <li className="today-need"><span className="today-row today-row--plain"><span className="today-row__main muted">{demoT('demo.services.offShort')}</span></span></li>}
           {authWarn && (
             <LinkRow to="/website/settings#wb-s-agent"
               main={authWarn.gap === 'missing'
-                ? `The Authorized by line is needed from ${dayWords(authWarn.from)}`
-                : `The Authorized by line needs a way to reach your financial agent by ${dayWords(authWarn.from)}`}
-              chip={authWarn.level === 'due' ? (authWarn.gap === 'missing' ? 'Missing' : 'Not complete') : 'Add it'}
+                ? todayT('today.needs.authMissing', { day: dayWords(authWarn.from) })
+                : todayT('today.needs.authReach', { day: dayWords(authWarn.from) })}
+              chip={authWarn.level === 'due' ? (authWarn.gap === 'missing' ? todayT('today.needs.chipMissing') : todayT('today.needs.chipNotComplete')) : todayT('today.needs.chipAdd')}
               chipCls={`chip ${authWarn.level === 'due' ? 'chip-danger' : 'chip-warn'}`} />
           )}
           {autoMissing > 0 && (
             <LinkRow to="/website/settings#wb-s-agent"
-              main={<><strong className="mono">{num(autoMissing)}</strong> automatic {plural(autoMissing, 'email or text', 'emails and texts')} went out without the line since {dayWords(authWarn.from)}</>}
-              chip="Missing" chipCls="chip chip-danger" />
+              main={todayT('today.needs.autoMissing', { n: autoMissing, count: B(num(autoMissing)), day: dayWords(authWarn.from) })}
+              chip={todayT('today.needs.chipMissing')} chipCls="chip chip-danger" />
           )}
           {testsMissing > 0 && (
             <LinkRow to="/website/settings#wb-s-agent"
-              main={<><strong className="mono">{num(testsMissing)}</strong> test {plural(testsMissing, 'email')} went out without the line since {dayWords(authWarn.from)}</>}
-              chip="Missing" chipCls="chip chip-danger" />
+              main={todayT('today.needs.testsMissing', { n: testsMissing, count: B(num(testsMissing)), day: dayWords(authWarn.from) })}
+              chip={todayT('today.needs.chipMissing')} chipCls="chip chip-danger" />
           )}
         </ul>
       )}
@@ -667,9 +678,9 @@ function NeedsYou({ b, me }) {
       )}
       {/* base.win support's visits this week (ext/operator brief.js), managers only. */}
       {(b.supportVisits ?? []).length > 0 && (
-        <ul className="op-visits" aria-label="base.win support visits">
+        <ul className="op-visits" aria-label={todayT('today.needs.visits')}>
           {b.supportVisits.map((v) => (
-            <li key={v.at}>base.win support signed in · {fmtIn(v.at, tz, { weekday: 'short' })} {clockText(v.at, tz)}</li>
+            <li key={v.at}>{todayT('today.needs.visit', { day: fmtIn(v.at, tz, { weekday: 'short' }), time: clockText(v.at, tz) })}</li>
           ))}
         </ul>
       )}
@@ -704,8 +715,8 @@ function WhenRow({ to, kicker, title, when, tz, fill, extra, warn }) {
 // Desk: the campaign's next shift. Short shifts are already in "Needs you",
 // so this is just what and when.
 function ShiftRow({ shift, tz }) {
-  if (!shift) return <LinkRow to="/shifts?add=1" main={<span className="muted">No shifts planned</span>} chip="Plan one" />;
-  return <WhenRow to={`/shifts/${shift.id}`} kicker="Next shift" title={shift.title} when={shift.starts_at} tz={tz} />;
+  if (!shift) return <LinkRow to="/shifts?add=1" main={<span className="muted">{todayT('today.shift.none')}</span>} chip={todayT('today.shift.plan')} />;
+  return <WhenRow to={`/shifts/${shift.id}`} kicker={todayT('today.shift.next')} title={shift.title} when={shift.starts_at} tz={tz} />;
 }
 
 // ── Volunteer: which shifts am I on? ──
@@ -758,13 +769,13 @@ function VolunteerShiftRow({ shifts, me, turfs }) {
   const names = (s) => turfNames(turfs?.[s.id] || []);
   if (next) {
     // Their own hours when they're doing only part of it (shared/shifthours.js).
-    return <WhenRow to={`/shifts/${next.id}`} kicker="Your next shift" title={next.title} when={hoursOf(next, next).starts_at} tz={tz} extra={names(next) || undefined} />;
+    return <WhenRow to={`/shifts/${next.id}`} kicker={todayT('today.shift.yours')} title={next.title} when={hoursOf(next, next).starts_at} tz={tz} extra={names(next) || undefined} />;
   }
   const open = shifts.find((s) => !s.capacity || (Number(s.filled) || 0) < s.capacity);
-  if (!open) return <LinkRow to="/shifts" main={<span className="muted">No open shifts</span>} />;
+  if (!open) return <LinkRow to="/shifts" main={<span className="muted">{todayT('today.shift.noOpen')}</span>} />;
   const left = open.capacity ? open.capacity - (Number(open.filled) || 0) : 0;
   return (
-    <WhenRow to={`/shifts/${open.id}`} kicker="Open shift" title={open.title} when={open.starts_at} tz={tz}
+    <WhenRow to={`/shifts/${open.id}`} kicker={todayT('today.shift.open')} title={open.title} when={open.starts_at} tz={tz}
       extra={[left ? spotsLeft(left) : null, names(open)].filter(Boolean).join(' · ') || null} />
   );
 }
@@ -775,7 +786,7 @@ function VolunteerShiftRow({ shifts, me, turfs }) {
 function GettingStarted({ steps, role, navigate, me = null }) {
   return (
     <section className="card today-steps" aria-labelledby="today-steps-h">
-      <h2 className="today-h" id="today-steps-h">Getting started</h2>
+      <h2 className="today-h" id="today-steps-h">{todayT('today.steps.title')}</h2>
       <ul className="today-rows">
         {steps.map((s) => {
           const start = me ? startStep(s.key, me) : null;
@@ -787,8 +798,8 @@ function GettingStarted({ steps, role, navigate, me = null }) {
               {s.done
                 ? <span className="muted today-step-who">{todayT('today.steps.done')} <span aria-hidden="true">✓</span></span>
                 : can
-                  ? <button type="button" className="btn today-tap" onClick={() => navigate(to)}>Do it</button>
-                  : <span className="muted today-step-who">A manager adds this</span>}
+                  ? <button type="button" className="btn today-tap" onClick={() => navigate(to)}>{todayT('today.steps.do')}</button>
+                  : <span className="muted today-step-who">{todayT('today.steps.manager')}</span>}
             </li>
           );
         })}
@@ -818,8 +829,10 @@ const doorsLeft = (stats) => {
 // The map window's row: "North block · 1,204 doors left".
 const leftLabel = (d) => {
   if (!d) return null;
-  if (d.doors === 0) return 'No doors yet';
-  return d.left === 0 ? 'All done' : `${d.left} ${plural(d.left, 'door')} left${d.again > 0 ? ` · ${d.again} to try again` : ''}`;
+  if (d.doors === 0) return todayT('today.turf.noDoors');
+  if (d.left === 0) return todayT('today.turf.done');
+  const left = todayT('today.turf.left', { n: d.left, count: d.left });
+  return d.again > 0 ? todayT('today.turf.again', { left, count: d.again }) : left;
 };
 
 function TurfRows({ turfs, statsById }) {
@@ -863,12 +876,12 @@ function NoSignalToday({ me }) {
       <span className="eyebrow">{greeting()}</span>
       <h1>{me.workspace.name}</h1>
       <p className="today-offline" role="status">
-        {walk ? 'No signal — your walk list still works.' : 'No signal — this fills in when you’re back online.'}
+        {walk ? todayT('today.offline.walk') : todayT('today.offline.later')}
       </p>
       {field && (
-        <section className="today-go" aria-label="Canvass">
+        <section className="today-go" aria-label={todayT('today.canvass.aria')}>
           <Link to={walk ? `/turfs/${walk.id}` : '/turfs'} className="btn btn-primary today-start">
-            Start canvassing <span aria-hidden="true">→</span>
+            {todayT('today.canvass.start')} <span aria-hidden="true">→</span>
           </Link>
           {walk?.name && <p className="today-go__meta"><span className="today-go__turf">{walk.name}</span></p>}
         </section>
@@ -885,7 +898,7 @@ function GoTo({ me, nav, b }) {
   const places = quickFor(me, nav ?? [], b);
   return (
     <section className="today-section today-goto" aria-labelledby="today-goto-h">
-      <h2 className="today-h" id="today-goto-h">Go to</h2>
+      <h2 className="today-h" id="today-goto-h">{todayT('today.goto.title')}</h2>
       {places.length > 0 && (
         <ul className="today-goto__grid">
           {places.map((p) => (
@@ -897,7 +910,7 @@ function GoTo({ me, nav, b }) {
       )}
       <button type="button" className="btn today-goto__search" aria-haspopup="dialog"
         onClick={() => window.dispatchEvent(new Event('base:search'))}>
-        All places and people
+        {todayT('today.goto.all')}
       </button>
     </section>
   );
@@ -911,7 +924,7 @@ function More({ children }) {
     <section className="today-morebox">
       <button type="button" className="today-morebox__toggle disclose" aria-expanded={open} aria-controls={id}
         onClick={() => setOpen((v) => !v)}>
-        More
+        {todayT('today.more')}
       </button>
       {open && <div className="today-morebox__body" id={id}>{children}</div>}
     </section>
@@ -921,14 +934,14 @@ function More({ children }) {
 // "You 6 · Team 38 doors this week": their own count first, then everyone's
 // (the brief's field.mine and field). The noun follows the team number
 // (many: its plural when adding an s won't do — "doors lit").
-function MineLine({ you, team, noun, many, small }) {
+function MineLine({ you, team, what, small }) {
   const t = Number(team) || 0;
   return (
     <p className={`today-mine${small ? ' is-small' : ''}`}>
-      <span className="today-mine__pair">You <strong className="today-mine__n">{num(you)}</strong></span>
+      <span className="today-mine__pair">{todayT('today.mine.you')} <strong className="today-mine__n">{num(you)}</strong></span>
       <span className="today-mine__dot"> · </span>
-      <span className="today-mine__pair">Team <strong className="today-mine__n">{num(t)}</strong></span>
-      {' '}<span className="today-mine__what">{plural(t, noun, many)} this week</span>
+      <span className="today-mine__pair">{todayT('today.mine.team')} <strong className="today-mine__n">{num(t)}</strong></span>
+      {' '}<span className="today-mine__what">{todayT(`today.mine.${what}`, { n: t })}</span>
     </p>
   );
 }
@@ -965,34 +978,34 @@ function VolunteerToday({ b, me }) {
         <>
           {/* On duty: entering names is the day's one job (the one primary);
               their canvass stays one quiet tap under it. */}
-          <section className="today-go" aria-label="Who voted">
-            <Link to="/gotv" className="btn btn-primary today-start">Enter who voted <span aria-hidden="true">→</span></Link>
-            <p className="today-go__meta"><span className="today-go__turf">{duty.place?.name || 'Pick the voting place on each sheet'}</span></p>
+          <section className="today-go" aria-label={todayT('today.duty.aria')}>
+            <Link to="/gotv" className="btn btn-primary today-start">{todayT('today.duty.enter')} <span aria-hidden="true">→</span></Link>
+            <p className="today-go__meta"><span className="today-go__turf">{duty.place?.name || todayT('today.duty.pick')}</span></p>
           </section>
-          {unsentNames > 0 && <ul className="today-rows"><LinkRow to="/gotv" main={`You have ${unsentNames} ${unsentNames === 1 ? 'name' : 'names'} not sent`} /></ul>}
+          {unsentNames > 0 && <ul className="today-rows"><LinkRow to="/gotv" main={todayT('today.duty.unsent', { n: unsentNames, count: unsentNames })} /></ul>}
           {firstOpen && (
             <ul className="today-rows">
-              <LinkRow to={`/turfs/${firstOpen.id}`} main={`Your turf: ${firstOpen.name}${d ? ` · ${d.doors} ${d.doors === 1 ? 'door' : 'doors'}` : ''}`} />
+              <LinkRow to={`/turfs/${firstOpen.id}`} main={d ? todayT('today.duty.turfDoors', { name: firstOpen.name, n: d.doors, count: d.doors }) : todayT('today.duty.turf', { name: firstOpen.name })} />
             </ul>
           )}
         </>
       ) : done ? (
-        <section className="today-go" aria-label="Calls">
+        <section className="today-go" aria-label={todayT('today.calls.aria')}>
           <Link to="/calls" className="btn btn-primary today-start">
-            Make calls <span aria-hidden="true">→</span>
+            {todayT('today.calls.make')} <span aria-hidden="true">→</span>
           </Link>
           {/* Still the way back to the walk list: re-check a door, open a profile. */}
           <Link to={myTurfs.length === 1 ? `/turfs/${myTurfs[0].id}` : '/turfs'} className="today-go__meta today-go__link">
-            <span className="today-go__turf">{myTurfs.length === 1 ? myTurfs[0].name : `${myTurfs.length} walk lists`}</span>
-            <span className="today-go__done">— All done <span aria-hidden="true">✓</span></span>
+            <span className="today-go__turf">{myTurfs.length === 1 ? myTurfs[0].name : todayT('today.lists.count', { count: myTurfs.length })}</span>
+            <span className="today-go__done">{todayT('today.lists.done')} <span aria-hidden="true">✓</span></span>
             <Chevron />
           </Link>
         </section>
       ) : (
-        <section className="today-go" aria-label="Canvass">
+        <section className="today-go" aria-label={todayT('today.canvass.aria')}>
           <Link to={firstOpen ? `/turfs/${firstOpen.id}` : '/map'} className="btn btn-primary today-start">
             {/* GOTV mode on (b.voted) is the day's job too, pass or not. */}
-            {b.pass?.kind === 'gotv' || b.voted?.on ? 'Get out the vote' : 'Start canvassing'} <span aria-hidden="true">→</span>
+            {b.pass?.kind === 'gotv' || b.voted?.on ? todayT('today.canvass.gotv') : todayT('today.canvass.start')} <span aria-hidden="true">→</span>
           </Link>
           {firstOpen ? (
             <div className="today-go__meta">
@@ -1002,13 +1015,13 @@ function VolunteerToday({ b, me }) {
               {d && d.doors > 0 && <span className="today-progress" aria-hidden="true"><span style={{ width: `${d.pct}%` }} /></span>}
             </div>
           ) : (
-            <p className="today-go__meta muted">No walk list yet — pick a door on the map.</p>
+            <p className="today-go__meta muted">{todayT('today.canvass.none')}</p>
           )}
         </section>
       )}
       {/* Names written at a voting place, still on this phone after the
           day's duty: judged by their own day on Who voted. */}
-      {!duty && unsentNames > 0 && <ul className="today-rows"><LinkRow to="/gotv" main={`You have ${unsentNames} ${unsentNames === 1 ? 'name' : 'names'} not sent`} /></ul>}
+      {!duty && unsentNames > 0 && <ul className="today-rows"><LinkRow to="/gotv" main={todayT('today.duty.unsent', { n: unsentNames, count: unsentNames })} /></ul>}
       {/* Their walk list on a map that folds away (only with doors left). */}
       {firstOpen && !done && <MapWindow me={me} turfId={firstOpen.id} />}
 
@@ -1016,40 +1029,40 @@ function VolunteerToday({ b, me }) {
         <VoteInfoRow b={b} />
         <VolunteerShiftRow shifts={b.shifts ?? []} me={me} turfs={b.shiftTurfs} />
         {/* The group calendar: their shifts, events, voting days and what the campaign adds for them. */}
-        <LinkRow to="/calendar" main="Calendar" />
+        <LinkRow to="/calendar" main={todayT('today.row.calendar')} />
         {signs > 0 && (
-          <LinkRow to="/signs" main={<><strong className="mono">{signs}</strong> {plural(signs, 'sign')} to put up</>} />
+          <LinkRow to="/signs" main={todayT('today.needs.signs', { n: signs, count: B(signs) })} />
         )}
         {replies > 0 && (
-          <LinkRow to="/inbox" state={FROM_TODAY} main={<><strong className="mono">{replies}</strong> {plural(replies, 'reply', 'replies')}</>} />
+          <LinkRow to="/inbox" state={fromToday()} main={todayT('today.row.replies', { n: replies, count: B(replies) })} />
         )}
         {/* The people they know (brief.myPeople), to reach in person, by call or text. */}
-        <LinkRow to="/mainstreet" main="Mainstreeting" />
-        <LinkRow to="/my-people" state={FROM_TODAY}
-          main={<>My people{b.myPeople ? <> · <strong className="mono">{b.myPeople}</strong></> : null}</>} />
+        <LinkRow to="/mainstreet" main={todayT('today.row.mainstreet')} />
+        <LinkRow to="/my-people" state={fromToday()}
+          main={b.myPeople ? todayT('today.row.myPeopleCount', { count: B(b.myPeople) }) : todayT('today.row.myPeople')} />
         {/* Posts to share with their own link (brief.share, ext/socials). */}
         {Number(b.share?.kits) > 0 && (
-          <LinkRow to="/share" state={FROM_TODAY}
-            main={<>Share · <strong className="mono">{b.share.kits}</strong> {plural(b.share.kits, 'post')}</>} />
+          <LinkRow to="/share" state={fromToday()}
+            main={todayT('today.row.share', { n: b.share.kits === 1 ? 1 : 2, count: B(b.share.kits) })} />
         )}
         <LettersRow b={b} />
       </ul>
 
-      <MineLine you={mine.doors} team={f.doors} noun="door" />
+      <MineLine you={mine.doors} team={f.doors} what="door" />
 
       <More>
-        <MineLine you={mine.calls} team={f.calls} noun="call" small />
-        <MineLine you={mine.texts} team={f.texts} noun="text" small />
-        {Number(b.inPerson?.week) > 0 && <MineLine you={b.inPerson.mine} team={b.inPerson.week} noun="in-person talk" small />}
-        {Number(f.lit) > 0 && <MineLine you={mine.lit} team={f.lit} noun="door lit" many="doors lit" small />}
+        <MineLine you={mine.calls} team={f.calls} what="call" small />
+        <MineLine you={mine.texts} team={f.texts} what="text" small />
+        {Number(b.inPerson?.week) > 0 && <MineLine you={b.inPerson.mine} team={b.inPerson.week} what="talk" small />}
+        {Number(f.lit) > 0 && <MineLine you={mine.lit} team={f.lit} what="lit" small />}
         <MineAllTime all={f.mine_all} />
         {/* Always here, signs waiting or not: the sign crew's way to Add a sign. */}
         <ul className="today-rows">
-          <LinkRow to="/signs" main="Signs" />
+          <LinkRow to="/signs" main={todayT('today.row.signs')} />
         </ul>
         {others.length > 0 && (
           <>
-            <h3 className="today-subh">{done ? 'Your walk lists' : 'Your other walk lists'}</h3>
+            <h3 className="today-subh">{done ? todayT('today.lists.yours') : todayT('today.lists.others')}</h3>
             <TurfRows turfs={others} statsById={statsById} />
           </>
         )}
@@ -1073,26 +1086,26 @@ const raceNum = (n) => (Number(n) >= 100_000
 // opened with no signal, fails).
 const waitsForSignal = (q, online) => !q.data && (q.fetchStatus === 'paused' || !online);
 function YourRace({ home, offline }) {
-  if (offline) return <p className="muted cand-race" role="status">Your race: No signal</p>;
-  if (home.isPending) return <p className="muted cand-race">Loading…</p>;
+  if (offline) return <p className="muted cand-race" role="status">{todayT('today.race.noSignal')}</p>;
+  if (home.isPending) return <p className="muted cand-race">{todayT('today.loading')}</p>;
   const race = home.data?.race;
   if (home.isError || race?.unavailable) {
     return (
       <p className="cand-race cand-race__fail" role="status">
-        <span className="muted">Your race: Unavailable</span>
-        <button type="button" className="btn today-tap" onClick={() => home.refetch()} disabled={home.isFetching}>Try again</button>
+        <span className="muted">{todayT('today.race.unavailable')}</span>
+        <button type="button" className="btn today-tap" onClick={() => home.refetch()} disabled={home.isFetching}>{todayT('today.again')}</button>
       </p>
     );
   }
   if (!race) return null;
   const tiles = [
-    ['Supporters', race.supporters],
-    ['Needed', race.supporters_needed],
-    ...(race.days_left != null ? [['Days left', race.days_left]] : []),
+    [todayT('today.race.supporters'), race.supporters],
+    [todayT('today.race.needed'), race.supporters_needed],
+    ...(race.days_left != null ? [[todayT('today.race.days'), race.days_left]] : []),
   ];
   return (
-    <section className="cand-race" aria-label={`Your race: ${race.label}`}>
-      <p className="cand-race__cap">Your race · {race.label}</p>
+    <section className="cand-race" aria-label={todayT('today.race.aria', { label: race.label })}>
+      <p className="cand-race__cap">{todayT('today.race.cap', { label: race.label })}</p>
       <div className="today-nums">
         {tiles.map(([label, n]) => (
           <div key={label} className="today-num">
@@ -1129,8 +1142,8 @@ function CandidateToday({ b, me }) {
   const money = (c) => fmtMoney(c).replace(/\.00$/, '');
   return (
     <div className="today today--field today--candidate">
-      <span className="eyebrow">{greeting()}{first ? `, ${first}` : ''}</span>
-      <h1>Your day</h1>
+      <span className="eyebrow">{first ? todayT('today.greeting.named', { greeting: greeting(), name: first }) : greeting()}</span>
+      <h1>{todayT('today.cand.title')}</h1>
       {b.sampleLoaded && <SampleLine />}
       {b.voted?.on && <GotvCard v={b.voted} />}
       <FollowupsToday me={me} />
@@ -1138,32 +1151,34 @@ function CandidateToday({ b, me }) {
       {home.isPending && !offline ? (
         // Not "Met someone" first and call time a moment later: a quick tap
         // would go to the wrong place.
-        <section className="today-go" aria-label="Loading">
-          <button type="button" className="btn btn-primary today-start" disabled>Loading…</button>
+        <section className="today-go" aria-label={todayT('today.cand.loadingAria')}>
+          <button type="button" className="btn btn-primary today-start" disabled>{todayT('today.loading')}</button>
         </section>
       ) : calling ? (
-        <section className="today-go" aria-label="Call time">
+        <section className="today-go" aria-label={todayT('today.cand.callTime')}>
           <Link to="/call-time" className="btn btn-primary today-start">
-            Start call time <span aria-hidden="true">→</span>
+            {todayT('today.cand.start')} <span aria-hidden="true">→</span>
           </Link>
           <p className="today-go__meta cand-go__meta">
-            {num(ct.left)} to call{lists > 1 ? ` · ${num(lists)} lists` : ''}{Number(ct.pledged_week_cents) > 0 ? ` · ${money(ct.pledged_week_cents)} pledged this week` : ''}
+            {[todayT('today.cand.toCall', { count: num(ct.left) }),
+              lists > 1 ? todayT('today.cand.lists', { count: num(lists) }) : null,
+              Number(ct.pledged_week_cents) > 0 ? todayT('today.cand.pledged', { amount: money(ct.pledged_week_cents) }) : null].filter(Boolean).join(' · ')}
           </p>
         </section>
       ) : (
-        <section className="today-go" aria-label="Met someone">
+        <section className="today-go" aria-label={todayT('today.cand.met')}>
           <Link to="/mainstreet" className="btn btn-primary today-start">
-            Met someone <span aria-hidden="true">→</span>
+            {todayT('today.cand.met')} <span aria-hidden="true">→</span>
           </Link>
           {/* No signal: Call time keeps its own list on the phone. */}
           {offline && (
-            <p className="today-go__meta"><Link to="/call-time" className="btn today-tap">Call time</Link></p>
+            <p className="today-go__meta"><Link to="/call-time" className="btn today-tap">{todayT('today.cand.callTime')}</Link></p>
           )}
           {/* Call time couldn't be read: said, never silently gone. */}
           {home.isError && !offline && (
             <p className="today-go__meta cand-race__fail" role="status">
-              <span className="muted">Call time: Unavailable</span>
-              <button type="button" className="btn today-tap" onClick={() => home.refetch()} disabled={home.isFetching}>Try again</button>
+              <span className="muted">{todayT('today.cand.callUnavailable')}</span>
+              <button type="button" className="btn today-tap" onClick={() => home.refetch()} disabled={home.isFetching}>{todayT('today.again')}</button>
             </p>
           )}
         </section>
@@ -1172,25 +1187,25 @@ function CandidateToday({ b, me }) {
 
       <ul className="today-rows today-next">
         <VoteInfoRow b={b} />
-        {calling && <LinkRow to="/mainstreet" main="Met someone" />}
-        {!ready && <li className="today-need today-row--wait muted" role="status">Loading…</li>}
+        {calling && <LinkRow to="/mainstreet" main={todayT('today.cand.met')} />}
+        {!ready && <li className="today-need today-row--wait muted" role="status">{todayT('today.loading')}</li>}
         {ready && next && (
-          <WhenRow to={`/shifts/${next.id}`} kicker="Your next shift" title={next.title} when={hoursOf(next, next).starts_at} tz={tz}
+          <WhenRow to={`/shifts/${next.id}`} kicker={todayT('today.shift.yours')} title={next.title} when={hoursOf(next, next).starts_at} tz={tz}
             extra={turfNames(b.shiftTurfs?.[next.id] || []) || undefined} />
         )}
         {week > 0 && (
-          <LinkRow to="/shifts" main={<>Your week · <strong className="mono">{num(week)}</strong></>} />
+          <LinkRow to="/shifts" main={todayT('today.cand.week', { count: B(num(week)) })} />
         )}
         {/* The group calendar: their own schedule and what the campaign adds for candidates. */}
-        <LinkRow to="/calendar" main="Your calendar" />
+        <LinkRow to="/calendar" main={todayT('today.cand.calendar')} />
         {Number(b.myPeople) > 0 && (
-          <LinkRow to="/my-people" state={FROM_TODAY}
-            main={<>My people · <strong className="mono">{num(b.myPeople)}</strong></>} />
+          <LinkRow to="/my-people" state={fromToday()}
+            main={todayT('today.row.myPeopleCount', { count: B(num(b.myPeople)) })} />
         )}
         {/* Their own link and the posts to share with it (ext/socials), as on a volunteer's day. */}
         {Number(b.share?.kits) > 0 && (
-          <LinkRow to="/share" state={FROM_TODAY}
-            main={<>Share · <strong className="mono">{num(b.share.kits)}</strong> {plural(Number(b.share.kits), 'post')}</>} />
+          <LinkRow to="/share" state={fromToday()}
+            main={todayT('today.row.share', { n: Number(b.share.kits), count: B(num(b.share.kits)) })} />
         )}
         <LettersRow b={b} />
       </ul>
@@ -1199,9 +1214,9 @@ function CandidateToday({ b, me }) {
 
       <More>
         <ul className="today-rows">
-          <LinkRow to={myTurfs.length === 1 ? `/turfs/${myTurfs[0].id}` : myTurfs.length ? '/turfs' : '/map'} main="Start canvassing" />
-          <LinkRow to="/calls" main="Calls" />
-          <LinkRow to="/signs" main="Signs" />
+          <LinkRow to={myTurfs.length === 1 ? `/turfs/${myTurfs[0].id}` : myTurfs.length ? '/turfs' : '/map'} main={todayT('today.canvass.start')} />
+          <LinkRow to="/calls" main={todayT('today.row.calls')} />
+          <LinkRow to="/signs" main={todayT('today.row.signs')} />
         </ul>
       </More>
     </div>
@@ -1256,7 +1271,7 @@ function DeskToday({ b, me, nav, toast }) {
       {hasArea(me, 'map') && <MapWindow me={me} shape="band" />}
       {isManager && (
         <p className="today-under-band">
-          <Link to="/activity" className="today-more-link">Activity <Chevron /></Link>
+          <Link to="/activity" className="today-more-link">{todayT('today.desk.activity')} <Chevron /></Link>
         </p>
       )}
 
@@ -1264,7 +1279,7 @@ function DeskToday({ b, me, nav, toast }) {
 
       {/* Always something under it: the Calendar row, then the next shift and the filing dates. */}
       <section className="today-section" aria-labelledby="today-next-h">
-        <h2 className="today-h" id="today-next-h">Coming up</h2>
+        <h2 className="today-h" id="today-next-h">{todayT('today.coming')}</h2>
         <ul className="today-rows">
           {hasArea(me, 'shifts') && <ShiftRow shift={(b.shifts ?? [])[0]} tz={zoneOf(me)} />}
           {/* The financial agent's filing dates within 30 days (ext/filingdates; money roles):
@@ -1275,9 +1290,9 @@ function DeskToday({ b, me, nav, toast }) {
               chip={daysLeft(d.days)} chipCls={filingSoon(d.days) ? 'chip chip-warn' : 'chip'} />
           ))}
           {/* The website's week (brief.site, ext/insights): only once Website numbers are on and theirs, and anything was counted. */}
-          {b.site && <SiteRow site={b.site} Row={LinkRow} state={FROM_TODAY} />}
+          {b.site && <SiteRow site={b.site} Row={LinkRow} state={fromToday()} />}
           {/* The group calendar (pages/Calendar.jsx): everything dated, and the items managers add. */}
-          <LinkRow to="/calendar" main="Calendar" />
+          <LinkRow to="/calendar" main={todayT('today.row.calendar')} />
         </ul>
       </section>
 
@@ -1285,17 +1300,23 @@ function DeskToday({ b, me, nav, toast }) {
 
       <More>
         <p className="today-fieldline mono">
-          This week: {num(f.calls)} {plural(Number(f.calls) || 0, 'call')} · {num(f.texts)} {plural(Number(f.texts) || 0, 'text')}
-          {Number(b.inPerson?.week) > 0 && <> · {num(b.inPerson.week)} in person</>}
-          {b.money && <> · {fmtMoney(b.money.weekCents)} raised</>}
+          {todayT('today.week.lead', { list: [
+            todayT('today.week.calls', { n: Number(f.calls) || 0, count: num(f.calls) }),
+            todayT('today.week.texts', { n: Number(f.texts) || 0, count: num(f.texts) }),
+            Number(b.inPerson?.week) > 0 ? todayT('today.week.inPerson', { count: num(b.inPerson.week) }) : null,
+            b.money ? todayT('today.week.raised', { amount: fmtMoney(b.money.weekCents) }) : null,
+          ].filter(Boolean).join(' · ') })}
         </p>
         <p className="today-fieldline mono">
-          In all: {num(peopleTotal)} people
-          {b.money && <> · {num(b.money.gifts)} {plural(b.money.gifts, 'gift')} · {fmtMoney(b.money.totalCents)}</>}
+          {todayT('today.all.lead', { list: [
+            todayT('today.all.people', { count: num(peopleTotal) }),
+            b.money ? todayT('today.all.gifts', { n: b.money.gifts === 1 ? 1 : 2, count: num(b.money.gifts) }) : null,
+            b.money ? fmtMoney(b.money.totalCents) : null,
+          ].filter(Boolean).join(' · ') })}
         </p>
         {myTurfs.length > 0 && (
           <>
-            <h3 className="today-subh">{myTurfs.length === 1 ? 'Your walk list' : 'Your walk lists'}</h3>
+            <h3 className="today-subh">{myTurfs.length === 1 ? todayT('today.lists.one') : todayT('today.lists.yours')}</h3>
             <TurfRows turfs={myTurfs} statsById={statsById} />
           </>
         )}
@@ -1321,14 +1342,14 @@ export default function Today() {
   if (brief.isError && !brief.data) {
     return (
       <div className="today">
-        <p className="error" role="alert">Couldn’t load Today — {brief.error.message}</p>
-        <button type="button" className="btn today-tap" onClick={() => brief.refetch()}>Try again</button>
+        <p className="error" role="alert">{todayT('today.failed', { why: brief.error.message })}</p>
+        <button type="button" className="btn today-tap" onClick={() => brief.refetch()}>{todayT('today.again')}</button>
       </div>
     );
   }
   // isPending, not isLoading: a query paused offline is pending but not
   // fetching, and brief.data would be undefined below.
-  if (brief.isPending) return <p className="muted">Loading…</p>;
+  if (brief.isPending) return <p className="muted">{todayT('today.loading')}</p>;
   const b = brief.data;
   const desk = me?.role !== 'volunteer';
 
@@ -1339,7 +1360,7 @@ export default function Today() {
       {toast.msg && (
         <div className="toast today-toast" role="status">
           <span>{toast.msg}</span>
-          <button type="button" className="btn" onClick={toast.clear}>OK</button>
+          <button type="button" className="btn" onClick={toast.clear}>{todayT('today.ok')}</button>
         </div>
       )}
     </>

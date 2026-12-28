@@ -41,12 +41,13 @@ import { phoneCopy, showingCopy, useKeepCopy } from '../components/OfflineCache.
 import { queuedText } from '../components/queued.js';
 import { bandOf, offTail, ratingByCode } from '@base-win/shared/scale';
 import { SIGN_KINDS } from '@base-win/shared/canvass';
-import DoorCard, { AddDoorForm, SIGN_LABEL, doorTitle, patchDoors } from '../components/DoorCard.jsx';
+import DoorCard, { AddDoorForm, signLabel, doorTitle, patchDoors } from '../components/DoorCard.jsx';
 import GoogleNotice from '../components/GoogleNotice.jsx';
 import { More, useScale } from '../components/RatingButtons.jsx';
 import GeocodeButton from '../components/GeocodeButton.jsx';
 import { DEFAULT_TILES, homeStart, homeView, safeAttribution } from '../components/tiles.js';
 import { ex } from '../brand.js';
+import { t as mt } from '../map-words.js';
 import { DotLayer, DensityLayer, cellAt, countLabel, isBuildingDot, isHouseDot, nearest } from './mapDots.js';
 import { groupPlaces, unitRows } from '@base-win/shared/buildings';
 import { doorLine, doorParts, houseCompare, houseTag, unitWords } from '@base-win/shared/units';
@@ -67,33 +68,29 @@ import MapCheck from './MapCheck.jsx';
 
 // "My turf" (volunteers with a turf) comes first and is where they start:
 // their walk list's doors, not the whole city's.
-const MINE = { key: 'mine', label: 'My turf' };
+// A label is read when asked for (never when this file loads), so it follows the language.
+const named = (key) => ({ key, get label() { return mt(`map.filter.${key}`); } });
+const MINE = named('mine');
 // Which doors to show (one at a time). "Yes (1–2)" says what the rating
 // buttons say; "Has a sign" is a which-doors choice too (doors with a sign).
 const FILTERS = [
-  { key: 'all', label: 'All' },
-  { key: 'support', label: 'Yes (1–2)' },
-  { key: 'undecided', label: 'Undecided' },
-  { key: 'opposed', label: 'Opposed' },
-  { key: 'unrated', label: 'Unrated' },
-  { key: 'signs', label: 'Has a sign' },
+  named('all'), named('support'), named('undecided'), named('opposed'), named('unrated'), named('signs'),
 ];
 // With Election day on (ext/voted): the pull list, and who has voted.
 const VOTED_FILTERS = [
-  { key: 'gotv', label: 'Yes, not voted' },
-  { key: 'voted', label: 'Voted' },
+  named('gotv'), named('voted'),
 ];
-const FILTER_LABEL = Object.fromEntries([MINE, ...FILTERS, ...VOTED_FILTERS].map((f) => [f.key, f.label]));
+const filterLabel = (key) => [MINE, ...FILTERS, ...VOTED_FILTERS].find((f) => f.key === key)?.label;
 // What a closer look shows, for the filters only the people themselves can
 // answer ("Zoom in to see signs").
-const CLOSER = { signs: 'signs', voted: 'who has voted', gotv: 'supporters who haven’t voted' };
+const CLOSER = { signs: 'map.zoom.signs', voted: 'map.zoom.voted', gotv: 'map.zoom.gotv' };
 // The rating apart: 1s and 2s on their own ("Strong yes (1)"), and each
 // opponent on the "Voting for?" list ("Voting Brindlemoor") — in the campaign's
 // own words. A door shows when anyone there has that rating.
 const ratingFilters = (scale) => [
   ...scale.steps.filter((st) => st.band === 'support').map((st) => ({ key: `r:${st.code}`, label: `${st.word} (${st.code})`, band: 'support' })),
 ];
-const opponentFilters = (scale) => scale.candidates.map((c) => ({ key: `r:${c.code}`, label: `Voting ${c.name}`, short: c.name, band: 'opposed', group: 'Voting for', off: c.off }));
+const opponentFilters = (scale) => scale.candidates.map((c) => ({ key: `r:${c.code}`, label: mt('map.filter.voting', { name: c.name }), short: c.name, band: 'opposed', group: 'opponents', off: c.off }));
 
 // Signs on the map: which statuses (up, requested) and kinds show — the
 // flags on doors, the signs with no door, and "Has a sign". Kept per phone.
@@ -156,7 +153,8 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
 const norm = (s) => String(s || '').trim().toLowerCase();
 // 300049 → "300,049" (a whole voter list's counts).
 const num = (n) => (n == null ? '' : Number(n).toLocaleString('en-CA'));
-const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
+// "1 door", "2,300 doors" — the count in the reader's own plural.
+const countOf = (key, n) => mt(key, { n, count: num(n) });
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Leaflet hands back unwrapped longitudes after panning round the world; the
 // server's zod schema wants lat ∈ [-90, 90], lng ∈ [-180, 180].
@@ -338,7 +336,7 @@ const LONE_PX = 48;
 // close to tell one from the next, so the tap goes closer first.
 const TAP_OPENS_ZOOM = 15;
 // The marks' colours, named (the line under the count).
-const KEY = [['unrated', 'Not asked yet'], ['support', 'Yes'], ['undecided', 'Undecided'], ['opposed', 'Opposed']];
+const KEY = ['unrated', 'support', 'undecided', 'opposed'];
 // Its height with its line of words: a big list is fitted before the key is
 // on screen (there are no marks to explain yet), so the fit leaves it room.
 const KEY_ROOM = 60;
@@ -416,17 +414,17 @@ function buildingIcon(b, selected, caption = false) {
     }
   }
   const pct = (k) => `${n ? ((k / n) * 100).toFixed(1) : 0}%`;
-  const label = `${b.address}, building, ${plural(b.shown, 'unit', 'units')}`;
+  const label = mt('map.bldg.label', { address: b.address, units: countOf('map.count.units', b.shown) });
   return L.divIcon({
     className: 'map-bldg-wrap',
-    html: `<div class="map-bldg${selected ? ' map-bldg--selected' : ''}" aria-label="${esc(label)}" role="img"><span class="map-bldg__n">${countLabel(b.shown)}</span><span class="map-bldg__bar" style="--a:${pct(c.support)};--b:${pct(c.support + c.undecided)};--c:${pct(c.support + c.undecided + c.opposed)}"></span></div>${caption ? '<span class="map-tag map-tag--bldg" aria-hidden="true">Building</span>' : ''}`,
+    html: `<div class="map-bldg${selected ? ' map-bldg--selected' : ''}" aria-label="${esc(label)}" role="img"><span class="map-bldg__n">${countLabel(b.shown)}</span><span class="map-bldg__bar" style="--a:${pct(c.support)};--b:${pct(c.support + c.undecided)};--c:${pct(c.support + c.undecided + c.opposed)}"></span></div>${caption ? `<span class="map-tag map-tag--bldg" aria-hidden="true">${esc(mt('map.bldg.tag'))}</span>` : ''}`,
     iconSize: [48, 48],
     iconAnchor: [24, 24],
   });
 }
 
 // "10388 134 St, house with 2 doors: Main, Basement suite"
-const houseLabel = (h) => `${h.address}, house with ${h.doors.length} doors: ${h.doors.map((d) => unitWords(doorParts(d).unit, 'house')).join(', ')}`;
+const houseLabel = (h) => mt('map.house.label', { address: h.address, count: h.doors.length, doors: h.doors.map((d) => unitWords(doorParts(d).unit, 'house')).join(', ') });
 // A house with suites: one pin for the doors the map's filter shows, in
 // the first one's colour (Main's when it is shown), with a small door mark
 // at its lower right in the other shown doors' colours (split three ways
@@ -654,15 +652,15 @@ function PlacePicker({ unlocated, onPick, onClose }) {
   const rows = (persons.data?.persons ?? []).filter((p) => p.lat == null && p.address);
   const partial = !q && persons.data && rows.length < unlocated;
   return (
-    <aside className="map-sheet map-place-picker" aria-label="People not on the map yet">
+    <aside className="map-sheet map-place-picker" aria-label={mt('map.place.aria')}>
       <header className="mapsheet-head">
-        <h2 className="mapsheet-title">Drop pins by hand · {num(unlocated)}</h2>
+        <h2 className="mapsheet-title">{mt('map.place.title', { count: num(unlocated) })}</h2>
         <button type="button" className="btn btn-quiet mapsheet-close" onClick={onClose} aria-label="Close">✕</button>
       </header>
       <div className="field">
-        <label htmlFor="place-q" className="fk-sr">Search</label>
+        <label htmlFor="place-q" className="fk-sr">{mt('map.place.search')}</label>
         <input
-          id="place-q" className="input" type="search" autoFocus placeholder="Search name or street"
+          id="place-q" className="input" type="search" autoFocus placeholder={mt('map.place.placeholder')}
           value={q} onChange={(e) => setQ(e.target.value)}
         />
       </div>
@@ -677,13 +675,13 @@ function PlacePicker({ unlocated, onPick, onClose }) {
           </li>
         ))}
         {partial && rows.length > 0 && (
-          <li className="muted map-place-empty">{num(rows.length)} of {num(unlocated)} · search for more</li>
+          <li className="muted map-place-empty">{mt('map.place.partial', { shown: num(rows.length), count: num(unlocated) })}</li>
         )}
         {persons.isPending && persons.fetchStatus === 'paused' && (
-          <li className="muted map-place-empty">Offline — loads with signal</li>
+          <li className="muted map-place-empty">{mt('map.place.offline')}</li>
         )}
         {rows.length === 0 && !persons.isPending && (
-          <li className="muted map-place-empty">{q ? 'No match' : 'Everyone is on the map'}</li>
+          <li className="muted map-place-empty">{q ? mt('map.place.noMatch') : mt('map.place.all')}</li>
         )}
       </ul>
     </aside>
@@ -694,7 +692,7 @@ function TurfBar({ done, total }) {
   const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
   return (
     <span
-      className="turf-bar" role="progressbar" aria-label="Doors done"
+      className="turf-bar" role="progressbar" aria-label={mt('map.turf.doorsDone')}
       aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.min(done, total)}
     >
       <span className="turf-bar__fill" style={{ width: `${pct}%` }} />
@@ -738,7 +736,7 @@ function TurfSheet({ turf, me, desk, onClose, onDeleted, toast }) {
       await Promise.all(['turfs', 'brief'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
       return true;
     } catch (err) {
-      setError(err.message || 'Not saved — try again');
+      setError(err.message || mt('map.turf.notSaved'));
       return false;
     } finally {
       setBusy(false);
@@ -752,7 +750,7 @@ function TurfSheet({ turf, me, desk, onClose, onDeleted, toast }) {
       const team = teams.find((t) => `team:${t.id}` === pick);
       if (await run('turf.assign', { turf_id: turf.id, team_id: pick.slice(5) })) {
         setPick('');
-        toast(`${team?.name || 'The team'} added`);
+        toast(mt('map.turf.teamAdded', { name: team?.name || mt('map.turf.theTeam') }));
       }
       return;
     }
@@ -779,7 +777,7 @@ function TurfSheet({ turf, me, desk, onClose, onDeleted, toast }) {
       queryClient.setQueriesData({ queryKey: ['turfs'] }, (d) => (d?.turfs ? { ...d, turfs: d.turfs.filter((t) => t.id !== turf.id) } : d));
       for (const key of ['turfs', 'brief']) queryClient.invalidateQueries({ queryKey: [key] });
     } catch (err) {
-      setError(err.message || 'Not deleted — try again');
+      setError(err.message || mt('map.turf.notDeleted'));
       setBusy(false);
     }
   };
@@ -788,7 +786,7 @@ function TurfSheet({ turf, me, desk, onClose, onDeleted, toast }) {
     <aside className="map-sheet turf-sheet" aria-label={`Turf: ${turf.name}`} style={{ '--turf': turfColor(turf) }}>
       <header className="mapsheet-head">
         <h2 className="mapsheet-title"><i className="turf-swatch" aria-hidden="true" />{turf.name}</h2>
-        <button type="button" className="btn btn-quiet mapsheet-close" onClick={onClose} aria-label="Close turf">✕</button>
+        <button type="button" className="btn btn-quiet mapsheet-close" onClick={onClose} aria-label={mt('map.turf.close')}>✕</button>
       </header>
 
       <div className="turf-sheet__body">
@@ -797,34 +795,34 @@ function TurfSheet({ turf, me, desk, onClose, onDeleted, toast }) {
           {counts ? (
             <>
               <span className={`turf-progress__text mono${counts.doors && !left ? ' is-done' : ''}`}>
-                {counts.doors === 0 ? 'No doors' : left === 0 ? <>All done <span aria-hidden="true">✓</span></> : <><strong>{num(left)}</strong> {left === 1 ? 'door' : 'doors'} left</>}
+                {counts.doors === 0 ? mt('map.turf.noDoors') : left === 0 ? <>{mt('map.turf.allDone')} <span aria-hidden="true">✓</span></> : mt('map.turf.left', { n: left, count: <strong key="count">{num(left)}</strong> })}
               </span>
               <TurfBar done={counts.doorsDone} total={counts.doors} />
             </>
           ) : countsQ.isError ? (
-            <button type="button" className="btn turf-act turf-retry" onClick={() => countsQ.refetch()}>Unavailable — Try again</button>
+            <button type="button" className="btn turf-act turf-retry" onClick={() => countsQ.refetch()}>{mt('map.turf.retry')}</button>
           ) : (
-            <span className="turf-progress__text" role="status">{countsQ.fetchStatus === 'paused' ? 'No signal — its counts load when you’re back' : 'Loading…'}</span>
+            <span className="turf-progress__text" role="status">{countsQ.fetchStatus === 'paused' ? mt('map.turf.countsOffline') : mt('map.loading')}</span>
           )}
         </div>
-        <Link className="btn btn-primary turf-act" to={`/turfs/${turf.id}`}>Open walk list</Link>
+        <Link className="btn btn-primary turf-act" to={`/turfs/${turf.id}`}>{mt('map.turf.open')}</Link>
 
         {/* Assignment is desk work; a volunteer gets the names under More. */}
         {desk && (
         <More id="turf-who" label={`Canvassers · ${turf.members.length}`} open={whoOpen} onToggle={() => setWhoOpen((o) => !o)}>
           {turf.members.length === 0 ? (
-            <p className="muted turf-none">No one yet</p>
+            <p className="muted turf-none">{mt('map.turf.noOne')}</p>
           ) : (
             <ul className="turf-members">
               {turf.members.map((m) => (
                 <li key={m.id} className="turf-member">
                   <span className="turf-member__name">
-                    {m.name}{m.id === me?.user?.id && <span className="muted"> (you)</span>}
+                    {m.name}{m.id === me?.user?.id && <span className="muted"> {mt('map.turf.you')}</span>}
                   </span>
                   {desk && (
                     <button
                       type="button" className="btn btn-quiet turf-member__remove" disabled={busy}
-                      aria-label={`Take ${m.name} off this turf`} title="Take off this turf"
+                      aria-label={mt('map.turf.takeOffName', { name: m.name })} title={mt('map.turf.takeOff')}
                       onClick={() => unassign(m)}
                     >
                       ✕
@@ -837,14 +835,14 @@ function TurfSheet({ turf, me, desk, onClose, onDeleted, toast }) {
           {/* Nobody left to add: no dead picker, just the line (and the invite). */}
           {membersQ.data && !options.length ? (
             <p className="turf-everyone">
-              Everyone is on it
-              {invite && <> · <Link className="turf-invite" to="/settings">Invite someone</Link></>}
+              {mt('map.turf.everyone')}
+              {invite && <> · <Link className="turf-invite" to="/settings">{mt('map.turf.invite')}</Link></>}
             </p>
           ) : (
             <>
               <form className="turf-assign" onSubmit={assign}>
                 <div className="field">
-                  <label htmlFor="turf-assign" className="fk-sr">Add a canvasser</label>
+                  <label htmlFor="turf-assign" className="fk-sr">{mt('map.turf.addLabel')}</label>
                   <select
                     id="turf-assign" className="input" value={pick} disabled={busy || !options.length}
                     onChange={(e) => setPick(e.target.value)}
@@ -853,8 +851,8 @@ function TurfSheet({ turf, me, desk, onClose, onDeleted, toast }) {
                       {/* isPending, not isLoading: offline the fetch is paused, and
                           "everyone is on it" would be a wrong answer. */}
                       {membersQ.isPending
-                        ? (membersQ.fetchStatus === 'paused' ? 'Offline' : 'Loading…')
-                        : membersQ.isError ? 'Couldn’t load the team' : 'Add a canvasser…'}
+                        ? (membersQ.fetchStatus === 'paused' ? mt('map.offline') : mt('map.loading'))
+                        : membersQ.isError ? mt('map.turf.teamFailed') : mt('map.turf.addPick')}
                     </option>
                     {options.map((m) => <option key={m.id} value={m.id}>{m.name} · {m.role}</option>)}
                     {teams.length > 0 && (
@@ -864,10 +862,10 @@ function TurfSheet({ turf, me, desk, onClose, onDeleted, toast }) {
                     )}
                   </select>
                 </div>
-                <button type="submit" className="btn turf-act" disabled={busy || !pick}>Add</button>
+                <button type="submit" className="btn turf-act" disabled={busy || !pick}>{mt('map.turf.add')}</button>
               </form>
               {/* A new campaign's team is just the manager: the way to more people is right here. */}
-              {invite && <Link className="fk-link turf-invite-link" to="/settings">Invite someone</Link>}
+              {invite && <Link className="fk-link turf-invite-link" to="/settings">{mt('map.turf.invite')}</Link>}
             </>
           )}
           {membersQ.isError && <p className="error">{membersQ.error.message}</p>}
@@ -877,9 +875,9 @@ function TurfSheet({ turf, me, desk, onClose, onDeleted, toast }) {
         <More id="turf-more" open={moreOpen} onToggle={() => setMoreOpen((o) => !o)}>
           {counts && (
             <dl className="turf-stats">
-              <div><dt>Left</dt><dd>{num(left)}</dd></div>
-              <div><dt>People</dt><dd>{num(counts.people)}</dd></div>
-              <div><dt>Rated</dt><dd>{num(counts.rated)}</dd></div>
+              <div><dt>{mt('map.turf.statLeft')}</dt><dd>{num(left)}</dd></div>
+              <div><dt>{mt('map.turf.statPeople')}</dt><dd>{num(counts.people)}</dd></div>
+              <div><dt>{mt('map.turf.statRated')}</dt><dd>{num(counts.rated)}</dd></div>
             </dl>
           )}
           {!desk && turf.members.length > 0 && (
@@ -889,24 +887,24 @@ function TurfSheet({ turf, me, desk, onClose, onDeleted, toast }) {
           )}
           {desk && (
             confirming ? (
-              <div className="turf-confirm" role="group" aria-label="Confirm delete">
-                <p>Delete this turf? Knocks stay.</p>
+              <div className="turf-confirm" role="group" aria-label={mt('map.turf.confirmDelete')}>
+                <p>{mt('map.turf.deleteAsk')}</p>
                 <div className="turf-confirm__btns">
                   <button type="button" className="btn turf-act turf-danger" disabled={busy} onClick={remove}>
-                    {busy ? 'Deleting…' : 'Yes, delete'}
+                    {busy ? mt('map.turf.deleting') : mt('map.turf.deleteYes')}
                   </button>
                   <button type="button" className="btn turf-act" disabled={busy} autoFocus onClick={() => setConfirming(false)}>
-                    No
+                    {mt('map.no')}
                   </button>
                 </div>
               </div>
             ) : (
               <button type="button" className="btn btn-quiet turf-act turf-delete" onClick={() => { setConfirming(true); setError(null); }}>
-                Delete turf
+                {mt('map.turf.delete')}
               </button>
             )
           )}
-          <Link className="btn btn-quiet turf-act" to="/turfs">All turfs</Link>
+          <Link className="btn btn-quiet turf-act" to="/turfs">{mt('map.turf.all')}</Link>
         </More>
 
         {error && <p className="error" role="alert">{error}</p>}
@@ -921,16 +919,16 @@ function SignSheet({ sign, desk, onClose }) {
     <aside className="map-sheet sign-sheet" aria-label="Sign">
       <header className="mapsheet-head">
         <div className="door-head">
-          <h2 className="mapsheet-title door-head__name">{SIGN_LABEL[sign.kind] || 'Sign'}</h2>
+          <h2 className="mapsheet-title door-head__name">{signLabel(sign.kind) || mt('map.sign.sign')}</h2>
           {sign.address && <span className="door-head__addr">{sign.address}</span>}
         </div>
-        <button type="button" className="btn btn-quiet mapsheet-close" onClick={onClose} aria-label="Close sign">✕</button>
+        <button type="button" className="btn btn-quiet mapsheet-close" onClick={onClose} aria-label={mt('map.sign.close')}>✕</button>
       </header>
       <div className="turf-sheet__body">
         <span className={`chip sign-sheet__chip ${sign.status === 'installed' ? 'chip-ok' : 'chip-warn'}`}>
           {SIGN_STATUS[sign.status] || sign.status}
         </span>
-        {desk && <Link className="btn turf-act sign-sheet__act" to="/signs">All signs</Link>}
+        {desk && <Link className="btn turf-act sign-sheet__act" to="/signs">{mt('map.sign.all')}</Link>}
       </div>
     </aside>
   );
@@ -966,23 +964,23 @@ function NameTurfForm({ points, doors, takenNames, busy, error, counted = true, 
   const submit = (e) => {
     e.preventDefault();
     const n = name.trim();
-    if (!n) { setLocalError('Add a name'); return; }
+    if (!n) { setLocalError(mt('map.name.needed')); return; }
     setLocalError(null);
     onSave(n);
   };
   const shown = localError || error;
   return (
-    <form className="door-card door-form turf-name-form" onSubmit={submit} aria-label="Name this turf">
+    <form className="door-card door-form turf-name-form" onSubmit={submit} aria-label={mt('map.name.title')}>
       <header className="mapsheet-head">
         <div>
-          <h2 className="mapsheet-title">Name this turf</h2>
-          {counted && <span className="door-head__addr">{plural(inside.doors, 'door', 'doors')} · {plural(inside.people, 'person', 'people')}</span>}
+          <h2 className="mapsheet-title">{mt('map.name.title')}</h2>
+          {counted && <span className="door-head__addr">{countOf('map.count.doors', inside.doors)} · {countOf('map.count.people', inside.people)}</span>}
         </div>
-        <button type="button" className="btn btn-quiet mapsheet-close" onClick={onCancel} disabled={busy} aria-label="Discard this turf">✕</button>
+        <button type="button" className="btn btn-quiet mapsheet-close" onClick={onCancel} disabled={busy} aria-label={mt('map.name.discardAria')}>✕</button>
       </header>
       <div className="door-form__body">
         <div className="field">
-          <label htmlFor="turf-name" className="fk-sr">Turf name</label>
+          <label htmlFor="turf-name" className="fk-sr">{mt('map.name.label')}</label>
           {/* Prefilled and selected: Save works at once, typing replaces it. */}
           <input
             id="turf-name" className="input" autoFocus required maxLength={200} autoComplete="off"
@@ -992,9 +990,9 @@ function NameTurfForm({ points, doors, takenNames, busy, error, counted = true, 
         </div>
         {shown && <p className="error turf-form-error" role="alert">{shown}</p>}
         <div className="door-form__actions">
-          <button type="submit" className="btn btn-primary door-act" disabled={busy}>{busy ? 'Saving…' : 'Save turf'}</button>
-          <button type="button" className="btn door-act" disabled={busy} onClick={onBack}>Keep drawing</button>
-          <button type="button" className="btn btn-quiet door-act" disabled={busy} onClick={onCancel}>Discard</button>
+          <button type="submit" className="btn btn-primary door-act" disabled={busy}>{busy ? mt('map.saving') : mt('map.name.save')}</button>
+          <button type="button" className="btn door-act" disabled={busy} onClick={onBack}>{mt('map.name.keep')}</button>
+          <button type="button" className="btn btn-quiet door-act" disabled={busy} onClick={onCancel}>{mt('map.name.discard')}</button>
         </div>
       </div>
     </form>
@@ -1007,8 +1005,8 @@ function NameTurfForm({ points, doors, takenNames, busy, error, counted = true, 
 const tilesLine = (setup) => {
   if (!setup?.source) return null;
   const ignored = Array.isArray(setup.ignored) ? setup.ignored : [];
-  const off = [ignored.includes('google') && 'Google Maps setting ignored', ignored.includes('provider') && 'provider name ignored', ignored.includes('url') && 'custom address ignored', ignored.includes('maxZoom') && 'max zoom ignored', ignored.includes('carto-key') && 'CARTO needs a key now — the CARTO key setting (BASE_TILE_CARTO_KEY)'].filter(Boolean);
-  return `Map tiles: ${setup.source}${off.length ? ` — ${off.join(', ')}` : ''}`;
+  const off = [ignored.includes('google') && mt('map.tiles.offGoogle'), ignored.includes('provider') && mt('map.tiles.offProvider'), ignored.includes('url') && mt('map.tiles.offUrl'), ignored.includes('maxZoom') && mt('map.tiles.offZoom'), ignored.includes('carto-key') && mt('map.tiles.offCarto')].filter(Boolean);
+  return off.length ? mt('map.tiles.lineOff', { source: setup.source, off: off.join(', ') }) : mt('map.tiles.line', { source: setup.source });
 };
 
 // The filter pill's sheet. "Show" — which doors, one at a time. "On the
@@ -1053,11 +1051,11 @@ function SignChips({ signShow, onSigns, signCounts }) {
   );
   return (
     <div className="map-fsheet__layers">
-      <h3 className="map-fsheet__sub">Signs</h3>
-      <div className="map-schips" role="group" aria-label="Signs by status">
+      <h3 className="map-fsheet__sub">{mt('map.show.signs')}</h3>
+      <div className="map-schips" role="group" aria-label={mt('map.show.signsStatus')}>
         {SIGN_SHOW_STATUS.map(([code, label]) => chip('status', code, label, signCounts[code] || 0))}
       </div>
-      <div className="map-schips" role="group" aria-label="Signs by kind">
+      <div className="map-schips" role="group" aria-label={mt('map.show.signsKind')}>
         {SIGN_KINDS.map((k) => chip('kinds', k.code, k.label, signCounts[`k:${k.code}`] || 0))}
       </div>
     </div>
@@ -1070,14 +1068,14 @@ function FilterSheet({
   looks = SHADES, view = 'standard', onView = null, onCheck = null, google = null,
 }) {
   const main = filters.filter((f) => !f.group);
-  const opponents = filters.filter((f) => f.group === 'Voting for');
+  const opponents = filters.filter((f) => f.group === 'opponents');
   const focusKey = filters.some((x) => x.key === filter) ? filter : filters[0]?.key;
   return (
     <>
       <button type="button" className="map-scrim" aria-label="Close" tabIndex={-1} onClick={onClose} />
-      <div className="map-fsheet" role="dialog" aria-label="Show on the map">
+      <div className="map-fsheet" role="dialog" aria-label={mt('map.show.aria')}>
         <header className="map-fsheet__head">
-          <h2 className="mapsheet-title" id="map-fsheet-show">Show</h2>
+          <h2 className="mapsheet-title" id="map-fsheet-show">{mt('map.show.title')}</h2>
           <button type="button" className="btn btn-quiet mapsheet-close" onClick={onClose} aria-label="Close">✕</button>
         </header>
         <div className="map-fsheet__grid" role="radiogroup" aria-labelledby="map-fsheet-show">
@@ -1085,7 +1083,7 @@ function FilterSheet({
         </div>
         {opponents.length > 0 && (
           <>
-            <h3 className="map-fsheet__sub" id="map-fsheet-opp">Voting for</h3>
+            <h3 className="map-fsheet__sub" id="map-fsheet-opp">{mt('map.show.votingFor')}</h3>
             <div className="map-fsheet__grid" role="radiogroup" aria-labelledby="map-fsheet-opp">
               {opponents.map((f) => <FilterOpt key={f.key} f={f} filter={filter} onFilter={onFilter} counts={counts} autoFocus={f.key === focusKey} />)}
             </div>
@@ -1094,7 +1092,7 @@ function FilterSheet({
         {signShow && <SignChips signShow={signShow} onSigns={onSigns} signCounts={signCounts} />}
         {onView && (
           <div className="map-fsheet__layers">
-            <h3 className="map-fsheet__sub" id="map-fsheet-view">Map</h3>
+            <h3 className="map-fsheet__sub" id="map-fsheet-view">{mt('map.show.map')}</h3>
             <div className="map-schips" role="radiogroup" aria-labelledby="map-fsheet-view">
               {looks.map((v) => (
                 <button key={v.key} type="button" role="radio" aria-checked={view === v.key}
@@ -1107,7 +1105,7 @@ function FilterSheet({
         )}
         {desk && (
           <div className="map-fsheet__layers">
-            <h3 className="map-fsheet__sub">On the map</h3>
+            <h3 className="map-fsheet__sub">{mt('map.show.onMap')}</h3>
             <button
               type="button"
               role="switch"
@@ -1115,14 +1113,14 @@ function FilterSheet({
               className={`map-fswitch${showTurfs ? ' is-on' : ''}`}
               onClick={() => onTurfs(!showTurfs)}
             >
-              <span className="map-fswitch__label">Turfs <span className="mono map-fswitch__n">{num(turfCount)}</span></span>
+              <span className="map-fswitch__label">{mt('map.show.turfs')} <span className="mono map-fswitch__n">{num(turfCount)}</span></span>
               <span className="map-fswitch__track" aria-hidden="true"><span className="map-fswitch__knob" /></span>
             </button>
           </div>
         )}
         {onShare && (
           <div className="map-fsheet__layers">
-            <h3 className="map-fsheet__sub">You</h3>
+            <h3 className="map-fsheet__sub">{mt('map.show.you')}</h3>
             <button
               type="button"
               role="switch"
@@ -1130,22 +1128,22 @@ function FilterSheet({
               className={`map-fswitch${sharing ? ' is-on' : ''}`}
               onClick={() => onShare(!sharing)}
             >
-              <span className="map-fswitch__label">Share my location while I’m out</span>
+              <span className="map-fswitch__label">{mt('map.show.share')}</span>
               <span className="map-fswitch__track" aria-hidden="true"><span className="map-fswitch__knob" /></span>
             </button>
             <p className="map-fsheet__note">{sharing
-              ? 'Managers see where you are on their dashboard, about once a minute, while this is on. Turn it off when you’re done.'
-              : 'Off. Turn it on while you canvass and managers see where you are on their dashboard.'}</p>
+              ? mt('map.show.shareOn')
+              : mt('map.show.shareOff')}</p>
           </div>
         )}
         {(desk || unlocated > 0) && (
           <div className="map-fsheet__acts">
-            {desk && turfCount > 0 && <Link className="btn map-fsheet__act" to="/turfs">Walk lists</Link>}
+            {desk && turfCount > 0 && <Link className="btn map-fsheet__act" to="/turfs">{mt('map.walkLists')}</Link>}
             {desk && (
-              <button type="button" className="btn map-fsheet__act" onClick={onDraw}><TurfGlyph /> Draw turf</button>
+              <button type="button" className="btn map-fsheet__act" onClick={onDraw}><TurfGlyph /> {mt('map.draw')}</button>
             )}
             {!desk && unlocated > 0 && (
-              <button type="button" className="btn map-fsheet__act" onClick={onPlace}>Place {num(unlocated)} on map</button>
+              <button type="button" className="btn map-fsheet__act" onClick={onPlace}>{mt('map.show.place', { count: num(unlocated) })}</button>
             )}
           </div>
         )}
@@ -1154,7 +1152,7 @@ function FilterSheet({
             the tiles line stays only when it has more to say (a setting ignored). */}
         {desk && tilesNote && !(google?.tiles && !tilesNote.includes(' — ')) && <p className="map-fsheet__tiles">{tilesNote}</p>}
         {/* Managers: what the map is drawn from, on one sheet (MapCheck.jsx). */}
-        {onCheck && <button type="button" className="btn btn-quiet map-fsheet__check" onClick={onCheck}>Map check</button>}
+        {onCheck && <button type="button" className="btn btn-quiet map-fsheet__check" onClick={onCheck}>{mt('map.show.check')}</button>}
         <GoogleNotice google={google} />
       </div>
     </>
@@ -1183,9 +1181,9 @@ function MapKey({ squares, theme, words }) {
   });
   return (
     <div className={`map-key${squares ? ' map-key--squares' : ''}`}>
-      <ul className="map-key__marks" aria-label="What the colours mean">
-        {KEY.map(([band, label]) => (
-          <li key={band}><i className="map-key__mark" style={mark(band)} aria-hidden="true" />{label}</li>
+      <ul className="map-key__marks" aria-label={mt('map.key.aria')}>
+        {KEY.map((band) => (
+          <li key={band}><i className="map-key__mark" style={mark(band)} aria-hidden="true" />{mt(`map.key.${band}`)}</li>
         ))}
       </ul>
       {words && <p className="map-key__words">{words}</p>}
@@ -1414,7 +1412,7 @@ export default function MapPage() {
   const placingRun = lastRun && (lastRun.state === 'running' || (lastRun.state === 'paused' && lastRun.retryAt)) ? lastRun : null;
   const placedSoFar = placingRun ? placingRun.located + placingRun.copied : 0;
   const placingWords = placingRun
-    ? `Placing addresses${placingRun.state === 'paused' ? ' paused' : ''} · ${num(placedSoFar)} of ${num(placedSoFar + placingRun.missed + placingRun.remaining)}`
+    ? mt(placingRun.state === 'paused' ? 'map.placing.wordsPaused' : 'map.placing.words', { done: num(placedSoFar), total: num(placedSoFar + placingRun.missed + placingRun.remaining) })
     : null;
   const seenRun = useRef({ state: null, placed: 0, at: 0 });
   useEffect(() => {
@@ -1536,7 +1534,7 @@ export default function MapPage() {
   const turfsOn = canCreate ? showTurfs : true;
   // A volunteer's walk list, one tap from the map.
   const myWalk = !canCreate && turfs.length > 0
-    ? (turfs.length === 1 ? { to: `/turfs/${turfs[0].id}`, label: 'Walk list' } : { to: '/turfs', label: 'Walk lists' })
+    ? (turfs.length === 1 ? { to: `/turfs/${turfs[0].id}`, label: mt('map.walkList') } : { to: '/turfs', label: mt('map.walkLists') })
     : null;
 
   // No signal and no doors in memory: say so, and point at the walk list
@@ -1661,7 +1659,7 @@ export default function MapPage() {
   // An opponent taken off the list still shows while doors carry it.
   const opponents = useMemo(() => opponentFilters(scale).filter((f) => !f.off || byCode[f.key.slice(2)]), [scale, byCode]);
   const filters = [...(mineKeys?.size ? [MINE] : []), FILTERS[0], FILTERS[1], ...ratingFilters(scale), ...FILTERS.slice(2), ...(voting ? VOTED_FILTERS : []), ...opponents];
-  const labelOf = (key) => FILTER_LABEL[key] || filters.find((f) => f.key === key)?.label || key;
+  const labelOf = (key) => filterLabel(key) || filters.find((f) => f.key === key)?.label || key;
   // Voted: the server's mark, or a tap still on this phone.
   // In practice, a practice mark (in memory only, components/GotvLive.js) over the record.
   const votes = useMemo(() => pendingVoted(outbox.items), [outbox.items]);
@@ -1914,9 +1912,9 @@ export default function MapPage() {
   const farFilter = filter === 'mine' ? false
     : drawn?.kind === 'density' ? !densityKeep
       : drawn?.kind === 'dots' ? ['signs', 'voted', 'gotv'].includes(filter) : false;
-  const zoomInFor = farFilter ? CLOSER[filter] || labelOf(filter).toLowerCase() : null;
+  const zoomInFor = farFilter ? (CLOSER[filter] ? mt(CLOSER[filter]) : labelOf(filter).toLowerCase()) : null;
   const viewCut = Boolean(drawn?.kind === 'density' && drawn.cut && filter !== 'mine');
-  const zoomNote = viewCut ? 'Zoom in to see each door' : zoomInFor ? `Zoom in to see ${zoomInFor}` : null;
+  const zoomNote = viewCut ? mt('map.zoom.each') : zoomInFor ? mt('map.zoom.see', { what: zoomInFor }) : null;
   // Every sign on the map, by status and by kind (for the Signs chips).
   const signCounts = useMemo(() => {
     const c = {};
@@ -1990,7 +1988,7 @@ export default function MapPage() {
   };
   const addPoint = (latlng) => {
     if (draft.naming) return;
-    if (draft.points.length >= MAX_TURF_POINTS) { toast(`${MAX_TURF_POINTS} points max — tap Finish`); return; }
+    if (draft.points.length >= MAX_TURF_POINTS) { toast(mt('map.draw.max', { count: MAX_TURF_POINTS })); return; }
     const { lat, lng } = wrapped(latlng);
     const pt = [Number(lat.toFixed(6)), Number(lng.toFixed(6))];
     setDraft((d) => {
@@ -2029,7 +2027,7 @@ export default function MapPage() {
       selectTurf(id);
       toast(`Saved ${res.turf.name || name}`);
     } catch (err) {
-      setTurfError(err.message || 'Not saved — try again');
+      setTurfError(err.message || mt('map.turf.notSaved'));
     } finally {
       setTurfBusy(false);
     }
@@ -2082,7 +2080,7 @@ export default function MapPage() {
       refresh(person.id);
       select(person.id);
     } catch (err) {
-      toast(err.message || 'Not placed — try again');
+      toast(err.message || mt('map.toast.notPlaced'));
     }
   };
 
@@ -2109,7 +2107,7 @@ export default function MapPage() {
       queryClient.setQueryData(buildingKey(first.id), (was) => was || res);
       openBuilding(first.id);
     } catch (err) {
-      if (mine === spotSeqRef.current) toast(err.message || 'That building didn’t open — try again');
+      if (mine === spotSeqRef.current) toast(err.message || mt('map.toast.building'));
     } finally {
       if (mine === spotSeqRef.current) setSpotBusy(false);
     }
@@ -2161,7 +2159,7 @@ export default function MapPage() {
       queryClient.setQueryData(['doors', 'door', who.id], (was) => was || { persons: res.persons, signs: res.signs || [], scope: 'door' });
       select(who.id);
     } catch (err) {
-      if (mine === spotSeqRef.current) toast(err.message || 'That door didn’t open — try again');
+      if (mine === spotSeqRef.current) toast(err.message || mt('map.toast.door'));
     } finally {
       if (mine === spotSeqRef.current) setSpotBusy(false);
     }
@@ -2170,7 +2168,7 @@ export default function MapPage() {
   const locateMe = () => {
     const map = mapRef.current;
     if (!map) return;
-    if (!navigator.geolocation) { toast('No location on this device'); return; }
+    if (!navigator.geolocation) { toast(mt('map.toast.noLocation')); return; }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -2188,7 +2186,7 @@ export default function MapPage() {
       },
       (err) => {
         setLocating(false);
-        toast(err.code === 1 ? 'Location is blocked' : 'Couldn’t find you');
+        toast(err.code === 1 ? mt('map.toast.blocked') : mt('map.toast.notFound'));
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
     );
@@ -2200,7 +2198,7 @@ export default function MapPage() {
     if (!layer) return;
     layer.clearLayers();
     if (addAt && mode === 'add') {
-      L.marker([addAt.lat, addAt.lng], { icon: newDoorIcon(), interactive: false, keyboard: false, zIndexOffset: 1500, title: 'The new door' }).addTo(layer);
+      L.marker([addAt.lat, addAt.lng], { icon: newDoorIcon(), interactive: false, keyboard: false, zIndexOffset: 1500, title: mt('map.add.newDoor') }).addTo(layer);
     }
   }, [addAt, mode]);
 
@@ -2214,7 +2212,7 @@ export default function MapPage() {
     };
     onLongPressRef.current = (latlng) => {
       if (mode === 'draw' || (mode === 'place' && placing)) return;
-      if (!canCreate) { toast('Only staff can add doors'); return; }
+      if (!canCreate) { toast(mt('map.toast.staffOnly')); return; }
       setAddAt(wrapped(latlng));
       setMode('add');
       setPlacing(null);
@@ -2599,7 +2597,7 @@ export default function MapPage() {
           icon: draftStartIcon(closable),
           interactive: closable,
           keyboard: false,
-          title: closable ? 'Close the turf here' : '',
+          title: closable ? mt('map.draw.closeHere') : '',
           zIndexOffset: 3000,
         }).on('click', () => onDraftStartRef.current?.()).addTo(layer);
       } else {
@@ -2754,7 +2752,7 @@ export default function MapPage() {
     };
     // A building: one square, whatever its size (its sheet lists the units).
     const addSquare = (b) => {
-      const label = `${b.address}, building, ${plural(b.shown, 'unit', 'units')}`;
+      const label = mt('map.bldg.label', { address: b.address, units: countOf('map.count.units', b.shown) });
       const marker = L.marker([b.lat, b.lng], {
         icon: buildingIcon(b, b.key === bldSelectedKey, captionsOn && Boolean(tagFor(b, 'Building', pt(b), 26))),
         title: label,
@@ -2778,7 +2776,7 @@ export default function MapPage() {
         const flat = rest.some((d) => d.isBuilding || d.isHouse) ? rest.flatMap((d) => (d.isBuilding || d.isHouse ? d.shownDoors : [d])) : rest;
         L.marker([seed.lat, seed.lng], {
           icon: clusterIcon(flat, seed.offset),
-          title: `${plural(flat.length, 'door', 'doors')} — tap to zoom in`,
+          title: mt('map.cluster.title', { doors: countOf('map.count.doors', flat.length) }),
           riseOnHover: true,
           zIndexOffset: 200,
         })
@@ -2790,7 +2788,7 @@ export default function MapPage() {
       for (const s of orphanSigns.filter(signOk)) {
         L.marker([Number(s.lat), Number(s.lng)], {
           icon: signIcon(s.status, s.kind),
-          title: `${SIGN_LABEL[s.kind] || s.kind} · ${SIGN_STATUS[s.status] || s.status}${s.address ? ` · ${s.address}` : ''}`,
+          title: `${signLabel(s.kind) || s.kind} · ${SIGN_STATUS[s.status] || s.status}${s.address ? ` · ${s.address}` : ''}`,
           zIndexOffset: 500,
         })
           .on('click', () => onSignClickRef.current?.(s))
@@ -2865,15 +2863,15 @@ export default function MapPage() {
   // people from further out, doors closer in. A list loaded whole — or a
   // volunteer's own turf, which comes whole — counts its doors, as ever.
   const byView = big && filter !== 'mine';
-  const unit = byView ? (drawn?.kind === 'density' ? ['person', 'people'] : ['door', 'doors']) : null;
+  const unit = byView ? (drawn?.kind === 'density' ? 'map.count.people' : 'map.count.doors') : null;
   const shownN = counts[filter];
   // Nothing drawn yet — the first answer is on its way: "Loading…", never a 0.
   // (No signal: the strip under the nav says so; nothing is on its way.)
   const paused = viewQ.fetchStatus === 'paused' || densQ.fetchStatus === 'paused';
   const opening = doorsQ.isPending || (byView && !drawn && !viewFailed && !paused);
-  const pillN = opening ? 'Loading…'
+  const pillN = opening ? mt('map.loading')
     : shownN === null || (byView && !drawn) ? ''
-      : unit ? `${num(shownN ?? 0)} ${shownN === 1 ? unit[0] : unit[1]}` : num(shownN ?? 0);
+      : unit ? countOf(unit, shownN ?? 0) : num(shownN ?? 0);
   // A map request out for more than a moment says so beside the count; what
   // was drawn stays until its answer is in.
   const slow = useSlow(Boolean(byView && (viewQ.isFetching || densQ.isFetching)) || doorQ.isFetching || spotBusy);
@@ -2901,8 +2899,8 @@ export default function MapPage() {
   const patches = byView && drawn?.kind === 'density';
   const anySquare = buildingItems.length > 0 || leanShown.some(isBuildingDot);
   const keyWords = nobodyHere || !byView ? null
-    : patches ? 'Each square is a block — zoom in for doors'
-      : drawn?.kind === 'dots' || (drawn && !pinsOn) ? (anySquare ? 'Each dot is a door, each square a building' : 'Each dot is a door') : null;
+    : patches ? mt('map.key.blocks')
+      : drawn?.kind === 'dots' || (drawn && !pinsOn) ? (anySquare ? mt('map.key.dotsSquares') : mt('map.key.dots')) : null;
   // First visit (volunteers): "Tap a house to start" under the pill, only on
   // the plain map with houses to tap — never over a card, sheet or mode bar.
   // Opening any door counts as having started.
@@ -3038,7 +3036,7 @@ export default function MapPage() {
           big list is drawn as (density · dots · rows), and whether the street
           map's tiles are coming (ok · down). */}
       <div
-        className="map-canvas" ref={canvasRef} role="application" aria-label="Canvass map"
+        className="map-canvas" ref={canvasRef} role="application" aria-label={mt('map.canvas')}
         data-doors={visible.length + leanShown.length} data-zoom={zoom ?? ''} data-view={big ? drawn?.kind || '' : doorsQ.data ? 'all' : ''}
         data-tiles={street.why === 'notice' ? 'notice' : street.down ? 'down' : street.any ? 'ok' : ''}
       />
@@ -3050,44 +3048,44 @@ export default function MapPage() {
             // tappable, and the map slides down by its height when drawing starts.
             <div className="map-mode map-mode--draw">
               <span role="status" className="map-mode__count">
-                {drawCount === 0 ? 'Tap a corner' : <><strong>{drawCount}</strong> {drawCount === 1 ? 'corner' : 'corners'}</>}
+                {drawCount === 0 ? mt('map.draw.tap') : mt('map.draw.corners', { n: drawCount, count: <strong key="count">{drawCount}</strong> })}
               </span>
               <span className="map-mode__btns">
-                <button type="button" className="btn" onClick={undoPoint} disabled={!drawCount}>Undo</button>
-                <button type="button" className={`btn${drawCount >= 3 ? ' map-mode__go' : ''}`} onClick={finishDraw} disabled={drawCount < 3}>Finish</button>
-                <button type="button" className="btn map-mode__x" onClick={cancelMode} aria-label="Cancel drawing" title="Cancel">✕</button>
+                <button type="button" className="btn" onClick={undoPoint} disabled={!drawCount}>{mt('map.draw.undo')}</button>
+                <button type="button" className={`btn${drawCount >= 3 ? ' map-mode__go' : ''}`} onClick={finishDraw} disabled={drawCount < 3}>{mt('map.draw.finish')}</button>
+                <button type="button" className="btn map-mode__x" onClick={cancelMode} aria-label={mt('map.draw.cancelAria')} title={mt('map.cancel')}>✕</button>
               </span>
             </div>
           )
         ) : mode === 'place' && placing ? (
           <div className="map-mode" role="status">
             <span>
-              Tap where <strong>{placing.name}</strong> lives
+              {mt('map.place.tapWhere', { name: <strong key="name">{placing.name}</strong> })}
               {placing.address ? <span className="map-mode__sub">{doorLine(placing)}</span> : null}
             </span>
-            <button type="button" className="btn" onClick={cancelMode}>Cancel</button>
+            <button type="button" className="btn" onClick={cancelMode}>{mt('map.cancel')}</button>
           </div>
         ) : mode === 'add' ? (
           <div className="map-mode" role="status">
-            <span>{addAt ? 'Tap the map to move the pin' : 'Type the address, or tap the new door'}</span>
-            <button type="button" className="btn" onClick={cancelMode}>Cancel</button>
+            <span>{addAt ? mt('map.add.move') : mt('map.add.type')}</span>
+            <button type="button" className="btn" onClick={cancelMode}>{mt('map.cancel')}</button>
           </div>
         ) : missingPerson ? (
           <div className="map-mode" role="status">
-            <span><strong>{missingPerson.name}</strong> isn’t on the map</span>
+            <span>{mt('map.place.missing', { name: <strong key="name">{missingPerson.name}</strong> })}</span>
             <span className="map-mode__btns">
-              <button type="button" className="btn" onClick={() => { startPlacing(missingPerson); select(null); }}>Place</button>
+              <button type="button" className="btn" onClick={() => { startPlacing(missingPerson); select(null); }}>{mt('map.place.place')}</button>
               <button type="button" className="btn" onClick={() => select(null)} aria-label="Dismiss">✕</button>
             </span>
           </div>
         ) : missingGone ? (
           <div className="map-mode" role="status">
-            <span>Person not found</span>
+            <span>{mt('map.place.noPerson')}</span>
             <button type="button" className="btn" onClick={() => select(null)} aria-label="Dismiss">✕</button>
           </div>
         ) : turfMissing ? (
           <div className="map-mode" role="status">
-            <span>{canCreate ? 'Turf not found' : 'Not your turf — ask your organizer'}</span>
+            <span>{canCreate ? mt('map.turf.notFound') : mt('map.turf.notYours')}</span>
             <button type="button" className="btn" onClick={() => select(null)} aria-label="Dismiss">✕</button>
           </div>
         ) : (
@@ -3101,13 +3099,13 @@ export default function MapPage() {
                 data-band={filters.find((f) => f.key === filter)?.band || filter}
                 aria-haspopup="dialog"
                 aria-expanded={filterOpen}
-                aria-label={`Show: ${labelOf(filter)}, ${opening ? 'loading' : shownN === null ? 'zoom in to count' : unit ? `${pillN} in view` : plural(shownN ?? 0, 'door', 'doors')}`}
+                aria-label={mt('map.show.pillAria', { filter: labelOf(filter), count: opening ? mt('map.show.pillLoading') : shownN === null ? mt('map.show.pillZoom') : unit ? mt('map.show.inView', { count: pillN }) : countOf('map.count.doors', shownN ?? 0) })}
                 onClick={() => { setFilterOpen((o) => !o); setUnlocOpen(false); }}
               >
                 <FilterGlyph />
-                <span className="map-filter-btn__label"><span className="map-filter-btn__show">Show:</span> {labelOf(filter)}</span>
+                <span className="map-filter-btn__label"><span className="map-filter-btn__show">{mt('map.show.label')}</span> {labelOf(filter)}</span>
                 <span className="map-filter-btn__n mono" aria-live="polite">{pillN}</span>
-                {slow && !opening && <span className="map-filter-btn__busy" aria-live="polite">Loading…</span>}
+                {slow && !opening && <span className="map-filter-btn__busy" aria-live="polite">{mt('map.loading')}</span>}
               </button>
             )}
             {/* The part of the map on screen was asked for and not answered.
@@ -3118,15 +3116,15 @@ export default function MapPage() {
                 type="button" className="map-chip map-retry"
                 onClick={() => { if (doorFailed) doorQ.refetch(); if (viewFailed && byView) (wantsPatches ? densQ : viewQ).refetch(); if (doorsQ.isError) doorsQ.refetch(); }}
               >
-                Unavailable — Try again
+                {mt('map.turf.retry')}
               </button>
             )}
             {myWalk && (
               <Link className="map-chip" to={myWalk.to}><WalkGlyph /> {myWalk.label}</Link>
             )}
             {canCreate && (
-              <button type="button" className="map-chip" onClick={startDraw} aria-label="Draw a turf">
-                <TurfGlyph /> Draw turf
+              <button type="button" className="map-chip" onClick={startDraw} aria-label={mt('map.draw.aria')}>
+                <TurfGlyph /> {mt('map.draw')}
               </button>
             )}
             {canCreate && unlocated > 0 && (
@@ -3135,20 +3133,20 @@ export default function MapPage() {
                   type="button"
                   className="map-unloc__chip"
                   aria-expanded={unlocOpen}
-                  aria-label={placingWords ? placingWords.replace(/ · /g, ', ') : `${plural(unlocated, 'person', 'people')} not on the map`}
+                  aria-label={placingWords ? placingWords.replace(/ · /g, ', ') : mt('map.place.notOnAria', { people: countOf('map.count.people', unlocated) })}
                   onClick={() => { setUnlocOpen((o) => !o); setFilterOpen(false); }}
                 >
                   <PinGlyph />
                   {placingWords
                     ? <span className="map-unloc__label">{placingWords}</span>
-                    : <><span className="map-unloc__label">Not on map</span> <span className="map-unloc__n mono">{num(unlocated)}</span></>}
+                    : <><span className="map-unloc__label">{mt('map.place.notOn')}</span> <span className="map-unloc__n mono">{num(unlocated)}</span></>}
                 </button>
                 {/* Said once when the run starts, pauses or stops — not with every count. */}
-                <span className="fk-sr" role="status">{placingRun ? (placingRun.state === 'paused' ? 'Placing addresses is paused' : 'Placing addresses on the map') : ''}</span>
+                <span className="fk-sr" role="status">{placingRun ? (placingRun.state === 'paused' ? mt('map.placing.paused') : mt('map.placing.running')) : ''}</span>
                 {unlocOpen && (
                   <span className="map-unloc__btns">
                     <button type="button" className="btn map-unloc__btn" onClick={() => { setPickerOpen(true); setAddAt(null); setUnlocOpen(false); cancelMode(); }}>
-                      Drop pins by hand
+                      {mt('map.place.byHand')}
                     </button>
                     <GeocodeButton compact onDone={onGeocoded} />
                   </span>
@@ -3158,11 +3156,11 @@ export default function MapPage() {
           </div>
         )}
         {/* No signal: these are the doors this phone kept, not live ones. */}
-        {doorsCopy && !mode && <span className="chip obx-copy map-copy" role="status">Offline copy</span>}
+        {doorsCopy && !mode && <span className="chip obx-copy map-copy" role="status">{mt('map.copy')}</span>}
         {/* Not while a street-map note shows: two layers over the doors at most. */}
         {showHint && !tileNote && (
           <div className="map-hint" role="status">
-            <span className="map-hint__text">Tap a house to start</span>
+            <span className="map-hint__text">{mt('map.hint')}</span>
             <button type="button" className="btn map-hint__x" onClick={hideHint} aria-label="Dismiss" title="Dismiss">✕</button>
           </div>
         )}
@@ -3175,25 +3173,25 @@ export default function MapPage() {
             the service that failed and what it said. */}
         {tileNote === 'down' ? (
           <div className="map-tilenote" role="status">
-            <span>{googleDemo ? googleDownWords() : street.why === 'notice' ? 'The street map isn’t showing streets' : 'The street map isn’t loading'}</span>
+            <span>{googleDemo ? googleDownWords() : street.why === 'notice' ? mt('map.tiles.noStreets') : mt('map.tiles.notLoading')}</span>
             {/* The taps stay together on one row: never "Why?" alone below. */}
             <span className="map-tilenote__acts">
               {move === 'try-other'
-                ? <button type="button" className="btn map-tilenote__btn" onClick={() => { setSwitchedTo(null); setAutoView(otherLook.key); setTapped(true); }}>Try {otherLook.label}</button>
-                : <button type="button" className="btn map-tilenote__btn" onClick={() => setTilesTry((n) => n + 1)}>Try again</button>}
-              {mayCheck && <button type="button" className="btn btn-quiet map-tilenote__btn map-tilenote__why" onClick={openCheck}>Why?</button>}
+                ? <button type="button" className="btn map-tilenote__btn" onClick={() => { setSwitchedTo(null); setAutoView(otherLook.key); setTapped(true); }}>{mt('map.tiles.tryLook', { look: otherLook.label })}</button>
+                : <button type="button" className="btn map-tilenote__btn" onClick={() => setTilesTry((n) => n + 1)}>{mt('map.tiles.again')}</button>}
+              {mayCheck && <button type="button" className="btn btn-quiet map-tilenote__btn map-tilenote__why" onClick={openCheck}>{mt('map.tiles.why')}</button>}
             </span>
           </div>
         ) : tileNote === 'offline' ? (
           <div className="map-tilenote map-tilenote--done" role="status">
-            <span>No signal — the street map is back when you are. Your doors are all here.</span>
+            <span>{mt('map.tiles.offline')}</span>
           </div>
         ) : tileNote === 'switched' ? (
           <div className="map-tilenote map-tilenote--done" role="status">
-            <span>{providerView?.fallback ? 'Google Maps isn’t loading — showing the free map'
-              : switchedWhy === 'notice' ? `The street map wasn’t showing streets — switched to ${switchedTo}`
-                : `The street map wasn’t loading — switched to ${switchedTo}`}</span>
-            {mayCheck && <span className="map-tilenote__acts"><button type="button" className="btn btn-quiet map-tilenote__btn map-tilenote__why" onClick={openCheck}>Why?</button></span>}
+            <span>{providerView?.fallback ? mt('map.tiles.googleDown')
+              : switchedWhy === 'notice' ? mt('map.tiles.switchedStreets', { look: switchedTo })
+                : mt('map.tiles.switched', { look: switchedTo })}</span>
+            {mayCheck && <span className="map-tilenote__acts"><button type="button" className="btn btn-quiet map-tilenote__btn map-tilenote__why" onClick={openCheck}>{mt('map.tiles.why')}</button></span>}
           </div>
         ) : null}
         {showKey && !mode && <MapKey squares={patches} theme={imagery ? 'imagery' : markTheme(view)} words={keyWords} />}
@@ -3205,7 +3203,7 @@ export default function MapPage() {
           filter={filter}
           onFilter={(key) => { setFilter(key); closeFilter(); }}
           counts={counts}
-          countsNote={drawn?.kind === 'density' ? `People in view, by how they’re rated — zoom in to see doors${zoomInFor ? `, and ${zoomInFor}` : ''}.` : big ? 'Doors in view.' : null}
+          countsNote={drawn?.kind === 'density' ? (zoomInFor ? mt('map.counts.peopleAnd', { what: zoomInFor }) : mt('map.counts.people')) : big ? mt('map.counts.doors') : null}
           showTurfs={showTurfs}
           onTurfs={setTurfsShown}
           turfCount={turfs.length}
@@ -3232,9 +3230,9 @@ export default function MapPage() {
         <div className="map-fabs__row">
           {/* Back to the campaign's own list from wherever the map has got to. */}
           {doorsQ.data && (big || doors.length > 0) && mode !== 'draw' && (
-            <button type="button" className="map-fab map-fab--list" onClick={fitList}>{backToMine ? 'My turf' : 'Whole list'}</button>
+            <button type="button" className="map-fab map-fab--list" onClick={fitList}>{backToMine ? mt('map.filter.mine') : mt('map.wholeList')}</button>
           )}
-          <button type="button" className="map-fab" title="Locate me" aria-label="Locate me" onClick={locateMe} disabled={locating}>
+          <button type="button" className="map-fab" title={mt('map.locate')} aria-label={mt('map.locate')} onClick={locateMe} disabled={locating}>
             <LocateGlyph />
           </button>
         </div>
@@ -3242,59 +3240,59 @@ export default function MapPage() {
           <button
             type="button"
             className={`map-fab map-fab--add${mode === 'add' ? ' is-on' : ''}`}
-            title="Add a door (or long-press the map)"
-            aria-label="Add a door"
+            title={mt('map.add.title')}
+            aria-label={mt('map.add.aria')}
             aria-pressed={mode === 'add'}
             onClick={toggleAdd}
           >
-            <span className="map-fab__plus" aria-hidden="true">+</span> Door
+            <span className="map-fab__plus" aria-hidden="true">+</span> {mt('map.add.door')}
           </button>
         )}
       </div>
 
       {noSignal ? (
         <div className="card map-empty map-offline" role="status">
-          <p>{offlineWalk ? 'No signal — your walk list still works' : 'No signal — doors load when you’re back'}</p>
+          <p>{offlineWalk ? mt('map.empty.offlineWalk') : mt('map.empty.offline')}</p>
           {offlineWalk && (
-            <Link className="btn btn-primary map-empty__btn" to={`/turfs/${offlineWalk.id}`}>Open walk list</Link>
+            <Link className="btn btn-primary map-empty__btn" to={`/turfs/${offlineWalk.id}`}>{mt('map.turf.open')}</Link>
           )}
         </div>
       ) : doorsQ.isError && (doorsQ.error?.status || keptDrawn) ? (
-        <p className="error map-error">{doorsQ.error?.status ? doorsQ.error.message : 'No signal — showing the doors already loaded'}</p>
+        <p className="error map-error">{doorsQ.error?.status ? doorsQ.error.message : mt('map.error.offline')}</p>
       ) : turfsQ.isError && !turfsQ.data ? (
-        <p className="error map-error">Turfs didn’t load</p>
+        <p className="error map-error">{mt('map.error.turfs')}</p>
       ) : null}
       {zoomNote && !hasSheet && !mode && (
         <p className="map-zoomnote" role="status">{zoomNote}</p>
       )}
       {/* No map area set for this campaign: a manager is told who sets it. */}
       {!homeView(me) && me?.role === 'manager' && !zoomNote && !nobodyHere && !hasSheet && !mode && (
-        <p className="map-zoomnote" role="status">Ask base.win to set your map area, so the map opens on your city.</p>
+        <p className="map-zoomnote" role="status">{mt('map.empty.area')}</p>
       )}
       {nobodyHere && !zoomNote && !hasSheet && !mode && (
         <div className="map-nobody" role="status">
-          <span>Nobody on file here</span>
-          <button type="button" className="btn map-nobody__btn" onClick={fitList}>Back to your list</button>
+          <span>{mt('map.empty.nobody')}</span>
+          <button type="button" className="btn map-nobody__btn" onClick={fitList}>{mt('map.empty.back')}</button>
         </div>
       )}
       {showEmpty && (
         <div className="card map-empty">
           {doorsData?.scope === 'turfs' && !doorsData.turfs ? (
-            <p>No turf yet — your organizer gives you one, and its doors show here</p>
+            <p>{mt('map.empty.noTurf')}</p>
           ) : doorsData?.scope === 'turfs' ? (
-            <p>No doors in your turfs yet — ask your organizer</p>
+            <p>{mt('map.empty.noDoorsTurf')}</p>
           ) : unlocated > 0 ? (
             <>
-              <p>{plural(unlocated, 'person needs', 'people need')} a pin</p>
-              <button type="button" className="btn btn-primary map-empty__btn" onClick={() => { setPickerOpen(true); setAddAt(null); cancelMode(); }}>Place</button>
+              <p>{countOf('map.empty.needPin', unlocated)}</p>
+              <button type="button" className="btn btn-primary map-empty__btn" onClick={() => { setPickerOpen(true); setAddAt(null); cancelMode(); }}>{mt('map.place.place')}</button>
             </>
           ) : canCreate ? (
             <>
-              <p>No doors yet</p>
-              <button type="button" className="btn btn-primary map-empty__btn" onClick={toggleAdd}>+ Add door</button>
+              <p>{mt('map.empty.noDoors')}</p>
+              <button type="button" className="btn btn-primary map-empty__btn" onClick={toggleAdd}>{mt('map.add.button')}</button>
             </>
           ) : (
-            <p>No doors yet — ask your organizer</p>
+            <p>{mt('map.empty.noDoorsAsk')}</p>
           )}
         </div>
       )}
@@ -3345,7 +3343,7 @@ export default function MapPage() {
                 label: ready ? unitLine(bld, row) : doorTitle(selectedDoor),
                 onBack: backToBuilding,
                 onNext: () => (next ? openUnit(next) : backToBuilding()),
-                nextLabel: next ? `Next unit · ${rowMark(next.row)}` : null,
+                nextLabel: next ? mt('map.unit.next', { unit: rowMark(next.row) }) : null,
                 // A knock sent (not queued: the outbox has those) counts
                 // on the sheet at once, before the building is read again.
                 onLogged: (person, via, outcome, r) => {
@@ -3408,7 +3406,7 @@ export default function MapPage() {
 
       {checkSheetOpen && (
         <>
-          <button type="button" className="map-scrim" aria-label="Close the map check" tabIndex={-1} onClick={closeCheck} />
+          <button type="button" className="map-scrim" aria-label={mt('map.check.close')} tabIndex={-1} onClick={closeCheck} />
           <MapCheck facts={checkFacts} onClose={closeCheck} onAgain={checkAgain} />
         </>
       )}

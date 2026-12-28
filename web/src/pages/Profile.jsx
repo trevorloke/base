@@ -13,6 +13,7 @@ import { apiGet } from '../api.js';
 import GoogleNotice from '../components/GoogleNotice.jsx';
 import TwoStepCard from '../components/TwoStep.jsx';
 import { PasskeyCard } from '../components/Passkeys.jsx';
+import LanguageCard from '../components/LanguageCard.jsx';
 import CalendarFeedCard from '../components/CalendarFeed.jsx';
 import GcalCard from '../components/GcalCard.jsx';
 import GoogleCard from '../components/GoogleCard.jsx';
@@ -35,6 +36,7 @@ export default function Profile() {
       </dl>
       <TwoStepCard me={me} />
       <PasskeyCard me={me} />
+      <LanguageCard me={me} />
       {/* The plain calendar link first; then the Google pieces together. */}
       <CalendarFeedCard me={me} />
       <GcalCard me={me} />

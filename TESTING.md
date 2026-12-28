@@ -1210,6 +1210,16 @@ comes back, or asks if words were typed meanwhile).
   `server/test/site-pictures.test.js` (sizes, focus, descriptions, srcset);
   in a browser: `e2e-site-admin.mjs`.
 
+- **The app in another language** (Settings → Languages; Your profile):
+  base.win ships drafted words (`shared/i18n/locales/<code>/`, written with
+  `node scripts/i18n-draft.mjs <code> <draft.json>`); a manager reads
+  Français beside the English, ticks that they were read, **Approve these
+  words**, **Switch on for members**; then Your profile → Language →
+  Français, and Passkeys reads "Clés d’accès". A word whose English or
+  translation changes later is English again until approved again. Only
+  the screens already behind `t()` change. Tests:
+  `server/test/langreview.test.js`; in a browser, `e2e-app-language.mjs`.
+
 - **Languages** (Website → Languages): with no key it says to add one;
   with it, Settings → Services → **Check translation**; **Turn on** ਪੰਜਾਬੀ
   (its estimate) and 中文, fill Authorized by, approve the words the law

@@ -6,10 +6,10 @@
 // The words, buttons and the won't-fill-in check: FillWords.js.
 // The newest lines go through t() (shared/i18n/en/ladders.js).
 import english from '@base-win/shared/i18n/en/ladders.js';
-import { makeT } from '@base-win/shared/i18n/t.js';
+import { liveT } from '../lang-store.js';
 import { fillWords } from './FillWords.js';
 
-const t = makeT('en', { english });
+const t = liveT(english);
 
 const words = fillWords([
   { key: 'first_name', word: '[first name]', button: '+ First name', typed: /\[\s*first[\s_-]*name\s*\]/gi, hint: /name/i },

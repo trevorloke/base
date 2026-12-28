@@ -21,8 +21,7 @@ import DriveSent from '../components/DriveSent.jsx';
 import './shifts.css';
 import './data.css';
 import { at } from '../base.js';
-import { makeT } from '@base-win/shared/i18n/t.js';
-import { makeFormat } from '@base-win/shared/i18n/format.js';
+import { liveT, liveFormat } from '../lang-store.js';
 import reportsEnglish from '@base-win/shared/i18n/en/reports.js';
 import { DeleteImports } from '../components/DeletePeople.jsx';
 import { UseLimitsList } from '../components/UseLimits.jsx';
@@ -102,8 +101,8 @@ export default function DataPage() {
   );
 }
 
-const reportsT = makeT('en', { english: reportsEnglish });
-const fmt = makeFormat('en');
+const reportsT = liveT(reportsEnglish);
+const fmt = liveFormat();
 
 // Every entry in the books, checked link by link (lib/events.js verifyChain).
 function CheckRecords() {

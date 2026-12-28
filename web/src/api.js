@@ -1,5 +1,6 @@
 // Thin fetch layer over the v2 API. Cookie session auth; money is always
 // integer cents on the wire and dollars on screen.
+import { appLang } from './lang-store.js';
 import { NS, OLD_NS, at } from './base.js';
 import { sawServerBuild } from './build.js';
 import { sawPeopleDeleted, sawLeftOut } from './peopleDeleted.js';
@@ -79,7 +80,7 @@ const unreached = (write) => () => { throw new NoSignalError(noSignalWords(write
 // signal: a search's own cancel (a newer term replaced it). A cancelled ask
 // rethrows its AbortError as it is, so it never reads as "No signal".
 export const apiGet = (path, { signal } = {}) =>
-  fetch(at(`/api${path}`), { credentials: 'same-origin', signal })
+  fetch(at(`/api${path}`), { credentials: 'same-origin', signal, ...(appLang() === 'en' ? {} : { headers: { 'X-Base-Lang': appLang() } }) })
     .catch((err) => { if (err?.name === 'AbortError') throw err; return unreached(false)(); })
     .then(handle);
 
@@ -87,7 +88,7 @@ export const apiPost = (path, body) =>
   fetch(at(`/api${path}`), {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(appLang() === 'en' ? {} : { 'X-Base-Lang': appLang() }) },
     body: JSON.stringify(body ?? {}),
   }).catch(unreached(true)).then(handle);
 

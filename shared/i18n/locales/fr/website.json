@@ -1,0 +1,802 @@
+{
+  "website.insights.tab": {
+    "text": "Chiffres",
+    "source_hash": "b55e3d51e38cf1f3",
+    "origin": "claude"
+  },
+  "website.insights.nav": {
+    "text": "Chiffres du site Web",
+    "source_hash": "45b0b5e9b16305a8",
+    "origin": "claude"
+  },
+  "website.insights.title": {
+    "text": "Chiffres du site Web",
+    "source_hash": "45b0b5e9b16305a8",
+    "origin": "claude"
+  },
+  "website.insights.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.insights.retry": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "website.insights.off.title": {
+    "text": "Les chiffres du site Web sont désactivés",
+    "source_hash": "8f11559946aef318",
+    "origin": "claude"
+  },
+  "website.insights.off.body": {
+    "text": "Activez-les pour voir combien de personnes visitent votre site Web, d’où elles viennent et combien s’inscrivent, offrent leur aide, donnent ou réservent à partir du site.",
+    "source_hash": "3d8e278e4ce86a6b",
+    "origin": "claude"
+  },
+  "website.insights.off.private": {
+    "text": "base.win compte les visites lui-même. Il ne dépose aucun témoin, ne conserve aucune adresse et n’associe jamais une visite à une personne. Les personnes qui demandent à leur navigateur de ne pas être suivies ne sont pas comptées.",
+    "source_hash": "a2f4d168b08ae3b7",
+    "origin": "claude"
+  },
+  "website.insights.off.ask": {
+    "text": "Une ou un gestionnaire de la campagne active cette fonction.",
+    "source_hash": "1d636c66597bf347",
+    "origin": "claude"
+  },
+  "website.insights.switch.label": {
+    "text": "Compter les visites du site Web",
+    "source_hash": "f694b78051d109c9",
+    "origin": "claude"
+  },
+  "website.insights.switch.hint": {
+    "text": "Désactivé jusqu’à ce qu’une ou un gestionnaire l’active. La désactivation arrête le comptage; les chiffres déjà recueillis restent.",
+    "source_hash": "540dcbdcf05255fd",
+    "origin": "claude"
+  },
+  "website.insights.switch.operator": {
+    "text": "Seuls les gestionnaires de la campagne peuvent l’activer.",
+    "source_hash": "64694f7b86c9aa45",
+    "origin": "claude"
+  },
+  "website.insights.range.label": {
+    "text": "Période",
+    "source_hash": "6b6ed0b6a3d47030",
+    "origin": "claude"
+  },
+  "website.insights.range.d7": {
+    "text": "7 derniers jours",
+    "source_hash": "98804159e2b1943c",
+    "origin": "claude"
+  },
+  "website.insights.range.d30": {
+    "text": "30 derniers jours",
+    "source_hash": "f2c268fa295c1cfb",
+    "origin": "claude"
+  },
+  "website.insights.range.d90": {
+    "text": "90 derniers jours",
+    "source_hash": "396757e667d04eb6",
+    "origin": "claude"
+  },
+  "website.insights.range.custom": {
+    "text": "Choisir des dates",
+    "source_hash": "bf3e8dfd1a19e43f",
+    "origin": "claude"
+  },
+  "website.insights.range.from": {
+    "text": "Du",
+    "source_hash": "9a0ccd7217d74fcf",
+    "origin": "claude"
+  },
+  "website.insights.range.to": {
+    "text": "Au",
+    "source_hash": "5c3d64f465623adf",
+    "origin": "claude"
+  },
+  "website.insights.range.apply": {
+    "text": "Afficher",
+    "source_hash": "977c6a135cc002f9",
+    "origin": "claude"
+  },
+  "website.insights.range.long": {
+    "text": "Choisissez au plus {n} jours.",
+    "source_hash": "5e4ba41f1d547c7f",
+    "origin": "claude"
+  },
+  "website.insights.range.order": {
+    "text": "Le premier jour doit précéder le dernier.",
+    "source_hash": "1df018a70d260913",
+    "origin": "claude"
+  },
+  "website.insights.range.future": {
+    "text": "Choisissez des jours jusqu’à aujourd’hui.",
+    "source_hash": "a022d2a69c5320f2",
+    "origin": "claude"
+  },
+  "website.insights.range.compare": {
+    "text": "Par rapport à la période du {from} au {to}",
+    "source_hash": "bc96920fb8396c76",
+    "origin": "claude"
+  },
+  "website.insights.site.label": {
+    "text": "Site Web",
+    "source_hash": "cd84bd4e01cfb8f1",
+    "origin": "claude"
+  },
+  "website.insights.site.all": {
+    "text": "Tous les sites Web",
+    "source_hash": "ee2dbe5a312bdfd0",
+    "origin": "claude"
+  },
+  "website.insights.site.main": {
+    "text": "Site Web principal",
+    "source_hash": "4fc29e2b8c16a91b",
+    "origin": "claude"
+  },
+  "website.insights.site.ext": {
+    "text": "Votre autre site Web ({host})",
+    "source_hash": "1de9984dbb8524c5",
+    "origin": "claude"
+  },
+  "website.insights.tile.visitors": {
+    "text": "Visiteurs",
+    "source_hash": "f0308fdcb699807a",
+    "origin": "claude"
+  },
+  "website.insights.tile.views": {
+    "text": "Pages vues",
+    "source_hash": "227155632c69a986",
+    "origin": "claude"
+  },
+  "website.insights.tile.conversions": {
+    "text": "Formulaires envoyés",
+    "source_hash": "f4118c0c7e16a653",
+    "origin": "claude"
+  },
+  "website.insights.tile.raised": {
+    "text": "Dons en ligne",
+    "source_hash": "4d91797bfd811e29",
+    "origin": "claude"
+  },
+  "website.insights.tile.reported": {
+    "text": "Déclaré par votre autre site Web",
+    "source_hash": "c5b906322028c991",
+    "origin": "claude"
+  },
+  "website.insights.tile.visitorsHint": {
+    "text": "Chaque visiteur compte une fois par jour : une personne qui revient deux jours différents compte donc deux fois.",
+    "source_hash": "893e716707e9f7c3",
+    "origin": "claude"
+  },
+  "website.insights.change.up": {
+    "text": "En hausse de {pct} % par rapport à {prev}",
+    "source_hash": "c1ee8d6978189e73",
+    "origin": "claude"
+  },
+  "website.insights.change.down": {
+    "text": "En baisse de {pct} % par rapport à {prev}",
+    "source_hash": "9d3a99a3b326e455",
+    "origin": "claude"
+  },
+  "website.insights.change.same": {
+    "text": "Comme avant ({prev})",
+    "source_hash": "bb24f113d7a722b3",
+    "origin": "claude"
+  },
+  "website.insights.change.new": {
+    "text": "Aucun pendant la période précédente",
+    "source_hash": "10d90efa2392762e",
+    "origin": "claude"
+  },
+  "website.insights.change.none": {
+    "text": "Aucun pour l’instant",
+    "source_hash": "40301fb7d4c1a88a",
+    "origin": "claude"
+  },
+  "website.insights.chart.title": {
+    "text": "Par jour",
+    "source_hash": "63369c5dc29ac50b",
+    "origin": "claude"
+  },
+  "website.insights.chart.visitors": {
+    "text": "Visiteurs",
+    "source_hash": "f0308fdcb699807a",
+    "origin": "claude"
+  },
+  "website.insights.chart.views": {
+    "text": "Pages vues",
+    "source_hash": "227155632c69a986",
+    "origin": "claude"
+  },
+  "website.insights.chart.table": {
+    "text": "Tableau",
+    "source_hash": "f5d218e9b231d0b0",
+    "origin": "claude"
+  },
+  "website.insights.chart.show": {
+    "text": "Afficher",
+    "source_hash": "977c6a135cc002f9",
+    "origin": "claude"
+  },
+  "website.insights.chart.now": {
+    "text": "Cette période",
+    "source_hash": "3ee6cbbc491214ee",
+    "origin": "claude"
+  },
+  "website.insights.chart.prev": {
+    "text": "La période précédente",
+    "source_hash": "919b435d4bc97956",
+    "origin": "claude"
+  },
+  "website.insights.chart.aria": {
+    "text": "{what} par jour : cette période en trait plein, la période précédente en pointillé. Le tableau donne les chiffres.",
+    "source_hash": "12f15ebb3f9a732f",
+    "origin": "claude"
+  },
+  "website.insights.chart.day": {
+    "text": "Jour",
+    "source_hash": "22d6475b46b96420",
+    "origin": "claude"
+  },
+  "website.insights.chart.dayBefore": {
+    "text": "Jour correspondant, période précédente",
+    "source_hash": "c6ec753b829c3991",
+    "origin": "claude"
+  },
+  "website.insights.chart.sent": {
+    "text": "Formulaires envoyés",
+    "source_hash": "f4118c0c7e16a653",
+    "origin": "claude"
+  },
+  "website.insights.chart.tipNow": {
+    "text": "Cette période",
+    "source_hash": "3ee6cbbc491214ee",
+    "origin": "claude"
+  },
+  "website.insights.chart.tipPrev": {
+    "text": "Avant ({day})",
+    "source_hash": "f6242dccda0d008b",
+    "origin": "claude"
+  },
+  "website.insights.chart.empty": {
+    "text": "Aucune visite comptée pendant cette période pour l’instant. Les chiffres apparaissent moins d’une minute après une visite.",
+    "source_hash": "ea85db8ef523fc39",
+    "origin": "claude"
+  },
+  "website.insights.pages.title": {
+    "text": "Pages les plus vues",
+    "source_hash": "524f28adb40735ad",
+    "origin": "claude"
+  },
+  "website.insights.pages.page": {
+    "text": "Page",
+    "source_hash": "f1a15925603662f2",
+    "origin": "claude"
+  },
+  "website.insights.col.views": {
+    "text": "Vues",
+    "source_hash": "c39603d563c83ce7",
+    "origin": "claude"
+  },
+  "website.insights.col.visitors": {
+    "text": "Visiteurs",
+    "source_hash": "f0308fdcb699807a",
+    "origin": "claude"
+  },
+  "website.insights.col.share": {
+    "text": "Part",
+    "source_hash": "ee2e7583c0a38aae",
+    "origin": "claude"
+  },
+  "website.insights.col.count": {
+    "text": "Envoyés",
+    "source_hash": "1671b575983d5730",
+    "origin": "claude"
+  },
+  "website.insights.col.amount": {
+    "text": "Dons",
+    "source_hash": "f9b702396cd83be7",
+    "origin": "claude"
+  },
+  "website.insights.other": {
+    "text": "Autres ({n})",
+    "source_hash": "de5f652a7ce28abc",
+    "origin": "claude"
+  },
+  "website.insights.empty": {
+    "text": "Rien pour l’instant pendant cette période.",
+    "source_hash": "ca5b6c319cc1341f",
+    "origin": "claude"
+  },
+  "website.insights.home": {
+    "text": "Page d’accueil",
+    "source_hash": "8d6b6e8c6eb5e415",
+    "origin": "claude"
+  },
+  "website.insights.sources.title": {
+    "text": "D’où viennent les visiteurs",
+    "source_hash": "c24dcaeb88d769b2",
+    "origin": "claude"
+  },
+  "website.insights.sources.referrers": {
+    "text": "Sites",
+    "source_hash": "2747a8f803f57792",
+    "origin": "claude"
+  },
+  "website.insights.sources.sources": {
+    "text": "Sources",
+    "source_hash": "9f127c558676b9d7",
+    "origin": "claude"
+  },
+  "website.insights.sources.mediums": {
+    "text": "Supports",
+    "source_hash": "f4d2fd7c92aa118d",
+    "origin": "claude"
+  },
+  "website.insights.sources.campaigns": {
+    "text": "Campagnes",
+    "source_hash": "4106332954da57ad",
+    "origin": "claude"
+  },
+  "website.insights.sources.direct": {
+    "text": "Adresse tapée ou favori",
+    "source_hash": "4368b575d519c8d1",
+    "origin": "claude"
+  },
+  "website.insights.sources.hint": {
+    "text": "Les sources, les supports et les campagnes viennent des liens marqués ?utm_source=, ?utm_medium= et ?utm_campaign= (ou ?source=).",
+    "source_hash": "f30239f80e9f848b",
+    "origin": "claude"
+  },
+  "website.insights.sources.site": {
+    "text": "Site",
+    "source_hash": "e3046526f0abe52d",
+    "origin": "claude"
+  },
+  "website.insights.sources.tag": {
+    "text": "Marqueur",
+    "source_hash": "761f1675ba0f3fc5",
+    "origin": "claude"
+  },
+  "website.insights.audience.title": {
+    "text": "Appareils et langues",
+    "source_hash": "20d630923f1fae43",
+    "origin": "claude"
+  },
+  "website.insights.audience.devices": {
+    "text": "Appareils",
+    "source_hash": "f6c3a73687697e7e",
+    "origin": "claude"
+  },
+  "website.insights.audience.langs": {
+    "text": "Langues du navigateur",
+    "source_hash": "92e8288461ba4cf8",
+    "origin": "claude"
+  },
+  "website.insights.audience.countries": {
+    "text": "Pays",
+    "source_hash": "f312715767f52133",
+    "origin": "claude"
+  },
+  "website.insights.audience.device": {
+    "text": "Appareil",
+    "source_hash": "061514707e4bbacc",
+    "origin": "claude"
+  },
+  "website.insights.audience.lang": {
+    "text": "Langue",
+    "source_hash": "0e4fdce6f89d1296",
+    "origin": "claude"
+  },
+  "website.insights.audience.country": {
+    "text": "Pays",
+    "source_hash": "1c6b203c8f616956",
+    "origin": "claude"
+  },
+  "website.insights.audience.unknown": {
+    "text": "Non précisé",
+    "source_hash": "9ae2227cff72a008",
+    "origin": "claude"
+  },
+  "website.insights.device.phone": {
+    "text": "Téléphone",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "website.insights.device.tablet": {
+    "text": "Tablette",
+    "source_hash": "bb36fa1d61827a44",
+    "origin": "claude"
+  },
+  "website.insights.device.desktop": {
+    "text": "Ordinateur",
+    "source_hash": "e46af32d950919c9",
+    "origin": "claude"
+  },
+  "website.insights.conv.title": {
+    "text": "Ce que les gens ont envoyé",
+    "source_hash": "64a840608d6fc5f5",
+    "origin": "claude"
+  },
+  "website.insights.conv.kind": {
+    "text": "Formulaire",
+    "source_hash": "b2464a3d9d93a965",
+    "origin": "claude"
+  },
+  "website.insights.conv.empty": {
+    "text": "Aucun formulaire envoyé à partir du site Web pendant cette période.",
+    "source_hash": "ff67211869b14e89",
+    "origin": "claude"
+  },
+  "website.insights.conv.tickets": {
+    "text": {
+      "one": "{n} réservation d’événement à partir du site Web",
+      "many": "{n} de réservations d’événement à partir du site Web",
+      "other": "{n} réservations d’événement à partir du site Web"
+    },
+    "source_hash": "9f0beaa4b563a8a3",
+    "origin": "claude"
+  },
+  "website.insights.conv.bySource": {
+    "text": "Formulaires envoyés, par source",
+    "source_hash": "2f1a71b7e4ad0f12",
+    "origin": "claude"
+  },
+  "website.insights.conv.noSource": {
+    "text": "Aucune source",
+    "source_hash": "7b873963d0547cc4",
+    "origin": "claude"
+  },
+  "website.insights.conv.reported": {
+    "text": "Déclaré par votre autre site Web",
+    "source_hash": "c5b906322028c991",
+    "origin": "claude"
+  },
+  "website.insights.conv.reportedHint": {
+    "text": "Votre site Web hébergé ailleurs indique que ces formulaires y ont été envoyés. base.win ne les a pas vérifiés; ils ne figurent donc pas dans Formulaires envoyés ni dans Dons en ligne.",
+    "source_hash": "eaea3a743eedecdb",
+    "origin": "claude"
+  },
+  "website.insights.kind.petition": {
+    "text": "Signatures de pétition",
+    "source_hash": "845cce6a1ec6857c",
+    "origin": "claude"
+  },
+  "website.insights.kind.pledge": {
+    "text": "Engagements",
+    "source_hash": "55c6770bce2fba55",
+    "origin": "claude"
+  },
+  "website.insights.kind.newsletter": {
+    "text": "Abonnements à l’infolettre",
+    "source_hash": "22c623e79f633a67",
+    "origin": "claude"
+  },
+  "website.insights.kind.volunteer": {
+    "text": "Offres de bénévolat",
+    "source_hash": "1af79ad8df1d5ce4",
+    "origin": "claude"
+  },
+  "website.insights.kind.rsvp": {
+    "text": "Réponses aux invitations",
+    "source_hash": "97bd5bb69da9e0b6",
+    "origin": "claude"
+  },
+  "website.insights.kind.contact": {
+    "text": "Messages",
+    "source_hash": "5faa12b700721314",
+    "origin": "claude"
+  },
+  "website.insights.kind.join": {
+    "text": "Formulaires d’adhésion",
+    "source_hash": "c65e3aef0f1c0463",
+    "origin": "claude"
+  },
+  "website.insights.kind.donate": {
+    "text": "Dons",
+    "source_hash": "9b5e097ff92e1771",
+    "origin": "claude"
+  },
+  "website.insights.kind.ticket": {
+    "text": "Réservations d’événement",
+    "source_hash": "cc7ec20d85edb7c3",
+    "origin": "claude"
+  },
+  "website.insights.kind.tickets": {
+    "text": "Réservations d’événement",
+    "source_hash": "cc7ec20d85edb7c3",
+    "origin": "claude"
+  },
+  "website.insights.kind.signup": {
+    "text": "Inscriptions",
+    "source_hash": "11f724d5d3989d38",
+    "origin": "claude"
+  },
+  "website.insights.kind.other": {
+    "text": "Autres formulaires",
+    "source_hash": "36cfc6406ed7ae91",
+    "origin": "claude"
+  },
+  "website.insights.kind.ext": {
+    "text": "{kind} (autre site Web)",
+    "source_hash": "a120ca31a120f56b",
+    "origin": "claude"
+  },
+  "website.insights.funnel.title": {
+    "text": "De la visite à l’envoi, par formulaire",
+    "source_hash": "e6d539d6d2bf9281",
+    "origin": "claude"
+  },
+  "website.insights.funnel.form": {
+    "text": "Formulaire",
+    "source_hash": "b2464a3d9d93a965",
+    "origin": "claude"
+  },
+  "website.insights.funnel.views": {
+    "text": "Pages vues",
+    "source_hash": "227155632c69a986",
+    "origin": "claude"
+  },
+  "website.insights.funnel.started": {
+    "text": "Commencés",
+    "source_hash": "2f8b51f64557b2de",
+    "origin": "claude"
+  },
+  "website.insights.funnel.sent": {
+    "text": "Envoyés",
+    "source_hash": "1671b575983d5730",
+    "origin": "claude"
+  },
+  "website.insights.funnel.rate": {
+    "text": "Envois par vue",
+    "source_hash": "d58f6e60d1bdde11",
+    "origin": "claude"
+  },
+  "website.insights.funnel.hint": {
+    "text": "Approximatif : les personnes qui demandent à ne pas être suivies envoient quand même des formulaires, et un navigateur sans JavaScript envoie un formulaire sans « commencé ».",
+    "source_hash": "decd216d737dbda1",
+    "origin": "claude"
+  },
+  "website.insights.funnel.empty": {
+    "text": "Aucun formulaire du site Web n’a été commencé ni envoyé pendant cette période.",
+    "source_hash": "7d1b6ecf45fa4596",
+    "origin": "claude"
+  },
+  "website.insights.funnel.on": {
+    "text": "{kind} sur {page}",
+    "source_hash": "fd7a6d3a1d2b4ce8",
+    "origin": "claude"
+  },
+  "website.insights.funnel.gone": {
+    "text": "une page retirée depuis",
+    "source_hash": "c7180125f491c069",
+    "origin": "claude"
+  },
+  "website.insights.set.title": {
+    "text": "Paramètres",
+    "source_hash": "3c3ebb9e731af521",
+    "origin": "claude"
+  },
+  "website.insights.set.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "website.insights.set.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "website.insights.set.saved": {
+    "text": "Enregistré",
+    "source_hash": "d389ab991196f894",
+    "origin": "claude"
+  },
+  "website.insights.set.ext.title": {
+    "text": "Votre site Web hébergé ailleurs",
+    "source_hash": "051ca0292314a3e2",
+    "origin": "claude"
+  },
+  "website.insights.set.ext.body": {
+    "text": "Si le site Web de votre campagne n’est pas fait dans base.win, collez cette ligne vers la fin de chaque page. Elle compte les visites de la même façon, à partir des adresses ci-dessous seulement.",
+    "source_hash": "cb27038e9e5b4e94",
+    "origin": "claude"
+  },
+  "website.insights.set.ext.copy": {
+    "text": "Copier",
+    "source_hash": "605aae39f44a94a1",
+    "origin": "claude"
+  },
+  "website.insights.set.ext.copied": {
+    "text": "Copié",
+    "source_hash": "e308876b4950deaf",
+    "origin": "claude"
+  },
+  "website.insights.set.ext.twice": {
+    "text": "Si ce site Web compte déjà ses propres visites, désactivez l’un des deux, sinon les visites seront comptées deux fois.",
+    "source_hash": "d0e9f78b9d6b4d61",
+    "origin": "claude"
+  },
+  "website.insights.set.ext.convert": {
+    "text": "Pour compter un formulaire envoyé là-bas, appelez baseInsights.convert('signup') après l’envoi (ou volunteer, donate, contact, petition, rsvp).",
+    "source_hash": "dd7ee34297ec02c8",
+    "origin": "claude"
+  },
+  "website.insights.set.origins": {
+    "text": "Adresses d’où il peut compter",
+    "source_hash": "a048a24e0f8659a3",
+    "origin": "claude"
+  },
+  "website.insights.set.originsHint": {
+    "text": "https:// et l’adresse seulement, comme https://www.yourcampaign.ca. Jusqu’à 5.",
+    "source_hash": "f19f1c97588417ca",
+    "origin": "claude"
+  },
+  "website.insights.set.originFixed": {
+    "text": "{origin} (réglée pour ce serveur)",
+    "source_hash": "e1b165e091f73bd3",
+    "origin": "claude"
+  },
+  "website.insights.set.originAdd": {
+    "text": "Ajouter une adresse",
+    "source_hash": "e20bc330646c2a72",
+    "origin": "claude"
+  },
+  "website.insights.set.originRemove": {
+    "text": "Retirer {origin}",
+    "source_hash": "4eb7a1829a586a16",
+    "origin": "claude"
+  },
+  "website.insights.set.tags.title": {
+    "text": "Vos propres outils d’analyse (facultatif)",
+    "source_hash": "7bdd62e6e9749c26",
+    "origin": "claude"
+  },
+  "website.insights.set.tags.body": {
+    "text": "Si vous utilisez aussi Google Analytics, Google Tag Manager ou un pixel Meta, ajoutez son identifiant. Sur votre site base.win à son propre domaine, il se charge seulement après qu’une personne a accepté les témoins : une petite bannière le lui demande d’abord, et rien de Google ni de Meta ne se charge avant son accord ni en cas de refus.",
+    "source_hash": "c7f0f9ee24339339",
+    "origin": "claude"
+  },
+  "website.insights.set.tags.privacy": {
+    "text": "Avant d’en ajouter un, votre page de confidentialité doit dire que le site l’utilise et ce qu’il recueille.",
+    "source_hash": "67a0c20a2f01ef95",
+    "origin": "claude"
+  },
+  "website.insights.set.tags.privacyLink": {
+    "text": "Lien vers votre page de confidentialité",
+    "source_hash": "0b190c6361b5b7a1",
+    "origin": "claude"
+  },
+  "website.insights.set.tags.named": {
+    "text": "Votre page de confidentialité doit nommer {names}.",
+    "source_hash": "43c6e61add3fbc3e",
+    "origin": "claude"
+  },
+  "website.insights.set.tags.gtm": {
+    "text": "Tag Manager ne peut charger ici que les outils de Google; une balise d’une autre entreprise est bloquée.",
+    "source_hash": "a4bda0f76cacacb7",
+    "origin": "claude"
+  },
+  "website.insights.set.name.ga4": {
+    "text": "Google Analytics",
+    "source_hash": "8e4cd22608caaa0b",
+    "origin": "claude"
+  },
+  "website.insights.set.name.gtm": {
+    "text": "Google Tag Manager",
+    "source_hash": "75bd6fa850d170b1",
+    "origin": "claude"
+  },
+  "website.insights.set.name.meta-pixel": {
+    "text": "Pixel Meta",
+    "source_hash": "55c7f1f7e1cc19fc",
+    "origin": "claude"
+  },
+  "website.insights.set.ga4": {
+    "text": "Identifiant de mesure Google Analytics 4",
+    "source_hash": "86b4852a7ec24d45",
+    "origin": "claude"
+  },
+  "website.insights.set.ga4Hint": {
+    "text": "Commence par G-, comme G-AB12CD34EF",
+    "source_hash": "a9cdb6950f4c5fde",
+    "origin": "claude"
+  },
+  "website.insights.set.gtm": {
+    "text": "Identifiant Google Tag Manager",
+    "source_hash": "91a29343d740ab7e",
+    "origin": "claude"
+  },
+  "website.insights.set.gtmHint": {
+    "text": "Commence par GTM-, comme GTM-AB12CD3",
+    "source_hash": "f02323a01146c44e",
+    "origin": "claude"
+  },
+  "website.insights.set.meta": {
+    "text": "Identifiant du pixel Meta",
+    "source_hash": "161d5f1521dc3818",
+    "origin": "claude"
+  },
+  "website.insights.set.metaHint": {
+    "text": "Chiffres seulement, comme 123456789012345",
+    "source_hash": "0aee50cfbe8c8b3e",
+    "origin": "claude"
+  },
+  "website.insights.set.weekly": {
+    "text": "Envoyer un résumé par courriel aux gestionnaires chaque lundi",
+    "source_hash": "274ffb3b13e45236",
+    "origin": "claude"
+  },
+  "website.insights.set.weeklyHint": {
+    "text": "Les visiteurs, les pages vues et les formulaires envoyés de la semaine dernière. Désactivé à moins que vous ne l’activiez.",
+    "source_hash": "635de02024b91511",
+    "origin": "claude"
+  },
+  "website.insights.today.line": {
+    "text": {
+      "one": "Site Web · {n} visiteur cette semaine",
+      "many": "Site Web · {n} de visiteurs cette semaine",
+      "other": "Site Web · {n} visiteurs cette semaine"
+    },
+    "source_hash": "4f99007fb0a797ed",
+    "origin": "claude"
+  },
+  "website.insights.today.up": {
+    "text": "en hausse de {pct} %",
+    "source_hash": "c4e35671169f1955",
+    "origin": "claude"
+  },
+  "website.insights.today.down": {
+    "text": "en baisse de {pct} %",
+    "source_hash": "cea6d4b66bd302fe",
+    "origin": "claude"
+  },
+  "website.insights.today.same": {
+    "text": "comme la semaine dernière",
+    "source_hash": "708d0e433e72e717",
+    "origin": "claude"
+  },
+  "website.insights.today.sent": {
+    "text": {
+      "one": "{n} formulaire envoyé",
+      "many": "{n} de formulaires envoyés",
+      "other": "{n} formulaires envoyés"
+    },
+    "source_hash": "48cdc343bb8a6561",
+    "origin": "claude"
+  },
+  "website.languages.help": {
+    "text": "Votre site Web dans n’importe laquelle de {n} langues, traduit à la publication et vérifié par des personnes.",
+    "source_hash": "0b238bd5ccb92a51",
+    "origin": "claude"
+  },
+  "website.languages.add.title": {
+    "text": "Ajouter une langue",
+    "source_hash": "8136a589a0ecf066",
+    "origin": "claude"
+  },
+  "website.languages.add.find": {
+    "text": "Trouver une langue",
+    "source_hash": "9f068b333575c122",
+    "origin": "claude"
+  },
+  "website.languages.add.shown": {
+    "text": {
+      "one": "{n} langue",
+      "many": "{n} de langues",
+      "other": "{n} langues"
+    },
+    "source_hash": "b587f3606879d3fd",
+    "origin": "claude"
+  },
+  "website.languages.count": {
+    "text": {
+      "one": "{n} langue",
+      "many": "{n} de langues",
+      "other": "{n} langues"
+    },
+    "source_hash": "b587f3606879d3fd",
+    "origin": "claude"
+  }
+}

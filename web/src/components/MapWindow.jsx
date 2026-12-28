@@ -13,6 +13,7 @@
 import { Component, Suspense, lazy, useId, useState } from 'react';
 import { NS } from '../base.js';
 import { useBandTurfs } from '../pages/mapQueries.js';
+import { t } from '../shell-words.js';
 import './mapwindow.css';
 
 const readOpen = (key) => { try { return localStorage.getItem(key) !== 'closed'; } catch { return true; } };
@@ -31,8 +32,8 @@ class ChunkBoundary extends Component {
     if (!this.state.failed) return this.props.children;
     return (
       <p className="mapwindow__fail" role="status">
-        <span>Unavailable</span>
-        <button type="button" className="btn btn-quiet mapwindow__retry" onClick={this.props.onRetry}>Try again</button>
+        <span>{t('common.unavailable')}</span>
+        <button type="button" className="btn btn-quiet mapwindow__retry" onClick={this.props.onRetry}>{t('common.again')}</button>
       </p>
     );
   }
@@ -41,16 +42,16 @@ class ChunkBoundary extends Component {
 function BandMeta({ me }) {
   const q = useBandTurfs(me);
   const n = (q.data?.turfs ?? []).length;
-  const count = `${num(n)} ${n === 1 ? 'walk list' : 'walk lists'}`;
+  const count = t('common.map.lists', { n, count: num(n) });
   // The live read failed: an older copy kept on this device is said to be
   // one ("as of" its time), and an empty copy never reads as "none yet".
   if (q.isError) {
-    if (!n) return 'Unavailable';
+    if (!n) return t('common.unavailable');
     const at = q.dataUpdatedAt ? new Date(q.dataUpdatedAt).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' }) : null;
-    return at ? `${count} · as of ${at}` : `${count} · an older copy`;
+    return at ? t('common.map.asOf', { lists: count, time: at }) : t('common.map.older', { lists: count });
   }
-  if (q.data) return n ? count : 'No walk lists yet';
-  return 'Loading…';
+  if (q.data) return n ? count : t('common.map.none');
+  return t('common.loading');
 }
 
 export default function MapWindow({ me, shape = 'window', turfId = null }) {
@@ -60,12 +61,12 @@ export default function MapWindow({ me, shape = 'window', turfId = null }) {
   const bodyId = useId();
   const flip = () => { setOpen((o) => { writeOpen(key, !o); return !o; }); };
   return (
-    <section className={`mapwindow mapwindow--${band ? 'band' : 'window'}`} aria-label="Map">
+    <section className={`mapwindow mapwindow--${band ? 'band' : 'window'}`} aria-label={t('common.map.title')}>
       <button type="button" className="mapwindow__toggle" aria-expanded={open} aria-controls={bodyId} onClick={flip}>
-        <strong>Map</strong>
+        <strong>{t('common.map.title')}</strong>
         {/* The window sits under the walk list's own line (its name, its doors
             left): it says nothing more while open, and how to open it while folded. */}
-        <span className="mapwindow__meta">{band ? <BandMeta me={me} /> : open ? null : 'Show the map'}</span>
+        <span className="mapwindow__meta">{band ? <BandMeta me={me} /> : open ? null : t('common.map.show')}</span>
         <svg className="mapwindow__chev" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
           <path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -73,7 +74,7 @@ export default function MapWindow({ me, shape = 'window', turfId = null }) {
       <div id={bodyId} className="mapwindow__body" hidden={!open}>
         {open && (
           <ChunkBoundary onRetry={() => window.location.reload()}>
-            <Suspense fallback={<p className="mapwindow__wait" role="status">Loading the map…</p>}>
+            <Suspense fallback={<p className="mapwindow__wait" role="status">{t('common.map.loading')}</p>}>
               <Inner me={me} band={band} turfId={turfId} />
             </Suspense>
           </ChunkBoundary>

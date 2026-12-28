@@ -6,9 +6,9 @@
 import { authorizedSet } from '@base-win/shared/site/authorized';
 import { langWord } from '@base-win/shared/site/languages';
 import english from '@base-win/shared/i18n/en/website.js';
-import { makeT } from '@base-win/shared/i18n/t.js';
+import { liveT } from '../lang-store.js';
 
-const t = makeT('en', { english });
+const t = liveT(english);
 
 export const publishedWords = ({ langs = [], org = {}, older = 0 } = {}) => {
   // Each language by its own name (both Chinese scripts as 中文); past three, a count.

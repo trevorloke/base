@@ -12,6 +12,7 @@
 // shouldn't pay for it until they open it.
 // Desk-only screens sit under one area guard: someone without the area lands
 // back on Today (the server refuses their data anyway).
+import { useAppLanguage } from './i18n.js';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, Outlet, useOutletContext, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -153,6 +154,8 @@ function RequireAuth({ mode }) {
   });
   // Signed in: the demo's jump worked, so a later sign-out (the demo made
   // again) jumps straight back in (pages/Login.jsx).
+  // The member's own language, while the campaign offers it (i18n.js).
+  const { lang } = useAppLanguage(me.data, apiGet);
   const signedInAs = me.data?.user?.id;
   useEffect(() => { if (signedInAs) forgetDemoJump(); }, [signedInAs]);
   if (me.isLoading) return null;
@@ -171,7 +174,7 @@ function RequireAuth({ mode }) {
   // An election-day sign-in code works for Who voted only (ext/voted).
   if (me.data?.scope === 'gotv') return <GotvOnly me={me.data} screen={WhoVoted} />;
   if (mode === 'admin' && me.data?.user && !mayAdmin(me.data)) return <NotForYou me={me.data} />;
-  return <Shell me={me.data} mode={mode} />;
+  return <Shell key={lang} me={me.data} mode={mode} />;
 }
 
 // The admin, opened by a volunteer: not theirs — the field app is.

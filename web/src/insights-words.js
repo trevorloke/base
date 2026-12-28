@@ -11,11 +11,10 @@
 //   kindWord(kind)        a form's kind in words ('ext:signup' too)
 //   dayWords(day, style)  a YYYY-MM-DD day in words, never shifted by a zone
 import english from '@base-win/shared/i18n/en/website.js';
-import { makeT } from '@base-win/shared/i18n/t.js';
-import { makeFormat } from '@base-win/shared/i18n/format.js';
+import { liveT, liveFormat } from './lang-store.js';
 
-export const fmt = makeFormat('en');
-export const t = makeT('en', { english, number: (n) => fmt.number(n) });
+export const fmt = liveFormat();
+export const t = liveT(english, { number: (n) => fmt.number(n) });
 
 export const insightsOn = (me) => me?.workspace?.settings?.insights === true;
 export const mayInsights = (me) => me?.role === 'manager'

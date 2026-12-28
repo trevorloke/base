@@ -1,6 +1,7 @@
 import { defineConfig, build } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
+import { i18nLocales } from './vite-i18n.js';
 
 // The public website's islands (src/site-islands.js) are a second build:
 // one self-contained file with a stable name, dist/site-islands.js, that
@@ -34,7 +35,7 @@ const siteIslands = () => ({
 });
 
 export default defineConfig({
-  plugins: [react(), siteIslands()],
+  plugins: [react(), i18nLocales(), siteIslands()],
   // One build for any client's path (base.win/imaginesurrey…, BASE_PATH on
   // the server). The page's own /assets links are put under it by the
   // server (server/lib/mount.js); files a script loads (lazy screens, their
