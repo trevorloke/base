@@ -1758,4 +1758,5 @@ export {
   readTable, shapeTable, decodeBytes, isSpreadsheetBinary,
   fmtN, fmtMB, plural, breathe, DELIM_NAMES, MAX_FILE_BYTES,
   Step, Bar, Reveal, InvalidList,
+  rowsWord, colsWord, sourceName, PASTED,
 };

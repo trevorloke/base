@@ -132,6 +132,18 @@ try {
     check('its columns and counts read in French', /Texte collé/.test(impCols) && /2 lignes/.test(impCols) && /Nom complet/.test(impCols) && /2 colonnes sur 2/.test(impCols) && !/Match columns|Don’t import/.test(impCols), impCols.slice(0, 300));
     await page.screenshot({ path: `${SHOTS}/${label}-6b-import.png`, fullPage: true });
 
+    // Import donations: a pasted file is read, checked and counted in French.
+    await page.goto(`${BASE}/admin/money/import`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Importer des dons', level: 1 }).waitFor({ timeout: 15000 });
+    await page.getByRole('button', { name: 'Coller du texte' }).click();
+    await page.getByLabel('Un don par ligne').fill('Name,Email,Amount,Date\nAna Example,ana@example.org,50.00,2026-03-01\nBen Example,ben@example.org,20.00,2026-03-02');
+    await page.getByRole('button', { name: 'Utiliser ce texte' }).click();
+    await page.getByRole('button', { name: 'Vérifier 2 lignes' }).click();
+    await page.getByRole('button', { name: 'Importer 2 dons' }).waitFor({ timeout: 15000 });
+    const giftText = await page.locator('.imp-page').innerText();
+    check('Import donations reads in French', /Donateurs trouvés/i.test(giftText) && /Déjà ici/i.test(giftText) && !/Donors found|Already here|Import 2 gifts/i.test(giftText), giftText.slice(0, 300));
+    await page.screenshot({ path: `${SHOTS}/${label}-6d-gifts.png`, fullPage: true });
+
     // Outreach: its tabs, its one yellow button and the compose form read in French.
     await page.goto(`${BASE}/admin/outreach/email`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Communications', level: 1 }).waitFor({ timeout: 15000 });

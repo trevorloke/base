@@ -342,6 +342,11 @@
     "source_hash": "44e77d0ef637957f",
     "origin": "claude"
   },
+  "imports.err.saidAsIs": {
+    "text": "base.win a répondu : {message}",
+    "source_hash": "8944706e0fc07a65",
+    "origin": "claude"
+  },
   "imports.err.other": {
     "text": "Une erreur s’est produite ({status}). Réessayez.",
     "source_hash": "1d6bf5cd68cfc7c0",
@@ -1138,6 +1143,530 @@
   "imports.seeTag": {
     "text": "Voir « {tag} »",
     "source_hash": "f6dee6a1885d3682",
+    "origin": "claude"
+  },
+  "imports.gifts.back": {
+    "text": "← Dons",
+    "source_hash": "4c335bc362aaf317",
+    "origin": "claude"
+  },
+  "imports.gifts.title": {
+    "text": "Importer des dons",
+    "source_hash": "79bc00bb172013df",
+    "origin": "claude"
+  },
+  "imports.gifts.agentOnly": {
+    "text": "Un gestionnaire ou le trésorier importe un fichier.",
+    "source_hash": "77a19012de710793",
+    "origin": "claude"
+  },
+  "imports.gifts.err.agentOnly": {
+    "text": "Seul un gestionnaire ou le trésorier peut importer des dons.",
+    "source_hash": "35dc761a575a1607",
+    "origin": "claude"
+  },
+  "imports.gifts.method.card": {
+    "text": "Carte",
+    "source_hash": "da57ecf2afa5e638",
+    "origin": "claude"
+  },
+  "imports.gifts.method.etransfer": {
+    "text": "Virement électronique",
+    "source_hash": "a0daacd7d7b6c693",
+    "origin": "claude"
+  },
+  "imports.gifts.method.cheque": {
+    "text": "Chèque",
+    "source_hash": "9440122dcd7bba1e",
+    "origin": "claude"
+  },
+  "imports.gifts.method.cash": {
+    "text": "Comptant",
+    "source_hash": "d797760b75cc9a03",
+    "origin": "claude"
+  },
+  "imports.gifts.method.pad": {
+    "text": "Débit préautorisé",
+    "source_hash": "83f83040749357fe",
+    "origin": "claude"
+  },
+  "imports.gifts.method.inKind": {
+    "text": "En nature",
+    "source_hash": "8394df1a00053f87",
+    "origin": "claude"
+  },
+  "imports.gifts.step1.line": {
+    "text": "Un fichier CSV ou un classeur Excel (.xlsx) provenant de l’autre outil — sa première feuille.",
+    "source_hash": "e4faf6883817be40",
+    "origin": "claude"
+  },
+  "imports.gifts.paste.label": {
+    "text": "Un don par ligne",
+    "source_hash": "8b1df8b59baaf9eb",
+    "origin": "claude"
+  },
+  "imports.gifts.col.sciRows": {
+    "text": {
+      "one": "{count} numéro a perdu ses derniers chiffres dans Excel (comme 1.6047E+10). Ces lignes ne peuvent pas entrer. Mettez cette colonne au format Texte dans le tableur, enregistrez, puis choisissez le fichier de nouveau.",
+      "many": "{count} de numéros ont perdu leurs derniers chiffres dans Excel (comme 1.6047E+10). Ces lignes ne peuvent pas entrer. Mettez cette colonne au format Texte dans le tableur, enregistrez, puis choisissez le fichier de nouveau.",
+      "other": "{count} numéros ont perdu leurs derniers chiffres dans Excel (comme 1.6047E+10). Ces lignes ne peuvent pas entrer. Mettez cette colonne au format Texte dans le tableur, enregistrez, puis choisissez le fichier de nouveau."
+    },
+    "source_hash": "d4898ba400309a1d",
+    "origin": "claude"
+  },
+  "imports.gifts.col.sciPhones": {
+    "text": {
+      "one": "{count} numéro a perdu ses derniers chiffres dans Excel (comme 1.6047E+10). Ces numéros de téléphone sont laissés de côté. Mettez cette colonne au format Texte dans le tableur, enregistrez, puis choisissez le fichier de nouveau.",
+      "many": "{count} de numéros ont perdu leurs derniers chiffres dans Excel (comme 1.6047E+10). Ces numéros de téléphone sont laissés de côté. Mettez cette colonne au format Texte dans le tableur, enregistrez, puis choisissez le fichier de nouveau.",
+      "other": "{count} numéros ont perdu leurs derniers chiffres dans Excel (comme 1.6047E+10). Ces numéros de téléphone sont laissés de côté. Mettez cette colonne au format Texte dans le tableur, enregistrez, puis choisissez le fichier de nouveau."
+    },
+    "source_hash": "8734ad47aea3e10a",
+    "origin": "claude"
+  },
+  "imports.gifts.col.repeats": {
+    "text": {
+      "one": "{count} ligne répète un numéro déjà vu plus haut dans le fichier ; elle est donc laissée de côté comme étant le même don. Ce n’est pas le numéro propre à chaque don ? Réglez cette colonne sur Ne pas importer.",
+      "many": "{count} de lignes répètent un numéro déjà vu plus haut dans le fichier ; elles sont donc laissées de côté comme étant le même don. Ce n’est pas le numéro propre à chaque don ? Réglez cette colonne sur Ne pas importer.",
+      "other": "{count} lignes répètent un numéro déjà vu plus haut dans le fichier ; elles sont donc laissées de côté comme étant le même don. Ce n’est pas le numéro propre à chaque don ? Réglez cette colonne sur Ne pas importer."
+    },
+    "source_hash": "cac744bb5a94b075",
+    "origin": "claude"
+  },
+  "imports.gifts.col.badEmails": {
+    "text": {
+      "one": "{count} courriel ici n’est pas une adresse — ce don est plutôt associé par le nom du donateur.",
+      "many": "{count} de courriels ici ne sont pas des adresses — ces dons sont plutôt associés par le nom du donateur.",
+      "other": "{count} courriels ici ne sont pas des adresses — ces dons sont plutôt associés par le nom du donateur."
+    },
+    "source_hash": "2d9ac102d8e77b51",
+    "origin": "claude"
+  },
+  "imports.gifts.order.exampleIs": {
+    "text": "Dans ce fichier, {value} veut dire",
+    "source_hash": "e81c56574b0922d8",
+    "origin": "claude"
+  },
+  "imports.gifts.order.datesHave": {
+    "text": "Les dates de ce fichier commencent par",
+    "source_hash": "e29f455f4b457ca9",
+    "origin": "claude"
+  },
+  "imports.gifts.order.month": {
+    "text": "Le mois d’abord",
+    "source_hash": "76bce02bdc65418d",
+    "origin": "claude"
+  },
+  "imports.gifts.order.day": {
+    "text": "Le jour d’abord",
+    "source_hash": "35f0ea892b9c8416",
+    "origin": "claude"
+  },
+  "imports.gifts.order.mixed": {
+    "text": "Certaines dates ici ne peuvent se lire qu’avec le mois d’abord et d’autres qu’avec le jour d’abord : celles qui ne correspondent pas à votre choix ne peuvent pas être lues.",
+    "source_hash": "93b96d682b00ce57",
+    "origin": "claude"
+  },
+  "imports.gifts.paid.title": {
+    "text": "Mode de paiement de chacun",
+    "source_hash": "e17577e2b026a146",
+    "origin": "claude"
+  },
+  "imports.gifts.paid.toSay": {
+    "text": "Mode de paiement de chacun · {count} à préciser",
+    "source_hash": "030711f9f6c501e5",
+    "origin": "claude"
+  },
+  "imports.gifts.paid.hint": {
+    "text": "Les mots du fichier, les plus fréquents d’abord. Un don laissé à « Non consigné » entre quand même — sans son mode de paiement.",
+    "source_hash": "b69c7b8c9b4aba13",
+    "origin": "claude"
+  },
+  "imports.gifts.paid.none": {
+    "text": "Non consigné",
+    "source_hash": "288cdcbb8e32f40e",
+    "origin": "claude"
+  },
+  "imports.gifts.paid.aria": {
+    "text": "Mode de paiement pour « {value} »",
+    "source_hash": "672d873866f94dbe",
+    "origin": "claude"
+  },
+  "imports.gifts.status.title": {
+    "text": "Lesquels entrent",
+    "source_hash": "467d2d83e0a3f168",
+    "origin": "claude"
+  },
+  "imports.gifts.status.toSay": {
+    "text": "Lesquels entrent · {count} à préciser",
+    "source_hash": "645a82bb6e92026c",
+    "origin": "claude"
+  },
+  "imports.gifts.status.hint": {
+    "text": "Seul un paiement qui a été accepté est un don. Un paiement laissé de côté n’est pas importé.",
+    "source_hash": "a90ae6989a6b47d0",
+    "origin": "claude"
+  },
+  "imports.gifts.status.in": {
+    "text": "Entre",
+    "source_hash": "f021c987922197b1",
+    "origin": "claude"
+  },
+  "imports.gifts.status.out": {
+    "text": "Laissé de côté",
+    "source_hash": "7b7c4e36c85d8e13",
+    "origin": "claude"
+  },
+  "imports.gifts.status.aria": {
+    "text": "Si « {value} » entre",
+    "source_hash": "2420b90b17525be8",
+    "origin": "claude"
+  },
+  "imports.gifts.slate.title": {
+    "text": "À quelle équipe va chaque don",
+    "source_hash": "0f171f781a9309a4",
+    "origin": "claude"
+  },
+  "imports.gifts.slate.toSay": {
+    "text": "À quelle équipe va chaque don · {count} à préciser",
+    "source_hash": "9e109849b858d49e",
+    "origin": "claude"
+  },
+  "imports.gifts.slate.hint": {
+    "text": "La limite annuelle s’applique par équipe. Un don laissé tel quel va à {slate}.",
+    "source_hash": "2c863a983da10641",
+    "origin": "claude"
+  },
+  "imports.gifts.slate.first": {
+    "text": "{slate} (la première équipe)",
+    "source_hash": "20282c77add205d3",
+    "origin": "claude"
+  },
+  "imports.gifts.slate.aria": {
+    "text": "L’équipe « {value} » est",
+    "source_hash": "234a03d5d1f0c335",
+    "origin": "claude"
+  },
+  "imports.gifts.need": {
+    "text": "Associez une colonne au {donor} (un nom ou un courriel), au {amount} et à la {date}.",
+    "source_hash": "6979fbedea553ed8",
+    "origin": "claude"
+  },
+  "imports.gifts.need.donor": {
+    "text": "donateur",
+    "source_hash": "0ce67a28423a10c7",
+    "origin": "claude"
+  },
+  "imports.gifts.need.amount": {
+    "text": "Montant",
+    "source_hash": "2b21a6e5142d6a11",
+    "origin": "claude"
+  },
+  "imports.gifts.need.date": {
+    "text": "Date du don",
+    "source_hash": "ba30ec926f246c86",
+    "origin": "claude"
+  },
+  "imports.gifts.noSlateCol": {
+    "text": "Aucune colonne n’indique l’équipe ; chaque don va donc à {slate}.",
+    "source_hash": "bfe9ea89699fcb13",
+    "origin": "claude"
+  },
+  "imports.gifts.preview.donor": {
+    "text": "Donateur",
+    "source_hash": "19b9e5a4a56ea39d",
+    "origin": "claude"
+  },
+  "imports.gifts.preview.amount": {
+    "text": "Montant",
+    "source_hash": "2b21a6e5142d6a11",
+    "origin": "claude"
+  },
+  "imports.gifts.preview.date": {
+    "text": "Date",
+    "source_hash": "21a31fbd138dedee",
+    "origin": "claude"
+  },
+  "imports.gifts.preview.paidBy": {
+    "text": "Payé par",
+    "source_hash": "4be877977cd72c1f",
+    "origin": "claude"
+  },
+  "imports.gifts.preview.leftOut": {
+    "text": "Laissé de côté — {why}",
+    "source_hash": "ae84e423a7809304",
+    "origin": "claude"
+  },
+  "imports.gifts.preview.noDonor": {
+    "text": "aucun donateur",
+    "source_hash": "28e354df23338b42",
+    "origin": "claude"
+  },
+  "imports.gifts.allUnpaid": {
+    "text": "Toutes les lignes sont laissées de côté à cause de leur statut de paiement — indiquez ci-dessus lesquelles entrent.",
+    "source_hash": "6df8daca8d0bf6a0",
+    "origin": "claude"
+  },
+  "imports.gifts.noneRead": {
+    "text": "Aucune ligne ici ne se lit encore comme un don — vérifiez les colonnes Montant et Date.",
+    "source_hash": "49e42f77806aa8ee",
+    "origin": "claude"
+  },
+  "imports.gifts.count.gifts": {
+    "text": "Dons",
+    "source_hash": "2fe1284c46fea3cf",
+    "origin": "claude"
+  },
+  "imports.gifts.count.donors": {
+    "text": "Donateurs trouvés",
+    "source_hash": "c7158a0357f81d5c",
+    "origin": "claude"
+  },
+  "imports.gifts.count.settle": {
+    "text": "À régler",
+    "source_hash": "8763fbfda1ec02ba",
+    "origin": "claude"
+  },
+  "imports.gifts.count.needDonor": {
+    "text": "sans donateur",
+    "source_hash": "9b93f6a8d62e5592",
+    "origin": "claude"
+  },
+  "imports.gifts.count.already": {
+    "text": "Déjà ici",
+    "source_hash": "57862ca560278f0c",
+    "origin": "claude"
+  },
+  "imports.gifts.over.lead": {
+    "text": {
+      "one": "{count} donateur dépasserait la limite annuelle",
+      "many": "{count} de donateurs dépasseraient la limite annuelle",
+      "other": "{count} donateurs dépasseraient la limite annuelle"
+    },
+    "source_hash": "a3bbd62e43d5cb5b",
+    "origin": "claude"
+  },
+  "imports.gifts.over.line": {
+    "text": "{total} sur {cap}",
+    "source_hash": "1be69b0d831dd6d7",
+    "origin": "claude"
+  },
+  "imports.gifts.over.more": {
+    "text": "…et {count} de plus.",
+    "source_hash": "4c85bbc0878a5e18",
+    "origin": "claude"
+  },
+  "imports.gifts.over.hint": {
+    "text": "Leurs dons entrent quand même, signalés — Dons les présente sous « À traiter ».",
+    "source_hash": "cf88368f48c70330",
+    "origin": "claude"
+  },
+  "imports.gifts.typed.lead": {
+    "text": {
+      "one": "{count} ligne ressemble à un don déjà saisi ici",
+      "many": "{count} de lignes ressemblent à des dons déjà saisis ici",
+      "other": "{count} lignes ressemblent à des dons déjà saisis ici"
+    },
+    "source_hash": "1d36ffdbb16a4d60",
+    "origin": "claude"
+  },
+  "imports.gifts.typed.hint": {
+    "text": "Le même donateur, le même montant et le même jour qu’un don déjà inscrit.",
+    "source_hash": "059df7030ea5ac77",
+    "origin": "claude"
+  },
+  "imports.gifts.typed.leave": {
+    "text": {
+      "one": "La laisser de côté",
+      "many": "Les laisser de côté",
+      "other": "Les laisser de côté"
+    },
+    "source_hash": "a75789694c39c105",
+    "origin": "claude"
+  },
+  "imports.gifts.unpaid": {
+    "text": {
+      "one": "{count} ligne est laissée de côté à cause de son statut de paiement ({words}).",
+      "many": "{count} de lignes sont laissées de côté à cause de leur statut de paiement ({words}).",
+      "other": "{count} lignes sont laissées de côté à cause de leur statut de paiement ({words})."
+    },
+    "source_hash": "18b3ded48a139d5e",
+    "origin": "claude"
+  },
+  "imports.gifts.waiting": {
+    "text": {
+      "one": "{count} don n’a pas de donateur certain au dossier. Il attend votre choix sous Dons → À traiter.",
+      "many": "{count} de dons n’ont pas de donateur certain au dossier. Ils attendent votre choix sous Dons → À traiter.",
+      "other": "{count} dons n’ont pas de donateur certain au dossier. Ils attendent votre choix sous Dons → À traiter."
+    },
+    "source_hash": "8f2f3fd3842ce803",
+    "origin": "claude"
+  },
+  "imports.gifts.repeats": {
+    "text": {
+      "one": "{count} ligne répète un numéro de don déjà vu plus haut dans le fichier — laissée de côté comme étant le même don.",
+      "many": "{count} de lignes répètent un numéro de don déjà vu plus haut dans le fichier — laissées de côté comme étant le même don.",
+      "other": "{count} lignes répètent un numéro de don déjà vu plus haut dans le fichier — laissées de côté comme étant le même don."
+    },
+    "source_hash": "e47a70db3dbd5025",
+    "origin": "claude"
+  },
+  "imports.gifts.alike": {
+    "text": {
+      "one": "{count} ligne ressemble à une ligne précédente (même donateur, même montant, même jour) — chacune entre comme un don distinct.",
+      "many": "{count} de lignes ressemblent à une ligne précédente (même donateur, même montant, même jour) — chacune entre comme un don distinct.",
+      "other": "{count} lignes ressemblent à une ligne précédente (même donateur, même montant, même jour) — chacune entre comme un don distinct."
+    },
+    "source_hash": "9933307f3f0a9c4c",
+    "origin": "claude"
+  },
+  "imports.gifts.who.title": {
+    "text": "À qui va chaque don",
+    "source_hash": "f624f4c42ab3f69e",
+    "origin": "claude"
+  },
+  "imports.gifts.who.differs": {
+    "text": "À qui va chaque don · {count} sous un autre nom",
+    "source_hash": "25b5e0023c6995ec",
+    "origin": "claude"
+  },
+  "imports.gifts.who.sameEmail": {
+    "text": "même courriel",
+    "source_hash": "35f01b3be35b134e",
+    "origin": "claude"
+  },
+  "imports.gifts.who.sameNameAnd": {
+    "text": "même nom et {by}",
+    "source_hash": "c35b2d4a065817e3",
+    "origin": "claude"
+  },
+  "imports.gifts.who.anotherName": {
+    "text": "autre nom",
+    "source_hash": "eed3d2dba62bf5ce",
+    "origin": "claude"
+  },
+  "imports.gifts.invalid.check": {
+    "text": {
+      "one": "{count} ligne ne peut pas entrer. Corrigez-la dans le tableur et importez le fichier de nouveau — rien n’est ajouté en double.",
+      "many": "{count} de lignes ne peuvent pas entrer. Corrigez-les dans le tableur et importez le fichier de nouveau — rien n’est ajouté en double.",
+      "other": "{count} lignes ne peuvent pas entrer. Corrigez-les dans le tableur et importez le fichier de nouveau — rien n’est ajouté en double."
+    },
+    "source_hash": "f4ef0589ed5ab6a8",
+    "origin": "claude"
+  },
+  "imports.gifts.nothingNew": {
+    "text": "Rien de nouveau — tous les dons de ce fichier sont déjà ici.",
+    "source_hash": "2b8eb0197d65c21c",
+    "origin": "claude"
+  },
+  "imports.gifts.run.button": {
+    "text": {
+      "one": "Importer {count} don",
+      "many": "Importer {count} de dons",
+      "other": "Importer {count} dons"
+    },
+    "source_hash": "2244ff3fce94f6a0",
+    "origin": "claude"
+  },
+  "imports.gifts.run.stopped": {
+    "text": "Arrêt en cours de route. {error}",
+    "source_hash": "45405d5afcfd14d8",
+    "origin": "claude"
+  },
+  "imports.gifts.run.saved": {
+    "text": "Les dons précédents sont enregistrés.",
+    "source_hash": "1ffe951b81d2ceb7",
+    "origin": "claude"
+  },
+  "imports.gifts.done.line": {
+    "text": {
+      "one": "✓ {count} don inscrit · {total}",
+      "many": "✓ {count} de dons inscrits · {total}",
+      "other": "✓ {count} dons inscrits · {total}"
+    },
+    "source_hash": "1f16eadcf1181df3",
+    "origin": "claude"
+  },
+  "imports.gifts.done.needDonor": {
+    "text": {
+      "one": "{count} don a besoin d’un donateur",
+      "many": "{count} de dons ont besoin d’un donateur",
+      "other": "{count} dons ont besoin d’un donateur"
+    },
+    "source_hash": "b0c3c059ef45ca66",
+    "origin": "claude"
+  },
+  "imports.gifts.done.flagged": {
+    "text": {
+      "one": "{count} don dépasse la limite annuelle — sous « À traiter » dans Dons",
+      "many": "{count} de dons dépassent la limite annuelle — sous « À traiter » dans Dons",
+      "other": "{count} dons dépassent la limite annuelle — sous « À traiter » dans Dons"
+    },
+    "source_hash": "d1d26b5b04e5e8eb",
+    "origin": "claude"
+  },
+  "imports.gifts.done.already": {
+    "text": {
+      "one": "{count} était déjà ici",
+      "many": "{count} étaient déjà ici",
+      "other": "{count} étaient déjà ici"
+    },
+    "source_hash": "40ba5478e868c6a6",
+    "origin": "claude"
+  },
+  "imports.gifts.done.typedLeft": {
+    "text": {
+      "one": "{count} a été laissé de côté : déjà saisi ici",
+      "many": "{count} ont été laissés de côté : déjà saisis ici",
+      "other": "{count} ont été laissés de côté : déjà saisis ici"
+    },
+    "source_hash": "1a0150574593db23",
+    "origin": "claude"
+  },
+  "imports.gifts.done.unpaid": {
+    "text": {
+      "one": "{count} a été laissé de côté à cause du statut de paiement ({words})",
+      "many": "{count} ont été laissés de côté à cause du statut de paiement ({words})",
+      "other": "{count} ont été laissés de côté à cause du statut de paiement ({words})"
+    },
+    "source_hash": "f98515fe78c5ea6c",
+    "origin": "claude"
+  },
+  "imports.gifts.done.typedIn": {
+    "text": {
+      "one": "{count} ressemblait à un don déjà saisi ici — il est entré aussi",
+      "many": "{count} ressemblaient à des dons déjà saisis ici — ils sont entrés aussi",
+      "other": "{count} ressemblaient à des dons déjà saisis ici — ils sont entrés aussi"
+    },
+    "source_hash": "ae2f6b5938c7cf3b",
+    "origin": "claude"
+  },
+  "imports.gifts.done.noReceipts": {
+    "text": "Aucun reçu n’a été produit ni envoyé par courriel : l’autre outil s’en est chargé.",
+    "source_hash": "0ee3bb7e95019cfe",
+    "origin": "claude"
+  },
+  "imports.gifts.invalid.skipped": {
+    "text": {
+      "one": "{count} ligne ignorée. Corrigez-la et importez le fichier de nouveau — rien n’est ajouté en double.",
+      "many": "{count} de lignes ignorées. Corrigez-les et importez le fichier de nouveau — rien n’est ajouté en double.",
+      "other": "{count} lignes ignorées. Corrigez-les et importez le fichier de nouveau — rien n’est ajouté en double."
+    },
+    "source_hash": "ea460c6e0c70f6d4",
+    "origin": "claude"
+  },
+  "imports.gifts.pickDonors": {
+    "text": "Choisir les donateurs",
+    "source_hash": "731aa87643aad85a",
+    "origin": "claude"
+  },
+  "imports.gifts.seeDonations": {
+    "text": "Voir les dons",
+    "source_hash": "dc07dc20039a5dc0",
+    "origin": "claude"
+  },
+  "imports.gifts.wrongFile": {
+    "text": "Le mauvais fichier ? Reprenez-le ci-dessous — pendant une journée.",
+    "source_hash": "7f7951a188c2ed4e",
     "origin": "claude"
   }
 }
