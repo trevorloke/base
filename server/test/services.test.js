@@ -1,14 +1,14 @@
 // The campaign's own switches for services billed by use
 // (server/lib/services.js, server/ext/usage).
 //
-//   · a campaign from before has no switches: everything it had stays on,
-//     and its Usage shows no amounts
 //   · a new campaign on a client's server starts with each service off:
 //     nothing is asked of Twilio or the email sender, and the answer says
 //     why. Sign-in, security and receipt email is sent anyway.
 //   · a manager turns one on having been sent what a unit costs, marked as
 //     an estimate. Staff and base.win support cannot.
 //   · on, it sends and is counted; off again, it holds again
+//   · a campaign from before has no switches: everything it had stays on,
+//     and its Usage shows no amounts
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshDb, Client, own, runTag } from './helpers.js';
@@ -41,22 +41,10 @@ after(async () => {
   await twilio.close(); await mail.close();
 });
 
-test('a campaign from before keeps everything on and is shown no amounts', async () => {
-  db = await freshDb();
-  forgetSwitches(); _forgetUsageForTest();
-  assert.equal(startsOff(), false, 'not a client’s server');
-  const old = new Client();
-  await old.signup({ workspaceName: `Before ${runTag}`, jurisdiction: 'bc-municipal' });
-  assert.equal((await db.query('select 1 from service_switches')).rows.length, 0);
-  assert.equal((await email()).sent, true);
-  assert.equal((await sendSms({ to: '+16045550181', body: 'Hi' })).ok, true);
-  assert.equal(googleTilesOn(), true);
-  const u = ok(await old.get('/api/usage'));
-  assert.deepEqual([u.priced, 'switches' in u, 'total_cents' in u], [false, false, false]);
-  // It can still choose to turn one off; that gives it that one switch and nothing else changes.
-});
-
 test('a new campaign on a client’s server starts with each service off, and essential email still goes', async () => {
+  // The server's one campaign throughout: the senders go by its switches
+  // (lib/services.js). The same holds over Postgres, where a database is
+  // not emptied between tests.
   db = await freshDb();
   forgetSwitches(); _forgetUsageForTest();
   process.env.BASE_ENV = 'production';
@@ -120,4 +108,21 @@ test('a manager turns a service on having been sent what it costs; staff and sup
   const events = (await db.query(`select payload from events where workspace_id = $1 and entity_type = 'service_switch' order by seq`, [ws])).rows;
   assert.equal(events.length, 4);
   assert.equal((await verifyChain(db, ws)).ok, true);
+});
+
+test('a campaign from before has no switches: everything it had stays on, and it is shown no amounts', async () => {
+  // What "from before" is: a campaign with no rows. This one's are taken away.
+  await db.query('delete from service_switches where workspace_id = $1', [ws]);
+  forgetSwitches();
+  assert.equal((await email()).sent, true);
+  assert.equal((await sendSms({ to: '+16045550181', body: 'Hi' })).ok, true);
+  assert.equal(googleTilesOn(), true);
+  const u = ok(await mgr.get('/api/usage'));
+  assert.deepEqual([u.priced, 'switches' in u, 'total_cents' in u], [false, false, false]);
+  assert.ok(u.rows.length > 0 && !/cents|charge|cost/.test(JSON.stringify(u.rows)), 'counts alone');
+  // And a campaign made anywhere but a client's server in production gets none.
+  assert.equal(startsOff(), false);
+  const sample = new Client();
+  const made = (await sample.signup({ workspaceName: `Sample ${runTag}`, jurisdiction: 'bc-municipal' })).json.workspace.id;
+  assert.equal((await db.query('select 1 from service_switches where workspace_id = $1', [made])).rows.length, 0);
 });
