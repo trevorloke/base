@@ -39,6 +39,8 @@ before(async () => {
   // Made on production it starts with two-step sign-in required of the
   // desk (lib/setup.js; twostep-default.test.js): off here.
   await db.query(`update workspaces set settings = settings - 'twoStepRequired' where id = $1`, [ws]);
+  // And with email off until a manager turns it on (lib/services.js): on here.
+  assert.equal((await mgr.action('service.switch', { service: 'email', on: true })).status, 200);
   await makeFirst(db, ws); // the website at /site/ is this campaign's
 });
 after(async () => {
