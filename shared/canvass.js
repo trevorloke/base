@@ -113,6 +113,16 @@ export const parseSlates = (text) => {
 export const SLATES = parseSlates(globalThis.process?.env?.BASE_SLATES) || DEFAULT_SLATES;
 export const SLATE_CODES = SLATES.map((s) => s.code);
 export const DEFAULT_SLATE = SLATES[0].code;
+// The races a campaign is shown, by its rules (server/lib/org.js
+// JURISDICTIONS). City council and school board are a municipal campaign's
+// races: a provincial or federal campaign runs in one race, so it is shown
+// one, under the first slate's code, in the words of its level. Only what
+// is shown changes: a gift with no slate is on the first one either way,
+// and downloads read the server's list. A server whose BASE_SLATES names
+// its own races keeps them whatever its rules.
+export const SLATES_SET = SLATES !== DEFAULT_SLATES;
+export const LEVEL_RACE = Object.freeze({ 'bc-provincial': 'Provincial election', federal: 'Federal election' });
+export const racesFor = (jurisdiction) => (!SLATES_SET && LEVEL_RACE[jurisdiction] ? [{ code: DEFAULT_SLATE, label: LEVEL_RACE[jurisdiction] }] : SLATES);
 export const slateLabel = (code, slates = SLATES) => slates.find((s) => s.code === (code || slates[0]?.code))?.label || String(code);
 
 export const SHIFT_STATUSES = ['assigned', 'confirmed', 'declined', 'no_show', 'completed'];

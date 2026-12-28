@@ -28,7 +28,7 @@
 // its block on the next read (at most one recount every 10 seconds).
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { SLATES } from '@base-win/shared/canvass';
+import { racesFor } from '@base-win/shared/canvass';
 import { newId } from '../../lib/events.js';
 import { httpError } from '../../actions/util.js';
 import { readSettings } from '../pathtowin/actions.js';
@@ -168,7 +168,8 @@ export const actions = {
 // SLATES, in order): its supporters needed is what the blocks are for.
 const raceOf = async (db, ws) => {
   const saved = await readSettings(db, ws);
-  for (const s of SLATES) {
+  const { jurisdiction } = (await db.query('select jurisdiction from workspaces where id = $1', [ws])).rows[0] || {};
+  for (const s of racesFor(jurisdiction)) {
     const win = winNumber(saved.races[s.code] || null);
     if (win) return { code: s.code, label: s.label, supporters_needed: win.supporters };
   }

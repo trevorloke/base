@@ -182,11 +182,11 @@ export const insertSignup = async (db, row, at = now()) => {
   const when = new Date(at);
   await db.query(
     `insert into start_signups (id, state, slug, kind, org_name, office, election_date, country, region, city, tz, jurisdiction,
-       name, email, phone, first_use, terms_version, terms_at, status_hash, claim_hash, preview, created_at, updated_at, from_hash)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $18, $18, $22)`,
+       name, email, phone, first_use, terms_version, terms_at, status_hash, claim_hash, preview, created_at, updated_at, from_hash, level)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $18, $18, $22, $23)`,
     [row.id, row.state, row.slug, row.kind, row.org_name, row.office, row.election_date, row.country, row.region, row.city, row.tz,
       row.jurisdiction, row.name, row.email, row.phone, JSON.stringify(row.first_use || []), row.terms_version, when,
-      row.status_hash, row.claim_hash, row.preview === true, row.from_hash ?? null],
+      row.status_hash, row.claim_hash, row.preview === true, row.from_hash ?? null, row.level ?? null],
   );
 };
 
