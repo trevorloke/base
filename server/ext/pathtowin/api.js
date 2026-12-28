@@ -25,7 +25,7 @@
 // out on every read from the kept counts.
 import { setting } from '@base-win/shared/old-names';
 import { Hono } from 'hono';
-import { SLATES } from '@base-win/shared/canvass';
+import { racesFor } from '@base-win/shared/canvass';
 import { mayRun } from '../../lib/perms.js';
 import { DEFAULT_TZ } from '../../lib/org.js';
 import { standing, statsReady, todayOf, trendRows, turfRows } from './numbers.js';
@@ -87,7 +87,7 @@ export const countsFor = (db, ws, today, tz, { fresh = false } = {}) => {
 // kept counts and saved numbers as the screen. null: no such race, or its
 // numbers aren't set. A failed count throws; the caller says Unavailable.
 export const raceNow = async (db, ctx, code) => {
-  const slate = SLATES.find((s) => s.code === code);
+  const slate = racesFor(ctx.workspace?.jurisdiction).find((s) => s.code === code);
   if (!slate) return null;
   const ws = ctx.workspaceId;
   const saved = await readSettings(db, ws);
@@ -117,7 +117,7 @@ api.get('/pathtowin', async (c) => {
   const gotvDay = dateOnly(gotv?.election_day);
   const day = gotvDay || saved.election_day;
   const n = await countsFor(db, ws, today, tz, { fresh: c.req.query('fresh') === '1' });
-  const races = SLATES.map((s) => {
+  const races = racesFor(ctx.workspace?.jurisdiction).map((s) => {
     const inputs = saved.races[s.code] || null;
     const win = winNumber(inputs);
     const pace = win ? paceOf({ found: n.standing.supporters, needed: win.supporters, today, electionDay: day, last4: n.last4 }) : null;

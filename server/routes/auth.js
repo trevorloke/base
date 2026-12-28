@@ -47,6 +47,7 @@ import { START } from '../demo/kinds/shape.js';
 import { defaultCandidates } from '@base-win/shared/scale';
 import { doorLanding } from '../lib/demodoor.js';
 // What a workspace made at base.win/start shows for its kind (lib/kindstart.js).
+import { SLATES, racesFor } from '@base-win/shared/canvass';
 import { kindSlates } from '../lib/kindstart.js';
 
 const app = new Hono();
@@ -134,7 +135,9 @@ const clientWorkspace = (ws) => {
 // the app shows: downloads still read the server's list.
 const startCandidates = () => defaultCandidates().map((c) => ({ code: c.code, name: c.name, label: c.label }));
 const orgFor = (ctx) => {
-  const slates = kindSlates(ctx.workspace?.settings);
+  // A provincial or federal campaign is shown its one race (shared/canvass.js racesFor).
+  const level = ctx.workspace ? racesFor(ctx.workspace.jurisdiction) : SLATES;
+  const slates = kindSlates(ctx.workspace?.settings) || (level !== SLATES ? level : null);
   return { ...orgOut(), ...(slates ? { slates } : {}), candidates: startCandidates() };
 };
 const meOut = (ctx) => ({

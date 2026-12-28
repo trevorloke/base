@@ -403,6 +403,7 @@ test('/start/: the first question offers the demo’s three kinds, in its words 
     await s.submit();
     const { body } = s.sent('/signup')[0];
     assert.equal('office' in body, election, `${kind}: office only for an election campaign`);
+    assert.equal(body.level, election ? 'municipal' : undefined, `${kind}: a level only for an election campaign`);
     assert.equal('election_date' in body, election, `${kind}: election day only for an election campaign`);
     wire.push(body.kind);
   }
@@ -428,10 +429,10 @@ test('/start/: the sign-up goes to the desk with no cookie, on the Free plan, an
   const [post, ...more] = s.sent('/signup');
   assert.equal(more.length, 0);
   assert.deepEqual([post.method, post.mode, post.credentials, post.headers], ['POST', 'cors', 'omit', { 'content-type': 'application/json' }]);
-  assert.deepEqual(Object.keys(post.body).sort(), ['agree', 'city', 'country', 'election_date', 'email', 'email2', 'first_use', 'kind', 'name', 'office',
+  assert.deepEqual(Object.keys(post.body).sort(), ['agree', 'city', 'country', 'election_date', 'email', 'email2', 'first_use', 'kind', 'level', 'name', 'office',
     'org_name', 'phone', 'plan', 'region', 'slug', 'terms_version', 'turnstile_token', 'tz', 'website']);
   assert.deepEqual(post.body, {
-    name: 'Jane Doe', email: 'jane@example.org', email2: 'jane@example.org', phone: '604 555 0100', org_name: 'Jane Doe for Council', kind: 'candidate', office: 'City council',
+    name: 'Jane Doe', email: 'jane@example.org', email2: 'jane@example.org', phone: '604 555 0100', org_name: 'Jane Doe for Council', kind: 'candidate', office: 'City council', level: 'municipal',
     election_date: '2030-10-19', country: 'CA', region: 'BC', city: 'Vancouver', slug: 'jane-doe-for-council',
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone, first_use: ['people', 'website'], plan: 'free', agree: true,
     terms_version: OPEN.terms_version, website: '', turnstile_token: 'turnstile-said-yes',
