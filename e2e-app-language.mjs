@@ -129,6 +129,29 @@ try {
       && await page.evaluate(() => document.documentElement.lang === 'en'));
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     check('no sideways scroll', !wide);
+
+    // A second language, written right to left: the same gate, then the page turns around.
+    await page.goto(`${BASE}/admin/settings/languages`, { waitUntil: 'domcontentloaded' });
+    const ar = page.locator('.al-lang', { hasText: 'العربية' });
+    await ar.waitFor({ timeout: 15000 });
+    await ar.getByRole('button', { name: 'Read the words' }).click();
+    await ar.locator('.al-words tbody tr').first().waitFor({ timeout: 10000 });
+    await ar.getByLabel('I’ve read these words, or someone fluent has for me').check();
+    await ar.getByRole('button', { name: 'Approve these words' }).click();
+    await ar.getByText('Approved. Switch it on when you’re ready.').waitFor({ timeout: 10000 });
+    await ar.getByRole('button', { name: 'Switch on for members' }).click();
+    await page.goto(`${BASE}/profile`, { waitUntil: 'domcontentloaded' });
+    await page.getByLabel('Read the app in').selectOption('ar');
+    await page.waitForFunction(() => document.documentElement.lang === 'ar', null, { timeout: 10000 });
+    check('<html lang="ar" dir="rtl">', await page.evaluate(() => document.documentElement.dir === 'rtl'));
+    const arFrame = await page.evaluate(() => [...document.querySelectorAll('nav.links a, nav.tabbar a, nav.tabbar button')].map((el) => el.textContent.trim()).join(' | '));
+    check('the tabs read in Arabic', /اليوم/.test(arFrame) && /الخريطة/.test(arFrame) && !/\bToday\b/.test(arFrame), arFrame);
+    await page.goto(`${BASE}/admin/`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'بحاجة إليك' }).waitFor({ timeout: 10000 });
+    const arToday = await page.locator('.today').innerText();
+    check('Today reads in Arabic', /انتقل إلى/.test(arToday) && !/Needs you|Coming up/.test(arToday), arToday.slice(0, 200));
+    await page.screenshot({ path: `${SHOTS}/${label}-7-arabic.png`, fullPage: true });
+    check('no sideways scroll, right to left', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
     check('no page errors', errors.length === 0, errors.join('; '));
     await ctx.close();
   }
