@@ -132,6 +132,15 @@ test('a conversation lights its block; the desk reads the meter; managers load',
   ok(await mgr.action('contact.log', { person_id: ids.w1, channel: 'text', outcome: 'contacted' }));
   assert.deepEqual(ok(await mgr.get('/api/blocks?fresh=1')).meter, { needed: 2, counted: 2, percent: 100 });
 
+  // Whose blocks: a turf drawn over E1 and E2, given to the manager. W1 and W2 are on no turf.
+  const turf = ok(await mgr.action('turf.create', { name: 'East side', color: '#7a3cff',
+    polygon: [[LAT - 0.0005, LNG - 0.0005], [LAT - 0.0005, LNG + 0.0032], [LAT + 0.0015, LNG + 0.0032], [LAT + 0.0015, LNG - 0.0005]] })).turf;
+  const me = ok(await mgr.get('/api/auth/me')).user;
+  ok(await mgr.action('turf.assign', { turf_id: turf.id, user_id: me.id }));
+  r = ok(await mgr.get('/api/blocks?fresh=1'));
+  assert.deepEqual(r.blocks.map((b) => [b.name, b.turf_id === turf.id]), [['E1', true], ['E2', true], ['W1', false], ['W2', false]]);
+  assert.deepEqual(r.turfs, [{ id: turf.id, name: 'East side', color: '#7a3cff', crew: [me.name], blocks: 2, lit: 2 }]);
+
   // Staff read and cannot load; a volunteer does neither.
   const staff = await invite('staff', 'Sam');
   assert.equal(ok(await staff.get('/api/blocks')).blocks.length, 4);

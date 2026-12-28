@@ -121,6 +121,29 @@ await page.waitForFunction(() => /100%/.test(document.querySelector('.city-meter
 check('a new conversation lights its block on this screen without a reload', /100%/.test(await page.locator('.city-meter').innerText()) && await page.locator('.city-map path.city-block--lit').count() === 3,
   await page.locator('.city-meter').innerText());
 
+// ── Turfs: a lit block in its turf's colour, and the crew beside it ──
+check('with no turf the screen says where to draw one', /Draw turfs on the Map/.test(await page.locator('.city-turfs').innerText()));
+const turf = (await api('/actions/turf.create', { name: 'East side', color: '#7a3cff',
+  polygon: [[LAT - 0.0005, LNG - 0.0005], [LAT - 0.0005, LNG + 0.0032], [LAT + 0.0015, LNG + 0.0032], [LAT + 0.0015, LNG - 0.0005]] })).json.turf;
+const meUser = (await api('/auth/me')).json.user;
+await api('/actions/turf.assign', { turf_id: turf.id, user_id: meUser.id });
+await api('/blocks?fresh=1');
+await page.reload({ waitUntil: 'domcontentloaded' });
+await page.waitForSelector('[data-testid="city-turf"]', { timeout: 15000 });
+await sleep(400);
+const trow = (await page.locator('[data-testid="city-turf"]').innerText()).replace(/\s+/g, ' ').trim();
+check('the turf is listed with its crew and its blocks', trow === 'East side Marco Manager 2 2', trow);
+const fills = await page.locator('.city-map path.city-block--lit').evaluateAll((els) => els.map((e) => e.getAttribute('fill')).sort());
+check('its two lit blocks are in its colour; the lit block on no turf is not', fills.filter((f) => f === '#7a3cff').length === 2 && fills.length === 3, JSON.stringify(fills));
+await page.locator('.city-map path.city-block--lit[fill="#7a3cff"]').first().hover();
+await sleep(300);
+check('the tooltip names the turf, so colour is never the only sign', /Turf: East side/.test(await page.locator('.ptw-tt').first().innerText().catch(() => '')));
+await page.screenshot({ path: `${SHOTS}/04-turfs-1360.png`, fullPage: true });
+await page.setViewportSize({ width: 390, height: 844 });
+await sleep(400);
+check('390: City with turfs fits', await fits());
+await page.setViewportSize({ width: 1360, height: 900 });
+
 // ── Staff: the city, no loader ──
 const inv = (await api('/actions/member.invite', { email: `sam+${tag}@city.example`, role: 'staff' })).json;
 const sctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });

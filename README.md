@@ -1668,8 +1668,14 @@ manager's loader for the city's file. It reads again every half minute.
   own reading of "how much of the win is lit" (`rules.js`), in one place to
   change.
 
-`GET /api/blocks` (the desk) answers with every block, the neighbourhoods
-and the meter. The counts are kept a minute and dropped when a conversation
+- **Whose block it is.** A block belongs to the turf its middle falls in
+  (the oldest turf first), and the turf's people are its crew
+  (`turf.assign`). A lit block is drawn in its turf's colour, the tooltip
+  names the turf, and a table lists each turf with its crew, its blocks and
+  how many are lit. A block on no turf lights in green.
+
+`GET /api/blocks` (the desk) answers with every block, the neighbourhoods,
+the turfs and the meter. The counts are kept a minute and dropped when a conversation
 is logged, so a new conversation lights its block on the next read.
 
 ## Map tiles and offline field mode

@@ -46,3 +46,28 @@ export const meterOf = (neighbourhoods) => {
   const counted = neighbourhoods.reduce((a, n) => a + n.counted, 0);
   return { needed, counted, percent: needed ? Math.floor((counted * 100) / needed) : 0 };
 };
+
+// Whose block it is: the first turf, oldest first, that the block's middle
+// falls in. A block on no turf is nobody's yet. inside(lat, lng, ring) is
+// the point-in-polygon test (server/lib/geo.js).
+//   → { owners: block id → turf id, turfs: [{ id, name, color, crew, blocks, lit }] }
+export const ownersOf = (rows, turfs, inside) => {
+  const rings = turfs.map((t) => ({ t, ring: (Array.isArray(t.polygon) ? t.polygon : []).filter((c) => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1])) }))
+    .filter((x) => x.ring.length >= 3)
+    .map((x) => ({ ...x, s: Math.min(...x.ring.map((c) => c[0])), n: Math.max(...x.ring.map((c) => c[0])), w: Math.min(...x.ring.map((c) => c[1])), e: Math.max(...x.ring.map((c) => c[1])) }));
+  const owners = new Map();
+  const count = new Map(rings.map((x) => [x.t.id, { blocks: 0, lit: 0 }]));
+  for (const r of rows) {
+    const ring = r.polygon || [];
+    if (!ring.length) continue;
+    const lat = ring.reduce((a, c) => a + c[0], 0) / ring.length;
+    const lng = ring.reduce((a, c) => a + c[1], 0) / ring.length;
+    const hit = rings.find((x) => lat >= x.s && lat <= x.n && lng >= x.w && lng <= x.e && inside(lat, lng, x.ring));
+    if (!hit) continue;
+    owners.set(r.id, hit.t.id);
+    const c = count.get(hit.t.id);
+    c.blocks += 1;
+    if (r.talked > 0) c.lit += 1;
+  }
+  return { owners, turfs: rings.map(({ t }) => ({ id: t.id, name: t.name, color: t.color || null, crew: t.crew || [], ...count.get(t.id) })) };
+};
