@@ -177,6 +177,14 @@ try {
     check('Media reads in French', /Communiqués/.test(mediaText) && /Influenceur/.test(mediaText) && /Animateurs d’émissions/.test(mediaText) && !/Releases|Add a contact|Show hosts|Influencer\b/.test(mediaText), mediaText.slice(0, 300));
     await page.screenshot({ path: `${SHOTS}/${label}-6h-media.png`, fullPage: true });
 
+    // Training: the empty home and the desk's Edit read in French.
+    await page.goto(`${BASE}/admin/training`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Formation', { exact: true }).first().waitFor({ timeout: 15000 });
+    await page.getByRole('button', { name: 'Modifier', exact: true }).click();
+    const trainText = await page.locator('.lu').innerText();
+    check('Training reads in French', /Progression/.test(trainText) && /Ajouter un cours/.test(trainText) && /Terminer les modifications/.test(trainText) && !/Add a course|Done editing|\bProgress\b/.test(trainText), trainText.slice(0, 300));
+    await page.screenshot({ path: `${SHOTS}/${label}-6l-training.png`, fullPage: true });
+
     // A person's profile: its header, its sections and the contact card read in French.
     const made = await page.request.post(`${BASE}/api/actions/person.create`, { headers: { origin: BASE }, data: { name: 'Ada Example', phone: '604-555-0142' } });
     const adaId = (await made.json().catch(() => ({})))?.person?.id;
