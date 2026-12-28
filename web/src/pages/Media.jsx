@@ -37,28 +37,29 @@ import {
 } from './Outreach.jsx';
 import { TemplatesScreen } from '../components/EmailTemplates.jsx';
 import { DeskLetter, LettersTab, OutletsScreen, useLettersCount, useOutlets } from './MediaLetters.jsx';
+import { t as wt } from '../media-words.js';
 import '../editor.css';
 import './media.css';
 
 const DESK_ROLES = ['manager', 'treasurer', 'staff'];
-const plural = (n, one, many) => (n === 1 ? one : many);
 const MEDIA_ACTIONS = {
   send: 'media.send', test: 'media.test', attach: 'media.attach', unattach: 'media.unattach', picture: 'media.picture',
   attachDrive: 'media.attach.drive', linkDrive: 'media.link.drive',
 };
-const FILES_HINT = 'Photos and PDFs up to 5 MB. Video: paste a link (YouTube, Vimeo, Drive).';
 const TO = [
-  { key: 'media', label: 'Media', kinds: ['media'], count: 'media', noun: ['media contact', 'media contacts'] },
-  { key: 'influencer', label: 'Influencers', kinds: ['influencer'], count: 'influencer', noun: ['influencer', 'influencers'] },
-  { key: 'both', label: 'Both', kinds: ['media', 'influencer'], count: 'all', noun: ['contact', 'contacts'] },
+  { key: 'media', label: 'media.to.media', kinds: ['media'], count: 'media', noun: 'outreach.noun.press', many: 'media.only.media' },
+  { key: 'influencer', label: 'media.to.influencer', kinds: ['influencer'], count: 'influencer', noun: 'outreach.noun.influencer', many: 'media.only.influencer' },
+  { key: 'both', label: 'media.to.both', kinds: ['media', 'influencer'], count: 'all', noun: 'outreach.noun.contact', many: 'media.only.both' },
 ];
 // The three lists, as server/ext/media/rules.js has them (LISTS, LIST_WORDS).
-const LISTS = [['op_ed', 'Op-ed editors'], ['letters', 'Letters editors'], ['show', 'Show hosts']];
-const listWord = Object.fromEntries(LISTS);
+// Each holds its key, so the word follows the member's language.
+const LISTS = [['op_ed', 'media.list.opEd'], ['letters', 'media.list.letters'], ['show', 'media.list.show']];
+const LIST_KEY = Object.fromEntries(LISTS);
+const listWord = (k) => (Object.hasOwn(LIST_KEY, k) ? wt(LIST_KEY[k]) : undefined);
 // Why a release won't reach someone (server lib/reach.js whyNot), in words.
 const WHY = {
-  no_email: 'no email', do_not_email: 'asked not to be emailed', do_not_contact: 'asked not to be contacted', suppressed: 'address bounced', blocked: 'kept as never contact',
-  left_media: 'unsubscribed from releases',
+  no_email: 'media.why.noEmail', do_not_email: 'media.why.doNotEmail', do_not_contact: 'media.why.doNotContact', suppressed: 'media.why.suppressed', blocked: 'media.why.blocked',
+  left_media: 'media.why.leftMedia',
 };
 // A handle → its profile page and its shown name: social links' own helper,
 // so Media's links are the same as a person's page.
@@ -99,7 +100,7 @@ function Counts({ contacts }) {
   return (
     <p className="ot-big md-big">
       <span className="n">{fmt(c.media)}</span>
-      <span className="lbl">{plural(c.media, 'media contact', 'media contacts')} · {fmt(c.influencer)} {plural(c.influencer, 'influencer', 'influencers')}</span>
+      <span className="lbl">{wt('media.counts.media', { n: c.media })} · {wt('media.counts.influencers', { n: c.influencer, count: fmt(c.influencer) })}</span>
     </p>
   );
 }
@@ -112,15 +113,15 @@ function LastRelease({ releases, skip }) {
   const opened = Number(b.opened) || 0;
   const pct = sent ? Math.round((100 * opened) / sent) : 0;
   return (
-    <section className="ot-sec" aria-label="Last release">
-      <h2 className="ot-sec-h">Last release</h2>
+    <section className="ot-sec" aria-label={wt('media.last.title')}>
+      <h2 className="ot-sec-h">{wt('media.last.title')}</h2>
       <Link className="card md-last" to={`/media/releases/${b.id}`}>
         <span className="md-last__subject">{b.subject}</span>
-        <span className="md-last__when">Sent {fmtWhen(b.sent_at || b.created_at)}</span>
-        <span className="md-bar" role="img" aria-label={`${opened} of ${sent} opened`}>
+        <span className="md-last__when">{wt('media.last.sent', { when: fmtWhen(b.sent_at || b.created_at) })}</span>
+        <span className="md-bar" role="img" aria-label={wt('media.last.opened', { opened, sent })}>
           <span className="md-bar__fill" style={{ width: `${pct}%` }} />
         </span>
-        <span className="md-last__open">{fmt(opened)} of {fmt(sent)} opened</span>
+        <span className="md-last__open">{wt('media.last.opened', { opened: fmt(opened), sent: fmt(sent) })}</span>
       </Link>
     </section>
   );
@@ -149,29 +150,29 @@ function ReleasesTab({ creating, onClose }) {
       {creating && (
         <div className="card ot-audience">
           <div className="field">
-            <span className="md-label" id="md-to">To</span>
+            <span className="md-label" id="md-to">{wt('media.to.label')}</span>
             <div className="md-chips" role="radiogroup" aria-labelledby="md-to">
               {TO.map((t) => (
                 <button key={t.key} type="button" role="radio" aria-checked={to === t.key} className={`chip md-chip${to === t.key ? ' is-on' : ''}`}
                   onClick={() => setTo(t.key)}>
-                  {t.label} ({n(t)})
+                  {wt('media.to.count', { label: wt(t.label), count: n(t) })}
                 </button>
               ))}
             </div>
             {contacts.isError && <span className="error" role="alert"><Unavailable onRetry={() => contacts.refetch()} /></span>}
-            <span className="ops-meta">Anyone who asked not to be emailed or contacted is left out.</span>
+            <span className="ops-meta">{wt('media.to.leftOut')}</span>
           </div>
           <More>
             {/* One field, as "To" above: the label sits on its chips. */}
             <div className="field">
-              <span className="md-label" id="md-only">Only</span>
+              <span className="md-label" id="md-only">{wt('media.only.label')}</span>
               <div className="md-chips" role="group" aria-labelledby="md-only">
                 {LISTS.map(([k, w]) => (
                   <button key={k} type="button" aria-pressed={only.includes(k)} className={`chip md-chip${only.includes(k) ? ' is-on' : ''}`}
-                    onClick={() => setOnly(only.includes(k) ? only.filter((x) => x !== k) : [...only, k])}>{w}</button>
+                    onClick={() => setOnly(only.includes(k) ? only.filter((x) => x !== k) : [...only, k])}>{wt(w)}</button>
                 ))}
               </div>
-              {only.length > 0 && <span className="ops-meta">Only {pick.noun[1]} on {only.map((k) => listWord[k]).join(' or ')}.</span>}
+              {only.length > 0 && <span className="ops-meta">{wt('media.only.note', { who: wt(pick.many), lists: only.map((k) => listWord(k)).reduce((first, next) => wt('media.only.or', { first, next })) })}</span>}
             </div>
           </More>
         </div>
@@ -180,16 +181,16 @@ function ReleasesTab({ creating, onClose }) {
         <ComposeCard
           kind="press"
           audienceCount={count}
-          audienceNoun={{ one: pick.noun[0], many: pick.noun[1] }}
-          emptyReason={<>No one to send to yet. <Link to="/media/contacts">Contacts</Link></>}
+          audienceNoun={{ key: pick.noun }}
+          emptyReason={wt('media.none', { link: <Link key="link" to="/media/contacts">{wt('media.tab.contacts')}</Link> })}
           emailConfigured={emailConfigured}
           actions={MEDIA_ACTIONS}
           listKey={MEDIA_SCOPE.listKey}
           extra={{ to: { kinds: pick.kinds, ...(only.length ? { lists: LISTS.map(([k]) => k).filter((k) => only.includes(k)) } : {}) } }}
           senderUse="press"
           confirmFrom
-          sendLabel={count == null ? 'Send' : `Send to ${fmt(count)}`}
-          filesHint={FILES_HINT}
+          sendLabel={count == null ? wt('media.send') : wt('media.sendTo', { count: fmt(count) })}
+          filesHint={wt('media.filesHint')}
           onCancel={onClose}
           onSent={(b) => { setResult(b); onClose(); }}
         />
@@ -200,7 +201,7 @@ function ReleasesTab({ creating, onClose }) {
           <Counts contacts={contacts} />
           {list.isPending && <p className="ot-note" role="status">{LOADING}</p>}
           {list.isError && <p className="error" role="alert"><Unavailable onRetry={() => list.refetch()} /></p>}
-          {list.isSuccess && !(releases || []).length && <p className="ot-empty">No releases yet.</p>}
+          {list.isSuccess && !(releases || []).length && <p className="ot-empty">{wt('media.releases.none')}</p>}
           <FailedList blasts={releases} kind="press" emailConfigured={emailConfigured} canWrite skip={result?.id}
             linkTo={(b) => `/media/releases/${b.id}`} />
           <LastRelease releases={releases} skip={result?.id} />
@@ -208,8 +209,8 @@ function ReleasesTab({ creating, onClose }) {
           <TestingList blasts={releases} kind="press" skip={result?.id} />
           {(releases || []).length > 0 && (
             <More>
-              <section className="ot-sec" aria-label="Past releases">
-                <h2 className="ot-sec-h">Past releases</h2>
+              <section className="ot-sec" aria-label={wt('media.releases.past')}>
+                <h2 className="ot-sec-h">{wt('media.releases.past')}</h2>
                 <PastList blasts={releases} loading={list.isPending} kindFilter="press" emailConfigured={emailConfigured} canWrite
                   linkTo={(b) => `/media/releases/${b.id}`} />
                 <OpensNote />
@@ -227,7 +228,7 @@ function ReleasesTab({ creating, onClose }) {
 // ─────────────────────────────────────────────────────────────────────────────
 function WontGet({ c }) {
   if (c.reachable) return null;
-  return <span className="chip chip-warn md-wont">Won’t get releases: {WHY[c.why] || 'can’t be emailed'}</span>;
+  return <span className="chip chip-warn md-wont">{wt('media.wont', { why: wt(WHY[c.why] || 'media.why.other') })}</span>;
 }
 function Handles({ person, max = Infinity }) {
   const list = socialsOf(person).slice(0, max);
@@ -238,13 +239,13 @@ function Handles({ person, max = Infinity }) {
         const url = profileUrl(p, v);
         const label = `${platformLabel(p)} ${shownHandle(p, v)}`;
         return url
-          ? <a key={p} href={url} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens a new tab)`} title={shownHandle(p, v)}>{shownHandle(p, v)}</a>
+          ? <a key={p} href={url} target="_blank" rel="noopener noreferrer" aria-label={wt('media.newTab', { label })} title={shownHandle(p, v)}>{shownHandle(p, v)}</a>
           : <span key={p} title={shownHandle(p, v)}>{shownHandle(p, v)}</span>;
       })}
     </span>
   );
 }
-const lastWords = (c) => (c.last ? (c.last.bounced ? 'Bounced' : c.last.opened ? 'Opened' : 'Not opened') : '—');
+const lastWords = (c) => (c.last ? (c.last.bounced ? wt('media.lastWord.bounced') : c.last.opened ? wt('media.lastWord.opened') : wt('media.lastWord.notOpened')) : '—');
 const subOf = (c) => {
   const first = socialsOf(c.person)[0];
   return [c.outlet || (c.kind === 'influencer' && first ? shownHandle(first[0], first[1]) : null), c.beat].filter(Boolean).join(' · ');
@@ -263,61 +264,61 @@ function Sheet({ c, desk, onClose, onChanged }) {
   const save = async (e) => {
     e.preventDefault();
     const r = await act.run('media.contact.save', { person_id: c.person.id, ...form });
-    if (r) { setEditing(false); onChanged?.('Saved'); }
+    if (r) { setEditing(false); onChanged?.(wt('media.saved')); }
   };
   const takeOff = async () => {
     const r = await act.run('media.contact.remove', { person_id: c.person.id });
-    if (r) { onChanged?.(`${c.person.name} is off the media list`); onClose(); }
+    if (r) { onChanged?.(wt('media.sheet.off', { name: c.person.name })); onClose(); }
   };
   const p = c.person;
   return (
     <section className="card md-sheet" aria-label={`${p.name}`}>
       <div className="md-sheet__head">
         <h2 className="md-sheet__name" tabIndex={-1} ref={ref}>{p.name}</h2>
-        <button type="button" className="btn btn-quiet ot-btn-tap" onClick={onClose}>Close</button>
+        <button type="button" className="btn btn-quiet ot-btn-tap" onClick={onClose}>{wt('media.sheet.close')}</button>
       </div>
       <WontGet c={c} />
       {!editing ? (
         <dl className="md-dl">
-          <div><dt>Kind</dt><dd>{c.kind === 'media' ? 'Media' : 'Influencer'}</dd></div>
-          {c.outlet && <div><dt>Outlet</dt><dd>{c.outlet}</dd></div>}
-          {(c.lists || []).length > 0 && <div><dt>On</dt><dd className="md-tags">{c.lists.map((k) => <span key={k} className="chip">{listWord[k]}</span>)}</dd></div>}
-          {c.beat && <div><dt>Beat</dt><dd>{c.beat}</dd></div>}
-          {desk && <div><dt>Email</dt><dd className="md-wrap">{p.email ? <a href={`mailto:${p.email}`}>{p.email}</a> : '—'}</dd></div>}
-          {desk && <div><dt>Phone</dt><dd>{p.phone ? <a href={`tel:${p.phone}`}>{p.phone}</a> : '—'}</dd></div>}
-          {socialsOf(p).length > 0 && <div><dt>Socials</dt><dd><Handles person={p} /></dd></div>}
-          {c.note && <div><dt>Note</dt><dd className="md-note">{c.note}</dd></div>}
-          {(p.tags || []).length > 0 && <div><dt>Tags</dt><dd className="md-tags">{p.tags.map((t) => <span key={t} className="chip">{t}</span>)}</dd></div>}
-          {c.last && <div><dt>Last release</dt><dd><Link to={`/media/releases/${c.last.release_id}`}>{c.last.subject}</Link> · {lastWords(c)}</dd></div>}
+          <div><dt>{wt('media.kind')}</dt><dd>{c.kind === 'media' ? wt('media.kind.media') : wt('media.kind.influencer')}</dd></div>
+          {c.outlet && <div><dt>{wt('media.field.outlet')}</dt><dd>{c.outlet}</dd></div>}
+          {(c.lists || []).length > 0 && <div><dt>{wt('media.field.on')}</dt><dd className="md-tags">{c.lists.map((k) => <span key={k} className="chip">{listWord(k)}</span>)}</dd></div>}
+          {c.beat && <div><dt>{wt('media.field.beat')}</dt><dd>{c.beat}</dd></div>}
+          {desk && <div><dt>{wt('media.field.email')}</dt><dd className="md-wrap">{p.email ? <a href={`mailto:${p.email}`}>{p.email}</a> : '—'}</dd></div>}
+          {desk && <div><dt>{wt('media.field.phone')}</dt><dd>{p.phone ? <a href={`tel:${p.phone}`}>{p.phone}</a> : '—'}</dd></div>}
+          {socialsOf(p).length > 0 && <div><dt>{wt('media.field.socials')}</dt><dd><Handles person={p} /></dd></div>}
+          {c.note && <div><dt>{wt('media.field.note')}</dt><dd className="md-note">{c.note}</dd></div>}
+          {(p.tags || []).length > 0 && <div><dt>{wt('media.field.tags')}</dt><dd className="md-tags">{p.tags.map((t) => <span key={t} className="chip">{t}</span>)}</dd></div>}
+          {c.last && <div><dt>{wt('media.last.title')}</dt><dd><Link to={`/media/releases/${c.last.release_id}`}>{c.last.subject}</Link> · {lastWords(c)}</dd></div>}
         </dl>
       ) : (
         <form className="md-form" onSubmit={save}>
           <KindChips value={form.kind} onChange={(kind) => setForm({ ...form, kind })} />
           <ListChips value={form.lists} onChange={(lists) => setForm({ ...form, lists })} />
           <OutletField id="md-e-outlet" value={form.outlet} onChange={(outlet) => setForm({ ...form, outlet })} />
-          <div className="field"><label htmlFor="md-e-beat">Beat</label>
+          <div className="field"><label htmlFor="md-e-beat">{wt('media.field.beat')}</label>
             <input id="md-e-beat" className="input" maxLength={160} value={form.beat} onChange={(e) => setForm({ ...form, beat: e.target.value })} /></div>
-          <div className="field"><label htmlFor="md-e-note">Note</label>
+          <div className="field"><label htmlFor="md-e-note">{wt('media.field.note')}</label>
             <textarea id="md-e-note" className="input" rows={3} maxLength={500} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></div>
-          <p className="ops-meta md-where">Email, phone and socials: <Link to={`/people/${p.id}`}>Open profile</Link></p>
+          <p className="ops-meta md-where">{wt('media.sheet.where', { link: <Link key="link" to={`/people/${p.id}`}>{wt('media.sheet.openProfile')}</Link> })}</p>
           <div className="md-acts">
-            <button type="submit" className="btn ot-solid ot-btn-tap" disabled={act.busy || !online}>{act.busy ? 'Saving…' : 'Save'}</button>
-            <button type="button" className="btn btn-quiet ot-btn-tap" onClick={() => setEditing(false)}>Cancel</button>
+            <button type="submit" className="btn ot-solid ot-btn-tap" disabled={act.busy || !online}>{act.busy ? wt('media.saving') : wt('media.save')}</button>
+            <button type="button" className="btn btn-quiet ot-btn-tap" onClick={() => setEditing(false)}>{wt('media.cancel')}</button>
           </div>
         </form>
       )}
       {!editing && (
         <div className="md-acts">
-          {desk && <button type="button" className="btn ot-btn-tap" onClick={() => setEditing(true)}>Edit</button>}
-          <Link className="btn btn-quiet ot-btn-tap" to={`/people/${p.id}`}>Open profile</Link>
-          {desk && !confirming && <button type="button" className="btn btn-quiet ot-btn-tap" onClick={() => setConfirming(true)}>Take off the media list</button>}
+          {desk && <button type="button" className="btn ot-btn-tap" onClick={() => setEditing(true)}>{wt('media.sheet.edit')}</button>}
+          <Link className="btn btn-quiet ot-btn-tap" to={`/people/${p.id}`}>{wt('media.sheet.openProfile')}</Link>
+          {desk && !confirming && <button type="button" className="btn btn-quiet ot-btn-tap" onClick={() => setConfirming(true)}>{wt('media.sheet.takeOff')}</button>}
         </div>
       )}
       {confirming && (
-        <div className="ot-confirm" role="group" aria-label="Confirm take off">
-          <span>Take {p.name} off the media list? They stay in People.</span>
-          <button type="button" className="btn btn-quiet ot-btn-tap" disabled={act.busy || !online} onClick={takeOff}>Yes, take off</button>
-          <button type="button" className="btn btn-quiet ot-btn-tap" onClick={() => setConfirming(false)}>No</button>
+        <div className="ot-confirm" role="group" aria-label={wt('media.sheet.confirmAria')}>
+          <span>{wt('media.sheet.ask', { name: p.name })}</span>
+          <button type="button" className="btn btn-quiet ot-btn-tap" disabled={act.busy || !online} onClick={takeOff}>{wt('media.sheet.yes')}</button>
+          <button type="button" className="btn btn-quiet ot-btn-tap" onClick={() => setConfirming(false)}>{wt('media.no')}</button>
           {!online && <NeedsSignal className="ot-confirm-note" />}
         </div>
       )}
@@ -328,8 +329,8 @@ function Sheet({ c, desk, onClose, onChanged }) {
 
 function KindChips({ value, onChange }) {
   return (
-    <div className="md-chips" role="radiogroup" aria-label="Kind">
-      {[['media', 'Media'], ['influencer', 'Influencer']].map(([k, label]) => (
+    <div className="md-chips" role="radiogroup" aria-label={wt('media.kind')}>
+      {[['media', wt('media.kind.media')], ['influencer', wt('media.kind.influencer')]].map(([k, label]) => (
         <button key={k} type="button" role="radio" aria-checked={value === k} className={`chip md-chip${value === k ? ' is-on' : ''}`} onClick={() => onChange(k)}>{label}</button>
       ))}
     </div>
@@ -341,14 +342,14 @@ function ListChips({ value, onChange }) {
   const on = value || [];
   return (
     <div className="field">
-      <span className="md-label" id="md-on">On</span>
+      <span className="md-label" id="md-on">{wt('media.field.on')}</span>
       <div className="md-chips" role="group" aria-labelledby="md-on">
         {LISTS.map(([k, w]) => (
           <button key={k} type="button" aria-pressed={on.includes(k)} className={`chip md-chip${on.includes(k) ? ' is-on' : ''}`}
-            onClick={() => onChange(on.includes(k) ? on.filter((x) => x !== k) : LISTS.map(([x]) => x).filter((x) => x === k || on.includes(x)))}>{w}</button>
+            onClick={() => onChange(on.includes(k) ? on.filter((x) => x !== k) : LISTS.map(([x]) => x).filter((x) => x === k || on.includes(x)))}>{wt(w)}</button>
         ))}
       </div>
-      <span className="ops-meta">Show hosts: hosts and producers — radio, TV, podcasts</span>
+      <span className="ops-meta">{wt('media.showHint')}</span>
     </div>
   );
 }
@@ -361,11 +362,11 @@ function OutletField({ id, value, onChange, placeholder }) {
   const v = String(value || '').trim();
   const known = !v || names.some((n) => n.toLowerCase() === v.toLowerCase());
   return (
-    <div className="field"><label htmlFor={id}>Outlet</label>
+    <div className="field"><label htmlFor={id}>{wt('media.field.outlet')}</label>
       <input id={id} className="input" maxLength={160} list={`${id}-list`} autoComplete="off" value={value} placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)} aria-describedby={known ? undefined : `${id}-hint`} />
       <datalist id={`${id}-list`}>{names.map((n) => <option key={n} value={n} />)}</datalist>
-      {!known && q.isSuccess && <span className="ops-meta" id={`${id}-hint`}>Not one of your outlets</span>}
+      {!known && q.isSuccess && <span className="ops-meta" id={`${id}-hint`}>{wt('media.outlet.unknown')}</span>}
     </div>
   );
 }
@@ -395,45 +396,45 @@ function AddContact({ onClose, onAdded }) {
       ...(Object.keys(filled).length ? { socials: filled } : {}),
       ...(f.lists.length ? { lists: f.lists } : {}),
     });
-    if (r) onAdded(r.existing ? 'Already in People — added to the media list' : `Added ${f.name.trim()}`);
+    if (r) onAdded(r.existing ? wt('media.add.existing') : wt('media.add.added', { name: f.name.trim() }));
   };
   return (
-    <form className="card md-sheet md-form" onSubmit={submit} aria-label="Add a contact">
-      <h2 className="md-sheet__name">Add a contact</h2>
-      <div className="field"><label htmlFor="md-a-name">Name</label>
+    <form className="card md-sheet md-form" onSubmit={submit} aria-label={wt('media.primary.contact')}>
+      <h2 className="md-sheet__name">{wt('media.primary.contact')}</h2>
+      <div className="field"><label htmlFor="md-a-name">{wt('media.field.name')}</label>
         <input id="md-a-name" className="input" autoFocus required maxLength={300} value={f.name} onChange={set('name')} /></div>
       <KindChips value={f.kind} onChange={(kind) => setF({ ...f, kind })} />
-      <div className="field"><label htmlFor="md-a-email">Email</label>
+      <div className="field"><label htmlFor="md-a-email">{wt('media.field.email')}</label>
         <input id="md-a-email" className="input" type="email" maxLength={320} autoCapitalize="none" spellCheck={false} value={f.email} onChange={set('email')} placeholder="name@example.org" /></div>
-      <OutletField id="md-a-outlet" value={f.outlet} onChange={(outlet) => setF({ ...f, outlet })} placeholder="Newspaper, station or channel" />
+      <OutletField id="md-a-outlet" value={f.outlet} onChange={(outlet) => setF({ ...f, outlet })} placeholder={wt('media.add.outletExample')} />
       <ListChips value={f.lists} onChange={(lists) => setF({ ...f, lists })} />
       <More>
-        <div className="field"><label htmlFor="md-a-phone">Phone</label>
+        <div className="field"><label htmlFor="md-a-phone">{wt('media.field.phone')}</label>
           <input id="md-a-phone" className="input" type="tel" maxLength={40} value={f.phone} onChange={set('phone')} /></div>
-        <div className="field"><label htmlFor="md-a-beat">Beat</label>
-          <input id="md-a-beat" className="input" maxLength={160} value={f.beat} onChange={set('beat')} placeholder="City hall" /></div>
+        <div className="field"><label htmlFor="md-a-beat">{wt('media.field.beat')}</label>
+          <input id="md-a-beat" className="input" maxLength={160} value={f.beat} onChange={set('beat')} placeholder={wt('media.add.beatExample')} /></div>
         <div className="field md-social">
-          <label htmlFor="md-a-handle-0">Socials</label>
+          <label htmlFor="md-a-handle-0">{wt('media.field.socials')}</label>
           {socials.map((x, i) => (
             <div key={i} className="md-social__row">
-              <select className="input" aria-label={`Network ${i + 1}`} value={x.platform} onChange={setSocial(i, 'platform')}>
+              <select className="input" aria-label={wt('media.add.network', { count: i + 1 })} value={x.platform} onChange={setSocial(i, 'platform')}>
                 {SOCIAL_PLATFORMS.filter((p) => p === x.platform || !socials.some((y) => y.platform === p)).map((p) => <option key={p} value={p}>{platformLabel(p)}</option>)}
               </select>
-              <input id={`md-a-handle-${i}`} className="input" maxLength={300} aria-label={`${platformLabel(x.platform)} handle or link`} value={x.handle} onChange={setSocial(i, 'handle')}
-                placeholder={x.platform === 'other' ? 'https://…' : '@handle or link'} />
+              <input id={`md-a-handle-${i}`} className="input" maxLength={300} aria-label={wt('media.add.handleAria', { network: platformLabel(x.platform) })} value={x.handle} onChange={setSocial(i, 'handle')}
+                placeholder={x.platform === 'other' ? 'https://…' : wt('media.add.handleExample')} />
             </div>
           ))}
           {unused.length > 0 && (
-            <button type="button" className="btn btn-quiet ot-btn-tap md-social__more" onClick={() => setSocials([...socials, { platform: unused[0], handle: '' }])}>Add another</button>
+            <button type="button" className="btn btn-quiet ot-btn-tap md-social__more" onClick={() => setSocials([...socials, { platform: unused[0], handle: '' }])}>{wt('media.add.another')}</button>
           )}
         </div>
-        <div className="field"><label htmlFor="md-a-note">Note</label>
+        <div className="field"><label htmlFor="md-a-note">{wt('media.field.note')}</label>
           <textarea id="md-a-note" className="input" rows={3} maxLength={500} value={f.note} onChange={set('note')} /></div>
       </More>
       {act.error && <p className="error" role="alert">{act.error}</p>}
       <div className="md-acts">
-        <button type="submit" className="btn ot-solid ot-btn-tap" disabled={act.busy || !f.name.trim() || !online}>{act.busy ? 'Adding…' : 'Add'}</button>
-        <button type="button" className="btn btn-quiet ot-btn-tap" onClick={onClose}>Cancel</button>
+        <button type="submit" className="btn ot-solid ot-btn-tap" disabled={act.busy || !f.name.trim() || !online}>{act.busy ? wt('media.add.adding') : wt('media.add.add')}</button>
+        <button type="button" className="btn btn-quiet ot-btn-tap" onClick={onClose}>{wt('media.cancel')}</button>
         {!online && <NeedsSignal className="ot-confirm-note" />}
       </div>
     </form>
@@ -446,11 +447,11 @@ function CopyEmails({ list }) {
   const q = useQuery({ queryKey: ['media', 'emails', list], queryFn: () => apiGet(`/media/contacts?list=${list}&emails=1`) });
   const [said, setSaid] = useState(null);
   const emails = q.data?.emails || [];
-  const go = async () => setSaid(await copyText(emails.join(', ')) ? `Copied ${fmt(emails.length)} ${plural(emails.length, 'email', 'emails')}` : 'Couldn’t copy');
+  const go = async () => setSaid(await copyText(emails.join(', ')) ? wt('media.copy.copied', { n: emails.length, count: fmt(emails.length) }) : wt('media.copy.failed'));
   return (
     <span className="md-copy">
       <button type="button" className="btn btn-quiet ot-btn-tap" disabled={!q.isSuccess || !emails.length} onClick={go}>
-        {q.isError ? 'Copy emails — unavailable' : q.isSuccess ? `Copy emails (${fmt(emails.length)})` : 'Copy emails (…)'}
+        {q.isError ? wt('media.copy.down') : wt('media.copy.button', { count: q.isSuccess ? fmt(emails.length) : '…' })}
       </button>
       <span className="md-copy__said" role="status" aria-live="polite">{said || ''}</span>
     </span>
@@ -480,25 +481,25 @@ function ContactsTab({ desk, adding, onCloseAdd, toast }) {
       {current && <Sheet key={current.person.id} c={current} desk={desk} onClose={() => setOpen(null)} onChanged={toast} />}
       {contacts.isPending && <p className="ot-note" role="status">{LOADING}</p>}
       {contacts.isError && <p className="error" role="alert"><Unavailable onRetry={() => contacts.refetch()} /></p>}
-      {contacts.isSuccess && all.length === 0 && <p className="ot-empty">No media contacts yet.</p>}
+      {contacts.isSuccess && all.length === 0 && <p className="ot-empty">{wt('media.contacts.none')}</p>}
       {all.length > 0 && (
         <>
-          <div className="md-chips md-filter" role="radiogroup" aria-label="Show">
-            {chip('all', `All (${fmt(all.length)})`)}
-            {chip('media', 'Media')}
-            {chip('influencer', 'Influencers')}
-            {LISTS.map(([k, w]) => chip(`list:${k}`, `${w} (${fmt(listCounts[k] || 0)})`))}
+          <div className="md-chips md-filter" role="radiogroup" aria-label={wt('media.contacts.show')}>
+            {chip('all', wt('media.contacts.all', { count: fmt(all.length) }))}
+            {chip('media', wt('media.to.media'))}
+            {chip('influencer', wt('media.to.influencer'))}
+            {LISTS.map(([k, w]) => chip(`list:${k}`, wt('media.to.count', { label: wt(w), count: fmt(listCounts[k] || 0) })))}
             {beatChips.map((b) => chip(`beat:${b}`, b))}
-            {beats.length > 8 && !moreBeats && <button type="button" className="chip md-chip" onClick={() => setMoreBeats(true)}>More</button>}
+            {beats.length > 8 && !moreBeats && <button type="button" className="chip md-chip" onClick={() => setMoreBeats(true)}>{wt('media.contacts.more')}</button>}
           </div>
           {desk && pickedList && <CopyEmails list={pickedList} />}
           {wide ? (
             <table className={`table md-table${desk ? ' is-desk' : ''}`}>
               <thead>
                 <tr>
-                  <th className="md-c-name">Name</th><th className="md-c-outlet">Outlet</th><th className="md-c-on">On</th><th className="md-c-beat">Beat</th>
-                  {desk && <th className="md-c-email">Email</th>}{desk && <th className="md-c-phone">Phone</th>}
-                  <th className="md-c-socials">Socials</th><th className="md-c-last">Last release</th>
+                  <th className="md-c-name">{wt('media.field.name')}</th><th className="md-c-outlet">{wt('media.field.outlet')}</th><th className="md-c-on">{wt('media.field.on')}</th><th className="md-c-beat">{wt('media.field.beat')}</th>
+                  {desk && <th className="md-c-email">{wt('media.field.email')}</th>}{desk && <th className="md-c-phone">{wt('media.field.phone')}</th>}
+                  <th className="md-c-socials">{wt('media.field.socials')}</th><th className="md-c-last">{wt('media.last.title')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -506,11 +507,11 @@ function ContactsTab({ desk, adding, onCloseAdd, toast }) {
                   <tr key={c.person.id} className="rowlink" data-open={open === c.person.id ? '' : undefined}>
                     <td className="md-who">
                       <button type="button" className="md-name" onClick={() => setOpen(c.person.id)}>{c.person.name}</button>
-                      {c.kind === 'influencer' && <span className="chip md-kind">Influencer</span>}
+                      {c.kind === 'influencer' && <span className="chip md-kind">{wt('media.kind.influencer')}</span>}
                       <WontGet c={c} />
                     </td>
                     <td className="md-outlet">{c.outlet || ''}</td>
-                    <td className="md-on"><span className="md-on-chips">{(c.lists || []).map((k) => <span key={k} className="chip md-kind">{listWord[k]}</span>)}</span></td>
+                    <td className="md-on"><span className="md-on-chips">{(c.lists || []).map((k) => <span key={k} className="chip md-kind">{listWord(k)}</span>)}</span></td>
                     <td className="md-cut md-beat" title={c.beat || undefined}>{c.beat || ''}</td>
                     {desk && <td className="md-cut" title={c.person.email || undefined}>{c.person.email || '—'}</td>}
                     {desk && <td className="md-one">{c.person.phone || '—'}</td>}
@@ -528,16 +529,16 @@ function ContactsTab({ desk, adding, onCloseAdd, toast }) {
                     <span className="ot-row__main">
                       <span className="ot-row__name">{c.person.name}</span>
                       {subOf(c) && <span className="ot-row__sub"><span>{subOf(c)}</span></span>}
-                      {(c.lists || []).length > 0 && <span className="md-on-chips">{c.lists.map((k) => <span key={k} className="chip md-kind">{listWord[k]}</span>)}</span>}
+                      {(c.lists || []).length > 0 && <span className="md-on-chips">{c.lists.map((k) => <span key={k} className="chip md-kind">{listWord(k)}</span>)}</span>}
                       <WontGet c={c} />
                     </span>
-                    {c.kind === 'influencer' && <span className="chip md-kind">Influencer</span>}
+                    {c.kind === 'influencer' && <span className="chip md-kind">{wt('media.kind.influencer')}</span>}
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          {shown.length === 0 && <p className="ot-empty">No one here.</p>}
+          {shown.length === 0 && <p className="ot-empty">{wt('media.contacts.empty')}</p>}
         </>
       )}
     </>
@@ -548,12 +549,12 @@ function ContactsTab({ desk, adding, onCloseAdd, toast }) {
 // A release's page
 // ─────────────────────────────────────────────────────────────────────────────
 const chipFor = (r) => {
-  if (r.held) return ['chip', 'Waits for the winner'];
-  if (r.status === 'sent' && r.bounced) return ['chip chip-danger', 'Bounced'];
-  if (r.status === 'sent' && r.opened_at) return ['chip chip-ok', `Opened ${fmtTime(r.opened_at)}`];
-  if (r.status === 'sent') return ['chip', 'Not opened'];
-  if (r.status === 'sending') return ['chip chip-warn', 'Not sure'];
-  return ['chip chip-warn', 'Didn’t go'];
+  if (r.held) return ['chip', wt('media.chip.held')];
+  if (r.status === 'sent' && r.bounced) return ['chip chip-danger', wt('media.lastWord.bounced')];
+  if (r.status === 'sent' && r.opened_at) return ['chip chip-ok', wt('media.chip.openedAt', { when: fmtTime(r.opened_at) })];
+  if (r.status === 'sent') return ['chip', wt('media.lastWord.notOpened')];
+  if (r.status === 'sending') return ['chip chip-warn', wt('media.chip.notSure')];
+  return ['chip chip-warn', wt('media.chip.didntGo')];
 };
 
 // Its outcome is said by the page (onDone): once the rows went, this button goes.
@@ -565,17 +566,17 @@ function RetryRelease({ b, n, onDone }) {
   const go = async () => {
     const r = await act.run('media.resend', { id: b.id });
     setConfirming(false);
-    if (r) onDone(`Tried again: ${fmt(r.resent?.sent ?? 0)} sent${r.resent?.failed ? `, ${fmt(r.resent.failed)} failed` : ''}.`);
+    if (r) onDone(r.resent?.failed ? wt('media.retry.doneFailed', { sent: fmt(r.resent?.sent ?? 0), failed: fmt(r.resent.failed) }) : wt('media.retry.done', { sent: fmt(r.resent?.sent ?? 0) }));
   };
   return (
     <div className="md-retry">
       {!confirming ? (
-        <button type="button" className="btn btn-primary ot-btn-tap" onClick={() => { setConfirming(true); act.clearError(); }}>Try again · {fmt(n)}</button>
+        <button type="button" className="btn btn-primary ot-btn-tap" onClick={() => { setConfirming(true); act.clearError(); }}>{wt('media.retry.button', { count: fmt(n) })}</button>
       ) : (
-        <div className="ot-confirm" role="group" aria-label="Confirm try again">
-          <span>Send to <strong>{fmt(n)}</strong> {plural(n, 'contact', 'contacts')} now?</span>
-          <button type="button" className="btn btn-primary ot-btn-tap" disabled={act.busy || !online} onClick={go}>{act.busy ? 'Sending…' : 'Yes, send'}</button>
-          <button type="button" className="btn btn-quiet ot-btn-tap" disabled={act.busy} onClick={() => setConfirming(false)}>No</button>
+        <div className="ot-confirm" role="group" aria-label={wt('media.retry.confirmAria')}>
+          <span>{wt('media.retry.ask', { n, count: <strong key="count">{fmt(n)}</strong> })}</span>
+          <button type="button" className="btn btn-primary ot-btn-tap" disabled={act.busy || !online} onClick={go}>{act.busy ? wt('media.retry.sending') : wt('media.retry.yes')}</button>
+          <button type="button" className="btn btn-quiet ot-btn-tap" disabled={act.busy} onClick={() => setConfirming(false)}>{wt('media.no')}</button>
           {!online && <NeedsSignal className="ot-confirm-note" />}
         </div>
       )}
@@ -589,11 +590,11 @@ function CopyLinks({ links }) {
   if (!links.length) return null;
   const go = async () => {
     const ok = await copyText(links.join('\n'));
-    setSaid(ok ? `Copied ${links.length} ${plural(links.length, 'link', 'links')}` : 'Couldn’t copy — select them below');
+    setSaid(ok ? wt('media.copy.linksCopied', { n: links.length, count: links.length }) : wt('media.copy.linksFailed'));
   };
   return (
     <span className="md-copy">
-      <button type="button" className="btn btn-quiet ot-btn-tap" onClick={go}>Copy links</button>
+      <button type="button" className="btn btn-quiet ot-btn-tap" onClick={go}>{wt('media.copy.links')}</button>
       <span className="md-copy__said" role="status" aria-live="polite">{said || ''}</span>
     </span>
   );
@@ -612,30 +613,30 @@ function ReleasePage({ id }) {
   // The rest of an A/B send wait for the winner: not "didn't go", not to try again.
   const retry = Math.max(0, (Number(b.retry_count) || 0) - (Number(b.held_count) || 0));
   const testing = b.ab_status === 'testing';
-  const figures = [['Sent', b.sent_count], ['Opened', b.opened], ['Clicked', b.clicked], ['Bounced', b.bounced]];
+  const figures = [[wt('media.fig.sent'), b.sent_count], [wt('media.lastWord.opened'), b.opened], [wt('media.fig.clicked'), b.clicked], [wt('media.lastWord.bounced'), b.bounced]];
   return (
     <>
       <h2 className="md-subject">{b.subject}</h2>
       <p className="md-meta">
-        {b.sent_at ? `Sent ${fmtShort(b.sent_at)}`
-          : testing ? (b.first_sent_at ? `Testing two subject lines · first sent ${fmtShort(b.first_sent_at)}`
-            : `Testing two subject lines · saved ${fmtShort(b.created_at)} — not sent yet`)
-            : b.first_sent_at ? `First sent ${fmtShort(b.first_sent_at)}`
-              : `Saved ${fmtShort(b.created_at)} — not sent`}
-        {from && <> · from {from}</>}
+        {b.sent_at ? wt('media.release.sent', { when: fmtShort(b.sent_at) })
+          : testing ? (b.first_sent_at ? wt('media.release.testingSent', { when: fmtShort(b.first_sent_at) })
+            : wt('media.release.testingSaved', { when: fmtShort(b.created_at) }))
+            : b.first_sent_at ? wt('media.release.firstSent', { when: fmtShort(b.first_sent_at) })
+              : wt('media.release.saved', { when: fmtShort(b.created_at) })}
+        {from && <> {wt('media.release.from', { address: from })}</>}
       </p>
       <dl className="md-figs">
         {figures.map(([k, v]) => <div key={k} className="md-fig"><dt>{k}</dt><dd>{fmt(Number(v) || 0)}</dd></div>)}
       </dl>
       <div className="md-acts">
-        <Link className="btn btn-quiet ot-btn-tap" to={`/media?new=1&again=${b.id}`}>Use again</Link>
+        <Link className="btn btn-quiet ot-btn-tap" to={`/media?new=1&again=${b.id}`}>{wt('media.release.again')}</Link>
         {retry > 0 && q.data.emailConfigured !== false && <RetryRelease b={b} n={retry} onDone={setSaid} />}
         <CopyLinks links={links} />
       </div>
       {said && <p className="ot-test-note md-said" role="status">{said}</p>}
-      {retry > 0 && q.data.emailConfigured === false && <p className="ot-note">Email isn’t connected — nothing more can go yet.</p>}
-      <section className="ot-sec" aria-label="Who it went to">
-        <h2 className="ot-sec-h">Who it went to <span className="ot-count">{fmt(rows.length)}</span></h2>
+      {retry > 0 && q.data.emailConfigured === false && <p className="ot-note">{wt('media.release.noEmail')}</p>}
+      <section className="ot-sec" aria-label={wt('media.release.who')}>
+        <h2 className="ot-sec-h">{wt('media.release.who')} <span className="ot-count">{fmt(rows.length)}</span></h2>
         <ul className="ot-list">
           {rows.map((r) => {
             const [cls, words] = chipFor(r);
@@ -643,7 +644,7 @@ function ReleasePage({ id }) {
               <li key={`${r.person_id}-${r.name}`} className="ot-item">
                 <div className="ot-row ot-row--static">
                   <span className="ot-row__main">
-                    <span className="ot-row__name">{r.name || 'Someone no longer on file'}</span>
+                    <span className="ot-row__name">{r.name || wt('media.release.gone')}</span>
                     {r.outlet && <span className="ot-row__sub"><span>{r.outlet}</span></span>}
                   </span>
                   <span className={cls}>{words}</span>
@@ -654,12 +655,12 @@ function ReleasePage({ id }) {
         </ul>
       </section>
       <More>
-        <section className="ot-sec" aria-label="The message as sent">
-          <h2 className="ot-sec-h">The message as sent</h2>
+        <section className="ot-sec" aria-label={wt('media.release.asSent')}>
+          <h2 className="ot-sec-h">{wt('media.release.asSent')}</h2>
           {/* As the reader saw it: pictures as pictures, links as links (the
               compose's Preview renderer, which keeps only safe tags). */}
           <div className="md-body ws-prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(b.body) }} />
-          {(b.attachments || []).length > 0 && <p className="ot-note">Files: {b.attachments.map((a) => a.filename).join(', ')}</p>}
+          {(b.attachments || []).length > 0 && <p className="ot-note">{wt('media.release.files', { names: b.attachments.map((a) => a.filename).join(', ') })}</p>}
           {links.length > 0 && <ul className="md-links">{links.map((l) => <li key={l}><a href={l} target="_blank" rel="noopener noreferrer">{l}</a></li>)}</ul>}
         </section>
       </More>
@@ -687,21 +688,21 @@ export default function Media() {
   const creating = params.get('new') === '1';
   const openNew = () => setParams({ new: '1' });
   const closeNew = () => setParams({}, { replace: true });
-  const primary = tab === 'releases' && !creating ? 'Write a release' : tab === 'contacts' && desk && !creating ? 'Add a contact'
-    : tab === 'outlets' && desk && !creating ? 'Add an outlet' : null;
+  const primary = tab === 'releases' && !creating ? wt('media.primary.release') : tab === 'contacts' && desk && !creating ? wt('media.primary.contact')
+    : tab === 'outlets' && desk && !creating ? wt('media.primary.outlet') : null;
   // Letters are the desk's: a volunteer granted Media has no Letters tab.
-  const TABS = [['releases', 'Releases', '/media'], ['contacts', 'Contacts', '/media/contacts'], ...(desk ? [['letters', 'Letters', '/media/letters']] : [])];
+  const TABS = [['releases', wt('media.tab.releases'), '/media'], ['contacts', wt('media.tab.contacts'), '/media/contacts'], ...(desk ? [['letters', wt('media.tab.letters'), '/media/letters']] : [])];
   if (tab === 'templates') return <TemplatesScreen use="press" />;
   return (
     <SendScope.Provider value={MEDIA_SCOPE}>
       <div className="ot-page md-page">
         <div className="ot-top">
-          <h1>Media</h1>
+          <h1>{wt('media.title')}</h1>
           {primary && <button type="button" className="btn btn-primary ot-btn-tap" onClick={openNew}>{primary}</button>}
-          {tab === 'releases' && !creating && <Link className="btn btn-quiet ot-btn-tap md-templates" to="/media/templates">Templates</Link>}
-          {(tab === 'letters' || tab === 'letter') && <Link className="btn btn-quiet ot-btn-tap md-templates" to="/media/outlets">Outlets</Link>}
+          {tab === 'releases' && !creating && <Link className="btn btn-quiet ot-btn-tap md-templates" to="/media/templates">{wt('media.templates')}</Link>}
+          {(tab === 'letters' || tab === 'letter') && <Link className="btn btn-quiet ot-btn-tap md-templates" to="/media/outlets">{wt('media.outlets')}</Link>}
         </div>
-        <nav className="ot-tabs md-tabs" aria-label="Media" style={{ '--ot-tabs': TABS.length }}>
+        <nav className="ot-tabs md-tabs" aria-label={wt('media.title')} style={{ '--ot-tabs': TABS.length }}>
           {TABS.map(([k, label, to]) => {
             const on = tab === k || (k === 'releases' && tab === 'release') || (k === 'letters' && ['letter', 'outlets'].includes(tab));
             return (
@@ -713,7 +714,7 @@ export default function Media() {
           })}
         </nav>
         {tab === 'release' && (
-          <p className="ot-note"><button type="button" className="md-back" onClick={() => navigate('/media')}>← Releases</button></p>
+          <p className="ot-note"><button type="button" className="md-back" onClick={() => navigate('/media')}>{wt('media.back.releases')}</button></p>
         )}
         {tab === 'releases' && <ReleasesTab creating={creating} onClose={closeNew} />}
         {tab === 'contacts' && <ContactsTab desk={desk} adding={creating} onCloseAdd={closeNew} toast={toast} />}
@@ -721,14 +722,14 @@ export default function Media() {
         {tab === 'letters' && desk && <LettersTab me={me} />}
         {tab === 'letter' && desk && (
           <>
-            <p className="ot-note"><button type="button" className="md-back" onClick={() => navigate('/media/letters')}>← Letters</button></p>
+            <p className="ot-note"><button type="button" className="md-back" onClick={() => navigate('/media/letters')}>{wt('media.back.letters')}</button></p>
             <DeskLetter id={letterId} />
           </>
         )}
-        {(tab === 'letters' || tab === 'letter') && !desk && <p className="ot-note">Letters are worked by the campaign office.</p>}
+        {(tab === 'letters' || tab === 'letter') && !desk && <p className="ot-note">{wt('media.lettersOffice')}</p>}
         {tab === 'outlets' && (
           <>
-            {desk && <p className="ot-note"><button type="button" className="md-back" onClick={() => navigate('/media/letters')}>← Letters</button></p>}
+            {desk && <p className="ot-note"><button type="button" className="md-back" onClick={() => navigate('/media/letters')}>{wt('media.back.letters')}</button></p>}
             <OutletsScreen desk={desk} adding={creating} onCloseAdd={closeNew} toast={toast} />
           </>
         )}
@@ -736,7 +737,7 @@ export default function Media() {
           {toastMsg && (
             <div className="toast ot-toast">
               <span>{toastMsg}</span>
-              <button type="button" className="btn ot-btn-tap" onClick={() => setToastMsg(null)}>OK</button>
+              <button type="button" className="btn ot-btn-tap" onClick={() => setToastMsg(null)}>{wt('media.ok')}</button>
             </div>
           )}
         </div>

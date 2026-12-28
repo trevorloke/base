@@ -169,6 +169,14 @@ try {
     check('Phone banks read in French', /Qui appeler/.test(bankText) && /Pas de réponse : rappeler/.test(bankText) && /Créer la séance/.test(bankText) && !/Who to call|Pick people|Make the bank|No answer/.test(bankText), bankText.slice(0, 300));
     await page.screenshot({ path: `${SHOTS}/${label}-6g-banks.png`, fullPage: true });
 
+    // Media: the tabs and the add-a-contact form read in French.
+    await page.goto(`${BASE}/admin/media/contacts?new=1`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Médias', level: 1 }).waitFor({ timeout: 15000 });
+    await page.getByRole('heading', { name: 'Ajouter un contact' }).waitFor({ timeout: 15000 });
+    const mediaText = await page.locator('.md-page').innerText();
+    check('Media reads in French', /Communiqués/.test(mediaText) && /Influenceur/.test(mediaText) && /Animateurs d’émissions/.test(mediaText) && !/Releases|Add a contact|Show hosts|Influencer\b/.test(mediaText), mediaText.slice(0, 300));
+    await page.screenshot({ path: `${SHOTS}/${label}-6h-media.png`, fullPage: true });
+
     // Outreach: its tabs, its one yellow button and the compose form read in French.
     await page.goto(`${BASE}/admin/outreach/email`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Communications', level: 1 }).waitFor({ timeout: 15000 });
