@@ -22,6 +22,7 @@ export const makeDraft = async (tx, emit, ws, { kind, title: t, content, audienc
   if (!fits(content) || !fits(audience) || !fits(checks)) throw httpError(413, 'That draft is too long');
   const wrong = await k.check(content, audience);
   if (wrong) throw httpError(400, String(wrong));
+  if (k.needsPerson && !personId) throw httpError(400, 'Say who it is for');
   if (personId) {
     const p = (await tx.query('select 1 from persons where id = $1 and workspace_id = $2 and deleted_at is null', [personId, ws])).rows[0];
     if (!p) throw httpError(404, 'person not found');

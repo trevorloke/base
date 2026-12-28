@@ -32,6 +32,8 @@ export { sql } from './sql.js';
 export { actions } from './actions.js';
 export { api } from './api.js';
 export { publicRoutes } from './public.js';
+// One text as a draft a manager approves first (ext/drafts): registers its kind.
+import './draft.js';
 import { briefTexts, textOutRules } from './store.js';
 
 // Today's "texts this week" counts texts sent through the app too; a shift

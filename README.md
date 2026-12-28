@@ -1479,9 +1479,12 @@ words, who gets them, and who made it: a person, or an agent and the person
 it ran for. `draft.decide` names the hash of the words the manager read, so
 a draft changed in between is refused, and a draft changed after its yes is
 waiting again. `draft.send` goes through one gate (`claimApproved`), once.
-A kind of draft is registered by the feature that owns its send; none is
-registered yet, so no draft can be made on a client's server until the
-first one ships. `server/test/drafts.test.js` holds each rule, and that one
+A kind of draft is registered by the feature that owns its send. The first
+is one text to one person (`text.one`, `server/ext/texting/draft.js`): its
+send is `text.send` itself, run when Send is pressed, so the do-not tags,
+STOP, a never-contact block, quiet hours and the first text's rules all
+hold as they stand at that moment, and a rule that refuses it makes a
+failed draft that says why. `server/test/drafts.test.js` holds each rule, and that one
 place in the code claims a draft and one place calls a send.
 
 ### Who may be emailed, texted or called

@@ -5,6 +5,8 @@
 //
 //   registerDraftKind(kind, {
 //     label,                           'A text to one person'
+//     needsPerson,                     true: a draft of this kind is about
+//                                      one person on file (its person_id)
 //     check(content, audience) → null | 'what is wrong' (before it is kept)
 //     send(db, ctx, draft) → { ok, detail? }   called from ONE place: the
 //                           after-step of draft.send (actions.js), and only
