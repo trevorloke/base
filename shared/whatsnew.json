@@ -1,7 +1,54 @@
 {
   "_": "Built by scripts/whatsnew-build.mjs from docs/releases/. Do not edit; run the script.",
-  "latest": "2026-12-27",
+  "latest": "2026-12-28",
   "releases": [
+    {
+      "id": "2026-12-28",
+      "release": "2026-12-28",
+      "fix": 0,
+      "items": [
+        {
+          "kind": "change",
+          "text": "City: a win meter and a map of lit blocks, each in its turf's colour."
+        },
+        {
+          "kind": "change",
+          "text": "Crews: see which shifts are short and ask the nearest free volunteers in the app."
+        },
+        {
+          "kind": "change",
+          "text": "Volunteers see their blocks, a wrap-up after each shift, and when their sign goes up."
+        },
+        {
+          "kind": "change",
+          "text": "Decide: a manager reads each draft and approves it. No draft is sent without one."
+        },
+        {
+          "kind": "change",
+          "text": "Settings → Usage counts your texts, calls, email, translation and map lookups."
+        },
+        {
+          "kind": "change",
+          "text": "A new campaign's texts, email, translation and maps start off; a manager turns each on."
+        },
+        {
+          "kind": "change",
+          "text": "Settings → Agents and Ask base.win are in place. AI isn't connected yet, so neither runs."
+        },
+        {
+          "kind": "change",
+          "text": "A campaign can approve the app in 16 languages for volunteers; a member picks their own."
+        },
+        {
+          "kind": "change",
+          "text": "French drafts for most desk screens, for a fluent reader to check before you turn it on."
+        },
+        {
+          "kind": "change",
+          "text": "A voters list's use limits stay with every person it brought in."
+        }
+      ]
+    },
     {
       "id": "2026-12-27",
       "release": "2026-12-27",
