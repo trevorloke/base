@@ -205,6 +205,16 @@ try {
     const fuText = await page.locator('.lad-page').innerText();
     check('Follow-ups read in French', /Suivis/.test(fuText) && /à faire/.test(fuText) && /Aucun suivi à faire/.test(fuText) && !/Follow-ups|Nothing to follow up/.test(fuText), fuText.slice(0, 300));
 
+    // Website → Languages: the list and one language's page read in French.
+    await page.goto(`${BASE}/admin/website/languages`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Ce mois-ci').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const lgText = await page.locator('.lg-page').innerText();
+    check('Website languages read in French', /Langues/.test(lgText) && /Ce mois-ci : .* caractères sur/.test(lgText) && !/This month|Change the limit/.test(lgText), lgText.replace(/\n/g, ' / ').slice(0, 400));
+    await page.goto(`${BASE}/admin/website/languages/es`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Noms gardés tels quels').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const lgOne = await page.locator('.lg-page').innerText();
+    check('One website language reads in French', /← Langues/.test(lgOne) && /Noms gardés tels quels/.test(lgOne) && /Les mots exigés par la loi/.test(lgOne) && !/Names kept as written|Words the law needs/.test(lgOne), lgOne.replace(/\n/g, ' / ').slice(0, 400));
+
     // A person's profile: its header, its sections and the contact card read in French.
     const made = await page.request.post(`${BASE}/api/actions/person.create`, { headers: { origin: BASE }, data: { name: 'Ada Example', phone: '604-555-0142' } });
     const adaId = (await made.json().catch(() => ({})))?.person?.id;

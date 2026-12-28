@@ -798,5 +798,614 @@
     },
     "source_hash": "b587f3606879d3fd",
     "origin": "claude"
+  },
+  "website.lg.title": {
+    "text": "Langues",
+    "source_hash": "abc963c3cad4285c",
+    "origin": "claude"
+  },
+  "website.lg.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.lg.chip.off": {
+    "text": "Désactivée",
+    "source_hash": "426df38c97ce81ae",
+    "origin": "claude"
+  },
+  "website.lg.chip.changed": {
+    "text": "L’anglais a changé",
+    "source_hash": "ff1c49fc4edc5256",
+    "origin": "claude"
+  },
+  "website.lg.chip.on": {
+    "text": "Activée",
+    "source_hash": "2fb39880e61b35cc",
+    "origin": "claude"
+  },
+  "website.lg.chip.needsApproval": {
+    "text": "À approuver",
+    "source_hash": "fe8a380a7fd8d148",
+    "origin": "claude"
+  },
+  "website.lg.chip.gettingReady": {
+    "text": "En préparation",
+    "source_hash": "8fa9e663b42bc6cb",
+    "origin": "claude"
+  },
+  "website.lg.sentences": {
+    "text": {
+      "one": "{count} phrase",
+      "many": "{count} phrases",
+      "other": "{count} phrases"
+    },
+    "source_hash": "f10c7aa6803bdf7b",
+    "origin": "claude"
+  },
+  "website.lg.count.waiting": {
+    "text": "{count} en attente",
+    "source_hash": "d5c07448eb23fe0d",
+    "origin": "claude"
+  },
+  "website.lg.count.suggested": {
+    "text": "{count} suggérées",
+    "source_hash": "c76354838caaff20",
+    "origin": "claude"
+  },
+  "website.lg.count.failed": {
+    "text": "{count} non traduites",
+    "source_hash": "ee1cc7e4b23afcf3",
+    "origin": "claude"
+  },
+  "website.lg.count.checked": {
+    "text": "{count} vérifiées",
+    "source_hash": "57482f1917fc9378",
+    "origin": "claude"
+  },
+  "website.lg.notOn": {
+    "text": "Non activée",
+    "source_hash": "4f2f59d3ed10cb94",
+    "origin": "claude"
+  },
+  "website.lg.limitReached": {
+    "text": "La limite de caractères du mois est atteinte — le reste attend le mois prochain ou une limite plus élevée",
+    "source_hash": "31b36520c343ac1d",
+    "origin": "claude"
+  },
+  "website.lg.keyMissing": {
+    "text": "Clé de traduction manquante — les nouveaux textes restent en anglais.",
+    "source_hash": "3efb66ecbef04930",
+    "origin": "claude"
+  },
+  "website.lg.keyAdd": {
+    "text": "Ajoutez la clé de traduction pour activer des langues.",
+    "source_hash": "dee1fdd6d90af3cc",
+    "origin": "claude"
+  },
+  "website.lg.services": {
+    "text": "Paramètres → Services",
+    "source_hash": "d9f37eeb9d5e5839",
+    "origin": "claude"
+  },
+  "website.lg.thisMonth": {
+    "text": "Ce mois-ci : {used} caractères sur {limit}",
+    "source_hash": "8dd2162d341e02c6",
+    "origin": "claude"
+  },
+  "website.lg.monthlyReached": {
+    "text": "Limite mensuelle atteinte.",
+    "source_hash": "8a88d9e7b1762e41",
+    "origin": "claude"
+  },
+  "website.lg.changeLimit": {
+    "text": "Modifier la limite",
+    "source_hash": "2b346697dd24ce1c",
+    "origin": "claude"
+  },
+  "website.lg.charsMonth": {
+    "text": "Caractères par mois",
+    "source_hash": "80d530b1639a9583",
+    "origin": "claude"
+  },
+  "website.lg.limitHint": {
+    "text": "De 10 000 à 5 000 000. Environ 20 $ US par million au-delà de l’allocation gratuite de Google.",
+    "source_hash": "dbc47e0d82d10e85",
+    "origin": "claude"
+  },
+  "website.lg.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "website.lg.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "website.lg.turnedOn": {
+    "text": "{language} activée — traduction en cours",
+    "source_hash": "373183ab0afe9721",
+    "origin": "claude"
+  },
+  "website.lg.turnedOnBoth": {
+    "text": "{first} et {second} activées — traduction en cours",
+    "source_hash": "296268fac7e26cd3",
+    "origin": "claude"
+  },
+  "website.lg.turnOn": {
+    "text": "Activer",
+    "source_hash": "8adc5066620d045e",
+    "origin": "claude"
+  },
+  "website.lg.noChars": {
+    "text": "Aucun caractère : produit à partir de 简体.",
+    "source_hash": "0d5cf9aea400ce4a",
+    "origin": "claude"
+  },
+  "website.lg.firstNeeds": {
+    "text": "La première traduction demande environ {essential} caractères ({all} avec tout). Ce mois-ci : il en reste {left} sur {limit}.",
+    "source_hash": "ca21295523fec369",
+    "origin": "claude"
+  },
+  "website.lg.notEnough": {
+    "text": "Il ne reste pas assez de caractères ce mois-ci — commencez par {link}.",
+    "source_hash": "93e39ecfe23c6909",
+    "origin": "claude"
+  },
+  "website.lg.notEnoughLink": {
+    "text": "modifier la limite",
+    "source_hash": "93b3e7c03b83718e",
+    "origin": "claude"
+  },
+  "website.lg.chineseTogether": {
+    "text": "简体 et 繁體 s’activent ensemble ; 繁體 est produit à partir de 简体.",
+    "source_hash": "c411bdb23290c6e1",
+    "origin": "claude"
+  },
+  "website.lg.turningOn": {
+    "text": "Activation…",
+    "source_hash": "b2eeb6d7af3b50a3",
+    "origin": "claude"
+  },
+  "website.lg.tickDone": {
+    "text": "Fait :",
+    "source_hash": "de6e9a46e1e96798",
+    "origin": "claude"
+  },
+  "website.lg.tickToDo": {
+    "text": "À faire :",
+    "source_hash": "ef9bb2ec93b1a547",
+    "origin": "claude"
+  },
+  "website.lg.previewFail": {
+    "text": "Impossible d’ouvrir l’aperçu — réessayez",
+    "source_hash": "ec233a890a4cbefd",
+    "origin": "claude"
+  },
+  "website.lg.preview": {
+    "text": "Aperçu",
+    "source_hash": "2f8e429d1ae0f2dd",
+    "origin": "claude"
+  },
+  "website.lg.newTab": {
+    "text": "(s’ouvre dans un nouvel onglet)",
+    "source_hash": "3d8f2492392013f9",
+    "origin": "claude"
+  },
+  "website.lg.ready.key": {
+    "text": "Clé de traduction",
+    "source_hash": "79bc35053952d980",
+    "origin": "claude"
+  },
+  "website.lg.ready.agent": {
+    "text": "Autorisé par (le nom de l’agent)",
+    "source_hash": "ef66ddb77781482d",
+    "origin": "claude"
+  },
+  "website.lg.ready.approved": {
+    "text": "« Autorisé par », en {language}, approuvé",
+    "source_hash": "741e3130d0fb2342",
+    "origin": "claude"
+  },
+  "website.lg.ready.first": {
+    "text": "Première traduction des pages principales terminée ({done} sur {total})",
+    "source_hash": "d1fbc49536239703",
+    "origin": "claude"
+  },
+  "website.lg.ready.visitors": {
+    "text": "Les visiteurs voient {language} une fois chaque ligne cochée.",
+    "source_hash": "edeff3038069eea1",
+    "origin": "claude"
+  },
+  "website.lg.origin.machine": {
+    "text": "Machine",
+    "source_hash": "f15a8eeed8816b80",
+    "origin": "claude"
+  },
+  "website.lg.origin.converted": {
+    "text": "À partir de 简体",
+    "source_hash": "1f4ba8eb17ba4043",
+    "origin": "claude"
+  },
+  "website.lg.origin.edited": {
+    "text": "Modifiée",
+    "source_hash": "151819224571ee2a",
+    "origin": "claude"
+  },
+  "website.lg.filter.check": {
+    "text": "À vérifier",
+    "source_hash": "252fd30c264b2b14",
+    "origin": "claude"
+  },
+  "website.lg.filter.suggested": {
+    "text": "Suggérée",
+    "source_hash": "fd41bc032d2495f2",
+    "origin": "claude"
+  },
+  "website.lg.filter.failed": {
+    "text": "Non traduite",
+    "source_hash": "bbd9dc2a50dd2543",
+    "origin": "claude"
+  },
+  "website.lg.filter.all": {
+    "text": "Toutes",
+    "source_hash": "8af5178f0d2f3d45",
+    "origin": "claude"
+  },
+  "website.lg.checked": {
+    "text": "Vérifiée",
+    "source_hash": "2f68a403a7f8da54",
+    "origin": "claude"
+  },
+  "website.lg.savedLive": {
+    "text": "Enregistré — c’est sur le site maintenant",
+    "source_hash": "529c97a21c1ab4d7",
+    "origin": "claude"
+  },
+  "website.lg.savedSuggested": {
+    "text": "Suggéré — en attente d’une deuxième personne",
+    "source_hash": "dfe0181779c7cc12",
+    "origin": "claude"
+  },
+  "website.lg.keepGrey": {
+    "text": "Gardez les parties grises telles quelles.",
+    "source_hash": "6b027ec042a048d2",
+    "origin": "claude"
+  },
+  "website.lg.earlier": {
+    "text": "Formulation précédente : {text}",
+    "source_hash": "f9de79659a4d9f98",
+    "origin": "claude"
+  },
+  "website.lg.suggestedBy": {
+    "text": "Suggéré par {name}",
+    "source_hash": "536c525e4bd72362",
+    "origin": "claude"
+  },
+  "website.lg.someone": {
+    "text": "quelqu’un",
+    "source_hash": "c4e4de55678f5710",
+    "origin": "claude"
+  },
+  "website.lg.someoneCap": {
+    "text": "Quelqu’un",
+    "source_hash": "477ca46a9d279f9e",
+    "origin": "claude"
+  },
+  "website.lg.approved": {
+    "text": "Approuvé — c’est sur le site maintenant",
+    "source_hash": "049ee6e81e386e1b",
+    "origin": "claude"
+  },
+  "website.lg.looksRight": {
+    "text": "C’est bon",
+    "source_hash": "903b9b10bf6949c1",
+    "origin": "claude"
+  },
+  "website.lg.takenBack": {
+    "text": "Suggestion retirée",
+    "source_hash": "bbe9850ba6457c70",
+    "origin": "claude"
+  },
+  "website.lg.declined": {
+    "text": "Refusée",
+    "source_hash": "6fce0825f3f088ab",
+    "origin": "claude"
+  },
+  "website.lg.takeBack": {
+    "text": "La retirer",
+    "source_hash": "0c058342efabe604",
+    "origin": "claude"
+  },
+  "website.lg.decline": {
+    "text": "Refuser",
+    "source_hash": "46f7979ae525defe",
+    "origin": "claude"
+  },
+  "website.lg.by": {
+    "text": "par {name}",
+    "source_hash": "f2fb1f4a90d39acd",
+    "origin": "claude"
+  },
+  "website.lg.typeIt": {
+    "text": "La saisir",
+    "source_hash": "7139c3845035ddd8",
+    "origin": "claude"
+  },
+  "website.lg.change": {
+    "text": "Modifier",
+    "source_hash": "5dc7aafb477732a2",
+    "origin": "claude"
+  },
+  "website.lg.inLanguage": {
+    "text": "En {language}",
+    "source_hash": "a919b417bdd311b6",
+    "origin": "claude"
+  },
+  "website.lg.suggest": {
+    "text": "Suggérer",
+    "source_hash": "be51af2b1d8f3af0",
+    "origin": "claude"
+  },
+  "website.lg.sentencesTitle": {
+    "text": "Phrases",
+    "source_hash": "f70dac12265a74c3",
+    "origin": "claude"
+  },
+  "website.lg.sentencesHelp": {
+    "text": "Le texte du pied de page et la reconnaissance du territoire sont traduits comme toute page.",
+    "source_hash": "8b74767ab99e580e",
+    "origin": "claude"
+  },
+  "website.lg.show": {
+    "text": "Afficher",
+    "source_hash": "977c6a135cc002f9",
+    "origin": "claude"
+  },
+  "website.lg.search": {
+    "text": "Chercher dans les phrases",
+    "source_hash": "b4b643629aa3ca8a",
+    "origin": "claude"
+  },
+  "website.lg.toCheck": {
+    "text": "{count} à vérifier",
+    "source_hash": "7537814c83dd7acb",
+    "origin": "claude"
+  },
+  "website.lg.nothingToCheck": {
+    "text": "Rien à vérifier.",
+    "source_hash": "0554f187b48968b5",
+    "origin": "claude"
+  },
+  "website.lg.noneHere": {
+    "text": "Aucune ici.",
+    "source_hash": "9756186371cd0e91",
+    "origin": "claude"
+  },
+  "website.lg.earlierOnes": {
+    "text": "Les précédentes",
+    "source_hash": "e74572ad3333a290",
+    "origin": "claude"
+  },
+  "website.lg.moreSentences": {
+    "text": "Plus de phrases",
+    "source_hash": "a6cbdb7612628452",
+    "origin": "claude"
+  },
+  "website.lg.undone": {
+    "text": "Annulé — les mots d’avant sont de retour",
+    "source_hash": "02a7054312d60f1f",
+    "origin": "claude"
+  },
+  "website.lg.state.live": {
+    "text": "En ligne",
+    "source_hash": "f04f1447795c1104",
+    "origin": "claude"
+  },
+  "website.lg.state.declined": {
+    "text": "Refusée",
+    "source_hash": "6fce0825f3f088ab",
+    "origin": "claude"
+  },
+  "website.lg.state.replaced": {
+    "text": "Remplacée",
+    "source_hash": "0cc8cf22d1135646",
+    "origin": "claude"
+  },
+  "website.lg.recentEdits": {
+    "text": "Modifications récentes",
+    "source_hash": "fde8d68541ad1aea",
+    "origin": "claude"
+  },
+  "website.lg.noEdits": {
+    "text": "Aucune modification faite par une personne pour l’instant.",
+    "source_hash": "6899cb50f1d2fdf9",
+    "origin": "claude"
+  },
+  "website.lg.before": {
+    "text": "Avant :",
+    "source_hash": "6a095787def20ce3",
+    "origin": "claude"
+  },
+  "website.lg.after": {
+    "text": "Après :",
+    "source_hash": "6a47b443607a6b55",
+    "origin": "claude"
+  },
+  "website.lg.undo": {
+    "text": "Annuler",
+    "source_hash": "a1baab7fdbeab822",
+    "origin": "claude"
+  },
+  "website.lg.nameKept": {
+    "text": "{name} est gardé tel quel",
+    "source_hash": "6b91176f1c01ef13",
+    "origin": "claude"
+  },
+  "website.lg.nameNotKept": {
+    "text": "{name} n’est plus gardé tel quel",
+    "source_hash": "ee027edf80de7682",
+    "origin": "claude"
+  },
+  "website.lg.namesTitle": {
+    "text": "Noms gardés tels quels",
+    "source_hash": "3f033d1580d628b5",
+    "origin": "claude"
+  },
+  "website.lg.namesHelp": {
+    "text": "Jamais traduits : la campagne, ses candidats, ses sites Web et les noms ci-dessous.",
+    "source_hash": "c12892d99ea81d86",
+    "origin": "claude"
+  },
+  "website.lg.stopKeeping": {
+    "text": "Ne plus garder {name}",
+    "source_hash": "55b137f69d1bf12f",
+    "origin": "claude"
+  },
+  "website.lg.tooManyNames": {
+    "text": "Trop de noms à garder — les autres pourraient être traduits.",
+    "source_hash": "05201c4c63a3579b",
+    "origin": "claude"
+  },
+  "website.lg.anotherName": {
+    "text": "Un autre nom (un adversaire, un lieu)",
+    "source_hash": "cf6b7dfdff6e17cd",
+    "origin": "claude"
+  },
+  "website.lg.keep": {
+    "text": "Garder",
+    "source_hash": "ae0b2f88deaa8435",
+    "origin": "claude"
+  },
+  "website.lg.possibleNames": {
+    "text": "Noms possibles ({count})",
+    "source_hash": "eb452199b0fdd549",
+    "origin": "claude"
+  },
+  "website.lg.keepAsWritten": {
+    "text": "Garder tel quel",
+    "source_hash": "6d7ac1c5f72aa4ec",
+    "origin": "claude"
+  },
+  "website.lg.yes": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "website.lg.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "website.lg.noSuch": {
+    "text": "Cette langue n’existe pas",
+    "source_hash": "629e70ac8e827887",
+    "origin": "claude"
+  },
+  "website.lg.translating": {
+    "text": "Traduction en cours — les nouveaux mots paraissent dans environ une minute",
+    "source_hash": "e0ce9c31a560aab6",
+    "origin": "claude"
+  },
+  "website.lg.back": {
+    "text": "← Langues",
+    "source_hash": "e5504d831dfb17b7",
+    "origin": "claude"
+  },
+  "website.lg.moreFor": {
+    "text": "Plus pour {language}",
+    "source_hash": "34b2959708dadc11",
+    "origin": "claude"
+  },
+  "website.lg.hideSearch": {
+    "text": "Masquer dans les résultats de recherche",
+    "source_hash": "7f3d8f30fe7fc4d2",
+    "origin": "claude"
+  },
+  "website.lg.showSearch": {
+    "text": "Afficher dans les résultats de recherche",
+    "source_hash": "59780efcc0d9a937",
+    "origin": "claude"
+  },
+  "website.lg.stopOld": {
+    "text": "Ne plus traduire les anciens articles",
+    "source_hash": "7abde747a4cdf6a6",
+    "origin": "claude"
+  },
+  "website.lg.translateOld": {
+    "text": "Traduire les anciens articles",
+    "source_hash": "4670b2080d1bc751",
+    "origin": "claude"
+  },
+  "website.lg.oldStay": {
+    "text": "Les anciens articles restent en anglais",
+    "source_hash": "8a3a7c1eab162b66",
+    "origin": "claude"
+  },
+  "website.lg.oldWill": {
+    "text": "Les anciens articles seront traduits",
+    "source_hash": "96e2e108552d47df",
+    "origin": "claude"
+  },
+  "website.lg.turnOff": {
+    "text": "Désactiver",
+    "source_hash": "b7f49190d29579b3",
+    "origin": "claude"
+  },
+  "website.lg.stopShowing": {
+    "text": "Ne plus afficher {language} ?",
+    "source_hash": "41b792e0eadce216",
+    "origin": "claude"
+  },
+  "website.lg.isOff": {
+    "text": "{language} est désactivée — ses adresses mènent aux pages en anglais",
+    "source_hash": "97f5d643cb529fb9",
+    "origin": "claude"
+  },
+  "website.lg.hideAsk": {
+    "text": "Masquer les pages en {language} aux moteurs de recherche ?",
+    "source_hash": "074052b054811ad3",
+    "origin": "claude"
+  },
+  "website.lg.listAsk": {
+    "text": "Permettre aux moteurs de recherche de répertorier les pages en {language} ?",
+    "source_hash": "9f000c26fb15016b",
+    "origin": "claude"
+  },
+  "website.lg.hidden": {
+    "text": "Masquées dans les résultats de recherche",
+    "source_hash": "52ff652bd212c5b8",
+    "origin": "claude"
+  },
+  "website.lg.listed": {
+    "text": "Les moteurs de recherche peuvent maintenant les répertorier",
+    "source_hash": "1a1f4afa18d0914f",
+    "origin": "claude"
+  },
+  "website.lg.englishChanged": {
+    "text": "L’anglais a changé dans : {list}. Le texte reste en anglais jusqu’à ce que vous alliez {link}.",
+    "source_hash": "78486b872cfc477f",
+    "origin": "claude"
+  },
+  "website.lg.approveNew": {
+    "text": "approuver les nouveaux mots",
+    "source_hash": "edbe27bfd5c1f828",
+    "origin": "claude"
+  },
+  "website.lg.tryAgain": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "website.lg.legal": {
+    "text": "Les mots exigés par la loi",
+    "source_hash": "66548f34bb2d54c6",
+    "origin": "claude"
+  },
+  "website.lg.translateNow": {
+    "text": "Traduire maintenant",
+    "source_hash": "82db8f2c4bdbf08e",
+    "origin": "claude"
   }
 }
