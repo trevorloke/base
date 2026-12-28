@@ -34,18 +34,29 @@ export const blockRows = async (db, ws) => (await db.query(
 )).rows.map((r) => ({ ...r, polygon: typeof r.polygon === 'string' ? JSON.parse(r.polygon) : r.polygon }));
 
 // The campaign's turfs, each with the people it is given to (its crew).
-export const turfCrews = async (db, ws) => (await db.query(
-  `select t.id, t.name, t.color, t.polygon,
-          coalesce((select jsonb_agg(u.name order by u.name) from turf_members m join users u on u.id = m.user_id
-                     where m.turf_id = t.id and m.workspace_id = t.workspace_id), '[]'::jsonb) as crew
-     from turfs t where t.workspace_id = $1 and t.deleted_at is null
-    order by t.created_at, t.id`,
-  [ws],
-)).rows.map((r) => ({
-  ...r,
-  polygon: typeof r.polygon === 'string' ? JSON.parse(r.polygon) : r.polygon,
-  crew: typeof r.crew === 'string' ? JSON.parse(r.crew) : r.crew,
-}));
+export const turfCrews = async (db, ws) => {
+  const turfs = (await db.query(
+    `select t.id, t.name, t.color, t.polygon from turfs t where t.workspace_id = $1 and t.deleted_at is null order by t.created_at, t.id`,
+    [ws],
+  )).rows;
+  // Who each turf is given to, and which one of them is its captain
+  // (turf_members.captain, set by turf.captain; at most one a turf).
+  const members = (await db.query(
+    `select m.turf_id, u.id, u.name, m.captain from turf_members m join users u on u.id = m.user_id
+      where m.workspace_id = $1 order by u.name, u.id`,
+    [ws],
+  )).rows;
+  return turfs.map((r) => {
+    const mine = members.filter((m) => m.turf_id === r.id);
+    return {
+      ...r,
+      polygon: typeof r.polygon === 'string' ? JSON.parse(r.polygon) : r.polygon,
+      crew: mine.map((m) => m.name),
+      members: mine.map((m) => ({ id: m.id, name: m.name })),
+      captain: mine.find((m) => m.captain === true)?.id || null,
+    };
+  });
+};
 
 // The blocks one member has had a real conversation on: block id → when
 // their first one there was. Counted from the contacts they logged

@@ -35,3 +35,4 @@
 .city-scope__one input { width: 20px; height: 20px; flex: none; margin-top: 2px; }
 .city-scope__about { display: block; color: var(--text-2); font-size: 14px; }
 .city-scope__pct { max-width: 6em; padding: 8px 10px; font: inherit; border: var(--border); border-radius: var(--r-ctrl); background: var(--paper-0); color: inherit; }
+.city-captain { min-height: var(--ctl); max-width: 100%; padding: 6px 8px; font: inherit; border: var(--border); border-radius: var(--r-ctrl); background: var(--paper-0); color: inherit; }
