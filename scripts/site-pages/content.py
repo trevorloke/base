@@ -28,6 +28,7 @@ FEES_HTML = """<section class="band fees" id="fees"><div class="wrap">
 <div><dt>Setup</dt><dd>A one-time $19 fee for every new account. It covers setting up your web address and launching your campaign.</dd></div>
 <div><dt>Donations</dt><dd>2.99% of each donation on the Free plan. 0.99% on every paid plan. Your payment processor's own fees also apply.</dd></div>
 <div><dt>Online giving</dt><dd>Opens to campaigns in early 2027.</dd></div>
+<div><dt>AI features</dt><dd>Billed by what you use, on top of your plan. No plan's monthly price includes them. As AI features arrive, each one shows its cost before you turn it on.</dd></div>
 <div><dt>Currency</dt><dd>All prices are in US dollars. Every fee is shown before you pay.</dd></div>
 </dl>
 </div></section>"""
@@ -81,7 +82,7 @@ page(path="/features/", nav="Features", group=P,
              {"id": "events", "title": "Events and tickets", "text": "Run galas and fundraisers with tickets and sponsor tables, or take RSVPs to a town hall.",
               "bullets": ["Seat guests and scan tickets at the door from a phone", "Reminders before and a thank-you after", "Paid tickets stay off until your financial agent has OK'd them"]},
              {"id": "website", "title": "Website", "text": "Build your site from sections and publish it at yourname.base.win, or on your own domain.",
-              "bullets": ["Pages, news, petitions and a voter guide", "Sharing stays blocked until someone is named on the \"Authorized by\" line"]},
+              "bullets": ["Pages, news, petitions and a voter guide", "Any of 116 languages, each turned on by a manager, with right-to-left pages mirrored for you", "Sharing stays blocked until someone is named on the \"Authorized by\" line"]},
              {"id": "signs", "title": "Signs", "text": "Take sign requests at the door and track each sign from requested to installed.",
               "bullets": ["A list your sign crew works from"]},
              {"id": "media", "title": "Media relations", "text": "Keep your press list, send press releases to reporters and help volunteers write letters to the editor."},
@@ -132,6 +133,7 @@ page(path="/pricing/", nav="Pricing", group=P,
              ("How do I start?", "<a href=\"" + BOOK + "\" data-book target=\"_blank\" rel=\"noopener noreferrer\">Book a call</a> and we'll set it up with you, or <a href=\"" + DEMO + "\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">try the demo</a> first. Online sign-up, one form that sets everything up, opens soon."),
              ("Why is there a free plan?", "So cost is never the reason someone doesn't run. The Free plan is offered on the same public terms to every candidate."),
              ("When does a paid plan make sense?", "When the lower donation fee covers it. See the fees below."),
+             ("Is AI included in my plan?", "No. As AI features arrive in base.win, they're billed by what you use, on top of your plan, and you see the cost before you turn one on. See the fees below."),
              ("What happens after election day?", "Move to Hibernate for $19 a month to keep your list, website address and history ready for next time, or export everything and close your account."),
              ("Can I leave and take my data?", "Yes. Export it as spreadsheets, or all of it in one file, whenever you like."),
          ]},
@@ -203,7 +205,7 @@ page(path="/for/organizations/", nav="Organizations", group=A,
 page(path="/trust/", nav="Trust and security", group=CO,
      card="Walled databases, neutrality and how your data is protected.",
      title="Trust, security and neutrality | base.win",
-     desc="Every campaign's data in its own walled database, never pooled. Every lawful campaign on the same terms. Two-step sign-in and a tamper-evident history.",
+     desc="Every campaign's data in its own walled database, never pooled. Every lawful campaign on the same terms. Passkeys, two-step sign-in, and a tamper-evident history checked every night.",
      kicker="Trust", hue="sky", h1="Walls rivals can [trust]",
      lead="Your donor list took years of handshakes to build. base.win serves rival campaigns, so keeping each one's data apart is the whole job.",
      sections=[
@@ -211,9 +213,11 @@ page(path="/trust/", nav="Trust and security", group=CO,
              ("A walled database", "Every campaign's data sits in its own walled database, never pooled with anyone else's."),
              ("No data products", "We never combine data across campaigns or build products from it."),
              ("Support visits on the record", "If base.win support opens your account to help, the visit shows in your history, and your managers can turn that off."),
+             ("Passkeys", "Sign in with your phone or laptop's own unlock: no password and no code. We keep only the passkey's public half."),
              ("Two-step sign-in", "Your team signs in at your own base.win address. Two-step sign-in can be required for desk roles."),
              ("Permissions by role", "From volunteer to treasurer, each person sees what their role allows."),
              ("Tamper-evident history", "Every change is fingerprinted with a 256-bit code that takes in the one before it. Alter one entry and the chain no longer checks."),
+             ("Checked every night", "The server replays each campaign's history once a day. If an entry changed after it was written, every manager is told which one."),
          ]},
          {"type": "prose", "h": "Neutral by design", "html": "<p>base.win serves every lawful campaign, any party or none, on the same public terms. Rivals can use base.win in the same race, behind the same walls.</p><h3>Where your data lives</h3><p>In the United States, in Oregon, over encrypted connections. It is yours: export it as spreadsheets, or all of it in one file, whenever you like.</p><h3>Consent</h3><p>base.win records consent and opt-outs for every person. An unsubscribe, or a STOP reply in any of 17 languages, is honoured across email and texts.</p><h3>Testing</h3><p>Voting day is the worst day for software to break, so every change is tested against more than 2,900 use cases before it reaches you.</p><p>Read our <a href=\"/privacy.html\">privacy policy</a>.</p>"},
          {"type": "table", "h": "Who helps us run base.win", "intro": "Subprocessors that may handle your campaign's data, under data-protection terms.", "cols": ["Company", "What for", "Where"], "rows": [
