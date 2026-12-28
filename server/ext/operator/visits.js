@@ -98,7 +98,7 @@ export const tellVisitStarted = async (db, { workspaceId, visit }) => {
   for (const m of managers) {
     if (!m.email) continue;
     const first = String(m.name || '').trim().split(/\s+/)[0] || 'there';
-    const r = await sendEmail({
+    const r = await sendEmail({ essential: true,
       to: m.email,
       subject: `base.win support is signed in to ${ws.name}`,
       idempotencyKey: `support-visit-${visit.id}-${String(m.email).toLowerCase()}`,

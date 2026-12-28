@@ -18,3 +18,10 @@
 .ag__run-main { display: block; overflow-wrap: anywhere; }
 .ag__run-meta { display: block; font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
 .ag__run[data-status='failed'] .ag__run-meta { color: var(--danger); }
+/* Settings → Usage (components/UsageSettings.jsx). */
+.us__table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.us__table th, .us__table td { text-align: start; padding: var(--s-2) var(--s-2) var(--s-2) 0; border-bottom: 1px solid var(--rule); font-weight: 400; vertical-align: top; overflow-wrap: anywhere; }
+.us__table thead th { font-size: 14px; color: var(--text-2); }
+.us__table tfoot th, .us__table tfoot td { font-weight: 600; border-bottom: 0; }
+.us__table .us__num { text-align: end; padding-inline-end: 0; white-space: nowrap; }
+.us__kind { color: var(--text-2); }

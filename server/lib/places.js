@@ -30,6 +30,7 @@ import { googleTrouble, scrub } from './googleerr.js';
 import { geoBox } from './org.js';
 import { civic } from './address.js';
 import { count, placesLeft, personLeft } from './gusage.js';
+import { meter } from './usage.js';
 
 const api = () => String(process.env.GOOGLE_PLACES_URL || 'https://places.googleapis.com/v1').trim().replace(/\/$/, '');
 const AUTOCOMPLETE_MS = 3000;
@@ -183,6 +184,8 @@ export const placeDetails = async (id, { session, user = null, signal } = {}) =>
       signal: signal || AbortSignal.timeout(DETAILS_MS),
     });
     if (!res.ok) return refused(res.status, await res.text().catch(() => ''));
+    // Google bills a typed address once, when it is picked (lib/usage.js).
+    meter('lookup', 1, { kind: 'address' });
     const body = await res.json();
     ok();
     const comps = body?.addressComponents;

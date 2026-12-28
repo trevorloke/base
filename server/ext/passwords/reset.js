@@ -93,7 +93,7 @@ export const managerEmail = ({ campaign, manager, link }) => ({
 });
 
 // One email: never more than once for the same link, whatever retries.
-export const sendLink = ({ to, token, hash, words }) => sendEmail({
+export const sendLink = ({ to, token, hash, words }) => sendEmail({ essential: true,
   to, subject: words.subject, text: words.text, idempotencyKey: `reset:${hash.slice(0, 32)}`,
 }).then((r) => r, () => ({ sent: false }));
 

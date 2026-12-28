@@ -480,6 +480,26 @@ every address of the server, the campaign's website domain included:
 | `TWILIO_WORKSPACE` | — | the workspace slug a text from an unknown number is filed under, when several campaigns share one server and number |
 | `TWILIO_API_BASE` | Twilio's | tests only: where Twilio's API is asked. `server/test/fake-twilio.js` is the stand-in new tests use |
 
+## Usage — what a campaign pays for services billed by use
+
+Texts and calls (Twilio), email (Resend or SendGrid), website translation
+(Google), typed-address lookups (Google Places) and agents (Anthropic) run
+on base.win's accounts. `server/lib/usage.js` counts each one where it
+leaves the server, only after the provider took it, per campaign and day:
+units, base.win's cost and the campaign's charge (three times the cost).
+Settings → Usage shows a campaign's managers the units and the charge,
+never base.win's cost.
+
+- Prices are base.win's estimate of each provider's price per unit, in
+  millionths of a dollar. Set the real ones on the service in
+  `BASE_USAGE_PRICES` (JSON), for example
+  `{"text": 7900, "call": 14000, "email": 400, "translate": 20, "lookup": 17000}`.
+- Email the product can't work without (sign-in, security, receipts, an
+  invitation to join) is counted and not charged.
+- Not counted yet: texts a campaign receives, a Twilio number's monthly
+  rent, and Google's map background where a Google key is set.
+- Nothing here charges a card, and nothing is switched off by it.
+
 ## Agents — Claude
 
 Agents draft and people approve (`server/ext/agents`, README "Agents"). An

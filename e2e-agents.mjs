@@ -98,6 +98,14 @@ check('a profile shows no Draft a first text', await page.locator('[data-testid=
 await page.goto(`${ADMIN}/settings/agents`, { waitUntil: 'domcontentloaded' });
 await box.waitFor({ timeout: 15000 });
 
+// ── Usage: nothing yet ──
+await page.goto(`${ADMIN}/settings/usage`, { waitUntil: 'domcontentloaded' });
+await page.waitForSelector('[data-testid="usage-settings"]', { timeout: 15000 });
+check('Usage says nothing is used yet', /Nothing used yet\./.test(await page.locator('[data-testid="usage-settings"]').innerText()));
+check('390 and 1360: Usage fits', await fits());
+await page.goto(`${ADMIN}/settings/agents`, { waitUntil: 'domcontentloaded' });
+await box.waitFor({ timeout: 15000 });
+
 // ── Off again in one press ──
 await box.locator('button:has-text("Turn agents off")').click();
 await box.locator('button:has-text("Turn agents on")').waitFor({ timeout: 15000 });

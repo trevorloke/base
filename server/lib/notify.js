@@ -13,6 +13,7 @@
 import { DEFAULT_TZ } from './org.js';
 import { demoOn, DEMO_NOT_SENT } from './demoguard.js';
 import { reachHeld } from './sandbox.js';
+import { meter, textSegments } from './usage.js';
 import { fmtIn } from '@base-win/shared/dayparts';
 import { whereWords } from '@base-win/shared/shiftkinds';
 import { hoursOf } from '@base-win/shared/shifthours';
@@ -49,6 +50,7 @@ export const sendText = async ({ to, body }) => {
     if (!res.ok) {
       return { sent: false, status: 'failed', detail: `sms provider ${res.status}: ${(await res.text()).slice(0, 200)}` };
     }
+    meter('text', textSegments(body), { kind: 'notice' });
     return { sent: true, status: 'sent' };
   } catch (e) {
     return { sent: false, status: 'failed', detail: String(e.message).slice(0, 200) };

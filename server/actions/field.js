@@ -1253,6 +1253,7 @@ export const FIELD_ACTIONS = {
     after: async (db, ctx, result) => {
       const { email, role } = result.invite;
       const mail = await sendEmail({
+        essential: true,
         to: email,
         subject: `Join ${ctx.workspace.name} on base.win`,
         text: `${ctx.user.name} invited you to join ${ctx.workspace.name} as ${role}.\n\nSet your password and get started: ${result.joinUrl}\n\nThis link expires in 14 days.`,

@@ -33,6 +33,7 @@ import { cacheClear } from './cache.js';
 import { latestLegal, keyCurrent } from './legal.js';
 import { agentNamed } from '../../../shared/site/authorized.js';
 import { isOn as eventsOn, isPaidOn } from '../gatherings/switch.js';
+import { meter } from '../../lib/usage.js';
 
 // The website's words for events (ext/gatherings): a campaign with events
 // off has none of them on its site, so none is waiting for its translators.
@@ -511,6 +512,8 @@ export const runSweep = async (db, workspaceId, sweepId, { clock = Date.now } = 
         try {
           calls += 1;
           r = await translateBatch({ target: LANG_BY_CODE[lang].google, q: batch.map((b) => b.q), keyIn, key });
+          // What Google billed, in dollars for the campaign's Usage screen (lib/usage.js).
+          meter('translate', r.chars, { kind: 'website', workspaceId });
         } catch (e) {
           // Refused or busy: Google answered and billed nothing, so the
           // reservation goes back. A timeout's stands (it may have billed).
