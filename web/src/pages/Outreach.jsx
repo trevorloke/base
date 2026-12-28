@@ -122,6 +122,8 @@ const kindLabel = (kind) => (KINDS.includes(kind) ? wt(`outreach.kind.${kind}`) 
 // The texting rules a blast follows (server: ext/texting/rules.js).
 const TEXT_MAX = 1000;
 const TEXT_FOOTER = 'Reply STOP to opt out';
+// Kept in state where a past email couldn't be read for want of signal; said through t().
+const NEEDS_SIGNAL = 'Needs signal';
 // Files with a send (server: ext/abtests/attach.js — the same limits).
 const ATTACH_MAX = 5 * 1024 * 1024;
 const ATTACH_COUNT = 5;
@@ -227,14 +229,15 @@ export function More({ label = 'More', defaultOpen = false, children }) {
 // A big number with a short label: "5 subscribers" — or, while its read is
 // on its way or failed (q), "Loading…" or "Unavailable — Try again": never a
 // 0 that isn't one.
-export function Big({ n, one, many, q = null }) {
+// `word`: the label already in the reader's language (its plural picked by the caller).
+export function Big({ n, one, many, word, q = null }) {
   if (n == null) {
     return <p className="ot-big"><span className="lbl" role="status">{q?.isError ? <Unavailable onRetry={() => q.refetch()} /> : LOADING}</span></p>;
   }
   return (
     <p className="ot-big">
       <span className="n">{fmt(n)}</span>
-      <span className="lbl">{plural(n, one, many)}</span>
+      <span className="lbl">{word ?? plural(n, one, many)}</span>
     </p>
   );
 }
@@ -532,7 +535,7 @@ export function ComposeCard({
   const senders = useSenders(!!(confirmFrom && senderUse));
   const { current: fromNow, choices: fromAll } = fromChoices(senders.data, senderUse);
   const fromAddr = (senderId !== undefined && fromAll.find((c) => c.id === senderId)) || fromNow;
-  const confirmWho = confirmFrom && fromAddr?.email ? ` from ${fromAddr.email}` : '';
+  const confirmWho = confirmFrom && fromAddr?.email ? ` ${wt('outreach.compose.fromWho', { email: fromAddr.email })}` : '';
 
   const testing = ab != null && audienceCount != null && audienceCount >= AB_MIN;
   // Winner by clicks needs a link in the message; without one it's by opens.
@@ -548,7 +551,8 @@ export function ComposeCard({
   const ready = (isText || subject.trim().length > 0) && body.trim().length > 0 && textOk
     && (ab == null || audienceCount != null) && (!testing || ab.subject_b.trim().length > 0) && (!audience || audienceCount != null);
   const empty = audienceCount === 0;
-  const noun = (n) => plural(n, audienceNoun.one, audienceNoun.many);
+  // A caller names its people by a plural word of this area (key), or by its own two words.
+  const noun = (n) => (audienceNoun.key ? wt(audienceNoun.key, { n }) : plural(n, audienceNoun.one, audienceNoun.many));
 
   // Put a template's (or a past send's) words in; files, From and To stay.
   const fillWith = (t, from) => {
@@ -608,7 +612,7 @@ export function ComposeCard({
     (kind === 'press' ? apiGet(`/media/releases/${encodeURIComponent(again)}`).then((r) => r.release) : apiGet(`/blasts/${encodeURIComponent(again)}/message`))
       .then((m) => {
         if (n !== picks.current) return;
-        setStartNote((x) => (x === 'Needs signal' ? null : x));
+        setStartNote((x) => (x === NEEDS_SIGNAL ? null : x));
         const now = typed.current;
         if ((now.subject !== was.subject || now.body !== was.body) && (now.subject.trim() || now.body.trim())) {
           setPending({ again: m });
@@ -619,7 +623,7 @@ export function ComposeCard({
       .catch((err) => {
         if (n !== picks.current) return;
         if (!(err instanceof ApiError)) againLater.current = { again, n };
-        setStartNote(err instanceof ApiError ? err.message : 'Needs signal');
+        setStartNote(err instanceof ApiError ? err.message : NEEDS_SIGNAL);
       });
   };
   useEffect(() => {
@@ -646,12 +650,12 @@ export function ComposeCard({
   const mayWebsite = me?.role === 'manager' || (Array.isArray(me?.areas) && me.areas.includes('site'));
   let warn = null;
   if ((startedFrom || tried) && left.length) {
-    warn = <><strong>{fmt(left.length)}</strong> {plural(left.length, 'part', 'parts')} still to fill in: {named(left)}</>;
+    warn = wt('outreach.compose.toFill', { n: left.length, count: <strong key="count">{fmt(left.length)}</strong>, names: named(left) });
   } else if ((startedFrom || tried) && problem) {
     warn = problem;
   } else if (!isText && foot?.missing?.includes('address')) {
-    warn = <><strong>No mailing address yet</strong> — the law asks for one at the bottom of every email.{' '}
-      {mayWebsite ? <Link to="/website/settings#org">Add it</Link> : 'Ask a manager to add it in Website → Settings.'}</>;
+    warn = <>{wt('outreach.compose.noAddress', { lead: <strong key="lead">{wt('outreach.compose.noAddressLead')}</strong> })}{' '}
+      {mayWebsite ? <Link to="/website/settings#org">{wt('outreach.compose.addIt')}</Link> : wt('outreach.compose.askManager')}</>;
   }
   // Without email connected nothing goes out — say so before, not after.
   const offline = emailConfigured === false;
@@ -665,7 +669,7 @@ export function ComposeCard({
     const later = againLater.current;
     if (later && later.n === picks.current) { loadAgain(later.again, { subject: null, body: null }); return; }
     againLater.current = null;
-    setStartNote((n) => (n === 'Needs signal' ? null : n));
+    setStartNote((n) => (n === NEEDS_SIGNAL ? null : n));
   // eslint-disable-next-line react-hooks/exhaustive-deps -- on signal only
   }, [online]);
 
@@ -722,8 +726,8 @@ export function ComposeCard({
     const added = [];
     try {
       for (const f of picked) {
-        if (files.length + added.length >= ATTACH_COUNT) throw new Error(`${ATTACH_COUNT} files at most on one send`);
-        if (f.size > ATTACH_MAX) throw new Error(`${f.name} is too big — ${fmtBytes(ATTACH_MAX)} at most; link to it instead`);
+        if (files.length + added.length >= ATTACH_COUNT) throw new Error(wt('outreach.compose.filesMax', { max: ATTACH_COUNT }));
+        if (f.size > ATTACH_MAX) throw new Error(wt('outreach.compose.fileTooBig', { name: f.name, size: fmtBytes(ATTACH_MAX) }));
         const r = await action(acts.attach, { data: await toDataUrl(f), name: f.name });
         added.push(r.attachment);
       }
@@ -757,8 +761,8 @@ export function ComposeCard({
       });
       const parts = Number(r.placeholders) || 0;
       setTest(r.sent
-        ? { ok: true, line: `Test sent to ${r.to}${parts ? ` · ${fmt(parts)} ${plural(parts, 'part', 'parts')} still to fill in` : ''}` }
-        : { line: r.detail || 'The test didn’t go' });
+        ? { ok: true, line: parts ? wt('outreach.compose.testSentParts', { n: parts, to: r.to, count: fmt(parts) }) : wt('outreach.compose.testSent', { to: r.to }) }
+        : { line: r.detail || wt('outreach.compose.testFailed') });
     } catch (err) {
       setTest({ line: err.message });
     }
@@ -768,51 +772,51 @@ export function ComposeCard({
     <form className="card ot-compose" onSubmit={(e) => { e.preventDefault(); setTried(true); if (ready && !empty && !confirming) setConfirming(true); }}>
       {!isText && <StartFrom kind={kind} value={typeof pending === 'string' ? pending : startRef} onChange={pickStart} />}
       {pending != null && (
-        <p className="tp-ask ot-note" role="group" aria-label="Replace what you’ve written">
-          Replace what you’ve written?
-          <button type="button" className="btn btn-quiet ot-btn-tap" onClick={replaceWith}>Yes</button>
-          <button type="button" className="btn btn-quiet ot-btn-tap" onClick={() => setPending(null)}>No</button>
+        <p className="tp-ask ot-note" role="group" aria-label={wt('outreach.compose.replaceAria')}>
+          {wt('outreach.compose.replaceAsk')}
+          <button type="button" className="btn btn-quiet ot-btn-tap" onClick={replaceWith}>{wt('outreach.yes')}</button>
+          <button type="button" className="btn btn-quiet ot-btn-tap" onClick={() => setPending(null)}>{wt('outreach.no')}</button>
         </p>
       )}
-      {startNote && <p className="error" role="alert">{startNote}</p>}
+      {startNote && <p className="error" role="alert">{startNote === NEEDS_SIGNAL ? wt('outreach.compose.needsSignal') : startNote}</p>}
       {!isText && senderUse && <SenderPick use={senderUse} value={senderId} onChange={(v) => { setSenderId(v); setConfirming(false); }} />}
       {isText ? (
         <div className="field">
-          <label htmlFor="text-body">Message</label>
+          <label htmlFor="text-body">{wt('outreach.compose.message')}</label>
           <textarea id="text-body" className="input ot-textbody" rows={5} value={body} maxLength={TEXT_MAX}
             onChange={(e) => { setBody(e.target.value); setConfirming(false); }}
-            placeholder={`Hi, it's ${campaign || 'the campaign'} — `} />
+            placeholder={`${wt('outreach.compose.textPlaceholder', { campaign: campaign || wt('outreach.compose.theCampaign') })} `} />
           <span className="ops-meta">
-            <span className={`mono${textLen > TEXT_MAX ? ' error' : ''}`}>{textLen}/{TEXT_MAX}</span> · {textAuth ? <>“{textAuth}” and </> : null}“{TEXT_FOOTER}” {textAuth ? 'go' : 'goes'} on the end of each.
-            {campaign && !body.toLowerCase().includes(String(campaign).toLowerCase()) && body.trim() && <> Say it’s {campaign} in the text.</>}
+            <span className={`mono${textLen > TEXT_MAX ? ' error' : ''}`}>{textLen}/{TEXT_MAX}</span> · {textAuth ? wt('outreach.compose.footerBoth', { auth: textAuth, footer: TEXT_FOOTER }) : wt('outreach.compose.footerOne', { footer: TEXT_FOOTER })}
+            {campaign && !body.toLowerCase().includes(String(campaign).toLowerCase()) && body.trim() && <> {wt('outreach.compose.sayCampaign', { campaign })}</>}
           </span>
         </div>
       ) : (
       <div className="field">
-        <label htmlFor={`${kind}-subject`}>{testing ? 'Subject A' : 'Subject'}</label>
+        <label htmlFor={`${kind}-subject`}>{testing ? wt('outreach.compose.subjectA') : wt('outreach.compose.subject')}</label>
         <input id={`${kind}-subject`} className="input" value={subject} maxLength={300} autoFocus
           onChange={(e) => { setSubject(e.target.value); setConfirming(false); }}
-          placeholder={kind === 'press' ? 'Campaign unveils transit plan' : 'This week on the campaign'} />
+          placeholder={kind === 'press' ? wt('outreach.compose.subjectPress') : wt('outreach.compose.subjectOther')} />
       </div>
       )}
       {!isText && <AbFields idPrefix={kind} audienceCount={audienceCount} noun={noun} value={ab} links={links}
         onChange={(v) => { setAb(v); setConfirming(false); }} />}
-      {!isText && <MarkdownField id={`${kind}-body`} label="Message" value={body} rows={10}
+      {!isText && <MarkdownField id={`${kind}-body`} label={wt('outreach.compose.message')} value={body} rows={10}
         onChange={(v) => { setBody(v.slice(0, 50000)); setConfirming(false); }}
         upload={(file) => uploadMessagePicture(file, acts.picture)}
         fills={EMAIL_FILLS} links={tq.data?.links} footer={<FootBlock foot={foot} kind={kind} />}
-        placeholder={kind === 'press' ? 'FOR IMMEDIATE RELEASE …' : 'Hello friends,'} />}
+        placeholder={kind === 'press' ? wt('outreach.compose.bodyPress') : wt('outreach.compose.bodyOther')} />}
       {warn && <p className="tp-warn" role="status">{warn}</p>}
       <AuthorizedBanner a={auth} mayFix={mayWebsite} />
       {!isText && <div className="ot-attach">
         <input ref={fileRef} type="file" multiple hidden accept={ATTACH_ACCEPT} onChange={pickFiles} />
         {files.length > 0 && (
-          <ul className="ot-files" aria-label="Files with this send">
+          <ul className="ot-files" aria-label={wt('outreach.compose.filesAria')}>
             {files.map((a) => (
               <li key={a.id} className="ot-file">
                 <span className="ot-file__name">{a.filename}</span>
                 <span className="ot-file__size">{fmtBytes(a.bytes)}</span>
-                <button type="button" className="btn btn-quiet" onClick={() => dropFile(a)} aria-label={`Remove ${a.filename}`}>✕</button>
+                <button type="button" className="btn btn-quiet" onClick={() => dropFile(a)} aria-label={wt('outreach.compose.removeFile', { name: a.filename })}>✕</button>
               </li>
             ))}
           </ul>
@@ -821,11 +825,11 @@ export function ComposeCard({
         <div className="ot-attach__row">
           <button type="button" className="btn btn-quiet ot-btn-tap" disabled={uploading || Boolean(drive.adding) || files.length >= ATTACH_COUNT || !online}
             onClick={() => fileRef.current?.click()}>
-            {uploading ? 'Uploading…' : 'Attach a file'}
+            {uploading ? wt('outreach.compose.uploading') : wt('outreach.compose.attach')}
           </button>
           {drive.button}
-          <span className="ot-attach__hint" aria-live="polite">{drive.adding ? `Adding ${drive.adding}…` : (
-            <>{filesHint || <>PDF, pictures, Word, Excel, PowerPoint, .ics, .txt or .csv — {fmtBytes(ATTACH_MAX)} each, {ATTACH_COUNT} files</>}{drive.on && `${filesHint ? ' ' : '. '}Google Docs, Sheets and Slides go as PDF.`}</>
+          <span className="ot-attach__hint" aria-live="polite">{drive.adding ? wt('outreach.compose.adding', { name: drive.adding }) : (
+            <>{filesHint || wt('outreach.compose.filesHint', { size: fmtBytes(ATTACH_MAX), max: ATTACH_COUNT })}{drive.on && `${filesHint ? ' ' : '. '}${wt('outreach.compose.drivePdf')}`}</>
           )}</span>
         </div>
         {drive.error && <p className="error" role="alert">{drive.error}</p>}
@@ -838,41 +842,41 @@ export function ComposeCard({
       <div className="ot-foot">
         {discarding ? (
           // Cancel with words written: asked first, in place — nothing keeps a draft.
-          <div className="ot-confirm" role="group" aria-label="Discard this email">
-            <span>Discard this {isText ? 'text' : 'email'}?</span>
-            <button type="button" className="btn ot-btn-tap" onClick={onCancel}>Yes, discard</button>
-            <button type="button" className="btn btn-quiet ot-btn-tap" autoFocus onClick={() => setDiscarding(false)}>No</button>
+          <div className="ot-confirm" role="group" aria-label={wt('outreach.compose.discardAria')}>
+            <span>{isText ? wt('outreach.compose.discardText') : wt('outreach.compose.discardEmail')}</span>
+            <button type="button" className="btn ot-btn-tap" onClick={onCancel}>{wt('outreach.compose.yesDiscard')}</button>
+            <button type="button" className="btn btn-quiet ot-btn-tap" autoFocus onClick={() => setDiscarding(false)}>{wt('outreach.no')}</button>
           </div>
         ) : confirming ? (
-          <div className="ot-confirm" role="group" aria-label="Confirm send">
-            {own.length > 0 && <span className="tp-own">Still has {named(own)} — send as written?</span>}
+          <div className="ot-confirm" role="group" aria-label={wt('outreach.resend.aria')}>
+            {own.length > 0 && <span className="tp-own">{wt('outreach.compose.stillHas', { names: named(own) })}</span>}
             <span>{testing && !offline ? abAsk(plan, ab.wait_hours)
-              : <>{offline ? 'Save for' : 'Send to'} <strong>{audienceCount}</strong> {noun(audienceCount)}{confirmWho || ''}?</>}</span>
+              : wt(offline ? 'outreach.compose.saveFor' : 'outreach.compose.sendTo', { count: <strong key="count">{audienceCount}</strong>, noun: noun(audienceCount), who: confirmWho || '' })}</span>
             <button type="button" className="btn btn-primary ot-btn-tap" disabled={act.busy || !online} onClick={send}>
-              {act.busy ? (offline ? 'Saving…' : 'Sending…') : offline ? (ask ? 'Save without it' : 'Yes, save') : ask ? 'Send without it' : 'Yes, send'}
+              {act.busy ? (offline ? wt('outreach.compose.saving') : wt('outreach.resend.sending')) : offline ? (ask ? wt('outreach.compose.saveWithout') : wt('outreach.compose.yesSave')) : ask ? wt('outreach.compose.sendWithout') : wt('outreach.resend.yes')}
             </button>
-            {ask && mayWebsite && <Link className="btn btn-quiet ot-btn-tap" to="/website/settings#wb-s-agent">Add it first</Link>}
-            <button type="button" className="btn btn-quiet ot-btn-tap" disabled={act.busy} onClick={() => setConfirming(false)}>No</button>
+            {ask && mayWebsite && <Link className="btn btn-quiet ot-btn-tap" to="/website/settings#wb-s-agent">{wt('outreach.compose.addFirst')}</Link>}
+            <button type="button" className="btn btn-quiet ot-btn-tap" disabled={act.busy} onClick={() => setConfirming(false)}>{wt('outreach.no')}</button>
             {/* No Connect link here: leaving would drop the draft. */}
-            {offline && online && <span className="ot-confirm-note">{isText ? 'Texting' : 'Email'} isn’t connected — nothing is sent.</span>}
+            {offline && online && <span className="ot-confirm-note">{isText ? wt('outreach.compose.noTexting') : wt('outreach.compose.noEmail')}</span>}
             {!online && <NeedsSignal className="ot-confirm-note" />}
           </div>
         ) : (
           <>
             <button type="submit" className="btn btn-primary ot-btn-tap" disabled={!ready || empty || act.busy}>
-              {offline ? 'Save — not sent yet' : sendLabel || 'Send'}
+              {offline ? wt('outreach.compose.saveNotSent') : sendLabel || wt('outreach.compose.send')}
             </button>
             <span className="ot-audience">
-              {audienceCount == null ? '…' : `${audienceCount} ${noun(audienceCount)}`}
+              {audienceCount == null ? '…' : wt('outreach.who', { count: audienceCount, noun: noun(audienceCount) })}
             </span>
             {!offline && !isText && (
               <button type="button" className="btn btn-quiet ot-btn-tap" disabled={!ready || test?.busy || uploading || !online} onClick={sendTest}>
-                {test?.busy ? 'Sending…' : ask ? 'Send me a test without it' : 'Send me a test'}
+                {test?.busy ? wt('outreach.resend.sending') : ask ? wt('outreach.compose.testWithout') : wt('outreach.compose.test')}
               </button>
             )}
             <span className="spacer" />
             <button type="button" className="btn btn-quiet ot-btn-tap"
-              onClick={() => (subject.trim() || body.trim() ? setDiscarding(true) : onCancel())}>Cancel</button>
+              onClick={() => (subject.trim() || body.trim() ? setDiscarding(true) : onCancel())}>{wt('outreach.cancel')}</button>
           </>
         )}
       </div>
@@ -892,20 +896,20 @@ function PastRow({ b, showKind, emailConfigured, canWrite, linkTo }) {
   const allSent = b.status === 'sent' || (c.sent != null && c.total > 0 && c.sent === c.total);
   let reach;
   let chip;
-  if (c.sent == null) { reach = audienceWords(b.kind, c.total); chip = { status: 'queued', label: 'Partly sent' }; }
-  else if (allSent) { reach = audienceWords(b.kind, c.total); chip = { status: 'sent', label: 'Sent' }; }
-  else if (c.sent === 0 && c.failed === 0 && !c.sending) { reach = c.total > 0 ? `saved for ${audienceWords(b.kind, c.total)}` : 'saved'; chip = { status: 'ghost', label: 'Not sent' }; }
-  else { reach = `${c.sent} of ${c.total} reached`; chip = c.sent > 0 || c.sending > 0 ? { status: 'queued', label: 'Partly sent' } : { status: 'failed', label: 'Failed' }; }
+  if (c.sent == null) { reach = audienceWords(b.kind, c.total); chip = { status: 'queued', label: wt('outreach.chip.partly') }; }
+  else if (allSent) { reach = audienceWords(b.kind, c.total); chip = { status: 'sent', label: wt('outreach.chip.sent') }; }
+  else if (c.sent === 0 && c.failed === 0 && !c.sending) { reach = c.total > 0 ? wt('outreach.past.savedFor', { who: audienceWords(b.kind, c.total) }) : wt('outreach.past.saved'); chip = { status: 'ghost', label: wt('outreach.chip.notSent') }; }
+  else { reach = wt('outreach.past.reached', { sent: c.sent, total: c.total }); chip = c.sent > 0 || c.sending > 0 ? { status: 'queued', label: wt('outreach.chip.partly') } : { status: 'failed', label: wt('outreach.chip.failed') }; }
   // A/B: a running test holds the rest for the winner, and a picked winner
   // is sent to them by itself — neither is "partly sent", neither is retried.
   const ab = stat?.ab || null;
   const abNow = abState(ab, stat, c);
   const held = heldOf(ab);
-  if (ab?.status === 'testing') { reach = audienceWords(b.kind, c.total); chip = { status: 'queued', label: 'Testing' }; }
-  else if (held > 0) { reach = audienceWords(b.kind, c.total); chip = { status: 'queued', label: 'Sending' }; }
+  if (ab?.status === 'testing') { reach = audienceWords(b.kind, c.total); chip = { status: 'queued', label: wt('outreach.chip.testing') }; }
+  else if (held > 0) { reach = audienceWords(b.kind, c.total); chip = { status: 'queued', label: wt('outreach.chip.sending') }; }
   // On its way (the rest of a big list): how many have gone so far.
   const going = c.going > 0;
-  if (going) { reach = `${c.sent} of ${c.total} sent so far`; chip = { status: 'queued', label: 'Sending' }; }
+  if (going) { reach = wt('outreach.past.soFar', { sent: c.sent, total: c.total }); chip = { status: 'queued', label: wt('outreach.chip.sending') }; }
   const retry = retryCount(c) - held;
   // "Use again": a newsletter's or list email's words in a new compose.
   const again = canWrite && (b.kind === 'newsletter' || b.kind === 'eblast');
@@ -913,8 +917,8 @@ function PastRow({ b, showKind, emailConfigured, canWrite, linkTo }) {
   let why = null;
   if (going) why = null;
   else if (!allSent && c.failed > 0) why = plainReason(b.provider_note);
-  else if (!allSent && c.sending > 0 && !held) why = `We don’t know if ${c.sending} got it.${canRetry && repeatWords(c) ? ' Trying again may send a second copy.' : ''}`;
-  else if (!allSent && c.sent === 0 && c.failed === 0) why = 'No one left on it can be emailed.';
+  else if (!allSent && c.sending > 0 && !held) why = `${wt('outreach.result.dontKnow', { count: c.sending })}${canRetry && repeatWords(c) ? ` ${wt('outreach.past.secondCopy')}` : ''}`;
+  else if (!allSent && c.sent === 0 && c.failed === 0) why = wt('outreach.why.noOneLeft');
   return (
     <li className="ot-item">
       <div className="ot-row ot-row--static ot-row--wrap">
@@ -926,7 +930,7 @@ function PastRow({ b, showKind, emailConfigured, canWrite, linkTo }) {
             <span>{fmtWhen(b.sent_at || b.created_at)}</span>
             {b.attachments?.length > 0 && (
               <span className="ot-row__files" title={b.attachments.map((a) => a.filename).join(', ')}>
-                {b.attachments.length === 1 ? b.attachments[0].filename : `${b.attachments.length} files`}
+                {b.attachments.length === 1 ? b.attachments[0].filename : wt('outreach.past.files', { count: b.attachments.length })}
               </span>
             )}
           </span>
@@ -940,14 +944,14 @@ function PastRow({ b, showKind, emailConfigured, canWrite, linkTo }) {
       </div>
       {again && (
         <div className="ot-body tp-again">
-          <Link className="btn btn-quiet ot-btn-tap" to={`/outreach/email?new=1&again=${b.id}`}>Use again</Link>
+          <Link className="btn btn-quiet ot-btn-tap" to={`/outreach/email?new=1&again=${b.id}`}>{wt('outreach.past.useAgain')}</Link>
         </div>
       )}
       {(canRetry || result) && (
         <div className="ot-body">
           {canRetry && (
             <ResendButton b={b} n={retry} label={wt('outreach.tryAgain')} onDone={setResult}
-              ask={repeatWords(c) ? <>Send to <strong>{retry}</strong> {nounFor(b.kind, retry)} now? {repeatWords(c)}</> : undefined} />
+              ask={repeatWords(c) ? <>{wt('outreach.resend.ask', { count: <strong key="count">{retry}</strong>, noun: nounFor(b.kind, retry) })} {repeatWords(c)}</> : undefined} />
           )}
           {result && (
             <BlastResult blast={result} emailConfigured={emailConfigured} canWrite={canWrite}
@@ -963,8 +967,8 @@ function PastRow({ b, showKind, emailConfigured, canWrite, linkTo }) {
 // out are not here: they sit on the first look under "Not sent".
 export function PastList({ blasts, loading, kindFilter, emailConfigured, canWrite, linkTo }) {
   const rows = (blasts || []).filter((b) => (!kindFilter || kindIs(b.kind, kindFilter)) && !isWaiting(b));
-  if (loading) return <p className="ot-note">Loading…</p>;
-  if (rows.length === 0) return <p className="ot-empty">Nothing sent yet.</p>;
+  if (loading) return <p className="ot-note">{wt('outreach.past.loading')}</p>;
+  if (rows.length === 0) return <p className="ot-empty">{wt('outreach.past.none')}</p>;
   return (
     <ul className="ot-list">
       {rows.map((b) => (
@@ -985,8 +989,8 @@ export function FailedList({ blasts, kind, emailConfigured, canWrite, linkTo, sk
   const rows = (blasts || []).filter((b) => kindIs(b.kind, kind) && b.id !== skip && didntGo(b));
   if (rows.length === 0) return null;
   return (
-    <section className="ot-sec" aria-label="Didn’t go">
-      <h2 className="ot-sec-h">Didn’t go <span className="ot-count">{rows.length}</span></h2>
+    <section className="ot-sec" aria-label={wt('outreach.past.didntGo')}>
+      <h2 className="ot-sec-h">{wt('outreach.past.didntGo')} <span className="ot-count">{rows.length}</span></h2>
       <ul className="ot-list">
         {rows.map((b) => <PastRow key={b.id} b={b} emailConfigured={emailConfigured} canWrite={canWrite} linkTo={linkTo} />)}
       </ul>
@@ -1004,8 +1008,8 @@ export function LastSent({ blasts, kind, skip, emailConfigured, canWrite }) {
   const b = (blasts || []).find((x) => kindIs(x.kind, kind) && !isWaiting(x) && !testing(x.id));
   if (!b || b.id === skip) return null;
   return (
-    <section className="ot-sec" aria-label="Last sent">
-      <h2 className="ot-sec-h">Last sent</h2>
+    <section className="ot-sec" aria-label={wt('outreach.past.lastSent')}>
+      <h2 className="ot-sec-h">{wt('outreach.past.lastSent')}</h2>
       <ul className="ot-list">
         <PastRow b={b} emailConfigured={emailConfigured} canWrite={canWrite} />
       </ul>
@@ -1024,7 +1028,7 @@ function UnsentRow({ b, emailConfigured, canWrite, onResent }) {
   // A saved A/B send: Send now starts the test — A and B now, the winner later.
   const stat = useBlastStat(b.id);
   const ab = stat?.ab?.status === 'saved' ? stat.ab : null;
-  const notSent = emailConfigured ? 'Not sent' : `Not sent — ${wayOf(b)} isn’t connected`;
+  const notSent = emailConfigured ? wt('outreach.chip.notSent') : wt(wayOf(b) === 'texting' ? 'outreach.past.notSentTexting' : 'outreach.past.notSentEmail');
   // The plan, before anyone taps: who gets A, who gets B, who gets the winner.
   const plan = ab ? { a: ab.a.total, b: ab.b.total, rest: ab.rest.total } : null;
   return (
@@ -1038,7 +1042,7 @@ function UnsentRow({ b, emailConfigured, canWrite, onResent }) {
             <span className="ab-line" data-testid="ab-plan">{abPlanLine(plan, ab.wait_hours)}</span>
             {!emailConfigured && <span className="ot-row-note">{notSent}</span>}
           </span>
-          {emailConfigured && <StatusChip status="ghost" label="Not sent" />}
+          {emailConfigured && <StatusChip status="ghost" label={wt('outreach.chip.notSent')} />}
         </button>
       ) : (
         <div className="ot-row ot-row--static ot-row--wrap">
@@ -1046,7 +1050,7 @@ function UnsentRow({ b, emailConfigured, canWrite, onResent }) {
             <span className="ot-row__name">{b.subject}</span>
             <span className="ot-row__sub">
               <span>{audienceWords(b.kind, n)}</span>
-              <span>saved {fmtWhen(b.created_at)}</span>
+              <span>{wt('outreach.past.savedWhen', { when: fmtWhen(b.created_at) })}</span>
             </span>
             <span className="ot-row-note">{notSent}</span>
           </span>
@@ -1055,14 +1059,14 @@ function UnsentRow({ b, emailConfigured, canWrite, onResent }) {
       {ab && open && (
         <div className="ot-body" data-testid="ab-saved-more">
           <span className="ab-b">B · {ab.subject_b}</span>
-          <span className="ab-b">{audienceWords(b.kind, n)} · saved {fmtWhen(b.created_at)}</span>
+          <span className="ab-b">{wt('outreach.past.whoSaved', { who: audienceWords(b.kind, n), when: fmtWhen(b.created_at) })}</span>
         </div>
       )}
       {canSend && (
         <div className="ot-body">
           {ab ? (
-            <ResendButton b={b} label="Start test" plainLabel onDone={onResent} ask={abAsk(plan, ab.wait_hours)} />
-          ) : <ResendButton b={b} n={n} label="Send now" onDone={onResent} />}
+            <ResendButton b={b} label={wt('outreach.past.startTest')} plainLabel onDone={onResent} ask={abAsk(plan, ab.wait_hours)} />
+          ) : <ResendButton b={b} n={n} label={wt('outreach.past.sendNow')} onDone={onResent} />}
         </div>
       )}
     </li>
@@ -1073,8 +1077,8 @@ export function UnsentList({ blasts, kind, emailConfigured, canWrite, onResent }
   const rows = (blasts || []).filter((b) => kindIs(b.kind, kind) && isWaiting(b));
   if (rows.length === 0) return null;
   return (
-    <section className="ot-sec" aria-label="Not sent">
-      <h2 className="ot-sec-h">Not sent <span className="ot-count">{rows.length}</span></h2>
+    <section className="ot-sec" aria-label={wt('outreach.chip.notSent')}>
+      <h2 className="ot-sec-h">{wt('outreach.chip.notSent')} <span className="ot-count">{rows.length}</span></h2>
       <ul className="ot-list">
         {rows.map((b) => (
           <UnsentRow key={b.id} b={b} emailConfigured={emailConfigured} canWrite={canWrite} onResent={onResent} />
@@ -1090,7 +1094,7 @@ function EmailStatus({ configured }) {
   return (
     <p className="ot-pay">
       <span className="ot-status-dot" data-status={configured ? 'sent' : 'queued'} aria-hidden="true" />
-      {configured ? 'Email connected' : <>Email not connected · <ConnectLink /></>}
+      {configured ? wt('outreach.status.email') : wt('outreach.status.noEmail', { link: <ConnectLink key="link" /> })}
     </p>
   );
 }
@@ -1100,7 +1104,7 @@ function TextStatus({ configured, quiet }) {
   return (
     <p className="ot-pay">
       <span className="ot-status-dot" data-status={configured ? 'sent' : 'queued'} aria-hidden="true" />
-      {configured ? <>Texting connected{quiet ? ` · texts go ${quiet.label} (${quiet.weekends} on weekends)` : ''}</> : <>Texting not connected · <ConnectLink /></>}
+      {configured ? (quiet ? wt('outreach.status.textingQuiet', { hours: quiet.label, weekends: quiet.weekends }) : wt('outreach.status.texting')) : wt('outreach.status.noTexting', { link: <ConnectLink key="link" /> })}
     </p>
   );
 }
@@ -1124,11 +1128,11 @@ function ListBlastTab({ kind, me, canWrite, creating, onClose }) {
   const chosen = all.find((l) => l.id === listId) || null;
   const configured = blastKind === 'text' ? blasts.data?.textConfigured : blasts.data?.emailConfigured;
   const count = chosen ? (counts.get(chosen.id)?.counts?.[reach] ?? null) : (lists.isSuccess && !listId ? 0 : null);
-  const noun = blastKind === 'text' ? { one: 'number', many: 'numbers' } : { one: 'person', many: 'people' };
+  const noun = { key: blastKind === 'text' ? 'outreach.noun.text' : 'outreach.noun.eblast' };
   const quiet = texting.data?.quiet;
   const howMany = (l) => {
     const c = counts.get(l.id);
-    return c?.counts ? `${fmt(c.counts[reach])} ${plural(c.counts[reach], noun.one, noun.many)}` : c?.isError ? 'Unavailable' : LOADING;
+    return c?.counts ? wt('outreach.who', { count: fmt(c.counts[reach]), noun: wt(noun.key, { n: c.counts[reach] }) }) : c?.isError ? wt('outreach.unavailable') : LOADING;
   };
 
   return (
@@ -1136,20 +1140,20 @@ function ListBlastTab({ kind, me, canWrite, creating, onClose }) {
       {composing && (
         <div className="card ot-audience">
           <div className="field">
-            <label htmlFor={`${kind}-list`}>To</label>
+            <label htmlFor={`${kind}-list`}>{wt('outreach.to.label')}</label>
             <select id={`${kind}-list`} className="input" value={listId} onChange={(e) => setListId(e.target.value)}>
-              <option value="">{lists.isPending ? LOADING : 'Choose a list…'}</option>
+              <option value="">{lists.isPending ? LOADING : wt('outreach.to.choose')}</option>
               {all.map((l) => <option key={l.id} value={l.id}>{l.name} — {howMany(l)}</option>)}
             </select>
             {lists.isError && <span className="error" role="alert"><Unavailable onRetry={() => lists.refetch()} /></span>}
             {chosen && counts.get(chosen.id)?.isError && <span className="error" role="alert"><Unavailable onRetry={counts.get(chosen.id).refetch} /></span>}
             <span className="ops-meta">
-              {lists.isSuccess && !all.length ? <>No lists yet. </> : null}
-              <Link to="/lists">Lists</Link> — a saved filter (a tag, a rating, a role) or a hand-picked list.
-              {blastKind === 'text' ? ' Numbers that replied STOP, do-not-text and do-not-contact are left out.' : ' Do-not-email, do-not-contact and unsubscribed addresses are left out.'}
+              {lists.isSuccess && !all.length ? <>{wt('outreach.to.noLists')} </> : null}
+              {wt('outreach.to.listsHint', { link: <Link key="link" to="/lists">{wt('outreach.lists')}</Link> })}
+              {` ${blastKind === 'text' ? wt('outreach.to.leftOutText') : wt('outreach.to.leftOutEmail')}`}
             </span>
           </div>
-          {blastKind === 'text' && quiet?.now && <p className="ot-note">Quiet hours — sending opens at {quiet.opens}. A text sent now waits until then.</p>}
+          {blastKind === 'text' && quiet?.now && <p className="ot-note">{wt('outreach.to.quietNow', { opens: quiet.opens })}</p>}
         </div>
       )}
       {composing && (
@@ -1160,7 +1164,7 @@ function ListBlastTab({ kind, me, canWrite, creating, onClose }) {
           audience={listId ? { list_id: listId } : null}
           audienceCount={listId ? count : null}
           audienceNoun={noun}
-          emptyReason={listId ? `No one on this list can be ${blastKind === 'text' ? 'texted' : 'emailed'}.` : 'Choose a list first.'}
+          emptyReason={listId ? (blastKind === 'text' ? wt('outreach.to.emptyText') : wt('outreach.to.emptyEmail')) : wt('outreach.to.chooseFirst')}
           emailConfigured={configured}
           onCancel={onClose}
           onSent={(b) => { setResult(b); onClose(); }}
@@ -1170,9 +1174,9 @@ function ListBlastTab({ kind, me, canWrite, creating, onClose }) {
         onDismiss={() => setResult(null)} onRetried={setResult} />
       {!composing && (
         <>
-          <Big n={lists.data ? all.length : null} q={lists} one="list" many="lists" />
+          <Big n={lists.data ? all.length : null} q={lists} word={wt('outreach.listsWord', { n: all.length })} />
           <ul className="ot-list">
-            <li className="ot-item"><Link className="ot-row" to="/lists"><span className="ot-row__main"><span className="ot-row__name">Lists</span><span className="ot-row__sub"><span>who a send goes to</span></span></span></Link></li>
+            <li className="ot-item"><Link className="ot-row" to="/lists"><span className="ot-row__main"><span className="ot-row__name">{wt('outreach.lists')}</span><span className="ot-row__sub"><span>{wt('outreach.lists.whoTo')}</span></span></span></Link></li>
           </ul>
           <UnsentList blasts={blasts.data?.blasts} kind={blastKind} emailConfigured={configured} canWrite={canWrite} onResent={setResult} />
           {blastKind === 'eblast' && <TestingList blasts={blasts.data?.blasts} kind={blastKind} skip={result?.id} />}
@@ -1181,8 +1185,8 @@ function ListBlastTab({ kind, me, canWrite, creating, onClose }) {
       )}
       {!composing && <More>
         {blastKind === 'text' ? <TextStatus configured={configured} quiet={quiet} /> : <EmailStatus configured={configured} />}
-        <section className="ot-sec" aria-label="Past sends">
-          <h2 className="ot-sec-h">Past sends</h2>
+        <section className="ot-sec" aria-label={wt('outreach.past.title')}>
+          <h2 className="ot-sec-h">{wt('outreach.past.title')}</h2>
           {blasts.isError && <p className="error">{blasts.error.message}</p>}
           <PastList blasts={blasts.data?.blasts} loading={blasts.isPending} kindFilter={blastKind}
             emailConfigured={configured} canWrite={canWrite} />
@@ -1218,7 +1222,7 @@ function EmailTab({ me, canWrite, creating, onClose, toast }) {
   const count = isNews ? emailable : chosen ? (counts.get(chosen.id)?.counts?.with_email ?? null) : null;
   const howMany = (l) => {
     const c = counts.get(l.id);
-    return c?.counts ? `${fmt(c.counts.with_email)} ${plural(c.counts.with_email, 'person', 'people')}` : c?.isError ? 'Unavailable' : LOADING;
+    return c?.counts ? wt('outreach.who', { count: fmt(c.counts.with_email), noun: wt('outreach.noun.eblast', { n: c.counts.with_email }) }) : c?.isError ? wt('outreach.unavailable') : LOADING;
   };
 
   return (
@@ -1226,18 +1230,17 @@ function EmailTab({ me, canWrite, creating, onClose, toast }) {
       {composing && (
         <div className="card ot-audience">
           <div className="field">
-            <label htmlFor="em-to">To</label>
+            <label htmlFor="em-to">{wt('outreach.to.label')}</label>
             <select id="em-to" className="input" value={to} onChange={(e) => setTo(e.target.value)}>
-              <option value="newsletter">Newsletter subscribers — {emailable != null ? fmt(emailable) : subs.isError ? 'Unavailable' : LOADING}</option>
+              <option value="newsletter">{wt('outreach.to.newsletter', { count: emailable != null ? fmt(emailable) : subs.isError ? wt('outreach.unavailable') : LOADING })}</option>
               {all.map((l) => <option key={l.id} value={l.id}>{l.name} — {howMany(l)}</option>)}
             </select>
             {/* Where the senders' rules differ (server lib/reach.js), said where the choice is made. */}
-            {!isNews && <span className="au-rule">This goes to everyone on the list who hasn’t said no; the newsletter goes only to subscribers.</span>}
+            {!isNews && <span className="au-rule">{wt('outreach.to.rule')}</span>}
             {!isNews && chosen && counts.get(chosen.id)?.isError && <span className="error" role="alert"><Unavailable onRetry={counts.get(chosen.id).refetch} /></span>}
             {isNews && subs.isError && subscribed == null && <span className="error" role="alert"><Unavailable onRetry={() => subs.refetch()} /></span>}
             <span className="ops-meta">
-              The newsletter: everyone who signed up. A list: a saved filter or hand-picked people (<Link to="/lists">Lists</Link>).
-              Do-not-email, do-not-contact, unsubscribed and bounced addresses are left out.
+              {wt('outreach.to.emailHint', { link: <Link key="link" to="/lists">{wt('outreach.lists')}</Link> })}
             </span>
           </div>
         </div>
@@ -1249,8 +1252,8 @@ function EmailTab({ me, canWrite, creating, onClose, toast }) {
           campaign={me.workspace.name}
           audience={isNews ? undefined : { list_id: to }}
           audienceCount={count}
-          audienceNoun={isNews ? { one: 'subscriber', many: 'subscribers' } : { one: 'person', many: 'people' }}
-          emptyReason={isNews ? 'No subscribers yet — share the signup page first.' : 'No one on this list can be emailed.'}
+          audienceNoun={{ key: isNews ? 'outreach.noun.newsletter' : 'outreach.noun.eblast' }}
+          emptyReason={isNews ? wt('outreach.to.noSubscribers') : wt('outreach.to.emptyEmail')}
           emailConfigured={emailConfigured}
           senderUse="email"
           onCancel={onClose}
@@ -1261,9 +1264,9 @@ function EmailTab({ me, canWrite, creating, onClose, toast }) {
         onDismiss={() => setResult(null)} onRetried={setResult} />
       {!composing && (
         <>
-          <Big n={subscribed} q={subs} one="subscriber" many="subscribers" />
+          <Big n={subscribed} q={subs} word={wt('outreach.noun.newsletter', { n: subscribed || 0 })} />
           <ul className="ot-list">
-            <li className="ot-item"><Link className="ot-row" to="/lists"><span className="ot-row__main"><span className="ot-row__name">Lists</span><span className="ot-row__sub"><span>{lists.data ? `${fmt(all.length)} ${plural(all.length, 'list', 'lists')}` : lists.isError ? 'Unavailable' : LOADING} — who else an email can go to</span></span></span></Link></li>
+            <li className="ot-item"><Link className="ot-row" to="/lists"><span className="ot-row__main"><span className="ot-row__name">{wt('outreach.lists')}</span><span className="ot-row__sub"><span>{wt('outreach.lists.whoElse', { count: lists.data ? wt('outreach.who', { count: fmt(all.length), noun: wt('outreach.listsWord', { n: all.length }) }) : lists.isError ? wt('outreach.unavailable') : LOADING })}</span></span></span></Link></li>
             <TemplatesRow />
           </ul>
           <UnsentList blasts={blasts.data?.blasts} kind={EMAIL_KINDS} emailConfigured={emailConfigured} canWrite={canWrite} onResent={setResult} />
@@ -1273,8 +1276,8 @@ function EmailTab({ me, canWrite, creating, onClose, toast }) {
       )}
       {!composing && <More>
         <EmailStatus configured={emailConfigured} />
-        <section className="ot-sec" aria-label="Past sends">
-          <h2 className="ot-sec-h">Past sends</h2>
+        <section className="ot-sec" aria-label={wt('outreach.past.title')}>
+          <h2 className="ot-sec-h">{wt('outreach.past.title')}</h2>
           {blasts.isError && <p className="error">{blasts.error.message}</p>}
           <PastList blasts={blasts.data?.blasts} loading={blasts.isPending} kindFilter={EMAIL_KINDS}
             emailConfigured={emailConfigured} canWrite={canWrite} />
@@ -1321,10 +1324,10 @@ function Subscribers({ subs, canWrite, toast }) {
   };
 
   return (
-        <section className="ot-sec" aria-label="Subscribers">
-          <h2 className="ot-sec-h">Subscribers <span className="ot-count">{subs.isPending ? LOADING : subscribed == null ? '' : fmt(subscribed)}{stopped > 0 && ` · ${fmt(stopped)} can’t be emailed`}{unsubscribed > 0 && ` · ${fmt(unsubscribed)} unsubscribed`}</span></h2>
+        <section className="ot-sec" aria-label={wt('outreach.subs.title')}>
+          <h2 className="ot-sec-h">{wt('outreach.subs.title')} <span className="ot-count">{subs.isPending ? LOADING : subscribed == null ? '' : fmt(subscribed)}{stopped > 0 && ` · ${wt('outreach.subs.cantEmailCount', { count: fmt(stopped) })}`}{unsubscribed > 0 && ` · ${wt('outreach.subs.unsubscribedCount', { count: fmt(unsubscribed) })}`}</span></h2>
           {subs.isError && <p className="error" role="alert"><Unavailable onRetry={() => subs.refetch()} /></p>}
-          {list.length === 0 && subs.isSuccess && <p className="ot-empty">No subscribers yet.</p>}
+          {list.length === 0 && subs.isSuccess && <p className="ot-empty">{wt('outreach.subs.none')}</p>}
           {list.length > 0 && (
             <ul className="ot-list">
               {visible.map((s) => (
@@ -1335,21 +1338,21 @@ function Subscribers({ subs, canWrite, toast }) {
                       <span className="ot-row__sub">
                         {s.name && <span>{s.name}</span>}
                         {sourceLabel(s.source) && <span>{sourceLabel(s.source)}</span>}
-                        <span>{s.status === 'subscribed' || !s.unsubscribed_at ? fmtDay(s.created_at) : `Left ${fmtDay(s.unsubscribed_at)}`}</span>
+                        <span>{s.status === 'subscribed' || !s.unsubscribed_at ? fmtDay(s.created_at) : wt('outreach.subs.left', { day: fmtDay(s.unsubscribed_at) })}</span>
                         {/* Still on the list, but the address bounced for good or reported spam: nothing emails it. */}
-                        {s.status === 'subscribed' && s.can_email === false && <StatusChip status="failed" label="can’t be emailed" />}
+                        {s.status === 'subscribed' && s.can_email === false && <StatusChip status="failed" label={wt('outreach.subs.cantEmail')} />}
                       </span>
                     </span>
                     {s.status !== 'subscribed' && <StatusChip status={s.status} />}
                     {canWrite && s.status === 'subscribed' && removing !== s.id && (
-                      <button type="button" className="btn btn-quiet ot-btn-tap" disabled={act.busy} onClick={() => setRemoving(s.id)}>Remove</button>
+                      <button type="button" className="btn btn-quiet ot-btn-tap" disabled={act.busy} onClick={() => setRemoving(s.id)}>{wt('outreach.subs.remove')}</button>
                     )}
                   </div>
                   {removing === s.id && (
-                    <div className="ot-confirm" role="group" aria-label="Confirm unsubscribe">
-                      <span>Unsubscribe? Only they can rejoin.</span>
-                      <button type="button" className="btn btn-quiet ot-btn-tap" disabled={act.busy} onClick={() => remove(s)}>Yes</button>
-                      <button type="button" className="btn btn-quiet ot-btn-tap" onClick={() => setRemoving(null)}>No</button>
+                    <div className="ot-confirm" role="group" aria-label={wt('outreach.subs.confirmAria')}>
+                      <span>{wt('outreach.subs.confirm')}</span>
+                      <button type="button" className="btn btn-quiet ot-btn-tap" disabled={act.busy} onClick={() => remove(s)}>{wt('outreach.yes')}</button>
+                      <button type="button" className="btn btn-quiet ot-btn-tap" onClick={() => setRemoving(null)}>{wt('outreach.no')}</button>
                     </div>
                   )}
                 </li>
@@ -1357,19 +1360,19 @@ function Subscribers({ subs, canWrite, toast }) {
             </ul>
           )}
           {list.length > 50 && !showAll && (
-            <button type="button" className="btn btn-quiet ot-btn-tap" onClick={() => setShowAll(true)}>Show all {list.length}</button>
+            <button type="button" className="btn btn-quiet ot-btn-tap" onClick={() => setShowAll(true)}>{wt('outreach.subs.showAll', { count: list.length })}</button>
           )}
           {canWrite && (
             <form className="ot-inline-add" onSubmit={add}>
               <div className="field">
-                <label htmlFor="sub-email">Add — email</label>
+                <label htmlFor="sub-email">{wt('outreach.subs.addEmail')}</label>
                 <input id="sub-email" className="input" type="email" required maxLength={320} autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.org" />
               </div>
               <div className="field">
-                <label htmlFor="sub-name">Name</label>
-                <input id="sub-name" className="input" maxLength={300} value={name} onChange={(e) => setName(e.target.value)} placeholder="Optional" />
+                <label htmlFor="sub-name">{wt('outreach.subs.name')}</label>
+                <input id="sub-name" className="input" maxLength={300} value={name} onChange={(e) => setName(e.target.value)} placeholder={wt('outreach.subs.optional')} />
               </div>
-              <button type="submit" className="btn ot-solid ot-btn-tap" disabled={act.busy || !email.trim()}>Add</button>
+              <button type="submit" className="btn ot-solid ot-btn-tap" disabled={act.busy || !email.trim()}>{wt('outreach.subs.add')}</button>
               {act.error && <span className="error">{act.error}</span>}
             </form>
           )}
@@ -1386,10 +1389,10 @@ function TextingTab(props) {
     <>
       {!props.creating && (
         <ul className="ot-list ot-texting-links">
-          <li className="ot-item"><Link className="ot-row" to="/inbox"><span className="ot-row__main"><span className="ot-row__name">Inbox{unread > 0 && <> · <strong className="mono">{unread}</strong> new</>}</span><span className="ot-row__sub"><span>the replies, a conversation each</span></span></span></Link></li>
-          <li className="ot-item"><Link className="ot-row" to="/banks"><span className="ot-row__main"><span className="ot-row__name">Phone banks</span><span className="ot-row__sub"><span>numbers handed to callers, with a script and call-backs</span></span></span></Link></li>
-          <li className="ot-item"><Link className="ot-row" to="/calls?channel=text"><span className="ot-row__main"><span className="ot-row__name">Text one by one</span><span className="ot-row__sub"><span>Calls → Text: a person at a time, from your phone</span></span></span></Link></li>
-          <li className="ot-item"><Link className="ot-row" to="/inbox/settings"><span className="ot-row__main"><span className="ot-row__name">Texting settings</span><span className="ot-row__sub"><span>the first text’s words, and the hours texts may go out</span></span></span></Link></li>
+          <li className="ot-item"><Link className="ot-row" to="/inbox"><span className="ot-row__main"><span className="ot-row__name">{unread > 0 ? wt('outreach.texting.inboxNew', { count: <strong key="count" className="mono">{unread}</strong> }) : wt('outreach.texting.inbox')}</span><span className="ot-row__sub"><span>{wt('outreach.texting.inboxSub')}</span></span></span></Link></li>
+          <li className="ot-item"><Link className="ot-row" to="/banks"><span className="ot-row__main"><span className="ot-row__name">{wt('outreach.texting.banks')}</span><span className="ot-row__sub"><span>{wt('outreach.texting.banksSub')}</span></span></span></Link></li>
+          <li className="ot-item"><Link className="ot-row" to="/calls?channel=text"><span className="ot-row__main"><span className="ot-row__name">{wt('outreach.texting.oneByOne')}</span><span className="ot-row__sub"><span>{wt('outreach.texting.oneByOneSub')}</span></span></span></Link></li>
+          <li className="ot-item"><Link className="ot-row" to="/inbox/settings"><span className="ot-row__main"><span className="ot-row__name">{wt('outreach.texting.settings')}</span><span className="ot-row__sub"><span>{wt('outreach.texting.settingsSub')}</span></span></span></Link></li>
         </ul>
       )}
       <ListBlastTab kind="texts" {...props} />
@@ -1410,17 +1413,17 @@ function Connections({ focus, isManager }) {
   }, [focus, p]);
   if (!p) return null;
   return (
-    <section ref={ref} className="ot-sec" aria-label="Email and texting" id="connect">
-      <h2 className="ot-sec-h">Email &amp; texting</h2>
+    <section ref={ref} className="ot-sec" aria-label={wt('outreach.connectPage.aria')} id="connect">
+      <h2 className="ot-sec-h">{wt('outreach.connectPage.title')}</h2>
       <p className="ot-pay">
         <span className="ot-status-dot" data-status={p.email ? 'sent' : 'queued'} aria-hidden="true" />
-        {p.email ? 'Email connected' : 'Email not connected'}
+        {p.email ? wt('outreach.status.email') : wt('outreach.connectPage.noEmail')}
       </p>
       <p className="ot-pay">
         <span className="ot-status-dot" data-status={p.text ? 'sent' : 'queued'} aria-hidden="true" />
-        {p.text ? 'Texting connected' : 'Texting not connected'}
+        {p.text ? wt('outreach.status.texting') : wt('outreach.connectPage.noTexting')}
       </p>
-      {(!p.email || !p.text) && <p className="ot-note">{isManager ? <>Set them up under <Link to="/settings/services">Settings → Services</Link>.</> : 'Ask whoever set up base.win to connect them.'}</p>}
+      {(!p.email || !p.text) && <p className="ot-note">{isManager ? wt('outreach.connectPage.setUp', { link: <Link key="link" to="/settings/services">{wt('outreach.connectPage.services')}</Link> }) : wt('outreach.connectPage.askOwner')}</p>}
     </section>
   );
 }
@@ -1442,18 +1445,18 @@ function SiteSettings({ toast, current }) {
     const res = await act.run('workspace.update', { website: v });
     if (!res) return;
     setSite(v);
-    toast(v ? 'Website saved' : 'Website cleared');
+    toast(v ? wt('outreach.site.saved') : wt('outreach.site.cleared'));
   };
   return (
     <form className="ot-inline-add ot-sec" onSubmit={save}>
       <div className="field">
-        <label htmlFor="ws-site">Campaign website</label>
+        <label htmlFor="ws-site">{wt('outreach.site.label')}</label>
         <input id="ws-site" className="input mono" type="text" inputMode="url" autoComplete="url"
           autoCapitalize="none" spellCheck={false} value={site} maxLength={500}
           onChange={(e) => setSite(e.target.value)} placeholder={BRAND.sitePlaceholder} />
       </div>
       <button type="submit" className="btn ot-solid ot-btn-tap" disabled={act.busy || normalized === current}>
-        {act.busy ? 'Saving…' : 'Save'}
+        {act.busy ? wt('outreach.compose.saving') : wt('outreach.site.save')}
       </button>
       {act.error && <span className="error">{act.error}</span>}
     </form>
@@ -1472,7 +1475,7 @@ function ConnectTab({ me, canWrite, toast }) {
     <>
       <Connections focus={connect} isManager={isManager} />
       {canWrite && isManager && <SiteSettings toast={toast} current={site} />}
-      {canWrite && !isManager && !site && <p className="ot-note">No campaign website yet — a manager can add it.</p>}
+      {canWrite && !isManager && !site && <p className="ot-note">{wt('outreach.site.none')}</p>}
     </>
   );
 }
@@ -1511,8 +1514,8 @@ export default function Outreach() {
   if (tab === 'connect') {
     return (
       <div className="ot-page">
-        <div className="ot-top"><h1>Email &amp; texting</h1></div>
-        {canWrite && <p className="ot-note"><Link to="/outreach/email">← Outreach</Link></p>}
+        <div className="ot-top"><h1>{wt('outreach.connectPage.title')}</h1></div>
+        {canWrite && <p className="ot-note"><Link to="/outreach/email">{wt('outreach.back')}</Link></p>}
         <ConnectTab me={me} canWrite={canWrite} toast={toast.show} />
       </div>
     );
@@ -1530,13 +1533,13 @@ export default function Outreach() {
   return (
     <div className="ot-page">
       <div className="ot-top">
-        <h1>Outreach</h1>
+        <h1>{wt('outreach.title')}</h1>
         {primary && (
           <button type="button" className="btn btn-primary ot-btn-tap" onClick={openNew}>{primary}</button>
         )}
       </div>
 
-      <nav className="ot-tabs" aria-label="Outreach: email and texting" style={{ '--ot-tabs': tabs.length }}>
+      <nav className="ot-tabs" aria-label={wt('outreach.tabsAria')} style={{ '--ot-tabs': tabs.length }}>
         {tabs.map((t) => (
           <Link key={t.key} to={`/outreach/${t.key}`} className={`ot-tab${tab === t.key ? ' active' : ''}`}
             aria-current={tab === t.key ? 'page' : undefined}>
@@ -1554,7 +1557,7 @@ export default function Outreach() {
       {toast.msg && (
         <div className="toast ot-toast" role="status">
           <span>{toast.msg}</span>
-          <button type="button" className="btn ot-btn-tap" onClick={toast.clear}>OK</button>
+          <button type="button" className="btn ot-btn-tap" onClick={toast.clear}>{wt('outreach.ok')}</button>
         </div>
       )}
     </div>

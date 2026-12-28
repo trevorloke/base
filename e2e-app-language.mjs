@@ -132,6 +132,15 @@ try {
     check('its columns and counts read in French', /Texte collé/.test(impCols) && /2 lignes/.test(impCols) && /Nom complet/.test(impCols) && /2 colonnes sur 2/.test(impCols) && !/Match columns|Don’t import/.test(impCols), impCols.slice(0, 300));
     await page.screenshot({ path: `${SHOTS}/${label}-6b-import.png`, fullPage: true });
 
+    // Outreach: its tabs, its one yellow button and the compose form read in French.
+    await page.goto(`${BASE}/admin/outreach/email`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Communications', level: 1 }).waitFor({ timeout: 15000 });
+    await page.getByRole('button', { name: 'Écrire un courriel' }).click();
+    await page.getByLabel('Objet').waitFor({ timeout: 15000 });
+    const outText = await page.locator('.ot-page').innerText();
+    check('Outreach reads in French', /Textos/.test(outText) && /Abonnés à l’infolettre/.test(outText) && /Joindre un fichier/.test(outText) && /Annuler/.test(outText) && !/Write an email|Attach a file|Newsletter subscribers/.test(outText), outText.slice(0, 300));
+    await page.screenshot({ path: `${SHOTS}/${label}-6c-outreach.png`, fullPage: true });
+
     // Switched off: English again, nothing to pick.
     await page.goto(`${BASE}/admin/settings/languages`, { waitUntil: 'domcontentloaded' });
     const frOn = page.locator('.al-lang', { hasText: 'Français' });
