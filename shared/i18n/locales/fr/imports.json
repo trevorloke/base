@@ -1,0 +1,1143 @@
+{
+  "imports.back": {
+    "text": "← Personnes",
+    "source_hash": "eb0462e376847a35",
+    "origin": "claude"
+  },
+  "imports.title": {
+    "text": "Importer des personnes",
+    "source_hash": "6696dac54e11c604",
+    "origin": "claude"
+  },
+  "imports.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "imports.change": {
+    "text": "Modifier",
+    "source_hash": "5dc7aafb477732a2",
+    "origin": "claude"
+  },
+  "imports.show": {
+    "text": "Afficher",
+    "source_hash": "977c6a135cc002f9",
+    "origin": "claude"
+  },
+  "imports.seeThem": {
+    "text": "Les voir",
+    "source_hash": "fdb8bcb6ac171dc8",
+    "origin": "claude"
+  },
+  "imports.yours": {
+    "text": "à vous",
+    "source_hash": "b1609cdd8b701ad7",
+    "origin": "claude"
+  },
+  "imports.fieldOnly": {
+    "text": "Un champ de profil seulement",
+    "source_hash": "d88bd6ca19d67df2",
+    "origin": "claude"
+  },
+  "imports.rows": {
+    "text": {
+      "one": "{count} ligne",
+      "many": "{count} de lignes",
+      "other": "{count} lignes"
+    },
+    "source_hash": "db347ca49524dfdd",
+    "origin": "claude"
+  },
+  "imports.columns": {
+    "text": {
+      "one": "{count} colonne",
+      "many": "{count} de colonnes",
+      "other": "{count} colonnes"
+    },
+    "source_hash": "6cc717e64effec63",
+    "origin": "claude"
+  },
+  "imports.rowN": {
+    "text": "Ligne {n}",
+    "source_hash": "b62551a3f93ffbe4",
+    "origin": "claude"
+  },
+  "imports.rowHead": {
+    "text": "Ligne",
+    "source_hash": "a948bb6570d64471",
+    "origin": "claude"
+  },
+  "imports.showAll": {
+    "text": "Tout afficher ({count})",
+    "source_hash": "5daf607dd07dbc79",
+    "origin": "claude"
+  },
+  "imports.firstOf": {
+    "text": "Les {shown} premières sur {count}.",
+    "source_hash": "25bdc8fba4592ac7",
+    "origin": "claude"
+  },
+  "imports.offList": {
+    "text": "hors liste",
+    "source_hash": "32a20d87da471702",
+    "origin": "claude"
+  },
+  "imports.field.name": {
+    "text": "Nom complet",
+    "source_hash": "86143ec4c725605c",
+    "origin": "claude"
+  },
+  "imports.field.first": {
+    "text": "Prénom",
+    "source_hash": "4652147320160325",
+    "origin": "claude"
+  },
+  "imports.field.middle": {
+    "text": "Deuxième prénom",
+    "source_hash": "9362df9548a395e6",
+    "origin": "claude"
+  },
+  "imports.field.last": {
+    "text": "Nom de famille",
+    "source_hash": "a2ba412eed8e4b94",
+    "origin": "claude"
+  },
+  "imports.field.email": {
+    "text": "Courriel",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "imports.field.phone": {
+    "text": "Téléphone",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "imports.field.houseNumber": {
+    "text": "Numéro civique",
+    "source_hash": "a390382b08684897",
+    "origin": "claude"
+  },
+  "imports.field.address": {
+    "text": "Adresse (rue)",
+    "source_hash": "bcbd05ddf30019ea",
+    "origin": "claude"
+  },
+  "imports.field.unit": {
+    "text": "Unité / app.",
+    "source_hash": "492d87667f8064a3",
+    "origin": "claude"
+  },
+  "imports.field.city": {
+    "text": "Ville",
+    "source_hash": "93c9206927cf825d",
+    "origin": "claude"
+  },
+  "imports.field.postal": {
+    "text": "Code postal",
+    "source_hash": "000cdd407d8963df",
+    "origin": "claude"
+  },
+  "imports.field.voterNumber": {
+    "text": "Numéro d’électeur",
+    "source_hash": "66614776fd4fa546",
+    "origin": "claude"
+  },
+  "imports.field.tags": {
+    "text": "Étiquettes",
+    "source_hash": "e20b758344a9d1a6",
+    "origin": "claude"
+  },
+  "imports.field.rating": {
+    "text": "Évaluation (l’échelle)",
+    "source_hash": "219553b2d3fea963",
+    "origin": "claude"
+  },
+  "imports.field.lat": {
+    "text": "Latitude",
+    "source_hash": "a6e296d898b961c2",
+    "origin": "claude"
+  },
+  "imports.field.lng": {
+    "text": "Longitude",
+    "source_hash": "4d89805bd69c971f",
+    "origin": "claude"
+  },
+  "imports.field.volunteer": {
+    "text": "Bénévole (1/0 → étiquette)",
+    "source_hash": "dfa2da6be58f9567",
+    "origin": "claude"
+  },
+  "imports.field.donor": {
+    "text": "Donateur (1/0 → étiquette)",
+    "source_hash": "28a028e3d56c23bd",
+    "origin": "claude"
+  },
+  "imports.field.voted": {
+    "text": "A voté (1/0 ou une date)",
+    "source_hash": "6e4d96991dfd0a7d",
+    "origin": "claude"
+  },
+  "imports.field.social": {
+    "text": "Liens de réseaux sociaux (tous les réseaux)",
+    "source_hash": "d0fc37803bf5debc",
+    "origin": "claude"
+  },
+  "imports.word.socials": {
+    "text": "identifiants de réseaux sociaux",
+    "source_hash": "839880f4154b17ae",
+    "origin": "claude"
+  },
+  "imports.word.email": {
+    "text": "courriel",
+    "source_hash": "738ec8e16d320ddd",
+    "origin": "claude"
+  },
+  "imports.word.phone": {
+    "text": "téléphone",
+    "source_hash": "32d32c86dbe1f810",
+    "origin": "claude"
+  },
+  "imports.word.address": {
+    "text": "adresse",
+    "source_hash": "d3796995d5e6a9b7",
+    "origin": "claude"
+  },
+  "imports.word.houseNumber": {
+    "text": "numéro civique",
+    "source_hash": "0edf5cf695194b34",
+    "origin": "claude"
+  },
+  "imports.word.unit": {
+    "text": "unité",
+    "source_hash": "d813e7602c9fcbea",
+    "origin": "claude"
+  },
+  "imports.word.city": {
+    "text": "ville",
+    "source_hash": "08e5a764d3abb851",
+    "origin": "claude"
+  },
+  "imports.word.postal": {
+    "text": "code postal",
+    "source_hash": "b069b30400f082ce",
+    "origin": "claude"
+  },
+  "imports.word.voterNumber": {
+    "text": "numéro d’électeur",
+    "source_hash": "e333d6b0d6390008",
+    "origin": "claude"
+  },
+  "imports.word.tags": {
+    "text": "étiquettes",
+    "source_hash": "4d8c03564861070a",
+    "origin": "claude"
+  },
+  "imports.word.rating": {
+    "text": "évaluation",
+    "source_hash": "42a5937689957977",
+    "origin": "claude"
+  },
+  "imports.word.lat": {
+    "text": "latitude",
+    "source_hash": "daedddf17e5c701b",
+    "origin": "claude"
+  },
+  "imports.word.lng": {
+    "text": "longitude",
+    "source_hash": "33f7628f310ce28c",
+    "origin": "claude"
+  },
+  "imports.word.volunteer": {
+    "text": "étiquette de bénévole",
+    "source_hash": "9422654d6bca2ca4",
+    "origin": "claude"
+  },
+  "imports.word.donor": {
+    "text": "étiquette de donateur",
+    "source_hash": "e0ace7e35b3f664f",
+    "origin": "claude"
+  },
+  "imports.word.voted": {
+    "text": "a voté",
+    "source_hash": "bdc797aff9bde648",
+    "origin": "claude"
+  },
+  "imports.word.social": {
+    "text": "liens de réseaux sociaux",
+    "source_hash": "f7b5688eee811f68",
+    "origin": "claude"
+  },
+  "imports.history.atDoor": {
+    "text": "À la porte",
+    "source_hash": "c642824f9a3ae9e8",
+    "origin": "claude"
+  },
+  "imports.history.onPhone": {
+    "text": "Au téléphone",
+    "source_hash": "38bdb1add3473987",
+    "origin": "claude"
+  },
+  "imports.history.talked": {
+    "text": "Conversation",
+    "source_hash": "bd16d95aa397251a",
+    "origin": "claude"
+  },
+  "imports.history.notHome": {
+    "text": "Absent",
+    "source_hash": "e63a1891134b0705",
+    "origin": "claude"
+  },
+  "imports.history.refused": {
+    "text": "Refus",
+    "source_hash": "c8c1b8775a0354f5",
+    "origin": "claude"
+  },
+  "imports.history.moved": {
+    "text": "Déménagé",
+    "source_hash": "c38911235f7ba81a",
+    "origin": "claude"
+  },
+  "imports.history.noAccess": {
+    "text": "Porte inaccessible",
+    "source_hash": "3ce3e7b7e49ada03",
+    "origin": "claude"
+  },
+  "imports.history.leftLit": {
+    "text": "Dépliant laissé",
+    "source_hash": "c97008c53d31c1bd",
+    "origin": "claude"
+  },
+  "imports.history.noAnswer": {
+    "text": "Pas de réponse",
+    "source_hash": "d77628c73d5a1513",
+    "origin": "claude"
+  },
+  "imports.history.leftMessage": {
+    "text": "Message laissé",
+    "source_hash": "1336c20eb23d0a15",
+    "origin": "claude"
+  },
+  "imports.history.wrongNumber": {
+    "text": "Mauvais numéro / déménagé",
+    "source_hash": "87b62500044f6727",
+    "origin": "claude"
+  },
+  "imports.err.offline": {
+    "text": "Impossible de joindre base.win. Vérifiez votre connexion et réessayez.",
+    "source_hash": "ef788ccd5c08001b",
+    "origin": "claude"
+  },
+  "imports.err.signedOut": {
+    "text": "Votre session a pris fin. Reconnectez-vous dans un autre onglet, puis réessayez.",
+    "source_hash": "b9c047bfdec10848",
+    "origin": "claude"
+  },
+  "imports.err.staffOnly": {
+    "text": "Seul le personnel de la campagne peut importer des personnes.",
+    "source_hash": "74e4d36932670e60",
+    "origin": "claude"
+  },
+  "imports.err.said": {
+    "text": "base.win a répondu : {message}.",
+    "source_hash": "44e77d0ef637957f",
+    "origin": "claude"
+  },
+  "imports.err.other": {
+    "text": "Une erreur s’est produite ({status}). Réessayez.",
+    "source_hash": "1d6bf5cd68cfc7c0",
+    "origin": "claude"
+  },
+  "imports.row.noName": {
+    "text": "Aucun nom. Inscrivez un nom complet, ou un prénom et un nom de famille.",
+    "source_hash": "344b003740f44ce5",
+    "origin": "claude"
+  },
+  "imports.row.badEmail": {
+    "text": "« {value} » ne ressemble pas à une adresse courriel.",
+    "source_hash": "67055cd86f2491de",
+    "origin": "claude"
+  },
+  "imports.row.ratingOffScale": {
+    "text": "L’évaluation « {value} » n’est pas sur l’échelle ({codes}).",
+    "source_hash": "086fd47563cbcd3b",
+    "origin": "claude"
+  },
+  "imports.row.ratingOffList": {
+    "text": "L’évaluation « {value} » est hors liste.",
+    "source_hash": "a34d32a9d804a430",
+    "origin": "claude"
+  },
+  "imports.row.ratingBad": {
+    "text": "L’évaluation n’est pas sur l’échelle ({codes}).",
+    "source_hash": "55662c909ca5a5d7",
+    "origin": "claude"
+  },
+  "imports.row.tooLongChars": {
+    "text": "{field} : trop long ({max} caractères au maximum).",
+    "source_hash": "85e47338bc388c87",
+    "origin": "claude"
+  },
+  "imports.row.tooLongItems": {
+    "text": "{field} : trop long ({max} éléments au maximum).",
+    "source_hash": "b88a04720d1ed28d",
+    "origin": "claude"
+  },
+  "imports.row.unreadable": {
+    "text": "Impossible de lire cette ligne.",
+    "source_hash": "b0a3b8fe03194752",
+    "origin": "claude"
+  },
+  "imports.step.sr": {
+    "text": "Étape {n} :",
+    "source_hash": "ed713818800a26cd",
+    "origin": "claude"
+  },
+  "imports.other.keep": {
+    "text": "Oui — garder les numéros au dossier",
+    "source_hash": "1bff8b5bc789064d",
+    "origin": "claude"
+  },
+  "imports.other.take": {
+    "text": "Oui — utiliser les numéros de ce fichier",
+    "source_hash": "c54c8bc5a0438579",
+    "origin": "claude"
+  },
+  "imports.other.new": {
+    "text": "Non — les ajouter comme nouvelles personnes",
+    "source_hash": "b8a1848b4f98588b",
+    "origin": "claude"
+  },
+  "imports.other.head": {
+    "text": {
+      "one": "{count} ligne correspond à une personne au dossier qui a un autre numéro d’électeur. La même personne ?",
+      "many": "{count} de lignes correspondent à des personnes au dossier qui ont un autre numéro d’électeur. Les mêmes personnes ?",
+      "other": "{count} lignes correspondent à des personnes au dossier qui ont un autre numéro d’électeur. Les mêmes personnes ?"
+    },
+    "source_hash": "45acaa3e3ba430a5",
+    "origin": "claude"
+  },
+  "imports.other.sameEmail": {
+    "text": "Une ligne ayant le même courriel reste la même personne.",
+    "source_hash": "1fe78879af197df0",
+    "origin": "claude"
+  },
+  "imports.other.onFileAs": {
+    "text": "au dossier sous {name}",
+    "source_hash": "8f2aab64263a5812",
+    "origin": "claude"
+  },
+  "imports.other.numbers": {
+    "text": "{kept} au dossier · {here} ici",
+    "source_hash": "0266430574dd3917",
+    "origin": "claude"
+  },
+  "imports.moved.head": {
+    "text": {
+      "one": "{count} personne au dossier a déménagé — la liste indique encore son ancienne adresse. Nous avons gardé ce que votre équipe a trouvé.",
+      "many": "{count} de personnes au dossier ont déménagé — la liste indique encore leur ancienne adresse. Nous avons gardé ce que votre équipe a trouvé.",
+      "other": "{count} personnes au dossier ont déménagé — la liste indique encore leur ancienne adresse. Nous avons gardé ce que votre équipe a trouvé."
+    },
+    "source_hash": "661921376cbd4417",
+    "origin": "claude"
+  },
+  "imports.moved.line": {
+    "text": "liste : {list} · au dossier : {kept}",
+    "source_hash": "498e04ca948fe60f",
+    "origin": "claude"
+  },
+  "imports.moved.unknown": {
+    "text": "adresse inconnue",
+    "source_hash": "ecb14ab4b7c104aa",
+    "origin": "claude"
+  },
+  "imports.handles.leftOut": {
+    "text": {
+      "one": "{count} identifiant semblait incorrect et a été laissé de côté.",
+      "many": "{count} d’identifiants semblaient incorrects et ont été laissés de côté.",
+      "other": "{count} identifiants semblaient incorrects et ont été laissés de côté."
+    },
+    "source_hash": "88cf766bd29fd6aa",
+    "origin": "claude"
+  },
+  "imports.step1.title": {
+    "text": "Choisir un fichier",
+    "source_hash": "fa2ade735fe73e68",
+    "origin": "claude"
+  },
+  "imports.step1.line": {
+    "text": "Un fichier CSV ou un classeur Excel (.xlsx) — sa première feuille.",
+    "source_hash": "7955956f130e55c0",
+    "origin": "claude"
+  },
+  "imports.file.tooBig": {
+    "text": "Ce fichier dépasse {size}. Divisez-le en parties et importez-les une à la fois.",
+    "source_hash": "5a60ddbad23632b2",
+    "origin": "claude"
+  },
+  "imports.file.reading": {
+    "text": "Lecture de {size}…",
+    "source_hash": "78a74770a66abbc9",
+    "origin": "claude"
+  },
+  "imports.file.readingPlain": {
+    "text": "Lecture…",
+    "source_hash": "c40a3a6de547123e",
+    "origin": "claude"
+  },
+  "imports.file.oldSheet": {
+    "text": "C’est un ancien format de tableur. Enregistrez-le en CSV ou en Excel (.xlsx), puis choisissez ce fichier.",
+    "source_hash": "cb8e15f3e437f79a",
+    "origin": "claude"
+  },
+  "imports.file.badWorkbook": {
+    "text": "Impossible de lire ce classeur. Enregistrez-le en CSV et choisissez ce fichier.",
+    "source_hash": "befdd972e0b57985",
+    "origin": "claude"
+  },
+  "imports.file.unreadable": {
+    "text": "Impossible de lire ce fichier. Essayez de l’enregistrer de nouveau en CSV.",
+    "source_hash": "03eb2d27f787466c",
+    "origin": "claude"
+  },
+  "imports.file.pasteFirst": {
+    "text": "Collez d’abord quelques lignes.",
+    "source_hash": "f72e16dc54821027",
+    "origin": "claude"
+  },
+  "imports.file.pasted": {
+    "text": "Texte collé",
+    "source_hash": "35400735f0dc4588",
+    "origin": "claude"
+  },
+  "imports.file.shape": {
+    "text": "{columns}, séparateur : {delimiter}",
+    "source_hash": "4f602c3e437b1530",
+    "origin": "claude"
+  },
+  "imports.file.another": {
+    "text": "Importer un autre fichier",
+    "source_hash": "2dc5434931c544f2",
+    "origin": "claude"
+  },
+  "imports.file.change": {
+    "text": "Changer de fichier",
+    "source_hash": "021a2bd8dfc86a51",
+    "origin": "claude"
+  },
+  "imports.file.choose": {
+    "text": "Choisir un fichier",
+    "source_hash": "fa2ade735fe73e68",
+    "origin": "claude"
+  },
+  "imports.file.drop": {
+    "text": "ou déposez-le ici",
+    "source_hash": "6ea93e56cf1e65b5",
+    "origin": "claude"
+  },
+  "imports.paste.open": {
+    "text": "Coller du texte",
+    "source_hash": "4a17cb28943161fa",
+    "origin": "claude"
+  },
+  "imports.paste.label": {
+    "text": "Une personne par ligne",
+    "source_hash": "cf771901e51b1ce0",
+    "origin": "claude"
+  },
+  "imports.paste.use": {
+    "text": "Utiliser ce texte",
+    "source_hash": "7d45b4a685f562f8",
+    "origin": "claude"
+  },
+  "imports.step2.title": {
+    "text": "Associer les colonnes",
+    "source_hash": "93fb42ea494df74e",
+    "origin": "claude"
+  },
+  "imports.step2.line": {
+    "text": "Vérifiez où va chaque colonne.",
+    "source_hash": "a1c8721e7ffc70a1",
+    "origin": "claude"
+  },
+  "imports.contacts": {
+    "text": "Ce fichier ressemble à une liste de contacts. Pour trouver des gens que vous connaissez, utilisez {link}.",
+    "source_hash": "fe1854ff9e0a546c",
+    "origin": "claude"
+  },
+  "imports.contactsLink": {
+    "text": "Mes proches → Trouver des gens que je connais",
+    "source_hash": "ca69dea2b75f4b69",
+    "origin": "claude"
+  },
+  "imports.headerRow": {
+    "text": "La première ligne contient les noms des colonnes",
+    "source_hash": "407819d62367b3d0",
+    "origin": "claude"
+  },
+  "imports.votedHeld": {
+    "text": "Les listes de votants des bureaux de vote entrent après la fermeture des bureaux.",
+    "source_hash": "580248e9ec2c26f5",
+    "origin": "claude"
+  },
+  "imports.pollsClosed": {
+    "text": "Les bureaux sont fermés — envoyer les noms maintenant",
+    "source_hash": "5a48ddc01820ba22",
+    "origin": "claude"
+  },
+  "imports.col.empty": {
+    "text": "vide",
+    "source_hash": "95eee9b3793bd190",
+    "origin": "claude"
+  },
+  "imports.col.skip": {
+    "text": "Ne pas importer",
+    "source_hash": "ce615b55eb4e56b8",
+    "origin": "claude"
+  },
+  "imports.col.profileFields": {
+    "text": "Champs de profil",
+    "source_hash": "9c92526ad1f296ab",
+    "origin": "claude"
+  },
+  "imports.col.bumped": {
+    "text": "Maintenant « Ne pas importer » — {field} vient d’une seule colonne.",
+    "source_hash": "7778a97783a01e8f",
+    "origin": "claude"
+  },
+  "imports.col.sci": {
+    "text": {
+      "one": "{count} numéro a perdu ses derniers chiffres dans Excel (comme 1.6047E+10) et ne sera donc pas importé. Dans le tableur, mettez cette colonne au format Texte (ou Nombre sans décimales), enregistrez, puis choisissez le fichier de nouveau.",
+      "many": "{count} de numéros ont perdu leurs derniers chiffres dans Excel (comme 1.6047E+10) et ne seront donc pas importés. Dans le tableur, mettez cette colonne au format Texte (ou Nombre sans décimales), enregistrez, puis choisissez le fichier de nouveau.",
+      "other": "{count} numéros ont perdu leurs derniers chiffres dans Excel (comme 1.6047E+10) et ne seront donc pas importés. Dans le tableur, mettez cette colonne au format Texte (ou Nombre sans décimales), enregistrez, puis choisissez le fichier de nouveau."
+    },
+    "source_hash": "22aa99b5d875c549",
+    "origin": "claude"
+  },
+  "imports.col.sharedVoters": {
+    "text": {
+      "one": "{count} ligne a un numéro qu’une autre ligne a aussi, et un même numéro est lu comme une même personne. Ce n’est pas le numéro propre à chaque électeur ? Réglez cette colonne sur Ne pas importer.",
+      "many": "{count} de lignes ont un numéro qu’une autre ligne a aussi, et un même numéro est lu comme une même personne. Ce n’est pas le numéro propre à chaque électeur ? Réglez cette colonne sur Ne pas importer.",
+      "other": "{count} lignes ont un numéro qu’une autre ligne a aussi, et un même numéro est lu comme une même personne. Ce n’est pas le numéro propre à chaque électeur ? Réglez cette colonne sur Ne pas importer."
+    },
+    "source_hash": "bddd95f69b16e08b",
+    "origin": "claude"
+  },
+  "imports.col.homePhone": {
+    "text": "C’est aussi le numéro à appeler pour toute personne sans cellulaire.",
+    "source_hash": "7e190aca9f3aa3f2",
+    "origin": "claude"
+  },
+  "imports.col.badRatings": {
+    "text": {
+      "one": "{count} évaluation n’est pas sur l’échelle ({values}) — elle entre sans évaluation, à moins que vous n’indiquiez ci-dessous ce qu’elle veut dire.",
+      "many": "{count} d’évaluations ne sont pas sur l’échelle ({values}) — elles entrent sans évaluation, à moins que vous n’indiquiez ci-dessous ce qu’elles veulent dire.",
+      "other": "{count} évaluations ne sont pas sur l’échelle ({values}) — elles entrent sans évaluation, à moins que vous n’indiquiez ci-dessous ce qu’elles veulent dire."
+    },
+    "source_hash": "35add5d6fc16c130",
+    "origin": "claude"
+  },
+  "imports.rmap.title": {
+    "text": "Ce que chaque évaluation veut dire sur votre échelle",
+    "source_hash": "1932fca8567902bc",
+    "origin": "claude"
+  },
+  "imports.rmap.hint": {
+    "text": "Les valeurs de la liste, les plus fréquentes d’abord, lues comme votre échelle les lit. Changez-en au besoin — un 5 dans la liste peut être un 1 ici — ou laissez sans évaluation.",
+    "source_hash": "9e96595bf15cb4b1",
+    "origin": "claude"
+  },
+  "imports.rmap.aria": {
+    "text": "Ce que « {value} » veut dire",
+    "source_hash": "79ee20e2692ef28b",
+    "origin": "claude"
+  },
+  "imports.rmap.unrated": {
+    "text": "Laisser sans évaluation",
+    "source_hash": "c0e326603f268598",
+    "origin": "claude"
+  },
+  "imports.rmap.steps": {
+    "text": "Échelons",
+    "source_hash": "e235fcab0d8992d8",
+    "origin": "claude"
+  },
+  "imports.rmap.votingFor": {
+    "text": "Vote pour",
+    "source_hash": "3224a0545ef9ab7f",
+    "origin": "claude"
+  },
+  "imports.rmap.more": {
+    "text": {
+      "one": "…et {count} valeur plus rare, lue comme l’échelle la lit (sans évaluation autrement).",
+      "many": "…et {count} de valeurs plus rares, lues comme l’échelle les lit (sans évaluation autrement).",
+      "other": "…et {count} valeurs plus rares, lues comme l’échelle les lit (sans évaluation autrement)."
+    },
+    "source_hash": "014e60c289f4b1bc",
+    "origin": "claude"
+  },
+  "imports.rmap.reset": {
+    "text": "Revenir à la lecture de l’échelle",
+    "source_hash": "54102a2cb11cb20e",
+    "origin": "claude"
+  },
+  "imports.split.title": {
+    "text": "Seconds prénoms vers Deuxième prénom",
+    "source_hash": "9bc41a74d61a7dec",
+    "origin": "claude"
+  },
+  "imports.split.line": {
+    "text": {
+      "one": "{title} — {count} prénom a un second mot ou une initiale ({example}). Les prénoms composés avec trait d’union (Mary-Anne) restent entiers.",
+      "many": "{title} — {count} de prénoms ont un second mot ou une initiale ({example}). Les prénoms composés avec trait d’union (Mary-Anne) restent entiers.",
+      "other": "{title} — {count} prénoms ont un second mot ou une initiale ({example}). Les prénoms composés avec trait d’union (Mary-Anne) restent entiers."
+    },
+    "source_hash": "5bdca07489e3efc6",
+    "origin": "claude"
+  },
+  "imports.roles.title": {
+    "text": "Rôles de bénévole",
+    "source_hash": "d114df09e07da9da",
+    "origin": "claude"
+  },
+  "imports.roles.hint": {
+    "text": "Les étiquettes de la liste qui nomment un rôle de bénévole. Choisissez le rôle de chacune, et ces personnes le reçoivent (comme s’il était ajouté à leur profil) — vous pourrez ainsi les choisir par rôle pour pourvoir les quarts. Les étiquettes entrent quand même telles quelles.",
+    "source_hash": "60d919350c008851",
+    "origin": "claude"
+  },
+  "imports.roles.aria": {
+    "text": "Le rôle « {tag} » est",
+    "source_hash": "3403815cc7dbec32",
+    "origin": "claude"
+  },
+  "imports.roles.tagOnly": {
+    "text": "Une étiquette seulement",
+    "source_hash": "6a5dbed5e255a68a",
+    "origin": "claude"
+  },
+  "imports.hist.title": {
+    "text": "Conversations passées",
+    "source_hash": "854dcda3db50389b",
+    "origin": "claude"
+  },
+  "imports.hist.hint": {
+    "text": "La dernière interaction de chaque personne dans la liste ({column}). Indiquez ce qu’était chaque statut, et il entre comme une visite ou un appel ce jour-là — sur la carte, dans le rapport de terrain et dans l’historique de la personne, avec la mention qu’il vient de cette liste. Laissé comme champ de profil, il reste seulement cela.",
+    "source_hash": "c2869e3d7b0b38bd",
+    "origin": "claude"
+  },
+  "imports.hist.hintDated": {
+    "text": "La dernière interaction de chaque personne dans la liste ({column}, à la date de {date}). Indiquez ce qu’était chaque statut, et il entre comme une visite ou un appel ce jour-là — sur la carte, dans le rapport de terrain et dans l’historique de la personne, avec la mention qu’il vient de cette liste. Laissé comme champ de profil, il reste seulement cela.",
+    "source_hash": "3f1da076a177fca1",
+    "origin": "claude"
+  },
+  "imports.hist.past": {
+    "text": "D’une élection passée : une conversation, un refus ou un déménagement devient plutôt une étiquette avec l’année.",
+    "source_hash": "98397f35bd3d4fcd",
+    "origin": "claude"
+  },
+  "imports.hist.aria": {
+    "text": "Ce qu’était « {value} »",
+    "source_hash": "8fd235baea846760",
+    "origin": "claude"
+  },
+  "imports.hist.undated": {
+    "text": {
+      "one": "{count} ligne a un statut mais pas de date — il reste un champ de profil seulement.",
+      "many": "{count} de lignes ont un statut mais pas de date — ils restent des champs de profil seulement.",
+      "other": "{count} lignes ont un statut mais pas de date — ils restent des champs de profil seulement."
+    },
+    "source_hash": "0f1c3c5d7c0a477f",
+    "origin": "claude"
+  },
+  "imports.signs.title": {
+    "text": "Pancartes",
+    "source_hash": "8b5972f59c0fb03f",
+    "origin": "claude"
+  },
+  "imports.signs.hint": {
+    "text": "Ce que veut dire la colonne {column} de la liste. Une pancarte de pelouse à installer (ou déjà installée) va sur la liste des pancartes à l’adresse de la personne — jamais une deuxième pour quelqu’un qui en a déjà une.",
+    "source_hash": "cc5452224647262b",
+    "origin": "claude"
+  },
+  "imports.signs.past": {
+    "text": "D’une élection passée : plutôt une étiquette avec l’année (Pancarte de pelouse, Demande de pancarte de pelouse).",
+    "source_hash": "d148a07b184b0a61",
+    "origin": "claude"
+  },
+  "imports.signs.aria": {
+    "text": "Ce que veut dire une pancarte « {value} »",
+    "source_hash": "40467a856cf2cbf5",
+    "origin": "claude"
+  },
+  "imports.signs.toPutUp": {
+    "text": "Une pancarte de pelouse à installer",
+    "source_hash": "1adbcdbc623eab25",
+    "origin": "claude"
+  },
+  "imports.signs.up": {
+    "text": "Une pancarte de pelouse installée",
+    "source_hash": "fcfb3f428c48ed35",
+    "origin": "claude"
+  },
+  "imports.list.hint": {
+    "text": "Ce que veulent dire les mots de la colonne {column} de la liste.",
+    "source_hash": "c8bce54200cfd052",
+    "origin": "claude"
+  },
+  "imports.list.noRoom": {
+    "text": "Il n’y a pas de place pour un champ « {name} as written » ({max} champs). Retirez un champ, ou choisissez « Laisser vide » pour les mots ci-dessous.",
+    "source_hash": "b4fc75ab2f0b6846",
+    "origin": "claude"
+  },
+  "imports.list.keep": {
+    "text": "Garder tel quel",
+    "source_hash": "6d7ac1c5f72aa4ec",
+    "origin": "claude"
+  },
+  "imports.list.blank": {
+    "text": "Laisser vide",
+    "source_hash": "fb420ba124e9d68f",
+    "origin": "claude"
+  },
+  "imports.list.aria": {
+    "text": "Ce que « {value} » veut dire pour {name}",
+    "source_hash": "fd80571bac8eac73",
+    "origin": "claude"
+  },
+  "imports.list.restKept": {
+    "text": {
+      "one": "{count} autre mot, dans {rows}, est gardé tel quel dans « {name} as written »",
+      "many": "{count} d’autres mots, dans {rows}, sont gardés tels quels dans « {name} as written »",
+      "other": "{count} autres mots, dans {rows}, sont gardés tels quels dans « {name} as written »"
+    },
+    "source_hash": "f102b1807edd2bb9",
+    "origin": "claude"
+  },
+  "imports.converting": {
+    "text": "{name} est en train de devenir une liste — importez une fois que ce sera terminé",
+    "source_hash": "79481bee22205e68",
+    "origin": "claude"
+  },
+  "imports.needName": {
+    "text": "Associez une colonne à {full}, ou à {first} + {last}.",
+    "source_hash": "d3d0e10bf33d8fcd",
+    "origin": "claude"
+  },
+  "imports.needFirst": {
+    "text": "Prénom",
+    "source_hash": "353ce26cc37d2169",
+    "origin": "claude"
+  },
+  "imports.past.title": {
+    "text": "D’une élection passée",
+    "source_hash": "f23280d7ccd3f97d",
+    "origin": "claude"
+  },
+  "imports.past.yearAria": {
+    "text": "L’année de cette élection",
+    "source_hash": "d6295a6de8742dbd",
+    "origin": "claude"
+  },
+  "imports.past.on": {
+    "text": "Rien ici ne devient une donnée d’aujourd’hui. Les évaluations, les pancartes, les votes, les mentions de bénévole et de donateur, les rôles et les conversations entrent comme des étiquettes avec l’année — {support}, {voting}, {sign}, {voted} — et une personne déjà au dossier garde son évaluation. Les noms, téléphones, courriels et adresses entrent comme d’habitude.",
+    "source_hash": "176cc6d8d983dbea",
+    "origin": "claude"
+  },
+  "imports.past.off": {
+    "text": "Une vieille liste (celle d’une campagne passée) ? Cochez ceci et ses évaluations, ses pancartes et ses mentions de vote entrent comme des étiquettes avec cette année-là, pas comme des données d’aujourd’hui.",
+    "source_hash": "3e8fa8c7a730b3c9",
+    "origin": "claude"
+  },
+  "imports.past.fields": {
+    "text": "Vos champs de profil de cette élection — ceux qui sont cochés entrent comme une étiquette avec l’année, les autres comme le champ :",
+    "source_hash": "e5d4dcfe9c57f31f",
+    "origin": "claude"
+  },
+  "imports.past.theField": {
+    "text": "le champ",
+    "source_hash": "0cf2acb4c4715415",
+    "origin": "claude"
+  },
+  "imports.past.needYear": {
+    "text": "Une année, comme 2022.",
+    "source_hash": "5ed0e2a88b685a1d",
+    "origin": "claude"
+  },
+  "imports.tag.everyone": {
+    "text": "Étiqueter tout le monde",
+    "source_hash": "815f2a6d95b0116a",
+    "origin": "claude"
+  },
+  "imports.tag.set": {
+    "text": "Étiquette : {tag}",
+    "source_hash": "5bd6898cfd4db97d",
+    "origin": "claude"
+  },
+  "imports.tag.label": {
+    "text": "Étiquette (facultatif)",
+    "source_hash": "8a9320ca0682b015",
+    "origin": "claude"
+  },
+  "imports.tag.placeholder": {
+    "text": "p. ex. Liste électorale",
+    "source_hash": "dfaaaef3b69a3213",
+    "origin": "claude"
+  },
+  "imports.tag.use": {
+    "text": "Utiliser « {tag} »",
+    "source_hash": "5b28008795b2b842",
+    "origin": "claude"
+  },
+  "imports.suites": {
+    "text": {
+      "one": "{count} ligne a une suite ou une unité écrite dans l’adresse, comme {example}. Chacune sera sa propre porte.",
+      "many": "{count} de lignes ont une suite ou une unité écrite dans l’adresse, comme {example}. Chacune sera sa propre porte.",
+      "other": "{count} lignes ont une suite ou une unité écrite dans l’adresse, comme {example}. Chacune sera sa propre porte."
+    },
+    "source_hash": "04dc4e36f1cf5ebe",
+    "origin": "claude"
+  },
+  "imports.suitesOf": {
+    "text": {
+      "one": "Sur les {of} premières lignes, {count} a une suite ou une unité écrite dans l’adresse, comme {example}. Chacune sera sa propre porte.",
+      "many": "Sur les {of} premières lignes, {count} ont une suite ou une unité écrite dans l’adresse, comme {example}. Chacune sera sa propre porte.",
+      "other": "Sur les {of} premières lignes, {count} ont une suite ou une unité écrite dans l’adresse, comme {example}. Chacune sera sa propre porte."
+    },
+    "source_hash": "fd41c5d7100fc2a5",
+    "origin": "claude"
+  },
+  "imports.preview.title": {
+    "text": "Aperçu",
+    "source_hash": "2f8e429d1ae0f2dd",
+    "origin": "claude"
+  },
+  "imports.preview.name": {
+    "text": "Nom",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "imports.preview.email": {
+    "text": "Courriel",
+    "source_hash": "b3cc4c320cb37cea",
+    "origin": "claude"
+  },
+  "imports.preview.phone": {
+    "text": "Téléphone",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "imports.preview.address": {
+    "text": "Adresse",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "imports.preview.tags": {
+    "text": "Étiquettes",
+    "source_hash": "e20b758344a9d1a6",
+    "origin": "claude"
+  },
+  "imports.preview.rating": {
+    "text": "Évaluation",
+    "source_hash": "391bcfefe1071cf9",
+    "origin": "claude"
+  },
+  "imports.preview.noName": {
+    "text": "aucun nom",
+    "source_hash": "c8872e39b1dbce5d",
+    "origin": "claude"
+  },
+  "imports.preview.offScale": {
+    "text": "Pas sur l’échelle — entre sans évaluation",
+    "source_hash": "be375c865e30e82f",
+    "origin": "claude"
+  },
+  "imports.preview.unrated": {
+    "text": "sans évaluation",
+    "source_hash": "ab62ec038cb8e3dc",
+    "origin": "claude"
+  },
+  "imports.check.bar": {
+    "text": "Vérification",
+    "source_hash": "ab3261a040660be9",
+    "origin": "claude"
+  },
+  "imports.check.progress": {
+    "text": "Vérification : {done} sur {total}…",
+    "source_hash": "6223e91b122fd5fe",
+    "origin": "claude"
+  },
+  "imports.check.button": {
+    "text": {
+      "one": "Vérifier {count} ligne",
+      "many": "Vérifier {count} de lignes",
+      "other": "Vérifier {count} lignes"
+    },
+    "source_hash": "4888510143a8584a",
+    "origin": "claude"
+  },
+  "imports.check.columns": {
+    "text": "{used} colonnes sur {total}",
+    "source_hash": "9c5a875d1d6cdf5c",
+    "origin": "claude"
+  },
+  "imports.check.failed": {
+    "text": "La vérification ne s’est pas terminée. {error}",
+    "source_hash": "a33d67c3d786dcba",
+    "origin": "claude"
+  },
+  "imports.step3.title": {
+    "text": "Importer",
+    "source_hash": "1c71dc35a1f650bf",
+    "origin": "claude"
+  },
+  "imports.step3.done": {
+    "text": "Terminé",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "imports.step3.line": {
+    "text": "Rien n’est enregistré tant que vous n’avez pas touché Importer.",
+    "source_hash": "01641dcc1ec7b012",
+    "origin": "claude"
+  },
+  "imports.count.new": {
+    "text": "Nouvelles",
+    "source_hash": "b011f6ab9ef0b844",
+    "origin": "claude"
+  },
+  "imports.count.update": {
+    "text": "À mettre à jour",
+    "source_hash": "36670f7f2c5b5b59",
+    "origin": "claude"
+  },
+  "imports.count.same": {
+    "text": "Identiques",
+    "source_hash": "c624e8b0d8092f06",
+    "origin": "claude"
+  },
+  "imports.count.cant": {
+    "text": "Impossibles à importer",
+    "source_hash": "03c8453e265dcd7d",
+    "origin": "claude"
+  },
+  "imports.count.added": {
+    "text": "Ajoutées",
+    "source_hash": "331057ff04541ca5",
+    "origin": "claude"
+  },
+  "imports.count.updated": {
+    "text": "Mises à jour",
+    "source_hash": "d39d0db35edce442",
+    "origin": "claude"
+  },
+  "imports.check.parts": {
+    "text": "Vérifié par parties — quelques doublons très éloignés peuvent compter comme nouveaux.",
+    "source_hash": "dc8116b73135002c",
+    "origin": "claude"
+  },
+  "imports.seeMatches": {
+    "text": "Voir les correspondances",
+    "source_hash": "f5be18f74638ffca",
+    "origin": "claude"
+  },
+  "imports.fill.take": {
+    "text": "Les champs vides sont remplis et les numéros d’électeur remplacés. Rien d’autre n’est écrasé.",
+    "source_hash": "bc9bea6dd7d2c864",
+    "origin": "claude"
+  },
+  "imports.fill.plain": {
+    "text": "Les champs vides sont remplis. Rien n’est écrasé.",
+    "source_hash": "f82eb58622193a18",
+    "origin": "claude"
+  },
+  "imports.adds": {
+    "text": "ajoute {fields}",
+    "source_hash": "aab1e1f303191260",
+    "origin": "claude"
+  },
+  "imports.invalid.check": {
+    "text": {
+      "one": "{count} ligne ne peut pas être importée. Corrigez-la dans le tableur.",
+      "many": "{count} de lignes ne peuvent pas être importées. Corrigez-les dans le tableur.",
+      "other": "{count} lignes ne peuvent pas être importées. Corrigez-les dans le tableur."
+    },
+    "source_hash": "95066fa91e32d69c",
+    "origin": "claude"
+  },
+  "imports.upToDate": {
+    "text": "Tout le monde est déjà à jour.",
+    "source_hash": "4b04a57031d78b9b",
+    "origin": "claude"
+  },
+  "imports.nothingYet": {
+    "text": "Rien à importer pour l’instant. Corrigez les lignes ci-dessus, ou changez une colonne.",
+    "source_hash": "93884326f1443aa7",
+    "origin": "claude"
+  },
+  "imports.run.button": {
+    "text": {
+      "one": "Importer {count} personne",
+      "many": "Importer {count} de personnes",
+      "other": "Importer {count} personnes"
+    },
+    "source_hash": "7272616a76cb3696",
+    "origin": "claude"
+  },
+  "imports.run.bar": {
+    "text": "Importation",
+    "source_hash": "6c983bf77fccbc0c",
+    "origin": "claude"
+  },
+  "imports.run.progress": {
+    "text": "{sent} sur {total} · gardez cette page ouverte",
+    "source_hash": "db66b5ffeb44d5e4",
+    "origin": "claude"
+  },
+  "imports.run.stopped": {
+    "text": "Arrêt à la ligne {row}. {error}",
+    "source_hash": "d55847227f06e808",
+    "origin": "claude"
+  },
+  "imports.run.saved": {
+    "text": "Les lignes précédentes sont enregistrées.",
+    "source_hash": "e0c34e02ce1d5c6c",
+    "origin": "claude"
+  },
+  "imports.run.savedExcept": {
+    "text": {
+      "one": "Les lignes précédentes sont enregistrées, sauf {count} ligne invalide.",
+      "many": "Les lignes précédentes sont enregistrées, sauf {count} de lignes invalides.",
+      "other": "Les lignes précédentes sont enregistrées, sauf {count} lignes invalides."
+    },
+    "source_hash": "fac82791db4a52e4",
+    "origin": "claude"
+  },
+  "imports.run.tryRest": {
+    "text": "Réessayer le reste",
+    "source_hash": "8456b341d28eb92f",
+    "origin": "claude"
+  },
+  "imports.invalid.skipped": {
+    "text": {
+      "one": "{count} ligne ignorée. Corrigez-la et importez le fichier de nouveau — personne n’est ajouté en double.",
+      "many": "{count} de lignes ignorées. Corrigez-les et importez le fichier de nouveau — personne n’est ajouté en double.",
+      "other": "{count} lignes ignorées. Corrigez-les et importez le fichier de nouveau — personne n’est ajouté en double."
+    },
+    "source_hash": "aff314bf1cfff676",
+    "origin": "claude"
+  },
+  "imports.place.title": {
+    "text": "Les placer sur la carte",
+    "source_hash": "e0e16668b4223a6d",
+    "origin": "claude"
+  },
+  "imports.place.none": {
+    "text": "Aucune adresse civique dans ce fichier.",
+    "source_hash": "fe048b7b661a707e",
+    "origin": "claude"
+  },
+  "imports.seeTag": {
+    "text": "Voir « {tag} »",
+    "source_hash": "f6dee6a1885d3682",
+    "origin": "claude"
+  }
+}

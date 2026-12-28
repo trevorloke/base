@@ -6,7 +6,7 @@
 // of those matches a person of the same name who has none either) and merges
 // by filling blanks only — so importing the same file again adds no one twice.
 // Desk roles only — volunteers are sent back to People.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { readXlsx, toCsv } from '../components/xlsx.js';
 import {
   readTable as readCsvTable, shapeTable, decodeBytes, isSpreadsheetBinary, breathe, DELIM_NAMES,
@@ -18,6 +18,7 @@ import { matchRating, offeredCandidates, offeredCodes } from '@base-win/shared/s
 import { VOLUNTEER_ROLES } from '@base-win/shared/canvass';
 import { splitFirst } from '@base-win/shared/names';
 import { looksLikeContacts } from '@base-win/shared/contactsfile';
+import { t as wt } from '../imports-words.js';
 import { apiPost, apiGet, action } from '../api.js';
 import { newClientId } from '../offline.js';
 import GeocodeButton from '../components/GeocodeButton.jsx';
@@ -42,6 +43,12 @@ const TAG_MAX = 40;
 const fmtN = (n) => Number(n || 0).toLocaleString('en-CA');
 const fmtMB = (bytes) => `${fmtN(Math.max(1, Math.round(bytes / (1024 * 1024))))} MB`;
 const plural = (n, one, many) => `${fmtN(n)} ${n === 1 ? one : many}`;
+// "3 rows" and "12 columns", in the reader's language.
+const rowsWord = (n) => wt('imports.rows', { n, count: fmtN(n) });
+const colsWord = (n) => wt('imports.columns', { n, count: fmtN(n) });
+// What a paste is called where a file's name would be.
+const PASTED = 'Pasted text';
+const sourceName = (name) => (name === PASTED ? wt('imports.file.pasted') : name);
 
 // Does the first row hold a person rather than column names? People paste
 // rows with no header line. Data: an email, a phone number, a postal code or
@@ -66,25 +73,25 @@ const readTable = (text, progress, what) => readCsvTable(text, progress, what, l
 // ─────────────────────────────────────────────────────────────────────────────
 
 const FIELDS = [
-  { key: 'name', label: 'Full name' },
-  { key: 'first', label: 'First name' },
-  { key: 'middle', label: 'Middle name' },
-  { key: 'last', label: 'Last name' },
-  { key: 'email', label: 'Email' },
-  { key: 'phone', label: 'Phone' },
-  { key: 'house_number', label: 'House number' },
-  { key: 'address', label: 'Street address' },
-  { key: 'unit', label: 'Unit / apt' },
-  { key: 'city', label: 'City' },
-  { key: 'postal', label: 'Postal code' },
-  { key: 'voter_number', label: 'Voter number' },
-  { key: 'tags', label: 'Tags' },
-  { key: 'rating', label: 'Rating (the scale)' },
-  { key: 'lat', label: 'Latitude' },
-  { key: 'lng', label: 'Longitude' },
-  { key: 'volunteer', label: 'Volunteer (1/0 → tag)' },
-  { key: 'donor', label: 'Donor (1/0 → tag)' },
-  { key: 'voted', label: 'Voted (1/0 or a date)' },
+  { key: 'name', get label() { return wt('imports.field.name'); } },
+  { key: 'first', get label() { return wt('imports.field.first'); } },
+  { key: 'middle', get label() { return wt('imports.field.middle'); } },
+  { key: 'last', get label() { return wt('imports.field.last'); } },
+  { key: 'email', get label() { return wt('imports.field.email'); } },
+  { key: 'phone', get label() { return wt('imports.field.phone'); } },
+  { key: 'house_number', get label() { return wt('imports.field.houseNumber'); } },
+  { key: 'address', get label() { return wt('imports.field.address'); } },
+  { key: 'unit', get label() { return wt('imports.field.unit'); } },
+  { key: 'city', get label() { return wt('imports.field.city'); } },
+  { key: 'postal', get label() { return wt('imports.field.postal'); } },
+  { key: 'voter_number', get label() { return wt('imports.field.voterNumber'); } },
+  { key: 'tags', get label() { return wt('imports.field.tags'); } },
+  { key: 'rating', get label() { return wt('imports.field.rating'); } },
+  { key: 'lat', get label() { return wt('imports.field.lat'); } },
+  { key: 'lng', get label() { return wt('imports.field.lng'); } },
+  { key: 'volunteer', get label() { return wt('imports.field.volunteer'); } },
+  { key: 'donor', get label() { return wt('imports.field.donor'); } },
+  { key: 'voted', get label() { return wt('imports.field.voted'); } },
   { key: 'instagram', label: 'Instagram' },
   { key: 'x', label: 'X (Twitter)' },
   { key: 'tiktok', label: 'TikTok' },
@@ -94,11 +101,14 @@ const FIELDS = [
   { key: 'youtube', label: 'YouTube' },
   { key: 'bluesky', label: 'Bluesky' },
   { key: 'threads', label: 'Threads' },
-  { key: 'social', label: 'Social media links (any network)' },
+  { key: 'social', get label() { return wt('imports.field.social'); } },
 ];
 const SKIP = '';
 const fieldLabel = (key) => FIELDS.find((f) => f.key === key)?.label || key;
-const FIELD_WORD = { socials: 'social handles', email: 'email', phone: 'phone', address: 'address', house_number: 'house number', unit: 'unit', city: 'city', postal: 'postal code', voter_number: 'voter number', tags: 'tags', rating: 'rating', lat: 'latitude', lng: 'longitude', volunteer: 'volunteer tag', donor: 'donor tag', voted: 'voted', instagram: 'Instagram', x: 'X', tiktok: 'TikTok', reddit: 'Reddit', facebook: 'Facebook', linkedin: 'LinkedIn', youtube: 'YouTube', bluesky: 'Bluesky', threads: 'Threads', social: 'social media links' };
+// The same, inside a sentence ("adds phone, postal code"). A network's name is its own word.
+const WORD_KEYS = { socials: 'socials', email: 'email', phone: 'phone', address: 'address', house_number: 'houseNumber', unit: 'unit', city: 'city', postal: 'postal', voter_number: 'voterNumber', tags: 'tags', rating: 'rating', lat: 'lat', lng: 'lng', volunteer: 'volunteer', donor: 'donor', voted: 'voted', social: 'social' };
+const NETWORK_WORD = { instagram: 'Instagram', x: 'X', tiktok: 'TikTok', reddit: 'Reddit', facebook: 'Facebook', linkedin: 'LinkedIn', youtube: 'YouTube', bluesky: 'Bluesky', threads: 'Threads' };
+const fieldWord = (key) => (WORD_KEYS[key] ? wt(`imports.word.${WORD_KEYS[key]}`) : NETWORK_WORD[key]) || key;
 const MULTI = new Set(['tags']); // several columns can feed tags; every other field takes one column
 
 const normHeader = (h) =>
@@ -316,8 +326,8 @@ const STATUS_HEADS = ['interactionstatus', 'contactstatus', 'canvassstatus', 'do
 const DATE_HEADS = ['interactiondate', 'contactdate', 'canvassdate', 'lastcontact', 'lastcontacted', 'lastinteraction'];
 const SIGN_HEADS = ['sign', 'signs', 'lawnsign', 'signrequest', 'wantssign'];
 export const HISTORY_CHOICES = [
-  ['door', [['door:contacted', 'Talked'], ['door:no_answer', 'Not home'], ['door:refused', 'Refused'], ['door:moved', 'Moved'], ['door:inaccessible', 'Couldn’t get to the door'], ['door:left_lit', 'Left lit']]],
-  ['phone', [['phone:contacted', 'Talked'], ['phone:no_answer', 'No answer'], ['phone:refused', 'Refused'], ['phone:left_message', 'Left a message'], ['phone:moved', 'Wrong number / moved']]],
+  ['door', [['door:contacted', 'imports.history.talked'], ['door:no_answer', 'imports.history.notHome'], ['door:refused', 'imports.history.refused'], ['door:moved', 'imports.history.moved'], ['door:inaccessible', 'imports.history.noAccess'], ['door:left_lit', 'imports.history.leftLit']]],
+  ['phone', [['phone:contacted', 'imports.history.talked'], ['phone:no_answer', 'imports.history.noAnswer'], ['phone:refused', 'imports.history.refused'], ['phone:left_message', 'imports.history.leftMessage'], ['phone:moved', 'imports.history.wrongNumber']]],
 ];
 export const guessHistory = (value) => {
   const w = squash(value);
@@ -403,11 +413,11 @@ function toRow(scale, cells, mapping, ratingMap, homeCol = -1, roleMap = null, v
 
 // fetch/ApiError → one plain sentence that says what to do.
 function errText(e) {
-  if (!e?.status) return 'Couldn’t reach base.win. Check your connection and try again.';
-  if (e.status === 401) return 'You’ve been signed out. Sign in again in another tab, then try again.';
-  if (e.status === 403) return 'Only campaign staff can import people.';
+  if (!e?.status) return wt('imports.err.offline');
+  if (e.status === 401) return wt('imports.err.signedOut');
+  if (e.status === 403) return wt('imports.err.staffOnly');
   const m = String(e.message || '').trim();
-  return m ? `base.win said: ${m}.` : `Something went wrong (${e.status}). Try again.`;
+  return m ? wt('imports.err.said', { message: m }) : wt('imports.err.other', { status: e.status });
 }
 
 const displayName = (r) => r.name || [r.first, r.middle, r.last].filter(Boolean).join(' ');
@@ -433,22 +443,22 @@ const scaleCodes = (scale) => offeredCodes(scale).join(', ');
 
 function friendly(text, scale) {
   const SCALE = scaleCodes(scale);
-  const t = String(text || '').trim();
-  if (t === 'no name') return 'No name. Fill in a full name, or a first and last name.';
-  let m = /^invalid email “(.*)”$/.exec(t);
-  if (m) return `“${m[1]}” doesn’t look like an email address.`;
-  m = /^rating “(.*)” is not on the scale$/.exec(t);
-  if (m) return `Rating “${m[1]}” isn’t on the scale (${SCALE}).`;
-  m = /^rating “(.*)” is off the list$/.exec(t);
-  if (m) return `Rating “${m[1]}” is off the list.`;
-  m = /^([a-z]+)(?:\.\d+)?\s+(.*)$/.exec(t);
+  const said = String(text || '').trim();
+  if (said === 'no name') return wt('imports.row.noName');
+  let m = /^invalid email “(.*)”$/.exec(said);
+  if (m) return wt('imports.row.badEmail', { value: m[1] });
+  m = /^rating “(.*)” is not on the scale$/.exec(said);
+  if (m) return wt('imports.row.ratingOffScale', { value: m[1], codes: SCALE });
+  m = /^rating “(.*)” is off the list$/.exec(said);
+  if (m) return wt('imports.row.ratingOffList', { value: m[1] });
+  m = /^([a-z]+)(?:\.\d+)?\s+(.*)$/.exec(said);
   if (m && FIELDS.some((f) => f.key === m[1])) {
-    if (m[1] === 'rating') return `Rating isn’t on the scale (${SCALE}).`;
+    if (m[1] === 'rating') return wt('imports.row.ratingBad', { codes: SCALE });
     const big = /Too big:.*?(\d+)\s*(characters|items)/i.exec(m[2]);
-    if (big) return `${fieldLabel(m[1])} is too long (${big[1]} ${big[2]} max).`;
+    if (big) return wt(big[2].toLowerCase() === 'items' ? 'imports.row.tooLongItems' : 'imports.row.tooLongChars', { field: fieldLabel(m[1]), max: big[1] });
     return `${fieldLabel(m[1])}: ${m[2]}`;
   }
-  return t ? t[0].toUpperCase() + t.slice(1) : 'Couldn’t read this row.';
+  return said ? said[0].toUpperCase() + said.slice(1) : wt('imports.row.unreadable');
 }
 
 // "row 3: no name" (3 = position in the chunk sent) → { row: 1042, text }.
@@ -468,7 +478,7 @@ function Step({ n, title, line, state, children }) {
     <section className={`imp-step is-${state}`} aria-labelledby={`imp-step-${n}`}>
       <div className="imp-step__num" aria-hidden="true">{state === 'done' ? '✓' : n}</div>
       <div className="imp-step__body">
-        <h2 id={`imp-step-${n}`}><span className="imp-sr">Step {n}: </span>{title}</h2>
+        <h2 id={`imp-step-${n}`}><span className="imp-sr">{wt('imports.step.sr', { n })} </span>{title}</h2>
         {state === 'now' && line && <p className="imp-line">{line}</p>}
         {state !== 'todo' && children}
       </div>
@@ -521,14 +531,14 @@ function InvalidList({ invalid, intro }) {
       <ul className="imp-invalid__list">
         {shown.map((x, i) => (
           <li key={i}>
-            {x.row != null && <span className="imp-invalid__row mono">Row {fmtN(x.row)}</span>}
+            {x.row != null && <span className="imp-invalid__row mono">{wt('imports.rowN', { n: fmtN(x.row) })}</span>}
             <span>{x.text}</span>
           </li>
         ))}
       </ul>
       {invalid.length > shown.length && (
         <button type="button" className="btn btn-quiet imp-tap" onClick={() => setAll(true)}>
-          Show all {fmtN(invalid.length)}
+          {wt('imports.showAll', { count: fmtN(invalid.length) })}
         </button>
       )}
     </div>
@@ -542,34 +552,34 @@ function InvalidList({ invalid, intro }) {
 // and the next arrow key goes on from it. A row with the same email is that
 // person whatever the answer (routes/data.js).
 const OTHER_ANSWERS = [
-  ['keep', 'Yes — keep the numbers on file'],
-  ['take', 'Yes — use this file’s numbers'],
-  ['new', 'No — add them as new people'],
+  ['keep', 'imports.other.keep'],
+  ['take', 'imports.other.take'],
+  ['new', 'imports.other.new'],
 ];
 function OtherNumbers({ count, rows, answer, onAnswer }) {
   return (
     <fieldset className="vn-other">
       <legend className="vn-other__head">
-        {plural(count, 'row matches', 'rows match')} someone on file with another voter number. {count === 1 ? 'The same person?' : 'The same people?'}
+        {wt('imports.other.head', { n: count, count: fmtN(count) })}
       </legend>
       {OTHER_ANSWERS.map(([v, words]) => (
         <label key={v} className={`vn-other__pick${answer === v ? ' is-on' : ''}`}>
           <input type="radio" name="vn-other" value={v} checked={answer === v} onChange={() => onAnswer(v)} />
-          <span>{words}</span>
+          <span>{wt(words)}</span>
         </label>
       ))}
-      {answer === 'new' && <p className="imp-hint imp-hint--sm">A row with the same email stays the same person.</p>}
-      <Reveal label="See them">
+      {answer === 'new' && <p className="imp-hint imp-hint--sm">{wt('imports.other.sameEmail')}</p>}
+      <Reveal label={wt('imports.seeThem')}>
         <ul className="imp-matches__list">
           {rows.map((x) => (
             <li key={x.row}>
-              <span className="mono muted">Row {fmtN(x.row)}</span> {x.name}
-              {x.person && x.person !== x.name ? <span className="muted"> · on file as {x.person}</span> : null}
-              <span className="muted"> — <span className="mono vn-num">{x.on_file}</span> on file · <span className="mono vn-num">{x.in_file}</span> here</span>
+              <span className="mono muted">{wt('imports.rowN', { n: fmtN(x.row) })}</span> {x.name}
+              {x.person && x.person !== x.name ? <span className="muted"> · {wt('imports.other.onFileAs', { name: x.person })}</span> : null}
+              <span className="muted"> — {wt('imports.other.numbers', { kept: <span key="on" className="mono vn-num">{x.on_file}</span>, here: <span key="here" className="mono vn-num">{x.in_file}</span> })}</span>
             </li>
           ))}
         </ul>
-        {count > rows.length && <p className="imp-hint imp-hint--sm">First {fmtN(rows.length)} of {fmtN(count)}.</p>}
+        {count > rows.length && <p className="imp-hint imp-hint--sm">{wt('imports.firstOf', { shown: fmtN(rows.length), count: fmtN(count) })}</p>}
       </Reveal>
     </fieldset>
   );
@@ -581,18 +591,18 @@ function MovedKept({ count, rows }) {
   return (
     <div className="vn-other">
       <p className="vn-other__head">
-        {plural(count, 'person on file has', 'people on file have')} moved — the list still has their old address. We kept what your team found.
+        {wt('imports.moved.head', { n: count, count: fmtN(count) })}
       </p>
-      <Reveal label="Show">
+      <Reveal label={wt('imports.show')}>
         <ul className="imp-matches__list">
           {rows.map((x) => (
             <li key={`${x.row}-${x.id}`}>
               <Link to={`/people/${x.id}`}>{x.name}</Link>
-              <span className="muted"> · list: {x.in_file} · on file: {x.on_file || 'address unknown'}</span>
+              <span className="muted"> · {wt('imports.moved.line', { list: x.in_file, kept: x.on_file || wt('imports.moved.unknown') })}</span>
             </li>
           ))}
         </ul>
-        {count > rows.length && <p className="imp-hint imp-hint--sm">First {fmtN(rows.length)} of {fmtN(count)}.</p>}
+        {count > rows.length && <p className="imp-hint imp-hint--sm">{wt('imports.firstOf', { shown: fmtN(rows.length), count: fmtN(count) })}</p>}
       </Reveal>
     </div>
   );
@@ -616,12 +626,12 @@ function HandlesLeftOut({ count, rows = [] }) {
   return (
     <div className="imp-invalid">
       <p className="imp-invalid__intro">
-        {count === 1 ? '1 handle didn’t look right and was left out.' : `${fmtN(count)} handles didn’t look right and were left out.`}
+        {wt('imports.handles.leftOut', { n: count, count: fmtN(count) })}
       </p>
       {rows.length > 0 && (
         <ul className="imp-invalid__list">
           {rows.map((x, i) => (
-            <li key={i}><span className="imp-invalid__row mono">Row {fmtN(x.row)}</span> {FIELD_WORD[x.column] || x.column}: “{x.value}”</li>
+            <li key={i}><span className="imp-invalid__row mono">{wt('imports.rowN', { n: fmtN(x.row) })}</span> {fieldWord(x.column)}: “{x.value}”</li>
           ))}
         </ul>
       )}
@@ -730,11 +740,11 @@ function ImportFlow() {
     if (!file) return;
     setLoadError(null);
     if (file.size > MAX_FILE_BYTES) {
-      setLoadError(`That file is over ${fmtMB(MAX_FILE_BYTES)}. Split it into parts and import them one at a time.`);
+      setLoadError(wt('imports.file.tooBig', { size: fmtMB(MAX_FILE_BYTES) }));
       return;
     }
     // A big file takes a few seconds to read: say so before the work starts.
-    setReading(`Reading ${fmtMB(file.size)}…`);
+    setReading(wt('imports.file.reading', { size: fmtMB(file.size) }));
     await breathe();
     try {
       let buf = await file.arrayBuffer();
@@ -742,14 +752,14 @@ function ImportFlow() {
         // An Excel workbook (.xlsx): its first sheet, read here. An old .xls,
         // Numbers or OpenDocument file still needs saving as CSV.
         if (!/\.(xlsx|xlsm)$/i.test(file.name) && new Uint8Array(buf.slice(0, 2))[0] !== 0x50) {
-          setLoadError('That’s an older spreadsheet file. Save it as CSV or Excel (.xlsx), then choose that.');
+          setLoadError(wt('imports.file.oldSheet'));
           return;
         }
         let book;
         try {
           book = await readXlsx(buf);
         } catch (err) {
-          setLoadError(err.message || 'Couldn’t read that workbook. Save it as CSV and choose that.');
+          setLoadError(err.message || wt('imports.file.badWorkbook'));
           return;
         }
         buf = null;
@@ -760,7 +770,7 @@ function ImportFlow() {
       buf = null; // the bytes can go once they're text
       await loadText(text, file.name, file.size);
     } catch {
-      setLoadError('Couldn’t read that file. Try saving it again as CSV.');
+      setLoadError(wt('imports.file.unreadable'));
     } finally {
       setReading(null);
     }
@@ -778,10 +788,10 @@ function ImportFlow() {
     loadFile(e.dataTransfer?.files?.[0]);
   };
   const usePaste = async () => {
-    if (!pasteText.trim()) { setLoadError('Paste some rows first.'); return; }
-    setReading('Reading…');
+    if (!pasteText.trim()) { setLoadError(wt('imports.file.pasteFirst')); return; }
+    setReading(wt('imports.file.readingPlain'));
     try {
-      await loadText(pasteText, 'Pasted text');
+      await loadText(pasteText, PASTED);
     } finally {
       setReading(null);
     }
@@ -936,7 +946,7 @@ function ImportFlow() {
   const tagClean = tag.trim();
   // The file's own name (a paste has none): the tag suggested from it, and
   // what the import keeps on record with the fields the columns went to.
-  const fileName = source && source.name !== 'Pasted text' ? source.name : '';
+  const fileName = source && source.name !== PASTED ? source.name : '';
   const fileTag = fileName ? slugTag(fileName) : '';
 
   const examples = useMemo(
@@ -955,7 +965,7 @@ function ImportFlow() {
         const v = String(r.cells[col] ?? '').trim();
         if (!v || resolveRating(scale, ratingMap, v)) continue;
         n += 1;
-        if (!seen.has(v.toLowerCase())) seen.set(v.toLowerCase(), `“${v}”${matchRating(scale, v)?.off ? ' (off the list)' : ''}`);
+        if (!seen.has(v.toLowerCase())) seen.set(v.toLowerCase(), `“${v}”${matchRating(scale, v)?.off ? ` (${wt('imports.offList')})` : ''}`);
       }
     }
     const vals = [...seen.values()];
@@ -1030,12 +1040,12 @@ function ImportFlow() {
   };
 
   const previewCols = [
-    hasName && ['name', 'Name'],
-    mapping.includes('email') && ['email', 'Email'],
-    mapping.includes('phone') && ['phone', 'Phone'],
-    mapping.some((k) => ['address', 'unit', 'city', 'postal'].includes(k)) && ['address', 'Address'],
-    (mapping.includes('tags') || tagClean) && ['tags', 'Tags'],
-    mapping.includes('rating') && ['rating', 'Rating'],
+    hasName && ['name', wt('imports.preview.name')],
+    mapping.includes('email') && ['email', wt('imports.preview.email')],
+    mapping.includes('phone') && ['phone', wt('imports.preview.phone')],
+    mapping.some((k) => ['address', 'unit', 'city', 'postal'].includes(k)) && ['address', wt('imports.preview.address')],
+    (mapping.includes('tags') || tagClean) && ['tags', wt('imports.preview.tags')],
+    mapping.includes('rating') && ['rating', wt('imports.preview.rating')],
   ].filter(Boolean);
 
   // ── Check (dry run: nothing is saved) ──
@@ -1136,22 +1146,22 @@ function ImportFlow() {
     <div className="imp-page">
       <div className="page-head imp-head">
         <div>
-          <Link to="/people" className="eyebrow imp-back">← People</Link>
-          <h1>Import people</h1>
+          <Link to="/people" className="eyebrow imp-back">{wt('imports.back')}</Link>
+          <h1>{wt('imports.title')}</h1>
         </div>
       </div>
 
       {/* ── 1. Choose ── */}
-      <Step n={1} title="Choose a file" line="A CSV or an Excel workbook (.xlsx) — its first sheet." state={stepState(1)}>
+      <Step n={1} title={wt('imports.step1.title')} line={wt('imports.step1.line')} state={stepState(1)}>
         {source ? (
           <div className="imp-source">
             <p>
-              <strong>{source.name}</strong>
-              <span className="muted"> · {plural(source.records.length, 'row', 'rows')}</span>
+              <strong>{sourceName(source.name)}</strong>
+              <span className="muted"> · {rowsWord(source.records.length)}</span>
             </p>
             <button type="button" className="btn btn-quiet imp-tap" onClick={startOver} disabled={busy}
-              title={`${plural(source.headers.length, 'column', 'columns')}, ${DELIM_NAMES[source.delimiter]}-separated`}>
-              {imported ? 'Import another' : 'Change file'}
+              title={wt('imports.file.shape', { columns: colsWord(source.headers.length), delimiter: DELIM_NAMES[source.delimiter] })}>
+              {imported ? wt('imports.file.another') : wt('imports.file.change')}
             </button>
           </div>
         ) : (
@@ -1173,21 +1183,21 @@ function ImportFlow() {
               />
               {/* The paste box's "Use this text" is the yellow button while it's open. */}
               <span className={`btn ${pasteOpen ? 'btn-quiet' : 'btn-primary'} imp-tap imp-drop__btn`}>
-                {reading || 'Choose a file'}
+                {reading || wt('imports.file.choose')}
               </span>
-              <span className="imp-drop__or">or drop it here</span>
+              <span className="imp-drop__or">{wt('imports.file.drop')}</span>
             </label>
             {!pasteOpen ? (
               <div className="imp-actions">
                 <button type="button" className="btn btn-quiet imp-tap" onClick={() => setPasteOpen(true)}>
-                  Paste text
+                  {wt('imports.paste.open')}
                 </button>
                 <DriveImport busy={busy} setReading={setReading} setLoadError={setLoadError} loadText={loadText} loadFile={loadFile} />
               </div>
             ) : (
               <div className="imp-paste">
                 <div className="field">
-                  <label htmlFor="imp-paste">One person per line</label>
+                  <label htmlFor="imp-paste">{wt('imports.paste.label')}</label>
                   <textarea
                     id="imp-paste"
                     className="input mono imp-paste__text"
@@ -1199,8 +1209,8 @@ function ImportFlow() {
                   />
                 </div>
                 <div className="imp-actions">
-                  <button type="button" className="btn btn-primary imp-tap" onClick={usePaste} disabled={busy}>Use this text</button>
-                  <button type="button" className="btn btn-quiet imp-tap" onClick={() => setPasteOpen(false)}>Cancel</button>
+                  <button type="button" className="btn btn-primary imp-tap" onClick={usePaste} disabled={busy}>{wt('imports.paste.use')}</button>
+                  <button type="button" className="btn btn-quiet imp-tap" onClick={() => setPasteOpen(false)}>{wt('imports.cancel')}</button>
                 </div>
               </div>
             )}
@@ -1210,7 +1220,7 @@ function ImportFlow() {
       </Step>
 
       {/* ── 2. Match columns, then check ── */}
-      <Step n={2} title="Match columns" line="Check where each column goes." state={stepState(2)}>
+      <Step n={2} title={wt('imports.step2.title')} line={wt('imports.step2.line')} state={stepState(2)}>
         {source && (checked ? (
           <div className="imp-source">
             <p className="imp-summary">
@@ -1218,15 +1228,14 @@ function ImportFlow() {
               {tagClean ? <> · <span className="chip imp-chip">{tagWord(tagClean)}</span></> : null}
             </p>
             {!imp && (
-              <button type="button" className="btn btn-quiet imp-tap" onClick={() => { checkRun.current += 1; setCheck(null); }}>Change</button>
+              <button type="button" className="btn btn-quiet imp-tap" onClick={() => { checkRun.current += 1; setCheck(null); }}>{wt('imports.change')}</button>
             )}
           </div>
         ) : (
           <>
             {/* A Google or Outlook contacts export: My people's own screen fits it better (the import still works). */}
             {source.header && looksLikeContacts(source.headers) && (
-              <p className="imp-line muted imp-contacts">This looks like a contacts file. To find people you know, use{' '}
-                <Link to="/my-people/contacts">My people → Find people I know</Link>.</p>
+              <p className="imp-line muted imp-contacts">{wt('imports.contacts', { link: <Link key="link" to="/my-people/contacts">{wt('imports.contactsLink')}</Link> })}</p>
             )}
             <label className="imp-headrow">
               <input
@@ -1235,15 +1244,15 @@ function ImportFlow() {
                 disabled={locked || (!source.header && source.all.length < 2)}
                 onChange={(e) => setHeader(e.target.checked)}
               />
-              First row is column names
+              {wt('imports.headerRow')}
             </label>
             {/* A voting day, names held until polls close (GOTV): a Voted list waits too. */}
             {mapping.includes('voted') && votedHeld && (
               <p className="gv-under gv-flag" role="status">
-                Voted lists from voting places go in after polls close.{' '}
+                {wt('imports.votedHeld')}{' '}
                 {me?.role === 'manager' && (
                   <button type="button" className="btn" onClick={async () => { try { await action('vote.settings', { release: true }); } catch { /* the import says why */ } votedSetup.refetch(); }}>
-                    Polls are closed — send names now
+                    {wt('imports.pollsClosed')}
                   </button>
                 )}
               </p>
@@ -1256,7 +1265,7 @@ function ImportFlow() {
                   <li key={i} className={`imp-map__row${mapping[i] ? ' is-used' : ''}`}>
                     <div className="imp-map__src">
                       <label htmlFor={id} className="imp-map__head">{h}</label>
-                      <span className="imp-map__ex">{ex.length ? ex.join(' · ') : 'empty'}</span>
+                      <span className="imp-map__ex">{ex.length ? ex.join(' · ') : wt('imports.col.empty')}</span>
                     </div>
                     <span className="imp-map__arrow" aria-hidden="true">→</span>
                     <select
@@ -1266,35 +1275,35 @@ function ImportFlow() {
                       disabled={locked}
                       onChange={(e) => setField(i, e.target.value)}
                     >
-                      <option value={SKIP}>Don’t import</option>
+                      <option value={SKIP}>{wt('imports.col.skip')}</option>
                       {FIELDS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
                       {custom.length > 0 && (
-                        <optgroup label="Profile fields">
+                        <optgroup label={wt('imports.col.profileFields')}>
                           {custom.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
                         </optgroup>
                       )}
                     </select>
                     {bumped?.col === i && (
                       <p className="imp-map__note" role="status">
-                        Now “Don’t import” — {allFields.find((f) => f.key === bumped.key)?.label} comes from one column.
+                        {wt('imports.col.bumped', { field: allFields.find((f) => f.key === bumped.key)?.label })}
                       </p>
                     )}
                     {sciByCol[i] > 0 && (
                       <p className="imp-map__note is-warn">
-                        {plural(sciByCol[i], 'number has', 'numbers have')} lost {sciByCol[i] === 1 ? 'its' : 'their'} last digits in Excel (like 1.6047E+10), so {sciByCol[i] === 1 ? 'it' : 'they'} won’t be imported. In the spreadsheet, format this column as Text (or Number with no decimals), save again, and choose the file again.
+                        {wt('imports.col.sci', { n: sciByCol[i], count: fmtN(sciByCol[i]) })}
                       </p>
                     )}
                     {mapping[i] === 'voter_number' && sharedVoters > 0 && (
                       <p className="imp-map__note is-warn">
-                        {plural(sharedVoters, 'row has', 'rows have')} a number another row has, and the same number is read as the same person. Not each voter’s own number? Set this column to Don’t import.
+                        {wt('imports.col.sharedVoters', { n: sharedVoters, count: fmtN(sharedVoters) })}
                       </p>
                     )}
                     {i === homeCol && mapping[i] !== 'phone' && mapping[i] && !sciByCol[i] && (
-                      <p className="imp-map__note">Also the number to call for anyone with no mobile.</p>
+                      <p className="imp-map__note">{wt('imports.col.homePhone')}</p>
                     )}
                     {mapping[i] === 'rating' && badRatings > 0 && (
                       <p className="imp-map__note is-warn">
-                        {plural(badRatings, 'rating isn’t', 'ratings aren’t')} on the scale ({badValues}) — {badRatings === 1 ? 'comes' : 'they come'} in unrated unless you say what {badRatings === 1 ? 'it means' : 'they mean'} below.
+                        {wt('imports.col.badRatings', { n: badRatings, count: fmtN(badRatings), values: badValues })}
                       </p>
                     )}
                   </li>
@@ -1303,9 +1312,9 @@ function ImportFlow() {
             </ul>
             {ratingCol !== -1 && ratingValues.values.length > 0 && (
               <section className="imp-rmap" aria-labelledby="imp-rmap-h">
-                <h3 id="imp-rmap-h" className="imp-rmap__h">What each rating means on your scale</h3>
+                <h3 id="imp-rmap-h" className="imp-rmap__h">{wt('imports.rmap.title')}</h3>
                 <p className="imp-hint imp-hint--sm">
-                  The list’s own values, most common first, read as your scale reads them. Change any — a 5 on the list can be a 1 here — or leave it unrated.
+                  {wt('imports.rmap.hint')}
                 </p>
                 <ul className="imp-rmap__list">
                   {ratingValues.values.map(({ value, n }) => {
@@ -1313,30 +1322,30 @@ function ImportFlow() {
                     const own = Object.hasOwn(ratingMap, value.toLowerCase());
                     return (
                       <li key={value.toLowerCase()} className={`imp-rmap__row${cur ? ' is-used' : ''}`}>
-                        <span className="imp-rmap__val"><span className="imp-rmap__word">{value}</span> <span className="mono muted">{plural(n, 'row', 'rows')}</span></span>
+                        <span className="imp-rmap__val"><span className="imp-rmap__word">{value}</span> <span className="mono muted">{rowsWord(n)}</span></span>
                         <span className="imp-map__arrow" aria-hidden="true">→</span>
                         <select className="input imp-rmap__select" value={cur} disabled={locked}
-                          aria-label={`What “${value}” means`} onChange={(e) => setRatingMeaning(value, e.target.value)}>
-                          <option value="">Leave unrated</option>
-                          <optgroup label="Steps">
+                          aria-label={wt('imports.rmap.aria', { value })} onChange={(e) => setRatingMeaning(value, e.target.value)}>
+                          <option value="">{wt('imports.rmap.unrated')}</option>
+                          <optgroup label={wt('imports.rmap.steps')}>
                             {scale.steps.map((st) => <option key={st.code} value={st.code}>{st.code} · {st.word}</option>)}
                           </optgroup>
                           {offeredCandidates(scale).length > 0 && (
-                            <optgroup label="Voting for">
+                            <optgroup label={wt('imports.rmap.votingFor')}>
                               {offeredCandidates(scale).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
                             </optgroup>
                           )}
                         </select>
-                        {own && <span className="imp-rmap__own mono" aria-hidden="true">yours</span>}
+                        {own && <span className="imp-rmap__own mono" aria-hidden="true">{wt('imports.yours')}</span>}
                       </li>
                     );
                   })}
                 </ul>
                 {ratingValues.more > 0 && (
-                  <p className="imp-hint imp-hint--sm">…and {plural(ratingValues.more, 'rarer value', 'rarer values')}, read as the scale reads them (unrated otherwise).</p>
+                  <p className="imp-hint imp-hint--sm">{wt('imports.rmap.more', { n: ratingValues.more, count: fmtN(ratingValues.more) })}</p>
                 )}
                 {Object.keys(ratingMap).length > 0 && !locked && (
-                  <button type="button" className="btn btn-quiet imp-rmap__reset" onClick={() => { setRatingMap({}); setCheck(null); }}>Back to the scale’s own reading</button>
+                  <button type="button" className="btn btn-quiet imp-rmap__reset" onClick={() => { setRatingMap({}); setCheck(null); }}>{wt('imports.rmap.reset')}</button>
                 )}
               </section>
             )}
@@ -1345,31 +1354,35 @@ function ImportFlow() {
                 <input type="checkbox" checked={splitFirsts} disabled={locked}
                   onChange={(e) => { setSplitFirsts(e.target.checked); setCheck(null); }} />
                 <span>
-                  <strong>Second first names to Middle name</strong> — {plural(firstSplits.n, 'first name has', 'first names have')} a second word or an initial
-                  {' '}(“{firstSplits.example.from}” → {firstSplits.example.first} · <em>{firstSplits.example.middle}</em>). Hyphenated names (Mary-Anne) stay whole.
+                  {wt('imports.split.line', {
+                    n: firstSplits.n,
+                    count: fmtN(firstSplits.n),
+                    title: <strong key="title">{wt('imports.split.title')}</strong>,
+                    example: <Fragment key="example">“{firstSplits.example.from}” → {firstSplits.example.first} · <em>{firstSplits.example.middle}</em></Fragment>,
+                  })}
                 </span>
               </label>
             )}
             {roleWords.length > 0 && (
               <section className="imp-rmap" aria-labelledby="imp-roles-h">
-                <h3 id="imp-roles-h" className="imp-rmap__h">Volunteer roles</h3>
+                <h3 id="imp-roles-h" className="imp-rmap__h">{wt('imports.roles.title')}</h3>
                 <p className="imp-hint imp-hint--sm">
-                  Tags in the list that name a volunteer role. Choose the role each one is, and those people get it (as if added on their profile) — so you can pick them by role when staffing shifts. The tags still come in as they are.
+                  {wt('imports.roles.hint')}
                 </p>
                 <ul className="imp-rmap__list">
-                  {roleWords.map(({ word, tag: t, n }) => {
+                  {roleWords.map(({ word, tag: tagText, n }) => {
                     const cur = resolveRole(roleMap, word);
                     const own = Object.hasOwn(roleMap, word.toLowerCase());
                     return (
                       <li key={word.toLowerCase()} className={`imp-rmap__row${cur ? ' is-used' : ''}`}>
-                        <span className="imp-rmap__val"><span className="imp-rmap__word">{t}</span> <span className="mono muted">{plural(n, 'row', 'rows')}</span></span>
+                        <span className="imp-rmap__val"><span className="imp-rmap__word">{tagText}</span> <span className="mono muted">{rowsWord(n)}</span></span>
                         <span className="imp-map__arrow" aria-hidden="true">→</span>
                         <select className="input imp-rmap__select" value={cur} disabled={locked}
-                          aria-label={`The role “${t}” is`} onChange={(e) => setRoleMeaning(word, e.target.value)}>
-                          <option value="">A tag only</option>
+                          aria-label={wt('imports.roles.aria', { tag: tagText })} onChange={(e) => setRoleMeaning(word, e.target.value)}>
+                          <option value="">{wt('imports.roles.tagOnly')}</option>
                           {VOLUNTEER_ROLES.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
                         </select>
-                        {own && <span className="imp-rmap__own mono" aria-hidden="true">yours</span>}
+                        {own && <span className="imp-rmap__own mono" aria-hidden="true">{wt('imports.yours')}</span>}
                       </li>
                     );
                   })}
@@ -1378,9 +1391,9 @@ function ImportFlow() {
             )}
             {statusValues.length > 0 && (
               <section className="imp-rmap" aria-labelledby="imp-hist-h">
-                <h3 id="imp-hist-h" className="imp-rmap__h">Past conversations</h3>
+                <h3 id="imp-hist-h" className="imp-rmap__h">{wt('imports.hist.title')}</h3>
                 <p className="imp-hint imp-hint--sm">
-                  Each person’s last interaction in the list ({source.headers[statusCol]}{dateCol >= 0 ? ` on ${source.headers[dateCol]}` : ''}). Say what each status was, and it comes in as a knock or a call on that day — on the map, the field report and their history, marked as from this list. Left as a profile field, it stays just that.{past && ' From a past election: a talk, a refusal or a move is a tag with the year instead.'}
+                  {dateCol >= 0 ? wt('imports.hist.hintDated', { column: source.headers[statusCol], date: source.headers[dateCol] }) : wt('imports.hist.hint', { column: source.headers[statusCol] })}{past && ` ${wt('imports.hist.past')}`}
                 </p>
                 <ul className="imp-rmap__list">
                   {statusValues.map(({ value, n }) => {
@@ -1388,32 +1401,32 @@ function ImportFlow() {
                     const own = Object.hasOwn(historyMap, value.toLowerCase());
                     return (
                       <li key={value.toLowerCase()} className={`imp-rmap__row${cur ? ' is-used' : ''}`}>
-                        <span className="imp-rmap__val"><span className="imp-rmap__word">{value}</span> <span className="mono muted">{plural(n, 'row', 'rows')}</span></span>
+                        <span className="imp-rmap__val"><span className="imp-rmap__word">{value}</span> <span className="mono muted">{rowsWord(n)}</span></span>
                         <span className="imp-map__arrow" aria-hidden="true">→</span>
                         <select className="input imp-rmap__select" value={cur} disabled={locked}
-                          aria-label={`What “${value}” was`} onChange={(e) => setHistoryMeaning(value, e.target.value)}>
-                          <option value="">A profile field only</option>
+                          aria-label={wt('imports.hist.aria', { value })} onChange={(e) => setHistoryMeaning(value, e.target.value)}>
+                          <option value="">{wt('imports.fieldOnly')}</option>
                           {HISTORY_CHOICES.map(([ch, opts]) => (
-                            <optgroup key={ch} label={ch === 'door' ? 'At the door' : 'On the phone'}>
-                              {opts.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+                            <optgroup key={ch} label={ch === 'door' ? wt('imports.history.atDoor') : wt('imports.history.onPhone')}>
+                              {opts.map(([code, label]) => <option key={code} value={code}>{wt(label)}</option>)}
                             </optgroup>
                           ))}
                         </select>
-                        {own && <span className="imp-rmap__own mono" aria-hidden="true">yours</span>}
+                        {own && <span className="imp-rmap__own mono" aria-hidden="true">{wt('imports.yours')}</span>}
                       </li>
                     );
                   })}
                 </ul>
                 {undated > 0 && (
-                  <p className="imp-hint imp-hint--sm">{plural(undated, 'row has', 'rows have')} a status but no date — {undated === 1 ? 'it stays' : 'they stay'} a profile field only.</p>
+                  <p className="imp-hint imp-hint--sm">{wt('imports.hist.undated', { n: undated, count: fmtN(undated) })}</p>
                 )}
               </section>
             )}
             {signValues.length > 0 && (
               <section className="imp-rmap" aria-labelledby="imp-sign-h">
-                <h3 id="imp-sign-h" className="imp-rmap__h">Signs</h3>
+                <h3 id="imp-sign-h" className="imp-rmap__h">{wt('imports.signs.title')}</h3>
                 <p className="imp-hint imp-hint--sm">
-                  What the list’s {source.headers[signCol]} column means. A lawn sign to put up (or one that’s up) goes on the sign list at their address — never a second one for someone who has a sign.{past && ' From a past election: a tag with the year instead (Lawn sign, Lawn sign request).'}
+                  {wt('imports.signs.hint', { column: source.headers[signCol] })}{past && ` ${wt('imports.signs.past')}`}
                 </p>
                 <ul className="imp-rmap__list">
                   {signValues.map(({ value, n }) => {
@@ -1421,15 +1434,15 @@ function ImportFlow() {
                     const own = Object.hasOwn(signMap, value.toLowerCase());
                     return (
                       <li key={value.toLowerCase()} className={`imp-rmap__row${cur ? ' is-used' : ''}`}>
-                        <span className="imp-rmap__val"><span className="imp-rmap__word">{value}</span> <span className="mono muted">{plural(n, 'row', 'rows')}</span></span>
+                        <span className="imp-rmap__val"><span className="imp-rmap__word">{value}</span> <span className="mono muted">{rowsWord(n)}</span></span>
                         <span className="imp-map__arrow" aria-hidden="true">→</span>
                         <select className="input imp-rmap__select" value={cur} disabled={locked}
-                          aria-label={`What a sign “${value}” means`} onChange={(e) => setSignMeaning(value, e.target.value)}>
-                          <option value="">A profile field only</option>
-                          <option value="requested">A lawn sign to put up</option>
-                          <option value="installed">A lawn sign that’s up</option>
+                          aria-label={wt('imports.signs.aria', { value })} onChange={(e) => setSignMeaning(value, e.target.value)}>
+                          <option value="">{wt('imports.fieldOnly')}</option>
+                          <option value="requested">{wt('imports.signs.toPutUp')}</option>
+                          <option value="installed">{wt('imports.signs.up')}</option>
                         </select>
-                        {own && <span className="imp-rmap__own mono" aria-hidden="true">yours</span>}
+                        {own && <span className="imp-rmap__own mono" aria-hidden="true">{wt('imports.yours')}</span>}
                       </li>
                     );
                   })}
@@ -1443,10 +1456,10 @@ function ImportFlow() {
               return (
                 <section key={f.id} className="imp-rmap imp-rmap--list" aria-labelledby={`imp-list-${f.id}`}>
                   <h3 id={`imp-list-${f.id}`} className="imp-rmap__h">{f.name}</h3>
-                  <p className="imp-hint imp-hint--sm">What the list’s {head} words mean.</p>
+                  <p className="imp-hint imp-hint--sm">{wt('imports.list.hint', { column: head })}</p>
                   {full && (
                     <p className="imp-need" role="alert">
-                      There’s no room for a “{f.name} as written” field ({FIELDS_MAX} fields). Take a field off, or pick “Leave blank” for the words below.
+                      {wt('imports.list.noRoom', { name: f.name, max: FIELDS_MAX })}
                     </p>
                   )}
                   <ul className="imp-rmap__list">
@@ -1454,13 +1467,13 @@ function ImportFlow() {
                       const cur = listTo(f, value);
                       return (
                         <li key={key} className={`imp-rmap__row${cur !== LIST_KEEP && cur !== LIST_BLANK ? ' is-used' : ''}`}>
-                          <span className="imp-rmap__val"><span className="imp-rmap__word">{value}</span> <span className="mono muted">{plural(n, 'row', 'rows')}</span></span>
+                          <span className="imp-rmap__val"><span className="imp-rmap__word">{value}</span> <span className="mono muted">{rowsWord(n)}</span></span>
                           <span className="imp-map__arrow" aria-hidden="true">→</span>
-                          <select className="input imp-rmap__select" value={cur} disabled={locked} title={cur === LIST_KEEP ? 'Keep as written' : cur === LIST_BLANK ? 'Leave blank' : cur}
-                            aria-label={`What “${value}” means for ${f.name}`} onChange={(e) => setListMeaning(f.id, value, e.target.value)}>
+                          <select className="input imp-rmap__select" value={cur} disabled={locked} title={cur === LIST_KEEP ? wt('imports.list.keep') : cur === LIST_BLANK ? wt('imports.list.blank') : cur}
+                            aria-label={wt('imports.list.aria', { value, name: f.name })} onChange={(e) => setListMeaning(f.id, value, e.target.value)}>
                             {f.choices.map((c) => <option key={c} value={c}>{c}</option>)}
-                            <option value={LIST_KEEP}>Keep as written</option>
-                            <option value={LIST_BLANK}>Leave blank</option>
+                            <option value={LIST_KEEP}>{wt('imports.list.keep')}</option>
+                            <option value={LIST_BLANK}>{wt('imports.list.blank')}</option>
                           </select>
                         </li>
                       );
@@ -1468,38 +1481,43 @@ function ImportFlow() {
                   </ul>
                   {restKept.length > 0 && (
                     <p className="imp-hint imp-hint--sm">
-                      {fmtN(restKept.length)} other {restKept.length === 1 ? 'word' : 'words'} in {plural(restKept.reduce((m, w) => m + w.n, 0), 'row', 'rows')} {restKept.length === 1 ? 'is' : 'are'} kept as written in “{f.name} as written”
+                      {wt('imports.list.restKept', { n: restKept.length, count: fmtN(restKept.length), rows: rowsWord(restKept.reduce((m, w) => m + w.n, 0)), name: f.name })}
                     </p>
                   )}
                 </section>
               );
             })}
             {convertingCol && (
-              <p className="imp-wait" role="status">{convertingCol.name} is being turned into a list — import when it’s done</p>
+              <p className="imp-wait" role="status">{wt('imports.converting', { name: convertingCol.name })}</p>
             )}
             {!hasName && (
               <p className="imp-need" role="alert">
-                Match a column to <strong>Full name</strong>, or <strong>First</strong> + <strong>Last name</strong>.
+                {wt('imports.needName', { full: <strong key="full">{wt('imports.field.name')}</strong>, first: <strong key="first">{wt('imports.needFirst')}</strong>, last: <strong key="last">{wt('imports.field.last')}</strong> })}
               </p>
             )}
 
             <section className={`imp-past${past ? ' is-on' : ''}`} aria-labelledby="imp-past-h">
               <label className="imp-past__toggle">
                 <input type="checkbox" checked={past} disabled={locked} onChange={(e) => { setPast(e.target.checked); setCheck(null); }} />
-                <span id="imp-past-h"><strong>From a past election</strong></span>
+                <span id="imp-past-h"><strong>{wt('imports.past.title')}</strong></span>
                 {past && (
-                  <input className="input mono imp-past__year" inputMode="numeric" maxLength={4} aria-label="Which election’s year"
+                  <input className="input mono imp-past__year" inputMode="numeric" maxLength={4} aria-label={wt('imports.past.yearAria')}
                     value={pastYear} disabled={locked} onChange={(e) => { setPastYear(e.target.value.replace(/\D/g, '')); setCheck(null); }} />
                 )}
               </label>
               <p className="imp-hint imp-hint--sm">
                 {past
-                  ? <>Nothing here becomes today’s. Ratings, signs, voted, volunteer and donor, roles and conversations come in as tags with the year — <em>Strong support {pastOk ? pastY : '…'}</em>, <em>{ex('import.pastTag', 'Voting Avendrel')} {pastOk ? pastY : '…'}</em>, <em>Lawn sign {pastOk ? pastY : '…'}</em>, <em>Voted {pastOk ? pastY : '…'}</em> — and someone already on file keeps their rating. Names, phones, emails and addresses come in as usual.</>
-                  : <>An old list (a past campaign’s)? Tick this and its ratings, signs and voted marks come in as tags with that year, not as today’s.</>}
+                  ? wt('imports.past.on', {
+                    support: <em key="support">Strong support {pastOk ? pastY : '…'}</em>,
+                    voting: <em key="voting">{ex('import.pastTag', 'Voting Avendrel')} {pastOk ? pastY : '…'}</em>,
+                    sign: <em key="sign">Lawn sign {pastOk ? pastY : '…'}</em>,
+                    voted: <em key="voted">Voted {pastOk ? pastY : '…'}</em>,
+                  })
+                  : wt('imports.past.off')}
               </p>
               {past && pastFieldCols.length > 0 && (
                 <div className="imp-past__fields">
-                  <p className="imp-hint imp-hint--sm">Your profile fields from that election — ticked ones come in as a tag with the year, the rest as the field:</p>
+                  <p className="imp-hint imp-hint--sm">{wt('imports.past.fields')}</p>
                   <ul className="imp-past__list">
                     {pastFieldCols.filter((c) => !c.sensitive).map((c) => (
                       <li key={c.id}>
@@ -1507,32 +1525,32 @@ function ImportFlow() {
                           <input type="checkbox" checked={tagsField(c)} disabled={locked}
                             onChange={(e) => { setFieldTagPick((m) => ({ ...m, [c.id]: e.target.checked })); setCheck(null); }} />
                           <span>{c.head}</span>
-                          <span className="mono muted">{tagsField(c) ? `→ ${c.kind === 'yesno' ? `${c.name} ${pastOk ? pastY : '…'}` : `${c.name} … ${pastOk ? pastY : '…'}`}` : '→ the field'}</span>
+                          <span className="mono muted">{tagsField(c) ? `→ ${c.kind === 'yesno' ? `${c.name} ${pastOk ? pastY : '…'}` : `${c.name} … ${pastOk ? pastY : '…'}`}` : `→ ${wt('imports.past.theField')}`}</span>
                         </label>
                       </li>
                     ))}
                   </ul>
                 </div>
               )}
-              {!pastOk && <p className="imp-need" role="alert">A year like 2022.</p>}
+              {!pastOk && <p className="imp-need" role="alert">{wt('imports.past.needYear')}</p>}
             </section>
 
-            <Reveal label={tagClean ? `Tag: ${tagWord(tagClean)}` : 'Tag everyone'} defaultOpen={Boolean(tagClean)}>
+            <Reveal label={tagClean ? wt('imports.tag.set', { tag: tagWord(tagClean) }) : wt('imports.tag.everyone')} defaultOpen={Boolean(tagClean)}>
               <div className="field imp-tagfield">
-                <label htmlFor="imp-tag">Tag (optional)</label>
+                <label htmlFor="imp-tag">{wt('imports.tag.label')}</label>
                 <div className="imp-tagrow">
                   <input
                     id="imp-tag"
                     className="input"
                     maxLength={TAG_MAX}
-                    placeholder="e.g. Voters list"
+                    placeholder={wt('imports.tag.placeholder')}
                     value={tag}
                     disabled={locked}
                     onChange={(e) => onTag(e.target.value)}
                   />
                   {fileTag && tagClean !== fileTag && !locked && (
                     <button type="button" className="btn btn-quiet imp-tap" onClick={() => onTag(fileTag)}>
-                      Use “{tagWord(fileTag)}”
+                      {wt('imports.tag.use', { tag: tagWord(fileTag) })}
                     </button>
                   )}
                 </div>
@@ -1541,17 +1559,21 @@ function ImportFlow() {
 
             {suitesInAddress && (
               <p className="imp-line" role="status">
-                {suitesInAddress.of ? `Of the first ${fmtN(suitesInAddress.of)} rows, ` : ''}
-                {plural(suitesInAddress.n, 'row has', 'rows have')} a suite or unit written in the address, like <em>{suitesInAddress.example}</em>. Each will be its own door.
+                {wt(suitesInAddress.of ? 'imports.suitesOf' : 'imports.suites', {
+                  n: suitesInAddress.n,
+                  count: fmtN(suitesInAddress.n),
+                  of: fmtN(suitesInAddress.of),
+                  example: <em key="example">{suitesInAddress.example}</em>,
+                })}
               </p>
             )}
             {hasName && preview.length > 0 && (
-              <Reveal label="Preview">
+              <Reveal label={wt('imports.preview.title')}>
                 <div className="imp-preview__scroll">
                   <table className="table imp-preview__table">
                     <thead>
                       <tr>
-                        <th className="mono">Row</th>
+                        <th className="mono">{wt('imports.rowHead')}</th>
                         {previewCols.map(([k, label]) => <th key={k}>{label}</th>)}
                       </tr>
                     </thead>
@@ -1564,7 +1586,7 @@ function ImportFlow() {
                             <td className="mono muted">{row}</td>
                             {previewCols.map(([k]) => (
                               <td key={k}>
-                                {k === 'name' ? (displayName(data) || <span className="danger-text">no name</span>)
+                                {k === 'name' ? (displayName(data) || <span className="danger-text">{wt('imports.preview.noName')}</span>)
                                   : k === 'address' ? (displayAddress(data) || <span className="muted">—</span>)
                                   : k === 'tags' ? (tags.length
                                     ? <span className="imp-tags">{tags.map((t) => <span key={t} className="chip">{tagWord(t)}</span>)}</span>
@@ -1572,7 +1594,7 @@ function ImportFlow() {
                                   : k === 'rating' ? (data.rating
                                     ? <RatingChip code={data.rating} who />
                                     : rawRating
-                                      ? <span className="muted" title="Not on the scale — comes in without a rating"><s>{rawRating}</s> unrated</span>
+                                      ? <span className="muted" title={wt('imports.preview.offScale')}><s>{rawRating}</s> {wt('imports.preview.unrated')}</span>
                                       : <span className="muted">—</span>)
                                   : (data[k] || <span className="muted">—</span>)}
                               </td>
@@ -1588,61 +1610,61 @@ function ImportFlow() {
 
             {check?.phase === 'running' ? (
               <div className="imp-running" role="status" aria-live="polite">
-                <Bar value={check.done} max={check.total} label="Checking" />
-                <p className="imp-line mono">Checking {fmtN(check.done)} of {fmtN(check.total)}…</p>
+                <Bar value={check.done} max={check.total} label={wt('imports.check.bar')} />
+                <p className="imp-line mono">{wt('imports.check.progress', { done: fmtN(check.done), total: fmtN(check.total) })}</p>
               </div>
             ) : (
               <div className="imp-actions">
                 <button type="button" className="btn btn-primary imp-tap" onClick={() => runCheck()} disabled={!hasName || !pastOk || busy || locked || listsBlocked}>
-                  Check {plural(total, 'row', 'rows')}
+                  {wt('imports.check.button', { n: total, count: fmtN(total) })}
                 </button>
-                <span className="imp-line imp-line--inline">{fmtN(usedCount)} of {fmtN(source.headers.length)} columns</span>
+                <span className="imp-line imp-line--inline">{wt('imports.check.columns', { used: fmtN(usedCount), total: fmtN(source.headers.length) })}</span>
               </div>
             )}
-            {check?.phase === 'error' && <p className="error" role="alert">The check didn’t finish. {check.error}</p>}
+            {check?.phase === 'error' && <p className="error" role="alert">{wt('imports.check.failed', { error: check.error })}</p>}
           </>
         ))}
       </Step>
 
       {/* ── 3. Import, then place on the map ── */}
-      <Step n={3} title={imported ? 'Done' : 'Import'} line={!imp && !nothingNew ? 'Nothing is saved until you tap Import.' : null} state={imported ? 'done' : stepState(3)}>
+      <Step n={3} title={imported ? wt('imports.step3.done') : wt('imports.step3.title')} line={!imp && !nothingNew ? wt('imports.step3.line') : null} state={imported ? 'done' : stepState(3)}>
         {checked && (
           <>
             {!imp && (
               <div className="imp-result" role="status">
                 {check.again ? (
-                  <p className="imp-line mono">Checking {fmtN(check.again.done)} of {fmtN(check.again.total)}…</p>
+                  <p className="imp-line mono">{wt('imports.check.progress', { done: fmtN(check.again.done), total: fmtN(check.again.total) })}</p>
                 ) : (
                   <Counts
                     items={[
-                      ['New', check.created, 'ok'],
-                      ['Update', check.merged],
-                      ['Same', check.unchanged],
-                      ['Can’t import', check.invalid.length, check.invalid.length ? 'danger' : null],
+                      [wt('imports.count.new'), check.created, 'ok'],
+                      [wt('imports.count.update'), check.merged],
+                      [wt('imports.count.same'), check.unchanged],
+                      [wt('imports.count.cant'), check.invalid.length, check.invalid.length ? 'danger' : null],
                     ]}
                   />
                 )}
-                {check.parts > 1 && <p className="imp-hint imp-hint--sm">Checked in parts — a few far-apart repeats may count as new.</p>}
+                {check.parts > 1 && <p className="imp-hint imp-hint--sm">{wt('imports.check.parts')}</p>}
                 {check.otherNumbers > 0 && (
                   <OtherNumbers count={check.otherNumbers} rows={check.others} answer={otherNumber}
                     onAnswer={(v) => { setOtherNumber(v); runCheck(v, { again: true }); }} />
                 )}
                 {check.movedKept > 0 && <MovedKept count={check.movedKept} rows={check.movedRows} />}
                 {!check.again && check.matches.length > 0 && (
-                  <Reveal label="See matches">
+                  <Reveal label={wt('imports.seeMatches')}>
                     <p className="imp-hint imp-hint--sm">
                       {otherNumber === 'take' && check.otherNumbers > 0
-                        ? 'Blanks get filled and voter numbers replaced. Nothing else is overwritten.'
-                        : 'Blanks get filled. Nothing is overwritten.'}
+                        ? wt('imports.fill.take')
+                        : wt('imports.fill.plain')}
                     </p>
                     {check.merged > check.matches.length && (
-                      <p className="imp-hint imp-hint--sm">First {fmtN(check.matches.length)} of {fmtN(check.merged)}.</p>
+                      <p className="imp-hint imp-hint--sm">{wt('imports.firstOf', { shown: fmtN(check.matches.length), count: fmtN(check.merged) })}</p>
                     )}
                     <ul className="imp-matches__list">
                       {check.matches.map((d) => (
                         <li key={`${d.row}-${d.id}`}>
-                          <span className="mono muted">Row {fmtN(d.row)}</span> {d.name}
-                          {d.fields?.length ? <span className="muted"> — adds {d.fields.map((f) => FIELD_WORD[f] || f).join(', ')}</span> : null}
+                          <span className="mono muted">{wt('imports.rowN', { n: fmtN(d.row) })}</span> {d.name}
+                          {d.fields?.length ? <span className="muted"> — {wt('imports.adds', { fields: d.fields.map((f) => fieldWord(f)).join(', ') })}</span> : null}
                         </li>
                       ))}
                     </ul>
@@ -1652,15 +1674,15 @@ function ImportFlow() {
                 {!check.again && (
                   <InvalidList
                     invalid={check.invalid}
-                    intro={`${plural(check.invalid.length, 'row', 'rows')} can’t be imported. Fix ${check.invalid.length === 1 ? 'it' : 'them'} in the spreadsheet.`}
+                    intro={wt('imports.invalid.check', { n: check.invalid.length, count: fmtN(check.invalid.length) })}
                   />
                 )}
-                {!check.again && nothingToDo && <p className="imp-line">Everyone is already up to date.</p>}
-                {!check.again && nothingValid && <p className="imp-line">Nothing to import yet. Fix the rows above, or change a column.</p>}
+                {!check.again && nothingToDo && <p className="imp-line">{wt('imports.upToDate')}</p>}
+                {!check.again && nothingValid && <p className="imp-line">{wt('imports.nothingYet')}</p>}
                 {!check.again && !nothingNew && (
                   <div className="imp-actions">
                     <button type="button" className="btn btn-primary imp-tap" onClick={() => runImport(0)} disabled={listsBlocked}>
-                      Import {plural(willWrite, 'person', 'people')}
+                      {wt('imports.run.button', { n: willWrite, count: fmtN(willWrite) })}
                     </button>
                   </div>
                 )}
@@ -1669,21 +1691,21 @@ function ImportFlow() {
 
             {imp && (
               <div className="imp-running" role="status" aria-live="polite">
-                {imp.phase !== 'done' && <Bar value={imp.sent} max={imp.total} label="Importing" />}
+                {imp.phase !== 'done' && <Bar value={imp.sent} max={imp.total} label={wt('imports.run.bar')} />}
                 {imp.phase === 'running' && (
-                  <p className="imp-line mono">{fmtN(imp.sent)} of {fmtN(imp.total)} · keep this page open</p>
+                  <p className="imp-line mono">{wt('imports.run.progress', { sent: fmtN(imp.sent), total: fmtN(imp.total) })}</p>
                 )}
                 {imp.phase === 'error' && (
                   <>
                     <p className="error" role="alert">
-                      Stopped at row {fmtN(source.records[imp.resumeAt]?.row ?? imp.resumeAt + 1)}. {imp.error}
+                      {wt('imports.run.stopped', { row: fmtN(source.records[imp.resumeAt]?.row ?? imp.resumeAt + 1), error: imp.error })}
                       {imp.sent > 0 ? (imp.invalid.length
-                        ? ` Rows before it are saved, except ${plural(imp.invalid.length, 'bad row', 'bad rows')}.`
-                        : ' Rows before it are saved.') : ''}
+                        ? ` ${wt('imports.run.savedExcept', { n: imp.invalid.length, count: fmtN(imp.invalid.length) })}`
+                        : ` ${wt('imports.run.saved')}`) : ''}
                     </p>
                     <div className="imp-actions">
                       <button type="button" className="btn btn-primary imp-tap" onClick={() => runImport(imp.resumeAt)}>
-                        Try the rest again
+                        {wt('imports.run.tryRest')}
                       </button>
                     </div>
                   </>
@@ -1692,15 +1714,15 @@ function ImportFlow() {
                   <>
                     <Counts
                       items={[
-                        ['Added', imp.created, 'ok'],
-                        ['Updated', imp.merged],
-                        ['Same', imp.unchanged],
+                        [wt('imports.count.added'), imp.created, 'ok'],
+                        [wt('imports.count.updated'), imp.merged],
+                        [wt('imports.count.same'), imp.unchanged],
                       ]}
                     />
                     <HandlesLeftOut count={imp.handles} />
                     <InvalidList
                       invalid={imp.invalid}
-                      intro={`${plural(imp.invalid.length, 'row', 'rows')} skipped. Fix ${imp.invalid.length === 1 ? 'it' : 'them'} and import the file again — no one is added twice.`}
+                      intro={wt('imports.invalid.skipped', { n: imp.invalid.length, count: fmtN(imp.invalid.length) })}
                     />
                   </>
                 )}
@@ -1709,17 +1731,17 @@ function ImportFlow() {
 
             {(imported || (nothingToDo && !imp)) && (
               <div className="imp-place">
-                <h3 className="imp-place__title">Place them on the map</h3>
+                <h3 className="imp-place__title">{wt('imports.place.title')}</h3>
                 {hasAddress
                   ? <GeocodeButton />
-                  : <p className="imp-line">No street addresses in this file.</p>}
+                  : <p className="imp-line">{wt('imports.place.none')}</p>}
               </div>
             )}
 
             {/* Two ways on: place them (above) and see them. Map and Turfs are in the nav. */}
             {(imported || imp?.phase === 'error') && (imp?.created || 0) + (imp?.merged || 0) > 0 && (
               <div className="imp-actions imp-next">
-                <Link className="btn imp-tap" to={peopleLink}>{tagClean ? `See “${tagWord(tagClean)}”` : 'See them'}</Link>
+                <Link className="btn imp-tap" to={peopleLink}>{tagClean ? wt('imports.seeTag', { tag: tagWord(tagClean) }) : wt('imports.seeThem')}</Link>
               </div>
             )}
           </>

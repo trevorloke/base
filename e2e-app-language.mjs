@@ -119,6 +119,19 @@ try {
     check('the Map reads in French', /Afficher\s*:\s*Tous/.test(pill), pill);
     await page.screenshot({ path: `${SHOTS}/${label}-6-map.png`, fullPage: true });
 
+    // Import people: the three steps, a pasted list's columns and the check button read in French.
+    await page.goto(`${BASE}/admin/people/import`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Importer des personnes', level: 1 }).waitFor({ timeout: 15000 });
+    const impStart = await page.locator('.imp-page').innerText();
+    check('Import people reads in French', /Choisir un fichier/.test(impStart) && /Coller du texte/.test(impStart) && /Étape 1/.test(impStart) && !/Choose a file|Paste text/.test(impStart), impStart.slice(0, 200));
+    await page.getByRole('button', { name: 'Coller du texte' }).click();
+    await page.getByLabel('Une personne par ligne').fill('Name,Email\nAda Example,ada@example.com\nBo Example,bo@example.com');
+    await page.getByRole('button', { name: 'Utiliser ce texte' }).click();
+    await page.getByRole('button', { name: 'Vérifier 2 lignes' }).waitFor({ timeout: 15000 });
+    const impCols = await page.locator('.imp-page').innerText();
+    check('its columns and counts read in French', /Texte collé/.test(impCols) && /2 lignes/.test(impCols) && /Nom complet/.test(impCols) && /2 colonnes sur 2/.test(impCols) && !/Match columns|Don’t import/.test(impCols), impCols.slice(0, 300));
+    await page.screenshot({ path: `${SHOTS}/${label}-6b-import.png`, fullPage: true });
+
     // Switched off: English again, nothing to pick.
     await page.goto(`${BASE}/admin/settings/languages`, { waitUntil: 'domcontentloaded' });
     const frOn = page.locator('.al-lang', { hasText: 'Français' });
