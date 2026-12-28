@@ -153,6 +153,13 @@ try {
     check('Get out the vote reads in French', /Participation/.test(voteText) && /Lieux de vote/.test(voteText) && /À vérifier/.test(voteText) && /Heures de fermeture/.test(voteText) && !/Turnout|Voting places|To check|Closing times|Voting days/.test(voteText), voteText.slice(0, 300));
     await page.screenshot({ path: `${SHOTS}/${label}-6e-vote.png`, fullPage: true });
 
+    // Path to win: the headings, the standing and the numbers read in French.
+    await page.goto(`${BASE}/admin/path-to-win`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Chemin vers la victoire', level: 1 }).waitFor({ timeout: 15000 });
+    const winText = await page.locator('.ptw-page').innerText();
+    check('Path to win reads in French', /Sympathisants trouvés/.test(winText) && /Où nous en sommes/.test(winText) && /Semaine après semaine/.test(winText) && /Les chiffres/.test(winText) && !/Supporters found|Where we stand|Week by week|The numbers|Count again/.test(winText), winText.slice(0, 300));
+    await page.screenshot({ path: `${SHOTS}/${label}-6f-win.png`, fullPage: true });
+
     // Outreach: its tabs, its one yellow button and the compose form read in French.
     await page.goto(`${BASE}/admin/outreach/email`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Communications', level: 1 }).waitFor({ timeout: 15000 });

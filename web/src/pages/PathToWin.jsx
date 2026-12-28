@@ -22,12 +22,14 @@ import 'leaflet/dist/leaflet.css';
 import { action, apiGet } from '../api.js';
 import { NeedsSignal, NoSignal, noSignal, useOnline } from '../components/NoSignal.jsx';
 import { DEFAULT_TILES, openHome, safeAttribution, useHomeView } from '../components/tiles.js';
+import { t as wt } from '../win-words.js';
 import './shifts.css';
 import './path-to-win.css';
 
 // Counts are whole: 62.76 supporters to find is "63", never "62.76".
 const num = (n) => Math.round(Number(n) || 0).toLocaleString('en-CA');
-const plural = (n, one, many = `${one}s`) => `${num(n)} ${Math.round(Number(n)) === 1 ? one : many}`;
+// A counted word: the count picks the form, and shows as a whole number.
+const counted = (key, n, more = {}) => wt(key, { n: Math.round(Number(n)), count: num(n), ...more });
 // 0.25 → "0.3"; 52 → "52"; 7.75 → "7.8"
 const pace = (n) => (Number(n) || 0).toLocaleString('en-CA', { maximumFractionDigits: 1 });
 const rate1 = (n) => (n == null ? '—' : (Math.round(n * 10) / 10).toLocaleString('en-CA', { maximumFractionDigits: 1 }));
@@ -41,17 +43,17 @@ const clock = (iso) => new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeri
 // rating's green, amber or red). Checked for steps and contrast on both
 // base maps (the dataviz ordinal checks).
 export const PRIORITY = [
-  { key: 'next', label: 'Work next', color: '#0d366b' },
-  { key: 'soon', label: 'Soon', color: '#256abf' },
-  { key: 'later', label: 'Later', color: '#6da7ec' },
-  { key: 'done', label: 'Nothing left', color: '#8a94a6' },
+  { key: 'next', get label() { return wt('win.band.next'); }, color: '#0d366b' },
+  { key: 'soon', get label() { return wt('win.band.soon'); }, color: '#256abf' },
+  { key: 'later', get label() { return wt('win.band.later'); }, color: '#6da7ec' },
+  { key: 'done', get label() { return wt('win.band.done'); }, color: '#8a94a6' },
 ];
 const PRIORITY_BY = Object.fromEntries(PRIORITY.map((p) => [p.key, p]));
 const bandWords = (p, rules) => ({
-  next: `${rules.next} points or more`,
-  soon: `${rules.soon}–${rules.next - 1} points`,
-  later: `under ${rules.soon} points`,
-  done: 'every door knocked, no persuadables',
+  next: wt('win.band.nextWords', { points: rules.next }),
+  soon: wt('win.band.soonWords', { from: rules.soon, to: rules.next - 1 }),
+  later: wt('win.band.laterWords', { points: rules.soon }),
+  done: wt('win.band.doneWords'),
 }[p]);
 
 export default function PathToWin() {
@@ -66,12 +68,12 @@ export default function PathToWin() {
 
   const head = (
     <>
-      <Link to="/" className="ops-back">← Today</Link>
-      <div className="ops-head"><h1>Path to win</h1></div>
+      <Link to="/" className="ops-back">{wt('win.back')}</Link>
+      <div className="ops-head"><h1>{wt('win.title')}</h1></div>
     </>
   );
   if (noSignal(q)) return <div className="ops-page ptw-page">{head}<NoSignal /></div>;
-  if (q.isPending) return <div className="ops-page ptw-page">{head}<p className="muted" role="status">Counting…</p></div>;
+  if (q.isPending) return <div className="ops-page ptw-page">{head}<p className="muted" role="status">{wt('win.counting')}</p></div>;
   if (q.isError) return <div className="ops-page ptw-page">{head}<p className="error" role="alert">{q.error.message}</p></div>;
   const d = q.data;
   const anySet = d.races.some((r) => r.set);
@@ -98,12 +100,12 @@ export default function PathToWin() {
       <ElectionLine e={d.election} />
 
       <section className="ptw-sec" aria-labelledby="ptw-races-h">
-        <h2 id="ptw-races-h" className="ptw-h">Supporters found</h2>
+        <h2 id="ptw-races-h" className="ptw-h">{wt('win.found.title')}</h2>
         {!anySet && (
           <div className="card ptw-empty">
-            <p className="ptw-empty__line">No win number yet: how many votes each race needs.</p>
-            {!d.can_edit && <p className="ops-meta">A manager sets it.</p>}
-            {d.can_edit && !editing && <button type="button" className="btn btn-primary ops-tap" onClick={openForm}>Set the win number</button>}
+            <p className="ptw-empty__line">{wt('win.none.line')}</p>
+            {!d.can_edit && <p className="ops-meta">{wt('win.none.manager')}</p>}
+            {d.can_edit && !editing && <button type="button" className="btn btn-primary ops-tap" onClick={openForm}>{wt('win.none.set')}</button>}
           </div>
         )}
         <div className="ptw-races">
@@ -117,14 +119,14 @@ export default function PathToWin() {
       <Standing s={d.standing} />
 
       <section className="ptw-sec" aria-labelledby="ptw-trend-h">
-        <h2 id="ptw-trend-h" className="ptw-h">Week by week</h2>
+        <h2 id="ptw-trend-h" className="ptw-h">{wt('win.trend.title')}</h2>
         <Trend points={d.trend} races={d.races} last4={d.last4} perWeek={d.per_week_last4} />
       </section>
 
       <section className="ptw-sec" aria-labelledby="ptw-turfs-h">
-        <h2 id="ptw-turfs-h" className="ptw-h">Where to work next</h2>
+        <h2 id="ptw-turfs-h" className="ptw-h">{wt('win.turfs.title')}</h2>
         {d.turfs.length === 0 ? (
-          <p className="ops-empty">No turfs drawn yet — <Link to="/map?draw=1">draw one on the map</Link>.</p>
+          <p className="ops-empty">{wt('win.turfs.none', { link: <Link key="link" to="/map?draw=1">{wt('win.turfs.draw')}</Link> })}</p>
         ) : (
           <>
             <TurfMap turfs={d.turfs} tiles={tiles} onOpen={(id) => navigate(`/map?turf=${encodeURIComponent(id)}`)} />
@@ -136,16 +138,16 @@ export default function PathToWin() {
       </section>
 
       <section className="ptw-sec" aria-labelledby="ptw-numbers-h" ref={formRef}>
-        <h2 id="ptw-numbers-h" className="ptw-h">The numbers</h2>
+        <h2 id="ptw-numbers-h" className="ptw-h">{wt('win.numbers.title')}</h2>
         {editing && d.can_edit
           ? <NumbersForm d={d} onDone={() => setEditing(false)} />
           : <NumbersSaid d={d} onEdit={d.can_edit ? () => setEditing(true) : null} />}
       </section>
 
       <p className="ops-meta ptw-counted">
-        Counted at {clock(d.computed_at)} ·{' '}
+        {wt('win.counted', { time: clock(d.computed_at) })} ·{' '}
         <button type="button" className="btn-link ptw-again" onClick={countAgain} disabled={recount.busy || !online}>
-          {recount.busy ? 'Counting…' : 'Count again'}
+          {recount.busy ? wt('win.counting') : wt('win.countAgain')}
         </button>
         {!online && <> · <NeedsSignal /></>}
       </p>
@@ -155,14 +157,14 @@ export default function PathToWin() {
 }
 
 function ElectionLine({ e }) {
-  if (!e.day) return <p className="ptw-when">No election day yet — set it below to see the pace a week.</p>;
+  if (!e.day) return <p className="ptw-when">{wt('win.when.none')}</p>;
   const left = e.days_left;
-  const when = left > 13 ? `${plural(Math.floor(left / 7), 'week')} to go`
-    : left > 0 ? `${plural(left, 'day')} to go` : left === 0 ? 'it’s today' : 'it has passed';
+  const when = left > 13 ? counted('win.when.weeks', Math.floor(left / 7))
+    : left > 0 ? counted('win.when.days', left) : left === 0 ? wt('win.when.today') : wt('win.when.passed');
   return (
     <p className="ptw-when">
-      Election day: <strong className="ptw-nowrap">{dayWords(e.day)}</strong> · <span className="ptw-nowrap">{when}</span>
-      {e.from === 'gotv' && <span className="muted"> · from <Link to="/voted">GOTV &amp; voting days</Link></span>}
+      {wt('win.when.line', { day: <strong key="day" className="ptw-nowrap">{dayWords(e.day)}</strong>, when: <span key="when" className="ptw-nowrap">{when}</span> })}
+      {e.from === 'gotv' && <span className="muted"> {wt('win.when.from', { link: <Link key="link" to="/voted">{wt('win.gotvDays')}</Link> })}</span>}
     </p>
   );
 }
@@ -170,8 +172,8 @@ function ElectionLine({ e }) {
 // ── A race ──
 const howWords = (r) => {
   const i = r.inputs || {};
-  if (r.how === 'worked') return `${num(i.eligible)} eligible × ${pace(i.turnout)}% turnout × ${pace(i.share)}% share = ${plural(r.votes, 'vote')}`;
-  return `${plural(r.votes, 'vote')} to win, typed in`;
+  if (r.how === 'worked') return counted('win.how.worked', r.votes, { eligible: num(i.eligible), turnout: pace(i.turnout), share: pace(i.share) });
+  return counted('win.how.typed', r.votes);
 };
 function RaceCard({ r, found, electionSet, canEdit, onSet }) {
   const headId = useId();
@@ -179,8 +181,8 @@ function RaceCard({ r, found, electionSet, canEdit, onSet }) {
     return (
       <article className="card ptw-race is-unset" aria-labelledby={headId}>
         <h3 className="ptw-race__h" id={headId}>{r.label}</h3>
-        <p className="ops-meta">No win number yet.</p>
-        {canEdit && <button type="button" className="btn ops-tap" onClick={onSet}>Set it</button>}
+        <p className="ops-meta">{wt('win.race.none')}</p>
+        {canEdit && <button type="button" className="btn ops-tap" onClick={onSet}>{wt('win.race.set')}</button>}
       </article>
     );
   }
@@ -188,30 +190,30 @@ function RaceCard({ r, found, electionSet, canEdit, onSet }) {
   return (
     <article className="card ptw-race" aria-labelledby={headId}>
       <h3 className="ptw-race__h" id={headId}>{r.label}</h3>
-      <p className="ptw-race__big"><strong className="ptw-race__n">{num(found)}</strong> of {plural(r.supporters_needed, 'supporter')}</p>
-      <span className="ptw-meter" role="progressbar" aria-label={`${r.label}: supporters found`}
+      <p className="ptw-race__big">{counted('win.race.big', r.supporters_needed, { found: <strong key="found" className="ptw-race__n">{num(found)}</strong> })}</p>
+      <span className="ptw-meter" role="progressbar" aria-label={wt('win.race.meter', { label: r.label })}
         aria-valuemin={0} aria-valuemax={r.supporters_needed} aria-valuenow={Math.min(found, r.supporters_needed)}
-        aria-valuetext={`${num(found)} of ${num(r.supporters_needed)} (${r.pct}%)`}>
+        aria-valuetext={wt('win.race.meterText', { found: num(found), needed: num(r.supporters_needed), pct: r.pct })}>
         <span className="ptw-meter__fill" style={{ width: `${Math.max(r.pct, found > 0 ? 1 : 0)}%` }} />
       </span>
       {r.still === 0 ? (
-        <p className="ptw-verdict is-ok"><span aria-hidden="true">✓ </span>Enough supporters found</p>
+        <p className="ptw-verdict is-ok"><span aria-hidden="true">✓ </span>{wt('win.race.enough')}</p>
       ) : (
         <dl className="ptw-facts">
-          <div><dt>Still to find</dt><dd className="mono">{num(r.still)}</dd></div>
-          <div><dt>Needed a week</dt><dd className="mono">{r.per_week_needed != null ? num(r.per_week_needed) : '—'}</dd></div>
-          <div><dt>Found a week</dt><dd className="mono">{pace(r.per_week_last4)}</dd><dd className="ptw-facts__sub">last 4 weeks</dd></div>
+          <div><dt>{wt('win.race.still')}</dt><dd className="mono">{num(r.still)}</dd></div>
+          <div><dt>{wt('win.race.neededWeek')}</dt><dd className="mono">{r.per_week_needed != null ? num(r.per_week_needed) : '—'}</dd></div>
+          <div><dt>{wt('win.race.foundWeek')}</dt><dd className="mono">{pace(r.per_week_last4)}</dd><dd className="ptw-facts__sub">{wt('win.race.lastFour')}</dd></div>
         </dl>
       )}
-      {r.still > 0 && r.on_pace === true && <p className="ptw-verdict is-ok"><span aria-hidden="true">✓ </span>On pace</p>}
-      {short > 0 && <p className="ptw-verdict is-behind">Behind: {plural(short, 'more supporter')} a week</p>}
+      {r.still > 0 && r.on_pace === true && <p className="ptw-verdict is-ok"><span aria-hidden="true">✓ </span>{wt('win.race.onPace')}</p>}
+      {short > 0 && <p className="ptw-verdict is-behind">{counted('win.race.behind', short)}</p>}
       {r.still > 0 && r.projected != null && (
-        <p className="ptw-race__proj">At the last 4 weeks’ pace: <strong className="mono">{num(r.projected)}</strong> by election day</p>
+        <p className="ptw-race__proj">{wt('win.race.projected', { count: <strong key="count" className="mono">{num(r.projected)}</strong> })}</p>
       )}
-      {r.still > 0 && !electionSet && <p className="ops-meta">Set election day to see the pace a week.</p>}
+      {r.still > 0 && !electionSet && <p className="ops-meta">{wt('win.race.setDay')}</p>}
       <p className="ptw-race__how">
         {howWords(r)}
-        {r.inputs?.vote_rate ? ` · ${pace(r.inputs.vote_rate)}% of supporters vote → ${plural(r.supporters_needed, 'supporter')}` : ''}
+        {r.inputs?.vote_rate ? ` ${counted('win.race.voteRate', r.supporters_needed, { rate: pace(r.inputs.vote_rate) })}` : ''}
       </p>
     </article>
   );
@@ -220,14 +222,14 @@ function RaceCard({ r, found, electionSet, canEdit, onSet }) {
 // ── Everyone on file, by rating ──
 function Standing({ s }) {
   const items = [
-    { key: 'supporters', n: s.supporters, label: 'Supporters', sub: `${num(s.strong)} strong yes · ${num(s.lean)} lean yes` },
-    { key: 'persuadables', n: s.persuadables, label: 'Persuadables', sub: 'rated 3, undecided' },
-    { key: 'opposed', n: s.opposed, label: 'Opposed', sub: 'rated 4' },
-    { key: 'unrated', n: s.unrated, label: 'Not rated yet', sub: `of ${plural(s.people, 'person', 'people')}` },
+    { key: 'supporters', n: s.supporters, label: wt('win.stand.supporters'), sub: wt('win.stand.strongLean', { strong: num(s.strong), lean: num(s.lean) }) },
+    { key: 'persuadables', n: s.persuadables, label: wt('win.stand.persuadables'), sub: wt('win.stand.persuadablesSub') },
+    { key: 'opposed', n: s.opposed, label: wt('win.stand.opposed'), sub: wt('win.stand.opposedSub') },
+    { key: 'unrated', n: s.unrated, label: wt('win.stand.unrated'), sub: counted('win.stand.ofPeople', s.people) },
   ];
   return (
     <section className="ptw-sec" aria-labelledby="ptw-stand-h">
-      <h2 id="ptw-stand-h" className="ptw-h">Where we stand</h2>
+      <h2 id="ptw-stand-h" className="ptw-h">{wt('win.stand.title')}</h2>
       <ul className="ptw-stand">
         {items.map((x) => (
           <li key={x.key} className="ptw-stand__i" data-band={x.key}>
@@ -294,19 +296,19 @@ function Trend({ points, races, last4, perWeek }) {
     <div className="ptw-trend">
       <div className="ptw-trend__top">
         <p className="ptw-trend__line">
-          Last 4 weeks: <strong className="mono">{signed(last4)}</strong> supporters, <strong className="mono">{pace(perWeek)}</strong> a week
-          {' '}<span className="muted ptw-nowrap">· 12 weeks: {signed(total)}</span>
+          {wt('win.trend.line', { gained: <strong key="gained" className="mono">{signed(last4)}</strong>, pace: <strong key="pace" className="mono">{pace(perWeek)}</strong> })}
+          {' '}<span className="muted ptw-nowrap">{wt('win.trend.twelve', { gained: signed(total) })}</span>
         </p>
-        <div className="ops-seg ptw-seg" role="group" aria-label="Show as">
-          <button type="button" aria-pressed={!table} onClick={() => setTable(false)}>Chart</button>
-          <button type="button" aria-pressed={table} onClick={() => setTable(true)}>Table</button>
+        <div className="ops-seg ptw-seg" role="group" aria-label={wt('win.trend.showAs')}>
+          <button type="button" aria-pressed={!table} onClick={() => setTable(false)}>{wt('win.trend.chart')}</button>
+          <button type="button" aria-pressed={table} onClick={() => setTable(true)}>{wt('win.trend.table')}</button>
         </div>
       </div>
       {table ? (
         <div className="ptw-tablewrap">
           <table className="ptw-table">
-            <caption className="ops-sr">Supporters found each week, the last 12 weeks</caption>
-            <thead><tr><th scope="col">Week</th><th scope="col" className="num">New supporters</th><th scope="col" className="num">Supporters</th><th scope="col" className="num">Persuadables</th><th scope="col" className="num">Opposed</th></tr></thead>
+            <caption className="ops-sr">{wt('win.trend.caption')}</caption>
+            <thead><tr><th scope="col">{wt('win.trend.week')}</th><th scope="col" className="num">{wt('win.trend.newSupporters')}</th><th scope="col" className="num">{wt('win.stand.supporters')}</th><th scope="col" className="num">{wt('win.stand.persuadables')}</th><th scope="col" className="num">{wt('win.stand.opposed')}</th></tr></thead>
             <tbody>
               {[...points].reverse().map((p) => (
                 <tr key={p.end}>
@@ -323,7 +325,7 @@ function Trend({ points, races, last4, perWeek }) {
       ) : (
         <div className="ptw-chart" ref={boxRef}>
           <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="group"
-            aria-label={`New supporters each week for 12 weeks${lines.length ? `, against the pace needed (${lines.map((l) => `${l.label} ${num(l.v)} a week`).join(', ')})` : ''}; the table has the numbers`}>
+            aria-label={lines.length ? wt('win.trend.ariaPace', { paces: lines.map((l) => wt('win.trend.paceOf', { label: l.label, count: num(l.v) })).join(', ') }) : wt('win.trend.aria')}>
             {ticks.map((t) => (
               <g key={t} aria-hidden="true">
                 <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} className={t === 0 ? 'ptw-base' : 'ptw-grid'} />
@@ -347,7 +349,7 @@ function Trend({ points, races, last4, perWeek }) {
                   {path && <path d={path} className={`ptw-bar${up ? '' : ' is-down'}${hover === i ? ' is-on' : ''}`} aria-hidden="true" />}
                   {show && <text x={x0 + slot / 2} y={H - 6} textAnchor="middle" className="ptw-axis" aria-hidden="true">{shortDay(p.end)}</text>}
                   <rect x={x0} y={padT} width={slot} height={innerH} className="ptw-hit" tabIndex={0} role="img"
-                    aria-label={`${shortDay(p.start)} to ${shortDay(p.end)}: ${signed(v)} supporters, ${num(p.supporters)} in all`}
+                    aria-label={wt('win.trend.weekAria', { start: shortDay(p.start), end: shortDay(p.end), gained: signed(v), total: num(p.supporters) })}
                     aria-describedby={hover === i ? tipId : undefined}
                     onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} />
                 </g>
@@ -356,7 +358,7 @@ function Trend({ points, races, last4, perWeek }) {
             {placed.map((l) => (
               <g key={l.code} className="ptw-need" aria-hidden="true">
                 <line x1={padL} x2={W - padR} y1={y(l.v)} y2={y(l.v)} strokeDasharray={l.dash || undefined} />
-                <text x={W - padR - 2} y={l.below ? y(l.v) + 14 : y(l.v) - 5} textAnchor="end">{l.label}: {num(l.v)} a week</text>
+                <text x={W - padR - 2} y={l.below ? y(l.v) + 14 : y(l.v) - 5} textAnchor="end">{wt('win.trend.need', { label: l.label, count: num(l.v) })}</text>
               </g>
             ))}
           </svg>
@@ -364,13 +366,13 @@ function Trend({ points, races, last4, perWeek }) {
             <div className="ptw-tip" id={tipId} role="tooltip"
               style={{ left: Math.min(Math.max(padL + hover * slot + slot / 2, 96), W - 96) }}>
               <strong>{shortDay(points[hover].start)} – {shortDay(points[hover].end)}</strong>
-              <span className="mono">{signed(points[hover].gained)} new supporters</span>
-              <span className="mono">{num(points[hover].supporters)} supporters by then</span>
+              <span className="mono">{wt('win.trend.tipNew', { gained: signed(points[hover].gained) })}</span>
+              <span className="mono">{wt('win.trend.tipBy', { count: num(points[hover].supporters) })}</span>
             </div>
           )}
         </div>
       )}
-      <p className="ops-meta ptw-trend__note">A supporter is someone rated 1 or 2; one rated again counts where they are now.</p>
+      <p className="ops-meta ptw-trend__note">{wt('win.trend.note')}</p>
     </div>
   );
 }
@@ -432,7 +434,7 @@ function TurfMap({ turfs, tiles, onOpen }) {
         fillOpacity: t.priority === 'done' ? 0.15 : 0.45, className: `ptw-turf ptw-turf--${t.priority}`,
       }).addTo(group);
       // A tooltip is HTML: the turf's name (typed by someone) is escaped.
-      poly.bindTooltip(esc(`${t.rank} · ${t.name} · ${t.score} points · ${p.label}`), { sticky: true, className: 'ptw-tt' });
+      poly.bindTooltip(esc(wt('win.map.tip', { rank: t.rank, name: t.name, score: t.score, band: p.label })), { sticky: true, className: 'ptw-tt' });
       poly.on('click', () => openRef.current(t.id));
       bounds.push(...ring);
       if (t.rank <= 5 && t.priority !== 'done') {
@@ -447,18 +449,18 @@ function TurfMap({ turfs, tiles, onOpen }) {
   }, [turfs]);
   return (
     <div className="ptw-map" ref={boxRef} role="region"
-      aria-label="Turfs on a map, coloured by priority — the same turfs are listed below, with links to the main map" />
+      aria-label={wt('win.map.aria')} />
   );
 }
 
 function Legend({ rules, turfs }) {
   const n = (k) => turfs.filter((t) => t.priority === k).length;
   return (
-    <ul className="ptw-legend" aria-label="Priority">
+    <ul className="ptw-legend" aria-label={wt('win.legend.aria')}>
       {PRIORITY.map((p) => (
         <li key={p.key} className="ptw-legend__i">
           <span className="ptw-sw ptw-sw--turf" style={{ background: p.color, opacity: p.key === 'done' ? 0.55 : 1 }} aria-hidden="true" />
-          <span><strong>{p.label}</strong> <span className="muted">· {bandWords(p.key, rules)} · {plural(n(p.key), 'turf')}</span></span>
+          <span><strong>{p.label}</strong> <span className="muted">· {bandWords(p.key, rules)} · {counted('win.legend.turfs', n(p.key))}</span></span>
         </li>
       ))}
     </ul>
@@ -466,15 +468,15 @@ function Legend({ rules, turfs }) {
 }
 
 // ── The ranked list: the score's parts as its columns ──
-const lastWords = (t) => (t.days_since == null ? 'Never' : t.days_since === 0 ? 'Today' : `${plural(t.days_since, 'day')} ago`);
+const lastWords = (t) => (t.days_since == null ? wt('win.last.never') : t.days_since === 0 ? wt('win.last.today') : counted('win.last.ago', t.days_since));
 const findLine = (t) => {
-  if (!t.doors) return 'Nobody on the map here yet';
-  if (!t.doors_left) return 'every door knocked';
-  if (t.rate == null) return `${plural(t.doors_left, 'door')} not yet knocked`;
-  return `${num(t.doors_left)} doors left × ${rate1(t.rate)} per 100${t.rate_from === 'campaign' ? ' (average)' : ''}`;
+  if (!t.doors) return wt('win.find.nobody');
+  if (!t.doors_left) return wt('win.find.allKnocked');
+  if (t.rate == null) return counted('win.find.notKnocked', t.doors_left);
+  return wt(t.rate_from === 'campaign' ? 'win.find.leftAverage' : 'win.find.left', { doors: num(t.doors_left), rate: rate1(t.rate) });
 };
 function Points({ n }) {
-  return <span className="ptw-pts mono" aria-label={`${n} points`}>+{n}</span>;
+  return <span className="ptw-pts mono" aria-label={wt('win.points', { count: n })}>+{n}</span>;
 }
 function Chip({ t }) {
   const p = PRIORITY_BY[t.priority] || PRIORITY_BY.later;
@@ -483,14 +485,14 @@ function Chip({ t }) {
 function TurfList({ turfs, campaignRate }) {
   return (
     <>
-      <ol className="ptw-rows ptw-narrow" aria-label="Turfs, best first">
+      <ol className="ptw-rows ptw-narrow" aria-label={wt('win.list.aria')}>
         {turfs.map((t) => (
           <li key={t.id} className="ptw-row">
             <Link className="ptw-row__link" to={`/map?turf=${encodeURIComponent(t.id)}`}>
               <span className="ptw-row__top">
                 <span className="ptw-row__rank mono" aria-hidden="true">{t.rank}</span>
                 <span className="ptw-row__name">{t.name}</span>
-                <span className="ptw-row__score mono">{t.score}<span className="ops-sr"> points</span></span>
+                <span className="ptw-row__score mono">{t.score}<span className="ops-sr">{' '}{wt('win.pointsWord')}</span></span>
               </span>
               <Chip t={t} />
               <span className="ptw-row__reasons">
@@ -498,22 +500,22 @@ function TurfList({ turfs, campaignRate }) {
                   <span key={r.key} className="ptw-row__reason">{r.text}{r.key !== 'done' && <> <Points n={r.points} /></>}</span>
                 ))}
               </span>
-              <span className="ptw-row__go">Open on the map <span aria-hidden="true">›</span></span>
+              <span className="ptw-row__go">{wt('win.list.open')} <span aria-hidden="true">›</span></span>
             </Link>
           </li>
         ))}
       </ol>
       <div className="ptw-tablewrap ptw-wide">
         <table className="ptw-table ptw-turfs">
-          <caption className="ops-sr">Turfs ranked by priority, with the points each part of the score gives</caption>
+          <caption className="ops-sr">{wt('win.table.caption')}</caption>
           <thead>
             <tr>
               <th scope="col" className="num">#</th>
-              <th scope="col">Turf</th>
-              <th scope="col">Score</th>
-              <th scope="col">Supporters to find <span className="ptw-th__pts">up to 60</span></th>
-              <th scope="col">Persuadables left <span className="ptw-th__pts">up to 30</span></th>
-              <th scope="col">Last knocked <span className="ptw-th__pts">up to 10</span></th>
+              <th scope="col">{wt('win.table.turf')}</th>
+              <th scope="col">{wt('win.table.score')}</th>
+              <th scope="col">{wt('win.table.find')} <span className="ptw-th__pts">{wt('win.table.upTo', { count: 60 })}</span></th>
+              <th scope="col">{wt('win.table.persuadablesLeft')} <span className="ptw-th__pts">{wt('win.table.upTo', { count: 30 })}</span></th>
+              <th scope="col">{wt('win.table.lastKnocked')} <span className="ptw-th__pts">{wt('win.table.upTo', { count: 10 })}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -522,7 +524,7 @@ function TurfList({ turfs, campaignRate }) {
                 <td className="num mono">{t.rank}</td>
                 <th scope="row" className="ptw-turfs__name">
                   <Link to={`/map?turf=${encodeURIComponent(t.id)}`}>{t.name}</Link>
-                  <span className="ptw-cell__sub">{plural(t.doors, 'door')} · {plural(t.people, 'person', 'people')}</span>
+                  <span className="ptw-cell__sub">{counted('win.table.doors', t.doors)} · {counted('win.table.people', t.people)}</span>
                 </th>
                 <td>
                   <span className="ptw-score"><span className="ptw-score__n mono">{t.score}</span><Chip t={t} /></span>
@@ -534,18 +536,18 @@ function TurfList({ turfs, campaignRate }) {
                 </td>
                 <td>
                   <span className="ptw-cell__main mono">{num(t.persuadables)}</span>{t.priority !== 'done' && <Points n={t.parts.persuade} />}
-                  <span className="ptw-cell__sub">rated 3</span>
+                  <span className="ptw-cell__sub">{wt('win.table.ratedThree')}</span>
                 </td>
                 <td>
                   <span className="ptw-cell__main">{lastWords(t)}</span>{t.priority !== 'done' && <Points n={t.parts.rest} />}
-                  <span className="ptw-cell__sub">{t.knocked ? `${plural(t.knocked, 'door')} knocked` : 'no doors knocked'}</span>
+                  <span className="ptw-cell__sub">{t.knocked ? counted('win.table.knocked', t.knocked) : wt('win.table.noKnocked')}</span>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {campaignRate != null && <p className="ops-meta ptw-avg">Your turfs’ average: {rate1(campaignRate)} supporters per 100 doors knocked.</p>}
+      {campaignRate != null && <p className="ops-meta ptw-avg">{wt('win.table.avg', { rate: rate1(campaignRate) })}</p>}
     </>
   );
 }
@@ -556,18 +558,18 @@ function HowScore({ rules, campaignRate }) {
   return (
     <div className="ptw-how">
       <button type="button" className="disclose" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}>
-        How the score works
+        {wt('win.score.title')}
       </button>
       {open && (
         <div id={id} className="ptw-how__body">
-          <p>Each turf gets up to 100 points, compared with your other turfs:</p>
+          <p>{wt('win.score.intro')}</p>
           <ul>
-            <li><strong>Up to {rules.find}</strong> for supporters still to find: doors not yet knocked × supporters per 100 doors knocked. The turf with the most gets all {rules.find}.</li>
-            <li><strong>Up to {rules.persuade}</strong> for persuadables left — people rated 3. The turf with the most gets all {rules.persuade}.</li>
-            <li><strong>Up to {rules.rest}</strong> for time since the last knock: {rules.restDays} days or more (or never) gets all {rules.rest}.</li>
+            <li>{wt('win.score.find', { upto: <strong key="upto">{wt('win.score.upTo', { points: rules.find })}</strong>, points: rules.find })}</li>
+            <li>{wt('win.score.persuade', { upto: <strong key="upto">{wt('win.score.upTo', { points: rules.persuade })}</strong>, points: rules.persuade })}</li>
+            <li>{wt('win.score.rest', { upto: <strong key="upto">{wt('win.score.upTo', { points: rules.rest })}</strong>, days: rules.restDays, points: rules.rest })}</li>
           </ul>
-          <p>A turf with under {rules.minKnocked} doors knocked uses your turfs’ average{campaignRate != null ? ` (${rate1(campaignRate)} per 100)` : ''} until it has its own.
-            {' '}Work next: {rules.next} points or more · Soon: {rules.soon}–{rules.next - 1} · Later: under {rules.soon}.</p>
+          <p>{campaignRate != null ? wt('win.score.underAvg', { count: rules.minKnocked, rate: rate1(campaignRate) }) : wt('win.score.under', { count: rules.minKnocked })}
+            {' '}{wt('win.score.bands', { next: rules.next, from: rules.soon, to: rules.next - 1, soon: rules.soon })}</p>
         </div>
       )}
     </div>
@@ -582,16 +584,16 @@ function NumbersSaid({ d, onEdit }) {
         {d.races.map((r) => (
           <li key={r.code}>
             <strong>{r.label}:</strong>{' '}
-            {r.set ? <>{howWords(r)}{r.inputs?.vote_rate ? ` · ${pace(r.inputs.vote_rate)}% of supporters vote` : ''} → {plural(r.supporters_needed, 'supporter')} needed</> : <span className="muted">not set</span>}
+            {r.set ? <>{howWords(r)}{r.inputs?.vote_rate ? ` ${wt('win.said.rate', { rate: pace(r.inputs.vote_rate) })}` : ''} {counted('win.said.needed', r.supporters_needed)}</> : <span className="muted">{wt('win.said.notSet')}</span>}
           </li>
         ))}
         <li>
-          <strong>Election day:</strong>{' '}
-          {d.election.day ? <>{dayWords(d.election.day)}{d.election.from === 'gotv' && <span className="muted"> (from GOTV &amp; voting days)</span>}</> : <span className="muted">not set</span>}
+          <strong>{wt('win.said.electionDay')}</strong>{' '}
+          {d.election.day ? <>{dayWords(d.election.day)}{d.election.from === 'gotv' && <span className="muted"> {wt('win.said.fromGotv')}</span>}</> : <span className="muted">{wt('win.said.notSet')}</span>}
         </li>
       </ul>
-      {onEdit ? <button type="button" className="btn ops-tap" onClick={onEdit}>Change the numbers</button>
-        : <p className="ops-meta">A manager changes these.</p>}
+      {onEdit ? <button type="button" className="btn ops-tap" onClick={onEdit}>{wt('win.said.change')}</button>
+        : <p className="ops-meta">{wt('win.said.manager')}</p>}
     </>
   );
 }
@@ -632,18 +634,18 @@ const problemsOf = (f) => {
   const out = {};
   if (isBlank(f)) return out;
   const pct = (k, words) => {
-    if (String(f[k]).trim() && tenths(f[k]) == null) out[k] = `${words}: a percent from 0.1 to 100`;
+    if (String(f[k]).trim() && tenths(f[k]) == null) out[k] = wt('win.err.pct', { field: words });
   };
   if (f.how === 'direct') {
-    if (!wholeOf(f.votes)) out.votes = 'Votes needed: a whole number';
+    if (!wholeOf(f.votes)) out.votes = wt('win.err.votes');
   } else {
-    if (!wholeOf(f.eligible)) out.eligible = 'Eligible voters: a whole number';
-    if (!String(f.turnout).trim()) out.turnout = 'Turnout: a percent';
-    if (!String(f.share).trim()) out.share = 'Share needed: a percent';
-    pct('turnout', 'Turnout');
-    pct('share', 'Share needed');
+    if (!wholeOf(f.eligible)) out.eligible = wt('win.err.eligible');
+    if (!String(f.turnout).trim()) out.turnout = wt('win.err.turnout');
+    if (!String(f.share).trim()) out.share = wt('win.err.share');
+    pct('turnout', wt('win.field.turnout'));
+    pct('share', wt('win.field.share'));
   }
-  pct('vote_rate', 'Supporters who vote');
+  pct('vote_rate', wt('win.field.voteRate'));
   return out;
 };
 const toInput = (f) => {
@@ -688,15 +690,15 @@ function NumbersForm({ d, onDone }) {
     }
   };
   return (
-    <form className="ptw-form" onSubmit={save} aria-label="The numbers" noValidate>
+    <form className="ptw-form" onSubmit={save} aria-label={wt('win.numbers.title')} noValidate>
       {d.election.from === 'gotv' ? (
-        <p className="ptw-form__line">Election day: <strong>{dayWords(d.election.day)}</strong> — from <Link to="/voted">GOTV &amp; voting days</Link> (change it there).</p>
+        <p className="ptw-form__line">{wt('win.form.fromGotv', { day: <strong key="day">{dayWords(d.election.day)}</strong>, link: <Link key="link" to="/voted">{wt('win.gotvDays')}</Link> })}</p>
       ) : (
         <div className="field ptw-field">
-          <label htmlFor="ptw-day">Election day</label>
+          <label htmlFor="ptw-day">{wt('win.form.electionDay')}</label>
           <input id="ptw-day" ref={firstRef} type="date" className="input ptw-date" value={day} disabled={busy}
             aria-describedby="ptw-day-hint" onChange={(e) => setDay(e.target.value)} />
-          <span className="ptw-hint" id="ptw-day-hint">The pace a week counts down to it.</span>
+          <span className="ptw-hint" id="ptw-day-hint">{wt('win.form.dayHint')}</span>
         </div>
       )}
       {d.races.map((r, i) => (
@@ -704,10 +706,10 @@ function NumbersForm({ d, onDone }) {
           problems={tried ? problems[r.code] : {}} firstRef={i === 0 && d.election.from === 'gotv' ? firstRef : null} />
       ))}
       {error && <p className="error" role="alert">{error}</p>}
-      {tried && bad && <p className="error" role="alert">Check the boxes marked above.</p>}
+      {tried && bad && <p className="error" role="alert">{wt('win.form.check')}</p>}
       <div className="ops-actions ptw-form__actions">
-        <button type="submit" className="btn btn-primary ops-tap" disabled={busy || !online}>{busy ? 'Saving…' : 'Save'}</button>
-        <button type="button" className="btn btn-quiet ops-tap" onClick={onDone} disabled={busy}>Cancel</button>
+        <button type="submit" className="btn btn-primary ops-tap" disabled={busy || !online}>{busy ? wt('win.form.saving') : wt('win.form.save')}</button>
+        <button type="button" className="btn btn-quiet ops-tap" onClick={onDone} disabled={busy}>{wt('win.form.cancel')}</button>
         {!online && <NeedsSignal />}
       </div>
     </form>
@@ -735,8 +737,8 @@ function RaceFields({ race, f, onChange, busy, problems, firstRef }) {
   return (
     <fieldset className="ptw-race-fields">
       <legend>{race.label}</legend>
-      <div className="ptw-how-pick" role="radiogroup" aria-label={`${race.label}: the votes needed`}>
-        {[['direct', 'I know the votes needed'], ['worked', 'Work it out']].map(([v, words]) => (
+      <div className="ptw-how-pick" role="radiogroup" aria-label={wt('win.form.howAria', { label: race.label })}>
+        {[['direct', wt('win.form.direct')], ['worked', wt('win.form.worked')]].map(([v, words]) => (
           <label key={v} className={`ptw-pick${f.how === v ? ' is-on' : ''}`}>
             <input type="radio" name={`${base}-how`} value={v} checked={f.how === v} disabled={busy} onChange={() => onChange({ how: v })} />
             {words}
@@ -744,18 +746,18 @@ function RaceFields({ race, f, onChange, busy, problems, firstRef }) {
         ))}
       </div>
       {f.how === 'direct'
-        ? box('votes', 'Votes needed to win', 'The votes your candidate needs to win a seat in this race.', { first: true })
+        ? box('votes', wt('win.form.votes'), wt('win.form.votesHint'), { first: true })
         : (
           <>
-            {box('eligible', 'Eligible voters', 'Everyone who can vote in this race.', { first: true })}
-            {box('turnout', 'Turnout', 'Of them, how many you expect to vote.', { pct: true, decimal: true })}
-            {box('share', 'Share needed', 'Of those who vote, how many must vote for you to win.', { pct: true, decimal: true })}
+            {box('eligible', wt('win.form.eligible'), wt('win.form.eligibleHint'), { first: true })}
+            {box('turnout', wt('win.field.turnout'), wt('win.form.turnoutHint'), { pct: true, decimal: true })}
+            {box('share', wt('win.field.share'), wt('win.form.shareHint'), { pct: true, decimal: true })}
           </>
         )}
-      {box('vote_rate', 'Supporters who vote (optional)', 'Of the supporters you find, how many you expect to vote. Blank: all of them.', { pct: true, decimal: true })}
+      {box('vote_rate', wt('win.form.voteRate'), wt('win.form.voteRateHint'), { pct: true, decimal: true })}
       <p className="ptw-preview" aria-live="polite">
-        {p ? <><strong className="mono">{num(p.votes)}</strong> votes needed → <strong className="mono">{num(p.supporters)}</strong> supporters to find</>
-          : isBlank(f) ? <span className="muted">Not set — leave it blank to keep this race off.</span> : <span className="muted">Fill in the boxes to see the numbers.</span>}
+        {p ? wt('win.form.preview', { votes: <strong key="votes" className="mono">{num(p.votes)}</strong>, supporters: <strong key="supporters" className="mono">{num(p.supporters)}</strong> })
+          : isBlank(f) ? <span className="muted">{wt('win.form.notSet')}</span> : <span className="muted">{wt('win.form.fill')}</span>}
       </p>
     </fieldset>
   );
