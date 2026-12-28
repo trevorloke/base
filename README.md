@@ -1690,6 +1690,31 @@ held a place on has ended, the doors and conversations they logged on it and
 the blocks they talked on, counted from half an hour before it began to an
 hour after it ended. It works before any blocks are loaded.
 
+### A city, a riding, a province or the country
+
+A campaign is not always a city, so the map has a scope (`map_scopes`,
+action `blocks.scope`, manager only; `SCOPES` in `server/ext/blocks/rules.js`):
+
+| Scope | Units | Grouped by | A unit lights when |
+|---|---|---|---|
+| city | blocks | neighbourhoods | anyone on it has been reached |
+| riding | blocks | neighbourhoods | anyone on it has been reached |
+| province | ridings | regions | a share of its people on file have been reached |
+| country | ridings | provinces | a share of its people on file have been reached |
+
+Until a manager says, a `bc-provincial` or `federal` campaign is one riding
+and anything else is a city. For a province or the country the share is 1 in
+100 unless the campaign sets its own (0 to 100; at 0 one conversation lights
+a riding). The loader reads an electoral boundary file's usual properties
+(`ED_NAME`, `FEDENAME`, `PRENAME`, `region` and others in `geojson.js`). The
+win meter's arithmetic is the same at every scope. A volunteer's own blocks
+and the turf table show only where the units are blocks.
+
+Known limits: an outline is thinned to 400 corners, a riding made of several
+pieces keeps its largest (islands are not drawn, though people on them still
+count only if inside the kept outline), and counting hundreds of large
+ridings against a full provincial list has not been measured.
+
 ## Crews: seats, and who to ask
 
 `/crews` (desk) shows the shifts of the next 14 days as seats: how many are

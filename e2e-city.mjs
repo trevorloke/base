@@ -194,6 +194,48 @@ await vpage.screenshot({ path: `${SHOTS}/06-shift-wrap-390.png` });
 await vpage.locator('[data-testid="my-blocks"]').scrollIntoViewIfNeeded();
 await vpage.screenshot({ path: `${SHOTS}/05-my-blocks-390.png` });
 
+// ── The same screen for a whole province: ridings by region ──
+await page.setViewportSize({ width: 1360, height: 900 });
+await page.goto(`${ADMIN}/city`, { waitUntil: 'domcontentloaded' });
+await page.waitForSelector('[data-testid="city-scope"]', { state: 'attached', timeout: 15000 });
+await page.locator('.city-again summary', { hasText: 'What this map covers' }).click();
+const scopeForm = page.locator('[data-testid="city-scope"]');
+check('a manager is asked what the map covers, and a city is the start', await scopeForm.locator('input[value="city"]').isChecked() && await scopeForm.locator('.city-scope__pct').count() === 0);
+await scopeForm.locator('input[value="province"]').check();
+check('a province asks what share of a riding lights it, starting at 1 in 100', await scopeForm.locator('.city-scope__pct').inputValue() === '1');
+await scopeForm.locator('.city-scope__pct').fill('half');
+await scopeForm.locator('button[type="submit"]').click();
+check('a share that is not a number is refused in plain words', /whole number from 0 to 100/.test(await scopeForm.locator('[role="alert"]').innerText()));
+await scopeForm.locator('.city-scope__pct').fill('50');
+await scopeForm.locator('button[type="submit"]').click();
+await page.waitForFunction(() => document.querySelector('h1')?.textContent === 'Province', null, { timeout: 15000 });
+const sq = (lat, lng, props) => ({ type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates: [[[lng, lat], [lng + 0.01, lat], [lng + 0.01, lat + 0.01], [lng, lat + 0.01], [lng, lat]]] } });
+// Two ridings that cover the same people as the blocks above (each a little wider than the made-up city), named the way Elections BC names them.
+const ridingsFile = { type: 'FeatureCollection', features: [
+  sq(49.185, -122.855, { ED_NAME: 'Riding One', region: 'South Coast' }), sq(49.185, -122.845, { ED_NAME: 'Riding Two', region: 'South Coast' }),
+  sq(54.0, -125.0, { ED_NAME: 'Riding Three', region: 'North' }),
+] };
+// Loaded through the screen's own loader, which now asks for ridings.
+await page.evaluate(() => document.querySelectorAll('details.city-again').forEach((d) => { d.open = true; }));
+const loadText = (await page.locator('.city-load').innerText()).replace(/\s+/g, ' ');
+check('the loader asks for a ridings file and region shapes', /Ridings file \(GeoJSON\)/.test(loadText) && /Region shapes/.test(loadText) && /Load ridings/.test(loadText), loadText.slice(0, 300));
+await files.nth(0).setInputFiles(asFile('ridings.geojson', ridingsFile));
+await go.click();
+await page.waitForFunction(() => /Loaded 3 ridings/.test(document.querySelector('.city-load')?.textContent || ''), null, { timeout: 15000 });
+check('a ridings file loads by its own names and regions', true);
+await sleep(600);
+const ptext = (await page.locator('.ops-page, main').first().innerText()).replace(/\s+/g, ' ');
+check('the screen speaks of ridings and regions, and says the rule', /Province/.test(ptext) && /50% of the people on file/.test(ptext) && /ridings? lit of 3/.test(ptext) && /Regions/.test(ptext) && !/Neighbourhoods|blocks lit/.test(ptext), ptext.slice(0, 1200));
+check('turfs stay with maps of blocks', await page.locator('.city-turfs').count() === 0);
+const regions = await page.locator('.city-table tbody tr').evaluateAll((rows) => rows.map((r) => r.cells[0].textContent.trim()));
+check('ridings are counted by region', JSON.stringify(regions) === JSON.stringify(['North', 'South Coast']), JSON.stringify(regions));
+check('1360: a province fits', await fits());
+await page.screenshot({ path: `${SHOTS}/07-province-1360.png`, fullPage: true });
+await page.setViewportSize({ width: 390, height: 844 });
+await sleep(300);
+check('390: a province fits', await fits());
+check('a volunteer’s own blocks leave their Today on a map of ridings', (await vapi('/blocks/mine')).json.loaded === false);
+
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();
 const failed = results.filter((r) => !r).length;
