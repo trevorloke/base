@@ -513,6 +513,18 @@ than a week after they came off is refused. Contacts are door, phone, text or
   added up by the server; it, *Needs you* and the gift list say *Loading…*
   while a read is out and *Unavailable — Try again* when one failed — never
   a dash or a block that isn't there.
+- **A list's use limits** (People → Import, a profile's *More details*,
+  Data; the desk): a voters list comes with terms, and in BC a candidate
+  agrees in writing to use it only for the election. Tick *This list came
+  with limits on its use* on the import, say what it may be used for and,
+  where its terms name one, the day it is to be gone. The terms stay with
+  the import and show on every person it created or added to. Data lists
+  each such list, the earliest day first, and marks one past its day while
+  people it brought in are still on file. Nothing is deleted for you: a
+  manager deletes what a list created under Data → Imports. A manager can
+  say, change or clear the limits of an import already on record
+  (`import.useLimit`). A volunteer reads none of it
+  (`server/ext/uselimits`).
 - **Voter number** (a profile's *More details*, the desk): the number a list
   of electors gives each voter. People → Import fills it from a *Voter ID*
   column and matches on it first — the same number is the same person
@@ -1459,6 +1471,14 @@ neither email nor texting connected an evening reminds nobody and marks
 nobody as reminded; with `BASE_JOBS=off` notices and reminders wait.
 
 ### Who may be emailed, texted or called
+
+Every place the server sends an email, a text or a call is listed in
+`server/test/send-sites.test.js`, each with how it settles this: it asks
+the rules below, or it is one text or one call from one person (its own
+checks: the do-not tags, STOP and a number that asked never to be reached
+again), or it is not a message to someone on the campaign's file about the
+campaign (a receipt, a sign-in link, a notice to the team), and the reason
+is written there. A new send site fails that test until someone says which.
 
 One place decides (`server/lib/reach.js`), and everything asks it: an email
 or a text to a list, the newsletter, a press release, a ladder's steps, a

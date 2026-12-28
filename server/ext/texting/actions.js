@@ -30,6 +30,7 @@ import {
   namesCampaign, withFooter, withAuthorized, hasBlanks,
 } from './rules.js';
 import { authorizedOf } from '../../lib/authorized.js';
+import { isBlocked } from '../../lib/blocks.js';
 import { smsReady, voiceReady, publicBase, sendSms, ringCaller } from './twilio.js';
 import {
   settingsFor, quietState, isOptedOut, applyOptOut, isFirstOut, tagsOf, inTouch, answerElsewhere,
@@ -77,6 +78,10 @@ const checkTextable = async (tx, ctx, { phone, person }) => {
     if (tags.includes(NO_TEXT_TAG)) throw httpError(409, `${firstWord(person.name)} opted out of texts`);
   }
   if (await isOptedOut(tx, ctx.workspaceId, phone)) throw httpError(409, 'Opted out of texts — they replied STOP');
+  // "Never contact this number again" (lib/blocks.js), which outlives the
+  // record it was said on: a text to a list already reads it (lib/reach.js),
+  // and so does one text from one person.
+  if (await isBlocked(tx, ctx.workspaceId, 'text', phone)) throw httpError(409, 'This number asked not to be texted again');
   const quiet = quietState(await settingsFor(tx, ctx.workspaceId), ctx.workspace);
   if (quiet.now) throw httpError(409, `Quiet hours — sending opens at ${quiet.opens}`);
   const recent = (await tx.query(
@@ -213,6 +218,8 @@ export const actions = {
       if (!to) throw httpError(400, `No number to call for ${firstWord(person.name)}`);
       if (tagsOf(person).includes(NO_CONTACT_TAG)) throw httpError(409, `${firstWord(person.name)} is marked do not contact`);
       if (tagsOf(person).includes(NO_CALL_TAG)) throw httpError(409, `${firstWord(person.name)} asked not to be called`);
+      // The same for a number someone asked never to be called on (lib/blocks.js).
+      if (await isBlocked(tx, ctx.workspaceId, 'call', to)) throw httpError(409, 'This number asked not to be called again');
       const quiet = quietState(await settingsFor(tx, ctx.workspaceId), ctx.workspace);
       if (quiet.now) throw httpError(409, `Quiet hours — calls open at ${quiet.opens}`);
 
