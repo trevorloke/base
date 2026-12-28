@@ -32,7 +32,7 @@ import '../editor.css';
 import './admin.css';
 import { ex } from '../brand.js';
 
-const TABS = [['members', 'Members'], ['candidates', 'Candidates'], ['teams', 'Teams'], ['permissions', 'Permissions'], ['services', 'Services'], ['campaign', 'Campaign'], ['brand', 'Brand'], ['languages', null]];
+const TABS = [['members', 'Members'], ['candidates', 'Candidates'], ['teams', 'Teams'], ['permissions', 'Permissions'], ['services', 'Services'], ['languages', null], ['campaign', 'Campaign'], ['brand', 'Brand']];
 const ROLE_WORD = { manager: 'Manager', treasurer: 'Treasurer', staff: 'Staff', volunteer: 'Volunteer', candidate: 'Candidate' };
 // The Permissions grid's columns. A candidate is a volunteer with a seat
 // (Candidates.jsx), with a column of their own.
