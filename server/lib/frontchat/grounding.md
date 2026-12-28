@@ -50,7 +50,7 @@ More about Volunteers and shifts
 Record each gift, send the receipt and see who to thank.
 More about Donations
 ## Website
-Build your site from sections and publish it on your own domain.
+Build your site from sections and publish it on your own domain, in any of the 116 languages a manager turns on.
 More about Website
 ## Training
 Build courses for volunteers, staff or the public from videos, documents and links, and see who has done each module.
@@ -84,7 +84,7 @@ Someone new walks in tonight, nervous and eager to help. There's no manual to re
 ## 17 languages of STOP, recognised
 When someone writes back to say stop, in whatever language they speak, they deserve to be heard the first time. In 17 languages, a STOP reply to your texts is recognised: a clear one opts the number out at once, and an unsure one is flagged for a person to decide. Every unsubscribe is honoured across email and texts.
 ## 256-bit fingerprint on every change
-The night before voting day, something on the list changes and you need to know who did it, and when. Every change your team makes is written to a tamper-evident history, each entry fingerprinted with a 256-bit code that takes in the one before it. Alter one entry and the chain no longer checks.
+The night before voting day, something on the list changes and you need to know who did it, and when. Every change your team makes is written to a tamper-evident history, each entry fingerprinted with a 256-bit code that takes in the one before it. Alter one entry and the chain no longer checks. The server checks it every night, and tells every manager if an entry changed.
 ## 2,900+ use cases tested
 Voting day is the worst day for software to break. So every change to base.win is tested against more than 2,900 use cases.
 ## $0 a month to start, from early 2027
@@ -93,7 +93,7 @@ Every dollar you raise should go to the race, not to software. Plans open in ear
 Election day won't move, and you can't lose weeks to setup. Set up in an afternoon, or let us do it for you with a launch package.
 ## Private and secure by design
 Every campaign's data sits in its own walled database, never pooled with anyone else's. Your list and your proprietary information are kept apart from every other campaign's.
-Two-step sign-in, permissions by role, encrypted connections and a tamper-evident history of every change guard it. Your team signs in at your own address. Your data is stored in the United States, in Oregon.
+Passkeys, two-step sign-in, permissions by role, encrypted connections, and a tamper-evident history that checks itself every night guard it. Your team signs in at your own address. Your data is stored in the United States, in Oregon.
 Team sign-in yourcampaign.base.win
 ## Who it's for
 ## Local candidates and slates
@@ -129,7 +129,7 @@ Book a call
 ### Is the demo real?
 Yes. It is the real base.win app, running a sample campaign. The sample data is not real.
 ### Is my data safe and private?
-Every campaign's data sits in its own walled database, never pooled with anyone else's. Only your team signs in, each seeing what their role allows. If base.win support ever opens your account to help, the visit shows in your history, and your managers can turn that off. Two-step sign-in and a tamper-evident history of every change your team makes protect your list. Your data is stored in the United States, in Oregon.
+Every campaign's data sits in its own walled database, never pooled with anyone else's. Only your team signs in, each seeing what their role allows. If base.win support ever opens your account to help, the visit shows in your history, and your managers can turn that off. Passkeys, two-step sign-in, and a tamper-evident history of every change your team makes protect your list. That history checks itself every night, and tells your managers if an entry was changed after it was written. Your data is stored in the United States, in Oregon.
 ### What does it cost?
 Plans open in early 2027 and start at $0 a month. See all plans, with setup and donation fees in the small print.
 ### How long does it take to get started?

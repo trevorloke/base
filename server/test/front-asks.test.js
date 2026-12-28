@@ -78,7 +78,7 @@ test('security wording: the owner’s walled database, never "its own service"; 
   const data = section('data');
   assert.match(data, /<h2 id="data-h">Private and secure by design<\/h2>/);
   const words = text(data);
-  for (const said of ['its own walled database', 'proprietary information', 'Two-step sign-in', 'permissions by role', 'tamper-evident history']) assert.ok(words.includes(said), said);
+  for (const said of ['its own walled database', 'proprietary information', 'Passkeys', 'two-step sign-in', 'permissions by role', 'tamper-evident history']) assert.ok(words.includes(said), said);
   assert.match(text(page), /Each campaign's data in its own private database/);
   assert.match(page, /<li class="opt"><a href="\/trust\/">Trust<\/a><\/li>/, 'the bar links the trust page');
 });
