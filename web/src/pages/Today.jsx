@@ -88,7 +88,7 @@ import { demoServer, t as demoT } from '../demo.js';
 import { eventsOn } from '../events-words.js';
 import { liveT } from '../lang-store.js';
 import CrewAsks from '../components/CrewAsks.jsx';
-import MyBlocks from '../components/MyBlocks.jsx';
+import MyBlocks, { ShiftWrap } from '../components/MyBlocks.jsx';
 import Echo from '../components/Echo.jsx';
 import todayEnglish from '@base-win/shared/i18n/en/today.js';
 import decideEnglish from '@base-win/shared/i18n/en/decide.js';
@@ -1044,6 +1044,8 @@ function VolunteerToday({ b, me }) {
       <CrewAsks me={me} />
       {/* What they logged, since done by someone else (ext/echo). */}
       <Echo me={me} />
+      {/* The shift they just finished: what they logged on it (ext/blocks). */}
+      <ShiftWrap />
 
       <ul className="today-rows today-next">
         <VoteInfoRow b={b} />

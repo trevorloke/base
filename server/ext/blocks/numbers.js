@@ -50,7 +50,8 @@ export const turfCrews = async (db, ws) => (await db.query(
 // The blocks one member has had a real conversation on: block id → when
 // their first one there was. Counted from the contacts they logged
 // themselves, the same way a block is lit.
-export const myBlocks = async (db, ws, userId) => (await db.query(
+// from and to, when given, keep only the conversations in that stretch of time.
+export const myBlocks = async (db, ws, userId, from = null, to = null) => (await db.query(
   `with b as materialized (
      select id, s, w, n, e, ('(' || pts || ')')::polygon as poly from blocks where workspace_id = $1
    )
@@ -61,10 +62,42 @@ export const myBlocks = async (db, ws, userId) => (await db.query(
          from contacts c
          join persons p on p.id = c.person_id and p.workspace_id = c.workspace_id
         where c.workspace_id = $1 and c.created_by = $2 and c.outcome = 'contacted'
+          and ($3::timestamptz is null or c.created_at >= $3::timestamptz)
+          and ($4::timestamptz is null or c.created_at <= $4::timestamptz)
           and p.deleted_at is null and p.lat is not null
           and p.lat >= b.s and p.lat <= b.n and p.lng >= b.w and p.lng <= b.e
           and point(p.lng, p.lat) <@ b.poly
      ) per
     where per.at is not null`,
-  [ws, userId],
+  [ws, userId, from, to],
 )).rows;
+
+// The shift a member most lately finished: one they held a place on (found
+// by their sign-in email, as a shift's crew is) that ended in the last 18
+// hours. A shift with no end is taken as two hours long.
+export const WRAP_HOURS = 18;
+export const lastShiftOf = async (db, ws, email) => (await db.query(
+  `select s.id, s.title, s.starts_at, coalesce(s.ends_at, s.starts_at + interval '2 hours') as ends_at
+     from shift_assignments a
+     join persons p on p.id = a.person_id and p.workspace_id = a.workspace_id and p.deleted_at is null and lower(p.email) = lower($2)
+     join shifts s on s.id = a.shift_id and s.deleted_at is null
+    where a.workspace_id = $1 and a.status not in ('declined', 'no_show')
+      and coalesce(s.ends_at, s.starts_at + interval '2 hours') <= now()
+      and coalesce(s.ends_at, s.starts_at + interval '2 hours') > now() - make_interval(hours => ${WRAP_HOURS})
+    order by coalesce(s.ends_at, s.starts_at + interval '2 hours') desc, s.id
+    limit 1`,
+  [ws, String(email || '')],
+)).rows[0] || null;
+
+// What a member logged in a stretch of time: doors knocked, and real
+// conversations by any channel.
+export const myTalks = async (db, ws, userId, from, to) => {
+  const r = (await db.query(
+    `select count(*) filter (where channel = 'door')::int as doors,
+            count(*) filter (where outcome = 'contacted')::int as conversations
+       from contacts
+      where workspace_id = $1 and created_by = $2 and created_at >= $3::timestamptz and created_at <= $4::timestamptz`,
+    [ws, userId, from, to],
+  )).rows[0];
+  return { doors: Number(r?.doors) || 0, conversations: Number(r?.conversations) || 0 };
+};

@@ -172,6 +172,22 @@ test('a conversation lights its block; the desk reads the meter; managers load',
   assert.equal(JSON.stringify(mine).includes('needed'), false, 'never what a neighbourhood needs');
   assert.equal(JSON.stringify(mine).includes('Person'), false, 'and nobody by name');
 
+  // The shift wrap. No shift lately: nothing. Then a shift Vi held a place on, ended ten minutes ago.
+  assert.deepEqual(ok(await vol.get('/api/blocks/wrap')), { shift: null });
+  const viPerson = newId();
+  await db.query('insert into persons (id, workspace_id, name, email) values ($1, $2, $3, $4)', [viPerson, ws, 'Vi Example', volUser.email]);
+  const shiftId = newId();
+  const ago = (min) => new Date(Date.now() - min * 60_000).toISOString();
+  await db.query('insert into shifts (id, workspace_id, title, starts_at, ends_at) values ($1, $2, $3, $4, $5)', [shiftId, ws, 'Evening canvass', ago(190), ago(10)]);
+  await db.query("insert into shift_assignments (id, workspace_id, shift_id, person_id, status) values ($1, $2, $3, $4, 'confirmed')", [newId(), ws, shiftId, viPerson]);
+  // Her four contacts were logged just now, inside the hour after it ended: 4 doors, 3 conversations,
+  // 2 on blocks (E1, lit before by the manager; W2, lit by her). One from yesterday does not count.
+  await db.query("insert into contacts (id, workspace_id, person_id, channel, outcome, created_by, created_at) values ($1, $2, $3, 'door', 'contacted', $4, $5)", [newId(), ws, ids.w1, volUser.id, ago(60 * 26)]);
+  const wrap = ok(await vol.get('/api/blocks/wrap'));
+  assert.deepEqual([wrap.shift.id, wrap.shift.title, wrap.doors, wrap.conversations, wrap.loaded, wrap.blocks, wrap.first],
+    [shiftId, 'Evening canvass', 4, 3, true, 2, 1]);
+  assert.deepEqual(ok(await mgr.get('/api/blocks/wrap')), { shift: null }, 'only the one who was on it');
+
   // Loading again replaces; clearing empties; the event log holds.
   assert.equal(ok(await mgr.action('blocks.load', { geojson: { type: 'FeatureCollection', features: file.features.slice(0, 2) } })).blocks, 2);
   assert.equal(ok(await mgr.get('/api/blocks?fresh=1')).blocks.length, 2);

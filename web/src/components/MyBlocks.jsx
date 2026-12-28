@@ -46,3 +46,29 @@ export default function MyBlocks() {
     </section>
   );
 }
+
+// The shift wrap (GET /api/blocks/wrap): the shift they just finished, with
+// the doors and conversations they logged on it and the blocks they talked
+// on. Shown for 18 hours after it ends, and only when they logged something.
+export const WRAP_KEY = ['blocks', 'wrap'];
+export function ShiftWrap() {
+  const q = useQuery({ queryKey: WRAP_KEY, queryFn: ({ signal }) => apiGet('/blocks/wrap', { signal }), refetchInterval: 5 * 60_000, retry: 0 });
+  const d = q.data;
+  if (!d?.shift || !(d.doors > 0 || d.conversations > 0)) return null;
+  return (
+    <section className="my-blocks my-blocks--wrap" aria-labelledby="shift-wrap-h" data-testid="shift-wrap">
+      <h2 className="today-h" id="shift-wrap-h">{t('myblocks.wrap.h', { title: d.shift.title })}</h2>
+      <p className="my-blocks__nums">
+        <span><strong>{t('myblocks.wrap.doors', { n: d.doors })}</strong></span>
+        <span><strong>{t('myblocks.wrap.talks', { n: d.conversations })}</strong></span>
+      </p>
+      {d.loaded && d.blocks > 0 && (
+        <p className="my-blocks__line">
+          {t('myblocks.wrap.blocks', { n: d.blocks })}
+          {d.first > 0 && <> {t('myblocks.wrap.first', { n: d.first })}</>}
+        </p>
+      )}
+      <p className="my-blocks__thanks">{t('myblocks.wrap.thanks')}</p>
+    </section>
+  );
+}

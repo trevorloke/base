@@ -1685,6 +1685,11 @@ and never what a neighbourhood needs, which comes from the win number and stays
 with the desk. A volunteer's Today shows it as "Your blocks"
 (`web/src/components/MyBlocks.jsx`) once the city's blocks are loaded.
 
+The shift wrap is `GET /api/blocks/wrap`: for 18 hours after a shift a member
+held a place on has ended, the doors and conversations they logged on it and
+the blocks they talked on, counted from half an hour before it began to an
+hour after it ended. It works before any blocks are loaded.
+
 ## Crews: seats, and who to ask
 
 `/crews` (desk) shows the shifts of the next 14 days as seats: how many are

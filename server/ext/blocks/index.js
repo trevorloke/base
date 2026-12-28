@@ -35,7 +35,7 @@ import { readSettings } from '../pathtowin/actions.js';
 import { winNumber } from '../pathtowin/rules.js';
 import { blocksFrom, shapeOf, MAX_BLOCKS } from './geojson.js';
 import { pointInPolygon } from '../../lib/geo.js';
-import { blockRows, turfCrews, myBlocks } from './numbers.js';
+import { blockRows, turfCrews, myBlocks, lastShiftOf, myTalks } from './numbers.js';
 import { shareOf, tally, meterOf, ownersOf, mineOf } from './rules.js';
 
 export const sql = `
@@ -162,6 +162,28 @@ api.get('/blocks/mine', async (c) => {
   const { rows } = await rowsFor(db, ws, false);
   if (!rows.length) return c.json({ loaded: false, blocks: [], lit: 0, first: 0, neighbourhoods: [] });
   return c.json({ loaded: true, ...mineOf(rows, await myBlocks(db, ws, ctx.user.id)) });
+});
+
+// The shift wrap: the shift a member just finished, with what they logged
+// on it and the blocks they talked on and lit. From half an hour before it
+// began to an hour after it ended, since people start early and log late.
+// Works before any blocks are loaded: then it is doors and conversations.
+const EARLY_MS = 30 * 60_000;
+const LATE_MS = 60 * 60_000;
+api.get('/blocks/wrap', async (c) => {
+  const db = c.get('db');
+  const ctx = c.get('ctx');
+  const ws = ctx.workspaceId;
+  const shift = await lastShiftOf(db, ws, ctx.user.email);
+  if (!shift) return c.json({ shift: null });
+  const from = new Date(new Date(shift.starts_at).getTime() - EARLY_MS).toISOString();
+  const to = new Date(new Date(shift.ends_at).getTime() + LATE_MS).toISOString();
+  const [talks, { rows }] = await Promise.all([myTalks(db, ws, ctx.user.id, from, to), rowsFor(db, ws, false)]);
+  const mine = rows.length ? mineOf(rows, await myBlocks(db, ws, ctx.user.id, from, to)) : null;
+  return c.json({
+    shift: { id: shift.id, title: shift.title, starts_at: shift.starts_at, ends_at: shift.ends_at },
+    ...talks, loaded: rows.length > 0, blocks: mine?.lit ?? 0, first: mine?.first ?? 0,
+  });
 });
 
 // A logged conversation, an import, the sample, a person moved or removed:
