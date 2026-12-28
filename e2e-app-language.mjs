@@ -244,6 +244,25 @@ try {
     const wsetText = await page.locator('.wb-page').first().innerText().catch(() => '');
     check('Website settings read in French', /Paramètres du site Web/.test(wsetText) && /Barre de titre/.test(wsetText) && /Qui est derrière le site/.test(wsetText) && /Votre propre domaine/.test(wsetText) && !/Website settings|Title bar|Announcement bar|Your own domain|No button/.test(wsetText), wsetText.replace(/\n/g, ' / ').slice(0, 500));
 
+    // The list of other websites reads in French.
+    await page.goto(`${BASE}/admin/website/sites`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Aucun autre site Web').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const sitesText = await page.locator('.wb-page').first().innerText().catch(() => '');
+    check('Other websites read in French', /Autres sites Web/.test(sitesText) && /De petits sites sur leur propre domaine/.test(sitesText) && /Nouveau site Web/.test(sitesText) && !/No other websites yet|Small sites on their own/.test(sitesText), sitesText.slice(0, 300));
+
+    // One of the other websites, and its Domain screen, read in French.
+    const site = await page.request.post(`${BASE}/api/actions/site.microsite.create`, { headers: { origin: BASE }, data: { name: 'Vote Yes' } });
+    const siteId = (await site.json().catch(() => ({})))?.microsite?.id;
+    check('another website to open', site.ok() && Boolean(siteId), String(site.status()));
+    await page.goto(`${BASE}/admin/website/sites/${siteId}`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Avant la mise en ligne').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const siteText = await page.locator('.ms-page').first().innerText().catch(() => '');
+    check('Another website reads in French', /← Autres sites Web/.test(siteText) && /Avant la mise en ligne/.test(siteText) && /Inscriptions/.test(siteText) && /Mettre en ligne/.test(siteText) && /Apparence/.test(siteText) && !/Before it goes live|Sign-ups|Go live/.test(siteText), siteText.slice(0, 300));
+    await page.goto(`${BASE}/admin/website/sites/${siteId}/domain`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Aucun domaine pour l’instant').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const domText = await page.locator('.ms-page').first().innerText().catch(() => '');
+    check('A website’s Domain screen reads in French', /Domaine/.test(domText) && /Aucun domaine pour l’instant/.test(domText) && /Enregistrer l’adresse/.test(domText) && !/No domain yet|Save the address/.test(domText), domText.slice(0, 300));
+
     // Lists: the list of lists and the new-list form read in French.
     await page.goto(`${BASE}/admin/lists`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Listes', level: 1 }).waitFor({ timeout: 15000 }).catch(() => {});

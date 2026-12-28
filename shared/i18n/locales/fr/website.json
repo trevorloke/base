@@ -1949,5 +1949,574 @@
     },
     "source_hash": "51fd96f7b4dfc56e",
     "origin": "claude"
+  },
+  "website.ms.and": {
+    "text": "et",
+    "source_hash": "96498d168c7ab045",
+    "origin": "claude"
+  },
+  "website.ms.back.list": {
+    "text": "← Autres sites Web",
+    "source_hash": "2228a1f0059a98e5",
+    "origin": "claude"
+  },
+  "website.ms.back.site": {
+    "text": "← {name}",
+    "source_hash": "3fbef9d1e6d8b5af",
+    "origin": "claude"
+  },
+  "website.ms.theWebsite": {
+    "text": "Le site Web",
+    "source_hash": "7d61a4b4023138a2",
+    "origin": "claude"
+  },
+  "website.ms.deleted": {
+    "text": "Ce site Web est supprimé.",
+    "source_hash": "6513ad74c8939457",
+    "origin": "claude"
+  },
+  "website.ms.deletedHeld": {
+    "text": "Ce site Web est supprimé. {host} affiche « Ce site Web a fermé » jusqu’à ce qu’un gestionnaire libère l’adresse.",
+    "source_hash": "a436232b59626712",
+    "origin": "claude"
+  },
+  "website.ms.backOverview": {
+    "text": "Retour à son aperçu",
+    "source_hash": "20ff11f634df283a",
+    "origin": "claude"
+  },
+  "website.ms.yes": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "website.ms.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "website.ms.check.home": {
+    "text": "Page d’accueil publiée",
+    "source_hash": "a6259352e8b67482",
+    "origin": "claude"
+  },
+  "website.ms.check.authorized": {
+    "text": "Mention « Autorisé par »",
+    "source_hash": "a610c8ab30438eb0",
+    "origin": "claude"
+  },
+  "website.ms.check.privacy": {
+    "text": "Lien vers la politique de confidentialité",
+    "source_hash": "221c392f9df2534c",
+    "origin": "claude"
+  },
+  "website.ms.check.done": {
+    "text": " : fait",
+    "source_hash": "f3f5624fbd70f5ed",
+    "origin": "claude"
+  },
+  "website.ms.check.fix": {
+    "text": " : pas encore — à corriger",
+    "source_hash": "2150926135790736",
+    "origin": "claude"
+  },
+  "website.ms.check.address": {
+    "text": "Adresse Web : {host}",
+    "source_hash": "dd75a128b5b77dd5",
+    "origin": "claude"
+  },
+  "website.ms.check.addressOptional": {
+    "text": "Adresse Web (facultatif)",
+    "source_hash": "bc7b40718c9c6285",
+    "origin": "claude"
+  },
+  "website.ms.said.back": {
+    "text": "{name} est de retour, en brouillon",
+    "source_hash": "4f7e71747c9487d5",
+    "origin": "claude"
+  },
+  "website.ms.said.deleted": {
+    "text": "{name} supprimé",
+    "source_hash": "3cde4197019b065d",
+    "origin": "claude"
+  },
+  "website.ms.said.renamed": {
+    "text": "Renommé",
+    "source_hash": "1521f66becdee604",
+    "origin": "claude"
+  },
+  "website.ms.said.live": {
+    "text": "{name} est en ligne",
+    "source_hash": "6c2645ab11b131fe",
+    "origin": "claude"
+  },
+  "website.ms.said.soon": {
+    "text": "{where} affiche « Bientôt en ligne »",
+    "source_hash": "15da42da12518ad6",
+    "origin": "claude"
+  },
+  "website.ms.said.released": {
+    "text": "Adresse libérée : {hosts}",
+    "source_hash": "5203f267a9e1ed93",
+    "origin": "claude"
+  },
+  "website.ms.said.checkOn": {
+    "text": "Les traductions s’affichent une fois qu’une personne les a vérifiées",
+    "source_hash": "3ce2b0b3d916e937",
+    "origin": "claude"
+  },
+  "website.ms.said.checkOff": {
+    "text": "Les traductions s’affichent dès qu’elles sont prêtes",
+    "source_hash": "51ddd757bee12808",
+    "origin": "claude"
+  },
+  "website.ms.said.saved": {
+    "text": "Enregistré — son adresse est {host}",
+    "source_hash": "4edc4065d2e4e843",
+    "origin": "claude"
+  },
+  "website.ms.said.removed": {
+    "text": "{host} retirée",
+    "source_hash": "a9980f563c651f95",
+    "origin": "claude"
+  },
+  "website.ms.bringBack": {
+    "text": "Le rétablir",
+    "source_hash": "8765003a98458da6",
+    "origin": "claude"
+  },
+  "website.ms.viewSite": {
+    "text": "Voir le site",
+    "source_hash": "96942c5a83338feb",
+    "origin": "claude"
+  },
+  "website.ms.newTab": {
+    "text": "(s’ouvre dans un nouvel onglet)",
+    "source_hash": "3d8f2492392013f9",
+    "origin": "claude"
+  },
+  "website.ms.working": {
+    "text": "En cours…",
+    "source_hash": "fb325013e637ae0b",
+    "origin": "claude"
+  },
+  "website.ms.goLive": {
+    "text": "Mettre en ligne",
+    "source_hash": "856833b740c16ea3",
+    "origin": "claude"
+  },
+  "website.ms.title": {
+    "text": "Site Web",
+    "source_hash": "cd84bd4e01cfb8f1",
+    "origin": "claude"
+  },
+  "website.ms.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.ms.rename": {
+    "text": "Renommer",
+    "source_hash": "f1f2d0ef17fa1ba5",
+    "origin": "claude"
+  },
+  "website.ms.name": {
+    "text": "Nom",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "website.ms.saveName": {
+    "text": "Enregistrer le nom",
+    "source_hash": "8639004a7714a9ac",
+    "origin": "claude"
+  },
+  "website.ms.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "website.ms.before": {
+    "text": "Avant la mise en ligne",
+    "source_hash": "b3cfe67c432c8976",
+    "origin": "claude"
+  },
+  "website.ms.managerLive": {
+    "text": "Un gestionnaire le met en ligne.",
+    "source_hash": "a811be2ce3fdb249",
+    "origin": "claude"
+  },
+  "website.ms.signups": {
+    "text": "Inscriptions",
+    "source_hash": "11f724d5d3989d38",
+    "origin": "claude"
+  },
+  "website.ms.howFar": {
+    "text": "Période",
+    "source_hash": "159ec2ecec4831fb",
+    "origin": "claude"
+  },
+  "website.ms.days": {
+    "text": "{count} jours",
+    "source_hash": "0c698622581ae6a6",
+    "origin": "claude"
+  },
+  "website.ms.inLast": {
+    "text": "au cours des {count} derniers jours",
+    "source_hash": "4b9dfadf5d11f926",
+    "origin": "claude"
+  },
+  "website.ms.whereFrom": {
+    "text": "D’où elles viennent",
+    "source_hash": "f81a821ece08e78c",
+    "origin": "claude"
+  },
+  "website.ms.thirty": {
+    "text": "(30 jours)",
+    "source_hash": "e3a533d6435b3f1b",
+    "origin": "claude"
+  },
+  "website.ms.none": {
+    "text": "Aucune inscription pour l’instant.",
+    "source_hash": "9955d6cd39b917bb",
+    "origin": "claude"
+  },
+  "website.ms.seeAll": {
+    "text": "Voir toutes les personnes venues de ce site",
+    "source_hash": "d2e183d88d72a3f8",
+    "origin": "claude"
+  },
+  "website.ms.waiting": {
+    "text": "{count} en attente",
+    "source_hash": "d5c07448eb23fe0d",
+    "origin": "claude"
+  },
+  "website.ms.allTranslated": {
+    "text": "tout est traduit",
+    "source_hash": "af81830eca0950e6",
+    "origin": "claude"
+  },
+  "website.ms.checkFirst": {
+    "text": "Afficher les traductions seulement après vérification par une personne",
+    "source_hash": "c35f92194fc18614",
+    "origin": "claude"
+  },
+  "website.ms.parts": {
+    "text": "{name} : ses sections",
+    "source_hash": "3dc0bd47455bff28",
+    "origin": "claude"
+  },
+  "website.ms.pages": {
+    "text": "Pages",
+    "source_hash": "f71c22cafb18cb19",
+    "origin": "claude"
+  },
+  "website.ms.look": {
+    "text": "Apparence",
+    "source_hash": "5a89063ebd5ecdc9",
+    "origin": "claude"
+  },
+  "website.ms.domain": {
+    "text": "Domaine",
+    "source_hash": "7da85cc7deca3d33",
+    "origin": "claude"
+  },
+  "website.ms.more": {
+    "text": "Plus d’options pour {name}",
+    "source_hash": "2fde46a4b6cf1641",
+    "origin": "claude"
+  },
+  "website.ms.takeOffline": {
+    "text": "Mettre hors ligne",
+    "source_hash": "2f54bda18943d92f",
+    "origin": "claude"
+  },
+  "website.ms.release": {
+    "text": "Libérer l’ancienne adresse",
+    "source_hash": "628a2942116cd825",
+    "origin": "claude"
+  },
+  "website.ms.delete": {
+    "text": "Supprimer",
+    "source_hash": "06a9920f0fc41c12",
+    "origin": "claude"
+  },
+  "website.ms.ask.offline": {
+    "text": "Mettre {where} hors ligne ?",
+    "source_hash": "8a4be9efe4d16114",
+    "origin": "claude"
+  },
+  "website.ms.ask.delete": {
+    "text": "Supprimer ce site Web ?",
+    "source_hash": "5603db78b3e1c699",
+    "origin": "claude"
+  },
+  "website.ms.ask.release": {
+    "text": "Libérer {hosts} ?",
+    "source_hash": "812e2cd5790abe0f",
+    "origin": "claude"
+  },
+  "website.ms.ask.remove": {
+    "text": "Retirer {host} ?",
+    "source_hash": "abe9626697a88aa8",
+    "origin": "claude"
+  },
+  "website.ms.releaseFirst": {
+    "text": "Retirez-la d’abord de Render — une fois libérée, l’adresse mène à la page de connexion de base.win.",
+    "source_hash": "7d1e4eff87fc5231",
+    "origin": "claude"
+  },
+  "website.ms.copy.copied": {
+    "text": "Copié",
+    "source_hash": "e308876b4950deaf",
+    "origin": "claude"
+  },
+  "website.ms.copy.select": {
+    "text": "Sélectionnez-le et copiez",
+    "source_hash": "05ddb7e658cc6536",
+    "origin": "claude"
+  },
+  "website.ms.copy.copy": {
+    "text": "Copier",
+    "source_hash": "605aae39f44a94a1",
+    "origin": "claude"
+  },
+  "website.ms.copy.domain": {
+    "text": "le domaine",
+    "source_hash": "480405e940d8bc76",
+    "origin": "claude"
+  },
+  "website.ms.copy.render": {
+    "text": "le domaine pour Render",
+    "source_hash": "b152ca5626e21379",
+    "origin": "claude"
+  },
+  "website.ms.copy.renderHost": {
+    "text": "l’adresse Render",
+    "source_hash": "83fe2e2e9d1d2f96",
+    "origin": "claude"
+  },
+  "website.ms.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "website.ms.dom.plan": {
+    "text": "Votre forfait Render doit permettre un autre domaine personnalisé.",
+    "source_hash": "af5a25a4ce18fc49",
+    "origin": "claude"
+  },
+  "website.ms.dom.its": {
+    "text": "Son adresse : {host}",
+    "source_hash": "4d5c0770667b6c0b",
+    "origin": "claude"
+  },
+  "website.ms.dom.none": {
+    "text": "Aucun domaine pour l’instant",
+    "source_hash": "86d479e527e0b0f6",
+    "origin": "claude"
+  },
+  "website.ms.dom.also": {
+    "text": "Aussi www.{host}. Tant qu’elle ne pointe pas ici, le site se trouve à {link}.",
+    "source_hash": "50d1253dd1074e46",
+    "origin": "claude"
+  },
+  "website.ms.dom.own": {
+    "text": "l’adresse que base.win lui donne",
+    "source_hash": "905909fadb289e21",
+    "origin": "claude"
+  },
+  "website.ms.dom.change": {
+    "text": "La changer",
+    "source_hash": "113be14959568f2c",
+    "origin": "claude"
+  },
+  "website.ms.dom.remove": {
+    "text": "Retirer l’adresse",
+    "source_hash": "2ed3ae530ca04c09",
+    "origin": "claude"
+  },
+  "website.ms.dom.closedHint": {
+    "text": "L’ancienne adresse affichera « Ce site Web a fermé » jusqu’à ce que vous la libériez.",
+    "source_hash": "9f9a2e207f310c68",
+    "origin": "claude"
+  },
+  "website.ms.dom.new": {
+    "text": "La nouvelle adresse",
+    "source_hash": "23f79c0293cb7e78",
+    "origin": "claude"
+  },
+  "website.ms.dom.web": {
+    "text": "Adresse Web",
+    "source_hash": "7e5394352ac16255",
+    "origin": "claude"
+  },
+  "website.ms.dom.alone": {
+    "text": "Le domaine seul ; le www. est ajouté.",
+    "source_hash": "0f01ee3ac5ff524b",
+    "origin": "claude"
+  },
+  "website.ms.dom.save": {
+    "text": "Enregistrer l’adresse",
+    "source_hash": "b8ad4de5901cb9f8",
+    "origin": "claude"
+  },
+  "website.ms.dom.managerSets": {
+    "text": "Un gestionnaire définit l’adresse.",
+    "source_hash": "a870f6618dd5d8cd",
+    "origin": "claude"
+  },
+  "website.ms.steps.title": {
+    "text": "Ensuite, dans cet ordre",
+    "source_hash": "8280dfbd21dcc05e",
+    "origin": "claude"
+  },
+  "website.ms.steps.buy": {
+    "text": "Achetez le domaine chez un registraire de votre choix (le compte reste le vôtre).",
+    "source_hash": "08d0f8cd5184b330",
+    "origin": "claude"
+  },
+  "website.ms.steps.render": {
+    "text": "Dans Render, ouvrez le service base.win → Settings → Custom Domains → Add {host}. Render ajoute aussi www.{plain}.",
+    "source_hash": "1c5a93069ddd8939",
+    "origin": "claude"
+  },
+  "website.ms.steps.records": {
+    "text": "Chez votre registraire, ajoutez les enregistrements indiqués par Render : un enregistrement A pour {at} et un CNAME pour {www} qui pointe vers {target}. Supprimez tout enregistrement AAAA du domaine.",
+    "source_hash": "117cb0c2c534550a",
+    "origin": "claude"
+  },
+  "website.ms.steps.yours": {
+    "text": "votre adresse Render",
+    "source_hash": "8909deb4eb0047fb",
+    "origin": "claude"
+  },
+  "website.ms.steps.open": {
+    "text": "Ouvrir https://{host}",
+    "source_hash": "409ed4f8d7234dbd",
+    "origin": "claude"
+  },
+  "website.ml.title": {
+    "text": "Autres sites Web",
+    "source_hash": "66a89d62e2814952",
+    "origin": "claude"
+  },
+  "website.ml.new": {
+    "text": "Nouveau site Web",
+    "source_hash": "6a79faa35e3c061f",
+    "origin": "claude"
+  },
+  "website.ml.help": {
+    "text": "De petits sites sur leur propre domaine — une pétition, un site de contraste. Chaque inscription arrive dans Personnes.",
+    "source_hash": "e18cccbce13446e1",
+    "origin": "claude"
+  },
+  "website.ml.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.ml.unavailable": {
+    "text": "Indisponible —",
+    "source_hash": "c65f2fdf72dbce85",
+    "origin": "claude"
+  },
+  "website.ml.tryAgain": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "website.ml.none": {
+    "text": "Aucun autre site Web pour l’instant.",
+    "source_hash": "dbd170c1efe1d014",
+    "origin": "claude"
+  },
+  "website.ml.full": {
+    "text": "Cinq autres sites Web, c’est le maximum — supprimez-en un d’abord.",
+    "source_hash": "a9552d5286fe177e",
+    "origin": "claude"
+  },
+  "website.ml.noDomain": {
+    "text": "Aucun domaine pour l’instant",
+    "source_hash": "86d479e527e0b0f6",
+    "origin": "claude"
+  },
+  "website.ml.week": {
+    "text": {
+      "one": "{count} inscription cette semaine",
+      "many": "{count} inscriptions cette semaine",
+      "other": "{count} inscriptions cette semaine"
+    },
+    "source_hash": "ab6803d49f7617dc",
+    "origin": "claude"
+  },
+  "website.ml.closed": {
+    "text": "Sites Web fermés",
+    "source_hash": "d69344904ee84ac8",
+    "origin": "claude"
+  },
+  "website.ml.says": {
+    "text": "{host} affiche « Ce site Web a fermé »",
+    "source_hash": "4bc597fbe56c7a92",
+    "origin": "claude"
+  },
+  "website.ml.chip.deleted": {
+    "text": "Supprimé",
+    "source_hash": "9ab5ddb9a04f98db",
+    "origin": "claude"
+  },
+  "website.ml.chip.live": {
+    "text": "En ligne",
+    "source_hash": "f04f1447795c1104",
+    "origin": "claude"
+  },
+  "website.ml.chip.draft": {
+    "text": "Brouillon",
+    "source_hash": "a8d33036c986e58c",
+    "origin": "claude"
+  },
+  "website.ml.name": {
+    "text": "Nom",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "website.ml.address": {
+    "text": "Adresse Web (facultatif)",
+    "source_hash": "bc7b40718c9c6285",
+    "origin": "claude"
+  },
+  "website.ml.likeThis": {
+    "text": "Une adresse Web, comme yourcampaign.ca",
+    "source_hash": "1e9164a11eb70975",
+    "origin": "claude"
+  },
+  "website.ml.answers": {
+    "text": "Il répond à {host} et à www.{host}.",
+    "source_hash": "7e5575b1a1f4a3ff",
+    "origin": "claude"
+  },
+  "website.ml.later": {
+    "text": "Vous pourrez l’ajouter plus tard.",
+    "source_hash": "0cb05f9b10a09018",
+    "origin": "claude"
+  },
+  "website.ml.giveName": {
+    "text": "Donnez-lui un nom",
+    "source_hash": "ff83534ceb46e4ee",
+    "origin": "claude"
+  },
+  "website.ml.making": {
+    "text": "Création…",
+    "source_hash": "f745b9b379407c53",
+    "origin": "claude"
+  },
+  "website.ml.make": {
+    "text": "Créer",
+    "source_hash": "f0ec12d15843b729",
+    "origin": "claude"
+  },
+  "website.ml.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
   }
 }
