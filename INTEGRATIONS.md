@@ -480,6 +480,21 @@ every address of the server, the campaign's website domain included:
 | `TWILIO_WORKSPACE` | — | the workspace slug a text from an unknown number is filed under, when several campaigns share one server and number |
 | `TWILIO_API_BASE` | Twilio's | tests only: where Twilio's API is asked. `server/test/fake-twilio.js` is the stand-in new tests use |
 
+## Agents — Claude
+
+Agents draft and people approve (`server/ext/agents`, README "Agents"). An
+agent's model is Claude, asked through Anthropic's API.
+
+| Setting | Default | Notes |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | — | without it no agent runs: `agent.start` answers "AI isn't connected on this server". Make the key in the Anthropic Console with a monthly spend limit. Staging has the line in `render.yaml`; production gets one when agents go live there |
+| `ANTHROPIC_BASE_URL` | Anthropic's | tests only: where the API is asked. `server/test/fake-anthropic.js` is the stand-in |
+
+The model is `claude-opus-5-6` (`server/ext/agents/claude.js`), which needs
+an Anthropic organization on 30-day data retention. Every run's cost is
+counted from its token usage and kept with the run; a campaign's runs stop
+at its daily cap (`agent.cap`, 500 cents until a manager sets it).
+
 Election texting has rules of its own; confirm bulk texting with counsel
 first (TESTING.md, *Texting and calls — confirm with counsel*).
 

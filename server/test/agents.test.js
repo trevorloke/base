@@ -90,7 +90,9 @@ test('one agent runs end to end: it writes a draft that waits, and the run is ke
   const ev = (await db.query(`select payload from events where workspace_id = $1 and entity_type = 'agent_run' and entity_id = $2`, [ws, r.id])).rows;
   assert.equal(ev.length, 1);
   const p = typeof ev[0].payload === 'string' ? JSON.parse(ev[0].payload) : ev[0].payload;
-  assert.deepEqual([p.agent, p.model, p.status, p.cost_cents, p.steps], ['test-writer', 'test-model', 'done', 6, 3]);
+  assert.deepEqual([p.agent, p.model, p.status, p.charge_cents, p.steps], ['test-writer', 'test-model', 'done', 18, 3]);
+  assert.ok(!('cost_cents' in p));
+  assert.equal(r.charge_cents, 18);
   assert.ok(!JSON.stringify(p).includes('Thank'));
   const v = await verifyChain(db, ws);
   assert.equal(v.ok, true, JSON.stringify(v));
@@ -148,12 +150,15 @@ test('only a manager sees runs or sets the cap, and the daily cap stops a run be
   assert.equal((await vol.get('/api/agents')).status, 403);
   const first = ok(await mgr.get('/api/agents'));
   assert.equal(first.daily_cents, 500);
-  assert.ok(first.spent_cents >= 16);
+  // What the campaign has paid: three times the 16 cents base.win was billed.
+  assert.ok(first.spent_cents >= 48);
   assert.ok(first.agents.some((a) => a.name === 'test-writer' && a.tools.includes('draft.make')));
   const list = ok(await mgr.get('/api/agents/runs')).runs;
   assert.ok(list.length >= 5 && list.every((x) => !('input' in x) && !('output' in x)));
   const whole = ok(await mgr.get(`/api/agents/runs/${list[0].id}`)).run;
   assert.ok('input' in whole);
+  // A campaign sees what it pays, never what base.win was billed.
+  assert.ok('charge_cents' in whole && !('cost_cents' in whole) && list.every((x) => 'charge_cents' in x && !('cost_cents' in x)));
   assert.equal((await mgr.get(`/api/agents/runs/${list[0].id}`)).status, 200);
   assert.equal(ok(await other.get('/api/agents/runs')).runs.length, 0);
 
@@ -189,12 +194,12 @@ test('the eval harness counts as a release is judged', async () => {
 test('the code itself: this folder reaches no sender and cannot approve or send a draft', () => {
   const dir = fileURLToPath(new URL('../ext/agents/', import.meta.url));
   const files = readdirSync(dir).filter((f) => f.endsWith('.js'));
-  assert.deepEqual(files.sort(), ['evals.js', 'index.js', 'registry.js', 'runtime.js', 'tools.js']);
+  assert.deepEqual(files.sort(), ['claude.js', 'evals.js', 'index.js', 'registry.js', 'runtime.js', 'tools.js']);
   for (const f of files) {
     const code = readFileSync(join(dir, f), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
     const imports = [...code.matchAll(/from\s+'([^']+)'|import\s+'([^']+)'/g)].map((m) => m[1] || m[2]);
     for (const i of imports) {
-      assert.ok(/^(hono|zod|\.\/(registry|tools|runtime|evals)\.js|\.\.\/\.\.\/lib\/events\.js|\.\.\/drafts\/actions\.js)$/.test(i), `${f} imports ${i}`);
+      assert.ok(/^(hono|zod|@anthropic-ai\/sdk|\.\/(registry|tools|runtime|evals|claude)\.js|\.\.\/\.\.\/lib\/events\.js|\.\.\/\.\.\/actions\/util\.js|\.\.\/drafts\/actions\.js)$/.test(i), `${f} imports ${i}`);
     }
     assert.ok(!/claimApproved|draft\.send|draft\.decide|sendSms|sendEmail|sendText|ringCaller|twilio|fetch\(/i.test(code), `${f} names a sender or an approval`);
   }

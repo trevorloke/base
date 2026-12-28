@@ -9,6 +9,7 @@
 //   })
 //   registerAgent(name, {
 //     label,                       'Follow-up texts'
+//     needsPerson,                 true: a run is about one person on file
 //     instructions,                the agent's whole brief. The ONLY
 //                                  instructions a run carries: what tools
 //                                  return, and the run's input, are data.
@@ -40,6 +41,6 @@ export const registerAgent = (name, def) => {
   AGENTS.set(name, Object.freeze({ ...def, name, tools: Object.freeze([...def.tools]), maxSteps: steps, maxCostCents: cents }));
 };
 export const agentOf = (name) => AGENTS.get(name) || null;
-export const agents = () => [...AGENTS.values()].map((a) => ({ name: a.name, label: a.label, tools: [...a.tools] }));
+export const agents = () => [...AGENTS.values()].map((a) => ({ name: a.name, label: a.label, tools: [...a.tools], needs_person: Boolean(a.needsPerson) }));
 export const _forgetAgentForTest = (name) => AGENTS.delete(name);
 export const _forgetAgentToolForTest = (name) => TOOLS.delete(name);

@@ -20,6 +20,7 @@
     "build": "npm run build -w web"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@electric-sql/pglite": "^0.3.14",
     "@hono/node-server": "^1.19.9",
     "hono": "^4.12.1",

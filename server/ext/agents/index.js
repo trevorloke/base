@@ -2,28 +2,36 @@
 //
 //   agent_runs   every run, whole: agent · who it ran for · model · input ·
 //                each tool it asked for and whether it was let · output ·
-//                cost · steps · how it ended
-//   agent_caps   the campaign's daily cap on what its agents may cost
+//                what base.win was billed (cost_cents) and what the
+//                campaign pays, three times that (charge_cents) · steps ·
+//                how it ended
+//   agent_caps   the campaign's daily cap on what it pays for its agents
 //
 //   registry.js  agents and tools, and each agent's allow list
 //   tools.js     the tools: read one person, write a draft. None sends.
 //   runtime.js   one run: the loop, the allow list, the limits, the log
 //   evals.js     an agent's eval cases, counted as a release is judged
 //
+//   claude.js    Claude as the model (ANTHROPIC_API_KEY)
+//
+//   agent.start           desk: run one agent now, for the person who asked
 //   agent.cap             manager: set the daily cap, in cents
 //   GET /agents           manager → the agents here, the cap, what was spent
 //   GET /agents/runs      manager → the last runs, without their words
 //   GET /agents/runs/:id  manager → one run, whole
 //
-// No agent is registered and no model is wired yet, so nothing runs on a
-// client's server until the first agent ships. An agent has no sign-in and
-// no route of its own: it cannot approve or send a draft (ext/drafts), and
-// server/test/agents.test.js holds that this folder reaches no sender.
+// Nothing runs on a server that has no ANTHROPIC_API_KEY. An agent has no
+// sign-in and no route of its own: it cannot approve or send a draft
+// (ext/drafts), and server/test/agents.test.js holds that this folder
+// reaches no sender. base.win support, in on a visit, cannot start a run:
+// a run spends the campaign's money.
 import { Hono } from 'hono';
 import { z } from 'zod';
 import './tools.js';
-import { agents } from './registry.js';
-import { dailyCap, spentToday, loadRun } from './runtime.js';
+import { httpError } from '../../actions/util.js';
+import { agentOf, agents } from './registry.js';
+import { dailyCap, spentToday, loadRun, runAgent } from './runtime.js';
+import { claudeModel, claudeReady } from './claude.js';
 
 export { registerAgent, registerAgentTool } from './registry.js';
 export { runAgent } from './runtime.js';
@@ -43,6 +51,7 @@ create table if not exists agent_runs (
   output text,
   tools_used jsonb not null default '[]',
   cost_cents int not null default 0 check (cost_cents >= 0),
+  charge_cents int not null default 0 check (charge_cents >= 0),
   steps int not null default 0,
   status text not null default 'running' check (status in ('running', 'done', 'stopped', 'failed')),
   stop_reason text,
@@ -59,7 +68,44 @@ create table if not exists agent_caps (
 );
 `;
 
+const DESK = ['manager', 'treasurer', 'staff'];
+// A run, without its words: what the list and a start's answer carry.
+// What the campaign pays (charge_cents), never what base.win was billed:
+// that figure stays in the table for base.win's own accounts.
+const brief = (r) => ({
+  id: r.id, agent: r.agent, model: r.model, status: r.status, stop_reason: r.stop_reason, charge_cents: r.charge_cents, steps: r.steps,
+  tools_used: r.tools_used, created_at: r.created_at, finished_at: r.finished_at,
+});
+
 export const actions = {
+  'agent.start': {
+    roles: DESK,
+    input: z.object({ agent: z.string().max(60), person_id: z.uuid().nullish() }),
+    // The write is nothing: it checks, and the run happens after, outside
+    // the campaign's lock. The run keeps its own record (runtime.js).
+    handler: async (tx, ctx, input) => {
+      if (ctx.entry) throw httpError(403, 'base.win support can’t start an agent: someone at the campaign does');
+      const agent = agentOf(input.agent);
+      if (!agent) throw httpError(404, 'no such agent');
+      if (!claudeReady()) throw httpError(409, 'AI isn’t connected on this server');
+      if (agent.needsPerson) {
+        if (!input.person_id) throw httpError(400, 'Say who it is for');
+        const p = (await tx.query('select 1 from persons where id = $1 and workspace_id = $2 and deleted_at is null', [input.person_id, ctx.workspaceId])).rows[0];
+        if (!p) throw httpError(404, 'person not found');
+      }
+      if (await spentToday(tx, ctx.workspaceId) >= await dailyCap(tx, ctx.workspaceId)) throw httpError(409, 'The campaign’s agents have reached today’s cap');
+      return { agent: agent.name, person_id: input.person_id || null };
+    },
+    after: async (db, ctx, started) => {
+      const run = await runAgent(db, {
+        workspaceId: ctx.workspaceId, userId: ctx.user.id, agent: started.agent,
+        input: { campaign: ctx.workspace.name, from: ctx.user.name, ...(started.person_id ? { person_id: started.person_id } : {}) },
+        model: claudeModel(),
+      });
+      return { result: { run: brief(run) } };
+    },
+  },
+
   'agent.cap': {
     roles: ['manager'],
     input: z.object({ daily_cents: z.number().int().min(0).max(1_000_000) }),
@@ -87,7 +133,7 @@ api.get('/agents', async (c) => {
 api.get('/agents/runs', async (c) => {
   const no = managerOnly(c); if (no) return no;
   const rows = (await c.get('db').query(
-    `select r.id, r.agent, r.model, r.status, r.stop_reason, r.cost_cents, r.steps, r.tools_used, r.created_at, r.finished_at, u.name as for_name
+    `select r.id, r.agent, r.model, r.status, r.stop_reason, r.charge_cents, r.steps, r.tools_used, r.created_at, r.finished_at, u.name as for_name
        from agent_runs r left join users u on u.id = r.for_user
       where r.workspace_id = $1 order by r.created_at desc limit 100`, [c.get('ctx').workspaceId],
   )).rows;
@@ -97,8 +143,11 @@ api.get('/agents/runs/:id', async (c) => {
   const no = managerOnly(c); if (no) return no;
   if (!UUID_RE.test(c.req.param('id'))) return c.json({ error: 'not found' }, 404);
   const run = await loadRun(c.get('db'), c.get('ctx').workspaceId, c.req.param('id'));
-  return run ? c.json({ run }) : c.json({ error: 'not found' }, 404);
+  if (!run) return c.json({ error: 'not found' }, 404);
+  const { cost_cents: _ours, ...theirs } = run;
+  return c.json({ run: theirs });
 });
 
 export const deskOnlyReads = ['/agents', '/agents/runs', '/agents/runs/:id'];
-export const exportTables = ['agent_runs', 'agent_caps'];
+// base.win's own cost stays base.win's: the campaign's export carries what it pays.
+export const exportTables = [{ table: 'agent_runs', omit: ['cost_cents'] }, 'agent_caps'];

@@ -13,18 +13,29 @@
 //     run's input and every tool's result reach the model as data.
 //   · Every run is kept whole (agent_runs): what was asked, each tool and
 //     whether it was let, what came back, the model, the cost. The audit
-//     log (events) says a run happened, by what and at what cost.
+//     log (events) says a run happened, by what and what the campaign pays.
 //   · Cost is counted after each answer, so a run can pass a limit by one
 //     answer's cost, never more.
+//   · Two figures, kept apart: cost_cents is what base.win is billed for
+//     the run; charge_cents is what the campaign pays for it, three times
+//     that (AI_MARKUP). The campaign's daily cap counts what it pays. An
+//     agent's own limit (maxCostCents) is on base.win's cost.
 //
 // The model is handed in:
-//   model = { name, next({ instructions, input, turns, tools }) →
-//             { calls: [{ tool, input }], output, costCents } }
-// No model is wired here yet; the tests script one.
+//   model = { name, start?() → { next }, next({ instructions, input, turns, tools }) →
+//             { calls: [{ tool, input }], output, costCents, failed? } }
+//   start, when a model has one, is called once a run: what it returns
+//   holds that run's own conversation. failed: the model answered but the
+//   run cannot go on (it declined, it ran out of room); its cost counts.
+// claude.js is the model clients' servers use; the tests script one.
+import { z } from 'zod';
 import { newId, runAction } from '../../lib/events.js';
 import { agentOf, agentTool } from './registry.js';
 
 export const DEFAULT_DAILY_CENTS = 500;
+// What a campaign pays for AI: this many times what base.win is billed.
+export const AI_MARKUP = 3;
+export const chargeOf = (costCents) => Math.max(0, Math.trunc(Number(costCents) || 0)) * AI_MARKUP;
 const MAX_BYTES = 20_000;
 const clip = (v) => {
   const s = JSON.stringify(v ?? null);
@@ -35,16 +46,16 @@ export const dailyCap = async (q, ws) => {
   const r = (await q.query('select daily_cents from agent_caps where workspace_id = $1', [ws])).rows[0];
   return r ? r.daily_cents : DEFAULT_DAILY_CENTS;
 };
-// What the campaign's agents cost in the last 24 hours.
+// What the campaign's agents cost it in the last 24 hours: the charge, not base.win's cost.
 export const spentToday = async (q, ws) => (await q.query(
-  `select coalesce(sum(cost_cents), 0)::int as n from agent_runs where workspace_id = $1 and created_at > now() - interval '24 hours'`, [ws],
+  `select coalesce(sum(charge_cents), 0)::int as n from agent_runs where workspace_id = $1 and created_at > now() - interval '24 hours'`, [ws],
 )).rows[0].n;
 
 const save = (db, ws, id, r) => db.query(
-  `update agent_runs set status = $3, stop_reason = $4, output = $5, tools_used = $6::jsonb, cost_cents = $7, steps = $8, updated_at = now(),
+  `update agent_runs set status = $3, stop_reason = $4, output = $5, tools_used = $6::jsonb, cost_cents = $7, charge_cents = $9, steps = $8, updated_at = now(),
           finished_at = case when $3 = 'running' then null else now() end
     where id = $1 and workspace_id = $2`,
-  [id, ws, r.status, r.stopReason, r.output, JSON.stringify(r.toolsUsed), r.costCents, r.steps],
+  [id, ws, r.status, r.stopReason, r.output, JSON.stringify(r.toolsUsed), r.costCents, r.steps, chargeOf(r.costCents)],
 );
 
 export const loadRun = async (q, ws, id) => (await q.query(
@@ -54,7 +65,7 @@ export const loadRun = async (q, ws, id) => (await q.query(
 export const runAgent = async (db, { workspaceId, userId, agent: name, input = {}, model }) => {
   const agent = agentOf(name);
   if (!agent) throw new Error(`no such agent: ${name}`);
-  if (typeof model?.next !== 'function' || !model.name) throw new Error('a run needs a model with a name');
+  if ((typeof model?.next !== 'function' && typeof model?.start !== 'function') || !model.name) throw new Error('a run needs a model with a name');
   const id = newId();
   const ctx = Object.freeze({ workspaceId, userId, agent: agent.name, runId: id });
   const personId = typeof input?.person_id === 'string' ? input.person_id : null;
@@ -63,7 +74,8 @@ export const runAgent = async (db, { workspaceId, userId, agent: name, input = {
     [id, workspaceId, agent.name, userId, model.name, JSON.stringify(clip(input)), personId],
   );
   const r = { status: 'running', stopReason: null, output: null, toolsUsed: [], costCents: 0, steps: 0 };
-  const tools = agent.tools.map((t) => ({ name: t, about: agentTool(t).about }));
+  const tools = agent.tools.map((t) => ({ name: t, about: agentTool(t).about, schema: z.toJSONSchema(agentTool(t).input) }));
+  let session;
   const turns = [];
   const stop = (status, why) => { r.status = status; r.stopReason = why; };
 
@@ -74,7 +86,8 @@ export const runAgent = async (db, { workspaceId, userId, agent: name, input = {
     if (await spentToday(db, workspaceId) >= await dailyCap(db, workspaceId)) { stop('stopped', 'daily cap'); break; }
     let answer;
     try {
-      answer = await model.next({ instructions: agent.instructions, input, turns, tools });
+      session ??= typeof model.start === 'function' ? model.start() : model;
+      answer = await session.next({ instructions: agent.instructions, input, turns, tools });
     } catch (e) {
       stop('failed', `model: ${String(e?.message || e).slice(0, 200)}`);
       break;
@@ -83,6 +96,7 @@ export const runAgent = async (db, { workspaceId, userId, agent: name, input = {
     const cost = answer?.costCents;
     if (!Number.isInteger(cost) || cost < 0) { stop('failed', 'model gave no cost'); break; }
     r.costCents += cost;
+    if (answer.failed) { stop('failed', `model: ${String(answer.failed).slice(0, 200)}`); break; }
     const calls = Array.isArray(answer.calls) ? answer.calls : [];
     if (!calls.length) {
       r.output = typeof answer.output === 'string' ? answer.output.slice(0, MAX_BYTES) : null;
@@ -117,7 +131,7 @@ export const runAgent = async (db, { workspaceId, userId, agent: name, input = {
   await runAction(db, { workspaceId, actorId: userId, action: 'agent.run' }, async (tx, emit) => {
     await save(tx, workspaceId, id, r);
     emit('agent_run', id, 'create', {
-      agent: agent.name, model: model.name, status: r.status, stop_reason: r.stopReason, cost_cents: r.costCents, steps: r.steps,
+      agent: agent.name, model: model.name, status: r.status, stop_reason: r.stopReason, charge_cents: chargeOf(r.costCents), steps: r.steps,
       tools: r.toolsUsed.map((t) => ({ tool: t.tool, ok: t.ok, ...(t.refused ? { refused: t.refused } : {}) })),
     });
   });

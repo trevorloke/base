@@ -1502,9 +1502,17 @@ let, what came back, the model and the cost. A run stops at the agent's
 step limit, its cost limit, or the campaign's daily cap (`agent.cap`, 500
 cents until a manager sets it). The tools read one person and write a
 draft; none sends. `runEvals` counts an agent's eval cases the way a
-release is judged: every guardrail case, nine in ten quality cases. No
-agent is registered and no model is wired yet, so nothing runs on a
-client's server. `server/test/drafts.test.js` holds each rule, and that one
+release is judged: every guardrail case, nine in ten quality cases.
+
+The model is Claude (`claude.js`, `ANTHROPIC_API_KEY`; without the key no
+agent runs). Each run keeps two figures: `cost_cents`, what base.win is
+billed from the run's token usage, and `charge_cents`, what the campaign
+pays, three times that. The daily cap counts what the campaign pays, and
+the campaign's screens, History and export carry only what it pays.
+
+The first agent is `first-text` (`server/ext/texting/agent.js`): started
+from the desk with `agent.start`, it reads one person and writes one first
+text as a draft, which waits in Decide for a manager. `server/test/drafts.test.js` holds each rule, and that one
 place in the code claims a draft and one place calls a send.
 
 ### Who may be emailed, texted or called
