@@ -144,6 +144,15 @@ try {
     check('Import donations reads in French', /Donateurs trouvés/i.test(giftText) && /Déjà ici/i.test(giftText) && !/Donors found|Already here|Import 2 gifts/i.test(giftText), giftText.slice(0, 300));
     await page.screenshot({ path: `${SHOTS}/${label}-6d-gifts.png`, fullPage: true });
 
+    // Get out the vote (the desk): the switch, the numbers and the tabs read in French.
+    await page.goto(`${BASE}/admin/voted`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Faire sortir le vote', level: 1 }).waitFor({ timeout: 15000 });
+    await page.getByRole('tab', { name: 'Réglages' }).click();
+    await page.getByRole('heading', { name: 'Jours de vote' }).waitFor({ timeout: 15000 });
+    const voteText = await page.locator('.gv-desk').innerText();
+    check('Get out the vote reads in French', /Participation/.test(voteText) && /Lieux de vote/.test(voteText) && /À vérifier/.test(voteText) && /Heures de fermeture/.test(voteText) && !/Turnout|Voting places|To check|Closing times|Voting days/.test(voteText), voteText.slice(0, 300));
+    await page.screenshot({ path: `${SHOTS}/${label}-6e-vote.png`, fullPage: true });
+
     // Outreach: its tabs, its one yellow button and the compose form read in French.
     await page.goto(`${BASE}/admin/outreach/email`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Communications', level: 1 }).waitFor({ timeout: 15000 });
