@@ -1490,7 +1490,21 @@ Decide (`/decide`, `web/src/pages/Decide.jsx`) is the desk screen for it:
 Waiting, Approved and Done. A manager's Today says how many drafts are
 waiting. Approve names the hash of the words on screen, so a draft that
 changed in the meantime is refused and shown again. `e2e-decide.mjs` walks
-it in a browser. `server/test/drafts.test.js` holds each rule, and that one
+it in a browser.
+
+### Agents
+
+Agents draft, people approve. `server/ext/agents` is the runtime: an agent
+is registered with its instructions and an allow list of tools, and a run
+(`runAgent`) asks a model, runs only the tools on that list, and keeps the
+whole run in `agent_runs`: what was asked, each tool and whether it was
+let, what came back, the model and the cost. A run stops at the agent's
+step limit, its cost limit, or the campaign's daily cap (`agent.cap`, 500
+cents until a manager sets it). The tools read one person and write a
+draft; none sends. `runEvals` counts an agent's eval cases the way a
+release is judged: every guardrail case, nine in ten quality cases. No
+agent is registered and no model is wired yet, so nothing runs on a
+client's server. `server/test/drafts.test.js` holds each rule, and that one
 place in the code claims a draft and one place calls a send.
 
 ### Who may be emailed, texted or called
