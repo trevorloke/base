@@ -54,6 +54,9 @@ create table if not exists blocks (
   created_at timestamptz not null default now()
 );
 create index if not exists blocks_ws_idx on blocks (workspace_id, neighbourhood);
+-- A turf's captain: one of the people it is given to (turf.captain). Taking
+-- the turf from them takes this with it, since it is on their row.
+alter table turf_members add column if not exists captain boolean not null default false;
 -- What the campaign's map covers, once a manager has said (rules.js SCOPES).
 create table if not exists map_scopes (
   workspace_id uuid primary key references workspaces(id) on delete cascade,
@@ -134,6 +137,25 @@ export const actions = {
       return { blocks: blocks.length, neighbourhoods, skipped };
     },
   },
+  // A turf's captain: one of the people it is given to, or nobody (null).
+  // The desk names them; a turf has at most one.
+  'turf.captain': {
+    roles: ['manager', 'staff'],
+    input: z.object({ turf_id: z.uuid(), user_id: z.uuid().nullable() }),
+    handler: async (tx, ctx, input, emit) => {
+      const turf = (await tx.query('select id from turfs where id = $1 and workspace_id = $2 and deleted_at is null', [input.turf_id, ctx.workspaceId])).rows[0];
+      if (!turf) throw httpError(404, 'turf not found');
+      if (input.user_id) {
+        const on = (await tx.query('select 1 from turf_members where turf_id = $1 and user_id = $2 and workspace_id = $3', [input.turf_id, input.user_id, ctx.workspaceId])).rows[0];
+        if (!on) throw httpError(400, 'Give them the turf first: a captain is one of its crew');
+      }
+      await tx.query('update turf_members set captain = false where turf_id = $1 and workspace_id = $2 and captain = true', [input.turf_id, ctx.workspaceId]);
+      if (input.user_id) await tx.query('update turf_members set captain = true where turf_id = $1 and user_id = $2 and workspace_id = $3', [input.turf_id, input.user_id, ctx.workspaceId]);
+      emit('turf', input.turf_id, 'update', { captain: input.user_id });
+      return { turf_id: input.turf_id, user_id: input.user_id };
+    },
+  },
+
   // What the map covers, and when a unit lights. A manager's call: it
   // changes what every count on the screen means.
   'blocks.scope': {

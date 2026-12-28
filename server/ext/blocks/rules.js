@@ -102,7 +102,7 @@ export const ownersOf = (rows, turfs, inside) => {
     c.blocks += 1;
     if (litOf(r)) c.lit += 1;
   }
-  return { owners, turfs: rings.map(({ t }) => ({ id: t.id, name: t.name, color: t.color || null, crew: t.crew || [], ...count.get(t.id) })) };
+  return { owners, turfs: rings.map(({ t }) => ({ id: t.id, name: t.name, color: t.color || null, crew: t.crew || [], members: t.members || [], captain: t.captain || null, ...count.get(t.id) })) };
 };
 
 // What one member sees of their own work (GET /blocks/mine). rows are the

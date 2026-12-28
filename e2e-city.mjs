@@ -131,8 +131,15 @@ await api('/blocks?fresh=1');
 await page.reload({ waitUntil: 'domcontentloaded' });
 await page.waitForSelector('[data-testid="city-turf"]', { timeout: 15000 });
 await sleep(400);
-const trow = (await page.locator('[data-testid="city-turf"]').innerText()).replace(/\s+/g, ' ').trim();
+const trow = (await page.locator('[data-testid="city-turf"]').evaluate((r) => [r.cells[0], r.cells[2], r.cells[3], r.cells[4]].map((c) => c.textContent.trim()).join(' '))).replace(/\s+/g, ' ');
 check('the turf is listed with its crew and its blocks', trow === 'East side Marco Manager 2 2', trow);
+// Its captain: nobody until the desk names one of its crew.
+const captain = page.getByLabel('Captain of East side');
+check('a turf starts with no captain, and offers its crew', await captain.inputValue() === '' && (await captain.locator('option').allInnerTexts()).join('|') === 'No captain|Marco Manager');
+await captain.selectOption({ label: 'Marco Manager' });
+await page.waitForFunction(() => document.querySelector('.city-captain')?.selectedOptions[0]?.textContent === 'Marco Manager' && !document.querySelector('.city-captain').disabled, null, { timeout: 10000 });
+const kept = (await api('/blocks?fresh=1'))?.json?.turfs?.[0];
+check('the captain the desk names is kept', Boolean(kept?.captain) && kept.captain === kept.members[0].id, JSON.stringify(kept).slice(0, 200));
 const fills = await page.locator('.city-map path.city-block--lit').evaluateAll((els) => els.map((e) => e.getAttribute('fill')).sort());
 check('its two lit blocks are in its colour; the lit block on no turf is not', fills.filter((f) => f === '#7a3cff').length === 2 && fills.length === 3, JSON.stringify(fills));
 await page.locator('.city-map path.city-block--lit[fill="#7a3cff"]').first().hover();
