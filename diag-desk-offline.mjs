@@ -80,54 +80,139 @@ const tileSvg = () => '<svg xmlns="http://www.w3.org/2000/svg" width="256" heigh
 const routeTiles = (c) => c.route(/tile\.openstreetmap\.org/, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: tileSvg() }));
 
 
-// ── DIAG (throwaway, never merged): what a tab asked for and heard ──
+// ── DIAG v2 (throwaway, never merged): what a tab asked for and heard, what
+// the service worker asked for and held, and what a failed screen's files
+// answer when asked again ──
+const DFS = await import('node:fs');
+const ASSET_DIR = 'web/dist/assets';
+const personFile = DFS.readdirSync(ASSET_DIR).find((f) => /^Person-[\w-]+\.js$/.test(f));
+const personDeps = [...new Set([...DFS.readFileSync(`${ASSET_DIR}/${personFile}`, 'utf8').matchAll(/["'`]\.\/([A-Za-z0-9._-]+\.(?:js|css))["'`]/g)].map((m) => m[1]))];
+const PERSON_PATHS = [personFile, ...personDeps].map((f) => `/assets/${f}`);
 const trails = new Map();
+const swlog = [];
 const T0 = Date.now();
 const at = () => ((Date.now() - T0) / 1000).toFixed(2);
+const short = (u) => { try { const x = new URL(u); return x.pathname + (x.search ? '?…' : ''); } catch { return String(u).slice(0, 80); } };
+const swSay = (line) => { swlog.push(`${at()} ${line}`); if (swlog.length > 900) swlog.shift(); };
+const watchCtx = (c, name) => {
+  const started = (w) => {
+    swSay(`[${name}] worker started ${short(w.url())}`);
+    w.on('close', () => swSay(`[${name}] worker closed ${short(w.url())}`));
+  };
+  for (const w of c.serviceWorkers()) started(w);
+  c.on('serviceworker', started);
+  c.on('console', (m) => { try { if (!m.page()) swSay(`[${name}] sw console.${m.type()} ${m.text().slice(0, 300)}`); } catch { /* no page */ } });
+  c.on('request', (r) => { try { if (r.serviceWorker()) swSay(`[${name}] sw → ${r.method()} ${short(r.url())}`); } catch { /* not a worker's */ } });
+  c.on('response', (r) => { try { if (r.request().serviceWorker()) swSay(`[${name}] sw ← ${r.status()} ${short(r.url())}`); } catch { /* not a worker's */ } });
+  c.on('requestfailed', (r) => { try { if (r.serviceWorker()) swSay(`[${name}] sw ✗ ${short(r.url())} ${r.failure()?.errorText || ''}`); } catch { /* not a worker's */ } });
+  return c;
+};
 const watch = (p, name) => {
   const log = [];
-  const say = (line) => { log.push(`${at()} ${line}`); if (log.length > 400) log.shift(); };
-  const short = (u) => { try { const x = new URL(u); return x.pathname + (x.search ? '?…' : ''); } catch { return String(u).slice(0, 80); } };
+  const say = (line) => { log.push(`${at()} ${line}`); if (log.length > 500) log.shift(); };
+  const count = { assets: 0, viaSw: 0 };
   const mine = (r) => /\/api\//.test(r.url()) || r.isNavigationRequest();
   p.on('request', (r) => { if (mine(r)) say(`→ ${r.method()} ${short(r.url())}${r.isNavigationRequest() ? ' [nav]' : ''}`); });
-  p.on('response', (r) => { if (mine(r.request())) say(`← ${r.status()} ${short(r.url())}${r.fromServiceWorker() ? ' [sw]' : ''}`); });
-  p.on('requestfailed', (r) => say(`✗ ${short(r.url())} ${r.failure()?.errorText || ''}`));
-  p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') say(`console.${m.type()} ${m.text().slice(0, 220)}`); });
-  p.on('framenavigated', (f) => { if (f === p.mainFrame()) say(`navigated ${short(f.url())}`); });
-  p.on('pageerror', (e) => say(`pageerror ${String(e.message).slice(0, 220)}`));
+  p.on('response', (r) => {
+    if (mine(r.request())) say(`← ${r.status()} ${short(r.url())}${r.fromServiceWorker() ? ' [sw]' : ''}`);
+    else if (/\/assets\//.test(r.url())) {
+      count.assets += 1; if (r.fromServiceWorker()) count.viaSw += 1;
+      if (r.status() !== 200) say(`← ${r.status()} "${r.statusText()}" ${short(r.url())}${r.fromServiceWorker() ? ' [sw]' : ''} (a build file)`);
+    }
+  });
+  p.on('requestfailed', (r) => say(`✗ ${short(r.url())} ${r.failure()?.errorText || ''} (${r.resourceType()})`));
+  p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') { const t = m.text(); if (!/logo\.webp/.test(t)) say(`console.${m.type()} ${t.slice(0, 260)}`); } });
+  p.on('framenavigated', (f) => {
+    if (f !== p.mainFrame()) return;
+    say(`navigated ${short(f.url())} (build files heard before it: ${count.assets}, ${count.viaSw} from the worker)`);
+    count.assets = 0; count.viaSw = 0;
+  });
+  p.on('pageerror', (e) => say(`pageerror ${String(e.message).slice(0, 260)}`));
   p.on('close', () => say('closed'));
-  trails.set(p, { log, name });
+  trails.set(p, { log, name, count });
   return p;
 };
 const stateOf = (p) => p.evaluate(() => ({
   url: location.href,
   online: navigator.onLine,
   ready: document.readyState,
-  visible: document.visibilityState,
   sw: Boolean(navigator.serviceWorker && navigator.serviceWorker.controller),
-  kept: (() => { try { return Object.keys(localStorage).filter((k) => k.startsWith('base-win')).map((k) => `${k}=${(localStorage.getItem(k) || '').length}`).join(' '); } catch (e) { return String(e); } })(),
   strip: (document.querySelector('.offline-strip') || {}).innerText || '',
-  main: ((document.querySelector('main.page') || {}).innerText || '').replace(/\s+/g, ' ').slice(0, 500),
-  text: (document.body.innerText || '').replace(/\s+/g, ' ').slice(0, 500),
+  main: ((document.querySelector('main.page') || {}).innerText || '').replace(/\s+/g, ' ').slice(0, 300),
 })).catch((e) => ({ error: String(e).slice(0, 200) }));
+// What this browser holds of the build, read from a page (Cache Storage is
+// the origin's: the page reads what the worker wrote).
+const held = (p) => p.evaluate(async (paths) => {
+  const out = { caches: {}, person: null, deps: 0, of: paths.length - 1 };
+  for (const n of await caches.keys()) out.caches[n] = (await (await caches.open(n)).keys()).length;
+  out.person = Boolean(await caches.match(paths[0], { ignoreVary: true }));
+  const missing = [];
+  for (const path of paths.slice(1)) { if (await caches.match(path, { ignoreVary: true })) out.deps += 1; else missing.push(path.split('/').pop()); }
+  out.missing = missing.slice(0, 12);
+  const reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration().catch(() => null) : null;
+  out.reg = reg ? [reg.active && reg.active.state, reg.waiting && reg.waiting.state, reg.installing && reg.installing.state].map((s) => s || '-').join('/') : 'none';
+  out.controlled = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
+  return out;
+}, PERSON_PATHS).catch((e) => ({ error: String(e).slice(0, 200) }));
+const snap = async (p, label) => { console.log(`SNAP  ${at()} ${label}: ${JSON.stringify(await held(p))}`); };
+// The failed screen's files, asked again: by the page, and by the worker.
+const probe = async (p) => {
+  const inPage = await p.evaluate(async (paths) => {
+    const out = {};
+    const all = performance.getEntriesByType('resource').filter((e) => /\/assets\//.test(e.name));
+    out.entries = all.length;
+    out.odd = all.filter((e) => e.responseStatus !== 200 || !e.decodedBodySize).map((e) => ({ n: e.name.split('/').pop(), st: e.responseStatus, worker: e.workerStart > 0, moved: e.transferSize, size: e.decodedBodySize, ms: Math.round(e.duration), at: Math.round(e.startTime), by: e.initiatorType, how: e.deliveryType }));
+    out.person = all.filter((e) => /\/Person-/.test(e.name)).map((e) => ({ st: e.responseStatus, worker: e.workerStart > 0, size: e.decodedBodySize, ms: Math.round(e.duration), at: Math.round(e.startTime), by: e.initiatorType }));
+    out.files = {};
+    for (const path of paths) {
+      const o = {};
+      o.kept = Boolean(await caches.match(path, { ignoreVary: true }));
+      try { const r = await fetch(path); const b = await r.arrayBuffer(); o.asked = `${r.status} "${r.statusText}" ${r.type} ${(r.headers.get('content-type') || '').slice(0, 24)} ${b.byteLength}b`; } catch (e) { o.asked = `threw ${e.message}`; }
+      try { const r = await fetch(path, { cache: 'no-store' }); o.fresh = `${r.status} "${r.statusText}"`; } catch (e) { o.fresh = `threw ${e.message}`; }
+      out.files[path.split('/').pop()] = o;
+    }
+    try { await import(paths[0]); out.importSame = 'ok'; } catch (e) { out.importSame = `threw ${String(e.message).slice(0, 160)}`; }
+    try { await import(`${paths[0]}?diag=${Date.now()}`); out.importNewName = 'ok'; } catch (e) { out.importNewName = `threw ${String(e.message).slice(0, 160)}`; }
+    return out;
+  }, PERSON_PATHS).catch((e) => ({ error: String(e).slice(0, 300) }));
+  console.log(`DIAG  probe, the page: entries ${inPage.entries}, odd ${JSON.stringify(inPage.odd)}, the screen's own ${JSON.stringify(inPage.person)}`);
+  console.log(`DIAG  probe, the page: import again ${inPage.importSame} · under a new name ${inPage.importNewName}${inPage.error ? ` · ${inPage.error}` : ''}`);
+  const bad = Object.entries(inPage.files || {}).filter(([, o]) => !o.kept || !/^200 /.test(o.asked) || !/^200 /.test(o.fresh));
+  console.log(`DIAG  probe, the page: ${Object.keys(inPage.files || {}).length} files asked again, ${bad.length} not kept or not 200: ${JSON.stringify(bad.slice(0, 12))}`);
+  for (const w of p.context().serviceWorkers()) {
+    const inWorker = await w.evaluate(async (paths) => {
+      const out = { online: navigator.onLine, files: {} };
+      for (const path of paths.slice(0, 6)) {
+        const o = { kept: Boolean(await caches.match(path, { ignoreVary: true })) };
+        try { const r = await fetch(path, { cache: 'no-store' }); o.fresh = r.status; } catch (e) { o.fresh = `threw ${e.message}`; }
+        out.files[path.split('/').pop()] = o;
+      }
+      try { out.api = (await fetch('/api/version')).status; } catch (e) { out.api = `threw ${e.message}`; }
+      return out;
+    }, PERSON_PATHS).catch((e) => ({ error: String(e).slice(0, 300) }));
+    console.log(`DIAG  probe, the worker ${short(w.url())}: ${JSON.stringify(inWorker)}`);
+  }
+};
 const report = async (why) => {
   console.log(`DIAG  ${why}`);
   for (const [p, { log, name }] of trails) {
     if (p.isClosed()) continue;
     console.log(`DIAG  [${name}] state ${JSON.stringify(await stateOf(p))}`);
-    for (const line of log.slice(-70)) console.log(`DIAG  [${name}] ${line}`);
+    console.log(`DIAG  [${name}] holds ${JSON.stringify(await held(p))}`);
+    for (const line of log.slice(-60)) console.log(`DIAG  [${name}] ${line}`);
   }
+  for (const line of swlog.slice(-140)) console.log(`DIAG  [worker] ${line}`);
 };
 // A wait that says what the tab shows when the wait runs out — and whether
 // what was waited for comes later, by itself.
 const shown = async (p, sel, where) => {
   const t = Date.now();
-  try { await p.waitForSelector(sel, { timeout: 8000 }); return; } catch (err) {
+  try { await p.waitForSelector(sel, { timeout: 8000 }); await snap(p, `${where} shown`); return; } catch (err) {
     await report(`${where}: ${sel} not shown in 8 s`);
     await p.screenshot({ path: `${SHOTS}/diag-${where.replace(/[^a-z0-9]+/gi, '-')}.png` }).catch(() => {});
-    const later = await p.waitForSelector(sel, { timeout: 30000 }).then(() => true, () => false);
-    console.log(`DIAG  ${where}: ${sel} ${later ? `shown later, ${((Date.now() - t) / 1000).toFixed(1)} s after the wait began` : 'still not shown 38 s after the wait began'}`);
-    await report(`${where}: 30 s on`);
+    await probe(p);
+    const later = await p.waitForSelector(sel, { timeout: 12000 }).then(() => true, () => false);
+    console.log(`DIAG  ${where}: ${sel} ${later ? `shown later, ${((Date.now() - t) / 1000).toFixed(1)} s after the wait began` : 'still not shown 20 s after the wait began'}`);
     throw err;
   }
 };
@@ -211,6 +296,7 @@ const goOnline = async (ctx, page) => {
 // 1. Manager on a laptop, with signal: the sample campaign, every desk screen once
 // ════════════════════════════════════════════════════════════════════════════
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });
+watchCtx(ctx, 'ctx');
 await routeTiles(ctx);
 const page = watch(await ctx.newPage(), 'page');
 page.on('pageerror', (e) => errors.push(e.message));
@@ -404,7 +490,7 @@ check('a shift never opened, no signal: "No signal — this loads…", and the s
 const note = `Offline desk note ${tag}`;
 const newTag = `desk-${tag}`;
 await D.go(`/people/${tom.id}`);
-await shown(page, '.pf-rate', 'line 407');
+await shown(page, '.pf-rate', 'line 493');
 await page.click('.pf-rate button:has-text("+ Add a note")');
 await page.fill('#contact-note', note);
 await page.click('.pf-rate button[aria-label="1: Strong support"]');
@@ -596,7 +682,7 @@ await page.unroute('**/api/**');
 const leftNote = `Left on the profile ${tag}`;
 const harjitBefore = (await D.api(`/persons/${harjit.id}`)).json.contacts.length;
 await D.go(`/people/${harjit.id}`);
-await shown(page, '.pf-rate', 'line 599');
+await shown(page, '.pf-rate', 'line 685');
 await page.click('.pf-rate button:has-text("+ Add a note")');
 await page.fill('#contact-note', leftNote);
 await page.click('nav.links a[href="/admin/people"]');
@@ -612,12 +698,13 @@ check('a note typed on a profile, then People tapped: the note is saved, once', 
 const ROUNDS = Number(process.env.DIAG_ROUNDS) || 1;
 for (let round = 1; round < ROUNDS; round += 1) {
   console.log(`ROUND ${round} of ${ROUNDS} at ${at()} s`);
+  await snap(page, `round ${round}`);
   {
     const page2 = watch(await ctx.newPage(), 'page2');
     page2.on('pageerror', (e) => errors.push('[tab 2] ' + e.message));
     const D2t = helpers(page2, ctx, true);
     await D.go(`/people/${tom.id}`);
-    await shown(page, '.pf-rate', 'line 616');
+    await shown(page, '.pf-rate', 'line 702');
     await D2t.go(`/people/${maya.id}`);
     await page2.waitForSelector('.pf-page h1', { timeout: 8000 });
     const tomN = (await D.api(`/persons/${tom.id}`)).json.contacts.length;
@@ -663,7 +750,7 @@ for (let round = 1; round < ROUNDS; round += 1) {
     const byeNote = `Typed before sign-out ${tag} r${round}`;
     const devBefore = (await D.api(`/persons/${dev.id}`)).json.contacts.length;
     await D.go(`/people/${dev.id}`);
-    await shown(page, '.pf-rate', `round ${round} line 665`);
+    await shown(page, '.pf-rate', `round ${round} line 751`);
     await tabB.close();
     await D.go('/');
   }
@@ -674,7 +761,7 @@ console.log(`ROUND ${ROUNDS} of ${ROUNDS} (the suite's own) at ${at()} s`);
   page2.on('pageerror', (e) => errors.push('[tab 2] ' + e.message));
   const D2t = helpers(page2, ctx, true);
   await D.go(`/people/${tom.id}`);
-  await shown(page, '.pf-rate', 'line 616');
+  await shown(page, '.pf-rate', 'line 702');
   await D2t.go(`/people/${maya.id}`);
   await page2.waitForSelector('.pf-page h1', { timeout: 8000 });
   const tomN = (await D.api(`/persons/${tom.id}`)).json.contacts.length;
@@ -723,7 +810,7 @@ const tabBHad = Object.keys((await TB.stored()).session);
 const byeNote = `Typed before sign-out ${tag}`;
 const devBefore = (await D.api(`/persons/${dev.id}`)).json.contacts.length;
 await D.go(`/people/${dev.id}`);
-await shown(page, '.pf-rate', 'line 665');
+await shown(page, '.pf-rate', 'line 751');
 await page.click('.pf-rate button:has-text("+ Add a note")');
 await page.fill('#contact-note', byeNote);
 await page.click('.acct-btn');
@@ -773,12 +860,14 @@ await sleep(800);
 // ════════════════════════════════════════════════════════════════════════════
 const D2 = D; // the desk's cookies are Sam's now; the manager's API is a fresh context
 const mctx = await browser.newContext();
+watchCtx(mctx, 'mctx');
 const M = helpers(await mctx.newPage(), mctx, true);
 const login = await mctx.request.post(`${BASE}/api/auth/login`, { data: { email: mgrEmail, password: 'surrey-forward-2026' } });
 check('manager signs in again (API) to invite a volunteer', login.ok(), login.status());
 const volEmail = `desk.vol+${tag}@example.org`;
 const vinv = (await M.api('/actions/member.invite', { email: volEmail, role: 'volunteer' })).json;
 const vctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'America/Vancouver' });
+watchCtx(vctx, 'vctx');
 await routeTiles(vctx);
 const vp = watch(await vctx.newPage(), 'vp');
 vp.on('pageerror', (e) => errors.push('[vol] ' + e.message));
@@ -898,6 +987,7 @@ await vctx.close();
 // 7. Storage blocked (a private window): today's behaviour, no errors
 // ════════════════════════════════════════════════════════════════════════════
 const pctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });
+watchCtx(pctx, 'pctx');
 await pctx.addInitScript(() => {
   for (const name of ['localStorage', 'sessionStorage']) {
     Object.defineProperty(window, name, { configurable: true, get() { throw new DOMException('blocked', 'SecurityError'); } });
@@ -931,6 +1021,7 @@ void D2;
 
 // ── The books still verify ──
 const relog = await browser.newContext();
+watchCtx(relog, 'relog');
 const R = helpers(await relog.newPage(), relog, true);
 await relog.request.post(`${BASE}/api/auth/login`, { data: { email: mgrEmail, password: 'surrey-forward-2026' } });
 const v = (await R.api('/audit/verify')).json;

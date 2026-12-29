@@ -1,9 +1,10 @@
 # A throwaway measure for e2e-desk-offline, on the nightly's own kind of
 # machine: the suite with a report of what a tab shows when a profile's
-# rating card is not there in 8 seconds — whole (the suite as it is), rounds
-# (its two-tab and sign-out-start steps, 40 times a run) and old (the same
-# rounds on the suite as it was before this branch's change to it). Runs only
-# on a diag/ branch and is never merged.
+# rating card is not there in 8 seconds, what the service worker asked for
+# and held, and what the screen's files answer when asked again — whole (the
+# suite as it is), rounds (its two-tab and sign-out-start steps, 40 times a
+# run) and noswnet (whole, with the test tool leaving the worker's own
+# traffic alone). Runs only on a diag/ branch and is never merged.
 name: Diag desk offline
 
 on:
@@ -20,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [whole-1, whole-2, whole-3, whole-4, whole-5, whole-6, rounds-1, rounds-2, rounds-3, rounds-4, rounds-5, rounds-6, rounds-7, rounds-8, rounds-9, rounds-10, old-1, old-2, old-3, old-4]
+        variant: [whole-1, whole-2, whole-3, whole-4, whole-5, whole-6, whole-7, whole-8, whole-9, whole-10, noswnet-1, noswnet-2, noswnet-3, noswnet-4, rounds-1, rounds-2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,12 +50,12 @@ jobs:
       - name: The suite, run after run (${{ matrix.variant }})
         env:
           VARIANT: ${{ matrix.variant }}
-          MINUTES: '24'
+          MINUTES: '14'
         run: |
           set +e
           case "$VARIANT" in
             rounds-*) export DIAG_ROUNDS=40; FILE=diag-desk-offline.mjs;;
-            old-*) export DIAG_ROUNDS=40; FILE=diag-desk-offline-old.mjs;;
+            noswnet-*) export DIAG_ROUNDS=1; export PLAYWRIGHT_DISABLE_SERVICE_WORKER_NETWORK=1; FILE=diag-desk-offline.mjs;;
             *) export DIAG_ROUNDS=1; FILE=diag-desk-offline.mjs;;
           esac
           end=$(( $(date +%s) + MINUTES * 60 ))
@@ -65,10 +66,11 @@ jobs:
             code=$?
             rounds=$(grep -c '^ROUND' "out-$n.log")
             echo "RUN $n: exit $code, $(grep -c '^PASS' "out-$n.log") passed, $(grep -c '^FAIL' "out-$n.log") failed, $rounds rounds"
+            grep -E '^SNAP .*line 7[0-9][0-9] shown' "out-$n.log" | cut -c1-330 | tail -2
             if [ "$code" != 0 ] || grep -q -E '^(FAIL|DIAG)' "out-$n.log"; then
               bad=$((bad + 1))
               echo "::group::run $n: what it said"
-              grep -E '^(FAIL|DIAG|ROUND)' "out-$n.log" | cut -c1-900 | tail -260
+              grep -E '^(FAIL|DIAG|ROUND|SNAP)' "out-$n.log" | cut -c1-1500 | tail -420
               echo "--- the last lines"; tail -25 "out-$n.log" | cut -c1-400
               echo "::endgroup::"
             fi
