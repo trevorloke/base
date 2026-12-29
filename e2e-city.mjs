@@ -114,10 +114,13 @@ await page.screenshot({ path: `${SHOTS}/03-lit-390.png`, fullPage: true });
 await page.setViewportSize({ width: 1360, height: 900 });
 
 // ── The last block needed lights the meter to 100% without a reload ──
+// Nothing nudges the screen: the live stream (components/Live.js) tells it.
+await sleep(2200);
+const litAt = Date.now();
 await api('/actions/contact.log', { person_id: w1.id, channel: 'text', outcome: 'contacted' });
-await api('/blocks?fresh=1');
-await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-await page.waitForFunction(() => /100%/.test(document.querySelector('.city-meter')?.innerText || ''), null, { timeout: 45000 }).catch(() => {});
+await page.waitForFunction(() => /100%/.test(document.querySelector('.city-meter')?.innerText || ''), null, { timeout: 10000, polling: 50 }).catch(() => {});
+const litIn = Date.now() - litAt;
+check('it is on this screen within two seconds, told by the live stream', /100%/.test(await page.locator('.city-meter').innerText()) && litIn < 2000, `${litIn} ms`);
 check('a new conversation lights its block on this screen without a reload', /100%/.test(await page.locator('.city-meter').innerText()) && await page.locator('.city-map path.city-block--lit').count() === 3,
   await page.locator('.city-meter').innerText());
 
