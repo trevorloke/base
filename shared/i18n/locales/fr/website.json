@@ -3306,5 +3306,230 @@
     "text": "Réessayer",
     "source_hash": "a102c933eb234967",
     "origin": "claude"
+  },
+  "website.f.needed": {
+    "text": "(requis pour publier)",
+    "source_hash": "9d65d205c15bacec",
+    "origin": "claude"
+  },
+  "website.f.count": {
+    "text": "{count} sur {max}",
+    "source_hash": "b34a15bf500e90a1",
+    "origin": "claude"
+  },
+  "website.f.linkHint": {
+    "text": "Une page du site (/donate, /#m-join) ou une adresse complète (https://…)",
+    "source_hash": "519f78cd19aa49f7",
+    "origin": "claude"
+  },
+  "website.f.linkWords": {
+    "text": "Texte affiché",
+    "source_hash": "09e696e8aef52495",
+    "origin": "claude"
+  },
+  "website.f.goesTo": {
+    "text": "Mène à",
+    "source_hash": "e8aeb54aaeccad4c",
+    "origin": "claude"
+  },
+  "website.f.remove": {
+    "text": "Retirer",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "website.f.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.f.most": {
+    "text": "C’est le maximum ({max})",
+    "source_hash": "2627721fb3f36c35",
+    "origin": "claude"
+  },
+  "website.f.unknown": {
+    "text": "Ce type de section n’existe plus — retirez-la.",
+    "source_hash": "eaad9d1f6923f675",
+    "origin": "claude"
+  },
+  "website.f.pic.chosenAlt": {
+    "text": "Image choisie : {alt}",
+    "source_hash": "978b8696cced10bf",
+    "origin": "claude"
+  },
+  "website.f.pic.chosen": {
+    "text": "L’image choisie",
+    "source_hash": "4275e4a05faa176f",
+    "origin": "claude"
+  },
+  "website.f.pic.none": {
+    "text": "Aucune image",
+    "source_hash": "ea8ab94269f3f0d7",
+    "origin": "claude"
+  },
+  "website.f.pic.uploading": {
+    "text": "Téléversement…",
+    "source_hash": "d39543e96a89fc0a",
+    "origin": "claude"
+  },
+  "website.f.pic.another": {
+    "text": "Téléverser une autre",
+    "source_hash": "392dcce166685dbb",
+    "origin": "claude"
+  },
+  "website.f.pic.upload": {
+    "text": "Téléverser une image",
+    "source_hash": "42c8a724e64e81ed",
+    "origin": "claude"
+  },
+  "website.f.pic.choose": {
+    "text": "Choisir une image déjà téléversée",
+    "source_hash": "d8a3a8fe198bebf4",
+    "origin": "claude"
+  },
+  "website.f.pic.alt": {
+    "text": "Décrivez l’image pour les personnes qui ne peuvent pas la voir",
+    "source_hash": "f58262b462318168",
+    "origin": "claude"
+  },
+  "website.f.pic.altHint": {
+    "text": "Dites-le en quelques mots, par exemple « Des bénévoles font du porte-à-porte par un après-midi ensoleillé ».",
+    "source_hash": "24074c8e4738aaf0",
+    "origin": "claude"
+  },
+  "website.f.pic.deco": {
+    "text": "Décorative (n’apporte rien de nouveau)",
+    "source_hash": "286d356a6d81ac7a",
+    "origin": "claude"
+  },
+  "website.f.pic.spot": {
+    "text": "Le point à garder visible : {x} % en largeur, {y} % en hauteur. Touchez l’image ou utilisez les flèches du clavier.",
+    "source_hash": "688ca5786edc2256",
+    "origin": "claude"
+  },
+  "website.f.pic.pick": {
+    "text": "Choisir une image",
+    "source_hash": "16ded02192d173e6",
+    "origin": "claude"
+  },
+  "website.f.pic.empty": {
+    "text": "Rien n’a encore été téléversé. Utilisez « Téléverser une image ».",
+    "source_hash": "1dc67a28b9709a30",
+    "origin": "claude"
+  },
+  "website.f.words.addTo": {
+    "text": "Ajouter à {label}",
+    "source_hash": "e7c201032f6e0751",
+    "origin": "claude"
+  },
+  "website.f.words.type": {
+    "text": "Tapez, puis Entrée",
+    "source_hash": "4a0c0ae9a16a677c",
+    "origin": "claude"
+  },
+  "website.f.words.add": {
+    "text": "Ajouter",
+    "source_hash": "7ace4e742cf0f3dc",
+    "origin": "claude"
+  },
+  "website.f.list.moved": {
+    "text": "Déplacé en position {place} sur {total}",
+    "source_hash": "8e1aecd4af1a30d0",
+    "origin": "claude"
+  },
+  "website.f.list.picked": {
+    "text": "{name} : sélectionné — choisissez où le placer",
+    "source_hash": "605daba54323b862",
+    "origin": "claude"
+  },
+  "website.f.list.move": {
+    "text": "Déplacer {name}",
+    "source_hash": "3650fc5072f3b786",
+    "origin": "claude"
+  },
+  "website.f.list.bad": {
+    "text": "À vérifier",
+    "source_hash": "e01cdd9f1b9ea7bf",
+    "origin": "claude"
+  },
+  "website.f.list.here": {
+    "text": "Déplacer ici",
+    "source_hash": "5ebba9c0086bf22e",
+    "origin": "claude"
+  },
+  "website.f.list.more": {
+    "text": "Plus d’options pour {name}",
+    "source_hash": "2fde46a4b6cf1641",
+    "origin": "claude"
+  },
+  "website.f.list.up": {
+    "text": "Monter",
+    "source_hash": "1709994f7465d011",
+    "origin": "claude"
+  },
+  "website.f.list.down": {
+    "text": "Descendre",
+    "source_hash": "2ef2b34c63e93a66",
+    "origin": "claude"
+  },
+  "website.f.list.addA": {
+    "text": "Ajouter : {one}",
+    "source_hash": "5d3346908effb8f5",
+    "origin": "claude"
+  },
+  "website.f.list.addAn": {
+    "text": "Ajouter : {one}",
+    "source_hash": "b8b873856fdcf2ca",
+    "origin": "claude"
+  },
+  "website.f.camp.pick": {
+    "text": "Choisissez…",
+    "source_hash": "92656aa95280aa6b",
+    "origin": "claude"
+  },
+  "website.f.camp.gone": {
+    "text": "(n’existe plus — choisissez-en une autre)",
+    "source_hash": "410b683d0f61efc4",
+    "origin": "claude"
+  },
+  "website.f.camp.petition": {
+    "text": "Pétition : {title}",
+    "source_hash": "aeddb46853326a37",
+    "origin": "claude"
+  },
+  "website.f.camp.petitionClosed": {
+    "text": "Pétition : {title} (fermée)",
+    "source_hash": "ac3e01d67abd4798",
+    "origin": "claude"
+  },
+  "website.f.camp.pledge": {
+    "text": "Engagement : {title}",
+    "source_hash": "7d978a8c268437a1",
+    "origin": "claude"
+  },
+  "website.f.camp.pledgeClosed": {
+    "text": "Engagement : {title} (fermé)",
+    "source_hash": "859d2b47858833ee",
+    "origin": "claude"
+  },
+  "website.f.camp.new": {
+    "text": "Nouvelle pétition ou nouvel engagement",
+    "source_hash": "fe5b7dfc10346a1c",
+    "origin": "claude"
+  },
+  "website.f.page.pick": {
+    "text": "Choisissez une page…",
+    "source_hash": "03e3c2c306a2dfeb",
+    "origin": "claude"
+  },
+  "website.f.page.live": {
+    "text": "{title} ({path})",
+    "source_hash": "8ba4672a0185a926",
+    "origin": "claude"
+  },
+  "website.f.page.draft": {
+    "text": "{title} ({path}) — pas encore sur le site",
+    "source_hash": "d170aaae6990b2ad",
+    "origin": "claude"
   }
 }
