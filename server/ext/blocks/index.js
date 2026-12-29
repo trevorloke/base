@@ -60,10 +60,12 @@ alter table turf_members add column if not exists captain boolean not null defau
 -- What the campaign's map covers, once a manager has said (rules.js SCOPES).
 create table if not exists map_scopes (
   workspace_id uuid primary key references workspaces(id) on delete cascade,
-  scope text not null check (scope in ('city', 'riding', 'province', 'country')),
+  scope text not null,
   lit_percent int not null default 0 check (lit_percent >= 0 and lit_percent <= 100),
   updated_at timestamptz not null default now()
 );
+-- The first list of scopes was a check on the column; the action's own list (rules.js SCOPES) is the rule now.
+alter table map_scopes drop constraint if exists map_scopes_scope_check;
 `;
 
 const KEEP_MS = 60_000;

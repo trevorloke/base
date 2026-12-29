@@ -20,6 +20,10 @@ export const MAX_CORNERS = 400;
 const HOODS = ['neighbourhood', 'neighborhood', 'NEIGHBOURHOOD', 'NEIGHBORHOOD', 'hood', 'local_area', 'geo_local_area', 'district', 'DISTRICT', 'ward', 'WARD'];
 // Ridings: the names Elections BC, Elections Canada and Statistics Canada give an electoral district.
 const RIDING_NAMES = ['ED_NAME', 'ED_NAMEE', 'EDNAME', 'FEDENAME', 'FEDNAME', 'ENNAME', 'ED_NAME_EN', 'ELECTORAL_DISTRICT_NAME', 'electoral_district', 'riding', 'RIDING'];
+// Wards: the names cities give a ward in their open data.
+const WARD_NAMES = ['WARD_NAME', 'ward_name', 'WardName', 'WARD_DESC', 'WARD', 'ward', 'Ward', 'WARD_NUM', 'ward_number'];
+// What wards are grouped by, where a city groups them at all.
+const AREAS = ['area', 'AREA', 'Area', 'community', 'COMMUNITY', 'borough', 'BOROUGH', 'Borough', 'district', 'DISTRICT'];
 // What ridings are grouped by: a region of a province, or the province.
 const REGIONS = ['region', 'REGION', 'Region', 'PRENAME', 'PRNAME', 'province', 'PROVINCE', 'Province', 'prov_name', 'PROV_NAME'];
 const NAMES = ['name', 'NAME', 'Name', 'block', 'BLOCK', 'block_id', 'BLOCK_ID', 'label', 'id', 'ID', 'OBJECTID', 'objectid'];
@@ -67,13 +71,15 @@ export const middleOf = (ring) => [
   ring.reduce((a, c) => a + c[1], 0) / ring.length,
 ];
 
-// unit: 'block' (the default) or 'riding', which reads an electoral
+// unit: 'block' (the default), 'ward' (a city's wards, a nameless one is
+// "Ward 12") or 'riding', which reads an electoral
 // district's usual name and region properties and calls a nameless one
 // "Riding 12".
 export const blocksFrom = (geojson, { nameField = '', neighbourhoodField = '', neighbourhoods = null, neighbourhoodsField = '', unit = 'block' } = {}) => {
   const riding = unit === 'riding';
-  const names = riding ? [...RIDING_NAMES, ...NAMES] : NAMES;
-  const groups = riding ? [...REGIONS, ...HOODS] : HOODS;
+  const ward = unit === 'ward';
+  const names = riding ? [...RIDING_NAMES, ...NAMES] : ward ? [...WARD_NAMES, ...NAMES] : NAMES;
+  const groups = riding ? [...REGIONS, ...HOODS] : ward ? AREAS : HOODS;
   const areas = featuresOf(neighbourhoods).map((f) => ({ name: named(f?.properties, neighbourhoodsField), ring: outlineOf(f?.geometry) }))
     .filter((a) => a.name && a.ring);
   const blocks = [];
@@ -86,7 +92,7 @@ export const blocksFrom = (geojson, { nameField = '', neighbourhoodField = '', n
       const [lat, lng] = middleOf(polygon);
       neighbourhood = areas.find((a) => pointInPolygon(lat, lng, a.ring))?.name || '';
     }
-    blocks.push({ name: named(f?.properties, nameField, names) || `${riding ? 'Riding' : 'Block'} ${i + 1}`, neighbourhood, polygon });
+    blocks.push({ name: named(f?.properties, nameField, names) || `${riding ? 'Riding' : ward ? 'Ward' : 'Block'} ${i + 1}`, neighbourhood, polygon });
   }
   return { blocks, skipped };
 };
