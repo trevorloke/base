@@ -210,62 +210,64 @@ Or write to go@base.win
 
 # Recent changes to the app, as told to campaigns that use it
 
-## The field
+## The counting fix
 
-### City
+About one person in twenty could be counted on two blocks at once, and
+Path to win's turfs had the same fault. We found it loading a real city's
+census blocks with made-up people. A person who lives near a shared edge
+is now counted once. Expect a City count or a turf's count to drop a
+little where people were counted twice. Nobody on file is changed.
 
-A new screen at /city. A manager loads the city's file of block outlines
-(open data, GeoJSON). A block lights when someone living on it has had a
-real conversation with the campaign: a door, a call or a text marked
-contacted. The win meter counts lit blocks against what each neighbourhood
-needs, worked out from Path to win. Each lit block takes its turf's colour,
-and each turf shows its crew.
+Two smaller faults went with it. A block that wraps around another block
+now keeps its hole, so the people inside count once. And an area that sits
+inside a larger one, such as a city centre inside a bigger community, now
+gets its own blocks: a block takes the smallest area that holds its middle.
 
-### Crews
+## Beyond a city
 
-A new screen at /crews. It shows which shifts are short and, for each one,
-the nearest volunteers who are free then. A manager asks them in the app;
-the volunteer answers on Today. An ask sends no text and no email.
+### What the map covers
 
-### For volunteers
+The City screen has a new setting, "What this map covers". A manager picks
+a city, one riding, a province or the country. A city or one riding is
+worked block by block and counted by neighbourhood. A province or the
+country counts ridings: a riding lights once a share of its people on
+file have been reached, 1 in 100 unless the campaign sets its own.
+Campaigns that already have a city map see no change.
 
-Today shows a volunteer the blocks they lit and how their neighbourhood is
-doing, a wrap-up after each shift with what they logged, and a note when a
-sign they asked for has gone up.
+### Wards
 
-## Drafts, agents and usage
+A municipal campaign can pick one ward, worked block by block like one
+riding, or a city counted ward by ward, for a city-wide race where the
+city elects by ward. A new campaign that says at sign-up that its seat is
+elected by ward starts as one ward.
 
-### Decide
+### Your own race
 
-Anything drafted for the campaign waits on Decide. A manager reads it
-and approves or refuses it. Nothing a draft says is sent without
-that approval.
+A provincial or federal campaign is shown one race, "Provincial election"
+or "Federal election", where it used to see City council and School
+board. Nothing stored against a race moves. Sign-up now asks the level of
+election, and a new campaign's rules follow the answer.
 
-### Agents and Ask base.win
+## Captains
 
-Settings → Agents and the Ask base.win screen are in the app. AI is not
-connected to client servers yet, so no agent runs and no question is
-answered: Settings → Agents says "Agents aren't available on this server
-yet." When AI is connected, agents stay off for every campaign until one of
-its managers turns them on, having seen the cost. A daily limit caps what a campaign's agents can spend.
+The desk can name one captain for each turf, picked from its crew on the
+City screen. A captain's Today shows a "Your turf" card: the crew by name,
+how many blocks are lit, the blocks still dark, and how many people signed
+something through the crew's share links. A second card lists shifts that
+are short, and the captain can ask their own crew to one. The ask appears
+on each person's Today. It sends no text and no email, so it costs nothing.
+A captain is shown counts and block names only, never who lives on a block.
 
-### Usage
-
-A campaign created from now on starts with those four services off. A
-manager turns each one on in Settings → Usage after seeing its prices,
-which are marked as estimates. Sign-in, security, receipt and invitation
-email is always sent.
+A member's field map now fills the lit blocks of their own turfs in the
+turf's colour.
 
 ## Languages
 
-A campaign's manager can approve the app in any of 16 languages for
-volunteers, and each member picks their own. Most desk screens now have a
-French draft. The drafts are machine-written: have a fluent reader check
-them before a campaign turns French on.
+Signs, a shift's crew board and the website screens now have French
+drafts: website settings, the home page, Look, Pages, News, petitions and
+pledges, and the page builder. The drafts are machine-written. Have a fluent reader
+check them before a campaign turns French on.
 
-## Voters lists
-
-A voters list comes with terms. People → Import now takes those terms with
-the file: what the list may be used for, and the day it is to be gone. They
-are kept with the import, shown on each person it brought in, and listed on
-Data, where a list past its day is marked. Nothing is deleted for anyone.
+Ask base.win now speaks of ridings and regions where the map counts
+them. AI is still not connected to client servers, so it does not answer
+yet.
