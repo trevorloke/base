@@ -140,3 +140,47 @@ test('a federal campaign starts as a riding, a campaign with no election rules a
     assert.equal(ok(await c.get('/api/blocks')).scope.scope, scope, jurisdiction);
   }
 });
+
+// Municipal wards, the city's own ridings (Trevor, Dec 28, 2026: "allow for
+// wards in municipal elections (like ridings) too").
+test('wards: one ward is worked block by block; a city can be counted ward by ward', async () => {
+  const db = await freshDb();
+  _forgetBlocksForTest();
+  assert.deepEqual([SCOPES.ward, SCOPES.wards], [{ unit: 'block', group: 'neighbourhood', lit_percent: 0 }, { unit: 'ward', group: 'area', lit_percent: 1 }]);
+  const mgr = new Client();
+  const ws = (await mgr.signup({ workspaceName: `Wards ${runTag}`, jurisdiction: 'bc-municipal' })).json.workspace.id;
+  // A municipal campaign is a city until a manager says it is a ward.
+  assert.equal(ok(await mgr.get('/api/blocks')).scope.scope, 'city');
+  const { seq: _s1, ...one } = ok(await mgr.action('blocks.scope', { scope: 'ward' }));
+  assert.deepEqual(one, { scope: 'ward', unit: 'block', group: 'neighbourhood', lit_percent: 0, chosen: true });
+
+  // The city ward by ward: a wards file is read by its ward names, and a nameless ward is numbered.
+  const { seq: _s2, ...all } = ok(await mgr.action('blocks.scope', { scope: 'wards', lit_percent: 50 }));
+  assert.deepEqual(all, { scope: 'wards', unit: 'ward', group: 'area', lit_percent: 50, chosen: true });
+  const LAT = 49.1; const LNG = -122.8; const S = 0.01;
+  const ward = (i, props) => ({ type: 'Feature', properties: props,
+    geometry: { type: 'Polygon', coordinates: [[[LNG + i * S, LAT], [LNG + (i + 1) * S, LAT], [LNG + (i + 1) * S, LAT + S], [LNG + i * S, LAT + S], [LNG + i * S, LAT]]] } });
+  const file = { type: 'FeatureCollection', features: [ward(0, { WARD_NAME: 'Ward 1 Newton', name: 'shape 7' }), ward(1, { ward: 'Ward 2 Fleetwood', AREA: 'North' }), ward(2, {})] };
+  assert.deepEqual(blocksFrom(file, { unit: 'ward' }).blocks.map((b) => [b.name, b.neighbourhood]),
+    [['Ward 1 Newton', ''], ['Ward 2 Fleetwood', 'North'], ['Ward 3', '']]);
+  ok(await mgr.action('blocks.load', { geojson: file, source: 'made up' }));
+
+  // Two people live in ward 1 and one in ward 2. One conversation in each: at 50%, both light.
+  const put = async (name, i) => {
+    const id = newId();
+    await db.query('insert into persons (id, workspace_id, name, lat, lng) values ($1, $2, $3, $4, $5)', [id, ws, name, LAT + S / 2, LNG + i * S + S / 2]);
+    return id;
+  };
+  const a = await put('A Example', 0); await put('B Example', 0); const c = await put('C Example', 1);
+  const read = async () => { const d = ok(await mgr.get('/api/blocks?fresh=1')); d.blocks.sort((x, y) => x.name.localeCompare(y.name)); return d; };
+  let r = await read();
+  assert.deepEqual(r.blocks.map((b) => [b.name, b.people, b.lit, b.lit_at]), [['Ward 1 Newton', 2, false, 1], ['Ward 2 Fleetwood', 1, false, 1], ['Ward 3', 0, false, 1]]);
+  ok(await mgr.action('contact.log', { person_id: a, channel: 'door', outcome: 'contacted' }));
+  ok(await mgr.action('contact.log', { person_id: c, channel: 'phone', outcome: 'contacted' }));
+  r = await read();
+  assert.deepEqual([r.scope.unit, r.lit, r.blocks.map((b) => b.lit)], ['ward', 2, [true, true, false]]);
+  // Turf tools and a member's own blocks are for maps of blocks.
+  assert.equal(ok(await mgr.get('/api/blocks/mine')).loaded, false);
+  assert.deepEqual(ok(await mgr.get('/api/blocks/lit')).blocks, []);
+  assert.equal((await verifyChain(db, ws)).ok, true);
+});
