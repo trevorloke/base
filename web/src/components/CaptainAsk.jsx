@@ -45,6 +45,9 @@ export default function CaptainAsk({ me }) {
           <li key={s.id} className="crew-ask" data-testid="captain-ask-shift">
             <p className="crew-ask__what">{t('myblocks.ask.line', { title: s.title, day: longDay(s.starts_at, tz), hours: timeRange(s.starts_at, s.ends_at, tz) })}</p>
             <p className="crew-ask__where">{t('myblocks.ask.short', { n: s.short })}{s.turfs.length > 0 ? ` · ${s.turfs.join(', ')}` : (s.location ? ` · ${s.location}` : '')}</p>
+            {(s.asks.waiting + s.asks.yes + s.asks.no) > 0 && (
+              <p className="crew-ask__where" data-testid="captain-ask-answers">{t('myblocks.ask.answers', { yes: s.asks.yes, no: s.asks.no, waiting: s.asks.waiting })}</p>
+            )}
             <div className="crew-ask__acts">
               {s.can_ask > 0
                 ? <button type="button" className="btn btn-primary" disabled={busy === s.id} onClick={() => ask(s)}>{t('myblocks.ask.button', { n: s.can_ask })}</button>

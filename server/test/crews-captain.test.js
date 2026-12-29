@@ -70,7 +70,8 @@ test('a captain asks their own crew to a short shift, once each, and nobody else
   assert.equal(ok(await other.c.get('/api/crews/asks')).asks.length, 0);
 
   // Asked once: nobody left to ask, and a second ask adds nothing.
-  assert.equal(ok(await cap.c.get('/api/crews/captain')).shifts[0].can_ask, 0);
+  r = ok(await cap.c.get('/api/crews/captain'));
+  assert.deepEqual([r.shifts[0].can_ask, r.shifts[0].asks], [0, { waiting: 2, yes: 0, no: 0 }], 'the answers so far, as counts');
   assert.equal(ok(await cap.c.action('crew.askMine', { shift_id: shift.id })).asked, 0);
 
   // A yes takes the seat as any ask does, and the desk sees the captain's asks with its own.

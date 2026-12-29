@@ -31,6 +31,7 @@ export default {
   'myblocks.ask.line': '{title}: {day}, {hours}',
   'myblocks.ask.short': { one: '{n} seat open', other: '{n} seats open' },
   'myblocks.ask.button': { one: 'Ask {n} of your crew', other: 'Ask {n} of your crew' },
+  'myblocks.ask.answers': 'Asked so far: {yes} yes, {no} no, {waiting} waiting',
   'myblocks.ask.nobody': 'Everyone free on your crew has been asked.',
   'myblocks.ask.asked': { one: 'Asked {n} person. They answer on their own phone.', other: 'Asked {n} people. They answer on their own phone.' },
   'myblocks.ask.none': 'Nobody on your crew is free to ask right now.',

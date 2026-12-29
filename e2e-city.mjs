@@ -209,6 +209,7 @@ await vpage.screenshot({ path: `${SHOTS}/09-captain-ask-390.png` });
 await vpage.locator('[data-testid="captain-ask-shift"] button').click();
 await vpage.waitForSelector('[data-testid="captain-ask"] [role="status"]', { timeout: 15000 });
 await vpage.waitForFunction(() => /Everyone free on your crew has been asked/.test(document.querySelector('[data-testid="captain-ask"]')?.innerText || ''), null, { timeout: 15000 });
+check('the card counts the answers so far', /Asked so far: 0 yes, 0 no, 1 waiting/.test(await askText()), await askText());
 check('one tap asks them, and says so', /Asked 1 person\. They answer on their own phone\./.test(await askText()), await askText());
 const wesAsks = (await wapi('/crews/asks')).json.asks;
 check('the crew member finds the ask on their own Today', wesAsks.length === 1 && wesAsks[0].shift_id === sat.id, JSON.stringify(wesAsks).slice(0, 200));

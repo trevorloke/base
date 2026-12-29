@@ -141,6 +141,7 @@ api.get('/crews/captain', async (c) => {
     shifts.push({
       id: s.id, title: s.title, location: s.location, starts_at: s.starts_at, ends_at: s.ends_at,
       short: seatsOf(s.capacity, s.filled).short, turfs: s.turfs.map((t) => t.name), can_ask: (await crewFor(db, ws, s, crew)).length,
+      asks: { waiting: s.waiting, yes: s.said_yes, no: s.said_no },
     });
   }
   return c.json({ captain: true, crew: crew.length, shifts });
