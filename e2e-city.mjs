@@ -175,6 +175,46 @@ await vpage.waitForSelector('[data-testid="my-blocks"]', { timeout: 15000 });
 const mineText = async () => (await vpage.locator('[data-testid="my-blocks"]').innerText()).replace(/\s+/g, ' ');
 check('a volunteer who has talked to nobody is told what lights a block', /Your blocks/.test(await mineText()) && /first real conversation lights a block/.test(await mineText()), await mineText());
 check('the city itself stays with the desk', (await vapi('/blocks')).status === 403);
+// ── A captain's own turf on their phone ──
+check('a volunteer who captains nothing sees no turf card', await vpage.locator('[data-testid="my-turf"]').count() === 0);
+const viUser = (await vapi('/auth/me')).json.user;
+await api('/actions/turf.assign', { turf_id: kept.id, user_id: viUser.id });
+const made = await api('/actions/turf.captain', { turf_id: kept.id, user_id: viUser.id });
+check('the desk makes the volunteer the turf’s captain', made.status === 200, JSON.stringify(made.json).slice(0, 200));
+await api('/blocks?fresh=1');
+await vpage.reload({ waitUntil: 'domcontentloaded' });
+await vpage.waitForSelector('[data-testid="my-turf"]', { timeout: 15000 });
+const turfText = (await vpage.locator('[data-testid="my-turf"]').innerText()).replace(/\s+/g, ' ');
+check('the captain sees their turf: its crew, its lit blocks, and that none are dark',
+  /Your turf: East side/.test(turfText) && /2 of 2 blocks lit/.test(turfText) && /Crew: Marco Manager and Vi Volunteer/.test(turfText) && /Every block with someone on file is lit/.test(turfText), turfText);
+check('390: Today with the turf card fits', await vpage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+await vpage.locator('[data-testid="my-turf"]').scrollIntoViewIfNeeded();
+await vpage.screenshot({ path: `${SHOTS}/08-my-turf-390.png` });
+// ── The captain asks their own crew to a short shift ──
+check('with no shift short, the captain is offered nothing to ask', await vpage.locator('[data-testid="captain-ask"]').count() === 0);
+const winv = (await api('/actions/member.invite', { email: `wes+${tag}@city.example`, role: 'volunteer' })).json;
+const wctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/Vancouver' });
+const wapi = apiOf(wctx);
+await wapi('/auth/join', { token: winv.joinUrl.split('/join/')[1], name: 'Wes Walker', password: 'join-pass-123' });
+await api('/actions/person.create', { name: 'Wes Walker', email: `wes+${tag}@city.example`, tags: ['volunteer'] });
+await api('/actions/turf.assign', { turf_id: kept.id, user_id: (await wapi('/auth/me')).json.user.id });
+const sat = (await api('/actions/shift.create', { title: 'Saturday canvass', starts_at: new Date(Date.now() + 48 * 3600_000).toISOString(), ends_at: new Date(Date.now() + 51 * 3600_000).toISOString(), capacity: 3 })).json.shift;
+await vpage.reload({ waitUntil: 'domcontentloaded' });
+await vpage.waitForSelector('[data-testid="captain-ask-shift"]', { timeout: 15000 });
+const askText = async () => (await vpage.locator('[data-testid="captain-ask"]').innerText()).replace(/\s+/g, ' ');
+check('the captain sees the short shift and how many of their crew could be asked', /Shifts that need your crew/.test(await askText()) && /Saturday canvass/.test(await askText()) && /3 seats open/.test(await askText()) && /Ask 1 of your crew/.test(await askText()), await askText());
+check('who is free is not named', !/Wes/.test(await askText()));
+await vpage.locator('[data-testid="captain-ask"]').scrollIntoViewIfNeeded();
+await vpage.screenshot({ path: `${SHOTS}/09-captain-ask-390.png` });
+await vpage.locator('[data-testid="captain-ask-shift"] button').click();
+await vpage.waitForSelector('[data-testid="captain-ask"] [role="status"]', { timeout: 15000 });
+await vpage.waitForFunction(() => /Everyone free on your crew has been asked/.test(document.querySelector('[data-testid="captain-ask"]')?.innerText || ''), null, { timeout: 15000 });
+check('the card counts the answers so far', /Asked so far: 0 yes, 0 no, 1 waiting/.test(await askText()), await askText());
+check('one tap asks them, and says so', /Asked 1 person\. They answer on their own phone\./.test(await askText()), await askText());
+const wesAsks = (await wapi('/crews/asks')).json.asks;
+check('the crew member finds the ask on their own Today', wesAsks.length === 1 && wesAsks[0].shift_id === sat.id, JSON.stringify(wesAsks).slice(0, 200));
+check('390: Today with the ask card fits', await vpage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+await wctx.close();
 const w2 = await person('Eli Example', LAT + 0.0005, LNG + 0.0065);
 // A shift she is on that ends in a few seconds, so its wrap can show.
 await api('/actions/person.create', { name: 'Vi Volunteer', email: `vi+${tag}@city.example`, tags: ['volunteer'] });

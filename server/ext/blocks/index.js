@@ -238,6 +238,26 @@ api.get('/blocks/mine', async (c) => {
   return c.json({ loaded: true, ...mineOf(rows, await myBlocks(db, ws, ctx.user.id)) });
 });
 
+// A captain's own turfs (turf.captain), for their Today: each turf's crew by
+// name, how many of its blocks are lit, and the blocks with people on file
+// that are still dark, by the block's name, so the captain knows where to
+// send the crew next. Counts and block names only: no person on a block,
+// and nothing that comes from the win number. Empty for anyone who is not a
+// captain, and on a map of ridings.
+const DARK_SHOWN = 12;
+api.get('/blocks/captain', async (c) => {
+  const db = c.get('db');
+  const ctx = c.get('ctx');
+  const { rows, owners, turfs, scope } = await rowsFor(db, ctx.workspaceId, false);
+  const mine = scope.unit === 'block' ? turfs.filter((t) => t.captain === ctx.user.id) : [];
+  return c.json({
+    turfs: mine.map((t) => {
+      const dark = rows.filter((r) => owners.get(r.id) === t.id && r.people > 0 && !r.lit).map((r) => r.name);
+      return { id: t.id, name: t.name, color: t.color, crew: t.crew, blocks: t.blocks, lit: t.lit, dark: dark.slice(0, DARK_SHOWN), dark_more: Math.max(0, dark.length - DARK_SHOWN) };
+    }),
+  });
+});
+
 // The shift wrap: the shift a member just finished, with what they logged
 // on it and the blocks they talked on and lit. From half an hour before it
 // began to an hour after it ended, since people start early and log late.

@@ -5,11 +5,12 @@
 // until the campaign has loaded its city's blocks.
 import { useQuery } from '@tanstack/react-query';
 import english from '@base-win/shared/i18n/en/myblocks.js';
-import { liveT } from '../lang-store.js';
+import { liveT, liveFormat } from '../lang-store.js';
 import { apiGet } from '../api.js';
 import './my-blocks.css';
 
 const t = liveT(english);
+const fmt = liveFormat();
 export const MY_BLOCKS_KEY = ['blocks', 'mine'];
 
 export default function MyBlocks() {
@@ -71,4 +72,42 @@ export function ShiftWrap() {
       <p className="my-blocks__thanks">{t('myblocks.wrap.thanks')}</p>
     </section>
   );
+}
+
+// A captain's own turfs (GET /api/blocks/captain): the crew by name, how
+// much of the turf is lit, and the blocks still dark. Nothing shows for
+// anyone who is not a captain.
+export const MY_TURF_KEY = ['blocks', 'captain'];
+export function MyTurf() {
+  const q = useQuery({ queryKey: MY_TURF_KEY, queryFn: ({ signal }) => apiGet('/blocks/captain', { signal }), refetchInterval: 60_000, retry: 0 });
+  const turfs = q.data?.turfs || [];
+  if (!turfs.length) return null;
+  return turfs.map((x) => {
+    const hid = `my-turf-${x.id}`;
+    const others = x.crew.length > 1;
+    return (
+      <section key={x.id} className="my-blocks my-blocks--turf" aria-labelledby={hid} data-testid="my-turf">
+        <h2 className="today-h" id={hid}>{t('myblocks.turf.h', { name: x.name })}</h2>
+        <p className="my-blocks__line">{t('myblocks.turf.captain')}</p>
+        {x.blocks > 0 ? (
+          <div className="my-blocks__hood">
+            <span className="my-blocks__count">{t('myblocks.turf.lit', { lit: x.lit, blocks: x.blocks })}</span>
+            <span className="my-blocks__bar" role="img" aria-label={t('myblocks.turf.litLabel', { name: x.name, lit: x.lit, blocks: x.blocks })}>
+              <span style={{ inlineSize: `${Math.min(100, Math.round((x.lit * 100) / x.blocks))}%` }} />
+            </span>
+          </div>
+        ) : <p className="my-blocks__line">{t('myblocks.turf.noBlocks')}</p>}
+        <p className="my-blocks__line">{others ? t('myblocks.turf.crew', { names: fmt.list(x.crew) }) : t('myblocks.turf.alone')}</p>
+        {x.blocks > 0 && (x.dark.length > 0 ? (
+          <>
+            <h3 className="my-blocks__sub">{t('myblocks.turf.darkH')}</h3>
+            <ul className="my-blocks__dark">
+              {x.dark.map((name, i) => <li key={`${name}-${i}`}>{name}</li>)}
+              {x.dark_more > 0 && <li className="my-blocks__more">{t('myblocks.turf.darkMore', { n: x.dark_more })}</li>}
+            </ul>
+          </>
+        ) : <p className="my-blocks__line">{t('myblocks.turf.allLit')}</p>)}
+      </section>
+    );
+  });
 }
