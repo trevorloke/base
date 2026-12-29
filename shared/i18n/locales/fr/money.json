@@ -1,0 +1,336 @@
+{
+  "money.title": {
+    "text": "Dons",
+    "source_hash": "9b5e097ff92e1771",
+    "origin": "claude"
+  },
+  "money.handed": {
+    "text": "On vous a remis un don? Dites-le au bureau de campagne.",
+    "source_hash": "837629fbdffcb4fe",
+    "origin": "claude"
+  },
+  "money.method.card": {
+    "text": "Carte",
+    "source_hash": "da57ecf2afa5e638",
+    "origin": "claude"
+  },
+  "money.method.etransfer": {
+    "text": "Virement électronique",
+    "source_hash": "a0daacd7d7b6c693",
+    "origin": "claude"
+  },
+  "money.method.cheque": {
+    "text": "Chèque",
+    "source_hash": "9440122dcd7bba1e",
+    "origin": "claude"
+  },
+  "money.method.cash": {
+    "text": "Comptant",
+    "source_hash": "d797760b75cc9a03",
+    "origin": "claude"
+  },
+  "money.method.pad": {
+    "text": "Débit préautorisé",
+    "source_hash": "83f83040749357fe",
+    "origin": "claude"
+  },
+  "money.method.inKind": {
+    "text": "En nature",
+    "source_hash": "8394df1a00053f87",
+    "origin": "claude"
+  },
+  "money.cadence.oneTime": {
+    "text": "Ponctuel",
+    "source_hash": "ebbc60516fff159f",
+    "origin": "claude"
+  },
+  "money.cadence.monthly": {
+    "text": "Mensuel",
+    "source_hash": "2964303aa3e6db0f",
+    "origin": "claude"
+  },
+  "money.slateTitle": {
+    "text": "L’équipe à laquelle cette contribution est destinée",
+    "source_hash": "a54f7c08270de780",
+    "origin": "claude"
+  },
+  "money.change": {
+    "text": "Changer",
+    "source_hash": "5dc7aafb477732a2",
+    "origin": "claude"
+  },
+  "money.pickDonor": {
+    "text": "Choisissez d’abord un donateur",
+    "source_hash": "0e01a31e525b0f53",
+    "origin": "claude"
+  },
+  "money.enterDollars": {
+    "text": "Entrez un montant en dollars, comme 50 ou 49.99",
+    "source_hash": "dea1022971d26d9d",
+    "origin": "claude"
+  },
+  "money.moreThanZero": {
+    "text": "Le montant doit être supérieur à 0 $",
+    "source_hash": "20a89a3a64fa4c59",
+    "origin": "claude"
+  },
+  "money.logGift": {
+    "text": "Inscrire un don",
+    "source_hash": "20e5efefe1fb58f3",
+    "origin": "claude"
+  },
+  "money.donor": {
+    "text": "Donateur",
+    "source_hash": "19b9e5a4a56ea39d",
+    "origin": "claude"
+  },
+  "money.amount": {
+    "text": "Montant ($)",
+    "source_hash": "65fe770bbc1639c4",
+    "origin": "claude"
+  },
+  "money.date": {
+    "text": "Date",
+    "source_hash": "21a31fbd138dedee",
+    "origin": "claude"
+  },
+  "money.moreDetails": {
+    "text": "Plus de détails",
+    "source_hash": "73f6590189256c5b",
+    "origin": "claude"
+  },
+  "money.paidBy": {
+    "text": "Payé par",
+    "source_hash": "4be877977cd72c1f",
+    "origin": "claude"
+  },
+  "money.cadence": {
+    "text": "Fréquence",
+    "source_hash": "df803e271368b102",
+    "origin": "claude"
+  },
+  "money.slate": {
+    "text": "Équipe",
+    "source_hash": "bb36c970efd4ea2a",
+    "origin": "claude"
+  },
+  "money.perSlate": {
+    "text": "La limite annuelle s’applique par équipe.",
+    "source_hash": "e7bbb330e95336eb",
+    "origin": "claude"
+  },
+  "money.note": {
+    "text": "Note",
+    "source_hash": "3899ce91fa3a44e8",
+    "origin": "claude"
+  },
+  "money.street": {
+    "text": "Adresse municipale",
+    "source_hash": "bcbd05ddf30019ea",
+    "origin": "claude"
+  },
+  "money.forReceipt": {
+    "text": "Pour le reçu",
+    "source_hash": "efa5de794ab2cb26",
+    "origin": "claude"
+  },
+  "money.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "money.saveGift": {
+    "text": "Enregistrer le don",
+    "source_hash": "b90d840307fa4aaa",
+    "origin": "claude"
+  },
+  "money.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "money.monthlyChip": {
+    "text": "mensuel",
+    "source_hash": "05af3486328538a9",
+    "origin": "claude"
+  },
+  "money.voidThis": {
+    "text": "Annuler ce don",
+    "source_hash": "b6e983904548e959",
+    "origin": "claude"
+  },
+  "money.voidAsk": {
+    "text": "Annuler ce don?",
+    "source_hash": "0c120f5fd221b229",
+    "origin": "claude"
+  },
+  "money.yes": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "money.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "money.compare": {
+    "text": "Comparer dans Doublons",
+    "source_hash": "6490d7a293b04eb2",
+    "origin": "claude"
+  },
+  "money.void": {
+    "text": "Annuler le don",
+    "source_hash": "fe01944aa060a683",
+    "origin": "claude"
+  },
+  "money.overChip": {
+    "text": "au-dessus de la limite",
+    "source_hash": "057d31b1feeb58ae",
+    "origin": "claude"
+  },
+  "money.why": {
+    "text": "Pourquoi?",
+    "source_hash": "6d6d48d9a23594e1",
+    "origin": "claude"
+  },
+  "money.saved": {
+    "text": "✓ {amount} de {name}{note}",
+    "source_hash": "68b8b9693d880862",
+    "origin": "claude"
+  },
+  "money.donorWord": {
+    "text": "donateur",
+    "source_hash": "0ce67a28423a10c7",
+    "origin": "claude"
+  },
+  "money.voided": {
+    "text": "Don annulé",
+    "source_hash": "597e49773b6153ef",
+    "origin": "claude"
+  },
+  "money.restored": {
+    "text": "✓ Don rétabli",
+    "source_hash": "ea8d9e88b221040a",
+    "origin": "claude"
+  },
+  "money.stewardship": {
+    "text": "Reconnaissance",
+    "source_hash": "ceab0b4c7e8db0a5",
+    "origin": "claude"
+  },
+  "money.stewardshipThank": {
+    "text": "Reconnaissance · {count} à remercier",
+    "source_hash": "709819061ffc6ea6",
+    "origin": "claude"
+  },
+  "money.needSignal": {
+    "text": "Les dons exigent une connexion",
+    "source_hash": "3e6bb552f7557504",
+    "origin": "claude"
+  },
+  "money.overLimit": {
+    "text": "Au-dessus de la limite",
+    "source_hash": "421f50a6c72fbe00",
+    "origin": "claude"
+  },
+  "money.dismiss": {
+    "text": "Fermer",
+    "source_hash": "725fa410a6607258",
+    "origin": "claude"
+  },
+  "money.raised": {
+    "text": "Recueilli cette année",
+    "source_hash": "bea29fa754c49d5d",
+    "origin": "claude"
+  },
+  "money.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "money.noSignal": {
+    "text": "Pas de connexion",
+    "source_hash": "a47b901f7c511ecf",
+    "origin": "claude"
+  },
+  "money.thisWeek": {
+    "text": "+{amount} cette semaine",
+    "source_hash": "cfa50093d8b8635b",
+    "origin": "claude"
+  },
+  "money.needsYou": {
+    "text": "À traiter",
+    "source_hash": "00d89eba8cd4e505",
+    "origin": "claude"
+  },
+  "money.needsYouCount": {
+    "text": "À traiter · {count}",
+    "source_hash": "77f55c6e226fc3c7",
+    "origin": "claude"
+  },
+  "money.theRest": {
+    "text": "Le reste",
+    "source_hash": "128c9b03a75a5f8b",
+    "origin": "claude"
+  },
+  "money.restLater": {
+    "text": "Pas de connexion — le reste se chargera à votre retour en ligne.",
+    "source_hash": "4a50ff718c9791b9",
+    "origin": "claude"
+  },
+  "money.gifts": {
+    "text": "Dons",
+    "source_hash": "2fe1284c46fea3cf",
+    "origin": "claude"
+  },
+  "money.noGifts": {
+    "text": "Aucun don pour l’instant.",
+    "source_hash": "a39e81e644fe8e50",
+    "origin": "claude"
+  },
+  "money.allGifts": {
+    "text": "Tous les dons · {count}",
+    "source_hash": "8a9d5c3edeacd419",
+    "origin": "claude"
+  },
+  "money.loadMore": {
+    "text": "En charger plus",
+    "source_hash": "3be33a4da0085c68",
+    "origin": "claude"
+  },
+  "money.more": {
+    "text": "Plus",
+    "source_hash": "09cd4791b12bb022",
+    "origin": "claude"
+  },
+  "money.receipts": {
+    "text": "Reçus",
+    "source_hash": "6ef86b62e82c0392",
+    "origin": "claude"
+  },
+  "money.importDonations": {
+    "text": "Importer des dons",
+    "source_hash": "79bc00bb172013df",
+    "origin": "claude"
+  },
+  "money.leftOut": {
+    "text": {
+      "one": "{count} don importé laissé de côté",
+      "many": "{count} de dons importés laissés de côté",
+      "other": "{count} dons importés laissés de côté"
+    },
+    "source_hash": "8f9eb2e62a01d51e",
+    "origin": "claude"
+  },
+  "money.filingDates": {
+    "text": "Dates de dépôt",
+    "source_hash": "1fc5881083bb0546",
+    "origin": "claude"
+  },
+  "money.undo": {
+    "text": "Annuler",
+    "source_hash": "a1baab7fdbeab822",
+    "origin": "claude"
+  }
+}
