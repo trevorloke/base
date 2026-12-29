@@ -254,7 +254,7 @@ try {
     await page.goto(`${BASE}/admin/website/theme`, { waitUntil: 'domcontentloaded' });
     await page.getByText('Changer les détails').first().waitFor({ timeout: 15000 }).catch(() => {});
     const lookText = await page.locator('.wb-page').first().innerText().catch(() => '');
-    check('The website’s Look reads in French', /Utiliser cette apparence/.test(lookText) && /Changer les détails/.test(lookText) && /Tout le monde peut-il le lire/.test(lookText) && /Changer les polices/.test(lookText) && !/Use this look|Change the details|Can everyone read it/.test(lookText), lookText.slice(0, 300));
+    check('The website’s Look reads in French', /Utiliser cette apparence/.test(lookText) && /Changer les détails/.test(lookText) && /Tout le monde peut-il le lire/.test(lookText) && /Changer les polices/.test(lookText) && /Téléverser une (image|autre)/.test(lookText) && !/Use this look|Change the details|Can everyone read it/.test(lookText), lookText.slice(0, 300));
 
     // The list of other websites reads in French.
     await page.goto(`${BASE}/admin/website/sites`, { waitUntil: 'domcontentloaded' });
