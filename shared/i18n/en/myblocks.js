@@ -15,5 +15,16 @@ export default {
   'myblocks.wrap.blocks': { one: 'You talked with people on {n} block.', other: 'You talked with people on {n} blocks.' },
   'myblocks.wrap.first': { one: '{n} of them was dark until you got there.', other: '{n} of them were dark until you got there.' },
   'myblocks.wrap.thanks': 'Thank you for today.',
+  // A captain's own turf (MyTurf in MyBlocks.jsx, GET /api/blocks/captain).
+  'myblocks.turf.h': 'Your turf: {name}',
+  'myblocks.turf.captain': 'You are this turf’s captain.',
+  'myblocks.turf.lit': '{lit} of {blocks} blocks lit',
+  'myblocks.turf.litLabel': '{name}: {lit} of {blocks} blocks lit',
+  'myblocks.turf.crew': 'Crew: {names}',
+  'myblocks.turf.alone': 'Nobody else is on this turf yet. Ask the campaign to add your crew.',
+  'myblocks.turf.darkH': 'Still dark',
+  'myblocks.turf.darkMore': { one: 'and {n} more block', other: 'and {n} more blocks' },
+  'myblocks.turf.allLit': 'Every block with someone on file is lit.',
+  'myblocks.turf.noBlocks': 'No blocks fall in this turf yet.',
   'myblocks.progressLabel': '{name}: {lit} of {blocks} blocks lit',
 };
