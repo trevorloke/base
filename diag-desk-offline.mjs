@@ -515,10 +515,33 @@ await page.waitForSelector('.pf-page h1', { timeout: 10000 }).catch(() => {});
 t = await D.text();
 check('a profile opened before: kept, with the chip', /Tom Riley/.test(await page.innerText('.pf-page h1').catch(() => '')) && KEPT.test(await D.kept())
   && !/this profile loads when you’re back online/.test(t), t.slice(0, 160));
+let gcOff = null;
+if (process.env.DIAG_GCOFF) {
+  gcOff = ctx.serviceWorkers()[0];
+  console.log(`GCLOOP gc in the worker is a ${await gcOff.evaluate(() => typeof gc)}`);
+  await gcOff.evaluate(() => { self.__gcDone = 0; self.__gcLoop = true; (async () => { while (self.__gcLoop) { await gc({ execution: 'async' }); self.__gcDone += 1; } })(); });
+}
 await D.go(`/people/${dev.id}`);
 await page.waitForSelector('.pp-offline', { timeout: 6000 }).catch(() => {});
+if (gcOff) console.log(`GCLOOP ${await gcOff.evaluate(() => { self.__gcLoop = false; return self.__gcDone; }).catch(() => '?')} collections`);
 t = await D.text();
+{
+  const there = /No signal — this profile loads when you’re back online/.test(t);
+  console.log(`OFFPROF ${there ? 'shown' : 'MISSING'} at ${at()} s · main: ${JSON.stringify((await D.main()).slice(0, 240))}`);
+  if (!there) {
+    await page.screenshot({ path: `${SHOTS}/diag-offprof.png` }).catch(() => {});
+    await sleep(10000);
+    console.log(`OFFPROF 10 s later · main: ${JSON.stringify((await D.main()).slice(0, 240))}`);
+  }
+}
 check('a profile never opened: "No signal — this profile loads when you’re back online"', /No signal — this profile loads when you’re back online/.test(t), t.slice(0, 160));
+if (process.env.DIAG_STOP_OFF) {
+  const failsNow = results.filter((r) => !r).length;
+  console.log(`STOP after the offline profile at ${at()} s: ${failsNow} failed so far`);
+  await browser.close().catch(() => {});
+  if (server) server.kill();
+  process.exit(failsNow ? 1 : 0);
+}
 
 await D.go('/shifts');
 t = await D.text();
