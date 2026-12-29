@@ -1674,6 +1674,13 @@ manager's loader for the city's file. It reads again every half minute.
   characters, once a day a person). It shows on that person's Today; no
   text or email is sent. A circle is the turf's crew: nothing new is kept
   about who is in it. The words stay out of the event log.
+  A captain also says where their circle talks (`circle.set`, table
+  `circles`): a name, the app (WhatsApp, Signal, Telegram, a Facebook
+  group, a text group or in person), the group's own invite link and up to
+  five topics. Their crew see it on their own Today with the way in
+  (`GET /api/circle/mine`). An invite link is taken only from that app's
+  own address and stays out of the event log. base.win posts nothing into
+  anyone's group.
 - **The stakeholder map** (`server/ext/stakeholders`, `/stakeholders`,
   `e2e-stakeholders.mjs`) holds the organizations a campaign is building a
   relationship with, in four columns: Champion, Ally, Engaged, Watching.

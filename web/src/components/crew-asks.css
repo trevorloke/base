@@ -13,3 +13,6 @@
 .circle-thank textarea { width: 100%; box-sizing: border-box; font: inherit; padding: var(--s-2); border: var(--border); border-radius: var(--r-ctl, 8px); }
 .circle-turf { margin: var(--s-3) 0 var(--s-1); font-size: 15px; }
 .circle-words { white-space: pre-wrap; overflow-wrap: anywhere; }
+.circle-group { margin: 0 0 var(--s-3); padding: var(--s-3); border: var(--border); border-radius: var(--r-card); background: var(--paper-0); min-width: 0; }
+.circle-thank input, .circle-thank select { min-height: var(--ctl); width: 100%; box-sizing: border-box; font: inherit; }
+.circle-thank label { font-weight: 600; font-size: 14px; }

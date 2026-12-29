@@ -18,6 +18,20 @@
 //                           shows on that person's Today. No text, no email:
 //                           it costs nothing.
 //   circle.seen             I have read mine
+//   GET /api/circle/mine    for a crew member: the circles of the turfs they
+//                           are on, once the captain has said where it talks
+//   circle.set              a captain names their circle, says where it
+//                           talks (the plan's Circle record: name, channel,
+//                           captain, members, topics; WhatsApp, text group,
+//                           Facebook group or in person, plus Signal and
+//                           Telegram) and may paste the group's own invite
+//                           link and up to five topics
+//
+// base.win sends nothing into anyone's group: the captain runs it in their
+// own app, and the crew join it there. An invite link is taken only from
+// the chosen app's own address (LINK_HOSTS), so a crew member is never sent
+// anywhere else, and it stays out of the event log: whoever holds it can
+// join the group.
 //
 // A captain already sees their crew by name (GET /blocks/captain). The
 // counts are the crew member's own logged work, the same numbers their own
@@ -42,11 +56,52 @@ create table if not exists circle_thanks (
   seen_at timestamptz
 );
 create index if not exists circle_thanks_to_idx on circle_thanks (workspace_id, to_user, created_at);
+create table if not exists circles (
+  turf_id uuid primary key references turfs(id) on delete cascade,
+  workspace_id uuid not null references workspaces(id) on delete cascade,
+  title text not null,
+  channel text not null,
+  link text,
+  topics jsonb not null default '[]'::jsonb,
+  set_by uuid references users(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+create index if not exists circles_ws_idx on circles (workspace_id);
 `;
 
 export const DAYS = 7;
 export const MAX_WORDS = 280;
 export const MAX_CREW = 40;
+export const CHANNELS = ['whatsapp', 'signal', 'telegram', 'facebook', 'text', 'inperson'];
+export const MAX_TOPICS = 5;
+// Where an invite link may point, by channel. A text group and a circle
+// that meets in person have none.
+export const LINK_HOSTS = {
+  whatsapp: ['chat.whatsapp.com'],
+  signal: ['signal.group'],
+  telegram: ['t.me'],
+  facebook: ['www.facebook.com', 'facebook.com', 'm.facebook.com'],
+};
+// The link as kept, or null when it isn't one of the channel's own.
+export const groupLink = (channel, link) => {
+  if (!link) return null;
+  let u;
+  try { u = new URL(String(link).trim()); } catch { return null; }
+  if (u.protocol !== 'https:' || u.username || u.password || u.port) return null;
+  if (!(LINK_HOSTS[channel] || []).includes(u.hostname.toLowerCase())) return null;
+  if (channel === 'facebook' && !/^\/groups\/[^/]+/.test(u.pathname)) return null;
+  // The invite itself: a path, or for Signal the part after the #.
+  if ((u.pathname + u.hash).length < 3) return null;
+  return u.toString();
+};
+const groupOf = (r) => (r ? {
+  title: r.title, channel: CHANNELS.includes(r.channel) ? r.channel : 'inperson',
+  link: groupLink(r.channel, r.link),
+  topics: (typeof r.topics === 'string' ? JSON.parse(r.topics) : r.topics) || [],
+} : null);
+const groupsOf = async (db, ws, turfIds) => new Map((turfIds.length ? (await db.query(
+  'select turf_id, title, channel, link, topics from circles where workspace_id = $1 and turf_id = any($2::uuid[])', [ws, turfIds],
+)).rows : []).map((r) => [r.turf_id, groupOf(r)]));
 const THANKS_DAYS = 30;
 const THANKS_SHOWN = 10;
 const DAY_MS = 86_400_000;
@@ -64,6 +119,7 @@ api.get('/circle', async (c) => {
   const ws = ctx.workspaceId;
   const circles = await circlesOf(db, ws, ctx.user.id);
   if (!circles.length) return c.json({ circles: [], days: DAYS });
+  const groups = await groupsOf(db, ws, circles.map((x) => x.id));
   const to = new Date(now()).toISOString();
   const from = new Date(now() - DAYS * DAY_MS).toISOString();
   const ids = [...new Set(circles.flatMap((x) => x.members.map((m) => m.id)))];
@@ -81,11 +137,28 @@ api.get('/circle', async (c) => {
     days: DAYS,
     circles: circles.map((x) => ({
       turf: { id: x.id, name: x.name, color: x.color },
+      group: groups.get(x.id) || null,
       members: x.members.map((m) => ({
         id: m.id, name: m.name, ...did.get(m.id),
         thanked_at: thanked.get(m.id) || null,
         can_thank: !thanked.get(m.id) || now() - new Date(thanked.get(m.id)).getTime() >= DAY_MS,
       })),
+    })),
+  });
+});
+
+// The circles I am in as crew: only those whose captain has set one up.
+api.get('/circle/mine', async (c) => {
+  const db = c.get('db');
+  const ctx = c.get('ctx');
+  const ws = ctx.workspaceId;
+  const turfs = (await turfCrews(db, ws)).filter((t) => t.captain && t.captain !== ctx.user.id && (t.members || []).some((m) => m.id === ctx.user.id));
+  const groups = await groupsOf(db, ws, turfs.map((t) => t.id));
+  return c.json({
+    circles: turfs.filter((t) => groups.get(t.id)).map((t) => ({
+      turf: { id: t.id, name: t.name, color: t.color || null },
+      captain: t.members.find((m) => m.id === t.captain)?.name || null,
+      ...groups.get(t.id),
     })),
   });
 });
@@ -128,6 +201,35 @@ export const actions = {
       return { id };
     },
   },
+  'circle.set': {
+    roles: ANY,
+    input: z.object({
+      turf_id: z.uuid(),
+      title: z.string().trim().min(1).max(60),
+      channel: z.enum(CHANNELS),
+      link: z.string().trim().max(300).nullish(),
+      topics: z.array(z.string().trim().min(1).max(40)).max(MAX_TOPICS).default([]),
+    }),
+    handler: async (tx, ctx, input, emit) => {
+      const circle = (await circlesOf(tx, ctx.workspaceId, ctx.user.id)).find((x) => x.id === input.turf_id);
+      if (!circle) throw httpError(403, 'Only a turf’s captain can set up its circle');
+      const asked = input.link ? input.link : null;
+      const link = groupLink(input.channel, asked);
+      if (asked && !LINK_HOSTS[input.channel]) throw httpError(400, 'This kind of circle has no link');
+      if (asked && !link) throw httpError(400, 'Paste the invite link from the group itself');
+      const topics = [...new Set(input.topics)];
+      await tx.query(
+        `insert into circles (turf_id, workspace_id, title, channel, link, topics, set_by, updated_at)
+         values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8)
+         on conflict (turf_id) do update set title = excluded.title, channel = excluded.channel, link = excluded.link,
+           topics = excluded.topics, set_by = excluded.set_by, updated_at = excluded.updated_at`,
+        [circle.id, ctx.workspaceId, input.title, input.channel, link, JSON.stringify(topics), ctx.user.id, new Date(now()).toISOString()],
+      );
+      // The log says the circle was set up and where it talks; the invite link stays in the table.
+      emit('circles', circle.id, 'update', { title: input.title, channel: input.channel, topics, has_link: !!link });
+      return { title: input.title, channel: input.channel, link, topics };
+    },
+  },
   'circle.seen': {
     roles: ANY,
     input: z.object({}),
@@ -138,4 +240,4 @@ export const actions = {
   },
 };
 
-export const exportTables = ['circle_thanks'];
+export const exportTables = ['circle_thanks', 'circles'];

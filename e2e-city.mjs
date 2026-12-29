@@ -264,8 +264,37 @@ await vpage.getByRole('button', { name: 'Send thanks' }).click();
 await vpage.waitForFunction(() => /Sent\. Marco Manager will see it on their Today/.test(document.querySelector('[data-testid="circle"]')?.innerText || ''), null, { timeout: 15000 });
 check('the thank-you is sent, and the card says where it shows', true);
 check('a second one the same day is refused', (await vapi('/actions/circle.thank', { turf_id: kept.id, user_id: meUser.id, words: 'again' })).status === 409);
+
+// Where the circle talks: the captain's own group, in their own app.
+const groupCard = vpage.locator('[data-testid="circle-group"]');
+check('a circle not set up yet says so', /Tell your crew where you talk/.test(await groupCard.innerText()));
+await groupCard.getByRole('button', { name: 'Set up your circle' }).click();
+await vpage.getByLabel('Name of your circle').fill('East side walkers');
+await vpage.getByLabel('Where it talks').selectOption('whatsapp');
+await vpage.getByLabel('Invite link').fill('https://example.org/not-whatsapp');
+await vpage.getByLabel('Topics').fill('Saturday walks, Lawn signs');
+await groupCard.getByRole('button', { name: 'Save' }).click();
+await groupCard.locator('[role="alert"]').waitFor({ timeout: 15000 });
+check('a link that is not the app’s own is refused, in words', /invite link from the group itself/.test(await groupCard.locator('[role="alert"]').innerText()));
+await vpage.getByLabel('Invite link').fill(`https://chat.whatsapp.com/Invite${tag}`);
+check('390: Today with the circle form fits', await vpage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+await groupCard.scrollIntoViewIfNeeded();
+await vpage.screenshot({ path: `${SHOTS}/11b-circle-setup-390.png` });
+await groupCard.getByRole('button', { name: 'Save' }).click();
+await vpage.waitForFunction(() => /East side walkers, on WhatsApp/.test(document.querySelector('[data-testid="circle-group"]')?.innerText || ''), null, { timeout: 15000 });
+check('saved: the captain sees the name, the app and the topics', /Talking about: Saturday walks, Lawn signs/.test(await groupCard.innerText()) && /Your crew see it on their Today/.test(await groupCard.innerText()), await groupCard.innerText());
+
 await page.goto(`${ADMIN}/`, { waitUntil: 'domcontentloaded' });
 await page.waitForSelector('[data-testid="circle-thanks"]', { timeout: 15000 });
+await page.waitForSelector('[data-testid="crew-group"]', { timeout: 15000 });
+const crewGroup = page.locator('[data-testid="crew-group"]');
+const crewGroupText = (await crewGroup.innerText()).replace(/\s+/g, ' ');
+const way = crewGroup.getByRole('link', { name: 'Open the group' });
+check('the crew member sees where their crew talks, who runs it and the way in',
+  /East side walkers, on WhatsApp/.test(crewGroupText) && /Run by Vi Volunteer, captain of East side/.test(crewGroupText)
+  && await way.getAttribute('href') === `https://chat.whatsapp.com/Invite${tag}` && /noopener/.test(await way.getAttribute('rel')), crewGroupText);
+await crewGroup.scrollIntoViewIfNeeded();
+await page.screenshot({ path: `${SHOTS}/12b-crew-group-1360.png` });
 const thanksText = (await page.locator('[data-testid="circle-thanks"]').innerText()).replace(/\s+/g, ' ');
 check('the crew member reads it on their own Today, in the captain’s words', thanksText.includes(thanksWords) && /From Vi Volunteer, captain of East side/.test(thanksText), thanksText);
 await page.screenshot({ path: `${SHOTS}/12-thanks-1360.png` });
