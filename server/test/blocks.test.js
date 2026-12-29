@@ -170,7 +170,7 @@ test('a conversation lights its block; the desk reads the meter; managers load',
   ok(await mgr.action('turf.assign', { turf_id: turf.id, user_id: volMe.id }));
   ok(await mgr.action('turf.captain', { turf_id: turf.id, user_id: volMe.id }));
   await mgr.get('/api/blocks?fresh=1');
-  assert.deepEqual(ok(await vol.get('/api/blocks/captain')), { turfs: [{ id: turf.id, name: 'East side', color: '#7a3cff', crew: [me.name, volMe.name].sort(), blocks: 2, lit: 2, dark: [], dark_more: 0 }] });
+  assert.deepEqual(ok(await vol.get('/api/blocks/captain')), { turfs: [{ id: turf.id, name: 'East side', color: '#7a3cff', crew: [me.name, volMe.name].sort(), blocks: 2, lit: 2, brought: 0, dark: [], dark_more: 0 }] });
   assert.deepEqual(ok(await mgr.get('/api/blocks/captain')), { turfs: [] }, 'on the turf, not its captain');
   assert.deepEqual(ok(await staff.get('/api/blocks/captain')), { turfs: [] });
   ok(await mgr.action('turf.captain', { turf_id: turf.id, user_id: null }));

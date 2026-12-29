@@ -4,6 +4,7 @@
 // no person, and never the number a neighbourhood needs. Nothing shows
 // until the campaign has loaded its city's blocks.
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import english from '@base-win/shared/i18n/en/myblocks.js';
 import { liveT, liveFormat } from '../lang-store.js';
 import { apiGet } from '../api.js';
@@ -98,6 +99,10 @@ export function MyTurf() {
           </div>
         ) : <p className="my-blocks__line">{t('myblocks.turf.noBlocks')}</p>}
         <p className="my-blocks__line">{others ? t('myblocks.turf.crew', { names: fmt.list(x.crew) }) : t('myblocks.turf.alone')}</p>
+        <p className="my-blocks__line" data-testid="my-turf-brought">
+          {x.brought > 0 ? t('myblocks.turf.brought', { n: x.brought }) : t('myblocks.turf.broughtNone')}{' '}
+          <Link to="/share">{t('myblocks.turf.shareLink')}</Link>
+        </p>
         {x.blocks > 0 && (x.dark.length > 0 ? (
           <>
             <h3 className="my-blocks__sub">{t('myblocks.turf.darkH')}</h3>
