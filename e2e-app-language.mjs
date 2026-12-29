@@ -112,6 +112,16 @@ try {
     check('Shifts reads in French', /Semaine|Liste|Aucun quart à venir|Nouveau quart/.test(shiftsText) && !/No shifts coming up|New shift/.test(shiftsText), shiftsText.slice(0, 200));
     await page.screenshot({ path: `${SHOTS}/${label}-5-shifts.png`, fullPage: true });
 
+    // A shift's crew board reads in French.
+    const soon = new Date(Date.now() + 3 * 86400e3).toISOString().slice(0, 10);
+    const madeShift = await page.request.post(`${BASE}/api/actions/shift.create`, { headers: { origin: BASE }, data: { title: 'Porte-à-porte', starts_at: `${soon}T18:00:00.000Z`, ends_at: `${soon}T20:00:00.000Z` } });
+    const madeShiftId = (await madeShift.json().catch(() => ({})))?.shift?.id;
+    check('a shift to open', madeShift.ok() && Boolean(madeShiftId), `${madeShift.status()} ${(await madeShift.text().catch(() => '')).slice(0, 200)}`);
+    await page.goto(`${BASE}${page.url().includes('/admin/') ? '/admin' : ''}/shifts/${madeShiftId}`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Ajouter des personnes').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const crewText = await page.locator('.cb').first().innerText().catch(() => '');
+    check('A shift’s crew board reads in French', /Équipe/.test(crewText) && /Ajouter des personnes/.test(crewText) && /Dans le quart/.test(crewText) && !/Add people|On the shift|Drag volunteers|Drop people here/.test(crewText), crewText.replace(/\n/g, ' / ').slice(0, 300));
+
     // The Map: its Show pill and its canvas name read in French.
     await page.goto(`${BASE}/admin/map`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('application', { name: 'Carte de porte-à-porte' }).waitFor({ timeout: 15000 });
