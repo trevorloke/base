@@ -1,0 +1,88 @@
+# A throwaway measure for e2e-desk-offline, on the nightly's own kind of
+# machine: the suite with a report of what a tab shows when a profile's
+# rating card is not there in 8 seconds — whole (the suite as it is), rounds
+# (its two-tab and sign-out-start steps, 40 times a run) and old (the same
+# rounds on the suite as it was before this branch's change to it). Runs only
+# on a diag/ branch and is never merged.
+name: Diag desk offline
+
+on:
+  push:
+    branches: ['diag/**']
+
+permissions:
+  contents: read
+
+jobs:
+  desk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [whole-1, whole-2, whole-3, whole-4, whole-5, whole-6, rounds-1, rounds-2, rounds-3, rounds-4, rounds-5, rounds-6, rounds-7, rounds-8, rounds-9, rounds-10, old-1, old-2, old-3, old-4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Which Ubuntu this is
+        id: image
+        run: echo "os=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      - name: What the nightly installs from the system
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fontconfig fonts-noto-cjk poppler-utils
+      - name: Bring back the browsers from an earlier run
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-webkit-${{ runner.os }}-${{ steps.image.outputs.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium and WebKit (and what they need from the system)
+        run: npx playwright-core install --with-deps chromium webkit
+      - name: The machine
+        run: |
+          nproc; free -m | head -2; uname -r
+      - name: The suite, run after run (${{ matrix.variant }})
+        env:
+          VARIANT: ${{ matrix.variant }}
+          MINUTES: '24'
+        run: |
+          set +e
+          case "$VARIANT" in
+            rounds-*) export DIAG_ROUNDS=40; FILE=diag-desk-offline.mjs;;
+            old-*) export DIAG_ROUNDS=40; FILE=diag-desk-offline-old.mjs;;
+            *) export DIAG_ROUNDS=1; FILE=diag-desk-offline.mjs;;
+          esac
+          end=$(( $(date +%s) + MINUTES * 60 ))
+          n=0; bad=0
+          while [ "$(date +%s)" -lt "$end" ]; do
+            n=$((n + 1))
+            SHOTS="$RUNNER_TEMP/shots-$n" PORT=4214 timeout 1500 node "$FILE" > "out-$n.log" 2>&1
+            code=$?
+            rounds=$(grep -c '^ROUND' "out-$n.log")
+            echo "RUN $n: exit $code, $(grep -c '^PASS' "out-$n.log") passed, $(grep -c '^FAIL' "out-$n.log") failed, $rounds rounds"
+            if [ "$code" != 0 ] || grep -q -E '^(FAIL|DIAG)' "out-$n.log"; then
+              bad=$((bad + 1))
+              echo "::group::run $n: what it said"
+              grep -E '^(FAIL|DIAG|ROUND)' "out-$n.log" | cut -c1-900 | tail -260
+              echo "--- the last lines"; tail -25 "out-$n.log" | cut -c1-400
+              echo "::endgroup::"
+            fi
+            pkill -f 'server/index.js' 2>/dev/null; sleep 1
+          done
+          echo "SUMMARY $VARIANT: $n runs, $bad with a FAIL, a DIAG or a non-zero exit"
+          exit 0
+      - name: Keep what the stalled tabs looked like
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desk-diag-${{ matrix.variant }}
+          path: |
+            out-*.log
+            ${{ runner.temp }}/shots-*/diag-*.png
+          retention-days: 3
+          if-no-files-found: ignore
