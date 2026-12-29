@@ -299,7 +299,8 @@ const shown = async (p, sel, where) => {
   }
 };
 
-const browser = await launchChromium();
+const browser = await launchChromium(process.env.DIAG_ARGS ? { args: process.env.DIAG_ARGS.split(' ').filter(Boolean) } : {});
+if (process.env.DIAG_ARGS) console.log(`ARGS ${process.env.DIAG_ARGS}`);
 const errors = [];
 const KEPT = /No signal · from (\d{1,2}:\d{2} (am|pm)|[A-Z][a-z]{2} \d{1,2})/i;
 const FIELDS = 'main.page input:not([type=checkbox]), main.page select, main.page textarea, main.page button, main.page a.btn';
@@ -572,7 +573,7 @@ check('a shift never opened, no signal: "No signal — this loads…", and the s
 const note = `Offline desk note ${tag}`;
 const newTag = `desk-${tag}`;
 await D.go(`/people/${tom.id}`);
-await shown(page, '.pf-rate', 'line 575');
+await shown(page, '.pf-rate', 'line 576');
 await page.click('.pf-rate button:has-text("+ Add a note")');
 await page.fill('#contact-note', note);
 await page.click('.pf-rate button[aria-label="1: Strong support"]');
@@ -764,7 +765,7 @@ await page.unroute('**/api/**');
 const leftNote = `Left on the profile ${tag}`;
 const harjitBefore = (await D.api(`/persons/${harjit.id}`)).json.contacts.length;
 await D.go(`/people/${harjit.id}`);
-await shown(page, '.pf-rate', 'line 767');
+await shown(page, '.pf-rate', 'line 768');
 await page.click('.pf-rate button:has-text("+ Add a note")');
 await page.fill('#contact-note', leftNote);
 await page.click('nav.links a[href="/admin/people"]');
@@ -781,7 +782,7 @@ check('a note typed on a profile, then People tapped: the note is saved, once', 
   page2.on('pageerror', (e) => errors.push('[tab 2] ' + e.message));
   const D2t = helpers(page2, ctx, true);
   await D.go(`/people/${tom.id}`);
-  await shown(page, '.pf-rate', 'line 784');
+  await shown(page, '.pf-rate', 'line 785');
   await D2t.go(`/people/${maya.id}`);
   await page2.waitForSelector('.pf-page h1', { timeout: 8000 });
   const tomN = (await D.api(`/persons/${tom.id}`)).json.contacts.length;
@@ -835,10 +836,17 @@ const byeNote = `Typed before sign-out ${tag}`;
 const devBefore = (await D.api(`/persons/${dev.id}`)).json.contacts.length;
 if (process.env.DIAG_DWELL_MS) await sleep(Number(process.env.DIAG_DWELL_MS));
 console.log(`HOP at ${at()} s`);
+// DIAG_GCLOOP: full collections back to back in the worker (each run by the browser from a task of its own) while the profile loads.
+let gcWorker = null;
+if (process.env.DIAG_GCLOOP) {
+  gcWorker = ctx.serviceWorkers()[0];
+  console.log(`GCLOOP gc in the worker is a ${await gcWorker.evaluate(() => typeof gc)}`);
+  await gcWorker.evaluate(() => { self.__gcDone = 0; self.__gcLoop = true; (async () => { while (self.__gcLoop) { await gc({ execution: 'async' }); self.__gcDone += 1; } })(); });
+}
 await D.go(`/people/${dev.id}`);
 await traceStop();
-await shown(page, '.pf-rate', 'line 833');
-cdpBrief(page, 'line 833');
+try { await shown(page, '.pf-rate', 'line 834'); } finally { if (gcWorker) console.log(`GCLOOP ${await gcWorker.evaluate(() => { self.__gcLoop = false; return self.__gcDone; }).catch(() => '?')} collections`); }
+cdpBrief(page, 'line 834');
 if (process.env.DIAG_TRACE_KEEP) traceKeep('asked for'); else traceBuf = null;
 if (page2Late) { await page2Late.close(); page2Late = null; }
 if (process.env.DIAG_STOP) {

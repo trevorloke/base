@@ -1,12 +1,12 @@
 # A throwaway measure for e2e-desk-offline, on the nightly's own kind of
 # machine: the suite up to the step that stalls (a profile opened from Today
-# at the start of the sign-out section), run after run. whole: the suite as
-# it is; trace, tracef: with the browser's own trace of the seconds around
-# the step, kept when it stalls (and for the first two runs, to compare);
-# cdplate: with the browser's own record of each request of that page load;
-# noswnet: the test tool leaves the worker's own traffic alone; dwell: 1.5 s
-# more on Today before the step; softblank: the first tab leaves the two-tab
-# step from the page itself. Runs only on a diag/ branch and is never merged.
+# at the start of the sign-out section), run after run. base: the suite as it
+# is; nocc: the browser launched with --v8-cache-options=none (no compiled-code
+# data is kept with a cached script); nocct: the same with the browser's own
+# trace kept for the first two runs; noccwhole: the same, the whole suite;
+# gcbase: full collections forced in the worker while the profile loads;
+# gcnocc: the same with --v8-cache-options=none. Runs only on a diag/ branch
+# and is never merged.
 name: Diag desk offline
 
 on:
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [trace-1, trace-2, trace-3, tracef-1, tracef-2, tracef-3, whole-1, whole-2, cdplate-1, cdplate-2, noswnet-1, noswnet-2, dwell-1, dwell-2, softblank-1, softblank-2]
+        variant: [base-1, base-2, base-3, base-4, nocc-1, nocc-2, nocc-3, nocc-4, nocc-5, nocct-1, noccwhole-1, noccwhole-2, gcbase-1, gcbase-2, gcnocc-1, gcnocc-2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,12 +57,11 @@ jobs:
           set +e
           export DIAG_STOP=1
           case "$VARIANT" in
-            tracef-*) export DIAG_TRACE=full;;
-            trace-*) export DIAG_TRACE=lite;;
-            softblank-*) export DIAG_SOFTBLANK=1;;
-            cdplate-*) export DIAG_CDP_LATE=1;;
-            noswnet-*) export PLAYWRIGHT_DISABLE_SERVICE_WORKER_NETWORK=1;;
-            dwell-*) export DIAG_DWELL_MS=1500;;
+            noccwhole-*) unset DIAG_STOP; export DIAG_ARGS='--v8-cache-options=none';;
+            nocct-*) export DIAG_TRACE=lite DIAG_ARGS='--v8-cache-options=none';;
+            nocc-*) export DIAG_ARGS='--v8-cache-options=none';;
+            gcbase-*) export DIAG_GCLOOP=1 DIAG_ARGS='--js-flags=--expose-gc';;
+            gcnocc-*) export DIAG_GCLOOP=1 DIAG_ARGS='--js-flags=--expose-gc --v8-cache-options=none';;
           esac
           end=$(( $(date +%s) + MINUTES * 60 ))
           n=0; bad=0; stalls=0
@@ -72,7 +71,7 @@ jobs:
             DIAG_TRACE_KEEP=$keep DIAG_RUN=$n SHOTS="$RUNNER_TEMP/shots-$n" PORT=4214 timeout 900 node diag-desk-offline.mjs > "out-$n.log" 2>&1
             code=$?
             echo "RUN $n: exit $code, $(grep -c '^PASS' "out-$n.log") passed, $(grep -c '^FAIL' "out-$n.log") failed"
-            grep -E '^(BLANK|TODAY|HOP|TRACE|CDP|STOP) ' "out-$n.log" | cut -c1-330
+            grep -E '^(ARGS|BLANK|TODAY|HOP|GCLOOP|TRACE|CDP|STOP) ' "out-$n.log" | cut -c1-330
             if grep -q -E '^DIAG  line [0-9]+: .* not shown in 8 s' "out-$n.log"; then stalls=$((stalls + 1)); fi
             if [ "$code" != 0 ] || grep -q -E '^(FAIL|DIAG)' "out-$n.log"; then
               bad=$((bad + 1))
