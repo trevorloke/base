@@ -1,0 +1,57 @@
+# A throwaway measure for e2e-front's nightly stops, on the nightly's own
+# kind of machine: how often the browser stops drawing the page under each
+# way of walking it down. Runs only on a diag/ branch and is never merged;
+# the branch is deleted once it has said. See diag-front-walks.mjs.
+name: Diag front walks
+
+on:
+  push:
+    branches: ['diag/**']
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [old-1, old-2, old-3, new-1, new-2, new-3, new-4, inpage1-1, inpage1-2, frames1-1, gap100-1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Which Ubuntu this is
+        id: image
+        run: echo "os=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      - name: What the nightly installs from the system
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fontconfig fonts-noto-cjk poppler-utils
+      - name: Bring back the browsers from an earlier run
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-webkit-${{ runner.os }}-${{ steps.image.outputs.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium and WebKit (and what they need from the system)
+        run: npx playwright-core install --with-deps chromium webkit
+      - name: The machine
+        run: |
+          nproc; free -m | head -2; uname -r; fc-match system-ui; fc-match sans-serif
+      - name: Section 1 of e2e-front, round after round (${{ matrix.variant }})
+        env:
+          VARIANT: ${{ matrix.variant }}
+          MINUTES: '14'
+        run: |
+          set +e
+          SHOTS="$RUNNER_TEMP/shots" timeout 1500 node diag-front-walks.mjs > out.log 2>&1
+          echo "exit $?"
+          grep -c '^PASS' out.log
+          grep -E '^(NOTE|FAIL|ROUND|SUMMARY)' out.log | cut -c1-300 | tail -150
+          echo "::group::the last lines"; tail -15 out.log | cut -c1-300; echo "::endgroup::"
+          exit 0
