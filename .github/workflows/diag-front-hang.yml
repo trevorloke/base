@@ -1,0 +1,66 @@
+# A throwaway look at e2e-front's nightly hang, on the nightly's own kind of
+# machine. Runs only on a diag/ branch and is never merged; the branch is
+# deleted once the cause is known. See diag-front-hang.mjs.
+name: Diag front hang
+
+on:
+  push:
+    branches: ['diag/**']
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base1, base2, noshots, noclock, noframe, only820, shell]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Which Ubuntu this is
+        id: image
+        run: echo "os=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      - name: What the nightly installs from the system, and gdb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fontconfig fonts-noto-cjk poppler-utils gdb
+      - name: Bring back the browsers from an earlier run
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-webkit-${{ runner.os }}-${{ steps.image.outputs.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium and WebKit (and what they need from the system)
+        run: npx playwright-core install --with-deps chromium webkit
+      - name: The machine
+        run: |
+          nproc; free -m | head -2; uname -r; fc-match system-ui; fc-match sans-serif; fc-list | wc -l
+          sudo sysctl -w kernel.yama.ptrace_scope=0 || true
+      - name: Section 1 of e2e-front, over and over (${{ matrix.variant }})
+        env:
+          VARIANT: ${{ matrix.variant }}
+          DEBUG: pw:protocol,pw:browser
+        run: |
+          end=$(( $(date +%s) + ${MINUTES:-13} * 60 )); n=0; hung=0; other=0
+          while [ "$(date +%s)" -lt "$end" ]; do
+            n=$((n+1))
+            shots="$RUNNER_TEMP/shots"; [ "${VARIANT%%[0-9]*}" = noshots ] && shots=""
+            SHOTS="$shots" timeout 400 node diag-front-hang.mjs > round.log 2>&1; rc=$?
+            if [ "$rc" -eq 3 ]; then
+              hung=$((hung+1))
+              echo "round $n HUNG: $(grep -m1 '!! HUNG' round.log | cut -c1-260)"
+              if [ "$hung" -le 3 ]; then echo "::group::round $n, all of it"; grep -v -E '^PASS ' round.log | cut -c1-340; echo "::endgroup::"; fi
+            elif [ "$rc" -ne 0 ]; then
+              other=$((other+1)); echo "round $n rc=$rc"; grep -v -E '^PASS ' round.log | tail -30 | cut -c1-300
+            else
+              echo "round $n ok: $(tail -1 round.log)"
+            fi
+          done
+          echo "SUMMARY variant=$VARIANT rounds=$n hung=$hung other=$other"
