@@ -175,6 +175,21 @@ await vpage.waitForSelector('[data-testid="my-blocks"]', { timeout: 15000 });
 const mineText = async () => (await vpage.locator('[data-testid="my-blocks"]').innerText()).replace(/\s+/g, ' ');
 check('a volunteer who has talked to nobody is told what lights a block', /Your blocks/.test(await mineText()) && /first real conversation lights a block/.test(await mineText()), await mineText());
 check('the city itself stays with the desk', (await vapi('/blocks')).status === 403);
+// ── A captain's own turf on their phone ──
+check('a volunteer who captains nothing sees no turf card', await vpage.locator('[data-testid="my-turf"]').count() === 0);
+const viUser = (await vapi('/auth/me')).json.user;
+await api('/actions/turf.assign', { turf_id: kept.id, user_id: viUser.id });
+const made = await api('/actions/turf.captain', { turf_id: kept.id, user_id: viUser.id });
+check('the desk makes the volunteer the turf’s captain', made.status === 200, JSON.stringify(made.json).slice(0, 200));
+await api('/blocks?fresh=1');
+await vpage.reload({ waitUntil: 'domcontentloaded' });
+await vpage.waitForSelector('[data-testid="my-turf"]', { timeout: 15000 });
+const turfText = (await vpage.locator('[data-testid="my-turf"]').innerText()).replace(/\s+/g, ' ');
+check('the captain sees their turf: its crew, its lit blocks, and that none are dark',
+  /Your turf: East side/.test(turfText) && /2 of 2 blocks lit/.test(turfText) && /Crew: Marco Manager and Vi Volunteer/.test(turfText) && /Every block with someone on file is lit/.test(turfText), turfText);
+check('390: Today with the turf card fits', await vpage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+await vpage.locator('[data-testid="my-turf"]').scrollIntoViewIfNeeded();
+await vpage.screenshot({ path: `${SHOTS}/08-my-turf-390.png` });
 const w2 = await person('Eli Example', LAT + 0.0005, LNG + 0.0065);
 // A shift she is on that ends in a few seconds, so its wrap can show.
 await api('/actions/person.create', { name: 'Vi Volunteer', email: `vi+${tag}@city.example`, tags: ['volunteer'] });
