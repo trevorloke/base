@@ -7,6 +7,7 @@
 // back as onPick(sectionId, field).
 import { useEffect, useRef, useState } from 'react';
 import { needsReload } from '@base-win/shared/site/components/context';
+import { t as wt } from '../../../insights-words.js';
 
 const EVERY_MS = 100;
 
@@ -72,15 +73,15 @@ export function PreviewFrame({ url, modules, size, focusId, savedN, onPick, titl
     <div className={`wb-pv${full ? ' wb-pv--full' : ''}`} data-size={size}>
       {full && (
         <div className="wb-pv__bar">
-          <p className="wb-help">Tap a headline, words or a picture to change it.</p>
-          <button type="button" className="btn ops-tap" onClick={onClose}>Done</button>
+          <p className="wb-help">{wt('website.bd.tapToChange')}</p>
+          <button type="button" className="btn ops-tap" onClick={onClose}>{wt('website.bd.done')}</button>
         </div>
       )}
       <div className="wb-pv__box" aria-busy={updating ? 'true' : undefined}>
         {src ? (
           <iframe ref={frame} key={`${key}-${src}`} title={title} src={src} />
-        ) : <p className="muted wb-pv__wait">Loading…</p>}
-        {updating && <p className="wb-pv__updating" role="status">Updating preview…</p>}
+        ) : <p className="muted wb-pv__wait">{wt('website.bd.loading')}</p>}
+        {updating && <p className="wb-pv__updating" role="status">{wt('website.bd.updating')}</p>}
       </div>
     </div>
   );

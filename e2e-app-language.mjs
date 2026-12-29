@@ -289,6 +289,9 @@ try {
     const madePageId = (await madePage.json().catch(() => ({})))?.page?.id;
     check('a page to open', madePage.ok() && Boolean(madePageId), String(madePage.status()));
     await page.goto(`${BASE}/admin/website/pages/${madePageId}`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Ajoutez votre première section').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const builderText = await page.locator('.wb-builder').first().innerText().catch(() => '');
+    check('A page’s builder parts read in French', /← Pages/.test(builderText) && /Brouillon/.test(builderText) && /Publier/.test(builderText) && /Ajoutez votre première section/.test(builderText) && !/Add your first section|Publish\b|Undo|Draft/.test(builderText), builderText.replace(/\n/g, ' / ').slice(0, 300));
     await page.locator('.wb-top .wb-more__btn').first().waitFor({ timeout: 15000 }).catch(() => {});
     await page.locator('.wb-top .wb-more__btn').first().evaluate((el) => el.click()).catch((e) => console.log('  menu click:', e.message.slice(0, 200)));
     await page.getByText('Paramètres de la page').first().waitFor({ timeout: 15000 }).catch(() => {});
