@@ -571,11 +571,17 @@ test('the browser of a held run resolves this machine only, after the suite\'s o
 // "This screen didn’t load", and the suite's next wait runs out (the suite
 // says what was seen and measured, where it launches). The argument has to
 // reach the browser in a held run too, which is how the runner runs a suite.
-test('e2e-desk-offline launches a browser that keeps no compiled code with a script, held or not', () => {
+// It makes the fault rare and does not remove it, so the suite names a script
+// the browser ended, in every context it opens.
+test('e2e-desk-offline launches a browser that keeps no compiled code with a script, held or not, and names a script the browser ended', () => {
   const flag = '--v8-cache-options=none';
-  assert.ok(read('e2e-desk-offline.mjs').includes(`const browser = await launchChromium({ args: ['${flag}'] });`), 'the suite asks for it');
+  const suite = read('e2e-desk-offline.mjs');
+  assert.ok(suite.includes(`const browser = await launchChromium({ args: ['${flag}'] });`), 'the suite asks for it');
   assert.deepEqual(chromiumArgs([flag], {}), ['--no-sandbox', '--disable-dev-shm-usage', flag]);
   assert.ok(chromiumArgs([flag], { E2E_NO_OUTSIDE: '1' }).includes(flag), 'kept in a held run');
+  assert.match(suite, /NOTE {2}the browser ended a script \(net::ERR_ABORTED\)/, 'the note');
+  const opened = suite.match(/browser\.newContext\(/g) || [];
+  assert.ok(opened.length > 0 && opened.length === (suite.match(/noteEnded\(await browser\.newContext\(/g) || []).length, 'every context is watched');
 });
 
 test('the modes humans had to remember are in the table: BASE_PATH, jobs every second, BIG=1, the website hosts', () => {

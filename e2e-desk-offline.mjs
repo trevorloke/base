@@ -80,23 +80,37 @@ const tileSvg = () => '<svg xmlns="http://www.w3.org/2000/svg" width="256" heigh
 const routeTiles = (c) => c.route(/tile\.openstreetmap\.org/, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: tileSvg() }));
 
 // The browser keeps no compiled code with a script it has run
-// (--v8-cache-options=none). With it kept, the browser the nightly runs
-// (Chromium 153) now and then drops a script that the desk's service worker
-// answered from its cache: the page is handed such a script only once the
-// compiled code kept with it has been read, and when the worker's memory is
-// collected in that moment the answer is ended instead (net::ERR_ABORTED).
-// The desk then shows "This screen didn’t load", and the suite's next wait
-// runs out. Seen at the profile opened from Today at the start of section 5,
-// and measured there on the nightly's machines, the suite run to that step
-// again and again: as it was, 3 runs of 40 stopped there, and 0 of 60 with
-// this argument; with the worker's memory collected over and over while the
-// profile loads, 13 of 18 as it was, and 0 of 20 with this argument.
+// (--v8-cache-options=none). That makes a fault of the browser the nightly
+// runs (Chromium 153) rare; it does not remove it. The fault: a script that
+// the desk's service worker answered from its cache is handed to the page
+// only once the browser has read what is kept beside it (compiled code, or
+// nothing). If the script's body has finished by then and the worker's memory
+// is collected in that moment, the answer is ended instead (net::ERR_ABORTED).
+// The desk then shows "This screen didn’t load" (a blank page, if it was the
+// page's first script), and the suite's next wait or check fails. With
+// nothing kept the read is short and seldom outlasts the body: in two traced
+// runs 3 and 6 scripts were open to the fault, against 16 to 32 in four runs
+// with compiled code kept.
+// Measured on the nightly's machines, the suite run to a step again and
+// again. At the profile opened from Today (section 5): as it was, 3 runs of
+// 40 stopped there; with this argument, 0 of 60. At the profile opened with
+// no signal: 1 of 301 as it was; 0 of 149 with this argument. With the
+// worker's memory collected over and over while the screen loads: 13 of 18
+// and 41 of 49 as it was; 0 of 20 and 1 of 74 with this argument.
 // It is the browser's and not the desk's: Chromium's own source has since
 // stopped it (service_worker_subresource_loader.cc, OnBodyReadingComplete),
 // and this argument can go when the pinned browser carries that. Nothing the
 // suite checks rests on compiled code being kept.
 const browser = await launchChromium({ args: ['--v8-cache-options=none'] });
 const errors = [];
+// A script the browser ended on a page of this suite is named in the log as it
+// happens, so a wait or a check that fails after one says whose it is (above).
+const noteEnded = (context) => {
+  context.on('requestfailed', (r) => {
+    if (r.resourceType() === 'script' && /ERR_ABORTED/.test((r.failure() || {}).errorText || '')) console.log(`NOTE  the browser ended a script (net::ERR_ABORTED): ${new URL(r.url()).pathname}`);
+  });
+  return context;
+};
 const KEPT = /No signal · from (\d{1,2}:\d{2} (am|pm)|[A-Z][a-z]{2} \d{1,2})/i;
 const FIELDS = 'main.page input:not([type=checkbox]), main.page select, main.page textarea, main.page button, main.page a.btn';
 
@@ -173,7 +187,7 @@ const goOnline = async (ctx, page) => {
 // ════════════════════════════════════════════════════════════════════════════
 // 1. Manager on a laptop, with signal: the sample campaign, every desk screen once
 // ════════════════════════════════════════════════════════════════════════════
-const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });
+const ctx = noteEnded(await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' }));
 await routeTiles(ctx);
 const page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push(e.message));
@@ -676,13 +690,13 @@ await sleep(800);
 // 6. Volunteer on a phone: keeps only what a volunteer saw
 // ════════════════════════════════════════════════════════════════════════════
 const D2 = D; // the desk's cookies are Sam's now; the manager's API is a fresh context
-const mctx = await browser.newContext();
+const mctx = noteEnded(await browser.newContext());
 const M = helpers(await mctx.newPage(), mctx, true);
 const login = await mctx.request.post(`${BASE}/api/auth/login`, { data: { email: mgrEmail, password: 'surrey-forward-2026' } });
 check('manager signs in again (API) to invite a volunteer', login.ok(), login.status());
 const volEmail = `desk.vol+${tag}@example.org`;
 const vinv = (await M.api('/actions/member.invite', { email: volEmail, role: 'volunteer' })).json;
-const vctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'America/Vancouver' });
+const vctx = noteEnded(await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'America/Vancouver' }));
 await routeTiles(vctx);
 const vp = await vctx.newPage();
 vp.on('pageerror', (e) => errors.push('[vol] ' + e.message));
@@ -801,7 +815,7 @@ await vctx.close();
 // ════════════════════════════════════════════════════════════════════════════
 // 7. Storage blocked (a private window): today's behaviour, no errors
 // ════════════════════════════════════════════════════════════════════════════
-const pctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });
+const pctx = noteEnded(await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' }));
 await pctx.addInitScript(() => {
   for (const name of ['localStorage', 'sessionStorage']) {
     Object.defineProperty(window, name, { configurable: true, get() { throw new DOMException('blocked', 'SecurityError'); } });
@@ -834,7 +848,7 @@ await ctx.close();
 void D2;
 
 // ── The books still verify ──
-const relog = await browser.newContext();
+const relog = noteEnded(await browser.newContext());
 const R = helpers(await relog.newPage(), relog, true);
 await relog.request.post(`${BASE}/api/auth/login`, { data: { email: mgrEmail, password: 'surrey-forward-2026' } });
 const v = (await R.api('/audit/verify')).json;
