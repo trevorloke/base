@@ -151,6 +151,63 @@ await sleep(400);
 check('390: City with turfs fits', await fits());
 await page.setViewportSize({ width: 1360, height: 900 });
 
+// ── Play Saturday: what the coming Saturday's shifts could light ──
+await page.waitForSelector('[data-testid="city-play"]', { timeout: 15000 });
+check('with no shift on Saturday, Play Saturday says to add one', /No shifts on Saturday, .+ yet/.test(await page.locator('[data-testid="city-play"]').innerText()),
+  await page.locator('[data-testid="city-play"]').innerText());
+// A dark block with someone on file, on a turf, and a Saturday shift that carries the turf.
+const before = (await api('/blocks?fresh=1')).json.blocks;
+// W2 has nobody on file yet.
+const target = before.find((b) => b.name === 'W2');
+const mid = [target.polygon.reduce((a2, c) => a2 + c[0], 0) / target.polygon.length, target.polygon.reduce((a2, c) => a2 + c[1], 0) / target.polygon.length];
+const dara = (await api('/actions/person.create', { name: 'Dara Dark', lat: mid[0], lng: mid[1] })).json.person;
+const satTurf = (await api('/actions/turf.create', { name: 'Saturday side', color: '#c2410c',
+  polygon: [[mid[0] - 0.0007, mid[1] - 0.0007], [mid[0] - 0.0007, mid[1] + 0.0007], [mid[0] + 0.0007, mid[1] + 0.0007], [mid[0] + 0.0007, mid[1] - 0.0007]] })).json.turf;
+const owner = satTurf.id;
+const dayIn = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+const satDay = Array.from({ length: 7 }, (_, i) => dayIn(Date.now() + i * 86_400_000)).find((d) => new Date(`${d}T12:00:00Z`).getUTCDay() === 6);
+// 11:50 pm in Vancouver, so the shift is still ahead when the suite runs on a Saturday.
+const satShift = (await api('/actions/shift.create', { title: 'Saturday canvass', starts_at: `${satDay}T23:50:00-08:00` })).json.shift;
+await api('/actions/shift.turfs.set', { shift_id: satShift.id, turf_ids: [owner] });
+const walker = (await api('/actions/person.create', { name: 'Sat Walker', email: `sat+${tag}@city.example` })).json.person;
+await api('/actions/shift.assign', { shift_id: satShift.id, person_id: walker.id });
+const plan = (await api('/blocks/saturday?fresh=1')).json;
+check('the plan counts the dark blocks on Saturday’s turfs', plan.available && plan.day === satDay && plan.at_most.blocks === 1 && plan.blocks[0] === target.id && plan.people === 1,
+  JSON.stringify({ ...plan, blocks: plan.blocks?.length }).slice(0, 300));
+await page.reload({ waitUntil: 'domcontentloaded' });
+await page.waitForSelector('[data-testid="city-play-most"]', { timeout: 15000 });
+const playText = (await page.locator('[data-testid="city-play"]').innerText()).replace(/\s+/g, ' ');
+check('the card says the day, the shift, the places and what could light',
+  playText.includes('1 shift, 1 place filled') && playText.includes('If every crew finishes its turf: 1 more block lit.') && /The meter would (stay at|go from)/.test(playText), playText);
+check('with no shift held yet, it gives no pace and says why', plan.at_pace === null && /No pace yet/.test(playText), playText);
+check('nothing is in play on the map until asked', await page.locator('.city-map path.city-block--play').count() === 0);
+await page.getByRole('button', { name: 'Play Saturday' }).click();
+await page.waitForSelector('.city-map path.city-block--play', { timeout: 10000 });
+check('Play shows exactly those blocks, dashed', await page.locator('.city-map path.city-block--play').count() === plan.at_most.blocks
+  && await page.getByRole('button', { name: 'Stop' }).getAttribute('aria-pressed') === 'true');
+await page.locator('.city-map path.city-block--play').first().hover();
+await sleep(300);
+check('a block in play says so in words', /In play on Saturday/.test(await page.locator('.ptw-tt').first().innerText().catch(() => '')));
+await page.screenshot({ path: `${SHOTS}/07-play-saturday-1360.png`, fullPage: true });
+await page.setViewportSize({ width: 390, height: 844 });
+await sleep(400);
+check('390: City with Play Saturday fits', await fits());
+await page.setViewportSize({ width: 1360, height: 900 });
+await page.getByRole('button', { name: 'Stop' }).click();
+await sleep(300);
+check('Stop puts the map back', await page.locator('.city-map path.city-block--play').count() === 0);
+const afterPlay = (await api('/blocks?fresh=1')).json;
+check('playing saved nothing: the block is still dark', afterPlay.blocks.find((b) => b.id === target.id).lit === false);
+// The plan's props are taken away again (the walker stays on file, with no place), so the rest of this suite sees the city as it was.
+await api('/actions/shift.delete', { id: satShift.id });
+await api('/actions/turf.delete', { id: satTurf.id });
+// Deleting a person takes a manager's typed yes; Dara is moved off the block instead.
+await api('/actions/person.update', { id: dara.id, lat: LAT + 0.5, lng: LNG });
+const tidy = (await api('/blocks?fresh=1')).json;
+check('tidied: one turf, and W2 with nobody on file again', tidy.turfs.length === 1 && tidy.blocks.find((b) => b.id === target.id).people === 0, JSON.stringify(tidy.turfs.map((x) => x.name)));
+await page.reload({ waitUntil: 'domcontentloaded' });
+await page.waitForSelector('[data-testid="city-turf"]', { timeout: 15000 });
+
 // ── Staff: the city, no loader ──
 const inv = (await api('/actions/member.invite', { email: `sam+${tag}@city.example`, role: 'staff' })).json;
 const sctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });

@@ -1657,6 +1657,16 @@ manager's loader for the city's file. It reads again every half minute.
   Where neighbourhood shapes overlap, the smallest one holding the block's
   middle names it; a block that wraps another keeps its hole, so nobody is
   counted on two blocks.
+- **Play Saturday** (`GET /api/blocks/saturday`, the card above the City
+  map) is a plan for the desk, never a count: the shifts on the coming
+  Saturday, the turfs they carry, and the dark blocks with someone on file
+  on those turfs. "If every crew finishes its turf" lights them all. "At
+  your pace" multiplies the places filled by the campaign's own last four
+  weeks (blocks lit over places held on shifts with a turf), and says
+  nothing until those four weeks exist. Each comes with the meter as it
+  would read. Play draws those blocks dashed on the map; nothing is saved.
+  Reading Play Saturday as a planning tool for clients, and this rule, are
+  base.win's own (`rules.js` `playOf`).
 - **Surrey is the first real city it was tried on** (Dec 2026): the 2,406
   census blocks and nine communities the City of Surrey publishes on its
   map server (`gisservices.surrey.ca`, layers `CensusData/6` and
