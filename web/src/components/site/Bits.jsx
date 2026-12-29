@@ -16,29 +16,30 @@ import { mayInsights, t as insightsT } from '../../insights-words.js';
 import './tabs.css';
 
 const TABS = [
-  ['/website', 'Overview', true],
-  ['/website/pages', 'Pages'],
-  ['/website/news', 'News'],
-  ['/website/petitions', 'Petitions and pledges'],
-  ['/website/sites', 'Other websites'],
-  ['/website/languages', 'Languages'],
-  ['/website/guide', 'Voter guide'],
-  ['/website/theme', 'Theme'],
-  ['/website/settings', 'Settings'],
+  ['/website', 'website.tabs.overview', true],
+  ['/website/pages', 'website.tabs.pages'],
+  ['/website/news', 'website.tabs.news'],
+  ['/website/petitions', 'website.tabs.petitions'],
+  ['/website/sites', 'website.tabs.sites'],
+  ['/website/languages', 'website.tabs.languages'],
+  ['/website/guide', 'website.tabs.guide'],
+  ['/website/theme', 'website.tabs.theme'],
+  ['/website/settings', 'website.tabs.settings'],
 ];
 // Website numbers (server/ext/insights), after Overview: for a manager
 // always (they turn it on there), for anyone else once it is on and theirs.
-const NUMBERS_TAB = ['/website/insights', insightsT('website.insights.tab')];
+const numbersTab = () => ['/website/insights', insightsT('website.insights.tab')];
 // Someone without Website itself sees only the tabs of what they were
 // given: "Website translations" (site_words), Website numbers (site_stats).
 export function WebsiteTabs() {
   const { me } = useOutletContext() || {};
   const partial = me && me.role !== 'manager' && Array.isArray(me.areas) && !me.areas.includes('site');
   const numbers = mayInsights(me);
-  const tabs = numbers ? [TABS[0], NUMBERS_TAB, ...TABS.slice(1)] : TABS;
+  const worded = TABS.map(([to, key, end]) => [to, insightsT(key), end]);
+  const tabs = numbers ? [worded[0], numbersTab(), ...worded.slice(1)] : worded;
   const mine = (to) => (to === '/website/languages' ? me.areas.includes('site_words') : to === '/website/insights');
   return (
-    <nav className="ws-tabs wb-tabs" aria-label="Website">
+    <nav className="ws-tabs wb-tabs" aria-label={insightsT('website.tabs.label')}>
       {tabs.filter(([to]) => !partial || mine(to)).map(([to, label, end]) => <NavLink key={to} to={to} end={end} className="ws-tab">{label}</NavLink>)}
     </nav>
   );
@@ -68,13 +69,13 @@ export function Toast({ toast, onClear }) {
           <span>{toast.text}</span>
           {(toast.links || []).map((l) => (l.onClick ? <button key={l.label} type="button" className="btn" onClick={() => { onClear(); l.onClick(); }}>{l.label}</button> : l.to ? <Link key={l.to} className="btn" to={l.to}>{l.label}</Link> : (
             <a key={l.href} className="btn" href={l.href} target={l.external ? '_blank' : undefined} rel={l.external ? 'noopener' : undefined}>
-              {l.label}{l.external && <span className="ws-sr"> (opens a new tab)</span>}
+              {l.label}{l.external && <span className="ws-sr"> {insightsT('website.ms.newTab')}</span>}
             </a>
           )))}
           {toast.undo && (
-            <button type="button" className="btn" onClick={() => { const u = toast.undo; onClear(); u(); }}>Undo</button>
+            <button type="button" className="btn" onClick={() => { const u = toast.undo; onClear(); u(); }}>{insightsT('website.bits.undo')}</button>
           )}
-          <button type="button" className="btn btn-quiet wb-toast__x" aria-label="Dismiss" onClick={onClear}>✕</button>
+          <button type="button" className="btn btn-quiet wb-toast__x" aria-label={insightsT('website.bits.dismiss')} onClick={onClear}>✕</button>
         </div>
       )}
     </>
@@ -108,7 +109,7 @@ export function MoreMenu({ label, items, className = '' }) {
         {list.map((it, i) => (it.href ? (
           <a key={it.label} ref={i === 0 ? first : undefined} className="wb-more__item" href={it.href}
             target={it.external ? '_blank' : undefined} rel={it.external ? 'noopener' : undefined} onClick={() => close(false)}>
-            {it.label}{it.external && <span aria-hidden="true"> ↗</span>}{it.external && <span className="ws-sr"> (opens a new tab)</span>}
+            {it.label}{it.external && <span aria-hidden="true"> ↗</span>}{it.external && <span className="ws-sr"> {insightsT('website.ms.newTab')}</span>}
           </a>
         ) : (
           <button key={it.label} ref={i === 0 ? first : undefined} type="button"
@@ -139,7 +140,7 @@ export function Dialog({ open, title, onClose, children, wide = false }) {
         <div className="wb-dialog__inner">
           <div className="wb-dialog__head">
             <h2 id={titleId}>{title}</h2>
-            <button type="button" className="btn btn-quiet wb-dialog__x" aria-label="Close" onClick={onClose}>✕</button>
+            <button type="button" className="btn btn-quiet wb-dialog__x" aria-label={insightsT('website.bits.close')} onClick={onClose}>✕</button>
           </div>
           {children}
         </div>
@@ -152,18 +153,18 @@ export function Dialog({ open, title, onClose, children, wide = false }) {
 export function SaveState({ state, onRetry }) {
   if (!state) return null;
   const words = {
-    saved: state.at ? `Saved ${clock(state.at)}` : 'Saved',
-    saving: 'Saving…',
-    waiting: 'Saving…',
-    blocked: `Not saved yet — ${state.text}`,
-    error: `Not saved — ${state.text}`,
+    saved: state.at ? insightsT('website.bits.savedAt', { time: clock(state.at) }) : insightsT('website.bits.saved'),
+    saving: insightsT('website.bits.saving'),
+    waiting: insightsT('website.bits.saving'),
+    blocked: insightsT('website.bits.blocked', { why: state.text }),
+    error: insightsT('website.bits.error', { why: state.text }),
     conflict: state.text,
   }[state.state] || '';
   return (
     <span className="wb-saved" data-state={state.state} role="status" aria-live="polite">
       {state.state === 'saved' && <span aria-hidden="true">✓ </span>}
       {words}
-      {state.state === 'error' && onRetry && <> <button type="button" className="btn-link" onClick={onRetry}>Try again</button></>}
+      {state.state === 'error' && onRetry && <> <button type="button" className="btn-link" onClick={onRetry}>{insightsT('website.bits.tryAgain')}</button></>}
     </span>
   );
 }

@@ -3211,5 +3211,100 @@
     "text": "Un PNG à fond transparent rend mieux sur la couleur de la marque.",
     "source_hash": "365ba1efbf6b27ef",
     "origin": "claude"
+  },
+  "website.tabs.label": {
+    "text": "Site Web",
+    "source_hash": "cd84bd4e01cfb8f1",
+    "origin": "claude"
+  },
+  "website.tabs.overview": {
+    "text": "Aperçu",
+    "source_hash": "0b0571e07d0c8207",
+    "origin": "claude"
+  },
+  "website.tabs.pages": {
+    "text": "Pages",
+    "source_hash": "f71c22cafb18cb19",
+    "origin": "claude"
+  },
+  "website.tabs.news": {
+    "text": "Nouvelles",
+    "source_hash": "6438790cffa7ab7b",
+    "origin": "claude"
+  },
+  "website.tabs.petitions": {
+    "text": "Pétitions et engagements",
+    "source_hash": "ca150c145ebfa064",
+    "origin": "claude"
+  },
+  "website.tabs.sites": {
+    "text": "Autres sites Web",
+    "source_hash": "66a89d62e2814952",
+    "origin": "claude"
+  },
+  "website.tabs.languages": {
+    "text": "Langues",
+    "source_hash": "abc963c3cad4285c",
+    "origin": "claude"
+  },
+  "website.tabs.guide": {
+    "text": "Guide de l’électeur",
+    "source_hash": "aba5ced00b23f73d",
+    "origin": "claude"
+  },
+  "website.tabs.theme": {
+    "text": "Thème",
+    "source_hash": "19eda99c3a35dd46",
+    "origin": "claude"
+  },
+  "website.tabs.settings": {
+    "text": "Paramètres",
+    "source_hash": "3c3ebb9e731af521",
+    "origin": "claude"
+  },
+  "website.bits.undo": {
+    "text": "Annuler",
+    "source_hash": "a1baab7fdbeab822",
+    "origin": "claude"
+  },
+  "website.bits.dismiss": {
+    "text": "Fermer",
+    "source_hash": "725fa410a6607258",
+    "origin": "claude"
+  },
+  "website.bits.close": {
+    "text": "Fermer",
+    "source_hash": "371129dcd055e916",
+    "origin": "claude"
+  },
+  "website.bits.saved": {
+    "text": "Enregistré",
+    "source_hash": "d389ab991196f894",
+    "origin": "claude"
+  },
+  "website.bits.savedAt": {
+    "text": "Enregistré à {time}",
+    "source_hash": "88240f0994e56fcd",
+    "origin": "claude"
+  },
+  "website.bits.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "website.bits.blocked": {
+    "text": "Pas encore enregistré — {why}",
+    "source_hash": "b297f61c96af25b6",
+    "origin": "claude"
+  },
+  "website.bits.error": {
+    "text": "Non enregistré — {why}",
+    "source_hash": "19750a51bd309035",
+    "origin": "claude"
+  },
+  "website.bits.tryAgain": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
   }
 }
