@@ -260,6 +260,7 @@ try {
     await page.goto(`${BASE}/admin/website/sites`, { waitUntil: 'domcontentloaded' });
     await page.getByText('Aucun autre site Web').first().waitFor({ timeout: 15000 }).catch(() => {});
     const sitesText = await page.locator('.wb-page').first().innerText().catch(() => '');
+    check('The website tabs read in French', /Aperçu/.test(sitesText) && /Pétitions et engagements/.test(sitesText) && /Guide de l’électeur/.test(sitesText) && !/Overview|Petitions and pledges|Voter guide|Other websites/.test(sitesText), sitesText.slice(0, 300));
     check('Other websites read in French', /Autres sites Web/.test(sitesText) && /De petits sites sur leur propre domaine/.test(sitesText) && /Nouveau site Web/.test(sitesText) && !/No other websites yet|Small sites on their own/.test(sitesText), sitesText.slice(0, 300));
 
     // One of the other websites, and its Domain screen, read in French.
