@@ -595,6 +595,29 @@ describe('v2, signed by base.win: a ready server', () => {
     assert.equal((await post('/api/auth/login', { email: 'jane@example.org', password: 'a-new-password-2027' })).status, 200);
   });
 
+  test('a ward seat: the set-up says where the map starts, and the new campaign\'s map is one ward', async () => {
+    await fromNothing(db);
+    for (const k of ADOPTABLE.flatMap((n) => settingNames(n))) delete process.env[k];
+    const body = {
+      v: 2, request_id: 'c2lnbnVwLXRlc3QtMDk', host: 'ward-three.base.win', plan: 'free', kind: 'candidate',
+      campaign: { name: 'Larkspur for Ward 3', office: 'City council, Ward 3', country: 'CA', region: 'BC', city: 'Riverton', election_date: '2030-10-19' },
+      admin: { name: 'Avery Example', email: 'avery@example.org', phone: null },
+      terms: { version: '2026-12-04', accepted_at: '2026-12-10T09:30:00-08:00' },
+      place: { tz: 'America/Vancouver', province: 'BC', city: 'Riverton', jurisdiction: 'bc-municipal', public_url: 'https://ward-three.base.win', map_scope: 'ward' },
+    };
+    const bad = await call2({ ...body, place: { ...body.place, map_scope: 'province' } });
+    assert.equal(bad.status, 400, 'only a ward is said at sign-up');
+    const r = await call2(body);
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    const ws = (await db.query('select id from workspaces')).rows;
+    assert.equal(ws.length, 1);
+    assert.deepEqual((await db.query('select workspace_id, scope, lit_percent from map_scopes')).rows, [{ workspace_id: ws[0].id, scope: 'ward', lit_percent: 0 }]);
+    // Sent again (HQ never heard): the same campaign, the same map.
+    const again = await call2(body);
+    assert.equal(again.status, 200, JSON.stringify(again.json));
+    assert.equal((await db.query('select count(*)::int as n from map_scopes')).rows[0].n, 1);
+  });
+
   test('another ready server: a fundraising organization in Ontario, no election day; its time zone and rules are the server\'s, and Render\'s own city wins', async () => {
     await fromNothing(db);
     for (const k of ADOPTABLE.flatMap((n) => settingNames(n))) delete process.env[k];

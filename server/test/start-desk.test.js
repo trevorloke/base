@@ -421,7 +421,7 @@ test('the form: every field checked, with words that say what to fix', async () 
   assert.equal(kept1.jurisdiction, 'bc-municipal');
   assert.deepEqual(kept1.first_use, ['people', 'email', 'events']);
   assert.deepEqual(Object.keys(kept1).sort(), ['city', 'country', 'election_date', 'email', 'first_use', 'jurisdiction', 'kind', 'level', 'name', 'office',
-    'org_name', 'phone', 'region', 'slug', 'terms_version', 'tz'], 'nothing else the form sent');
+    'org_name', 'phone', 'region', 'slug', 'terms_version', 'tz', 'ward'], 'nothing else the form sent');
   for (const [region, code] of [['B.C.', 'BC'], ['bc', 'BC'], ['Colombie-Britannique', 'BC'], ['Québec', 'QC'], ['P.E.I.', 'PE'], ['Ontario', 'ON']]) {
     assert.equal(rules.checkSignup(form({ region }), at).data.region, code, region);
   }
@@ -448,6 +448,9 @@ test('the form: every field checked, with words that say what to fix', async () 
     assert.equal(d.level, over.kind === 'organization' ? null : over.level || null, JSON.stringify(over));
   }
   assert.deepEqual(Object.keys(rules.checkSignup(form({ level: 'county' }), at).errors), ['level']);
+  // A ward seat is a municipal election's only, and only when the box was ticked.
+  assert.deepEqual([{ level: 'municipal', ward: true }, { level: 'municipal' }, { level: 'municipal', ward: 'yes' }, { level: 'provincial', ward: true }, { ward: true }]
+    .map((x) => rules.checkSignup(form(x), at).data.ward), [true, false, false, false, false]);
   assert.equal(rules.checkSignup(form({ level: 'county', kind: 'organization' }), at).ok, true, 'no level to get wrong outside an election');
 
   assert.equal(rules.checkSignup(form({ office: '' }), at).data.office, null, 'the office may be left empty');

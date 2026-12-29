@@ -126,7 +126,7 @@ export const bootstrapInput = z.object({
 // { v: 2, request_id, host, plan, kind, campaign: { name, office, country,
 // region, city, election_date }, admin: { name, email, phone }, terms:
 // { version, accepted_at }, place: { tz, province, city, jurisdiction,
-// public_url }, first_use }. An election day for a candidate, a slate or a
+// public_url, map_scope? }, first_use }. An election day for a candidate, a slate or a
 // nomination, and none for the others. The place's values are the ones
 // this server keeps (lib/adopted.js checkAdoptable), and host is the
 // public address's name.
@@ -167,6 +167,8 @@ export const bootstrapV2Input = z.object({
     city: kept('BASE_CITY', '1 to 80 characters, no line breaks'),
     jurisdiction: kept('BASE_JURISDICTION', `rules this server knows: ${JURISDICTIONS.join(', ')}`),
     public_url: kept('BASE_PUBLIC_URL', 'an address like https://yourname.base.win'),
+    // What the campaign's map starts as, when the sign-up said (a ward seat). Left out, the kind of election decides.
+    map_scope: z.enum(['ward']).optional(),
   }).strict(),
   first_use: z.array(z.enum(FIRST_USE)).max(3).optional().transform((a) => [...new Set(a || [])]),
 }).strict().superRefine((b, cx) => {
@@ -289,6 +291,10 @@ const setUp = async (c, db, b) => {
         // No password yet ('none' never matches): the link below chooses one.
         await tx.query('insert into users (id, email, name, password_hash) values ($1, $2, $3, $4)', [userId, b.admin.email, b.admin.name, 'none']);
         const workspaceId = await createWorkspace(tx, { userId, name: b.campaign.name, jurisdiction: jurisdiction() });
+        // A ward seat: the map starts as one ward (ext/blocks map_scopes), and a manager can change it there.
+        if (b.place.map_scope) {
+          await tx.query('insert into map_scopes (workspace_id, scope, lit_percent) values ($1, $2, 0) on conflict (workspace_id) do nothing', [workspaceId, b.place.map_scope]);
+        }
         const done = { workspace_id: workspaceId, user_id: userId };
         await mark(tx, requestId, 'workspace', done);
         return done;

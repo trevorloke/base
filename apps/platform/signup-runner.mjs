@@ -187,7 +187,8 @@ export const setupBody = (r, slug) => ({
   },
   admin: { name: r.admin?.name, email: r.admin?.email, phone: r.admin?.phone ?? null },
   terms: { version: r.terms?.version, accepted_at: r.terms?.accepted_at },
-  place: { tz: r.tz, province: r.province ?? null, city: r.city, jurisdiction: r.jurisdiction, public_url: `https://${publicHost(slug)}` },
+  // map_scope goes only with a ward seat, so every other sign-up's body is as it was.
+  place: { tz: r.tz, province: r.province ?? null, city: r.city, jurisdiction: r.jurisdiction, public_url: `https://${publicHost(slug)}`, ...(r.ward === true ? { map_scope: 'ward' } : {}) },
   first_use: Array.isArray(r.first_use) ? r.first_use.filter((u) => typeof u === 'string').slice(0, 3) : [],
 });
 // The link in the set-up's answer, as HQ takes it, or null.
