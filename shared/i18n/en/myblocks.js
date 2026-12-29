@@ -26,5 +26,14 @@ export default {
   'myblocks.turf.darkMore': { one: 'and {n} more block', other: 'and {n} more blocks' },
   'myblocks.turf.allLit': 'Every block with someone on file is lit.',
   'myblocks.turf.noBlocks': 'No blocks fall in this turf yet.',
+  // A captain asks their own crew to a short shift (CaptainAsk.jsx, crew.askMine).
+  'myblocks.ask.h': 'Shifts that need your crew',
+  'myblocks.ask.line': '{title}: {day}, {hours}',
+  'myblocks.ask.short': { one: '{n} seat open', other: '{n} seats open' },
+  'myblocks.ask.button': { one: 'Ask {n} of your crew', other: 'Ask {n} of your crew' },
+  'myblocks.ask.nobody': 'Everyone free on your crew has been asked.',
+  'myblocks.ask.asked': { one: 'Asked {n} person. They answer on their own phone.', other: 'Asked {n} people. They answer on their own phone.' },
+  'myblocks.ask.none': 'Nobody on your crew is free to ask right now.',
+  'myblocks.ask.failed': 'That did not go through. Check your connection and try again.',
   'myblocks.progressLabel': '{name}: {lit} of {blocks} blocks lit',
 };

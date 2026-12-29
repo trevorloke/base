@@ -89,6 +89,7 @@ import { eventsOn } from '../events-words.js';
 import { liveT } from '../lang-store.js';
 import CrewAsks from '../components/CrewAsks.jsx';
 import MyBlocks, { ShiftWrap, MyTurf } from '../components/MyBlocks.jsx';
+import CaptainAsk from '../components/CaptainAsk.jsx';
 import Echo from '../components/Echo.jsx';
 import todayEnglish from '@base-win/shared/i18n/en/today.js';
 import decideEnglish from '@base-win/shared/i18n/en/decide.js';
@@ -1074,6 +1075,7 @@ function VolunteerToday({ b, me }) {
 
       {/* The blocks they have had a conversation on (ext/blocks), once the city's blocks are loaded. */}
       <MyTurf />
+      <CaptainAsk me={me} />
       <MyBlocks />
 
       <More>
