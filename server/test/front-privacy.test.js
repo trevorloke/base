@@ -163,8 +163,8 @@ test('signing up at base.win/start: what is kept on hq.base.win, what Stripe get
   const columns = [.../create table if not exists start_signups \(([\s\S]*?)\n\);/.exec(tables)[1].matchAll(/^\s+(\w+) /gm)].map((m) => m[1]);
   assert.ok(columns.includes('phone') && columns.length > 30, 'the sign-up’s columns');
   for (const c of [...columns, 'from_hash']) assert.doesNotMatch(c, /^(ip|addr|address|remote|client)/, `${c}: no column holds an address`);
-  assert.deepEqual([...tables.matchAll(/alter table start_signups add column if not exists (\w+)/g)].map((m) => m[1]), ['from_hash', 'level'],
-    'and the columns added since: the mark, and the level of election the form asks');
+  assert.deepEqual([...tables.matchAll(/alter table start_signups add column if not exists (\w+)/g)].map((m) => m[1]), ['from_hash', 'level', 'ward'],
+    'and the columns added since: the mark, the level of election the form asks, and whether the seat is a ward');
   // The address itself: in the server's memory only (lib/guard.js
   // makeLimiter keeps its counts in a Map), as the key of its counts of
   // tries, and no count looks further back than a day.

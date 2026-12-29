@@ -25,12 +25,13 @@ import '../editor.css';
 import './website.css';
 import './website-sites.css';
 import '../components/site/starters.css';
+import { t } from '../insights-words.js';
 
 export const addressOf = (p) => (p.slug === 'home' ? '/' : `/${p.slug}`);
 export function PageStatus({ p }) {
-  if (p.status !== 'published') return <span className="chip ops-chip-muted">Draft</span>;
-  if (p.changed) return <span className="chip chip-warn">On the site · changes not published</span>;
-  return <span className="chip chip-ok">On the site</span>;
+  if (p.status !== 'published') return <span className="chip ops-chip-muted">{t('website.pg.st.draft')}</span>;
+  if (p.changed) return <span className="chip chip-warn">{t('website.pg.st.changed')}</span>;
+  return <span className="chip chip-ok">{t('website.pg.st.live')}</span>;
 }
 
 // New page (WA decision 18): "What's this page for?" — a starter, a name
@@ -49,8 +50,8 @@ function NewPageSheet({ onClose, siteId, siteKey, siteAddress, social }) {
   const shown = slug || auto;
   const submit = async (e) => {
     e.preventDefault();
-    if (!kind) { setError('Pick what the page is for'); return; }
-    if (!title.trim()) { setError('Give the page a name'); document.getElementById('wb-new-title')?.focus(); return; }
+    if (!kind) { setError(t('website.pg.new.pickKind')); return; }
+    if (!title.trim()) { setError(t('website.pg.new.giveName')); document.getElementById('wb-new-title')?.focus(); return; }
     setBusy(true);
     setError(null);
     try {
@@ -73,9 +74,9 @@ function NewPageSheet({ onClose, siteId, siteKey, siteAddress, social }) {
     document.getElementById(`wb-start-${next.key}`)?.focus();
   };
   return (
-    <Dialog open title="What’s this page for?" onClose={onClose} wide>
-      <form className="wb-new" onSubmit={submit} aria-label="New page">
-        <div className="wb-starts" role="radiogroup" aria-label="What’s this page for?" onKeyDown={move}>
+    <Dialog open title={t('website.pg.new.what')} onClose={onClose} wide>
+      <form className="wb-new" onSubmit={submit} aria-label={t('website.pg.newPage')}>
+        <div className="wb-starts" role="radiogroup" aria-label={t('website.pg.new.what')} onKeyDown={move}>
           {STARTERS.map((s, i) => (
             <button key={s.key} id={`wb-start-${s.key}`} type="button" role="radio" aria-checked={kind === s.key}
               tabIndex={kind ? (kind === s.key ? 0 : -1) : (i === 0 ? 0 : -1)} className="wb-start" onClick={() => { setKind(s.key); setError(null); }}>
@@ -86,17 +87,17 @@ function NewPageSheet({ onClose, siteId, siteKey, siteAddress, social }) {
           ))}
         </div>
         <div className="field">
-          <label htmlFor="wb-new-title">Page name</label>
+          <label htmlFor="wb-new-title">{t('website.pg.new.name')}</label>
           <input id="wb-new-title" className="input" maxLength={120} autoComplete="off"
             placeholder="Transit" value={title} onChange={(e) => setTitle(e.target.value)} />
           <p className="wb-field__hint" id="wb-new-addr">
             {siteAddress.replace(/\/$/, '')}/{shown || 'transit'}{' '}
-            {!editSlug && <button type="button" className="btn-link" onClick={() => setEditSlug(true)}>Change<span className="ws-sr"> the address</span></button>}
+            {!editSlug && <button type="button" className="btn-link" onClick={() => setEditSlug(true)}><span aria-hidden="true">{t('website.pg.new.change')}</span><span className="ws-sr">{t('website.pg.new.changeAddress')}</span></button>}
           </p>
         </div>
         {editSlug && (
           <div className="field">
-            <label htmlFor="wb-new-slug">Address</label>
+            <label htmlFor="wb-new-slug">{t('website.pg.new.address')}</label>
             <div className="wb-slug">
               <span className="wb-slug__root" aria-hidden="true">/</span>
               <input id="wb-new-slug" className="input" maxLength={60} autoComplete="off" spellCheck={false} autoFocus
@@ -106,7 +107,7 @@ function NewPageSheet({ onClose, siteId, siteKey, siteAddress, social }) {
         )}
         {error && <p className="error" role="alert">{error}</p>}
         <div className="ops-actions">
-          <button type="submit" className="btn btn-primary ops-tap" disabled={busy}>{busy ? 'Making it…' : 'Make the page'}</button>
+          <button type="submit" className="btn btn-primary ops-tap" disabled={busy}>{busy ? t('website.pg.new.making') : t('website.pg.new.make')}</button>
         </div>
       </form>
     </Dialog>
@@ -148,7 +149,7 @@ export default function WebsitePages() {
   const move = (from, to) => {
     if (to < 0 || to >= pages.length || from === to) return;
     const p = pages[from];
-    reorder(moveModule(pages, from, to), `Moved “${p.title}” to ${to + 1} of ${pages.length}`);
+    reorder(moveModule(pages, from, to), t('website.pg.said.moved', { title: p.title, place: String(to + 1), total: String(pages.length) }));
   };
   const dnd = useDragDrop({
     enabled: online && !busy,
@@ -163,18 +164,18 @@ export default function WebsitePages() {
   const setNav = async (p, on) => {
     qc.setQueryData(key, (d) => (d ? { ...d, pages: d.pages.map((x) => (x.id === p.id ? { ...x, show_in_nav: on } : x)) } : d));
     const ok = await run('site.page.save', { id: p.id, show_in_nav: on });
-    if (ok) say(on ? `“${p.title}” is in the menu${p.status === 'published' ? '' : ' once it’s published'}` : `“${p.title}” is out of the menu`);
+    if (ok) say(t(on ? (p.status === 'published' ? 'website.pg.said.inMenu' : 'website.pg.said.inMenuLater') : 'website.pg.said.outMenu', { title: p.title }));
     await refresh(key, ['site']);
   };
   const duplicate = async (p) => {
     const res = await run('site.page.duplicate', { id: p.id });
-    if (res) { say(`Copied — “${res.page.title}” is a draft`); await refresh(key, ['site']); }
+    if (res) { say(t('website.pg.said.copied', { title: res.page.title })); await refresh(key, ['site']); }
   };
-  const undoable = (p) => say(`Deleted “${p.title}”`, {
+  const undoable = (p) => say(t('website.pg.said.deleted', { title: p.title }), {
     undo: async () => {
       const back = await run('site.page.restore', { id: p.id });
       if (back) {
-        say(back.page.slug === p.slug ? `“${p.title}” is back` : `“${p.title}” is back, at /${back.page.slug} (its address was taken)`);
+        say(back.page.slug === p.slug ? t('website.pg.said.back', { title: p.title }) : t('website.pg.said.backAt', { title: p.title, slug: back.page.slug }));
         await refresh(key, ['site']);
       }
     },
@@ -204,8 +205,8 @@ export default function WebsitePages() {
     <div className="wb-page">
       {siteId && <SiteBack d={q.data} id={siteId} />}
       <div className="ops-head">
-        <h1>Pages{siteId && q.data ? <span className="ws-sr"> of {q.data.microsite.name}</span> : null}</h1>
-        {!showNew && online && editable && <button type="button" className="btn btn-primary ops-tap" onClick={() => setParams({ new: '1' })}>New page</button>}
+        <h1>{siteId && q.data ? <><span aria-hidden="true">{t('website.pg.title')}</span><span className="ws-sr">{t('website.pg.titleOf', { name: q.data.microsite.name })}</span></> : t('website.pg.title')}</h1>
+        {!showNew && online && editable && <button type="button" className="btn btn-primary ops-tap" onClick={() => setParams({ new: '1' })}>{t('website.pg.newPage')}</button>}
       </div>
       {siteId ? null : <WebsiteTabs />}
       {showNew && editable && (
@@ -215,21 +216,21 @@ export default function WebsitePages() {
       )}
 
       {noSignal(q) && <NoSignal />}
-      {q.isPending && !noSignal(q) && <p className="muted">Loading…</p>}
+      {q.isPending && !noSignal(q) && <p className="muted">{t('website.pg.loading')}</p>}
       {siteId ? <SiteGone q={q} id={siteId} /> : q.isError && !noSignal(q) && <p className="error" role="alert">{q.error.message}</p>}
       {error && <p className="error" role="alert">{error}</p>}
 
       {pages.length > 0 && (
         <>
-          <p className="wb-help">The menu’s order: drag a page by its handle — or tap the handle, then “Move here”.</p>
-          <ol className="wb-rows" aria-label="Pages, in the menu’s order">
+          <p className="wb-help">{t('website.pg.help')}</p>
+          <ol className="wb-rows" aria-label={t('website.pg.listLabel')}>
             {pages.map((p, i) => {
               const isPicked = picked?.id === p.id;
               return (
                 <li key={p.id} className="wb-row" data-drop-key={`page:${p.id}`} data-over={dnd.over(`page:${p.id}`)}
                   data-picked={isPicked ? '' : undefined}>
                   <button type="button" className="wb-handle" {...dnd.itemProps({ id: p.id, title: p.title })} disabled={!online || busy}
-                    aria-label={isPicked ? `${p.title}: picked up — choose where it goes` : `Move ${p.title}`}>
+                    aria-label={isPicked ? t('website.f.list.picked', { name: p.title }) : t('website.f.list.move', { name: p.title })}>
                     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
                   </button>
                   <div className="wb-row__main">
@@ -240,20 +241,20 @@ export default function WebsitePages() {
                     </span>
                   </div>
                   {picked && !isPicked ? (
-                    <button type="button" className="btn wb-here" onClick={() => dnd.dropPicked(`page:${p.id}`)}>Move here</button>
+                    <button type="button" className="btn wb-here" onClick={() => dnd.dropPicked(`page:${p.id}`)}>{t('website.f.list.here')}</button>
                   ) : (
                     <div className="wb-row__end">
                       <span className="wb-menu-toggle">
                         <input id={`wb-nav-${p.id}`} type="checkbox" checked={p.show_in_nav} disabled={!online || busy}
                           onChange={(e) => setNav(p, e.target.checked)} />
-                        <label htmlFor={`wb-nav-${p.id}`}>In the menu<span className="ws-sr">: {p.title}</span></label>
+                        <label htmlFor={`wb-nav-${p.id}`}>{t('website.pg.inMenu')}<span className="ws-sr">: {p.title}</span></label>
                       </span>
-                      <MoreMenu label={`More for ${p.title}`} items={[
-                        i > 0 && { label: 'Move up', onClick: () => move(i, i - 1), disabled: !online || busy },
-                        i < pages.length - 1 && { label: 'Move down', onClick: () => move(i, i + 1), disabled: !online || busy },
-                        p.status === 'published' && { label: 'View on the site', href: `${siteRoot}${addressOf(p)}`, external: true },
-                        { label: 'Duplicate', onClick: () => duplicate(p), disabled: !online || busy },
-                        p.slug !== 'home' && { label: 'Delete', onClick: () => remove(p), danger: true, disabled: !online || busy },
+                      <MoreMenu label={t('website.f.list.more', { name: p.title })} items={[
+                        i > 0 && { label: t('website.f.list.up'), onClick: () => move(i, i - 1), disabled: !online || busy },
+                        i < pages.length - 1 && { label: t('website.f.list.down'), onClick: () => move(i, i + 1), disabled: !online || busy },
+                        p.status === 'published' && { label: t('website.pg.view'), href: `${siteRoot}${addressOf(p)}`, external: true },
+                        { label: t('website.pg.duplicate'), onClick: () => duplicate(p), disabled: !online || busy },
+                        p.slug !== 'home' && { label: t('website.pg.delete'), onClick: () => remove(p), danger: true, disabled: !online || busy },
                       ]} />
                     </div>
                   )}
@@ -263,8 +264,8 @@ export default function WebsitePages() {
           </ol>
           {picked && (
             <div className="wb-hand" role="status">
-              <span>Moving <b>{picked.title}</b> — tap “Move here” on the row it should take the place of.</span>
-              <button type="button" className="btn btn-quiet" onClick={() => dnd.setPicked(null)}>Cancel</button>
+              <span>{t('website.pg.moving', { title: <b key="b">{picked.title}</b> })}</span>
+              <button type="button" className="btn btn-quiet" onClick={() => dnd.setPicked(null)}>{t('website.pg.cancel')}</button>
             </div>
           )}
           <div className="wb-ghost" ref={dnd.ghostRef} hidden={!dnd.dragging} aria-hidden="true">{dnd.dragging?.title}</div>

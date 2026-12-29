@@ -351,7 +351,15 @@ try {
   await page.fill('#email', PERSON.email);
   await page.fill('#email2', PERSON.email);
   await page.fill('#phone', PERSON.phone);
+  // The ward box is a municipal election's only: it shows with that level and leaves with any other.
+  await page.selectOption('#kind', 'political');
+  const wardShown = async () => page.locator('#ward-field').isVisible();
+  check('3. an election campaign at the municipal level is asked whether the seat is a ward', await wardShown() && /elected by ward/.test(await page.locator('#ward-field').innerText()));
+  await page.selectOption('#level', 'provincial');
+  check('3. a provincial campaign is not asked about wards', !(await wardShown()));
+  await page.selectOption('#level', 'municipal');
   await page.selectOption('#kind', 'nonprofit');
+  check('3. an organization is not asked about wards', !(await page.locator('#ward-field').isVisible()));
   await page.fill('#org_name', ORG);
   await page.selectOption('#country', 'CA');
   await page.selectOption('#province', 'BC');

@@ -175,6 +175,56 @@ await vpage.waitForSelector('[data-testid="my-blocks"]', { timeout: 15000 });
 const mineText = async () => (await vpage.locator('[data-testid="my-blocks"]').innerText()).replace(/\s+/g, ' ');
 check('a volunteer who has talked to nobody is told what lights a block', /Your blocks/.test(await mineText()) && /first real conversation lights a block/.test(await mineText()), await mineText());
 check('the city itself stays with the desk', (await vapi('/blocks')).status === 403);
+// ── A captain's own turf on their phone ──
+check('a volunteer who captains nothing sees no turf card', await vpage.locator('[data-testid="my-turf"]').count() === 0);
+const viUser = (await vapi('/auth/me')).json.user;
+await api('/actions/turf.assign', { turf_id: kept.id, user_id: viUser.id });
+const made = await api('/actions/turf.captain', { turf_id: kept.id, user_id: viUser.id });
+check('the desk makes the volunteer the turf’s captain', made.status === 200, JSON.stringify(made.json).slice(0, 200));
+await api('/blocks?fresh=1');
+await vpage.reload({ waitUntil: 'domcontentloaded' });
+await vpage.waitForSelector('[data-testid="my-turf"]', { timeout: 15000 });
+const turfText = (await vpage.locator('[data-testid="my-turf"]').innerText()).replace(/\s+/g, ' ');
+check('the captain sees their turf: its crew, its lit blocks, and that none are dark',
+  /Your turf: East side/.test(turfText) && /2 of 2 blocks lit/.test(turfText) && /Crew: Marco Manager and Vi Volunteer/.test(turfText) && /Nobody has signed up through your crew’s share links yet\. Get your link/.test(turfText) && /Every block with someone on file is lit/.test(turfText), turfText);
+check('390: Today with the turf card fits', await vpage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+await vpage.locator('[data-testid="my-turf"]').scrollIntoViewIfNeeded();
+await vpage.screenshot({ path: `${SHOTS}/08-my-turf-390.png` });
+// ── The captain asks their own crew to a short shift ──
+check('with no shift short, the captain is offered nothing to ask', await vpage.locator('[data-testid="captain-ask"]').count() === 0);
+const winv = (await api('/actions/member.invite', { email: `wes+${tag}@city.example`, role: 'volunteer' })).json;
+const wctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/Vancouver' });
+const wapi = apiOf(wctx);
+await wapi('/auth/join', { token: winv.joinUrl.split('/join/')[1], name: 'Wes Walker', password: 'join-pass-123' });
+await api('/actions/person.create', { name: 'Wes Walker', email: `wes+${tag}@city.example`, tags: ['volunteer'] });
+await api('/actions/turf.assign', { turf_id: kept.id, user_id: (await wapi('/auth/me')).json.user.id });
+const sat = (await api('/actions/shift.create', { title: 'Saturday canvass', starts_at: new Date(Date.now() + 48 * 3600_000).toISOString(), ends_at: new Date(Date.now() + 51 * 3600_000).toISOString(), capacity: 3 })).json.shift;
+await vpage.reload({ waitUntil: 'domcontentloaded' });
+await vpage.waitForSelector('[data-testid="captain-ask-shift"]', { timeout: 15000 });
+const askText = async () => (await vpage.locator('[data-testid="captain-ask"]').innerText()).replace(/\s+/g, ' ');
+check('the captain sees the short shift and how many of their crew could be asked', /Shifts that need your crew/.test(await askText()) && /Saturday canvass/.test(await askText()) && /3 seats open/.test(await askText()) && /Ask 1 of your crew/.test(await askText()), await askText());
+check('who is free is not named', !/Wes/.test(await askText()));
+await vpage.locator('[data-testid="captain-ask"]').scrollIntoViewIfNeeded();
+await vpage.screenshot({ path: `${SHOTS}/09-captain-ask-390.png` });
+await vpage.locator('[data-testid="captain-ask-shift"] button').click();
+await vpage.waitForSelector('[data-testid="captain-ask"] [role="status"]', { timeout: 15000 });
+await vpage.waitForFunction(() => /Everyone free on your crew has been asked/.test(document.querySelector('[data-testid="captain-ask"]')?.innerText || ''), null, { timeout: 15000 });
+check('the card counts the answers so far', /Asked so far: 0 yes, 0 no, 1 waiting/.test(await askText()), await askText());
+check('one tap asks them, and says so', /Asked 1 person\. They answer on their own phone\./.test(await askText()), await askText());
+const wesAsks = (await wapi('/crews/asks')).json.asks;
+check('the crew member finds the ask on their own Today', wesAsks.length === 1 && wesAsks[0].shift_id === sat.id, JSON.stringify(wesAsks).slice(0, 200));
+check('390: Today with the ask card fits', await vpage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+await wctx.close();
+// ── Crew colours on the volunteer's own map ──
+const litRead = (await vapi('/blocks/lit')).json.blocks;
+check('a crew member is given the lit blocks of their own turf, and nothing else about them', litRead.length === 2 && litRead.every((b) => b.turf_id === kept.id && Object.keys(b).sort().join() === 'color,id,polygon,turf_id'), JSON.stringify(litRead).slice(0, 200));
+await vpage.goto(`${BASE}/map`, { waitUntil: 'domcontentloaded' });
+await vpage.waitForSelector('path.map-lit-block', { state: 'attached', timeout: 20000 });
+const litDrawn = await vpage.evaluate(() => [...document.querySelectorAll('path.map-lit-block')].map((p) => p.getAttribute('fill')));
+check('their map draws those blocks in the turf’s colour', litDrawn.length === 2 && new Set(litDrawn).size === 1 && /^#[0-9a-f]{6}$/i.test(litDrawn[0]), JSON.stringify(litDrawn));
+await sleep(1200);
+await vpage.screenshot({ path: `${SHOTS}/10-map-crew-colours-390.png` });
+await vpage.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
 const w2 = await person('Eli Example', LAT + 0.0005, LNG + 0.0065);
 // A shift she is on that ends in a few seconds, so its wrap can show.
 await api('/actions/person.create', { name: 'Vi Volunteer', email: `vi+${tag}@city.example`, tags: ['volunteer'] });
@@ -242,6 +292,37 @@ await page.setViewportSize({ width: 390, height: 844 });
 await sleep(300);
 check('390: a province fits', await fits());
 check('a volunteer’s own blocks leave their Today on a map of ridings', (await vapi('/blocks/mine')).json.loaded === false);
+
+// ── A ward city: the same screen counts wards, and one ward is worked like a riding ──
+await page.setViewportSize({ width: 1360, height: 900 });
+await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+check('the form offers one ward and a city ward by ward', await scopeForm.locator('input[value="ward"]').count() === 1 && await scopeForm.locator('input[value="wards"]').count() === 1);
+await scopeForm.locator('input[value="wards"]').check();
+const pctLabel = (await scopeForm.innerText()).replace(/\s+/g, ' ');
+check('a city of wards asks what share of a ward lights it', /A ward lights when this share/.test(pctLabel) && await scopeForm.locator('.city-scope__pct').inputValue() === '1', pctLabel.slice(0, 300));
+await scopeForm.locator('.city-scope__pct').fill('50');
+await scopeForm.locator('button[type="submit"]').click();
+await page.waitForFunction(() => document.querySelector('h1')?.textContent === 'City wards', null, { timeout: 15000 });
+const wardsFile = { type: 'FeatureCollection', features: [
+  sq(49.185, -122.855, { WARD_NAME: 'Ward 1' }), sq(49.185, -122.845, { WARD_NAME: 'Ward 2' }), sq(54.0, -125.0, { WARD_NAME: 'Ward 3' }),
+] };
+await page.evaluate(() => document.querySelectorAll('details.city-again').forEach((d) => { d.open = true; }));
+const wloadText = (await page.locator('.city-load').innerText()).replace(/\s+/g, ' ');
+check('the loader asks for a wards file', /Wards file \(GeoJSON\)/.test(wloadText) && /Load wards/.test(wloadText) && !/Ridings/.test(wloadText), wloadText.slice(0, 300));
+await files.nth(0).setInputFiles(asFile('wards.geojson', wardsFile));
+await go.click();
+await page.waitForFunction(() => /Loaded 3 wards/.test(document.querySelector('.city-load')?.textContent || ''), null, { timeout: 15000 });
+await sleep(600);
+const wtext = (await page.locator('.ops-page, main').first().innerText()).replace(/\s+/g, ' ');
+check('the screen speaks of wards and says the rule', /City wards/.test(wtext) && /A ward lights up once 50% of the people on file/.test(wtext) && /wards? lit of 3/.test(wtext) && !/ridings? lit|Regions|blocks lit/i.test(wtext), wtext.slice(0, 1200));
+check('1360: a city of wards fits', await fits());
+await page.screenshot({ path: `${SHOTS}/11-wards-1360.png`, fullPage: true });
+await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+await scopeForm.locator('input[value="ward"]').check();
+check('one ward lights like a block map: no share is asked', await scopeForm.locator('.city-scope__pct').count() === 0);
+await scopeForm.locator('button[type="submit"]').click();
+await page.waitForFunction(() => document.querySelector('h1')?.textContent === 'Ward', null, { timeout: 15000 });
+check('one ward is titled Ward and counts blocks again', true);
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();

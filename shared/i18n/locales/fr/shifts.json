@@ -974,5 +974,408 @@
     "text": "Enregistré",
     "source_hash": "d389ab991196f894",
     "origin": "claude"
+  },
+  "shifts.crew.jobLead": {
+    "text": "Chef d’équipe",
+    "source_hash": "c2bee4a70504385e",
+    "origin": "claude"
+  },
+  "shifts.crew.jobDriver": {
+    "text": "Chauffeur",
+    "source_hash": "5dac4076c522c0b2",
+    "origin": "claude"
+  },
+  "shifts.crew.thatTurf": {
+    "text": "ce secteur",
+    "source_hash": "7055fba21747159d",
+    "origin": "claude"
+  },
+  "shifts.crew.whereNotPlaced": {
+    "text": "pas encore placé",
+    "source_hash": "057a2e88b42ef0b2",
+    "origin": "claude"
+  },
+  "shifts.crew.whereOnShift": {
+    "text": "dans le quart",
+    "source_hash": "a0552b9b0de3bd7a",
+    "origin": "claude"
+  },
+  "shifts.crew.whereNoList": {
+    "text": "sans liste de porte-à-porte",
+    "source_hash": "befcb69fc0edb0c0",
+    "origin": "claude"
+  },
+  "shifts.crew.colOnShift": {
+    "text": "Dans le quart",
+    "source_hash": "42d054c8472d2d5c",
+    "origin": "claude"
+  },
+  "shifts.crew.colNotPlaced": {
+    "text": "Pas encore placés",
+    "source_hash": "c0eeee070a20c96f",
+    "origin": "claude"
+  },
+  "shifts.crew.colNotPlacedSub": {
+    "text": "Toutes les listes de porte-à-porte jusqu’à ce que vous les placiez",
+    "source_hash": "4c4e65d681ea1b43",
+    "origin": "claude"
+  },
+  "shifts.crew.colNoList": {
+    "text": "Sans liste de porte-à-porte",
+    "source_hash": "b543da238b1d1c0b",
+    "origin": "claude"
+  },
+  "shifts.crew.colNoListSub": {
+    "text": "Chauffeurs, bureau…",
+    "source_hash": "f78271bff191eff9",
+    "origin": "claude"
+  },
+  "shifts.crew.doors": {
+    "text": {
+      "one": "{count} porte",
+      "many": "{count} de portes",
+      "other": "{count} portes"
+    },
+    "source_hash": "9a0c4a2a637da39f",
+    "origin": "claude"
+  },
+  "shifts.crew.doorsDone": {
+    "text": {
+      "one": "{count} porte · {done} faites",
+      "many": "{count} de portes · {done} faites",
+      "other": "{count} portes · {done} faites"
+    },
+    "source_hash": "4d3ffa952126db2a",
+    "origin": "claude"
+  },
+  "shifts.crew.people": {
+    "text": {
+      "one": "{count} personne",
+      "many": "{count} de personnes",
+      "other": "{count} personnes"
+    },
+    "source_hash": "3f689c8354420b5c",
+    "origin": "claude"
+  },
+  "shifts.crew.turfs": {
+    "text": {
+      "one": "{count} secteur",
+      "many": "{count} de secteurs",
+      "other": "{count} secteurs"
+    },
+    "source_hash": "a1df4838a98ebf2e",
+    "origin": "claude"
+  },
+  "shifts.crew.onIt": {
+    "text": {
+      "one": "{count} personne dans le quart",
+      "many": "{count} de personnes dans le quart",
+      "other": "{count} personnes dans le quart"
+    },
+    "source_hash": "fa549edb4e65397d",
+    "origin": "claude"
+  },
+  "shifts.crew.shiftsDone": {
+    "text": {
+      "one": "{count} quart fait",
+      "many": "{count} de quarts faits",
+      "other": "{count} quarts faits"
+    },
+    "source_hash": "62ae4b94dec8bc92",
+    "origin": "claude"
+  },
+  "shifts.crew.noShows": {
+    "text": {
+      "one": "{count} absence",
+      "many": "{count} d’absences",
+      "other": "{count} absences"
+    },
+    "source_hash": "3b6052cfdf67f95a",
+    "origin": "claude"
+  },
+  "shifts.crew.notPlacedCount": {
+    "text": "{count} pas encore placés",
+    "source_hash": "0b89338033d37df2",
+    "origin": "claude"
+  },
+  "shifts.crew.notSaved": {
+    "text": "Non enregistré : {error}",
+    "source_hash": "42807f0370b42572",
+    "origin": "claude"
+  },
+  "shifts.crew.added": {
+    "text": "{name} est dans le quart — {where}",
+    "source_hash": "3fb16904b689e21d",
+    "origin": "claude"
+  },
+  "shifts.crew.addedDone": {
+    "text": "{name} est dans le quart — {where}. Sa demande « Veut faire du bénévolat » est réglée.",
+    "source_hash": "8e03638e30e813ff",
+    "origin": "claude"
+  },
+  "shifts.crew.moved": {
+    "text": "{name} — {where}",
+    "source_hash": "2a8f6b33127c1d23",
+    "origin": "claude"
+  },
+  "shifts.crew.removed": {
+    "text": "{name} n’est plus dans le quart",
+    "source_hash": "dfe9869a30b98def",
+    "origin": "claude"
+  },
+  "shifts.crew.saidLead": {
+    "text": "{name} — chef d’équipe",
+    "source_hash": "a2c43a71ac6641f6",
+    "origin": "claude"
+  },
+  "shifts.crew.saidDriver": {
+    "text": "{name} — chauffeur",
+    "source_hash": "245f00c9fbb44108",
+    "origin": "claude"
+  },
+  "shifts.crew.saidNoJob": {
+    "text": "{name} — aucun rôle",
+    "source_hash": "7e488c987ddd6b86",
+    "origin": "claude"
+  },
+  "shifts.crew.saidHere": {
+    "text": "{name} est sur place",
+    "source_hash": "9d4195fc5e183433",
+    "origin": "claude"
+  },
+  "shifts.crew.saidNoShow": {
+    "text": "{name} — absence",
+    "source_hash": "df5b9415198229d9",
+    "origin": "claude"
+  },
+  "shifts.crew.placed": {
+    "text": "{people} réparties dans {turfs}",
+    "source_hash": "e621ffda1dddc553",
+    "origin": "claude"
+  },
+  "shifts.crew.stopped": {
+    "text": "Arrêté après {count} : {error}",
+    "source_hash": "e4899521f97fd51f",
+    "origin": "claude"
+  },
+  "shifts.crew.needsMap": {
+    "text": "Déplacer les listes de porte-à-porte exige Carte et secteurs",
+    "source_hash": "c5cc5567a17fd244",
+    "origin": "claude"
+  },
+  "shifts.crew.loading": {
+    "text": "Chargement de l’équipe…",
+    "source_hash": "2555b6d3751995da",
+    "origin": "claude"
+  },
+  "shifts.crew.addHere": {
+    "text": "Ajouter {name} ici",
+    "source_hash": "bc5a791235d09562",
+    "origin": "claude"
+  },
+  "shifts.crew.moveHere": {
+    "text": "Déplacer {name} ici",
+    "source_hash": "f6af42af481dea76",
+    "origin": "claude"
+  },
+  "shifts.crew.pickMove": {
+    "text": "{who} — saisir pour déplacer",
+    "source_hash": "e877bddce405127f",
+    "origin": "claude"
+  },
+  "shifts.crew.pickAdd": {
+    "text": "{name} — {line} — saisir pour ajouter",
+    "source_hash": "47b4d36e15db0eb4",
+    "origin": "claude"
+  },
+  "shifts.crew.here": {
+    "text": "Sur place",
+    "source_hash": "798cc2b7578d88d7",
+    "origin": "claude"
+  },
+  "shifts.crew.confirmed": {
+    "text": "Confirmé",
+    "source_hash": "f3d1d058302e8e4a",
+    "origin": "claude"
+  },
+  "shifts.crew.firstShift": {
+    "text": "Premier quart",
+    "source_hash": "d52f3555ca01b55f",
+    "origin": "claude"
+  },
+  "shifts.crew.noSignIn": {
+    "text": "Pas de connexion à l’appli",
+    "source_hash": "2cfb08e1791664cf",
+    "origin": "claude"
+  },
+  "shifts.crew.moreFor": {
+    "text": "Plus pour {name}",
+    "source_hash": "2fde46a4b6cf1641",
+    "origin": "claude"
+  },
+  "shifts.crew.notLead": {
+    "text": "Plus chef d’équipe",
+    "source_hash": "8998a8f9ad633108",
+    "origin": "claude"
+  },
+  "shifts.crew.notDriver": {
+    "text": "Plus chauffeur",
+    "source_hash": "e59df460bb797e0c",
+    "origin": "claude"
+  },
+  "shifts.crew.noShow": {
+    "text": "Absence",
+    "source_hash": "032b0f0f6763a4b4",
+    "origin": "claude"
+  },
+  "shifts.crew.call": {
+    "text": "Appeler",
+    "source_hash": "c507526a798d2e53",
+    "origin": "claude"
+  },
+  "shifts.crew.text": {
+    "text": "Texter",
+    "source_hash": "8c0fcfdc759848e0",
+    "origin": "claude"
+  },
+  "shifts.crew.profile": {
+    "text": "Profil",
+    "source_hash": "a9151de551075157",
+    "origin": "claude"
+  },
+  "shifts.crew.takeOff": {
+    "text": "Retirer du quart",
+    "source_hash": "df2edd053a5313f1",
+    "origin": "claude"
+  },
+  "shifts.crew.takeNameOff": {
+    "text": "Retirer {name} du quart",
+    "source_hash": "c77a13a09a7ec612",
+    "origin": "claude"
+  },
+  "shifts.crew.busyThen": {
+    "text": "Déjà pris : {title}, {time}",
+    "source_hash": "836e7b2554005651",
+    "origin": "claude"
+  },
+  "shifts.crew.asked": {
+    "text": "A demandé à faire du bénévolat",
+    "source_hash": "59fef1a318fd41ad",
+    "origin": "claude"
+  },
+  "shifts.crew.new": {
+    "text": "Nouveau",
+    "source_hash": "b011f6ab9ef0b844",
+    "origin": "claude"
+  },
+  "shifts.crew.board": {
+    "text": "Tableau de l’équipe",
+    "source_hash": "93d013dee59976f3",
+    "origin": "claude"
+  },
+  "shifts.crew.title": {
+    "text": "Équipe",
+    "source_hash": "0fa6e9fe59f6a0e6",
+    "origin": "claude"
+  },
+  "shifts.crew.splitRest": {
+    "text": "Répartir le reste également",
+    "source_hash": "7bbc521053c759be",
+    "origin": "claude"
+  },
+  "shifts.crew.helpTurfs": {
+    "text": "Faites glisser des personnes sur un secteur — ou touchez un nom, puis « Déplacer ici ».",
+    "source_hash": "e6e527ac29bf1248",
+    "origin": "claude"
+  },
+  "shifts.crew.helpNoTurfs": {
+    "text": "Faites glisser des bénévoles depuis la gauche — ou touchez un nom, puis « Ajouter ici ». Ajoutez des secteurs ci-dessus pour répartir l’équipe entre les listes de porte-à-porte.",
+    "source_hash": "c66a9c6f5b7eda71",
+    "origin": "claude"
+  },
+  "shifts.crew.helpNeedsMap": {
+    "text": "Déplacer les listes de porte-à-porte exige Carte et secteurs.",
+    "source_hash": "f6a4a1de30d8d522",
+    "origin": "claude"
+  },
+  "shifts.crew.addPeople": {
+    "text": "Ajouter des personnes",
+    "source_hash": "1981d661d593e400",
+    "origin": "claude"
+  },
+  "shifts.crew.find": {
+    "text": "Trouver un bénévole",
+    "source_hash": "89832ea55fae1566",
+    "origin": "claude"
+  },
+  "shifts.crew.role": {
+    "text": "Rôle",
+    "source_hash": "d45722141200d980",
+    "origin": "claude"
+  },
+  "shifts.crew.anyRole": {
+    "text": "Tous les rôles",
+    "source_hash": "85a47b930910c933",
+    "origin": "claude"
+  },
+  "shifts.crew.freeThen": {
+    "text": "Libre à ce moment",
+    "source_hash": "db9a16b02de772fc",
+    "origin": "claude"
+  },
+  "shifts.crew.emptyTray": {
+    "text": "Aucun autre bénévole pour l’instant. Quelqu’un qui a un rôle de bénévole, une connexion, ou qui a demandé à faire du bénévolat paraît ici.",
+    "source_hash": "cb14890760056b78",
+    "origin": "claude"
+  },
+  "shifts.crew.nobody": {
+    "text": "Personne ne correspond.",
+    "source_hash": "1a79fa653d85f09e",
+    "origin": "claude"
+  },
+  "shifts.crew.more": {
+    "text": "{count} de plus — cherchez pour les trouver",
+    "source_hash": "90ac3e75306825d6",
+    "origin": "claude"
+  },
+  "shifts.crew.colAria": {
+    "text": "{title}, {people}",
+    "source_hash": "2bde5395cceb3081",
+    "origin": "claude"
+  },
+  "shifts.crew.everyonePlaced": {
+    "text": "Tout le monde est placé",
+    "source_hash": "8f0cfc08a35f2784",
+    "origin": "claude"
+  },
+  "shifts.crew.dropHere": {
+    "text": "Déposez des personnes ici",
+    "source_hash": "b6ddc1854ff5939c",
+    "origin": "claude"
+  },
+  "shifts.crew.handAdd": {
+    "text": "{name} — touchez « Ajouter ici » sur une colonne",
+    "source_hash": "69f8d21c85b8766d",
+    "origin": "claude"
+  },
+  "shifts.crew.handMove": {
+    "text": "{name} — touchez « Déplacer ici », ou retirez la personne",
+    "source_hash": "cc94331969a48946",
+    "origin": "claude"
+  },
+  "shifts.crew.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "shifts.crew.undo": {
+    "text": "Annuler",
+    "source_hash": "a1baab7fdbeab822",
+    "origin": "claude"
+  },
+  "shifts.crew.dismiss": {
+    "text": "Fermer",
+    "source_hash": "725fa410a6607258",
+    "origin": "claude"
   }
 }

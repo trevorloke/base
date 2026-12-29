@@ -28,6 +28,9 @@ import { rebaseForm, slugInput, slugify } from '../components/site/builder.js';
 import './shifts.css';
 import '../editor.css';
 import './website.css';
+import { t } from '../insights-words.js';
+
+const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const blank = { title: '', slug: '', excerpt: '', body: '', image: { url: '', alt: '' } };
 const formOf = (p) => ({ title: p.title || '', slug: p.slug || '', excerpt: p.excerpt || '', body: p.body || '', image: p.image?.url ? { ...p.image, alt: p.image.alt || '' } : { url: '', alt: '' } });
@@ -45,12 +48,12 @@ function PostList({ say }) {
   useEffect(() => {
     if (!deleted) return;
     navigate('.', { replace: true, state: null });
-    say(`Deleted “${deleted.title}”`, {
+    say(t('website.nw.said.deleted', { title: deleted.title }), {
       undo: async () => {
         try {
           const back = await action('site.post.restore', { id: deleted.id });
           await refresh(['site-posts'], ['site']);
-          say(back.post.slug === deleted.slug ? `“${deleted.title}” is back` : `“${deleted.title}” is back, at /news/${back.post.slug}`);
+          say(back.post.slug === deleted.slug ? t('website.nw.said.back', { title: deleted.title }) : t('website.nw.said.backAt', { title: deleted.title, slug: back.post.slug }));
         } catch (e) { say(e.message); }
       },
     });
@@ -58,14 +61,14 @@ function PostList({ say }) {
   return (
     <div className="wb-page">
       <div className="ops-head">
-        <h1>News</h1>
-        {online && <button type="button" className="btn btn-primary ops-tap" onClick={() => navigate('/website/news/new')}>New post</button>}
+        <h1>{t('website.nw.title')}</h1>
+        {online && <button type="button" className="btn btn-primary ops-tap" onClick={() => navigate('/website/news/new')}>{t('website.nw.newPost')}</button>}
       </div>
       <WebsiteTabs />
       {noSignal(q) && <NoSignal />}
-      {q.isPending && !noSignal(q) && <p className="muted">Loading…</p>}
+      {q.isPending && !noSignal(q) && <p className="muted">{t('website.nw.loading')}</p>}
       {q.isError && !noSignal(q) && <p className="error" role="alert">{q.error.message}</p>}
-      {q.isSuccess && posts.length === 0 && <p className="ops-empty">No news yet. Posts show on the site’s News page and in its News sections.</p>}
+      {q.isSuccess && posts.length === 0 && <p className="ops-empty">{t('website.nw.none')}</p>}
       {posts.length > 0 && (
         <ul className="wb-rows">
           {posts.map((p) => (
@@ -75,8 +78,8 @@ function PostList({ say }) {
                 <Link className="wb-row__name" to={`/website/news/${p.id}`}>{p.title}</Link>
                 <span className="wb-row__sub">
                   {p.status === 'published'
-                    ? <span className="chip chip-ok">Published {day(p.published_at)}</span>
-                    : <span className="chip ops-chip-muted">Draft</span>}
+                    ? <span className="chip chip-ok">{t('website.nw.publishedOn', { day: day(p.published_at) })}</span>
+                    : <span className="chip ops-chip-muted">{t('website.nw.draft')}</span>}
                   {p.excerpt && <span className="wb-row__excerpt">{p.excerpt}</span>}
                 </span>
               </div>
@@ -137,11 +140,11 @@ function PostEditor({ id, say }) {
   const showProblem = (p, sent) => {
     setTab('write');
     if (!p.md) {
-      setError('The picture: describe it for people who can’t see it');
+      setError(t('website.nw.err.picture'));
       setTimeout(() => document.getElementById('wb-p-image-alt')?.focus(), 0);
       return;
     }
-    setError('The post: a picture in it has no description');
+    setError(t('website.nw.err.body'));
     setTimeout(() => {
       const el = document.getElementById('wb-p-body');
       if (!el) return;
@@ -156,7 +159,7 @@ function PostEditor({ id, say }) {
 
   // Save (and, with publish, put it on the site).
   const save = async ({ publish = null } = {}) => {
-    if (!form.title.trim()) { setError('Give the post a title'); return null; }
+    if (!form.title.trim()) { setError(t('website.nw.err.title')); return null; }
     setBusy(true);
     setError(null);
     // What goes; whatever is typed while it's out stays (and stays "Not saved yet").
@@ -175,7 +178,7 @@ function PostEditor({ id, say }) {
       setForm(next);
       qc.setQueryData(['site-post', p.id], { post: p });
       refresh(['site-posts'], ['site']);
-      say(publish === true ? 'Published — it’s on the site' : publish === false ? 'Unpublished — it’s a draft now' : live ? 'Saved — the site has the change' : 'Saved as a draft');
+      say(publish === true ? t('website.nw.said.published') : publish === false ? t('website.nw.said.unpublished') : live ? t('website.nw.said.saved') : t('website.nw.said.draft'));
       if (isNew) navigate(`/website/news/${p.id}`, { replace: true, state: same(next, formOf(p)) ? null : { form: next } });
       return p;
     } catch (e) {
@@ -198,71 +201,71 @@ function PostEditor({ id, say }) {
   if (!isNew && q.isError) {
     return (
       <div className="wb-page">
-        <Link className="ops-back" to="/website/news">← News</Link>
-        <p className="error" role="alert">{q.error.status === 404 ? 'That post is gone — it may have been deleted.' : q.error.message}</p>
+        <Link className="ops-back" to="/website/news">{t('website.nw.back')}</Link>
+        <p className="error" role="alert">{q.error.status === 404 ? t('website.nw.gone') : q.error.message}</p>
       </div>
     );
   }
-  if (!form) return <div className="wb-page"><p className="muted">Loading…</p></div>;
+  if (!form) return <div className="wb-page"><p className="muted">{t('website.nw.loading')}</p></div>;
 
   return (
     <div className={`wb-page${beside ? ' wb-page--wide' : ''}`}>
-      <Link className="ops-back" to="/website/news">← News</Link>
+      <Link className="ops-back" to="/website/news">{t('website.nw.back')}</Link>
       <div className="wb-build__head">
         <div className="wb-build__title">
-          <h1>{isNew ? 'New post' : form.title || 'Untitled post'}</h1>
+          <h1>{isNew ? t('website.nw.newPost') : form.title || t('website.nw.untitled')}</h1>
           {post && (
             <span className="wb-build__meta">
               <span className="wb-row__addr">/news/{post.slug}</span>
-              {live ? <span className="chip chip-ok">Published {day(post.published_at)}</span> : <span className="chip ops-chip-muted">Draft</span>}
-              {dirty && <span className="wb-saved" data-state="blocked">Not saved yet</span>}
+              {live ? <span className="chip chip-ok">{t('website.nw.publishedOn', { day: day(post.published_at) })}</span> : <span className="chip ops-chip-muted">{t('website.nw.draft')}</span>}
+              {dirty && <span className="wb-saved" data-state="blocked">{t('website.nw.notSaved')}</span>}
             </span>
           )}
         </div>
         <div className="wb-build__actions">
           {live ? (
             <>
-              <button type="button" className="btn ops-tap" disabled={busy || !online} onClick={() => save({ publish: false })}>Unpublish</button>
-              <button type="button" className="btn btn-primary ops-tap" disabled={busy || !online || !dirty} onClick={() => save()}>{busy ? 'Saving…' : 'Save changes'}</button>
+              <button type="button" className="btn ops-tap" disabled={busy || !online} onClick={() => save({ publish: false })}>{t('website.nw.unpublish')}</button>
+              <button type="button" className="btn btn-primary ops-tap" disabled={busy || !online || !dirty} onClick={() => save()}>{busy ? t('website.nw.saving') : t('website.nw.saveChanges')}</button>
             </>
           ) : (
             <>
-              <button type="button" className="btn ops-tap" disabled={busy || !online || (!dirty && !isNew)} onClick={() => save()}>Save draft</button>
-              <button type="button" className="btn btn-primary ops-tap" disabled={busy || !online} onClick={() => save({ publish: true })}>{busy ? 'Saving…' : 'Publish'}</button>
+              <button type="button" className="btn ops-tap" disabled={busy || !online || (!dirty && !isNew)} onClick={() => save()}>{t('website.nw.saveDraft')}</button>
+              <button type="button" className="btn btn-primary ops-tap" disabled={busy || !online} onClick={() => save({ publish: true })}>{busy ? t('website.nw.saving') : t('website.nw.publish')}</button>
             </>
           )}
           {post && (
-            <MoreMenu label="More for this post" items={[
-              live && { label: 'View on the site', href: `${siteRoot}/news/${post.slug}`, external: true },
-              { label: 'Delete this post', onClick: remove, danger: true },
+            <MoreMenu label={t('website.nw.more')} items={[
+              live && { label: t('website.nw.view'), href: `${siteRoot}/news/${post.slug}`, external: true },
+              { label: t('website.nw.delete'), onClick: remove, danger: true },
             ]} />
           )}
         </div>
       </div>
       {error && <p className="wb-alert" role="alert">{error}</p>}
       {!beside && (
-        <div className="wb-post__tabs" role="group" aria-label="Write or see the post">
-          <button type="button" className="btn wb-tap" aria-pressed={tab === 'write'} onClick={() => setTab('write')}>Write</button>
-          <button type="button" className="btn wb-tap" aria-pressed={tab === 'see'} onClick={() => setTab('see')}>See it</button>
+        <div className="wb-post__tabs" role="group" aria-label={t('website.nw.tabs')}>
+          <button type="button" className="btn wb-tap" aria-pressed={tab === 'write'} onClick={() => setTab('write')}>{t('website.nw.write')}</button>
+          <button type="button" className="btn wb-tap" aria-pressed={tab === 'see'} onClick={() => setTab('see')}>{t('website.nw.see')}</button>
         </div>
       )}
       <div className={`wb-post${beside ? ' wb-post--beside' : ''}`}>
       <div className="card wb-editor" hidden={!beside && tab !== 'write'}>
-        <TextField id="wb-p-title" label="Title" max={160} value={form.title} onChange={(v) => set('title', v)} />
-        <ImageField id="wb-p-image" label="Picture" value={form.image} onChange={(v) => set('image', v)} />
+        <TextField id="wb-p-title" label={t('website.nw.f.title')} max={160} value={form.title} onChange={(v) => set('title', v)} />
+        <ImageField id="wb-p-image" label={t('website.nw.f.picture')} value={form.image} onChange={(v) => set('image', v)} />
         <div className="wb-md wb-post__write">
-          <MarkdownField id="wb-p-body" label="The post" value={form.body} rows={14} onChange={setBody} upload={uploadSitePicture}
+          <MarkdownField id="wb-p-body" label={t('website.nw.f.body')} value={form.body} rows={14} onChange={setBody} upload={uploadSitePicture}
             links={(siteQ.data?.pages || []).map((p) => ({ label: p.title, url: p.slug === 'home' ? '/' : `/${p.slug}` }))} />
         </div>
-        <TextField id="wb-p-excerpt" label="Short summary (shown in lists and shares)" max={400} multiline value={form.excerpt} onChange={(v) => set('excerpt', v)} />
+        <TextField id="wb-p-excerpt" label={t('website.nw.f.summary')} max={400} multiline value={form.excerpt} onChange={(v) => set('excerpt', v)} />
         <div className="field wb-field">
-          <label htmlFor="wb-p-slug">Address</label>
+          <label htmlFor="wb-p-slug">{t('website.nw.f.address')}</label>
           <div className="wb-slug">
             <span className="wb-slug__root" aria-hidden="true">/news/</span>
             <input id="wb-p-slug" className="input" maxLength={60} autoComplete="off" spellCheck={false} value={form.slug}
               placeholder={slugify(form.title) || 'made-from-the-title'} onChange={(e) => set('slug', slugInput(e.target.value))} />
           </div>
-          {live && <p className="wb-field__hint">Changing it changes the live address: links to the old one stop working.</p>}
+          {live && <p className="wb-field__hint">{t('website.nw.f.addressHint')}</p>}
         </div>
       </div>
       {(beside || tab === 'see') && <PostLook form={form} post={post} />}
@@ -275,18 +278,18 @@ function PostEditor({ id, say }) {
 // they are typed (shared/markdown.js, the site's own renderer).
 function PostLook({ form, post }) {
   const f = form.image?.focus;
-  const when = post?.status === 'published' ? `Published ${day(post.published_at)}` : 'Not on the site yet';
+  const when = post?.status === 'published' ? t('website.nw.publishedOn', { day: day(post.published_at) }) : t('website.nw.notOnSite');
   return (
-    <section className="wb-postpv" aria-label="The post as it will look">
+    <section className="wb-postpv" aria-label={t('website.nw.look')}>
       <p className="wb-postpv__when">{when}</p>
-      <h2 className="wb-postpv__title">{form.title.trim() || 'Your post’s title'}</h2>
+      <h2 className="wb-postpv__title">{form.title.trim() || t('website.nw.yourTitle')}</h2>
       {form.excerpt.trim() && <p className="wb-postpv__lede">{form.excerpt}</p>}
       {form.image?.url && (
         <img className="wb-postpv__pic" src={at(form.image.url)} alt={form.image.decorative ? '' : form.image.alt || ''}
           style={f ? { objectPosition: `${f.x}% ${f.y}%` } : undefined} />
       )}
       {/* eslint-disable-next-line react/no-danger -- the site's own safe renderer: every character is escaped first */}
-      <div className="ws-prose wb-postpv__body" dangerouslySetInnerHTML={{ __html: renderMarkdown(form.body) || '<p class="muted">The words you write show here.</p>' }} />
+      <div className="ws-prose wb-postpv__body" dangerouslySetInnerHTML={{ __html: renderMarkdown(form.body) || `<p class="muted">${esc(t('website.nw.yourWords'))}</p>` }} />
     </section>
   );
 }

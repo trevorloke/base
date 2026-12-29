@@ -35,9 +35,12 @@ const t = liveT(english);
 // wording shared by maps of ridings, else the city's.
 const wordsFor = (scope) => {
   const tails = [scope, scope === 'province' || scope === 'country' ? 'ridings' : null].filter(Boolean);
+  // 'wards' (a city counted ward by ward) has its own wording of every key that speaks of ridings.
   return (key, slots) => t(tails.map((x) => [key, x].join('.')).find((k) => k in english) || key, slots);
 };
-const SCOPE_NAMES = ['city', 'riding', 'province', 'country'];
+const SCOPE_NAMES = ['city', 'ward', 'wards', 'riding', 'province', 'country'];
+// The maps whose units are bigger than a block, which light on a share of their people.
+const BIG = ['wards', 'province', 'country'];
 const fmt = makeFormat('en');
 const num = (n) => fmt.number(n);
 export const CITY_KEY = ['blocks'];
@@ -280,11 +283,12 @@ function Scope({ scope, onDone }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [saved, setSaved] = useState(false);
-  const ridings = pick === 'province' || pick === 'country';
+  const ridings = BIG.includes(pick);
+  const pw = wordsFor(pick);
   const choose = (name) => {
     setPick(name); setSaved(false);
     // Each kind of map starts at its own rule; the one in use keeps the campaign's.
-    setPct(name === scope.scope ? String(scope.lit_percent) : name === 'province' || name === 'country' ? '1' : '0');
+    setPct(name === scope.scope ? String(scope.lit_percent) : BIG.includes(name) ? '1' : '0');
   };
   const submit = async (e) => {
     e.preventDefault();
@@ -318,9 +322,9 @@ function Scope({ scope, onDone }) {
       </fieldset>
       {ridings && (
         <>
-          <label htmlFor={`${id}-pct`}>{t('city.scope.pct')}</label>
+          <label htmlFor={`${id}-pct`}>{pw('city.scope.pct')}</label>
           <input id={`${id}-pct`} className="city-scope__pct" inputMode="numeric" value={pct} onChange={(e) => { setPct(e.target.value); setSaved(false); }} aria-describedby={`${id}-ph`} />
-          <p id={`${id}-ph`} className="city-load__hint">{t('city.scope.pctHint')}</p>
+          <p id={`${id}-ph`} className="city-load__hint">{pw('city.scope.pctHint')}</p>
         </>
       )}
       <p className="city-load__hint">{t('city.scope.note')}</p>
@@ -346,7 +350,8 @@ export default function City() {
   const hasNeeds = data?.neighbourhoods?.[0]?.needed !== undefined;
   const scope = data?.scope;
   const w = wordsFor(scope?.scope || 'city');
-  const ridings = scope?.unit === 'riding';
+  const ridings = Boolean(scope) && scope.unit !== 'block';
+  const aboutKey = scope?.unit === 'ward' ? 'wards' : 'ridings';
   const scopeBox = manager && scope && (
     <details className="city-again">
       <summary>{t('city.scope.h')}</summary>
@@ -357,7 +362,7 @@ export default function City() {
     <div className="page city-page">
       <Link className="ops-back" to="/">{t('city.back')}</Link>
       <h1>{w('city.title')}</h1>
-      <p className="city-about">{ridings ? (scope.lit_percent > 0 ? t('city.about.ridings', { pct: scope.lit_percent }) : t('city.about.ridingsAny')) : t('city.about')}</p>
+      <p className="city-about">{ridings ? (scope.lit_percent > 0 ? t(['city.about', aboutKey].join('.'), { pct: scope.lit_percent }) : t(['city.about', `${aboutKey}Any`].join('.'))) : t('city.about')}</p>
       {q.isPending && <p>{t('city.loading')}</p>}
       {q.isError && <p className="error" role="alert">{t('city.failed')}</p>}
       {data && data.blocks.length === 0 && (

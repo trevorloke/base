@@ -22,6 +22,7 @@ import { rebaseForm, slugInput, slugify } from '../components/site/builder.js';
 import './shifts.css';
 import '../editor.css';
 import './website.css';
+import { t } from '../insights-words.js';
 
 const blank = { kind: 'petition', title: '', slug: '', excerpt: '', statement: '', body: '', goal: '' };
 const formOf = (c) => ({
@@ -30,18 +31,18 @@ const formOf = (c) => ({
 });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const n = (x) => Number(x || 0).toLocaleString('en-CA');
-const KIND = { petition: 'Petition', pledge: 'Pledge' };
+const kindWord = (k) => t(k === 'pledge' ? 'website.act.kind.pledge' : 'website.act.kind.petition');
 // People, filtered to who signed (the tag the form put on them). A tag with
 // a comma would read as two in the filter: then the count only.
 export const signersHref = (c) => (c.signers_tag && !c.signers_tag.includes(',') ? `/people?tag=${encodeURIComponent(c.signers_tag)}` : null);
 
 export function Goal({ c }) {
-  if (!c.goal) return <span className="wb-goal__n">{n(c.signatures)} signed</span>;
+  if (!c.goal) return <span className="wb-goal__n">{t('website.act.signed', { count: n(c.signatures) })}</span>;
   const pct = Math.min(100, Math.round((c.signatures / c.goal) * 100));
   return (
     <span className="wb-goal">
-      <span className="wb-goal__n">{n(c.signatures)} of {n(c.goal)} signed</span>
-      <span className="wb-goal__bar" role="img" aria-label={`${pct}% of the goal`} data-full={pct >= 100 ? '' : undefined}>
+      <span className="wb-goal__n">{t('website.act.signedOf', { count: n(c.signatures), goal: n(c.goal) })}</span>
+      <span className="wb-goal__bar" role="img" aria-label={t('website.act.pct', { pct: String(pct) })} data-full={pct >= 100 ? '' : undefined}>
         <span style={{ width: `${pct}%` }} />
       </span>
     </span>
@@ -62,12 +63,12 @@ function CampaignList({ say }) {
   useEffect(() => {
     if (!deleted) return;
     navigate('.', { replace: true, state: null });
-    say(`Deleted “${deleted.title}”`, {
+    say(t('website.act.said.deleted', { title: deleted.title }), {
       undo: async () => {
         try {
           const back = await action('site.campaign.restore', { id: deleted.id });
           await refresh(['site-campaigns'], ['site']);
-          say(back.campaign.slug === deleted.slug ? `“${deleted.title}” is back` : `“${deleted.title}” is back, at /act/${back.campaign.slug}`);
+          say(back.campaign.slug === deleted.slug ? t('website.act.said.back', { title: deleted.title }) : t('website.act.said.backAt', { title: deleted.title, slug: back.campaign.slug }));
         } catch (e) { say(e.message); }
       },
     });
@@ -75,14 +76,14 @@ function CampaignList({ say }) {
   return (
     <div className="wb-page">
       <div className="ops-head">
-        <h1>Petitions and pledges</h1>
-        {online && <button type="button" className="btn btn-primary ops-tap" onClick={() => navigate('/website/petitions/new')}>New petition or pledge</button>}
+        <h1>{t('website.act.title')}</h1>
+        {online && <button type="button" className="btn btn-primary ops-tap" onClick={() => navigate('/website/petitions/new')}>{t('website.act.new')}</button>}
       </div>
       <WebsiteTabs />
       {noSignal(q) && <NoSignal />}
-      {q.isPending && !noSignal(q) && <p className="muted">Loading…</p>}
+      {q.isPending && !noSignal(q) && <p className="muted">{t('website.act.loading')}</p>}
       {q.isError && !noSignal(q) && <p className="error" role="alert">{q.error.message}</p>}
-      {q.isSuccess && list.length === 0 && <p className="ops-empty">None yet. Each one has its own page (/act/…) and can be a section on any page.</p>}
+      {q.isSuccess && list.length === 0 && <p className="ops-empty">{t('website.act.none')}</p>}
       {list.length > 0 && (
         <ul className="wb-rows">
           {list.map((c) => {
@@ -92,14 +93,14 @@ function CampaignList({ say }) {
                 <div className="wb-row__main">
                   <Link className="wb-row__name" to={`/website/petitions/${c.id}`}>{c.title}</Link>
                   <span className="wb-row__sub">
-                    <span className="chip">{KIND[c.kind]}</span>
-                    {c.status === 'open' ? <span className="chip chip-ok">Open</span> : <span className="chip ops-chip-muted">Closed</span>}
+                    <span className="chip">{kindWord(c.kind)}</span>
+                    {c.status === 'open' ? <span className="chip chip-ok">{t('website.act.open')}</span> : <span className="chip ops-chip-muted">{t('website.act.closed')}</span>}
                     <span className="wb-row__addr">/act/{c.slug}</span>
                   </span>
                   <Goal c={c} />
                 </div>
                 {who && c.signatures > 0 && (
-                  <Link className="btn btn-quiet wb-tap wb-row__who" to={who}>See who signed<span className="ws-sr">: {c.title}</span></Link>
+                  <Link className="btn btn-quiet wb-tap wb-row__who" to={who}>{t('website.act.who')}<span className="ws-sr">: {c.title}</span></Link>
                 )}
               </li>
             );
@@ -158,9 +159,9 @@ function CampaignEditor({ id, say }) {
     if (isNew) navigate(`/website/petitions/${c.id}`, { replace: true, state: same(next, formOf(c)) ? null : { form: next } });
   };
   const save = async () => {
-    if (!form.title.trim()) { setError('Give it a title'); return; }
+    if (!form.title.trim()) { setError(t('website.act.err.title')); return; }
     const goal = form.goal === '' ? null : Math.round(Number(form.goal));
-    if (goal !== null && !(goal >= 1)) { setError('The goal: a whole number, 1 or more — or leave it empty'); return; }
+    if (goal !== null && !(goal >= 1)) { setError(t('website.act.err.goal')); return; }
     setBusy(true);
     setError(null);
     const sent = form;
@@ -169,7 +170,7 @@ function CampaignEditor({ id, say }) {
         ...(isNew ? {} : { id }), kind: sent.kind, title: sent.title.trim(), slug: sent.slug.trim() || undefined,
         excerpt: sent.excerpt, statement: sent.statement, body: sent.body, goal,
       });
-      done(res.campaign, isNew ? `Made — it’s open to sign at /act/${res.campaign.slug}` : 'Saved — the site has the change', sent);
+      done(res.campaign, isNew ? t('website.act.said.made', { slug: res.campaign.slug }) : t('website.act.said.saved'), sent);
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   };
   // Close or open again: only that changes — words not saved yet stay as
@@ -180,7 +181,7 @@ function CampaignEditor({ id, say }) {
     const sent = formOf(camp);
     try {
       const res = await action('site.campaign.close', { id, open });
-      done(res.campaign, open ? 'Open again — people can sign it' : 'Closed — no more signatures; its page says so', sent);
+      done(res.campaign, open ? t('website.act.said.open') : t('website.act.said.closed'), sent);
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   };
   const remove = async () => {
@@ -196,43 +197,43 @@ function CampaignEditor({ id, say }) {
   if (!isNew && q.isError) {
     return (
       <div className="wb-page">
-        <Link className="ops-back" to="/website/petitions">← Petitions and pledges</Link>
-        <p className="error" role="alert">{q.error.status === 404 ? 'That one is gone — it may have been deleted.' : q.error.message}</p>
+        <Link className="ops-back" to="/website/petitions">{t('website.act.back')}</Link>
+        <p className="error" role="alert">{q.error.status === 404 ? t('website.act.gone') : q.error.message}</p>
       </div>
     );
   }
-  if (!form) return <div className="wb-page"><p className="muted">Loading…</p></div>;
+  if (!form) return <div className="wb-page"><p className="muted">{t('website.act.loading')}</p></div>;
   const who = camp ? signersHref(camp) : null;
 
   return (
     <div className="wb-page">
-      <Link className="ops-back" to="/website/petitions">← Petitions and pledges</Link>
+      <Link className="ops-back" to="/website/petitions">{t('website.act.back')}</Link>
       <div className="wb-build__head">
         <div className="wb-build__title">
-          <h1>{isNew ? `New ${form.kind}` : form.title || 'Untitled'}</h1>
+          <h1>{isNew ? t(form.kind === 'pledge' ? 'website.act.newPledge' : 'website.act.newPetition') : form.title || t('website.act.untitled')}</h1>
           {camp && (
             <span className="wb-build__meta">
-              <span className="chip">{KIND[camp.kind]}</span>
-              {camp.status === 'open' ? <span className="chip chip-ok">Open</span> : <span className="chip ops-chip-muted">Closed</span>}
+              <span className="chip">{kindWord(camp.kind)}</span>
+              {camp.status === 'open' ? <span className="chip chip-ok">{t('website.act.open')}</span> : <span className="chip ops-chip-muted">{t('website.act.closed')}</span>}
               <Goal c={camp} />
-              {who && signed > 0 && <Link to={who}>See who signed</Link>}
-              {dirty && <span className="wb-saved" data-state="blocked">Not saved yet</span>}
+              {who && signed > 0 && <Link to={who}>{t('website.act.who')}</Link>}
+              {dirty && <span className="wb-saved" data-state="blocked">{t('website.act.notSaved')}</span>}
             </span>
           )}
         </div>
         <div className="wb-build__actions">
           {camp && (
             <button type="button" className="btn ops-tap" disabled={busy || !online} onClick={() => openClose(camp.status !== 'open')}>
-              {camp.status === 'open' ? 'Close it' : 'Open it again'}
+              {camp.status === 'open' ? t('website.act.close') : t('website.act.reopen')}
             </button>
           )}
           <button type="button" className="btn btn-primary ops-tap" disabled={busy || !online || !dirty} onClick={save}>
-            {busy ? 'Saving…' : isNew ? 'Make it' : 'Save'}
+            {busy ? t('website.act.saving') : isNew ? t('website.act.make') : t('website.act.save')}
           </button>
           {camp && (
-            <MoreMenu label="More for this one" items={[
-              { label: 'View on the site', href: `${siteRoot}/act/${camp.slug}`, external: true },
-              { label: 'Delete it', onClick: remove, danger: true },
+            <MoreMenu label={t('website.act.more')} items={[
+              { label: t('website.act.view'), href: `${siteRoot}/act/${camp.slug}`, external: true },
+              { label: t('website.act.delete'), onClick: remove, danger: true },
             ]} />
           )}
         </div>
@@ -240,32 +241,32 @@ function CampaignEditor({ id, say }) {
       {error && <p className="wb-alert" role="alert">{error}</p>}
       <div className="card wb-editor">
         <fieldset className="wb-group">
-          <legend>A petition or a pledge?</legend>
+          <legend>{t('website.act.which')}</legend>
           {signed > 0 ? (
-            <p className="wb-fixed">A {camp.kind} — people have signed it, so it stays one.</p>
+            <p className="wb-fixed">{t(camp.kind === 'pledge' ? 'website.act.fixedPledge' : 'website.act.fixedPetition')}</p>
           ) : (
-            <div className="ops-seg wb-kind" role="group" aria-label="A petition or a pledge?">
+            <div className="ops-seg wb-kind" role="group" aria-label={t('website.act.which')}>
               {['petition', 'pledge'].map((k) => (
-                <button key={k} type="button" aria-pressed={form.kind === k} onClick={() => set('kind', k)}>{KIND[k]}</button>
+                <button key={k} type="button" aria-pressed={form.kind === k} onClick={() => set('kind', k)}>{kindWord(k)}</button>
               ))}
             </div>
           )}
-          <p className="wb-field__hint">A petition asks for something; a pledge is a promise people make (to vote, to volunteer).</p>
+          <p className="wb-field__hint">{t('website.act.whichHint')}</p>
         </fieldset>
-        <TextField id="wb-c-title" label="Title" max={160} value={form.title} onChange={(v) => set('title', v)} />
-        <TextField id="wb-c-statement" label="What people sign (the statement)" max={1000} multiline rows={4} value={form.statement} onChange={(v) => set('statement', v)} />
-        <TextField id="wb-c-excerpt" label="Short excerpt (in lists and shares)" max={400} multiline value={form.excerpt} onChange={(v) => set('excerpt', v)} />
+        <TextField id="wb-c-title" label={t('website.act.f.title')} max={160} value={form.title} onChange={(v) => set('title', v)} />
+        <TextField id="wb-c-statement" label={t('website.act.f.statement')} max={1000} multiline rows={4} value={form.statement} onChange={(v) => set('statement', v)} />
+        <TextField id="wb-c-excerpt" label={t('website.act.f.excerpt')} max={400} multiline value={form.excerpt} onChange={(v) => set('excerpt', v)} />
         <div className="wb-md">
-          <MarkdownField id="wb-c-body" label="More about it" value={form.body} rows={10} onChange={(v) => set('body', v)} upload={uploadSitePicture} />
+          <MarkdownField id="wb-c-body" label={t('website.act.f.body')} value={form.body} rows={10} onChange={(v) => set('body', v)} upload={uploadSitePicture} />
         </div>
         <div className="form-row">
           <div className="field wb-field wb-field--narrow">
-            <label htmlFor="wb-c-goal">Goal (signatures)</label>
+            <label htmlFor="wb-c-goal">{t('website.act.f.goal')}</label>
             <input id="wb-c-goal" className="input" type="number" inputMode="numeric" min={1} step={1} value={form.goal}
               placeholder="5000" onChange={(e) => set('goal', e.target.value)} />
           </div>
           <div className="field wb-field">
-            <label htmlFor="wb-c-slug">Address</label>
+            <label htmlFor="wb-c-slug">{t('website.act.f.address')}</label>
             <div className="wb-slug">
               <span className="wb-slug__root" aria-hidden="true">/act/</span>
               <input id="wb-c-slug" className="input" maxLength={60} autoComplete="off" spellCheck={false} value={form.slug}
@@ -274,7 +275,7 @@ function CampaignEditor({ id, say }) {
           </div>
         </div>
         {who && signed > 0 && (
-          <p className="wb-field__hint">Each person who signs gets the tag “{camp.signers_tag}” in People. A new title changes the tag new signatures get.</p>
+          <p className="wb-field__hint">{t('website.act.tagHint', { tag: camp.signers_tag })}</p>
         )}
       </div>
     </div>

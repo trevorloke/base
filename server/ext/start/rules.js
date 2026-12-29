@@ -392,6 +392,9 @@ export const checkSignup = (body, at) => {
     if (LEVELS.includes(b.level)) level = b.level;
     else errors.level = W.field.level;
   }
+  // A municipal seat elected by ward (the map then starts as one ward:
+  // server/ext/blocks SCOPES). Said only with a municipal level; else no.
+  const ward = level === 'municipal' && b.ward === true;
   const tz = timeZoneOf(b.tz);
   if (!tz) errors.tz = W.field.tz;
   let electionDate = null;
@@ -418,7 +421,7 @@ export const checkSignup = (body, at) => {
   const firstUse = Array.isArray(b.first_use) ? [...new Set(b.first_use.filter((u) => FIRST_USES.includes(u)))].slice(0, 3) : [];
   const ok = Object.keys(errors).length === 0;
   const data = ok ? {
-    name, email, phone, org_name: orgName, kind, office, level, election_date: electionDate, country, region, city, tz, slug,
+    name, email, phone, org_name: orgName, kind, office, level, ward, election_date: electionDate, country, region, city, tz, slug,
     first_use: firstUse, terms_version: TERMS_VERSION, jurisdiction: jurisdictionOf({ country, region, kind, level }),
   } : null;
   return { ok, data, errors };

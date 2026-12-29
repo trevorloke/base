@@ -9,6 +9,7 @@
 //   d.undo() · d.redo() · d.canUndo · d.canRedo · d.dirty() · d.stopped()
 //   d.looseProblems
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { t as wt } from '../../../insights-words.js';
 import { useQueryClient } from '@tanstack/react-query';
 import { action } from '../../../api.js';
 import { problemWords, problemsOf } from '../builder.js';
@@ -82,7 +83,7 @@ export function useDraft(id, page, { onSaved } = {}) {
       } catch (e) {
         if (e.status === 409) {
           stopped.current = true;
-          setSave({ state: 'conflict', text: 'Someone else saved this page since you opened it. Reload to see their changes (yours since then aren’t saved).' });
+          setSave({ state: 'conflict', text: wt('website.bd.conflict') });
           return false;
         }
         dirty.current = true;

@@ -60,10 +60,12 @@ alter table turf_members add column if not exists captain boolean not null defau
 -- What the campaign's map covers, once a manager has said (rules.js SCOPES).
 create table if not exists map_scopes (
   workspace_id uuid primary key references workspaces(id) on delete cascade,
-  scope text not null check (scope in ('city', 'riding', 'province', 'country')),
+  scope text not null,
   lit_percent int not null default 0 check (lit_percent >= 0 and lit_percent <= 100),
   updated_at timestamptz not null default now()
 );
+-- The first list of scopes was a check on the column; the action's own list (rules.js SCOPES) is the rule now.
+alter table map_scopes drop constraint if exists map_scopes_scope_check;
 `;
 
 const KEEP_MS = 60_000;
@@ -236,6 +238,55 @@ api.get('/blocks/mine', async (c) => {
   // One person's conversations light blocks, not ridings: nothing to show on a province's map.
   if (!rows.length || scope.unit !== 'block') return c.json({ loaded: false, blocks: [], lit: 0, first: 0, neighbourhoods: [] });
   return c.json({ loaded: true, ...mineOf(rows, await myBlocks(db, ws, ctx.user.id)) });
+});
+
+// A captain's own turfs (turf.captain), for their Today: each turf's crew by
+// name, how many of its blocks are lit, and the blocks with people on file
+// that are still dark, by the block's name, so the captain knows where to
+// send the crew next. Counts and block names only: no person on a block,
+// and nothing that comes from the win number. Empty for anyone who is not a
+// captain, and on a map of ridings.
+const DARK_SHOWN = 12;
+api.get('/blocks/captain', async (c) => {
+  const db = c.get('db');
+  const ctx = c.get('ctx');
+  const { rows, owners, turfs, scope } = await rowsFor(db, ctx.workspaceId, false);
+  const mine = scope.unit === 'block' ? turfs.filter((t) => t.captain === ctx.user.id) : [];
+  // What the crew's own share links brought in (site_actions.referrer_id,
+  // ext/socials): one number a turf, the captain's own link included.
+  const brought = new Map();
+  for (const t of mine) {
+    brought.set(t.id, (await db.query(
+      `select count(distinct a.person_id)::int as n
+         from site_actions a
+         join persons p on p.id = a.referrer_id and p.workspace_id = a.workspace_id and p.deleted_at is null
+         join users u on lower(u.email) = lower(p.email)
+        where a.workspace_id = $1 and a.person_id is not null and u.id = any($2::uuid[])`,
+      [ctx.workspaceId, t.members.map((m) => m.id)],
+    )).rows[0].n);
+  }
+  return c.json({
+    turfs: mine.map((t) => {
+      const dark = rows.filter((r) => owners.get(r.id) === t.id && r.people > 0 && !r.lit).map((r) => r.name);
+      return { id: t.id, name: t.name, color: t.color, crew: t.crew, blocks: t.blocks, lit: t.lit, brought: brought.get(t.id) || 0, dark: dark.slice(0, DARK_SHOWN), dark_more: Math.max(0, dark.length - DARK_SHOWN) };
+    }),
+  });
+});
+
+// Crew colours on a member's own map: the lit blocks of the turfs they are
+// on, each with its outline and its turf's colour. Outlines only: no count,
+// no person, nothing about a dark block or another crew's turf. Empty on a
+// map of ridings, and capped so a phone never draws a whole city.
+const LIT_SHOWN = 600;
+api.get('/blocks/lit', async (c) => {
+  const db = c.get('db');
+  const ctx = c.get('ctx');
+  const { rows, owners, turfs, scope } = await rowsFor(db, ctx.workspaceId, false);
+  if (scope.unit !== 'block') return c.json({ blocks: [] });
+  const mine = new Map(turfs.filter((t) => t.members.some((m) => m.id === ctx.user.id)).map((t) => [t.id, t.color]));
+  const blocks = rows.filter((r) => r.lit && mine.has(owners.get(r.id))).slice(0, LIT_SHOWN)
+    .map((r) => ({ id: r.id, polygon: r.polygon, turf_id: owners.get(r.id), color: mine.get(owners.get(r.id)) || null }));
+  return c.json({ blocks });
 });
 
 // The shift wrap: the shift a member just finished, with what they logged

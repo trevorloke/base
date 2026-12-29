@@ -36,6 +36,11 @@
 export const SCOPES = Object.freeze({
   city: Object.freeze({ unit: 'block', group: 'neighbourhood', lit_percent: 0 }),
   riding: Object.freeze({ unit: 'block', group: 'neighbourhood', lit_percent: 0 }),
+  // Municipal wards, the city's own ridings: one ward's seat is worked block
+  // by block like a riding; a city-wide race in a ward city counts its wards
+  // the way a province counts ridings.
+  ward: Object.freeze({ unit: 'block', group: 'neighbourhood', lit_percent: 0 }),
+  wards: Object.freeze({ unit: 'ward', group: 'area', lit_percent: 1 }),
   province: Object.freeze({ unit: 'riding', group: 'region', lit_percent: 1 }),
   country: Object.freeze({ unit: 'riding', group: 'province', lit_percent: 1 }),
 });

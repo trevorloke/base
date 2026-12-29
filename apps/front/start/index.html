@@ -124,6 +124,7 @@
         <option value="provincial">Provincial or territorial</option>
         <option value="federal">Federal</option>
       </select><p class="hint">This sets which contribution rules your workspace starts with. You can change it later.</p><p class="err" id="err-level"></p></div>
+    <div class="field" id="ward-field" hidden><label class="check"><input type="checkbox" id="ward" name="ward"><span>This seat is elected by ward</span></label><p class="hint">Your map then starts as one ward. You can change it later.</p></div>
     <div class="field" id="office-field" hidden><label for="office">Office or race <span class="opt">optional</span></label><input id="office" name="office" maxlength="120" placeholder="City council, Ward 3"><p class="err" id="err-office"></p></div>
     <div class="row">
       <div class="field"><label for="country">Country</label>
@@ -297,7 +298,10 @@
   const election = () => $("kind").value === "political";
   const kind = () => ({ political: $("race").value, nonprofit: "organization", fundraising: "fundraising" })[$("kind").value] || "";
   // An election campaign gives its election day; the browser asks for it only while its box shows.
-  const showKind = () => { for (const id of ["race-field", "level-field", "office-field", "date-field"]) $(id).hidden = !election(); $("election_date").required = election(); };
+  const showKind = () => { for (const id of ["race-field", "level-field", "office-field", "date-field"]) $(id).hidden = !election(); $("election_date").required = election(); showWard(); };
+  // The ward box is a municipal election's only.
+  const showWard = () => { $("ward-field").hidden = !(election() && $("level").value === "municipal"); };
+  $("level").addEventListener("change", showWard);
   $("kind").addEventListener("change", showKind);
 
   // Where: a country by its two letters, and in Canada the province by its
@@ -385,6 +389,8 @@
     if (desk.mode !== "waitlist") put("phone", v("phone"));
     put("region", canada() ? $("province").value : v("region"));
     if (election()) { put("office", v("office")); put("level", $("level").value); put("election_date", $("election_date").value); }
+    // A ward seat, for a municipal election whose box is ticked.
+    if (election() && $("level").value === "municipal" && $("ward").checked) body.ward = true;
     put("turnstile_token", (document.querySelector('[name="cf-turnstile-response"]') || {}).value);
     put("preview", preview);
     // This browser's own last sign-up (this tab's first), by its id and the

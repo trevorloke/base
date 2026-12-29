@@ -293,6 +293,10 @@ test('the set-up’s body: an election day only with an election, three first us
   const b = setupBody(paid({ slug: 'ignored' }), 'riverton');
   assert.deepEqual([b.host, b.place.public_url, b.plan, b.v], ['riverton.base.win', 'https://riverton.base.win', 'free', 2]);
   assert.deepEqual(Object.keys(b), ['v', 'request_id', 'host', 'plan', 'kind', 'campaign', 'admin', 'terms', 'place', 'first_use']);
+  // A ward seat says where the map starts; every other sign-up's place is as it was.
+  assert.deepEqual(Object.keys(b.place), ['tz', 'province', 'city', 'jurisdiction', 'public_url']);
+  assert.equal(setupBody(paid({ ward: true }), 'x1').place.map_scope, 'ward');
+  assert.ok(!('map_scope' in setupBody(paid({ ward: 'yes' }), 'x1').place));
 });
 
 test('a refusal from its server (400 or 409) needs a person, in the server’s own words; two within a day pause sales until an operator resumes', async () => {

@@ -7,6 +7,7 @@ import { Dialog } from '../Bits.jsx';
 import { Thumb } from '../thumbs.jsx';
 import { groups, offered } from '../builder.js';
 import { t as demoT } from '../../../demo.js';
+import { t as wt } from '../../../insights-words.js';
 
 export const MOST_USED = ['hero', 'text', 'petition', 'newsletter', 'donate', 'volunteer'];
 export const ONCE = new Set(['voterguide']);
@@ -22,8 +23,8 @@ function Card({ kind, onPick, taken, paymentsReady, paymentsDemo }) {
         <span className="wb-gal__pic"><Thumb kind={kind} /></span>
         <span className="wb-gal__name">{m.label}</span>
         <span className="wb-gal__what" id={`wb-gal-${kind}-what`}>
-          {taken ? 'Already on this page' : m.description}
-          {!taken && ['donate', 'join'].includes(kind) && !paymentsReady && !paymentsDemo && ' Online giving isn’t set up yet — until it is, the form says so.'}
+          {taken ? wt('website.bd.alreadyOn') : m.description}
+          {!taken && ['donate', 'join'].includes(kind) && !paymentsReady && !paymentsDemo && ` ${wt('website.bd.givingNotSet')}`}
           {!taken && ['donate', 'join'].includes(kind) && paymentsDemo && ` ${demoT('demo.giving.note')}`}
         </span>
       </button>
@@ -41,19 +42,19 @@ export function Gallery({ open, onClose, onPick, modules = [], paymentsReady, pa
   const pick = (kind) => { setQ(''); onPick(kind); };
   const card = (kind) => <Card key={kind} kind={kind} onPick={pick} taken={taken(kind)} paymentsReady={paymentsReady} paymentsDemo={paymentsDemo} />;
   return (
-    <Dialog open={open} title="Add a section" onClose={close} wide>
+    <Dialog open={open} title={wt('website.bd.addSection')} onClose={close} wide>
       <div className="wb-gal">
-        <label className="ws-sr" htmlFor="wb-gal-q">Search sections</label>
-        <input id="wb-gal-q" className="input wb-gal__q" type="search" placeholder="Search sections" autoComplete="off"
+        <label className="ws-sr" htmlFor="wb-gal-q">{wt('website.bd.searchSections')}</label>
+        <input id="wb-gal-q" className="input wb-gal__q" type="search" placeholder={wt('website.bd.searchSections')} autoComplete="off"
           value={q} onChange={(e) => setQ(e.target.value)} />
-        <p className="ws-sr" aria-live="polite">{found ? `${found.length} found` : ''}</p>
+        <p className="ws-sr" aria-live="polite">{found ? wt('website.bd.found', { count: String(found.length) }) : ''}</p>
         {found ? (
           found.length ? <ul className="wb-gal__grid">{found.map((m) => card(m.kind))}</ul>
-            : <p className="ops-empty">No section matches “{q}”.</p>
+            : <p className="ops-empty">{wt('website.bd.noMatch', { query: q })}</p>
         ) : (
           <>
             <section aria-labelledby="wb-gal-most">
-              <h3 id="wb-gal-most" className="wb-gal__h">Most used</h3>
+              <h3 id="wb-gal-most" className="wb-gal__h">{wt('website.bd.mostUsed')}</h3>
               <ul className="wb-gal__grid">{MOST_USED.map(card)}</ul>
             </section>
             {groups().map((g) => (

@@ -28,7 +28,7 @@ FEES_HTML = """<section class="band fees" id="fees"><div class="wrap">
 <div><dt>Setup</dt><dd>A one-time $19 fee for every new account. It covers setting up your web address and launching your campaign.</dd></div>
 <div><dt>Donations</dt><dd>2.99% of each donation on the Free plan. 0.99% on every paid plan. Your payment processor's own fees also apply.</dd></div>
 <div><dt>Online giving</dt><dd>Opens to campaigns in early 2027.</dd></div>
-<div><dt>AI features</dt><dd>Billed by what you use, on top of your plan. No plan's monthly price includes them. As AI features arrive, each one shows its cost before you turn it on.</dd></div>
+<div><dt>Usage</dt><dd>Texts and calls, email, website translation, and map and address lookups cost us each time you use them, so no plan's monthly price includes them. A new campaign starts with each one off, and a manager turns it on after seeing its estimated prices. Sign-in, security, receipt, and invitation emails are always sent. Usage isn't billed yet: for now, Settings counts what you use. When billing begins, it will be by what you use, on top of your plan, and we'll tell you first. AI features aren't available yet, and will work the same way.</dd></div>
 <div><dt>Currency</dt><dd>All prices are in US dollars. Every fee is shown before you pay.</dd></div>
 </dl>
 </div></section>"""
@@ -133,7 +133,7 @@ page(path="/pricing/", nav="Pricing", group=P,
              ("How do I start?", "<a href=\"" + BOOK + "\" data-book target=\"_blank\" rel=\"noopener noreferrer\">Book a call</a> and we'll set it up with you, or <a href=\"" + DEMO + "\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">try the demo</a> first. Online sign-up, one form that sets everything up, opens soon."),
              ("Why is there a free plan?", "So cost is never the reason someone doesn't run. The Free plan is offered on the same public terms to every candidate."),
              ("When does a paid plan make sense?", "When the lower donation fee covers it. See the fees below."),
-             ("Is AI included in my plan?", "No. As AI features arrive in base.win, they're billed by what you use, on top of your plan, and you see the cost before you turn one on. See the fees below."),
+             ("What isn't included in my plan?", "Anything that costs us each time you use it: texts and calls, email, website translation, and map and address lookups. A new campaign starts with each one off, and you turn it on yourself after seeing its estimated prices. Usage isn't billed yet. When it is, it will be by what you use, on top of your plan, and we'll tell you first. See the fees below."),
              ("What happens after election day?", "Move to Hibernate for $19 a month to keep your list, website address and history ready for next time, or export everything and close your account."),
              ("Can I leave and take my data?", "Yes. Export it as spreadsheets, or all of it in one file, whenever you like."),
          ]},

@@ -2872,5 +2872,1864 @@
     "text": "Paramètres → Services",
     "source_hash": "d9f37eeb9d5e5839",
     "origin": "claude"
+  },
+  "website.lk.pick": {
+    "text": "{name} : choisir une couleur",
+    "source_hash": "d2a8b570e4d20e29",
+    "origin": "claude"
+  },
+  "website.lk.like": {
+    "text": "Une couleur comme {example}",
+    "source_hash": "78a19f1808055b7c",
+    "origin": "claude"
+  },
+  "website.lk.sample.label": {
+    "text": "Aperçu de l’apparence : un exemple",
+    "source_hash": "ddf6f3df3598b474",
+    "origin": "claude"
+  },
+  "website.lk.sample.signUp": {
+    "text": "S’inscrire",
+    "source_hash": "3c7de4f51c036c4e",
+    "origin": "claude"
+  },
+  "website.lk.sample.org": {
+    "text": "Votre campagne",
+    "source_hash": "038d1babf736c00c",
+    "origin": "claude"
+  },
+  "website.lk.sample.menu": {
+    "text": "Menu",
+    "source_hash": "65c108990f222951",
+    "origin": "claude"
+  },
+  "website.lk.sample.donate": {
+    "text": "Faire un don",
+    "source_hash": "e5cad6b87df73466",
+    "origin": "claude"
+  },
+  "website.lk.sample.headline": {
+    "text": "Un titre dans cette police",
+    "source_hash": "87fcf209db01a86d",
+    "origin": "claude"
+  },
+  "website.lk.sample.words": {
+    "text": "Des mots que les gens lisent, sur la page, avec {link} dedans.",
+    "source_hash": "5bcca2e336dbb1e6",
+    "origin": "claude"
+  },
+  "website.lk.sample.link": {
+    "text": "un lien",
+    "source_hash": "11f304e2b71471c9",
+    "origin": "claude"
+  },
+  "website.lk.sample.volunteer": {
+    "text": "Bénévolat",
+    "source_hash": "dd8a8a2f86a3a7e4",
+    "origin": "claude"
+  },
+  "website.lk.sample.panel": {
+    "text": "{bold} — les infolettres et les formulaires s’y trouvent.",
+    "source_hash": "b76e7b06dbde1248",
+    "origin": "claude"
+  },
+  "website.lk.sample.soft": {
+    "text": "Un panneau doux",
+    "source_hash": "c1ad2fec74cf841f",
+    "origin": "claude"
+  },
+  "website.lk.fonts.title": {
+    "text": "Polices",
+    "source_hash": "7f4208e9e9c0a6fd",
+    "origin": "claude"
+  },
+  "website.lk.fonts.org": {
+    "text": "Le nom de votre campagne",
+    "source_hash": "ceb7620cf7b0ce5b",
+    "origin": "claude"
+  },
+  "website.lk.fonts.words": {
+    "text": "Nous travaillons pour une ville où tout le monde a son mot à dire.",
+    "source_hash": "7b572193bff40042",
+    "origin": "claude"
+  },
+  "website.lk.fonts.names": {
+    "text": "{heading} pour les titres · {body} pour le texte",
+    "source_hash": "0d821ed207610fb5",
+    "origin": "claude"
+  },
+  "website.lk.fonts.change": {
+    "text": "Changer les polices",
+    "source_hash": "6ae1a1b2cceca134",
+    "origin": "claude"
+  },
+  "website.lk.pv.title": {
+    "text": "Votre page d’accueil publiée avec cette apparence",
+    "source_hash": "97dd2a5042019cca",
+    "origin": "claude"
+  },
+  "website.lk.pv.loading": {
+    "text": "Chargement de l’aperçu…",
+    "source_hash": "3fb6b0f56a9af732",
+    "origin": "claude"
+  },
+  "website.lk.pv.caption": {
+    "text": "Votre page d’accueil publiée avec cette apparence. Les visiteurs la voient une fois que vous l’utilisez.",
+    "source_hash": "3361f6d445def04f",
+    "origin": "claude"
+  },
+  "website.lk.looks.title": {
+    "text": "Apparences",
+    "source_hash": "77df13497eba6782",
+    "origin": "claude"
+  },
+  "website.lk.looks.inUse": {
+    "text": "Utilisée",
+    "source_hash": "92dec9d7e840820f",
+    "origin": "claude"
+  },
+  "website.lk.looks.hint": {
+    "text": "En choisir une l’affiche dans l’aperçu ; votre logo reste. Rien ne change sur le site tant que vous ne l’utilisez pas.",
+    "source_hash": "ff7d04df2aaeaf8e",
+    "origin": "claude"
+  },
+  "website.lk.said.saved": {
+    "text": "Enregistré — le site a sa nouvelle apparence",
+    "source_hash": "2610a57fed168b2c",
+    "origin": "claude"
+  },
+  "website.lk.said.back": {
+    "text": "Le site a retrouvé l’apparence du {day}",
+    "source_hash": "3fd18f85e974a7a1",
+    "origin": "claude"
+  },
+  "website.lk.said.brand": {
+    "text": "Le site Web porte maintenant l’image de marque de la campagne",
+    "source_hash": "487e24c60bf277eb",
+    "origin": "claude"
+  },
+  "website.lk.said.kept": {
+    "text": "Le site Web a retrouvé son apparence — changez-la ici",
+    "source_hash": "9934f30112ab54f2",
+    "origin": "claude"
+  },
+  "website.lk.said.own": {
+    "text": "Le site Web a sa propre apparence — changez-la ici",
+    "source_hash": "11fd240d6e9279f4",
+    "origin": "claude"
+  },
+  "website.lk.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "website.lk.use": {
+    "text": "Utiliser cette apparence",
+    "source_hash": "4bd46be4af1769bf",
+    "origin": "claude"
+  },
+  "website.lk.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.lk.working": {
+    "text": "En cours…",
+    "source_hash": "fb325013e637ae0b",
+    "origin": "claude"
+  },
+  "website.lk.follow.title": {
+    "text": "Suit l’image de marque de la campagne",
+    "source_hash": "1f84b4539e2b0b7f",
+    "origin": "claude"
+  },
+  "website.lk.follow.help": {
+    "text": "Le site Web porte le logo, les couleurs, la typographie et les coins définis dans {link}. Changez-les là-bas et le site Web suit.",
+    "source_hash": "60486b68127bba51",
+    "origin": "claude"
+  },
+  "website.lk.follow.helpPlain": {
+    "text": "Le site Web porte le logo, les couleurs, la typographie et les coins définis dans Paramètres → Image de marque (réservé aux gestionnaires). Changez-les là-bas et le site Web suit.",
+    "source_hash": "f3fe64578658c958",
+    "origin": "claude"
+  },
+  "website.lk.follow.brand": {
+    "text": "Paramètres → Image de marque",
+    "source_hash": "3484261b3167e155",
+    "origin": "claude"
+  },
+  "website.lk.follow.goBack": {
+    "text": "Revenir à l’apparence qu’il avait",
+    "source_hash": "774d78cc12107319",
+    "origin": "claude"
+  },
+  "website.lk.follow.kept": {
+    "text": "Les couleurs, la typographie et le logo propres au site Web ont été conservés. Partir de l’image de marque les remplace.",
+    "source_hash": "86554bda63ac4033",
+    "origin": "claude"
+  },
+  "website.lk.follow.own": {
+    "text": "Donner au site Web sa propre apparence",
+    "source_hash": "52cac409ace7fc7e",
+    "origin": "claude"
+  },
+  "website.lk.follow.ownHint": {
+    "text": "Elle part de ce que le site Web porte maintenant ; ensuite, chaque couleur se change ici.",
+    "source_hash": "9c49efe61a1065c1",
+    "origin": "claude"
+  },
+  "website.lk.startBrand": {
+    "text": "Partir de l’image de marque de la campagne",
+    "source_hash": "e7de05774ba49407",
+    "origin": "claude"
+  },
+  "website.lk.useBrand": {
+    "text": "Utiliser l’image de marque de la campagne",
+    "source_hash": "212960dc67c01305",
+    "origin": "claude"
+  },
+  "website.lk.alert.line": {
+    "text": "{bold} — chaque paire doit atteindre 4,5:1 avant que l’apparence puisse être enregistrée.",
+    "source_hash": "1abb830320468d1d",
+    "origin": "claude"
+  },
+  "website.lk.alert.pairs": {
+    "text": {
+      "one": "Une paire de couleurs est trop difficile à lire",
+      "many": "{count} paires de couleurs sont trop difficiles à lire",
+      "other": "{count} paires de couleurs sont trop difficiles à lire"
+    },
+    "source_hash": "0e3ab8f50d62c6cb",
+    "origin": "claude"
+  },
+  "website.lk.fix": {
+    "text": "Corriger",
+    "source_hash": "e9b21c2e89f79128",
+    "origin": "claude"
+  },
+  "website.lk.fixOne": {
+    "text": "Corriger : {label}",
+    "source_hash": "54090c6df95725b6",
+    "origin": "claude"
+  },
+  "website.lk.try": {
+    "text": "Essayez une apparence ici : rien ne change sur le site tant que vous ne l’utilisez pas.",
+    "source_hash": "b95e53629502163d",
+    "origin": "claude"
+  },
+  "website.lk.backTo": {
+    "text": "Revenir à l’apparence du {day}",
+    "source_hash": "e63a03f17971fd24",
+    "origin": "claude"
+  },
+  "website.lk.ask.dirty": {
+    "text": "Le site Web prend tout de suite le logo, les couleurs, la typographie et les coins de Paramètres → Image de marque. La dernière apparence enregistrée est conservée pour y revenir ; ce que vous avez changé ici depuis ne l’est pas.",
+    "source_hash": "c023972925432836",
+    "origin": "claude"
+  },
+  "website.lk.ask.clean": {
+    "text": "Le site Web prend tout de suite le logo, les couleurs, la typographie et les coins de Paramètres → Image de marque. Sa propre apparence est conservée pour y revenir.",
+    "source_hash": "2dd05647ab1a0f70",
+    "origin": "claude"
+  },
+  "website.lk.ask.yes": {
+    "text": "Oui, l’utiliser",
+    "source_hash": "9deb0371252f2136",
+    "origin": "claude"
+  },
+  "website.lk.ask.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "website.lk.details": {
+    "text": "Changer les détails",
+    "source_hash": "64472863420d2a89",
+    "origin": "claude"
+  },
+  "website.lk.heads.title": {
+    "text": "Titres",
+    "source_hash": "b572294505664136",
+    "origin": "claude"
+  },
+  "website.lk.heads.sizes": {
+    "text": "Taille des titres",
+    "source_hash": "c45d2671b1327af3",
+    "origin": "claude"
+  },
+  "website.lk.heads.modern": {
+    "text": "Moderne : des titres plus sobres, où le haut de chaque page reste l’élément le plus grand.",
+    "source_hash": "c35522fc5ff4f39e",
+    "origin": "claude"
+  },
+  "website.lk.heads.pop": {
+    "text": "Une ombre sous les grands titres",
+    "source_hash": "c88e3fd9915cd8ee",
+    "origin": "claude"
+  },
+  "website.lk.colours": {
+    "text": "Couleurs",
+    "source_hash": "8fb57d830734fa0a",
+    "origin": "claude"
+  },
+  "website.lk.read.title": {
+    "text": "Tout le monde peut-il le lire ?",
+    "source_hash": "6dc0d0a92b153513",
+    "origin": "claude"
+  },
+  "website.lk.read.hint": {
+    "text": "Chaque paire doit avoir un contraste d’au moins 4,5:1 (WCAG AA) — pour les personnes malvoyantes, et pour tout le monde dehors sur un téléphone.",
+    "source_hash": "23056538cc3bf1af",
+    "origin": "claude"
+  },
+  "website.lk.read.ok": {
+    "text": "{ratio} — facile à lire",
+    "source_hash": "c3a7f0467ff4fc43",
+    "origin": "claude"
+  },
+  "website.lk.read.bad": {
+    "text": "{ratio} — trop difficile à lire (il faut 4,5:1)",
+    "source_hash": "d06b707838b293f6",
+    "origin": "claude"
+  },
+  "website.lk.corners": {
+    "text": "Coins",
+    "source_hash": "9cc43e328468395a",
+    "origin": "claude"
+  },
+  "website.lk.logo.title": {
+    "text": "Logo",
+    "source_hash": "89a3ef4a58825946",
+    "origin": "claude"
+  },
+  "website.lk.logo.label": {
+    "text": "Le logo dans la barre de titre",
+    "source_hash": "be53984d8cca768b",
+    "origin": "claude"
+  },
+  "website.lk.logo.hint": {
+    "text": "Un PNG à fond transparent rend mieux sur la couleur de la marque.",
+    "source_hash": "365ba1efbf6b27ef",
+    "origin": "claude"
+  },
+  "website.tabs.label": {
+    "text": "Site Web",
+    "source_hash": "cd84bd4e01cfb8f1",
+    "origin": "claude"
+  },
+  "website.tabs.overview": {
+    "text": "Aperçu",
+    "source_hash": "0b0571e07d0c8207",
+    "origin": "claude"
+  },
+  "website.tabs.pages": {
+    "text": "Pages",
+    "source_hash": "f71c22cafb18cb19",
+    "origin": "claude"
+  },
+  "website.tabs.news": {
+    "text": "Nouvelles",
+    "source_hash": "6438790cffa7ab7b",
+    "origin": "claude"
+  },
+  "website.tabs.petitions": {
+    "text": "Pétitions et engagements",
+    "source_hash": "ca150c145ebfa064",
+    "origin": "claude"
+  },
+  "website.tabs.sites": {
+    "text": "Autres sites Web",
+    "source_hash": "66a89d62e2814952",
+    "origin": "claude"
+  },
+  "website.tabs.languages": {
+    "text": "Langues",
+    "source_hash": "abc963c3cad4285c",
+    "origin": "claude"
+  },
+  "website.tabs.guide": {
+    "text": "Guide de l’électeur",
+    "source_hash": "aba5ced00b23f73d",
+    "origin": "claude"
+  },
+  "website.tabs.theme": {
+    "text": "Thème",
+    "source_hash": "19eda99c3a35dd46",
+    "origin": "claude"
+  },
+  "website.tabs.settings": {
+    "text": "Paramètres",
+    "source_hash": "3c3ebb9e731af521",
+    "origin": "claude"
+  },
+  "website.bits.undo": {
+    "text": "Annuler",
+    "source_hash": "a1baab7fdbeab822",
+    "origin": "claude"
+  },
+  "website.bits.dismiss": {
+    "text": "Fermer",
+    "source_hash": "725fa410a6607258",
+    "origin": "claude"
+  },
+  "website.bits.close": {
+    "text": "Fermer",
+    "source_hash": "371129dcd055e916",
+    "origin": "claude"
+  },
+  "website.bits.saved": {
+    "text": "Enregistré",
+    "source_hash": "d389ab991196f894",
+    "origin": "claude"
+  },
+  "website.bits.savedAt": {
+    "text": "Enregistré à {time}",
+    "source_hash": "88240f0994e56fcd",
+    "origin": "claude"
+  },
+  "website.bits.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "website.bits.blocked": {
+    "text": "Pas encore enregistré — {why}",
+    "source_hash": "b297f61c96af25b6",
+    "origin": "claude"
+  },
+  "website.bits.error": {
+    "text": "Non enregistré — {why}",
+    "source_hash": "19750a51bd309035",
+    "origin": "claude"
+  },
+  "website.bits.tryAgain": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "website.f.needed": {
+    "text": "(requis pour publier)",
+    "source_hash": "9d65d205c15bacec",
+    "origin": "claude"
+  },
+  "website.f.count": {
+    "text": "{count} sur {max}",
+    "source_hash": "b34a15bf500e90a1",
+    "origin": "claude"
+  },
+  "website.f.linkHint": {
+    "text": "Une page du site (/donate, /#m-join) ou une adresse complète (https://…)",
+    "source_hash": "519f78cd19aa49f7",
+    "origin": "claude"
+  },
+  "website.f.linkWords": {
+    "text": "Texte affiché",
+    "source_hash": "09e696e8aef52495",
+    "origin": "claude"
+  },
+  "website.f.goesTo": {
+    "text": "Mène à",
+    "source_hash": "e8aeb54aaeccad4c",
+    "origin": "claude"
+  },
+  "website.f.remove": {
+    "text": "Retirer",
+    "source_hash": "668d1fd1aa99e1cc",
+    "origin": "claude"
+  },
+  "website.f.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.f.most": {
+    "text": "C’est le maximum ({max})",
+    "source_hash": "2627721fb3f36c35",
+    "origin": "claude"
+  },
+  "website.f.unknown": {
+    "text": "Ce type de section n’existe plus — retirez-la.",
+    "source_hash": "eaad9d1f6923f675",
+    "origin": "claude"
+  },
+  "website.f.pic.chosenAlt": {
+    "text": "Image choisie : {alt}",
+    "source_hash": "978b8696cced10bf",
+    "origin": "claude"
+  },
+  "website.f.pic.chosen": {
+    "text": "L’image choisie",
+    "source_hash": "4275e4a05faa176f",
+    "origin": "claude"
+  },
+  "website.f.pic.none": {
+    "text": "Aucune image",
+    "source_hash": "ea8ab94269f3f0d7",
+    "origin": "claude"
+  },
+  "website.f.pic.uploading": {
+    "text": "Téléversement…",
+    "source_hash": "d39543e96a89fc0a",
+    "origin": "claude"
+  },
+  "website.f.pic.another": {
+    "text": "Téléverser une autre",
+    "source_hash": "392dcce166685dbb",
+    "origin": "claude"
+  },
+  "website.f.pic.upload": {
+    "text": "Téléverser une image",
+    "source_hash": "42c8a724e64e81ed",
+    "origin": "claude"
+  },
+  "website.f.pic.choose": {
+    "text": "Choisir une image déjà téléversée",
+    "source_hash": "d8a3a8fe198bebf4",
+    "origin": "claude"
+  },
+  "website.f.pic.alt": {
+    "text": "Décrivez l’image pour les personnes qui ne peuvent pas la voir",
+    "source_hash": "f58262b462318168",
+    "origin": "claude"
+  },
+  "website.f.pic.altHint": {
+    "text": "Dites-le en quelques mots, par exemple « Des bénévoles font du porte-à-porte par un après-midi ensoleillé ».",
+    "source_hash": "24074c8e4738aaf0",
+    "origin": "claude"
+  },
+  "website.f.pic.deco": {
+    "text": "Décorative (n’apporte rien de nouveau)",
+    "source_hash": "286d356a6d81ac7a",
+    "origin": "claude"
+  },
+  "website.f.pic.spot": {
+    "text": "Le point à garder visible : {x} % en largeur, {y} % en hauteur. Touchez l’image ou utilisez les flèches du clavier.",
+    "source_hash": "688ca5786edc2256",
+    "origin": "claude"
+  },
+  "website.f.pic.pick": {
+    "text": "Choisir une image",
+    "source_hash": "16ded02192d173e6",
+    "origin": "claude"
+  },
+  "website.f.pic.empty": {
+    "text": "Rien n’a encore été téléversé. Utilisez « Téléverser une image ».",
+    "source_hash": "1dc67a28b9709a30",
+    "origin": "claude"
+  },
+  "website.f.words.addTo": {
+    "text": "Ajouter à {label}",
+    "source_hash": "e7c201032f6e0751",
+    "origin": "claude"
+  },
+  "website.f.words.type": {
+    "text": "Tapez, puis Entrée",
+    "source_hash": "4a0c0ae9a16a677c",
+    "origin": "claude"
+  },
+  "website.f.words.add": {
+    "text": "Ajouter",
+    "source_hash": "7ace4e742cf0f3dc",
+    "origin": "claude"
+  },
+  "website.f.list.moved": {
+    "text": "Déplacé en position {place} sur {total}",
+    "source_hash": "8e1aecd4af1a30d0",
+    "origin": "claude"
+  },
+  "website.f.list.picked": {
+    "text": "{name} : sélectionné — choisissez où le placer",
+    "source_hash": "605daba54323b862",
+    "origin": "claude"
+  },
+  "website.f.list.move": {
+    "text": "Déplacer {name}",
+    "source_hash": "3650fc5072f3b786",
+    "origin": "claude"
+  },
+  "website.f.list.bad": {
+    "text": "À vérifier",
+    "source_hash": "e01cdd9f1b9ea7bf",
+    "origin": "claude"
+  },
+  "website.f.list.here": {
+    "text": "Déplacer ici",
+    "source_hash": "5ebba9c0086bf22e",
+    "origin": "claude"
+  },
+  "website.f.list.more": {
+    "text": "Plus d’options pour {name}",
+    "source_hash": "2fde46a4b6cf1641",
+    "origin": "claude"
+  },
+  "website.f.list.up": {
+    "text": "Monter",
+    "source_hash": "1709994f7465d011",
+    "origin": "claude"
+  },
+  "website.f.list.down": {
+    "text": "Descendre",
+    "source_hash": "2ef2b34c63e93a66",
+    "origin": "claude"
+  },
+  "website.f.list.addA": {
+    "text": "Ajouter : {one}",
+    "source_hash": "5d3346908effb8f5",
+    "origin": "claude"
+  },
+  "website.f.list.addAn": {
+    "text": "Ajouter : {one}",
+    "source_hash": "b8b873856fdcf2ca",
+    "origin": "claude"
+  },
+  "website.f.camp.pick": {
+    "text": "Choisissez…",
+    "source_hash": "92656aa95280aa6b",
+    "origin": "claude"
+  },
+  "website.f.camp.gone": {
+    "text": "(n’existe plus — choisissez-en une autre)",
+    "source_hash": "410b683d0f61efc4",
+    "origin": "claude"
+  },
+  "website.f.camp.petition": {
+    "text": "Pétition : {title}",
+    "source_hash": "aeddb46853326a37",
+    "origin": "claude"
+  },
+  "website.f.camp.petitionClosed": {
+    "text": "Pétition : {title} (fermée)",
+    "source_hash": "ac3e01d67abd4798",
+    "origin": "claude"
+  },
+  "website.f.camp.pledge": {
+    "text": "Engagement : {title}",
+    "source_hash": "7d978a8c268437a1",
+    "origin": "claude"
+  },
+  "website.f.camp.pledgeClosed": {
+    "text": "Engagement : {title} (fermé)",
+    "source_hash": "859d2b47858833ee",
+    "origin": "claude"
+  },
+  "website.f.camp.new": {
+    "text": "Nouvelle pétition ou nouvel engagement",
+    "source_hash": "fe5b7dfc10346a1c",
+    "origin": "claude"
+  },
+  "website.f.page.pick": {
+    "text": "Choisissez une page…",
+    "source_hash": "03e3c2c306a2dfeb",
+    "origin": "claude"
+  },
+  "website.f.page.live": {
+    "text": "{title} ({path})",
+    "source_hash": "8ba4672a0185a926",
+    "origin": "claude"
+  },
+  "website.f.page.draft": {
+    "text": "{title} ({path}) — pas encore sur le site",
+    "source_hash": "d170aaae6990b2ad",
+    "origin": "claude"
+  },
+  "website.pg.title": {
+    "text": "Pages",
+    "source_hash": "f71c22cafb18cb19",
+    "origin": "claude"
+  },
+  "website.pg.titleOf": {
+    "text": "Pages de {name}",
+    "source_hash": "66e2cea90c742ba0",
+    "origin": "claude"
+  },
+  "website.pg.newPage": {
+    "text": "Nouvelle page",
+    "source_hash": "0f21cc36d4239cb1",
+    "origin": "claude"
+  },
+  "website.pg.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.pg.help": {
+    "text": "L’ordre du menu : faites glisser une page par sa poignée — ou touchez la poignée, puis « Déplacer ici ».",
+    "source_hash": "e769c183384a2e4c",
+    "origin": "claude"
+  },
+  "website.pg.listLabel": {
+    "text": "Pages, dans l’ordre du menu",
+    "source_hash": "dc73d919df5b9973",
+    "origin": "claude"
+  },
+  "website.pg.inMenu": {
+    "text": "Dans le menu",
+    "source_hash": "8efd67bbbecd59ed",
+    "origin": "claude"
+  },
+  "website.pg.view": {
+    "text": "Voir sur le site",
+    "source_hash": "9c3b94b603bb7510",
+    "origin": "claude"
+  },
+  "website.pg.duplicate": {
+    "text": "Dupliquer",
+    "source_hash": "72db17268c511c7e",
+    "origin": "claude"
+  },
+  "website.pg.delete": {
+    "text": "Supprimer",
+    "source_hash": "06a9920f0fc41c12",
+    "origin": "claude"
+  },
+  "website.pg.moving": {
+    "text": "Déplacement de {title} — touchez « Déplacer ici » sur la ligne dont elle doit prendre la place.",
+    "source_hash": "2804fa194b3e31fa",
+    "origin": "claude"
+  },
+  "website.pg.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "website.pg.st.draft": {
+    "text": "Brouillon",
+    "source_hash": "a8d33036c986e58c",
+    "origin": "claude"
+  },
+  "website.pg.st.changed": {
+    "text": "Sur le site · changements non publiés",
+    "source_hash": "facae6489a345172",
+    "origin": "claude"
+  },
+  "website.pg.st.live": {
+    "text": "Sur le site",
+    "source_hash": "b33c8d270d2fc7c8",
+    "origin": "claude"
+  },
+  "website.pg.new.what": {
+    "text": "À quoi sert cette page ?",
+    "source_hash": "bdd61aed77f4e3a1",
+    "origin": "claude"
+  },
+  "website.pg.new.pickKind": {
+    "text": "Choisissez à quoi sert la page",
+    "source_hash": "1e83d3527b1ef36b",
+    "origin": "claude"
+  },
+  "website.pg.new.giveName": {
+    "text": "Donnez un nom à la page",
+    "source_hash": "41bb8ac06c48a204",
+    "origin": "claude"
+  },
+  "website.pg.new.name": {
+    "text": "Nom de la page",
+    "source_hash": "d10fe8265965f2c3",
+    "origin": "claude"
+  },
+  "website.pg.new.change": {
+    "text": "Changer",
+    "source_hash": "5dc7aafb477732a2",
+    "origin": "claude"
+  },
+  "website.pg.new.changeAddress": {
+    "text": "Changer l’adresse",
+    "source_hash": "fbd91121b9d7c043",
+    "origin": "claude"
+  },
+  "website.pg.new.address": {
+    "text": "Adresse",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "website.pg.new.making": {
+    "text": "Création…",
+    "source_hash": "f745b9b379407c53",
+    "origin": "claude"
+  },
+  "website.pg.new.make": {
+    "text": "Créer la page",
+    "source_hash": "3c88f78f4b7f9d40",
+    "origin": "claude"
+  },
+  "website.pg.said.moved": {
+    "text": "« {title} » déplacée en position {place} sur {total}",
+    "source_hash": "aa0d5087c2ce759b",
+    "origin": "claude"
+  },
+  "website.pg.said.inMenu": {
+    "text": "« {title} » est dans le menu",
+    "source_hash": "12aac542f6b97e9b",
+    "origin": "claude"
+  },
+  "website.pg.said.inMenuLater": {
+    "text": "« {title} » sera dans le menu une fois publiée",
+    "source_hash": "de5be8a454193f4d",
+    "origin": "claude"
+  },
+  "website.pg.said.outMenu": {
+    "text": "« {title} » n’est plus dans le menu",
+    "source_hash": "3852d4b673898466",
+    "origin": "claude"
+  },
+  "website.pg.said.copied": {
+    "text": "Copiée — « {title} » est un brouillon",
+    "source_hash": "d0dcab08cc6b15e8",
+    "origin": "claude"
+  },
+  "website.pg.said.deleted": {
+    "text": "« {title} » supprimée",
+    "source_hash": "264b28249f10f292",
+    "origin": "claude"
+  },
+  "website.pg.said.back": {
+    "text": "« {title} » est de retour",
+    "source_hash": "eeb5f01935ddc63a",
+    "origin": "claude"
+  },
+  "website.pg.said.backAt": {
+    "text": "« {title} » est de retour, à /{slug} (son adresse était prise)",
+    "source_hash": "c08ef9cbd9f7aa57",
+    "origin": "claude"
+  },
+  "website.nw.title": {
+    "text": "Nouvelles",
+    "source_hash": "6438790cffa7ab7b",
+    "origin": "claude"
+  },
+  "website.nw.back": {
+    "text": "← Nouvelles",
+    "source_hash": "75599cdebce98e87",
+    "origin": "claude"
+  },
+  "website.nw.newPost": {
+    "text": "Nouvel article",
+    "source_hash": "4dddef50d80f76b8",
+    "origin": "claude"
+  },
+  "website.nw.untitled": {
+    "text": "Article sans titre",
+    "source_hash": "c7fd9b6f68f9b455",
+    "origin": "claude"
+  },
+  "website.nw.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.nw.none": {
+    "text": "Aucune nouvelle pour l’instant. Les articles s’affichent sur la page Nouvelles du site et dans ses sections Nouvelles.",
+    "source_hash": "83ab9c63243bd578",
+    "origin": "claude"
+  },
+  "website.nw.gone": {
+    "text": "Cet article n’existe plus — il a peut-être été supprimé.",
+    "source_hash": "30539fad14a659f9",
+    "origin": "claude"
+  },
+  "website.nw.publishedOn": {
+    "text": "Publié le {day}",
+    "source_hash": "73a70540a249a45c",
+    "origin": "claude"
+  },
+  "website.nw.draft": {
+    "text": "Brouillon",
+    "source_hash": "a8d33036c986e58c",
+    "origin": "claude"
+  },
+  "website.nw.notSaved": {
+    "text": "Pas encore enregistré",
+    "source_hash": "6a64bb88486583b5",
+    "origin": "claude"
+  },
+  "website.nw.notOnSite": {
+    "text": "Pas encore sur le site",
+    "source_hash": "e95c901d66be5485",
+    "origin": "claude"
+  },
+  "website.nw.unpublish": {
+    "text": "Dépublier",
+    "source_hash": "22dfb27216ef6a25",
+    "origin": "claude"
+  },
+  "website.nw.publish": {
+    "text": "Publier",
+    "source_hash": "ef5fe6d830ae028f",
+    "origin": "claude"
+  },
+  "website.nw.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "website.nw.saveChanges": {
+    "text": "Enregistrer les changements",
+    "source_hash": "ee991dd91bb9dc72",
+    "origin": "claude"
+  },
+  "website.nw.saveDraft": {
+    "text": "Enregistrer le brouillon",
+    "source_hash": "f9adb81cfbda3500",
+    "origin": "claude"
+  },
+  "website.nw.more": {
+    "text": "Plus d’options pour cet article",
+    "source_hash": "85ff6939b155eb32",
+    "origin": "claude"
+  },
+  "website.nw.view": {
+    "text": "Voir sur le site",
+    "source_hash": "9c3b94b603bb7510",
+    "origin": "claude"
+  },
+  "website.nw.delete": {
+    "text": "Supprimer cet article",
+    "source_hash": "f2492a6c54c10652",
+    "origin": "claude"
+  },
+  "website.nw.tabs": {
+    "text": "Rédiger ou voir l’article",
+    "source_hash": "3e29a2fd5d7e627a",
+    "origin": "claude"
+  },
+  "website.nw.write": {
+    "text": "Rédiger",
+    "source_hash": "af35db49bbf1b7f8",
+    "origin": "claude"
+  },
+  "website.nw.see": {
+    "text": "Aperçu",
+    "source_hash": "535c44a1c0c42b97",
+    "origin": "claude"
+  },
+  "website.nw.look": {
+    "text": "L’article tel qu’il apparaîtra",
+    "source_hash": "fde054ac813dfdfb",
+    "origin": "claude"
+  },
+  "website.nw.yourTitle": {
+    "text": "Le titre de votre article",
+    "source_hash": "8d9113f33ba1bba8",
+    "origin": "claude"
+  },
+  "website.nw.yourWords": {
+    "text": "Les mots que vous écrivez s’affichent ici.",
+    "source_hash": "6920506ffe8de845",
+    "origin": "claude"
+  },
+  "website.nw.f.title": {
+    "text": "Titre",
+    "source_hash": "6f6d29cc8eed3585",
+    "origin": "claude"
+  },
+  "website.nw.f.picture": {
+    "text": "Image",
+    "source_hash": "8b4e97713841a8e1",
+    "origin": "claude"
+  },
+  "website.nw.f.body": {
+    "text": "L’article",
+    "source_hash": "38771281d5045a08",
+    "origin": "claude"
+  },
+  "website.nw.f.summary": {
+    "text": "Court résumé (affiché dans les listes et les partages)",
+    "source_hash": "b5b80da7f851c66b",
+    "origin": "claude"
+  },
+  "website.nw.f.address": {
+    "text": "Adresse",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "website.nw.f.addressHint": {
+    "text": "La changer modifie l’adresse en ligne : les liens vers l’ancienne ne fonctionneront plus.",
+    "source_hash": "bbd92aed1c837f25",
+    "origin": "claude"
+  },
+  "website.nw.err.picture": {
+    "text": "L’image : décrivez-la pour les personnes qui ne peuvent pas la voir",
+    "source_hash": "95dcbd42002fa945",
+    "origin": "claude"
+  },
+  "website.nw.err.body": {
+    "text": "L’article : une de ses images n’a pas de description",
+    "source_hash": "94bbff38594a4e07",
+    "origin": "claude"
+  },
+  "website.nw.err.title": {
+    "text": "Donnez un titre à l’article",
+    "source_hash": "ef78e5d3bb8b2f48",
+    "origin": "claude"
+  },
+  "website.nw.said.deleted": {
+    "text": "« {title} » supprimé",
+    "source_hash": "264b28249f10f292",
+    "origin": "claude"
+  },
+  "website.nw.said.back": {
+    "text": "« {title} » est de retour",
+    "source_hash": "eeb5f01935ddc63a",
+    "origin": "claude"
+  },
+  "website.nw.said.backAt": {
+    "text": "« {title} » est de retour, à /news/{slug}",
+    "source_hash": "dfbdb97856384429",
+    "origin": "claude"
+  },
+  "website.nw.said.published": {
+    "text": "Publié — il est sur le site",
+    "source_hash": "97e452383bcb7973",
+    "origin": "claude"
+  },
+  "website.nw.said.unpublished": {
+    "text": "Dépublié — c’est maintenant un brouillon",
+    "source_hash": "bf9d6045c81ec84d",
+    "origin": "claude"
+  },
+  "website.nw.said.saved": {
+    "text": "Enregistré — le site a le changement",
+    "source_hash": "99eb585d01107cbc",
+    "origin": "claude"
+  },
+  "website.nw.said.draft": {
+    "text": "Enregistré comme brouillon",
+    "source_hash": "cfe10b10b173cb2a",
+    "origin": "claude"
+  },
+  "website.act.title": {
+    "text": "Pétitions et engagements",
+    "source_hash": "ca150c145ebfa064",
+    "origin": "claude"
+  },
+  "website.act.back": {
+    "text": "← Pétitions et engagements",
+    "source_hash": "2b923b01b9814ca5",
+    "origin": "claude"
+  },
+  "website.act.new": {
+    "text": "Nouvelle pétition ou nouvel engagement",
+    "source_hash": "fe5b7dfc10346a1c",
+    "origin": "claude"
+  },
+  "website.act.newPetition": {
+    "text": "Nouvelle pétition",
+    "source_hash": "234c8de101601693",
+    "origin": "claude"
+  },
+  "website.act.newPledge": {
+    "text": "Nouvel engagement",
+    "source_hash": "fd867624472567b6",
+    "origin": "claude"
+  },
+  "website.act.untitled": {
+    "text": "Sans titre",
+    "source_hash": "39b5650df292f614",
+    "origin": "claude"
+  },
+  "website.act.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.act.none": {
+    "text": "Rien pour l’instant. Chacun a sa propre page (/act/…) et peut devenir une section sur n’importe quelle page.",
+    "source_hash": "91e92a0b82b4305f",
+    "origin": "claude"
+  },
+  "website.act.gone": {
+    "text": "Cet élément n’existe plus — il a peut-être été supprimé.",
+    "source_hash": "918067fae5199235",
+    "origin": "claude"
+  },
+  "website.act.kind.petition": {
+    "text": "Pétition",
+    "source_hash": "813a8d2e38809a69",
+    "origin": "claude"
+  },
+  "website.act.kind.pledge": {
+    "text": "Engagement",
+    "source_hash": "95370aba71a54f30",
+    "origin": "claude"
+  },
+  "website.act.open": {
+    "text": "Ouvert",
+    "source_hash": "7979cb8d275e84ce",
+    "origin": "claude"
+  },
+  "website.act.closed": {
+    "text": "Fermé",
+    "source_hash": "c7164f966532fbbe",
+    "origin": "claude"
+  },
+  "website.act.signed": {
+    "text": "{count} signatures",
+    "source_hash": "9f9f74b1cc60be1f",
+    "origin": "claude"
+  },
+  "website.act.signedOf": {
+    "text": "{count} signatures sur {goal}",
+    "source_hash": "accfb36c4f118bb4",
+    "origin": "claude"
+  },
+  "website.act.pct": {
+    "text": "{pct} % de l’objectif",
+    "source_hash": "2a910bc5c35da09d",
+    "origin": "claude"
+  },
+  "website.act.who": {
+    "text": "Voir qui a signé",
+    "source_hash": "478b8e6392e4ff5b",
+    "origin": "claude"
+  },
+  "website.act.notSaved": {
+    "text": "Pas encore enregistré",
+    "source_hash": "6a64bb88486583b5",
+    "origin": "claude"
+  },
+  "website.act.close": {
+    "text": "Fermer",
+    "source_hash": "6f521127f734fe08",
+    "origin": "claude"
+  },
+  "website.act.reopen": {
+    "text": "Rouvrir",
+    "source_hash": "593ff7b3457a1f12",
+    "origin": "claude"
+  },
+  "website.act.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "website.act.make": {
+    "text": "Créer",
+    "source_hash": "f0ec12d15843b729",
+    "origin": "claude"
+  },
+  "website.act.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "website.act.more": {
+    "text": "Plus d’options",
+    "source_hash": "fa8cd2125addd2ce",
+    "origin": "claude"
+  },
+  "website.act.view": {
+    "text": "Voir sur le site",
+    "source_hash": "9c3b94b603bb7510",
+    "origin": "claude"
+  },
+  "website.act.delete": {
+    "text": "Supprimer",
+    "source_hash": "54d4f433d79d6229",
+    "origin": "claude"
+  },
+  "website.act.which": {
+    "text": "Une pétition ou un engagement ?",
+    "source_hash": "12293e982046950e",
+    "origin": "claude"
+  },
+  "website.act.whichHint": {
+    "text": "Une pétition demande quelque chose ; un engagement est une promesse que les gens font (voter, faire du bénévolat).",
+    "source_hash": "f5b100cd3fa832d9",
+    "origin": "claude"
+  },
+  "website.act.fixedPetition": {
+    "text": "Une pétition — des personnes l’ont signée, alors elle le reste.",
+    "source_hash": "5af8c654b1f44fc3",
+    "origin": "claude"
+  },
+  "website.act.fixedPledge": {
+    "text": "Un engagement — des personnes l’ont signé, alors il le reste.",
+    "source_hash": "e446e2aa68e07091",
+    "origin": "claude"
+  },
+  "website.act.tagHint": {
+    "text": "Chaque personne qui signe reçoit l’étiquette « {tag} » dans Personnes. Un nouveau titre change l’étiquette des prochaines signatures.",
+    "source_hash": "93d3458c4f7f3202",
+    "origin": "claude"
+  },
+  "website.act.f.title": {
+    "text": "Titre",
+    "source_hash": "6f6d29cc8eed3585",
+    "origin": "claude"
+  },
+  "website.act.f.statement": {
+    "text": "Ce que les gens signent (l’énoncé)",
+    "source_hash": "9d906c54ccdb1e98",
+    "origin": "claude"
+  },
+  "website.act.f.excerpt": {
+    "text": "Court extrait (dans les listes et les partages)",
+    "source_hash": "55f34fb77ac830c7",
+    "origin": "claude"
+  },
+  "website.act.f.body": {
+    "text": "Plus de détails",
+    "source_hash": "5a9c5b68f16ee7e0",
+    "origin": "claude"
+  },
+  "website.act.f.goal": {
+    "text": "Objectif (signatures)",
+    "source_hash": "1e2b361f22ed1889",
+    "origin": "claude"
+  },
+  "website.act.f.address": {
+    "text": "Adresse",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "website.act.err.title": {
+    "text": "Donnez-lui un titre",
+    "source_hash": "259324e4b5b811a1",
+    "origin": "claude"
+  },
+  "website.act.err.goal": {
+    "text": "L’objectif : un nombre entier, 1 ou plus — ou laissez-le vide",
+    "source_hash": "2f79528c8a99235a",
+    "origin": "claude"
+  },
+  "website.act.said.deleted": {
+    "text": "« {title} » supprimé",
+    "source_hash": "264b28249f10f292",
+    "origin": "claude"
+  },
+  "website.act.said.back": {
+    "text": "« {title} » est de retour",
+    "source_hash": "eeb5f01935ddc63a",
+    "origin": "claude"
+  },
+  "website.act.said.backAt": {
+    "text": "« {title} » est de retour, à /act/{slug}",
+    "source_hash": "2bbc0af595dcb58d",
+    "origin": "claude"
+  },
+  "website.act.said.made": {
+    "text": "Créé — ouvert aux signatures à /act/{slug}",
+    "source_hash": "a6f34a5eb0a5183d",
+    "origin": "claude"
+  },
+  "website.act.said.saved": {
+    "text": "Enregistré — le site a le changement",
+    "source_hash": "99eb585d01107cbc",
+    "origin": "claude"
+  },
+  "website.act.said.open": {
+    "text": "Rouvert — les gens peuvent signer",
+    "source_hash": "3bc40ace031dd9ec",
+    "origin": "claude"
+  },
+  "website.act.said.closed": {
+    "text": "Fermé — plus de signatures ; sa page l’indique",
+    "source_hash": "d6f7a73b1641d625",
+    "origin": "claude"
+  },
+  "website.pe.theSection": {
+    "text": "la section",
+    "source_hash": "9feb6fb72106965d",
+    "origin": "claude"
+  },
+  "website.pe.added": {
+    "text": "{section} ajoutée comme section {place}",
+    "source_hash": "d7caf1c6328ca296",
+    "origin": "claude"
+  },
+  "website.pe.deleted": {
+    "text": "Section {place} supprimée ({section})",
+    "source_hash": "5aa1a4dfcc9598f9",
+    "origin": "claude"
+  },
+  "website.pe.isBack": {
+    "text": "{section} est de retour",
+    "source_hash": "fbd0860ca20f77aa",
+    "origin": "claude"
+  },
+  "website.pe.viewIt": {
+    "text": "La voir",
+    "source_hash": "2e969ba7749d239b",
+    "origin": "claude"
+  },
+  "website.pe.describeThem": {
+    "text": "Les décrire",
+    "source_hash": "57b216aa60944630",
+    "origin": "claude"
+  },
+  "website.pe.addIt": {
+    "text": "L’ajouter",
+    "source_hash": "35941f4fb6107c4c",
+    "origin": "claude"
+  },
+  "website.pe.addressNow": {
+    "text": "L’adresse est maintenant {address}",
+    "source_hash": "9f275c09049fc0f3",
+    "origin": "claude"
+  },
+  "website.pe.gone": {
+    "text": "Cette page n’existe plus — elle a peut-être été supprimée.",
+    "source_hash": "f15161145e57587e",
+    "origin": "claude"
+  },
+  "website.pe.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.pe.previewOf": {
+    "text": "Aperçu de {title} (le brouillon)",
+    "source_hash": "38d5ae39d784c6c3",
+    "origin": "claude"
+  },
+  "website.pe.previewOfPage": {
+    "text": "Aperçu de la page (le brouillon)",
+    "source_hash": "0ce3ed2469576ce1",
+    "origin": "claude"
+  },
+  "website.pe.anotherSite": {
+    "text": "un autre site Web",
+    "source_hash": "151a873504fb5108",
+    "origin": "claude"
+  },
+  "website.pe.pageSettings": {
+    "text": "Paramètres de la page",
+    "source_hash": "a18a86be9b35ed6c",
+    "origin": "claude"
+  },
+  "website.pe.viewOnSite": {
+    "text": "Voir sur le site",
+    "source_hash": "9c3b94b603bb7510",
+    "origin": "claude"
+  },
+  "website.pe.duplicate": {
+    "text": "Dupliquer",
+    "source_hash": "72db17268c511c7e",
+    "origin": "claude"
+  },
+  "website.pe.takeOff": {
+    "text": "La retirer du site",
+    "source_hash": "5c2ec32a8576f4bc",
+    "origin": "claude"
+  },
+  "website.pe.takenOff": {
+    "text": "Retirée du site — c’est maintenant un brouillon",
+    "source_hash": "ae94412849bf9525",
+    "origin": "claude"
+  },
+  "website.pe.deletePage": {
+    "text": "Supprimer cette page",
+    "source_hash": "9e81f79838b14bed",
+    "origin": "claude"
+  },
+  "website.pe.reload": {
+    "text": "Recharger",
+    "source_hash": "cfb48c09dee35cc0",
+    "origin": "claude"
+  },
+  "website.pe.before": {
+    "text": "Avant la mise en ligne",
+    "source_hash": "8e8f041af1089150",
+    "origin": "claude"
+  },
+  "website.pe.hidden": {
+    "text": "{section} est masquée — elle ne paraîtra pas sur la page",
+    "source_hash": "2d96bc5e9ee51121",
+    "origin": "claude"
+  },
+  "website.pe.shown": {
+    "text": "{section} paraît de nouveau sur la page",
+    "source_hash": "2d8663f7cbcbb1c5",
+    "origin": "claude"
+  },
+  "website.pe.copied": {
+    "text": "Copiée — la copie est la section {place}",
+    "source_hash": "6f2a4233796be97b",
+    "origin": "claude"
+  },
+  "website.pe.previewDraft": {
+    "text": "Aperçu du brouillon",
+    "source_hash": "f6f62307c0823ffa",
+    "origin": "claude"
+  },
+  "website.lw.noSuch": {
+    "text": "Langue introuvable",
+    "source_hash": "629e70ac8e827887",
+    "origin": "claude"
+  },
+  "website.lw.languages": {
+    "text": "Langues",
+    "source_hash": "abc963c3cad4285c",
+    "origin": "claude"
+  },
+  "website.lw.approvedSay": {
+    "text": "Approuvé — les pages en {language} affichent ces mots",
+    "source_hash": "475b473651d8e485",
+    "origin": "claude"
+  },
+  "website.lw.waitHant": {
+    "text": "Approuvez d’abord 简体; 繁體 en est tiré.",
+    "source_hash": "456bf4f8adf60381",
+    "origin": "claude"
+  },
+  "website.lw.waitDraft": {
+    "text": "Le brouillon automatique arrive dans une minute environ.",
+    "source_hash": "dac9dd4b166739a9",
+    "origin": "claude"
+  },
+  "website.lw.converted": {
+    "text": "Converti à partir de 简体 — vérifiez chaque mot",
+    "source_hash": "9b32bdcab7d8a4aa",
+    "origin": "claude"
+  },
+  "website.lw.machine": {
+    "text": "Brouillon automatique — vérifiez chaque mot",
+    "source_hash": "24c661daf0927b2d",
+    "origin": "claude"
+  },
+  "website.lw.title": {
+    "text": "Les mots exigés par la loi",
+    "source_hash": "66548f34bb2d54c6",
+    "origin": "claude"
+  },
+  "website.lw.help": {
+    "text": "Affichés exactement tels qu’approuvés, et conservés avec chaque oui et chaque don.",
+    "source_hash": "d2f6e3d2e4efc6a0",
+    "origin": "claude"
+  },
+  "website.lw.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.lw.approvedOn": {
+    "text": "Approuvé le {day}.",
+    "source_hash": "191faef2fa38e8c0",
+    "origin": "claude"
+  },
+  "website.lw.approvedBy": {
+    "text": "Approuvé le {day} par {name}.",
+    "source_hash": "efb57ad48d3fb5cb",
+    "origin": "claude"
+  },
+  "website.lw.englishChanged": {
+    "text": "L’anglais a changé",
+    "source_hash": "ff1c49fc4edc5256",
+    "origin": "claude"
+  },
+  "website.lw.wordsIn": {
+    "text": "{label} en {language}",
+    "source_hash": "9662c05e6eaf02d8",
+    "origin": "claude"
+  },
+  "website.lw.names": {
+    "text": "Comment les lecteurs en {language} voient les noms",
+    "source_hash": "714008d7ffa6a881",
+    "origin": "claude"
+  },
+  "website.lw.namesHint": {
+    "text": "Laissez vide pour afficher le nom tel qu’il est écrit. Demandez à la personne comment son nom s’écrit.",
+    "source_hash": "58ac119df0087d18",
+    "origin": "claude"
+  },
+  "website.lw.approving": {
+    "text": "Approbation…",
+    "source_hash": "39c6abf67f308981",
+    "origin": "claude"
+  },
+  "website.lw.approve": {
+    "text": "Approuver ces mots",
+    "source_hash": "7190a1eb8dcb2b0a",
+    "origin": "claude"
+  },
+  "website.lw.approveFor": {
+    "text": "Approuver pour {language} ?",
+    "source_hash": "3a1369b55dce5ab5",
+    "origin": "claude"
+  },
+  "website.lw.yes": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "website.lw.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "website.lw.managerOnly": {
+    "text": "Un gestionnaire approuve ces mots.",
+    "source_hash": "7b25ff76c6d8117f",
+    "origin": "claude"
+  },
+  "website.bd.draft": {
+    "text": "Brouillon",
+    "source_hash": "a8d33036c986e58c",
+    "origin": "claude"
+  },
+  "website.bd.published": {
+    "text": "Publiée",
+    "source_hash": "2ca239f3f398e9a7",
+    "origin": "claude"
+  },
+  "website.bd.publishedChanged": {
+    "text": "Publiée, avec des changements",
+    "source_hash": "077f345fb2cb7736",
+    "origin": "claude"
+  },
+  "website.bd.undoLast": {
+    "text": "Annuler le dernier changement",
+    "source_hash": "982804b5f86d2eda",
+    "origin": "claude"
+  },
+  "website.bd.undoNone": {
+    "text": "Annuler revient sur les changements de cette visite",
+    "source_hash": "9dd40e8fda8227e4",
+    "origin": "claude"
+  },
+  "website.bd.backPages": {
+    "text": "← Pages",
+    "source_hash": "9f607915005858eb",
+    "origin": "claude"
+  },
+  "website.bd.untitled": {
+    "text": "Page sans titre",
+    "source_hash": "f2a6b12f938e9e46",
+    "origin": "claude"
+  },
+  "website.bd.pageTitle": {
+    "text": "Titre de la page",
+    "source_hash": "92c3403c06e0e91c",
+    "origin": "claude"
+  },
+  "website.bd.giveTitle": {
+    "text": "Donnez un titre à la page",
+    "source_hash": "95d1de164587baa4",
+    "origin": "claude"
+  },
+  "website.bd.onSite": {
+    "text": "Sur {site}",
+    "source_hash": "1f6456216097221a",
+    "origin": "claude"
+  },
+  "website.bd.undo": {
+    "text": "Annuler",
+    "source_hash": "a1baab7fdbeab822",
+    "origin": "claude"
+  },
+  "website.bd.redo": {
+    "text": "Rétablir",
+    "source_hash": "d4931c7307d03aa0",
+    "origin": "claude"
+  },
+  "website.bd.redoHint": {
+    "text": "Rétablir ce qui a été annulé",
+    "source_hash": "7f01be6e97eb27bc",
+    "origin": "claude"
+  },
+  "website.bd.redoNone": {
+    "text": "Rien à rétablir",
+    "source_hash": "12271ff5a56704a3",
+    "origin": "claude"
+  },
+  "website.bd.showAs": {
+    "text": "Afficher l’aperçu comme",
+    "source_hash": "6a4b5ef760a8e42c",
+    "origin": "claude"
+  },
+  "website.bd.phone": {
+    "text": "Téléphone",
+    "source_hash": "47164fb11d6db2a7",
+    "origin": "claude"
+  },
+  "website.bd.computer": {
+    "text": "Ordinateur",
+    "source_hash": "e46af32d950919c9",
+    "origin": "claude"
+  },
+  "website.bd.hidePreview": {
+    "text": "Masquer l’aperçu",
+    "source_hash": "db1da6dedec0ea59",
+    "origin": "claude"
+  },
+  "website.bd.showPreview": {
+    "text": "Afficher l’aperçu",
+    "source_hash": "f5516b46f75ed690",
+    "origin": "claude"
+  },
+  "website.bd.preview": {
+    "text": "Aperçu",
+    "source_hash": "2f8e429d1ae0f2dd",
+    "origin": "claude"
+  },
+  "website.bd.newTab": {
+    "text": "s’ouvre dans un nouvel onglet",
+    "source_hash": "11676a6596c5a40c",
+    "origin": "claude"
+  },
+  "website.bd.morePage": {
+    "text": "Plus pour cette page",
+    "source_hash": "8b43b0ca197793d5",
+    "origin": "claude"
+  },
+  "website.bd.publishing": {
+    "text": "Publication…",
+    "source_hash": "9f1c5f5b50ea1de0",
+    "origin": "claude"
+  },
+  "website.bd.publishChanges": {
+    "text": "Publier les changements",
+    "source_hash": "4c229070b31c5584",
+    "origin": "claude"
+  },
+  "website.bd.publish": {
+    "text": "Publier",
+    "source_hash": "ef5fe6d830ae028f",
+    "origin": "claude"
+  },
+  "website.bd.addHere": {
+    "text": "Ajouter une section ici (comme section {place})",
+    "source_hash": "f90cb8fd2732842b",
+    "origin": "claude"
+  },
+  "website.bd.addFirst": {
+    "text": "Ajoutez votre première section",
+    "source_hash": "29c3c326e28b90f7",
+    "origin": "claude"
+  },
+  "website.bd.pickOne": {
+    "text": "Choisissez-en une dans la galerie — un titre, du texte, une inscription.",
+    "source_hash": "24d23172e8aec2bf",
+    "origin": "claude"
+  },
+  "website.bd.dragHelp": {
+    "text": "Faites glisser une section par sa poignée pour la déplacer — ou touchez la poignée, puis « Déplacer ici ».",
+    "source_hash": "44758426e4851791",
+    "origin": "claude"
+  },
+  "website.bd.sectionsList": {
+    "text": "Sections, de haut en bas",
+    "source_hash": "68b754fb929f68a8",
+    "origin": "claude"
+  },
+  "website.bd.pickedUp": {
+    "text": "{section} : saisie — choisissez où elle va",
+    "source_hash": "f075f8258a28b16a",
+    "origin": "claude"
+  },
+  "website.bd.moveSection": {
+    "text": "Déplacer la section {place}, {section}",
+    "source_hash": "b5c48f37d08f4695",
+    "origin": "claude"
+  },
+  "website.bd.sectionNo": {
+    "text": "Section {place} :",
+    "source_hash": "5aa1e7c3d02936cd",
+    "origin": "claude"
+  },
+  "website.bd.hidden": {
+    "text": "Masquée",
+    "source_hash": "f9a888b26f222741",
+    "origin": "claude"
+  },
+  "website.bd.needsLook": {
+    "text": "À vérifier",
+    "source_hash": "e01cdd9f1b9ea7bf",
+    "origin": "claude"
+  },
+  "website.bd.moveHere": {
+    "text": "Déplacer ici",
+    "source_hash": "5ebba9c0086bf22e",
+    "origin": "claude"
+  },
+  "website.bd.moreSection": {
+    "text": "Plus pour la section {place}, {section}",
+    "source_hash": "9cd55ae61a69642c",
+    "origin": "claude"
+  },
+  "website.bd.showOnPage": {
+    "text": "Afficher sur la page",
+    "source_hash": "08ec53e390eb79a3",
+    "origin": "claude"
+  },
+  "website.bd.hideFromPage": {
+    "text": "Masquer sur la page",
+    "source_hash": "e006917afa83fd07",
+    "origin": "claude"
+  },
+  "website.bd.duplicate": {
+    "text": "Dupliquer",
+    "source_hash": "72db17268c511c7e",
+    "origin": "claude"
+  },
+  "website.bd.moveUp": {
+    "text": "Monter",
+    "source_hash": "1709994f7465d011",
+    "origin": "claude"
+  },
+  "website.bd.moveDown": {
+    "text": "Descendre",
+    "source_hash": "2ef2b34c63e93a66",
+    "origin": "claude"
+  },
+  "website.bd.delete": {
+    "text": "Supprimer",
+    "source_hash": "06a9920f0fc41c12",
+    "origin": "claude"
+  },
+  "website.bd.moving": {
+    "text": "Déplacement de {section} — touchez « Déplacer ici » sur la section dont elle doit prendre la place.",
+    "source_hash": "5e15fb84faa00d46",
+    "origin": "claude"
+  },
+  "website.bd.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "website.bd.addSectionPlus": {
+    "text": "+ Ajouter une section",
+    "source_hash": "90dd7c217aac854d",
+    "origin": "claude"
+  },
+  "website.bd.homeFixed": {
+    "text": "La page d’accueil est toujours à /.",
+    "source_hash": "42d656b82a1268f0",
+    "origin": "claude"
+  },
+  "website.bd.newsFixed": {
+    "text": "La page des nouvelles est toujours à /news.",
+    "source_hash": "44d8d83d9240e591",
+    "origin": "claude"
+  },
+  "website.bd.pageSettings": {
+    "text": "Paramètres de la page",
+    "source_hash": "a18a86be9b35ed6c",
+    "origin": "claude"
+  },
+  "website.bd.address": {
+    "text": "Adresse",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "website.bd.changeAddress": {
+    "text": "Changer l’adresse",
+    "source_hash": "1ec368d410ebca31",
+    "origin": "claude"
+  },
+  "website.bd.slugLive": {
+    "text": "Le changement est immédiat, sur la page en ligne aussi : les liens vers l’ancienne adresse cessent de fonctionner.",
+    "source_hash": "af7f79edf364211e",
+    "origin": "claude"
+  },
+  "website.bd.slugHint": {
+    "text": "Lettres minuscules, chiffres et tirets.",
+    "source_hash": "0b099824322c9aec",
+    "origin": "claude"
+  },
+  "website.bd.description": {
+    "text": "Description (pour les moteurs de recherche et les partages)",
+    "source_hash": "2e44f63910a6937b",
+    "origin": "claude"
+  },
+  "website.bd.sharePicture": {
+    "text": "Image de partage",
+    "source_hash": "451361f38eddcbe5",
+    "origin": "claude"
+  },
+  "website.bd.shareHint": {
+    "text": "Affichée quand la page est partagée. Sinon, celle du site (Paramètres → Recherche et partage).",
+    "source_hash": "c46b2e78a2f1e477",
+    "origin": "claude"
+  },
+  "website.bd.inMenu": {
+    "text": "Afficher cette page dans le menu du site",
+    "source_hash": "23ddd43385a2c275",
+    "origin": "claude"
+  },
+  "website.bd.oncePublished": {
+    "text": "Une fois publiée.",
+    "source_hash": "919aa6048adbf6f5",
+    "origin": "claude"
+  },
+  "website.bd.checkFirst": {
+    "text": "Afficher la traduction seulement après vérification par une personne",
+    "source_hash": "c35f92194fc18614",
+    "origin": "claude"
+  },
+  "website.bd.checkFirstHint": {
+    "text": "D’ici là, cette page s’affiche en anglais dans les autres langues.",
+    "source_hash": "d37ecf6ed55f686f",
+    "origin": "claude"
+  },
+  "website.bd.done": {
+    "text": "Terminé",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "website.bd.alreadyOn": {
+    "text": "Déjà sur cette page",
+    "source_hash": "3f41ccaf7dbd604b",
+    "origin": "claude"
+  },
+  "website.bd.givingNotSet": {
+    "text": "Les dons en ligne ne sont pas encore configurés — d’ici là, le formulaire le précise.",
+    "source_hash": "49b046fd87c9e174",
+    "origin": "claude"
+  },
+  "website.bd.addSection": {
+    "text": "Ajouter une section",
+    "source_hash": "38aa4ed4e7a0c5d6",
+    "origin": "claude"
+  },
+  "website.bd.searchSections": {
+    "text": "Chercher des sections",
+    "source_hash": "ec05bb9c0035a8da",
+    "origin": "claude"
+  },
+  "website.bd.found": {
+    "text": "{count} trouvées",
+    "source_hash": "03788a9af839afa8",
+    "origin": "claude"
+  },
+  "website.bd.noMatch": {
+    "text": "Aucune section ne correspond à « {query} ».",
+    "source_hash": "1e96ade1456b77fb",
+    "origin": "claude"
+  },
+  "website.bd.mostUsed": {
+    "text": "Les plus utilisées",
+    "source_hash": "4495e592986c237a",
+    "origin": "claude"
+  },
+  "website.bd.tapToChange": {
+    "text": "Touchez un titre, du texte ou une image pour le modifier.",
+    "source_hash": "b0210b1eed5a16bb",
+    "origin": "claude"
+  },
+  "website.bd.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.bd.updating": {
+    "text": "Mise à jour de l’aperçu…",
+    "source_hash": "88a46c18dff4f063",
+    "origin": "claude"
+  },
+  "website.bd.allSections": {
+    "text": "← Toutes les sections",
+    "source_hash": "7083e17a503f28e9",
+    "origin": "claude"
+  },
+  "website.bd.hiddenNote": {
+    "text": "Masquée : elle reste dans le brouillon, mais ne paraît pas sur la page.",
+    "source_hash": "099b01b97c474033",
+    "origin": "claude"
+  },
+  "website.bd.conflict": {
+    "text": "Quelqu’un d’autre a enregistré cette page depuis que vous l’avez ouverte. Rechargez pour voir ses changements (les vôtres depuis ne sont pas enregistrés).",
+    "source_hash": "b6b5e292f5a33621",
+    "origin": "claude"
   }
 }
