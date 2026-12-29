@@ -142,6 +142,12 @@ try {
     check('its columns and counts read in French', /Texte collé/.test(impCols) && /2 lignes/.test(impCols) && /Nom complet/.test(impCols) && /2 colonnes sur 2/.test(impCols) && !/Match columns|Don’t import/.test(impCols), impCols.slice(0, 300));
     await page.screenshot({ path: `${SHOTS}/${label}-6b-import.png`, fullPage: true });
 
+    // The walking list's chooser reads in French.
+    await page.goto(`${BASE}/admin/reports/walk`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Liste de porte-à-porte', level: 1 }).waitFor({ timeout: 15000 }).catch(() => {});
+    const walkText = await page.locator('.qr-page').first().innerText().catch(() => '');
+    check('The walking list reads in French', /Liste de porte-à-porte/.test(walkText) && /← (Rapports|Secteurs)/.test(walkText) && !/Walking list|No turfs yet|Choose a turf/.test(walkText), walkText.replace(/\n/g, ' / ').slice(0, 300));
+
     // Donations: the ledger's own words read in French.
     await page.goto(`${BASE}/admin/money`, { waitUntil: 'domcontentloaded' });
     await page.getByText('Recueilli cette année').first().waitFor({ timeout: 15000 }).catch(() => {});
