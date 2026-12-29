@@ -1948,5 +1948,325 @@
     },
     "source_hash": "cba6e6e5272c9f3a",
     "origin": "claude"
+  },
+  "people.fd.title": {
+    "text": "Champs de profil",
+    "source_hash": "9c92526ad1f296ab",
+    "origin": "claude"
+  },
+  "people.fd.backPeople": {
+    "text": "← Personnes",
+    "source_hash": "eb0462e376847a35",
+    "origin": "claude"
+  },
+  "people.fd.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "people.fd.volunteersSee": {
+    "text": "Les bénévoles peuvent voir ce champ",
+    "source_hash": "31af6aec4d46d21a",
+    "origin": "claude"
+  },
+  "people.fd.volunteersSeeIt": {
+    "text": "Visible pour les bénévoles",
+    "source_hash": "09d9de9e0041b447",
+    "origin": "claude"
+  },
+  "people.fd.addName": {
+    "text": "Ajoutez un nom",
+    "source_hash": "92b7d1d86e29a0ea",
+    "origin": "claude"
+  },
+  "people.fd.twoChoices": {
+    "text": "Ajoutez au moins deux choix",
+    "source_hash": "aeb81fa9a571f2c3",
+    "origin": "claude"
+  },
+  "people.fd.lockedText": {
+    "text": {
+      "one": "Rempli pour {count} personne — il peut devenir un Texte long",
+      "many": "Rempli pour {count} de personnes — il peut devenir un Texte long",
+      "other": "Rempli pour {count} personnes — il peut devenir un Texte long"
+    },
+    "source_hash": "8970b27231ac3b9d",
+    "origin": "claude"
+  },
+  "people.fd.lockedNote": {
+    "text": {
+      "one": "Rempli pour {count} personne — il peut devenir un Texte",
+      "many": "Rempli pour {count} de personnes — il peut devenir un Texte",
+      "other": "Rempli pour {count} personnes — il peut devenir un Texte"
+    },
+    "source_hash": "6151a37a140f198e",
+    "origin": "claude"
+  },
+  "people.fd.lockedChoice": {
+    "text": {
+      "one": "Rempli pour {count} personne — il peut devenir Choix multiples, Texte ou Texte long",
+      "many": "Rempli pour {count} de personnes — il peut devenir Choix multiples, Texte ou Texte long",
+      "other": "Rempli pour {count} personnes — il peut devenir Choix multiples, Texte ou Texte long"
+    },
+    "source_hash": "7254bed0faa5fe0e",
+    "origin": "claude"
+  },
+  "people.fd.lockedOther": {
+    "text": {
+      "one": "Rempli pour {count} personne — il peut seulement devenir Texte ou Texte long",
+      "many": "Rempli pour {count} de personnes — il peut seulement devenir Texte ou Texte long",
+      "other": "Rempli pour {count} personnes — il peut seulement devenir Texte ou Texte long"
+    },
+    "source_hash": "26a01d72832518fe",
+    "origin": "claude"
+  },
+  "people.fd.keepsChoice": {
+    "text": "Chacune des {count} personnes garde son choix — rien n’est perdu",
+    "source_hash": "dc16c204b29f5265",
+    "origin": "claude"
+  },
+  "people.fd.toText": {
+    "text": "Convertit {count} réponses en texte — rien n’est perdu",
+    "source_hash": "773ceec2480fdc3f",
+    "origin": "claude"
+  },
+  "people.fd.name": {
+    "text": "Nom",
+    "source_hash": "c247a05b1fa69ac0",
+    "origin": "claude"
+  },
+  "people.fd.namePlaceholder": {
+    "text": "Langue parlée à la maison",
+    "source_hash": "9a57876fcc134b39",
+    "origin": "claude"
+  },
+  "people.fd.type": {
+    "text": "Type",
+    "source_hash": "e9c6c8f64ef4f786",
+    "origin": "claude"
+  },
+  "people.fd.choices": {
+    "text": "Choix",
+    "source_hash": "525d3377a7bcf143",
+    "origin": "claude"
+  },
+  "people.fd.filledIn": {
+    "text": "{count} remplis",
+    "source_hash": "b4d89686a6cca5f2",
+    "origin": "claude"
+  },
+  "people.fd.choiceN": {
+    "text": "Choix {place}",
+    "source_hash": "c3f0300d0d2d0e6a",
+    "origin": "claude"
+  },
+  "people.fd.removeChoiceN": {
+    "text": "Retirer le choix {place}",
+    "source_hash": "7bd9d9e5505144ae",
+    "origin": "claude"
+  },
+  "people.fd.addChoice": {
+    "text": "+ Ajouter un choix",
+    "source_hash": "d1367841b4c530b2",
+    "origin": "claude"
+  },
+  "people.fd.showAs": {
+    "text": "Afficher comme",
+    "source_hash": "f1c5e06bd29f4bff",
+    "origin": "claude"
+  },
+  "people.fd.buttons": {
+    "text": "Boutons",
+    "source_hash": "bba79373aa9cc157",
+    "origin": "claude"
+  },
+  "people.fd.scrollList": {
+    "text": "Liste déroulante",
+    "source_hash": "260452f0c4433aae",
+    "origin": "claude"
+  },
+  "people.fd.turnIntoList": {
+    "text": "Transformer en liste",
+    "source_hash": "d18f58db19a2482f",
+    "origin": "claude"
+  },
+  "people.fd.notSuited": {
+    "text": "Ses réponses sont presque toutes différentes — il ne convient pas à une liste.",
+    "source_hash": "723e68efcae4d08b",
+    "origin": "claude"
+  },
+  "people.fd.private": {
+    "text": "Privé",
+    "source_hash": "5e99397ae72d89c7",
+    "origin": "claude"
+  },
+  "people.fd.privateWhy": {
+    "text": "Jamais montré aux bénévoles, ni inclus dans les téléchargements, le porte-à-porte, les appels ou le choix des destinataires d’un message.",
+    "source_hash": "e4d9c9f590e619a8",
+    "origin": "claude"
+  },
+  "people.fd.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "people.fd.keptFrom": {
+    "text": "Réponses conservées de {name}",
+    "source_hash": "21af7da9d03e5645",
+    "origin": "claude"
+  },
+  "people.fd.aList": {
+    "text": "une liste",
+    "source_hash": "625b37d14c3f383b",
+    "origin": "claude"
+  },
+  "people.fd.converting": {
+    "text": "En cours de transformation en liste",
+    "source_hash": "e549394d736b29c0",
+    "origin": "claude"
+  },
+  "people.fd.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "people.fd.moveUp": {
+    "text": "Monter",
+    "source_hash": "1709994f7465d011",
+    "origin": "claude"
+  },
+  "people.fd.moveDown": {
+    "text": "Descendre",
+    "source_hash": "2ef2b34c63e93a66",
+    "origin": "claude"
+  },
+  "people.fd.takeOffThis": {
+    "text": "Retirer ce champ",
+    "source_hash": "93ec92dbb981e411",
+    "origin": "claude"
+  },
+  "people.fd.takeOffAsk": {
+    "text": "Retirer? Tout ce qui est rempli est conservé.",
+    "source_hash": "5a592aab0789972a",
+    "origin": "claude"
+  },
+  "people.fd.yes": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "people.fd.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "people.fd.takeOff": {
+    "text": "Retirer",
+    "source_hash": "d5656c1355688d6a",
+    "origin": "claude"
+  },
+  "people.fd.takenOff": {
+    "text": "Retirés",
+    "source_hash": "d29d25667d6d7dba",
+    "origin": "claude"
+  },
+  "people.fd.takenOffCount": {
+    "text": "Retirés · {count}",
+    "source_hash": "f9488cf1addd4e3f",
+    "origin": "claude"
+  },
+  "people.fd.bringBack": {
+    "text": "Rétablir",
+    "source_hash": "c0bf36ca938c7e3f",
+    "origin": "claude"
+  },
+  "people.fd.added": {
+    "text": "✓ « {name} » ajouté",
+    "source_hash": "ec4a9c073dc58e54",
+    "origin": "claude"
+  },
+  "people.fd.saved": {
+    "text": "✓ Enregistré",
+    "source_hash": "9931344d702e3355",
+    "origin": "claude"
+  },
+  "people.fd.tookOff": {
+    "text": "✓ « {name} » retiré — ce qui est rempli est conservé",
+    "source_hash": "073a7406532fde77",
+    "origin": "claude"
+  },
+  "people.fd.isBack": {
+    "text": "✓ « {name} » est de retour",
+    "source_hash": "d0ce8ee69bdbf335",
+    "origin": "claude"
+  },
+  "people.fd.addedStandard": {
+    "text": {
+      "one": "✓ {count} champ standard ajouté : {names}",
+      "many": "✓ {count} de champs standards ajoutés : {names}",
+      "other": "✓ {count} champs standards ajoutés : {names}"
+    },
+    "source_hash": "51c013bd6964f7ab",
+    "origin": "claude"
+  },
+  "people.fd.allHere": {
+    "text": "Les champs standards sont déjà tous là.",
+    "source_hash": "6a9c0de6f0598e22",
+    "origin": "claude"
+  },
+  "people.fd.addStandard": {
+    "text": "Ajouter les champs standards",
+    "source_hash": "e0642d6016bed2d9",
+    "origin": "claude"
+  },
+  "people.fd.addField": {
+    "text": "Ajouter un champ",
+    "source_hash": "97384ae463382a3d",
+    "origin": "claude"
+  },
+  "people.fd.addFieldSubmit": {
+    "text": "Ajouter le champ",
+    "source_hash": "4078e96b59bf5a92",
+    "origin": "claude"
+  },
+  "people.fd.needsSignal": {
+    "text": "Modifier les champs exige une connexion",
+    "source_hash": "9035b1417466a0ae",
+    "origin": "claude"
+  },
+  "people.fd.canBeOne": {
+    "text": "{name} peut maintenant être une liste de choix.",
+    "source_hash": "4e614145d0b05602",
+    "origin": "claude"
+  },
+  "people.fd.canBeTwo": {
+    "text": "{first} et {second} peuvent maintenant être des listes de choix.",
+    "source_hash": "4753fbf69b6c1d3e",
+    "origin": "claude"
+  },
+  "people.fd.canBeMany": {
+    "text": "{names} peuvent maintenant être des listes de choix.",
+    "source_hash": "51bb242c0e8d56b1",
+    "origin": "claude"
+  },
+  "people.fd.nameConverting": {
+    "text": "{name} est en cours de transformation en liste",
+    "source_hash": "0943c5b9ede49808",
+    "origin": "claude"
+  },
+  "people.fd.turnName": {
+    "text": "Transformer {name} en liste",
+    "source_hash": "fea56da6343f8184",
+    "origin": "claude"
+  },
+  "people.fd.none": {
+    "text": "Aucun champ pour l’instant.",
+    "source_hash": "0ad941b44eb9ff37",
+    "origin": "claude"
+  },
+  "people.fd.fields": {
+    "text": "Champs",
+    "source_hash": "e7cde406708dc544",
+    "origin": "claude"
   }
 }
