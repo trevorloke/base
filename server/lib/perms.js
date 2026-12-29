@@ -79,6 +79,7 @@ const ACTION_AREA = {
   learn: 'learn',
   site: 'site',
   share: 'outreach', // share kits (ext/socials/share.js)
+  stakeholder: 'outreach', // the stakeholder map (ext/stakeholders)
   media: 'media', // press releases and their contacts (ext/media)
   letter: 'media', // the desk's side of letters and op-eds (ext/letters); a writer's own myletter.* is no area's
   gathering: 'events', ticket: 'events', // events and tickets (ext/gatherings)
@@ -133,6 +134,7 @@ const PATH_AREA = [
   [/^\/api\/pathtowin(\/|$)/, 'data'],
   [/^\/api\/shiftturfs(\/|$)/, 'shifts'],
   [/^\/api\/(crew|volunteers)(\/|$)/, 'shifts'],
+  [/^\/api\/stakeholders(\/|$)/, 'outreach'],
   [/^\/api\/(places|schedule)(\/|$)/, 'shifts'],
   [/^\/api\/connections(\/|$)/, 'admin'],
   [/^\/api\/intake(\/|$)/, 'admin'],

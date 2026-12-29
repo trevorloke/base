@@ -1674,6 +1674,13 @@ manager's loader for the city's file. It reads again every half minute.
   characters, once a day a person). It shows on that person's Today; no
   text or email is sent. A circle is the turf's crew: nothing new is kept
   about who is in it. The words stay out of the event log.
+- **The stakeholder map** (`server/ext/stakeholders`, `/stakeholders`,
+  `e2e-stakeholders.mjs`) holds the organizations a campaign is building a
+  relationship with, in four columns: Champion, Ally, Engaged, Watching.
+  Each has a tag, a lead from the campaign's own desk team, the day of the
+  last touch and a next step. One with no touch on file, or none in 30
+  days, is marked quiet. The desk keeps it (the Outreach area); nothing is
+  sent to anyone from it, and it names no person on file.
 - **Surrey is the first real city it was tried on** (Dec 2026): the 2,406
   census blocks and nine communities the City of Surrey publishes on its
   map server (`gisservices.surrey.ca`, layers `CensusData/6` and
