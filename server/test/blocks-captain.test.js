@@ -48,6 +48,16 @@ test('a captain sees their turf’s crew, its lit blocks and the blocks still da
   r = await read();
   assert.deepEqual([r.turfs[0].lit, r.turfs[0].dark], [1, ['B St']]);
 
+  // Crew colours on a member's own map: the lit blocks of their own turfs, in the turf's colour.
+  const lit = ok(await cap.get('/api/blocks/lit')).blocks;
+  assert.deepEqual(lit.map((b) => [b.turf_id, b.color, Object.keys(b).sort()]), [[turf.id, '#0a7a4f', ['color', 'id', 'polygon', 'turf_id']]]);
+  assert.ok(Array.isArray(lit[0].polygon) && lit[0].polygon.length >= 4, 'the block’s outline');
+  // Someone on no turf sees no block at all.
+  const inv2 = ok(await mgr.action('member.invite', { email: own('cap-out@example.org'), role: 'volunteer' }));
+  const out = new Client();
+  ok(await out.post('/api/auth/join', { token: inv2.joinUrl.split('/join/')[1], name: 'Out Example', password: 'join-pass-123' }));
+  assert.deepEqual(ok(await out.get('/api/blocks/lit')).blocks, []);
+
   // On a map of ridings a turf is not what is counted: nothing for a captain.
   ok(await mgr.action('blocks.scope', { scope: 'province' }));
   assert.deepEqual(await read(), { turfs: [] });

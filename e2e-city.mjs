@@ -215,6 +215,16 @@ const wesAsks = (await wapi('/crews/asks')).json.asks;
 check('the crew member finds the ask on their own Today', wesAsks.length === 1 && wesAsks[0].shift_id === sat.id, JSON.stringify(wesAsks).slice(0, 200));
 check('390: Today with the ask card fits', await vpage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
 await wctx.close();
+// ── Crew colours on the volunteer's own map ──
+const litRead = (await vapi('/blocks/lit')).json.blocks;
+check('a crew member is given the lit blocks of their own turf, and nothing else about them', litRead.length === 2 && litRead.every((b) => b.turf_id === kept.id && Object.keys(b).sort().join() === 'color,id,polygon,turf_id'), JSON.stringify(litRead).slice(0, 200));
+await vpage.goto(`${BASE}/map`, { waitUntil: 'domcontentloaded' });
+await vpage.waitForSelector('path.map-lit-block', { state: 'attached', timeout: 20000 });
+const litDrawn = await vpage.evaluate(() => [...document.querySelectorAll('path.map-lit-block')].map((p) => p.getAttribute('fill')));
+check('their map draws those blocks in the turf’s colour', litDrawn.length === 2 && new Set(litDrawn).size === 1 && /^#[0-9a-f]{6}$/i.test(litDrawn[0]), JSON.stringify(litDrawn));
+await sleep(1200);
+await vpage.screenshot({ path: `${SHOTS}/10-map-crew-colours-390.png` });
+await vpage.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
 const w2 = await person('Eli Example', LAT + 0.0005, LNG + 0.0065);
 // A shift she is on that ends in a few seconds, so its wrap can show.
 await api('/actions/person.create', { name: 'Vi Volunteer', email: `vi+${tag}@city.example`, tags: ['volunteer'] });
