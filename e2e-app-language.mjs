@@ -262,6 +262,16 @@ try {
     const pagesText = await page.locator('.wb-page').first().innerText().catch(() => '');
     check('The website’s Pages read in French', /Nouvelle page/.test(pagesText) && /L’ordre du menu/.test(pagesText) && /Dans le menu/.test(pagesText) && !/New page|In the menu|The menu’s order/.test(pagesText), pagesText.slice(0, 300));
 
+    // The website's News, and a new post, read in French.
+    await page.goto(`${BASE}/admin/website/news`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Nouvel article').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const newsText = await page.locator('.wb-page').first().innerText().catch(() => '');
+    check('The website’s News reads in French', /Nouvelles/.test(newsText) && /Nouvel article/.test(newsText) && !/New post|No news yet/.test(newsText), newsText.slice(0, 300));
+    await page.goto(`${BASE}/admin/website/news/new`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Enregistrer le brouillon').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const postText = await page.locator('.wb-page').first().innerText().catch(() => '');
+    check('A new post reads in French', /← Nouvelles/.test(postText) && /Enregistrer le brouillon/.test(postText) && /Publier/.test(postText) && /Court résumé/.test(postText) && !/Save draft|Short summary|The post\b/.test(postText), postText.slice(0, 300));
+
     // The list of other websites reads in French.
     await page.goto(`${BASE}/admin/website/sites`, { waitUntil: 'domcontentloaded' });
     await page.getByText('Aucun autre site Web').first().waitFor({ timeout: 15000 }).catch(() => {});
