@@ -565,6 +565,19 @@ test('the browser of a held run resolves this machine only, after the suite\'s o
   assert.ok(!/E2E_NO_OUTSIDE|e2e-no-outside/.test(read('.github/workflows/staging-suite.yml')));
 });
 
+// e2e-desk-offline asks for a browser that keeps no compiled code with a
+// script it has run. With it kept, the nightly's browser now and then ends a
+// script that the service worker answered from its cache, the desk shows
+// "This screen didn’t load", and the suite's next wait runs out (the suite
+// says what was seen and measured, where it launches). The argument has to
+// reach the browser in a held run too, which is how the runner runs a suite.
+test('e2e-desk-offline launches a browser that keeps no compiled code with a script, held or not', () => {
+  const flag = '--v8-cache-options=none';
+  assert.ok(read('e2e-desk-offline.mjs').includes(`const browser = await launchChromium({ args: ['${flag}'] });`), 'the suite asks for it');
+  assert.deepEqual(chromiumArgs([flag], {}), ['--no-sandbox', '--disable-dev-shm-usage', flag]);
+  assert.ok(chromiumArgs([flag], { E2E_NO_OUTSIDE: '1' }).includes(flag), 'kept in a held run');
+});
+
 test('the modes humans had to remember are in the table: BASE_PATH, jobs every second, BIG=1, the website hosts', () => {
   const serverEnv = (k, v) => SUITES.some((s) => s.servers?.some((sv) => sv.env?.[k] === v) || s.env?.[k] === v);
   assert.ok(serverEnv('BASE_PATH', '/imaginesurrey'), 'a server under BASE_PATH');

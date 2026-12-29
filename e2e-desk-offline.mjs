@@ -79,7 +79,23 @@ const until = async (fn, ms = 15000) => {
 const tileSvg = () => '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e7e3d6"/></svg>';
 const routeTiles = (c) => c.route(/tile\.openstreetmap\.org/, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: tileSvg() }));
 
-const browser = await launchChromium();
+// The browser keeps no compiled code with a script it has run
+// (--v8-cache-options=none). With it kept, the browser the nightly runs
+// (Chromium 153) now and then drops a script that the desk's service worker
+// answered from its cache: the page is handed such a script only once the
+// compiled code kept with it has been read, and when the worker's memory is
+// collected in that moment the answer is ended instead (net::ERR_ABORTED).
+// The desk then shows "This screen didn’t load", and the suite's next wait
+// runs out. Seen at the profile opened from Today at the start of section 5,
+// and measured there on the nightly's machines, the suite run to that step
+// again and again: as it was, 3 runs of 40 stopped there, and 0 of 60 with
+// this argument; with the worker's memory collected over and over while the
+// profile loads, 13 of 18 as it was, and 0 of 20 with this argument.
+// It is the browser's and not the desk's: Chromium's own source has since
+// stopped it (service_worker_subresource_loader.cc, OnBodyReadingComplete),
+// and this argument can go when the pinned browser carries that. Nothing the
+// suite checks rests on compiled code being kept.
+const browser = await launchChromium({ args: ['--v8-cache-options=none'] });
 const errors = [];
 const KEPT = /No signal · from (\d{1,2}:\d{2} (am|pm)|[A-Z][a-z]{2} \d{1,2})/i;
 const FIELDS = 'main.page input:not([type=checkbox]), main.page select, main.page textarea, main.page button, main.page a.btn';
@@ -465,8 +481,10 @@ await page.route('**/api/persons?*', (route) => route.abort('internetdisconnecte
 await D.go('/people');
 await page.waitForSelector('.pp-table tbody tr', { timeout: 8000 }).catch(() => {});
 t = await D.text();
+// (A time of day, or a date: a copy kept before midnight is "from Dec 28"
+// after it, which a run across midnight in Vancouver read here.)
 check('wifi with no internet: People shows the kept list, "No answer · from <time>", no error line',
-  /No answer · from \d{1,2}:\d{2} (am|pm)/i.test(await D.kept()) && (await countOf(page)) === countOnline && !/check your signal|No signal — the list loads/.test(t), `${await D.kept()} · ${t.slice(0, 160)}`);
+  /No answer · from (\d{1,2}:\d{2} (am|pm)|[A-Z][a-z]{2} \d{1,2})/i.test(await D.kept()) && (await countOf(page)) === countOnline && !/check your signal|No signal — the list loads/.test(t), `${await D.kept()} · ${t.slice(0, 160)}`);
 await page.unroute('**/api/persons?*');
 // …and reloading there (the sign-in check gets no answer either): never sent to Sign in.
 await page.route('**/api/**', (route) => route.abort('internetdisconnected'));
