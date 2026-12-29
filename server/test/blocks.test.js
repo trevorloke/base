@@ -139,7 +139,7 @@ test('a conversation lights its block; the desk reads the meter; managers load',
   ok(await mgr.action('turf.assign', { turf_id: turf.id, user_id: me.id }));
   r = ok(await mgr.get('/api/blocks?fresh=1'));
   assert.deepEqual(r.blocks.map((b) => [b.name, b.turf_id === turf.id]), [['E1', true], ['E2', true], ['W1', false], ['W2', false]]);
-  assert.deepEqual(r.turfs, [{ id: turf.id, name: 'East side', color: '#7a3cff', crew: [me.name], blocks: 2, lit: 2 }]);
+  assert.deepEqual(r.turfs, [{ id: turf.id, name: 'East side', color: '#7a3cff', crew: [me.name], members: [{ id: me.id, name: me.name }], captain: null, blocks: 2, lit: 2 }]);
 
   // Staff read and cannot load; a volunteer does neither.
   const staff = await invite('staff', 'Sam');
@@ -147,6 +147,22 @@ test('a conversation lights its block; the desk reads the meter; managers load',
   assert.equal((await staff.action('blocks.load', { geojson: file })).status, 403);
   const vol = await invite('volunteer', 'Vi');
   assert.equal((await vol.get('/api/blocks')).status, 403);
+
+  // The turf's captain: one of its crew, named by the desk; at most one; gone with their place on the turf.
+  const staffUser = ok(await staff.get('/api/auth/me')).user;
+  const captainOf = async () => ok(await mgr.get('/api/blocks?fresh=1')).turfs[0].captain;
+  assert.equal((await vol.action('turf.captain', { turf_id: turf.id, user_id: me.id })).status, 403);
+  assert.equal((await mgr.action('turf.captain', { turf_id: turf.id, user_id: staffUser.id })).status, 400, 'not on the turf yet');
+  ok(await mgr.action('turf.captain', { turf_id: turf.id, user_id: me.id }));
+  assert.equal(await captainOf(), me.id);
+  ok(await mgr.action('turf.assign', { turf_id: turf.id, user_id: staffUser.id }));
+  ok(await staff.action('turf.captain', { turf_id: turf.id, user_id: staffUser.id }));
+  assert.equal(await captainOf(), staffUser.id, 'the new captain takes the old one’s place');
+  ok(await mgr.action('turf.unassign', { turf_id: turf.id, user_id: staffUser.id }));
+  assert.equal(await captainOf(), null, 'taken off the turf, no longer its captain');
+  ok(await mgr.action('turf.captain', { turf_id: turf.id, user_id: me.id }));
+  ok(await mgr.action('turf.captain', { turf_id: turf.id, user_id: null }));
+  assert.equal(await captainOf(), null);
   assert.equal((await vol.action('blocks.clear', {})).status, 403);
 
   // Their own blocks, for anyone signed in: the manager lit E1, E2 and W1.

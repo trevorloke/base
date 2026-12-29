@@ -176,7 +176,21 @@ function LoadBlocks({ onDone, w }) {
   );
 }
 
-function Turfs({ turfs }) {
+function Turfs({ turfs, onDone }) {
+  const [busy, setBusy] = useState(null);
+  const [error, setError] = useState(null);
+  // The desk names a captain from the turf's own crew.
+  const pick = async (turf, userId) => {
+    setBusy(turf.id); setError(null);
+    try {
+      await action('turf.captain', { turf_id: turf.id, user_id: userId || null });
+      await onDone();
+    } catch (err) {
+      setError(noAnswer(err) ? t('city.failed') : err.message);
+    } finally {
+      setBusy(null);
+    }
+  };
   return (
     <section aria-labelledby="city-turfs-h" className="city-turfs">
       <h2 id="city-turfs-h">{t('city.turfs.h')}</h2>
@@ -186,12 +200,14 @@ function Turfs({ turfs }) {
         </p>
       ) : (
         <>
-          <p className="city-turfs__about">{t('city.turfs.about')}</p>
+          <p className="city-turfs__about">{t('city.turfs.about')} {t('city.turfs.captainHint')}</p>
+          {error && <p className="error" role="alert">{error}</p>}
           <div className="city-table-wrap">
             <table className="city-table">
               <thead>
                 <tr>
                   <th scope="col">{t('city.turfs.name')}</th>
+                  <th scope="col">{t('city.turfs.captain')}</th>
                   <th scope="col">{t('city.turfs.crew')}</th>
                   <th scope="col" className="num">{t('city.turfs.lit')}</th>
                   <th scope="col" className="num">{t('city.turfs.blocks')}</th>
@@ -204,6 +220,15 @@ function Turfs({ turfs }) {
                       <span className="city-swatch" aria-hidden="true" style={{ background: hexOf(x.color) || undefined }} />
                       {x.name}
                     </th>
+                    <td>
+                      {(x.members || []).length ? (
+                        <select className="city-captain" aria-label={t('city.turfs.captainOf', { turf: x.name })} value={x.captain || ''}
+                          disabled={busy === x.id} onChange={(e) => pick(x, e.target.value)}>
+                          <option value="">{t('city.turfs.noCaptain')}</option>
+                          {x.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                        </select>
+                      ) : t('city.turfs.noCaptain')}
+                    </td>
                     <td>{x.crew.length ? fmt.list(x.crew) : t('city.turfs.noCrew')}</td>
                     <td className="num mono">{num(x.lit)}</td>
                     <td className="num mono">{num(x.blocks)}</td>
@@ -349,7 +374,7 @@ export default function City() {
           <p className="city-lit" data-testid="city-lit">{w('city.lit', { n: data.lit, total: num(data.blocks.length) })}</p>
           <BlockMap blocks={data.blocks} turfs={ridings ? [] : data.turfs} tiles={tiles} w={w} />
           {/* Turfs are walked: they belong to maps of blocks. */}
-          {!ridings && <Turfs turfs={data.turfs || []} />}
+          {!ridings && <Turfs turfs={data.turfs || []} onDone={reload} />}
           <section aria-labelledby="city-hoods-h">
             <h2 id="city-hoods-h">{w('city.hoods.h')}</h2>
             <div className="city-table-wrap">
