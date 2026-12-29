@@ -14,6 +14,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { MODULE_BY_KIND } from '@base-win/shared/site/catalogue';
 import { samplePath } from '@base-win/shared/site/starters';
 import { action } from '../api.js';
+import { t as wt } from '../insights-words.js';
 import { NoSignal, noSignal, useOnline } from '../components/NoSignal.jsx';
 import { useDragDrop } from '../components/useDragDrop.js';
 import { Dialog, Toast, useToast } from '../components/site/Bits.jsx';
@@ -41,7 +42,7 @@ export default function WebsitePage() {
   return <Builder key={id} id={id} />;
 }
 
-const labelOf = (m) => MODULE_BY_KIND[m?.kind]?.label || 'the section';
+const labelOf = (m) => MODULE_BY_KIND[m?.kind]?.label || wt('website.pe.theSection');
 const picturesNeedingWords = (m, known) => picturesIn(MODULE_BY_KIND[m.kind]?.fields || [], m.props).filter((p) => !p.alt && !p.decorative && known.has(p.url));
 
 function Builder({ id }) {
@@ -121,7 +122,7 @@ function Builder({ id }) {
     let made = null;
     mods((l) => { const r = addModule(l, kind, where); made = r.module; return r.list; });
     setAdding(null);
-    if (made) { openAt(made.id); setSaid(`Added ${MODULE_BY_KIND[kind].label} as section ${where + 1}`); }
+    if (made) { openAt(made.id); setSaid(wt('website.pe.added', { section: MODULE_BY_KIND[kind].label, place: String(where + 1) })); }
   };
   const remove = (i) => {
     let gone = null;
@@ -129,7 +130,7 @@ function Builder({ id }) {
     if (!gone) return;
     if (openId === gone.module.id) setOpenId(null);
     const label = labelOf(gone.module);
-    say(`Deleted section ${gone.index + 1} (${label})`, { undo: () => { mods((l) => putBack(l, gone)); say(`${label} is back`); } });
+    say(wt('website.pe.deleted', { place: String(gone.index + 1), section: label }), { undo: () => { mods((l) => putBack(l, gone)); say(wt('website.pe.isBack', { section: label })); } });
   };
   const setField = (mid) => (key, v) => mods((l) => {
     const i = l.findIndex((x) => x.id === mid);
@@ -170,7 +171,7 @@ function Builder({ id }) {
       // "No Authorized by line yet" only when none is filled in (publishWords.js).
       const { text, noAuth } = publishedWords({ langs, org: siteQ.data?.settings?.org || {}, older });
       say(text, {
-        links: [{ label: 'View it', href, external: true }, older && { label: 'Describe them', onClick: describe }, noAuth && { label: 'Add it', to: '/website/settings#org' }].filter(Boolean),
+        links: [{ label: wt('website.pe.viewIt'), href, external: true }, older && { label: wt('website.pe.describeThem'), onClick: describe }, noAuth && { label: wt('website.pe.addIt'), to: '/website/settings#org' }].filter(Boolean),
       });
       refreshSite();
     } catch (e) {
@@ -187,7 +188,7 @@ function Builder({ id }) {
     await d.flush();
     try {
       const res = await d.inTurn(() => action('site.page.save', { id, slug, updated_at: base.updated_at }));
-      say(`The address is now ${addressOf(res.page)}`);
+      say(wt('website.pe.addressNow', { address: addressOf(res.page) }));
       refreshSite();
       return { slug: res.page.slug };
     } catch (e) { return { error: e.message }; }
@@ -200,8 +201,8 @@ function Builder({ id }) {
   };
 
   if (noSignal(q)) return <div className="wb-page"><NoSignal /></div>;
-  if (q.isError) return <div className="wb-page"><p className="error" role="alert">{q.error.status === 404 ? 'That page is gone — it may have been deleted.' : q.error.message}</p></div>;
-  if (!draft || !base) return <div className="wb-page"><p className="muted">Loading…</p></div>;
+  if (q.isError) return <div className="wb-page"><p className="error" role="alert">{q.error.status === 404 ? wt('website.pe.gone') : q.error.message}</p></div>;
+  if (!draft || !base) return <div className="wb-page"><p className="muted">{wt('website.pe.loading')}</p></div>;
 
   const live = base.status === 'published';
   const nothingNew = live && !base.changed && !d.dirty() && d.save.state === 'saved';
@@ -220,30 +221,30 @@ function Builder({ id }) {
   };
   const frame = (isFull) => (
     <PreviewFrame url={preview.url} modules={draft.modules} size={isFull ? 'phone' : size} focusId={openId} savedN={savedN} onPick={pick}
-      title={`Preview of ${draft.title || 'the page'} (the draft)`} full={isFull} onClose={() => setFull(false)} />
+      title={draft.title ? wt('website.pe.previewOf', { title: draft.title }) : wt('website.pe.previewOfPage')} full={isFull} onClose={() => setFull(false)} />
   );
   const strictList = strict ? problems : [];
 
   return (
     <div className={`wb-builder${showFrame ? ' wb-builder--frame' : ''}`}>
       <TopBar pagesPath={pagesPath} title={draft.title} onTitle={(v) => d.change((x) => ({ ...x, title: v }), 'title')} onTitleDone={titleDone}
-        base={base} dirty={d.dirty()} save={d.save} onRetry={d.retry} onSite={msId ? msQ.data?.microsite?.name || 'another website' : null}
+        base={base} dirty={d.dirty()} save={d.save} onRetry={d.retry} onSite={msId ? msQ.data?.microsite?.name || wt('website.pe.anotherSite') : null}
         undo={() => d.undo()} redo={() => d.redo()} canUndo={d.canUndo} canRedo={d.canRedo} size={size} onSize={setSize}
         preview={preview.url} onPreview={(e) => preview.open(e, d)} showSide={side} onSide={() => setSide((v) => !v)} onFull={() => setFull(true)}
         publishing={publishing} canPublish={online && d.save.state !== 'conflict'} nothingNew={nothingNew} onPublish={publish}
         more={[
-          { label: 'Page settings', onClick: () => setSettings(true) },
-          live && { label: 'View on the site', href: `${viewRoot.replace(/\/$/, '')}${addressOf(base)}`, external: true },
-          { label: 'Duplicate', onClick: async () => { const r = await run('site.page.duplicate', { id }); if (r?.page) navigate(`/website/pages/${r.page.id}`); } },
-          live && base.slug !== 'home' && { label: 'Take it off the site', onClick: () => run('site.page.unpublish', { id }, 'Taken off the site — it’s a draft now') },
-          base.slug !== 'home' && { label: 'Delete this page', danger: true, onClick: async () => { if (await run('site.page.delete', { id })) navigate(pagesPath, { replace: true, state: { deleted: { id, title: draft.title || base.title, slug: base.slug } } }); } },
+          { label: wt('website.pe.pageSettings'), onClick: () => setSettings(true) },
+          live && { label: wt('website.pe.viewOnSite'), href: `${viewRoot.replace(/\/$/, '')}${addressOf(base)}`, external: true },
+          { label: wt('website.pe.duplicate'), onClick: async () => { const r = await run('site.page.duplicate', { id }); if (r?.page) navigate(`/website/pages/${r.page.id}`); } },
+          live && base.slug !== 'home' && { label: wt('website.pe.takeOff'), onClick: () => run('site.page.unpublish', { id }, wt('website.pe.takenOff')) },
+          base.slug !== 'home' && { label: wt('website.pe.deletePage'), danger: true, onClick: async () => { if (await run('site.page.delete', { id })) navigate(pagesPath, { replace: true, state: { deleted: { id, title: draft.title || base.title, slug: base.slug } } }); } },
         ]} />
       {d.save.state === 'conflict' && (
-        <div className="wb-alert" role="alert"><p>{d.save.text}</p><button type="button" className="btn ops-tap" onClick={() => window.location.reload()}>Reload</button></div>
+        <div className="wb-alert" role="alert"><p>{d.save.text}</p><button type="button" className="btn ops-tap" onClick={() => window.location.reload()}>{wt('website.pe.reload')}</button></div>
       )}
       {(strictList.length > 0 || (serverProblem && !serverProblem.id)) && (
         <div className="wb-alert" role="alert" aria-labelledby="wb-before">
-          <h2 id="wb-before" className="wb-alert__h">Before it goes on the site</h2>
+          <h2 id="wb-before" className="wb-alert__h">{wt('website.pe.before')}</h2>
           <ul className="wb-alert__list">
             {strictList.map((p) => <li key={`${p.id}-${p.path}`}><button type="button" className="btn-link" onClick={() => openAt(p.id, p.path)}>{problemWords(p)}</button></li>)}
             {serverProblem && !serverProblem.id && <li>{serverProblem.text}</li>}
@@ -255,14 +256,14 @@ function Builder({ id }) {
           {open ? form(open, () => { setOpenId(null); setTimeout(() => document.querySelector(`#wb-sec-${open.id} .wb-card__open`)?.focus(), 0); }) : (
             <SectionList modules={draft.modules} problems={problems} campaigns={campaigns} dnd={dnd} locked={d.stopped()}
               onOpen={(mid) => openAt(mid)} onAdd={(i) => setAdding({ at: i })} onMove={moveTo}
-              onHide={(i, h) => { mods((l) => setHidden(l, i, h)); say(h ? `${labelOf(draft.modules[i])} is hidden — it won’t show on the page` : `${labelOf(draft.modules[i])} shows on the page again`); }}
-              onDuplicate={(i) => { let made = null; mods((l) => { const r = duplicateModule(l, i); made = r.module; return r.list; }); if (made) say(`Copied — the copy is section ${i + 2}`); }}
+              onHide={(i, h) => { mods((l) => setHidden(l, i, h)); say(wt(h ? 'website.pe.hidden' : 'website.pe.shown', { section: labelOf(draft.modules[i]) })); }}
+              onDuplicate={(i) => { let made = null; mods((l) => { const r = duplicateModule(l, i); made = r.module; return r.list; }); if (made) say(wt('website.pe.copied', { place: String(i + 2) })); }}
               onRemove={remove} />
           )}
         </div>
-        {showFrame && <aside className="wb-side" aria-label="Preview of the draft">{frame(false)}</aside>}
+        {showFrame && <aside className="wb-side" aria-label={wt('website.pe.previewDraft')}>{frame(false)}</aside>}
       </div>
-      {full && !showFrame && <div className="wb-fullpv" role="dialog" aria-label="Preview of the draft">{frame(true)}</div>}
+      {full && !showFrame && <div className="wb-fullpv" role="dialog" aria-label={wt('website.pe.previewDraft')}>{frame(true)}</div>}
       <Dialog open={Boolean(sheet && full)} title={labelOf(draft.modules.find((m) => m.id === sheet))} onClose={() => setSheet(null)}>
         {sheet && draft.modules.find((m) => m.id === sheet) && form(draft.modules.find((m) => m.id === sheet), () => setSheet(null), true)}
       </Dialog>

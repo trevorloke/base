@@ -6,6 +6,7 @@
 import { useEffect, useRef } from 'react';
 import { MODULE_BY_KIND } from '@base-win/shared/site/catalogue';
 import { ModuleForm } from '../Fields.jsx';
+import { t as wt } from '../../../insights-words.js';
 
 const domId = (s) => String(s).replace(/[^A-Za-z0-9_-]+/g, '-');
 // 'items.2.title' → 'items[2].title' (the catalogue's way).
@@ -39,16 +40,16 @@ export function SectionForm({ module, index, errors, general, ctx, focus, onChan
   }, [module.id, path, focus?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="wb-form-col" ref={ref} aria-labelledby={`wb-form-h-${module.id}`}>
-      {!bare && <button type="button" className="btn btn-quiet wb-tap wb-back" onClick={onBack}>← All sections</button>}
+      {!bare && <button type="button" className="btn btn-quiet wb-tap wb-back" onClick={onBack}>{wt('website.bd.allSections')}</button>}
       <h2 className={bare ? 'ws-sr' : 'wb-form-col__h'} id={`wb-form-h-${module.id}`}>
-        <span className="ws-sr">Section {index + 1}: </span>{def?.label || module.kind}
+        <span className="ws-sr">{wt('website.bd.sectionNo', { place: String(index + 1) })}{' '}</span>{def?.label || module.kind}
       </h2>
       {def?.description && <p className="wb-help">{def.description}</p>}
-      {module.hidden && <p className="wb-note">Hidden: it stays in the draft but isn’t shown on the page.</p>}
+      {module.hidden && <p className="wb-note">{wt('website.bd.hiddenNote')}</p>}
       {general && <p className="wb-field__err">{general}</p>}
       <ModuleForm module={module} errors={errors} ctx={{ ...ctx, focus: path }} onChange={onChange} />
       <div className="wb-sec__foot">
-        <button type="button" className="btn btn-quiet wb-tap" onClick={onBack}>Done</button>
+        <button type="button" className="btn btn-quiet wb-tap" onClick={onBack}>{wt('website.bd.done')}</button>
       </div>
     </section>
   );
