@@ -1,0 +1,33 @@
+/* The stakeholder map (pages/Stakeholders.jsx): organizations by level. */
+.stake-page { max-width: 1180px; }
+.stake-about { margin: 0 0 var(--s-3); font-size: 15px; color: var(--text-2); max-width: 70ch; }
+.stake-sum { margin: 0 0 var(--s-4); display: flex; gap: var(--s-2) var(--s-4); flex-wrap: wrap; font-weight: 600; }
+.stake-sum [data-warn='yes'] { color: var(--danger); }
+.stake-map { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); align-items: start; }
+@media (max-width: 1000px) { .stake-map { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .stake-map { grid-template-columns: minmax(0, 1fr); } }
+.stake-col { min-width: 0; }
+.stake-col h2 { margin: 0; font-size: 17px; display: flex; align-items: baseline; gap: var(--s-2); }
+.stake-col__n { font-size: 14px; font-weight: 400; color: var(--text-2); }
+.stake-col__what { margin: 2px 0 var(--s-2); font-size: 14px; color: var(--text-2); }
+.stake-col__none { margin: 0; padding: var(--s-3); border: 1px dashed var(--line, currentColor); border-radius: var(--r-card); font-size: 14px; color: var(--text-2); }
+.stake-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.stake-card { padding: var(--s-3); background: var(--paper-0); border: var(--border); border-radius: var(--r-card); min-width: 0; }
+.stake-card[data-quiet='yes'] { border-inline-start: 4px solid var(--danger); }
+.stake-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; }
+.stake-card__name { margin: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.stake-card__tag { padding: 1px 8px; border-radius: 999px; font-size: 13px; border: 1px solid currentColor; color: var(--text-2); white-space: nowrap; }
+.stake-card p { margin: var(--s-1) 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.stake-card__lead, .stake-card__touch { color: var(--text-2); }
+.stake-card__touch[data-quiet='yes'] { color: var(--danger); font-weight: 600; }
+.stake-card__acts { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-2); }
+.stake-card__acts .btn { min-height: var(--ctl); padding: 0 12px; font-size: 14px; }
+.stake-form { margin: var(--s-5) 0 0; padding: var(--s-4); border: var(--border); border-radius: var(--r-card); background: var(--paper-0); max-width: 560px; min-width: 0; }
+.stake-form legend { padding: 0 6px; font-weight: 600; }
+.stake-form label { display: grid; gap: 4px; margin-top: var(--s-3); font-size: 14px; font-weight: 600; }
+.stake-form input, .stake-form select, .stake-form textarea { min-height: var(--ctl); width: 100%; box-sizing: border-box; font: inherit; font-weight: 400; }
+.stake-form__hint { font-weight: 400; color: var(--text-2); }
+.stake-form__acts { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-4); }
+.stake-form__acts .btn { min-height: var(--ctl); padding: 0 16px; }
+.stake-card__sure { flex-basis: 100%; font-weight: 600; }
+.btn.stake-btn-danger { background: var(--danger); color: var(--paper-0); border-color: var(--danger); }
