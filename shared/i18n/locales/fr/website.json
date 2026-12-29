@@ -2872,5 +2872,344 @@
     "text": "Paramètres → Services",
     "source_hash": "d9f37eeb9d5e5839",
     "origin": "claude"
+  },
+  "website.lk.pick": {
+    "text": "{name} : choisir une couleur",
+    "source_hash": "d2a8b570e4d20e29",
+    "origin": "claude"
+  },
+  "website.lk.like": {
+    "text": "Une couleur comme {example}",
+    "source_hash": "78a19f1808055b7c",
+    "origin": "claude"
+  },
+  "website.lk.sample.label": {
+    "text": "Aperçu de l’apparence : un exemple",
+    "source_hash": "ddf6f3df3598b474",
+    "origin": "claude"
+  },
+  "website.lk.sample.signUp": {
+    "text": "S’inscrire",
+    "source_hash": "3c7de4f51c036c4e",
+    "origin": "claude"
+  },
+  "website.lk.sample.org": {
+    "text": "Votre campagne",
+    "source_hash": "038d1babf736c00c",
+    "origin": "claude"
+  },
+  "website.lk.sample.menu": {
+    "text": "Menu",
+    "source_hash": "65c108990f222951",
+    "origin": "claude"
+  },
+  "website.lk.sample.donate": {
+    "text": "Faire un don",
+    "source_hash": "e5cad6b87df73466",
+    "origin": "claude"
+  },
+  "website.lk.sample.headline": {
+    "text": "Un titre dans cette police",
+    "source_hash": "87fcf209db01a86d",
+    "origin": "claude"
+  },
+  "website.lk.sample.words": {
+    "text": "Des mots que les gens lisent, sur la page, avec {link} dedans.",
+    "source_hash": "5bcca2e336dbb1e6",
+    "origin": "claude"
+  },
+  "website.lk.sample.link": {
+    "text": "un lien",
+    "source_hash": "11f304e2b71471c9",
+    "origin": "claude"
+  },
+  "website.lk.sample.volunteer": {
+    "text": "Bénévolat",
+    "source_hash": "dd8a8a2f86a3a7e4",
+    "origin": "claude"
+  },
+  "website.lk.sample.panel": {
+    "text": "{bold} — les infolettres et les formulaires s’y trouvent.",
+    "source_hash": "b76e7b06dbde1248",
+    "origin": "claude"
+  },
+  "website.lk.sample.soft": {
+    "text": "Un panneau doux",
+    "source_hash": "c1ad2fec74cf841f",
+    "origin": "claude"
+  },
+  "website.lk.fonts.title": {
+    "text": "Polices",
+    "source_hash": "7f4208e9e9c0a6fd",
+    "origin": "claude"
+  },
+  "website.lk.fonts.org": {
+    "text": "Le nom de votre campagne",
+    "source_hash": "ceb7620cf7b0ce5b",
+    "origin": "claude"
+  },
+  "website.lk.fonts.words": {
+    "text": "Nous travaillons pour une ville où tout le monde a son mot à dire.",
+    "source_hash": "7b572193bff40042",
+    "origin": "claude"
+  },
+  "website.lk.fonts.names": {
+    "text": "{heading} pour les titres · {body} pour le texte",
+    "source_hash": "0d821ed207610fb5",
+    "origin": "claude"
+  },
+  "website.lk.fonts.change": {
+    "text": "Changer les polices",
+    "source_hash": "6ae1a1b2cceca134",
+    "origin": "claude"
+  },
+  "website.lk.pv.title": {
+    "text": "Votre page d’accueil publiée avec cette apparence",
+    "source_hash": "97dd2a5042019cca",
+    "origin": "claude"
+  },
+  "website.lk.pv.loading": {
+    "text": "Chargement de l’aperçu…",
+    "source_hash": "3fb6b0f56a9af732",
+    "origin": "claude"
+  },
+  "website.lk.pv.caption": {
+    "text": "Votre page d’accueil publiée avec cette apparence. Les visiteurs la voient une fois que vous l’utilisez.",
+    "source_hash": "3361f6d445def04f",
+    "origin": "claude"
+  },
+  "website.lk.looks.title": {
+    "text": "Apparences",
+    "source_hash": "77df13497eba6782",
+    "origin": "claude"
+  },
+  "website.lk.looks.inUse": {
+    "text": "Utilisée",
+    "source_hash": "92dec9d7e840820f",
+    "origin": "claude"
+  },
+  "website.lk.looks.hint": {
+    "text": "En choisir une l’affiche dans l’aperçu ; votre logo reste. Rien ne change sur le site tant que vous ne l’utilisez pas.",
+    "source_hash": "ff7d04df2aaeaf8e",
+    "origin": "claude"
+  },
+  "website.lk.said.saved": {
+    "text": "Enregistré — le site a sa nouvelle apparence",
+    "source_hash": "2610a57fed168b2c",
+    "origin": "claude"
+  },
+  "website.lk.said.back": {
+    "text": "Le site a retrouvé l’apparence du {day}",
+    "source_hash": "3fd18f85e974a7a1",
+    "origin": "claude"
+  },
+  "website.lk.said.brand": {
+    "text": "Le site Web porte maintenant l’image de marque de la campagne",
+    "source_hash": "487e24c60bf277eb",
+    "origin": "claude"
+  },
+  "website.lk.said.kept": {
+    "text": "Le site Web a retrouvé son apparence — changez-la ici",
+    "source_hash": "9934f30112ab54f2",
+    "origin": "claude"
+  },
+  "website.lk.said.own": {
+    "text": "Le site Web a sa propre apparence — changez-la ici",
+    "source_hash": "11fd240d6e9279f4",
+    "origin": "claude"
+  },
+  "website.lk.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "website.lk.use": {
+    "text": "Utiliser cette apparence",
+    "source_hash": "4bd46be4af1769bf",
+    "origin": "claude"
+  },
+  "website.lk.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.lk.working": {
+    "text": "En cours…",
+    "source_hash": "fb325013e637ae0b",
+    "origin": "claude"
+  },
+  "website.lk.follow.title": {
+    "text": "Suit l’image de marque de la campagne",
+    "source_hash": "1f84b4539e2b0b7f",
+    "origin": "claude"
+  },
+  "website.lk.follow.help": {
+    "text": "Le site Web porte le logo, les couleurs, la typographie et les coins définis dans {link}. Changez-les là-bas et le site Web suit.",
+    "source_hash": "60486b68127bba51",
+    "origin": "claude"
+  },
+  "website.lk.follow.helpPlain": {
+    "text": "Le site Web porte le logo, les couleurs, la typographie et les coins définis dans Paramètres → Image de marque (réservé aux gestionnaires). Changez-les là-bas et le site Web suit.",
+    "source_hash": "f3fe64578658c958",
+    "origin": "claude"
+  },
+  "website.lk.follow.brand": {
+    "text": "Paramètres → Image de marque",
+    "source_hash": "3484261b3167e155",
+    "origin": "claude"
+  },
+  "website.lk.follow.goBack": {
+    "text": "Revenir à l’apparence qu’il avait",
+    "source_hash": "774d78cc12107319",
+    "origin": "claude"
+  },
+  "website.lk.follow.kept": {
+    "text": "Les couleurs, la typographie et le logo propres au site Web ont été conservés. Partir de l’image de marque les remplace.",
+    "source_hash": "86554bda63ac4033",
+    "origin": "claude"
+  },
+  "website.lk.follow.own": {
+    "text": "Donner au site Web sa propre apparence",
+    "source_hash": "52cac409ace7fc7e",
+    "origin": "claude"
+  },
+  "website.lk.follow.ownHint": {
+    "text": "Elle part de ce que le site Web porte maintenant ; ensuite, chaque couleur se change ici.",
+    "source_hash": "9c49efe61a1065c1",
+    "origin": "claude"
+  },
+  "website.lk.startBrand": {
+    "text": "Partir de l’image de marque de la campagne",
+    "source_hash": "e7de05774ba49407",
+    "origin": "claude"
+  },
+  "website.lk.useBrand": {
+    "text": "Utiliser l’image de marque de la campagne",
+    "source_hash": "212960dc67c01305",
+    "origin": "claude"
+  },
+  "website.lk.alert.line": {
+    "text": "{bold} — chaque paire doit atteindre 4,5:1 avant que l’apparence puisse être enregistrée.",
+    "source_hash": "1abb830320468d1d",
+    "origin": "claude"
+  },
+  "website.lk.alert.pairs": {
+    "text": {
+      "one": "Une paire de couleurs est trop difficile à lire",
+      "many": "{count} paires de couleurs sont trop difficiles à lire",
+      "other": "{count} paires de couleurs sont trop difficiles à lire"
+    },
+    "source_hash": "0e3ab8f50d62c6cb",
+    "origin": "claude"
+  },
+  "website.lk.fix": {
+    "text": "Corriger",
+    "source_hash": "e9b21c2e89f79128",
+    "origin": "claude"
+  },
+  "website.lk.fixOne": {
+    "text": "Corriger : {label}",
+    "source_hash": "54090c6df95725b6",
+    "origin": "claude"
+  },
+  "website.lk.try": {
+    "text": "Essayez une apparence ici : rien ne change sur le site tant que vous ne l’utilisez pas.",
+    "source_hash": "b95e53629502163d",
+    "origin": "claude"
+  },
+  "website.lk.backTo": {
+    "text": "Revenir à l’apparence du {day}",
+    "source_hash": "e63a03f17971fd24",
+    "origin": "claude"
+  },
+  "website.lk.ask.dirty": {
+    "text": "Le site Web prend tout de suite le logo, les couleurs, la typographie et les coins de Paramètres → Image de marque. La dernière apparence enregistrée est conservée pour y revenir ; ce que vous avez changé ici depuis ne l’est pas.",
+    "source_hash": "c023972925432836",
+    "origin": "claude"
+  },
+  "website.lk.ask.clean": {
+    "text": "Le site Web prend tout de suite le logo, les couleurs, la typographie et les coins de Paramètres → Image de marque. Sa propre apparence est conservée pour y revenir.",
+    "source_hash": "2dd05647ab1a0f70",
+    "origin": "claude"
+  },
+  "website.lk.ask.yes": {
+    "text": "Oui, l’utiliser",
+    "source_hash": "9deb0371252f2136",
+    "origin": "claude"
+  },
+  "website.lk.ask.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "website.lk.details": {
+    "text": "Changer les détails",
+    "source_hash": "64472863420d2a89",
+    "origin": "claude"
+  },
+  "website.lk.heads.title": {
+    "text": "Titres",
+    "source_hash": "b572294505664136",
+    "origin": "claude"
+  },
+  "website.lk.heads.sizes": {
+    "text": "Taille des titres",
+    "source_hash": "c45d2671b1327af3",
+    "origin": "claude"
+  },
+  "website.lk.heads.modern": {
+    "text": "Moderne : des titres plus sobres, où le haut de chaque page reste l’élément le plus grand.",
+    "source_hash": "c35522fc5ff4f39e",
+    "origin": "claude"
+  },
+  "website.lk.heads.pop": {
+    "text": "Une ombre sous les grands titres",
+    "source_hash": "c88e3fd9915cd8ee",
+    "origin": "claude"
+  },
+  "website.lk.colours": {
+    "text": "Couleurs",
+    "source_hash": "8fb57d830734fa0a",
+    "origin": "claude"
+  },
+  "website.lk.read.title": {
+    "text": "Tout le monde peut-il le lire ?",
+    "source_hash": "6dc0d0a92b153513",
+    "origin": "claude"
+  },
+  "website.lk.read.hint": {
+    "text": "Chaque paire doit avoir un contraste d’au moins 4,5:1 (WCAG AA) — pour les personnes malvoyantes, et pour tout le monde dehors sur un téléphone.",
+    "source_hash": "23056538cc3bf1af",
+    "origin": "claude"
+  },
+  "website.lk.read.ok": {
+    "text": "{ratio} — facile à lire",
+    "source_hash": "c3a7f0467ff4fc43",
+    "origin": "claude"
+  },
+  "website.lk.read.bad": {
+    "text": "{ratio} — trop difficile à lire (il faut 4,5:1)",
+    "source_hash": "d06b707838b293f6",
+    "origin": "claude"
+  },
+  "website.lk.corners": {
+    "text": "Coins",
+    "source_hash": "9cc43e328468395a",
+    "origin": "claude"
+  },
+  "website.lk.logo.title": {
+    "text": "Logo",
+    "source_hash": "89a3ef4a58825946",
+    "origin": "claude"
+  },
+  "website.lk.logo.label": {
+    "text": "Le logo dans la barre de titre",
+    "source_hash": "be53984d8cca768b",
+    "origin": "claude"
+  },
+  "website.lk.logo.hint": {
+    "text": "Un PNG à fond transparent rend mieux sur la couleur de la marque.",
+    "source_hash": "365ba1efbf6b27ef",
+    "origin": "claude"
   }
 }

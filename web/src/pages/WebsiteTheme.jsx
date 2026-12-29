@@ -50,6 +50,7 @@ import './shifts.css';
 import '../editor.css';
 import './website.css';
 import './website-follow.css';
+import { t as wt } from '../insights-words.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -60,7 +61,7 @@ function ColorRow({ k, value, onChange }) {
   const bad = typed != null && typed !== '' && !hexOf(typed);
   return (
     <div className="wb-color">
-      <input type="color" className="wb-color__pick" value={value} aria-label={`${colorWords(k)}: pick a colour`}
+      <input type="color" className="wb-color__pick" value={value} aria-label={wt('website.lk.pick', { name: colorWords(k) })}
         onChange={(e) => onChange(e.target.value)} />
       <div className="wb-color__words">
         <label htmlFor={id}>{colorWords(k)}</label>
@@ -68,7 +69,7 @@ function ColorRow({ k, value, onChange }) {
           aria-invalid={bad ? 'true' : undefined} aria-describedby={bad ? `${id}-err` : undefined}
           onChange={(e) => { setTyped(e.target.value); const h = hexOf(e.target.value); if (h) onChange(h); }}
           onBlur={() => setTyped(null)} />
-        {bad && <p className="wb-field__err" id={`${id}-err`}>A colour like {ex('colour', '#4f46e5')}</p>}
+        {bad && <p className="wb-field__err" id={`${id}-err`}>{wt('website.lk.like', { example: ex('colour', '#4f46e5') })}</p>}
       </div>
     </div>
   );
@@ -80,7 +81,7 @@ function Sample({ t, org, added }) {
   // the catalogue's own starting words, or the campaign's (useSite).
   const band = defaultsFor('band');
   const cta = defaultsFor('hero').primaryCta?.label;
-  const first = cta && cta !== 'Volunteer' ? cta : 'Sign up';
+  const first = cta && cta !== 'Volunteer' ? cta : wt('website.lk.sample.signUp');
   const r = RADII.find((x) => x.value === t.radius)?.px ?? 10;
   const style = {
     '--s-brand': c.brand, '--s-brand-ink': c.brandInk, '--s-accent': c.accent, '--s-accent-ink': c.accentInk,
@@ -89,20 +90,20 @@ function Sample({ t, org, added }) {
     '--s-radius': `${r}px`, '--s-head': stackOf(t.fonts.heading, added), '--s-body': stackOf(t.fonts.body, added),
   };
   return (
-    <div className="wb-sample" style={style} aria-label="How it looks: a sample">
+    <div className="wb-sample" style={style} aria-label={wt('website.lk.sample.label')}>
       <div className="wb-sample__bar">
-        {t.logo?.url ? <img src={at(t.logo.url)} alt={t.logo.alt || org} className="wb-sample__logo" /> : <span className="wb-sample__org">{org || 'Your campaign'}</span>}
-        <span className="wb-sample__menu" aria-hidden="true">Menu</span>
-        <span className="wb-sample__btn wb-sample__btn--action">Donate</span>
+        {t.logo?.url ? <img src={at(t.logo.url)} alt={t.logo.alt || org} className="wb-sample__logo" /> : <span className="wb-sample__org">{org || wt('website.lk.sample.org')}</span>}
+        <span className="wb-sample__menu" aria-hidden="true">{wt('website.lk.sample.menu')}</span>
+        <span className="wb-sample__btn wb-sample__btn--action">{wt('website.lk.sample.donate')}</span>
       </div>
       <div className="wb-sample__page">
-        <p className="wb-sample__h">A headline in this type</p>
-        <p className="wb-sample__p">Words people read, on the page, with <span className="wb-sample__a">a link</span> in them.</p>
+        <p className="wb-sample__h">{wt('website.lk.sample.headline')}</p>
+        <p className="wb-sample__p">{wt('website.lk.sample.words', { link: <span key="a" className="wb-sample__a">{wt('website.lk.sample.link')}</span> })}</p>
         <div className="wb-sample__btns">
           <span className="wb-sample__btn">{first}</span>
-          <span className="wb-sample__btn wb-sample__btn--accent">Volunteer</span>
+          <span className="wb-sample__btn wb-sample__btn--accent">{wt('website.lk.sample.volunteer')}</span>
         </div>
-        <div className="wb-sample__panel"><b>A soft panel</b> — newsletters and forms sit on these.</div>
+        <div className="wb-sample__panel">{wt('website.lk.sample.panel', { bold: <b key="b">{wt('website.lk.sample.soft')}</b> })}</div>
       </div>
       <div className="wb-sample__band">
         <span className="wb-sample__bandh">{band.title} <mark>{band.highlight}</mark></span>
@@ -128,11 +129,11 @@ function FontsCard({ t, added, org, words, onChange }) {
   const p = profileFor(h);
   return (
     <section className="card" aria-labelledby="wb-th-type">
-      <h2 id="wb-th-type" className="wb-card-h">Fonts</h2>
-      <p className="wb-fonts__h" style={{ fontFamily: h.stack, fontWeight: p.weight, textTransform: p.case, letterSpacing: p.tracking }}>{org || 'Your campaign’s name'}</p>
-      <p className="wb-fonts__p" style={{ fontFamily: stackOf(t.fonts.body, added) }}>{words || 'We’re working for a city where everyone has a fair say.'}</p>
-      <p className="wb-fonts__names">{h.label} for headings · {(fontFor(t.fonts.body, added) || FONT_BY_VALUE.inter).label} for body text</p>
-      <button type="button" className="btn wb-tap" onClick={() => setOpen(true)}>Change fonts</button>
+      <h2 id="wb-th-type" className="wb-card-h">{wt('website.lk.fonts.title')}</h2>
+      <p className="wb-fonts__h" style={{ fontFamily: h.stack, fontWeight: p.weight, textTransform: p.case, letterSpacing: p.tracking }}>{org || wt('website.lk.fonts.org')}</p>
+      <p className="wb-fonts__p" style={{ fontFamily: stackOf(t.fonts.body, added) }}>{words || wt('website.lk.fonts.words')}</p>
+      <p className="wb-fonts__names">{wt('website.lk.fonts.names', { heading: h.label, body: (fontFor(t.fonts.body, added) || FONT_BY_VALUE.inter).label })}</p>
+      <button type="button" className="btn wb-tap" onClick={() => setOpen(true)}>{wt('website.lk.fonts.change')}</button>
       <FontSheet open={open} onClose={() => setOpen(false)} value={t.fonts} siteName={org} words={words}
         onPick={(fonts) => { onChange(fonts); setOpen(false); }} />
     </section>
@@ -172,10 +173,10 @@ function LookPreview({ pageId, theme }) {
   return (
     <figure className="wb-look-pv">
       <div className="wb-look-pv__box">
-        {url ? <iframe ref={frame} src={url} title="Your published home page in this look" className="wb-look-pv__frame" tabIndex={-1} />
-          : <p className="muted wb-look-pv__wait">Loading the preview…</p>}
+        {url ? <iframe ref={frame} src={url} title={wt('website.lk.pv.title')} className="wb-look-pv__frame" tabIndex={-1} />
+          : <p className="muted wb-look-pv__wait">{wt('website.lk.pv.loading')}</p>}
       </div>
-      <figcaption className="wb-field__hint">Your published home page in this look. Visitors see it once you use it.</figcaption>
+      <figcaption className="wb-field__hint">{wt('website.lk.pv.caption')}</figcaption>
     </figure>
   );
 }
@@ -185,7 +186,7 @@ function LookPreview({ pageId, theme }) {
 function LooksCard({ t, inUse, onPick, children }) {
   return (
     <section className="card" aria-labelledby="wb-th-skin">
-      <h2 id="wb-th-skin" className="wb-card-h">Looks</h2>
+      <h2 id="wb-th-skin" className="wb-card-h">{wt('website.lk.looks.title')}</h2>
       <div className="wb-skins" role="radiogroup" aria-labelledby="wb-th-skin">
         {siteLooks().map((s) => (
           <label key={s.key} className="wb-skin" data-on={t.skin === s.key ? '' : undefined}>
@@ -193,7 +194,7 @@ function LooksCard({ t, inUse, onPick, children }) {
             <span className="wb-skin__words">
               <span className="wb-skin__name">{s.label}</span>
               <span className="wb-skin__fonts">{(FONT_BY_VALUE[s.fonts.heading] || FONT_BY_VALUE.inter).label} · {(FONT_BY_VALUE[s.fonts.body] || FONT_BY_VALUE.inter).label}</span>
-              {inUse === s.key && <span className="wb-skin__use">In use</span>}
+              {inUse === s.key && <span className="wb-skin__use">{wt('website.lk.looks.inUse')}</span>}
             </span>
             <span className="wb-skin__dots" aria-hidden="true">
               {['brand', 'accent', 'ink', 'surface'].map((k) => <span key={k} style={{ background: s.colors[k] }} />)}
@@ -201,7 +202,7 @@ function LooksCard({ t, inUse, onPick, children }) {
           </label>
         ))}
       </div>
-      <p className="wb-field__hint">Picking one shows it in the preview; your logo stays. Nothing changes on the site until you use it.</p>
+      <p className="wb-field__hint">{wt('website.lk.looks.hint')}</p>
       {children}
     </section>
   );
@@ -262,7 +263,7 @@ export default function WebsiteTheme() {
       const r = await action(...(siteId ? ['site.microsite.save', { id: siteId, theme: t }] : ['site.settings.save', { theme: t }]));
       setSaved(t);
       setState({ state: 'saved', at: Date.now() });
-      say(['Saved — the site has its new look', ...(r?.notes || [])].join('. '));
+      say([wt('website.lk.said.saved'), ...(r?.notes || [])].join('. '));
       refresh(siteId ? ['microsite', siteId] : ['site']);
     } catch (e) {
       setState({ state: 'error', text: e.message });
@@ -278,7 +279,7 @@ export default function WebsiteTheme() {
       setT(back);
       setSaved(back);
       setState({ state: 'saved', at: Date.now() });
-      say(`The site has the look from ${day(before.at)} again`);
+      say(wt('website.lk.said.back', { day: day(before.at) }));
       refresh(['site']);
     } catch (e) {
       setState({ state: 'error', text: e.message });
@@ -298,7 +299,7 @@ export default function WebsiteTheme() {
       setSaved(own);
       setFollow(on);
       setAsking(false);
-      say(on ? 'The website now wears the campaign’s brand' : back === 'kept' ? 'The website has the look it had — change it here' : 'The website has its own look — change it here');
+      say(on ? wt('website.lk.said.brand') : back === 'kept' ? wt('website.lk.said.kept') : wt('website.lk.said.own'));
       refresh(['site']);
     } catch (e) {
       setState({ state: 'error', text: e.message });
@@ -327,39 +328,39 @@ export default function WebsiteTheme() {
             <SaveState state={state} />
             <button type="button" className="btn btn-primary ops-tap" onClick={save}
               disabled={!online || !dirty || failing.length > 0 || state?.state === 'saving'}>
-              {state?.state === 'saving' ? 'Saving…' : 'Use this look'}
+              {state?.state === 'saving' ? wt('website.lk.saving') : wt('website.lk.use')}
             </button>
           </div>
         )}
       </div>
       {!siteId && <WebsiteTabs />}
       {noSignal(q) && <NoSignal />}
-      {q.isPending && !noSignal(q) && <p className="muted">Loading…</p>}
+      {q.isPending && !noSignal(q) && <p className="muted">{wt('website.lk.loading')}</p>}
       {siteId ? <SiteGone q={q} id={siteId} /> : q.isError && !noSignal(q) && <p className="error" role="alert">{q.error.message}</p>}
       {shown && following && (
         <>
           <section className="card wb-follow" aria-labelledby="wb-th-follow">
-            <h2 id="wb-th-follow" className="wb-card-h">Following the campaign’s brand</h2>
-            <p className="wb-help">The website wears the logo, colours, type and corners set under {me?.role === 'manager' ? <Link to="/settings/brand">Settings → Brand</Link> : 'Settings → Brand (a manager’s)'}. Change them there and the website follows.</p>
+            <h2 id="wb-th-follow" className="wb-card-h">{wt('website.lk.follow.title')}</h2>
+            <p className="wb-help">{me?.role === 'manager' ? wt('website.lk.follow.help', { link: <Link key="l" to="/settings/brand">{wt('website.lk.follow.brand')}</Link> }) : wt('website.lk.follow.helpPlain')}</p>
             <SaveState state={state} />
             {keptLook ? (
               <>
                 <div className="wb-follow__acts">
                   <button type="button" className="btn wb-tap" disabled={!online || Boolean(switching)} onClick={() => switchTo(false, 'kept')}>
-                    {switching === 'kept' ? 'Working…' : 'Go back to the look it had'}
+                    {switching === 'kept' ? wt('website.lk.working') : wt('website.lk.follow.goBack')}
                   </button>
                   <button type="button" className="btn wb-tap" disabled={!online || Boolean(switching)} onClick={() => switchTo(false, 'brand')}>
-                    {switching === 'brand' ? 'Working…' : 'Start from the campaign’s brand'}
+                    {switching === 'brand' ? wt('website.lk.working') : wt('website.lk.startBrand')}
                   </button>
                 </div>
-                <p className="wb-field__hint">The website’s own colours, type and logo were kept. Starting from the brand replaces them.</p>
+                <p className="wb-field__hint">{wt('website.lk.follow.kept')}</p>
               </>
             ) : (
               <>
                 <button type="button" className="btn wb-tap" disabled={!online || Boolean(switching)} onClick={() => switchTo(false, 'brand')}>
-                  {switching ? 'Working…' : 'Give the website its own look'}
+                  {switching ? wt('website.lk.working') : wt('website.lk.follow.own')}
                 </button>
-                <p className="wb-field__hint">It starts from what the website wears now; then every colour is yours to change here.</p>
+                <p className="wb-field__hint">{wt('website.lk.follow.ownHint')}</p>
               </>
             )}
           </section>
@@ -372,43 +373,43 @@ export default function WebsiteTheme() {
         <>
           {failing.length > 0 && (
             <div className="wb-alert" role="alert">
-              <p><b>{failing.length === 1 ? 'One colour pair is' : `${failing.length} colour pairs are`} too hard to read</b> — every pair needs 4.5:1 before the look can be saved.</p>
+              <p>{wt('website.lk.alert.line', { bold: <b key="b">{wt('website.lk.alert.pairs', { n: failing.length, count: String(failing.length) })}</b> })}</p>
               {failing.map((p) => (
                 <div key={`${p.fg}-${p.bg}`} className="wb-alert__fix">
                   <span>{p.label}: {ratioWords(p.ratio)}</span>
-                  <button type="button" className="btn wb-tap" onClick={() => fix(p)}>Fix it<span className="ws-sr">: {p.label}</span></button>
+                  <button type="button" className="btn wb-tap" onClick={() => fix(p)}>{wt('website.lk.fix')}<span className="ws-sr">: {p.label}</span></button>
                 </div>
               ))}
             </div>
           )}
-          <p className="wb-help">Try a look here: nothing on the site changes until you use it.</p>
+          <p className="wb-help">{wt('website.lk.try')}</p>
           <div className="wb-theme">
             <div className="wb-theme__controls">
               <LooksCard t={t} inUse={inUse} onPick={pickSkin}>
                 {before && (
                   <button type="button" className="btn btn-quiet wb-tap wb-back" disabled={!online || state?.state === 'saving'} onClick={goBack}>
-                    Back to the look from {day(before.at)}
+                    {wt('website.lk.backTo', { day: day(before.at) })}
                   </button>
                 )}
                 {siteId && q.data?.brand_theme && (
-                  <button type="button" className="btn wb-tap wb-follow__use" onClick={() => setT((x) => full({ ...q.data.brand_theme, logo: x.logo }))}>Start from the campaign’s brand</button>
+                  <button type="button" className="btn wb-tap wb-follow__use" onClick={() => setT((x) => full({ ...q.data.brand_theme, logo: x.logo }))}>{wt('website.lk.startBrand')}</button>
                 )}
                 {!siteId && !asking && (
-                  <button type="button" className="btn wb-tap wb-follow__use" disabled={!online || Boolean(switching)} onClick={() => setAsking(true)}>Use the campaign’s brand</button>
+                  <button type="button" className="btn wb-tap wb-follow__use" disabled={!online || Boolean(switching)} onClick={() => setAsking(true)}>{wt('website.lk.useBrand')}</button>
                 )}
                 {asking && (
-                  <div className="wb-follow__ask" role="group" aria-label="Use the campaign’s brand">
-                    <span>The website takes the logo, colours, type and corners from Settings → Brand at once. {dirty ? 'The look you last saved is kept to go back to; what you changed here since is not.' : 'Its own look is kept to go back to.'}</span>
-                    <button type="button" className="btn wb-tap" disabled={!online || Boolean(switching)} onClick={() => switchTo(true)}>{switching ? 'Working…' : 'Yes, use it'}</button>
-                    <button type="button" className="btn btn-quiet wb-tap" disabled={Boolean(switching)} onClick={() => setAsking(false)}>No</button>
+                  <div className="wb-follow__ask" role="group" aria-label={wt('website.lk.useBrand')}>
+                    <span>{dirty ? wt('website.lk.ask.dirty') : wt('website.lk.ask.clean')}</span>
+                    <button type="button" className="btn wb-tap" disabled={!online || Boolean(switching)} onClick={() => switchTo(true)}>{switching ? wt('website.lk.working') : wt('website.lk.ask.yes')}</button>
+                    <button type="button" className="btn btn-quiet wb-tap" disabled={Boolean(switching)} onClick={() => setAsking(false)}>{wt('website.lk.ask.no')}</button>
                   </div>
                 )}
               </LooksCard>
 
-              <h2 className="wb-theme__more">Change the details</h2>
+              <h2 className="wb-theme__more">{wt('website.lk.details')}</h2>
               <section className="card" aria-labelledby="wb-th-heads">
-                <h2 id="wb-th-heads" className="wb-card-h">Headings</h2>
-                <p className="wb-field__label" id="wb-th-scale">Heading sizes</p>
+                <h2 id="wb-th-heads" className="wb-card-h">{wt('website.lk.heads.title')}</h2>
+                <p className="wb-field__label" id="wb-th-scale">{wt('website.lk.heads.sizes')}</p>
                 <div className="wb-radii" role="radiogroup" aria-labelledby="wb-th-scale">
                   {SCALES.map((x) => (
                     <label key={x.value} className="wb-radius" data-on={(t.scale || 'classic') === x.value ? '' : undefined}>
@@ -418,35 +419,35 @@ export default function WebsiteTheme() {
                     </label>
                   ))}
                 </div>
-                <p className="wb-field__hint">Modern: calmer headings, with the top of each page the biggest thing on it.</p>
+                <p className="wb-field__hint">{wt('website.lk.heads.modern')}</p>
                 {typeof t.pop === 'boolean' && siteLooks().some((l) => l.pop === true) && (
                   <div className="wb-toggle">
                     <input id="wb-pop" type="checkbox" className="wb-toggle__box" checked={t.pop} onChange={(e) => setT((x) => ({ ...x, pop: e.target.checked }))} />
-                    <label htmlFor="wb-pop">A shadow under big headings</label>
+                    <label htmlFor="wb-pop">{wt('website.lk.heads.pop')}</label>
                   </div>
                 )}
               </section>
 
               <section className="card" aria-labelledby="wb-th-colors">
-                <h2 id="wb-th-colors" className="wb-card-h">Colours</h2>
+                <h2 id="wb-th-colors" className="wb-card-h">{wt('website.lk.colours')}</h2>
                 <div className="wb-colors">
                   {COLOR_KEYS.map((k) => <ColorRow key={k} k={k} value={t.colors[k]} onChange={(v) => setColor(k, v)} />)}
                 </div>
               </section>
 
               <section className="card" aria-labelledby="wb-th-read">
-                <h2 id="wb-th-read" className="wb-card-h">Can everyone read it?</h2>
-                <p className="wb-field__hint">Each pair needs a contrast of at least 4.5:1 (WCAG AA) — for people with low vision, and for everyone outdoors on a phone.</p>
+                <h2 id="wb-th-read" className="wb-card-h">{wt('website.lk.read.title')}</h2>
+                <p className="wb-field__hint">{wt('website.lk.read.hint')}</p>
                 <ul className="wb-pairs">
                   {pairs.map((p) => (
                     <li key={`${p.fg}-${p.bg}`} className="wb-pair" data-ok={p.ok ? '' : undefined}>
                       <span className="wb-pair__sample" style={{ color: t.colors[p.fg], background: t.colors[p.bg] }} aria-hidden="true">Aa</span>
                       <span className="wb-pair__words">
                         <span className="wb-pair__label">{p.label}</span>
-                        <span className="wb-pair__ratio">{ratioWords(p.ratio)} — {p.ok ? 'easy to read' : 'too hard to read (needs 4.5:1)'}</span>
+                        <span className="wb-pair__ratio">{wt(p.ok ? 'website.lk.read.ok' : 'website.lk.read.bad', { ratio: ratioWords(p.ratio) })}</span>
                       </span>
                       {!p.ok && (
-                        <button type="button" className="btn wb-tap" onClick={() => fix(p)} aria-label={`Fix it: ${p.label}`}>Fix it</button>
+                        <button type="button" className="btn wb-tap" onClick={() => fix(p)} aria-label={wt('website.lk.fixOne', { label: p.label })}>{wt('website.lk.fix')}</button>
                       )}
                       {p.ok && <span className="wb-pair__ok" aria-hidden="true">✓</span>}
                     </li>
@@ -457,7 +458,7 @@ export default function WebsiteTheme() {
               <FontsCard t={t} added={added} org={org} words={words} onChange={(fonts) => setT((x) => ({ ...x, fonts }))} />
 
               <section className="card" aria-labelledby="wb-th-corners">
-                <h2 id="wb-th-corners" className="wb-card-h">Corners</h2>
+                <h2 id="wb-th-corners" className="wb-card-h">{wt('website.lk.corners')}</h2>
                 <div className="wb-radii" role="radiogroup" aria-labelledby="wb-th-corners">
                   {RADII.map((r) => (
                     <label key={r.value} className="wb-radius" data-on={t.radius === r.value ? '' : undefined}>
@@ -470,9 +471,9 @@ export default function WebsiteTheme() {
               </section>
 
               <section className="card" aria-labelledby="wb-th-logo">
-                <h2 id="wb-th-logo" className="wb-card-h">Logo</h2>
-                <ImageField plain id="wb-logo" label="The logo in the title bar" value={t.logo}
-                  hint="A PNG with a see-through background works best on the brand colour."
+                <h2 id="wb-th-logo" className="wb-card-h">{wt('website.lk.logo.title')}</h2>
+                <ImageField plain id="wb-logo" label={wt('website.lk.logo.label')} value={t.logo}
+                  hint={wt('website.lk.logo.hint')}
                   onChange={(v) => setT((x) => ({ ...x, logo: v }))} />
               </section>
             </div>
