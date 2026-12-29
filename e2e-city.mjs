@@ -186,7 +186,7 @@ await vpage.reload({ waitUntil: 'domcontentloaded' });
 await vpage.waitForSelector('[data-testid="my-turf"]', { timeout: 15000 });
 const turfText = (await vpage.locator('[data-testid="my-turf"]').innerText()).replace(/\s+/g, ' ');
 check('the captain sees their turf: its crew, its lit blocks, and that none are dark',
-  /Your turf: East side/.test(turfText) && /2 of 2 blocks lit/.test(turfText) && /Crew: Marco Manager and Vi Volunteer/.test(turfText) && /Every block with someone on file is lit/.test(turfText), turfText);
+  /Your turf: East side/.test(turfText) && /2 of 2 blocks lit/.test(turfText) && /Crew: Marco Manager and Vi Volunteer/.test(turfText) && /Nobody has signed up through your crew’s share links yet\. Get your link/.test(turfText) && /Every block with someone on file is lit/.test(turfText), turfText);
 check('390: Today with the turf card fits', await vpage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
 await vpage.locator('[data-testid="my-turf"]').scrollIntoViewIfNeeded();
 await vpage.screenshot({ path: `${SHOTS}/08-my-turf-390.png` });

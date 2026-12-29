@@ -250,10 +250,23 @@ api.get('/blocks/captain', async (c) => {
   const ctx = c.get('ctx');
   const { rows, owners, turfs, scope } = await rowsFor(db, ctx.workspaceId, false);
   const mine = scope.unit === 'block' ? turfs.filter((t) => t.captain === ctx.user.id) : [];
+  // What the crew's own share links brought in (site_actions.referrer_id,
+  // ext/socials): one number a turf, the captain's own link included.
+  const brought = new Map();
+  for (const t of mine) {
+    brought.set(t.id, (await db.query(
+      `select count(distinct a.person_id)::int as n
+         from site_actions a
+         join persons p on p.id = a.referrer_id and p.workspace_id = a.workspace_id and p.deleted_at is null
+         join users u on lower(u.email) = lower(p.email)
+        where a.workspace_id = $1 and a.person_id is not null and u.id = any($2::uuid[])`,
+      [ctx.workspaceId, t.members.map((m) => m.id)],
+    )).rows[0].n);
+  }
   return c.json({
     turfs: mine.map((t) => {
       const dark = rows.filter((r) => owners.get(r.id) === t.id && r.people > 0 && !r.lit).map((r) => r.name);
-      return { id: t.id, name: t.name, color: t.color, crew: t.crew, blocks: t.blocks, lit: t.lit, dark: dark.slice(0, DARK_SHOWN), dark_more: Math.max(0, dark.length - DARK_SHOWN) };
+      return { id: t.id, name: t.name, color: t.color, crew: t.crew, blocks: t.blocks, lit: t.lit, brought: brought.get(t.id) || 0, dark: dark.slice(0, DARK_SHOWN), dark_more: Math.max(0, dark.length - DARK_SHOWN) };
     }),
   });
 });
