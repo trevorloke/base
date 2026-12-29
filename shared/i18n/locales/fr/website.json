@@ -3691,5 +3691,210 @@
     "text": "« {title} » est de retour, à /{slug} (son adresse était prise)",
     "source_hash": "c08ef9cbd9f7aa57",
     "origin": "claude"
+  },
+  "website.nw.title": {
+    "text": "Nouvelles",
+    "source_hash": "6438790cffa7ab7b",
+    "origin": "claude"
+  },
+  "website.nw.back": {
+    "text": "← Nouvelles",
+    "source_hash": "75599cdebce98e87",
+    "origin": "claude"
+  },
+  "website.nw.newPost": {
+    "text": "Nouvel article",
+    "source_hash": "4dddef50d80f76b8",
+    "origin": "claude"
+  },
+  "website.nw.untitled": {
+    "text": "Article sans titre",
+    "source_hash": "c7fd9b6f68f9b455",
+    "origin": "claude"
+  },
+  "website.nw.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.nw.none": {
+    "text": "Aucune nouvelle pour l’instant. Les articles s’affichent sur la page Nouvelles du site et dans ses sections Nouvelles.",
+    "source_hash": "83ab9c63243bd578",
+    "origin": "claude"
+  },
+  "website.nw.gone": {
+    "text": "Cet article n’existe plus — il a peut-être été supprimé.",
+    "source_hash": "30539fad14a659f9",
+    "origin": "claude"
+  },
+  "website.nw.publishedOn": {
+    "text": "Publié le {day}",
+    "source_hash": "73a70540a249a45c",
+    "origin": "claude"
+  },
+  "website.nw.draft": {
+    "text": "Brouillon",
+    "source_hash": "a8d33036c986e58c",
+    "origin": "claude"
+  },
+  "website.nw.notSaved": {
+    "text": "Pas encore enregistré",
+    "source_hash": "6a64bb88486583b5",
+    "origin": "claude"
+  },
+  "website.nw.notOnSite": {
+    "text": "Pas encore sur le site",
+    "source_hash": "e95c901d66be5485",
+    "origin": "claude"
+  },
+  "website.nw.unpublish": {
+    "text": "Dépublier",
+    "source_hash": "22dfb27216ef6a25",
+    "origin": "claude"
+  },
+  "website.nw.publish": {
+    "text": "Publier",
+    "source_hash": "ef5fe6d830ae028f",
+    "origin": "claude"
+  },
+  "website.nw.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "website.nw.saveChanges": {
+    "text": "Enregistrer les changements",
+    "source_hash": "ee991dd91bb9dc72",
+    "origin": "claude"
+  },
+  "website.nw.saveDraft": {
+    "text": "Enregistrer le brouillon",
+    "source_hash": "f9adb81cfbda3500",
+    "origin": "claude"
+  },
+  "website.nw.more": {
+    "text": "Plus d’options pour cet article",
+    "source_hash": "85ff6939b155eb32",
+    "origin": "claude"
+  },
+  "website.nw.view": {
+    "text": "Voir sur le site",
+    "source_hash": "9c3b94b603bb7510",
+    "origin": "claude"
+  },
+  "website.nw.delete": {
+    "text": "Supprimer cet article",
+    "source_hash": "f2492a6c54c10652",
+    "origin": "claude"
+  },
+  "website.nw.tabs": {
+    "text": "Rédiger ou voir l’article",
+    "source_hash": "3e29a2fd5d7e627a",
+    "origin": "claude"
+  },
+  "website.nw.write": {
+    "text": "Rédiger",
+    "source_hash": "af35db49bbf1b7f8",
+    "origin": "claude"
+  },
+  "website.nw.see": {
+    "text": "Aperçu",
+    "source_hash": "535c44a1c0c42b97",
+    "origin": "claude"
+  },
+  "website.nw.look": {
+    "text": "L’article tel qu’il apparaîtra",
+    "source_hash": "fde054ac813dfdfb",
+    "origin": "claude"
+  },
+  "website.nw.yourTitle": {
+    "text": "Le titre de votre article",
+    "source_hash": "8d9113f33ba1bba8",
+    "origin": "claude"
+  },
+  "website.nw.yourWords": {
+    "text": "Les mots que vous écrivez s’affichent ici.",
+    "source_hash": "6920506ffe8de845",
+    "origin": "claude"
+  },
+  "website.nw.f.title": {
+    "text": "Titre",
+    "source_hash": "6f6d29cc8eed3585",
+    "origin": "claude"
+  },
+  "website.nw.f.picture": {
+    "text": "Image",
+    "source_hash": "8b4e97713841a8e1",
+    "origin": "claude"
+  },
+  "website.nw.f.body": {
+    "text": "L’article",
+    "source_hash": "38771281d5045a08",
+    "origin": "claude"
+  },
+  "website.nw.f.summary": {
+    "text": "Court résumé (affiché dans les listes et les partages)",
+    "source_hash": "b5b80da7f851c66b",
+    "origin": "claude"
+  },
+  "website.nw.f.address": {
+    "text": "Adresse",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "website.nw.f.addressHint": {
+    "text": "La changer modifie l’adresse en ligne : les liens vers l’ancienne ne fonctionneront plus.",
+    "source_hash": "bbd92aed1c837f25",
+    "origin": "claude"
+  },
+  "website.nw.err.picture": {
+    "text": "L’image : décrivez-la pour les personnes qui ne peuvent pas la voir",
+    "source_hash": "95dcbd42002fa945",
+    "origin": "claude"
+  },
+  "website.nw.err.body": {
+    "text": "L’article : une de ses images n’a pas de description",
+    "source_hash": "94bbff38594a4e07",
+    "origin": "claude"
+  },
+  "website.nw.err.title": {
+    "text": "Donnez un titre à l’article",
+    "source_hash": "ef78e5d3bb8b2f48",
+    "origin": "claude"
+  },
+  "website.nw.said.deleted": {
+    "text": "« {title} » supprimé",
+    "source_hash": "264b28249f10f292",
+    "origin": "claude"
+  },
+  "website.nw.said.back": {
+    "text": "« {title} » est de retour",
+    "source_hash": "eeb5f01935ddc63a",
+    "origin": "claude"
+  },
+  "website.nw.said.backAt": {
+    "text": "« {title} » est de retour, à /news/{slug}",
+    "source_hash": "dfbdb97856384429",
+    "origin": "claude"
+  },
+  "website.nw.said.published": {
+    "text": "Publié — il est sur le site",
+    "source_hash": "97e452383bcb7973",
+    "origin": "claude"
+  },
+  "website.nw.said.unpublished": {
+    "text": "Dépublié — c’est maintenant un brouillon",
+    "source_hash": "bf9d6045c81ec84d",
+    "origin": "claude"
+  },
+  "website.nw.said.saved": {
+    "text": "Enregistré — le site a le changement",
+    "source_hash": "99eb585d01107cbc",
+    "origin": "claude"
+  },
+  "website.nw.said.draft": {
+    "text": "Enregistré comme brouillon",
+    "source_hash": "cfe10b10b173cb2a",
+    "origin": "claude"
   }
 }
