@@ -256,6 +256,12 @@ try {
     const lookText = await page.locator('.wb-page').first().innerText().catch(() => '');
     check('The website’s Look reads in French', /Utiliser cette apparence/.test(lookText) && /Changer les détails/.test(lookText) && /Tout le monde peut-il le lire/.test(lookText) && /Changer les polices/.test(lookText) && /Téléverser une (image|autre)/.test(lookText) && !/Use this look|Change the details|Can everyone read it/.test(lookText), lookText.slice(0, 300));
 
+    // The website's Pages list reads in French.
+    await page.goto(`${BASE}/admin/website/pages`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Nouvelle page').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const pagesText = await page.locator('.wb-page').first().innerText().catch(() => '');
+    check('The website’s Pages read in French', /Nouvelle page/.test(pagesText) && /L’ordre du menu/.test(pagesText) && /Dans le menu/.test(pagesText) && !/New page|In the menu|The menu’s order/.test(pagesText), pagesText.slice(0, 300));
+
     // The list of other websites reads in French.
     await page.goto(`${BASE}/admin/website/sites`, { waitUntil: 'domcontentloaded' });
     await page.getByText('Aucun autre site Web').first().waitFor({ timeout: 15000 }).catch(() => {});
