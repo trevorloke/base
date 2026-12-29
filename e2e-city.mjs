@@ -293,6 +293,37 @@ await sleep(300);
 check('390: a province fits', await fits());
 check('a volunteer’s own blocks leave their Today on a map of ridings', (await vapi('/blocks/mine')).json.loaded === false);
 
+// ── A ward city: the same screen counts wards, and one ward is worked like a riding ──
+await page.setViewportSize({ width: 1360, height: 900 });
+await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+check('the form offers one ward and a city ward by ward', await scopeForm.locator('input[value="ward"]').count() === 1 && await scopeForm.locator('input[value="wards"]').count() === 1);
+await scopeForm.locator('input[value="wards"]').check();
+const pctLabel = (await scopeForm.innerText()).replace(/\s+/g, ' ');
+check('a city of wards asks what share of a ward lights it', /A ward lights when this share/.test(pctLabel) && await scopeForm.locator('.city-scope__pct').inputValue() === '1', pctLabel.slice(0, 300));
+await scopeForm.locator('.city-scope__pct').fill('50');
+await scopeForm.locator('button[type="submit"]').click();
+await page.waitForFunction(() => document.querySelector('h1')?.textContent === 'City wards', null, { timeout: 15000 });
+const wardsFile = { type: 'FeatureCollection', features: [
+  sq(49.185, -122.855, { WARD_NAME: 'Ward 1' }), sq(49.185, -122.845, { WARD_NAME: 'Ward 2' }), sq(54.0, -125.0, { WARD_NAME: 'Ward 3' }),
+] };
+await page.evaluate(() => document.querySelectorAll('details.city-again').forEach((d) => { d.open = true; }));
+const wloadText = (await page.locator('.city-load').innerText()).replace(/\s+/g, ' ');
+check('the loader asks for a wards file', /Wards file \(GeoJSON\)/.test(wloadText) && /Load wards/.test(wloadText) && !/Ridings/.test(wloadText), wloadText.slice(0, 300));
+await files.nth(0).setInputFiles(asFile('wards.geojson', wardsFile));
+await go.click();
+await page.waitForFunction(() => /Loaded 3 wards/.test(document.querySelector('.city-load')?.textContent || ''), null, { timeout: 15000 });
+await sleep(600);
+const wtext = (await page.locator('.ops-page, main').first().innerText()).replace(/\s+/g, ' ');
+check('the screen speaks of wards and says the rule', /City wards/.test(wtext) && /A ward lights up once 50% of the people on file/.test(wtext) && /wards? lit of 3/.test(wtext) && !/ridings? lit|Regions|blocks lit/i.test(wtext), wtext.slice(0, 1200));
+check('1360: a city of wards fits', await fits());
+await page.screenshot({ path: `${SHOTS}/11-wards-1360.png`, fullPage: true });
+await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+await scopeForm.locator('input[value="ward"]').check();
+check('one ward lights like a block map: no share is asked', await scopeForm.locator('.city-scope__pct').count() === 0);
+await scopeForm.locator('button[type="submit"]').click();
+await page.waitForFunction(() => document.querySelector('h1')?.textContent === 'Ward', null, { timeout: 15000 });
+check('one ward is titled Ward and counts blocks again', true);
+
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();
 const failed = results.filter((r) => !r).length;

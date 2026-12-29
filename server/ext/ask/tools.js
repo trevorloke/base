@@ -106,7 +106,7 @@ registerAgentTool('ask.signs', {
 });
 
 registerAgentTool('ask.city', {
-  about: 'The campaign’s map and win meter. `unit` says what it counts: blocks (a city, or one riding) or ridings (a whole province or the country), and `group` what they are grouped by (neighbourhood, region or province); use those words in the answer. Gives how many units are lit (enough of the people living there have had a real conversation with the campaign), the win meter, and each group’s lit units against what it needs. The fields named blocks and neighbourhoods hold the units and groups whatever they are. Empty when nothing is loaded.',
+  about: 'The campaign’s map and win meter. `unit` says what it counts: blocks (a city, one ward or one riding), wards (a city counted ward by ward) or ridings (a whole province or the country), and `group` what they are grouped by (neighbourhood, region or province); use those words in the answer. Gives how many units are lit (enough of the people living there have had a real conversation with the campaign), the win meter, and each group’s lit units against what it needs. The fields named blocks and neighbourhoods hold the units and groups whatever they are. Empty when nothing is loaded.',
   input: z.object({}),
   run: async (db, ctx) => {
     const c = await cityNumbers(db, ctx.workspaceId);
