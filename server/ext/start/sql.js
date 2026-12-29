@@ -95,6 +95,8 @@ create index if not exists start_signups_email on start_signups (lower(email));
 alter table start_signups add column if not exists from_hash text;
 -- The level of an election campaign (rules.js LEVELS), where the form asked.
 alter table start_signups add column if not exists level text;
+-- A municipal seat elected by ward, where the form's box was ticked.
+alter table start_signups add column if not exists ward boolean not null default false;
 create index if not exists start_signups_from_open on start_signups (from_hash) where state = 'checkout';
 create table if not exists start_state (
   id int primary key check (id = 1),

@@ -651,7 +651,7 @@ const setUpBody = (row) => ({
   v: 2, request_id: row.id, host: new URL(row.public_url).host, plan: 'free', kind: row.kind,
   campaign: { name: row.org_name, office: row.office, country: row.country, region: row.region, city: row.city, election_date: row.election_date },
   admin: row.admin, terms: row.terms,
-  place: { tz: row.tz, province: row.province, city: row.city, jurisdiction: row.jurisdiction, public_url: row.public_url },
+  place: { tz: row.tz, province: row.province, city: row.city, jurisdiction: row.jurisdiction, public_url: row.public_url, ...(row.ward === true ? { map_scope: 'ward' } : {}) },
   first_use: row.first_use,
 });
 
@@ -674,7 +674,7 @@ test('the paid rows, as a ready server is set up from them: oldest first, each h
   assert.equal(r.json.ok, true);
   assert.deepEqual(r.json.rows.map((x) => x.id), [bc.id, on.id, us.id], 'oldest paid first');
   assert.deepEqual(r.json.rows[0], {
-    id: bc.id, slug: bc.slug, kind: 'candidate', org_name: 'Larkspur for Council', office: 'City council', level: null, election_date: '2030-10-19',
+    id: bc.id, slug: bc.slug, kind: 'candidate', org_name: 'Larkspur for Council', office: 'City council', level: null, ward: false, election_date: '2030-10-19',
     country: 'CA', region: 'BC', city: 'Surrey', tz: 'America/Vancouver', jurisdiction: 'bc-municipal', province: 'BC',
     public_url: `https://${bc.slug}.base.win`, first_use: ['people', 'events'], admin: { name: 'Avery Chen', email: bc.email, phone: PHONE },
     terms: { version: TERMS_VERSION, accepted_at: bc.terms_at.toISOString() }, paid_at: bc.paid_at.toISOString(), livemode: true,
@@ -1330,4 +1330,21 @@ test('a paid row carries its level, and the rules that follow: federal anywhere 
     const setUp = bootstrapV2Input.safeParse(setUpBody(row));
     assert.ok(setUp.success, JSON.stringify(setUp.error?.issues));
   }
+});
+
+test('a ward seat: the paid row says so, and only then does the set-up carry where the map starts', async () => {
+  await setAside();
+  const ago = (m) => new Date(Date.now() - m * MINUTE);
+  const ward = await rowIn('paid', { level: 'municipal', ward: true, office: 'City council, Ward 3', paid_at: ago(2) });
+  const city = await rowIn('paid', { level: 'municipal', paid_at: ago(1) });
+  const r = await ops('paid', { limit: 5 });
+  assert.deepEqual(r.json.rows.map((x) => [x.id, x.ward]), [[ward.id, true], [city.id, false]]);
+  const [wardBody, cityBody] = r.json.rows.map(setUpBody);
+  assert.equal(wardBody.place.map_scope, 'ward');
+  assert.ok(!('map_scope' in cityBody.place), 'every other sign-up’s set-up is as it was');
+  for (const b of [wardBody, cityBody]) {
+    const setUp = bootstrapV2Input.safeParse(b);
+    assert.ok(setUp.success, JSON.stringify(setUp.error?.issues));
+  }
+  assert.equal(bootstrapV2Input.safeParse({ ...wardBody, place: { ...wardBody.place, map_scope: 'country' } }).success, false, 'only a ward is said at sign-up');
 });
