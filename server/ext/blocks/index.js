@@ -54,6 +54,8 @@ create table if not exists blocks (
   created_at timestamptz not null default now()
 );
 create index if not exists blocks_ws_idx on blocks (workspace_id, neighbourhood);
+-- The holes cut out of a block that wraps another, each as pts is kept.
+alter table blocks add column if not exists holes jsonb not null default '[]'::jsonb;
 -- A turf's captain: one of the people it is given to (turf.captain). Taking
 -- the turf from them takes this with it, since it is on their row.
 alter table turf_members add column if not exists captain boolean not null default false;
@@ -124,13 +126,13 @@ export const actions = {
         const part = blocks.slice(at, at + PER);
         const vals = [];
         const marks = part.map((b, i) => {
-          const sh = shapeOf(b.polygon);
-          vals.push(newId(), b.name, b.neighbourhood, JSON.stringify(b.polygon), sh.s, sh.w, sh.n, sh.e, sh.pts);
-          const o = i * 9 + 2;
-          return `($${o + 1}, $1, $${o + 2}, $${o + 3}, $${o + 4}::jsonb, $${o + 5}, $${o + 6}, $${o + 7}, $${o + 8}, $${o + 9}, $2)`;
+          const sh = shapeOf(b.polygon, b.holes);
+          vals.push(newId(), b.name, b.neighbourhood, JSON.stringify(b.polygon), sh.s, sh.w, sh.n, sh.e, sh.pts, JSON.stringify(sh.holes));
+          const o = i * 10 + 2;
+          return `($${o + 1}, $1, $${o + 2}, $${o + 3}, $${o + 4}::jsonb, $${o + 5}, $${o + 6}, $${o + 7}, $${o + 8}, $${o + 9}, $2, $${o + 10}::jsonb)`;
         });
         await tx.query(
-          `insert into blocks (id, workspace_id, name, neighbourhood, polygon, s, w, n, e, pts, source) values ${marks.join(', ')}`,
+          `insert into blocks (id, workspace_id, name, neighbourhood, polygon, s, w, n, e, pts, source, holes) values ${marks.join(', ')}`,
           [ctx.workspaceId, input.source || null, ...vals],
         );
       }

@@ -1,7 +1,54 @@
 {
   "_": "Built by scripts/whatsnew-build.mjs from docs/releases/. Do not edit; run the script.",
-  "latest": "2026-12-28",
+  "latest": "2026-12-29",
   "releases": [
+    {
+      "id": "2026-12-29",
+      "release": "2026-12-29",
+      "fix": 0,
+      "items": [
+        {
+          "kind": "fix",
+          "text": "City and Path to win no longer count a person on two blocks or two turfs."
+        },
+        {
+          "kind": "fix",
+          "text": "A block that wraps another keeps its hole, and takes the smallest area that holds it."
+        },
+        {
+          "kind": "change",
+          "text": "The map covers a city, one riding, a province or the country. A manager sets which."
+        },
+        {
+          "kind": "change",
+          "text": "Municipal campaigns can work one ward, or count a whole city ward by ward."
+        },
+        {
+          "kind": "change",
+          "text": "A provincial or federal campaign is shown its own race, not City council."
+        },
+        {
+          "kind": "change",
+          "text": "A turf has a named captain, picked by the desk from its crew on the City screen."
+        },
+        {
+          "kind": "change",
+          "text": "A captain's Today shows their turf, its dark blocks and what the crew's links brought in."
+        },
+        {
+          "kind": "change",
+          "text": "A captain can ask their own crew to a shift that is short. No text or email is sent."
+        },
+        {
+          "kind": "change",
+          "text": "A member's map fills the lit blocks of their own turfs in the turf's colour."
+        },
+        {
+          "kind": "change",
+          "text": "French drafts for Signs and the website screens, for a fluent reader to check first."
+        }
+      ]
+    },
     {
       "id": "2026-12-28",
       "release": "2026-12-28",
@@ -271,58 +318,6 @@
         {
           "kind": "change",
           "text": "A manager can delete a person for good, once a manager turns it on in Settings."
-        }
-      ]
-    },
-    {
-      "id": "2026-12-01",
-      "release": "2026-12-01",
-      "fix": 0,
-      "items": [
-        {
-          "kind": "change",
-          "text": "A house's suites read \"Suite B\", not \"Unit B\", on more lists, reports and downloads."
-        },
-        {
-          "kind": "change",
-          "text": "Subscribers shows people who unsubscribe by link without ever being on your list."
-        },
-        {
-          "kind": "change",
-          "text": "The foot of every screen names the version and links to what changed."
-        },
-        {
-          "kind": "fix",
-          "text": "Path to win's election day reaches connected Google Calendars when GOTV has no day."
-        },
-        {
-          "kind": "fix",
-          "text": "At a house on the map, a door reads Done once a No answer uses its last try."
-        },
-        {
-          "kind": "fix",
-          "text": "A text's length limit counts the Authorized by line and the STOP line sent with it."
-        },
-        {
-          "kind": "fix",
-          "text": "Today counts a test email sent without the Authorized by line."
-        },
-        {
-          "kind": "fix",
-          "text": "Theme's preview no longer shows the builder's empty picture box."
-        },
-        {
-          "kind": "fix",
-          "text": "Team saves an invite before its email goes, so slow mail never holds the save."
-        },
-        {
-          "kind": "fix",
-          "text": "A campaign set up with a typed map area opens its maps at a zoom that fits it."
-        }
-      ],
-      "next": [
-        {
-          "text": "Texts: STOP and other opt-out words in 17 languages are honoured."
         }
       ]
     }
