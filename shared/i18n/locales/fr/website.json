@@ -3531,5 +3531,165 @@
     "text": "{title} ({path}) — pas encore sur le site",
     "source_hash": "d170aaae6990b2ad",
     "origin": "claude"
+  },
+  "website.pg.title": {
+    "text": "Pages",
+    "source_hash": "f71c22cafb18cb19",
+    "origin": "claude"
+  },
+  "website.pg.titleOf": {
+    "text": "Pages de {name}",
+    "source_hash": "66e2cea90c742ba0",
+    "origin": "claude"
+  },
+  "website.pg.newPage": {
+    "text": "Nouvelle page",
+    "source_hash": "0f21cc36d4239cb1",
+    "origin": "claude"
+  },
+  "website.pg.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.pg.help": {
+    "text": "L’ordre du menu : faites glisser une page par sa poignée — ou touchez la poignée, puis « Déplacer ici ».",
+    "source_hash": "e769c183384a2e4c",
+    "origin": "claude"
+  },
+  "website.pg.listLabel": {
+    "text": "Pages, dans l’ordre du menu",
+    "source_hash": "dc73d919df5b9973",
+    "origin": "claude"
+  },
+  "website.pg.inMenu": {
+    "text": "Dans le menu",
+    "source_hash": "8efd67bbbecd59ed",
+    "origin": "claude"
+  },
+  "website.pg.view": {
+    "text": "Voir sur le site",
+    "source_hash": "9c3b94b603bb7510",
+    "origin": "claude"
+  },
+  "website.pg.duplicate": {
+    "text": "Dupliquer",
+    "source_hash": "72db17268c511c7e",
+    "origin": "claude"
+  },
+  "website.pg.delete": {
+    "text": "Supprimer",
+    "source_hash": "06a9920f0fc41c12",
+    "origin": "claude"
+  },
+  "website.pg.moving": {
+    "text": "Déplacement de {title} — touchez « Déplacer ici » sur la ligne dont elle doit prendre la place.",
+    "source_hash": "2804fa194b3e31fa",
+    "origin": "claude"
+  },
+  "website.pg.cancel": {
+    "text": "Annuler",
+    "source_hash": "cdeb8cd9b3017135",
+    "origin": "claude"
+  },
+  "website.pg.st.draft": {
+    "text": "Brouillon",
+    "source_hash": "a8d33036c986e58c",
+    "origin": "claude"
+  },
+  "website.pg.st.changed": {
+    "text": "Sur le site · changements non publiés",
+    "source_hash": "facae6489a345172",
+    "origin": "claude"
+  },
+  "website.pg.st.live": {
+    "text": "Sur le site",
+    "source_hash": "b33c8d270d2fc7c8",
+    "origin": "claude"
+  },
+  "website.pg.new.what": {
+    "text": "À quoi sert cette page ?",
+    "source_hash": "bdd61aed77f4e3a1",
+    "origin": "claude"
+  },
+  "website.pg.new.pickKind": {
+    "text": "Choisissez à quoi sert la page",
+    "source_hash": "1e83d3527b1ef36b",
+    "origin": "claude"
+  },
+  "website.pg.new.giveName": {
+    "text": "Donnez un nom à la page",
+    "source_hash": "41bb8ac06c48a204",
+    "origin": "claude"
+  },
+  "website.pg.new.name": {
+    "text": "Nom de la page",
+    "source_hash": "d10fe8265965f2c3",
+    "origin": "claude"
+  },
+  "website.pg.new.change": {
+    "text": "Changer",
+    "source_hash": "5dc7aafb477732a2",
+    "origin": "claude"
+  },
+  "website.pg.new.changeAddress": {
+    "text": "Changer l’adresse",
+    "source_hash": "fbd91121b9d7c043",
+    "origin": "claude"
+  },
+  "website.pg.new.address": {
+    "text": "Adresse",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "website.pg.new.making": {
+    "text": "Création…",
+    "source_hash": "f745b9b379407c53",
+    "origin": "claude"
+  },
+  "website.pg.new.make": {
+    "text": "Créer la page",
+    "source_hash": "3c88f78f4b7f9d40",
+    "origin": "claude"
+  },
+  "website.pg.said.moved": {
+    "text": "« {title} » déplacée en position {place} sur {total}",
+    "source_hash": "aa0d5087c2ce759b",
+    "origin": "claude"
+  },
+  "website.pg.said.inMenu": {
+    "text": "« {title} » est dans le menu",
+    "source_hash": "12aac542f6b97e9b",
+    "origin": "claude"
+  },
+  "website.pg.said.inMenuLater": {
+    "text": "« {title} » sera dans le menu une fois publiée",
+    "source_hash": "de5be8a454193f4d",
+    "origin": "claude"
+  },
+  "website.pg.said.outMenu": {
+    "text": "« {title} » n’est plus dans le menu",
+    "source_hash": "3852d4b673898466",
+    "origin": "claude"
+  },
+  "website.pg.said.copied": {
+    "text": "Copiée — « {title} » est un brouillon",
+    "source_hash": "d0dcab08cc6b15e8",
+    "origin": "claude"
+  },
+  "website.pg.said.deleted": {
+    "text": "« {title} » supprimée",
+    "source_hash": "264b28249f10f292",
+    "origin": "claude"
+  },
+  "website.pg.said.back": {
+    "text": "« {title} » est de retour",
+    "source_hash": "eeb5f01935ddc63a",
+    "origin": "claude"
+  },
+  "website.pg.said.backAt": {
+    "text": "« {title} » est de retour, à /{slug} (son adresse était prise)",
+    "source_hash": "c08ef9cbd9f7aa57",
+    "origin": "claude"
   }
 }
