@@ -1654,6 +1654,18 @@ manager's loader for the city's file. It reads again every half minute.
   them. Many cities publish blocks with no names: then a second file of
   neighbourhood shapes places each block by its middle, and blocks are named
   by their place in the file. Loading again replaces what was there.
+  Where neighbourhood shapes overlap, the smallest one holding the block's
+  middle names it; a block that wraps another keeps its hole, so nobody is
+  counted on two blocks.
+- **Surrey is the first real city it was tried on** (Dec 2026): the 2,406
+  census blocks and nine communities the City of Surrey publishes on its
+  map server (`gisservices.surrey.ca`, layers `CensusData/6` and
+  `Public/Legal/14`), with 100,000 made-up people. `scripts/bench-city.mjs`
+  loads any city's two files the same way and times it: Surrey loads in
+  about 0.2 s and counts in about 0.6 s. The city's blocks are from the
+  2011 census; Statistics Canada's 2021 blocks would be the ones to load
+  for a campaign. What the real files exposed is pinned in
+  `server/test/blocks-real-city.test.js`.
 - **A block is lit once anyone living on it has had a real conversation
   with the campaign**: a logged contact that reached them, at the door, on
   the phone or by text. A knock nobody answered lights nothing. Nothing is

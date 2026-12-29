@@ -1,3 +1,5 @@
+import { sqlPolygon, sqlPoint } from '../../lib/geo.js';
+
 // The block model's counting, in SQL (a city is thousands of blocks and
 // hundreds of thousands of people: none of them is read into the server
 // one by one). Per block: the people on file who live on it, how many of
@@ -7,10 +9,11 @@
 // As a turf's people are found (ext/pathtowin/numbers.js): a block's bounds
 // narrow the read (persons_ws_geo_idx) and Postgres's own polygon test
 // keeps the people inside. On the edge counts as inside, so a person
-// placed exactly on a shared edge can count on both blocks.
+// placed exactly on a shared edge can count on both blocks. A person inside
+// a block's hole (blocks.holes) is not on that block.
 export const blockRows = async (db, ws) => (await db.query(
   `with b as materialized (
-     select id, name, neighbourhood, polygon, s, w, n, e, ('(' || pts || ')')::polygon as poly
+     select id, name, neighbourhood, polygon, s, w, n, e, holes, ${sqlPolygon('pts')} as poly
        from blocks where workspace_id = $1
    )
    select b.id, b.name, b.neighbourhood, b.polygon,
@@ -26,7 +29,9 @@ export const blockRows = async (db, ws) => (await db.query(
              from persons p
             where p.workspace_id = $1 and p.deleted_at is null and p.lat is not null
               and p.lat >= b.s and p.lat <= b.n and p.lng >= b.w and p.lng <= b.e
-              and point(p.lng, p.lat) <@ b.poly
+              and ${sqlPoint()} <@ b.poly
+              and not exists (select 1 from jsonb_array_elements_text(b.holes) h(v)
+                               where ${sqlPoint()} <@ ${sqlPolygon('h.v')})
          ) i
      ) per
     order by b.neighbourhood, b.name, b.id`,
@@ -64,7 +69,7 @@ export const turfCrews = async (db, ws) => {
 // from and to, when given, keep only the conversations in that stretch of time.
 export const myBlocks = async (db, ws, userId, from = null, to = null) => (await db.query(
   `with b as materialized (
-     select id, s, w, n, e, ('(' || pts || ')')::polygon as poly from blocks where workspace_id = $1
+     select id, s, w, n, e, holes, ${sqlPolygon('pts')} as poly from blocks where workspace_id = $1
    )
    select b.id, per.at
      from b
@@ -77,7 +82,9 @@ export const myBlocks = async (db, ws, userId, from = null, to = null) => (await
           and ($4::timestamptz is null or c.created_at <= $4::timestamptz)
           and p.deleted_at is null and p.lat is not null
           and p.lat >= b.s and p.lat <= b.n and p.lng >= b.w and p.lng <= b.e
-          and point(p.lng, p.lat) <@ b.poly
+          and ${sqlPoint()} <@ b.poly
+          and not exists (select 1 from jsonb_array_elements_text(b.holes) h(v)
+                           where ${sqlPoint()} <@ ${sqlPolygon('h.v')})
      ) per
     where per.at is not null`,
   [ws, userId, from, to],
