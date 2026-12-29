@@ -80,7 +80,7 @@ const tileSvg = () => '<svg xmlns="http://www.w3.org/2000/svg" width="256" heigh
 const routeTiles = (c) => c.route(/tile\.openstreetmap\.org/, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: tileSvg() }));
 
 
-// ── DIAG v2 (throwaway, never merged): what a tab asked for and heard, what
+// ── DIAG v3 (throwaway, never merged): what a tab asked for and heard, what
 // the service worker asked for and held, and what a failed screen's files
 // answer when asked again ──
 const DFS = await import('node:fs');
@@ -107,6 +107,85 @@ const watchCtx = (c, name) => {
   c.on('requestfailed', (r) => { try { if (r.serviceWorker()) swSay(`[${name}] sw ✗ ${short(r.url())} ${r.failure()?.errorText || ''}`); } catch { /* not a worker's */ } });
   return c;
 };
+// ── DIAG v3: the browser's own account of each request of a page load, and
+// its own trace of the seconds around the step that stalls ──
+const DZ = await import('node:zlib');
+const RUN_N = process.env.DIAG_RUN || '0';
+const cdpRings = new Map();
+const cdpWatch = async (p, name) => {
+  try {
+    const cdp = await p.context().newCDPSession(p);
+    const ring = [];
+    const push = (o) => { ring.push(o); if (ring.length > 5000) ring.shift(); };
+    cdp.on('Network.requestWillBeSent', (e) => push({ k: 'ask', id: e.requestId, u: short(e.request.url), ty: e.type, by: e.initiator && e.initiator.type, ts: e.timestamp }));
+    cdp.on('Network.responseReceived', (e) => {
+      const r = e.response; const tm = r.timing;
+      push({ k: 'head', id: e.requestId, st: r.status, sw: r.fromServiceWorker, src: r.serviceWorkerResponseSource, cache: r.cacheStorageCacheName, ts: e.timestamp,
+        tm: tm ? [tm.workerStart, tm.workerReady, tm.workerFetchStart, tm.workerRespondWithSettled, tm.receiveHeadersEnd].map((x) => Math.round(x)) : null });
+    });
+    cdp.on('Network.loadingFinished', (e) => push({ k: 'done', id: e.requestId, len: e.encodedDataLength, ts: e.timestamp }));
+    cdp.on('Network.loadingFailed', (e) => push({ k: 'fail', id: e.requestId, err: e.errorText, canceled: e.canceled, blocked: e.blockedReason, cors: e.corsErrorStatus && e.corsErrorStatus.corsError, ts: e.timestamp }));
+    await cdp.send('Network.enable');
+    cdpRings.set(p, { ring, name });
+  } catch (e) { console.log(`DIAG  cdp watch of ${name} did not start: ${String(e).slice(0, 200)}`); }
+};
+const cdpRows = (p) => {
+  const w = cdpRings.get(p);
+  if (!w) return null;
+  const { ring, name } = w;
+  let from = 0;
+  for (let i = ring.length - 1; i >= 0; i -= 1) { if (ring[i].k === 'ask' && ring[i].ty === 'Document') { from = i; break; } }
+  const byId = new Map();
+  for (const e of ring.slice(from)) { const o = byId.get(e.id) || {}; if (!o[e.k]) o[e.k] = e; byId.set(e.id, o); }
+  const rows = [...byId.values()].filter((o) => o.ask);
+  return { name, rows, t0: rows.length ? rows[0].ask.ts : 0 };
+};
+const cdpSay = (p) => {
+  const got = cdpRows(p);
+  if (!got) return;
+  const { name, rows, t0 } = got;
+  const ms = (x) => (x == null ? '-' : Math.round((x - t0) * 1000));
+  const mine = rows.filter((o) => /\/assets\//.test(o.ask.u) || o.fail || o.ask.ty === 'Document');
+  console.log(`DIAG  cdp [${name}]: ${rows.length} requests since the last page load, ${mine.length} of them build files, the page or failed; times in ms after the page was asked for`);
+  for (const o of mine.slice(0, 90)) {
+    const end = o.fail ? `FAILED ${o.fail.err} canceled=${o.fail.canceled}${o.fail.blocked ? ` blocked=${o.fail.blocked}` : ''}${o.fail.cors ? ` cors=${o.fail.cors}` : ''} at ${ms(o.fail.ts)}` : o.done ? `done at ${ms(o.done.ts)} (${o.done.len}b)` : 'no end heard';
+    const head = o.head ? `head ${o.head.st} ${o.head.sw ? `sw:${o.head.src || '?'}` : 'net'}${o.head.cache ? `:${o.head.cache}` : ''} at ${ms(o.head.ts)}${o.head.tm ? ` worker ${o.head.tm.join('/')}` : ''}` : 'no head';
+    console.log(`DIAG  cdp [${name}] ${o.ask.u.split('/').pop().slice(0, 44)} ${o.ask.ty}/${o.ask.by} asked ${ms(o.ask.ts)} · ${head} · ${end}`);
+  }
+};
+const cdpBrief = (p, where) => {
+  const got = cdpRows(p);
+  if (!got) return;
+  const { rows, t0 } = got;
+  const files = rows.filter((o) => /\/assets\//.test(o.ask.u));
+  const src = {};
+  for (const o of files) { const s = o.fail ? `failed(${o.fail.err},canceled=${o.fail.canceled})` : o.head ? (o.head.sw ? `sw:${o.head.src || '?'}` : 'net') : 'no head'; src[s] = (src[s] || 0) + 1; }
+  const ends = files.map((o) => (o.done || o.fail || {}).ts).filter(Boolean);
+  const asks = files.map((o) => o.ask.ts);
+  console.log(`CDP   ${at()} ${where}: ${files.length} build files ${JSON.stringify(src)}, asked ${asks.length ? Math.round((Math.min(...asks) - t0) * 1000) : '-'}–${asks.length ? Math.round((Math.max(...asks) - t0) * 1000) : '-'} ms, last end ${ends.length ? Math.round((Math.max(...ends) - t0) * 1000) : '-'} ms`);
+};
+let tracing = false;
+let traceBuf = null;
+const TRACE_CATS = process.env.DIAG_TRACE === 'full'
+  ? ['-*', 'ServiceWorker', 'CacheStorage', 'Blob', 'loading', 'navigation', 'devtools.timeline', 'devtools', 'blink.resource', 'blink', 'renderer_host', 'content', 'browser', 'mojom', 'toplevel', 'toplevel.flow', 'ipc', 'v8', 'disabled-by-default-v8.compile', 'disabled-by-default-netlog', 'netlog', 'disabled-by-default-network', 'disabled-by-default-devtools.timeline', 'disabled-by-default-toplevel.flow', 'disabled-by-default-mojom']
+  : ['-*', 'ServiceWorker', 'CacheStorage', 'Blob', 'loading', 'navigation', 'devtools.timeline', 'blink.resource', 'disabled-by-default-v8.compile', 'disabled-by-default-netlog', 'netlog', 'disabled-by-default-network'];
+const traceStart = async () => {
+  if (!process.env.DIAG_TRACE || tracing) return;
+  try { await browser.startTracing(null, { categories: TRACE_CATS }); tracing = true; console.log(`TRACE started at ${at()} s`); } catch (e) { console.log(`DIAG  trace did not start: ${String(e).slice(0, 200)}`); }
+};
+const traceStop = async () => {
+  if (!tracing) return;
+  tracing = false;
+  try { traceBuf = await browser.stopTracing(); console.log(`TRACE stopped at ${at()} s, ${traceBuf.length} bytes`); } catch (e) { console.log(`DIAG  trace did not stop: ${String(e).slice(0, 200)}`); }
+};
+const traceKeep = (why = '') => {
+  if (!traceBuf) return;
+  const f = `trace-${RUN_N}.json.gz`;
+  DFS.writeFileSync(f, DZ.gzipSync(traceBuf));
+  console.log(`${why ? 'TRACE' : 'DIAG '} trace kept${why ? ` (${why})` : ''}: ${f} (${traceBuf.length} bytes before packing)`);
+  traceBuf = null;
+};
+let page2Late = null;
 const watch = (p, name) => {
   const log = [];
   const say = (line) => { log.push(`${at()} ${line}`); if (log.length > 500) log.shift(); };
@@ -130,6 +209,7 @@ const watch = (p, name) => {
   p.on('pageerror', (e) => say(`pageerror ${String(e.message).slice(0, 260)}`));
   p.on('close', () => say('closed'));
   trails.set(p, { log, name, count });
+  if (process.env.DIAG_CDP) cdpWatch(p, name);
   return p;
 };
 const stateOf = (p) => p.evaluate(() => ({
@@ -210,6 +290,8 @@ const shown = async (p, sel, where) => {
   try { await p.waitForSelector(sel, { timeout: 8000 }); await snap(p, `${where} shown`); return; } catch (err) {
     await report(`${where}: ${sel} not shown in 8 s`);
     await p.screenshot({ path: `${SHOTS}/diag-${where.replace(/[^a-z0-9]+/gi, '-')}.png` }).catch(() => {});
+    cdpSay(p);
+    traceKeep();
     await probe(p);
     const later = await p.waitForSelector(sel, { timeout: 12000 }).then(() => true, () => false);
     console.log(`DIAG  ${where}: ${sel} ${later ? `shown later, ${((Date.now() - t) / 1000).toFixed(1)} s after the wait began` : 'still not shown 20 s after the wait began'}`);
@@ -490,7 +572,7 @@ check('a shift never opened, no signal: "No signal — this loads…", and the s
 const note = `Offline desk note ${tag}`;
 const newTag = `desk-${tag}`;
 await D.go(`/people/${tom.id}`);
-await shown(page, '.pf-rate', 'line 493');
+await shown(page, '.pf-rate', 'line 575');
 await page.click('.pf-rate button:has-text("+ Add a note")');
 await page.fill('#contact-note', note);
 await page.click('.pf-rate button[aria-label="1: Strong support"]');
@@ -682,7 +764,7 @@ await page.unroute('**/api/**');
 const leftNote = `Left on the profile ${tag}`;
 const harjitBefore = (await D.api(`/persons/${harjit.id}`)).json.contacts.length;
 await D.go(`/people/${harjit.id}`);
-await shown(page, '.pf-rate', 'line 685');
+await shown(page, '.pf-rate', 'line 767');
 await page.click('.pf-rate button:has-text("+ Add a note")');
 await page.fill('#contact-note', leftNote);
 await page.click('nav.links a[href="/admin/people"]');
@@ -694,74 +776,12 @@ check('a note typed on a profile, then People tapped: the note is saved, once', 
 // ════════════════════════════════════════════════════════════════════════════
 // 4b. Two tabs on one computer, no signal: neither drops what the other saved
 // ════════════════════════════════════════════════════════════════════════════
-// ── DIAG: the two-tab section and the start of the sign-out section, round after round ──
-const ROUNDS = Number(process.env.DIAG_ROUNDS) || 1;
-for (let round = 1; round < ROUNDS; round += 1) {
-  console.log(`ROUND ${round} of ${ROUNDS} at ${at()} s`);
-  await snap(page, `round ${round}`);
-  {
-    const page2 = watch(await ctx.newPage(), 'page2');
-    page2.on('pageerror', (e) => errors.push('[tab 2] ' + e.message));
-    const D2t = helpers(page2, ctx, true);
-    await D.go(`/people/${tom.id}`);
-    await shown(page, '.pf-rate', 'line 702');
-    await D2t.go(`/people/${maya.id}`);
-    await page2.waitForSelector('.pf-page h1', { timeout: 8000 });
-    const tomN = (await D.api(`/persons/${tom.id}`)).json.contacts.length;
-    await ctx.setOffline(true);
-    const tabNote = `Two tabs ${tag} r${round}`;
-    await page.click('.pf-rate button:has-text("+ Add a note")');
-    await page.fill('#contact-note', tabNote);
-    await page.click('.pf-rate button[aria-label="2: Lean support"]');
-    await until(async () => /Saved offline/.test(await page.innerText('.pf-rate').catch(() => '')), 6000);
-    const tabTag = `tab2-${tag}-r${round}`;
-    await page2.click('.pf-sec__btn:has-text("Tags")');
-    await page2.click('.pf-sec button:has-text("Edit tags")');
-    await page2.fill('.tag-editor input[aria-label="Add a tag"]', tabTag);
-    await page2.keyboard.press('Enter');
-    await sleep(700);
-    const both = (await D2t.outbox()).map((i) => i.name).sort().join(',');
-    check('two tabs, no signal: the outbox holds both tabs’ work (the second save didn’t drop the first)', both === 'contact.log,person.tag', both);
-    check('…and each tab’s strip counts both', /^2 saved on this device$/i.test(await D.chip()) && /^2 saved on this device$/i.test(await D2t.chip()), `${await D.chip()} / ${await D2t.chip()}`);
-    // The first tab goes away before the signal is back (closing it would lift "offline" in the test browser).
-    await page.goto('about:blank');
-    await goOnline(ctx, page2);
-    await until(async () => (await D2t.outbox()).length === 0, 25000);
-    const tomAfterTabs = (await D.api(`/persons/${tom.id}`)).json;
-    check('back online in the other tab: the closed tab’s note and rating are sent too, once',
-      tomAfterTabs.contacts.length === tomN + 1 && tomAfterTabs.contacts.filter((c) => c.note === tabNote).length === 1 && tomAfterTabs.person.rating === '2',
-      `${tomN} → ${tomAfterTabs.contacts.length} · ${tomAfterTabs.person.rating}`);
-    check('…and the tag from this tab', (await D.api(`/persons/${maya.id}`)).json.person.tags.includes(tabTag));
-    await page2.close();
-    await D.go('/');
-  }
-  {
-    const staffInv = (await D.api('/actions/member.invite', { email: `desk.staff+${tag}r${round}@example.org`, role: 'staff' })).json;
-    // A second tab left open on Money: its copies are kept for that tab only.
-    const tabB = watch(await ctx.newPage(), 'tabB');
-    tabB.on('pageerror', (e) => errors.push('[tab B] ' + e.message));
-    const TB = helpers(tabB, ctx, true);
-    await TB.go('/money');
-    await tabB.waitForSelector('#gift-list, .ops-rows', { timeout: 8000 }).catch(() => {});
-    await sleep(1200);
-    const tabBHad = Object.keys((await TB.stored()).session);
-    // Signed out from a profile with a note still in the box: it goes first, as
-    // theirs, and nothing is left waiting on this computer afterwards.
-    const byeNote = `Typed before sign-out ${tag} r${round}`;
-    const devBefore = (await D.api(`/persons/${dev.id}`)).json.contacts.length;
-    await D.go(`/people/${dev.id}`);
-    await shown(page, '.pf-rate', `round ${round} line 751`);
-    await tabB.close();
-    await D.go('/');
-  }
-}
-console.log(`ROUND ${ROUNDS} of ${ROUNDS} (the suite's own) at ${at()} s`);
 {
   const page2 = watch(await ctx.newPage(), 'page2');
   page2.on('pageerror', (e) => errors.push('[tab 2] ' + e.message));
   const D2t = helpers(page2, ctx, true);
   await D.go(`/people/${tom.id}`);
-  await shown(page, '.pf-rate', 'line 702');
+  await shown(page, '.pf-rate', 'line 784');
   await D2t.go(`/people/${maya.id}`);
   await page2.waitForSelector('.pf-page h1', { timeout: 8000 });
   const tomN = (await D.api(`/persons/${tom.id}`)).json.contacts.length;
@@ -781,7 +801,9 @@ console.log(`ROUND ${ROUNDS} of ${ROUNDS} (the suite's own) at ${at()} s`);
   check('two tabs, no signal: the outbox holds both tabs’ work (the second save didn’t drop the first)', both === 'contact.log,person.tag', both);
   check('…and each tab’s strip counts both', /^2 saved on this device$/i.test(await D.chip()) && /^2 saved on this device$/i.test(await D2t.chip()), `${await D.chip()} / ${await D2t.chip()}`);
   // The first tab goes away before the signal is back (closing it would lift "offline" in the test browser).
-  await page.goto('about:blank');
+  await traceStart();
+  console.log(`BLANK at ${at()} s`);
+  if (process.env.DIAG_SOFTBLANK) { await page.evaluate(() => { location.href = 'about:blank'; }).catch(() => {}); await page.waitForURL('about:blank', { timeout: 5000 }); } else await page.goto('about:blank');
   await goOnline(ctx, page2);
   await until(async () => (await D2t.outbox()).length === 0, 25000);
   const tomAfterTabs = (await D.api(`/persons/${tom.id}`)).json;
@@ -789,7 +811,9 @@ console.log(`ROUND ${ROUNDS} of ${ROUNDS} (the suite's own) at ${at()} s`);
     tomAfterTabs.contacts.length === tomN + 1 && tomAfterTabs.contacts.filter((c) => c.note === tabNote).length === 1 && tomAfterTabs.person.rating === '2',
     `${tomN} → ${tomAfterTabs.contacts.length} · ${tomAfterTabs.person.rating}`);
   check('…and the tag from this tab', (await D.api(`/persons/${maya.id}`)).json.person.tags.includes(tabTag));
-  await page2.close();
+  if (process.env.DIAG_KEEP2) page2Late = page2; else await page2.close();
+  if (process.env.DIAG_CDP_LATE) await cdpWatch(page, 'page');
+  console.log(`TODAY at ${at()} s`);
   await D.go('/');
 }
 
@@ -809,8 +833,21 @@ const tabBHad = Object.keys((await TB.stored()).session);
 // theirs, and nothing is left waiting on this computer afterwards.
 const byeNote = `Typed before sign-out ${tag}`;
 const devBefore = (await D.api(`/persons/${dev.id}`)).json.contacts.length;
+if (process.env.DIAG_DWELL_MS) await sleep(Number(process.env.DIAG_DWELL_MS));
+console.log(`HOP at ${at()} s`);
 await D.go(`/people/${dev.id}`);
-await shown(page, '.pf-rate', 'line 751');
+await traceStop();
+await shown(page, '.pf-rate', 'line 833');
+cdpBrief(page, 'line 833');
+if (process.env.DIAG_TRACE_KEEP) traceKeep('asked for'); else traceBuf = null;
+if (page2Late) { await page2Late.close(); page2Late = null; }
+if (process.env.DIAG_STOP) {
+  const failsNow = results.filter((r) => !r).length;
+  console.log(`STOP after the step at ${at()} s: ${failsNow} failed so far`);
+  await browser.close().catch(() => {});
+  if (server) server.kill();
+  process.exit(failsNow ? 1 : 0);
+}
 await page.click('.pf-rate button:has-text("+ Add a note")');
 await page.fill('#contact-note', byeNote);
 await page.click('.acct-btn');

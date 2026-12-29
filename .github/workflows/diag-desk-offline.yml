@@ -1,10 +1,12 @@
 # A throwaway measure for e2e-desk-offline, on the nightly's own kind of
-# machine: the suite with a report of what a tab shows when a profile's
-# rating card is not there in 8 seconds, what the service worker asked for
-# and held, and what the screen's files answer when asked again — whole (the
-# suite as it is), rounds (its two-tab and sign-out-start steps, 40 times a
-# run) and noswnet (whole, with the test tool leaving the worker's own
-# traffic alone). Runs only on a diag/ branch and is never merged.
+# machine: the suite up to the step that stalls (a profile opened from Today
+# at the start of the sign-out section), run after run. whole: the suite as
+# it is; trace, tracef: with the browser's own trace of the seconds around
+# the step, kept when it stalls (and for the first two runs, to compare);
+# cdplate: with the browser's own record of each request of that page load;
+# noswnet: the test tool leaves the worker's own traffic alone; dwell: 1.5 s
+# more on Today before the step; softblank: the first tab leaves the two-tab
+# step from the page itself. Runs only on a diag/ branch and is never merged.
 name: Diag desk offline
 
 on:
@@ -21,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [whole-1, whole-2, whole-3, whole-4, whole-5, whole-6, whole-7, whole-8, whole-9, whole-10, noswnet-1, noswnet-2, noswnet-3, noswnet-4, rounds-1, rounds-2]
+        variant: [trace-1, trace-2, trace-3, tracef-1, tracef-2, tracef-3, whole-1, whole-2, cdplate-1, cdplate-2, noswnet-1, noswnet-2, dwell-1, dwell-2, softblank-1, softblank-2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,33 +52,39 @@ jobs:
       - name: The suite, run after run (${{ matrix.variant }})
         env:
           VARIANT: ${{ matrix.variant }}
-          MINUTES: '14'
+          MINUTES: '22'
         run: |
           set +e
+          export DIAG_STOP=1
           case "$VARIANT" in
-            rounds-*) export DIAG_ROUNDS=40; FILE=diag-desk-offline.mjs;;
-            noswnet-*) export DIAG_ROUNDS=1; export PLAYWRIGHT_DISABLE_SERVICE_WORKER_NETWORK=1; FILE=diag-desk-offline.mjs;;
-            *) export DIAG_ROUNDS=1; FILE=diag-desk-offline.mjs;;
+            tracef-*) export DIAG_TRACE=full;;
+            trace-*) export DIAG_TRACE=lite;;
+            softblank-*) export DIAG_SOFTBLANK=1;;
+            cdplate-*) export DIAG_CDP_LATE=1;;
+            noswnet-*) export PLAYWRIGHT_DISABLE_SERVICE_WORKER_NETWORK=1;;
+            dwell-*) export DIAG_DWELL_MS=1500;;
           esac
           end=$(( $(date +%s) + MINUTES * 60 ))
-          n=0; bad=0
+          n=0; bad=0; stalls=0
           while [ "$(date +%s)" -lt "$end" ]; do
             n=$((n + 1))
-            SHOTS="$RUNNER_TEMP/shots-$n" PORT=4214 timeout 1500 node "$FILE" > "out-$n.log" 2>&1
+            keep=''; if [ "$n" -le 2 ]; then keep=1; fi
+            DIAG_TRACE_KEEP=$keep DIAG_RUN=$n SHOTS="$RUNNER_TEMP/shots-$n" PORT=4214 timeout 900 node diag-desk-offline.mjs > "out-$n.log" 2>&1
             code=$?
-            rounds=$(grep -c '^ROUND' "out-$n.log")
-            echo "RUN $n: exit $code, $(grep -c '^PASS' "out-$n.log") passed, $(grep -c '^FAIL' "out-$n.log") failed, $rounds rounds"
-            grep -E '^SNAP .*line 7[0-9][0-9] shown' "out-$n.log" | cut -c1-330 | tail -2
+            echo "RUN $n: exit $code, $(grep -c '^PASS' "out-$n.log") passed, $(grep -c '^FAIL' "out-$n.log") failed"
+            grep -E '^(BLANK|TODAY|HOP|TRACE|CDP|STOP) ' "out-$n.log" | cut -c1-330
+            if grep -q -E '^DIAG  line [0-9]+: .* not shown in 8 s' "out-$n.log"; then stalls=$((stalls + 1)); fi
             if [ "$code" != 0 ] || grep -q -E '^(FAIL|DIAG)' "out-$n.log"; then
               bad=$((bad + 1))
               echo "::group::run $n: what it said"
-              grep -E '^(FAIL|DIAG|ROUND|SNAP)' "out-$n.log" | cut -c1-1500 | tail -420
+              grep -E '^(FAIL|DIAG|SNAP)' "out-$n.log" | cut -c1-1500 | tail -480
               echo "--- the last lines"; tail -25 "out-$n.log" | cut -c1-400
               echo "::endgroup::"
             fi
             pkill -f 'server/index.js' 2>/dev/null; sleep 1
           done
-          echo "SUMMARY $VARIANT: $n runs, $bad with a FAIL, a DIAG or a non-zero exit"
+          ls -la trace-*.json.gz 2>/dev/null
+          echo "SUMMARY $VARIANT: $n runs, $stalls stalled at the step, $bad with a FAIL, a DIAG or a non-zero exit"
           exit 0
       - name: Keep what the stalled tabs looked like
         if: always()
@@ -85,6 +93,7 @@ jobs:
           name: desk-diag-${{ matrix.variant }}
           path: |
             out-*.log
+            trace-*.json.gz
             ${{ runner.temp }}/shots-*/diag-*.png
           retention-days: 3
           if-no-files-found: ignore
