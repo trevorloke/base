@@ -56,6 +56,7 @@ import { PileRow, ImportedChip, ImportedLine, isImported, Unavailable } from '..
 import { FilingCountdown, FilingDatesForm } from '../components/FilingDates.jsx';
 // Pledges candidates heard on call time (ext/candidates): not gifts until the gift is logged.
 import { PledgesRow } from '../components/CallTimePledges.jsx';
+import { t as wt } from '../money-words.js';
 import './shifts.css';
 import './money.css';
 
@@ -69,18 +70,18 @@ const AGENT_ROLES = ['manager', 'treasurer'];
 const stateOf = (q) => (q.data !== undefined ? 'ready' : noSignal(q) ? 'nosignal' : q.isError ? 'down' : 'loading');
 // Registry: gift.method / gift.cadence select options, in plain words.
 const METHODS = ['card', 'etransfer', 'cheque', 'cash', 'pad', 'in-kind'];
-const METHOD_WORD = { card: 'Card', etransfer: 'E-transfer', cheque: 'Cheque', cash: 'Cash', pad: 'Pre-authorized debit', 'in-kind': 'In-kind' };
-const methodWord = (m) => METHOD_WORD[m] ?? m;
+const METHOD_WORD = { card: 'money.method.card', etransfer: 'money.method.etransfer', cheque: 'money.method.cheque', cash: 'money.method.cash', pad: 'money.method.pad', 'in-kind': 'money.method.inKind' };
+const methodWord = (m) => (METHOD_WORD[m] ? wt(METHOD_WORD[m]) : m);
 const CADENCES = [
-  { code: 'one-time', label: 'One-time' },
-  { code: 'monthly', label: 'Monthly' },
+  { code: 'one-time', key: 'money.cadence.oneTime' },
+  { code: 'monthly', key: 'money.cadence.monthly' },
 ];
 // Which slate a contribution is to (the limit is per slate): the deployment's
 // (me.org.slates). A gift to the first slate wears no chip; one to another
 // slate says which.
 const slatesOf = (me) => (Array.isArray(me?.org?.slates) && me.org.slates.length ? me.org.slates : FALLBACK_SLATES);
 const SlateChip = ({ slate, slates }) => (slates.length > 1 && slate && slate !== slates[0].code
-  ? <span className="chip" title="The slate this contribution is to">{slateLabel(slate, slates)}</span> : null);
+  ? <span className="chip" title={wt('money.slateTitle')}>{slateLabel(slate, slates)}</span> : null);
 // The ledger opens on the latest few; the rest is one tap ("All gifts").
 const LATEST = 3;
 
@@ -104,7 +105,7 @@ function DonorPicker({ value, onChange }) {
     return (
       <div className="ops-picked">
         <span className="chip ops-chip-lg">{value.name}</span>
-        <button type="button" className="btn btn-quiet ops-tap" onClick={() => onChange(null)}>Change</button>
+        <button type="button" className="btn btn-quiet ops-tap" onClick={() => onChange(null)}>{wt('money.change')}</button>
       </div>
     );
   }
@@ -141,10 +142,10 @@ function GiftForm({ presetPersonId, slates, onSaved, onClose }) {
     e.preventDefault();
     setError(null);
     const cents = dollarsToCents(amount);
-    if (!donor) { setError('Pick a donor first'); return; }
-    if (cents === null) { setError('Enter dollars, like 50 or 49.99'); return; }
+    if (!donor) { setError(wt('money.pickDonor')); return; }
+    if (cents === null) { setError(wt('money.enterDollars')); return; }
     // amount_cents is z.number().int().nonnegative(); a $0 gift is never intended.
-    if (cents === 0) { setError('The amount must be more than $0'); return; }
+    if (cents === 0) { setError(wt('money.moreThanZero')); return; }
     setBusy(true);
     try {
       // The address first, so the gift's receipt is issued with it.
@@ -169,19 +170,19 @@ function GiftForm({ presetPersonId, slates, onSaved, onClose }) {
   };
 
   return (
-    <form className="card ops-form" onSubmit={submit} aria-label="Log a gift">
+    <form className="card ops-form" onSubmit={submit} aria-label={wt('money.logGift')}>
       <div className="field">
-        <label htmlFor="gift-donor">Donor</label>
+        <label htmlFor="gift-donor">{wt('money.donor')}</label>
         <DonorPicker value={donor} onChange={setDonor} />
       </div>
       <div className="form-row">
         <div className="field">
-          <label htmlFor="gift-amount">Amount ($)</label>
+          <label htmlFor="gift-amount">{wt('money.amount')}</label>
           <input id="gift-amount" className="input mono" inputMode="decimal" required placeholder="0.00"
             value={amount} onChange={(e) => setAmount(e.target.value)} />
         </div>
         <div className="field">
-          <label htmlFor="gift-date">Date</label>
+          <label htmlFor="gift-date">{wt('money.date')}</label>
           <input id="gift-date" className="input mono" type="date" required
             value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
@@ -189,42 +190,42 @@ function GiftForm({ presetPersonId, slates, onSaved, onClose }) {
 
       <button type="button" className="ops-more disclose disclose--inline" aria-expanded={more} aria-controls="gift-more"
         onClick={() => setMore((v) => !v)}>
-        More details
+        {wt('money.moreDetails')}
       </button>
       {more && (
         <div id="gift-more" className="ops-more-body">
           <div className="form-row">
             <div className="field">
-              <label htmlFor="gift-method">Paid by</label>
+              <label htmlFor="gift-method">{wt('money.paidBy')}</label>
               <select id="gift-method" className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
                 <option value="">—</option>
                 {METHODS.map((m) => <option key={m} value={m}>{methodWord(m)}</option>)}
               </select>
             </div>
             <div className="field">
-              <label htmlFor="gift-cadence">Cadence</label>
+              <label htmlFor="gift-cadence">{wt('money.cadence')}</label>
               <select id="gift-cadence" className="input" value={cadence} onChange={(e) => setCadence(e.target.value)}>
-                {CADENCES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+                {CADENCES.map((c) => <option key={c.code} value={c.code}>{wt(c.key)}</option>)}
               </select>
             </div>
           </div>
           {slates.length > 1 && (
             <div className="field">
-              <label htmlFor="gift-slate">Slate</label>
+              <label htmlFor="gift-slate">{wt('money.slate')}</label>
               <select id="gift-slate" className="input" value={slate} onChange={(e) => setSlate(e.target.value)}>
                 {slates.map((sl) => <option key={sl.code} value={sl.code}>{sl.label}</option>)}
               </select>
-              <span className="ops-meta">The annual limit is per slate.</span>
+              <span className="ops-meta">{wt('money.perSlate')}</span>
             </div>
           )}
           <div className="field">
-            <label htmlFor="gift-note">Note</label>
+            <label htmlFor="gift-note">{wt('money.note')}</label>
             <input id="gift-note" className="input" maxLength={4000} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
           {noAddress && (
             <div className="field">
-              <label htmlFor="gift-address">Street address</label>
-              <input id="gift-address" className="input" maxLength={1000} autoComplete="off" placeholder="For the receipt"
+              <label htmlFor="gift-address">{wt('money.street')}</label>
+              <input id="gift-address" className="input" maxLength={1000} autoComplete="off" placeholder={wt('money.forReceipt')}
                 value={address} onChange={(e) => setAddress(e.target.value)} />
             </div>
           )}
@@ -233,14 +234,14 @@ function GiftForm({ presetPersonId, slates, onSaved, onClose }) {
 
       {error && <p className="error" role="alert">{error}</p>}
       <div className="ops-actions">
-        <button type="submit" className="btn btn-primary ops-tap" disabled={busy || !online}>{busy ? 'Saving…' : 'Save gift'}</button>
-        <button type="button" className="btn btn-quiet ops-tap" onClick={onClose}>Cancel</button>
+        <button type="submit" className="btn btn-primary ops-tap" disabled={busy || !online}>{busy ? wt('money.saving') : wt('money.saveGift')}</button>
+        <button type="button" className="btn btn-quiet ops-tap" onClick={onClose}>{wt('money.cancel')}</button>
       </div>
     </form>
   );
 }
 
-const MonthlyChip = () => <span className="chip">monthly</span>;
+const MonthlyChip = () => <span className="chip">{wt('money.monthlyChip')}</span>;
 const shownNote = (n) => (n && n.trim().toLowerCase() !== 'sample' ? n : null);
 
 // Donor · Void — and, on a maybe, Not the same person: one choice for each
@@ -252,10 +253,10 @@ function GiftActions({ personId, onVoid, apart, onApart, compare }) {
   const [confirm, setConfirm] = useState(null); // 'void' | one of apart.choices
   if (confirm === 'void') {
     return (
-      <div className="ops-confirm" role="group" aria-label="Void this gift">
-        <span>Void this gift?</span>
-        <button type="button" className="btn ops-danger ops-tap" onClick={() => { setConfirm(null); onVoid(); }}>Yes</button>
-        <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(null)}>No</button>
+      <div className="ops-confirm" role="group" aria-label={wt('money.voidThis')}>
+        <span>{wt('money.voidAsk')}</span>
+        <button type="button" className="btn ops-danger ops-tap" onClick={() => { setConfirm(null); onVoid(); }}>{wt('money.yes')}</button>
+        <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(null)}>{wt('money.no')}</button>
       </div>
     );
   }
@@ -263,27 +264,27 @@ function GiftActions({ personId, onVoid, apart, onApart, compare }) {
     return (
       <div className="ops-confirm" role="group" aria-label={confirm.label}>
         <span>{confirm.ask}</span>
-        <button type="button" className="btn btn-primary ops-tap" onClick={() => { setConfirm(null); onApart(confirm.id); }}>Yes</button>
-        <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(null)}>No</button>
+        <button type="button" className="btn btn-primary ops-tap" onClick={() => { setConfirm(null); onApart(confirm.id); }}>{wt('money.yes')}</button>
+        <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(null)}>{wt('money.no')}</button>
       </div>
     );
   }
   return (
     <div className="ops-actions">
-      {personId && <Link className="btn btn-quiet ops-tap ops-link" to={`/people/${personId}`}>Donor</Link>}
+      {personId && <Link className="btn btn-quiet ops-tap ops-link" to={`/people/${personId}`}>{wt('money.donor')}</Link>}
       {(apart?.choices ?? []).map((c) => (
         <button key={c.id} type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(c)}>{c.label}</button>
       ))}
       {apart?.duplicates && (
-        <Link className="btn btn-quiet ops-tap ops-link" to={compare || '/people/duplicates'}>Compare in Duplicates</Link>
+        <Link className="btn btn-quiet ops-tap ops-link" to={compare || '/people/duplicates'}>{wt('money.compare')}</Link>
       )}
-      <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm('void')}>Void</button>
+      <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm('void')}>{wt('money.void')}</button>
     </div>
   );
 }
 
 // "Over limit" — the same word on every gift that crossed the cap.
-const OverChip = ({ title }) => <span className="chip chip-warn" title={title || undefined}>over limit</span>;
+const OverChip = ({ title }) => <span className="chip chip-warn" title={title || undefined}>{wt('money.overChip')}</span>;
 
 // ── A gift over the limit (from the brief); tap for how far over ──
 function FlaggedRow({ f, personId, onVoid, onApart }) {
@@ -307,7 +308,7 @@ function FlaggedRow({ f, personId, onVoid, onApart }) {
             <>
               <button type="button" className="ops-more disclose disclose--inline" aria-expanded={why}
                 aria-controls={`${bodyId}-why`} onClick={() => setWhy((v) => !v)}>
-                Why?
+                {wt('money.why')}
               </button>
               {why && <p id={`${bodyId}-why`} className="ops-meta">{f.flag_reason}</p>}
             </>
@@ -451,7 +452,7 @@ export default function Money() {
     // minute" (Undo before then and it never goes) or "receipt needs address".
     const note = g.id ? receiptNote(await receiptOf(g.id)) : '';
     showToast({
-      text: `✓ ${fmtBig(g.amount_cents)} from ${donor?.name ?? 'donor'}${note}`,
+      text: wt('money.saved', { amount: fmtBig(g.amount_cents), name: donor?.name ?? wt('money.donorWord'), note }),
       undo: g.id ? () => voidGift(g.id) : null,
     });
   };
@@ -468,7 +469,7 @@ export default function Money() {
       // A maybe that added this gift up was added up again: the banner's
       // line for it is out of date (Needs you has it as it stands).
       setBanner((b) => bannerAfter(b, done?.rechecked));
-      showToast({ text: 'Gift voided', undo: () => undoVoid(id) });
+      showToast({ text: wt('money.voided'), undo: () => undoVoid(id) });
       // Its receipt already went to the donor: offer to tell them it's void.
       const r = await receiptOf(id);
       setVoidAsk(r?.void && r.can_send_void ? { id: r.id, number: r.number, name: r.donor_name, giftId: id } : null);
@@ -507,7 +508,7 @@ export default function Money() {
       await action('gift.restore', { id });
       setVoided((s) => { const n = new Set(s); n.delete(id); return n; });
       setVoidAsk((a) => (a?.giftId === id ? null : a));
-      showToast({ text: '✓ Gift restored' });
+      showToast({ text: wt('money.restored') });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -520,8 +521,8 @@ export default function Money() {
   if (!canMoney) {
     return (
       <div className="ops-page">
-        <div className="ops-head"><h1>Donations</h1></div>
-        <p className="ops-empty">Handed a donation? Tell the campaign desk.</p>
+        <div className="ops-head"><h1>{wt('money.title')}</h1></div>
+        <p className="ops-empty">{wt('money.handed')}</p>
       </div>
     );
   }
@@ -539,24 +540,24 @@ export default function Money() {
   return (
     <div className="ops-page">
       <div className="ops-head">
-        <h1>Donations</h1>
+        <h1>{wt('money.title')}</h1>
         <div className="ops-head__actions">
-          <Link className="btn ops-tap" to="/money/stewardship">Stewardship{stewardship.data?.counts?.to_thank ? ` · ${stewardship.data.counts.to_thank} to thank` : ''}</Link>
+          <Link className="btn ops-tap" to="/money/stewardship">{stewardship.data?.counts?.to_thank ? wt('money.stewardshipThank', { count: String(stewardship.data.counts.to_thank) }) : wt('money.stewardship')}</Link>
           {!showNew && (
             <button type="button" className="btn btn-primary ops-tap" disabled={!online} onClick={() => setParams({ new: '1' })}>
-              Log a gift
+              {wt('money.logGift')}
             </button>
           )}
         </div>
       </div>
-      {!online && <NeedsSignalLine>Gifts need signal</NeedsSignalLine>}
+      {!online && <NeedsSignalLine>{wt('money.needSignal')}</NeedsSignalLine>}
 
       {banner && (
         <div className="banner" role="status">
           <span title={banner.reason || undefined}>
-            <strong>Over limit</strong>{banner.name ? ` · ${banner.name}` : ''} · {banner.line}
+            <strong>{wt('money.overLimit')}</strong>{banner.name ? ` · ${banner.name}` : ''} · {banner.line}
           </span>
-          <button type="button" className="btn btn-quiet ops-tap" onClick={() => setBanner(null)}>Dismiss</button>
+          <button type="button" className="btn btn-quiet ops-tap" onClick={() => setBanner(null)}>{wt('money.dismiss')}</button>
         </div>
       )}
 
@@ -570,18 +571,18 @@ export default function Money() {
       )}
 
       <div className="ops-hero">
-        <span className="eyebrow">Raised this year</span>
+        <span className="eyebrow">{wt('money.raised')}</span>
         {raised === 'ready' && <span className="n">{fmtBig(yearCents)}</span>}
-        {raised === 'loading' && <span className="mny-wait" role="status">Loading…</span>}
-        {raised === 'nosignal' && <span className="mny-wait" role="status">No signal</span>}
+        {raised === 'loading' && <span className="mny-wait" role="status">{wt('money.loading')}</span>}
+        {raised === 'nosignal' && <span className="mny-wait" role="status">{wt('money.noSignal')}</span>}
         {raised === 'down' && <Unavailable onRetry={() => brief.refetch()} busy={brief.isFetching} />}
-        {raised === 'ready' && weekCents > 0 && <span className="sub">+{fmtBig(weekCents)} this week</span>}
+        {raised === 'ready' && weekCents > 0 && <span className="sub">{wt('money.thisWeek', { amount: fmtBig(weekCents) })}</span>}
       </div>
       <FilingCountdown dates={brief.data?.filingAll} />
 
       {showNeeds && (
         <section className="ops-needs" aria-labelledby="needs-head">
-          <span className="eyebrow" id="needs-head">Needs you{needStates.every((st) => st === 'ready') ? ` · ${needs}` : ''}</span>
+          <span className="eyebrow" id="needs-head">{needStates.every((st) => st === 'ready') ? wt('money.needsYouCount', { count: String(needs) }) : wt('money.needsYou')}</span>
           {needs > 0 && (
             <ul className="ops-rows">
               {flagged.map((f) => (
@@ -598,13 +599,13 @@ export default function Money() {
               {pledgesOpen > 0 && <PledgesRow open={pledges} onDone={(text) => { invalidate(); showToast({ text }); }} />}
             </ul>
           )}
-          {needStates.includes('loading') && <p className="ops-meta mny-line" role="status">Loading…</p>}
+          {needStates.includes('loading') && <p className="ops-meta mny-line" role="status">{wt('money.loading')}</p>}
           {!needStates.includes('loading') && needsDown.length > 0 && (
-            <Unavailable what={needs > 0 ? 'The rest' : null} busy={needsDown.some((q) => q.isFetching)}
+            <Unavailable what={needs > 0 ? wt('money.theRest') : null} busy={needsDown.some((q) => q.isFetching)}
               onRetry={() => needsDown.forEach((q) => q.refetch())} />
           )}
           {!needStates.includes('loading') && needsDown.length === 0 && needsOffline && (
-            <p className="ops-meta mny-line" role="status">No signal — the rest loads when you’re back online.</p>
+            <p className="ops-meta mny-line" role="status">{wt('money.restLater')}</p>
           )}
         </section>
       )}
@@ -614,14 +615,14 @@ export default function Money() {
         <ul className="ops-rows"><PledgesRow open={pledges} onDone={(text) => { invalidate(); showToast({ text }); }} /></ul>
       )}
 
-      <span className="eyebrow ops-label">Gifts</span>
+      <span className="eyebrow ops-label">{wt('money.gifts')}</span>
       {error && <p className="error">{error}</p>}
       {giftsOffline && <NoSignal />}
-      {gifts.isPending && !giftsOffline && <p className="ops-meta" role="status">Loading…</p>}
+      {gifts.isPending && !giftsOffline && <p className="ops-meta" role="status">{wt('money.loading')}</p>}
       {gifts.isError && !giftsOffline && (gifts.data
         ? <p className="error">{gifts.error.message}</p>
         : <Unavailable onRetry={() => gifts.refetch()} busy={gifts.isFetching} />)}
-      {rows.length === 0 && gifts.isSuccess && <p className="ops-empty">No gifts yet.</p>}
+      {rows.length === 0 && gifts.isSuccess && <p className="ops-empty">{wt('money.noGifts')}</p>}
       {rows.length > 0 && (
         <ul className="ops-rows" id="gift-list">
           {(allGifts ? rows : latest).map((g) => (
@@ -641,14 +642,14 @@ export default function Money() {
       {(rows.length > latest.length || gifts.hasNextPage) && (
         <button type="button" className="ops-more disclose" aria-expanded={allGifts} aria-controls="gift-list"
           onClick={() => setAllGifts((v) => !v)}>
-          All gifts · {gifts.hasNextPage ? `${rows.length}+` : rows.length}
+          {wt('money.allGifts', { count: gifts.hasNextPage ? `${rows.length}+` : String(rows.length) })}
         </button>
       )}
       {allGifts && gifts.hasNextPage && (
         <div className="ops-actions">
           <button type="button" className="btn ops-tap" disabled={gifts.isFetchingNextPage}
             onClick={() => gifts.fetchNextPage()}>
-            {gifts.isFetchingNextPage ? 'Loading…' : 'Load more'}
+            {gifts.isFetchingNextPage ? wt('money.loading') : wt('money.loadMore')}
           </button>
         </div>
       )}
@@ -659,17 +660,17 @@ export default function Money() {
       <div className="ops-foot">
         <button type="button" className="ops-more disclose" aria-expanded={more} aria-controls="money-more"
           onClick={() => setMore((v) => !v)}>
-          More
+          {wt('money.more')}
         </button>
         {more && (
           <div id="money-more" className="ops-more-body">
             <div className="ops-actions mny-more">
-              <Link className="btn btn-quiet ops-tap rc-moneylink" to="/money/receipts">Receipts</Link>
-              {canAgent && <Link className="btn btn-quiet ops-tap rc-moneylink" to="/money/import">Import donations</Link>}
+              <Link className="btn btn-quiet ops-tap rc-moneylink" to="/money/receipts">{wt('money.receipts')}</Link>
+              {canAgent && <Link className="btn btn-quiet ops-tap rc-moneylink" to="/money/import">{wt('money.importDonations')}</Link>}
               {/* The pile's row under Needs you is gone once nothing waits: the way back to a gift left out by mistake. */}
               {leftOut > 0 && (
                 <Link className="btn btn-quiet ops-tap rc-moneylink" to="/money/import/waiting#left-out">
-                  {leftOut.toLocaleString('en-CA')} imported {leftOut === 1 ? 'gift' : 'gifts'} left out
+                  {wt('money.leftOut', { n: leftOut, count: leftOut.toLocaleString('en-CA') })}
                 </Link>
               )}
             </div>
@@ -677,12 +678,12 @@ export default function Money() {
               <>
                 <button type="button" className="ops-more disclose" aria-expanded={datesOpen} aria-controls="money-dates"
                   onClick={() => setDatesOpen((v) => !v)}>
-                  Filing dates
+                  {wt('money.filingDates')}
                 </button>
                 {datesOpen && (
                   <div id="money-dates">
                     {stateOf(brief) === 'ready' && <FilingDatesForm dates={brief.data.filingAll} />}
-                    {stateOf(brief) === 'loading' && <p className="ops-meta" role="status">Loading…</p>}
+                    {stateOf(brief) === 'loading' && <p className="ops-meta" role="status">{wt('money.loading')}</p>}
                     {stateOf(brief) === 'nosignal' && <NoSignal />}
                     {stateOf(brief) === 'down' && <Unavailable onRetry={() => brief.refetch()} busy={brief.isFetching} />}
                   </div>
@@ -699,7 +700,7 @@ export default function Money() {
           {toast.undo && (
             <button type="button" className="btn ops-tap"
               onClick={() => { const u = toast.undo; clearTimeout(toastTimer.current); setToast(null); u(); }}>
-              Undo
+              {wt('money.undo')}
             </button>
           )}
         </div>
