@@ -40,13 +40,23 @@ test('a captain sees their turf’s crew, its lit blocks and the blocks still da
   const read = async () => { await mgr.get('/api/blocks?fresh=1'); return ok(await cap.get('/api/blocks/captain')); };
 
   let r = await read();
-  assert.deepEqual(r.turfs, [{ id: turf.id, name: 'North row', color: '#0a7a4f', crew: [me.name, 'Vi Example'].sort(), blocks: 3, lit: 0, dark: ['A St', 'B St'], dark_more: 0 }]);
+  assert.deepEqual(r.turfs, [{ id: turf.id, name: 'North row', color: '#0a7a4f', crew: [me.name, 'Vi Example'].sort(), blocks: 3, lit: 0, brought: 0, dark: ['A St', 'B St'], dark_more: 0 }]);
   assert.doesNotMatch(JSON.stringify(r), /Private Person/, 'no person on a block is named');
 
   // A conversation on A lights it: only B is still dark.
   ok(await mgr.action('contact.log', { person_id: ids.a, channel: 'door', outcome: 'contacted' }));
   r = await read();
   assert.deepEqual([r.turfs[0].lit, r.turfs[0].dark], [1, ['B St']]);
+
+  // The crew's share links: two sign-ups through the manager's link and one through a stranger's.
+  const refer = async (email, who) => {
+    const ref = newId();
+    await db.query('insert into persons (id, workspace_id, name, email) values ($1, $2, $3, $4)', [ref, ws, 'Sharer on file', email]);
+    for (const p of who) await db.query("insert into site_actions (id, workspace_id, person_id, kind, referrer_id) values ($1, $2, $3, 'signup', $4)", [newId(), ws, p, ref]);
+  };
+  await refer(me.email, [ids.a, ids.b, ids.a]);
+  await refer(own('cap-stranger@example.org'), [ids.d]);
+  assert.equal((await read()).turfs[0].brought, 2, 'people, not sign-ups, and only through the crew’s links');
 
   // Crew colours on a member's own map: the lit blocks of their own turfs, in the turf's colour.
   const lit = ok(await cap.get('/api/blocks/lit')).blocks;
