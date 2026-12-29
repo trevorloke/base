@@ -112,6 +112,16 @@ try {
     check('Shifts reads in French', /Semaine|Liste|Aucun quart à venir|Nouveau quart/.test(shiftsText) && !/No shifts coming up|New shift/.test(shiftsText), shiftsText.slice(0, 200));
     await page.screenshot({ path: `${SHOTS}/${label}-5-shifts.png`, fullPage: true });
 
+    // A shift's crew board reads in French.
+    const soon = new Date(Date.now() + 3 * 86400e3).toISOString().slice(0, 10);
+    const madeShift = await page.request.post(`${BASE}/api/actions/shift.create`, { headers: { origin: BASE }, data: { title: 'Porte-à-porte', starts_at: `${soon}T18:00:00.000Z`, ends_at: `${soon}T20:00:00.000Z` } });
+    const madeShiftId = (await madeShift.json().catch(() => ({})))?.shift?.id;
+    check('a shift to open', madeShift.ok() && Boolean(madeShiftId), `${madeShift.status()} ${(await madeShift.text().catch(() => '')).slice(0, 200)}`);
+    await page.goto(`${BASE}${page.url().includes('/admin/') ? '/admin' : ''}/shifts/${madeShiftId}`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Ajouter des personnes').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const crewText = await page.locator('.cb').first().innerText().catch(() => '');
+    check('A shift’s crew board reads in French', /Équipe/.test(crewText) && /Ajouter des personnes/.test(crewText) && /Dans le quart/.test(crewText) && !/Add people|On the shift|Drag volunteers|Drop people here/.test(crewText), crewText.replace(/\n/g, ' / ').slice(0, 300));
+
     // The Map: its Show pill and its canvas name read in French.
     await page.goto(`${BASE}/admin/map`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('application', { name: 'Carte de porte-à-porte' }).waitFor({ timeout: 15000 });
@@ -215,6 +225,12 @@ try {
     const lgOne = await page.locator('.lg-page').innerText();
     check('One website language reads in French', /← Langues/.test(lgOne) && /Noms gardés tels quels/.test(lgOne) && /Les mots exigés par la loi/.test(lgOne) && !/Names kept as written|Words the law needs/.test(lgOne), lgOne.replace(/\n/g, ' / ').slice(0, 400));
 
+    // The words the law needs, for that language, read in French.
+    await page.goto(`${BASE}/admin/website/languages/es/legal`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Affichés exactement tels qu’approuvés').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const legalText = await page.locator('.wb-page').first().innerText().catch(() => '');
+    check('The words the law needs read in French', /Les mots exigés par la loi/.test(legalText) && /Affichés exactement tels qu’approuvés/.test(legalText) && !/Words the law needs|Shown exactly as approved|readers see names/.test(legalText), legalText.slice(0, 300));
+
     // Settings → Members (the team): inviting, the members list and the two-step line read in French.
     await page.goto(`${BASE}/admin/settings`, { waitUntil: 'domcontentloaded' });
     await page.getByText('Membres').first().waitFor({ timeout: 15000 }).catch(() => {});
@@ -277,6 +293,20 @@ try {
     await page.getByText('Une pétition ou un engagement').first().waitFor({ timeout: 15000 }).catch(() => {});
     const petText = await page.locator('.wb-page').first().innerText().catch(() => '');
     check('A new petition reads in French', /← Pétitions et engagements/.test(petText) && /Nouvelle pétition/.test(petText) && /Une pétition ou un engagement/.test(petText) && /Objectif \(signatures\)/.test(petText) && !/A petition or a pledge|Goal \(signatures\)|Make it/.test(petText), petText.slice(0, 300));
+
+    // A page's builder names its preview in French.
+    const madePage = await page.request.post(`${BASE}/api/actions/site.page.create`, { headers: { origin: BASE }, data: { title: 'Nous joindre' } });
+    const madePageId = (await madePage.json().catch(() => ({})))?.page?.id;
+    check('a page to open', madePage.ok() && Boolean(madePageId), String(madePage.status()));
+    await page.goto(`${BASE}/admin/website/pages/${madePageId}`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Ajoutez votre première section').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const builderText = await page.locator('.wb-builder').first().innerText().catch(() => '');
+    check('A page’s builder parts read in French', /← Pages/.test(builderText) && /Brouillon/.test(builderText) && /Publier/.test(builderText) && /Ajoutez votre première section/.test(builderText) && !/Add your first section|Publish\b|Undo|Draft/.test(builderText), builderText.replace(/\n/g, ' / ').slice(0, 300));
+    await page.locator('.wb-top .wb-more__btn').first().waitFor({ timeout: 15000 }).catch(() => {});
+    await page.locator('.wb-top .wb-more__btn').first().evaluate((el) => el.click()).catch((e) => console.log('  menu click:', e.message.slice(0, 200)));
+    await page.getByText('Paramètres de la page').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const builderMenu = await page.locator('.wb-top .wb-more__panel').first().innerText().catch(() => '');
+    check('A page’s builder reads in French', /Paramètres de la page/.test(builderMenu) && /Supprimer cette page/.test(builderMenu) && !/Page settings|Delete this page/.test(builderMenu), builderMenu.slice(0, 300));
 
     // The list of other websites reads in French.
     await page.goto(`${BASE}/admin/website/sites`, { waitUntil: 'domcontentloaded' });
