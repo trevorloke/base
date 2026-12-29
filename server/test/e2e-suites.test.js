@@ -73,12 +73,15 @@ test('no suite names a browser path or loads Playwright itself: one launcher', (
 // scrollTo, scrollBy, scroll and scrollIntoView with a promise that settles
 // once the scroll has finished. An evaluate whose arrow hands that promise
 // back makes Playwright wait on it, with no time limit of its own: half a
-// second a call on a page that scrolls smoothly, and for ever when it never
-// settles. That is how e2e-front, scrolling apps/front a screen at a time,
-// stood still until the runner stopped it at 10 minutes (nightly run of
-// Dec 9, 2026). A suite scrolls in a block body and returns nothing.
+// second a call on a page that scrolls smoothly. A suite scrolls in a block
+// body and returns nothing.
 // Held for e2e-front, whose page scrolls smoothly (apps/front: html
 // {scroll-behavior:smooth}) and which scrolls it a screen at a time.
+// (This promise was first taken for why e2e-front stood still until the
+// runner stopped it at 10 minutes, the nightly run of Dec 9, 2026. It was
+// not: the suite stood still on later nights too, with no promise handed
+// back. The browser itself had stopped drawing the page; see the test after
+// the next one.)
 const scrollPromiseHandedBack = (src) => src.split('\n')
   .map((line, i) => [i + 1, line])
   .filter(([, line]) => /\.evaluate\(\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*=>(?!\s*\{)\s*(?:[^;]*?\.)?scroll(?:To|By|IntoView)?\(/.test(line))
@@ -101,6 +104,32 @@ test('every scroll e2e-front makes in the page is instant', () => {
       .filter((m) => !/^[^;]*?behavior:\s*'instant'/.test(m[0]))
       .map((m) => `${n}: ${m[0].slice(0, 80)}`));
   assert.deepEqual(smooth, [], 'a scroll that leaves its behaviour to the page');
+});
+
+// What did stand e2e-front still: now and then the browser stops drawing a
+// page that a script is scrolling down, and the page's next scripted scroll
+// waits on that for good (e2e-front.mjs, `answered`, says what a trace of it
+// showed). Two things are held here. A walk down the page goes a drawn
+// screen at a time, by the browser's own frames (`__drawn`), never by a
+// sleep of so many milliseconds; and it is made inside `answered`, which
+// closes a visit gone silent and makes it again, so that a browser that
+// stops is a line in the log and not ten minutes of nothing.
+test('e2e-front walks a page a drawn screen at a time, in a visit that is made again if the browser goes silent', () => {
+  const src = read('e2e-front.mjs');
+  const walks = [...src.matchAll(/\n( *)for \(let y = 0; y < tall; y \+= \d+\) \{\n([\s\S]*?)\n\1\}\n/g)];
+  assert.equal(walks.length, 2, 'the two walks: every width in section 1, and reduced motion in section 7');
+  for (const [, , body] of walks) {
+    assert.match(body, /window\.scrollTo\(\{ top: to, behavior: 'instant' \}\);\n\s*await window\.__drawn\(\);/, 'each screen is drawn before it is read');
+    assert.doesNotMatch(body, /\bsleep\(/, 'and not waited for by the clock');
+  }
+  assert.match(src, /window\.__drawn = \(\) => new Promise\(/, 'the browser\'s own frames, kept in every visit');
+  assert.ok(src.indexOf('window.__drawn = ') < src.indexOf('page.clock.install()'), 'kept before the suite\'s clock takes the page\'s frames');
+  // Each walk is inside a visit made by `answered`, not by `visit` alone.
+  for (const m of walks) {
+    const before = src.slice(0, m.index);
+    const made = Math.max(before.lastIndexOf('await answered('), before.lastIndexOf('await visit('));
+    assert.ok(made >= 0 && before.startsWith('await answered(', made), 'a walk in a visit that is not made again');
+  }
 });
 
 test('playwright-core is a pinned devDependency, the same version in the lock file', () => {

@@ -199,6 +199,14 @@ const visit = async ({ width = 1440, height = 900, dark = false, still = false, 
     if (url === BOOKING) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>booking stand-in</title><p>Booking</p>' });
     return route.abort();
   });
+  // The browser's own frames, kept from before the suite's clock takes the
+  // page's requestAnimationFrame (page.clock.install, below). `__drawn` is
+  // two of them on: the first takes what was just changed, and by the second
+  // the browser has painted it and handed it on to be shown.
+  await ctx.addInitScript(() => {
+    const frame = window.requestAnimationFrame.bind(window);
+    window.__drawn = () => new Promise((done) => { frame(() => frame(done)); });
+  });
   // The suite's own ear, beside the page's: how many clicks have reached
   // the page, so a step waits for them instead of guessing how long the
   // message takes from the frame.
@@ -218,6 +226,57 @@ const visit = async ({ width = 1440, height = 900, dark = false, still = false, 
   // manager's dashboard: each step below starts once it is there.
   if (!touch && width >= 720) for (let k = 0; k < 100 && !page.frames().some((f) => f.url() === DEMO_DESK); k += 1) await sleep(50);
   return { ctx, page, asked, chatAsked, errors, errorsAt, sent, tag, scripts };
+};
+// A visit seen through to its end, or made again. Now and then the browser
+// stops drawing a page that a script is scrolling down: its workers go idle
+// with tiles of the next frame still to draw, that frame never becomes the
+// one shown, and the page's next scripted scroll waits on it with no time
+// limit. (A trace of one, Dec 29, 2026: the page's main thread sat in
+// LayerTreeHost::WaitForCommitCompletion while the compositor said "pending
+// tree not ready" until the browser was closed.) The page's own script is
+// not running then, and the same browser draws a new visit as it should.
+// That, not the page, is what stood this suite still until its ten minutes
+// were up on nights of December 2026: the 16th, 23rd, 25th and 27th, and
+// most likely the 9th.
+// So a visit that walks the page down has a time limit: twenty seconds, for
+// a second or two of work. One still silent then is closed and made again,
+// up to three times; three silent visits out of three fail a check of their
+// own and the suite goes on. `during` is handed the visit and a `check` of
+// its own: what it says is kept, and said only when the visit has answered
+// to its end, so a visit made again says nothing twice. The visit is closed
+// here.
+const QUIET = Symbol('quiet');
+let quietVisits = 0;
+const answered = async (where, opts, during) => {
+  for (let go = 1; go <= 3; go += 1) {
+    const seen = await visit(opts);
+    const said = [];
+    let limit;
+    let out;
+    let threw = null;
+    try {
+      out = await Promise.race([
+        during(seen, (...words) => { said.push(words); }),
+        new Promise((resolve) => { limit = setTimeout(resolve, 20000, QUIET); }),
+      ]);
+    } catch (err) {
+      threw = err;
+    } finally {
+      clearTimeout(limit);
+    }
+    if (threw || out !== QUIET) {
+      for (const words of said) check(...words);
+      if (threw) throw threw;
+      await seen.ctx.close();
+      return out;
+    }
+    quietVisits += 1;
+    console.log(`NOTE  ${where}: the browser stopped answering (visit ${go} of 3); it is closed${go < 3 ? ' and made again' : ''}`);
+    // Closing it ends what `during` was waiting on, which nobody is waiting for any more.
+    await Promise.race([seen.ctx.close().catch(() => {}), sleep(5000)]);
+  }
+  check(`${where}: the browser answers to the end of a visit, in three visits`, false, 'silent for 20 seconds in each');
+  return undefined;
 };
 // The clock wound forward. First a real moment, so that what was just done
 // (a click said by the frame, the pointer entering it) has reached the
@@ -359,56 +418,62 @@ try {
     for (const dark of [false, true]) {
       for (const still of [false, true]) {
         const phone = width < 720;
-        const { ctx, page, errors } = await visit({ width, height: phone ? 844 : 900, dark, still, touch: phone });
         const where = `${width} wide, ${dark ? 'dark' : 'light'}, ${still ? 'reduced motion' : 'motion'}`;
-        const fold = await page.evaluate(() => ({ wide: document.documentElement.scrollWidth, screen: window.innerWidth }));
-        const faults = await layoutFaults(page);
-        // The whole page, a screen at a time, as a visitor scrolling sees it.
-        // Every scroll in this suite is instant and hands nothing back: the
-        // browser's scrollTo returns a promise that settles when the scroll
-        // is done, and page.evaluate would wait on it with no limit — half a
-        // second a screen while the page scrolls smoothly, and for ever the
-        // night one never settled (server/test/e2e-suites.test.js).
-        const tall = await page.evaluate(() => document.documentElement.scrollHeight);
-        let sideways = fold.wide > fold.screen;
-        for (let y = 0; y < tall; y += 700) {
-          await page.evaluate((to) => { window.scrollTo({ top: to, behavior: 'instant' }); }, y);
-          await sleep(30);
-          sideways ||= await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth || window.scrollX !== 0);
-        }
-        faults.push(...(await layoutFaults(page)).filter((f) => !faults.includes(f)));
-        await page.evaluate(() => { window.scrollTo({ top: 0, behavior: 'instant' }); });
-        check(`${where}: no sideways scroll`, !sideways, `${fold.wide} in ${fold.screen}`);
-        check(`${where}: nothing overlaps, is cut off or leaves the screen`, faults.length === 0, faults.join(' | '));
-        const bar = await page.evaluate(() => {
-          const kids = [...document.querySelectorAll('.bar .wrap > *')].filter((el) => el.offsetParent !== null).map((el) => el.getBoundingClientRect());
-          const mid = kids.map((r) => (r.top + r.bottom) / 2);
-          return { height: document.querySelector('.bar').getBoundingClientRect().height, rows: Math.max(...mid) - Math.min(...mid) };
-        });
-        check(`${where}: the top bar is one row`, bar.height <= 76 && bar.rows < 6, JSON.stringify(bar));
-        const contrast = await newWordsContrast(page);
-        check(`${where}: the new words, and the headings over the drawings, pass AA contrast`, contrast.count >= 15 && contrast.ratio >= 4.5, JSON.stringify(contrast));
-        const cards = await cardRows(page);
-        const want = width >= 1040 ? '3' : width >= 640 ? '2,1' : '1,1,1';
-        check(`${where}: the three groups sit ${want}, the last row reaching the edge`, cards.rows.join() === want && cards.flush, JSON.stringify(cards));
-        const why = await whyLayout(page);
-        check(`${where}: Why base.win's cards fill every row, none left alone beside an empty half`, why.rowsFull, JSON.stringify(why));
-        check(`${where}: the large drawing's words are 12 px or more as drawn, and it is no taller than 720 px`, why.smallest >= 12 && why.tall <= 720, JSON.stringify(why));
-        if (dark) check(`${where}: the large drawing sits on a pastel, not a glaring white`, why.lum < 0.95, JSON.stringify(why));
-        if (dark) {
-          // The bar's button is seen on the dark bar: its fill is far from the bar's.
-          const lum = await page.evaluate(() => {
-            const l = (el) => { const [r, g, b] = getComputedStyle(el).backgroundColor.match(/\d+/g).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
-            return [l(document.querySelector('.bar .btn')), l(document.querySelector('.bar'))];
+        await answered(where, { width, height: phone ? 844 : 900, dark, still, touch: phone }, async ({ page, errors }, check) => {
+          const fold = await page.evaluate(() => ({ wide: document.documentElement.scrollWidth, screen: window.innerWidth }));
+          const faults = await layoutFaults(page);
+          // The whole page, a screen at a time, as a visitor scrolling sees it:
+          // each screen is drawn before it is read and before the next is
+          // asked for (`__drawn`, in visit), which is also the pace at which
+          // the browser has not been seen to stop drawing (`answered`).
+          // Every scroll in this suite is instant and hands nothing back: the
+          // browser's scrollTo returns a promise that settles when the scroll
+          // is done, and page.evaluate would wait on it — half a second a
+          // screen while the page scrolls smoothly
+          // (server/test/e2e-suites.test.js).
+          const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+          let sideways = fold.wide > fold.screen;
+          for (let y = 0; y < tall; y += 700) {
+            const side = await page.evaluate(async (to) => {
+              window.scrollTo({ top: to, behavior: 'instant' });
+              await window.__drawn();
+              return document.documentElement.scrollWidth > window.innerWidth || window.scrollX !== 0;
+            }, y);
+            sideways ||= side;
+          }
+          faults.push(...(await layoutFaults(page)).filter((f) => !faults.includes(f)));
+          await page.evaluate(() => { window.scrollTo({ top: 0, behavior: 'instant' }); });
+          check(`${where}: no sideways scroll`, !sideways, `${fold.wide} in ${fold.screen}`);
+          check(`${where}: nothing overlaps, is cut off or leaves the screen`, faults.length === 0, faults.join(' | '));
+          const bar = await page.evaluate(() => {
+            const kids = [...document.querySelectorAll('.bar .wrap > *')].filter((el) => el.offsetParent !== null).map((el) => el.getBoundingClientRect());
+            const mid = kids.map((r) => (r.top + r.bottom) / 2);
+            return { height: document.querySelector('.bar').getBoundingClientRect().height, rows: Math.max(...mid) - Math.min(...mid) };
           });
-          check(`${where}: the bar's Start your campaign stands out from the bar`, lum[0] - lum[1] > 0.5, lum.join(' on '));
-        }
-        check(`${where}: no page error`, errors.length === 0, errors.join(' | '));
-        if (SHOTS && !still) {
-          await page.screenshot({ path: `${SHOTS}/fold-${width}-${dark ? 'dark' : 'light'}.png` });
-          if (width === 1440 || width === 390) await page.screenshot({ path: `${SHOTS}/full-${width}-${dark ? 'dark' : 'light'}.png`, fullPage: true });
-        }
-        await ctx.close();
+          check(`${where}: the top bar is one row`, bar.height <= 76 && bar.rows < 6, JSON.stringify(bar));
+          const contrast = await newWordsContrast(page);
+          check(`${where}: the new words, and the headings over the drawings, pass AA contrast`, contrast.count >= 15 && contrast.ratio >= 4.5, JSON.stringify(contrast));
+          const cards = await cardRows(page);
+          const want = width >= 1040 ? '3' : width >= 640 ? '2,1' : '1,1,1';
+          check(`${where}: the three groups sit ${want}, the last row reaching the edge`, cards.rows.join() === want && cards.flush, JSON.stringify(cards));
+          const why = await whyLayout(page);
+          check(`${where}: Why base.win's cards fill every row, none left alone beside an empty half`, why.rowsFull, JSON.stringify(why));
+          check(`${where}: the large drawing's words are 12 px or more as drawn, and it is no taller than 720 px`, why.smallest >= 12 && why.tall <= 720, JSON.stringify(why));
+          if (dark) check(`${where}: the large drawing sits on a pastel, not a glaring white`, why.lum < 0.95, JSON.stringify(why));
+          if (dark) {
+            // The bar's button is seen on the dark bar: its fill is far from the bar's.
+            const lum = await page.evaluate(() => {
+              const l = (el) => { const [r, g, b] = getComputedStyle(el).backgroundColor.match(/\d+/g).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+              return [l(document.querySelector('.bar .btn')), l(document.querySelector('.bar'))];
+            });
+            check(`${where}: the bar's Start your campaign stands out from the bar`, lum[0] - lum[1] > 0.5, lum.join(' on '));
+          }
+          check(`${where}: no page error`, errors.length === 0, errors.join(' | '));
+          if (SHOTS && !still) {
+            await page.screenshot({ path: `${SHOTS}/fold-${width}-${dark ? 'dark' : 'light'}.png` });
+            if (width === 1440 || width === 390) await page.screenshot({ path: `${SHOTS}/full-${width}-${dark ? 'dark' : 'light'}.png`, fullPage: true });
+          }
+        });
       }
     }
   }
@@ -838,22 +903,24 @@ try {
     check(`${mode}: no page error`, errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
-  {
-    // Reduced motion: scrolling the whole page, nothing moves but the page.
-    const { ctx, page } = await visit({ still: true, clock: false });
+  // Reduced motion: scrolling the whole page, nothing moves but the page.
+  // Walked as section 1 walks it: a drawn screen at a time, in a visit that
+  // is made again if the browser stops answering.
+  await answered('reduced motion, the whole page scrolled', { still: true, clock: false }, async ({ page }, check) => {
     const where = () => page.evaluate(() => [...document.querySelectorAll('.deco > *, .ico, .crowd, .quote, .leaf, .who')].map((el) => { const r = el.getBoundingClientRect(); return `${Math.round(r.left)},${Math.round(r.top + window.scrollY)}`; }).join(' '));
     const before = await where();
     const tall = await page.evaluate(() => document.documentElement.scrollHeight);
     let running = 0;
     for (let y = 0; y < tall; y += 500) {
-      await page.evaluate((to) => { window.scrollTo({ top: to, behavior: 'instant' }); }, y);
-      await sleep(40);
-      running += await page.evaluate(() => document.getAnimations().length);
+      running += await page.evaluate(async (to) => {
+        window.scrollTo({ top: to, behavior: 'instant' });
+        await window.__drawn();
+        return document.getAnimations().length;
+      }, y);
     }
     const after = await where();
     check('reduced motion: scrolling the page, no drawing, card or quote moves, and nothing animates', running === 0 && before === after, `animations ${running}`);
-    await ctx.close();
-  }
+  });
   {
     // Every 20 px from 320 to 1440: no drawing behind a block sits on a
     // line of its words. Each line's own box (not the element's) is set
