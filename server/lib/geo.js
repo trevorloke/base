@@ -73,3 +73,14 @@ export const groupDoors = (persons) => {
   }
   return [...doors.values()];
 };
+
+// Postgres's own point-in-polygon test, made safe for coordinates in degrees.
+// Its geometry compares with a fixed tolerance of 0.000001, which on a city
+// block measured in degrees is wide enough to count a person on the block
+// next door (Surrey's census blocks: one person in twenty counted twice).
+// Scaling both sides by 100,000, so a unit is about a metre, makes the
+// tolerance far smaller than a doorstep.
+//   pts: SQL for the corners as text, "(lng,lat),(lng,lat)…".
+const GEO_K = 100000;
+export const sqlPolygon = (pts) => `polygon(path(('(' || ${pts} || ')')::polygon) * point(${GEO_K}, 0))`;
+export const sqlPoint = (lng = 'p.lng', lat = 'p.lat') => `point(${lng} * ${GEO_K}, ${lat} * ${GEO_K})`;
