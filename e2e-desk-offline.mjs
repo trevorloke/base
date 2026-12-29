@@ -476,13 +476,29 @@ t = await D.text();
 check('wifi with no internet, reloaded: still signed in, the kept People list, "No answer · from <time>"',
   !/\/login/.test(page.url()) && !/Sign in/.test(await D.main()) && (await countOf(page)) === countOnline && /No answer · from/i.test(await D.kept()), `${page.url()} · ${t.slice(0, 160)}`);
 await D.shot('09-no-answer-reload');
+// The internet back. The page asks again by itself: the sign-in check (every
+// 15 s, App.jsx), then the names, then their count (People.jsx: the total is
+// asked for apart from the names). Waited for by those two answers, not by
+// the screen alone: while the names are on their way the strip is already
+// gone (KeptCopies.js: with signal, a copy being loaded again isn't said to
+// be one) and the count still reads off the kept list — which looks like the
+// end and isn't; the count reads "Loading…" next, until its own answer.
+const again = { names: false, count: false };
+const hear = (res) => {
+  if (!res.ok()) return;
+  const path = new URL(res.url()).pathname;
+  if (path === '/api/persons') again.names = true;
+  if (path === '/api/persons/count') again.count = true;
+};
+page.on('response', hear);
 await page.unroute('**/api/**');
-// The strip clears as the names come back fresh; the total is asked for apart
-// from them (People.jsx: a count takes longer than the first names), so wait
-// for both, not for the strip alone — the count reads "Loading…" in between.
-await until(async () => !(await page.$('.offline-strip__kept')) && (await countOf(page)) === countOnline, 25000);
-check('…the internet back: it asks again by itself and the strip clears', !(await page.$('.offline-strip__kept')) && (await countOf(page)) === countOnline,
-  `${await D.kept()} · ${await page.$eval('.pp-count', (el) => el.innerText.replace(/\s+/g, ' ').trim()).catch(() => 'no count')}`);
+// One reading of the screen, for the wait and for the verdict alike.
+const backNow = async () => ({ asked: again.names && again.count, kept: await D.kept(), count: await countOf(page) });
+const isBack = (b) => b.asked && !b.kept && b.count === countOnline;
+const back = (await until(async () => { const b = await backNow(); return isBack(b) ? b : null; }, 25000)) ?? await backNow();
+page.off('response', hear);
+check('…the internet back: it asks again by itself and the strip clears', isBack(back),
+  `${back.kept || 'no strip'} · ${back.count} of ${countOnline} · asked again: names ${again.names ? 'yes' : 'no'}, count ${again.count ? 'yes' : 'no'}`);
 // The server down behind its proxy (502 while it restarts): the kept copies, never "No people yet".
 await page.route('**/api/**', (route) => route.fulfill({ status: 502, contentType: 'text/html', body: '<html><body>502 Bad Gateway</body></html>' }));
 await D.go('/people');
